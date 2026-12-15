@@ -80,6 +80,8 @@
     { id: 'banshee', name: 'Banshee Scattergun', gems: 180, kind: 'hit', dmg: 30, rate: .85, spread: .2, range: 560, pellets: 8, ammo: 60, ammoBuy: 40, ammoCost: 3000, auto: false, snd: [150, .2], col: '#e8e4f0', g3: true, blast: true, ghost: true, pierce: 3, knock: 70, burst: 2, gap: .14, tc: '#d9c8ff', tw: 2, mc: '#e6d8ff', desc: 'Two wailing blasts that pass through walls and hurl zombies back' },
     { id: 'hydra', name: 'Hydra Launcher', gems: 350, kind: 'rocket', dmg: 300, rate: 1.25, range: 1200, ammo: 18, ammoBuy: 12, ammoCost: 6000, auto: false, snd: [130, .25], col: '#1f3a2e', g3: true, boomR: 90, hydra: 3, cluster: 3, mc: '#7dffb0', desc: 'One rocket splits into 3 homing heads that each scatter bombs' },
     { id: 'singular', name: 'Singularity', gems: 500, kind: 'rocket', dmg: 999, rate: 2.6, range: 1000, ammo: 6, ammoBuy: 4, ammoCost: 9000, auto: false, snd: [50, .5], col: '#0e0a1c', g3: true, boomR: 230, vortex: true, meteors: 6, mc: '#d08bff', desc: 'A black hole drags the crowd in, then a meteor storm hits it' },
+    // the Death Wheel's prize (85-menu.js): wheel = never sold, only won on its thin golden slot (about 1 spin in 100)
+    { id: 'fortune', name: 'Grim Fortune', wheel: true, kind: 'hit', dmg: 60, rate: .42, spread: .012, range: 1000, pellets: 1, ammo: 240, ammoBuy: 150, ammoCost: 2500, auto: true, snd: [600, .08], col: '#1a1410', g3: true, burst: 3, gap: .07, seek: .4, split: 3, leech: 3, burn: 2, gore: 'burn', tc: '#ffd23f', tw: 2.8, mc: '#ffe27a', desc: 'Golden skull rounds in 3-shot bursts: they hunt zombies, shatter into rainbow shards, burn, and every kill heals you' },
   ];
   const WBY = Object.fromEntries(WEAPONS.map(w => [w.id, w]));
 

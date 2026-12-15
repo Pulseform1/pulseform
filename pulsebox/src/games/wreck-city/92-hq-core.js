@@ -152,29 +152,29 @@
     const h = hqS(); n = Math.floor(+n); if (!h || !(n > 0) || h.gems < n) return false;
     h.gems -= n; h.gemSpent += n; HQK.dirty = true; hqSave(); hqEvent('spend', { n, why: why || '', total: h.gems }); return true;
   }
-  // the city's gem sources (one-line hooks in 72-meta.js and 73-season.js). Halved in the gem-gun update (gems also buy
-  // the shop's mythic guns now), then halved again (Red Gems are meant to be rare): about a quarter of the first
-  // amounts, and each still pays at least 1
+  // the city's gem sources (one-line hooks in 72-meta.js and 73-season.js). Cut again in the scarce-gems update: a
+  // typical 5-minute run now brings 1-3 Red Gems in all, so 60 gems is a lot. Achievements pay 1 (2 for the biggest),
+  // level ups 1-3, the rest small single digits; only the hard daily challenges pay (easy/medium ones pay cash and XP)
   function hqEarn(kind, a, b, c) {
     try {
       if (!S || K.bot && !(typeof MENU !== 'undefined' && MENU)) return 0;
       switch (kind) {
-        case 'lvl': return hqGemAdd(Math.max(1, Math.round((10 + Math.min(+a || 0, 90)) / 4)), 'level', 'lv:' + a);
-        case 'ach': return hqGemAdd(Math.max(2, Math.min(5, 2 + Math.round(Math.sqrt(+a.cash || 0) / 60))), 'achievement', 'ach:' + a.id);
-        case 'ch': return hqGemAdd(a.fi !== undefined ? 6 : a.d === 3 ? 18 : [3, 5, 8][a.d] || 3, 'challenge');
-        case 'mis': return a && b !== 'job' && c ? hqGemAdd(5, 'mission', 'ms:' + a.id) : hqGemAdd(b === 'job' ? 2 : 1, 'mission');
-        case 'col': return hqGemAdd(hqHas('col') ? 3 : 1, 'collectible', 'col:' + a);
-        case 'seacol': return hqGemAdd(1, 'collectible');
-        case 'secret': return hqGemAdd(6, 'secret', 'sec:' + a);
-        case 'dist': return hqGemAdd(6, 'district', 'dist:' + a);
-        case 'rec': return hqGemAdd(3, 'record', 'd:' + dayNum() + ':rec:' + a);
-        case 'sea': return hqGemAdd(10, 'season', 'sea:' + a);
+        case 'lvl': return hqGemAdd((+a || 0) >= 50 ? 3 : (+a || 0) >= 20 ? 2 : 1, 'level', 'lv:' + a);
+        case 'ach': return hqGemAdd((+a.cash || 0) >= 40000 ? 2 : 1, 'achievement', 'ach:' + a.id);
+        case 'ch': return a.fi !== undefined ? hqGemAdd(2, 'challenge') : a.d === 3 ? hqGemAdd(3, 'challenge') : a.d === 2 ? hqGemAdd(1, 'challenge') : 0;
+        case 'mis': return a && b !== 'job' && c ? hqGemAdd(2, 'mission', 'ms:' + a.id) : R() < .2 ? hqGemAdd(1, 'mission') : 0;
+        case 'col': return hqGemAdd(hqHas('col') ? 2 : 1, 'collectible', 'col:' + a);
+        case 'seacol': return R() < .5 ? hqGemAdd(1, 'collectible') : 0;
+        case 'secret': return hqGemAdd(3, 'secret', 'sec:' + a);
+        case 'dist': return hqGemAdd(2, 'district', 'dist:' + a);
+        case 'rec': return hqGemAdd(1, 'record', 'd:' + dayNum() + ':rec:' + a);
+        case 'sea': return hqGemAdd(3, 'season', 'sea:' + a);
       }
     } catch (e) { console.error('[HQ] earn', kind, e); }
     return 0;
   }
   // the old materials (LIFE's garden and gifts until it moves to gems): a few gems instead
-  function hqMatAdd(id, n, src) { n = Math.floor(+n); if (!(n > 0)) return 0; hqGemAdd(Math.max(1, Math.round(n / 12)), src === 'garden' || src === 'harvest' ? 'garden' : 'hq'); return n; }
+  function hqMatAdd(id, n, src) { n = Math.floor(+n); if (!(n > 0)) return 0; hqGemAdd(Math.max(1, Math.round(n / 40)), src === 'garden' || src === 'harvest' ? 'garden' : 'hq'); return n; }
 
   /* ---------- buying ---------- */
   const hqPrice = id => { const it = HQ_IBY[id]; return it ? it.gem || 0 : 0; };
@@ -631,8 +631,10 @@
   }
 
   /* ================= in the city: Red Gem caches, a survivor to rescue, the residents' run bonuses =================
-     A normal 5-minute Zombie Town run finds about 3-5 caches of 1-2 gems (rarely 3, and once in a long while a big one of 5). */
-  const HQ_CACHE = { city: { first: 1, every: 60, max: 1 }, waves: { first: 0, every: 140, max: 1 }, amt: [1, 1, 1, 1, 1, 1, 1, 2, 2, 3], big: .008 };
+     Red Gems are scarce: the first cache turns up after a minute and a half or so, then one every 2-3 minutes at most (one at a
+     time), nearly always 1 gem (1 in 10 is 2, and once in a blue moon a big one of 3). A normal 5-minute Zombie Town run finds
+     about 1-2 of them. delay = seconds before the first, every = seconds between the rest. */
+  const HQ_CACHE = { city: { first: 0, delay: 95, every: 160, max: 1 }, waves: { first: 0, delay: 150, every: 220, max: 1 }, amt: [1, 1, 1, 1, 1, 1, 1, 1, 1, 2], big: .004, bigN: 3 };
   function hqRunStart() {
     const h = hqS(); GS.hqc = null; if (!h || K.bot) return;
     const c = GS.hqc = { t: 0, init: false, st: 3, ft: 2, want: null, sv: null, mt: 1, got: 0 };
@@ -643,7 +645,7 @@
   }
   // a cache next to a building, on a lot or at a gas station, out of sight (near: close to you; a number: tests)
   function hqGemSpawn(near) {
-    const A = HQ_CACHE.amt; let v = R() < HQ_CACHE.big ? 5 : A[Math.floor(R() * A.length)]; if (hqHas('scav')) v++;
+    const A = HQ_CACHE.amt; let v = R() < HQ_CACHE.big ? HQ_CACHE.bigN : A[Math.floor(R() * A.length)]; if (hqHas('scav')) v++;
     const ok = (t, x, y) => t === LOT || t === GAS || ((t === WALK || t === PLAZA) && [[T, 0], [-T, 0], [0, T], [0, -T]].some(([dx, dy]) => tileAt(x + dx, y + dy) === BLD));
     let s = null;
     if (typeof near === 'number') { const me = GS.pl.car || GS.pl; s = [me.x + near, me.y + near * .3]; }
@@ -656,8 +658,8 @@
   function hqCityPick(p) {
     if (K.bot) return; const v = Math.max(1, Math.floor(p.gem || p.v || 1));
     hqGemAdd(v, 'cache'); hqTrack('cache'); if (GS.hqc) GS.hqc.got += v;
-    GS.pops.push({ x: p.x, y: p.y - 10, s: '+' + v + ' RED GEM' + (v > 1 ? 'S' : ''), c: '#ff4d6d', t: 0, big: v >= 5 });
-    SFX(v >= 5 ? 'kaching' : 'coin');
+    GS.pops.push({ x: p.x, y: p.y - 10, s: '+' + v + ' RED GEM' + (v > 1 ? 'S' : ''), c: '#ff4d6d', t: 0, big: v >= HQ_CACHE.bigN });
+    SFX(v >= HQ_CACHE.bigN ? 'kaching' : 'coin');
   }
   // every frame of a real run (72-meta.js metaStep)
   function hqCityStep(dt) {
@@ -676,7 +678,7 @@
     if (cfg) {
       let n = 0; for (const p of GS.pickups) if (p.k === 'mat') { n++; if (p.t > 5) p.t = 5; }   // caches stay until picked up or left far behind
       if ((c.ft -= dt) <= 0) { c.ft = 2; GS.pickups = GS.pickups.filter(p => p.k !== 'mat' || hyp(p.x - GS.cam.x, p.y - GS.cam.y) < 2600); }
-      if (c.first === undefined) { c.first = 1; for (let k = 0; k < cfg.first + (GS.gemX || 0); k++) if (hqGemSpawn()) n++; }
+      if (c.first === undefined) { c.first = 1; c.st = cfg.delay * rr(.8, 1.2) / (GS.gemX ? 1.3 : 1); for (let k = 0; k < cfg.first + (GS.gemX || 0); k++) if (hqGemSpawn()) n++; }
       if ((c.st -= dt) <= 0) { c.st = cfg.every * rr(.7, 1.3) / (GS.gemX ? 1.3 : 1); if (n < cfg.max + (GS.gemX || 0)) hqGemSpawn(); }   // gemX: the Gem Finder
     }
     // the survivor: turns up somewhere visible, waves, and is rescued the moment you reach them

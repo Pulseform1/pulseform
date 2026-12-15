@@ -33,7 +33,7 @@
   // record tiers: reaching one the first time pays its gems (lowBest games: at or under the number)
   const HQL_TIERS = { hoops: [10, 25, 40, 60, 85], arcade_zombie: [15, 40, 70, 110, 160], arcade_racer: [50, 150, 300, 500, 800], pinball: [2000, 6000, 12000, 25000, 50000],
     pool_solo: [30, 22, 16, 12, 9], pool_vs: [1, 3, 10, 25, 50], swim: [3, 6, 9, 12, 15], gym: [8, 14, 20, 26, 32] };
-  const HQL_TGEM = [1, 2, 3, 4, 6];   // halved twice with the other gem sources
+  const HQL_TGEM = [1, 1, 1, 1, 2];   // Red Gems are scarce: a gem a record tier (2 for the top one)
   function hqlTierPay(name, score, low) {
     const T = HQL_TIERS[name]; let n = 0, hit = -1; if (!T || !(score > 0)) return { n, hit };
     T.forEach((v, i) => { if (low ? score <= v : score >= v) { const g = hqlGem(HQL_TGEM[i], 'act:' + name + ':t' + i); if (g) { n += g; hit = i; } } });
@@ -420,7 +420,7 @@
     };
     function win(p) {
       const c = day(); c.won++; let txt;
-      const n = hqlGem(1, 'claw:' + c.d + ':' + c.won, 'arcade'); txt = n ? `+${n} Red Gem${n > 1 ? 's' : ''}` : 'A prize!'; hqlSnd(p.box ? 'win' : 'score');
+      const n = c.won === 1 ? hqlGem(1, 'claw:' + c.d + ':1', 'arcade') : 0;   // the first prize of the day pays a gem txt = n ? `+${n} Red Gem${n > 1 ? 's' : ''}` : 'A prize!'; hqlSnd(p.box ? 'win' : 'score');
       G.last = txt; hqlPop(G, 180, 200, 'YOU WON!', '#ffc531', true); hqlPop(G, 180, 240, txt, '#fff'); hqlXP(5); hqlTrack('arcade', 1, { id: 'claw_machine', score: 1 }); hqlSave();
       if (G.pr.length < 6) G.pr.push({ x: 140 + R() * 170, y: 100, r: 15, box: R() < .3, c: PC[Math.floor(R() * 8)], c2: PC[Math.floor(R() * 8)], vy: 0 });
     }
@@ -648,7 +648,7 @@
   const HQL_PLANTS = [{ id: 'herbs', n: 'Herbs', c: '#5fbf5a', grow: 300, gem: 1 }, { id: 'tomato', n: 'Tomatoes', c: '#e0453a', grow: 600, gem: 1 },
     { id: 'sunflower', n: 'Sunflowers', c: '#ffd23f', grow: 900, gem: 1, gh: 1 }, { id: 'cotton', n: 'Cotton', c: '#f4f4f4', grow: 1500, gem: 1, gh: 1 },
     { id: 'bamboo', n: 'Bamboo', c: '#8fd14f', grow: 2400, gem: 1, gh: 1 }, { id: 'glowshroom', n: 'Glow Shrooms', c: '#4dfcff', grow: 3600, gem: 1, gh: 2 }];
-  const HQL_HARV_DAY = 3;   // harvests a day that pay gems
+  const HQL_HARV_DAY = 1;   // harvests a day that pay gems (Red Gems are scarce)
   const hqlGH = () => { try { return typeof hqFacilities === 'function' ? hqFacilities('greenhouse').length : 0; } catch (e) { return 0; } };
   const hqlSlots = () => Math.min(10, 2 + hqlGH() * 4);
   const hqlGrowK = () => hqlRes().some(r => r.role === 'gardener') ? 2 : 1;
@@ -690,7 +690,7 @@
     let msg = '';
     const draw = () => {
       const n = hqlSlots(), gd = hqGarden(), fmtT = s => s >= 3600 ? Math.floor(s / 3600) + 'h ' + Math.floor(s % 3600 / 60) + 'm' : s >= 60 ? Math.floor(s / 60) + 'm ' + (s % 60) + 's' : s + 's';
-      let h = `<div class="hql-hint" style="margin:0 0 8px">${msg ? `<b style="color:#ffc531">${hqlE(msg)}</b>` : hqlGrowK() > 1 ? 'Your gardener makes everything grow twice as fast.' : `${n} planters${n < 10 ? ' · every greenhouse adds 4' : ''} · water up to three times to speed things up · ${Math.max(0, HQL_HARV_DAY - ((hqlA().harv || {}).d === hqlDay() ? hqlA().harv.n : 0))} gem harvests left today`}</div><div class="hql-grid">`;
+      let h = `<div class="hql-hint" style="margin:0 0 8px">${msg ? `<b style="color:#ffc531">${hqlE(msg)}</b>` : hqlGrowK() > 1 ? 'Your gardener makes everything grow twice as fast.' : `${n} planters${n < 10 ? ' · every greenhouse adds 4' : ''} · water up to three times to speed things up · ${((k) => k + ' gem harvest' + (k === 1 ? '' : 's'))(Math.max(0, HQL_HARV_DAY - ((hqlA().harv || {}).d === hqlDay() ? hqlA().harv.n : 0)))} left today`}</div><div class="hql-grid">`;
       for (let i = 0; i < n; i++) { const q = gd.find(z => z.slot === i), pl = q && HQL_PLANTS.find(z => z.id === q.plant);
         h += `<div class="hql-plot"><canvas width="240" height="220" data-pl="${i}"></canvas>`;
         if (!q) h += `<b>Empty planter</b><span>Pick a seed</span><div class="hql-seeds">${HQL_PLANTS.map((s, j) => { const lk = hqlPlantLock(s); return `<button class="u-btn${lk ? ' off' : ''}" data-plant="${i}:${s.id}" ${lk ? 'disabled' : ''} style="padding:5px 8px;font-size:13px"><span style="display:inline-block;width:10px;height:10px;border-radius:5px;background:${s.c};border:2px solid #0e1014"></span>${hqlE(s.n)}<small style="font:700 10px Nunito;color:#a3abb9">${lk ? lk + ' greenhouse' + (lk > 1 ? 's' : '') : fmtT(Math.round(s.grow / hqlGrowK()))}</small></button>`; }).join('')}</div>`;

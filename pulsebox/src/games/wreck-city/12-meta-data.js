@@ -388,7 +388,7 @@
     { id: 'secret_5', cat: 'collect', name: 'Off the Map', t: 'Find 5 secret places', v: s => secCount(s), n: 5, cash: 5000 },
     { id: 'secret_all', cat: 'collect', name: 'Secret Keeper', t: 'Find every secret place', v: s => secCount(s), n: () => DISTS.length * 2, cash: 25000, title: 'Secret Keeper' },
     { id: 'guns_10', cat: 'collect', name: 'Armory', t: 'Own 10 guns', v: s => s.owned.length, n: 10, cash: 5000 },
-    { id: 'guns_all', cat: 'collect', name: 'Arsenal', t: 'Own every gun', v: s => s.owned.length, n: () => WEAPONS.length, cash: 50000, title: 'Arms Dealer' },
+    { id: 'guns_all', cat: 'collect', name: 'Arsenal', t: 'Own every gun in the shop', v: s => s.owned.filter(id => WBY[id] && !WBY[id].wheel).length, n: () => WEAPONS.filter(w => !w.wheel).length, cash: 50000, title: 'Arms Dealer' },
     { id: 'cosm_10', cat: 'collect', name: 'Fashionista', t: 'Own 10 cosmetics', v: s => s.cos.own.length, n: 10, cash: 3000, title: 'Fashionista' },
     { id: 'cosm_leg', cat: 'collect', name: 'Legendary Look', t: 'Own a Legendary cosmetic', v: s => s.cos.own.filter(i => COSBY[i] && RAR[COSBY[i].rar].k >= 3).length, n: 1, cash: 5000 },
     // progress

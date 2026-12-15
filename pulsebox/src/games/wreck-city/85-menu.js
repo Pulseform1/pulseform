@@ -38,6 +38,8 @@
 .ww-hub svg{width:70%}
 .ww-res{min-height:1.3em;text-align:center;font:400 clamp(18px,3.4vh,26px)/1.2 var(--u-fh);color:var(--u-gold);-webkit-text-stroke:4px var(--u-ink);paint-order:stroke fill}
 .ww-res.pop{animation:uReveal .5s cubic-bezier(.3,1.8,.5,1)}
+.ww-res.gold{color:#fff3a6;text-shadow:0 0 12px #ffd23f}
+.ww-gold{animation:wwGold 1.4s ease-in-out infinite alternate}@keyframes wwGold{from{opacity:.82}to{opacity:1}}
 .ww-spin{min-width:min(280px,80vw);font-size:clamp(22px,3.6vh,28px)!important;padding:10px 28px!important;border-radius:var(--u-r3)!important;box-shadow:var(--u-sh2)!important}
 .ww-spin:disabled{background:var(--u-bg2)!important;color:var(--u-sub)!important;box-shadow:var(--u-sh1)!important}
 @media (orientation:landscape) and (max-height:560px){.ww-body{flex-direction:row;flex-wrap:wrap;gap:6px 24px}.ww-stage{width:min(64vh,300px);margin-top:20px}.ww-side{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:300px}}
@@ -63,6 +65,9 @@
 .ws-buy{margin-top:auto;width:100%;padding:7px 6px;font-size:15px}
 .ws-tag{position:absolute;top:5px;right:6px;z-index:1;background:var(--u-ink);color:var(--u-gold);font:400 11px var(--u-fh);padding:2px 7px;border-radius:999px}
 .ws-tag.p{color:#d7b8ff}
+.ws-card.wheelg{border-color:#ffd23f;box-shadow:0 0 0 2px #14161c,0 0 14px 2px rgba(255,210,63,.55)}
+.ws-card.wheelg .ws-pic{background:linear-gradient(115deg,#ffb3b3,#ffd9a0,#fff3a6,#bff5c4,#b8e4ff,#dcc4ff)}
+.ws-tag.w{color:#14161c;background:linear-gradient(90deg,#ffd23f,#ff9a2a)}
 .ws-buy.gem.pri{background:var(--u-purple);color:#fff}.ws-buy.gem .ic{filter:drop-shadow(0 1px 0 rgba(0,0,0,.35))}
 `;
   const letters = w => [...w].map((c, i) => `<span class="wc-lt" style="--i:${i}">${c}</span>`).join('');
@@ -257,10 +262,11 @@
   function renderShop() {
     const cards = [];
     // the cash guns in their order, then the mythic gem guns, cheapest first
-    if (shopTab === 'guns') for (const wp of WEAPONS.filter(w => !w.gems).concat(WEAPONS.filter(w => w.gems).sort((a, b) => a.gems - b.gems))) {
-      const own = S.owned.includes(wp.id), main = S.main === wp.id, shot = (wp.dmg || 0) * (wp.pellets || 1), myth = !!wp.gems;
-      const btnH = !own ? (myth ? gemBtn(wp.gems, 'gun:' + wp.id) : buyBtn(wp.price, 'gun:' + wp.id)) : main ? `<button class="u-btn ws-buy done">${IC('tick')} EQUIPPED</button>` : `<button class="u-btn ws-buy" data-a="main:${wp.id}">EQUIP</button>`;
-      cards.push(`<div class="ws-card${own ? ' own' : ''}${myth ? ' mythic' : wp.price >= 15000 ? ' gold' : ''}" data-k="gun:${wp.id}">${own ? '<span class="ws-tag">UNLIMITED AMMO</span>' : myth ? '<span class="ws-tag p">MYTHIC</span>' : ''}<div class="ws-pic g3"><canvas data-gun="${wp.id}" width="424" height="160"></canvas></div><div class="ws-name">${wp.name.toUpperCase()}</div><div class="ws-txt">${gunDesc(wp)}</div>${sbar('POWER', Math.sqrt(shot / 420))}${sbar('RATE', Math.sqrt(1 / wp.rate / 30))}${sbar('RANGE', wp.range / 1500)}${btnH}</div>`);
+    // (and last, the Death Wheel's prize: never for sale, shown locked until the wheel gives it)
+    if (shopTab === 'guns') for (const wp of WEAPONS.filter(w => !w.gems && !w.wheel).concat(WEAPONS.filter(w => w.gems).sort((a, b) => a.gems - b.gems), WEAPONS.filter(w => w.wheel))) {
+      const own = S.owned.includes(wp.id), main = S.main === wp.id, shot = (wp.dmg || 0) * (wp.pellets || 1), myth = !!wp.gems, wg = !!wp.wheel;
+      const btnH = !own ? (wg ? `<button class="u-btn ws-buy off">${IC('lock')} WHEEL ONLY</button>` : myth ? gemBtn(wp.gems, 'gun:' + wp.id) : buyBtn(wp.price, 'gun:' + wp.id)) : main ? `<button class="u-btn ws-buy done">${IC('tick')} EQUIPPED</button>` : `<button class="u-btn ws-buy" data-a="main:${wp.id}">EQUIP</button>`;
+      cards.push(`<div class="ws-card${own ? ' own' : ''}${wg ? ' wheelg' : myth ? ' mythic' : wp.price >= 15000 ? ' gold' : ''}" data-k="gun:${wp.id}">${own ? '<span class="ws-tag">UNLIMITED AMMO</span>' : wg ? '<span class="ws-tag w">DEATH WHEEL</span>' : myth ? '<span class="ws-tag p">MYTHIC</span>' : ''}<div class="ws-pic g3"><canvas data-gun="${wp.id}" width="424" height="160"></canvas></div><div class="ws-name">${wp.name.toUpperCase()}</div><div class="ws-txt">${gunDesc(wp)}</div>${sbar('POWER', Math.sqrt(shot / 420))}${sbar('RATE', Math.sqrt(1 / wp.rate / 30))}${sbar('RANGE', wp.range / 1500)}${btnH}</div>`);
     }
     else if (shopTab === 'up') for (const u of UPGRADES) {
       const lv = S.up[u.id] || 0, max = lv >= u.prices.length, pips = u.prices.map((_, k) => `<i class="${k < lv ? 'f' : ''}"></i>`).join('');
@@ -279,7 +285,7 @@
       const n = S.items[it.id] || 0, fl = n >= ITEM_MAX, kit = !it.key;
       cards.push(`<div class="ws-card" data-k="item:${it.id}"><span class="ws-tag">${kit ? (it.start ? 'NEXT RUN' : 'AUTO') : 'BUTTON'}</span><div class="ws-pic o3"><canvas data-o3="${it.id}" data-ic="${it.ic}" width="${O3W}" height="${O3H}"></canvas></div><div class="ws-name">${it.name.toUpperCase()}</div><div class="ws-txt">${it.text}</div><div class="ws-txt g">You have ${n} / ${ITEM_MAX}</div>${fl ? `<button class="u-btn ws-buy done">FULL</button>` : buyBtn(it.price, 'item:' + it.id)}</div>`);
     }
-    const note = { guns: 'Guns are yours forever, with unlimited ammo. EQUIP picks the gun you start each run holding. The purple mythic guns cost Red Gems: you have ' + gemsNow().toLocaleString('en-US') + '.', up: 'Upgrades last forever, in both modes.', garage: 'Your ride is parked next to you when a run starts. Paint and mod it in My Cars. Rare cars are hidden in the districts. The purple mythic cars cost Red Gems: you have ' + gemsNow().toLocaleString('en-US') + '.', items: 'Items carry into your runs. Decoys go off with their key (or the button on touch); the rest of the kit works by itself.' }[shopTab];
+    const note = { guns: 'Guns are yours forever, with unlimited ammo. EQUIP picks the gun you start each run holding. The purple mythic guns cost Red Gems: you have ' + gemsNow().toLocaleString('en-US') + '. The golden one is only ever won on the Death Wheel.', up: 'Upgrades last forever, in both modes.', garage: 'Your ride is parked next to you when a run starts. Paint and mod it in My Cars. Rare cars are hidden in the districts. The purple mythic cars cost Red Gems: you have ' + gemsNow().toLocaleString('en-US') + '.', items: 'Items carry into your runs. Decoys go off with their key (or the button on touch); the rest of the kit works by itself.' }[shopTab];
     const cat = shopTab === 'garage' ? 'garage' : 'shop', hot = shopMsg && performance.now() - shopMsgT < 2500;
     shopEl.innerHTML = `<div class="u-in">${uiHead(cat, 'wsCash')}${uiTabs(cat, 's', shopTab)}
       <div class="u-msg${hot ? ' hot' : ''}">${esc(hot ? shopMsg : note)}</div>
@@ -312,7 +318,7 @@
     if (a === 'view') { const f = shopFrom; shopEl.hidden = true; SFX('ui'); openMeta(id, f, true); return; }
     if (a === 'tab') { shopTab = id; shopMsg = ''; SFX('ui'); renderShop(); shopEl.querySelector('.u-body').scrollTop = 0; return; }
     const body = shopEl.querySelector('.u-body'), top = body ? body.scrollTop : 0;
-    if (a === 'gun') { const w = WBY[id]; if (!S.owned.includes(id) && (w.gems ? spendGems(w.gems, id) : spend(w.price))) { S.owned.push(id); S.main = id; asMenu(() => track('buygun')); say(w.name + ' is yours forever, and equipped!'); shopReveal = 'gun:' + id; SFX('unlock'); K.chime(659, [0, 4, 7, 12]); } }
+    if (a === 'gun') { const w = WBY[id]; if (w && !w.wheel && !S.owned.includes(id) && (w.gems ? spendGems(w.gems, id) : spend(w.price))) { S.owned.push(id); S.main = id; asMenu(() => track('buygun')); say(w.name + ' is yours forever, and equipped!'); shopReveal = 'gun:' + id; SFX('unlock'); K.chime(659, [0, 4, 7, 12]); } }
     else if (a === 'main') { S.main = id; say(WBY[id].name + ' equipped'); K.sfx(900, .05, 'square', .04); }
     else if (a === 'up') { const u = UBY[id], lv = S.up[id] || 0; if (lv < u.prices.length && spend(u.prices[lv])) { S.up[id] = lv + 1; asMenu(() => track('buyup')); say(u.name + ' level ' + (lv + 1) + '!'); shopReveal = 'up:' + id; K.chime(659, [0, 4, 7, 12]); } }
     else if (a === 'car') { const g = VBY[id]; if (g && !g.rare && !(g.lvl && S.lvl < g.lvl) && !S.cars.includes(id) && (g.gems ? spendGems(g.gems, 'car:' + id) : spend(g.price))) { S.cars.push(id); S.ride = id; say('The ' + CARS[id].name + ' is in your garage'); shopReveal = 'car:' + id; SFX('unlock'); K.chime(659, [0, 4, 7, 12]); asMenu(() => achCheck()); } }
@@ -333,7 +339,14 @@
     { k: 'item', id: 'bribe', n: 1, w: 10, t: 'DECOY', c: '#2a0d10' },
     { k: 'gun', w: 4, t: 'FREE GUN', c: '#5a1fa0' },
     { k: 'cash', v: 10000, w: 3, t: 'JACKPOT', c: '#c9a227' },
+    // the super-rare slot: a thin golden sliver worth the Grim Fortune (10-data.js, wheel: true); w 1 of 96, so about
+    // 1 spin in 96. Already own it: the slot pays WHEEL_GUN_CASH instead
+    { k: 'wgun', id: 'fortune', w: 1, t: '', c: '#ffd23f', span: 13 },
   ];
+  const WHEEL_GUN_CASH = 25000;
+  // each slice's [centre, half width] in degrees clockwise from the top: the thin slots keep their span, the rest share
+  // what is left. The pin always stops inside the slice that was picked (spinWheel), so what you see is what you get
+  const WSPAN = (() => { const fix = WHEEL.reduce((n, q) => n + (q.span || 0), 0), rest = (360 - fix) / WHEEL.filter(q => !q.span).length; let a = -rest / 2; return WHEEL.map(q => { const w = q.span || rest, c = a + w / 2; a += w; return [c, w / 2]; }); })();
   const SKULL = `<svg viewBox="0 0 40 40"><path d="M20 3C10 3 4 10 4 18c0 5 3 9 6 10v6h20v-6c3-1 6-5 6-10 0-8-6-15-16-15z" fill="#efe6cc" stroke="#14161c" stroke-width="3"/><circle cx="13.5" cy="18" r="5" fill="#14161c"/><circle cx="26.5" cy="18" r="5" fill="#14161c"/><path d="M20 22l-3 5h6z" fill="#14161c"/><path d="M14 34v-4M18 34v-4M22 34v-4M26 34v-4" stroke="#14161c" stroke-width="2"/></svg>`;
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
   const wheelReady = () => !!S && S.wheel !== today();
@@ -342,14 +355,20 @@
   function wheelBadge() { if (S && $id('wcTiles') && $id('sTitle') && !$id('sTitle').hidden) menuStats(); }
   setInterval(wheelBadge, 30000);
   function wheelSVG() {
-    const n = WHEEL.length, R0 = 100, out = [];
+    const R0 = 100, out = [`<defs><linearGradient id="wwRb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a6"/><stop offset=".35" stop-color="#ffd23f"/><stop offset=".7" stop-color="#ff9a2a"/><stop offset="1" stop-color="#b06bff"/></linearGradient><filter id="wwGl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`], top = [];
     WHEEL.forEach((q, i) => {
-      const a0 = (i / n) * TAU - Math.PI / 2 - Math.PI / n, a1 = a0 + TAU / n, x0 = 100 + Math.cos(a0) * R0, y0 = 100 + Math.sin(a0) * R0, x1 = 100 + Math.cos(a1) * R0, y1 = 100 + Math.sin(a1) * R0;
-      out.push(`<path d="M100 100 L${x0.toFixed(2)} ${y0.toFixed(2)} A${R0} ${R0} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z" fill="${q.c}" stroke="#14161c" stroke-width="2"/>`);
-      const am = (i / n) * 360;
+      const [cd, hw] = WSPAN[i], a0 = (cd - hw - 90) * Math.PI / 180, a1 = (cd + hw - 90) * Math.PI / 180, x0 = 100 + Math.cos(a0) * R0, y0 = 100 + Math.sin(a0) * R0, x1 = 100 + Math.cos(a1) * R0, y1 = 100 + Math.sin(a1) * R0;
+      const d = `M100 100 L${x0.toFixed(2)} ${y0.toFixed(2)} A${R0} ${R0} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z`;
+      if (q.k === 'wgun') {   // the golden sliver: drawn last so its glow sits over its neighbours, with a star at the rim
+        top.push(`<path class="ww-gold" d="${d}" fill="url(#wwRb)" stroke="#14161c" stroke-width="1.6" filter="url(#wwGl)"/><g transform="translate(100 100) rotate(${cd.toFixed(2)})"><path d="M0 -89 L2.6 -83.6 L8.4 -83 L4 -79 L5.2 -73.2 L0 -76.2 L-5.2 -73.2 L-4 -79 L-8.4 -83 L-2.6 -83.6Z" fill="#fff" stroke="#14161c" stroke-width="1.4"/><circle cx="0" cy="-60" r="2.2" fill="#14161c"/><circle cx="0" cy="-48" r="1.6" fill="#14161c"/></g>`);
+        return;
+      }
+      out.push(`<path d="${d}" fill="${q.c}" stroke="#14161c" stroke-width="2"/>`);
+      const am = cd;
       const label = q.k === 'death' ? `<g transform="translate(-9 -84) scale(.45)">${SKULL.replace(/<\/?svg[^>]*>/g, '')}</g>` : `<text x="0" y="-62" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="${q.t.length > 7 ? 10 : 12.5}" fill="${q.k === 'cash' && q.v >= 10000 ? '#14161c' : '#fff'}" stroke="#14161c" stroke-width="${q.v >= 10000 ? 0 : 2.6}" paint-order="stroke">${q.t}</text>`;
       out.push(`<g transform="translate(100 100) rotate(${am})">${label}${q.k === 'death' ? '<text x="0" y="-48" text-anchor="middle" font-family="Lilita One,sans-serif" font-size="10" fill="#ff3b3b" stroke="#14161c" stroke-width="2.4" paint-order="stroke">DEATH</text>' : ''}</g>`);
     });
+    out.push(...top);
     for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; out.push(`<circle cx="${(100 + Math.cos(a) * 94).toFixed(1)}" cy="${(100 + Math.sin(a) * 94).toFixed(1)}" r="2.2" fill="${i % 2 ? '#ffc531' : '#fff6c8'}"/>`); }
     return `<svg viewBox="0 0 200 200">${out.join('')}</svg>`;
   }
@@ -360,7 +379,7 @@
       wheelEl = document.createElement('div'); wheelEl.id = 'wcWheel'; wheelEl.className = 'u-scrim u-ui'; wheelEl.hidden = true; document.body.appendChild(wheelEl);
       wheelEl.innerHTML = `<div class="u-in"><div class="u-head"><button class="u-back" id="wwX" aria-label="Back">${IC('back')}</button><span class="u-title" style="color:#ff5a5a">DEATH WHEEL</span>${cashPill('wwCash')}</div>
         <div class="ww-body"><div class="ww-stage"><div class="ww-pin">${PIN}</div><div class="ww-wheel" id="wwWheel">${wheelSVG()}</div><div class="ww-hub">${SKULL}</div></div>
-        <div class="ww-side"><div class="ww-sub">One free spin every day. Cash, a decoy, a free gun... or nothing at all.</div><div class="ww-res" id="wwRes"></div><button class="u-btn pri ww-spin" id="wwSpin">SPIN</button></div></div></div>`;
+        <div class="ww-side"><div class="ww-sub">One free spin every day. Cash, a decoy, a free gun... or nothing at all. Hit the thin golden slot to win the Grim Fortune, a gun no shop sells.</div><div class="ww-res" id="wwRes"></div><button class="u-btn pri ww-spin" id="wwSpin">SPIN</button></div></div></div>`;
       $id('wwSpin').onclick = spinWheel; $id('wwX').onclick = closeWheel;
     }
     // it opens over the home screen or over the Rewards page, and goes back to where it came from
@@ -382,7 +401,11 @@
     if (K.master && K.state !== 'play' && K.state !== 'over') K.master.gain.setTargetAtTime(0, K.ac.currentTime, .05);
     menuStats();
   }
-  function pickSlice() { let t = R() * WHEEL.reduce((n, q) => n + q.w, 0); for (let i = 0; i < WHEEL.length; i++) { t -= WHEEL[i].w; if (t <= 0) return i; } return 0; }
+  let wheelForce = -1;   // tests: the next spin lands on this slice (GAME.test.wheel)
+  function pickSlice() {
+    if (wheelForce >= 0) { const i = wheelForce; wheelForce = -1; return i; }
+    let t = R() * WHEEL.reduce((n, q) => n + q.w, 0); for (let i = 0; i < WHEEL.length; i++) { t -= WHEEL[i].w; if (t <= 0) return i; } return 0;
+  }
   // hand the prize over and say what it was
   function award(q) {
     if (q.k === 'cash') { S.cash += q.v; S.st.earned += q.v; return q.v >= 10000 ? 'JACKPOT! +' + money(q.v) : '+' + money(q.v); }
@@ -392,6 +415,11 @@
       if (!left.length) { S.cash += 5000; S.st.earned += 5000; return 'You own them all: +' + money(5000); }
       const w = pick(left); S.owned.push(w.id); return 'FREE ' + w.name.toUpperCase() + '!';
     }
+    if (q.k === 'wgun') {
+      const w = WBY[q.id];
+      if (S.owned.includes(q.id)) { S.cash += WHEEL_GUN_CASH; S.st.earned += WHEEL_GUN_CASH; return 'GOLDEN SLOT! You own the ' + w.name + ': +' + money(WHEEL_GUN_CASH); }
+      S.owned.push(q.id); S.main = q.id; asMenu(() => track('buygun')); return 'GOLDEN SLOT! THE ' + w.name.toUpperCase() + ' IS YOURS!';
+    }
     S.st.deaths++; asMenu(() => achCheck());
     return 'DEATH... the wheel takes nothing but your hope';
   }
@@ -399,18 +427,18 @@
     if (spinning || !wheelReady()) return;
     spinning = true; const i = pickSlice(), q = WHEEL[i], c0 = S.cash, msg = award(q), paid = S.cash > c0; S.wheel = today(); persist();
     $id('wwRes').textContent = ''; $id('wwRes').className = 'ww-res'; spinState();
-    const n = WHEEL.length, cur = ((wheelRot % 360) + 360) % 360, target = (360 - i * 360 / n + rr(-.38, .38) * 360 / n + 360) % 360;
+    const n = WHEEL.length, cur = ((wheelRot % 360) + 360) % 360, target = (360 - WSPAN[i][0] + rr(-.76, .76) * WSPAN[i][1] + 720) % 360;
     wheelRot += 360 * 6 + ((target - cur + 360) % 360);
     const wh = $id('wwWheel'); wh.style.transform = `rotate(${wheelRot}deg)`;
     // tick as each slice passes the pin
     let last = -1; const tick = () => {
-      if (!spinning) return; const m = getComputedStyle(wh).transform; if (m && m !== 'none') { const v = m.split('(')[1].split(','), ang = (Math.atan2(+v[1], +v[0]) * 180 / Math.PI + 360) % 360, sl = Math.floor((ang + 180 / n) / (360 / n)); if (sl !== last) { last = sl; K.sfx(1100, .03, 'square', .05); } }
+      if (!spinning) return; const m = getComputedStyle(wh).transform; if (m && m !== 'none') { const v = m.split('(')[1].split(','), ang = (Math.atan2(+v[1], +v[0]) * 180 / Math.PI + 360) % 360, up = (360 - ang) % 360, sl = WSPAN.findIndex(([c, h]) => Math.abs(((up - c + 540) % 360) - 180) <= h); if (sl !== last) { last = sl; K.sfx(1100, .03, 'square', .05); } }
       requestAnimationFrame(tick);
     }; requestAnimationFrame(tick);
     setTimeout(() => {
       spinning = false; const r = $id('wwRes'); r.textContent = msg; r.className = 'ww-res pop';
       if (q.k === 'death') { K.sfx(140, .6, 'sawtooth', .1, -90); K.flash('#600', .5); }
-      else { K.chime(q.v >= 10000 || q.k === 'gun' ? 784 : 523, [0, 4, 7, 12, 16]); if (paid) { SFX('cash'); flyCoins(r, $id('wwCash'), 8); rollCash($id('wwCash'), 450); } else SFX('unlock'); }
+      else { K.chime(q.v >= 10000 || q.k === 'gun' || q.k === 'wgun' ? 784 : 523, [0, 4, 7, 12, 16]); if (q.k === 'wgun') { K.flash('#ffd23f', .35); r.classList.add('gold'); } if (paid) { SFX('cash'); flyCoins(r, $id('wwCash'), 8); rollCash($id('wwCash'), 450); } else SFX('unlock'); }
       spinState(); menuStats();
     }, 5300);
   }

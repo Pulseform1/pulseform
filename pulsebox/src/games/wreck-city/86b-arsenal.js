@@ -9,11 +9,11 @@
   Object.assign(GUNS, { peashot: [9, 3.4, 2.4], spudgun: [30, 6, 5.6], zipgun: [14, 4, 3.2], flaregun: [14, 5.4, 3.6], blunder: [30, 4, 3.4], lever: [36, 3.6, 3],
     burst: [28, 4.6, 3.4], ricochet: [28, 4.4, 3.4], flechette: [30, 4.4, 3.8], bloodlet: [13, 4.6, 3.2], cryo: [30, 5.4, 4], sticky: [26, 6.4, 5.6], seeker: [18, 5, 3.4],
     sawblade: [30, 6.8, 5], sunlance: [34, 5.6, 4.4], prism: [30, 6, 4.4], quake: [30, 8.4, 8], swarm: [32, 9, 9], wraith: [44, 4.4, 3.6], starfall: [32, 9, 9],
-    needler: [30, 5, 3.6], lantern: [38, 7, 5], banshee: [36, 5.6, 4.4], hydra: [32, 9, 9], singular: [32, 9, 9] });
+    needler: [30, 5, 3.6], lantern: [38, 7, 5], banshee: [36, 5.6, 4.4], hydra: [32, 9, 9], singular: [32, 9, 9], fortune: [34, 5.6, 4.4] });
   Object.assign(GUN2, { spudgun: [-14, 24, 10, 7, 6, '#d9dde2'], blunder: [22, 26.5, 8, 5, 5, '#c9a04a'], flaregun: [10, 27, 4, 5, 5, '#ff3b3b'], cryo: [10, 30.5, 10, 3, 3, '#9ff3ff'],
     sticky: [4, 26.5, 8, 9, 7, '#2a2c31'], sawblade: [-2, 31, 9, 9, 3, '#a9b0ba'], sunlance: [6, 26.5, 6, 6, 6, '#ffd84a'], prism: [16, 28, 8, 9, 5, '#c8f4ff'],
     quake: [22, 26.5, 8, 14, 12, '#55603a'], swarm: [26, 26.5, 6, 8, 8, '#a8302a'], wraith: [16, 30.5, 12, 3, 3, '#6dffd8'], starfall: [22, 26.5, 10, 10, 10, '#7f9bff'],
-    needler: [12, 27, 6, 3, 3, '#b6ff3a'], lantern: [10, 28, 7, 7, 7, '#9fdcff'], banshee: [26, 26.5, 6, 6, 6, '#d9c8ff'], hydra: [26, 26.5, 6, 8, 8, '#3fbf7a'], singular: [22, 26.5, 10, 10, 10, '#d08bff'] });
+    needler: [12, 27, 6, 3, 3, '#b6ff3a'], lantern: [10, 28, 7, 7, 7, '#9fdcff'], banshee: [26, 26.5, 6, 6, 6, '#d9c8ff'], hydra: [26, 26.5, 6, 8, 8, '#3fbf7a'], singular: [22, 26.5, 10, 10, 10, '#d08bff'], fortune: [-4, 26.5, 5, 7.5, 7.5, '#c4161e'] });
 
   /* ---------- the art (side view, the muzzle to the right: see GART in 80-hud.js for the part codes) ---------- */
   // a sawblade's teeth and a star, as polygons
@@ -175,6 +175,15 @@
       ['r', -20, -16.6, 12, 4.4, 'K', 1.2], ['c', -9.4, -14.4, 1, '*#d08bff'], ['r', -2, -9, 8, 10, '#3a2a5a', 1.6],
       ['q', 17, -3.8, 11, '#3a2a5a', 2.6], ['c', 17, -3.8, 8.6, '*#d08bff'], ['c', 17, -3.8, 6.2, '*#4a1a8a'], ['c', 17, -3.8, 3.6, '#05030a'], ['c', 15.4, -5.4, .8, '*#ffffff'],
       ['p', [-17, 3.6, -12, 3.6, -10, 13, -15.5, 13], 'B'], ['s', -13.5, 3.6, 6.5, 4.5, 2], ['p', [-2, 1, 3, 1, 4, 10, 0, 10], 'B']],
+    // the Death Wheel's prize: black and gold, a bone skull on the stock and a little roulette wheel for a cylinder
+    fortune: [['p', [-34, -4, -20, -6, -18, 2, -22, 3, -32, 9, -34, 9], '#1a1410'], ['r', -35, -4.5, 2, 13.5, 'G', .6], ['l', -32, -2.6, -21, -4.4, 'G', .7],
+      ['c', -27, 2, 2.6, '#efe6cc'], ['c', -27.9, 1.6, .7, '#14161c'], ['c', -26.1, 1.6, .7, '#14161c'], ['r', -28, 4, 2, 1.2, '#efe6cc', .2],
+      ['r', -20, -8.6, 18, 11, 'G', 2], ['k', -17, -6.6, 7, 2], ['g', -19, -1.4, -12, 1.6, 4],
+      ['r', 0, -7.6, 30, 3.6, 'K', .8], ['r', 0, -3.6, 24, 2.6, '#1a1410', .6], ['r', 9, -8.2, 2, 4.8, 'G', .4], ['r', 20, -8.2, 2, 4.8, 'G', .4],
+      ['r', 29, -8.4, 3.6, 5.2, 'G', .8], ['c', 32.6, -5.8, .9, '*#ffe27a'],
+      ['q', -5, -3, 6.6, '#1a1410', 2], ['c', -5, -3, 5.4, '#c4161e'], ['c', -5, -6.4, 1, '*#ffe14a'], ['c', -1.6, -3, 1, '*#5aff7a'], ['c', -5, .4, 1, '*#4dc4ff'], ['c', -8.4, -3, 1, '*#ff4d4d'], ['c', -5, -3, 1.8, 'G'],
+      ['r', -15, -12, 8, 3, 'K', .8], ['r', -13.8, -11.2, 5.6, 1.4, '*#ffe14a', .4],
+      ['p', [-17, 2.4, -12, 2.4, -10, 12.5, -15.5, 12.5], '#1a1410'], ['s', -13.5, 2.4, 6.5, 4.5, 2], ['c', -13.4, 9, .8, 'G']],
   });
 
   /* ---------- their sounds: most use the baked gun families (GUNSND); the strange ones are played live (gun3Snd) ---------- */
@@ -191,7 +200,7 @@
     needler: { crack: .4, body: 5200, thump: 210, len: .03, tail: .25, g: .7 },
   });
   // the ones with a live layer: true = that is the whole sound, false = add it on top of the baked shot
-  const G3SND = { spudgun: 1, zipgun: 1, flaregun: 1, blunder: 1, lever: 1, ricochet: 1, cryo: 1, sticky: 1, seeker: 1, sawblade: 1, sunlance: 1, prism: 1, quake: 1, swarm: 1, wraith: 1, starfall: 1, needler: 1, lantern: 1, banshee: 1, hydra: 1, singular: 1 };
+  const G3SND = { spudgun: 1, zipgun: 1, flaregun: 1, blunder: 1, lever: 1, ricochet: 1, cryo: 1, sticky: 1, seeker: 1, sawblade: 1, sunlance: 1, prism: 1, quake: 1, swarm: 1, wraith: 1, starfall: 1, needler: 1, lantern: 1, banshee: 1, hydra: 1, singular: 1, fortune: 1 };
   function gun3Snd(id, x, y, t, j, byPlayer) {
     const tone = (o, ty, f0, f1, d, v, at, att) => auTone(ty, f0, f1, d, v, o, t + (at || 0), att), noise = (o, d, v, ft, f0, f1, at, q, br) => auNoise(d, v, ft, f0, f1, o, t + (at || 0), q, br);
     if (id === 'spudgun') { const o = auBus(x, y, .2, 1.4); if (!o) return true; noise(o, .05, .6, 'lowpass', 900, 200, 0, 1, true); tone(o, 'sine', 95 * j, 40, .22, .9); noise(o, .3, .25, 'bandpass', 500, 180, .01, 1.2); tone(o, 'triangle', 420 * j, 300, .05, .12, .01); return true; }
@@ -209,6 +218,7 @@
     if (id === 'banshee') { const o = auBus(x, y, .4, 2); if (!o) return true; noise(o, .08, .75, 'lowpass', 1500, 180, 0, 1, true); tone(o, 'sine', 70 * j, 32, .3, .8); tone(o, 'triangle', 760 * j, 1180, .42, .12, .02, .05); tone(o, 'sine', 520 * j, 900, .5, .09, .05, .08); return true; }
     if (id === 'hydra') { const o = auBus(x, y, .35, 1.8); if (!o) return true; noise(o, .4, .45, 'bandpass', 1200 * j, 3200, 0, 1.2); noise(o, .07, .55, 'lowpass', 800, 150, 0, 1, true); tone(o, 'sine', 150 * j, 60, .18, .45); tone(o, 'sawtooth', 330 * j, 180, .12, .06, .02); return true; }
     if (id === 'singular') { const o = auBus(x, y, .6, 3, 2000); if (!o) return true; tone(o, 'sine', 90 * j, 30, .9, .8, 0, .02); tone(o, 'sawtooth', 220 * j, 55, .7, .12, .02, .04); noise(o, .8, .35, 'bandpass', 300, 2400, 0, 2); tone(o, 'sine', 1200 * j, 200, .5, .06, .05); return true; }
+    if (id === 'fortune') { const o = auBus(x, y, .3, 1.6); if (!o) return true; noise(o, .03, .6, 'bandpass', 2600 * j, 1600, 0, 1.2); tone(o, 'sine', 140 * j, 55, .1, .55); tone(o, 'triangle', 880 * j, 1320, .09, .1, .01); auRing(1568 * j, [[1, 1], [1.5, .5], [2.01, .35]], .35, .06, o, t + .015); return true; }
     // a live layer on top of the baked shot
     if (!byPlayer) return false; const o = auBus(x, y, .1, 1); if (!o) return false;
     if (id === 'zipgun') { noise(o, .03, .2, 'bandpass', 1600, 1200, .05, 3); tone(o, 'triangle', 700 * j, 500, .06, .06, .04); }
