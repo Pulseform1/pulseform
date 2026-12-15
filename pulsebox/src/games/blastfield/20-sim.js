@@ -22,9 +22,9 @@
   };
   const WORDER = Object.keys(WPN);
   const PROJ = {
-    rocket: { sp: 48, g: 0, r: 3.2, life: 5 }, nade: { sp: 24, g: 14, r: 2.6, fuse: 2, bounce: 1 }, hand: { sp: 17, g: 14, r: 2.9, fuse: 2.2, bounce: 1 },
-    sticky: { sp: 20, g: 12, r: 2.6, stick: 1 }, charge: { sp: 9, g: 14, r: 6.5, fuse: 4, stick: 1 }, shell: { sp: 75, g: 4, r: 3.8, life: 5 },
-    hrocket: { sp: 58, g: 0, r: 2.8, life: 4 }, bomb: { sp: 0, g: 16, r: 5.5, life: 14 }, hbomb: { sp: 0, g: 18, r: 7.5, life: 14 }, torp: { sp: 22, g: 0, r: 4.2, life: 9, water: 1 }, mshell: { sp: 0, g: 22, r: 3.6, life: 9 },
+    rocket: { sp: 48, g: 0, r: 1.7, dh: 3.2, life: 5 }, nade: { sp: 24, g: 14, r: 2.6, fuse: 2, bounce: 1 }, hand: { sp: 17, g: 14, r: 2.9, fuse: 2.2, bounce: 1 },
+    sticky: { sp: 20, g: 12, r: 2.6, stick: 1 }, charge: { sp: 9, g: 14, r: 6.5, fuse: 4, stick: 1 }, shell: { sp: 75, g: 4, r: 2.3, dh: 3.8, life: 5 },
+    hrocket: { sp: 58, g: 0, r: 1.7, dh: 2.8, life: 4 }, bomb: { sp: 0, g: 16, r: 5.5, life: 14 }, hbomb: { sp: 0, g: 18, r: 7.5, life: 14 }, torp: { sp: 22, g: 0, r: 4.2, life: 9, water: 1 }, mshell: { sp: 0, g: 22, r: 3.6, life: 9 },
     ashell: { sp: 72, g: 12, r: 4.6, life: 14 }, flak: { sp: 120, g: 2, r: 1.5, life: 2.4, burst: 1, prox: 6 },
   };
   // every vehicle type: b is the family it drives like; sc sizes the model, spd its speed, dm its weapons, ms its weight
@@ -216,7 +216,7 @@
     const sp = Math.hypot(p.vx, p.vy, p.vz); if (sp < .01) return;
     const dx = p.vx / sp, dy = p.vy / sp, dz = p.vz / sp, h = ray(p.x, p.y, p.z, dx, dy, dz, sp * dt + .05);
     if (!P.water && FX.shotVeh && p.t > .04) { const skip = p.src ? G.vehs[p.src - 1] : null, hv = FX.shotVeh(p.x, p.y, p.z, dx, dy, dz, h ? Math.hypot(h.px - p.x, h.py - p.y, h.pz - p.z) : sp * dt + .3, skip);
-      if (hv) { p.x = hv.x - dx * .2; p.y = hv.y - dy * .2; p.z = hv.z - dz * .2; const am = armHit(hv.v, hv.x, hv.y, hv.z, dx, dy, dz, (PEN[p.k] || 40) * Math.sqrt(p.rm || 1)); FX.vehCarve(hv.v, hv.x, hv.y, hv.z, Math.min(1.6, P.r * .38 * Math.sqrt(am.k))); if (p.own) { armNote(am); const dd = P.r * 30 * (p.rm || 1) * am.k; if (!hv.v.drv && isAuth()) hurtVeh(hv.v, dd); partHit(hv.v, hv.x, hv.y, hv.z, P.r * .2 * am.kp); netSend({ t: 'vd', id: hv.v.id, d: q2(Math.min(299, dd)), x: q2(hv.x), y: q2(hv.y), z: q2(hv.z), px: q2(dx * P.r * 1.5), pz: q2(dz * P.r * 1.5) }); } return popProj(p); } }
+      if (hv) { p.x = hv.x - dx * .2; p.y = hv.y - dy * .2; p.z = hv.z - dz * .2; const am = armHit(hv.v, hv.x, hv.y, hv.z, dx, dy, dz, (PEN[p.k] || 40) * Math.sqrt(p.rm || 1)); FX.vehCarve(hv.v, hv.x, hv.y, hv.z, Math.min(1.6, (P.dh || P.r) * .38 * Math.sqrt(am.k))); if (p.own) { armNote(am); const dd = (P.dh || P.r) * 30 * (p.rm || 1) * am.k; if (!hv.v.drv && isAuth()) hurtVeh(hv.v, dd); partHit(hv.v, hv.x, hv.y, hv.z, (P.dh || P.r) * .2 * am.kp); netSend({ t: 'vd', id: hv.v.id, d: q2(Math.min(299, dd)), x: q2(hv.x), y: q2(hv.y), z: q2(hv.z), px: q2(dx * (P.dh || P.r) * 1.5), pz: q2(dz * (P.dh || P.r) * 1.5) }); } return popProj(p); } }
     if (!h) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (!P.water && !P.bounce && !P.stick && p.y < SEA && p.vy < 0 && !solidAt(p.x, p.y, p.z)) { p.y = SEA; popProj(p); } return; }
     p.x = h.px + h.nx * .06; p.y = h.py + h.ny * .06; p.z = h.pz + h.nz * .06;
     if (P.stick) { p.stuck = 1; p.vx = p.vy = p.vz = 0; FX.snd('stick'); }
