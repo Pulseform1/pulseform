@@ -163,7 +163,7 @@
   [['p_turret', 'Foam Turret', 1, 1, 1.6, 60, 1, 1], ['p_turret2', 'Twin Light Turret', 2, 2, 2, 110, 2, 3], ['p_flame', 'Flame Jet Post', 1, 1, 1.4, 75, 2, 2],
     ['p_barrier', 'Energy Barrier', 2, 0.4, 1.6, 90, 2, 3], ['p_repel', 'Repeller Light', 1, 1, 2.2, 50, 1, 1], ['p_sonic', 'Sonic Emitter', 1, 1, 1.5, 70, 1, 2],
     ['p_alarm', 'Alarm Light', 0.6, 0.6, 1, 50, 0, 1], ['p_camera', 'Security Camera', 0.6, 0.6, 2.5, 55, 0, 1], ['p_tesla', 'Tesla Coil', 1, 1, 3, 140, 3, 4],
-    ['p_gate', 'Motorized Gate', 4, 0.5, 2, 150, 2, 3], ['p_tower', 'Watchtower', 3, 3, 6, 300, 3, 4], ['p_searchlight', 'Searchlight Tower', 2, 2, 4, 120, 2, 3],
+    ['p_gate', 'Motorized Gate', 4, 0.5, 2, 150, 2, 3], ['p_tower', 'Watchtower', 3, 3, 6, 150, 3, 4], ['p_searchlight', 'Searchlight Tower', 2, 2, 4, 120, 2, 3],
     ['p_sandbags', 'Sandbag Wall', 2, 0.8, 1, 50, 0, 1], ['p_barricade', 'Barricade', 2, 0.6, 1.2, 50, 0, 1],
   ].forEach(([id, n, w, d, h, gem, rar, exp]) => hqI({ id, n, cat: 'protection', w, d, h, gem, rar, exp, prot: 1, glow: /turret|flame|barrier|repel|alarm|tesla|search/.test(id) ? 1 : 0,
     cols: ['#e8b92c', '#3dd9ff', '#ff5a4a', '#7dff8a', '#c06bff'], anim: /gate/.test(id) ? 'gate' : undefined }));
@@ -192,8 +192,10 @@
   ].forEach(([id, n, w, d, h, rk]) => hqI({ id, n, cat: 'luxury', w, d, h, gem: 0, rar: Math.min(5, 1 + (rk >> 1)), how: 'rank:' + rk, lux: 2, glow: rk >= 5 ? 1 : 0 }));
 
   /* ---------- prestige ranks (Base Prestige) ---------- */
+  // tuned by simulating sensible bases (92-hq-core.js hqPrestige): the intro reaches rank 1, a first evening rank 2, a
+  // week rank 4, a month rank 6, a full Apocalypse Metropolis about rank 9
   const HQ_RANKS = [
-    { i: 0, n: 'Empty Lot', at: 0 }, { i: 1, n: 'Beginner Builder', at: 60 }, { i: 2, n: 'Survivor', at: 250 }, { i: 3, n: 'Architect', at: 700 },
-    { i: 4, n: 'Estate Owner', at: 1600 }, { i: 5, n: 'Compound Founder', at: 3200 }, { i: 6, n: 'Town Developer', at: 6000 },
-    { i: 7, n: 'City Architect', at: 10500 }, { i: 8, n: 'Wasteland Tycoon', at: 17000 }, { i: 9, n: 'Apocalypse Legend', at: 26000 },
+    { i: 0, n: 'Empty Lot', at: 0 }, { i: 1, n: 'Beginner Builder', at: 50 }, { i: 2, n: 'Survivor', at: 400 }, { i: 3, n: 'Architect', at: 1500 },
+    { i: 4, n: 'Estate Owner', at: 3500 }, { i: 5, n: 'Compound Founder', at: 7000 }, { i: 6, n: 'Town Developer', at: 12000 },
+    { i: 7, n: 'City Architect', at: 18000 }, { i: 8, n: 'Wasteland Tycoon', at: 25000 }, { i: 9, n: 'Apocalypse Legend', at: 34000 },
   ];

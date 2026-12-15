@@ -291,11 +291,16 @@ font:400 28px/1.15 'Lilita One','Arial Black',sans-serif}#wcTurn small{font:700 
   // WRECK: the outside's handle on the game (the app shell calls save() and pause() when the app goes to the background)
   window.WRECK = { give: n => { if (S) { S.cash = Math.max(S.cash, 0) + n; } }, cash: () => S ? S.cash : 0, ready: () => !!S,
     save: saveNow, pause: () => { if (K.state === 'play' && !K.bot) { const b = document.getElementById('hPause'); if (b) b.click(); } } };
-  /* HQ */ // test hooks for the headquarters: drive it from Playwright (tier() and give() are for tests only)
-  window.WRECK.hq = { open: () => hqOpen(), close: () => hqClose(), state: () => S && S.hq, missions: a => hqMissions(a), give: m => { for (const k in m || {}) hqMatAdd(k, m[k], 'quiet'); return S && S.hq.mats; },
-    tier: n => { const h = hqS(); h.tier = Math.max(1, Math.min(HQ_TIERS.length, n | 0)); hqCarsSync(); hqSave(); hqEvent('tier', h.tier); return h.tier; }, on: () => HQ.on, valid: o => typeof hqValid === 'function' ? hqValid(o) : null, roomAt: (x, z, f) => typeof hqRoomAt === 'function' ? hqRoomAt(x, z, f) : null,
-    get api() { return { hqS, hqCost, hqCan, hqUpgrade, hqBuy, hqPlace, hqMove, hqStore, hqStored, hqSetSurf, hqSetLight, hqMatAdd, hqTrack, hqMissions, hqClaim, hqTrophies, hqRescue, hqAssign, hqSurvivors, hqDriveOut, hqGive, hqDeal, hqMeal, hqSeaGrant, hqFix }; },
-    city: { mat: d => GS && GS.hqc ? !!hqMatSpawn(d === undefined ? true : d) : null, surv: (id, d = 120) => { if (!GS || !GS.hqc) return null; const me = GS.pl.car || GS.pl; GS.hqc.sv = { s: HQ_SBY[id] || HQ_SURV[0], x: me.x + d, y: me.y, a: 0, ph: 0 }; return !!GS.hqc.sv; },
-      grab: () => { if (!GS) return 0; const me = GS.pl.car || GS.pl; let n = 0; for (const p of GS.pickups) if (p.k === 'mat') { p.x = me.x; p.y = me.y; p.t = 1; n += p.v; } return n; },
-      mats: () => GS ? GS.pickups.filter(p => p.k === 'mat').map(p => ({ m: p.m, v: p.v, kind: p.kind, d: Math.round(Math.hypot(p.x - GS.pl.x, p.y - GS.pl.y)) })) : [], run: () => GS && { mode: GS.mode, sub: GS.sub, dist: GS.dist, hp: GS.pl.max, ride: S.ride, sv: GS.hqc && GS.hqc.sv && GS.hqc.sv.s.id, want: GS.hqc && GS.hqc.want && GS.hqc.want.id } } };
+  /* HQ */ // test hooks for the headquarters (92-hq-core.js): drive it from Playwright. gems() and land() are for tests only
+  window.WRECK.hq = { open: () => hqOpen(), close: () => hqClose(), state: () => S && JSON.parse(JSON.stringify(hqS())), gems: n => hqGemAdd(n, 'test'), on: hqOn,
+    land: l => { const h = hqS(); h.land = Math.max(1, Math.min(HQ_LAND.length, l | 0)); HQK.ver++; hqSave(); hqEvent('expand', { l: h.land }); return h.land; },
+    buy: (id, n) => hqBuy(id, n), place: o => hqPlace(o), valid: (o, opts) => hqValid(o, opts), store: u => hqStore(u), items: () => HQ_ITEMS.length, prestige: () => hqPrestige(),
+    missions: f => hqMissions(f), intro: () => hqIntro(),
+    get api() { return { hqS, hqSave, hqOn, hqEvent, hqItem, hqItems, hqGems, hqGemAdd, hqPrice, hqLocked, hqCanBuy, hqBuy, hqOwned, hqStored, hqPlacedN, hqLand, hqLandHalf, hqExpandInfo, hqExpand,
+      hqFoot, hqValid, hqPlace, hqMove, hqStore, hqRecolor, hqObj, hqBaseY, hqSnap, hqPrestige, hqMissions, hqClaim, hqIntro, hqIntroCaches, hqIntroPick, hqIntroNext, hqResidents, hqResidentPool,
+      hqCapacity, hqFacilities, hqSet, hqTownName, hqTitle, hqStats, hqTrack, hqSeason, hqOpen, hqClose, hqDriveOut, hqFix, hqEarn, hqRescue, hqGive, hqTrophies }; },
+    city: { gem: d => GS && GS.hqc ? !!hqGemSpawn(d === undefined ? true : d) : null, surv: (id, d = 120) => { if (!GS || !GS.hqc) return null; const me = GS.pl.car || GS.pl; GS.hqc.sv = { s: HQ_RESBY[id] || HQ_RES[0], x: me.x + d, y: me.y, a: 0, ph: 0 }; return !!GS.hqc.sv; },
+      grab: () => { if (!GS) return 0; const me = GS.pl.car || GS.pl; let n = 0; for (const p of GS.pickups) if (p.k === 'mat') { p.x = me.x; p.y = me.y; p.t = 1; n += p.gem || p.v; } return n; },
+      caches: () => GS ? GS.pickups.filter(p => p.k === 'mat').map(p => ({ gem: p.gem, d: Math.round(Math.hypot(p.x - GS.pl.x, p.y - GS.pl.y)) })) : [],
+      run: () => GS && { mode: GS.mode, sub: GS.sub, dist: GS.dist, hp: GS.pl.max, ride: S.ride, got: GS.hqc && GS.hqc.got, sv: GS.hqc && GS.hqc.sv && GS.hqc.sv.s.id, want: GS.hqc && GS.hqc.want && GS.hqc.want.id } } };
 /* HQ */ // the closing of this IIFE moved to 99-close.js, so the headquarters parts (91-96) share this scope
