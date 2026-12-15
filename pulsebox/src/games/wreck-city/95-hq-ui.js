@@ -497,7 +497,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     new MutationObserver(() => { document.body.classList.toggle('hq-on', !el.hidden && HQ.on); document.body.classList.toggle('hq-in', !!HQ.on); if (!el.hidden && HQ.on) { hquTop(); hquRender(); hqNotePos(); } }).observe(el, { attributes: true, attributeFilter: ['hidden'] });
     addEventListener('resize', () => { if (HQ.on) { hqNotePos(); if (HQU.g) hquCheck(); } });
     addEventListener('keydown', hquKey, true);
-    addEventListener('wheel', e => { if (!HQ.on || el.hidden || !e.target || e.target.tagName !== 'CANVAS') return; hquX('hqCamGesture', { zoom: e.deltaY > 0 ? 1.12 : 1 / 1.12 }); }, { passive: true });
+    addEventListener('wheel', e => { if (!HQ.on || el.hidden || !e.target || e.target.tagName !== 'CANVAS') return; hquX('hqCamGesture', { zoom: e.deltaY > 0 ? 1 / 1.12 : 1.12 }); }, { passive: true });
     addEventListener('keydown', e => { const t = e.target; if (t && t.id === 'hqName' && e.key === 'Enter') { e.preventDefault(); hquName(); } else if (t && t.id === 'hqQ' && e.key === 'Enter') t.blur(); });
     addEventListener('contextmenu', e => { if (HQ.on && e.target && e.target.tagName === 'CANVAS') e.preventDefault(); });
   }
@@ -1025,7 +1025,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
       if (HQU.pinch && P.size >= 2) {
         const [a, b] = [...P.values()], d = Math.max(20, hyp(a.x - b.x, a.y - b.y)), an = Math.atan2(b.y - a.y, b.x - a.x), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, k = HQU.pinch;
         let da = an - k.a; if (da > Math.PI) da -= TAU; if (da < -Math.PI) da += TAU;
-        hquX('hqCamGesture', { zoom: k.d / d, rot: da, pan: [mx - k.mx, my - k.my] }); k.d = d; k.a = an; k.mx = mx; k.my = my; return;
+        hquX('hqCamGesture', { zoom: d / Math.max(1, k.d), rot: da, pan: [mx - k.mx, my - k.my] }); k.d = d; k.a = an; k.mx = mx; k.my = my; return;
       }
       if (p.moved && P.size === 1) { if (p.rb || (e && e.shiftKey)) hquX('hqCamGesture', { rot: dx * .01, tilt: dy * .006 }); else hquX('hqCamGesture', { pan: [dx, dy] }); }
       return;
@@ -1188,7 +1188,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   // the photo: one clean frame (no UI) from WORLD, then a card to save or share it
   function hquPhoto() {
     if (!hquHas('hqShot')) { hqToast('Photos need the 3D view', 'camera'); return; }
-    const dpr = Math.min(2, devicePixelRatio || 1), w = Math.min(1440, Math.round(innerWidth * dpr)), h = Math.round(w * innerHeight / innerWidth);
+    const dpr = Math.min(2, devicePixelRatio || 1), w = Math.min(1080, Math.round(innerWidth * dpr)), h = Math.round(w * innerHeight / innerWidth);
     const url = hquX('hqShot', w, h); if (!url) { hqToast('Couldn’t take the photo', 'cross'); return; }
     hquX('hqTrack', 'photo'); hquSnd('shutter');
     if (!hquRed()) { const f = document.createElement('div'); f.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:96;pointer-events:none'; document.body.appendChild(f); f.animate([{ opacity: .85 }, { opacity: 0 }], { duration: 380 }).onfinish = () => f.remove(); }
