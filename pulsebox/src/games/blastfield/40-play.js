@@ -72,7 +72,7 @@
     if (wpnOpen) { const o = owned(), i = /^Digit[0-9]$/.test(code) ? (+code.slice(5) + 9) % 10 : code === 'Minus' ? 10 : code === 'Equal' ? 11 : -1; if (i >= 0 && i < o.length) { ME.wi = i; ME.chg = 0; openWpn(false); } else if (code === 'Tab' || code === 'KeyB') openWpn(false); return; }
     if ((code === 'Tab' || code === 'KeyB') && !ME.veh && !ME.dead) { openWpn(true); return; }
     if (spawnOpen) { const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].indexOf(code); if (i >= 0) { openSpawn(false); reqSpawn(['tank', 'heli', 'jet', 'car', 'boat'][i]); } else if (code === 'KeyV') openSpawn(false); return; }
-    if (code === 'KeyE' && !ME.dead) { if (ME.veh) { if (ME.veh.k === 'jet' && ME.veh.air) toast('Ejected!'); leaveVeh(ME.veh.air); } else { const v = nearVeh(); if (v) enterVeh(v); } }
+    if (code === 'KeyE' && !ME.dead) { if (ME.wr) climbOut(); else if (ME.veh) { if (ME.veh.k === 'jet' && ME.veh.air) toast('Ejected!'); leaveVeh(ME.veh.air); } else { const v = nearVeh(); if (v) enterVeh(v); } }
     else if (code === 'KeyV' && canSpawn()) { openSpawn(true); return; }
     else if (code === 'KeyG') throwNade(); else if (code === 'KeyX') popStickies();
     else if (code === 'KeyQ') { ME.wi = (ME.wi + 1) % owned().length; ME.chg = 0; } else if (/^Digit[1-9]$/.test(code)) { const i = +code.slice(5) - 1; if (i < owned().length) { ME.wi = i; ME.chg = 0; } }
@@ -154,7 +154,11 @@
     if (mi && mi.tg && X && !G.over) { const b = LM.tg[mi.tg][0], p = X.pv || (X.pv = new THREE.Vector3()); p.set((b[0] + b[3]) / 2 * BS, (b[4] + 2) * BS, (b[2] + b[5]) / 2 * BS); const dist = Math.hypot(p.x - ME.x, p.z - ME.z); p.project(X.camera); if (p.z < 1 && Math.abs(p.x) < 1 && Math.abs(p.y) < 1) { const sx = V.x0 + (p.x * .5 + .5) * (V.x1 - V.x0), sy = V.y0 + (-p.y * .5 + .5) * (V.y1 - V.y0); g.save(); g.translate(sx, sy - 10); g.rotate(Math.PI / 4); g.strokeStyle = '#ff5a3a'; g.lineWidth = 3; g.strokeRect(-7, -7, 14, 14); g.restore(); tx(g, Math.round(dist) + ' m', sx, sy + 14, 14, '#fff', 'center', true); } }
     // bottom left: health, jetpack, vehicle
     box2(g, L, Bm - 64, 270, 64, .6); tx(g, 'HP', L + 14, Bm - 44, 14, '#fff', 'left'); bar(g, L + 46, Bm - 51, 206, 14, ME.hp / 100, ME.hp > 35 ? '#6fe06a' : '#ff5a4a');
-    if (v) { tx(g, vc(v).n.toUpperCase(), L + 14, Bm - 20, 13, '#ffd76a', 'left'); bar(g, L + 130, Bm - 26, 122, 12, v.hp / vc(v).hp, '#ffd76a'); } else { tx(g, 'JET', L + 14, Bm - 20, 13, '#39d0ff', 'left'); bar(g, L + 56, Bm - 26, 196, 12, ME.fuel / 2.2, '#39d0ff'); }
+    // the vehicle's durability, big and in the middle: how much more it can take before it breaks
+    { const w = v || (ME.wr && G.vehs[ME.wr.id - 1]); if (w) { const k = cl(w.dead ? 0 : w.hp / vc(w).hp, 0, 1), bw = 400, bx = 640 - bw / 2, by = Bm - 30; G.durL = G.durW === w.id ? Math.max(k, (G.durL || 0) - .25 / 60) : k; G.durW = w.id;
+      box2(g, bx - 12, by - 30, bw + 24, 50, .6); tx(g, vc(w).n.toUpperCase() + (w.dead ? ' - WRECKED' : ''), bx, by - 15, 13, w.dead ? '#ff6a5a' : '#fff', 'left'); tx(g, w.dead ? (ME.wr && ME.wr.burn && (G.t * 3) % 1 < .5 ? 'BURNING - PRESS E' : 'PRESS E TO CLIMB OUT') : 'DURABILITY ' + Math.ceil(k * 100) + '%', bx + bw, by - 15, 12, w.dead ? '#ffd76a' : '#9fb3c8', 'right');
+      g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(bx, by, bw, 12); g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(bx, by, bw * G.durL, 12); g.fillStyle = k > .5 ? '#6fe06a' : k > .25 ? '#ffc24a' : '#ff5a4a'; g.fillRect(bx, by, bw * k, 12); g.fillStyle = 'rgba(0,0,0,.45)'; for (let i = 1; i < 10; i++) g.fillRect(bx + bw * i / 10 - 1, by, 2, 12); } }
+    if (v) { tx(g, 'IN', L + 14, Bm - 20, 13, '#ffd76a', 'left'); tx(g, vc(v).n.toUpperCase(), L + 46, Bm - 20, 13, '#ffd76a', 'left'); } else { tx(g, 'JET', L + 14, Bm - 20, 13, '#39d0ff', 'left'); bar(g, L + 56, Bm - 26, 196, 12, ME.fuel / 2.2, '#39d0ff'); }
     // bottom right: what you are holding, or the vehicle's guns (on a touch screen it moves up under the map, out of the buttons' way)
     g.save(); if (TC.on) g.translate(0, T + 168 - (Bm - 84));
     box2(g, Rr - 330, Bm - 84, 330, 84, .6);
