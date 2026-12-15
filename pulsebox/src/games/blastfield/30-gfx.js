@@ -368,7 +368,10 @@
       const k = Math.pow(Math.max(0, 1 - Math.max(0, d - b.rad * .5) / RR), 1.5), dv = r * 11 * k / Math.sqrt(b.n - b.ci + 1), l = d || 1; b.vx += dx / l * dv; b.vy += Math.max(.3, dy / l + .4) * dv; b.vz += dz / l * dv; b.w.x += rs(dv * .3); b.w.y += rs(dv * .2); b.w.z += rs(dv * .3); } }
   function stepBodies(dt) {
     if (!X.bodies.length || dt <= 0) return; const v = X.tv || (X.tv = new THREE.Vector3()), dq = X.dq || (X.dq = new THREE.Quaternion()), cam = X.camera.position;
-    for (let bi = 0; bi < X.bodies.length; bi++) { const b = X.bodies[bi]; if (b.settle || b.gone || b.still) continue; b.t += dt; b.vy -= 13 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.snd -= dt; b.ed -= dt;
+    for (let bi = 0; bi < X.bodies.length; bi++) { const b = X.bodies[bi]; if (b.settle || b.gone || b.still) continue; b.t += dt;
+      // a piece coming down upright and fast is crushed from its bottom (below); otherwise it is a rigid body like any other
+      { const upY0 = 1 - 2 * (b.q.x * b.q.x + b.q.z * b.q.z), sp0 = Math.hypot(b.vx, b.vy, b.vz); if (!(sp0 > 5 && b.t < 12 && b.ci < b.n * .33 && upY0 > .8)) { b.snd -= dt; b.ed -= dt; rbPiece(b, dt); if (b.splitNow) { b.splitNow = 0; if (splitBody(b)) continue; } b.mesh.position.set(b.x, b.y, b.z); continue; } }
+      b.vy -= 13 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.snd -= dt; b.ed -= dt;
       const wl = b.w.length(); if (wl > 1e-4) { dq.setFromAxisAngle(v.copy(b.w).multiplyScalar(1 / wl), wl * dt); b.q.premultiply(dq); b.q.normalize(); }
       let cn = 0, ax = 0, ay = 0, az = 0, top = -1e9; const pts = b.pts;
       for (let k = 0; k < pts.length; k += 3) { if (pts[k + 1] < -1e8) continue; v.set(pts[k], pts[k + 1], pts[k + 2]).applyQuaternion(b.q); const wx = b.x + v.x, wy = b.y + v.y, wz = b.z + v.z; if (solidAt(wx, wy, wz) || wy < SEA - 1) { cn++; ax += v.x; ay += v.y; az += v.z; if (pts[k + 1] > top) top = pts[k + 1]; } }
@@ -396,6 +399,18 @@
     for (const b of X.bodies) if (b.dead && !b.gone) { X.scene.remove(b.mesh); b.mesh.geometry.dispose(); b.gone = 1; }
     X.bodies = X.bodies.filter(b => !b.gone);
   }
+  // a falling piece as a rigid body: it lands on a corner and tips, slides, rolls, and what it lands on hard breaks
+  function rbPiece(b, dt) {
+    const B = b.rb || (b.rb = (() => { let hx = 0, hy = 0, hz = 0; const p = b.pts; for (let k = 0; k < p.length; k += 3) { if (p[k + 1] < -1e8) continue; hx = Math.max(hx, Math.abs(p[k])); hy = Math.max(hy, Math.abs(p[k + 1])); hz = Math.max(hz, Math.abs(p[k + 2])); } return { ii: rbBoxI(Math.max(.3, hx), Math.max(.3, hy), Math.max(.3, hz)), mu: .65, e: .15, rest: 0 }; })());
+    B.p = [b.x, b.y, b.z]; B.v = [b.vx, b.vy, b.vz]; B.w = [b.w.x, b.w.y, b.w.z]; B.q = [b.q.x, b.q.y, b.q.z, b.q.w]; let hard = 0, hp = null;
+    const n = rbStep(B, b.pts, dt, (P, nn, sn) => { if (sn > hard) { hard = sn; hp = P; } }, 13);
+    b.x = B.p[0]; b.y = B.p[1]; b.z = B.p[2]; b.vx = B.v[0]; b.vy = B.v[1]; b.vz = B.v[2]; b.w.set(B.w[0], B.w[1], B.w[2]); b.q.set(B.q[0], B.q[1], B.q[2], B.q[3]);
+    if (n) { b.air = 0;
+      if (hard > 7.5 && !b.split && b.n - b.ci >= 80 && (!G || !online || isAuth())) { b.split = 1; b.splitNow = 1; }
+      if (hard > 6 && b.ed <= 0 && b.n > 120 && G && isAuth()) { b.ed = .2; hostEdit(['s', q2(hp[0]), q2(hp[1] - .3), q2(hp[2]), q2(cl(b.rad * .2, 1, 2.6)), 2], b.pid); }
+      if (hard > 4 && b.snd <= 0) { b.snd = .25; const dist = Math.hypot(b.x - X.camera.position.x, b.z - X.camera.position.z); boomSnd(cl(b.n / 8000, .08, .5) * cl(1 - dist / 200, 0, 1), true); for (let q = 0; q < (LITE ? 2 : 5); q++) puff(1, hp[0] + rs(b.rad * .3), hp[1] + .3, hp[2] + rs(b.rad * .3), rs(3), .5 + Math.random() * 1.5, rs(3), 1.2 + Math.min(1.4, b.n / 3000)); }
+      if (B.rest > .45 || b.t >= 9) b.settle = 1; }
+    else { b.air += dt; if (b.t > 14) b.settle = 1; if (b.y < -30 || (b.air > 1.5 && b.y < SEA - 6)) b.dead = 1; } }
   // where each block of a settled piece now sits: its old centre, turned and moved with the piece, rounded to the grid
   function settleBody(b) {
     const v = X.tv || (X.tv = new THREE.Vector3()), seen = new Set(), C = [], M = [];
@@ -526,6 +541,7 @@
      wing with it, and the last blast in the middle breaks the body in two. [B, T, N]: half the body's width (a wing is
      what is further out), where the tail starts and where the nose ends, in model units (front is -z) ----- */
   const AIRB = { jet: [.95, 2.6, -3.9], ijet: [1.0, 3.3, -4.6], bjet: [1.2, 3.8, -4.0], ajet: [1.6, 4.6, -4.6], prop: [.8, 2.8, -3.3], airliner: [2.1, 9.5, -12], heli: [1.15, 2.0, -2.0], sheli: [.95, 1.4, -1.5], hheli: [1.35, 4.3, -3.5] };
+  FX.tear = (v, part, vel) => X && X.vm ? tearOff(v, part, [vel[0] * .5 + rs(4), 3 + Math.random() * 4, vel[2] * .5 + rs(4)], [rs(6), rs(6), rs(6)]) : null;
   function tearOff(v, part, vel, spin) { const m = X.vm.get(v.id); if (!m || (m.torn && m.torn[part])) return null; (m.torn = m.torn || {})[part] = 1;
     const me = m.g.children.find(o => o.isMesh && o.geometry.userData.vox); if (!me) return null; const vx = me.geometry.userData.vox, ab = AIRB[v.vt] || AIRB[v.k] || [1, 3, -3], vs = vx.vs;
     if (!me.userData.V) { me.userData.V = vx.V.slice(); me.userData.sl = (me.geometry.userData.slabs || []).slice(); } const V = me.userData.V;

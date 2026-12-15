@@ -130,7 +130,7 @@
         if (n >= pc27(mask) - 3) rmCell(i, x, y, z, out); else { dmg.set(i, c - n); out.hit = 1; if (n > 0) { const ord = SORD[e[5] >= 0 && e[5] < 27 ? e[5] | 0 : 13]; let nm = mask, left = n; for (let q = 0; q < 27 && left > 0; q++) if ((nm >> ord[q]) & 1) { nm &= ~(1 << ord[q]); left--; } subApply(i, x, y, z, mask, nm, out); } } } } }
     // ['p', id, cells, mats]: a fallen piece settling as rubble, written back into the world (only into empty space)
     else if (e[0] === 'p') { const C = e[2], M = e[3]; for (let k = 0; k < C.length; k++) { const i = C[k]; if (W[i] || !(M[k] > 0 && M[k] < 64) || TER[M[k]]) continue; W[i] = M[k]; const y = (i / NXZ) | 0, r = i - y * NXZ, z = (r / NX) | 0; markDirty(r - z * NX, y, z); } }
-    if (out.cells.length) collapse(out);
+    if (out.cells.length) { collapse(out); if (e[0] === 's' || e[0] === 'v' || e[0] === 'c') necks(out); }
     out.n += Math.floor(out.chip / 27); out.val += Math.floor(out.cval);
     return out;
   }
@@ -155,6 +155,37 @@
         else { const mats = new Uint8Array(comp.length); for (let q = 0; q < comp.length; q++) { const i = comp[q], m = W[i] & 63, y = (i / NXZ) | 0, r = i - y * NXZ, z = (r / NX) | 0, x = r - z * NX; mats[q] = m; W[i] = 0; out.val += MAT[m].val | 0; if (MAT[m].fuel && out.fuel.length < 90) out.fuel.push(x, y, z); if (dmg.size) dmg.delete(i); if (SUB.size) subDel(i, x, y, z); markDirty(x, y, z); }
           out.n += comp.length; out.fall += comp.length; out.isl.push({ cells: Int32Array.from(comp), mats }); } } }
     for (let q = 0; q < seen.length; q++) W[seen[q]] &= 63;
+  }
+  /* ----- weak points: Teardown only drops what is cut loose completely, so a whole house can stand on one block. Here,
+     from the hole, the structure is taken level by level from the top down: everything joined above a level, and the blocks
+     it stands on just below. When those supports are far fewer than the levels above had (a narrowing: a shot-out ground
+     floor, a thin column under a deck) and weaker than the weight they carry, they give way and all of it comes down ----- */
+  const NKW = MAT.map(m => !m ? 0 : m.n === 'leaves' ? .2 : m.glass || m.n === 'wood' ? .6 : 1), NKS = MAT.map(m => !m ? 0 : Math.min(30, m.hp)), NKK = 16;
+  function dropCells(comp, out) { const mats = new Uint8Array(comp.length);
+    for (let q = 0; q < comp.length; q++) { const i = comp[q], m = W[i] & 63, y = (i / NXZ) | 0, r = i - y * NXZ, z = (r / NX) | 0, x = r - z * NX; mats[q] = m; W[i] = 0; out.val += MAT[m].val | 0; if (MAT[m].fuel && out.fuel.length < 90) out.fuel.push(x, y, z); if (dmg.size) dmg.delete(i); if (SUB.size) subDel(i, x, y, z); markDirty(x, y, z); }
+    out.n += comp.length; out.fall += comp.length; out.isl.push({ cells: Int32Array.from(comp), mats }); }
+  function necks(out) {
+    const cells = out.cells, n0 = cells.length, marked = []; let budget = 40000;
+    for (let c = 0; c < n0 && budget > 0; c++) { const ci = cells[c];
+      for (let k = 0; k < 6 && budget > 0; k++) { const s = ci + NB[k]; if (s < 0 || s >= W.length) continue; const v0 = W[s]; if (!v0 || v0 & 64 || TER[v0]) continue;
+        let L = (s / NXZ) | 0; if (L <= 1) continue; W[s] = v0 | 64; marked.push(s);
+        const R = [s], stack = [s]; let low = [s], mass = 0, grounded = false, maxS = 0;
+        while (!grounded) {
+          // everything joined to it at this level or above
+          while (stack.length && !grounded) { const i = stack.pop(); mass += NKW[W[i] & 63]; const y = (i / NXZ) | 0, r = i - y * NXZ, z = (r / NX) | 0, x = r - z * NX;
+            for (let q = 0; q < 6; q++) { if ((q === 1 && x === NX - 1) || (q === 2 && x === 0) || (q === 3 && z === NZ - 1) || (q === 4 && z === 0) || (q === 0 && y === NY - 1)) continue;
+              const j = i + NB[q], m = W[j]; if (!m || m & 64) continue; if (TER[m]) { grounded = true; break; } const yj = (j / NXZ) | 0; if (yj < L) continue;
+              W[j] = m | 64; marked.push(j); R.push(j); stack.push(j); if (yj === L) low.push(j); } }
+          if (grounded || R.length > 30000) break;
+          // what it stands on, one level down
+          const S = []; let str = 0; for (const i of low) { const j = i - NXZ, m = W[j]; if (!m || m & 64) continue; if (TER[m] || L - 1 <= 1) { grounded = true; break; } S.push(j); str += NKS[m]; }
+          if (grounded || !S.length) break; budget -= R.length;
+          if (S.length * 3 <= Math.max(maxS, low.length) && mass > str * NKK) {
+            for (const j of S) { const y = (j / NXZ) | 0, r = j - y * NXZ, z = (r / NX) | 0; rmCell(j, r - z * NX, y, z, out); }
+            for (const i of R) W[i] &= 63; dropCells(R, out); break; }
+          maxS = Math.max(maxS, S.length); L--; low = []; for (const j of S) { W[j] |= 64; marked.push(j); R.push(j); stack.push(j); low.push(j); }
+          if (budget <= 0) break; } } }
+    for (const i of marked) if (W[i]) W[i] &= 63;
   }
   // a blast often leaves a sliver of wall or a lone post holding everything up. Next to the hole, anything whose slice
   // (the blocks joined to it on its own level) is only a few blocks is too thin to carry weight and snaps as well.
