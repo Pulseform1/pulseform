@@ -52,6 +52,7 @@
 .ws-card.gold .ws-pic{background:#f6e2a8}.ws-card.mythic .ws-pic{background:#dccbff}
 .ws-pic canvas{width:170px;height:64px;max-width:100%}
 .ws-pic.g3{height:80px}.ws-pic.g3 canvas{width:212px;height:auto}
+.ws-pic.o3{height:76px}.ws-pic.o3 canvas{position:absolute;left:50%;top:50%;width:160px;height:70px;max-width:none;transform:translate(-50%,-50%)}.ws-pic.up.on .up-art{visibility:hidden}
 .ws-pic.up .up-art{height:62px;width:auto;max-width:100%}.ws-pic.up .pips{position:absolute;right:7px;bottom:6px;gap:3px}.ws-pic.up .pips i{width:11px;height:11px;border-width:2px}
 .ws-pic .pips{display:flex;gap:6px}.ws-pic .pips i{width:18px;height:18px;border-radius:50%;border:3px solid var(--u-ink);background:#9aa3ad}.ws-pic .pips i.f{background:var(--u-gold)}
 .ws-name{font:400 var(--u-f3)/1.05 var(--u-fh);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -235,6 +236,15 @@
       mags: `<path d="M28 18 h44 v12 h-30 l-4 22 h-12 l2 -22 h-0z" fill="#3a3f4c" ${O}/><path d="M72 21 h8 v6 h-8z" fill="#2a2d34" ${O}/><path d="M44 30 q2 8 8 8" fill="none" ${O}/><path d="M32 22 h36" stroke="#5a606c" stroke-width="2"/><path d="M90 8 l-12 22 h10 l-6 22 l18 -28 h-10 l6 -16z" fill="#ffd23f" ${O}/>`,
       // a tyre behind a shield: tougher cars
       wheels: `<circle cx="46" cy="33" r="22" fill="#2a2d34" ${O}/><circle cx="46" cy="33" r="10" fill="#aab2c0" ${O}/><path d="M46 13 v6 M46 47 v6 M26 33 h6 M60 33 h6 M32 19 l4 4 M56 43 l4 4 M32 47 l4 -4 M56 23 l4 -4" stroke="#4a4f5a" stroke-width="2.6"/><path d="M80 10 l16 6 v14 q0 16 -16 24 q-16 -8 -16 -24 v-14z" fill="#3d6fb8" ${O}/><path d="M73 30 l5 6 l10 -12" fill="none" stroke="#f5f7fa" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`,
+      // the new ones (only seen while the 3D picture is on its way, or without 3D)
+      regen: `<path d="M60 52 C42 40 36 32 36 25 a9 9 0 0 1 24 -5 a9 9 0 0 1 24 5 c0 7 -6 15 -24 27z" fill="#e8413a" ${O}/><path d="M86 14 a28 28 0 1 1 -8 -6" fill="none" stroke="#6fd14a" stroke-width="5" stroke-linecap="round"/>`,
+      magnet: `<path d="M34 14 v20 a16 16 0 0 0 32 0 v-20 h-10 v20 a6 6 0 0 1 -12 0 v-20z" fill="#e8413a" ${O}/><path d="M34 14h10v8h-10zM56 14h10v8h-10z" fill="#a9b3c2" ${O}/><circle cx="88" cy="40" r="8" fill="#ffc531" ${O}/>`,
+      skin: `<path d="M26 46 a34 30 0 0 1 68 0z" fill="#3f9a2c" ${O}/><path d="M46 30 l7 -6 h14 l7 6 l-7 7 h-14z" fill="#6fd14a" ${O}/><path d="M22 46h76" stroke="#e6c25a" stroke-width="6" stroke-linecap="round"/>`,
+      medi: `<rect x="30" y="18" width="46" height="34" rx="6" fill="#f4f6f9" ${O}/><path d="M53 24v22M42 35h22" stroke="#e8413a" stroke-width="6"/><path d="M92 10 l10 12 h-6 v18 h-8 v-18 h-6z" fill="#6fd14a" ${O}/>`,
+      engine: `<circle cx="60" cy="34" r="24" fill="#2b2f38" ${O}/><path d="M42 40 a19 19 0 0 1 36 -6" fill="none" stroke="#6fd14a" stroke-width="5"/><path d="M60 34 l14 -12" stroke="#e8413a" stroke-width="4" stroke-linecap="round"/>`,
+      ram: `<path d="M36 54v-34q24 -10 48 0v34M36 32h48M36 46h48" fill="none" stroke="#14161c" stroke-width="8" stroke-linecap="round"/><path d="M36 54v-34q24 -10 48 0v34M36 32h48M36 46h48" fill="none" stroke="#a9b3c2" stroke-width="4" stroke-linecap="round"/><path d="M40 18 q-14 -2 -16 -14 M80 18 q14 -2 16 -14" stroke="#f3ead0" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+      blast: `<circle cx="56" cy="38" r="18" fill="#2b2f38" ${O}/><path d="M66 22 q6 -10 14 -8" fill="none" stroke="#d8b07a" stroke-width="3"/><circle cx="82" cy="13" r="5" fill="#ffd23f"/>`,
+      loot: `<path d="M32 30 h56 v26 h-56z" fill="#c8955a" ${O}/><rect x="40" y="16" width="18" height="16" rx="3" fill="#f4f6f9" ${O}/><circle cx="74" cy="24" r="8" fill="#ffc531" ${O}/>`,
       // a zombie's head in the crosshairs: more damage to the dead
       slayer: `<circle cx="60" cy="33" r="20" fill="#8fb36a" ${O}/><path d="M42 26 q8 -14 24 -12 q8 2 12 10" fill="#3a3a2a" ${O}/><circle cx="53" cy="33" r="4.4" fill="#ffe14a" stroke="#14161c" stroke-width="2.4"/><circle cx="68" cy="31" r="3.4" fill="#ffe14a" stroke="#14161c" stroke-width="2.4"/><path d="M52 44 h14 M55 42 v4 M60 42 v4 M64 42 v4" stroke="#14161c" stroke-width="2.2"/><circle cx="60" cy="33" r="26" fill="none" stroke="#e8413a" stroke-width="3.6"/><path d="M60 2 v14 M60 50 v14 M29 33 h14 M77 33 h14" stroke="#e8413a" stroke-width="3.6" stroke-linecap="round"/>`,
     };
@@ -249,7 +259,7 @@
     }
     else if (shopTab === 'up') for (const u of UPGRADES) {
       const lv = S.up[u.id] || 0, max = lv >= u.prices.length, pips = u.prices.map((_, k) => `<i class="${k < lv ? 'f' : ''}"></i>`).join('');
-      cards.push(`<div class="ws-card${max ? ' own' : ''}" data-k="up:${u.id}"><div class="ws-pic up">${UP_ART(u.id)}<span class="pips">${pips}</span></div><div class="ws-name">${u.name.toUpperCase()}</div><div class="ws-txt">${u.text}</div><div class="ws-txt g">Level ${lv} / ${u.prices.length}</div>${max ? `<button class="u-btn ws-buy done">${IC('tick')} MAXED</button>` : buyBtn(u.prices[lv], 'up:' + u.id)}</div>`);
+      cards.push(`<div class="ws-card${max ? ' own' : ''}" data-k="up:${u.id}"><div class="ws-pic up o3">${g3Ok() ? `<canvas data-o3="${u.id}" width="${O3W}" height="${O3H}"></canvas>` : ''}${UP_ART(u.id)}<span class="pips">${pips}</span></div><div class="ws-name">${u.name.toUpperCase()}</div><div class="ws-txt">${u.text}</div><div class="ws-txt g">Level ${lv} / ${u.prices.length}</div>${max ? `<button class="u-btn ws-buy done">${IC('tick')} MAXED</button>` : buyBtn(u.prices[lv], 'up:' + u.id)}</div>`);
     }
     else if (shopTab === 'garage') {
       for (const g of VEHX.filter(v => !v.rare || S.cars.includes(v.id))) {
@@ -262,7 +272,7 @@
     }
     else for (const it of ITEMS.concat(KIT)) {
       const n = S.items[it.id] || 0, fl = n >= ITEM_MAX, kit = !it.key;
-      cards.push(`<div class="ws-card" data-k="item:${it.id}"><span class="ws-tag">${kit ? (it.start ? 'NEXT RUN' : 'AUTO') : 'BUTTON'}</span><div class="ws-pic"><canvas data-ic="${it.ic}" width="340" height="128"></canvas></div><div class="ws-name">${it.name.toUpperCase()}</div><div class="ws-txt">${it.text}</div><div class="ws-txt g">You have ${n} / ${ITEM_MAX}</div>${fl ? `<button class="u-btn ws-buy done">FULL</button>` : buyBtn(it.price, 'item:' + it.id)}</div>`);
+      cards.push(`<div class="ws-card" data-k="item:${it.id}"><span class="ws-tag">${kit ? (it.start ? 'NEXT RUN' : 'AUTO') : 'BUTTON'}</span><div class="ws-pic o3"><canvas data-o3="${it.id}" data-ic="${it.ic}" width="${O3W}" height="${O3H}"></canvas></div><div class="ws-name">${it.name.toUpperCase()}</div><div class="ws-txt">${it.text}</div><div class="ws-txt g">You have ${n} / ${ITEM_MAX}</div>${fl ? `<button class="u-btn ws-buy done">FULL</button>` : buyBtn(it.price, 'item:' + it.id)}</div>`);
     }
     const note = { guns: 'Guns are yours forever, with unlimited ammo. EQUIP picks the gun you start each run holding.', up: 'Upgrades last forever, in both modes.', garage: 'Your ride is parked next to you when a run starts. Paint and mod it in My Cars. Rare cars are hidden in the districts.', items: 'Items carry into your runs. Decoys go off with their key (or the button on touch); the rest of the kit works by itself.' }[shopTab];
     const cat = shopTab === 'garage' ? 'garage' : 'shop', hot = shopMsg && performance.now() - shopMsgT < 2500;
@@ -270,7 +280,10 @@
       <div class="u-msg${hot ? ' hot' : ''}">${esc(hot ? shopMsg : note)}</div>
       <div class="u-body"><div class="ws-grid">${cards.join('')}</div></div></div>`;
     for (const c of shopEl.querySelectorAll('canvas')) {
-      const g = c.getContext('2d'); g.scale(c.width / 170, c.height / 64);
+      const g = c.getContext('2d');
+      // an upgrade's or an item's 3D picture (until it is ready: the item's flat icon, or the upgrade's drawing under it)
+      if (c.dataset.o3) { if (!obj3dDraw(c, c.dataset.o3) && c.dataset.ic) { g.scale(c.width / 160, c.height / 70); kitIcon(g, c.dataset.ic, 80, 35, 1.45); } continue; }
+      g.scale(c.width / 170, c.height / 64);
       if (c.dataset.gun) { if (!gun3dDraw(c, c.dataset.gun)) gunIcon(g, c.dataset.gun, 85, 32, c.dataset.gun === 'sniper' || c.dataset.gun === 'rocket' ? 1.75 : 2); }
       else if (c.dataset.car) { g.translate(85, 32); g.rotate(-.12); carIcon(g, c.dataset.car, 0, 0, 1.45); }
       else if (c.dataset.ic) kitIcon(g, c.dataset.ic, 85, 32, 1.4);

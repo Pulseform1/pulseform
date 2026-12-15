@@ -634,7 +634,7 @@
   // gearbox (shifts later the harder you push, kicks down, a torque converter that lets the revs run ahead pulling
   // away), the power cut while it shifts, a blip of revs on a downshift, wheelspin, and a turbo spooling up
   function engDrive(E, P, car, dt, sdt, clk) {
-    const d = car.d, u = Math.abs(car.v || 0), maxV = d.maxV * (car.vk || 1) * (car.hp < car.max * .3 ? .75 : 1), au = (u - E.u) / Math.max(sdt, 1e-3); E.u = u;
+    const d = car.d, u = Math.abs(car.v || 0), maxV = d.maxV * (car.vk || 1) * (car.ai === 'player' && GS ? GS.carK || 1 : 1) * (car.hp < car.max * .3 ? .75 : 1), au = (u - E.u) / Math.max(sdt, 1e-3); E.u = u;
     E.rev = (car.v || 0) < -5;
     let th = u < 4 && au < 8 ? 0 : (au + 160 + .12 * u) / ((E.rev ? .7 : 1) * d.acc + 160);
     if (u > maxV * .96 && au > -60) th = 1;

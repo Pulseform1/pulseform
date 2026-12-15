@@ -136,6 +136,14 @@
     { id: 'toolkit', name: 'Repair Kit', price: 900, text: 'Fixes your car by itself when it is about to blow up', ic: 'wrench' },
     { id: 'luck', name: 'Lucky Charm', price: 1500, start: true, text: 'Next run: +50% cash from kills and pickups', ic: 'clover' },
     { id: 'brain', name: 'Brain Food', price: 1200, start: true, text: 'Next run: +50% XP', ic: 'brain' },
+    { id: 'adren', name: 'Adrenaline Shot', price: 1100, text: 'When your health drops under 30%: +35 health and you run 40% faster for 6 s', ic: 'adren' },
+    { id: 'drink', name: 'Energy Drink', price: 700, start: true, text: 'Next run: you run 15% faster', ic: 'drink' },
+    { id: 'vitamin', name: 'Vitamins', price: 800, start: true, text: 'Next run: +25 max health', ic: 'vitamin' },
+    { id: 'tires', name: 'Spare Tires', price: 1000, start: true, text: 'Next run: every car you drive takes 40% less damage', ic: 'tires' },
+    { id: 'nitro', name: 'Nitro Can', price: 1300, start: true, text: 'Next run: cars you drive get +20% top speed and acceleration', ic: 'nitro' },
+    { id: 'shoe', name: 'Golden Horseshoe', price: 1800, start: true, text: 'Next run: combo kills pay +8% cash per combo step instead of +4%', ic: 'shoe' },
+    { id: 'smoke', name: 'Smoke Bomb', price: 900, start: true, text: 'Next Zombie Town run (not Explore or races): you make 40% less noise', ic: 'smoke' },
+    { id: 'gemfind', name: 'Gem Finder', price: 2500, start: true, text: 'Next run with Red Gem caches (Zombie Town, Explore or Endless Waves): 1 extra cache at the start, caches turn up 30% more often and 1 more can be out at once', ic: 'gemfind' },
   ];
   const GARAGE = [
     { id: 'compact', price: 1500 }, { id: 'taxi', price: 2500 }, { id: 'pickup', price: 3000 }, { id: 'van', price: 3500 },
@@ -150,7 +158,16 @@
     { id: 'mags', name: 'Quick Trigger', text: 'Every gun fires 20% faster', prices: [8000] },
     { id: 'wheels', name: 'Tough Wheels', text: 'Your cars take 30% less damage', prices: [6000] },
     { id: 'slayer', name: 'Zombie Slayer', text: '+50% damage to every zombie and boss', prices: [10000] },
+    { id: 'regen', name: 'Fast Healer', text: 'Catching your breath heals +3 a second and fills 15% more of the bar per level (normally 4 a second, up to 60%)', prices: [5000, 12000] },
+    { id: 'magnet', name: 'Magnet Hands', text: 'Grab pickups from further away: +60% reach on foot and +30% in a car per level', prices: [3000, 8000] },
+    { id: 'skin', name: 'Thick Skin', text: 'Take 10% less damage on foot per level', prices: [5000, 14000] },
+    { id: 'medi', name: 'Field Medic', text: 'Medkits heal 30% more per level', prices: [3500, 9000] },
+    { id: 'engine', name: 'Hot Engine', text: 'Cars you drive: +10% top speed and acceleration per level', prices: [6000, 15000] },
+    { id: 'ram', name: 'Bull Bar', text: 'Running zombies over: +40% damage per level, and they go flat from a lower speed (300, 260, 220)', prices: [4000, 10000] },
+    { id: 'blast', name: 'Big Bang', text: 'Explosions you set off are 15% wider per level', prices: [6000, 16000] },
+    { id: 'loot', name: 'Scavenger', text: '4 more health, armor and cash pickups lying around the streets per level', prices: [3000, 8000] },
   ];
+  const upL = id => K.bot || !S || !S.up ? 0 : S.up[id] || 0;   // an upgrade's level in a real run (0 in the title-screen demo)
   const UBY = Object.fromEntries(UPGRADES.map(u => [u.id, u]));
 
   /* ---------- the city's special places ---------- */

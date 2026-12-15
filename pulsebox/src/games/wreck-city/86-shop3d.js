@@ -9,14 +9,24 @@
   const kitHas = id => !K.bot && !!S && (S.items[id] || 0) > 0;
   const kitUse = id => { S.items[id] = Math.max(0, (S.items[id] || 0) - 1); persist(); };
   function kitRunStart() {
-    GS.cashK = 1; GS.xpK = 1; if (K.bot || !GS.real) return;
-    const pl = GS.pl, on = [];
+    // the run's multipliers: cash, XP, running speed, your cars' engine and damage taken, noise, combo pay, Red Gem caches
+    Object.assign(GS, { cashK: 1, xpK: 1, spdK: 1, carK: 1 + .1 * upL('engine'), carDmgK: 1, noiseK: 1, comboK: 1, gemX: 0, adrT: 0 });
+    if (K.bot || !GS.real) return;
+    const pl = GS.pl, on = [], use = (id, name) => { if (!kitHas(id)) return false; kitUse(id); on.push(name); return true; };
     if (pl.armor < 100) { if (kitHas('plate')) { kitUse('plate'); pl.armor = 100; on.push('Riot Plate'); } else if (kitHas('vest')) { kitUse('vest'); pl.armor = Math.min(100, pl.armor + 50); on.push('Kevlar Vest'); } }
-    if (kitHas('luck')) { kitUse('luck'); GS.cashK = 1.5; on.push('Lucky Charm'); }
-    if (kitHas('brain')) { kitUse('brain'); GS.xpK = 1.5; on.push('Brain Food'); }
+    if (use('luck', 'Lucky Charm')) GS.cashK = 1.5;
+    if (use('brain', 'Brain Food')) GS.xpK = 1.5;
+    if (use('drink', 'Energy Drink')) GS.spdK = 1.15;
+    if (use('vitamin', 'Vitamins')) { pl.max += 25; pl.hp = pl.max; }
+    if (use('tires', 'Spare Tires')) GS.carDmgK = .6;
+    if (use('nitro', 'Nitro Can')) GS.carK *= 1.2;
+    if (use('shoe', 'Golden Horseshoe')) GS.comboK = 2;
+    // kept for a run where they work: noise only counts in Zombie Town, caches need your HQ (and a mode that has them)
+    if (GS.mode === 'city' && GS.sub !== 'race' && GS.sub !== 'explore' && use('smoke', 'Smoke Bomb')) GS.noiseK = .6;
+    if (GS.hqc && (GS.mode === 'zombie' || GS.sub === 'free' || GS.sub === 'explore') && use('gemfind', 'Gem Finder')) GS.gemX = 1;
     if (on.length) toastMsg('Kit: ' + on.join(', '));
   }
-  // after the player takes a hit (hurtPlayer): a first aid kit under 25% health, a second wind instead of dying
+  // after the player takes a hit (hurtPlayer): an adrenaline shot under 30% health, a first aid kit under 25%, a second wind instead of dying
   function kitHurt(pl, dmg) {
     if (K.bot || !GS.real || pl.dead) return;
     if (pl.hp <= 0) {
@@ -24,6 +34,7 @@
       kitUse('wind'); pl.hp = Math.ceil(pl.max * .5); banner('SECOND WIND!', '#7ad957'); SFX('medkit'); K.flash('#ffffff', .35);
       GS.pops.push({ x: pl.x, y: pl.y - 10, s: 'BACK UP!', c: '#7ad957', t: 0, big: true }); return;
     }
+    if (pl.hp < pl.max * .3 && kitHas('adren')) { kitUse('adren'); pl.hp = Math.min(pl.max, pl.hp + 35); GS.adrT = 6; GS.pops.push({ x: pl.x, y: pl.y - 10, s: 'ADRENALINE! +35', c: '#4dfcff', t: 0, big: true }); SFX('medkit'); K.flash('#4dfcff', .2); }
     if (pl.hp < pl.max * .25 && kitHas('aidkit')) { kitUse('aidkit'); pl.hp = Math.min(pl.max, pl.hp + 60); GS.pops.push({ x: pl.x, y: pl.y - 10, s: '+60 FIRST AID', c: '#ff6a6a', t: 0 }); SFX('medkit'); }
   }
   // the car you drive is about to blow up (wreckCar): a repair kit puts it back together instead
@@ -46,6 +57,19 @@
     if (ic === 'brain') { g.save(); g.translate(x, y); g.scale(s, s); g.beginPath(); g.ellipse(0, 0, 19, 14, 0, 0, TAU); fs('#ff9ab8', 3);
       g.strokeStyle = '#d0587e'; g.lineWidth = 2; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, -13); g.lineTo(0, 13); g.moveTo(-12, -6); g.quadraticCurveTo(-6, -2, -12, 3); g.moveTo(12, -6); g.quadraticCurveTo(6, -2, 12, 3);
       g.moveTo(-6, -10); g.quadraticCurveTo(-3, -6, -7, -3); g.moveTo(6, 6); g.quadraticCurveTo(3, 10, 8, 11); g.stroke(); g.restore(); return; }
+    // the newer kit: simple flat stand-ins for the 3D pictures
+    const B = { adren: 1, drink: 1, vitamin: 1, tires: 1, nitro: 1, shoe: 1, smoke: 1, gemfind: 1 };
+    if (B[ic]) { g.save(); g.translate(x, y); g.scale(s, s); g.lineJoin = 'round';
+      const rr = (a, b, w, h, r, c) => { rrect(g, a, b, w, h, r); fs(c); }, ci = (a, b, r, c) => { g.beginPath(); g.arc(a, b, r, 0, TAU); fs(c); };
+      if (ic === 'adren') { g.rotate(-.7); rr(-6, -14, 12, 24, 3, '#9fe9ff'); rr(-9, -18, 18, 4, 2, '#2b2f38'); rr(-2, 10, 4, 8, 1, '#ff8a2a'); }
+      else if (ic === 'drink') { rr(-10, -16, 20, 32, 5, '#7ad957'); g.beginPath(); g.moveTo(2, -10); g.lineTo(-5, 1); g.lineTo(0, 1); g.lineTo(-2, 10); g.lineTo(5, -2); g.lineTo(0, -2); g.closePath(); fs('#ffc531', 1.5); }
+      else if (ic === 'vitamin') { rr(-10, -10, 20, 26, 4, '#ff9a3a'); rr(-11, -17, 22, 8, 3, '#f4f6f9'); }
+      else if (ic === 'tires') { ci(-8, 4, 12, '#26292f'); ci(-8, 4, 5, '#a9b3c2'); ci(9, -4, 12, '#26292f'); ci(9, -4, 5, '#a9b3c2'); }
+      else if (ic === 'nitro') { rr(-8, -16, 16, 32, 7, '#3d7fd6'); rr(-8, -2, 16, 6, 0, '#e8413a'); }
+      else if (ic === 'shoe') { g.lineCap = 'round'; g.strokeStyle = OL; g.lineWidth = 11; g.beginPath(); g.arc(0, -2, 12, Math.PI * .8, Math.PI * 2.2); g.stroke(); g.strokeStyle = '#ffc531'; g.lineWidth = 6; g.stroke(); }
+      else if (ic === 'smoke') { ci(8, -10, 8, '#e6e9ef'); ci(14, -2, 6, '#e6e9ef'); rr(-12, -6, 14, 22, 3, '#5b6472'); }
+      else { g.beginPath(); g.moveTo(-8, -6); g.lineTo(8, -6); g.lineTo(13, 0); g.lineTo(0, 16); g.lineTo(-13, 0); g.closePath(); fs('#ff3b5c'); g.beginPath(); g.arc(10, -10, 8, 0, TAU); g.strokeStyle = OL; g.lineWidth = 3.5; g.stroke(); }
+      g.restore(); return; }
     shopIcon(g, ic, x, y, s);
   }
 
@@ -59,10 +83,12 @@
   const G3W = 424, G3H = 160, G3S = 2;   // the card canvas size, and the supersampling it is drawn at
   const g3Ok = () => !G3.fail && gfx === 2 && !!X && !!window.THREE;
   // draw a gun's 3D picture into a shop canvas: true if it was ready, false (and queued) if the flat icon is needed now
-  function gun3dDraw(c, id) {
-    if (!g3Ok() || !GART[id]) return false;
+  function gun3dDraw(c, id) { return g3Ok() && !!GART[id] && g3Get(c, id); }
+  // the same for an upgrade's or an item's picture (built by o3Build in 86c-shop3d-objs.js)
+  function obj3dDraw(c, id) { return g3Ok() && !!O3[id] && g3Get(c, 'o:' + id); }
+  function g3Get(c, id) {
     const pic = G3.pics.get(id);
-    if (pic) { const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.drawImage(pic, 0, 0, c.width, c.height); c.dataset.g3 = '1'; return true; }
+    if (pic) { const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.drawImage(pic, 0, 0, c.width, c.height); c.dataset.g3 = '1'; if (c.parentNode) c.parentNode.classList.add('on'); return true; }
     if (!G3.want.has(id)) { G3.want.set(id, []); G3.q.push(id); }
     G3.want.get(id).push(c);
     if (!G3.on) { G3.on = true; requestAnimationFrame(g3Pump); }
@@ -73,22 +99,21 @@
     const t0 = performance.now();
     while (G3.q.length && performance.now() - t0 < 10) {
       const id = G3.q.shift(), cs = G3.want.get(id) || []; G3.want.delete(id);
-      let pic = null; try { pic = g3Make(id); } catch (e) { console.error('[Dead End Blvd] 3D gun picture failed', e); G3.fail = true; }
+      let pic = null; try { pic = id.startsWith('o:') ? o3Make(id.slice(2)) : g3Make(id); } catch (e) { console.error('[Dead End Blvd] 3D shop picture failed', id, e); G3.fail = true; }
       if (!pic) { G3.q.length = 0; G3.want.clear(); break; }
       G3.pics.set(id, pic);
-      for (const c of cs) if (c.isConnected) gun3dDraw(c, id);
+      for (const c of cs) if (c.isConnected) g3Get(c, id);
     }
     if (G3.q.length) requestAnimationFrame(g3Pump); else G3.on = false;
   }
   function g3Setup() {
-    const rt = new THREE.WebGLRenderTarget(G3W * G3S, G3H * G3S, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, depthBuffer: true, stencilBuffer: false });
     const scene = new THREE.Scene();
     scene.add(new THREE.HemisphereLight(0xffffff, 0x8f8a80, .52));
     const key = new THREE.DirectionalLight(0xfff6e8, .55); key.position.set(-.35, 1, .85); scene.add(key);
     const rim = new THREE.DirectionalLight(0xcfe0ff, .3); rim.position.set(.9, .25, -.6); scene.add(rim);
     const d = new Uint8Array([105, 105, 105, 255, 165, 165, 165, 255, 215, 215, 215, 255, 255, 255, 255, 255]);
     G3.grad = new THREE.DataTexture(d, 4, 1, THREE.RGBAFormat); G3.grad.minFilter = G3.grad.magFilter = THREE.NearestFilter; G3.grad.generateMipmaps = false; G3.grad.needsUpdate = true;
-    G3.rt = rt; G3.scene = scene; G3.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 1000); G3.buf = new Uint8Array(G3W * G3S * G3H * G3S * 4);
+    G3.scene = scene; G3.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 1000); G3.rts = {};
     G3.edge = new THREE.LineBasicMaterial({ color: 0x14161c, transparent: true, opacity: .5 });
   }
   // materials, shared by every gun: the art's material codes (GMAT), plain paint, or a glow ('*#hex')
@@ -178,36 +203,43 @@
     return true;
   }
   function g3Make(id) {
-    if (!G3.rt) g3Setup();
+    if (!G3.scene) g3Setup();
     const parts = GART[id]; if (!parts) return null;
-    const { grp, geos } = g3Build(parts), W = G3W * G3S, H = G3H * G3S;
+    const { grp, geos } = g3Build(parts);
     // a 3/4 view: turned so the muzzle comes a little toward you, tipped to show the top, nose slightly up
-    grp.rotation.set(.32, -.5, .05); G3.scene.add(grp); grp.updateMatrixWorld(true);
+    grp.rotation.set(.32, -.5, .05);
+    return g3Shoot(grp, geos, G3W, G3H, .9);
+  }
+  // draw one group (already turned to its view) into a W x H picture, outlined, with a soft shadow; null if it failed
+  function g3Shoot(grp, geos, PW, PH, pad) {
+    const W = PW * G3S, H = PH * G3S, k = W + 'x' + H;
+    let T = G3.rts[k]; if (!T) T = G3.rts[k] = { rt: new THREE.WebGLRenderTarget(W, H, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, depthBuffer: true, stencilBuffer: false }), buf: new Uint8Array(W * H * 4) };
+    G3.scene.add(grp); grp.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(grp), cx = (bb.min.x + bb.max.x) / 2, cy = (bb.min.y + bb.max.y) / 2;
-    const bw = bb.max.x - bb.min.x, bh = bb.max.y - bb.min.y, asp = W / H, pad = .9;
+    const bw = bb.max.x - bb.min.x, bh = bb.max.y - bb.min.y, asp = W / H;
     let hw = bw / 2 / pad, hh = bh / 2 / pad; if (hw / hh > asp) hh = hw / asp; else hw = hh * asp;
     const cam = G3.cam; cam.left = -hw; cam.right = hw; cam.top = hh; cam.bottom = -hh; cam.position.set(cx, cy, 300); cam.lookAt(cx, cy, 0); cam.updateProjectionMatrix();
     const r = X.renderer, oRT = r.getRenderTarget(), oC = r.getClearColor(new THREE.Color()), oA = r.getClearAlpha();
     let ok = true;
-    try { r.setRenderTarget(G3.rt); r.setClearColor(0x000000, 0); r.clear(true, true, false); r.render(G3.scene, cam); r.readRenderTargetPixels(G3.rt, 0, 0, W, H, G3.buf); }
+    try { r.setRenderTarget(T.rt); r.setClearColor(0x000000, 0); r.clear(true, true, false); r.render(G3.scene, cam); r.readRenderTargetPixels(T.rt, 0, 0, W, H, T.buf); }
     catch (e) { ok = false; console.error(e); }
     finally { r.setRenderTarget(oRT); r.setClearColor(oC, oA); G3.scene.remove(grp); for (const g of geos) g.dispose(); }
     if (!ok) return null;
     // the pixels come bottom row first: flip them into a canvas (and give up if nothing was drawn: a lost context)
-    const src = document.createElement('canvas'); src.width = W; src.height = H; const sg = src.getContext('2d'), img = sg.createImageData(W, H), B = G3.buf, row = W * 4;
+    const src = document.createElement('canvas'); src.width = W; src.height = H; const sg = src.getContext('2d'), img = sg.createImageData(W, H), B = T.buf, row = W * 4;
     let any = 0; for (let y = 0; y < H; y++) { const from = (H - 1 - y) * row; img.data.set(B.subarray(from, from + row), y * row); }
     for (let i = 3; i < B.length; i += 64) if (B[i]) { any = 1; break; }
     if (!any) { G3.fail = true; return null; }
     sg.putImageData(img, 0, 0);
-    // the outline: the gun's silhouette in ink, stamped around it, under a soft shadow; then the gun itself on top
+    // the outline: the silhouette in ink, stamped around it, under a soft shadow; then the picture itself on top
     const sil = document.createElement('canvas'); sil.width = W; sil.height = H; const lg = sil.getContext('2d');
     lg.drawImage(src, 0, 0); lg.globalCompositeOperation = 'source-in'; lg.fillStyle = '#14161c'; lg.fillRect(0, 0, W, H);
     const ring = document.createElement('canvas'); ring.width = W; ring.height = H; const rg = ring.getContext('2d'), ow = 2.2 * G3S;
     for (let k = 0; k < 16; k++) { const a = k / 16 * TAU; rg.drawImage(sil, Math.cos(a) * ow, Math.sin(a) * ow); }
     rg.drawImage(sil, 0, 0);
-    const out = document.createElement('canvas'); out.width = G3W; out.height = G3H; const og = out.getContext('2d');
+    const out = document.createElement('canvas'); out.width = PW; out.height = PH; const og = out.getContext('2d');
     og.imageSmoothingEnabled = true; og.imageSmoothingQuality = 'high';
-    og.save(); og.shadowColor = 'rgba(10,12,18,.32)'; og.shadowBlur = 7; og.shadowOffsetY = 5; og.drawImage(ring, 0, 0, G3W, G3H); og.restore();
-    og.drawImage(src, 0, 0, G3W, G3H);
+    og.save(); og.shadowColor = 'rgba(10,12,18,.32)'; og.shadowBlur = 7; og.shadowOffsetY = 5; og.drawImage(ring, 0, 0, PW, PH); og.restore();
+    og.drawImage(src, 0, 0, PW, PH);
     return out;
   }

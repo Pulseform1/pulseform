@@ -660,8 +660,8 @@
     if (cfg) {
       let n = 0; for (const p of GS.pickups) if (p.k === 'mat') { n++; if (p.t > 5) p.t = 5; }   // caches stay until picked up or left far behind
       if ((c.ft -= dt) <= 0) { c.ft = 2; GS.pickups = GS.pickups.filter(p => p.k !== 'mat' || hyp(p.x - GS.cam.x, p.y - GS.cam.y) < 2600); }
-      if (c.first === undefined) { c.first = 1; for (let k = 0; k < cfg.first; k++) if (hqGemSpawn()) n++; }
-      if ((c.st -= dt) <= 0) { c.st = cfg.every * rr(.7, 1.3); if (n < cfg.max) hqGemSpawn(); }
+      if (c.first === undefined) { c.first = 1; for (let k = 0; k < cfg.first + (GS.gemX || 0); k++) if (hqGemSpawn()) n++; }
+      if ((c.st -= dt) <= 0) { c.st = cfg.every * rr(.7, 1.3) / (GS.gemX ? 1.3 : 1); if (n < cfg.max + (GS.gemX || 0)) hqGemSpawn(); }   // gemX: the Gem Finder
     }
     // the survivor: turns up somewhere visible, waves, and is rescued the moment you reach them
     if (c.want && !c.sv && c.t > c.svT) {

@@ -20,7 +20,7 @@
     // (Endless Waves starts empty: the dead are coming)
     if (GS.mode === 'city') { for (let k = 0; k < 30; k++) spawnPed(true); for (let k = 0; k < 14; k++) spawnAbandoned(true); }
     fillParking();
-    for (let k = 0; k < 14; k++) spawnLoot();
+    for (let k = 0; k < 14 + lootX(); k++) spawnLoot();
     // a car to start with, right by the curb
     const [fx, fy] = [sx + T, sy]; const c = makeCar(!K.bot && S.ride ? S.ride : pick(['sports', 'muscle', 'sedan']), fx, fy, Math.PI / 2, 'none'); c.mine = !K.bot && !!S.ride; if (c.mine) applyRide(c); GS.cars.push(c); GS.rideCd = 0;
     metaRunStart(); kitRunStart();
@@ -93,6 +93,7 @@
     const r = R(), k = r < .35 ? 'health' : r < .6 ? 'armor' : 'cash';
     GS.pickups.push({ k, x: s[0], y: s[1], v: k === 'cash' ? ri(30, 110) : 0, t: 0, world: true });
   }
+  const lootX = () => 4 * upL('loot');   // Scavenger: more pickups lying around
   function dropCash(x, y, v) { if (GS.pickups.length < 120) GS.pickups.push({ k: 'cash', x: x + rr(-10, 10), y: y + rr(-10, 10), v, t: 0 }); }
 
   function population(dt) {
@@ -105,7 +106,7 @@
     const town = GS.peds.filter(p => !p.called).length, want = K.bot ? 50 : GS.sub === 'explore' ? 13 : GS.sub === 'race' ? 11 : GS.sub === 'blitz' ? 56 : 45;
     if (town < want) for (let k = 0; k < 3; k++) spawnPed(false);
     if (GS.cars.filter(c => c.abandoned).length < 14) spawnAbandoned(false);
-    if ((GS.lootT -= .25) < 0) { GS.lootT = 3; GS.pickups = GS.pickups.filter(p => !p.world || hyp(p.x - cx, p.y - cy) < 2400); if (GS.pickups.filter(p => p.world).length < 14) spawnLoot(); fillParking(); }
+    if ((GS.lootT -= .25) < 0) { GS.lootT = 3; GS.pickups = GS.pickups.filter(p => !p.world || hyp(p.x - cx, p.y - cy) < 2400); if (GS.pickups.filter(p => p.world).length < 14 + lootX()) spawnLoot(); fillParking(); }
     // the more noise, the more dead police and SWAT shamble in from out of sight
     if (GS.stars > 0 && !K.bot && GS.sub !== 'race' && GS.sub !== 'explore') {
       const law = GS.peds.filter(p => p.called && !p.dead).length;
@@ -130,7 +131,7 @@
     GS.peds = GS.peds.filter(p => !p.dead);
     GS.cars = GS.cars.filter(c => c === GS.pl.car || c.rare && !c.dead || hyp(c.x - cx, c.y - cy) < 2000);
     for (const s of city.parking) if (s.car && !GS.cars.includes(s.car)) { if (hyp(s.car.x - s.x, s.car.y - s.y) > 20) s.used = GS.t; s.car = null; }
-    if ((GS.lootT -= st) < 0) { GS.lootT = 3; GS.pickups = GS.pickups.filter(p => !p.world || hyp(p.x - cx, p.y - cy) < 2400); if (GS.pickups.filter(p => p.world).length < 16) spawnLoot(); fillParking(); }
+    if ((GS.lootT -= st) < 0) { GS.lootT = 3; GS.pickups = GS.pickups.filter(p => !p.world || hyp(p.x - cx, p.y - cy) < 2400); if (GS.pickups.filter(p => p.world).length < 16 + lootX()) spawnLoot(); fillParking(); }
     if (K.bot || GS.pl.dead) return;
     if (z.breakT > 0) { z.breakT -= st; if (z.breakT <= 0) { z.wave++; z.boss = null; z.left = 8 + z.wave * 6; z.spawnT = 0; z.hordeT = Math.max(8, 22 - z.wave); banner('WAVE ' + z.wave, '#9be15d'); SFX('horde'); } return; }
     // the dead come faster every wave: shorter gaps between them, more of them on the street at once, and from
@@ -161,7 +162,7 @@
   // gunfire, blasts and kills make noise; enough of it and the town's dead police and SWAT come for you. It dies down
   // once you go quiet and none of them can see you
   const STAR_TEXT = ['', '', 'DEAD COPS IN CRUISERS', 'ZOMBIE SWAT TRUCKS INCOMING', 'THE WHOLE PRECINCT IS COMING', 'EVERY DEAD COP IN TOWN'];
-  function addHeat(n, x, y) { if (K.bot || GS.mode !== 'city' || GS.sub === 'race' || GS.sub === 'explore') return; n *= 1 - .2 * (S.up.heat || 0); GS.heat = Math.min(320, GS.heat + n); GS.crimeT = 0; const s = starsFor(GS.heat); if (s > GS.stars) { GS.stars = s; S.stats.maxStars = Math.max(S.stats.maxStars, s); track('stars', s); if (s >= 2) { banner(s + ' STARS: ' + STAR_TEXT[s], '#ff4d4d'); SFX('radio'); } } }
+  function addHeat(n, x, y) { if (K.bot || GS.mode !== 'city' || GS.sub === 'race' || GS.sub === 'explore') return; n *= (1 - .2 * (S.up.heat || 0)) * (GS.noiseK || 1); GS.heat = Math.min(320, GS.heat + n); GS.crimeT = 0; const s = starsFor(GS.heat); if (s > GS.stars) { GS.stars = s; S.stats.maxStars = Math.max(S.stats.maxStars, s); track('stars', s); if (s >= 2) { banner(s + ' STARS: ' + STAR_TEXT[s], '#ff4d4d'); SFX('radio'); } } }
   const starsFor = h => { let s = 0; for (let k = 1; k <= 5; k++) if (h >= HEAT_STARS[k]) s = k; return s; };
   function stepHeat(dt) {
     GS.crimeT += dt; const me = GS.pl.car || GS.pl;
@@ -186,7 +187,7 @@
     addMayhem((base + (bonus ? bonus[0] : 0)), p.x, p.y, bonus ? bonus[1] : null);
     // cash for every kill, straight to you: more for tougher targets, style kills and combos
     if (!K.bot) { const pay = p.boss ? 150 + 60 * GS.z.wave : { zombie: 7, runner: 11, brute: 55, zcop: 22, zswat: 40 }[p.kind] || 6;   // kept small: cash should take work
-      const v = Math.round(pay * (bonus ? 1.2 : 1) * (1 + Math.min(GS.combo - 1, 9) * .04) * (1 + .25 * (S.up.cash || 0)) * (fest().cashK || 1) * (GS.cashK || 1));
+      const v = Math.round(pay * (bonus ? 1.2 : 1) * (1 + Math.min(GS.combo - 1, 9) * .04 * (GS.comboK || 1)) * (1 + .25 * (S.up.cash || 0)) * (fest().cashK || 1) * (GS.cashK || 1));
       S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x + 14, y: p.y + 14, s: '+$' + v, c: '#7ad957', t: 0 }); SFX('coin', { v: .5 }); if ((GS.killSave = (GS.killSave || 0) + 1) % 5 === 0) persist(); }
     if (GS.combo >= 2) banner(COMBO_NAMES[Math.min(GS.combo, COMBO_NAMES.length - 1)] + '  x' + Math.min(GS.combo, 10), '#ffd23f', true);
     if (law) { GS.stats.cops++; if (!K.bot) S.stats.cops++; }
@@ -217,7 +218,7 @@
   }
   function hurtPlayer(dmg, how, a) {
     const pl = GS.pl; if (pl.dead || K.bot && dmg < 900) return;
-    if (dmg < 900) dmg *= .75;   // you last a bit longer: every hit lands at three quarters
+    if (dmg < 900) dmg *= .75 * (pl.car ? 1 : 1 - .1 * upL('skin'));   // you last a bit longer: every hit lands at three quarters (less with Thick Skin)
     if (pl.car && dmg < 900) { damageCar(pl.car, dmg * .53, null); return; }
     GS.calmT = 0;
     if (pl.armor > 0) { const ab = Math.min(pl.armor, dmg * .7); pl.armor -= ab; dmg -= ab; }
@@ -261,7 +262,7 @@
       pl.x = c.x; pl.y = c.y; pl.a = c.a;
     } else {
       let mx = inp.mx, my = inp.my; const m = hyp(mx, my); if (m > 1) { mx /= m; my /= m; }
-      pl.moving = m > .1; const sp = KINDS.player.sp * (1 + .12 * (S.up.feet || 0));
+      pl.moving = m > .1; const sp = KINDS.player.sp * (1 + .12 * (S.up.feet || 0)) * (GS.spdK || 1) * (GS.adrT > 0 ? 1.4 : 1);
       pl.x += (mx * sp + pl.kx) * dt; pl.y += (my * sp + pl.ky) * dt; pl.kx *= Math.pow(.02, dt); pl.ky *= Math.pow(.02, dt);
       if (pl.moving) pl.ph += sp * dt * .09;
       collideCircle(pl, 9);
@@ -282,13 +283,13 @@
 
   /* ---------- pickups, rampages, shops ---------- */
   function stepPickups(dt) {
-    const pl = GS.pl; if (pl.dead) return; const me = pl.car || pl, rad = pl.car ? pl.car.d.len / 2 + 10 : 26;
+    const pl = GS.pl; if (pl.dead) return; const me = pl.car || pl, mg = upL('magnet'), rad = pl.car ? (pl.car.d.len / 2 + 10) * (1 + .3 * mg) : 26 * (1 + .6 * mg);
     for (let i = GS.pickups.length - 1; i >= 0; i--) {
       const p = GS.pickups[i]; p.t += dt; if (!p.world && p.t > 30) { GS.pickups.splice(i, 1); continue; }
       if (p.t < .3 || hyp(p.x - me.x, p.y - me.y) > rad) continue;
       if (p.k === 'clock') { GS.blitzT = (GS.blitzT || 0) + 10; GS.pops.push({ x: p.x, y: p.y - 10, s: '+10 SECONDS', c: '#4dfcff', t: 0, big: true }); SFX('ping', { f: 1320 }); }
       else if (p.k === 'cash') { const v = Math.round(p.v * (1 + .25 * (S.up.cash || 0)) * (fest().lootK || 1) * (GS.cashK || 1)); if (!K.bot) S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x, y: p.y - 10, s: '+$' + v, c: '#7ad957', t: 0 }); SFX('coin'); }
-      else if (p.k === 'health') { if (pl.hp >= pl.max) continue; pl.hp = Math.min(pl.max, pl.hp + (p.help ? 60 : 45)); GS.pops.push({ x: p.x, y: p.y - 10, s: 'MEDKIT +HEALTH', c: '#ff6a6a', t: 0, big: true }); SFX('medkit'); }   // used the moment you touch it
+      else if (p.k === 'health') { if (pl.hp >= pl.max) continue; pl.hp = Math.min(pl.max, pl.hp + (p.help ? 60 : 45) * (1 + .3 * upL('medi'))); GS.pops.push({ x: p.x, y: p.y - 10, s: 'MEDKIT +HEALTH', c: '#ff6a6a', t: 0, big: true }); SFX('medkit'); }   // used the moment you touch it
       else if (p.k === 'armor') { if (pl.armor >= 100) continue; pl.armor = Math.min(100, pl.armor + 50); GS.pops.push({ x: p.x, y: p.y - 10, s: '+ARMOR', c: '#6ac8ff', t: 0 }); SFX('armor'); }
       else if (p.k === 'mat') hqCityPick(p);   /* HQ */ // a Red Gem cache
       else if (p.k === 'ammo') {
@@ -401,8 +402,8 @@
     GS.t += dt; GS.rideCd = Math.max(0, (GS.rideCd || 0) - dt);
     GS.comboT = Math.max(0, GS.comboT - dt); if (GS.comboT === 0) GS.combo = 0;
     stepPlayer(dt, inp);
-    // catching your breath: after 5 s without being hit, health creeps back (4 a second) up to 60% of the bar
-    { const pl = GS.pl; GS.calmT = (GS.calmT || 0) + dt; if (!pl.dead && GS.calmT > 5 && pl.hp < pl.max * .6) pl.hp = Math.min(pl.max * .6, pl.hp + 4 * dt); }
+    // catching your breath: after 5 s without being hit, health creeps back (4 a second) up to 60% of the bar (more with Fast Healer)
+    { const pl = GS.pl, rg = upL('regen'), top = pl.max * (.6 + .15 * rg); GS.calmT = (GS.calmT || 0) + dt; GS.adrT = Math.max(0, (GS.adrT || 0) - dt); if (!pl.dead && GS.calmT > 5 && pl.hp < top) pl.hp = Math.min(top, pl.hp + (4 + 3 * rg) * dt); }
     { const me = GS.pl.car || GS.pl; wrapCity(me.x, me.y); }   // the endless map: keep the town's fixed things on the copy you are in
     bucketPeople();
     for (const p of GS.peds) if (!p.dead) stepPerson(p, dt);

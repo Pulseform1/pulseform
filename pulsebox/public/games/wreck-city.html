@@ -532,6 +532,14 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     { id: 'toolkit', name: 'Repair Kit', price: 900, text: 'Fixes your car by itself when it is about to blow up', ic: 'wrench' },
     { id: 'luck', name: 'Lucky Charm', price: 1500, start: true, text: 'Next run: +50% cash from kills and pickups', ic: 'clover' },
     { id: 'brain', name: 'Brain Food', price: 1200, start: true, text: 'Next run: +50% XP', ic: 'brain' },
+    { id: 'adren', name: 'Adrenaline Shot', price: 1100, text: 'When your health drops under 30%: +35 health and you run 40% faster for 6 s', ic: 'adren' },
+    { id: 'drink', name: 'Energy Drink', price: 700, start: true, text: 'Next run: you run 15% faster', ic: 'drink' },
+    { id: 'vitamin', name: 'Vitamins', price: 800, start: true, text: 'Next run: +25 max health', ic: 'vitamin' },
+    { id: 'tires', name: 'Spare Tires', price: 1000, start: true, text: 'Next run: every car you drive takes 40% less damage', ic: 'tires' },
+    { id: 'nitro', name: 'Nitro Can', price: 1300, start: true, text: 'Next run: cars you drive get +20% top speed and acceleration', ic: 'nitro' },
+    { id: 'shoe', name: 'Golden Horseshoe', price: 1800, start: true, text: 'Next run: combo kills pay +8% cash per combo step instead of +4%', ic: 'shoe' },
+    { id: 'smoke', name: 'Smoke Bomb', price: 900, start: true, text: 'Next Zombie Town run (not Explore or races): you make 40% less noise', ic: 'smoke' },
+    { id: 'gemfind', name: 'Gem Finder', price: 2500, start: true, text: 'Next run with Red Gem caches (Zombie Town, Explore or Endless Waves): 1 extra cache at the start, caches turn up 30% more often and 1 more can be out at once', ic: 'gemfind' },
   ];
   const GARAGE = [
     { id: 'compact', price: 1500 }, { id: 'taxi', price: 2500 }, { id: 'pickup', price: 3000 }, { id: 'van', price: 3500 },
@@ -546,7 +554,16 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     { id: 'mags', name: 'Quick Trigger', text: 'Every gun fires 20% faster', prices: [8000] },
     { id: 'wheels', name: 'Tough Wheels', text: 'Your cars take 30% less damage', prices: [6000] },
     { id: 'slayer', name: 'Zombie Slayer', text: '+50% damage to every zombie and boss', prices: [10000] },
+    { id: 'regen', name: 'Fast Healer', text: 'Catching your breath heals +3 a second and fills 15% more of the bar per level (normally 4 a second, up to 60%)', prices: [5000, 12000] },
+    { id: 'magnet', name: 'Magnet Hands', text: 'Grab pickups from further away: +60% reach on foot and +30% in a car per level', prices: [3000, 8000] },
+    { id: 'skin', name: 'Thick Skin', text: 'Take 10% less damage on foot per level', prices: [5000, 14000] },
+    { id: 'medi', name: 'Field Medic', text: 'Medkits heal 30% more per level', prices: [3500, 9000] },
+    { id: 'engine', name: 'Hot Engine', text: 'Cars you drive: +10% top speed and acceleration per level', prices: [6000, 15000] },
+    { id: 'ram', name: 'Bull Bar', text: 'Running zombies over: +40% damage per level, and they go flat from a lower speed (300, 260, 220)', prices: [4000, 10000] },
+    { id: 'blast', name: 'Big Bang', text: 'Explosions you set off are 15% wider per level', prices: [6000, 16000] },
+    { id: 'loot', name: 'Scavenger', text: '4 more health, armor and cash pickups lying around the streets per level', prices: [3000, 8000] },
   ];
+  const upL = id => K.bot || !S || !S.up ? 0 : S.up[id] || 0;   // an upgrade's level in a real run (0 in the title-screen demo)
   const UBY = Object.fromEntries(UPGRADES.map(u => [u.id, u]));
 
   /* ---------- the city's special places ---------- */
@@ -1696,8 +1713,8 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     const d = c.d, fx = Math.cos(c.a), fy = Math.sin(c.a), rx = -fy, ry = fx;
     let fwd = c.vx * fx + c.vy * fy, side = c.vx * rx + c.vy * ry;
     if (c.dead) { thr = 0; steer = 0; }
-    const maxV = d.maxV * (c.vk || 1) * (c.hp < c.max * .3 ? .75 : 1);
-    if (thr > 0) fwd += (fwd < -5 ? d.acc * 2.2 : d.acc) * thr * dt;
+    const ek = c.ai === 'player' && GS ? GS.carK || 1 : 1, maxV = d.maxV * (c.vk || 1) * ek * (c.hp < c.max * .3 ? .75 : 1);   // ek: Hot Engine and the Nitro Can
+    if (thr > 0) fwd += (fwd < -5 ? d.acc * 2.2 : d.acc * ek) * thr * dt;
     else if (thr < 0) fwd += (fwd > 5 ? d.acc * 2.4 : d.acc * .7) * thr * dt;
     else fwd -= Math.sign(fwd) * Math.min(Math.abs(fwd), 160 * dt);
     if (brake) fwd -= Math.sign(fwd) * Math.min(Math.abs(fwd), 340 * dt);
@@ -1730,7 +1747,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   }
   function crunch(c, v) { if (hyp(c.x - GS.cam.x, c.y - GS.cam.y) < 900) SFX('crash', { x: c.x, y: c.y, v: v / 500 }); }
   function damageCar(c, dmg, src) {
-    if (c.dead) return; if (c.ai === 'player' && S.up.wheels) dmg *= .7; c.hp -= dmg; c.hitT = .1;
+    if (c.dead) return; if (c.ai === 'player') dmg *= (S.up.wheels ? .7 : 1) * (GS.carDmgK || 1); c.hp -= dmg; c.hitT = .1;
     if (c.dmgMarks.length < 6 && R() < dmg / 40) c.dmgMarks.push([rr(-.4, .4), rr(-.35, .35), rr(4, 8)]);
     if (src === GS.pl && c.ai === 'police') addHeat(4, c.x, c.y);
     if (c.hp <= c.max * .15 && c.fireT === 0) { c.fireT = 3.5; c.burnBy = src; }
@@ -1753,14 +1770,14 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     const test = p => {
       const dx = p.x - c.x, dy = p.y - c.y, lf = dx * fx + dy * fy, ls = dx * rx + dy * ry, b = p === GS.pl ? 1 : bigOf(p);
       if (Math.abs(lf) > c.d.len / 2 + 8 * b || Math.abs(ls) > c.d.wid / 2 + 8 * b) return;
-      const a = Math.atan2(c.vy, c.vx), src = c.ai === 'player' ? GS.pl : null;
+      const a = Math.atan2(c.vy, c.vx), src = c.ai === 'player' ? GS.pl : null, rm = src ? upL('ram') : 0, rk = 1 + .4 * rm, flat = 300 - 40 * rm;   // rm: the Bull Bar
       if (p === GS.pl) { if (spd > 120 && GS.pl.hitCd <= 0) { GS.pl.hitCd = .8; hurtPlayer(spd * .09, 'hit'); GS.pl.kx = Math.cos(a) * spd * .8; GS.pl.ky = Math.sin(a) * spd * .8; } p.x += rx * Math.sign(ls || 1) * 6; p.y += ry * Math.sign(ls || 1) * 6; return; }
       if (p.boss) {   // a boss is like hitting a wall: it hurts it, but it hurts the car too and stops it dead
-        if (p.carT > 0) return; p.carT = .5; hurt(p, spd * .5, { how: 'hit', a, src, force: spd, car: c }); damageCar(c, spd * .12, null); c.vx *= -.25; c.vy *= -.25; if (c.ai === 'player') { K.shake(8); crunch(c, spd); } return;
+        if (p.carT > 0) return; p.carT = .5; hurt(p, spd * .5 * rk, { how: 'hit', a, src, force: spd, car: c }); damageCar(c, spd * .12, null); c.vx *= -.25; c.vy *= -.25; if (c.ai === 'player') { K.shake(8); crunch(c, spd); } return;
       }
-      const dmg = spd > 300 ? 999 : spd * (spd > 150 ? .55 : .2);
-      hurt(p, dmg, { how: spd > 300 ? 'flat' : 'hit', a, src, force: spd, car: c });
-      if (p.dead) { c.blood = Math.min(3, c.blood + (spd > 300 ? 2 : 1)); c.bloodFront = Math.min(1, c.bloodFront + .35); c.vx *= .94; c.vy *= .94; if (c.ai === 'player') { K.shake(4); SFX('runover', { x: p.x, y: p.y }); } }
+      const dmg = spd > flat ? 999 : spd * (spd > 150 ? .55 : .2) * rk;
+      hurt(p, dmg, { how: spd > flat ? 'flat' : 'hit', a, src, force: spd, car: c });
+      if (p.dead) { c.blood = Math.min(3, c.blood + (spd > flat ? 2 : 1)); c.bloodFront = Math.min(1, c.bloodFront + .35); c.vx *= .94; c.vy *= .94; if (c.ai === 'player') { K.shake(4); SFX('runover', { x: p.x, y: p.y }); } }
       else { p.x += Math.cos(a) * 30 + rx * Math.sign(ls || 1) * 12; p.y += Math.sin(a) * 30 + ry * Math.sign(ls || 1) * 12; p.flash = .15; p.aggro = true; }
     };
     pedsNear(c.x, c.y, c.d.len + 40, test);
@@ -1927,6 +1944,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
 
   /* ---------- explosions ---------- */
   function explode(x, y, r, dmg, src, big) {
+    if (src === GS.pl) r *= 1 + .15 * upL('blast');   // Big Bang
     junkBlast(x, y, r * 1.3);
     GS.booms.push({ x, y, r, t: 0, T: .55 }); { const me = GS.pl.car || GS.pl; if (hyp(me.x - x, me.y - y) < 600) buzz(big ? 50 : 30); }
     for (let k = 0; k < 14; k++) GS.fire.push({ x: x + rr(-r * .4, r * .4), y: y + rr(-r * .4, r * .4), t: -k * .02, T: rr(.4, .8), r: rr(14, 26) });
@@ -2048,7 +2066,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     // (Endless Waves starts empty: the dead are coming)
     if (GS.mode === 'city') { for (let k = 0; k < 30; k++) spawnPed(true); for (let k = 0; k < 14; k++) spawnAbandoned(true); }
     fillParking();
-    for (let k = 0; k < 14; k++) spawnLoot();
+    for (let k = 0; k < 14 + lootX(); k++) spawnLoot();
     // a car to start with, right by the curb
     const [fx, fy] = [sx + T, sy]; const c = makeCar(!K.bot && S.ride ? S.ride : pick(['sports', 'muscle', 'sedan']), fx, fy, Math.PI / 2, 'none'); c.mine = !K.bot && !!S.ride; if (c.mine) applyRide(c); GS.cars.push(c); GS.rideCd = 0;
     metaRunStart(); kitRunStart();
@@ -2121,6 +2139,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     const r = R(), k = r < .35 ? 'health' : r < .6 ? 'armor' : 'cash';
     GS.pickups.push({ k, x: s[0], y: s[1], v: k === 'cash' ? ri(30, 110) : 0, t: 0, world: true });
   }
+  const lootX = () => 4 * upL('loot');   // Scavenger: more pickups lying around
   function dropCash(x, y, v) { if (GS.pickups.length < 120) GS.pickups.push({ k: 'cash', x: x + rr(-10, 10), y: y + rr(-10, 10), v, t: 0 }); }
 
   function population(dt) {
@@ -2133,7 +2152,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     const town = GS.peds.filter(p => !p.called).length, want = K.bot ? 50 : GS.sub === 'explore' ? 13 : GS.sub === 'race' ? 11 : GS.sub === 'blitz' ? 56 : 45;
     if (town < want) for (let k = 0; k < 3; k++) spawnPed(false);
     if (GS.cars.filter(c => c.abandoned).length < 14) spawnAbandoned(false);
-    if ((GS.lootT -= .25) < 0) { GS.lootT = 3; GS.pickups = GS.pickups.filter(p => !p.world || hyp(p.x - cx, p.y - cy) < 2400); if (GS.pickups.filter(p => p.world).length < 14) spawnLoot(); fillParking(); }
+    if ((GS.lootT -= .25) < 0) { GS.lootT = 3; GS.pickups = GS.pickups.filter(p => !p.world || hyp(p.x - cx, p.y - cy) < 2400); if (GS.pickups.filter(p => p.world).length < 14 + lootX()) spawnLoot(); fillParking(); }
     // the more noise, the more dead police and SWAT shamble in from out of sight
     if (GS.stars > 0 && !K.bot && GS.sub !== 'race' && GS.sub !== 'explore') {
       const law = GS.peds.filter(p => p.called && !p.dead).length;
@@ -2158,7 +2177,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     GS.peds = GS.peds.filter(p => !p.dead);
     GS.cars = GS.cars.filter(c => c === GS.pl.car || c.rare && !c.dead || hyp(c.x - cx, c.y - cy) < 2000);
     for (const s of city.parking) if (s.car && !GS.cars.includes(s.car)) { if (hyp(s.car.x - s.x, s.car.y - s.y) > 20) s.used = GS.t; s.car = null; }
-    if ((GS.lootT -= st) < 0) { GS.lootT = 3; GS.pickups = GS.pickups.filter(p => !p.world || hyp(p.x - cx, p.y - cy) < 2400); if (GS.pickups.filter(p => p.world).length < 16) spawnLoot(); fillParking(); }
+    if ((GS.lootT -= st) < 0) { GS.lootT = 3; GS.pickups = GS.pickups.filter(p => !p.world || hyp(p.x - cx, p.y - cy) < 2400); if (GS.pickups.filter(p => p.world).length < 16 + lootX()) spawnLoot(); fillParking(); }
     if (K.bot || GS.pl.dead) return;
     if (z.breakT > 0) { z.breakT -= st; if (z.breakT <= 0) { z.wave++; z.boss = null; z.left = 8 + z.wave * 6; z.spawnT = 0; z.hordeT = Math.max(8, 22 - z.wave); banner('WAVE ' + z.wave, '#9be15d'); SFX('horde'); } return; }
     // the dead come faster every wave: shorter gaps between them, more of them on the street at once, and from
@@ -2189,7 +2208,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   // gunfire, blasts and kills make noise; enough of it and the town's dead police and SWAT come for you. It dies down
   // once you go quiet and none of them can see you
   const STAR_TEXT = ['', '', 'DEAD COPS IN CRUISERS', 'ZOMBIE SWAT TRUCKS INCOMING', 'THE WHOLE PRECINCT IS COMING', 'EVERY DEAD COP IN TOWN'];
-  function addHeat(n, x, y) { if (K.bot || GS.mode !== 'city' || GS.sub === 'race' || GS.sub === 'explore') return; n *= 1 - .2 * (S.up.heat || 0); GS.heat = Math.min(320, GS.heat + n); GS.crimeT = 0; const s = starsFor(GS.heat); if (s > GS.stars) { GS.stars = s; S.stats.maxStars = Math.max(S.stats.maxStars, s); track('stars', s); if (s >= 2) { banner(s + ' STARS: ' + STAR_TEXT[s], '#ff4d4d'); SFX('radio'); } } }
+  function addHeat(n, x, y) { if (K.bot || GS.mode !== 'city' || GS.sub === 'race' || GS.sub === 'explore') return; n *= (1 - .2 * (S.up.heat || 0)) * (GS.noiseK || 1); GS.heat = Math.min(320, GS.heat + n); GS.crimeT = 0; const s = starsFor(GS.heat); if (s > GS.stars) { GS.stars = s; S.stats.maxStars = Math.max(S.stats.maxStars, s); track('stars', s); if (s >= 2) { banner(s + ' STARS: ' + STAR_TEXT[s], '#ff4d4d'); SFX('radio'); } } }
   const starsFor = h => { let s = 0; for (let k = 1; k <= 5; k++) if (h >= HEAT_STARS[k]) s = k; return s; };
   function stepHeat(dt) {
     GS.crimeT += dt; const me = GS.pl.car || GS.pl;
@@ -2214,7 +2233,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     addMayhem((base + (bonus ? bonus[0] : 0)), p.x, p.y, bonus ? bonus[1] : null);
     // cash for every kill, straight to you: more for tougher targets, style kills and combos
     if (!K.bot) { const pay = p.boss ? 150 + 60 * GS.z.wave : { zombie: 7, runner: 11, brute: 55, zcop: 22, zswat: 40 }[p.kind] || 6;   // kept small: cash should take work
-      const v = Math.round(pay * (bonus ? 1.2 : 1) * (1 + Math.min(GS.combo - 1, 9) * .04) * (1 + .25 * (S.up.cash || 0)) * (fest().cashK || 1) * (GS.cashK || 1));
+      const v = Math.round(pay * (bonus ? 1.2 : 1) * (1 + Math.min(GS.combo - 1, 9) * .04 * (GS.comboK || 1)) * (1 + .25 * (S.up.cash || 0)) * (fest().cashK || 1) * (GS.cashK || 1));
       S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x + 14, y: p.y + 14, s: '+$' + v, c: '#7ad957', t: 0 }); SFX('coin', { v: .5 }); if ((GS.killSave = (GS.killSave || 0) + 1) % 5 === 0) persist(); }
     if (GS.combo >= 2) banner(COMBO_NAMES[Math.min(GS.combo, COMBO_NAMES.length - 1)] + '  x' + Math.min(GS.combo, 10), '#ffd23f', true);
     if (law) { GS.stats.cops++; if (!K.bot) S.stats.cops++; }
@@ -2245,7 +2264,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   }
   function hurtPlayer(dmg, how, a) {
     const pl = GS.pl; if (pl.dead || K.bot && dmg < 900) return;
-    if (dmg < 900) dmg *= .75;   // you last a bit longer: every hit lands at three quarters
+    if (dmg < 900) dmg *= .75 * (pl.car ? 1 : 1 - .1 * upL('skin'));   // you last a bit longer: every hit lands at three quarters (less with Thick Skin)
     if (pl.car && dmg < 900) { damageCar(pl.car, dmg * .53, null); return; }
     GS.calmT = 0;
     if (pl.armor > 0) { const ab = Math.min(pl.armor, dmg * .7); pl.armor -= ab; dmg -= ab; }
@@ -2289,7 +2308,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
       pl.x = c.x; pl.y = c.y; pl.a = c.a;
     } else {
       let mx = inp.mx, my = inp.my; const m = hyp(mx, my); if (m > 1) { mx /= m; my /= m; }
-      pl.moving = m > .1; const sp = KINDS.player.sp * (1 + .12 * (S.up.feet || 0));
+      pl.moving = m > .1; const sp = KINDS.player.sp * (1 + .12 * (S.up.feet || 0)) * (GS.spdK || 1) * (GS.adrT > 0 ? 1.4 : 1);
       pl.x += (mx * sp + pl.kx) * dt; pl.y += (my * sp + pl.ky) * dt; pl.kx *= Math.pow(.02, dt); pl.ky *= Math.pow(.02, dt);
       if (pl.moving) pl.ph += sp * dt * .09;
       collideCircle(pl, 9);
@@ -2310,13 +2329,13 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
 
   /* ---------- pickups, rampages, shops ---------- */
   function stepPickups(dt) {
-    const pl = GS.pl; if (pl.dead) return; const me = pl.car || pl, rad = pl.car ? pl.car.d.len / 2 + 10 : 26;
+    const pl = GS.pl; if (pl.dead) return; const me = pl.car || pl, mg = upL('magnet'), rad = pl.car ? (pl.car.d.len / 2 + 10) * (1 + .3 * mg) : 26 * (1 + .6 * mg);
     for (let i = GS.pickups.length - 1; i >= 0; i--) {
       const p = GS.pickups[i]; p.t += dt; if (!p.world && p.t > 30) { GS.pickups.splice(i, 1); continue; }
       if (p.t < .3 || hyp(p.x - me.x, p.y - me.y) > rad) continue;
       if (p.k === 'clock') { GS.blitzT = (GS.blitzT || 0) + 10; GS.pops.push({ x: p.x, y: p.y - 10, s: '+10 SECONDS', c: '#4dfcff', t: 0, big: true }); SFX('ping', { f: 1320 }); }
       else if (p.k === 'cash') { const v = Math.round(p.v * (1 + .25 * (S.up.cash || 0)) * (fest().lootK || 1) * (GS.cashK || 1)); if (!K.bot) S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x, y: p.y - 10, s: '+$' + v, c: '#7ad957', t: 0 }); SFX('coin'); }
-      else if (p.k === 'health') { if (pl.hp >= pl.max) continue; pl.hp = Math.min(pl.max, pl.hp + (p.help ? 60 : 45)); GS.pops.push({ x: p.x, y: p.y - 10, s: 'MEDKIT +HEALTH', c: '#ff6a6a', t: 0, big: true }); SFX('medkit'); }   // used the moment you touch it
+      else if (p.k === 'health') { if (pl.hp >= pl.max) continue; pl.hp = Math.min(pl.max, pl.hp + (p.help ? 60 : 45) * (1 + .3 * upL('medi'))); GS.pops.push({ x: p.x, y: p.y - 10, s: 'MEDKIT +HEALTH', c: '#ff6a6a', t: 0, big: true }); SFX('medkit'); }   // used the moment you touch it
       else if (p.k === 'armor') { if (pl.armor >= 100) continue; pl.armor = Math.min(100, pl.armor + 50); GS.pops.push({ x: p.x, y: p.y - 10, s: '+ARMOR', c: '#6ac8ff', t: 0 }); SFX('armor'); }
       else if (p.k === 'mat') hqCityPick(p);   /* HQ */ // a Red Gem cache
       else if (p.k === 'ammo') {
@@ -2429,8 +2448,8 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     GS.t += dt; GS.rideCd = Math.max(0, (GS.rideCd || 0) - dt);
     GS.comboT = Math.max(0, GS.comboT - dt); if (GS.comboT === 0) GS.combo = 0;
     stepPlayer(dt, inp);
-    // catching your breath: after 5 s without being hit, health creeps back (4 a second) up to 60% of the bar
-    { const pl = GS.pl; GS.calmT = (GS.calmT || 0) + dt; if (!pl.dead && GS.calmT > 5 && pl.hp < pl.max * .6) pl.hp = Math.min(pl.max * .6, pl.hp + 4 * dt); }
+    // catching your breath: after 5 s without being hit, health creeps back (4 a second) up to 60% of the bar (more with Fast Healer)
+    { const pl = GS.pl, rg = upL('regen'), top = pl.max * (.6 + .15 * rg); GS.calmT = (GS.calmT || 0) + dt; GS.adrT = Math.max(0, (GS.adrT || 0) - dt); if (!pl.dead && GS.calmT > 5 && pl.hp < top) pl.hp = Math.min(top, pl.hp + (4 + 3 * rg) * dt); }
     { const me = GS.pl.car || GS.pl; wrapCity(me.x, me.y); }   // the endless map: keep the town's fixed things on the copy you are in
     bucketPeople();
     for (const p of GS.peds) if (!p.dead) stepPerson(p, dt);
@@ -6170,7 +6189,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   // gearbox (shifts later the harder you push, kicks down, a torque converter that lets the revs run ahead pulling
   // away), the power cut while it shifts, a blip of revs on a downshift, wheelspin, and a turbo spooling up
   function engDrive(E, P, car, dt, sdt, clk) {
-    const d = car.d, u = Math.abs(car.v || 0), maxV = d.maxV * (car.vk || 1) * (car.hp < car.max * .3 ? .75 : 1), au = (u - E.u) / Math.max(sdt, 1e-3); E.u = u;
+    const d = car.d, u = Math.abs(car.v || 0), maxV = d.maxV * (car.vk || 1) * (car.ai === 'player' && GS ? GS.carK || 1 : 1) * (car.hp < car.max * .3 ? .75 : 1), au = (u - E.u) / Math.max(sdt, 1e-3); E.u = u;
     E.rev = (car.v || 0) < -5;
     let th = u < 4 && au < 8 ? 0 : (au + 160 + .12 * u) / ((E.rev ? .7 : 1) * d.acc + 160);
     if (u > maxV * .96 && au > -60) th = 1;
@@ -7791,6 +7810,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
 .ws-card.gold .ws-pic{background:#f6e2a8}.ws-card.mythic .ws-pic{background:#dccbff}
 .ws-pic canvas{width:170px;height:64px;max-width:100%}
 .ws-pic.g3{height:80px}.ws-pic.g3 canvas{width:212px;height:auto}
+.ws-pic.o3{height:76px}.ws-pic.o3 canvas{position:absolute;left:50%;top:50%;width:160px;height:70px;max-width:none;transform:translate(-50%,-50%)}.ws-pic.up.on .up-art{visibility:hidden}
 .ws-pic.up .up-art{height:62px;width:auto;max-width:100%}.ws-pic.up .pips{position:absolute;right:7px;bottom:6px;gap:3px}.ws-pic.up .pips i{width:11px;height:11px;border-width:2px}
 .ws-pic .pips{display:flex;gap:6px}.ws-pic .pips i{width:18px;height:18px;border-radius:50%;border:3px solid var(--u-ink);background:#9aa3ad}.ws-pic .pips i.f{background:var(--u-gold)}
 .ws-name{font:400 var(--u-f3)/1.05 var(--u-fh);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -7974,6 +7994,15 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
       mags: `<path d="M28 18 h44 v12 h-30 l-4 22 h-12 l2 -22 h-0z" fill="#3a3f4c" ${O}/><path d="M72 21 h8 v6 h-8z" fill="#2a2d34" ${O}/><path d="M44 30 q2 8 8 8" fill="none" ${O}/><path d="M32 22 h36" stroke="#5a606c" stroke-width="2"/><path d="M90 8 l-12 22 h10 l-6 22 l18 -28 h-10 l6 -16z" fill="#ffd23f" ${O}/>`,
       // a tyre behind a shield: tougher cars
       wheels: `<circle cx="46" cy="33" r="22" fill="#2a2d34" ${O}/><circle cx="46" cy="33" r="10" fill="#aab2c0" ${O}/><path d="M46 13 v6 M46 47 v6 M26 33 h6 M60 33 h6 M32 19 l4 4 M56 43 l4 4 M32 47 l4 -4 M56 23 l4 -4" stroke="#4a4f5a" stroke-width="2.6"/><path d="M80 10 l16 6 v14 q0 16 -16 24 q-16 -8 -16 -24 v-14z" fill="#3d6fb8" ${O}/><path d="M73 30 l5 6 l10 -12" fill="none" stroke="#f5f7fa" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`,
+      // the new ones (only seen while the 3D picture is on its way, or without 3D)
+      regen: `<path d="M60 52 C42 40 36 32 36 25 a9 9 0 0 1 24 -5 a9 9 0 0 1 24 5 c0 7 -6 15 -24 27z" fill="#e8413a" ${O}/><path d="M86 14 a28 28 0 1 1 -8 -6" fill="none" stroke="#6fd14a" stroke-width="5" stroke-linecap="round"/>`,
+      magnet: `<path d="M34 14 v20 a16 16 0 0 0 32 0 v-20 h-10 v20 a6 6 0 0 1 -12 0 v-20z" fill="#e8413a" ${O}/><path d="M34 14h10v8h-10zM56 14h10v8h-10z" fill="#a9b3c2" ${O}/><circle cx="88" cy="40" r="8" fill="#ffc531" ${O}/>`,
+      skin: `<path d="M26 46 a34 30 0 0 1 68 0z" fill="#3f9a2c" ${O}/><path d="M46 30 l7 -6 h14 l7 6 l-7 7 h-14z" fill="#6fd14a" ${O}/><path d="M22 46h76" stroke="#e6c25a" stroke-width="6" stroke-linecap="round"/>`,
+      medi: `<rect x="30" y="18" width="46" height="34" rx="6" fill="#f4f6f9" ${O}/><path d="M53 24v22M42 35h22" stroke="#e8413a" stroke-width="6"/><path d="M92 10 l10 12 h-6 v18 h-8 v-18 h-6z" fill="#6fd14a" ${O}/>`,
+      engine: `<circle cx="60" cy="34" r="24" fill="#2b2f38" ${O}/><path d="M42 40 a19 19 0 0 1 36 -6" fill="none" stroke="#6fd14a" stroke-width="5"/><path d="M60 34 l14 -12" stroke="#e8413a" stroke-width="4" stroke-linecap="round"/>`,
+      ram: `<path d="M36 54v-34q24 -10 48 0v34M36 32h48M36 46h48" fill="none" stroke="#14161c" stroke-width="8" stroke-linecap="round"/><path d="M36 54v-34q24 -10 48 0v34M36 32h48M36 46h48" fill="none" stroke="#a9b3c2" stroke-width="4" stroke-linecap="round"/><path d="M40 18 q-14 -2 -16 -14 M80 18 q14 -2 16 -14" stroke="#f3ead0" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+      blast: `<circle cx="56" cy="38" r="18" fill="#2b2f38" ${O}/><path d="M66 22 q6 -10 14 -8" fill="none" stroke="#d8b07a" stroke-width="3"/><circle cx="82" cy="13" r="5" fill="#ffd23f"/>`,
+      loot: `<path d="M32 30 h56 v26 h-56z" fill="#c8955a" ${O}/><rect x="40" y="16" width="18" height="16" rx="3" fill="#f4f6f9" ${O}/><circle cx="74" cy="24" r="8" fill="#ffc531" ${O}/>`,
       // a zombie's head in the crosshairs: more damage to the dead
       slayer: `<circle cx="60" cy="33" r="20" fill="#8fb36a" ${O}/><path d="M42 26 q8 -14 24 -12 q8 2 12 10" fill="#3a3a2a" ${O}/><circle cx="53" cy="33" r="4.4" fill="#ffe14a" stroke="#14161c" stroke-width="2.4"/><circle cx="68" cy="31" r="3.4" fill="#ffe14a" stroke="#14161c" stroke-width="2.4"/><path d="M52 44 h14 M55 42 v4 M60 42 v4 M64 42 v4" stroke="#14161c" stroke-width="2.2"/><circle cx="60" cy="33" r="26" fill="none" stroke="#e8413a" stroke-width="3.6"/><path d="M60 2 v14 M60 50 v14 M29 33 h14 M77 33 h14" stroke="#e8413a" stroke-width="3.6" stroke-linecap="round"/>`,
     };
@@ -7988,7 +8017,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     }
     else if (shopTab === 'up') for (const u of UPGRADES) {
       const lv = S.up[u.id] || 0, max = lv >= u.prices.length, pips = u.prices.map((_, k) => `<i class="${k < lv ? 'f' : ''}"></i>`).join('');
-      cards.push(`<div class="ws-card${max ? ' own' : ''}" data-k="up:${u.id}"><div class="ws-pic up">${UP_ART(u.id)}<span class="pips">${pips}</span></div><div class="ws-name">${u.name.toUpperCase()}</div><div class="ws-txt">${u.text}</div><div class="ws-txt g">Level ${lv} / ${u.prices.length}</div>${max ? `<button class="u-btn ws-buy done">${IC('tick')} MAXED</button>` : buyBtn(u.prices[lv], 'up:' + u.id)}</div>`);
+      cards.push(`<div class="ws-card${max ? ' own' : ''}" data-k="up:${u.id}"><div class="ws-pic up o3">${g3Ok() ? `<canvas data-o3="${u.id}" width="${O3W}" height="${O3H}"></canvas>` : ''}${UP_ART(u.id)}<span class="pips">${pips}</span></div><div class="ws-name">${u.name.toUpperCase()}</div><div class="ws-txt">${u.text}</div><div class="ws-txt g">Level ${lv} / ${u.prices.length}</div>${max ? `<button class="u-btn ws-buy done">${IC('tick')} MAXED</button>` : buyBtn(u.prices[lv], 'up:' + u.id)}</div>`);
     }
     else if (shopTab === 'garage') {
       for (const g of VEHX.filter(v => !v.rare || S.cars.includes(v.id))) {
@@ -8001,7 +8030,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     }
     else for (const it of ITEMS.concat(KIT)) {
       const n = S.items[it.id] || 0, fl = n >= ITEM_MAX, kit = !it.key;
-      cards.push(`<div class="ws-card" data-k="item:${it.id}"><span class="ws-tag">${kit ? (it.start ? 'NEXT RUN' : 'AUTO') : 'BUTTON'}</span><div class="ws-pic"><canvas data-ic="${it.ic}" width="340" height="128"></canvas></div><div class="ws-name">${it.name.toUpperCase()}</div><div class="ws-txt">${it.text}</div><div class="ws-txt g">You have ${n} / ${ITEM_MAX}</div>${fl ? `<button class="u-btn ws-buy done">FULL</button>` : buyBtn(it.price, 'item:' + it.id)}</div>`);
+      cards.push(`<div class="ws-card" data-k="item:${it.id}"><span class="ws-tag">${kit ? (it.start ? 'NEXT RUN' : 'AUTO') : 'BUTTON'}</span><div class="ws-pic o3"><canvas data-o3="${it.id}" data-ic="${it.ic}" width="${O3W}" height="${O3H}"></canvas></div><div class="ws-name">${it.name.toUpperCase()}</div><div class="ws-txt">${it.text}</div><div class="ws-txt g">You have ${n} / ${ITEM_MAX}</div>${fl ? `<button class="u-btn ws-buy done">FULL</button>` : buyBtn(it.price, 'item:' + it.id)}</div>`);
     }
     const note = { guns: 'Guns are yours forever, with unlimited ammo. EQUIP picks the gun you start each run holding.', up: 'Upgrades last forever, in both modes.', garage: 'Your ride is parked next to you when a run starts. Paint and mod it in My Cars. Rare cars are hidden in the districts.', items: 'Items carry into your runs. Decoys go off with their key (or the button on touch); the rest of the kit works by itself.' }[shopTab];
     const cat = shopTab === 'garage' ? 'garage' : 'shop', hot = shopMsg && performance.now() - shopMsgT < 2500;
@@ -8009,7 +8038,10 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
       <div class="u-msg${hot ? ' hot' : ''}">${esc(hot ? shopMsg : note)}</div>
       <div class="u-body"><div class="ws-grid">${cards.join('')}</div></div></div>`;
     for (const c of shopEl.querySelectorAll('canvas')) {
-      const g = c.getContext('2d'); g.scale(c.width / 170, c.height / 64);
+      const g = c.getContext('2d');
+      // an upgrade's or an item's 3D picture (until it is ready: the item's flat icon, or the upgrade's drawing under it)
+      if (c.dataset.o3) { if (!obj3dDraw(c, c.dataset.o3) && c.dataset.ic) { g.scale(c.width / 160, c.height / 70); kitIcon(g, c.dataset.ic, 80, 35, 1.45); } continue; }
+      g.scale(c.width / 170, c.height / 64);
       if (c.dataset.gun) { if (!gun3dDraw(c, c.dataset.gun)) gunIcon(g, c.dataset.gun, 85, 32, c.dataset.gun === 'sniper' || c.dataset.gun === 'rocket' ? 1.75 : 2); }
       else if (c.dataset.car) { g.translate(85, 32); g.rotate(-.12); carIcon(g, c.dataset.car, 0, 0, 1.45); }
       else if (c.dataset.ic) kitIcon(g, c.dataset.ic, 85, 32, 1.4);
@@ -8140,14 +8172,24 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
   const kitHas = id => !K.bot && !!S && (S.items[id] || 0) > 0;
   const kitUse = id => { S.items[id] = Math.max(0, (S.items[id] || 0) - 1); persist(); };
   function kitRunStart() {
-    GS.cashK = 1; GS.xpK = 1; if (K.bot || !GS.real) return;
-    const pl = GS.pl, on = [];
+    // the run's multipliers: cash, XP, running speed, your cars' engine and damage taken, noise, combo pay, Red Gem caches
+    Object.assign(GS, { cashK: 1, xpK: 1, spdK: 1, carK: 1 + .1 * upL('engine'), carDmgK: 1, noiseK: 1, comboK: 1, gemX: 0, adrT: 0 });
+    if (K.bot || !GS.real) return;
+    const pl = GS.pl, on = [], use = (id, name) => { if (!kitHas(id)) return false; kitUse(id); on.push(name); return true; };
     if (pl.armor < 100) { if (kitHas('plate')) { kitUse('plate'); pl.armor = 100; on.push('Riot Plate'); } else if (kitHas('vest')) { kitUse('vest'); pl.armor = Math.min(100, pl.armor + 50); on.push('Kevlar Vest'); } }
-    if (kitHas('luck')) { kitUse('luck'); GS.cashK = 1.5; on.push('Lucky Charm'); }
-    if (kitHas('brain')) { kitUse('brain'); GS.xpK = 1.5; on.push('Brain Food'); }
+    if (use('luck', 'Lucky Charm')) GS.cashK = 1.5;
+    if (use('brain', 'Brain Food')) GS.xpK = 1.5;
+    if (use('drink', 'Energy Drink')) GS.spdK = 1.15;
+    if (use('vitamin', 'Vitamins')) { pl.max += 25; pl.hp = pl.max; }
+    if (use('tires', 'Spare Tires')) GS.carDmgK = .6;
+    if (use('nitro', 'Nitro Can')) GS.carK *= 1.2;
+    if (use('shoe', 'Golden Horseshoe')) GS.comboK = 2;
+    // kept for a run where they work: noise only counts in Zombie Town, caches need your HQ (and a mode that has them)
+    if (GS.mode === 'city' && GS.sub !== 'race' && GS.sub !== 'explore' && use('smoke', 'Smoke Bomb')) GS.noiseK = .6;
+    if (GS.hqc && (GS.mode === 'zombie' || GS.sub === 'free' || GS.sub === 'explore') && use('gemfind', 'Gem Finder')) GS.gemX = 1;
     if (on.length) toastMsg('Kit: ' + on.join(', '));
   }
-  // after the player takes a hit (hurtPlayer): a first aid kit under 25% health, a second wind instead of dying
+  // after the player takes a hit (hurtPlayer): an adrenaline shot under 30% health, a first aid kit under 25%, a second wind instead of dying
   function kitHurt(pl, dmg) {
     if (K.bot || !GS.real || pl.dead) return;
     if (pl.hp <= 0) {
@@ -8155,6 +8197,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
       kitUse('wind'); pl.hp = Math.ceil(pl.max * .5); banner('SECOND WIND!', '#7ad957'); SFX('medkit'); K.flash('#ffffff', .35);
       GS.pops.push({ x: pl.x, y: pl.y - 10, s: 'BACK UP!', c: '#7ad957', t: 0, big: true }); return;
     }
+    if (pl.hp < pl.max * .3 && kitHas('adren')) { kitUse('adren'); pl.hp = Math.min(pl.max, pl.hp + 35); GS.adrT = 6; GS.pops.push({ x: pl.x, y: pl.y - 10, s: 'ADRENALINE! +35', c: '#4dfcff', t: 0, big: true }); SFX('medkit'); K.flash('#4dfcff', .2); }
     if (pl.hp < pl.max * .25 && kitHas('aidkit')) { kitUse('aidkit'); pl.hp = Math.min(pl.max, pl.hp + 60); GS.pops.push({ x: pl.x, y: pl.y - 10, s: '+60 FIRST AID', c: '#ff6a6a', t: 0 }); SFX('medkit'); }
   }
   // the car you drive is about to blow up (wreckCar): a repair kit puts it back together instead
@@ -8177,6 +8220,19 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     if (ic === 'brain') { g.save(); g.translate(x, y); g.scale(s, s); g.beginPath(); g.ellipse(0, 0, 19, 14, 0, 0, TAU); fs('#ff9ab8', 3);
       g.strokeStyle = '#d0587e'; g.lineWidth = 2; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, -13); g.lineTo(0, 13); g.moveTo(-12, -6); g.quadraticCurveTo(-6, -2, -12, 3); g.moveTo(12, -6); g.quadraticCurveTo(6, -2, 12, 3);
       g.moveTo(-6, -10); g.quadraticCurveTo(-3, -6, -7, -3); g.moveTo(6, 6); g.quadraticCurveTo(3, 10, 8, 11); g.stroke(); g.restore(); return; }
+    // the newer kit: simple flat stand-ins for the 3D pictures
+    const B = { adren: 1, drink: 1, vitamin: 1, tires: 1, nitro: 1, shoe: 1, smoke: 1, gemfind: 1 };
+    if (B[ic]) { g.save(); g.translate(x, y); g.scale(s, s); g.lineJoin = 'round';
+      const rr = (a, b, w, h, r, c) => { rrect(g, a, b, w, h, r); fs(c); }, ci = (a, b, r, c) => { g.beginPath(); g.arc(a, b, r, 0, TAU); fs(c); };
+      if (ic === 'adren') { g.rotate(-.7); rr(-6, -14, 12, 24, 3, '#9fe9ff'); rr(-9, -18, 18, 4, 2, '#2b2f38'); rr(-2, 10, 4, 8, 1, '#ff8a2a'); }
+      else if (ic === 'drink') { rr(-10, -16, 20, 32, 5, '#7ad957'); g.beginPath(); g.moveTo(2, -10); g.lineTo(-5, 1); g.lineTo(0, 1); g.lineTo(-2, 10); g.lineTo(5, -2); g.lineTo(0, -2); g.closePath(); fs('#ffc531', 1.5); }
+      else if (ic === 'vitamin') { rr(-10, -10, 20, 26, 4, '#ff9a3a'); rr(-11, -17, 22, 8, 3, '#f4f6f9'); }
+      else if (ic === 'tires') { ci(-8, 4, 12, '#26292f'); ci(-8, 4, 5, '#a9b3c2'); ci(9, -4, 12, '#26292f'); ci(9, -4, 5, '#a9b3c2'); }
+      else if (ic === 'nitro') { rr(-8, -16, 16, 32, 7, '#3d7fd6'); rr(-8, -2, 16, 6, 0, '#e8413a'); }
+      else if (ic === 'shoe') { g.lineCap = 'round'; g.strokeStyle = OL; g.lineWidth = 11; g.beginPath(); g.arc(0, -2, 12, Math.PI * .8, Math.PI * 2.2); g.stroke(); g.strokeStyle = '#ffc531'; g.lineWidth = 6; g.stroke(); }
+      else if (ic === 'smoke') { ci(8, -10, 8, '#e6e9ef'); ci(14, -2, 6, '#e6e9ef'); rr(-12, -6, 14, 22, 3, '#5b6472'); }
+      else { g.beginPath(); g.moveTo(-8, -6); g.lineTo(8, -6); g.lineTo(13, 0); g.lineTo(0, 16); g.lineTo(-13, 0); g.closePath(); fs('#ff3b5c'); g.beginPath(); g.arc(10, -10, 8, 0, TAU); g.strokeStyle = OL; g.lineWidth = 3.5; g.stroke(); }
+      g.restore(); return; }
     shopIcon(g, ic, x, y, s);
   }
 
@@ -8190,10 +8246,12 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
   const G3W = 424, G3H = 160, G3S = 2;   // the card canvas size, and the supersampling it is drawn at
   const g3Ok = () => !G3.fail && gfx === 2 && !!X && !!window.THREE;
   // draw a gun's 3D picture into a shop canvas: true if it was ready, false (and queued) if the flat icon is needed now
-  function gun3dDraw(c, id) {
-    if (!g3Ok() || !GART[id]) return false;
+  function gun3dDraw(c, id) { return g3Ok() && !!GART[id] && g3Get(c, id); }
+  // the same for an upgrade's or an item's picture (built by o3Build in 86c-shop3d-objs.js)
+  function obj3dDraw(c, id) { return g3Ok() && !!O3[id] && g3Get(c, 'o:' + id); }
+  function g3Get(c, id) {
     const pic = G3.pics.get(id);
-    if (pic) { const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.drawImage(pic, 0, 0, c.width, c.height); c.dataset.g3 = '1'; return true; }
+    if (pic) { const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.drawImage(pic, 0, 0, c.width, c.height); c.dataset.g3 = '1'; if (c.parentNode) c.parentNode.classList.add('on'); return true; }
     if (!G3.want.has(id)) { G3.want.set(id, []); G3.q.push(id); }
     G3.want.get(id).push(c);
     if (!G3.on) { G3.on = true; requestAnimationFrame(g3Pump); }
@@ -8204,22 +8262,21 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     const t0 = performance.now();
     while (G3.q.length && performance.now() - t0 < 10) {
       const id = G3.q.shift(), cs = G3.want.get(id) || []; G3.want.delete(id);
-      let pic = null; try { pic = g3Make(id); } catch (e) { console.error('[Dead End Blvd] 3D gun picture failed', e); G3.fail = true; }
+      let pic = null; try { pic = id.startsWith('o:') ? o3Make(id.slice(2)) : g3Make(id); } catch (e) { console.error('[Dead End Blvd] 3D shop picture failed', id, e); G3.fail = true; }
       if (!pic) { G3.q.length = 0; G3.want.clear(); break; }
       G3.pics.set(id, pic);
-      for (const c of cs) if (c.isConnected) gun3dDraw(c, id);
+      for (const c of cs) if (c.isConnected) g3Get(c, id);
     }
     if (G3.q.length) requestAnimationFrame(g3Pump); else G3.on = false;
   }
   function g3Setup() {
-    const rt = new THREE.WebGLRenderTarget(G3W * G3S, G3H * G3S, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, depthBuffer: true, stencilBuffer: false });
     const scene = new THREE.Scene();
     scene.add(new THREE.HemisphereLight(0xffffff, 0x8f8a80, .52));
     const key = new THREE.DirectionalLight(0xfff6e8, .55); key.position.set(-.35, 1, .85); scene.add(key);
     const rim = new THREE.DirectionalLight(0xcfe0ff, .3); rim.position.set(.9, .25, -.6); scene.add(rim);
     const d = new Uint8Array([105, 105, 105, 255, 165, 165, 165, 255, 215, 215, 215, 255, 255, 255, 255, 255]);
     G3.grad = new THREE.DataTexture(d, 4, 1, THREE.RGBAFormat); G3.grad.minFilter = G3.grad.magFilter = THREE.NearestFilter; G3.grad.generateMipmaps = false; G3.grad.needsUpdate = true;
-    G3.rt = rt; G3.scene = scene; G3.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 1000); G3.buf = new Uint8Array(G3W * G3S * G3H * G3S * 4);
+    G3.scene = scene; G3.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 1000); G3.rts = {};
     G3.edge = new THREE.LineBasicMaterial({ color: 0x14161c, transparent: true, opacity: .5 });
   }
   // materials, shared by every gun: the art's material codes (GMAT), plain paint, or a glow ('*#hex')
@@ -8309,37 +8366,44 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     return true;
   }
   function g3Make(id) {
-    if (!G3.rt) g3Setup();
+    if (!G3.scene) g3Setup();
     const parts = GART[id]; if (!parts) return null;
-    const { grp, geos } = g3Build(parts), W = G3W * G3S, H = G3H * G3S;
+    const { grp, geos } = g3Build(parts);
     // a 3/4 view: turned so the muzzle comes a little toward you, tipped to show the top, nose slightly up
-    grp.rotation.set(.32, -.5, .05); G3.scene.add(grp); grp.updateMatrixWorld(true);
+    grp.rotation.set(.32, -.5, .05);
+    return g3Shoot(grp, geos, G3W, G3H, .9);
+  }
+  // draw one group (already turned to its view) into a W x H picture, outlined, with a soft shadow; null if it failed
+  function g3Shoot(grp, geos, PW, PH, pad) {
+    const W = PW * G3S, H = PH * G3S, k = W + 'x' + H;
+    let T = G3.rts[k]; if (!T) T = G3.rts[k] = { rt: new THREE.WebGLRenderTarget(W, H, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, depthBuffer: true, stencilBuffer: false }), buf: new Uint8Array(W * H * 4) };
+    G3.scene.add(grp); grp.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(grp), cx = (bb.min.x + bb.max.x) / 2, cy = (bb.min.y + bb.max.y) / 2;
-    const bw = bb.max.x - bb.min.x, bh = bb.max.y - bb.min.y, asp = W / H, pad = .9;
+    const bw = bb.max.x - bb.min.x, bh = bb.max.y - bb.min.y, asp = W / H;
     let hw = bw / 2 / pad, hh = bh / 2 / pad; if (hw / hh > asp) hh = hw / asp; else hw = hh * asp;
     const cam = G3.cam; cam.left = -hw; cam.right = hw; cam.top = hh; cam.bottom = -hh; cam.position.set(cx, cy, 300); cam.lookAt(cx, cy, 0); cam.updateProjectionMatrix();
     const r = X.renderer, oRT = r.getRenderTarget(), oC = r.getClearColor(new THREE.Color()), oA = r.getClearAlpha();
     let ok = true;
-    try { r.setRenderTarget(G3.rt); r.setClearColor(0x000000, 0); r.clear(true, true, false); r.render(G3.scene, cam); r.readRenderTargetPixels(G3.rt, 0, 0, W, H, G3.buf); }
+    try { r.setRenderTarget(T.rt); r.setClearColor(0x000000, 0); r.clear(true, true, false); r.render(G3.scene, cam); r.readRenderTargetPixels(T.rt, 0, 0, W, H, T.buf); }
     catch (e) { ok = false; console.error(e); }
     finally { r.setRenderTarget(oRT); r.setClearColor(oC, oA); G3.scene.remove(grp); for (const g of geos) g.dispose(); }
     if (!ok) return null;
     // the pixels come bottom row first: flip them into a canvas (and give up if nothing was drawn: a lost context)
-    const src = document.createElement('canvas'); src.width = W; src.height = H; const sg = src.getContext('2d'), img = sg.createImageData(W, H), B = G3.buf, row = W * 4;
+    const src = document.createElement('canvas'); src.width = W; src.height = H; const sg = src.getContext('2d'), img = sg.createImageData(W, H), B = T.buf, row = W * 4;
     let any = 0; for (let y = 0; y < H; y++) { const from = (H - 1 - y) * row; img.data.set(B.subarray(from, from + row), y * row); }
     for (let i = 3; i < B.length; i += 64) if (B[i]) { any = 1; break; }
     if (!any) { G3.fail = true; return null; }
     sg.putImageData(img, 0, 0);
-    // the outline: the gun's silhouette in ink, stamped around it, under a soft shadow; then the gun itself on top
+    // the outline: the silhouette in ink, stamped around it, under a soft shadow; then the picture itself on top
     const sil = document.createElement('canvas'); sil.width = W; sil.height = H; const lg = sil.getContext('2d');
     lg.drawImage(src, 0, 0); lg.globalCompositeOperation = 'source-in'; lg.fillStyle = '#14161c'; lg.fillRect(0, 0, W, H);
     const ring = document.createElement('canvas'); ring.width = W; ring.height = H; const rg = ring.getContext('2d'), ow = 2.2 * G3S;
     for (let k = 0; k < 16; k++) { const a = k / 16 * TAU; rg.drawImage(sil, Math.cos(a) * ow, Math.sin(a) * ow); }
     rg.drawImage(sil, 0, 0);
-    const out = document.createElement('canvas'); out.width = G3W; out.height = G3H; const og = out.getContext('2d');
+    const out = document.createElement('canvas'); out.width = PW; out.height = PH; const og = out.getContext('2d');
     og.imageSmoothingEnabled = true; og.imageSmoothingQuality = 'high';
-    og.save(); og.shadowColor = 'rgba(10,12,18,.32)'; og.shadowBlur = 7; og.shadowOffsetY = 5; og.drawImage(ring, 0, 0, G3W, G3H); og.restore();
-    og.drawImage(src, 0, 0, G3W, G3H);
+    og.save(); og.shadowColor = 'rgba(10,12,18,.32)'; og.shadowBlur = 7; og.shadowOffsetY = 5; og.drawImage(ring, 0, 0, PW, PH); og.restore();
+    og.drawImage(src, 0, 0, PW, PH);
     return out;
   }
 
@@ -8666,6 +8730,411 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
       shadow(m.x, m.y, 20 + f * 30, 20 + f * 30); if (z < 300) { mA.makeScale(60 * f, 1, 60 * f); mA.setPosition(m.x, 1.6, m.y); put(I.glow, mA, col('#ff8a3d')); }
     }
   }
+  /* ================= the shop's 3D pictures of the upgrades and the items =================
+     The same pipeline as the guns (g3Shoot in 86-shop3d.js): each picture is a little low-poly cartoon object, built
+     once from the parts below, toon-lit at a 3/4 angle, drawn offscreen, outlined and kept as a small canvas. The
+     parts get an ink contour of their own (an inverted hull), so the pieces read apart at phone size.
+     Units: an object is about 2 across, y up, z toward you; O3[id] builds it with the helpers in h. */
+  const O3W = 320, O3H = 140;   // the picture (shown at 160 x 70)
+  // materials: '#hex' toon paint; '*#hex' glows (unlit); a '!' after it: flat-shaded facets; a '^': no ink contour
+  function o3Mat(m) {
+    let mt = G3.mats.get('o' + m); if (mt) return mt;
+    const c = new THREE.Color(m.replace(/[*!^]/g, ''));
+    mt = m[0] === '*' ? new THREE.MeshBasicMaterial({ color: c }) : new THREE.MeshToonMaterial({ color: c, gradientMap: G3.grad, flatShading: m.includes('!') });
+    G3.mats.set('o' + m, mt); return mt;
+  }
+  function o3Make(id) {
+    if (!G3.scene) g3Setup();
+    const f = O3[id]; if (!f) return null;
+    const grp = new THREE.Group(), trash = [], ol = G3.ol || (G3.ol = outlineMat(.035));
+    let par = grp;
+    const V = (p, d) => p || d;
+    // one part: its geometry and paint, where it sits and how it is turned
+    const put = (geo, m, p, r) => {
+      const me = new THREE.Mesh(geo, o3Mat(m)); p = V(p, [0, 0, 0]); r = V(r, [0, 0, 0]); me.position.set(p[0], p[1], p[2]); me.rotation.set(r[0], r[1], r[2]); par.add(me); trash.push(geo);
+      if (!m.includes('^')) me.add(new THREE.Mesh(geo, ol));
+      return me;
+    };
+    const bake = (g, s) => { if (s) g.scale(s[0], s[1], s[2]); return g; };
+    // a path like an SVG's (M x y, L x y, Q cx cy x y, C ... , Z), y up
+    const path = d => { const s = new THREE.Shape(), t = d.match(/[A-Z]|-?[\d.]+(?:e-?\d+)?/g); let i = 0, c = 'M'; const n = () => +t[i++];
+      while (i < t.length) { if (/[A-Z]/.test(t[i])) c = t[i++]; if (c === 'Z') { s.closePath(); continue; }
+        if (c === 'M') s.moveTo(n(), n()); else if (c === 'L') s.lineTo(n(), n()); else if (c === 'Q') s.quadraticCurveTo(n(), n(), n(), n()); else s.bezierCurveTo(n(), n(), n(), n(), n(), n()); }
+      return s; };
+    const ext = (shape, d, bev, s) => { const g = new THREE.ExtrudeGeometry(typeof shape === 'string' ? path(shape) : shape, { depth: d, bevelEnabled: bev > 0, bevelThickness: bev, bevelSize: bev * .8, bevelSegments: 3, curveSegments: 10 }); g.translate(0, 0, -d / 2); return bake(g, s); };
+    const rrs = (w, h, r) => { const s = new THREE.Shape(), x = -w / 2, y = -h / 2; r = Math.min(r, w / 2 - .001, h / 2 - .001);
+      s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s; };
+    const h = {
+      // a group to build a piece in (moved and turned together)
+      G(p, r, fn) { const g = new THREE.Group(), o = par; p = V(p, [0, 0, 0]); r = V(r, [0, 0, 0]); g.position.set(p[0], p[1], p[2]); g.rotation.set(r[0], r[1], r[2]); par.add(g); par = g; fn(); par = o; return g; },
+      sp: (r, m, p, s, rot, seg) => put(bake(new THREE.SphereGeometry(r, seg || 20, seg ? seg * .7 | 0 : 14), s), m, p, rot),
+      cy: (rt, rb, ht, m, p, r, seg) => put(new THREE.CylinderGeometry(rt, rb, ht, seg || 24), m, p, r),
+      // a rounded box: w x h x d, corner radius rad
+      bx: (w, ht, d, m, p, r, rad) => { rad = rad === undefined ? Math.min(w, ht, d) * .22 : rad; const b = Math.min(rad, d / 2 - .001);
+        const g = b > .005 ? ext(rrs(w - 2 * b * .8, ht - 2 * b * .8, Math.max(.001, rad - b * .8)), d - 2 * b, b) : new THREE.BoxGeometry(w, ht, d); return put(g, m, p, r); },
+      to: (R, t, m, p, r, arc, seg) => put(new THREE.TorusGeometry(R, t, 10, seg || 28, arc || TAU), m, p, r),
+      ex: (d, dep, m, p, r, bev, s) => put(ext(d, dep, bev === undefined ? .06 : bev, s), m, p, r),
+      // turned on a lathe: [r, y, r, y, ...] from bottom to top
+      la: (pts, m, p, r, seg) => { const v = []; for (let i = 0; i < pts.length; i += 2) v.push(new THREE.Vector2(pts[i], pts[i + 1])); return put(new THREE.LatheGeometry(v, seg || 24), m, p, r); },
+      // a tube along a smooth curve through [x, y, z, ...]
+      tu: (pts, rad, m, p, r, n) => { const v = []; for (let i = 0; i < pts.length; i += 3) v.push(new THREE.Vector3(pts[i], pts[i + 1], pts[i + 2])); return put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(v), n || 32, rad, 8, false), m, p, r); },
+      // the turn that points a part's y axis along n
+      along: n => { const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(n[0], n[1], n[2]).normalize())); return [e.x, e.y, e.z]; },
+      // a glossy highlight
+      hi: (p, s, r) => put(bake(new THREE.SphereGeometry(1, 12, 8), s), '*#ffffff^', p, r),
+      // a heart, a star, a plus and a lightning bolt, to extrude
+      heart: s => path(`M0 -${s} C-${s * .25} -${s * .7} -${s * 1.1} -${s * .3} -${s * 1.1} ${s * .25} C-${s * 1.1} ${s * .8} -${s * .3} ${s * 1} 0 ${s * .55} C${s * .3} ${s * 1} ${s * 1.1} ${s * .8} ${s * 1.1} ${s * .25} C${s * 1.1} -${s * .3} ${s * .25} -${s * .7} 0 -${s} Z`),
+      star: (n, R, r) => { const s = new THREE.Shape(); for (let k = 0; k <= n * 2; k++) { const a = Math.PI / 2 + k * Math.PI / n, q = k % 2 ? r : R; k ? s.lineTo(Math.cos(a) * q, Math.sin(a) * q) : s.moveTo(Math.cos(a) * q, Math.sin(a) * q); } return s; },
+      plus: (w, t) => path(`M-${t} -${w} L${t} -${w} L${t} -${t} L${w} -${t} L${w} ${t} L${t} ${t} L${t} ${w} L-${t} ${w} L-${t} ${t} L-${w} ${t} L-${w} -${t} L-${t} -${t} Z`),
+      bolt: s => path(`M${.15 * s} ${s} L${-.45 * s} ${-.1 * s} L${-.05 * s} ${-.1 * s} L${-.2 * s} ${-s} L${.45 * s} ${.15 * s} L${.05 * s} ${.15 * s} Z`),
+      // a flat label on the front of something (a canvas texture: '$', a cross...)
+      lbl: (txt, col, w, p, r, font) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = col; g.font = (font || '900 104px "Lilita One", Arial Black, sans-serif'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 12; g.strokeStyle = '#14161c'; g.lineJoin = 'round'; g.strokeText(txt, 64, 70); g.fillText(txt, 64, 70);
+        const t = new THREE.CanvasTexture(c), mt = new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: .5 }), geo = new THREE.PlaneGeometry(w, w), me = new THREE.Mesh(geo, mt); p = V(p, [0, 0, 0]); r = V(r, [0, 0, 0]); me.position.set(p[0], p[1], p[2]); me.rotation.set(r[0], r[1], r[2]); par.add(me); trash.push(geo, t, mt); return me; },
+    };
+    const view = f(h) || {};
+    const r = view.r || [.32, -.5, 0]; grp.rotation.set(r[0], r[1], r[2]);
+    return g3Shoot(grp, trash, O3W, O3H, view.pad || .86);
+  }
+
+  // the colours
+  const OC = { ink: '#14161c', red: '#e8413a', red2: '#b82a26', gold: '#ffc531', gold2: '#d99a14', steel: '#a9b3c2', steel2: '#6f7a8a', dark: '#2b2f38', white: '#f4f6f9', green: '#6fd14a', green2: '#3f9a2c', blue: '#3d7fd6', blue2: '#2a5aa0', pink: '#ff8fb1', pink2: '#d9577f', skin: '#f2b98f', zom: '#8fbf6a', tan: '#d8b07a', brown: '#9a6436', orange: '#ff8a2a', cyan: '#4dfcff' };
+  const O3 = {
+    /* ----- the upgrades ----- */
+    // Toughness: a heart-shaped armoured badge
+    hp(h) {
+      h.ex(h.heart(1), .3, OC.steel2, [0, -.02, -.22], 0, .08, [1.18, 1.18, 1]);
+      h.ex(h.heart(1), .45, OC.red, [0, 0, 0], 0, .12);
+      for (const [x, y] of [[-.85, .55], [.85, .55], [0, -.95], [-.55, -.45], [.55, -.45]]) h.sp(.075, OC.steel, [x * 1.08, y * 1.08, .02]);
+      h.hi([-.48, .5, .32], [.2, .1, .05], [0, 0, .6]);
+      h.ex(h.plus(.34, .12), .2, OC.green, [.92, .88, .2], 0, .05);
+      return { r: [.25, -.42, 0] };
+    },
+    // Kevlar: a blue police vest with a gold badge, straps and buckles
+    kev(h) {
+      h.ex('M-.5 1 L-.22 1 Q0 .4 .22 1 L.5 1 Q.55 .5 .92 .42 L.9 -.95 Q0 -1.1 -.9 -.95 L-.92 .42 Q-.55 .5 -.5 1 Z', .42, OC.blue, 0, 0, .1);
+      h.bx(.95, .8, .16, OC.blue2, [0, -.1, .25]);
+      for (const y of [.3, -.5]) { h.bx(1.9, .14, .1, OC.dark, [0, y, .3]); h.bx(.2, .2, .12, OC.gold, [-.62, y, .36]); h.bx(.2, .2, .12, OC.gold, [.62, y, .36]); }
+      h.ex(h.star(5, .25, .11), .08, OC.gold, [-.42, .45, .3], 0, .03);
+      h.cy(.06, .06, .14, OC.steel, [.18, -.1, .36], [Math.PI / 2, 0, 0]); h.cy(.06, .06, .14, OC.steel, [-.18, -.1, .36], [Math.PI / 2, 0, 0]);
+      return { r: [.22, -.45, 0] };
+    },
+    // Fast Feet: a winged red sneaker with speed lines
+    feet(h) {
+      h.bx(2.4, .3, .9, OC.white, [.05, -.32, 0], 0, .12); h.bx(2.3, .1, .8, '#9aa3ad', [.05, -.47, 0], 0, .04);
+      h.ex('M-1.05 -.2 L-1.08 .5 Q-1 .7 -.75 .66 Q-.5 .55 -.3 .78 Q-.1 .82 .05 .62 L.6 .22 Q1.2 .15 1.2 -.2 Z', .78, OC.red, [0, 0, 0], 0, .1);
+      h.sp(.3, '#2b2f38', [-.62, .58, 0], [1.3, .35, .9]);
+      h.sp(.42, OC.white, [.92, -.08, 0], [1, .6, 1]);
+      for (let k = 0; k < 3; k++) h.bx(.12, .08, .66, OC.white, [-.08 + k * .2, .7 - k * .15, 0], [0, 0, -.6], .03);
+      h.ex('M-.85 .05 Q-.2 .05 .45 .3 Q-.1 -.02 -.8 -.12 Z', .06, OC.white, [0, 0, .46], 0, .03);
+      h.G([-.85, .45, .48], [0, -.1, .25], () => { for (let k = 0; k < 3; k++) h.ex(`M0 0 Q-.3 ${.25 + k * .2} ${-.9 + k * .12} ${.3 + k * .32} Q-.55 ${.08 + k * .1} 0 -.16 Z`, .07, OC.white, [0, 0, k * .03], 0, .03, [1.2, 1.2, 1]); });
+      for (const [y, l] of [[.4, .7], [.05, .9], [-.3, .6]]) h.bx(l, .1, .1, '*#5aa8ff', [-1.75 - l / 2 + .2, y, 0], 0, .05);
+      return { r: [.32, -.32, 0] };
+    },
+    // Deep Pockets: a bulging money bag, a bill poking out and coins
+    cash(h) {
+      h.sp(.9, OC.tan, [0, -.25, 0], [1, .9, .9]);
+      h.cy(.32, .45, .3, OC.tan, [0, .62, 0]); h.la([.3, 0, .5, .12, .62, .3, .5, .4, .2, .36], OC.tan, [0, .72, 0]);
+      h.to(.36, .07, OC.gold2, [0, .62, 0], [Math.PI / 2, 0, 0]);
+      h.lbl('$', OC.green, .95, [0, -.25, .83]);
+      h.bx(.75, .4, .04, OC.green, [.28, 1.05, -.05], [0, 0, -.35], .04);
+      for (const [x, z] of [[-.95, .5], [-.7, .75], [.95, .45]]) h.cy(.22, .22, .07, OC.gold, [x, -1.05, z], [0, 0, 0]);
+      h.cy(.22, .22, .07, OC.gold, [-.82, -.97, .62]);
+      h.hi([-.35, .1, .78], [.16, .09, .05], [0, 0, .7]);
+      return { r: [.22, -.35, 0] };
+    },
+    // Low Profile: a hooded mask, just the eyes showing
+    heat(h) {
+      h.sp(1, '#3b4250', [0, .05, -.15], [1, 1.08, 1]);
+      h.to(.72, .16, '#4b5363', [0, 0, .5], [0, 0, 0], 0, 32);
+      h.sp(.72, '#1c1f26', [0, -.02, .32], [1, 1.05, .8]);
+      h.bx(1.1, .32, .2, OC.skin, [0, .12, .82], 0, .12);
+      for (const x of [-.25, .25]) { h.sp(.12, OC.white, [x, .12, .93], [1, .8, .5]); h.sp(.06, OC.ink, [x + .03, .11, .99], [1, 1, .4]); }
+      h.bx(.9, .7, .3, '#3b4250', [0, -.95, -.1], 0, .14);
+      return { r: [.15, -.38, 0] };
+    },
+    // Quick Trigger: a brass bullet with speed lines
+    mags(h) {
+      h.G([.25, 0, 0], [0, 0, -Math.PI / 2], () => {
+        h.la([0, -.9, .36, -.9, .38, -.82, .34, -.78, .36, -.74, .36, .35], OC.gold, 0, 0, 32);
+        h.la([.37, .33, .37, .5, .3, .85, .15, 1.08, 0, 1.15], '#d9783a', 0, 0, 32);
+      });
+      h.hi([.3, .25, .3], [.45, .04, .04]);
+      for (const [y, l] of [[.3, .8], [0, 1.1], [-.3, .7]]) h.bx(l, .09, .09, '*#5aa8ff', [-.95 - l / 2, y, 0], 0, .045);
+      return { r: [.35, -.3, .1] };
+    },
+    // Tough Wheels: a tyre behind a blue shield with a tick
+    wheels(h) {
+      h.G([-.35, 0, -.2], [0, .2, 0], () => {
+        h.to(.72, .3, '#26292f', 0, 0, 0, 36); h.cy(.55, .55, .36, OC.steel, 0, [Math.PI / 2, 0, 0], 28); h.cy(.2, .2, .44, OC.steel2, 0, [Math.PI / 2, 0, 0], 16);
+        for (let k = 0; k < 5; k++) { const a = k / 5 * TAU; h.sp(.06, OC.dark, [Math.cos(a) * .33, Math.sin(a) * .33, .2]); }
+        for (let k = 0; k < 14; k++) { const a = k / 14 * TAU; h.bx(.16, .14, .5, '#1c1e22', [Math.cos(a) * 1.0, Math.sin(a) * 1.0, 0], [0, 0, a], .03); }
+      });
+      h.ex('M0 .8 L.62 .58 L.6 0 Q.5 -.55 0 -.85 Q-.5 -.55 -.6 0 L-.62 .58 Z', .3, OC.blue, [.75, -.15, .45], 0, .08);
+      h.ex('M-.3 0 L-.1 -.22 L.32 .25 L.22 .34 L-.1 0 L-.2 .1 Z', .1, OC.white, [.75, -.12, .66], 0, .03);
+      return { r: [.25, -.4, 0] };
+    },
+    // Zombie Slayer: a cartoon zombie head in a red crosshair
+    slayer(h) {
+      h.sp(.75, OC.zom, [0, 0, 0], [1, 1.02, .95]);
+      h.sp(.68, '#3a3a2a', [-.05, .32, -.1], [1.05, .6, 1]);
+      for (const [x, y, s] of [[-.27, .05, .2], [.28, .1, .15]]) { h.sp(s, '#ffe14a', [x, y, .62], [1, 1, .5]); h.sp(s * .4, OC.ink, [x, y, .7], [1, 1, .4]); }
+      h.bx(.5, .1, .06, '#5a3a3a', [0, -.38, .66], [0, 0, .05], .03);
+      for (const x of [-.15, 0, .15]) h.bx(.04, .2, .06, OC.ink, [x, -.38, .7]);
+      h.sp(.16, OC.zom, [-.76, 0, 0]); h.sp(.16, OC.zom, [.76, 0, 0]);
+      h.G([0, 0, .95], 0, () => {
+        h.to(1.02, .07, OC.red, 0, 0, 0, 48);
+        for (const a of [0, 1, 2, 3]) h.bx(.42, .13, .13, OC.red, [Math.cos(a * Math.PI / 2) * 1.1, Math.sin(a * Math.PI / 2) * 1.1, 0], [0, 0, a * Math.PI / 2], .05);
+      });
+      return { r: [.12, -.3, 0] };
+    },
+    // Fast Healer: a heart in a green circular arrow
+    regen(h) {
+      h.ex(h.heart(.66), .4, OC.red, [0, -.05, 0], 0, .12); h.hi([-.32, .27, .3], [.13, .07, .04], [0, 0, .6]);
+      const a0 = .9, arc = 4.7, e = a0 + arc;
+      h.to(1.08, .11, OC.green, [0, 0, 0], [0, 0, a0], arc, 40);
+      h.cy(0, .28, .45, OC.green, [Math.cos(e) * 1.08, Math.sin(e) * 1.08, 0], [0, 0, e], 12);
+      return { r: [.22, -.35, 0] };
+    },
+    // Magnet Hands: a red horseshoe magnet pulling in coins
+    magnet(h) {
+      h.G([-.25, 0, 0], [0, 0, -.5], () => {
+        h.to(.55, .24, OC.red, [0, .2, 0], [0, 0, 0], Math.PI, 28);
+        for (const x of [-.55, .55]) { h.bx(.48, .5, .48, OC.red, [x, -.05, 0], 0, .08); h.bx(.48, .32, .48, OC.steel, [x, -.45, 0], 0, .08); }
+      });
+      for (const [x, y, z, a] of [[.65, -.75, .2, .5], [1.1, -.3, -.1, -.3], [1.25, -1, .3, .2]]) h.cy(.2, .2, .07, OC.gold, [x, y, z], [Math.PI / 2 + a, 0, a]);
+      for (const [y, l] of [[-.55, .35], [-.85, .3]]) h.bx(l, .06, .06, '*#7ad957', [.35, y, .3], [0, 0, .5], .03);
+      return { r: [.25, -.35, 0] };
+    },
+    // Thick Skin: a hard green turtle shell
+    skin(h) {
+      h.sp(.3, OC.green, [1.12, -.25, .3], [1.15, .95, 1]);
+      for (const x of [1.18, 1.32]) { h.sp(.07, OC.white, [x, -.15, .52], [1, 1, .5]); h.sp(.035, OC.ink, [x + .01, -.15, .56]); }
+      for (const [x, z] of [[-.7, .55], [.6, .6]]) h.sp(.2, OC.green, [x, -.42, z], [1, .7, 1.2]);
+      h.sp(1.1, '#2f7a22', [0, -.2, 0], [1, .62, .85], 0, 24);
+      h.cy(1.16, 1.2, .22, '#e6c25a', [0, -.24, 0], [0, 0, 0], 32);
+      const A = 1.1, B = .682, C = .935;
+      for (const [x, z] of [[0, 0], [-.55, .32], [.55, .32], [-.55, -.32], [.55, -.32], [0, .62], [0, -.62]]) {
+        const y = B * Math.sqrt(Math.max(0, 1 - (x / A) ** 2 - (z / C) ** 2));
+        h.cy(.27, .3, .14, '#8be05a', [x, y - .19, z], h.along([x / A / A, y / B / B, z / C / C]), 6);
+      }
+      h.hi([-.35, .38, .25], [.2, .08, .1], [.3, 0, .4]);
+      return { r: [.42, -.42, 0] };
+    },
+    // Field Medic: a medkit (the street pickup) with a green arrow up
+    medi(h) {
+      h.bx(1.5, 1.05, .8, OC.white, [-.15, -.15, 0], 0, .16);
+      h.to(.26, .08, OC.dark, [-.15, .4, 0], 0, Math.PI, 16);
+      h.ex(h.plus(.36, .12), .14, OC.red, [-.15, -.15, .42], 0, .04);
+      h.ex('M0 .6 L.45 .1 L.18 .1 L.18 -.6 L-.18 -.6 L-.18 .1 L-.45 .1 Z', .3, OC.green, [.95, .25, .25], 0, .08);
+      return { r: [.3, -.45, 0] };
+    },
+    // Hot Engine: a speedometer with the needle in the red
+    engine(h) {
+      h.cy(1, 1, .3, OC.dark, 0, [Math.PI / 2, 0, 0], 40); h.to(1, .1, OC.steel, [0, 0, .15], 0, 0, 40);
+      h.cy(.86, .86, .05, '#f0ead8', [0, 0, .16], [Math.PI / 2, 0, 0], 40);
+      const arc = (a0, a1, c) => h.to(.68, .1, c, [0, 0, .2], [0, 0, a0], a1 - a0, 20);
+      arc(Math.PI * .1, Math.PI * .45, OC.red); arc(Math.PI * .45, Math.PI * .7, OC.gold); arc(Math.PI * .7, Math.PI * 1.1, OC.green);
+      h.bx(.85, .1, .06, OC.red, [.3, .2, .27], [0, 0, .55], .03); h.sp(.12, OC.ink, [0, 0, .28]);
+      for (let k = 0; k < 3; k++) h.ex(`M0 0 Q-.2 .35 0 ${.7 + k * .1} Q.2 .35 0 0 Z`, .1, k % 2 ? '*#ffd23f' : '*#ff8a2a', [-.55 + k * .55, .9, -.1], [0, 0, (k - 1) * .3], .04, [1.4, 1, 1]);
+      return { r: [.2, -.45, 0] };
+    },
+    // Bull Bar: a steel push bar with bull horns
+    ram(h) {
+      const tube = (a, b) => h.tu([...a, ...b], .11, OC.steel, 0, 0, 4);
+      tube([-.95, -.7, 0], [-.95, .55, 0]); tube([.95, -.7, 0], [.95, .55, 0]);
+      h.tu([-.95, .55, 0, -.6, .8, .05, .6, .8, .05, .95, .55, 0], .11, OC.steel);
+      tube([-.95, -.1, 0], [.95, -.1, 0]); tube([-.95, -.55, 0], [.95, -.55, 0]);
+      for (const x of [-.35, .35]) tube([x, -.65, 0], [x, .75, .05]);
+      for (const s of [-1, 1]) h.tu([s * .55, .82, 0, s * 1.05, 1, .05, s * 1.35, 1.35, .1, s * 1.3, 1.65, .15], .13, '#f3ead0', 0, 0, 12);
+      h.bx(.5, .3, .2, OC.dark, [0, .2, 0], 0, .06);
+      return { r: [.25, -.4, 0] };
+    },
+    // Big Bang: a cartoon bomb with a lit fuse, a burst behind it
+    blast(h) {
+      h.ex(h.star(9, 1.25, .78), .1, '*#ffb22a', [.1, .15, -.9], [0, 0, .1], .02);
+      h.ex(h.star(9, .95, .6), .1, '*#ffe45a', [.1, .15, -.8], [0, 0, .3], .02);
+      h.sp(.75, '#2b2f38', [0, -.15, 0]);
+      h.cy(.22, .22, .25, OC.steel2, [.35, .5, 0], [0, 0, -.5], 16);
+      h.tu([.45, .62, 0, .7, .9, 0, .55, 1.1, .05, .8, 1.25, .1], .045, OC.tan);
+      h.ex(h.star(6, .22, .09), .06, '*#fff2a0', [.82, 1.28, .12], 0, .02);
+      h.hi([-.3, .15, .62], [.18, .1, .05], [0, 0, .7]);
+      return { r: [.18, -.32, 0] };
+    },
+    // Scavenger: a cardboard box spilling pickups
+    loot(h) {
+      h.bx(1.6, 1, 1.1, '#c8955a', [0, -.4, 0], 0, .05);
+      h.bx(1.6, .06, .6, '#b07e46', [0, .2, .78], [-1.1, 0, 0], .02); h.bx(.06, .6, 1.1, '#b07e46', [-.95, .25, 0], [0, 0, .45], .02);
+      h.bx(.6, .42, .42, OC.white, [-.35, .25, .1], [.2, .3, .15], .08); h.ex(h.plus(.14, .05), .06, OC.red, [-.33, .3, .33], [.2, .3, .15], .02);
+      h.bx(.7, .36, .05, OC.green, [.38, .35, -.15], [.2, 0, -.5], .03);
+      h.cy(.22, .22, .07, OC.gold, [.35, .22, .35], [Math.PI / 2 - .4, 0, .2]);
+      h.ex('M-.3 .25 L-.12 .3 L0 .2 L.12 .3 L.3 .25 L.27 -.3 L-.27 -.3 Z', .16, OC.blue, [.05, .28, -.25], [0, 0, .25], .04);
+      return { r: [.35, -.45, 0] };
+    },
+
+    /* ----- the items ----- */
+    // Decoy: a beeping boombox
+    bribe(h) {
+      h.bx(2, 1.1, .6, OC.red, 0, 0, .14);
+      for (const x of [-.58, .58]) { h.cy(.36, .36, .1, OC.dark, [x, -.05, .3], [Math.PI / 2, 0, 0]); h.cy(.16, .22, .08, OC.steel2, [x, -.05, .36], [Math.PI / 2, 0, 0]); h.sp(.08, OC.ink, [x, -.05, .4]); }
+      h.bx(.5, .3, .08, '#9fe9ff', [0, .2, .3], 0, .04); for (let k = 0; k < 3; k++) h.bx(.1, .08, .06, OC.dark, [-.15 + k * .15, -.3, .32], 0, .02);
+      h.tu([-.7, .55, 0, -.6, .95, 0, .6, .95, 0, .7, .55, 0], .07, OC.dark, 0, 0, 16);
+      h.cy(.025, .025, .9, OC.steel, [.85, .95, -.1], [0, 0, -.3], 6);
+      for (let k = 0; k < 2; k++) for (const s of [-1, 1]) h.to(.35 + k * .25, .05, '*#ffd23f', [s * 1.05, 0, 0], [0, 0, s < 0 ? Math.PI * .8 : -Math.PI * .2], Math.PI * .4, 12);
+      return { r: [.2, -.35, 0] };
+    },
+    // Kevlar Vest: a khaki vest with pouches and plates
+    vest(h) {
+      h.ex('M-.5 1 L-.22 1 Q0 .4 .22 1 L.5 1 Q.55 .5 .92 .42 L.9 -.95 Q0 -1.1 -.9 -.95 L-.92 .42 Q-.55 .5 -.5 1 Z', .4, '#8a8a5a', 0, 0, .1);
+      h.bx(.9, .7, .14, '#6f6f45', [0, .05, .26]);
+      for (const x of [-.48, 0, .48]) { h.bx(.38, .38, .18, '#76764a', [x, -.6, .27], 0, .06); h.bx(.38, .1, .2, '#5b5b38', [x, -.45, .3], 0, .03); }
+      for (const x of [-.6, .6]) h.bx(.16, 1.6, .1, OC.dark, [x, .05, .24], 0, .03);
+      h.bx(.26, .14, .14, OC.gold, [-.6, .25, .32], 0, .03); h.bx(.26, .14, .14, OC.gold, [.6, .25, .32], 0, .03);
+      return { r: [.22, -.5, 0] };
+    },
+    // Riot Plate: a steel chest plate
+    plate(h) {
+      h.ex('M-.95 .85 L-.45 1 L0 .7 L.45 1 L.95 .85 L.8 -.9 Q0 -1.15 -.8 -.9 Z', .4, '#4a5060', [0, 0, 0], 0, .12);
+      h.ex('M-.6 .45 L.6 .45 L.52 -.6 Q0 -.78 -.52 -.6 Z', .2, OC.steel, [0, -.05, .25], 0, .06);
+      h.bx(1.1, .14, .1, OC.gold, [0, .05, .4], 0, .03);
+      for (const [x, y] of [[-.48, .35], [.48, .35], [-.42, -.5], [.42, -.5]]) h.sp(.06, OC.steel2, [x, y, .39]);
+      h.hi([-.3, .25, .38], [.18, .05, .03], [0, 0, .3]);
+      return { r: [.25, -.5, 0] };
+    },
+    // First Aid Kit: a red case with a white cross
+    aidkit(h) {
+      h.bx(1.8, 1.25, .7, OC.red, [0, -.1, 0], 0, .18);
+      h.bx(1.82, .08, .72, OC.red2, [0, .2, 0], 0, .03);
+      h.tu([-.35, .5, 0, -.3, .78, 0, .3, .78, 0, .35, .5, 0], .08, OC.dark, 0, 0, 16);
+      h.ex(h.plus(.4, .14), .12, OC.white, [0, -.15, .37], 0, .04);
+      for (const x of [-.65, .65]) h.bx(.16, .12, .1, OC.gold, [x, .2, .38], 0, .03);
+      h.hi([-.55, .3, .36], [.18, .05, .03]);
+      return { r: [.28, -.45, 0] };
+    },
+    // Second Wind: a glowing heart with a heartbeat line
+    wind(h) {
+      h.ex(h.heart(1.1), .1, '*#ffd0d0', [0, -.02, -.3], 0, .02, [1.13, 1.1, 1]);
+      h.ex(h.heart(1), .45, '#ff4d5a', [0, 0, 0], 0, .12);
+      const L = [[-1.05, 0], [-.45, 0], [-.25, .45], [0, -.5], [.22, .25], [.38, 0], [1.05, 0]];
+      for (let i = 0; i < L.length - 1; i++) { const [x0, y0] = L[i], [x1, y1] = L[i + 1], l = Math.hypot(x1 - x0, y1 - y0); h.bx(l + .1, .11, .08, OC.white, [(x0 + x1) / 2, (y0 + y1) / 2 + .1, .4], [0, 0, Math.atan2(y1 - y0, x1 - x0)], .04); }
+      h.hi([-.5, .45, .33], [.18, .1, .04], [0, 0, .6]);
+      return { r: [.2, -.35, 0] };
+    },
+    // Repair Kit: a red toolbox with a wrench on top
+    toolkit(h) {
+      h.bx(1.9, .9, .85, OC.red, [0, -.35, 0], 0, .1);
+      h.bx(1.95, .2, .9, OC.red2, [0, .15, 0], 0, .06);
+      h.bx(1.6, .1, .7, OC.dark, [0, -.2, .45], 0, .02);
+      for (const x of [-.55, .55]) h.bx(.12, .4, .12, OC.steel, [x, .45, 0], 0, .04);
+      h.bx(1.25, .1, .12, OC.steel, [0, .65, 0], 0, .04);
+      h.G([.15, .45, .35], [-.25, .2, .45], () => {
+        h.bx(1.1, .16, .1, OC.steel, [0, 0, 0], 0, .05);
+        h.ex('M0 -.3 L.25 -.3 L.25 -.1 L.12 -.1 L.12 .1 L.25 .1 L.25 .3 L0 .3 Q-.2 0 0 -.3 Z', .1, OC.steel, [.62, 0, 0], 0, .03, [1.1, .85, 1]);
+        h.ex('M0 -.3 L-.25 -.3 L-.25 -.1 L-.12 -.1 L-.12 .1 L-.25 .1 L-.25 .3 L0 .3 Q.2 0 0 -.3 Z', .1, OC.steel, [-.62, 0, 0], 0, .03, [1.1, .85, 1]);
+      });
+      return { r: [.3, -.4, 0] };
+    },
+    // Lucky Charm: a gold four-leaf-clover medallion on a chain
+    luck(h) {
+      h.cy(.95, .95, .22, OC.gold, [0, -.2, 0], [Math.PI / 2, 0, 0], 40); h.to(.95, .08, OC.gold2, [0, -.2, 0], 0, 0, 40);
+      for (let k = 0; k < 4; k++) h.G([0, -.2, .14], [0, 0, k * Math.PI / 2 + Math.PI / 4], () => h.ex(h.heart(.3), .12, '#5fd13a', [0, .34, 0], 0, .04));
+      h.sp(.1, OC.green2, [0, -.2, .22]);
+      h.tu([0, -.2, .2, .1, -.5, .22, .25, -.8, .2], .045, OC.green2, 0, 0, 8);
+      h.to(.13, .05, OC.gold, [0, .82, 0], 0, 0, 16);
+      for (let k = 0; k < 6; k++) h.to(.09, .03, OC.gold2, [Math.sin(k * .45) * .35, .98 + k * .15, 0], [0, k % 2 ? Math.PI / 2 : 0, -.3], 0, 12);
+      h.hi([-.4, .15, .14], [.22, .07, .03], [0, 0, .6]);
+      return { r: [.15, -.4, 0] };
+    },
+    // Brain Food: a glossy pink brain on a plate, with a fork
+    brain(h) {
+      h.la([0, -.1, 1.3, -.06, 1.36, .04, 1.1, -.02, 0, .0], OC.white, [0, -.62, 0], 0, 40);
+      h.sp(.4, OC.pink2, [0, -.42, -.6], [1.3, .55, .8]);
+      for (const s of [-1, 1]) {
+        h.sp(.58, '#ffadc8', [s * .32, -.05, 0], [.95, .78, 1.35]);
+        for (let k = 0; k < 4; k++) { const z = -.6 + k * .38; h.tu([s * .06, .32, z, s * .22, .42, z + .14, s * .38, .36, z - .06, s * .55, .22, z + .1, s * .68, .0, z - .04], .065, '#c9406c', 0, 0, 20); }
+        h.tu([s * .78, -.12, -.55, s * .84, -.05, -.1, s * .8, -.12, .3, s * .7, -.08, .65], .065, '#c9406c', 0, 0, 16);
+      }
+      h.hi([-.45, .32, .5], [.14, .07, .07], [0, 0, .4]); h.hi([.32, .35, .45], [.1, .05, .05], [0, 0, .4]);
+      h.G([1.1, -.5, .45], [-.1, .3, -.65], () => { h.bx(.12, 1.1, .06, OC.steel, [0, -.3, 0], 0, .03); h.bx(.3, .2, .06, OC.steel, [0, .3, 0], 0, .02); for (let k = 0; k < 3; k++) h.bx(.05, .3, .05, OC.steel, [-.11 + k * .11, .55, 0], 0, .02); });
+      return { r: [.45, -.3, 0] };
+    },
+    // Adrenaline Shot: a syringe with glowing blue juice
+    adren(h) {
+      h.G([0, 0, 0], [0, 0, -.6], () => {
+        h.cy(.3, .3, 1.3, '#cfe6ee', [0, 0, 0], 0, 20); h.cy(.22, .22, 1, '*#3ee0f0', [0, -.1, 0], 0, 16);
+        for (let k = 0; k < 4; k++) h.bx(.12, .03, .04, OC.ink, [.27, -.4 + k * .22, .2], 0, .01);
+        h.cy(.42, .42, .1, OC.dark, [0, .7, 0]); h.cy(.07, .07, .55, OC.dark, [0, .98, 0], 0, 10); h.cy(.25, .25, .08, OC.dark, [0, 1.28, 0]);
+        h.cy(.18, .1, .2, OC.orange, [0, -.75, 0]); h.cy(.025, .025, .55, OC.steel, [0, -1.1, 0], 0, 6);
+      });
+      h.ex(h.bolt(.45), .14, OC.gold, [.95, -.35, .1], 0, .04);
+      h.hi([-.2, .1, .32], [.04, .4, .03], [0, 0, -.6]);
+      return { r: [.2, -.4, 0] };
+    },
+    // Energy Drink: a lime can with a lightning bolt
+    drink(h) {
+      h.cy(.62, .62, 1.7, '#7ad957', [0, 0, 0], 0, 32);
+      h.la([.62, .85, .55, .95, .48, 1.0], OC.steel, [0, 0, 0], 0, 32); h.la([.48, -1.0, .55, -.95, .62, -.85], OC.steel, [0, 0, 0], 0, 32);
+      h.cy(.48, .48, .02, OC.steel, [0, .99, 0], 0, 32); h.bx(.3, .03, .15, OC.steel2, [.05, 1.01, .15], [0, .3, 0], .01);
+      h.cy(.635, .635, .45, OC.dark, [0, -.1, 0], 0, 32);
+      h.ex(h.bolt(.5), .1, OC.gold, [0, .1, .65], 0, .03);
+      h.hi([-.32, .2, .5], [.05, .55, .03]);
+      return { r: [.25, -.4, 0] };
+    },
+    // Vitamins: a pill bottle and two capsules
+    vitamin(h) {
+      h.cy(.55, .55, 1.15, '#ff9a3a', [-.3, -.05, 0], 0, 28); h.cy(.58, .58, .35, OC.white, [-.3, .65, 0], 0, 28);
+      h.cy(.565, .565, .5, '#f4f6f9', [-.3, -.05, 0], 0, 28); h.ex(h.plus(.15, .055), .05, OC.red, [-.3, -.05, .56], 0, .02);
+      const cap = (p, r) => h.G(p, r, () => { h.cy(.15, .15, .3, OC.red, [0, .15, 0], 0, 16); h.sp(.15, OC.red, [0, .3, 0], 0, 0, 14); h.cy(.15, .15, .3, OC.white, [0, -.15, 0], 0, 16); h.sp(.15, OC.white, [0, -.3, 0], 0, 0, 14); });
+      cap([.6, -.5, .3], [Math.PI / 2, 0, 1.2]); cap([.75, -.2, -.2], [Math.PI / 2, 0, .3]);
+      h.hi([-.6, .1, .42], [.04, .35, .03]);
+      return { r: [.3, -.4, 0] };
+    },
+    // Spare Tires: two tyres, one leaning on the other
+    tires(h) {
+      const tyre = (p, r) => h.G(p, r, () => { h.to(.62, .3, '#26292f', 0, 0, 0, 32); h.cy(.42, .42, .4, OC.steel, 0, [Math.PI / 2, 0, 0], 24); h.cy(.15, .15, .46, OC.steel2, 0, [Math.PI / 2, 0, 0], 12); for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; h.bx(.14, .12, .5, '#1c1e22', [Math.cos(a) * .9, Math.sin(a) * .9, 0], [0, 0, a], .03); } });
+      tyre([0, -.55, 0], [Math.PI / 2, 0, 0]); tyre([.2, .45, -.1], [.5, 0, -.2]);
+      return { r: [.3, -.4, 0] };
+    },
+    // Nitro Can: a blue nitrous bottle with a valve
+    nitro(h) {
+      h.G([0, 0, 0], [0, 0, -.25], () => {
+        h.cy(.5, .5, 1.6, OC.blue, [0, -.15, 0], 0, 28); h.sp(.5, OC.blue, [0, .65, 0], 0, 0, 24); h.sp(.5, OC.blue, [0, -.95, 0], [1, .35, 1], 0, 24);
+        h.cy(.51, .51, .45, OC.white, [0, -.2, 0], 0, 28); h.cy(.515, .515, .12, OC.red, [0, -.2, 0], 0, 28);
+        h.cy(.14, .16, .3, OC.steel, [0, 1.2, 0], 0, 12); h.cy(.22, .22, .08, OC.red, [0, 1.36, 0], 0, 16); h.bx(.4, .1, .1, OC.steel, [.2, 1.18, 0], 0, .03);
+        h.cy(.2, .2, .1, OC.steel, [.42, 1.18, 0], [Math.PI / 2, 0, 0], 16); h.cy(.15, .15, .03, OC.white, [.42, 1.18, .06], [Math.PI / 2, 0, 0], 16); h.bx(.12, .03, .02, OC.red, [.46, 1.2, .08], [0, 0, .6], .005);
+      });
+      h.hi([-.18, .3, .48], [.04, .45, .03], [0, 0, -.25]);
+      return { r: [.2, -.4, 0] };
+    },
+    // Golden Horseshoe: gold, with nail holes and a sparkle
+    shoe(h) {
+      h.to(.72, .22, OC.gold, [0, 0, 0], [0, 0, Math.PI * .82], Math.PI * 1.36, 32);
+      for (let k = 0; k < 6; k++) { const a = Math.PI * 1.1 + k / 5 * Math.PI * 1.2 - Math.PI * .1; h.sp(.06, OC.gold2, [Math.cos(a) * .72, Math.sin(a) * .72, .2], [1, 1, .4]); }
+      for (const s of [-1, 1]) h.bx(.42, .2, .42, OC.gold, [s * .62, .62, 0], 0, .06);
+      h.ex(h.star(4, .3, .08), .05, '*#fff6c0', [.95, -.55, .2], 0, .01); h.ex(h.star(4, .2, .05), .05, '*#fff6c0', [-1, .95, .2], 0, .01); h.ex(h.star(4, .16, .045), .05, '*#fff6c0', [1.05, .95, .2], 0, .01);
+      h.hi([-.45, -.5, .2], [.15, .05, .04], [0, 0, -.8]);
+      return { r: [.3, -.3, 0] };
+    },
+    // Smoke Bomb: a grey canister with its pin, puffing smoke
+    smoke(h) {
+      h.cy(.42, .42, 1.1, '#5b6472', [-.25, -.3, 0], 0, 24); h.cy(.44, .44, .12, OC.dark, [-.25, .25, 0], 0, 24); h.cy(.44, .44, .12, OC.dark, [-.25, -.8, 0], 0, 24);
+      h.cy(.3, .3, .15, OC.steel, [-.25, .35, 0], 0, 16); h.to(.15, .035, OC.steel, [.0, .45, .1], [0, 1.2, 0], 0, 14);
+      h.bx(.12, .7, .08, OC.steel, [-.68, -.05, 0], [0, 0, -.12], .03); h.bx(.7, .3, .03, OC.gold, [-.25, -.3, .42], 0, .01);
+      for (const [x, y, z, r] of [[.2, .8, -.2, .38], [.6, .95, 0, .32], [.4, 1.25, -.1, .3], [.85, .65, .1, .25], [-.15, 1, -.25, .3]]) h.sp(r, '#e6e9ef', [x, y, z], 0, 0, 14);
+      return { r: [.25, -.4, 0] };
+    },
+    // Gem Finder: a magnifying glass over a red gem
+    gemfind(h) {
+      h.la([0, -.95, .9, .05, .62, .45, 0, .5], '#ff3b5c!', [-.3, -.1, 0], [.25, .3, 0], 8);
+      h.hi([-.55, .2, .7], [.16, .06, .04], [0, 0, .5]);
+      h.ex(h.star(4, .28, .07), .05, '*#fff6c0', [-1.05, .55, .3], 0, .01);
+      h.G([.75, .3, 1.15], [0, 0, -.55], () => {
+        h.to(.45, .1, OC.dark, 0, 0, 0, 32); h.bx(.4, .06, .04, '*#ffffff^', [-.05, .22, 0], [0, 0, .5], .02);
+        h.cy(.11, .11, .8, '#8a5a2a', [0, -.95, 0], 0, 12); h.cy(.13, .13, .2, OC.steel, [0, -.52, 0], 0, 12);
+      });
+      return { r: [.2, -.3, 0] };
+    },
+  };
   /* ============================================================================================================
      Menus for the long game: the profile bar on the title page, and one overlay for every menu page. Pages are
      grouped in categories, and the tab bar only shows the pages of the category you opened:
@@ -9714,7 +10183,7 @@ font:400 28px/1.15 'Lilita One','Arial Black',sans-serif}#wcTurn small{font:700 
   document.addEventListener('visibilitychange', () => { if (document.hidden) dropTouches(); });
   addEventListener('blur', () => { keys.clear(); mouse.down = false; dropTouches(); });
 
-  GAME.test = { perf: () => perfStats(), perfReset: () => perfReset(), perfOn: () => { PERF.on = true; }, sfx: (n, o) => SFX(n, o), gfxQ: q => gfxQuality(q), junk: () => city.dec && city.dec.junk, junkShot: (a, b, c, d, e, f) => junkShot(a, b, c, d, e, f), gun: (id, x, y, me) => gunShot(id, x === undefined ? GS.pl.x : x, y === undefined ? GS.pl.y : y, me !== false), au: () => ({ live: AU.live, st: AU.ctx ? AU.ctx.state : 'none', loops: !!auL, rpm: auL ? Math.round(auL.rpm) : 0 }), X: () => X, spawnCop: foot => spawnCop(foot), gfx: () => gfx, GS: () => GS, S: () => S, city: () => city, newRun, explode, spawnLaw, makeBoss, enterExit, switchWeapon, makeCar, makePerson, killPerson, hurt, addHeat, startRampage, respray, stepWorld, useItem, callRide, shopOpen: t => openShopUI(t), wheelOpen: () => openWheel(), wheelSpin: () => spinWheel(), toWorld, give: n => { S.cash += n; persist(); }, layout: () => { const L = touchLayout(), v = K.view, f = p => [(p[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (p[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; return { car: f(L.car), brake: f(L.brake), ride: f(L.ride), item: f(L.item), fire: f(L.homeR) }; }, firePos: () => { const L = touchLayout(), v = K.view; return [(L.homeR[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (L.homeR[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; } };
+  GAME.test = { perf: () => perfStats(), perfReset: () => perfReset(), perfOn: () => { PERF.on = true; }, sfx: (n, o) => SFX(n, o), gfxQ: q => gfxQuality(q), junk: () => city.dec && city.dec.junk, junkShot: (a, b, c, d, e, f) => junkShot(a, b, c, d, e, f), gun: (id, x, y, me) => gunShot(id, x === undefined ? GS.pl.x : x, y === undefined ? GS.pl.y : y, me !== false), au: () => ({ live: AU.live, st: AU.ctx ? AU.ctx.state : 'none', loops: !!auL, rpm: auL ? Math.round(auL.rpm) : 0 }), X: () => X, spawnCop: foot => spawnCop(foot), gfx: () => gfx, GS: () => GS, S: () => S, city: () => city, newRun, explode, spawnLaw, makeBoss, enterExit, switchWeapon, makeCar, makePerson, killPerson, hurt, addHeat, startRampage, respray, stepWorld, useItem, hurtPlayer, damageCar, driveCar, carHitsPeople, onKill, callRide, shopOpen: t => openShopUI(t), wheelOpen: () => openWheel(), wheelSpin: () => spinWheel(), toWorld, give: n => { S.cash += n; persist(); }, layout: () => { const L = touchLayout(), v = K.view, f = p => [(p[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (p[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; return { car: f(L.car), brake: f(L.brake), ride: f(L.ride), item: f(L.item), fire: f(L.homeR) }; }, firePos: () => { const L = touchLayout(), v = K.view; return [(L.homeR[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (L.homeR[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; } };
   GAME.test.meta = () => ({ addXP, track, chRoll, achCheck, misStart, misAvail, misDef, ALLMISS, loadDistrict, metaRunEnd, raceTracks, CLOUD, MONET, ACH, COSM, DISTS, CARS, VEHX, levelOf, fest, applyRide, playerLook, notify, grant, stepTime, setSub: v => { SUB = v; }, queue: v => { QUEUED = v; }, race: v => { RACE_PICK = v; } });
   // crash tests: crash('update' | 'draw') breaks every frame, crash('once') throws in one frame only
   GAME.test.crash = k => { CRASH.test = k || ''; }; GAME.test.crashInfo = () => ({ n: CRASH.n, shown: CRASH.shown, upBad: CRASH.upBad, drBad: CRASH.drBad });
@@ -11002,8 +11471,8 @@ font:400 28px/1.15 'Lilita One','Arial Black',sans-serif}#wcTurn small{font:700 
     if (cfg) {
       let n = 0; for (const p of GS.pickups) if (p.k === 'mat') { n++; if (p.t > 5) p.t = 5; }   // caches stay until picked up or left far behind
       if ((c.ft -= dt) <= 0) { c.ft = 2; GS.pickups = GS.pickups.filter(p => p.k !== 'mat' || hyp(p.x - GS.cam.x, p.y - GS.cam.y) < 2600); }
-      if (c.first === undefined) { c.first = 1; for (let k = 0; k < cfg.first; k++) if (hqGemSpawn()) n++; }
-      if ((c.st -= dt) <= 0) { c.st = cfg.every * rr(.7, 1.3); if (n < cfg.max) hqGemSpawn(); }
+      if (c.first === undefined) { c.first = 1; for (let k = 0; k < cfg.first + (GS.gemX || 0); k++) if (hqGemSpawn()) n++; }
+      if ((c.st -= dt) <= 0) { c.st = cfg.every * rr(.7, 1.3) / (GS.gemX ? 1.3 : 1); if (n < cfg.max + (GS.gemX || 0)) hqGemSpawn(); }   // gemX: the Gem Finder
     }
     // the survivor: turns up somewhere visible, waves, and is rescued the moment you reach them
     if (c.want && !c.sv && c.t > c.svT) {

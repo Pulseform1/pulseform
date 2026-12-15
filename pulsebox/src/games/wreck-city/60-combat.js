@@ -86,6 +86,7 @@
 
   /* ---------- explosions ---------- */
   function explode(x, y, r, dmg, src, big) {
+    if (src === GS.pl) r *= 1 + .15 * upL('blast');   // Big Bang
     junkBlast(x, y, r * 1.3);
     GS.booms.push({ x, y, r, t: 0, T: .55 }); { const me = GS.pl.car || GS.pl; if (hyp(me.x - x, me.y - y) < 600) buzz(big ? 50 : 30); }
     for (let k = 0; k < 14; k++) GS.fire.push({ x: x + rr(-r * .4, r * .4), y: y + rr(-r * .4, r * .4), t: -k * .02, T: rr(.4, .8), r: rr(14, 26) });
