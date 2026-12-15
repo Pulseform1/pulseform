@@ -194,6 +194,11 @@
     if (HQT.fr % 10 === 0) { const vis = HQT.ppl.filter(p => p.inside == null).map(p => [p, hyp(p.x - rx, p.z - rz)]).filter(q => q[1] < HQT_CULL).sort((a, b) => a[1] - b[1]).slice(0, HQT_MAXV);
       for (const p of HQT.ppl) { const v = vis.find(q => q[0] === p); p.vis = !!v; p.dist = v ? v[1] : 1e9; } }
     HQT.navN = 0; const C = hqtC(), H = hqtHalf();
+    // the time of day changed phase (bedtime, a meal, morning): everyone drops what they're doing, a few at a time
+    if (HQT.fr % 30 === 0) { const ph = hqtNight() ? 'n' : hqtMeal() ? 'm' : 'd'; if (HQT.phase && HQT.phase !== ph) for (const p of HQT.ppl) {
+      const k = p.job && p.job.k; if (ph === 'n' ? k === 'sleep' : ph === 'm' ? k === 'eat' : k !== 'sleep') continue;
+      if (p.st === 'in') p.tm = Math.min(p.tm, R() * 6); else if (p.st === 'walk' || p.st === 'do' || p.st === 'idle') { p.st = 'idle'; p.tm = R() * 6; p.hoopLeft = null; p.y = 0; if (p.anim === 'sit' || p.anim === 'swim') p.anim = 'idle'; } }
+      HQT.phase = ph; }
     for (const p of HQT.ppl) {
       if (p.st === 'new') { hqtDrop(p); continue; }
       p.near = p.vis || hyp(p.x - rx, p.z - rz) < HQT_CULL;
@@ -657,7 +662,7 @@
   function hqtZHit(z, pr) {
     if (!(z.st === 'in' || z.st === 'bump' || z.st === 'confused')) { z.p.flash = .12; return; }
     const dx = z.p.x - pr.x, dz = z.p.y - pr.z, d = hyp(dx, dz) || 1; z.st = 'hit'; z.t = 0; z.p.flash = .15; z.vx = z.n[0] * 70 + dx / d * 40; z.vz = z.n[1] * 70 + dz / d * 40;
-    if (!z.rep) { z.rep = 1; hqlTrack('repel'); }
+    if (!z.rep) { z.rep = 1; hqlTrack('repel'); const a = hqlA(); a.repel = (+a.repel || 0) + 1; hqlSave(); }
     hqlSnd('bonk', .6);
   }
   function hqtZStep(dt) {
@@ -717,7 +722,7 @@
     hqOn('set', s => { if (s && s.zombies === false) hqtZClear(); });
   }
   // test helpers (only with ?hqtest in the address)
-  if (/hqtest/.test(location.search)) window.HQLIFE = Object.assign(window.HQLIFE || {}, {
+  if (/hqtest/.test(location.search)) window.HQLIFE = Object.assign(window.HQLIFE || {}, { close: () => { hqtTalkClose(); hqlClose(); },
     town: HQT, hq: () => ({ on: HQ.on, mode: HQ.mode }), ppl: () => HQT.ppl, people: hqLifePeople, step: hqLifeStep, enter: hqLifeEnter, exit: hqLifeExit, sync: hqtSync, talk: hqTalk, use: hqUse, useLabel: hqUseLabel,
     zspawn: (n, side) => { const k = hqtZSpawn(n, side); HQT.zNext = 999; return k; }, zombies: () => HQT.z.map(z => ({ st: z.st, x: z.p.x, z: z.p.y, a: z.alpha, rep: z.rep })), zok: hqtZOk, prot: () => (hqtProt() || []).map(p => ({ id: p.it.id, kind: p.kind, g: !!p.g, head: !!p.head, tgt: !!p.tgt })),
     panel: (k, u) => ({ museum: hqtMuseum, restaurant: hqtRestaurant, paint: hqtPaint, well: hqtWell, place: hqtPlace, garage: hqtGarage, pool: hqtPoolPick })[k](u), cars: () => HQT.cars ? HQT.cars.children.map(c => ({ t: c.userData.car, x: c.position.x, z: c.position.z })) : [], arrive: hqtArrival, plan: id => { const p = HQT.ppl.find(q => q.id === id); return p && hqtPlan(p); },

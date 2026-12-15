@@ -505,7 +505,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     if (!HQ.on || !HQU.el || HQU.el.hidden) return;
     if (typeof metaEl !== 'undefined' && metaEl && !metaEl.hidden) return;
     const t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA');
-    if (e.code === 'Escape') { e.stopPropagation(); if (typing) t.blur(); hquBack(); return; }
+    if (e.code === 'Escape') { if (document.getElementById('hqlPan')) return; e.stopPropagation(); if (typing) t.blur(); hquBack(); return; }
     if (typing) return;
     const ctrl = e.ctrlKey || e.metaKey;
     if (ctrl && e.code === 'KeyZ') { e.preventDefault(); e.shiftKey ? hquRedo() : hquUndo(); return; }
@@ -516,6 +516,9 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   }
   // the hardware back / Escape: close the top-most thing
   function hquBack() {
+    // the town's talk card and the life activity panels sit above the HQ UI: they close first
+    const td = document.getElementById('hqlDlg'); if (td) { if (typeof hqtTalkClose === 'function') hqtTalkClose(); else td.remove(); return; }
+    if (document.getElementById('hqlPan')) { if (typeof hqlClose === 'function') hquTry(hqlClose); return; }
     if (HQU.dlg) { hquDlgClose(); return; }
     if (HQU.show) return;
     if (HQU.hide) { hquHideUi(false); return; }

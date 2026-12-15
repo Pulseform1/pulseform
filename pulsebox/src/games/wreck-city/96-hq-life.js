@@ -726,7 +726,7 @@
     body.innerHTML = `<div class="hql-scr"><h3>${hqlE((h.name || 'My Hideout').toUpperCase())}</h3>${rank}
       ${sec('THE TOWN', [['Land', ld ? ld.l + ' · ' + ld.n : (h.land || 1)], ['Pieces owned', f(ts.items)], ['Placed', f(ts.placed)], ['Buildings', f(ts.buildings)], ['Facilities', f(ts.facilities)],
         ['Residents', f(ts.residents) + (typeof hqCapacity === 'function' ? ' / ' + f(T(hqCapacity)) + ' homes' : '')], ['Red Gems earned', f(ts.gemsEarned)], ['Red Gems spent', f(ts.gemsSpent)], ['HQ missions done', misDone], ['Photos taken', f(ts.photos)],
-        ['Zombies scared off', f(h.prog && h.prog.repel)]])}
+        ['Zombies scared off', f(Math.max(+(h.prog && h.prog.repel) || 0, +(h.act && h.act.repel) || 0))]])}
       ${sec('SURVIVOR', [['Level', S ? S.lvl : 1], ['Total XP', f(S && S.xp)], ['Title', (S && S.title) || 'Survivor'], ['Cash', $(S && S.cash)], ['Achievements', ach], ['Runs', f(st.runs)], ['Play time', ((st.playT || 0) / 3600).toFixed(1) + ' h']])}
       ${sec('COMBAT', [['Zombies killed', f(st.kills)], ['Headshots', f(st.heads)], ['Run over', f(st.roadkill)], ['Bosses', f(st.bosses)], ['Best combo', 'x' + (st.combo || 0)], ['Best mayhem', f(S && S.best)], ['Highest wave', (S && S.zbest) || 0]])}
       ${sec('ON THE ROAD', [['Walked', km(st.walk)], ['Driven', km(st.drive)], ['Cars driven', f(st.carsIn)], ['Cars owned', S && S.cars ? S.cars.length : 0], ['Cash earned', $(st.earned)], ['Cash spent', $(st.spent)]])}

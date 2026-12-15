@@ -202,15 +202,15 @@
   const HQW_INST = 8;   // a piece repeated this many times in one chunk (and story) is instanced per part; fewer copies are merged
   const hqwCK = o => Math.floor((+o.x || 0) / HQW_CH) + ',' + Math.floor((+o.z || 0) / HQW_CH);
   const hqwTiny = it => (it.w || 1) * (it.d || 1) <= 1.01 && (it.h || 1) <= 1.6;
-  // a chunk's meshes for one lod: { g, st: [a Group per story] }. Near (lod 0) leaves out live pieces (they are Groups); far (lod 1)
-  // bakes them still and leaves out tiny pieces
-  function hqwBake(C, lod) {
+  // a chunk's meshes for one level (see hqwChunks): { g, st: [a Group per story] }
+  function hqwBake(C, lv) {
+    const lod = lv === 2 ? 1 : 0;
     const g = new THREE.Group(); g.matrixAutoUpdate = false; const st = [];
     for (let y = 0; y < 4; y++) { const s = new THREE.Group(); s.matrixAutoUpdate = false; g.add(s); st.push(s); }
     const groups = new Map();   // template key|story -> { T, y, ms: [] }
     for (const o of C.objs) {
       if (HQW.pop.has(o.u)) continue; const it = hqwItemOr(o.id), T0 = hqwTpl(o.id, 0, o.c | 0);
-      if (lod === 0 ? T0.live : hqwTiny(it)) continue;
+      if (lv === 0 ? T0.live : lv === 2 && hqwTiny(it)) continue;
       const T = lod ? hqwTpl(o.id, 1, o.c | 0) : T0, y = cl(o.y | 0, 0, 3), k = T.key + '|' + y;
       let e = groups.get(k); if (!e) groups.set(k, e = { T, y, ms: [] }); e.ms.push(hqwObjM(o, new THREE.Matrix4()));
     }
@@ -220,7 +220,7 @@
       for (const p of e.T.parts) {
         if (e.ms.length >= HQW_INST) { const mat = hqwPartMat(p, e.T.id); if (mat) parent.add(hqwIM(p.geo, mat, e.ms.map(m => new THREE.Matrix4().multiplyMatrices(m, p.mx)), p.ro)); continue; }
         let b, cc = null;
-        if (p.plain) {
+        if (p.plain || (lod && !p.mat.transparent && /^Mesh(Toon|Lambert|Basic)Material$/.test(p.mat.type))) {   // far: textures drop, colours stay
           const c = hqwSeaCol(p, e.T.id, col); if (!c) continue; cc = c.clone();
           const bk = e.y + '|' + p.mat.type + (p.glow ? 'g' : '') + p.mat.side; b = buckets.get(bk); if (!b) buckets.set(bk, b = { parent, mat: hqwVC(p.mat.type, p.glow, p.mat.side), vc: true, list: [] });
         } else {
@@ -233,7 +233,7 @@
     for (const b of buckets.values()) if (b.list.length) b.parent.add(hqwMerge(b.list, b.mat, b.vc));
     g.updateMatrixWorld(true); return { g, st };
   }
-  function hqwChunkFree(C) { for (let l = 0; l < 2; l++) if (C.b[l]) { hqwDispose(C.b[l].g); C.b[l] = null; } }
+  function hqwChunkFree(C) { for (let l = 0; l < 3; l++) if (C.b[l]) { hqwDispose(C.b[l].g); C.b[l] = null; } }
   // re-sort the placed objects into chunks; chunks whose contents changed drop their bakes (rebuilt when next needed)
   function hqwSync() {
     if (HQW.sver === HQW.ver) return; HQW.sver = HQW.ver; hqwDerive();
@@ -244,7 +244,7 @@
       for (const o of objs) { sig += o.u + ':' + o.id + ':' + o.x + ':' + o.z + ':' + (o.y | 0) + ':' + (o.r | 0) + ':' + (o.c | 0) + (HQW.pop.has(o.u) ? '*' : '') + ';';
         const f = hqwFoot(o), y0 = hqwBaseY(o); top = Math.max(top, y0 + Math.max(.3, f.it.h || 1) * HQC);
         box.expandByPoint(HQW_V[0].set((f.cx - f.ex) * HQC, y0, (f.cz - f.ez) * HQC)); box.expandByPoint(HQW_V[0].set((f.cx + f.ex) * HQC, top, (f.cz + f.ez) * HQC)); }
-      let C = HQW.ch.get(k); if (!C) { const [cx, cz] = k.split(',').map(Number); HQW.ch.set(k, C = { k, cx, cz, objs, sig: '', b: [null, null], lod: 0, box, vis: false }); }
+      let C = HQW.ch.get(k); if (!C) { const [cx, cz] = k.split(',').map(Number); HQW.ch.set(k, C = { k, cx, cz, objs, sig: '', b: [null, null, null], box, vis: false }); }
       C.objs = objs; C.box = box; C.ctr = box.getCenter(new THREE.Vector3()); C.rad = box.getSize(HQW_V[0]).length() / 2;
       if (C.sig !== sig) { C.sig = sig; hqwChunkFree(C); }
     }
@@ -648,19 +648,22 @@
   }
 
   /* ---------- per frame: chunk culling and lod, live objects, doors ---------- */
+  // each chunk picks a level: 0 near the camera target (live pieces as Groups), 1 in the middle distance (lod 0, live pieces baked
+  // still), 2 far (lod 1, no tiny pieces). Bakes are made when first needed (a few per frame) and kept until the chunk changes.
   function hqwChunks() {
-    const cam = HQW.cam, fr = HQW.frus || (HQW.frus = new THREE.Frustum()), q = hqwQ(), L0 = [800, 1050, 1350][q], story = hqwStory(), cp = cam.position;
+    const cam = HQW.cam, fr = HQW.frus || (HQW.frus = new THREE.Frustum()), q = hqwQ(), L0 = [700, 950, 1200][q], RL = [120, 180, 260][q], story = hqwStory(), cp = cam.position, cv = HQW.cv;
     fr.setFromProjectionMatrix(HQW_M[2].multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     let built = 0, vis = 0; const need = HQW.buildAll ? 1e9 : 3;
     for (const C of HQW.ch.values()) {
       const v = fr.intersectsBox(C.box); C.vis = v;
-      const d = C.ctr.distanceTo(cp) - C.rad * .5; let lod = C.lod;
-      if (d < L0 - 60) lod = 0; else if (d > L0 + 60) lod = 1; C.lod = lod; C.near = lod === 0;
-      if (!v) { for (let l = 0; l < 2; l++) if (C.b[l]) C.b[l].g.visible = false; continue; }
+      const d = C.ctr.distanceTo(cp) - C.rad * .5, dt = Math.hypot(C.ctr.x - cv.x, C.ctr.z - cv.z) - C.rad * .5, h = C.lv === undefined ? 0 : 50;
+      let lv = d > L0 + (C.lv === 2 ? -h : h) ? 2 : dt < RL + (C.lv === 0 ? h : -h) ? 0 : 1; C.lv = lv;
+      if (!v) { for (let l = 0; l < 3; l++) if (C.b[l]) C.b[l].g.visible = false; C.near = false; continue; }
       vis++;
-      let B = C.b[lod]; if (!B && built < need) { B = C.b[lod] = hqwBake(C, lod); HQW.objG.add(B.g); built++; }
-      if (!B) { B = C.b[1 - lod]; if (B) { lod = 1 - lod; C.near = lod === 0; } }   // not built yet this frame: show the other lod meanwhile
-      for (let l = 0; l < 2; l++) if (C.b[l]) C.b[l].g.visible = l === lod;
+      let B = C.b[lv]; if (!B && built < need) { B = C.b[lv] = hqwBake(C, lv); HQW.objG.add(B.g); built++; }
+      if (!B) for (const k of [1, 2, 0]) if (C.b[k]) { B = C.b[k]; lv = k; break; }   // not built yet this frame: show another level meanwhile
+      C.near = lv === 0; const u = C.used || (C.used = [0, 0, 0]); u[lv] = HQW.t;
+      for (let l = 0; l < 3; l++) if (C.b[l]) { C.b[l].g.visible = l === lv; if (l !== lv && HQW.t - u[l] > 25) { hqwDispose(C.b[l].g); C.b[l] = null; } }   // free bakes not used for a while
       if (B) for (let y = 0; y < 4; y++) B.st[y].visible = y <= story;
     }
     HQW.buildAll = false; HQW.info.visible = vis;

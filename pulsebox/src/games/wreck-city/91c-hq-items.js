@@ -157,7 +157,7 @@
     ['v_foodtruck', 'Food Truck', 5, 2.5, 3, 90, 2, 3], ['v_rv', 'Camper RV', 5, 2.5, 3, 110, 2, 4], ['v_golf', 'Golf Cart', 2, 1.5, 1.5, 40, 1, 2],
     ['v_bike', 'Motorbike', 2, 1, 1.2, 30, 1, 2], ['v_boat', 'Boat on Trailer', 5, 2, 2, 150, 3, 5], ['v_heli', 'Helicopter', 6, 6, 3, 400, 4, 7],
     ['v_monster', 'Monster Truck', 4, 3, 3, 220, 3, 5], ['v_icecream', 'Ice Cream Truck', 5, 2.5, 3, 95, 2, 4], ['v_limo', 'Stretch Limo', 6, 2, 1.5, 260, 4, 6],
-  ].forEach(([id, n, w, d, h, gem, rar, exp]) => hqI({ id, n, cat: 'vehicles', w, d, h, gem, rar, exp, cols: id === 'v_wreck' ? undefined : HQ_COL.bright }));
+  ].forEach(([id, n, w, d, h, gem, rar, exp]) => hqI({ id, n, cat: 'vehicles', w, d, h, gem, rar, exp, cols: id === 'v_wreck' ? undefined : id === 'v_bus' ? ['#f2c230', '#e84a3c', '#3c8de8', '#46b86a'] : HQ_COL.bright }));
 
   /* ---------- protection: cartoon base defences (they only scare zombies off, never hurt) ---------- */
   [['p_turret', 'Foam Turret', 1, 1, 1.6, 60, 1, 1], ['p_turret2', 'Twin Light Turret', 2, 2, 2, 110, 2, 3], ['p_flame', 'Flame Jet Post', 1, 1, 1.4, 75, 2, 2],
