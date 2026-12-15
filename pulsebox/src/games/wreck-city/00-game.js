@@ -19,6 +19,7 @@
      70-play.js    the run: spawning, noise and stars, waves and bosses, mayhem combos, pickups, rampages, shops, the camera
      75-gfx.js     the 3D view: three.js, materials, the city's ground, buildings, trees and props
      77-actors.js  3D zombies, corpses and flying body parts, cars, effects and the camera
+     77c-cars-art.js  articulated rigs: the semi's trailer, the tow truck's hooked wreck, the tractor's hay wagon
      78-audio.js   sound effects and music
      79-ambience.js  the town's ambient sound
      80-hud.js     the HUD (health, cash, stars or wave, gun, score strip), radar, touch buttons and the floating move stick, messages

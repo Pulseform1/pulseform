@@ -257,7 +257,7 @@
 
   /* ---------- cars ---------- */
   function carGeo(d, type) {
-    if (d.x3) { const G = carGeoX(d, type); if (G) return G; }   // the big garage's own shapes (77b-cars-x.js)
+    if (d.x3) { const G = carGeoX(d, type); if (G) return d.art ? artGeo(d, type, G) : G; }   // the big garage's own shapes (77b-cars-x.js); a rig's trailer (77c-cars-art.js)
     const L = d.len, Wd = d.wid, P = new GB(), Tr = new GB(), hw = Wd / 2, W = '#ffffff';
     // lift: a monster truck's body sits high on huge wheels; a hover car floats
     const lift = d.monster ? 11 : d.hover ? 6 : 0, wr = d.monster ? 12 : 5.6, ww = d.monster ? 8 : 4.6;
@@ -321,14 +321,15 @@
   }
   function carVis(c) {
     let v = CV.vis.get(c); if (v) return v;
-    const G = CV.geo[c.type], g = new THREE.Group(); g.rotation.order = 'YXZ';
-    if ((c.mods && c.mods.length) || c.design) { const Tm = new GB(); for (const id of c.mods || []) if (id !== 'glow') carMod(Tm, c.d, id, G.roofY, G.lift || 0); if (c.design) seaDesign(Tm, c.d, c.design, G.lift || 0, c.type); if (Tm.p.length) { const mm = new THREE.Mesh(Tm.build(), X.vtoon); g.add(mm); g.userData.modGeo = mm.geometry; } }
+    const G0 = CV.geo[c.type], G = G0.art && c.d.art ? G0.art.cab : G0, g = new THREE.Group(); g.rotation.order = 'YXZ';   // G: an articulated rig's cab (its trailer: artVis)
+    if ((c.mods && c.mods.length) || c.design) { const Tm = new GB(); for (const id of c.mods || []) if (id !== 'glow' && !(id === 'spoiler' && c.type === 'semi' && G !== G0)) carMod(Tm, c.d, id, G.roofY, G.lift || 0); if (c.design) seaDesign(Tm, c.d, c.design, G.lift || 0, c.type); if (Tm.p.length) { const mm = new THREE.Mesh(Tm.build(), X.vtoon); g.add(mm); g.userData.modGeo = mm.geometry; } }
     const paint = toon(col(c.col)), pm = new THREE.Mesh(G.paint, paint), tm = new THREE.Mesh(G.trim, X.vtoon), om = new THREE.Mesh(G.ol || G.paint, CV.ol);
     om.scale.set(1 + 2.2 / c.d.len, 1 + 2.2 / (c.d.x3 ? Math.max(24, G.h) : 24), 1 + 2.2 / c.d.wid); om.position.y = -.6; g.add(pm, tm, om);
     if (c.d.gold) { paint.emissive = col('#3a2a00').clone(); }
     const blood = new THREE.Mesh(new THREE.BoxGeometry(2, 9, c.d.wid * .9), CV.blood); blood.position.set(c.d.len / 2 + 1.2, 9, 0); blood.visible = false; g.add(blood);
     v = { g, paint, pm, blood, colNow: c.col, seen: 0, lr: null, lb: null };
     if (c.d.cop) { const bx = new THREE.BoxGeometry(6, 3.5, c.d.wid * .32); v.lr = new THREE.Mesh(bx, CV.lr[0]); v.lb = new THREE.Mesh(bx, CV.lb[0]); const y = (c.type === 'swat' ? 37 : G.roofY + 4.5) + 1.7; v.lr.position.set(0, y, -c.d.wid * .18); v.lb.position.set(0, y, c.d.wid * .18); g.add(v.lr, v.lb); }
+    if (G !== G0) artVis(c, v, G0);
     X.scene.add(g); CV.vis.set(c, v); return v;
   }
   function drawCars(fx, fy, R2) {
@@ -346,11 +347,12 @@
       if (c.mods && c.mods.includes('glow') && !c.dead) { mA.makeRotationY(-c.a); mA.scale(vB.set(c.d.len + 40, 1, c.d.wid + 34)); mA.setPosition(c.x, .9, c.y); put(I.glow, mA, col(c.glow || '#4dfcff')); }
       if ((X.night || 0) > .4 && (c.ai === 'player' || c.ai === 'police') && !c.dead) { const [hx, hy] = carFwd(c); mA.makeRotationY(-c.a); mA.scale(vB.set(170, 1, 70)); mA.setPosition(c.x + hx * (c.d.len / 2 + 80), .9, c.y + hy * (c.d.len / 2 + 80)); put(I.glow, mA, col('#fff3c0')); }
       if (c.fireT > 0) { burnFx(c.x + Math.cos(c.a) * c.d.len * .3, c.y + Math.sin(c.a) * c.d.len * .3, 1.6); burnFx(c.x, c.y, 1.3); }
+      if (v.tg) artPlace(c, v);
     }
     let live = null;
     for (const [c, v] of CV.vis) if (v.seen !== CV.frame) {
-      if (CV.frame - v.seen < 600 && (live || (live = new Set(GS.cars))).has(c)) { v.g.visible = false; continue; }
-      X.scene.remove(v.g); v.paint.dispose(); v.blood.geometry.dispose(); if (v.lr) v.lr.geometry.dispose(); if (v.g.userData.modGeo) v.g.userData.modGeo.dispose(); CV.vis.delete(c);
+      if (CV.frame - v.seen < 600 && (live || (live = new Set(GS.cars))).has(c)) { v.g.visible = false; if (v.tg) v.tg.visible = false; continue; }
+      artDrop(v); X.scene.remove(v.g); v.paint.dispose(); v.blood.geometry.dispose(); if (v.lr) v.lr.geometry.dispose(); if (v.g.userData.modGeo) v.g.userData.modGeo.dispose(); CV.vis.delete(c);
     }
   }
 

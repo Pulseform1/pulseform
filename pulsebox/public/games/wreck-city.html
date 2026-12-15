@@ -88,6 +88,7 @@ const W = 1280, H = 720;  // the game world; the kit scales it to fit the screen
      70-play.js    the run: spawning, noise and stars, waves and bosses, mayhem combos, pickups, rampages, shops, the camera
      75-gfx.js     the 3D view: three.js, materials, the city's ground, buildings, trees and props
      77-actors.js  3D zombies, corpses and flying body parts, cars, effects and the camera
+     77c-cars-art.js  articulated rigs: the semi's trailer, the tow truck's hooked wreck, the tractor's hay wagon
      78-audio.js   sound effects and music
      79-ambience.js  the town's ambient sound
      80-hud.js     the HUD (health, cash, stars or wave, gun, score strip), radar, touch buttons and the floating move stick, messages
@@ -476,6 +477,8 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     { id: 'banshee', name: 'Banshee Scattergun', gems: 180, kind: 'hit', dmg: 30, rate: .85, spread: .2, range: 560, pellets: 8, ammo: 60, ammoBuy: 40, ammoCost: 3000, auto: false, snd: [150, .2], col: '#e8e4f0', g3: true, blast: true, ghost: true, pierce: 3, knock: 70, burst: 2, gap: .14, tc: '#d9c8ff', tw: 2, mc: '#e6d8ff', desc: 'Two wailing blasts that pass through walls and hurl zombies back' },
     { id: 'hydra', name: 'Hydra Launcher', gems: 350, kind: 'rocket', dmg: 300, rate: 1.25, range: 1200, ammo: 18, ammoBuy: 12, ammoCost: 6000, auto: false, snd: [130, .25], col: '#1f3a2e', g3: true, boomR: 90, hydra: 3, cluster: 3, mc: '#7dffb0', desc: 'One rocket splits into 3 homing heads that each scatter bombs' },
     { id: 'singular', name: 'Singularity', gems: 500, kind: 'rocket', dmg: 999, rate: 2.6, range: 1000, ammo: 6, ammoBuy: 4, ammoCost: 9000, auto: false, snd: [50, .5], col: '#0e0a1c', g3: true, boomR: 230, vortex: true, meteors: 6, mc: '#d08bff', desc: 'A black hole drags the crowd in, then a meteor storm hits it' },
+    // the Death Wheel's prize (85-menu.js): wheel = never sold, only won on its thin golden slot (about 1 spin in 100)
+    { id: 'fortune', name: 'Grim Fortune', wheel: true, kind: 'hit', dmg: 60, rate: .42, spread: .012, range: 1000, pellets: 1, ammo: 240, ammoBuy: 150, ammoCost: 2500, auto: true, snd: [600, .08], col: '#1a1410', g3: true, burst: 3, gap: .07, seek: .4, split: 3, leech: 3, burn: 2, gore: 'burn', tc: '#ffd23f', tw: 2.8, mc: '#ffe27a', desc: 'Golden skull rounds in 3-shot bursts: they hunt zombies, shatter into rainbow shards, burn, and every kill heals you' },
   ];
   const WBY = Object.fromEntries(WEAPONS.map(w => [w.id, w]));
 
@@ -1056,7 +1059,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     { id: 'secret_5', cat: 'collect', name: 'Off the Map', t: 'Find 5 secret places', v: s => secCount(s), n: 5, cash: 5000 },
     { id: 'secret_all', cat: 'collect', name: 'Secret Keeper', t: 'Find every secret place', v: s => secCount(s), n: () => DISTS.length * 2, cash: 25000, title: 'Secret Keeper' },
     { id: 'guns_10', cat: 'collect', name: 'Armory', t: 'Own 10 guns', v: s => s.owned.length, n: 10, cash: 5000 },
-    { id: 'guns_all', cat: 'collect', name: 'Arsenal', t: 'Own every gun', v: s => s.owned.length, n: () => WEAPONS.length, cash: 50000, title: 'Arms Dealer' },
+    { id: 'guns_all', cat: 'collect', name: 'Arsenal', t: 'Own every gun in the shop', v: s => s.owned.filter(id => WBY[id] && !WBY[id].wheel).length, n: () => WEAPONS.filter(w => !w.wheel).length, cash: 50000, title: 'Arms Dealer' },
     { id: 'cosm_10', cat: 'collect', name: 'Fashionista', t: 'Own 10 cosmetics', v: s => s.cos.own.length, n: 10, cash: 3000, title: 'Fashionista' },
     { id: 'cosm_leg', cat: 'collect', name: 'Legendary Look', t: 'Own a Legendary cosmetic', v: s => s.cos.own.filter(i => COSBY[i] && RAR[COSBY[i].rar].k >= 3).length, n: 1, cash: 5000 },
     // progress
@@ -1729,23 +1732,98 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
       if (hyp(me.x - a.x, me.y - a.y) < a.r + (pl.car ? 20 : 4)) { if (pl.car) damageCar(pl.car, 14 * dt, null); else hurtPlayer(16 * dt, 'burn'); }
     }
   }
-
   /* ================= cars ================= */
+  /* ---------- articulated rigs: a cab and a trailer on a hitch ----------
+     The Big Rig's box trailer, the tow truck's hooked wreck and the tractor's hay wagon. c.x, c.y, c.a are the cab's and
+     c.d is the cab's own spec (A.cd: its own length, and the semi's tighter turn); CARS[type] stays the whole rig for the
+     shop and the HQ. The trailer is c.tp, its angle to the cab: it hangs on the hitch (A.hitch along the cab's centre
+     line), its middle A.pin behind it and its wheels A.lt behind it. Its wheels roll and don't slide, so it follows the
+     hitch like a real trailer and swings wide through a turn, with a little inertia (c.tw) so it slides out on a hard
+     turn or the handbrake. It eases back in line when reversing and stops at A.max (no full jack-knife). Its pose always
+     comes from the cab's, so it goes wherever the cab is put (the run start, the endless map's wrap-round). */
+  const ART = {
+    semi: { cab: 62, turn: 2.05, grip: 9.5, hitch: -23, pin: 35, lt: 55, tl: 78, tw: 34, max: 1.31, ground: 13 },
+    towtruck: { cab: 66, hitch: -50, pin: 16, lt: 32, tl: 52, tw: 26, max: 1.25, ground: 4 },
+    tractor: { cab: 50, hitch: -29, pin: 34, lt: 36, tl: 40, tw: 30, max: 1.1, ground: 4 },
+  };
+  for (const k in ART) { const d = CARS[k], A = ART[k]; if (!d) continue; d.art = A; A.type = k; A.rch = -A.hitch + A.pin + A.tl / 2; A.th = A.tl / 2 - A.tw / 2;
+    A.cd = Object.assign({}, d, { len: A.cab, turn: A.turn || d.turn, grip: A.grip || d.grip, rch: A.rch }); A.td = { len: A.tl, wid: A.tw, mA: null }; }
+  const TRP = { x: 0, y: 0, a: 0, hx: 0, hy: 0 };
+  // where an articulated car's trailer is: its middle (x, y), its heading (a) and the hitch (hx, hy)
+  function trailerAt(c, o) { o = o || TRP; const A = c.d.art, ta = c.a + (c.tp || 0); o.hx = c.x + Math.cos(c.a) * A.hitch; o.hy = c.y + Math.sin(c.a) * A.hitch; o.a = ta; o.x = o.hx - Math.cos(ta) * A.pin; o.y = o.hy - Math.sin(ta) * A.pin; return o; }
+  const TOWC = ['#6a6e78', '#7a5a3a', '#4a5a6a', '#8a3a2a', '#5a6a4a', '#9a8a6a'];   // the wrecks a tow truck has on its hook
   function makeCar(type, x, y, a, ai) {
-    const d = CARS[type];
-    return { type, d, x, y, a, vx: 0, vy: 0, v: 0, hp: d.hp, max: d.hp, col: pick(d.cols), ai, driver: null, crew: 0, dead: false, fireT: 0, blood: 0, bloodFront: 0, stuck: 0, rev: 0, horn: 0, seg: null, cruise: rr(160, 230), panic: 0, path: null, pathT: 0, skid: 0, wl: null, wr: null, hitT: 0, dmgMarks: [], siren: !!d.cop, lightT: R() };
+    const d = CARS[type].art ? CARS[type].art.cd : CARS[type];
+    const c = { type, d, x, y, a, vx: 0, vy: 0, v: 0, hp: d.hp, max: d.hp, col: pick(d.cols), ai, driver: null, crew: 0, dead: false, fireT: 0, blood: 0, bloodFront: 0, stuck: 0, rev: 0, horn: 0, seg: null, cruise: rr(160, 230), panic: 0, path: null, pathT: 0, skid: 0, wl: null, wr: null, hitT: 0, dmgMarks: [], siren: !!d.cop, lightT: R() };
+    if (d.art) { c.tp = 0; c.tw = 0; c.tvx = 0; c.tvy = 0; c.tcol = pick(TOWC); }
+    return c;
   }
   const carFwd = c => [Math.cos(c.a), Math.sin(c.a)];
-  // three circles along the car for walls and other cars
-  // (out: three reusable [x, y, r] slots to fill instead of new arrays; the hot per-frame callers pass one, so they make no garbage)
-  function carCircles(c, out) { const fx = Math.cos(c.a), fy = Math.sin(c.a), h = c.d.len / 2 - c.d.wid / 2, r = c.d.wid / 2;
-    if (!out) return [[c.x + fx * h, c.y + fy * h, r], [c.x, c.y, r], [c.x - fx * h, c.y - fy * h, r]];
-    const a = out[0], b = out[1], q = out[2]; a[0] = c.x + fx * h; a[1] = c.y + fy * h; a[2] = r; b[0] = c.x; b[1] = c.y; b[2] = r; q[0] = c.x - fx * h; q[1] = c.y - fy * h; q[2] = r; return out; }
-  const ccTmp = () => [[0, 0, 0], [0, 0, 0], [0, 0, 0]], CCA = ccTmp(), CCB = ccTmp(), CCE = { x: 0, y: 0 };
+  const carR = c => c.d.rch || c.d.len / 2;   // how far a car reaches from its middle (a rig's trailer reaches further)
+  // three circles along the car for walls and other cars (and three more along an articulated car's trailer)
+  // (out: six reusable [x, y, r] slots to fill instead of new arrays; the hot per-frame callers pass one, so they make no garbage)
+  function carCircles(c, out) { const fx = Math.cos(c.a), fy = Math.sin(c.a), h = c.d.len / 2 - c.d.wid / 2, r = c.d.wid / 2, A = c.d.art;
+    if (!out) { const o = [[c.x + fx * h, c.y + fy * h, r], [c.x, c.y, r], [c.x - fx * h, c.y - fy * h, r]]; if (A) { const P = trailerAt(c), tx = Math.cos(P.a) * A.th, ty = Math.sin(P.a) * A.th; o.push([P.x + tx, P.y + ty, A.tw / 2], [P.x, P.y, A.tw / 2], [P.x - tx, P.y - ty, A.tw / 2]); } return o; }
+    const a = out[0], b = out[1], q = out[2]; a[0] = c.x + fx * h; a[1] = c.y + fy * h; a[2] = r; b[0] = c.x; b[1] = c.y; b[2] = r; q[0] = c.x - fx * h; q[1] = c.y - fy * h; q[2] = r;
+    if (!A) return out.t3;
+    const P = trailerAt(c), tx = Math.cos(P.a) * A.th, ty = Math.sin(P.a) * A.th, tr = A.tw / 2, d = out[3], e = out[4], f = out[5];
+    d[0] = P.x + tx; d[1] = P.y + ty; d[2] = tr; e[0] = P.x; e[1] = P.y; e[2] = tr; f[0] = P.x - tx; f[1] = P.y - ty; f[2] = tr; return out; }
+  // is (x, y) on the car (or on its trailer)? for rockets and flames
+  function inCar(c, x, y) {
+    if (hyp(c.x - x, c.y - y) < c.d.len / 2) return true; const A = c.d.art; if (!A) return false;
+    const P = trailerAt(c), ux = Math.cos(P.a), uy = Math.sin(P.a), dx = x - P.x, dy = y - P.y; return Math.abs(dx * ux + dy * uy) < A.tl / 2 && Math.abs(dy * ux - dx * uy) < A.tw / 2;
+  }
+  const ccTmp = () => { const o = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]; o.t3 = o.slice(0, 3); return o; }, CCA = ccTmp(), CCB = ccTmp(), CCE = { x: 0, y: 0 };
+
+  // push the trailer's circle s behind the hitch by (dx, dy): the part across the trailer mostly turns it on the hitch
+  // (more so the further back it is), the rest moves the whole rig and takes the cab's speed into the wall with it
+  function pushTrailer(c, A, s, dx, dy) {
+    const ta = c.a + c.tp, ux = Math.cos(ta), uy = Math.sin(ta), nx = -uy, ny = ux, pn = dx * nx + dy * ny, pu = dx * ux + dy * uy;
+    const tp = cl(c.tp - pn * s / (s + 30) / s, -A.max, A.max), turned = -(tp - c.tp) * s; c.tp = tp; c.tw *= .5;
+    const mx = ux * pu + nx * (pn - turned), my = uy * pu + ny * (pn - turned), ml = hyp(mx, my);
+    c.x += mx; c.y += my;
+    if (ml > .01) { const qx = mx / ml, qy = my / ml, vn = c.vx * qx + c.vy * qy; if (vn < 0) { c.vx -= qx * vn; c.vy -= qy * vn; } }
+  }
+  // the trailer swings after the hitch (see ART above); returns how hard it hit a wall
+  function stepTrailer(c, A, hx0, hy0, ta0, tx0, ty0, w, brake, dt) {
+    const P = trailerAt(c), ax = hx0 - Math.cos(ta0) * A.lt, ay = hy0 - Math.sin(ta0) * A.lt;   // where its wheels were
+    const wk = angD(ta0, Math.atan2(P.hy - ay, P.hx - ax)) / dt, lat = Math.abs(c.v * w);   // they roll on toward the hitch
+    const g = (brake && Math.abs(c.v) > 60 ? 3.2 : 15 / (1 + Math.max(0, lat - 520) / 500)) * (TH.grip || 1);   // grip: it slides out on a hard turn, the handbrake or ice
+    c.tw += (wk - c.tw) * Math.min(1, g * dt);
+    let tp = angD(c.a, ta0 + c.tw * dt);
+    if (c.v < -5) tp -= tp * Math.min(1, -c.v / A.lt * 1.15 * dt);   // reversing: a real trailer folds up; this one eases back in line
+    tp = cl(tp, -A.max, A.max); c.tw = angD(ta0, c.a + tp) / dt; c.tp = tp;
+    trailerAt(c); c.tvx = (TRP.x - tx0) / dt; c.tvy = (TRP.y - ty0) / dt;
+    // walls: three circles along it; a wall turns it on the hitch or stops the rig, never lets it through
+    let hitV = 0;
+    for (let it = 0; it < 2; it++) {
+      let hit = false;
+      for (let k = -1; k <= 1; k++) {
+        trailerAt(c); const off = k * A.th, px = TRP.x + Math.cos(TRP.a) * off, py = TRP.y + Math.sin(TRP.a) * off, e = CCE; e.x = px; e.y = py;
+        if (!collideCircle(e, A.tw / 2)) continue;
+        const dx = e.x - px, dy = e.y - py, dl = hyp(dx, dy); if (dl < .01) continue; hit = true;
+        const vn = (c.tvx * dx + c.tvy * dy) / dl; if (vn < 0) hitV = Math.max(hitV, -vn);
+        pushTrailer(c, A, A.pin - off, dx, dy);
+      }
+      if (!hit) break;
+      carWalls(c);   // the cab, if the trailer pushed it into something
+    }
+    return hitV;
+  }
+  // the cab's three circles against buildings; returns how hard it hit
+  function carWalls(c) {
+    let hitV = 0;
+    for (let k = 0; k < 3; k++) {
+      const cs = carCircles(c, CCA)[k], e = CCE; e.x = cs[0]; e.y = cs[1];
+      if (collideCircle(e, cs[2])) { const dx = e.x - cs[0], dy = e.y - cs[1], dl = hyp(dx, dy) || 1, nx = dx / dl, ny = dy / dl, vn = c.vx * nx + c.vy * ny; c.x += dx; c.y += dy; if (vn < 0) { hitV = Math.max(hitV, -vn); c.vx -= nx * vn * 1.35; c.vy -= ny * vn * 1.35; } }
+    }
+    return hitV;
+  }
 
   // drive one step: throttle -1..1, steer -1..1
   function driveCar(c, thr, steer, brake, dt) {
-    const d = c.d, fx = Math.cos(c.a), fy = Math.sin(c.a), rx = -fy, ry = fx;
+    const d = c.d, fx = Math.cos(c.a), fy = Math.sin(c.a), rx = -fy, ry = fx, A = d.art, a0 = c.a;
+    let hx0 = 0, hy0 = 0, ta0 = 0, tx0 = 0, ty0 = 0; if (A) { trailerAt(c); hx0 = TRP.hx; hy0 = TRP.hy; ta0 = TRP.a; tx0 = TRP.x; ty0 = TRP.y; }
     let fwd = c.vx * fx + c.vy * fy, side = c.vx * rx + c.vy * ry;
     if (c.dead) { thr = 0; steer = 0; }
     const ek = c.ai === 'player' && GS ? GS.carK || 1 : 1, maxV = d.maxV * (c.vk || 1) * ek * (c.hp < c.max * .3 ? .75 : 1);   // ek: Hot Engine and the Nitro Can
@@ -1763,11 +1841,8 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     if (sk && Math.abs(fwd) > 20) tireMarks(c, sk); else { c.wl = c.wr = null; }
     c.blood = Math.max(0, c.blood - Math.abs(fwd) * dt / 900);
     // walls
-    let hitV = 0;
-    for (let k = 0; k < 3; k++) {
-      const cs = carCircles(c, CCA)[k], e = CCE; e.x = cs[0]; e.y = cs[1];
-      if (collideCircle(e, cs[2])) { const dx = e.x - cs[0], dy = e.y - cs[1], dl = hyp(dx, dy) || 1, nx = dx / dl, ny = dy / dl, vn = c.vx * nx + c.vy * ny; c.x += dx; c.y += dy; if (vn < 0) { hitV = Math.max(hitV, -vn); c.vx -= nx * vn * 1.35; c.vy -= ny * vn * 1.35; } }
-    }
+    let hitV = carWalls(c);
+    if (A && dt > 0) hitV = Math.max(hitV, stepTrailer(c, A, hx0, hy0, ta0, tx0, ty0, angD(a0, c.a) / dt, brake, dt));
     if (hitV > 170) { damageCar(c, (hitV - 150) * .09, null); if (hitV > 260) { K.shake(c.ai === 'player' ? 6 : 0); crunch(c, hitV); } }
   }
   function tireMarks(c, skid) {
@@ -1799,37 +1874,47 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   }
 
   /* ---------- running people over ---------- */
+  // HB: the box doing the hitting (the car, or an articulated car's trailer swinging through them), set before hbTest runs
+  const HB = { c: null, x: 0, y: 0, fx: 0, fy: 0, hl: 0, hw: 0, vx: 0, vy: 0, spd: 0 };
+  function hbTest(p) {
+    const c = HB.c, spd = HB.spd, fx = HB.fx, fy = HB.fy, rx = -fy, ry = fx;
+    const dx = p.x - HB.x, dy = p.y - HB.y, lf = dx * fx + dy * fy, ls = dx * rx + dy * ry, b = p === GS.pl ? 1 : bigOf(p);
+    if (Math.abs(lf) > HB.hl + 8 * b || Math.abs(ls) > HB.hw + 8 * b) return;
+    const a = Math.atan2(HB.vy, HB.vx), src = c.ai === 'player' ? GS.pl : null, rm = src ? upL('ram') : 0, ram = c.d.ram || 1, rk = (1 + .4 * rm) * ram, flat = (300 - 40 * rm) / Math.sqrt(ram);   // rm: the Bull Bar; ram: a heavy truck hits harder
+    if (p === GS.pl) { if (spd > 120 && GS.pl.hitCd <= 0) { GS.pl.hitCd = .8; hurtPlayer(spd * .09, 'hit'); GS.pl.kx = Math.cos(a) * spd * .8; GS.pl.ky = Math.sin(a) * spd * .8; } p.x += rx * Math.sign(ls || 1) * 6; p.y += ry * Math.sign(ls || 1) * 6; return; }
+    if (p.boss) {   // a boss is like hitting a wall: it hurts it, but it hurts the car too and stops it dead
+      if (p.carT > 0) return; p.carT = .5; hurt(p, spd * .5 * rk, { how: 'hit', a, src, force: spd, car: c }); damageCar(c, spd * .12 / ram, null); if (HB.cab) { c.vx *= -.25 / ram; c.vy *= -.25 / ram; } else c.tw *= -.3; if (c.ai === 'player') { K.shake(8); crunch(c, spd); } return;
+    }
+    const dmg = spd > flat ? 999 : spd * (spd > 150 ? .55 : .2) * rk;
+    hurt(p, dmg, { how: spd > flat ? 'flat' : 'hit', a, src, force: spd, car: c });
+    if (p.dead) { c.blood = Math.min(3, c.blood + (spd > flat ? 2 : 1)); c.bloodFront = Math.min(1, c.bloodFront + .35); c.vx *= 1 - .06 / ram; c.vy *= 1 - .06 / ram; if (c.ai === 'player') { K.shake(4); SFX('runover', { x: p.x, y: p.y }); } }
+    else { p.x += Math.cos(a) * 30 + rx * Math.sign(ls || 1) * 12; p.y += Math.sin(a) * 30 + ry * Math.sign(ls || 1) * 12; p.flash = .15; p.aggro = true; }
+  }
   function carHitsPeople(c) {
-    const spd = hyp(c.vx, c.vy); if (spd < 50) return;
-    const fx = Math.cos(c.a), fy = Math.sin(c.a), rx = -fy, ry = fx;
-    const test = p => {
-      const dx = p.x - c.x, dy = p.y - c.y, lf = dx * fx + dy * fy, ls = dx * rx + dy * ry, b = p === GS.pl ? 1 : bigOf(p);
-      if (Math.abs(lf) > c.d.len / 2 + 8 * b || Math.abs(ls) > c.d.wid / 2 + 8 * b) return;
-      const a = Math.atan2(c.vy, c.vx), src = c.ai === 'player' ? GS.pl : null, rm = src ? upL('ram') : 0, ram = c.d.ram || 1, rk = (1 + .4 * rm) * ram, flat = (300 - 40 * rm) / Math.sqrt(ram);   // rm: the Bull Bar; ram: a heavy truck hits harder
-      if (p === GS.pl) { if (spd > 120 && GS.pl.hitCd <= 0) { GS.pl.hitCd = .8; hurtPlayer(spd * .09, 'hit'); GS.pl.kx = Math.cos(a) * spd * .8; GS.pl.ky = Math.sin(a) * spd * .8; } p.x += rx * Math.sign(ls || 1) * 6; p.y += ry * Math.sign(ls || 1) * 6; return; }
-      if (p.boss) {   // a boss is like hitting a wall: it hurts it, but it hurts the car too and stops it dead
-        if (p.carT > 0) return; p.carT = .5; hurt(p, spd * .5 * rk, { how: 'hit', a, src, force: spd, car: c }); damageCar(c, spd * .12 / ram, null); c.vx *= -.25 / ram; c.vy *= -.25 / ram; if (c.ai === 'player') { K.shake(8); crunch(c, spd); } return;
-      }
-      const dmg = spd > flat ? 999 : spd * (spd > 150 ? .55 : .2) * rk;
-      hurt(p, dmg, { how: spd > flat ? 'flat' : 'hit', a, src, force: spd, car: c });
-      if (p.dead) { c.blood = Math.min(3, c.blood + (spd > flat ? 2 : 1)); c.bloodFront = Math.min(1, c.bloodFront + .35); c.vx *= 1 - .06 / ram; c.vy *= 1 - .06 / ram; if (c.ai === 'player') { K.shake(4); SFX('runover', { x: p.x, y: p.y }); } }
-      else { p.x += Math.cos(a) * 30 + rx * Math.sign(ls || 1) * 12; p.y += Math.sin(a) * 30 + ry * Math.sign(ls || 1) * 12; p.flash = .15; p.aggro = true; }
-    };
-    pedsNear(c.x, c.y, c.d.len + 40, test);
-    if (!GS.pl.car && !GS.pl.dead) test(GS.pl);
+    const spd = hyp(c.vx, c.vy), A = c.d.art, pOn = !GS.pl.car && !GS.pl.dead;
+    if (spd >= 50) {
+      HB.c = c; HB.cab = true; HB.x = c.x; HB.y = c.y; HB.fx = Math.cos(c.a); HB.fy = Math.sin(c.a); HB.hl = c.d.len / 2; HB.hw = c.d.wid / 2; HB.vx = c.vx; HB.vy = c.vy; HB.spd = spd;
+      pedsNear(c.x, c.y, c.d.len + 40, hbTest); if (pOn) hbTest(GS.pl);
+    }
+    // the trailer: it runs them over too, and a trailer swinging out wide through a turn bowls them over
+    if (A && !c.dead) { const ts = hyp(c.tvx, c.tvy); if (ts >= 50) { const P = trailerAt(c);
+      HB.c = c; HB.cab = false; HB.x = P.x; HB.y = P.y; HB.fx = Math.cos(P.a); HB.fy = Math.sin(P.a); HB.hl = A.tl / 2; HB.hw = A.tw / 2; HB.vx = c.tvx; HB.vy = c.tvy; HB.spd = ts;
+      pedsNear(P.x, P.y, A.tl / 2 + 60, hbTest); if (pOn) hbTest(GS.pl); } }
   }
 
   /* ---------- cars bumping each other ---------- */
   function carCollisions() {
     const cs = GS.cars;
     for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) {
-      const a = cs[i], b = cs[j], rch = Math.max(80, (a.d.len + b.d.len) / 2 + 8); if (Math.abs(a.x - b.x) > rch || Math.abs(a.y - b.y) > rch) continue;   // rch: a bus or a semi reaches further
+      const a = cs[i], b = cs[j], rch = Math.max(80, carR(a) + carR(b) + 8); if (Math.abs(a.x - b.x) > rch || Math.abs(a.y - b.y) > rch) continue;   // rch: a bus or a semi reaches further
       const ca = carCircles(a, CCA), cb = carCircles(b, CCB);
-      for (const p of ca) for (const q of cb) {
-        const dx = q[0] - p[0], dy = q[1] - p[1], d = hyp(dx, dy), m = p[2] + q[2];
+      for (let u = 0; u < ca.length; u++) for (let w = 0; w < cb.length; w++) {
+        const p = ca[u], q = cb[w], dx = q[0] - p[0], dy = q[1] - p[1], d = hyp(dx, dy), m = p[2] + q[2];
         if (d >= m || d < .01) continue;
         const nx = dx / d, ny = dy / d, ov = m - d, ma = a.dead ? 4 : a.d.mass, mb = b.dead ? 4 : b.d.mass, t = ma + mb;
-        a.x -= nx * ov * mb / t; a.y -= ny * ov * mb / t; b.x += nx * ov * ma / t; b.y += ny * ov * ma / t;
+        // (a trailer's circle (3 to 5) turns the trailer on its hitch rather than shoving the whole rig)
+        if (u < 3) { a.x -= nx * ov * mb / t; a.y -= ny * ov * mb / t; } else pushTrailer(a, a.d.art, a.d.art.pin + (u - 4) * a.d.art.th, -nx * ov * mb / t, -ny * ov * mb / t);
+        if (w < 3) { b.x += nx * ov * ma / t; b.y += ny * ov * ma / t; } else pushTrailer(b, b.d.art, b.d.art.pin + (w - 4) * b.d.art.th, nx * ov * ma / t, ny * ov * ma / t);
         const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
         if (rv < 0) {
           const imp = -1.3 * rv / t; a.vx -= nx * imp * mb; a.vy -= ny * imp * mb; b.vx += nx * imp * ma; b.vy += ny * imp * ma;
@@ -2051,7 +2136,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
       const r = GS.rockets[i]; r.t += dt; if (r.home) gun3Steer(r, dt); const sp = 950, dx = Math.cos(r.a), dy = Math.sin(r.a);
       const nx = r.x + dx * sp * dt, ny = r.y + dy * sp * dt; let boom = r.t > 1.3 || tileAt(nx, ny) === BLD;
       if (!boom) pedsNear(nx, ny, 20, p => { boom = true; });
-      if (!boom) for (const c of GS.cars) if (c !== r.src.car && hyp(c.x - nx, c.y - ny) < c.d.len / 2) { boom = true; break; }
+      if (!boom) for (const c of GS.cars) if (c !== r.src.car && inCar(c, nx, ny)) { boom = true; break; }
       if (!boom) for (const o of nearbyProps(nx, ny, 30)) if (!o.dead && o.solid && hyp(o.x - nx, o.y - ny) < o.r + 4) boom = true;
       r.x = nx; r.y = ny; if (R() < (r.w === 'launcher' ? .35 : .9)) GS.smoke.push({ x: r.x - dx * 14, y: r.y - dy * 14, r: 5, t: 0, T: .6 });
       if (boom) {
@@ -2074,7 +2159,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
       if (tileAt(f.x, f.y) === BLD || f.t > f.T) { GS.flames.splice(i, 1); continue; }
       const r = 8 + f.t * 40;
       pedsNear(f.x, f.y, r, p => { if (f.hit.has(p)) return; f.hit.add(p); p.burn = Math.max(p.burn, 4.5); p.burnBy = GS.pl; hurt(p, WBY.flamer.dmg, { how: 'burn', a: Math.atan2(f.vy, f.vx), src: GS.pl, weapon: 'flamer' }); });
-      for (const c of GS.cars) if (c !== GS.pl.car && !f.hit.has(c) && hyp(c.x - f.x, c.y - f.y) < c.d.len / 2) { f.hit.add(c); damageCar(c, 4, GS.pl); }
+      for (const c of GS.cars) if (c !== GS.pl.car && !f.hit.has(c) && inCar(c, f.x, f.y)) { f.hit.add(c); damageCar(c, 4, GS.pl); }
       for (const o of nearbyProps(f.x, f.y, 30)) if (!o.dead && o.k === 'barrel' && hyp(o.x - f.x, o.y - f.y) < o.r + r) propHit(o, 6, GS.pl);
     }
     for (let i = GS.pending.length - 1; i >= 0; i--) { const q = GS.pending[i]; q.t -= dt; if (q.t <= 0) { GS.pending.splice(i, 1); q.f(); } }
@@ -2347,7 +2432,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
       pl.x += (mx * sp + pl.kx) * dt; pl.y += (my * sp + pl.ky) * dt; pl.kx *= Math.pow(.02, dt); pl.ky *= Math.pow(.02, dt);
       if (pl.moving) pl.ph += sp * dt * .09;
       collideCircle(pl, 9);
-      for (const c of GS.cars) { const reach = c.d.len / 2 + 12; if (Math.abs(pl.x - c.x) > reach || Math.abs(pl.y - c.y) > reach) continue; for (const cc of carCircles(c, CCB)) { const dx = pl.x - cc[0], dy = pl.y - cc[1], d = hyp(dx, dy), mm = cc[2] + 9; if (d < mm && d > .01) { pl.x = cc[0] + dx / d * mm; pl.y = cc[1] + dy / d * mm; } } }
+      for (const c of GS.cars) { const reach = carR(c) + 12; if (Math.abs(pl.x - c.x) > reach || Math.abs(pl.y - c.y) > reach) continue; for (const cc of carCircles(c, CCB)) { const dx = pl.x - cc[0], dy = pl.y - cc[1], d = hyp(dx, dy), mm = cc[2] + 9; if (d < mm && d > .01) { pl.x = cc[0] + dx / d * mm; pl.y = cc[1] + dy / d * mm; } } }
       // the body faces where you walk; only the arms and gun swing to the aim (shots always go where you aim)
       if (pl.moving) pl.a += angD(pl.a, Math.atan2(my, mx)) * Math.min(1, dt * 12);
       if (pl.burn > 0) { pl.burn -= dt; hurtPlayer(10 * dt, 'burn'); if (R() < dt * 6) GS.fire.push({ x: pl.x, y: pl.y, t: 0, T: .4, r: 9 }); }
@@ -3485,7 +3570,8 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     // snow on the roofs and bonnets of cars nobody has moved
     if (b === 'winter' && k) for (const c of GS.cars) {
       if (c.dead || !near(c.x, c.y, 0)) continue; if (Math.abs(c.v || 0) > 30 || c.driver || c === GS.pl.car) c.seaMoved = true; if (c.seaMoved) continue;
-      const G = CV.geo[c.type]; if (!G || c.d.buggy || c.d.hover || G.cap === false) continue; const ca = Math.cos(c.a), sa = Math.sin(c.a);
+      const G = CV.geo[c.type]; if (G && G.art && c.d.art) { artSnow(c, G, P0.cap); continue; }   // a rig: its cab and its trailer (77c-cars-art.js)
+      if (!G || c.d.buggy || c.d.hover || G.cap === false) continue; const ca = Math.cos(c.a), sa = Math.sin(c.a);
       const q = G.cap, ql = q ? q.l : c.d.len * (c.d.box ? .6 : .42), qx = q ? q.x : -(c.d.box ? c.d.len * .18 : c.d.len * .08), qy = q ? q.y : G.h + 1.2;   // q: a big-garage car's own roof (77b-cars-x.js)
       mA.makeRotationY(-c.a); mA.scale(vB.set(ql, 2.6, c.d.wid * .82)); mA.setPosition(c.x + ca * qx, qy, c.y + sa * qx); put(P0.cap, mA);
       const hd = c.d.mA && c.d.mA.hood, hx = hd ? hd[0] : c.d.len * .34;
@@ -4708,7 +4794,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     X.cityG.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map && o.material.map !== X.glowTex) o.material.map.dispose(); });
     for (const [, e] of X.ground) { X.scene.remove(e.mesh); e.tex.dispose(); e.mesh.material.dispose(); } X.ground.clear(); for (const e of X.gPool || []) { e.tex.dispose(); e.mesh.material.dispose(); } X.gPool = [];
     for (const [, e] of X.stainM) { X.scene.remove(e.mesh); e.tex.dispose(); e.mesh.material.dispose(); } X.stainM.clear();
-    for (const [c, v] of CV.vis) X.scene.remove(v.g); CV.vis.clear();
+    for (const [c, v] of CV.vis) { X.scene.remove(v.g); artDrop(v); } CV.vis.clear();
     buildStatic(); cityMarkers(); X.atmos = null;
   }
   function addBuilding(gb, b) {
@@ -5270,7 +5356,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
 
   /* ---------- cars ---------- */
   function carGeo(d, type) {
-    if (d.x3) { const G = carGeoX(d, type); if (G) return G; }   // the big garage's own shapes (77b-cars-x.js)
+    if (d.x3) { const G = carGeoX(d, type); if (G) return d.art ? artGeo(d, type, G) : G; }   // the big garage's own shapes (77b-cars-x.js); a rig's trailer (77c-cars-art.js)
     const L = d.len, Wd = d.wid, P = new GB(), Tr = new GB(), hw = Wd / 2, W = '#ffffff';
     // lift: a monster truck's body sits high on huge wheels; a hover car floats
     const lift = d.monster ? 11 : d.hover ? 6 : 0, wr = d.monster ? 12 : 5.6, ww = d.monster ? 8 : 4.6;
@@ -5334,14 +5420,15 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   }
   function carVis(c) {
     let v = CV.vis.get(c); if (v) return v;
-    const G = CV.geo[c.type], g = new THREE.Group(); g.rotation.order = 'YXZ';
-    if ((c.mods && c.mods.length) || c.design) { const Tm = new GB(); for (const id of c.mods || []) if (id !== 'glow') carMod(Tm, c.d, id, G.roofY, G.lift || 0); if (c.design) seaDesign(Tm, c.d, c.design, G.lift || 0, c.type); if (Tm.p.length) { const mm = new THREE.Mesh(Tm.build(), X.vtoon); g.add(mm); g.userData.modGeo = mm.geometry; } }
+    const G0 = CV.geo[c.type], G = G0.art && c.d.art ? G0.art.cab : G0, g = new THREE.Group(); g.rotation.order = 'YXZ';   // G: an articulated rig's cab (its trailer: artVis)
+    if ((c.mods && c.mods.length) || c.design) { const Tm = new GB(); for (const id of c.mods || []) if (id !== 'glow' && !(id === 'spoiler' && c.type === 'semi' && G !== G0)) carMod(Tm, c.d, id, G.roofY, G.lift || 0); if (c.design) seaDesign(Tm, c.d, c.design, G.lift || 0, c.type); if (Tm.p.length) { const mm = new THREE.Mesh(Tm.build(), X.vtoon); g.add(mm); g.userData.modGeo = mm.geometry; } }
     const paint = toon(col(c.col)), pm = new THREE.Mesh(G.paint, paint), tm = new THREE.Mesh(G.trim, X.vtoon), om = new THREE.Mesh(G.ol || G.paint, CV.ol);
     om.scale.set(1 + 2.2 / c.d.len, 1 + 2.2 / (c.d.x3 ? Math.max(24, G.h) : 24), 1 + 2.2 / c.d.wid); om.position.y = -.6; g.add(pm, tm, om);
     if (c.d.gold) { paint.emissive = col('#3a2a00').clone(); }
     const blood = new THREE.Mesh(new THREE.BoxGeometry(2, 9, c.d.wid * .9), CV.blood); blood.position.set(c.d.len / 2 + 1.2, 9, 0); blood.visible = false; g.add(blood);
     v = { g, paint, pm, blood, colNow: c.col, seen: 0, lr: null, lb: null };
     if (c.d.cop) { const bx = new THREE.BoxGeometry(6, 3.5, c.d.wid * .32); v.lr = new THREE.Mesh(bx, CV.lr[0]); v.lb = new THREE.Mesh(bx, CV.lb[0]); const y = (c.type === 'swat' ? 37 : G.roofY + 4.5) + 1.7; v.lr.position.set(0, y, -c.d.wid * .18); v.lb.position.set(0, y, c.d.wid * .18); g.add(v.lr, v.lb); }
+    if (G !== G0) artVis(c, v, G0);
     X.scene.add(g); CV.vis.set(c, v); return v;
   }
   function drawCars(fx, fy, R2) {
@@ -5359,11 +5446,12 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
       if (c.mods && c.mods.includes('glow') && !c.dead) { mA.makeRotationY(-c.a); mA.scale(vB.set(c.d.len + 40, 1, c.d.wid + 34)); mA.setPosition(c.x, .9, c.y); put(I.glow, mA, col(c.glow || '#4dfcff')); }
       if ((X.night || 0) > .4 && (c.ai === 'player' || c.ai === 'police') && !c.dead) { const [hx, hy] = carFwd(c); mA.makeRotationY(-c.a); mA.scale(vB.set(170, 1, 70)); mA.setPosition(c.x + hx * (c.d.len / 2 + 80), .9, c.y + hy * (c.d.len / 2 + 80)); put(I.glow, mA, col('#fff3c0')); }
       if (c.fireT > 0) { burnFx(c.x + Math.cos(c.a) * c.d.len * .3, c.y + Math.sin(c.a) * c.d.len * .3, 1.6); burnFx(c.x, c.y, 1.3); }
+      if (v.tg) artPlace(c, v);
     }
     let live = null;
     for (const [c, v] of CV.vis) if (v.seen !== CV.frame) {
-      if (CV.frame - v.seen < 600 && (live || (live = new Set(GS.cars))).has(c)) { v.g.visible = false; continue; }
-      X.scene.remove(v.g); v.paint.dispose(); v.blood.geometry.dispose(); if (v.lr) v.lr.geometry.dispose(); if (v.g.userData.modGeo) v.g.userData.modGeo.dispose(); CV.vis.delete(c);
+      if (CV.frame - v.seen < 600 && (live || (live = new Set(GS.cars))).has(c)) { v.g.visible = false; if (v.tg) v.tg.visible = false; continue; }
+      artDrop(v); X.scene.remove(v.g); v.paint.dispose(); v.blood.geometry.dispose(); if (v.lr) v.lr.geometry.dispose(); if (v.g.userData.modGeo) v.g.userData.modGeo.dispose(); CV.vis.delete(c);
     }
   }
 
@@ -5607,7 +5695,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
      semi's trailer). d.mA tells the garage mods (carMod), the seasonal designs and the snow where the roof, the rear,
      the hood and the sides are. carIconX is the flat top-down picture; car3dDraw the shop's 3D picture of any car. */
   function carGeoX(d, type) {
-    const L = d.len, hw = d.wid / 2, P = new GB(), Tr = new GB(), O = new GB(), W = '#ffffff', PI = Math.PI;
+    const L = d.len, hw = d.wid / 2, W = '#ffffff', PI = Math.PI; let P = new GB(), Tr = new GB(), O = new GB(), art = null;
     const GL = '#2a3a4f', SH = '#6f93b8', DK = '#2a2d35', CH = '#c8ccd4', BK = '#16171c', HL = '#fff3b0', TL = '#d8402e', AM = '#ffb020', ST = '#3a3f4c';
     const pb = (x0, y0, z0, x1, y1, z1) => { P.box(x0, y0, z0, x1, y1, z1, W); O.box(x0, y0, z0, x1, y1, z1, W); };
     const tb = (x0, y0, z0, x1, y1, z1, c) => { Tr.box(x0, y0, z0, x1, y1, z1, c); };
@@ -5875,31 +5963,48 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
         break;
       }
       case 'semi': {   // a big cab with stacks and tanks, pulling a long box trailer with a band in your colour
-        wheel(L / 2 - 9, 6.5, 4.5, '#d8dde6');
-        for (const x of [L / 2 - 41, L / 2 - 54, -L / 2 + 12, -L / 2 + 26]) wheel(x, 6.5, 6.2, '#d8dde6');
-        tb(-L / 2 + 2, 6, -hw * .55, L / 2 - 2, 11, hw * .55, DK);
-        pb(L / 2 - 13, 7, -hw + 2.5, L / 2 - .5, 22, hw - 2.5); pb(L / 2 - 34, 7, -hw + 1, L / 2 - 13, 40, hw - 1);
-        pb(L / 2 - 34, 40, -hw + 2, L / 2 - 24, 48, hw - 2); pg(new THREE.BoxGeometry(12.6, 1.4, 2 * hw - 4), M4(L / 2 - 19, 44, 0, 0, 0, -.68)); pb(L / 2 - 24, 40, -hw + 2, L / 2 - 20, 44.5, hw - 2);
-        pb(L / 2 - 18.5, 15, -hw, L / 2 - 2, 16.6, hw);                          // the front fenders
-        tb(L / 2 - .7, 8, -hw + 4, L / 2 + .6, 21, hw - 4, CH); for (let k = 0; k < 5; k++) tb(L / 2 + .4, 9.5 + k * 2.4, -hw + 4.5, L / 2 + .8, 10.3 + k * 2.4, hw - 4.5, DK);
-        winF(L / 2 - 13, 24, 37, hw - 2.5); winS(L / 2 - 24, L / 2 - 14.5, 25, 36.5, hw - 1);
-        sym(s => { tg(cyl(3.6, 3.6, 12, 12), M4(L / 2 - 26, 9.5, s * (hw - 1.6), 0, 0, PI / 2), CH); tg(cyl(1.3, 1.3, 30, 8), M4(L / 2 - 35.6, 30, s * (hw - 2.4)), CH); tg(cyl(1.4, 1.4, 2, 8), M4(L / 2 - 35.6, 45.5, s * (hw - 2.4)), BK); });
-        tb(L / 2 - 52, 11, -8, L / 2 - 36, 13, 8, BK);
-        tbo(-L / 2, 13, -hw, L / 2 - 38, 49, hw, '#e8e8ee');                    // the trailer
-        tb(-L / 2, 12, -hw - .25, L / 2 - 38, 14.4, hw + .25, '#8a8f99');
-        for (let x = -L / 2 + 10; x < L / 2 - 40; x += 10) tb(x - .4, 14.4, -hw - .15, x + .4, 49, hw + .15, '#c8ccd4');
-        pb(-L / 2 + 3, 36, -hw - .3, L / 2 - 41, 40, hw + .3); pb(-L / 2 + 3, 31, -hw - .3, L / 2 - 41, 32.6, hw + .3);
-        sym(s => tb(L / 2 - 50, 3, s * (hw - 4) - 1, L / 2 - 48, 13, s * (hw - 4) + 1, DK));
-        tb(-L / 2 - .3, 15, -.4, -L / 2 + .2, 48, .4, DK); tb(-L / 2 - 1.6, 4.5, -hw + 2, -L / 2 + 1.5, 6.5, hw - 2, '#8a8f99');
-        sym(s => tb(-L / 2 + 4, 3, s * (hw - 1) - 2.6, -L / 2 + 5, 11, s * (hw - 1) + 2.6, BK));
-        heads(L / 2, 17, hw * .6, 2.6, 2.6); tails(-L / 2, 16, hw * .8, 3, 2); sym(s => tb(L / 2 - 34, 48, s * 6 - 1.5, L / 2 - 31, 49.2, s * 6 + 1.5, AM));
-        roofY = 40; top = 49; cap = { x: -L * .14, l: L * .62, y: 50 }; A = { top: 48, tx: L / 2 - 29, tl: 9, rearY: 49, fx: L / 2 - 33, fy: 21, sz: hw - 1, hood: [L / 2 - 7, 22] };
+        // two parts that swing apart on the fifth wheel in town (77c-cars-art.js): the cab (Lc long, front at o + Lc / 2)
+        // and the trailer (Lt long, its middle at o). Built once as the whole rig (the shop, the HQ) and once each on its own.
+        const Lc = d.art ? d.art.cab : 62, Lt = d.art ? d.art.tl : 78;
+        const cab = o => { const F = o + Lc / 2;
+          wheel(F - 9, 6.5, 4.5, '#d8dde6'); for (const x of [F - 44, F - 56]) wheel(x, 6.5, 6.2, '#d8dde6');
+          tb(F - Lc + 1, 6, -hw * .55, F - 2, 11, hw * .55, DK);
+          pb(F - 13, 7, -hw + 2.5, F - .5, 22, hw - 2.5); pb(F - 34, 7, -hw + 1, F - 13, 40, hw - 1);
+          pb(F - 34, 40, -hw + 2, F - 24, 48, hw - 2); pg(new THREE.BoxGeometry(12.6, 1.4, 2 * hw - 4), M4(F - 19, 44, 0, 0, 0, -.68)); pb(F - 24, 40, -hw + 2, F - 20, 44.5, hw - 2);
+          pb(F - 18.5, 15, -hw, F - 2, 16.6, hw);                                 // the front fenders
+          tb(F - .7, 8, -hw + 4, F + .6, 21, hw - 4, CH); for (let k = 0; k < 5; k++) tb(F + .4, 9.5 + k * 2.4, -hw + 4.5, F + .8, 10.3 + k * 2.4, hw - 4.5, DK);
+          winF(F - 13, 24, 37, hw - 2.5); winS(F - 24, F - 14.5, 25, 36.5, hw - 1);
+          sym(s => { tg(cyl(3.6, 3.6, 12, 12), M4(F - 26, 9.5, s * (hw - 1.6), 0, 0, PI / 2), CH); tg(cyl(1.3, 1.3, 30, 8), M4(F - 35.6, 30, s * (hw - 2.4)), CH); tg(cyl(1.4, 1.4, 2, 8), M4(F - 35.6, 45.5, s * (hw - 2.4)), BK); });
+          tb(F - Lc + 1, 10.4, -9, F - 41, 11.6, 9, '#5a5e66'); tg(cyl(7, 7, 1.2, 16), M4(F - Lc / 2 + (d.art ? d.art.hitch : -23), 11.6, 0), BK);   // the deck and the fifth wheel
+          sym(s => tb(F - Lc - .5, 3, s * (hw - 1.5) - 2.4, F - Lc + .5, 11, s * (hw - 1.5) + 2.4, BK));   // mud flaps
+          heads(F, 17, hw * .6, 2.6, 2.6); sym(s => tb(F - 34, 48, s * 6 - 1.5, F - 31, 49.2, s * 6 + 1.5, AM));
+        };
+        const trl = o => { const B = o - Lt / 2, Fr = o + Lt / 2;
+          for (const x of [B + 12, B + 26]) wheel(x, 6.5, 6.2, '#d8dde6');
+          tb(B + 4, 6, -hw * .55, B + 34, 12, hw * .55, DK);
+          tbo(B, 13, -hw, Fr, 49, hw, '#e8e8ee');                                   // the box
+          tb(B, 12, -hw - .25, Fr, 14.4, hw + .25, '#8a8f99');
+          for (let x = B + 10; x < Fr - 2; x += 10) tb(x - .4, 14.4, -hw - .15, x + .4, 49, hw + .15, '#c8ccd4');
+          pb(B + 3, 36, -hw - .3, Fr - 3, 40, hw + .3); pb(B + 3, 31, -hw - .3, Fr - 3, 32.6, hw + .3);
+          sym(s => tb(Fr - 24, 3, s * (hw - 4) - 1, Fr - 22, 13, s * (hw - 4) + 1, DK));   // the landing legs
+          tb(B - .3, 15, -.4, B + .2, 48, .4, DK); tb(B - 1.6, 4.5, -hw + 2, B + 1.5, 6.5, hw - 2, '#8a8f99');
+          sym(s => tb(B + 4, 3, s * (hw - 1) - 2.6, B + 5, 11, s * (hw - 1) + 2.6, BK));
+          tails(B, 16, hw * .8, 3, 2);
+        };
+        cab(L / 2 - Lc / 2); trl(-L / 2 + Lt / 2);
+        if (d.art) {   // the two parts on their own, each round its own middle
+          const whole = [P, Tr, O], part = f => { P = new GB(); Tr = new GB(); O = new GB(); f(0); return { paint: P.build(), trim: Tr.build(), ol: O.build(), h: 49 }; };
+          art = { cab: part(cab), tr: part(trl) }; [P, Tr, O] = whole;
+          art.cab.mA = { top: 48, tx: Lc / 2 - 29, tl: 9, rearY: 49, fx: Lc / 2 - 33, fy: 21, sz: hw - 1, hood: [Lc / 2 - 7, 22] }; art.cab.cap = { x: Lc / 2 - 29, l: 9, y: 49 };
+          art.tr.mA = { top: 49, tx: 0, tl: Lt * .8, rearY: 49, fx: -Lt / 2 + 6, fy: 30, sz: hw, hood: [-Lt * .25, 49] }; art.tr.cap = { x: 0, l: Lt - 4, y: 50 };
+        }
+        roofY = 40; top = 49; cap = { x: -L / 2 + Lt / 2, l: Lt - 4, y: 50 }; A = { top: 48, tx: L / 2 - 29, tl: 9, rearY: 49, fx: L / 2 - 33, fy: 21, sz: hw - 1, hood: [L / 2 - 7, 22] };
         break;
       }
       default: return null;
     }
     d.mA = A;
-    return { paint: P.build(), trim: Tr.build(), ol: O.build(), roofY, h: top, lift: 0, cap };
+    return { paint: P.build(), trim: Tr.build(), ol: O.build(), roofY, h: top, lift: 0, cap, art };
   }
 
   /* ---------- the flat picture (the garage lists before the 3D one is ready, and when there is no 3D) ----------
@@ -5924,7 +6029,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
       firetruck: () => { R(-L / 2, -hw, L / 2, hw, 'P', 3); g.fillStyle = '#d8dde6'; g.fillRect(-L / 2 - 4, -7, L - 1, 2); g.fillRect(-L / 2 - 4, 5, L - 1, 2); for (let x = -L / 2 - 1; x < L / 2 - 4; x += 6) g.fillRect(x - .5, -6, 1, 12); R(L / 2 - 12, -hw * .72, L / 2 - 6, hw * .72, '#ff2e3a', 1); },
       armored: () => { R(-L / 2, -hw, L / 2, hw, 'P', 2); R(L / 2 - 14, -hw + 1, L / 2, hw - 1, 'P', 2); R(-L / 2 + 16, -5, -L / 2 + 26, 5, '#3a3f4c', 1); R(L / 2 - 17, -hw + 3, L / 2 - 14, hw - 3, GLc, 1); },
       apc: () => { R(-L / 2, -hw, L / 2 - 6, hw, 'P', 2); R(L / 2 - 14, -hw + 6, L / 2, hw - 6, 'P', 2); R(L / 2 - 17, -hw, L / 2 - 6, hw, 'P', 1); g.fillStyle = '#3a3f4c'; g.beginPath(); g.arc(-6, -5, 4.4, 0, TAU); g.arc(-L / 2 + 14, 6, 3.6, 0, TAU); g.fill(); },
-      semi: () => { R(-L / 2, -hw, L / 2 - 38, hw, '#e8e8ee', 2); g.fillStyle = P; g.fillRect(-L / 2 + 3, -hw, L - 44, 2.5); g.fillRect(-L / 2 + 3, hw - 2.5, L - 44, 2.5); R(L / 2 - 34, -hw + 1, L / 2 - 13, hw - 1, 'P', 3); R(L / 2 - 13, -hw + 2.5, L / 2, hw - 2.5, 'P', 3); R(L / 2 - 16, -hw + 2.5, L / 2 - 13, hw - 2.5, GLc, 1); g.fillStyle = '#c8ccd4'; g.fillRect(L / 2 - 32, -hw - 1, 12, 2.6); g.fillRect(L / 2 - 32, hw - 1.6, 12, 2.6); },
+      semi: () => { R(-L / 2 + 54, -hw * .55, L / 2 - 30, hw * .55, '#2a2d35', 1); R(-L / 2, -hw, L / 2 - 50, hw, '#e8e8ee', 2); g.fillStyle = P; g.fillRect(-L / 2 + 3, -hw, L - 56, 2.5); g.fillRect(-L / 2 + 3, hw - 2.5, L - 56, 2.5); R(L / 2 - 34, -hw + 1, L / 2 - 13, hw - 1, 'P', 3); R(L / 2 - 13, -hw + 2.5, L / 2, hw - 2.5, 'P', 3); R(L / 2 - 16, -hw + 2.5, L / 2 - 13, hw - 2.5, GLc, 1); g.fillStyle = '#c8ccd4'; g.fillRect(L / 2 - 32, -hw - 1, 12, 2.6); g.fillRect(L / 2 - 32, hw - 1.6, 12, 2.6); },
     };
     if (!T[type]) return false; T[type](); return true;
   }
@@ -5957,6 +6062,8 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     const grp = new THREE.Group(), inner = new THREE.Group(); grp.add(inner);
     inner.add(new THREE.Mesh(G.paint, car3dMat('p', paint || d.cols[0])), new THREE.Mesh(G.trim, car3dMat('t', '')));
     if (d.gold) inner.children[0].material.emissive = new THREE.Color('#3a2a00');
+    // the tow truck's wreck and the tractor's wagon come along, straight behind (the semi's trailer is in its own model)
+    const At = d.art && G.art && G.art.tr; if (At && At.tint) { const t = new THREE.Group(); t.position.x = d.art.hitch - d.art.pin; t.add(new THREE.Mesh(At.paint, car3dMat('p', At.tint === 'tcol' ? '#7a5a3a' : At.tint)), new THREE.Mesh(At.trim, car3dMat('t', ''))); inner.add(t); }
     // a 3/4 view from the front left and a little above: the nose toward you and to the right, the roof showing
     inner.rotation.y = -.62; grp.rotation.x = .42;
     return g3Shoot(grp, [], C3W, C3H, .92);
@@ -5972,6 +6079,94 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     }
     if (C3.q.length) requestAnimationFrame(car3dPump); else C3.on = false;
   }
+  /* ================= articulated rigs in town: the trailer's own model, swinging on the hitch =================
+     The physics is in 50-cars.js (ART, trailerAt, stepTrailer). Here: the trailer models (the semi's box trailer comes
+     from carGeoX, split from its cab; the tow truck's hooked wreck and the tractor's hay wagon are made here), the
+     trailer's own group in the scene (paint, outline, the semi's spoiler and seasonal design), its shadow and glow, and
+     snow on it. Shop and HQ pictures keep the whole vehicle as CARS describes it (the semi straight, the tow truck
+     and the tractor on their own). */
+  function artGeo(d, type, G) {
+    const A = d.art; if (!A) return G;
+    if (!G.art) {   // the tow truck and the tractor: the vehicle itself is the cab
+      const P = new GB(), Tr = new GB(), O = new GB(), W = '#ffffff', PI = Math.PI, L = A.tl, hw = A.tw / 2, DK = '#2a2d35', BK = '#16171c';
+      const pb = (x0, y0, z0, x1, y1, z1) => { P.box(x0, y0, z0, x1, y1, z1, W); O.box(x0, y0, z0, x1, y1, z1, W); };
+      const tb = (x0, y0, z0, x1, y1, z1, c) => Tr.box(x0, y0, z0, x1, y1, z1, c);
+      const tbo = (x0, y0, z0, x1, y1, z1, c) => { Tr.box(x0, y0, z0, x1, y1, z1, c); O.box(x0, y0, z0, x1, y1, z1, W); };
+      const wheel = (x, r, w, z, hub) => { for (const s of [-1, 1]) { Tr.geo(new THREE.CylinderGeometry(r, r, w, 12), M4(x, r, s * z, PI / 2), BK); Tr.geo(new THREE.CylinderGeometry(r * .45, r * .45, w + .4, 8), M4(x, r, s * z, PI / 2), hub); } };
+      // a bar from (x0, z0) to (x1, z1) at height y (the wagon's drawbar)
+      const bar = (x0, z0, x1, z1, y, t, c) => { const l = Math.hypot(x1 - x0, z1 - z0); Tr.geo(new THREE.BoxGeometry(l, t, t), M4((x0 + x1) / 2, y, (z0 + z1) / 2, 0, -Math.atan2(z1 - z0, x1 - x0), 0), c); };
+      let cap = null, top = 24;
+      if (type === 'towtruck') {   // a dead old sedan, its front wheels up on the wheel lift and its rear ones rolling
+        const fa = A.pin, ra = A.pin - A.lt;   // the front axle (on the hitch) and the rear one, in the wreck's own units
+        wheel(fa, 5, 3.6, hw - 1.6, '#8a8f99'); wheel(ra, 5, 3.6, hw - 1.6, '#8a8f99');
+        pb(-L / 2, 5, -hw, L / 2, 13, hw);                                        // the body
+        pb(-L * .3, 13, -hw * .86, L * .14, 21.5, hw * .86);                       // the cabin
+        tb(L * .14 - .4, 13.5, -hw * .8, L * .14 + .4, 21, hw * .8, '#9aa8b4'); tb(L * .14 - .5, 15, -hw * .3, L * .14 + .5, 20, hw * .2, '#5a6470');   // a cracked windscreen
+        for (const s of [-1, 1]) tb(-L * .26, 14, s * hw * .87 - .2, L * .1, 20.5, s * hw * .87 + .2, '#2a3a4f');
+        tb(-L * .3 - .3, 14, -hw * .7, -L * .3 + .3, 20.5, hw * .7, '#2a3a4f');
+        tb(L * .2, 13, -hw * .7, L * .44, 14.6, hw * .2, '#6a4a3a'); tb(-L * .2, 21.5, -hw * .5, L * .04, 22.2, hw * .1, '#6a4a3a');   // rust on the hood and the roof
+        tb(-L * .1, 6, hw - .2, L * .12, 11, hw + .5, DK); tb(-L * .38, 7, -hw - .5, -L * .2, 12, -hw + .2, DK);   // dents
+        tb(L / 2 - 1.5, 4, -hw - .4, L / 2 + .5, 7.5, hw + .4, '#8a8f99'); tb(-L / 2 - 1.5, 4, -hw - .4, -L / 2 + .5, 7.5, hw * .4, '#8a8f99');   // the bumpers, one hanging off
+        for (const s of [-1, 1]) tb(-L / 2 - .6, 9, s * hw * .62 - 2.5, -L / 2 + .2, 11.5, s * hw * .62 + 2.5, '#7a2a20');
+        // the wheel lift's cradle under the front wheels, and the straps
+        tbo(fa - 6.5, .5, -hw + .5, fa + 6.5, 2.6, hw - .5, '#ffd23f'); tb(fa - 1.2, .5, -3, fa + 11, 2.6, 3, '#3a3f4c');
+        for (const s of [-1, 1]) tb(fa - .5, 2, s * (hw - 1.6) - 2.2, fa + .5, 10.4, s * (hw - 1.6) + 2.2, '#ff8a00');
+        cap = { x: -L * .08, l: L * .4, y: 22.6 }; top = 22.2;
+        // nose up: tipped back round the rear wheels so the front ones sit up on the lift (A.ground high)
+        const tip = new THREE.Matrix4().makeTranslation(ra, 0, 0).multiply(new THREE.Matrix4().makeRotationZ(Math.atan2(A.ground, A.lt))).multiply(new THREE.Matrix4().makeTranslation(-ra, 0, 0));
+        const out = { paint: P.build().applyMatrix4(tip), trim: Tr.build().applyMatrix4(tip), ol: O.build().applyMatrix4(tip), h: top + 4, tint: 'tcol', cap: { x: cap.x, l: cap.l, y: cap.y + (cap.x - ra) * A.ground / A.lt } };
+        G.art = { cab: G, tr: out };
+      } else {   // the tractor's hay wagon: a red-sided flatbed on one axle, a drawbar to the hitch, and a load of bales
+        const ax = A.pin - A.lt;
+        wheel(ax, 7, 4, hw - 2, '#ffd23f');
+        tbo(-L / 2, 8, -hw + 1, L / 2, 11, hw - 1, '#8a5a30');                      // the bed
+        for (let x = -L / 2 + 3; x < L / 2; x += 6) tb(x - .3, 10.9, -hw + 1.2, x + .3, 11.2, hw - 1.2, '#6a4020');
+        for (const s of [-1, 1]) { pb(-L / 2, 11, s > 0 ? hw - 2.6 : -hw + 1, L / 2, 17, s > 0 ? hw - 1 : -hw + 2.6); tb(ax - 8, 6.5, s * (hw - 2) - .8, ax + 8, 8, s * (hw - 2) + .8, DK); }   // the sides, the axle mounts
+        pb(-L / 2, 11, -hw + 1, -L / 2 + 1.6, 17, hw - 1); pb(L / 2 - 1.6, 11, -hw + 1, L / 2, 15, hw - 1);
+        tb(-L / 2 + 4, 6, -1.5, L / 2, 8, 1.5, DK);
+        bar(L / 2, -hw + 4, A.pin, 0, 7, 2, DK); bar(L / 2, hw - 4, A.pin, 0, 7, 2, DK); Tr.geo(new THREE.CylinderGeometry(2, 2, 2.4, 10), M4(A.pin, 7, 0), BK);
+        const HY = '#e8c860', HS = '#b89a3a';
+        for (const [x0, z0, y0] of [[-L / 2 + 2, -hw + 3, 11], [-L / 2 + 2, 0, 11], [-2, -hw + 3, 11], [-2, 0, 11], [-L / 2 + 8, -hw + 6, 19], [-L / 2 + 8, 1, 19]]) {
+          const x1 = x0 + 16.5, z1 = z0 + hw - 4, y1 = y0 + 8; tbo(x0, y0, z0, x1, y1, z1, HY);
+          for (const f of [.3, .7]) tb(x0 + (x1 - x0) * f - .4, y0 - .1, z0 - .15, x0 + (x1 - x0) * f + .4, y1 + .15, z1 + .15, HS);
+        }
+        for (const s of [-1, 1]) tb(-L / 2 - .6, 8.5, s * (hw - 3.5) - 1.6, -L / 2 + .2, 10.5, s * (hw - 3.5) + 1.6, '#d8402e');
+        cap = { x: -L / 2 + 16, l: 16, y: 28 }; top = 27;
+        G.art = { cab: G, tr: { paint: P.build(), trim: Tr.build(), ol: O.build(), h: top, tint: '#b83a2a', cap } };
+      }
+      G.art.cab = { paint: G.paint, trim: G.trim, ol: G.ol, h: G.h, roofY: G.roofY, lift: G.lift || 0, cap: G.cap, mA: d.mA };
+    } else { G.art.cab.roofY = G.roofY; G.art.cab.lift = 0; G.art.tr.tint = ''; }   // the semi (carGeoX split it): the trailer wears your paint
+    A.cd.mA = G.art.cab.mA; A.td.mA = G.art.tr.mA || null;
+    return G;
+  }
+
+  // the trailer's own group (made with the car's, in carVis): it is not a child of the cab's (that leans as you drive)
+  function artVis(c, v, G0) {
+    const A = c.d.art, Gt = G0.art.tr, g = new THREE.Group(); g.rotation.order = 'YXZ';
+    const paint = Gt.tint ? toon(col(Gt.tint === 'tcol' ? c.tcol : Gt.tint)) : v.paint;
+    g.add(new THREE.Mesh(Gt.paint, paint), new THREE.Mesh(Gt.trim, X.vtoon));
+    const om = new THREE.Mesh(Gt.ol || Gt.paint, CV.ol); om.scale.set(1 + 2.2 / A.tl, 1 + 2.2 / Math.max(24, Gt.h), 1 + 2.2 / A.tw); om.position.y = -.6; g.add(om);
+    // your semi's trailer: the spoiler goes on its back (the cab's back is under the trailer) and the design down its sides
+    if (c.type === 'semi' && ((c.mods && c.mods.includes('spoiler')) || c.design)) { const Tm = new GB(); if (c.mods && c.mods.includes('spoiler')) carMod(Tm, A.td, 'spoiler', 0, 0); if (c.design && A.td.mA) seaDesign(Tm, A.td, c.design, 0, 'semi'); if (Tm.p.length) { const mm = new THREE.Mesh(Tm.build(), X.vtoon); g.add(mm); g.userData.modGeo = mm.geometry; } }
+    v.tg = g; v.tpaint = paint === v.paint ? null : paint; X.scene.add(g);
+  }
+  function artPlace(c, v) {
+    const A = c.d.art, P = trailerAt(c);
+    v.tg.visible = true; v.tg.position.set(P.x, 0, P.y); v.tg.rotation.y = -P.a;
+    if (v.tpaint && c.dead && !v.tdead) { v.tdead = 1; v.tpaint.color.copy(col('#2b2724')); }
+    shadow(P.x, P.y, A.tl + 14, A.tw + 12, P.a);
+    if (c.mods && c.mods.includes('glow') && !c.dead) { mA.makeRotationY(-P.a); mA.scale(vB.set(A.tl + 34, 1, A.tw + 30)); mA.setPosition(P.x, .9, P.y); put(I.glow, mA, col(c.glow || '#4dfcff')); }
+  }
+  function artDrop(v) { if (!v.tg) return; X.scene.remove(v.tg); if (v.tpaint) v.tpaint.dispose(); if (v.tg.userData.modGeo) v.tg.userData.modGeo.dispose(); }
+  // snow on a rig nobody has moved: the cab's hood and roof, and the trailer's top
+  function artSnow(c, G0, pool) {
+    const A = c.d.art, Gc = G0.art.cab, Gt = G0.art.tr, ca = Math.cos(c.a), sa = Math.sin(c.a);
+    const q = Gc.cap; if (q) { mA.makeRotationY(-c.a); mA.scale(vB.set(q.l, 2.6, c.d.wid * .82)); mA.setPosition(c.x + ca * q.x, q.y, c.y + sa * q.x); put(pool, mA); }
+    const hd = c.d.mA && c.d.mA.hood; if (hd) { mA.makeRotationY(-c.a); mA.scale(vB.set(Math.min(14, c.d.len * .26), 2, c.d.wid * .8)); mA.setPosition(c.x + ca * hd[0], hd[1] + 1, c.y + sa * hd[0]); put(pool, mA); }
+    const t = Gt.cap; if (t) { const P = trailerAt(c), tc = Math.cos(P.a), ts = Math.sin(P.a); mA.makeRotationY(-P.a); mA.scale(vB.set(t.l, 2.6, A.tw * .82)); mA.setPosition(P.x + tc * t.x, t.y, P.y + ts * t.x); put(pool, mA); }
+  }
+  // test hooks (Playwright): the trailer's pose and angle
+  GAME.artTest = { ART, trailerAt: c => Object.assign({}, trailerAt(c)), circles: c => carCircles(c), inCar: (c, x, y) => inCar(c, x, y), open: (x, y, r) => !collideCircle({ x, y }, r), collisions: () => carCollisions(), bucket: () => bucketPeople(), snow: c => { const P = { n: 0, max: 9, m: { setMatrixAt() {} } }; artSnow(c, CV.geo[c.type], P); return P.n; } };
   /* ================= sound: realistic, synthesised at run time (no samples, no licences) ================= */
   // Game sounds go through the kit's K.master (silent on menus, when paused and when muted), via AU.sfxV (the SFX volume,
   // S.set.vSfx); ambience, music, the menu sound path and the volume settings live in 79-ambience.js. Each sound gets its own
@@ -8235,6 +8430,8 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
 .ww-hub svg{width:70%}
 .ww-res{min-height:1.3em;text-align:center;font:400 clamp(18px,3.4vh,26px)/1.2 var(--u-fh);color:var(--u-gold);-webkit-text-stroke:4px var(--u-ink);paint-order:stroke fill}
 .ww-res.pop{animation:uReveal .5s cubic-bezier(.3,1.8,.5,1)}
+.ww-res.gold{color:#fff3a6;text-shadow:0 0 12px #ffd23f}
+.ww-gold{animation:wwGold 1.4s ease-in-out infinite alternate}@keyframes wwGold{from{opacity:.82}to{opacity:1}}
 .ww-spin{min-width:min(280px,80vw);font-size:clamp(22px,3.6vh,28px)!important;padding:10px 28px!important;border-radius:var(--u-r3)!important;box-shadow:var(--u-sh2)!important}
 .ww-spin:disabled{background:var(--u-bg2)!important;color:var(--u-sub)!important;box-shadow:var(--u-sh1)!important}
 @media (orientation:landscape) and (max-height:560px){.ww-body{flex-direction:row;flex-wrap:wrap;gap:6px 24px}.ww-stage{width:min(64vh,300px);margin-top:20px}.ww-side{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:300px}}
@@ -8260,6 +8457,9 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
 .ws-buy{margin-top:auto;width:100%;padding:7px 6px;font-size:15px}
 .ws-tag{position:absolute;top:5px;right:6px;z-index:1;background:var(--u-ink);color:var(--u-gold);font:400 11px var(--u-fh);padding:2px 7px;border-radius:999px}
 .ws-tag.p{color:#d7b8ff}
+.ws-card.wheelg{border-color:#ffd23f;box-shadow:0 0 0 2px #14161c,0 0 14px 2px rgba(255,210,63,.55)}
+.ws-card.wheelg .ws-pic{background:linear-gradient(115deg,#ffb3b3,#ffd9a0,#fff3a6,#bff5c4,#b8e4ff,#dcc4ff)}
+.ws-tag.w{color:#14161c;background:linear-gradient(90deg,#ffd23f,#ff9a2a)}
 .ws-buy.gem.pri{background:var(--u-purple);color:#fff}.ws-buy.gem .ic{filter:drop-shadow(0 1px 0 rgba(0,0,0,.35))}
 `;
   const letters = w => [...w].map((c, i) => `<span class="wc-lt" style="--i:${i}">${c}</span>`).join('');
@@ -8454,10 +8654,11 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
   function renderShop() {
     const cards = [];
     // the cash guns in their order, then the mythic gem guns, cheapest first
-    if (shopTab === 'guns') for (const wp of WEAPONS.filter(w => !w.gems).concat(WEAPONS.filter(w => w.gems).sort((a, b) => a.gems - b.gems))) {
-      const own = S.owned.includes(wp.id), main = S.main === wp.id, shot = (wp.dmg || 0) * (wp.pellets || 1), myth = !!wp.gems;
-      const btnH = !own ? (myth ? gemBtn(wp.gems, 'gun:' + wp.id) : buyBtn(wp.price, 'gun:' + wp.id)) : main ? `<button class="u-btn ws-buy done">${IC('tick')} EQUIPPED</button>` : `<button class="u-btn ws-buy" data-a="main:${wp.id}">EQUIP</button>`;
-      cards.push(`<div class="ws-card${own ? ' own' : ''}${myth ? ' mythic' : wp.price >= 15000 ? ' gold' : ''}" data-k="gun:${wp.id}">${own ? '<span class="ws-tag">UNLIMITED AMMO</span>' : myth ? '<span class="ws-tag p">MYTHIC</span>' : ''}<div class="ws-pic g3"><canvas data-gun="${wp.id}" width="424" height="160"></canvas></div><div class="ws-name">${wp.name.toUpperCase()}</div><div class="ws-txt">${gunDesc(wp)}</div>${sbar('POWER', Math.sqrt(shot / 420))}${sbar('RATE', Math.sqrt(1 / wp.rate / 30))}${sbar('RANGE', wp.range / 1500)}${btnH}</div>`);
+    // (and last, the Death Wheel's prize: never for sale, shown locked until the wheel gives it)
+    if (shopTab === 'guns') for (const wp of WEAPONS.filter(w => !w.gems && !w.wheel).concat(WEAPONS.filter(w => w.gems).sort((a, b) => a.gems - b.gems), WEAPONS.filter(w => w.wheel))) {
+      const own = S.owned.includes(wp.id), main = S.main === wp.id, shot = (wp.dmg || 0) * (wp.pellets || 1), myth = !!wp.gems, wg = !!wp.wheel;
+      const btnH = !own ? (wg ? `<button class="u-btn ws-buy off">${IC('lock')} WHEEL ONLY</button>` : myth ? gemBtn(wp.gems, 'gun:' + wp.id) : buyBtn(wp.price, 'gun:' + wp.id)) : main ? `<button class="u-btn ws-buy done">${IC('tick')} EQUIPPED</button>` : `<button class="u-btn ws-buy" data-a="main:${wp.id}">EQUIP</button>`;
+      cards.push(`<div class="ws-card${own ? ' own' : ''}${wg ? ' wheelg' : myth ? ' mythic' : wp.price >= 15000 ? ' gold' : ''}" data-k="gun:${wp.id}">${own ? '<span class="ws-tag">UNLIMITED AMMO</span>' : wg ? '<span class="ws-tag w">DEATH WHEEL</span>' : myth ? '<span class="ws-tag p">MYTHIC</span>' : ''}<div class="ws-pic g3"><canvas data-gun="${wp.id}" width="424" height="160"></canvas></div><div class="ws-name">${wp.name.toUpperCase()}</div><div class="ws-txt">${gunDesc(wp)}</div>${sbar('POWER', Math.sqrt(shot / 420))}${sbar('RATE', Math.sqrt(1 / wp.rate / 30))}${sbar('RANGE', wp.range / 1500)}${btnH}</div>`);
     }
     else if (shopTab === 'up') for (const u of UPGRADES) {
       const lv = S.up[u.id] || 0, max = lv >= u.prices.length, pips = u.prices.map((_, k) => `<i class="${k < lv ? 'f' : ''}"></i>`).join('');
@@ -8476,7 +8677,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
       const n = S.items[it.id] || 0, fl = n >= ITEM_MAX, kit = !it.key;
       cards.push(`<div class="ws-card" data-k="item:${it.id}"><span class="ws-tag">${kit ? (it.start ? 'NEXT RUN' : 'AUTO') : 'BUTTON'}</span><div class="ws-pic o3"><canvas data-o3="${it.id}" data-ic="${it.ic}" width="${O3W}" height="${O3H}"></canvas></div><div class="ws-name">${it.name.toUpperCase()}</div><div class="ws-txt">${it.text}</div><div class="ws-txt g">You have ${n} / ${ITEM_MAX}</div>${fl ? `<button class="u-btn ws-buy done">FULL</button>` : buyBtn(it.price, 'item:' + it.id)}</div>`);
     }
-    const note = { guns: 'Guns are yours forever, with unlimited ammo. EQUIP picks the gun you start each run holding. The purple mythic guns cost Red Gems: you have ' + gemsNow().toLocaleString('en-US') + '.', up: 'Upgrades last forever, in both modes.', garage: 'Your ride is parked next to you when a run starts. Paint and mod it in My Cars. Rare cars are hidden in the districts. The purple mythic cars cost Red Gems: you have ' + gemsNow().toLocaleString('en-US') + '.', items: 'Items carry into your runs. Decoys go off with their key (or the button on touch); the rest of the kit works by itself.' }[shopTab];
+    const note = { guns: 'Guns are yours forever, with unlimited ammo. EQUIP picks the gun you start each run holding. The purple mythic guns cost Red Gems: you have ' + gemsNow().toLocaleString('en-US') + '. The golden one is only ever won on the Death Wheel.', up: 'Upgrades last forever, in both modes.', garage: 'Your ride is parked next to you when a run starts. Paint and mod it in My Cars. Rare cars are hidden in the districts. The purple mythic cars cost Red Gems: you have ' + gemsNow().toLocaleString('en-US') + '.', items: 'Items carry into your runs. Decoys go off with their key (or the button on touch); the rest of the kit works by itself.' }[shopTab];
     const cat = shopTab === 'garage' ? 'garage' : 'shop', hot = shopMsg && performance.now() - shopMsgT < 2500;
     shopEl.innerHTML = `<div class="u-in">${uiHead(cat, 'wsCash')}${uiTabs(cat, 's', shopTab)}
       <div class="u-msg${hot ? ' hot' : ''}">${esc(hot ? shopMsg : note)}</div>
@@ -8509,7 +8710,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     if (a === 'view') { const f = shopFrom; shopEl.hidden = true; SFX('ui'); openMeta(id, f, true); return; }
     if (a === 'tab') { shopTab = id; shopMsg = ''; SFX('ui'); renderShop(); shopEl.querySelector('.u-body').scrollTop = 0; return; }
     const body = shopEl.querySelector('.u-body'), top = body ? body.scrollTop : 0;
-    if (a === 'gun') { const w = WBY[id]; if (!S.owned.includes(id) && (w.gems ? spendGems(w.gems, id) : spend(w.price))) { S.owned.push(id); S.main = id; asMenu(() => track('buygun')); say(w.name + ' is yours forever, and equipped!'); shopReveal = 'gun:' + id; SFX('unlock'); K.chime(659, [0, 4, 7, 12]); } }
+    if (a === 'gun') { const w = WBY[id]; if (w && !w.wheel && !S.owned.includes(id) && (w.gems ? spendGems(w.gems, id) : spend(w.price))) { S.owned.push(id); S.main = id; asMenu(() => track('buygun')); say(w.name + ' is yours forever, and equipped!'); shopReveal = 'gun:' + id; SFX('unlock'); K.chime(659, [0, 4, 7, 12]); } }
     else if (a === 'main') { S.main = id; say(WBY[id].name + ' equipped'); K.sfx(900, .05, 'square', .04); }
     else if (a === 'up') { const u = UBY[id], lv = S.up[id] || 0; if (lv < u.prices.length && spend(u.prices[lv])) { S.up[id] = lv + 1; asMenu(() => track('buyup')); say(u.name + ' level ' + (lv + 1) + '!'); shopReveal = 'up:' + id; K.chime(659, [0, 4, 7, 12]); } }
     else if (a === 'car') { const g = VBY[id]; if (g && !g.rare && !(g.lvl && S.lvl < g.lvl) && !S.cars.includes(id) && (g.gems ? spendGems(g.gems, 'car:' + id) : spend(g.price))) { S.cars.push(id); S.ride = id; say('The ' + CARS[id].name + ' is in your garage'); shopReveal = 'car:' + id; SFX('unlock'); K.chime(659, [0, 4, 7, 12]); asMenu(() => achCheck()); } }
@@ -8530,7 +8731,14 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     { k: 'item', id: 'bribe', n: 1, w: 10, t: 'DECOY', c: '#2a0d10' },
     { k: 'gun', w: 4, t: 'FREE GUN', c: '#5a1fa0' },
     { k: 'cash', v: 10000, w: 3, t: 'JACKPOT', c: '#c9a227' },
+    // the super-rare slot: a thin golden sliver worth the Grim Fortune (10-data.js, wheel: true); w 1 of 96, so about
+    // 1 spin in 96. Already own it: the slot pays WHEEL_GUN_CASH instead
+    { k: 'wgun', id: 'fortune', w: 1, t: '', c: '#ffd23f', span: 13 },
   ];
+  const WHEEL_GUN_CASH = 25000;
+  // each slice's [centre, half width] in degrees clockwise from the top: the thin slots keep their span, the rest share
+  // what is left. The pin always stops inside the slice that was picked (spinWheel), so what you see is what you get
+  const WSPAN = (() => { const fix = WHEEL.reduce((n, q) => n + (q.span || 0), 0), rest = (360 - fix) / WHEEL.filter(q => !q.span).length; let a = -rest / 2; return WHEEL.map(q => { const w = q.span || rest, c = a + w / 2; a += w; return [c, w / 2]; }); })();
   const SKULL = `<svg viewBox="0 0 40 40"><path d="M20 3C10 3 4 10 4 18c0 5 3 9 6 10v6h20v-6c3-1 6-5 6-10 0-8-6-15-16-15z" fill="#efe6cc" stroke="#14161c" stroke-width="3"/><circle cx="13.5" cy="18" r="5" fill="#14161c"/><circle cx="26.5" cy="18" r="5" fill="#14161c"/><path d="M20 22l-3 5h6z" fill="#14161c"/><path d="M14 34v-4M18 34v-4M22 34v-4M26 34v-4" stroke="#14161c" stroke-width="2"/></svg>`;
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
   const wheelReady = () => !!S && S.wheel !== today();
@@ -8539,14 +8747,20 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
   function wheelBadge() { if (S && $id('wcTiles') && $id('sTitle') && !$id('sTitle').hidden) menuStats(); }
   setInterval(wheelBadge, 30000);
   function wheelSVG() {
-    const n = WHEEL.length, R0 = 100, out = [];
+    const R0 = 100, out = [`<defs><linearGradient id="wwRb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a6"/><stop offset=".35" stop-color="#ffd23f"/><stop offset=".7" stop-color="#ff9a2a"/><stop offset="1" stop-color="#b06bff"/></linearGradient><filter id="wwGl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`], top = [];
     WHEEL.forEach((q, i) => {
-      const a0 = (i / n) * TAU - Math.PI / 2 - Math.PI / n, a1 = a0 + TAU / n, x0 = 100 + Math.cos(a0) * R0, y0 = 100 + Math.sin(a0) * R0, x1 = 100 + Math.cos(a1) * R0, y1 = 100 + Math.sin(a1) * R0;
-      out.push(`<path d="M100 100 L${x0.toFixed(2)} ${y0.toFixed(2)} A${R0} ${R0} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z" fill="${q.c}" stroke="#14161c" stroke-width="2"/>`);
-      const am = (i / n) * 360;
+      const [cd, hw] = WSPAN[i], a0 = (cd - hw - 90) * Math.PI / 180, a1 = (cd + hw - 90) * Math.PI / 180, x0 = 100 + Math.cos(a0) * R0, y0 = 100 + Math.sin(a0) * R0, x1 = 100 + Math.cos(a1) * R0, y1 = 100 + Math.sin(a1) * R0;
+      const d = `M100 100 L${x0.toFixed(2)} ${y0.toFixed(2)} A${R0} ${R0} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z`;
+      if (q.k === 'wgun') {   // the golden sliver: drawn last so its glow sits over its neighbours, with a star at the rim
+        top.push(`<path class="ww-gold" d="${d}" fill="url(#wwRb)" stroke="#14161c" stroke-width="1.6" filter="url(#wwGl)"/><g transform="translate(100 100) rotate(${cd.toFixed(2)})"><path d="M0 -89 L2.6 -83.6 L8.4 -83 L4 -79 L5.2 -73.2 L0 -76.2 L-5.2 -73.2 L-4 -79 L-8.4 -83 L-2.6 -83.6Z" fill="#fff" stroke="#14161c" stroke-width="1.4"/><circle cx="0" cy="-60" r="2.2" fill="#14161c"/><circle cx="0" cy="-48" r="1.6" fill="#14161c"/></g>`);
+        return;
+      }
+      out.push(`<path d="${d}" fill="${q.c}" stroke="#14161c" stroke-width="2"/>`);
+      const am = cd;
       const label = q.k === 'death' ? `<g transform="translate(-9 -84) scale(.45)">${SKULL.replace(/<\/?svg[^>]*>/g, '')}</g>` : `<text x="0" y="-62" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="${q.t.length > 7 ? 10 : 12.5}" fill="${q.k === 'cash' && q.v >= 10000 ? '#14161c' : '#fff'}" stroke="#14161c" stroke-width="${q.v >= 10000 ? 0 : 2.6}" paint-order="stroke">${q.t}</text>`;
       out.push(`<g transform="translate(100 100) rotate(${am})">${label}${q.k === 'death' ? '<text x="0" y="-48" text-anchor="middle" font-family="Lilita One,sans-serif" font-size="10" fill="#ff3b3b" stroke="#14161c" stroke-width="2.4" paint-order="stroke">DEATH</text>' : ''}</g>`);
     });
+    out.push(...top);
     for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; out.push(`<circle cx="${(100 + Math.cos(a) * 94).toFixed(1)}" cy="${(100 + Math.sin(a) * 94).toFixed(1)}" r="2.2" fill="${i % 2 ? '#ffc531' : '#fff6c8'}"/>`); }
     return `<svg viewBox="0 0 200 200">${out.join('')}</svg>`;
   }
@@ -8557,7 +8771,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
       wheelEl = document.createElement('div'); wheelEl.id = 'wcWheel'; wheelEl.className = 'u-scrim u-ui'; wheelEl.hidden = true; document.body.appendChild(wheelEl);
       wheelEl.innerHTML = `<div class="u-in"><div class="u-head"><button class="u-back" id="wwX" aria-label="Back">${IC('back')}</button><span class="u-title" style="color:#ff5a5a">DEATH WHEEL</span>${cashPill('wwCash')}</div>
         <div class="ww-body"><div class="ww-stage"><div class="ww-pin">${PIN}</div><div class="ww-wheel" id="wwWheel">${wheelSVG()}</div><div class="ww-hub">${SKULL}</div></div>
-        <div class="ww-side"><div class="ww-sub">One free spin every day. Cash, a decoy, a free gun... or nothing at all.</div><div class="ww-res" id="wwRes"></div><button class="u-btn pri ww-spin" id="wwSpin">SPIN</button></div></div></div>`;
+        <div class="ww-side"><div class="ww-sub">One free spin every day. Cash, a decoy, a free gun... or nothing at all. Hit the thin golden slot to win the Grim Fortune, a gun no shop sells.</div><div class="ww-res" id="wwRes"></div><button class="u-btn pri ww-spin" id="wwSpin">SPIN</button></div></div></div>`;
       $id('wwSpin').onclick = spinWheel; $id('wwX').onclick = closeWheel;
     }
     // it opens over the home screen or over the Rewards page, and goes back to where it came from
@@ -8579,7 +8793,11 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     if (K.master && K.state !== 'play' && K.state !== 'over') K.master.gain.setTargetAtTime(0, K.ac.currentTime, .05);
     menuStats();
   }
-  function pickSlice() { let t = R() * WHEEL.reduce((n, q) => n + q.w, 0); for (let i = 0; i < WHEEL.length; i++) { t -= WHEEL[i].w; if (t <= 0) return i; } return 0; }
+  let wheelForce = -1;   // tests: the next spin lands on this slice (GAME.test.wheel)
+  function pickSlice() {
+    if (wheelForce >= 0) { const i = wheelForce; wheelForce = -1; return i; }
+    let t = R() * WHEEL.reduce((n, q) => n + q.w, 0); for (let i = 0; i < WHEEL.length; i++) { t -= WHEEL[i].w; if (t <= 0) return i; } return 0;
+  }
   // hand the prize over and say what it was
   function award(q) {
     if (q.k === 'cash') { S.cash += q.v; S.st.earned += q.v; return q.v >= 10000 ? 'JACKPOT! +' + money(q.v) : '+' + money(q.v); }
@@ -8589,6 +8807,11 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
       if (!left.length) { S.cash += 5000; S.st.earned += 5000; return 'You own them all: +' + money(5000); }
       const w = pick(left); S.owned.push(w.id); return 'FREE ' + w.name.toUpperCase() + '!';
     }
+    if (q.k === 'wgun') {
+      const w = WBY[q.id];
+      if (S.owned.includes(q.id)) { S.cash += WHEEL_GUN_CASH; S.st.earned += WHEEL_GUN_CASH; return 'GOLDEN SLOT! You own the ' + w.name + ': +' + money(WHEEL_GUN_CASH); }
+      S.owned.push(q.id); S.main = q.id; asMenu(() => track('buygun')); return 'GOLDEN SLOT! THE ' + w.name.toUpperCase() + ' IS YOURS!';
+    }
     S.st.deaths++; asMenu(() => achCheck());
     return 'DEATH... the wheel takes nothing but your hope';
   }
@@ -8596,18 +8819,18 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     if (spinning || !wheelReady()) return;
     spinning = true; const i = pickSlice(), q = WHEEL[i], c0 = S.cash, msg = award(q), paid = S.cash > c0; S.wheel = today(); persist();
     $id('wwRes').textContent = ''; $id('wwRes').className = 'ww-res'; spinState();
-    const n = WHEEL.length, cur = ((wheelRot % 360) + 360) % 360, target = (360 - i * 360 / n + rr(-.38, .38) * 360 / n + 360) % 360;
+    const n = WHEEL.length, cur = ((wheelRot % 360) + 360) % 360, target = (360 - WSPAN[i][0] + rr(-.76, .76) * WSPAN[i][1] + 720) % 360;
     wheelRot += 360 * 6 + ((target - cur + 360) % 360);
     const wh = $id('wwWheel'); wh.style.transform = `rotate(${wheelRot}deg)`;
     // tick as each slice passes the pin
     let last = -1; const tick = () => {
-      if (!spinning) return; const m = getComputedStyle(wh).transform; if (m && m !== 'none') { const v = m.split('(')[1].split(','), ang = (Math.atan2(+v[1], +v[0]) * 180 / Math.PI + 360) % 360, sl = Math.floor((ang + 180 / n) / (360 / n)); if (sl !== last) { last = sl; K.sfx(1100, .03, 'square', .05); } }
+      if (!spinning) return; const m = getComputedStyle(wh).transform; if (m && m !== 'none') { const v = m.split('(')[1].split(','), ang = (Math.atan2(+v[1], +v[0]) * 180 / Math.PI + 360) % 360, up = (360 - ang) % 360, sl = WSPAN.findIndex(([c, h]) => Math.abs(((up - c + 540) % 360) - 180) <= h); if (sl !== last) { last = sl; K.sfx(1100, .03, 'square', .05); } }
       requestAnimationFrame(tick);
     }; requestAnimationFrame(tick);
     setTimeout(() => {
       spinning = false; const r = $id('wwRes'); r.textContent = msg; r.className = 'ww-res pop';
       if (q.k === 'death') { K.sfx(140, .6, 'sawtooth', .1, -90); K.flash('#600', .5); }
-      else { K.chime(q.v >= 10000 || q.k === 'gun' ? 784 : 523, [0, 4, 7, 12, 16]); if (paid) { SFX('cash'); flyCoins(r, $id('wwCash'), 8); rollCash($id('wwCash'), 450); } else SFX('unlock'); }
+      else { K.chime(q.v >= 10000 || q.k === 'gun' || q.k === 'wgun' ? 784 : 523, [0, 4, 7, 12, 16]); if (q.k === 'wgun') { K.flash('#ffd23f', .35); r.classList.add('gold'); } if (paid) { SFX('cash'); flyCoins(r, $id('wwCash'), 8); rollCash($id('wwCash'), 450); } else SFX('unlock'); }
       spinState(); menuStats();
     }, 5300);
   }
@@ -8986,11 +9209,11 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
   Object.assign(GUNS, { peashot: [9, 3.4, 2.4], spudgun: [30, 6, 5.6], zipgun: [14, 4, 3.2], flaregun: [14, 5.4, 3.6], blunder: [30, 4, 3.4], lever: [36, 3.6, 3],
     burst: [28, 4.6, 3.4], ricochet: [28, 4.4, 3.4], flechette: [30, 4.4, 3.8], bloodlet: [13, 4.6, 3.2], cryo: [30, 5.4, 4], sticky: [26, 6.4, 5.6], seeker: [18, 5, 3.4],
     sawblade: [30, 6.8, 5], sunlance: [34, 5.6, 4.4], prism: [30, 6, 4.4], quake: [30, 8.4, 8], swarm: [32, 9, 9], wraith: [44, 4.4, 3.6], starfall: [32, 9, 9],
-    needler: [30, 5, 3.6], lantern: [38, 7, 5], banshee: [36, 5.6, 4.4], hydra: [32, 9, 9], singular: [32, 9, 9] });
+    needler: [30, 5, 3.6], lantern: [38, 7, 5], banshee: [36, 5.6, 4.4], hydra: [32, 9, 9], singular: [32, 9, 9], fortune: [34, 5.6, 4.4] });
   Object.assign(GUN2, { spudgun: [-14, 24, 10, 7, 6, '#d9dde2'], blunder: [22, 26.5, 8, 5, 5, '#c9a04a'], flaregun: [10, 27, 4, 5, 5, '#ff3b3b'], cryo: [10, 30.5, 10, 3, 3, '#9ff3ff'],
     sticky: [4, 26.5, 8, 9, 7, '#2a2c31'], sawblade: [-2, 31, 9, 9, 3, '#a9b0ba'], sunlance: [6, 26.5, 6, 6, 6, '#ffd84a'], prism: [16, 28, 8, 9, 5, '#c8f4ff'],
     quake: [22, 26.5, 8, 14, 12, '#55603a'], swarm: [26, 26.5, 6, 8, 8, '#a8302a'], wraith: [16, 30.5, 12, 3, 3, '#6dffd8'], starfall: [22, 26.5, 10, 10, 10, '#7f9bff'],
-    needler: [12, 27, 6, 3, 3, '#b6ff3a'], lantern: [10, 28, 7, 7, 7, '#9fdcff'], banshee: [26, 26.5, 6, 6, 6, '#d9c8ff'], hydra: [26, 26.5, 6, 8, 8, '#3fbf7a'], singular: [22, 26.5, 10, 10, 10, '#d08bff'] });
+    needler: [12, 27, 6, 3, 3, '#b6ff3a'], lantern: [10, 28, 7, 7, 7, '#9fdcff'], banshee: [26, 26.5, 6, 6, 6, '#d9c8ff'], hydra: [26, 26.5, 6, 8, 8, '#3fbf7a'], singular: [22, 26.5, 10, 10, 10, '#d08bff'], fortune: [-4, 26.5, 5, 7.5, 7.5, '#c4161e'] });
 
   /* ---------- the art (side view, the muzzle to the right: see GART in 80-hud.js for the part codes) ---------- */
   // a sawblade's teeth and a star, as polygons
@@ -9152,6 +9375,15 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
       ['r', -20, -16.6, 12, 4.4, 'K', 1.2], ['c', -9.4, -14.4, 1, '*#d08bff'], ['r', -2, -9, 8, 10, '#3a2a5a', 1.6],
       ['q', 17, -3.8, 11, '#3a2a5a', 2.6], ['c', 17, -3.8, 8.6, '*#d08bff'], ['c', 17, -3.8, 6.2, '*#4a1a8a'], ['c', 17, -3.8, 3.6, '#05030a'], ['c', 15.4, -5.4, .8, '*#ffffff'],
       ['p', [-17, 3.6, -12, 3.6, -10, 13, -15.5, 13], 'B'], ['s', -13.5, 3.6, 6.5, 4.5, 2], ['p', [-2, 1, 3, 1, 4, 10, 0, 10], 'B']],
+    // the Death Wheel's prize: black and gold, a bone skull on the stock and a little roulette wheel for a cylinder
+    fortune: [['p', [-34, -4, -20, -6, -18, 2, -22, 3, -32, 9, -34, 9], '#1a1410'], ['r', -35, -4.5, 2, 13.5, 'G', .6], ['l', -32, -2.6, -21, -4.4, 'G', .7],
+      ['c', -27, 2, 2.6, '#efe6cc'], ['c', -27.9, 1.6, .7, '#14161c'], ['c', -26.1, 1.6, .7, '#14161c'], ['r', -28, 4, 2, 1.2, '#efe6cc', .2],
+      ['r', -20, -8.6, 18, 11, 'G', 2], ['k', -17, -6.6, 7, 2], ['g', -19, -1.4, -12, 1.6, 4],
+      ['r', 0, -7.6, 30, 3.6, 'K', .8], ['r', 0, -3.6, 24, 2.6, '#1a1410', .6], ['r', 9, -8.2, 2, 4.8, 'G', .4], ['r', 20, -8.2, 2, 4.8, 'G', .4],
+      ['r', 29, -8.4, 3.6, 5.2, 'G', .8], ['c', 32.6, -5.8, .9, '*#ffe27a'],
+      ['q', -5, -3, 6.6, '#1a1410', 2], ['c', -5, -3, 5.4, '#c4161e'], ['c', -5, -6.4, 1, '*#ffe14a'], ['c', -1.6, -3, 1, '*#5aff7a'], ['c', -5, .4, 1, '*#4dc4ff'], ['c', -8.4, -3, 1, '*#ff4d4d'], ['c', -5, -3, 1.8, 'G'],
+      ['r', -15, -12, 8, 3, 'K', .8], ['r', -13.8, -11.2, 5.6, 1.4, '*#ffe14a', .4],
+      ['p', [-17, 2.4, -12, 2.4, -10, 12.5, -15.5, 12.5], '#1a1410'], ['s', -13.5, 2.4, 6.5, 4.5, 2], ['c', -13.4, 9, .8, 'G']],
   });
 
   /* ---------- their sounds: most use the baked gun families (GUNSND); the strange ones are played live (gun3Snd) ---------- */
@@ -9168,7 +9400,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     needler: { crack: .4, body: 5200, thump: 210, len: .03, tail: .25, g: .7 },
   });
   // the ones with a live layer: true = that is the whole sound, false = add it on top of the baked shot
-  const G3SND = { spudgun: 1, zipgun: 1, flaregun: 1, blunder: 1, lever: 1, ricochet: 1, cryo: 1, sticky: 1, seeker: 1, sawblade: 1, sunlance: 1, prism: 1, quake: 1, swarm: 1, wraith: 1, starfall: 1, needler: 1, lantern: 1, banshee: 1, hydra: 1, singular: 1 };
+  const G3SND = { spudgun: 1, zipgun: 1, flaregun: 1, blunder: 1, lever: 1, ricochet: 1, cryo: 1, sticky: 1, seeker: 1, sawblade: 1, sunlance: 1, prism: 1, quake: 1, swarm: 1, wraith: 1, starfall: 1, needler: 1, lantern: 1, banshee: 1, hydra: 1, singular: 1, fortune: 1 };
   function gun3Snd(id, x, y, t, j, byPlayer) {
     const tone = (o, ty, f0, f1, d, v, at, att) => auTone(ty, f0, f1, d, v, o, t + (at || 0), att), noise = (o, d, v, ft, f0, f1, at, q, br) => auNoise(d, v, ft, f0, f1, o, t + (at || 0), q, br);
     if (id === 'spudgun') { const o = auBus(x, y, .2, 1.4); if (!o) return true; noise(o, .05, .6, 'lowpass', 900, 200, 0, 1, true); tone(o, 'sine', 95 * j, 40, .22, .9); noise(o, .3, .25, 'bandpass', 500, 180, .01, 1.2); tone(o, 'triangle', 420 * j, 300, .05, .12, .01); return true; }
@@ -9186,6 +9418,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     if (id === 'banshee') { const o = auBus(x, y, .4, 2); if (!o) return true; noise(o, .08, .75, 'lowpass', 1500, 180, 0, 1, true); tone(o, 'sine', 70 * j, 32, .3, .8); tone(o, 'triangle', 760 * j, 1180, .42, .12, .02, .05); tone(o, 'sine', 520 * j, 900, .5, .09, .05, .08); return true; }
     if (id === 'hydra') { const o = auBus(x, y, .35, 1.8); if (!o) return true; noise(o, .4, .45, 'bandpass', 1200 * j, 3200, 0, 1.2); noise(o, .07, .55, 'lowpass', 800, 150, 0, 1, true); tone(o, 'sine', 150 * j, 60, .18, .45); tone(o, 'sawtooth', 330 * j, 180, .12, .06, .02); return true; }
     if (id === 'singular') { const o = auBus(x, y, .6, 3, 2000); if (!o) return true; tone(o, 'sine', 90 * j, 30, .9, .8, 0, .02); tone(o, 'sawtooth', 220 * j, 55, .7, .12, .02, .04); noise(o, .8, .35, 'bandpass', 300, 2400, 0, 2); tone(o, 'sine', 1200 * j, 200, .5, .06, .05); return true; }
+    if (id === 'fortune') { const o = auBus(x, y, .3, 1.6); if (!o) return true; noise(o, .03, .6, 'bandpass', 2600 * j, 1600, 0, 1.2); tone(o, 'sine', 140 * j, 55, .1, .55); tone(o, 'triangle', 880 * j, 1320, .09, .1, .01); auRing(1568 * j, [[1, 1], [1.5, .5], [2.01, .35]], .35, .06, o, t + .015); return true; }
     // a live layer on top of the baked shot
     if (!byPlayer) return false; const o = auBus(x, y, .1, 1); if (!o) return false;
     if (id === 'zipgun') { noise(o, .03, .2, 'bandpass', 1600, 1200, .05, 3); tone(o, 'triangle', 700 * j, 500, .06, .06, .04); }
@@ -10813,6 +11046,8 @@ font:400 28px/1.15 'Lilita One','Arial Black',sans-serif}#wcTurn small{font:700 
   addEventListener('blur', () => { keys.clear(); mouse.down = false; dropTouches(); });
 
   GAME.test = { perf: () => perfStats(), perfReset: () => perfReset(), perfOn: () => { PERF.on = true; }, sfx: (n, o) => SFX(n, o), gfxQ: q => gfxQuality(q), junk: () => city.dec && city.dec.junk, junkShot: (a, b, c, d, e, f) => junkShot(a, b, c, d, e, f), gun: (id, x, y, me) => gunShot(id, x === undefined ? GS.pl.x : x, y === undefined ? GS.pl.y : y, me !== false), au: () => ({ live: AU.live, st: AU.ctx ? AU.ctx.state : 'none', loops: !!auL, rpm: auL ? Math.round(auL.rpm) : 0 }), X: () => X, spawnCop: foot => spawnCop(foot), gfx: () => gfx, GS: () => GS, S: () => S, city: () => city, newRun, explode, spawnLaw, makeBoss, enterExit, switchWeapon, makeCar, makePerson, killPerson, hurt, addHeat, startRampage, respray, stepWorld, useItem, hurtPlayer, damageCar, driveCar, carHitsPeople, onKill, callRide, shopOpen: t => openShopUI(t), wheelOpen: () => openWheel(), wheelSpin: () => spinWheel(), toWorld, give: n => { S.cash += n; persist(); }, layout: () => { const L = touchLayout(), v = K.view, f = p => [(p[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (p[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; return { car: f(L.car), brake: f(L.brake), ride: f(L.ride), item: f(L.item), fire: f(L.homeR) }; }, firePos: () => { const L = touchLayout(), v = K.view; return [(L.homeR[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (L.homeR[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; } };
+  // the Death Wheel: force the next slice, roll the prize picker without the UI, read where the wheel stopped
+  GAME.test.wheel = { force: i => { wheelForce = i; }, pick: () => pickSlice(), list: () => WHEEL.map((q, i) => ({ i, k: q.k, t: q.t, w: q.w, id: q.id, mid: WSPAN[i][0], half: WSPAN[i][1] })), rot: () => wheelRot, ready: () => { S.wheel = ''; } };
   GAME.test.meta = () => ({ addXP, track, chRoll, achCheck, misStart, misAvail, misDef, ALLMISS, loadDistrict, metaRunEnd, raceTracks, CLOUD, MONET, ACH, COSM, DISTS, CARS, VEHX, levelOf, fest, applyRide, playerLook, notify, grant, stepTime, setSub: v => { SUB = v; }, queue: v => { QUEUED = v; }, race: v => { RACE_PICK = v; } });
   // crash tests: crash('update' | 'draw') breaks every frame, crash('once') throws in one frame only
   GAME.test.crash = k => { CRASH.test = k || ''; }; GAME.test.crashInfo = () => ({ n: CRASH.n, shown: CRASH.shown, upBad: CRASH.upBad, drBad: CRASH.drBad });
@@ -11130,8 +11365,10 @@ font:400 28px/1.15 'Lilita One','Arial Black',sans-serif}#wcTurn small{font:700 
   const HQ_MIS = [], HQ_MSBY = {};
   // built by 92-hq-core.js once 91c (land levels, ranks, categories) has loaded
   function hqMisData() {
-  // rew.gems below are the old amounts: they pay a quarter (at least 1): gems also buy the shop's mythic guns and are meant to be rare
-  const hqM = (id, kind, n, t, need, val, rew, o) => { if (rew && rew.gems) rew.gems = Math.max(1, Math.round(rew.gems / 4)); HQ_MIS.push(Object.assign({ id, kind, n, t, need, val, rew }, o)); };
+  // rew.gems below are the old amounts. Red Gems are scarce: an HQ achievement pays 1 (2 for the biggest, old 250+), an HQ
+  // mission a twentieth of the old amount, 1 to 3
+  const hqGemCut = (kind, g) => kind === 'achievement' ? (g >= 250 ? 2 : 1) : Math.max(1, Math.min(3, Math.round(g / 20)));
+  const hqM = (id, kind, n, t, need, val, rew, o) => { if (rew && rew.gems) rew.gems = hqGemCut(kind, rew.gems); HQ_MIS.push(Object.assign({ id, kind, n, t, need, val, rew }, o)); };
   // the guide after the intro
   [['g_furn', 'Make It Cosy', 'Place a piece of furniture', 'place_furniture', 1, 15], ['g_light', 'First Light', 'Place a light', 'place_lighting', 1, 15],
     ['g_plant', 'Green Thumb', 'Place 3 pieces of landscaping', 'place_landscaping', 3, 20], ['g_door', 'Come On In', 'Place a door', 'place_door', 1, 15],
@@ -11593,29 +11830,29 @@ font:400 28px/1.15 'Lilita One','Arial Black',sans-serif}#wcTurn small{font:700 
     const h = hqS(); n = Math.floor(+n); if (!h || !(n > 0) || h.gems < n) return false;
     h.gems -= n; h.gemSpent += n; HQK.dirty = true; hqSave(); hqEvent('spend', { n, why: why || '', total: h.gems }); return true;
   }
-  // the city's gem sources (one-line hooks in 72-meta.js and 73-season.js). Halved in the gem-gun update (gems also buy
-  // the shop's mythic guns now), then halved again (Red Gems are meant to be rare): about a quarter of the first
-  // amounts, and each still pays at least 1
+  // the city's gem sources (one-line hooks in 72-meta.js and 73-season.js). Cut again in the scarce-gems update: a
+  // typical 5-minute run now brings 1-3 Red Gems in all, so 60 gems is a lot. Achievements pay 1 (2 for the biggest),
+  // level ups 1-3, the rest small single digits; only the hard daily challenges pay (easy/medium ones pay cash and XP)
   function hqEarn(kind, a, b, c) {
     try {
       if (!S || K.bot && !(typeof MENU !== 'undefined' && MENU)) return 0;
       switch (kind) {
-        case 'lvl': return hqGemAdd(Math.max(1, Math.round((10 + Math.min(+a || 0, 90)) / 4)), 'level', 'lv:' + a);
-        case 'ach': return hqGemAdd(Math.max(2, Math.min(5, 2 + Math.round(Math.sqrt(+a.cash || 0) / 60))), 'achievement', 'ach:' + a.id);
-        case 'ch': return hqGemAdd(a.fi !== undefined ? 6 : a.d === 3 ? 18 : [3, 5, 8][a.d] || 3, 'challenge');
-        case 'mis': return a && b !== 'job' && c ? hqGemAdd(5, 'mission', 'ms:' + a.id) : hqGemAdd(b === 'job' ? 2 : 1, 'mission');
-        case 'col': return hqGemAdd(hqHas('col') ? 3 : 1, 'collectible', 'col:' + a);
-        case 'seacol': return hqGemAdd(1, 'collectible');
-        case 'secret': return hqGemAdd(6, 'secret', 'sec:' + a);
-        case 'dist': return hqGemAdd(6, 'district', 'dist:' + a);
-        case 'rec': return hqGemAdd(3, 'record', 'd:' + dayNum() + ':rec:' + a);
-        case 'sea': return hqGemAdd(10, 'season', 'sea:' + a);
+        case 'lvl': return hqGemAdd((+a || 0) >= 50 ? 3 : (+a || 0) >= 20 ? 2 : 1, 'level', 'lv:' + a);
+        case 'ach': return hqGemAdd((+a.cash || 0) >= 40000 ? 2 : 1, 'achievement', 'ach:' + a.id);
+        case 'ch': return a.fi !== undefined ? hqGemAdd(2, 'challenge') : a.d === 3 ? hqGemAdd(3, 'challenge') : a.d === 2 ? hqGemAdd(1, 'challenge') : 0;
+        case 'mis': return a && b !== 'job' && c ? hqGemAdd(2, 'mission', 'ms:' + a.id) : R() < .2 ? hqGemAdd(1, 'mission') : 0;
+        case 'col': return hqGemAdd(hqHas('col') ? 2 : 1, 'collectible', 'col:' + a);
+        case 'seacol': return R() < .5 ? hqGemAdd(1, 'collectible') : 0;
+        case 'secret': return hqGemAdd(3, 'secret', 'sec:' + a);
+        case 'dist': return hqGemAdd(2, 'district', 'dist:' + a);
+        case 'rec': return hqGemAdd(1, 'record', 'd:' + dayNum() + ':rec:' + a);
+        case 'sea': return hqGemAdd(3, 'season', 'sea:' + a);
       }
     } catch (e) { console.error('[HQ] earn', kind, e); }
     return 0;
   }
   // the old materials (LIFE's garden and gifts until it moves to gems): a few gems instead
-  function hqMatAdd(id, n, src) { n = Math.floor(+n); if (!(n > 0)) return 0; hqGemAdd(Math.max(1, Math.round(n / 12)), src === 'garden' || src === 'harvest' ? 'garden' : 'hq'); return n; }
+  function hqMatAdd(id, n, src) { n = Math.floor(+n); if (!(n > 0)) return 0; hqGemAdd(Math.max(1, Math.round(n / 40)), src === 'garden' || src === 'harvest' ? 'garden' : 'hq'); return n; }
 
   /* ---------- buying ---------- */
   const hqPrice = id => { const it = HQ_IBY[id]; return it ? it.gem || 0 : 0; };
@@ -12072,8 +12309,10 @@ font:400 28px/1.15 'Lilita One','Arial Black',sans-serif}#wcTurn small{font:700 
   }
 
   /* ================= in the city: Red Gem caches, a survivor to rescue, the residents' run bonuses =================
-     A normal 5-minute Zombie Town run finds about 3-5 caches of 1-2 gems (rarely 3, and once in a long while a big one of 5). */
-  const HQ_CACHE = { city: { first: 1, every: 60, max: 1 }, waves: { first: 0, every: 140, max: 1 }, amt: [1, 1, 1, 1, 1, 1, 1, 2, 2, 3], big: .008 };
+     Red Gems are scarce: the first cache turns up after a minute and a half or so, then one every 2-3 minutes at most (one at a
+     time), nearly always 1 gem (1 in 10 is 2, and once in a blue moon a big one of 3). A normal 5-minute Zombie Town run finds
+     about 1-2 of them. delay = seconds before the first, every = seconds between the rest. */
+  const HQ_CACHE = { city: { first: 0, delay: 95, every: 160, max: 1 }, waves: { first: 0, delay: 150, every: 220, max: 1 }, amt: [1, 1, 1, 1, 1, 1, 1, 1, 1, 2], big: .004, bigN: 3 };
   function hqRunStart() {
     const h = hqS(); GS.hqc = null; if (!h || K.bot) return;
     const c = GS.hqc = { t: 0, init: false, st: 3, ft: 2, want: null, sv: null, mt: 1, got: 0 };
@@ -12084,7 +12323,7 @@ font:400 28px/1.15 'Lilita One','Arial Black',sans-serif}#wcTurn small{font:700 
   }
   // a cache next to a building, on a lot or at a gas station, out of sight (near: close to you; a number: tests)
   function hqGemSpawn(near) {
-    const A = HQ_CACHE.amt; let v = R() < HQ_CACHE.big ? 5 : A[Math.floor(R() * A.length)]; if (hqHas('scav')) v++;
+    const A = HQ_CACHE.amt; let v = R() < HQ_CACHE.big ? HQ_CACHE.bigN : A[Math.floor(R() * A.length)]; if (hqHas('scav')) v++;
     const ok = (t, x, y) => t === LOT || t === GAS || ((t === WALK || t === PLAZA) && [[T, 0], [-T, 0], [0, T], [0, -T]].some(([dx, dy]) => tileAt(x + dx, y + dy) === BLD));
     let s = null;
     if (typeof near === 'number') { const me = GS.pl.car || GS.pl; s = [me.x + near, me.y + near * .3]; }
@@ -12097,8 +12336,8 @@ font:400 28px/1.15 'Lilita One','Arial Black',sans-serif}#wcTurn small{font:700 
   function hqCityPick(p) {
     if (K.bot) return; const v = Math.max(1, Math.floor(p.gem || p.v || 1));
     hqGemAdd(v, 'cache'); hqTrack('cache'); if (GS.hqc) GS.hqc.got += v;
-    GS.pops.push({ x: p.x, y: p.y - 10, s: '+' + v + ' RED GEM' + (v > 1 ? 'S' : ''), c: '#ff4d6d', t: 0, big: v >= 5 });
-    SFX(v >= 5 ? 'kaching' : 'coin');
+    GS.pops.push({ x: p.x, y: p.y - 10, s: '+' + v + ' RED GEM' + (v > 1 ? 'S' : ''), c: '#ff4d6d', t: 0, big: v >= HQ_CACHE.bigN });
+    SFX(v >= HQ_CACHE.bigN ? 'kaching' : 'coin');
   }
   // every frame of a real run (72-meta.js metaStep)
   function hqCityStep(dt) {
@@ -12117,7 +12356,7 @@ font:400 28px/1.15 'Lilita One','Arial Black',sans-serif}#wcTurn small{font:700 
     if (cfg) {
       let n = 0; for (const p of GS.pickups) if (p.k === 'mat') { n++; if (p.t > 5) p.t = 5; }   // caches stay until picked up or left far behind
       if ((c.ft -= dt) <= 0) { c.ft = 2; GS.pickups = GS.pickups.filter(p => p.k !== 'mat' || hyp(p.x - GS.cam.x, p.y - GS.cam.y) < 2600); }
-      if (c.first === undefined) { c.first = 1; for (let k = 0; k < cfg.first + (GS.gemX || 0); k++) if (hqGemSpawn()) n++; }
+      if (c.first === undefined) { c.first = 1; c.st = cfg.delay * rr(.8, 1.2) / (GS.gemX ? 1.3 : 1); for (let k = 0; k < cfg.first + (GS.gemX || 0); k++) if (hqGemSpawn()) n++; }
       if ((c.st -= dt) <= 0) { c.st = cfg.every * rr(.7, 1.3) / (GS.gemX ? 1.3 : 1); if (n < cfg.max + (GS.gemX || 0)) hqGemSpawn(); }   // gemX: the Gem Finder
     }
     // the survivor: turns up somewhere visible, waves, and is rescued the moment you reach them
@@ -17740,7 +17979,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   // record tiers: reaching one the first time pays its gems (lowBest games: at or under the number)
   const HQL_TIERS = { hoops: [10, 25, 40, 60, 85], arcade_zombie: [15, 40, 70, 110, 160], arcade_racer: [50, 150, 300, 500, 800], pinball: [2000, 6000, 12000, 25000, 50000],
     pool_solo: [30, 22, 16, 12, 9], pool_vs: [1, 3, 10, 25, 50], swim: [3, 6, 9, 12, 15], gym: [8, 14, 20, 26, 32] };
-  const HQL_TGEM = [1, 2, 3, 4, 6];   // halved twice with the other gem sources
+  const HQL_TGEM = [1, 1, 1, 1, 2];   // Red Gems are scarce: a gem a record tier (2 for the top one)
   function hqlTierPay(name, score, low) {
     const T = HQL_TIERS[name]; let n = 0, hit = -1; if (!T || !(score > 0)) return { n, hit };
     T.forEach((v, i) => { if (low ? score <= v : score >= v) { const g = hqlGem(HQL_TGEM[i], 'act:' + name + ':t' + i); if (g) { n += g; hit = i; } } });
@@ -18127,7 +18366,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     };
     function win(p) {
       const c = day(); c.won++; let txt;
-      const n = hqlGem(1, 'claw:' + c.d + ':' + c.won, 'arcade'); txt = n ? `+${n} Red Gem${n > 1 ? 's' : ''}` : 'A prize!'; hqlSnd(p.box ? 'win' : 'score');
+      const n = c.won === 1 ? hqlGem(1, 'claw:' + c.d + ':1', 'arcade') : 0;   // the first prize of the day pays a gem txt = n ? `+${n} Red Gem${n > 1 ? 's' : ''}` : 'A prize!'; hqlSnd(p.box ? 'win' : 'score');
       G.last = txt; hqlPop(G, 180, 200, 'YOU WON!', '#ffc531', true); hqlPop(G, 180, 240, txt, '#fff'); hqlXP(5); hqlTrack('arcade', 1, { id: 'claw_machine', score: 1 }); hqlSave();
       if (G.pr.length < 6) G.pr.push({ x: 140 + R() * 170, y: 100, r: 15, box: R() < .3, c: PC[Math.floor(R() * 8)], c2: PC[Math.floor(R() * 8)], vy: 0 });
     }
@@ -18355,7 +18594,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   const HQL_PLANTS = [{ id: 'herbs', n: 'Herbs', c: '#5fbf5a', grow: 300, gem: 1 }, { id: 'tomato', n: 'Tomatoes', c: '#e0453a', grow: 600, gem: 1 },
     { id: 'sunflower', n: 'Sunflowers', c: '#ffd23f', grow: 900, gem: 1, gh: 1 }, { id: 'cotton', n: 'Cotton', c: '#f4f4f4', grow: 1500, gem: 1, gh: 1 },
     { id: 'bamboo', n: 'Bamboo', c: '#8fd14f', grow: 2400, gem: 1, gh: 1 }, { id: 'glowshroom', n: 'Glow Shrooms', c: '#4dfcff', grow: 3600, gem: 1, gh: 2 }];
-  const HQL_HARV_DAY = 3;   // harvests a day that pay gems
+  const HQL_HARV_DAY = 1;   // harvests a day that pay gems (Red Gems are scarce)
   const hqlGH = () => { try { return typeof hqFacilities === 'function' ? hqFacilities('greenhouse').length : 0; } catch (e) { return 0; } };
   const hqlSlots = () => Math.min(10, 2 + hqlGH() * 4);
   const hqlGrowK = () => hqlRes().some(r => r.role === 'gardener') ? 2 : 1;
@@ -18397,7 +18636,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     let msg = '';
     const draw = () => {
       const n = hqlSlots(), gd = hqGarden(), fmtT = s => s >= 3600 ? Math.floor(s / 3600) + 'h ' + Math.floor(s % 3600 / 60) + 'm' : s >= 60 ? Math.floor(s / 60) + 'm ' + (s % 60) + 's' : s + 's';
-      let h = `<div class="hql-hint" style="margin:0 0 8px">${msg ? `<b style="color:#ffc531">${hqlE(msg)}</b>` : hqlGrowK() > 1 ? 'Your gardener makes everything grow twice as fast.' : `${n} planters${n < 10 ? ' · every greenhouse adds 4' : ''} · water up to three times to speed things up · ${Math.max(0, HQL_HARV_DAY - ((hqlA().harv || {}).d === hqlDay() ? hqlA().harv.n : 0))} gem harvests left today`}</div><div class="hql-grid">`;
+      let h = `<div class="hql-hint" style="margin:0 0 8px">${msg ? `<b style="color:#ffc531">${hqlE(msg)}</b>` : hqlGrowK() > 1 ? 'Your gardener makes everything grow twice as fast.' : `${n} planters${n < 10 ? ' · every greenhouse adds 4' : ''} · water up to three times to speed things up · ${((k) => k + ' gem harvest' + (k === 1 ? '' : 's'))(Math.max(0, HQL_HARV_DAY - ((hqlA().harv || {}).d === hqlDay() ? hqlA().harv.n : 0)))} left today`}</div><div class="hql-grid">`;
       for (let i = 0; i < n; i++) { const q = gd.find(z => z.slot === i), pl = q && HQL_PLANTS.find(z => z.id === q.plant);
         h += `<div class="hql-plot"><canvas width="240" height="220" data-pl="${i}"></canvas>`;
         if (!q) h += `<b>Empty planter</b><span>Pick a seed</span><div class="hql-seeds">${HQL_PLANTS.map((s, j) => { const lk = hqlPlantLock(s); return `<button class="u-btn${lk ? ' off' : ''}" data-plant="${i}:${s.id}" ${lk ? 'disabled' : ''} style="padding:5px 8px;font-size:13px"><span style="display:inline-block;width:10px;height:10px;border-radius:5px;background:${s.c};border:2px solid #0e1014"></span>${hqlE(s.n)}<small style="font:700 10px Nunito;color:#a3abb9">${lk ? lk + ' greenhouse' + (lk > 1 ? 's' : '') : fmtT(Math.round(s.grow / hqlGrowK()))}</small></button>`; }).join('')}</div>`;

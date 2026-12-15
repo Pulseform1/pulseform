@@ -5,7 +5,7 @@
      semi's trailer). d.mA tells the garage mods (carMod), the seasonal designs and the snow where the roof, the rear,
      the hood and the sides are. carIconX is the flat top-down picture; car3dDraw the shop's 3D picture of any car. */
   function carGeoX(d, type) {
-    const L = d.len, hw = d.wid / 2, P = new GB(), Tr = new GB(), O = new GB(), W = '#ffffff', PI = Math.PI;
+    const L = d.len, hw = d.wid / 2, W = '#ffffff', PI = Math.PI; let P = new GB(), Tr = new GB(), O = new GB(), art = null;
     const GL = '#2a3a4f', SH = '#6f93b8', DK = '#2a2d35', CH = '#c8ccd4', BK = '#16171c', HL = '#fff3b0', TL = '#d8402e', AM = '#ffb020', ST = '#3a3f4c';
     const pb = (x0, y0, z0, x1, y1, z1) => { P.box(x0, y0, z0, x1, y1, z1, W); O.box(x0, y0, z0, x1, y1, z1, W); };
     const tb = (x0, y0, z0, x1, y1, z1, c) => { Tr.box(x0, y0, z0, x1, y1, z1, c); };
@@ -273,31 +273,48 @@
         break;
       }
       case 'semi': {   // a big cab with stacks and tanks, pulling a long box trailer with a band in your colour
-        wheel(L / 2 - 9, 6.5, 4.5, '#d8dde6');
-        for (const x of [L / 2 - 41, L / 2 - 54, -L / 2 + 12, -L / 2 + 26]) wheel(x, 6.5, 6.2, '#d8dde6');
-        tb(-L / 2 + 2, 6, -hw * .55, L / 2 - 2, 11, hw * .55, DK);
-        pb(L / 2 - 13, 7, -hw + 2.5, L / 2 - .5, 22, hw - 2.5); pb(L / 2 - 34, 7, -hw + 1, L / 2 - 13, 40, hw - 1);
-        pb(L / 2 - 34, 40, -hw + 2, L / 2 - 24, 48, hw - 2); pg(new THREE.BoxGeometry(12.6, 1.4, 2 * hw - 4), M4(L / 2 - 19, 44, 0, 0, 0, -.68)); pb(L / 2 - 24, 40, -hw + 2, L / 2 - 20, 44.5, hw - 2);
-        pb(L / 2 - 18.5, 15, -hw, L / 2 - 2, 16.6, hw);                          // the front fenders
-        tb(L / 2 - .7, 8, -hw + 4, L / 2 + .6, 21, hw - 4, CH); for (let k = 0; k < 5; k++) tb(L / 2 + .4, 9.5 + k * 2.4, -hw + 4.5, L / 2 + .8, 10.3 + k * 2.4, hw - 4.5, DK);
-        winF(L / 2 - 13, 24, 37, hw - 2.5); winS(L / 2 - 24, L / 2 - 14.5, 25, 36.5, hw - 1);
-        sym(s => { tg(cyl(3.6, 3.6, 12, 12), M4(L / 2 - 26, 9.5, s * (hw - 1.6), 0, 0, PI / 2), CH); tg(cyl(1.3, 1.3, 30, 8), M4(L / 2 - 35.6, 30, s * (hw - 2.4)), CH); tg(cyl(1.4, 1.4, 2, 8), M4(L / 2 - 35.6, 45.5, s * (hw - 2.4)), BK); });
-        tb(L / 2 - 52, 11, -8, L / 2 - 36, 13, 8, BK);
-        tbo(-L / 2, 13, -hw, L / 2 - 38, 49, hw, '#e8e8ee');                    // the trailer
-        tb(-L / 2, 12, -hw - .25, L / 2 - 38, 14.4, hw + .25, '#8a8f99');
-        for (let x = -L / 2 + 10; x < L / 2 - 40; x += 10) tb(x - .4, 14.4, -hw - .15, x + .4, 49, hw + .15, '#c8ccd4');
-        pb(-L / 2 + 3, 36, -hw - .3, L / 2 - 41, 40, hw + .3); pb(-L / 2 + 3, 31, -hw - .3, L / 2 - 41, 32.6, hw + .3);
-        sym(s => tb(L / 2 - 50, 3, s * (hw - 4) - 1, L / 2 - 48, 13, s * (hw - 4) + 1, DK));
-        tb(-L / 2 - .3, 15, -.4, -L / 2 + .2, 48, .4, DK); tb(-L / 2 - 1.6, 4.5, -hw + 2, -L / 2 + 1.5, 6.5, hw - 2, '#8a8f99');
-        sym(s => tb(-L / 2 + 4, 3, s * (hw - 1) - 2.6, -L / 2 + 5, 11, s * (hw - 1) + 2.6, BK));
-        heads(L / 2, 17, hw * .6, 2.6, 2.6); tails(-L / 2, 16, hw * .8, 3, 2); sym(s => tb(L / 2 - 34, 48, s * 6 - 1.5, L / 2 - 31, 49.2, s * 6 + 1.5, AM));
-        roofY = 40; top = 49; cap = { x: -L * .14, l: L * .62, y: 50 }; A = { top: 48, tx: L / 2 - 29, tl: 9, rearY: 49, fx: L / 2 - 33, fy: 21, sz: hw - 1, hood: [L / 2 - 7, 22] };
+        // two parts that swing apart on the fifth wheel in town (77c-cars-art.js): the cab (Lc long, front at o + Lc / 2)
+        // and the trailer (Lt long, its middle at o). Built once as the whole rig (the shop, the HQ) and once each on its own.
+        const Lc = d.art ? d.art.cab : 62, Lt = d.art ? d.art.tl : 78;
+        const cab = o => { const F = o + Lc / 2;
+          wheel(F - 9, 6.5, 4.5, '#d8dde6'); for (const x of [F - 44, F - 56]) wheel(x, 6.5, 6.2, '#d8dde6');
+          tb(F - Lc + 1, 6, -hw * .55, F - 2, 11, hw * .55, DK);
+          pb(F - 13, 7, -hw + 2.5, F - .5, 22, hw - 2.5); pb(F - 34, 7, -hw + 1, F - 13, 40, hw - 1);
+          pb(F - 34, 40, -hw + 2, F - 24, 48, hw - 2); pg(new THREE.BoxGeometry(12.6, 1.4, 2 * hw - 4), M4(F - 19, 44, 0, 0, 0, -.68)); pb(F - 24, 40, -hw + 2, F - 20, 44.5, hw - 2);
+          pb(F - 18.5, 15, -hw, F - 2, 16.6, hw);                                 // the front fenders
+          tb(F - .7, 8, -hw + 4, F + .6, 21, hw - 4, CH); for (let k = 0; k < 5; k++) tb(F + .4, 9.5 + k * 2.4, -hw + 4.5, F + .8, 10.3 + k * 2.4, hw - 4.5, DK);
+          winF(F - 13, 24, 37, hw - 2.5); winS(F - 24, F - 14.5, 25, 36.5, hw - 1);
+          sym(s => { tg(cyl(3.6, 3.6, 12, 12), M4(F - 26, 9.5, s * (hw - 1.6), 0, 0, PI / 2), CH); tg(cyl(1.3, 1.3, 30, 8), M4(F - 35.6, 30, s * (hw - 2.4)), CH); tg(cyl(1.4, 1.4, 2, 8), M4(F - 35.6, 45.5, s * (hw - 2.4)), BK); });
+          tb(F - Lc + 1, 10.4, -9, F - 41, 11.6, 9, '#5a5e66'); tg(cyl(7, 7, 1.2, 16), M4(F - Lc / 2 + (d.art ? d.art.hitch : -23), 11.6, 0), BK);   // the deck and the fifth wheel
+          sym(s => tb(F - Lc - .5, 3, s * (hw - 1.5) - 2.4, F - Lc + .5, 11, s * (hw - 1.5) + 2.4, BK));   // mud flaps
+          heads(F, 17, hw * .6, 2.6, 2.6); sym(s => tb(F - 34, 48, s * 6 - 1.5, F - 31, 49.2, s * 6 + 1.5, AM));
+        };
+        const trl = o => { const B = o - Lt / 2, Fr = o + Lt / 2;
+          for (const x of [B + 12, B + 26]) wheel(x, 6.5, 6.2, '#d8dde6');
+          tb(B + 4, 6, -hw * .55, B + 34, 12, hw * .55, DK);
+          tbo(B, 13, -hw, Fr, 49, hw, '#e8e8ee');                                   // the box
+          tb(B, 12, -hw - .25, Fr, 14.4, hw + .25, '#8a8f99');
+          for (let x = B + 10; x < Fr - 2; x += 10) tb(x - .4, 14.4, -hw - .15, x + .4, 49, hw + .15, '#c8ccd4');
+          pb(B + 3, 36, -hw - .3, Fr - 3, 40, hw + .3); pb(B + 3, 31, -hw - .3, Fr - 3, 32.6, hw + .3);
+          sym(s => tb(Fr - 24, 3, s * (hw - 4) - 1, Fr - 22, 13, s * (hw - 4) + 1, DK));   // the landing legs
+          tb(B - .3, 15, -.4, B + .2, 48, .4, DK); tb(B - 1.6, 4.5, -hw + 2, B + 1.5, 6.5, hw - 2, '#8a8f99');
+          sym(s => tb(B + 4, 3, s * (hw - 1) - 2.6, B + 5, 11, s * (hw - 1) + 2.6, BK));
+          tails(B, 16, hw * .8, 3, 2);
+        };
+        cab(L / 2 - Lc / 2); trl(-L / 2 + Lt / 2);
+        if (d.art) {   // the two parts on their own, each round its own middle
+          const whole = [P, Tr, O], part = f => { P = new GB(); Tr = new GB(); O = new GB(); f(0); return { paint: P.build(), trim: Tr.build(), ol: O.build(), h: 49 }; };
+          art = { cab: part(cab), tr: part(trl) }; [P, Tr, O] = whole;
+          art.cab.mA = { top: 48, tx: Lc / 2 - 29, tl: 9, rearY: 49, fx: Lc / 2 - 33, fy: 21, sz: hw - 1, hood: [Lc / 2 - 7, 22] }; art.cab.cap = { x: Lc / 2 - 29, l: 9, y: 49 };
+          art.tr.mA = { top: 49, tx: 0, tl: Lt * .8, rearY: 49, fx: -Lt / 2 + 6, fy: 30, sz: hw, hood: [-Lt * .25, 49] }; art.tr.cap = { x: 0, l: Lt - 4, y: 50 };
+        }
+        roofY = 40; top = 49; cap = { x: -L / 2 + Lt / 2, l: Lt - 4, y: 50 }; A = { top: 48, tx: L / 2 - 29, tl: 9, rearY: 49, fx: L / 2 - 33, fy: 21, sz: hw - 1, hood: [L / 2 - 7, 22] };
         break;
       }
       default: return null;
     }
     d.mA = A;
-    return { paint: P.build(), trim: Tr.build(), ol: O.build(), roofY, h: top, lift: 0, cap };
+    return { paint: P.build(), trim: Tr.build(), ol: O.build(), roofY, h: top, lift: 0, cap, art };
   }
 
   /* ---------- the flat picture (the garage lists before the 3D one is ready, and when there is no 3D) ----------
@@ -322,7 +339,7 @@
       firetruck: () => { R(-L / 2, -hw, L / 2, hw, 'P', 3); g.fillStyle = '#d8dde6'; g.fillRect(-L / 2 - 4, -7, L - 1, 2); g.fillRect(-L / 2 - 4, 5, L - 1, 2); for (let x = -L / 2 - 1; x < L / 2 - 4; x += 6) g.fillRect(x - .5, -6, 1, 12); R(L / 2 - 12, -hw * .72, L / 2 - 6, hw * .72, '#ff2e3a', 1); },
       armored: () => { R(-L / 2, -hw, L / 2, hw, 'P', 2); R(L / 2 - 14, -hw + 1, L / 2, hw - 1, 'P', 2); R(-L / 2 + 16, -5, -L / 2 + 26, 5, '#3a3f4c', 1); R(L / 2 - 17, -hw + 3, L / 2 - 14, hw - 3, GLc, 1); },
       apc: () => { R(-L / 2, -hw, L / 2 - 6, hw, 'P', 2); R(L / 2 - 14, -hw + 6, L / 2, hw - 6, 'P', 2); R(L / 2 - 17, -hw, L / 2 - 6, hw, 'P', 1); g.fillStyle = '#3a3f4c'; g.beginPath(); g.arc(-6, -5, 4.4, 0, TAU); g.arc(-L / 2 + 14, 6, 3.6, 0, TAU); g.fill(); },
-      semi: () => { R(-L / 2, -hw, L / 2 - 38, hw, '#e8e8ee', 2); g.fillStyle = P; g.fillRect(-L / 2 + 3, -hw, L - 44, 2.5); g.fillRect(-L / 2 + 3, hw - 2.5, L - 44, 2.5); R(L / 2 - 34, -hw + 1, L / 2 - 13, hw - 1, 'P', 3); R(L / 2 - 13, -hw + 2.5, L / 2, hw - 2.5, 'P', 3); R(L / 2 - 16, -hw + 2.5, L / 2 - 13, hw - 2.5, GLc, 1); g.fillStyle = '#c8ccd4'; g.fillRect(L / 2 - 32, -hw - 1, 12, 2.6); g.fillRect(L / 2 - 32, hw - 1.6, 12, 2.6); },
+      semi: () => { R(-L / 2 + 54, -hw * .55, L / 2 - 30, hw * .55, '#2a2d35', 1); R(-L / 2, -hw, L / 2 - 50, hw, '#e8e8ee', 2); g.fillStyle = P; g.fillRect(-L / 2 + 3, -hw, L - 56, 2.5); g.fillRect(-L / 2 + 3, hw - 2.5, L - 56, 2.5); R(L / 2 - 34, -hw + 1, L / 2 - 13, hw - 1, 'P', 3); R(L / 2 - 13, -hw + 2.5, L / 2, hw - 2.5, 'P', 3); R(L / 2 - 16, -hw + 2.5, L / 2 - 13, hw - 2.5, GLc, 1); g.fillStyle = '#c8ccd4'; g.fillRect(L / 2 - 32, -hw - 1, 12, 2.6); g.fillRect(L / 2 - 32, hw - 1.6, 12, 2.6); },
     };
     if (!T[type]) return false; T[type](); return true;
   }
@@ -355,6 +372,8 @@
     const grp = new THREE.Group(), inner = new THREE.Group(); grp.add(inner);
     inner.add(new THREE.Mesh(G.paint, car3dMat('p', paint || d.cols[0])), new THREE.Mesh(G.trim, car3dMat('t', '')));
     if (d.gold) inner.children[0].material.emissive = new THREE.Color('#3a2a00');
+    // the tow truck's wreck and the tractor's wagon come along, straight behind (the semi's trailer is in its own model)
+    const At = d.art && G.art && G.art.tr; if (At && At.tint) { const t = new THREE.Group(); t.position.x = d.art.hitch - d.art.pin; t.add(new THREE.Mesh(At.paint, car3dMat('p', At.tint === 'tcol' ? '#7a5a3a' : At.tint)), new THREE.Mesh(At.trim, car3dMat('t', ''))); inner.add(t); }
     // a 3/4 view from the front left and a little above: the nose toward you and to the right, the roof showing
     inner.rotation.y = -.62; grp.rotation.x = .42;
     return g3Shoot(grp, [], C3W, C3H, .92);

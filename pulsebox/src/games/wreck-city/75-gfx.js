@@ -263,7 +263,7 @@
     X.cityG.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map && o.material.map !== X.glowTex) o.material.map.dispose(); });
     for (const [, e] of X.ground) { X.scene.remove(e.mesh); e.tex.dispose(); e.mesh.material.dispose(); } X.ground.clear(); for (const e of X.gPool || []) { e.tex.dispose(); e.mesh.material.dispose(); } X.gPool = [];
     for (const [, e] of X.stainM) { X.scene.remove(e.mesh); e.tex.dispose(); e.mesh.material.dispose(); } X.stainM.clear();
-    for (const [c, v] of CV.vis) X.scene.remove(v.g); CV.vis.clear();
+    for (const [c, v] of CV.vis) { X.scene.remove(v.g); artDrop(v); } CV.vis.clear();
     buildStatic(); cityMarkers(); X.atmos = null;
   }
   function addBuilding(gb, b) {

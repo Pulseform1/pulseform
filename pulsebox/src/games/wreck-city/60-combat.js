@@ -158,7 +158,7 @@
       const r = GS.rockets[i]; r.t += dt; if (r.home) gun3Steer(r, dt); const sp = 950, dx = Math.cos(r.a), dy = Math.sin(r.a);
       const nx = r.x + dx * sp * dt, ny = r.y + dy * sp * dt; let boom = r.t > 1.3 || tileAt(nx, ny) === BLD;
       if (!boom) pedsNear(nx, ny, 20, p => { boom = true; });
-      if (!boom) for (const c of GS.cars) if (c !== r.src.car && hyp(c.x - nx, c.y - ny) < c.d.len / 2) { boom = true; break; }
+      if (!boom) for (const c of GS.cars) if (c !== r.src.car && inCar(c, nx, ny)) { boom = true; break; }
       if (!boom) for (const o of nearbyProps(nx, ny, 30)) if (!o.dead && o.solid && hyp(o.x - nx, o.y - ny) < o.r + 4) boom = true;
       r.x = nx; r.y = ny; if (R() < (r.w === 'launcher' ? .35 : .9)) GS.smoke.push({ x: r.x - dx * 14, y: r.y - dy * 14, r: 5, t: 0, T: .6 });
       if (boom) {
@@ -181,7 +181,7 @@
       if (tileAt(f.x, f.y) === BLD || f.t > f.T) { GS.flames.splice(i, 1); continue; }
       const r = 8 + f.t * 40;
       pedsNear(f.x, f.y, r, p => { if (f.hit.has(p)) return; f.hit.add(p); p.burn = Math.max(p.burn, 4.5); p.burnBy = GS.pl; hurt(p, WBY.flamer.dmg, { how: 'burn', a: Math.atan2(f.vy, f.vx), src: GS.pl, weapon: 'flamer' }); });
-      for (const c of GS.cars) if (c !== GS.pl.car && !f.hit.has(c) && hyp(c.x - f.x, c.y - f.y) < c.d.len / 2) { f.hit.add(c); damageCar(c, 4, GS.pl); }
+      for (const c of GS.cars) if (c !== GS.pl.car && !f.hit.has(c) && inCar(c, f.x, f.y)) { f.hit.add(c); damageCar(c, 4, GS.pl); }
       for (const o of nearbyProps(f.x, f.y, 30)) if (!o.dead && o.k === 'barrel' && hyp(o.x - f.x, o.y - f.y) < o.r + r) propHit(o, 6, GS.pl);
     }
     for (let i = GS.pending.length - 1; i >= 0; i--) { const q = GS.pending[i]; q.t -= dt; if (q.t <= 0) { GS.pending.splice(i, 1); q.f(); } }

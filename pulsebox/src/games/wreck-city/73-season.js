@@ -466,7 +466,8 @@
     // snow on the roofs and bonnets of cars nobody has moved
     if (b === 'winter' && k) for (const c of GS.cars) {
       if (c.dead || !near(c.x, c.y, 0)) continue; if (Math.abs(c.v || 0) > 30 || c.driver || c === GS.pl.car) c.seaMoved = true; if (c.seaMoved) continue;
-      const G = CV.geo[c.type]; if (!G || c.d.buggy || c.d.hover || G.cap === false) continue; const ca = Math.cos(c.a), sa = Math.sin(c.a);
+      const G = CV.geo[c.type]; if (G && G.art && c.d.art) { artSnow(c, G, P0.cap); continue; }   // a rig: its cab and its trailer (77c-cars-art.js)
+      if (!G || c.d.buggy || c.d.hover || G.cap === false) continue; const ca = Math.cos(c.a), sa = Math.sin(c.a);
       const q = G.cap, ql = q ? q.l : c.d.len * (c.d.box ? .6 : .42), qx = q ? q.x : -(c.d.box ? c.d.len * .18 : c.d.len * .08), qy = q ? q.y : G.h + 1.2;   // q: a big-garage car's own roof (77b-cars-x.js)
       mA.makeRotationY(-c.a); mA.scale(vB.set(ql, 2.6, c.d.wid * .82)); mA.setPosition(c.x + ca * qx, qy, c.y + sa * qx); put(P0.cap, mA);
       const hd = c.d.mA && c.d.mA.hood, hx = hd ? hd[0] : c.d.len * .34;
