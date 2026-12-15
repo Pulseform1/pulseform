@@ -95,7 +95,7 @@ export async function makeShots(renderer, tl) {
       courtPlay(lt, { z: 0.6 });
       G.update(t, { cheer: 0.2, ball: gymBall(V(Math.sin(lt * 0.9) * 3 - 1, 0.35 + Math.abs(Math.sin(lt * 7)) * 0.6, 0.6), lt * 8), net: [0, 0] });
       const wD = wordAt(sh, "h1", /^day/i, 0.6);
-      label(BHEAD.clone().add(V(0, 0.55, 0)), "NATE", (lt - 0.35) / 0.5, "#ffb02e", 84);
+      if (lt < wD - 0.05) label(BHEAD.clone().add(V(0, 0.55, 0)), "NATE", (lt - 0.35) / 0.5, "#ffb02e", 84);   // NATE hands over to DAY 1
       stamp("DAY 1", W * 0.5, H * 0.2, (lt - wD) / 0.4, "#ffffff", 150);
       return R0({ capY: H * 0.8, post: dofTo(p0, 0.0007, 0.006) });
     },
