@@ -266,12 +266,12 @@ export function makeCart({ handle = "#e8322b", body = "#c9ced6", ghost = false }
   add(box(Wd * 0.8, 0.012, L * 0.8, wire, 0, 0.12, 0));
   const wheels = []; for (const s of [-1, 1]) for (const z of [-L / 2 + 0.05, L / 2 - 0.05]) { const w = add(mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.04, 16), blk, s * Wd * 0.4, 0.06, z)); w.rotation.z = Math.PI / 2; wheels.push(w); }
   // the handle (the game draws it in the cart's trim colour) and the back rail the rider stands on
-  const hd = add(mesh(new THREE.CylinderGeometry(0.025, 0.025, Wd * 1.02, 12), red, 0, H1 + 0.1, L / 2 + 0.1)); hd.rotation.z = Math.PI / 2;
-  for (const s of [-1, 1]) add(box(0.02, 0.14, 0.12, wire, s * Wd * 0.47, H1 + 0.04, L / 2 + 0.05)).rotation.x = -0.6;
+  const hd = add(mesh(new THREE.CylinderGeometry(0.025, 0.025, Wd * 1.02, 12), red, 0, H1 - 0.02, L / 2 + 0.1)); hd.rotation.z = Math.PI / 2;
+  for (const s of [-1, 1]) add(box(0.02, 0.14, 0.12, wire, s * Wd * 0.47, H1 - 0.04, L / 2 + 0.05)).rotation.x = -0.6;
   add(box(Wd * 0.7, 0.03, 0.12, wire, 0, 0.16, L / 2 + 0.1));   // the rail
   const flame = new THREE.Group(); flame.position.set(0, 0.2, L / 2 + 0.05); g.add(flame); flame.visible = false;
   for (const sx of [-0.24, 0.24]) for (const [r, l, c] of [[0.075, 0.42, "#ff7a1a"], [0.045, 0.26, "#ffe680"]]) { const f = new THREE.Mesh(new THREE.ConeGeometry(r, l, 12), glow(c)); f.rotation.x = Math.PI / 2; f.position.set(sx, 0, l / 2); f.userData.noInk = true; flame.add(f); }
-  g.userData = { wheels, flame, rail: V(0, 0.18, L / 2 + 0.12), handleY: H1 + 0.1, L };
+  g.userData = { wheels, flame, rail: V(0, 0.18, L / 2 + 0.12), handleY: H1 - 0.02, L };
   return g;
 }
 

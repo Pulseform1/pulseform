@@ -32,7 +32,7 @@ const ZIGGY = { ...BIG, h: 0.96, headR: 0.29, bw: 0.42, bh: 0.34, top: "#2dbd6e"
   hat: "none", hair: "spiky", hairC: "#e0a040", freckles: true, brows: "#8a5a20" };
 // the game's own rider (playerLook(): a red hoodie, a dark cap), the same for everyone who plays on this computer
 const AV = { ...BIG, h: 1.2, headR: 0.28, bw: 0.46, bh: 0.46, top: "#e8322b", bottom: "#2a3a5a", split: 0.32, pattern: "hoodie", patC: "#b3211b", shirt: "#e8322b", belt: "#2a2020",
-  hat: "cap", hatC: "#1a1522", band: "#ffd23f", hair: "curly", hairC: "#3b2616", brows: "#2a1a10" };
+  hat: "cap", hatC: "#1a1522", band: "#ffd23f", hair: "curly", hairC: "#3b2616", brows: "#2a1a10", backHair: "full" };
 
 // ------------------------------------------------------------------ the race (metres along the aisle; see trackAt)
 // The lap is folded onto the 3D aisle: s = 0 is the CHECKOUT line, the cans are the first thing on every lap (segment
@@ -429,8 +429,8 @@ export async function makeShots(renderer, tl) {
       seatAt(nora, SEAT_N, { dir: -1, expr: press ? "grin" : "determined", sweat: press ? 0 : 1, armA: [1.3, 0.8], armB: [1.3, 0.8], look: [-0.5, -0.15] });
       P(wes, { pos: V(-0.4, 0, -1.9), dir: -1, expr: "shock", armA: [2.2, 1.6], armB: [2.2, 1.6] }); P(ziggy, { pos: V(0.1, 0, -1.3), dir: -1, expr: "surprised", armA: [2.6, 0.2], armB: [2.6, 0.2] });
       if (!press) kit.sweat(head(nora).add(V(-0.2, 0.1, 0)), lt, 1);
-      boostBtn(W - 210, H * 0.42, 0.34, clamp((lt - 0.2) / 0.3));
-      label(V(0, 0, 0), "", 0); spaceKey(W / 2, H * 0.62, press ? 1 : 0, clamp((lt - 0.4) / 0.3));
+      boostBtn(W - 160, H * 0.69, 0.34, clamp((lt - 0.2) / 0.3), 104);
+      label(V(0, 0, 0), "", 0); spaceKey(W / 2 - 120, H * 0.66, press ? 1 : 0, clamp((lt - 0.4) / 0.3));
       liveBug(lt);
       draw((g) => { g.save(); g.font = `400 52px ${FB}`; g.textAlign = "left"; g.textBaseline = "middle"; g.fillStyle = "#1a1522"; rr(g, 48, 86, 420, 90, 18); g.fill(); g.fillStyle = "#ffffff"; rr(g, 54, 92, 408, 78, 14); g.fill(); g.fillStyle = "#1a1522"; g.fillText("SLOW-MO", 84, 134); g.restore(); });
       if (press) flash(0.4 * (1 - (lt - go) / 0.25));
@@ -503,14 +503,21 @@ export async function makeShots(renderer, tl) {
     wash(lt, sh, t) {
       const cam = use(D), Dd = sh.dur, k = ease(clamp(lt / Dd)), dr = wordAt(sh, "s18", /^drying/i, 0.4), wn = wordAt(sh, "s18", /^what/i, 0.75); room(t, { noSpoon: true });
       const wp = V(1.72, 0, -4.0); aimC(cam, V(lerp(1.85, 1.8, k), lerp(1.62, 1.55, k), lerp(-1.05, -1.3, k)), V(1.74, 0.98, -4.1), 52);
-      const phase = lt < dr ? 0 : lt < wn ? 1 : 2, arm = phase === 2 ? [2.9, 0.1] : phase === 1 ? [1.4 + 0.3 * Math.sin(lt * 14), 1.1] : [1.2 + 0.2 * Math.sin(lt * 16), 0.9];
-      P(wes, { pos: wp, dir: 1, expr: phase === 2 ? "laugh" : "happy", armB: arm, armA: phase === 1 ? [1.3 + 0.3 * Math.sin(lt * 14 + 2), 1.0] : [1.1, 0.8], bounce: phase === 2 ? Math.abs(Math.sin(lt * 6)) * 0.05 : 0, props: phase === 1 ? { A: "hanky" } : {} });
-      const h = handW(wes, wp, 1, arm, 1); D.heldSpoon.visible = true; D.heldSpoon.position.copy(h).add(V(0, 0.06, 0)); faceCam(D.heldSpoon); D.heldSpoon.rotateZ(phase === 2 ? 0 : -0.6);
+      const phase = lt < dr ? 0 : lt < wn ? 1 : 2, arm = phase === 2 ? [2.9, 0.1] : phase === 1 ? [2.1, 0.45] : [2.0 + 0.12 * Math.sin(lt * 16), 0.5];
+      P(wes, { pos: wp, dir: 1, expr: phase === 2 ? "laugh" : "happy", armB: arm, armA: phase === 1 ? [1.3 + 0.3 * Math.sin(lt * 14 + 2), 1.0] : [1.1, 0.8], bounce: phase === 2 ? Math.abs(Math.sin(lt * 6)) * 0.05 : 0, props: {} });
+      const armA2 = phase === 1 ? [1.3 + 0.3 * Math.sin(lt * 14 + 2), 1.0] : [1.1, 0.8];
+      cam.updateMatrixWorld(); const h = handW(wes, wp, 1, arm, 1), hA = handW(wes, wp, 1, armA2, -1); D.heldSpoon.visible = false;
+      // the spoon (and the tea towel) drawn big over his hands: silver, dark outline, so it reads against the wall
+      const [sx0, sy0] = kit.toScreen(h), sx = Math.min(sx0, W - 120), [tx, ty] = kit.toScreen(hA), sy = Math.max(sy0, H * 0.26 + 300), rot = phase === 2 ? -0.06 : phase === 1 ? -0.12 : -0.1 + 0.1 * Math.sin(lt * 16);
+      const spoonD = (g) => { g.save(); g.translate(sx, sy); g.rotate(rot); g.scale(1.5, 1.5); g.lineJoin = "round"; const gr = g.createLinearGradient(-40, -190, 40, 0); gr.addColorStop(0, "#ffffff"); gr.addColorStop(0.5, "#c9d2dc"); gr.addColorStop(1, "#8e9aa8"); g.fillStyle = gr; g.strokeStyle = "#1a1522"; g.lineWidth = 9;
+        g.beginPath(); g.roundRect(-11, -112, 22, 132, 11); g.fill(); g.stroke(); g.beginPath(); g.ellipse(0, -150, 36, 50, 0, 0, TAU); g.fill(); g.stroke(); g.fillStyle = "rgba(255,255,255,.85)"; g.beginPath(); g.ellipse(-12, -162, 9, 20, -0.3, 0, TAU); g.fill(); g.restore(); };
+      const towelD = (g) => { g.save(); g.translate(sx, sy); g.rotate(rot); g.scale(1.5, 1.5); g.translate(0, -96 + 14 * Math.sin(lt * 18)); g.rotate(0.15 * Math.sin(lt * 14)); g.scale(0.62, 0.62); g.lineJoin = "round"; g.fillStyle = "#ffffff"; g.strokeStyle = "#1a1522"; g.lineWidth = 8; g.beginPath(); g.moveTo(-60, -30); g.quadraticCurveTo(0, -48, 62, -28); g.lineTo(56, 70); g.quadraticCurveTo(0, 84, -54, 72); g.closePath(); g.fill(); g.save(); g.clip(); g.fillStyle = "#e8322b"; for (const yy of [8, 36]) g.fillRect(-80, yy, 160, 12); g.restore(); g.stroke(); g.restore(); };
       // soap bubbles round the sink while he washes
       D.parts.clear(); if (phase === 0) for (let i = 0; i < 40; i++) { const a = ((lt * 0.5 + hsh(i, 1)) % 1); D.parts.add(D.SINK.clone().add(V((hsh(i, 2) - 0.5) * 0.5, -0.05 + a * 0.6, (hsh(i, 3) - 0.5) * 0.3 + 0.1)), C3("#e8f6ff"), 1); } D.parts.done();
       P(nora, { pos: V(1.12, 0, -4.05), dir: 1, expr: "laugh", armA: [1.6, 1.3 + Math.abs(Math.sin(lt * 14)) * 0.5], armB: [1.6, 1.3 + Math.abs(Math.sin(lt * 14)) * 0.5] });
       P(ziggy, { pos: V(2.32, 0, -4.0), dir: -1, expr: "laugh", armA: [2.6, 0.2], armB: [2.6, 0.2], bounce: Math.abs(Math.sin(lt * 8)) * 0.1 });
-      if (phase === 2) { kit.sparkle(D.heldSpoon.position.clone(), lt, 1, 160); kit.confetti(lt - wn, 1); }
+      if (phase === 2) kit.confetti(lt - wn, 1);
+      draw((g) => { spoonD(g); if (phase === 1) towelD(g); });
       liveBug(lt);
       if (phase === 2) chip("WHAT A NIGHT!", "#e8322b", (lt - wn) / 0.3, W / 2, H * 0.2, 80);
       return R0({ capY: H * 0.82 });

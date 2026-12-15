@@ -227,7 +227,8 @@ export function makeFolk(spec, { res = 1, shadow = true, castScale = 1, wm = 1.3
     if (S.hair === "spiky") { g.fillStyle = S.hairC; g.strokeStyle = INK; g.lineWidth = lw * 0.8; g.beginPath(); for (let i = 0; i <= 8; i++) { const a = Math.PI * (0.86 - i * 0.09), r = i % 2 ? 1.24 : 0.96; const x = Math.cos(a) * hr * r, y = Math.sin(a) * hr * r + hr * 0.04; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.fill(); g.stroke(); }
     if (p.back) {   // seen from behind: the hair (or a plain head) and no face
       g.save(); circlePath(g, 0, 0, hr, W, 11); g.clip();
-      if (S.hair && S.hair !== "none") { g.fillStyle = S.hairC; g.beginPath(); g.moveTo(-hr * 1.2, -hr * 0.35); g.quadraticCurveTo(0, -hr * 0.1, hr * 1.2, -hr * 0.35); g.lineTo(hr * 1.2, hr * 1.3); g.lineTo(-hr * 1.2, hr * 1.3); g.closePath(); g.fill(); }
+      if (S.hair && S.hair !== "none" && S.backHair === "full") { g.fillStyle = S.hairC; g.fillRect(-hr * 1.3, -hr * 1.3, hr * 2.6, hr * 2.6); }   // (LIVE CALL) opt-in: hair all the way down to the neck
+      else if (S.hair && S.hair !== "none") { g.fillStyle = S.hairC; g.beginPath(); g.moveTo(-hr * 1.2, -hr * 0.35); g.quadraticCurveTo(0, -hr * 0.1, hr * 1.2, -hr * 0.35); g.lineTo(hr * 1.2, hr * 1.3); g.lineTo(-hr * 1.2, hr * 1.3); g.closePath(); g.fill(); }
       
       g.restore();
     }

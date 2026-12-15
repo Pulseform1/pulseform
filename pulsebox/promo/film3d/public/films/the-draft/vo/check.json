@@ -111,13 +111,13 @@
  },
  "s10": {
   "note": "clean",
-  "lit": 0.98,
+  "lit": 0.972,
   "extra": [],
-  "wp": 0.68,
-  "rate": 2.88,
-  "sim": 0.922,
-  "pesq": 4.09,
-  "heard": "the game season matchd the real one three straight losses"
+  "wp": 0.48,
+  "rate": 2.93,
+  "sim": 0.89,
+  "pesq": 3.72,
+  "heard": "his legends team three straight losses two"
  },
  "s11": {
   "note": "clean",
@@ -180,16 +180,14 @@
   "heard": "game seven dead center is finals m v p"
  },
  "s17": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.762,
-  "extra": [
-   "go y"
-  ],
-  "wp": 0.48,
-  "rate": 1.63,
-  "sim": 0.862,
-  "pesq": 3.93,
-  "heard": "go y finals m b p"
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.77,
+  "rate": 2.42,
+  "sim": 0.867,
+  "pesq": 3.78,
+  "heard": "nailed it finals m v p"
  },
  "s18": {
   "note": "clean",
