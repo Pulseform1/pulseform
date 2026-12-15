@@ -23,7 +23,8 @@
     { n: 'green', soft: .9, hp: 6, col: '#4d6b4a', val: 2, weak: 1 }, { n: 'lamp', soft: 1.4, hp: 1, col: '#ffe9a8', val: 2, weak: 1 },
     { n: 'rust', soft: .75, hp: 10, col: '#7a4f35', val: 3 }, { n: 'darkwood', soft: 1.2, hp: 3, col: '#5d4630', val: 1, weak: 1 },
     { n: 'snow', soft: .7, hp: 6, ter: 1, col: '#e6ecf0' }, { n: 'ice', soft: 1.3, hp: 3, col: '#b9dde8', val: 2, weak: 1, glass: 1 }, { n: 'sandstone', soft: .55, hp: 12, ter: 1, col: '#c48a52' }, { n: 'pine', soft: 1.6, hp: 1, col: '#2e5238', val: 0, weak: 1 },
-    { n: 'redwood', soft: 1.25, hp: 3, col: '#93402f', val: 1, weak: 1 }, { n: 'log', soft: 1.1, hp: 4, col: '#6b4a2e', val: 1, weak: 1 }, { n: 'snowpack', soft: 1.4, hp: 2, col: '#e9eef2', val: 0, weak: 1 }];
+    { n: 'redwood', soft: 1.25, hp: 3, col: '#93402f', val: 1, weak: 1 }, { n: 'log', soft: 1.1, hp: 4, col: '#6b4a2e', val: 1, weak: 1 }, { n: 'snowpack', soft: 1.4, hp: 2, col: '#e9eef2', val: 0, weak: 1 },
+    { n: 'scorched', soft: .6, hp: 8, ter: 1, col: '#3d342c' }];
   const TER = MAT.map(m => !!(m && m.ter));
   let W = null, HM = null, LM = null, worldSeed = 0, worldEdits = 0, worldMap = 'rust';
   const MAPS = { rust: { n: 'Rustbay', d: 'A harbour town on an island' }, frost: { n: 'Frostpine', d: 'A snowy lumber valley and a frozen lake' }, sun: { n: 'Sunstone Quarry', d: 'A desert mine, a canyon and a frontier town' } };
@@ -70,47 +71,57 @@
     const gone = pc27(mask) - pc27(nm), m = W[i]; out.chip += gone; out.cval += (MAT[m].val | 0) * gone / 27; if (out.chips.length < 1200) out.chips.push(i, m, gone); subSet(i, x, y, z, nm); markDirty(x, y, z);
   }
   // a blast's edge passes through this block: only the small blocks inside the blast go
-  function carveSub(i, x, y, z, cx, cy, cz, rr, out) {
-    const mask = SUB.size && SUB.has(i) ? SUB.get(i) : FULL, r2 = rr * rr; let nm = mask;
-    for (let k = 0; k < 27; k++) { if (!((nm >> k) & 1)) continue; const ex = x + (k % 3 + .5) / 3 - cx, ez = z + (((k / 3) | 0) % 3 + .5) / 3 - cz, ey = y + (((k / 9) | 0) + .5) / 3 - cy; if (ex * ex + ey * ey + ez * ez <= r2) nm &= ~(1 << k); }
+  function carveSub(i, x, y, z, cx, cy, cz, rr, out, vs) {
+    const mask = SUB.size && SUB.has(i) ? SUB.get(i) : FULL, r2 = rr * rr; let nm = mask; vs = vs || 1;
+    for (let k = 0; k < 27; k++) { if (!((nm >> k) & 1)) continue; const ex = x + (k % 3 + .5) / 3 - cx, ez = z + (((k / 3) | 0) % 3 + .5) / 3 - cz; let ey = y + (((k / 9) | 0) + .5) / 3 - cy; if (ey < 0) ey *= vs; if (ex * ex + ey * ey + ez * ez <= r2) nm &= ~(1 << k); }
     // a nick of only a few small blocks off a whole block is not worth the extra faces: the block stays whole
     if (nm !== mask && !(mask === FULL && pc27(nm) >= 24)) subApply(i, x, y, z, mask, nm, out);
   }
   /* ----- crashing through: what it takes to smash one block with a vehicle. Weak things go cheaply, concrete and metal
      cost a lot, steel, rock and the ground never give ----- */
   const RAMC = MAT.map(m => !m ? 1e9 : m.ter ? -1 : m.n === 'steel' || m.soft <= 0 ? 1e9 : m.hp * (m.weak ? .6 : 1.2)), RAMQ = [];
+  // what a tank pays: it is heavy enough to tear metal for less, and to force its way through steel
+  const RAMH = MAT.map(m => !m ? 1e9 : m.ter ? -1 : m.soft <= 0 ? 1e9 : m.n === 'steel' ? m.hp * .7 : m.hp * (m.weak ? .5 : .45));
   // a box in front of a vehicle (metres): from (x, z) forward along (dx, dz) for len, hw to each side, from height y to y1.
   // Blocks go nearest first while the energy E lasts. With out null nothing changes (a dry run: what would it cost?).
   // Returns the energy spent, how many blocks, and how far in something stopped it (-1: nothing did)
   // slope: how much the bottom of the box rises per metre forward, so a ramp or stairs a vehicle can climb are not a wall
-  function ramBox(x, y, z, dx, dz, hw, y1, len, E, out, slope) { slope = slope || 0;
+  function ramBox(x, y, z, dx, dz, hw, y1, len, E, out, slope, hv) { slope = slope || 0; const RC = hv ? RAMH : RAMC;
     const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; const rx = -dz, rz = dx, ex = Math.abs(dx) * len + Math.abs(rx) * hw * 2, ez = Math.abs(dz) * len + Math.abs(rz) * hw * 2;
     const mx = x + dx * len / 2, mz = z + dz * len / 2, x0 = Math.max(0, Math.floor((mx - ex / 2 - .5) / BS)), x1 = Math.min(NX - 1, Math.floor((mx + ex / 2 + .5) / BS)), z0 = Math.max(0, Math.floor((mz - ez / 2 - .5) / BS)), z1 = Math.min(NZ - 1, Math.floor((mz + ez / 2 + .5) / BS)), y0c = Math.max(1, Math.floor(y / BS)), y1c = Math.min(NY - 1, Math.floor(y1 / BS));
     const Q = RAMQ; Q.length = 0;
-    for (let cy = y0c; cy <= y1c; cy++) for (let cz = z0; cz <= z1; cz++) { const base = NX * (cz + NZ * cy); for (let cx = x0; cx <= x1; cx++) { const m = W[base + cx]; if (!m) continue; if (RAMC[m] < 0) continue; const px = (cx + .5) * BS - x, pz = (cz + .5) * BS - z, a = px * dx + pz * dz, sd = px * rx + pz * rz;
+    for (let cy = y0c; cy <= y1c; cy++) for (let cz = z0; cz <= z1; cz++) { const base = NX * (cz + NZ * cy); for (let cx = x0; cx <= x1; cx++) { const m = W[base + cx]; if (!m) continue; if (RC[m] < 0) continue; const px = (cx + .5) * BS - x, pz = (cz + .5) * BS - z, a = px * dx + pz * dz, sd = px * rx + pz * rz;
       if (a < -.36 || a > len + .36 || Math.abs(sd) > hw + .36) continue; Q.push(a, base + cx, cx, cy, cz); } }
     // nearest first, the same order on every screen
     const ord = []; for (let k = 0; k < Q.length; k += 5) ord.push(k); ord.sort((p, q) => Q[p] - Q[q] || Q[p + 1] - Q[q + 1]);
-    let spent = 0, n = 0, block = -1;
+    let spent = 0, n = 0, block = -1, first = -1;
     for (const k of ord) { const a = Q[k], i = Q[k + 1], cx = Q[k + 2], cy = Q[k + 3], cz = Q[k + 4], m = W[i]; if (!m) continue;
       const mask = SUB.size && SUB.has(i) ? SUB.get(i) : FULL; let nm = mask;
       for (let q = 0; q < 27; q++) { if (!((nm >> q) & 1)) continue; const px = cx * BS + (q % 3 + .5) * S3 - x, py = cy * BS + (((q / 9) | 0) + .5) * S3, pz = cz * BS + (((q / 3) | 0) % 3 + .5) * S3 - z, qa = px * dx + pz * dz, qs = px * rx + pz * rz;
         if (qa >= 0 && qa <= len && Math.abs(qs) <= hw && py >= y + slope * qa && py <= y1) nm &= ~(1 << q); }
-      if (nm === mask) continue; const c = RAMC[m] * (pc27(mask) - pc27(nm)) / 27;
+      if (nm === mask) continue; const c = RC[m] * (pc27(mask) - pc27(nm)) / 27;
       if (c >= 1e8) { block = Math.max(0, a); break; } if (c > E - spent) { block = Math.max(0, a); break; }
-      spent += c; n++; if (out) { if (mask === FULL && nm === 0) rmCell(i, cx, cy, cz, out); else subApply(i, cx, cy, cz, mask, nm, out); } }
-    return { spent, n, block };
+      spent += c; n++; if (first < 0) first = Math.max(0, a); if (out) { if (mask === FULL && nm === 0) rmCell(i, cx, cy, cz, out); else subApply(i, cx, cy, cz, mask, nm, out); } }
+    return { spent, n, block, first };
   }
+  // the ground gives way in a shallow bowl (half as deep as it is wide), and what is left around it is scorched and strewn with dirt
+  const CRV = 2.1, BURNT = MAT.findIndex(m => m && m.n === 'scorched'), DIRT = MAT.findIndex(m => m && m.n === 'dirt'), CRUST = MAT.map(m => !!(m && m.ter && m.soft > 0));
   function blast(cx, cy, cz, r, weak, out) {
     const R = r * 1.6, x0 = Math.max(0, Math.floor(cx - R)), x1 = Math.min(NX - 1, Math.ceil(cx + R)), y0 = Math.max(1, Math.floor(cy - R)), y1 = Math.min(NY - 1, Math.ceil(cy + R)), z0 = Math.max(0, Math.floor(cz - R)), z1 = Math.min(NZ - 1, Math.ceil(cz + R));
     for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) { const dy = y + .5 - cy, dz = z + .5 - cz, base = x0 + NX * (z + NZ * y);
-      for (let x = x0; x <= x1; x++) { const m = W[base + x - x0]; if (!m) continue; const M = MAT[m]; if ((weak && !M.weak) || (M.ter && !digOk(x, y, z))) continue; const rr = r * M.soft; if (rr <= 0) continue; const dx = x + .5 - cx, d2 = dx * dx + dy * dy + dz * dz;
-        if (d2 >= (rr + .87) * (rr + .87)) continue; const d = Math.sqrt(d2); if (d + .87 <= rr) rmCell(base + x - x0, x, y, z, out); else carveSub(base + x - x0, x, y, z, cx, cy, cz, rr, out); } }
+      for (let x = x0; x <= x1; x++) { const m = W[base + x - x0]; if (!m) continue; const M = MAT[m]; if (weak && !M.weak) continue; const rr = r * M.soft; if (rr <= 0) continue; const vs = M.ter && dy < 0 ? CRV : 1, ey = dy * vs, dx = x + .5 - cx, d2 = dx * dx + ey * ey + dz * dz;
+        if (M.ter && !digOk(x, y, z)) continue;
+        if (d2 >= (rr + .87) * (rr + .87)) continue; const d = Math.sqrt(d2); if (d + .87 <= rr) rmCell(base + x - x0, x, y, z, out); else carveSub(base + x - x0, x, y, z, cx, cy, cz, rr, out, vs); } }
+    if (weak || BURNT < 0) return;
+    for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) { const dy = y + .5 - cy, dz = z + .5 - cz, base = x0 + NX * (z + NZ * y);
+      for (let x = x0; x <= x1; x++) { const i = base + x - x0, m = W[i]; if (!CRUST[m] || m === BURNT) continue; const up = W[i + NX * NZ]; if (up && !(SUB.size && SUB.has(i + NX * NZ))) continue;
+        const rr = r * MAT[m].soft, ey = dy < 0 ? dy * CRV : dy, dx = x + .5 - cx, d2 = dx * dx + ey * ey + dz * dz; if (d2 >= (rr + 2.4) * (rr + 2.4)) continue;
+        const nm2 = d2 < (rr + 1.1) * (rr + 1.1) ? BURNT : m === DIRT ? 0 : DIRT; if (nm2) { W[i] = nm2; markDirty(x, y, z); } } }
   }
   function applyEdit(e) {
     const out = { n: 0, val: 0, rem: [], fuel: [], isl: [], cells: [], hit: 0, fall: 0, chip: 0, cval: 0, chips: [] }; worldEdits++;
     if (e[0] === 's') blast(e[1] / BS, e[2] / BS, e[3] / BS, e[4] / BS, e[5] === 1 || e[5] === 3, out);
-    else if (e[0] === 'v') ramBox(e[1], e[2], e[3], e[4], e[5], e[6], e[7], e[8], e[9], out, e[10] || 0);
+    else if (e[0] === 'v') ramBox(e[1], e[2], e[3], e[4], e[5], e[6], e[7], e[8], e[9], out, e[10] || 0, e[11] === 1 ? 1 : 0);
     else if (e[0] === 'c') { const ax = e[1] / BS, ay = e[2] / BS, az = e[3] / BS, bx = e[4] / BS, by = e[5] / BS, bz = e[6] / BS, r = e[7] / BS, len = Math.hypot(bx - ax, by - ay, bz - az), n = Math.max(1, Math.ceil(len / Math.max(.6, r * .7)));
       for (let k = 0; k <= n; k++) { const t = k / n; blast(ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t, r, 0, out); } }
     // a bullet chips small blocks off outward from where it hit, more the softer the block; ground is three times as tough

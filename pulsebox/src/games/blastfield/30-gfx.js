@@ -5,7 +5,7 @@
   const lowEnd = () => isTouch() || (navigator.hardwareConcurrency || 4) <= 4 || (navigator.deviceMemory || 8) <= 4;
   /* ----- the texture sheet: sixteen 256 px tiles painted by code, one for each material, each tile repeats cleanly ----- */
   // which tile a material shows on its sides, its top and its underside
-  const TX = [26, 22, 23, 24, 25, 27, 28, 29], TS = [0, 1, 2, 16, 17, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 0].concat(TX, [36, 33, 34, 35, 38, 39, 32]), TT = [0, 1, 2, 3, 4, 18, 19, 19, 8, 20, 10, 20, 12, 13, 14, 21, 0].concat(TX, [32, 33, 37, 35, 38, 29, 32]), TB = [0, 1, 2, 0, 17, 18, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 0].concat(TX, [0, 33, 34, 35, 38, 29, 32]);
+  const TX = [26, 22, 23, 24, 25, 27, 28, 29], TS = [0, 1, 2, 16, 17, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 0].concat(TX, [36, 33, 34, 35, 38, 39, 32, 30]), TT = [0, 1, 2, 3, 4, 18, 19, 19, 8, 20, 10, 20, 12, 13, 14, 21, 0].concat(TX, [32, 33, 37, 35, 38, 29, 32, 30]), TB = [0, 1, 2, 0, 17, 18, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 0].concat(TX, [0, 33, 34, 35, 38, 29, 32, 30]);
   function paintTiles() {
     // every tile is 32 x 32 flat squares, eight little cubes to a block (6 cm each), each cube lit on two edges and
     // shaded on the other two so it reads as a solid. Patterns are drawn cube by cube and wrap at the tile's edge.
@@ -61,6 +61,8 @@
     const planks = c => grid((set, get, mul) => { for (let p = 0; p < 4; p++) { const base = dk(hx(c), 1 + (R() - .5) * .18), st = tone(8, .06); for (let x = 0; x < 8; x++) for (let y = 0; y < N; y++) set(x + p * 8, y, dk(j(base, .02), st[x] * (x === 0 ? .7 : x === 1 ? 1.06 : 1))); } for (let i = 0; i < 20; i++) { const x = ri(0, 31), y = ri(0, 31); set(x, y, mx2(get(x, y), '#e6ddd0', .35)); } });
     tiles[38] = draw(planks('#93402f'));
     tiles[39] = draw(grid((set, get, mul) => { fill(set, (x, y) => { const r = y % 4; return dk(j(pk(['#6b4a2e', '#654428', '#72502f']), .03), r === 0 ? .66 : r === 1 ? 1.08 : r === 3 ? .86 : 1); }); for (let i = 0; i < 6; i++) { const x = ri(0, 31), y = ri(0, 7) * 4 + 1; mul(x, y, .65); mul(x + 1, y, .75); mul(x, y + 1, .75); } }));
+    // scorched earth at the bottom of a crater: dark soil, grey ash and a few clods of the dirt underneath
+    tiles[30] = draw(grid((set, get, mul) => { fill(set, () => j(pk(['#3d342c', '#362e27', '#433930', '#3a3029']), .05)); for (let i = 0; i < 46; i++) set(ri(0, 31), ri(0, 31), j(pk(['#5c5650', '#6a645d', '#4f4943']), .05)); for (let i = 0; i < 10; i++) { const x = ri(0, 31), y = ri(0, 31), c = j('#6e5640', .06); set(x, y, c); set(x + 1, y, dk(c, .85)); } walk(mul, 4, 10, .78); }));
     for (let i = 0; i < 40; i++) if (!tiles[i]) tiles[i] = tiles[7];
     const A = document.createElement('canvas'); A.width = 2048; A.height = 1280; const ag = A.getContext('2d'); ag.imageSmoothingEnabled = false;
     for (let i = 0; i < 40; i++) { const cx = (i % 8) * 256, cy = (i >> 3) * 256; ag.save(); ag.beginPath(); ag.rect(cx, cy, 256, 256); ag.clip(); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) ag.drawImage(tiles[i], cx + 16 + dx * 224, cy + 16 + dy * 224, 224, 224); ag.restore(); }
@@ -419,8 +421,8 @@
   function fxRing(x, y, z, r) { let m = X.rings.find(b => b.t <= 0); if (!m) { if (X.rings.length > 6) return; m = { mesh: new THREE.Mesh(X.gRing, new THREE.MeshBasicMaterial({ color: '#ffe9b0', transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })), t: 0 }; m.mesh.rotation.x = -Math.PI / 2; X.scene.add(m.mesh); X.rings.push(m); } m.mesh.position.set(x, y, z); m.r = r; m.t = m.max = .45; m.mesh.visible = true; }
   // an explosion in stages: a white-hot flash, a fireball that rolls up into dark smoke, burning streamers flung out
   // trailing smoke, a ground ring of dust, a few late pops, sparks and embers, and a column of smoke that hangs about
-  FX.boom = (x, y, z, r, own) => { if (!X) return; const c = X.camera.position, dist = Math.hypot(x - c.x, y - c.y, z - c.z), near = cl(1 - dist / (40 + r * 22), 0, 1), q = LITE ? .5 : 1, gy = topAt(x, z, y + 1), low = y < gy + r;
-    fxBall(x, y, z, r * .55, '#fff6dc', .12); fxBall(x, y, z, r * 1.3, '#ff6a12', .42); fxBall(x, y + r * .15, z, r * .85, '#ffd24a', .26); if (r >= 2.5) fxBall(x, y, z, r * 2.3, '#ffb070', .1);
+  FX.boom = (x, y, z, r, own) => { if (!X) return; if (r > 5) r = 5 + (r - 5) * .55; const c = X.camera.position, dist = Math.hypot(x - c.x, y - c.y, z - c.z), near = cl(1 - dist / (40 + r * 22), 0, 1), q = LITE ? .5 : 1, gy = topAt(x, z, y + 1), low = y < gy + r;
+    fxBall(x, y, z, r * .55, '#fff6dc', .12); fxBall(x, y, z, r * 1.3, '#ff6a12', .42); fxBall(x, y + r * .15, z, r * .85, '#ffd24a', .26); if (r >= 2.5) fxBall(x, y, z, r * 1.9, '#ffb070', .1);
     if (low) fxRing(x, gy + .15, z, r * 2.1);
     X.flash.position.set(x, y + 1, z); X.flash.intensity = 4 + r * 1.4; X.flash.distance = 24 + r * 14; X.flashT = .35;
     // the rolling fireball
@@ -516,6 +518,45 @@
     if (!objs.length) return null; VR.set(VT.set(ox, oy, oz), new THREE.Vector3(dx, dy, dz)); VR.far = max; const hit = VR.intersectObjects(objs, true)[0]; if (!hit) return null;
     let o = hit.object; while (o.parent && !objs.includes(o)) o = o.parent; const v = ids[objs.indexOf(o)]; return v ? { v, x: hit.point.x, y: hit.point.y, z: hit.point.z, d: hit.distance } : null; };
   FX.vehBoom = v => { if (!X) return; FX.boom(v.x, v.y + 1, v.z, 6.5); for (let k = 0; k < (LITE ? 24 : 60); k++) debris(v.x + rs(1.5), v.y + 1 + rs(1), v.z + rs(1.5), rs(9), 3 + Math.random() * 9, rs(9), .08 + Math.random() * .2, k % 2 ? 10 : 9, 6); };
+  FX.spark = (x, y, z, n) => { if (!X) return; for (let k = 0; k < (LITE ? n : n * 2); k++) puff(3, x, y, z, rs(5), 1 + Math.random() * 3, rs(5), .25 + Math.random() * .2); };
+  /* ----- an aircraft breaking up, the way Teardown does it: where it strikes, it crumples; a wing, the tail or a rotor
+     tears off as a piece of its own (the very cubes it was made of) and tumbles away; each engine that blows takes its
+     wing with it, and the last blast in the middle breaks the body in two. [B, T, N]: half the body's width (a wing is
+     what is further out), where the tail starts and where the nose ends, in model units (front is -z) ----- */
+  const AIRB = { jet: [.95, 2.6, -3.9], ijet: [1.0, 3.3, -4.6], bjet: [1.2, 3.8, -4.0], ajet: [1.6, 4.6, -4.6], prop: [.8, 2.8, -3.3], airliner: [2.1, 9.5, -12], heli: [1.15, 2.0, -2.0], sheli: [.95, 1.4, -1.5], hheli: [1.35, 4.3, -3.5] };
+  function tearOff(v, part, vel, spin) { const m = X.vm.get(v.id); if (!m || (m.torn && m.torn[part])) return null; (m.torn = m.torn || {})[part] = 1;
+    const me = m.g.children.find(o => o.isMesh && o.geometry.userData.vox); if (!me) return null; const vx = me.geometry.userData.vox, ab = AIRB[v.vt] || AIRB[v.k] || [1, 3, -3], vs = vx.vs;
+    if (!me.userData.V) { me.userData.V = vx.V.slice(); me.userData.sl = (me.geometry.userData.slabs || []).slice(); } const V = me.userData.V;
+    const inP = (x, z) => part === 'wl' ? x < -ab[0] : part === 'wr' ? x > ab[0] : part === 'tail' ? z > ab[1] : z < ab[2];
+    let i0 = 1e9, i1 = -1, j0 = 1e9, j1 = -1, k0 = 1e9, k1 = -1, n = 0;
+    for (let k = 0; k < vx.nz; k++) { const z = vx.z0 + (k + .5) * vs; if ((part === 'tail' && z <= ab[1]) || (part === 'nose' && z >= ab[2])) continue;
+      for (let i = 0; i < vx.nx; i++) { const x = vx.x0 + (i + .5) * vs; if (!inP(x, z)) continue; for (let j = 0; j < vx.ny; j++) { if (!V[i + vx.nx * (j + vx.ny * k)]) continue; n++; if (i < i0) i0 = i; if (i > i1) i1 = i; if (j < j0) j0 = j; if (j > j1) j1 = j; if (k < k0) k0 = k; if (k > k1) k1 = k; } } }
+    if (n < 12) return null; const nx = i1 - i0 + 1, ny = j1 - j0 + 1, nz = k1 - k0 + 1, V2 = new Uint8Array(nx * ny * nz);
+    for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const ix = i + vx.nx * (j + vx.ny * k); if (!V[ix] || !inP(vx.x0 + (i + .5) * vs, vx.z0 + (k + .5) * vs)) continue; V2[(i - i0) + nx * ((j - j0) + ny * (k - k0))] = V[ix]; V[ix] = 0; }
+    const geo = meshVox(V2, nx, ny, nz, vs, -nx * vs / 2, -ny * vs / 2, -nz * vs / 2, vx.pal), o = new THREE.Mesh(geo, v.dead && X.wreckA ? X.wreckA : me.material); o.castShadow = !LITE; o.userData.own = 1;
+    me.updateMatrixWorld(true); o.position.set(vx.x0 + (i0 + nx / 2) * vs, vx.y0 + (j0 + ny / 2) * vs, vx.z0 + (k0 + nz / 2) * vs); me.localToWorld(o.position); me.getWorldQuaternion(o.quaternion); me.getWorldScale(o.scale); X.scene.add(o);
+    const ds = me.userData.ds || (me.userData.ds = new Set()); for (let q = Math.max(0, k0 - 1); q <= Math.min(vx.nz - 1, k1 + 1); q++) ds.add((q / VSL) | 0); X.vre.add(me);
+    flyOff(o, vel[0], vel[1], vel[2], spin); const P = o.position; for (let q = 0; q < (LITE ? 5 : 12); q++) debris(P.x + rs(1), P.y + rs(.5), P.z + rs(1), vel[0] * .4 + rs(5), 2 + Math.random() * 5, vel[2] * .4 + rs(5), .1 + Math.random() * .14, q % 2 ? 9 : 10, 6);
+    for (let q = 0; q < (LITE ? 3 : 7); q++) puff(q % 3 ? 5 : 2, P.x + rs(1), P.y, P.z + rs(1), rs(2), 1 + Math.random() * 2, rs(2), 1); return o; }
+  FX.air = (v, kind, i, P) => { if (!X) return; vinit(); const m = X.vm.get(v.id); if (!m) return; if (!X.vre) X.vre = new Set(); m.g.updateMatrixWorld(true);
+    const sc = vq(v, 'sc', 1), w = v.wk, vel = w ? [w.vx, w.vy, w.vz] : [v.vx || 0, v.vy || 0, v.vz || 0], heli = v.k === 'heli', ab = AIRB[v.vt] || AIRB[v.k] || [1, 3, -3];
+    const at = (x, y, z) => m.g.localToWorld(new THREE.Vector3(x, y, z)), fling = (k, up) => [vel[0] * k + rs(5), up + Math.random() * 4, vel[2] * k + rs(5)], spin = s => [rs(s), rs(s), rs(s)];
+    const rotorsOff = () => { if (m.r && !m.rOff) { m.rOff = 1; flyOff(m.r, vel[0] * .5 + rs(6), 6 + Math.random() * 5, vel[2] * .5 + rs(6), [rs(3), 24, rs(3)]); if (m.r2) flyOff(m.r2, vel[0] * .5 + rs(6), 5 + Math.random() * 5, vel[2] * .5 + rs(6), [rs(3), -22, rs(3)]); }
+      if (m.tr && !m.trOff) { m.trOff = 1; flyOff(m.tr, vel[0] * .5 + rs(5), 4, vel[2] * .5 + rs(5), [18, rs(3), rs(3)]); } if (m.p && !m.pOff) { m.pOff = 1; flyOff(m.p, vel[0] * .6 + rs(4), 3 + Math.random() * 3, vel[2] * .6 + rs(4), [rs(4), rs(4), 20]); } };
+    const fireSplash = (x, y, z, r) => { const gy = topAt(x, z, y + 2); if (y - gy > 4) return; fxRing(x, gy + .2, z, r * 1.7); for (let k = 0; k < (LITE ? 14 : 32); k++) { const a = Math.random() * TAU, s = r * (1.6 + Math.random() * 2.6); puff(2, x + Math.cos(a) * .6, gy + .35, z + Math.sin(a) * .6, Math.cos(a) * s + vel[0] * .15, .4 + Math.random(), Math.sin(a) * s + vel[2] * .15, .8 + Math.random() * .6); }
+      embers(x, gy + .5, z, LITE ? 10 : 26); for (let k = 0; k < (LITE ? 2 : 4); k++) X.flames.push({ x: x + rs(r * 1.3), y: gy + .25, z: z + rs(r * 1.3), t: 5 + Math.random() * 7 }); if (X.flames.length > 24) X.flames.splice(0, X.flames.length - 24); };
+    const embers = (x, y, z, n) => { for (let k = 0; k < n; k++) puff(3, x + rs(1), y, z + rs(1), rs(10), 3 + Math.random() * 8, rs(10), .25 + Math.random() * .35); };
+    const sparksAt = (p, n) => { for (let k = 0; k < (LITE ? n : n * 2); k++) puff(3, p.x, p.y, p.z, rs(6) + vel[0] * .3, 1 + Math.random() * 4, rs(6) + vel[2] * .3, .3); };
+    if (kind === 'hit') { // the first strike: the nose crumples, the rotors shatter, a wing goes
+      const nose = at(0, 1.1, ab[2] * .95); FX.vehCarve(v, nose.x, nose.y, nose.z, 1.5 * sc); const n2 = at(0, 1.0, ab[2] * .6); FX.vehCarve(v, n2.x, n2.y, n2.z, 1.1 * sc); sparksAt(nose, 10); rotorsOff();
+      if (!heli) tearOff(v, Math.random() < .5 ? 'wl' : 'wr', fling(.55, 3), spin(5)); else tearOff(v, 'tail', fling(.5, 4), spin(6));
+      for (let k = 0; k < (LITE ? 8 : 20); k++) puff(1, nose.x + rs(2), nose.y, nose.z + rs(2), rs(4), 1 + Math.random() * 3, rs(4), 1.2); if (P) fireSplash(P[0], P[1], P[2], 2.2 * sc); }
+    else if (kind === 'shot') { const E = vc(v).eng || [[0, 1, 0]], p = at(E[0][0], E[0][1], E[0][2]); FX.vehCarve(v, p.x, p.y, p.z, 1.1 * sc); sparksAt(p, 8); for (let k = 0; k < (LITE ? 8 : 18); k++) puff(2, p.x + rs(.6), p.y + rs(.6), p.z + rs(.6), rs(3), 1 + Math.random() * 2, rs(3), 1 + Math.random() * .8); if (heli) { if (m.tr && !m.trOff) { m.trOff = 1; flyOff(m.tr, vel[0] + rs(4), 4, vel[2] + rs(4), [18, rs(3), rs(3)]); } } else if (Math.abs(E[0][0]) > ab[0]) tearOff(v, E[0][0] < 0 ? 'wl' : 'wr', fling(.8, 2), spin(4)); }
+    else if (kind === 'bounce') { // rolling along the ground it sheds what is left: the other wing, the tail, the nose
+      const order = heli ? ['tail', 'wl', 'wr', 'nose'] : ['wl', 'wr', 'tail', 'nose'], q = order.filter(p => !(m.torn && m.torn[p])); if (q.length && Math.random() < .75) tearOff(v, q[0], fling(.6, 3), spin(6)); rotorsOff();
+      if (P) { FX.vehCarve(v, P[0], P[1] + .6, P[2], .9 * sc); sparksAt({ x: P[0], y: P[1] + .3, z: P[2] }, 6); for (let k = 0; k < (LITE ? 4 : 10); k++) puff(1, P[0] + rs(2), P[1] + .3, P[2] + rs(2), rs(3), 1 + Math.random() * 2, rs(3), 1.3); } }
+    else if (kind === 'eng') { const E = (vc(v).eng || [])[i]; if (E) { if (P) { FX.vehCarve(v, P[0], P[1], P[2], 1.2 * sc); embers(P[0], P[1], P[2], LITE ? 8 : 18); X.flames.push({ x: P[0], y: P[1], z: P[2], t: 6 + Math.random() * 5 }); if (X.flames.length > 24) X.flames.shift(); } if (Math.abs(E[0]) > ab[0]) tearOff(v, E[0] < 0 ? 'wl' : 'wr', fling(.3, 7), spin(5)); } }
+    else if (kind === 'mid') { if (P) { FX.vehCarve(v, P[0], P[1], P[2], 1.9 * sc); FX.vehCarve(v, P[0] + rs(1.5 * sc), P[1] + .4, P[2] + rs(1.5 * sc), 1.3 * sc); for (let k = 0; k < (LITE ? 10 : 24); k++) puff(k % 3 ? 5 : 1, P[0] + rs(2 * sc), P[1] + Math.random() * 2, P[2] + rs(2 * sc), rs(3), 2 + Math.random() * 4, rs(3), 2 + Math.random() * 1.5); fireSplash(P[0], P[1], P[2], 3 * sc); } tearOff(v, 'tail', fling(.2, 8), spin(5)); if (Math.random() < .6) tearOff(v, 'nose', fling(.2, 6), spin(4)); rotorsOff(); } };
   const SND = { horn: () => { K.sfx(330, .28, 'square', .05); K.sfx(415, .28, 'square', .04); }, shot: () => { K.noise(.05, .1, 1800); K.sfx(190, .05, 'square', .05, -90); }, bang: () => { K.noise(.16, .22, 700); K.sfx(120, .12, 'sawtooth', .1, -70); }, launch: () => { K.noise(.3, .14, 400); K.sfx(260, .25, 'sawtooth', .05, -180); }, cannon: () => { boomSnd(.7); K.noise(.2, .3, 300); },
     throw: () => K.sfx(300, .12, 'sine', .06, 200), stick: () => K.sfx(700, .05, 'square', .05), click: () => K.sfx(1200, .04, 'square', .06), call: () => K.chime(660, [0, 5, 12]), lance: () => { K.sfx(900, .5, 'sawtooth', .12, -820); K.noise(.5, .2, 1200); }, orbital: () => { K.sfx(1400, 1, 'sawtooth', .14, -1340); boomSnd(1, true); },
     ram: () => K.noise(.18, .16, 250), drop: () => K.sfx(420, .2, 'sine', .06, -250), enter: () => K.sfx(240, .12, 'triangle', .08, 160), ko: () => K.sfx(300, .5, 'sawtooth', .1, -250), spawn: () => K.chime(440, [0, 7, 12]), glass: () => { K.noise(.12, .1, 4000); K.sfx(2400, .06, 'triangle', .03, 900); }, rumble: () => boomSnd(.5, true), buy: () => K.chime(523, [0, 4, 7, 12]), no: () => K.sfx(140, .15, 'square', .06, -40), win: () => K.chime(523, [0, 4, 7, 12, 16]) };
@@ -560,7 +601,7 @@
     if (X.thumbs) return X.thumbs; const W2 = 300, H2 = 180, rt = new THREE.WebGLRenderTarget(W2, H2); rt.texture.encoding = THREE.sRGBEncoding; const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, W2 / H2, .1, 200);
     sc.add(new THREE.HemisphereLight('#c9d8ee', '#6e6456', .9)); const sl = new THREE.DirectionalLight('#ffe2b8', 1.3); sl.position.set(6, 9, 4); sc.add(sl); sc.background = new THREE.Color('#1b2633'); X.thumbs = {};
     const px = new Uint8Array(W2 * H2 * 4), sh = X.renderer.shadowMap.enabled; X.renderer.shadowMap.enabled = false;
-    for (const [k, dist, h] of Object.keys(VEH).map(vt => { const b = VEH[vt].b, s = VEH[vt].sc || 1; return b === 'car' ? [vt, vt === 'car' ? 8.5 : vt === 'truck' ? 10 : 11.5, vt === 'armor' ? 1.3 : .9] : [vt, { tank: 13, heli: 19, jet: 21, boat: 15 }[b] * s, { tank: 1.2, heli: 1.8, jet: 1.4, boat: 1.3 }[b] * s]; })) { const m = X.mkV(k); m.g.rotation.y = -2.4; if (m.f) for (const f of m.f) f.visible = false; sc.add(m.g); cam.position.set(dist * .62, h + dist * .38, dist * .78); cam.lookAt(0, h, k === 'heli' ? 1.2 : 0);
+    for (const [k, dist, h] of Object.keys(VEH).map(vt => { const b = VEH[vt].b, s = VEH[vt].sc || 1; return b === 'car' ? [vt, vt === 'car' ? 8.5 : vt === 'truck' ? 10 : 11.5, vt === 'armor' ? 1.3 : .9] : [vt, VEH[vt].td || { tank: 13, heli: 19, jet: 21, boat: 15 }[b] * s, VEH[vt].th || { tank: 1.2, heli: 1.8, jet: 1.4, boat: 1.3 }[b] * s]; })) { const m = X.mkV(k); m.g.rotation.y = -2.4; if (m.f) for (const f of m.f) f.visible = false; sc.add(m.g); cam.position.set(dist * .62, h + dist * .38, dist * .78); cam.lookAt(0, h, k === 'heli' ? 1.2 : 0);
       X.renderer.setRenderTarget(rt); X.renderer.render(sc, cam); X.renderer.readRenderTargetPixels(rt, 0, 0, W2, H2, px); X.renderer.setRenderTarget(null); sc.remove(m.g);
       const c = document.createElement('canvas'); c.width = W2; c.height = H2; const g = c.getContext('2d'), im = g.createImageData(W2, H2); for (let y = 0; y < H2; y++) im.data.set(px.subarray((H2 - 1 - y) * W2 * 4, (H2 - y) * W2 * 4), y * W2 * 4); g.putImageData(im, 0, 0); X.thumbs[k] = c; }
     X.renderer.shadowMap.enabled = sh; rt.dispose(); return X.thumbs;
@@ -825,6 +866,98 @@
       S.box(-.03, -.24, -.02, .03, -.06, .08, 1); S.box(.06, .02, -.1, .08, .06, -.06, 14); });
     return L;
   }
+  /* ----- the newer types (an airliner, a propeller fighter, a ground attack jet, artillery, flak and rocket tanks, a motor
+     yacht), built the first time one is needed so they cost nothing at startup ----- */
+  const VG2 = {}, vg2 = n => VG2[n] || (VG2[n] = MK2[n]());
+  // a tracked hull: tracks with road wheels and skirts, a hull with a sloped front, a deck with a grille
+  function trackHull(P, o) { const hw = o.hw, L = o.len, H = o.h, tw = o.tw || .62, C = o.c || 1, ih = hw - tw;
+    return voxModel(.1, -hw - .1, 0, -L - .1, hw + .1, H + .25, L + .1, P, S => {
+      for (const sg of [-1, 1]) {
+        S.fill(sg * ih, 0, -L + .05, sg * hw, .95, L - .05, (x, y, z) => ((Math.floor((z + 9) / .2) % 2) && (y < .12 || y > .83 || Math.abs(x) > hw - .08)) ? 5 : 4, (x, y, z) => { const ez = Math.abs(z) - (L - .5); return ez <= 0 || ez * ez + (y - .48) ** 2 <= .22; });
+        const nw = Math.max(4, Math.round(L * 2 / 1.1)); for (let k = 0; k < nw; k++) { const z = -L + .75 + k * (2 * L - 1.5) / (nw - 1); S.cyl('x', .4, z, .36, sg * (ih + .05), sg * (hw + .02), 6); S.cyl('x', .4, z, .13, sg * (hw - .05), sg * (hw + .06), 7); }
+        S.box(sg * ih, .62, -L + .35, sg * (hw + .04), .95, L - .3, C); S.box(sg * (ih - .04), .95, -L + .45, sg * (hw + .04), 1.05, L - .2, C);
+        S.box(sg * (hw - .55), 1.05, -L + .45, sg * (hw - .25), 1.18, -L + .58, 9); S.box(sg * (hw - .55), 1.05, L - .32, sg * (hw - .25), 1.15, L - .2, 10); }
+      S.fill(-ih, .42, -L + .2, ih, H, L - .05, C, (x, y, z) => z >= -L + 1.0 || (y < H - (-L + 1.0 - z) * .9 && y > .42 + (-L + 1.0 - z) * .5));
+      S.fill(-ih + .3, H, L - 1.6, ih - .3, H + .1, L - .3, (x, y, z) => Math.floor((z + 9) / .1) % 2 ? 8 : 2);
+      for (let k = 0; k < 3; k++) S.paint(-ih + .2, H - .5 - k * .14, -L + .2, ih - .2, H - .44 - k * .14, -L + 1.0, (x) => Math.floor((x + 3) / .3) % 2 ? 5 : 4);
+      if (o.extra) o.extra(S); }); }
+  const camo2 = (a, b, c2, s) => (x, y, z) => { const n = vnoise(x * 1.1 + s, z * 1.1 + y * .9, 11 + s); return n < .36 ? b : n > .64 ? c2 : a; };
+  const ATP = [null, '#a89a6a', '#8c7f55', '#bfb382', '#2a2b2d', '#3e4044', '#4a4d50', '#8a8d90', '#33363a', '#ffe9a8!', '#a33a2c', '#5b4f3a'];
+  const FTP = [null, '#66705f', '#525b4c', '#7b8572', '#2a2b2d', '#3e4044', '#4a4d50', '#8a8d90', '#33363a', '#ffe9a8!', '#a33a2c', '#c9a23a'];
+  const RTP = [null, '#4f5d3c', '#3d4930', '#68744f', '#2a2b2d', '#3e4044', '#4a4d50', '#8a8d90', '#33363a', '#ffe9a8!', '#a33a2c', '#1d1f22'];
+  const AP = [null, '#eceff2', '#b9c0c8', '#25313d', '#1d4f8f', '#d2a032', '#7d848c', '#2b2e33', '#a33a2c', '#ffe9a8!', '#c4cad1'];
+  const PP = [null, '#5f6b45', '#a9b0a6', '#2b2d30', '#86b8cf', '#d9b23a', '#8b8f93', '#3a3d40'];
+  const AJP = [null, '#6e7680', '#8a929b', '#33373d', '#2e4450', '#7aa0b0', '#c8682e', '#d8d6cf', '#a33a2c', '#4d545c'];
+  const YP = [null, '#f3f4f2', '#a87a4a', '#1d2a36', '#c9d4dc', '#2c3e50', '#1f5f9e', '#22303c', '#b8bcc0', '#ffe9a8!', '#a33a2c'];
+  const MK2 = {
+    // artillery: a long hull, a big boxy turret set back, a very long gun with a muzzle brake
+    atHull: () => trackHull(ATP, { hw: 1.75, len: 3.3, h: 1.45, c: camo2(1, 2, 3, 5) }),
+    atTur: () => voxModel(.1, -1.45, -.1, -1.6, 1.45, 1.5, 2.2, ATP, S => { const C = camo2(1, 2, 3, 5);
+      S.fill(-1.4, 0, -1.5, 1.4, 1.3, 2.1, C, (x, y, z) => Math.abs(x) <= 1.4 - y * .12 && z > -1.5 + y * .45);
+      for (const sg of [-1, 1]) { S.box(sg * 1.38, .25, .3, sg * 1.44, 1.0, 1.4, 11); S.box(sg * 1.2, 1.3, 1.6, sg * .7, 1.42, 2.0, 2); }
+      S.cyl('y', -.6, .9, .34, 1.28, 1.48, 2); S.box(-.7, 1.48, .7, -.5, 1.56, 1.2, 8); S.box(.4, 1.3, -.2, .9, 1.4, .3, 8); }),
+    atGun: () => voxModel(.1, -.45, -.45, -6.4, .45, .45, .5, ATP, S => { S.box(-.42, -.42, -.5, .42, .42, .45, 2); S.cyl('z', 0, 0, .17, -6.0, .1, 8); S.cyl('z', 0, 0, .26, -3.6, -2.7, 6); S.box(-.3, -.22, -6.4, .3, .22, -5.95, 8); S.cyl('z', 0, 0, .09, -6.4, -6.0, 4); }),
+    // flak: an angular turret with two quick-firing guns side by side and a radar on the back
+    ftHull: () => trackHull(FTP, { hw: 1.65, len: 2.9, h: 1.35, c: camo2(1, 2, 3, 7) }),
+    ftTur: () => voxModel(.1, -1.3, -.1, -1.3, 1.3, 2.4, 1.6, FTP, S => { const C = camo2(1, 2, 3, 7);
+      S.fill(-1.25, 0, -1.2, 1.25, 1.0, 1.4, C, (x, y, z) => Math.abs(x) <= 1.25 - y * .25 && z > -1.2 + y * .35 && z < 1.4 - y * .2);
+      S.box(-.12, 1.0, .84, .12, 1.75, 1.08, 8); S.box(-.25, 1.0, .75, .25, 1.12, 1.2, 2); S.fill(-.6, 1.6, .7, .6, 2.2, 1.05, 7, (x, y, z) => Math.abs(x) <= .6 - Math.abs(y - 1.9) * .6 && Math.abs(z - .88 - (y - 1.9) * .12) < .08);
+      S.box(-1.0, .3, -.9, -.6, .75, -.6, 8); S.box(.6, .3, -.9, 1.0, .75, -.6, 8); S.box(-.15, 1.0, -.3, .15, 1.12, .2, 11); }),
+    ftGun: () => voxModel(.05, -.55, -.35, -3.1, .55, .35, .4, FTP, S => { S.box(-.5, -.3, -.6, .5, .3, .35, 2); for (const sg of [-1, 1]) { S.cyl('z', sg * .32, 0, .07, -2.95, -.5, 8); S.cyl('z', sg * .32, 0, .11, -3.1, -2.85, 4); S.cyl('z', sg * .32, 0, .13, -1.2, -.6, 6); } }),
+    // rocket artillery: a low base with a cab and a pod of eight tubes that tilts up
+    rtHull: () => trackHull(RTP, { hw: 1.7, len: 3.0, h: 1.3, c: camo2(1, 2, 3, 9) }),
+    rtTur: () => voxModel(.1, -1.2, -.1, -1.3, 1.2, 1.2, 1.4, RTP, S => { S.cyl('y', 0, .1, 1.05, -.05, .3, 2); S.box(-1.15, .3, .5, 1.15, 1.1, 1.35, 1); S.paint(-1.2, .65, .45, 1.2, .95, 1.4, 3, (x, y, z) => z > 1.3 || Math.abs(x) > 1.1);
+      for (const sg of [-1, 1]) S.box(sg * .55, .3, -.3, sg * .7, .85, .3, 8); }),
+    rtPod: () => voxModel(.1, -.85, -.55, -1.7, .85, .55, 1.7, RTP, S => { S.box(-.8, -.5, -1.65, .8, .5, 1.65, 1); S.paint(-.85, -.55, -1.7, .85, .55, 1.7, 2, (x, y, z) => Math.abs(y) > .44 || Math.abs(x) > .74);
+      for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) S.cyl('z', -.54 + c * .36, -.22 + r * .44, .13, -1.7, -1.5, 11); S.box(-.8, -.05, 1.6, .8, .05, 1.7, 10); }),
+    // a wide-body twin-jet airliner: long tube with a round nose, low swept wings, an engine under each, a tall fin
+    airliner: () => voxModel(.25, -14.25, 0, -15.25, 14.25, 10.25, 15.25, AP, S => {
+      const R = z => z < -11 ? 1.9 * Math.sqrt(Math.max(0, 1 - ((z + 11) / 4.15) ** 2)) : z > 8 ? 1.9 * Math.max(.2, 1 - (z - 8) / 7.6) : 1.9, CY = z => z > 8 ? 2.8 + (z - 8) * .22 : 2.8;
+      S.fill(-1.95, .7, -15.2, 1.95, 6.0, 15.2, (x, y, z) => { const yc = y - CY(z); if (z < -12.6 && yc > .2 && yc < .85 && Math.abs(x) < 1.3) return 3; if (Math.abs(yc - .6) < .14 && z > -11 && z < 8.6 && Math.floor((z + 20) / .5) % 2 === 0) return 3; if (Math.abs(yc + .05) < .13) return 4; if (Math.abs(yc + .3) < .1) return 5; return yc < -.8 ? 2 : 1; }, (x, y, z) => x * x + (y - CY(z)) ** 2 <= R(z) ** 2);
+      S.fill(-14.1, 1.4, -3.2, 14.1, 3.2, 7.4, (x) => Math.abs(x) > 13.3 ? 4 : 10, (x, y, z) => { const a = Math.abs(x); if (a < 1.6 || a > 14) return false; const yb = 1.65 + a * .075, th = .46 - a * .018; return y >= yb && y <= yb + th && z >= -2.7 + (a - 1.6) * .62 && z <= 3.3 + (a - 1.6) * .3; });
+      S.fill(-2.2, .9, -3.0, 2.2, 1.9, 4.0, 2, (x, y, z) => x * x / 4.8 + (y - 1.9) ** 2 / 1.0 <= 1);
+      for (const sg of [-1, 1]) { const ex = sg * 5.2; S.cyl('z', ex, 1.15, 1.0, -5.0, -1.5, 6); S.cyl('z', ex, 1.15, .78, -5.05, -4.8, 7); S.cyl('z', ex, 1.15, .55, -1.6, -.6, 6, .2); S.box(ex - .15, 1.7, -3.4, ex + .15, 2.3, .2, 10); S.paint(ex - 1.05, .1, -4.6, ex + 1.05, 2.2, -4.3, 4);
+        S.box(sg * 2.6 - .12, .1, 1.3, sg * 2.6 + .12, 1.9, 1.6, 7); S.cyl('x', .35, 1.45, .35, sg * 2.25, sg * 2.95, 7); }
+      S.box(-.1, .1, -11.2, .1, 1.4, -11.0, 7); S.cyl('x', .25, -11.1, .25, -.25, .25, 7);
+      S.fill(-.22, 4.0, 9.4, .22, 10.2, 15.25, (x, y, z) => y > 7.4 ? 4 : y > 6.9 ? 5 : 1, (x, y, z) => z >= 9.8 + (y - 4.2) * .78 && z <= Math.min(15.1, 14.0 + (y - 4.2) * .2));
+      S.fill(-6.3, 3.6, 10.8, 6.3, 4.3, 15.25, 10, (x, y, z) => { const a = Math.abs(x), yb = 3.75 + a * .04; return a < 6.2 && y >= yb && y < yb + .3 && z >= 11.2 + a * .55 && z <= 14.3 + a * .15; });
+      S.box(-.12, 10.0, 14.6, .12, 10.25, 14.9, 8); for (const sg of [-1, 1]) S.box(sg * 13.9, 1.65 + 14 * .075, 4.9, sg * 14.1, 2.0 + 14 * .075, 5.3, sg > 0 ? 9 : 8); }),
+    // a propeller fighter: round engine cowling, bubble canopy, elliptical wings, a tail wheel; the propeller spins apart
+    prop: () => voxModel(.1, -5.6, 0, -5.0, 5.6, 3.0, 4.7, PP, S => {
+      const R = z => z < -3.2 ? .72 : z < 2.0 ? .72 - Math.max(0, z - .5) * .05 : Math.max(.12, .645 - (z - 2.0) * .2), CY = z => 1.3 + Math.max(0, z - 1.5) * .08;
+      S.fill(-.8, .4, -4.6, .8, 2.3, 4.5, (x, y, z) => z < -3.4 ? (Math.abs(z + 4.3) < .12 ? 5 : 7) : y < CY(z) - .3 ? 2 : Math.abs(z - 1.4) < .1 ? 3 : 1, (x, y, z) => x * x + (y - CY(z)) ** 2 <= R(z) ** 2);
+      S.ell(0, 1.95, -.6, .42, .45, 1.3, (x, y, z) => Math.abs(z + .6) < .06 || Math.abs(z + 1.4) < .06 ? 3 : 4, (x, y) => y > 1.75);
+      S.fill(-5.5, .7, -1.8, 5.5, 1.4, 1.0, (x) => Math.abs(x) > 5.0 ? 5 : 1, (x, y, z) => { const a = Math.abs(x); if (a < .5 || a > 5.45) return false; const c = Math.sqrt(1 - (a / 5.5) ** 2), yb = .85 + a * .045; return y >= yb && y <= yb + .1 + .1 * c && z >= -.35 - 1.25 * c && z <= -.35 + .85 * c; });
+      S.paint(-5.5, .7, -1.8, 5.5, .95, 1.0, 2, (x, y, z) => Math.abs(x) > .7);
+      S.fill(-.07, 1.6, 3.1, .07, 2.9, 4.6, (x, y) => y > 2.5 ? 5 : 1, (x, y, z) => z >= 3.3 + (y - 1.6) * .55 && z <= 4.55 - Math.max(0, y - 2.5) * .5);
+      S.fill(-2.0, 1.45, 3.2, 2.0, 1.6, 4.55, 1, (x, y, z) => { const a = Math.abs(x); return a < 1.95 && z >= 3.35 + a * .3 && z <= 4.5 - a * .05; });
+      for (const sg of [-1, 1]) { S.box(sg * 1.45 - .06, .3, -.9, sg * 1.45 + .06, .95, -.75, 3); S.cyl('x', .26, -.82, .26, sg * 1.38, sg * 1.52, 3); for (const z of [-3.0, -2.7, -2.4]) S.box(sg * .64, 1.3, z, sg * .78, 1.4, z + .12, 3); }
+      S.cyl('x', .12, 4.2, .12, -.05, .05, 3); }),
+    propB: () => voxModel(.05, -1.5, -1.5, -.2, 1.5, 1.5, .2, PP, S => { S.box(-.08, -1.45, -.05, .08, 1.45, .05, (x, y) => Math.abs(y) > 1.25 ? 5 : 3); S.box(-1.45, -.08, -.05, 1.45, .08, .05, (x) => Math.abs(x) > 1.25 ? 5 : 3); S.ell(0, 0, .05, .26, .26, .2, 6); }),
+    // a ground attack jet: straight wings with stores, two engines high on the back, twin fins, a big gun in the nose
+    ajet: () => voxModel(.1, -6.1, 0, -6.5, 6.1, 3.7, 6.3, AJP, S => {
+      const R = z => z < -4.2 ? .8 * Math.pow(Math.max(0, (z + 6.3) / 2.1), .7) : z > 3.4 ? Math.max(.25, .8 - (z - 3.4) * .18) : .8;
+      S.fill(-.85, .25, -6.3, .85, 2.05, 6.2, (x, y, z) => z < -5.9 ? 3 : y < 1.0 ? 2 : 1, (x, y, z) => x * x + ((y - 1.15) / .95) ** 2 <= R(z) ** 2);
+      S.ell(0, 1.72, -3.7, .45, .5, 1.0, (x, y, z) => Math.abs(z + 3.7) < .06 ? 4 : y > 2.0 ? 5 : 4, (x, y) => y > 1.55);
+      S.cyl('z', 0, .78, .14, -6.5, -5.6, 3);
+      S.fill(-6.0, .85, -1.0, 6.0, 1.2, 1.7, (x) => Math.abs(x) > 5.6 ? 6 : 1, (x, y, z) => { const a = Math.abs(x); return a >= .7 && a <= 6.0 && z >= -.9 + a * .05 && z <= 1.6 - a * .05; });
+      for (const sg of [-1, 1]) { const ex = sg * 1.05; S.cyl('z', ex, 1.95, .5, 1.9, 4.2, 9); S.cyl('z', ex, 1.95, .36, 1.85, 2.0, 3); S.cyl('z', ex, 1.95, .3, 4.1, 4.3, 3); S.box(ex - .1, 1.4, 2.4, ex + .1, 1.6, 3.6, 1);
+        for (const px of [2.2, 3.4, 4.6]) { S.box(sg * px - .05, .6, -.2, sg * px + .05, .85, .6, 3); S.cyl('z', sg * px, .48, .13, -.6, 1.0, px > 4 ? 7 : 8); }
+        S.box(sg * 2.5 - .07, 1.0, 4.7, sg * 2.5 + .07, 3.5, 6.1, (x, y) => y > 3.0 ? 6 : 1); S.box(sg * 1.0, .1, -.6, sg * 1.0 + .1, .85, -.4, 3); S.cyl('x', .22, -.5, .22, sg * .9, sg * 1.15, 3); }
+      S.fill(-2.6, 1.25, 4.6, 2.6, 1.4, 6.1, 1, (x, y, z) => Math.abs(x) <= 2.55 && z >= 4.8); S.box(-.05, .1, -4.9, .05, .7, -4.7, 3); }),
+    // a motor yacht: white hull with a navy stripe, teak deck, a long salon with dark windows, a flybridge, a radar arch
+    yacht: () => voxModel(.1, -2.3, -.6, -7.4, 2.3, 5.6, 7.4, YP, S => {
+      const hw = (y, z) => { let w = .3 + 1.8 * Math.pow(cl((y + .55) / 1.6, 0, 1), .55); if (z < -3) w *= Math.max(0, 1 - Math.pow((-3 - z) / 4.4, 1.6)); return w; };
+      S.fill(-2.2, -.55, -7.35, 2.2, 1.35, 7.15, (x, y, z) => y < .05 ? 7 : Math.abs(y - .6) < .08 ? 6 : 1, (x, y, z) => Math.abs(x) <= hw(y, z) && y >= -.55 + Math.max(0, -z - 3.5) * .3);
+      S.paint(-2.2, 1.25, -7.3, 2.2, 1.36, 7.15, (x, y, z) => Math.abs(x) > hw(1.3, z) - .14 ? 1 : 2);
+      S.box(-1.8, .25, 7.1, 1.8, .4, 7.4, 2);
+      S.fill(-1.7, 1.35, -2.8, 1.7, 2.65, 4.8, (x, y, z) => y > 1.75 && y < 2.4 && Math.floor((z + 9) / .9) % 6 !== 0 ? 3 : 1, (x, y, z) => z >= -2.8 + (y - 1.35) * 1.15 && Math.abs(x) <= 1.7 - (y - 1.35) * .12);
+      S.fill(-1.5, 2.65, -1.4, 1.5, 2.8, 4.0, 1); S.fill(-1.4, 2.8, -1.2, 1.4, 3.25, -.9, 3, (x, y, z) => z < -1.15 + (y - 2.8) * .4);
+      for (const sg of [-1, 1]) { for (let z = -1.3; z <= 3.9; z += .65) S.box(sg * 1.45 - .03, 2.8, z, sg * 1.45 + .03, 3.2, z + .06, 8); S.box(sg * 1.45 - .04, 3.18, -1.3, sg * 1.45 + .04, 3.24, 3.95, 8);
+        S.box(sg * 1.3 - .06, 2.8, 2.6, sg * 1.3 + .06, 4.3, 2.75, 4); for (let z = -6.4; z <= 1.0; z += .7) { const x = sg * (hw(1.3, z) - .1); if (Math.abs(x) > .15) S.box(x - .03, 1.35, z - .03, x + .03, 1.8, z + .03, 8); } }
+      S.box(-1.4, 3.5, .2, 1.4, 3.62, 3.4, 1); S.box(-1.35, 4.25, 2.55, 1.35, 4.4, 2.8, 4); S.box(-.7, 4.4, 2.6, .7, 4.5, 2.75, 5); S.box(-.04, 4.4, 2.1, .04, 5.4, 2.18, 8); S.box(-.08, 5.35, 2.05, .08, 5.45, 2.2, 9);
+      S.box(-.5, 2.8, .4, .5, 3.25, .9, 4); S.box(-1.6, 1.35, 4.9, 1.6, 1.45, 6.9, 2); S.box(-.25, 1.35, -6.6, .25, 1.55, -6.2, 8); }),
+  };
   function guyGeo(col) { const c = new THREE.Color(col), d = c.clone().multiplyScalar(.68);
     return voxModel(.08, -.48, 0, -.8, .48, 1.92, .4, [null, '#' + c.getHexString(), '#' + d.getHexString(), '#d9b08c', '#2e4450', '#2a2b2d', '#5b5f63', '#3e4044', '#d8d6cf', '#2c2f33'], S => {
       for (const sg of [-1, 1]) { S.box(sg * .04, 0, -.16, sg * .26, .16, .14, 5); S.box(sg * .04, .16, -.1, sg * .24, .86, .1, 2); S.box(sg * .28, .94, -.1, sg * .44, 1.46, .1, 1); S.box(sg * .28, .84, -.08, sg * .42, .94, .08, 3); }
@@ -859,6 +992,13 @@
       ijet: () => { const g = G3(), f = []; part(g, VG.ijet); const a = new THREE.Mesh(flameGeo, Mm.glow), o = new THREE.Mesh(flameGeo2, flameOut); a.scale.x = o.scale.x = 1.5; a.position.set(0, 1.05, 4.8); o.position.copy(a.position); g.add(a, o); f.push(a, o); return { g, f }; },
       bjet: () => { const g = G3(), f = []; part(g, VG.bjet); for (const x of [-3.9, -2.1, 2.1, 3.9]) { const a = new THREE.Mesh(flameGeo, Mm.glow), o = new THREE.Mesh(flameGeo2, flameOut); a.position.set(x, .85, 1.1); o.position.copy(a.position); g.add(a, o); f.push(a, o); } return { g, f }; },
       car: () => { const g = G3(); part(g, VG.car); return { g }; }, truck: () => { const g = G3(); part(g, VG.truck); return { g }; },
+      atank: () => { const g = G3(), t = G3(), b = G3(); part(g, vg2('atHull')); t.position.set(0, 1.47, .55); g.add(t); part(t, vg2('atTur')); b.position.set(0, .72, -1.3); t.add(b); part(b, vg2('atGun')); return { g, t, b, bz: -1.3 }; },
+      ftank: () => { const g = G3(), t = G3(), b = G3(); part(g, vg2('ftHull')); t.position.set(0, 1.37, .2); g.add(t); part(t, vg2('ftTur')); b.position.set(0, .55, -.9); t.add(b); part(b, vg2('ftGun')); return { g, t, b, bz: -.9 }; },
+      rtank: () => { const g = G3(), t = G3(), b = G3(); part(g, vg2('rtHull')); t.position.set(0, 1.32, .3); g.add(t); part(t, vg2('rtTur')); b.position.set(0, .85, -.1); t.add(b); part(b, vg2('rtPod')); return { g, t, b, bz: -.1 }; },
+      airliner: () => { const g = G3(), f = []; part(g, vg2('airliner')); for (const sg of [-1, 1]) { const a = new THREE.Mesh(flameGeo, Mm.glow), o = new THREE.Mesh(flameGeo2, flameOut); a.scale.set(1.6, 1.6, 1); o.scale.set(1.6, 1.6, 1); a.position.set(sg * 5.2, 1.15, -.5); o.position.copy(a.position); g.add(a, o); f.push(a, o); } return { g, f }; },
+      ajet: () => { const g = G3(), f = []; part(g, vg2('ajet')); for (const sg of [-1, 1]) { const a = new THREE.Mesh(flameGeo, Mm.glow), o = new THREE.Mesh(flameGeo2, flameOut); a.position.set(sg * 1.05, 1.95, 4.35); o.position.copy(a.position); g.add(a, o); f.push(a, o); } return { g, f }; },
+      prop: () => { const g = G3(), p = G3(); part(g, vg2('prop')); p.position.set(0, 1.3, -4.75); g.add(p); part(p, vg2('propB')); return { g, p }; },
+      yacht: () => { const g = G3(); part(g, vg2('yacht')); return { g }; },
       armor: () => { const g = G3(), t = G3(), b = G3(); part(g, VG.armor); t.position.set(0, 2.45, .3); g.add(t); part(t, VG.boatTur); b.position.set(0, .5, 0); t.add(b); part(b, VG.boatGun); return { g, t, b }; },
       guy: col => { const g = G3(); if (!guys.has(col)) guys.set(col, guyGeo(col)); part(g, guys.get(col)); return { g }; },
     };
@@ -869,7 +1009,7 @@
     const PG = X.pgeo = { rocket: () => { const g = G3(); cy(g, .1, .1, .8, Mm.white, 0, 0, 0, 8); cy(g, .01, .1, .3, Mm.red, 0, 0, -.55, 8); return g; }, hbomb: () => { const g = G3(), b = new THREE.Mesh(SB, Mm.dark); b.scale.set(.5, .5, 1.3); g.add(b); bx(g, 1.1, .06, .45, Mm.red, 0, 0, 1.1); bx(g, .06, 1.1, .45, Mm.red, 0, 0, 1.1); return g; }, bomb: () => { const g = G3(); const b = new THREE.Mesh(SB, Mm.dark); b.scale.set(.3, .3, .8); g.add(b); bx(g, .7, .04, .3, Mm.yellow, 0, 0, .7); bx(g, .04, .7, .3, Mm.yellow, 0, 0, .7); return g; },
       ball: () => { const g = G3(), b = new THREE.Mesh(SB, Mm.olive); b.scale.setScalar(.14); g.add(b); return g; }, sticky: () => { const g = G3(), b = new THREE.Mesh(SB, Mm.dark); b.scale.setScalar(.17); g.add(b); const l = new THREE.Mesh(SB, Mm.redG); l.scale.setScalar(.08); l.position.y = .15; g.add(l); return g; },
       charge: () => { const g = G3(); bx(g, .55, .4, .55, Mm.yellow, 0, 0, 0); bx(g, .6, .1, .6, Mm.dark, 0, 0, 0); const l = new THREE.Mesh(SB, Mm.redG); l.scale.setScalar(.1); l.position.y = .26; g.add(l); return g; }, shell: () => { const g = G3(); cy(g, .02, .12, 1.4, Mm.glow, 0, 0, 0, 6); return g; }, torp: () => { const g = G3(); cy(g, .16, .16, 1.6, Mm.dark, 0, 0, 0, 8); return g; } };
-    X.pk = { rocket: 'rocket', hrocket: 'rocket', nade: 'ball', hand: 'ball', sticky: 'sticky', charge: 'charge', shell: 'shell', mshell: 'bomb', bomb: 'bomb', hbomb: 'hbomb', torp: 'torp' };
+    X.pk = { ashell: 'shell', flak: 'shell', rocket: 'rocket', hrocket: 'rocket', nade: 'ball', hand: 'ball', sticky: 'sticky', charge: 'charge', shell: 'shell', mshell: 'bomb', bomb: 'bomb', hbomb: 'hbomb', torp: 'torp' };
     // the weapon in your hands: three shapes (gun, tube, beam weapon)
     const gun = X.gun = G3(); gun.scale.setScalar(.6); gun.position.set(.27, -.25, -.5); X.camera.add(gun);
     X.gunS = [VG.rifle, VG.tube, VG.beam].map(geo => { const g2 = G3(), m = new THREE.Mesh(geo, X.vmatFor(geo.userData.vs)); g2.add(m); return g2; });
@@ -881,9 +1021,16 @@
      down the road, a wing is torn up, a track is ripped. They follow the damage every screen already shares ----- */
   const CARW = { car: [.9, .34, -1.25, 1.2], truck: [1.02, .44, -1.55, 1.65], armor: [1.15, .5, -1.65, 1.6] };
   function flyOff(o, vx, vy, vz, spin) { if (!X.fly2) X.fly2 = []; X.scene.attach(o); X.fly2.push({ o, vx, vy, vz, sx: spin[0], sy: spin[1], sz: spin[2], t: LITE ? 14 : 24 }); if (X.fly2.length > (LITE ? 12 : 30)) { const f = X.fly2.shift(); X.scene.remove(f.o); } }
-  function stepFly(dt) { if (!X.fly2 || !X.fly2.length) return; for (const f of X.fly2) { f.t -= dt; const o = f.o; if (f.rest) continue; f.vy -= 14 * dt; o.position.x += f.vx * dt; o.position.y += f.vy * dt; o.position.z += f.vz * dt; o.rotation.x += f.sx * dt; o.rotation.y += f.sy * dt; o.rotation.z += f.sz * dt;
+  function stepFly(dt) { if (!X.fly2 || !X.fly2.length) return; for (const f of X.fly2) { f.t -= dt; const o = f.o; if (f.rest) continue; f.vy -= 14 * dt; const dr = Math.max(0, 1 - .3 * dt); f.vx *= dr; f.vz *= dr; o.position.x += f.vx * dt; o.position.y += f.vy * dt; o.position.z += f.vz * dt; o.rotation.x += f.sx * dt; o.rotation.y += f.sy * dt; o.rotation.z += f.sz * dt;
       const gy = topAt(o.position.x, o.position.z, o.position.y + 1) + .3; if (o.position.y < gy) { o.position.y = gy; if (f.vy < -2) { f.vy *= -.35; f.vx *= .7; f.vz *= .7; f.sx *= .6; f.sy *= .6; f.sz *= .6; if (Math.random() < .6) puff(1, o.position.x, gy, o.position.z, rs(1), .5, rs(1), .5); } else { f.vy = 0; f.vx *= Math.max(0, 1 - 3 * dt); f.vz *= Math.max(0, 1 - 3 * dt); f.sx *= .9; f.sz *= .9; if (Math.hypot(f.vx, f.vz) < .2) f.rest = 1; } } }
     while (X.fly2.length && X.fly2[0].t <= 0) { const f = X.fly2.shift(); X.scene.remove(f.o); } }
+  // an engine on fire in flight: a bright flame streaming back from it (laid down along the path it flew, so it is one
+  // unbroken streak however fast it goes), black smoke behind that, sparks
+  function airFire(v, m, dt, n) { vinit(); const E = vc(v).eng || [[0, 1, 0]], sc = Math.sqrt(vq(v, 'sc', 1)); m.g.updateMatrixWorld(); if (!m.fp) m.fp = [];
+    for (let i = 0; i < Math.min(n, E.length); i++) { const e = E[i], p = m.g.localToWorld(X.vt2.set(e[0], e[1], e[2])), q = m.fp[i] || [p.x, p.y, p.z], dl = Math.hypot(p.x - q[0], p.y - q[1], p.z - q[2]), steps = dl > 30 ? 1 : Math.min(LITE ? 3 : 6, Math.max(1, Math.ceil(dl / .9)));
+      for (let k = 0; k < steps; k++) { const t = (k + Math.random()) / steps, x = q[0] + (p.x - q[0]) * t, y = q[1] + (p.y - q[1]) * t, z = q[2] + (p.z - q[2]) * t;
+        puff(2, x + rs(.25), y + rs(.25), z + rs(.25), rs(.8), .4 + Math.random() * .8, rs(.8), (1.1 + Math.random() * .7) * sc); if (Math.random() < .35) puff(-1, x, y, z, 0, .2, 0, .55 * sc); if (Math.random() < (LITE ? .25 : .45)) puff(5, x + rs(.4), y + rs(.4), z + rs(.4), rs(.5), .9, rs(.5), (1.3 + Math.random() * .7) * sc); }
+      m.fp[i] = [p.x, p.y, p.z]; if (Math.random() < (LITE ? 6 : 14) * dt) puff(3, p.x, p.y, p.z, rs(3), rs(2), rs(3), .2); } }
   function partsOff(v, m) { if (v.dead) return; const d = fwd(v.yaw), sdx = -d[2], sdz = d[0], vel = [v.vx || 0, v.vy || 0, v.vz || 0];
     // rotors
     if (m.r && !m.rOff && (v.pR || 0) >= 1) { m.rOff = 1; flyOff(m.r, vel[0] + rs(4), 7 + Math.random() * 4, vel[2] + rs(4), [rs(2), 22, rs(2)]); if (m.r2) flyOff(m.r2, vel[0] + rs(4), 6 + Math.random() * 4, vel[2] + rs(4), [rs(2), -20, rs(2)]); for (let k = 0; k < 6; k++) debris(v.x + rs(1), v.y + 3, v.z + rs(1), rs(6), 2 + Math.random() * 4, rs(6), .12, 10, 6); FX.snd('ram'); }
@@ -894,7 +1041,8 @@
         FX.vehCarve(v, wx, wy, wz, W2[1] + .12); const g = new THREE.Mesh(X.wheelG || (X.wheelG = new THREE.CylinderGeometry(1, 1, .26, 10).rotateZ(Math.PI / 2)), X.M.black); g.scale.set(1, W2[1], W2[1]); g.position.set(wx, wy, wz); g.rotation.y = v.yaw; g.castShadow = !LITE; X.scene.add(g);
         flyOff(g, vel[0] + sdx * sx * (3 + Math.random() * 3), 3 + Math.random() * 3, vel[2] + sdz * sx * (3 + Math.random() * 3), [rs(6), rs(2), 12 * sx]); for (let k = 0; k < 5; k++) puff(3, wx, wy, wz, rs(3), 1 + Math.random() * 2, rs(3), .4); } }
     // a torn wing and a ripped track
-    if (v.k === 'jet') for (const [pk, sx] of [['pWL', -1], ['pWR', 1]]) if ((v[pk] || 0) >= 1 && !m['off' + pk]) { m['off' + pk] = 1; const sc = vq(v, 'sc', 1); for (const span of [1.8, 2.7, 3.6]) FX.vehCarve(v, v.x + sdx * sx * span * sc, v.y + 1.05 * sc, v.z + sdz * sx * span * sc, .7 * sc); for (let k = 0; k < 8; k++) debris(v.x + sdx * sx * 2.5 * sc, v.y + 1, v.z + sdz * sx * 2.5 * sc, vel[0] * .5 + rs(4), Math.random() * 3, vel[2] * .5 + rs(4), .15 + Math.random() * .15, 9, 8); }
+    if (v.k === 'jet' && (v.pT || 0) >= 1 && !m.offpT) { m.offpT = 1; tearOff(v, 'tail', [vel[0] * .9 + rs(3), (v.vy || 0) + 2, vel[2] * .9 + rs(3)], [rs(4), rs(4), rs(4)]); }
+    if (v.k === 'jet') for (const [pk, sx] of [['pWL', -1], ['pWR', 1]]) if ((v[pk] || 0) >= 1 && !m['off' + pk]) { m['off' + pk] = 1; const sc = vq(v, 'sc', 1); if (!tearOff(v, sx < 0 ? 'wl' : 'wr', [vel[0] * .92 + sdx * sx * 3, (v.vy || 0) + 1, vel[2] * .92 + sdz * sx * 3], [rs(3), rs(3), sx * 5])) for (const span of [1.8, 2.7, 3.6]) FX.vehCarve(v, v.x + sdx * sx * span * sc, v.y + 1.05 * sc, v.z + sdz * sx * span * sc, .7 * sc); for (let k = 0; k < 8; k++) debris(v.x + sdx * sx * 2.5 * sc, v.y + 1, v.z + sdz * sx * 2.5 * sc, vel[0] * .5 + rs(4), Math.random() * 3, vel[2] * .5 + rs(4), .15 + Math.random() * .15, 9, 8); }
     if (v.k === 'tank') for (const [pk, sx] of [['pTL', -1], ['pTR', 1]]) if ((v[pk] || 0) >= 1 && !m['off' + pk]) { m['off' + pk] = 1; const sc = vq(v, 'sc', 1); for (const lz of [-2, 0, 2]) FX.vehCarve(v, v.x + sdx * sx * 1.75 * sc - d[0] * lz * sc, v.y + .45, v.z + sdz * sx * 1.75 * sc - d[2] * lz * sc, .55); for (let k = 0; k < 10; k++) debris(v.x + sdx * sx * 1.9 * sc + rs(2), v.y + .4, v.z + sdz * sx * 1.9 * sc + rs(2), sdx * sx * (1 + Math.random() * 3), 1 + Math.random() * 2, sdz * sx * (1 + Math.random() * 3), .16 + Math.random() * .12, 17, 10); }
     // sparks from a car dragging on a bare corner
     if (v.k === 'car' && v.lw && Math.abs(v.sp || 0) > 3 && Math.random() < .5) { const W2 = CARW[v.vt] || CARW.car; for (let w = 0; w < 4; w++) if ((v.lw >> w) & 1) { const sx = w & 1 ? 1 : -1, lz = w < 2 ? W2[2] : W2[3]; puff(3, v.x + sdx * sx * W2[0] - d[0] * lz, v.y + .05, v.z + sdz * sx * W2[0] - d[2] * lz, rs(1.5) - d[0] * 2, .5 + Math.random(), rs(1.5) - d[2] * 2, .3); } }
@@ -902,21 +1050,24 @@
   function syncModels(dt) { stepFly(dt);
     const seen = new Set();
     for (const v of G.vehs) { let m = X.vm.get(v.id); if (!m) { m = X.mkV(v.vt); m.g.rotation.order = 'YXZ'; X.scene.add(m.g); X.vm.set(v.id, m); }
-      if (v.dead) { if (!m.wreck) { m.wreck = 1; m.g.position.set(v.x, v.y, v.z); if (!X.wreckM) X.wreckM = new THREE.MeshLambertMaterial({ vertexColors: true, color: '#3b3632' }); for (let k = 0; k < 4; k++) FX.vehCarve(v, v.x + rs(1.6), v.y + .6 + Math.random() * 1.4, v.z + rs(1.6), .7 + Math.random() * .5); m.g.traverse(o => { if (o.isMesh) o.material = X.wreckM; });
+      if (v.dead) { if (!m.wreck) { m.wreck = 1; m.g.position.set(v.x, v.y, v.z); if (!X.wreckM) X.wreckM = new THREE.MeshLambertMaterial({ vertexColors: true, color: '#3b3632' }); if (!X.wreckA) X.wreckA = new THREE.MeshLambertMaterial({ vertexColors: true, color: '#8d847c' }); for (let k = 0; k < 4; k++) FX.vehCarve(v, v.x + rs(1.6), v.y + .6 + Math.random() * 1.4, v.z + rs(1.6), .7 + Math.random() * .5); const wm = v.k === 'jet' || v.k === 'heli' ? X.wreckA : X.wreckM; m.g.traverse(o => { if (o.isMesh) o.material = wm; });
           const top = m.t || (m.rOff ? null : m.r); if (top) { X.scene.attach(top); m.fly = { o: top, vx: rs(5), vy: 9 + Math.random() * 4, vz: rs(5), w: rs(5) }; } }
         m.g.position.set(v.x, v.y, v.z); m.g.rotation.set(v.pitch, v.yaw, v.roll); if (v.dead > 14 && Math.random() < dt * (v.wk ? 40 : 14)) puff(Math.random() < .5 ? 2 : 5, v.x + rs(1.2), v.y + 1 + Math.random(), v.z + rs(1.2), rs(1), 2.5, rs(1), 1.4);
+        if (v.wk && v.wk.gT < 0 && (v.k === 'jet' || v.k === 'heli')) airFire(v, m, dt, 4);
         const f = m.fly; if (f && f.vy !== null) { const o = f.o; o.position.x += f.vx * dt; o.position.y += f.vy * dt; o.position.z += f.vz * dt; f.vy -= 14 * dt; o.rotation.x += f.w * dt; o.rotation.z += f.w * .6 * dt; const gy = topAt(o.position.x, o.position.z, o.position.y + 1); if (o.position.y < gy && f.vy < 0) { o.position.y = gy; f.vy = null; } }
         continue; }
       if (m.wreck) { X.scene.remove(m.g); if (m.fly) X.scene.remove(m.fly.o); m.g.traverse(o => { if (o.isMesh && o.userData.own) o.geometry.dispose(); }); X.vm.delete(v.id); continue; }
       m.g.visible = true; m.g.position.set(v.x, v.y, v.z); m.g.rotation.set(v.pitch, v.yaw, v.roll);
       if (m.t) { m.t.rotation.y = v.tur - v.yaw; m.b.rotation.x = v.tp - (v.k === 'tank' ? v.pitch * Math.cos(v.tur - v.yaw) : 0); if (v.k === 'tank') { m.b.position.z = m.bz + Math.max(0, v.rec || 0) * .5; m.b.scale.z = (v.pG || 0) >= 1 ? .4 : 1; } }
-      if (m.r && !m.rOff) { m.r.rotation.y = v.rot; if (m.r2) m.r2.rotation.y = -v.rot; } if (m.tr && !m.trOff) m.tr.rotation.x = v.rot * 1.3;
+      if (m.r && !m.rOff) { m.r.rotation.y = v.rot; if (m.r2) m.r2.rotation.y = -v.rot; } if (m.p && !m.pOff) m.p.rotation.z = v.rot * 1.7; if (m.tr && !m.trOff) m.tr.rotation.x = v.rot * 1.3;
       partsOff(v, m);
       if (m.f) { const k = v.air ? cl((v.sp - 28) / 40, .3, 1.2) : v.sp / 40; for (let q = 0; q < m.f.length; q++) { m.f[q].scale.set(1, 1, (q % 2 ? 1.7 : 2.4) * k * (.9 + Math.random() * .2)); m.f[q].visible = k > .05; } }
       // smoke pouring from a damaged rotor, tail or wing
       { const d = fwd(v.yaw); for (const [pk, ox, oy, oz] of v.k === 'heli' ? [['pR', 0, 2.4, 0], ['pT', -d[0] * 3.6, 1.4, -d[2] * 3.6], ['pE', 0, 2.2, 0]] : v.k === 'tank' ? [['pE', -d[0] * 2.4, 1.6, -d[2] * 2.4], ['pTL', d[2] * 1.8, .6, -d[0] * 1.8], ['pTR', -d[2] * 1.8, .6, d[0] * 1.8], ['pTu', 0, 2.6, 0]] : v.k === 'car' ? [['pE', d[0] * 1.6, 1, d[2] * 1.6], ['pF', -d[0] * 1.6, 1, -d[2] * 1.6]] : v.k === 'jet' ? [['pWL', -d[2] * 2.2, .9, d[0] * 2.2], ['pWR', d[2] * 2.2, .9, -d[0] * 2.2], ['pT', -d[0] * 4, 1.3, -d[2] * 4]] : []) { const pv = v[pk] || 0; if (pv > .25 && !v.dead && Math.random() < dt * 20 * pv) puff(pv > .7 ? 5 : 0, v.x + ox + rs(.4), v.y + oy, v.z + oz + rs(.4), rs(.4), 1.5, rs(.4), .8 + pv); } }
       // damage shows as smoke that thickens: white, then grey, then black
       { const hf = v.hp / vc(v).hp; if (hf < .7 && Math.random() < dt * (hf < .45 ? 14 : 6)) puff(hf < .2 ? 5 : hf < .45 ? 0 : 6, v.x + rs(.6), v.y + 1.6, v.z + rs(.6), rs(.5), 2, rs(.5), 1); if ((v.dis || v.hp < vc(v).hp * .25) && Math.random() < dt * (v.dis ? 30 : 12)) puff(5, v.x + rs(1.4), v.y + 1.2 + Math.random(), v.z + rs(1.4), rs(.8), 3, rs(.8), v.dis ? 1.8 : 1.3); if (v.leak && Math.random() < dt * 10) puff(5, v.x + rs(.5), v.y + .6, v.z + rs(.5), rs(.3), 1.2, rs(.3), .8); }
+      // a plane or helicopter hit hard enough burns in the air: a flame from its engine, a ribbon of black smoke, sparks
+      if ((v.k === 'jet' || v.k === 'heli') && (v.hp < vc(v).hp * .3 || (v.pE || 0) >= .66)) airFire(v, m, dt, v.hp < vc(v).hp * .15 ? 2 : 1);
       if (v.k === 'boat' && Math.abs(v.sp) > 3 && Math.random() < dt * 30) { const d = fwd(v.yaw); puff(4, v.x - d[0] * 3 + rs(.8), SEA + .1, v.z - d[2] * 3 + rs(.8), rs(1.5), 1.5 + Math.random() * 2, rs(1.5), 1); }
       if (v.k === 'heli' && v.air && v.y - Math.max(topAt(v.x, v.z, v.y), SEA) < 6 && Math.random() < dt * 10) { const a = Math.random() * TAU; puff(v.y < SEA + 6 && topAt(v.x, v.z, v.y) < SEA ? 4 : 1, v.x + Math.cos(a) * 3, Math.max(topAt(v.x, v.z, v.y), SEA) + .2, v.z + Math.sin(a) * 3, Math.cos(a) * 5, .5, Math.sin(a) * 5, 1.2); } }
     for (const p of G.projs) { if (!p.m) { p.m = X.pgeo[X.pk[p.k]](); X.scene.add(p.m); X.pm.push(p); } p.m.position.set(p.x, p.y, p.z); if (!p.stuck) { const sp = Math.hypot(p.vx, p.vy, p.vz); if (sp > .5) p.m.lookAt(p.x + p.vx, p.y + p.vy, p.z + p.vz), p.m.rotateY(Math.PI); }

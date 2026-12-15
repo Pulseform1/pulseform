@@ -115,3 +115,12 @@ then trigger the alarm and race), and tools you unlock and upgrade.
 - Parts come off: rotors and tail rotors fly away, car wheels pop off (shots to a wheel, big crashes, hard landings) and the
   car drags and sparks on that corner, jet wings and tank tracks are torn.
 - People and vehicles: stand on and ride vehicles, bump off their sides, shove empty cars (host applies others' shoves).
+
+## Round 6 (not deployed yet)
+- Craters: blasts in the ground carve a bowl half as deep as wide; the floor is scorched, a ring of dirt around it. Fixed a chunk rebuild stall that left sky showing in crater floors.
+- Biggest blasts capped (10 m), fireballs compressed for big radii.
+- Tanks: crash damage halved, crew never hurt by crashes, tear metal for less and force through steel (engine push no longer lost between layers).
+- Vehicle against vehicle: rigid-body impulses through the contact point (mass, spin, roll, friction, crumple damage). A car hit sideways slides and spins on its wheels until it settles.
+- Aircraft crashes (studied two Teardown clips): engines burn in flight with a flame streak and smoke; wings and tails shot or clipped off tear away as their own voxel pieces; a wing tip clipping a building cuts a notch and spins the plane down; shot down = burns and falls, no blast in the air; on impact the nose crumples, a wing goes, a fire ring splashes out, then each engine blows in turn and last the middle; the wreck slides and cartwheels, shedding parts; ground fires linger.
+- Helicopters climb faster; head-on hits, hard drops with no rotor and rotor strikes end in the same crash sequence.
+- New: Airliner (wide-body twin-jet, no weapons), Prop Fighter (guns + a bomb), Ground Attack Jet (heavy nose gun), Artillery Tank (lobbed shells), Flak Tank (bursts near aircraft), Rocket Tank (8-rocket salvo), Motor Yacht. Built lazily so startup is unchanged. Spawn menu now 6 rows.

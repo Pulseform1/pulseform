@@ -1,5 +1,5 @@
   /* ---------- you, the vehicles, the weapons and everything that flies. Nothing in here draws: it calls FX, which 30-gfx fills in ---------- */
-  const FX = { boom() {}, tracer() {}, beam() {}, edit() {}, hit() {}, vehBoom() {}, splash() {}, mark() {}, kick() {}, snd() {} };
+  const FX = { boom() {}, tracer() {}, beam() {}, edit() {}, hit() {}, vehBoom() {}, air() {}, spark() {}, splash() {}, mark() {}, kick() {}, snd() {} };
   const q2 = v => Math.round(v * 100) / 100, rnd = () => Math.random();
   let G = null, myId = 1;
   const ME = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, hp: 100, gnd: false, veh: null, fuel: 2.2, wi: 0, cd: 0, heat: 0, chg: 0, dead: 0, gcd: 0 };
@@ -25,16 +25,23 @@
     rocket: { sp: 48, g: 0, r: 3.2, life: 5 }, nade: { sp: 24, g: 14, r: 2.6, fuse: 2, bounce: 1 }, hand: { sp: 17, g: 14, r: 2.9, fuse: 2.2, bounce: 1 },
     sticky: { sp: 20, g: 12, r: 2.6, stick: 1 }, charge: { sp: 9, g: 14, r: 6.5, fuse: 4, stick: 1 }, shell: { sp: 75, g: 4, r: 3.8, life: 5 },
     hrocket: { sp: 58, g: 0, r: 2.8, life: 4 }, bomb: { sp: 0, g: 16, r: 5.5, life: 14 }, hbomb: { sp: 0, g: 18, r: 7.5, life: 14 }, torp: { sp: 22, g: 0, r: 4.2, life: 9, water: 1 }, mshell: { sp: 0, g: 22, r: 3.6, life: 9 },
+    ashell: { sp: 72, g: 12, r: 4.6, life: 14 }, flak: { sp: 120, g: 2, r: 1.5, life: 2.4, burst: 1, prox: 6 },
   };
   // every vehicle type: b is the family it drives like; sc sizes the model, spd its speed, dm its weapons, ms its weight
   const VEH = { tank: { n: 'Battle Tank', b: 'tank', hp: 600, cam: 9, ch: 3.4 }, ltank: { n: 'Light Tank', b: 'tank', hp: 420, ar: .45, cam: 8, ch: 3, sc: .8, spd: 1.5, dm: .7, cd: 1.1, ms: .7 },
     htank: { n: 'Heavy Tank', b: 'tank', hp: 1000, ar: 1.7, cam: 11, ch: 4, sc: 1.25, spd: .65, dm: 1.5, cd: 2.8, ms: 1.6 },
-    heli: { n: 'Attack Helicopter', b: 'heli', hp: 340, cam: 12, ch: 3.2 }, sheli: { n: 'Scout Helicopter', b: 'heli', hp: 210, cam: 10, ch: 2.8, sc: .78, spd: 1.4, dm: .7, ms: .6 },
-    hheli: { n: 'Heavy Lifter', b: 'heli', hp: 700, ar: 1.5, cam: 16, ch: 4.2, sc: 1.35, spd: .75, dm: 1.3, ms: 2, twin: 1 },
-    jet: { n: 'Fighter Jet', b: 'jet', hp: 260, cam: 13, ch: 3 }, ijet: { n: 'Interceptor', b: 'jet', hp: 200, cam: 12, ch: 2.8, sc: .9, spd: 1.3, dm: .85, ms: .8 },
-    bjet: { n: 'Bomber', b: 'jet', hp: 600, ar: 1.5, cam: 19, ch: 4.2, sc: 1.45, spd: .78, dm: 1.4, ms: 2 },
+    heli: { n: 'Attack Helicopter', b: 'heli', hp: 340, cam: 12, ch: 3.2, eng: [[0, 2.55, .2]] }, sheli: { n: 'Scout Helicopter', b: 'heli', hp: 210, cam: 10, ch: 2.8, sc: .78, spd: 1.4, dm: .7, ms: .6, eng: [[0, 2.15, .5]] },
+    hheli: { n: 'Heavy Lifter', b: 'heli', hp: 700, ar: 1.5, cam: 16, ch: 4.2, sc: 1.35, spd: .75, dm: 1.3, ms: 2, twin: 1, eng: [[0, 2.7, -2.5], [0, 2.8, 3.9]] },
+    jet: { n: 'Fighter Jet', b: 'jet', hp: 260, cam: 13, ch: 3, eng: [[0, 1.05, 4.2]] }, ijet: { n: 'Interceptor', b: 'jet', hp: 200, cam: 12, ch: 2.8, sc: .9, spd: 1.3, dm: .85, ms: .8, eng: [[0, 1.05, 4.2]] },
+    bjet: { n: 'Bomber', b: 'jet', hp: 600, ar: 1.5, cam: 19, ch: 4.2, sc: 1.45, spd: .78, dm: 1.4, ms: 2, agi: .8, eng: [[-3.9, .85, 0], [3.9, .85, 0], [-2.1, .85, 0], [2.1, .85, 0]] },
+    ajet: { n: 'Ground Attack Jet', b: 'jet', hp: 480, ar: 1.3, cam: 15, ch: 3.4, sc: 1.1, spd: .82, dm: 1.2, ms: 1.6, agi: .9, eng: [[-1.05, 1.95, 3.0], [1.05, 1.95, 3.0]] },
+    prop: { n: 'Prop Fighter', b: 'jet', hp: 170, cam: 11, ch: 2.6, spd: .72, dm: .8, ms: .6, agi: 1.15, eng: [[0, 1.2, -3.2]] },
+    airliner: { n: 'Airliner', b: 'jet', hp: 1100, ar: .5, cam: 36, ch: 7, spd: .68, ms: 7, agi: .42, rb: [13, .6, 6, 15.5], civ: 1, td: 62, th: 3, eng: [[-5.2, .75, -2.4], [5.2, .75, -2.4]] },
+    atank: { n: 'Artillery Tank', b: 'tank', hp: 520, ar: .8, cam: 10, ch: 3.6, spd: .8, dm: 1.25, cd: 3.4, ms: 1.2, gun: 'art', el: 1.15, bl: 5.4 },
+    ftank: { n: 'Flak Tank', b: 'tank', hp: 470, ar: .7, cam: 9, ch: 3.3, spd: 1.1, ms: .9, gun: 'flak', el: 1.35, bl: 2.7 },
+    rtank: { n: 'Rocket Tank', b: 'tank', hp: 500, ar: .7, cam: 10, ch: 3.4, spd: .95, ms: 1, gun: 'mlrs', el: .95, bl: 1.4 },
     car: { n: 'Hatchback', b: 'car', hp: 200, rb: [.95, .56, 1.55, 2.0], cam: 7, ch: 2.2, spd: 1.2, ms: .5 }, truck: { n: 'Pickup Truck', b: 'car', hp: 320, rb: [1.05, .56, 1.95, 2.55], ar: 1.5, cam: 8, ch: 2.6, ms: .8 },
-    armor: { n: 'Armoured Truck', b: 'car', hp: 650, rb: [1.2, .56, 2.45, 2.65], ar: 9, cam: 9, ch: 3.3, spd: .8, ms: 1.7, gun: 1 }, boat: { n: 'Attack Boat', b: 'boat', hp: 360, cam: 10, ch: 3.2 } };
+    armor: { n: 'Armoured Truck', b: 'car', hp: 650, rb: [1.2, .56, 2.45, 2.65], ar: 9, cam: 9, ch: 3.3, spd: .8, ms: 1.7, gun: 1 }, boat: { n: 'Attack Boat', b: 'boat', hp: 360, cam: 10, ch: 3.2 }, yacht: { n: 'Motor Yacht', b: 'boat', hp: 320, cam: 15, ch: 4.2, spd: 1.15, ms: 1.8, rb: [2.2, .3, 4.2, 7.3], civ: 1, bow: 6.6, td: 26, th: 2 } };
   const vc = v => VEH[v.vt] || VEH[v.k], vq = (v, f, d) => { const c = vc(v); return c[f] !== undefined ? c[f] : d; };
   const owned = () => G && G.load ? G.load : G && G.mode === 'sandbox' ? WORDER : WORDER.filter(k => SV.own[k]);
   const curW = () => { const o = owned(); return o[ME.wi % o.length]; };
@@ -48,7 +55,7 @@
   /* ----- edits go through the host. submit() queues one of mine; runEdit() is what every screen does when the host says so ----- */
   let outE = [];
   const submit = e => { for (let i = 1; i < e.length; i++) if (typeof e[i] === 'number') e[i] = q2(e[i]); outE.push(e); };
-  const BOOMK = 1.7, myBoom = (x, y, z, r) => { r = Math.min(17, r * BOOMK); FX.boom(x, y, z, r, true); submit(['s', x, y, z, r]); };
+  const BOOMK = 1.7, myBoom = (x, y, z, r) => { r = r * BOOMK; if (r > 7) r = Math.min(10, 7 + (r - 7) * .4); FX.boom(x, y, z, r, true); submit(['s', x, y, z, r]); };
   function runEdit(e, pid) {
     if (G) G.eseq = (G.eseq || 0) + 1; const t0 = G && G.prof ? performance.now() : 0, out = applyEdit(e); if (!G) return out; if (online && G.log.length < 9000) G.log.push([pid, e]);
     const t1 = G.prof ? performance.now() : 0; FX.edit(e, out, pid); if (G.prof) { const t2 = performance.now(), P = G.prof; P.n++; P.ap = Math.max(P.ap, t1 - t0); P.fx = Math.max(P.fx, t2 - t1); P.apT += t1 - t0; P.fxT += t2 - t1; }
@@ -69,7 +76,7 @@
   // part damage travels with the driver's position, two bits a part, so everyone sees a shot-off barrel or a jammed turret
   const packParts = v => PARTK.reduce((a, k, i) => a + Math.min(3, Math.round((v[k] || 0) * 3)) * Math.pow(4, i), 0);
   const setParts = (v, n) => { n = Math.floor(+n) || 0; for (const k of PARTK) { const q = n % 4; n = Math.floor(n / 4); v[k] = Math.max(v[k] || 0, q / 3); } };
-  function partHit(v, x, y, z, amt) { if (!v || v.dead || !(amt > 0)) return; const d = fwd(v.yaw), q = 1 / vq(v, 'sc', 1), f = ((x - v.x) * d[0] + (z - v.z) * d[2]) * q, s = ((x - v.x) * -d[2] + (z - v.z) * d[0]) * q, h = (y - v.y) * q; let p = null;
+  function partHit(v, x, y, z, amt, cr) { if (!v || v.dead || !(amt > 0)) return; const d = fwd(v.yaw), q = 1 / vq(v, 'sc', 1), f = ((x - v.x) * d[0] + (z - v.z) * d[2]) * q, s = ((x - v.x) * -d[2] + (z - v.z) * d[0]) * q, h = (y - v.y) * q; let p = null;
     // where the hit lands decides what it breaks: the barrel, turret ring, a track, the engine, the cockpit (that hurts
     // whoever sits in it), a rotor, a wing, a wheel or the fuel tank
     let pilot = 0;
@@ -79,7 +86,7 @@
     else if (v.k === 'jet') { p = Math.abs(s) > 1.3 && h < 1.8 ? (s > 0 ? 'pWR' : 'pWL') : f < -3 ? (h > 1.7 ? 'pT' : 'pE') : f > 1.6 && h > 1.2 ? (pilot = 1, null) : 'pE'; }
     else if (v.k === 'car') { p = h < .85 && Math.abs(s) > .55 ? 'pWh' : f > 1.2 ? 'pE' : f < -1.4 ? 'pF' : h > 1.0 ? (pilot = 1, null) : 'pE'; }
     else p = f > 0 && h > 1.4 ? (pilot = 1, null) : 'pE';
-    if (pilot && v.drv === myId) { hurtMe(Math.min(40, amt * 320)); G.hurtT = .5; if (!(v.ckT > 0)) { v.ckT = 1.2; toast(v.k === 'jet' || v.k === 'heli' ? 'Cockpit hit!' : 'Driver hit!'); } }
+    if (pilot && v.drv === myId && !(cr && v.k === 'tank')) { hurtMe(Math.min(40, amt * 320)); G.hurtT = .5; if (!(v.ckT > 0)) { v.ckT = 1.2; toast(v.k === 'jet' || v.k === 'heli' ? 'Cockpit hit!' : 'Driver hit!'); } }
     if (p === 'pWh' && v.pWh >= .6) { loseWheel(v, (f > 0 ? 0 : 2) + (s > 0 ? 1 : 0)); v.pWh = .35; }
     if (p === 'pF' && amt > .05 && !v.leak) { v.leak = 1; if (v.drv === myId) toast('Fuel leaking!'); }
     if (!p) return; const b = v[p] || 0; v[p] = Math.min(1, b + amt); v.lastP = PARTN[p]; if (v.drv === myId && b < .5 && v[p] >= .5) { toast(PARTN[p] + ' badly hit!'); FX.snd('ko'); } if (v.drv === myId && b < 1 && v[p] >= 1) toast(PARTN[p] + (p === 'pG' ? ' shot off - cannon dead!' : p === 'pTu' ? ' jammed!' : ' destroyed!')); }
@@ -106,23 +113,60 @@
   // a blast presses on the thinnest armour it can reach (the sides and roof); a big one still wrecks a tank
   const blastK = (v, r) => { const A = ARM[v.k] || ARM.car, th = (A.side + A.top) / 2 * vq(v, 'ar', 1); return Math.min(1, Math.max(.05, Math.pow(r * 4.5 / th, 1.5))); };
   function armNote(a) { if (a.bounce) { G.bnc = .6; FX.snd('click'); } }
-  function hurtVeh(v, d) { if (v.dead) return; v.hp -= d; if ((v.k === 'jet' || v.k === 'heli') && !v.smk && v.hp < vc(v).hp * .45) { v.smk = 1; if (v.k === 'heli') v.pT = Math.max(v.pT || 0, .45); else v[Math.random() < .5 ? 'pWL' : 'pWR'] = Math.max(.45, v.pWL || 0, v.pWR || 0); if (v.drv === myId) toast('Engine smoking!'); } if (v.hp <= 0) killVeh(v); }
+  function hurtVeh(v, d, cr) { if (v.dead) return; v.hp -= d; if ((v.k === 'jet' || v.k === 'heli') && !v.smk && v.hp < vc(v).hp * .45) { v.smk = 1; if (v.k === 'heli') v.pT = Math.max(v.pT || 0, .45); else v[Math.random() < .5 ? 'pWL' : 'pWR'] = Math.max(.45, v.pWL || 0, v.pWR || 0); if (v.drv === myId) toast('Engine smoking!'); } if (v.hp <= 0) killVeh(v, cr); }
   const VMASS0 = { tank: 3, boat: 1.6, heli: 1, jet: 1.2, car: 1.4 }, vmass = v => VMASS0[v.k] * vq(v, 'ms', 1);
-  function killVeh(v) { if (v.dead) return; const mine = v.drv === myId; v.dead = 22; v.hp = 0; FX.vehBoom(v); const sp = v.tb ? v.tb.v.slice() : v.k === 'tank' || v.k === 'boat' || v.k === 'car' ? fwd(v.yaw).map(c => c * (v.sp || 0)) : [v.vx || 0, v.vy || 0, v.vz || 0]; v.tb = null; if (v.k === 'jet' && v.air) { const d = fwd(v.yaw, v.pitch); sp[0] = d[0] * v.sp; sp[1] = d[1] * v.sp; sp[2] = d[2] * v.sp; }
-    // the faster it was going, the bigger the fireball; whoever was inside watches the wreck from outside, then respawns
-    const spd = Math.hypot(sp[0], sp[1], sp[2]), R = Math.min(6.5, 3.6 + spd * .03 + (v.k === 'jet' || v.k === 'heli' || v.vt === 'htank' ? 1 : 0)) * Math.sqrt(vq(v, 'sc', 1));
-    startWreck(v, sp, true); if (mine) { G.stat.veh++; leaveVeh(false); ME.crash = { id: v.id, rt: 0, a: ME.yaw + Math.PI, why: spd > 12 ? 'Crashed at ' + Math.round(spd * 3.6) + ' km/h' : v.lastP ? 'Destroyed - last hit: ' + v.lastP : 'Destroyed', n: vc(v).n };
-      ME.hp = 0; ME.dead = 4.5; FX.snd('ko'); if (!online) G.slow = 1.3; }
-    v.drv = 0; netSend({ t: 'vx', id: v.id, s: [q2(v.x), q2(v.y), q2(v.z), q2(sp[0]), q2(sp[1]), q2(sp[2]), q2(v.yaw)] }); if (R > 6.5) FX.boom(v.x, v.y + 1, v.z, R); submit(['s', v.x, v.y + .8, v.z, R]); }
-  function startWreck(v, sp, own) { const air = v.k === 'jet' || v.k === 'heli'; v.wk = { vx: sp[0], vy: sp[1] + (air ? 0 : 3), vz: sp[2], sp: air ? 2.5 : .8, sr: air ? 3 : .5, own, hitT: 0 }; v.burn = 1; }
-  // a wreck keeps going: gravity pulls it down, it smashes through what it hits and loses speed each time, and comes to rest on the ground
-  function stepWreck(v, dt) { const w = v.wk; if (!w) return; w.vy -= 18 * dt; w.hitT -= dt; let nx = v.x + w.vx * dt, nz = v.z + w.vz * dt; const ny = v.y + w.vy * dt, spd = Math.hypot(w.vx, w.vy, w.vz);
-    v.pitch += w.sp * dt * Math.min(1, spd / 20); v.roll += w.sr * dt * Math.min(1, spd / 20); v.yaw += w.sr * .3 * dt;
+  const isAir = v => v.k === 'jet' || v.k === 'heli', engP = v => vc(v).eng || [[0, 1, 0]];
+  // half the width of a plane's body (what rams), and how high its wings sit (model units)
+  const FUSW = { jet: .95, ijet: 1, bjet: 1.2, ajet: 1.6, prop: .8, airliner: 2.1 }, WINGY = { airliner: 2.0, prop: 1.0, bjet: 1.38 };
+  /* a wing tip clipping a chimney, a wall or the ground, the way it goes in Teardown: the wing cuts a notch out of it and
+     snaps off, and the plane, its lift gone on that side, rolls and yaws away and goes down */
+  function wingStrike(v, d, SC) { const R = ramDims(v), FW = (FUSW[v.vt] || 1) * SC, SPN = R[0], sx = -d[2], sz = d[0], wy = (WINGY[v.vt] || 1.05) * SC, cr = Math.cos(v.roll), sr = Math.sin(v.roll), ahd = v.sp / 60;
+    for (const [pk, sg] of [['pWL', -1], ['pWR', 1]]) { if ((v[pk] || 0) >= 1) continue;
+      for (const f of [.45, .72, 1]) { const dist = FW + (SPN - FW) * f, px = v.x + sx * sg * dist * cr + d[0] * ahd, py = v.y + wy + sg * sr * dist + d[1] * ahd, pz = v.z + sz * sg * dist * cr + d[2] * ahd;
+        if (!solidAt(px, py, pz)) continue; const hl = Math.hypot(d[0], d[2]) || 1, E = Math.min(5000, .5 * vmass(v) * v.sp * v.sp * .3);
+        submit(['v', px - d[0] / hl * .6, py - .45, pz - d[2] / hl * .6, d[0] / hl, d[2] / hl, Math.min(1.2, .5 + (1 - f) * 1.2), py + .45, 1.8, E, 0]); if (isAuth()) flushEdits();
+        v[pk] = 1; hurtVeh(v, vc(v).hp * .12, 1); if (v.dead) return true; v.rr = (v.rr || 0) - sg * 2.6; v.yr = (v.yr || 0) - sg * 1.1; v.sp *= .86; FX.spark(px, py, pz, 10); FX.snd('ram'); if (v.drv === myId) { FX.kick(.9); toast((sg < 0 ? 'Left' : 'Right') + ' wing clipped off!'); } return true; } }
+    return false; }
+  // a point on a vehicle (model units) in the world, as it is turned now
+  const vPt = (v, p) => { const sc = vq(v, 'sc', 1), o = qRot(eulQ(v.pitch, v.yaw, v.roll), p[0] * sc, p[1] * sc, p[2] * sc); return [v.x + o[0], v.y + o[1], v.z + o[2]]; };
+  /* a vehicle is destroyed. A tank, car or boat goes up in one blast. An aircraft does not: it breaks where it hits and
+     keeps going, rolling and shedding parts, then its engines go one after another and last the fuel in the middle.
+     cr: it died crashing into something (else it was shot down, and falls first) */
+  function killVeh(v, cr) { if (v.dead) return; const mine = v.drv === myId, air = isAir(v); v.dead = 22; v.hp = 0; const sp = v.tb ? v.tb.v.slice() : v.k === 'tank' || v.k === 'boat' || v.k === 'car' ? fwd(v.yaw).map(c => c * (v.sp || 0)) : [v.vx || 0, v.vy || 0, v.vz || 0]; v.tb = null; if (v.k === 'jet' && v.air) { const d = fwd(v.yaw, v.pitch); sp[0] = d[0] * v.sp; sp[1] = d[1] * v.sp; sp[2] = d[2] * v.sp; }
+    const spd = Math.hypot(sp[0], sp[1], sp[2]), sc = vq(v, 'sc', 1), R = Math.min(6.5, 3.6 + spd * .03 + (v.vt === 'htank' ? 1 : 0)) * Math.sqrt(sc), ac = air ? (cr || !v.air ? 1 : 2) : 0;
+    if (ac) FX.air(v, ac === 1 ? 'hit' : 'shot', 0, [v.x, v.y, v.z]); else FX.vehBoom(v);
+    startWreck(v, sp, true, ac); if (mine) { G.stat.veh++; leaveVeh(false); ME.crash = { id: v.id, rt: 0, a: ME.yaw + Math.PI, why: spd > 12 ? 'Crashed at ' + Math.round(spd * 3.6) + ' km/h' : v.lastP ? 'Destroyed - last hit: ' + v.lastP : 'Destroyed', n: vc(v).n };
+      ME.hp = 0; ME.dead = ac ? 6.5 : 4.5; FX.snd('ko'); if (!online) G.slow = 1.3; }
+    v.drv = 0; netSend({ t: 'vx', id: v.id, s: [q2(v.x), q2(v.y), q2(v.z), q2(sp[0]), q2(sp[1]), q2(sp[2]), q2(v.yaw)], c: ac });
+    if (!ac) { if (R > 6.5) FX.boom(v.x, v.y + 1, v.z, R); submit(['s', v.x, v.y + .8, v.z, R]); return; }
+    // the first blast is small: where the nose struck, or the engine that was hit
+    if (ac === 2) return; const L = ramDims(v)[3], P = vPt(v, [0, 1.1, -L / sc * .75]), r = 2.1 * Math.sqrt(sc); FX.boom(P[0], P[1], P[2], r, true); submit(['s', P[0], P[1], P[2], r]); }
+  function startWreck(v, sp, own, ac) { const air = isAir(v); ac = ac || 0; v.wk = { vx: sp[0], vy: sp[1] + (air ? 0 : 3), vz: sp[2], sp: air ? (ac === 1 ? .5 : 1.1) : .8, sr: air ? (ac === 1 ? 1.2 : 2.6) : .5, own, hitT: 0, ac, t: 0, gT: ac === 1 ? 0 : -1, nb: 0, q: [], sp0: Math.hypot(sp[0], sp[1], sp[2]) }; v.burn = 1;
+    // the booms to come, timed from when it is on the ground: each engine in turn, then the middle
+    if (ac) { const E = engP(v), ord = E.map((e, i) => i).slice(ac === 2 ? 1 : 0); for (let i = ord.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [ord[i], ord[j]] = [ord[j], ord[i]]; }
+      let t = ac === 1 ? .7 : .35; for (const i of ord) { v.wk.q.push({ t, i, k: 'eng' }); t += .45 + Math.random() * .3; } v.wk.q.push({ t: t + .5, k: 'mid' }); } }
+  function wreckBoom(v, b) { const w = v.wk, sc = vq(v, 'sc', 1), p = b.k === 'mid' ? [0, 1.1, 0] : engP(v)[b.i] || [0, 1, 0], P = vPt(v, p); P[1] = Math.max(P[1], topAt(P[0], P[2], P[1] + 1) + .3, SEA - .3);
+    const r = b.k === 'mid' ? Math.min(6.2, 3.3 + w.sp0 * .015 + (vc(v).hp >= 600 ? 1.2 : 0)) * Math.sqrt(sc) : 2.7 * Math.sqrt(sc);
+    FX.air(v, b.k, b.i, P); if (w.own) { FX.boom(P[0], P[1], P[2], r, true); submit(['s', P[0], P[1], P[2], r]); } if (b.k === 'mid') { w.vy += 3; w.sr += rs(1.5); } }
+  // a wreck keeps going: gravity pulls it down, it smashes through what it hits and loses speed each time; on the ground
+  // it bounces and slides, and an aircraft cartwheels, shedding parts, until it comes to rest
+  function stepWreck(v, dt) { const w = v.wk; if (!w) return; const air = isAir(v); w.t += dt; if (w.gT >= 0) w.gT += dt;
+    if (w.q.length) { const tt = w.gT >= 0 ? w.gT : w.t > 7 ? 99 : -1; while (w.q.length && tt >= w.q[0].t) wreckBoom(v, w.q.shift()); if (!v.wk) return; }
+    if (w.still) { if (!w.q.length) v.wk = null; return; }
+    w.vy -= 18 * dt; w.hitT -= dt; let nx = v.x + w.vx * dt, nz = v.z + w.vz * dt; const ny = v.y + w.vy * dt, spd = Math.hypot(w.vx, w.vy, w.vz);
+    v.pitch += w.sp * dt * Math.min(1, spd / 20 + (air ? .3 : 0)); v.roll += w.sr * dt * Math.min(1, spd / 20 + (air ? .3 : 0)); v.yaw += w.sr * .3 * dt;
     if (solidAt(nx, ny + 1, nz) && spd > 3) { const hs = Math.hypot(w.vx, w.vz);
       if (w.own && hs > 2) { const r = ramStep(v, w.vx / hs, w.vz / hs, hs, dt, 0); if (r.stop) { w.vx *= -.2; w.vz *= -.2; w.vy *= .5; nx = v.x; nz = v.z; } else { const k = Math.abs(r.sp) / hs; w.vx *= k; w.vz *= k; } }
-      else { w.vx *= .55; w.vz *= .55; w.vy *= .5; } }
-    const gy = Math.max(topAt(nx, nz, ny + 2), SEA - 1.2); v.x = cl(nx, -150, NX * BS + 150); v.z = cl(nz, -150, NZ * BS + 150);
-    if (ny <= gy) { v.y = gy; if (w.vy < -7 && w.own && w.hitT <= 0) { w.hitT = .2; submit(['s', v.x, gy + .4, v.z, Math.min(3.2, 1 + -w.vy * .08), 1]); } w.vy = w.vy < -4 ? -w.vy * .25 : 0; w.vx *= .7; w.vz *= .7; w.sp *= .6; w.sr *= .6; if (Math.hypot(w.vx, w.vz) < 1 && Math.abs(w.vy) < 1) { v.wk = null; v.pitch = cl(v.pitch % 6.283, -.4, .4); } } else v.y = ny; }
+      else { w.vx *= .55; w.vz *= .55; w.vy *= .5; } if (air && w.nb < 4 && hs > 8) { w.nb++; FX.air(v, 'bounce', w.nb, [nx, ny + 1, nz]); } }
+    const R = ramDims(v), up = Math.cos(v.roll) * Math.cos(v.pitch), lift = up < 0 ? -up * R[2] * .7 : 0, gy = Math.max(topAt(nx, nz, ny + 2), SEA - 1.2) + lift; v.x = cl(nx, -150, NX * BS + 150); v.z = cl(nz, -150, NZ * BS + 150);
+    if (ny <= gy) { v.y = gy; const imp = -w.vy, hs = Math.hypot(w.vx, w.vz);
+      if (w.gT < 0) { w.gT = 0; if (air && hs > 6) w.sr += (Math.random() < .5 ? -1 : 1) * Math.min(6, 1.5 + hs * .07); if (air) { FX.air(v, 'hit', 0, [v.x, gy, v.z]); if (w.own) { const r = 2.2 * Math.sqrt(vq(v, 'sc', 1)); FX.boom(v.x, gy + .5, v.z, r, true); submit(['s', v.x, gy + .5, v.z, r]); } } }
+      if (imp > 3) { if (imp > 7 && w.own && w.hitT <= 0) { w.hitT = .2; submit(['s', v.x, gy + .4, v.z, Math.min(3.2, 1 + imp * .08), 1]); }
+        w.vy = imp * (air ? .3 : .25); const k = air ? .84 : .7; w.vx *= k; w.vz *= k;
+        if (air && hs > 6) { w.sr += rs(1) * hs * .07; w.sp += rs(1) * hs * .025; if (w.nb < 4 && imp > 4) { w.nb++; FX.air(v, 'bounce', w.nb, [v.x, gy, v.z]); } } else { w.sp *= .6; w.sr *= .6; } }
+      else { w.vy = 0; const dec = (air ? 9 + hs * .5 : 11 + hs * .3) * dt; if (hs <= dec) w.vx = w.vz = 0; else { w.vx *= (hs - dec) / hs; w.vz *= (hs - dec) / hs; } const sd = Math.max(0, 1 - (air && hs > 8 ? .7 : 2.4) * dt); w.sp *= sd; w.sr *= sd;
+        if (hs < 5) { v.roll = lp(v.roll, Math.round(v.roll / Math.PI) * Math.PI, 2.5 * dt); v.pitch = lp(v.pitch, Math.round(v.pitch / Math.PI) * Math.PI, 2.5 * dt); }
+        if (hs < .6 && Math.abs(w.sp) + Math.abs(w.sr) < .4) { w.still = 1; w.vx = w.vz = 0; if (!air) v.pitch = cl(v.pitch % 6.283, -.4, .4); if (!w.q.length) v.wk = null; } } } else v.y = ny; }
 
   function resetVeh(v) { const p = v.pad; for (const k of PARTK.concat(['burn', 'smk', 'leak', 'dis', 'wk', 'lastP', 'bombs', 'vy', 'tb', 'flip', 'svy', 'ppv', 'rpv', 'lw', 'ly', 'lsp', 'rollT', 'netT'])) delete v[k]; Object.assign(v, mkVeh(v.id - 1, p)); }
   function enterVeh(v) { if (v.drv || v.dead) return; v.drv = myId; ME.veh = v; v.tur = ME.yaw; if (v.k !== 'heli') ME.yaw = v.yaw; ME.pitch = v.k === 'jet' ? 0 : -.15; FX.snd('enter'); }
@@ -152,7 +196,8 @@
     const P = PROJ[p.k]; p.t += dt;
     if (p.fuse) { p.fuse -= dt; if (p.fuse <= 0) return popProj(p); }
     if (p.stuck) return;
-    if (p.t > (P.life || 20)) { p.gone = 1; return; }
+    if (p.t > (P.life || 20)) { if (P.burst) return popProj(p); p.gone = 1; return; }
+    if (P.prox && p.own && p.t > .12) for (const u of G.vehs) if (!u.dead && isAir(u) && u.id !== p.src && Math.hypot(u.x - p.x, u.y + 1.2 - p.y, u.z - p.z) < P.prox * Math.sqrt(vq(u, 'sc', 1))) return popProj(p);
     p.vy -= P.g * dt; if (P.water) { p.y = SEA - .15; p.vy = 0; }
     const sp = Math.hypot(p.vx, p.vy, p.vz); if (sp < .01) return;
     const dx = p.vx / sp, dy = p.vy / sp, dz = p.vz / sp, h = ray(p.x, p.y, p.z, dx, dy, dz, sp * dt + .05);
@@ -253,19 +298,25 @@
       const hf = topAt(v.x + d[0] * 2.4, v.z + d[2] * 2.4, v.y + 1.6), hb = topAt(v.x - d[0] * 2.4, v.z - d[2] * 2.4, v.y + 1.6), hl = topAt(v.x + sd[0] * 1.5, v.z + sd[2] * 1.5, v.y + 1.6), hr = topAt(v.x - sd[0] * 1.5, v.z - sd[2] * 1.5, v.y + 1.6);
       const tP = cl(Math.atan2(hf - hb, 4.8), -.4, .4) - cl((v.sp - (v.lsp === undefined ? v.sp : v.lsp)) / dt, -10, 10) * .006, tR = cl(Math.atan2(hr - hl, 3), -.3, .3); v.lsp = v.sp;
       v.ppv = (v.ppv || 0) + ((tP - v.pitch) * 90 - (v.ppv || 0) * 14) * dt; v.pitch += v.ppv * dt; v.rpv = (v.rpv || 0) + ((tR - v.roll) * 90 - (v.rpv || 0) * 14) * dt; v.roll += v.rpv * dt; v.vx = d[0] * v.sp; v.vz = d[2] * v.sp;
-      const ty = [v.x, v.y + 2.25 * SC, v.z], want = dirTo(ty, aim), wy = Math.atan2(-want[0], -want[2]); const tr = 2.4 * (1 - .92 * (v.pTu || 0)), wantP = Math.asin(cl(want[1], -1, 1)), tp = cl(wantP, -.14, .7); v.tur += cl(angd(wy, v.tur), -tr * dt, tr * dt);
+      const ty = [v.x, v.y + 2.25 * SC, v.z], want = dirTo(ty, aim), wy = Math.atan2(-want[0], -want[2]); const EL = vq(v, 'el', .7), tr = 2.4 * (1 - .92 * (v.pTu || 0)), wantP = Math.asin(cl(want[1], -1, 1)), tp = cl(wantP, -.14, EL); v.tur += cl(angd(wy, v.tur), -tr * dt, tr * dt);
       // the gun rises and falls at its own pace, from 8 degrees down to 40 up; aim past that and the HUD says so
-      if ((v.pTu || 0) < 1) v.tp += cl(tp - v.tp, -1.3 * dt * (1 - .8 * (v.pTu || 0)), 1.3 * dt * (1 - .8 * (v.pTu || 0))); v.lim = wantP > .72 ? 1 : wantP < -.16 ? -1 : 0;
-      const bd = fwd(v.tur + rs((v.pG || 0) * .05), v.tp + rs((v.pG || 0) * .04)), mz = [ty[0] + bd[0] * 3.9 * SC * (1 - .55 * Math.min(1, v.pG || 0)), ty[1] + bd[1] * 3.9 * SC, ty[2] + bd[2] * 3.9 * SC];
-      if (IN.fire && v.cd <= 0 && (v.pG || 0) >= 1) { v.cd = 1; FX.snd('no'); toast('Main gun is shot off - use the machine gun'); } else if (IN.fire && v.cd <= 0) { v.cd = vq(v, 'cd', 1.9) * (1 + 1.5 * (v.pG || 0)); launch('shell', mz, bd, true).rm = DM; FX.kick(DM); FX.snd('cannon'); v.rec = 1; }
+      if ((v.pTu || 0) < 1) v.tp += cl(tp - v.tp, -1.3 * dt * (1 - .8 * (v.pTu || 0)), 1.3 * dt * (1 - .8 * (v.pTu || 0))); v.lim = wantP > EL + .02 ? 1 : wantP < -.16 ? -1 : 0;
+      const bd = fwd(v.tur + rs((v.pG || 0) * .05), v.tp + rs((v.pG || 0) * .04)), BL = vq(v, 'bl', 3.9), GT = vc(v).gun, mz = [ty[0] + bd[0] * BL * SC * (1 - .55 * Math.min(1, v.pG || 0)), ty[1] + bd[1] * BL * SC, ty[2] + bd[2] * BL * SC];
+      if (IN.fire && v.cd <= 0 && (v.pG || 0) >= 1) { v.cd = 1; FX.snd('no'); toast('Main gun is shot off - use the machine gun'); } else if (IN.fire && v.cd <= 0 && GT === 'flak') { v.cd = .13 * (1 + 1.5 * (v.pG || 0)); v.side = -v.side; const sx = -bd[2] * .32 * v.side, sz = bd[0] * .32 * v.side; launch('flak', [mz[0] + sx, mz[1], mz[2] + sz], [bd[0] + rs(.012), bd[1] + rs(.012), bd[2] + rs(.012)], true); FX.kick(.25); FX.snd('cannon'); v.rec = .5; }
+      else if (IN.fire && v.cd <= 0 && GT === 'mlrs') { v.cd = 6.5 * (1 + 1.5 * (v.pG || 0)); v.salvo = 8; v.sT = 0; }
+      else if (IN.fire && v.cd <= 0) { v.cd = vq(v, 'cd', 1.9) * (1 + 1.5 * (v.pG || 0)); launch(GT === 'art' ? 'ashell' : 'shell', mz, bd, true).rm = DM; FX.kick(DM * (GT === 'art' ? 1.3 : 1)); FX.snd('cannon'); v.rec = 1; }
+      // a rocket tank ripples its eight rockets off one after another
+      if (v.salvo > 0) { v.sT -= dt; if (v.sT <= 0) { v.sT = .12; v.salvo--; const k = v.salvo, ox = ((k % 4) - 1.5) * .28, oy = (k < 4 ? .2 : -.1); launch('rocket', [mz[0] - bd[2] * ox, mz[1] + oy, mz[2] + bd[0] * ox], [bd[0] + rs(.025), bd[1] + rs(.02), bd[2] + rs(.025)], true).rm = DM; FX.snd('launch'); FX.kick(.2); } }
       if (IN.alt && v.cd2 <= 0) { v.cd2 = .09; shoot(mz, bd, 4, 1, .015); FX.snd('shot'); }
     } else if (v.k === 'heli') {
       const d = fwd(v.yaw), tvx = (d[0] * IN.f - d[2] * IN.s) * 17 * SPD, tvz = (d[2] * IN.f + d[0] * IN.s) * 17 * SPD, k = Math.min(1, 1.8 * dt);
-      v.vx += (tvx - v.vx) * k; v.vz += (tvz - v.vz) * k; const lift = (1 - Math.min(1, v.pR || 0)) * (1 - .45 * (v.pE || 0)), tl = v.pT || 0; v.vy = lp(v.vy, ((IN.jump ? 9 : 0) - (IN.down ? 9 : 0)) * lift - 12 * (1 - lift) * (1 - lift * .5), Math.min(1, 3 * dt)); v.yaw += cl(angd(ME.yaw, v.yaw), -2.4 * dt, 2.4 * dt) * (1 - tl * .85) + tl * tl * 3.4 * dt; v.roll += Math.sin(G.t * 5) * tl * .3 * dt;
+      v.vx += (tvx - v.vx) * k; v.vz += (tvz - v.vz) * k; const lift = (1 - Math.min(1, v.pR || 0)) * (1 - .45 * (v.pE || 0)), tl = v.pT || 0; const cs = Math.sqrt(SPD); v.vy = lp(v.vy, ((IN.jump ? 15 * cs : 0) - (IN.down ? 12 * cs : 0)) * lift - 12 * (1 - lift) * (1 - lift * .5), Math.min(1, 4.5 * dt)); v.yaw += cl(angd(ME.yaw, v.yaw), -2.4 * dt, 2.4 * dt) * (1 - tl * .85) + tl * tl * 3.4 * dt; v.roll += Math.sin(G.t * 5) * tl * .3 * dt;
       v.pitch = lp(v.pitch, -IN.f * .22, Math.min(1, 3 * dt)); v.roll = lp(v.roll, -IN.s * .25, Math.min(1, 3 * dt));
       let nx = v.x + v.vx * dt, ny = Math.min(120, v.y + v.vy * dt), nz = v.z + v.vz * dt; const gy = topAt(nx, nz, ny + .6);
-      if (ny < gy || ny < SEA) { ny = Math.max(gy, SEA); if (v.vy < -5) hurtVeh(v, -v.vy * 8); v.vy = 0; v.vx *= .9; v.vz *= .9; }
+      if (ny < gy || ny < SEA) { ny = Math.max(gy, SEA); const hs0 = Math.hypot(v.vx, v.vz); if (v.vy < -11.5 || (v.vy < -6 && (hs0 > 14 || lift < .3))) { v.y = ny; return killVeh(v, 1); } if (v.vy < -5) hurtVeh(v, -v.vy * 8, 1); v.vy = 0; v.vx *= .9; v.vz *= .9; }
+      if ((v.pR || 0) < 1 && rotorStrike(v, nx, ny, nz, SC)) { v.pR = 1; v.smk = 1; FX.snd('ram'); FX.kick(.8); toast('Rotor strike!'); }
       if (solidAt(nx + d[0] * 2.6 * SC, ny + 1.2 * SC, nz + d[2] * 2.6 * SC) || solidAt(nx - d[0] * 3.5 * SC, ny + 1.3 * SC, nz - d[2] * 3.5 * SC) || solidAt(nx, ny + 2.4 * SC, nz) || solidAt(nx + d[2] * 1.4 * SC, ny + 1.2 * SC, nz - d[0] * 1.4 * SC) || solidAt(nx - d[2] * 1.4 * SC, ny + 1.2 * SC, nz + d[0] * 1.4 * SC)) { const hs = Math.hypot(v.vx, v.vz), r = hs > 1.5 ? ramStep(v, v.vx / hs, v.vz / hs, hs, dt, 0) : { stop: true, lost: .5 * vmass(v) * (v.vx * v.vx + v.vy * v.vy + v.vz * v.vz) }; ramHurt(v, r); if (v.dead) return;
+        if (r.stop && hs > 9) return killVeh(v, 1);
         if (r.stop) { nx = v.x; nz = v.z; ny = v.y; v.vx *= -.35; v.vz *= -.35; v.vy *= -.3; FX.snd('ram'); } else { const k = Math.abs(r.sp) / hs; v.vx *= k; v.vz *= k; if (solidAt(nx, ny + 2.4 * SC, nz)) { ny = v.y; v.vy = Math.min(0, v.vy) * .3; } } }
       v.x = cl(nx, -150, NX * BS + 150); v.y = ny; v.z = cl(nz, -150, NZ * BS + 150); v.air = ny > gy + .2;
       const mz = [v.x + d[0] * 2.8, v.y + .9, v.z + d[2] * 2.8], bd = dirTo(mz, aim);
@@ -273,58 +324,57 @@
       if (IN.alt && v.cd2 <= 0) { v.cd2 = .3; v.side = -v.side; launch('hrocket', [v.x + d[2] * 1.5 * SC * v.side, v.y + .8 * SC, v.z - d[0] * 1.5 * SC * v.side], bd, true).rm = DM; FX.snd('launch'); }
     } else if (v.k === 'jet') {
       if (!v.air) { v.sp = Math.max(0, v.sp + (IN.f > 0 ? 15 : IN.f < 0 ? -18 : -3) * dt); v.yaw -= IN.s * .7 * dt * Math.min(1, v.sp / 4); const d = fwd(v.yaw); v.x += d[0] * v.sp * dt; v.z += d[2] * v.sp * dt; const gy = topAt(v.x, v.z, v.y + 1.2); v.y = lp(v.y, gy, Math.min(1, 14 * dt)); v.pitch = lp(v.pitch, 0, 5 * dt); v.roll = 0; ME.yaw += angd(v.yaw, ME.yaw) * Math.min(1, 3 * dt) * (v.sp > 3 ? 1 : 0);
-        if (solidAt(v.x + d[0] * 4.2, v.y + 1, v.z + d[2] * 4.2)) { if (v.sp > 9) return killVeh(v); v.sp = 0; } if (v.sp > 31 * Math.min(1, SPD)) { v.air = true; v.pitch = .14; ME.pitch = Math.max(ME.pitch, .16); } if (v.y < SEA) return killVeh(v); }
+        if (solidAt(v.x + d[0] * 4.2, v.y + 1, v.z + d[2] * 4.2)) { if (v.sp > 9) return killVeh(v, 1); v.sp = 0; } if (v.sp > 31 * Math.min(1, SPD)) { v.air = true; v.pitch = .14; ME.pitch = Math.max(ME.pitch, .16); } if (v.y < SEA) return killVeh(v, 1); }
       else { let wy = ME.yaw, wp = ME.pitch; if (Math.hypot(v.x - 128, v.z - 128) > 430) { wy = Math.atan2(v.x - 128, v.z - 128); FX.warn = 1; } else FX.warn = 0;
-        const ctl = (1 - .85 * Math.min(1, (v.pWL || 0) + (v.pWR || 0) + (v.pT || 0) * .5)) * Math.min(1.25, Math.sqrt(SPD)), dy = cl(angd(wy, v.yaw), -1.25 * dt, 1.25 * dt) * ctl; v.yaw += dy; v.pitch += cl(wp - v.pitch, -1.1 * dt, 1.1 * dt) * ctl; v.roll = lp(v.roll, cl(angd(wy, v.yaw) * 1.6, -1.25, 1.25), Math.min(1, 4 * dt * ctl));
-        const wl = v.pWL || 0, wr = v.pWR || 0; v.roll += (wl - wr) * 2.2 * dt; v.yaw += (wr - wl) * 1.4 * dt; v.pitch -= Math.min(1, wl + wr) * .45 * dt + (v.pT || 0) * Math.sin(G.t * 4) * .5 * dt;
+        const ctl = (1 - .85 * Math.min(1, (v.pWL || 0) + (v.pWR || 0) + (v.pT || 0) * .5)) * Math.min(1.25, Math.sqrt(SPD)) * vq(v, 'agi', 1), dy = cl(angd(wy, v.yaw), -1.25 * dt, 1.25 * dt) * ctl; v.yaw += dy; v.pitch += cl(wp - v.pitch, -1.1 * dt, 1.1 * dt) * ctl; v.roll = lp(v.roll, cl(angd(wy, v.yaw) * 1.6, -1.25, 1.25), Math.min(1, 4 * dt * ctl));
+        if (v.rr) { v.roll += v.rr * dt; v.rr *= Math.max(0, 1 - 1.5 * dt); if (Math.abs(v.rr) < .05) v.rr = 0; }
+        const wl = v.pWL || 0, wr = v.pWR || 0; v.roll += (wl - wr) * 2.2 * dt; v.yaw += (wl - wr) * 1.4 * dt; v.pitch -= Math.min(1, wl + wr) * .45 * dt + (v.pT || 0) * Math.sin(G.t * 4) * .5 * dt;
         v.sp = lp(v.sp, (46 + IN.f * (IN.f > 0 ? 24 : 14)) * SPD * (1 - .3 * Math.min(1, wl + wr)) * (1 - .45 * (v.pE || 0)), Math.min(1, dt)); if ((v.pE || 0) >= 1) v.pitch -= .25 * dt; const d = fwd(v.yaw, v.pitch); v.x += d[0] * v.sp * dt; v.y = Math.min(160, v.y + d[1] * v.sp * dt); v.z += d[2] * v.sp * dt;
         const gy = topAt(v.x, v.z, v.y + .8);
         const ahead = solidAt(v.x + d[0] * 4, v.y + .8 + d[1] * 4, v.z + d[2] * 4), down = v.y <= Math.max(gy, SEA) + .05;
+        if (!down && wingStrike(v, d, SC) && v.dead) return;
         // flying into a building: it smashes through what its energy pays for; what it cannot break ends it
-        if (ahead && !down) { const hl = Math.hypot(d[0], d[2]) || 1, r = ramStep(v, d[0] / hl, d[2] / hl, v.sp * hl, dt, 0); ramHurt(v, r); if (v.dead) return; if (r.stop) return killVeh(v); v.sp = Math.abs(r.sp) / hl; }
-        else if (down || ahead) { const gm = getB(Math.floor(v.x / BS), Math.round(gy / BS) - 1, Math.floor(v.z / BS)); if (gy > SEA && v.pitch > -.22 && v.sp < 62 * SPD && TER[gm] && !solidAt(v.x + d[0] * 4, gy + 1, v.z + d[2] * 4)) { v.air = false; v.y = gy; v.pitch = 0; } else return killVeh(v); } }
+        if (ahead && !down) { const hl = Math.hypot(d[0], d[2]) || 1, r = ramStep(v, d[0] / hl, d[2] / hl, v.sp * hl, dt, 0); ramHurt(v, r); if (v.dead) return; if (r.stop) return killVeh(v, 1); v.sp = Math.abs(r.sp) / hl; }
+        else if (down || ahead) { const gm = getB(Math.floor(v.x / BS), Math.round(gy / BS) - 1, Math.floor(v.z / BS)); if (gy > SEA && v.pitch > -.22 && v.sp < 62 * SPD && TER[gm] && !solidAt(v.x + d[0] * 4, gy + 1, v.z + d[2] * 4)) { v.air = false; v.y = gy; v.pitch = 0; } else return killVeh(v, 1); } }
       v.vx = fwd(v.yaw, v.pitch)[0] * v.sp; v.vz = fwd(v.yaw, v.pitch)[2] * v.sp; const d = fwd(v.yaw, v.pitch), mz = [v.x + d[0] * 5, v.y + 1 + d[1] * 5, v.z + d[2] * 5];
-      if (IN.fire && v.cd <= 0) { v.cd = .06; shoot(mz, d, 6, 1, .012); FX.snd('shot'); }
-      if (IN.alt && v.cd2 <= 0) { v.cd2 = .28; v.side = -v.side; launch('hrocket', [v.x + d[2] * 2 * SC * v.side, v.y + .7 * SC, v.z - d[0] * 2 * SC * v.side], d, true, [d[0] * v.sp * .6, d[1] * v.sp * .6, d[2] * v.sp * .6]).rm = DM; FX.snd('launch'); }
-      if (v.vt === 'bjet') { if (v.bombs === undefined) v.bombs = 30; if (IN.bomb && v.cd3 <= 0 && v.air && v.bombs >= 1) { v.cd3 = .11; v.bombs--; v.side = -v.side; for (const sg of [-1, 1]) launch('hbomb', [v.x + d[2] * (sg * 1.2 + v.side * .5), v.y + .1, v.z - d[0] * (sg * 1.2 + v.side * .5)], [0, 0, 0], true, [d[0] * v.sp * .9 + rs(1.5), d[1] * v.sp - 3, d[2] * v.sp * .9 + rs(1.5)]); FX.snd('drop'); } else if (!IN.bomb) v.bombs = Math.min(30, v.bombs + dt * 1.2); }
+      const civ = vc(v).civ, aj = v.vt === 'ajet', pf = v.vt === 'prop';
+      if (IN.fire && v.cd <= 0 && !civ) { v.cd = aj ? .045 : pf ? .075 : .06; shoot(mz, d, aj ? 9 : pf ? 4 : 6, 1, aj ? .02 : .012); FX.snd('shot'); }
+      if (IN.alt && v.cd2 <= 0 && pf) { v.cd2 = 1.1; if (v.air) { launch('bomb', [v.x, v.y + .1, v.z], [0, 0, 0], true, [d[0] * v.sp, d[1] * v.sp - 2, d[2] * v.sp]).rm = DM; FX.snd('drop'); } }
+      else if (IN.alt && v.cd2 <= 0 && !civ) { v.cd2 = .28; v.side = -v.side; launch('hrocket', [v.x + d[2] * 2 * SC * v.side, v.y + .7 * SC, v.z - d[0] * 2 * SC * v.side], d, true, [d[0] * v.sp * .6, d[1] * v.sp * .6, d[2] * v.sp * .6]).rm = DM; FX.snd('launch'); }
+      if (civ) { } else if (v.vt === 'bjet') { if (v.bombs === undefined) v.bombs = 30; if (IN.bomb && v.cd3 <= 0 && v.air && v.bombs >= 1) { v.cd3 = .11; v.bombs--; v.side = -v.side; for (const sg of [-1, 1]) launch('hbomb', [v.x + d[2] * (sg * 1.2 + v.side * .5), v.y + .1, v.z - d[0] * (sg * 1.2 + v.side * .5)], [0, 0, 0], true, [d[0] * v.sp * .9 + rs(1.5), d[1] * v.sp - 3, d[2] * v.sp * .9 + rs(1.5)]); FX.snd('drop'); } else if (!IN.bomb) v.bombs = Math.min(30, v.bombs + dt * 1.2); }
       else if (IN.bomb && v.cd3 <= 0 && v.air) { v.cd3 = .32; launch('bomb', [v.x, v.y + .2, v.z], [0, 0, 0], true, [d[0] * v.sp, d[1] * v.sp - 2, d[2] * v.sp]).rm = DM; FX.snd('drop'); }
     } else {
       v.sp = lp(v.sp, IN.f * (IN.f < 0 ? 6 : 18) * (1 - .65 * (v.pE || 0)) * Math.min(1, .45 + .55 * v.hp / vc(v).hp), Math.min(1, 1.3 * dt)); v.yaw -= IN.s * 1.5 * dt * cl(v.sp / 7, -1, 1); const d = fwd(v.yaw), nx = v.x + d[0] * v.sp * dt, nz = v.z + d[2] * v.sp * dt, sg = v.sp < 0 ? -1 : 1;
-      if (topAt(nx + d[0] * sg * 3, nz + d[2] * sg * 3, SEA + 1.6) > SEA + .2 || nx < -160 || nz < -160 || nx > 416 || nz > 416) { if (Math.abs(v.sp) > 8) hurtVeh(v, Math.abs(v.sp) * 2); v.sp *= -.35; } else { v.x = nx; v.z = nz; }
+      const BW = vq(v, 'bow', 3); if (topAt(nx + d[0] * sg * BW, nz + d[2] * sg * BW, SEA + 1.6) > SEA + .2 || nx < -160 || nz < -160 || nx > 416 || nz > 416) { if (Math.abs(v.sp) > 8) hurtVeh(v, Math.abs(v.sp) * 2); v.sp *= -.35; } else { v.x = nx; v.z = nz; }
       v.y = SEA + Math.sin(G.t * 2.2 + v.id) * .07; v.pitch = lp(v.pitch, cl(v.sp / 60, -.05, .28), 3 * dt); v.roll = lp(v.roll, -IN.s * .2 * cl(v.sp / 14, 0, 1), 3 * dt); v.vx = d[0] * v.sp; v.vz = d[2] * v.sp;
       const ty = [v.x + d[0] * 1.2, v.y + 2, v.z + d[2] * 1.2], want = dirTo(ty, aim); v.tur = Math.atan2(-want[0], -want[2]); v.tp = cl(Math.asin(cl(want[1], -1, 1)), -.2, .7); const bd = fwd(v.tur, v.tp);
-      if (IN.fire && v.cd <= 0) { v.cd = .11; shoot([ty[0] + bd[0] * 1.4, ty[1] + bd[1] * 1.4, ty[2] + bd[2] * 1.4], bd, 5, 1, .015); FX.snd('shot'); }
-      if (IN.alt && v.cd2 <= 0) { v.cd2 = 2.2; launch('torp', [v.x + d[0] * 3.6, SEA, v.z + d[2] * 3.6], [d[0], 0, d[2]], true); FX.snd('drop'); FX.splash(v.x + d[0] * 3.6, SEA, v.z + d[2] * 3.6, .8); }
+      if (IN.fire && v.cd <= 0 && !vc(v).civ) { v.cd = .11; shoot([ty[0] + bd[0] * 1.4, ty[1] + bd[1] * 1.4, ty[2] + bd[2] * 1.4], bd, 5, 1, .015); FX.snd('shot'); }
+      if (IN.alt && v.cd2 <= 0 && !vc(v).civ) { v.cd2 = 2.2; launch('torp', [v.x + d[0] * 3.6, SEA, v.z + d[2] * 3.6], [d[0], 0, d[2]], true); FX.snd('drop'); FX.splash(v.x + d[0] * 3.6, SEA, v.z + d[2] * 3.6, .8); }
     }
-    v.mv = Math.hypot(v.x - px, v.y - py, v.z - pz) / dt; v.colT = (v.colT || 0) - dt;
-    for (const u of G.vehs) { if (u === v || u.dead || v.colT > 0) continue; const R = (v.k === 'jet' ? 3.6 : v.k === 'car' ? 2.3 : 3) * vq(v, 'sc', 1) + (u.k === 'jet' ? 3.6 : u.k === 'car' ? 2.3 : 3) * vq(u, 'sc', 1), dx = u.x - v.x, dy = u.y - v.y, dz = u.z - v.z, dd = Math.hypot(dx, dy * 1.4, dz); if (dd > R) continue;
-      const rel = Math.max(Math.abs(v.sp || 0), Math.hypot(v.vx || 0, v.vy || 0, v.vz || 0), v.mv || 0); if (rel < 3) continue; v.colT = .6; const mA = vmass(v), mB = vmass(u), dmg = Math.min(280, rel * rel * .45 + 8), push = rel * mA / (mA + mB) * .6;
-      hurtVeh(v, dmg * mB / (mA + mB) * 1.4); partHit(v, u.x, u.y + 1, u.z, dmg * .004); FX.vehCarve(v, (v.x + u.x) / 2, (v.y + u.y) / 2 + 1, (v.z + u.z) / 2, Math.min(1.2, .4 + rel * .02)); FX.vehCarve(u, (v.x + u.x) / 2, (v.y + u.y) / 2 + 1, (v.z + u.z) / 2, Math.min(1.2, .4 + rel * .02));
-      const dB = dmg * mA / (mA + mB) * 1.4; if (!u.drv && isAuth()) { hurtVeh(u, dB); partHit(u, v.x, v.y + 1, v.z, dmg * .006); if (!u.dead) { u.x += dx / dd * push * .5; u.z += dz / dd * push * .5; } } netSend({ t: 'vd', id: u.id, d: q2(dB), x: q2(v.x), y: q2(v.y + 1), z: q2(v.z), px: q2(dx / dd * push), pz: q2(dz / dd * push) });
-      FX.boom(v.x + dx * .5, v.y + 1 + dy * .5, v.z + dz * .5, 1.2, false); FX.snd('ram'); if (v.sp) v.sp *= -.3; v.vx = (v.vx || 0) * -.4 - dx / dd * 3; v.vz = (v.vz || 0) * -.4 - dz / dd * 3; v.x -= dx / dd * .8; v.z -= dz / dd * .8; if (v.k === 'jet' && v.air && rel > 30) return killVeh(v); }
+    v.mv = Math.hypot(v.x - px, v.y - py, v.z - pz) / dt;
   }
   /* ----- crashing through, the way Teardown does it: the moment a vehicle touches something, it breaks the blocks in front
      of it, a box the shape of its front, nearest first, for as long as its energy (weight x speed squared, plus a push
      from the engine when driving) lasts, and loses only the speed that took. What it cannot break stops it. ----- */
   const RAMB = { tank: [2.1, 1.0, 2.7, 3.05], car: [1, .56, 1.6, 2.1], heli: [1.3, .5, 2.6, 2.6], jet: [4.4, .5, 2.1, 5.5], boat: [1.4, .3, 2, 4.2] };
-  const RAMDK = { tank: .25, car: .68, heli: .8, jet: .6, boat: .5 }, RAMPUSH = { tank: 160, car: 14, heli: 0, jet: 0, boat: 0 };
+  const RAMDK = { tank: .14, car: .68, heli: .8, jet: .6, boat: .5 }, RAMPUSH = { tank: 420, car: 14, heli: 0, jet: 0, boat: 0 };
   const ramDims = v => { const c = vc(v), r = c.rb || RAMB[v.k] || RAMB.car, k = c.rb ? 1 : vq(v, 'sc', 1); return [r[0] * k, r[1] * k, r[2] * k, r[3] * k]; };
   function ramStep(v, dx, dz, sp, dt, push) {
     if (v.passT > 0) v.passT -= dt; const a = Math.abs(sp); if (a < .1) return { sp, stop: false, lost: 0, n: 0 };
     const sg = sp < 0 ? -1 : 1, R = ramDims(v), ux = dx * sg, uz = dz * sg, ox = v.x + ux * R[3], oz = v.z + uz * R[3], y1 = v.y + R[2]; let y0 = v.y + R[1]; const look = a * dt + .35, m = vmass(v), Ek = .5 * m * a * a;
     // the engine's push builds up while it leans on something, and is spent on what breaks
-    v.pushE = Math.min(400, (v.pushE || 0) + push * dt); const E = Ek + v.pushE;
+    v.pushE = Math.min(v.k === 'tank' ? 900 : 400, (v.pushE || 0) + push * dt); const E = Ek + v.pushE, hv = v.k === 'tank' ? 1 : 0;
     // the ground itself is never broken: a rise too high to climb (a tank 1 m, a car 65 cm) stops it like a wall
     const step = v.k === 'tank' ? 1.05 : v.k === 'car' ? .65 : 0; if (step) for (const o of [0, -.8, .8]) { const fx = ox + ux * Math.min(look, .4) - uz * R[0] * o, fz = oz + uz * Math.min(look, .4) + ux * R[0] * o, th = topAt(fx, fz, v.y + step + .6); if (th - v.y > step && TER[getB(Math.floor(fx / BS), Math.floor((th - .01) / BS), Math.floor(fz / BS))] && th - v.y < step + .6) return { sp: 0, stop: true, lost: a > 4 ? Ek * .5 : 0, n: 0, ox, oz, y0 }; }
     // on a ramp or stairs the nose is already higher than the middle: measure from the ground under the front
     const slope = v.k === 'tank' ? 1 : v.k === 'car' ? .7 : 0;
     if (step) { const lim = step + slope * R[3] * .85, gf = topAt(v.x + ux * R[3] * .85, v.z + uz * R[3] * .85, v.y + lim + .3); if (gf > v.y && gf - v.y <= lim) { y0 += gf - v.y; } }
-    const d = ramBox(ox, y0, oz, ux, uz, R[0], y1, look, E, null, slope);
-    if (!d.n && d.block < 0) { v.pushE = 0; return { sp, stop: false, lost: 0, n: 0 }; }
+    const HW = v.k === 'jet' ? (FUSW[v.vt] || 1) * vq(v, 'sc', 1) : R[0], d = ramBox(ox, y0, oz, ux, uz, HW, y1, look, E, null, slope, hv);
+    if (!d.n && d.block < 0) { v.noHit = (v.noHit || 0) + dt; if (v.noHit > .4) v.pushE = 0; return { sp, stop: false, lost: 0, n: 0 }; } v.noHit = 0;
     if (v.passT > 0 && d.block < 0) return { sp, stop: false, lost: 0, n: 0 };
     // slow pushing (a tank leaning on concrete) breaks a little every tenth of a second instead of every frame
-    if (d.n && a < 4 && v.ramT > 0) return { sp: sp * .5, stop: true, lost: 0, n: 0 };
-    if (d.n) { v.ramT = .1; submit(['v', ox, y0, oz, ux, uz, R[0], y1, look, E, slope]); if (isAuth()) flushEdits(); else v.passT = .3; }
+    if (d.n && a < 4 && v.ramT > 0) return d.first > a * dt + .1 ? { sp, stop: false, lost: 0, n: 0 } : { sp: sp * .5, stop: true, lost: 0, n: 0 };
+    if (d.n) { v.ramT = .1; submit(['v', ox, y0, oz, ux, uz, HW, y1, look, E, slope, hv]); if (isAuth()) flushEdits(); else v.passT = .3; }
     const fromPush = Math.min(v.pushE, d.spent); v.pushE -= fromPush; const left = Math.max(0, Ek - (d.spent - fromPush));
     if (d.block >= 0 && d.block < a * dt + .12) return { sp: 0, stop: true, lost: Ek, n: d.n, ox, oz, y0 };
     return { sp: sg * Math.sqrt(2 * left / m), stop: false, lost: Ek - left, n: d.n, ox, oz, y0 };
@@ -342,8 +392,8 @@
   // the host tells everyone where a thrown, empty vehicle is while it moves
   function vuSend(v, dt, force) { if (!online) return; if (v.tb && v.tb.still) { if (v.tb.sent) return; v.tb.sent = 1; force = 1; } v.vuT = (v.vuT || 0) - dt; if (v.vuT > 0 && !force) return; v.vuT = .1; netSend({ t: 'vu', id: v.id, s: vehState(v) }); }
   // what a crash does to the vehicle: damage from the energy it lost, a dent where it hit, a jolt
-  function ramHurt(v, r) { if (!r || r.lost < 6) return; const dmg = r.lost * (RAMDK[v.k] || .7); hurtVeh(v, dmg); if (v.dead) return; if (v.k === 'car' && r.lost > 90 && Math.random() < .5) loseWheel(v, Math.random() < .5 ? 0 : 1);
-    if (r.ox !== undefined) { FX.vehCarve(v, r.ox, r.y0 + .5, r.oz, Math.min(1.2, .3 + r.lost * .004)); partHit(v, r.ox, r.y0 + .5, r.oz, Math.min(.5, r.lost * .0015)); }
+  function ramHurt(v, r) { if (!r || r.lost < 6) return; const dmg = r.lost * (RAMDK[v.k] || .7); hurtVeh(v, dmg, 1); if (v.dead) return; if (v.k === 'car' && r.lost > 90 && Math.random() < .5) loseWheel(v, Math.random() < .5 ? 0 : 1);
+    if (r.ox !== undefined) { FX.vehCarve(v, r.ox, r.y0 + .5, r.oz, Math.min(1.2, .3 + r.lost * .004)); partHit(v, r.ox, r.y0 + .5, r.oz, Math.min(.5, r.lost * .0015), 1); }
     if (r.lost > 25) { FX.snd('ram'); if (v.drv === myId) FX.kick(Math.min(1, r.lost / 200)); } }
   /* ----- tumbling: a ground vehicle thrown by a blast, launched off a ramp or rolled in a hard turn becomes a free body with
      its own speed and spin; gravity pulls it and its corners hitting the ground turn it, the same rule as falling pieces.
@@ -373,12 +423,15 @@
       if (solidAt(px, py, pz) || py < SEA - 1.1) { const g = py < SEA - 1.1 ? SEA - 1.1 : topAt(px, pz, py + .6); pen = Math.max(pen, cl(g - py, 0, .5)); cn++; if (ly < .5) cb++; ax += p[0]; az += p[2]; x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[2]); z1 = Math.max(z1, p[2]); } }
     const sp = Math.hypot(...T.v) + wl * L * .5;
     // landing square on its wheels: it simply drives on, rolling with the speed it had
-    if (cb >= 3 && T.t > .15 && !(T.rt > 0) && qRot(T.q, 0, 1, 0)[1] > .85 && T.v[1] < 1) { const imp = -T.v[1]; if (imp > 9) hurtVeh(v, (imp - 9) * (imp - 9) * (v.k === 'tank' ? .6 : 1.6)); const c1 = qRot(T.q, 0, hc, 0), E = qEul(T.q), f = fwd(E[1]); v.x = cx - c1[0]; v.y = cy - c1[1] + pen * .6; v.z = cz - c1[2]; v.pitch = E[0]; v.yaw = E[1]; v.roll = E[2]; v.sp = T.v[0] * f[0] + T.v[2] * f[2]; v.svy = -Math.min(6, imp) * .6; v.tb = null; v.flip = 0; if (imp > 4) FX.snd('ram'); return; }
+    const fq = fwd(qEul(T.q)[1]), fvq = T.v[0] * fq[0] + T.v[2] * fq[2], latq = Math.hypot(T.v[0] - fq[0] * fvq, T.v[2] - fq[2] * fvq);
+    if (cb >= 3 && T.t > .15 && !(T.rt > 0) && qRot(T.q, 0, 1, 0)[1] > .85 && T.v[1] < 1 && latq < 1.3 && Math.abs(T.w[1]) < .7) { const imp = -T.v[1]; if (imp > 9) hurtVeh(v, (imp - 9) * (imp - 9) * (v.k === 'tank' ? .6 : 1.6), 1); const c1 = qRot(T.q, 0, hc, 0), E = qEul(T.q), f = fwd(E[1]); v.x = cx - c1[0]; v.y = cy - c1[1] + pen * .6; v.z = cz - c1[2]; v.pitch = E[0]; v.yaw = E[1]; v.roll = E[2]; v.sp = T.v[0] * f[0] + T.v[2] * f[2]; v.svy = -Math.min(6, imp) * .6; v.tb = null; v.flip = 0; if (imp > 4) FX.snd('ram'); return; }
     if (cn) { ax /= cn; az /= cn; cy += pen * .6; const imp = -T.v[1];
-      if (T.v[1] < 0) T.v[1] *= -.18; const fr = Math.max(0, 1 - 2.6 * dt * Math.min(2, cn / 3)); T.v[0] *= fr; T.v[2] *= fr;
+      if (T.v[1] < 0) T.v[1] *= -.18;
+      if (cb >= 3 && qRot(T.q, 0, 1, 0)[1] > .7) { const lx = T.v[0] - fq[0] * fvq, lz = T.v[2] - fq[2] * fvq, dec = 9 * dt, k = latq > dec ? (latq - dec) / latq : 0, fk = Math.max(0, 1 - .6 * dt); T.v[0] = fq[0] * fvq * fk + lx * k; T.v[2] = fq[2] * fvq * fk + lz * k; T.w[1] *= Math.max(0, 1 - 2.5 * dt); }
+      else { const fr = Math.max(0, 1 - 2.6 * dt * Math.min(2, cn / 3)); T.v[0] *= fr; T.v[2] *= fr; }
       const held = cn >= 3 && x0 < .05 && x1 > -.05 && z0 < .05 && z1 > -.05, k = 6.5 * dt / (1 + L * .25); if (!held) { T.w[0] += -az * k; T.w[2] += ax * k; }
       const slow = sp < 3, wd = T.free > 0 ? 1 : Math.max(0, 1 - (held && slow ? 7 : held ? 3.5 : 2.2) * dt); T.w = T.w.map(c => c * wd); if (held && slow) { const vd = Math.max(0, 1 - 4 * dt); T.v[0] *= vd; T.v[2] *= vd; }
-      if (imp > 7 && !(T.hitT > 0)) { T.hitT = .25; hurtVeh(v, (imp - 7) * (imp - 7) * (v.k === 'tank' ? 1 : 2.4)); partHit(v, cx + ax, cy - hc, cz + az, (imp - 7) * .05); if (v.k === 'car' && imp > 10 && Math.random() < .35) loseWheel(v, (Math.random() * 4) | 0); FX.snd('ram'); if (v.drv === myId) FX.kick(Math.min(1, imp / 18)); if (v.dead) return; }
+      if (imp > 7 && !(T.hitT > 0)) { T.hitT = .25; hurtVeh(v, (imp - 7) * (imp - 7) * (v.k === 'tank' ? 1 : 2.4), 1); partHit(v, cx + ax, cy - hc, cz + az, (imp - 7) * .05, 1); if (v.k === 'car' && imp > 10 && Math.random() < .35) loseWheel(v, (Math.random() * 4) | 0); FX.snd('ram'); if (v.drv === myId) FX.kick(Math.min(1, imp / 18)); if (v.dead) return; }
       T.rest = sp < 2.2 ? T.rest + dt : Math.max(0, T.rest - dt); T.air = 0; }
     else { T.air = (T.air || 0) + dt; if (T.air > .3) T.rest = 0; } T.hitT = (T.hitT || 0) - dt; if (T.free > 0) T.free -= dt;
     const c1 = qRot(T.q, 0, hc, 0); v.x = cl(cx - c1[0], 3, NX * BS - 3); v.y = cy - c1[1]; v.z = cl(cz - c1[2], 3, NZ * BS - 3); const E = qEul(T.q); v.pitch = E[0]; v.yaw = E[1]; v.roll = E[2]; v.vx = T.v[0]; v.vz = T.v[2];
@@ -419,22 +472,23 @@
   // an empty helicopter settles to the ground, an empty jet in the air comes down
   function idleVeh(v, dt) { if (v.k === 'heli' && !v.dead) { const gy = Math.max(topAt(v.x, v.z, v.y + .6), SEA); if (v.y > gy + .02) { v.vy = Math.max(-12, v.vy - 9 * dt); v.y = Math.max(gy, v.y + v.vy * dt); v.x += v.vx * dt; v.z += v.vz * dt; v.vx *= .98; v.vz *= .98; } else { v.vy = 0; v.pitch = lp(v.pitch, 0, 4 * dt); v.roll = lp(v.roll, 0, 4 * dt); } }
     if (v.k === 'jet' && v.air && !v.dead && v.grace > 0) { v.grace -= dt; const d = fwd(v.yaw, 0); v.x += d[0] * v.sp * dt; v.z += d[2] * v.sp * dt; return; }
-    if (v.k === 'jet' && v.air && !v.dead && isAuth()) { v.pitch = Math.max(-.9, v.pitch - .5 * dt); const d = fwd(v.yaw, v.pitch); v.x += d[0] * v.sp * dt; v.y += d[1] * v.sp * dt; v.z += d[2] * v.sp * dt; if (v.y <= Math.max(topAt(v.x, v.z, v.y + 1), SEA) || solidAt(v.x, v.y + .5, v.z)) killVeh(v); }
+    if (v.k === 'jet' && v.air && !v.dead && isAuth()) { v.pitch = Math.max(-.9, v.pitch - .5 * dt); const d = fwd(v.yaw, v.pitch); v.x += d[0] * v.sp * dt; v.y += d[1] * v.sp * dt; v.z += d[2] * v.sp * dt; if (v.y <= Math.max(topAt(v.x, v.z, v.y + 1), SEA) || solidAt(v.x, v.y + .5, v.z)) killVeh(v, 1); }
     if ((v.k === 'tank' || v.k === 'car') && !v.dead) { const gy = Math.max(topAt(v.x, v.z, v.y + 1.45), SEA - 1.2); if (gy < v.y - .05) v.y = Math.max(gy, v.y - 14 * dt); }
-    if (v.k === 'car' && !v.dead && Math.abs(v.sp) > .2 && isAuth()) { v.sp *= Math.max(0, 1 - 1.2 * dt); const d = fwd(v.yaw), nx = v.x + d[0] * v.sp * dt, nz = v.z + d[2] * v.sp * dt; if (topAt(nx, nz, v.y + 1.2) - v.y > .65 || solidAt(nx, v.y + 1, nz)) v.sp = 0; else { v.x = nx; v.z = nz; } } }
+    if (v.k === 'heli' && !v.dead && isAuth() && !v.air && Math.abs(v.vx || 0) + Math.abs(v.vz || 0) > .05) { const nx = v.x + v.vx * dt, nz = v.z + v.vz * dt; if (!solidAt(nx, v.y + 1, nz)) { v.x = nx; v.z = nz; } const k = Math.max(0, 1 - 4 * dt); v.vx *= k; v.vz *= k; }
+    if ((v.k === 'car' || v.k === 'tank') && !v.dead && Math.abs(v.sp) > .2 && isAuth()) { v.sp *= Math.max(0, 1 - (v.k === 'tank' ? 3 : 1.2) * dt); const d = fwd(v.yaw), nx = v.x + d[0] * v.sp * dt, nz = v.z + d[2] * v.sp * dt; if (topAt(nx, nz, v.y + 1.2) - v.y > .65 || solidAt(nx, v.y + 1, nz)) v.sp = 0; else { v.x = nx; v.z = nz; } } }
   /* ----- the spawn menu: a vehicle in front of you (a jet already flying, with you in it). The host numbers every
      new vehicle so all screens agree; wrecked ones that were spawned do not come back ----- */
   const canSpawn = () => !!G && (G.mode === 'sandbox' || G.mode === 'free') && !G.over;
-  function spawnSpot(k) {
+  function spawnSpot(k, vt) { const big = vt === 'airliner', yt = vt === 'yacht';
     const f = fwd(ME.yaw), gy = Math.max(topAt(ME.x, ME.z, ME.y + 1), SEA);
-    if (k === 'jet') return { x: ME.x - f[0] * 4, y: Math.max(ME.y, gy) + 38, z: ME.z - f[2] * 4, yaw: ME.yaw, air: 1 };
-    if (k === 'boat') { for (let r = 6; r <= 70; r += 4) for (let a = 0; a < 16; a++) { const an = ME.yaw + (a % 2 ? 1 : -1) * Math.ceil(a / 2) * TAU / 16, d = fwd(an), x = ME.x + d[0] * r, z = ME.z + d[2] * r; let ok = true; for (const o of [[0, 0], [3, 0], [-3, 0], [0, 4], [0, -4]]) if (topAt(x + o[0], z + o[1], SEA + 1.5) > SEA - .3) { ok = false; break; } if (ok) return { x, y: SEA, z, yaw: ME.yaw }; } return null; }
+    if (k === 'jet') return { x: ME.x - f[0] * (big ? 40 : 4), y: Math.max(ME.y, gy) + (big ? 70 : 38), z: ME.z - f[2] * (big ? 40 : 4), yaw: ME.yaw, air: 1 };
+    if (k === 'boat') { for (let r = 6; r <= 70; r += 4) for (let a = 0; a < 16; a++) { const an = ME.yaw + (a % 2 ? 1 : -1) * Math.ceil(a / 2) * TAU / 16, d = fwd(an), x = ME.x + d[0] * r, z = ME.z + d[2] * r; let ok = true; for (const o of yt ? [[0, 0], [3, 0], [-3, 0], [0, 8], [0, -8], [5, 5], [-5, -5], [5, -5], [-5, 5]] : [[0, 0], [3, 0], [-3, 0], [0, 4], [0, -4]]) if (topAt(x + o[0], z + o[1], SEA + 1.5) > SEA - .3) { ok = false; break; } if (ok) return { x, y: SEA, z, yaw: ME.yaw }; } return null; }
     for (let r = 7; r <= 16; r += 1.5) { const x = ME.x + f[0] * r, z = ME.z + f[2] * r, y = topAt(x, z, ME.y + 4); let ok = y > SEA - .2 && Math.abs(y - ME.y) < 3.2; if (ok) for (const o of [[2, 0], [-2, 0], [0, 3], [0, -3]]) if (Math.abs(topAt(x + o[0], z + o[1], ME.y + 4) - y) > 1.6 || solidAt(x + o[0], y + 1.5, z + o[1])) { ok = false; break; } if (ok) return { x, y, z, yaw: ME.yaw + Math.PI / 2 }; }
     return k === 'heli' ? { x: ME.x + f[0] * 9, y: gy + 12, z: ME.z + f[2] * 9, yaw: ME.yaw } : null;
   }
   function reqSpawn(vt) {
     if (!canSpawn() || ME.dead || !VEH[vt]) return; const k = VEH[vt].b; if (G.vehs.filter(v => v.pad.temp && !v.dead).length >= 12) { toast('Twelve is the limit: wreck some first'); FX.snd('no'); return; }
-    const s = spawnSpot(k); if (!s) { toast(k === 'boat' ? 'No water near enough for a boat' : 'No room here: find open ground'); FX.snd('no'); return; }
+    const s = spawnSpot(k, vt); if (!s) { toast(k === 'boat' ? 'No water near enough for a boat' : 'No room here: find open ground'); FX.snd('no'); return; }
     const m = { k, vt, x: q2(s.x), y: q2(s.y), z: q2(s.z), yaw: q2(s.yaw), air: s.air ? 1 : 0, by: myId };
     if (!online || MP.isHost()) addSpawned(Object.assign(m, { id: G.vehs.length + 1 }), true); else MP.to(MP.hostId, Object.assign({ t: 'vq' }, m));
   }
@@ -443,6 +497,79 @@
     G.vehs.push(v); if (bcast && online) MP.send(Object.assign({}, m, { t: 'vs' })); if (!m.dead) { FX.snd("spawn"); if (X) puffRing(v); } if (m.by === myId && m.air && !ME.veh && !ME.dead) enterVeh(v);
   }
   function nearVeh() { let best = null, bd = 5.5; for (const v of G.vehs) if (!v.dead && !v.drv) { const d = Math.hypot(v.x - ME.x, v.y - ME.y, v.z - ME.z); if (d < bd) { bd = d; best = v; } } return best; }
+  // the tips of the main rotor (or rotors) in something hard: the rotor is gone and the helicopter drops
+  const ROTP = { heli: [[0, 3.15, 0]], sheli: [[0, 2.7, .2]], hheli: [[0, 3.05, -2.5], [0, 3.7, 4.1]] };
+  function rotorStrike(v, x, y, z, SC) { const d = fwd(v.yaw);
+    for (const r of ROTP[v.vt] || ROTP.heli) { const cx = x - d[0] * r[2] * SC, cy = y + r[1] * SC, cz = z - d[2] * r[2] * SC;
+      for (let a = 0; a < 8; a++) { const px = cx + Math.cos(a * .785 + G.t * 3) * 4.3 * SC, pz = cz + Math.sin(a * .785 + G.t * 3) * 4.3 * SC, m = getB(Math.floor(px / BS), Math.floor(cy / BS), Math.floor(pz / BS));
+        if (m && MAT[m & 63] && MAT[m & 63].hp >= 3) { FX.spark(px, cy, pz, 8); return true; } } }
+    return false; }
+  /* ----- vehicle against vehicle: two solid bodies meet, the way pieces hit each other. Each is a box with a weight.
+     Where they touch, an impulse through the contact point stops them closing: the lighter one is thrown, the heavier
+     barely slowed; a hit off the middle spins it, a hit high on its side rolls it. The energy the crumple takes is
+     damage, most of it to the lighter one. Each screen works out the hits of the vehicles it moves; one moved by
+     another screen with nobody in it is told what hit it ----- */
+  const vOwn = v => v.drv === myId || (!v.drv && isAuth());
+  function vBox(v) { const R = ramDims(v), d = fwd(v.yaw); let y0 = v.y + .15, y1 = v.y + R[2]; if (v.tb) { const u = qRot(v.tb.q, 0, R[2], 0)[1]; y0 = v.y + Math.min(0, u) - .1; y1 = v.y + Math.max(.5, u); }
+    return { x: v.x, z: v.z, fx: d[0], fz: d[2], sx: -d[2], sz: d[0], hl: R[3], hw: R[0], y0, y1, h: R[2], cy: v.y + R[2] * .4 }; }
+  // how a vehicle is moving: its centre's velocity and its spin about the vertical
+  function vVel(v) { if (!vOwn(v)) return [v.ev ? v.ev[0] : 0, v.ev ? v.ev[1] : 0, v.ev ? v.ev[2] : 0, 0]; if (v.tb) return [v.tb.v[0], v.tb.v[1], v.tb.v[2], v.tb.w[1]];
+    if (v.k === 'heli') return [v.vx || 0, v.vy || 0, v.vz || 0, v.yr || 0];
+    const d = fwd(v.yaw, v.k === 'jet' && v.air ? v.pitch : 0), s = v.sp || 0, sl = v.sl || [0, 0]; return [d[0] * s + sl[0], d[1] * s, d[2] * s + sl[1], v.yr || 0]; }
+  const obbC = B => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => [B.x + B.fx * B.hl * a + B.sx * B.hw * b, B.z + B.fz * B.hl * a + B.sz * B.hw * b]);
+  const obbIn = (B, p) => { const rx = p[0] - B.x, rz = p[1] - B.z; return Math.abs(rx * B.fx + rz * B.fz) <= B.hl && Math.abs(rx * B.sx + rz * B.sz) <= B.hw; };
+  // two boxes seen from above: how far they overlap along the axis where it is least (the normal points from A to B), and where
+  function obbHit(A, B) { const dx = B.x - A.x, dz = B.z - A.z; let best = 1e9, nx = 0, nz = 0;
+    for (const [ax, az] of [[A.fx, A.fz], [A.sx, A.sz], [B.fx, B.fz], [B.sx, B.sz]]) { const ra = A.hl * Math.abs(A.fx * ax + A.fz * az) + A.hw * Math.abs(A.sx * ax + A.sz * az), rb = B.hl * Math.abs(B.fx * ax + B.fz * az) + B.hw * Math.abs(B.sx * ax + B.sz * az), c = dx * ax + dz * az, o = ra + rb - Math.abs(c);
+      if (o <= 0) return null; if (o < best) { best = o; const sg = c < 0 ? -1 : 1; nx = ax * sg; nz = az * sg; } }
+    let px = 0, pz = 0, n = 0; for (const p of obbC(B)) if (obbIn(A, p)) { px += p[0]; pz += p[1]; n++; } for (const p of obbC(A)) if (obbIn(B, p)) { px += p[0]; pz += p[1]; n++; }
+    if (n) { px /= n; pz /= n; } else { px = (A.x + B.x) / 2; pz = (A.z + B.z) / 2; } return { pen: best, nx, nz, px, pz }; }
+  // a change of speed and spin from a hit. A car or tank that is knocked sideways or spun becomes a free body (it slides and
+  // spins on its wheels, or rolls) until it settles; along its length it just speeds up or slows down
+  function vKick(v, dvx, dvy, dvz, wx, wy, wz) { if (v.dead) return;
+    if (v.tb) { const T = v.tb; T.v[0] += dvx; T.v[1] += dvy; T.v[2] += dvz; T.w[0] += wx; T.w[1] += wy; T.w[2] += wz; T.still = 0; T.rest = 0; v.flip = 0; T.free = .25; return; }
+    if (tumbles(v)) { const f = fwd(v.yaw), s = v.sp || 0, lat = dvx * -f[2] + dvz * f[0], along = dvx * f[0] + dvz * f[2];
+      if (Math.abs(lat) > .9 || Math.abs(wy) > .35 || Math.hypot(wx, wz) > .5 || dvy > 1.2) { v.vx = f[0] * s; v.vz = f[2] * s; tumble(v, dvx, Math.max(0, dvy), dvz, wx, wy, wz); if (v.tb) v.tb.free = .25; } else v.sp = s + along; if (!v.drv) v.shoved = .6; return; }
+    if (v.k === 'heli') { v.vx = (v.vx || 0) + dvx; v.vy = (v.vy || 0) + dvy; v.vz = (v.vz || 0) + dvz; v.yr = (v.yr || 0) + wy; v.roll += cl(wx + wz, -.5, .5) * .4; if (!v.drv) v.shoved = .6; return; }
+    const f = fwd(v.yaw), along = dvx * f[0] + dvz * f[2]; v.sp = Math.max(v.k === 'jet' && v.air ? 8 : -30, (v.sp || 0) + along); v.sl = [(v.sl ? v.sl[0] : 0) + dvx - f[0] * along, (v.sl ? v.sl[1] : 0) + dvz - f[2] * along]; v.yr = (v.yr || 0) + wy;
+    if (v.k === 'jet' && v.air) { v.roll += cl(wx + wz, -.8, .8) * .5; v.pitch += cl(dvy * .02, -.3, .3); } if (!v.drv) v.shoved = .6; }
+  function vehHits(dt) { const L = G.vehs;
+    // what a hit left behind: a slide and a spin that friction takes away; and every vehicle's speed as seen on this screen
+    for (const v of L) { if (v.dead) { v.ox = undefined; continue; } if (v.ox !== undefined) { const k = Math.min(1, 12 * dt), e = v.ev || (v.ev = [0, 0, 0]); e[0] += (cl((v.x - v.ox) / dt, -90, 90) - e[0]) * k; e[1] += (cl((v.y - v.oy) / dt, -40, 40) - e[1]) * k; e[2] += (cl((v.z - v.oz) / dt, -90, 90) - e[2]) * k; } v.ox = v.x; v.oy = v.y; v.oz = v.z;
+      if (v.colT > 0) v.colT -= dt; if (!vOwn(v) || v.tb) continue;
+      if (v.yr) { v.yaw += v.yr * dt; v.yr *= Math.max(0, 1 - (v.k === 'heli' ? 2 : 3.5) * dt); if (Math.abs(v.yr) < .02) v.yr = 0; }
+      if (v.sl) { const nx = v.x + v.sl[0] * dt, nz = v.z + v.sl[1] * dt; if (!solidAt(nx, v.y + 1, nz)) { v.x = nx; v.z = nz; } else v.sl[0] = v.sl[1] = 0; const sp = Math.hypot(v.sl[0], v.sl[1]), dec = (v.k === 'boat' ? 2.5 : 7) * dt; if (sp <= dec) v.sl = null; else { v.sl[0] *= (sp - dec) / sp; v.sl[1] *= (sp - dec) / sp; } } }
+    for (let i = 0; i < L.length; i++) { const A = L[i]; if (A.dead) continue; for (let j = i + 1; j < L.length; j++) { const B = L[j]; if (B.dead) continue;
+      const oA = vOwn(A), oB = vOwn(B); if (!oA && !oB) continue;
+      // an empty vehicle the host moves, hit by someone else's: their screen works that hit out
+      if ((oA && !oB && !A.drv && B.drv) || (oB && !oA && !B.drv && A.drv)) continue;
+      const rA = Math.max(A.k === 'jet' ? 6 : 4, ramDims(A)[3] + ramDims(A)[0]), rB = Math.max(B.k === 'jet' ? 6 : 4, ramDims(B)[3] + ramDims(B)[0]); if (Math.abs(A.x - B.x) > rA + rB || Math.abs(A.z - B.z) > rA + rB) continue;
+      const bA = vBox(A), bB = vBox(B), oy = Math.min(bA.y1, bB.y1) - Math.max(bA.y0, bB.y0); if (oy <= 0) continue; const h = obbHit(bA, bB); if (!h) continue;
+      const VA = vVel(A), VB = vVel(B), mA = vmass(A), mB = vmass(B), IA = mA * (bA.hw * bA.hw + bA.hl * bA.hl) / 3, IB = mB * (bB.hw * bB.hw + bB.hl * bB.hl) / 3;
+      // one sitting on the other: the upper one rests on it
+      if (oy < h.pen && oy < .7) { const up = bA.y0 > bB.y0 ? A : B, lo = up === A ? B : A, ub = up === A ? bA : bB; if (vOwn(up)) { up.y += oy; if (up.tb) up.tb.v[1] = Math.max(up.tb.v[1], 0); else if (up.k === 'heli') up.vy = Math.max(up.vy || 0, 0); } continue; }
+      let nx = h.nx, nz = h.nz; const cy = (Math.max(bA.y0, bB.y0) + Math.min(bA.y1, bB.y1)) / 2, ax = h.px - A.x, az = h.pz - A.z, bx = h.px - B.x, bz = h.pz - B.z;
+      // pushed apart only as far as they overlap, the lighter one more
+      const iA = oA ? 1 / mA : 0, iB = oB ? 1 / mB : 0, sep = Math.max(0, h.pen - .02); if (iA + iB > 0) { const kA = sep * iA / (iA + iB), kB = sep * iB / (iA + iB);
+        if (kA && !solidAt(A.x - nx * kA, A.y + 1, A.z - nz * kA)) { A.x -= nx * kA; A.z -= nz * kA; } if (kB && !solidAt(B.x + nx * kB, B.y + 1, B.z + nz * kB)) { B.x += nx * kB; B.z += nz * kB; } }
+      const ux = VB[0] + VB[3] * bz - (VA[0] + VA[3] * az), uz = VB[2] - VB[3] * bx - (VA[2] - VA[3] * ax), vn = ux * nx + uz * nz; if (vn > -.25) continue;
+      // the impulse: it stops the closing (a little bounce: crumpling eats the rest), and friction along the contact
+      const cA = az * nx - ax * nz, cB = bz * nx - bx * nz, den = 1 / mA + 1 / mB + cA * cA / IA + cB * cB / IB, e = .12, jn = -(1 + e) * vn / den;
+      let tx = ux - vn * nx, tz = uz - vn * nz; const vt = Math.hypot(tx, tz); let jt = 0; if (vt > 1e-3) { tx /= vt; tz /= vt; const tA = az * tx - ax * tz, tB = bz * tx - bx * tz; jt = -Math.min(vt / (1 / mA + 1 / mB + tA * tA / IA + tB * tB / IB), .45 * jn); }
+      const Jx = jn * nx + jt * tx, Jz = jn * nz + jt * tz, El = .5 * vn * vn * (1 - e * e) / den;
+      // the spin each gets, and (for a car or tank) the roll and pitch from where on its side the hit lands
+      const kick = (v, b, sg, rx, rz, m, I) => { const jx = Jx * sg, jz = Jz * sg, wy = (rz * jx - rx * jz) / I; let wx = 0, wz = 0;
+        if (tumbles(v)) { const ry = cy - b.cy, tX = ry * jz, tZ = -ry * jx, tf = tX * b.fx + tZ * b.fz, ts = tX * b.sx + tZ * b.sz, hh = b.h * .5, Ir = m * (b.hw * b.hw + hh * hh) / 3, Ip = m * (b.hl * b.hl + hh * hh) / 3, kr = tf / Ir * .7, kp = ts / Ip * .7; wx = b.fx * kr + b.sx * kp; wz = b.fz * kr + b.sz * kp; }
+        return [jx / m, 0, jz / m, wx, wy, wz]; };
+      const dA = kick(A, bA, -1, ax, az, mA, IA), dB = kick(B, bB, 1, bx, bz, mB, IB), P = [h.px, cy, h.pz];
+      const hA = El * mB / (mA + mB) * (RAMDK[A.k] || .7) * 1.6, hB = El * mA / (mA + mB) * (RAMDK[B.k] || .7) * 1.6, big = El > 18 && !(A.colT > 0 && B.colT > 0);
+      if (oA) { vKick(A, ...dA); if (hA > 3) { hurtVeh(A, hA, 1); partHit(A, P[0], P[1], P[2], Math.min(.5, hA * .004), 1); } }
+      if (oB) { vKick(B, ...dB); if (hB > 3) { hurtVeh(B, hB, 1); partHit(B, P[0], P[1], P[2], Math.min(.5, hB * .004), 1); } }
+      else if (!B.drv) netSend({ t: 'vd', id: B.id, d: q2(hB), x: q2(P[0]), y: q2(P[1]), z: q2(P[2]), i: dB.map(q2) });
+      if (!oA && !A.drv) netSend({ t: 'vd', id: A.id, d: q2(hA), x: q2(P[0]), y: q2(P[1]), z: q2(P[2]), i: dA.map(q2) });
+      if (big) { A.colT = B.colT = .3; const cr = Math.min(1.3, .35 + Math.sqrt(El) * .04); for (const [v, o] of [[A, oA], [B, oB]]) { FX.vehCarve(v, P[0], P[1], P[2], cr); if (o || !v.drv) netSend({ t: 'vd', id: v.id, d: 0, x: q2(P[0]), y: q2(P[1]), z: q2(P[2]), r: q2(cr) }); }
+        FX.spark(P[0], P[1], P[2], 6); if (El > 90) FX.boom(P[0], P[1], P[2], Math.min(1.8, .6 + El * .003), false); FX.snd('ram'); if (A.drv === myId || B.drv === myId) FX.kick(Math.min(1, El / 300)); } } }
+  }
   /* ----- one step of the match (60 a second) ----- */
   function simTick(dt) {
     G.t += dt; if (G.comboT > 0) { G.comboT -= dt; if (G.comboT <= 0) G.combo = 0; }
@@ -451,6 +578,7 @@
     else if (ME.veh) { const t0 = G.prof ? performance.now() : 0; driveVeh(ME.veh, dt); if (G.prof) G.prof.drv = Math.max(G.prof.drv || 0, performance.now() - t0); if (ME.veh) { ME.x = ME.veh.x; ME.y = ME.veh.y; ME.z = ME.veh.z; } }
     else { stepMe(dt); if (!G.over) footWeapons(dt); }
     for (const v of G.vehs) { if (v.dead && v.wk) stepWreck(v, dt); if (v.dead) { if (isAuth()) { v.dead -= dt; if (v.dead <= 0) { if (v.pad.temp) v.dead = 1e9; else { resetVeh(v); netSend({ t: 'vr', id: v.id }); } } } } else if (v.drv !== myId) { if (v.drv) netVeh(v, dt); else if (v.tb && isAuth()) { tumbleStep(v, dt); vuSend(v, dt, !v.tb); } else if (v.shoved > 0 && isAuth()) { v.shoved -= dt; vuSend(v, dt); idleVeh(v, dt); } else if (v.netT > 0) { v.netT -= dt; netVeh(v, dt); } else { idleVeh(v, dt); if (v.leak && v.dis && isAuth()) hurtVeh(v, vc(v).hp * .02 * dt); } } v.rot += dt * (v.drv || v.air ? 26 : 0); if (v.rec > 0) v.rec -= dt * 3; }
+    vehHits(dt);
     const tq = G.prof ? performance.now() : 0; for (const p of G.projs) stepProj(p, dt); if (G.projs.some(p => p.gone)) G.projs = G.projs.filter(p => !p.gone); if (G.prof) G.prof.prj = Math.max(G.prof.prj || 0, performance.now() - tq);
     stepCalls(dt);
     if (isAuth()) { for (const c of G.chain) { c.t -= dt; if (c.t <= 0) { c.done = 1; hostEdit(['s', q2(c.x), q2(c.y), q2(c.z), c.r], 0); } } if (G.chain.length) G.chain = G.chain.filter(c => !c.done); if (G.chain.length > 40) G.chain.length = 40; }
