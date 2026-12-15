@@ -11,6 +11,19 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+
+// a light broadcast look: a touch more contrast and colour, and a soft vignette
+const GradeShader = {
+  uniforms: { tDiffuse: { value: null }, uVig: { value: 0.32 }, uSat: { value: 1.08 }, uCon: { value: 1.05 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uVig, uSat, uCon; varying vec2 vUv;
+    void main(){ vec4 c = texture2D(tDiffuse, vUv); vec3 col = c.rgb;
+      float l = dot(col, vec3(0.2126, 0.7152, 0.0722)); col = mix(vec3(l), col, uSat);
+      col = (col - 0.5) * uCon + 0.5;
+      vec2 d = vUv - 0.5; col *= 1.0 - uVig * smoothstep(0.35, 0.85, length(d * vec2(1.0, 0.85)) * 1.25);
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0), c.a); }`,
+};
 
 export const QUALITY = {
   low:    { id: 'low', label: 'Low', pixelRatio: 1, shadows: false, shadowSize: 512, crowd: 0.35, texSize: 512, lights: 1, detail: 0, antialias: false, bloom: false },
@@ -61,6 +74,7 @@ export class GameRenderer {
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.32, 0.45, 1.65);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
+    this.composer.addPass(new ShaderPass(GradeShader));
     this.applyQuality();
     this.resize();
     this.fps = 60;
@@ -98,6 +112,8 @@ export class GameRenderer {
     if (this.arena) { this.scene.remove(this.arena.group); this.arena.dispose(); this.arena = null; }
     for (const [id, md] of this.models) { this.scene.remove(md.root); if (md.blob) this.scene.remove(md.blob); disposePlayer(md); }
     this.models.clear();
+    for (const r of this.refs || []) { this.scene.remove(r.md.root, r.md.blob); disposePlayer(r.md); }
+    this.refs = null;
     for (const o of this.openMarks) { this.scene.remove(o); o.geometry.dispose(); o.material.dispose(); } this.openMarks = [];
   }
   syncPlayers(m) {
@@ -122,6 +138,7 @@ export class GameRenderer {
       animatePlayer(md, p, m.ball, dt, t);
       if (md.blob) { md.blob.position.set(p.x, 0.01, p.z); md.blob.scale.setScalar(Math.max(0.4, 1 - p.y * 0.5)); }
     }
+    this.updateRefs(m, dt, t);
     // ball
     const b = m.ball;
     this.ball.position.set(b.pos.x, b.pos.y, b.pos.z);
@@ -157,6 +174,38 @@ export class GameRenderer {
         else if (this.fps > 58 && this.dynScale < 1) { this.dynScale = Math.min(1, this.dynScale + 0.05); this.applyQuality(); this.resize(); }
       }
     }
+  }
+  // Three referees in striped shirts: lead on the baseline, trail and center on the sidelines, following the play.
+  updateRefs(m, dt, t) {
+    if (!m.players?.length || m.mode === 'practice' || !this.venue) return;
+    if (!this.refs) {
+      const skins = ['#e0ac7e', '#7d4e2d', '#c68a5d'], hair = ['bald', 'buzz', 'short'];
+      this.refs = [0, 1, 2].map(i => {
+        const md = buildPlayer({ name: '', number: '', height: 1.84 + i * 0.03, look: { skin: skins[i], hair: hair[i], hairColor: i === 2 ? '#8a8a8a' : '#1a1410', shoe: '#111' } }, { primary: '#111', secondary: '#ffffff', stripes: true }, this.q.detail);
+        md.root.traverse(o => { if (o.isMesh) o.castShadow = this.q.shadows; });
+        md.blob = new THREE.Mesh(this.blobGeo, this.q.shadows ? this.blobSoft : this.blobMat); md.blob.scale.setScalar(0.8);
+        this.scene.add(md.root, md.blob);
+        const ref = { md, x: [12, -6, 2][i], z: [0, 9.3, -9.3][i], facing: 0, p: { id: 'ref' + i, moveSpeed: 0, action: null, stance: false, y: 0, dribbleU: 0, dribbleHand: 1 } };
+        return ref;
+      });
+    }
+    const b = m.ball.pos, side = Math.sign(b.x) || 1;
+    const targets = [
+      { x: side * (COURT.halfL + 0.7), z: Math.max(-5, Math.min(5, -b.z * 0.4 + 2.5 * side)) },
+      { x: Math.max(-COURT.halfL + 1, Math.min(COURT.halfL - 1, b.x - side * 5)), z: COURT.halfW + 0.75 },
+      { x: Math.max(-COURT.halfL + 1, Math.min(COURT.halfL - 1, b.x * 0.85 + side * 1.5)), z: -COURT.halfW - 0.75 },
+    ];
+    this.refs.forEach((r, i) => {
+      const tg = targets[i], dx = tg.x - r.x, dz = tg.z - r.z, d = Math.hypot(dx, dz);
+      const sp = Math.min(5.5, d * 2.2), step = Math.min(d, sp * dt);
+      if (d > 0.01) { r.x += dx / d * step; r.z += dz / d * step; }
+      r.p.moveSpeed = dt > 0 ? (d > 0.15 ? sp : 0) : 0;
+      const face = Math.atan2(b.x - r.x, b.z - r.z);
+      r.facing += Math.atan2(Math.sin(face - r.facing), Math.cos(face - r.facing)) * Math.min(1, dt * 6);
+      r.md.root.position.set(r.x, 0, r.z); r.md.root.rotation.y = r.facing;
+      r.md.blob.position.set(r.x, 0.01, r.z);
+      animatePlayer(r.md, r.p, m.ball, dt, t);
+    });
   }
   // list: [{x, z, type: 'spot'|'cone', active, done}] (null clears)
   setMarkers(list) {

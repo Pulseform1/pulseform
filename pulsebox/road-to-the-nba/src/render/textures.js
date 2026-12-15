@@ -60,19 +60,47 @@ export function asphalt(size = 512) {
 }
 
 // A jersey: team color with trim, number on the front and back (UV wraps around the torso).
-export function jersey(primary, secondary, number, name) {
-  const c = canvas(256, 128), g = c.getContext('2d');
-  g.fillStyle = primary; g.fillRect(0, 0, 256, 128);
-  g.fillStyle = secondary; g.fillRect(0, 0, 256, 6); g.fillRect(0, 122, 256, 6);
-  // side panels
-  g.globalAlpha = 0.25; g.fillRect(56, 0, 16, 128); g.fillRect(184, 0, 16, 128); g.globalAlpha = 1;
-  g.font = 'bold 54px Impact, "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.lineWidth = 6; g.strokeStyle = secondary === '#ffffff' || secondary === '#f2f2f2' ? '#111' : '#fff';
-  for (const x of [128, 0, 256]) { // front at the middle, back wraps at the seam
-    g.fillStyle = secondary; g.strokeText(String(number), x, 72); g.fillText(String(number), x, 72);
+export function jersey(primary, secondary, number, name, stripes) {
+  const W = 512, H = 256, c = canvas(W, H), g = c.getContext('2d');
+  if (stripes) {
+    // referee: black and white vertical stripes
+    for (let x = 0; x < W; x += 32) { g.fillStyle = (x / 32) % 2 ? '#111' : '#f2f2f2'; g.fillRect(x, 0, 32, H); }
+    g.fillStyle = '#111'; g.fillRect(0, H - 14, W, 14);
+    return tex(c);
   }
-  if (name) { g.font = 'bold 14px Arial, sans-serif'; g.fillStyle = secondary; g.fillText(name.toUpperCase().slice(0, 12), 0, 28); g.fillText(name.toUpperCase().slice(0, 12), 256, 28); }
+  const grad = g.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, primary); grad.addColorStop(1, shade(primary, -0.12));
+  g.fillStyle = grad; g.fillRect(0, 0, W, H);
+  // side panels in the trim colour, and trim along the neck and armholes (top edge) and the hem
+  g.fillStyle = secondary; g.globalAlpha = 0.9;
+  for (const x of [118, 374]) g.fillRect(x, 0, 20, H);
+  g.globalAlpha = 1; g.fillRect(0, 0, W, 10); g.fillRect(0, H - 8, W, 8);
+  g.fillStyle = shade(primary, -0.25); g.fillRect(0, 10, W, 3);
+  // athletic mesh: tiny holes in a grid
+  g.fillStyle = 'rgba(0,0,0,0.13)';
+  for (let y = 16; y < H - 10; y += 5) for (let x = (y / 5) % 2 ? 0 : 2.5; x < W; x += 5) g.fillRect(x, y, 1.6, 1.6);
+  // fabric folds
+  const fold = g.createLinearGradient(0, 0, W, 0);
+  for (let k = 0; k <= 8; k++) fold.addColorStop(k / 8, k % 2 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.07)');
+  g.fillStyle = fold; g.fillRect(0, 0, W, H);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const light = /^#(f|e)/i.test(secondary);
+  const num = (x, y, size) => {
+    g.font = `900 ${size}px Impact, "Arial Black", sans-serif`;
+    g.lineJoin = 'round'; g.lineWidth = size * 0.16; g.strokeStyle = light ? shade(primary, -0.45) : '#ffffff';
+    g.strokeText(String(number), x, y); g.fillStyle = secondary; g.fillText(String(number), x, y);
+  };
+  num(W / 2, 150, 96);        // front
+  num(0, 150, 108); num(W, 150, 108); // back (wraps at the seam)
+  if (name) {
+    g.font = 'bold 22px "Arial Black", Arial, sans-serif'; g.fillStyle = secondary;
+    const n = name.toUpperCase().slice(0, 12); g.fillText(n, 0, 70); g.fillText(n, W, 70);
+  }
   return tex(c);
+}
+function shade(hex, k) {
+  const n = parseInt(hex.slice(1), 16); let r = n >> 16, gg = (n >> 8) & 255, b = n & 255;
+  const f = v => Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k)));
+  return `rgb(${f(r)},${f(gg)},${f(b)})`;
 }
 
 export function banner(lines, bg, fg, w = 256, h = 512) {

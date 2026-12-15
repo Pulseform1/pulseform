@@ -173,17 +173,25 @@ export function buildArena(def, home, away, quality) {
   // ---------- crowd (two instanced meshes: clothes and heads) ----------
   let crowd = null;
   if (seats.length) {
+    // seated fans: a shaped torso and sleeves (tinted by the instance colour), dark trousers, a head and hair
+    const tint = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set(c, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+    const shirt = [1, 1, 1], pants = [0.22, 0.23, 0.28];
+    const torsoPts = [[0.12, 0.36], [0.15, 0.44], [0.17, 0.58], [0.19, 0.72], [0.15, 0.82], [0.06, 0.87]].map(([r, y]) => new THREE.Vector2(r, y));
     const bodyGeo = mergeGeometries([
-      new THREE.CapsuleGeometry(0.19, 0.24, 2, 8).scale(1.05, 1, 0.68).translate(0, 0.63, 0),
-      new THREE.CapsuleGeometry(0.055, 0.3, 2, 6).translate(0.25, 0.6, 0.03),
-      new THREE.CapsuleGeometry(0.055, 0.3, 2, 6).translate(-0.25, 0.6, 0.03),
-      new THREE.BoxGeometry(0.36, 0.4, 0.5).translate(0, 0.22, 0.14),
+      tint(new THREE.LatheGeometry(torsoPts, 8).scale(1.05, 1, 0.7), shirt),
+      tint(new THREE.CapsuleGeometry(0.05, 0.26, 1, 5).rotateX(-0.45).translate(0.22, 0.6, 0.06), shirt),
+      tint(new THREE.CapsuleGeometry(0.05, 0.26, 1, 5).rotateX(-0.45).translate(-0.22, 0.6, 0.06), shirt),
+      tint(new THREE.CapsuleGeometry(0.075, 0.3, 1, 5).rotateX(Math.PI / 2).translate(0.09, 0.38, 0.17), pants),
+      tint(new THREE.CapsuleGeometry(0.075, 0.3, 1, 5).rotateX(Math.PI / 2).translate(-0.09, 0.38, 0.17), pants),
+      tint(new THREE.CapsuleGeometry(0.06, 0.3, 1, 5).translate(0.09, 0.18, 0.34), pants),
+      tint(new THREE.CapsuleGeometry(0.06, 0.3, 1, 5).translate(-0.09, 0.18, 0.34), pants),
     ]);
-    const headGeo = new THREE.SphereGeometry(0.1, 10, 8).scale(0.92, 1.1, 1).translate(0, 1.0, 0);
+    const headGeo = mergeGeometries([new THREE.SphereGeometry(0.098, 8, 6).scale(0.9, 1.1, 0.98).translate(0, 1.0, 0), new THREE.CylinderGeometry(0.045, 0.05, 0.1, 5, 1, true).translate(0, 0.88, 0)]);
+    const hairGeo = new THREE.SphereGeometry(0.104, 8, 4, 0, Math.PI * 2, 0, 1.3).scale(0.92, 1.08, 1).rotateX(-0.2).translate(0, 1.012, -0.01);
     const N = seats.length;
     const phase = new Float32Array(N), sideA = new Float32Array(N);
     const mk = (geo) => {
-      const mat = new THREE.MeshLambertMaterial();
+      const mat = new THREE.MeshLambertMaterial({ vertexColors: !!geo.attributes.color });
       mat.onBeforeCompile = sh => {
         Object.assign(sh.uniforms, { uTime: uniforms.uTime, uHype0: uniforms.uHype0, uHype1: uniforms.uHype1, uWave: uniforms.uWave });
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPhase; attribute float aSide; uniform float uTime, uHype0, uHype1, uWave;')
@@ -194,7 +202,7 @@ export function buildArena(def, home, away, quality) {
             float ang = atan(instanceMatrix[3][2], instanceMatrix[3][0]);
             float wv = uWave > -0.5 ? smoothstep(0.45, 0.0, abs(mod(ang - uWave + 3.14159, 6.28318) - 3.14159)) : 0.0;
             transformed.y += max(bob, 0.0) * (0.015 + hype * 0.1) + stand * 0.24 + wv * 0.38;
-            if (position.y > 0.4 && position.y < 0.85 && abs(position.x) > 0.2) transformed.y += (stand + wv) * 0.35;`);
+            if (position.y > 0.42 && position.y < 0.8 && abs(position.x) > 0.19 && position.z > -0.1) transformed.y += (stand + wv) * 0.4;`);
       };
       const im = new THREE.InstancedMesh(geo, mat, N);
       im.geometry.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phase, 1));
@@ -202,21 +210,26 @@ export function buildArena(def, home, away, quality) {
       im.frustumCulled = false;
       return im;
     };
-    const bodies = mk(bodyGeo), heads = mk(headGeo);
+    const bodies = mk(bodyGeo), heads = mk(headGeo), hair = mk(hairGeo);
+    const HAIRC = ['#141010', '#2b1d14', '#4a3020', '#7a5230', '#c9a15a', '#9c3b1b', '#9a9a9a'];
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
     seats.forEach((s, i) => {
       q.setFromAxisAngle(up, s.face);
       const sc = 0.92 + rnd() * 0.16;
       m4.compose(new THREE.Vector3(s.x, s.y + (s.sit ? -0.15 : 0.25), s.z), q, new THREE.Vector3(sc, sc, sc));
       bodies.setMatrixAt(i, m4); heads.setMatrixAt(i, m4);
+      const r = rnd();
+      if (r < 0.1) hair.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); // bald
+      else { hair.setMatrixAt(i, m4); hair.setColorAt(i, col.set(r < 0.3 ? (s.side ? away.primary : home.primary) : HAIRC[Math.floor(rnd() * HAIRC.length)])); } // some wear team caps
       const fan = s.color || (rnd() < 0.55 ? (s.side ? (rnd() < 0.5 ? away.primary : away.secondary) : (rnd() < 0.5 ? home.primary : home.secondary)) : def.crowdColors[Math.floor(rnd() * def.crowdColors.length)]);
       bodies.setColorAt(i, col.set(fan).offsetHSL(0, 0, (rnd() - 0.5) * 0.1));
       heads.setColorAt(i, col.set(SKIN[Math.floor(rnd() * SKIN.length)]));
       phase[i] = rnd(); sideA[i] = s.side;
     });
-    bodies.instanceMatrix.needsUpdate = true; heads.instanceMatrix.needsUpdate = true;
-    group.add(bodies, heads);
-    crowd = { bodies, heads, count: N };
+    bodies.instanceMatrix.needsUpdate = true; heads.instanceMatrix.needsUpdate = true; hair.instanceMatrix.needsUpdate = true;
+    if (!hair.instanceColor) hair.setColorAt(0, col.set('#141010'));
+    group.add(bodies, heads, hair);
+    crowd = { bodies, heads, hair, count: N };
   }
 
   // ---------- scoreboard ----------

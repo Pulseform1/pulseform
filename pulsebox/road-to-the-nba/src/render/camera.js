@@ -35,7 +35,7 @@ export class CameraRig {
     } else {
       const fx = user && Math.abs(user.x - b.x) < 10 ? b.x * 0.7 + user.x * 0.3 : b.x;
       switch (this.mode) {
-        case 'broadcast': P.set(fx * 0.78, 7.6, COURT.halfW + 11.5); T.set(fx * 0.86, 0.9, b.z * 0.25); fov = 40; break;
+        case 'broadcast': P.set(fx * 0.8, 6.8, COURT.halfW + 9.8); T.set(fx * 0.88, 0.9, b.z * 0.3); fov = 39; break;
         case 'elevated': P.set(fx * 0.45, 17, COURT.halfW + 12); T.set(fx * 0.55, 0, 0); fov = 46; break;
         case 'follow': {
           const ux = user ? user.x : b.x, uz = user ? user.z : b.z;
