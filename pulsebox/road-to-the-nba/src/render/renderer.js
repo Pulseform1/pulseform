@@ -60,6 +60,9 @@ export class GameRenderer {
     // user marker ring and teammate "open" markers
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.52, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85, depthWrite: false }));
     this.scene.add(this.ring);
+    // the opponent you're guarding on defense
+    this.manRing = new THREE.Mesh(new THREE.RingGeometry(0.44, 0.5, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff4d5e', transparent: true, opacity: 0.75, depthWrite: false }));
+    this.scene.add(this.manRing);
     this.arrow = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.2, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: '#ffd23f' }));
     this.scene.add(this.arrow);
     this.openMarks = [];
@@ -155,6 +158,10 @@ export class GameRenderer {
       this.ring.material.color.set(m.ball.holder === u.id ? '#ffd23f' : '#5ee0ff');
       this.arrow.visible = true; this.arrow.position.set(u.x, u.info.height + 0.45 + u.y + Math.sin(t * 4) * 0.05, u.z); this.arrow.rotation.y += dt * 2;
     } else this.arrow.visible = false;
+    let man = null;
+    if (u && m.tai && m.possession >= 0 && m.possession !== u.team && m.phase === 'live') { const id = m.tai[u.team]?.guard?.[u.id]; man = id && m.players.find(p => p.id === id); }
+    this.manRing.visible = !!man;
+    if (man) { this.manRing.position.set(man.x, 0.014, man.z); this.manRing.scale.setScalar(1 + Math.sin(t * 4) * 0.05); }
     // teammates who are open / calling for the ball (contextual indicators)
     const mates = m.players.filter(p => p.team === m.userTeam && p.id !== m.userId && m.ball.holder === m.userId && p.ai.open);
     while (this.openMarks.length < mates.length) { const mk = new THREE.Mesh(new THREE.OctahedronGeometry(0.11), new THREE.MeshBasicMaterial({ color: '#36f28a' })); this.scene.add(mk); this.openMarks.push(mk); }

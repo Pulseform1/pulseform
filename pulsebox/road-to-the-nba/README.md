@@ -38,8 +38,13 @@ phase adds. Menu items for later phases are visible but disabled and labelled wi
   repeat. Low-handle players can lose the ball.
 - **Passing**: E passes toward the stick direction (or the best open teammate), Q lobs; a lob to a teammate near the rim who
   can dunk becomes an alley-oop. Defenders can intercept or deflect passes in their lane.
-- **Defense**: Ctrl stance (slower but better contests), R steal (fouls when you reach from behind or spam it),
-  Space to jump/block/rebound, Tab switches to the teammate nearest the ball.
+- **Defense**: a red ring marks the man you're guarding. Hold Ctrl (stance) near him and the defensive assist locks you
+  in front and mirrors his slides (stance slides are quick; better perimeter defenders slide faster); with no keys pressed
+  you drift into guarding position. R steals, and an R prompt appears over the handler when the ball is exposed on your
+  side (reaching from behind or spamming draws fouls). Space near a shooter is a contest lunge with a slightly bigger block
+  window. Tab switches to the defender nearest the ball (press again to cycle). Contested stops raise your teammate grade;
+  leaving your man wide open lowers it. Assist can be turned off in Settings.
+- **Instant replays** of dunks, alley-oops, and-ones and buzzer beaters, in slow motion with a swinging camera (Space skips).
 - **Rules engine**: 2s and 3s by the ruleset's real line, free throws, shooting fouls (and-ones), reach-in fouls,
   blocking fouls and charges, team fouls and the bonus, fouling out (with a bench substitution), out of bounds,
   backcourt (8 or 10 seconds and over-and-back), shot clock with offensive-rebound reset, offensive 3 seconds, defensive

@@ -269,3 +269,11 @@ kbd { display: inline-block; padding: 2px 7px; border-radius: 6px; border: 1px s
 .mg-stat { font: 700 22px/1.2 var(--display); }
 .mg-msg { min-height: 1.5em; font-weight: 600; }
 @media (max-width: 760px) { .hub-grid { grid-template-columns: 1fr; } .abar { grid-template-columns: 110px 28px minmax(0, 1fr); } .road { grid-template-columns: 1fr; } }
+
+#cue { position: absolute; transform: translate(-50%, -100%); width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  font: 700 18px/1 var(--display); color: #160a02; background: radial-gradient(circle at 35% 30%, #ffe08a, #ffb23f 60%, #ff6a1f); box-shadow: 0 0 0 3px #0008, 0 0 18px #ffb23faa; animation: cue .7s ease-in-out infinite alternate; }
+@keyframes cue { to { transform: translate(-50%, -112%) scale(1.08); } }
+#replay { position: absolute; z-index: 11; top: calc(7vh + 14px); right: 18px; font: 700 22px/1 var(--display); letter-spacing: .12em; padding: 8px 14px; border-radius: 8px; background: #d62b2b; color: #fff; box-shadow: 0 6px 20px #0008; }
+#replay small { display: block; font: 600 11px/1.4 var(--body); letter-spacing: 0; opacity: .85; }
+#replayBars::before, #replayBars::after { content: ''; position: fixed; left: 0; right: 0; height: 7vh; background: #000; z-index: 9; }
+#replayBars::before { top: 0; } #replayBars::after { bottom: 0; }

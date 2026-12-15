@@ -103,7 +103,8 @@ export class Game {
     this.menus.close();
     this.hud.setup(this.match, this.save.settings, this.save.bindings, cfg.opts.mode === 'practice');
     this.hud.show(true);
-    this.hype = [0.25, 0.2]; this.finalShown = false; this.statsSaved = false;
+    this.hype = [0.25, 0.2]; this.finalShown = false; this.statsSaved = false; this.rec = []; this.pendingReplay = null; this.replay = null;
+    document.getElementById('replay')?.remove(); document.getElementById('replayBars')?.remove();
     this.input.playing = true; this.input.clearPressed();
     this.dom.app.focus();
     if (intro) {
@@ -235,6 +236,20 @@ export class Game {
       return;
     }
     if (this.input.consume('pause') && (this.state === 'playing')) { this.pause(); }
+    if (this.state === 'replay') {
+      const R = this.replay;
+      R.acc += dt * R.speed;
+      const i = Math.floor(R.acc * 30);
+      if (i >= R.frames.length - 1 || this.input.consume('shoot') || this.input.consume('pause')) { this.endReplay(); }
+      else {
+        const f = R.frames[i];
+        const fm = { ...m, players: f.players, ball: f.ball, userId: null, time: f.t };
+        this.updateAtmosphere(dt);
+        this.renderer.render(fm, dt * R.speed, { hype0: this.hype[0], hype1: this.hype[1], wave: false, side: 1 });
+        this.input.clearPressed();
+        return;
+      }
+    }
     if (this.state === 'intro') {
       this.introT += dt;
       if (this.input.consume('shoot') || this.introT > 6) { this.state = 'playing'; this.hud.center(null); this.renderer.rig.cinematic(false); this.input.clearPressed(); }
@@ -249,9 +264,11 @@ export class Game {
       while (this.acc >= DT) {
         if (!first) this.applyUserIntent(false);
         stepMatch(m, DT); this.acc -= DT; first = false;
+        if ((this.recN = (this.recN || 0) + 1) % 4 === 0) this.record(m);
         if (this.drill) this.drillEvents.push(...m.events);
         this.handleEvents(m);
       }
+      if (this.pendingReplay && m.time >= this.pendingReplay.until) this.startReplay(m);
       if (this.drill) {
         this.drill.update(dt, this.drillEvents); this.drillEvents = [];
         this.renderer.setMarkers(this.drill.markers());
@@ -281,6 +298,7 @@ export class Game {
     it.mx = B.rx * ix + B.fx * iy; it.mz = B.rz * ix + B.fz * iy;
     it.sprint = I.isAny('sprint'); it.stance = I.isAny('stance');
     const hasBall = m.ball.holder === p.id;
+    if (!hasBall && m.phase === 'live' && m.possession >= 0 && m.possession !== p.team && this.save.settings.defAssist !== false) this.defAssist(m, p, it, Math.hypot(ix, iy));
     const shooting = p.action?.type === 'shoot' && !p.action.released;
     it.shoot = (hasBall || shooting) && I.isAny('shoot');
     if (!edges) return;
@@ -292,13 +310,63 @@ export class Game {
     if (I.consume('move')) { if (hasBall) it.move = 'auto'; }
     if (I.consume('steal')) it.steal = true;
   }
+  // ---------- instant replays ----------
+  record(m) {
+    const f = { t: m.time, players: m.players.map(p => ({ id: p.id, info: p.info, team: p.team, x: p.x, z: p.z, y: p.y, facing: p.facing, moveSpeed: p.moveSpeed, stance: p.stance,
+      dribbleU: p.dribbleU, dribbleHand: p.dribbleHand, action: p.action ? { ...p.action } : null, stamina: p.stamina, stealCd: 1, ai: {}, intent: {}, stats: p.stats })),
+      ball: { pos: { ...m.ball.pos }, vel: { ...m.ball.vel }, holder: m.ball.holder, netKick: [...m.ball.netKick], inFlight: m.ball.inFlight } };
+    (this.rec = this.rec || []).push(f);
+    if (this.rec.length > 200) this.rec.shift();
+  }
+  startReplay(m) {
+    const P = this.pendingReplay; this.pendingReplay = null;
+    const frames = (this.rec || []).filter(f => f.t >= P.at - 2.8 && f.t <= m.time);
+    if (frames.length < 20 || this.state !== 'playing') return;
+    this.replay = { frames, acc: 0, speed: 0.55 };
+    this.state = 'replay';
+    this.renderer.rig.cine = { t: 0, replay: true };
+    const badge = document.createElement('div'); badge.id = 'replay'; badge.innerHTML = `REPLAY<small>${P.label} · Space to skip</small>`;
+    const bars = document.createElement('div'); bars.id = 'replayBars';
+    this.dom.hud.append(badge, bars);
+    this.hud.el.meter.classList.add('hidden');
+  }
+  endReplay() {
+    this.state = 'playing'; this.replay = null; this.renderer.rig.cine = null; this.rec = [];
+    document.getElementById('replay')?.remove(); document.getElementById('replayBars')?.remove();
+    this.input.clearPressed(); this.last = performance.now();
+  }
+
+  // Defensive assist: pulls you toward the spot between your man (or the ball handler, when he's close) and the
+  // basket. Holding stance near him locks you in front and mirrors his slides; with no keys pressed you drift into
+  // position instead of standing still. Your own steering always wins when you push the stick away.
+  defAssist(m, p, it, inputMag) {
+    const opp = 1 - p.team, h = m.ball.holder ? byId(m, m.ball.holder) : null;
+    const T = m.tai?.[p.team]; let man = T?.guard?.[p.id] ? byId(m, T.guard[p.id]) : null;
+    if (h && h.team === opp && Math.hypot(h.x - p.x, h.z - p.z) < 3.2) man = h;
+    if (!man) return;
+    const hoop = hoopFor(m, opp);
+    const hx = hoop.x - man.x, hz = hoop.z - man.z, hl = Math.hypot(hx, hz) || 1;
+    const gap = man === h ? (hl > 9.5 ? 2.0 : 1.15) : 1.6;
+    const lead = man === h ? 0.28 : 0.1; // anticipate where he's going
+    const tx = man.x + hx / hl * gap + man.vx * lead, tz = man.z + hz / hl * gap + man.vz * lead;
+    const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
+    const lock = it.stance && man === h && Math.hypot(man.x - p.x, man.z - p.z) < 2.6;
+    const k = lock ? 0.95 : inputMag < 0.15 ? 0.6 : 0.18;
+    if (d < 0.08) return;
+    const pull = Math.min(1, d / 0.9);
+    it.mx = it.mx * (1 - k * 0.6) + dx / d * pull * k; it.mz = it.mz * (1 - k * 0.6) + dz / d * pull * k;
+    if (lock && h) { it.mx += h.vx * 0.06; it.mz += h.vz * 0.06; } // mirror his slide
+  }
   switchPlayer() {
     const m = this.match; if (m.mode === 'practice' || m.lockUser) return;
     const mine = m.players.filter(p => p.team === m.userTeam && p.id !== m.userId);
     if (!mine.length || m.ball.holder && byId(m, m.ball.holder)?.team === m.userTeam) return;
     const b = m.ball.pos;
     mine.sort((a, c) => Math.hypot(a.x - b.x, a.z - b.z) - Math.hypot(c.x - b.x, c.z - b.z));
-    m.userId = mine[0].id;
+    // pressing again quickly cycles to the next closest
+    const quick = performance.now() - (this.lastSwitch || 0) < 900;
+    this.switchIdx = quick ? (this.switchIdx + 1) % mine.length : 0; this.lastSwitch = performance.now();
+    m.userId = mine[this.switchIdx].id;
   }
 
   // ---------- events -> sound, HUD, crowd, commentary ----------
@@ -324,6 +392,8 @@ export class Game {
           if (e.team === userTeam && e.id === m.userId && e.pts > 1) H.toast(e.shotType === 'dunk' ? 'Slam!' : e.pts === 3 ? '+3' : '+2', e.andOne ? 'And one!' : e.assist ? `Assist: ${name(e.assist)}` : '', '#ffd23f');
           if (e.buzzer) H.toast('Buzzer beater!', name(e.id), '#ff6a1f');
           if (e.id === m.userId && e.shotType === 'dunk') this.firstDunk();
+          const replayable = e.shotType === 'dunk' || e.andOne || e.buzzer || (this.lastOop && m.time - this.lastOop < 2);
+          if (replayable && this.save.settings.replays !== false && this.matchCfg?.kind !== 'drill' && m.mode !== 'practice' && !this.pendingReplay) this.pendingReplay = { at: m.time, until: m.time + 1.4, label: e.buzzer ? 'Buzzer beater' : e.shotType === 'dunk' ? 'Slam dunk' : e.andOne ? 'And one' : 'Alley-oop' };
           break;
         }
         case 'miss': if (m.mode !== 'practice' && e.shotType !== 'freethrow' && Math.random() < 0.5) A.play('oohs', { gain: 0.6 }); if (e.shotType === 'freethrow' && m.ph?.shooter && byId(m, m.ph.shooter)?.team !== 0) A.play('cheer', { level: 0.3 }); break;
@@ -341,12 +411,17 @@ export class Game {
         case 'violation': H.toast(e.label, '', '#ff9a4a'); break;
         case 'foulOut': H.ticker(`${name(e.id)} fouled out.`, 'alert'); break;
         case 'ftReady': if (e.user) H.ticker(`Free throw ${e.n} of ${e.total}: hold ${'Space'}, release at the top of the meter.`); break;
-        case 'grade': if (e.changed) { H.gradePulse(); } { const labels = { assist: 'Assist', steal: 'Steal', block: 'Block', charge: 'Took a charge', reb: 'Rebound', oreb: 'Offensive rebound', makeGood: 'Good shot', makeBad: 'Tough shot made', missGood: 'Good look', missBad: 'Bad shot', turnover: 'Turnover', foul: 'Foul' }; if (labels[e.kind]) H.pop(`${labels[e.kind]} ${e.d > 0 ? '+' : ''}${e.d}`, e.d > 0); } break;
+        case 'grade': if (e.changed) { H.gradePulse(); } { const labels = { stop: 'Defensive stop', allowed: 'Left your man open', assist: 'Assist', steal: 'Steal', block: 'Block', charge: 'Took a charge', reb: 'Rebound', oreb: 'Offensive rebound', makeGood: 'Good shot', makeBad: 'Tough shot made', missGood: 'Good look', missBad: 'Bad shot', turnover: 'Turnover', foul: 'Foul' }; if (labels[e.kind]) H.pop(`${labels[e.kind]} ${e.d > 0 ? '+' : ''}${e.d}`, e.d > 0); } break;
         case 'periodEnd': H.center(`<div class="h">End of ${e.ot ? 'regulation' : m.rules.periods === 2 ? ordinal(e.period) + ' half' : 'Q' + e.period}</div><div class="s">${m.teams[0].info.abbr} ${m.teams[0].score} – ${m.teams[1].score} ${m.teams[1].info.abbr}${e.ot ? ' · Overtime next' : ''}</div>`); setTimeout(() => this.match === m && m.phase !== 'final' && H.center(null), 3800); break;
         case 'final': this.onFinal(m); break;
         case 'commentary': H.ticker(e.text, e.tone); break;
         case 'substitution': H.ticker(`Substitution: ${name(e.in)} in.`); break;
         case 'pass': break;
+        case 'alleyOop': this.lastOop = m.time; break;
+        case 'stealTry': H.pop(e.result === 'whiff' ? 'Swiped at air: get closer' : e.result === 'far' ? 'Reach from the ball side' : 'Steal missed', false); break;
+        case 'userContest': A.play('squeak'); break;
+        case 'defStop': H.toast('Stop!', 'Your contest forced the miss', '#5ee0ff'); A.play('cheer', { level: 0.5 }); break;
+        case 'leftOpen': H.pop('You left your man open', false); break;
       }
       const c = commentaryFor(m, e, name);
       if (c) H.ticker(c.text, c.tone);

@@ -173,6 +173,8 @@ export class Menus {
         <div class="field"><label for="camS">Camera smoothing <span id="camSv">${s.cameraSmooth}</span></label><input type="range" id="camS" min="1.5" max="9" step="0.5" value="${s.cameraSmooth}"></div>
         <div class="field"><span class="lbl">Commentary ticker</span>${this.seg('commentary', [['1', 'On'], ['0', 'Off']], s.commentary ? '1' : '0')}<div class="preview-row">Text play-by-play. Spoken commentary is a Phase 5 item.</div></div>
         <div class="field"><span class="lbl">Control hints</span>${this.seg('hints', [['1', 'On'], ['0', 'Off']], s.hints ? '1' : '0')}</div>
+        <div class="field"><span class="lbl">Defensive assist</span>${this.seg('defAssist', [['1', 'On'], ['0', 'Off']], s.defAssist !== false ? '1' : '0')}<div class="preview-row">Hold stance near your man to lock in front of him; with no keys pressed you slide into guarding position.</div></div>
+        <div class="field"><span class="lbl">Instant replays</span>${this.seg('replays', [['1', 'On'], ['0', 'Off']], s.replays !== false ? '1' : '0')}<div class="preview-row">Dunks, alley-oops, and-ones and buzzer beaters. Space skips.</div></div>
         <div class="field"><span class="lbl">Control follows the ball</span>${this.seg('autoSwitch', [['1', 'On'], ['0', 'Off']], s.autoSwitch ? '1' : '0')}<div class="preview-row">On: you take over whoever gets the ball on your team.</div></div>
         ${vol('master', 'Master volume')}${vol('sfx', 'Game effects')}${vol('crowd', 'Crowd')}${vol('music', 'Menu music')}
       </div>

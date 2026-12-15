@@ -24,7 +24,11 @@ export class CameraRig {
     const P = new THREE.Vector3(), T = new THREE.Vector3(); let fov = 40;
     if (this.cine) {
       this.cine.t += dt;
-      if (this.cine.follow) {
+      if (this.cine.replay) {
+        // instant replay: low, close and slowly swinging around the ball
+        const a = 0.55 + this.cine.t * 0.35;
+        P.set(b.x + Math.sin(a) * 5.2, 2.1, b.z + Math.abs(Math.cos(a)) * 5.2 + 0.8); T.set(b.x, Math.max(1.1, b.y * 0.75), b.z); fov = 42;
+      } else if (this.cine.follow) {
         // attract mode: a slow, low TV-style drift that keeps the ball in frame
         const a = Math.PI / 2 + Math.sin(this.cine.t * 0.07) * 0.75;
         P.set(b.x * 0.75 + Math.cos(a) * 11, 3.6 + Math.sin(this.cine.t * 0.13) * 0.8, Math.sin(a) * 11.5); T.set(b.x * 0.9, 1.4, b.z * 0.5); fov = 42;

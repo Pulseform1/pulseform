@@ -11,7 +11,7 @@ export function defaultSave() {
     version: SAVE_VERSION,
     settings: {
       quality: guessQuality(), dynamicResolution: true, showFps: false, camera: 'broadcast', cameraSmooth: 4,
-      volume: { master: 0.8, sfx: 0.9, crowd: 0.7, music: 0.5 }, commentary: true, hints: true, autoSwitch: true,
+      volume: { master: 0.8, sfx: 0.9, crowd: 0.7, music: 0.5 }, commentary: true, hints: true, autoSwitch: true, defAssist: true, replays: true,
     },
     bindings: DEFAULT_BINDINGS,
     quickPlay: { size: 5, team: 'lincoln', opp: 'cedar', court: 'lincoln-gym', rules: 'highschool', minutes: 3, difficulty: 'pro' },

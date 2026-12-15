@@ -3,6 +3,7 @@
 import { letter } from '../sim/grade.js';
 import { keyLabel } from '../input/input.js';
 import { attackSide } from '../sim/match.js';
+const keyLabelOf = c => keyLabel(c);
 
 const $ = (sel, root = document) => root.querySelector(sel);
 export const fmtClock = s => {
@@ -32,10 +33,11 @@ export class Hud {
         <div class="tm right"><span class="stripe"></span><span class="ab"></span><span class="sc">0</span><span class="fouls"></span><span class="bonus"></span><span class="poss"></span></div>
       </div>
       <div id="hint"></div>
+      <div id="cue" class="hidden">R</div>
       <div id="drill" class="hidden"><b class="dt"></b><span class="dtime"></span><span class="dgoal"></span><p class="dmsg"></p></div>`;
     this.el = {
       ticker: $('#ticker', root), fps: $('#fps', root), toast: $('#toast', root), center: $('#center', root), meter: $('#meter', root),
-      pops: $('#pops', root), pcard: $('#pcard', root), bug: $('#scorebug', root), hint: $('#hint', root), drill: $('#drill', root),
+      pops: $('#pops', root), pcard: $('#pcard', root), bug: $('#scorebug', root), hint: $('#hint', root), drill: $('#drill', root), cue: $('#cue', root),
     };
     this.lastHint = ''; this.tickerItems = [];
   }
@@ -114,6 +116,18 @@ export class Hud {
       meter.classList.toggle('good', a.released && Math.abs(a.relT - a.peak) <= a.win);
       meter.classList.toggle('bad', a.released && Math.abs(a.relT - a.peak) > a.win * 2.6);
     } else meter.classList.add('hidden');
+    // steal cue: the ball handler you're on is dribbling on your side, within reach
+    const cue = this.el.cue, h = m.ball.holder ? m.players.find(p => p.id === m.ball.holder) : null;
+    let showCue = false;
+    if (u && h && h.team !== u.team && m.phase === 'live' && u.stealCd <= 0 && (!h.action || h.action.type === 'move')) {
+      const d = Math.hypot(h.x - u.x, h.z - u.z);
+      const hx = h.x + Math.cos(h.facing) * 0.3 * h.dribbleHand, hz = h.z - Math.sin(h.facing) * 0.3 * h.dribbleHand;
+      if (d < 1.35 && Math.hypot(hx - u.x, hz - u.z) < d) {
+        showCue = true; const sp = renderer.project(h.x, h.info.height + 0.45, h.z);
+        cue.style.left = `${sp.x}px`; cue.style.top = `${sp.y}px`; cue.textContent = keyLabelOf(this.bindings.steal[0]);
+      }
+    }
+    cue.classList.toggle('hidden', !showCue);
     if (this.settings.showFps) this.el.fps.textContent = `${Math.round(fps)} FPS · ${renderer.q.label}${renderer.dynScale < 1 ? ` · ${Math.round(renderer.dynScale * 100)}% res` : ''}`;
     // contextual hints
     if (this.settings.hints) {
@@ -129,7 +143,7 @@ export class Hud {
         const rows = {
           offense: [[`${k('shoot')} hold & release`, 'Shoot'], [k('pass'), 'Pass'], [k('lob'), 'Lob / alley-oop'], [`${k('cross')} / ${k('spin')} / ${k('move')}`, 'Cross / Spin / Move'], [k('sprint'), 'Sprint'], [k('camera'), 'Camera']],
           offball: [[k('pass'), 'Call for the ball'], [k('shoot'), 'Jump / rebound'], [k('sprint'), 'Sprint']],
-          defense: [[k('stance'), 'Defensive stance'], [k('steal'), 'Steal'], [k('shoot'), 'Jump / block'], [k('switch'), 'Switch player'], [k('sprint'), 'Sprint']],
+          defense: [[`${k('stance')} hold`, 'Stance: lock in front'], [k('steal'), 'Steal (when R shows)'], [k('shoot'), 'Contest / block'], [k('switch'), 'Switch player'], [k('sprint'), 'Sprint']],
           ft: [[`${k('shoot')} hold`, 'Release at the top of the meter']],
           practice: [[k('shoot'), 'Jump / rebound'], [k('pass'), 'Call for the ball']],
         }[mode] || [];

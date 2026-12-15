@@ -188,7 +188,15 @@ function updatePlayer(m, p, dt) {
       else if (it.move && m.phase === 'live') startMove(m, p, it.move);
     } else if (m.phase === 'live') {
       if (it.steal && p.stealCd <= 0) startSteal(m, p);
-      else if (it.jump) startJump(m, p, 'jump');
+      else if (it.jump) {
+        const sh = holder(m);
+        if (sh && sh.team !== p.team && sh.action?.type === 'shoot' && !sh.action.released && Math.hypot(sh.x - p.x, sh.z - p.z) < 2.4) {
+          const dx = sh.x - p.x, dz = sh.z - p.z, d = Math.hypot(dx, dz) || 1;
+          p.vx += dx / d * 2.2; p.vz += dz / d * 2.2; // lunge at the shooter, hand up
+          startJump(m, p, 'contest');
+          if (p.id === m.userId) emit(m, 'userContest', { id: p.id });
+        } else startJump(m, p, 'jump');
+      }
       if (it.callPass && p.team === m.possession) { p.callT = m.time; emit(m, 'callPass', { id: p.id }); }
     }
   }
@@ -199,8 +207,9 @@ function updatePlayer(m, p, dt) {
   p.stance = !!it.stance && !p._hasBall;
   p.sprinting = !!it.sprint && ml > 0.2 && p.stamina > 0.05 && !p.stance;
   let cap = maxSpeed(p, p.sprinting);
-  if (p.stance) cap *= 0.62;
+  // defensive stance: a bit slower than running but quick side to side (better perimeter defenders slide faster)
   let accel = 9 + 9 * n(p.info.attrs.accel);
+  if (p.stance) { cap *= 0.8 + 0.12 * n(p.info.attrs.perimD); accel *= 1.35; }
   const a = p.action;
   if (a) {
     a.t += dt;
@@ -343,7 +352,7 @@ function releaseShot(m, p, a) {
   b.holder = null; b.inFlight = true; b.pos = { ...from }; b.vel = { x: vel.x, y: vel.y, z: vel.z }; b.spin = -1;
   b.lastTouchTeam = p.team; b.lastTouchId = p.id;
   b.shot = { shooterId: p.id, team: p.team, hoop: hi, pts, type: a.shot, three, made: false, resolved: false, releasedAt: m.time,
-    clockAtRelease: m.clock, chance, timing: timing.key, contest: con.level, fromX: a.startX, fromZ: a.startZ, assistFrom: null, fouled: null, blocked: false };
+    clockAtRelease: m.clock, chance, timing: timing.key, contest: con.level, contestBy: con.by?.id || null, fromX: a.startX, fromZ: a.startZ, assistFrom: null, fouled: null, blocked: false };
   // assist candidate: last pass caught recently
   if (b.lastPass && b.lastPass.to === p.id && m.time - b.lastPass.catchT < 4.5) b.shot.assistFrom = b.lastPass.from;
   b.lastPass = null;
@@ -503,7 +512,7 @@ function resolveSteal(m, p, a) {
   const h = a.target ? byId(m, a.target) : null;
   if (!h || m.ball.holder !== h.id) return;
   const dx = h.x - p.x, dz = h.z - p.z, d = Math.hypot(dx, dz);
-  if (d > 1.45) return; // swiped at air
+  if (d > 1.45) { if (p.id === m.userId) emit(m, 'stealTry', { id: p.id, result: 'whiff' }); return; } // swiped at air
   // is the ball on the near side? (the dribble hand)
   const hand = { x: h.x + Math.cos(h.facing) * 0.3 * h.dribbleHand, z: h.z - Math.sin(h.facing) * 0.3 * h.dribbleHand };
   const near = Math.hypot(hand.x - p.x, hand.z - p.z) < d;
@@ -521,6 +530,7 @@ function resolveSteal(m, p, a) {
   if (m.mode === 'practice' || m.beginner) return;
   let foulP = 0.1 + (behind ? 0.28 : 0) + p.stealSpam * 0.05 - 0.08 * n(p.info.attrs.steal) + (d < 0.6 ? 0.1 : 0);
   if (m.rng() < clamp(foulP, 0.03, 0.6)) callFoul(m, p, h, 'Reach-in foul');
+  else if (p.id === m.userId) emit(m, 'stealTry', { id: p.id, result: near ? 'miss' : 'far' });
 }
 function startJump(m, p, kind) {
   const h = 0.32 + 0.5 * n(p.info.attrs.vertical) * (0.6 + 0.4 * p.stamina);
@@ -632,7 +642,8 @@ function checkBlock(m, s, age) {
     if (p.team === s.team || p.y < 0.08) continue;
     const r = reach(p);
     const dx = b.pos.x - p.x, dz = b.pos.z - p.z, hdist = Math.hypot(dx, dz);
-    if (hdist > 0.6 || b.pos.y > r + 0.1 || b.pos.y < r - 0.8) continue;
+    const handR = p.id === m.userId ? 0.82 : 0.6;
+    if (hdist > handR || b.pos.y > r + 0.12 || b.pos.y < r - 0.85) continue;
     // goaltending: ball coming down above the rim near the basket
     if (b.vel.y < 0 && b.pos.y > COURT.rimHeight && hd < 1.4 && m.mode !== 'practice') {
       if (p.ai.gtCheck === s.releasedAt) continue; p.ai.gtCheck = s.releasedAt;
@@ -740,6 +751,7 @@ function resolveMiss(m) {
   emit(m, 'miss', { id: s.shooterId, airball: !s.touchedRim && !s.touchedBoard && !s.blocked, shotType: s.type });
   if (!s.touchedRim && !s.touchedBoard && !s.blocked && m.mode !== 'practice') say(m, m.rng() < 0.5 ? 'Airball!' : `${shooter?.info.name} comes up way short.`);
   if (shooter) gradeShot(m, shooter, s, false);
+  if (s.contestBy && s.contestBy === m.userId && s.contest > 0.3 && s.type !== 'freethrow') { const u = byId(m, m.userId); if (u) { gradeEvent(m, u, 'stop'); emit(m, 'defStop', { id: u.id }); } }
   b.missed = { team: s.team, t: m.time };
   b.lastShooterGrace = { id: s.shooterId, until: m.time + 0.3 };
   b.shot = null;
@@ -766,6 +778,11 @@ function onScore(m, hi) {
 function creditBasket(m, s, goaltend) {
   const b = m.ball, team = m.teams[s.team], shooter = s.shooterId ? byId(m, s.shooterId) : null;
   team.score += s.pts; m.lastScoreT = m.time;
+  if (s.team !== m.userTeam && s.shooterId && s.type !== 'freethrow') {
+    const T = m.tai?.[m.userTeam], guard = T && Object.keys(T.guard || {}).find(k => T.guard[k] === s.shooterId);
+    const u = byId(m, m.userId);
+    if (u && guard === m.userId && (s.contest ?? 1) < 0.15) { gradeEvent(m, u, 'allowed'); emit(m, 'leftOpen', { id: u.id }); }
+  }
   if (shooter) {
     shooter.stats.pts += s.pts; shooter.stats.fgm++; if (s.three) shooter.stats.tpm++;
     if (goaltend && !s.counted) {}
