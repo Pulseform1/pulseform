@@ -146,6 +146,9 @@
     // the booms to come, timed from when it is on the ground: each engine in turn, then the middle
     if (ac) { const E = engP(v), ord = E.map((e, i) => i).slice(ac === 2 ? 1 : 0); for (let i = ord.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [ord[i], ord[j]] = [ord[j], ord[i]]; }
       const hl = v.k === 'heli'; let t = hl ? 2.4 + Math.random() * .8 : ac === 1 ? .9 : .5; for (const i of ord) { v.wk.q.push({ t, i, k: 'eng' }); t += (hl ? 1.1 : .5) + Math.random() * .35; } v.wk.q.push({ t: t + (hl ? 1.2 : .6), k: 'mid' }); } }
+  // a plane sliding on the ground is ground up by it: its belly is torn away bit by bit, metal and dirt spray out behind, and it digs a furrow
+  function shred(v, w, hs, gy, dt) { w.shT = (w.shT || 0) - dt; if (w.shT > 0) return; w.shT = .07; FX.air(v, 'shred', hs, [v.x, gy, v.z]);
+    if (w.own && ((w.gw = (w.gw || 0) + 1) & 1) === 0) submit(['s', v.x, gy + .15, v.z, Math.min(1.4, .6 + hs * .02), 2]); }
   function wreckBoom(v, b) { const w = v.wk, sc = vq(v, 'sc', 1), p = b.k === 'mid' ? [0, 1.1, 0] : engP(v)[b.i] || [0, 1, 0], P = vPt(v, p); P[1] = Math.max(P[1], topAt(P[0], P[2], P[1] + 1) + .3, SEA - .3);
     const r = b.k === 'mid' ? Math.min(6.2, 3.3 + w.sp0 * .015 + (vc(v).hp >= 600 ? 1.2 : 0)) * Math.sqrt(sc) : 2.7 * Math.sqrt(sc);
     FX.air(v, b.k, b.i, P); if (w.own) { FX.boom(P[0], P[1], P[2], r, true); submit(['s', P[0], P[1], P[2], r]); }
@@ -168,9 +171,9 @@
     if (ny <= gy) { v.y = gy; const imp = -w.vy, hs = Math.hypot(w.vx, w.vz);
       if (w.gT < 0) { w.gT = 0; if (air && (hs > 6 || v.k === 'heli')) w.sr += (Math.random() < .5 ? -1 : 1) * Math.min(6, (v.k === 'heli' ? 2.6 : 1.5) + hs * .07); if (air) { FX.air(v, 'hit', 0, [v.x, gy, v.z]); if (w.own) { const r = 2.2 * Math.sqrt(vq(v, 'sc', 1)); FX.boom(v.x, gy + .5, v.z, r, true); submit(['s', v.x, gy + .5, v.z, r]); } } }
       if (imp > 3) { if (imp > 7 && w.own && w.hitT <= 0) { w.hitT = .2; submit(['s', v.x, gy + .4, v.z, Math.min(3.2, 1 + imp * .08), 1]); }
-        w.vy = imp * (air ? .3 : .25); const k = air ? .84 : .7; w.vx *= k; w.vz *= k;
+        w.vy = imp * (air ? .14 : .25); const k = air ? .9 : .7; w.vx *= k; w.vz *= k; if (air && hs > 3) shred(v, w, hs, gy, dt);
         if (air && hs > 6) { w.sr += rs(1) * hs * .07; w.sp += rs(1) * hs * .025; if (w.nb < 4 && imp > 4) { w.nb++; FX.air(v, 'bounce', w.nb, [v.x, gy, v.z]); } } else { w.sp *= .6; w.sr *= .6; } }
-      else { w.vy = 0; const dec = (air ? 9 + hs * .5 : 11 + hs * .3) * dt; if (hs <= dec) w.vx = w.vz = 0; else { w.vx *= (hs - dec) / hs; w.vz *= (hs - dec) / hs; } const sd = Math.max(0, 1 - (air && hs > 8 ? .7 : 2.4) * dt); w.sp *= sd; w.sr *= sd;
+      else { w.vy = 0; if (air && hs > 3) shred(v, w, hs, gy, dt); const dec = (air ? 9 + hs * .5 : 11 + hs * .3) * dt; if (hs <= dec) w.vx = w.vz = 0; else { w.vx *= (hs - dec) / hs; w.vz *= (hs - dec) / hs; } const sd = Math.max(0, 1 - (air && hs > 8 ? .7 : 2.4) * dt); w.sp *= sd; w.sr *= sd;
         if (hs < 5) { const rq = v.k === 'heli' ? Math.PI / 2 : Math.PI; v.roll = lp(v.roll, Math.round(v.roll / rq) * rq, 2.5 * dt); v.pitch = lp(v.pitch, Math.round(v.pitch / Math.PI) * Math.PI, 2.5 * dt); }
         if (hs < .6 && Math.abs(w.sp) + Math.abs(w.sr) < .4) { w.still = 1; w.vx = w.vz = 0; if (!air) v.pitch = cl(v.pitch % 6.283, -.4, .4); if (!w.q.length) v.wk = null; } } } else v.y = ny; }
 
