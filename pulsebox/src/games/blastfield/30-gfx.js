@@ -496,7 +496,9 @@
         if (cx * cx + cy * cy + cz * cz > rl * rl * (.6 + Math.random() * .55)) continue; V[ix] = 0; n++;
         if (deb < (LITE ? 6 : 16) && Math.random() < .5) { deb++; const D = X.vt2.set(vx.x0 + (i + .5) * vs, vx.y0 + (j + .5) * vs, vx.z0 + (k + .5) * vs); me.localToWorld(D); debris(D.x, D.y, D.z, rs(5) + (D.x - x) * 4, 2 + Math.random() * 5, rs(5) + (D.z - z) * 4, vs * s * (1 + Math.random()), Math.random() < .5 ? 9 : 10, 4); } }
       if (!n) continue; tot += n; const ds = me.userData.ds || (me.userData.ds = new Set()); for (let q = Math.max(0, k0 - 1); q <= Math.min(vx.nz - 1, k1 + 1); q++) ds.add((q / VSL) | 0); (X.vre || (X.vre = new Set())).add(me); }
-    if (tot) puff(1, x, y, z, rs(1), 1, rs(1), .6); return tot; };
+    if (tot) { puff(1, x, y, z, rs(1), 1, rs(1), .6); bodyLost(v, m, tot); } return tot; };
+  // how much of a vehicle's body is gone (the cubes it was built from), so its durability follows what you can see
+  function bodyLost(v, m, n) { if (!m.vtot) { let c = 0; m.g.traverse(o => { const vx = o.isMesh && o.geometry.userData.vox; if (vx) { const V = vx.V; for (let i = 0; i < V.length; i++) if (V[i]) c++; } }); m.vtot = Math.max(1, c); } m.lost = (m.lost || 0) + n; v.sd = Math.min(1, m.lost / m.vtot); }
   /* the first time a material is drawn the browser builds its shader, which can stall a Chromebook for a tenth of a second.
      So everything that only shows up later (wrecks, every vehicle, fireballs, shock rings) is built once while the island loads */
   function warmShaders() { if (X.warmed || !X.vg) return; X.warmed = 1; const g = new THREE.Group(), B = new THREE.BoxGeometry(.01, .01, .01), seen = new Set();
@@ -536,7 +538,7 @@
     const geo = meshVox(V2, nx, ny, nz, vs, -nx * vs / 2, -ny * vs / 2, -nz * vs / 2, vx.pal), o = new THREE.Mesh(geo, v.dead && X.wreckA ? X.wreckA : me.material); o.castShadow = !LITE; o.userData.own = 1;
     me.updateMatrixWorld(true); o.position.set(vx.x0 + (i0 + nx / 2) * vs, vx.y0 + (j0 + ny / 2) * vs, vx.z0 + (k0 + nz / 2) * vs); me.localToWorld(o.position); me.getWorldQuaternion(o.quaternion); me.getWorldScale(o.scale); X.scene.add(o);
     const ds = me.userData.ds || (me.userData.ds = new Set()); for (let q = Math.max(0, k0 - 1); q <= Math.min(vx.nz - 1, k1 + 1); q++) ds.add((q / VSL) | 0); X.vre.add(me);
-    flyOff(o, vel[0], vel[1], vel[2], spin); const P = o.position; for (let q = 0; q < (LITE ? 5 : 12); q++) debris(P.x + rs(1), P.y + rs(.5), P.z + rs(1), vel[0] * .4 + rs(5), 2 + Math.random() * 5, vel[2] * .4 + rs(5), .1 + Math.random() * .14, q % 2 ? 9 : 10, 6);
+    bodyLost(v, m, n); flyOff(o, vel[0], vel[1], vel[2], spin); const P = o.position; for (let q = 0; q < (LITE ? 5 : 12); q++) debris(P.x + rs(1), P.y + rs(.5), P.z + rs(1), vel[0] * .4 + rs(5), 2 + Math.random() * 5, vel[2] * .4 + rs(5), .1 + Math.random() * .14, q % 2 ? 9 : 10, 6);
     for (let q = 0; q < (LITE ? 3 : 7); q++) puff(q % 3 ? 5 : 2, P.x + rs(1), P.y, P.z + rs(1), rs(2), 1 + Math.random() * 2, rs(2), 1); return o; }
   FX.air = (v, kind, i, P) => { if (!X) return; vinit(); const m = X.vm.get(v.id); if (!m) return; if (!X.vre) X.vre = new Set(); m.g.updateMatrixWorld(true);
     const sc = vq(v, 'sc', 1), w = v.wk, vel = w ? [w.vx, w.vy, w.vz] : [v.vx || 0, v.vy || 0, v.vz || 0], heli = v.k === 'heli', ab = AIRB[v.vt] || AIRB[v.k] || [1, 3, -3];
@@ -1094,7 +1096,7 @@
       else if (ME.dead && ME.crash && G.vehs[ME.crash.id - 1]) { const w = G.vehs[ME.crash.id - 1], c = vc(w), C = ME.crash; C.rt += dt; const an = C.a + C.rt * .35, ds = c.cam * 1.4 + 5 - Math.min(3, C.rt); let px = w.x + Math.sin(an) * ds, pz = w.z + Math.cos(an) * ds, py = w.y + c.ch + 3.5; py = Math.max(py, topAt(px, pz, py + 2) + 1, SEA + .8);
         cam.position.set(px + rs(sh) * .3, py + rs(sh) * .3, pz + rs(sh) * .3); cam.lookAt(w.x, w.y + 1, w.z); cam.fov = lp(cam.fov, 58, .1); }
       else { cam.position.set(ME.x + rs(sh) * .06, ME.y + (ME.dead ? .5 : 1.6) + rs(sh) * .06, ME.z + rs(sh) * .06); cam.rotation.set(ME.pitch + rs(sh) * .012 + (X.rec || 0) * .03, ME.yaw + rs(sh) * .012, ME.dead ? .5 : 0); cam.fov = lp(cam.fov, IN.sprint && IN.f > 0 ? 67 : 62, .15); }
-      cam.updateProjectionMatrix(); const w = WPN[curW()]; X.gun.visible = !v && !ME.dead; { const ck = curW(); for (const k in X.gunM) X.gunM[k].visible = k === ck; } X.gun.position.set(.3, -.27 - (ME.gnd ? Math.abs(Math.sin(X.t * 9)) * .012 * Math.min(1, Math.hypot(ME.vx, ME.vz) / 5) : 0), -.56 + (X.rec || 0) * .1); X.gun.rotation.x = (X.rec || 0) * .12; X.gunTip.scale.setScalar(.05 * (1 + ME.chg * 3 + ME.heat * 1.5));
+      cam.updateProjectionMatrix(); const w = WPN[curW()]; X.gun.visible = !v && !ME.dead && !ME.wr; { const ck = curW(); for (const k in X.gunM) X.gunM[k].visible = k === ck; } X.gun.position.set(.3, -.27 - (ME.gnd ? Math.abs(Math.sin(X.t * 9)) * .012 * Math.min(1, Math.hypot(ME.vx, ME.vz) / 5) : 0), -.56 + (X.rec || 0) * .1); X.gun.rotation.x = (X.rec || 0) * .12; X.gunTip.scale.setScalar(.05 * (1 + ME.chg * 3 + ME.heat * 1.5));
       if (ME.jet && Math.random() < dt * 40) puff(2, ME.x, ME.y + .6, ME.z, rs(.6), -4, rs(.6), .5); }
     else { const a = X.t * .06 + 1; cam.position.set(128 + Math.cos(a) * 105, 46 + Math.sin(X.t * .1) * 6, 150 + Math.sin(a) * 105); cam.lookAt(128, 14, 150); cam.fov = 60; X.scene.fog.near = 140; X.scene.fog.far = 520; cam.updateProjectionMatrix(); X.gun.visible = false; }
     if (X.env && X.env.snow && Math.random() < 1) for (let i = 0, n = Math.round(dt * (LITE ? 30 : 70)); i < n; i++) puff(-1, cam.position.x + rs(28), cam.position.y + 10 + rs(4), cam.position.z + rs(28), rs(.6) + .4, -1.4, rs(.6), 1);

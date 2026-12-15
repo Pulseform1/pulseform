@@ -359,7 +359,7 @@ const GAME = {
      cost a lot, steel, rock and the ground never give ----- */
   const RAMC = MAT.map(m => !m ? 1e9 : m.ter ? -1 : m.n === 'steel' || m.soft <= 0 ? 1e9 : m.hp * (m.weak ? .6 : 1.2)), RAMQ = [];
   // what a tank pays: it is heavy enough to tear metal for less, and to force its way through steel
-  const RAMH = MAT.map(m => !m ? 1e9 : m.ter ? -1 : m.soft <= 0 ? 1e9 : m.n === 'steel' ? m.hp * .7 : m.hp * (m.weak ? .5 : .45));
+  const RAMH = MAT.map(m => !m ? 1e9 : m.ter ? -1 : m.soft <= 0 ? 1e9 : m.n === 'steel' ? m.hp * .9 : m.hp * (m.weak ? .65 : .7));
   // a box in front of a vehicle (metres): from (x, z) forward along (dx, dz) for len, hw to each side, from height y to y1.
   // Blocks go nearest first while the energy E lasts. With out null nothing changes (a dry run: what would it cost?).
   // Returns the energy spent, how many blocks, and how far in something stopped it (-1: nothing did)
@@ -850,7 +850,7 @@ const GAME = {
     const t1 = G.prof ? performance.now() : 0; FX.edit(e, out, pid); if (G.prof) { const t2 = performance.now(), P = G.prof; P.n++; P.ap = Math.max(P.ap, t1 - t0); P.fx = Math.max(P.fx, t2 - t1); P.apT += t1 - t0; P.fxT += t2 - t1; }
     if (out.n) { G.blocks[pid] = (G.blocks[pid] || 0) + out.n;
       if (pid === myId) { const S = G.stat; S.n += out.n; S.cash += out.val / 10; if (out.n > S.big) S.big = out.n; if (out.fall > S.fall) S.fall = out.fall; G.combo = G.comboT > 0 ? Math.min(40, G.combo + 1) : 1; G.comboT = 3; G.score += Math.round(out.n * (1 + (G.combo - 1) * .1)); } }
-    if (e[0] === 's' && FX.vehCarve) for (const u of G.vehs) if (Math.hypot(u.x - e[1], u.y + 1 - e[2], u.z - e[3]) < e[4] + 3) { FX.vehCarve(u, e[1], e[2], e[3], e[4] * .55); if (e[5] !== 1) partHit(u, e[1], e[2], e[3], e[4] * .14 * blastK(u, e[4])); }
+    if (e[0] === 's' && FX.vehCarve) for (const u of G.vehs) if (Math.hypot(u.x - e[1], u.y + 1 - e[2], u.z - e[3]) < e[4] + 3) { FX.vehCarve(u, e[1], e[2], e[3], e[4] * .55 * (u.k === 'tank' ? .62 : u.vt === 'armor' ? .75 : 1)); if (e[5] !== 1) partHit(u, e[1], e[2], e[3], e[4] * .14 * blastK(u, e[4])); }
     if (e[0] === 's' && !e[5]) { const R = e[4] * 1.5, v = ME.veh, tx = v ? v.x : ME.x, ty = (v ? v.y : ME.y) + 1, tz = v ? v.z : ME.z, d = Math.hypot(tx - e[1], ty - e[2], tz - e[3]);
       if (d < R && !ME.dead && !ME.wr) { const k = (1 - d / R) * (pid === myId ? .5 : 1); if (v) hurtVeh(v, k * e[4] * 40 * blastK(v, e[4])); else hurtMe(k * 85, e[1], e[3]); }
       if (isAuth()) for (const u of G.vehs) if (!u.drv && !u.dead) { const dd = Math.hypot(u.x - e[1], u.y + 1 - e[2], u.z - e[3]); if (dd < R) hurtVeh(u, (1 - dd / R) * e[4] * 40 * blastK(u, e[4])); } }
@@ -859,7 +859,7 @@ const GAME = {
     if (out.fuel.length && isAuth()) { const f = out.fuel, n = f.length / 3; for (const k of n > 2 ? [0, n >> 1, n - 1] : [0]) G.chain.push({ t: .14 + G.chain.length * .09, x: (f[k * 3] + .5) * BS, y: (f[k * 3 + 1] + .5) * BS, z: (f[k * 3 + 2] + .5) * BS, r: 4.2 }); }
     return out;
   }
-  function hurtMe(d, fx, fz) { if (ME.dead || !G || G.over) return; ME.hp -= d; FX.kick(d / 40); if (fx !== undefined) { const a = Math.atan2(ME.x - fx, ME.z - fz); ME.vx += Math.sin(a) * d * .12; ME.vz += Math.cos(a) * d * .12; ME.vy += d * .06; } if (ME.hp <= 0) { ME.hp = 0; ME.dead = 2.2; FX.snd('ko'); } }
+  function hurtMe(d, fx, fz) { if (ME.dead || !G || G.over) return; ME.hp -= d; ME.safe = 0; FX.kick(d / 40); if (fx !== undefined) { const a = Math.atan2(ME.x - fx, ME.z - fz); ME.vx += Math.sin(a) * d * .12; ME.vz += Math.cos(a) * d * .12; ME.vy += d * .06; } if (ME.hp <= 0) { ME.hp = 0; ME.dead = 2.2; FX.snd('ko'); } }
   // a hit on a rotor, tail or wing (or a tank or boat's engine) wears that part down: 0 fine, 1 gone
   const PARTN = { pR: 'Main rotor', pT: 'Tail', pWL: 'Left wing', pWR: 'Right wing', pE: 'Engine', pG: 'Main gun', pTu: 'Turret ring', pTL: 'Left track', pTR: 'Right track', pWh: 'Wheels', pF: 'Fuel tank' }, PARTK = Object.keys(PARTN);
   // part damage travels with the driver's position, two bits a part, so everyone sees a shot-off barrel or a jammed turret
@@ -963,7 +963,7 @@ const GAME = {
         if (hs < 5) { const rq = v.k === 'heli' ? Math.PI / 2 : Math.PI; v.roll = lp(v.roll, Math.round(v.roll / rq) * rq, 2.5 * dt); v.pitch = lp(v.pitch, Math.round(v.pitch / Math.PI) * Math.PI, 2.5 * dt); }
         if (hs < .6 && Math.abs(w.sp) + Math.abs(w.sr) < .4) { w.still = 1; w.vx = w.vz = 0; if (!air) v.pitch = cl(v.pitch % 6.283, -.4, .4); if (!w.q.length) v.wk = null; } } } else v.y = ny; }
 
-  function resetVeh(v) { const p = v.pad; for (const k of PARTK.concat(['burn', 'smk', 'leak', 'dis', 'wk', 'lastP', 'bombs', 'vy', 'tb', 'flip', 'svy', 'ppv', 'rpv', 'lw', 'ly', 'lsp', 'rollT', 'netT', 'onFire', 'rr', 'yr', 'sl'])) delete v[k]; Object.assign(v, mkVeh(v.id - 1, p)); }
+  function resetVeh(v) { const p = v.pad; for (const k of PARTK.concat(['burn', 'smk', 'leak', 'dis', 'wk', 'lastP', 'bombs', 'vy', 'tb', 'flip', 'svy', 'ppv', 'rpv', 'lw', 'ly', 'lsp', 'rollT', 'netT', 'onFire', 'rr', 'yr', 'sl', 'sd'])) delete v[k]; Object.assign(v, mkVeh(v.id - 1, p)); }
   function enterVeh(v) { if (v.drv || v.dead) return; v.drv = myId; ME.veh = v; v.tur = ME.yaw; if (v.k !== 'heli') ME.yaw = v.yaw; ME.pitch = v.k === 'jet' ? 0 : -.15; FX.snd('enter'); }
   // out of a wreck: you crawl out beside it
   function climbOut() { const w = ME.wr && G.vehs[ME.wr.id - 1]; ME.wr = null; if (!w) return; const a = Math.random() * TAU; let px = w.x + Math.cos(a) * 4, pz = w.z + Math.sin(a) * 4; if (solidAt(px, w.y + 1, pz)) { px = w.x; pz = w.z; } ME.x = px; ME.z = pz; ME.y = Math.max(topAt(px, pz, w.y + 3), SEA) + .05; ME.vx = ME.vy = ME.vz = 0; ME.fuel = 2.2; FX.snd('enter'); }
@@ -1155,13 +1155,13 @@ const GAME = {
      of it, a box the shape of its front, nearest first, for as long as its energy (weight x speed squared, plus a push
      from the engine when driving) lasts, and loses only the speed that took. What it cannot break stops it. ----- */
   const RAMB = { tank: [2.1, .35, 2.7, 3.05], car: [1, .56, 1.6, 2.1], heli: [1.3, .5, 2.6, 2.6], jet: [4.4, .5, 2.1, 5.5], boat: [1.4, .3, 2, 4.2] };
-  const RAMDK = { tank: .14, car: .68, heli: .8, jet: .6, boat: .5 }, RAMPUSH = { tank: 420, car: 14, heli: 0, jet: 0, boat: 0 };
+  const RAMDK = { tank: .14, car: .68, heli: .8, jet: .6, boat: .5 }, RAMPUSH = { tank: 340, car: 14, heli: 0, jet: 0, boat: 0 };
   const ramDims = v => { const c = vc(v), r = c.rb || RAMB[v.k] || RAMB.car, k = c.rb ? 1 : vq(v, 'sc', 1); return [r[0] * k, r[1] * k, r[2] * k, r[3] * k]; };
   function ramStep(v, dx, dz, sp, dt, push) {
     if (v.passT > 0) v.passT -= dt; const a = Math.abs(sp); if (a < .1) return { sp, stop: false, lost: 0, n: 0 };
     const sg = sp < 0 ? -1 : 1, R = ramDims(v), ux = dx * sg, uz = dz * sg, ox = v.x + ux * R[3], oz = v.z + uz * R[3], y1 = v.y + R[2]; let y0 = v.y + R[1]; const look = a * dt + .35, m = vmass(v), Ek = .5 * m * a * a;
     // the engine's push builds up while it leans on something, and is spent on what breaks
-    v.pushE = Math.min(v.k === 'tank' ? 900 : 400, (v.pushE || 0) + push * dt); const E = Ek + v.pushE, hv = v.k === 'tank' ? 1 : 0;
+    v.pushE = Math.min(v.k === 'tank' ? 600 : 400, (v.pushE || 0) + push * dt); const E = Ek + v.pushE, hv = v.k === 'tank' ? 1 : 0;
     // the ground itself is never broken: a rise too high to climb (a tank 1 m, a car 65 cm) stops it like a wall
     const step = v.k === 'tank' ? 1.05 : v.k === 'car' ? .65 : 0; if (step) for (const o of [0, -.8, .8]) { const fx = ox + ux * Math.min(look, .4) - uz * R[0] * o, fz = oz + uz * Math.min(look, .4) + ux * R[0] * o, th = topAt(fx, fz, v.y + step + .6); if (th - v.y > step && TER[getB(Math.floor(fx / BS), Math.floor((th - .01) / BS), Math.floor(fz / BS))] && th - v.y < step + .6) return { sp: 0, stop: true, lost: a > 4 ? Ek * .5 : 0, n: 0, ox, oz, y0 }; }
     // on a ramp or stairs the nose is already higher than the middle: measure from the ground under the front
@@ -1312,7 +1312,7 @@ const GAME = {
      barely slowed; a hit off the middle spins it, a hit high on its side rolls it. The energy the crumple takes is
      damage, most of it to the lighter one. Each screen works out the hits of the vehicles it moves; one moved by
      another screen with nobody in it is told what hit it ----- */
-  const vOwn = v => v.drv === myId || (!v.drv && isAuth());
+  const vOwn = v => v.drv === myId || (!v.drv && isAuth()), SDK = 1.45;
   function vBox(v) { const R = ramDims(v), d = fwd(v.yaw); let y0 = v.y + .15, y1 = v.y + R[2]; if (v.tb) { const u = qRot(v.tb.q, 0, R[2], 0)[1]; y0 = v.y + Math.min(0, u) - .1; y1 = v.y + Math.max(.5, u); }
     return { x: v.x, z: v.z, fx: d[0], fz: d[2], sx: -d[2], sz: d[0], hl: R[3], hw: R[0], y0, y1, h: R[2], cy: v.y + R[2] * .4 }; }
   // how a vehicle is moving: its centre's velocity and its spin about the vertical
@@ -1339,7 +1339,7 @@ const GAME = {
   function vehHits(dt) { const L = G.vehs;
     // what a hit left behind: a slide and a spin that friction takes away; and every vehicle's speed as seen on this screen
     for (const v of L) { if (v.dead) { v.ox = undefined; continue; } if (v.ox !== undefined) { const k = Math.min(1, 12 * dt), e = v.ev || (v.ev = [0, 0, 0]); e[0] += (cl((v.x - v.ox) / dt, -90, 90) - e[0]) * k; e[1] += (cl((v.y - v.oy) / dt, -40, 40) - e[1]) * k; e[2] += (cl((v.z - v.oz) / dt, -90, 90) - e[2]) * k; } v.ox = v.x; v.oy = v.y; v.oz = v.z;
-      if (v.colT > 0) v.colT -= dt; if (!vOwn(v) || v.tb) continue;
+      if (v.colT > 0) v.colT -= dt; if (vOwn(v) && v.sd > 0) { const cap = vc(v).hp * (1 - v.sd * SDK); if (v.hp > cap) hurtVeh(v, v.hp - Math.max(0, cap), 1); if (v.dead) continue; } if (!vOwn(v) || v.tb) continue;
       if (v.yr) { v.yaw += v.yr * dt; v.yr *= Math.max(0, 1 - (v.k === 'heli' ? 2 : 3.5) * dt); if (Math.abs(v.yr) < .02) v.yr = 0; }
       if (v.sl) { const nx = v.x + v.sl[0] * dt, nz = v.z + v.sl[1] * dt; if (!solidAt(nx, v.y + 1, nz)) { v.x = nx; v.z = nz; } else v.sl[0] = v.sl[1] = 0; const sp = Math.hypot(v.sl[0], v.sl[1]), dec = (v.k === 'boat' ? 2.5 : 7) * dt; if (sp <= dec) v.sl = null; else { v.sl[0] *= (sp - dec) / sp; v.sl[1] *= (sp - dec) / sp; } } }
     for (let i = 0; i < L.length; i++) { const A = L[i]; if (A.dead) continue; for (let j = i + 1; j < L.length; j++) { const B = L[j]; if (B.dead) continue;
@@ -1379,7 +1379,8 @@ const GAME = {
     if (G.slow > 0) { G.slow -= dt; dt *= .4; }
     if (ME.dead) { ME.dead -= dt; const cw = ME.crash && G.vehs[ME.crash.id - 1]; if (cw) { ME.x = cw.x; ME.y = cw.y + 1; ME.z = cw.z; ME.vx = ME.vy = ME.vz = 0; } const C = ME.crash; if (C && C.live && cw && cw.wk && cw.wk.q.length && ME.dead < .2 && (C.wt = (C.wt || 0) + dt) < 8) ME.dead = .2;
       if (ME.dead <= 0) { ME.crash = null; if (C && C.live && cw) { const a = Math.random() * TAU; let px = cw.x + Math.cos(a) * 4, pz = cw.z + Math.sin(a) * 4; if (solidAt(px, cw.y + 1, pz)) { px = cw.x; pz = cw.z; } ME.x = px; ME.z = pz; ME.y = Math.max(topAt(px, pz, cw.y + 3), SEA) + .05; ME.hp = C.hpL; ME.dead = 0; ME.vx = ME.vy = ME.vz = 0; ME.fuel = 2.2; toast('You crawled out of the wreck'); FX.snd('spawn'); } else { spawnMe(G.cfg.seat || 0); FX.snd('spawn'); } } }
-    else if (ME.wr) { const w = G.vehs[ME.wr.id - 1]; if (!w || !w.dead) ME.wr = null; else { ME.x = w.x; ME.y = w.y + 1; ME.z = w.z; ME.vx = ME.vy = ME.vz = 0; if (ME.wr.burn) { ME.hp -= 7 * dt; if (ME.hp <= 0) { ME.wr = null; ME.hp = 0; ME.dead = 4.5; ME.crash = { id: w.id, rt: 0, a: ME.yaw + Math.PI, why: 'Burned in the wreck', n: vc(w).n }; FX.snd('ko'); } } } }
+    if (!ME.dead && ME.hp < 100 && !(ME.wr && ME.wr.burn)) { ME.safe = (ME.safe || 0) + dt; if (ME.safe > 3) ME.hp = Math.min(100, ME.hp + Math.min(30, 1.2 * Math.pow(1.9, ME.safe - 3)) * dt); } else if (ME.wr && ME.wr.burn) ME.safe = 0;
+    if (ME.dead) { } else if (ME.wr) { const w = G.vehs[ME.wr.id - 1]; if (!w || !w.dead) ME.wr = null; else { ME.x = w.x; ME.y = w.y + 1; ME.z = w.z; ME.vx = ME.vy = ME.vz = 0; if (ME.wr.burn) { ME.hp -= 7 * dt; if (ME.hp <= 0) { ME.wr = null; ME.hp = 0; ME.dead = 4.5; ME.crash = { id: w.id, rt: 0, a: ME.yaw + Math.PI, why: 'Burned in the wreck', n: vc(w).n }; FX.snd('ko'); } } } }
     else if (ME.veh) { const t0 = G.prof ? performance.now() : 0; driveVeh(ME.veh, dt); if (G.prof) G.prof.drv = Math.max(G.prof.drv || 0, performance.now() - t0); if (ME.veh) { ME.x = ME.veh.x; ME.y = ME.veh.y; ME.z = ME.veh.z; } }
     else { stepMe(dt); if (!G.over) footWeapons(dt); }
     for (const v of G.vehs) { if (v.dead && !v.wk && v.dead < 1e8 && ((G.t * 4 + v.id) | 0) % 8 === 0 && topAt(v.x, v.z, v.y + .5) < v.y - .5 && v.y > SEA - 1) v.wk = { vx: 0, vy: 0, vz: 0, sp: 0, sr: 0, own: false, hitT: 1, ac: 0, t: 0, gT: 0, nb: 9, q: [], sp0: 0 };
@@ -1889,7 +1890,9 @@ const GAME = {
         if (cx * cx + cy * cy + cz * cz > rl * rl * (.6 + Math.random() * .55)) continue; V[ix] = 0; n++;
         if (deb < (LITE ? 6 : 16) && Math.random() < .5) { deb++; const D = X.vt2.set(vx.x0 + (i + .5) * vs, vx.y0 + (j + .5) * vs, vx.z0 + (k + .5) * vs); me.localToWorld(D); debris(D.x, D.y, D.z, rs(5) + (D.x - x) * 4, 2 + Math.random() * 5, rs(5) + (D.z - z) * 4, vs * s * (1 + Math.random()), Math.random() < .5 ? 9 : 10, 4); } }
       if (!n) continue; tot += n; const ds = me.userData.ds || (me.userData.ds = new Set()); for (let q = Math.max(0, k0 - 1); q <= Math.min(vx.nz - 1, k1 + 1); q++) ds.add((q / VSL) | 0); (X.vre || (X.vre = new Set())).add(me); }
-    if (tot) puff(1, x, y, z, rs(1), 1, rs(1), .6); return tot; };
+    if (tot) { puff(1, x, y, z, rs(1), 1, rs(1), .6); bodyLost(v, m, tot); } return tot; };
+  // how much of a vehicle's body is gone (the cubes it was built from), so its durability follows what you can see
+  function bodyLost(v, m, n) { if (!m.vtot) { let c = 0; m.g.traverse(o => { const vx = o.isMesh && o.geometry.userData.vox; if (vx) { const V = vx.V; for (let i = 0; i < V.length; i++) if (V[i]) c++; } }); m.vtot = Math.max(1, c); } m.lost = (m.lost || 0) + n; v.sd = Math.min(1, m.lost / m.vtot); }
   /* the first time a material is drawn the browser builds its shader, which can stall a Chromebook for a tenth of a second.
      So everything that only shows up later (wrecks, every vehicle, fireballs, shock rings) is built once while the island loads */
   function warmShaders() { if (X.warmed || !X.vg) return; X.warmed = 1; const g = new THREE.Group(), B = new THREE.BoxGeometry(.01, .01, .01), seen = new Set();
@@ -1929,7 +1932,7 @@ const GAME = {
     const geo = meshVox(V2, nx, ny, nz, vs, -nx * vs / 2, -ny * vs / 2, -nz * vs / 2, vx.pal), o = new THREE.Mesh(geo, v.dead && X.wreckA ? X.wreckA : me.material); o.castShadow = !LITE; o.userData.own = 1;
     me.updateMatrixWorld(true); o.position.set(vx.x0 + (i0 + nx / 2) * vs, vx.y0 + (j0 + ny / 2) * vs, vx.z0 + (k0 + nz / 2) * vs); me.localToWorld(o.position); me.getWorldQuaternion(o.quaternion); me.getWorldScale(o.scale); X.scene.add(o);
     const ds = me.userData.ds || (me.userData.ds = new Set()); for (let q = Math.max(0, k0 - 1); q <= Math.min(vx.nz - 1, k1 + 1); q++) ds.add((q / VSL) | 0); X.vre.add(me);
-    flyOff(o, vel[0], vel[1], vel[2], spin); const P = o.position; for (let q = 0; q < (LITE ? 5 : 12); q++) debris(P.x + rs(1), P.y + rs(.5), P.z + rs(1), vel[0] * .4 + rs(5), 2 + Math.random() * 5, vel[2] * .4 + rs(5), .1 + Math.random() * .14, q % 2 ? 9 : 10, 6);
+    bodyLost(v, m, n); flyOff(o, vel[0], vel[1], vel[2], spin); const P = o.position; for (let q = 0; q < (LITE ? 5 : 12); q++) debris(P.x + rs(1), P.y + rs(.5), P.z + rs(1), vel[0] * .4 + rs(5), 2 + Math.random() * 5, vel[2] * .4 + rs(5), .1 + Math.random() * .14, q % 2 ? 9 : 10, 6);
     for (let q = 0; q < (LITE ? 3 : 7); q++) puff(q % 3 ? 5 : 2, P.x + rs(1), P.y, P.z + rs(1), rs(2), 1 + Math.random() * 2, rs(2), 1); return o; }
   FX.air = (v, kind, i, P) => { if (!X) return; vinit(); const m = X.vm.get(v.id); if (!m) return; if (!X.vre) X.vre = new Set(); m.g.updateMatrixWorld(true);
     const sc = vq(v, 'sc', 1), w = v.wk, vel = w ? [w.vx, w.vy, w.vz] : [v.vx || 0, v.vy || 0, v.vz || 0], heli = v.k === 'heli', ab = AIRB[v.vt] || AIRB[v.k] || [1, 3, -3];
@@ -2487,7 +2490,7 @@ const GAME = {
       else if (ME.dead && ME.crash && G.vehs[ME.crash.id - 1]) { const w = G.vehs[ME.crash.id - 1], c = vc(w), C = ME.crash; C.rt += dt; const an = C.a + C.rt * .35, ds = c.cam * 1.4 + 5 - Math.min(3, C.rt); let px = w.x + Math.sin(an) * ds, pz = w.z + Math.cos(an) * ds, py = w.y + c.ch + 3.5; py = Math.max(py, topAt(px, pz, py + 2) + 1, SEA + .8);
         cam.position.set(px + rs(sh) * .3, py + rs(sh) * .3, pz + rs(sh) * .3); cam.lookAt(w.x, w.y + 1, w.z); cam.fov = lp(cam.fov, 58, .1); }
       else { cam.position.set(ME.x + rs(sh) * .06, ME.y + (ME.dead ? .5 : 1.6) + rs(sh) * .06, ME.z + rs(sh) * .06); cam.rotation.set(ME.pitch + rs(sh) * .012 + (X.rec || 0) * .03, ME.yaw + rs(sh) * .012, ME.dead ? .5 : 0); cam.fov = lp(cam.fov, IN.sprint && IN.f > 0 ? 67 : 62, .15); }
-      cam.updateProjectionMatrix(); const w = WPN[curW()]; X.gun.visible = !v && !ME.dead; { const ck = curW(); for (const k in X.gunM) X.gunM[k].visible = k === ck; } X.gun.position.set(.3, -.27 - (ME.gnd ? Math.abs(Math.sin(X.t * 9)) * .012 * Math.min(1, Math.hypot(ME.vx, ME.vz) / 5) : 0), -.56 + (X.rec || 0) * .1); X.gun.rotation.x = (X.rec || 0) * .12; X.gunTip.scale.setScalar(.05 * (1 + ME.chg * 3 + ME.heat * 1.5));
+      cam.updateProjectionMatrix(); const w = WPN[curW()]; X.gun.visible = !v && !ME.dead && !ME.wr; { const ck = curW(); for (const k in X.gunM) X.gunM[k].visible = k === ck; } X.gun.position.set(.3, -.27 - (ME.gnd ? Math.abs(Math.sin(X.t * 9)) * .012 * Math.min(1, Math.hypot(ME.vx, ME.vz) / 5) : 0), -.56 + (X.rec || 0) * .1); X.gun.rotation.x = (X.rec || 0) * .12; X.gunTip.scale.setScalar(.05 * (1 + ME.chg * 3 + ME.heat * 1.5));
       if (ME.jet && Math.random() < dt * 40) puff(2, ME.x, ME.y + .6, ME.z, rs(.6), -4, rs(.6), .5); }
     else { const a = X.t * .06 + 1; cam.position.set(128 + Math.cos(a) * 105, 46 + Math.sin(X.t * .1) * 6, 150 + Math.sin(a) * 105); cam.lookAt(128, 14, 150); cam.fov = 60; X.scene.fog.near = 140; X.scene.fog.far = 520; cam.updateProjectionMatrix(); X.gun.visible = false; }
     if (X.env && X.env.snow && Math.random() < 1) for (let i = 0, n = Math.round(dt * (LITE ? 30 : 70)); i < n; i++) puff(-1, cam.position.x + rs(28), cam.position.y + 10 + rs(4), cam.position.z + rs(28), rs(.6) + .4, -1.4, rs(.6), 1);
@@ -2640,7 +2643,7 @@ const GAME = {
         gr.addColorStop(0, 'rgba(150,0,0,0)'); gr.addColorStop(.45, 'rgba(150,0,0,' + (.18 + lowH * .3 + beat * .12) + ')'); gr.addColorStop(1, 'rgba(70,0,0,' + (.55 + lowH * .35) + ')'); g.fillStyle = gr; g.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); }
       const bl = lowH > 0 ? Math.round((lowH * (LITE ? 1.6 : 2.6)) * 4) / 4 : 0; if (cv.dataset.bl != bl) { cv.dataset.bl = bl; cv.style.filter = bl ? 'blur(' + bl + 'px) saturate(' + (1 - lowH * .5).toFixed(2) + ')' : ''; } }
     if (G.hurtT > 0) { G.hurtT -= 1 / 60; const gr = g.createRadialGradient(640, 360, 220, 640, 360, 720); gr.addColorStop(0, 'rgba(200,20,20,0)'); gr.addColorStop(1, 'rgba(200,20,20,' + (G.hurtT * .9) + ')'); g.fillStyle = gr; g.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); }
-    if (!G.over && !paused && !ME.crash) { g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2; if (v) { g.beginPath(); g.arc(640, 360, 13, 0, TAU); g.stroke(); g.fillStyle = '#fff'; g.fillRect(639, 359, 2, 2);
+    if (!G.over && !paused && !ME.crash && !ME.wr) { g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2; if (v) { g.beginPath(); g.arc(640, 360, 13, 0, TAU); g.stroke(); g.fillStyle = '#fff'; g.fillRect(639, 359, 2, 2);
         // a tank's gun can lag behind your aim or be at its limit: a small diamond shows where the shell will really go
         if (v.k === 'tank' && X && X.camera) { const bd = fwd(v.tur, v.tp), P3 = X.tv3 || (X.tv3 = new THREE.Vector3()); P3.set(v.x + bd[0] * 80, v.y + 2.25 + bd[1] * 80, v.z + bd[2] * 80).project(X.camera); if (P3.z < 1) { const sx = 640 + P3.x * 640, sy = 360 - P3.y * 360; g.strokeStyle = v.lim ? '#ffb02e' : 'rgba(255,255,255,.75)'; g.beginPath(); g.moveTo(sx, sy - 7); g.lineTo(sx + 7, sy); g.lineTo(sx, sy + 7); g.lineTo(sx - 7, sy); g.closePath(); g.stroke(); }
           if (v.lim) tx(g, v.lim > 0 ? 'GUN AT FULL ELEVATION' : 'GUN AT FULL DEPRESSION', 640, 396, 12, '#ffb02e'); } } else { const sp = 6 + ME.chg * 10; g.beginPath(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(640 + a * sp, 360 + b * sp); g.lineTo(640 + a * (sp + 8), 360 + b * (sp + 8)); } g.stroke(); g.fillStyle = '#fff'; g.fillRect(639, 359, 2, 2); } }
@@ -2667,11 +2670,11 @@ const GAME = {
     { const w = v || (ME.wr && G.vehs[ME.wr.id - 1]); if (w) { const k = cl(w.dead ? 0 : w.hp / vc(w).hp, 0, 1), bw = 400, bx = 640 - bw / 2, by = Bm - 30; G.durL = G.durW === w.id ? Math.max(k, (G.durL || 0) - .25 / 60) : k; G.durW = w.id;
       box2(g, bx - 12, by - 30, bw + 24, 50, .6); tx(g, vc(w).n.toUpperCase() + (w.dead ? ' - WRECKED' : ''), bx, by - 15, 13, w.dead ? '#ff6a5a' : '#fff', 'left'); tx(g, w.dead ? (ME.wr && ME.wr.burn && (G.t * 3) % 1 < .5 ? 'BURNING - PRESS E' : 'PRESS E TO CLIMB OUT') : 'DURABILITY ' + Math.ceil(k * 100) + '%', bx + bw, by - 15, 12, w.dead ? '#ffd76a' : '#9fb3c8', 'right');
       g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(bx, by, bw, 12); g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(bx, by, bw * G.durL, 12); g.fillStyle = k > .5 ? '#6fe06a' : k > .25 ? '#ffc24a' : '#ff5a4a'; g.fillRect(bx, by, bw * k, 12); g.fillStyle = 'rgba(0,0,0,.45)'; for (let i = 1; i < 10; i++) g.fillRect(bx + bw * i / 10 - 1, by, 2, 12); } }
-    if (v) { tx(g, 'IN', L + 14, Bm - 20, 13, '#ffd76a', 'left'); tx(g, vc(v).n.toUpperCase(), L + 46, Bm - 20, 13, '#ffd76a', 'left'); } else { tx(g, 'JET', L + 14, Bm - 20, 13, '#39d0ff', 'left'); bar(g, L + 56, Bm - 26, 196, 12, ME.fuel / 2.2, '#39d0ff'); }
+    const vw = v || (ME.wr && G.vehs[ME.wr.id - 1]); if (vw) { tx(g, 'IN', L + 14, Bm - 20, 13, '#ffd76a', 'left'); tx(g, vc(vw).n.toUpperCase(), L + 46, Bm - 20, 13, '#ffd76a', 'left'); } else { tx(g, 'JET', L + 14, Bm - 20, 13, '#39d0ff', 'left'); bar(g, L + 56, Bm - 26, 196, 12, ME.fuel / 2.2, '#39d0ff'); }
     // bottom right: what you are holding, or the vehicle's guns (on a touch screen it moves up under the map, out of the buttons' way)
     g.save(); if (TC.on) g.translate(0, T + 168 - (Bm - 84));
-    box2(g, Rr - 330, Bm - 84, 330, 84, .6);
-    if (v) { const t = { tank: vc(v).gun === 'art' ? ['Howitzer (aim high to lob)', 'Machine gun', ''] : vc(v).gun === 'flak' ? ['Twin flak guns', 'Machine gun', 'Shells burst near aircraft'] : vc(v).gun === 'mlrs' ? ['Rocket salvo (8)', 'Machine gun', ''] : ['Cannon', 'Machine gun', ''], heli: ['Gun', 'Rockets', 'Space up, Shift down'], jet: vc(v).civ ? ['-', '-', 'No weapons: Space/Shift do nothing'] : v.vt === 'prop' ? ['Machine guns', 'Drop a bomb', ''] : ['Cannon', 'Rockets', v.vt === 'bjet' ? 'Space: bomb carpet (' + Math.floor(v.bombs === undefined ? 30 : v.bombs) + ')' : 'Space: bombs  W: boost'], boat: vc(v).civ ? ['-', '-', 'A pleasure cruise'] : ['Deck gun', 'Torpedo', ''], car: vc(v).gun ? ['Roof gun', 'Rockets', ''] : ['Horn', '-', 'Ram walls at speed'] }[v.k]; tx(g, 'Click: ' + t[0], Rr - 314, Bm - 62, 16, '#fff', 'left'); tx(g, 'Right click: ' + t[1], Rr - 314, Bm - 40, 16, '#fff', 'left'); tx(g, t[2] ? t[2] + '   E: out' : 'E: get out', Rr - 314, Bm - 18, 13, '#9fb3c8', 'left', true);
+    if (!ME.wr) box2(g, Rr - 330, Bm - 84, 330, 84, .6);
+    if (ME.wr) { } else if (v) { const t = { tank: vc(v).gun === 'art' ? ['Howitzer (aim high to lob)', 'Machine gun', ''] : vc(v).gun === 'flak' ? ['Twin flak guns', 'Machine gun', 'Shells burst near aircraft'] : vc(v).gun === 'mlrs' ? ['Rocket salvo (8)', 'Machine gun', ''] : ['Cannon', 'Machine gun', ''], heli: ['Gun', 'Rockets', 'Space up, Shift down'], jet: vc(v).civ ? ['-', '-', 'No weapons: Space/Shift do nothing'] : v.vt === 'prop' ? ['Machine guns', 'Drop a bomb', ''] : ['Cannon', 'Rockets', v.vt === 'bjet' ? 'Space: bomb carpet (' + Math.floor(v.bombs === undefined ? 30 : v.bombs) + ')' : 'Space: bombs  W: boost'], boat: vc(v).civ ? ['-', '-', 'A pleasure cruise'] : ['Deck gun', 'Torpedo', ''], car: vc(v).gun ? ['Roof gun', 'Rockets', ''] : ['Horn', '-', 'Ram walls at speed'] }[v.k]; tx(g, 'Click: ' + t[0], Rr - 314, Bm - 62, 16, '#fff', 'left'); tx(g, 'Right click: ' + t[1], Rr - 314, Bm - 40, 16, '#fff', 'left'); tx(g, t[2] ? t[2] + '   E: out' : 'E: get out', Rr - 314, Bm - 18, 13, '#9fb3c8', 'left', true);
       if (v.k === 'jet' || v.k === 'heli') { tx(g, Math.round(v.k === 'jet' ? v.sp * 3.6 : Math.hypot(v.vx, v.vz) * 3.6) + ' km/h', Rr - 16, Bm - 62, 16, '#39d0ff', 'right'); tx(g, 'ALT ' + Math.round(v.y - SEA), Rr - 16, Bm - 40, 16, '#39d0ff', 'right'); } else if (v.k === 'tank') bar(g, Rr - 110, Bm - 68, 94, 10, 1 - Math.max(0, v.cd) / vq(v, 'cd', 1.9), '#ffb02e'); else if (v.k === 'car') tx(g, Math.round(Math.abs(v.sp) * 3.6) + ' km/h', Rr - 16, Bm - 62, 16, '#39d0ff', 'right'); }
     else { const o = owned(), k = curW(), w = WPN[k]; tx(g, w.n.toUpperCase(), Rr - 16, Bm - 60, 22, '#fff', 'right'); if (TC.on) zones.push({ x: Rr - 260, y: Bm - 84, w: 250, h: 70, fn: () => openWpn(true) }); if (w.beam) bar(g, Rr - 216, Bm - 40, 200, 10, ME.heat, ME.over ? '#ff4a3a' : '#ff9a3a'); else if (w.lance) bar(g, Rr - 216, Bm - 40, 200, 10, ME.cd > 0 ? 1 - ME.cd / w.rate : ME.chg, ME.cd > 0 ? '#5a6878' : '#6ff0ff'); else if (w.rate >= 1) bar(g, Rr - 216, Bm - 40, 200, 10, 1 - Math.max(0, ME.cd) / w.rate, '#ffb02e');
       const n = o.length; for (let i = 0; i < n; i++) { const xx = Rr - 16 - (n - i) * 25; g.fillStyle = i === ME.wi % n ? GAME.accent : 'rgba(255,255,255,.25)'; rr(g, xx, Bm - 24, 21, 17, 4); g.fill(); g.font = '11px ' + FONT; g.textAlign = 'center'; g.fillStyle = i === ME.wi % n ? '#0d1520' : '#fff'; g.fillText(i + 1, xx + 10.5, Bm - 15); }

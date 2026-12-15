@@ -81,7 +81,7 @@
      cost a lot, steel, rock and the ground never give ----- */
   const RAMC = MAT.map(m => !m ? 1e9 : m.ter ? -1 : m.n === 'steel' || m.soft <= 0 ? 1e9 : m.hp * (m.weak ? .6 : 1.2)), RAMQ = [];
   // what a tank pays: it is heavy enough to tear metal for less, and to force its way through steel
-  const RAMH = MAT.map(m => !m ? 1e9 : m.ter ? -1 : m.soft <= 0 ? 1e9 : m.n === 'steel' ? m.hp * .7 : m.hp * (m.weak ? .5 : .45));
+  const RAMH = MAT.map(m => !m ? 1e9 : m.ter ? -1 : m.soft <= 0 ? 1e9 : m.n === 'steel' ? m.hp * .9 : m.hp * (m.weak ? .65 : .7));
   // a box in front of a vehicle (metres): from (x, z) forward along (dx, dz) for len, hw to each side, from height y to y1.
   // Blocks go nearest first while the energy E lasts. With out null nothing changes (a dry run: what would it cost?).
   // Returns the energy spent, how many blocks, and how far in something stopped it (-1: nothing did)
