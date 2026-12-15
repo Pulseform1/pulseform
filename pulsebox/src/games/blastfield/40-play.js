@@ -41,7 +41,8 @@
     toast(cfg.mode === 'team' ? 'Base Battle: blow up the core inside the other fort. Yours is behind you.' : cfg.mode === 'mission' || cfg.mode === 'coop' ? MISSIONS[cfg.mission].d : cfg.mode === 'daily' ? 'Daily Demolition: wreck as much as you can in 90 seconds' : cfg.mode === 'race' ? 'Wreck Race: most blocks destroyed wins' : MAPS[mp].n + ': break anything. Tab picks any weapon, V spawns vehicles, E gets in.');
   }
   function lockNow() { try { const p = document.getElementById('cv').requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
-  function endRound(win) {
+  const unblur = () => { if (X && X.renderer) { const cv = X.renderer.domElement; cv.style.filter = ''; cv.dataset.bl = 0; } };
+  function endRound(win) { unblur();
     if (!G || G.over) return; G.over = true; G.win = win; const S = G.stat, mi = G.mission != null ? MISSIONS[G.mission] : null; let pay = Math.floor(S.cash);
     if (mi && win) { const used = (mi.time - G.left) / mi.time; G.stars = used <= .4 ? 3 : used <= .7 ? 2 : 1; pay += mi.pay; if (G.mode === 'mission') SV.stars[G.mission] = Math.max(SV.stars[G.mission] || 0, G.stars); }
     if (G.mode === 'daily') { if (!SV.daily || SV.daily.day !== G.cfg.day) { SV.daily = { day: G.cfg.day, score: S.n }; G.ranked = true; } }
@@ -49,7 +50,7 @@
     G.pay = pay; SV.cash += pay; SV.best = Math.max(SV.best || 0, S.n); K.save.coins = (K.save.coins || 0) + Math.min(60, Math.floor(S.n / 400)); saveNow();
     FX.snd(win ? 'win' : 'no'); try { document.exitPointerLock(); } catch (e) {} for (const k in keys) keys[k] = false; IN.fire = IN.alt = 0;
   }
-  function toMenu() { if (online) { MP.leave(); online = false; } G = null; OTH = {}; scr = 'menu'; panel = 'home'; paused = false; try { document.exitPointerLock(); } catch (e) {} if (X) clearModels(); }
+  function toMenu() { unblur(); if (online) { MP.leave(); online = false; } G = null; OTH = {}; scr = 'menu'; panel = 'home'; paused = false; try { document.exitPointerLock(); } catch (e) {} if (X) clearModels(); }
   function modeTick(dt) {
     if (G.over) return;
     if (G.mode === 'team') { G.chk -= dt; if (G.chk <= 0) { G.chk = .5; G.core = [countTarget('fortA') / LM.cnt.fortA, countTarget('fortB') / LM.cnt.fortB]; if (isAuth()) { const w = G.core[0] < .45 ? 'B' : G.core[1] < .45 ? 'A' : G.left <= .6 ? (G.core[0] >= G.core[1] ? 'A' : 'B') : ''; if (w) { netSend({ t: 'end', w }); G.wteam = w; endRound(w === myTeam()); return; } } } }
@@ -124,6 +125,11 @@
     // hit marker when your shot lands on a player, red for a headshot; a red edge when you are hit
     if (G.hm > 0) { G.hm -= 1 / 60; g.strokeStyle = G.hmH ? '#ff4a3a' : '#fff'; g.lineWidth = 3; g.beginPath(); for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { g.moveTo(640 + a * 8, 360 + b * 8); g.lineTo(640 + a * 17, 360 + b * 17); } g.stroke(); }
     if (G.bnc > 0) { G.bnc -= 1 / 60; tx(g, 'BOUNCED', 640, 400, 15, 'rgba(255,220,120,' + Math.min(1, G.bnc * 2) + ')'); }
+    // badly hurt: red creeps in from the edges with your heartbeat, faster and closer the lower you get, and the view blurs
+    { const lowH = !ME.dead && !G.over && ME.hp < 40 ? (40 - ME.hp) / 40 : 0, cv = X.renderer.domElement;
+      if (lowH > 0) { const t = performance.now() / 1000, beat = Math.pow(Math.max(0, Math.sin(t * (4 + lowH * 5))), 6), r0 = 420 - lowH * 300 - beat * 40, gr = g.createRadialGradient(640, 360, Math.max(60, r0), 640, 360, 760);
+        gr.addColorStop(0, 'rgba(150,0,0,0)'); gr.addColorStop(.45, 'rgba(150,0,0,' + (.18 + lowH * .3 + beat * .12) + ')'); gr.addColorStop(1, 'rgba(70,0,0,' + (.55 + lowH * .35) + ')'); g.fillStyle = gr; g.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); }
+      const bl = lowH > 0 ? Math.round((lowH * (LITE ? 1.6 : 2.6)) * 4) / 4 : 0; if (cv.dataset.bl != bl) { cv.dataset.bl = bl; cv.style.filter = bl ? 'blur(' + bl + 'px) saturate(' + (1 - lowH * .5).toFixed(2) + ')' : ''; } }
     if (G.hurtT > 0) { G.hurtT -= 1 / 60; const gr = g.createRadialGradient(640, 360, 220, 640, 360, 720); gr.addColorStop(0, 'rgba(200,20,20,0)'); gr.addColorStop(1, 'rgba(200,20,20,' + (G.hurtT * .9) + ')'); g.fillStyle = gr; g.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); }
     if (!G.over && !paused && !ME.crash) { g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2; if (v) { g.beginPath(); g.arc(640, 360, 13, 0, TAU); g.stroke(); g.fillStyle = '#fff'; g.fillRect(639, 359, 2, 2);
         // a tank's gun can lag behind your aim or be at its limit: a small diamond shows where the shell will really go
