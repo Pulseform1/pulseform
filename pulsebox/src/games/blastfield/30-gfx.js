@@ -238,7 +238,7 @@
   // rebuild the chunks that changed, nearest first, for a few milliseconds a frame
   // the world is big, so only chunks near the camera get a mesh; far ones are parked and built when you come close
   const cdist = (k, c) => { const cx = k % CXN, cz = ((k / CXN) | 0) % CZN; return Math.hypot((cx + .5) * 16 - c.x, (cz + .5) * 16 - c.z); };
-  const loadR = () => X.scene.fog.far > 400 ? 230 : X.scene.fog.far + 24, subR = () => LITE ? 46 : 80;
+  const loadR = () => X.bigView ? (LITE ? 430 : 620) : X.scene.fog.far > 400 ? 230 : X.scene.fog.far + 24, subR = () => LITE ? 46 : 80;
   function meshWork(ms) {
     const c = X.camera.position, LR = loadR(); if (!X.parked) X.parked = new Set();
     if (X.parked.size && ((X.pkc = (X.pkc || 0) + 1) % 8 === 0 || X.loadN)) for (const k of X.parked) if (cdist(k, c) < LR) { X.parked.delete(k); dirty.add(k); }
@@ -938,7 +938,29 @@
   const AJP = [null, '#6e7680', '#8a929b', '#33373d', '#2e4450', '#7aa0b0', '#c8682e', '#d8d6cf', '#a33a2c', '#4d545c'];
   const YP = [null, '#f3f4f2', '#a87a4a', '#1d2a36', '#c9d4dc', '#2c3e50', '#1f5f9e', '#22303c', '#b8bcc0', '#ffe9a8!', '#a33a2c'];
   const SUBP = [null, '#3a3f46', '#2c3036', '#1f2226', '#8f2a22', '#5a6068', '#ffe9a8!', '#c9a23a', '#6b7178'];
+  const CVP = [null, '#5d666f', '#3b4046', '#e9e3c9', '#8f2a22', '#6d767f', '#1d2731', '#ffe9a8!', '#80888f', '#c9a23a'];
+  const BBP = [null, '#66707a', '#9b7f57', '#2a2e33', '#8f2a22', '#7a848e', '#1d2731', '#ffe9a8!', '#4b535b'];
   const MK2 = {
+    // an aircraft carrier: 150 m, a flight deck overhanging the hull, the island to starboard, jets parked along the side
+    carrier: () => voxModel(1, -18, -4, -77, 18, 35, 77, CVP, S => {
+      const tp = z => z < -50 ? Math.sqrt(Math.max(0, 1 - ((z + 50) / 27) ** 2)) : z > 66 ? Math.max(.55, 1 - (z - 66) / 24) : 1;
+      S.fill(-12, -4, -76, 12, 9, 76, (x, y, z) => Math.abs(y + .5) < .7 ? 4 : 1, (x, y, z) => Math.abs(x) <= (8 + 3.5 * cl((y + 4) / 13, 0, 1)) * tp(z) + .01);
+      S.fill(-17, 9, -76, 17, 10.4, 75, (x, y, z) => (Math.abs(x) < .6 && Math.floor((z + 80) / 6) % 2 === 0) || Math.abs(Math.abs(x) - 15) < .5 ? 3 : Math.abs(x + 4 - (z - 20) * .22) < .5 && z > -20 ? 9 : 2, (x, y, z) => Math.abs(x) <= (z < -56 ? 17 - (-56 - z) * .75 : 17) && !(x > 9.5 && z > -3 && z < 27));
+      S.fill(10, 10.4, -2, 15.5, 27, 26, (x, y, z) => y > 21.5 && y < 23.5 && (x < 10.6 || z < -1.4) ? 6 : 5, (x, y, z) => z <= 26 - Math.max(0, y - 20) * .8);
+      S.box(11, 27, 4, 14, 29, 14, 5); S.box(12, 29, 8, 13, 35, 9, 5); S.box(10.5, 32, 7, 14.5, 32.6, 10, 8);
+      for (let z = 28; z <= 58; z += 10) S.fill(-14, 10.4, z, -7, 11.6, z + 6, 8, (x, y, z2) => Math.abs(x + 10.5) <= (z2 - z < 2 ? .8 : 3.4) && y < 11 + (Math.abs(x + 10.5) < 1 ? .6 : 0));
+      for (let z = -70; z <= 70; z += 10) for (const sx of [-16.5, 16.5]) if (Math.abs(sx) <= (z < -56 ? 17 - (-56 - z) * .75 : 17)) S.box(sx - .4, 10.4, z, sx + .4, 10.8, z + .6, 7); }),
+    // a battleship: 130 m, three triple turrets (fitted separately so they turn), a tall superstructure, a funnel
+    battleship: () => voxModel(1, -12, -4, -66, 12, 33, 66, BBP, S => {
+      const tp = z => z < -38 ? Math.sqrt(Math.max(0, 1 - ((z + 38) / 28) ** 2)) : z > 48 ? Math.max(.3, 1 - (z - 48) / 22) : 1;
+      S.fill(-11, -4, -65, 11, 8, 65, (x, y, z) => Math.abs(y + .5) < .7 ? 4 : y > 7 ? 2 : 1, (x, y, z) => Math.abs(x) <= (6.5 + 4 * cl((y + 4) / 12, 0, 1)) * tp(z) + .01);
+      S.fill(-5, 8, -16, 5, 23, 10, (x, y, z) => Math.floor(y) % 4 === 2 && (Math.abs(x) > 4 - (y - 8) * .18 - 1 || z < -15 + (y - 8) * .35 + 1) ? 6 : 5, (x, y, z) => Math.abs(x) <= 5 - (y - 8) * .18 && z >= -16 + (y - 8) * .35 && z <= 10 - (y - 8) * .3);
+      S.box(-2, 23, -8, 2, 26, -3, 5); S.box(-.5, 23, -1, .5, 33, 0, 8); S.box(-3, 29, -1, 3, 29.4, 0, 8);
+      S.cyl('y', 0, 15, 2.6, 8, 23, 1); S.cyl('y', 0, 15, 2.7, 22, 23.4, 3);
+      S.cyl('y', 0, -40, 3.8, 8, 9, 8); S.cyl('y', 0, -27, 3.8, 8, 12, 8); S.cyl('y', 0, 38, 3.8, 8, 9, 8);
+      for (const z of [-10, -2, 6, 22]) for (const sg of [-1, 1]) { S.box(sg * 8.2 - 1, 8, z, sg * 8.2 + 1, 10, z + 3, 5); S.box(sg * 9.2 - .25, 9, z + 1.3, sg * 11 + .25, 9.5, z + 1.7, 3); }
+      for (let z = -60; z <= 60; z += 12) for (const sx of [-10, 10]) S.box(sx - .3, 8, z, sx + .3, 8.4, z + .5, 7); }),
+    bbTur: () => voxModel(.25, -3.8, 0, -12, 3.8, 3.4, 4.2, BBP, S => { S.cyl('y', 0, 0, 3.6, 0, .6, 8); S.fill(-3.4, .6, -4, 3.4, 3.2, 4, 5, (x, y, z) => z >= -4 + (y - .6) * .5 && Math.abs(x) <= 3.4 - (y - .6) * .25); for (const sx of [-1.3, 0, 1.3]) S.cyl('z', sx, 1.9, .4, -12, -3.5, 3); }),
     // the Leviathan: 300 m long, 1 m cubes; a rounded hull riding low, a flat deck with missile hatches, a tall sail with dive planes, a cross of fins at the stern
     sub: () => voxModel(1, -17.5, -9, -151, 17.5, 27, 151, SUBP, S => {
       const R = z => z < -125 ? Math.sqrt(Math.max(0, 1 - ((z + 125) / 26) ** 2)) : z > 100 ? Math.max(.12, 1 - (z - 100) / 52) : 1;
@@ -1058,9 +1080,11 @@
       ajet: () => { const g = G3(), f = []; part(g, vg2('ajet')); for (const sg of [-1, 1]) { const a = new THREE.Mesh(flameGeo, Mm.glow), o = new THREE.Mesh(flameGeo2, flameOut); a.position.set(sg * 1.05, 1.95, 4.35); o.position.copy(a.position); g.add(a, o); f.push(a, o); } return { g, f }; },
       prop: () => { const g = G3(), p = G3(); part(g, vg2('prop')); p.position.set(0, 1.3, -4.75); g.add(p); part(p, vg2('propB')); return { g, p }; },
       yacht: () => { const g = G3(); part(g, vg2('yacht')); return { g }; },
+      battleship: () => { const g = G3(), bt = []; part(g, vg2('battleship')); for (const p of BBT) { const t = G3(); t.position.set(p[0], p[1], p[2]); g.add(t); part(t, vg2('bbTur')); bt.push(t); } return { g, bt }; },
+      carrier: () => { const g = G3(); part(g, vg2('carrier')); return { g }; },
       sub: () => { const g = G3(), tu = []; part(g, vg2('sub')); for (const p of SUBT) { const t = G3(); t.position.set(p[0], p[1], p[2]); g.add(t); part(t, vg2('subTur')); tu.push(t); }
         const sh = new THREE.Mesh(X.subSG || (X.subSG = new THREE.SphereGeometry(1, 28, 18)), new THREE.MeshBasicMaterial({ color: '#5fd0ff', transparent: true, opacity: .12, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false })); sh.scale.set(26, 22, 168); sh.position.y = 4; g.add(sh);
-        const core = new THREE.Mesh(B1, Mm.redG); core.scale.setScalar(4); g.add(core); return { g, tu, sh, core }; },
+        const core = new THREE.Mesh(B1, Mm.redG.clone()); core.scale.setScalar(4); core.renderOrder = 12; g.add(core); return { g, tu, sh, core }; },
       armor: () => { const g = G3(), t = G3(), b = G3(); part(g, VG.armor); t.position.set(0, 2.45, .3); g.add(t); part(t, VG.boatTur); b.position.set(0, .5, 0); t.add(b); part(b, VG.boatGun); return { g, t, b }; },
       guy: col => { const g = G3(); if (!guys.has(col)) guys.set(col, guyGeo(col)); part(g, guys.get(col)); return { g }; },
     };
@@ -1124,7 +1148,8 @@
       if (m.wreck) { X.scene.remove(m.g); if (m.fly) X.scene.remove(m.fly.o); m.g.traverse(o => { if (o.isMesh && o.userData.own) o.geometry.dispose(); }); X.vm.delete(v.id); continue; }
       m.g.visible = true; m.g.position.set(v.x, v.y, v.z); m.g.rotation.set(v.pitch, v.yaw, v.roll);
       if (m.t) { m.t.rotation.y = v.tur - v.yaw; m.b.rotation.x = v.tp - (v.k === 'tank' ? v.pitch * Math.cos(v.tur - v.yaw) : 0); if (v.k === 'tank') { m.b.position.z = m.bz + Math.max(0, v.rec || 0) * .5; m.b.scale.z = (v.pG || 0) >= 1 ? .4 : 1; } }
-      if (m.sh) { const s0 = v.sh === undefined ? SUBSH : v.sh; m.sh.visible = s0 > 0; m.sh.material.opacity = .06 + .1 * (s0 / SUBSH) + Math.max(0, v.shF || 0) * .6; if (v.core) m.core.position.set(v.core[0], v.core[1], v.core[2]); m.core.scale.setScalar(3.6 + Math.sin(X.t * 6) * .4);
+      if (m.bt) for (const t of m.bt) t.rotation.y = v.tur - v.yaw;
+      if (m.sh) { const s0 = v.sh === undefined ? SUBSH : v.sh; m.sh.visible = s0 > 0; m.sh.material.opacity = .06 + .1 * (s0 / SUBSH) + Math.max(0, v.shF || 0) * .6; if (v.core) m.core.position.set(v.core[0], v.core[1], v.core[2]); m.core.material.depthTest = s0 > 0; m.core.visible = s0 <= 0 || myRole() === 'c'; m.core.scale.setScalar(3.6 + Math.sin(X.t * 6) * .4);
         m.tu.forEach((t, i) => { const dead = v.turs ? v.turs[i].hp <= 0 : ((v.tm || 0) >> i) & 1; t.visible = !dead; if (v.turs) t.rotation.y = v.turs[i].ay - v.yaw; }); }
       if (m.r && !m.rOff) { m.r.rotation.y = v.rot; if (m.r2) m.r2.rotation.y = -v.rot; } if (m.p && !m.pOff) m.p.rotation.z = v.rot * 1.7; if (m.tr && !m.trOff) m.tr.rotation.x = v.rot * 1.3;
       partsOff(v, m);
@@ -1149,7 +1174,7 @@
     const PF = X.pf, T0 = PF ? performance.now() : 0; meshWork(X.loadN ? 16 : LITE ? 4 : 7); if (X.loadN && dirty.size === 0 && !X.mjob) { X.loadN = 0; warmShaders(); } const T1 = PF ? performance.now() : 0; if (!X.vre) X.vre = new Set(); vehRemesh(LITE ? 3 : 5); bodyRemesh(LITE ? 2 : 4); const T2 = PF ? performance.now() : 0;
     if (G) syncModels(dt); const T3 = PF ? performance.now() : 0;
     stepBodies(dt); const T4 = PF ? performance.now() : 0; stepDebris(dt); stepParts(dt); stepFx(dt); if (PF) { const T5 = performance.now(); PF.mesh = Math.max(PF.mesh || 0, T1 - T0); PF.vre = Math.max(PF.vre || 0, T2 - T1); PF.sync = Math.max(PF.sync || 0, T3 - T2); PF.bod = Math.max(PF.bod || 0, T4 - T3); PF.fx = Math.max(PF.fx || 0, T5 - T4); }
-    if (playing) { const v = ME.veh, sh = X.shake, big = v && v.vt === 'sub'; X.scene.fog.near = big ? X.fogN * 3 : X.fogN; X.scene.fog.far = big ? Math.max(750, X.fogF * 2.2) : X.fogF;
+    if (playing) { const v = ME.veh, sh = X.shake, big = (v && vc(v).big) || (G && G.mode === 'sub'); X.bigView = big; X.scene.fog.near = big ? X.fogN * 3 : X.fogN; X.scene.fog.far = big ? Math.max(750, X.fogF * 2.2) : X.fogF;
       if (v) { const q = vehCam(v), px = q[0], py = q[1], pz = q[2]; cam.position.set(px + rs(sh) * .2, py + rs(sh) * .2, pz + rs(sh) * .2); cam.rotation.set(ME.pitch + rs(sh) * .01, ME.yaw + rs(sh) * .01, v.k === 'jet' ? v.roll * .25 : 0); cam.fov = lp(cam.fov, v.k === 'jet' ? 66 + (v.sp - 46) * .35 : 62, .1); }
       else if (ME.wr && G.vehs[ME.wr.id - 1]) { const q = vehCam(G.vehs[ME.wr.id - 1]); cam.position.set(q[0] + rs(sh) * .2, q[1] + rs(sh) * .2, q[2] + rs(sh) * .2); cam.rotation.set(ME.pitch, ME.yaw, 0); cam.fov = lp(cam.fov, 62, .1); }
       else if (ME.dead && ME.crash && G.vehs[ME.crash.id - 1]) { const w = G.vehs[ME.crash.id - 1], c = vc(w), C = ME.crash; C.rt += dt; const an = C.a + C.rt * .35, ds = c.cam * 1.4 + 5 - Math.min(3, C.rt); let px = w.x + Math.sin(an) * ds, pz = w.z + Math.cos(an) * ds, py = w.y + c.ch + 3.5; py = Math.max(py, topAt(px, pz, py + 2) + 1, SEA + .8);

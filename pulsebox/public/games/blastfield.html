@@ -925,7 +925,8 @@ const GAME = {
     ftank: { n: 'Flak Tank', b: 'tank', hp: 380, ar: .7, cam: 9, ch: 3.3, spd: 1.1, ms: .9, gun: 'flak', el: 1.35, bl: 2.7 },
     rtank: { n: 'Rocket Tank', b: 'tank', hp: 400, ar: .7, cam: 10, ch: 3.4, spd: .95, ms: 1, gun: 'mlrs', el: .95, bl: 1.4 },
     car: { n: 'Hatchback', b: 'car', hp: 200, rb: [.95, .56, 1.55, 2.0], cam: 7, ch: 2.2, spd: 1.2, ms: .5 }, truck: { n: 'Pickup Truck', b: 'car', hp: 320, rb: [1.05, .56, 1.95, 2.55], ar: 1.5, cam: 8, ch: 2.6, ms: .8 },
-    armor: { n: 'Armoured Truck', b: 'car', hp: 650, rb: [1.2, .56, 2.45, 2.65], ar: 9, cam: 9, ch: 3.3, spd: .8, ms: 1.7, gun: 1 }, boat: { n: 'Attack Boat', b: 'boat', hp: 360, cam: 10, ch: 3.2 }, sub: { n: 'Leviathan', b: 'boat', hp: 1400, cam: 120, ch: 46, rb: [17, -6, 14, 150], ms: 60, td: 420, th: 12, big: 1 }, yacht: { n: 'Motor Yacht', b: 'boat', hp: 320, cam: 15, ch: 4.2, spd: 1.15, ms: 1.8, rb: [2.2, .3, 4.2, 7.3], civ: 1, bow: 6.6, td: 26, th: 2 } };
+    armor: { n: 'Armoured Truck', b: 'car', hp: 650, rb: [1.2, .56, 2.45, 2.65], ar: 9, cam: 9, ch: 3.3, spd: .8, ms: 1.7, gun: 1 }, boat: { n: 'Attack Boat', b: 'boat', hp: 360, cam: 10, ch: 3.2 }, sub: { n: 'Leviathan', b: 'boat', hp: 1400, cam: 120, ch: 46, rb: [17, -6, 14, 150], ms: 60, td: 420, th: 12, big: 1 }, carrier: { n: 'Aircraft Carrier', b: 'boat', hp: 2600, ar: 3, cam: 78, ch: 30, spd: .5, ms: 30, rb: [17, -3, 30, 76], bow: 78, td: 190, th: 10, big: 1, gun: 'cv' }, battleship: { n: 'Battleship', b: 'boat', hp: 2200, ar: 4, cam: 74, ch: 36, spd: .62, ms: 26, rb: [11, -3, 22, 63], bow: 65, td: 160, th: 9, big: 1, gun: 'bb' },
+    yacht: { n: 'Motor Yacht', b: 'boat', hp: 320, cam: 15, ch: 4.2, spd: 1.15, ms: 1.8, rb: [2.2, .3, 4.2, 7.3], civ: 1, bow: 6.6, td: 26, th: 2 } };
   const vc = v => VEH[v.vt] || VEH[v.k], vq = (v, f, d) => { const c = vc(v); return c[f] !== undefined ? c[f] : d; };
   const owned = () => G && G.load ? G.load : G && G.mode === 'sandbox' ? WORDER : WORDER.filter(k => SV.own[k]);
   const curW = () => { const o = owned(); return o[ME.wi % o.length]; };
@@ -1026,7 +1027,7 @@ const GAME = {
   const SUBT = [[6, 9.4, -112], [-6, 9.4, -78], [6, 9.4, -44], [0, 25.2, -18], [0, 25.2, 8], [-6, 9.4, 46], [6, 9.4, 84], [-6, 9.4, 118]], SUBSH = 3000;
   function subInit(v) { v.sh = SUBSH; v.shT = 9; v.core = [Math.round((Math.random() - .5) * 10), Math.round(Math.random() * 6 - 1), Math.round((Math.random() - .5) * 240)]; v.turs = SUBT.map(p => ({ p, hp: 300, cd: Math.random() * 2, ay: 0 })); v.subT = 0; }
   // how far a point is from a vehicle's body: for the submarine, from the line down its middle less its girth
-  const vDist = (u, x, y, z) => { if (u.vt !== 'sub') return Math.hypot(u.x - x, u.y + 1 - y, u.z - z); const f = fwd(u.yaw), rx = x - u.x, rz = z - u.z, a = cl(rx * f[0] + rz * f[2], -140, 140), px = rx - f[0] * a, pz = rz - f[2] * a; return Math.max(0, Math.hypot(px, y - u.y - 3, pz) - 13); };
+  const vDist = (u, x, y, z) => { const c = VEH[u.vt]; if (!c || !c.big) return Math.hypot(u.x - x, u.y + 1 - y, u.z - z); const L = c.rb[3] - 10, f = fwd(u.yaw), rx = x - u.x, rz = z - u.z, a = cl(rx * f[0] + rz * f[2], -L, L), px = rx - f[0] * a, pz = rz - f[2] * a; return Math.max(0, Math.hypot(px, y - u.y - 3, pz) - c.rb[0] * .8); };
   const hitAt = (x, y, z) => { if (G) { G.lh = [x, y, z]; G.lhT = G.t; } };
   // damage to the submarine: shield first; then armour lets through a sliver, except close to the core or a turret
   function subHurt(v, d) { v.shT = 0; v.shF = .35; if (v.sh > 0) { v.sh -= d; if (v.sh >= 0) return 0; d = -v.sh * .5; v.sh = 0; }
@@ -1041,13 +1042,38 @@ const GAME = {
       if (t.cd <= 0) { t.cd = best.air ? .45 : 2.4; const o = [P[0] + dir[0] * 3, P[1] + dir[1] * 3 + .6, P[2] + dir[2] * 3]; launch(best.air ? 'flak' : 'shell', o, [dir[0] + rs(.02), dir[1] + rs(.02), dir[2] + rs(.02)], true).rm = .7; if (Math.random() < .3) FX.snd('cannon'); } }
     v.subT -= dt; if (v.subT <= 0) { v.subT = .25; netSend({ t: 'sub', id: v.id, sh: Math.round(v.sh), tm: (v.turs || []).reduce((a, t, i) => a | (t.hp <= 0 ? 1 << i : 0), 0), core: v.core }); } }
   // the captain's controls: slow to speed up, slow to turn; a deck gun on the bow and a spread of torpedoes
+  /* ----- the big ships: a carrier and a battleship. Slow to turn, they stay off the land, and fire exactly where the
+     crosshair is. BBT: the battleship's three main turrets (two forward, one aft) ----- */
+  const BBT = [[0, 9, -40], [0, 12, -27], [0, 9, 38]];
+  function bigShip(v, dt, SPD) { const c = vc(v), L = c.rb[3], W = c.rb[0];
+    v.sp = lp(v.sp, IN.f * (IN.f < 0 ? 4 : 16) * SPD * (1 - .5 * (v.pE || 0)), Math.min(1, .45 * dt)); v.yaw -= IN.s * .16 * dt * cl(Math.abs(v.sp) / 4, .25, 1); const d = fwd(v.yaw), nx = v.x + d[0] * v.sp * dt, nz = v.z + d[2] * v.sp * dt;
+    let ok = nx > 20 && nz > 20 && nx < NX * BS - 20 && nz < NZ * BS - 20; for (const a of [-L, -L / 2, 0, L / 2, L]) for (const o of [-W, W]) if (ok && topAt(nx + d[0] * a - d[2] * o, nz + d[2] * a + d[0] * o, SEA + 3) > SEA - .4) ok = false;
+    if (ok) { v.x = nx; v.z = nz; } else { if (Math.abs(v.sp) > 5) hurtVeh(v, Math.abs(v.sp) * 1.5); v.sp *= -.2; }
+    v.y = SEA - 1 + Math.sin(G.t * .7 + v.id) * .15; v.pitch = Math.sin(G.t * .5 + v.id) * .008; v.roll = lp(v.roll, -IN.s * .03 * cl(v.sp / 10, 0, 1), dt); v.vx = d[0] * v.sp; v.vz = d[2] * v.sp;
+    const ca = farAim(v, 700), t0 = vPt(v, BBT[0]), w0 = dirTo(t0, ca); v.tur = Math.atan2(-w0[0], -w0[2]); v.tp = cl(Math.asin(cl(w0[1], -1, 1)), -.1, .8);
+    if (c.gun === 'bb') {
+      // a broadside: every main gun fires at the crosshair
+      if (IN.fire && v.cd <= 0) { v.cd = 3.2; for (const p of BBT) { const m = vPt(v, [p[0], p[1] + 1.4, p[2]]), dd = dirTo(m, ca), mz = [m[0] + dd[0] * 9, m[1] + dd[1] * 9, m[2] + dd[2] * 9]; for (const k of [-1, 0, 1]) launch('shell', [mz[0] - dd[2] * k * 1.1, mz[1], mz[2] + dd[0] * k * 1.1], [dd[0] + rs(.005), dd[1] + rs(.005), dd[2] + rs(.005)], true).rm = 2.2; } FX.kick(1); FX.snd('cannon'); FX.snd('cannon'); }
+      // the secondary guns along the side facing the target
+      if (IN.alt && v.cd2 <= 0) { v.cd2 = .3; const rg = fwd(v.yaw + Math.PI / 2), sd = (ca[0] - v.x) * rg[0] + (ca[2] - v.z) * rg[2] > 0 ? 1 : -1; v.side = -(v.side || 1); const m = vPt(v, [-sd * (W - 2), 9, v.side * 14]), dd = dirTo(m, ca); launch('shell', [m[0] + dd[0] * 3, m[1] + dd[1] * 3, m[2] + dd[2] * 3], dd, true).rm = .9; FX.snd('cannon'); }
+      if (IN.bomb && v.cd3 <= 0) { v.cd3 = 7; for (const s2 of [-.12, 0, .12]) { const td = fwd(v.yaw + s2), o = vPt(v, [0, 0, -L + 6]); launch('torp', [o[0], SEA, o[2]], [td[0], 0, td[2]], true).rm = 1.3; } FX.snd('drop'); }
+    } else {
+      // the carrier: a close-in gun that shreds aircraft, rockets from the island, and Space launches you in a fighter
+      if (IN.fire && v.cd <= 0) { v.cd = .045; const rg = fwd(v.yaw + Math.PI / 2), sd = (ca[0] - v.x) * rg[0] + (ca[2] - v.z) * rg[2] > 0 ? 1 : -1, m = vPt(v, [-sd * (W - 1), 14, -30]), dd = dirTo(m, ca); shoot([m[0] + dd[0] * 2, m[1] + dd[1] * 2, m[2] + dd[2] * 2], dd, 8, 1, .004, undefined, 600); if ((v.sn = (v.sn || 0) + 1) % 2) FX.snd('shot'); }
+      if (IN.alt && v.cd2 <= 0) { v.cd2 = 1.6; const m = vPt(v, [12, 31, 8]); for (let k = 0; k < 4; k++) { const dd = dirTo(m, ca); launch('hrocket', [m[0] + rs(1), m[1] + k * .4, m[2] + rs(1)], [dd[0] + rs(.01), dd[1] + rs(.01), dd[2] + rs(.01)], true).rm = 1.2; } FX.snd('launch'); }
+      if (IN.bomb && v.cd3 <= 0 && canSpawn()) { v.cd3 = 3; leaveVeh(false); reqSpawn('jet'); toast('Launched! A fighter off the deck'); } }
+  }
   function subDrive(v, dt, aim) { v.sp = lp(v.sp, IN.f * (IN.f < 0 ? 2.5 : 7.5), Math.min(1, .3 * dt)); v.yaw -= IN.s * .07 * dt * cl(Math.abs(v.sp) / 3, .3, 1); const d = fwd(v.yaw), nx = v.x + d[0] * v.sp * dt, nz = v.z + d[2] * v.sp * dt;
     let ok = nx > 20 && nz > 20 && nx < NX * BS - 20 && nz < NZ * BS - 20; for (const a of [-148, -75, 0, 75, 148]) for (const o of [-14, 14]) if (ok && topAt(nx + d[0] * a - d[2] * o, nz + d[2] * a + d[0] * o, SEA + 3) > SEA - .4) ok = false;
     if (ok) { v.x = nx; v.z = nz; } else { if (Math.abs(v.sp) > 3) hurtVeh(v, 5); v.sp *= -.2; }
     v.y = SEA + Math.sin(G.t * .6) * .25; v.pitch = Math.sin(G.t * .4) * .006; v.roll = lp(v.roll, -IN.s * .02, dt); v.vx = d[0] * v.sp; v.vz = d[2] * v.sp;
-    const g = vPt(v, [0, 10.5, -128]), want = dirTo(g, aim); v.tur = Math.atan2(-want[0], -want[2]); v.tp = cl(Math.asin(cl(want[1], -1, 1)), -.1, .9); const bd = fwd(v.tur, v.tp);
-    if (IN.fire && v.cd <= 0) { v.cd = 1.1; launch('shell', [g[0] + bd[0] * 5, g[1] + bd[1] * 5, g[2] + bd[2] * 5], bd, true).rm = 1.4; FX.kick(.6); FX.snd('cannon'); }
-    if (IN.alt && v.cd2 <= 0) { v.cd2 = 6; for (const s of [-.15, 0, .15]) { const td = fwd(v.yaw + s), o = vPt(v, [0, 0, -140]); launch('torp', [o[0], SEA, o[2]], [td[0], 0, td[2]], true).rm = 1.5; } FX.snd('drop'); }
+    // everything the captain fires goes exactly where the crosshair is
+    const ca = farAim(v, 700), g = vPt(v, [0, 10.5, -128]), want = dirTo(g, ca); v.tur = Math.atan2(-want[0], -want[2]); v.tp = cl(Math.asin(cl(want[1], -1, 1)), -.3, 1.2); const bd = fwd(v.tur, v.tp);
+    // the lead spitter: a heavy rotary gun on top of the sail, explosive rounds as fast as it can spin
+    v.spin = Math.min(1, Math.max(0, (v.spin || 0) + (IN.fire ? 2.5 : -1.5) * dt)); v.cd3 = (v.cd3 || 0) - dt;
+    if (IN.fire && v.spin > .25 && v.cd3 <= 0) { v.cd3 = .03 / v.spin; const mzl = vPt(v, [0, 26.5, -14]), sd = dirTo(mzl, ca); v.side = -(v.side || 1); shoot([mzl[0] + sd[0] * 3 - sd[2] * .4 * v.side, mzl[1] + sd[1] * 3, mzl[2] + sd[2] * 3 + sd[0] * .4 * v.side], sd, 11, 2, .0025, undefined, 720); if ((v.sn = (v.sn || 0) + 1) % 2) FX.snd('shot'); FX.kick(.12); }
+    if (IN.alt && v.cd <= 0) { v.cd = 1.1; launch('shell', [g[0] + bd[0] * 5, g[1] + bd[1] * 5, g[2] + bd[2] * 5], bd, true).rm = 1.6; FX.kick(.6); FX.snd('cannon'); }
+    if (IN.bomb && v.cd2 <= 0) { v.cd2 = 6; for (const s of [-.15, 0, .15]) { const td = fwd(v.yaw + s), o = vPt(v, [0, 0, -140]); launch('torp', [o[0], SEA, o[2]], [td[0], 0, td[2]], true).rm = 1.5; } FX.snd('drop'); }
     subStep(v, dt); }
   function killVeh(v, cr) { if (v.dead) return; const mine = v.drv === myId, air = isAir(v); v.dead = 22; v.hp = 0; const sp = v.tb ? v.tb.v.slice() : v.k === 'tank' || v.k === 'boat' || v.k === 'car' ? fwd(v.yaw).map(c => c * (v.sp || 0)) : [v.vx || 0, v.vy || 0, v.vz || 0]; v.tb = null; if (v.k === 'jet' && v.air) { if (v.fv) { sp[0] = v.fv[0]; sp[1] = v.fv[1]; sp[2] = v.fv[2]; } else { const d = fwd(v.yaw, v.pitch); sp[0] = d[0] * v.sp; sp[1] = d[1] * v.sp; sp[2] = d[2] * v.sp; } }
     const spd = Math.hypot(sp[0], sp[1], sp[2]), sc = vq(v, 'sc', 1), R = Math.min(6.5, 3.6 + spd * .03 + (v.vt === 'htank' ? 1 : 0)) * Math.sqrt(sc), ac = air ? (cr || !v.air ? 1 : 2) : 0;
@@ -1056,7 +1082,7 @@ const GAME = {
     else if (mine) { const live = false; G.stat.veh++; leaveVeh(false); ME.crash = { id: v.id, rt: 0, a: ME.yaw + Math.PI, live, hpL: Math.round(18 + Math.random() * 40), why: spd > 12 ? 'Crashed at ' + Math.round(spd * 3.6) + ' km/h' : v.lastP ? 'Destroyed - last hit: ' + v.lastP : 'Destroyed', n: vc(v).n };
       ME.hp = 0; ME.dead = ac ? 6.5 : 4.5; FX.snd('ko'); if (!online) G.slow = 1.3; }
     v.drv = 0; netSend({ t: 'vx', id: v.id, s: [q2(v.x), q2(v.y), q2(v.z), q2(sp[0]), q2(sp[1]), q2(sp[2]), q2(v.yaw)], c: ac });
-    if (v.vt === 'sub') { v.wk.sink = 1; v.wk.vx = v.wk.vz = v.wk.vy = 0; return; }
+    if (vc(v).big) { v.wk.sink = 1; v.wk.vx = v.wk.vz = v.wk.vy = 0; return; }
     if (!ac) { if (R > 6.5) FX.boom(v.x, v.y + 1, v.z, R); submit(['s', v.x, v.y + .8, v.z, R]); return; }
     // the first blast is small: where the nose struck, or the engine that was hit
     if (ac === 2) return; const L = ramDims(v)[3], P = vPt(v, [0, 1.1, -L / sc * .75]), r = 2.1 * Math.sqrt(sc); FX.boom(P[0], P[1], P[2], r, true); submit(['s', P[0], P[1], P[2], r]); }
@@ -1111,13 +1137,13 @@ const GAME = {
       const tx = o.x - ox, tz = o.z - oz, tt = tx * dx + tz * dz, hd = Math.hypot(dx, dz) || 1e-6, t = tt / (hd * hd); if (t < 0 || t > max) continue; const px = ox + dx * t, pz = oz + dz * t, py = oy + dy * t, side = Math.hypot(px - o.x, pz - o.z);
       const head = Math.hypot(side, py - (o.y + 1.72)) < .3, body = side < .42 && py > o.y && py < o.y + 1.55; if ((head || body) && (!best || t < best.t)) best = { id: +id || id, t, head, x: px, y: py, z: pz }; }
     return best; }
-  function shoot(o, d, pow, pierce, spr, tk) {
+  function shoot(o, d, pow, pierce, spr, tk, rng) { const RG = rng || 260;
     let dx = d[0], dy = d[1], dz = d[2]; if (spr) { dx += (rnd() - .5) * 2 * spr; dy += (rnd() - .5) * 2 * spr; dz += (rnd() - .5) * 2 * spr; const l = Math.hypot(dx, dy, dz); dx /= l; dy /= l; dz /= l; }
     let ox = o[0], oy = o[1], oz = o[2], end = null;
-    for (let n = 0; n < (pierce || 1); n++) { const h = ray(ox, oy, oz, dx, dy, dz, 260), hv = FX.shotVeh ? FX.shotVeh(ox, oy, oz, dx, dy, dz, h ? Math.hypot(h.px - ox, h.py - oy, h.pz - oz) : 260, ME.veh) : null;
-      { const bd = Math.min(h ? Math.hypot(h.px - ox, h.py - oy, h.pz - oz) : 260, hv ? Math.hypot(hv.x - ox, hv.y - oy, hv.z - oz) : 260), hp = online && n === 0 ? hitPlayer(ox, oy, oz, dx, dy, dz, bd) : null;
+    for (let n = 0; n < (pierce || 1); n++) { const h = ray(ox, oy, oz, dx, dy, dz, RG), hv = FX.shotVeh ? FX.shotVeh(ox, oy, oz, dx, dy, dz, h ? Math.hypot(h.px - ox, h.py - oy, h.pz - oz) : RG, ME.veh) : null;
+      { const bd = Math.min(h ? Math.hypot(h.px - ox, h.py - oy, h.pz - oz) : RG, hv ? Math.hypot(hv.x - ox, hv.y - oy, hv.z - oz) : RG), hp = online && n === 0 ? hitPlayer(ox, oy, oz, dx, dy, dz, bd) : null;
         if (hp) { const dmg = Math.min(150, pow * 1.5 * (hp.head ? 2 : 1)); netSend({ t: 'ph', to: hp.id, d: q2(dmg), h: hp.head ? 1 : 0, fx: q2(ox), fz: q2(oz) }); G.hm = .25; G.hmH = hp.head; FX.hit({ px: hp.x, py: hp.y, pz: hp.z, nx: -dx, ny: -dy, nz: -dz, y: 0 }, 1); FX.snd('click'); end = [hp.x, hp.y, hp.z]; break; } }
-      if (hv) { const am = armHit(hv.v, hv.x, hv.y, hv.z, dx, dy, dz, Math.min(60, pow * 3)), r2 = Math.min(.95, (.16 + pow * .012) * (hv.v.k === 'jet' || hv.v.k === 'heli' ? 1.7 : 1) * (ME.veh ? 1.35 : 1) * Math.sqrt(am.k)), dmg = pow * .7 * am.k; armNote(am); FX.vehCarve(hv.v, hv.x, hv.y, hv.z, r2); partHit(hv.v, hv.x, hv.y, hv.z, pow * .012 * am.kp); FX.hit({ px: hv.x, py: hv.y, pz: hv.z, nx: -dx, ny: -dy, nz: -dz, y: 0 }, 0); if (isAuth()) hitAt(hv.x, hv.y, hv.z); hurtVeh(hv.v, dmg); netSend({ t: 'vh', id: hv.v.id, x: q2(hv.x), y: q2(hv.y), z: q2(hv.z), r: r2, d: q2(dmg) }); if (am.bounce) { end = [hv.x, hv.y, hv.z]; break; } end = [hv.x, hv.y, hv.z]; if (n + 1 >= (pierce || 1)) break; ox = hv.x + dx * .8; oy = hv.y + dy * .8; oz = hv.z + dz * .8; continue; } if (!h) { if (!end) end = [ox + dx * 140, oy + dy * 140, oz + dz * 140]; break; } end = [h.px, h.py, h.pz]; if (h.py < SEA && h.m < 5) { FX.splash(h.px, SEA, h.pz, .5); break; } submit(['b', h.x, h.y, h.z, pow, h.sub | 0]); if (pow >= 9 && ME.veh && ME.veh.vt === 'ajet') { submit(['s', h.px, h.py, h.pz, .8, 2]); FX.boom(h.px, h.py, h.pz, .7, false); } FX.hit(h); ox = h.px + dx * .56; oy = h.py + dy * .56; oz = h.pz + dz * .56; }
+      if (hv) { const am = armHit(hv.v, hv.x, hv.y, hv.z, dx, dy, dz, Math.min(60, pow * 3)), r2 = Math.min(.95, (.16 + pow * .012) * (hv.v.k === 'jet' || hv.v.k === 'heli' ? 1.7 : 1) * (ME.veh ? 1.35 : 1) * Math.sqrt(am.k)), dmg = pow * .7 * am.k; armNote(am); FX.vehCarve(hv.v, hv.x, hv.y, hv.z, r2); partHit(hv.v, hv.x, hv.y, hv.z, pow * .012 * am.kp); FX.hit({ px: hv.x, py: hv.y, pz: hv.z, nx: -dx, ny: -dy, nz: -dz, y: 0 }, 0); if (isAuth()) hitAt(hv.x, hv.y, hv.z); hurtVeh(hv.v, dmg); netSend({ t: 'vh', id: hv.v.id, x: q2(hv.x), y: q2(hv.y), z: q2(hv.z), r: r2, d: q2(dmg) }); if (am.bounce) { end = [hv.x, hv.y, hv.z]; break; } end = [hv.x, hv.y, hv.z]; if (n + 1 >= (pierce || 1)) break; ox = hv.x + dx * .8; oy = hv.y + dy * .8; oz = hv.z + dz * .8; continue; } if (!h) { if (!end) end = [ox + dx * 140, oy + dy * 140, oz + dz * 140]; break; } end = [h.px, h.py, h.pz]; if (h.py < SEA && h.m < 5) { FX.splash(h.px, SEA, h.pz, .5); break; } submit(['b', h.x, h.y, h.z, pow, h.sub | 0]); if (pow >= 9 && ME.veh && (ME.veh.vt === 'ajet' || vc(ME.veh).big)) { const er = vc(ME.veh).big ? .95 : .8; submit(['s', h.px, h.py, h.pz, er, 2]); FX.boom(h.px, h.py, h.pz, er * .9, false); } FX.hit(h); ox = h.px + dx * .56; oy = h.py + dy * .56; oz = h.pz + dz * .56; }
     FX.tracer(o, end, tk); if (online && end) { trQ.push([q2(o[0]), q2(o[1]), q2(o[2]), q2(end[0]), q2(end[1]), q2(end[2]), tk || 3]); if (trQ.length > 8) flushTr(); }
   }
   let trQ = []; function flushTr() { if (trQ.length) { netSend({ t: 'tr', L: trQ }); trQ = []; } }
@@ -1147,6 +1173,9 @@ const GAME = {
      it pans up and comes in closer, so the hull never fills the view; looking down it rises for a view over the top */
   function vehCam(v) { const c = vc(v), gv = v.k === 'tank' || v.k === 'car' || v.k === 'boat', up = gv ? Math.max(0, ME.pitch) : 0, d = fwd(ME.yaw, ME.pitch), dist = c.cam * (1 - .4 * Math.min(1, up / 1.1)), pvy = v.y + c.ch + up * 1.6;
     const px = v.x - d[0] * dist, pz = v.z - d[2] * dist; let py = pvy - d[1] * dist; if (gv) py = Math.max(py, v.y + c.ch * .85 + up * .8); py = Math.max(py, topAt(px, pz, py + 2) + .6, SEA + .5); return [px, py, pz, dist]; }
+  // where the crosshair is, far out: the first block or vehicle under it, up to max metres (the big ships shoot exactly there)
+  function farAim(v, max) { const q = vehCam(v), d = fwd(ME.yaw, ME.pitch), st = q[3] * .8, ox = q[0] + d[0] * st, oy = q[1] + d[1] * st, oz = q[2] + d[2] * st, h = ray(ox, oy, oz, d[0], d[1], d[2], max); let best = h ? Math.hypot(h.px - ox, h.py - oy, h.pz - oz) : max;
+    const hv = FX.shotVeh ? FX.shotVeh(ox, oy, oz, d[0], d[1], d[2], best, v) : null; if (hv && hv.d < best) best = hv.d; if (!h && !hv && d[1] < -.002) best = Math.min(best, (oy - SEA) / -d[1]); return [ox + d[0] * best, oy + d[1] * best, oz + d[2] * best]; }
   function aimPoint() { const v = ME.veh, d = fwd(ME.yaw, ME.pitch); let o = eye(), st = 0; if (v) { const q = vehCam(v); o = q; st = q[3] * .8; } const h = ray(o[0] + d[0] * st, o[1] + d[1] * st, o[2] + d[2] * st, d[0], d[1], d[2], 300); return h ? [h.px, h.py, h.pz] : [o[0] + d[0] * 300, o[1] + d[1] * 300, o[2] + d[2] * 300]; }
   const dirTo = (o, t) => { const dx = t[0] - o[0], dy = t[1] - o[1], dz = t[2] - o[2], l = Math.hypot(dx, dy, dz) || 1; return [dx / l, dy / l, dz / l]; };
   function footWeapons(dt) {
@@ -1282,7 +1311,7 @@ const GAME = {
       else if (IN.alt && v.cd2 <= 0 && !civ) { v.cd2 = .28; v.side = -v.side; launch('hrocket', [v.x + d[2] * 2 * SC * v.side, v.y + .7 * SC, v.z - d[0] * 2 * SC * v.side], d, true, [d[0] * v.sp * .6, d[1] * v.sp * .6, d[2] * v.sp * .6]).rm = DM; FX.snd('launch'); }
       if (civ) { } else if (v.vt === 'bjet') { if (v.bombs === undefined) v.bombs = 30; if (IN.bomb && v.cd3 <= 0 && v.air && v.bombs >= 1) { v.cd3 = .11; v.bombs--; v.side = -v.side; for (const sg of [-1, 1]) launch('hbomb', [v.x + d[2] * (sg * 1.2 + v.side * .5), v.y + .1, v.z - d[0] * (sg * 1.2 + v.side * .5)], [0, 0, 0], true, [d[0] * v.sp * .9 + rs(1.5), d[1] * v.sp - 3, d[2] * v.sp * .9 + rs(1.5)]); FX.snd('drop'); } else if (!IN.bomb) v.bombs = Math.min(30, v.bombs + dt * 1.2); }
       else if (IN.bomb && v.cd3 <= 0 && v.air) { v.cd3 = .32; launch('bomb', [v.x, v.y + .2, v.z], [0, 0, 0], true, [d[0] * v.sp, d[1] * v.sp - 2, d[2] * v.sp]).rm = DM; FX.snd('drop'); }
-    } else if (v.vt === 'sub') { subDrive(v, dt, aim); } else {
+    } else if (v.vt === 'sub') { subDrive(v, dt, aim); } else if (vc(v).big) { bigShip(v, dt, SPD); } else {
       v.sp = lp(v.sp, IN.f * (IN.f < 0 ? 6 : 18) * (1 - .65 * (v.pE || 0)) * Math.min(1, .45 + .55 * v.hp / vc(v).hp), Math.min(1, 1.3 * dt)); v.yaw -= IN.s * 1.5 * dt * cl(v.sp / 7, -1, 1); const d = fwd(v.yaw), nx = v.x + d[0] * v.sp * dt, nz = v.z + d[2] * v.sp * dt, sg = v.sp < 0 ? -1 : 1;
       const BW = vq(v, 'bow', 3); if (topAt(nx + d[0] * sg * BW, nz + d[2] * sg * BW, SEA + 1.6) > SEA + .2 || nx < -160 || nz < -160 || nx > 416 || nz > 416) { if (Math.abs(v.sp) > 8) hurtVeh(v, Math.abs(v.sp) * 2); v.sp *= -.35; } else { v.x = nx; v.z = nz; }
       v.y = SEA + Math.sin(G.t * 2.2 + v.id) * .07; v.pitch = lp(v.pitch, cl(v.sp / 60, -.05, .28), 3 * dt); v.roll = lp(v.roll, -IN.s * .2 * cl(v.sp / 14, 0, 1), 3 * dt); v.vx = d[0] * v.sp; v.vz = d[2] * v.sp;
@@ -1415,6 +1444,7 @@ const GAME = {
   function spawnSpot(k, vt) { const big = vt === 'airliner', yt = vt === 'yacht';
     const f = fwd(ME.yaw), gy = Math.max(topAt(ME.x, ME.z, ME.y + 1), SEA);
     if (k === 'jet') return { x: ME.x - f[0] * (big ? 40 : 4), y: Math.max(ME.y, gy) + (big ? 70 : 38), z: ME.z - f[2] * (big ? 40 : 4), yaw: ME.yaw, air: 1 };
+    if (k === 'boat' && VEH[vt].big) { const c = VEH[vt], L = c.rb[3], W = c.rb[0], f2 = fwd(ME.yaw); for (let r = L * .5 + 30; r <= 420; r += 12) for (let a = 0; a < 16; a++) { const an = ME.yaw + (a % 2 ? 1 : -1) * Math.ceil(a / 2) * TAU / 16, dd = fwd(an), x = ME.x + dd[0] * r, z = ME.z + dd[2] * r; let ok = x > L + 20 && z > L + 20 && x < NX * BS - L - 20 && z < NZ * BS - L - 20; for (let q = -L; q <= L && ok; q += L / 4) for (const o of [-W - 2, 0, W + 2]) if (topAt(x + f2[0] * q - f2[2] * o, z + f2[2] * q + f2[0] * o, SEA + 3) > SEA - .4) { ok = false; break; } if (ok) return { x, y: SEA - 1, z, yaw: ME.yaw }; } return null; }
     if (k === 'boat') { for (let r = 6; r <= 70; r += 4) for (let a = 0; a < 16; a++) { const an = ME.yaw + (a % 2 ? 1 : -1) * Math.ceil(a / 2) * TAU / 16, d = fwd(an), x = ME.x + d[0] * r, z = ME.z + d[2] * r; let ok = true; for (const o of yt ? [[0, 0], [3, 0], [-3, 0], [0, 8], [0, -8], [5, 5], [-5, -5], [5, -5], [-5, 5]] : [[0, 0], [3, 0], [-3, 0], [0, 4], [0, -4]]) if (topAt(x + o[0], z + o[1], SEA + 1.5) > SEA - .3) { ok = false; break; } if (ok) return { x, y: SEA, z, yaw: ME.yaw }; } return null; }
     for (let r = 7; r <= 16; r += 1.5) { const x = ME.x + f[0] * r, z = ME.z + f[2] * r, y = topAt(x, z, ME.y + 4); let ok = y > SEA - .2 && Math.abs(y - ME.y) < 3.2; if (ok) for (const o of [[2, 0], [-2, 0], [0, 3], [0, -3]]) if (Math.abs(topAt(x + o[0], z + o[1], ME.y + 4) - y) > 1.6 || solidAt(x + o[0], y + 1.5, z + o[1])) { ok = false; break; } if (ok) return { x, y, z, yaw: ME.yaw + Math.PI / 2 }; }
     return k === 'heli' ? { x: ME.x + f[0] * 9, y: gy + 12, z: ME.z + f[2] * 9, yaw: ME.yaw } : null;
@@ -1841,7 +1871,7 @@ const GAME = {
   // rebuild the chunks that changed, nearest first, for a few milliseconds a frame
   // the world is big, so only chunks near the camera get a mesh; far ones are parked and built when you come close
   const cdist = (k, c) => { const cx = k % CXN, cz = ((k / CXN) | 0) % CZN; return Math.hypot((cx + .5) * 16 - c.x, (cz + .5) * 16 - c.z); };
-  const loadR = () => X.scene.fog.far > 400 ? 230 : X.scene.fog.far + 24, subR = () => LITE ? 46 : 80;
+  const loadR = () => X.bigView ? (LITE ? 430 : 620) : X.scene.fog.far > 400 ? 230 : X.scene.fog.far + 24, subR = () => LITE ? 46 : 80;
   function meshWork(ms) {
     const c = X.camera.position, LR = loadR(); if (!X.parked) X.parked = new Set();
     if (X.parked.size && ((X.pkc = (X.pkc || 0) + 1) % 8 === 0 || X.loadN)) for (const k of X.parked) if (cdist(k, c) < LR) { X.parked.delete(k); dirty.add(k); }
@@ -2541,7 +2571,29 @@ const GAME = {
   const AJP = [null, '#6e7680', '#8a929b', '#33373d', '#2e4450', '#7aa0b0', '#c8682e', '#d8d6cf', '#a33a2c', '#4d545c'];
   const YP = [null, '#f3f4f2', '#a87a4a', '#1d2a36', '#c9d4dc', '#2c3e50', '#1f5f9e', '#22303c', '#b8bcc0', '#ffe9a8!', '#a33a2c'];
   const SUBP = [null, '#3a3f46', '#2c3036', '#1f2226', '#8f2a22', '#5a6068', '#ffe9a8!', '#c9a23a', '#6b7178'];
+  const CVP = [null, '#5d666f', '#3b4046', '#e9e3c9', '#8f2a22', '#6d767f', '#1d2731', '#ffe9a8!', '#80888f', '#c9a23a'];
+  const BBP = [null, '#66707a', '#9b7f57', '#2a2e33', '#8f2a22', '#7a848e', '#1d2731', '#ffe9a8!', '#4b535b'];
   const MK2 = {
+    // an aircraft carrier: 150 m, a flight deck overhanging the hull, the island to starboard, jets parked along the side
+    carrier: () => voxModel(1, -18, -4, -77, 18, 35, 77, CVP, S => {
+      const tp = z => z < -50 ? Math.sqrt(Math.max(0, 1 - ((z + 50) / 27) ** 2)) : z > 66 ? Math.max(.55, 1 - (z - 66) / 24) : 1;
+      S.fill(-12, -4, -76, 12, 9, 76, (x, y, z) => Math.abs(y + .5) < .7 ? 4 : 1, (x, y, z) => Math.abs(x) <= (8 + 3.5 * cl((y + 4) / 13, 0, 1)) * tp(z) + .01);
+      S.fill(-17, 9, -76, 17, 10.4, 75, (x, y, z) => (Math.abs(x) < .6 && Math.floor((z + 80) / 6) % 2 === 0) || Math.abs(Math.abs(x) - 15) < .5 ? 3 : Math.abs(x + 4 - (z - 20) * .22) < .5 && z > -20 ? 9 : 2, (x, y, z) => Math.abs(x) <= (z < -56 ? 17 - (-56 - z) * .75 : 17) && !(x > 9.5 && z > -3 && z < 27));
+      S.fill(10, 10.4, -2, 15.5, 27, 26, (x, y, z) => y > 21.5 && y < 23.5 && (x < 10.6 || z < -1.4) ? 6 : 5, (x, y, z) => z <= 26 - Math.max(0, y - 20) * .8);
+      S.box(11, 27, 4, 14, 29, 14, 5); S.box(12, 29, 8, 13, 35, 9, 5); S.box(10.5, 32, 7, 14.5, 32.6, 10, 8);
+      for (let z = 28; z <= 58; z += 10) S.fill(-14, 10.4, z, -7, 11.6, z + 6, 8, (x, y, z2) => Math.abs(x + 10.5) <= (z2 - z < 2 ? .8 : 3.4) && y < 11 + (Math.abs(x + 10.5) < 1 ? .6 : 0));
+      for (let z = -70; z <= 70; z += 10) for (const sx of [-16.5, 16.5]) if (Math.abs(sx) <= (z < -56 ? 17 - (-56 - z) * .75 : 17)) S.box(sx - .4, 10.4, z, sx + .4, 10.8, z + .6, 7); }),
+    // a battleship: 130 m, three triple turrets (fitted separately so they turn), a tall superstructure, a funnel
+    battleship: () => voxModel(1, -12, -4, -66, 12, 33, 66, BBP, S => {
+      const tp = z => z < -38 ? Math.sqrt(Math.max(0, 1 - ((z + 38) / 28) ** 2)) : z > 48 ? Math.max(.3, 1 - (z - 48) / 22) : 1;
+      S.fill(-11, -4, -65, 11, 8, 65, (x, y, z) => Math.abs(y + .5) < .7 ? 4 : y > 7 ? 2 : 1, (x, y, z) => Math.abs(x) <= (6.5 + 4 * cl((y + 4) / 12, 0, 1)) * tp(z) + .01);
+      S.fill(-5, 8, -16, 5, 23, 10, (x, y, z) => Math.floor(y) % 4 === 2 && (Math.abs(x) > 4 - (y - 8) * .18 - 1 || z < -15 + (y - 8) * .35 + 1) ? 6 : 5, (x, y, z) => Math.abs(x) <= 5 - (y - 8) * .18 && z >= -16 + (y - 8) * .35 && z <= 10 - (y - 8) * .3);
+      S.box(-2, 23, -8, 2, 26, -3, 5); S.box(-.5, 23, -1, .5, 33, 0, 8); S.box(-3, 29, -1, 3, 29.4, 0, 8);
+      S.cyl('y', 0, 15, 2.6, 8, 23, 1); S.cyl('y', 0, 15, 2.7, 22, 23.4, 3);
+      S.cyl('y', 0, -40, 3.8, 8, 9, 8); S.cyl('y', 0, -27, 3.8, 8, 12, 8); S.cyl('y', 0, 38, 3.8, 8, 9, 8);
+      for (const z of [-10, -2, 6, 22]) for (const sg of [-1, 1]) { S.box(sg * 8.2 - 1, 8, z, sg * 8.2 + 1, 10, z + 3, 5); S.box(sg * 9.2 - .25, 9, z + 1.3, sg * 11 + .25, 9.5, z + 1.7, 3); }
+      for (let z = -60; z <= 60; z += 12) for (const sx of [-10, 10]) S.box(sx - .3, 8, z, sx + .3, 8.4, z + .5, 7); }),
+    bbTur: () => voxModel(.25, -3.8, 0, -12, 3.8, 3.4, 4.2, BBP, S => { S.cyl('y', 0, 0, 3.6, 0, .6, 8); S.fill(-3.4, .6, -4, 3.4, 3.2, 4, 5, (x, y, z) => z >= -4 + (y - .6) * .5 && Math.abs(x) <= 3.4 - (y - .6) * .25); for (const sx of [-1.3, 0, 1.3]) S.cyl('z', sx, 1.9, .4, -12, -3.5, 3); }),
     // the Leviathan: 300 m long, 1 m cubes; a rounded hull riding low, a flat deck with missile hatches, a tall sail with dive planes, a cross of fins at the stern
     sub: () => voxModel(1, -17.5, -9, -151, 17.5, 27, 151, SUBP, S => {
       const R = z => z < -125 ? Math.sqrt(Math.max(0, 1 - ((z + 125) / 26) ** 2)) : z > 100 ? Math.max(.12, 1 - (z - 100) / 52) : 1;
@@ -2661,9 +2713,11 @@ const GAME = {
       ajet: () => { const g = G3(), f = []; part(g, vg2('ajet')); for (const sg of [-1, 1]) { const a = new THREE.Mesh(flameGeo, Mm.glow), o = new THREE.Mesh(flameGeo2, flameOut); a.position.set(sg * 1.05, 1.95, 4.35); o.position.copy(a.position); g.add(a, o); f.push(a, o); } return { g, f }; },
       prop: () => { const g = G3(), p = G3(); part(g, vg2('prop')); p.position.set(0, 1.3, -4.75); g.add(p); part(p, vg2('propB')); return { g, p }; },
       yacht: () => { const g = G3(); part(g, vg2('yacht')); return { g }; },
+      battleship: () => { const g = G3(), bt = []; part(g, vg2('battleship')); for (const p of BBT) { const t = G3(); t.position.set(p[0], p[1], p[2]); g.add(t); part(t, vg2('bbTur')); bt.push(t); } return { g, bt }; },
+      carrier: () => { const g = G3(); part(g, vg2('carrier')); return { g }; },
       sub: () => { const g = G3(), tu = []; part(g, vg2('sub')); for (const p of SUBT) { const t = G3(); t.position.set(p[0], p[1], p[2]); g.add(t); part(t, vg2('subTur')); tu.push(t); }
         const sh = new THREE.Mesh(X.subSG || (X.subSG = new THREE.SphereGeometry(1, 28, 18)), new THREE.MeshBasicMaterial({ color: '#5fd0ff', transparent: true, opacity: .12, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false })); sh.scale.set(26, 22, 168); sh.position.y = 4; g.add(sh);
-        const core = new THREE.Mesh(B1, Mm.redG); core.scale.setScalar(4); g.add(core); return { g, tu, sh, core }; },
+        const core = new THREE.Mesh(B1, Mm.redG.clone()); core.scale.setScalar(4); core.renderOrder = 12; g.add(core); return { g, tu, sh, core }; },
       armor: () => { const g = G3(), t = G3(), b = G3(); part(g, VG.armor); t.position.set(0, 2.45, .3); g.add(t); part(t, VG.boatTur); b.position.set(0, .5, 0); t.add(b); part(b, VG.boatGun); return { g, t, b }; },
       guy: col => { const g = G3(); if (!guys.has(col)) guys.set(col, guyGeo(col)); part(g, guys.get(col)); return { g }; },
     };
@@ -2727,7 +2781,8 @@ const GAME = {
       if (m.wreck) { X.scene.remove(m.g); if (m.fly) X.scene.remove(m.fly.o); m.g.traverse(o => { if (o.isMesh && o.userData.own) o.geometry.dispose(); }); X.vm.delete(v.id); continue; }
       m.g.visible = true; m.g.position.set(v.x, v.y, v.z); m.g.rotation.set(v.pitch, v.yaw, v.roll);
       if (m.t) { m.t.rotation.y = v.tur - v.yaw; m.b.rotation.x = v.tp - (v.k === 'tank' ? v.pitch * Math.cos(v.tur - v.yaw) : 0); if (v.k === 'tank') { m.b.position.z = m.bz + Math.max(0, v.rec || 0) * .5; m.b.scale.z = (v.pG || 0) >= 1 ? .4 : 1; } }
-      if (m.sh) { const s0 = v.sh === undefined ? SUBSH : v.sh; m.sh.visible = s0 > 0; m.sh.material.opacity = .06 + .1 * (s0 / SUBSH) + Math.max(0, v.shF || 0) * .6; if (v.core) m.core.position.set(v.core[0], v.core[1], v.core[2]); m.core.scale.setScalar(3.6 + Math.sin(X.t * 6) * .4);
+      if (m.bt) for (const t of m.bt) t.rotation.y = v.tur - v.yaw;
+      if (m.sh) { const s0 = v.sh === undefined ? SUBSH : v.sh; m.sh.visible = s0 > 0; m.sh.material.opacity = .06 + .1 * (s0 / SUBSH) + Math.max(0, v.shF || 0) * .6; if (v.core) m.core.position.set(v.core[0], v.core[1], v.core[2]); m.core.material.depthTest = s0 > 0; m.core.visible = s0 <= 0 || myRole() === 'c'; m.core.scale.setScalar(3.6 + Math.sin(X.t * 6) * .4);
         m.tu.forEach((t, i) => { const dead = v.turs ? v.turs[i].hp <= 0 : ((v.tm || 0) >> i) & 1; t.visible = !dead; if (v.turs) t.rotation.y = v.turs[i].ay - v.yaw; }); }
       if (m.r && !m.rOff) { m.r.rotation.y = v.rot; if (m.r2) m.r2.rotation.y = -v.rot; } if (m.p && !m.pOff) m.p.rotation.z = v.rot * 1.7; if (m.tr && !m.trOff) m.tr.rotation.x = v.rot * 1.3;
       partsOff(v, m);
@@ -2752,7 +2807,7 @@ const GAME = {
     const PF = X.pf, T0 = PF ? performance.now() : 0; meshWork(X.loadN ? 16 : LITE ? 4 : 7); if (X.loadN && dirty.size === 0 && !X.mjob) { X.loadN = 0; warmShaders(); } const T1 = PF ? performance.now() : 0; if (!X.vre) X.vre = new Set(); vehRemesh(LITE ? 3 : 5); bodyRemesh(LITE ? 2 : 4); const T2 = PF ? performance.now() : 0;
     if (G) syncModels(dt); const T3 = PF ? performance.now() : 0;
     stepBodies(dt); const T4 = PF ? performance.now() : 0; stepDebris(dt); stepParts(dt); stepFx(dt); if (PF) { const T5 = performance.now(); PF.mesh = Math.max(PF.mesh || 0, T1 - T0); PF.vre = Math.max(PF.vre || 0, T2 - T1); PF.sync = Math.max(PF.sync || 0, T3 - T2); PF.bod = Math.max(PF.bod || 0, T4 - T3); PF.fx = Math.max(PF.fx || 0, T5 - T4); }
-    if (playing) { const v = ME.veh, sh = X.shake, big = v && v.vt === 'sub'; X.scene.fog.near = big ? X.fogN * 3 : X.fogN; X.scene.fog.far = big ? Math.max(750, X.fogF * 2.2) : X.fogF;
+    if (playing) { const v = ME.veh, sh = X.shake, big = (v && vc(v).big) || (G && G.mode === 'sub'); X.bigView = big; X.scene.fog.near = big ? X.fogN * 3 : X.fogN; X.scene.fog.far = big ? Math.max(750, X.fogF * 2.2) : X.fogF;
       if (v) { const q = vehCam(v), px = q[0], py = q[1], pz = q[2]; cam.position.set(px + rs(sh) * .2, py + rs(sh) * .2, pz + rs(sh) * .2); cam.rotation.set(ME.pitch + rs(sh) * .01, ME.yaw + rs(sh) * .01, v.k === 'jet' ? v.roll * .25 : 0); cam.fov = lp(cam.fov, v.k === 'jet' ? 66 + (v.sp - 46) * .35 : 62, .1); }
       else if (ME.wr && G.vehs[ME.wr.id - 1]) { const q = vehCam(G.vehs[ME.wr.id - 1]); cam.position.set(q[0] + rs(sh) * .2, q[1] + rs(sh) * .2, q[2] + rs(sh) * .2); cam.rotation.set(ME.pitch, ME.yaw, 0); cam.fov = lp(cam.fov, 62, .1); }
       else if (ME.dead && ME.crash && G.vehs[ME.crash.id - 1]) { const w = G.vehs[ME.crash.id - 1], c = vc(w), C = ME.crash; C.rt += dt; const an = C.a + C.rt * .35, ds = c.cam * 1.4 + 5 - Math.min(3, C.rt); let px = w.x + Math.sin(an) * ds, pz = w.z + Math.cos(an) * ds, py = w.y + c.ch + 3.5; py = Math.max(py, topAt(px, pz, py + 2) + 1, SEA + .8);
@@ -2927,7 +2982,12 @@ const GAME = {
     else if (G.mode === 'team') { box2(g, 400, T, 480, 62, .6); const c = G.core || [1, 1], me = myTeam(); tx(g, me === 'A' ? 'YOUR CORE' : 'THEIR CORE', 420, T + 18, 13, '#39d0ff', 'left'); bar(g, 420, T + 34, 170, 14, (c[0] - .45) / .55, '#39d0ff'); tx(g, me === 'B' ? 'YOUR CORE' : 'THEIR CORE', 860, T + 18, 13, '#ff8a3a', 'right'); bar(g, 690, T + 34, 170, 14, (c[1] - .45) / .55, '#ff8a3a'); tx(g, mmss(G.left), 640, T + 32, 22, '#fff'); }
     else if (G.mode === 'sub') { const sb = G.vehs.find(u => u.vt === 'sub'), r = myRole(); if (sb) { const sh = (sb.sh === undefined ? SUBSH : sb.sh) / SUBSH, core = sb.dead ? 0 : sb.hp / vc(sb).hp, tl = 8 - (sb.turs ? sb.turs.filter(t => t.hp <= 0).length : (sb.tm || 0).toString(2).split('1').length - 1);
       box2(g, 400, T, 480, 76, .6); tx(g, r === 'c' ? 'YOU ARE THE LEVIATHAN - SURVIVE' : 'SINK THE LEVIATHAN', 420, T + 18, 15, r === 'c' ? '#5fb8ff' : '#ff6a5a', 'left'); tx(g, mmss(G.left), 860, T + 18, 20, G.left < 30 ? '#ff6a5a' : '#fff', 'right');
-      tx(g, 'SHIELD', 420, T + 40, 11, '#7fd8ff', 'left'); bar(g, 480, T + 34, 380, 11, sh, '#5fd0ff'); tx(g, 'CORE', 420, T + 60, 11, '#ff8a7a', 'left'); bar(g, 480, T + 54, 250, 11, core, '#ff4a3a'); tx(g, tl + ' turrets', 860, T + 60, 11, '#c6d3e0', 'right', true); } }
+      tx(g, 'SHIELD', 420, T + 40, 11, '#7fd8ff', 'left'); bar(g, 480, T + 34, 380, 11, sh, '#5fd0ff'); tx(g, 'CORE', 420, T + 60, 11, '#ff8a7a', 'left'); bar(g, 480, T + 54, 250, 11, core, '#ff4a3a'); tx(g, tl + ' turrets', 860, T + 60, 11, '#c6d3e0', 'right', true);
+        // shield down: everyone is told, and the attackers see the core marked through the hull
+        const fl = .55 + .45 * Math.sin(G.t * 9); if (sh <= 0 && !sb.dead) tx(g, r === 'c' ? 'SHIELD DOWN - IT COMES BACK IF THEY LET UP FOR 4 S' : 'SHIELD DOWN - HIT THE CORE!', 640, T + 96, 18, 'rgba(255,214,90,' + fl + ')');
+        if (X && X.camera && !sb.dead) { const V = K.view, pv = X.pv || (X.pv = new THREE.Vector3()), mark = (x, y, z, col, lab) => { pv.set(x, y, z).project(X.camera); if (pv.z > 1 || Math.abs(pv.x) > 1.05 || Math.abs(pv.y) > 1.05) return; const sx = V.x0 + (pv.x + 1) / 2 * (V.x1 - V.x0), sy = V.y0 + (1 - pv.y) / 2 * (V.y1 - V.y0); g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); g.moveTo(sx - 9, sy - 16); g.lineTo(sx, sy - 5); g.lineTo(sx + 9, sy - 16); g.stroke(); if (lab) tx(g, lab, sx, sy - 26, 11, col); };
+          if (r === 'c') { for (const u of G.vehs) if (u !== sb && !u.dead && u.drv) mark(u.x, u.y + 2, u.z, '#ff5a4a', Math.round(Math.hypot(u.x - sb.x, u.z - sb.z)) + ' m'); for (const id in OTH) { const o = OTH[id]; if (Number.isFinite(o.x) && !o.v && !o.dead) mark(o.x, o.y + 2.2, o.z, '#ff9a6a', ''); } }
+          else if (sh <= 0 && sb.core) { const c = vPt(sb, sb.core); mark(c[0], c[1], c[2], 'rgba(255,90,74,' + fl + ')', 'CORE'); } } } }
     else if (G.mode === 'hide') { const r = myRole(), hl = roster.filter(q => (G.roles[q.id] || 'h') === 'h').length, np = G.t < HS_WAIT ? HS_WAIT - G.t : HS_PING - ((G.t - HS_WAIT) % HS_PING);
       box2(g, 410, T, 460, 62, .6); tx(g, r === 'h' ? 'YOU ARE HIDING' : 'YOU ARE SEEKING', 430, T + 20, 17, r === 'h' ? '#5fb8ff' : '#ff6a5a', 'left'); tx(g, hl + (hl === 1 ? ' hider' : ' hiders') + ' left', 430, T + 44, 13, '#c6d3e0', 'left', true);
       tx(g, mmss(G.left), 850, T + 20, 22, G.left < 20 ? '#ff6a5a' : '#fff', 'right'); tx(g, G.t < HS_WAIT ? 'Seekers released in ' + Math.ceil(np) : 'Next ping ' + Math.ceil(np), 850, T + 44, 13, '#ffd76a', 'right', true);
@@ -2955,7 +3015,7 @@ const GAME = {
     // bottom right: what you are holding, or the vehicle's guns (on a touch screen it moves up under the map, out of the buttons' way)
     g.save(); if (TC.on) g.translate(0, T + 168 - (Bm - 84));
     if (!ME.wr) box2(g, Rr - 330, Bm - 84, 330, 84, .6);
-    if (ME.wr) { } else if (v) { const t = { tank: vc(v).gun === 'art' ? ['Howitzer (aim high to lob)', 'Machine gun', ''] : vc(v).gun === 'flak' ? ['Twin flak guns', 'Machine gun', 'Shells burst near aircraft'] : vc(v).gun === 'mlrs' ? ['Rocket salvo (8)', 'Machine gun', ''] : ['Cannon', 'Machine gun', ''], heli: ['Gun', 'Rockets', 'Space up, Shift down'], jet: vc(v).civ ? ['-', '-', 'No weapons: Space/Shift do nothing'] : v.vt === 'prop' ? ['Machine guns', 'Drop a bomb', ''] : ['Cannon', 'Rockets', v.vt === 'bjet' ? 'Space: bomb carpet (' + Math.floor(v.bombs === undefined ? 30 : v.bombs) + ')' : 'Space: bombs  W: boost'], boat: vc(v).civ ? ['-', '-', 'A pleasure cruise'] : ['Deck gun', 'Torpedo', ''], car: vc(v).gun ? ['Roof gun', 'Rockets', ''] : ['Horn', '-', 'Ram walls at speed'] }[v.k]; tx(g, 'Click: ' + t[0], Rr - 314, Bm - 62, 16, '#fff', 'left'); tx(g, 'Right click: ' + t[1], Rr - 314, Bm - 40, 16, '#fff', 'left'); tx(g, t[2] ? t[2] + '   E: out' : 'E: get out', Rr - 314, Bm - 18, 13, '#9fb3c8', 'left', true);
+    if (ME.wr) { } else if (v) { const t = { tank: vc(v).gun === 'art' ? ['Howitzer (aim high to lob)', 'Machine gun', ''] : vc(v).gun === 'flak' ? ['Twin flak guns', 'Machine gun', 'Shells burst near aircraft'] : vc(v).gun === 'mlrs' ? ['Rocket salvo (8)', 'Machine gun', ''] : ['Cannon', 'Machine gun', ''], heli: ['Gun', 'Rockets', 'Space up, Shift down'], jet: vc(v).civ ? ['-', '-', 'No weapons: Space/Shift do nothing'] : v.vt === 'prop' ? ['Machine guns', 'Drop a bomb', ''] : ['Cannon', 'Rockets', v.vt === 'bjet' ? 'Space: bomb carpet (' + Math.floor(v.bombs === undefined ? 30 : v.bombs) + ')' : 'Space: bombs  W: boost'], boat: vc(v).civ ? ['-', '-', 'A pleasure cruise'] : v.vt === 'sub' ? ['Lead spitter', 'Deck gun', 'Space: torpedoes'] : v.vt === 'battleship' ? ['Main guns broadside', 'Secondary guns', 'Space: torpedoes'] : v.vt === 'carrier' ? ['Close-in gun', 'Rockets', 'Space: launch a fighter'] : ['Deck gun', 'Torpedo', ''], car: vc(v).gun ? ['Roof gun', 'Rockets', ''] : ['Horn', '-', 'Ram walls at speed'] }[v.k]; tx(g, 'Click: ' + t[0], Rr - 314, Bm - 62, 16, '#fff', 'left'); tx(g, 'Right click: ' + t[1], Rr - 314, Bm - 40, 16, '#fff', 'left'); tx(g, t[2] ? t[2] + '   E: out' : 'E: get out', Rr - 314, Bm - 18, 13, '#9fb3c8', 'left', true);
       if (v.k === 'jet' || v.k === 'heli') { tx(g, Math.round(v.k === 'jet' ? v.sp * 3.6 : Math.hypot(v.vx, v.vz) * 3.6) + ' km/h', Rr - 16, Bm - 62, 16, '#39d0ff', 'right'); tx(g, 'ALT ' + Math.round(v.y - SEA), Rr - 16, Bm - 40, 16, '#39d0ff', 'right'); } else if (v.k === 'tank') bar(g, Rr - 110, Bm - 68, 94, 10, 1 - Math.max(0, v.cd) / vq(v, 'cd', 1.9), '#ffb02e'); else if (v.k === 'car') tx(g, Math.round(Math.abs(v.sp) * 3.6) + ' km/h', Rr - 16, Bm - 62, 16, '#39d0ff', 'right'); }
     else { const o = owned(), k = curW(), w = WPN[k]; tx(g, w.n.toUpperCase(), Rr - 16, Bm - 60, 22, '#fff', 'right'); if (TC.on) zones.push({ x: Rr - 260, y: Bm - 84, w: 250, h: 70, fn: () => openWpn(true) }); if (w.beam) bar(g, Rr - 216, Bm - 40, 200, 10, ME.heat, ME.over ? '#ff4a3a' : '#ff9a3a'); else if (w.lance) bar(g, Rr - 216, Bm - 40, 200, 10, ME.cd > 0 ? 1 - ME.cd / w.rate : ME.chg, ME.cd > 0 ? '#5a6878' : '#6ff0ff'); else if (w.rate >= 1) bar(g, Rr - 216, Bm - 40, 200, 10, 1 - Math.max(0, ME.cd) / w.rate, '#ffb02e');
       const n = o.length; for (let i = 0; i < n; i++) { const xx = Rr - 16 - (n - i) * 25; g.fillStyle = i === ME.wi % n ? GAME.accent : 'rgba(255,255,255,.25)'; rr(g, xx, Bm - 24, 21, 17, 4); g.fill(); g.font = '11px ' + FONT; g.textAlign = 'center'; g.fillStyle = i === ME.wi % n ? '#0d1520' : '#fff'; g.fillText(i + 1, xx + 10.5, Bm - 15); }
@@ -2978,10 +3038,10 @@ const GAME = {
       if (th[k]) g.drawImage(th[k], x + 24, y + 4, 180, 98); tx(g, WPN[k].n.toUpperCase(), x + cw / 2, y + 112, 14, on ? GAME.accent : '#fff'); tx(g, i < 9 ? String(i + 1) : i === 9 ? '0' : i === 10 ? '-' : '=', x + 16, y + 20, 14, '#9fb3c8'); });
     tx(g, TC.on ? 'Tap a weapon.' : 'Click a weapon or press its key. Tab, B or Escape closes.', 640, top + 44 + rows * (ch + 12) + 22, 13, '#9fb3c8', 'center', true); }
   function openSpawn(on) { spawnOpen = on; if (on) { paused = false; try { document.exitPointerLock(); } catch (e) {} for (const k in keys) keys[k] = false; IN.fire = IN.alt = 0; } else lockNow(); }
-  const SPAWNC = [['TANKS', ['ltank', 'tank', 'htank', 'atank', 'ftank', 'rtank']], ['HELICOPTERS', ['sheli', 'heli', 'hheli']], ['PLANES', ['ijet', 'jet', 'bjet', 'ajet', 'prop', 'airliner']], ['CARS', ['car', 'truck', 'armor']], ['BOATS', ['boat', 'yacht']]];
+  const SPAWNC = [['TANKS', ['ltank', 'tank', 'htank', 'atank', 'ftank', 'rtank']], ['HELICOPTERS', ['sheli', 'heli', 'hheli']], ['PLANES', ['ijet', 'jet', 'bjet', 'ajet', 'prop', 'airliner']], ['CARS', ['car', 'truck', 'armor']], ['BOATS', ['boat', 'yacht', 'battleship', 'carrier']]];
   const SPAWND = { ltank: 'Fast, light shell', tank: 'Big cannon, drives through walls', htank: 'Slow. Huge shell, thick armour', sheli: 'Quick and small', heli: 'Gun and rockets', hheli: 'Twin rotors. Tough, big rockets',
     ijet: 'Fastest thing on the island', jet: 'Gun, rockets, bombs on Space', bjet: 'Hold Space: a carpet of 60 big bombs', car: 'Quick. Crashes through fences', truck: 'Heavier. Ploughs through walls', armor: 'Roof gun and rockets', boat: 'Placed on the nearest water',
-    atank: 'Lobs huge shells a long way', ftank: 'Shreds helicopters and jets', rtank: 'Eight rockets in one go', ajet: 'Big nose gun, rockets, bombs', prop: 'Old-school guns and a bomb', airliner: 'Huge and slow. No weapons', yacht: 'Fast, fancy, no guns' };
+    atank: 'Lobs huge shells a long way', ftank: 'Shreds helicopters and jets', rtank: 'Eight rockets in one go', ajet: 'Big nose gun, rockets, bombs', prop: 'Old-school guns and a bomb', airliner: 'Huge and slow. No weapons', yacht: 'Fast, fancy, no guns', battleship: 'Nine huge guns, fires where you aim', carrier: '150 m flight deck. Space launches a fighter' };
   // text squeezed to fit a width: a smaller size first, then two lines
   function fitTx(g, s, x, y, size, w, col, soft) { let sz = size; g.font = (soft ? '800 ' : '') + sz + 'px ' + (soft ? 'Nunito,sans-serif' : FONT); while (sz > 8 && g.measureText(s).width > w) { sz--; g.font = (soft ? '800 ' : '') + sz + 'px ' + (soft ? 'Nunito,sans-serif' : FONT); }
     if (g.measureText(s).width <= w) return tx(g, s, x, y, sz, col, 'center', soft); const wds = s.split(' '); let a = '', i = 0; while (i < wds.length && g.measureText((a + ' ' + wds[i]).trim()).width <= w) a = (a + ' ' + wds[i++]).trim(); tx(g, a, x, y - sz * .55, sz, col, 'center', soft); tx(g, wds.slice(i).join(' '), x, y + sz * .6, sz, col, 'center', soft); }
