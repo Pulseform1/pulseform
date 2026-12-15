@@ -516,7 +516,7 @@
       const ng = joinSlabs(ud.sl); ng.userData.vox = vx; ng.userData.vs = vx.vs; ng.userData.slabs = me.geometry.userData.slabs; if (ud.own) me.geometry.dispose(); me.geometry = ng; ud.own = 1;
       if (performance.now() - t0 > ms) break; } X.vreMs = performance.now() - t0; }
   // where a shot first meets a vehicle (not the one you are in), or null
-  FX.shotVeh = (ox, oy, oz, dx, dy, dz, max, skip) => { if (!X || !G) return null; vinit(); const objs = [], ids = []; for (const v of G.vehs) { if (v === skip) continue; const m = X.vm.get(v.id); if (!m) continue; if (Math.hypot(v.x - ox, v.z - oz) > max + 12) continue; objs.push(m.g); ids.push(v); }
+  FX.shotVeh = (ox, oy, oz, dx, dy, dz, max, skip) => { if (!X || !G) return null; vinit(); const objs = [], ids = []; for (const v of G.vehs) { if (v === skip) continue; const m = X.vm.get(v.id); if (!m) continue; if (Math.hypot(v.x - ox, v.z - oz) > max + 12 + (VEH[v.vt] && VEH[v.vt].rb ? VEH[v.vt].rb[3] : 0)) continue; objs.push(m.g); ids.push(v); }
     if (!objs.length) return null; VR.set(VT.set(ox, oy, oz), new THREE.Vector3(dx, dy, dz)); VR.far = max; const hit = VR.intersectObjects(objs, true)[0]; if (!hit) return null;
     let o = hit.object; while (o.parent && !objs.includes(o)) o = o.parent; const v = ids[objs.indexOf(o)]; return v ? { v, x: hit.point.x, y: hit.point.y, z: hit.point.z, d: hit.distance } : null; };
   FX.vehBoom = v => { if (!X) return; FX.boom(v.x, v.y + 1, v.z, 6.5); for (let k = 0; k < (LITE ? 24 : 60); k++) debris(v.x + rs(1.5), v.y + 1 + rs(1), v.z + rs(1.5), rs(9), 3 + Math.random() * 9, rs(9), .08 + Math.random() * .2, k % 2 ? 10 : 9, 6); };
@@ -900,7 +900,18 @@
   const PP = [null, '#5f6b45', '#a9b0a6', '#2b2d30', '#86b8cf', '#d9b23a', '#8b8f93', '#3a3d40'];
   const AJP = [null, '#6e7680', '#8a929b', '#33373d', '#2e4450', '#7aa0b0', '#c8682e', '#d8d6cf', '#a33a2c', '#4d545c'];
   const YP = [null, '#f3f4f2', '#a87a4a', '#1d2a36', '#c9d4dc', '#2c3e50', '#1f5f9e', '#22303c', '#b8bcc0', '#ffe9a8!', '#a33a2c'];
+  const SUBP = [null, '#3a3f46', '#2c3036', '#1f2226', '#8f2a22', '#5a6068', '#ffe9a8!', '#c9a23a', '#6b7178'];
   const MK2 = {
+    // the Leviathan: 300 m long, 1 m cubes; a rounded hull riding low, a flat deck with missile hatches, a tall sail with dive planes, a cross of fins at the stern
+    sub: () => voxModel(1, -17.5, -9, -151, 17.5, 27, 151, SUBP, S => {
+      const R = z => z < -125 ? Math.sqrt(Math.max(0, 1 - ((z + 125) / 26) ** 2)) : z > 100 ? Math.max(.12, 1 - (z - 100) / 52) : 1;
+      S.fill(-17, -9, -151, 17, 9, 151, (x, y, z) => Math.abs(y - .3) < .6 ? 4 : y > 6.5 ? (Math.abs(x) < 5 ? 3 : 2) : 1, (x, y, z) => { const k = R(z); return (x / (16 * k)) ** 2 + (y / (9 * Math.max(.35, k))) ** 2 <= 1; });
+      S.box(-5, 8, -118, 5, 9.5, 112, 3); for (let z = 10; z < 100; z += 8) for (const sx of [-2.5, 2.5]) S.box(sx - 1, 9.5, z, sx + 1, 10, z + 3, 5);
+      S.fill(-4.5, 9, -34, 4.5, 24, 16, (x, y, z) => y > 22.5 ? 8 : Math.abs(y - 19) < .6 ? 5 : 1, (x, y, z) => { const t = (z + 34) / 50; return Math.abs(x) <= 4.5 * Math.sqrt(Math.max(0, 1 - ((t - .55) / .6) ** 2)) + .01 && z <= 16 - Math.max(0, y - 18) * .6; });
+      S.box(-13, 18, -20, 13, 19, -12, 1); S.box(-1, 24, -10, 1, 27, -8, 8);
+      for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) S.fill(-17, -9, 128, 17, 18, 151, 1, (x, y, z) => { const reach = 3 + (z - 128) * .5; return ax ? Math.abs(y) < .8 && x * ax > 0 && Math.abs(x) < reach + 3 : Math.abs(x) < .8 && y * ay > 0 && Math.abs(y) < reach + 2; });
+      S.cyl('z', 0, 0, 3.2, 146, 151, 7); S.box(-1, -5, -140, 1, -3, -100, 2); }),
+    subTur: () => voxModel(.25, -1.6, 0, -4.2, 1.6, 2, 1.6, SUBP, S => { S.cyl('y', 0, 0, 1.4, 0, .6, 2); S.box(-1.1, .6, -1.1, 1.1, 1.8, 1.4, 8); for (const sx of [-.45, .45]) S.cyl('z', sx, 1.2, .18, -4.2, -1, 3); S.box(-.3, 1.8, .4, .3, 2, .9, 6); }),
     // artillery: a long hull, a big boxy turret set back, a very long gun with a muzzle brake
     atHull: () => trackHull(ATP, { hw: 1.75, len: 3.3, h: 1.45, c: camo2(1, 2, 3, 5) }),
     atTur: () => voxModel(.1, -1.45, -.1, -1.6, 1.45, 1.5, 2.2, ATP, S => { const C = camo2(1, 2, 3, 5);
@@ -1010,6 +1021,9 @@
       ajet: () => { const g = G3(), f = []; part(g, vg2('ajet')); for (const sg of [-1, 1]) { const a = new THREE.Mesh(flameGeo, Mm.glow), o = new THREE.Mesh(flameGeo2, flameOut); a.position.set(sg * 1.05, 1.95, 4.35); o.position.copy(a.position); g.add(a, o); f.push(a, o); } return { g, f }; },
       prop: () => { const g = G3(), p = G3(); part(g, vg2('prop')); p.position.set(0, 1.3, -4.75); g.add(p); part(p, vg2('propB')); return { g, p }; },
       yacht: () => { const g = G3(); part(g, vg2('yacht')); return { g }; },
+      sub: () => { const g = G3(), tu = []; part(g, vg2('sub')); for (const p of SUBT) { const t = G3(); t.position.set(p[0], p[1], p[2]); g.add(t); part(t, vg2('subTur')); tu.push(t); }
+        const sh = new THREE.Mesh(X.subSG || (X.subSG = new THREE.SphereGeometry(1, 28, 18)), new THREE.MeshBasicMaterial({ color: '#5fd0ff', transparent: true, opacity: .12, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false })); sh.scale.set(26, 22, 168); sh.position.y = 4; g.add(sh);
+        const core = new THREE.Mesh(B1, Mm.redG); core.scale.setScalar(4); g.add(core); return { g, tu, sh, core }; },
       armor: () => { const g = G3(), t = G3(), b = G3(); part(g, VG.armor); t.position.set(0, 2.45, .3); g.add(t); part(t, VG.boatTur); b.position.set(0, .5, 0); t.add(b); part(b, VG.boatGun); return { g, t, b }; },
       guy: col => { const g = G3(); if (!guys.has(col)) guys.set(col, guyGeo(col)); part(g, guys.get(col)); return { g }; },
     };
@@ -1073,6 +1087,8 @@
       if (m.wreck) { X.scene.remove(m.g); if (m.fly) X.scene.remove(m.fly.o); m.g.traverse(o => { if (o.isMesh && o.userData.own) o.geometry.dispose(); }); X.vm.delete(v.id); continue; }
       m.g.visible = true; m.g.position.set(v.x, v.y, v.z); m.g.rotation.set(v.pitch, v.yaw, v.roll);
       if (m.t) { m.t.rotation.y = v.tur - v.yaw; m.b.rotation.x = v.tp - (v.k === 'tank' ? v.pitch * Math.cos(v.tur - v.yaw) : 0); if (v.k === 'tank') { m.b.position.z = m.bz + Math.max(0, v.rec || 0) * .5; m.b.scale.z = (v.pG || 0) >= 1 ? .4 : 1; } }
+      if (m.sh) { const s0 = v.sh === undefined ? SUBSH : v.sh; m.sh.visible = s0 > 0; m.sh.material.opacity = .06 + .1 * (s0 / SUBSH) + Math.max(0, v.shF || 0) * .6; if (v.core) m.core.position.set(v.core[0], v.core[1], v.core[2]); m.core.scale.setScalar(3.6 + Math.sin(X.t * 6) * .4);
+        m.tu.forEach((t, i) => { const dead = v.turs ? v.turs[i].hp <= 0 : ((v.tm || 0) >> i) & 1; t.visible = !dead; if (v.turs) t.rotation.y = v.turs[i].ay - v.yaw; }); }
       if (m.r && !m.rOff) { m.r.rotation.y = v.rot; if (m.r2) m.r2.rotation.y = -v.rot; } if (m.p && !m.pOff) m.p.rotation.z = v.rot * 1.7; if (m.tr && !m.trOff) m.tr.rotation.x = v.rot * 1.3;
       partsOff(v, m);
       if (m.f) { const k = v.air ? cl((v.sp - 28) / 40, .3, 1.2) : v.sp / 40; for (let q = 0; q < m.f.length; q++) { m.f[q].scale.set(1, 1, (q % 2 ? 1.7 : 2.4) * k * (.9 + Math.random() * .2)); m.f[q].visible = k > .05; } }
