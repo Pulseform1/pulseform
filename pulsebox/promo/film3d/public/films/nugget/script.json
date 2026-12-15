@@ -1,0 +1,236 @@
+{
+ "title": "NUGGET",
+ "look": "clean",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.75,
+   "rate": 3.6
+  }
+ },
+ "duck": {
+  "music": 0.45,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "tail": 0.6,
+ "lead": 0.9,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Deep in the snowy mountains lives Nugget, a chicken with one dream.",
+   "shot": "hook",
+   "cap": "Deep in the snowy mountains lives Nugget, a chicken with one dream.",
+   "gap": 0,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "Space.",
+   "shot": "hook",
+   "cap": "Space.",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "This is Cluck Launch. Day one.",
+   "shot": "title",
+   "cap": "This is Cluck Launch. Day one.",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "Her sled is her belly. Her wings do not fly.",
+   "shot": "gear",
+   "cap": "Her sled is her belly. Her wings do not fly.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "She slides... she leaps...",
+   "shot": "slide",
+   "cap": "She slides... she leaps...",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "Nature... is cruel.",
+   "shot": "cruel",
+   "cap": "Nature... is cruel.",
+   "gap": 1.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "But every flight earns coins. And coins buy gear.",
+   "shot": "coins",
+   "cap": "But every flight earns coins. And coins buy gear.",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "A taller ramp. A lunch tray. Cardboard wings, held on with tape.",
+   "shot": "shop",
+   "cap": "A taller ramp. A lunch tray. Cardboard wings, held on with tape.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "And her first rocket: a soda bottle.",
+   "shot": "soda",
+   "cap": "And her first rocket: a soda bottle.",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Day after day, she flew higher.",
+   "shot": "higher",
+   "cap": "Day after day, she flew higher.",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Cloud Land.",
+   "shot": "clouds",
+   "cap": "Cloud Land.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "The Sunset Sky. Then... a bird.",
+   "shot": "sunset",
+   "cap": "The Sunset Sky. Then... a bird.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "Nature... is still cruel.",
+   "shot": "cruel2",
+   "cap": "Nature... is still cruel.",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "Then came the Mega Rocket. Big enough for space. Almost.",
+   "shot": "mega",
+   "cap": "Then came the Mega Rocket. Big enough for space. Almost.",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "Somewhere, a human child holds the space bar.",
+   "shot": "kid",
+   "cap": "Somewhere, a human child holds the space bar.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "The edge of space... and at four thousand metres...",
+   "shot": "ascent",
+   "cap": "The edge of space... and at 4,000 metres...",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "Space.",
+   "shot": "space",
+   "cap": "Space.",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s16",
+   "who": "N",
+   "text": "Next stop: the Moon.",
+   "shot": "moon",
+   "cap": "Next stop: the Moon.",
+   "gap": 1.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s17",
+   "who": "N",
+   "text": "Nature... is nervous.",
+   "shot": "moon",
+   "cap": "Nature... is nervous.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Cluck Launch is free on Pulsebox.",
+   "shot": "cta",
+   "cap": "Cluck Launch is free on Pulsebox.",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Box dot pulseform dot org. Play it on a computer.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  }
+ ]
+}

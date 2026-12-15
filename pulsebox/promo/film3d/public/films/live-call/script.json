@@ -1,0 +1,264 @@
+{
+ "title": "LIVE CALL",
+ "look": "clean",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.75,
+   "rate": 3.6
+  }
+ },
+ "duck": {
+  "music": 0.45,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "tail": 0.6,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "We are live from the living room, and this is history!",
+   "shot": "hook",
+   "cap": "We are live from the living room, and this is history!",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.361
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "The Living Room World Championship. Loser does the dishes.",
+   "shot": "hook",
+   "cap": "The Living Room World Championship. Loser does the dishes.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.533
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "Tonight's event: Shopping Cart Derby. Time Trial. Cereal Aisle.",
+   "shot": "event",
+   "cap": "Tonight's event: Shopping Cart Derby. Time Trial. Cereal Aisle.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.56
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "First up: Wes. Dad. Extremely confident.",
+   "shot": "wes",
+   "cap": "First up: Wes. Dad. Extremely confident.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.062
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "He boosts right on green. Rocket start!",
+   "shot": "dadrun",
+   "cap": "He boosts right on green. Rocket start!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.679
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "Fifty-six point three one! Dad is dancing!",
+   "shot": "dadtime",
+   "cap": "Fifty-six point three one! Dad is dancing!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.739
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "And now, Nora. Mom. She has never played a video game.",
+   "shot": "nora",
+   "cap": "And now, Nora. Mom. She has never played a video game.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.189
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "Games played: zero. Confidence: enormous.",
+   "shot": "tape",
+   "cap": "Games played: zero. Confidence: enormous.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.355
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "In Time Trial, she races his best run, as a ghost!",
+   "shot": "ghost",
+   "cap": "In Time Trial, she races his best run, as a ghost!",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.693
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Oh no, she boosted too early! The wheels are spinning!",
+   "shot": "early",
+   "cap": "Oh no, she boosted too early! The wheels are spinning!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Dad is already celebrating.",
+   "shot": "couch",
+   "cap": "Dad is already celebrating.",
+   "gap": 0.08,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "But wait! She grabs the fizz! Power slide into the bend!",
+   "shot": "fizz",
+   "cap": "But wait! She grabs the fizz! Power slide into the bend!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "Close call! Close call!",
+   "shot": "close",
+   "cap": "Close call! Close call!",
+   "gap": 0.08,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "Let's see that again. Inches from the cans. Inches!",
+   "shot": "replay",
+   "cap": "Let's see that again. Inches from the cans. Inches!",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "Final lap! She's level with the ghost!",
+   "shot": "final",
+   "cap": "Final lap! She's level with the ghost!",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "One boost left... she's going for it!",
+   "shot": "slowmo",
+   "cap": "One boost left... she's going for it!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "Fifty-six point one nine! She beats him!",
+   "shot": "finish",
+   "cap": "Fifty-six point one nine! She beats him!",
+   "gap": 0.08,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s15b",
+   "who": "N",
+   "text": "And a bronze medal! Unbelievable scenes!",
+   "shot": "finish",
+   "cap": "And a bronze medal! Unbelievable scenes!",
+   "gap": 0.08,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s16",
+   "who": "N",
+   "text": "Dad takes the long walk to the sink.",
+   "shot": "walk",
+   "cap": "Dad takes the long walk to the sink.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s17",
+   "who": "N",
+   "text": "Tonight's dishes... one spoon.",
+   "shot": "spoon",
+   "cap": "Tonight's dishes... one spoon.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s18",
+   "who": "N",
+   "text": "He's washing it! He's drying it! What a night!",
+   "shot": "wash",
+   "cap": "He's washing it! He's drying it! What a night!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Shopping Cart Derby is free on Pulsebox.",
+   "shot": "cta",
+   "cap": "Shopping Cart Derby is free on Pulsebox.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Box dot pulseform dot org. Play it on a computer.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  }
+ ]
+}

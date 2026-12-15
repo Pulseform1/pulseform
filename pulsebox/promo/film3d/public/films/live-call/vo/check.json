@@ -1,0 +1,92 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 0.952,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 3.62,
+  "sim": 0.902,
+  "pesq": 4.23,
+  "heard": "we are lage from the living room and this is history"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 3.03,
+  "sim": 0.888,
+  "pesq": 4.2,
+  "heard": "the living room world championship loser does the dishes"
+ },
+ "s1": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.929,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 2.71,
+  "sim": 0.916,
+  "pesq": 3.87,
+  "heard": "to nights event shopping card derby time trial serial isle"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 0.984,
+  "extra": [],
+  "wp": 0.88,
+  "rate": 2.96,
+  "sim": 0.894,
+  "pesq": 4.04,
+  "heard": "first up west dad extremely confident"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 3.14,
+  "sim": 0.849,
+  "pesq": 3.86,
+  "heard": "he boosts right on green rocket start"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 3.83,
+  "sim": 0.889,
+  "pesq": 4.03,
+  "heard": "fifty six point three one dad is dancing"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 0.975,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 3.45,
+  "sim": 0.894,
+  "pesq": 3.82,
+  "heard": "and now nora mam she has never played a video game"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 1.88,
+  "sim": 0.906,
+  "pesq": 3.62,
+  "heard": "games played zero confidence enormous"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 3.4,
+  "sim": 0.914,
+  "pesq": 3.77,
+  "heard": "in time trial she races his best run as a ghost"
+ }
+}

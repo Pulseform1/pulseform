@@ -1,0 +1,276 @@
+{
+ "title": "THE DRAFT",
+ "look": "clean",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.75,
+   "rate": 3.6
+  }
+ },
+ "duck": {
+  "music": 0.45,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "tail": 0.6,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Nate broke his leg on day one.",
+   "shot": "hook",
+   "gap": 0,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "He watched the whole season from the bench.",
+   "shot": "bonk",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "At home, he opened Legend Maker on Pulsebox.",
+   "shot": "couch",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "Create a legend: Nate the Great. Number seven.",
+   "shot": "look",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "Mohawk. Obviously.",
+   "shot": "mohawk",
+   "cap": "Mohawk. Obviously.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "Hit spin. The reel lands on a pro.",
+   "shot": "spin",
+   "cap": "Hit SPIN. The reel lands on a pro.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "Draft one of his ratings.",
+   "shot": "slot",
+   "gap": 0.08,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "Shooting: ninety four!",
+   "shot": "shoot",
+   "cap": "Shooting: ninety-four!",
+   "gap": 0.08,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "Signature trait: Iron Man. Half the injuries.",
+   "shot": "trait",
+   "cap": "Signature trait: Iron Man. Half the injuries.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Gold card. Eighty three overall.",
+   "shot": "card",
+   "cap": "Gold card. Eighty-three overall.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Draft night: picked seventh. His real number!",
+   "shot": "draft",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "The game's season matched the real one: three straight losses.",
+   "shot": "mirror",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "His legend? Hurt anyway.",
+   "shot": "hurt",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "Rehab! Tap as fast as you can!",
+   "shot": "rehab",
+   "cap": "Rehab! Tap as fast as you can!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "Back to full strength. The real team won five straight.",
+   "shot": "rise",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "Finals night. The doorbell rang.",
+   "shot": "door",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "The whole team came to watch.",
+   "shot": "team",
+   "cap": "The whole team came to watch.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s16",
+   "who": "N",
+   "text": "Game seven. Dead center is Finals MVP...",
+   "shot": "bar",
+   "cap": "Game seven. Dead centre is Finals MVP...",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s17",
+   "who": "N",
+   "text": "Finals MVP!",
+   "shot": "mvp",
+   "cap": "Finals MVP!",
+   "gap": 0.05,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s18",
+   "who": "N",
+   "text": "A week later: cast off.",
+   "shot": "castoff",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s19",
+   "who": "N",
+   "text": "Real final. Four seconds. Coach sends in Nate.",
+   "shot": "final",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s20",
+   "who": "N",
+   "text": "Pull-up three at the buzzer...",
+   "shot": "shot",
+   "cap": "Pull-up three at the buzzer...",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s21",
+   "who": "N",
+   "text": "Dead center!",
+   "shot": "swish",
+   "cap": "Dead centre!",
+   "gap": 0.05,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s22",
+   "who": "N",
+   "text": "Oh, and the mohawk? Real.",
+   "shot": "reveal",
+   "cap": "Oh, and the mohawk? Real.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Legend Maker is free on Pulsebox.",
+   "shot": "cta",
+   "cap": "Legend Maker is free on Pulsebox.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Box dot pulseform dot org. Play it on a computer.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  }
+ ],
+ "master": {
+  "limit": -2
+ }
+}

@@ -133,9 +133,19 @@ export function makeFolk(spec, { res = 1, shadow = true, castScale = 1, wm = 1.3
     const leg = (side, ang) => {
       const hx = x0 + side * hipX, hy = hipY + 0.03;
       let fx, fy, kx, ky;
-      if (sit) { fx = hx + 0.26; fy = 0; kx = hx + 0.3; ky = hy + 0.02; }   // knees forward (to the right), shins down
+      const cst = p.cast && side === 1;   // (THE DRAFT) p.cast: a plaster cast on the near leg; p.castOut: sitting with that leg straight out on a stool
+      if (sit && cst && p.castOut) { kx = hx + 0.22; ky = hy + 0.025; fx = hx + 0.46; fy = hy + 0.0; }
+      else if (sit) { fx = hx + 0.26; fy = 0; kx = hx + 0.3; ky = hy + 0.02; }   // knees forward (to the right), shins down
       else { const L = hy; fx = hx + Math.sin(ang) * L * 0.9; fy = Math.max(0, hy - Math.cos(ang) * L * 1.0); kx = (hx + fx) / 2 + 0.03 + crouch * 0.12; ky = (hy + fy) / 2; }
       inkLine(g, [[hx, hy], [kx, ky], [fx, fy + 0.012]], legW);
+      if (cst) {   // knee to toes in white plaster (ink rim, a soft shade line, the friends' scribbles), the toes poking out
+        const ax = kx + (hx - kx) * 0.18, ay = ky + (hy - ky) * 0.18, bx = fx + (kx - fx) * 0.02, by = fy + 0.03 + (ky - fy) * 0.02;
+        inkLine(g, [[ax, ay], [bx, by]], 0.098); inkLine(g, [[ax, ay], [bx, by]], 0.074, "#fbf8f0");
+        g.save(); g.globalAlpha = 0.5; inkLine(g, [[ax + 0.012, ay - 0.022], [bx + 0.012, by - 0.022]], 0.016, "#d8d2c6"); g.restore();
+        const sc = p.castInk || ["#ff6a1a", "#2a6aff", "#e8343a", "#1f9a5a"], dx = bx - ax, dy = by - ay;
+        sc.forEach((c, i) => { const k = 0.22 + i * 0.17, x = ax + dx * k, y = ay + dy * k + (i % 2 ? 0.012 : -0.01); g.strokeStyle = c; g.lineWidth = 0.007; g.lineCap = "round"; g.beginPath(); g.moveTo(x - 0.022, y); g.quadraticCurveTo(x - 0.008, y + 0.016, x + 0.004, y - 0.004); g.quadraticCurveTo(x + 0.014, y - 0.016, x + 0.024, y + 0.006); g.stroke(); });
+        if (p.castOut && sit) { g.beginPath(); g.arc(bx + 0.045, by, 0.022, 0, TAU); g.fillStyle = HEAD; g.fill(); g.lineWidth = 0.01; g.strokeStyle = INK; g.stroke(); return; }
+      }
       // a little shoe: a short rounded stroke pointing forward
       inkLine(g, [[fx - 0.012, fy + 0.014], [fx + 0.05, fy + 0.012]], legW * 1.5);
     };
@@ -209,6 +219,10 @@ export function makeFolk(spec, { res = 1, shadow = true, castScale = 1, wm = 1.3
     if (S.hair === "curly") { g.fillStyle = S.hairC; g.beginPath(); g.rect(-hr * 1.2, hr * 0.42, hr * 2.4, hr); g.fill(); for (let i = 0; i < 9; i++) { const a = Math.PI * (0.06 + i * 0.11); g.beginPath(); g.arc(Math.cos(a) * hr * 0.88, Math.sin(a) * hr * 0.6 + hr * 0.12, hr * 0.24, 0, TAU); g.fill(); } }
     if (S.hair === "bangs" || S.hair === "pigtails" || S.hair === "bun" || S.hair === "long" || S.hair === "ponytail") { g.fillStyle = S.hairC; g.beginPath(); g.moveTo(-hr * 1.1, hr * 0.2); g.quadraticCurveTo(-hr * 0.5, hr * 0.62, 0, hr * 0.5); g.quadraticCurveTo(hr * 0.5, hr * 0.66, hr * 1.1, hr * 0.2); g.lineTo(hr * 1.1, hr * 1.2); g.lineTo(-hr * 1.1, hr * 1.2); g.closePath(); g.fill(); }
     g.restore();
+    if (S.hair === "mohawk" && !p.back) {   // (THE DRAFT) a tall spiky crest straight up the middle, the sides shaved
+      g.fillStyle = S.hairC; g.strokeStyle = INK; g.lineWidth = lw * 0.8; g.beginPath(); g.moveTo(-hr * 0.24, hr * 0.8);
+      [[-0.3, 1.32], [-0.14, 1.12], [-0.12, 1.5], [0.0, 1.2], [0.06, 1.62], [0.13, 1.22], [0.3, 1.48], [0.22, 1.08], [0.36, 1.22]].forEach(([x, y]) => g.lineTo(hr * x, hr * y));
+      g.lineTo(hr * 0.26, hr * 0.8); g.closePath(); g.fill(); g.stroke(); }
     if (S.hair === "curly") { g.fillStyle = S.hairC; g.strokeStyle = INK; g.lineWidth = lw * 0.8; for (let i = 0; i < 9; i++) { const a = Math.PI * (0.08 + i * 0.105); g.beginPath(); g.arc(Math.cos(a) * hr * 0.98, Math.sin(a) * hr * 0.98, hr * 0.2, a - 1.5, a + 1.5); g.fill(); g.stroke(); } }
     if (S.hair === "spiky") { g.fillStyle = S.hairC; g.strokeStyle = INK; g.lineWidth = lw * 0.8; g.beginPath(); for (let i = 0; i <= 8; i++) { const a = Math.PI * (0.86 - i * 0.09), r = i % 2 ? 1.24 : 0.96; const x = Math.cos(a) * hr * r, y = Math.sin(a) * hr * r + hr * 0.04; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.fill(); g.stroke(); }
     if (p.back) {   // seen from behind: the hair (or a plain head) and no face
