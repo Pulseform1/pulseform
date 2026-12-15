@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Road to the NBA</title>
+<meta name="description" content="Every legend starts somewhere. A 3D basketball game in your browser.">
+<link rel="stylesheet" href="/src/ui/style.css">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/examples/jsm/":"/node_modules/three/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="app" tabindex="-1">
+  <canvas id="c" aria-label="Basketball court"></canvas>
+  <div id="hud" class="hidden"></div>
+  <div id="menu"></div>
+</div>
+<div id="loading"><div><div class="logo">Road to <span style="color:#ff6a1f">the NBA</span></div><div class="bar"><i></i></div></div></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

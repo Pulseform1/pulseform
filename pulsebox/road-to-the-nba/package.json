@@ -1,0 +1,18 @@
+{
+  "name": "road-to-the-nba",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Road to the NBA: a browser 3D basketball game (Phase 1: core basketball)",
+  "scripts": {
+    "dev": "node tools/dev.mjs",
+    "build": "node ../tools/build-road-to-the-nba.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

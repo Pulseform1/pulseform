@@ -1,0 +1,293 @@
+// Game orchestrator: menus <-> matches, the fixed-step loop, human input -> intent, events -> audio/HUD/crowd.
+import { createMatch, stepMatch, DT, byId, attackSide, boxScore, hoopFor } from './sim/match.js';
+import { TEAMS, teamById, makeRoster, pickLineup } from './data/teams.js';
+import { RULESETS } from './data/rulesets.js';
+import { courtById } from './data/courts.js';
+import { GameRenderer } from './render/renderer.js';
+import { GameAudio } from './audio/audio.js';
+import { Input } from './input/input.js';
+import { Hud, periodLabel } from './ui/hud.js';
+import { Menus } from './ui/menus.js';
+import { loadSave, writeSave } from './save/save.js';
+import { commentaryFor, ordinal } from './sim/commentary.js';
+import { letter } from './sim/grade.js';
+
+export class Game {
+  constructor(dom) {
+    this.dom = dom;
+    this.save = loadSave();
+    this.input = new Input(this.save.bindings);
+    this.audio = new GameAudio(this.save.settings.volume);
+    this.renderer = new GameRenderer(dom.canvas, this.save.settings);
+    this.renderer.rig.setMode(this.save.settings.camera); this.renderer.rig.smooth = this.save.settings.cameraSmooth;
+    this.hud = new Hud(dom.hud);
+    this.menus = new Menus(dom.menu, this);
+    this.state = 'menu'; this.match = null; this.acc = 0; this.last = performance.now();
+    this.hype = [0.2, 0.2]; this.wave = 0;
+    window.addEventListener('resize', () => this.renderer.resize());
+    document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'playing') this.pause(); });
+    window.addEventListener('beforeunload', e => { if (this.state === 'playing' || this.state === 'paused') { e.preventDefault(); e.returnValue = ''; } });
+    const unlock = () => { this.audio.unlock(); if (this.state === 'menu') this.audio.music(true); };
+    window.addEventListener('pointerdown', unlock); window.addEventListener('keydown', unlock);
+    this.hud.show(false);
+    this.menus.main();
+    this.idleVenue();
+    requestAnimationFrame(t => this.frame(t));
+  }
+  persist() { writeSave(this.save); }
+  // a quiet court behind the menu while nothing is being played
+  idleVenue() {
+    const c = courtById('harbor-arena');
+    this.renderer.loadVenue(c, RULESETS.pro, teamById('harbor'), teamById('ironvale'));
+    this.renderer.rig.cinematic(true);
+    this.menuMatch = { time: 0, ball: { pos: { x: 0, y: 0.12, z: 0 }, vel: { x: 0, y: 0, z: 0 }, netKick: [0, 0], holder: null, inFlight: false }, players: [], teams: [], phase: 'menu' };
+  }
+  applyGraphics() {
+    const s = this.save.settings;
+    this.renderer.setQuality(s.quality, s.dynamicResolution);
+    // rebuild the current venue so the crowd/shadows match the new preset
+    if (this.match && this.matchCfg) this.renderer.loadVenue(this.matchCfg.court, this.match.rules, this.match.teams[0].info, this.match.teams[1].info, { practice: this.matchCfg.kind === 'practice' });
+    else this.idleVenue();
+  }
+  toggleFullscreen() {
+    const el = this.dom.app;
+    if (!document.fullscreenElement) {
+      (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el)?.then?.(() => { try { navigator.keyboard?.lock?.(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'KeyQ', 'KeyR', 'Tab', 'Space']); } catch (e) {} }).catch(() => {});
+    } else (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
+  }
+
+  // ---------- starting games ----------
+  startQuick(q) {
+    const t0 = teamById(q.team), t1 = teamById(q.opp);
+    const r0 = makeRoster(t0, 8), r1 = makeRoster(t1, 8);
+    const l0 = pickLineup(r0, q.size), l1 = pickLineup(r1, q.size);
+    const bench = (r, l) => r.filter(p => !l.includes(p));
+    this.matchCfg = {
+      kind: 'quick', q, court: courtById(q.court),
+      opts: { mode: 'quick', rules: RULESETS[q.rules], periodMinutes: q.minutes, difficulty: q.difficulty, userTeam: 0, autoSwitch: this.save.settings.autoSwitch,
+        teams: [{ team: t0, lineup: l0, bench: bench(r0, l0) }, { team: t1, lineup: l1, bench: bench(r1, l1) }] },
+    };
+    this.begin(true);
+  }
+  startPractice(st) {
+    const t = teamById(st.team), ro = makeRoster(t, 5);
+    const me = ro[st.player], reb = ro[(st.player + 4) % 5];
+    const ghost = TEAMS.find(x => x.id !== t.id);
+    this.matchCfg = {
+      kind: 'practice', st, court: courtById(st.court),
+      opts: { mode: 'practice', rules: { ...RULESETS.pro, shotClock: 0 }, periodMinutes: 999, difficulty: 'pro', userTeam: 0, autoSwitch: false, userPlayerId: me.id,
+        teams: [{ team: t, lineup: [me, reb] }, { team: ghost, lineup: [] }] },
+    };
+    this.begin(false);
+  }
+  begin(intro) {
+    const cfg = this.matchCfg;
+    this.audio.unlock(); this.audio.music(false);
+    this.match = createMatch({ ...cfg.opts, seed: (Math.random() * 1e9) | 0 });
+    this.match.attackSideFn = t => attackSide(this.match, t);
+    this.renderer.loadVenue(cfg.court, this.match.rules, this.match.teams[0].info, this.match.teams[1].info, { practice: cfg.kind === 'practice' });
+    this.renderer.rig.cinematic(intro);
+    this.renderer.rig.setMode(this.save.settings.camera);
+    this.menus.close();
+    this.hud.setup(this.match, this.save.settings, this.save.bindings, cfg.kind === 'practice');
+    this.hud.show(true);
+    this.hype = [0.25, 0.2]; this.finalShown = false; this.statsSaved = false;
+    this.input.playing = true; this.input.clearPressed();
+    this.dom.app.focus();
+    if (intro) {
+      this.state = 'intro'; this.introT = 0;
+      const m = this.match, lineup = t => m.players.filter(p => p.team === t).map(p => `<div>#${p.info.number} ${p.info.name} <span style="color:#ffffff90">${p.info.position} · ${p.info.ovr}</span></div>`).join('');
+      this.hud.center(`<div class="h">${m.teams[0].info.abbr} <span style="color:#ffffff80">vs</span> ${m.teams[1].info.abbr}</div>
+        <div class="s">${cfg.court.name} · ${m.rules.name} rules · ${m.diff.label}</div>
+        <div class="lineups"><div><h4 style="color:${m.teams[0].info.primary}">${m.teams[0].info.city} ${m.teams[0].info.name}</h4>${lineup(0)}</div><div><h4 style="color:${m.teams[1].info.primary}">${m.teams[1].info.city} ${m.teams[1].info.name}</h4>${lineup(1)}</div></div>
+        <div class="skip">Starting lineups · press Space to skip</div>`);
+      this.audio.setCrowd(0.5); this.audio.play('cheer', { level: 0.6 });
+    } else {
+      this.state = 'playing';
+      this.audio.setCrowd(0.05);
+      this.hud.ticker('Practice gym: shoot, dribble and finish. Your rebounder passes it back.');
+    }
+  }
+  restart() { this.begin(this.matchCfg.kind !== 'practice'); }
+  pause() { if (this.state !== 'playing') return; this.state = 'paused'; this.input.playing = false; this.audio.setCrowd(0, false); this.menus.pause(); }
+  resume() { this.menus.close(); this.state = 'playing'; this.input.playing = true; this.input.clearPressed(); this.last = performance.now(); this.dom.app.focus(); this.audio.setCrowd(this.crowdLevel || 0.3); }
+  quitToMenu() {
+    this.saveRecords();
+    this.state = 'menu'; this.input.playing = false; this.match = null; this.matchCfg = null;
+    this.hud.show(false); this.hud.center(null); this.audio.setCrowd(0, false); this.audio.music(true);
+    this.idleVenue();
+    this.menus.main();
+  }
+  box(t) { return boxScore(this.match, t); }
+
+  // ---------- the loop ----------
+  frame(now) {
+    requestAnimationFrame(t => this.frame(t));
+    let dt = Math.min(0.1, (now - this.last) / 1000); this.last = now;
+    this.input.pollGamepad();
+    const m = this.match;
+    if (this.state === 'menu' || !m) {
+      this.renderer.render(this.menuMatch, dt, { hype0: 0.15, hype1: 0.15, side: 1 });
+      this.input.clearPressed();
+      return;
+    }
+    if (this.input.consume('pause') && (this.state === 'playing')) { this.pause(); }
+    if (this.state === 'intro') {
+      this.introT += dt;
+      if (this.input.consume('shoot') || this.introT > 6) { this.state = 'playing'; this.hud.center(null); this.renderer.rig.cinematic(false); this.input.clearPressed(); }
+    }
+    if (this.state === 'playing') {
+      if (this.input.consume('camera')) this.hud.ticker(`Camera: ${this.renderer.rig.cycle()}`);
+      if (this.input.consume('help')) { this.save.settings.hints = !this.save.settings.hints; this.hud.el.hint.classList.toggle('hidden', !this.save.settings.hints); this.hud.lastHint = ''; this.persist(); }
+      if (this.input.consume('switch')) this.switchPlayer();
+      this.applyUserIntent(true);
+      this.acc += dt;
+      let first = true;
+      while (this.acc >= DT) {
+        if (!first) this.applyUserIntent(false);
+        stepMatch(m, DT); this.acc -= DT; first = false;
+        this.handleEvents(m);
+      }
+    }
+    this.updateAtmosphere(dt);
+    const u = byId(m, m.userId);
+    const st = {
+      hype0: this.hype[0], hype1: this.hype[1], wave: this.wave > 0, side: u ? attackSide(m, u.team) : 1,
+      board: m.mode === 'practice' ? null : { a0: m.teams[0].info.abbr, a1: m.teams[1].info.abbr, s0: m.teams[0].score, s1: m.teams[1].score, clock: fmt(m.clock), shot: m.rules.shotClock ? String(Math.ceil(m.shotClock)) : '', period: periodLabel(m), f0: m.teams[0].fouls, f1: m.teams[1].fouls },
+    };
+    this.renderer.render(m, this.state === 'paused' ? 0 : dt, st);
+    this.hud.update(m, this.renderer, this.renderer.fps);
+    this.input.clearPressed(); // presses not used this frame (e.g. movement keys) don't linger
+  }
+
+  // keyboard/gamepad -> the controlled player's intent (camera-relative movement)
+  applyUserIntent(edges) {
+    const m = this.match, p = byId(m, m.userId); if (!p) return;
+    const I = this.input, it = p.intent;
+    let ix = (I.isAny('right') ? 1 : 0) - (I.isAny('left') ? 1 : 0) + I.pad.lx;
+    let iy = (I.isAny('up') ? 1 : 0) - (I.isAny('down') ? 1 : 0) - I.pad.ly;
+    const l = Math.hypot(ix, iy); if (l > 1) { ix /= l; iy /= l; }
+    const B = this.renderer.rig.basis();
+    it.mx = B.rx * ix + B.fx * iy; it.mz = B.rz * ix + B.fz * iy;
+    it.sprint = I.isAny('sprint'); it.stance = I.isAny('stance');
+    const hasBall = m.ball.holder === p.id;
+    const shooting = p.action?.type === 'shoot' && !p.action.released;
+    it.shoot = (hasBall || shooting) && I.isAny('shoot');
+    if (!edges) return;
+    if (I.consume('shoot') && !hasBall && !shooting) it.jump = true;
+    if (I.consume('pass')) { if (hasBall) it.pass = true; else it.callPass = true; }
+    if (I.consume('lob')) { if (hasBall) it.lob = true; }
+    if (I.consume('cross')) it.move = 'cross';
+    if (I.consume('spin')) it.move = 'spin';
+    if (I.consume('move')) { if (hasBall) it.move = 'auto'; }
+    if (I.consume('steal')) it.steal = true;
+  }
+  switchPlayer() {
+    const m = this.match; if (m.mode === 'practice') return;
+    const mine = m.players.filter(p => p.team === m.userTeam && p.id !== m.userId);
+    if (!mine.length || m.ball.holder && byId(m, m.ball.holder)?.team === m.userTeam) return;
+    const b = m.ball.pos;
+    mine.sort((a, c) => Math.hypot(a.x - b.x, a.z - b.z) - Math.hypot(c.x - b.x, c.z - b.z));
+    m.userId = mine[0].id;
+  }
+
+  // ---------- events -> sound, HUD, crowd, commentary ----------
+  handleEvents(m) {
+    const A = this.audio, H = this.hud, name = id => byId(m, id)?.info.name || (m.subs || []).find(s => s.out.id === id)?.out.info.name || '';
+    const userTeam = m.userTeam;
+    for (const e of m.events) {
+      switch (e.type) {
+        case 'dribble': A.play('dribble', { gain: 0.8 }); break;
+        case 'bounce': A.play('bounce', { speed: e.speed }); break;
+        case 'rim': A.play('rim', { speed: e.speed }); break;
+        case 'board': A.play('board', { speed: e.speed }); break;
+        case 'squeak': if (Math.random() < 0.55) A.play('squeak'); break;
+        case 'whistle': A.play('whistle', { soft: e.soft }); break;
+        case 'buzzer': A.play('buzzer'); break;
+        case 'land': break;
+        case 'score': {
+          A.play(e.swish ? 'swish' : 'net');
+          const big = e.pts === 3 || e.shotType === 'dunk' || e.buzzer;
+          this.bump(e.team, big ? 0.45 : e.pts === 1 ? 0.08 : 0.22);
+          if (m.mode !== 'practice') A.play('cheer', { level: (e.team === 0 ? 0.55 : 0.3) + (big ? 0.35 : 0) });
+          if (e.shotType === 'dunk') this.renderer.rig.shake = 0.6;
+          if (e.team === userTeam && e.id === m.userId && e.pts > 1) H.toast(e.shotType === 'dunk' ? 'Slam!' : e.pts === 3 ? '+3' : '+2', e.andOne ? 'And one!' : e.assist ? `Assist: ${name(e.assist)}` : '', '#ffd23f');
+          if (e.buzzer) H.toast('Buzzer beater!', name(e.id), '#ff6a1f');
+          if (e.id === m.userId && e.shotType === 'dunk') this.firstDunk();
+          break;
+        }
+        case 'miss': if (m.mode !== 'practice' && e.shotType !== 'freethrow' && Math.random() < 0.5) A.play('oohs', { gain: 0.6 }); if (e.shotType === 'freethrow' && m.ph?.shooter && byId(m, m.ph.shooter)?.team !== 0) A.play('cheer', { level: 0.3 }); break;
+        case 'shotRelease':
+          if (e.user && e.shotType !== 'dunk') {
+            const col = e.timing === 'perfect' ? '#36f28a' : e.timing.startsWith('slight') ? '#ffd23f' : '#ff4d5e';
+            H.toast(e.timingLabel, [e.contest, `${Math.round(e.chance * 100)}% shot`].filter(Boolean).join(' · '), col);
+            if (e.timing === 'perfect') A.play('meterPerfect');
+          }
+          break;
+        case 'block': A.play('cheer', { level: 0.7 }); this.bump(byId(m, e.id)?.team ?? 0, 0.35); if (byId(m, e.id)?.team === userTeam) H.toast('Blocked!', name(e.id), '#5ee0ff'); break;
+        case 'steal': this.bump(byId(m, e.id)?.team ?? 0, 0.2); if (byId(m, e.id)?.team === userTeam) H.pop(`Steal: ${name(e.id)}`, true); else if (e.victim === m.userId) H.pop('Turnover', false); break;
+        case 'beatDefender': if (e.big) { A.play('oohs'); this.bump(byId(m, e.id)?.team ?? 0, 0.3); if (byId(m, e.id)?.team === userTeam) H.toast('Ankle breaker!', e.label, '#ff6a1f'); } break;
+        case 'foul': H.toast(e.label, `${name(e.id)} · ${e.pf} PF`, '#ff9a4a'); break;
+        case 'violation': H.toast(e.label, '', '#ff9a4a'); break;
+        case 'foulOut': H.ticker(`${name(e.id)} fouled out.`, 'alert'); break;
+        case 'ftReady': if (e.user) H.ticker(`Free throw ${e.n} of ${e.total}: hold ${'Space'}, release at the top of the meter.`); break;
+        case 'grade': if (e.changed) { H.gradePulse(); } { const labels = { assist: 'Assist', steal: 'Steal', block: 'Block', charge: 'Took a charge', reb: 'Rebound', oreb: 'Offensive rebound', makeGood: 'Good shot', makeBad: 'Tough shot made', missGood: 'Good look', missBad: 'Bad shot', turnover: 'Turnover', foul: 'Foul' }; if (labels[e.kind]) H.pop(`${labels[e.kind]} ${e.d > 0 ? '+' : ''}${e.d}`, e.d > 0); } break;
+        case 'periodEnd': H.center(`<div class="h">End of ${e.ot ? 'regulation' : m.rules.periods === 2 ? ordinal(e.period) + ' half' : 'Q' + e.period}</div><div class="s">${m.teams[0].info.abbr} ${m.teams[0].score} – ${m.teams[1].score} ${m.teams[1].info.abbr}${e.ot ? ' · Overtime next' : ''}</div>`); setTimeout(() => this.match === m && m.phase !== 'final' && H.center(null), 3800); break;
+        case 'final': this.onFinal(m); break;
+        case 'commentary': H.ticker(e.text, e.tone); break;
+        case 'substitution': H.ticker(`Substitution: ${name(e.in)} in.`); break;
+        case 'pass': break;
+      }
+      const c = commentaryFor(m, e, name);
+      if (c) H.ticker(c.text, c.tone);
+    }
+    m.events.length = 0;
+  }
+  bump(team, amt) { this.hype[team === 0 ? 0 : 1] = Math.min(1, this.hype[team === 0 ? 0 : 1] + amt); }
+  updateAtmosphere(dt) {
+    const m = this.match; if (!m || m.mode === 'practice') { this.hype = [0.05, 0.05]; return; }
+    const close = Math.abs(m.teams[0].score - m.teams[1].score) <= 5 && m.period >= m.rules.periods && m.clock < 120;
+    const base = close ? 0.45 : 0.18;
+    for (let i = 0; i < 2; i++) this.hype[i] += (base * (i === 0 ? 1 : 0.7) - this.hype[i]) * (1 - Math.exp(-dt * 0.5));
+    // the crowd starts a wave now and then when the home team is comfortably ahead
+    this.wave = Math.max(0, this.wave - dt);
+    if (m.phase === 'live' && this.wave <= 0 && m.teams[0].score - m.teams[1].score >= 10 && Math.random() < dt / 60) this.wave = 12;
+    this.crowdLevel = Math.max(this.hype[0], this.hype[1] * 0.8);
+    if (this.state === 'playing') this.audio.setCrowd(this.crowdLevel);
+  }
+  firstDunk() {
+    const r = this.save.records; if (r.firstDunk) return;
+    r.firstDunk = true; this.persist();
+    setTimeout(() => this.hud.toast('First dunk!', 'A career milestone. Every legend starts somewhere.', '#ff6a1f'), 1200);
+  }
+  onFinal(m) {
+    if (this.finalShown) return; this.finalShown = true;
+    this.audio.play('buzzer'); this.audio.play('cheer', { level: 1 });
+    this.hype[m.winner] = 1;
+    const summary = this.saveRecords();
+    this.hud.center(`<div class="h">Final</div><div class="s">${m.teams[0].info.abbr} ${m.teams[0].score} – ${m.teams[1].score} ${m.teams[1].info.abbr}</div>`);
+    setTimeout(() => { if (this.match !== m) return; this.hud.center(null); this.state = 'final'; this.input.playing = false; this.menus.final(summary); }, 3500);
+  }
+  saveRecords() {
+    const m = this.match; if (!m || this.statsSaved) return null;
+    const r = this.save.records;
+    if (m.mode === 'practice') {
+      if (m.practice.attempts) { r.practice.makes += m.practice.makes; r.practice.attempts += m.practice.attempts; r.practice.bestStreak = Math.max(r.practice.bestStreak, m.practice.best); }
+      this.statsSaved = true; this.persist(); return null;
+    }
+    if (m.phase !== 'final') return null; // unfinished games don't count
+    this.statsSaved = true;
+    const all = [...boxScore(m, 0), ...boxScore(m, 1)];
+    const gs = p => p.pts + 0.4 * p.fgm - 0.7 * p.fga - 0.4 * (p.fta - p.ftm) + 0.7 * p.oreb + 0.3 * (p.reb - p.oreb) + p.stl + 0.7 * p.ast + 0.7 * p.blk - 0.4 * p.pf - p.tov;
+    const potg = all.sort((a, b) => gs(b) - gs(a))[0];
+    const mine = boxScore(m, m.userTeam).reduce((a, p) => Math.max(a, p.pts), 0);
+    r.games++; if (m.winner === m.userTeam) r.wins++; else r.losses++;
+    let recordNote = '';
+    if (mine > r.bestPoints) { r.bestPoints = mine; recordNote = `New personal record: ${mine} points by one player on your team.`; }
+    const g = letter(m.grade.score), order = ['F', 'D-', 'D', 'D+', 'C-', 'C', 'C+', 'B-', 'B', 'B+', 'A-', 'A', 'A+'];
+    if (!r.bestGrade || order.indexOf(g) > order.indexOf(r.bestGrade)) r.bestGrade = g;
+    this.persist();
+    return { potg, recordNote };
+  }
+}
+const fmt = s => !isFinite(s) ? '' : s < 60 ? s.toFixed(1) : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
