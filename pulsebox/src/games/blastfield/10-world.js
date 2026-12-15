@@ -27,7 +27,7 @@
     { n: 'scorched', soft: .6, hp: 8, ter: 1, col: '#3d342c' }];
   const TER = MAT.map(m => !!(m && m.ter));
   let W = null, HM = null, LM = null, worldSeed = 0, worldEdits = 0, worldMap = 'rust';
-  const MAPS = { rust: { n: 'Rustbay', d: 'A harbour town on an island' }, frost: { n: 'Frostpine', d: 'A snowy lumber valley and a frozen lake' }, sun: { n: 'Sunstone Quarry', d: 'A desert mine, a canyon and a frontier town' } };
+  const MAPS = { rust: { n: 'Rustbay', d: 'A harbour town on an island' }, frost: { n: 'Frostpine', d: 'A snowy lumber valley and a frozen lake' }, sun: { n: 'Sunstone Quarry', d: 'A desert mine, a canyon and a frontier town' }, forts: { n: 'Twin Forts', d: 'Two forts across a river: the Base Battle map' } };
   const dmg = new Map(), dirty = new Set();
   const I = (x, y, z) => x + NX * (z + NZ * y);
   const getB = (x, y, z) => (x < 0 || y < 0 || z < 0 || x >= NX || y >= NY || z >= NZ) ? 0 : W[x + NX * (z + NZ * y)];
@@ -210,6 +210,7 @@
     dmg.clear(); dirty.clear(); SUB.clear(); SUBC.clear(); worldSeed = seed; worldEdits = 0;
     const R = mulberry(seed), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), G = 8;
     LM = { pads: [], tg: {}, spawn: [128, G * BS, 196, 0] }; worldMap = MAPS[map] ? map : 'rust';
+    LM.fort = {}; if (worldMap === 'forts') { genForts(); return; }
     if (worldMap !== 'rust') { genAlt(); return; }
     const road = (x, z) => (x >= 176 && x < 344 && z >= 212 && z < 388 && ((x - 176) % 40 < 8 || (z - 212) % 40 < 8)) || (x >= 256 && x < 264 && z >= 380 && z < 436) || (z >= 292 && z < 300 && x >= 112 && x < 396) || (x >= 100 && x < 114 && z >= 180 && z < 384) || (z >= 292 && z < 300 && x >= 444 && x < 480);
     for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) {
@@ -409,6 +410,64 @@
         }
         for (let q = 0; q < 900; q++) { const x = ri(80, NX - 80), z = ri(80, NZ - 80); if (inOld(x, z)) continue; const h = col(x, z); if (frost ? (h >= G && h <= G + 6) : h === 24) { if (frost) pine(x, z); else if (q % 3 === 0) cactus(x, z); } }
       }
+    }
+    /* ----- Twin Forts, the Base Battle map: an island with a walled fort at each end, each with a core to defend, vehicle
+       bays and an airstrip behind; between them open fields, trenches and tank traps, a ruined village on both banks
+       of a river, three bridges over it, and woods on the flanks for cover ----- */
+    function genForts() {
+      const tg = (id, x0, y0, z0, x1, y1, z1) => { (LM.tg[id] = LM.tg[id] || []).push([x0, y0, z0, x1, y1, z1]); };
+      const vn = (x, z, f, s) => vnoise(x / f, z / f, seed + s), RX0 = 300, RX1 = 340, FA = [80, 240], FB = [520, 240], FS = 60;
+      const col = (x, z) => HM[x + z * NX];
+      for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) {
+        const wob = (vn(x, z, 40, 1) - .5) * .12, e = (1 - Math.sqrt(((x - 330) / 330) ** 2 + ((z - 270) / 190) ** 2) + wob) * 150;
+        let h = e >= 10 ? G : e >= 0 ? Math.floor(2 + e / 10 * 6) : Math.max(1, Math.floor(2 + e / 12));
+        // low rolling hills away from the forts and the river
+        const nearF = Math.min(Math.hypot(x - FA[0] - 30, z - FA[1] - 30), Math.hypot(x - FB[0] - 30, z - FB[1] - 30));
+        if (h === G && nearF > 70) h += Math.max(0, Math.round((vn(x, z, 34, 2) - .55) * 9));
+        // the river, running north to south down the middle, with shelving banks
+        const rd = Math.min(Math.abs(x - (RX0 + RX1) / 2 - Math.sin(z / 37) * 6) - (RX1 - RX0) / 2, 99); if (rd < 0) h = 2; else if (rd < 4) h = Math.min(h, 3 + rd);
+        HM[x + z * NX] = h; const top = h <= SEAL + 1 ? 2 : 3;
+        for (let y = 0; y < h; y++) W[x + NX * (z + NZ * y)] = y === 0 ? 1 : y === h - 1 ? top : 16;
+      }
+      const flatten = (x0, z0, x1, z1) => { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const i = x + z * NX; if (HM[i] < SEAL + 2) continue; for (let y = 1; y < NY; y++) { const k = x + NX * (z + NZ * y); if (y < G) { if (!W[k]) W[k] = 16; } else W[k] = 0; } W[x + NX * (z + NZ * (G - 1))] = 3; HM[i] = G; } };
+      const pave = (x0, z0, x1, z1, m) => { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (col(x, z) > SEAL + 1) setB(x, col(x, z) - 1, z, m); };
+      const tree = (x, z) => { const y = col(x, z); if (y < G || getB(x, y, z)) return; const hg = ri(5, 8); box(x, y, z, x, y + hg, z, 5); const r = ri(2, 3); for (let dy = -r; dy <= r; dy++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy + dz * dz <= r * r + 1 && !getB(x + dx, y + hg + dy, z + dz)) setB(x + dx, y + hg + dy, z + dz, 14); };
+      // the two forts
+      for (const [id, F] of [['A', FA], ['B', FB]]) { const [x0, z0] = F, x1 = x0 + FS - 1, z1 = z0 + FS - 1, gateE = id === 'A';
+        flatten(x0 - 30, z0 - 14, x1 + 30, z1 + 14); pave(x0, z0, x1, z1, 7);
+        // outer walls two thick and five metres high, battlements on top, a gate facing the enemy
+        for (let t = 0; t < 2; t++) for (let a = 0; a < FS; a++) for (const [x, z] of [[x0 + a, z0 + t], [x0 + a, z1 - t], [x0 + t, z0 + a], [x1 - t, z0 + a]]) { const gate = Math.abs(z - (z0 + FS / 2)) < 6 && (gateE ? x >= x1 - 1 : x <= x0 + 1); if (gate) continue; box(x, G, z, x, G + 9, z, 7); if (t === 0 && a % 3 !== 1) setB(x, G + 10, z, 7); }
+        for (const gz of [z0 + FS / 2 - 7, z0 + FS / 2 + 6]) box(gateE ? x1 - 2 : x0, G, gz, gateE ? x1 + 1 : x0 + 2, G + 12, gz, 6);
+        box(gateE ? x1 - 1 : x0, G + 10, z0 + FS / 2 - 7, gateE ? x1 : x0 + 1, G + 12, z0 + FS / 2 + 6, 6);
+        // a brick tower on each corner
+        for (const [cx, cz] of [[x0, z0], [x1 - 7, z0], [x0, z1 - 7], [x1 - 7, z1 - 7]]) building(cx, cz, 8, 8, 3, 6, 5, { floor: 7, roof: 13, roofM: 23, plain: 1 });
+        // the core: a steel vault round a fuel heart, inside a concrete bunker; this is what the other side has to blow up
+        const kx = x0 + (gateE ? 14 : FS - 20), kz = z0 + FS / 2 - 3; box(kx - 4, G, kz - 4, kx + 9, G + 8, kz + 9, 7); box(kx - 3, G, kz - 3, kx + 8, G + 7, kz + 8, 0); box(kx - 4, G, kz + 1, kx - 4, G + 4, kz + 4, 0); box(kx + 9, G, kz + 1, kx + 9, G + 4, kz + 4, 0);
+        box(kx, G, kz, kx + 5, G + 5, kz + 5, 10); box(kx + 1, G + 1, kz + 1, kx + 4, G + 4, kz + 4, 11); tg('fort' + id, kx, G, kz, kx + 5, G + 5, kz + 5);
+        box(kx + 2, G + 8, kz + 2, kx + 3, G + 16, kz + 3, 10); box(kx + 3, G + 13, kz + 2, kx + 7, G + 15, kz + 2, id === 'A' ? 15 : 18);
+        // a command building and a barracks inside the walls
+        building(gateE ? x0 + 34 : x0 + 6, z0 + 6, 18, 12, 2, 6, 5, { floor: 7, roof: 13, roofM: 24 }); building(gateE ? x0 + 34 : x0 + 6, z1 - 18, 18, 12, 1, 12, 5, { floor: 5, roof: 13, roofM: 23 });
+        // the vehicle bay and an airstrip behind the fort
+        const bx = gateE ? x0 - 26 : x1 + 4; pave(bx, z0 - 6, bx + 22, z1 + 6, 4); building(bx + 2, z0 + 4, 18, 14, 1, 9, 7, { floor: 7, roof: 9, plain: 1 }); box(gateE ? bx + 19 : bx + 2, G, z0 + 8, gateE ? bx + 19 : bx + 2, G + 5, z0 + 14, 0);
+        const sx = gateE ? x0 - 42 : x1 + 30; pave(sx, z0 - 120, sx + 9, z1 + 120, 4); for (let z = z0 - 118; z < z1 + 118; z += 8) box(sx + 4, G - 1, z, sx + 5, G - 1, z + 3, 20);
+        const m = (bx + 11) * BS, f = gateE ? -Math.PI / 2 : Math.PI / 2;
+        LM.pads.push({ k: 'tank', x: m, z: (z0 + 22) * BS, yaw: f }, { k: 'tank', vt: 'ltank', x: m, z: (z0 + 30) * BS, yaw: f }, { k: 'tank', vt: 'htank', x: m, z: (z0 + 38) * BS, yaw: f }, { k: 'car', vt: 'truck', x: m, z: (z0 + 46) * BS, yaw: f }, { k: 'heli', x: m, z: (z1 + 14) * BS, yaw: f }, { k: 'jet', x: (sx + 5) * BS, z: (z0 - 60) * BS, yaw: Math.PI });
+        LM.fort[id] = [(gateE ? x0 + 44 : x0 + 16) * BS, G * BS, (z0 + FS / 2) * BS, f]; }
+      // three bridges over the river
+      for (const bz of [150, 270, 390]) for (let z = bz - 4; z <= bz + 4; z++) for (let x = RX0 - 12; x <= RX1 + 12; x++) { if (col(x, z) >= G) continue; setB(x, G - 1, z, z === bz - 4 || z === bz + 4 ? 10 : 4); if (z === bz - 4 || z === bz + 4) setB(x, G, z, 10); if ((x - RX0) % 10 === 0) box(x, 1, z, x, G - 2, z, 10); }
+      // a ruined village on each bank: houses with walls and roofs knocked in
+      for (const vx of [236, 352]) for (let n = 0; n < 5; n++) { const x = vx + (n % 2) * 26 + ri(0, 4), z = 186 + n * 36 + ri(0, 6); if (col(x + 6, z + 6) < G) continue; flatten(x - 1, z - 1, x + 15, z + 13); building(x, z, ri(11, 14), ri(9, 12), ri(1, 2), [6, 12, 7][ri(0, 2)], 5, { floor: 5, roof: 13, roofM: [13, 23][ri(0, 1)] });
+        for (let k = 0; k < 3; k++) { const hx = x + ri(0, 10), hz = z + ri(0, 8), hy = G + ri(1, 7), r = ri(2, 4); for (let dy = -r; dy <= r; dy++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy + dz * dz <= r * r) setB(hx + dx, hy + dy, hz + dz, 0); } }
+      // no-man's land: zig-zag trenches with sandbags, steel tank traps, old craters
+      for (const tx of [178, 470]) { let z = 140; while (z < 400) { const x = tx + (((z / 24) | 0) % 2 ? 6 : -6); for (let d = 0; d < 24 && z < 400; d++, z++) for (let w = -1; w <= 1; w++) { const xx = x + w; if (col(xx, z) !== G) continue; setB(xx, G - 1, z, 0); setB(xx, G - 2, z, 16); setB(xx, G - 3, z, 32); HM[xx + z * NX] = G - 2; if (w === (tx < 330 ? 1 : -1)) { setB(xx + (tx < 330 ? 1 : -1), G, z, 12); if (z % 3) setB(xx + (tx < 330 ? 1 : -1), G + 1, z, 12); } } } }
+      for (let n = 0; n < 26; n++) { const x = ri(195, 455), z = ri(150, 390); if (Math.abs(x - 320) < 34 || col(x, z) !== G || getB(x, G, z)) continue; for (let a = -2; a <= 2; a++) { setB(x + a, G + 2 + a * 0, z + a, 10); setB(x + a, G + 2, z - a, 10); } box(x, G, z, x, G + 1, z, 10); }
+      for (let n = 0; n < 14; n++) { const cx = ri(190, 460), cz = ri(140, 400), r = ri(4, 7); if (Math.abs(cx - 320) < 34) continue; for (let dz = -r - 2; dz <= r + 2; dz++) for (let dx = -r - 2; dx <= r + 2; dx++) { const d = Math.hypot(dx, dz), x = cx + dx, z = cz + dz; if (col(x, z) !== G || getB(x, G, z)) continue; if (d < r) { const dep = Math.round(2 * (1 - d / r)); for (let k = 0; k < dep; k++) setB(x, G - 1 - k, z, 0); setB(x, G - 1 - dep, z, 32); HM[x + z * NX] = G - dep; } else if (d < r + 2) setB(x, G - 1, z, 16); } }
+      // woods on the north and south flanks, and a scatter of trees
+      for (let n = 0; n < 260; n++) { const x = ri(150, 510), z = n % 2 ? ri(96, 140) : ri(400, 446); tree(x, z); }
+      for (let n = 0; n < 60; n++) tree(ri(160, 500), ri(150, 390));
+      LM.spawn = LM.fort.A.slice(); LM.spawn[1] = 0;
+      for (const p of LM.pads) p.y = topAt(p.x, p.z, 60);
+      LM.tall = 0; LM.spawn[1] = topAt(LM.spawn[0], LM.spawn[2], 60); LM.cnt = {}; for (const id in LM.tg) LM.cnt[id] = countTarget(id);
     }
     function genAlt() {
       const tg = (id, x0, y0, z0, x1, y1, z1) => { (LM.tg[id] = LM.tg[id] || []).push([x0, y0, z0, x1, y1, z1]); }, vn = (x, z, f, s) => vnoise(x / f, z / f, seed + s);
