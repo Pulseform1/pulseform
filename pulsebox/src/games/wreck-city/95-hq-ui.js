@@ -346,7 +346,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     hqPrice: typeof hqPrice === 'function' && hqPrice, hqLocked: typeof hqLocked === 'function' && hqLocked, hqCanBuy: typeof hqCanBuy === 'function' && hqCanBuy, hqBuy: typeof hqBuy === 'function' && hqBuy,
     hqOwned: typeof hqOwned === 'function' && hqOwned, hqStored: typeof hqStored === 'function' && hqStored, hqPlacedN: typeof hqPlacedN === 'function' && hqPlacedN, hqLand: typeof hqLand === 'function' && hqLand,
     hqExpandInfo: typeof hqExpandInfo === 'function' && hqExpandInfo, hqExpand: typeof hqExpand === 'function' && hqExpand, hqValid: typeof hqValid === 'function' && hqValid, hqPlace: typeof hqPlace === 'function' && hqPlace,
-    hqMove: typeof hqMove === 'function' && hqMove, hqStore: typeof hqStore === 'function' && hqStore, hqRecolor: typeof hqRecolor === 'function' && hqRecolor, hqObj: typeof hqObj === 'function' && hqObj,
+    hqMove: typeof hqMove === 'function' && hqMove, hqStore: typeof hqStore === 'function' && hqStore, hqSell: typeof hqSell === 'function' && hqSell, hqSellPrice: typeof hqSellPrice === 'function' && hqSellPrice, hqRecolor: typeof hqRecolor === 'function' && hqRecolor, hqObj: typeof hqObj === 'function' && hqObj,
     hqPrestige: typeof hqPrestige === 'function' && hqPrestige, hqMissions: typeof hqMissions === 'function' && hqMissions, hqClaim: typeof hqClaim === 'function' && hqClaim, hqIntro: typeof hqIntro === 'function' && hqIntro,
     hqResidents: typeof hqResidents === 'function' && hqResidents, hqResidentPool: typeof hqResidentPool === 'function' && hqResidentPool, hqCapacity: typeof hqCapacity === 'function' && hqCapacity,
     hqFacilities: typeof hqFacilities === 'function' && hqFacilities, hqSet: typeof hqSet === 'function' && hqSet, hqTownName: typeof hqTownName === 'function' && hqTownName, hqStats: typeof hqStats === 'function' && hqStats,
@@ -954,7 +954,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     const it = hquIt(o.id) || { n: o.id }, cols = Array.isArray(it.cols) ? it.cols : [], st = hquStoN(o.id), use = hquX('hqUseLabel', o.u);
     b.innerHTML = `<div class="hq-bi"><span class="pic">${hquTh(o.id, o.c, 'box').replace('class="th"', 'class="th" style="display:block;width:100%;height:100%"')}</span><span class="tx"><b>${esc(it.n)}</b><span>${o.y ? 'Story ' + ((o.y | 0) + 1) + ' · ' : ''}${st ? st + ' more in storage' : hquRar(it.rar).n}</span></span><button class="hq-ib" data-a="desel" aria-label="Done">${IC('tick')}</button></div>
       ${HQU.colOpen && cols.length ? `<div class="hq-sw">${cols.map((c, i) => `<button class="${i === (o.c | 0) ? 'on' : ''}" style="background:${esc(c)}" data-a="scol:${i}" aria-label="Colour ${i + 1}"></button>`).join('')}</div>` : ''}
-      <div class="hq-sa"><button class="hq-ib" data-a="smove">${IC('move')}<small>MOVE</small></button><button class="hq-ib" data-a="srot">${IC('rotate')}<small>ROTATE</small></button><button class="hq-ib${HQU.colOpen ? ' on' : ''}" data-a="scolour"${cols.length > 1 ? '' : ' disabled'}>${IC('paint')}<small>COLOUR</small></button><button class="hq-ib" data-a="sdup">${IC('copy')}<small>COPY</small></button><button class="hq-ib red" data-a="sstore">${IC('store')}<small>STORE</small></button><button class="hq-ib" data-a="sinfo">${use ? IC('hand') || IC('info') : IC('info')}<small>${use ? 'USE' : 'INFO'}</small></button></div>`;
+      <div class="hq-sa"><button class="hq-ib" data-a="smove">${IC('move')}<small>MOVE</small></button><button class="hq-ib" data-a="srot">${IC('rotate')}<small>ROTATE</small></button><button class="hq-ib${HQU.colOpen ? ' on' : ''}" data-a="scolour"${cols.length > 1 ? '' : ' disabled'}>${IC('paint')}<small>COLOUR</small></button><button class="hq-ib" data-a="sdup">${IC('copy')}<small>COPY</small></button><button class="hq-ib red" data-a="sstore">${IC('store')}<small>REMOVE</small></button><button class="hq-ib" data-a="sinfo">${use ? IC('hand') || IC('info') : IC('info')}<small>${use ? 'USE' : 'INFO'}</small></button></div>`;
     for (const el of b.querySelectorAll('[data-th]')) hqupWant(el); hquRailDraw();
   }
   function hquSelRotate() {
@@ -974,8 +974,16 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   }
   function hquSelStore() {
     const o = hquObjOf(HQU.sel); if (!o) return; const snap = { id: o.id, x: o.x, z: o.z, y: o.y | 0, r: o.r | 0, c: o.c | 0 };
-    if (hquX('hqStore', o.u) === false) { hqToast('Can’t store that now', 'cross'); return; }
-    hquHis({ k: 'store', u: o.u, o: snap }); hquSnd('store'); hqToast((hquIt(o.id) || { n: 'It' }).n + ' went to storage', 'store'); hquDeselect();
+    const it = hquIt(o.id) || { n: 'It' }, back = hquX('hqSellPrice', o.id) || 0;
+    const keep = () => { if (!hquObjOf(o.u)) return; if (hquX('hqStore', o.u) === false) { hqToast('Can’t store that now', 'cross'); return; }
+      hquHis({ k: 'store', u: o.u, o: snap }); hquSnd('store'); hqToast(it.n + ' went to storage', 'store'); hquDeselect(); };
+    if (!back) { keep(); return; }   // a reward piece with no gem price: it can only go to storage
+    const sell = () => { if (!hquObjOf(o.u)) return; const n = hquX('hqSell', o.u); if (!n) { hqToast('Can’t sell that now', 'cross'); return; }
+      // a sold piece is gone: drop undo steps that point at it
+      HQU.his = HQU.his.filter(e => e.u !== o.u); HQU.red.length = 0; hquRailDraw();
+      hquSnd('buy'); hqToast('Sold ' + it.n + ' for ' + fmt(n) + ' Red Gem' + (n === 1 ? '' : 's'), 'gem'); hquDeselect(); };
+    hqDialog({ title: 'Take down ' + it.n + '?', html: `<div class="hq-cf"><span class="pic">${hquTh(o.id, o.c)}</span></div><p style="margin:10px 0 0;text-align:center">Keep it in storage to place again later, or sell it back for half its price.</p>`,
+      buttons: [{ label: 'KEEP IN STORAGE', icon: 'store', cls: 'pri', act: keep }, { label: 'SELL FOR ' + fmt(back), icon: 'rgem', act: sell }] });
   }
   function hquInfo(u) {
     const o = hquObjOf(u); if (!o) return; const it = hquIt(o.id) || { n: o.id }, r = hquRar(it.rar), c = hquCatOf(it.cat), use = hquX('hqUseLabel', o.u);

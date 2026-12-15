@@ -160,7 +160,7 @@
       if (!S || K.bot && !(typeof MENU !== 'undefined' && MENU)) return 0;
       switch (kind) {
         case 'lvl': return hqGemAdd(Math.max(1, Math.round((10 + Math.min(+a || 0, 90)) / 4)), 'level', 'lv:' + a);
-        case 'ach': return hqGemAdd(Math.max(4, Math.min(12, 4 + Math.round(Math.sqrt(+a.cash || 0) / 24))), 'achievement', 'ach:' + a.id);
+        case 'ach': return hqGemAdd(Math.max(2, Math.min(5, 2 + Math.round(Math.sqrt(+a.cash || 0) / 60))), 'achievement', 'ach:' + a.id);
         case 'ch': return hqGemAdd(a.fi !== undefined ? 6 : a.d === 3 ? 18 : [3, 5, 8][a.d] || 3, 'challenge');
         case 'mis': return a && b !== 'job' && c ? hqGemAdd(5, 'mission', 'ms:' + a.id) : hqGemAdd(b === 'job' ? 2 : 1, 'mission');
         case 'col': return hqGemAdd(hqHas('col') ? 3 : 1, 'collectible', 'col:' + a);
@@ -364,6 +364,15 @@
     const p = h.placed.splice(i, 1)[0]; HQK.ver++; if (HQ.sel === u) HQ.sel = null;
     hqTrack('store'); hqEvent('store', p); hqAfter(); hqSave(); return true;
   }
+  // take a piece down and sell it back for half its gem price (rounded down, at least 1); reward pieces with no price can't be sold
+  const hqSellPrice = id => { const g = hqPrice(id); return g > 0 ? Math.max(1, Math.floor(g / 2)) : 0; };
+  function hqSell(u) {
+    const h = hqS(), i = h.placed.findIndex(q => q.u === u); if (i < 0) return 0;
+    const id = h.placed[i].id, back = hqSellPrice(id); if (!back || !(h.own[id] > 0)) return 0;
+    h.placed.splice(i, 1); h.own[id]--; if (!h.own[id]) delete h.own[id];
+    h.gems = Math.min(1e9, h.gems + back); HQK.ver++; if (HQ.sel === u) HQ.sel = null;
+    hqTrack('sell'); hqEvent('sell', { id, n: back, total: h.gems }); hqEvent('gems', { n: back, src: 'sell', total: h.gems }); hqAfter(); hqSave(); return back;
+  }
   function hqRecolor(u, c) {
     const p = hqObj(u), it = p && HQ_IBY[p.id]; if (!p || !it || !(it.cols && it.cols.length > 1)) return false;
     c = Math.floor(+c); if (!(c >= 0 && c < it.cols.length) || c === p.c) return false;
@@ -419,7 +428,7 @@
   const hqTitleNames = s => s && hqO(s.hq) && Array.isArray(s.hq.titles) ? s.hq.titles.map(hqTitleName).filter(Boolean) : [];
 
   /* ---------- HQ missions and achievements ---------- */
-  const HQ_EVS = new Set(['place', 'buy', 'move', 'store', 'expand', 'visit', 'driveout', 'photo', 'name', 'recolor', 'harvest', 'hoops', 'arcade', 'pool', 'wave', 'collect', 'cache', 'rescue', 'talk', 'use', 'repel']);
+  const HQ_EVS = new Set(['place', 'buy', 'move', 'store', 'expand', 'visit', 'driveout', 'photo', 'name', 'recolor', 'harvest', 'hoops', 'arcade', 'pool', 'wave', 'collect', 'cache', 'rescue', 'talk', 'use', 'repel', 'sell']);
   for (const m of HQ_MIS) if (typeof m.val === 'string') HQ_EVS.add(m.val);
   // counts an event (city events come in through 72-meta.js track(); only the ones a mission counts are kept)
   function hqTrack(ev, n = 1, extra) {
