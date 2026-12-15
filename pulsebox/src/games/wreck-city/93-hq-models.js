@@ -7,7 +7,7 @@
                                  tris, calls }. Part '' sits at the origin; named parts are moving pieces (fan, fish, rotor) at pivot pv.
        hqTrophyModel(kind, tier) a trophy on a base with a plaque (16 kinds, tiers 0 bronze .. 3 platinum)
        hqPerson(look)            { g, pose(anim, t, dt), set(look) }: a skinned cartoon person (one mesh + its outline)
-       hqProp(kind) / hqMatModel(id) / hqFixture(kind, opt) / hqMat(kind)
+       hqProp(kind) / hqMatModel(id) / hqMat(kind)  (hqFixture is a retired stub)
        hqGlow(k)                 brightness of every glow material (screens, neon, bulbs): about .6 by day, 1 at night
      userData of every model: { id, glow: [meshes that light up], spin: [objects to turn about Y], anim: fn(t) or null,
        parts: { name: Group }, tris, calls, spots: [{ x, y, z, a, k }] (seat / bed / use points, local units), ceil }.
@@ -34,6 +34,7 @@
         w: lam(0xffffff, { vertexColors: true, transparent: true, opacity: .38, depthWrite: false, side: THREE.DoubleSide }),
         a: basic(0xffffff, { vertexColors: true, transparent: true, opacity: .6, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }),
         ds: toon(0xffffff, { vertexColors: true, side: THREE.DoubleSide }), d: lam(0xffffff, { vertexColors: true, transparent: true, opacity: .55, depthWrite: false }) };
+      MT.leaf = toon(0xffffff, { vertexColors: true }); MT.water = lam(0xffffff, { vertexColors: true, transparent: true, opacity: .78, depthWrite: false });
       MT.w.renderOrder = 2; GLOWM.push(MT.g); return MT;
     }
     const NAMED = new Map();
@@ -46,6 +47,7 @@
       else if (k === 'glass') m = lam(0xcfefff, { transparent: true, opacity: .35, depthWrite: false, side: THREE.DoubleSide });
       else if (k === 'chrome') m = new THREE.MeshPhongMaterial({ color: 0xc9d1da, specular: 0xffffff, shininess: 90 });
       else if (k === 'water') m = lam(0x3fb4e6, { transparent: true, opacity: .72, depthWrite: false });
+      else if (k === 'leaf') m = mats().leaf; else if (k === 'vcwater') m = mats().water;
       else if (k === 'vc') m = mats().b; else if (k === 'vcglow') m = mats().g; else if (k === 'vcglass') m = mats().w;
       else m = toon(kind);
       NAMED.set(kind, m); return m;
@@ -63,6 +65,24 @@
       m = glow ? basic(0xffffff, { map: tex(key), transparent: al, depthWrite: !al }) : toon(0xffffff, { map: tex(key), transparent: al, alphaTest: al ? .3 : 0 });
       if (glow) { m.color.setScalar(GLK); GLOWM.push(m); } if (d[4]) m.side = THREE.DoubleSide;
       TEXM.set(k2, m); return m;
+    }
+    // tiling textures for 'x:key' (lit, vertex colour tints them) and 'y:key' (glowing) streams: XT[key] = [w, h, draw(g, w, h), su, sv, alpha, ds, sd]
+    // (su, sv, sd: world units one repeat covers across, up, and in depth on top faces). UVs are projected from the final positions (planar by the face normal), so
+    // every piece using a key lines up with its neighbours: walls, floors and roads tile without seams.
+    const XT = {}, XTM = new Map();
+    function xtMat(s) {
+      let m = XTM.get(s); if (m) return m; const key = s.slice(2), d = XT[key] || [8, 8, g => { g.fillStyle = '#fff'; g.fillRect(0, 0, 8, 8); }, 40, 40], al = !!d[5];
+      let t = TEX.get('x:' + key); if (!t) { t = canvasTex(d[0], d[1], (g, w, h) => { g.save(); d[2](g, w, h); g.restore(); }, true); TEX.set('x:' + key, t); }
+      if (s[0] === 'y') { m = basic(0xffffff, { map: t, vertexColors: true, transparent: al, depthWrite: !al }); m.color.setScalar(GLK); GLOWM.push(m); }
+      else m = toon(0xffffff, { map: t, vertexColors: true, transparent: al, alphaTest: al ? .4 : 0 });
+      if (d[6]) m.side = THREE.DoubleSide; XTM.set(s, m); return m;
+    }
+    function xtUV(geo, key) {
+      const d = XT[key] || [0, 0, 0, 40, 40], su = d[3], sv = d[4], sd = d[7] || su, P = geo.attributes.position, N = geo.attributes.normal, U = geo.attributes.uv;
+      for (let i = 0; i < P.count; i++) {
+        const x = P.getX(i), y = P.getY(i), z = P.getZ(i), nx = Math.abs(N.getX(i)), ny = Math.abs(N.getY(i)), nz = Math.abs(N.getZ(i));
+        if (ny >= nx && ny >= nz) U.setXY(i, x / su + .5, -z / sd + .5); else if (nx >= nz) U.setXY(i, (N.getX(i) > 0 ? -z : z) / su + .5, y / sv); else U.setXY(i, (N.getZ(i) > 0 ? x : -x) / su + .5, y / sv);
+      }
     }
     /* ---------- cached unit shapes ---------- */
     const GEO = new Map();
@@ -88,9 +108,17 @@
     const imp3 = (a, b, c) => { const s = [Math.abs(a), Math.abs(b), Math.abs(c)].sort((p, q) => q - p); return s[0] * s[1] + .01; };
     const nt = g => g.attributes.position.count / 3;
 
+    // a colour variant for a model drawn in fixed colours: the colour covering the most area becomes the variant colour
+    function tintMain(gb, hex) {
+      const A = new Map(), p = gb.p, c = gb.c;
+      for (let i = 0; i < p.length; i += 9) { const k = c[i] + ',' + c[i + 1] + ',' + c[i + 2], ux = p[i + 3] - p[i], uy = p[i + 4] - p[i + 1], uz = p[i + 5] - p[i + 2], vx = p[i + 6] - p[i], vy = p[i + 7] - p[i + 1], vz = p[i + 8] - p[i + 2];
+        A.set(k, (A.get(k) || 0) + Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx)); }
+      let best = null, ba = -1; for (const [k, a] of A) if (a > ba) { ba = a; best = k; } if (!best) return; const t = col(hex);
+      for (let i = 0; i < c.length; i += 3) if (c[i] + ',' + c[i + 1] + ',' + c[i + 2] === best) { c[i] = t.r; c[i + 1] = t.g; c[i + 2] = t.b; }
+    }
     /* ---------- the model builder: pieces are recorded, then merged per part and material ---------- */
     class HB {
-      constructor(lod) { this.lod = lod || 0; this.it = []; this.pt = ''; this.pv = { '': [0, 0, 0] }; this.anim = null; this.ud = {}; }
+      constructor(lod) { this.lod = lod || 0; this.it = []; this.pt = ''; this.pv = { '': [0, 0, 0] }; this.anim = null; this.ud = {}; this.bud = BUD1; this.tint = null; }
       p(n, pv) { if (n && !this.pv[n]) this.pv[n] = pv || [0, 0, 0]; this.pt = n || ''; return this; }
       add(o, tris, imp, f) { this.it.push({ pt: this.pt, s: (o && o.s) || 'b', d: o && o.d, tris, imp: o && o.k ? 1e8 : o && o.imp || imp, f }); return this; }
       // a box standing on y (centre x, z); o.rx/ry/rz turn it about its centre; o.top colours the top; o.nb no bottom
@@ -165,7 +193,7 @@
         let its = this.it;
         if (this.lod) {
           its = its.filter(i => !i.d); let tot = its.reduce((a, i) => a + i.tris, 0);
-          if (tot > BUD1) { const keep = new Set(); let n = 0; for (const i of [...its].sort((a, b) => b.imp - a.imp)) if (n + i.tris <= BUD1) { keep.add(i); n += i.tris; } its = its.filter(i => keep.has(i)); }
+          if (tot > this.bud) { const keep = new Set(); let n = 0; for (const i of [...its].sort((a, b) => b.imp - a.imp)) if (n + i.tris <= this.bud) { keep.add(i); n += i.tris; } its = its.filter(i => keep.has(i)); }
         }
         const by = new Map(); for (const n in this.pv) by.set(n, new Map());
         for (const i of its) { const sm = by.get(i.pt); let gb = sm.get(i.s); if (!gb) sm.set(i.s, gb = new GB()); i.f(gb); }
@@ -173,11 +201,12 @@
         for (const [name, sm] of by) {
           const P = { name, pv: this.pv[name], meshes: [] };
           for (const [s, gb] of sm) {
-            if (!gb.p.length) continue; const geo = gb.build(); let mat, glow = false;
+            if (!gb.p.length) continue; if (this.tint && s === 'b') tintMain(gb, this.tint); const geo = gb.build(); let mat, glow = false; const [s0, tag] = s.split('|');
             if (this.rust && !s.startsWith('t:')) { const ca = geo.attributes.color, a = ca.array, dead = s === 'g' || s === 'a'; for (let v = 0; v < ca.count; v++) { const n = ((v / 3 | 0) * 2654435761 >>> 0) % 100 / 100, k = dead ? .3 : .5 + n * .25; a[v * 3] = a[v * 3] * (1 - k) + .48 * k; a[v * 3 + 1] = a[v * 3 + 1] * (1 - k) + .3 * k; a[v * 3 + 2] = a[v * 3 + 2] * (1 - k) + .18 * k; } }
-            if (s.startsWith('t:')) { glow = s.endsWith('!'); mat = texMat(glow ? s.slice(2, -1) : s.slice(2), glow); }
-            else { mat = M[s] || M.b; glow = s === 'g' || s === 'a'; }
-            P.meshes.push({ geo, mat, glow, s }); out.tris += gb.p.length / 9; out.calls++;
+            if (s0.startsWith('t:')) { glow = s0.endsWith('!'); mat = texMat(glow ? s0.slice(2, -1) : s0.slice(2), glow); }
+            else if (s0[1] === ':' && (s0[0] === 'x' || s0[0] === 'y')) { xtUV(geo, s0.slice(2)); mat = xtMat(s0); glow = s0[0] === 'y'; }
+            else { mat = M[s0] || M.b; glow = s0 === 'g' || s0 === 'a'; }
+            P.meshes.push({ geo, mat, glow, s: s0, tag }); out.tris += gb.p.length / 9; out.calls++;
           }
           out.parts.push(P);
         }
@@ -186,14 +215,16 @@
     }
     // a fresh object tree from a cached template (geometry and materials shared)
     function inst(T, id) {
-      const g = new THREE.Group(), P = {}, glow = [], ph = Math.random() * 20;
+      const g = new THREE.Group(), P = {}, glow = [], ph = Math.random() * 20, tg = { leaf: [], snow: [], water: [] };
       for (const pt of T.parts) {
-        let pg = g; if (pt.name) { pg = new THREE.Group(); pg.position.fromArray(pt.pv); pg.userData.p0 = pt.pv; g.add(pg); P[pt.name] = pg; }
-        for (const m of pt.meshes) { const me = new THREE.Mesh(m.geo, m.mat); if (m.s === 'w' || m.s === 'a' || m.mat.transparent) me.renderOrder = 2; pg.add(me); if (m.glow) glow.push(me); }
+        let pg = g; if (pt.name) { pg = new THREE.Group(); pg.name = pt.name; pg.position.fromArray(pt.pv); pg.userData.p0 = pt.pv; g.add(pg); P[pt.name] = pg; }
+        for (const m of pt.meshes) { const me = new THREE.Mesh(m.geo, m.mat); if (m.s === 'w' || m.s === 'a' || m.mat.transparent) me.renderOrder = 2; pg.add(me); if (m.glow) glow.push(me); if (m.tag) (tg[m.tag] || (tg[m.tag] = [])).push(me); }
       }
       const ud = T.ud || {};
-      g.userData = { id, glow, spin: (ud.spin || []).map(n => P[n]).filter(Boolean), anim: T.anim ? t => T.anim(P, t + ph) : null, parts: P, tris: T.tris, calls: T.calls,
-        spots: ud.spots || [], ceil: ud.ceil || 0 };
+      g.userData = { id, glow, spin: (ud.spin || []).map(n => P[n]).filter(Boolean), anim: T.anim ? (t, o) => T.anim(P, t + ph, o) : null, parts: P, tris: T.tris, calls: T.calls,
+        spots: ud.spots || [], ceil: ud.ceil || 0, leaf: tg.leaf, snow: tg.snow, water: tg.water };
+      for (const k of ['light', 'door', 'carSlots', 'muzzle', 'sz']) if (ud[k] !== undefined) g.userData[k] = ud[k];
+      if (ud.head && P[ud.head]) g.userData.head = P[ud.head];
       if (ud.ctl) Object.assign(g.userData, ud.ctl(P));
       return g;
     }
@@ -1296,202 +1327,6 @@
       rare(h){h.c(0,0,0,7,2,'#6a1a2a',{n:10,r2:6});h.s(0,8,0,4.4,'#ff4d6d',{oct:1,sy:1.5,s:'g'});h.s(4,5,1,2.2,'#ff8ab0',{oct:1,sy:1.4,s:'g',rz:-.4});h.s(-3.6,4.4,-1,2,'#ff4d6d',{oct:1,sy:1.4,s:'g',rz:.4});h.s(0,7,0,7,'#ff4d6d',{s:'a',d:1});
         h.p('spk',[0,12,0]);for(let k=0;k<3;k++)h.s(Math.sin(k*2.1)*6,k,Math.cos(k*2.1)*6,.7,'#ffe27a',{oct:1,s:'g',sy:1.8});h.p();h.anim=(P,t)=>{P.spk.rotation.y=t;};},
     };
-    /* ---------- fixtures: the fixed room pieces (opt: { w, d, h } in cells, broken, col) ---------- */
-    const rustC=(c,br)=>br?shd(c,-.25):c;
-    const FIX={
-      helicopter(h,o){
-        const br=o.broken,c=o.col||(br?'#5a5a4a':'#2f3a4a'),cd=shd(c,-.2),gl='#7ac4f0',L=(o.d||5)*C;
-        h.s(0,18,6,1,c,{q:1,sx:15,sy:13,sz:24});h.s(0,21,20,1,gl,{q:1,sx:11,sy:9,sz:10,s:br?'b':'w'});
-        h.c(0,21,-30,4.4,34,c,{ax:'z',r2:2.2,n:8});h.b(0,22,-46,2,14,6,c);h.b(0,22,-45,14,1.6,4,cd);
-        for(const s of[-1,1]){h.b(s*10,0,6,2.4,1.6,44,K.metalD);for(const z of[-4,16])h.l([s*10,1,z],[s*6,8,z],.7,K.metalD);}
-        h.b(0,28,4,10,5,14,cd);h.c(0,33,4,2,3,K.metalD,{n:6});
-        h.b(-14.6,12,4,.4,9,12,shd(c,.1),{d:1});h.b(0,10,29,4,2,2,'#fff3b0',{s:'g',d:1});if(!br){h.b(-14.8,18,0,.2,3,10,'#ffd23f',{d:1});h.s(0,25,-47,.9,'#ff2e2e',{s:'g',d:1});}
-        if(br){h.b(5,14,16,6,5,.4,K.rust,{d:1});h.b(-6,22,-10,8,6,.4,K.rust,{d:1});}
-        h.p('rot',[0,36,4]);h.c(0,0,0,2.4,2,K.metalD,{n:6});for(let k=0;k<(br?3:4);k++){const a=k / 4*T2;h.b(Math.sin(a)*19,1,Math.cos(a)*19,3,.5,38,'#26282e',{ry:a});}
-        h.p('tr',[2.4,24,-46]);h.c(0,0,0,1,1,K.metalD,{ax:'x',n:6});h.b(0,0,0,.4,12,1.6,'#26282e');h.b(0,0,0,.4,1.6,12,'#26282e');
-        h.p();if(!br)h.anim=(P,t)=>{P.rot.rotation.y=t*2.5;P.tr.rotation.x=t*6;};
-        void L;
-      },
-      telescope(h,o){
-        const w='#e8eaee';h.c(0,0,0,7,3,K.metalD,{n:10});h.c(0,3,0,2.6,22,K.metalD,{n:8});h.b(0,25,0,6,4,6,'#3a3e48');
-        h.p('tube',[0,31,0]);h.c(0,0,0,4.2,36,w,{ax:'z',n:12,rx:P2 + .7,imp:1000});h.c(0,Math.sin(.7)*18,-Math.cos(.7)*18,4.8,2,'#2a2d35',{ax:'z',n:12,rx:P2 + .7});h.c(0,-Math.sin(.7)*15,Math.cos(.7)*15,1.4,6,K.ink,{ax:'z',n:6,rx:P2 + .7});
-        h.c(3,3,0,1.6,12,'#2a2d35',{ax:'z',n:6,rx:P2 + .7,d:1});h.c(0,0,0,2.2,10,K.metalD,{ax:'x',n:6});
-        h.p();h.anim=(P,t)=>{P.tube.rotation.y=Math.sin(t*.1)*.6;};
-      },
-      turntable(h,o){
-        const R=Math.min(o.w||4,o.d||4)*C / 2 - 1;h.c(0,0,0,R,1.4,'#2a2d35',{n:24});h.t(0,1.4,0,R - .6,.5,'#3affd0',{rs:3,ts:24,s:'g'});
-        h.p('top');h.c(0,1.6,0,R - 2,1.4,'#3a3e48',{n:24,imp:9000});for(let k=0;k<8;k++){const a=k / 8*T2;h.b(Math.sin(a)*(R - 6),3,Math.cos(a)*(R - 6),1,.1,6,'#5a606c',{ry:a,d:1});}h.c(0,3,0,5,.2,K.gold,{n:10,d:1});
-        h.p();h.ud.spin=['top'];
-      },
-      car_lift(h,o){
-        const W=(o.w||3)*C,D=(o.d||4)*C,y0=(o.lift||0)*30,r='#d8282e',br=o.broken;
-        for(const s of[-1,1]){h.b(s*(W / 2 - 3),0,0,5,46,5,rustC(r,br));h.b(s*(W / 2 - 3),0,0,9,1,9,K.metalD);h.b(s*(W / 2 - 3)- s*2.6,4,0,.4,38,1.4,'#ffd23f',{d:1});}
-        h.b(0,46,0,W - 2,4,4,rustC(r,br));h.l([-(W / 2 - 3),44,2.6],[W / 2 - 3,44,2.6],.3,K.ink,{d:1});
-        h.p('arms',[0,y0,0]);for(const s of[-1,1])for(const z of[-1,1]){h.b(s*(W / 2 - 8),3,z*D*.22,12,1.6,2.4,K.metalD,{ry:s*z*.5});h.c(s*(W / 2 - 13),4.6,z*D*.3,2,1.4,'#16181e',{n:6});}
-        h.p();h.ud.ctl=P=>({lift:k=>{P.arms.position.y=cl(k,0,1)*30;}});
-      },
-      paint_station(h,o){
-        const W=(o.w||2)*C,wl='#e8e2d6';
-        h.b(0,0,-W / 2 + 1.4,W - 2,40,2,wl);for(const[x,y,c,r]of[[-8,26,'#ff2e4d',4],[4,30,'#3a8bff',5],[10,18,'#ffd23f',3.4],[-2,14,'#3aff8a',3]])h.c(x,y,-W / 2 + 2.5,r,.3,c,{ax:'z',n:8});
-        h.b(0,40,-W / 2 + 4,W - 2,2,8,K.metalD);h.b(0,39.6,-W / 2 + 6,W - 6,.5,2,'#f4fbff',{s:'g'});
-        for(let k=0;k<5;k++)h.c(-W / 2 + 5 + k*3.6,0,W / 2 - 6,1.6,4,['#ff2e4d','#3a8bff','#ffd23f','#16181e','#ffffff'][k],{n:7});
-        h.b(W / 2 - 6,0,-2,8,10,10,'#c8282e',{top:shd('#c8282e',.1)});h.c(W / 2 - 6,10,-2,3,6,'#c8282e',{ax:'z',n:8});
-        h.pl([[W / 2 - 6,10,3],[W / 2 - 9,6,8],[W / 2 - 13,16,6]],.4,K.ink,{n:4});h.b(W / 2 - 13,16,6,1.4,4,3,K.metalD);h.b(W / 2 - 13,20,7,3,2,2,K.steel,{d:1});
-        h.b(0,.05,2,W - 6,.1,W - 10,'#8a8aa0',{d:1});
-      },
-      generator(h,o){
-        const br=o.broken,c=br?'#6a5a3a':'#3a7a4a',W=(o.w||2)*C,D=(o.d||2)*C;
-        h.b(0,0,0,W - 2,2,D - 4,K.metalD);
-        h.p('body',[0,2,0]);h.b(0,0,0,W - 6,18,D - 10,c,{top:shd(c,.1)});for(let k=0;k<5;k++)h.b(-W / 2 + 7 + k*2.2,4,(D - 10)/ 2 + .1,1.2,10,.3,shd(c,-.25),{d:k>3?1:0});
-        h.b(6,6,(D - 10)/ 2 + .2,8,8,.6,'#2a2d35');if(!br){h.b(4,11,(D - 10)/ 2 + .6,2,1.4,.3,'#4dff7a',{s:'g'});h.b(8,11,(D - 10)/ 2 + .6,2,1.4,.3,'#ffb02a',{s:'g'});h.b(6,7.6,(D - 10)/ 2 + .6,5,2,.3,'#3affd0',{s:'g'});}else h.b(6,7.6,(D - 10)/ 2 + .6,5,2,.3,'#2a3a3a');
-        h.c(-W / 2 + 8,18,-4,1.4,10,K.metalD,{n:6});h.c(-W / 2 + 8,28,-4,1.8,1,K.ink,{n:6});h.b(W / 2 - 9,18,-2,6,3,8,'#c8282e',{d:1});
-        if(br){h.b(-4,10,(D - 10)/ 2 + .1,6,5,.3,K.rust,{d:1});h.b(3,18.05,0,8,.1,6,K.rust,{d:1});h.c(-10,-2,D / 2 - 3,3,.2,'#16181e',{n:8,d:1});}
-        h.p();if(!br)h.anim=(P,t)=>{P.body.position.x=Math.sin(t*60)*.12;P.body.position.y=2 + Math.abs(Math.sin(t*47))*.1;};
-      },
-      radio_mast(h,o){
-        const H=(o.h||6)*C,c=o.broken?K.rust:'#d8282e',c2='#e8e8e8';
-        for(let k=0;k<3;k++){const a=k / 3*T2;h.l([Math.sin(a)*5,0,Math.cos(a)*5],[Math.sin(a)*1.4,H,Math.cos(a)*1.4],.5,c);}
-        const n=Math.floor(H / 10);for(let i=0;i<n;i++){const y=i*10 + 5,r=5 - 3.6*y / H;for(let k=0;k<3;k++){const a=k / 3*T2,b=(k + 1)/ 3*T2;h.l([Math.sin(a)*r,y,Math.cos(a)*r],[Math.sin(b)*r,y + 5,Math.cos(b)*r],.25,i % 2?c:c2,{d:1});}}
-        h.c(0,0,0,7,1.4,K.conc,{n:8});h.la(0,H*.7,2,[[0,0],[3,.6],[5,2]],8,'#e8eaee',{rx:1.3,ds:'#c8ccd2'});
-        h.p('lt',[0,H + 1,0]);h.s(0,0,0,1.4,'#ff2e2e',{s:'g'});h.s(0,0,0,3.6,'#ff2e2e',{s:'a',d:1});
-        h.p();if(!o.broken)h.anim=(P,t)=>{P.lt.visible=(t % 1.6)<.5;};
-      },
-      planter(h,o){
-        const W=(o.w||2)*C,D=(o.d||1)*C,w=o.col||'#8a5a33',g=o.plant|0;
-        h.b(0,0,0,W - 1,8,D - 1,shd(w,-.12),{top:w});h.b(0,8,0,W - 4,.3,D - 4,K.soil);for(let x=-W / 2 + 5;x<W / 2 - 2;x +=6)h.b(x,0,(D - 1)/ 2 + .05,.4,8,.2,shd(w,-.3),{d:1});
-        const n=Math.max(1,Math.floor((W - 4)/ 8));for(let i=0;i<n;i++){const x=-((n - 1)*8)/ 2 + i*8;
-          if(g<=0)h.s(x,8.6,0,1.4,'#6a4a2a',{sy:.4});
-          else if(g===1){h.l([x,8.3,0],[x,11,0],.2,'#5aa84a',{d:1});h.s(x - .8,11.2,0,.9,'#6ac05a',{sy:.4});h.s(x + .8,11.2,0,.9,'#6ac05a',{sy:.4});}
-          else{leafBall(h,x,12 + g,0,3 + g,i % 2?K.leaf:'#5aa84a');h.l([x,8.3,0],[x,12,0],.3,'#4a7a3a',{d:1});if(g>=3)for(let k=0;k<3;k++)h.s(x + Math.sin(k*2.1)*3.4,13 + k*1.6,Math.cos(k*2.1)*3.4,1.2,i % 2?'#e03a2a':'#ffb02a');}}
-      },
-      pool_water(h,o){
-        const W=(o.w||6)*C,D=(o.d||4)*C,dep=(o.h||1)*C*.8,t='#e8f2f6',tw='#5ac4e8';
-        h.b(0,-dep,0,W,1,D,'#3a9ac8');for(const s of[-1,1]){h.b(s*(W / 2 - .5),-dep,0,1,dep,D,tw);h.b(0,-dep,s*(D / 2 - .5),W,dep,1,tw);}
-        for(const s of[-1,1]){h.b(0,0,s*(D / 2 + 1.5),W + 6,.8,3,t);h.b(s*(W / 2 + 1.5),0,0,3,.8,D,t);}
-        for(let x=-W / 2 + 10;x<W / 2 - 4;x +=20)h.b(x,-dep + 1,0,1.4,.1,D - 8,'#2a6a9a',{d:1});
-        h.b(0,-3,0,W - 2,1.6,D - 2,'#3fb4e6',{s:'w',imp:1e5});
-        for(const z of[-D / 2 + 2])for(const s of[-1,1])h.t(W / 2 - 10 + s*3,4,z,2.4,.4,K.chrome,{up:1,arc:PI,ry:P2,rz:P2,rs:3,ts:6});
-        h.p('rip',[0,-1.2,0]);for(let k=0;k<6;k++)h.b(Math.sin(k*2.7)*W*.35,0,Math.cos(k*1.9)*D*.35,8,.1,.6,'#e8fbff',{s:'g',ry:k});
-        h.p();h.anim=(P,t)=>{P.rip.position.x=Math.sin(t*.4)*4;P.rip.position.z=Math.cos(t*.3)*3;};
-      },
-      court(h,o){
-        const W=(o.w||10)*C,D=(o.d||6)*C,wd='#c99358',ln='#ffffff',ln2='#d8282e';
-        h.b(0,0,0,W,.4,D,wd,{imp:1e5});for(let x=-W / 2 + 10;x<W / 2;x +=10)h.q([x - .15,.42,D / 2],[x + .15,.42,D / 2],[x + .15,.42,-D / 2],[x - .15,.42,-D / 2],shd(wd,-.1),{d:1});
-        const st=(x,z,w2,d2,c)=>h.q([x - w2 / 2,.46,z + d2 / 2],[x + w2 / 2,.46,z + d2 / 2],[x + w2 / 2,.46,z - d2 / 2],[x - w2 / 2,.46,z - d2 / 2],c||ln);
-        for(const s of[-1,1]){st(0,s*(D / 2 - 2),W - 4,.8);st(s*(W / 2 - 2),0,.8,D - 4);st(s*(W / 2 - 14),0,24,16,ln2);st(s*(W / 2 - 26),0,.8,16);h.t(s*(W / 2 - 26),.45,0,8,.4,ln,{rs:2,ts:12,d:1});h.t(s*(W / 2 - 8),.45,0,26,.4,ln,{rs:2,ts:14,arc:PI,ry:s>0?0:PI,rz:0,d:1});}
-        st(0,0,.8,D - 4);h.t(0,.45,0,10,.4,ln,{rs:2,ts:14});h.c(0,.45,0,3,.05,ln2,{n:10});
-        if(o.hoops!==false)for(const s of[-1,1]){const x=s*(W / 2 - 2);h.b(x,0,0,4,44,4,'#4a4f59');h.b(x - s*5,40,0,1.4,16,24,'#f4f4f4');h.b(x - s*5.8,44,0,.2,6,9,ln2,{d:1});h.t(x - s*10,42,0,4.4,.35,'#ff6a1a',{rs:3,ts:12});h.c(x - s*10,36,0,3,6,'#ffffff',{r2:4.3,n:10,open:1,s:'a'});h.l([x,46,0],[x - s*5,48,0],1,'#4a4f59');}
-      },
-      stairs(h,o){
-        const W=(o.w||2)*C,D=(o.d||4)*C,H=(o.h||3)*C,n=Math.max(4,Math.round(H / 4.5)),br=o.broken,c=o.col||(br?'#7a6a5a':'#8f98a6');
-        for(let i=0;i<n;i++){if(br&&(i===3||i===n - 3))continue;const y=(i + 1)*H / n,z=D / 2 -(i + .5)*D / n;h.b(0,y - 2,z,W - 4,2,D / n + .4,i % 2?c:shd(c,.06),{top:shd(c,.15)});}
-        for(const s of[-1,1]){h.l([s*(W / 2 - 1),0,D / 2],[s*(W / 2 - 1),H - 2,-D / 2],1.2,shd(c,-.2));}
-        for(const s of[-1,1]){h.l([s*(W / 2 - 1),16,D / 2],[s*(W / 2 - 1),H + 16,-D / 2],.6,br?K.rust:'#3a3e48',{n:5});for(let k=0;k<=3;k++){const u=k / 3;if(br&&s>0&&k===2)continue;h.l([s*(W / 2 - 1),u*H,D / 2 - u*D],[s*(W / 2 - 1),u*H + 16,D / 2 - u*D],.5,br?K.rust:'#3a3e48',{n:4});}}
-      },
-      elevator(h,o){
-        const W=(o.w||2)*C,D=(o.d||2)*C,H=(o.h||3)*C,m='#7d8590';
-        for(const s of[-1,1])h.b(s*(W / 2 - 2),0,0,4,H,D - 2,m);h.b(0,0,-D / 2 + 2,W,H,3,shd(m,-.1));h.b(0,H - 6,D / 2 - 3,W,6,4,m);
-        h.b(0,H - 4.6,D / 2 - .8,8,3,.4,'#16181e');h.b(0,H - 4,D / 2 - .5,5,1.8,.3,'#ff9a2a',{s:'g'});h.b(W / 2 + .4,16,D / 2 - 3,2,5,2,'#3a3e48');h.c(W / 2 + .9,18.4,D / 2 - 2.5,.7,.6,'#3affd0',{ax:'x',n:6,s:'g'});
-        h.b(0,0,0,W - 8,1,D - 6,'#4a4e58');
-        h.p('dl',[-(W / 4 - 1),0,D / 2 - 2.6]);h.b(0,0,0,W / 2 - 4,H - 6,1.2,K.steel);h.b(W / 4 - 2.2,0,.7,.4,H - 6,.3,'#5a606c',{d:1});
-        h.p('dr',[W / 4 - 1,0,D / 2 - 2.6]);h.b(0,0,0,W / 2 - 4,H - 6,1.2,K.steel);
-        h.p();const off=W / 2 - 4;h.ud.ctl=P=>({open:k=>{k=cl(k,0,1);P.dl.position.x=-(W / 4 - 1)- k*off*.9;P.dr.position.x=W / 4 - 1 + k*off*.9;}});
-      },
-      garage_door(h,o){
-        const W=(o.w||4)*C,H=(o.h||3)*C,br=o.broken,c=o.col||(br?'#7a6250':'#c8ccd2'),r=sr('gd' + W + br),fr=br?'#4a3a30':'#5a606c';
-        for(const s of[-1,1])h.b(s*(W / 2 + 1.5),0,0,3,H + 2,4,fr);h.b(0,H,-1,W + 6,6,6,fr,{top:shd(fr,.1)});
-        h.p('door',[0,H,0]);const n=6;
-        for(let i=0;i<n;i++){const y=-(i + 1)*H / n,dent=br&&r()<.4;if(br&&i===n - 1){h.b(-W / 4,y,0,W / 2 - 1,H / n - .6,1.2,shd(c,-.1),{rz:.04});continue;}
-          h.b(0,y,0,W - 1,H / n - .6,1.2,i % 2?c:shd(c,-.06),{rx:dent?.06:0});h.b(0,y + H / n*.45,.7,W - 4,.5,.2,shd(c,-.15),{d:1});}
-        if(!br){h.b(0,-H + 4,.8,7,1.4,1,K.chrome);h.b(-W / 2 + 10,-H*.3,.7,10,2.4,.2,'#ffd23f',{d:1});}
-        else{for(let k=0;k<6;k++)h.b((r()- .5)*W*.8,-r()*H*.9 - 3,.7,3 + r()*8,2 + r()*5,.2,r()<.5?K.rust:K.rustL,{rz:r()- .5,d:k>3?1:0});h.b(W / 4 + 2,-H*.55,.7,14,6,.2,'#d8202e',{rz:-.15});h.b(W / 4 + 2,-H*.55 + 1.4,.8,10,1.4,.2,'#16181e',{rz:-.15,d:1});for(const x of[-W / 3,W / 5])h.b(x,-H + 8,.9,16,3,1,K.woodL,{rz:x>0?.3:-.2});}
-        h.p();h.ud.ctl=P=>({open:k=>{k=cl(k,0,1);P.door.scale.y=1 - k*.94;}});
-      },
-      fence(h,o){
-        const W=(o.w||4)*C,H=(o.h||1.5)*C,br=o.broken,c=o.col||(br?'#7a6a52':'#a07a4a'),r=sr('fence' + W + br);
-        const np=Math.round(W / C)+ 1;for(let i=0;i<np;i++){const x=-W / 2 + i*W /(np - 1);h.b(x,0,0,2.4,H + 2,2.4,shd(c,-.2),{rz:br&&i===1?.12:0});}
-        for(const y of[H*.25,H*.75])h.b(0,y,-1.6,W,2,1.2,shd(c,-.1),{rz:br&&y>H*.5?.015:0});
-        for(let x=-W / 2 + 2.5;x<W / 2 - 1;x +=4){if(br&&r()<.2){if(r()<.5)h.b(x + 2,0,3,3.2,H*.8,.8,c,{rx:-1.3,ry:r()});continue;}const ht=H*(br?.7 + r()*.3:1);h.b(x,0,-2.6 - .5,3.2,ht,.8,r()<.5?c:shd(c,.06),{rz:br?(r()- .5)*.12:0});}
-        if(br){for(let k=0;k<3;k++)h.c((r()- .5)*W*.8,0,3,1.2,5 + r()*5,'#6a8a3a',{r2:0,n:4});h.b(r()*W*.3,H*.4,-1,6,4,.3,K.rust,{d:1});}
-      },
-      gate(h,o){
-        const W=(o.w||4)*C,H=(o.h||2)*C,br=o.broken,c=o.col||(br?K.rust:'#2a2d35');
-        for(const s of[-1,1]){h.b(s*(W / 2 + 2),0,0,4,H + 6,4,br?'#7a6a5a':K.conc,{top:shd(K.conc,.1)});h.s(s*(W / 2 + 2),H + 7.6,0,2,br?'#7a6a5a':K.conc,{d:1});}
-        for(const[n,s]of[['l',-1],['r',1]]){
-          h.p(n,[s*W / 2,0,0]);const w=W / 2,sg=br&&s>0?-.05:0;
-          h.b(-s*w / 2,2,0,w,2,1.6,c,{rz:sg});h.b(-s*w / 2,H - 2,0,w,2,1.6,c,{rz:sg});h.b(-s*w / 2,H / 2,0,w,1.4,1.2,c,{rz:sg});
-          for(let x=2;x<w - 1;x +=4){h.b(-s*x,2,0,1,H - 2,1,c,{rz:sg});h.c(-s*x,H,0,.9,3,c,{r2:0,n:4,d:1});}
-          h.b(-s*(w - 1),2,0,2,H,2,shd(c,.1));
-        }
-        h.p();h.ud.ctl=P=>({open:k=>{k=cl(k,0,1);P.l.rotation.y=-k*1.6;P.r.rotation.y=k*1.6;}});
-      },
-      server_rack(h,o){
-        const H=(o.h||2)*C;h.b(0,0,0,16,H - 2,16,'#3d434f',{top:'#7a828f'});h.b(0,H - 2.6,0,12,.7,12,'#5a616d');h.b(0,1,8.05,14,H - 4,.3,'#2a2d35');
-        const n=Math.floor((H - 6)/ 4.4);for(let i=0;i<n;i++){const y=3 + i*4.4;h.b(0,y,8.3,13,3.4,.3,'#3a3e48',{d:i>5?1:0});}
-        for(const part of['a','b']){h.p(part);for(let i=0;i<n;i++){const y=4.6 + i*4.4;for(let k=0;k<3;k++)if((i + k)% 2===(part==='a'?0:1))h.b(-5 + k*1.6,y,8.5,.8,.8,.2,k===2?'#ffb02a':'#4dff7a',{s:'g'});}}
-        h.p();h.pl([[6,2,8.6],[5,-0,12],[2,0,14]],.4,'#3a8bff',{n:4,d:1});h.anim=(P,t)=>{const k=Math.floor(t*4)% 3;P.a.visible=k!==0;P.b.visible=k!==1;};
-      },
-      vault_door(h,o){
-        const W=(o.w||2)*C,R=W*.42,m='#7d8590',z0=-((o.d||1)*C)/ 2;
-        h.b(0,0,z0 + 2,W,W,4,'#4a4e58');h.c(0,R + 2,z0 + 4.2,R + 1.4,1,'#2a2d35',{ax:'z',n:16});
-        h.p('door',[-R,R + 2,z0 + 5]);h.c(R,0,1.4,R,3,m,{ax:'z',n:16,imp:3000});h.c(R,0,3,R*.8,.6,shd(m,.1),{ax:'z',n:16});h.c(R,0,4,2.4,2,K.chrome,{ax:'z',n:8});
-        for(let k=0;k<3;k++){const a=k / 3*PI;h.l([R + Math.cos(a)*7,Math.sin(a)*7,5],[R - Math.cos(a)*7,-Math.sin(a)*7,5],.6,K.chrome);}
-        for(let k=0;k<10;k++){const a=k / 10*T2;h.c(R + Math.cos(a)*(R - 2.4),Math.sin(a)*(R - 2.4),3.3,.8,.4,K.steel,{ax:'z',n:5,d:1});}
-        h.b(0,-6,1.4,4,12,4,'#3a3e48');
-        h.p();h.ud.ctl=P=>({open:k=>{P.door.rotation.y=-cl(k,0,1)*1.7;}});
-      },
-      plinth(h,o){
-        const W=(o.w||1)*C - 2,D=(o.d||1)*C - 2,H=(o.h||.5)*C,c=o.col||'#f2f0ec';h.b(0,0,0,W,H,D,c,{top:shd(c,.05)});h.b(0,0,0,W + 1,1.4,D + 1,shd(c,-.2));h.b(0,H - 1.6,0,W + .4,.6,D + .4,'#ffe9a0',{s:'g'});
-      },
-      storage_rack(h,o){
-        const W=(o.w||3)*C,D=(o.d||1)*C,H=(o.h||3)*C,r=sr('rack' + W),lv=Math.max(2,Math.round(H / 18));
-        for(const x of[-W / 2 + 1.5,W / 2 - 1.5])for(const z of[-D / 2 + 1.5,D / 2 - 1.5])h.b(x,0,z,2.4,H,2.4,'#2f6fb0');
-        for(let i=0;i<lv;i++){const y=2 + i*(H - 4)/(lv - 1);for(const z of[-D / 2 + 1.5,D / 2 - 1.5])h.b(0,y,z,W - 2,2.4,1.6,'#ff8a1a');
-          if(i===lv - 1)continue;for(let x=-W / 2 + 8;x<W / 2 - 6;x +=16){h.b(x,y + 2.4,0,14,1.6,D - 4,'#b88a55');const k=r();if(k<.5)h.b(x,y + 4,0,12,6 + r()*6,D - 6,'#c8a070',{top:'#d8b080'});else if(k<.8){h.c(x - 3,y + 4,0,3.4,12,'#2f6fb0',{n:8});h.c(x + 3.6,y + 4,0,3.4,12,'#c8382a',{n:8,d:1});}else h.b(x,y + 4,0,12,8,D - 6,'#4f5f3a');}}
-      },
-      fuse_box(h,o){
-        const br=o.broken,z0=-((o.d||1)*C)/ 2,c=br?'#7a7a6a':'#a8b0ba';
-        h.b(0,18,z0 + 2.5,14,18,5,c,{top:shd(c,.1)});h.b(-2,21,z0 + 5.1,7,3,.3,'#ffd23f');h.tri([-4.4,21.4,z0 + 5.3],[.4,21.4,z0 + 5.3],[-2,23.6,z0 + 5.3],K.ink,{d:1});
-        for(let k=0;k<3;k++)h.c(-4 + k*4,0,z0 + 2,.7,18,K.ink,{n:4});
-        if(br){h.b(9,18,z0 + 9,13,18,.6,shd(c,-.1),{ry:-1.2});for(let k=0;k<4;k++)h.b(-4.5 + k*3,26,z0 + 5,2,6,1,k % 2?'#2a2d35':'#c8282e');h.pl([[3,18,z0 + 5],[5,12,z0 + 8],[3,8,z0 + 10]],.3,'#d8202e',{n:4});h.b(-3,33,z0 + 5.1,4,3,.2,K.rust,{d:1});h.s(3,8,z0 + 10,.8,'#ffe14a',{s:'g',oct:1});}
-        else{h.b(0,18.6,z0 + 5.15,12.4,16.6,.3,shd(c,-.08));h.b(4,31,z0 + 5.4,1.4,1.4,.3,'#4dff7a',{s:'g'});h.b(4,22,z0 + 5.4,1,3,.6,K.chrome);}
-      },
-      skylight(h,o){
-        const W=(o.w||2)*C,D=(o.d||2)*C,br=o.broken,f=br?'#6a5a4a':'#3a3e48',r=sr('sky' + W + D + br);
-        for(const s of[-1,1]){h.b(0,0,s*(D / 2 - 1),W,3,2,f);h.b(s*(W / 2 - 1),0,0,2,3,D,f);}
-        const nx=Math.max(1,Math.round(W / 14)),nz=Math.max(1,Math.round(D / 14)),pw=(W - 2)/ nx,pd=(D - 2)/ nz;
-        for(let i=1;i<nx;i++)h.b(-W / 2 + 1 + i*pw,0,0,1,3,D - 2,f);for(let j=1;j<nz;j++)h.b(0,0,-D / 2 + 1 + j*pd,W - 2,3,1,f);
-        for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const x=-W / 2 + 1 +(i + .5)*pw,z=-D / 2 + 1 +(j + .5)*pd;if(br&&r()<.35){if(r()<.5)h.b(x,2,z,pw - 1,.6,pd - 1,K.woodL,{ry:.1});continue;}h.b(x,2,z,pw - 1,.4,pd - 1,'#bfe6ff',{s:'w'});}
-      },
-      rubble(h,o){
-        const W=(o.w||2)*C,D=(o.d||2)*C,r=sr('rub' + W + D),n=Math.min(26,Math.round(W*D / 50));
-        for(let k=0;k<n;k++){const x=(r()- .5)*(W - 6),z=(r()- .5)*(D - 6),cen=1 - Math.hypot(x / W,z / D)*1.6,s=2 + r()*4*Math.max(.3,cen);
-          h.b(x,Math.max(0,cen)*6*r(),z,s*(1 + r()),s,s*(1 + r()),[K.conc,K.stoneD,'#b8b2a6','#8a5a44'][k % 4],{rx:r()- .5,ry:r()*3,rz:r()- .5,d:s<3?1:0});}
-        for(let k=0;k<3;k++)h.l([(r()- .5)*W*.5,2,(r()- .5)*D*.5],[(r()- .5)*W*.6,8 + r()*6,(r()- .5)*D*.6],.3,K.rust,{d:1});
-      },
-      weeds(h,o){
-        const W=(o.w||2)*C,D=(o.d||2)*C,r=sr('wd' + W + D),n=Math.min(18,Math.round(W*D / 40)),cs=['#5a8a3a','#6a9a42','#4a7a32','#8a9a4a'];
-        for(let k=0;k<n;k++){const x=(r()- .5)*(W - 4),z=(r()- .5)*(D - 4),hh=3 + r()*7;for(let j=0;j<3;j++){const a=j*2.1 + r();h.tri([x - Math.cos(a)*.9,0,z + Math.sin(a)*.9],[x + Math.cos(a)*.9,0,z - Math.sin(a)*.9],[x + Math.sin(a)*hh*.3,hh*(1 - j*.15),z + Math.cos(a)*hh*.3],cs[(k + j)% 4],{s:'ds'});}
-          if(r()<.25)h.s(x,hh*.8,z,.8,r()<.5?'#ffd23f':'#ffffff',{d:1});}
-      },
-      junk_pile(h,o){
-        const W=(o.w||2)*C,D=(o.d||2)*C,r=sr('junk' + W + D);
-        h.t(-W*.25,2.4,D*.2,5.6,2.4,'#24252a',{rs:4,ts:8});h.t(-W*.25,6.6,D*.2,5.6,2.4,'#24252a',{rs:4,ts:8,ry:1,d:1});
-        h.c(W*.25,0,-D*.15,4.6,14,'#5a7a8a',{n:8,rz:.1});h.c(W*.1,4,D*.25,4.2,13,K.rust,{ax:'x',n:8,ry:.5});
-        h.b(0,0,-D*.2,14,10,10,'#a7794a',{ry:.4,top:'#b88a55'});h.b(-W*.2,0,-D*.25,10,22,2,'#d8d0bc',{rx:-.4,ry:.3});h.b(-W*.2 + 2,10,-D*.25 + 3,1.6,6,1.4,K.chrome,{rx:-.4,ry:.3,d:1});
-        for(let k=0;k<8;k++)h.b((r()- .5)*W*.7,r()*8,(r()- .5)*D*.7,3 + r()*7,1 + r()*2,1 + r()*4,[K.metal,K.rust,K.metalD,'#c8382a',K.woodL][k % 5],{rx:r()- .5,ry:r()*3,rz:r()- .5,d:k>4?1:0});
-        h.l([-W*.3,0,-D*.3],[W*.1,14,D*.1],.6,K.steel,{n:5});
-      },
-      pipes(h,o){
-        const W=(o.w||4)*C,z0=-((o.d||1)*C)/ 2,H=(o.h||2)*C,br=o.broken,cs=br?[K.rust,'#6a5a4a',K.rustL]:['#7d8590','#c8382a','#2f6fb0'];
-        cs.forEach((c,i)=>{const y=H - 6 - i*7,r=2 - i*.3,z=z0 + 3 + i*.6;
-          if(br&&i===0){h.c(-W / 4 - 2,y,z,r,W / 2 - 4,c,{ax:'x',n:8});h.c(W / 4 + 4,y - 1,z + 1,r,W / 2 - 8,c,{ax:'x',n:8,rz:P2 + .12});h.c(-.5,y,z,r*1.25,2,shd(c,-.2),{ax:'x',n:8});}
-          else h.c(0,y,z,r,W,c,{ax:'x',n:8});
-          for(let x=-W / 2 + 6;x<W / 2;x +=20)h.b(x,y - r - .6,z0 + 1.5,1.4,r*2 + 1.2,3,'#3a3e48',{d:1});});
-        h.c(W / 2 - 8,0,z0 + 3,1.6,H - 6,cs[0],{n:8});h.c(W / 2 - 8,H - 7,z0 + 5.6,2,1,'#c8282e',{ax:'z',n:8});h.b(W / 2 - 8,H - 9.6,z0 + 6,4.6,.6,.6,'#c8282e',{d:1});
-        if(br){h.b(0,0,z0 + 3,10,.1,8,'#3a4a54',{d:1});h.b(2,H - 16,z0 + .3,4,8,.2,K.rust,{d:1});h.p('drip',[-.5,H - 9,z0 + 3]);h.s(0,0,0,.7,'#7ac4f0',{s:'w',sy:1.5});h.p();h.anim=(P,t)=>{const u=(t*.9)% 1;P.drip.position.y=H - 9 - u*u*(H - 9);};}
-      },
-    };
     /* ---------- people: one skinned mesh (rigid parts on bones) and its outline ---------- */
     // bones: 0 root, 1 hips, 2 spine, 3 head, 4 armL (+X), 5 armR (-X), 6 legL, 7 shinL, 8 legR, 9 shinR, 10 tool (right hand), 11 can (right hand)
     const BONES = [[-1, 0, 0, 0], [0, 0, 14.5, 0], [1, 0, 1.5, 0], [2, 0, 14, 0], [2, 9, 11.5, 0], [2, -9, 11.5, 0], [1, 3.3, -1.5, 0], [6, 0, -6.2, 0], [1, -3.3, -1.5, 0], [8, 0, -6.2, 0], [5, 0, -12, 1.4], [5, 0, -12, 1.4]];
@@ -1624,23 +1459,40 @@
     /* ---------- the public side ---------- */
     const CACHE = new Map();
     const getT = (key, make) => { let T = CACHE.get(key); if (!T) { T = make(); CACHE.set(key, T); } return T; };
-    function furnT(id, lod) {
-      return getT('f:' + id + ':' + lod, () => {
-        const f = HQ_FBY[id], h = new HB(lod); if (!f) { h.b(0, 0, 0, 16, 16, 16, '#ff00ff'); return h.build(); }
+    function furnT(id, lod, tint) {
+      return getT('f:' + id + ':' + lod + (tint || ''), () => {
+        const f = HQ_FBY[id], h = new HB(lod); h.tint = tint || null; if (!f) { h.b(0, 0, 0, 16, 16, 16, '#ff00ff'); return h.build(); }
         h.W = f.w * C; h.D = f.d * C; h.f = f; (FM[id] || (q => q.b(0, 0, 0, h.W - 2, Math.max(1, f.h) * C * .8, h.D - 2, '#8f98a6')))(h);
         if (f.r >= 3 && !lod) sparkle(h, f); return h.build();
       });
     }
     function hqModelGeo(id, lod) { return furnT(id, lod ? 1 : 0); }
-    function hqModel(id, lod) { return inst(furnT(id, lod ? 1 : 0), id); }
+    // THE entry point for every catalog id: buildings (93c), pieces (93b), then the old furniture; anything else is a neutral crate.
+    const itemOf = id => (typeof hqItem === 'function' && hqItem(id)) || (typeof HQ_ITEMS_NEW !== 'undefined' && (ITN || (ITN = new Map(HQ_ITEMS_NEW.map(i => [i.id, i])))).get(id)) || HQ_FBY[id] || null;
+    let ITN = null;
+    function crateT(id, lod) {
+      const it = itemOf(id) || {}, W = Math.max(.4, it.w || 1) * C, D = Math.max(.4, it.d || 1) * C, H = Math.max(.2, Math.min(it.h || 1, 3)) * C;
+      return getT('crate:' + W + ',' + D + ',' + H + ':' + lod, () => { const h = new HB(lod), w = '#a7794a', s = Math.min(W, D, H); h.bud = 40;
+        h.b(0, 0, 0, W - 1, H - 1, D - 1, shd(w, -.15), { top: w }); for (const k of [-1, 1]) { h.b(0, H * .06, k * (D / 2 - .7), W - .4, s * .14, .6, w); h.b(0, H * .8, k * (D / 2 - .7), W - .4, s * .14, .6, w); h.b(k * (W / 2 - .7), H * .06, 0, .6, s * .14, D - 1.6, w, { d: 1 }); h.b(k * (W / 2 - .7), H * .8, 0, .6, s * .14, D - 1.6, w, { d: 1 }); }
+        return h.build(); });
+    }
+    function hqModel(id, lod, c) {
+      lod = lod ? 1 : 0; c = c | 0; let g = null;
+      try {
+        if (typeof hqBuildingModel === 'function') g = hqBuildingModel(id, lod, c);
+        if (!g && typeof hqPieceModel === 'function') g = hqPieceModel(id, lod, c);
+        if (!g && HQ_FBY[id]) { const it = itemOf(id), cols = it && it.cols; g = inst(furnT(id, lod, c > 0 && cols && cols[c] ? cols[c] : null), id); }
+      } catch (e) { g = null; if (/hqtest/.test(location.search)) console.warn('hqModel', id, e); }
+      return g && g.isObject3D ? g : inst(crateT(id, lod), id);
+    }
     function hqTrophyModel(kind, tier) { const k = (TFIG[kind] ? kind : 'cup'), t = cl(tier | 0, 0, 3); return inst(getT('t:' + k + t, () => trophyT(k, t)), 'trophy:' + k); }
     function simpleT(key, f) { return getT(key, () => { const h = new HB(0); f(h); return h.build(); }); }
     function hqProp(kind) { const f = PROPS[kind] || PROPS.crate; return inst(simpleT('p:' + kind, f), 'prop:' + kind); }
     function hqMatModel(id) { const f = MATS3[id] || MATS3.scrap; return inst(simpleT('m:' + id, f), 'mat:' + id); }
-    const RUSTK = ['telescope', 'turntable', 'car_lift', 'paint_station', 'radio_mast', 'planter', 'pool_water', 'court', 'elevator', 'server_rack', 'vault_door', 'plinth', 'storage_rack'];
-    function hqFixture(kind, opt) { opt = opt || {}; const f = FIX[kind]; if (!f) return new THREE.Group(); return inst(simpleT('x:' + kind + JSON.stringify(opt), h => { if (opt.broken && RUSTK.includes(kind)) h.rust = 1; f(h, opt); }), 'fix:' + kind); }
-    return { hqModel, hqModelGeo, hqTrophyModel, hqPerson, hqProp, hqMatModel, hqFixture, hqMat, hqGlow, info: id => HQ_FBY[id], ids: () => HQ_FURN.map(f => f.id), has: id => !!FM[id], fixtures: Object.keys(FIX), props: Object.keys(PROPS), mats: Object.keys(MATS3), trophies: Object.keys(TFIG), anims: ANIMS };
+    function hqFixture() { return new THREE.Group(); }   // retired: the room fixtures are catalog pieces now (93b)
+    const kit = { HB, inst, getT, K, shd, sr, XT, DRAW, mats, hqMat, tex, C, PI, P2, T2, fnt, neonT, neonP, itemOf, cg, put, mk };
+    return { kit, hqModel, hqModelGeo, hqTrophyModel, hqPerson, hqProp, hqMatModel, hqFixture, hqMat, hqGlow, info: id => HQ_FBY[id], ids: () => HQ_FURN.map(f => f.id), has: id => !!FM[id], fixtures: [], props: Object.keys(PROPS), mats: Object.keys(MATS3), trophies: Object.keys(TFIG), anims: ANIMS };
   })();
-  const hqModel = (id, lod) => HQM3.hqModel(id, lod), hqModelGeo = (id, lod) => HQM3.hqModelGeo(id, lod), hqTrophyModel = (k, t) => HQM3.hqTrophyModel(k, t), hqPerson = look => HQM3.hqPerson(look);
+  const hqModel = (id, lod = 0, c = 0) => HQM3.hqModel(id, lod, c), hqModelGeo = (id, lod) => HQM3.hqModelGeo(id, lod), hqTrophyModel = (k, t) => HQM3.hqTrophyModel(k, t), hqPerson = look => HQM3.hqPerson(look);
   const hqProp = k => HQM3.hqProp(k), hqMatModel = id => HQM3.hqMatModel(id), hqFixture = (k, o) => HQM3.hqFixture(k, o), hqMat = k => HQM3.hqMat(k), hqGlow = k => HQM3.hqGlow(k);
   if (/hqtest/.test(location.search)) window.HQMODELS = HQM3;

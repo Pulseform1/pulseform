@@ -69,7 +69,7 @@
 
   /* ---------- levels ---------- */
   function levelOf(xp) { let L = 1, need = xpNeed(1), x = xp; while (x >= need && L < 999) { x -= need; L++; need = xpNeed(L); } return { L, into: x, need }; }
-  const titlesOf = s => LVTITLES.filter(t => t[0] <= (s.lvl || 1)).map(t => t[1]).concat(ACH.filter(a => a.title && s.ach && s.ach[a.id]).map(a => a.title));
+  const titlesOf = s => LVTITLES.filter(t => t[0] <= (s.lvl || 1)).map(t => t[1]).concat(ACH.filter(a => a.title && s.ach && s.ach[a.id]).map(a => a.title)).concat(hqTitleNames(s));   /* HQ */
   const fest = () => FESTS[Math.floor(dayNum() / 7) % FESTS.length];
   // the title page runs a demo game as a bot; taps in the menus (claims, buys) still count, so they set MENU
   let MENU = false; const asMenu = f => { const m = MENU; MENU = true; try { return f(); } finally { MENU = m; } };
@@ -86,6 +86,7 @@
       for (const c of COSM) if (c.how === 'lvl:' + L) gifts.push(grant(c.id));
       const t = LVTITLES.find(q => q[0] === L); if (t) gifts.push('Title: ' + t[1]);
       notify({ kind: 'level', title: 'LEVEL ' + L, sub: [...new Set(gifts.filter(Boolean))].join(' · ') || 'Keep going!', cash, col: '#ffc531' });
+      hqEarn('lvl', L);   /* HQ */ // Red Gems for every level up
     }
     if (GS && GS.pops && why && GS.pl) GS.xpPop = (GS.xpPop || 0) + n;
   }
@@ -137,6 +138,7 @@
   function payCh(q) {
     if (q.got) return; q.got = true; const r = chRew(q); S.cash += r.cash; S.st.earned += r.cash; addXP(r.xp);
     if (q.fi !== undefined) S.st.fests++; else if (q.d === 3) S.st.weeklies++; else S.st.dailies++;
+    hqEarn('ch', q);   /* HQ */
   }
   // count something towards the challenges (and the active mission)
   function track(ev, n = 1) {
@@ -159,6 +161,7 @@
       if (S.ach[a.id] || achV(a) < achN(a)) continue;
       S.ach[a.id] = Date.now(); S.cash += a.cash; S.st.earned += a.cash; const xp = Math.round(40 + a.cash / 25); addXP(xp);
       for (const c of COSM) if (c.how === 'ach:' + a.id) grant(c.id);
+      hqEarn('ach', a);   /* HQ */
       if (!quiet) notify({ kind: 'ach', title: (a.secret ? 'SECRET ' : '') + 'ACHIEVEMENT', sub: a.name + (a.title ? ' · Title: ' + a.title : ''), cash: a.cash, col: a.secret ? '#b45cff' : '#ffc531' });
     }
   }
@@ -211,7 +214,8 @@
     GS.sub = K.bot ? 'free' : GS.mode === 'zombie' ? 'waves' : SUB; GS.xpRun = 0; GS.xp0 = S ? S.xp : 0; /* the game-over card shows S.xp - GS.xp0 */ GS.cashSeen = 0; GS.mis = null; GS.givers = []; GS.npcs = []; GS.kfx = []; GS.trail = []; GS.cones = [];
     GS.dist = S.dist.cur; GS.metaT = 0; GS.corners = 0; GS.fired = false; GS.fang = null; GS.night0 = false;
     if (K.bot) return;
-    hqRunStart();   /* HQ */ // material caches, a survivor to rescue, the survivors' bonuses
+    hqRunStart();   /* HQ */ // Red Gem caches, a survivor to rescue, the residents' bonuses
+    if (!S.dist.seen[GS.dist]) hqEarn('dist', GS.dist);   /* HQ */ // first visit to a district
     GS.real = true; S.dist.seen[GS.dist] = 1; chRoll();
     // seasonal wardrobe pieces: yours just for playing during the season
     seaGift(); seaChRoll();
@@ -255,6 +259,7 @@
     const hk = GS.sub === 'free' ? 'city' : GS.sub === 'waves' ? 'zombie' : GS.sub, old = S.hi[hk] || 0; GS.hiOld = old;
     // personal best: beat your own record in a mode for a bonus (races keep their own per-track times)
     if (hk !== 'race' && GS.mayhem > old && old > 0) { const b = Math.min(5000, 500 + Math.round(old / 20)); S.cash += b; S.st.earned += b; addXP(120); notify({ kind: 'ach', title: 'NEW PERSONAL BEST', sub: (MODES.find(m => m.id === hk) || MODES[0]).name + ': ' + fmt(GS.mayhem) + ' (was ' + fmt(old) + ')', cash: b, col: '#4dfcff' }); }
+    if (hk !== 'race' && GS.mayhem > old && old > 0) hqEarn('rec', hk);   /* HQ */
     if (hk !== 'race') S.hi[hk] = Math.max(old, GS.mayhem);
     if (GS.sub === 'blitz') track('blitz', GS.mayhem);
     if (S.st.kills === 404) S.eggs.e404 = 1;
@@ -383,6 +388,7 @@
     const k = M.kind === 'job' ? 1 : first ? 1 : .25, f = fest(), cash = Math.round(m.cash * k * (f.cashK || 1) * (m.kind === 'race' || m.kind === 'course' ? f.raceK || 1 : 1));
     S.cash += cash; GS.cashRun += cash; addXP(Math.round(m.xp * k));
     S.st.missions++; track('mission'); if (m.sea) track('sea_mis');
+    hqEarn('mis', m, M.kind, first);   /* HQ */
     if (M.kind === 'side') { S.st.side++; track('side'); }
     if (m.steps.some(s => s.k === 'ring' && s.cones)) { S.st.courses++; }
     else if (m.steps.some(s => s.k === 'ring')) { S.st.races++; track('race'); }
@@ -477,9 +483,11 @@
     const pl = GS.pl, me = pl.car || pl, d = GS.dist;
     for (const c of city.cols || []) { const key = d + ':' + c.i; if (S.col.items[key] || hyp(c.x - me.x, c.y - me.y) > (pl.car ? 60 : 36)) continue;
       S.col.items[key] = Date.now(); track('collect'); const n = (city.cols || []).filter(q => S.col.items[d + ':' + q.i]).length, v = 500 * ((fest().lootK || 1)); S.cash += v; GS.cashRun += v; addXP(80);
+      hqEarn('col', key);   /* HQ */
       notify({ kind: 'coll', title: DBY[d].item.toUpperCase() + ' FOUND', sub: n + ' of ' + city.cols.length + ' in ' + DBY[d].name, cash: v, col: '#4dfcff' }); SFX('kaching'); K.flash('#4dfcff', .12); }
     for (const s of city.secrets || []) { const key = d + ':' + s.i; if (S.col.secrets[key] || hyp(s.x - me.x, s.y - me.y) > s.r) continue;
       S.col.secrets[key] = Date.now(); const v = s.cash || 1500; S.cash += v; GS.cashRun += v; addXP(200);
+      hqEarn('secret', key);   /* HQ */
       notify({ kind: 'secret', title: 'SECRET FOUND: ' + s.name.toUpperCase(), sub: s.text, cash: v, col: '#b45cff' }); banner('SECRET FOUND!', '#b45cff'); SFX('bell', { f: 392, n: 3 }); }
     // the rare car: get in it and it is yours
     const rc = GS.rareCar; if (rc && pl.car === rc && !S.cars.includes(rc.type)) { S.cars.push(rc.type); rc.rare = false; GS.rareCar = null; addXP(500);

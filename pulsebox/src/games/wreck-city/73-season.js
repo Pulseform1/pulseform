@@ -530,6 +530,7 @@
     for (const q of S.sea.ch.list) {
       const d = seaChDef(q); if (!d || q.done || d.ev !== ev || (q.s !== L.base && q.s !== L.fest)) continue;
       q.p += d.km ? n / 16000 : n; if (q.p < d.n) continue; q.p = d.n; q.done = true;
+      hqEarn('sea', S.sea.ch.key + ':' + q.s + q.i);   /* HQ */ // Red Gems for a seasonal challenge
       const had = seaOwns(d.rew), cash = SEA_REW.cash + (had ? 3000 : 0); S.cash += cash; S.st.earned += cash; addXP(SEA_REW.xp);
       if (!had) { if (d.rew.startsWith('paint:')) S.sea.paints.push(d.rew); else grant(d.rew); }
       notify({ kind: 'coll', title: SEA_INFO[q.s].n.toUpperCase() + ' CHALLENGE DONE', sub: d.t + (had ? '' : ' · ' + seaRewName(d.rew) + ' is yours for good'), cash, col: SEA_INFO[q.s].c, unlock: !had }); SFX('bell', { f: 659, n: 3 });
@@ -555,6 +556,7 @@
     for (const c of P.cols) {
       if (S.sea.found[yk + c.i] || Math.abs(c.x - me.x) > 80 || Math.abs(c.y - me.y) > 80 || hyp(c.x - me.x, c.y - me.y) > (GS.pl.car ? 62 : 38)) continue;
       S.sea.found[yk + c.i] = Date.now(); S.sea.n[L.base] = (S.sea.n[L.base] || 0) + 1;
+      hqEarn('seacol');   /* HQ */
       const n = P.cols.filter(q => S.sea.found[yk + q.i]).length, I0 = SEA_INFO[L.base], v = n === P.cols.length ? 2500 : 400;
       S.cash += v; GS.cashRun += v; addXP(n === P.cols.length ? 300 : 70);
       notify({ kind: 'coll', title: I0.item.toUpperCase() + ' FOUND', sub: n + ' of ' + P.cols.length + ' in ' + DBY[city.dist].name + (n === P.cols.length ? ' · all of them!' : ' this ' + I0.n.toLowerCase()), cash: v, col: SEA_INFO[L.fest || L.base].c });

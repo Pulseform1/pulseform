@@ -1,11 +1,12 @@
-  /* ================= SURVIVOR HEADQUARTERS: life (survivors' day, conversations, activities) ================= */
-  // The people who live in the headquarters and the things to do there. Everything here is offline and self-drawn.
-  //   survivors   one light state machine per survivor (a few decisions a second): walk (hqNav paths), sit, sleep at night,
-  //               tend plants, work, cook, watch TV, shoot hoops, play arcade, swim, chat (speech bubbles over hqScreenOf).
-  //               They spend most of their time in their assigned room; only those on the shown floor are drawn (at most 12).
-  //   hqTalk      a conversation card: their line, what they do for you, their mission and their service
-  //   hqActivity  full-screen mini-games in the menu look: hoops, the four arcade machines, pool, the garden, the stats
-  //               wall, the TV news and the jukebox. Bests live in S.hq.act (written only there, then hqSave()).
+  /* ================= SANDBOX HEADQUARTERS: life part 1, the activities ================= */
+  // The things to do at the headquarters. Everything here is offline and self-drawn.
+  //   hqActivity  full-screen mini-games in the menu look: hoops, the four arcade machines (Zombie Smash, Road Rage, the claw,
+  //               pinball), pool, the garden, the Town Hall stats board, the TV (and the theater's movie), the jukebox, plus the
+  //               swim and gym games in 96b. Bests live in S.hq.act (written only here and in 96b, then hqSave()).
+  //   Red Gems    an activity pays small gems once: the first finished round and each new record tier (ledger keys
+  //               'act:<game>:first' / 'act:<game>:t<i>'), so replaying never farms them. The claw and the garden pay
+  //               one or two gems a few times a day at most (daily keys).
+  // The residents, facilities (hqUse), protection effects and zombie encounters are in 96b-hq-town.js.
   // Calls into the other parts (CORE, WORLD, MODELS, UI) are all guarded, so this part runs with any of them missing.
   const HQL = { pan: null, cv: null, g: null, game: null, raf: 0, lt: 0, W: 360, H: 640, sc: 1, dpr: 1, clock: 0, mem: {}, mode0: null, res: false, keys: {}, acc: 0 };
   const hqlNow = () => Date.now() + HQL.clock;
@@ -26,10 +27,18 @@
     const a = hqlA(), d = hqlDay(); if (!a.xp || a.xp.d !== d) a.xp = { d, n: 0 }; n = Math.max(0, Math.min(n, 400 - a.xp.n)); if (!n) return 0;
     a.xp.n += n; try { if (typeof asMenu === 'function') asMenu(() => addXP(n)); else addXP(n); } catch (e) {} return n;
   }
-  function hqlMat(id, n, src) { try { if (typeof hqMatAdd === 'function') { hqMatAdd(id, n, src || 'survivor'); return true; } } catch (e) {} return false; }
-  const hqlMatN = id => (HQ_MBY[id] ? HQ_MBY[id].n : id);
-  // a furniture gift (the claw machine, rare plants): through CORE when it offers a way, otherwise materials instead
-  function hqlGive(id, why) { try { if (typeof hqGive === 'function') return hqGive(id, why) !== false; } catch (e) {} return false; }
+  // Red Gems through CORE's ledger: a key pays once, ever (returns what was actually added)
+  function hqlGem(n, key, src) { try { if (typeof hqGemAdd === 'function') return hqGemAdd(n, src || 'activity', key) || 0; } catch (e) {} return 0; }
+  const hqlRes = () => { try { return typeof hqResidents === 'function' ? hqResidents() || [] : []; } catch (e) { return []; } };
+  // record tiers: reaching one the first time pays its gems (lowBest games: at or under the number)
+  const HQL_TIERS = { hoops: [10, 25, 40, 60, 85], arcade_zombie: [15, 40, 70, 110, 160], arcade_racer: [50, 150, 300, 500, 800], pinball: [2000, 6000, 12000, 25000, 50000],
+    pool_solo: [30, 22, 16, 12, 9], pool_vs: [1, 3, 10, 25, 50], swim: [3, 6, 9, 12, 15], gym: [8, 14, 20, 26, 32] };
+  const HQL_TGEM = [5, 8, 12, 18, 25];
+  function hqlTierPay(name, score, low) {
+    const T = HQL_TIERS[name]; let n = 0, hit = -1; if (!T || !(score > 0)) return { n, hit };
+    T.forEach((v, i) => { if (low ? score <= v : score >= v) { const g = hqlGem(HQL_TGEM[i], 'act:' + name + ':t' + i); if (g) { n += g; hit = i; } } });
+    return { n, hit };
+  }
 
   /* ---------- sounds: short synthesised blips on the menu-safe path (the HQ runs on the title state) ---------- */
   function hqlSnd(n, v = 1) {
@@ -133,12 +142,13 @@
     const old = G.getBest ? G.getBest() : 0, better = G.lowBest ? r.score > 0 && (!old || r.score < old) : r.score > old;
     if (better && r.score > 0 && G.setBest) G.setBest(r.score);
     let xp = r.noXp ? 0 : hqlXP(Math.round(Math.min(30, 4 + (r.xp != null ? r.xp : r.score / 4)) + (better ? 10 : 0)));
-    if (better && r.score > 0 && !r.noMat && R() < .5) { const m = ['wood', 'scrap', 'fabric', 'elec'][Math.floor(R() * 4)]; if (hqlMat(m, 1, 'mission')) r.lines = (r.lines || []).concat(`+1 ${hqlMatN(m)}`); }
+    if (!r.noGem) { const tn = r.tier || G.name, low = r.low != null ? r.low : G.lowBest, T = HQL_TIERS[tn]; let gem = hqlGem(3, 'act:' + tn + ':first'); const tp = hqlTierPay(tn, r.score, low); gem += tp.n;
+      if (gem) r.gem = gem; if (T) { const nx = T.find(v => low ? r.score > v : r.score < v); r.lines = (r.lines || []).concat(nx != null ? `Next gem record: ${low ? 'in ' + nx + ' or fewer' : nx}` : 'Every gem record reached!'); } }
     if (G.ev) hqlTrack(G.ev, 1, { score: r.score, id: G.name }); if (G.ev2 && r.ev2) hqlTrack(G.ev2, r.ev2);
     hqlSave(); hqlSnd(better ? 'win' : 'buzz');
     const el = document.createElement('div'); el.className = 'hql-res';
     el.innerHTML = `<div class="hql-card"><h2>${hqlE(r.title || 'TIME!')}</h2><div class="hql-big">${hqlE(r.show || r.score)}</div>${better && r.score > 0 ? '<div class="nb">NEW BEST!</div>' : `<p>Best: <b>${hqlE(G.getBest ? G.getBest() : 0)}</b></p>`}
-      ${(r.lines || []).map(l => `<p>${hqlE(l)}</p>`).join('')}${xp ? `<p><b style="color:#a6ea5c">+${xp} XP</b></p>` : ''}
+      ${(r.lines || []).map(l => `<p>${hqlE(l)}</p>`).join('')}${xp ? `<p><b style="color:#a6ea5c">+${xp} XP</b></p>` : ''}${r.gem ? `<p><b style="color:#ff5a6a">+${r.gem} Red Gems</b></p>` : ''}
       <div class="hql-row"><button class="u-btn" data-q>EXIT</button><button class="u-btn pri" data-r>${hqlE(r.again || 'PLAY AGAIN')}</button></div></div>`;
     el.querySelector('[data-q]').onclick = hqlClose;
     el.querySelector('[data-r]').onclick = () => { el.remove(); HQL.res = false; G.init(); hqlHud(true); hqlSnd('tap'); };
@@ -383,9 +393,8 @@
   /* ================= ARCADE: the claw machine (five free tries a day; prizes are materials, rarely a small decoration) ================= */
   function hqlClaw() {
     const FL = 470, TOP = 92, CH = { x0: 22, x1: 92 };
-    const POOL = typeof HQ_FURN !== 'undefined' ? HQ_FURN.filter(f => f.p && f.r <= 1 && f.w * f.d <= 2 && ['decor', 'plant', 'light', 'outdoor', 'seat'].includes(f.c) && f.at !== 'out').map(f => f.id) : [];
     const PC = ['#e8383d', '#4da3ff', '#ffd23f', '#7ad957', '#b45cff', '#ff8a3d', '#4dfcff', '#ff4dd2'];
-    const G = { W: 360, H: 640, name: 'claw_machine', title: 'Claw Machine', sub: 'Arcade · 5 free tries a day', cab: '#2a4a6a', hint: 'Tap when the claw is right above a prize. Boxes hold decorations, capsules hold materials.', ev: 'arcade', pops: [], sLabel: 'TRIES', hLabel: 'WON TODAY' };
+    const G = { W: 360, H: 640, name: 'claw_machine', noTier: 1, title: 'Claw Machine', sub: 'Arcade · 5 free tries a day', cab: '#2a4a6a', hint: 'Tap when the claw is right above a prize. Boxes hold 3 Red Gems, capsules 1.', ev: 'arcade', pops: [], sLabel: 'TRIES', hLabel: 'WON TODAY' };
     G.getBest = () => (hqlA().arcade.claw_machine || 0); G.setBest = v => { hqlA().arcade.claw_machine = v; };
     const day = () => { const a = hqlA(); if (!a.claw || a.claw.d !== hqlDay()) a.claw = { d: hqlDay(), n: 5, won: 0 }; return a.claw; };
     G.hud = () => '' + day().won;
@@ -411,8 +420,7 @@
     };
     function win(p) {
       const c = day(); c.won++; let txt;
-      if (p.box && POOL.length) { const id = POOL[Math.floor(R() * POOL.length)], f = HQ_FBY[id]; if (hqlGive(id, 'claw')) txt = f.n + '!'; else { hqlMat('fabric', 2, 'survivor'); hqlMat('wood', 2, 'survivor'); txt = '+2 Fabric +2 Wood'; } hqlSnd('win'); }
-      else { const m = ['wood', 'scrap', 'glass', 'fabric', 'elec', 'mech'][Math.floor(R() * 6)], n = 1 + Math.floor(R() * 2); hqlMat(m, n, 'survivor'); txt = `+${n} ${hqlMatN(m)}`; hqlSnd('score'); }
+      const n = hqlGem(p.box ? 3 : 1, 'claw:' + c.d + ':' + c.won, 'arcade'); txt = n ? `+${n} Red Gem${n > 1 ? 's' : ''}` : 'A prize!'; hqlSnd(p.box ? 'win' : 'score');
       G.last = txt; hqlPop(G, 180, 200, 'YOU WON!', '#ffc531', true); hqlPop(G, 180, 240, txt, '#fff'); hqlXP(5); hqlTrack('arcade', 1, { id: 'claw_machine', score: 1 }); hqlSave();
       if (G.pr.length < 6) G.pr.push({ x: 140 + R() * 170, y: 100, r: 15, box: R() < .3, c: PC[Math.floor(R() * 8)], c2: PC[Math.floor(R() * 8)], vy: 0 });
     }
@@ -522,8 +530,8 @@
   function hqlPool() {
     const X0 = 30, X1 = 330, Y0 = 44, Y1 = 596, BR = 9.5, PK = [[X0 - 3, Y0 - 3, 17], [X1 + 3, Y0 - 3, 17], [X0 - 6, 320, 15], [X1 + 6, 320, 15], [X0 - 3, Y1 + 3, 17], [X1 + 3, Y1 + 3, 17]];
     const COL = ['#f4f4f4', '#ffd23f', '#2f6fe0', '#e8383d', '#7a3fc0', '#ff8a3d', '#2fa04a', '#8a2a2a', '#14161c', '#ffd23f'];
-    const G = { W: 360, H: 640, name: 'pool', title: 'Pool', sub: 'Solo or against a survivor', cab: '#3a2414', hint: 'Drag anywhere and pull back like a slingshot: the line shows the shot. Let go to shoot.', ev: 'pool', pops: [] };
-    const opp = () => { try { const l = typeof hqSurvivors === 'function' ? hqSurvivors() : []; return l.length ? l[Math.floor(hqlDay() % l.length)] : null; } catch (e) { return null; } };
+    const G = { W: 360, H: 640, name: 'pool', title: 'Pool', sub: 'Solo or against a neighbour', cab: '#3a2414', hint: 'Drag anywhere and pull back like a slingshot: the line shows the shot. Let go to shoot.', ev: 'pool', pops: [] };
+    const opp = () => { const l = hqlRes(); return l.length ? l[Math.floor(hqlDay() % l.length)] : null; };
     G.getBest = () => G.mode === 'vs' ? hqlA().pool || 0 : hqlA().poolSolo || 0; G.setBest = v => { if (G.mode !== 'vs') hqlA().poolSolo = v; };
     G.hud = () => !G.mode ? '' : G.mode === 'solo' ? '' + G.balls.filter(b => b.n && !b.in).length : (G.turn ? (G.opp ? G.opp.n.split(' ')[0] : 'AI') : 'YOU');
     G.init = () => {
@@ -622,23 +630,29 @@
       if (!G.mode) { g.fillStyle = 'rgba(10,11,15,.7)'; g.fillRect(0, 0, 360, 640); hqlTxt(g, 'POOL', 180, 170, 46, '#fff', 'center', 7);
         const bt = (y, t, s, on) => { g.fillStyle = on ? '#ffc531' : '#3a4050'; hqlK(g, 4); hqlRR(g, 50, y, 260, 70, 16); g.fill(); g.stroke(); hqlTxt(g, t, 180, y + 28, 24, on ? '#0e1014' : '#6c7484', 'center', 0); g.font = "800 12px Nunito,sans-serif"; g.fillStyle = on ? '#3a2a08' : '#6c7484'; g.fillText(s, 180, y + 52); };
         const sb = hqlA().poolSolo; bt(250, 'SOLO TRICK SHOT', sb ? `Clear the table · best ${sb} shots` : 'Clear the table in as few shots as you can', 1);
-        bt(340, G.opp ? 'VS ' + G.opp.n.toUpperCase() : 'VS A SURVIVOR', G.opp ? `Most balls wins · ${hqlA().pool || 0} wins so far` : 'Rescue a survivor to get a rival', !!G.opp); }
+        bt(340, G.opp ? 'VS ' + G.opp.n.toUpperCase() : 'VS A NEIGHBOUR', G.opp ? `Most balls wins · ${hqlA().pool || 0} wins so far` : 'A resident moving in gives you a rival', !!G.opp); }
       else if (G.mode === 'vs') hqlTxt(g, G.turn ? (G.opp ? G.opp.n.split(' ')[0] : 'Rival') + "'s shot" : 'Your shot', 180, 630, 14, G.turn ? '#ff8a3d' : '#a6ea5c', 'center', 3);
       hqlPops(g, G);
     };
     G.result = () => {
-      if (G.mode === 'solo') return { title: 'TABLE CLEARED!', score: G.shots, show: G.shots + ' shots', lines: ['Fewer shots is better'], xp: 22 - Math.min(18, G.shots) };
+      if (G.mode === 'solo') return { title: 'TABLE CLEARED!', score: G.shots, show: G.shots + ' shots', lines: ['Fewer shots is better'], xp: 22 - Math.min(18, G.shots), tier: 'pool_solo', low: true };
       const win = G.pot[0] > G.pot[1], n = G.opp ? G.opp.n.split(' ')[0] : 'Your rival'; if (win) hqlA().pool = (hqlA().pool || 0) + 1;
-      return { title: win ? 'YOU WIN!' : G.pot[0] === G.pot[1] ? 'A DRAW' : n.toUpperCase() + ' WINS', score: hqlA().pool || 0, show: G.pot[0] + ' : ' + G.pot[1], lines: [`${hqlA().pool || 0} wins against the crew`], xp: win ? 20 : 8, noMat: !win };
+      return { title: win ? 'YOU WIN!' : G.pot[0] === G.pot[1] ? 'A DRAW' : n.toUpperCase() + ' WINS', score: hqlA().pool || 0, show: G.pot[0] + ' : ' + G.pot[1], lines: [`${hqlA().pool || 0} wins against your neighbours`], xp: win ? 20 : 8, tier: 'pool_vs', low: false, noGem: !win };
     };
     return G;
   }
 
-  /* ================= THE GARDEN: plant, water, harvest (real time; the gardener doubles the speed) ================= */
-  const HQL_PLANTS = typeof HQ_PLANTS !== 'undefined' ? HQ_PLANTS : [{ id: 'herbs', n: 'Herbs', c: '#5fbf5a', grow: 300, give: { fabric: 1 } }];
-  const hqlSlots = () => { try { return typeof HQ_GARDEN === 'function' ? HQ_GARDEN(typeof hqTier === 'function' ? hqTier() : 1) : 2; } catch (e) { return 2; } };
-  const hqlGrowK = () => { try { return typeof hqGrowK === 'function' ? hqGrowK() : 1; } catch (e) { return 1; } };
-  const hqlPlantLock = (p, i) => { const t = typeof hqTier === 'function' ? hqTier() : 1, need = [1, 1, 3, 4, 5, 6][i] || 6; return t < need ? need : 0; };
+  /* ================= THE GARDEN: plant, water, harvest (real time; a gardener living here doubles the speed) ================= */
+  // Planters: two to start, four more in every greenhouse you place (up to 10). A harvest gives XP, and Red Gems for the
+  // first few harvests of the day (daily ledger keys), so leaving the garden to grow pays, but it can't be farmed.
+  const HQL_PLANTS = [{ id: 'herbs', n: 'Herbs', c: '#5fbf5a', grow: 300, gem: 1 }, { id: 'tomato', n: 'Tomatoes', c: '#e0453a', grow: 600, gem: 1 },
+    { id: 'sunflower', n: 'Sunflowers', c: '#ffd23f', grow: 900, gem: 2, gh: 1 }, { id: 'cotton', n: 'Cotton', c: '#f4f4f4', grow: 1500, gem: 2, gh: 1 },
+    { id: 'bamboo', n: 'Bamboo', c: '#8fd14f', grow: 2400, gem: 3, gh: 1 }, { id: 'glowshroom', n: 'Glow Shrooms', c: '#4dfcff', grow: 3600, gem: 4, gh: 2 }];
+  const HQL_HARV_DAY = 6;   // harvests a day that pay gems
+  const hqlGH = () => { try { return typeof hqFacilities === 'function' ? hqFacilities('greenhouse').length : 0; } catch (e) { return 0; } };
+  const hqlSlots = () => Math.min(10, 2 + hqlGH() * 4);
+  const hqlGrowK = () => hqlRes().some(r => r.role === 'gardener') ? 2 : 1;
+  const hqlPlantLock = p => (p.gh || 0) > hqlGH() ? p.gh : 0;   // the bigger plants need greenhouses
   // the garden as it stands, for the panel and for WORLD (hqGarden(): [{ slot, plant, c, k 0..1, ready }])
   function hqGarden() {
     const a = hqlA(), n = hqlSlots(), now = hqlNow(), gk = hqlGrowK();
@@ -646,16 +660,16 @@
   }
   const hqlGardenSync = () => { try { if (typeof hqWorldGarden === 'function') hqWorldGarden(hqGarden()); } catch (e) {} };
   function hqlPlant(slot, id) {
-    const a = hqlA(), i = HQL_PLANTS.findIndex(p => p.id === id); if (i < 0 || hqlPlantLock(HQL_PLANTS[i], i) || slot >= hqlSlots() || a.garden.some(q => q.slot === slot)) return false;
+    const a = hqlA(), i = HQL_PLANTS.findIndex(p => p.id === id); if (i < 0 || hqlPlantLock(HQL_PLANTS[i]) || slot >= hqlSlots() || a.garden.some(q => q.slot === slot)) return false;
     a.garden.push({ slot, plant: id, t: hqlNow(), w: 0 }); hqlTrack('garden'); hqlSnd('plant'); hqlSave(); hqlGardenSync(); return true;
   }
   function hqlWater(slot) { const q = hqlA().garden.find(z => z.slot === slot); if (!q || (q.w || 0) >= 3) return false; q.w = (q.w || 0) + 1; hqlSnd('water'); hqlSave(); hqlGardenSync(); return true; }
   function hqlHarvest(slot) {
-    const a = hqlA(), g = hqGarden().find(z => z.slot === slot); if (!g || !g.ready) return null; const p = HQL_PLANTS.find(z => z.id === g.plant), out = [];
+    const a = hqlA(), g = hqGarden().find(z => z.slot === slot); if (!g || !g.ready) return null; const p = HQL_PLANTS.find(z => z.id === g.plant), out = [], d = hqlDay();
     a.garden = a.garden.filter(q => q.slot !== slot);
-    for (const m in p.give) { hqlMat(m, p.give[m], 'garden'); out.push(`+${p.give[m]} ${hqlMatN(m)}`); }
+    if (!a.harv || a.harv.d !== d) a.harv = { d, n: 0 };
+    if (a.harv.n < HQL_HARV_DAY) { const n = hqlGem(p.gem, 'garden:' + d + ':' + a.harv.n, 'garden'); a.harv.n++; if (n) out.push(`+${n} Red Gem${n > 1 ? 's' : ''}`); }
     const xp = hqlXP(Math.round(6 + Math.min(30, p.grow / 120))); if (xp) out.push(`+${xp} XP`);
-    if (p.grow >= 1500 && R() < .15 && typeof HQ_FURN !== 'undefined') { const pool = HQ_FURN.filter(f => f.c === 'plant' && f.p), f = pool[Math.floor(R() * pool.length)]; if (f && hqlGive(f.id, 'grown in your garden')) out.push(f.n + '!'); }
     hqlTrack('harvest'); hqlSnd('score'); hqlSave(); hqlGardenSync(); return out;
   }
   function hqlDrawPlant(cv, g0) {
@@ -676,11 +690,11 @@
     let msg = '';
     const draw = () => {
       const n = hqlSlots(), gd = hqGarden(), fmtT = s => s >= 3600 ? Math.floor(s / 3600) + 'h ' + Math.floor(s % 3600 / 60) + 'm' : s >= 60 ? Math.floor(s / 60) + 'm ' + (s % 60) + 's' : s + 's';
-      let h = `<div class="hql-hint" style="margin:0 0 8px">${msg ? `<b style="color:#ffc531">${hqlE(msg)}</b>` : hqlGrowK() > 1 ? 'Your gardener makes everything grow twice as fast.' : `${n} planters${n < 6 ? ' · the greenhouse (tier 5) adds more' : ''} · water up to three times to speed things up`}</div><div class="hql-grid">`;
+      let h = `<div class="hql-hint" style="margin:0 0 8px">${msg ? `<b style="color:#ffc531">${hqlE(msg)}</b>` : hqlGrowK() > 1 ? 'Your gardener makes everything grow twice as fast.' : `${n} planters${n < 10 ? ' · every greenhouse adds 4' : ''} · water up to three times to speed things up · ${Math.max(0, HQL_HARV_DAY - ((hqlA().harv || {}).d === hqlDay() ? hqlA().harv.n : 0))} gem harvests left today`}</div><div class="hql-grid">`;
       for (let i = 0; i < n; i++) { const q = gd.find(z => z.slot === i), pl = q && HQL_PLANTS.find(z => z.id === q.plant);
         h += `<div class="hql-plot"><canvas width="240" height="220" data-pl="${i}"></canvas>`;
-        if (!q) h += `<b>Empty planter</b><span>Pick a seed</span><div class="hql-seeds">${HQL_PLANTS.map((s, j) => { const lk = hqlPlantLock(s, j); return `<button class="u-btn${lk ? ' off' : ''}" data-plant="${i}:${s.id}" ${lk ? 'disabled' : ''} style="padding:5px 8px;font-size:13px"><span style="display:inline-block;width:10px;height:10px;border-radius:5px;background:${s.c};border:2px solid #0e1014"></span>${hqlE(s.n)}<small style="font:700 10px Nunito;color:#a3abb9">${lk ? 'T' + lk : fmtT(Math.round(s.grow / hqlGrowK()))}</small></button>`; }).join('')}</div>`;
-        else h += `<b>${hqlE(pl.n)}</b><span>${q.ready ? 'Ready to harvest! ' + Object.keys(pl.give).map(m => '+' + pl.give[m] + ' ' + hqlMatN(m)).join(' ') : 'Ready in ' + fmtT(q.left)}</span><div class="hql-bar" style="width:100%"><u style="width:${(q.k * 100).toFixed(1)}%;background:${q.ready ? '#a6ea5c' : '#ffc531'}"></u></div>
+        if (!q) h += `<b>Empty planter</b><span>Pick a seed</span><div class="hql-seeds">${HQL_PLANTS.map((s, j) => { const lk = hqlPlantLock(s); return `<button class="u-btn${lk ? ' off' : ''}" data-plant="${i}:${s.id}" ${lk ? 'disabled' : ''} style="padding:5px 8px;font-size:13px"><span style="display:inline-block;width:10px;height:10px;border-radius:5px;background:${s.c};border:2px solid #0e1014"></span>${hqlE(s.n)}<small style="font:700 10px Nunito;color:#a3abb9">${lk ? lk + ' greenhouse' + (lk > 1 ? 's' : '') : fmtT(Math.round(s.grow / hqlGrowK()))}</small></button>`; }).join('')}</div>`;
+        else h += `<b>${hqlE(pl.n)}</b><span>${q.ready ? 'Ready to harvest! Up to +' + pl.gem + ' Red Gem' + (pl.gem > 1 ? 's' : '') : 'Ready in ' + fmtT(q.left)}</span><div class="hql-bar" style="width:100%"><u style="width:${(q.k * 100).toFixed(1)}%;background:${q.ready ? '#a6ea5c' : '#ffc531'}"></u></div>
           <div class="hql-row">${q.ready ? `<button class="u-btn ok" data-harv="${i}">HARVEST</button>` : `<button class="u-btn${q.wn >= 3 ? ' off' : ''}" data-water="${i}" ${q.wn >= 3 ? 'disabled' : ''}>WATER ${q.wn}/3</button>`}</div>`;
         h += '</div>'; }
       body.innerHTML = h + '</div>'; paint();
@@ -695,19 +709,28 @@
     HQL.gardenDraw = draw; return p;
   }
 
-  /* ================= THE STATS WALL: a wall screen of everything you have done ================= */
+  /* ================= THE TOWN HALL STATS BOARD: the town in numbers (hqStats, hqPrestige) and everything you have done ================= */
   function hqlStats() {
-    const p = hqlShell('Stats Board', 'Your survival, in numbers', '#14201a', 1), body = document.createElement('div'); body.className = 'hql-body'; p.appendChild(body);
-    const f = n => fmt(n || 0), $ = n => money(n || 0), km = v => ((v || 0) / 16000).toFixed(1) + ' km';
+    const p = hqlShell('Town Hall', 'The town and your survival, in numbers', '#14201a', 1), body = document.createElement('div'); body.className = 'hql-body'; p.appendChild(body);
+    const f = n => fmt(n || 0), $ = n => money(n || 0), km = v => ((v || 0) / 16000).toFixed(1) + ' km', T = (fn, ...a) => { try { return typeof fn === 'function' ? fn(...a) : null; } catch (e) { return null; } };
     const st = (S && S.st) || {}, h = hqlHQ(), a = hqlA(), ach = S ? ACH.filter(q => S.ach && S.ach[q.id]).length + ' / ' + ACH.length : '-';
-    const sum = o => Object.values(o || {}).reduce((x, y) => x + (+y || 0), 0), td = typeof HQ_TIERS !== 'undefined' ? HQ_TIERS[(h.tier || 1) - 1] : null;
-    const sv = h.surv ? Object.keys(h.surv).length : 0, misN = h.mis ? Object.keys(h.mis).length : 0, arc = a.arcade || {};
-    const sec = (t, rows) => `<h3>${t}</h3><div class="hql-st">${rows.map(([k, v]) => `<div><span>${hqlE(k)}</span><b>${hqlE(v)}</b></div>`).join('')}</div>`;
-    body.innerHTML = `<div class="hql-scr">${sec('SURVIVOR', [['Level', S ? S.lvl : 1], ['Total XP', f(S && S.xp)], ['Title', (S && S.title) || 'Survivor'], ['Cash', $(S && S.cash)], ['Achievements', ach], ['Runs', f(st.runs)], ['Play time', ((st.playT || 0) / 3600).toFixed(1) + ' h']])}
+    const ts = T(typeof hqStats === 'function' && hqStats) || {}, pr = T(typeof hqPrestige === 'function' && hqPrestige), arc = a.arcade || {};
+    const ld = T(typeof hqLand === 'function' && hqLand), nmis = T(typeof hqMissions === 'function' && hqMissions);
+    const sec = (t, rows) => `<h3>${t}</h3><div class="hql-st">${rows.filter(Boolean).map(([k, v]) => `<div><span>${hqlE(k)}</span><b>${hqlE(v)}</b></div>`).join('')}</div>`;
+    let rank = '';
+    if (pr && pr.rank) { const nx = pr.next, k = nx ? Math.max(0, Math.min(1, (pr.score - pr.rank.at) / Math.max(1, nx.at - pr.rank.at))) : 1;
+      rank = `<h3>BASE PRESTIGE</h3><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><b style="font:400 30px/1 var(--u-fh);color:#fff">${f(pr.score)}</b><span>Rank ${(pr.rank.i | 0) + 1}: <b>${hqlE(pr.rank.n)}</b></span></div>
+        <div class="hql-bar" style="background:#0a2a14"><u style="width:${(k * 100).toFixed(1)}%;background:#8dffb0"></u></div><div style="margin-top:4px">${nx ? `${f(Math.max(0, nx.at - pr.score))} more for <b>${hqlE(nx.n)}</b>` : 'The highest rank. A legend.'}</div>
+        ${pr.parts ? `<div class="hql-st" style="margin-top:6px">${Object.keys(pr.parts).map(k2 => `<div><span>${hqlE(k2.replace(/^./, c => c.toUpperCase()))}</span><b>${f(Math.round(pr.parts[k2]))}</b></div>`).join('')}</div>` : ''}`; }
+    const misDone = nmis ? nmis.filter(m => m.done).length + ' / ' + nmis.length : ts.missionsDone != null ? f(ts.missionsDone) : '-';
+    body.innerHTML = `<div class="hql-scr"><h3>${hqlE((h.name || 'My Hideout').toUpperCase())}</h3>${rank}
+      ${sec('THE TOWN', [['Land', ld ? ld.l + ' · ' + ld.n : (h.land || 1)], ['Pieces owned', f(ts.items)], ['Placed', f(ts.placed)], ['Buildings', f(ts.buildings)], ['Facilities', f(ts.facilities)],
+        ['Residents', f(ts.residents) + (typeof hqCapacity === 'function' ? ' / ' + f(T(hqCapacity)) + ' homes' : '')], ['Red Gems earned', f(ts.gemsEarned)], ['Red Gems spent', f(ts.gemsSpent)], ['HQ missions done', misDone], ['Photos taken', f(ts.photos)],
+        ['Zombies scared off', f(Math.max(+(h.prog && h.prog.repel) || 0, +(h.act && h.act.repel) || 0))]])}
+      ${sec('SURVIVOR', [['Level', S ? S.lvl : 1], ['Total XP', f(S && S.xp)], ['Title', (S && S.title) || 'Survivor'], ['Cash', $(S && S.cash)], ['Achievements', ach], ['Runs', f(st.runs)], ['Play time', ((st.playT || 0) / 3600).toFixed(1) + ' h']])}
       ${sec('COMBAT', [['Zombies killed', f(st.kills)], ['Headshots', f(st.heads)], ['Run over', f(st.roadkill)], ['Bosses', f(st.bosses)], ['Best combo', 'x' + (st.combo || 0)], ['Best mayhem', f(S && S.best)], ['Highest wave', (S && S.zbest) || 0]])}
       ${sec('ON THE ROAD', [['Walked', km(st.walk)], ['Driven', km(st.drive)], ['Cars driven', f(st.carsIn)], ['Cars owned', S && S.cars ? S.cars.length : 0], ['Cash earned', $(st.earned)], ['Cash spent', $(st.spent)]])}
-      ${sec('HEADQUARTERS', [['Tier', (h.tier || 1) + (td ? ' · ' + td.n : '')], ['Rooms open', typeof hqRoomsOpen === 'function' ? hqRoomsOpen().length : '-'], ['Decorations placed', (h.placed || []).length], ['Furniture owned', sum(h.own)], ['Survivors', sv + ' / ' + (typeof HQ_SURV !== 'undefined' ? HQ_SURV.length : 10)], ['Materials found', f(h.prog && h.prog.mats)], ['Materials in stock', f(sum(h.mats))], ['Crafted', f(h.stat && h.stat.crafted)], ['Spent on the HQ', $(h.stat && h.stat.spent)], ['HQ missions done', misN + ' / ' + (typeof HQ_MIS !== 'undefined' ? HQ_MIS.length : '-')]])}
-      ${sec('ACTIVITY BESTS', [['Hoops', a.hoops || 0], ['Zombie Smash', arc.arcade_zombie || 0], ['Road Rage', arc.arcade_racer || 0], ['Pinball', f(arc.pinball)], ['Claw prizes today', a.claw && a.claw.d === hqlDay() ? a.claw.won : 0], ['Pool wins', a.pool || 0], ['Pool: fewest shots', a.poolSolo || '-'], ['Harvests', f(h.prog && h.prog.harvest)]])}</div>`;
+      ${sec('ACTIVITY BESTS', [['Hoops', a.hoops || 0], ['Zombie Smash', arc.arcade_zombie || 0], ['Road Rage', arc.arcade_racer || 0], ['Pinball', f(arc.pinball)], ['Claw prizes today', a.claw && a.claw.d === hqlDay() ? a.claw.won : 0], ['Pool wins', a.pool || 0], ['Pool: fewest shots', a.poolSolo || '-'], ['Swim laps', a.swim || 0], ['Gym reps', a.gym || 0], ['Harvests', f(h.prog && h.prog.harvest)]])}</div>`;
     hqlTrack('stats'); return p;
   }
 
@@ -796,7 +819,7 @@
     draw(); return p;
   }
 
-  /* ================= CONVERSATIONS ================= */
+  /* ================= a resident's face (talk cards, panels) ================= */
   function hqlFace(look, sz = 72) {
     const cv = document.createElement('canvas'); cv.width = cv.height = sz * 2; const g = cv.getContext('2d'); g.scale(sz / 36, sz / 36); const L = look || {};
     g.fillStyle = L.top || '#4da3ff'; hqlK(g, 2.5); g.beginPath(); g.moveTo(6, 72); g.quadraticCurveTo(36, 38, 66, 72); g.fill(); g.stroke();
@@ -807,186 +830,40 @@
     g.fillStyle = '#14161c'; hqlO(g, 30, 35, 2); g.arc(42, 35, 2, 0, 7); g.fill(); g.lineWidth = 2; g.beginPath(); g.arc(36, 40, 5, .3, Math.PI - .3); g.stroke();
     cv.style.width = cv.style.height = sz + 'px'; return cv;
   }
-  function hqlTalkClose() { const d = document.getElementById('hqlDlg'); if (d) d.remove(); }
-  function hqTalk(id) {
-    try {
-      hqlCss(); hqlTalkClose(); const all = typeof hqSurvivors === 'function' ? hqSurvivors() : [], s = all.find(q => q.id === id) || (HQ_SBY[id] && Object.assign({ rescued: true, bonus: HQ_SBY[id].bonus.txt }, HQ_SBY[id]));
-      if (!s) return false; const D = typeof HQ_SBY !== 'undefined' ? HQ_SBY[id] || {} : {}, lines = s.lines || D.lines || ['Good to see you.'];
-      const d = document.createElement('div'); d.className = 'hql-dlg u-ui'; d.id = 'hqlDlg'; document.body.appendChild(d);
-      let line = lines[Math.floor(R() * lines.length)], note = '';
-      const draw = () => {
-        const ms = (typeof hqMissions === 'function' ? hqMissions(true) : []).find(m => m.id === (s.mis || D.mis)), r = ms && ms.rew;
-        const rw = r ? [r.cash ? (money(r.cash)) : '', r.xp ? r.xp + ' XP' : '', ...Object.keys(r.mats || {}).map(k => r.mats[k] + ' ' + hqlMatN(k)), r.item && HQ_FBY[r.item] ? HQ_FBY[r.item].n : '', r.cos && COSBY[r.cos] ? COSBY[r.cos].name + ' (cosmetic)' : ''].filter(Boolean).join(' · ') : '';
-        let mis = '';
-        if (ms) mis = `<div class="hql-sec" style="--c:#4da3ff"><h4>${hqlE(ms.n)}</h4><div>${hqlE(ms.t)}</div>${ms.done ? '' : `<div class="hql-bar"><u style="width:${(ms.prog / ms.need * 100).toFixed(1)}%"></u></div><div>${ms.prog} / ${ms.need}</div>`}<div style="color:#ffc531">Reward: ${hqlE(rw)}</div>
-          ${ms.got ? '<button class="u-btn done" disabled>DONE</button>' : ms.done ? '<button class="u-btn pri claim" data-t="claim">CLAIM</button>' : ''}</div>`;
-        let svc = '', role = s.role || D.role;
-        if (role === 'merchant') { const dl = typeof hqDeal === 'function' ? hqDeal() : null, f = dl && HQ_FBY[dl.id], c = f && typeof hqCost === 'function' ? hqCost('buy', dl.id) : null, ok = c && typeof hqCan === 'function' && hqCan(c).ok;
-          svc = f ? `<h4>Today's deal</h4><div><b>${hqlE(f.n)}</b>: ${Math.round(dl.off * 100)}% off · <s>${money(f.p)}</s> <b style="color:#ffc531">${money(c.cash)}</b><br>A new deal every day.</div><button class="u-btn ${ok ? 'pri' : 'off'}" data-t="deal" ${ok ? '' : 'disabled'}>BUY</button>` : '<h4>Deals</h4><div>Nothing for sale right now.</div>'; }
-        else if (role === 'mechanic') svc = `<h4>The garage</h4><div>Paint jobs, mods and upgrades for your cars.</div><button class="u-btn pri" data-t="garage">CUSTOMIZE CARS</button>`;
-        else if (role === 'engineer') svc = `<h4>Crafting</h4><div>Build furniture from your materials at the workbench${S && typeof hqHas === 'function' && hqHas('tech') ? ' (electronics 25% cheaper)' : ''}.</div><button class="u-btn pri" data-t="craft">OPEN CRAFTING</button>`;
-        else if (role === 'gardener') svc = `<h4>The garden</h4><div>Everything grows twice as fast while I'm here.</div><button class="u-btn pri" data-t="garden">OPEN THE GARDEN</button>`;
-        else if (role === 'cook') { const rd = typeof hqMealReady === 'function' && hqMealReady(); svc = `<h4>Daily meal</h4><div>${rd ? 'A hot plate for you. Bonus XP!' : 'You ate today. Come back tomorrow.'}</div><button class="u-btn ${rd ? 'pri' : 'off'}" data-t="meal" ${rd ? '' : 'disabled'}>${rd ? 'EAT' : 'TOMORROW'}</button>`; }
-        else if (role === 'dj') { const cur = HQL_SONGS.find(q => q.id === (HQLM.id || hqlA().music || 'radio')); svc = `<h4>The jukebox</h4><div>Now playing: <b>${hqlE(cur ? cur.n : '')}</b></div><button class="u-btn pri" data-t="song">NEXT SONG</button>`; }
-        else svc = `<h4>Always on</h4><div>${hqlE(s.bonus || (D.bonus && D.bonus.txt) || '')}. Nothing to do: it just works.</div>`;
-        d.innerHTML = `<div class="hql-card"><div class="hql-who"><span data-face></span><div style="flex:1;min-width:0"><div class="n">${hqlE(s.n)}</div><span class="u-chip">${hqlE(role === 'dj' ? 'DJ' : (role || '').replace(/^./, c => c.toUpperCase()))}</span><div style="margin-top:4px;font:700 12px/1.3 Nunito,sans-serif;color:#a3abb9">${hqlE(s.pers || D.pers || '')}</div></div><button class="hql-x" data-t="x" style="width:40px;height:40px;background:#2e3340">${hqlIC('close') || 'X'}</button></div>
-          <div class="hql-say">${hqlE(line)}</div>${note ? `<div class="hql-hint" style="color:#a6ea5c">${hqlE(note)}</div>` : ''}
-          <div class="hql-sec" style="--c:#a6ea5c"><h4>What I do for you</h4><div>${hqlE(s.bonus || (D.bonus && D.bonus.txt) || '')}</div></div>${mis}<div class="hql-sec">${svc}</div>
-          <div class="hql-row"><button class="u-btn" data-t="more">TALK MORE</button><button class="u-btn pri" data-t="x">BYE</button></div></div>`;
-        d.querySelector('[data-face]').appendChild(hqlFace(s.look || D.look, 64));
-      };
-      d.onclick = e => {
-        if (e.target === d) { hqlTalkClose(); return; } const b = e.target.closest('[data-t]'); if (!b) return; const t = b.dataset.t; hqlSnd('tap');
-        if (t === 'x') { hqlTalkClose(); return; }
-        if (t === 'more') line = lines[(lines.indexOf(line) + 1) % lines.length];
-        else if (t === 'claim') { const ms = s.mis || D.mis; if (typeof hqClaim === 'function' && hqClaim(ms)) { note = 'Mission reward claimed!'; hqlSnd('win'); } }
-        else if (t === 'deal') { const dl = hqDeal(); if (dl && typeof hqBuy === 'function' && hqBuy(dl.id, 'cash')) { note = 'Bought! It is in your storage.'; hqlSnd('coin'); } }
-        else if (t === 'garage') { hqlTalkClose(); try { if (typeof openMeta === 'function') openMeta('garage', 'hqlNone'); } catch (q) {} return; }
-        else if (t === 'craft') { hqlTalkClose(); try { if (typeof hqPanel === 'function') hqPanel('build', { pay: 'craft' }); } catch (q) {} return; }
-        else if (t === 'garden') { hqlTalkClose(); hqActivity('garden'); return; }
-        else if (t === 'meal') { const xp = typeof hqMeal === 'function' ? hqMeal() : 0; if (xp) { note = `Delicious! +${xp} XP`; hqlSnd('coin'); } }
-        else if (t === 'song') { const sg = hqlMusicNext(); note = 'Now playing: ' + sg.n; }
-        draw();
-      };
-      draw(); hqlTrack('talk'); const pp = HQLF.ppl.find(q => q.id === id); if (pp) { pp.talkT = 4; pp.st = 'talk'; } return true;
-    } catch (e) { console.error('[HQ life] talk', e); return false; }
-  }
-
-  /* ================= THE SURVIVORS' DAY ================= */
-  // Each rescued survivor is a person (hqPerson) in WORLD's scene. A decision a few times a second at most: pick something
-  // to do (weighted by role, time of day and their room), walk there along hqNav, do it for a while. Only those on the
-  // shown floor are drawn and animated (at most 12); the rest just keep their timers.
-  const HQLF = { on: false, ppl: [], grp: null, scene: null, t: 0, used: {}, bub: [] };
-  const HQL_DO = { seat: 'sit', bed: 'sleep', plant: 'water', work: 'work', cook: 'work', tv: 'idle', hoop: 'wave', arcade: 'work', pool: 'swim', wander: 'idle', music: 'dance' };
-  const HQL_ROLEW = { mechanic: { work: 5 }, engineer: { work: 5, arcade: 1 }, gardener: { plant: 6 }, cook: { cook: 6 }, dj: { music: 4, arcade: 2, tv: 1 }, medic: { seat: 2, work: 1 }, guard: { wander: 4 }, scavenger: { wander: 3, work: 1 }, collector: { seat: 2, tv: 2 }, merchant: { seat: 2, cook: 1 } };
-  const HQL_CHAT = ['Nice day for it.', 'Did you hear that?', 'Beans again?', 'I miss pizza.', 'Who left the lights on?', 'Good run today!', 'Ha! No way.', 'Same old, same old.', 'Pass the wrench?', 'Love what you did with the place.', 'Quiet out there.', 'You hungry?'];
-  function hqLifeScene(sc) { HQLF.scene = sc || null; if (HQLF.grp && sc && HQLF.grp.parent !== sc) sc.add(HQLF.grp); }
-  const hqlSc = () => { if (HQLF.scene) return HQLF.scene; try { if (typeof hqWorldScene === 'function') return hqWorldScene(); if (typeof HQW === 'object' && HQW) return HQW.sc || null; } catch (e) {} return null; };
-  const hqlSpots = k => { try { return typeof hqSpots === 'function' ? hqSpots(k) || [] : []; } catch (e) { return []; } };
-  const hqlFloor = () => { try { if (typeof HQW === 'object' && HQW && HQW.sc) return HQW.f | 0; if (typeof hqAvatar === 'object') return hqAvatar.f | 0; } catch (e) {} return typeof HQ === 'object' ? HQ.floor | 0 : 0; };
-  const hqlNight = () => { try { if (typeof hqwNight === 'function') return hqwNight() > .5; } catch (e) {} const h = new Date(hqlNow()).getHours(); return h >= 23 || h < 6; };
-  const hqlRoomOf = sp => { if (sp.room) return sp.room; try { return typeof hqRoomAt === 'function' ? hqRoomAt(sp.x / HQ_CELL, sp.z / HQ_CELL, sp.f || 0) : null; } catch (e) { return null; } };
-  function hqLifeEnter() {
-    HQLF.on = true; HQLF.t = 0; HQLF.used = {}; hqlCss(); hqlRoster();
-    const m = hqlA().music; if (m && m !== 'radio') hqlMusic(m, true);
-    hqlGardenSync();
-  }
-  function hqLifeExit() {
-    HQLF.on = false; hqlClose(); hqlTalkClose(); hqlMusicStop();
-    for (const p of HQLF.ppl) { if (p.bub) p.bub.remove(); hqlUnrig(p); } HQLF.ppl = []; if (HQLF.grp && HQLF.grp.parent) HQLF.grp.parent.remove(HQLF.grp); HQLF.grp = null;
-  }
-  // (re)build the roster from CORE: one person per rescued survivor
-  function hqlRoster() {
-    const list = (typeof hqSurvivors === 'function' ? hqSurvivors() : []).filter(s => s.rescued), keep = [];
-    for (const s of list) { let p = HQLF.ppl.find(q => q.id === s.id); if (!p) p = { id: s.id, s, x: 0, z: 0, f: 0, a: 0, st: 'idle', tm: R() * 2, path: null, spot: null, rig: null, anim: 'idle', placed: false, talkT: 0 }; p.s = s; keep.push(p); }
-    for (const p of HQLF.ppl) if (!keep.includes(p)) { hqlUnrig(p); if (p.bub) p.bub.remove(); }
-    HQLF.ppl = keep;
-  }
-  function hqlUnrig(p) { if (!p.rig) return; try { if (p.wn && typeof hqWorldRemove === 'function') hqWorldRemove(p.rig.g); else if (p.rig.g.parent) p.rig.g.parent.remove(p.rig.g); } catch (e) {} try { const sk = new Set(); p.rig.g.traverse(o => { if (o.isSkinnedMesh && o.skeleton) sk.add(o.skeleton); }); for (const k of sk) k.dispose(); } catch (e) {} p.rig = p.wn = null; }   // the bone texture goes too (FIX)
-  function hqlPick(p) {   // what to do next
-    const role = p.s.role, w = Object.assign({ seat: 2, tv: 1.2, hoop: .7, arcade: .7, pool: .5, wander: 1.2, chat: 1.4, music: .4 }, HQL_ROLEW[role] || {});
-    if (hqlNight()) { if (hqlSpots('bed').some(q => !HQLF.used[q.x + ',' + q.z + ',' + (q.f || 0)])) return 'bed'; w.hoop = w.arcade = w.music = w.pool = 0; w.seat += 3; w.tv += 2; }
-    let tot = 0; for (const k in w) tot += w[k]; let r = R() * tot; for (const k in w) { r -= w[k]; if (r <= 0) return k; } return 'seat';
-  }
-  function hqlGo(p, kind) {
-    if (kind === 'chat') { const o = HQLF.ppl.find(q => q !== p && q.f === p.f && (q.st === 'do' || q.st === 'idle') && !q.with && hyp(q.x - p.x, q.z - p.z) < HQ_CELL * 10); if (o) { p.with = o; o.with = p; hqlWalk(p, o.x + HQ_CELL * 1.2, o.z, o.f, { kind: 'chat' }); return; } kind = 'wander'; }
-    let sp = null;
-    if (kind === 'wander') { const all = ['seat', 'work', 'tv', 'plant', 'cook'].flatMap(hqlSpots).filter(q => (q.f || 0) === p.f); const mine = all.filter(q => hqlRoomOf(q) === p.s.room); const pool = mine.length && R() < .7 ? mine : all; for (let k = 0; k < 6 && pool.length; k++) { const b = pool[Math.floor(R() * pool.length)], x = b.x + (R() - .5) * HQ_CELL * 7, z = b.z + (R() - .5) * HQ_CELL * 7; if (k < 5 && HQLF.ppl.some(q => q !== p && hyp(q.x - x, q.z - z) < HQ_CELL * 1.6)) continue; sp = { x, z, f: b.f || 0, a: R() * 6.3, wander: 1 }; break; } }
-    else { const all = hqlSpots(kind).filter(q => !HQLF.used[q.x + ',' + q.z + ',' + (q.f || 0)]), mine = all.filter(q => hqlRoomOf(q) === p.s.room); const pool = mine.length && R() < .75 ? mine : all.filter(q => (q.f || 0) === p.f).length ? all.filter(q => (q.f || 0) === p.f) : all; sp = pool[Math.floor(R() * pool.length)]; }
-    if (!sp) { if (kind !== 'wander' && R() < .7) return hqlGo(p, 'wander'); p.st = 'idle'; p.tm = 2 + R() * 3; p.anim = 'idle'; return; }
-    if (p.spotKey) delete HQLF.used[p.spotKey]; p.spotKey = sp.wander ? null : sp.x + ',' + sp.z + ',' + (sp.f || 0); if (p.spotKey) HQLF.used[p.spotKey] = p.id;
-    hqlWalk(p, sp.x, sp.z, sp.f || 0, { kind, sp });
-  }
-  function hqlWalk(p, x, z, f, job) {
-    p.job = job; p.st = 'walk'; p.anim = 'walk'; let path = null;
-    if (f === p.f) try { if (typeof hqNav === 'function') { const r = hqNav([p.x / HQ_CELL, p.z / HQ_CELL], [x / HQ_CELL, z / HQ_CELL], f); if (r && r.length) path = r.map(c => [c[0] * HQ_CELL, c[1] * HQ_CELL]); } } catch (e) {}
-    const wd = job.sp && job.sp.wander; if (wd && f === p.f && p.vis && typeof hqNav === 'function' && !path) { p.st = 'idle'; p.anim = 'idle'; p.tm = 1 + R() * 2; return; }
-    if (!path) path = [[x, z]]; else if (!wd) path.push([x, z]);
-    if (f !== p.f || !p.vis) { p.x = x; p.z = z; p.f = f; path = []; }   // another floor or not drawn: just be there
-    p.path = path; p.pi = 0;
-  }
-  function hqlArrive(p) {
-    const j = p.job || {}, sp = j.sp; p.st = 'do'; p.anim = j.kind === 'chat' ? 'talk' : HQL_DO[j.kind] || 'idle';
-    if (sp && !sp.wander) { p.x = sp.x; p.z = sp.z; if (isFinite(sp.a)) p.a = sp.a; if (j.kind === 'pool') { p.x += Math.sin(p.a) * HQ_CELL * 1.6; p.z += Math.cos(p.a) * HQ_CELL * 1.6; } }
-    if (j.kind === 'chat' && p.with) { p.a = Math.atan2(p.with.x - p.x, p.with.z - p.z); p.with.a = p.a + Math.PI; p.with.anim = 'talk'; p.with.st = 'do'; p.with.tm = 8; p.chatI = 0; p.chatT = 0; }
-    p.tm = j.kind === 'bed' ? 40 + R() * 40 : j.kind === 'chat' ? 8 : (j.kind === 'wander' ? 3 : 10) + R() * 14;
-  }
-  function hqlSay(p, txt, sec) { p.say = txt; p.sayT = sec || 2.6; }
-  // the per-frame tick (called by WORLD's hqWorldStep): cheap for everyone, animation only for those drawn
-  function hqLifeStep(dt) {
-    if (!HQLF.on || !(dt > 0)) return; dt = Math.min(dt, .1); HQLF.t += dt;
-    if (!HQLF.ppl.length && HQLF.t % 3 < dt) hqlRoster();
-    const sc = hqlSc(), fl = hqlFloor(); let drawn = 0;
-    if (sc && !HQLF.grp && typeof THREE === 'object') { HQLF.grp = new THREE.Group(); HQLF.grp.name = 'hqLife'; }
-    if (sc && HQLF.grp && HQLF.grp.parent !== sc) sc.add(HQLF.grp);
-    for (const p of HQLF.ppl) {
-      if (!p.placed) { const all = hqlSpots('seat').concat(hqlSpots('work')), mine = all.filter(q => hqlRoomOf(q) === p.s.room), b = (mine.length ? mine : all)[Math.floor(R() * Math.max(1, (mine.length ? mine : all).length))]; if (b) { p.x = b.x + HQ_CELL; p.z = b.z + HQ_CELL; p.f = b.f || 0; } p.placed = true; }
-      p.vis = p.f === fl && drawn < 12 && !!HQLF.grp; if (p.vis) drawn++;
-      if (p.talkT > 0) { p.talkT -= dt; p.anim = 'talk'; if (typeof hqAvatar === 'object' && hqAvatar) p.a = Math.atan2(hqAvatar.x - p.x, hqAvatar.z - p.z); }
-      else if (p.st === 'walk') {
-        const q = p.path[p.pi]; if (!q) hqlArrive(p);
-        else { const dx = q[0] - p.x, dz = q[1] - p.z, d = hyp(dx, dz), s = 30 * dt; if (d <= s) { p.x = q[0]; p.z = q[1]; p.pi++; } else { p.x += dx / d * s; p.z += dz / d * s; p.a = Math.atan2(dx, dz); } }
-      } else if ((p.tm -= dt) <= 0) { if (p.with) { const o = p.with; p.with = null; if (o.with === p) { o.with = null; o.tm = Math.min(o.tm, 1); } } hqlGo(p, hqlPick(p)); }
-      if (p.st === 'do' && p.with && p.job && p.job.kind === 'chat' && (p.chatT -= dt) <= 0) { const sp = p.chatI++ % 2 ? p.with : p; hqlSay(sp, (sp.s.lines && R() < .4 ? sp.s.lines[Math.floor(R() * sp.s.lines.length)] : HQL_CHAT[Math.floor(R() * HQL_CHAT.length)]), 2.4); p.chatT = 2.6; }
-      if (p.anim === 'sleep' && p.vis && (!p.sayT || p.sayT <= 0) && R() < dt * .2) hqlSay(p, 'Zzz...', 2.5);
-      if (p.sayT > 0) p.sayT -= dt;
-      hqlDraw(p, dt);
-    }
-    hqlBubbles();
-  }
-  function hqlDraw(p, dt) {
-    if (!p.vis) { if (p.rig) p.rig.g.visible = false; return; }
-    if (!p.rig) { try { if (typeof hqPerson !== 'function') return; p.rig = hqPerson(p.s.look || {}); p.rig.g.userData.npc = p.id; p.rig.g.traverse(o => { o.userData.npc = p.id; }); if (typeof hqWorldAdd === 'function') p.wn = hqWorldAdd(p.rig.g, { npc: p.id, f: p.f }); if (!p.wn) HQLF.grp.add(p.rig.g); } catch (e) { p.rig = null; return; } }
-    const g = p.rig.g; g.visible = true; if (p.wn) p.wn.f = p.f; g.position.set(p.x, p.f * HQ_FH, p.z); g.rotation.y = p.a;   // MODELS' poses seat, lay down and float the body
-    try { p.rig.pose(p.anim, HQLF.t + p.id.length, dt); } catch (e) {}
-  }
-  function hqlBubbles() {
-    for (const p of HQLF.ppl) {
-      const on = p.vis && p.sayT > 0 && typeof hqScreenOf === 'function';
-      if (!on) { if (p.bub) p.bub.style.opacity = 0; continue; }
-      if (!p.bub) { p.bub = document.createElement('div'); p.bub.className = 'hql-bub'; document.body.appendChild(p.bub); }
-      if (p.bub.textContent !== p.say) p.bub.textContent = p.say;
-      let s = null; try { s = hqScreenOf(p.x, p.f * HQ_FH + 44, p.z); } catch (e) {}
-      if (!s) { p.bub.style.opacity = 0; continue; } const x = Array.isArray(s) ? s[0] : s.x, y = Array.isArray(s) ? s[1] : s.y;
-      p.bub.style.opacity = HQL.pan ? 0 : 1; p.bub.style.transform = `translate(${x.toFixed(0)}px,${y.toFixed(0)}px) translate(-50%,-100%)`;
-    }
-  }
-  // for WORLD: who is near a point (taps, the talk prompt), and everyone's position
-  function hqLifeAt(x, z, f, r = HQ_CELL * 1.5) { let b = null, bd = r; for (const p of HQLF.ppl) { if (p.f !== (f || 0)) continue; const d = hyp(p.x - x, p.z - z); if (d < bd) { bd = d; b = p.id; } } return b; }
-  function hqLifePeople() { return HQLF.ppl.map(p => ({ id: p.id, n: p.s.n, x: p.x, z: p.z, f: p.f, a: p.a, anim: p.anim, vis: !!p.vis, g: p.rig ? p.rig.g : null })); }
-  if (typeof hqOn === 'function') { hqOn('rescue', () => hqlRoster()); hqOn('assign', d => { const p = HQLF.ppl.find(q => d && q.id === d.id); if (p) { p.s.room = d.room; p.tm = 0; } }); }
-
   /* ================= THE API ================= */
-  const HQL_GAMES = { hoops: hqlHoops, arcade_zombie: hqlSmash, arcade_racer: hqlRacer, claw_machine: hqlClaw, pinball: hqlPinball, pool: hqlPool, tv: hqlTV };
+  const HQL_GAMES = { hoops: hqlHoops, arcade_zombie: hqlSmash, arcade_racer: hqlRacer, claw_machine: hqlClaw, pinball: hqlPinball, pool: hqlPool, tv: hqlTV,
+    movie: () => Object.assign(hqlTV(), { title: 'Movie Theater', sub: 'Now showing: the Dead End News, live · tap to change channel', cab: '#2a0f16' }),
+    swim: () => typeof hqtSwim === 'function' ? hqtSwim() : null, gym: () => typeof hqtGym === 'function' ? hqtGym() : null };
   const HQL_PANELS = { garden: hqlGardenPanel, stats: hqlStats, music: hqlMusicPanel };
   const HQL_ARC = ['arcade_zombie', 'arcade_racer', 'claw_machine', 'pinball'];
-  // kind: 'hoops' | 'arcade' | 'pool' | 'garden' | 'stats' | 'tv' | 'music', an arcade machine id, or a furniture id;
+  const HQL_FN = { arcade: 'arcade', pool: 'pool', hoop: 'hoops', tv: 'tv', music: 'music', plant: 'garden', gym: 'gym', water: 'swim' };
+  const hqlItemOf = id => { try { return (typeof hqItem === 'function' && hqItem(id)) || (typeof HQ_FBY !== 'undefined' && HQ_FBY[id]) || null; } catch (e) { return null; } };
+  // kind: 'hoops' | 'arcade' | 'pool' | 'garden' | 'stats' | 'tv' | 'movie' | 'music' | 'swim' | 'gym', an arcade machine id, or a catalog id;
   // spot: { u } a placed object (or { id }) to tell which machine
   function hqActivity(kind, spot) {
     try {
-      hqlCss(); hqlTalkClose(); if (kind && typeof kind === 'object') { spot = spot || kind; kind = kind.kind || kind.fn || kind.id; }
+      hqlCss(); if (typeof hqtTalkClose === 'function') hqtTalkClose(); if (kind && typeof kind === 'object') { spot = spot || kind; kind = kind.kind || kind.fn || kind.id; }
+      if (typeof spot === 'number') spot = { u: spot };
       const id = spot && (spot.id || (spot.u !== undefined && (hqlHQ().placed || []).find(q => q.u === spot.u) || {}).id);
-      const f = (HQ_FBY[kind] || HQ_FBY[id]);
-      if (f && !HQL_GAMES[kind] && !HQL_PANELS[kind]) kind = HQL_ARC.includes(f.id) ? f.id : { arcade: 'arcade', pool: 'pool', hoop: 'hoops', tv: 'tv', music: 'music', plant: 'garden', craft: 'craft' }[f.fn] || kind;
-      if (kind === 'arcade') { if (HQL_ARC.includes(id)) kind = id; else { const own = HQL_ARC.filter(q => (hqlHQ().own || {})[q] > 0); if (own.length === 1) kind = own[0]; else return hqlArcadeMenu(own.length ? own : HQL_ARC); } }
-      if (kind === 'craft') { if (typeof hqPanel === 'function') hqPanel('build', { pay: 'craft' }); return null; }
-      if (HQL_GAMES[kind]) return hqlGame(HQL_GAMES[kind](spot));
+      const f = !HQL_GAMES[kind] && !HQL_PANELS[kind] && kind !== 'arcade' && (hqlItemOf(kind) || hqlItemOf(id));
+      if (f) kind = HQL_ARC.includes(f.id) ? f.id : HQL_FN[f.fn] || (f.fac === 'arcade' ? 'arcade' : kind);
+      if (kind === 'arcade') { if (HQL_ARC.includes(id)) kind = id; else return hqlArcadeMenu(HQL_ARC); }
+      if (HQL_GAMES[kind]) { const G = HQL_GAMES[kind](spot); if (G) return hqlGame(G); }
       if (HQL_PANELS[kind]) return HQL_PANELS[kind](spot);
-      hqlToast('Nothing to do here yet', 'game'); return null;
+      hqlToast('Nothing to do here', 'game'); return null;
     } catch (e) { console.error('[HQ life] activity', kind, e); hqlClose(); return null; }
   }
   function hqlArcadeMenu(list) {
     const p = hqlShell('Arcade', 'Pick a machine', '#2a1f3d', 1), body = document.createElement('div'); body.className = 'hql-body'; p.appendChild(body);
-    body.innerHTML = `<div class="hql-songs">${list.map(id => `<button class="hql-song" data-g="${id}">${hqlIC('star')}<span>${hqlE(typeof HQ_FBY !== 'undefined' ? HQ_FBY[id].n.replace('Arcade: ', '') : id)}<small>Best: ${hqlA().arcade[id] || 0}</small></span></button>`).join('')}</div>`;
+    const NM = { arcade_zombie: 'Zombie Smash', arcade_racer: 'Road Rage', claw_machine: 'Claw Machine', pinball: 'Pinball' };
+    body.innerHTML = `<div class="hql-songs">${list.map(id => `<button class="hql-song" data-g="${id}">${hqlIC('star')}<span>${hqlE(NM[id] || id)}<small>${id === 'claw_machine' ? 'Prizes today: ' + (hqlA().claw && hqlA().claw.d === hqlDay() ? hqlA().claw.won : 0) : 'Best: ' + fmt(hqlA().arcade[id] || 0)}</small></span></button>`).join('')}</div>`;
     body.onclick = e => { const b = e.target.closest('[data-g]'); if (b) hqActivity(b.dataset.g); };
     return p;
   }
-  // test helpers (only with ?hqtest in the address)
-  if (/hqtest/.test(location.search)) window.HQLIFE = {
-    act: (k, s) => { hqActivity(k, s); return !!(HQL.game || HQL.pan); }, game: () => HQL.game, close: hqlClose, a: () => hqlA(), talk: hqTalk,
+  // test helpers (only with ?hqtest in the address); 96b adds the town's own to window.HQLIFE
+  if (/hqtest/.test(location.search)) window.HQLIFE = Object.assign(window.HQLIFE || {}, {
+    act: (k, s) => { hqActivity(k, s); return !!(HQL.game || HQL.pan); }, game: () => HQL.game, close: hqlClose, a: () => hqlA(),
     run: (sec, draw) => { for (let t = 0; t < sec; t += 1 / 60) hqlFrame(1 / 60, !draw); hqlFrame(0); return HQL.game && { score: HQL.game.score, over: HQL.game.over }; },
     clock: ms => { HQL.clock += ms; if (HQL.gardenDraw) HQL.gardenDraw(); return HQL.clock; }, res: () => HQL.res, garden: hqGarden, plant: hqlPlant, water: hqlWater, harvest: hqlHarvest,
-    music: hqlMusic, mu: () => HQLM.id, ppl: () => HQLF.ppl, people: hqLifePeople, step: hqLifeStep, enter: hqLifeEnter, exit: hqLifeExit, roster: hqlRoster,
-    scene: hqLifeScene, spots: hqlSpots, env: () => ({ sc: !!hqlSc(), grp: !!HQLF.grp, f: hqlFloor(), scr: typeof hqScreenOf, step: typeof hqWorldStep, add: typeof hqWorldAdd, spots: ['seat', 'bed', 'work', 'plant', 'tv', 'cook', 'hoop', 'arcade', 'pool', 'music'].map(k => k + hqlSpots(k).length).join(' ') }),
-    perf: (n = 600) => { const t0 = performance.now(); for (let i = 0; i < n; i++) hqLifeStep(1 / 60); return (performance.now() - t0) / n; },
-  };
+    music: hqlMusic, mu: () => HQLM.id, tiers: HQL_TIERS,
+  });
