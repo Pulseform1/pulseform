@@ -510,8 +510,29 @@
       for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const ix = i + vx.nx * (j + vx.ny * k); if (!V[ix]) continue; const cx = vx.x0 + (i + .5) * vs - p.x, cy = vx.y0 + (j + .5) * vs - p.y, cz = vx.z0 + (k + .5) * vs - p.z;
         if (cx * cx + cy * cy + cz * cz > rl * rl * (.6 + Math.random() * .55)) continue; V[ix] = 0; n++;
         if (deb < (LITE ? 6 : 16) && Math.random() < .5) { deb++; const D = X.vt2.set(vx.x0 + (i + .5) * vs, vx.y0 + (j + .5) * vs, vx.z0 + (k + .5) * vs); me.localToWorld(D); debris(D.x, D.y, D.z, rs(5) + (D.x - x) * 4, 2 + Math.random() * 5, rs(5) + (D.z - z) * 4, vs * s * (1 + Math.random()), Math.random() < .5 ? 9 : 10, 4); } }
-      if (!n) continue; tot += n; const ds = me.userData.ds || (me.userData.ds = new Set()); for (let q = Math.max(0, k0 - 1); q <= Math.min(vx.nz - 1, k1 + 1); q++) ds.add((q / VSL) | 0); (X.vre || (X.vre = new Set())).add(me); }
+      if (!n) continue; tot += n + loose(me, vx, V, s); const ds = me.userData.ds || (me.userData.ds = new Set()); for (let q = Math.max(0, k0 - 1); q <= Math.min(vx.nz - 1, k1 + 1); q++) ds.add((q / VSL) | 0); (X.vre || (X.vre = new Set())).add(me); }
     if (tot) { puff(1, x, y, z, rs(1), 1, rs(1), .6); bodyLost(v, m, tot); } return tot; };
+  /* nothing hangs in the air: after a dent, any bit of a vehicle no longer joined to the rest (its biggest piece) drops off
+     as debris, instead of floating where it was */
+  // label the joined pieces of a voxel grid: lab[i] is the piece of voxel i (0 for empty), returns the sizes
+  function vLabel(V, vx, lab, st) { const N = V.length, nx = vx.nx, ny = vx.ny, nxy = nx * ny; lab.fill(0, 0, N); const sizes = [0]; let id = 0;
+    for (let i0 = 0; i0 < N; i0++) { if (!V[i0] || lab[i0]) continue; id++; let sp = 0, c = 0; st[sp++] = i0; lab[i0] = id;
+      while (sp) { const i = st[--sp]; c++; const x = i % nx, y = ((i / nx) | 0) % ny, z = (i / nxy) | 0;
+        if (x > 0 && V[i - 1] && !lab[i - 1]) { lab[i - 1] = id; st[sp++] = i - 1; } if (x < nx - 1 && V[i + 1] && !lab[i + 1]) { lab[i + 1] = id; st[sp++] = i + 1; }
+        if (y > 0 && V[i - nx] && !lab[i - nx]) { lab[i - nx] = id; st[sp++] = i - nx; } if (y < ny - 1 && V[i + nx] && !lab[i + nx]) { lab[i + nx] = id; st[sp++] = i + nx; }
+        if (z > 0 && V[i - nxy] && !lab[i - nxy]) { lab[i - nxy] = id; st[sp++] = i - nxy; } if (z < vx.nz - 1 && V[i + nxy] && !lab[i + nxy]) { lab[i + nxy] = id; st[sp++] = i + nxy; } }
+      sizes.push(c); }
+    return sizes; }
+  /* nothing hangs in the air: after a dent, a bit of a vehicle that is no longer joined to the rest drops off as debris
+     instead of floating where it was. Parts the model was built in separate pieces keep their biggest piece each */
+  function loose(me, vx, V, s) { const N = V.length; if (N > 400000) return 0; const lab = X.lzL && X.lzL.length >= N ? X.lzL : (X.lzL = new Int32Array(N)), st = X.lzS && X.lzS.length >= N ? X.lzS : (X.lzS = new Int32Array(N));
+    if (!vx.oL) { vLabel(vx.V, vx, lab, st); vx.oL = lab.slice(0, N); }
+    const sizes = vLabel(V, vx, lab, st); if (sizes.length < 3) return 0; const best = new Map(), org = new Int32Array(sizes.length);
+    for (let i = 0; i < N; i++) { const l = lab[i]; if (!l || org[l]) continue; org[l] = vx.oL[i]; const b = best.get(org[l]); if (b === undefined || sizes[l] > sizes[b]) best.set(org[l], l); }
+    let n = 0, deb = 0; const nx = vx.nx, nxy = nx * vx.ny, ds = me.userData.ds || (me.userData.ds = new Set());
+    for (let i = 0; i < N; i++) { const l = lab[i]; if (!l || best.get(org[l]) === l) continue; V[i] = 0; n++; const z = (i / nxy) | 0; ds.add((z / VSL) | 0);
+      if (deb < (LITE ? 8 : 22) && (sizes[l] < 12 || Math.random() < .35)) { deb++; const x = i % nx, y = ((i / nx) | 0) % vx.ny, D = X.vt2.set(vx.x0 + (x + .5) * vx.vs, vx.y0 + (y + .5) * vx.vs, vx.z0 + (z + .5) * vx.vs); me.localToWorld(D); debris(D.x, D.y, D.z, rs(3), 1 + Math.random() * 3, rs(3), vx.vs * s * (1.2 + Math.random() * 1.6), Math.random() < .5 ? 9 : 10, 6); } }
+    return n; }
   // how much of a vehicle's body is gone (the cubes it was built from), so its durability follows what you can see
   function bodyLost(v, m, n) { if (!m.vtot) { let c = 0; m.g.traverse(o => { const vx = o.isMesh && o.geometry.userData.vox; if (vx) { const V = vx.V; for (let i = 0; i < V.length; i++) if (V[i]) c++; } }); m.vtot = Math.max(1, c); } m.lost = (m.lost || 0) + n; v.sd = Math.min(1, m.lost / m.vtot); }
   /* the first time a material is drawn the browser builds its shader, which can stall a Chromebook for a tenth of a second.
@@ -555,7 +576,7 @@
     const geo = meshVox(V2, nx, ny, nz, vs, -nx * vs / 2, -ny * vs / 2, -nz * vs / 2, vx.pal), o = new THREE.Mesh(geo, v.dead && X.wreckA ? X.wreckA : me.material); o.castShadow = !LITE; o.userData.own = 1;
     me.updateMatrixWorld(true); o.position.set(vx.x0 + (i0 + nx / 2) * vs, vx.y0 + (j0 + ny / 2) * vs, vx.z0 + (k0 + nz / 2) * vs); me.localToWorld(o.position); me.getWorldQuaternion(o.quaternion); me.getWorldScale(o.scale); X.scene.add(o);
     const ds = me.userData.ds || (me.userData.ds = new Set()); for (let q = Math.max(0, k0 - 1); q <= Math.min(vx.nz - 1, k1 + 1); q++) ds.add((q / VSL) | 0); X.vre.add(me);
-    bodyLost(v, m, n); flyOff(o, vel[0], vel[1], vel[2], spin); const P = o.position; for (let q = 0; q < (LITE ? 5 : 12); q++) debris(P.x + rs(1), P.y + rs(.5), P.z + rs(1), vel[0] * .4 + rs(5), 2 + Math.random() * 5, vel[2] * .4 + rs(5), .1 + Math.random() * .14, q % 2 ? 9 : 10, 6);
+    n += loose(me, vx, V, me.getWorldScale(new THREE.Vector3()).x || 1); bodyLost(v, m, n); flyOff(o, vel[0], vel[1], vel[2], spin); const P = o.position; for (let q = 0; q < (LITE ? 5 : 12); q++) debris(P.x + rs(1), P.y + rs(.5), P.z + rs(1), vel[0] * .4 + rs(5), 2 + Math.random() * 5, vel[2] * .4 + rs(5), .1 + Math.random() * .14, q % 2 ? 9 : 10, 6);
     for (let q = 0; q < (LITE ? 3 : 7); q++) puff(q % 3 ? 5 : 2, P.x + rs(1), P.y, P.z + rs(1), rs(2), 1 + Math.random() * 2, rs(2), 1); return o; }
   FX.air = (v, kind, i, P) => { if (!X) return; vinit(); const m = X.vm.get(v.id); if (!m) return; if (!X.vre) X.vre = new Set(); m.g.updateMatrixWorld(true);
     const sc = vq(v, 'sc', 1), w = v.wk, vel = w ? [w.vx, w.vy, w.vz] : [v.vx || 0, v.vy || 0, v.vz || 0], heli = v.k === 'heli', ab = AIRB[v.vt] || AIRB[v.k] || [1, 3, -3];
@@ -1092,7 +1113,7 @@
   function syncModels(dt) { stepFly(dt);
     const seen = new Set();
     for (const v of G.vehs) { let m = X.vm.get(v.id); if (!m) { m = X.mkV(v.vt); m.g.rotation.order = 'YXZ'; X.scene.add(m.g); X.vm.set(v.id, m); }
-      if (v.dead) { if (!m.wreck) { m.wreck = 1; m.g.position.set(v.x, v.y, v.z); if (!X.wreckM) X.wreckM = new THREE.MeshLambertMaterial({ vertexColors: true, color: '#3b3632' }); if (!X.wreckA) X.wreckA = new THREE.MeshLambertMaterial({ vertexColors: true, color: '#8d847c' }); for (let k = 0; k < 4; k++) FX.vehCarve(v, v.x + rs(1.6), v.y + .6 + Math.random() * 1.4, v.z + rs(1.6), .7 + Math.random() * .5); const wm = v.k === 'jet' || v.k === 'heli' ? X.wreckA : X.wreckM; m.g.traverse(o => { if (o.isMesh) o.material = wm; });
+      if (v.dead) { if (!m.wreck) { m.wreck = 1; m.g.position.set(v.x, v.y, v.z); if (!X.wreckM) X.wreckM = new THREE.MeshLambertMaterial({ vertexColors: true, color: '#3b3632' }); if (!X.wreckA) X.wreckA = new THREE.MeshLambertMaterial({ vertexColors: true, color: '#8d847c' }); for (let k = 0; k < 4; k++) FX.vehCarve(v, v.x + rs(1.6), v.y + .6 + Math.random() * 1.4, v.z + rs(1.6), .7 + Math.random() * .5); const wm = v.k === 'jet' || v.k === 'heli' ? X.wreckA : X.wreckM; if (m.f) for (const fl of m.f) fl.visible = false; m.g.traverse(o => { if (o.isMesh && o.visible && (!m.f || !m.f.includes(o))) o.material = wm; });
           const top = m.t || (m.rOff ? null : m.r); if (top) { X.scene.attach(top); m.fly = { o: top, vx: rs(5), vy: 9 + Math.random() * 4, vz: rs(5), w: rs(5) }; } }
         m.g.position.set(v.x, v.y, v.z); m.g.rotation.set(v.pitch, v.yaw, v.roll); if (v.dead > 14 && Math.random() < dt * (v.wk ? 40 : 14)) puff(Math.random() < .5 ? 2 : 5, v.x + rs(1.2), v.y + 1 + Math.random(), v.z + rs(1.2), rs(1), 2.5, rs(1), 1.4);
         // an aircraft wreck burns on long after: flames over the wreck and a column of black smoke
