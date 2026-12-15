@@ -152,7 +152,7 @@ export async function makeShots(renderer, tl) {
       if (lt >= cutT) { use(D); D.update(t, {}); const k = lt - cutT; insert((g) => lookScreen(g, t, { chars: 14, num: 7, hair: k > 0.1 ? 6 : 1, hairPop: k > 0.1 ? (k - 0.1) / 0.35 : 0 })); return IN(); }
       const cam = use(D), l = lt; D.focus(V(0, 0, -1.5), 4); deskOn(true, 1); D.update(t, { glow: 1 }); lap((g) => lookScreen(g, t, { chars: 14, num: 7, hair: 1 }));
       const hp = NHEAD.clone();
-      aim(cam, hp.clone().add(V(lerp(0.4, 0.3, ease(clamp(l / 1.2))), 0.15, lerp(2.3, 2.1, ease(clamp(l / 1.2))))), hp.clone().add(V(0.05, -0.12, 0)), 34);
+      aim(cam, hp.clone().add(V(lerp(0.45, 0.35, ease(clamp(l / 1.2))), 0.32, lerp(3.0, 2.75, ease(clamp(l / 1.2))))), hp.clone().add(V(-0.2, -0.2, 0)), 34);
       couchNate({ hi: true, expr: "smug", look: [0.5, 0.1], armA: [2.75, 1.05], armB: [0.95, 0.9], tilt: 0.06 });
       kit.sparkle(hp.clone().add(V(0, 0.2, 0)), lt, sm(0.1, 0.4, l), 170);
       return R0({ capY: H * 0.8, post: dofTo(hp, 0.0009, 0.008), exposure: 0.95 });
@@ -203,7 +203,7 @@ export async function makeShots(renderer, tl) {
     // SELECT... NATE THE GREAT; then Nate, stunned, holding out the 7 on his own jersey)
     draft(lt, sh, t) {
       const wHis = wordAt(sh, "s9", /^his/i, 0.7), cutT = wHis - 0.1;
-      if (lt < cutT) { use(D); D.update(t, {}); const e = lt * 1.25; insert((g) => draftNight(g, t, e, { pick: 7, nameAt: Math.min(2.2, cutT * 1.25 - 0.6) })); return IN(); }
+      if (lt < cutT) { use(D); D.update(t, {}); const e = 0.3 + lt * 1.6; insert((g) => draftNight(g, t, e, { pick: 7, nameAt: Math.min(2.2, 0.3 + cutT * 1.6 - 0.6) })); return IN(); }
       const cam = use(D), l = lt - cutT; D.focus(V(0, 0, -1.5), 4); deskOn(false); D.update(t, { glow: 0.4 });
       const hp = NHEAD.clone();
       aim(cam, hp.clone().add(V(0.25, -0.1, lerp(2.5, 2.2, ease(clamp(l / 1))))), hp.clone().add(V(0.12, -0.3, 0)), 38);
@@ -233,10 +233,10 @@ export async function makeShots(renderer, tl) {
       const D0 = sh.dur, cut = D0 * 0.5;
       if (lt < cut) { use(D); D.update(t, {}); insert((g) => mgScreen(g, t, { ...MASH, m: 0.45 + lt * 0.12 + Math.sin(lt * 30) * 0.01, tt: lt })); return IN(); }
       const cam = use(D), l = lt - cut; D.focus(V(0, 0, -1.5), 4); deskOn(true, 1); D.update(t, { glow: 1 }); lap((g) => mgScreen(g, t, { ...MASH, m: 0.6 + l * 0.15, tt: cut + l }));
-      const hp = NHEAD.clone(); aim(cam, V(NX + 0.35, 1.0, NZ + 2.05), V(NX + 0.25, 0.78, NZ), 40); shake(cam, 0.006, lt);
+      const hp = NHEAD.clone(); aim(cam, V(NX + 0.4, 1.3, NZ + 2.6), V(NX + 0.12, 1.0, NZ), 40); shake(cam, 0.006, lt);
       couchNate({ expr: "determined", look: [0, -0.4], armA: [1.05 + Math.sin(lt * 40) * 0.25, 0.8], armB: [1.05 + Math.cos(lt * 43) * 0.25, 0.8], bounce: Math.abs(Math.sin(lt * 20)) * 0.4, sweat: 1 });
       kit.sweat(hp.clone().add(V(0.25, 0.1, 0)), lt, 1);
-      label(V(NX + 0.05, 1.5, NZ + 0.3), "TAP! TAP! TAP!", l / 0.3, "#ffffff", 84);
+      stamp("TAP! TAP! TAP!", W * 0.5, H * 0.755, l / 0.3, "#ffffff", 96, -0.04);
       speed(0.6);
       return R0({ capY: H * 0.84, exposure: 0.95 });
     },

@@ -213,6 +213,11 @@ export function draftScreen(g, t, s = {}) {
       tx(g, a, rx, y - 16, f(32, 800), free ? "#eef1f8" : "#5a6a8a", "left"); rr(g, rx, y + 10, 400, 20, 10, "#1f2a46"); rr(g, rx, y + 10, 400 * p.r[i] / 100, 20, 10, free ? ratingC(p.r[i], t) : "#3a4660");
       tx(g, free ? String(p.r[i]) : "taken", rx + 540, y + 4, d(free ? 76 : 40), free ? ratingC(p.r[i], t) : "#5a6a8a", "right"); });
     tx(g, "Tap an empty slot to draft one of these", px + 190, cy + ch - 40, f(26, 800), "#ffd23f");
+  } else if (s.mode === "done") {   // all six filled: the athlete, DRAFT DONE, the name, the overall (legend-maker.js 888-891)
+    const ov = Math.round(slots.reduce((a, v, i) => a + v * WGT[i], 0) / WGT.reduce((a, b) => a + b, 0));
+    g.save(); g.beginPath(); g.roundRect(cx0 + 24, cy + 24, cw - 48, ch - 48, 18); g.clip(); athlete(g, px - 230, cy + 560, 2.6, NATE.look); g.restore();
+    tx(g, "DRAFT DONE", px + 200, cy + 200, d(66), "#9fb0d0"); txf(g, NATE.name.toUpperCase(), px + 200, cy + 290, 84, 520, "#fff");
+    tx(g, String(ov), px + 200, cy + 450, d(210), ratingC(ov, t)); tx(g, "OVERALL", px + 200, cy + 570, d(50), "#9fb0d0");
   } else {
     g.save(); g.globalAlpha = 0.18; athlete(g, px, cy + 520, 3.0, NATE.look); g.restore();
     tx(g, `PICK ${filled + 1} OF 6`, px, cy + 100, d(66), "#9fb0d0"); tx(g, "Spin the reel to land on a pro.", px, cy + 170, f(36, 700), "#cfd8e0");

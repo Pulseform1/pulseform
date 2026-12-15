@@ -220,14 +220,14 @@
   "heard": "pull up three at the buzzer"
  },
  "s21": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.947,
+  "note": "clean",
+  "lit": 1.0,
   "extra": [],
-  "wp": 0.7,
-  "rate": 2.38,
-  "sim": 0.733,
-  "pesq": 3.69,
-  "heard": "ded center"
+  "wp": 0.69,
+  "rate": 2.63,
+  "sim": 0.8,
+  "pesq": 4.17,
+  "heard": "nothing but net"
  },
  "s22": {
   "note": "clean",
