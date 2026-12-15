@@ -145,6 +145,7 @@
     if (city.dec) for (const k in city.dec) if (Array.isArray(city.dec[k]) && k !== 'win') all(city.dec[k]);
     if (city.sea) { for (const k in city.sea) if (Array.isArray(city.sea[k]) && k !== 'strings') all(city.sea[k]); mv(city.sea.center); }   // the season's collectibles and glows (73-season.js)
     if (!statOnly && GS && GS.pl && GS.cars) for (const c of GS.cars) if (c !== GS.pl.car) mv(c);
+    if (!statOnly && GS && GS.corpses) all(GS.corpses);   // the fallen stay where they fell, on the copy of the map you are in
   }
   /* ---------- collision ---------- */
   // push a circle out of buildings, water and solid props; returns true if it touched anything

@@ -30,8 +30,9 @@
     for (const q of list) { const P = I2[SHP[q[0]]]; mA.makeRotationFromEuler(eA.set(q[8] || 0, q[9] || 0, q[10] || 0)); mA.scale(vB.set(q[4], q[5], q[6])); mA.setPosition(q[1], q[2], q[3]); put(P, mW.multiplyMatrices(base, mA), col(q[7])); }
   }
   // the player's hat, gear and eye colour, after bodyParts has drawn the body (BM: the body; HM: the head)
-  function drawPlayerCos() {
-    if (K.bot || !S) return; const sk = eqd('skin'), hat = eqd('hat'), acc = eqd('acc');
+  // (noHat: sitting under the tuk-tuk's canopy, where a hat would poke through it)
+  function drawPlayerCos(noHat) {
+    if (K.bot || !S) return; const sk = eqd('skin'), hat = noHat ? null : eqd('hat'), acc = eqd('acc');
     const head = new THREE.Matrix4().multiplyMatrices(BM, HM);
     if (hat && hat.d.p.length) cosParts(head, hat.d.p);
     if (acc && acc.d.p.length) cosParts(acc.d.head ? head : BM, acc.d.p);
