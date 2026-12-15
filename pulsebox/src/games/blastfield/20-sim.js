@@ -215,7 +215,7 @@
     if (B.rest > .5 || w.t > 30) { w.still = 1; w.vx = w.vy = w.vz = 0; B.v = [0, 0, 0]; B.w = [0, 0, 0]; if (!w.q.length) v.wk = null; } }
 
   function resetVeh(v) { const p = v.pad; for (const k of PARTK.concat(['burn', 'smk', 'leak', 'dis', 'wk', 'lastP', 'bombs', 'vy', 'tb', 'flip', 'svy', 'ppv', 'rpv', 'lw', 'ly', 'lsp', 'rollT', 'netT', 'onFire', 'rr', 'yr', 'sl', 'sd', 'rBoom', 'fv', 'stall', 'stT'])) delete v[k]; Object.assign(v, mkVeh(v.id - 1, p)); }
-  function enterVeh(v) { if (v.drv || v.dead) return; v.drv = myId; ME.veh = v; v.tur = ME.yaw; if (v.k !== 'heli') ME.yaw = v.yaw; ME.pitch = v.k === 'jet' ? 0 : -.15; FX.snd('enter'); }
+  function enterVeh(v) { v.fv = null; if (v.drv || v.dead) return; v.drv = myId; ME.veh = v; v.tur = ME.yaw; if (v.k !== 'heli') ME.yaw = v.yaw; ME.pitch = v.k === 'jet' ? 0 : -.15; FX.snd('enter'); }
   // out of a wreck: you crawl out beside it
   function climbOut() { const w = ME.wr && G.vehs[ME.wr.id - 1]; ME.wr = null; if (!w) return; const a = Math.random() * TAU; let px = w.x + Math.cos(a) * 4, pz = w.z + Math.sin(a) * 4; if (solidAt(px, w.y + 1, pz)) { px = w.x; pz = w.z; } ME.x = px; ME.z = pz; ME.y = Math.max(topAt(px, pz, w.y + 3), SEA) + .05; ME.vx = ME.vy = ME.vz = 0; ME.fuel = 2.2; FX.snd('enter'); }
   function leaveVeh(thrown) { const v = ME.veh; if (!v) return; ME.veh = null; v.drv = 0; const side = fwd(v.yaw + Math.PI / 2); ME.x = v.x + side[0] * 2.6; ME.z = v.z + side[2] * 2.6; ME.y = Math.max(v.y + (thrown ? 2 : .3), topAt(ME.x, ME.z, v.y + 2.5) + .05); ME.vx = v.vx * .5; ME.vz = v.vz * .5; ME.vy = thrown ? 7 : 0; ME.fuel = 2.2; netSend({ t: 'vl', id: v.id, s: vehState(v) }); }
@@ -358,15 +358,11 @@
       if (v.salvo > 0) { v.sT -= dt; if (v.sT <= 0) { v.sT = .12; v.salvo--; const k = v.salvo, ox = ((k % 4) - 1.5) * .28, oy = (k < 4 ? .2 : -.1); launch('rocket', [mz[0] - bd[2] * ox, mz[1] + oy, mz[2] + bd[0] * ox], [bd[0] + rs(.025), bd[1] + rs(.02), bd[2] + rs(.025)], true).rm = DM; FX.snd('launch'); FX.kick(.2); } }
       if (IN.alt && v.cd2 <= 0) { v.cd2 = .09; shoot(mz, bd, 4, 1, .015); FX.snd('shot'); }
     } else if (v.k === 'heli') {
-      // a real rotor: it pushes along the helicopter's own up. Lean it and it goes that way, carrying its speed; the
-      // collective (jump / down) changes the push. Lose the rotor and nothing holds it up
-      const d = fwd(v.yaw), lift = (1 - Math.min(1, v.pR || 0)) * (1 - .45 * (v.pE || 0)), tl = v.pT || 0, cs = Math.sqrt(SPD), tilt = .34 * Math.min(1.25, cs);
-      v.yaw += cl(angd(ME.yaw, v.yaw), -2.4 * dt, 2.4 * dt) * (1 - tl * .85) + tl * tl * 3.4 * dt; v.roll += Math.sin(G.t * 5) * tl * .3 * dt;
-      v.pitch = lp(v.pitch, -IN.f * tilt, Math.min(1, 2.6 * dt)); v.roll = lp(v.roll, -IN.s * tilt * .9, Math.min(1, 2.6 * dt));
-      const up = qRot(eulQ(v.pitch, v.yaw, v.roll), 0, 1, 0), col = (IN.jump ? 15 * cs : 0) - (IN.down ? 12 * cs : 0), thr = lift * Math.max(0, 18 / Math.max(.55, up[1]) + col * 1.9 - (v.vy || 0) * 1.4 * (IN.jump || IN.down ? .5 : 1)), kd = 18 * Math.tan(tilt) / (17 * SPD);
-      v.vx += (up[0] * thr - v.vx * kd) * dt; v.vz += (up[2] * thr - v.vz * kd) * dt; v.vy = cl((v.vy || 0) + (up[1] * thr - 18 - (v.vy || 0) * .15) * dt, -45, 22 * cs);
+      const d = fwd(v.yaw), tvx = (d[0] * IN.f - d[2] * IN.s) * 17 * SPD, tvz = (d[2] * IN.f + d[0] * IN.s) * 17 * SPD, k = Math.min(1, 1.8 * dt);
+      v.vx += (tvx - v.vx) * k; v.vz += (tvz - v.vz) * k; const lift = (1 - Math.min(1, v.pR || 0)) * (1 - .45 * (v.pE || 0)), tl = v.pT || 0; const cs = Math.sqrt(SPD); v.vy = lp(v.vy, ((IN.jump ? 15 * cs : 0) - (IN.down ? 12 * cs : 0)) * lift - 12 * (1 - lift) * (1 - lift * .5), Math.min(1, 4.5 * dt)); v.yaw += cl(angd(ME.yaw, v.yaw), -2.4 * dt, 2.4 * dt) * (1 - tl * .85) + tl * tl * 3.4 * dt; v.roll += Math.sin(G.t * 5) * tl * .3 * dt;
+      v.pitch = lp(v.pitch, -IN.f * .22, Math.min(1, 3 * dt)); v.roll = lp(v.roll, -IN.s * .25, Math.min(1, 3 * dt));
       let nx = v.x + v.vx * dt, ny = Math.min(120, v.y + v.vy * dt), nz = v.z + v.vz * dt; const gy = topAt(nx, nz, ny + .6);
-      if (ny < gy || ny < SEA) { ny = Math.max(gy, SEA); const hs0 = Math.hypot(v.vx, v.vz); if (v.vy < -11.5 || (v.vy < -6 && (hs0 > 14 || lift < .3)) || ((Math.abs(v.roll) > 1 || Math.abs(v.pitch) > 1) && hs0 + Math.abs(v.vy) > 4)) { v.y = ny; return killVeh(v, 1); } if (v.vy < -5) hurtVeh(v, -v.vy * 8, 1); v.vy = 0; v.vx *= .9; v.vz *= .9; }
+      if (ny < gy || ny < SEA) { ny = Math.max(gy, SEA); const hs0 = Math.hypot(v.vx, v.vz); if (v.vy < -11.5 || (v.vy < -6 && (hs0 > 14 || lift < .3))) { v.y = ny; return killVeh(v, 1); } if (v.vy < -5) hurtVeh(v, -v.vy * 8, 1); v.vy = 0; v.vx *= .9; v.vz *= .9; }
       if ((v.pR || 0) < 1 && rotorStrike(v, nx, ny, nz, SC)) { v.pR = 1; v.smk = 1; FX.snd('ram'); FX.kick(.8); toast('Rotor strike!'); }
       if (solidAt(nx + d[0] * 2.6 * SC, ny + 1.2 * SC, nz + d[2] * 2.6 * SC) || solidAt(nx - d[0] * 3.5 * SC, ny + 1.3 * SC, nz - d[2] * 3.5 * SC) || solidAt(nx, ny + 2.4 * SC, nz) || solidAt(nx + d[2] * 1.4 * SC, ny + 1.2 * SC, nz - d[0] * 1.4 * SC) || solidAt(nx - d[2] * 1.4 * SC, ny + 1.2 * SC, nz + d[0] * 1.4 * SC)) { const hs = Math.hypot(v.vx, v.vz), r = hs > 1.5 ? ramStep(v, v.vx / hs, v.vz / hs, hs, dt, 0) : { stop: true, lost: .5 * vmass(v) * (v.vx * v.vx + v.vy * v.vy + v.vz * v.vz) }; ramHurt(v, r); if (v.dead) return;
         if (r.stop && hs > 9) return killVeh(v, 1);
@@ -377,39 +373,25 @@
       if (IN.alt && v.cd2 <= 0) { v.cd2 = .3; v.side = -v.side; launch('hrocket', [v.x + d[2] * 1.5 * SC * v.side, v.y + .8 * SC, v.z - d[0] * 1.5 * SC * v.side], bd, true).rm = DM; FX.snd('launch'); }
     } else if (v.k === 'jet') {
       if (!v.air) { v.sp = Math.max(0, v.sp + (IN.f > 0 ? 15 : IN.f < 0 ? -18 : -3) * dt); v.yaw -= IN.s * .7 * dt * Math.min(1, v.sp / 4); const d = fwd(v.yaw); v.x += d[0] * v.sp * dt; v.z += d[2] * v.sp * dt; const gy = topAt(v.x, v.z, v.y + 1.2); v.y = lp(v.y, gy, Math.min(1, 14 * dt)); v.pitch = lp(v.pitch, 0, 5 * dt); v.roll = 0; ME.yaw += angd(v.yaw, ME.yaw) * Math.min(1, 3 * dt) * (v.sp > 3 ? 1 : 0);
-        if (solidAt(v.x + d[0] * 4.2, v.y + 1, v.z + d[2] * 4.2)) { if (v.sp > 9) return killVeh(v, 1); v.sp = 0; } if (v.sp > 31 * Math.min(1, SPD)) { v.air = true; v.pitch = .14; ME.pitch = Math.max(ME.pitch, .16); v.fv = [d[0] * v.sp, 1.5, d[2] * v.sp]; } if (v.y < SEA) return killVeh(v, 1); }
+        if (solidAt(v.x + d[0] * 4.2, v.y + 1, v.z + d[2] * 4.2)) { if (v.sp > 9) return killVeh(v, 1); v.sp = 0; } if (v.sp > 31 * Math.min(1, SPD)) { v.air = true; v.pitch = .14; ME.pitch = Math.max(ME.pitch, .16); } if (v.y < SEA) return killVeh(v, 1); }
       else { let wy = ME.yaw, wp = ME.pitch; if (Math.hypot(v.x - 128, v.z - 128) > 430) { wy = Math.atan2(v.x - 128, v.z - 128); FX.warn = 1; } else FX.warn = 0;
-        // a real wing: the plane goes where its speed carries it, not where its nose points. Lift grows with the square of
-        // the airspeed and the angle the wing meets the air at, up to a stall; thrust fights drag; gravity always pulls
-        const wl = v.pWL || 0, wr = v.pWR || 0, CD = .008, cruise = 46 * SPD;
-        if (!v.fv) { const d0 = fwd(v.yaw, v.pitch); v.fv = [d0[0] * v.sp, d0[1] * v.sp, d0[2] * v.sp]; }
-        const F = v.fv, spd = Math.hypot(F[0], F[1], F[2]) || .01, auth = cl(spd * spd / (30 * 30 * SPD * SPD), .12, 1.15);
-        const ctl = (1 - .85 * Math.min(1, wl + wr + (v.pT || 0) * .5)) * Math.min(1.25, Math.sqrt(SPD)) * vq(v, 'agi', 1) * auth * (v.stall ? .35 : 1), dy = cl(angd(wy, v.yaw), -1.25 * dt, 1.25 * dt) * ctl; v.yaw += dy; v.pitch += cl(wp - v.pitch, -1.1 * dt, 1.1 * dt) * ctl; v.roll = lp(v.roll, cl(angd(wy, v.yaw) * 1.6, -1.25, 1.25), Math.min(1, 4 * dt * ctl));
+        const ctl = (1 - .85 * Math.min(1, (v.pWL || 0) + (v.pWR || 0) + (v.pT || 0) * .5)) * Math.min(1.25, Math.sqrt(SPD)) * vq(v, 'agi', 1), dy = cl(angd(wy, v.yaw), -1.25 * dt, 1.25 * dt) * ctl; v.yaw += dy; v.pitch += cl(wp - v.pitch, -1.1 * dt, 1.1 * dt) * ctl; v.roll = lp(v.roll, cl(angd(wy, v.yaw) * 1.6, -1.25, 1.25), Math.min(1, 4 * dt * ctl));
         if (v.rr) { v.roll += v.rr * dt; v.rr *= Math.max(0, 1 - 1.5 * dt); if (Math.abs(v.rr) < .05) v.rr = 0; }
-        // a wing gone: the other one lifts alone and rolls it over
-        v.roll += (wl - wr) * 2.2 * dt * Math.min(1, spd / 30); v.yaw += (wl - wr) * 1.4 * dt; v.pitch -= (v.pT || 0) * Math.sin(G.t * 4) * .5 * dt; v.pitch = cl(v.pitch, -1.45, 1.45);
-        const Q = eulQ(v.pitch, v.yaw, v.roll), d = qRot(Q, 0, 0, -1), u = qRot(Q, 0, 1, 0), rg = qRot(Q, 1, 0, 0), vh = [F[0] / spd, F[1] / spd, F[2] / spd];
-        const vu = vh[0] * u[0] + vh[1] * u[1] + vh[2] * u[2], vd = vh[0] * d[0] + vh[1] * d[1] + vh[2] * d[2], vr = vh[0] * rg[0] + vh[1] * rg[1] + vh[2] * rg[2], aoa = Math.atan2(-vu, Math.max(.05, vd)), a0 = .06, AS = .3;
-        const st = Math.abs(aoa) > AS, CL = st ? (a0 + Math.sign(aoa) * AS) * Math.max(.25, 1 - (Math.abs(aoa) - AS) * 3) : a0 + aoa; v.stall = st && spd > 4 ? 1 : 0;
-        // stalled, the nose drops on its own until air flows over the wing again
-        if (v.stall) { v.pitch -= Math.min(1.2, (Math.abs(aoa) - AS) * 2.5 + .3) * dt; if (v.drv === myId && !(v.stT > 0)) { v.stT = 2; toast('STALL - nose down for speed'); } } v.stT = (v.stT || 0) - dt;
-        let Lx = u[0] - vh[0] * vu, Ly = u[1] - vh[1] * vu, Lz = u[2] - vh[2] * vu; const ll = Math.hypot(Lx, Ly, Lz) || 1; Lx /= ll; Ly /= ll; Lz /= ll;
-        const lift = 18 / (cruise * cruise * a0) * spd * spd * CL * (1 - .35 * Math.min(1, wl + wr)), thr = (v.pE || 0) >= 1 ? 0 : CD * Math.pow(cruise + IN.f * (IN.f > 0 ? 24 : 14) * SPD, 2) * (1 - .3 * Math.min(1, wl + wr)) * (1 - .45 * (v.pE || 0));
-        const drag = CD * spd * spd + spd * spd * .03 * aoa * aoa, side = vr * spd * 2.2;
-        for (let i = 0; i < 3; i++) F[i] += (d[i] * thr + [Lx, Ly, Lz][i] * lift - vh[i] * drag - rg[i] * side) * dt; F[1] -= 18 * dt;
-        const s2 = Math.hypot(F[0], F[1], F[2]); if (s2 > 130) { F[0] *= 130 / s2; F[1] *= 130 / s2; F[2] *= 130 / s2; }
-        v.sp = Math.max(0, F[0] * d[0] + F[1] * d[1] + F[2] * d[2]); v.x += F[0] * dt; v.y = Math.min(160, v.y + F[1] * dt); v.z += F[2] * dt; if (v.y >= 160) F[1] = Math.min(0, F[1]);
+        const wl = v.pWL || 0, wr = v.pWR || 0; v.roll += (wl - wr) * 2.2 * dt; v.yaw += (wl - wr) * 1.4 * dt; v.pitch -= Math.min(1, wl + wr) * .45 * dt + (v.pT || 0) * Math.sin(G.t * 4) * .5 * dt;
+        v.sp = lp(v.sp, (46 + IN.f * (IN.f > 0 ? 24 : 14)) * SPD * (1 - .3 * Math.min(1, wl + wr)) * (1 - .45 * (v.pE || 0)), Math.min(1, dt)); if ((v.pE || 0) >= 1) v.pitch -= .25 * dt; const d = fwd(v.yaw, v.pitch); v.x += d[0] * v.sp * dt; v.y = Math.min(160, v.y + d[1] * v.sp * dt); v.z += d[2] * v.sp * dt;
         const gy = topAt(v.x, v.z, v.y + .8);
-        const ahead = solidAt(v.x + d[0] * 4, v.y + .8 + d[1] * 4, v.z + d[2] * 4), down = v.y <= Math.max(gy, SEA) + .05;
+        const ax = v.x + d[0] * 4, ay = v.y + .8 + d[1] * 4, az = v.z + d[2] * 4, ag = topAt(ax, az, ay + .5), aG = TER[getB(Math.floor(ax / BS), Math.floor(ay / BS), Math.floor(az / BS))];
+        // the nose reaching the ground just ahead, coming in shallow, is the ground coming up, not a wall
+        const ahead = solidAt(ax, ay, az) && !(aG && ag - v.y < 1.6 && d[1] > -.3), down = v.y <= Math.max(gy, SEA) + .05 || (aG && ag - v.y < 1.6 && d[1] > -.3 && solidAt(ax, ay, az));
         if (!down && wingStrike(v, d, SC) && v.dead) return;
         // flying into a building: it smashes through what its energy pays for; what it cannot break ends it
-        if (ahead && !down) { const hl = Math.hypot(d[0], d[2]) || 1, r = ramStep(v, d[0] / hl, d[2] / hl, v.sp * hl, dt, 0); ramHurt(v, r); if (v.dead) return; if (r.stop) return killVeh(v, 1); const ns = Math.abs(r.sp) / hl, k = v.sp > .1 ? ns / v.sp : 1; v.sp = ns; if (v.fv) for (let i = 0; i < 3; i++) v.fv[i] *= k; }
-        else if (down || ahead) { const gm = getB(Math.floor(v.x / BS), Math.round(gy / BS) - 1, Math.floor(v.z / BS)), flat = gy > SEA && TER[gm] && !solidAt(v.x + d[0] * 4, gy + 1, v.z + d[2] * 4), vy = v.fv[1], hs = Math.hypot(v.fv[0], v.fv[2]);
-          // a proper landing: level, slow enough, not dropping. A rough one (a belly landing) hurts and grinds; anything else is a crash
-          if (flat && v.pitch > -.22 && hs < 62 * SPD && vy > -4.5 && Math.abs(v.roll) < .45) { v.air = false; v.y = gy; v.pitch = 0; v.sp = hs; v.fv = null; }
-          else if (flat && vy > -8 && Math.abs(v.roll) < .7 && v.pitch > -.35 && hs < 75 * SPD) { v.air = false; v.y = gy; v.pitch = 0; v.roll = 0; v.sp = hs * .7; v.fv = null; hurtVeh(v, vc(v).hp * (.12 + hs * .004 - vy * .02), 1); FX.air(v, 'shred', hs, [v.x, gy, v.z]); FX.snd('ram'); if (v.drv === myId) { FX.kick(.8); toast('Belly landing!'); } if (v.dead) return; }
+        if (ahead && !down) { const hl = Math.hypot(d[0], d[2]) || 1, r = ramStep(v, d[0] / hl, d[2] / hl, v.sp * hl, dt, 0); ramHurt(v, r); if (v.dead) return; if (r.stop) return killVeh(v, 1); v.sp = Math.abs(r.sp) / hl; }
+        else if (down || ahead) { const gm = getB(Math.floor(v.x / BS), Math.round(gy / BS) - 1, Math.floor(v.z / BS)); const flat = gy > SEA && TER[gm] && !solidAt(v.x + d[0] * 4, gy + 1, v.z + d[2] * 4), vy = d[1] * v.sp;
+          if (flat && v.pitch > -.22 && v.sp < 62 * SPD) { v.air = false; v.y = gy; v.pitch = 0; }
+          // a soft hit: a belly landing hurts and grinds but you live; anything harder is a crash
+          else if (flat && vy > -9 && Math.abs(v.roll) < .7 && v.pitch > -.4 && v.sp < 80 * SPD) { v.air = false; v.y = gy; v.pitch = 0; v.roll = 0; v.sp *= .6; hurtVeh(v, vc(v).hp * (.12 + v.sp * .004 - vy * .02), 1); FX.air(v, 'shred', v.sp, [v.x, gy, v.z]); FX.snd('ram'); if (v.drv === myId) { FX.kick(.8); toast('Belly landing!'); } if (v.dead) return; }
           else return killVeh(v, 1); } }
-      if (v.fv) { v.vx = v.fv[0]; v.vy = v.fv[1]; v.vz = v.fv[2]; } else { v.vx = fwd(v.yaw, v.pitch)[0] * v.sp; v.vz = fwd(v.yaw, v.pitch)[2] * v.sp; v.vy = 0; } const d = fwd(v.yaw, v.pitch), mz = [v.x + d[0] * 5, v.y + 1 + d[1] * 5, v.z + d[2] * 5];
+      v.vx = fwd(v.yaw, v.pitch)[0] * v.sp; v.vz = fwd(v.yaw, v.pitch)[2] * v.sp; const d = fwd(v.yaw, v.pitch), mz = [v.x + d[0] * 5, v.y + 1 + d[1] * 5, v.z + d[2] * 5];
       const civ = vc(v).civ, aj = v.vt === 'ajet', pf = v.vt === 'prop';
       if (IN.fire && v.cd <= 0 && !civ) { v.cd = aj ? .045 : pf ? .075 : .06; shoot(mz, d, aj ? 9 : pf ? 4 : 6, 1, aj ? .02 : .012); FX.snd('shot'); }
       if (IN.alt && v.cd2 <= 0 && pf) { v.cd2 = 1.1; if (v.air) { launch('bomb', [v.x, v.y + .1, v.z], [0, 0, 0], true, [d[0] * v.sp, d[1] * v.sp - 2, d[2] * v.sp]).rm = DM; FX.snd('drop'); } }
@@ -461,7 +443,7 @@
       const dv = r * 1.25 * Math.pow(1 - d / RR, 1.5) / vmass(v); if (dv < .4) continue; const l = d || 1, hx = dx / l, hz = dz / l, hl = Math.hypot(hx, hz) || 1, up = dv * (Math.max(.35, dy / l) + .35);
       if (tumbles(v)) { if (dv > 2.6 || v.tb) tumble(v, hx * dv * .8, up, hz * dv * .8, hz / hl * dv * .45, rs(.2) * dv, -hx / hl * dv * .45); else { v.x += hx * dv * .12; v.z += hz * dv * .12; } }
       else if (v.k === 'heli') { v.vx += hx * dv; v.vy += up * .6; v.vz += hz * dv; v.roll += cl(rs(.5) * dv * .06, -.6, .6); v.yaw += rs(.3) * dv * .03; }
-      else if (v.k === 'jet') { if (v.air) { v.pitch += cl(rs(1) * dv * .03, -.4, .4); v.roll += cl(rs(1) * dv * .05, -.8, .8); if (v.fv) { v.fv[0] += hx * dv * .6; v.fv[1] += up * .4; v.fv[2] += hz * dv * .6; } } v.x += hx * dv * .1; v.z += hz * dv * .1; }
+      else if (v.k === 'jet') { if (v.air) { v.pitch += cl(rs(1) * dv * .03, -.4, .4); v.roll += cl(rs(1) * dv * .05, -.8, .8); } v.x += hx * dv * .1; v.z += hz * dv * .1; }
       else { v.sp *= .8; v.x += hx * dv * .1; v.z += hz * dv * .1; } }
   }
   // the host tells everyone where a thrown, empty vehicle is while it moves
@@ -536,9 +518,9 @@
       if (IN.alt && v.cd2 <= 0) { v.cd2 = 1.4; launch('hrocket', mz, bd, true); FX.snd('launch'); } }
     else if (IN.fire && v.cd <= 0) { v.cd = .6; FX.snd('horn'); }
   }
-  // an empty helicopter falls (nothing flies it: a hard landing wrecks it), an empty jet in the air glides down
+  // an empty helicopter falls with the speed it had (a hard landing wrecks it); an empty jet glides on its momentum until it hits
   function idleVeh(v, dt) { if (v.k === 'heli' && !v.dead) { const gy = Math.max(topAt(v.x, v.z, v.y + .6), SEA); if (v.y > gy + .02) { v.vy = Math.max(-40, v.vy - 14 * dt); const ny = v.y + v.vy * dt; if (ny <= gy && v.vy < -10 && isAuth()) { v.y = gy; return killVeh(v, 1); } v.y = Math.max(gy, ny); v.x += v.vx * dt; v.z += v.vz * dt; v.vx *= .995; v.vz *= .995; v.roll += .25 * dt; } else { v.vy = 0; v.pitch = lp(v.pitch, 0, 4 * dt); v.roll = lp(v.roll, 0, 4 * dt); } }
-    if (v.k === 'jet' && v.air && !v.dead && v.grace > 0) { v.grace -= dt; if (v.fv) { v.x += v.fv[0] * dt; v.y += v.fv[1] * dt; v.z += v.fv[2] * dt; } else { const d = fwd(v.yaw, 0); v.x += d[0] * v.sp * dt; v.z += d[2] * v.sp * dt; } return; }
+    if (v.k === 'jet' && v.air && !v.dead && v.grace > 0) { v.grace -= dt; const d = fwd(v.yaw, 0); v.x += d[0] * v.sp * dt; v.z += d[2] * v.sp * dt; return; }
     if (v.k === 'jet' && v.air && !v.dead && isAuth()) { if (!v.fv) { const d = fwd(v.yaw, v.pitch); v.fv = [d[0] * v.sp, d[1] * v.sp, d[2] * v.sp]; } const F = v.fv; F[1] -= 7 * dt; const k = Math.max(0, 1 - .05 * dt); F[0] *= k; F[2] *= k; v.pitch = Math.atan2(F[1], Math.hypot(F[0], F[2])); v.roll += .3 * dt; v.sp = Math.hypot(F[0], F[1], F[2]); v.x += F[0] * dt; v.y += F[1] * dt; v.z += F[2] * dt; if (v.y <= Math.max(topAt(v.x, v.z, v.y + 1), SEA) || solidAt(v.x, v.y + .5, v.z)) killVeh(v, 1); }
     if ((v.k === 'tank' || v.k === 'car' || (v.k === 'jet' && !v.air)) && !v.dead) { const gy = Math.max(topAt(v.x, v.z, v.y + 1.45), SEA - 1.2); if (gy < v.y - .05) v.y = Math.max(gy, v.y - 14 * dt); }
     if (v.k === 'heli' && !v.dead && isAuth() && !v.air && Math.abs(v.vx || 0) + Math.abs(v.vz || 0) > .05) { const nx = v.x + v.vx * dt, nz = v.z + v.vz * dt; if (!solidAt(nx, v.y + 1, nz)) { v.x = nx; v.z = nz; } const k = Math.max(0, 1 - 4 * dt); v.vx *= k; v.vz *= k; }

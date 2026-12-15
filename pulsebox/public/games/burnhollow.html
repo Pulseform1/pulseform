@@ -329,7 +329,9 @@ const GAME = {
   /* ---------- the save ---------- */
   let S = null, worldKey = -1;
   const fresh = () => ({ fl: -1, fls: [], c: 0, life: 0, tot: 0, burned: 0, up: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], rb: 0, cores: 0, seed: 7 + (Math.random() * 1e6 | 0), x: CX, y: CY, mask: '', auto: 0, bought: 0, skin: 0, seen: 1, noz: [0], nz: 0, perk: [0, 0, 0, 0, 0, 0], zt: 1, pk: '' });
-  function loadS() { const b = K.save.bh; S = Object.assign(fresh(), b && typeof b === 'object' ? b : {}); if (!Array.isArray(S.up)) S.up = fresh().up; if (!Array.isArray(S.perk)) S.perk = [0, 0, 0, 0, 0, 0]; while (S.up.length < UP.length) S.up.push(0); if (S.perk[2] > 0) { for (let n = 0; n < S.perk[2]; n++) S.cores += 2 + n * 2; S.perk[2] = 0; } K.save.bh = S; }
+  // NIGHT: the nightmare log, its own save, so normal progress is never touched
+  let NIGHT = 0; const SKEY = () => NIGHT ? 'bhN' : 'bh';
+  function loadS() { const b = K.save[SKEY()]; S = Object.assign(fresh(), b && typeof b === 'object' ? b : {}); if (!Array.isArray(S.up)) S.up = fresh().up; if (!Array.isArray(S.perk)) S.perk = [0, 0, 0, 0, 0, 0]; while (S.up.length < UP.length) S.up.push(0); if (S.perk[2] > 0) { for (let n = 0; n < S.perk[2]; n++) S.cores += 2 + n * 2; S.perk[2] = 0; } K.save[SKEY()] = S; }
   const MW = GW >> 2, MH = GH >> 2;
   function packMask() {
     const bits = new Uint8Array(MW * MH >> 3); let any = 0;
@@ -392,7 +394,7 @@ const GAME = {
     ST.bt = Math.min(250, 70 + 8 * u[4]); const sk = .03 * (1 + .15 * u[4]); ST.chain = u[9] ? Math.min(.1, .008 + u[9] * .003) : 0; ST.cr = 1 + Math.min(2, u[9] / 20 | 0); ST.drone = u[8] || 0;
     ST.greed = Math.pow(1.06, u[5]) * (1 + .25 * S.perk[0]); ST.fly = Math.min(230, 70 + 7 * u[6]); ST.mag = Math.min(220, 16 + 5 * u[7]);
     let st = 0; while (st < GUNS.length - 1 && tot >= GTH[st + 1]) st++; ST.stage = st;
-    const wt = Math.pow(4, S.rb), wv = Math.pow(5, S.rb);
+    const wt = Math.pow(4, S.rb) * (NIGHT && MODE === 'main' ? 4 : 1), wv = Math.pow(5, S.rb);
     for (let t = 1; t < 128; t++) {
       const tier = t & 7; if (tier < 1) continue;
       const tough = Math.pow(9, tier - 1) * wt * (t & KNOT ? 3 : 1) * (t & GOLD ? 5 : 1) * (t & SAP ? .3 : 1), f = K.bot ? 0 : ST.power / tough;
@@ -1315,9 +1317,10 @@ const GAME = {
     dispC += (S.c - dispC) * Math.min(1, dt * 10); if (Math.abs(S.c - dispC) < 1) dispC = S.c;
   };
   let menuOpen = !/[?&]demo/.test(location.search), howOpen = false;
-  const MB = () => [['PLAY', 640, 410, () => { menuOpen = false; howOpen = false; K.audio(); K.chime(392, [0, 7, 12]); }], ['LEVELS', 640, 466, () => { lvlSel = true; howOpen = false; K.audio(); }], ['RACE A FRIEND', 640, 522, () => { howOpen = false; K.audio(); menuOpen = false; MP.show(); }], ['HOW TO PLAY', 640, 578, () => { howOpen = !howOpen; }], ['SOUND: ' + (K.save.mute ? 'OFF' : 'ON'), 640, 634, () => { K.save.mute = !K.save.mute; K.persist(); }], [K.t - resetAt < 3 ? 'TAP AGAIN TO WIPE IT ALL' : 'RESET PROGRESS', 640, 690, () => { if (K.t - resetAt < 3) wipeAll(); else resetAt = K.t; }]];
+  const goLog = nm => { if (NIGHT !== nm) { saveNow(); NIGHT = nm; S = null; worldKey = -1; begin(); lastStage = ST.stage; note = nm ? 'NIGHTMARE LOG: WOOD IS 4X TOUGHER' : 'BACK TO YOUR LOG'; noteT = 4; } menuOpen = false; howOpen = false; K.audio(); };
+  const MB = () => [['PLAY', 640, 380, () => { goLog(0); K.chime(392, [0, 7, 12]); }], ['NIGHTMARE', 640, 432, () => { goLog(1); K.chime(196, [0, 3, 6, -6]); K.flash('#8a3dff', .4); }], ['LEVELS', 640, 484, () => { lvlSel = true; howOpen = false; K.audio(); }], ['RACE A FRIEND', 640, 536, () => { howOpen = false; K.audio(); menuOpen = false; MP.show(); }], ['HOW TO PLAY', 640, 588, () => { howOpen = !howOpen; }], ['SOUND: ' + (K.save.mute ? 'OFF' : 'ON'), 640, 640, () => { K.save.mute = !K.save.mute; K.persist(); }], [K.t - resetAt < 3 ? 'TAP AGAIN TO WIPE IT ALL' : 'RESET PROGRESS', 640, 692, () => { if (K.t - resetAt < 3) wipeAll(); else resetAt = K.t; }]];
   let resetAt = -9;
-  function wipeAll() { resetAt = -9; const keepSeed = 7 + (Math.random() * 1e6 | 0); K.save.bh = Object.assign(fresh(), { seed: keepSeed, gw: GW }); S = null; worldKey = -1; begin(); P.x = CX; P.y = CY; cam.x = CX; cam.y = CY; lastStage = ST.stage; note = 'PROGRESS RESET - A FRESH LOG'; noteT = 4; K.flash('#fff', .5); K.chime(262, [0, -5, -12]); saveNow(); }
+  function wipeAll() { resetAt = -9; const keepSeed = 7 + (Math.random() * 1e6 | 0); K.save[SKEY()] = Object.assign(fresh(), { seed: keepSeed, gw: GW }); S = null; worldKey = -1; begin(); P.x = CX; P.y = CY; cam.x = CX; cam.y = CY; lastStage = ST.stage; note = 'PROGRESS RESET - A FRESH LOG'; noteT = 4; K.flash('#fff', .5); K.chime(262, [0, -5, -12]); saveNow(); }
   function drawMenu(g) {
     const v = K.view; g.fillStyle = 'rgba(8,4,2,.55)'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
     const gr = g.createRadialGradient(640, 200, 20, 640, 200, 520); gr.addColorStop(0, 'rgba(255,120,30,.25)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
@@ -1325,10 +1328,13 @@ const GAME = {
     g.save(); g.shadowColor = '#ff6a00'; g.shadowBlur = 30 + fl * 10; txt(g, 'BURN', 640, 150, 92, '#fff3b0', 'center'); txt(g, 'HOLLOW', 640, 250, 66, '#ff9a2e', 'center'); g.restore();
     txt(g, 'One tiny guy. One giant log. Burn all of it.', 640, 312, 11, '#e8d2b0', 'center');
     const st = [['CINDERS', fmt(S.c)], ['CORES', S.cores], ['REBIRTHS', S.rb], ['BURNED', fmt(S.burned)], ['GUN', GUNS[ST.stage]]]; st.forEach(([a, b], i) => { const x = 640 + (i - 2) * 236; txt(g, a, x, 350, 8, '#caa27a', 'center'); txt(g, String(b), x, 372, b.length > 10 ? 9 : 13, '#ffe27a', 'center'); });
-    for (const [label, x, y] of MB()) { const hot = Math.abs(IN.mx - x) < 160 && Math.abs(IN.my - y) < 26; box(g, x - 160, y - 26, 320, 52, label === 'PLAY' ? (hot ? '#ffb84a' : '#ff9a2e') : label[0] === 'T' && label[1] === 'A' ? '#9a2a1a' : hot ? '#4a3020' : '#2a1c12', '#000'); txt(g, label, x, y, label === 'PLAY' ? 20 : 13, label === 'PLAY' ? '#1d130d' : '#ffe27a', 'center'); }
+    for (const [label, x, y] of MB()) { const hot = Math.abs(IN.mx - x) < 160 && Math.abs(IN.my - y) < 23;
+      // nightmare glows purple
+      if (label === 'NIGHTMARE') { const p = .6 + .4 * Math.sin(K.t * 3.2); g.save(); g.shadowColor = '#b04dff'; g.shadowBlur = 16 + 18 * p; box(g, x - 160, y - 23, 320, 46, hot ? '#9a4dff' : '#6a1fd1', '#000'); g.restore(); txt(g, 'NIGHTMARE', x, y - 4, 16, '#f3e6ff', 'center'); txt(g, '4X TOUGHER WOOD - OWN LOG', x, y + 13, 6, '#d6b3ff', 'center'); continue; }
+      box(g, x - 160, y - 23, 320, 46, label === 'PLAY' ? (hot ? '#ffb84a' : '#ff9a2e') : label[0] === 'T' && label[1] === 'A' ? '#9a2a1a' : hot ? '#4a3020' : '#2a1c12', '#000'); txt(g, label, x, y, label === 'PLAY' ? 20 : 13, label === 'PLAY' ? '#1d130d' : '#ffe27a', 'center'); }
     if (howOpen) { box(g, 180, 380, 920, 300, '#1d130d', '#ff9a2e'); GAME.how.concat(['C opens the core perks, N the nozzles. Lucky chests hide in the wood - burn them for prizes.']).forEach((l, i) => wrap(l, 80).forEach((ln, j, arr) => txt(g, ln, 200, 404 + i * 44 + j * 16, 8, '#e8d2b0'))); txt(g, 'TAP TO CLOSE', 640, 664, 9, '#caa27a', 'center'); }
   }
-  function menuTap(x, y) { if (howOpen) { howOpen = false; return; } for (const [, bx, by, fn] of MB()) if (Math.abs(x - bx) < 160 && Math.abs(y - by) < 26) { K.sfx(600, .05, 'square', .05); fn(); return; } }
+  function menuTap(x, y) { if (howOpen) { howOpen = false; return; } for (const [, bx, by, fn] of MB()) if (Math.abs(x - bx) < 160 && Math.abs(y - by) < 23) { K.sfx(600, .05, 'square', .05); fn(); return; } }
   GAME.draw = g => { if (!S) return; render(g); drawModeWorld(g); drawGuy(g); drawDrone(g); if (menuOpen && K.state === 'play') { if (lvlSel) drawLevelSel(g); else drawMenu(g); return; } if (!NOHUD && (K.state === 'play' || K.state === 'paused')) { drawHud(g); if (shop) drawShop(g); if (slotsOpen) { settleSpin(); drawSlots(g); } } };
   const tapUI = (x, y) => { if (menuOpen) { if (lvlSel) levelSelTap(x, y); else menuTap(x, y); return true; } if (MODE !== 'main') return modeTap(x, y); if (slotsOpen) { slotTap(x, y); return true; } if (shop) { shopTap(x, y); return true; } { const sb = SLB(); if (x >= sb.x && x <= sb.x + sb.w && y >= sb.y && y <= sb.y + sb.h) { slotsOpen = true; K.sfx(500, .05, 'square', .05); return true; } } const b = BTN(); if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h + 30) { shop = true; rebArm = 0; K.sfx(500, .05, 'square', .05); return true; } return false; };
   GAME.down = (x, y, e) => { if (e && e.pointerType === 'touch') return; TC.on = false; IN.mx = x; IN.my = y; if (!tapUI(x, y)) IN.down = true; };
@@ -1361,7 +1367,7 @@ const GAME = {
   cv2.addEventListener('touchstart', tStart, { passive: false }); cv2.addEventListener('touchmove', tMove, { passive: false }); cv2.addEventListener('touchend', tEnd); cv2.addEventListener('touchcancel', tEnd);
   // there is no start screen: the log is waiting as soon as the page opens, and Menu from pause just carries on
   { const st2 = document.createElement('style'); st2.textContent = '#sTitle{display:none!important}'; document.head.appendChild(st2); setTimeout(() => { const b = document.getElementById('bPlay'), q = document.getElementById('bQuit'); if (q) q.onclick = () => { b.click(); menuOpen = true; }; if (b && !/[?&]demo/.test(location.search)) b.click(); }, 0); }
-  GAME.test = { GUNS, levelStep, raceStep, startLevel, startRace, leaveMode, get MODE() { return MODE; }, get LV() { return LV; }, get RC() { return RC; }, set lvlSel(v) { lvlSel = v; }, spin, set slots(v) { slotsOpen = v; }, cinderRush, get gunT() { return gunT; }, set menu(v) { menuOpen = v; }, get menu() { return menuOpen; }, buyPerk, PERKS, set tabn(v) { tab = v; }, chestOpen, get frenzy() { return frenzyT; }, MATS, bandOf, GLEN, UP, SKINS, skinOpen, set tab(v) { tab = v; }, set page(v) { page = v; }, drawSkinned, get S() { return S; }, P, ST, IN, T, H, B, HP, cam, calc, buy, rebirth, rebGain, rebReq, step, cost, saveNow, tierAt, GW, GH, drawGun, get shop() { return shop; }, set shop(v) { shop = v; }, get fn() { return fn; }, get burning() { return burning; }, get sparks() { return sparks.length; }, get win() { return [wx0, wy0, wx1, wy1]; }, set stage(v) { ST.stage = v; }, set nohud(v) { NOHUD = v; }, regen() { worldKey = -1; begin(); } };
+  GAME.test = { get NIGHT() { return NIGHT; }, set menuOpen(v) { menuOpen = v; }, wt: () => F[9], GUNS, levelStep, raceStep, startLevel, startRace, leaveMode, get MODE() { return MODE; }, get LV() { return LV; }, get RC() { return RC; }, set lvlSel(v) { lvlSel = v; }, spin, set slots(v) { slotsOpen = v; }, cinderRush, get gunT() { return gunT; }, set menu(v) { menuOpen = v; }, get menu() { return menuOpen; }, buyPerk, PERKS, set tabn(v) { tab = v; }, chestOpen, get frenzy() { return frenzyT; }, MATS, bandOf, GLEN, UP, SKINS, skinOpen, set tab(v) { tab = v; }, set page(v) { page = v; }, drawSkinned, get S() { return S; }, P, ST, IN, T, H, B, HP, cam, calc, buy, rebirth, rebGain, rebReq, step, cost, saveNow, tierAt, GW, GH, drawGun, get shop() { return shop; }, set shop(v) { shop = v; }, get fn() { return fn; }, get burning() { return burning; }, get sparks() { return sparks.length; }, get win() { return [wx0, wy0, wx1, wy1]; }, set stage(v) { ST.stage = v; }, set nohud(v) { NOHUD = v; }, regen() { worldKey = -1; begin(); } };
 })();
 
 /* Pulsebox game kit: canvas scaling, input, menus, skins shop, coins, best score, sound and effects.
