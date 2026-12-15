@@ -30,6 +30,10 @@ export async function makeShots(renderer, tl) {
   // the kid's monitor: the game, drawn small (the sky climbing, Nugget and her flame, the height)
   const scrC = document.createElement("canvas"); scrC.width = 840; scrC.height = 500;
   const G = createSnowPeak(), N = createKidNook(scrC);
+  // a soft foreground snow drift for the snowbank shots (lumpy flattened balls, placed in front of the camera)
+  const drift = new THREE.Group(); G.scene.add(drift); drift.visible = false;
+  { const m = new THREE.MeshStandardMaterial({ color: 0xdce8fa, roughness: 0.95 });
+    [[-0.9, 0, 0, 1.0], [-0.2, 0.05, 0.1, 0.8], [0.55, -0.02, -0.05, 0.95], [1.3, 0.02, 0.05, 0.75], [-1.6, -0.03, 0.05, 0.8]].forEach(([x, y, z, r]) => { const b = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), m); b.position.set(x, y, z); b.scale.set(1, 0.32, 0.55); b.receiveShadow = true; drift.add(b); }); }
   celShade(G); celShade(N);
   const kit = makeKit(tl, { G, N }), { use, wordAt, dofTo, head, mk, draw, ink } = kit;
   const kid = mk(KID, { res: 2.6 });
@@ -112,6 +116,16 @@ export async function makeShots(renderer, tl) {
       const fx = x + Math.cos(an) * sp * k + Math.sin(a * 3 + i) * 30 * a, fy = y + Math.sin(an) * sp * k * 0.7 + a * a * 40 + a * 30, s = 34 * (0.7 + 0.5 * hsh(i, seed, 3)) * spread, al = clamp((3.2 - a) / 0.6);
       g.save(); g.globalAlpha = al; g.translate(fx, fy); g.rotate(Math.sin(a * 4 + i) * 0.7 + i); g.beginPath(); g.moveTo(-s, 0); g.quadraticCurveTo(-s * 0.2, -s * 0.45, s, 0); g.quadraticCurveTo(-s * 0.2, s * 0.45, -s, 0); g.fillStyle = i % 4 ? "#ffffff" : "#ece6da"; g.fill(); g.lineWidth = 4; g.strokeStyle = "#1d1b1f"; g.stroke();
       g.beginPath(); g.moveTo(-s * 1.15, 0); g.lineTo(s * 0.75, 0); g.lineWidth = 3; g.stroke(); g.restore(); } g.restore(); }); };
+  // the foreground drift and feathers lying on the snow around a snowbank spot
+  const snowFront = (spot, dp, seed = 1, n = 7) => { drift.visible = true; drift.position.copy(spot).add(dp);
+    draw((g) => { for (let i = 0; i < n; i++) { const q = spot.clone().add(V((hsh(i, seed) - 0.5) * 1.4, 0.02, 0.25 + hsh(i, seed, 2) * 0.8)); const [x, y] = kit.toScreen(q), sc = 30 * (0.7 + 0.6 * hsh(i, seed, 3));
+      g.save(); g.translate(x, y); g.scale(1, 0.55); g.rotate(hsh(i, seed, 4) * TAU); g.beginPath(); g.moveTo(-sc, 0); g.quadraticCurveTo(-sc * 0.2, -sc * 0.45, sc, 0); g.quadraticCurveTo(-sc * 0.2, sc * 0.45, -sc, 0); g.fillStyle = i % 3 ? "#ffffff" : "#ece6da"; g.fill(); g.lineWidth = 4; g.strokeStyle = "#1d1b1f"; g.stroke();
+      g.beginPath(); g.moveTo(-sc * 1.15, 0); g.lineTo(sc * 0.75, 0); g.lineWidth = 3; g.stroke(); g.restore(); }
+      // on the drift itself: a few bigger feathers stuck in the snow and glints of light
+      for (let i = 0; i < (n ? 4 : 0); i++) { const q = drift.position.clone().add(V(-1.2 + i * 0.8 + (hsh(i, seed, 5) - 0.5) * 0.3, 0.24 + 0.06 * hsh(i, seed, 6), 0.05)); const [x, y] = kit.toScreen(q), sc = 58;
+        g.save(); g.translate(x, y); g.rotate(-0.6 + hsh(i, seed, 7) * 1.2); g.beginPath(); g.moveTo(-sc, 0); g.quadraticCurveTo(-sc * 0.2, -sc * 0.45, sc, 0); g.quadraticCurveTo(-sc * 0.2, sc * 0.45, -sc, 0); g.fillStyle = "#ffffff"; g.fill(); g.lineWidth = 5; g.strokeStyle = "#1d1b1f"; g.stroke(); g.beginPath(); g.moveTo(-sc * 1.15, 0); g.lineTo(sc * 0.75, 0); g.lineWidth = 3.5; g.stroke(); g.restore(); }
+      for (let i = 0; i < 9; i++) { const q = drift.position.clone().add(V(-1.5 + 3 * hsh(i, seed, 8), 0.12 + 0.18 * hsh(i, seed, 9), 0.2)); const [x, y] = kit.toScreen(q), tw = 0.5 + 0.5 * Math.sin(TT * 3 + i * 1.7), r = 24 * tw;
+        g.save(); g.translate(x, y); g.fillStyle = "#ffffff"; g.strokeStyle = "#9ab8e8"; g.lineWidth = 3; g.beginPath(); for (let j = 0; j < 8; j++) { const a = j * Math.PI / 4, rr = j % 2 ? r * 0.3 : r; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.closePath(); g.fill(); g.stroke(); g.restore(); } }); };
   // a burst of snow (white puffs) from a point
   const snowPuff = (p, a, r0 = 1, seed = 3) => { if (a < 0 || a > 1.2) return; draw((g) => { const [x, y] = kit.toScreen(p); g.save(); for (let i = 0; i < 16; i++) { const an = Math.PI + hsh(i, seed) * Math.PI, sp = (120 + 220 * hsh(i, seed, 2)) * r0, k = 1 - Math.exp(-a * 4), px = x + Math.cos(an) * sp * k, py = y + Math.sin(an) * sp * k * 0.8 + a * a * 260;
       g.globalAlpha = clamp((1.2 - a) / 0.5); g.beginPath(); g.arc(px, py, (18 + 26 * hsh(i, seed, 3)) * r0 * (1 - a * 0.4), 0, TAU); g.fillStyle = "#ffffff"; g.fill(); g.lineWidth = 4; g.strokeStyle = "#9ab0d0"; g.stroke(); } g.restore(); }); };
@@ -146,7 +160,7 @@ export async function makeShots(renderer, tl) {
     for (let i = 0; i < 3; i++) { g.fillStyle = ["#ff7a2a", "#ffd23f", "#fff8d8"][i]; g.beginPath(); g.ellipse(-70 + i * 14 - Math.sin(lt * 40) * 4, 0, 60 - i * 16, 18 - i * 5, 0, 0, TAU); g.fill(); }
     g.fillStyle = "#f4f6fa"; g.strokeStyle = "#1d2440"; g.lineWidth = 5; g.beginPath(); g.roundRect(-40, -10, 70, 22, 10); g.fill(); g.stroke();
     g.beginPath(); g.ellipse(0, 0, 30, 26, 0, 0, TAU); g.fillStyle = "#fbfbf7"; g.fill(); g.stroke(); g.beginPath(); g.arc(24, 18, 20, 0, TAU); g.fill(); g.stroke(); g.fillStyle = "#ee3340"; g.beginPath(); g.arc(22, 40, 8, 0, TAU); g.fill(); g.fillStyle = "#ffb02e"; g.beginPath(); g.moveTo(42, 22); g.lineTo(56, 18); g.lineTo(42, 12); g.fill(); g.restore();
-    g.font = "900 30px Nunito"; g.fillStyle = "rgba(255,255,255,.92)"; g.beginPath(); g.roundRect(20, 18, 250, 46, 12); g.fill(); g.fillStyle = "#1d2440"; g.fillText("Height " + fmt(m) + " m", 34, 52);
+    g.font = "900 58px Nunito"; g.fillStyle = "rgba(255,255,255,.95)"; g.beginPath(); g.roundRect(20, 18, 380, 80, 18); g.fill(); g.fillStyle = "#1d2440"; g.fillText(fmt(m) + " m", 40, 80);
     g.fillStyle = "rgba(255,255,255,.85)"; g.beginPath(); g.roundRect(w / 2 - 130, h - 46, 260, 26, 13); g.fill(); g.fillStyle = "#ff7a2a"; g.beginPath(); g.roundRect(w / 2 - 128, h - 44, 256 * clamp(0.7 - lt * 0.12), 22, 11); g.fill();
     N.stex.needsUpdate = true;
   }
@@ -163,14 +177,15 @@ export async function makeShots(renderer, tl) {
       const cam = use(G); G.setAlt(0, { moon: 0.85, moonR: 0.09 }); G.setRamp(0); const D = sh.dur, hit = 0.62, po = Math.max(hit + 0.8, sh.L("h1") + 1.3), up = sh.L("h2") - 0.35;
       const spot = V(9, G.heightAt(9, 1.2), 1.2); G.focus(spot, 14);
       const k = ease(clamp((lt - up) / 0.9));
-      const cp = V(spot.x + lerp(0.6, 0.9, k), spot.y + lerp(0.75, 0.45, k), spot.z + lerp(4.6, 3.8, k)), lk = spot.clone().add(V(lerp(0, 0.2, k), lerp(0.45, 1.2, k), 0));
-      aimC(cam, cp, lk, lerp(42, 50, k)); if (lt > hit && lt < hit + 0.35) shake(cam, 0.06 * (1 - (lt - hit) / 0.35), lt); hand(cam, 0.015, lt); cam.updateMatrixWorld(); G.frame(cam, { moonDir: V(-0.03, 0.42, -0.9) });
-      if (lt < hit) { const u = lt / hit, p = spot.clone().add(V(lerp(-0.9, 0, u), lerp(3.2, 0.2, u * u), 0)); NUG(p, -1.2, { ...gear0, expr: "shock", spin: lt * 9, flap: 1, tuck: 1 }); }
+      const cp = V(spot.x + lerp(0.5, 0.9, k), spot.y + lerp(0.4, 0.45, k), spot.z + lerp(3.1, 3.8, k)), lk = spot.clone().add(V(lerp(0, 0.2, k), lerp(0.42, 1.2, k), 0));
+      aimC(cam, cp, lk, lerp(38, 50, k)); if (lt > hit && lt < hit + 0.35) shake(cam, 0.06 * (1 - (lt - hit) / 0.35), lt); hand(cam, 0.015, lt); cam.updateMatrixWorld(); G.frame(cam, { moonDir: V(-0.03, 0.42, -0.9) });
+      if (lt < hit) { const u = lt / hit, p = spot.clone().add(V(lerp(-0.7, 0, u), lerp(1.9, 0.2, u * u), 0)); NUG(p, -1.2, { ...gear0, expr: "shock", spin: lt * 9, flap: 1, tuck: 1 }); }
       else if (lt < po) { const w = Math.sin(lt * 17) * 0.12; NUG(spot.clone().add(V(0, -0.02, 0)), 0, { ...gear0, expr: "dazed", roll: Math.PI + w, run: 1, noRoll: true }); }
       else { const u = clamp((lt - po) / 0.35), p = spot.clone().add(V(0, lerp(-0.3, 0.38, back(u)), 0)); NUG(p, 0, { ...gear0, expr: lt > up ? "awe" : u < 1 ? "shock" : "neutral", look: lt > up ? [0.5, 1] : [0, 0], dir: lt > up ? 1 : -1, roll: 0, ground: spot.y }); }
       snowPuff(spot.clone().add(V(0, 0.3, 0)), lt - hit, 1.2); feathers(spot.clone().add(V(0, 0.4, 0)), lt - hit, 14, 1.1, 5); pop("BONK!", "#ff7a6a", lt - hit, W * 0.5, H * 0.3, 170);
       if (lt > po) snowPuff(spot.clone().add(V(0, 0.45, 0)), lt - po, 0.7, 9);
-      const wn = wordAt(sh, "h1", /^nugget/i, 0.55); if (lt > wn - 0.05 && lt < up) label(spot.clone().add(V(0, 1.8, 0)), "NUGGET", (lt - wn) / 0.4, "#ffd23f", 110);
+      snowFront(spot, V(0.2, -0.12, 1.5), 3, lt > hit ? 7 : 0);
+      const wn = wordAt(sh, "h1", /^nugget/i, 0.55); if (lt > wn - 0.05 && lt < up) label(spot.clone().add(V(0, 1.25, 0)), "NUGGET", (lt - wn) / 0.4, "#ffd23f", 110);
       return R0({ capY: H * 0.87, post: dofTo(spot, 0.0006, 0.007) });
     },
 
@@ -222,19 +237,19 @@ export async function makeShots(renderer, tl) {
       const cam = use(G); G.setAlt(0); G.setRamp(0); const spot = V(8.6, G.heightAt(8.6, 0), 0); G.focus(spot, 10); const ph = 0.55;
       if (lt < ph) { const u = lt / ph, p = spot.clone().add(V(lerp(-1.6, 0, u), lerp(1.4, 0.1, u), 0)); aimC(cam, spot.clone().add(V(0.6, 0.9, 5.6)), spot.clone().add(V(-0.4, 0.5, 0)), 42); cam.updateMatrixWorld(); G.frame(cam);
         NUG(p, -0.9, { ...gear0, expr: "shock", tuck: 1, flap: 1 }); }
-      else { const l = lt - ph, k = ease(clamp(l / (sh.dur - ph))); aimC(cam, spot.clone().add(V(lerp(2.4, 2.1, k), lerp(0.5, 0.45, k), lerp(7.5, 6.6, k))), spot.clone().add(V(0, 0.35, 0)), 30); cam.updateMatrixWorld(); G.frame(cam);
+      else { const l = lt - ph, k = ease(clamp(l / (sh.dur - ph))); aimC(cam, spot.clone().add(V(lerp(0.85, 0.7, k), lerp(0.4, 0.36, k), lerp(3.3, 2.9, k))), spot.clone().add(V(0, 0.4, 0)), 36); cam.updateMatrixWorld(); G.frame(cam); snowFront(spot, V(0.15, -0.12, 1.45), 8);
         NUG(spot.clone().add(V(0, -0.02, 0)), 0, { ...gear0, roll: Math.PI + Math.sin(l * 2) * 0.04, noRoll: true, run: l < 0.6 ? 1 - l / 0.6 : 0, expr: "dazed" });
         // one feather drifting down past her feet
-        draw((g) => { const [x, y] = kit.toScreen(spot.clone().add(V(0.25, 1.7 - l * 0.38, 0))); const s = 36; g.save(); g.translate(x + Math.sin(l * 2.4) * 60, y); g.rotate(Math.sin(l * 2.4) * 0.6); g.beginPath(); g.moveTo(-s, 0); g.quadraticCurveTo(-s * 0.2, -s * 0.45, s, 0); g.quadraticCurveTo(-s * 0.2, s * 0.45, -s, 0); g.fillStyle = "#ffffff"; g.fill(); g.lineWidth = 4; g.strokeStyle = "#1d1b1f"; g.stroke(); g.beginPath(); g.moveTo(-s * 1.15, 0); g.lineTo(s * 0.75, 0); g.lineWidth = 3; g.stroke(); g.restore(); }); }
+        draw((g) => { const [x, y] = kit.toScreen(spot.clone().add(V(0.25, 1.25 - l * 0.32, 0))); const s = 36; g.save(); g.translate(x + Math.sin(l * 2.4) * 60, y); g.rotate(Math.sin(l * 2.4) * 0.6); g.beginPath(); g.moveTo(-s, 0); g.quadraticCurveTo(-s * 0.2, -s * 0.45, s, 0); g.quadraticCurveTo(-s * 0.2, s * 0.45, -s, 0); g.fillStyle = "#ffffff"; g.fill(); g.lineWidth = 4; g.strokeStyle = "#1d1b1f"; g.stroke(); g.beginPath(); g.moveTo(-s * 1.15, 0); g.lineTo(s * 0.75, 0); g.lineWidth = 3; g.stroke(); g.restore(); }); }
       snowPuff(spot.clone().add(V(0, 0.3, 0)), lt - ph, 1.2, 11); feathers(spot.clone().add(V(0, 0.5, 0)), lt - ph, 12, 1, 8); pop("BONK!", "#ff7a6a", lt - ph, W * 0.5, H * 0.28, 170, 1.0);
-      return R0({ fx: { vignette: 0.32 }, post: lt > ph ? dofTo(spot, 0.0008, 0.008) : {} });
+      return R0({ capY: H * 0.89, fx: { vignette: 0.32 }, post: lt > ph ? dofTo(spot, 0.0008, 0.008) : {} });
     },
 
     // 7. But every flight earns coins. And coins buy gear. (the game's results card for that very flight; Nugget sits up
     // in the snow, dazed, stars round her head)
     coins(lt, sh) {
       const cam = use(G); G.setAlt(0); G.setRamp(0); const spot = V(8.6, G.heightAt(8.6, 0), 0); G.focus(spot, 10); const k = ease(clamp(lt / sh.dur));
-      aimC(cam, spot.clone().add(V(lerp(0.7, 0.5, k), lerp(1.4, 1.3, k), lerp(5.4, 5.0, k))), spot.clone().add(V(0, 1.25, 0)), 40); cam.updateMatrixWorld(); G.frame(cam);
+      aimC(cam, spot.clone().add(V(lerp(0.55, 0.45, k), lerp(0.8, 0.75, k), lerp(3.5, 3.3, k))), spot.clone().add(V(0, 0.95, 0)), 40); cam.updateMatrixWorld(); G.frame(cam); snowFront(spot, V(0.1, -0.14, 1.35), 4, 5);
       NUG(spot.clone().add(V(0, 0.28, 0)), 0, { ...gear0, dir: -1, roll: 0.08, expr: "dazed", ground: spot.y });
       dazeStars(spot.clone().add(V(0.1, 0.85, 0)), lt);
       results(lt - 0.15, 210);
@@ -325,11 +340,11 @@ export async function makeShots(renderer, tl) {
         const sp = lt * 14; NUG(p.clone().add(V(-lt * 0.6, -lt * 0.8, 0)), 0, { ...gearMid, expr: "dazed", spin: sp, tuck: 1 }); const bd = PR.birds[0]; bd.visible = true; bd.position.copy(p.clone().add(V(0.8 + lt * 2, 0.4 + lt, 0.2))); bd.rotation.y = 0; bd.scale.setScalar(0.65);
         feathers(p.clone().add(V(0.1, 0.2, 0)), lt, 16, 1.1, 21); pop("BIRD BONK!", "#ff7a6a", lt, W * 0.5, H * 0.3, 130, 1.0); flash(0.4 * (1 - lt / 0.2)); }
       else { G.setAlt(1050, { land: true, clouds: false, stars: 0.15 }); const l = lt - ph, spot = V(8.6, G.heightAt(8.6, 0), 0), k = ease(clamp(l / (sh.dur - ph))); G.focus(spot, 10); G.setRamp(2);
-        aimC(cam, spot.clone().add(V(lerp(2.4, 2.1, k), lerp(0.55, 0.5, k), lerp(7.5, 6.6, k))), spot.clone().add(V(0, 0.45, 0)), 30); cam.updateMatrixWorld(); G.frame(cam);
+        aimC(cam, spot.clone().add(V(lerp(0.85, 0.7, k), lerp(0.45, 0.4, k), lerp(3.4, 3.0, k))), spot.clone().add(V(0, 0.5, 0)), 38); cam.updateMatrixWorld(); G.frame(cam); snowFront(spot, V(0.15, -0.12, 1.45), 12);
         NUG(spot.clone().add(V(0, -0.02, 0)), 0, { ...gear0, roll: Math.PI, noRoll: true, expr: "dazed" });
-        const bd = PR.birds[0], land = clamp(l / 0.9); bd.visible = true; bd.scale.setScalar(0.3); bd.rotation.y = -0.4; bd.position.copy(spot.clone().add(V(lerp(1.2, 0.08, eo(land)), lerp(1.4, 0.52, eo(land)) + Math.sin(land * Math.PI) * 0.3, 0.05)));
+        const bd = PR.birds[0], land = clamp(l / 0.9); bd.visible = true; bd.scale.setScalar(0.42); bd.rotation.y = -0.4; bd.position.copy(spot.clone().add(V(lerp(1.0, 0.06, eo(land)), lerp(1.1, 0.6, eo(land)) + Math.sin(land * Math.PI) * 0.3, 0.05)));
         if (land >= 1) bd.userData.flap(0); }
-      return R0({ fx: { vignette: 0.32 }, post: lt > ph ? dofTo(V(8.6, G.heightAt(8.6, 0) + 0.5, 0), 0.0008, 0.008) : {} });
+      return R0({ capY: H * 0.89, fx: { vignette: 0.32 }, post: lt > ph ? dofTo(V(8.6, G.heightAt(8.6, 0) + 0.5, 0), 0.0008, 0.008) : {} });
     },
 
     // 14. Then came the Mega Rocket. Big enough for space. Almost. (the Sky Ramp towering up the mountain, dawn; Nugget
@@ -354,7 +369,7 @@ export async function makeShots(renderer, tl) {
       const cam = use(N); N.scrL.intensity = 2.6 + Math.sin(lt * 30) * 0.2;
       const kp = V(0.05, 0, 0.5);
       N.scene.updateMatrixWorld();
-      if (lt < cut) { const k = ease(clamp(lt / cut)); N.chair.children[2].visible = false; aimC(cam, V(lerp(1.8, 1.6, k), lerp(1.6, 1.5, k), lerp(2.4, 2.15, k)), V(-0.12, 0.92, -0.3), 46); cam.updateMatrixWorld();
+      if (lt < cut) { const k = ease(clamp(lt / cut)); N.chair.children[2].visible = false; aimC(cam, V(lerp(1.8, 1.6, k), lerp(1.6, 1.5, k), lerp(2.4, 2.15, k)), V(-0.32, 0.95, -0.2), 48); cam.updateMatrixWorld();
         kit.P(kid, { pos: kp, sit: 0.42, dir: 1, expr: "determined", look: [0, 0.1], armA: [0.9, 0.9], armB: [0.9, 0.9] }); handM.visible = false; }
       else { const l = lt - cut, k = ease(clamp(l / (D - cut))), sp = N.space.getWorldPosition(V(0, 0, 0)); aimC(cam, sp.clone().add(V(lerp(0.17, 0.15, k), lerp(0.4, 0.37, k), lerp(0.46, 0.42, k))), sp.clone().add(V(0, 0.0, -0.05)), 38); cam.updateMatrixWorld();
         const press = sm(0.1, 0.3, l); drawHand(press); handM.visible = true; handM.position.copy(sp.clone().add(V(-0.02, 0.03 - press * 0.012, 0.075))); handM.rotation.set(-Math.PI / 2 + 0.25, 0, Math.PI); N.space.position.y = 0.022 - press * 0.012;
@@ -394,7 +409,7 @@ export async function makeShots(renderer, tl) {
     // the Moon at 12,000 m up to the Cosmic Egg at 65,000 m) / Nature... is nervous. (the Moon breaks into a sweat)
     moon(lt, sh) {
       const cam = use(G); G.setAlt(4300, { land: false, moon: 1, moonR: 0.12 }); const D = sh.dur, ns = sh.L("s16") - 0.2, nv = sh.L("s17"), p = V(424, gy(4010), 0); G.focus(p, 12);
-      const k = ease(clamp((lt - ns) / 1.2));
+      const k = ease(clamp((lt - ns + 0.3) / 0.6));
       aimC(cam, p.clone().add(V(lerp(0.2, -1.3, k), lerp(-0.6, -1.2, k), lerp(3.8, 4.6, k))), p.clone().add(V(lerp(0, 0.9, k), lerp(0.35, 1.7, k), 0)), lerp(44, 50, k)); cam.updateMatrixWorld();
       const md = V(0.42, 0.62, -0.66); G.frame(cam, { moonDir: md, moonScale: 1 });
       const cheer = lt < ns;
@@ -414,7 +429,7 @@ export async function makeShots(renderer, tl) {
     },
   };
   const XF = {};
-  for (const kk of Object.keys(SH)) { const f = SH[kk]; SH[kk] = (lt, sh, t) => { TT = t; G.tick(t); G.hideProps(); nug.group.visible = false; handM.visible = false; G.ramps[1].scale.set(1, 1, 1); G.ramps.forEach((r) => r.userData.flag && (r.userData.flag.visible = true)); return f(lt, sh, t); }; }
+  for (const kk of Object.keys(SH)) { const f = SH[kk]; SH[kk] = (lt, sh, t) => { TT = t; G.tick(t); G.hideProps(); nug.group.visible = false; handM.visible = false; G.ramps[1].scale.set(1, 1, 1); G.ramps.forEach((r) => r.userData.flag && (r.userData.flag.visible = true)); drift.visible = false; return f(lt, sh, t); }; }
   const r0 = kit.makeRoute(SH, { cta: { at: (a, b, wt) => ({ freeText: "FLY ALL THE WAY TO SPACE", chips: [["CLUCK LAUNCH", "#ffd23f"]], tFree: a.t + 0.05, genres: [wt(a, /^cluck/i)], t18: wt(a, /^free/i), tPc: b.t + b.edur - 0.5 }) } });
   const route = (sh, lt, t) => { const r = r0(sh, lt, t); if (r.state) Object.assign(r.state, { capMax: 3, capLower: false, capHot: false, capSize: 100 }); return r; };
   route.sets = r0.sets; route.xfade = (sh) => XF[sh.id] || 0;
