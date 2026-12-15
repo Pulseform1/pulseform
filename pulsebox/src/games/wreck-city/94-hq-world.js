@@ -804,6 +804,9 @@
     if (!HQW.on) return; let x, z, dist;
     if (tg === null || tg === undefined || tg === 'avatar' || tg === 'me') { HQW.focus = null; if (HQW.cm !== 'walk') { HQW.orb.x = hqAvatar.x; HQW.orb.z = hqAvatar.z; HQW.orb.dist = 360; } HQW.fms = ms; HQW.fmsT = ms / 1000 * 1.6; return; }
     if (tg === 'all') { x = 0; z = 0; dist = hqwFitD() * .95; }
+    else if (tg === 'sheet') {   // the whole land framed in the top part of the screen, above a bottom sheet (the Expand tab)
+      const O = HQW.orb, yaw = HQW.cm === 'walk' ? HQW.cv.yaw : O.yaw, off = hqwFitD() * .3; dist = hqwFitD() * 1.02;
+      x = -Math.cos(yaw) * off; z = -Math.sin(yaw) * off; O.pitch = Math.max(O.pitch, 1.22); }
     else if (typeof tg === 'number') { const o = hqwPlaced().find(q => q.u === tg); if (!o) return; const it = hqwItemOr(o.id); x = o.x * HQC; z = o.z * HQC; dist = cl(Math.max(it.w || 1, it.d || 1, (it.h || 1) * .8) * HQC * 3.2 + 120, 200, 1400); }
     else if (tg && tg.x !== undefined) { x = +tg.x; z = +tg.z; dist = tg.dist || 360; }
     else return;
