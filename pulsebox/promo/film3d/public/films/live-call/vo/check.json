@@ -13,21 +13,21 @@
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.54,
-  "rate": 3.03,
-  "sim": 0.888,
-  "pesq": 4.2,
-  "heard": "the living room world championship loser does the dishes"
+  "wp": 0.83,
+  "rate": 3.33,
+  "sim": 0.844,
+  "pesq": 4.01,
+  "heard": "loser does the dishes"
  },
  "s1": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.929,
+  "note": "clean",
+  "lit": 1.0,
   "extra": [],
-  "wp": 0.59,
-  "rate": 2.71,
-  "sim": 0.916,
-  "pesq": 3.87,
-  "heard": "to nights event shopping card derby time trial serial isle"
+  "wp": 0.42,
+  "rate": 2.42,
+  "sim": 0.893,
+  "pesq": 3.71,
+  "heard": "tonight shopping cart derby time trial"
  },
  "s2": {
   "note": "clean",
@@ -61,13 +61,13 @@
  },
  "s5": {
   "note": "clean",
-  "lit": 0.975,
+  "lit": 1.0,
   "extra": [],
-  "wp": 0.63,
-  "rate": 3.45,
-  "sim": 0.894,
-  "pesq": 3.82,
-  "heard": "and now nora mam she has never played a video game"
+  "wp": 0.45,
+  "rate": 2.75,
+  "sim": 0.885,
+  "pesq": 4.21,
+  "heard": "now nora never played a video game"
  },
  "s6": {
   "note": "clean",
@@ -83,10 +83,150 @@
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.58,
-  "rate": 3.4,
-  "sim": 0.914,
-  "pesq": 3.77,
-  "heard": "in time trial she races his best run as a ghost"
+  "wp": 0.67,
+  "rate": 3.57,
+  "sim": 0.887,
+  "pesq": 3.92,
+  "heard": "she races his best run as a ghost"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 2.96,
+  "sim": 0.866,
+  "pesq": 3.76,
+  "heard": "oh no too early the wheels are spinning"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 2.5,
+  "sim": 0.832,
+  "pesq": 4.05,
+  "heard": "dads already celebrating"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 0.984,
+  "extra": [],
+  "wp": 0.51,
+  "rate": 3.57,
+  "sim": 0.854,
+  "pesq": 3.63,
+  "heard": "but wait she grabs the fiz power slide"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.57,
+  "rate": 3.66,
+  "sim": 0.866,
+  "pesq": 3.85,
+  "heard": "final lap shes level with the ghost"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 0.968,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 3.33,
+  "sim": 0.808,
+  "pesq": 3.38,
+  "heard": "lose call so close"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.49,
+  "rate": 1.98,
+  "sim": 0.868,
+  "pesq": 3.9,
+  "heard": "replay inches from the cans inches"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 0.962,
+  "extra": [],
+  "wp": 0.8,
+  "rate": 3.7,
+  "sim": 0.838,
+  "pesq": 3.66,
+  "heard": "one boose left shes going for it"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 0.984,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 3.09,
+  "sim": 0.855,
+  "pesq": 3.61,
+  "heard": "fifty six point one nine she beats im"
+ },
+ "s15b": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.88,
+  "rate": 2.17,
+  "sim": 0.893,
+  "pesq": 3.97,
+  "heard": "and a bronze medal unbelievable scenes"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.53,
+  "rate": 3.75,
+  "sim": 0.844,
+  "pesq": 3.72,
+  "heard": "the long walk to the sink"
+ },
+ "s17": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.77,
+  "rate": 2.45,
+  "sim": 0.896,
+  "pesq": 3.6,
+  "heard": "to nights dishes one spoon"
+ },
+ "s18": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.88,
+  "rate": 2.93,
+  "sim": 0.832,
+  "pesq": 4.24,
+  "heard": "washing it drying it what a night"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.69,
+  "rate": 3.02,
+  "sim": 0.897,
+  "pesq": 3.75,
+  "heard": "shopping cart derby is free on pulse box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.37,
+  "sim": 0.912,
+  "pesq": 4.08,
+  "heard": "box dot pulse form dot org play it on a computer"
  }
 }

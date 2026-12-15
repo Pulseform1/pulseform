@@ -11,13 +11,13 @@
  },
  "h2": {
   "note": "BEST-OF-REJECTS",
-  "lit": 0.333,
+  "lit": 1.0,
   "extra": [],
-  "wp": 0.67,
-  "rate": 1.43,
-  "sim": 0.622,
-  "pesq": 3.31,
-  "heard": "d gols at"
+  "wp": 0.56,
+  "rate": 2.94,
+  "sim": 0.786,
+  "pesq": 3.82,
+  "heard": "outer space"
  },
  "s1": {
   "note": "clean",
@@ -100,14 +100,14 @@
   "heard": "day after day she flew higher"
  },
  "s9": {
-  "note": "BEST-OF-REJECTS",
+  "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.53,
-  "rate": 3.03,
-  "sim": 0.697,
-  "pesq": 4.19,
-  "heard": "cloudland"
+  "wp": 0.68,
+  "rate": 2.56,
+  "sim": 0.823,
+  "pesq": 3.92,
+  "heard": "first cloudland"
  },
  "s10": {
   "note": "clean",
@@ -160,16 +160,14 @@
   "heard": "the edge of space and at four thousand meters"
  },
  "s15": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.286,
-  "extra": [
-   "an section"
-  ],
-  "wp": 0.36,
-  "rate": 1.09,
-  "sim": 0.853,
-  "pesq": 2.81,
-  "heard": "an section"
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 3.41,
+  "sim": 0.811,
+  "pesq": 3.36,
+  "heard": "she reached space"
  },
  "s16": {
   "note": "clean",
@@ -200,5 +198,15 @@
   "sim": 0.892,
   "pesq": 3.83,
   "heard": "cluck launchs free on pulse box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.37,
+  "sim": 0.912,
+  "pesq": 4.08,
+  "heard": "box dot pulse form dot org play it on a computer"
  }
 }

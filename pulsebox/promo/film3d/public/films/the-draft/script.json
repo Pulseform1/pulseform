@@ -28,7 +28,8 @@
    "shot": "hook",
    "gap": 0,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.538
   },
   {
    "id": "h2",
@@ -37,7 +38,8 @@
    "shot": "bonk",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.207
   },
   {
    "id": "s1",
@@ -46,26 +48,29 @@
    "shot": "couch",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.273
   },
   {
    "id": "s2",
    "who": "N",
-   "text": "Create a legend: Nate the Great. Number seven.",
+   "text": "Nate the Great. Number seven.",
    "shot": "look",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.019
   },
   {
    "id": "s3",
    "who": "N",
-   "text": "Mohawk. Obviously.",
+   "text": "And of course: a mohawk.",
    "shot": "mohawk",
-   "cap": "Mohawk. Obviously.",
+   "cap": "And of course: a mohawk.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.644
   },
   {
    "id": "s4",
@@ -75,26 +80,19 @@
    "cap": "Hit SPIN. The reel lands on a pro.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s5",
-   "who": "N",
-   "text": "Draft one of his ratings.",
-   "shot": "slot",
-   "gap": 0.08,
-   "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.322
   },
   {
    "id": "s6",
    "who": "N",
-   "text": "Shooting: ninety four!",
+   "text": "Draft his shooting: ninety four!",
    "shot": "shoot",
-   "cap": "Shooting: ninety-four!",
+   "cap": "Draft his shooting: ninety-four!",
    "gap": 0.08,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.223
   },
   {
    "id": "s7",
@@ -104,7 +102,8 @@
    "cap": "Signature trait: Iron Man. Half the injuries.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.937
   },
   {
    "id": "s8",
@@ -114,7 +113,8 @@
    "cap": "Eighty-three overall. Gold card!",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.28
   },
   {
    "id": "s9",
@@ -123,16 +123,18 @@
    "shot": "draft",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.407
   },
   {
    "id": "s10",
    "who": "N",
-   "text": "The game's season matched the real one: three straight losses.",
+   "text": "His legend's team? Three straight losses too.",
    "shot": "mirror",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.96
   },
   {
    "id": "s11",
@@ -141,7 +143,8 @@
    "shot": "hurt",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.92
   },
   {
    "id": "s12",
@@ -151,7 +154,8 @@
    "cap": "Rehab! Tap as fast as you can!",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.427
   },
   {
    "id": "s13",
@@ -160,7 +164,8 @@
    "shot": "rise",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.81
   },
   {
    "id": "s14",
@@ -169,7 +174,8 @@
    "shot": "door",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.949
   },
   {
    "id": "s15",
@@ -179,7 +185,8 @@
    "cap": "The whole team came to watch.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.2
   },
   {
    "id": "s16",
@@ -189,17 +196,19 @@
    "cap": "Game seven. Dead centre is Finals MVP...",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.779
   },
   {
    "id": "s17",
    "who": "N",
-   "text": "Finals MVP!",
+   "text": "Nailed it. Finals MVP!",
    "shot": "mvp",
-   "cap": "Finals MVP!",
+   "cap": "Nailed it. Finals MVP!",
    "gap": 0.05,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.906
   },
   {
    "id": "s18",
@@ -208,7 +217,8 @@
    "shot": "castoff",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.952
   },
   {
    "id": "s19",
@@ -217,7 +227,8 @@
    "shot": "final",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.8
   },
   {
    "id": "s20",
@@ -227,17 +238,19 @@
    "cap": "Pull-up three at the buzzer...",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.89
   },
   {
    "id": "s21",
    "who": "N",
-   "text": "Dead center!",
+   "text": "Nothing but net!",
    "shot": "swish",
-   "cap": "Dead centre!",
+   "cap": "Nothing but net!",
    "gap": 0.05,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.097
   },
   {
    "id": "s22",
@@ -247,7 +260,8 @@
    "cap": "Oh, and the mohawk? Real.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.777
   },
   {
    "id": "n90",
@@ -257,7 +271,8 @@
    "cap": "Legend Maker is free on Pulsebox.",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.127
   },
   {
    "id": "n91",
@@ -267,7 +282,8 @@
    "cap": "Box dot pulseform dot org. Play it on a computer.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.36
   }
  ],
  "master": {

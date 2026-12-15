@@ -196,7 +196,7 @@ export async function makeShots(renderer, tl) {
       aimC(cam, p.clone().add(V(lerp(1.2, 0.9, k), lerp(0.9, 0.8, k), lerp(6.0, 5.4, k))), p.clone().add(V(0.1, 0.35, 0)), 40); hand(cam, 0.008, lt); cam.updateMatrixWorld(); G.frame(cam);
       const wb = wordAt(sh, "s2", /^belly/i, 0.35), ww = wordAt(sh, "s2", /^wings/i, 0.6), nf = wordAt(sh, "s2", /^fly/i, 0.9), flap = lt > ww - 0.1 ? sm(ww - 0.1, ww + 0.1, lt) : 0;
       NUG(p.clone().add(V(0, Math.abs(Math.sin(lt * 30)) * 0.02 * flap, 0)), st.a, { ...gear0, lying: true, expr: lt > nf + 0.15 ? "squint" : flap ? "determined" : "neutral", flap: flap * (lt < nf + 0.3 ? 1 : 0), dir: 1, ground: null });
-      if (lt > wb - 0.05) label(p.clone().add(V(0.0, -0.32, 0)), "BELLY SLIDE", (lt - wb) / 0.4, "#ffd23f", 78, 0, 120);
+      if (lt > wb - 0.05 && lt < ww - 0.05) label(p.clone().add(V(0, 0.5, 0)), "BELLY SLIDE", (lt - wb) / 0.4, "#ffd23f", 78, 0, -170);
       if (lt > ww - 0.05) label(p.clone().add(V(0, 0.5, 0)), "TINY WINGS", (lt - ww) / 0.4, "#ffffff", 78, 0, -170);
       if (flap > 0.5 && lt < nf + 0.3) kit.lines(p.clone().add(V(-0.1, 0.25, 0)), lt, 0.8);
       return R0({ post: dofTo(p, 0.0008, 0.008) });
@@ -293,7 +293,7 @@ export async function makeShots(renderer, tl) {
     clouds(lt, sh) {
       const cam = use(G); G.setRamp(2); const D = sh.dur, bo = Math.min(D * 0.55, 0.9), m = lerp(285, 340, clamp(lt / D)); G.setAlt(m);
       const base = V(140, gy(300), 0), bc = base.clone().add(V(0.9, -0.5, -0.3));
-      let p, a; if (lt < bo) { const u = lt / bo; p = base.clone().add(V(lerp(-0.7, 0.9, u), lerp(-2.4, -0.05, eo(u)), 0)); a = lerp(0.9, -0.5, u); } else { const u = (lt - bo); p = bc.clone().add(V(0.15 + u * 1.2, 0.5 + u * 2.6 - u * u * 1.0, 0.4)); a = Math.atan2(2.6 - 2.0 * u, 1.2); }
+      let p, a; if (lt < bo) { const u = lt / bo; p = base.clone().add(V(lerp(-0.7, 0.9, u), lerp(-2.4, -0.05, eo(u)), 0)); a = lerp(0.9, -0.5, u); } else { const u = (lt - bo); p = bc.clone().add(V(0.1 + u * 0.5, 0.5 + u * 2.2 - u * u * 1.0, 0.4)); a = Math.atan2(2.2 - 2.0 * u, 0.5); }
       G.focus(base, 16); const b = PR.boings[0]; b.visible = true; b.position.copy(bc); const sq = lt > bo ? Math.sin(clamp((lt - bo) / 0.35) * Math.PI) * 0.25 : 0; b.scale.set(0.38 * (1 + sq), 0.38 * (1 - sq), 0.38);
       PR.balloons.forEach((bl, i) => { if (i > 2) return; bl.visible = true; bl.position.copy(base.clone().add(V(-1.4 + i * 1.5, 1.4 + i * 0.35 + Math.sin(lt * 1.1 + i) * 0.1, -2.5 - i))); bl.scale.setScalar(0.6); });
       for (let i = 0; i < 5; i++) putCoin(i, base.clone().add(V(-1.2 + i * 0.45, -1.6 + i * 0.35, 0)), lt, p.x < base.x - 1.2 + i * 0.45, 0.35);
@@ -379,12 +379,12 @@ export async function makeShots(renderer, tl) {
       return R0({ capY: H * 0.79 });
     },
 
-    // 17. Space. (the game's own banner: YOU MADE IT TO / SPACE!; stars burst, the Earth below, a satellite drifting by)
+    // 17. Space. (the game's own banner: YOU MADE IT TO / SPACE!; stars burst, the Earth below)
     space(lt, sh) {
       const cam = use(G); G.setAlt(4000, { land: false }); const p = V(420, gy(4000), 0); G.focus(p, 12); const k = ease(clamp(lt / sh.dur));
       aimC(cam, p.clone().add(V(lerp(0.4, 0.2, k), lerp(1.0, 0.8, k), lerp(4.6, 4.0, k))), p.clone().add(V(0, 0.3, 0)), 46); cam.updateMatrixWorld(); G.frame(cam);
       NUG(p.clone().add(V(0, Math.sin(lt * 1.5) * 0.05, 0)), 0, { ...gearMega, expr: "awe", look: [0.2, 0.3], roll: 0.15 + lt * 0.05, noRoll: false, dir: 1, tuck: 1 });
-      const sat = PR.sat; sat.visible = true; sat.position.copy(p.clone().add(V(-3.4 + lt * 0.5, 1.6, -5))); sat.rotation.set(0.3, lt * 0.3, 0.2);
+      
       flash(0.8 * (1 - lt / 0.3)); zone("YOU MADE IT TO", "SPACE!", lt - 0.05, H * 0.25, 9, 170);
       kit.sparkle(p.clone().add(V(0, 0.3, 0)), lt, 1, 260); meter(4000, 1);
       return R0({ capY: H * 0.79 });
@@ -398,7 +398,7 @@ export async function makeShots(renderer, tl) {
       aimC(cam, p.clone().add(V(lerp(0.2, -1.3, k), lerp(-0.6, -1.2, k), lerp(3.8, 4.6, k))), p.clone().add(V(lerp(0, 0.9, k), lerp(0.35, 1.7, k), 0)), lerp(44, 50, k)); cam.updateMatrixWorld();
       const md = V(0.42, 0.62, -0.66); G.frame(cam, { moonDir: md, moonScale: 1 });
       const cheer = lt < ns;
-      NUG(p.clone().add(V(0.3, 0.42 + (cheer ? Math.abs(Math.sin(lt * 7)) * 0.12 : 0), 0)), 0, { ...gearMega, expr: cheer ? "happy" : lt > nv ? "squint" : "awe", look: cheer ? [0, 0] : [0.6, 0.8], dir: 1, roll: 0.1, flap: cheer ? 1 : 0, tuck: 1 });
+      NUG(p.clone().add(V(lerp(0.05, 0.75, k), lerp(0.1, 0.42, k) + (cheer ? Math.abs(Math.sin(lt * 7)) * 0.12 : 0), 0)), 0, { ...gearMega, expr: cheer ? "happy" : lt > nv ? "squint" : "awe", look: cheer ? [0, 0] : [0.6, 0.8], dir: 1, roll: 0.1, flap: cheer ? 1 : 0, tuck: 1 });
       if (cheer) kit.confetti(lt, clamp(1 - (lt - ns + 0.4) / 0.4));
       // the sky keeps going: the game's places past space (cluck-launch.html LAYERS), stacked up the right side
       const moonS = (() => { const q = cam.position.clone().addScaledVector(md.clone().normalize(), 2600); return kit.toScreen(q); })();
@@ -409,7 +409,7 @@ export async function makeShots(renderer, tl) {
       if (lt > nv + 0.15) draw((g) => { const [mx, my] = moonS, k = eo(clamp((lt - nv - 0.15) / 0.3)); [[-150, -70, 1], [140, -10, 0.8]].forEach(([dx, dy, s], i) => { const ph = clamp((lt - nv - 0.15 - i * 0.25) / 1.4); if (ph <= 0) return; const sz = 46 * s * k;
         g.save(); g.translate(mx + dx, my + dy + ph * 60); g.beginPath(); g.moveTo(0, -sz * 1.6); g.bezierCurveTo(sz * 0.9, -sz * 0.4, sz, sz * 0.6, 0, sz); g.bezierCurveTo(-sz, sz * 0.6, -sz * 0.9, -sz * 0.4, 0, -sz * 1.6); g.fillStyle = "#8ad0ff"; g.fill(); g.lineWidth = 7; g.strokeStyle = "#1d1b1f"; g.stroke();
         g.beginPath(); g.ellipse(-sz * 0.3, -sz * 0.1, sz * 0.15, sz * 0.3, 0.3, 0, TAU); g.fillStyle = "#ffffff"; g.fill(); g.restore(); }); });
-      meter(4010, clamp(1 - (lt - ns) / 0.3), 4000);
+      meter(4010, lt < ns ? 1 : 0, 4000);
       return R0({ capY: H * 0.87 });
     },
   };

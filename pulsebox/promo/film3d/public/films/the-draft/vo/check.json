@@ -1,0 +1,264 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.73,
+  "rate": 3.07,
+  "sim": 0.871,
+  "pesq": 4.15,
+  "heard": "nate broke his leg on day one"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 4.26,
+  "sim": 0.858,
+  "pesq": 4.05,
+  "heard": "he watched the whole season from the bench"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.67,
+  "rate": 2.83,
+  "sim": 0.886,
+  "pesq": 3.82,
+  "heard": "at home he opened legend maker on pulse box"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 0.978,
+  "extra": [],
+  "wp": 0.53,
+  "rate": 2.89,
+  "sim": 0.868,
+  "pesq": 3.57,
+  "heard": "nat the great number seven"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.82,
+  "rate": 3.38,
+  "sim": 0.854,
+  "pesq": 3.32,
+  "heard": "and of course a mohawk"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 0.96,
+  "extra": [],
+  "wp": 0.57,
+  "rate": 4.1,
+  "sim": 0.884,
+  "pesq": 4.23,
+  "heard": "hit spin the real lands on a pro"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 4.24,
+  "sim": 0.862,
+  "pesq": 3.92,
+  "heard": "draft one of his ratings"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 0.98,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 3.05,
+  "sim": 0.847,
+  "pesq": 4.11,
+  "heard": "draft is shooting ninety four"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.68,
+  "rate": 2.9,
+  "sim": 0.922,
+  "pesq": 3.55,
+  "heard": "signature trait iron man half the injuries"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.43,
+  "rate": 2.34,
+  "sim": 0.835,
+  "pesq": 3.92,
+  "heard": "eighty three over all gold card"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 0.971,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 3.24,
+  "sim": 0.939,
+  "pesq": 3.83,
+  "heard": "draft night pick seventh his real number"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 0.98,
+  "extra": [],
+  "wp": 0.68,
+  "rate": 2.88,
+  "sim": 0.922,
+  "pesq": 4.09,
+  "heard": "the game season matchd the real one three straight losses"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.74,
+  "rate": 2.6,
+  "sim": 0.894,
+  "pesq": 3.44,
+  "heard": "his legend hurt anyway"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.45,
+  "rate": 3.23,
+  "sim": 0.854,
+  "pesq": 3.85,
+  "heard": "rehab tap as fast as you can"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.67,
+  "rate": 4.08,
+  "sim": 0.892,
+  "pesq": 3.96,
+  "heard": "back to full strength the real team won five straight"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 3.11,
+  "sim": 0.858,
+  "pesq": 3.96,
+  "heard": "finals night the door bell rang"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 3.23,
+  "sim": 0.875,
+  "pesq": 4.16,
+  "heard": "the whole team came to watch"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.27,
+  "rate": 2.08,
+  "sim": 0.933,
+  "pesq": 3.71,
+  "heard": "game seven dead center is finals m v p"
+ },
+ "s17": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.762,
+  "extra": [
+   "go y"
+  ],
+  "wp": 0.48,
+  "rate": 1.63,
+  "sim": 0.862,
+  "pesq": 3.93,
+  "heard": "go y finals m b p"
+ },
+ "s18": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.49,
+  "rate": 3.23,
+  "sim": 0.856,
+  "pesq": 4.03,
+  "heard": "a week later cast off"
+ },
+ "s19": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.48,
+  "rate": 3.35,
+  "sim": 0.879,
+  "pesq": 3.82,
+  "heard": "real final four seconds coach sends innate"
+ },
+ "s20": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.53,
+  "rate": 3.49,
+  "sim": 0.852,
+  "pesq": 3.96,
+  "heard": "pull up three at the buzzer"
+ },
+ "s21": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.947,
+  "extra": [],
+  "wp": 0.7,
+  "rate": 2.38,
+  "sim": 0.733,
+  "pesq": 3.69,
+  "heard": "ded center"
+ },
+ "s22": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.78,
+  "rate": 3.38,
+  "sim": 0.85,
+  "pesq": 3.58,
+  "heard": "oh and the mohawk real"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.78,
+  "rate": 2.19,
+  "sim": 0.907,
+  "pesq": 3.71,
+  "heard": "legend maker is free on pulse box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.37,
+  "sim": 0.912,
+  "pesq": 4.08,
+  "heard": "box dot pulse form dot org play it on a computer"
+ }
+}

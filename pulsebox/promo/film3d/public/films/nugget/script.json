@@ -36,13 +36,14 @@
   {
    "id": "h2",
    "who": "N",
-   "text": "Space.",
+   "text": "Outer space.",
    "shot": "hook",
    "cap": "Space.",
    "gap": 0.35,
    "mood": "",
    "prompt": "",
-   "dur": 1.153
+   "dur": 1.016,
+   "takes": 8
   },
   {
    "id": "s1",
@@ -135,13 +136,14 @@
   {
    "id": "s9",
    "who": "N",
-   "text": "Cloud Land.",
+   "text": "First... Cloud Land.",
    "shot": "clouds",
    "cap": "Cloud Land.",
    "gap": 0.2,
    "mood": "",
    "prompt": "",
-   "dur": 0.976
+   "dur": 1.726,
+   "takes": 5
   },
   {
    "id": "s10",
@@ -201,13 +203,14 @@
   {
    "id": "s15",
    "who": "N",
-   "text": "Space.",
+   "text": "she reached space.",
    "shot": "space",
    "cap": "Space.",
    "gap": 0.5,
    "mood": "",
    "prompt": "",
-   "dur": 1.24
+   "dur": 1.194,
+   "takes": 5
   },
   {
    "id": "s16",
@@ -250,7 +253,8 @@
    "cap": "Box dot pulseform dot org. Play it on a computer.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.36
   }
  ]
 }

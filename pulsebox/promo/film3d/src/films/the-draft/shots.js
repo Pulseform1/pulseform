@@ -146,15 +146,15 @@ export async function makeShots(renderer, tl) {
       return IN();
     },
 
-    // 5. Mohawk. Obviously. (HAIR: MOHAWK, the athlete gets it; then Nate, very pleased with himself, cap on)
+    // 5. And of course: a mohawk. (Nate on the couch, very pleased with himself; on "mohawk" cut to HAIR: MOHAWK, the athlete gets it)
     mohawk(lt, sh, t) {
-      const D0 = sh.dur, wM = wordAt(sh, "s3", /^mohawk/i, 0.1), wO = wordAt(sh, "s3", /^obviously/i, 0.5), cutT = wO - 0.08;
-      if (lt < cutT) { use(D); D.update(t, {}); insert((g) => lookScreen(g, t, { chars: 14, num: 7, hair: lt > wM + 0.1 ? 6 : 1, hairPop: lt > wM + 0.1 ? (lt - wM - 0.1) / 0.35 : 0 })); return IN(); }
-      const cam = use(D), l = lt - cutT; D.focus(V(0, 0, -1.5), 4); deskOn(true, 1); D.update(t, { glow: 1 }); lap((g) => lookScreen(g, t, { chars: 14, num: 7, hair: 6 }));
+      const D0 = sh.dur, wM = wordAt(sh, "s3", /^mohawk/i, 1.0), cutT = wM - 0.12;
+      if (lt >= cutT) { use(D); D.update(t, {}); const k = lt - cutT; insert((g) => lookScreen(g, t, { chars: 14, num: 7, hair: k > 0.1 ? 6 : 1, hairPop: k > 0.1 ? (k - 0.1) / 0.35 : 0 })); return IN(); }
+      const cam = use(D), l = lt; D.focus(V(0, 0, -1.5), 4); deskOn(true, 1); D.update(t, { glow: 1 }); lap((g) => lookScreen(g, t, { chars: 14, num: 7, hair: 1 }));
       const hp = NHEAD.clone();
       aim(cam, hp.clone().add(V(lerp(0.4, 0.3, ease(clamp(l / 1.2))), 0.15, lerp(2.3, 2.1, ease(clamp(l / 1.2))))), hp.clone().add(V(0.05, -0.12, 0)), 34);
       couchNate({ hi: true, expr: "smug", look: [0.5, 0.1], armA: [2.75, 1.05], armB: [0.95, 0.9], tilt: 0.06 });
-      kit.sparkle(hp.clone().add(V(0, 0.2, 0)), lt, sm(0, 0.3, l), 170);
+      kit.sparkle(hp.clone().add(V(0, 0.2, 0)), lt, sm(0.1, 0.4, l), 170);
       return R0({ capY: H * 0.8, post: dofTo(hp, 0.0009, 0.008), exposure: 0.95 });
     },
 
@@ -165,14 +165,6 @@ export async function makeShots(renderer, tl) {
       const wS = wordAt(sh, "s4", /^spin/i, 0.15), go = wS + 0.22;
       if (lt < go) insert((g) => draftScreen(g, t, { mode: "spin", press: lt > wS - 0.05 }));
       else insert((g) => draftScreen(g, t, { mode: "reel", e: (lt - go) * 1.32, names: reel }));
-      return IN();
-    },
-
-    // 7. Draft one of his ratings into an empty slot. (THIS PRO'S RATINGS: Shooting 94 lights up; the empty slots glow)
-    slot(lt, sh, t) {
-      use(D); D.update(t, {});
-      const wR = wordAt(sh, "s5", /^ratings/i, 0.45);
-      insert((g) => draftScreen(g, t, { mode: "pro", pick: lt > wR - 0.1 ? 0 : null }));
       return IN();
     },
 

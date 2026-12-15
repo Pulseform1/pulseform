@@ -277,7 +277,7 @@ export async function makeShots(renderer, tl) {
     dadtime(lt, sh, t) {
       const Dd = sh.dur, dd = wordAt(sh, "s4", /^dad/i, 0.6) - 0.15;
       if (lt < dd) { const cam = use(A); fxBegin(); items(2); const s = -3 + lt * 10; const q = placeCart(nCart, s, 0.3, { t }); fxEnd(); A.update(t); A.focus(q.p);
-        aimC(cam, trackAt(3.5, -1.4).p.add(V(0, 0.9, 0)), q.p.clone().add(V(0, 0.8, 0)), 50); ride(av, nCart, { t, expr: "laugh", armB: [2.6, 0.2], back: false });
+        A.finish.visible = false; aimC(cam, trackAt(3.5, -1.4).p.add(V(0, 1.1, 0)), q.p.clone().add(V(0, 1.35, 0)), 52); ride(av, nCart, { t, expr: "laugh", armB: [2.6, 0.2], back: false, pos: railW(nCart).add(V(0, 0.13, 0)) });
         lapPill(2, WES_T); liveBug(lt); gBanner(fmt(WES_T), "FINISHED!", lt + 0.3, 3, H * 0.3); return R0({ capY: H * 0.8 }); }
       const l = lt - dd, cam = use(D), k = ease(clamp(l / (Dd - dd)));
       aimC(cam, V(lerp(0.75, 0.6, k), lerp(1.35, 1.3, k), lerp(1.0, 0.75, k)), V(-1.3, 1.0, -1.6), 48); room(t, { screen: { ...scrRace(WES_T), s: 3, gs: -50, ghost: false, lap: 2, banner: [fmt(WES_T), "FINISHED!", 1, 3] } }); D.banner.visible = false;
@@ -407,7 +407,7 @@ export async function makeShots(renderer, tl) {
       const cam = use(A), Dd = sh.dur, wi = wordAt(sh, "s12", /^inches/i, 0.5), fz = wi - 0.2;
       const tt = Math.min(lt, fz), s = S_CANS - 2.2 + tt * (2.2 / fz);
       fxBegin(); items(2); const q = placeCart(nCart, s, -0.74, { t: tt }); placeCart(gCart, s + 0.2, 0.95, { t: tt }); fxEnd(); A.update(t); A.focus(q.p);
-      const cp = trackAt(S_CANS + 2.8, 1.9).p.add(V(0, 2.05, 0)); aimC(cam, cp, trackAt(S_CANS - 0.3, -0.4).p.add(V(0, 0.65, 0)), 46);
+      const cp = trackAt(S_CANS + 2.8, 1.9).p.add(V(0, 2.05, 0)); aimC(cam, cp, trackAt(S_CANS - 0.3, -0.4).p.add(V(0, 0.65, 0)), 46); cam.updateMatrixWorld();
       ride(av, nCart, { t: tt, expr: "grimace", sweat: 1, pos: railW(nCart).add(V(0, 0.13, 0)) }); ride(gav, gCart, { t: tt, ...GHOST });
       flash(0.7 * (1 - lt / 0.2), "#bfe9ff");
       draw((g) => { g.save(); g.fillStyle = "rgba(20,30,70,.18)"; g.fillRect(0, 0, W, H); g.restore(); });
@@ -444,7 +444,7 @@ export async function makeShots(renderer, tl) {
       const dist = (x) => x < 0 ? x * 13.5 : 13.5 * (1 - Math.exp(-x * 2.4)) / 2.4;   // she brakes after the line
       fxBegin(); items(1, { fizzGone: true }); const s = dist(rt - NORA_T), q = placeCart(nCart, s, -0.5, { t, boost: rt < NORA_T + 0.3, pitch: -0.03 }), gs = dist(rt - NORA_T - 0.12) - 0.1; placeCart(gCart, gs, 0.8, { t }); fxEnd(); A.update(t); A.focus(q.p); A.finish.visible = false;
       const sc = Math.min(s + 6.5, 8.5); aimC(cam, trackAt(sc, -1.5).p.add(V(0, 2.3, 0)), q.p.clone().add(V(0, 1.3, 0)), 54); if (rt < NORA_T + 0.4) shake(cam, 0.02, lt);
-      ride(av, nCart, { t, back: false, expr: rt > NORA_T ? "laugh" : "determined", armB: rt > NORA_T + 0.3 ? [2.7, 0.2] : [0.62, 0.32] }); ride(gav, gCart, { t, ...GHOST, back: false, expr: "shock" });
+      ride(av, nCart, { t, back: false, pos: railW(nCart).add(V(0, 0.13, 0)), expr: rt > NORA_T ? "laugh" : "determined", armB: rt > NORA_T + 0.3 ? [2.7, 0.2] : [0.62, 0.32] }); ride(gav, gCart, { t, ...GHOST, back: false, expr: "shock" });
       if (rt < NORA_T + 0.5) speedLines(0.8, lt);
       if (rt > NORA_T) kit.confetti(rt - NORA_T, 1);
       lapPill(2, Math.min(rt, NORA_T)); liveBug(lt);
@@ -502,14 +502,14 @@ export async function makeShots(renderer, tl) {
     // like a trophy; Nora and Ziggy applauding)
     wash(lt, sh, t) {
       const cam = use(D), Dd = sh.dur, k = ease(clamp(lt / Dd)), dr = wordAt(sh, "s18", /^drying/i, 0.4), wn = wordAt(sh, "s18", /^what/i, 0.75); room(t, { noSpoon: true });
-      const wp = V(1.72, 0, -4.0); aimC(cam, V(lerp(3.2, 3.1, k), lerp(1.45, 1.4, k), lerp(-2.7, -2.85, k)), V(1.85, 0.98, -4.15), 50);
+      const wp = V(1.72, 0, -4.0); aimC(cam, V(lerp(1.85, 1.8, k), lerp(1.62, 1.55, k), lerp(-1.05, -1.3, k)), V(1.74, 0.98, -4.1), 52);
       const phase = lt < dr ? 0 : lt < wn ? 1 : 2, arm = phase === 2 ? [2.9, 0.1] : phase === 1 ? [1.4 + 0.3 * Math.sin(lt * 14), 1.1] : [1.2 + 0.2 * Math.sin(lt * 16), 0.9];
       P(wes, { pos: wp, dir: 1, expr: phase === 2 ? "laugh" : "happy", armB: arm, armA: phase === 1 ? [1.3 + 0.3 * Math.sin(lt * 14 + 2), 1.0] : [1.1, 0.8], bounce: phase === 2 ? Math.abs(Math.sin(lt * 6)) * 0.05 : 0, props: phase === 1 ? { A: "hanky" } : {} });
       const h = handW(wes, wp, 1, arm, 1); D.heldSpoon.visible = true; D.heldSpoon.position.copy(h).add(V(0, 0.06, 0)); faceCam(D.heldSpoon); D.heldSpoon.rotateZ(phase === 2 ? 0 : -0.6);
       // soap bubbles round the sink while he washes
       D.parts.clear(); if (phase === 0) for (let i = 0; i < 40; i++) { const a = ((lt * 0.5 + hsh(i, 1)) % 1); D.parts.add(D.SINK.clone().add(V((hsh(i, 2) - 0.5) * 0.5, -0.05 + a * 0.6, (hsh(i, 3) - 0.5) * 0.3 + 0.1)), C3("#e8f6ff"), 1); } D.parts.done();
-      P(nora, { pos: V(1.15, 0, -3.65), dir: 1, expr: "laugh", armA: [1.6, 1.3 + Math.abs(Math.sin(lt * 14)) * 0.5], armB: [1.6, 1.3 + Math.abs(Math.sin(lt * 14)) * 0.5] });
-      P(ziggy, { pos: V(1.45, 0, -3.3), dir: 1, expr: "laugh", armA: [2.6, 0.2], armB: [2.6, 0.2], bounce: Math.abs(Math.sin(lt * 8)) * 0.1 });
+      P(nora, { pos: V(1.12, 0, -4.05), dir: 1, expr: "laugh", armA: [1.6, 1.3 + Math.abs(Math.sin(lt * 14)) * 0.5], armB: [1.6, 1.3 + Math.abs(Math.sin(lt * 14)) * 0.5] });
+      P(ziggy, { pos: V(2.32, 0, -4.0), dir: -1, expr: "laugh", armA: [2.6, 0.2], armB: [2.6, 0.2], bounce: Math.abs(Math.sin(lt * 8)) * 0.1 });
       if (phase === 2) { kit.sparkle(D.heldSpoon.position.clone(), lt, 1, 160); kit.confetti(lt - wn, 1); }
       liveBug(lt);
       if (phase === 2) chip("WHAT A NIGHT!", "#e8322b", (lt - wn) / 0.3, W / 2, H * 0.2, 80);
