@@ -37,13 +37,14 @@
         tb(L / 2 - 6, 2, -1.2, L / 2 - 4, 9, 1.2, DK);                           // the front fork
         tb(-L / 2 + 2, 14, -6.6, -L / 2 + 11, 17.5, 6.6, '#7a4420'); tb(-L / 2 + .6, 14, -6.6, -L / 2 + 3, 24, 6.6, '#7a4420');   // the back bench
         tb(L / 2 - 20, 14, -3, L / 2 - 14, 16.5, 3, '#3a2e24');
-        winF(L / 2 - 12.6, 17, 27, 5.2); tb(L / 2 - 14.5, 19.5, -4.5, L / 2 - 13.5, 20.6, 4.5, DK);   // windscreen, handlebar
-        for (const x of [-L / 2 + 1.5, L / 2 - 13]) sym(s => tb(x - .7, 14, s * 7 - .7, x + .7, 29, s * 7 + .7, DK));
-        pb(-L / 2 - 1.5, 29, -hw + 2.2, L / 2 - 10, 31.4, hw - 2.2);             // the canopy
-        tb(-L / 2 - 1.6, 27.6, -hw + 2, L / 2 - 9.9, 29, hw - 2, '#f4f6f9');    // its fringe
+        winF(L / 2 - 12.6, 17, 31, 5.2); tb(L / 2 - 14.5, 19.5, -4.5, L / 2 - 13.5, 20.6, 4.5, DK);   // windscreen, handlebar
+        // (the canopy stands high enough for you to sit under it: 77-actors.js puts you on the saddle while you drive)
+        for (const x of [-L / 2 + 1.5, L / 2 - 13]) sym(s => tb(x - .7, 14, s * 7 - .7, x + .7, 33, s * 7 + .7, DK));
+        pb(-L / 2 - 1.5, 33, -hw + 2.2, L / 2 - 10, 35.4, hw - 2.2);             // the canopy
+        tb(-L / 2 - 1.6, 31.6, -hw + 2, L / 2 - 9.9, 33, hw - 2, '#f4f6f9');    // its fringe
         tg(new THREE.SphereGeometry(1.9, 10, 8), M4(L / 2 + .2, 13, 0), HL);
         tails(-L / 2, 8, 5, 2.6, 1.6);
-        roofY = 29; top = 31.4; cap = { x: -4, l: 24, y: 32.4 }; A = { top: 31.4, tx: -4, tl: 26, rearY: 14, fx: -L / 2 + 2, fy: 14, sz: hw - 4.4, hood: [L / 2 - 8, 17] };
+        roofY = 33; top = 35.4; cap = { x: -4, l: 24, y: 36.4 }; A = { top: 35.4, tx: -4, tl: 26, rearY: 14, fx: -L / 2 + 2, fy: 14, sz: hw - 4.4, hood: [L / 2 - 8, 17] };
         break;
       }
       case 'tractor': {   // huge rear wheels, little front ones, a narrow hood, a seat in the open and a roll bar

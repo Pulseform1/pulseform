@@ -8,10 +8,10 @@
   // Low: sharpness 1x, 30 fps, no dust or cloud shadows. Medium: up to 1.5x. High: up to 2.5x with everything.
   // Auto: guesses from the device, then lowers the sharpness when frames run slow, and drops to a steady 30 fps if
   // even the lowest sharpness cannot hold 60.
-  // gore: how many bodies, flying body parts and blood drops stay on screen before the oldest are painted into the
-  // ground (looks only: kills, cash and difficulty are the same at every level)
-  const QL = { low: { pr: 1, min: .7, dust: 0, papers: 8, cloud: false, cap: true, far: 1500, gore: { bodies: 70, gibs: 120, drops: 350 } }, medium: { pr: 1.5, min: .6, dust: 50, papers: 16, cloud: true, cap: false, far: 2100, gore: { bodies: 110, gibs: 180, drops: 550 } },
-    high: { pr: 2.5, min: .65, dust: 110, papers: 24, cloud: true, cap: false, far: 2600, gore: { bodies: 140, gibs: 220, drops: 700 } } };
+  // gore: how many fallen bodies stay (in 3D; past it the farthest from the camera is cleared), flying body parts and
+  // blood drops (looks only: kills, cash and difficulty are the same at every level)
+  const QL = { low: { pr: 1, min: .7, dust: 0, papers: 8, cloud: false, cap: true, far: 1500, gore: { bodies: 160, gibs: 120, drops: 350 } }, medium: { pr: 1.5, min: .6, dust: 50, papers: 16, cloud: true, cap: false, far: 2100, gore: { bodies: 260, gibs: 180, drops: 550 } },
+    high: { pr: 2.5, min: .65, dust: 110, papers: 24, cloud: true, cap: false, far: 2600, gore: { bodies: 400, gibs: 220, drops: 700 } } };
   function gfxQuality(q) {
     if (!X) return; q = QL[q] || q === 'auto' ? q : 'auto'; X.qk = q;
     // iPhones and iPads report few CPU cores to web pages whatever they really have, which used to mark every one as

@@ -775,9 +775,9 @@
     return G;
   }
 
-  /* ================= MUSIC: the jukebox (the game's own song, three synthesised tunes, or off) ================= */
+  /* ================= MUSIC: the jukebox (the game's main theme 'Dead End Rising' (79-ambience.js), three synthesised tunes, or off) ================= */
   const HQL_SONGS = [
-    { id: 'radio', n: 'Hero of the Game', s: 'The house radio: the game\'s own song' },
+    { id: 'radio', n: 'Dead End Rising', s: 'The house radio: the game\'s main theme' },
     { id: 'groove', n: 'Rust Belt Groove', s: 'Funky bass and a lazy beat', bpm: 96, ch: [45, 48, 50, 43], q: 'K.h.S.h.K.K.S.h.', b: [0, -1, 12, 0, -1, 7, 10, 12], m: [12, -1, 15, 17, -1, 15, 12, -1, 10, 12, -1, -1, 7, -1, 10, -1] },
     { id: 'neon', n: 'Neon Nights', s: 'Synthwave for the generator room', bpm: 112, ch: [50, 46, 48, 45], q: 'KhShKhSh', b: [0, 0, 12, 0, 0, 12, 0, 7], m: [7, -1, 12, -1, 14, 12, 7, -1, 5, -1, 7, -1, 3, -1, 2, -1], arp: 1 },
     { id: 'waltz', n: 'Campfire Waltz', s: 'Bells under the stars', bpm: 132, ch: [48, 53, 55, 48], q: 'K.h.h.', b: [0, -1, -1, -1, 7, -1], m: [16, -1, 19, 17, -1, 16, 14, -1, 12, -1, -1, -1], w: 1 },

@@ -45,17 +45,17 @@
     };
     const T0 = toon(0xffffff), OL = X.olPerson;
     I = {
-      leg: mk(roundedBox(5.2, 13, 5.2, 2.2, 1).translate(0, -6.5, 0), T0, 900, { colored: true, ol: OL }),
-      shoe: mk(roundedBox(8, 3.6, 5.8, 1.5, 1), toon(0x26272c), 900, { ol: OL }),
-      hip: mk(roundedBox(8.5, 6, 12, 2.4, 1), T0, 450, { colored: true, ol: OL }),
-      torso: mk(roundedBox(9.5, 14, 14, 3.8, 1), T0, 450, { colored: true, ol: OL }),
-      arm: mk(roundedBox(4.6, 11.5, 4.6, 2, 1).translate(0, -5.75, 0), T0, 900, { colored: true, ol: OL }),
-      hand: mk(new THREE.SphereGeometry(2.8, 8, 6), T0, 900, { colored: true }),
-      head: mk(new THREE.SphereGeometry(7.6, 12, 9), T0, 450, { colored: true, ol: OL }),
-      hair: mk(new THREE.SphereGeometry(8.1, 12, 6, 0, Math.PI * 2, 0, Math.PI * .5).rotateZ(.5), T0, 450, { colored: true }),
-      eye: mk(new THREE.SphereGeometry(1.3, 6, 5), basic(0x15171d), 900),
-      visor: mk(new THREE.BoxGeometry(6, 1.4, 10), T0, 300, { colored: true }),
-      mask: mk(new THREE.BoxGeometry(2.4, 4, 12.5), T0, 300, { colored: true }),
+      leg: mk(roundedBox(5.2, 13, 5.2, 2.2, 1).translate(0, -6.5, 0), T0, 1800, { colored: true, ol: OL }),
+      shoe: mk(roundedBox(8, 3.6, 5.8, 1.5, 1), toon(0x26272c), 1800, { ol: OL }),
+      hip: mk(roundedBox(8.5, 6, 12, 2.4, 1), T0, 900, { colored: true, ol: OL }),
+      torso: mk(roundedBox(9.5, 14, 14, 3.8, 1), T0, 900, { colored: true, ol: OL }),
+      arm: mk(roundedBox(4.6, 11.5, 4.6, 2, 1).translate(0, -5.75, 0), T0, 1800, { colored: true, ol: OL }),
+      hand: mk(new THREE.SphereGeometry(2.8, 8, 6), T0, 1800, { colored: true }),
+      head: mk(new THREE.SphereGeometry(7.6, 12, 9), T0, 900, { colored: true, ol: OL }),
+      hair: mk(new THREE.SphereGeometry(8.1, 12, 6, 0, Math.PI * 2, 0, Math.PI * .5).rotateZ(.5), T0, 900, { colored: true }),
+      eye: mk(new THREE.SphereGeometry(1.3, 6, 5), basic(0x15171d), 1800),
+      visor: mk(new THREE.BoxGeometry(6, 1.4, 10), T0, 600, { colored: true }),
+      mask: mk(new THREE.BoxGeometry(2.4, 4, 12.5), T0, 600, { colored: true }),
       gun: mk(new THREE.BoxGeometry(1, 1, 1).translate(.5, 0, 0), toon(0xffffff), 300, { colored: true }),
       stump: mk(new THREE.SphereGeometry(1, 10, 8), toon(0xc4161e), 600),
       bone: mk(new THREE.SphereGeometry(1, 6, 5), toon(0xf3ead8), 900),
@@ -63,7 +63,7 @@
       drop: mk(new THREE.SphereGeometry(1, 6, 4), basic(0xd4262e), 800),
       print0: null, print1: null, print2: null, print3: null,
       pool: mk(new THREE.CylinderGeometry(1, 1, .5, 16), basic(0xa31f26, { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), 80, { order: 2 }),
-      shadow: mk(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), basic(0xffffff, { map: X.shadowTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), 600, { order: 1 }),
+      shadow: mk(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), basic(0xffffff, { map: X.shadowTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), 1200, { order: 1 }),
       glow: mk(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), basic(0xffffff, { map: X.glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), 60, { colored: true, order: 3 }),
       fire: mk(new THREE.IcosahedronGeometry(1, 0), basic(0xffffff), 700, { colored: true }),
       smoke: mk(new THREE.IcosahedronGeometry(1, 1), basic(0xffffff, { transparent: true, opacity: .55, depthWrite: false }), 500, { colored: true, order: 4 }),
@@ -92,7 +92,7 @@
       [.78, .52, .32, .15].forEach((o, i) => { I['print' + i] = mk(geo, basic(0x6e080b, { transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), 80, { order: 3 }); });
     }
     // cars: one paint shape and one trim shape per model, made once
-    CV = { vis: new Map(), geo: {}, ol: basic(0x15171d, { side: THREE.BackSide }), lr: [basic(0x5a1418), basic(0xff2e3a)], lb: [basic(0x162a5a), basic(0x3a8bff)], blood: toon(0x8f0b10), dead: toon(0x2b2724), frame: 0 };
+    CV = { vis: new Map(), geo: {}, seat: {}, ol: basic(0x15171d, { side: THREE.BackSide }), lr: [basic(0x5a1418), basic(0xff2e3a)], lb: [basic(0x162a5a), basic(0x3a8bff)], blood: toon(0x8f0b10), dead: toon(0x2b2724), frame: 0 };
     for (const k in CARS) CV.geo[k] = carGeo(CARS[k], k);
     cityMarkers();
     X.aim = new THREE.Mesh(new THREE.RingGeometry(7, 10, 24).rotateX(-Math.PI / 2), basic(0xffffff, { transparent: true, opacity: .8, depthTest: false }));
@@ -114,7 +114,22 @@
     }
   }
   const reset = P => { P.n = 0; };
-  function put(P, m, c) { if (P.n >= P.max) return; P.m.setMatrixAt(P.n, m); if (c) P.m.setColorAt(P.n, c); P.n++; }
+  // REC (while set): every put is also written down, so a body that will never move again is worked out once (drawCorpse3)
+  let REC = null;
+  function put(P, m, c) {
+    if (REC) { REC.P.push(P); const e = m.elements; for (let i = 0; i < 16; i++) REC.m.push(e[i]); REC.c.push(c ? c.r : -1, c ? c.g : 0, c ? c.b : 0); }
+    if (P.n >= P.max) return; P.m.setMatrixAt(P.n, m); if (c) P.m.setColorAt(P.n, c); P.n++;
+  }
+  // put a written-down body back: its parts straight into the instance slots, no matrix maths
+  function replay(Q) {
+    const Ps = Q.P, M = Q.m, Cc = Q.c;
+    for (let i = 0; i < Ps.length; i++) {
+      const P = Ps[i]; if (P.n >= P.max) continue;
+      const a = P.m.instanceMatrix.array, o = P.n * 16, j = i * 16; for (let k = 0; k < 16; k++) a[o + k] = M[j + k];
+      if (Cc[i * 3] >= 0 && P.m.instanceColor) { const ca = P.m.instanceColor.array, q = P.n * 3; ca[q] = Cc[i * 3]; ca[q + 1] = Cc[i * 3 + 1]; ca[q + 2] = Cc[i * 3 + 2]; }
+      P.n++;
+    }
+  }
   // an empty pool is hidden (no draw call) and only the slots in use are sent to the GPU, not the whole buffer, every frame
   function flush(P) {
     const m = P.m, n = P.n; m.count = n; m.visible = n > 0; if (P.ol) { P.ol.count = n; P.ol.visible = n > 0; }
@@ -205,20 +220,24 @@
     if (p === GS.pl && I2 && !p.dead) drawPlayerCos();
     if (p.burn > 0 || p.state === 'burn') burnFx(p.x, p.y, 1);
   }
-  // a body on its back (a corpse), or squashed flat by a car
+  // a body on its back (a corpse); run over by a car, it is down already and a little squashed, but still a whole 3D body
   function drawCorpse3(c) {
+    // settled (done toppling and sliding, 30-gore.js): its parts were worked out once, so just put them back
+    const Q = c.q3; if (Q && Q.x === c.x && Q.y === c.y) { replay(Q); return; }
     const h = c.a - Math.PI / 2, ch = Math.cos(h), sh = Math.sin(h);
-    // a fresh body topples over (gravity: slow, then fast, then a little bounce); a run-over one is already flat
+    // a fresh body topples over (gravity: slow, then fast, then a little bounce); a run-over one is down at once
     const k = c.flat ? 1 : Math.min(1, (c.t || 0) / .42), e = k * k, bo = c.flat || k < 1 ? 0 : Math.max(0, Math.sin(Math.min(1, ((c.t || 0) - .42) / .25) * Math.PI)) * 3;
     eA.set(0, Math.PI - h, 0); mB.makeRotationFromEuler(eA); mA.makeRotationZ(Math.PI / 2 * e); mB.multiply(mA);
-    if (c.flat) mB.scale(vB.set(.22, 1.12, 1.5));
-    // after a few seconds it sinks away into the ground, shrinking as it goes
-    const fd = c.fade || 0, bg = c.big || 1, s = (1 - fd * .7) * bg; if (s !== 1) mB.scale(vB.set(s, s, s));   // a big zombie stays big
-    mB.setPosition(c.x - ch * 22 * e * bg, (c.flat ? 1.6 : 5.8 * e * bg + bo) - fd * 12, c.y - sh * 22 * e * bg);
+    if (c.flat) mB.scale(vB.set(.72, 1.04, 1.12));   // squashed a little (front to back), never paper-flat
+    const bg = c.big || 1; if (bg !== 1) mB.scale(vB.set(bg, bg, bg));   // a big zombie stays big
+    mB.setPosition(c.x - ch * 22 * e * bg, (c.flat ? 4.4 : 5.8 * e) * bg + bo, c.y - sh * 22 * e * bg);
     const B = BM.copy(mB), P = c.pose;
     const o = CO; o.miss = c.miss; o.burnt = c.burnt; o.legX[0] = .28 + P[2]; o.legX[1] = -(.28 + P[3]); arm2(o.arm, 1.25 + P[0], 0, .15, -(1.25 + P[1]), 0, .15); o.headZ = P[0] * .3; o.headX = P[1] * .5;
+    const rec = (c.t || 0) >= 2;   // it will not move again: write its parts down this time
+    if (rec) REC = { P: [], m: [], c: [], x: c.x, y: c.y };
     bodyParts(B, c.look, o);
-    shadow(c.x, c.y, 30 * (c.big || 1), 44 * (c.big || 1), c.a);
+    shadow(c.x, c.y, 30 * bg, 44 * bg, c.a);
+    if (rec) { c.q3 = { P: REC.P, m: new Float32Array(REC.m), c: new Float32Array(REC.c), x: c.x, y: c.y }; REC = null; }
   }
   // a flying (or fallen) body part
   function drawGib3(o) {
@@ -267,10 +286,13 @@
       P.box(-L / 2 + 1, 14 + lift, -hw + 1, L * .12, 36 + lift, hw - 1, W, { nobot: true });            // the cargo box
       Tr.box(L * .12, 14 + lift, -hw * .86, L * .3, 24 + lift, hw * .86, '#2a3a4f', { nobot: true }); P.box(L * .12, 24 + lift, -hw * .86, L * .3, 26.5 + lift, hw * .86, W, { nobot: true });
     } else if (d.buggy) {
-      // an open frame: a roll cage, seats and a windscreen
-      const y0 = 14 + lift, y1 = y0 + (d.jeep ? 14 : 16);
-      for (const sx of [-L * .28, L * .05]) for (const sz of [-1, 1]) Tr.box(sx - 1, y0, sz * (hw - 2) - 1, sx + 1, y1, sz * (hw - 2) + 1, '#2a2d35');
-      Tr.box(-L * .28 - 1, y1 - 2, -hw + 1, L * .05 + 1, y1, hw - 1, '#2a2d35', { nobot: true }); Tr.box(-L * .24, y0, -hw * .7, -L * .06, y0 + 6, hw * .7, '#3a2e24');
+      // an open frame: a roll cage of bars (open on top, so you can be seen at the wheel), seats, a wheel and a windscreen
+      const y0 = 14 + lift, y1 = y0 + (d.jeep ? 20 : 21), x0 = -L * .28, x1 = L * .05, zc = hw - 2, DK = '#2a2d35';
+      for (const sx of [x0, x1]) for (const sz of [-1, 1]) Tr.box(sx - 1, y0, sz * zc - 1, sx + 1, y1, sz * zc + 1, DK);
+      for (const sz of [-1, 1]) Tr.box(x0 - 1, y1 - 2, sz * zc - 1, x1 + 1, y1, sz * zc + 1, DK, { nobot: true });   // the side rails
+      for (const sx of [x0, x1]) Tr.box(sx - 1, y1 - 2, -zc, sx + 1, y1, zc, DK, { nobot: true });                     // front and back hoops
+      Tr.box(-L * .24, y0, -hw * .7, -L * .06, y0 + 6, hw * .7, '#3a2e24'); Tr.box(-L * .25, y0, -hw * .7, -L * .21, y0 + 10, hw * .7, '#3a2e24');   // the bench and its back
+      Tr.geo(new THREE.BoxGeometry(1.4, 11, 1.4), M4(L * .03, y0 + 4.5, -hw * .35, 0, 0, .5), DK); Tr.geo(new THREE.CylinderGeometry(2.8, 2.8, .7, 14), M4(0, y0 + 9.5, -hw * .35, 0, 0, .8), '#16171c');   // the steering wheel
       Tr.box(L * .1, y0, -hw * .8, L * .13, y0 + 9, hw * .8, '#6f93b8');
     } else {
       const back = d.wagon ? -L * .46 : -L * .3;
@@ -332,6 +354,38 @@
     if (G !== G0) artVis(c, v, G0);
     X.scene.add(g); CV.vis.set(c, v); return v;
   }
+  /* ---------- you, at the wheel of an open car ---------- */
+  // The cars with no roof over the seat (or only a canopy on posts) show you sitting in them while you drive: the same
+  // body, outfit, skin and gear as on foot, smaller to fit the seat, hands on the wheel or the handlebar, legs forward
+  // under the dash. Closed cars hide you as before. Each: where the seat is in the car's own frame (x forward, y up,
+  // z across; y: the top of the seat), how big you are in it, where your hands go (the wheel's middle and half its
+  // width) and whether a hat fits (not under the tuk-tuk's canopy).
+  const SEATS = {
+    tuktuk: d => ({ x: 1.6, y: 16.5, z: 0, s: .44, w: [d.len / 2 - 14, 20, 0, 4.2], hat: false }),
+    tractor: d => ({ x: -d.len / 2 + 12, y: 19, z: 0, s: .64, w: [-4.6, 24.5, 0, 2.6] }),
+    roadster: d => ({ x: -d.len * .17, y: 15.5, z: -d.wid * .15, s: .62, w: [d.len * .02, 18.5, -d.wid * .15, 2.4] }),
+    buggy: d => ({ x: -d.len * .155, y: 20, z: -d.wid * .175, s: .5, w: [0, 23.5, -d.wid * .175, 2.4] }),
+  };
+  SEATS.jeep = SEATS.buggy;
+  const seatOf = c => { const f = SEATS[c.type]; if (!f) return null; const k = c.type; return CV.seat[k] || (CV.seat[k] = f(c.d)); };
+  const DO = { flash: 0, leg: [1.32, 1.32], arm: [[0, 0, 0], [0, 0, 0]], lean: -.08, headX: 0 };
+  function drawDriver3(c, v) {
+    const S0 = seatOf(c), pl = GS.pl; if (!S0) return;
+    const s = S0.s, oy = S0.y - 11.5 * s;   // the bottom of the hips on the seat
+    v.g.updateMatrix();   // the car as it is drawn this frame: where it is, its heading, its roll and pitch
+    mA.makeTranslation(S0.x, oy, S0.z); mA.scale(vB.set(s, s, s)); const B = BM.multiplyMatrices(v.g.matrix, mA);
+    // each arm reaches from its shoulder to its side of the wheel (in the body's own units)
+    const W = S0.w;
+    for (let i = 0; i < 2; i++) {
+      const sd = i ? 1 : -1, dx = (W[0] - S0.x) / s, dy = (W[1] - oy) / s - 27.5, dz = (W[2] + sd * W[3] - S0.z) / s - sd * 9, l = Math.hypot(dx, dy, dz) || 1;
+      const th = Math.acos(cl(-dy / l, -1, 1)), ph = Math.atan2(-dz / l, dx / l), A = DO.arm[i]; A[0] = 0; A[1] = ph; A[2] = th;
+    }
+    // the head leans a little into the turns
+    const da = v.pa === undefined ? 0 : angD(v.pa, c.a); v.pa = c.a; v.tr = (v.tr || 0) * .85 + da * 9;
+    DO.headX = cl(v.tr * .12, -.25, .25);
+    bodyParts(B, pl.look, DO);
+    if (I2) drawPlayerCos(S0.hat === false);
+  }
   function drawCars(fx, fy, R2) {
     CV.frame++;
     for (const c of GS.cars) {
@@ -348,6 +402,7 @@
       if ((X.night || 0) > .4 && (c.ai === 'player' || c.ai === 'police') && !c.dead) { const [hx, hy] = carFwd(c); mA.makeRotationY(-c.a); mA.scale(vB.set(170, 1, 70)); mA.setPosition(c.x + hx * (c.d.len / 2 + 80), .9, c.y + hy * (c.d.len / 2 + 80)); put(I.glow, mA, col('#fff3c0')); }
       if (c.fireT > 0) { burnFx(c.x + Math.cos(c.a) * c.d.len * .3, c.y + Math.sin(c.a) * c.d.len * .3, 1.6); burnFx(c.x, c.y, 1.3); }
       if (v.tg) artPlace(c, v);
+      if (c === GS.pl.car && !GS.pl.dead && !c.dead && SEATS[c.type]) drawDriver3(c, v);
     }
     let live = null;
     for (const [c, v] of CV.vis) if (v.seen !== CV.frame) {
@@ -553,8 +608,9 @@
     const V = GS.view, nearP = (p, m = 140) => p.x > V.x0 - m && p.x < V.x1 + m && p.y > V.y0 - m && p.y < V.y1 + m && Math.abs(p.x - fx) < R2 && Math.abs(p.y - fy) < R2;
     const pl = GS.pl; if (!pl.dead && !pl.car) drawPerson3(pl, pl.weapon);   // first: the x-ray reuses its slots
     for (const k in X.xr) X.xr[k].n = I[k].n;
-    for (const c of GS.corpses) if (nearP(c)) drawCorpse3(c);
+    // the living first, then the fallen: however many bodies lie about, a zombie is never left without its slots
     for (const p of GS.peds) if (!p.dead && nearP(p, 140 + 60 * bigOf(p))) drawPerson3(p, KINDS[p.kind].gun && p.aggro ? KINDS[p.kind].gun : null);
+    for (const c of GS.corpses) if (nearP(c)) drawCorpse3(c);
     for (const o of GS.gibs) if (nearP(o)) drawGib3(o);
     drawCars(fx, fy, R2 + 200); drawEffects3(fx, fy, R2); drawPickups3(fx, fy, R2); drawDecay3(fx, fy, R2, dt); drawMeta3(fx, fy, R2); drawSea3(fx, fy, R2);
     for (const p of city.props) if (p.mesh) { p.mesh.visible = !(p.dead && p.k === 'barrel'); if (p.k === 'pump' && p.dead && p.mesh.material !== p.deadMat) p.mesh.material = p.deadMat; }
