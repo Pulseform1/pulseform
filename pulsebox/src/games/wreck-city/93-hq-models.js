@@ -34,6 +34,7 @@
         w: lam(0xffffff, { vertexColors: true, transparent: true, opacity: .38, depthWrite: false, side: THREE.DoubleSide }),
         a: basic(0xffffff, { vertexColors: true, transparent: true, opacity: .6, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }),
         ds: toon(0xffffff, { vertexColors: true, side: THREE.DoubleSide }), d: lam(0xffffff, { vertexColors: true, transparent: true, opacity: .55, depthWrite: false }) };
+      MT.leaf = toon(0xffffff, { vertexColors: true }); MT.water = lam(0xffffff, { vertexColors: true, transparent: true, opacity: .78, depthWrite: false });
       MT.w.renderOrder = 2; GLOWM.push(MT.g); return MT;
     }
     const NAMED = new Map();
@@ -46,6 +47,7 @@
       else if (k === 'glass') m = lam(0xcfefff, { transparent: true, opacity: .35, depthWrite: false, side: THREE.DoubleSide });
       else if (k === 'chrome') m = new THREE.MeshPhongMaterial({ color: 0xc9d1da, specular: 0xffffff, shininess: 90 });
       else if (k === 'water') m = lam(0x3fb4e6, { transparent: true, opacity: .72, depthWrite: false });
+      else if (k === 'leaf') m = mats().leaf; else if (k === 'vcwater') m = mats().water;
       else if (k === 'vc') m = mats().b; else if (k === 'vcglow') m = mats().g; else if (k === 'vcglass') m = mats().w;
       else m = toon(kind);
       NAMED.set(kind, m); return m;
@@ -63,6 +65,24 @@
       m = glow ? basic(0xffffff, { map: tex(key), transparent: al, depthWrite: !al }) : toon(0xffffff, { map: tex(key), transparent: al, alphaTest: al ? .3 : 0 });
       if (glow) { m.color.setScalar(GLK); GLOWM.push(m); } if (d[4]) m.side = THREE.DoubleSide;
       TEXM.set(k2, m); return m;
+    }
+    // tiling textures for 'x:key' (lit, vertex colour tints them) and 'y:key' (glowing) streams: XT[key] = [w, h, draw(g, w, h), su, sv, alpha, ds, sd]
+    // (su, sv, sd: world units one repeat covers across, up, and in depth on top faces). UVs are projected from the final positions (planar by the face normal), so
+    // every piece using a key lines up with its neighbours: walls, floors and roads tile without seams.
+    const XT = {}, XTM = new Map();
+    function xtMat(s) {
+      let m = XTM.get(s); if (m) return m; const key = s.slice(2), d = XT[key] || [8, 8, g => { g.fillStyle = '#fff'; g.fillRect(0, 0, 8, 8); }, 40, 40], al = !!d[5];
+      let t = TEX.get('x:' + key); if (!t) { t = canvasTex(d[0], d[1], (g, w, h) => { g.save(); d[2](g, w, h); g.restore(); }, true); TEX.set('x:' + key, t); }
+      if (s[0] === 'y') { m = basic(0xffffff, { map: t, vertexColors: true, transparent: al, depthWrite: !al }); m.color.setScalar(GLK); GLOWM.push(m); }
+      else m = toon(0xffffff, { map: t, vertexColors: true, transparent: al, alphaTest: al ? .4 : 0 });
+      if (d[6]) m.side = THREE.DoubleSide; XTM.set(s, m); return m;
+    }
+    function xtUV(geo, key) {
+      const d = XT[key] || [0, 0, 0, 40, 40], su = d[3], sv = d[4], sd = d[7] || su, P = geo.attributes.position, N = geo.attributes.normal, U = geo.attributes.uv;
+      for (let i = 0; i < P.count; i++) {
+        const x = P.getX(i), y = P.getY(i), z = P.getZ(i), nx = Math.abs(N.getX(i)), ny = Math.abs(N.getY(i)), nz = Math.abs(N.getZ(i));
+        if (ny >= nx && ny >= nz) U.setXY(i, x / su + .5, -z / sd + .5); else if (nx >= nz) U.setXY(i, (N.getX(i) > 0 ? -z : z) / su + .5, y / sv); else U.setXY(i, (N.getZ(i) > 0 ? x : -x) / su + .5, y / sv);
+      }
     }
     /* ---------- cached unit shapes ---------- */
     const GEO = new Map();
@@ -88,9 +108,17 @@
     const imp3 = (a, b, c) => { const s = [Math.abs(a), Math.abs(b), Math.abs(c)].sort((p, q) => q - p); return s[0] * s[1] + .01; };
     const nt = g => g.attributes.position.count / 3;
 
+    // a colour variant for a model drawn in fixed colours: the colour covering the most area becomes the variant colour
+    function tintMain(gb, hex) {
+      const A = new Map(), p = gb.p, c = gb.c;
+      for (let i = 0; i < p.length; i += 9) { const k = c[i] + ',' + c[i + 1] + ',' + c[i + 2], ux = p[i + 3] - p[i], uy = p[i + 4] - p[i + 1], uz = p[i + 5] - p[i + 2], vx = p[i + 6] - p[i], vy = p[i + 7] - p[i + 1], vz = p[i + 8] - p[i + 2];
+        A.set(k, (A.get(k) || 0) + Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx)); }
+      let best = null, ba = -1; for (const [k, a] of A) if (a > ba) { ba = a; best = k; } if (!best) return; const t = col(hex);
+      for (let i = 0; i < c.length; i += 3) if (c[i] + ',' + c[i + 1] + ',' + c[i + 2] === best) { c[i] = t.r; c[i + 1] = t.g; c[i + 2] = t.b; }
+    }
     /* ---------- the model builder: pieces are recorded, then merged per part and material ---------- */
     class HB {
-      constructor(lod) { this.lod = lod || 0; this.it = []; this.pt = ''; this.pv = { '': [0, 0, 0] }; this.anim = null; this.ud = {}; }
+      constructor(lod) { this.lod = lod || 0; this.it = []; this.pt = ''; this.pv = { '': [0, 0, 0] }; this.anim = null; this.ud = {}; this.bud = BUD1; this.tint = null; }
       p(n, pv) { if (n && !this.pv[n]) this.pv[n] = pv || [0, 0, 0]; this.pt = n || ''; return this; }
       add(o, tris, imp, f) { this.it.push({ pt: this.pt, s: (o && o.s) || 'b', d: o && o.d, tris, imp: o && o.k ? 1e8 : o && o.imp || imp, f }); return this; }
       // a box standing on y (centre x, z); o.rx/ry/rz turn it about its centre; o.top colours the top; o.nb no bottom
@@ -165,7 +193,7 @@
         let its = this.it;
         if (this.lod) {
           its = its.filter(i => !i.d); let tot = its.reduce((a, i) => a + i.tris, 0);
-          if (tot > BUD1) { const keep = new Set(); let n = 0; for (const i of [...its].sort((a, b) => b.imp - a.imp)) if (n + i.tris <= BUD1) { keep.add(i); n += i.tris; } its = its.filter(i => keep.has(i)); }
+          if (tot > this.bud) { const keep = new Set(); let n = 0; for (const i of [...its].sort((a, b) => b.imp - a.imp)) if (n + i.tris <= this.bud) { keep.add(i); n += i.tris; } its = its.filter(i => keep.has(i)); }
         }
         const by = new Map(); for (const n in this.pv) by.set(n, new Map());
         for (const i of its) { const sm = by.get(i.pt); let gb = sm.get(i.s); if (!gb) sm.set(i.s, gb = new GB()); i.f(gb); }
@@ -173,11 +201,12 @@
         for (const [name, sm] of by) {
           const P = { name, pv: this.pv[name], meshes: [] };
           for (const [s, gb] of sm) {
-            if (!gb.p.length) continue; const geo = gb.build(); let mat, glow = false;
+            if (!gb.p.length) continue; if (this.tint && s === 'b') tintMain(gb, this.tint); const geo = gb.build(); let mat, glow = false; const [s0, tag] = s.split('|');
             if (this.rust && !s.startsWith('t:')) { const ca = geo.attributes.color, a = ca.array, dead = s === 'g' || s === 'a'; for (let v = 0; v < ca.count; v++) { const n = ((v / 3 | 0) * 2654435761 >>> 0) % 100 / 100, k = dead ? .3 : .5 + n * .25; a[v * 3] = a[v * 3] * (1 - k) + .48 * k; a[v * 3 + 1] = a[v * 3 + 1] * (1 - k) + .3 * k; a[v * 3 + 2] = a[v * 3 + 2] * (1 - k) + .18 * k; } }
-            if (s.startsWith('t:')) { glow = s.endsWith('!'); mat = texMat(glow ? s.slice(2, -1) : s.slice(2), glow); }
-            else { mat = M[s] || M.b; glow = s === 'g' || s === 'a'; }
-            P.meshes.push({ geo, mat, glow, s }); out.tris += gb.p.length / 9; out.calls++;
+            if (s0.startsWith('t:')) { glow = s0.endsWith('!'); mat = texMat(glow ? s0.slice(2, -1) : s0.slice(2), glow); }
+            else if (s0[1] === ':' && (s0[0] === 'x' || s0[0] === 'y')) { xtUV(geo, s0.slice(2)); mat = xtMat(s0); glow = s0[0] === 'y'; }
+            else { mat = M[s0] || M.b; glow = s0 === 'g' || s0 === 'a'; }
+            P.meshes.push({ geo, mat, glow, s: s0, tag }); out.tris += gb.p.length / 9; out.calls++;
           }
           out.parts.push(P);
         }
@@ -186,14 +215,16 @@
     }
     // a fresh object tree from a cached template (geometry and materials shared)
     function inst(T, id) {
-      const g = new THREE.Group(), P = {}, glow = [], ph = Math.random() * 20;
+      const g = new THREE.Group(), P = {}, glow = [], ph = Math.random() * 20, tg = { leaf: [], snow: [], water: [] };
       for (const pt of T.parts) {
-        let pg = g; if (pt.name) { pg = new THREE.Group(); pg.position.fromArray(pt.pv); pg.userData.p0 = pt.pv; g.add(pg); P[pt.name] = pg; }
-        for (const m of pt.meshes) { const me = new THREE.Mesh(m.geo, m.mat); if (m.s === 'w' || m.s === 'a' || m.mat.transparent) me.renderOrder = 2; pg.add(me); if (m.glow) glow.push(me); }
+        let pg = g; if (pt.name) { pg = new THREE.Group(); pg.name = pt.name; pg.position.fromArray(pt.pv); pg.userData.p0 = pt.pv; g.add(pg); P[pt.name] = pg; }
+        for (const m of pt.meshes) { const me = new THREE.Mesh(m.geo, m.mat); if (m.s === 'w' || m.s === 'a' || m.mat.transparent) me.renderOrder = 2; pg.add(me); if (m.glow) glow.push(me); if (m.tag) (tg[m.tag] || (tg[m.tag] = [])).push(me); }
       }
       const ud = T.ud || {};
-      g.userData = { id, glow, spin: (ud.spin || []).map(n => P[n]).filter(Boolean), anim: T.anim ? t => T.anim(P, t + ph) : null, parts: P, tris: T.tris, calls: T.calls,
-        spots: ud.spots || [], ceil: ud.ceil || 0 };
+      g.userData = { id, glow, spin: (ud.spin || []).map(n => P[n]).filter(Boolean), anim: T.anim ? (t, o) => T.anim(P, t + ph, o) : null, parts: P, tris: T.tris, calls: T.calls,
+        spots: ud.spots || [], ceil: ud.ceil || 0, leaf: tg.leaf, snow: tg.snow, water: tg.water };
+      for (const k of ['light', 'door', 'carSlots', 'muzzle', 'sz']) if (ud[k] !== undefined) g.userData[k] = ud[k];
+      if (ud.head && P[ud.head]) g.userData.head = P[ud.head];
       if (ud.ctl) Object.assign(g.userData, ud.ctl(P));
       return g;
     }
@@ -1624,23 +1655,41 @@
     /* ---------- the public side ---------- */
     const CACHE = new Map();
     const getT = (key, make) => { let T = CACHE.get(key); if (!T) { T = make(); CACHE.set(key, T); } return T; };
-    function furnT(id, lod) {
-      return getT('f:' + id + ':' + lod, () => {
-        const f = HQ_FBY[id], h = new HB(lod); if (!f) { h.b(0, 0, 0, 16, 16, 16, '#ff00ff'); return h.build(); }
+    function furnT(id, lod, tint) {
+      return getT('f:' + id + ':' + lod + (tint || ''), () => {
+        const f = HQ_FBY[id], h = new HB(lod); h.tint = tint || null; if (!f) { h.b(0, 0, 0, 16, 16, 16, '#ff00ff'); return h.build(); }
         h.W = f.w * C; h.D = f.d * C; h.f = f; (FM[id] || (q => q.b(0, 0, 0, h.W - 2, Math.max(1, f.h) * C * .8, h.D - 2, '#8f98a6')))(h);
         if (f.r >= 3 && !lod) sparkle(h, f); return h.build();
       });
     }
     function hqModelGeo(id, lod) { return furnT(id, lod ? 1 : 0); }
-    function hqModel(id, lod) { return inst(furnT(id, lod ? 1 : 0), id); }
+    // THE entry point for every catalog id: buildings (93c), pieces (93b), then the old furniture; anything else is a neutral crate.
+    const itemOf = id => (typeof hqItem === 'function' && hqItem(id)) || (typeof HQ_ITEMS_NEW !== 'undefined' && (ITN || (ITN = new Map(HQ_ITEMS_NEW.map(i => [i.id, i])))).get(id)) || HQ_FBY[id] || null;
+    let ITN = null;
+    function crateT(id, lod) {
+      const it = itemOf(id) || {}, W = Math.max(.4, it.w || 1) * C, D = Math.max(.4, it.d || 1) * C, H = Math.max(.2, Math.min(it.h || 1, 3)) * C;
+      return getT('crate:' + W + ',' + D + ',' + H + ':' + lod, () => { const h = new HB(lod), w = '#a7794a', s = Math.min(W, D, H); h.bud = 40;
+        h.b(0, 0, 0, W - 1, H - 1, D - 1, shd(w, -.15), { top: w }); for (const k of [-1, 1]) { h.b(0, H * .06, k * (D / 2 - .7), W - .4, s * .14, .6, w); h.b(0, H * .8, k * (D / 2 - .7), W - .4, s * .14, .6, w); h.b(k * (W / 2 - .7), H * .06, 0, .6, s * .14, D - 1.6, w, { d: 1 }); h.b(k * (W / 2 - .7), H * .8, 0, .6, s * .14, D - 1.6, w, { d: 1 }); }
+        return h.build(); });
+    }
+    function hqModel(id, lod, c) {
+      lod = lod ? 1 : 0; c = c | 0; let g = null;
+      try {
+        if (typeof hqBuildingModel === 'function') g = hqBuildingModel(id, lod, c);
+        if (!g && typeof hqPieceModel === 'function') g = hqPieceModel(id, lod, c);
+        if (!g && HQ_FBY[id]) { const it = itemOf(id), cols = it && it.cols; g = inst(furnT(id, lod, c > 0 && cols && cols[c] ? cols[c] : null), id); }
+      } catch (e) { g = null; if (/hqtest/.test(location.search)) console.warn('hqModel', id, e); }
+      return g && g.isObject3D ? g : inst(crateT(id, lod), id);
+    }
     function hqTrophyModel(kind, tier) { const k = (TFIG[kind] ? kind : 'cup'), t = cl(tier | 0, 0, 3); return inst(getT('t:' + k + t, () => trophyT(k, t)), 'trophy:' + k); }
     function simpleT(key, f) { return getT(key, () => { const h = new HB(0); f(h); return h.build(); }); }
     function hqProp(kind) { const f = PROPS[kind] || PROPS.crate; return inst(simpleT('p:' + kind, f), 'prop:' + kind); }
     function hqMatModel(id) { const f = MATS3[id] || MATS3.scrap; return inst(simpleT('m:' + id, f), 'mat:' + id); }
     const RUSTK = ['telescope', 'turntable', 'car_lift', 'paint_station', 'radio_mast', 'planter', 'pool_water', 'court', 'elevator', 'server_rack', 'vault_door', 'plinth', 'storage_rack'];
     function hqFixture(kind, opt) { opt = opt || {}; const f = FIX[kind]; if (!f) return new THREE.Group(); return inst(simpleT('x:' + kind + JSON.stringify(opt), h => { if (opt.broken && RUSTK.includes(kind)) h.rust = 1; f(h, opt); }), 'fix:' + kind); }
-    return { hqModel, hqModelGeo, hqTrophyModel, hqPerson, hqProp, hqMatModel, hqFixture, hqMat, hqGlow, info: id => HQ_FBY[id], ids: () => HQ_FURN.map(f => f.id), has: id => !!FM[id], fixtures: Object.keys(FIX), props: Object.keys(PROPS), mats: Object.keys(MATS3), trophies: Object.keys(TFIG), anims: ANIMS };
+    const kit = { HB, inst, getT, K, shd, sr, XT, DRAW, mats, hqMat, tex, C, PI, P2, T2, fnt, neonT, neonP, itemOf, cg, put, mk };
+    return { kit, hqModel, hqModelGeo, hqTrophyModel, hqPerson, hqProp, hqMatModel, hqFixture, hqMat, hqGlow, info: id => HQ_FBY[id], ids: () => HQ_FURN.map(f => f.id), has: id => !!FM[id], fixtures: Object.keys(FIX), props: Object.keys(PROPS), mats: Object.keys(MATS3), trophies: Object.keys(TFIG), anims: ANIMS };
   })();
-  const hqModel = (id, lod) => HQM3.hqModel(id, lod), hqModelGeo = (id, lod) => HQM3.hqModelGeo(id, lod), hqTrophyModel = (k, t) => HQM3.hqTrophyModel(k, t), hqPerson = look => HQM3.hqPerson(look);
+  const hqModel = (id, lod = 0, c = 0) => HQM3.hqModel(id, lod, c), hqModelGeo = (id, lod) => HQM3.hqModelGeo(id, lod), hqTrophyModel = (k, t) => HQM3.hqTrophyModel(k, t), hqPerson = look => HQM3.hqPerson(look);
   const hqProp = k => HQM3.hqProp(k), hqMatModel = id => HQM3.hqMatModel(id), hqFixture = (k, o) => HQM3.hqFixture(k, o), hqMat = k => HQM3.hqMat(k), hqGlow = k => HQM3.hqGlow(k);
   if (/hqtest/.test(location.search)) window.HQMODELS = HQM3;
