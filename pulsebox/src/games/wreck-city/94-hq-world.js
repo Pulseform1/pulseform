@@ -115,15 +115,16 @@
   // the season's look of a part's colour: leaves by season (null = hidden: bare winter trees), snow on roofs
   function hqwSeaCol(p, id, out) {
     out.copy(p.mat.color || HQW_C[1].set(0xffffff)); const sea = HQW.sea;
-    if (p.leaf) {
-      if (sea.b === 'winter') { if (!HQW_EVER.has(id)) return null; out.lerp(HQW_C[1].set('#eef4f8'), .35); }
-      else if (sea.b === 'fall' && id !== 'tree_cherry' && !HQW_EVER.has(id)) out.set(['#d8702a', '#c8402a', '#e0a030', '#b85a2a'][hqwHash(id.length * 7, id.charCodeAt(id.length - 1)) * 4 | 0]);
-      else if (sea.b === 'spring' && id !== 'tree_cherry') out.lerp(HQW_C[1].set('#8fd06a'), .25);
-      else if (sea.b === 'summer') out.multiplyScalar(1.04);
-    }
+    if (p.leaf && sea.b === 'winter' && !HQW_EVER.has(id)) return null;   // bare winter trees (the shared leaf material is tinted in hqwLeafTint)
     if (p.snow && sea.b === 'winter') out.lerp(HQW_C[1].set('#f2f6fa'), .85);
     if (sea.b === 'winter' && !p.glow && !p.leaf && !p.snow) out.lerp(HQW_C[1].set('#dfe8f2'), .06);   // a little frost
     return out;
+  }
+  // the shared foliage material (hqMat('leaf'), MODELS-A) takes the season's colour once
+  function hqwLeafTint() {
+    if (typeof hqMat !== 'function') return; let m = null; try { m = hqMat('leaf'); } catch (e) {} if (!m || !m.color) return;
+    if (!HQW.leaf0) HQW.leaf0 = m.color.clone(); const b = HQW.sea.b; m.color.copy(HQW.leaf0);
+    if (b === 'fall') m.color.set('#d8742e'); else if (b === 'spring') m.color.lerp(HQW_C[1].set('#a8e07a'), .3); else if (b === 'winter') m.color.lerp(HQW_C[1].set('#e6eef4'), .3); else m.color.multiplyScalar(1.04);
   }
   // a material for an instanced part with the season and the glow applied (cached per source material)
   function hqwPartMat(p, id) {
@@ -643,7 +644,7 @@
   }
   function hqwSeaCheck(force) {
     if (!force && (HQW.seaT = (HQW.seaT || 0) - 1) > 0) return; HQW.seaT = 300;
-    const s = hqwSea(), k = s.b + s.f; if (k === HQW.seaK && !force) return; HQW.sea = s;
+    const s = hqwSea(), k = s.b + s.f; if (k === HQW.seaK && !force) return; HQW.sea = s; hqwLeafTint();
     if (k !== HQW.seaK) { HQW.seaK = k; if (HQW.on) { hqwRebake(); hqwLandBuild(); HQW.ver++; HQW.lkey = ''; } }
   }
 
@@ -674,13 +675,17 @@
     const ppl = near && typeof hqLifePeople === 'function' ? hqwCall(hqLifePeople) || [] : null;
     for (const L of HQW.live.values()) {
       const C = HQW.ch.get(L.ck), on = !!(C && C.vis && C.near) && (L.o.y | 0) <= story && !HQW.pop.has(L.u); L.g.visible = on; if (!on) continue;
-      const ud = L.ud; if (ud.anim) try { ud.anim(t, L.g); } catch (e) { ud.anim = null; }
-      if (L.head && !ud.anim && !(L.head.userData.hold > t)) L.head.rotation.y = Math.sin(t * .6 + L.ph) * .9;
-      if (L.door) {
+      // doors, gates and garage doors open for the avatar and residents. 93b models: userData.open(k) and anim(t, { open });
+      // 93c gates: userData.open = 0/1 and anim(t, g) eases it; anything else: the 'door' child swings or slides here
+      const ud = L.ud;
+      if (L.door || ud.door) {
         if (ppl) { const p = L.g.position; let o = Math.hypot(hqAvatar.x - p.x, hqAvatar.z - p.z) < 46; for (let i = 0; !o && i < ppl.length; i++) { const q = ppl[i]; o = !q.inside && Math.hypot(q.x - p.x, q.z - p.z) < 42; } L.want = o ? 1 : 0; }
-        L.open = lp(L.open, L.want || 0, Math.min(1, dt * 5)); const D = L.door, k = L.open;
-        if (L.kind === 'slide') { D.position.y = L.d0.p.y + k * (HQW_SH * .78); D.scale.y = 1 - k * .5; } else D.rotation.y = L.d0.r + k * 1.5;
+        L.g.open = L.want || 0; if (typeof ud.open !== 'function') ud.open = L.g.open;
+        if (!ud.anim && L.door) { L.open = lp(L.open, L.want || 0, Math.min(1, dt * 5)); const D = L.door, k = L.open;
+          if (L.kind === 'slide') { D.position.y = L.d0.p.y + k * (HQW_SH * .78); D.scale.y = 1 - k * .5; } else D.rotation.y = L.d0.r + k * 1.5; }
       }
+      if (ud.anim) try { ud.anim(t, L.g); } catch (e) { console.error(e); ud.anim = null; }
+      if (ud.spin) for (const q of ud.spin) q.rotation.y += dt * 1.6;
     }
   }
 
@@ -739,7 +744,7 @@
         HQW.cachePools = HQW.caches.map(c => ({ x: c.x * HQC, z: c.z * HQC, y: 1.4, s: 70, col: '#ff3048', k: 'cache' }));
       }
     }
-    for (const c of HQW.caches || []) { c.g.position.set(c.x * HQC, 8 + Math.sin(HQW.t * 2.4 + c.x) * 3, c.z * HQC); c.g.rotation.y = HQW.t * 1.8; c.g.visible = !c.got; }
+    for (const c of HQW.caches || []) { const an = c.g.userData.anim; c.g.visible = !c.got; if (an) { c.g.position.set(c.x * HQC, 0, c.z * HQC); try { an(HQW.t, c.g); } catch (e) {} } else { c.g.position.set(c.x * HQC, 8 + Math.sin(HQW.t * 2.4 + c.x) * 3, c.z * HQC); c.g.rotation.y = HQW.t * 1.8; } }
   }
   // what is just in front of the avatar: something to use (LIFE's hqUseLabel) or a resident to talk to
   function hqwNearCheck() {

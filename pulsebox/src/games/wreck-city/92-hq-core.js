@@ -412,7 +412,7 @@
   const hqTitleNames = s => s && hqO(s.hq) && Array.isArray(s.hq.titles) ? s.hq.titles.map(hqTitleName).filter(Boolean) : [];
 
   /* ---------- HQ missions and achievements ---------- */
-  const HQ_EVS = new Set(['place', 'buy', 'move', 'store', 'expand', 'visit', 'driveout', 'photo', 'name', 'recolor', 'harvest', 'hoops', 'arcade', 'pool', 'wave', 'collect', 'cache', 'rescue', 'talk', 'use']);
+  const HQ_EVS = new Set(['place', 'buy', 'move', 'store', 'expand', 'visit', 'driveout', 'photo', 'name', 'recolor', 'harvest', 'hoops', 'arcade', 'pool', 'wave', 'collect', 'cache', 'rescue', 'talk', 'use', 'repel']);
   for (const m of HQ_MIS) if (typeof m.val === 'string') HQ_EVS.add(m.val);
   // counts an event (city events come in through 72-meta.js track(); only the ones a mission counts are kept)
   function hqTrack(ev, n = 1, extra) {
