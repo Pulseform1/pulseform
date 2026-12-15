@@ -297,7 +297,7 @@ export async function makeShots(renderer, tl) {
       G.focus(base, 16); const b = PR.boings[0]; b.visible = true; b.position.copy(bc); const sq = lt > bo ? Math.sin(clamp((lt - bo) / 0.35) * Math.PI) * 0.25 : 0; b.scale.set(0.38 * (1 + sq), 0.38 * (1 - sq), 0.38);
       PR.balloons.forEach((bl, i) => { if (i > 2) return; bl.visible = true; bl.position.copy(base.clone().add(V(-1.4 + i * 1.5, 1.4 + i * 0.35 + Math.sin(lt * 1.1 + i) * 0.1, -2.5 - i))); bl.scale.setScalar(0.6); });
       for (let i = 0; i < 5; i++) putCoin(i, base.clone().add(V(-1.2 + i * 0.45, -1.6 + i * 0.35, 0)), lt, p.x < base.x - 1.2 + i * 0.45, 0.35);
-      const k = ease(clamp(lt / D)); aimC(cam, base.clone().add(V(lerp(-0.4, 0.4, k), lerp(-0.6, 0.2, k), 6.5)), base.clone().add(V(0.2, lerp(-0.6, 0.3, k), 0)), 46); cam.updateMatrixWorld(); G.frame(cam);
+      const k = ease(clamp(lt / D)); aimC(cam, base.clone().add(V(lerp(-0.2, 0.9, k), lerp(-0.6, 0.2, k), 6.5)), base.clone().add(V(lerp(0.1, 0.9, k), lerp(-0.6, 0.4, k), 0)), 46); cam.updateMatrixWorld(); G.frame(cam);
       NUG(p, a, { ...gearMid, expr: lt > bo ? "happy" : "awe", fire: lt < bo ? 0 : 0, tuck: 1, flap: lt > bo ? 0.6 : 0 });
       zone("NEW PLACE!", "Cloud Land", lt - 0.05); pop("BOING!", "#ff9ad5", lt - bo, W * 0.5, H * 0.62, 150, 1.0);
       meter(m, 1);
@@ -311,7 +311,7 @@ export async function makeShots(renderer, tl) {
       const k = ease(clamp(lt / D)); aimC(cam, p.clone().add(V(lerp(0.2, 0.4, k), lerp(-0.3, 0.0, k), lerp(5.6, 4.6, k))), p.clone().add(V(-0.2, 0.25, 0)), 46); hand(cam, 0.02, lt); cam.updateMatrixWorld(); G.frame(cam);
       const th = wordAt(sh, "s10", /^then/i, 0.55);
       NUG(p, 0.08 + Math.sin(lt * 1.3) * 0.04, { ...gearMid, expr: lt > bw - 0.1 ? "shock" : "happy", tuck: 1 });
-      const bd = PR.birds[0], bu = clamp((lt - th) / (D - th + 0.05)); bd.visible = lt > th - 0.2; bd.position.copy(p.clone().add(V(lerp(2.4, 0.85, bu), lerp(1.3, 0.35, bu), 0.2))); bd.rotation.y = Math.PI; bd.scale.setScalar(0.5);
+      const bd = PR.birds[0], bu = clamp((lt - th) / Math.max(0.3, bw - th + 0.25)); bd.visible = lt > th - 0.2; bd.position.copy(p.clone().add(V(lerp(2.0, 0.62, bu), lerp(1.2, 0.4, bu), 0.2))); bd.rotation.y = Math.PI; bd.scale.setScalar(0.5);
       zone("NEW PLACE!", "Sunset Sky", lt - 0.05, H * 0.225, Math.min(2.2, th - 0.1));
       if (lt > bw - 0.1) label(bd.position.clone().add(V(0, 0.8, 0)), "!", (lt - bw) / 0.3, "#ff7a6a", 120);
       meter(m, 1);
@@ -356,7 +356,7 @@ export async function makeShots(renderer, tl) {
       N.scene.updateMatrixWorld();
       if (lt < cut) { const k = ease(clamp(lt / cut)); N.chair.children[2].visible = false; aimC(cam, V(lerp(1.8, 1.6, k), lerp(1.6, 1.5, k), lerp(2.4, 2.15, k)), V(-0.12, 0.92, -0.3), 46); cam.updateMatrixWorld();
         kit.P(kid, { pos: kp, sit: 0.42, dir: 1, expr: "determined", look: [0, 0.1], armA: [0.9, 0.9], armB: [0.9, 0.9] }); handM.visible = false; }
-      else { const l = lt - cut, k = ease(clamp(l / (D - cut))), sp = N.space.getWorldPosition(V(0, 0, 0)); aimC(cam, sp.clone().add(V(lerp(0.3, 0.26, k), lerp(0.42, 0.38, k), lerp(0.55, 0.5, k))), sp.clone().add(V(0, 0.02, -0.03)), 38); cam.updateMatrixWorld();
+      else { const l = lt - cut, k = ease(clamp(l / (D - cut))), sp = N.space.getWorldPosition(V(0, 0, 0)); aimC(cam, sp.clone().add(V(lerp(0.17, 0.15, k), lerp(0.4, 0.37, k), lerp(0.46, 0.42, k))), sp.clone().add(V(0, 0.0, -0.05)), 38); cam.updateMatrixWorld();
         const press = sm(0.1, 0.3, l); drawHand(press); handM.visible = true; handM.position.copy(sp.clone().add(V(-0.02, 0.03 - press * 0.012, 0.075))); handM.rotation.set(-Math.PI / 2 + 0.25, 0, Math.PI); N.space.position.y = 0.022 - press * 0.012;
         label(sp.clone().add(V(0, 0.15, 0)), "HOLD SPACE", (l - 0.25) / 0.4, "#ffd23f", 86, 0, -260); }
       return R0();

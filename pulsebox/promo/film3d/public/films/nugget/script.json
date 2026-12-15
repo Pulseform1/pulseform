@@ -38,7 +38,7 @@
    "who": "N",
    "text": "Outer space.",
    "shot": "hook",
-   "cap": "Space.",
+   "cap": "Outer space.",
    "gap": 0.35,
    "mood": "",
    "prompt": "",
@@ -138,7 +138,7 @@
    "who": "N",
    "text": "First... Cloud Land.",
    "shot": "clouds",
-   "cap": "Cloud Land.",
+   "cap": "First... Cloud Land.",
    "gap": 0.2,
    "mood": "",
    "prompt": "",
@@ -205,7 +205,7 @@
    "who": "N",
    "text": "she reached space.",
    "shot": "space",
-   "cap": "Space.",
+   "cap": "she reached space.",
    "gap": 0.5,
    "mood": "",
    "prompt": "",
@@ -256,5 +256,8 @@
    "prompt": "",
    "dur": 3.36
   }
- ]
+ ],
+ "master": {
+  "limit": -2
+ }
 }
