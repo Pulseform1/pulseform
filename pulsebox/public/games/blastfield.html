@@ -876,8 +876,8 @@ const GAME = {
     ashell: { sp: 72, g: 12, r: 4.6, life: 14 }, flak: { sp: 120, g: 2, r: 1.5, life: 2.4, burst: 1, prox: 6 },
   };
   // every vehicle type: b is the family it drives like; sc sizes the model, spd its speed, dm its weapons, ms its weight
-  const VEH = { tank: { n: 'Battle Tank', b: 'tank', hp: 600, cam: 9, ch: 3.4 }, ltank: { n: 'Light Tank', b: 'tank', hp: 420, ar: .45, cam: 8, ch: 3, sc: .8, spd: 1.5, dm: .7, cd: 1.1, ms: .7 },
-    htank: { n: 'Heavy Tank', b: 'tank', hp: 1000, ar: 1.7, cam: 11, ch: 4, sc: 1.25, spd: .65, dm: 1.5, cd: 2.8, ms: 1.6 },
+  const VEH = { tank: { n: 'Battle Tank', b: 'tank', hp: 480, cam: 9, ch: 3.4 }, ltank: { n: 'Light Tank', b: 'tank', hp: 340, ar: .45, cam: 8, ch: 3, sc: .8, spd: 1.5, dm: .7, cd: 1.1, ms: .7 },
+    htank: { n: 'Heavy Tank', b: 'tank', hp: 800, ar: 1.7, cam: 11, ch: 4, sc: 1.25, spd: .65, dm: 1.5, cd: 2.8, ms: 1.6 },
     heli: { n: 'Attack Helicopter', b: 'heli', hp: 340, cam: 12, ch: 3.2, eng: [[0, 2.55, .2]] }, sheli: { n: 'Scout Helicopter', b: 'heli', hp: 210, cam: 10, ch: 2.8, sc: .78, spd: 1.4, dm: .7, ms: .6, eng: [[0, 2.15, .5]] },
     hheli: { n: 'Heavy Lifter', b: 'heli', hp: 700, ar: 1.5, cam: 16, ch: 4.2, sc: 1.35, spd: .75, dm: 1.3, ms: 2, twin: 1, eng: [[0, 2.7, -2.5], [0, 2.8, 3.9]] },
     jet: { n: 'Fighter Jet', b: 'jet', hp: 260, cam: 13, ch: 3, eng: [[0, 1.05, 4.2]] }, ijet: { n: 'Interceptor', b: 'jet', hp: 200, cam: 12, ch: 2.8, sc: .9, spd: 1.3, dm: .85, ms: .8, eng: [[0, 1.05, 4.2]] },
@@ -885,9 +885,9 @@ const GAME = {
     ajet: { n: 'Ground Attack Jet', b: 'jet', hp: 480, ar: 1.3, cam: 15, ch: 3.4, sc: 1.1, spd: .82, dm: 1.2, ms: 1.6, agi: .9, eng: [[-1.05, 1.95, 3.0], [1.05, 1.95, 3.0]] },
     prop: { n: 'Prop Fighter', b: 'jet', hp: 170, cam: 11, ch: 2.6, spd: .72, dm: .8, ms: .6, agi: 1.15, eng: [[0, 1.2, -3.2]] },
     airliner: { n: 'Airliner', b: 'jet', hp: 1100, ar: .5, cam: 36, ch: 7, spd: .68, ms: 7, agi: .42, rb: [13, .6, 6, 15.5], civ: 1, td: 62, th: 3, eng: [[-5.2, .75, -2.4], [5.2, .75, -2.4]] },
-    atank: { n: 'Artillery Tank', b: 'tank', hp: 520, ar: .8, cam: 10, ch: 3.6, spd: .8, dm: 1.25, cd: 3.4, ms: 1.2, gun: 'art', el: 1.15, bl: 5.4 },
-    ftank: { n: 'Flak Tank', b: 'tank', hp: 470, ar: .7, cam: 9, ch: 3.3, spd: 1.1, ms: .9, gun: 'flak', el: 1.35, bl: 2.7 },
-    rtank: { n: 'Rocket Tank', b: 'tank', hp: 500, ar: .7, cam: 10, ch: 3.4, spd: .95, ms: 1, gun: 'mlrs', el: .95, bl: 1.4 },
+    atank: { n: 'Artillery Tank', b: 'tank', hp: 420, ar: .8, cam: 10, ch: 3.6, spd: .8, dm: 1.25, cd: 3.4, ms: 1.2, gun: 'art', el: 1.15, bl: 5.4 },
+    ftank: { n: 'Flak Tank', b: 'tank', hp: 380, ar: .7, cam: 9, ch: 3.3, spd: 1.1, ms: .9, gun: 'flak', el: 1.35, bl: 2.7 },
+    rtank: { n: 'Rocket Tank', b: 'tank', hp: 400, ar: .7, cam: 10, ch: 3.4, spd: .95, ms: 1, gun: 'mlrs', el: .95, bl: 1.4 },
     car: { n: 'Hatchback', b: 'car', hp: 200, rb: [.95, .56, 1.55, 2.0], cam: 7, ch: 2.2, spd: 1.2, ms: .5 }, truck: { n: 'Pickup Truck', b: 'car', hp: 320, rb: [1.05, .56, 1.95, 2.55], ar: 1.5, cam: 8, ch: 2.6, ms: .8 },
     armor: { n: 'Armoured Truck', b: 'car', hp: 650, rb: [1.2, .56, 2.45, 2.65], ar: 9, cam: 9, ch: 3.3, spd: .8, ms: 1.7, gun: 1 }, boat: { n: 'Attack Boat', b: 'boat', hp: 360, cam: 10, ch: 3.2 }, yacht: { n: 'Motor Yacht', b: 'boat', hp: 320, cam: 15, ch: 4.2, spd: 1.15, ms: 1.8, rb: [2.2, .3, 4.2, 7.3], civ: 1, bow: 6.6, td: 26, th: 2 } };
   const vc = v => VEH[v.vt] || VEH[v.k], vq = (v, f, d) => { const c = vc(v); return c[f] !== undefined ? c[f] : d; };
@@ -912,7 +912,7 @@ const GAME = {
     const t1 = G.prof ? performance.now() : 0; FX.edit(e, out, pid); if (G.prof) { const t2 = performance.now(), P = G.prof; P.n++; P.ap = Math.max(P.ap, t1 - t0); P.fx = Math.max(P.fx, t2 - t1); P.apT += t1 - t0; P.fxT += t2 - t1; }
     if (out.n) { G.blocks[pid] = (G.blocks[pid] || 0) + out.n;
       if (pid === myId) { const S = G.stat; S.n += out.n; S.cash += out.val / 10; if (out.n > S.big) S.big = out.n; if (out.fall > S.fall) S.fall = out.fall; G.combo = G.comboT > 0 ? Math.min(40, G.combo + 1) : 1; G.comboT = 3; G.score += Math.round(out.n * (1 + (G.combo - 1) * .1)); } }
-    if (e[0] === 's' && FX.vehCarve) for (const u of G.vehs) if (Math.hypot(u.x - e[1], u.y + 1 - e[2], u.z - e[3]) < e[4] + 3) { FX.vehCarve(u, e[1], e[2], e[3], e[4] * .55 * (u.k === 'tank' ? .62 : u.vt === 'armor' ? .75 : 1)); if (e[5] !== 1) partHit(u, e[1], e[2], e[3], e[4] * .14 * blastK(u, e[4])); }
+    if (e[0] === 's' && FX.vehCarve) for (const u of G.vehs) if (Math.hypot(u.x - e[1], u.y + 1 - e[2], u.z - e[3]) < e[4] + 3) { FX.vehCarve(u, e[1], e[2], e[3], e[4] * .55 * (u.k === 'tank' ? .75 : u.vt === 'armor' ? .75 : 1)); if (e[5] !== 1) partHit(u, e[1], e[2], e[3], e[4] * .14 * blastK(u, e[4])); }
     if (e[0] === 's' && !e[5]) { const R = e[4] * 1.5, v = ME.veh, tx = v ? v.x : ME.x, ty = (v ? v.y : ME.y) + 1, tz = v ? v.z : ME.z, d = Math.hypot(tx - e[1], ty - e[2], tz - e[3]);
       if (d < R && !ME.dead && !ME.wr && !(G.mode === 'hide' && pid !== myId && myRole() === 's')) { const k = (1 - d / R) * (pid === myId ? .5 : 1); if (v) hurtVeh(v, k * e[4] * 40 * blastK(v, e[4])); else hurtMe(k * 85, e[1], e[3]); }
       if (isAuth()) for (const u of G.vehs) if (!u.drv && !u.dead) { const dd = Math.hypot(u.x - e[1], u.y + 1 - e[2], u.z - e[3]); if (dd < R) hurtVeh(u, (1 - dd / R) * e[4] * 40 * blastK(u, e[4])); } }
