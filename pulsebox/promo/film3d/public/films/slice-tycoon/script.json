@@ -1,0 +1,330 @@
+{
+ "title": "SLICE TYCOON",
+ "look": "clean",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.75,
+   "rate": 3.6
+  }
+ },
+ "duck": {
+  "music": 0.45,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "tail": 0.6,
+ "master": {
+  "limit": -2
+ },
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "One trillion coins. A whole pizza city.",
+   "shot": "hook",
+   "cap": "One trillion coins. A whole pizza city.",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.8
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "And it all started... with one pizza.",
+   "shot": "start",
+   "cap": "And it all started... with one pizza.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.774
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "This is Pizza Empire. Tap the pizza, get a coin.",
+   "shot": "tap",
+   "cap": "This is Pizza Empire. Tap the pizza, get a coin.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.816
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "Coins build things that earn for you, even when you stop tapping.",
+   "shot": "build",
+   "cap": "Coins build things that earn for you, even when you stop tapping.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.758
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "A Slice Kid. A Pizza Grandma.",
+   "shot": "build",
+   "cap": "A Slice Kid. A Pizza Grandma.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.545
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "Upgrades make them earn double. Better Sneakers!",
+   "shot": "upgrade",
+   "cap": "Upgrades make them earn double. Better Sneakers!",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.715
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "Brick ovens. Scooters. A real pizzeria.",
+   "shot": "grow",
+   "cap": "Brick ovens. Scooters. A real pizzeria.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.631
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "Then a golden topping floated by.",
+   "shot": "golden",
+   "cap": "Then a golden topping floated by.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.478
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Pizza party! Seven times the coins, for sixty seconds!",
+   "shot": "party",
+   "cap": "Pizza party! Seven times the coins, for sixty seconds!",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.836
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Factories. A pizza tower. A blimp. One trillion coins.",
+   "shot": "empire",
+   "cap": "Factories. A pizza tower. A blimp. One trillion coins.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.978
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "Then he opened the Franchise tab...",
+   "shot": "tab",
+   "cap": "Then he opened the Franchise tab...",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.908
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "and gave it all up.",
+   "shot": "reset",
+   "cap": "and gave it all up.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.456
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "Every building. Every coin. Gone.",
+   "shot": "reset",
+   "cap": "Every building. Every coin. Gone.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.76
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "The chat thought he'd lost it.",
+   "shot": "chat",
+   "cap": "The chat thought he'd lost it.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.695
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "But he walked away with four stars.",
+   "shot": "stars",
+   "cap": "But he walked away with four stars.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.302
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "Every star: ten percent more coins. Forever.",
+   "shot": "stars",
+   "cap": "Every star: ten percent more coins. Forever.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.158
+  },
+  {
+   "id": "s16",
+   "who": "N",
+   "text": "Same city, built again... but way faster.",
+   "shot": "regrow",
+   "cap": "Same city, built again... but way faster.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.034
+  },
+  {
+   "id": "s17",
+   "who": "N",
+   "text": "One trillion. Two. Five trillion coins!",
+   "shot": "regrow",
+   "cap": "One trillion. Two. Five trillion coins!",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.962
+  },
+  {
+   "id": "s18",
+   "who": "N",
+   "text": "And the chat who called him crazy?",
+   "shot": "end",
+   "cap": "And the chat who called him crazy?",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.596
+  },
+  {
+   "id": "s19",
+   "who": "N",
+   "text": "They all work for him now.",
+   "shot": "end",
+   "cap": "They all work for him now.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.923
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Pizza Empire is free on Pulsebox.",
+   "shot": "cta",
+   "cap": "Pizza Empire is free on Pulsebox.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.599
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Box dot pulseform dot org. Play it on a computer.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.36
+  },
+  {
+   "id": "s4a",
+   "who": "N",
+   "text": "First, a Slice Kid. Then, a Pizza Grandma.",
+   "shot": "cta",
+   "cap": "First, a Slice Kid. Then, a Pizza Grandma.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s4b",
+   "who": "N",
+   "text": "A Slice Kid... and a Pizza Grandma!",
+   "shot": "cta",
+   "cap": "A Slice Kid... and a Pizza Grandma!",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s4c",
+   "who": "N",
+   "text": "One Slice Kid. Then one sweet Pizza Grandma.",
+   "shot": "cta",
+   "cap": "One Slice Kid. Then one sweet Pizza Grandma.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s8a",
+   "who": "N",
+   "text": "It's a pizza party! Seven times the coins for sixty seconds!",
+   "shot": "cta",
+   "cap": "It's a pizza party! Seven times the coins for sixty seconds!",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s8b",
+   "who": "N",
+   "text": "Pizza party time! Everything earns seven times more!",
+   "shot": "cta",
+   "cap": "Pizza party time! Everything earns seven times more!",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s8c",
+   "who": "N",
+   "text": "That's a pizza party! Seven times the coins, for sixty seconds!",
+   "shot": "cta",
+   "cap": "That's a pizza party! Seven times the coins, for sixty seconds!",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  }
+ ]
+}

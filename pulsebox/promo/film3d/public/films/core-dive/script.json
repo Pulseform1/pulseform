@@ -1,0 +1,282 @@
+{
+ "title": "CORE DIVE",
+ "look": "clean",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.75,
+   "rate": 3.6
+  }
+ },
+ "duck": {
+  "music": 0.45,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "tail": 0.6,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Planet Gravelle is getting cold. Its glowing heart went to sleep.",
+   "shot": "hook",
+   "cap": "Planet Gravelle is getting cold. Its glowing heart went to sleep.",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.648
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "About eleven hundred metres down.",
+   "shot": "hook",
+   "cap": "About eleven hundred metres down.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.668
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "Meet Gus. One drill pod. One rusty drill.",
+   "shot": "town",
+   "cap": "Meet Gus. One drill pod. One rusty drill.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.504
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "This is Dig Deep. Ten wild layers, all the way down.",
+   "shot": "slab",
+   "cap": "This is Dig Deep. Ten wild layers, all the way down.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.679
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "You drill sideways, and down... but never up.",
+   "shot": "dig",
+   "cap": "You drill sideways, and down... but never up.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.896
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "Coal! Copper! Red Clay! Tin! Iron!",
+   "shot": "ores",
+   "cap": "Coal! Copper! Red Clay! Tin! Iron!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.73
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "Then: cargo full. And the fuel is blinking red.",
+   "shot": "full",
+   "cap": "Then: cargo full. And the fuel is blinking red.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.803
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "No drilling up. So: thrusters! Up his own tunnel!",
+   "shot": "fly",
+   "cap": "No drilling up. So: thrusters! Up his own tunnel!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.044
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "Three... two... one...",
+   "shot": "fly",
+   "cap": "Three... two... one...",
+   "gap": 0.05,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.623
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Base pad! With one drop of fuel left.",
+   "shot": "pad",
+   "cap": "Base pad! With one drop of fuel left.",
+   "gap": 0.08,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.418
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Sell your ore. Buy a better drill, and a better hull.",
+   "shot": "shop",
+   "cap": "Sell your ore. Buy a better drill, and a better hull.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.486
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "Trip after trip. Deeper. And deeper.",
+   "shot": "deeper",
+   "cap": "Trip after trip. Deeper. And deeper.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.849
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "Layer ten. The Core.",
+   "shot": "corelayer",
+   "cap": "Layer ten. The Core.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.093
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "Only a Star Drill can cut rock this deep.",
+   "shot": "stardrill",
+   "cap": "Only a Star Drill can cut rock this deep.",
+   "gap": 0.08,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.52
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "Gus touched the sleeping heart.",
+   "shot": "touch",
+   "cap": "Gus touched the sleeping heart.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.697
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "It flashed. It hummed...",
+   "shot": "hum",
+   "cap": "It flashed. It hummed...",
+   "gap": 0.05,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.756
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "And woke up!",
+   "shot": "wake",
+   "cap": "And woke up!",
+   "gap": 0.05,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.166
+  },
+  {
+   "id": "s16",
+   "who": "N",
+   "text": "Warm light flowed up through every layer...",
+   "shot": "rise",
+   "cap": "Warm light flowed up through every layer...",
+   "gap": 0.55,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.237
+  },
+  {
+   "id": "s17",
+   "who": "N",
+   "text": "all the way to the frozen town.",
+   "shot": "thaw",
+   "cap": "all the way to the frozen town.",
+   "gap": 0.05,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.024
+  },
+  {
+   "id": "s18",
+   "who": "N",
+   "text": "And everyone cheered for Gus!",
+   "shot": "cheer",
+   "cap": "And everyone cheered for Gus!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.959
+  },
+  {
+   "id": "s19",
+   "who": "N",
+   "text": "Who is still eleven hundred metres down.",
+   "shot": "twist",
+   "cap": "Who is still eleven hundred metres down.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.647
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Dig Deep is free on Pulsebox.",
+   "shot": "cta",
+   "cap": "Dig Deep is free on Pulsebox.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.649
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Box dot pulseform dot org. Play it on a computer.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.36
+  }
+ ],
+ "master": {
+  "limit": -2,
+  "ceiling": 0.93
+ }
+}

@@ -1,0 +1,252 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.69,
+  "rate": 2.16,
+  "sim": 0.902,
+  "pesq": 3.39,
+  "heard": "ninety nine deaths one room"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 0.966,
+  "extra": [],
+  "wp": 0.7,
+  "rate": 3.69,
+  "sim": 0.908,
+  "pesq": 3.78,
+  "heard": "meet benny first day in the trap leb"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 0.974,
+  "extra": [],
+  "wp": 0.4,
+  "rate": 3.11,
+  "sim": 0.894,
+  "pesq": 4.31,
+  "heard": "chaos climb one job reached the green exit door"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.74,
+  "rate": 3.54,
+  "sim": 0.908,
+  "pesq": 3.8,
+  "heard": "his friend zane finished it he wont stop laughing"
+ },
+ "d1": {
+  "note": "clean",
+  "lit": 0.97,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 3.61,
+  "sim": 0.876,
+  "pesq": 3.9,
+  "heard": "crack floor benny stopped to look gone"
+ },
+ "d2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.92,
+  "rate": 3.9,
+  "sim": 0.856,
+  "pesq": 3.86,
+  "heard": "little holes spikes pop out after you step"
+ },
+ "d3": {
+  "note": "clean",
+  "lit": 0.974,
+  "extra": [],
+  "wp": 0.78,
+  "rate": 3.41,
+  "sim": 0.905,
+  "pesq": 3.93,
+  "heard": "a thin dotted line that lazer was about to fire"
+ },
+ "d4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 3.09,
+  "sim": 0.865,
+  "pesq": 3.47,
+  "heard": "a shaking block it drops"
+ },
+ "d5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.52,
+  "rate": 3.48,
+  "sim": 0.844,
+  "pesq": 4.0,
+  "heard": "a red eye the vent saw him"
+ },
+ "t1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 3.61,
+  "sim": 0.905,
+  "pesq": 3.86,
+  "heard": "death ninety nine then benny finally read the sign"
+ },
+ "t2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.31,
+  "rate": 2.87,
+  "sim": 0.913,
+  "pesq": 3.86,
+  "heard": "died look again the clue was there"
+ },
+ "t3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 3.01,
+  "sim": 0.854,
+  "pesq": 3.8,
+  "heard": "every trap warns you first"
+ },
+ "r1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.82,
+  "rate": 2.36,
+  "sim": 0.867,
+  "pesq": 3.69,
+  "heard": "cracks keep moving"
+ },
+ "r2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.82,
+  "rate": 2.92,
+  "sim": 0.845,
+  "pesq": 3.4,
+  "heard": "little holes dont stop"
+ },
+ "r3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 2.63,
+  "sim": 0.872,
+  "pesq": 3.85,
+  "heard": "dotted line wait now"
+ },
+ "r4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.39,
+  "rate": 3.3,
+  "sim": 0.853,
+  "pesq": 3.65,
+  "heard": "shaking block go when it lifts"
+ },
+ "r5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.55,
+  "rate": 4.2,
+  "sim": 0.802,
+  "pesq": 3.61,
+  "heard": "red eye hop the dart"
+ },
+ "r6": {
+  "note": "clean",
+  "lit": 0.985,
+  "extra": [],
+  "wp": 0.44,
+  "rate": 3.64,
+  "sim": 0.876,
+  "pesq": 3.76,
+  "heard": "a flag saves this spot a data chip grabbed"
+ },
+ "r7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 2.98,
+  "sim": 0.882,
+  "pesq": 3.96,
+  "heard": "and the green exit door"
+ },
+ "r8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.85,
+  "rate": 3.12,
+  "sim": 0.829,
+  "pesq": 3.89,
+  "heard": "thats a level clear"
+ },
+ "w1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.47,
+  "rate": 3.33,
+  "sim": 0.894,
+  "pesq": 3.67,
+  "heard": "then zane jumped in easy he said"
+ },
+ "w2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.7,
+  "rate": 3.8,
+  "sim": 0.881,
+  "pesq": 3.63,
+  "heard": "he stopped on the very first crack"
+ },
+ "w3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.34,
+  "rate": 3.12,
+  "sim": 0.896,
+  "pesq": 3.61,
+  "heard": "death number one for zane"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.79,
+  "rate": 3.16,
+  "sim": 0.863,
+  "pesq": 3.81,
+  "heard": "chaos climb is free on pulse box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 3.37,
+  "sim": 0.912,
+  "pesq": 4.08,
+  "heard": "box dot pulse form dot org play it on a computer"
+ }
+}

@@ -1,0 +1,222 @@
+{
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.37,
+  "sim": 0.912,
+  "pesq": 4.08,
+  "heard": "box dot pulse form dot org play it on a computer"
+ },
+ "h1": {
+  "note": "clean",
+  "lit": 0.984,
+  "extra": [],
+  "wp": 0.67,
+  "rate": 2.81,
+  "sim": 0.889,
+  "pesq": 3.63,
+  "heard": "one trillion coins a whole piza city"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 0.981,
+  "extra": [],
+  "wp": 0.69,
+  "rate": 2.99,
+  "sim": 0.871,
+  "pesq": 3.98,
+  "heard": "and it all started with one piza"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 0.971,
+  "extra": [],
+  "wp": 0.75,
+  "rate": 3.18,
+  "sim": 0.908,
+  "pesq": 4.02,
+  "heard": "this is piza empire tap the piza get a coin"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.8,
+  "rate": 3.47,
+  "sim": 0.907,
+  "pesq": 3.71,
+  "heard": "coins build things that earn for you even when you stop tapping"
+ },
+ "s4": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.884,
+  "extra": [],
+  "wp": 0.31,
+  "rate": 2.87,
+  "sim": 0.879,
+  "pesq": 3.77,
+  "heard": "a slice kid a peta grandma"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.76,
+  "rate": 3.12,
+  "sim": 0.904,
+  "pesq": 3.51,
+  "heard": "up grades make them earn double better sneakers"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 0.951,
+  "extra": [],
+  "wp": 0.73,
+  "rate": 2.71,
+  "sim": 0.864,
+  "pesq": 4.0,
+  "heard": "brick ovens scooters a real pezeria"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.68,
+  "rate": 2.82,
+  "sim": 0.881,
+  "pesq": 4.04,
+  "heard": "then a golden topping floated by"
+ },
+ "s8": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.93,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 2.72,
+  "sim": 0.91,
+  "pesq": 4.02,
+  "heard": "pets a party seven times the coins for sixty seconds"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 0.964,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 2.74,
+  "sim": 0.911,
+  "pesq": 3.43,
+  "heard": "factories a peza tower a blimp one trillion coins"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.52,
+  "rate": 3.66,
+  "sim": 0.892,
+  "pesq": 3.74,
+  "heard": "then he opened the franchise tab"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.83,
+  "rate": 3.97,
+  "sim": 0.845,
+  "pesq": 3.48,
+  "heard": "and gave it all up"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 2.58,
+  "sim": 0.902,
+  "pesq": 3.69,
+  "heard": "every building every coin gone"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 0.957,
+  "extra": [],
+  "wp": 0.61,
+  "rate": 3.85,
+  "sim": 0.842,
+  "pesq": 4.07,
+  "heard": "the chap thought hed lost it"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.57,
+  "rate": 3.66,
+  "sim": 0.823,
+  "pesq": 3.72,
+  "heard": "but he walked away with four stars"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.57,
+  "rate": 2.55,
+  "sim": 0.897,
+  "pesq": 3.97,
+  "heard": "every star ten per cent more coins forever"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.76,
+  "rate": 2.85,
+  "sim": 0.894,
+  "pesq": 3.57,
+  "heard": "same city built again but way faster"
+ },
+ "s17": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 2.53,
+  "sim": 0.9,
+  "pesq": 3.53,
+  "heard": "one trillion two five trillion coins"
+ },
+ "s18": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.51,
+  "rate": 3.33,
+  "sim": 0.892,
+  "pesq": 4.0,
+  "heard": "and the chat who called him crazy"
+ },
+ "s19": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.81,
+  "rate": 3.95,
+  "sim": 0.857,
+  "pesq": 4.15,
+  "heard": "they all work for him now"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 0.962,
+  "extra": [],
+  "wp": 0.73,
+  "rate": 2.68,
+  "sim": 0.883,
+  "pesq": 3.58,
+  "heard": "pia empire is free on pulse box"
+ }
+}

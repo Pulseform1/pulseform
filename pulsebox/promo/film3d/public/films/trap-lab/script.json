@@ -1,0 +1,303 @@
+{
+  "title": "TRAP LAB",
+  "look": "clean",
+  "voices": {
+    "N": {
+      "engine": "narrator",
+      "ref": "narrator-onyx.wav",
+      "cfg": 0.3,
+      "takes": 3,
+      "level": -18,
+      "lively": true,
+      "ex": 0.75,
+      "rate": 3.6
+    }
+  },
+  "duck": {
+    "music": 0.45,
+    "sfx": 0.75
+  },
+  "sfx": [],
+  "msaa": 4,
+  "tail": 0.6,
+  "lines": [
+    {
+      "id": "h1",
+      "who": "N",
+      "text": "Ninety-nine deaths. One room.",
+      "shot": "hook",
+      "cap": "Ninety-nine deaths. One room.",
+      "gap": 0,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.63
+    },
+    {
+      "id": "h2",
+      "who": "N",
+      "text": "Meet Benny. First day in the trap lab.",
+      "shot": "intro",
+      "cap": "Meet Benny. First day in the trap lab.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.565
+    },
+    {
+      "id": "s1",
+      "who": "N",
+      "text": "Chaos Climb. One job: reach the green exit door.",
+      "shot": "course",
+      "cap": "Chaos Climb. One job: reach the green EXIT door.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.239
+    },
+    {
+      "id": "s2",
+      "who": "N",
+      "text": "His friend Zane finished it. He won't stop laughing.",
+      "shot": "zane",
+      "cap": "His friend Zane finished it. He won't stop laughing.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.749
+    },
+    {
+      "id": "d1",
+      "who": "N",
+      "text": "Cracked floor? Benny stopped to look. Gone.",
+      "shot": "crack",
+      "cap": "Cracked floor? Benny stopped to look. Gone.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.475
+    },
+    {
+      "id": "d2",
+      "who": "N",
+      "text": "Little holes? Spikes pop out after you step.",
+      "shot": "holes",
+      "cap": "Little holes? Spikes pop out after you step.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.474
+    },
+    {
+      "id": "d3",
+      "who": "N",
+      "text": "A thin dotted line? That laser was about to fire.",
+      "shot": "laser",
+      "cap": "A thin dotted line? That laser was about to fire.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.345
+    },
+    {
+      "id": "d4",
+      "who": "N",
+      "text": "A shaking block? It drops.",
+      "shot": "crush",
+      "cap": "A shaking block? It drops.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 1.969
+    },
+    {
+      "id": "d5",
+      "who": "N",
+      "text": "A red eye? The vent saw him.",
+      "shot": "eye",
+      "cap": "A red eye? The vent saw him.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.224
+    },
+    {
+      "id": "t1",
+      "who": "N",
+      "text": "Death ninety-nine. Then Benny finally read the sign.",
+      "shot": "sign",
+      "cap": "Death ninety-nine. Then Benny finally read the sign.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.151
+    },
+    {
+      "id": "t2",
+      "who": "N",
+      "text": "Died? Look again. The clue was there!",
+      "shot": "sign",
+      "cap": "Died? Look again. The clue was there!",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.68
+    },
+    {
+      "id": "t3",
+      "who": "N",
+      "text": "Every trap warns you first.",
+      "shot": "warns",
+      "cap": "Every trap warns you first.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.063
+    },
+    {
+      "id": "r1",
+      "who": "N",
+      "text": "Cracks? Keep moving.",
+      "shot": "run1",
+      "cap": "Cracks? Keep moving.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 1.595
+    },
+    {
+      "id": "r2",
+      "who": "N",
+      "text": "Little holes? Don't stop.",
+      "shot": "run2",
+      "cap": "Little holes? Don't stop.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 1.775
+    },
+    {
+      "id": "r3",
+      "who": "N",
+      "text": "Dotted line? Wait... now.",
+      "shot": "run3",
+      "cap": "Dotted line? Wait... now.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 1.959
+    },
+    {
+      "id": "r4",
+      "who": "N",
+      "text": "Shaking block? Go when it lifts.",
+      "shot": "run4",
+      "cap": "Shaking block? Go when it lifts.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.34
+    },
+    {
+      "id": "r5",
+      "who": "N",
+      "text": "Red eye? Hop the dart.",
+      "shot": "run5",
+      "cap": "Red eye? Hop the dart.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 1.618
+    },
+    {
+      "id": "r6",
+      "who": "N",
+      "text": "A flag saves his spot. A data chip, grabbed.",
+      "shot": "flag",
+      "cap": "A flag saves his spot. A data chip, grabbed.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.964
+    },
+    {
+      "id": "r7",
+      "who": "N",
+      "text": "And... the green exit door!",
+      "shot": "door",
+      "cap": "And... the green EXIT door!",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.004
+    },
+    {
+      "id": "r8",
+      "who": "N",
+      "text": "That's a level clear!",
+      "shot": "clear",
+      "cap": "That's a level clear!",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 1.577
+    },
+    {
+      "id": "w1",
+      "who": "N",
+      "text": "Then Zane jumped in. Easy, he said.",
+      "shot": "twist",
+      "cap": "Then Zane jumped in. Easy, he said.",
+      "gap": 0.5,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.522
+    },
+    {
+      "id": "w2",
+      "who": "N",
+      "text": "He stopped on the very first crack.",
+      "shot": "twist",
+      "cap": "He stopped on the very first crack.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.11
+    },
+    {
+      "id": "w3",
+      "who": "N",
+      "text": "Death number one for Zane.",
+      "shot": "oops",
+      "cap": "Death number one for Zane.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 1.781
+    },
+    {
+      "id": "n90",
+      "who": "N",
+      "text": "Chaos Climb is free on Pulsebox.",
+      "shot": "cta",
+      "cap": "Chaos Climb is free on Pulsebox.",
+      "gap": 0.85,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.25
+    },
+    {
+      "id": "n91",
+      "who": "N",
+      "text": "Box dot pulseform dot org. Play it on a computer.",
+      "shot": "cta",
+      "cap": "Box dot pulseform dot org. Play it on a computer.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.36
+    }
+  ],
+  "master": {
+    "limit": -2
+  }
+}
