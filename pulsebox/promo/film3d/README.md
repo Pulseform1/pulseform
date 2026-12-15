@@ -94,6 +94,7 @@ comment prompts ("COMMENT BELOW") along the way.
 | **THE CATCH** (Reel Legends) | `out/pulsebox-the-catch.mp4` | `out/the-catch-9x16.png`, `out/the-catch-16x9.png` |
 | **LIVE CALL** (Shopping Cart Derby) | `out/pulsebox-live-call.mp4` | `out/live-call-9x16.png`, `out/live-call-16x9.png` |
 | **NUGGET** (Cluck Launch) | `out/pulsebox-nugget.mp4` | `out/nugget-9x16.png`, `out/nugget-16x9.png` |
+| **THE DRAFT** (Legend Maker) | `out/pulsebox-the-draft.mp4` | `out/the-draft-9x16.png`, `out/the-draft-16x9.png` |
 
 **The 78th Game.** At 3:07 AM a 78th tile appears on Pulsebox: "PLAYER ONE. WE'VE BEEN WAITING." Jay clicks it, falls
 into a coliseum of 77 game doors, and has to take three keys from Hyperlane, Deep Signal and The Endless Halls. A copy
