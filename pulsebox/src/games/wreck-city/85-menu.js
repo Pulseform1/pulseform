@@ -267,10 +267,10 @@
       cards.push(`<div class="ws-card${max ? ' own' : ''}" data-k="up:${u.id}"><div class="ws-pic up o3">${g3Ok() ? `<canvas data-o3="${u.id}" width="${O3W}" height="${O3H}"></canvas>` : ''}${UP_ART(u.id)}<span class="pips">${pips}</span></div><div class="ws-name">${u.name.toUpperCase()}</div><div class="ws-txt">${u.text}</div><div class="ws-txt g">Level ${lv} / ${u.prices.length}</div>${max ? `<button class="u-btn ws-buy done">${IC('tick')} MAXED</button>` : buyBtn(u.prices[lv], 'up:' + u.id)}</div>`);
     }
     else if (shopTab === 'garage') {
-      for (const g of VEHX.filter(v => !v.rare || S.cars.includes(v.id)).sort((a, b) => (a.rare ? 1e9 : a.price) - (b.rare ? 1e9 : b.price))) {   // cheapest first
+      for (const g of VEHX.filter(v => !v.rare || S.cars.includes(v.id)).sort((a, b) => (a.rare ? 2e9 : a.gems ? 1e9 + a.gems : a.price) - (b.rare ? 2e9 : b.gems ? 1e9 + b.gems : b.price))) {   // cheapest first, then the gem cars
         const d = CARS[g.id], own = S.cars.includes(g.id), ride = S.ride === g.id, lk = !own && g.lvl && S.lvl < g.lvl;
-        const btnH = lk ? `<button class="u-btn ws-buy off">${IC('lock')} LEVEL ${g.lvl}</button>` : !own ? buyBtn(g.price, 'car:' + g.id) : ride ? `<button class="u-btn ws-buy done">${IC('tick')} YOUR RIDE</button>` : `<button class="u-btn ws-buy" data-a="ride:${g.id}">MAKE IT YOUR RIDE</button>`;
-        cards.push(`<div class="ws-card${own ? ' own' : ''}${g.rare ? ' mythic' : ''}" data-k="car:${g.id}"><div class="ws-pic"><canvas data-car="${g.id}" width="340" height="128"></canvas></div><div class="ws-name">${d.name.toUpperCase()}</div>${sbar('SPEED', d.maxV / 650)}${sbar('ARMOR', d.hp / 760)}${sbar('GRIP', d.turn / 3.1)}${btnH}</div>`);
+        const btnH = lk ? `<button class="u-btn ws-buy off">${IC('lock')} LEVEL ${g.lvl}</button>` : !own ? (g.gems ? gemBtn(g.gems, 'car:' + g.id) : buyBtn(g.price, 'car:' + g.id)) : ride ? `<button class="u-btn ws-buy done">${IC('tick')} YOUR RIDE</button>` : `<button class="u-btn ws-buy" data-a="ride:${g.id}">MAKE IT YOUR RIDE</button>`;
+        cards.push(`<div class="ws-card${own ? ' own' : ''}${g.rare || g.gems ? ' mythic' : ''}" data-k="car:${g.id}">${g.gems && !own ? '<span class="ws-tag p">MYTHIC</span>' : ''}<div class="ws-pic"><canvas data-car="${g.id}" width="340" height="128"></canvas></div><div class="ws-name">${d.name.toUpperCase()}</div>${sbar('SPEED', d.maxV / 650)}${sbar('ARMOR', d.hp / 760)}${sbar('GRIP', d.turn / 3.1)}${btnH}</div>`);
       }
       // rare cars are never for sale: say where to look
       for (const v of VEHX.filter(q => q.rare && !S.cars.includes(q.id))) cards.push(`<div class="ws-card mythic"><span class="ws-tag p">RARE</span><div class="ws-pic" style="font-size:36px">${IC('unknown')}</div><div class="ws-name">???</div><div class="ws-txt">${esc(v.rare)}</div><button class="u-btn ws-buy off">${IC('lock')} FIND IT</button></div>`);
@@ -279,7 +279,7 @@
       const n = S.items[it.id] || 0, fl = n >= ITEM_MAX, kit = !it.key;
       cards.push(`<div class="ws-card" data-k="item:${it.id}"><span class="ws-tag">${kit ? (it.start ? 'NEXT RUN' : 'AUTO') : 'BUTTON'}</span><div class="ws-pic o3"><canvas data-o3="${it.id}" data-ic="${it.ic}" width="${O3W}" height="${O3H}"></canvas></div><div class="ws-name">${it.name.toUpperCase()}</div><div class="ws-txt">${it.text}</div><div class="ws-txt g">You have ${n} / ${ITEM_MAX}</div>${fl ? `<button class="u-btn ws-buy done">FULL</button>` : buyBtn(it.price, 'item:' + it.id)}</div>`);
     }
-    const note = { guns: 'Guns are yours forever, with unlimited ammo. EQUIP picks the gun you start each run holding. The purple mythic guns cost Red Gems: you have ' + gemsNow().toLocaleString('en-US') + '.', up: 'Upgrades last forever, in both modes.', garage: 'Your ride is parked next to you when a run starts. Paint and mod it in My Cars. Rare cars are hidden in the districts.', items: 'Items carry into your runs. Decoys go off with their key (or the button on touch); the rest of the kit works by itself.' }[shopTab];
+    const note = { guns: 'Guns are yours forever, with unlimited ammo. EQUIP picks the gun you start each run holding. The purple mythic guns cost Red Gems: you have ' + gemsNow().toLocaleString('en-US') + '.', up: 'Upgrades last forever, in both modes.', garage: 'Your ride is parked next to you when a run starts. Paint and mod it in My Cars. Rare cars are hidden in the districts. The purple mythic cars cost Red Gems: you have ' + gemsNow().toLocaleString('en-US') + '.', items: 'Items carry into your runs. Decoys go off with their key (or the button on touch); the rest of the kit works by itself.' }[shopTab];
     const cat = shopTab === 'garage' ? 'garage' : 'shop', hot = shopMsg && performance.now() - shopMsgT < 2500;
     shopEl.innerHTML = `<div class="u-in">${uiHead(cat, 'wsCash')}${uiTabs(cat, 's', shopTab)}
       <div class="u-msg${hot ? ' hot' : ''}">${esc(hot ? shopMsg : note)}</div>
@@ -299,7 +299,7 @@
   function say(s) { shopMsg = s; shopMsgT = performance.now(); }
   function spendGems(n, id) {
     const have = gemsNow(); let ok = false;
-    if (have >= n) try { ok = hqGemSpend(n, 'gun:' + id); } catch (e) { ok = false; }
+    if (have >= n) try { ok = hqGemSpend(n, String(id).includes(':') ? id : 'gun:' + id); } catch (e) { ok = false; }
     if (!ok) { say('Not enough Red Gems: ' + (n - have).toLocaleString('en-US') + ' more needed. Earn them from missions, challenges, level-ups, achievements, new districts and the red gem caches in your runs.'); K.sfx(160, .12, 'square', .04); }
     return ok;
   }
@@ -315,7 +315,7 @@
     if (a === 'gun') { const w = WBY[id]; if (!S.owned.includes(id) && (w.gems ? spendGems(w.gems, id) : spend(w.price))) { S.owned.push(id); S.main = id; asMenu(() => track('buygun')); say(w.name + ' is yours forever, and equipped!'); shopReveal = 'gun:' + id; SFX('unlock'); K.chime(659, [0, 4, 7, 12]); } }
     else if (a === 'main') { S.main = id; say(WBY[id].name + ' equipped'); K.sfx(900, .05, 'square', .04); }
     else if (a === 'up') { const u = UBY[id], lv = S.up[id] || 0; if (lv < u.prices.length && spend(u.prices[lv])) { S.up[id] = lv + 1; asMenu(() => track('buyup')); say(u.name + ' level ' + (lv + 1) + '!'); shopReveal = 'up:' + id; K.chime(659, [0, 4, 7, 12]); } }
-    else if (a === 'car') { const g = VBY[id]; if (g && !g.rare && !(g.lvl && S.lvl < g.lvl) && !S.cars.includes(id) && spend(g.price)) { S.cars.push(id); S.ride = id; say('The ' + CARS[id].name + ' is in your garage'); shopReveal = 'car:' + id; SFX('unlock'); K.chime(659, [0, 4, 7, 12]); asMenu(() => achCheck()); } }
+    else if (a === 'car') { const g = VBY[id]; if (g && !g.rare && !(g.lvl && S.lvl < g.lvl) && !S.cars.includes(id) && (g.gems ? spendGems(g.gems, 'car:' + id) : spend(g.price))) { S.cars.push(id); S.ride = id; say('The ' + CARS[id].name + ' is in your garage'); shopReveal = 'car:' + id; SFX('unlock'); K.chime(659, [0, 4, 7, 12]); asMenu(() => achCheck()); } }
     else if (a === 'ride') { S.ride = id; say('The ' + CARS[id].name + ' is your ride'); K.sfx(900, .05, 'square', .04); }
     else if (a === 'item') { const it = ITEMS.concat(KIT).find(q => q.id === id); if ((S.items[id] || 0) < ITEM_MAX && spend(it.price)) { S.items[id] = (S.items[id] || 0) + 1; say('+1 ' + it.name); shopReveal = 'item:' + id; K.chime(784, [0, 4, 7]); } }
     persist(); renderShop(); const nb = shopEl.querySelector('.u-body'); if (nb) nb.scrollTop = top;

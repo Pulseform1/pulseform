@@ -97,23 +97,23 @@
   });
   // a few of the small new ones are left about town too (the big rigs only ever come from your garage)
   TRAFFIC.push('tuktuk', 'roadster', 'ambulance');
-  // how you get each car into your garage: buy it (price, from a level), or earn it (rare cars: an achievement or a secret)
+  // how you get each car into your garage: buy it (price, from a level; gems = costs Red Gems instead of cash), or earn it (rare cars: an achievement or a secret)
   const VEHX = [
     { id: 'compact', price: 1500 }, { id: 'taxi', price: 2500 }, { id: 'pickup', price: 3000 }, { id: 'van', price: 3500 }, { id: 'sedan', price: 2000 },
     { id: 'muscle', price: 5000 }, { id: 'jeep', price: 6000, lvl: 4 }, { id: 'sports', price: 7000 }, { id: 'buggy', price: 9000, lvl: 8 }, { id: 'limo', price: 11000, lvl: 9 },
-    { id: 'police', price: 12000 }, { id: 'rally', price: 16000, lvl: 12 }, { id: 'supercar', price: 30000, lvl: 15 }, { id: 'monster', price: 34000, lvl: 18 }, { id: 'swat', price: 25000 },
+    { id: 'police', price: 12000 }, { id: 'rally', price: 16000, lvl: 12 }, { id: 'supercar', gems: 80 }, { id: 'monster', gems: 150 }, { id: 'swat', price: 25000 },
     // the big garage (later): cheap little runabouts up to the semi
     { id: 'tuktuk', price: 1200 }, { id: 'tractor', price: 3800 }, { id: 'roadster', price: 4500 }, { id: 'towtruck', price: 7500, lvl: 4 }, { id: 'lowrider', price: 8000, lvl: 6 },
     { id: 'ambulance', price: 9500, lvl: 5 }, { id: 'rv', price: 13000, lvl: 7 }, { id: 'garbage', price: 14000, lvl: 8 }, { id: 'bus', price: 16000, lvl: 9 }, { id: 'dump', price: 18000, lvl: 10 },
-    { id: 'mixer', price: 20000, lvl: 11 }, { id: 'racer', price: 22000, lvl: 13 }, { id: 'firetruck', price: 26000, lvl: 14 }, { id: 'armored', price: 32000, lvl: 16 }, { id: 'apc', price: 45000, lvl: 20 },
-    { id: 'semi', price: 60000, lvl: 22 },
+    { id: 'mixer', price: 20000, lvl: 11 }, { id: 'racer', gems: 100 }, { id: 'firetruck', price: 26000, lvl: 14 }, { id: 'armored', price: 32000, lvl: 16 }, { id: 'apc', gems: 200 },
+    { id: 'semi', gems: 250 },
     // rare: never for sale
     { id: 'icecream', rare: 'Hidden somewhere in Beach Town', rar: 'epic' }, { id: 'hearse', rare: 'Hidden somewhere in Old Town', rar: 'epic' },
     { id: 'plow', rare: 'Hidden somewhere in the Snowy City', rar: 'epic' }, { id: 'hover', rare: 'Hidden somewhere in Neon City', rar: 'legendary' },
     { id: 'golden', rare: 'Reach level 50 (or find it in Downtown)', rar: 'mythic' },
   ];
   const VBY = Object.fromEntries(VEHX.map(v => [v.id, v]));
-  const vehRar = v => v.rar || (v.price >= 25000 ? 'legendary' : v.price >= 11000 ? 'epic' : v.price >= 5000 ? 'rare' : 'common');
+  const vehRar = v => v.rar || (v.gems ? 'mythic' : v.price >= 25000 ? 'legendary' : v.price >= 11000 ? 'epic' : v.price >= 5000 ? 'rare' : 'common');
   // paint for your cars: the plain colours are cheap, the special finishes open with levels
   const PAINTS = [
     { c: '#e8e8ee', n: 'White', p: 300 }, { c: '#14161c', n: 'Black', p: 300 }, { c: '#e0263a', n: 'Red', p: 300 }, { c: '#2c64c9', n: 'Blue', p: 300 }, { c: '#2f9e6f', n: 'Green', p: 300 },
