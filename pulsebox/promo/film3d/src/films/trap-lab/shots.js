@@ -114,7 +114,7 @@ export async function makeShots(renderer, tl) {
         nod: lt < 0.25 ? 0.35 : -0.1, expr: lt < 0.25 ? "think" : "shock", prop: lt * 20, squash: 1 });
       const k = ease(clamp(lt / D)); aim(cam, V(lerp(5.4, 5.1, k), lerp(2.3, 2.0, k), lerp(6.6, 6.0, k)), V(3.4, lerp(0.55, 0.3, k), 0), 44); if (lt > TD && lt < TD + 0.3) shake(cam, 0.05 * (1 - (lt - TD) / 0.3), lt);
       puff(V(3.5, -1.0, 0), lt - TD, COL.hazard, 1.1);
-      bubble(benny, "wait WHAT", life(lt, 0.12, TD - 0.08), 1, { px: 62 });
+      bubble(benny, "wait WHAT", life(lt, 0.12, TD - 0.08), 1, { px: 62, dy: 195 });
       deaths(lt < TD ? 98 : 99, lt - TD, { y: 250, s: 1.25 });
       return R0({ capY: H * 0.83 });
     },
@@ -123,7 +123,7 @@ export async function makeShots(renderer, tl) {
     intro(lt, sh, t) {
       const cam = use(G), D = sh.dur; G.focus(V(-2, 0, 0), 6); G.setSpawn(clamp(lt / 0.6));
       const ap = clamp((lt - 0.1) / 0.25), wv = lt > 0.6 ? Math.sin((lt - 0.6) * 11) : 0;
-      pose(benny, { ...idle(lt), pos: V(-2.6, 0, 0.1), yaw: 0.35, scale: eo(ap) * 1, armR: lt > 0.6 ? -2.7 + wv * 0.25 : 0.05, armRz: lt > 0.6 ? 0.35 + wv * 0.2 : 0.06, expr: lt > 0.6 ? "happy" : "smile", cock: lt > 0.6 ? Math.sin(lt * 4) * 0.08 : 0 });
+      pose(benny, { ...idle(lt), pos: V(-2.6, 0, 0.1), yaw: 0.35, scale: eo(ap) * 1, armR: lt > 0.6 ? -2.3 : 0.05, armRz: lt > 0.6 ? -0.5 + wv * 0.2 : 0.06, expr: lt > 0.6 ? "happy" : "smile", cock: lt > 0.6 ? Math.sin(lt * 4) * 0.08 : 0 });
       const k = ease(clamp(lt / D)); aim(cam, V(lerp(-0.6, -1.0, k), lerp(1.75, 1.65, k), lerp(5.6, 5.0, k)), V(-2.35, 1.05, -0.2), 42);
       tag(benny, "BennyBean", life(lt, 0.45, D + 1, 0.12), lt - 0.45);
       deaths(0, 99, { y: 200, s: 0.8 });
@@ -342,7 +342,7 @@ export async function makeShots(renderer, tl) {
     clear(lt, sh, t) {
       const cam = use(G), D = sh.dur; G.focus(V(28, 1.1, -1), 7); G.setFlag(1, t); G.setChip(false); G.setExit(1, t);
       const hop = Math.abs(Math.sin(lt * 6.5));
-      pose(benny, { pos: V(27.4, 1.1 + hop * 0.35, -0.2), yaw: 0.05, walk: 0, amp: 0, armL: -2.8 + Math.sin(lt * 13) * 0.2, armR: -2.8 - Math.sin(lt * 13) * 0.2, armLz: 0.3, armRz: 0.3, legL: -0.25 * hop, legR: -0.25 * hop, expr: "happy", prop: lt * 20 });
+      pose(benny, { pos: V(27.4, 1.1 + hop * 0.35, -0.2), yaw: 0.05, walk: 0, amp: 0, armL: -2.6 + Math.sin(lt * 13) * 0.2, armR: -2.6 - Math.sin(lt * 13) * 0.2, armLz: -0.45, armRz: -0.45, legL: -0.25 * hop, legR: -0.25 * hop, expr: "happy", prop: lt * 20 });
       aim(cam, V(27.2, 2.6, 7.0), V(27.6, 3.3, -1.0), 42);
       kit.confetti(lt, clamp(lt * 3));
       results(clamp(lt / 0.2), lt);
@@ -352,14 +352,14 @@ export async function makeShots(renderer, tl) {
     // 20. Then Zane jumped in. Easy, he said. / He stopped on the very first crack. (Zane spawns, swaggers onto the first
     // crack and stands there, arms folded, typing "ez")
     twist(lt, sh, t) {
-      const cam = use(G), D = sh.dur; G.focus(V(1, 0, 0), 8); G.setSpawn(clamp(lt / 0.6));
-      const ez = W0(sh, "w1", /^easy/i, 0.5), st = W0(sh, "w2", /^stopped/i, 0.4), arrive = Math.max(1.2, st - 0.1);
-      const x = lt < 0.5 ? -2.6 : lt < arrive ? lerp(-2.6, 2.55, eo((lt - 0.5) / (arrive - 0.5))) : 2.55;
+      const cam = use(G), D = sh.dur; G.focus(V(1, 0, 0), 8); G.setSpawn(clamp((lt - 0.5) / 0.6));
+      const ez = W0(sh, "w1", /^easy/i, 0.5), st = W0(sh, "w2", /^stopped/i, 0.4), arrive = Math.max(1.7, st - 0.1);
+      const x = lt < 0.95 ? -2.6 : lt < arrive ? lerp(-2.6, 2.55, eo((lt - 0.95) / (arrive - 0.95))) : 2.55;
       G.setCrack(0, lt > st ? clamp((lt - st) / (D - st)) * 0.9 : 0, -1, t);
       const fold = { armL: -1.25, armR: -1.25, armLz: -0.75, armRz: -0.75 };
-      pose(zane, lt < 0.5 || lt > arrive ? { ...idle(lt), pos: V(x, 0, 0), yaw: lt > arrive ? 0.3 : 0.5, scale: eo(clamp(lt / 0.25)), expr: "smug", ...(lt > arrive ? fold : {}), cock: 0.1 } : { ...runPose(x, x * 2.6, { amp: 0.6, lean: -0.08 }), expr: "smug" });
+      pose(zane, lt < 0.95 || lt > arrive ? { ...idle(lt), pos: V(x, 0, 0), yaw: lt > arrive ? 0.3 : 0.5, scale: eo(clamp((lt - 0.5) / 0.25)), expr: "smug", ...(lt > arrive ? fold : {}), cock: 0.1 } : { ...runPose(x, x * 2.6, { amp: 0.6, lean: -0.08 }), expr: "smug" });
       const k = ease(clamp(lt / D)); aim(cam, lt < arrive ? V(lerp(-0.2, 3.9, eo(clamp(lt / arrive))), 1.9, lerp(6.0, 5.8, clamp(lt / arrive))) : V(4.2, lerp(1.95, 1.8, k), lerp(5.8, 5.4, k)), lt < arrive ? V(x + 0.4, 1.2, 0) : V(2.6, 1.15, 0), 44);
-      tag(zane, "ZaneZoom", life(lt, 0.3, ez - 0.2), lt - 0.3);
+      tag(zane, "ZaneZoom", life(lt, 0.75, ez - 0.2), lt - 0.75);
       bubble(zane, "ez", life(lt, ez - 0.05, D + 1), 1, { px: 66 });
       deaths(0, 99, { y: 230, s: 0.8, name: "ZaneZoom" });
       return R0({ capY: H * 0.82 });
@@ -378,7 +378,7 @@ export async function makeShots(renderer, tl) {
         return R0({ capY: H * 0.82 });
       }
       const l = lt - CUT, k = ease(clamp(l / (D - CUT))); G.focus(V(27, 1.1, 0), 7); G.setFlag(1, t); G.setChip(false); G.setExit(1, t);
-      pose(benny, { ...idle(lt), pos: V(26.8, 1.1, 0.2), yaw: -0.25, expr: "smile", armR: -2.6 + Math.sin(l * 9) * 0.2, armRz: 0.4, cock: 0.12 });
+      pose(benny, { ...idle(lt), pos: V(26.8, 1.1, 0.2), yaw: 0.05, expr: "smile", armR: -2.3, armRz: -0.5 + Math.sin(l * 9) * 0.2, cock: 0.12 });
       aim(cam, V(lerp(25.4, 25.6, k), lerp(2.4, 2.4, k), lerp(5.8, 5.4, k)), V(26.7, 2.3, -0.2), 40);
       bubble(benny, "look again :)", life(l, 0.15, 99), -1, { px: 58 });
       return R0({ capY: H * 0.84 });
@@ -387,7 +387,10 @@ export async function makeShots(renderer, tl) {
   const XF = {};
   for (const kk of Object.keys(SH)) { const f = SH[kk]; SH[kk] = (lt, sh, t) => { reset(); return f(lt, sh, t); }; }
   const r0 = kit.makeRoute(SH, { CAPY: {}, cta: { at: (a, b, wt) => ({ freeText: "EVERY TRAP WARNS YOU.", chips: [["CHAOS CLIMB", "#2bd99a"]], tFree: a.t + 0.05, genres: [wt(a, /^chaos/i)], t18: wt(a, /^free/i), tPc: b.t + b.edur - 0.5 }) } });
-  const route = (sh, lt, t) => { const r = r0(sh, lt, t); if (r.state) Object.assign(r.state, { capMax: 3, capLower: false, capHot: false, capSize: 100 }); return r; };
+  // holds: the results card stays up a beat into Zane's shot, and Benny's "look again :)" a beat into the end card
+  const HOLD = { twist: ["clear", 0.5], cta: ["oops", 0.75] };
+  const route = (sh, lt, t) => { const h = HOLD[sh.id]; if (h && lt < h[1]) { const p = tl.shots.find((s) => s.id === h[0]); if (p) return route(p, lt + (p.t1 - p.t0), t); }
+    const r = r0(sh, lt, t); if (r.state) Object.assign(r.state, { capMax: 3, capLower: false, capHot: false, capSize: 100 }); return r; };
   route.sets = r0.sets; route.xfade = (sh) => XF[sh.id] || 0;
   return route;
 }

@@ -48,6 +48,20 @@ export async function makeShots(renderer, tl) {
   const boxes = new THREE.Group(); { const bm = new THREE.MeshStandardMaterial({ color: "#f2e2c4", roughness: 0.7 }), rm = new THREE.MeshStandardMaterial({ color: "#e8412c", roughness: 0.6 });
     for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.22, 1.5), bm); b.position.y = 0.11 + i * 0.23; b.rotation.y = (i % 3 - 1) * 0.08; b.castShadow = b.receiveShadow = true; boxes.add(b);
       const s = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.3), rm); s.position.set(0, 0.12, 0.62); b.add(s); } boxes.visible = false; G.scene.add(boxes); }
+  // the front yard (low props in the lower frame of the early shots): flower beds, a bench, a little box stack, a short fence
+  const yard = new THREE.Group(), YP = {}; { const M = (c, r = 0.7) => new THREE.MeshStandardMaterial({ color: c, roughness: r }), bx = (g, w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; g.add(b); return b; };
+    const soil = M("#7a4a2a"), rim = M("#c9c2b4"), leaf = M("#2f9e3a"), petals = ["#ff5a6e", "#ffd23f", "#ff8fd0", "#ffffff", "#ff9a3c"].map((c) => M(c, 0.5)), wood = M("#b8743a"), wood2 = M("#8a5428"), white = M("#f6f2e8"), card = M("#f2e2c4"), red = M("#e8412c");
+    const bed = (n) => { const g = new THREE.Group(), w = n * 0.55 + 0.3; bx(g, w + 0.2, 0.3, 1.1, rim, 0, 0.15, 0); bx(g, w, 0.32, 0.9, soil, 0, 0.17, 0);
+      for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) { const x = -w / 2 + 0.42 + i * 0.55 + (j ? 0.2 : 0), z = j ? 0.2 : -0.2, h = 0.3 + hsh(i, j, 7) * 0.2; bx(g, 0.08, h, 0.08, leaf, x, 0.33 + h / 2, z); bx(g, 0.26, 0.22, 0.26, petals[(i * 2 + j) % 5], x, 0.4 + h, z); bx(g, 0.22, 0.1, 0.14, leaf, x + 0.12, 0.38 + h * 0.4, z); }
+      return g; };
+    const bench = () => { const g = new THREE.Group(); for (const x of [-0.8, 0.8]) { bx(g, 0.14, 0.45, 0.5, wood2, x, 0.22, 0); bx(g, 0.14, 0.6, 0.12, wood2, x, 0.75, -0.22); } bx(g, 2.0, 0.12, 0.6, wood, 0, 0.5, 0); bx(g, 2.0, 0.28, 0.1, wood, 0, 0.88, -0.25); return g; };
+    const stack = (n) => { const g = new THREE.Group(); for (let i = 0; i < n; i++) { const b = bx(g, 1.0, 0.16, 1.0, card, 0, 0.08 + i * 0.17, 0); b.rotation.y = (hsh(i, 9) - 0.5) * 0.4; bx(b, 0.34, 0.03, 0.2, red, 0, 0.09, 0.3); } return g; };
+    const fence = (n) => { const g = new THREE.Group(); for (let i = 0; i < n; i++) { bx(g, 0.16, 0.7, 0.12, white, i * 0.5, 0.35, 0); bx(g, 0.1, 0.1, 0.1, white, i * 0.5, 0.74, 0); } bx(g, (n - 1) * 0.5 + 0.2, 0.1, 0.08, white, (n - 1) * 0.25, 0.5, 0.06); bx(g, (n - 1) * 0.5 + 0.2, 0.1, 0.08, white, (n - 1) * 0.25, 0.24, 0.06); return g; };
+    Object.assign(YP, { bed1: bed(5), bed2: bed(4), bed3: bed(3), bench: bench(), stack1: stack(3), stack2: stack(4), fence1: fence(7), fence2: fence(6) }); Object.values(YP).forEach((o) => yard.add(o)); yard.visible = false; G.scene.add(yard); }
+  // where the yard props sit (world x, z, yaw); ground is at y 0.3
+  const YARD = { bed1: [-1.4, 7.4, 0], bed2: [0.1, 6.2, 0.35], bed3: [-6.2, 6.0, 0.3], bench: [6.6, 4.6, -0.6], stack1: [7.4, 2.6, 0.2], stack2: [-0.9, 4.9, -0.2], fence1: [-9.8, 9.2, 0], fence2: [6.2, 8.6, -0.3] };
+  Object.entries(YARD).forEach(([k, [x, z, r]]) => { YP[k].position.set(x, 0.3, z); YP[k].rotation.y = r; });
+  const YARD_SHOTS = new Set(["start", "tap", "build", "upgrade", "grow"]);
   celShade(G);
   const kit = makeKit(tl, { G }), { use, wordAt } = kit;
   const B = G.B;
@@ -88,7 +102,7 @@ export async function makeShots(renderer, tl) {
   const label = (p, text, k, col = "#ffffff", px = 64, dx = 0, dy = 0, rot = -0.04) => kit.draw((g) => { if (k <= 0) return; const [x, y] = toS(p), s = 0.6 + 0.4 * eo(k * 3); g.save(); g.font = `400 ${px}px ${FONT}`; const hw = g.measureText(text).width * s / 2 + 30; g.restore();
     kit.ink(g, text, clamp(x + dx, hw, W - hw), y + dy, px * s, col, rot, clamp(k * 4)); });
   // "+1" / "x2!" rising from a point (the game's floating text)
-  const floatT = (p, text, age, col = "#ffffff", px = 70, dx = 0) => kit.draw((g) => { if (age < 0 || age > 0.9) return; const [x, y] = toS(p); kit.ink(g, text, x + dx, y - age * 180, px * (0.8 + 0.2 * eo(age * 6)), col, -0.05, age < 0.6 ? 1 : 1 - (age - 0.6) / 0.3); });
+  const floatT = (p, text, age, col = "#ffffff", px = 70, dx = 0, o = {}) => kit.draw((g) => { if (age < 0 || age > 0.9) return; const [x0, y] = toS(p), x = o.x != null ? o.x + dx : x0 + dx; kit.ink(g, text, x, y - age * (o.rise ?? 180), px * (0.8 + 0.2 * eo(age * 6)), col, -0.05, age < 0.6 ? 1 : 1 - (age - 0.6) / 0.3); });
   const flash = (k, col = "#ffffff") => k > 0 && kit.draw((g) => { g.save(); g.globalAlpha = clamp(k); g.fillStyle = col; g.fillRect(0, 0, W, H); g.restore(); });
   const R0 = (o = {}) => ({ fx: { grain: 0, vignette: 0.18, ...(o.fx || {}) }, post: o.post || {}, capY: o.capY, exposure: o.exposure });
 
@@ -141,7 +155,7 @@ export async function makeShots(renderer, tl) {
       const pz = V(0, 2.9, 3.2); aim(cam, V(lerp(4.4, 3.8, k), lerp(4.0, 3.6, k), lerp(14.5, 12.5, k)), pz.clone().lerp(hp.clone().add(V(0, 1.6, 0)), 0.5).add(V(0, -0.3, 0)), 40);
       const op = wordAt(sh, "h2", /^one/i, 0.7); hero.pose({ pos: hp, face: -0.25, t: lt, armL: lt > op ? [1.3, 0.7] : [0.2, 0.1], armR: [0.2, 0.08], expr: lt > op ? "grin" : "smile", look: [-0.4, 0] });
       tag(hero, "DoughJo", (lt - 0.3) / 0.4); hud(0, null, { px: 112 }); flash(1 - lt / 0.18);
-      if (lt > op) label(pz.clone().add(V(0, 2.4, 0)), "ONE PIZZA", (lt - op) / 0.4, "#ffd23f", 92);
+      if (lt > op) label(pz.clone(), "ONE PIZZA", (lt - op) / 0.4, "#ffd23f", 104, 0, -330);
       return R0({ capY: H * 0.76 });
     },
     // 3. This is Pizza Empire. Tap the pizza, get a coin. (tap, tap: +1, +1)
@@ -152,7 +166,7 @@ export async function makeShots(renderer, tl) {
       G.focus(V(0, 0, 3), 16); tapSpring(lt, taps); heroTap(lt, taps, { expr: lt > sp ? "laugh" : "grin" });
       aim(cam, V(lerp(4.4, 3.9, k), lerp(4.2, 3.9, k), lerp(12.6, 11.4, k)), V(0.9, 2.3, 3.6), 42);
       const n = taps.filter((t) => t <= lt).length; hud(n, null, { bump: taps.some((t) => lt - t >= 0 && lt - t < 0.12) ? 1 : 0 });
-      taps.forEach((t0, i) => floatT(pizzaS(), "+1", lt - t0, "#ffffff", 76, (hsh(i, 4) - 0.5) * 160));
+      taps.forEach((t0, i) => floatT(pizzaS(), "+1", lt - t0, "#ffffff", 76, (hsh(i, 4) - 0.5) * 90, { x: 150, rise: 150 }));
       // the title, like the game's logo (PIZZA over EMPIRE)
       const tt = clamp((lt - 0.15) / 0.3), tf = lt < s2 - 0.3 ? 1 : clamp(1 - (lt - s2 + 0.3) / 0.25);
       if (tt > 0 && tf > 0) kit.draw((g) => { g.save(); g.globalAlpha = tf; const s = 0.6 + 0.4 * back(tt); g.translate(W / 2, H * 0.285); g.scale(s, s); g.rotate(-0.05); kit.ink(g, "PIZZA", 0, -70, 150, "#ffd23f", 0, 1); kit.ink(g, "EMPIRE", 0, 70, 130, "#e8412c", 0, 1); g.restore(); });
@@ -173,7 +187,7 @@ export async function makeShots(renderer, tl) {
       banner("NEW: SLICE KID!", "Sells slices at a little stand.", lt - st - 0.1, H * 0.28, "#ffd23f", Math.min(2.4, sk - st - 0.2));
       banner("NEW: PIZZA GRANDMA!", "Makes pizza the old way. Slow, but so tasty.", lt - gm, H * 0.28, "#ff8fb0", D - gm + 0.3, 96);
       if (lt > sk - 0.1 && lt < gm - 0.1) label(kids[0].headTop().add(V(0, 0.4, 0)), "SLICE KID", (lt - sk) / 0.35, "#ffd23f", 64);
-      if (lt > ev) floatT(B.stand0.localToWorld(V(0, 3.4, 0.5)), "+1", (lt - ev) % 0.8, "#ffd23f", 60);
+      const fe = Math.max(ev, st + 0.1 + Math.min(2.4, sk - st - 0.2)); if (lt > fe) floatT(B.stand0.localToWorld(V(-1.1, 1.6, 0.6)), "+1", (lt - fe) % 0.8, "#ffd23f", 60, 0, { rise: 110 });
       return R0({ capY: H * 0.8 });
     },
     // 7. Upgrades make them earn double. Better Sneakers! (the upgrade card; the Slice Kids' sneakers turn gold; x2!)
@@ -186,7 +200,7 @@ export async function makeShots(renderer, tl) {
       aim(cam, kp.clone().add(V(lerp(0.2, 0.4, k), lerp(2.6, 2.4, k), lerp(7.6, 6.8, k))), kp.clone().add(V(-0.3, 1.9, -0.6)), 42);
       hud(lerp(150, 162, k), 1.4);
       // the upgrade row, as in the game's Upgrades tab
-      kit.draw((g) => { const a = clamp((lt - up) / 0.25) * (lt < bs + 0.5 ? 1 : clamp(1 - (lt - bs - 0.5) / 0.25)); if (a <= 0) return; const s = 0.7 + 0.3 * back(clamp((lt - up) / 0.25)), x = W / 2, y = H * 0.27, w = 940, h = 200;
+      kit.draw((g) => { const a = clamp((lt - up) / 0.25); if (a <= 0) return; const s = 0.7 + 0.3 * back(clamp((lt - up) / 0.25)), x = W / 2, y = H * 0.27, w = 940, h = 200;
         g.save(); g.globalAlpha = a; g.translate(x, y); g.scale(s, s); g.fillStyle = "#3b2419"; g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 26); g.fill(); g.lineWidth = 7; g.strokeStyle = "#d98b3a"; g.stroke();
         g.fillStyle = "#ffcf4a"; g.beginPath(); g.roundRect(-w / 2 + 26, -60, 120, 120, 22); g.fill(); g.lineWidth = 6; g.strokeStyle = "#2a1812"; g.stroke(); g.fillStyle = "#e8412c"; g.fillRect(-w / 2 + 50, 4, 72, 26); g.fillStyle = "#2a1812"; g.fillRect(-w / 2 + 50, 26, 72, 10);
         g.textAlign = "left"; g.textBaseline = "middle"; g.font = `400 58px ${FONT}`; g.fillStyle = "#fff4dc"; g.fillText("Better Sneakers", -w / 2 + 176, -32); g.font = "800 38px Nunito"; g.fillStyle = "#d2b394"; g.fillText("Slice Kids earn 2x as much.", -w / 2 + 176, 34);
@@ -225,7 +239,7 @@ export async function makeShots(renderer, tl) {
       const jump = lt < 0.5 ? Math.sin(clamp(lt / 0.5) * Math.PI) * 2.0 : Math.abs(Math.sin((lt - 0.5) * 7)) * 0.35;
       hero.pose({ pos: hp, face: -0.3, t: lt, jump, armL: [2.8, 0.3], armR: [2.9, 0.3], expr: "laugh" });
       G.golden.visible = lt < 0.28; G.golden.position.copy(hp.clone().add(V(-0.2, 5.6 + jump, 0))); G.golden.scale.setScalar(1 - clamp(lt / 0.28) * 0.8);
-      aim(cam, V(lerp(4.8, 4.0, k), lerp(4.2, 5.0, k), lerp(15, 17, k)), V(0.8, 2.6, 3.4), 48); hand(cam, 0.05, lt);
+      aim(cam, V(lerp(0.4, -0.2, k), lerp(4.2, 5.0, k), lerp(15, 17, k)), V(2.0, 2.6, 3.4), 48); hand(cam, 0.05, lt);
       G.coinP.clear(); rain(lt, lt > 0.3 ? 200 : 0, 14, 16, V(0, 0, 4)); burstCoins(hp.clone().add(V(0, 4, 0)), lt - 0.25, 40, 8, 3); G.coinP.done();
       const m = expo(1.6e5, 2.6e7, lt / D); hud(m, lt > 0.3 ? 16800 : 2400, { bump: Math.max(0, Math.sin(lt * 12)) * 0.3 });
       flash(0.7 * (1 - (lt - 0.25) / 0.25)); banner("PIZZA PARTY!", "Everything earns 7x for 60 seconds", lt - 0.3, H * 0.36, "#ffd23f", D - 0.3 + 0.2, 116);
@@ -322,7 +336,7 @@ export async function makeShots(renderer, tl) {
     // 20-21. And the chat who called him crazy? / They all work for him now. (the three, now in aprons and chef hats at his
     // stands; DoughJo on a pile of pizza boxes with a crown)
     end(lt, sh) {
-      const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)), s19 = sh.L("s19"); G.build(all(EMPIRE2)); drive(lt + 50); staff(lt, { shoes: "#ffcf2a" }); G.pizzaPose(0, lt * 0.3);
+      const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)), s19 = sh.L("s19"); G.build(all(EMPIRE2)); B.shop.userData.sign.visible = false; drive(lt + 50); staff(lt, { shoes: "#ffcf2a" }); G.pizzaPose(0, lt * 0.3);
       if (lt < s19) {   // the three of them again, where they stood before: the whole empire back behind them
         const ps = [V(-1.7, 0.3, 12.6), V(-0.1, 0.3, 13.8), V(1.6, 0.3, 12.8)]; G.focus(V(0, 0, 4), 30);
         chat.forEach((c, i) => c.pose({ pos: ps[i], face: [0.2, 0, -0.2][i], t: lt, expr: ["shock", "worried", "shock"][i], armL: [0.2, 0.1], armR: i === 1 ? [2.3, -0.3] : [0.2, 0.1], look: [0, 0] }));
@@ -340,7 +354,7 @@ export async function makeShots(renderer, tl) {
       G.focus(V(0, 0, 8), 16); aim(cam, V(lerp(1.2, 0.9, kz), lerp(5.8, 6.0, kz), lerp(25.5, 24.6, kz)), V(0.3, 2.6, 7.6), 44);
       workers.forEach((c, i) => tag(c, CHAT[i].name, (l - 0.1 - i * 0.12) / 0.3));
       bubble(workers[0], "best job ever", (l - 0.5) / 0.4, 0, -150);
-      label(hero.headTop().add(V(0, 0.2, 0)), "BOSS", (l - 0.25) / 0.35, "#ffd23f", 104, -300, 430);
+      label(hero.headTop().add(V(0, 0.2, 0)), "BOSS", (l - 0.25) / 0.35, "#ffd23f", 104, -300, 350);
       hud(5.02e12, 7e9, { stars: 4 });
       return R0({ capY: H * 0.8 });
     },
@@ -369,7 +383,7 @@ export async function makeShots(renderer, tl) {
   }
 
   const XF = {};
-  for (const kk of Object.keys(SH)) { const f = SH[kk]; SH[kk] = (lt, sh, t) => { cast.forEach((c) => (c.group.visible = false)); boxes.visible = false; G.golden.visible = false; G.golden.scale.setScalar(1); G.stars.forEach((s) => (s.visible = false));
+  for (const kk of Object.keys(SH)) { const f = SH[kk]; SH[kk] = (lt, sh, t) => { cast.forEach((c) => (c.group.visible = false)); boxes.visible = false; yard.visible = YARD_SHOTS.has(kk); if (B.shop.userData.sign) B.shop.userData.sign.visible = true; G.golden.visible = false; G.golden.scale.setScalar(1); G.stars.forEach((s) => (s.visible = false));
       G.coinP.clear(); G.coinP.done(); G.debrisP.clear(); G.debrisP.done(); G.puffP.clear(); G.puffP.done(); return f(lt, sh, t); }; }
   const r0 = kit.makeRoute(SH, { cta: { at: (a, b, wt) => ({ freeText: "FROM ONE PIZZA TO AN EMPIRE", chips: [["PIZZA EMPIRE", "#ffd23f"]], tFree: a.t + 0.05, genres: [wt(a, /^pizza/i)], t18: wt(a, /^free/i), tPc: b.t + b.edur - 0.5 }) } });
   const route = (sh, lt, t) => { const r = r0(sh, lt, t); if (r.state) Object.assign(r.state, { capMax: 3, capLower: false, capHot: false, capSize: 100 }); return r; };

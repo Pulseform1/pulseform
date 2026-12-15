@@ -218,5 +218,15 @@
   "sim": 0.883,
   "pesq": 3.58,
   "heard": "pia empire is free on pulse box"
+ },
+ "s4a": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.875,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 3.56,
+  "sim": 0.922,
+  "pesq": 3.93,
+  "heard": "first a slice kid then a piece of grandma"
  }
 }

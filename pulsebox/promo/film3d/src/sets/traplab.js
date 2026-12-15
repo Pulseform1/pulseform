@@ -27,7 +27,7 @@ export function createTrapLab() {
   const sun = new THREE.DirectionalLight(0xfff4e0, 1.6); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
   const sc = sun.shadow.camera; sc.near = 1; sc.far = 200; scene.add(sun, sun.target);
   const hemi = new THREE.HemisphereLight(0xdfeeff, 0xc8d8c0, 0.5), amb = new THREE.AmbientLight(0xffffff, 0.6); scene.add(hemi, amb);
-  scene.background = paintedSky("gold", { az: 1.0, el: 0.75 }); scene.fog = new THREE.Fog(0xcfe4f6, 60, 260);
+  scene.background = paintedSky("gold", { az: -2.1, el: 0.75 }); scene.fog = new THREE.Fog(0xcfe4f6, 60, 260);
   const focus = (p, rad = 14) => { sun.target.position.copy(p); sun.position.copy(p).addScaledVector(sunDir, 60); sc.left = -rad; sc.right = rad; sc.top = rad; sc.bottom = -rad; sc.updateProjectionMatrix(); };
   focus(V(10, 0, 0), 22);
 

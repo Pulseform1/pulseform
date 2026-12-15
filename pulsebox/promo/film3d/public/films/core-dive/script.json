@@ -200,9 +200,9 @@
   {
    "id": "s15",
    "who": "N",
-   "text": "And woke up!",
+   "text": "And then... it woke up!",
    "shot": "wake",
-   "cap": "And woke up!",
+   "cap": "And then... it woke up!",
    "gap": 0.05,
    "mood": "",
    "prompt": "",
