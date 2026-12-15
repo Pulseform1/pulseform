@@ -87,7 +87,7 @@ export function makeScreen(w = 1280, h = 720) {
     const sw = (k, sp, ph) => tx + tw * (0.5 + 0.36 * Math.sin(t * sp + ph)) , dirOf = (sp, ph) => Math.cos(t * sp + ph) >= 0 ? 1 : -1;
     g.save(); g.translate(sw(0, 0.35, 2), ty + th * 0.28); g.scale(dirOf(0.35, 2), 1); drawFish(g, KING, 130 * S, t, 0.5); g.restore();
     g.save(); g.translate(sw(0, 0.28, 4.5), ty + th * 0.68); g.scale(dirOf(0.28, 4.5), 1); drawFish(g, KRAKEN, 120 * S, t + 1, 0.36); g.restore();
-    const lx = tx + tw * (0.5 + 0.18 * Math.sin(t * 0.25)), ldir = Math.cos(t * 0.25) >= 0 ? 1 : -1; g.save(); g.translate(lx, ty + th * 0.47 + Math.sin(t) * 8 * S); g.scale(ldir, 1); drawEel(g, LEV, 203 * 1.55 * S, t); g.restore();
+    const lx = tx + tw * (0.5 + 0.18 * Math.sin(t * 0.25)), ldir = Math.cos(t * 0.25) >= 0 ? 1 : -1; c.eel = [lx, ty + th * 0.47 + Math.sin(t) * 8 * S]; g.save(); g.translate(lx, ty + th * 0.47 + Math.sin(t) * 8 * S); g.scale(ldir, 1); drawEel(g, LEV, 203 * 1.55 * S, t); g.restore();
     g.fillStyle = "#e8cf8a"; g.beginPath(); g.moveTo(tx, ty + th); g.lineTo(tx, sy); for (let x = 0; x <= tw; x += 20) g.lineTo(tx + x, sy + Math.sin(x * 0.02) * 5 * S); g.lineTo(tx + tw, ty + th); g.fill();
     g.strokeStyle = "rgba(230,248,255,.7)"; g.lineWidth = 2 * S; for (let i = 0; i < 18; i++) { const x = tx + ((i * 151) % tw), y = sy - ((t * 60 + i * 37) % (th * 0.8)); g.beginPath(); g.arc(x + Math.sin(y * 0.05) * 4, y, (2 + (i % 3)) * S, 0, TAU); g.stroke(); }
     g.fillStyle = "rgba(255,255,255,.08)"; g.beginPath(); g.moveTo(tx + tw * 0.05, ty); g.lineTo(tx + tw * 0.18, ty); g.lineTo(tx + tw * 0.06, ty + th); g.lineTo(tx, ty + th); g.fill();

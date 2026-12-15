@@ -52,7 +52,8 @@
    "cap": "This is Cluck Launch. Day one.",
    "gap": 0.4,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.88
   },
   {
    "id": "s2",
@@ -62,7 +63,8 @@
    "cap": "Her sled is her belly. Her wings do not fly.",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.638
   },
   {
    "id": "s3",

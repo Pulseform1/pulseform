@@ -18,5 +18,25 @@
   "sim": 0.622,
   "pesq": 3.31,
   "heard": "d gols at"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.74,
+  "rate": 3.49,
+  "sim": 0.845,
+  "pesq": 3.96,
+  "heard": "this is cluck launch day one"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.74,
+  "rate": 4.33,
+  "sim": 0.891,
+  "pesq": 3.91,
+  "heard": "her sled is her belly her wings do not fly"
  }
 }

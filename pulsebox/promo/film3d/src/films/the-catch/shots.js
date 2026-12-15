@@ -387,8 +387,8 @@ export async function makeShots(renderer, tl) {
     // 15. Then, one stormy night... (her room: rain on the window, lightning; the game on the screen in the same storm)
     storm(lt, sh, t) {
       const cam = use(den), D = sh.dur, k = ease(clamp(lt / D)), fl = Math.max(0, 1 - Math.abs(lt - D * 0.42) / 0.15); den.drawWindow(t, { storm: true, flash: fl }); scr.storm(t, { flash: fl * 0.6, hint: "Waiting for a bite..." });
-      aimC(cam, V(lerp(0.6, 0.5, k), lerp(1.62, 1.58, k), lerp(0.6, 0.4, k)), V(0, 1.55, -1.4), 44);
-      P(nova, { pos: V(-0.22, 0, -0.38), sit: 0.5, dir: 1, back: true, expr: "determined", armA: [0.9, 0.7], armB: [0.9, 0.7], look: [0.6, 0], tint: fl > 0.3 ? "#ffffff" : "#c8d0ff" });
+      // push in over the keyboard until the game fills the frame; the window (rain, lightning) above it
+      aimC(cam, V(0, lerp(1.4, 1.38, k), lerp(0.2, 0.06, k)), V(0, lerp(1.62, 1.6, k), -1.38), 46);
       return R0({ capY: H * 0.84 });
     },
 
@@ -499,7 +499,15 @@ export async function makeShots(renderer, tl) {
       const lap = camp.laptop; lap.position.set(0, 0.5, 2.08); lap.rotation.y = 0; camp.lid.rotation.x = -0.2; camp.scrGlow.intensity = 0.35;
       const sc = lap.localToWorld(V(0, 0.16, -0.12));
       const back = sm(fb + 0.15, D, lt);
-      aimC(cam, sc.clone().add(V(lerp(0.0, 0.2, back), lerp(0.1, 0.75, back), lerp(0.98, 3.0, back))), sc.clone().add(V(0, lerp(0.02, 0.42, back), lerp(0, -0.6, back))), lerp(40, 44, back));
+      aimC(cam, sc.clone().add(V(lerp(0.05, 0.2, back), lerp(0.3, 0.75, back), lerp(2.2, 3.0, back))), sc.clone().add(V(0, lerp(0.85, 0.42, back), lerp(-0.3, -0.6, back))), lerp(44, 44, back));
+      // the game's Aquarium on her laptop, full frame width, until the pull back
+      const pa = 1 - sm(fb + 0.1, fb + 0.35, lt), PW = W - 40, PH = PW * 600 / 960, PX = 20, PY = H * 0.11;
+      if (pa > 0) kit.draw((g) => { const s0 = 0.92 + 0.08 * eo(lt / 0.3); g.save(); g.globalAlpha = pa; g.translate(W / 2, PY + PH / 2); g.scale(s0, s0); g.translate(-W / 2, -(PY + PH / 2));
+        g.fillStyle = "#1e222c"; rr(g, PX - 14, PY - 14, PW + 28, PH + 28, 30); g.fill(); g.lineWidth = 6; g.strokeStyle = "#0a0a12"; g.stroke(); g.drawImage(lapScr.canvas, PX, PY, PW, PH);
+        const [ex, ey] = lapScr.canvas.eel || [480, 300], X = PX + ex * PW / 960, Y = PY + ey * PH / 600, lx = W * 0.62, ly = PY - 58;
+        g.strokeStyle = "#141018"; g.lineWidth = 22; g.lineCap = "round"; g.beginPath(); g.moveTo(lx, ly + 40); g.lineTo(X + 10, Y - 50); g.stroke(); g.strokeStyle = "#ffd23f"; g.lineWidth = 11; g.stroke();
+        const an = Math.atan2(Y - 50 - ly - 40, X + 10 - lx); g.save(); g.translate(X + 10, Y - 42); g.rotate(an); g.beginPath(); g.moveTo(14, 0); g.lineTo(-26, -22); g.lineTo(-26, 22); g.closePath(); g.lineWidth = 8; g.strokeStyle = "#141018"; g.stroke(); g.fillStyle = "#ffd23f"; g.fill(); g.restore();
+        g.restore(); kit.ink(g, "HER FISH BOWL!", lx, ly, 92, "#ffd23f", -0.04, pa * clamp(lt / 0.25)); });
       P(nova, { pos: V(0, 0, 1.75), sit: 0.42, dir: -1, expr: "smug", armA: [0.6, 0.9], armB: [0.6, 0.9], look: [0, 0.3], tint: "#ffd8b0" });
       const jaw = lt > fb + 0.35; [[V(-0.58, 0, 1.3), 1], [V(0.6, 0, 1.3), -1]].forEach(([q, d], i) => P(pals[i], { pos: q, dir: d, expr: jaw ? "shock" : "surprised", look: [0, -0.4], armA: jaw ? [2.6, 0.3] : [0.5, 0.6], armB: jaw ? [2.5, 0.3] : [0.5, 0.6], tint: "#ffd8b0", bounce: jaw ? Math.abs(Math.sin(lt * 10 + i)) * 0.02 : 0 }));
       // a forgotten marshmallow, on fire
