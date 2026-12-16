@@ -296,7 +296,8 @@
    "cap": "One Slice Kid. Then one sweet Pizza Grandma.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.157
   },
   {
    "id": "s8a",
@@ -306,7 +307,8 @@
    "cap": "It's a pizza party! Seven times the coins for sixty seconds!",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 4.152
   },
   {
    "id": "s8b",
