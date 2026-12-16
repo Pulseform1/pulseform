@@ -95,6 +95,7 @@ comment prompts ("COMMENT BELOW") along the way.
 | **LIVE CALL** (Shopping Cart Derby) | `out/pulsebox-live-call.mp4` | `out/live-call-9x16.png`, `out/live-call-16x9.png` |
 | **NUGGET** (Cluck Launch) | `out/pulsebox-nugget.mp4` | `out/nugget-9x16.png`, `out/nugget-16x9.png` |
 | **THE DRAFT** (Legend Maker) | `out/pulsebox-the-draft.mp4` | `out/the-draft-9x16.png`, `out/the-draft-16x9.png` |
+| **TRAP LAB** (Chaos Climb) | `out/pulsebox-trap-lab.mp4` | `out/trap-lab-9x16.png`, `out/trap-lab-16x9.png` |
 | **CORE DIVE** (Dig Deep) | `out/pulsebox-core-dive.mp4` | `out/core-dive-9x16.png`, `out/core-dive-16x9.png` |
 
 **The 78th Game.** At 3:07 AM a 78th tile appears on Pulsebox: "PLAYER ONE. WE'VE BEEN WAITING." Jay clicks it, falls
