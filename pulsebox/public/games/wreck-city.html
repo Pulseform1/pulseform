@@ -16829,6 +16829,7 @@ font:400 28px/1.15 'Lilita One','Arial Black',sans-serif}#wcTurn small{font:700 
 .hq-sa .hq-ib{width:auto;height:54px;display:flex;flex-direction:column;gap:3px;font-size:21px;min-width:0}
 .hq-sa .hq-ib small{font:400 10px/1 ~h;~e;max-width:100%}
 .hq-sa .hq-ib.red{background:#5a2226}
+.hq-pk{border-color:#c8463c~!}.hq-pk .pkr{display:flex;align-items:center;gap:10px}.hq-pk .pkr>span+span{flex:1;font:400 15px/1.2 ~h}.hq-pk .pkr small{display:block;font:12px/1.3 system-ui,sans-serif;opacity:.75}.hq-chip.pk{background:#5a2226;color:#fff}
 /* the build rail (undo, redo, story, grid) */
 .hq-rail{~pright:~R;top:calc(~T + 52px);display:flex;flex-direction:column;gap:6px;align-items:center}
 .hq-rail.cat>:nth-child(n+3){display:none}
@@ -16997,7 +16998,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     el: null, fx: null, tab: null, msub: 'res', ssub: 'cam', cat: { build: 'construction', decorate: 'furniture' }, isub: {}, q: '', own: false,
     prompt: null, dlg: null, busy: false, evts: false, hide: false, story: 0, garSel: null, misF: 'mission', raf: 0, introK: '', ban: null, io: null,
     g: null, pm: 'new', sel: null, ok: null, colOpen: false, his: [], red: [], ptr: new Map(), drag: null, gest: null, pinch: null, gv: 0, gpend: 0, gbump: 0,
-    show: false, shot: null, last: 0,
+    show: false, shot: null, last: 0, pick: false, pickN: 0,
   };
   const HQU_TABS = [['build', 'hammer', 'BUILD'], ['decorate', 'paint', 'DECORATE'], ['expand', 'land', 'EXPAND'], ['manage', 'manage', 'MANAGE'], ['showcase', 'show', 'SHOWCASE']];
   const HQU_VW = { land: 'Outside your land', overlap: 'Something is in the way', support: 'Needs support underneath', wall: 'Needs a wall to hang on', story: 'Only on the ground floor', locked: 'Locked', gems: 'Not enough Red Gems', busy: 'One moment…' };
@@ -17156,6 +17157,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
       <div class="hq-sheet hq-pan hq-hide" id="hqSheet"></div>
       <div class="hq-pb hq-pan hq-hide" id="hqPB"></div>
       <div class="hq-sb hq-pan hq-hide" id="hqSB"></div>
+      <div class="hq-sb hq-pk hq-pan hq-hide" id="hqPK"></div>
       <div class="hq-tabs hq-pan" id="hqTabs" role="tablist"></div>
       <div class="hq-ban hq-hide" id="hqBan"></div>
       <div class="hq-dlg hq-hide" id="hqDlg"></div>`;
@@ -17194,6 +17196,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     if (HQU.hide) { hquHideUi(false); return; }
     if (HQU.g) { hquGhostCancel(); return; }
     if (HQU.sel !== null) { hquDeselect(); return; }
+    if (HQU.pick) { hquPick(false); return; }
     if (HQU.tab) { hquTabGo(null); return; }
     hquExit();
   }
@@ -17212,7 +17215,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     hquBuild(); hquEvents(); const el = HQU.el;
     HQU.tab = null; HQU.g = null; HQU.sel = null; HQU.his.length = HQU.red.length = 0; HQU.hide = false; HQU.show = false; HQU.dlg = null; HQU.ptr.clear(); HQU.drag = HQU.gest = HQU.pinch = null;
     HQU.gv = hquGemN(); HQU.gpend = Math.min(HQU.gpend, HQU.gv); HQU.story = 0;
-    el.className = 'u-ui'; el.hidden = false; for (const id of ['hqSheet', 'hqPB', 'hqSB', 'hqDlg', 'hqBan', 'hqArrow', 'hqRail']) hquE(id).classList.add('hq-hide');
+    el.className = 'u-ui'; el.hidden = false; HQU.pick = false; for (const id of ['hqSheet', 'hqPB', 'hqSB', 'hqPK', 'hqDlg', 'hqBan', 'hqArrow', 'hqRail']) hquE(id).classList.add('hq-hide');
     hquE('hqToasts').textContent = ''; HQ.tab = null; HQ.mode = 'walk'; HQ.sel = null; HQ.photo = false;
     hquTop(); hquTabsDraw(); hquPromptDraw(); hquIntroDraw(); document.body.classList.add('hq-on', 'hq-in'); requestAnimationFrame(hqNotePos);
     HQU.curCam = null; hquCamSet('walk'); hquX('hqStoryView', 3);
@@ -17426,7 +17429,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   function hquTabGo(t) {
     if (HQU.show) return;
     if (t && t === HQU.tab && !HQU.g && HQU.sel === null) t = null;   // the open tab again: close it
-    if (HQU.g) hquGhostCancel(true); if (HQU.sel !== null) hquDeselect(true);
+    if (HQU.g) hquGhostCancel(true); if (HQU.sel !== null) hquDeselect(true); HQU.pick = false;
     if (HQU.hide) hquHideUi(false);
     const was = HQU.tab; HQU.tab = t; HQ.tab = t;
     const build = t === 'build' || t === 'decorate';
@@ -17443,14 +17446,15 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   }
   // which bars show (classes on the overlay)
   function hquLayout() {
-    const el = HQU.el; if (!el) return; const pl = !!HQU.g, se = HQU.sel !== null && !pl, cat = !pl && !se && /^(build|decorate)$/.test(HQU.tab || '') && (HQU.his.length + HQU.red.length) > 0;
-    el.classList.toggle('mode-pl', pl || se); el.classList.toggle('rail', pl || se || cat);
-    hquE('hqSheet').classList.toggle('hq-hide', !HQU.tab || pl || se);
-    hquE('hqPB').classList.toggle('hq-hide', !pl); hquE('hqSB').classList.toggle('hq-hide', !se); hquE('hqRail').classList.toggle('hq-hide', !(pl || se || cat)); hquE('hqRail').classList.toggle('cat', cat);   // over the catalog: only undo and redo
-    if (pl || se || cat) hquRailDraw(); hquPromptDraw(); requestAnimationFrame(hqNotePos);
+    const el = HQU.el; if (!el) return; if (HQU.pick && (HQU.g || !/^(build|decorate)$/.test(HQU.tab || ''))) HQU.pick = false;
+    const pk = HQU.pick, pl = !!HQU.g, se = HQU.sel !== null && !pl && !pk, cat = !pl && !se && !pk && /^(build|decorate)$/.test(HQU.tab || '') && (HQU.his.length + HQU.red.length) > 0;
+    el.classList.toggle('mode-pl', pl || se || pk); el.classList.toggle('rail', pl || se || cat || pk);
+    hquE('hqSheet').classList.toggle('hq-hide', !HQU.tab || pl || se || pk); hquE('hqPK').classList.toggle('hq-hide', !pk); if (pk) hquPKDraw();
+    hquE('hqPB').classList.toggle('hq-hide', !pl); hquE('hqSB').classList.toggle('hq-hide', !se); hquE('hqRail').classList.toggle('hq-hide', !(pl || se || cat || pk)); hquE('hqRail').classList.toggle('cat', cat);   // over the catalog: only undo and redo
+    if (pl || se || cat || pk) hquRailDraw(); hquPromptDraw(); requestAnimationFrame(hqNotePos);
   }
   function hquRender(top) {
-    const sh = hquE('hqSheet'); if (!sh || !HQU.tab || HQU.g || HQU.sel !== null) return;
+    const sh = hquE('hqSheet'); if (!sh || !HQU.tab || HQU.g || HQU.sel !== null || HQU.pick) return;
     const t = HQU.tab, v = t === 'build' || t === 'decorate' ? hquVCat() : t === 'expand' ? hquVExpand() : t === 'manage' ? hquVManage() : t === 'showcase' ? hquVShow() : t === 'garage' ? hquVGarage() : t === 'trophies' ? hquVTro() : null; if (!v) return;
     const keep = sh.querySelector('.hq-body'), st = keep && !top ? keep.scrollTop : 0;
     const head = `<div class="hq-sh-h">${v.head || `<span class="hq-sh-t">${esc(v.t)}${v.sub ? `<small>${v.sub}</small>` : ''}</span>`}<button class="hq-ib" data-a="close" aria-label="Close">${IC('close')}</button></div>${v.chips || ''}`;
@@ -17469,7 +17473,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     const tab = HQU.tab, cats = (typeof HQ_ICATS !== 'undefined' ? HQ_ICATS : []).filter(c => c.tab === tab);
     if (!cats.find(c => c.id === HQU.cat[tab])) HQU.cat[tab] = cats[0] ? cats[0].id : '';
     const cat = HQU.cat[tab], subs = (typeof HQ_ISUBS !== 'undefined' && HQ_ISUBS[cat]) || [], sub = subs.find(s => s[0] === HQU.isub[cat]) ? HQU.isub[cat] : '', q = HQU.q.trim().toLowerCase();
-    const head = `<label class="hq-srch">${IC('search')}<input id="hqQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search ${tab === 'build' ? 'pieces' : 'decor'}" value="${esc(HQU.q)}" aria-label="Search"></label><button class="hq-chip${HQU.own ? ' on' : ''}" data-a="own" aria-pressed="${HQU.own}">${IC('box')}Owned</button>`;
+    const head = `<label class="hq-srch">${IC('search')}<input id="hqQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search ${tab === 'build' ? 'pieces' : 'decor'}" value="${esc(HQU.q)}" aria-label="Search"></label><button class="hq-chip${HQU.own ? ' on' : ''}" data-a="own" aria-pressed="${HQU.own}">${IC('box')}Owned</button><button class="hq-chip pk" data-a="pickup" aria-label="Pick-up tool: tap builds to put them in storage">${IC('store')}Pick up</button>`;
     let chips = q ? '' : hquChips(cats.map(c => [c.id, c.n, c.ic]), cat, 'cat');
     if (!q && subs.length) chips += hquChips([['', 'All']].concat(subs), sub, 'sub', true);
     return { head, chips, cls: 'cat', body: hquCatBody() };
@@ -17653,6 +17657,20 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     hqDialog({ title: 'Take down ' + it.n + '?', html: `<div class="hq-cf"><span class="pic">${hquTh(o.id, o.c)}</span></div><p style="margin:10px 0 0;text-align:center">Keep it in storage to place again later, or sell it back for half its price.</p>`,
       buttons: [{ label: 'KEEP IN STORAGE', icon: 'store', cls: 'pri', act: keep }, { label: 'SELL FOR ' + fmt(back), icon: 'rgem', act: sell }] });
   }
+  // the pick-up tool: while it is on, every build tapped goes straight to storage (undo brings it back)
+  function hquPick(on) {
+    if (on && HQU.g) hquGhostCancel(true); if (HQU.sel !== null) hquDeselect(true);
+    HQU.pick = !!on; HQU.pickN = 0; hquX('hqHighlight', null); hquSnd(on ? 'pick' : 'rot'); hquLayout(); if (!on) hquRender();
+  }
+  function hquPKDraw() {
+    const b = hquE('hqPK'); if (!b) return; const n = HQU.pickN;
+    b.innerHTML = `<div class="pkr"><span class="hq-ic">${IC('store')}</span><span>PICK-UP TOOL<small>${n ? n + ' build' + (n === 1 ? '' : 's') + ' put in storage. Tap more, or Undo.' : 'Tap any build to put it in your storage.'}</small></span><button class="u-btn ok" data-a="pickdone">DONE</button></div>`;
+  }
+  function hquPickTap(u) {
+    const o = hquObjOf(u); if (!o) return; const it = hquIt(o.id) || { n: 'It' }, snap = { id: o.id, x: o.x, z: o.z, y: o.y | 0, r: o.r | 0, c: o.c | 0 };
+    if (hquX('hqStore', o.u) === false) { hqToast('Can’t pick up ' + it.n, 'cross'); hquSnd('err'); return; }
+    hquHis({ k: 'store', u: o.u, o: snap }); HQU.pickN++; hquSnd('store'); hqToast(it.n + ' → storage', 'store'); hquPKDraw();
+  }
   function hquInfo(u) {
     const o = hquObjOf(u); if (!o) return; const it = hquIt(o.id) || { n: o.id }, r = hquRar(it.rar), c = hquCatOf(it.cat), use = hquX('hqUseLabel', o.u);
     const facts = [['Category', c ? c.n : hquCap(it.cat)], ['Rarity', `<span style="color:${r.c}">${esc(r.n)}</span>`], ['Size', `${it.w} × ${it.d} cells${it.st ? ' · ' + it.st + ' stor' + (it.st === 1 ? 'y' : 'ies') : ''}`], ['Price', it.gem ? hquGI() + ' ' + fmt(hquPriceOf(o.id)) : 'Not sold'], ['Owned', `${hquOwnN(o.id)} (${hquPlN(o.id)} placed)`]];
@@ -17731,6 +17749,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     const hit = p.hit || null, hu = hit && typeof hit.u === 'number' ? hit.u : typeof hit === 'number' ? hit : null;
     if (g) { if (p.cell) { g.x = p.cell[0]; g.z = p.cell[1]; hquSnap(g); hquCheck(); hquSnd('drop'); } return; }
     if (hit && hit.npc !== undefined) { hquX('hqTalk', hit.npc); return; }
+    if (build && HQU.pick) { if (hu !== null) hquPickTap(hu); return; }
     if (build) { if (hu !== null) hquSelect(hu); else if (HQU.sel !== null) hquDeselect(); return; }
     if (hu !== null) { if (hquX('hqUse', hu) === false) { const o = hquObjOf(hu), it = o && hquIt(o.id); if (it) hqToast(it.n, 'info'); } }
   }
@@ -17995,6 +18014,8 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
       case 'scol': hquSelColour(+id); return;
       case 'sdup': hquSelDup(); return;
       case 'sstore': hquSelStore(); return;
+      case 'pickup': hquPick(true); return;
+      case 'pickdone': hquPick(false); return;
       case 'sinfo': hquInfo(HQU.sel); return;
       // expand
       case 'expand': hquExpandGo(); return;
@@ -18049,7 +18070,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     undo: () => hquUndo(), redo: () => hquRedo(), gemFx: (n, s) => hqGemFx(n, s), confirm: o => hqConfirm(o), ghost: () => HQU.g && Object.assign({}, HQU.g, { ok: HQU.ok }), pics: () => HQUP.pics.size, back: () => hquBack(),
     // where a placed thing is on screen (the middle of its footprint, a little up), for tapping it
     scrAt: (x, z, y) => { const C = typeof HQ_CELL !== 'undefined' ? HQ_CELL : 20, sy = typeof HQ_STORY !== 'undefined' ? HQ_STORY : 3; return hquX('hqScreenOf', x * C, ((y | 0) * sy + .3) * C, z * C); },
-    pick: (x, y) => hquPickAt(x, y), mode: () => [HQ.mode, HQU.tab, HQU.story, HQU.hide, !!HQU.g],
+    pick: (x, y) => hquPickAt(x, y), pickTool: on => hquPick(on), pickTap: u => hquPickTap(u), pickOn: () => HQU.pick, mode: () => [HQ.mode, HQU.tab, HQU.story, HQU.hide, !!HQU.g],
     scr: (u, f) => { const o = hquObjOf(u), C = typeof HQ_CELL !== 'undefined' ? HQ_CELL : 20; if (!o) return null; const y = typeof hqBaseY === 'function' ? hqBaseY(o) : 0, it = hquIt(o.id) || { h: 1 }; return hquX('hqScreenOf', o.x * C, y + Math.min(2, it.h || 1) * C * (f === undefined ? .5 : f), o.z * C); } };
   /* ================= SANDBOX HEADQUARTERS: life part 1, the activities ================= */
   // The things to do at the headquarters. Everything here is offline and self-drawn.
