@@ -187,7 +187,7 @@ export async function makeShots(renderer, tl) {
       banner("NEW: SLICE KID!", "Sells slices at a little stand.", lt - st - 0.1, H * 0.28, "#ffd23f", Math.min(2.4, sk - st - 0.2));
       banner("NEW: PIZZA GRANDMA!", "Makes pizza the old way. Slow, but so tasty.", lt - gm, H * 0.28, "#ff8fb0", D - gm + 0.3, 96);
       if (lt > sk - 0.1 && lt < gm - 0.1) label(kids[0].headTop().add(V(0, 0.4, 0)), "SLICE KID", (lt - sk) / 0.35, "#ffd23f", 64);
-      const fe = Math.max(ev, st + 0.1 + Math.min(2.4, sk - st - 0.2)); if (lt > fe) floatT(B.stand0.localToWorld(V(-1.1, 1.6, 0.6)), "+1", (lt - fe) % 0.8, "#ffd23f", 60, 0, { rise: 110 });
+      const fe = Math.max(ev, st + 0.1 + Math.min(2.4, sk - st - 0.2), gm - 0.05); if (lt > fe) floatT(B.stand0.localToWorld(V(-1.1, 1.6, 0.6)), "+1", (lt - fe) % 0.8, "#ffd23f", 60, 0, { rise: 110 });
       return R0({ capY: H * 0.8 });
     },
     // 7. Upgrades make them earn double. Better Sneakers! (the upgrade card; the Slice Kids' sneakers turn gold; x2!)
@@ -336,7 +336,7 @@ export async function makeShots(renderer, tl) {
     // 20-21. And the chat who called him crazy? / They all work for him now. (the three, now in aprons and chef hats at his
     // stands; DoughJo on a pile of pizza boxes with a crown)
     end(lt, sh) {
-      const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)), s19 = sh.L("s19"); G.build(all(EMPIRE2)); B.shop.userData.sign.visible = false; drive(lt + 50); staff(lt, { shoes: "#ffcf2a" }); G.pizzaPose(0, lt * 0.3);
+      const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)), s19 = sh.L("s19"); G.build(all(EMPIRE2)); B.shop.userData.sign.visible = false; B.blimp.visible = false; drive(lt + 50); staff(lt, { shoes: "#ffcf2a" }); G.pizzaPose(0, lt * 0.3);
       if (lt < s19) {   // the three of them again, where they stood before: the whole empire back behind them
         const ps = [V(-1.7, 0.3, 12.6), V(-0.1, 0.3, 13.8), V(1.6, 0.3, 12.8)]; G.focus(V(0, 0, 4), 30);
         chat.forEach((c, i) => c.pose({ pos: ps[i], face: [0.2, 0, -0.2][i], t: lt, expr: ["shock", "worried", "shock"][i], armL: [0.2, 0.1], armR: i === 1 ? [2.3, -0.3] : [0.2, 0.1], look: [0, 0] }));

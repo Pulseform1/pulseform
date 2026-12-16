@@ -19,7 +19,7 @@
  },
  "sfx": [],
  "msaa": 4,
- "tail": 0.6,
+ "tail": 0.5,
  "master": {
   "limit": -2
  },
@@ -71,13 +71,13 @@
   {
    "id": "s4",
    "who": "N",
-   "text": "A Slice Kid. A Pizza Grandma.",
+   "text": "A Slice Kid. A Grandma who makes pizza.",
    "shot": "build",
-   "cap": "A Slice Kid. A Pizza Grandma.",
+   "cap": "A Slice Kid. A Grandma who makes pizza.",
    "gap": 0.12,
    "mood": "",
    "prompt": "",
-   "dur": 2.545
+   "dur": 2.53
   },
   {
    "id": "s5",
@@ -115,13 +115,13 @@
   {
    "id": "s8",
    "who": "N",
-   "text": "Pizza party! Seven times the coins, for sixty seconds!",
+   "text": "Pizza! Party! Seven times the coins, for sixty seconds!",
    "shot": "party",
-   "cap": "Pizza party! Seven times the coins, for sixty seconds!",
+   "cap": "Pizza! Party! Seven times the coins, for sixty seconds!",
    "gap": 0.12,
    "mood": "",
    "prompt": "",
-   "dur": 3.836
+   "dur": 4.242
   },
   {
    "id": "s9",
@@ -265,134 +265,6 @@
    "mood": "",
    "prompt": "",
    "dur": 3.36
-  },
-  {
-   "id": "s4a",
-   "who": "N",
-   "text": "First, a Slice Kid. Then, a Pizza Grandma.",
-   "shot": "cta",
-   "cap": "First, a Slice Kid. Then, a Pizza Grandma.",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": "",
-   "dur": 2.699
-  },
-  {
-   "id": "s4b",
-   "who": "N",
-   "text": "A Slice Kid... and a Pizza Grandma!",
-   "shot": "cta",
-   "cap": "A Slice Kid... and a Pizza Grandma!",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": "",
-   "dur": 2.52
-  },
-  {
-   "id": "s4c",
-   "who": "N",
-   "text": "One Slice Kid. Then one sweet Pizza Grandma.",
-   "shot": "cta",
-   "cap": "One Slice Kid. Then one sweet Pizza Grandma.",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": "",
-   "dur": 3.157
-  },
-  {
-   "id": "s8a",
-   "who": "N",
-   "text": "It's a pizza party! Seven times the coins for sixty seconds!",
-   "shot": "cta",
-   "cap": "It's a pizza party! Seven times the coins for sixty seconds!",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": "",
-   "dur": 4.152
-  },
-  {
-   "id": "s8b",
-   "who": "N",
-   "text": "Pizza party time! Everything earns seven times more!",
-   "shot": "cta",
-   "cap": "Pizza party time! Everything earns seven times more!",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": "",
-   "dur": 3.091
-  },
-  {
-   "id": "s8c",
-   "who": "N",
-   "text": "That's a pizza party! Seven times the coins, for sixty seconds!",
-   "shot": "cta",
-   "cap": "That's a pizza party! Seven times the coins, for sixty seconds!",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": "",
-   "dur": 3.758
-  },
-  {
-   "id": "s4d",
-   "who": "N",
-   "text": "A Slice Kid! And then... a Pizza Grandma.",
-   "shot": "cta",
-   "cap": "A Slice Kid! And then... a Pizza Grandma.",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": "",
-   "dur": 3.203
-  },
-  {
-   "id": "s4e",
-   "who": "N",
-   "text": "Hire a Slice Kid. Hire a Pizza Grandma.",
-   "shot": "cta",
-   "cap": "Hire a Slice Kid. Hire a Pizza Grandma.",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": "",
-   "dur": 2.64
-  },
-  {
-   "id": "s4g",
-   "who": "N",
-   "text": "A Slice Kid. A Pizza... Grandma!",
-   "shot": "cta",
-   "cap": "A Slice Kid. A Pizza... Grandma!",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s8e",
-   "who": "N",
-   "text": "Pizza! Party! Seven times the coins, for sixty seconds!",
-   "shot": "cta",
-   "cap": "Pizza! Party! Seven times the coins, for sixty seconds!",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s4f",
-   "who": "N",
-   "text": "A Slice Kid. A Grandma who makes pizza.",
-   "shot": "cta",
-   "cap": "A Slice Kid. A Grandma who makes pizza.",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s8d",
-   "who": "N",
-   "text": "Party time! Seven times the coins, for sixty seconds!",
-   "shot": "cta",
-   "cap": "Party time! Seven times the coins, for sixty seconds!",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": ""
   }
  ]
 }

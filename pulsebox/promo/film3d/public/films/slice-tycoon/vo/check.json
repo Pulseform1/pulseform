@@ -50,14 +50,14 @@
   "heard": "coins build things that earn for you even when you stop tapping"
  },
  "s4": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.884,
+  "note": "clean",
+  "lit": 0.983,
   "extra": [],
-  "wp": 0.31,
-  "rate": 2.87,
-  "sim": 0.879,
-  "pesq": 3.77,
-  "heard": "a slice kid a peta grandma"
+  "wp": 0.52,
+  "rate": 3.98,
+  "sim": 0.911,
+  "pesq": 3.8,
+  "heard": "a slice kid a grandma who makes piza"
  },
  "s5": {
   "note": "clean",
@@ -90,14 +90,14 @@
   "heard": "then a golden topping floated by"
  },
  "s8": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.93,
+  "note": "clean",
+  "lit": 0.965,
   "extra": [],
-  "wp": 0.59,
-  "rate": 2.72,
-  "sim": 0.91,
-  "pesq": 4.02,
-  "heard": "pets a party seven times the coins for sixty seconds"
+  "wp": 0.7,
+  "rate": 2.56,
+  "sim": 0.911,
+  "pesq": 3.98,
+  "heard": "pisa party seven times the coins for sixty seconds"
  },
  "s9": {
   "note": "clean",
@@ -218,87 +218,5 @@
   "sim": 0.883,
   "pesq": 3.58,
   "heard": "pia empire is free on pulse box"
- },
- "s4a": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.875,
-  "extra": [],
-  "wp": 0.58,
-  "rate": 3.56,
-  "sim": 0.922,
-  "pesq": 3.93,
-  "heard": "first a slice kid then a piece of grandma"
- },
- "s4b": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.92,
-  "extra": [],
-  "wp": 0.43,
-  "rate": 3.48,
-  "sim": 0.919,
-  "pesq": 3.87,
-  "heard": "a slice kid and a petza grandma"
- },
- "s4c": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.886,
-  "extra": [],
-  "wp": 0.59,
-  "rate": 3.0,
-  "sim": 0.908,
-  "pesq": 3.68,
-  "heard": "one slice kid then one sweet pets o grandma"
- },
- "s8a": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.936,
-  "extra": [],
-  "wp": 0.9,
-  "rate": 2.95,
-  "sim": 0.915,
-  "pesq": 4.12,
-  "heard": "its a pece a party seven times the coins for sixty seconds"
- },
- "s8b": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.93,
-  "extra": [],
-  "wp": 0.59,
-  "rate": 2.95,
-  "sim": 0.932,
-  "pesq": 3.84,
-  "heard": "pets a party time everything earns seven times more"
- },
- "s8c": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.948,
-  "extra": [
-   "apet"
-  ],
-  "wp": 0.57,
-  "rate": 3.3,
-  "sim": 0.917,
-  "pesq": 3.99,
-  "heard": "thats apet a party seven times the coins for sixty seconds"
- },
- "s4d": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.877,
-  "extra": [],
-  "wp": 0.63,
-  "rate": 2.81,
-  "sim": 0.905,
-  "pesq": 3.71,
-  "heard": "a slice kid and then a peto grandma"
- },
- "s4e": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.912,
-  "extra": [],
-  "wp": 0.66,
-  "rate": 3.45,
-  "sim": 0.904,
-  "pesq": 3.64,
-  "heard": "hira slice kid hirapeza grandma"
  }
 }
