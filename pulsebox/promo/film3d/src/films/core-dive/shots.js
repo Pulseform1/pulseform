@@ -223,8 +223,8 @@ export async function makeShots(renderer, tl) {
       const fuel = lt < w3 ? lerp(6, 4, clamp(lt / w3)) : lt < w2 ? 3 : lt < w1 ? 2 : 1, rc = Math.max(0, -p.y / BS - 0.5);
       drawU((g) => { U.hud(g, HUD1({ fuel, cargo: 8, t: lt, depth: metres(rc), layer: layerName(rc) }));
         if (lt < th - 0.1) { const pp = ts(p.clone().add(V(0, 0.2, 0))); }
-        U.bigLabel(g, "THRUSTERS!", W / 2, H * 0.745, lt - th, "#ffd23f", 120, -0.05, s7 - th + 0.05);
-        [[w3, "3"], [w2, "2"], [w1, "1"]].forEach(([t0, s], i) => { const a = lt - t0 + 0.05, nx = [w2, w1, 99][i]; if (a > 0 && lt < nx - 0.0) U.bigLabel(g, `FUEL ${s}`, W / 2, H * 0.745, a, i === 2 ? "#ff5a4a" : "#ffb020", 140, 0.04 * (i - 1)); }); });
+        U.bigLabel(g, "THRUSTERS!", W / 2, H * 0.745, lt - th, "#ffd23f", 120, -0.05, Math.min(s7 + 0.05, w3 - 0.09) - th);
+        [[w3, "3"], [w2, "2"], [w1, "1"]].forEach(([t0, s], i) => { const a = lt - t0 + 0.05, nx = [w2, w1, 99][i]; if (a > 0 && lt < nx - 0.05) U.bigLabel(g, `FUEL ${s}`, W / 2, H * 0.745, a, i === 2 ? "#ff5a4a" : "#ffb020", 140, 0.04 * (i - 1)); }); });
       done(); return R0({ capY: H * 0.86 });
     },
 
