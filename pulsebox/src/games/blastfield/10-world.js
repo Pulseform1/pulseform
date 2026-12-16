@@ -27,7 +27,7 @@
     { n: 'scorched', soft: .6, hp: 8, ter: 1, col: '#3d342c' }];
   const TER = MAT.map(m => !!(m && m.ter));
   let W = null, HM = null, LM = null, worldSeed = 0, worldEdits = 0, worldMap = 'rust';
-  const MAPS = { rust: { n: 'Rustbay', d: 'A harbour town on an island' }, frost: { n: 'Frostpine', d: 'A snowy lumber valley and a frozen lake' }, sun: { n: 'Sunstone Quarry', d: 'A desert mine, a canyon and a frontier town' }, forts: { n: 'Twin Forts', d: 'Two forts across a river: the Base Battle map' } };
+  const MAPS = { rust: { n: 'Rustbay', d: 'A harbour town on an island' }, frost: { n: 'Frostpine', d: 'A snowy lumber valley and a frozen lake' }, sun: { n: 'Sunstone Quarry', d: 'A desert mine, a canyon and a frontier town' }, forts: { n: 'Twin Forts', d: 'Two forts across a river: the Base Battle map' }, air: { n: 'Airstrip Island', d: 'A long runway, and an oil rig far out at sea: made for dogfights' } };
   const dmg = new Map(), dirty = new Set();
   const I = (x, y, z) => x + NX * (z + NZ * y);
   const getB = (x, y, z) => (x < 0 || y < 0 || z < 0 || x >= NX || y >= NY || z >= NZ) ? 0 : W[x + NX * (z + NZ * y)];
@@ -239,14 +239,28 @@
   function box(x0, y0, z0, x1, y1, z1, m) { for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) setB(x, y, z, m); }
   // after the world is made: in each column, how deep the ground can be dug (four blocks under the top of the ground)
   let GD = null;
-  function genWorld(seed, map) { genWorld0(seed, map); if (!GD) GD = new Uint8Array(NXZ);
+  /* ----- a runway near every spawn (each fort's on the Base Battle map): the flattest open strip close by, 65 m long and
+     6 m wide, levelled and laid in bedrock so nothing can blow it up. With the short take-off it is plenty ----- */
+  const LEAF = MAT.findIndex(m => m && m.n === 'leaves');
+  function addRunway(wx, wz) { const sx = Math.round(wx / BS), sz = Math.round(wz / BS), LEN = 130, HW = 6; let best = null;
+    for (let r = 14; r <= 220 && !(best && best.c < 2 && r > 40); r += 6) for (let a = 0; a < 24; a++) { const an = a / 24 * TAU, cx = Math.round(sx + Math.cos(an) * r), cz = Math.round(sz + Math.sin(an) * r);
+      for (const ax of [0, 1]) { const hs = []; let ok = true, bl = 0;
+        for (let u = -LEN / 2; u <= LEN / 2 && ok; u += 3) for (let v = -HW; v <= HW && ok; v += 3) { const x = ax ? cx + v : cx + u, z = ax ? cz + u : cz + v; if (x < 4 || z < 4 || x >= NX - 4 || z >= NZ - 4) { ok = false; break; } const h = HM[x + z * NX]; if (h <= SEAL + 2) { ok = false; break; } hs.push(h);
+          for (let y = h; y < Math.min(NY, h + 14); y++) { const m = W[x + NX * (z + NZ * y)]; if (m && !TER[m]) { if (m === LEAF) bl += .05; else { ok = false; break; } } } }
+        if (!ok) continue; hs.sort((p, q) => p - q); const med = hs[hs.length >> 1]; let c = bl + r * .01; for (const h of hs) c += Math.abs(h - med) * .4; if (!best || c < best.c) best = { c, cx, cz, ax, h: med }; } }
+    if (!best) return; const { cx, cz, ax, h } = best;
+    for (let u = -LEN / 2 - 2; u <= LEN / 2 + 2; u++) for (let v = -HW - 2; v <= HW + 2; v++) { const x = ax ? cx + v : cx + u, z = ax ? cz + u : cz + v, edge = Math.abs(u) > LEN / 2 || Math.abs(v) > HW;
+      const hh = edge ? Math.max(h - 1, Math.min(h, HM[x + z * NX])) : h; for (let y = 1; y < NY; y++) { const i = x + NX * (z + NZ * y), m = W[i]; if (y < hh - 1) { if (!m) W[i] = 16; } else if (y === hh - 1) W[i] = edge ? (TER[m] ? m : 3) : 1; else if (y < hh + 16 && (!m || TER[m] || m === LEAF)) W[i] = 0; } HM[x + z * NX] = hh; }
+    (LM.runways || (LM.runways = [])).push([cx * BS, h * BS, cz * BS, ax]); }
+  function genWorld(seed, map) { genWorld0(seed, map); { const sp = worldMap === 'forts' && LM.fort.A ? [LM.fort.A, LM.fort.B] : worldMap === 'air' ? [] : [LM.spawn]; for (const p of sp) if (p) addRunway(p[0], p[2]); for (const pd of LM.pads) pd.y = topAt(pd.x, pd.z, 60); LM.spawn[1] = topAt(LM.spawn[0], LM.spawn[2], 60); }
+    if (!GD) GD = new Uint8Array(NXZ);
     for (let c = 0; c < NXZ; c++) { let y = 0; while (y < NY && TER[W[c + NXZ * y]]) y++; GD[c] = Math.max(1, y - GDEEP); } }
   function genWorld0(seed, map) {
     if (!W) { W = new Uint8Array(NX * NY * NZ); HM = new Uint8Array(NXZ); } else W.fill(0);
     dmg.clear(); dirty.clear(); SUB.clear(); SUBC.clear(); worldSeed = seed; worldEdits = 0;
     const R = mulberry(seed), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), G = 8;
     LM = { pads: [], tg: {}, spawn: [128, G * BS, 196, 0], hard: [] }; worldMap = MAPS[map] ? map : 'rust';
-    LM.fort = {}; if (worldMap === 'forts') { genForts(); return; }
+    LM.fort = {}; if (worldMap === 'forts') { genForts(); return; } if (worldMap === 'air') { genAir(); return; }
     if (worldMap !== 'rust') { genAlt(); return; }
     const road = (x, z) => (x >= 176 && x < 344 && z >= 212 && z < 388 && ((x - 176) % 40 < 8 || (z - 212) % 40 < 8)) || (x >= 256 && x < 264 && z >= 380 && z < 436) || (z >= 292 && z < 300 && x >= 112 && x < 396) || (x >= 100 && x < 114 && z >= 180 && z < 384) || (z >= 292 && z < 300 && x >= 444 && x < 480);
     for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) {
@@ -264,7 +278,10 @@
     // a building: floors, outer walls with windows, a roof; towers get a steel core that holds them up
     function building(x0, z0, w, d, fl, wall, fh, o) {
       // floors are 3.5 m (taller than they were) so buildings sit right next to the vehicles; never over the height limit
-      fh = fh <= 5 ? 7 : Math.round(fh * 1.3); { const G0 = o.base || 8; while (fl > 1 && G0 + fl * fh > NY - 14) fl--; }
+      fh = fh <= 5 ? 7 : Math.round(fh * 1.3); { const G0 = o.base || 8; while (fl > 1 && G0 + fl * fh > NY - 14) fl--;
+        // a small house gets 2 m wider each way when the ground round it is clear, so it is not dwarfed by the cars
+        if (w <= 16 && d <= 14 && !o.core && !o.curtain) { let free = true; for (let y = G0; y < G0 + fl * fh + 2 && free; y++) for (let z = z0 - 5; z <= z0 + d + 4 && free; z++) for (let x = x0 - 5; x <= x0 + w + 4; x++) { if (x >= x0 && x < x0 + w && z >= z0 && z < z0 + d) continue; const m = getB(x, y, z); if (m && !TER[m]) { free = false; break; } }
+          if (free) { x0 -= 2; z0 -= 2; w += 4; d += 4; } } }
       const G = o.base || 8, rm = o.roofM || 13, x1 = x0 + w - 1, z1 = z0 + d - 1, top = G + fl * fh;
       for (let f = 0; f < fl; f++) { const y = G + f * fh; if (f) box(x0, y, z0, x1, y, z1, o.floor || 7);
         for (let yy = y + (f ? 1 : 0); yy < y + fh; yy++) { const rel = yy - y;
@@ -505,6 +522,47 @@
       for (let n = 0; n < 60; n++) tree(ri(160, 500), ri(150, 390));
       LM.spawn = LM.fort.A.slice(); LM.spawn[1] = 0;
       for (const p of LM.pads) p.y = topAt(p.x, p.z, 60);
+      LM.tall = 0; LM.spawn[1] = topAt(LM.spawn[0], LM.spawn[2], 60); LM.cnt = {}; for (const id in LM.tg) LM.cnt[id] = countTarget(id);
+    }
+    /* ----- Airstrip Island, for dogfights: a flat island with one long runway, an apron, three hangars, a control tower
+       and fuel tanks (the few things to break), and far out at sea an oil rig on steel legs: decks, a derrick, a helipad ----- */
+    function genAir() {
+      const tg = (id, x0, y0, z0, x1, y1, z1) => { (LM.tg[id] = LM.tg[id] || []).push([x0, y0, z0, x1, y1, z1]); };
+      const vn = (x, z, f, s) => vnoise(x / f, z / f, seed + s), col = (x, z) => HM[x + z * NX], CX = 330, CZ = 300, RX0 = 150, RX1 = 520, RZ = 290;
+      for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) {
+        const wob = (vn(x, z, 46, 1) - .5) * .14, e = (1 - Math.sqrt(((x - CX) / 235) ** 2 + ((z - CZ) / 135) ** 2) + wob) * 150;
+        let h = e >= 10 ? G : e >= 0 ? Math.floor(2 + e / 10 * 6) : Math.max(1, Math.floor(2 + e / 12));
+        // gentle dunes away from the runway and the apron
+        if (h === G && (Math.abs(z - RZ) > 40 || x < RX0 - 10 || x > RX1 + 10)) h += Math.max(0, Math.round((vn(x, z, 30, 2) - .6) * 7));
+        HM[x + z * NX] = h; const top = h <= SEAL + 1 ? 2 : 3;
+        for (let y = 0; y < h; y++) W[x + NX * (z + NZ * y)] = y === 0 ? 1 : y === h - 1 ? top : 16;
+      }
+      // the runway: 190 m long and 13 m wide, laid in bedrock so it cannot be blown up; the apron and a taxiway beside it
+      for (let z = RZ - 13; z <= RZ + 13; z++) for (let x = RX0; x <= RX1; x++) { if (col(x, z) < G) continue; const dz = Math.abs(z - RZ), edge = x < RX0 + 14 || x > RX1 - 14;
+        setB(x, G - 1, z, 1); }
+      for (let z = RZ + 14; z <= RZ + 70; z++) for (let x = 240; x <= 430; x++) if (col(x, z) >= G) setB(x, G - 1, z, 4);
+      // three hangars, open to the apron, a control tower, fuel tanks
+      for (const hx of [252, 312, 372]) { const z0 = RZ + 72, w = 44, d = 34, hy = 14; for (let y = G; y < G + hy; y++) for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) { const wall = a === 0 || a === w - 1 || b === d - 1, front = b === 0; if ((wall || (front && y > G + 9)) ) setB(hx + a, y, z0 + b, a % 6 === 0 ? 10 : 9); }
+        for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) setB(hx + a, G + hy, z0 + b, 9); tg('hangar', hx, G, z0, hx + w - 1, G + hy, z0 + d - 1); }
+      { const tx = 440, tz = RZ + 30; building(tx, tz, 12, 12, 3, 7, 5, { floor: 7, roof: 7, plain: 1 }); const ty = G + 3 * 7 + 1; for (let y = ty; y < ty + 6; y++) for (let a = -2; a < 16; a++) for (let b = -2; b < 16; b++) { const rim = a === -2 || a === 15 || b === -2 || b === 15; if (y === ty) setB(tx + a, y, tz + b, 7); else if (rim) setB(tx + a, y, tz + b, y < ty + 5 ? 8 : 7); } for (let a = -2; a < 16; a++) for (let b = -2; b < 16; b++) setB(tx + a, ty + 6, tz + b, 7); box(tx + 6, ty + 7, tz + 6, tx + 7, ty + 14, tz + 7, 10); tg('tower', tx, G, tz, tx + 13, ty + 14, tz + 13); }
+      for (const [fx, fz] of [[200, RZ + 50], [214, RZ + 50], [200, RZ + 64]]) { for (let y = G; y < G + 9; y++) for (let dz = -5; dz <= 5; dz++) for (let dx = -5; dx <= 5; dx++) if (dx * dx + dz * dz <= 26) setB(fx + dx, y, fz + dz, dx * dx + dz * dz >= 18 || y === G + 8 ? 9 : 11); tg('fuel', fx - 5, G, fz - 5, fx + 5, G + 9, fz + 5); }
+      for (let n = 0; n < 70; n++) { const x = ri(130, 540), z = n % 2 ? ri(190, 250) : ri(380, 420); if (col(x, z) >= G && !getB(x, col(x, z), z)) tree(x, z); }
+      // the oil rig: four steel legs from the sea floor, two decks, a derrick, a crane, a flare boom and a helipad
+      const OX = 900, OZ = 860, L = 30, D1 = 34, D2 = 48;
+      for (const [lx, lz] of [[-L, -L], [L, -L], [-L, L], [L, L]]) { for (let y = 1; y < D2; y++) for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (a * a + b * b <= 5) setB(OX + lx + a, y, OZ + lz + b, 10); }
+      for (const yy of [12, 24]) for (let k = -L; k <= L; k++) for (const [ax, az] of [[k, -L], [k, L], [-L, k], [L, k]]) setB(OX + ax, yy, OZ + az, 10);
+      for (const [y0, r, m] of [[D1, L + 6, 9], [D2, L + 2, 9]]) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { setB(OX + a, y0, OZ + b, (a + b) % 7 === 0 ? 10 : m); if (Math.abs(a) === r || Math.abs(b) === r) setB(OX + a, y0 + 1, OZ + b, 10); }
+      for (let y = D1 + 1; y < D2; y++) for (let a = -14; a <= 14; a++) for (let b = -10; b <= 10; b++) if (Math.abs(a) === 14 || Math.abs(b) === 10) setB(OX - 10 + a, y, OZ + 6 + b, y % 5 === 0 ? 8 : 12);
+      for (let y = D2 + 1; y < D2 + 40; y++) { const w = Math.max(1, Math.round(7 - (y - D2) * .16)); for (const [a, b] of [[-w, -w], [w, -w], [-w, w], [w, w]]) setB(OX + 14 + a, y, OZ - 12 + b, 10); if ((y - D2) % 6 === 0) for (let k = -w; k <= w; k++) { setB(OX + 14 + k, y, OZ - 12 - w, 10); setB(OX + 14 + k, y, OZ - 12 + w, 10); setB(OX + 14 - w, y, OZ - 12 + k, 10); setB(OX + 14 + w, y, OZ - 12 + k, 10); } }
+      for (let k = 0; k < 36; k++) setB(OX + L + 2 + k, D2 + 2 + (k >> 2), OZ + L, 10); box(OX + L + 36, D2 + 10, OZ + L - 1, OX + L + 38, D2 + 12, OZ + L + 1, 11);
+      for (let a = -12; a <= 12; a++) for (let b = -12; b <= 12; b++) if (a * a + b * b <= 150) setB(OX - 16 + a, D2 + 1, OZ - 16 + b, (Math.abs(a) < 2 && Math.abs(b) < 7) || (Math.abs(b) < 2 && Math.abs(a) < 7 && a > -6 && a < 6 && Math.abs(a) > 3) ? 2 : 7);
+      tg('rig', OX - L - 6, 1, OZ - L - 6, OX + L + 38, D2 + 40, OZ + L + 6);
+      // vehicles: fighters lined up on the apron facing the runway, helicopters, flak and tanks; a helicopter on the rig
+      const m = x => x * BS, rz = (RZ + 40) * BS;
+      LM.pads.push({ k: 'jet', x: m(262), z: rz, yaw: Math.PI }, { k: 'jet', vt: 'ijet', x: m(292), z: rz, yaw: Math.PI }, { k: 'jet', vt: 'ajet', x: m(322), z: rz, yaw: Math.PI }, { k: 'jet', vt: 'prop', x: m(352), z: rz, yaw: Math.PI }, { k: 'jet', vt: 'bjet', x: m(390), z: rz + 4, yaw: Math.PI },
+        { k: 'heli', x: m(250), z: m(RZ + 62), yaw: 0 }, { k: 'heli', vt: 'sheli', x: m(276), z: m(RZ + 62), yaw: 0 }, { k: 'tank', vt: 'ftank', x: m(460), z: m(RZ + 60), yaw: 0 }, { k: 'tank', vt: 'ftank', x: m(180), z: m(RZ - 30), yaw: 0 }, { k: 'tank', x: m(470), z: m(RZ + 80), yaw: 0 }, { k: 'car', vt: 'truck', x: m(420), z: m(RZ + 64), yaw: 0 },
+        { k: 'heli', x: m(OX - 16), z: m(OZ - 16), yaw: 0, y: (D2 + 1.05) * BS });
+      LM.spawn = [m(330), 0, m(RZ + 52), 0]; for (const p of LM.pads) if (p.y === undefined) p.y = topAt(p.x, p.z, 60);
       LM.tall = 0; LM.spawn[1] = topAt(LM.spawn[0], LM.spawn[2], 60); LM.cnt = {}; for (const id in LM.tg) LM.cnt[id] = countTarget(id);
     }
     function genAlt() {

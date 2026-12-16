@@ -57,7 +57,7 @@
   }
   /* the hull points of a vehicle, from its centre of mass, on its own axes (x right, y up, -z ahead): a box for a tank or
      car; for an aircraft a fuselage line, both wingtips and the tail, so it lands on a wing and cartwheels */
-  const FUSW2 = { jet: .95, ijet: 1, bjet: 1.2, ajet: 1.6, prop: .8, airliner: 2.1, heli: 1.1, sheli: .9, hheli: 1.3 };
+  const FUSW2 = { swing: 2.6, jet: .95, ijet: 1, bjet: 1.2, ajet: 1.6, prop: .8, airliner: 2.1, heli: 1.1, sheli: .9, hheli: 1.3 };
   function rbVehPts(v, hc) { const R = ramDims(v), air = isAir(v), sc = vq(v, 'sc', 1), P = [];
     if (!air) { const hw = R[0] * .95, top = R[2] * .9, L = R[3] * .95; for (const lx of [-hw, hw]) for (const lz of [-L, 0, L]) for (const ly of [.1, top]) P.push(lx, ly - hc, lz); P.push(0, -hc + .05, -L * .5, 0, -hc + .05, L * .5); return P; }
     const fw = (FUSW2[v.vt] || 1) * sc, L = R[3], top = R[2], wy = (v.k === 'heli' ? .6 : (WINGY[v.vt] || 1.05)) * sc, m = (v.vt === 'airliner' ? 1 : 0);

@@ -20,7 +20,7 @@ DDI=7fd210812c6e033b20d5aacbac19efc6db48f5af   # Delivery Disaster, no blood or 
 CBV=78601c74   # Critter Breeder: tower twists, perks and chests, twin eggs, recipes and generations, animated critters, new main menu (before: tower luck bonus and stronger brews) (page, media and hub entry)
 KOV=262719de3bb8bee05798254b72678103c98a853d   # Keep Out!: merging traps, powered-up trap looks (before: c9dc85fb trap upgrades, smooth mode); trap upgrades, smooth mode for slow computers (before: 0da40f04 new menus, take-downs, team wall bashing); new menus, defeat screen, satisfying take-downs, team wall bashing (before: 77961d3f no kill boxes, wall limit, champions); no kill boxes, wall limit, tougher champions, trap bar fix (before: ead91a54 trap limits, wear, insane horde); trap limits, wear, insane learning horde (before: 40821b39 gold shop, talking wizard, 4 new traps); gold shop, talking wizard, 4 new traps, juice (before: 6013289e learning horde, building locked in waves, road slider, victory screen, new cover; learning horde, building locked in waves, road slider, victory screen, new cover (before: 7fd21081 longer roads; 8510b1f5 pixel rebuild, d75e281b first version) (page, media and hub entry)
 LHV=aafb5d93107cc353547c28bba84cf3ddddb8a804   # Lighthouse Keeper Rush: first-person co-op for 1 to 3 keepers (page, media and hub entry)
-BFV=a6672f93   # Blastfield: Leviathan lead spitter, carriers and battleships (before: c36f4120 crash-through, no hitches, tank camera, pieces rest at their angle, rubble) (before: 3e4f34bd phone controls, square cover; 9e4d1784 first release) phone controls, steady footing, square cover with the title at the top (before: 9e4d1784 first release, three maps, voxel models, spawn menu) (page, media and hub entry)
+BFV=69a9a61e   # Blastfield: lock square corner by corner, red when locked (before: c36f4120 crash-through, no hitches, tank camera, pieces rest at their angle, rubble) (before: 3e4f34bd phone controls, square cover; 9e4d1784 first release) phone controls, steady footing, square cover with the title at the top (before: 9e4d1784 first release, three maps, voxel models, spawn menu) (page, media and hub entry)
 BHV=ff3f3d53   # Burnhollow: Nightmare log (4x tougher wood) (before: de02280a first release) (page, media and hub entry)
 CWH=52b59af   # Cloudwash: revamped look and spray, grime painted kind by kind, richer scenes, a STYLE shop of looks
 cd "$REPO"
@@ -111,6 +111,7 @@ python3 "$DIR/hub-ads.py" hub public/index.html   # AdSense banners among the hu
 python3 "$DIR/beyond-arena.py" api.js   # Legend Maker Arena: ratings to 105, legends past 99 meet each other first
 python3 "$DIR/family-flag.py" api.js   # Duelpoint: family friendly mode for everyone, switched by the owner's code
 python3 "$DIR/dp-admin.py" api.js   # Duelpoint: gifts to a player's gift ID, redeem codes and live events, run from public/dp-admin.html
+python3 "$DIR/rooms-sleep.py" api.js   # multiplayer rooms sleep between messages, so idle rooms cost nothing
 python3 build-worker.py --embedded | tail -1
 sed -i 's/?v=63ae631d/?v=ed0a37a9/g' worker.js
 REV=$REV DP=$DP PPG2=$PPG2 DDV=$DDV DDI=$DDI CBV=$CBV KOV=$KOV LHV=$LHV BFV=$BFV BHV=$BHV python3 - <<'EOF'
