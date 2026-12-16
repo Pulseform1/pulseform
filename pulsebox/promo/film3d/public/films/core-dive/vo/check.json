@@ -160,14 +160,14 @@
   "heard": "it flashed it hummed"
  },
  "s15": {
-  "note": "BEST-OF-REJECTS",
+  "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.62,
-  "rate": 3.41,
-  "sim": 0.769,
-  "pesq": 3.45,
-  "heard": "and woke up"
+  "wp": 0.5,
+  "rate": 3.42,
+  "sim": 0.826,
+  "pesq": 3.57,
+  "heard": "and then it woke up"
  },
  "s16": {
   "note": "clean",

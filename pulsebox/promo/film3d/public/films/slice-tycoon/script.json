@@ -326,6 +326,26 @@
    "gap": 0.12,
    "mood": "",
    "prompt": ""
+  },
+  {
+   "id": "s4d",
+   "who": "N",
+   "text": "A Slice Kid! And then... a Pizza Grandma.",
+   "shot": "cta",
+   "cap": "A Slice Kid! And then... a Pizza Grandma.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s4e",
+   "who": "N",
+   "text": "Hire a Slice Kid. Hire a Pizza Grandma.",
+   "shot": "cta",
+   "cap": "Hire a Slice Kid. Hire a Pizza Grandma.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
   }
  ]
 }
