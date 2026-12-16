@@ -74,7 +74,7 @@
     keys[code] = down; if (!down || scr !== 'play' || !G || G.over || paused) return;
     if (wpnOpen) { const o = owned(), i = /^Digit[0-9]$/.test(code) ? (+code.slice(5) + 9) % 10 : code === 'Minus' ? 10 : code === 'Equal' ? 11 : -1; if (i >= 0 && i < o.length) { ME.wi = i; ME.chg = 0; openWpn(false); } else if (code === 'Tab' || code === 'KeyB') openWpn(false); return; }
     if ((code === 'Tab' || code === 'KeyB') && !ME.veh && !ME.dead) { openWpn(true); return; }
-    if (spawnOpen) { const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].indexOf(code); if (i >= 0) { openSpawn(false); const vt = ['tank', 'heli', 'jet', 'car', 'boat'][i]; if (vt === 'jet' && !ME.veh) startPlace(vt); else reqSpawn(vt); } else if (code === 'KeyV') openSpawn(false); return; }
+    if (spawnOpen) { const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].indexOf(code); if (i >= 0) { openSpawn(false); const vt = ['tank', 'heli', 'jet', 'car', 'boat'][i]; if (vt === 'jet') { if (ME.veh) toast('Get out first: planes are placed on the ground'); else startPlace(vt); } else reqSpawn(vt); } else if (code === 'KeyV') openSpawn(false); return; }
     if (code === 'KeyE' && !ME.dead) { if (G && G.mode === 'sub' && myRole() === 'c') return; if (ME.wr) climbOut(); else if (ME.veh) { if (ME.veh.k === 'jet' && ME.veh.air) toast('Ejected!'); leaveVeh(ME.veh.air); } else { const v = nearVeh(); if (v) enterVeh(v); } }
     else if (code === 'KeyV' && canSpawn()) { openSpawn(true); return; }
     else if (code === 'KeyG') throwNade(); else if (code === 'KeyX') popStickies();
@@ -221,7 +221,7 @@
   function drawSpawn(g) { const V = K.view, th = vehThumbs();
     g.fillStyle = 'rgba(6,12,20,.6)'; g.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); box2(g, 96, 84, 1088, 590, .93, 18); tx(g, 'SPAWN A VEHICLE', 640, 120, 28, '#fff');
     SPAWNC.forEach(([nm, list], ci) => { const x = 116 + ci * 212; tx(g, nm, x + 98, 156, 14, GAME.accent);
-      const rh = Math.min(78, Math.floor(492 / list.length)); list.forEach((vt, ri) => { const y = 168 + ri * rh; btn(g, '', x, y, 196, rh - 6, () => { openSpawn(false); if (VEH[vt].b === 'jet' && !ME.veh) startPlace(vt); else reqSpawn(vt); }); if (th[vt]) g.drawImage(th[vt], x + 4, y + 4, (rh - 14) * 104 / 62, rh - 14); fitTx(g, VEH[vt].n.toUpperCase(), x + 152, y + rh * .33, 12, 84, '#fff'); fitTx(g, SPAWND[vt], x + 152, y + rh * .62, 9, 84, '#9fb3c8', true); }); });
+      const rh = Math.min(78, Math.floor(492 / list.length)); list.forEach((vt, ri) => { const y = 168 + ri * rh; btn(g, '', x, y, 196, rh - 6, () => { openSpawn(false); if (VEH[vt].b === 'jet') { if (ME.veh) toast('Get out first: planes are placed on the ground'); else startPlace(vt); } else reqSpawn(vt); }); if (th[vt]) g.drawImage(th[vt], x + 4, y + 4, (rh - 14) * 104 / 62, rh - 14); fitTx(g, VEH[vt].n.toUpperCase(), x + 152, y + rh * .33, 12, 84, '#fff'); fitTx(g, SPAWND[vt], x + 152, y + rh * .62, 9, 84, '#9fb3c8', true); }); });
     tx(g, 'Click a vehicle. Keys 1 to 5 pick the middle one of each column. V or Escape closes.', 640, 658, 13, '#9fb3c8', 'center', true); }
   function drawPause(g) { const V = K.view, sp = canSpawn(), h = sp ? 400 : 340; g.fillStyle = 'rgba(6,12,20,.55)'; g.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); box2(g, 440, 190, 400, h, .9); tx(g, 'PAUSED', 640, 236, 34, '#fff');
     if (sp) btn(g, 'SPAWN VEHICLE', 480, 410, 320, 50, () => openSpawn(true), { size: 18 });

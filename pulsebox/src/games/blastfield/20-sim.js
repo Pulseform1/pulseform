@@ -580,15 +580,14 @@
   /* ----- placing a plane, the Teardown way: an outline of it appears where you look, green where it fits and red where it
      does not; click puts it there and you climb in. It needs only a short strip of flat ground to take off ----- */
   let PLC = null;
-  function startPlace(vt) { PLC = { vt, ok: false, f0: 1, j0: 1, a0: 1 }; toast('Click: place it here. Space: launch in the air. Right click: cancel'); }
+  function startPlace(vt) { PLC = { vt, ok: false, f0: 1, j0: 1, a0: 1 }; toast('Click: place it here. Right click: cancel'); }
   function plcStep() { const P = PLC, c = VEH[P.vt], d = fwd(ME.yaw, ME.pitch), o = eye(), h = ray(o[0], o[1], o[2], d[0], d[1], d[2], 90);
     P.ok = false; if (h) { const x = h.px, z = h.pz, y = topAt(x, z, h.py + .6), sc = c.sc || 1, R = c.rb || [4.4 * sc, .5, 2.1 * sc, 5.5 * sc], f = fwd(ME.yaw);
       P.x = x; P.y = y; P.z = z; P.yaw = ME.yaw; P.vis = 1; let ok = y > SEA + .3 && Math.hypot(x - ME.x, z - ME.z) > 4;
       for (let a = -R[3]; a <= R[3] && ok; a += R[3] / 2) for (const s2 of [-R[0] * .6, 0, R[0] * .6]) { const px = x + f[0] * a - f[2] * s2, pz = z + f[2] * a + f[0] * s2; if (Math.abs(topAt(px, pz, y + 2) - y) > .8 || solidAt(px, y + 1.3, pz) || solidAt(px, y + 2.6, pz)) { ok = false; break; } }
       if (ok && G.vehs.some(u => !u.dead && Math.hypot(u.x - x, u.z - z) < R[3] + 3)) ok = false; P.ok = ok; } else P.vis = 0;
-    const fe = IN.fire && !P.f0, je = IN.jump && !P.j0, ae = IN.alt && !P.a0; P.f0 = IN.fire; P.j0 = IN.jump; P.a0 = IN.alt;
+    const fe = IN.fire && !P.f0, ae = IN.alt && !P.a0; P.f0 = IN.fire; P.j0 = IN.jump; P.a0 = IN.alt;
     if (ae) { PLC = null; toast('Cancelled'); return; }
-    if (je) { PLC = null; reqSpawn(P.vt); return; }
     if (fe) { if (P.ok) { PLC = null; reqSpawn(P.vt, { x: P.x, y: P.y, z: P.z, yaw: P.yaw }); } else { toast('Not here: it needs flat, open ground'); FX.snd('no'); } } }
   function reqSpawn(vt, at) {
     if (!canSpawn() || ME.dead || !VEH[vt]) return; const k = VEH[vt].b; if (G.vehs.filter(v => v.pad.temp && !v.dead).length >= 12) { toast('Twelve is the limit: wreck some first'); FX.snd('no'); return; }
