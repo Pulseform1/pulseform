@@ -564,7 +564,7 @@
      tears off as a piece of its own (the very cubes it was made of) and tumbles away; each engine that blows takes its
      wing with it, and the last blast in the middle breaks the body in two. [B, T, N]: half the body's width (a wing is
      what is further out), where the tail starts and where the nose ends, in model units (front is -z) ----- */
-  const AIRB = { jet: [.95, 2.6, -3.9], ijet: [1.0, 3.3, -4.6], bjet: [1.2, 3.8, -4.0], ajet: [1.6, 4.6, -4.6], prop: [.8, 2.8, -3.3], airliner: [2.1, 9.5, -12], heli: [1.15, 2.0, -2.0], sheli: [.95, 1.4, -1.5], hheli: [1.35, 4.3, -3.5] };
+  const AIRB = { swing: [2.6, 4.4, -4.6], jet: [.95, 2.6, -3.9], ijet: [1.0, 3.3, -4.6], bjet: [1.2, 3.8, -4.0], ajet: [1.6, 4.6, -4.6], prop: [.8, 2.8, -3.3], airliner: [2.1, 9.5, -12], heli: [1.15, 2.0, -2.0], sheli: [.95, 1.4, -1.5], hheli: [1.35, 4.3, -3.5] };
   FX.tear = (v, part, vel) => X && X.vm ? tearOff(v, part, [vel[0] * .5 + rs(4), 3 + Math.random() * 4, vel[2] * .5 + rs(4)], [rs(6), rs(6), rs(6)]) : null;
   /* breaking a part off builds new meshes, which is slow; several at once (a plane coming apart) would stall a frame. So a
      part is marked torn at once and actually comes off from a queue, one a frame */
@@ -947,7 +947,15 @@
   const SUBP = [null, '#3a3f46', '#2c3036', '#1f2226', '#8f2a22', '#5a6068', '#ffe9a8!', '#c9a23a', '#6b7178'];
   const CVP = [null, '#5d666f', '#3b4046', '#e9e3c9', '#8f2a22', '#6d767f', '#1d2731', '#ffe9a8!', '#80888f', '#c9a23a'];
   const BBP = [null, '#66707a', '#9b7f57', '#2a2e33', '#8f2a22', '#7a848e', '#1d2731', '#ffe9a8!', '#4b535b'];
+  const SWP = [null, '#3a3e45', '#2b2f35', '#474c54', '#1a2026', '#ffe9a8!', '#30343a'];
   const MK2 = {
+    // the stealth bomber: a flying wing, no tail, a saw-tooth trailing edge, the cockpit a bump at the front, engines buried in the top
+    swing: () => voxModel(.12, -10.6, 0, -5.4, 10.6, 2.3, 4.8, SWP, S => {
+      const le = x => -5.2 + Math.abs(x) * .74, tri = t => { const f = t - Math.floor(t); return f < .5 ? f * 2 : 2 - f * 2; }, te = x => Math.max(le(x) + .7, 4.4 - 1.7 * tri(Math.abs(x) / 3.4)), th = x => Math.max(.16, .62 - Math.abs(x) * .046) + Math.max(0, 1.2 - Math.abs(x) * .42);
+      S.fill(-10.5, 0, -5.3, 10.5, 2.2, 4.7, (x, y, z) => y > .62 + th(x) * .5 - .14 ? 3 : y < .62 - th(x) * .4 + .1 ? 6 : 1, (x, y, z) => { if (z < le(x) || z > te(x)) return false; const c = (z - le(x)) / Math.max(.01, te(x) - le(x)), t = th(x) * Math.sin(Math.min(1, c * 1.15 + .08) * Math.PI) ** .6; return y >= .62 - t * .4 && y <= .62 + t * .6; });
+      S.ell(0, 1.45, -3.2, .9, .4, 1.1, (x, y, z) => z < -3.5 ? 4 : 2, (x, y) => y > 1.3);
+      for (const sg of [-1, 1]) { S.box(sg * 2.2 - .6, 1.3, -.8, sg * 2.2 + .6, 1.55, .9, 2); S.box(sg * 2.2 - .45, 1.25, 1.0, sg * 2.2 + .45, 1.45, 1.8, 4); }
+      S.box(-10.4, .55, 2.3, -10.1, .7, 2.6, 5); S.box(10.1, .55, 2.3, 10.4, .7, 2.6, 5); }),
     // an aircraft carrier: 150 m, a flight deck overhanging the hull, the island to starboard, jets parked along the side
     carrier: () => voxModel(1, -18, -4, -77, 18, 35, 77, CVP, S => {
       const tp = z => z < -50 ? Math.sqrt(Math.max(0, 1 - ((z + 50) / 27) ** 2)) : z > 66 ? Math.max(.55, 1 - (z - 66) / 24) : 1;
@@ -1069,6 +1077,7 @@
     const part = (p, geo, x, y, z) => { const m = new THREE.Mesh(geo, X.vmatFor(geo.userData.vs || .1)); m.castShadow = m.receiveShadow = true; if (x !== undefined) m.position.set(x, y, z); p.add(m); return m; };
     const flameGeo = new THREE.CylinderGeometry(.03, .28, 1, 8).translate(0, .5, 0).rotateX(Math.PI / 2), flameGeo2 = new THREE.CylinderGeometry(.06, .42, 1, 8).translate(0, .5, 0).rotateX(Math.PI / 2), flameOut = new THREE.MeshBasicMaterial({ color: '#ff5a10', transparent: true, opacity: .45, depthWrite: false, fog: false, toneMapped: false });
     X.mk = {
+      swing: () => { const g = G3(); part(g, vg2('swing')); return { g }; },
       tank: () => { const g = G3(), t = G3(), b = G3(); part(g, VG.tankHull); t.position.set(0, 1.95, .2); g.add(t); part(t, VG.tankTur); b.position.set(0, .32, -1.5); t.add(b); part(b, VG.tankGun); return { g, t, b, bz: -1.5 }; },
       heli: () => { const g = G3(), r = G3(), tr = G3(); part(g, VG.heli); r.position.set(0, 3.15, 0); g.add(r); part(r, VG.rotor); tr.position.set(.16, 2.5, 6); g.add(tr); part(tr, VG.trotor); return { g, r, tr }; },
       jet: () => { const g = G3(), f = []; part(g, VG.jet); for (const sg of [-1, 1]) { const a = new THREE.Mesh(flameGeo, Mm.glow), o = new THREE.Mesh(flameGeo2, flameOut); a.position.set(sg * .36, 1.05, 4.85); o.position.copy(a.position); g.add(a, o); f.push(a, o); } return { g, f }; },
@@ -1179,7 +1188,11 @@
   function renderFrame(dt, noDraw) {
     X.t += dt; const cam = X.camera, playing = scr === 'play' && G;
     const PF = X.pf, T0 = PF ? performance.now() : 0; meshWork(X.loadN ? 16 : LITE ? 4 : 7); if (X.loadN && dirty.size === 0 && !X.mjob) { X.loadN = 0; warmShaders(); } const T1 = PF ? performance.now() : 0; if (!X.vre) X.vre = new Set(); vehRemesh(LITE ? 3 : 5); bodyRemesh(LITE ? 2 : 4); const T2 = PF ? performance.now() : 0;
-    { const a = PF ? performance.now() : 0; tearStep(); if (PF) PF.tear = Math.max(PF.tear || 0, performance.now() - a); } if (G) syncModels(dt); const T3 = PF ? performance.now() : 0;
+    { const a = PF ? performance.now() : 0; tearStep(); if (PF) PF.tear = Math.max(PF.tear || 0, performance.now() - a); } if (G) syncModels(dt);
+    // the see-through outline of a plane being placed: green where it fits, red where it does not
+    if (G && PLC && PLC.vis && scr === 'play') { if (!X.gh || X.gh.vt !== PLC.vt) { if (X.gh) X.scene.remove(X.gh.g); const m = X.mkV(PLC.vt), mat = X.ghM || (X.ghM = new THREE.MeshBasicMaterial({ color: '#5cf28a', transparent: true, opacity: .32, depthWrite: false })); m.g.traverse(o => { if (o.isMesh) o.material = mat; }); if (m.f) for (const f of m.f) f.visible = false; X.gh = { vt: PLC.vt, g: m.g }; X.scene.add(m.g); }
+      X.gh.g.visible = true; X.gh.g.position.set(PLC.x, PLC.y, PLC.z); X.gh.g.rotation.set(0, PLC.yaw, 0); X.ghM.color.set(PLC.ok ? '#5cf28a' : '#ff5a4a'); X.ghM.opacity = .26 + .1 * Math.sin(X.t * 6); } else if (X.gh) X.gh.g.visible = false;
+    const T3 = PF ? performance.now() : 0;
     stepBodies(dt); const T4 = PF ? performance.now() : 0; stepDebris(dt); stepParts(dt); stepFx(dt); if (PF) { const T5 = performance.now(); PF.mesh = Math.max(PF.mesh || 0, T1 - T0); PF.vre = Math.max(PF.vre || 0, T2 - T1); PF.sync = Math.max(PF.sync || 0, T3 - T2); PF.bod = Math.max(PF.bod || 0, T4 - T3); PF.fx = Math.max(PF.fx || 0, T5 - T4); }
     if (playing) { const v = ME.veh, sh = X.shake, big = (v && vc(v).big) || (G && G.mode === 'sub'); X.bigView = big; X.scene.fog.near = big ? X.fogN * 3 : X.fogN; X.scene.fog.far = big ? Math.max(750, X.fogF * 2.2) : X.fogF;
       if (v) { const q = vehCam(v), px = q[0], py = q[1], pz = q[2]; cam.position.set(px + rs(sh) * .2, py + rs(sh) * .2, pz + rs(sh) * .2); cam.rotation.set(ME.pitch + rs(sh) * .01, ME.yaw + rs(sh) * .01, v.k === 'jet' ? v.roll * .25 : 0); cam.fov = lp(cam.fov, v.k === 'jet' ? 66 + (v.sp - 46) * .35 : 62, .1); }
