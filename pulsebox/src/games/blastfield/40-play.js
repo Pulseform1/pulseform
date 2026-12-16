@@ -207,7 +207,11 @@
   const scrPt = (x, y, z) => { if (!X || !X.camera) return null; const V = K.view, p = X.pv || (X.pv = new THREE.Vector3()); p.set(x, y, z).project(X.camera); if (p.z > 1 || Math.abs(p.x) > 1.1 || Math.abs(p.y) > 1.1) return null; return [V.x0 + (p.x + 1) / 2 * (V.x1 - V.x0), V.y0 + (1 - p.y) / 2 * (V.y1 - V.y0)]; };
   // the lock: brackets closing in on the target while it builds, red when locked with the missiles left; and a warning when one is chasing you
   function drawLock(g) { const v = ME.veh, L = ME.lk;
-    if (v && L && L.id) { const u = G.vehs[L.id - 1], s = u && scrPt(u.x, u.y + 1.2, u.z); if (s) { const on = L.on, r = on ? 22 : 22 + (1 - L.t) * 40, c = on ? '#ff4a3a' : L.str ? '#ffd23f' : '#ffe9a8'; g.strokeStyle = c; g.lineWidth = 3; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { g.beginPath(); g.moveTo(s[0] + a * r, s[1] + b * (r - 9)); g.lineTo(s[0] + a * r, s[1] + b * r); g.lineTo(s[0] + a * (r - 9), s[1] + b * r); g.stroke(); }
+    // the lock square: its corners appear one at a time (clockwise from the top left) in orange while locking, then the whole square flashes red once locked
+    if (v && L && L.id) { const u = G.vehs[L.id - 1], s = u && scrPt(u.x, u.y + 1.2, u.z); if (s) { const on = L.on, r = 26, a = r * .55, fl = .5 + .5 * Math.sin(G.t * 18), c = on ? 'rgba(255,58,46,' + (.35 + .65 * fl) + ')' : '#ff9a1f', n = on ? 4 : L.t * 4;
+      g.strokeStyle = c; g.lineWidth = on ? 3.5 : 3; g.lineCap = 'square';
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy], k) => { const f = cl(n - k, 0, 1); if (f <= 0) return; const x = s[0] + sx * r, y = s[1] + sy * r, l = a * f; g.beginPath(); g.moveTo(x - sx * l, y); g.lineTo(x, y); g.lineTo(x, y - sy * l); g.stroke(); });
+      if (on) { g.lineWidth = 1.5; g.strokeRect(s[0] - r, s[1] - r, r * 2, r * 2); } g.lineCap = 'butt';
       tx(g, on ? 'LOCKED  ' + L.n : L.str ? 'LOCKING - FLYING STRAIGHT' : 'LOCKING', s[0], s[1] + r + 18, 12, c); } }
     if (v && G.projs.some(p => p.tg === v.id && !p.gone)) { const a = .55 + .45 * Math.sin(G.t * 16); tx(g, 'MISSILE INCOMING - TURN HARD', 640, 250, 22, 'rgba(255,74,58,' + a + ')'); } }
   function openSpawn(on) { spawnOpen = on; if (on) { paused = false; try { document.exitPointerLock(); } catch (e) {} for (const k in keys) keys[k] = false; IN.fire = IN.alt = 0; } else lockNow(); }

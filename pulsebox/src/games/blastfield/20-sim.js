@@ -694,8 +694,9 @@
     for (const u of G.vehs) { if (!lockable(u, v)) continue; const dx = u.x - q[0], dy = u.y + 1 - q[1], dz = u.z - q[2], dl = Math.hypot(dx, dy, dz); if (dl > 650 || dl < 12) continue; const c = (dx * d[0] + dy * d[1] + dz * d[2]) / dl; if (c > bc) { bc = c; best = u; } }
     for (const u of G.vehs) { const t = Math.abs(angd(u.yaw, u.lkY === undefined ? u.yaw : u.lkY)) / Math.max(dt, 1e-3); u.lkS = lp(u.lkS || 0, t, Math.min(1, 4 * dt)); u.lkY = u.yaw; }
     if (!best) { L.t = Math.max(0, L.t - dt * .7); if (!L.t) L.id = 0; return; }
-    if (best.id !== L.id) { L.id = best.id; L.t = 0; }
+    if (best.id !== L.id) { L.id = best.id; L.t = 0; L.k = 0; }
     L.str = best.lkS < .2 ? 1 : 0; L.t = Math.min(1, L.t + dt * (L.str ? 1.1 : .32));
+    const k4 = Math.floor(L.t * 4); if (k4 > (L.k || 0) && k4 < 4 && v.drv === myId) FX.snd('click'); L.k = k4;
     if (L.t >= 1) { L.on = 1; L.n = 2; FX.snd('click'); FX.snd('click'); toast('LOCKED: your next 2 missiles will chase ' + vc(best).n); } }
   // the lock a missile fired now should carry (and use one up)
   const seek = () => { const L = ME.lk; if (!L || !L.on || L.n <= 0) return 0; L.n--; return L.id; };
