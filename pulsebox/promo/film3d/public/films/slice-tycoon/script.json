@@ -318,7 +318,8 @@
    "cap": "Pizza party time! Everything earns seven times more!",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.091
   },
   {
    "id": "s8c",
@@ -328,7 +329,8 @@
    "cap": "That's a pizza party! Seven times the coins, for sixty seconds!",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.758
   },
   {
    "id": "s4d",

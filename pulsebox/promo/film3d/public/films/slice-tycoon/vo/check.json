@@ -258,5 +258,27 @@
   "sim": 0.915,
   "pesq": 4.12,
   "heard": "its a pece a party seven times the coins for sixty seconds"
+ },
+ "s8b": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.93,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 2.95,
+  "sim": 0.932,
+  "pesq": 3.84,
+  "heard": "pets a party time everything earns seven times more"
+ },
+ "s8c": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.948,
+  "extra": [
+   "apet"
+  ],
+  "wp": 0.57,
+  "rate": 3.3,
+  "sim": 0.917,
+  "pesq": 3.99,
+  "heard": "thats apet a party seven times the coins for sixty seconds"
  }
 }
