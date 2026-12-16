@@ -58,7 +58,11 @@ export async function makeShots(renderer, tl) {
   // a rolling count from a to b over 0.45 s
   const roll = (a, b, k) => (k <= 0 ? a : k >= 0.45 ? b : Math.round(lerp(a + 1, b, Math.pow(k / 0.45, 0.6))));
   // a game-style banner (KEEP MOVING!, SAVED!): pops in, holds, fades
-  const banner = (text, col, a, y = H * 0.22, px = 120, dur = 1.6, rot = -0.04) => { if (a < 0 || a > dur) return; draw((g) => { const k = clamp(a / 0.14), f = clamp((dur - a) / 0.25), s = a < 0.14 ? 0.6 + 0.4 * k : 1 + 0.03 * Math.sin(a * 20) * Math.exp(-a * 3);
+  // a title never touches his head: it rides up above the hat top (propeller and jump apex included) and, if it can't
+  // fit under the deaths pill, the shot logs it (window.__bannerHit) so a frame check can catch it
+  const banner = (text, col, a, y = H * 0.22, px = 120, dur = 1.6, rot = -0.04, av = null) => { if (a < 0 || a > dur) return;
+    if (av) { const [, hy] = toScreen(av.headTop(0.12)), half = px * 0.66; if (y + half > hy - 28) y = hy - 28 - half; if (y - half < 250) { y = 250 + half; (window.__bannerHit ||= []).push([text, +a.toFixed(2), Math.round(hy)]); } }
+    draw((g) => { const k = clamp(a / 0.14), f = clamp((dur - a) / 0.25), s = a < 0.14 ? 0.6 + 0.4 * k : 1 + 0.03 * Math.sin(a * 20) * Math.exp(-a * 3);
     g.save(); g.globalAlpha = k * f; g.translate(W / 2, y); g.scale(s, s); g.rotate(rot); g.font = `400 ${px}px ${BF}`; const tw = g.measureText(text).width; if (tw > 960) g.scale(960 / tw, 960 / tw);
     g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.lineWidth = px * 0.24; g.strokeStyle = INK; g.strokeText(text, 0, 0); g.fillStyle = col; g.fillText(text, 0, 0); g.restore(); }); };
   // a word over a point in the world (SAVED! over the flag)
@@ -227,12 +231,12 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur; G.focus(V(-2, 0, 0), 6);
       const rd = W0(sh, "t1", /^read/i, 0.7), q0 = sh.L("t2"), sitT = 0.75; G.setSpawn(clamp(lt / 0.6));
       const sitting = lt > sitT, look = sm(rd - 0.3, rd + 0.2, lt);
-      pose(benny, { ...idle(lt), pos: V(-2.4, 0, 0.6), yaw: lerp(0.15, -0.35, look), sit: sitting, scale: eo(clamp((lt - 0.05) / 0.25)), lean: sitting ? 0.05 : 0, nod: sitting ? lerp(0.25, -0.45, look) : 0, turn: lerp(0, -0.5, look),
+      pose(benny, { ...idle(lt), pos: V(-2.65, 0, 0.35), yaw: lerp(0.15, -0.35, look), sit: sitting, scale: eo(clamp((lt - 0.05) / 0.25)), lean: sitting ? 0.05 : 0, nod: sitting ? lerp(0.25, -0.45, look) : 0, turn: lerp(0, -0.5, look),
         armL: sitting ? -0.5 : 0.05, armR: sitting ? -0.5 : 0.05, armLz: sitting ? 0.3 : 0.06, armRz: sitting ? 0.3 : 0.06, expr: look > 0.5 ? "think" : sitting ? "sad" : "worried", prop: lt * 2 });
       // camera: a medium shot of him sitting, then over his shoulder into the poster
-      const pk = ease(sm(q0 - 0.55, q0 + 0.45, lt)), a0 = V(0.9, 1.7, 5.6), l0 = V(-2.1, 1.0, 0), a1 = V(-1.95, 2.25, 5.8), l1 = V(-1.6, 2.05, -1.93);
+      const pk = ease(sm(q0 - 0.55, q0 + 0.45, lt)), a0 = V(-1.85, 2.1, 7.2), l0 = V(-1.9, 1.75, -1.0), a1 = V(-1.95, 2.25, 5.8), l1 = V(-1.6, 2.05, -1.93);
       aim(cam, a0.clone().lerp(a1, pk), l0.clone().lerp(l1, pk), lerp(42, 40, pk));
-      bubble(benny, "im done...", life(lt, 0.95, rd - 0.35), 1);
+      bubble(benny, "im done...", life(lt, 0.95, rd - 0.35), 1, { dx: 270, dy: -20 });
       deaths(lt < 0.3 ? 98 : 99, lt - 0.3, { y: 200, s: 0.85, a: 1 - pk });
       return R0({ capY: H * (pk > 0.5 ? 0.86 : 0.8) });
     },
@@ -253,8 +257,8 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur, x = lerp(1.2, 6.0, clamp(lt / (D * 0.95))); G.focus(V(x, 0, 0), 7);
       for (let i = 0; i < 3; i++) { const on = (2.0 + i - 1.2) / (6.0 - 1.2) * D * 0.95, gone = on + 0.42; G.setCrack(i, lt > on ? clamp((lt - on) / 0.42) * 1.3 : 0, lt < gone ? -1 : lt - gone, t); }
       pose(benny, { ...runPose(x, x * 3.0), expr: "determined" });
-      aim(cam, V(x + 1.4, 1.7, 5.4), V(x + 0.4, 1.05, 0), 46); speed(0.5, lt);
-      banner("KEEP MOVING!", "#ffc93c", lt - W0(sh, "r1", /^keep/i, 0.5) + 0.05, H * 0.2, 118);
+      aim(cam, V(x + 1.4, 2.05, 5.6), V(x + 0.4, 1.4, 0), 46); speed(0.5, lt);
+      banner("KEEP MOVING!", "#ffc93c", lt - W0(sh, "r1", /^keep/i, 0.5) + 0.05, H * 0.2, 118, 1.6, -0.04, benny);
       deaths(99, 99, { y: 200, s: 0.8 });
       return R0({ capY: H * 0.82 });
     },
@@ -263,8 +267,8 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur, x = lerp(6.0, 11.8, clamp(lt / (D * 0.95))); G.focus(V(x, 0, 0), 7);
       for (let i = 0; i < 4; i++) { const on = (7.0 + i - 6.0) / (11.8 - 6.0) * D * 0.95, p = on + 0.3; G.setPop(i, lt < on ? 0 : lt < p ? 0.18 + 0.05 * Math.sin(lt * 40) : clamp((lt - p) / 0.08)); }
       pose(benny, { ...runPose(x, x * 3.0), expr: "determined" });
-      aim(cam, V(x + 1.6, 2.0, 5.2), V(x + 0.2, 1.0, 0), 46); speed(0.5, lt);
-      banner("DON'T STOP!", "#ffc93c", lt - W0(sh, "r2", /^don/i, 0.5) + 0.05, H * 0.2, 118);
+      aim(cam, V(x + 1.6, 2.35, 5.4), V(x + 0.2, 1.35, 0), 46); speed(0.5, lt);
+      banner("DON'T STOP!", "#ffc93c", lt - W0(sh, "r2", /^don/i, 0.5) + 0.05, H * 0.2, 118, 1.6, -0.04, benny);
       deaths(99, 99, { y: 200, s: 0.8 });
       return R0({ capY: H * 0.82 });
     },
@@ -276,8 +280,8 @@ export async function makeShots(renderer, tl) {
       const x = lt < arrive ? lerp(11.6, stopX, eo(lt / arrive)) : lt < nw ? stopX : lerp(stopX, 16.2, clamp((lt - nw) / 1.1));
       pose(benny, lt > arrive && lt < nw ? { ...idle(lt), pos: V(x, 0, 0), yaw: 0.8, nod: -0.25, expr: "determined", lean: -0.05 } : { ...runPose(x, x * 3.0), expr: "determined" });
       aim(cam, V(12.4, 1.9, 6.4), V(13.1, 1.6, 0), 46);
-      banner("WAIT...", "#ffffff", lt - wt + 0.05, H * 0.2, 118, nw - wt + 0.05);
-      banner("NOW!", "#2bd99a", lt - nw + 0.02, H * 0.2, 150, 1.2);
+      banner("WAIT...", "#ffffff", lt - wt + 0.05, H * 0.2, 118, nw - wt + 0.05, -0.04, benny);
+      banner("NOW!", "#2bd99a", lt - nw + 0.02, H * 0.2, 150, 1.2, -0.04, benny);
       deaths(99, 99, { y: 200, s: 0.8 });
       return R0({ capY: H * 0.84 });
     },
@@ -290,7 +294,7 @@ export async function makeShots(renderer, tl) {
       const x = lt < go ? 17.5 : lerp(17.5, 21.2, clamp((lt - go) / 1.0));
       pose(benny, lt < go ? { ...idle(lt), pos: V(x, 0, 0), yaw: 0.8, nod: -0.3, expr: "determined" } : { ...runPose(x, x * 3.0, { lean: 0.3 }), expr: "determined" });
       aim(cam, V(18.6, 1.2, 6.8), V(18.4, 1.7, 0), 48); if (lt > slam && lt < slam + 0.3) shake(cam, 0.05 * (1 - (lt - slam) / 0.3), lt);
-      banner("GO!", "#2bd99a", lt - go, H * 0.2, 160, 1.2);
+      banner("GO!", "#2bd99a", lt - go, H * 0.2, 160, 1.2, -0.04, benny);
       deaths(99, 99, { y: 200, s: 0.8 });
       return R0({ capY: H * 0.84 });
     },
@@ -304,8 +308,8 @@ export async function makeShots(renderer, tl) {
       const up = clamp((lt - j1 - 0.1) / 0.45);
       if (lt < j1 + 0.1) pose(benny, lt < j0 ? { ...runPose(x, x * 3.0), expr: "determined" } : { pos: V(x, y, 0), yaw: GO, walk: 0, amp: 0, armL: -2.6, armR: -2.6, legL: -0.7, legR: 0.4, expr: "grin", prop: lt * 30 });
       else pose(benny, { pos: V(lerp(22.75, 23.9, up), lerp(0, 1.1, up) + arc(up, 0.7), 0), yaw: GO, walk: 0, amp: 0, armL: -2.4, armR: -2.4, legL: -0.5, legR: 0.3, expr: "grin", prop: lt * 30 });
-      aim(cam, V(21.4, 1.5, 6.0), V(22.3, 1.2, 0), 44);
-      banner("HOP!", "#ff5a8a", lt - hop + 0.05, H * 0.2, 160, 1.2);
+      aim(cam, V(21.4, 2.4, 7.0), V(22.3, 1.95, 0), 44);
+      banner("HOP!", "#ff5a8a", lt - hop + 0.05, H * 0.2, 160, 0.85, -0.04, benny);
       deaths(99, 99, { y: 200, s: 0.8 });
       return R0({ capY: H * 0.84 });
     },
