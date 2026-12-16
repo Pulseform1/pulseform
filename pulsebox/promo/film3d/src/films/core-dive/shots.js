@@ -72,13 +72,17 @@ export async function makeShots(renderer, tl) {
   const T1 = [[1, 4, "Copper"], [0, 5, "Coal"], [0, 7, "Copper"], [0, 10, "Tin"], [0, 11, "Iron"], [0, 12, "Iron"]];
   T1.forEach(([c, r, n]) => Wd.setOre(c, r, ORE[n]));
   [[0, 6], [0, 8], [0, 9], [0, 4]].forEach(([c, r]) => Wd.setOre(c, r, 0));
+  [[-2, 1, "Copper"], [-3, 2, "Coal"], [-5, 1, "Coal"], [-4, 3, "Copper"], [-6, 3, "Coal"], [-2, 4, "Coal"], [2, 2, "Copper"], [3, 1, "Coal"]].forEach(([c, r, n]) => Wd.setOre(c, r, ORE[n]));
+  // a neutral fill on the pod in the core chamber (the heart's pink light is turned down there) so Gus keeps his own colours
+  const podFill = new THREE.PointLight("#fff6ee", 0, 12, 1.4); Wd.scene.add(podFill);
+  const coreFill = (k = 1) => { const p = pod.group.position; podFill.position.set(p.x + 1.2, p.y + 2.2, p.z + 4.5); podFill.intensity = 26 * k; Wd.heartLight.intensity *= 0.4; };
   const oreCol = (n) => ORES[ORE[n]].col === "#2c2c34" ? "#c8c8d8" : ORES[ORE[n]].hi;
 
   // ------------------------------------------------------------------ resets each frame
   const FOLKS = [pip, ...FOLK];
   const hideAll = () => { pod.group.visible = false; FOLKS.forEach((a) => (a.group.visible = false)); tinyPod.group.visible = false; };
   kit.onReset(() => { hideAll(); Wd.warm(0); Wd.setHeart(false, 0, 0); Wd.heart.visible = true; Wd.warmU.warmK.value = 0; Wd.warmU.warmY.value = 9999; Wd.crustFront.forEach((m) => (m.visible = true));
-    Wd.scene.fog.near = 70; Wd.scene.fog.far = 260; Wd.P.chips.clear(); Wd.P.sparks.clear(); Wd.P.snow.clear(); Wd.tower.userData.sign.visible = true; Wd.shop.userData.sign.visible = true; });
+    Wd.scene.fog.near = 70; Wd.scene.fog.far = 260; Wd.P.chips.clear(); Wd.P.sparks.clear(); Wd.P.snow.clear(); Wd.tower.userData.sign.visible = true; Wd.shop.userData.sign.visible = true; podFill.intensity = 0; });
   const done = () => { Wd.P.chips.done(); Wd.P.sparks.done(); };
   const showPod = (o) => { pod.group.visible = true; pod.set(o); return pod; };
   const folk = (lt, f = () => ({})) => FOLK.forEach((a, i) => { const [x, z, r] = FPOS[i]; a.group.visible = true; a.pose({ pos: V(x, GY, z), ry: r, t: lt + i * 0.37, ...f(i) }); });
@@ -118,7 +122,7 @@ export async function makeShots(renderer, tl) {
       showPod({ pos: PADP, face: 1, t: lt, hull: 0, drill: 0, pilot: { expr: lt < wordAt(sh, "s1", /^rusty/i) ? "smile" : "grin", armL: [1.25, 0.12], armR: [0.2 + 2.4 * sm(0.0, 0.3, lt - wordAt(sh, "s1", /^one/i, 0.3)), 0.3] } });
       pip.group.visible = true; pip.pose({ pos: V(-1.9, GY, -1.0), ry: -0.45, expr: "cold", shiver: 1, t: lt });
       folk(lt, coldO);
-      aim(cam, V(lerp(-2.9, -3.6, k), lerp(3.0, 2.6, k), lerp(17.5, 13.5, k)), V(lerp(-3.2, -3.7, k), lerp(1.1, 1.2, k), -1.4), 40);
+      aim(cam, V(lerp(-2.9, -3.6, k), lerp(3.7, 3.3, k), lerp(16.5, 12.5, k)), V(lerp(-3.2, -3.7, k), lerp(2.7, 2.5, k), -1.4), 40);
       Wd.snowfall(V(-4, 0, -2), lt, 1, 700, 22);
       const g0 = ts(gus.headTop()), p0 = ts(pip.headTop()), ru = wordAt(sh, "s1", /^rusty/i), dt = ts(pod.tip());
       drawU((g) => { U.nameTag(g, g0[0], g0[1] - 10, "Gus_Digs", lt / 0.3); U.nameTag(g, p0[0], p0[1] - 10, "PipSqueak", (lt - 0.35) / 0.3);
@@ -196,12 +200,12 @@ export async function makeShots(renderer, tl) {
       const ex = lt < cf + 0.1 ? "determined" : lt < fu - 0.1 ? "shock" : "worried";
       showPod({ pos: T.pos, face: "down", spin: T.drilling ? lt * 6 : 0, t: lt, hull: 0, drill: 0, crate: lt > cf ? 1 + 0.12 * Math.max(0, Math.sin((lt - cf) * 30)) * Math.exp(-(lt - cf) * 4) : 1, pilot: { expr: ex, headX: lt > fu ? 0.15 : 0 } });
       if (T.drilling) chips(...T.s.b, T.k, lt);
-      const kz = ease(clamp((lt - cf) / 1.2)), hc = gus.headC(); aim(cam, hc.clone().add(V(lerp(1.4, 0.9, kz), lerp(0.6, 0.35, kz), lerp(13, 9.6, kz))), hc.clone().add(V(lerp(0.4, 0.2, kz), lerp(-1.6, -1.7, kz), 0)), 40);
+      const kz = ease(clamp((lt - cf) / 1.2)), hc = gus.headC(); aim(cam, hc.clone().add(V(lerp(1.4, 0.9, kz), lerp(0.6, 0.35, kz), lerp(15, 12, kz))), hc.clone().add(V(lerp(0.4, 0.2, kz), lerp(-0.7, -0.8, kz), 0)), 40);
       const cargo = lt >= cf ? 8 : 7, fuel = lt < fu - 0.3 ? lerp(9, 7, clamp(lt / fu)) : 6, rc = -T.pos.y / BS - 0.5, hp = ts(gus.headTop());
       drawU((g) => { U.hud(g, HUD1({ fuel, cargo, t: lt, depth: metres(rc), layer: layerName(rc) }));
-        U.orePop(g, 800, H * 0.56, "+ Iron", oreCol("Iron"), lt - cf, 0.8);
-        U.toast(g, "Cargo full! Fly home to sell.", "#ff9ae0", lt - cf - 0.05, H * 0.665, fu - cf - 0.1, 54);
-        U.toast(g, "Low fuel! Head home soon.", "#ff6a4a", lt - fu + 0.15, H * 0.665, 9, 56);
+        U.orePop(g, 850, H * 0.6, "+ Iron", oreCol("Iron"), lt - cf, 0.8);
+        U.toast(g, "Cargo full! Fly home to sell.", "#ff9ae0", lt - cf - 0.05, H * 0.755, fu - cf - 0.1, 54);
+        U.toast(g, "Low fuel! Head home soon.", "#ff6a4a", lt - fu + 0.15, H * 0.755, 9, 56);
         U.chat(g, clamp(hp[0] - 330, 170, 800), Math.max(hp[1] + 60, 600), "uh oh", lt - fu - 0.3, hp[0] - 150, hp[1] + 120, 9); });
       done(); return R0({ capY: H * 0.87 });
     },
@@ -286,7 +290,7 @@ export async function makeShots(renderer, tl) {
       const kk = ease(ch); aim(cam, V(lerp(0.2, 0.6, kk), lerp(-183, -188.4, kk), lerp(20, 27, kk)), V(0, lerp(-184.5, -190.0, kk), -1), 44);
       kit.zzz(hc.clone().add(V(2.6, 2.4, 1)), lt);
       drawU((g) => { U.layerBanner(g, 10, LAYERS[9].name, LCOL(9), LAYERS[9].desc, lt - 0.12, H * 0.17, D + 1); });
-      done(); return R0({ capY: H * 0.86, bloom: { strength: 0.6 } });
+      coreFill(0.8); done(); return R0({ capY: H * 0.86, bloom: { strength: 0.6 } });
     },
 
     // 12. Only a Star Drill can cut rock this deep. (the gold Star Drill, the white Core Hull, Gus set)
@@ -300,7 +304,7 @@ export async function makeShots(renderer, tl) {
       const tp = ts(tip);
       drawU((g) => { U.bigLabel(g, "STAR DRILL", W / 2, H * 0.17, lt - sd + 0.05, "#ffd23f", 130, -0.05);
         if (lt > sd) U.txt(g, "Drill level 8 of 8", W / 2, H * 0.17 + 112, 50, "#ffffff", { font: U.BODY, weight: 900, sw: 0.2 }); });
-      done(); return R0({ capY: H * 0.84, bloom: { strength: 0.6 } });
+      coreFill(1); done(); return R0({ capY: H * 0.84, bloom: { strength: 0.6 } });
     },
 
     // 13. Gus touched the sleeping heart. (slow motion: the drill comes down onto the gem)
@@ -312,7 +316,7 @@ export async function makeShots(renderer, tl) {
       aim(cam, V(lerp(2.6, 1.8, k), lerp(-190.6, -191.0, k), lerp(16.5, 14.5, k)), V(0, -191.6, -1), 40);
       if (k > 0.75) for (let i = 0; i < 26; i++) { const ph = (lt * 0.8 + hsh(i)) % 1, a = hsh(i, 2) * TAU; Wd.P.sparks.add(V(Math.cos(a) * 1.4 * ph, -191.2 + Math.abs(Math.sin(a)) * 1.0 * ph, -0.2), C3(["#ffd23f", "#ff9ae0", "#ffffff"][i % 3]), 1.6 * (1 - ph)); }
       kit.zzz(V(2.2, -190.6, 0), lt * 0.5);
-      done(); return R0({ capY: H * 0.84, bloom: { strength: 0.6 }, fx: { vignette: 0.35 } });
+      coreFill(1); done(); return R0({ capY: H * 0.84, bloom: { strength: 0.6 }, fx: { vignette: 0.35 } });
     },
 
     // 14. It flashed. It hummed... (a white flash, the gem shudders and glows)
@@ -324,7 +328,7 @@ export async function makeShots(renderer, tl) {
       aim(cam, V(0.4, -191.3, 16.5), V(0, -192.2, -1), 42); if (lt > hm - 0.1) shake(cam, 0.07 * (0.5 + 0.5 * Math.sin(lt * 30)), lt);
       flash(1 - (lt - fl + 0.05) / 0.35);
       drawU((g) => { U.bigLabel(g, "FLASH!", W * 0.3, H * 0.14, lt - fl, "#ffffff", 104, -0.12, hm - fl - 0.05); U.bigLabel(g, "HMMMMM...", W * 0.6, H * 0.14, lt - hm + 0.05, "#ff9ae0", 104, 0.06); });
-      done(); return R0({ capY: H * 0.84, bloom: { strength: 0.75 } });
+      coreFill(1); done(); return R0({ capY: H * 0.84, bloom: { strength: 0.6 } });
     },
 
     // 15. And woke up! (the face opens: happy eyes, a smile, light rays: "You woke the core!")
@@ -333,11 +337,12 @@ export async function makeShots(renderer, tl) {
       Wd.setDug((c, r) => (c === 0 && r <= 91 ? 0 : 1), 1, lt); Wd.crustFront[NC].visible = false;
       const aw = lt > wk; Wd.setHeart(aw, aw ? 1 : 0.6, lt);
       showPod({ pos: V(0, -191.05 + (aw ? Math.min(0.5, (lt - wk) * 3) : 0), -1), face: "down", spin: 0, t: lt, hull: 8, drill: 8, pilot: { expr: aw ? "cheer" : "shock", armL: aw ? [0.3, 2.6] : [1.25, 0.12], armR: aw ? [0.3, 2.6] : [1.25, 0.12] } });
-      aim(cam, V(0.2, -190.4, 17.5 - (aw ? Math.min(0.8, (lt - wk) * 2) : 0)), V(0, -190.6, -1), 44);
+      aim(cam, V(0.3, -190.1, 14 - (aw ? Math.min(0.8, (lt - wk) * 2) : 0)), V(0, -191.1, -1), 44);
       flash(aw ? 1 - (lt - wk) / 0.3 : 0, "#ffe0f6");
       drawU((g) => { if (aw) { g.save(); const s = U.popS(lt - wk, 0.22); g.translate(W / 2, H * 0.16); g.scale(s, s); g.rotate(-0.04); U.txt(g, "You woke", 0, -70, 110, "#ff80e0", { stroke: "#6a1a5a", sw: 0.2 }); U.txt(g, "the core!", 0, 60, 120, "#ff80e0", { stroke: "#6a1a5a", sw: 0.2 }); g.restore(); } });
-      if (aw) kit.confetti(lt - wk, 1);
-      done(); return R0({ capY: H * 0.84, bloom: { strength: 0.8 } });
+      // confetti everywhere except over Gus (keeps his face clear)
+      if (aw) { const gh = ts(gus.headC()); draw((g) => { g.save(); g.beginPath(); g.rect(0, 0, W, H); g.rect(gh[0] - 190, gh[1] - 190, 380, 400); g.clip("evenodd"); }); kit.confetti(lt - wk, 1); draw((g) => g.restore()); }
+      coreFill(1.5); done(); return R0({ capY: H * 0.84, bloom: { strength: 0.4 } });
     },
 
     // 16. Warm light flowed up through every layer... (up the shaft, a warm wave climbing the layers ahead of the camera)
@@ -387,11 +392,11 @@ export async function makeShots(renderer, tl) {
       const cam = use(Wd), D = sh.dur; Wd.focus(V(0, -192, 0), 14);
       Wd.setDug((c, r) => (c === 0 && r <= 91 ? 0 : 1), 1, lt); Wd.crustFront[NC].visible = false; Wd.setHeart(true, 0.7, lt);
       showPod({ pos: V(0, -191.05, -1), face: 1, t: lt, hull: 8, drill: 8, pilot: { expr: lt > 0.9 ? "worried" : "smile", headX: -0.15, look: 0.2 } });
-      const k = ease(clamp(lt / D)); aim(cam, V(lerp(-0.4, 0.2, k), lerp(-191.2, -191.0, k), lerp(17.5, 16.0, k)), V(0.2, -192.6, -1), 42);
+      const k = ease(clamp(lt / D)); aim(cam, V(lerp(0.5, 0.8, k), lerp(-190.9, -190.8, k), lerp(11.8, 11.0, k)), V(0.7, -191.7, -1), 42);
       const hp = ts(gus.headTop());
-      drawU((g) => { U.hud(g, { bars: false, t: lt, depth: 1097, layer: layerName(95) });
-        U.chat(g, clamp(hp[0] - 230, 310, 750), hp[1] + 365, "uh... anyone got fuel?", lt - 0.75, hp[0] - 60, hp[1] + 150, 9, 44); });
-      done(); return R0({ capY: H * 0.86, bloom: { strength: 0.6 } });
+      drawU((g) => { U.hud(g, { bars: false, t: lt, depth: 1097 });
+        U.chat(g, clamp(hp[0] + 300, 300, 770), hp[1] - 50, "uh... anyone got fuel?", lt - 0.75, hp[0] + 80, hp[1] + 40, 9, 42); });
+      coreFill(1); done(); return R0({ capY: H * 0.86, bloom: { strength: 0.6 } });
     },
   };
   for (const kk of Object.keys(SH)) { const f = SH[kk]; SH[kk] = (lt, sh, t) => f(lt, sh, t); }
