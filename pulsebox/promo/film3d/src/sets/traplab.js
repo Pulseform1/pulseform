@@ -95,7 +95,8 @@ export function createTrapLab() {
     ic(4, (g) => { g.lineWidth = 7; g.fillStyle = "#6a6582"; g.fillRect(-60, -70, 120, 90); g.strokeRect(-60, -70, 120, 90); g.fillStyle = "#ff3b3b"; g.beginPath(); g.arc(-22, -38, 10, 0, 7); g.arc(22, -38, 10, 0, 7); g.fill(); g.beginPath(); g.moveTo(-90, -20); g.lineTo(-76, -40); g.moveTo(90, -20); g.lineTo(76, -40); g.moveTo(-90, 10); g.lineTo(-76, -6); g.moveTo(90, 10); g.lineTo(76, -6); g.stroke(); });
     ic(5, (g) => { g.lineWidth = 7; g.fillStyle = "#4b4663"; g.fillRect(-70, -60, 140, 120); g.strokeRect(-70, -60, 140, 120); g.fillStyle = "#ff3b3b"; g.beginPath(); g.ellipse(0, -10, 44, 30, 0, 0, 7); g.fill(); g.stroke(); g.fillStyle = INK; g.beginPath(); g.arc(-10, -10, 14, 0, 7); g.fill(); }); }
   const poster = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.75), basic(0xffffff, { map: ctex(posterC) })); poster.position.set(-1.6, 2.45, -1.93); scene.add(poster);
-  box(2.4, 2.95, 0.12, M.dark, -1.6, 2.45, -2.0);
+  const posterBack = box(2.4, 2.95, 0.12, M.dark, -1.6, 2.45, -2.0);
+  const showPoster = (v) => { poster.visible = posterBack.visible = v; };
 
   // ------------------------------------------------------------------ the spawn pad
   const spawn = new THREE.Group(); spawn.position.set(-2.6, 0, 0); scene.add(spawn);
@@ -205,5 +206,5 @@ export function createTrapLab() {
     box(2, 1.2, 1.2, std("#2bd96a"), 2.4, 29.6, 0, g); }
 
   const set = { scene, camera, exposure: 1.06, bloom: { strength: 0.3, radius: 0.45, threshold: 0.95 }, post: {}, sunDir };
-  return { ...set, set, sun, focus, holeTiles, setPop, cracks, setCrack, resetCracks, setSpawn, setLaser, setFlag, setCrusher, setChip, setVent, setDart, setExit, marks, poster, props, spawn, exit, LX, CX, EX, ET };
+  return { ...set, set, sun, focus, holeTiles, setPop, cracks, setCrack, resetCracks, setSpawn, setLaser, setFlag, setCrusher, setChip, setVent, setDart, setExit, marks, poster, showPoster, props, spawn, exit, LX, CX, EX, ET };
 }

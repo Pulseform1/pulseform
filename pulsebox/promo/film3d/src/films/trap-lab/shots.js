@@ -98,7 +98,7 @@ export async function makeShots(renderer, tl) {
   // a jump arc: height at k (0..1) of a hop h high
   const arc = (k, h) => (k <= 0 || k >= 1 ? 0 : 4 * h * k * (1 - k));
   const hideAll = () => { benny.group.visible = false; zane.group.visible = false; };
-  const reset = () => { G.resetCracks(); G.holeTiles.forEach((_, i) => G.setPop(i, 0)); G.setLaser(0); G.setCrusher(0); G.setFlag(0); G.setChip(true); G.setVent(false); G.setDart(null); G.setExit(0); G.marks.visible = false; G.setSpawn(-1); hideAll(); };
+  const reset = () => { G.resetCracks(); G.holeTiles.forEach((_, i) => G.setPop(i, 0)); G.setLaser(0); G.setCrusher(0); G.setFlag(0); G.setChip(true); G.setVent(false); G.setDart(null); G.setExit(0); G.marks.visible = false; G.showPoster(true); G.setSpawn(-1); hideAll(); };
   const at = (av) => av.group.position.clone();
   const FX = { grain: 0, vignette: 0.18 };
   const R0 = (o = {}) => ({ fx: { ...FX, ...(o.fx || {}) }, post: o.post || {}, capY: o.capY ?? H * 0.8, exposure: o.exposure });
@@ -124,7 +124,7 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur; G.focus(V(-2, 0, 0), 6); G.setSpawn(clamp(lt / 0.6));
       const ap = clamp((lt - 0.1) / 0.25), wv = lt > 0.6 ? Math.sin((lt - 0.6) * 11) : 0;
       pose(benny, { ...idle(lt), pos: V(-2.6, 0, 0.1), yaw: 0.35, scale: eo(ap) * 1, armR: lt > 0.6 ? -2.3 : 0.05, armRz: lt > 0.6 ? -0.5 + wv * 0.2 : 0.06, expr: lt > 0.6 ? "happy" : "smile", cock: lt > 0.6 ? Math.sin(lt * 4) * 0.08 : 0 });
-      const k = ease(clamp(lt / D)); aim(cam, V(lerp(-0.6, -1.0, k), lerp(1.75, 1.65, k), lerp(5.6, 5.0, k)), V(-2.35, 1.05, -0.2), 42);
+      const k = ease(clamp(lt / D)); aim(cam, V(lerp(-0.6, -1.0, k), lerp(1.75, 1.65, k), lerp(5.6, 5.0, k)), V(-2.35, 1.05, -0.2), 42); G.showPoster(false);   // the poster is the later reveal: keep it out of the intro
       tag(benny, "BennyBean", life(lt, 0.45, D + 1, 0.12), lt - 0.45);
       deaths(0, 99, { y: 200, s: 0.8 });
       return R0({ capY: H * 0.8 });
@@ -242,8 +242,8 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)); G.focus(V(0, 0, 0), 10); G.marks.visible = true;
       G.setLaser(1, t); G.setCrusher(0, 1, t); G.setVent(true); G.setCrack(0, 0.6, -1, t);
       pose(benny, { ...idle(lt), pos: V(-2.4, 0, 0.6), yaw: 1.0, turn: -0.55, expr: "determined", armL: 0.25, armR: 0.25, armLz: 0.25, armRz: 0.25, squash: 1 + 0.05 * Math.exp(-lt * 6) });
-      aim(cam, V(lerp(-3.1, -2.9, k), lerp(1.9, 1.8, k), lerp(5.8, 5.3, k)), V(lerp(-2.1, -1.9, k), 1.35, 0.2), 46);
-      kit.bulb(benny.headTop(0.25), lt * 1.4);
+      aim(cam, V(lerp(-3.6, -3.45, k), lerp(1.9, 1.8, k), lerp(5.8, 5.4, k)), V(lerp(-2.55, -2.45, k), 1.35, 0.2), 46);
+      kit.bulb(benny.headTop(0.05).add(V(-0.6, -0.15, 0.1)), lt * 1.4);   // beside his head, on the wall side, clear of the poster text
       return R0({ capY: H * 0.82 });
     },
 
@@ -343,7 +343,7 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur; G.focus(V(28, 1.1, -1), 7); G.setFlag(1, t); G.setChip(false); G.setExit(1, t);
       const hop = Math.abs(Math.sin(lt * 6.5));
       pose(benny, { pos: V(27.4, 1.1 + hop * 0.35, -0.2), yaw: 0.05, walk: 0, amp: 0, armL: -2.6 + Math.sin(lt * 13) * 0.2, armR: -2.6 - Math.sin(lt * 13) * 0.2, armLz: -0.45, armRz: -0.45, legL: -0.25 * hop, legR: -0.25 * hop, expr: "happy", prop: lt * 20 });
-      aim(cam, V(27.2, 2.6, 7.0), V(27.6, 3.3, -1.0), 42);
+      aim(cam, V(27.2, 4.6, 7.6), V(27.6, 2.9, -1.0), 42);
       kit.confetti(lt, clamp(lt * 3));
       results(clamp(lt / 0.2), lt);
       return R0({ capY: H * 0.84 });
