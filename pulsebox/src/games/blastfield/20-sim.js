@@ -162,6 +162,12 @@
   /* ----- the big ships: a carrier and a battleship. Slow to turn, they stay off the land, and fire exactly where the
      crosshair is. BBT: the battleship's three main turrets (two forward, one aft) ----- */
   const BBT = [[0, 9, -40], [0, 12, -27], [0, 9, 38]];
+  // the turning mounts on the decks (model units): BBC the battleship's twin secondaries, BBF its flak; CVC the carrier's deck cannons, CVF its flak
+  const BBC = [[-8, 8, -6], [8, 8, -6], [-8, 8, 10], [8, 8, 10]], BBF = [[-8.5, 8, -14], [8.5, 8, -14], [-8.5, 8, 2], [8.5, 8, 2], [-8.5, 8, 18], [8.5, 8, 18], [-3, 11, 21], [3, 11, 21]];
+  const CVC = [[-17, 11, 16], [17, 11, 44]], CVF = [[-17, 11, -44], [17, 11, -44], [-17, 11, 62], [17, 11, 62]];
+  // fire from the mount nearest the aim point (taking turns between the nearest two); hgt: barrel height above the mount, len: barrel length
+  function mountFire(v, ps, ca, hgt, len, k, spr, rm) { let a = null, b = null, da = 1e9, db = 1e9; for (const p of ps) { const w = vPt(v, [p[0], p[1] + hgt, p[2]]), d = Math.hypot(w[0] - ca[0], w[1] - ca[1], w[2] - ca[2]); if (d < da) { b = a; db = da; a = w; da = d; } else if (d < db) { b = w; db = d; } }
+    v.mt = -(v.mt || 1); const m = v.mt > 0 || !b ? a : b, dd = dirTo(m, ca), L = len * vq(v, 'sc', 1); const pr = launch(k, [m[0] + dd[0] * L, m[1] + dd[1] * L, m[2] + dd[2] * L], [dd[0] + rs(spr), dd[1] + rs(spr), dd[2] + rs(spr)], true); if (rm) pr.rm = rm; return pr; }
   function bigShip(v, dt, SPD) { const c = vc(v), L = c.rb[3], W = c.rb[0];
     v.sp = lp(v.sp, IN.f * (IN.f < 0 ? 4 : 16) * SPD * (1 - .5 * (v.pE || 0)), Math.min(1, .45 * dt)); v.yaw -= IN.s * .16 * dt * cl(Math.abs(v.sp) / 4, .25, 1); const d = fwd(v.yaw), nx = v.x + d[0] * v.sp * dt, nz = v.z + d[2] * v.sp * dt;
     let ok = nx > 20 && nz > 20 && nx < NX * BS - 20 && nz < NZ * BS - 20; for (const a of [-L, -L / 2, 0, L / 2, L]) for (const o of [-W, W]) if (ok && topAt(nx + d[0] * a - d[2] * o, nz + d[2] * a + d[0] * o, SEA + 3) > SEA - .4) ok = false;
@@ -171,13 +177,14 @@
     if (c.gun === 'bb') {
       // a broadside: every main gun fires at the crosshair
       if (IN.fire && v.cd <= 0) { v.cd = 3.2; for (const p of BBT) { const m = vPt(v, [p[0], p[1] + 1.4, p[2]]), dd = dirTo(m, ca), mz = [m[0] + dd[0] * 9, m[1] + dd[1] * 9, m[2] + dd[2] * 9]; for (const k of [-1, 0, 1]) launch('shell', [mz[0] - dd[2] * k * 1.1, mz[1], mz[2] + dd[0] * k * 1.1], [dd[0] + rs(.005), dd[1] + rs(.005), dd[2] + rs(.005)], true).rm = 2.2; } FX.kick(1); FX.snd('cannon'); FX.snd('cannon'); }
-      // the secondary guns along the side facing the target
-      if (IN.alt && v.cd2 <= 0) { v.cd2 = .3; const rg = fwd(v.yaw + Math.PI / 2), sd = (ca[0] - v.x) * rg[0] + (ca[2] - v.z) * rg[2] > 0 ? 1 : -1; v.side = -(v.side || 1); const m = vPt(v, [-sd * (W - 2), 9, v.side * 14]), dd = dirTo(m, ca); launch('shell', [m[0] + dd[0] * 3, m[1] + dd[1] * 3, m[2] + dd[2] * 3], dd, true).rm = .9; FX.snd('cannon'); }
+      // right button: the flak mounts nearest the target, with the twin secondaries joining in
+      if (IN.alt && v.cd2 <= 0) { v.cd2 = .13; mountFire(v, BBF, ca, 1.4, 4.8, 'flak', .012); FX.kick(.15); FX.snd('cannon'); }
+      if (IN.alt && v.cd4 <= 0) { v.cd4 = .7; mountFire(v, BBC, ca, 1.3, 7.4, 'shell', .006, .9); FX.snd('cannon'); }
       if (IN.bomb && v.cd3 <= 0) { v.cd3 = 7; for (const s2 of [-.12, 0, .12]) { const td = fwd(v.yaw + s2), o = vPt(v, [0, 0, -L + 6]); launch('torp', [o[0], SEA, o[2]], [td[0], 0, td[2]], true).rm = 1.3; } FX.snd('drop'); }
     } else {
-      // the carrier: a close-in gun that shreds aircraft, rockets from the island, and Space launches you in a fighter
-      if (IN.fire && v.cd <= 0) { v.cd = .045; const rg = fwd(v.yaw + Math.PI / 2), sd = (ca[0] - v.x) * rg[0] + (ca[2] - v.z) * rg[2] > 0 ? 1 : -1, m = vPt(v, [-sd * (W - 1), 14, -30]), dd = dirTo(m, ca); shoot([m[0] + dd[0] * 2, m[1] + dd[1] * 2, m[2] + dd[2] * 2], dd, 8, 1, .004, undefined, 600); if ((v.sn = (v.sn || 0) + 1) % 2) FX.snd('shot'); }
-      if (IN.alt && v.cd2 <= 0) { v.cd2 = 1.6; const m = vPt(v, [12, 31, 8]); for (let k = 0; k < 4; k++) { const dd = dirTo(m, ca); launch('hrocket', [m[0] + rs(1), m[1] + k * .4, m[2] + rs(1)], [dd[0] + rs(.01), dd[1] + rs(.01), dd[2] + rs(.01)], true).rm = 1.2; } FX.snd('launch'); }
+      // the carrier: flak from the deck-edge mounts, the twin deck cannons, and Space launches you in a fighter
+      if (IN.fire && v.cd <= 0) { v.cd = .12; mountFire(v, CVF, ca, 1.4, 4.8, 'flak', .012); FX.kick(.12); FX.snd('cannon'); }
+      if (IN.alt && v.cd2 <= 0) { v.cd2 = .9; mountFire(v, CVC, ca, 1.3, 7.4, 'shell', .006, 1.2); FX.kick(.4); FX.snd('cannon'); }
       if (IN.bomb && v.cd3 <= 0 && canSpawn()) { v.cd3 = 3; leaveVeh(false); reqSpawn('jet'); toast('Launched! A fighter off the deck'); } }
   }
   function subDrive(v, dt, aim) { v.sp = lp(v.sp, IN.f * (IN.f < 0 ? 2.5 : 7.5), Math.min(1, .3 * dt)); v.yaw -= IN.s * .07 * dt * cl(Math.abs(v.sp) / 3, .3, 1); const d = fwd(v.yaw), nx = v.x + d[0] * v.sp * dt, nz = v.z + d[2] * v.sp * dt;
@@ -369,7 +376,7 @@
     driveVeh2(v, dt);
   }
   function driveVeh2(v, dt) {
-    v.cd -= dt; v.cd2 -= dt; v.cd3 -= dt; v.ramT -= dt; v.ckT = (v.ckT || 0) - dt; const aim = aimPoint(), px = v.x, pz = v.z, py = v.y;
+    v.cd -= dt; v.cd2 -= dt; v.cd3 -= dt; v.cd4 = (v.cd4 || 0) - dt; v.ramT -= dt; v.ckT = (v.ckT || 0) - dt; const aim = aimPoint(), px = v.x, pz = v.z, py = v.y;
     const SC = vq(v, 'sc', 1), SPD = vq(v, 'spd', 1), DM = vq(v, 'dm', 1);
     if (v.tb) { tumbleStep(v, dt); return; }
     if (v.k === 'car') { driveCar(v, dt, aim, SC, SPD); }

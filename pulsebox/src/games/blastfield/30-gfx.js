@@ -945,8 +945,8 @@
   const AJP = [null, '#6e7680', '#8a929b', '#33373d', '#2e4450', '#7aa0b0', '#c8682e', '#d8d6cf', '#a33a2c', '#4d545c'];
   const YP = [null, '#f3f4f2', '#a87a4a', '#1d2a36', '#c9d4dc', '#2c3e50', '#1f5f9e', '#22303c', '#b8bcc0', '#ffe9a8!', '#a33a2c'];
   const SUBP = [null, '#3a3f46', '#2c3036', '#1f2226', '#8f2a22', '#5a6068', '#ffe9a8!', '#c9a23a', '#6b7178'];
-  const CVP = [null, '#5d666f', '#3b4046', '#e9e3c9', '#8f2a22', '#6d767f', '#1d2731', '#ffe9a8!', '#80888f', '#c9a23a'];
-  const BBP = [null, '#66707a', '#9b7f57', '#2a2e33', '#8f2a22', '#7a848e', '#1d2731', '#ffe9a8!', '#4b535b'];
+  const CVP = [null, '#5d666f', '#3b4046', '#e9e3c9', '#8f2a22', '#6d767f', '#1d2731', '#ffe9a8!', '#80888f', '#c9a23a', '#2b3035'];
+  const BBP = [null, '#66707a', '#9b7f57', '#2a2e33', '#8f2a22', '#7a848e', '#1d2731', '#ffe9a8!', '#4b535b', '#2b3035', '#86704f'];
   const SWP = [null, '#3a3e45', '#2b2f35', '#474c54', '#1a2026', '#ffe9a8!', '#30343a'];
   const MK2 = {
     // the stealth bomber: a flying wing, no tail, a saw-tooth trailing edge, the cockpit a bump at the front, engines buried in the top
@@ -956,26 +956,35 @@
       S.ell(0, 1.45, -3.2, .9, .4, 1.1, (x, y, z) => z < -3.5 ? 4 : 2, (x, y) => y > 1.3);
       for (const sg of [-1, 1]) { S.box(sg * 2.2 - .6, 1.3, -.8, sg * 2.2 + .6, 1.55, .9, 2); S.box(sg * 2.2 - .45, 1.25, 1.0, sg * 2.2 + .45, 1.45, 1.8, 4); }
       S.box(-10.4, .55, 2.3, -10.1, .7, 2.6, 5); S.box(10.1, .55, 2.3, 10.4, .7, 2.6, 5); }),
-    // an aircraft carrier: 150 m, a flight deck overhanging the hull, the island to starboard, jets parked along the side
-    carrier: () => voxModel(1, -18, -4, -77, 18, 35, 77, CVP, S => {
-      const tp = z => z < -50 ? Math.sqrt(Math.max(0, 1 - ((z + 50) / 27) ** 2)) : z > 66 ? Math.max(.55, 1 - (z - 66) / 24) : 1;
-      S.fill(-12, -4, -76, 12, 9, 76, (x, y, z) => Math.abs(y + .5) < .7 ? 4 : 1, (x, y, z) => Math.abs(x) <= (8 + 3.5 * cl((y + 4) / 13, 0, 1)) * tp(z) + .01);
-      S.fill(-17, 9, -76, 17, 10.4, 75, (x, y, z) => (Math.abs(x) < .6 && Math.floor((z + 80) / 6) % 2 === 0) || Math.abs(Math.abs(x) - 15) < .5 ? 3 : Math.abs(x + 4 - (z - 20) * .22) < .5 && z > -20 ? 9 : 2, (x, y, z) => Math.abs(x) <= (z < -56 ? 17 - (-56 - z) * .75 : 17) && !(x > 9.5 && z > -3 && z < 27));
-      S.fill(10, 10.4, -2, 15.5, 27, 26, (x, y, z) => y > 21.5 && y < 23.5 && (x < 10.6 || z < -1.4) ? 6 : 5, (x, y, z) => z <= 26 - Math.max(0, y - 20) * .8);
-      S.box(11, 27, 4, 14, 29, 14, 5); S.box(12, 29, 8, 13, 35, 9, 5); S.box(10.5, 32, 7, 14.5, 32.6, 10, 8);
+    // an aircraft carrier: 150 m, a raked bow, the flight deck overhanging the hull with its markings, a stepped island to starboard, flak on sponsons
+    carrier: () => voxModel(1, -19, -4, -77, 19, 35, 77, CVP, S => {
+      const bw = y => -69 - 7 * cl((y + 4) / 13, 0, 1), hw = (y, z) => { let w = 8 + 3.5 * cl((y + 4) / 13, 0, 1); if (z < -46) w *= Math.sqrt(Math.max(0, 1 - ((z + 46) / (bw(y) + 46)) ** 2)); if (z > 64) w *= Math.max(.6, 1 - (z - 64) / 28); return w; };
+      S.fill(-12, -4, -76, 12, 9, 76, (x, y, z) => y < .6 ? 4 : y < 1.6 ? 10 : y > 6 && y < 7.5 && z > -36 && z < 56 && Math.floor((z + 80) / 4) % 3 === 0 ? 6 : 1, (x, y, z) => z >= bw(y) && Math.abs(x) <= hw(y, z) + .01);
+      const dw = z => z < -56 ? 17 - (-56 - z) * .75 : 17;
+      S.fill(-17, 9, -76, 17, 10.4, 75, (x, y, z) => { const ax = Math.abs(x); if (Math.abs(ax - (dw(z) - 1.4)) < .5) return 3; if (ax < .5 && z > -50 && Math.floor((z + 80) / 6) % 2 === 0) return 3; if (Math.abs(ax - 5) < .5 && z > -72 && z < -22) return 8; if (Math.abs(x + 4 - (z - 20) * .22) < .5 && z > -20) return 9; if (z > 66 && Math.abs(x) < 6 && Math.floor(z) % 2 === 0) return 9; return 2; }, (x, y, z) => Math.abs(x) <= dw(z) && !(x > 9.5 && z > -3 && z < 27));
+      S.box(10.4, 9, -2, 16, 19, 25, 5); S.box(10, 19, 0, 16.4, 22, 21, 5); S.box(11, 22, 4, 15.4, 25, 16, 5); S.box(11.5, 22, 17, 14.5, 27, 21, 8); S.box(11.5, 26.6, 17, 14.5, 27.4, 21, 3);
+      S.paint(10, 12, -3, 17, 13, 26, 6, (x, y, z) => Math.floor(z) % 2 === 0); S.paint(10, 16, -3, 17, 17, 26, 6, (x, y, z) => Math.floor(z) % 2 === 0); S.paint(9.9, 20, -1, 16.5, 21, 22, 6);
+      S.box(12.5, 25, 9, 13.5, 35, 10, 8); S.box(10.6, 31, 9, 15.4, 31.5, 10, 8); S.box(11, 27, 12, 15, 28.6, 13, 8); S.box(12, 33.5, 8.5, 14, 34, 10.5, 7);
       for (let z = 28; z <= 58; z += 10) S.fill(-14, 10.4, z, -7, 11.6, z + 6, 8, (x, y, z2) => Math.abs(x + 10.5) <= (z2 - z < 2 ? .8 : 3.4) && y < 11 + (Math.abs(x + 10.5) < 1 ? .6 : 0));
-      for (let z = -70; z <= 70; z += 10) for (const sx of [-16.5, 16.5]) if (Math.abs(sx) <= (z < -56 ? 17 - (-56 - z) * .75 : 17)) S.box(sx - .4, 10.4, z, sx + .4, 10.8, z + .6, 7); }),
-    // a battleship: 130 m, three triple turrets (fitted separately so they turn), a tall superstructure, a funnel
-    battleship: () => voxModel(1, -12, -4, -66, 12, 33, 66, BBP, S => {
-      const tp = z => z < -38 ? Math.sqrt(Math.max(0, 1 - ((z + 38) / 28) ** 2)) : z > 48 ? Math.max(.3, 1 - (z - 48) / 22) : 1;
-      S.fill(-11, -4, -65, 11, 8, 65, (x, y, z) => Math.abs(y + .5) < .7 ? 4 : y > 7 ? 2 : 1, (x, y, z) => Math.abs(x) <= (6.5 + 4 * cl((y + 4) / 12, 0, 1)) * tp(z) + .01);
-      S.fill(-5, 8, -16, 5, 23, 10, (x, y, z) => Math.floor(y) % 4 === 2 && (Math.abs(x) > 4 - (y - 8) * .18 - 1 || z < -15 + (y - 8) * .35 + 1) ? 6 : 5, (x, y, z) => Math.abs(x) <= 5 - (y - 8) * .18 && z >= -16 + (y - 8) * .35 && z <= 10 - (y - 8) * .3);
-      S.box(-2, 23, -8, 2, 26, -3, 5); S.box(-.5, 23, -1, .5, 33, 0, 8); S.box(-3, 29, -1, 3, 29.4, 0, 8);
-      S.cyl('y', 0, 15, 2.6, 8, 23, 1); S.cyl('y', 0, 15, 2.7, 22, 23.4, 3);
+      for (const p of CVF.concat(CVC)) { const s = Math.sign(p[0]); S.box(p[0] - 2.4, 8.4, p[2] - 2.4, p[0] + 2.4, 10.4, p[2] + 2.4, 1, (x, y, z) => Math.abs(x) > 15 && Math.abs(x - p[0]) + Math.abs(z - p[2]) <= 3.6 + (s * x > s * p[0] ? 0 : 2)); } }),
+    // a battleship: 130 m, a raked bow, a teak deck, three triple turrets, twin secondary guns and flak along the sides (all fitted separately so they turn), a stepped tower and a funnel
+    battleship: () => voxModel(1, -12, -4, -67, 12, 34, 67, BBP, S => {
+      const bw = y => -59 - 7 * cl((y + 4) / 12, 0, 1), hw = (y, z) => { let w = 6.5 + 4 * cl((y + 4) / 12, 0, 1); if (z < -34) w *= Math.sqrt(Math.max(0, 1 - ((z + 34) / (bw(y) + 34)) ** 2)); if (z > 48) w *= Math.max(.35, 1 - (z - 48) / 24); return w; };
+      S.fill(-11, -4, -66, 11, 8, 66, (x, y, z) => y > 7 ? (Math.abs(Math.abs(x) - hw(y, z)) < 1 ? 8 : Math.floor(x + 20) % 2 ? 2 : 10) : y < .6 ? 4 : y < 1.6 ? 9 : 1, (x, y, z) => z >= bw(y) && Math.abs(x) <= hw(y, z) + .01);
+      S.fill(-7, 8, -52, 7, 9.4, -44, 5, (x, y, z) => Math.abs(z + 45 + Math.abs(x) * .55) < .7);
       S.cyl('y', 0, -40, 3.8, 8, 9, 8); S.cyl('y', 0, -27, 3.8, 8, 12, 8); S.cyl('y', 0, 38, 3.8, 8, 9, 8);
-      for (const z of [-10, -2, 6, 22]) for (const sg of [-1, 1]) { S.box(sg * 8.2 - 1, 8, z, sg * 8.2 + 1, 10, z + 3, 5); S.box(sg * 9.2 - .25, 9, z + 1.3, sg * 11 + .25, 9.5, z + 1.7, 3); }
-      for (let z = -60; z <= 60; z += 12) for (const sx of [-10, 10]) S.box(sx - .3, 8, z, sx + .3, 8.4, z + .5, 7); }),
-    bbTur: () => voxModel(.25, -3.8, 0, -12, 3.8, 3.4, 4.2, BBP, S => { S.cyl('y', 0, 0, 3.6, 0, .6, 8); S.fill(-3.4, .6, -4, 3.4, 3.2, 4, 5, (x, y, z) => z >= -4 + (y - .6) * .5 && Math.abs(x) <= 3.4 - (y - .6) * .25); for (const sx of [-1.3, 0, 1.3]) S.cyl('z', sx, 1.9, .4, -12, -3.5, 3); }),
+      S.box(-5.5, 8, -18, 5.5, 12, 8, 5); S.box(-4.5, 12, -16, 4.5, 16, 3, 5); S.box(-3.5, 16, -14, 3.5, 19, -2, 5); S.box(-4.5, 19, -14, 4.5, 21, -5, 5);
+      S.paint(-6, 10, -19, 6, 11, 9, 6, (x, y, z) => Math.floor(z) % 3 !== 0); S.paint(-5, 14, -17, 5, 15, 4, 6, (x, y, z) => Math.floor(z) % 3 !== 0); S.paint(-5, 19, -15, 5, 20, -4, 6);
+      S.box(-2, 21, -11, 2, 24, -6, 5); S.box(-3.6, 22, -9.5, 3.6, 23, -8, 8); S.box(-.5, 24, -9, .5, 33, -8, 8); S.box(-3, 30, -9, 3, 30.4, -8, 8); S.box(-1, 32.6, -9, 1, 33, -8, 7);
+      S.cyl('y', 0, 12, 2.8, 8, 22, 1); S.cyl('y', 0, 12, 3, 20, 21, 8); S.cyl('y', 0, 12, 2.4, 21.6, 22.4, 3);
+      S.box(-4.5, 8, 18, 4.5, 11, 24, 5); S.paint(-5, 9, 17, 5, 10, 25, 6, (x, y, z) => Math.floor(z) % 2 === 0); S.box(-.4, 11, 20, .4, 20, 21, 8); }),
+    // a main turret: three long guns in a sloped house
+    bbTur: () => voxModel(.25, -3.8, 0, -12, 3.8, 3.4, 4.2, BBP, S => { S.cyl('y', 0, 0, 3.6, 0, .6, 8); S.fill(-3.4, .6, -4, 3.4, 3.2, 4, 5, (x, y, z) => z >= -4 + (y - .6) * .5 && Math.abs(x) <= 3.4 - (y - .6) * .25); S.box(-3.6, 2.6, 2, 3.6, 3, 3.2, 8); for (const sx of [-1.3, 0, 1.3]) { S.cyl('z', sx, 1.9, .4, -12, -3.5, 3); S.cyl('z', sx, 1.9, .55, -4.6, -3.5, 8); } }),
+    // a twin cannon mount (the carrier's deck guns, the battleship's secondaries): a round house with two guns
+    secT: () => voxModel(.2, -2.4, 0, -7.4, 2.4, 2.8, 2.6, BBP, S => { S.cyl('y', 0, 0, 2.2, 0, .5, 8); S.fill(-2, .5, -2, 2, 2.4, 2.4, 5, (x, y, z) => Math.hypot(x, z * .9) <= 2.1 - Math.max(0, y - 1.8) * .6 && z >= -2 + Math.max(0, y - 1) * .6); for (const sx of [-.6, .6]) { S.cyl('z', sx, 1.3, .26, -7.4, -1.6, 3); S.cyl('z', sx, 1.3, .36, -2.4, -1.6, 8); } }),
+    // a flak mount: a ring base and a shield; the twin barrels (flakB) are fitted separately so they lift
+    flakT: () => voxModel(.2, -1.6, 0, -1.6, 1.6, 2.2, 1.6, BBP, S => { S.cyl('y', 0, 0, 1.5, 0, .6, 8); S.fill(-1.4, .6, -1.4, 1.4, 2, 1.4, 5, (x, y, z) => { const r = Math.hypot(x, z); return r <= 1.4 && (r > 1.05 || y < .9) && !(z < 0 && Math.abs(x) < .8 && y > .9); }); }),
+    flakB: () => voxModel(.15, -.9, -.5, -4.8, .9, .5, .7, BBP, S => { S.box(-.8, -.45, -.5, .8, .45, .7, 8); for (const sx of [-.45, .45]) { S.cyl('z', sx, 0, .18, -4.4, -.4, 3); S.cyl('z', sx, 0, .26, -4.8, -4.2, 3); } }),
     // the Leviathan: 300 m long, 1 m cubes; a rounded hull riding low, a flat deck with missile hatches, a tall sail with dive planes, a cross of fins at the stern
     sub: () => voxModel(1, -17.5, -9, -151, 17.5, 27, 151, SUBP, S => {
       const R = z => z < -125 ? Math.sqrt(Math.max(0, 1 - ((z + 125) / 26) ** 2)) : z > 100 ? Math.max(.12, 1 - (z - 100) / 52) : 1;
@@ -1076,6 +1085,7 @@
       vmats.set(vsz, m); return m; }; X.vmat = X.vmatFor(.1); const VG = X.vg = buildVoxGeos(), guys = new Map();
     const part = (p, geo, x, y, z) => { const m = new THREE.Mesh(geo, X.vmatFor(geo.userData.vs || .1)); m.castShadow = m.receiveShadow = true; if (x !== undefined) m.position.set(x, y, z); p.add(m); return m; };
     const flameGeo = new THREE.CylinderGeometry(.03, .28, 1, 8).translate(0, .5, 0).rotateX(Math.PI / 2), flameGeo2 = new THREE.CylinderGeometry(.06, .42, 1, 8).translate(0, .5, 0).rotateX(Math.PI / 2), flameOut = new THREE.MeshBasicMaterial({ color: '#ff5a10', transparent: true, opacity: .45, depthWrite: false, fog: false, toneMapped: false });
+    const mount = (g, ps, nm, ft, fb) => { for (const p of ps) { const t = G3(); t.position.set(p[0], p[1], p[2]); g.add(t); part(t, vg2(nm)); ft.push(t); if (nm === 'flakT') { const b = G3(); b.position.y = 1.4; t.add(b); part(b, vg2('flakB')); fb.push(b); } } };
     X.mk = {
       swing: () => { const g = G3(); part(g, vg2('swing')); return { g }; },
       tank: () => { const g = G3(), t = G3(), b = G3(); part(g, VG.tankHull); t.position.set(0, 1.95, .2); g.add(t); part(t, VG.tankTur); b.position.set(0, .32, -1.5); t.add(b); part(b, VG.tankGun); return { g, t, b, bz: -1.5 }; },
@@ -1096,8 +1106,8 @@
       ajet: () => { const g = G3(), f = []; part(g, vg2('ajet')); for (const sg of [-1, 1]) { const a = new THREE.Mesh(flameGeo, Mm.glow), o = new THREE.Mesh(flameGeo2, flameOut); a.position.set(sg * 1.05, 1.95, 4.35); o.position.copy(a.position); g.add(a, o); f.push(a, o); } return { g, f }; },
       prop: () => { const g = G3(), p = G3(); part(g, vg2('prop')); p.position.set(0, 1.3, -4.75); g.add(p); part(p, vg2('propB')); return { g, p }; },
       yacht: () => { const g = G3(); part(g, vg2('yacht')); return { g }; },
-      battleship: () => { const g = G3(), bt = []; part(g, vg2('battleship')); for (const p of BBT) { const t = G3(); t.position.set(p[0], p[1], p[2]); g.add(t); part(t, vg2('bbTur')); bt.push(t); } return { g, bt }; },
-      carrier: () => { const g = G3(); part(g, vg2('carrier')); return { g }; },
+      battleship: () => { const g = G3(), bt = [], ft = [], fb = []; part(g, vg2('battleship')); for (const p of BBT) { const t = G3(); t.position.set(p[0], p[1], p[2]); g.add(t); part(t, vg2('bbTur')); bt.push(t); } mount(g, BBC, 'secT', ft, fb); mount(g, BBF, 'flakT', ft, fb); return { g, bt, ft, fb }; },
+      carrier: () => { const g = G3(), ft = [], fb = []; part(g, vg2('carrier')); mount(g, CVC, 'secT', ft, fb); mount(g, CVF, 'flakT', ft, fb); return { g, ft, fb }; },
       sub: () => { const g = G3(), tu = []; part(g, vg2('sub')); for (const p of SUBT) { const t = G3(); t.position.set(p[0], p[1], p[2]); g.add(t); part(t, vg2('subTur')); tu.push(t); }
         const sh = new THREE.Mesh(X.subSG || (X.subSG = new THREE.SphereGeometry(1, 28, 18)), new THREE.MeshBasicMaterial({ color: '#5fd0ff', transparent: true, opacity: .12, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false })); sh.scale.set(26, 22, 168); sh.position.y = 4; g.add(sh);
         const core = new THREE.Mesh(B1, Mm.redG.clone()); core.scale.setScalar(4); core.renderOrder = 12; g.add(core); return { g, tu, sh, core }; },
@@ -1165,6 +1175,7 @@
       m.g.visible = true; m.g.position.set(v.x, v.y, v.z); m.g.rotation.set(v.pitch, v.yaw, v.roll);
       if (m.t) { m.t.rotation.y = v.tur - v.yaw; m.b.rotation.x = v.tp - (v.k === 'tank' ? v.pitch * Math.cos(v.tur - v.yaw) : 0); if (v.k === 'tank') { m.b.position.z = m.bz + Math.max(0, v.rec || 0) * .5; m.b.scale.z = (v.pG || 0) >= 1 ? .4 : 1; } }
       if (m.bt) for (const t of m.bt) t.rotation.y = v.tur - v.yaw;
+      if (m.ft) { for (const t of m.ft) t.rotation.y = v.tur - v.yaw; for (const b of m.fb) b.rotation.x = Math.max(v.tp || 0, .12); }
       if (m.sh) { const s0 = v.sh === undefined ? SUBSH : v.sh; m.sh.visible = s0 > 0; m.sh.material.opacity = .06 + .1 * (s0 / SUBSH) + Math.max(0, v.shF || 0) * .6; if (v.core) m.core.position.set(v.core[0], v.core[1], v.core[2]); m.core.material.depthTest = s0 > 0; m.core.visible = s0 <= 0 || myRole() === 'c'; m.core.scale.setScalar(3.6 + Math.sin(X.t * 6) * .4);
         m.tu.forEach((t, i) => { const dead = v.turs ? v.turs[i].hp <= 0 : ((v.tm || 0) >> i) & 1; t.visible = !dead; if (v.turs) t.rotation.y = v.turs[i].ay - v.yaw; }); }
       if (m.r && !m.rOff) { m.r.rotation.y = v.rot; if (m.r2) m.r2.rotation.y = -v.rot; } if (m.p && !m.pOff) m.p.rotation.z = v.rot * 1.7; if (m.tr && !m.trOff) m.tr.rotation.x = v.rot * 1.3;
