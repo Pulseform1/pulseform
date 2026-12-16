@@ -42,7 +42,7 @@
     ftank: { n: 'Flak Tank', b: 'tank', hp: 380, ar: .7, cam: 9, ch: 3.3, spd: 1.1, ms: .9, gun: 'flak', el: 1.35, bl: 2.7 },
     rtank: { n: 'Rocket Tank', b: 'tank', hp: 400, ar: .7, cam: 10, ch: 3.4, spd: .95, ms: 1, gun: 'mlrs', el: .95, bl: 1.4 },
     car: { n: 'Hatchback', b: 'car', hp: 200, rb: [.95, .56, 1.55, 2.0], cam: 7, ch: 2.2, spd: 1.2, ms: .5 }, truck: { n: 'Pickup Truck', b: 'car', hp: 320, rb: [1.05, .56, 1.95, 2.55], ar: 1.5, cam: 8, ch: 2.6, ms: .8 },
-    armor: { n: 'Armoured Truck', b: 'car', hp: 650, rb: [1.2, .56, 2.45, 2.65], ar: 9, cam: 9, ch: 3.3, spd: .8, ms: 1.7, gun: 1 }, boat: { n: 'Attack Boat', b: 'boat', hp: 360, cam: 10, ch: 3.2 }, sub: { n: 'Leviathan', b: 'boat', hp: 1400, cam: 120, ch: 46, rb: [17, -6, 14, 150], ms: 60, td: 420, th: 12, big: 1 }, carrier: { n: 'Aircraft Carrier', b: 'boat', hp: 1900, ar: 3, sc: .55, cam: 46, ch: 18, spd: .6, ms: 16, rb: [9.4, -1.6, 16.5, 42], bow: 43, td: 105, th: 6, big: 1, gun: 'cv' }, battleship: { n: 'Battleship', b: 'boat', hp: 1600, ar: 4, sc: .55, cam: 42, ch: 20, spd: .7, ms: 14, rb: [6, -1.6, 12, 35], bow: 36, td: 90, th: 5, big: 1, gun: 'bb' },
+    armor: { n: 'Armoured Truck', b: 'car', hp: 650, rb: [1.2, .56, 2.45, 2.65], ar: 9, cam: 9, ch: 3.3, spd: .8, ms: 1.7, gun: 1 }, boat: { n: 'Attack Boat', b: 'boat', hp: 360, cam: 10, ch: 3.2 }, sub: { n: 'Leviathan', b: 'boat', hp: 1400, cam: 120, ch: 46, rb: [17, -6, 9.5, 150], ms: 60, td: 420, th: 12, big: 1 }, carrier: { n: 'Aircraft Carrier', b: 'boat', hp: 1900, ar: 3, sc: .55, cam: 46, ch: 18, spd: .6, ms: 16, rb: [9.4, -1.6, 5.75, 42], bow: 43, td: 105, th: 6, big: 1, gun: 'cv' }, battleship: { n: 'Battleship', b: 'boat', hp: 1600, ar: 4, sc: .55, cam: 42, ch: 20, spd: .7, ms: 14, rb: [6, -1.6, 4.45, 35], bow: 36, td: 90, th: 5, big: 1, gun: 'bb' },
     yacht: { n: 'Motor Yacht', b: 'boat', hp: 320, cam: 15, ch: 4.2, spd: 1.15, ms: 1.8, rb: [2.2, .3, 4.2, 7.3], civ: 1, bow: 6.6, td: 26, th: 2 } };
   const vc = v => VEH[v.vt] || VEH[v.k], vq = (v, f, d) => { const c = vc(v); return c[f] !== undefined ? c[f] : d; };
   const owned = () => G && G.load ? G.load : G && G.mode === 'sandbox' ? WORDER : WORDER.filter(k => SV.own[k]);
@@ -343,8 +343,8 @@
   /* vehicles are solid to people: you stand on them (and ride along when they move), bump off their sides, and shove the
      light ones when they are empty. Someone else's shove goes through the host, who moves the vehicle for everyone */
   function vehMe(dt) { let on = null;
-    for (const v of G.vehs) { if (v.dead || v === ME.veh || Math.abs(v.x - ME.x) > 9 || Math.abs(v.z - ME.z) > 9) continue;
-      const R = ramDims(v), hw = R[0] + .3, L = R[3] + .3, top = R[2] * (v.k === 'heli' ? .75 : v.k === 'jet' ? .6 : .85), d = fwd(v.yaw), rx = ME.x - v.x, rz = ME.z - v.z, lf = rx * d[0] + rz * d[2], ls = rx * -d[2] + rz * d[0];
+    for (const v of G.vehs) { const big = vc(v).big, reach = big ? vc(v).rb[3] + 9 : 9; if (v.dead || v === ME.veh || Math.abs(v.x - ME.x) > reach || Math.abs(v.z - ME.z) > reach) continue;
+      const R = ramDims(v), hw = R[0] + .3, L = R[3] + .3, top = big ? R[2] : R[2] * (v.k === 'heli' ? .75 : v.k === 'jet' ? .6 : .85), d = fwd(v.yaw), rx = ME.x - v.x, rz = ME.z - v.z, lf = rx * d[0] + rz * d[2], ls = rx * -d[2] + rz * d[0];
       if (Math.abs(lf) > L || Math.abs(ls) > hw || ME.y > v.y + top + .05 || ME.y + 1.75 < v.y + .15 || v.flip || Math.abs(v.roll) > .9) continue;
       if (ME.vy <= .5 && ME.y > v.y + top - .6) { ME.y = v.y + top; if (ME.vy < 0) ME.vy = 0; ME.gnd = true; on = v; continue; }
       const ox = hw - Math.abs(ls), oz = L - Math.abs(lf); let nx, nz; if (ox < oz) { const sg = Math.sign(ls) || 1; nx = -d[2] * sg; nz = d[0] * sg; ME.x += nx * ox; ME.z += nz * ox; } else { const sg = Math.sign(lf) || 1; nx = d[0] * sg; nz = d[2] * sg; ME.x += nx * oz; ME.z += nz * oz; }
