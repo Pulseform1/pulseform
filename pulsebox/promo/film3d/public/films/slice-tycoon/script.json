@@ -340,7 +340,8 @@
    "cap": "A Slice Kid! And then... a Pizza Grandma.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.203
   },
   {
    "id": "s4e",
@@ -348,6 +349,47 @@
    "text": "Hire a Slice Kid. Hire a Pizza Grandma.",
    "shot": "cta",
    "cap": "Hire a Slice Kid. Hire a Pizza Grandma.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.64
+  },
+  {
+   "id": "s4g",
+   "who": "N",
+   "text": "A Slice Kid. A Pizza... Grandma!",
+   "shot": "cta",
+   "cap": "A Slice Kid. A Pizza... Grandma!",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s8e",
+   "who": "N",
+   "text": "Pizza! Party! Seven times the coins, for sixty seconds!",
+   "shot": "cta",
+   "cap": "Pizza! Party! Seven times the coins, for sixty seconds!",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s4f",
+   "who": "N",
+   "text": "A Slice Kid. A Grandma who makes pizza.",
+   "shot": "cta",
+   "cap": "A Slice Kid. A Grandma who makes pizza.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s8d",
+   "who": "N",
+   "text": "Party time! Seven times the coins, for sixty seconds!",
+   "shot": "cta",
+   "cap": "Party time! Seven times the coins, for sixty seconds!",
    "gap": 0.12,
    "mood": "",
    "prompt": ""

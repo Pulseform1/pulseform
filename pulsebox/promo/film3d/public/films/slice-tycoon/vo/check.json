@@ -280,5 +280,25 @@
   "sim": 0.917,
   "pesq": 3.99,
   "heard": "thats apet a party seven times the coins for sixty seconds"
+ },
+ "s4d": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.877,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 2.81,
+  "sim": 0.905,
+  "pesq": 3.71,
+  "heard": "a slice kid and then a peto grandma"
+ },
+ "s4e": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.912,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 3.45,
+  "sim": 0.904,
+  "pesq": 3.64,
+  "heard": "hira slice kid hirapeza grandma"
  }
 }
