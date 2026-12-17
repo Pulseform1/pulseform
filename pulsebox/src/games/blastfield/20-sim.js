@@ -439,7 +439,7 @@
       else { v.sp *= .8; v.x += hx * dv * .1; v.z += hz * dv * .1; } }
   }
   // the host tells everyone where a thrown, empty vehicle is while it moves
-  function vuSend(v, dt, force) { if (!online) return; if (v.tb && v.tb.still) { if (v.tb.sent) return; v.tb.sent = 1; force = 1; } v.vuT = (v.vuT || 0) - dt; if (v.vuT > 0 && !force) return; v.vuT = .1; netSend({ t: 'vu', id: v.id, s: vehState(v) }); }
+  function vuSend(v, dt, force) { if (!online) return; if (v.tb && v.tb.still) { if (v.tb.sent) return; v.tb.sent = 1; force = 1; } v.vuT = (v.vuT || 0) - dt; if (v.vuT > 0 && !force) return; v.vuT = .1; const s = vehState(v), sig = s.join(','); v._vuAge = (v._vuAge || 0) + .1; if (!force && sig === v._vuLast && v._vuAge < 1) return; v._vuLast = sig; v._vuAge = 0; netSend({ t: 'vu', id: v.id, s }); }
   // what a crash does to the vehicle: damage from the energy it lost, a dent where it hit, a jolt
   function ramHurt(v, r) { if (!r || r.lost < 6) return; const dmg = r.lost * (RAMDK[v.k] || .7); hurtVeh(v, dmg, 1); if (v.dead) return; if (v.k === 'car' && r.lost > 90 && Math.random() < .5) loseWheel(v, Math.random() < .5 ? 0 : 1);
     if (r.ox !== undefined) { FX.vehCarve(v, r.ox, r.y0 + .5, r.oz, Math.min(1.2, .3 + r.lost * .004)); partHit(v, r.ox, r.y0 + .5, r.oz, Math.min(.5, r.lost * .0015), 1); }
