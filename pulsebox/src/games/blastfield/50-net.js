@@ -1,6 +1,6 @@
   /* ---------- rooms. The host puts every edit in order and tells everyone, so all screens hold the same town.
      Positions and vehicles are sent by whoever controls them; shells from other players are only pictures here. ---------- */
-  let OTH = {}, roster = [{ id: 1, name: 'You', col: '#39d0ff' }], online = false, posT = 0;
+  let OTH = {}, roster = [{ id: 1, name: 'You', col: '#39d0ff' }], online = false, posT = 0, lastPos = '', lastPosAge = 1;
   const isAuth = () => !online || MP.isHost();
   function netSend(m) { if (online && MP.online()) MP.send(m); }
   function hostEdit(e, pid) { if (online) MP.send({ t: 'E', p: pid, E: [e] }); runEdit(e, pid); }
@@ -26,7 +26,7 @@
       config: () => ({ mode: onMode, roles: onMode === 'hide' || onMode === 'sub' ? hsFinal() : undefined, mission: onMode === 'coop' ? onMis : null, map: onMode === 'team' || onMode === 'sub' ? 'forts' : onMode === 'coop' ? (MISSIONS[onMis].map || 'rust') : onMap, seed: 7, time: onMode === 'race' ? 180 : onMode === 'hide' ? 300 : onMode === 'sub' ? 480 : onMode === 'team' ? 480 : onMode === 'coop' ? MISSIONS[onMis].time + 60 : 0 }),
       // someone arrives after the start: the host hands them the match and every edit so far, and they build the same town
       onJoin: (id, name) => { if (!G || scr !== 'play' || !MP.isHost() || G.over || roster.length >= 4 || G.mode === 'team' || G.mode === 'hide' || G.mode === 'sub' || roster.some(r => r.id === id)) return; roster.push({ id, name, col: MP.colors[roster.length % MP.colors.length] }); MP.send({ t: 'ros', roster }); MP.to(id, { t: 'mp-start', cfg: Object.assign({}, G.cfg, { time: G.cfg.time ? Math.max(5, G.left) : 0, late: 1 }), roster: roster.map((r, i) => ({ id: r.id, name: r.name, col: r.col, seat: i })) }); for (let i = 0; i < G.log.length; i += 200) MP.to(id, { t: 'L', E: G.log.slice(i, i + 200) }); const sp = G.vehs.filter(v => v.pad.temp).map(v => ({ id: v.id, k: v.k, vt: v.vt, x: q2(v.x), y: q2(v.y), z: q2(v.z), yaw: q2(v.yaw), dead: v.dead ? 1 : 0 })); if (sp.length) MP.to(id, { t: 'vsl', list: sp }); toast(name + ' joined'); },
-      onStart: (cfg, ros) => { online = MP.online(); myId = online ? MP.id : 1; roster = ros.map(r => ({ id: online ? r.id : 1, name: r.name, col: r.col })); OTH = {}; const seat = Math.max(0, ros.findIndex(r => r.id === MP.id)); startGame(Object.assign({}, cfg, { seat })); },
+      onStart: (cfg, ros) => { online = MP.online(); myId = online ? MP.id : 1; roster = ros.map(r => ({ id: online ? r.id : 1, name: r.name, col: r.col })); OTH = {}; lastPos = ''; lastPosAge = 1; const seat = Math.max(0, ros.findIndex(r => r.id === MP.id)); startGame(Object.assign({}, cfg, { seat })); },
       onMsg: m => { if (m.t === 'hsr' && m.from === MP.hostId && m.r && typeof m.r === 'object') { hsRoles = {}; for (const k in m.r) if (['h', 's', 'c', 'a'].includes(m.r[k])) hsRoles[k] = m.r[k]; hsDecorate(true); return; } if (!G) return;
         switch (m.t) {
           case 'vq': if (MP.isHost() && canSpawn() && VEH[m.vt || m.k] && G.vehs.filter(v => v.pad.temp && !v.dead).length < 12) addSpawned({ id: G.vehs.length + 1, k: VEH[m.vt || m.k].b, vt: VEH[m.vt] ? m.vt : m.k, x: +m.x || 0, y: +m.y || 0, z: +m.z || 0, yaw: +m.yaw || 0, air: m.air ? 1 : 0, by: m.from }, true); break;
@@ -61,4 +61,4 @@
       onClose: () => { scr = 'menu'; panel = 'online'; } });
   }
   function openLobby() { netSetup(); MP.show(); }
-  function netFrame(dt) { if (!online || !G) return; posT -= dt; if (posT > 0) return; posT = .08; flushTr(); const v = ME.veh; MP.send({ t: 'p', x: q2(ME.x), y: q2(ME.y), z: q2(ME.z), yw: q2(ME.yaw), v: v ? v.id : 0, s: v ? vehState(v) : undefined }); }
+  function netFrame(dt) { if (!online || !G) return; posT -= dt; if (posT > 0) return; posT = .1; flushTr(); const v = ME.veh, m = { t: 'p', x: q2(ME.x), y: q2(ME.y), z: q2(ME.z), yw: q2(ME.yaw), v: v ? v.id : 0, s: v ? vehState(v) : undefined }, sig = JSON.stringify(m); lastPosAge += .1; if (sig !== lastPos || lastPosAge >= 1) { MP.send(m); lastPos = sig; lastPosAge = 0; } }
