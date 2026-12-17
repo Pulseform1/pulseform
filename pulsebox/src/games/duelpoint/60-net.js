@@ -7,7 +7,7 @@
   const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000;
   // every fighter this device runs (you, and the bots if you host) streams its state, tagged with whose it is
   function netTick(dt) {
-    if (!M.online) return; M.netT -= dt; if (M.netT > 0) return; M.netT = .05;
+    if (!M.online) return; M.netT -= dt; if (M.netT > 0) return; M.netT = .1;
     for (const f of M.fs) if (!f.net && !f.gone) net({ t: 's', f: f.key, x: r2(f.x), y: r2(f.y), z: r2(f.z), yw: r3(f.yaw), pt: r3(f.pitch), vx: r2(f.vx), vz: r2(f.vz), cr: r2(f.crouch), sl: f.slot, g: f.guns[f.slot], hp: Math.ceil(f.hp), sh: f.sh,
       al: f.alive ? 1 : 0, sc: f.scoped, pl: f.plant > 0 ? 1 : 0, df: f.defuse > 0 ? 1 : 0, st: f.step > 0 ? 1 : 0, op: f.op, rd: f.ready ? 1 : 0, sp: f.sprinting ? 1 : 0, sd: f.slide ? 1 : 0 });
   }
@@ -46,7 +46,7 @@
   function netFollow(f, dt) {
     for (const k of ['flash', 'reveal', 'kick']) if (f[k] > 0) f[k] = Math.max(0, f[k] - dt);
     if (f.swing) { f.swing.t += dt; if (f.swing.t > .7) f.swing = null; }
-    const sn = f.snaps; if (!sn || !sn.length) return; const rt = M.time - .1; while (sn.length > 2 && sn[1].at <= rt) sn.shift();
+    const sn = f.snaps; if (!sn || !sn.length) return; const rt = M.time - .15; while (sn.length > 2 && sn[1].at <= rt) sn.shift();
     const a = sn[0], b = sn[1] || a, k = b === a || b.at - a.at < 1e-6 ? 1 : cl((rt - a.at) / (b.at - a.at), 0, 1.4);
     f.x = lp(a.x, b.x, k); f.y = lp(a.y, b.y, k); f.z = lp(a.z, b.z, k); f.yaw = a.yw + angDiff(b.yw, a.yw) * k; f.pitch = lp(a.pt, b.pt, k); f.vx = b.vx; f.vz = b.vz; f.walkT += Math.hypot(f.vx, f.vz) * dt;
   }
