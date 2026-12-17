@@ -3525,8 +3525,8 @@ const GAME = {
         if ((all && mine.loaded) || M.time > 45) { M.allIn = true; M.t = Math.min(M.t, BUY_T + 2); net({ t: 'go' }); } }
     }
     // the more people, the fewer updates each sends (and the further back the rivals are drawn), so the relay keeps up
-    const humans = M.fs.filter(f => !f.isBot && !f.gone).length, gap = humans >= 6 ? 1 / 12 : humans >= 4 ? 1 / 15 : 1 / 20;
-    M.netDelay = Math.max(.1, gap * 2.2);
+    const gap = .1; // 10 snapshots per second at every room size
+    M.netDelay = .15; // a little extra interpolation buffer for the slower snapshots
     M.netT -= dt; if (M.netT > 0) return; M.netT = gap;
     M.fullT = (M.fullT || 0) - gap; const full = M.fullT <= 0; if (full) M.fullT = 1;   // the things that rarely change go once a second
     // a host running bots sends all its fighters in one message (up to eight fighters: far fewer messages through the relay)
@@ -3537,8 +3537,13 @@ const GAME = {
       if (full || f._sent !== key) { q.op = f.op; q.rt = f.rating || 0; q.sk = sk; f._sent = key; } if (full) { q.dm = Math.round(f.stat.dmg); if (f === me()) q.cd = cardCode(); }
       const iv = f.credits + '|' + (f.guns[1] || '') + '|' + (f.guns[2] || '') + '|' + (f.smokes | 0) + '|' + (f.ab.q | 0) + '|' + (f.ab.c | 0);   // what they have and what they can spend: for their team's armory
       if (full || f._iv !== iv) { q.c = f.credits; q.g1 = f.guns[1] || ''; q.g2 = f.guns[2] || ''; q.sm = f.smokes | 0; q.aq = f.ab.q | 0; q.ac = f.ab.c | 0; f._iv = iv; } }
-    for (const q of out) { for (const k of ['sc', 'pl', 'df', 'st', 'sp', 'sd']) if (!q[k]) delete q[k]; }   // zeros are the default: leave them out
-    if (out.length === 1) net(out[0]); else if (out.length) net({ t: 'S', a: out.map(q => { delete q.t; return q; }) });
+    const changed = [];
+    for (const q of out) {
+      for (const k of ['sc', 'pl', 'df', 'st', 'sp', 'sd']) if (!q[k]) delete q[k];
+      const fighter = M.byKey[q.f], sig = JSON.stringify(q);
+      if (full || fighter._netLast !== sig) { changed.push(q); fighter._netLast = sig; }
+    }   // skip unchanged snapshots; full state still refreshes once a second
+    if (changed.length === 1) net(changed[0]); else if (changed.length) net({ t: 'S', a: changed.map(q => { delete q.t; return q; }) });
   }
   function netMsg(m) {
     if (!M || !M.online || M.over) return;
