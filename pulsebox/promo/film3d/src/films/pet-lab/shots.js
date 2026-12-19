@@ -68,7 +68,7 @@ export async function makeShots(renderer, tl) {
   function drawBoard(st, lt, cam, o = {}) {
     const use = {}; let ei = 0;
     const get = (f, s) => { const k = f + s, i = use[k] = (use[k] || 0); use[k]++; const p = pools[k]; return p && p[i]; };
-    for (const [ks, it] of Object.entries(st.B)) { const i = +ks; if (it.hidden) continue; const p = cellPos(i), age = lt - it.born;
+    for (const [ks, it] of Object.entries(st.B)) { const i = +ks; if (it.hidden || (o.skip && o.skip(i))) continue; const p = cellPos(i), age = lt - it.born;
       if (it.f === "egg") { const e = eggs[ei++]; if (!e) continue; const fall = clamp(1 - age / 0.32), land = age - 0.32, sq = land > 0 && land < 0.4 ? Math.sin(land / 0.4 * Math.PI) * 0.35 * (1 - land / 0.4) : 0;
         const wob = (o.wobble ? o.wobble(i, age) : 0) + (land > 0.3 ? Math.sin(age * 26) * 0.07 * sm(0.3, 0.7, land) : 0);
         e.pose({ pos: p.clone().add(V(0, 5 * fall * fall, 0)), yaw: face2(p, cam) + 0.3, squash: sq, wobble: wob, crack: o.crack ? o.crack(i, age) : land > 0.25, scale: 0.85 }); continue; }
@@ -156,6 +156,7 @@ export async function makeShots(renderer, tl) {
   const FINAL = { 3: { f: "fish", s: 4 }, 5: { f: "fish", s: 2 }, 6: { f: "fish", s: 1 }, 7: { f: "pup", s: 5, big: true } };
   const SOLAR_BIG = 1.3;
   const bigOf = (i, it) => (it.f === "pup" && it.s === 5 ? SOLAR_BIG : 1);
+  const SPAL = [V(-3.6, 0, -3.5), V(-4.7, 0, -4.3)];   // the friends in the stars shot: clear of the Solarfang's mane
   const KID = V(2.2, 0, -3.9), KIDR = V(2.9, 0, -4.1), PALP = [V(-2.5, 0, -4.3), V(-3.9, 0, -3.3)];
   const heroBack = (lt, o = {}) => hero.pose({ pos: KID, face: -0.12, t: lt, armL: [0.3, 0.1], armR: [0.3, 0.1], ...o });
 
@@ -273,7 +274,8 @@ export async function makeShots(renderer, tl) {
     // 11. The chat said: just sell them! (the two visiting friends at the side of the board)
     chat(lt, sh) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D));
-      aim(cam, V(lerp(-1.7, -1.9, k), lerp(6.5, 6.3, k), lerp(4.4, 3.9, k)), V(-3.2, 1.65, -3.8), 36);
+      // high over the board: the back row of drips sits whole at the bottom of the frame, the next row stays below it
+      aim(cam, V(lerp(-2.05, -2.15, k), lerp(11.52, 11.45, k), lerp(8.05, 7.9, k)), V(-2.9, lerp(2.95, 2.87, k), -3.4), 26);
       const st = boardAt(FULL, [], lt); drawBoard(st, lt, cam, { expr: (i, it) => (it.f === "pup" ? "worry" : "joy") });
       G.focus(V(-4, 0, 0), 12);
       pals.forEach((c, i) => c.pose({ pos: PALP[i], face: [0.25, 0.35][i], t: lt, expr: ["grin", "determined"][i], armL: i ? [0.3, 0.1] : [1.6, -0.4], armR: i ? [2.0, -0.3] : [0.3, 0.1] }));
@@ -370,11 +372,11 @@ export async function makeShots(renderer, tl) {
     stars(lt, sh) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D));
       const sr = wordAt(sh, "s16", /^stars/i, 0.8), s17 = sh.L("s17"), gs = wordAt(sh, "s17", /^star\.?$/i, 0.5), fv = wordAt(sh, "s17", /^five/i, 0.85);
-      aim(cam, V(lerp(0.5, 0.3, k), lerp(3.4, 3.6, k), lerp(13.4, 12.7, k)), V(0, 4.1, -1), 48);
+      aim(cam, V(lerp(-0.2, -0.35, k), lerp(3.4, 3.6, k), lerp(14.2, 13.5, k)), V(-0.55, 4.1, -1), 48);
       const st = boardAt(FINAL, [], lt); drawBoard(st, lt, cam, { big: bigOf, expr: (i, it) => (it.f === "pup" ? (lt > fv ? "wow" : "joy") : "happy") });
       G.focus(V(0, 0, 0), 12);
       hero.pose({ pos: KIDR, face: -0.45, t: lt, armL: lt > fv ? [2.9, 0.9] : [0.3, 0.1], armR: lt > fv ? [2.9, 0.9] : [0.3, 0.1], expr: lt > fv ? "shock" : lt > sr ? "worried" : "smile", look: [-0.5, 0] });
-      pals.forEach((c, i) => c.pose({ pos: PALP[i], face: [0.45, 0.6][i], t: lt, expr: i === 0 ? "smug" : "grin", armR: i === 0 ? [1.6, -0.3] : [0.3, 0.1], armL: [0.3, 0.1] }));
+      pals.forEach((c, i) => c.pose({ pos: SPAL[i], face: [0.45, 0.6][i], t: lt, expr: i === 0 ? "smug" : "grin", armR: i === 0 ? [1.6, -0.3] : [0.3, 0.1], armL: [0.3, 0.1] }));
       if (lt < s17 - 0.08) bubble(pals[0], "it can get STARS", (lt - sr + 0.6) / 0.4, -110, -120);
       // the tip (merge-monsters.html line 2003) and the five empty stars over the Solarfang
       kit.draw((g) => { const a = clamp((lt - s17 + 0.05) / 0.25); if (a <= 0) return; const y = H * 0.2, s = 0.7 + 0.3 * back(a); g.save(); g.globalAlpha = clamp(a * 3); g.translate(W / 2, y); g.scale(s, s);
