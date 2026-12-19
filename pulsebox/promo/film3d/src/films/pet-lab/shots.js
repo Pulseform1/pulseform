@@ -372,7 +372,7 @@ export async function makeShots(renderer, tl) {
     stars(lt, sh) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D));
       const sr = wordAt(sh, "s16", /^stars/i, 0.8), s17 = sh.L("s17"), gs = wordAt(sh, "s17", /^star\.?$/i, 0.5), fv = wordAt(sh, "s17", /^five/i, 0.85);
-      aim(cam, V(lerp(-0.2, -0.35, k), lerp(3.4, 3.6, k), lerp(14.2, 13.5, k)), V(-0.55, 4.1, -1), 48);
+      aim(cam, V(lerp(1.1, 0.95, k), lerp(3.4, 3.6, k), lerp(15.0, 14.3, k)), V(-0.55, 4.1, -1), 48);
       const st = boardAt(FINAL, [], lt); drawBoard(st, lt, cam, { big: bigOf, expr: (i, it) => (it.f === "pup" ? (lt > fv ? "wow" : "joy") : "happy") });
       G.focus(V(0, 0, 0), 12);
       hero.pose({ pos: KIDR, face: -0.45, t: lt, armL: lt > fv ? [2.9, 0.9] : [0.3, 0.1], armR: lt > fv ? [2.9, 0.9] : [0.3, 0.1], expr: lt > fv ? "shock" : lt > sr ? "worried" : "smile", look: [-0.5, 0] });
