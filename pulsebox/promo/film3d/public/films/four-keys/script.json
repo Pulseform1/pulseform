@@ -1,0 +1,248 @@
+{
+ "title": "FOUR KEYS",
+ "look": "clean",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.75,
+   "rate": 3.6
+  }
+ },
+ "duck": {
+  "music": 0.45,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "tail": 0.5,
+ "master": {
+  "limit": -2
+ },
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Four friends. One golden mask. One rule: don't trip the alarm.",
+   "shot": "hook",
+   "cap": "Four friends. One golden mask. One rule: don't trip the alarm.",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.0
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "This is Heist Crew. Sneak in, crack the vault, get out together.",
+   "shot": "intro",
+   "cap": "This is Heist Crew. Sneak in, crack the vault, get out together.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.0
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "A Safecracker. A Hacker. The Muscle. And a Ghost who never talks.",
+   "shot": "roles",
+   "cap": "A Safecracker. A Hacker. The Muscle. And a Ghost who never talks.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.0
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "Tonight: the Night Museum. Guards. Cameras. Blinking lasers.",
+   "shot": "museum",
+   "cap": "Tonight: the Night Museum. Guards. Cameras. Blinking lasers.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.0
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "The vault only opens while two switches are held at once.",
+   "shot": "switch",
+   "cap": "The vault only opens while two switches are held at once.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.0
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "So they split up... and it unlocks.",
+   "shot": "switch",
+   "cap": "So they split up... and it unlocks.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.0
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "Tam cracks it. The golden mask!",
+   "shot": "crack",
+   "cap": "Tam cracks it. The golden mask!",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.0
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "Then Waffles did a victory lap...",
+   "shot": "lap",
+   "cap": "Then Waffles did a victory lap...",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.0
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Alarm! Police in fifty-five seconds!",
+   "shot": "alarm",
+   "cap": "Alarm! Police in fifty-five seconds!",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.0
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Kip jams every camera and laser nearby.",
+   "shot": "jam",
+   "cap": "Kip jams every camera and laser nearby.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.0
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "Waffles throws smoke no guard can see through.",
+   "shot": "smoke",
+   "cap": "Waffles throws smoke no guard can see through.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.0
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "But a guard catches Waffles. The mask hits the floor.",
+   "shot": "caught",
+   "cap": "But a guard catches Waffles. The mask hits the floor.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.0
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "So the quiet one moves. Silent. Twice as hard to spot.",
+   "shot": "ghost",
+   "cap": "So the quiet one moves. Silent. Twice as hard to spot.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.0
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "A noisemaker sends the guards the other way.",
+   "shot": "buzz",
+   "cap": "A noisemaker sends the guards the other way.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.0
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "She frees Waffles and grabs the mask.",
+   "shot": "free",
+   "cap": "She frees Waffles and grabs the mask.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.0
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "Everyone in the van. Getaway!",
+   "shot": "van",
+   "cap": "Everyone in the van. Getaway!",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.0
+  },
+  {
+   "id": "s16",
+   "who": "N",
+   "text": "Two stars. Clean getaway.",
+   "shot": "result",
+   "cap": "Two stars. Clean getaway.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.0
+  },
+  {
+   "id": "s17",
+   "who": "N",
+   "text": "And the quiet one finally typed something.",
+   "shot": "end",
+   "cap": "And the quiet one finally typed something.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.0
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Heist Crew is free on Pulsebox.",
+   "shot": "cta",
+   "cap": "Heist Crew is free on Pulsebox.",
+   "gap": 1.0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.0
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Box dot pulseform dot org. Play it on a computer.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.0
+  }
+ ]
+}

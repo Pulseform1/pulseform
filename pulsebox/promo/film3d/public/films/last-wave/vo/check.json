@@ -1,0 +1,132 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 3.99,
+  "sim": 0.931,
+  "pesq": 3.5,
+  "heard": "one heart left the final wave and the ogre king is almost at the gate"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 3.05,
+  "sim": 0.89,
+  "pesq": 4.02,
+  "heard": "re wind back to wave one"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.9,
+  "rate": 2.92,
+  "sim": 0.908,
+  "pesq": 4.07,
+  "heard": "this is tower siege build towers and stop the monsters before they reach your castle"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 0.97,
+  "extra": [],
+  "wp": 0.45,
+  "rate": 3.28,
+  "sim": 0.887,
+  "pesq": 4.11,
+  "heard": "pebblerin picked heroic mode one heart for the whole level"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 4.48,
+  "sim": 0.863,
+  "pesq": 3.31,
+  "heard": "her friends gave her one minute"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 0.985,
+  "extra": [],
+  "wp": 0.39,
+  "rate": 3.22,
+  "sim": 0.91,
+  "pesq": 3.95,
+  "heard": "wave one goblins she built archers and a barracks three soldiers blocked the road"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 0.982,
+  "extra": [],
+  "wp": 0.73,
+  "rate": 2.85,
+  "sim": 0.899,
+  "pesq": 3.92,
+  "heard": "then giant bats flew right over the soldiers but archers hit fliers"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 0.962,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 2.77,
+  "sim": 0.909,
+  "pesq": 3.51,
+  "heard": "big wort brutes a mage tower magic ignores armor"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.76,
+  "rate": 3.25,
+  "sim": 0.921,
+  "pesq": 3.82,
+  "heard": "and she called every wave early for bonus gold saving it for later"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 2.54,
+  "sim": 0.875,
+  "pesq": 4.06,
+  "heard": "wave fifteen ogre king grunk"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 3.51,
+  "sim": 0.914,
+  "pesq": 3.73,
+  "heard": "one stomp and her soldiers were stunned nothing could stop him"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.48,
+  "rate": 2.42,
+  "sim": 0.846,
+  "pesq": 3.99,
+  "heard": "three tiles left two one"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 0.976,
+  "extra": [],
+  "wp": 0.51,
+  "rate": 3.01,
+  "sim": 0.912,
+  "pesq": 4.01,
+  "heard": "so she spent every coin shed saved orcane sanctum"
+ }
+}
