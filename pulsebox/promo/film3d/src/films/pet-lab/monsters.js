@@ -1,29 +1,25 @@
-// PET LAB's monsters, as blocky voxel toys. Two real Merge Monsters families (merge-monsters.html FAM, lines 431-437):
+// PET LAB's monsters, as faceted low-poly toys (chamfered boxes, low-segment cones, flat shading; lp.js). Two real Merge Monsters families (merge-monsters.html FAM, lines 431-437):
 // the fire pup line Emby > Emberpup > Cinderhound > Blazewolf > Solarfang, and the water line Drip > Bubbloo > Splashfin >
 // Wavefin (> Tsunamaw). Colours are the game's own palettes (PAL.pup / PAL.fish, lines 855-856) and the stage features
 // follow its drawings (DRAW.pup / DRAW.fish, lines 875-918): the pup's tail flame grows, a head flame at stage 3, back
 // flames and a gold collar at stage 4, a crown at stage 5 (here with a blazing mane: "Its mane burns as bright as the noon
 // sun", lore line 433); the drop is a smiling drop, then a round fish with a tail, a fin on top at 3, waves under it at 4.
 // Faces are drawn like the game's face(): big dark eyes with a shine, pink blush, an open smile with a tongue.
-// Eggs: the Basic Egg (cream with tan spots, EGGS line 667). Everything is boxes with lit materials, so celShade inks it.
+// Eggs: the Basic Egg (cream with tan spots, EGGS line 667), a 7-sided low-poly egg with a small pixel texture.
 //   const m = makeMon("pup", 3); m.pose({ pos, yaw, t, hop, squash, scale, expr, tilt })
 import * as THREE from "three";
+import { cboxGeo, pixDecal, pixTex, cone as lpCone, prism } from "./lp.js";
 
 const TAU = Math.PI * 2, INK = "#2b1838";
 const std = (color, rough = 0.6, x = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, ...x });
-const box = (w, h, d, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; return m; };
+const box = (w, h, d, mat, x = 0, y = 0, z = 0, c = 0.24) => { const m = new THREE.Mesh(cboxGeo(w, h, d, c), mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; return m; };
 let ramp = null;
 function softRamp() {
   if (ramp) return ramp; const N = 64, d = new Uint8Array(N * 4);
   for (let i = 0; i < N; i++) { const x = i / (N - 1), k = Math.min(1, Math.max(0, (x - 0.4) / 0.26)), s = k * k * (3 - 2 * k), v = Math.round(255 * (0.5 + 0.46 * s + 0.04 * Math.max(0, (x - 0.75) / 0.25))); d.set([v, v, v, 255], i * 4); }
   ramp = new THREE.DataTexture(d, N, 1, THREE.RGBAFormat); ramp.minFilter = ramp.magFilter = THREE.LinearFilter; ramp.generateMipmaps = false; ramp.needsUpdate = true; return ramp;
 }
-function decal(w, h, px) {
-  const c = document.createElement("canvas"); c.width = Math.round(w * px); c.height = Math.round(h * px); const g = c.getContext("2d");
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  const m = new THREE.MeshToonMaterial({ map: t, gradientMap: softRamp(), alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.userData.noInk = true; p.receiveShadow = true; return { mesh: p, g, c, tex: t };
-}
+const decal = (w, h, px) => pixDecal(w, h, 120);
 
 export const PAL = {
   pup: [["#ffb27a", "#fff0d8", "#ff6a2a"], ["#ff9a5a", "#ffe8cc", "#ff5a1a"], ["#ff7f3f", "#ffe0bc", "#ff3a1a"], ["#f2602e", "#ffd6a8", "#ffcf3a"], ["#e84a24", "#ffe39a", "#ffd23f"]],
@@ -61,8 +57,8 @@ function drawFace(F, expr, muzzle) {
 let FL = null; const flameMats = () => FL || (FL = { o: std("#ff6a1a", 0.5, { emissive: "#ff4a00", emissiveIntensity: 0.55 }), y: std("#ffd23f", 0.45, { emissive: "#ffb000", emissiveIntensity: 0.45 }), r: std("#ff3a2a", 0.5, { emissive: "#e02000", emissiveIntensity: 0.4 }) });
 // a flame: a stack of boxes, orange outside, yellow core; flickers in pose()
 function flame(sz = 1, tall = 1) { const g = new THREE.Group(), M = flameMats();
-  const a = box(0.3 * sz, 0.3 * sz * tall, 0.3 * sz, M.o, 0, 0.15 * sz * tall, 0), b = box(0.2 * sz, 0.26 * sz * tall, 0.2 * sz, M.o, 0, 0.42 * sz * tall, 0), c = box(0.12 * sz, 0.18 * sz * tall, 0.12 * sz, M.o, 0, 0.62 * sz * tall, 0);
-  const y = box(0.16 * sz, 0.24 * sz * tall, 0.33 * sz, M.y, 0, 0.16 * sz * tall, 0.01);
+  const a = lpCone(0.19 * sz, 0.5 * sz * tall, 5, M.o, 0, 0.25 * sz * tall, 0), b = lpCone(0.12 * sz, 0.34 * sz * tall, 4, M.o, 0.04 * sz, 0.5 * sz * tall, -0.02 * sz), c = lpCone(0.07 * sz, 0.22 * sz * tall, 4, M.r, -0.05 * sz, 0.66 * sz * tall, 0);
+  const y = lpCone(0.11 * sz, 0.34 * sz * tall, 5, M.y, 0, 0.18 * sz * tall, 0.08 * sz); b.rotation.z = -0.25; c.rotation.z = 0.3;
   g.add(a, b, c, y); g.userData.parts = [a, b, c]; return g; }
 
 export function makeMon(fam, s) {
@@ -71,11 +67,11 @@ export function makeMon(fam, s) {
   const flames = []; let F = null, faceZ = 0, topY = 1, muzzle = null;
   if (fam === "pup") {
     // legs, body, head (with a face), ears, a flame tail
-    for (const [x, z] of [[-0.2, 0.12], [0.2, 0.12], [-0.2, -0.3], [0.2, -0.3]]) body.add(box(0.2, 0.26, 0.2, bodyM, x, 0.13, z));
+    for (const [x, z] of [[-0.2, 0.12], [0.2, 0.12], [-0.2, -0.3], [0.2, -0.3]]) { body.add(prism(0.1, 0.08, 0.24, 6, bodyM, x, 0.16, z)); body.add(box(0.2, 0.09, 0.24, bellyM, x, 0.045, z + 0.02, 0.3)); }
     body.add(box(0.64, 0.46, 0.78, bodyM, 0, 0.47, -0.1)); body.add(box(0.44, 0.3, 0.05, bellyM, 0, 0.42, 0.3));
-    body.add(box(0.8, 0.74, 0.74, bodyM, 0, 0.98, 0.22));
+    body.add(box(0.8, 0.74, 0.74, bodyM, 0, 0.98, 0.22, 0.14));
     F = decal(0.76, 0.7, 300); F.mesh.position.set(0, 0.97, 0.22 + 0.37 + 0.003); body.add(F.mesh); faceZ = 0.6; muzzle = P[1];
-    for (const sd of [-1, 1]) { const e = new THREE.Group(); e.position.set(sd * 0.27, 1.32, 0.22); e.rotation.z = -sd * 0.3; body.add(e); const eh = 0.16 + s * 0.02; e.add(box(0.26, eh, 0.14, bodyM, 0, eh / 2, 0)); e.add(box(0.13, 0.08, 0.12, bodyM, 0, eh + 0.04, 0)); e.add(box(0.12, eh * 0.7, 0.04, accM, 0, eh * 0.45, 0.07)); }
+    for (const sd of [-1, 1]) { const e = new THREE.Group(); e.position.set(sd * 0.27, 1.32, 0.22); e.rotation.z = -sd * 0.3; body.add(e); const eh = 0.24 + s * 0.02, ea = lpCone(0.15, eh, 4, bodyM, 0, eh / 2, 0), ei = lpCone(0.08, eh * 0.7, 3, accM, 0, eh * 0.38, 0.06); ea.rotation.y = Math.PI / 4; ea.scale.z = 0.6; e.add(ea, ei); }
     topY = 1.45;
     const tail = flame(0.9 + s * 0.18, 1); tail.position.set(0, 0.62, -0.5); tail.rotation.x = -0.7; body.add(tail); flames.push(tail);
     if (s >= 3 && s < 5) { const hf = flame(0.62 + s * 0.06, 0.9); hf.position.set(0, 1.35, 0.15); body.add(hf); flames.push(hf); topY = 1.35 + 0.65 * (0.62 + s * 0.06); }
@@ -85,17 +81,17 @@ export function makeMon(fam, s) {
       for (let i = 0; i < 9; i++) { const a = Math.PI * (0.05 + 0.9 * i / 8), mf = flame(0.62, 0.95); mf.position.set(Math.cos(a) * 0.46, 0.98 + Math.sin(a) * 0.44 - 0.12, -0.12); mf.rotation.z = a - Math.PI / 2; body.add(mf); flames.push(mf); }
       for (const sd of [-1, 1]) { const mf = flame(0.6, 1); mf.position.set(sd * 0.5, 0.62, 0.05); mf.rotation.z = -sd * 1.3; body.add(mf); flames.push(mf); }
       const gM = std("#ffcf2a", 0.3, { metalness: 0.35 }), cr = new THREE.Group(); cr.position.set(0, 1.36, 0.22); body.add(cr);
-      cr.add(box(0.6, 0.14, 0.6, gM, 0, 0.07, 0)); for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 1], [0, -1], [-1, 0], [1, 0]]) cr.add(box(0.11, 0.16, 0.11, gM, x * 0.25, 0.22, z * 0.25)); cr.add(box(0.12, 0.1, 0.03, std("#ff3b5c", 0.3), 0, 0.08, 0.31));
+      cr.add(box(0.6, 0.14, 0.6, gM, 0, 0.07, 0)); for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 1], [0, -1], [-1, 0], [1, 0]]) cr.add(lpCone(0.08, 0.22, 4, gM, x * 0.25, 0.25, z * 0.25)); cr.add(box(0.12, 0.1, 0.03, std("#ff3b5c", 0.3), 0, 0.08, 0.31));
       topY = Math.max(topY, 1.75); }
   } else if (fam === "fish") {
     const shine = std("#ffffff", 0.3);
     if (s === 1) { // a smiling drop: stepped boxes up to a point
-      body.add(box(0.72, 0.08, 0.62, bodyM, 0, 0.04, 0)); body.add(box(0.86, 0.6, 0.74, bodyM, 0, 0.36, 0)); body.add(box(0.6, 0.22, 0.54, bodyM, 0, 0.77, 0)); body.add(box(0.34, 0.2, 0.32, bodyM, 0, 0.98, 0)); body.add(box(0.14, 0.14, 0.14, bodyM, 0, 1.15, 0));
-      body.add(box(0.1, 0.16, 0.04, shine, -0.22, 0.78, 0.28));
-      F = decal(0.74, 0.56, 300); F.mesh.position.set(0, 0.36, 0.37 + 0.003); body.add(F.mesh); topY = 1.22;
+      body.add(box(0.9, 0.72, 0.78, bodyM, 0, 0.38, 0, 0.2)); const pt = lpCone(0.4, 0.56, 7, bodyM, 0, 0.98, -0.02); pt.scale.z = 0.86; body.add(pt);
+      body.add(box(0.1, 0.16, 0.06, shine, -0.24, 0.64, 0.33, 0.3));
+      F = decal(0.62, 0.5, 300); F.mesh.position.set(0, 0.36, 0.39 + 0.004); body.add(F.mesh); topY = 1.22;
     } else { // a round fish: body, belly, tail, side fins (+ a fin on top at 3, waves under it at 4)
       const lift = s >= 4 ? 0.3 : 0;
-      body.add(box(0.9, 0.8, 0.84, bodyM, 0, 0.42 + lift, 0)); body.add(box(0.6, 0.3, 0.05, bellyM, 0, 0.3 + lift, 0.42));
+      body.add(box(0.9, 0.8, 0.84, bodyM, 0, 0.42 + lift, 0, 0.18)); body.add(box(0.6, 0.3, 0.05, bellyM, 0, 0.3 + lift, 0.42));
       const tl = new THREE.Group(); tl.position.set(0, 0.45 + lift, -0.46); body.add(tl); for (const sd of [-1, 1]) { const f = box(0.12, 0.42 + s * 0.04, 0.3, accM, 0, sd * 0.16, -0.14); f.rotation.x = sd * 0.6; tl.add(f); }
       for (const sd of [-1, 1]) { const f = box(0.08, 0.24, 0.3, accM, sd * 0.49, 0.32 + lift, 0.05); f.rotation.z = sd * 0.5; body.add(f); }
       for (let i = 0; i < s - 1; i++) body.add(box(0.08, 0.08, 0.03, shine, -0.3 + i * 0.12, 0.7 + (i % 2) * 0.08 + lift, 0.42));
@@ -124,10 +120,11 @@ export function makeMon(fam, s) {
 // the Basic Egg: a stepped cream egg with tan spots (merge-monsters.html drawEgg, EGGS.basic col / spots)
 export function makeEgg() {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const c1 = std("#fff6e2"), c2 = std("#efdcb4"), sp = std("#e2a86a");
-  body.add(box(0.5, 0.14, 0.5, c2, 0, 0.07, 0)); body.add(box(0.7, 0.34, 0.7, c2, 0, 0.3, 0)); body.add(box(0.66, 0.3, 0.66, c1, 0, 0.62, 0)); body.add(box(0.5, 0.2, 0.5, c1, 0, 0.87, 0)); body.add(box(0.28, 0.12, 0.28, c1, 0, 1.03, 0));
-  for (const [x, y, z, s] of [[0.2, 0.62, 0.34, 0.16], [-0.22, 0.38, 0.36, 0.12], [0.05, 0.86, 0.26, 0.1], [0.36, 0.34, 0.1, 0.12], [-0.34, 0.66, -0.05, 0.12]]) body.add(box(s, s, 0.03 + (Math.abs(x) > 0.3 ? s : 0), sp, x, y, z));
-  const crack = new THREE.Group(); body.add(crack); const ink = std("#3a2418"); for (const [x, y, r] of [[-0.24, 0.6, 0.5], [-0.08, 0.66, -0.6], [0.1, 0.6, 0.6], [0.25, 0.66, -0.5]]) { const b = box(0.2, 0.04, 0.02, ink, x, y, 0.34); b.rotation.z = r; crack.add(b); }
+  const tex = pixTex(32, 32, (g, w, h) => { g.fillStyle = "#fff6e2"; g.fillRect(0, 0, w, h); g.fillStyle = "#efdcb4"; g.fillRect(0, h * 0.7, w, h * 0.3);
+    g.fillStyle = "#e2a86a"; for (const [x, y, r] of [[5, 12, 3], [14, 18, 2], [22, 9, 3], [28, 20, 2], [9, 24, 2], [18, 5, 2]]) g.fillRect(x - r, y - r, r * 2, r * 2); });
+  const eg = new THREE.SphereGeometry(0.42, 7, 5); eg.scale(1, 1.28, 1); eg.translate(0, 0.54, 0);
+  const e = new THREE.Mesh(eg, new THREE.MeshLambertMaterial({ map: tex, flatShading: true })); e.material.userData.lp = true; e.castShadow = true; e.receiveShadow = true; body.add(e);
+  const crack = new THREE.Group(); body.add(crack); const ink = std("#3a2418"); for (const [x, y, r] of [[-0.24, 0.6, 0.5], [-0.08, 0.66, -0.6], [0.1, 0.6, 0.6], [0.25, 0.66, -0.5]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.045, 0.03), ink); b.position.set(x, y, 0.405); b.rotation.z = r; crack.add(b); }
   function pose(o = {}) { if (o.pos) root.position.copy(o.pos); const sc = o.scale ?? 1, sq = o.squash || 0; root.scale.set(sc * (1 + sq * 0.3), sc * (1 - sq * 0.4), sc * (1 + sq * 0.3)); root.rotation.set(0, o.yaw || 0, o.wobble || 0); body.position.y = o.hop || 0; crack.visible = !!o.crack; root.visible = o.visible ?? true; root.updateMatrixWorld(true); return root; }
   return { group: root, pose, top: () => root.localToWorld(new THREE.Vector3(0, 1.1, 0)) };
 }

@@ -64,9 +64,6 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
   { const s = S("build"), wa = wordT("s4", /^archer/i), wb = wordT("s4", /^barrack/i); band(s.t0, s.t1, 0.9, { str: true }); wavehorn(s.t0 + 0.05);
     build(wa - 0.05); build(wb - 0.05); [0.8, 1.5, 2.2].forEach((d) => { bow(wa + d - 0.42); thunk(wa + d); coin(wa + d + 0.05, 0.6); });
     for (let t = wb + 0.7; t < s.t1; t += 0.35) hiss(ctx, sfx, { t, dur: 0.05, gain: 0.04, type: "highpass", freq: 4000 }); }
-  // ===== bats: flapping, then a run of bows and pops
-  { const s = S("bats"), wh = wordT("s5", /^archer/i); band(s.t0, s.t1, 0.95, { horn: true }); for (let t = s.t0; t < wh; t += 0.09) hiss(ctx, sfx, { t, dur: 0.05, gain: 0.03, type: "lowpass", freq: 700 });
-    [-0.3, 0.15, 0.55, 0.95, 1.3].forEach((d) => { bow(wh + d - 0.42); pop(wh + d); coin(wh + d + 0.05, 0.5); }); }
   // ===== mage: the brutes' heavy steps, the mage tower builds, zings
   { const s = S("mage"), wm = wordT("s6", /^mage/i), wi = wordT("s6", /^magic/i); band(s.t0, s.t1, 1, { horn: true, str: true }); for (let t = s.t0 + 0.2; t < wi + 1; t += 0.55) step(t, 0.5); build(wm - 0.05);
     for (let k = 0; k < 8; k++) magic(wm + 0.55 + Math.floor(k / 2) * 0.45 + (k % 2) * 0.2); [0.3, 1.0].forEach((d) => { pop(wi + d, 1.3); coin(wi + d + 0.05); }); }

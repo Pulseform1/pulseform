@@ -1,0 +1,222 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.81,
+  "rate": 4.09,
+  "sim": 0.85,
+  "pesq": 4.21,
+  "heard": "how did this kid get a monster this huge"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.73,
+  "rate": 3.57,
+  "sim": 0.86,
+  "pesq": 4.14,
+  "heard": "it all started with two tiny puppies"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 0.952,
+  "extra": [],
+  "wp": 0.47,
+  "rate": 2.9,
+  "sim": 0.924,
+  "pesq": 3.75,
+  "heard": "this is merge monsters drag one envy on to the other"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.77,
+  "rate": 4.11,
+  "sim": 0.894,
+  "pesq": 3.94,
+  "heard": "and they merge into something bigger"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 0.985,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 2.86,
+  "sim": 0.895,
+  "pesq": 3.94,
+  "heard": "your monsters make coins coins by eggs"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.75,
+  "rate": 3.5,
+  "sim": 0.904,
+  "pesq": 3.62,
+  "heard": "and every egg hatches a baby monster"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.57,
+  "rate": 2.92,
+  "sim": 0.904,
+  "pesq": 4.0,
+  "heard": "two ember pups make a cinder hound two of those a blaze wolf"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 3.39,
+  "sim": 0.89,
+  "pesq": 3.7,
+  "heard": "but lots of eggs hatched water drops he ignored them"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.87,
+  "rate": 3.47,
+  "sim": 0.875,
+  "pesq": 4.05,
+  "heard": "until the board was full"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.81,
+  "rate": 3.04,
+  "sim": 0.875,
+  "pesq": 3.61,
+  "heard": "no room for even one more egg"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 2.52,
+  "sim": 0.81,
+  "pesq": 3.88,
+  "heard": "the chat said just sell them"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.61,
+  "rate": 4.48,
+  "sim": 0.828,
+  "pesq": 4.03,
+  "heard": "but he had a better idea"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.44,
+  "rate": 3.13,
+  "sim": 0.905,
+  "pesq": 4.02,
+  "heard": "drops merge too and every merge frees up a space"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 0.957,
+  "extra": [],
+  "wp": 0.21,
+  "rate": 3.59,
+  "sim": 0.909,
+  "pesq": 4.1,
+  "heard": "one more egg please be an m b"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 0.969,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 2.49,
+  "sim": 0.91,
+  "pesq": 3.9,
+  "heard": "emby ember pop cinder hound blaze wolf"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 1.94,
+  "sim": 0.89,
+  "pesq": 3.85,
+  "heard": "solar fang fully grown"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.49,
+  "rate": 3.49,
+  "sim": 0.91,
+  "pesq": 3.6,
+  "heard": "his friends could not believe it"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.35,
+  "rate": 4.63,
+  "sim": 0.869,
+  "pesq": 3.93,
+  "heard": "then one of them said it can still get stars"
+ },
+ "s17": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.53,
+  "rate": 2.9,
+  "sim": 0.887,
+  "pesq": 3.7,
+  "heard": "merge two solar fangs get a star up to five"
+ },
+ "s18": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.7,
+  "rate": 4.38,
+  "sim": 0.9,
+  "pesq": 3.96,
+  "heard": "hes going to need a bigger back yard"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.31,
+  "rate": 2.45,
+  "sim": 0.878,
+  "pesq": 3.93,
+  "heard": "merge monsters is free on pulse box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 3.37,
+  "sim": 0.912,
+  "pesq": 4.08,
+  "heard": "box dot pulse form dot org play it on a computer"
+ }
+}

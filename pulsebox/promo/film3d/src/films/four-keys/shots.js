@@ -1,4 +1,4 @@
-// FOUR KEYS. Heist Crew (public/games/heist-crew.html) as a blocky squad caper: four friends, four roles, one golden
+// FOUR KEYS. Heist Crew (public/games/heist-crew.html) as a low-poly (early-2000s console cutscene) squad caper: four friends, four roles, one golden
 // mask, one rule (don't trip the alarm). The Night Museum (MAPS[2]): guards with flashlights, sweeping cameras, blinking
 // laser grids, two pressure switches in different rooms that must be held at once to unlock the vault, the
 // Safecracker cracks it, THE GOLDEN MASK. Then Waffles (the Muscle) takes a victory lap through a blinking laser: ALARM,
@@ -6,12 +6,12 @@
 // SMOKE hides them from a guard, and when a guard catches Waffles and the mask hits the floor, the quiet one (the Ghost:
 // silent, twice as hard to spot) throws a NOISEMAKER to send the guards the other way, frees him and grabs the mask.
 // Everyone in the van: GOT AWAY, two stars (the third needed no alarm). And the quiet one finally types something.
-// Nobody gets hurt: the guards are only outsmarted. The world: sets/maskmuseum.js. The blocky players: blocky.js.
+// Nobody gets hurt: the guards are only outsmarted. The world: sets/maskmuseum.js (flat-shaded by lowlook.js). The low-poly players: lowpoly.js.
 import * as THREE from "three";
 import { createMaskMuseum, BACK } from "../../sets/maskmuseum.js";
-import { makeBlocky } from "./blocky.js";
+import { makeLowpoly as makeBlocky } from "./lowpoly.js";
+import { lowpolyLook } from "./lowlook.js";
 import { makeKit, W, H, TAU } from "../../sets/folkkit.js";
-import { celShade } from "../../sets/celshade.js";
 import { V, clamp, lerp, ease, aim, hand, shake } from "../../sets/kit.js";
 
 const sm = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -43,18 +43,25 @@ export async function makeShots(renderer, tl) {
   const guards = [0, 1, 2].map((i) => makeBlocky(GUARD(i)));
   const cast = [...crew, ...guards]; cast.forEach((c) => { G.scene.add(c.group); c.group.visible = false; });
   // the guards' flashlights: a little torch in the right hand and a soft sight cone along the arm
-  guards.forEach((gd) => { const h = gd.arms[1].userData.hand; const fl = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.36, 0.16), new THREE.MeshStandardMaterial({ color: "#2a2a34", roughness: 0.5 })); fl.position.set(0, -0.2, 0.12); h.add(fl);
-    const len = 6.5, cone = new THREE.Mesh(new THREE.ConeGeometry(1.7, len, 24, 1, true), new THREE.MeshBasicMaterial({ color: "#fff2a0", transparent: true, opacity: 0.17, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+  guards.forEach((gd) => { const h = gd.arms[1].userData.hand; const fl = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.36, 0.16), new THREE.MeshLambertMaterial({ color: "#2a2a34", flatShading: true })); fl.position.set(0, -0.2, 0.12); h.add(fl);
+    const len = 6.5, cone = new THREE.Mesh(new THREE.ConeGeometry(1.7, len, 10, 1, true), new THREE.MeshBasicMaterial({ color: "#fff2a0", transparent: true, opacity: 0.17, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
     cone.geometry.translate(0, -len / 2, 0); cone.position.set(0, -0.38, 0.12); cone.userData.noInk = true; h.add(cone); gd.cone = cone; });
   // the jammer's wave: a flat blue ring on the floor
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 64), new THREE.MeshBasicMaterial({ color: "#3ec5ff", transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
   ring.rotation.x = -Math.PI / 2; ring.userData.noInk = true; ring.visible = false; G.scene.add(ring);
-  celShade(G);
+  lowpolyLook(G);
   const kit = makeKit(tl, { G }), { use, wordAt } = kit;
 
   // ------------------------------------------------------------------ 2D: HUD, tags, bubbles, banners, labels
   const toS = (p) => kit.toScreen(p);
-  const pill = (g, x, y, w, h, r, fill, edge, lw = 6) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = fill; g.fill(); if (edge) { g.lineWidth = lw; g.strokeStyle = edge; g.stroke(); } };
+  // a chunky bevelled 2000s menu panel: gradient fill, a gloss on the top half, a thick outline and an inner highlight line
+  const GRAD = { dark: ["#3a4686", "#161c48", "#090c24"], navy: ["#2c3670", "#141a3e", "#0a0e28"], white: ["#ffffff", "#f2f5ff", "#d6def6"] };
+  const pill = (g, x, y, w, h, r, fill, edge, lw = 6) => { g.save(); g.beginPath(); g.roundRect(x, y, w, h, r);
+    const key = typeof fill === "string" && fill.startsWith("rgba(8,10,26") ? "dark" : fill === NAVY ? "navy" : fill === "#ffffff" ? "white" : null;
+    if (key) { const gr = g.createLinearGradient(0, y, 0, y + h); GRAD[key].forEach((c, i) => gr.addColorStop(i / 2, c)); g.fillStyle = gr; } else g.fillStyle = fill;
+    g.fill(); g.clip(); g.fillStyle = key === "white" ? "rgba(255,255,255,.5)" : "rgba(255,255,255,.1)"; g.fillRect(x, y, w, h * 0.44); g.restore();
+    g.save(); g.beginPath(); g.roundRect(x, y, w, h, r); g.lineWidth = edge ? lw + 2 : 5; g.strokeStyle = edge || "#7f8cc8"; g.stroke();
+    const i = (edge ? lw + 2 : 5) / 2 + 3; g.beginPath(); g.roundRect(x + i, y + i, w - 2 * i, h - 2 * i, Math.max(2, r - i)); g.lineWidth = 2; g.strokeStyle = key === "white" ? "rgba(120,140,200,.5)" : "rgba(255,255,255,.32)"; g.stroke(); g.restore(); };
   // the game's status box (heist-crew.html line 906-907): UNDETECTED + what to do, or a flashing ALARM! + POLICE IN Ns
   const status = (o = {}) => kit.draw((g) => { const y = o.y ?? 205; g.save(); g.textAlign = "center"; g.textBaseline = "middle";
     if (o.alarm != null) { const fl = Math.sin(o.t * 8) > 0, w = 700, h = 190; pill(g, W / 2 - w / 2, y - h / 2, w, h, 34, fl ? "#c81428" : "#7a0a18", "#ffffff", 6);
@@ -72,11 +79,12 @@ export async function makeShots(renderer, tl) {
     g.restore(); });
   // an over-head name tag (dark rounded label, white username)
   const tag = (c, name, a, dy = 0, px = 36) => kit.draw((g) => { if (a <= 0) return; const [x0, y] = toS(c.headTop()); g.save(); g.globalAlpha = clamp(a * 3); g.font = `900 ${px}px Nunito`; const w = g.measureText(name).width + 36, s = 0.7 + 0.3 * eo(a * 3), x = clamp(x0, w / 2 + 30, W - w / 2 - 30);
-    g.translate(x, y - 40 + dy); g.scale(s, s); g.fillStyle = "#1c1f2b"; g.beginPath(); g.roundRect(-w / 2, -px * 0.78, w, px * 1.56, 16); g.fill(); g.fillStyle = "#ffffff"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(name, 0, 2); g.restore(); });
+    g.translate(x, y - 40 + dy); g.scale(s, s); pill(g, -w / 2, -px * 0.8, w, px * 1.6, 14, "rgba(8,10,26,.94)", SEAT[Math.max(0, NAMES.indexOf(name))], 4); g.fillStyle = "#ffffff"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(name, 0, 2); g.restore(); });
   // a chat bubble above a player (white, rounded, dark text, a tail down to the head)
   const bubble = (c, text, a, dx = 0, dy = -120, px = 46) => kit.draw((g) => { if (a <= 0) return; const [x0, y0] = toS(c.headTop()); g.save(); g.font = `900 ${px}px Nunito`; const w = g.measureText(text).width + 56, h = px + 40, s = 0.6 + 0.4 * back(clamp(a * 2.5));
     const x = clamp(x0 + dx, w / 2 + 44, W - w / 2 - 44), y = y0 + dy; g.globalAlpha = clamp(a * 4); g.translate(x, y); g.scale(s, s);
-    const tx = clamp(x0 - x, -w / 2 + 30, w / 2 - 30); g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 26); g.moveTo(tx - 18, h / 2 - 2); g.lineTo(tx, h / 2 + 30); g.lineTo(tx + 18, h / 2 - 2); g.fillStyle = "#ffffff"; g.lineWidth = 6; g.strokeStyle = "#1c1f2b"; g.lineJoin = "round"; g.stroke(); g.fill();
+    const tx = clamp(x0 - x, -w / 2 + 30, w / 2 - 30); g.beginPath(); g.moveTo(tx - 20, h / 2 - 4); g.lineTo(tx, h / 2 + 30); g.lineTo(tx + 20, h / 2 - 4); g.closePath(); g.fillStyle = "#d6def6"; g.lineWidth = 7; g.strokeStyle = "#1c1f2b"; g.lineJoin = "round"; g.stroke(); g.fill();
+    pill(g, -w / 2, -h / 2, w, h, 18, "#ffffff", "#1c1f2b", 5); const ci = crew.indexOf(c); if (ci >= 0) { g.fillStyle = SEAT[ci]; g.fillRect(-w / 2 + 10, -h / 2 + 10, 10, h - 20); }
     g.fillStyle = "#1c1f2b"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, 0, 3); g.restore(); });
   // a big title with a line under it in a dark pill; full opacity while it holds, gone by dur
   const banner = (title, sub, a, y = H * 0.33, col = "#ffd23f", dur = 2.2, px = 104, font = FONT) => kit.draw((g) => { if (a <= 0 || a > dur) return; const k = clamp(a / 0.16), f = a > dur - 0.12 ? clamp((dur - a) / 0.12) : 1, s = a < 0.16 ? 0.6 + 0.4 * back(k) : 1;
@@ -193,7 +201,7 @@ export async function makeShots(renderer, tl) {
         aim(cam, cp.clone().add(V(lerp(2.2, 1.8, k), -1.8, 5.2)), cp.clone().add(V(0, -1.6, 1)), 44);
         label(cp.clone().add(V(0, -3.2, 2)), "CAMERAS", l / 0.25, "#ffd23f", 110, 0, 0); return R0({ capY: H * 0.82 }); }
       { const l = lt - wl, k = ease(clamp(l / (D - wl))); G.focus(V(0, 0, 0), 12);
-        aim(cam, V(lerp(5.5, 4.6, k), 1.4, lerp(8.5, 7.8, k)), V(-1.5, 1.0, -1), 46);
+        aim(cam, V(lerp(4.4, 3.8, k), 1.5, lerp(6.3, 5.8, k)), V(-1.5, 1.0, -1), 50);
         label([W / 2, H * 0.3], "LASERS", l / 0.25, "#ff5a6e", 120); return R0({ capY: H * 0.82 }); }
     },
     // 5-6. The vault only opens while two switches are held at once. / So they split up... and it unlocks.
@@ -238,7 +246,7 @@ export async function makeShots(renderer, tl) {
       const wf = -Math.PI / 2 + 0.55 + Math.sin(ts * 5) * 0.2; P(waf, { pos: V(xw, 0, 0.6), face: wf, t: ts, run: true, phase: ts * 11, jump: bob, ...upArms, expr: "laugh" }); maskUp(waf, wf);
       P(tam, { pos: V(7.4, 0, 1.6), face: -1.4, t: lt, expr: lt > D * 0.5 ? "shock" : "worried", armL: [1.6, 0.6], armR: [1.6, 0.6] });
       P(kip, { pos: V(8.6, 0, -0.4), face: -1.6, t: lt, expr: "worried" });
-      aim(cam, V(xw + lerp(1.2, 0.6, slow), lerp(2.6, 2.2, slow), lerp(11.0, 8.6, slow)), V(xw + 0.6, 1.7, 0.6), 46);
+      aim(cam, V(xw + lerp(1.2, 0.6, slow), lerp(2.7, 2.5, slow), lerp(11.4, 9.8, slow)), V(xw + 0.6, 1.8, 0.6), 44);
       if (lt > D * 0.35) bubble(tam, "WAFFLES. LASERS.", (lt - D * 0.35) / 0.3, -60, -110, 44);
       return R0({ capY: H * 0.82 });
     },
@@ -405,8 +413,8 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur + HOLD, O = G.OUT; G.focus(O.clone().add(V(-3, 0, 4)), 14);
       G.van.position.set(-98.4, 0, 4.6); G.setVanDoors(1);
       const wt = wordAt(sh, "s17", /^typed/i, 0.7) - 0.1;
-      P(tam, { pos: V(-103.6, 0, 2.5), face: -1.2, t: lt, expr: lt > wt + 0.3 ? "wow" : "grin" });
-      P(kip, { pos: V(-103.0, 0, 6.8), face: -1.9, t: lt, expr: lt > wt + 0.3 ? "wow" : "smile", armR: [1.1, -0.3] });
+      P(tam, { pos: V(-102.7, 0, 3.0), face: -1.3, t: lt, expr: lt > wt + 0.3 ? "wow" : "grin" });
+      P(kip, { pos: V(-102.5, 0, 6.2), face: -1.9, t: lt, expr: lt > wt + 0.3 ? "wow" : "smile", armR: [1.1, -0.3] });
       P(waf, { pos: V(-104.4, 0, 3.4), face: -1.3, t: lt, expr: lt > wt + 0.3 ? "shock" : "laugh", armL: [2.6, 0.4], armR: lt > wt + 0.3 ? [2.6, 0.4] : [0.3, 0.1] });
       P(moth, { pos: V(-105.6, 0, 5.2), face: -1.65, t: lt, armL: [0.3, 0.1], ...sideArms, expr: lt > wt ? "smug" : "neutral" }); maskSide(moth, -1.65, 0.65);
       aim(cam, V(lerp(-114.2, -113.6, ease(clamp(lt / D))), 2.2, 4.9), V(-104.4, 2.0, 4.75), 44);
@@ -419,7 +427,10 @@ export async function makeShots(renderer, tl) {
   const S0 = (id) => { const s = tl.shots.find((x) => x.id === id); return s ? s.t0 : 0; };
   const HOLD = 0.85;   // the end shot holds this long into the end card's lead, so moth's "easy." is read before the card
 
-  for (const kk of Object.keys(SH)) { const f = SH[kk]; SH[kk] = (lt, sh, t) => { cast.forEach((c) => (c.group.visible = false)); G.mask.visible = false; G.buzzer.visible = false; ring.visible = false; G.red.intensity = 0;
+  // the retro touch: faint 2 px scanlines under every label and caption (drawn first, so text stays sharp on top)
+  let scanPat = null; const scan = () => kit.draw((g) => { if (!scanPat) { const c = document.createElement("canvas"); c.width = 4; c.height = 4; const q = c.getContext("2d"); q.fillStyle = "rgba(0,0,20,0.07)"; q.fillRect(0, 2, 4, 2); scanPat = g.createPattern(c, "repeat"); }
+    g.save(); g.fillStyle = scanPat; g.fillRect(0, 0, W, H); g.restore(); });
+  for (const kk of Object.keys(SH)) { const f = SH[kk]; SH[kk] = (lt, sh, t) => { scan(); cast.forEach((c) => (c.group.visible = false)); G.mask.visible = false; G.buzzer.visible = false; ring.visible = false; G.red.intensity = 0;
       G.setPads(false, false); G.setDoor(0); G.setLasers(true); G.setCams(t); G.van.visible = true; G.van.rotation.y = 0; G.van.position.set(-98.4, 0, 4.6); G.setVanDoors(0); G.puffP.clear(); G.puffP.done(); G.puffP.size(2.6); return f(lt, sh, t); }; }
   const r0 = kit.makeRoute(SH, { cta: { at: (a, b, wt) => ({ freeText: "FOUR FRIENDS. ONE MASK.", chips: [["HEIST CREW", "#ffd23f"]], tFree: a.t + 0.05, genres: [wt(a, /^heist/i)], t18: wt(a, /^free/i), tPc: b.t + b.edur - 0.5 }) } });
   const route = (sh, lt, t) => {

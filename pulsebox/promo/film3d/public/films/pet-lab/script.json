@@ -32,7 +32,8 @@
    "cap": "How did this kid get a monster this huge?",
    "gap": 0,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.546
   },
   {
    "id": "h2",
@@ -42,7 +43,8 @@
    "cap": "It all started... with two tiny puppies.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.248
   },
   {
    "id": "s1",
@@ -52,7 +54,8 @@
    "cap": "This is Merge Monsters. Drag one Emby onto the other...",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.845
   },
   {
    "id": "s2",
@@ -62,7 +65,8 @@
    "cap": "and they merge into something bigger!",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.814
   },
   {
    "id": "s3",
@@ -72,7 +76,8 @@
    "cap": "Your monsters make coins. Coins buy eggs.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.986
   },
   {
    "id": "s4",
@@ -82,7 +87,8 @@
    "cap": "And every egg hatches a baby monster.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.366
   },
   {
    "id": "s5",
@@ -92,7 +98,8 @@
    "cap": "Two Emberpups make a Cinderhound. Two of those, a Blazewolf!",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.705
   },
   {
    "id": "s6",
@@ -102,7 +109,8 @@
    "cap": "But lots of eggs hatched water drops. He ignored them.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.24
   },
   {
    "id": "s7",
@@ -112,7 +120,8 @@
    "cap": "Until the board was full.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.766
   },
   {
    "id": "s8",
@@ -122,7 +131,8 @@
    "cap": "No room for even one more egg.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.646
   },
   {
    "id": "s9",
@@ -132,7 +142,8 @@
    "cap": "The chat said: just sell them!",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.693
   },
   {
    "id": "s10",
@@ -142,7 +153,8 @@
    "cap": "But he had a better idea.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.6
   },
   {
    "id": "s11",
@@ -152,7 +164,8 @@
    "cap": "Drops merge too! And every merge frees up a space.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.754
   },
   {
    "id": "s12",
@@ -162,17 +175,19 @@
    "cap": "One more egg. Please be an Emby...",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.316
   },
   {
    "id": "s13",
    "who": "N",
-   "text": "Emby! Emberpup! Cinderhound! Blazewolf!",
+   "text": "Emby! Ember pup! Cinder hound! Blaze wolf!",
    "shot": "cascade",
    "cap": "Emby! Emberpup! Cinderhound! Blazewolf!",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.418
   },
   {
    "id": "s14",
@@ -182,7 +197,8 @@
    "cap": "Solarfang! Fully grown!",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.121
   },
   {
    "id": "s15",
@@ -192,7 +208,8 @@
    "cap": "His friends could not believe it.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.823
   },
   {
    "id": "s16",
@@ -202,7 +219,8 @@
    "cap": "Then one of them said: it can still get stars.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.543
   },
   {
    "id": "s17",
@@ -212,7 +230,8 @@
    "cap": "Merge two Solarfangs, get a star. Up to five!",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.648
   },
   {
    "id": "s18",
@@ -222,7 +241,8 @@
    "cap": "He's going to need a bigger backyard.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.959
   },
   {
    "id": "n90",
@@ -232,7 +252,8 @@
    "cap": "Merge Monsters is free on Pulsebox.",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.96
   },
   {
    "id": "n91",
@@ -242,7 +263,8 @@
    "cap": "Box dot pulseform dot org. Play it on a computer.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.36
   }
  ]
 }

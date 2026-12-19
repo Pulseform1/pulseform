@@ -1,0 +1,202 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 3.17,
+  "sim": 0.905,
+  "pesq": 4.13,
+  "heard": "four friends one golden mask one rule dont trip the alarm"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 0.979,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 3.34,
+  "sim": 0.911,
+  "pesq": 3.95,
+  "heard": "this is his crew sneak in crack the vault get out together"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 0.96,
+  "extra": [],
+  "wp": 0.57,
+  "rate": 3.04,
+  "sim": 0.905,
+  "pesq": 4.06,
+  "heard": "a safe cracker a hacker the mussel and a ghost who never talks"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 0.979,
+  "extra": [],
+  "wp": 0.52,
+  "rate": 2.72,
+  "sim": 0.921,
+  "pesq": 3.87,
+  "heard": "to night the night museum guards cameras blinking lazers"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.87,
+  "rate": 3.85,
+  "sim": 0.871,
+  "pesq": 3.54,
+  "heard": "the vault only opens while two switches are held at once"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 3.93,
+  "sim": 0.859,
+  "pesq": 3.77,
+  "heard": "so they split up and it unlocks"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.53,
+  "rate": 3.61,
+  "sim": 0.91,
+  "pesq": 4.02,
+  "heard": "tam cracks it the golden mask"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.48,
+  "rate": 3.85,
+  "sim": 0.865,
+  "pesq": 3.79,
+  "heard": "then waffles did a victory lap"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 2.29,
+  "sim": 0.912,
+  "pesq": 3.63,
+  "heard": "alarm police in fifty five seconds"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 0.97,
+  "extra": [],
+  "wp": 0.75,
+  "rate": 2.78,
+  "sim": 0.909,
+  "pesq": 4.18,
+  "heard": "kip jams every camera and lays her near by"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.83,
+  "rate": 3.09,
+  "sim": 0.86,
+  "pesq": 4.01,
+  "heard": "waffles throws smoke no guard can see through"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 3.69,
+  "sim": 0.899,
+  "pesq": 3.77,
+  "heard": "but a guard catches waffles the mask hits the floor"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 3.68,
+  "sim": 0.906,
+  "pesq": 3.68,
+  "heard": "so the quiet one moves silent twice as hard to spot"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 3.81,
+  "sim": 0.876,
+  "pesq": 3.93,
+  "heard": "a noisemaker sends the guards the other way"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.85,
+  "rate": 3.89,
+  "sim": 0.879,
+  "pesq": 3.91,
+  "heard": "she frees waffles and grabs the mask"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.57,
+  "rate": 3.85,
+  "sim": 0.889,
+  "pesq": 3.94,
+  "heard": "everyone in the van get away"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.55,
+  "rate": 2.61,
+  "sim": 0.885,
+  "pesq": 3.69,
+  "heard": "two stars clean get away"
+ },
+ "s17": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.51,
+  "rate": 3.5,
+  "sim": 0.843,
+  "pesq": 4.03,
+  "heard": "and the quiet one finally typed something"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.55,
+  "rate": 2.91,
+  "sim": 0.898,
+  "pesq": 3.34,
+  "heard": "heist crew is free on pulse box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 3.37,
+  "sim": 0.912,
+  "pesq": 4.08,
+  "heard": "box dot pulse form dot org play it on a computer"
+ }
+}

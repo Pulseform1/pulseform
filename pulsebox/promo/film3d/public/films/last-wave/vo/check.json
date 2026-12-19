@@ -59,16 +59,6 @@
   "pesq": 3.95,
   "heard": "wave one goblins she built archers and a barracks three soldiers blocked the road"
  },
- "s5": {
-  "note": "clean",
-  "lit": 0.982,
-  "extra": [],
-  "wp": 0.73,
-  "rate": 2.85,
-  "sim": 0.899,
-  "pesq": 3.92,
-  "heard": "then giant bats flew right over the soldiers but archers hit fliers"
- },
  "s6": {
   "note": "clean",
   "lit": 0.962,
@@ -128,5 +118,65 @@
   "sim": 0.912,
   "pesq": 4.01,
   "heard": "so she spent every coin shed saved orcane sanctum"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 0.985,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 3.26,
+  "sim": 0.925,
+  "pesq": 4.02,
+  "heard": "frost nova froze him on the very last tile and the bean got stronger and stronger"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 2.89,
+  "sim": 0.886,
+  "pesq": 3.55,
+  "heard": "victory with one heart left"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.48,
+  "rate": 3.95,
+  "sim": 0.897,
+  "pesq": 4.06,
+  "heard": "and her friend mega mango he tried heroic too"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 2.78,
+  "sim": 0.843,
+  "pesq": 3.96,
+  "heard": "wave one one goblin"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.68,
+  "rate": 2.48,
+  "sim": 0.886,
+  "pesq": 3.86,
+  "heard": "tower siege is free on pulse box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 3.37,
+  "sim": 0.912,
+  "pesq": 4.08,
+  "heard": "box dot pulse form dot org play it on a computer"
  }
 }

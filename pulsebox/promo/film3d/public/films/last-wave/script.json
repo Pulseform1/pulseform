@@ -91,17 +91,6 @@
    "dur": 5.117
   },
   {
-   "id": "s5",
-   "who": "N",
-   "text": "Then giant bats flew right over the soldiers. But archers hit flyers.",
-   "shot": "bats",
-   "cap": "Then giant bats flew right over the soldiers. But archers hit flyers.",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": "",
-   "dur": 4.681
-  },
-  {
    "id": "s6",
    "who": "N",
    "text": "Big orc brutes? A mage tower. Magic ignores armor.",
@@ -175,7 +164,8 @@
    "cap": "Frost Nova froze him on the very last tile. And the beam got stronger... and stronger...",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 5.266
   },
   {
    "id": "s13",
@@ -185,7 +175,8 @@
    "cap": "Victory! With one heart left.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.16
   },
   {
    "id": "s14",
@@ -195,7 +186,8 @@
    "cap": "And her friend MegaMango? He tried Heroic too.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.524
   },
   {
    "id": "s15",
@@ -205,7 +197,8 @@
    "cap": "Wave one. One goblin.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.726
   },
   {
    "id": "n90",
@@ -213,9 +206,10 @@
    "text": "Tower Siege is free on Pulsebox.",
    "shot": "cta",
    "cap": "Tower Siege is free on Pulsebox.",
-   "gap": 0.12,
+   "gap": 1.7,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.768
   },
   {
    "id": "n91",
@@ -225,7 +219,8 @@
    "cap": "Box dot pulseform dot org. Play it on a computer.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.36
   }
  ]
 }
