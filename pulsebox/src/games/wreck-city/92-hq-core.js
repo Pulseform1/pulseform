@@ -588,7 +588,14 @@
   function hqSeason() { try { return { base: seaB(), fest: seaF() || '' }; } catch (e) { return { base: 'summer', fest: '' }; } }
 
   /* ---------- open, close, drive out ---------- */
-  function hqOpen() {
+  // hqOpen() / hqClose() are what the buttons call: the switch happens behind the debris sweep (91d-hq-trans.js); a press
+  // while one is running does nothing. hqOpen(true) / hqClose(false, true) switch at once (the test hooks).
+  function hqOpen(now) {
+    if (HQ.on) return true; if (!S || !(K.state === 'title' || K.state === 'over')) return false;
+    if (now === true || typeof hqTrans !== 'function') return hqOpenNow();
+    return hqTrans('in', hqOpenNow);
+  }
+  function hqOpenNow() {
     if (HQ.on) return true; if (!S || !(K.state === 'title' || K.state === 'over')) return false;
     if (K.state === 'over') { const b = document.getElementById('bMenu'); if (b) b.click(); }   // back to the title first (the save stays)
     for (const id of ['sTitle', 'sOver']) { const e = document.getElementById(id); if (e) e.hidden = true; }
@@ -599,7 +606,12 @@
   }
   function hqCall(name, ...a) { try { const f = { hqWorldEnter: typeof hqWorldEnter === 'function' && hqWorldEnter, hqUiEnter: typeof hqUiEnter === 'function' && hqUiEnter, hqLifeEnter: typeof hqLifeEnter === 'function' && hqLifeEnter,
     hqWorldExit: typeof hqWorldExit === 'function' && hqWorldExit, hqUiExit: typeof hqUiExit === 'function' && hqUiExit, hqLifeExit: typeof hqLifeExit === 'function' && hqLifeExit }[name]; if (f) f(...a); } catch (e) { console.error('[HQ] ' + name, e); } }
-  function hqClose(quiet) {
+  function hqClose(quiet, now) {
+    if (!HQ.on) return false;
+    if (quiet || now === true || typeof hqTrans !== 'function') return hqCloseNow(quiet);
+    return hqTrans('out', () => hqCloseNow());
+  }
+  function hqCloseNow(quiet) {
     if (!HQ.on) return false;
     for (const f of ['hqLifeExit', 'hqUiExit', 'hqWorldExit']) hqCall(f);
     HQ.on = false; HQ.mode = 'walk'; HQ.sel = null; HQK.ptr.clear();
