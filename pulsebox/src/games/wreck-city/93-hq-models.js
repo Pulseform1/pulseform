@@ -1479,7 +1479,9 @@
     function hqModel(id, lod, c) {
       lod = lod ? 1 : 0; c = c | 0; let g = null;
       try {
-        if (typeof hqBuildingModel === 'function') g = hqBuildingModel(id, lod, c);
+        if (typeof hqFortA === 'function') g = hqFortA(id, lod, c);   // the fortress overhaul: walls, gates, structures, decor (93d)
+        if (!g && typeof hqFortB === 'function') g = hqFortB(id, lod, c);   // defences and helicopters (93e)
+        if (!g && typeof hqBuildingModel === 'function') g = hqBuildingModel(id, lod, c);
         if (!g && typeof hqPieceModel === 'function') g = hqPieceModel(id, lod, c);
         if (!g && HQ_FBY[id]) { const it = itemOf(id), cols = it && it.cols; g = inst(furnT(id, lod, c > 0 && cols && cols[c] ? cols[c] : null), id); }
       } catch (e) { g = null; if (/hqtest/.test(location.search)) console.warn('hqModel', id, e); }
