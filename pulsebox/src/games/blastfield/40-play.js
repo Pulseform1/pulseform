@@ -33,7 +33,7 @@
     for (let pz = 0; pz < 128; pz++) for (let px = 0; px < 128; px++) { const x = px * 9 + 4, z = pz * 9 + 4; let y = NY - 1, m = 0; for (; y >= SEAL; y--) { m = W[x + NX * (z + NZ * y)]; if (m) break; } const o = (px + pz * 128) * 4, c = m ? cols[m] : [47, 134, 184], sh = m ? .75 + Math.min(.35, y / 120) : 1; d[o] = c[0] * sh; d[o + 1] = c[1] * sh; d[o + 2] = c[2] * sh; d[o + 3] = 255; }
     g.putImageData(im, 0, 0); miniT = 6;
   }
-  function startGame(cfg) {
+  function startGame(cfg) { MEGAQ.length = 0;
     if (!ready) return; const mp = MAPS[cfg.map] ? cfg.map : 'rust'; cfg.map = mp; if (worldEdits > 0 || worldSeed !== 7 || worldMap !== mp || !W) { genWorld(7, mp); allDirty(); } applyEnv(mp); buildMini(); clearModels();
     newMatch(cfg); G.flood = 0; G.chk = 0; G.cnt0 = cfg.mission != null && MISSIONS[cfg.mission].tg ? LM.cnt[MISSIONS[cfg.mission].tg] : 0;
     if (cfg.mode === 'daily') { const R = mulberry(cfg.day * 7919 + 13), pool = ['rocket', 'glaunch', 'sticky', 'shotgun', 'minigun', 'charge', 'cutter', 'lance', 'mortar'], L = ['rifle']; while (L.length < 4) { const k = pool[(R() * pool.length) | 0]; if (!L.includes(k)) L.push(k); } G.load = L; const sp = [[128, 196], [110, 205], [125, 150], [95, 110], [228, 150]][(R() * 5) | 0]; ME.x = sp[0]; ME.z = sp[1]; ME.y = topAt(sp[0], sp[1], 40) + .05; }

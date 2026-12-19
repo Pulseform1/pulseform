@@ -302,7 +302,8 @@ const GAME = {
     { n: 'rust', soft: .75, hp: 10, col: '#7a4f35', val: 3 }, { n: 'darkwood', soft: 1.2, hp: 3, col: '#5d4630', val: 1, weak: 1 },
     { n: 'snow', soft: .7, hp: 6, ter: 1, col: '#e6ecf0' }, { n: 'ice', soft: 1.3, hp: 3, col: '#b9dde8', val: 2, weak: 1, glass: 1 }, { n: 'sandstone', soft: .55, hp: 12, ter: 1, col: '#c48a52' }, { n: 'pine', soft: 1.6, hp: 1, col: '#2e5238', val: 0, weak: 1 },
     { n: 'redwood', soft: 1.25, hp: 3, col: '#93402f', val: 1, weak: 1 }, { n: 'log', soft: 1.1, hp: 4, col: '#6b4a2e', val: 1, weak: 1 }, { n: 'snowpack', soft: 1.4, hp: 2, col: '#e9eef2', val: 0, weak: 1 },
-    { n: 'scorched', soft: .6, hp: 8, ter: 1, col: '#3d342c' }];
+    { n: 'scorched', soft: .6, hp: 8, ter: 1, col: '#3d342c' }, { n: 'runway paint', soft: 0, hp: 1e9, ter: 1, col: '#ecebe4' }];
+  const MARK = MAT.length - 1;   // the runway's white paint (as hard as the rock under it)
   const TER = MAT.map(m => !!(m && m.ter));
   let W = null, HM = null, LM = null, worldSeed = 0, worldEdits = 0, worldMap = 'rust';
   const MAPS = { rust: { n: 'Rustbay', d: 'A harbour town on an island' }, frost: { n: 'Frostpine', d: 'A snowy lumber valley and a frozen lake' }, sun: { n: 'Sunstone Quarry', d: 'A desert mine, a canyon and a frontier town' }, forts: { n: 'Twin Forts', d: 'Two forts across a river: the Base Battle map' }, air: { n: 'Airstrip Island', d: 'A long runway, and an oil rig far out at sea: made for dogfights' } };
@@ -530,7 +531,31 @@ const GAME = {
     for (let u = -LEN / 2 - 2; u <= LEN / 2 + 2; u++) for (let v = -HW - 2; v <= HW + 2; v++) { const x = ax ? cx + v : cx + u, z = ax ? cz + u : cz + v, edge = Math.abs(u) > LEN / 2 || Math.abs(v) > HW;
       const hh = edge ? Math.max(h - 1, Math.min(h, HM[x + z * NX])) : h; for (let y = 1; y < NY; y++) { const i = x + NX * (z + NZ * y), m = W[i]; if (y < hh - 1) { if (!m) W[i] = 16; } else if (y === hh - 1) W[i] = edge ? (TER[m] ? m : 3) : 1; else if (y < hh + 16 && (!m || TER[m] || m === LEAF)) W[i] = 0; } HM[x + z * NX] = hh; }
     (LM.runways || (LM.runways = [])).push([cx * BS, h * BS, cz * BS, ax]); }
-  function genWorld(seed, map) { genWorld0(seed, map); { const sp = worldMap === 'forts' && LM.fort.A ? [LM.fort.A, LM.fort.B] : worldMap === 'air' ? [] : [LM.spawn]; for (const p of sp) if (p) addRunway(p[0], p[2]); for (const pd of LM.pads) pd.y = topAt(pd.x, pd.z, 60); LM.spawn[1] = topAt(LM.spawn[0], LM.spawn[2], 60); }
+  /* Rustbay's airstrip: a long, wide runway on new land built out from the coast nearest the spawn, over open water,
+     so it adds to the island instead of taking a part of it. 160 m long and 36 m wide (the airliner's wings fit with
+     room to spare), rock all the way down so it cannot be blown up, with painted edges, a dashed centre line and
+     threshold bars. A short piece reaches back onto the shore and is levelled so you can drive or taxi onto it */
+  function addAirstrip(wx, wz) { const sx = Math.round(wx / BS), sz = Math.round(wz / BS), LEN = 260, HW = 30, SH = 6, IN = 14; let best = null;
+    for (let a = 0; a < 32; a++) { const an = a / 32 * TAU, dx = Math.cos(an), dz = Math.sin(an);
+      // walk out from the spawn to the first open water in this direction
+      let r = 10; for (; r < 420; r += 2) { const x = Math.round(sx + dx * r), z = Math.round(sz + dz * r); if (x < 8 || z < 8 || x >= NX - 8 || z >= NZ - 8) { r = 1e9; break; } if (HM[x + z * NX] <= SEAL) break; } if (r > 400) continue;
+      for (const ax of [0, 1]) { const ux = ax ? 0 : Math.sign(dx) || 1, uz = ax ? Math.sign(dz) || 1 : 0; if ((ax ? Math.abs(dz) : Math.abs(dx)) < .5) continue;
+        const ox = Math.round(sx + dx * r) - ux * IN, oz = Math.round(sz + dz * r) - uz * IN; let ok = true, land = [], wet = 0, dry = 0, bl = 0;
+        // mostly open water past the shore (a little curving coastline under it is fine), and nothing built in the way: no buildings, docks or bridges
+        for (let u = 0; u <= LEN && ok; u += 2) for (let v = -HW - SH; v <= HW + SH && ok; v += 3) { const x = ox + ux * u + (ax ? v : 0), z = oz + uz * u + (ax ? 0 : v); if (x < 6 || z < 6 || x >= NX - 6 || z >= NZ - 6) { ok = false; break; }
+          const h = HM[x + z * NX]; if (u <= IN) land.push(h); else if (h <= SEAL) wet++; else dry++;
+          for (let y = Math.max(1, SEAL - 1); y < Math.min(NY, h + 22); y++) { const m = W[x + NX * (z + NZ * y)]; if (m && !TER[m] && m !== LEAF) { bl++; break; } } }
+        if (!ok || bl > 6 || dry > (wet + dry) * .06) continue; land.sort((p, q) => p - q); const h = cl(land[land.length >> 1] || SEAL + 3, SEAL + 3, SEAL + 9), c = r * .2 + bl * 4 + dry * .5;
+        if (!best || c < best.c) best = { c, ox, oz, ux, uz, ax, h }; } }
+    if (!best) return; const { ox, oz, ux, uz, ax, h } = best;
+    for (let u = -4; u <= LEN; u++) for (let v = -HW - SH; v <= HW + SH; v++) { const x = ox + ux * u + (ax ? v : 0), z = oz + uz * u + (ax ? 0 : v), av = Math.abs(v), edgeEnd = u < 0;
+      // the paint: edge lines, a dashed centre line, threshold bars at each end
+      const paint = av <= HW && (Math.abs(av - (HW - 2)) <= .5 || (av <= 1 && u > 30 && u < LEN - 30 && Math.floor(u / 12) % 2 === 0) || ((u > 6 && u < 22) || (u > LEN - 22 && u < LEN - 6)) && av < HW - 5 && Math.floor((av + 1) / 3) % 2 === 0);
+      const hh = edgeEnd ? Math.max(h - 1, Math.min(h, HM[x + z * NX])) : h;
+      for (let y = 1; y < NY; y++) { const i = x + NX * (z + NZ * y), m = W[i]; if (y < hh - 1) W[i] = 1; else if (y === hh - 1) W[i] = av > HW ? 1 : paint ? MARK : 1; else if (y < hh + 22 && (!m || TER[m] || m === LEAF)) W[i] = 0; } HM[x + z * NX] = hh; }
+    const cxv = ox + ux * LEN / 2, czv = oz + uz * LEN / 2; (LM.runways || (LM.runways = [])).push([cxv * BS, h * BS, czv * BS, ax]); LM.strip = [cxv * BS, h * BS, czv * BS, ax, LEN * BS, (HW * 2) * BS]; }
+  // the small runway by the spawn: not on the Airstrip map, and not on Rustbay, whose planes use the airstrip (the town keeps its roads and grass)
+  function genWorld(seed, map) { genWorld0(seed, map); if (worldMap === 'rust' && LM.spawn) addAirstrip(LM.spawn[0], LM.spawn[2]); { const sp = worldMap === 'forts' && LM.fort.A ? [LM.fort.A, LM.fort.B] : worldMap === 'air' || (worldMap === 'rust' && LM.strip) ? [] : [LM.spawn]; for (const p of sp) if (p) addRunway(p[0], p[2]); for (const pd of LM.pads) pd.y = topAt(pd.x, pd.z, 60); LM.spawn[1] = topAt(LM.spawn[0], LM.spawn[2], 60); }
     if (!GD) GD = new Uint8Array(NXZ);
     for (let c = 0; c < NXZ; c++) { let y = 0; while (y < NY && TER[W[c + NXZ * y]]) y++; GD[c] = Math.max(1, y - GDEEP); } }
   function genWorld0(seed, map) {
@@ -969,11 +994,11 @@ const GAME = {
     rocket: { sp: 48, g: 0, r: 1.7, dh: 3.2, life: 5 }, nade: { sp: 24, g: 14, r: 2.6, fuse: 2, bounce: 1 }, hand: { sp: 17, g: 14, r: 2.9, fuse: 2.2, bounce: 1 },
     sticky: { sp: 20, g: 12, r: 2.6, stick: 1 }, charge: { sp: 9, g: 14, r: 6.5, fuse: 4, stick: 1 }, shell: { sp: 75, g: 4, r: 2.3, dh: 3.8, life: 5 },
     hrocket: { sp: 58, g: 0, r: 1.7, dh: 2.8, life: 4 }, bomb: { sp: 0, g: 16, r: 5.5, life: 14 }, hbomb: { sp: 0, g: 18, r: 7.5, life: 14 }, torp: { sp: 22, g: 0, r: 4.2, life: 9, water: 1 }, mshell: { sp: 0, g: 22, r: 3.6, life: 9 },
-    ashell: { sp: 72, g: 12, r: 4.6, life: 14 }, flak: { sp: 120, g: 2, r: 1.9, life: 2.4, burst: 1, prox: 9 }, mega: { sp: 0, g: 15, r: 14, life: 22 },
+    ashell: { sp: 72, g: 12, r: 4.6, life: 14 }, flak: { sp: 120, g: 2, r: 1.9, life: 2.4, burst: 1, prox: 9 }, mega: { sp: 0, g: 15, r: 19, life: 22 },
   };
   // every vehicle type: b is the family it drives like; sc sizes the model, spd its speed, dm its weapons, ms its weight
   const VEH = { tank: { n: 'Battle Tank', b: 'tank', hp: 480, cam: 9, ch: 3.4 }, ltank: { n: 'Light Tank', b: 'tank', hp: 340, ar: .45, cam: 8, ch: 3, sc: .8, spd: 1.5, dm: .7, cd: 1.1, ms: .7 },
-    htank: { n: 'Heavy Tank', b: 'tank', hp: 800, ar: 1.7, cam: 11, ch: 4, sc: 1.25, spd: .65, dm: 1.5, cd: 2.8, ms: 1.6 },
+    htank: { rb: [2.9, .4, 3.4, 4.3], n: 'Heavy Tank', b: 'tank', hp: 800, ar: 1.7, cam: 11, ch: 4, sc: 1.25, spd: .65, dm: 1.5, cd: 2.8, ms: 1.6 },
     heli: { n: 'Attack Helicopter', b: 'heli', hp: 340, cam: 12, ch: 3.2, eng: [[0, 2.55, .2]] }, sheli: { n: 'Scout Helicopter', b: 'heli', hp: 210, cam: 10, ch: 2.8, sc: .78, spd: 1.4, dm: .7, ms: .6, eng: [[0, 2.15, .5]] },
     hheli: { n: 'Heavy Lifter', b: 'heli', hp: 700, ar: 1.5, cam: 16, ch: 4.2, sc: 1.35, spd: .75, dm: 1.3, ms: 2, twin: 1, eng: [[0, 2.7, -2.5], [0, 2.8, 3.9]] },
     swing: { n: 'Stealth Bomber', b: 'jet', hp: 420, ar: 1.2, cam: 24, ch: 4.6, sc: 1.2, spd: .82, dm: 1, ms: 2.2, agi: .8, stealth: 1, rb: [12, .3, 2.2, 6.5], eng: [[-2.2, 1.3, .6], [2.2, 1.3, .6]] },
@@ -1196,7 +1221,10 @@ const GAME = {
   function enterVeh(v) { v.fv = null; if (v.drv || v.dead) return; v.drv = myId; ME.veh = v; v.tur = ME.yaw; if (v.k !== 'heli') ME.yaw = v.yaw; ME.pitch = v.k === 'jet' ? 0 : -.15; FX.snd('enter'); }
   // out of a wreck: you crawl out beside it
   function climbOut() { const w = ME.wr && G.vehs[ME.wr.id - 1]; ME.wr = null; if (!w) return; const a = Math.random() * TAU; let px = w.x + Math.cos(a) * 4, pz = w.z + Math.sin(a) * 4; if (solidAt(px, w.y + 1, pz)) { px = w.x; pz = w.z; } ME.x = px; ME.z = pz; ME.y = Math.max(topAt(px, pz, w.y + 3), SEA) + .05; ME.vx = ME.vy = ME.vz = 0; ME.fuel = 2.2; FX.snd('enter'); }
-  function leaveVeh(thrown) { const v = ME.veh; if (!v) return; ME.veh = null; v.drv = 0; const side = fwd(v.yaw + Math.PI / 2); ME.x = v.x + side[0] * 2.6; ME.z = v.z + side[2] * 2.6; ME.y = Math.max(v.y + (thrown ? 2 : .3), topAt(ME.x, ME.z, v.y + 2.5) + .05); ME.vx = v.vx * .5; ME.vz = v.vz * .5; ME.vy = thrown ? 7 : 0; ME.fuel = 2.2; netSend({ t: 'vl', id: v.id, s: vehState(v) }); }
+  function leaveVeh(thrown) { const v = ME.veh; if (!v) return; ME.veh = null; v.drv = 0; const side = fwd(v.yaw + Math.PI / 2); ME.x = v.x + side[0] * 2.6; ME.z = v.z + side[2] * 2.6; ME.y = Math.max(v.y + (thrown ? 2 : .3), topAt(ME.x, ME.z, v.y + 2.5) + .05);
+    // off a big ship: onto its deck, not into the sea
+    if (VEH[v.vt] && VEH[v.vt].big) { const c = VEH[v.vt], f = fwd(v.yaw); ME.x = v.x + side[0] * c.rb[0] * .45 + f[0] * 4; ME.z = v.z + side[2] * c.rb[0] * .45 + f[2] * 4; ME.y = v.y + c.rb[2] + .05; }
+    ME.vx = v.vx * .5; ME.vz = v.vz * .5; ME.vy = thrown ? 7 : 0; ME.fuel = 2.2; netSend({ t: 'vl', id: v.id, s: vehState(v) }); }
   const vehState = v => [q2(v.x), q2(v.y), q2(v.z), q2(v.yaw), q2(v.pitch), q2(v.roll), q2(v.tur), q2(v.tp), Math.round(v.hp), v.air ? 1 : 0, q2(v.sp), packParts(v), v.lw || 0];
   /* ----- shooting ----- */
   // shots against other players on foot: a body (a column from the feet to the shoulders) and a head; head hits count double
@@ -1220,7 +1248,9 @@ const GAME = {
     p.src = own && ME.veh ? ME.veh.id : 0; G.projs.push(p); if (own) netSend({ t: 'f', k, src: p.src, tg: p.tg || 0, o: [q2(p.x), q2(p.y), q2(p.z)], v: [q2(p.vx), q2(p.vy), q2(p.vz)] }); return p; }
   function popProj(p) { p.gone = 1; if (!p.own) return; const r = PROJ[p.k].r * (p.rm || 1);
     // the stealth bomber's one bomb: a huge blast in the middle and a ring of blasts round it
-    if (p.k === 'mega') { const y = Math.max(p.y, .6); FX.boom(p.x, y, p.z, 16, true); submit(['s', p.x, y, p.z, 11]); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU, x = p.x + Math.cos(a) * 10, z = p.z + Math.sin(a) * 10; submit(['s', x, Math.max(topAt(x, z, y + 6), y - 2) + .5, z, 6.5]); } FX.kick(1); return; } if (p.y < SEA + .2 && !solidAt(p.x, p.y - .3, p.z)) FX.splash(p.x, SEA, p.z, r * .5); myBoom(p.x, Math.max(p.y, .6), p.z, r); }
+    if (p.k === 'mega') { const y = Math.max(p.y, .6); FX.boom(p.x, y, p.z, 22, true); submit(['s', p.x, y, p.z, 15]); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, x = p.x + Math.cos(a) * 13, z = p.z + Math.sin(a) * 13; MEGAQ.push(['s', x, Math.max(topAt(x, z, y + 6), y - 2) + .5, z, 8]); } FX.kick(1); return; } if (p.y < SEA + .2 && !solidAt(p.x, p.y - .3, p.z)) FX.splash(p.x, SEA, p.z, r * .5); myBoom(p.x, Math.max(p.y, .6), p.z, r); }
+  // the giant bomb's ring of blasts goes off over the next few frames (two a frame), not all in one, so it never hitches
+  const MEGAQ = [];
   function stepProj(p, dt) {
     const P = PROJ[p.k]; p.t += dt;
     if (p.fuse) { p.fuse -= dt; if (p.fuse <= 0) return popProj(p); }
@@ -1295,12 +1325,13 @@ const GAME = {
      light ones when they are empty. Someone else's shove goes through the host, who moves the vehicle for everyone */
   function vehMe(dt) { let on = null;
     for (const v of G.vehs) { const big = vc(v).big, reach = big ? vc(v).rb[3] + 9 : 9; if (v.dead || v === ME.veh || Math.abs(v.x - ME.x) > reach || Math.abs(v.z - ME.z) > reach) continue;
-      const R = ramDims(v), hw = R[0] + .3, L = R[3] + .3, top = big ? R[2] : R[2] * (v.k === 'heli' ? .75 : v.k === 'jet' ? .6 : .85), d = fwd(v.yaw), rx = ME.x - v.x, rz = ME.z - v.z, lf = rx * d[0] + rz * d[2], ls = rx * -d[2] + rz * d[0];
+      const R = ramDims(v), BX = vBoxes(v), fit = BX.length > 1 || !!VSHAPE[v.vt], d = fwd(v.yaw); for (const B of BX) {
+      const hw = B.hw + .3, L = B.hl + .3, top = big || fit ? B.h : R[2] * (v.k === 'heli' ? .75 : v.k === 'jet' ? .6 : .85), rx = ME.x - B.x, rz = ME.z - B.z, lf = rx * d[0] + rz * d[2], ls = rx * -d[2] + rz * d[0];
       if (Math.abs(lf) > L || Math.abs(ls) > hw || ME.y > v.y + top + .05 || ME.y + 1.75 < v.y + .15 || v.flip || Math.abs(v.roll) > .9) continue;
       if (ME.vy <= .5 && ME.y > v.y + top - .6) { ME.y = v.y + top; if (ME.vy < 0) ME.vy = 0; ME.gnd = true; on = v; continue; }
       const ox = hw - Math.abs(ls), oz = L - Math.abs(lf); let nx, nz; if (ox < oz) { const sg = Math.sign(ls) || 1; nx = -d[2] * sg; nz = d[0] * sg; ME.x += nx * ox; ME.z += nz * ox; } else { const sg = Math.sign(lf) || 1; nx = d[0] * sg; nz = d[2] * sg; ME.x += nx * oz; ME.z += nz * oz; }
       const into = -(ME.vx * nx + ME.vz * nz); if (into > 0) { ME.vx += nx * into; ME.vz += nz * into; }
-      if (!v.drv && (v.k === 'car' || v.k === 'boat') && into > .8) { const k = 2.5 / vmass(v) * dt, mx = -nx * k * into / 4, mz = -nz * k * into / 4; if (isAuth()) shoveVeh(v, mx, mz); else { v.pushA = v.pushA || [0, 0]; v.pushA[0] += mx; v.pushA[1] += mz; } } }
+      if (!v.drv && (v.k === 'car' || v.k === 'boat') && !big && into > .8) { const k = 2.5 / vmass(v) * dt, mx = -nx * k * into / 4, mz = -nz * k * into / 4; if (isAuth()) shoveVeh(v, mx, mz); else { v.pushA = v.pushA || [0, 0]; v.pushA[0] += mx; v.pushA[1] += mz; } } } }
     // riding: carried along by what you stand on
     if (on && ME.onV === on && ME.onP) { ME.x += on.x - ME.onP[0]; ME.z += on.z - ME.onP[1]; ME.yaw += angd(on.yaw, ME.onP[2]); } ME.onV = on; ME.onP = on ? [on.x, on.z, on.yaw] : null;
     // shoves from this screen go to the host a few times a second
@@ -1360,8 +1391,11 @@ const GAME = {
       if (IN.fire && v.cd <= 0) { v.cd = .07; shoot(mz, bd, 4, 1, .02); FX.snd('shot'); }
       if (IN.alt && v.cd2 <= 0) { v.cd2 = .3; v.side = -v.side; LTG = seek(); launch('hrocket', [v.x + d[2] * 1.5 * SC * v.side, v.y + .8 * SC, v.z - d[0] * 1.5 * SC * v.side], bd, true).rm = DM; LTG = 0; FX.snd('launch'); }
     } else if (v.k === 'jet') {
-      if (!v.air) { v.sp = Math.max(0, v.sp + (IN.f > 0 ? 16 : IN.f < 0 ? -18 : -3) * dt); v.yaw -= IN.s * .7 * dt * Math.min(1, v.sp / 4); const d = fwd(v.yaw); v.x += d[0] * v.sp * dt; v.z += d[2] * v.sp * dt; const gy = topAt(v.x, v.z, v.y + 1.2); v.y = lp(v.y, gy, Math.min(1, 14 * dt)); v.pitch = lp(v.pitch, 0, 5 * dt); v.roll = 0; ME.yaw += angd(v.yaw, ME.yaw) * Math.min(1, 3 * dt) * (v.sp > 3 ? 1 : 0);
-        if (solidAt(v.x + d[0] * 4.2, v.y + 1, v.z + d[2] * 4.2)) { if (v.sp > 9) return killVeh(v, 1); v.sp = 0; } if (v.sp > (v.vt === 'airliner' ? 31 : v.vt === 'bjet' || v.vt === 'swing' ? 27 : 24) * Math.min(1, SPD)) { v.air = true; v.pitch = .14; ME.pitch = Math.max(ME.pitch, .16); } if (v.y < SEA) return killVeh(v, 1); }
+      if (!v.air) {
+        // on the ground: W throttles up, S brakes and then backs up slowly (to reverse out toward a runway); steering flips when backing like a car
+        v.sp = v.sp > 0 || IN.f > 0 ? Math.max(IN.f < 0 ? 0 : -1e9, v.sp + (IN.f > 0 ? (v.sp < 0 ? 18 : 16) : IN.f < 0 ? -18 : -3) * dt) : Math.max(-5, Math.min(0, v.sp + (IN.f < 0 ? -4 : 6) * dt)); if (IN.f >= 0 && v.sp < 0 && v.sp > -.2) v.sp = 0;
+        v.yaw -= IN.s * .7 * dt * Math.min(1, Math.abs(v.sp) / 4) * Math.sign(v.sp || 1); const d = fwd(v.yaw); v.x += d[0] * v.sp * dt; v.z += d[2] * v.sp * dt; const gy = topAt(v.x, v.z, v.y + 1.2); v.y = lp(v.y, gy, Math.min(1, 14 * dt)); v.pitch = lp(v.pitch, 0, 5 * dt); v.roll = 0; ME.yaw += angd(v.yaw, ME.yaw) * Math.min(1, 3 * dt) * (v.sp > 3 ? 1 : 0);
+        if (solidAt(v.x + d[0] * 4.2, v.y + 1, v.z + d[2] * 4.2) && v.sp > 0) { if (v.sp > 9) return killVeh(v, 1); v.sp = 0; } if (v.sp < 0 && solidAt(v.x - d[0] * 4.6 * vq(v, 'sc', 1), v.y + 1, v.z - d[2] * 4.6 * vq(v, 'sc', 1))) { v.x -= d[0] * v.sp * dt; v.z -= d[2] * v.sp * dt; v.sp = 0; } if (v.sp > (v.vt === 'airliner' ? 31 : v.vt === 'bjet' || v.vt === 'swing' ? 27 : 24) * Math.min(1, SPD)) { v.air = true; v.pitch = .14; ME.pitch = Math.max(ME.pitch, .16); } if (v.y < SEA) return killVeh(v, 1); }
       else { let wy = ME.yaw, wp = ME.pitch; if (Math.hypot(v.x - 128, v.z - 128) > 430) { wy = Math.atan2(v.x - 128, v.z - 128); FX.warn = 1; } else FX.warn = 0;
         const ctl = (1 - .85 * Math.min(1, (v.pWL || 0) + (v.pWR || 0) + (v.pT || 0) * .5)) * Math.min(1.25, Math.sqrt(SPD)) * vq(v, 'agi', 1), dy = cl(angd(wy, v.yaw), -1.25 * dt, 1.25 * dt) * ctl; v.yaw += dy; v.pitch += cl(wp - v.pitch, -1.1 * dt, 1.1 * dt) * ctl;
         // A and D: bank hard into a tight turn (the view turns with it)
@@ -1383,8 +1417,8 @@ const GAME = {
           else return killVeh(v, 1); } }
       v.vx = fwd(v.yaw, v.pitch)[0] * v.sp; v.vz = fwd(v.yaw, v.pitch)[2] * v.sp; const d = fwd(v.yaw, v.pitch), mz = [v.x + d[0] * 5, v.y + 1 + d[1] * 5, v.z + d[2] * 5];
       const civ = vc(v).civ || vc(v).stealth, aj = v.vt === 'ajet', pf = v.vt === 'prop'; if (v.rkT > 0) { v.rkT -= dt; if (v.rkT <= 0) v.rk = 8; }
-      // the stealth bomber: one enormous bomb on Space, then 40 s to load the next
-      if (v.vt === 'swing') { v.mb = Math.max(0, (v.mb || 0) - dt); if (IN.bomb && !v.mb && v.air) { v.mb = 40; launch('mega', [v.x, v.y - .5, v.z], [0, 0, 0], true, [d[0] * v.sp * .85, d[1] * v.sp - 2, d[2] * v.sp * .85]); FX.snd('drop'); if (v.drv === myId) toast('Bomb away!'); } else if (IN.bomb && v.mb > 0 && v.drv === myId && !(v.mbT > 0)) { v.mbT = 1.5; toast('Next bomb in ' + Math.ceil(v.mb) + ' s'); } v.mbT = (v.mbT || 0) - dt; }
+      // the stealth bomber: one enormous bomb on Space, then 14 s to load the next
+      if (v.vt === 'swing') { v.mb = Math.max(0, (v.mb || 0) - dt); if (IN.bomb && !v.mb && v.air) { v.mb = 14; launch('mega', [v.x, v.y - .5, v.z], [0, 0, 0], true, [d[0] * v.sp * .85, d[1] * v.sp - 2, d[2] * v.sp * .85]); FX.snd('drop'); if (v.drv === myId) toast('Bomb away!'); } else if (IN.bomb && v.mb > 0 && v.drv === myId && !(v.mbT > 0)) { v.mbT = 1.5; toast('Next bomb in ' + Math.ceil(v.mb) + ' s'); } v.mbT = (v.mbT || 0) - dt; }
       if (IN.fire && v.cd <= 0 && !civ) { v.cd = aj ? .045 : pf ? .075 : .06; shoot(mz, d, aj ? 9 : pf ? 4 : 6, 1, aj ? .02 : .012); FX.snd('shot'); }
       if (IN.alt && v.cd2 <= 0 && pf) { v.cd2 = 1.1; if (v.air) { launch('bomb', [v.x, v.y + .1, v.z], [0, 0, 0], true, [d[0] * v.sp, d[1] * v.sp - 2, d[2] * v.sp]).rm = DM; FX.snd('drop'); } }
       else if (IN.alt && v.cd2 <= 0 && !civ && (v.rk === undefined || v.rk > 0)) { v.cd2 = .28; v.rk = (v.rk === undefined ? 8 : v.rk) - 1; if (v.rk <= 0) { v.rkT = 7; if (v.drv === myId) toast('Rockets empty: reloading'); } v.side = -v.side; LTG = seek(); launch('hrocket', [v.x + d[2] * 2 * SC * v.side, v.y + .7 * SC, v.z - d[0] * 2 * SC * v.side], d, true, [d[0] * v.sp * .6, d[1] * v.sp * .6, d[2] * v.sp * .6]).rm = DM; LTG = 0; FX.snd('launch'); }
@@ -1548,9 +1582,13 @@ const GAME = {
   }
   function addSpawned(m, bcast) {
     if (!G || m.id !== G.vehs.length + 1 || !VEH[m.vt || m.k]) return; const v = mkVeh(m.id - 1, { k: VEH[m.vt || m.k].b, vt: m.vt || m.k, x: m.x, y: m.y, z: m.z, yaw: m.yaw, temp: 1 }); if (m.air) { v.air = true; v.sp = 52 * vq(v, 'spd', 1); v.grace = 2; } if (m.dead) v.dead = 1e9;
-    G.vehs.push(v); if (bcast && online) MP.send(Object.assign({}, m, { t: 'vs' })); if (!m.dead) { FX.snd("spawn"); if (X) puffRing(v); } if (m.by === myId && (m.air || m.enter) && !ME.veh && !ME.dead) enterVeh(v);
+    G.vehs.push(v); if (bcast && online) MP.send(Object.assign({}, m, { t: 'vs' })); if (!m.dead) { FX.snd("spawn"); if (X) puffRing(v); } if (m.by === myId && (m.air || m.enter || (VEH[v.vt] && VEH[v.vt].big)) && !ME.veh && !ME.dead) { enterVeh(v); if (VEH[v.vt].big && v.drv === myId) toast('Aboard the ' + vc(v).n + ' - it sits out in open water'); }
   }
-  function nearVeh() { let best = null, bd = 5.5; for (const v of G.vehs) if (!v.dead && !v.drv) { const d = Math.hypot(v.x - ME.x, v.y - ME.y, v.z - ME.z); if (d < bd) { bd = d; best = v; } } return best; }
+  // what E gets you into: the nearest free vehicle whose shape is within reach (measured to its sides, not its centre,
+  // so a 150 m ship works from anywhere on deck or alongside, and a boat below a dock or beach is in reach)
+  function nearVeh() { let best = null, bd = 1e9; for (const v of G.vehs) { if (v.dead || v.drv || Math.abs(v.x - ME.x) > 200 || Math.abs(v.z - ME.z) > 200) continue; const d0 = fwd(v.yaw), reach = v.k === 'boat' ? 4 : 2.6;
+      for (const B of vBoxes(v)) { const rx = ME.x - B.x, rz = ME.z - B.z, lf = Math.abs(rx * d0[0] + rz * d0[2]) - B.hl, ls = Math.abs(rx * -d0[2] + rz * d0[0]) - B.hw, dy = Math.max(0, B.y0 - (ME.y + 1.7), ME.y - B.y1 - (v.k === 'boat' ? 1 : 0)), d = Math.hypot(Math.max(0, lf), Math.max(0, ls), dy);
+        if (d < reach && d < bd) { bd = d; best = v; } } } return best; }
   // the tips of the main rotor (or rotors) in something hard: the rotor is gone and the helicopter drops
   const ROTP = { heli: [[0, 3.15, 0]], sheli: [[0, 2.7, .2]], hheli: [[0, 3.05, -2.5], [0, 3.7, 4.1]] };
   function rotorStrike(v, x, y, z, SC) { const d = fwd(v.yaw);
@@ -1566,6 +1604,17 @@ const GAME = {
   const vOwn = v => v.drv === myId || (!v.drv && isAuth()), SDK = 1.45;
   function vBox(v) { const R = ramDims(v), d = fwd(v.yaw); let y0 = v.y + .15, y1 = v.y + R[2]; if (v.tb) { const u = qRot(v.tb.q, 0, R[2], 0)[1]; y0 = v.y + Math.min(0, u) - .1; y1 = v.y + Math.max(.5, u); }
     return { x: v.x, z: v.z, fx: d[0], fz: d[2], sx: -d[2], sz: d[0], hl: R[3], hw: R[0], y0, y1, h: R[2], cy: v.y + R[2] * .4 }; }
+  /* the shapes vehicles bump each other with. One box fits a tank or a car, but a plane's box spanned its wings and
+     filled the air around its nose and tail, and a helicopter's only covered the cabin. Planes: a narrow body box plus
+     a thin wing box; helicopters: the cabin plus the tail boom. Each [half width, bottom, top, half length, how far back] */
+  const VSHAPE = { swing: [[4, .3, 2.2, 6.2, 0], [12.6, .3, 1.5, 2.4, 2.2]], sheli: [[1, .4, 2, 2, 0], [.35, .9, 1.7, 2, 3.4]], heli: [[1.3, .5, 2.6, 2.6, 0], [.45, 1.2, 2.5, 2.4, 4.6]], hheli: [[1.8, .7, 3.5, 7.6, 0]],
+    // the big ships follow the hull: a wide middle, the bow narrowing in steps, the stern (minus is toward the bow)
+    carrier: [[9.4, -1.6, 5.75, 36.3, 5.7], [7.3, -1.6, 5.75, 3, -33.5], [3.6, -1.6, 5.75, 3, -39.5]],
+    battleship: [[6, -1.6, 4.45, 23.7, 2.7], [5, -1.6, 4.45, 3.5, -24.5], [3.6, -1.6, 4.45, 3, -31], [1.6, -1.6, 4.45, 2, -35.5], [4.2, -1.6, 4.45, 4.6, 31]] };
+  function vBoxes(v) { const b = vBox(v), c = vc(v); let S = VSHAPE[v.vt];
+    if (!S && v.k === 'jet') { const R = ramDims(v), sc = vq(v, 'sc', 1), fw = (FUSW[v.vt] || 1) * sc, wy = (WINGY[v.vt] || 1.05) * sc; S = [[fw, R[1], R[2], R[3], 0], [R[0], Math.max(R[1], wy - .45), wy + .5, R[3] * .3, R[3] * ({ jet: .28, ijet: .2 }[v.vt] || .03)]]; }
+    if (!S || v.tb) return [b];
+    return S.map(s => { const y0 = v.y + s[1], y1 = v.y + s[2]; return Object.assign({}, b, { x: v.x - b.fx * s[4], z: v.z - b.fz * s[4], hw: s[0], hl: s[3], y0: Math.max(b.y0, y0 - .15), y1, h: s[2], cy: (y0 + y1) / 2 }); }); }
   // how a vehicle is moving: its centre's velocity and its spin about the vertical
   function vVel(v) { if (!vOwn(v)) return [v.ev ? v.ev[0] : 0, v.ev ? v.ev[1] : 0, v.ev ? v.ev[2] : 0, 0]; if (v.tb) return [v.tb.v[0], v.tb.v[1], v.tb.v[2], v.tb.w[1]];
     if (v.k === 'heli') return [v.vx || 0, v.vy || 0, v.vz || 0, v.yr || 0];
@@ -1600,7 +1649,7 @@ const GAME = {
       // an empty vehicle the host moves, hit by someone else's: their screen works that hit out
       if ((oA && !oB && !A.drv && B.drv) || (oB && !oA && !B.drv && A.drv)) continue;
       const rA = Math.max(A.k === 'jet' ? 6 : 4, ramDims(A)[3] + ramDims(A)[0]), rB = Math.max(B.k === 'jet' ? 6 : 4, ramDims(B)[3] + ramDims(B)[0]); if (Math.abs(A.x - B.x) > rA + rB || Math.abs(A.z - B.z) > rA + rB) continue;
-      const bA = vBox(A), bB = vBox(B), oy = Math.min(bA.y1, bB.y1) - Math.max(bA.y0, bB.y0); if (oy <= 0) continue; const h = obbHit(bA, bB); if (!h) continue;
+      let bA = null, bB = null, h = null, oy = 0; for (const a of vBoxes(A)) for (const b of vBoxes(B)) { const o = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0); if (o <= 0) continue; const k = obbHit(a, b); if (k && (!h || k.pen > h.pen)) { h = k; bA = a; bB = b; oy = o; } } if (!h) continue;
       const VA = vVel(A), VB = vVel(B), mA = vmass(A), mB = vmass(B), IA = mA * (bA.hw * bA.hw + bA.hl * bA.hl) / 3, IB = mB * (bB.hw * bB.hw + bB.hl * bB.hl) / 3;
       // one sitting on the other: the upper one rests on it
       if (oy < h.pen && oy < .7) { const up = bA.y0 > bB.y0 ? A : B, lo = up === A ? B : A, ub = up === A ? bA : bB; if (vOwn(up)) { up.y += oy; if (up.tb) up.tb.v[1] = Math.max(up.tb.v[1], 0); else if (up.k === 'heli') up.vy = Math.max(up.vy || 0, 0); } continue; }
@@ -1656,7 +1705,7 @@ const GAME = {
     for (const v of G.vehs) { if (v.dead && !v.wk && v.dead < 1e8 && ((G.t * 4 + v.id) | 0) % 8 === 0 && topAt(v.x, v.z, v.y + .5) < v.y - .5 && v.y > SEA - 1) v.wk = { vx: 0, vy: 0, vz: 0, sp: 0, sr: 0, own: false, hitT: 1, ac: 0, t: 0, gT: 0, nb: 9, q: [], sp0: 0 };
       if (v.dead && v.wk) stepWreck(v, dt); if (v.dead) { if (isAuth()) { v.dead -= dt; if (v.dead <= 0) { if (v.pad.temp) v.dead = 1e9; else { resetVeh(v); netSend({ t: 'vr', id: v.id }); } } } } else if (v.drv !== myId) { if (v.drv) netVeh(v, dt); else if (v.tb && isAuth()) { tumbleStep(v, dt); vuSend(v, dt, !v.tb); } else if (v.shoved > 0 && isAuth()) { v.shoved -= dt; vuSend(v, dt); idleVeh(v, dt); } else if (v.netT > 0) { v.netT -= dt; netVeh(v, dt); } else { idleVeh(v, dt); if (v.leak && v.dis && isAuth()) hurtVeh(v, vc(v).hp * .02 * dt); } } v.rot += dt * (v.drv || v.air ? 26 : 0); if (v.rec > 0) v.rec -= dt * 3; }
     vehHits(dt);
-    const tq = G.prof ? performance.now() : 0; for (const p of G.projs) stepProj(p, dt); if (G.projs.some(p => p.gone)) G.projs = G.projs.filter(p => !p.gone); if (G.prof) G.prof.prj = Math.max(G.prof.prj || 0, performance.now() - tq);
+    const tq = G.prof ? performance.now() : 0; for (let k = 0; k < 2 && MEGAQ.length; k++) submit(MEGAQ.shift()); for (const p of G.projs) stepProj(p, dt); if (G.projs.some(p => p.gone)) G.projs = G.projs.filter(p => !p.gone); if (G.prof) G.prof.prj = Math.max(G.prof.prj || 0, performance.now() - tq);
     stepCalls(dt);
     if (isAuth()) { for (const c of G.chain) { c.t -= dt; if (c.t <= 0) { c.done = 1; hostEdit(['s', q2(c.x), q2(c.y), q2(c.z), c.r], 0); } } if (G.chain.length) G.chain = G.chain.filter(c => !c.done); if (G.chain.length > 40) G.chain.length = 40; }
     if (isAuth() && G.fires.length) { for (const f of G.fires) { f.t -= dt; if (f.t > 0) continue; hostEdit(['s', (f.x + .5) * BS, (f.y + .5) * BS, (f.z + .5) * BS, .9, 3], 0); let moved = false; for (let i = 0; i < 16 && !moved; i++) { const x = f.x + ((rnd() * 5) | 0) - 2, y = f.y + ((rnd() * 5) | 0) - 2, z = f.z + ((rnd() * 5) | 0) - 2, m = getB(x, y, z); if (m === 5 || m === 14 || m === 24 || m === 28 || m === 29 || m === 30) { f.x = x; f.y = y; f.z = z; moved = true; } } if (!moved || --f.n <= 0) f.dead = 1; else f.t = .45 + rnd() * .5; } G.fires = G.fires.filter(f => !f.dead); }
@@ -2862,10 +2911,13 @@ const GAME = {
     const tints = new Map(); X.mkV = vt => { const c = VEH[vt] || VEH.tank, m = (X.mk[vt] || X.mk[c.b])(); if (c.sc) m.g.scale.setScalar(c.sc);
       if (c.tint) m.g.traverse(o => { if (!o.isMesh || !o.material.vertexColors) return; const key = c.tint + o.material.id; let tm = tints.get(key); if (!tm) { tm = o.material.clone(); tm.onBeforeCompile = o.material.onBeforeCompile; tm.extensions = o.material.extensions; tm.color.set(c.tint); tints.set(key, tm); } o.material = tm; });
       return m; };
-    const PG = X.pgeo = { rocket: () => { const g = G3(); cy(g, .1, .1, .8, Mm.white, 0, 0, 0, 8); cy(g, .01, .1, .3, Mm.red, 0, 0, -.55, 8); return g; }, hbomb: () => { const g = G3(), b = new THREE.Mesh(SB, Mm.dark); b.scale.set(.5, .5, 1.3); g.add(b); bx(g, 1.1, .06, .45, Mm.red, 0, 0, 1.1); bx(g, .06, 1.1, .45, Mm.red, 0, 0, 1.1); return g; }, bomb: () => { const g = G3(); const b = new THREE.Mesh(SB, Mm.dark); b.scale.set(.3, .3, .8); g.add(b); bx(g, .7, .04, .3, Mm.yellow, 0, 0, .7); bx(g, .04, .7, .3, Mm.yellow, 0, 0, .7); return g; },
+    const PG = X.pgeo = {
+      // the Stealth Bomber's giant bomb: about 4.5 m long, dark with a red band and a big finned tail, a light blinking on its nose so it can be followed down
+      mega: () => { const g = G3(), b = new THREE.Mesh(SB, Mm.dark); b.scale.set(1.5, 1.5, 3.6); g.add(b); bx(g, 3.2, .14, 1.1, Mm.dark, 0, 0, 2.9); bx(g, .14, 3.2, 1.1, Mm.dark, 0, 0, 2.9); bx(g, 3.05, 3.05, .3, Mm.red, 0, 0, .6); const l = new THREE.Mesh(SB, Mm.glow); l.scale.setScalar(.32); l.position.z = -3.5; g.add(l); g.userData.blink = l; return g; },
+      rocket: () => { const g = G3(); cy(g, .1, .1, .8, Mm.white, 0, 0, 0, 8); cy(g, .01, .1, .3, Mm.red, 0, 0, -.55, 8); return g; }, hbomb: () => { const g = G3(), b = new THREE.Mesh(SB, Mm.dark); b.scale.set(.5, .5, 1.3); g.add(b); bx(g, 1.1, .06, .45, Mm.red, 0, 0, 1.1); bx(g, .06, 1.1, .45, Mm.red, 0, 0, 1.1); return g; }, bomb: () => { const g = G3(); const b = new THREE.Mesh(SB, Mm.dark); b.scale.set(.3, .3, .8); g.add(b); bx(g, .7, .04, .3, Mm.yellow, 0, 0, .7); bx(g, .04, .7, .3, Mm.yellow, 0, 0, .7); return g; },
       ball: () => { const g = G3(), b = new THREE.Mesh(SB, Mm.olive); b.scale.setScalar(.14); g.add(b); return g; }, sticky: () => { const g = G3(), b = new THREE.Mesh(SB, Mm.dark); b.scale.setScalar(.17); g.add(b); const l = new THREE.Mesh(SB, Mm.redG); l.scale.setScalar(.08); l.position.y = .15; g.add(l); return g; },
       charge: () => { const g = G3(); bx(g, .55, .4, .55, Mm.yellow, 0, 0, 0); bx(g, .6, .1, .6, Mm.dark, 0, 0, 0); const l = new THREE.Mesh(SB, Mm.redG); l.scale.setScalar(.1); l.position.y = .26; g.add(l); return g; }, shell: () => { const g = G3(); cy(g, .02, .12, 1.4, Mm.glow, 0, 0, 0, 6); return g; }, torp: () => { const g = G3(); cy(g, .16, .16, 1.6, Mm.dark, 0, 0, 0, 8); return g; } };
-    X.pk = { ashell: 'shell', flak: 'shell', rocket: 'rocket', hrocket: 'rocket', nade: 'ball', hand: 'ball', sticky: 'sticky', charge: 'charge', shell: 'shell', mshell: 'bomb', bomb: 'bomb', hbomb: 'hbomb', torp: 'torp' };
+    X.pk = { mega: 'mega', ashell: 'shell', flak: 'shell', rocket: 'rocket', hrocket: 'rocket', nade: 'ball', hand: 'ball', sticky: 'sticky', charge: 'charge', shell: 'shell', mshell: 'bomb', bomb: 'bomb', hbomb: 'hbomb', torp: 'torp' };
     // the weapon in your hands: three shapes (gun, tube, beam weapon)
     const gun = X.gun = G3(); gun.scale.setScalar(.6); gun.position.set(.27, -.25, -.5); X.camera.add(gun);
     X.gunS = [VG.rifle, VG.tube, VG.beam].map(geo => { const g2 = G3(), m = new THREE.Mesh(geo, X.vmatFor(geo.userData.vs)); g2.add(m); return g2; });
@@ -2933,10 +2985,10 @@ const GAME = {
       if ((v.k === 'jet' || v.k === 'heli') && (v.hp < vc(v).hp * .3 || (v.pE || 0) >= .66)) airFire(v, m, dt, v.hp < vc(v).hp * .15 ? 2 : 1);
       if (v.k === 'boat' && Math.abs(v.sp) > 3 && Math.random() < dt * 30) { const d = fwd(v.yaw); puff(4, v.x - d[0] * 3 + rs(.8), SEA + .1, v.z - d[2] * 3 + rs(.8), rs(1.5), 1.5 + Math.random() * 2, rs(1.5), 1); }
       if (v.k === 'heli' && v.air && v.y - Math.max(topAt(v.x, v.z, v.y), SEA) < 6 && Math.random() < dt * 10) { const a = Math.random() * TAU; puff(v.y < SEA + 6 && topAt(v.x, v.z, v.y) < SEA ? 4 : 1, v.x + Math.cos(a) * 3, Math.max(topAt(v.x, v.z, v.y), SEA) + .2, v.z + Math.sin(a) * 3, Math.cos(a) * 5, .5, Math.sin(a) * 5, 1.2); } }
-    for (const p of G.projs) { if (!p.m) { p.m = X.pgeo[X.pk[p.k]](); X.scene.add(p.m); X.pm.push(p); } p.m.position.set(p.x, p.y, p.z); if (!p.stuck) { const sp = Math.hypot(p.vx, p.vy, p.vz); if (sp > .5) p.m.lookAt(p.x + p.vx, p.y + p.vy, p.z + p.vz), p.m.rotateY(Math.PI); }
+    for (const p of G.projs) { if (!p.m) { p.m = (X.pgeo[X.pk[p.k]] || X.pgeo.bomb)(); X.scene.add(p.m); X.pm.push(p); } p.m.position.set(p.x, p.y, p.z); if (p.k === 'mega') { const l = p.m.userData.blink; if (l) l.visible = Math.floor(X.t * 4) % 2 === 0; if (Math.random() < dt * 30) puff(2, p.x + rs(.6), p.y + 1.5, p.z + rs(.6), 0, .5, 0, 1.6); } if (!p.stuck) { const sp = Math.hypot(p.vx, p.vy, p.vz); if (sp > .5) p.m.lookAt(p.x + p.vx, p.y + p.vy, p.z + p.vz), p.m.rotateY(Math.PI); }
       if ((p.k === 'rocket' || p.k === 'hrocket') && Math.random() < dt * 60) puff(Math.random() < .5 ? 2 : 0, p.x, p.y, p.z, rs(.4), rs(.4), rs(.4), .45); else if (p.k === 'torp' && Math.random() < dt * 30) puff(4, p.x, SEA + .05, p.z, rs(.5), 1.2, rs(.5), .5); else if ((p.k === 'sticky' || p.k === 'charge') && p.m.children.length > 1) p.m.children[p.m.children.length - 1].visible = (X.t * (p.fuse && p.fuse < 1.5 ? 10 : 3)) % 1 < .5; }
     if (X.pm.some(p => p.gone || !G.projs.includes(p))) X.pm = X.pm.filter(p => { if (p.gone || !G.projs.includes(p)) { X.scene.remove(p.m); p.m = null; return false; } return true; });
-    for (const id in OTH) { const o = OTH[id]; let m = X.rm.get(id); if (!m) { m = X.mk.guy(o.col || '#3ec5ff'); X.scene.add(m.g); X.rm.set(id, m); } seen.add(id); const k = Math.min(1, 12 * dt); o.sx = lp(o.sx === undefined ? o.x : o.sx, o.x, k); o.sy = lp(o.sy === undefined ? o.y : o.sy, o.y, k); o.sz = lp(o.sz === undefined ? o.z : o.sz, o.z, k); m.g.visible = !o.v; m.g.position.set(o.sx, o.sy, o.sz); m.g.rotation.y = o.yw; }
+    for (const id in OTH) { const o = OTH[id]; let m = X.rm.get(id); if (!m) { m = X.mk.guy(o.col || '#3ec5ff'); X.scene.add(m.g); X.rm.set(id, m); } seen.add(id); const k = Math.min(1, 12 * dt), ah = netAhead(o), px = o.x + (o.nvx || 0) * ah, py = o.y + (o.nvy || 0) * ah, pz = o.z + (o.nvz || 0) * ah; o.sx = lp(o.sx === undefined ? px : o.sx, px, k); o.sy = lp(o.sy === undefined ? py : o.sy, py, k); o.sz = lp(o.sz === undefined ? pz : o.sz, pz, k); m.g.visible = !o.v; m.g.position.set(o.sx, o.sy, o.sz); m.g.rotation.y = o.yw; }
     for (const [id, m] of X.rm) if (!seen.has(id)) { X.scene.remove(m.g); X.rm.delete(id); }
   }
   function clearModels() { for (const m of X.vm.values()) { X.scene.remove(m.g); if (m.fly) X.scene.remove(m.fly.o); } X.vm.clear(); if (X.fly2) { for (const f of X.fly2) X.scene.remove(f.o); X.fly2 = []; } for (const p of X.pm) if (p.m) X.scene.remove(p.m); X.pm = []; for (const m of X.rm.values()) X.scene.remove(m.g); X.rm.clear(); }
@@ -3012,7 +3064,7 @@ const GAME = {
     for (let pz = 0; pz < 128; pz++) for (let px = 0; px < 128; px++) { const x = px * 9 + 4, z = pz * 9 + 4; let y = NY - 1, m = 0; for (; y >= SEAL; y--) { m = W[x + NX * (z + NZ * y)]; if (m) break; } const o = (px + pz * 128) * 4, c = m ? cols[m] : [47, 134, 184], sh = m ? .75 + Math.min(.35, y / 120) : 1; d[o] = c[0] * sh; d[o + 1] = c[1] * sh; d[o + 2] = c[2] * sh; d[o + 3] = 255; }
     g.putImageData(im, 0, 0); miniT = 6;
   }
-  function startGame(cfg) {
+  function startGame(cfg) { MEGAQ.length = 0;
     if (!ready) return; const mp = MAPS[cfg.map] ? cfg.map : 'rust'; cfg.map = mp; if (worldEdits > 0 || worldSeed !== 7 || worldMap !== mp || !W) { genWorld(7, mp); allDirty(); } applyEnv(mp); buildMini(); clearModels();
     newMatch(cfg); G.flood = 0; G.chk = 0; G.cnt0 = cfg.mission != null && MISSIONS[cfg.mission].tg ? LM.cnt[MISSIONS[cfg.mission].tg] : 0;
     if (cfg.mode === 'daily') { const R = mulberry(cfg.day * 7919 + 13), pool = ['rocket', 'glaunch', 'sticky', 'shotgun', 'minigun', 'charge', 'cutter', 'lance', 'mortar'], L = ['rifle']; while (L.length < 4) { const k = pool[(R() * pool.length) | 0]; if (!L.includes(k)) L.push(k); } G.load = L; const sp = [[128, 196], [110, 205], [125, 150], [95, 110], [228, 150]][(R() * 5) | 0]; ME.x = sp[0]; ME.z = sp[1]; ME.y = topAt(sp[0], sp[1], 40) + .05; }
@@ -3260,11 +3312,20 @@ const GAME = {
   function hostEdit(e, pid) { if (online) MP.send({ t: 'E', p: pid, E: [e] }); runEdit(e, pid); }
   function flushEdits() {
     if (!outE.length) return; const E = outE; outE = [];
-    if (!online || MP.isHost()) { if (online) MP.send({ t: 'E', p: myId, E }); for (const e of E) runEdit(e, myId); } else MP.to(MP.hostId, { t: 'e', E });
+    if (!online || MP.isHost()) { if (online) MP.send({ t: 'E', p: myId, E }); for (const e of E) runEdit(e, myId); }
+    // not the host: break the blocks here at once (no waiting for the host's copy), and tell the host
+    else { for (const e of E) if (e[0] !== 'p') runEdit(e, myId); for (let i = 0; i < E.length; i += 24) MP.to(MP.hostId, { t: 'e', E: E.slice(i, i + 24) }); }
   }
   const okEdit = e => Array.isArray(e) && ((e[0] === 'v' && (e.length === 10 || ((e.length === 11 || (e.length === 12 && (e[11] === 0 || e[11] === 1))) && e[10] >= 0 && e[10] <= 2)) && e[6] > 0 && e[6] <= 7 && e[8] > 0 && e[8] <= 14 && e[7] - e[2] > 0 && e[7] - e[2] <= 7 && e[9] >= 0 && e[9] <= 1e6) || (e[0] === 's' && e.length >= 5 && e[4] > 0 && e[4] <= 18) || (e[0] === 'c' && e.length === 8 && e[7] > 0 && e[7] <= 3.6) || (e[0] === 'b' && (e.length === 5 || (e.length === 6 && Number.isInteger(e[5]) && e[5] >= 0 && e[5] < 27)) && e[4] <= 80)) && e.slice(1).every(v => v === undefined || v === null || (typeof v === 'number' && isFinite(v))) || okPlace(e);
   const okPlace = e => Array.isArray(e) && e[0] === 'p' && (e.length === 4 || (e.length === 5 && Array.isArray(e[4]) && e[4].length === 7 && e[4].every(Number.isFinite))) && Array.isArray(e[2]) && Array.isArray(e[3]) && e[2].length === e[3].length && e[2].length <= 6000 && e[2].every(i => Number.isInteger(i) && i >= NXZ && i < NX * NY * NZ) && e[3].every(m => Number.isInteger(m) && m > 0 && m < 64);
-  function netVeh(v, dt) { const s = v.net; if (!s) return; const k = Math.min(1, 10 * dt); v.x = lp(v.x, s[0], k); v.y = lp(v.y, s[1], k); v.z = lp(v.z, s[2], k); v.yaw += angd(s[3], v.yaw) * k; v.pitch += angd(s[4], v.pitch) * k; v.roll += angd(s[5], v.roll) * k; if (s[12] > 0) v.lw = (v.lw || 0) | (s[12] & 15); v.tur += angd(s[6], v.tur) * k; v.tp = lp(v.tp, s[7], k); v.hp = s[8]; v.air = !!s[9]; v.sp = s[10]; }
+  /* news from other players is up to half a second old when it lands (the room server gets bundles twice a second).
+     netPred keeps how fast a thing was going from its last two positions; netAhead says how far to carry it on: its
+     age, up to 0.6 s, easing back if no news follows (it stopped) so it never drifts off */
+  function netPred(o, x, y, z, ag) { const t = performance.now() - (+ag || 0), d = (t - (o.nt || 0)) / 1000;
+    if (o.nt !== undefined && d > .02 && d < 1.5) { o.nvx = (x - o.nlx) / d; o.nvy = (y - o.nly) / d; o.nvz = (z - o.nlz) / d; if (Math.hypot(o.nvx, o.nvy, o.nvz) > 250) o.nvx = o.nvy = o.nvz = 0; } else o.nvx = o.nvy = o.nvz = 0;
+    o.nlx = x; o.nly = y; o.nlz = z; o.nt = t; }
+  function netAhead(o) { if (o.nt === undefined || !o.nvx && !o.nvy && !o.nvz) return 0; const a = (performance.now() - o.nt) / 1000; return a < .6 ? Math.max(0, a) : Math.max(0, .6 - (a - .6) * 1.5); }
+  function netVeh(v, dt) { const s = v.net; if (!s) return; const k = Math.min(1, 10 * dt), ah = netAhead(v); v.x = lp(v.x, s[0] + (v.nvx || 0) * ah, k); v.y = lp(v.y, s[1] + (v.nvy || 0) * ah, k); v.z = lp(v.z, s[2] + (v.nvz || 0) * ah, k); v.yaw += angd(s[3], v.yaw) * k; v.pitch += angd(s[4], v.pitch) * k; v.roll += angd(s[5], v.roll) * k; if (s[12] > 0) v.lw = (v.lw || 0) | (s[12] & 15); v.tur += angd(s[6], v.tur) * k; v.tp = lp(v.tp, s[7], k); v.hp = s[8]; v.air = !!s[9]; v.sp = s[10]; }
   // hide and seek roles in the lobby: the host taps a player's tag to switch it; everyone sees the same
   let hsRoles = {};
   const RL = () => onMode === 'sub' ? ['c', 'a', 'CAPTAIN', 'ATTACKER'] : ['s', 'h', 'SEEKER', 'HIDER'];
@@ -3289,11 +3350,11 @@ const GAME = {
           case 'ros': if (m.from === MP.hostId && Array.isArray(m.roster)) roster = m.roster.map(r => ({ id: r.id, name: String(r.name).slice(0, 12), col: r.col })); break;
           case 'L': if (m.from === MP.hostId && Array.isArray(m.E)) for (const q of m.E) if (Array.isArray(q) && okEdit(q[1])) { G.eseq = (G.eseq || 0) + 1; const out = applyEdit(q[1]); G.blocks[q[0]] = (G.blocks[q[0]] || 0) + out.n; G.log.push(q); } break;
           case 'e': if (MP.isHost() && Array.isArray(m.E)) { const E = m.E.filter(okEdit).slice(0, 24); if (E.length) { MP.send({ t: 'E', p: m.from, E }); for (const e of E) runEdit(e, m.from); } } break;
-          case 'E': if (m.from === MP.hostId && Array.isArray(m.E)) for (const e of m.E) if (okEdit(e)) runEdit(e, m.p); break;
-          case 'p': { const r = roster.find(q => q.id === m.from), o = OTH[m.from] || (OTH[m.from] = { col: r ? r.col : '#3ec5ff' }); o.x = m.x; o.y = m.y; o.z = m.z; o.yw = m.yw; o.v = m.v;
-            for (const v of G.vehs) { if (v.id === m.v) { if (v.drv === myId && m.from < myId) leaveVeh(false); if (v.drv !== myId) { v.drv = m.from; v.net = m.s; v.dead = 0; if (Array.isArray(m.s) && m.s[11] > 0) setParts(v, m.s[11]); } } else if (v.drv === m.from) v.drv = 0; } break; }
+          case 'E': if (m.from === MP.hostId && Array.isArray(m.E)) for (const e of m.E) if (okEdit(e) && !(m.p === myId && e[0] !== 'p')) runEdit(e, m.p); break;   // my own breaks already happened here
+          case 'p': { const r = roster.find(q => q.id === m.from), o = OTH[m.from] || (OTH[m.from] = { col: r ? r.col : '#3ec5ff' }); o.x = m.x; o.y = m.y; o.z = m.z; o.yw = m.yw; o.v = m.v; netPred(o, m.x, m.y, m.z, m._ag);
+            for (const v of G.vehs) { if (v.id === m.v) { if (v.drv === myId && m.from < myId) leaveVeh(false); if (v.drv !== myId) { v.drv = m.from; v.net = m.s; if (Array.isArray(m.s)) netPred(v, m.s[0], m.s[1], m.s[2], m._ag); v.dead = 0; if (Array.isArray(m.s) && m.s[11] > 0) setParts(v, m.s[11]); } } else if (v.drv === m.from) v.drv = 0; } break; }
           case 'vp': { const v = G.vehs[m.id - 1]; if (v && MP.isHost() && !v.drv && Math.abs(m.dx) < 1 && Math.abs(m.dz) < 1) shoveVeh(v, +m.dx || 0, +m.dz || 0); break; }
-          case 'vu': { const v = G.vehs[m.id - 1]; if (v && m.from === MP.hostId && !v.drv && Array.isArray(m.s) && m.s.length >= 11 && m.s.slice(0, 11).every(Number.isFinite)) { v.net = m.s; v.netT = .4; } break; }
+          case 'vu': { const v = G.vehs[m.id - 1]; if (v && m.from === MP.hostId && !v.drv && Array.isArray(m.s) && m.s.length >= 11 && m.s.slice(0, 11).every(Number.isFinite)) { v.net = m.s; v.netT = .4; netPred(v, m.s[0], m.s[1], m.s[2], m._ag); } break; }
           case 'vl': { const v = G.vehs[m.id - 1]; if (v && v.drv !== myId) { v.drv = 0; v.net = m.s; netVeh(v, 1); v.vx = v.vz = 0; } break; }
           case 'vh': { const v = G.vehs[m.id - 1]; if (v && typeof m.x === 'number' && m.r > 0 && m.r < 1.2) { FX.vehCarve(v, m.x, m.y, m.z, m.r); if (m.d > 0 && m.d < 200) { if (v.drv === myId || (!v.drv && isAuth())) hurtVeh(v, m.d); partHit(v, m.x, m.y, m.z, m.d * .017); } } break; }
           case 'vd': { const v = G.vehs[m.id - 1]; if (!v) break; const own = v.drv === myId || (!v.drv && isAuth());
@@ -3304,7 +3365,7 @@ const GAME = {
           case 'tr': if (Array.isArray(m.L)) for (const q of m.L.slice(0, 12)) if (Array.isArray(q) && q.length === 7 && q.every(Number.isFinite) && Math.hypot(q[3] - q[0], q[4] - q[1], q[5] - q[2]) < 300) FX.tracer([q[0], q[1], q[2]], [q[3], q[4], q[5]], [3, 4, 5, 6].includes(q[6]) ? q[6] : 3); break;
           case 'vx': { const v = G.vehs[m.id - 1]; if (v && !v.dead) { if (v.drv === myId) leaveVeh(true); v.dead = 22; v.drv = 0; const ac = m.c === 1 || m.c === 2 ? m.c : 0; if (Array.isArray(m.s) && m.s.length === 7 && m.s.every(Number.isFinite)) { v.x = m.s[0]; v.y = m.s[1]; v.z = m.s[2]; v.yaw = m.s[6]; startWreck(v, [m.s[3], m.s[4], m.s[5]], false, ac); } if (ac) FX.air(v, ac === 1 ? 'hit' : 'shot'); else FX.vehBoom(v); } break; }
           case 'vr': { const v = G.vehs[m.id - 1]; if (v && m.from === MP.hostId) resetVeh(v); break; }
-          case 'f': if (PROJ[m.k] && Array.isArray(m.o) && Array.isArray(m.v) && G.projs.length < 200) G.projs.push({ k: m.k, src: +m.src || 0, tg: +m.tg || 0, x: m.o[0], y: m.o[1], z: m.o[2], vx: m.v[0], vy: m.v[1], vz: m.v[2], t: 0, own: false, fuse: PROJ[m.k].fuse || 0, stuck: 0 }); break;
+          case 'f': if (PROJ[m.k] && Array.isArray(m.o) && Array.isArray(m.v) && G.projs.length < 200) { const a = Math.min(.8, (+m._ag || 0) / 1000), g = PROJ[m.k].g || 0; G.projs.push({ k: m.k, src: +m.src || 0, tg: +m.tg || 0, x: m.o[0] + m.v[0] * a, y: m.o[1] + m.v[1] * a - g * a * a / 2, z: m.o[2] + m.v[2] * a, vx: m.v[0], vy: m.v[1] - g * a, vz: m.v[2], t: a, own: false, fuse: PROJ[m.k].fuse || 0, stuck: 0 }); } break;
           case 'sub': { const v = G.vehs[m.id - 1]; if (v && v.drv !== myId && v.vt === 'sub') { v.sh = cl(+m.sh || 0, 0, 1e5); v.tm = m.tm | 0; if (Array.isArray(m.core) && m.core.length === 3 && m.core.every(Number.isFinite)) v.core = m.core; } break; }
           case 'caught': if (G.roles) { G.roles[m.from] = 's'; const r = roster.find(q => q.id === m.from); toast((r ? r.name : 'A hider') + ' was found!'); } break;
           case 'end': if (m.from === MP.hostId && G.mode === 'hide') { G.hw = m.hw; endRound(myRole() === m.hw); break; } if (m.from === MP.hostId) { if (m.w) G.wteam = m.w; endRound(m.w ? m.w === myTeam() : true); } break;
@@ -3315,59 +3376,66 @@ const GAME = {
       onClose: () => { scr = 'menu'; panel = 'online'; } });
   }
   function openLobby() { netSetup(); MP.show(); }
-  function netFrame(dt) { if (!online || !G) return; posT -= dt; if (posT > 0) return; posT = .08; flushTr(); const v = ME.veh; MP.send({ t: 'p', x: q2(ME.x), y: q2(ME.y), z: q2(ME.z), yw: q2(ME.yaw), v: v ? v.id : 0, s: v ? vehState(v) : undefined }); }
-  /* ----- when the room server is down: players' computers connect straight to each other. The game's room connection
-     is a WebSocket to /api/room/CODE; here that is wrapped. It tries the server first, as always. If the server will not
-     open the room (an error, or nothing heard in 6 s), the first player in becomes the room itself: their browser does
-     what the server would (hands out ids, says who joined and left, passes messages on), and everyone else connects to
-     them directly. Only finding each other goes through a public introduction service (PeerJS); the game itself goes
-     player to player. The multiplayer library above never knows the difference ----- */
+  function netFrame(dt) { if (!online || !G) return; posT -= dt; if (posT > 0) return; posT = .08; flushTr(); const v = ME.veh, pm = { t: 'p', x: q2(ME.x), y: q2(ME.y), z: q2(ME.z), yw: q2(ME.yaw), v: v ? v.id : 0, s: v ? vehState(v) : undefined };
+    // a sharp turn or a sudden stop goes out at once (the room bundle waits otherwise), so others are not left guessing
+    { const L = netFrame.L, dx = pm.x - (L ? L[0] : pm.x), dz = pm.z - (L ? L[1] : pm.z), ox = L ? L[2] : 0, oz = L ? L[3] : 0, a = Math.hypot(dx, dz), b = Math.hypot(ox, oz);
+      if (L && b > .25 && (a < b * .3 || (a > .25 && (dx * ox + dz * oz) / (a * b) < .8))) pm.u = 1; netFrame.L = [pm.x, pm.z, dx, dz]; }
+    // standing still sends nothing (a reminder every 3 s): the room server counts every message
+    const pk = JSON.stringify(pm); if (pk === netFrame.k) { if (netFrame.r && performance.now() - netFrame.t < 3000) return; netFrame.r = 1; } else netFrame.r = 0; netFrame.k = pk; netFrame.t = performance.now(); MP.send(pm); }
+  /* ----- Blastfield's multiplayer through the room server, kept cheap. The game's room connection is a WebSocket to
+     /api/room/CODE; here it is wrapped. Cloudflare bills a room for every second it is awake and counts every message
+     sent in, and Blastfield talks a lot (positions, shots, vehicles, breaking blocks). What keeps that small:
+     - on the server every Blastfield match shares ONE room (rooms-hub.py in the deploy build), so any number of matches
+       cost one room's time;
+     - everything a player sends goes out in bundles, messages for one player included (the others skip those), with a
+       budget of two bundles a second: plain movement waits about 0.65 s, while a hit, damage, a block break, getting in
+       or out, or a sharp turn goes at once if the budget allows, so a player costs at most two messages a second;
+     - a bundle is handed over the moment it arrives, each message tagged with how old it is (_ag, in ms), and the game
+       moves other players, vehicles and shots on by that much, so they show where they are now, not where they were;
+     - nothing is sent while a player is alone in the room (and the game sends no position while you stand still);
+     - a daily safety cap on the server: past it, new matches wait until tomorrow (shown plainly here).
+     Only the library's own rare messages (pings, start) skip the bundle. The multiplayer library above never knows ----- */
   (() => {
-    if (typeof window === 'undefined' || !window.WebSocket || window.WebSocket.p2p) return; const RealWS = window.WebSocket;
-    const PJ = 'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js', ONLY = new Set(['hello', 'join', 'leave', 'host', 'full']), MAXP = 8;
-    let pjP = null; const loadPJ = () => pjP || (pjP = new Promise((res, rej) => { if (window.Peer) return res(); const s = document.createElement('script'); s.src = PJ; s.onload = res; s.onerror = () => { pjP = null; rej(); }; document.head.appendChild(s); }));
+    if (typeof window === 'undefined' || !window.WebSocket || window.WebSocket.bundled) return; const RealWS = window.WebSocket;
+    const REG = 650, RATE = 2, CAP = 1.5, MAXB = 11000, now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    // what should not wait: hits, damage, explosions, block breaks, getting in or out, round events, and sharp turns ("u":1)
+    const URGENT = /^\{"t":"(E|e|ph|vh|vd|vx|vq|vs|vl|vsl|caught|end|again)"/;
     class RoomSocket {
-      constructor(url, prot) { this.readyState = 0; this.onmessage = this.onclose = this.onopen = this.onerror = null; this.mode = 'ws'; this.gone = false;
+      constructor(url, prot) {
         if (!/\/api\/room\//.test(String(url))) return new RealWS(url, prot);
-        const u = new URL(url); this.code = u.pathname.split('/').pop(); this.name = (u.searchParams.get('n') || 'Player').slice(0, 20); this.game = (u.searchParams.get('g') || 'game').replace(/[^a-z0-9-]/g, '');
-        let heard = false; const w = this.ws = new RealWS(url);
-        w.onopen = () => { if (this.mode === 'ws') { this.readyState = 1; if (this.onopen) this.onopen({}); } };
-        w.onmessage = e => { heard = true; clearTimeout(this.t); if (this.mode === 'ws' && this.onmessage) this.onmessage(e); };
-        w.onclose = e => { clearTimeout(this.t); if (this.mode !== 'ws' || this.gone) return; if (!heard) return this.direct(); this.readyState = 3; if (this.onclose) this.onclose(e); };
-        w.onerror = () => {};
-        this.t = setTimeout(() => { if (!heard && !this.gone && this.mode === 'ws') { w.onclose = null; try { w.close(); } catch (e) {} this.direct(); } }, 6000);
+        this.readyState = 0; this.onmessage = this.onclose = this.onopen = this.onerror = null; this.q = []; this.qo = []; this.qn = 0; this.qt = 0; this.q0 = 0; this.gone = false; this.me = 0; this.others = 0; this.tk = 1; this.tt = now(); this.qd = 0;
+        const w = this.ws = new RealWS(url, prot);
+        w.onopen = e => { this.readyState = 1; if (this.onopen) this.onopen(e || {}); };
+        w.onmessage = e => { if (this.gone) return; const d = typeof e.data === 'string' ? e.data : '';
+          if (d.startsWith('{"t":"_b"')) { let m = null; try { m = JSON.parse(d); } catch (er) {} if (!m || !Array.isArray(m.L)) return;
+            // a bundle: hand its messages over at once, each tagged with its age, skipping ones meant for someone else
+            m.L.forEach((q, k) => { if (!q || typeof q !== 'object' || (q.to && q.to !== this.me)) return; q.from = m.from; q._ag = Array.isArray(m.a) ? Math.max(0, Math.min(1500, +m.a[k] || 0)) : 0; if (this.onmessage) this.onmessage({ data: JSON.stringify(q) }); });
+            return; }
+          // the server's daily safety cap is reached: say so plainly (the library would only say the room is full)
+          if (d.startsWith('{"t":"cap"')) { if (this.onmessage) this.onmessage({ data: '{"t":"full"}' }); setTimeout(() => { const el = document.getElementById('mp-msg'); if (el) el.textContent = 'Online play is resting until tomorrow (daily limit reached). Solo still works.'; try { if (typeof toast === 'function') toast('Online play is resting until tomorrow - solo still works'); } catch (er) {} }, 0); return; }
+          if (d.startsWith('{"t":"hello"') || d.startsWith('{"t":"join"') || d.startsWith('{"t":"leave"')) try { const m = JSON.parse(d); if (m.t === 'hello') { this.me = m.id; this.others = Math.max(0, (m.players || []).length - 1); } else if (m.t === 'join') this.others++; else this.others = Math.max(0, this.others - 1); } catch (er) {}
+          if (this.onmessage) this.onmessage(e); };
+        w.onclose = e => { clearTimeout(this.qt); this.readyState = 3; if (!this.gone && this.onclose) this.onclose(e); };
+        w.onerror = e => { if (this.onerror) this.onerror(e); };
       }
-      send(d) { if (this.gone) return; if (this.mode === 'ws') { if (this.ws.readyState === 1) this.ws.send(d); } else if (this.room) this.route(d, 1); else if (this.conn && this.conn.open) this.conn.send(d); }
-      close() { if (this.gone) return; this.gone = true; this.readyState = 3; clearTimeout(this.t); try { if (this.ws) { this.ws.onclose = null; this.ws.close(); } } catch (e) {} try { if (this.peer) this.peer.destroy(); } catch (e) {} setTimeout(() => { if (this.onclose) this.onclose({ code: 1000 }); }, 0); }
-      local(m) { const s = typeof m === 'string' ? m : JSON.stringify(m); setTimeout(() => { if (!this.gone && this.onmessage) this.onmessage({ data: s }); }, 0); }
-      fail() { if (this.gone) return; this.gone = true; this.readyState = 3; try { if (this.peer) this.peer.destroy(); } catch (e) {} if (this.onclose) this.onclose({ code: 1006 }); }
-      async direct() { if (this.gone) return; this.mode = 'p2p'; try { await loadPJ(); } catch (e) { return this.fail(); } if (this.gone) return;
-        try { if (typeof toast === 'function') toast('Room server busy: connecting players directly'); } catch (e) {}
-        const hid = 'pbx-' + this.game + '-' + this.code; let p;
-        try { p = this.peer = new window.Peer(hid, { debug: 0 }); } catch (e) { return this.fail(); }
-        p.on('open', () => this.asRoom(p));
-        p.on('error', err => { if (err && err.type === 'unavailable-id') { try { p.destroy(); } catch (e) {} this.asGuest(hid); } else if (!this.readyState || this.readyState === 0) this.fail(); });
-      }
-      // this browser is the room: it is player 1 and the host
-      asRoom(p) { const R = this.room = { next: 2, conns: new Map() }; this.readyState = 1;
-        this.local({ t: 'hello', id: 1, host: 1, players: [{ id: 1, name: this.name }] });
-        p.on('connection', c => { c.on('open', () => {
-          if (R.conns.size + 1 >= MAXP) { try { c.send(JSON.stringify({ t: 'full' })); } catch (e) {} setTimeout(() => c.close(), 300); return; }
-          const id = R.next++, nm = String((c.metadata && c.metadata.n) || 'Player').slice(0, 20); R.conns.set(id, { c, name: nm });
-          c.send(JSON.stringify({ t: 'hello', id, host: 1, players: [{ id: 1, name: this.name }].concat([...R.conns].map(([i, q]) => ({ id: i, name: q.name }))) }));
-          this.cast({ t: 'join', id, name: nm }, id); c.on('data', d => this.route(d, id)); const bye = () => { if (R.conns.delete(id)) this.cast({ t: 'leave', id }); }; c.on('close', bye); c.on('error', bye); }); });
-        p.on('disconnected', () => { try { if (!this.gone) p.reconnect(); } catch (e) {} });
-      }
-      // what the room server does with a message: stamp who sent it, then to one player or to everyone else
-      route(d, from) { let m; try { m = JSON.parse(d); } catch (e) { return; } if (!m || typeof m !== 'object' || ONLY.has(m.t)) return; m.from = from;
-        if (m.to) { if (m.to === 1) this.local(m); else { const q = this.room.conns.get(m.to); if (q) try { q.c.send(JSON.stringify(m)); } catch (e) {} } } else this.cast(m, from); }
-      cast(m, except) { const s = JSON.stringify(m); if (except !== 1) this.local(s); for (const [i, q] of this.room.conns) if (i !== except) try { q.c.send(s); } catch (e) {} }
-      // someone else is the room: connect straight to them
-      asGuest(hid) { if (this.gone) return; let p; try { p = this.peer = new window.Peer('pbx-g-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), { debug: 0 }); } catch (e) { return this.fail(); }
-        p.on('open', () => { const c = this.conn = p.connect(hid, { metadata: { n: this.name }, serialization: 'json' }); c.on('open', () => { this.readyState = 1; }); c.on('data', d => this.local(d)); c.on('close', () => this.fail()); c.on('error', () => this.fail()); });
-        p.on('error', () => this.fail()); }
+      send(d) { if (this.gone || this.ws.readyState !== 1) return; d = String(d);
+        if (d.startsWith('{"t":"mp-') || d.length > 6000) return this.ws.send(d);
+        if (this.me && !this.others) return;   // alone in the room: nobody to tell
+        if (this.qn + d.length > MAXB) this.flush(true); if (!this.q.length) this.q0 = now();
+        this.q.push(d); this.qo.push(Math.round(now() - this.q0)); this.qn += d.length + 8;
+        this.plan(URGENT.test(d) || d.includes('"u":1') ? 0 : REG); }
+      // the budget: refills at two a second, holds at most one and a half
+      refill() { const t = now(); this.tk = Math.min(CAP, this.tk + (t - this.tt) / 1000 * RATE); this.tt = t; }
+      // send no later than wait ms after the first message waiting, and never before the budget allows
+      plan(wait) { this.refill(); const t = now(), due = Math.max(this.q0 + wait, t + Math.max(0, (1 - this.tk) / RATE * 1000));
+        if (this.qt && this.qd <= due) return; clearTimeout(this.qt); this.qd = due; this.qt = setTimeout(() => this.flush(), Math.max(0, due - t)); }
+      flush(force) { clearTimeout(this.qt); this.qt = 0; if (this.gone || this.ws.readyState !== 1 || !this.q.length) return;
+        this.refill(); if (this.tk < 1 && !force) { this.plan(0); return; } this.tk -= 1;
+        const L = this.q, O = this.qo, f = Math.round(now() - this.q0); this.q = []; this.qo = []; this.qn = 0;
+        this.ws.send('{"t":"_b","a":[' + O.map(o => f - o).join(',') + '],"L":[' + L.join(',') + ']}'); }
+      close(c, r) { if (this.gone) return; this.flush(true); this.gone = true; this.readyState = 3; clearTimeout(this.qt); try { this.ws.onclose = null; this.ws.close(c, r); } catch (e) {} setTimeout(() => { if (this.onclose) this.onclose({ code: c || 1000 }); }, 0); }
     }
-    RoomSocket.p2p = 1; RoomSocket.CONNECTING = 0; RoomSocket.OPEN = 1; RoomSocket.CLOSING = 2; RoomSocket.CLOSED = 3; window.WebSocket = RoomSocket;
+    RoomSocket.bundled = 1; RoomSocket.CONNECTING = 0; RoomSocket.OPEN = 1; RoomSocket.CLOSING = 2; RoomSocket.CLOSED = 3; window.WebSocket = RoomSocket;
   })();
   /* ---------- the kit hooks, the start-up, and hooks for the tests ---------- */
   let booted = false, FRZ = false, NOHUD = false;
@@ -3408,7 +3476,7 @@ const GAME = {
   document.addEventListener('keydown', e => { if (e.code === 'Tab' && scr === 'play') e.preventDefault(); }, true);
   GAME.esc = () => { if (wpnOpen) { openWpn(false); return true; } if (spawnOpen) { openSpawn(false); return true; } if (scr === 'play' && G && !G.over) { paused = !paused; if (!paused) lockNow(); return true; } if (scr === 'menu' && panel !== 'home') { panel = 'home'; return true; } return false; };
   GAME.bot = () => {};
-  GAME.test = { startPlace, get PLC() { return PLC; }, get W() { return W; }, setMode: m => { onMode = m; netSetup(); }, myRole: () => myRole(), hsPing: () => hsPing(), hsBlind: () => hsBlind(), get OTH() { return OTH; }, vehThumbs: () => vehThumbs(), vKick: (...a) => vKick(...a), tumble: (...a) => tumble(...a), ramBox: (...a) => ramBox(...a), vmass: v => vmass(v), ramDims: v => ramDims(v), topAt: (a, b, c) => topAt(a, b, c), get SUBn() { return SUB.size; }, armHit: (...a) => armHit(...a), blastK: (v, r) => blastK(v, r), VEH, partHit: (v, x, y, z, a) => partHit(v, x, y, z, a), killVeh: v => killVeh(v), modeTick: dt => modeTick(dt), get LMtg() { return LM.tg; }, ray: (a, b, c, d, e, f, m) => ray(a, b, c, d, e, f, m), eye: () => eye(), get G() { return G; }, get X() { return X; }, get ready() { return ready; }, get scr() { return scr; }, get LM() { return LM; }, ME, IN, SV, WPN, MISSIONS, keys, startGame, hostEdit, simTick, readInput, renderFrame, enterVeh, leaveVeh, endRound, toMenu, worldHash, countTarget, topAt, keyEvent,
+  GAME.test = { ramDims: v => ramDims(v), vBoxes: v => vBoxes(v), get VEHS() { return VEH; }, startPlace, get PLC() { return PLC; }, get W() { return W; }, setMode: m => { onMode = m; netSetup(); }, myRole: () => myRole(), hsPing: () => hsPing(), hsBlind: () => hsBlind(), get OTH() { return OTH; }, vehThumbs: () => vehThumbs(), vKick: (...a) => vKick(...a), tumble: (...a) => tumble(...a), ramBox: (...a) => ramBox(...a), vmass: v => vmass(v), ramDims: v => ramDims(v), topAt: (a, b, c) => topAt(a, b, c), get SUBn() { return SUB.size; }, armHit: (...a) => armHit(...a), blastK: (v, r) => blastK(v, r), VEH, partHit: (v, x, y, z, a) => partHit(v, x, y, z, a), killVeh: v => killVeh(v), modeTick: dt => modeTick(dt), get LMtg() { return LM.tg; }, ray: (a, b, c, d, e, f, m) => ray(a, b, c, d, e, f, m), eye: () => eye(), get G() { return G; }, get X() { return X; }, get ready() { return ready; }, get scr() { return scr; }, get LM() { return LM; }, ME, IN, SV, WPN, MISSIONS, keys, startGame, hostEdit, simTick, readInput, renderFrame, enterVeh, leaveVeh, endRound, toMenu, worldHash, countTarget, topAt, keyEvent,
     get dirty() { return dirty.size; }, get lite() { return LITE; }, setLite: v => { SV.lite = v ? 1 : 0; applyQ(); }, setQ: n => { SV.lite = n; applyQ(); }, qMode: () => qMode(), get pr() { return X.pr; }, unpause: () => { paused = false; }, lobby: () => openLobby(), get map() { return worldMap; }, applyEnv: m => applyEnv(m), reqSpawn: k => reqSpawn(k), openSpawn: v => openSpawn(v), get spawnOpen() { return spawnOpen; }, FX, thumbs: () => vehThumbs(), wthumbs: () => wpnThumbs(), panel: v => { panel = v; }, mode: m => { onMode = m; }, roster: () => roster, submit: e => submit(e), oth: () => OTH, freeze: v => { FRZ = v; }, hud: v => { NOHUD = v === 2 || v === 3 ? v : !v; }, TC, touchDown, touchMove, touchUp, lvl, saveCard, tap: l => { for (const z of zones) if (z.label === l) z.fn(); } };
 })();
 
