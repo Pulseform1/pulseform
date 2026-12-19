@@ -518,7 +518,7 @@
   FX.vehCarve = (v, x, y, z, r) => { if (!X) return 0; vinit(); const m = X.vm.get(v.id); if (!m) return 0; m.g.updateMatrixWorld(true); let tot = 0; const meshes = []; m.g.traverse(o => { if (o.isMesh && o.geometry.userData.vox) meshes.push(o); }); if (m.fly) meshes.push(...[]);
     for (const me of meshes) { const vx = me.geometry.userData.vox, p = me.worldToLocal(X.vt3.set(x, y, z)), s = me.getWorldScale(new THREE.Vector3()).x || 1, rl = r / s, vs = vx.vs;
       if (p.x < vx.x0 - rl || p.y < vx.y0 - rl || p.z < vx.z0 - rl || p.x > vx.x0 + vx.nx * vs + rl || p.y > vx.y0 + vx.ny * vs + rl || p.z > vx.z0 + vx.nz * vs + rl) continue;
-      if (!me.userData.V) { me.userData.V = vx.V.slice(); me.userData.sl = (me.geometry.userData.slabs || []).slice(); } const V = me.userData.V; let n = 0, deb = 0;
+      if (!me.userData.V) { me.userData.V = vx.V.slice(); me.userData.sl = (me.geometry.userData.slabs || []).slice(); if (v.k === 'jet' || v.k === 'heli') hollowV(me, vx, v.k === 'jet' ? (FUSW[v.vt] || 1) * 1.05 : 99); } const V = me.userData.V; let n = 0, deb = 0;
       const i0 = Math.max(0, Math.floor((p.x - rl - vx.x0) / vs)), i1 = Math.min(vx.nx - 1, Math.floor((p.x + rl - vx.x0) / vs)), j0 = Math.max(0, Math.floor((p.y - rl - vx.y0) / vs)), j1 = Math.min(vx.ny - 1, Math.floor((p.y + rl - vx.y0) / vs)), k0 = Math.max(0, Math.floor((p.z - rl - vx.z0) / vs)), k1 = Math.min(vx.nz - 1, Math.floor((p.z + rl - vx.z0) / vs));
       for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const ix = i + vx.nx * (j + vx.ny * k); if (!V[ix]) continue; const cx = vx.x0 + (i + .5) * vs - p.x, cy = vx.y0 + (j + .5) * vs - p.y, cz = vx.z0 + (k + .5) * vs - p.z;
         if (cx * cx + cy * cy + cz * cz > rl * rl * (.6 + Math.random() * .55)) continue; V[ix] = 0; n++;
@@ -585,7 +585,7 @@
   function tearStep() { if (!X.tq || !X.tq.length) return; const [v, part, vel, spin] = X.tq.shift(); const m = X.vm.get(v.id); if (m && m.g.parent) tearNow(v, m, part, vel, spin); }
   function tearNow(v, m, part, vel, spin) {
     const me = m.g.children.find(o => o.isMesh && o.geometry.userData.vox); if (!me) return null; const vx = me.geometry.userData.vox, ab = AIRB[v.vt] || AIRB[v.k] || [1, 3, -3], vs = vx.vs;
-    if (!me.userData.V) { me.userData.V = vx.V.slice(); me.userData.sl = (me.geometry.userData.slabs || []).slice(); } const V = me.userData.V;
+    if (!me.userData.V) { me.userData.V = vx.V.slice(); me.userData.sl = (me.geometry.userData.slabs || []).slice(); if (v.k === 'jet' || v.k === 'heli') hollowV(me, vx, v.k === 'jet' ? (FUSW[v.vt] || 1) * 1.05 : 99); } const V = me.userData.V;
     // the body itself breaks too: 'zf' is its front third, 'zr' its back third
     const zA = ab[2] * .3, zB = ab[1] * .3, inP = (x, z) => part === 'wl' ? x < -ab[0] : part === 'wr' ? x > ab[0] : part === 'tail' ? z > ab[1] : part === 'zf' ? z < zA : part === 'zr' ? z > zB : z < ab[2];
     let i0 = 1e9, i1 = -1, j0 = 1e9, j1 = -1, k0 = 1e9, k1 = -1, n = 0;
@@ -721,6 +721,32 @@
   /* vehicle models are meshed in slices 8 cubes deep (front to back), so a dent only rebuilds the slices it touched;
      the slices are joined into one mesh to keep it one draw */
   const VSL = 8;
+  /* the inside of an aircraft: a model is solid cubes (only the outside is ever drawn), so when one breaks open it would
+     look like a solid chunk. The first time a plane or helicopter is damaged, its insides are emptied, leaving a skin
+     about 15 to 20 cm thick with a floor, ring frames along the body and rows of seats where there is room. Nothing
+     changes until then, so an undamaged aircraft costs nothing extra to draw */
+  // the hollow version of a model is worked out once (ahead of time while loading, see below) and copied in on the first hit
+  function hollowV(me, vx, fw) { if (!vx.Vh) vx.Vh = hollowCore(vx, fw); me.userData.V.set(vx.Vh); const ds = me.userData.ds || (me.userData.ds = new Set()); for (let q = 0; q < Math.ceil(vx.nz / VSL); q++) ds.add(q); (X.vre || (X.vre = new Set())).add(me); }
+  function hollowCore(vx, fw) { const V = vx.V.slice(), nx = vx.nx, ny = vx.ny, nz = vx.nz, vs = vx.vs, N = nx * ny * nz, T = Math.max(1, Math.round(.17 / vs));
+    const D = new Uint8Array(N).fill(255), ix = (i, j, k) => i + nx * (j + ny * k);
+    for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const q = ix(i, j, k); if (!V[q]) { D[q] = 0; continue; }
+      if (i === 0 || j === 0 || k === 0 || i === nx - 1 || j === ny - 1 || k === nz - 1 || !V[q - 1] || !V[q + 1] || !V[q - nx] || !V[q + nx] || !V[q - nx * ny] || !V[q + nx * ny]) D[q] = 1; }
+    // only the body is hollowed: wings stay solid, so their lift is unchanged
+    for (let q = 0; q < N; q++) if (D[q] === 255 && Math.abs(vx.x0 + ((q % nx) + .5) * vs) > fw) D[q] = 1;
+    for (let p = 1; p <= T; p++) for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const q = ix(i, j, k); if (D[q] !== 255) continue; if (D[q - 1] === p || D[q + 1] === p || D[q - nx] === p || D[q + nx] === p || D[q - nx * ny] === p || D[q + nx * ny] === p) D[q] = p + 1; }
+    // colours for the inside, from the model's own palette: its darkest for the floor and frames, the next for seats
+    const lum = c => { if (typeof c !== 'string' || c.endsWith('!')) return 9; const n = parseInt(c.slice(1, 7), 16); return ((n >> 16) * .3 + ((n >> 8) & 255) * .59 + (n & 255) * .11) / 255; };
+    const ord = (vx.pal || []).map((c, i) => [lum(c), i]).filter(p => p[1] > 0 && p[0] < 9).sort((a, b) => a[0] - b[0]), dark = ord.length ? ord[0][1] : 1, mid = ord.length > 1 ? ord[Math.min(ord.length - 1, 1)][1] : dark;
+    const rib = Math.max(3, Math.round(1.1 / vs)), seatW = Math.max(1, Math.round(.45 / vs)), seatP = Math.max(3, Math.round(.85 / vs));
+    for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) { let floor = -1;
+      for (let j = 0; j < ny; j++) { const q = ix(i, j, k); if (D[q] !== 255) continue; if (floor < 0) floor = j;
+        const x = vx.x0 + (i + .5) * vs, edge = D[q - 1] <= T + 1 || D[q + 1] <= T + 1 || D[q + nx] <= T + 1, h = j - floor;
+        if (h === 0) V[q] = dark;
+        else if (k % rib === 0 && edge) V[q] = dark;
+        else if (h >= 1 && h <= seatW && Math.abs(x) > .28 && k % seatP < Math.max(1, seatP - Math.round(.35 / vs))) V[q] = mid;
+        else if (h === seatW + 1 && Math.abs(x) > .28 && k % seatP === 0) V[q] = mid;
+        else V[q] = 0; } }
+    return V; }
   function meshVox(V, nx, ny, nz, vs, x0, y0, z0, pal) { const sl = []; for (let k = 0; k < nz; k += VSL) sl.push(meshVoxArr(V, nx, ny, nz, vs, x0, y0, z0, pal, k, Math.min(nz, k + VSL))); const g = joinSlabs(sl); g.userData.vs = vs; g.userData.slabs = sl; return g; }
   function joinSlabs(sl) { let nv = 0, ni = 0; for (const a of sl) { nv += a.P.length / 3; ni += a.I.length; } const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), C = new Float32Array(nv * 3), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let ov = 0, oi = 0;
     for (const a of sl) { P.set(a.P, ov * 3); N.set(a.N, ov * 3); C.set(a.C, ov * 3); for (let k = 0; k < a.I.length; k++) I[oi + k] = a.I[k] + ov; ov += a.P.length / 3; oi += a.I.length; }
@@ -1264,6 +1290,8 @@
     if ((X.fr = (X.fr || 0) + 1) % 6 === 0) { const far = X.scene.fog.far + 6, p = cam.position; const LR = loadR() + 90; if (!X.parked) X.parked = new Set(); for (const [k, m] of X.chunks) { const b = m.geometry.boundingSphere, d = Math.hypot(b.center.x - p.x, b.center.y - p.y, b.center.z - p.z) - b.radius; m.visible = d < far; if (d > LR) { X.scene.remove(m); m.geometry.dispose(); X.chunks.delete(k); X.parked.add(k); } } }
     // build the vehicle models ahead of time, while the island loads or the menu is up, so the first one spawned never stalls
     if ((X.loadN || !playing) && (X.pre = (X.pre || 0) + 1) % 3 === 0) { const ks = Object.keys(MK2), k = ks.find(n => !VG2[n] && n !== 'sub'); if (k) vg2(k); }
+    // and the hollow insides of the aircraft, one a frame, so the first hit on one never stalls
+    else if ((X.loadN || !playing) && X.pre % 3 === 1) { for (const vt of ['jet', 'ijet', 'bjet', 'heli', 'sheli', 'hheli', 'airliner', 'prop', 'ajet', 'swing']) { const geo = (X.vg && X.vg[vt]) || VG2[vt], vx = geo && geo.userData && geo.userData.vox; if (vx && !vx.Vh) { vx.Vh = hollowCore(vx, VEH[vt].b === 'jet' ? (FUSW[vt] || 1) * 1.05 : 99); break; } } }
     if (!noDraw) { if (!LITE && !X.noPost) postRender(cam); else X.renderer.render(X.scene, cam); }
     // a slow device drops to the smooth look by itself
     // the resolution follows the frame rate: fewer pixels the moment it slows, more again when there is time to spare
