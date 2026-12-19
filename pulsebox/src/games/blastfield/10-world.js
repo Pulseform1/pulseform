@@ -24,7 +24,8 @@
     { n: 'rust', soft: .75, hp: 10, col: '#7a4f35', val: 3 }, { n: 'darkwood', soft: 1.2, hp: 3, col: '#5d4630', val: 1, weak: 1 },
     { n: 'snow', soft: .7, hp: 6, ter: 1, col: '#e6ecf0' }, { n: 'ice', soft: 1.3, hp: 3, col: '#b9dde8', val: 2, weak: 1, glass: 1 }, { n: 'sandstone', soft: .55, hp: 12, ter: 1, col: '#c48a52' }, { n: 'pine', soft: 1.6, hp: 1, col: '#2e5238', val: 0, weak: 1 },
     { n: 'redwood', soft: 1.25, hp: 3, col: '#93402f', val: 1, weak: 1 }, { n: 'log', soft: 1.1, hp: 4, col: '#6b4a2e', val: 1, weak: 1 }, { n: 'snowpack', soft: 1.4, hp: 2, col: '#e9eef2', val: 0, weak: 1 },
-    { n: 'scorched', soft: .6, hp: 8, ter: 1, col: '#3d342c' }];
+    { n: 'scorched', soft: .6, hp: 8, ter: 1, col: '#3d342c' }, { n: 'runway paint', soft: 0, hp: 1e9, ter: 1, col: '#ecebe4' }];
+  const MARK = MAT.length - 1;   // the runway's white paint (as hard as the rock under it)
   const TER = MAT.map(m => !!(m && m.ter));
   let W = null, HM = null, LM = null, worldSeed = 0, worldEdits = 0, worldMap = 'rust';
   const MAPS = { rust: { n: 'Rustbay', d: 'A harbour town on an island' }, frost: { n: 'Frostpine', d: 'A snowy lumber valley and a frozen lake' }, sun: { n: 'Sunstone Quarry', d: 'A desert mine, a canyon and a frontier town' }, forts: { n: 'Twin Forts', d: 'Two forts across a river: the Base Battle map' }, air: { n: 'Airstrip Island', d: 'A long runway, and an oil rig far out at sea: made for dogfights' } };
@@ -252,7 +253,30 @@
     for (let u = -LEN / 2 - 2; u <= LEN / 2 + 2; u++) for (let v = -HW - 2; v <= HW + 2; v++) { const x = ax ? cx + v : cx + u, z = ax ? cz + u : cz + v, edge = Math.abs(u) > LEN / 2 || Math.abs(v) > HW;
       const hh = edge ? Math.max(h - 1, Math.min(h, HM[x + z * NX])) : h; for (let y = 1; y < NY; y++) { const i = x + NX * (z + NZ * y), m = W[i]; if (y < hh - 1) { if (!m) W[i] = 16; } else if (y === hh - 1) W[i] = edge ? (TER[m] ? m : 3) : 1; else if (y < hh + 16 && (!m || TER[m] || m === LEAF)) W[i] = 0; } HM[x + z * NX] = hh; }
     (LM.runways || (LM.runways = [])).push([cx * BS, h * BS, cz * BS, ax]); }
-  function genWorld(seed, map) { genWorld0(seed, map); { const sp = worldMap === 'forts' && LM.fort.A ? [LM.fort.A, LM.fort.B] : worldMap === 'air' ? [] : [LM.spawn]; for (const p of sp) if (p) addRunway(p[0], p[2]); for (const pd of LM.pads) pd.y = topAt(pd.x, pd.z, 60); LM.spawn[1] = topAt(LM.spawn[0], LM.spawn[2], 60); }
+  /* Rustbay's airstrip: a long, wide runway on new land built out from the coast nearest the spawn, over open water,
+     so it adds to the island instead of taking a part of it. 160 m long and 36 m wide (the airliner's wings fit with
+     room to spare), rock all the way down so it cannot be blown up, with painted edges, a dashed centre line and
+     threshold bars. A short piece reaches back onto the shore and is levelled so you can drive or taxi onto it */
+  function addAirstrip(wx, wz) { const sx = Math.round(wx / BS), sz = Math.round(wz / BS), LEN = 260, HW = 30, SH = 6, IN = 14; let best = null;
+    for (let a = 0; a < 32; a++) { const an = a / 32 * TAU, dx = Math.cos(an), dz = Math.sin(an);
+      // walk out from the spawn to the first open water in this direction
+      let r = 10; for (; r < 420; r += 2) { const x = Math.round(sx + dx * r), z = Math.round(sz + dz * r); if (x < 8 || z < 8 || x >= NX - 8 || z >= NZ - 8) { r = 1e9; break; } if (HM[x + z * NX] <= SEAL) break; } if (r > 400) continue;
+      for (const ax of [0, 1]) { const ux = ax ? 0 : Math.sign(dx) || 1, uz = ax ? Math.sign(dz) || 1 : 0; if ((ax ? Math.abs(dz) : Math.abs(dx)) < .5) continue;
+        const ox = Math.round(sx + dx * r) - ux * IN, oz = Math.round(sz + dz * r) - uz * IN; let ok = true, land = [], wet = 0, dry = 0, bl = 0;
+        // mostly open water past the shore (a little curving coastline under it is fine), and nothing built in the way: no buildings, docks or bridges
+        for (let u = 0; u <= LEN && ok; u += 2) for (let v = -HW - SH; v <= HW + SH && ok; v += 3) { const x = ox + ux * u + (ax ? v : 0), z = oz + uz * u + (ax ? 0 : v); if (x < 6 || z < 6 || x >= NX - 6 || z >= NZ - 6) { ok = false; break; }
+          const h = HM[x + z * NX]; if (u <= IN) land.push(h); else if (h <= SEAL) wet++; else dry++;
+          for (let y = Math.max(1, SEAL - 1); y < Math.min(NY, h + 22); y++) { const m = W[x + NX * (z + NZ * y)]; if (m && !TER[m] && m !== LEAF) { bl++; break; } } }
+        if (!ok || bl > 6 || dry > (wet + dry) * .06) continue; land.sort((p, q) => p - q); const h = cl(land[land.length >> 1] || SEAL + 3, SEAL + 3, SEAL + 9), c = r * .2 + bl * 4 + dry * .5;
+        if (!best || c < best.c) best = { c, ox, oz, ux, uz, ax, h }; } }
+    if (!best) return; const { ox, oz, ux, uz, ax, h } = best;
+    for (let u = -4; u <= LEN; u++) for (let v = -HW - SH; v <= HW + SH; v++) { const x = ox + ux * u + (ax ? v : 0), z = oz + uz * u + (ax ? 0 : v), av = Math.abs(v), edgeEnd = u < 0;
+      // the paint: edge lines, a dashed centre line, threshold bars at each end
+      const paint = av <= HW && (Math.abs(av - (HW - 2)) <= .5 || (av <= 1 && u > 30 && u < LEN - 30 && Math.floor(u / 12) % 2 === 0) || ((u > 6 && u < 22) || (u > LEN - 22 && u < LEN - 6)) && av < HW - 5 && Math.floor((av + 1) / 3) % 2 === 0);
+      const hh = edgeEnd ? Math.max(h - 1, Math.min(h, HM[x + z * NX])) : h;
+      for (let y = 1; y < NY; y++) { const i = x + NX * (z + NZ * y), m = W[i]; if (y < hh - 1) W[i] = 1; else if (y === hh - 1) W[i] = av > HW ? 1 : paint ? MARK : 1; else if (y < hh + 22 && (!m || TER[m] || m === LEAF)) W[i] = 0; } HM[x + z * NX] = hh; }
+    const cxv = ox + ux * LEN / 2, czv = oz + uz * LEN / 2; (LM.runways || (LM.runways = [])).push([cxv * BS, h * BS, czv * BS, ax]); LM.strip = [cxv * BS, h * BS, czv * BS, ax, LEN * BS, (HW * 2) * BS]; }
+  function genWorld(seed, map) { genWorld0(seed, map); if (worldMap === 'rust' && LM.spawn) addAirstrip(LM.spawn[0], LM.spawn[2]); { const sp = worldMap === 'forts' && LM.fort.A ? [LM.fort.A, LM.fort.B] : worldMap === 'air' ? [] : [LM.spawn]; for (const p of sp) if (p) addRunway(p[0], p[2]); for (const pd of LM.pads) pd.y = topAt(pd.x, pd.z, 60); LM.spawn[1] = topAt(LM.spawn[0], LM.spawn[2], 60); }
     if (!GD) GD = new Uint8Array(NXZ);
     for (let c = 0; c < NXZ; c++) { let y = 0; while (y < NY && TER[W[c + NXZ * y]]) y++; GD[c] = Math.max(1, y - GDEEP); } }
   function genWorld0(seed, map) {
