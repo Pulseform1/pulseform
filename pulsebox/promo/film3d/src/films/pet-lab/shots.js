@@ -285,10 +285,10 @@ export async function makeShots(renderer, tl) {
     // 12. But he had a better idea. (over the drips, close on the kid: a light bulb)
     idea(lt, sh) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D));
-      aim(cam, KID.clone().add(V(lerp(-0.9, -0.7, k), lerp(3.7, 3.6, k), lerp(4.8, 4.3, k))), KID.clone().add(V(-0.3, 2.35, 0)), 40);
+      aim(cam, KID.clone().add(V(lerp(-0.9, -0.7, k), lerp(3.7, 3.6, k), lerp(4.8, 4.3, k))), KID.clone().add(V(-0.1, 2.35, 0)), 40);
       const st = boardAt(FULL, [], lt); drawBoard(st, lt, cam, { expr: () => "joy" });
       G.focus(KID, 8); const bi = wordAt(sh, "s10", /^better/i, 0.4);
-      heroBack(lt, { expr: lt > bi ? "smug" : "determined", armR: lt > bi ? [1.95, -0.55] : [0.4, 0.1], nod: -0.05, look: [0.2, -0.3] });
+      heroBack(lt, { expr: lt > bi ? "smug" : "determined", armR: lt > bi ? [2.95, 0.15] : [0.4, 0.1], nod: -0.05, look: [0.2, -0.3] });
       kit.bulb(hero.headTop().add(V(-0.5, 0.42, 0)), (lt - bi + 0.1) / 0.5);
       hud(468, 4);
       return R0({ capY: H * 0.8, post: kit.dofTo(hero.headC(), 0.0005, 0.006) });
@@ -362,7 +362,7 @@ export async function makeShots(renderer, tl) {
       G.focus(V(-2, 0, 0), 12);
       pals.forEach((c, i) => c.pose({ pos: PALP[i], face: [0.45, 0.6][i], t: lt, expr: "shock", look: [0.6, -0.3], armL: i ? [1.2, 0.3] : [2.7, 0.6], armR: i ? [1.2, -0.3] : [2.7, 0.6], jump: i === 0 ? Math.abs(Math.sin(lt * 9)) * 0.1 : 0 }));
       hero.pose({ pos: KIDR, face: -0.45, t: lt, armL: [1.4, -0.9], armR: [1.4, -0.9], expr: "smug" });
-      bubble(pals[0], "HOW?!", (lt - 0.1) / 0.4, 60, -150, 60); bubble(pals[1], "no way", (lt - 0.5) / 0.4, -120, -130);
+      bubble(pals[0], "HOW?!", (lt - 0.1) / 0.4, -40, -300, 60); bubble(pals[1], "no way", (lt - 0.5) / 0.4, -40, -115);
       hud(1840, 5);
       return R0({ capY: H * 0.8 });
     },
@@ -389,12 +389,12 @@ export async function makeShots(renderer, tl) {
     end(lt, sh) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)), bg = wordAt(sh, "s18", /^bigger/i, 0.6);
       aim(cam, V(lerp(0.5, 0.3, k), lerp(7.0, 9.4, k), lerp(12.5, 17.0, k)), V(0, lerp(1.0, 0.4, k), lerp(-2.4, 0.2, k)), 48);
-      const pops = {}; for (let r = 3; r < 6; r++) pops[r] = lt - bg + 0.2 - (r - 3) * 0.3; G.setRows(6, pops); G.front.position.z = 4.8;
+      const pops = {}; for (let r = 3; r < 6; r++) pops[r] = lt - bg + 0.2 - (r - 3) * 0.3; G.setRows(6, pops); G.front.position.z = 4.8 * eo((lt - bg + 0.3) / 0.7);   // the bigger deck pushes the flower beds forward
       const st = boardAt(FINAL, [], lt); drawBoard(st, lt, cam, { big: bigOf, expr: (i, it) => (it.f === "pup" ? "joy" : "happy") });
       G.focus(V(0, 0, 1.5), 16);
       hero.pose({ pos: KIDR, face: -0.3, t: lt, armL: [0.3, 0.1], armR: [0.3, 0.1], expr: "shock", look: [0, 0.4] });
       pals.forEach((c, i) => c.pose({ pos: PALP[i], face: [0.3, 0.45][i], t: lt, expr: "laugh", armL: [0.6, 0.1], armR: [0.6, 0.1], bob: Math.abs(Math.sin(lt * 9 + i)) * 0.08 }));
-      bubble(pals[1], "that's 512 Embys lol", (lt - 0.1) / 0.4, -60, -150); bubble(hero, "...512?!", (lt - 0.9) / 0.4, 120, -120);
+      bubble(pals[1], "that's 512 Embys", (lt - 0.1) / 0.4, -200, -200, 42); bubble(hero, "...512?!", (lt - 0.9) / 0.4, 120, -120);
       hud(1840, 5);
       return R0({ capY: H * 0.8 });
     },
@@ -410,7 +410,9 @@ export async function makeShots(renderer, tl) {
       G.framesOff(); G.setRows(3); G.front.visible = true; G.front.position.z = 0; G.cubeP.clear(); retro(); const r = f(lt, sh, t); G.cubeP.done();
       fill.position.copy(G.camera.position); G.camera.getWorldDirection(_fd); fill.target.position.copy(G.camera.position).addScaledVector(_fd, 10); fill.target.updateMatrixWorld(); return r; }; }
   const r0 = kit.makeRoute(SH, { cta: { at: (a, b, wt) => ({ freeText: "HATCH. MERGE. EVOLVE.", chips: [["MERGE MONSTERS", "#7dff6a"]], tFree: a.t + 0.05, genres: [wt(a, /^monsters/i)], t18: wt(a, /^free/i), tPc: b.t + b.edur - 0.5 }) } });
-  const route = (sh, lt, t) => { const r = r0(sh, lt, t); if (r.state) Object.assign(r.state, { capMax: 3, capLower: false, capHot: false, capSize: 100 }); return r; };
+  // hold the last story shot for a moment into the end card's slot, so the last caption is fully gone before the card
+  const HOLD = 0.45, endSh = tl.shots.find((x) => x.id === "end");
+  const route = (sh, lt, t) => { if (sh.id === "cta" && lt < HOLD && endSh) return route(endSh, t - endSh.t0, t); const r = r0(sh, lt, t); if (r.state) Object.assign(r.state, { capMax: 3, capLower: false, capHot: false, capSize: 100 }); return r; };
   route.sets = r0.sets; route.xfade = (sh) => XF[sh.id] || 0;
   return route;
 }

@@ -1,8 +1,8 @@
 // PETYARD: the low-poly backyard of PET LAB (early-2000s console style: faceted props, small Nearest textures, coloured haze). Merge Monsters calls its board a backyard
 // (merge-monsters.html line 772, the "Big Backyard" trophy for unlocking every board space), so here the board IS the
 // backyard: a raised wooden deck with 5 x 3 studded grass pads (START_CELLS 15, COLS 5, line 700), and three more rows
-// that can pop in at the front (up to MAX_CELLS 30). Around it: a bright sky with blocky clouds, a grass baseplate, the
-// kid's blocky house, a picket fence, blocky trees and hedges, flower beds, a doghouse and a mailbox. Each pad has a
+// that can pop in at the front (up to MAX_CELLS 30). Around it: a bright sky with faceted clouds, gently faceted grass, the
+// kid's house, a picket fence, low-poly trees and hedges, flower beds, a doghouse and a mailbox. Each pad has a
 // glowing frame (yellow: merge target, as the game highlights twins while you drag; red: no room). Cube particles
 // (instanced, coloured) for merge bursts and egg shells are shared pieces the film fills each frame.
 import * as THREE from "three";

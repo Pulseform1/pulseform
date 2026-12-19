@@ -80,8 +80,8 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
     for (let i = 0; i < 5; i++) tone(ctx, sfx, { t: gs - 0.1 + i * 0.12, dur: 0.3, freq: mtof(84 + i * 2), type: "triangle", gain: 0.05, release: 0.25 });
     [67, 66, 65, 64].forEach((m, i) => tone(ctx, music, { t: fv + 0.1 + i * 0.16, dur: 0.18, freq: mtof(m - 12), type: "sawtooth", gain: 0.04, cutoff: 1300, release: 0.1 })); }
   // ===== end: pops for the new rows, the theme light; the chat laughs (blips)
-  { const s = S("end"), bg = wb("s18", /^bigger/i, 0.6); band(s.t0, s.t1, 0.9); for (let r = 0; r < 3; r++) { const t = bg - 0.2 + r * 0.3; tone(ctx, sfx, { t, dur: 0.25, freq: 300, glideTo: 900, type: "sine", gain: 0.08, release: 0.15 }); } blip(s.t0 + 0.1, 1100); blip(s.t0 + 0.9, 760); }
+  { const s = S("end"), bg = wb("s18", /^bigger/i, 0.6); band(s.t0, s.t1 + 0.45, 0.9); for (let r = 0; r < 3; r++) { const t = bg - 0.2 + r * 0.3; tone(ctx, sfx, { t, dur: 0.25, freq: 300, glideTo: 900, type: "sine", gain: 0.08, release: 0.15 }); } blip(s.t0 + 0.1, 1100); blip(s.t0 + 0.9, 760); }
   // ===== end card
-  { const s = S("cta"); band(s.t0, dur - 0.4, 0.85); stab(s.t0 + 0.05, 1); }
+  { const s = S("cta"); band(s.t0 + 0.45, dur - 0.4, 0.85); stab(s.t0 + 0.5, 1); }   // (the story shot holds 0.45 s into this slot)
   music.gain.setTargetAtTime(0, dur - 0.4, 0.1);
 }
