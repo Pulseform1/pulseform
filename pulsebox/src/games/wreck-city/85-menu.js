@@ -30,15 +30,50 @@
 #wcWheel .u-head{width:100%}
 .ww-body{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2vh,16px);padding:6px 0}
 .ww-sub{font:700 var(--u-f2)/1.35 var(--u-fb);color:var(--u-sub);text-align:center}
-.ww-stage{position:relative;width:min(52vh,82vw,400px);aspect-ratio:1;margin-top:16px}
-.ww-wheel{width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 6px var(--u-ink),0 0 0 12px var(--u-gold2),0 0 0 15px var(--u-ink),0 10px 0 12px rgba(0,0,0,.35);transition:transform 5.2s cubic-bezier(.12,.7,.08,1)}
+#wcWheel{background:radial-gradient(ellipse at 50% 42%,#4a0a10 0%,#1d0507 55%,#070203 100%)!important;overflow:hidden}
+#wcWheel:before{content:'';position:absolute;left:50%;top:42%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;background:repeating-conic-gradient(rgba(255,70,50,.07) 0 6deg,transparent 6deg 18deg);animation:wwRay 40s linear infinite;pointer-events:none;-webkit-mask:radial-gradient(circle,#000 8%,transparent 46%);mask:radial-gradient(circle,#000 8%,transparent 46%)}
+#wcWheel:after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(0,0,0,.65) 100%)}
+#wcWheel .u-in{position:relative;z-index:1}
+.ww-emb{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.ww-emb i{position:absolute;bottom:-12px;width:4px;height:4px;border-radius:50%;background:#ff7a3a;box-shadow:0 0 6px 2px rgba(255,90,40,.7);opacity:0;animation:wwEmb linear infinite}
+@keyframes wwEmb{0%{transform:translate(0,0) scale(1);opacity:0}10%{opacity:.9}100%{transform:translate(var(--dx),-105vh) scale(.3);opacity:0}}
+.ww-stage{position:relative;width:min(46vh,74vw,370px);aspect-ratio:1;margin:clamp(22px,4vh,34px) 0 6px}
+.ww-frame{position:absolute;inset:-9%;z-index:0;pointer-events:none;filter:drop-shadow(0 12px 18px rgba(0,0,0,.7))}
+.ww-frame svg{width:100%;height:100%;display:block}
+.ww-frame .b{animation:wwBulb .9s steps(1) infinite}.ww-frame .b.o{animation-delay:-.45s}
+@keyframes wwBulb{0%{fill:#fff6c8;filter:url(#wwFG)}50%{fill:#7a3a10;filter:none}}
+.ww-stage.spin .ww-frame .b{animation-duration:.18s}.ww-stage.spin .ww-frame .b.o{animation-delay:-.09s}
+.ww-stage.won .ww-frame .b{animation:wwBulbW .5s steps(1) infinite}@keyframes wwBulbW{0%{fill:#fff;filter:url(#wwFG)}50%{fill:#ffd23f;filter:url(#wwFG)}}
+.ww-stage.dead .ww-frame .b{animation:none;fill:#3a0808}
+.ww-wheel{position:absolute;inset:0;border-radius:50%;z-index:1;box-shadow:0 0 0 3px #14161c,0 0 30px 6px rgba(255,40,30,.35);transition:transform 5.2s cubic-bezier(.12,.7,.08,1);will-change:transform}
 .ww-wheel svg{width:100%;height:100%;display:block}
-.ww-pin{position:absolute;left:50%;top:-24px;width:42px;margin-left:-21px;z-index:2;filter:drop-shadow(0 4px 0 rgba(0,0,0,.5))}
-.ww-hub{position:absolute;left:50%;top:50%;width:22%;margin:-11% 0 0 -11%;aspect-ratio:1;border-radius:50%;background:#efe6cc;border:5px solid var(--u-ink);display:grid;place-items:center;z-index:2}
-.ww-hub svg{width:70%}
+.ww-gloss{position:absolute;inset:0;border-radius:50%;z-index:2;pointer-events:none;background:radial-gradient(ellipse 70% 55% at 32% 22%,rgba(255,255,255,.22),transparent 60%),radial-gradient(circle at 50% 50%,transparent 62%,rgba(0,0,0,.35) 100%)}
+.ww-hit{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0}
+.ww-hit svg{width:100%;height:100%;display:block}
+.ww-stage.won .ww-hit{animation:wwHit 1s ease-in-out 3}@keyframes wwHit{50%{opacity:1}}
+.ww-pin{position:absolute;left:50%;top:-13%;width:15%;margin-left:-7.5%;z-index:4;transform-origin:50% 22%;filter:drop-shadow(0 5px 0 rgba(0,0,0,.55)) drop-shadow(0 0 8px rgba(255,60,40,.5))}
+.ww-pin svg{width:100%;display:block}
+.ww-hub{position:absolute;left:50%;top:50%;width:26%;margin:-13% 0 0 -13%;aspect-ratio:1;border-radius:50%;z-index:3;background:radial-gradient(circle at 38% 32%,#5a5f6a,#1e2128 70%);border:4px solid #14161c;box-shadow:0 0 0 3px #c9a227,0 0 0 6px #14161c,0 6px 14px rgba(0,0,0,.6),inset 0 -6px 10px rgba(0,0,0,.5);display:grid;place-items:center}
+.ww-hub svg{width:74%;overflow:visible}
+.ww-hub .eye{fill:#ff2a2a;animation:wwEye 1.6s ease-in-out infinite;filter:url(#wwHG)}@keyframes wwEye{50%{fill:#7a0000}}
+.ww-stage.spin .ww-hub .eye{animation-duration:.25s}
+.ww-burst{position:absolute;left:50%;top:50%;width:0;height:0;z-index:5;pointer-events:none}
+.ww-burst i{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:2px;animation:wwBurst 1.3s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes wwBurst{0%{transform:translate(0,0) rotate(0) scale(.4);opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(1);opacity:0}}
+.ww-stage.shake{animation:wwShake .55s}@keyframes wwShake{10%,50%,90%{transform:translate(-7px,3px)}30%,70%{transform:translate(7px,-3px)}}
+.ww-side{display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.4vh,12px);width:100%}
+body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
 .ww-res{min-height:1.3em;text-align:center;font:400 clamp(18px,3.4vh,26px)/1.2 var(--u-fh);color:var(--u-gold);-webkit-text-stroke:4px var(--u-ink);paint-order:stroke fill}
 .ww-res.pop{animation:uReveal .5s cubic-bezier(.3,1.8,.5,1)}
 .ww-res.gold{color:#fff3a6;text-shadow:0 0 12px #ffd23f}
+.ww-res.dead{color:#ff3b3b;text-shadow:0 0 14px rgba(255,0,0,.6)}
+#wcWheel .ww-spin{min-width:min(300px,78vw);font-size:clamp(22px,3.6vh,30px);letter-spacing:2px;background:linear-gradient(#ff4a3d,#b3121c);color:#fff;-webkit-text-stroke:3px #14161c;paint-order:stroke fill;box-shadow:0 0 0 3px #14161c,0 6px 0 #5a0710,0 0 22px 4px rgba(255,50,40,.45),inset 0 3px 0 rgba(255,255,255,.35)}
+#wcWheel .ww-spin:not(:disabled){animation:wwPulse 1.4s ease-in-out infinite}@keyframes wwPulse{50%{transform:scale(1.05);box-shadow:0 0 0 3px #14161c,0 6px 0 #5a0710,0 0 34px 10px rgba(255,60,40,.6),inset 0 3px 0 rgba(255,255,255,.35)}}
+#wcWheel .ww-spin:disabled{background:linear-gradient(#4a4d55,#2a2c32);color:#c9ccd3;font-size:clamp(15px,2.4vh,19px);-webkit-text-stroke:0;box-shadow:0 0 0 3px #14161c,0 5px 0 #111}
+.ww-odds{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:min(420px,92vw)}
+.ww-odds span{display:flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;background:rgba(0,0,0,.45);border:2px solid #14161c;font:700 12px/1.2 var(--u-fb);color:#e9dcc8}
+.ww-odds b{width:10px;height:10px;border-radius:3px;border:1.5px solid #14161c}
+@media (prefers-reduced-motion:reduce){#wcWheel:before,.ww-emb i,.ww-frame .b,#wcWheel .ww-spin{animation:none!important}}
 .ww-prize{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:rgba(8,9,12,.72);animation:wwPf .25s ease-out}@keyframes wwPf{from{opacity:0}}
 .ww-pc{position:relative;width:min(380px,88vw);padding:16px 16px 14px;border:4px solid var(--u-ink);border-radius:var(--u-r3);background:radial-gradient(circle at 50% 38%,#5a1fa0,#24113f 70%);box-shadow:0 0 0 3px #ffd23f,0 0 34px 6px rgba(255,210,63,.45),var(--u-sh2);text-align:center;animation:uReveal .55s cubic-bezier(.3,1.8,.5,1)}
 .ww-pc.g{background:radial-gradient(circle at 50% 38%,#ffe98a,#b8860b 75%)}
@@ -371,32 +406,64 @@
   let wheelEl = null, wheelRot = 0, spinning = false, wheelMeta = false;
   function wheelBadge() { if (S && $id('wcTiles') && $id('sTitle') && !$id('sTitle').hidden) menuStats(); }
   setInterval(wheelBadge, 30000);
+  // the wheel face (it turns): shaded slices, an icon and a label per slice, gold dividers with rivets, the golden sliver
+  const wwMix = (a, b, k) => { const p = h => [1, 3, 5].map(o => parseInt(h.slice(o, o + 2), 16)), x = p(a), y = p(b); return '#' + x.map((v, n) => Math.round(v + (y[n] - v) * k).toString(16).padStart(2, '0')).join(''); };
+  const WWIC = {   // slice icons, drawn around (0,0), pointing out from the hub
+    cash: `<g stroke="#14161c" stroke-width="1.6"><rect x="-9" y="-5" width="18" height="10" rx="1.5" fill="#5fbf4a"/><circle r="2.8" fill="#2f7a2a"/><ellipse cx="6" cy="6" rx="6" ry="2.4" fill="#ffd23f"/><ellipse cx="6" cy="3.6" rx="6" ry="2.4" fill="#ffe58a"/></g>`,
+    jack: `<g stroke="#14161c" stroke-width="1.6" stroke-linejoin="round"><path d="M-10 5 L-11 -6 L-5 -1 L0 -9 L5 -1 L11 -6 L10 5Z" fill="#fff3a6"/><rect x="-10" y="5" width="20" height="4" rx="1" fill="#ff9a2a"/><circle cx="0" cy="-1" r="1.8" fill="#d8402e"/></g>`,
+    item: `<g stroke="#14161c" stroke-width="1.6"><circle r="9" fill="#efe6cc"/><circle r="6" fill="#d8402e"/><circle r="3" fill="#efe6cc"/><circle r="1.2" fill="#14161c" stroke="none"/></g>`,
+    gun: `<g stroke="#14161c" stroke-width="1.5" stroke-linejoin="round"><path d="M-12 -4 H9 V-1 H12 V2 H-3 L-5 8 H-10 L-8 2 H-12Z" fill="#c9b8ff"/><rect x="-7" y="-6.5" width="9" height="2.5" fill="#8a5cd1"/></g>`,
+  };
   function wheelSVG() {
-    const R0 = 100, out = [`<defs><linearGradient id="wwRb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a6"/><stop offset=".35" stop-color="#ffd23f"/><stop offset=".7" stop-color="#ff9a2a"/><stop offset="1" stop-color="#b06bff"/></linearGradient><filter id="wwGl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`], top = [];
+    const R0 = 100, defs = [`<filter id="wwGl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><linearGradient id="wwRb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a6"/><stop offset=".35" stop-color="#ffd23f"/><stop offset=".7" stop-color="#ff9a2a"/><stop offset="1" stop-color="#b06bff"/></linearGradient>`], out = [], top = [], lines = [];
     WHEEL.forEach((q, i) => {
       const [cd, hw] = WSPAN[i], a0 = (cd - hw - 90) * Math.PI / 180, a1 = (cd + hw - 90) * Math.PI / 180, x0 = 100 + Math.cos(a0) * R0, y0 = 100 + Math.sin(a0) * R0, x1 = 100 + Math.cos(a1) * R0, y1 = 100 + Math.sin(a1) * R0;
       const d = `M100 100 L${x0.toFixed(2)} ${y0.toFixed(2)} A${R0} ${R0} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z`;
+      lines.push(`<line x1="100" y1="100" x2="${x0.toFixed(2)}" y2="${y0.toFixed(2)}" stroke="#14161c" stroke-width="3"/><line x1="100" y1="100" x2="${x0.toFixed(2)}" y2="${y0.toFixed(2)}" stroke="#c9a227" stroke-width="1.1"/><circle cx="${(100 + Math.cos(a0) * 88).toFixed(2)}" cy="${(100 + Math.sin(a0) * 88).toFixed(2)}" r="2" fill="#ffe58a" stroke="#14161c" stroke-width="1"/>`);
       if (q.k === 'wgun') {   // the golden sliver: drawn last so its glow sits over its neighbours, with a star at the rim
-        top.push(`<path class="ww-gold" d="${d}" fill="url(#wwRb)" stroke="#14161c" stroke-width="1.6" filter="url(#wwGl)"/><g transform="translate(100 100) rotate(${cd.toFixed(2)})"><path d="M0 -89 L2.6 -83.6 L8.4 -83 L4 -79 L5.2 -73.2 L0 -76.2 L-5.2 -73.2 L-4 -79 L-8.4 -83 L-2.6 -83.6Z" fill="#fff" stroke="#14161c" stroke-width="1.4"/><circle cx="0" cy="-60" r="2.2" fill="#14161c"/><circle cx="0" cy="-48" r="1.6" fill="#14161c"/></g>`);
+        top.push(`<path d="${d}" fill="url(#wwRb)" stroke="#14161c" stroke-width="1.6" filter="url(#wwGl)"/><g transform="translate(100 100) rotate(${cd.toFixed(2)})"><path d="M0 -89 L2.6 -83.6 L8.4 -83 L4 -79 L5.2 -73.2 L0 -76.2 L-5.2 -73.2 L-4 -79 L-8.4 -83 L-2.6 -83.6Z" fill="#fff" stroke="#14161c" stroke-width="1.4"/><circle cx="0" cy="-60" r="2.2" fill="#14161c"/><circle cx="0" cy="-48" r="1.6" fill="#14161c"/></g>`);
         return;
       }
-      out.push(`<path d="${d}" fill="${q.c}" stroke="#14161c" stroke-width="2"/>`);
-      const am = cd;
-      const label = q.k === 'death' ? `<g transform="translate(-9 -84) scale(.45)">${SKULL.replace(/<\/?svg[^>]*>/g, '')}</g>` : `<text x="0" y="-62" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="${q.t.length > 7 ? 10 : 12.5}" fill="${q.k === 'cash' && q.v >= 10000 ? '#14161c' : '#fff'}" stroke="#14161c" stroke-width="${q.v >= 10000 ? 0 : 2.6}" paint-order="stroke">${q.t}</text>`;
-      out.push(`<g transform="translate(100 100) rotate(${am})">${label}${q.k === 'death' ? '<text x="0" y="-48" text-anchor="middle" font-family="Lilita One,sans-serif" font-size="10" fill="#ff3b3b" stroke="#14161c" stroke-width="2.4" paint-order="stroke">DEATH</text>' : ''}</g>`);
+      const c = q.c, hi = q.k === 'death' ? '#2a2a33' : wwMix(c, '#ffffff', .28), lo = wwMix(c, '#000000', .55);
+      defs.push(`<radialGradient id="wwS${i}" gradientUnits="userSpaceOnUse" cx="100" cy="100" r="100"><stop offset=".18" stop-color="${lo}"/><stop offset=".72" stop-color="${c}"/><stop offset=".93" stop-color="${hi}"/><stop offset="1" stop-color="${lo}"/></radialGradient>`);
+      out.push(`<path d="${d}" fill="url(#wwS${i})"/>`);
+      const big = q.k === 'cash' && q.v >= 10000, ic = q.k === 'death' ? '' : WWIC[big ? 'jack' : q.k] || '';
+      const label = q.k === 'death'
+        ? `<g transform="translate(-11 -86) scale(.55)">${SKULL.replace(/<\/?svg[^>]*>/g, '')}</g><text x="0" y="-50" text-anchor="middle" font-family="Lilita One,sans-serif" font-size="11" fill="#ff3b3b" stroke="#14161c" stroke-width="2.6" paint-order="stroke" filter="url(#wwGl)">DEATH</text>`
+        : `<text x="0" y="-70" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="${q.t.length > 7 ? 10.5 : 13}" fill="${big ? '#fff3a6' : '#fff'}" stroke="#14161c" stroke-width="3" paint-order="stroke">${q.t}</text><g transform="translate(0 -50)">${ic}</g>`;
+      out.push(`<g transform="translate(100 100) rotate(${cd.toFixed(2)})">${label}</g>`);
     });
-    out.push(...top);
-    for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; out.push(`<circle cx="${(100 + Math.cos(a) * 94).toFixed(1)}" cy="${(100 + Math.sin(a) * 94).toFixed(1)}" r="2.2" fill="${i % 2 ? '#ffc531' : '#fff6c8'}"/>`); }
-    return `<svg viewBox="0 0 200 200">${out.join('')}</svg>`;
+    out.push(...lines, ...top);
+    out.push(`<circle cx="100" cy="100" r="98.5" fill="none" stroke="#14161c" stroke-width="3"/><circle cx="100" cy="100" r="34" fill="none" stroke="#c9a227" stroke-width="1.5" stroke-dasharray="3 3"/>`);
+    return `<svg viewBox="0 0 200 200"><defs>${defs.join('')}</defs>${out.join('')}</svg>`;
   }
-  const PIN = `<svg viewBox="0 0 44 60"><path d="M22 58 L6 18 a16 16 0 1 1 32 0z" fill="#efe6cc" stroke="#14161c" stroke-width="4" stroke-linejoin="round"/><circle cx="22" cy="16" r="6" fill="#c4161e" stroke="#14161c" stroke-width="3"/></svg>`;
+  // the frame that stays still: an iron ring with chasing bulbs, spikes and bolts
+  function wheelFrame() {
+    const o = [`<defs><filter id="wwFG" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><linearGradient id="wwIr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b707c"/><stop offset=".5" stop-color="#2c2f37"/><stop offset="1" stop-color="#16181d"/></linearGradient><linearGradient id="wwGd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe58a"/><stop offset=".5" stop-color="#c9a227"/><stop offset="1" stop-color="#7a5a10"/></linearGradient></defs>`];
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * 360 + 15; o.push(`<g transform="rotate(${a} 120 120)"><path d="M114 9 L120 -3 L126 9Z" fill="#9aa0ab" stroke="#14161c" stroke-width="2" stroke-linejoin="round"/></g>`); }
+    o.push(`<circle cx="120" cy="120" r="110" fill="url(#wwIr)" stroke="#14161c" stroke-width="4"/><circle cx="120" cy="120" r="102" fill="none" stroke="url(#wwGd)" stroke-width="5"/><circle cx="120" cy="120" r="99" fill="#14161c"/>`);
+    for (let i = 0; i < 28; i++) { const a = i / 28 * TAU - Math.PI / 2, x = 120 + Math.cos(a) * 106, y = 120 + Math.sin(a) * 106; o.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.4" fill="#14161c"/><circle class="b${i % 2 ? ' o' : ''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.4"/>`); }
+    return `<svg viewBox="0 0 240 240">${o.join('')}</svg>`;
+  }
+  // the winning-slice glow at the pin (static: the picked slice always stops at the top)
+  const WWHIT = `<svg viewBox="0 0 200 200"><defs><radialGradient id="wwHg" gradientUnits="userSpaceOnUse" cx="100" cy="100" r="100"><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff6c8" stop-opacity=".75"/></radialGradient></defs><path d="M100 100 L${(100 + Math.sin(-.3) * 100).toFixed(1)} ${(100 - Math.cos(.3) * 100).toFixed(1)} A100 100 0 0 1 ${(100 + Math.sin(.3) * 100).toFixed(1)} ${(100 - Math.cos(.3) * 100).toFixed(1)}Z" fill="url(#wwHg)"/></svg>`;
+  const HUBSKULL = `<svg viewBox="0 0 40 40"><defs><filter id="wwHG" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="1.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><path d="M20 3C10 3 4 10 4 18c0 5 3 9 6 10v6h20v-6c3-1 6-5 6-10 0-8-6-15-16-15z" fill="#efe6cc" stroke="#14161c" stroke-width="3"/><path d="M8 12c2-4 6-6 10-6" stroke="#fff" stroke-width="2" fill="none" opacity=".6"/><circle cx="13.5" cy="18" r="5" fill="#14161c"/><circle cx="26.5" cy="18" r="5" fill="#14161c"/><circle class="eye" cx="13.5" cy="18.5" r="2.2"/><circle class="eye" cx="26.5" cy="18.5" r="2.2"/><path d="M20 22l-3 5h6z" fill="#14161c"/><path d="M14 34v-4M18 34v-4M22 34v-4M26 34v-4" stroke="#14161c" stroke-width="2"/></svg>`;
+  const PIN = `<svg viewBox="0 0 44 66"><defs><linearGradient id="wwPn" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8f96a3"/><stop offset=".45" stop-color="#f1f4f8"/><stop offset="1" stop-color="#5d6470"/></linearGradient></defs><path d="M22 64 L9 22 L35 22Z" fill="url(#wwPn)" stroke="#14161c" stroke-width="3.5" stroke-linejoin="round"/><path d="M22 60 L22 26" stroke="#c4161e" stroke-width="2"/><circle cx="22" cy="15" r="13" fill="#2c2f37" stroke="#14161c" stroke-width="3.5"/><circle cx="22" cy="15" r="8" fill="#c9a227" stroke="#14161c" stroke-width="2.5"/><circle cx="22" cy="15" r="3.4" fill="#ff2a2a"/></svg>`;
+  // a burst of confetti (wins) or red embers (death) from the hub
+  function wheelBurst(stage, cols, n) {
+    const b = document.createElement('div'); b.className = 'ww-burst';
+    for (let k = 0; k < n; k++) { const a = Math.random() * TAU, r = 90 + Math.random() * 170; b.insertAdjacentHTML('beforeend', `<i style="--x:${(Math.cos(a) * r).toFixed(0)}px;--y:${(Math.sin(a) * r - 40).toFixed(0)}px;--r:${(Math.random() * 720 - 360).toFixed(0)}deg;background:${cols[k % cols.length]};animation-delay:${(Math.random() * .12).toFixed(2)}s"></i>`); }
+    stage.appendChild(b); setTimeout(() => b.remove(), 1600);
+  }
   function openWheel() {
     if (!S || K.state === 'play') return;
     if (!wheelEl) {
       wheelEl = document.createElement('div'); wheelEl.id = 'wcWheel'; wheelEl.className = 'u-scrim u-ui'; wheelEl.hidden = true; document.body.appendChild(wheelEl);
       wheelEl.innerHTML = `<div class="u-in"><div class="u-head"><button class="u-back" id="wwX" aria-label="Back">${IC('back')}</button><span class="u-title" style="color:#ff5a5a">DEATH WHEEL</span>${cashPill('wwCash')}</div>
-        <div class="ww-body"><div class="ww-stage"><div class="ww-pin">${PIN}</div><div class="ww-wheel" id="wwWheel">${wheelSVG()}</div><div class="ww-hub">${SKULL}</div></div>
-        <div class="ww-side"><div class="ww-sub">One free spin every day. Cash, a decoy, a free gun... or nothing at all. Hit the thin golden slot to win the Grim Fortune, a gun no shop sells.</div><div class="ww-res" id="wwRes"></div><button class="u-btn pri ww-spin" id="wwSpin">SPIN</button></div></div></div>`;
+        <div class="ww-body"><div class="ww-stage" id="wwStage"><div class="ww-frame">${wheelFrame()}</div><div class="ww-wheel" id="wwWheel">${wheelSVG()}</div><div class="ww-gloss"></div><div class="ww-hit">${WWHIT}</div><div class="ww-pin" id="wwPin">${PIN}</div><div class="ww-hub">${HUBSKULL}</div></div>
+        <div class="ww-side"><div class="ww-sub">One free spin every day. Hit the thin golden slot to win the Grim Fortune, a gun no shop sells.</div><div class="ww-res" id="wwRes"></div><button class="u-btn pri ww-spin" id="wwSpin">SPIN</button>
+        <div class="ww-odds"><span><b style="background:#a3202c"></b>Cash</span><span><b style="background:#c9a227"></b>Jackpot</span><span><b style="background:#5a1fa0"></b>Free gun</span><span><b style="background:#2a0d10"></b>Decoy</span><span><b style="background:#0b0b0e"></b>Death</span><span><b style="background:linear-gradient(#fff3a6,#b06bff)"></b>Grim Fortune</span></div></div></div></div>
+        <div class="ww-emb">${Array.from({ length: 16 }, () => `<i style="left:${(Math.random() * 100).toFixed(1)}%;--dx:${(Math.random() * 80 - 40).toFixed(0)}px;animation-duration:${(5 + Math.random() * 6).toFixed(1)}s;animation-delay:-${(Math.random() * 10).toFixed(1)}s"></i>`).join('')}</div>`;
       $id('wwSpin').onclick = spinWheel; $id('wwX').onclick = closeWheel;
     }
     // it opens over the home screen or over the Rewards page, and goes back to where it came from
@@ -458,16 +525,17 @@
     $id('wwRes').textContent = ''; $id('wwRes').className = 'ww-res'; spinState();
     const n = WHEEL.length, cur = ((wheelRot % 360) + 360) % 360, target = (360 - WSPAN[i][0] + rr(-.76, .76) * WSPAN[i][1] + 720) % 360;
     wheelRot += 360 * 6 + ((target - cur + 360) % 360);
-    const wh = $id('wwWheel'); wh.style.transform = `rotate(${wheelRot}deg)`;
+    const wh = $id('wwWheel'), st = $id('wwStage'), pin = $id('wwPin'); wh.style.transform = `rotate(${wheelRot}deg)`; st.classList.remove('won', 'dead', 'shake'); st.classList.add('spin'); K.sfx(220, .35, 'sawtooth', .06, 500);
     // tick as each slice passes the pin
     let last = -1; const tick = () => {
-      if (!spinning) return; const m = getComputedStyle(wh).transform; if (m && m !== 'none') { const v = m.split('(')[1].split(','), ang = (Math.atan2(+v[1], +v[0]) * 180 / Math.PI + 360) % 360, up = (360 - ang) % 360, sl = WSPAN.findIndex(([c, h]) => Math.abs(((up - c + 540) % 360) - 180) <= h); if (sl !== last) { last = sl; K.sfx(1100, .03, 'square', .05); } }
+      if (!spinning) return; const m = getComputedStyle(wh).transform; if (m && m !== 'none') { const v = m.split('(')[1].split(','), ang = (Math.atan2(+v[1], +v[0]) * 180 / Math.PI + 360) % 360, up = (360 - ang) % 360, sl = WSPAN.findIndex(([c, h]) => Math.abs(((up - c + 540) % 360) - 180) <= h); if (sl !== last) { last = sl; K.sfx(1100, .03, 'square', .05); if (pin.animate) pin.animate([{ transform: 'rotate(-22deg)' }, { transform: 'rotate(0deg)' }], { duration: 140, easing: 'ease-out' }); } }
       requestAnimationFrame(tick);
     }; requestAnimationFrame(tick);
     setTimeout(() => {
-      spinning = false; const r = $id('wwRes'); r.textContent = msg; r.className = 'ww-res pop';
-      if (q.k === 'death') { K.sfx(140, .6, 'sawtooth', .1, -90); K.flash('#600', .5); }
-      else { K.chime(q.v >= 10000 || q.k === 'gun' || q.k === 'wgun' ? 784 : 523, [0, 4, 7, 12, 16]); if (q.k === 'wgun') { K.flash('#ffd23f', .35); r.classList.add('gold'); } if (paid) { SFX('cash'); flyCoins(r, $id('wwCash'), 8); rollCash($id('wwCash'), 450); } else SFX('unlock'); }
+      spinning = false; const r = $id('wwRes'); r.textContent = msg; r.className = 'ww-res pop'; st.classList.remove('spin');
+      if (q.k === 'death') { K.sfx(140, .6, 'sawtooth', .1, -90); K.flash('#600', .5); r.classList.add('dead'); st.classList.add('dead', 'shake'); wheelBurst(st, ['#ff2a2a', '#7a0000', '#ff7a3a', '#2a0505'], 26); }
+      else { st.classList.add('won'); wheelBurst(st, q.k === 'wgun' || (q.v || 0) >= 10000 ? ['#ffd23f', '#fff3a6', '#ff9a2a', '#b06bff', '#ffffff'] : ['#ffd23f', '#ff4a3d', '#5fbf4a', '#b06bff', '#ffffff', '#3d7fd6'], q.k === 'wgun' || (q.v || 0) >= 10000 || q.k === 'gun' ? 60 : 34); }
+      if (q.k !== 'death') { K.chime(q.v >= 10000 || q.k === 'gun' || q.k === 'wgun' ? 784 : 523, [0, 4, 7, 12, 16]); if (q.k === 'wgun') { K.flash('#ffd23f', .35); r.classList.add('gold'); } if (paid) { SFX('cash'); flyCoins(r, $id('wwCash'), 8); rollCash($id('wwCash'), 450); } else SFX('unlock'); }
       spinState(); menuStats(); if (wheelWon) setTimeout(() => prizeShow(wheelWon, q.k === 'wgun'), 650);
     }, 5300);
   }
