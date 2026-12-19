@@ -95,6 +95,7 @@ comment prompts ("COMMENT BELOW") along the way.
 | **LIVE CALL** (Shopping Cart Derby) | `out/pulsebox-live-call.mp4` | `out/live-call-9x16.png`, `out/live-call-16x9.png` |
 | **NUGGET** (Cluck Launch) | `out/pulsebox-nugget.mp4` | `out/nugget-9x16.png`, `out/nugget-16x9.png` |
 | **THE DRAFT** (Legend Maker) | `out/pulsebox-the-draft.mp4` | `out/the-draft-9x16.png`, `out/the-draft-16x9.png` |
+| **PET LAB** (Merge Monsters) | `out/pulsebox-pet-lab.mp4` | `out/pet-lab-9x16.png`, `out/pet-lab-16x9.png` |
 | **FOUR KEYS** (Heist Crew) | `out/pulsebox-four-keys.mp4` | `out/four-keys-9x16.png`, `out/four-keys-16x9.png` |
 | **LAST WAVE** (Tower Siege) | `out/pulsebox-last-wave.mp4` | `out/last-wave-9x16.png`, `out/last-wave-16x9.png` |
 | **SLICE TYCOON** (Pizza Empire) | `out/pulsebox-slice-tycoon.mp4` | `out/slice-tycoon-9x16.png`, `out/slice-tycoon-16x9.png` |
