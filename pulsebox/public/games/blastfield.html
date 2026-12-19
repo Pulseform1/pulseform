@@ -1220,7 +1220,10 @@ const GAME = {
   function enterVeh(v) { v.fv = null; if (v.drv || v.dead) return; v.drv = myId; ME.veh = v; v.tur = ME.yaw; if (v.k !== 'heli') ME.yaw = v.yaw; ME.pitch = v.k === 'jet' ? 0 : -.15; FX.snd('enter'); }
   // out of a wreck: you crawl out beside it
   function climbOut() { const w = ME.wr && G.vehs[ME.wr.id - 1]; ME.wr = null; if (!w) return; const a = Math.random() * TAU; let px = w.x + Math.cos(a) * 4, pz = w.z + Math.sin(a) * 4; if (solidAt(px, w.y + 1, pz)) { px = w.x; pz = w.z; } ME.x = px; ME.z = pz; ME.y = Math.max(topAt(px, pz, w.y + 3), SEA) + .05; ME.vx = ME.vy = ME.vz = 0; ME.fuel = 2.2; FX.snd('enter'); }
-  function leaveVeh(thrown) { const v = ME.veh; if (!v) return; ME.veh = null; v.drv = 0; const side = fwd(v.yaw + Math.PI / 2); ME.x = v.x + side[0] * 2.6; ME.z = v.z + side[2] * 2.6; ME.y = Math.max(v.y + (thrown ? 2 : .3), topAt(ME.x, ME.z, v.y + 2.5) + .05); ME.vx = v.vx * .5; ME.vz = v.vz * .5; ME.vy = thrown ? 7 : 0; ME.fuel = 2.2; netSend({ t: 'vl', id: v.id, s: vehState(v) }); }
+  function leaveVeh(thrown) { const v = ME.veh; if (!v) return; ME.veh = null; v.drv = 0; const side = fwd(v.yaw + Math.PI / 2); ME.x = v.x + side[0] * 2.6; ME.z = v.z + side[2] * 2.6; ME.y = Math.max(v.y + (thrown ? 2 : .3), topAt(ME.x, ME.z, v.y + 2.5) + .05);
+    // off a big ship: onto its deck, not into the sea
+    if (VEH[v.vt] && VEH[v.vt].big) { const c = VEH[v.vt], f = fwd(v.yaw); ME.x = v.x + side[0] * c.rb[0] * .45 + f[0] * 4; ME.z = v.z + side[2] * c.rb[0] * .45 + f[2] * 4; ME.y = v.y + c.rb[2] + .05; }
+    ME.vx = v.vx * .5; ME.vz = v.vz * .5; ME.vy = thrown ? 7 : 0; ME.fuel = 2.2; netSend({ t: 'vl', id: v.id, s: vehState(v) }); }
   const vehState = v => [q2(v.x), q2(v.y), q2(v.z), q2(v.yaw), q2(v.pitch), q2(v.roll), q2(v.tur), q2(v.tp), Math.round(v.hp), v.air ? 1 : 0, q2(v.sp), packParts(v), v.lw || 0];
   /* ----- shooting ----- */
   // shots against other players on foot: a body (a column from the feet to the shoulders) and a head; head hits count double
@@ -1321,12 +1324,13 @@ const GAME = {
      light ones when they are empty. Someone else's shove goes through the host, who moves the vehicle for everyone */
   function vehMe(dt) { let on = null;
     for (const v of G.vehs) { const big = vc(v).big, reach = big ? vc(v).rb[3] + 9 : 9; if (v.dead || v === ME.veh || Math.abs(v.x - ME.x) > reach || Math.abs(v.z - ME.z) > reach) continue;
-      const R = ramDims(v), hw = R[0] + .3, L = R[3] + .3, top = big ? R[2] : R[2] * (v.k === 'heli' ? .75 : v.k === 'jet' ? .6 : .85), d = fwd(v.yaw), rx = ME.x - v.x, rz = ME.z - v.z, lf = rx * d[0] + rz * d[2], ls = rx * -d[2] + rz * d[0];
+      const R = ramDims(v), BX = vBoxes(v), fit = BX.length > 1 || !!VSHAPE[v.vt], d = fwd(v.yaw); for (const B of BX) {
+      const hw = B.hw + .3, L = B.hl + .3, top = big || fit ? B.h : R[2] * (v.k === 'heli' ? .75 : v.k === 'jet' ? .6 : .85), rx = ME.x - B.x, rz = ME.z - B.z, lf = rx * d[0] + rz * d[2], ls = rx * -d[2] + rz * d[0];
       if (Math.abs(lf) > L || Math.abs(ls) > hw || ME.y > v.y + top + .05 || ME.y + 1.75 < v.y + .15 || v.flip || Math.abs(v.roll) > .9) continue;
       if (ME.vy <= .5 && ME.y > v.y + top - .6) { ME.y = v.y + top; if (ME.vy < 0) ME.vy = 0; ME.gnd = true; on = v; continue; }
       const ox = hw - Math.abs(ls), oz = L - Math.abs(lf); let nx, nz; if (ox < oz) { const sg = Math.sign(ls) || 1; nx = -d[2] * sg; nz = d[0] * sg; ME.x += nx * ox; ME.z += nz * ox; } else { const sg = Math.sign(lf) || 1; nx = d[0] * sg; nz = d[2] * sg; ME.x += nx * oz; ME.z += nz * oz; }
       const into = -(ME.vx * nx + ME.vz * nz); if (into > 0) { ME.vx += nx * into; ME.vz += nz * into; }
-      if (!v.drv && (v.k === 'car' || v.k === 'boat') && into > .8) { const k = 2.5 / vmass(v) * dt, mx = -nx * k * into / 4, mz = -nz * k * into / 4; if (isAuth()) shoveVeh(v, mx, mz); else { v.pushA = v.pushA || [0, 0]; v.pushA[0] += mx; v.pushA[1] += mz; } } }
+      if (!v.drv && (v.k === 'car' || v.k === 'boat') && !big && into > .8) { const k = 2.5 / vmass(v) * dt, mx = -nx * k * into / 4, mz = -nz * k * into / 4; if (isAuth()) shoveVeh(v, mx, mz); else { v.pushA = v.pushA || [0, 0]; v.pushA[0] += mx; v.pushA[1] += mz; } } } }
     // riding: carried along by what you stand on
     if (on && ME.onV === on && ME.onP) { ME.x += on.x - ME.onP[0]; ME.z += on.z - ME.onP[1]; ME.yaw += angd(on.yaw, ME.onP[2]); } ME.onV = on; ME.onP = on ? [on.x, on.z, on.yaw] : null;
     // shoves from this screen go to the host a few times a second
@@ -1577,9 +1581,13 @@ const GAME = {
   }
   function addSpawned(m, bcast) {
     if (!G || m.id !== G.vehs.length + 1 || !VEH[m.vt || m.k]) return; const v = mkVeh(m.id - 1, { k: VEH[m.vt || m.k].b, vt: m.vt || m.k, x: m.x, y: m.y, z: m.z, yaw: m.yaw, temp: 1 }); if (m.air) { v.air = true; v.sp = 52 * vq(v, 'spd', 1); v.grace = 2; } if (m.dead) v.dead = 1e9;
-    G.vehs.push(v); if (bcast && online) MP.send(Object.assign({}, m, { t: 'vs' })); if (!m.dead) { FX.snd("spawn"); if (X) puffRing(v); } if (m.by === myId && (m.air || m.enter) && !ME.veh && !ME.dead) enterVeh(v);
+    G.vehs.push(v); if (bcast && online) MP.send(Object.assign({}, m, { t: 'vs' })); if (!m.dead) { FX.snd("spawn"); if (X) puffRing(v); } if (m.by === myId && (m.air || m.enter || (VEH[v.vt] && VEH[v.vt].big)) && !ME.veh && !ME.dead) { enterVeh(v); if (VEH[v.vt].big && v.drv === myId) toast('Aboard the ' + vc(v).n + ' - it sits out in open water'); }
   }
-  function nearVeh() { let best = null, bd = 5.5; for (const v of G.vehs) if (!v.dead && !v.drv) { const d = Math.hypot(v.x - ME.x, v.y - ME.y, v.z - ME.z); if (d < bd) { bd = d; best = v; } } return best; }
+  // what E gets you into: the nearest free vehicle whose shape is within reach (measured to its sides, not its centre,
+  // so a 150 m ship works from anywhere on deck or alongside, and a boat below a dock or beach is in reach)
+  function nearVeh() { let best = null, bd = 1e9; for (const v of G.vehs) { if (v.dead || v.drv || Math.abs(v.x - ME.x) > 200 || Math.abs(v.z - ME.z) > 200) continue; const d0 = fwd(v.yaw), reach = v.k === 'boat' ? 4 : 2.6;
+      for (const B of vBoxes(v)) { const rx = ME.x - B.x, rz = ME.z - B.z, lf = Math.abs(rx * d0[0] + rz * d0[2]) - B.hl, ls = Math.abs(rx * -d0[2] + rz * d0[0]) - B.hw, dy = Math.max(0, B.y0 - (ME.y + 1.7), ME.y - B.y1 - (v.k === 'boat' ? 1 : 0)), d = Math.hypot(Math.max(0, lf), Math.max(0, ls), dy);
+        if (d < reach && d < bd) { bd = d; best = v; } } } return best; }
   // the tips of the main rotor (or rotors) in something hard: the rotor is gone and the helicopter drops
   const ROTP = { heli: [[0, 3.15, 0]], sheli: [[0, 2.7, .2]], hheli: [[0, 3.05, -2.5], [0, 3.7, 4.1]] };
   function rotorStrike(v, x, y, z, SC) { const d = fwd(v.yaw);
@@ -1598,7 +1606,10 @@ const GAME = {
   /* the shapes vehicles bump each other with. One box fits a tank or a car, but a plane's box spanned its wings and
      filled the air around its nose and tail, and a helicopter's only covered the cabin. Planes: a narrow body box plus
      a thin wing box; helicopters: the cabin plus the tail boom. Each [half width, bottom, top, half length, how far back] */
-  const VSHAPE = { swing: [[4, .3, 2.2, 6.2, 0], [12.6, .3, 1.5, 2.4, 2.2]], sheli: [[1, .4, 2, 2, 0], [.35, .9, 1.7, 2, 3.4]], heli: [[1.3, .5, 2.6, 2.6, 0], [.45, 1.2, 2.5, 2.4, 4.6]], hheli: [[1.8, .7, 3.5, 7.6, 0]] };
+  const VSHAPE = { swing: [[4, .3, 2.2, 6.2, 0], [12.6, .3, 1.5, 2.4, 2.2]], sheli: [[1, .4, 2, 2, 0], [.35, .9, 1.7, 2, 3.4]], heli: [[1.3, .5, 2.6, 2.6, 0], [.45, 1.2, 2.5, 2.4, 4.6]], hheli: [[1.8, .7, 3.5, 7.6, 0]],
+    // the big ships follow the hull: a wide middle, the bow narrowing in steps, the stern (minus is toward the bow)
+    carrier: [[9.4, -1.6, 5.75, 36.3, 5.7], [7.3, -1.6, 5.75, 3, -33.5], [3.6, -1.6, 5.75, 3, -39.5]],
+    battleship: [[6, -1.6, 4.45, 23.7, 2.7], [5, -1.6, 4.45, 3.5, -24.5], [3.6, -1.6, 4.45, 3, -31], [1.6, -1.6, 4.45, 2, -35.5], [4.2, -1.6, 4.45, 4.6, 31]] };
   function vBoxes(v) { const b = vBox(v), c = vc(v); let S = VSHAPE[v.vt];
     if (!S && v.k === 'jet') { const R = ramDims(v), sc = vq(v, 'sc', 1), fw = (FUSW[v.vt] || 1) * sc, wy = (WINGY[v.vt] || 1.05) * sc; S = [[fw, R[1], R[2], R[3], 0], [R[0], Math.max(R[1], wy - .45), wy + .5, R[3] * .3, R[3] * ({ jet: .28, ijet: .2 }[v.vt] || .03)]]; }
     if (!S || v.tb) return [b];
