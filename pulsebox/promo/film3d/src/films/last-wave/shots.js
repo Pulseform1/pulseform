@@ -60,7 +60,7 @@ export async function makeShots(renderer, tl) {
       const f = clamp(o.boss); if (f > 0) { const gr = g.createLinearGradient(0, by, 0, by + 34); gr.addColorStop(0, "#ff7a85"); gr.addColorStop(1, "#d9243a"); g.fillStyle = gr; g.beginPath(); g.roundRect(W / 2 - bw / 2 + 5, by + 5, (bw - 10) * f, 24, 12); g.fill(); } }
     g.restore(); });
   // the game's "+N early bonus" pop under the top bar
-  const popHud = (text, age) => kit.draw((g) => { if (age < 0 || age > 1.1) return; const a = age < 0.8 ? 1 : 1 - (age - 0.8) / 0.3; kit.ink(g, text, 330, 250 - eo(age * 3) * 20, 58 * (0.8 + 0.2 * back(clamp(age * 4))), "#ffd23f", -0.03, a); });
+  const popHud = (text, age) => kit.draw((g) => { if (age < 0 || age > 1.1) return; const a = age < 0.8 ? 1 : 1 - (age - 0.8) / 0.3; kit.ink(g, text, 340, 300 - eo(age * 3) * 20, 58 * (0.8 + 0.2 * back(clamp(age * 4))), "#ffd23f", -0.03, a); });
   // an early-2000s game panel: a rounded box, a gradient fill, a thick dark outline and a light bevel line inside
   const panel = (g, x, y, w, h, top, bot, line, hi, rad = 18, lw = 7) => { const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, top); gr.addColorStop(1, bot); g.fillStyle = gr; g.beginPath(); g.roundRect(x, y, w, h, rad); g.fill();
     g.lineWidth = lw; g.strokeStyle = line; g.stroke(); g.lineWidth = 3; g.strokeStyle = hi; g.beginPath(); g.roundRect(x + lw, y + lw, w - lw * 2, h - lw * 2, Math.max(4, rad - lw)); g.stroke(); };
@@ -130,7 +130,7 @@ export async function makeShots(renderer, tl) {
       const c0 = V(19.6, 2.8, 14.6), c1 = V(20.4, 2.6, 13.2); aim(cam, c0.clone().lerp(c1, k), op.clone().lerp(G.GATE, 0.45).add(V(0, 4.0, 0)), 50); if (lt < fz) hand(cam, 0.05, lt); else shake(cam, 0.06 * clamp(1 - (lt - fz) / 0.4), lt);
       const w1 = wordAt(sh, "h1", /^final/i, 0.3);
       hud({ lives: 1, gold: 22, wave: 15, boss: 0.42, bumpL: lt < w1 ? Math.max(0, Math.sin(lt * 9)) * 0.6 : 0, redL: true, bumpW: lt > w1 && lt < w1 + 0.4 ? Math.sin((lt - w1) / 0.4 * Math.PI) : 0 });
-      if (lt > fz) flash(0.6 * (1 - (lt - fz) / 0.25));
+      if (lt > fz) flash(0.35 * (1 - (lt - fz) / 0.2));
       return R0({ capY: H * 0.8, fx: lt > fz ? { vignette: 0.32 } : {} });
     },
     // 2. Rewind. Back to wave one. (high over the whole map: everything runs backwards, the towers pop back out)
@@ -140,7 +140,7 @@ export async function makeShots(renderer, tl) {
       G.focus(V(0, 0, 2), 70);
       const od = LEN - 9.4 - u * (LEN - 6); if (od > 2) walkOn(ogre, od, -lt * 6, { scale: 2.6, phase: -lt * 14 });
       aim(cam, V(lerp(-6, -2, k), lerp(70, 84, k), lerp(54, 62, k)), V(0, 0, lerp(2, 0, k)), 46);
-      rewind(Math.sin(clamp(lt / D) * Math.PI) * 0.9 + 0.1, lt); kit.draw((g) => kit.ink(g, "◀◀ REWIND", W / 2, 230, 96, "#ffffff", 0, 0.92 * (0.6 + 0.4 * Math.sin(lt * 18))));
+      rewind(Math.sin(clamp(lt / D) * Math.PI) * 0.9 + 0.1, lt); kit.draw((g) => kit.ink(g, "◀◀ REWIND", W / 2, 300, 96, "#ffffff", 0, 1));
       return R0({ fx: { chroma: 0.3 }, capY: H * 0.8 });
     },
     // 3. This is Tower Siege. Build towers, and stop the monsters before they reach your castle. (a sweep along the
@@ -161,7 +161,7 @@ export async function makeShots(renderer, tl) {
       const wp = G.wallSpot(0.5), w1 = wordAt(sh, "s2", /^heroic/i, 0.35), w2 = wordAt(sh, "s2", /^one/i, 0.6);
       onWall(wren, 0.5, lt, { expr: lt > w2 ? "determined" : "smile", armR: lt > w1 && lt < w2 ? [2.6, 0.2] : [0.2, 0.08], armL: [0.2, 0.08], turn: 0.35 });
       aim(cam, wp.clone().add(V(lerp(-8.0, -7.0, k), lerp(1.0, 1.2, k), lerp(3.6, 3.0, k))), wp.clone().add(V(0, 3.2, 0)), 42);
-      tag(wren, "PebbleWren", (lt - 0.2) / 0.4);
+      tag(wren, "PebbleWren", (lt - 0.2) / 0.4, -34);
       hud({ lives: 1, gold: 320, wave: 0, a: clamp((lt - 0.1) / 0.3), bumpL: lt > w2 ? Math.max(0, Math.sin((lt - w2) * 9)) * 0.7 : 0, redL: lt > w2 });
       banner("1-5 Greenvale", "Heroic: only 1 heart!", lt - w1 + 0.1, H * 0.31, "#ffd23f", D - w1 + 0.3, 110);
       return R0({ capY: H * 0.8, post: kit.dofTo(wren.headC(), 0.0005, 0.005) });
@@ -172,10 +172,10 @@ export async function makeShots(renderer, tl) {
       const ks = [0.25, 0.42, 0.6, 0.78];
       onWall(wren, ks[1], lt, { expr: "determined", turn: 0.25 });
       friends.forEach((c, i) => onWall(c, ks[[0, 2, 3][i]], lt, { expr: ["smug", "laugh", "grin"][i], turn: [0.5, 0.15, 0.1][i], armL: i === 0 ? [1.4, -0.9] : [0.2, 0.08], armR: i === 0 ? [1.4, -0.9] : i === 1 ? [2.4, 0.3] : [0.2, 0.08], bob: i === 1 ? Math.abs(Math.sin(lt * 9)) * 0.1 : 0 }));
-      const mid = G.wallSpot(0.5); aim(cam, mid.clone().add(V(lerp(-15.5, -14.6, k), lerp(1.0, 1.2, k), lerp(0.4, 0.3, k))), mid.clone().add(V(0, 2.6, 0.1)), 40);
+      const mid = G.wallSpot(0.515); aim(cam, mid.clone().add(V(lerp(-17.0, -16.2, k), lerp(1.0, 1.2, k), lerp(0.4, 0.3, k))), mid.clone().add(V(0, 2.6, 0.1)), 40);
       hud({ lives: 1, gold: 320, wave: 0 });
       const TT = [0.05, 0.4, 0.75]; friends.forEach((c, i) => tag(c, FRIENDS[i].name, (lt - TT[i] + 0.15) / 0.3));
-      ["1 heart?? lol", "gg already", "bye wren"].forEach((tx, i) => bubble(friends[i], tx, (lt - TT[i]) / 0.4, [40, 0, -30][i], [-130, -250, -130][i]));
+      ["1 heart?? lol", "gg already", "bye wren"].forEach((tx, i) => bubble(friends[i], tx, (lt - TT[i]) / 0.4, [0, 0, 60][i], [-250, -250, -160][i]));
       return R0({ capY: H * 0.8 });
     },
     // 6. Wave one: goblins. She built archers, and a barracks. Three soldiers block the road. (the first corner from up
@@ -202,7 +202,7 @@ export async function makeShots(renderer, tl) {
       if (lt > ws - 0.05) label(rp.clone().add(V(0, 3.6, 0)), "3 SOLDIERS", (lt - ws) / 0.35, "#ff8a8a", 76);
       return R0({ capY: H * 0.8 });
     },
-    // 8. Big orc brutes? A mage tower. Magic ignores armor. (side-on: the brutes stomp up the road; the mage tower pops in
+    // 7. Big orc brutes? A mage tower. Magic ignores armor. (side-on: the brutes stomp up the road; the mage tower pops in
     // and its purple bolts knock them out)
     mage(lt, sh) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)); tick(lt); G.focus(tw(12, 7), 16);
@@ -216,10 +216,10 @@ export async function makeShots(renderer, tl) {
       G.boltP.done(); G.debrisP.done(); G.puffP.done();
       aim(cam, V(lerp(6.6, 6.0, k), lerp(3.2, 3.4, k), lerp(12.8, 12.0, k)), V(-1.0, 2.0, lerp(-1.5, -0.5, k)), 48);
       hud({ lives: 1, gold: lt < wm ? 512 : 412 + 16 * kills.filter((t) => lt > t).length, wave: 7, bumpG: lt > wm && lt < wm + 0.2 ? 1 : 0 });
-      if (lt > wi) label([W / 2, H * 0.31], "MAGIC IGNORES ARMOR!", (lt - wi) / 0.35, "#d6a8ff", 84);
+      if (lt > wi) label([W * 0.41, H * 0.355], "MAGIC IGNORES ARMOR!", (lt - wi) / 0.35, "#d6a8ff", 70);
       return R0({ capY: H * 0.8 });
     },
-    // 9. And she called every wave early, for bonus gold. Saving it. For later. (the whole map from high up, waves
+    // 8. And she called every wave early, for bonus gold. Saving it. For later. (the whole map from high up, waves
     // flashing by: the skull button, "+16 early bonus", new towers; then the gold pill, kept)
     early(lt, sh) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)); tick(lt * 2); G.focus(V(0, 0, 0), 60);
@@ -241,7 +241,7 @@ export async function makeShots(renderer, tl) {
       if (lt > wsv - 0.05) label([W / 2, 340], "SAVING IT...", (lt - wsv) / 0.35, "#ffe066", 92);
       return R0({ capY: H * 0.8 });
     },
-    // 10. Wave fifteen. Ogre King Grunk. (low at the cave: the ground shakes and the Ogre King stomps out; his banner)
+    // 9. Wave fifteen. Ogre King Grunk. (low at the cave: the ground shakes and the Ogre King stomps out; his banner)
     boss(lt, sh) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)); G.build(ALL); tick(lt); G.focus(G.CAVE, 20);
       const wo = wordAt(sh, "s8", /^ogre/i, 0.45), od = -4 + Math.max(0, lt - 0.2) * SPD.ogre * 2.2;
@@ -251,7 +251,7 @@ export async function makeShots(renderer, tl) {
       banner("OGRE KING GRUNK", "Stomps the ground to stun your soldiers.", lt - wo + 0.05, H * 0.58, "#ff8a8a", D - wo + 0.4, 104, "#6b1f2a");
       return R0({ capY: H * 0.8 });
     },
-    // 11. One stomp, and her soldiers were stunned. Nothing could stop him. (the second barracks' soldiers block him; he
+    // 10. One stomp, and her soldiers were stunned. Nothing could stop him. (the second barracks' soldiers block him; he
     // stomps: the ring, dizzy soldiers with stars; he walks on through the arrows)
     stomp(lt, sh) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)); G.build(ALL); tick(lt);
@@ -269,10 +269,10 @@ export async function makeShots(renderer, tl) {
       for (let s = 0; s < 10; s++) { arrowFly(ah, head, lt, s * 0.5, 0.5, 1); arrowFly(ah2 || ah, head, lt, s * 0.5 + 0.25, 0.5, 1); } G.arrowP.done();
       aim(cam, rp.clone().add(V(lerp(-1.6, -1.0, k), lerp(2.6, 2.8, k), lerp(15.6, 14.6, k))), rp.clone().add(V(-0.4, 4.0, 0)), 50); if (lt > st) shake(cam, 0.16 * clamp(1 - (lt - st) / 0.5), lt);
       hud({ lives: 1, gold: 312, wave: 15, boss: lerp(0.78, 0.66, k) });
-      if (lt > ws) label(rp.clone().add(V(1.4, 2.3, 0)), "STUNNED!", (lt - ws) / 0.35, "#ffe066", 84);
+      if (lt > ws) label(rp.clone().add(V(1.4, 3.2, 0)), "STUNNED!", (lt - ws) / 0.35, "#ffe066", 84);
       return R0({ capY: H * 0.8 });
     },
-    // 12. Three tiles left. Two. One... (slow motion, over PebbleWren's shoulder on the wall: the Ogre King on the last
+    // 11. Three tiles left. Two. One... (slow motion, over PebbleWren's shoulder on the wall: the Ogre King on the last
     // stretch, the tiles under him counting down; her friends lose it)
     gate(lt, sh) {
       const cam = use(G), D = sh.dur; G.build(ALL); tick(lt * 0.4); G.focus(G.GATE, 18);
@@ -289,11 +289,11 @@ export async function makeShots(renderer, tl) {
       if (cut !== 1) hand(cam, 0.03, lt);
       hud({ lives: 1, gold: 312, wave: 15, boss: 0.42, redL: true, bumpL: Math.max(0, Math.sin(lt * 7)) * 0.4 });
       // the countdown (one number at a time, the old one gone before the next)
-      [[w3, w2, "3"], [w2, w1, "2"], [w1, D + 1, "1"]].forEach(([a, b, s], i) => { if (lt > a && lt < b - 0.07) label([W / 2, H * 0.6], s, (lt - a) / 0.2, i === 2 ? "#ff5a6e" : "#ffd23f", 260, 0, 0, 0); });
+      [[w3, w2, "3"], [w2, w1, "2"], [w1, D + 1, "1"]].forEach(([a, b, s], i) => { if (lt > a && lt < b - 0.07) label([W / 2, H * 0.665], s, (lt - a) / 0.2, i === 2 ? "#ff5a6e" : "#ffd23f", 260, 0, 0, 0); });
       if (cut === 1) bubble(friends[1], "NOOOO", (l - 0.1) / 0.3, 0, -130);
       return R0({ capY: H * 0.8 });
     },
-    // 13. So she spent every coin she'd saved. Arcane Sanctum! (the mage tower near the gate: the game's elite choice;
+    // 12. So she spent every coin she'd saved. Arcane Sanctum! (the mage tower near the gate: the game's elite choice;
     // she taps it, the gold drops to almost nothing, the tower turns into the Arcane Sanctum)
     save(lt, sh) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)); tick(lt * 0.4);
@@ -315,7 +315,7 @@ export async function makeShots(renderer, tl) {
       if (lt > wa - 0.05) { label([W / 2, H * 0.245], "ARCANE SANCTUM!", (lt - wa + 0.05) / 0.3, "#d6a8ff", 90); kit.sparkle(G.T0.m2e.userData.tip(), lt, 1, 160); }
       return R0({ capY: H * 0.8 });
     },
-    // 14. Frost Nova froze him on the very last tile. And the beam got stronger... and stronger... (the burst of ice at
+    // 13. Frost Nova froze him on the very last tile. And the beam got stronger... and stronger... (the burst of ice at
     // the gate, the Ogre King in ice; the arcane beam locks on and grows; his bar drains)
     freeze(lt, sh) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)); G.build({ ...ALL, m2: undefined, m2e: 9 }); tick(lt * 0.4); G.focus(G.GATE, 18);
@@ -333,7 +333,7 @@ export async function makeShots(renderer, tl) {
       if (lt > fn && lt < bm - 0.1) label([W / 2, H * 0.25], "FROST NOVA!", (lt - fn) / 0.3, "#9ff0ff", 110);
       return R0({ capY: H * 0.8, exposure: 1 });
     },
-    // 15. Victory! With one heart left. (he bursts into shards and coins right below the wall; the players go wild)
+    // 14. Victory! With one heart left. (he bursts into shards and coins right below the wall; the players go wild)
     win(lt, sh) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)); G.build({ ...ALL, m2: undefined, m2e: 9 }); tick(lt); G.focus(G.CASTLE, 22);
       const od = LEN - 1.4 * T, op = roadP(od); G.debrisP.clear(); G.coinP.clear(); G.puffP.clear();
@@ -346,26 +346,38 @@ export async function makeShots(renderer, tl) {
       const mid = G.wallSpot(0.5); aim(cam, mid.clone().add(V(lerp(-14.8, -14.1, k), lerp(-0.4, 0.2, k), lerp(2.8, 2.4, k))), mid.clone().add(V(0, lerp(0.4, 1.2, k), 0)), 44);
       kit.confetti(lt, clamp((lt - 0.2) * 3));
       hud({ lives: 1, gold: 322, wave: 15, bumpL: lt > 0.8 ? Math.max(0, Math.sin((lt - 0.8) * 7)) * 0.5 : 0 });
-      flash(0.8 * (1 - lt / 0.25)); banner("VICTORY!", "Hearts left 1/1", lt - 0.1, H * 0.6, "#ffd23f", D + 1, 140);
+      flash(0.45 * (1 - lt / 0.2)); banner("VICTORY!", "Hearts left 1/1", lt - 0.1, H * 0.635, "#ffd23f", D + 1, 140);
       return R0({ capY: H * 0.8 });
     },
-    // 16-17. And her friend MegaMango? He tried Heroic too. / Wave one. One goblin. (his own go: nothing built, one goblin
-    // trots straight in at the gate; -1 heart; DEFEATED; PebbleWren's reply)
+    // 15-16. And her friend MegaMango? He tried Heroic too. / Wave one. One goblin. (three cuts: MegaMango close on the
+    // wall, smug: "easy."; the gate from the road: nothing built, one goblin trots straight in, -1 heart; back on the wall:
+    // DEFEATED, his shock and PebbleWren's reply. The end card's gap holds the last cut, see HOLD below)
     mango(lt, sh) {
-      const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)), s15 = sh.L("s15"); G.build({}); tick(lt); G.focus(G.CASTLE, 22);
-      const wg = wordAt(sh, "s15", /^goblin/i, 0.8), inT = wg + 0.15, mp = G.wallSpot(0.5);
-      const done = lt > inT;
-      onWall(friends[0], 0.5, lt, { expr: lt < s15 ? "smug" : done ? "shock" : "worried", armL: lt < s15 ? [1.4, -0.9] : done ? [2.6, 0.5] : [0.3, 0.1], armR: lt < s15 ? [1.4, -0.9] : done ? [2.6, 0.5] : [0.3, 0.1], turn: 0.3 });
-      if (done) onWall(wren, 0.22, lt, { expr: "smug", turn: 0.4 });
-      // one goblin trotting up the last stretch and in at the gate
-      const gd = lt < s15 ? -1 : LEN - 3.2 * T + (lt - s15) / (inT - s15) * 3.2 * T; if (gd > 0 && lt < inT + 0.05) walkOn(gobs[0], gd, lt, { scale: 0.62, expr: "grin", phase: lt * 12 });
-      aim(cam, V(lerp(13.6, 14.4, k), lerp(5.4, 5.6, k), lerp(12.4, 11.8, k)), V(lerp(25.6, 26.0, k), lerp(4.6, 4.8, k), 1.2), 48);
+      const cam = use(G), D = sh.dur, s15 = sh.L("s15"); G.build({}); tick(lt); G.focus(G.CASTLE, 22);
+      const wg = wordAt(sh, "s15", /^goblin/i, 0.8), inT = wg + 0.15, cC = inT + 0.55, done = lt > inT;
+      const cut = lt < s15 ? 0 : lt < cC ? 1 : 2;
       hud({ lives: done ? 0 : 1, gold: 320, wave: lt < s15 ? 0 : 1, redL: done, bumpL: done && lt < inT + 0.3 ? 1 : 0 });
-      tag(friends[0], "MegaMango", (lt - 0.1) / 0.35);
-      if (lt < s15) bubble(friends[0], "easy.", (lt - 0.5) / 0.35, 120, -140);
-      if (done) floatT(G.GATE.clone().add(V(-1, 2.2, 0)), "-1 ♥", (lt - inT) * 0.8, "#ff4d5e", 90);
-      banner("DEFEATED", "", lt - inT - 0.25, H * 0.56, "#ff9aa2", D + 3, 140, "#6b1f2a");
-      if (done) bubble(wren, "gg already", (lt - inT - 0.7) / 0.35, -40, -140);
+      if (cut === 0) {
+        const k = ease(clamp(lt / s15)), wp = G.wallSpot(0.5);
+        onWall(friends[0], 0.5, lt, { expr: "smug", armL: [1.4, -0.9], armR: [1.4, -0.9], turn: 0.35 });
+        aim(cam, wp.clone().add(V(lerp(-8.2, -7.4, k), lerp(1.0, 1.2, k), lerp(3.4, 3.0, k))), wp.clone().add(V(0, 3.0, 0)), 42);
+        tag(friends[0], "MegaMango", (lt - 0.1) / 0.35, -10);
+        bubble(friends[0], "easy.", (lt - 0.6) / 0.35, 170, -150);
+      } else if (cut === 1) {
+        const k = ease(clamp((lt - s15) / (cC - s15)));
+        onWall(friends[0], 0.5, lt, { expr: done ? "shock" : "worried", armL: done ? [2.6, 0.5] : [0.3, 0.1], armR: done ? [2.6, 0.5] : [0.3, 0.1], turn: 0.3 });
+        // one goblin trotting up the last stretch and in at the gate
+        const gd = LEN - 3.2 * T + (lt - s15) / (inT - s15) * 3.2 * T; if (lt < inT + 0.05) walkOn(gobs[0], gd, lt, { scale: 0.62, expr: "grin", phase: lt * 12 });
+        aim(cam, V(lerp(13.6, 14.2, k), lerp(5.4, 5.5, k), lerp(12.4, 12.0, k)), V(lerp(25.6, 25.9, k), lerp(4.6, 4.7, k), 1.2), 48);
+        if (done) floatT(G.GATE.clone().add(V(-1, 2.2, 0)), "-1 \u2665", (lt - inT) * 1.4, "#ff4d5e", 90);
+      } else {
+        const l = lt - cC, k = ease(clamp(l / 2)), mid = G.wallSpot(0.49);
+        onWall(friends[0], 0.61, lt, { expr: "shock", armL: [2.7, 0.5], armR: [2.7, 0.5], turn: 0.15, bob: Math.abs(Math.sin(lt * 9)) * 0.05 });
+        onWall(wren, 0.36, lt, { expr: "smug", turn: 0.25, armL: [0.2, 0.08], armR: [0.2, 0.08] });
+        aim(cam, mid.clone().add(V(lerp(-12.4, -11.8, k), lerp(1.0, 1.1, k), lerp(0.3, 0.2, k))), mid.clone().add(V(0, 2.2, 0)), 40);
+        banner("DEFEATED", "", l - 0.05, H * 0.665, "#ff9aa2", 9, 140, "#6b1f2a");
+        bubble(wren, "gg already", (l - 0.45) / 0.35, -60, -150);
+      }
       return R0({ capY: H * 0.8 });
     },
   };

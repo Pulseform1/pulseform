@@ -149,7 +149,7 @@ export async function makeShots(renderer, tl) {
       aim(cam, V(lerp(0.4, 0.2, k), lerp(4.8, 4.5, k), lerp(14.2, 13.4, k)), V(-0.2, 1.2, 0.2), 46);
       status({ sub: "Sneak in. Crack the vault. Get out together." });
       if (lt < wm) label([W / 2, H * 0.3], "FOUR FRIENDS", lt / 0.3, "#ffffff", 100);
-      if (lt > wr) banner("DON'T TRIP THE ALARM", "One rule.", lt - wr, H * 0.36, "#ff5a6e", D - wr + 0.2, 100);
+      if (lt > wr) banner("DON'T TRIP THE ALARM", "One rule.", lt - wr, H * 0.27, "#ff5a6e", D - wr + 0.2, 100);
       return R0({ capY: H * 0.82 });
     },
     // 2. This is Heist Crew. Sneak in, crack the vault, get out together. (the crew outside the museum at dusk; the title)
@@ -157,7 +157,7 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)), O = G.OUT; G.focus(O.clone().add(V(0, 0, -3)), 24); G.van.visible = false;
       const xs = [-2.7, -0.9, 0.9, 2.7], ex = ["grin", "smile", "grin", "neutral"];
       crew.forEach((c, i) => P(c, { pos: O.clone().add(V(xs[i], 0.2, -3.4 + (i % 2) * 0.5)), face: -xs[i] * 0.06, t: lt, expr: ex[i], armL: i === 2 ? [0.3, 0.5] : [0.15, 0.05], armR: i === 2 ? [0.3, 0.5] : i === 1 ? [1.0, -0.3] : [0.15, 0.05], bob: Math.abs(Math.sin(lt * 3 + i)) * 0.03 }));
-      aim(cam, O.clone().add(V(lerp(0.4, 0, k), lerp(2.8, 2.6, k), lerp(10.8, 10.2, k))), O.clone().add(V(0, 3.4, -5)), 50);
+      aim(cam, O.clone().add(V(lerp(0.4, 0, k), lerp(1.7, 1.6, k), lerp(10.8, 10.2, k))), O.clone().add(V(0, 3.4, -5)), 50);
       crew.forEach((c, i) => tag(c, NAMES[i], (lt - 0.6 - i * 0.12) / 0.3, i % 2 ? -78 : 0, 34));
       // the game's title and tagline (heist-crew.html line 191)
       const tt = clamp((lt - 0.05) / 0.3); if (tt > 0) kit.draw((g) => { const s = 0.6 + 0.4 * back(tt); g.save(); g.translate(W / 2, H * 0.19); g.scale(s, s); g.rotate(-0.04); g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
@@ -177,7 +177,7 @@ export async function makeShots(renderer, tl) {
       // the camera slides to whoever is named
       const fx = (j) => xs[clamp(j, 0, 3)], k0 = clamp(cur, 0, 3), kn = Math.min(3, k0 + 1), u = cur < 0 ? 0 : sm(w[kn] - 0.35, w[kn] - 0.05, lt) * (kn > k0 ? 1 : 0);
       const cx = cur < 0 ? -1.8 : lerp(fx(k0), fx(kn), u);
-      aim(cam, O.clone().add(V(cx * 0.9, 2.4, 6.4)), O.clone().add(V(cx, 2.1, -3.2)), 44);
+      aim(cam, O.clone().add(V(cx * 0.9, 1.5, 6.4)), O.clone().add(V(cx, 2.3, -3.2)), 44);
       // the role over each head as they're named (one at a time; the last one goes before the next comes)
       for (let i = 0; i < 4; i++) { const a = lt - w[i] + 0.05, end = i < 3 ? w[i + 1] - 0.12 : D + 1; if (a > 0 && lt < end) { label(crew[i].headTop().add(V(0, 0.2, 0)), ROLE[i].name, a / 0.3, ROLE[i].col, 92, 0, -170, -0.03); gadgetChip(crew[i].headTop(), i, a - 0.15, 0, -60); } }
       if (lt > w[3] + 0.5) bubble(moth, "...", (lt - w[3] - 0.5) / 0.3, 230, 160, 50);
@@ -198,8 +198,8 @@ export async function makeShots(renderer, tl) {
         aim(cam, gp.clone().add(V(lerp(3.4, 2.8, k), 2.6, 6.2)), gp.clone().add(V(0.4, 1.5, 0)), 42);
         label(guards[0].headTop(), "GUARDS", l / 0.25, "#ffd23f", 110, 0, -150); return R0({ capY: H * 0.82 }); }
       if (lt < wl) { const l = lt - wc, k = ease(clamp(l / (wl - wc))), cp = G.camsL[1].g.position; G.focus(V(-16, 0, -4), 10);
-        aim(cam, cp.clone().add(V(lerp(2.2, 1.8, k), -1.8, 5.2)), cp.clone().add(V(0, -1.6, 1)), 44);
-        label(cp.clone().add(V(0, -3.2, 2)), "CAMERAS", l / 0.25, "#ffd23f", 110, 0, 0); return R0({ capY: H * 0.82 }); }
+        aim(cam, cp.clone().add(V(lerp(-4.6, -4.1, k), -1.2, 7.6)), cp.clone().add(V(0.6, -2.0, 0.6)), 44);
+        label([W / 2, H * 0.56], "CAMERAS", l / 0.25, "#ffd23f", 110); return R0({ capY: H * 0.82 }); }
       { const l = lt - wl, k = ease(clamp(l / (D - wl))); G.focus(V(0, 0, 0), 12);
         aim(cam, V(lerp(4.4, 3.8, k), 1.5, lerp(6.3, 5.8, k)), V(-1.5, 1.0, -1), 50);
         label([W / 2, H * 0.3], "LASERS", l / 0.25, "#ff5a6e", 120); return R0({ capY: H * 0.82 }); }
@@ -214,7 +214,7 @@ export async function makeShots(renderer, tl) {
       const walking = lt < up - 0.1; const ex = lt > un ? "joy" : on ? "determined" : "smile";
       P(tam, { pos: a1, face: walking ? -Math.PI / 2 + 0.4 : 0, t: lt, walk: walking ? 1 : 0, expr: ex, ...(lt > un ? { armL: [2.7, 0.3], armR: [2.7, 0.3] } : {}) });
       P(kip, { pos: a2, face: walking ? Math.PI / 2 - 0.4 : 0, t: lt, walk: walking ? 1 : 0, expr: ex, ...(lt > un ? { armL: [2.7, 0.3], armR: [2.7, 0.3] } : {}) });
-      aim(cam, V(-24, lerp(9.0, 8.4, k), lerp(17.5, 16.5, k)), V(-24, 1.0, 0.6), 46);
+      aim(cam, V(-24, lerp(10.6, 10.0, k), lerp(21.5, 20.5, k)), V(-24, 1.2, 0.6), 46);
       status({ sub: lt > un ? "Vault unlocked: crack it (hold E)" : "Hold switches 1 and 2 at the same time" });
       label(p1.clone().add(V(0, 0.2, 0)), "SWITCH 1", lt < s5 ? lt / 0.3 : 0, "#ffffff", 64, 0, 110); label(p2.clone().add(V(0, 0.2, 0)), "SWITCH 2", lt < s5 ? lt / 0.3 : 0, "#ffffff", 64, 0, 110);
       if (on && lt < un) { const hk = clamp((lt - up + 0.05) / (un - up)); ringUI(tam.headTop().add(V(0, 0.6, 0)), hk, "#5cf28a", 50); ringUI(kip.headTop().add(V(0, 0.6, 0)), hk, "#5cf28a", 50); }
@@ -228,10 +228,10 @@ export async function makeShots(renderer, tl) {
       maskAt(G.MASK_HOME.clone().add(V(0, Math.sin(lt * 2) * 0.04, 0)), 0, 1, 0.4 + ok);
       const wheel = V(16, 1.9, BACK + 0.5);
       P(tam, { pos: V(14.5, 0, -5.2), face: 2.35, t: lt, armL: lt < op ? [1.5, 0.1] : [0.3, 0.1], armR: lt < op ? [1.7, -0.1] : [2.6, 0.3], lean: lt < op ? 0.12 : 0, expr: lt < op ? "determined" : "joy" });
-      P(waf, { pos: V(17.4, 0, -3.0), face: -2.9, t: lt, expr: ok > 0.5 ? "wow" : "smile", armL: ok > 0.5 ? [2.4, 0.4] : [0.2, 0.1], armR: ok > 0.5 ? [2.4, 0.4] : [0.2, 0.1] });
-      P(kip, { pos: V(18.9, 0, -2.6), face: -2.6, t: lt, expr: ok > 0.5 ? "wow" : "smile" });
-      P(moth, { pos: V(13.4, 0, -2.6), face: 2.7, t: lt, expr: "neutral" });
-      aim(cam, V(lerp(19.4, 19.0, k), lerp(2.9, 2.7, k), lerp(2.4, 1.6, k)), V(lerp(15.6, 15.8, k), 1.7, -5.8), 46);
+      P(waf, { pos: V(12.4, 0, -3.6), face: 2.6, t: lt, expr: ok > 0.5 ? "wow" : "smile", armL: ok > 0.5 ? [2.4, 0.4] : [0.2, 0.1], armR: ok > 0.5 ? [2.4, 0.4] : [0.2, 0.1] });
+      P(kip, { pos: V(11.8, 0, -2.4), face: 2.5, t: lt, expr: ok > 0.5 ? "wow" : "smile" });
+      P(moth, { pos: V(12.6, 0, -1.4), face: 2.7, t: lt, expr: "neutral" });
+      aim(cam, V(lerp(18.4, 18.1, k), lerp(2.6, 2.5, k), lerp(1.4, 0.8, k)), V(lerp(15.5, 15.7, k), 1.7, -5.8), 46);
       if (lt < op) ringUI(tam.headTop().add(V(0, 0.55, 0)), clamp(lt / op), "#ffd23f", 54);
       if (lt > wg - 0.1) label([W / 2, H * 0.3], "THE GOLDEN MASK!", (lt - wg + 0.1) / 0.3, "#ff7ad9", 100);
       return R0({ capY: H * 0.82 });
@@ -263,8 +263,8 @@ export async function makeShots(renderer, tl) {
       flash(0.75 * (1 - lt / 0.25), "#ff3048"); redPulse(lt);
       status({ alarm: 55 - Math.max(0, lt - 0.4), t: lt });
       mark(guards[0], "!", (lt - 0.3) / 0.3);
-      banner("ALARM!", "GET OUT BEFORE THE POLICE ARRIVE", lt - 0.05, H * 0.34, "#ff4d6d", D * 0.62, 150, GF);
-      if (lt > D * 0.66) { bubble(tam, "WAFFLES!!", (lt - D * 0.66) / 0.3, 40, -110, 46); bubble(waf, "oops", (lt - D * 0.74) / 0.3, -40, -300, 46); }
+      banner("ALARM!", "GET OUT BEFORE THE POLICE ARRIVE", lt - 0.05, H * 0.255, "#ff4d6d", D * 0.62, 150, GF);
+      if (lt > D * 0.66) { bubble(tam, "WAFFLES!!", (lt - D * 0.66) / 0.3, 40, -110, 46); bubble(waf, "oops", (lt - D * 0.74) / 0.3, -250, 40, 46); }
       return R0({ capY: H * 0.82 });
     },
     // 10. Kip jams every camera and laser nearby. (Q: JAMMER; a blue wave; the beams and camera cones die)
@@ -330,7 +330,7 @@ export async function makeShots(renderer, tl) {
       guardPose(guards[1], V(-34.6, 0, 0.7), 0.9 + Math.sin(lt * 1.6) * 0.45, lt, { expr: "smug" });
       P(waf, { pos: V(-33.2, 0, 0.8), face: -0.2, t: lt, armL: [0.9, 0.5], armR: [0.9, 0.5], expr: "sad" });
       G.mask.visible = true; G.mask.rotation.set(-Math.PI / 2, 0.3, 0); G.mask.position.set(-31.6, 0.22, 2.3); G.mask.scale.setScalar(0.75);
-      aim(cam, mp.clone().add(V(-3.2, 2.2, 7.0)), mp.clone().add(V(-0.6, 1.3, -0.4)), 46);
+      aim(cam, mp.clone().add(V(-4.8, 2.1, 3.9)), mp.clone().add(V(0.2, 1.3, -0.6)), 46); guards[1].cone.visible = false;
       status({ alarm: 55 - (sh.t0 - S0("alarm")) - lt, t: lt }); redPulse(lt, 0.3);
       mark(guards[1], "?", 1, 0.08 + 0.06 * Math.sin(lt * 3));
       kit.sparkle(waf.headTop().add(V(0, 0.5, 0)), lt, 0.6, 80);
@@ -367,7 +367,7 @@ export async function makeShots(renderer, tl) {
       const grab = lt > wg, mp = grab ? V(-32.2, 0, 1.3).lerp(V(-31.7, 0, 1.7), eo((lt - wg) / 0.3)) : V(-33.0, 0, -0.4);
       P(moth, { pos: mp, face: grab ? 0.3 : 0.25, t: lt, ...(grab ? { armL: [0.3, 0.1], ...sideArms } : { armL: [1.3, -0.2], armR: [1.3, -0.2] }), lean: grab ? 0 : 0.15, expr: grab ? "smug" : "determined" });
       if (grab) maskSide(moth, 0.3, 0.65); else { G.mask.visible = true; G.mask.rotation.set(-Math.PI / 2, 0.3, 0); G.mask.position.set(-32.2, 0.22, 2.1); G.mask.scale.setScalar(0.75); G.mask.userData.glow.visible = true; G.mask.userData.glow.scale.setScalar(2); }
-      aim(cam, V(lerp(-31.2, -31.5, k), lerp(2.4, 2.3, k), lerp(8.6, 7.8, k)), V(-32.5, 1.55, 1.4), 44);
+      aim(cam, V(lerp(-31.2, -31.5, k), lerp(2.7, 2.6, k), lerp(12.8, 12.2, k)), V(-32.5, 1.7, 1.4), 32);
       status({ alarm: 55 - (sh.t0 - S0("alarm")) - lt, t: lt }); redPulse(lt, 0.25);
       if (!free) { kit.sparkle(waf.headTop().add(V(0, 0.5, 0)), lt, 0.6, 80); if (lt > wf - 0.25) ringUI(moth.headTop().add(V(0, 0.55, 0)), (lt - wf + 0.25) / 0.8, "#5cf28a", 50); }
       if (free) bubble(waf, "MOTH!!!", (lt - done) / 0.3, -120, -110, 50);
@@ -417,7 +417,7 @@ export async function makeShots(renderer, tl) {
       P(kip, { pos: V(-102.5, 0, 6.2), face: -1.9, t: lt, expr: lt > wt + 0.3 ? "wow" : "smile", armR: [1.1, -0.3] });
       P(waf, { pos: V(-104.4, 0, 3.4), face: -1.3, t: lt, expr: lt > wt + 0.3 ? "shock" : "laugh", armL: [2.6, 0.4], armR: lt > wt + 0.3 ? [2.6, 0.4] : [0.3, 0.1] });
       P(moth, { pos: V(-105.6, 0, 5.2), face: -1.65, t: lt, armL: [0.3, 0.1], ...sideArms, expr: lt > wt ? "smug" : "neutral" }); maskSide(moth, -1.65, 0.65);
-      aim(cam, V(lerp(-114.2, -113.6, ease(clamp(lt / D))), 2.2, 4.9), V(-104.4, 2.0, 4.75), 44);
+      aim(cam, V(lerp(-112.6, -112.1, ease(clamp(lt / D))), 1.9, 4.9), V(-104.4, 1.75, 4.75), 44);
       bubble(waf, "best heist EVER", (lt - 0.15) / 0.3, 0, -110, 44);
       if (lt > wt) { bubble(moth, "easy.", (lt - wt) / 0.3, 0, -120, 56); label(moth.headTop(), "MVP", (lt - wt - 0.45) / 0.3, "#ffd23f", 110, 0, -330); }
       return R0({ capY: H * 0.84 });
@@ -430,7 +430,7 @@ export async function makeShots(renderer, tl) {
   // the retro touch: faint 2 px scanlines under every label and caption (drawn first, so text stays sharp on top)
   let scanPat = null; const scan = () => kit.draw((g) => { if (!scanPat) { const c = document.createElement("canvas"); c.width = 4; c.height = 4; const q = c.getContext("2d"); q.fillStyle = "rgba(0,0,20,0.07)"; q.fillRect(0, 2, 4, 2); scanPat = g.createPattern(c, "repeat"); }
     g.save(); g.fillStyle = scanPat; g.fillRect(0, 0, W, H); g.restore(); });
-  for (const kk of Object.keys(SH)) { const f = SH[kk]; SH[kk] = (lt, sh, t) => { scan(); cast.forEach((c) => (c.group.visible = false)); G.mask.visible = false; G.buzzer.visible = false; ring.visible = false; G.red.intensity = 0;
+  for (const kk of Object.keys(SH)) { const f = SH[kk]; SH[kk] = (lt, sh, t) => { scan(); cast.forEach((c) => (c.group.visible = false)); guards.forEach((gd) => (gd.cone.visible = true)); G.mask.visible = false; G.buzzer.visible = false; ring.visible = false; G.red.intensity = 0;
       G.setPads(false, false); G.setDoor(0); G.setLasers(true); G.setCams(t); G.van.visible = true; G.van.rotation.y = 0; G.van.position.set(-98.4, 0, 4.6); G.setVanDoors(0); G.puffP.clear(); G.puffP.done(); G.puffP.size(2.6); return f(lt, sh, t); }; }
   const r0 = kit.makeRoute(SH, { cta: { at: (a, b, wt) => ({ freeText: "FOUR FRIENDS. ONE MASK.", chips: [["HEIST CREW", "#ffd23f"]], tFree: a.t + 0.05, genres: [wt(a, /^heist/i)], t18: wt(a, /^free/i), tPc: b.t + b.edur - 0.5 }) } });
   const route = (sh, lt, t) => {

@@ -9,7 +9,7 @@ import { cbox, prism, cone, lam, mesh, pixDecal } from "./lp.js";
 const TAU = Math.PI * 2, INK = "#1d1b1f";
 const std = (color) => lam(color);
 const lighten = (hex, k) => { const c = new THREE.Color(hex); c.lerp(new THREE.Color("#ffffff"), k); return c; };
-const hex6 = (n, mat, rt, rb, h, x, y, z, zs = 1) => { const m = prism(rt, rb, h, n, mat, x, y, z); m.rotation.y = Math.PI / n; m.scale.z = zs; return m; };
+const hex6 = (n, mat, rt, rb, h, x, y, z, zs = 1) => { const m = prism(rt, rb, h, n, mat, x, y, z); m.geometry.rotateY(Math.PI / n); m.scale.z = zs; return m; };
 
 export const AV = { legH: 0.8, torsoH: 0.8, head: 0.64 };
 
@@ -18,7 +18,7 @@ export function makeLowpoly(spec = {}) {
   const S = { skin: "#ffd9a8", shirt: "#ff4d4d", pants: "#2f5fd0", shoes: "#2a2a34", hair: "short", hairC: "#4a2a18", hat: "none", hatC: "#ff4d4d", decal: "none", decC: "#ffffff", brows: INK, ...spec };
   const { legH, torsoH, head } = AV, TZ = 0.62;
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const skinM = std(S.skin), shirtM = std(S.shirt), pantsM = std(S.pants), shoeM = std(S.shoes), handM = std(lighten(S.skin, 0.08)), soleM = std("#f4f0e6");
+  const skinM = lam(S.skin, { emissive: S.skin, emissiveIntensity: 0.2 }), shirtM = std(S.shirt), pantsM = std(S.pants), shoeM = std(S.shoes), handM = lam(lighten(S.skin, 0.08), { emissive: S.skin, emissiveIntensity: 0.16 }), soleM = std("#f4f0e6");
   // legs on hip pivots: a tapered six-sided leg, a cuff, a chunky shoe with a pale sole
   const legs = [-1, 1].map((sd) => { const p = new THREE.Group(); p.position.set(sd * 0.15, legH, 0); body.add(p);
     p.add(hex6(6, pantsM, 0.15, 0.115, legH - 0.12, 0, -(legH - 0.12) / 2, 0));
@@ -32,7 +32,7 @@ export function makeLowpoly(spec = {}) {
   if (S.decal === "star" || S.decal === "num") { const d = pixDecal(0.34, 0.34, 120); const g = d.g, w = d.c.width, h = d.c.height; g.translate(w / 2, h / 2);
       if (S.decal === "star") { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = (i % 2 ? 0.42 : 1) * w * 0.44; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fillStyle = S.decC; g.fill(); g.lineWidth = Math.max(2, w * 0.07); g.strokeStyle = INK; g.lineJoin = "round"; g.stroke(); }
       else { g.font = `400 ${w * 0.8}px 'Luckiest Guy', sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.lineWidth = Math.max(2, w * 0.09); g.strokeStyle = INK; g.lineJoin = "round"; g.strokeText(String(S.num ?? 1), 0, w * 0.04); g.fillStyle = S.decC; g.fillText(String(S.num ?? 1), 0, w * 0.04); }
-      d.tex.needsUpdate = true; const y = 0.5, rr = rB + (rT - rB) * ((y - 0.1) / (torsoH - 0.1)); d.mesh.position.set(0, legH + y, frontZ(rr) + 0.006); d.mesh.rotation.x = -Math.atan2((rT - rB) * Math.cos(Math.PI / 6) * TZ, torsoH - 0.1); body.add(d.mesh); }
+      d.tex.needsUpdate = true; const y = 0.5, rr = rB + (rT - rB) * ((y - 0.1) / (torsoH - 0.1)); d.mesh.position.set(0, legH + y, frontZ(rr) + 0.006); d.mesh.rotation.x = Math.atan2((rT - rB) * Math.cos(Math.PI / 6) * TZ, torsoH - 0.1); body.add(d.mesh); }
   // arms on shoulder pivots: a sleeve, a forearm, a mitten hand with a thumb block
   const arms = [-1, 1].map((sd) => { const p = new THREE.Group(); p.position.set(sd * (rT + 0.06), legH + torsoH - 0.1, 0); body.add(p);
     p.add(cbox(0.24, 0.2, 0.24, shirtM, 0, -0.02, 0, 0.3));
@@ -45,6 +45,7 @@ export function makeLowpoly(spec = {}) {
   const hw = head * 0.94, hd = head * 0.9;
   const headM = cbox(hw, head, hd, skinM, 0, head / 2 + 0.06, 0, 0.16); neck.add(headM);
   const HY = 0.06;   // the head sits a little above the neck pivot
+  { const nose = cbox(0.1, 0.11, 0.09, lam(new THREE.Color(S.skin).multiplyScalar(0.9), { emissive: S.skin, emissiveIntensity: 0.14 }), 0, HY + head * 0.5, hd / 2 + 0.035, 0.3); nose.userData.noInk = true; neck.add(nose); }
   for (const sd of [-1, 1]) neck.add(cbox(0.07, 0.14, 0.1, skinM, sd * (hw / 2 + 0.02), HY + head * 0.48, 0, 0.3));
   // hair
   if (S.hair !== "none") { const hM = std(S.hairC);
@@ -69,24 +70,24 @@ export function makeLowpoly(spec = {}) {
     const key = `${expr}|${look[0].toFixed(2)}|${look[1].toFixed(2)}|${blink > 0.5 ? 1 : 0}`; if (key === faceKey) return; faceKey = key;
     const g = F.g, w = F.c.width, h = F.c.height; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.setTransform(w, 0, 0, h, 0, 0);
     g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = INK; g.fillStyle = INK;
-    const E = expr || "smile", lx = look[0] * 0.03, ly = look[1] * 0.03, ey = 0.43, ex = 0.2;
+    const E = expr || "smile", lx = look[0] * 0.035, ly = look[1] * 0.035, ey = 0.4, ex = 0.21;
     const eye = (x, sd) => {
-      if (blink > 0.5 || E === "laugh" || E === "joy") { g.lineWidth = 0.05; g.beginPath(); g.moveTo(x - 0.075, ey + 0.03); g.quadraticCurveTo(x, ey - 0.07, x + 0.075, ey + 0.03); g.stroke(); return; }
-      if (E === "smug") { g.beginPath(); g.ellipse(x + lx, ey + 0.02 + ly, 0.06, 0.045, 0, 0, TAU); g.fill(); g.lineWidth = 0.035; g.beginPath(); g.moveTo(x - 0.09, ey - 0.01); g.lineTo(x + 0.09, ey - 0.02); g.stroke(); return; }
-      const big = E === "shock" || E === "wow", rx = big ? 0.075 : 0.058, ry = big ? 0.1 : 0.082;
+      if (blink > 0.5 || E === "laugh" || E === "joy") { g.lineWidth = 0.07; g.beginPath(); g.moveTo(x - 0.09, ey + 0.035); g.quadraticCurveTo(x, ey - 0.085, x + 0.09, ey + 0.035); g.stroke(); return; }
+      if (E === "smug") { g.beginPath(); g.ellipse(x + lx, ey + 0.025 + ly, 0.08, 0.058, 0, 0, TAU); g.fill(); g.lineWidth = 0.05; g.beginPath(); g.moveTo(x - 0.1, ey - 0.01); g.lineTo(x + 0.1, ey - 0.025); g.stroke(); return; }
+      const big = E === "shock" || E === "wow", rx = big ? 0.1 : 0.082, ry = big ? 0.13 : 0.112;
       g.beginPath(); g.ellipse(x + lx, ey + ly, rx, ry, 0, 0, TAU); g.fill();
       g.fillStyle = "#ffffff"; g.beginPath(); g.arc(x + lx - rx * 0.3, ey + ly - ry * 0.38, rx * 0.36, 0, TAU); g.fill(); g.fillStyle = INK;
       if (E === "wow") { g.fillStyle = "#ffffff"; g.beginPath(); g.arc(x + lx + rx * 0.3, ey + ly + ry * 0.3, rx * 0.18, 0, TAU); g.fill(); g.fillStyle = INK; } };
     eye(0.5 - ex, -1); eye(0.5 + ex, 1);
     // brows
-    g.strokeStyle = S.brows; g.lineWidth = 0.042;
+    g.strokeStyle = S.brows; g.lineWidth = 0.06;
     const brow = (x, sd) => { let a = 0, dy = 0; if (E === "determined" || E === "angry") { a = 0.35 * sd; dy = 0.02; } if (E === "sad" || E === "worried") { a = -0.3 * sd; dy = -0.01; } if (E === "shock" || E === "wow") dy = -0.06; if (E === "smug") { a = sd < 0 ? 0.1 : -0.25; dy = sd < 0 ? 0.01 : -0.03; }
-      g.save(); g.translate(x, ey - 0.15 + dy); g.rotate(a); g.beginPath(); g.moveTo(-0.07, 0); g.lineTo(0.07, 0); g.stroke(); g.restore(); };
+      g.save(); g.translate(x, ey - 0.19 + dy); g.rotate(a); g.beginPath(); g.moveTo(-0.09, 0); g.lineTo(0.09, 0); g.stroke(); g.restore(); };
     brow(0.5 - ex, -1); brow(0.5 + ex, 1);
     // cheeks
-    g.fillStyle = "rgba(255,110,130,.38)"; for (const x of [0.2, 0.8]) { g.beginPath(); g.ellipse(x, 0.6, 0.06, 0.035, 0, 0, TAU); g.fill(); }
+    g.fillStyle = "rgba(255,100,120,.5)"; for (const x of [0.18, 0.82]) { g.beginPath(); g.ellipse(x, 0.58, 0.07, 0.04, 0, 0, TAU); g.fill(); }
     // mouth
-    g.strokeStyle = INK; g.fillStyle = INK; g.lineWidth = 0.042; const my = 0.68;
+    g.strokeStyle = INK; g.fillStyle = INK; g.lineWidth = 0.05; const my = 0.7; g.save(); g.translate(0.5, my); g.scale(1.25, 1.15); g.translate(-0.5, -my);
     if (E === "smile" || E === "neutral") { g.beginPath(); g.moveTo(0.38, my - 0.02); g.quadraticCurveTo(0.5, my + (E === "smile" ? 0.08 : 0.01), 0.62, my - 0.02); g.stroke(); }
     else if (E === "grin" || E === "laugh" || E === "joy" || E === "wow") { const o = E === "laugh" || E === "joy" ? 0.15 : 0.11; g.beginPath(); g.moveTo(0.34, my - 0.04); g.lineTo(0.66, my - 0.04); g.quadraticCurveTo(0.64, my + o, 0.5, my + o); g.quadraticCurveTo(0.36, my + o, 0.34, my - 0.04); g.closePath(); g.fill();
       g.save(); g.clip(); g.fillStyle = "#ffffff"; g.fillRect(0.3, my - 0.05, 0.4, 0.045); g.fillStyle = "#ff6a7a"; g.beginPath(); g.ellipse(0.5, my + o, 0.08, 0.05, 0, 0, TAU); g.fill(); g.restore(); }
@@ -95,7 +96,7 @@ export function makeLowpoly(spec = {}) {
     else if (E === "sad" || E === "worried") { g.beginPath(); g.moveTo(0.39, my + 0.04); g.quadraticCurveTo(0.5, my - 0.04, 0.61, my + 0.04); g.stroke(); }
     else if (E === "determined" || E === "angry") { g.beginPath(); g.moveTo(0.4, my + 0.01); g.lineTo(0.6, my - 0.01); g.stroke(); }
     else { g.beginPath(); g.moveTo(0.4, my); g.lineTo(0.6, my); g.stroke(); }
-    F.tex.needsUpdate = true;
+    g.restore(); F.tex.needsUpdate = true;
   }
   drawFace("smile");
 

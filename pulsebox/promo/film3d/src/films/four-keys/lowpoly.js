@@ -62,13 +62,14 @@ export function makeLowpoly(spec = {}) {
     if (!sl) part([sect(-0.47, 0.2, 0.21, 0.25), sect(-0.55, 0.2, 0.21, 0.25)], lam(lighten(S.shirt, 0.35)), p);
     const hand = new THREE.Group(); hand.position.set(0, -0.66, 0); p.add(hand);
     part([sect(0.1, 0.15, 0.18, 0.25), sect(0.02, 0.19, 0.24, 0.25), sect(-0.1, 0.15, 0.2, 0.3)], handM, hand);
-    const th = part([sect(0.04, 0.07, 0.07, 0.25), sect(-0.07, 0.06, 0.06, 0.25)], handM, hand); th.position.set(-sd * 0.095, 0, 0.07); th.rotation.z = -sd * 0.35;
+    const th = part([sect(0.05, 0.085, 0.09, 0.25), sect(-0.08, 0.07, 0.075, 0.25)], handM, hand); th.position.set(-sd * 0.115, 0, 0.075); th.rotation.z = -sd * 0.45;
     p.userData.hand = hand; return p; });
   // the neck and the head on a neck pivot: an angular head, a wedge nose, block ears
   const neck = new THREE.Group(); neck.position.set(0, HB, 0); body.add(neck);
   const nk = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.14, 6), skinM); nk.position.y = 0.04; neck.add(nk);
-  part([sect(0.06, 0.42, 0.44, 0.28, 0.02), sect(0.24, 0.6, 0.6, 0.16), sect(0.62, 0.62, 0.6, 0.16), sect(0.78, 0.46, 0.48, 0.28, -0.01)], skinM, neck);
-  { const n = new THREE.Mesh(new ConvexGeometry([new THREE.Vector3(-0.04, 0.39, 0.29), new THREE.Vector3(0.04, 0.39, 0.29), new THREE.Vector3(0, 0.46, 0.29), new THREE.Vector3(0, 0.395, 0.345)]), lam(darken(S.skin, 0.04))); neck.add(n); }
+  // a faceted, slightly egg-shaped head: a narrow chin, wide cheeks, a rounded crown (chamfered octagons, so the facets read)
+  part([sect(0.04, 0.3, 0.36, 0.3, 0.03), sect(0.16, 0.5, 0.54, 0.26, 0.02), sect(0.32, 0.62, 0.62, 0.22), sect(0.56, 0.64, 0.62, 0.22), sect(0.72, 0.56, 0.56, 0.28, -0.01), sect(0.84, 0.34, 0.36, 0.32, -0.02)], skinM, neck);
+  { const n = new THREE.Mesh(new ConvexGeometry([new THREE.Vector3(-0.045, 0.385, 0.3), new THREE.Vector3(0.045, 0.385, 0.3), new THREE.Vector3(0, 0.47, 0.3), new THREE.Vector3(0, 0.39, 0.365)]), lam(darken(S.skin, 0.04))); neck.add(n); }
   for (const sd of [-1, 1]) part([sect(0.36, 0.06, 0.1, 0.2, 0, sd * 0.31), sect(0.5, 0.06, 0.12, 0.2, 0, sd * 0.31)], skinM, neck);
   // hair: a cap over the top (its front edge is the fringe) and a slab down the back
   const hM = lam(S.hairC), hidden = S.hat === "hood";
@@ -96,37 +97,37 @@ export function makeLowpoly(spec = {}) {
   if (S.phones) { const m = lam(S.phonesC || "#2a2a34"), cm = lam(S.hatC || "#ff4d4d"); const bnd = new THREE.Mesh(new THREE.TorusGeometry(0.37, 0.045, 4, 9, Math.PI), m); bnd.position.y = 0.48; neck.add(bnd);
     for (const sd of [-1, 1]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.12, 7), cm); c.rotation.z = Math.PI / 2; c.position.set(sd * 0.35, 0.46, 0); neck.add(c); } }
   // the face: a 64 px texture on the head's flat front, redrawn only when the expression changes
-  const F = texPlane(0.46, 0.46, 139, () => {}); F.mesh.position.set(0, 0.43, 0.302); neck.add(F.mesh);
+  const F = texPlane(0.46, 0.46, 139, () => {}); F.mesh.position.set(0, 0.43, 0.316); neck.add(F.mesh);
   let faceKey = "";
   function drawFace(expr, look = [0, 0], blink = 0) {
     const key = `${expr}|${look[0].toFixed(1)}|${look[1].toFixed(1)}|${blink > 0.5 ? 1 : 0}`; if (key === faceKey) return; faceKey = key;
     const g = F.g, w = F.c.width, h = F.c.height; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.setTransform(w, 0, 0, h, 0, 0);
     g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = INK; g.fillStyle = INK;
-    const E = expr || "smile", lx = look[0] * 0.035, ly = look[1] * 0.03, ey = 0.42, ex = 0.19;
+    const E = expr || "smile", lx = look[0] * 0.04, ly = look[1] * 0.035, ey = 0.42, ex = 0.2;
     const eye = (x, sd) => {
-      if (blink > 0.5 || E === "laugh" || E === "joy") { g.lineWidth = 0.07; g.beginPath(); g.moveTo(x - 0.085, ey + 0.035); g.quadraticCurveTo(x, ey - 0.07, x + 0.085, ey + 0.035); g.stroke(); return; }
-      const big = E === "shock" || E === "wow", rx = big ? 0.095 : 0.075, ry = big ? 0.12 : 0.1;
+      if (blink > 0.5 || E === "laugh" || E === "joy") { g.lineWidth = 0.085; g.beginPath(); g.moveTo(x - 0.1, ey + 0.04); g.quadraticCurveTo(x, ey - 0.08, x + 0.1, ey + 0.04); g.stroke(); return; }
+      const big = E === "shock" || E === "wow", rx = big ? 0.105 : 0.088, ry = big ? 0.13 : 0.112;
       // a white eye with a dark pupil (the early-2000s texture face)
-      g.fillStyle = "#ffffff"; g.beginPath(); g.ellipse(x, ey, rx + 0.025, ry + 0.02, 0, 0, TAU); g.fill(); g.lineWidth = 0.03; g.strokeStyle = INK; g.stroke();
-      g.fillStyle = INK; const pr = big ? 0.05 : 0.058; g.beginPath(); g.ellipse(x + lx, ey + ly + 0.01, pr, pr * 1.2, 0, 0, TAU); g.fill();
+      g.fillStyle = "#ffffff"; g.beginPath(); g.ellipse(x, ey, rx + 0.025, ry + 0.02, 0, 0, TAU); g.fill(); g.lineWidth = 0.04; g.strokeStyle = INK; g.stroke();
+      g.fillStyle = INK; const pr = big ? 0.055 : 0.066; g.beginPath(); g.ellipse(x + lx, ey + ly + 0.01, pr, pr * 1.2, 0, 0, TAU); g.fill();
       if (E === "smug") { g.fillStyle = S.skin; g.fillRect(x - rx - 0.04, ey - ry - 0.04, (rx + 0.04) * 2, ry * 0.95); g.lineWidth = 0.04; g.beginPath(); g.moveTo(x - rx - 0.02, ey - ry * 0.1); g.lineTo(x + rx + 0.02, ey - ry * 0.15); g.stroke(); }
       if (E === "determined" || E === "angry") { g.fillStyle = S.skin; g.beginPath(); g.moveTo(x - rx - 0.04, ey - ry - 0.04); g.lineTo(x + rx + 0.04, ey - ry - 0.04); g.lineTo(x + sd * (rx + 0.04), ey - ry * 0.2); g.closePath(); g.fill(); }
       g.fillStyle = INK; };
     eye(0.5 - ex, -1); eye(0.5 + ex, 1);
-    g.strokeStyle = S.brows; g.lineWidth = 0.055;
+    g.strokeStyle = S.brows; g.lineWidth = 0.075;
     const brow = (x, sd) => { let a = 0, dy = 0; if (E === "determined" || E === "angry") { a = 0.35 * sd; dy = 0.03; } if (E === "sad" || E === "worried") { a = -0.3 * sd; dy = -0.01; } if (E === "shock" || E === "wow") dy = -0.05; if (E === "smug") { a = sd < 0 ? 0.1 : -0.25; dy = sd < 0 ? 0.02 : -0.02; }
-      g.save(); g.translate(x, ey - 0.175 + dy); g.rotate(a); g.beginPath(); g.moveTo(-0.08, 0); g.lineTo(0.08, 0); g.stroke(); g.restore(); };
+      g.save(); g.translate(x, ey - 0.19 + dy); g.rotate(a); g.beginPath(); g.moveTo(-0.095, 0); g.lineTo(0.095, 0); g.stroke(); g.restore(); };
     brow(0.5 - ex, -1); brow(0.5 + ex, 1);
     if (S.stache) { g.fillStyle = S.stacheC || "#4a2a18"; g.beginPath(); g.moveTo(0.3, 0.665); g.lineTo(0.7, 0.665); g.lineTo(0.64, 0.6); g.lineTo(0.36, 0.6); g.closePath(); g.fill(); }
     g.fillStyle = "rgba(255,110,130,.4)"; for (const x of [0.22, 0.78]) g.fillRect(x - 0.06, 0.58, 0.12, 0.05);
-    g.strokeStyle = INK; g.fillStyle = INK; g.lineWidth = 0.05; const my = 0.74;
-    if (E === "smile" || E === "neutral") { g.beginPath(); g.moveTo(0.38, my - 0.02); g.quadraticCurveTo(0.5, my + (E === "smile" ? 0.08 : 0.005), 0.62, my - 0.02); g.stroke(); }
+    g.strokeStyle = INK; g.fillStyle = INK; g.lineWidth = 0.07; const my = 0.74;
+    if (E === "smile" || E === "neutral") { g.beginPath(); g.moveTo(0.35, my - 0.03); g.quadraticCurveTo(0.5, my + (E === "smile" ? 0.1 : 0.005), 0.65, my - 0.03); g.stroke(); }
     else if (E === "grin" || E === "laugh" || E === "joy" || E === "wow") { const o = E === "laugh" || E === "joy" ? 0.15 : 0.11; g.beginPath(); g.moveTo(0.34, my - 0.05); g.lineTo(0.66, my - 0.05); g.quadraticCurveTo(0.64, my + o, 0.5, my + o); g.quadraticCurveTo(0.36, my + o, 0.34, my - 0.05); g.closePath(); g.fill();
       g.save(); g.clip(); g.fillStyle = "#ffffff"; g.fillRect(0.3, my - 0.06, 0.4, 0.05); g.fillStyle = "#ff6a7a"; g.beginPath(); g.ellipse(0.5, my + o, 0.08, 0.05, 0, 0, TAU); g.fill(); g.restore(); }
-    else if (E === "shock") { g.beginPath(); g.ellipse(0.5, my + 0.02, 0.065, 0.085, 0, 0, TAU); g.fill(); }
-    else if (E === "smug") { g.beginPath(); g.moveTo(0.4, my); g.quadraticCurveTo(0.55, my + 0.05, 0.64, my - 0.04); g.stroke(); }
-    else if (E === "sad" || E === "worried") { g.beginPath(); g.moveTo(0.39, my + 0.04); g.quadraticCurveTo(0.5, my - 0.04, 0.61, my + 0.04); g.stroke(); }
-    else if (E === "determined" || E === "angry") { g.beginPath(); g.moveTo(0.4, my + 0.01); g.lineTo(0.6, my - 0.01); g.stroke(); }
+    else if (E === "shock") { g.beginPath(); g.ellipse(0.5, my + 0.02, 0.08, 0.1, 0, 0, TAU); g.fill(); }
+    else if (E === "smug") { g.beginPath(); g.moveTo(0.37, my); g.quadraticCurveTo(0.55, my + 0.06, 0.66, my - 0.05); g.stroke(); }
+    else if (E === "sad" || E === "worried") { g.beginPath(); g.moveTo(0.36, my + 0.05); g.quadraticCurveTo(0.5, my - 0.05, 0.64, my + 0.05); g.stroke(); }
+    else if (E === "determined" || E === "angry") { g.beginPath(); g.moveTo(0.38, my + 0.01); g.lineTo(0.62, my - 0.01); g.stroke(); }
     else { g.beginPath(); g.moveTo(0.4, my); g.lineTo(0.6, my); g.stroke(); }
     F.tex.needsUpdate = true;
   }

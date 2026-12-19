@@ -1,4 +1,4 @@
-// PET LAB. Merge Monsters (public/games/merge-monsters.html) as a blocky backyard story: how one kid got a monster as
+// PET LAB. Merge Monsters (public/games/merge-monsters.html) as a low-poly backyard story: how one kid got a monster as
 // bright as the sun. Cold open on the finished Solarfang, towering over the board, his friends asking "HOW?!". Then back
 // to the start: two tiny Embys (the game's real start, freshState line 781). Drag one onto the other: Emberpup. Monsters
 // make coins, coins buy eggs, eggs hatch babies; Cinderhound, Blazewolf. But lots of eggs hatch Drips, and he ignores them,
@@ -6,7 +6,7 @@
 // merges the drips instead: every merge frees a space. One more egg... an Emby! And the chain goes off: Emby, Emberpup,
 // Cinderhound, Blazewolf, SOLARFANG, fully grown. The twist: fully grown monsters can still get stars, up to five
 // (MAX_STARS, line 541; "Merge two to add a star!", line 2003), so a five-star one is 512 Embys. He'll need a bigger backyard.
-// The world: sets/petyard.js. The monsters and eggs: monsters.js. The blocky players: blocky.js.
+// The world: sets/petyard.js. The monsters and eggs: monsters.js. The low-poly players: lowpoly.js (toolkit: lp.js).
 import * as THREE from "three";
 import { createPetYard, cellPos, popK, CELL } from "../../sets/petyard.js";
 import { makeLowpoly as makeBlocky } from "./lowpoly.js";
@@ -39,6 +39,8 @@ export async function makeShots(renderer, tl) {
   const cast = [hero, ...pals]; cast.forEach((c) => { G.scene.add(c.group); c.group.visible = false; });
   const allMons = Object.values(pools).flat();
   lowPoly(G);
+  // a soft neutral fill from the camera, so faces never sit in shadow (moved with the camera every frame)
+  const fill = new THREE.DirectionalLight(0xfff8f0, 0.35); G.scene.add(fill, fill.target); const _fd = new THREE.Vector3();
   const kit = makeKit(tl, { G }), { use, wordAt } = kit;
 
   // ------------------------------------------------------------------ the board: a start layout plus timed events
@@ -102,16 +104,15 @@ export async function makeShots(renderer, tl) {
     if (stage > 0) { const nm = NAMES.pup[stage - 1].toUpperCase(), w = 430, x = W - 40 - w; pill(g, x, y, w, h + 30); txt(g, nm, x + w / 2, y + 36, 46, stage === 5 ? "#ffd23f" : "#ffffff");
       for (let i = 0; i < 5; i++) { const px = x + w / 2 + (i - 2) * 66, py = y + 88, on = i < stage, bump = o.bump && i === stage - 1 ? o.bump : 0; g.save(); g.translate(px, py); g.scale(1 + bump * 0.4, 1 + bump * 0.4); g.beginPath(); g.roundRect(-24, -15, 48, 30, 10); g.fillStyle = on ? (i === 4 ? "#ffd23f" : "#ff7a2a") : "#1a1240"; g.fill(); g.lineWidth = 4; g.strokeStyle = on ? "#2a1038" : "#5a4a98"; g.stroke(); g.restore(); } }
     g.restore(); });
-  // an over-head name tag (dark rounded label, white username)
-  const tag = (c, name, a, dy = 0) => kit.draw((g) => { if (a <= 0) return; const [x, y] = toS(c.headTop()); g.save(); g.globalAlpha = clamp(a * 3); g.font = "900 40px Nunito"; const w = g.measureText(name).width + 40, s = 0.7 + 0.3 * eo(a * 3);
-    g.translate(x, y - 40 + dy); g.scale(s, s); { const gr = g.createLinearGradient(0, -30, 0, 30); gr.addColorStop(0, "#3a4a8a"); gr.addColorStop(1, "#141a3a"); g.fillStyle = gr; } g.beginPath(); g.roundRect(-w / 2, -30, w, 60, 14); g.fill(); g.lineWidth = 4; g.strokeStyle = "#9fc4ff"; g.stroke(); g.fillStyle = "#ffffff"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(name, 0, 2); g.restore(); });
   // a chat bubble above a player (white, rounded, dark text, a tail)
   const bubble = (c, text, a, dx = 0, dy = -170, px = 46) => kit.draw((g) => { if (a <= 0) return; const [x0, y0] = toS(c.headTop()); g.save(); g.font = `900 ${px}px Nunito`; const w = g.measureText(text).width + 56, h = px + 40, s = 0.6 + 0.4 * back(clamp(a * 2.5));
     const x = clamp(x0 + dx, w / 2 + 40, W - w / 2 - 40), y = y0 + dy; g.globalAlpha = clamp(a * 4); g.translate(x, y); g.scale(s, s);
-    const tx = clamp(x0 - x, -w / 2 + 30, w / 2 - 30); g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 18); g.moveTo(tx - 16, h / 2 - 2); g.lineTo(tx, h / 2 + 26); g.lineTo(tx + 16, h / 2 - 2);
-    { const gr = g.createLinearGradient(0, -h / 2, 0, h / 2); gr.addColorStop(0, "#ffffff"); gr.addColorStop(0.55, "#eef4ff"); gr.addColorStop(1, "#bcd2ff"); g.fillStyle = gr; } g.lineWidth = 7; g.strokeStyle = "#1c2350"; g.lineJoin = "round"; g.stroke(); g.fill();
-    g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = 3; g.beginPath(); g.roundRect(-w / 2 + 6, -h / 2 + 6, w - 12, h - 12, 13); g.stroke();
-    g.fillStyle = "#1c2350"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, 0, 3); g.restore(); });
+    // a chunky bevelled early-2000s dialogue panel: dark outline, a light rim, a blue gradient body, a glossy top band, white text
+    const tx = clamp(x0 - x, -w / 2 + 30, w / 2 - 30), shape = () => { g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 22); g.moveTo(tx - 18, h / 2 - 2); g.lineTo(tx, h / 2 + 28); g.lineTo(tx + 18, h / 2 - 2); };
+    g.lineJoin = "round"; shape(); g.lineWidth = 14; g.strokeStyle = "#0e1236"; g.stroke(); g.lineWidth = 6; g.strokeStyle = "#cfe6ff"; g.stroke();
+    { const gr = g.createLinearGradient(0, -h / 2, 0, h / 2); gr.addColorStop(0, "#4a7ae8"); gr.addColorStop(0.5, "#2a4cb8"); gr.addColorStop(1, "#1a2c80"); g.fillStyle = gr; } g.fill();
+    g.fillStyle = "rgba(255,255,255,.22)"; g.beginPath(); g.roundRect(-w / 2 + 8, -h / 2 + 7, w - 16, h * 0.38, 14); g.fill();
+    g.lineWidth = px * 0.16; g.strokeStyle = "#0e1236"; g.textAlign = "center"; g.textBaseline = "middle"; g.strokeText(text, 0, 3); g.fillStyle = "#ffffff"; g.fillText(text, 0, 3); g.restore(); });
   // the game's NEW MONSTER! reveal (scrReveal, lines 351-355): gold title, the name, the lore line; solid panel
   const reveal = (name, lore, a, y = H * 0.27, dur = 2.2, sub = null) => kit.draw((g) => { if (a < 0 || a > dur) return; const k = clamp(a / 0.16), f = a > dur - 0.2 ? clamp((dur - a) / 0.2) : 1, s = a < 0.2 ? 0.6 + 0.4 * back(a / 0.2) : 1;
     g.save(); g.globalAlpha = Math.min(k * 2, 1) * f; g.translate(W / 2, y); g.scale(s, s); const w = 940, h = lore ? 330 : 250;
@@ -168,7 +169,7 @@ export async function makeShots(renderer, tl) {
       G.focus(V(0, 0, 0), 14);
       hero.pose({ pos: KIDR, face: -0.45, t: lt, armL: [2.6, 0.5], armR: [2.6, 0.5], expr: "grin", look: [-0.6, -0.4], jump: Math.abs(Math.sin(lt * 7)) * 0.12 });
       pals.forEach((c, i) => c.pose({ pos: PALP[i], face: [0.45, 0.6][i], t: lt, expr: "shock", look: [0.6, -0.3], armL: i ? [1.2, 0.3] : [2.7, 0.6], armR: i ? [1.2, -0.3] : [2.7, 0.6] }));
-      bubble(pals[0], "HOW?!", (lt - 0.35) / 0.4, 30, -150, 64);
+      bubble(pals[0], "HOW?!", (lt - 0.35) / 0.4, -60, -150, 64);
       hud(1840, 5);
       return R0({ capY: H * 0.8 });
     },
@@ -180,7 +181,7 @@ export async function makeShots(renderer, tl) {
       drawBoard(st, lt, cam, { expr: () => (lt > tp ? "joy" : "happy"), jump: (i) => (lt > tp ? Math.max(0, Math.sin((lt - tp) * 7 + i)) * 0.18 : 0) });
       G.focus(V(0, 0, 0), 10);
       heroBack(lt, { expr: lt > tp ? "grin" : "smile", look: [0, 0.4], nod: 0.15 });
-      tag(hero, HERO.name, (lt - 0.3) / 0.4); hud(30, 1); flash(1 - lt / 0.18);
+      hud(30, 1); flash(1 - lt / 0.18);
       if (lt > tp) label(cellPos(7).add(V(0, 1.9, 0)), "x2", (lt - tp) / 0.4, "#ffd23f", 120);
       return R0({ capY: H * 0.8 });
     },
@@ -272,12 +273,11 @@ export async function makeShots(renderer, tl) {
     // 11. The chat said: just sell them! (the two visiting friends at the side of the board)
     chat(lt, sh) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D));
-      aim(cam, V(lerp(-1.0, -1.3, k), lerp(3.6, 3.4, k), lerp(6.4, 5.8, k)), V(-3.1, 2.0, -3.2), 44);
+      aim(cam, V(lerp(-1.7, -1.9, k), lerp(6.5, 6.3, k), lerp(4.4, 3.9, k)), V(-3.2, 1.65, -3.8), 36);
       const st = boardAt(FULL, [], lt); drawBoard(st, lt, cam, { expr: (i, it) => (it.f === "pup" ? "worry" : "joy") });
       G.focus(V(-4, 0, 0), 12);
       pals.forEach((c, i) => c.pose({ pos: PALP[i], face: [0.25, 0.35][i], t: lt, expr: ["grin", "determined"][i], armL: i ? [0.3, 0.1] : [1.6, -0.4], armR: i ? [2.0, -0.3] : [0.3, 0.1] }));
       heroBack(lt, { expr: "worried", look: [-0.6, 0] });
-      pals.forEach((c, i) => tag(c, PALS[i].name, (lt - 0.05 - i * 0.12) / 0.3));
       bubble(pals[0], "just SELL them", (lt - 0.15) / 0.4, 130, -150); bubble(pals[1], "sell the drips!", (lt - 0.6) / 0.4, -110, -150);
       hud(468, 4);
       return R0({ capY: H * 0.8 });
@@ -285,11 +285,11 @@ export async function makeShots(renderer, tl) {
     // 12. But he had a better idea. (over the drips, close on the kid: a light bulb)
     idea(lt, sh) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D));
-      aim(cam, KID.clone().add(V(lerp(-0.9, -0.7, k), lerp(3.0, 3.0, k), lerp(6.2, 5.4, k))), KID.clone().add(V(-0.4, 2.0, 0)), 40);
+      aim(cam, KID.clone().add(V(lerp(-0.9, -0.7, k), lerp(3.7, 3.6, k), lerp(4.8, 4.3, k))), KID.clone().add(V(-0.3, 2.35, 0)), 40);
       const st = boardAt(FULL, [], lt); drawBoard(st, lt, cam, { expr: () => "joy" });
       G.focus(KID, 8); const bi = wordAt(sh, "s10", /^better/i, 0.4);
-      heroBack(lt, { expr: lt > bi ? "smug" : "determined", armR: lt > bi ? [2.2, -0.3] : [0.4, 0.1], nod: -0.05, look: [0.2, -0.3] });
-      kit.bulb(hero.headTop().add(V(0.15, 0.55, 0)), (lt - bi + 0.1) / 0.5);
+      heroBack(lt, { expr: lt > bi ? "smug" : "determined", armR: lt > bi ? [1.95, -0.55] : [0.4, 0.1], nod: -0.05, look: [0.2, -0.3] });
+      kit.bulb(hero.headTop().add(V(-0.5, 0.42, 0)), (lt - bi + 0.1) / 0.5);
       hud(468, 4);
       return R0({ capY: H * 0.8, post: kit.dofTo(hero.headC(), 0.0005, 0.006) });
     },
@@ -318,7 +318,7 @@ export async function makeShots(renderer, tl) {
       drawBoard(st, lt, cam, { expr: (i, it) => (it.f === "pup" ? "wow" : "happy"), wobble: (i, age) => Math.sin(age * 18) * 0.1 * sm(0.6, 1.6, age) * (1 + sm(D - 0.9, D, lt)), crack: (i, age) => lt > D - 0.6 });
       G.focus(cellPos(11), 8);
       hero.pose({ pos: V(-2.9, 0, -3.4), face: 0.25, t: lt, armL: [1.5, -0.5], armR: [1.5, -0.5], expr: "worried", look: [-0.4, 0.6], nod: 0.25, bob: Math.sin(lt * 18) * 0.01 });
-      bubble(hero, "c'mon c'mon...", (lt - oe - 0.5) / 0.4, 60, -110);
+      bubble(hero, "c'mon c'mon...", (lt - oe - 0.5) / 0.4, 60, -150);
       hud(498, 4);
       return R0({ capY: H * 0.8, post: kit.dofTo(cellPos(10).add(V(0, 0.5, 0)), 0.0004, 0.005) });
     },
@@ -362,7 +362,7 @@ export async function makeShots(renderer, tl) {
       G.focus(V(-2, 0, 0), 12);
       pals.forEach((c, i) => c.pose({ pos: PALP[i], face: [0.45, 0.6][i], t: lt, expr: "shock", look: [0.6, -0.3], armL: i ? [1.2, 0.3] : [2.7, 0.6], armR: i ? [1.2, -0.3] : [2.7, 0.6], jump: i === 0 ? Math.abs(Math.sin(lt * 9)) * 0.1 : 0 }));
       hero.pose({ pos: KIDR, face: -0.45, t: lt, armL: [1.4, -0.9], armR: [1.4, -0.9], expr: "smug" });
-      bubble(pals[0], "HOW?!", (lt - 0.1) / 0.4, 120, -150, 60); bubble(pals[1], "no way", (lt - 0.5) / 0.4, -120, -130);
+      bubble(pals[0], "HOW?!", (lt - 0.1) / 0.4, 60, -150, 60); bubble(pals[1], "no way", (lt - 0.5) / 0.4, -120, -130);
       hud(1840, 5);
       return R0({ capY: H * 0.8 });
     },
@@ -370,12 +370,12 @@ export async function makeShots(renderer, tl) {
     stars(lt, sh) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D));
       const sr = wordAt(sh, "s16", /^stars/i, 0.8), s17 = sh.L("s17"), gs = wordAt(sh, "s17", /^star\.?$/i, 0.5), fv = wordAt(sh, "s17", /^five/i, 0.85);
-      aim(cam, V(lerp(0.5, 0.3, k), lerp(3.4, 3.6, k), lerp(12.6, 11.8, k)), V(0, 4.1, -1), 48);
+      aim(cam, V(lerp(0.5, 0.3, k), lerp(3.4, 3.6, k), lerp(13.4, 12.7, k)), V(0, 4.1, -1), 48);
       const st = boardAt(FINAL, [], lt); drawBoard(st, lt, cam, { big: bigOf, expr: (i, it) => (it.f === "pup" ? (lt > fv ? "wow" : "joy") : "happy") });
       G.focus(V(0, 0, 0), 12);
       hero.pose({ pos: KIDR, face: -0.45, t: lt, armL: lt > fv ? [2.9, 0.9] : [0.3, 0.1], armR: lt > fv ? [2.9, 0.9] : [0.3, 0.1], expr: lt > fv ? "shock" : lt > sr ? "worried" : "smile", look: [-0.5, 0] });
       pals.forEach((c, i) => c.pose({ pos: PALP[i], face: [0.45, 0.6][i], t: lt, expr: i === 0 ? "smug" : "grin", armR: i === 0 ? [1.6, -0.3] : [0.3, 0.1], armL: [0.3, 0.1] }));
-      bubble(pals[0], "it can get STARS", (lt - sr + 0.6) / 0.4, -110, -120);
+      if (lt < s17 - 0.08) bubble(pals[0], "it can get STARS", (lt - sr + 0.6) / 0.4, -110, -120);
       // the tip (merge-monsters.html line 2003) and the five empty stars over the Solarfang
       kit.draw((g) => { const a = clamp((lt - s17 + 0.05) / 0.25); if (a <= 0) return; const y = H * 0.2, s = 0.7 + 0.3 * back(a); g.save(); g.globalAlpha = clamp(a * 3); g.translate(W / 2, y); g.scale(s, s);
         g.font = `400 60px ${FONT}`; const t = "Merge two to add a star!", w = g.measureText(t).width + 80; pill(g, -w / 2, -52, w, 104); txt(g, t, 0, 3, 60, "#b8ffb0"); g.restore();
@@ -389,7 +389,7 @@ export async function makeShots(renderer, tl) {
     end(lt, sh) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)), bg = wordAt(sh, "s18", /^bigger/i, 0.6);
       aim(cam, V(lerp(0.5, 0.3, k), lerp(7.0, 9.4, k), lerp(12.5, 17.0, k)), V(0, lerp(1.0, 0.4, k), lerp(-2.4, 0.2, k)), 48);
-      const pops = {}; for (let r = 3; r < 6; r++) pops[r] = lt - bg + 0.2 - (r - 3) * 0.3; G.setRows(6, pops); G.front.visible = false;
+      const pops = {}; for (let r = 3; r < 6; r++) pops[r] = lt - bg + 0.2 - (r - 3) * 0.3; G.setRows(6, pops); G.front.position.z = 4.8;
       const st = boardAt(FINAL, [], lt); drawBoard(st, lt, cam, { big: bigOf, expr: (i, it) => (it.f === "pup" ? "joy" : "happy") });
       G.focus(V(0, 0, 1.5), 16);
       hero.pose({ pos: KIDR, face: -0.3, t: lt, armL: [0.3, 0.1], armR: [0.3, 0.1], expr: "shock", look: [0, 0.4] });
@@ -407,7 +407,8 @@ export async function makeShots(renderer, tl) {
     g.drawImage(vig, 0, 0); });
   const XF = {};
   for (const kk of Object.keys(SH)) { const f = SH[kk]; SH[kk] = (lt, sh, t) => { cast.forEach((c) => (c.group.visible = false)); allMons.forEach((m) => (m.group.visible = false)); eggs.forEach((e) => (e.group.visible = false));
-      G.framesOff(); G.setRows(3); G.front.visible = true; G.cubeP.clear(); retro(); const r = f(lt, sh, t); G.cubeP.done(); return r; }; }
+      G.framesOff(); G.setRows(3); G.front.visible = true; G.front.position.z = 0; G.cubeP.clear(); retro(); const r = f(lt, sh, t); G.cubeP.done();
+      fill.position.copy(G.camera.position); G.camera.getWorldDirection(_fd); fill.target.position.copy(G.camera.position).addScaledVector(_fd, 10); fill.target.updateMatrixWorld(); return r; }; }
   const r0 = kit.makeRoute(SH, { cta: { at: (a, b, wt) => ({ freeText: "HATCH. MERGE. EVOLVE.", chips: [["MERGE MONSTERS", "#7dff6a"]], tFree: a.t + 0.05, genres: [wt(a, /^monsters/i)], t18: wt(a, /^free/i), tPc: b.t + b.edur - 0.5 }) } });
   const route = (sh, lt, t) => { const r = r0(sh, lt, t); if (r.state) Object.assign(r.state, { capMax: 3, capLower: false, capHot: false, capSize: 100 }); return r; };
   route.sets = r0.sets; route.xfade = (sh) => XF[sh.id] || 0;
