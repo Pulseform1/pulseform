@@ -48,7 +48,7 @@ CSS = """
 
 PED = """<div class="tok-ped"><div class="tok-spin"><span class="tok-ring r2"></span><span class="tok-ring"></span><div class="tok-tilt"><div class="tok-coin"><i class="m m1"></i><i class="m m2"></i><i class="f"></i><i class="b"></i></div></div></div><div class="tok-col"></div><div class="tok-base"></div><div class="tok-name" id="tokN%d">Unclaimed</div></div>"""
 HTML = """
-    <section class="tok-band" id="tokBand" role="button" tabindex="0" aria-labelledby="tokTitle"><div><span class="tok-kick">The rarest thing in Pulsebox</span><h2 id="tokTitle">Pulse Tokens</h2><p id="tokLine">Only 2 will ever exist, in the whole world. Find one in Pulse Chests and your name goes on its pedestal forever.</p><span class="tok-go">Hunt for one &rsaquo;</span></div><div class="tok-peds" aria-label="The two Pulse Tokens">""" + PED % 1 + PED % 2 + """</div></section>"""
+    <section class="tok-band" id="tokBand" role="button" tabindex="0" aria-labelledby="tokTitle"><div><span class="tok-kick">The rarest thing in Pulsebox</span><h2 id="tokTitle">Pulse Tokens</h2><p id="tokLine">Only 2 will ever exist, in the whole world. Find one in Pulse Chests and your name goes on its pedestal forever. (5 Update Tickets and 5 Wish Tickets are hiding in there too.)</p><span class="tok-go">Hunt for one &rsaquo;</span></div><div class="tok-peds" aria-label="The two Pulse Tokens">""" + PED % 1 + PED % 2 + """</div></section>"""
 
 JS = """<script>
 /* Pulse Tokens: who found the two (GET /api/token, cached a minute), and the band follows the hero (hidden on topic pages) */
