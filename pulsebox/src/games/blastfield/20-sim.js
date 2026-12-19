@@ -89,12 +89,14 @@
     if (v.k === 'tank') { const bd = fwd(v.tur), rx = (x - v.x) * q, rz = (z - v.z) * q, al = rx * bd[0] + rz * bd[2], pp = Math.abs(rx * -bd[2] + rz * bd[0]);
       p = al > 1.9 && pp < .6 && h > 1.6 ? 'pG' : h > 1.9 ? 'pTu' : Math.abs(s) > 1.3 && h < 1.25 ? (s > 0 ? 'pTR' : 'pTL') : f < -1.3 ? 'pE' : 'pTu'; if (p === 'pTu' && Math.random() < .12) pilot = 1; }
     else if (v.k === 'heli') { p = h > 2.7 ? 'pR' : f < -2.4 ? 'pT' : h > 1.9 ? 'pE' : f > 1.0 ? (pilot = 1, null) : 'pE'; }
-    else if (v.k === 'jet') { p = Math.abs(s) > 1.3 && h < 1.8 ? (s > 0 ? 'pWR' : 'pWL') : f < -3 ? (h > 1.7 ? 'pT' : 'pE') : f > 1.6 && h > 1.2 ? (pilot = 1, null) : 'pE'; }
+    else if (v.k === 'jet') { const fw = Math.max(1.3, (FUSW[v.vt] || 1) * 1.05), wh = (WINGY[v.vt] || 1.05) + .9; p = Math.abs(s) > fw && h < wh ? (s > 0 ? 'pWR' : 'pWL') : f < -3 ? (h > 1.7 ? 'pT' : 'pE') : f > 1.6 && h > 1.2 ? (pilot = 1, null) : 'pE'; }
     else if (v.k === 'car') { p = h < .85 && Math.abs(s) > .55 ? 'pWh' : f > 1.2 ? 'pE' : f < -1.4 ? 'pF' : h > 1.0 ? (pilot = 1, null) : 'pE'; }
     else p = f > 0 && h > 1.4 ? (pilot = 1, null) : 'pE';
     if (pilot && v.drv === myId && !(cr && v.k === 'tank')) { hurtMe(Math.min(40, amt * 320)); G.hurtT = .5; if (!(v.ckT > 0)) { v.ckT = 1.2; toast(v.k === 'jet' || v.k === 'heli' ? 'Cockpit hit!' : 'Driver hit!'); } }
     if (p === 'pWh' && v.pWh >= .6) { loseWheel(v, (f > 0 ? 0 : 2) + (s > 0 ? 1 : 0)); v.pWh = .35; }
     if (p === 'pF' && amt > .05 && !v.leak) { v.leak = 1; if (v.drv === myId) toast('Fuel leaking!'); }
+    // which side's engines are hurt (a plane pulls toward the dead side)
+    if (p === 'pE' && v.k === 'jet') v.pES = cl((v.pES || 0) + amt * cl(s / 3, -1, 1), -1, 1);
     if (!p) return; const b = v[p] || 0; v[p] = Math.min(1, b + amt); v.lastP = PARTN[p]; if (v.drv === myId && b < .5 && v[p] >= .5) { toast(PARTN[p] + ' badly hit!'); FX.snd('ko'); } if (v.drv === myId && b < 1 && v[p] >= 1) toast(PARTN[p] + (p === 'pG' ? ' shot off - cannon dead!' : p === 'pTu' ? ' jammed!' : ' destroyed!')); }
   /* ----- armour: every vehicle is made of materials of a thickness (in mm of steel). A shot's penetration against the
      thickness where it lands, at the angle it lands, decides how much gets through: a tank's front shrugs off bullets
@@ -129,7 +131,11 @@
   function wingStrike(v, d, SC) { const R = ramDims(v), FW = (FUSW[v.vt] || 1) * SC, SPN = R[0], sx = -d[2], sz = d[0], wy = (WINGY[v.vt] || 1.05) * SC, cr = Math.cos(v.roll), sr = Math.sin(v.roll), ahd = v.sp / 60;
     for (const [pk, sg] of [['pWL', -1], ['pWR', 1]]) { if ((v[pk] || 0) >= 1) continue;
       for (const f of [.45, .72, 1]) { const dist = FW + (SPN - FW) * f, px = v.x + sx * sg * dist * cr + d[0] * ahd, py = v.y + wy + sg * sr * dist + d[1] * ahd, pz = v.z + sz * sg * dist * cr + d[2] * ahd;
-        if (!solidAt(px, py, pz)) continue; const hl = Math.hypot(d[0], d[2]) || 1, E = Math.min(5000, .5 * vmass(v) * v.sp * v.sp * .3);
+        if (!solidAt(px, py, pz)) continue;
+        // a wingtip brushing a wall at a shallow angle: the tip is chipped (less lift that side), the plane is knocked away, and it flies on
+        { const hb = wallAhead(v.x, py, v.z, [sx * sg * .55 + d[0] * .84, d[1], sz * sg * .55 + d[2] * .84], dist + 3), into = hb ? -(d[0] * hb.nx + d[1] * hb.ny + d[2] * hb.nz) : 1, hm = hb && MAT[hb.m];
+          if (hb && hm && !hm.glass && !hm.weak && into < .42 && f > .6) { v[pk] = Math.min(.9, (v[pk] || 0) + .3); FX.vehCarve(v, px, py, pz, .9 * SC); v.x += hb.nx * 1.2; v.z += hb.nz * 1.2; { const tx = d[0] + hb.nx * (Math.max(0, into) + .2), tz = d[2] + hb.nz * (Math.max(0, into) + .2); v.yaw = Math.atan2(-tx, -tz); ME.yaw = v.yaw; } v.sp *= .92; hurtVeh(v, vc(v).hp * .04, 1); FX.spark(px, py, pz, 10); FX.snd('ram'); v.scr = (v.scr || 0) + 1; if (v.drv === myId) { FX.kick(.6); toast('Wingtip scraped!'); } return false; } }
+        const hl = Math.hypot(d[0], d[2]) || 1, E = Math.min(5000, .5 * vmass(v) * v.sp * v.sp * .3);
         submit(['v', px - d[0] / hl * .6, py - .45, pz - d[2] / hl * .6, d[0] / hl, d[2] / hl, Math.min(1.2, .5 + (1 - f) * 1.2), py + .45, 1.8, E, 0]); if (isAuth()) flushEdits();
         v[pk] = 1; hurtVeh(v, vc(v).hp * .12, 1); if (v.dead) return true; v.rr = (v.rr || 0) - sg * 2.6; v.yr = (v.yr || 0) - sg * 1.1; v.sp *= .86; FX.spark(px, py, pz, 10); FX.snd('ram'); if (v.drv === myId) { FX.kick(.9); toast((sg < 0 ? 'Left' : 'Right') + ' wing clipped off!'); } return true; } }
     return false; }
@@ -432,11 +438,14 @@
         v.yaw -= IN.s * .7 * dt * Math.min(1, Math.abs(v.sp) / 4) * Math.sign(v.sp || 1); const d = fwd(v.yaw); v.x += d[0] * v.sp * dt; v.z += d[2] * v.sp * dt; const gy = topAt(v.x, v.z, v.y + 1.2); v.y = lp(v.y, gy, Math.min(1, 14 * dt)); v.pitch = lp(v.pitch, 0, 5 * dt); v.roll = 0; ME.yaw += angd(v.yaw, ME.yaw) * Math.min(1, 3 * dt) * (v.sp > 3 ? 1 : 0);
         if (solidAt(v.x + d[0] * 4.2, v.y + 1, v.z + d[2] * 4.2) && v.sp > 0) { if (v.sp > 9) return killVeh(v, 1); v.sp = 0; } if (v.sp < 0 && solidAt(v.x - d[0] * 4.6 * vq(v, 'sc', 1), v.y + 1, v.z - d[2] * 4.6 * vq(v, 'sc', 1))) { v.x -= d[0] * v.sp * dt; v.z -= d[2] * v.sp * dt; v.sp = 0; } if (v.sp > (v.vt === 'airliner' ? 31 : v.vt === 'bjet' || v.vt === 'swing' ? 27 : 24) * Math.min(1, SPD)) { v.air = true; v.pitch = .14; ME.pitch = Math.max(ME.pitch, .16); } if (v.y < SEA) return killVeh(v, 1); }
       else { let wy = ME.yaw, wp = ME.pitch; if (Math.hypot(v.x - 128, v.z - 128) > 430) { wy = Math.atan2(v.x - 128, v.z - 128); FX.warn = 1; } else FX.warn = 0;
-        const ctl = (1 - .85 * Math.min(1, (v.pWL || 0) + (v.pWR || 0) + (v.pT || 0) * .5)) * Math.min(1.25, Math.sqrt(SPD)) * vq(v, 'agi', 1), dy = cl(angd(wy, v.yaw), -1.25 * dt, 1.25 * dt) * ctl; v.yaw += dy; v.pitch += cl(wp - v.pitch, -1.1 * dt, 1.1 * dt) * ctl;
+        const WL = Math.max(v.pWL || 0, 1 - (v.lfL === undefined ? 1 : v.lfL)), WR = Math.max(v.pWR || 0, 1 - (v.lfR === undefined ? 1 : v.lfR)), ctl = (1 - .85 * Math.min(1, WL + WR + (v.pT || 0) * .5)) * Math.min(1.25, Math.sqrt(SPD)) * vq(v, 'agi', 1), dy = cl(angd(wy, v.yaw), -1.25 * dt, 1.25 * dt) * ctl; v.yaw += dy; v.pitch += cl(wp - v.pitch, -1.1 * dt, 1.1 * dt) * ctl;
         // A and D: bank hard into a tight turn (the view turns with it)
         const bk = IN.s * ctl * Math.min(1, v.sp / 35), by = bk * 1.05 * dt; v.yaw -= by; ME.yaw -= by; v.roll = lp(v.roll, cl(angd(wy, v.yaw) * 1.6 - bk * 1.35, -1.5, 1.5), Math.min(1, (IN.s ? 5 : 4) * dt * ctl));
         if (v.rr) { v.roll += v.rr * dt; v.rr *= Math.max(0, 1 - 1.5 * dt); if (Math.abs(v.rr) < .05) v.rr = 0; }
-        const wl = v.pWL || 0, wr = v.pWR || 0; v.roll += (wl - wr) * 2.2 * dt; v.yaw += (wl - wr) * 1.4 * dt; v.pitch -= Math.min(1, wl + wr) * .45 * dt + (v.pT || 0) * Math.sin(G.t * 4) * .5 * dt;
+        // like a real airframe: each wing lifts by what is left of it, so a shot-up wing drops and rolls the plane toward it, and less wing means sinking;
+        // a broken tail can no longer hold the nose up; a dead engine on one side pulls the plane round toward it
+        const wl = WL, wr = WR; v.roll += (wl - wr) * 3 * dt; v.yaw += (wl - wr) * 1.6 * dt - cl(v.pES || 0, -1, 1) * Math.min(1, v.pE || 0) * .7 * dt; v.y -= Math.min(1.4, wl + wr) * 3.5 * dt;
+        v.pitch -= Math.min(1, wl + wr) * .45 * dt + (v.pT || 0) * (.3 + Math.sin(G.t * 4) * .3) * dt;
         v.sp = lp(v.sp, (46 + IN.f * (IN.f > 0 ? 24 : 14)) * SPD * (1 - .3 * Math.min(1, wl + wr)) * (1 - .45 * (v.pE || 0)), Math.min(1, dt)); if ((v.pE || 0) >= 1) v.pitch -= .25 * dt; const d = fwd(v.yaw, v.pitch); v.x += d[0] * v.sp * dt; v.y = Math.min(160, v.y + d[1] * v.sp * dt); v.z += d[2] * v.sp * dt;
         const gy = topAt(v.x, v.z, v.y + .8);
         // look for walls at the nose itself (an airliner's is 15 m ahead of its middle), at the height of its body, so it
@@ -447,7 +456,15 @@
         const ahead = (solidAt(ax, ay, az) && !(aG && ag - v.y < 1.6 && d[1] > -.3)) || mid, down = v.y <= Math.max(gy, SEA) + .05 || (aG && ag - v.y < 1.6 && d[1] > -.3 && solidAt(ax, ay, az));
         if (!down && wingStrike(v, d, SC) && v.dead) return;
         // flying into a building: it smashes through what its energy pays for; what it cannot break ends it
-        if (ahead && !down) { const hl = Math.hypot(d[0], d[2]) || 1, r = ramStep(v, d[0] / hl, d[2] / hl, v.sp * hl, dt, 0); ramHurt(v, r); if (v.dead) return; if (r.stop) return killVeh(v, 1); v.sp = Math.abs(r.sp) / hl; }
+        if (ahead && !down) { const hl = Math.hypot(d[0], d[2]) || 1, hb = wallAhead(v.x, v.y + my, v.z, d, nd + 6), into = hb ? -(d[0] * hb.nx + d[1] * hb.ny + d[2] * hb.nz) : 1, hm = hb && MAT[hb.m];
+          // a glancing blow on anything solid (not glass or wood, which it just smashes through) scrapes along it: the nose crumples and it costs speed and health, but you fly on
+          const graze = hb && hm && !hm.glass && !hm.weak && into < .42 && v.sp < 80, r = graze ? { stop: true, lost: 0 } : ramStep(v, d[0] / hl, d[2] / hl, v.sp * hl, dt, 0); if (!graze) { ramHurt(v, r); if (v.dead) return; }
+          // head on into what it could not break: that is the end
+          if (r.stop) { if (!graze) return killVeh(v, 1);
+            const tx = d[0] + hb.nx * (into + .18), ty = d[1] + hb.ny * (into + .18), tz = d[2] + hb.nz * (into + .18), tl = Math.hypot(tx, ty, tz) || 1; v.yaw = Math.atan2(-tx / tl, -tz / tl); v.pitch = Math.asin(cl(ty / tl, -.9, .9)); ME.yaw = v.yaw; ME.pitch = v.pitch;
+            v.x += hb.nx * 1.4; v.y += hb.ny * 1.4; v.z += hb.nz * 1.4; v.sp *= .72 - into * .4; hurtVeh(v, vc(v).hp * (.1 + into * .5), 1); if (v.dead) return;
+            FX.vehCarve(v, v.x + d[0] * nd * .9, v.y + my, v.z + d[2] * nd * .9, 1.1 * Math.sqrt(SC)); FX.spark(hb.px, hb.py, hb.pz, 16); FX.snd('ram'); v.scr = (v.scr || 0) + 1; if (v.drv === myId) { FX.kick(1); toast('Scraped it! Nose crumpled'); } }
+          else v.sp = Math.abs(r.sp) / hl; }
         else if (down || ahead) { const gm = getB(Math.floor(v.x / BS), Math.round(gy / BS) - 1, Math.floor(v.z / BS)); const flat = gy > SEA && TER[gm] && !solidAt(v.x + d[0] * 4, gy + 1, v.z + d[2] * 4), vy = d[1] * v.sp;
           if (flat && v.pitch > -.22 && v.sp < 62 * SPD) { v.air = false; v.y = gy; v.pitch = 0; }
           // a soft hit: a belly landing hurts and grinds but you live; anything harder is a crash
@@ -478,6 +495,8 @@
   const RAMB = { tank: [2.1, .35, 2.7, 3.05], car: [1, .56, 1.6, 2.1], heli: [1.3, .5, 2.6, 2.6], jet: [4.4, .5, 2.1, 5.5], boat: [1.4, .3, 2, 4.2] };
   const RAMDK = { tank: .14, car: .68, heli: .8, jet: .6, boat: .5 }, RAMPUSH = { tank: 340, car: 14, heli: 0, jet: 0, boat: 0 };
   const ramDims = v => { const c = vc(v), r = c.rb || RAMB[v.k] || RAMB.car, k = c.rb ? 1 : vq(v, 'sc', 1); return [r[0] * k, r[1] * k, r[2] * k, r[3] * k]; };
+  // the wall a plane is about to hit, and which way it faces: rays from its middle, straight ahead and fanned out to the sides (one ray along the heading misses a wall it meets at a shallow angle)
+  function wallAhead(x, y, z, d, len) { let best = null; for (const a of [0, .3, -.3, .65, -.65]) { const c = Math.cos(a), s = Math.sin(a), dx = d[0] * c - d[2] * s, dz = d[0] * s + d[2] * c, h = ray(x, y, z, dx, d[1], dz, len); if (h && (!best || h.t < best.t)) best = h; } return best; }
   // (a plane in flight hits with five times its weight: all its speed goes into what it flies into)
   function ramStep(v, dx, dz, sp, dt, push) {
     if (v.passT > 0) v.passT -= dt; const a = Math.abs(sp); if (a < .1) return { sp, stop: false, lost: 0, n: 0 };
@@ -514,7 +533,7 @@
   // the host tells everyone where a thrown, empty vehicle is while it moves
   function vuSend(v, dt, force) { if (!online) return; if (v.tb && v.tb.still) { if (v.tb.sent) return; v.tb.sent = 1; force = 1; } v.vuT = (v.vuT || 0) - dt; if (v.vuT > 0 && !force) return; v.vuT = .1; netSend({ t: 'vu', id: v.id, s: vehState(v) }); }
   // what a crash does to the vehicle: damage from the energy it lost, a dent where it hit, a jolt
-  function ramHurt(v, r) { if (!r || r.lost < 6) return; const dmg = r.lost * (RAMDK[v.k] || .7); hurtVeh(v, dmg, 1); if (v.dead) return; if (v.k === 'car' && r.lost > 90 && Math.random() < .5) loseWheel(v, Math.random() < .5 ? 0 : 1);
+  function ramHurt(v, r) { if (!r || r.lost < 6) return; const dmg = r.lost * (RAMDK[v.k] || .7) / (v.k === 'jet' && v.air ? 5 : 1); hurtVeh(v, dmg, 1); if (v.dead) return; if (v.k === 'car' && r.lost > 90 && Math.random() < .5) loseWheel(v, Math.random() < .5 ? 0 : 1);
     if (r.ox !== undefined) { FX.vehCarve(v, r.ox, r.y0 + .5, r.oz, Math.min(1.2, .3 + r.lost * .004)); partHit(v, r.ox, r.y0 + .5, r.oz, Math.min(.5, r.lost * .0015), 1); }
     if (r.lost > 25) { FX.snd('ram'); if (v.drv === myId) FX.kick(Math.min(1, r.lost / 200)); } }
   /* ----- tumbling: a ground vehicle thrown by a blast, launched off a ramp or rolled in a hard turn becomes a free body with

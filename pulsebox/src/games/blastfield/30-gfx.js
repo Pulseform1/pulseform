@@ -510,6 +510,11 @@
   /* ----- vehicles come apart a voxel at a time, like the world does ----- */
   let VT = null, VR = null; const vinit = () => { if (!VT) { VT = new THREE.Vector3(); VR = new THREE.Raycaster(); X.vt2 = new THREE.Vector3(); X.vt3 = new THREE.Vector3(); } };
   // cut a ball out of every part of this vehicle that it touches; the cut voxels fly off as small debris
+  /* how much wing a plane has left, on each side: its wing cubes (outside its body, at wing height) counted once from the
+     model, then counted down as they are shot away or torn off. The flight code lifts each wing by what is left */
+  function wingLeft(v, m) { if (v.k !== 'jet' || !m) return; const me = m.g.children.find(o => o.isMesh && o.geometry.userData.vox); if (!me) return; const vx = me.geometry.userData.vox, V = me.userData.V || vx.V, fw = (FUSW[v.vt] || 1) * 1.05, wy = WINGY[v.vt] || 1.05;
+    const cnt = A => { let L = 0, R = 0; for (let k = 0; k < vx.nz; k++) for (let j = 0; j < vx.ny; j++) { const y = vx.y0 + (j + .5) * vx.vs; if (Math.abs(y - wy) > .7) continue; for (let i = 0; i < vx.nx; i++) { if (!A[i + vx.nx * (j + vx.ny * k)]) continue; const x = vx.x0 + (i + .5) * vx.vs; if (x < -fw) L++; else if (x > fw) R++; } } return [L, R]; };
+    if (!m.w0) { const c0 = X.w0c && X.w0c[v.vt] || ((X.w0c = X.w0c || {})[v.vt] = cnt(vx.V)); m.w0 = [Math.max(1, c0[0]), Math.max(1, c0[1])]; } const c = cnt(V); v.lfL = c[0] / m.w0[0]; v.lfR = c[1] / m.w0[1]; }
   FX.vehCarve = (v, x, y, z, r) => { if (!X) return 0; vinit(); const m = X.vm.get(v.id); if (!m) return 0; m.g.updateMatrixWorld(true); let tot = 0; const meshes = []; m.g.traverse(o => { if (o.isMesh && o.geometry.userData.vox) meshes.push(o); }); if (m.fly) meshes.push(...[]);
     for (const me of meshes) { const vx = me.geometry.userData.vox, p = me.worldToLocal(X.vt3.set(x, y, z)), s = me.getWorldScale(new THREE.Vector3()).x || 1, rl = r / s, vs = vx.vs;
       if (p.x < vx.x0 - rl || p.y < vx.y0 - rl || p.z < vx.z0 - rl || p.x > vx.x0 + vx.nx * vs + rl || p.y > vx.y0 + vx.ny * vs + rl || p.z > vx.z0 + vx.nz * vs + rl) continue;
@@ -519,7 +524,7 @@
         if (cx * cx + cy * cy + cz * cz > rl * rl * (.6 + Math.random() * .55)) continue; V[ix] = 0; n++;
         if (deb < (LITE ? 6 : 16) && Math.random() < .5) { deb++; const D = X.vt2.set(vx.x0 + (i + .5) * vs, vx.y0 + (j + .5) * vs, vx.z0 + (k + .5) * vs); me.localToWorld(D); debris(D.x, D.y, D.z, rs(5) + (D.x - x) * 4, 2 + Math.random() * 5, rs(5) + (D.z - z) * 4, vs * s * (1 + Math.random()), Math.random() < .5 ? 9 : 10, 4); } }
       if (!n) continue; tot += n; me.userData.lz = s; const ds = me.userData.ds || (me.userData.ds = new Set()); for (let q = Math.max(0, k0 - 1); q <= Math.min(vx.nz - 1, k1 + 1); q++) ds.add((q / VSL) | 0); (X.vre || (X.vre = new Set())).add(me); }
-    if (tot) { puff(1, x, y, z, rs(1), 1, rs(1), .6); bodyLost(v, m, tot); } return tot; };
+    if (tot) { puff(1, x, y, z, rs(1), 1, rs(1), .6); bodyLost(v, m, tot); if (v.k === 'jet' && !v.dead) { if ((X.fr || 0) - (m.wF || -99) >= 4) { m.wF = X.fr || 0; wingLeft(v, m); } else m.wP = 1; } } return tot; };
   /* nothing hangs in the air: after a dent, any bit of a vehicle no longer joined to the rest (its biggest piece) drops off
      as debris, instead of floating where it was */
   // label the joined pieces of a voxel grid: lab[i] is the piece of voxel i (0 for empty), returns the sizes
@@ -588,7 +593,7 @@
       if ((part === 'zf' && z >= zA) || (part === 'zr' && z <= zB)) continue; for (let i = 0; i < vx.nx; i++) { const x = vx.x0 + (i + .5) * vs; if (!inP(x, z)) continue; for (let j = 0; j < vx.ny; j++) { if (!V[i + vx.nx * (j + vx.ny * k)]) continue; n++; if (i < i0) i0 = i; if (i > i1) i1 = i; if (j < j0) j0 = j; if (j > j1) j1 = j; if (k < k0) k0 = k; if (k > k1) k1 = k; } } }
     if (n < 12) return null; const nx = i1 - i0 + 1, ny = j1 - j0 + 1, nz = k1 - k0 + 1, V2 = new Uint8Array(nx * ny * nz);
     for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const ix = i + vx.nx * (j + vx.ny * k); if (!V[ix] || !inP(vx.x0 + (i + .5) * vs, vx.z0 + (k + .5) * vs)) continue; V2[(i - i0) + nx * ((j - j0) + ny * (k - k0))] = V[ix]; V[ix] = 0; }
-    const geo = meshVox(V2, nx, ny, nz, vs, -nx * vs / 2, -ny * vs / 2, -nz * vs / 2, vx.pal), o = new THREE.Mesh(geo, v.dead && X.wreckA ? X.wreckA : me.material); o.castShadow = !LITE; o.userData.own = 1;
+    const geo = meshVox(V2, nx, ny, nz, vs, -nx * vs / 2, -ny * vs / 2, -nz * vs / 2, vx.pal), o = new THREE.Mesh(geo, v.dead && X.wreckA ? X.wreckA : me.material); o.castShadow = !LITE; o.userData.own = 1; o.userData.vg = { V: V2, nx, ny, nz, vs }; if (v.k === 'jet' && !v.dead) m.wP = 1;
     me.updateMatrixWorld(true); o.position.set(vx.x0 + (i0 + nx / 2) * vs, vx.y0 + (j0 + ny / 2) * vs, vx.z0 + (k0 + nz / 2) * vs); me.localToWorld(o.position); me.getWorldQuaternion(o.quaternion); me.getWorldScale(o.scale); X.scene.add(o);
     const ds = me.userData.ds || (me.userData.ds = new Set()); for (let q = Math.max(0, k0 - 1); q <= Math.min(vx.nz - 1, k1 + 1); q++) ds.add((q / VSL) | 0); X.vre.add(me);
     me.userData.lz = me.getWorldScale(new THREE.Vector3()).x || 1; bodyLost(v, m, n); flyOff(o, vel[0], vel[1], vel[2], spin); const P = o.position; for (let q = 0; q < (LITE ? 5 : 12); q++) debris(P.x + rs(1), P.y + rs(.5), P.z + rs(1), vel[0] * .4 + rs(5), 2 + Math.random() * 5, vel[2] * .4 + rs(5), .1 + Math.random() * .14, q % 2 ? 9 : 10, 6);
@@ -1152,10 +1157,18 @@
   /* ----- parts that come off: a destroyed rotor or tail rotor flies away spinning, a car's wheel pops off and bounces
      down the road, a wing is torn up, a track is ripped. They follow the damage every screen already shares ----- */
   const CARW = { car: [.9, .34, -1.25, 1.2], truck: [1.02, .44, -1.55, 1.65], armor: [1.15, .5, -1.65, 1.6] };
+  // a torn-off plane part has come to rest: each half-metre cell it fills becomes a metal block, and the loose model goes
+  // (in an online game the host does this, and everyone gets the blocks)
+  function bakePart(f) { const o = f.o, g2 = o.userData.vg; if (!G || (online && !MP.isHost())) return; f.baked = 1; o.updateMatrixWorld(true); const P = X.tv5 || (X.tv5 = new THREE.Vector3()), seen = new Set(), C = [], M = [];
+    for (let k = 0; k < g2.nz; k++) for (let j = 0; j < g2.ny; j++) for (let i = 0; i < g2.nx; i++) { if (!g2.V[i + g2.nx * (j + g2.ny * k)]) continue; P.set((-g2.nx / 2 + i + .5) * g2.vs, (-g2.ny / 2 + j + .5) * g2.vs, (-g2.nz / 2 + k + .5) * g2.vs); o.localToWorld(P);
+      const x = Math.floor(P.x / BS), y = Math.floor(P.y / BS), z = Math.floor(P.z / BS); if (x < 0 || z < 0 || x >= NX || z >= NZ || y < 1 || y >= NY) continue; const c = x + NX * (z + NZ * y); if (seen.has(c)) continue; seen.add(c); C.push(c); M.push(9); }
+    X.scene.remove(o); o.geometry.dispose(); for (let s2 = 0; s2 < C.length; s2 += 6000) hostEdit(['p', 0, C.slice(s2, s2 + 6000), M.slice(s2, s2 + 6000)], myId); }
   function flyOff(o, vx, vy, vz, spin) { if (!X.fly2) X.fly2 = []; X.scene.attach(o); X.fly2.push({ o, vx, vy, vz, sx: spin[0], sy: spin[1], sz: spin[2], t: LITE ? 14 : 24 }); if (X.fly2.length > (LITE ? 12 : 30)) { const f = X.fly2.shift(); X.scene.remove(f.o); } }
   function stepFly(dt) { if (!X.fly2 || !X.fly2.length) return; for (const f of X.fly2) { f.t -= dt; const o = f.o; if (f.rest) { if (((X.t * 10) | 0) % 6 === 0 && topAt(o.position.x, o.position.z, o.position.y) + .3 < o.position.y - .4) { f.rest = 0; f.vy = 0; } else continue; } f.vy -= 14 * dt; const dr = Math.max(0, 1 - .3 * dt); f.vx *= dr; f.vz *= dr; const ox = o.position.x, oz = o.position.z; o.position.x += f.vx * dt; o.position.y += f.vy * dt; o.position.z += f.vz * dt; o.rotation.x += f.sx * dt; o.rotation.y += f.sy * dt; o.rotation.z += f.sz * dt;
       if (solidAt(o.position.x, o.position.y, o.position.z) && !solidAt(ox, o.position.y, oz)) { o.position.x = ox; o.position.z = oz; f.vx *= -.25; f.vz *= -.25; }
-      const gy = topAt(o.position.x, o.position.z, o.position.y + .3) + .3; if (o.position.y < gy && gy - o.position.y < 1) { o.position.y = gy; if (f.vy < -2) { f.vy *= -.35; f.vx *= .7; f.vz *= .7; f.sx *= .6; f.sy *= .6; f.sz *= .6; if (Math.random() < .6) puff(1, o.position.x, gy, o.position.z, rs(1), .5, rs(1), .5); } else { f.vy = 0; f.vx *= Math.max(0, 1 - 3 * dt); f.vz *= Math.max(0, 1 - 3 * dt); f.sx *= .9; f.sz *= .9; if (Math.hypot(f.vx, f.vz) < .2) f.rest = 1; } } }
+      // a torn plane part that has all but stopped (on a ledge, in the water) counts as landed too
+      if (o.userData.vg && !f.baked) { f.st = Math.hypot(f.vx, f.vy, f.vz) < .8 ? (f.st || 0) + dt : 0; if (f.st > 1) { f.rest = 1; bakePart(f); continue; } }
+      const gy = topAt(o.position.x, o.position.z, o.position.y + .3) + .3; if (o.position.y < gy && gy - o.position.y < 1) { o.position.y = gy; if (f.vy < -2) { f.vy *= -.35; f.vx *= .7; f.vz *= .7; f.sx *= .6; f.sy *= .6; f.sz *= .6; if (Math.random() < .6) puff(1, o.position.x, gy, o.position.z, rs(1), .5, rs(1), .5); } else { f.vy = 0; f.vx *= Math.max(0, 1 - 3 * dt); f.vz *= Math.max(0, 1 - 3 * dt); f.sx *= .9; f.sz *= .9; if (Math.hypot(f.vx, f.vz) < .2) { f.rest = 1; if (o.userData.vg && !f.baked) bakePart(f); } } } } if (X.fly2.some(f => f.baked)) X.fly2 = X.fly2.filter(f => !f.baked);
     while (X.fly2.length && X.fly2[0].t <= 0) { const f = X.fly2.shift(); X.scene.remove(f.o); } }
   // an engine on fire in flight: a bright flame streaming back from it (laid down along the path it flew, so it is one
   // unbroken streak however fast it goes), black smoke behind that, sparks
@@ -1167,6 +1180,8 @@
   function partsOff(v, m) { if (v.dead) return; const d = fwd(v.yaw), sdx = -d[2], sdz = d[0], vel = [v.vx || 0, v.vy || 0, v.vz || 0];
     // rotors
     if (m.r && !m.rOff && (v.pR || 0) >= 1) { m.rOff = 1; flyOff(m.r, vel[0] + rs(4), 7 + Math.random() * 4, vel[2] + rs(4), [rs(2), 22, rs(2)]); if (m.r2) flyOff(m.r2, vel[0] + rs(4), 6 + Math.random() * 4, vel[2] + rs(4), [rs(2), -20, rs(2)]); for (let k = 0; k < 6; k++) debris(v.x + rs(1), v.y + 3, v.z + rs(1), rs(6), 2 + Math.random() * 4, rs(6), .12, 10, 6); FX.snd('ram'); }
+    // a plane's wing or tail destroyed in flight comes off for real: it tumbles away and lands as a solid piece
+    if (v.k === 'jet') for (const [pk, part, sg] of [['pWL', 'wl', -1], ['pWR', 'wr', 1], ['pT', 'tail', 0]]) if ((v[pk] || 0) >= 1 && !(m.torn && m.torn[part])) tearOff(v, part, [vel[0] + sdx * sg * 5 + rs(2), 2 + Math.random() * 3, vel[2] + sdz * sg * 5 + rs(2)], [rs(4), rs(4), sg * 6 + rs(2)]);
     if (m.tr && !m.trOff && (v.pT || 0) >= 1 && v.k === 'heli') { m.trOff = 1; if (m.tr.visible) flyOff(m.tr, vel[0] + sdx * 4, 4, vel[2] + sdz * 4, [18, rs(3), rs(3)]); }
     // car wheels: the wheel carved out of the car, a new wheel thrown from where it was
     if (v.k === 'car' && (v.lw || 0) !== (m.lwD || 0)) { const W2 = CARW[v.vt] || CARW.car, nw = (v.lw || 0) & ~(m.lwD || 0); m.lwD = v.lw;
@@ -1195,7 +1210,7 @@
         const f = m.fly; if (f && f.vy !== null) { const o = f.o; o.position.x += f.vx * dt; o.position.y += f.vy * dt; o.position.z += f.vz * dt; f.vy -= 14 * dt; o.rotation.x += f.w * dt; o.rotation.z += f.w * .6 * dt; const gy = topAt(o.position.x, o.position.z, o.position.y + .3); if (o.position.y < gy && f.vy < 0 && gy - o.position.y < 1) { o.position.y = gy; f.vy = null; } else if (solidAt(o.position.x, o.position.y, o.position.z)) { f.vx *= -.3; f.vz *= -.3; o.position.x += f.vx * dt * 2; o.position.z += f.vz * dt * 2; } }
         continue; }
       if (m.wreck) { X.scene.remove(m.g); if (m.fly) X.scene.remove(m.fly.o); m.g.traverse(o => { if (o.isMesh && o.userData.own) o.geometry.dispose(); }); X.vm.delete(v.id); continue; }
-      m.g.visible = true; m.g.position.set(v.x, v.y, v.z); m.g.rotation.set(v.pitch, v.yaw, v.roll);
+      m.g.visible = true; m.g.position.set(v.x, v.y, v.z); m.g.rotation.set(v.pitch, v.yaw, v.roll); if (m.wP && (X.fr || 0) - (m.wF || -99) >= 4) { m.wP = 0; m.wF = X.fr || 0; wingLeft(v, m); }
       if (m.t) { m.t.rotation.y = v.tur - v.yaw; m.b.rotation.x = v.tp - (v.k === 'tank' ? v.pitch * Math.cos(v.tur - v.yaw) : 0); if (v.k === 'tank') { m.b.position.z = m.bz + Math.max(0, v.rec || 0) * .5; m.b.scale.z = (v.pG || 0) >= 1 ? .4 : 1; } }
       if (m.bt) for (const t of m.bt) t.rotation.y = v.tur - v.yaw;
       if (m.ft) { for (const t of m.ft) t.rotation.y = v.tur - v.yaw; for (const b of m.fb) b.rotation.x = Math.max(v.tp || 0, .12); }
