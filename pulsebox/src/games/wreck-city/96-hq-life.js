@@ -66,6 +66,17 @@
         case 'lose': [0, -3, -6].forEach((m, i) => auTone('triangle', 330 * Math.pow(2, m / 12), 320 * Math.pow(2, m / 12), .2, .08 * v, out, t + i * .14)); life = 1; break;
         case 'water': auNoise(.6, .12 * v, 'bandpass', 1800, 3200, out, t, .9, false, .1); break;
         case 'plant': auNoise(.1, .2 * v, 'lowpass', 600, 200, out, t, .7, true); auTone('sine', 440, 660, .1, .05 * v, out, t + .1); break;
+        // the fortress (96c): punchy arcade gunfire, cannon booms, dust poofs, rotor thumps, the siren
+        case 'shot': auNoise(.07, .32 * v, 'bandpass', 2600 * j, 900, out, t, 1.1); auTone('square', 240 * j, 70, .06, .14 * v, out, t); life = .2; break;
+        case 'auto': auNoise(.045, .26 * v, 'bandpass', 3200 * j, 1400, out, t, 1.4); auTone('square', 300 * j, 110, .04, .1 * v, out, t); life = .15; break;
+        case 'mg': auNoise(.035, .22 * v, 'highpass', 1800 * j, 1200, out, t, 1); auTone('sawtooth', 180 * j, 90, .03, .08 * v, out, t); life = .1; break;
+        case 'cannon': auNoise(.4, .55 * v, 'lowpass', 1600, 120, out, t, .8, true); auTone('sine', 110 * j, 38, .35, .6 * v, out, t); life = .6; break;
+        case 'boom': auNoise(.5, .5 * v, 'lowpass', 900, 80, out, t, .7, true); auTone('sine', 70 * j, 30, .45, .55 * v, out, t + .01); life = .7; break;
+        case 'poof': auNoise(.22, .22 * v, 'bandpass', 900 * j, 300, out, t, .7, true); auTone('sine', 420 * j, 160, .12, .06 * v, out, t); life = .3; break;
+        case 'heli': for (let i = 0; i < 4; i++) auNoise(.05, .14 * v, 'lowpass', 300, 120, out, t + i * .09, .9, true); life = .45; break;
+        case 'siren': auTone('sawtooth', 420, 760, .55, .07 * v, out, t, .05); auTone('sawtooth', 760, 420, .55, .07 * v, out, t + .55, .05); life = 1.2; break;
+        case 'breach': auNoise(.35, .4 * v, 'lowpass', 2000, 300, out, t, .8, true); auRing(330 * j, [[1, 1], [2.3, .5], [3.7, .3]], .5, .06 * v, out, t + .03); life = .7; break;
+        case 'clang': auRing(700 * j, [[1, 1], [2.7, .4]], .18, .05 * v, out, t); auNoise(.04, .18 * v, 'bandpass', 1500, 800, out, t, 2); life = .25; break;
       }
       if (typeof uiVoice === 'function') uiVoice(life);
     } catch (e) {}
