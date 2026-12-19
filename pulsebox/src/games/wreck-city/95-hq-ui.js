@@ -164,7 +164,10 @@
 .hq-pk{border-color:#c8463c~!}.hq-pk .pkr{display:flex;align-items:center;gap:10px}.hq-pk .pkr>span+span{flex:1;font:400 15px/1.2 ~h}.hq-pk .pkr small{display:block;font:12px/1.3 system-ui,sans-serif;opacity:.75}.hq-chip.pk{background:#5a2226;color:#fff}
 /* the build rail (undo, redo, story, grid) */
 .hq-rail{~pright:~R;top:calc(~T + 52px);display:flex;flex-direction:column;gap:6px;align-items:center}
-.hq-rail.cat>:nth-child(n+3){display:none}
+.hq-rail.cat>:nth-child(n+4){display:none}
+.hq-rail .pkb{width:64px;height:62px;display:flex~!;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:#c8463c;color:#fff;font-size:24px;border-radius:14px}.hq-rail .pkb small{font:400 10.5px/1 ~h;letter-spacing:.02em}.hq-rail .pkb.on{background:#3a8f3a}
+.hq-rail .pkb.new{animation:hqPkP 1.1s ease-in-out infinite}@keyframes hqPkP{50%{box-shadow:0 0 0 4px #ffd23f,0 0 18px 4px rgba(255,210,63,.7)}}
+@media (prefers-reduced-motion:reduce){.hq-rail .pkb.new{animation:none;box-shadow:0 0 0 4px #ffd23f}}
 .hq-rail .lv{width:44px;padding:3px 0;~x8px;background:~i;text-align:center;font:400 12px/1.1 ~h;color:~g}
 .hq-rail .hq-ib:disabled{opacity:.4}
 /* dialogs and the confirm card */
@@ -630,10 +633,12 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   }
 
   /* ---------- the intro mission card ---------- */
+  // the rail sits under the first-steps card while that card is up
+  function hquRailPos() { const r = hquE('hqRail'), i = hquE('hqIntro'); if (!r) return; r.style.top = !r.classList.contains('cat') && i && !i.classList.contains('hq-hide') && i.offsetHeight ? Math.round(i.getBoundingClientRect().bottom + 8) + 'px' : ''; }
   function hquIntroDraw() {
     const el = HQU.el && hquE('hqIntro'); if (!el) return;
     const I = hquX('hqIntro'), show = I && !I.done && HQ.on && !HQU.show;
-    if (!show) { el.classList.add('hq-hide'); el.dataset.k = ''; HQU.intro = null; hquHint(null); hqNotePos(); return; }
+    if (!show) { el.classList.add('hq-hide'); el.dataset.k = ''; HQU.intro = null; hquHint(null); hqNotePos(); hquRailPos(); return; }
     HQU.intro = I;
     const steps = I.steps || [], n = steps.length, si = typeof I.step === 'number' ? I.step : 0, last = n && si >= n - 1;
     const k = [si, I.text].join('|');
@@ -642,7 +647,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
       const btn = si === 0 ? `<button class="u-btn pri" data-a="introok">OK ${IC('chevR')}</button>` : last ? `<button class="u-btn pri claim" data-a="introclaim">${hquGI()} ${I.target && I.target.gem ? '+' + fmt(I.target.gem) : 'CLAIM'}</button>` : `<span class="ar" id="hqIntroAr">${IC('arrowUp')}</span>`;
       el.innerHTML = `<span class="st">${n ? Math.min(n, si + 1) + '/' + n : IC('target')}</span><span class="tx"><small>${esc(steps[si] && steps[si].n ? String(steps[si].n).toUpperCase() : 'FIRST STEPS')}</small><span>${esc(I.text || '')}</span></span>${btn}`;
       if (!hquRed()) el.animate([{ transform: 'scale(.96)', filter: 'brightness(1.6)' }, { transform: 'none', filter: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,1.4,.4,1)' });
-      hqNotePos();
+      hqNotePos(); hquRailPos();
     }
     HQU.hintK = null;
   }
@@ -779,11 +784,11 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   // which bars show (classes on the overlay)
   function hquLayout() {
     const el = HQU.el; if (!el) return; if (HQU.pick && (HQU.g || !/^(build|decorate)$/.test(HQU.tab || ''))) HQU.pick = false;
-    const pk = HQU.pick, pl = !!HQU.g, se = HQU.sel !== null && !pl && !pk, cat = !pl && !se && !pk && /^(build|decorate)$/.test(HQU.tab || '') && (HQU.his.length + HQU.red.length) > 0;
+    const pk = HQU.pick, pl = !!HQU.g, se = HQU.sel !== null && !pl && !pk, cat = !pl && !se && !pk && /^(build|decorate)$/.test(HQU.tab || '') && (!HQU.intro || (HQU.his.length + HQU.red.length) > 0);   // during the first-steps card the catalog keeps the old rail (it has no room for more)
     el.classList.toggle('mode-pl', pl || se || pk); el.classList.toggle('rail', pl || se || cat || pk);
     hquE('hqSheet').classList.toggle('hq-hide', !HQU.tab || pl || se || pk); hquE('hqPK').classList.toggle('hq-hide', !pk); if (pk) hquPKDraw();
     hquE('hqPB').classList.toggle('hq-hide', !pl); hquE('hqSB').classList.toggle('hq-hide', !se); hquE('hqRail').classList.toggle('hq-hide', !(pl || se || cat || pk)); hquE('hqRail').classList.toggle('cat', cat);   // over the catalog: only undo and redo
-    if (pl || se || cat || pk) hquRailDraw(); hquPromptDraw(); requestAnimationFrame(hqNotePos);
+    if (pl || se || cat || pk) hquRailDraw(); hquRailPos(); hquPromptDraw(); requestAnimationFrame(hqNotePos);
   }
   function hquRender(top) {
     const sh = hquE('hqSheet'); if (!sh || !HQU.tab || HQU.g || HQU.sel !== null || HQU.pick) return;
@@ -943,6 +948,9 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     r.innerHTML = `<button class="hq-ib" data-a="undo" aria-label="Undo"${HQU.his.length ? '' : ' disabled'}>${IC('undo')}</button><button class="hq-ib" data-a="redo" aria-label="Redo"${HQU.red.length ? '' : ' disabled'}>${IC('redo')}</button>
       <button class="hq-ib" data-a="sup" aria-label="Story up"${s >= 3 ? ' disabled' : ''}>${IC('up')}</button><span class="lv">${s ? 'STORY<br>' + (s + 1) : 'GROUND'}</span><button class="hq-ib" data-a="sdown" aria-label="Story down"${s <= 0 ? ' disabled' : ''}>${IC('down')}</button>
       <button class="hq-ib${hquGrid() ? ' on' : ''}" data-a="grid" aria-label="Grid snap" aria-pressed="${hquGrid()}">${IC('snap')}</button>`;
+    // the pick-up tool, always on the rail while Build or Decorate is open (it glows until it has been used once)
+    if (/^(build|decorate)$/.test(HQU.tab || '') && !HQU.g && !(HQU.intro && !HQU.pick && HQU.sel === null)) { let seen = true; try { seen = !!localStorage.getItem('wcPickSeen'); } catch (e) {}
+      r.insertAdjacentHTML('afterbegin', `<button class="hq-ib pkb${HQU.pick ? ' on' : seen ? '' : ' new'}" data-a="${HQU.pick ? 'pickdone' : 'pickup'}" aria-label="${HQU.pick ? 'Done picking up' : 'Pick-up tool: tap builds to put them in storage'}">${IC(HQU.pick ? 'tick' : 'store')}<small>${HQU.pick ? 'DONE' : 'PICK UP'}</small></button>`); }
   }
 
   /* ---------- a placed thing, selected: move, rotate, colour, duplicate, store, info ---------- */
@@ -992,7 +1000,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   // the pick-up tool: while it is on, every build tapped goes straight to storage (undo brings it back)
   function hquPick(on) {
     if (on && HQU.g) hquGhostCancel(true); if (HQU.sel !== null) hquDeselect(true);
-    HQU.pick = !!on; HQU.pickN = 0; hquX('hqHighlight', null); hquSnd(on ? 'pick' : 'rot'); hquLayout(); if (!on) hquRender();
+    HQU.pick = !!on; HQU.pickN = 0; if (on) try { localStorage.setItem('wcPickSeen', '1'); } catch (e) {} hquX('hqHighlight', null); hquSnd(on ? 'pick' : 'rot'); hquLayout(); if (!on) hquRender();
   }
   function hquPKDraw() {
     const b = hquE('hqPK'); if (!b) return; const n = HQU.pickN;
