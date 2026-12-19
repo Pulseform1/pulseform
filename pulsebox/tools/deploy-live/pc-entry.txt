@@ -1,0 +1,22 @@
+  {
+    id: 'pulse-chests',
+    title: 'Pulse Chests',
+    category: 'Idle',
+    kind: 'Idle · Open chests, fill your collection, hunt the 2 Pulse Tokens',
+    tags: ['Loot', 'Collecting', 'Upgrades', 'Lucky', 'Relaxing'],
+    badge: 'NEW',
+    file: 'games/pulse-chests.html',
+    cover: 'media/pulse-chests-cover.jpg',
+    video: 'media/pulse-chests-trailer.mp4',
+    shots: ['media/pulse-chests-shot1.jpg', 'media/pulse-chests-shot2.jpg'],
+    aspect: 16 / 9,
+    pitch: 'Chests pop up anywhere. Only two Pulse Tokens will ever exist.',
+    blurb: 'Chests burst out of the ground all over a little island. Click one before it burrows away and see what you got: an Old Boot most of the time, a Comet Core almost never. Every prize sells for coins, and coins buy quicker shovels, more chests at once and luckier chests. And somewhere in those chests are the two Pulse Tokens, the rarest thing in Pulsebox. Only two will ever exist. Find one and your name goes on its pedestal on the home page, forever.',
+    how: [
+      'Click or tap a chest before it burrows away. Rarer chests (Iron, Gold, Crystal, Prism) roll more than once and keep the best prize.',
+      'Prizes sell for coins. Open the SHOP for quicker chests, two or three at once, luckier chests and better prices.',
+      'Fill your COLLECTION: 15 prizes, from the 1 in 2 Old Boot to the 1 in 100,000 Comet Core.',
+      'While your PULSE ROLL is ready, the next chest also rolls for a Pulse Token. Everyone gets the same roll every 45 seconds, whatever they have bought.',
+      'Only two Pulse Tokens will ever exist. Once both are found, they are gone forever.'
+    ]
+  },
