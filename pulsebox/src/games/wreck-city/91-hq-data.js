@@ -1,9 +1,11 @@
   /* ================= SANDBOX HEADQUARTERS: the data (rarities, the old furniture, residents, missions, titles, trophies) =================
-     The sandbox headquarters is split over these parts:
-       91-hq-data.js    this file: rarities, the 145 old furniture items, residents, HQ missions and achievements, titles, trophies
-       91c-hq-items.js  the new building catalog (construction, buildings, property, landscaping, lighting, vehicles, protection,
-                        luxury, seasonal), the 10 land levels and the prestige ranks
-       92-hq-core.js    the save S.hq (v2), Red Gems, buying, placing and validation, prestige, missions, the intro, residents, city hooks
+     The headquarters (a survival fortress since save v3) is split over these parts:
+       91-hq-data.js    this file: rarities, the old furniture (retired, kept for models and the migration), residents, HQ missions
+                        and achievements, titles, trophies
+       91c-hq-items.js  the fortress catalog (walls, gates, defences, helicopters, structures, barricades, lights, decor), the
+                        retired old catalog, the 10 land levels and the prestige ranks
+       92-hq-core.js    the save S.hq (v3), Red Gems, buying, upgrading, placing and validation, fortress stages, defence rewards,
+                        prestige, missions, the intro, residents, city hooks
        93*-hq-*.js      the low-poly models; 94-hq-world.js the 3D plot; 95-hq-ui.js the interface; 96*-hq-*.js life and activities
      Units: one grid cell is HQ_CELL world units (a person is about 36 units tall). */
   const HQ_CELL = 20;
@@ -273,97 +275,94 @@
     skin: ['#f0d0b0', '#e8b48a', '#c99068', '#a8724a', '#7a4e32', '#5a3a24'], hair: ['#1a1a1a', '#3a2a1a', '#7a5a3a', '#d8b060', '#a83a1a', '#e0e0e0', '#4a2a4a'],
     style: ['short', 'messy', 'bun', 'bald', 'buzz', 'afro', 'pony', 'long', 'side', 'spiky'], legs: ['#2b2f3a', '#2e3e63', '#4a4f5a', '#6a5a4a', '#3a5a3a'],
     lines: ['Thanks for the roof over my head.', 'Nice day in town, isn\'t it?', 'I heard the mayor built that wall by hand.', 'Best neighbourhood in the dead city.', 'I sleep better behind your walls.',
-      'Have you seen the view from the hill?', 'Somebody should start a band.', 'I\'m saving up for a hot tub. Dreaming, anyway.'],
+      'Have you seen the view from the hill?', 'Somebody should start a band.', 'I\'d trade my boots for a hot shower.'],
     n: 120,
   };
 
   /* ---------- titles you can earn at the headquarters (wear them in the Profile like the game's own) ---------- */
-  const HQ_TITLES = { builder: 'Master Builder', collector: 'Collector', mayor: 'Mayor', founder: 'Metropolis Founder', landlord: 'Landlord', architect: 'Hand Architect',
-    gardener: 'Green Thumb', shutter: 'Shutterbug', gemlord: 'Gem Hoarder', baller: 'Baller', host: 'Host of the Town', seasons: 'All-Seasons Host' };
+  const HQ_TITLES = { builder: 'Master Builder', collector: 'Collector', mayor: 'Mayor', founder: 'Town Founder', landlord: 'Landlord', architect: 'Wall Architect',
+    gardener: 'Green Thumb', shutter: 'Shutterbug', gemlord: 'Gem Hoarder', baller: 'Baller', host: 'Host of the Town', seasons: 'All-Seasons Host',
+    warden: 'Wall Warden', commander: 'Fortress Commander', gunner: 'Sky Marshal' };
 
   /* ---------- HQ missions and achievements ----------
-     kind 'mission' (the guide and the town's goals) or 'achievement' (milestones). val: a counter from hqTrack (h.prog[val])
+     kind 'mission' (the guide and the fortress goals) or 'achievement' (milestones). val: a counter from hqTrack (h.prog[val])
      or a function (h, s) => number read from the save. need: the target. rew: { gems, item (catalog id), title (HQ_TITLES id),
      cos (a cosmetic id from COSM) }, paid once by hqClaim. after: opens only when that one is done ('intro': after the intro).
-     sea: counts only during that season or festival. Counters (hqTrack): place, place_<cat>, place_<sub>, buy, recolor, photo,
-     name, expand, driveout, visit, harvest, hoops, arcade, pool, wave, collect, sea_<season> (placing a seasonal piece then). */
+     Counters (hqTrack): place, place_<cat>, fort_<kind> (placing a piece of that fort kind), buy, upgrade, defwin, defplay,
+     recolor, photo, name, expand, driveout, visit, harvest, wave, collect, rescue. */
   // what each facility is called in mission texts
-  const HQ_FACN = { home: 'home (any house)', garage: 'vehicle garage', workshop: 'workshop', greenhouse: 'greenhouse', grocery: 'grocery store', restaurant: 'diner',
-    gas: 'gas station', park: 'town park', court: 'basketball court', pool: 'swimming pool', arcade: 'arcade', gym: 'gym', parking: 'parking garage', dealer: 'car dealership',
-    hospital: 'hospital', museum: 'museum', theater: 'movie theater', hotel: 'hotel', helipad: 'helipad', townhall: 'town hall', mall: 'shopping mall', office: 'skyscraper' };
+  const HQ_FACN = { home: 'tent, shack or barracks', garage: 'scrap garage', workshop: 'salvage workshop', greenhouse: 'garden plot', hospital: 'med tent' };
   const HQ_MIS = [], HQ_MSBY = {};
+  // placed pieces of a fort kind (or with one of these ids)
+  const hqFortN = (h, kind) => { let n = 0; for (const o of h.placed) { const it = HQ_IBY[o.id]; if (it && it.fort === kind) n++; } return n; };
+  const hqIdN = (h, id) => { let n = 0; for (const o of h.placed) if (o.id === id) n++; return n; };
+  const hqCatN = (h, cat) => { let n = 0; for (const o of h.placed) { const it = HQ_IBY[o.id]; if (it && it.cat === cat) n++; } return n; };
+  const hqChainN = (h, chain) => { let n = 0; for (const k in h.own) { const it = HQ_IBY[k]; if (it && it.chain === chain) n += h.own[k]; } return n; };
   // built by 92-hq-core.js once 91c (land levels, ranks, categories) has loaded
   function hqMisData() {
-  // rew.gems below are the old amounts. Red Gems are scarce: an HQ achievement pays 1 (2 for the biggest, old 250+), an HQ
-  // mission a twentieth of the old amount, 1 to 3
-  const hqGemCut = (kind, g) => kind === 'achievement' ? (g >= 250 ? 2 : 1) : Math.max(1, Math.min(3, Math.round(g / 20)));
+  // Red Gems are scarce: an HQ mission pays 1 to 3, an achievement 1 or 2
+  const hqGemCut = (kind, g) => kind === 'achievement' ? Math.max(1, Math.min(2, g)) : Math.max(1, Math.min(3, g));
   const hqM = (id, kind, n, t, need, val, rew, o) => { if (rew && rew.gems) rew.gems = hqGemCut(kind, rew.gems); HQ_MIS.push(Object.assign({ id, kind, n, t, need, val, rew }, o)); };
-  // the guide after the intro
-  [['g_furn', 'Make It Cosy', 'Place a piece of furniture', 'place_furniture', 1, 15], ['g_light', 'First Light', 'Place a light', 'place_lighting', 1, 15],
-    ['g_plant', 'Green Thumb', 'Place 3 pieces of landscaping', 'place_landscaping', 3, 20], ['g_door', 'Come On In', 'Place a door', 'place_door', 1, 15],
-    ['g_roof', 'A Roof Overhead', 'Put a roof piece on top of your walls', 'place_roof', 1, 25], ['g_hand', 'Built by Hand', 'Build a home by hand: 4 walls and a roof', (h) => hqHandN(h), 1, 40],
-    ['g_road', 'Paved', 'Lay a road, path or driveway', 'place_property', 1, 10], ['g_color', 'Splash of Colour', 'Recolour a placed piece', 'recolor', 1, 10],
-    ['g_name', 'Name Your Town', 'Give your town a name (Showcase)', 'name', 1, 15], ['g_photo', 'Say Cheese', 'Take a photo of your town', 'photo', 1, 15],
-    ['g_bp', 'Blueprint', 'Place a whole building from a blueprint', 'place_buildings', 1, 50], ['g_res', 'First Neighbour', 'Have a resident move in: build a home for them', h => hqResN(h), 1, 40],
-    ['g_expand', 'More Room', 'Expand your land', h => h.land, 2, 50], ['g_protect', 'Keep Them Out', 'Place a piece of protection', 'place_protection', 1, 25],
-    ['g_drive', 'Road Trip', 'Drive out of your town into Zombie Town', 'driveout', 1, 15], ['g_car', 'Parked Pretty', 'Park a vehicle decoration', 'place_vehicles', 1, 20],
+  // the guide after the intro: wall in, a gate, a tower, homes, a defence won, the first stage
+  [['g_wall', 'Close the Gap', 'Place 4 wall sections', h => hqFortN(h, 'wall'), 4, 2], ['g_gate', 'A Way In', 'Build a gate in your wall', h => hqFortN(h, 'gate'), 1, 1],
+    ['g_fire', 'Warm Hands', 'Place a campfire', h => hqIdN(h, 'st_fire'), 1, 1], ['g_tent', 'Roof for the Night', 'House 2 residents in tents', h => hqResN(h), 2, 1],
+    ['g_tower', 'Eyes on the Road', 'Build a defence tower', h => hqFortN(h, 'def'), 1, 2], ['g_light', 'Keep the Lights On', 'Place a light', h => hqFortN(h, 'light'), 1, 1],
+    ['g_barr', 'Slow Them Down', 'Place 3 barricades', h => hqFortN(h, 'barr'), 3, 1], ['g_up', 'Bigger and Better', 'Upgrade a wall, gate or defence', 'upgrade', 1, 1],
+    ['g_def', 'Hold the Line', 'Win a defence event', 'defwin', 1, 2], ['g_stage', 'Protected Compound', 'Reach the fortress stage Protected Compound', h => +h.stage || 0, 1, 2],
+    ['g_garden', 'Grow Your Own', 'Place a garden plot', h => hqFacN(h, 'greenhouse'), 1, 1], ['g_res', 'First Neighbour', 'Have a resident move in: they need a tent', h => hqResN(h), 1, 1],
+    ['g_name', 'Name Your Town', 'Give your fortress a name (Showcase)', 'name', 1, 1], ['g_photo', 'Say Cheese', 'Take a photo of your fortress', 'photo', 1, 1],
+    ['g_expand', 'More Room', 'Expand your land', h => h.land, 2, 2], ['g_drive', 'Road Trip', 'Drive out of your fortress into Zombie Town', 'driveout', 1, 1],
   ].forEach(([id, n, t, val, need, gems]) => hqM(id, 'mission', n, t, need, val, { gems }, { after: 'intro' }));
-  // placed pieces, distinct items owned, gems earned, hand-built homes
-  [[10, 20], [50, 40], [200, 80], [500, 150], [1000, 250, 'builder'], [1500, 400]].forEach(([need, gems, title], i) =>
-    hqM('pl_' + need, 'achievement', ['Builder', 'Contractor', 'Developer', 'Construction Boss', 'Master Builder', 'Skyline Maker'][i], 'Have ' + need + ' pieces placed', need, h => h.placed.length, { gems, title }));
-  [[5, 15], [15, 30], [30, 60], [60, 100], [100, 180], [150, 300, 'collector']].forEach(([need, gems, title], i) =>
-    hqM('own_' + need, 'achievement', ['Shopper', 'Decorator', 'Interior Designer', 'Curator of Stuff', 'Collector', 'Catalog Complete-ish'][i], 'Own ' + need + ' different items', need, h => Object.keys(h.own).length, { gems, title }));
-  [[500, 25], [2000, 50], [5000, 100], [10000, 150, null, 'acc:chain'], [25000, 250, 'gemlord'], [50000, 400]].forEach(([need, gems, title, cos], i) =>
+  // walls and gates
+  [[10, 1], [40, 1, 'architect'], [120, 2]].forEach(([need, gems, title], i) =>
+    hqM('walls_' + need, 'achievement', ['Fence Line', 'Walled In', 'The Great Wall'][i], 'Have ' + need + ' wall sections placed', need, h => hqFortN(h, 'wall'), { gems, title }));
+  hqM('fw5_1', 'achievement', 'Built to Last', 'Own a Fortress Wall', 1, h => +h.own.fw5 || 0, { gems: 1 });
+  hqM('fg5_1', 'achievement', 'The Last Gate', 'Own a Fortress Gate', 1, h => +h.own.fg5 || 0, { gems: 2 });
+  // every defence type (missions), helicopters
+  for (const b of ['dt_scrap', 'dt_turret', 'dt_obs', 'dt_ind', 'dt_mg', 'dt_bast', 'hl_scout', 'hl_gun']) { const it = HQ_IBY[b + '1'];
+    if (it) hqM('tw_' + b, 'mission', it.n, 'Build a ' + it.n, 1, h => hqChainN(h, b), { gems: b.startsWith('hl_') ? 3 : 2 }, { after: 'intro' }); }
+  [[3, 1], [8, 2, 'warden']].forEach(([need, gems, title], i) => hqM('def_' + need, 'achievement', ['Watch Posts', 'Kill Zone'][i], 'Have ' + need + ' defences placed', need, h => hqFortN(h, 'def'), { gems, title }));
+  hqM('heli_2', 'achievement', 'Air Wing', 'Have 2 helicopters on patrol', 2, h => hqFortN(h, 'heli'), { gems: 2, title: 'gunner' });
+  [[5, 1], [25, 2]].forEach(([need, gems], i) => hqM('up_' + need, 'achievement', ['Tinkerer', 'Overbuilt'][i], 'Upgrade pieces ' + need + ' times', need, 'upgrade', { gems }));
+  // defence events and fortress stages
+  [[1, 1], [10, 1], [25, 2, 'warden'], [100, 2]].forEach(([need, gems, title], i) => hqM('dw_' + need, 'achievement', ['First Stand', 'Holdouts', 'Iron Gate', 'Unbreakable'][i],
+    'Win ' + need + (need > 1 ? ' defence events' : ' defence event'), need, 'defwin', { gems, title: i === 2 ? title : undefined }));
+  for (let i = 1; i < HQ_STAGES.length; i++) hqM('stage_' + i, 'achievement', HQ_STAGES[i].n, 'Grow your fortress to ' + HQ_STAGES[i].n, i, h => +h.stage || 0, { gems: i > 2 ? 2 : 1, title: i === 4 ? 'commander' : undefined });
+  // placed pieces, distinct items owned, gems earned
+  [[10, 1], [50, 1], [200, 1], [500, 2], [1000, 2, 'builder']].forEach(([need, gems, title], i) =>
+    hqM('pl_' + need, 'achievement', ['Builder', 'Contractor', 'Developer', 'Construction Boss', 'Master Builder'][i], 'Have ' + need + ' pieces placed', need, h => h.placed.length, { gems, title }));
+  [[5, 1], [15, 1], [30, 1], [50, 2, 'collector']].forEach(([need, gems, title], i) =>
+    hqM('own_' + need, 'achievement', ['Scrounger', 'Hoarder', 'Quartermaster', 'Collector'][i], 'Own ' + need + ' different items', need, h => Object.keys(h.own).length, { gems, title }));
+  [[500, 1], [2000, 1], [5000, 1], [10000, 1, null, 'acc:chain'], [25000, 2, 'gemlord'], [50000, 2]].forEach(([need, gems, title, cos], i) =>
     hqM('gl_' + need, 'achievement', ['Red Handed', 'Gem Pocket', 'Gem Sack', 'Gem Vault', 'Gem Hoarder', 'Red Fortune'][i], 'Earn ' + need.toLocaleString('en-US') + ' Red Gems in all', need, h => h.gemLife, { gems, title, cos }));
-  [[1, 40], [5, 120, 'architect'], [20, 300]].forEach(([need, gems, title], i) =>
-    hqM('hand_' + need, 'achievement', ['Handmade Home', 'Hand Architect', 'Self-Built Suburb'][i], 'Build ' + need + (need > 1 ? ' homes' : ' home') + ' by hand (4 walls and a roof each)', need, h => hqHandN(h), { gems, title }));
   // land levels and prestige ranks (names from HQ_LAND / HQ_RANKS in 91c)
-  const HQ_LANDREW = { 2: [50], 3: [80, 'hat:hardhat'], 4: [100], 5: [140, 'acc:bandana'], 6: [180, 'hat:cowboy'], 7: [220, 'outfit:tux'], 8: [260], 9: [300, 'hat:tophat'], 10: [400, 'hat:crown', 'throne_skull', 'founder'] };
+  const HQ_LANDREW = { 2: [1], 3: [1, 'hat:hardhat'], 4: [1], 5: [1, 'acc:bandana'], 6: [1, 'hat:cowboy'], 7: [2, 'outfit:tux'], 8: [2], 9: [2, 'hat:tophat'], 10: [2, 'hat:crown', null, 'founder'] };
   for (let l = 2; l <= 10; l++) { const r = HQ_LANDREW[l]; hqM('land_' + l, 'achievement', HQ_LAND[l - 1].n, 'Expand your land to ' + HQ_LAND[l - 1].n, l, h => h.land, { gems: r[0], cos: r[1], item: r[2], title: r[3] }); }
-  for (let i = 1; i < HQ_RANKS.length; i++) hqM('rank_' + i, 'achievement', HQ_RANKS[i].n, 'Reach the prestige rank ' + HQ_RANKS[i].n, i, h => hqRankMax(h), { gems: 15 * i + 10 });
-  // one of each working facility
-  [['home', 'Home Sweet Home', 30], ['garage', 'Car Keeper', 40, 'outfit:mechanic'], ['workshop', 'Workshop Open', 40], ['greenhouse', 'Glass House', 40], ['grocery', 'Corner Shop', 50],
-    ['restaurant', 'Order Up', 50, 'hat:chef'], ['gas', 'Fill Her Up', 50], ['park', 'Park Life', 50], ['court', 'Courtside', 60], ['pool', 'Pool Party', 60, 'acc:shades'],
-    ['arcade', 'Insert Coin', 60, 'hat:headphones'], ['gym', 'Pump Iron', 60], ['parking', 'Plenty of Parking', 70], ['dealer', 'Showroom Floor', 80], ['hospital', 'Town Clinic', 80, 'outfit:medic'],
-    ['museum', 'Grand Opening', 80], ['theater', 'Now Showing', 80], ['hotel', 'Check-In', 90], ['helipad', 'Touchdown', 90], ['townhall', 'Town Hall', 100, null, 'mayor'],
-    ['mall', 'Shop Till You Drop', 100], ['office', 'Skyline', 120],
-  ].forEach(([fac, n, gems, cos, title]) => hqM('fac_' + fac, 'mission', n, 'Place a working ' + (HQ_FACN[fac] || fac), 1, h => hqFacN(h, fac), { gems, cos, title }));
+  for (let i = 1; i < HQ_RANKS.length; i++) hqM('rank_' + i, 'achievement', HQ_RANKS[i].n, 'Reach the prestige rank ' + HQ_RANKS[i].n, i, h => hqRankMax(h), { gems: i >= 6 ? 2 : 1 });
+  // working structures
+  [['home', 'Home Sweet Home', 1], ['garage', 'Car Keeper', 2, 'outfit:mechanic'], ['workshop', 'Workshop Open', 2], ['greenhouse', 'Green Patch', 1], ['hospital', 'Field Clinic', 2, 'outfit:medic'],
+  ].forEach(([fac, n, gems, cos]) => hqM('fac_' + fac, 'mission', n, 'Place a working ' + (HQ_FACN[fac] || fac), 1, h => hqFacN(h, fac), { gems, cos }));
   // residents
-  [[1, 30], [5, 80, 'acc:scarf'], [10, 150, null, 'landlord'], [25, 300, 'outfit:neon'], [50, 500, null, 'host']].forEach(([need, gems, cos, title], i) =>
-    hqM('res_' + need, 'achievement', ['First Resident', 'Neighbours', 'Ten Households', 'Busy Streets', 'Boom Town'][i], 'Have ' + need + (need > 1 ? ' residents' : ' resident') + ' living in your town', need, h => hqResN(h), { gems, cos, title }));
+  [[1, 1], [5, 1, 'acc:scarf'], [10, 1, null, 'landlord'], [25, 2, 'outfit:neon'], [50, 2, null, 'host']].forEach(([need, gems, cos, title], i) =>
+    hqM('res_' + need, 'achievement', ['First Resident', 'Neighbours', 'Ten Households', 'Busy Camp', 'Boom Town'][i], 'Have ' + need + (need > 1 ? ' residents' : ' resident') + ' living in your fortress', need, h => hqResN(h), { gems, cos, title }));
   // every category used
-  for (const c of HQ_ICATS) hqM('cat_' + c.id, 'mission', c.n + ' Starter', 'Place something from ' + c.n, 1, 'place_' + c.id, { gems: c.id === 'buildings' ? 25 : 10 });
-  hqM('cat_all', 'achievement', 'A Bit of Everything', 'Place something from every category', HQ_ICATS.length, h => HQ_ICATS.filter(c => (h.prog['place_' + c.id] || 0) > 0).length, { gems: 150, item: 'statue_gold' });
-  // recolours, photos, the town's name
-  [[1, 5], [10, 30], [50, 80]].forEach(([need, gems], i) => hqM('rc_' + need, 'achievement', ['Fresh Coat', 'Colour Scheme', 'Paint Everything'][i], 'Recolour placed pieces ' + need + (need > 1 ? ' times' : ' time'), need, 'recolor', { gems }));
-  [[1, 10], [10, 40, 'hat:party'], [50, 100, null, 'shutter']].forEach(([need, gems, cos, title], i) => hqM('ph_' + need, 'achievement', ['First Snapshot', 'Photo Album', 'Shutterbug'][i], 'Take ' + need + (need > 1 ? ' photos' : ' photo') + ' of your town', need, 'photo', { gems, cos, title }));
-  // seasons and festivals: place a seasonal piece while it is on
-  [['winter', 'Winter Wonderland', 'acc:scarf'], ['spring', 'Spring Bloom'], ['summer', 'Summer Vibes', 'acc:shades'], ['fall', 'Harvest Moon'], ['christmas', 'Deck the Halls', 'hat:party'], ['halloween', 'Spooky Town']]
-    .forEach(([s, n, cos]) => hqM('sea_' + s, 'mission', n, 'Place a seasonal piece in ' + s.replace(/^./, c => c.toUpperCase()), 1, 'sea_' + s, { gems: 40, cos }, { sea: s }));
-  hqM('sea_all', 'achievement', 'All Year Round', 'Celebrate every season and festival in your town', 6, h => ['winter', 'spring', 'summer', 'fall', 'christmas', 'halloween'].filter(s => h.prog['sea_' + s] > 0).length, { gems: 200, title: 'seasons' });
-  // the activities
-  [[5, 20], [15, 40], [30, 80, 'baller']].forEach(([need, gems, title], i) => hqM('hoops_' + need, 'achievement', ['Swish', 'Hot Hand', 'Baller'][i], 'Score ' + need + ' in one game of hoops', need, h => +h.act.hoops || 0, { gems, title }));
-  hqM('arcade_1', 'mission', 'Game Night', 'Play an arcade game', 1, 'arcade', { gems: 15 });
-  hqM('arcade_3', 'achievement', 'Arcade Regular', 'Set a high score on 3 different arcade games', 3, h => Object.keys(h.act.arcade || {}).length, { gems: 60 });
-  hqM('arcade_25', 'achievement', 'Arcade Rat', 'Play 25 arcade games', 25, 'arcade', { gems: 60 });
-  [[1, 15], [5, 40], [20, 100]].forEach(([need, gems], i) => hqM('pool_' + need, 'achievement', ['Rack \'Em', 'Pool Shark', 'Table Boss'][i], 'Win ' + need + (need > 1 ? ' games' : ' game') + ' of pool', need, h => +h.act.pool || 0, { gems }));
-  [[1, 15], [5, 40, null, 'bonsai'], [25, 80, null, null, 'gardener'], [60, 150]].forEach(([need, gems, cos, item, title], i) =>
-    hqM('harvest_' + need, 'achievement', ['First Harvest', 'Green Fingers', 'Market Garden', 'Breadbasket'][i], 'Harvest ' + need + (need > 1 ? ' plants' : ' plant') + ' in a greenhouse', need, 'harvest', { gems, item, title }));
-  // the old headquarters' special pieces
-  hqM('neon_all', 'achievement', 'Neon Dreams', 'Own the Neon Skull, Heart, OPEN sign and Arrow', 4, h => ['neon_skull', 'neon_heart', 'neon_open', 'neon_arrow'].filter(i => h.own[i] > 0).length, { gems: 60, item: 'neon_deb' });
-  hqM('cars_20', 'achievement', 'Car Museum', 'Own 20 vehicles (they park in your garages)', 20, (h, s) => (s.cars || []).length, { gems: 150, item: 'car_statue' });
-  hqM('waves_100', 'achievement', 'Hundred Waves', 'Clear 100 waves in Endless Waves', 100, 'wave', { gems: 150, item: 'eternal_flame' });
-  hqM('col_25', 'achievement', 'Rare Finds', 'Find 25 hidden collectibles in the city', 25, (h, s) => Object.keys(s.col && s.col.items || {}).length, { gems: 100, item: 'meteor' });
-  hqM('prot_10', 'achievement', 'Fortress', 'Place 10 pieces of protection', 10, 'place_protection', { gems: 80, cos: 'outfit:camo' });
-  hqM('lux_10', 'achievement', 'Living Large', 'Place 10 luxury pieces', 10, 'place_luxury', { gems: 150 });
-  hqM('veh_5', 'achievement', 'Motor Pool', 'Park 5 vehicle decorations', 5, 'place_vehicles', { gems: 60 });
-  hqM('light_25', 'achievement', 'Bright Lights', 'Place 25 lights', 25, 'place_lighting', { gems: 60 });
-  hqM('tree_25', 'achievement', 'Plant a Forest', 'Place 25 pieces of landscaping', 25, 'place_landscaping', { gems: 60 });
-  hqM('road_25', 'achievement', 'Road Crew', 'Lay 25 roads, paths or driveways', 25, 'place_property', { gems: 60 });
-  hqM('story_5', 'achievement', 'Second Floor', 'Place 5 upper floors', 5, 'place_slab', { gems: 60 });
-  hqM('bp_5', 'achievement', 'Town Planner', 'Place 5 buildings from blueprints', 5, 'place_buildings', { gems: 120 });
-  hqM('visit_10', 'achievement', 'Homebody', 'Visit your town 10 times', 10, 'visit', { gems: 30 });
-  hqM('drive_10', 'achievement', 'Commuter', 'Drive out of your town 10 times', 10, 'driveout', { gems: 40 });
+  for (const c of HQ_ICATS) if (c.id !== 'land') hqM('cat_' + c.id, 'mission', c.n + ' Starter', 'Place something from ' + c.n, 1, h => hqCatN(h, c.id), { gems: 1 });
+  hqM('cat_all', 'achievement', 'A Bit of Everything', 'Place something from every fortress category', HQ_ICATS.length - 1, h => HQ_ICATS.filter(c => c.id !== 'land' && hqCatN(h, c.id) > 0).length, { gems: 2 });
+  // recolours, photos
+  [[1, 1], [10, 1]].forEach(([need, gems], i) => hqM('rc_' + need, 'achievement', ['Fresh Coat', 'Colour Scheme'][i], 'Recolour placed pieces ' + need + (need > 1 ? ' times' : ' time'), need, 'recolor', { gems }));
+  [[1, 1], [10, 1, 'hat:party'], [50, 2, null, 'shutter']].forEach(([need, gems, cos, title], i) => hqM('ph_' + need, 'achievement', ['First Snapshot', 'Photo Album', 'Shutterbug'][i], 'Take ' + need + (need > 1 ? ' photos' : ' photo') + ' of your fortress', need, 'photo', { gems, cos, title }));
+  // the garden
+  [[1, 1], [5, 1], [25, 2, 'gardener'], [60, 2]].forEach(([need, gems, title], i) =>
+    hqM('harvest_' + need, 'achievement', ['First Harvest', 'Green Fingers', 'Market Garden', 'Breadbasket'][i], 'Harvest ' + need + (need > 1 ? ' plants' : ' plant') + ' in a garden plot', need, 'harvest', { gems, title }));
+  // the city
+  hqM('cars_20', 'achievement', 'Car Museum', 'Own 20 vehicles', 20, (h, s) => (s.cars || []).length, { gems: 2 });
+  hqM('waves_100', 'achievement', 'Hundred Waves', 'Clear 100 waves in Endless Waves', 100, 'wave', { gems: 2 });
+  hqM('col_25', 'achievement', 'Rare Finds', 'Find 25 hidden collectibles in the city', 25, (h, s) => Object.keys(s.col && s.col.items || {}).length, { gems: 1 });
+  hqM('light_10', 'achievement', 'Bright Lights', 'Place 10 lights', 10, h => hqFortN(h, 'light'), { gems: 1 });
+  hqM('deco_10', 'achievement', 'Junkyard Chic', 'Place 10 pieces of salvage decor', 10, h => hqFortN(h, 'deco'), { gems: 1 });
+  hqM('barr_20', 'achievement', 'No Easy Way In', 'Place 20 barricades', 20, h => hqFortN(h, 'barr'), { gems: 1, cos: 'outfit:camo' });
+  hqM('visit_10', 'achievement', 'Homebody', 'Visit your fortress 10 times', 10, 'visit', { gems: 1 });
+  hqM('drive_10', 'achievement', 'Commuter', 'Drive out of your fortress 10 times', 10, 'driveout', { gems: 1 });
   for (const m of HQ_MIS) HQ_MSBY[m.id] = m;
   }
 
@@ -392,11 +391,11 @@
     { id: 'waves_t50', cat: 'fight', name: 'Wave Rider', t: 'Clear 50 waves in Endless Waves in total', v: s => s.hq.prog.wave || 0, n: 50, cash: 8000 },
     { id: 'waves_t100', cat: 'fight', name: 'Centurion', t: 'Clear 100 waves in Endless Waves in total', v: s => s.hq.prog.wave || 0, n: 100, cash: 20000, title: 'Centurion' },
     { id: 'hq_tier2', cat: 'hq', name: 'Moving In', t: 'Expand your headquarters\' land once', v: s => s.hq.land || 1, n: 2, cash: 1000 },
-    { id: 'hq_tier5', cat: 'hq', name: 'Estate Owner', t: 'Expand your land to a Private Estate', v: s => s.hq.land || 1, n: 5, cash: 5000 },
-    { id: 'hq_tier10', cat: 'hq', name: 'Apocalypse City', t: 'Expand your land to the Apocalypse Metropolis', v: s => s.hq.land || 1, n: 10, cash: 50000, title: 'City Founder' },
-    { id: 'hq_surv1', cat: 'hq', name: 'Rescuer', t: 'Have a resident living in your town', v: hqResOf, n: 1, cash: 1000 },
-    { id: 'hq_surv10', cat: 'hq', name: 'Shepherd', t: 'Have 10 residents living in your town', v: hqResOf, n: 10, cash: 20000, title: 'Shepherd' },
-    { id: 'hq_rooms', cat: 'hq', name: 'Every Corner', t: 'Place something from every category at your headquarters', v: s => HQ_ICATS.filter(c => (s.hq.prog['place_' + c.id] || 0) > 0).length, n: 10, cash: 20000 },   // n: the 10 categories of HQ_ICATS (91c loads after this file)
+    { id: 'hq_tier5', cat: 'hq', name: 'Outpost Holder', t: 'Expand your land to a Frontier Outpost', v: s => s.hq.land || 1, n: 5, cash: 5000 },
+    { id: 'hq_tier10', cat: 'hq', name: 'Apocalypse City', t: 'Expand your land to a Fortified Town', v: s => s.hq.land || 1, n: 10, cash: 50000, title: 'City Founder' },
+    { id: 'hq_surv1', cat: 'hq', name: 'Rescuer', t: 'Have a resident living in your fortress', v: hqResOf, n: 1, cash: 1000 },
+    { id: 'hq_surv10', cat: 'hq', name: 'Shepherd', t: 'Have 10 residents living in your fortress', v: hqResOf, n: 10, cash: 20000, title: 'Shepherd' },
+    { id: 'hq_rooms', cat: 'hq', name: 'Every Corner', t: 'Place something from every fortress category at your headquarters', v: s => HQ_ICATS.filter(c => c.id !== 'land' && (s.hq.prog['place_' + c.id] || 0) > 0).length, n: 8, cash: 20000 },   // n: the 8 fortress categories of HQ_ICATS (91c loads after this file; 'land' not counted)
     { id: 'hq_items50', cat: 'hq', name: 'Furnished', t: 'Own 50 pieces at your headquarters', v: s => Object.values(s.hq.own).reduce((a, b) => a + b, 0), n: 50, cash: 8000 },
   );
   for (const a of ACH) ACBY[a.id] = a;

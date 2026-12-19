@@ -1,44 +1,42 @@
-
-  /* ================= SANDBOX HEADQUARTERS: the build catalog (data only) =================
-     Every piece the player can build with on their plot is one line here (or one generator call). The old 145 furniture
-     items in HQ_FURN (91-hq-data.js) join this list in hqCatalog() (92-hq-core.js) so there is ONE catalog: HQ_ITEMS.
+  /* ================= SANDBOX HEADQUARTERS: the fortress catalog (data only) =================
+     The headquarters is a post-apocalyptic survival FORTRESS: wall in a compound, buy fully assembled defences and
+     helicopter patrols with Red Gems, grow through 5 stages (HQ_STAGES, 92-hq-core.js) and expand the land to a fortified town.
+     Every piece is one line here (or one generator call); hqCatalog() (92-hq-core.js) builds HQ_IBY (every id, retired ones
+     too) and HQ_ITEMS (only what the catalog lists: no retired, no upgrade-only levels).
      Fields of an entry:
-       id, n name, cat category id (HQ_ICATS), sub subcategory (HQ_ISUBS), w/d footprint in cells (x and z, may be .5 or
-       less for thin pieces), h height in cells (for previews and stacking), cls layer: 'ground' flat (floors, roads,
-       paths: solids may stand on it), 'base' (foundations: floors and solids stand on them, lifted by lift cells), 'solid' (everything with volume) or 'hang' (hangs on a wall piece),
-       gem Red Gem price (0 = never sold: earned through how), rar rarity 0 common .. 5 mythical (HQ_RAR),
-       exp land level needed to buy it (HQ_LAND, default 1), cols colour variants (first is the default look),
-       mat material style the model is drawn in, st stories tall (buildings), sup it holds up the story above (walls, pillars),
-       fac what the building does (LIFE runs it), cap residents it houses, sea the season it is sold in (kept forever once
-       owned), how a non-gem unlock ('mis:<id>', 'ach:<id>', 'rank:<n>'), lux 0..3 how fancy (decides the look of the land
-       around it a little), pv prestige points (default from price and rarity in hqPrestige). */
-  const HQ_STORY = 3;   // one story is 3 cells (60 units) tall: walls are this high, upper floors sit at y * HQ_STORY cells
-  const HQ_LAND = [     // the 10 expansion levels: s is the side of the square plot in cells, centred on 0,0 (it grows on every side)
-    { l: 1, id: 'plot', n: 'Empty Plot', s: 12, gem: 0, txt: 'A cracked, weedy lot at the end of a dead street. Nothing on it yet.' },
-    { l: 2, id: 'small', n: 'Small Property', s: 18, gem: 500, txt: 'The lots next door. Room for a real little home.' },
-    { l: 3, id: 'hideout', n: 'Private Hideout', s: 24, gem: 1000, txt: 'Enough land to wall in a proper hideout.' },
-    { l: 4, id: 'residence', n: 'Survivor Residence', s: 30, gem: 1600, txt: 'A full residence plot with a yard and a drive.' },
-    { l: 5, id: 'estate', n: 'Private Estate', s: 38, gem: 2400, txt: 'Grounds for an estate: gardens, a pool, a garage.' },
-    { l: 6, id: 'compound', n: 'Survivor Compound', s: 46, gem: 3400, txt: 'A compound with room for neighbours and facilities.' },
-    { l: 7, id: 'luxury', n: 'Luxury Neighborhood', s: 56, gem: 4800, txt: 'A whole block. Build the street everyone wants to live on.' },
-    { l: 8, id: 'district', n: 'Private District', s: 68, gem: 6500, txt: 'Several blocks: shops, roads and a skyline starting.' },
-    { l: 9, id: 'town', n: 'Survivor Town', s: 82, gem: 8200, txt: 'A town of your own, with a town hall to run it.' },
-    { l: 10, id: 'metro', n: 'Apocalypse Metropolis', s: 100, gem: 10000, txt: 'The biggest plot in the dead city. Make it shine.' },
+       id, n name, txt a line of flavour, cat category id (HQ_ICATS), w/d footprint in cells (x and z), h height in cells,
+       cls layer: 'ground' flat (floors: solids may stand on it), 'solid' (everything with volume),
+       gem Red Gem price, rar rarity 0..5 (HQ_RAR), exp land level needed (default 1), cols colour variants (c indexes it),
+       fort 'wall' | 'gate' | 'def' | 'heli' | 'struct' | 'barr' | 'light' | 'deco', tier 1..5 (walls, gates; a badge on defences),
+       chain / lv / upTo / upGem / cum: an upgrade chain (every id in a chain has the same w/d; upGem = next.gem - gem;
+       cum = gems to reach it from the root = gem), hide: 1 upgrade-only level (not listed), stage: 0..4 lowest fortress
+       stage to buy or upgrade into, def { range (cells), dmg, rate (hits/s), kind, splash }, whp wall hit points in a
+       defence event, heli { r, alt, spd }, anim what moves ('gate' | 'def' | 'heli' | 'flag' | 'search' | 'fire' | 'flicker'),
+       cap residents it houses, fac what LIFE runs there, fn old furniture use (spots), slow speed factor for zombies walking
+       through (barricades), chip damage per second to zombies touching it, glow lit at night, open: passable (gates),
+       ret: 1 retired (kept only so the save migration can recognise and refund it; never listed or sold). */
+  const HQ_STORY = 3;   // one story is 3 cells (60 units) tall (kept for the models and the world)
+  const HQ_LAND = [     // the 10 expansion levels: s is the side of the square plot in cells, centred on 0,0; fp fortress points (HQ_STAGES)
+    { l: 1, id: 'plot', n: 'Wasteland Lot', s: 12, gem: 0, fp: 0, txt: 'A cracked, weedy lot at the end of a dead street. Start with a fire and a fence.' },
+    { l: 2, id: 'small', n: 'Scavenged Yard', s: 18, gem: 15, fp: 10, txt: 'Pull down the neighbours\' fences and claim the yard.' },
+    { l: 3, id: 'hideout', n: 'Survival Camp Grounds', s: 24, gem: 35, fp: 25, txt: 'Room for tents, a garden and a proper watch.' },
+    { l: 4, id: 'residence', n: 'Fenced Compound', s: 30, gem: 60, fp: 45, txt: 'Enough ground to wall in a real compound.' },
+    { l: 5, id: 'estate', n: 'Frontier Outpost', s: 38, gem: 100, fp: 70, txt: 'An outpost the hordes will think twice about.' },
+    { l: 6, id: 'compound', n: 'Settlement Grounds', s: 46, gem: 160, fp: 100, txt: 'Space for workshops, barracks and the people to fill them.' },
+    { l: 7, id: 'luxury', n: 'Walled Settlement', s: 56, gem: 240, fp: 140, txt: 'A whole block behind your walls.' },
+    { l: 8, id: 'district', n: 'Stronghold Grounds', s: 68, gem: 340, fp: 190, txt: 'Towers on every corner, and still room to grow.' },
+    { l: 9, id: 'town', n: 'Fortress Grounds', s: 82, gem: 480, fp: 250, txt: 'Grounds for a fortress the whole dead city talks about.' },
+    { l: 10, id: 'metro', n: 'Fortified Town', s: 100, gem: 650, fp: 320, txt: 'The biggest plot in the dead city. A town no horde can take.' },
   ];
-  const HQ_ICATS = [   // tab: which of the 5 HQ tabs lists the category
-    { id: 'construction', n: 'Construction', tab: 'build', ic: 'brick' }, { id: 'buildings', n: 'Buildings', tab: 'build', ic: 'home' },
-    { id: 'property', n: 'Property', tab: 'build', ic: 'road' }, { id: 'furniture', n: 'Furniture', tab: 'decorate', ic: 'couch' },
-    { id: 'landscaping', n: 'Landscaping', tab: 'decorate', ic: 'leaf' }, { id: 'lighting', n: 'Lighting', tab: 'decorate', ic: 'bulb' },
-    { id: 'vehicles', n: 'Vehicles', tab: 'decorate', ic: 'car' }, { id: 'protection', n: 'Protection', tab: 'decorate', ic: 'shield' },
-    { id: 'luxury', n: 'Luxury', tab: 'decorate', ic: 'gem' }, { id: 'seasonal', n: 'Seasonal', tab: 'decorate', ic: 'snow' },
+  const HQ_ICATS = [   // tab: which HQ tab lists the category
+    { id: 'walls', n: 'Walls', tab: 'build', ic: 'wall' }, { id: 'gates', n: 'Gates', tab: 'build', ic: 'door' },
+    { id: 'defense', n: 'Defences', tab: 'build', ic: 'shield' }, { id: 'air', n: 'Air Patrol', tab: 'build', ic: 'heli' },
+    { id: 'struct', n: 'Structures', tab: 'build', ic: 'house' }, { id: 'barr', n: 'Barricades', tab: 'decorate', ic: 'scrap' },
+    { id: 'light', n: 'Lights', tab: 'decorate', ic: 'lamp' }, { id: 'deco', n: 'Salvage Decor', tab: 'decorate', ic: 'paint' },
+    { id: 'land', n: 'Landscaping', tab: 'decorate', ic: 'tree' },
   ];
-  const HQ_ISUBS = {
-    construction: [['wall', 'Walls'], ['fence', 'Fences'], ['floor', 'Floors'], ['door', 'Doors'], ['window', 'Windows'], ['roof', 'Roofs'],
-      ['stairs', 'Stairs'], ['pillar', 'Pillars'], ['balcony', 'Balconies'], ['garagedoor', 'Garage Doors'], ['foundation', 'Foundations'], ['slab', 'Upper Floors']],
-    buildings: [['home', 'Homes'], ['shop', 'Shops'], ['service', 'Services'], ['fun', 'Fun'], ['civic', 'Civic'], ['tower', 'Towers']],
-    property: [['road', 'Roads'], ['walk', 'Paths & Drives'], ['park', 'Parking']],
-  };
-  // colour sets reused by many pieces
+  const HQ_ISUBS = {};   // no subcategories in the fortress catalog
+  // colour sets reused by pieces (the old ones are kept for the retired catalog and the models)
   const HQ_COL = {
     wood: ['#9a6a3f', '#6e4a2c', '#c49a6c', '#4f5d3a', '#7a2f28'], brick: ['#9a5a44', '#b5764f', '#6f3b31', '#c9b8a6'],
     concrete: ['#a7a39b', '#8a8c90', '#c9c2b4', '#6f7378'], metal: ['#8f98a6', '#5d6672', '#b54a3c', '#3f6e5a', '#d9a23c'],
@@ -46,10 +44,104 @@
     paint: ['#e9e6df', '#d8c39a', '#8fae8b', '#2e3e63', '#8e2f2a', '#33363d', '#e0a0b0', '#7fb8d8'],
     light: ['#ffd27a', '#fff3d6', '#7ad8ff', '#ff7ad1', '#9bff7a', '#ff5a4a'], bright: ['#e84a3c', '#3c8de8', '#f2c230', '#46b86a', '#9b59d0', '#f08a2c'],
     neon: ['#ff3d8b', '#3dd9ff', '#b6ff3d', '#ffb23d', '#a65bff'], gold: ['#e8c25a', '#d9d9de', '#c98a5a', '#2b2b30'],
+    faded: ['#8a3a2e', '#4f5d3a', '#3e4f63', '#9a7a3a', '#5a4a3e'], canvas: ['#7a6e52', '#4f5d3a', '#6b4a32', '#5d6470'],
   };
   const HQ_ITEMS_NEW = [];
   const hqI = (o) => (HQ_ITEMS_NEW.push(Object.assign({ cls: 'solid', rar: 0, exp: 1, h: 1 }, o)), o);
+  // an upgrade chain: L is a list of entries (root first); links them (chain, lv, upTo, upGem, cum) and adds them
+  const hqChain = (chain, L) => L.map((o, i) => hqI(Object.assign(o, { chain, lv: i + 1, upTo: L[i + 1] ? L[i + 1].id : undefined,
+    upGem: L[i + 1] ? Math.max(1, L[i + 1].gem - o.gem) : undefined, cum: o.gem })));
 
+  /* ================= THE FORTRESS ================= */
+  /* walls fw1..fw5 and gates fg1..fg5 (2 cells long; both ends on grid nodes, posts drawn by the world at the ends) */
+  const HQ_FWALL = [ // n, gem, h, whp, stage, gate name, gate gem, txt
+    ['Broken Wood Barricade', 2, 1.3, 40, 0, 'Barricade Gate', 15, 'Doors, planks and a prayer. Better than nothing.'],
+    ['Rusty Sheet Metal Wall', 5, 1.6, 90, 0, 'Sheet Metal Gate', 25, 'Corrugated sheets bolted to posts. Rattles, holds.'],
+    ['Reinforced Scrap Wall', 10, 1.9, 160, 1, 'Scrap Gate', 40, 'Car doors, girders and welded plate, braced from behind.'],
+    ['Heavy Industrial Wall', 18, 2.3, 260, 2, 'Industrial Gate', 60, 'Factory panels and concrete blocks. Bites back on impact.'],
+    ['Fortress Wall', 25, 2.8, 400, 3, 'Fortress Gate', 90, 'Thick, spiked and walkable. The horde breaks here.'],
+  ];
+  hqChain('fw', HQ_FWALL.map(([n, gem, h, whp, stage, , , txt], i) => ({ id: 'fw' + (i + 1), n, txt, cat: 'walls', fort: 'wall', tier: i + 1, w: 2, d: 0.5, h, gem, whp, stage, rar: i })));
+  hqChain('fg', HQ_FWALL.map(([, , h, whp, stage, n, gem], i) => ({ id: 'fg' + (i + 1), n, cat: 'gates', fort: 'gate', tier: i + 1, w: 2, d: 0.5, h, gem, whp: Math.round(whp * 1.2), stage,
+    rar: Math.min(5, i + 1), open: 1, anim: 'gate', txt: ['A barricade on hinges. Drag it shut at night.', 'A sheet metal door on a squealing hinge.', 'A heavy scrap gate with a chain lock.',
+      'Twin industrial doors on rollers.', 'A massive armoured gate. Nothing walks through uninvited.'][i] })));
+
+  /* defences: 3 levels each (level 1 listed, 2 and 3 are upgrade-only); per level: what each level adds to def */
+  [ // base, name, gems L1..L3, w, d, h, def L1, per level, stage, tier, txt
+    ['dt_scrap', 'Scrap Watchtower', [40, 70, 120], 2, 2, 4, { range: 8, dmg: 1, rate: 1.2, kind: 'rifle' }, { range: 1, rate: 0.4 }, 0, 1, 'A lookout of scaffolding and scrap with a rifle on top.'],
+    ['dt_turret', 'Auto Defence Turret', [75, 120, 180], 1, 1, 1.6, { range: 7, dmg: 1, rate: 3, kind: 'auto' }, { range: 1, rate: 1 }, 1, 2, 'A salvaged auto-gun on a pivot. Never blinks.'],
+    ['dt_obs', 'Reinforced Observation Platform', [60, 100, 160], 3, 3, 4.5, { range: 11, dmg: 1, rate: 1, kind: 'rifle' }, { range: 1.5, rate: 0.5 }, 1, 2, 'A high deck with a long view and a steady marksman.'],
+    ['dt_ind', 'Industrial Defence Tower', [120, 190, 280], 2, 2, 5, { range: 9, dmg: 4, rate: 0.5, kind: 'cannon', splash: 1.5 }, { range: 1, dmg: 2 }, 2, 3, 'A steel tower with a scrap cannon that scatters crowds.'],
+    ['dt_mg', 'Heavy Minigun Tower', [200, 300, 450], 2, 2, 4.5, { range: 9, dmg: 1, rate: 8, kind: 'mg' }, { range: 1, rate: 3 }, 3, 4, 'Spinning barrels behind a wall of plate. Loud. Very loud.'],
+    ['dt_bast', 'Scrapyard Bastion', [400, 600, 900], 3, 3, 6, { range: 12, dmg: 3, rate: 3, kind: 'cannon', splash: 1.2 }, { range: 1, dmg: 1, rate: 1 }, 4, 5, 'A rare fortress-in-a-fortress of armour, cannons and banners.'],
+  ].forEach(([b, n, G, w, d, h, D, per, stage, tier, txt]) => hqChain(b, G.map((gem, i) => ({ id: b + (i + 1), n: n + (i ? ' L' + (i + 1) : ''), txt, cat: 'defense', fort: 'def', anim: 'def',
+    tier, rar: tier - 1, w, d, h: h + 0.3 * i, gem, stage, hide: i ? 1 : undefined,
+    def: Object.assign({}, D, { range: D.range + (per.range || 0) * i, dmg: D.dmg + (per.dmg || 0) * i, rate: Math.round((D.rate + (per.rate || 0) * i) * 100) / 100 }) }))));
+
+  /* helicopters: a helipad with the helicopter parked on it (it lifts off to patrol); max 4 placed in all (HQ_HELIMAX) */
+  const HQ_HELIMAX = 4;
+  [ // base, name, gems, w, def L1, heli, stage, tier, gunship (+1 dmg at L3), txt
+    ['hl_scout', 'Salvaged Patrol Helicopter', [500, 700, 950], 3, { range: 10, dmg: 1, rate: 4, kind: 'heli' }, { r: 0.75, alt: 7, spd: 0.35 }, 3, 4, 0, 'A patched-up scout chopper with a door gunner. Circles the walls.'],
+    ['hl_gun', 'Elite Scrap Gunship', [1000, 1400, 1900], 4, { range: 12, dmg: 2, rate: 6, kind: 'heli' }, { r: 0.9, alt: 9, spd: 0.28 }, 4, 5, 1, 'A heavy gunship of welded armour. The sky is yours.'],
+  ].forEach(([b, n, G, w, D, H, stage, tier, gun, txt]) => hqChain(b, G.map((gem, i) => ({ id: b + (i + 1), n: n + (i ? ' L' + (i + 1) : ''), txt, cat: 'air', fort: 'heli', anim: 'heli',
+    tier, rar: tier - 1, w, d: w, h: 2.5, gem, stage, hide: i ? 1 : undefined, heli: Object.assign({}, H),
+    def: Object.assign({}, D, { range: D.range + i, rate: D.rate + i, dmg: D.dmg + (gun && i === 2 ? 1 : 0) }) }))));
+
+  /* structures: open-sided so you can see in; cap houses residents, fac is what LIFE runs there */
+  [ // id, name, gem, w, d, h, stage, extra, txt
+    ['st_fire', 'Campfire', 1, 1, 1, 0.6, 0, { anim: 'fire', fn: 'seat', glow: 1 }, 'Logs, stones and a few crates to sit on. Where stories get told.'],
+    ['st_tent', 'Survivor Tent', 5, 2, 2, 1.6, 0, { cap: 2, fac: 'home', cols: HQ_COL.canvas }, 'Patched canvas and two bedrolls. Houses 2 residents.'],
+    ['st_shack', 'Scrap Shack', 15, 3, 3, 2.4, 0, { cap: 3, fac: 'home' }, 'Tin, pallets and a door that almost shuts. Houses 3 residents.'],
+    ['st_storage', 'Supply Depot', 10, 2, 2, 1.8, 0, {}, 'Crates, drums and tarps under a lean-to.'],
+    ['st_garden', 'Rooftop-style Garden Plot', 8, 2, 2, 0.8, 0, { fac: 'greenhouse' }, 'Raised beds in old tyres and crates. Grow food, harvest gems.'],
+    ['st_gen', 'Diesel Generator', 12, 1, 1, 1.2, 1, { anim: 'fire' }, 'Coughs smoke, keeps the lights on. Mostly.'],
+    ['st_workshop', 'Salvage Workshop', 20, 3, 2, 2.2, 1, { fac: 'workshop' }, 'Benches, vices and a welder under a tin roof.'],
+    ['st_med', 'Med Tent', 18, 2, 2, 1.8, 1, { fac: 'hospital' }, 'Cots, bandages and a red cross painted on canvas.'],
+    ['st_water', 'Water Tower', 25, 2, 2, 4, 1, {}, 'A rusty tank on stilts. Clean(ish) water for everyone.'],
+    ['st_radio', 'Radio Mast', 30, 1, 1, 5, 2, { glow: 1 }, 'Calls in scavengers: +1 Red Gem on rewarded defence wins.'],
+    ['st_barracks', 'Barracks', 45, 4, 3, 2.6, 2, { cap: 6, fac: 'home' }, 'Bunks for a whole squad. Houses 6 residents.'],
+    ['st_garage', 'Scrap Garage', 35, 4, 3, 2.6, 2, { fac: 'garage' }, 'A roll-up door, a ramp and a lot of spare parts.'],
+  ].forEach(([id, n, gem, w, d, h, stage, x, txt]) => hqI(Object.assign({ id, n, txt, cat: 'struct', fort: 'struct', w, d, h, gem, stage, cum: gem, rar: gem >= 30 ? 2 : gem >= 15 ? 1 : 0 }, x)));
+
+  /* barricades and yard floors */
+  [ // id, name, gem, w, d, h, extra, txt
+    ['gb_sand', 'Sandbag Wall', 1, 2, 0.6, 0.8, {}, 'Stacked sandbags. Cheap cover.'],
+    ['gb_wire', 'Barbed Wire', 2, 2, 0.5, 0.8, { slow: 0.5 }, 'Coils of wire on stakes. Slows zombies down.'],
+    ['gb_spike', 'Spike Barricade', 3, 2, 0.8, 1, { slow: 0.6, chip: 2 }, 'Sharpened stakes. Slows and chips the dead.'],
+    ['gb_trap', 'Tank Traps', 3, 1, 1, 1, { slow: 0.7 }, 'Welded steel hedgehogs. Nothing drives through.'],
+    ['gb_path', 'Gravel Path', 1, 2, 2, 0.05, { cls: 'ground' }, 'Crunchy gravel. Keeps the mud down.'],
+    ['gb_slab', 'Cracked Concrete Slab', 2, 2, 2, 0.05, { cls: 'ground' }, 'Old pavement, weeds in the cracks.'],
+    ['gb_plate', 'Steel Plate Floor', 3, 2, 2, 0.05, { cls: 'ground' }, 'Rusty deck plates laid flat.'],
+  ].forEach(([id, n, gem, w, d, h, x, txt]) => hqI(Object.assign({ id, n, txt, cat: 'barr', fort: 'barr', w, d, h, gem, cum: gem }, x)));
+
+  /* lights */
+  [ // id, name, gem, w, d, h, stage, extra, txt
+    ['lt_barrel', 'Barrel Fire', 1, 1, 1, 1, 0, { anim: 'fire' }, 'An oil drum full of flames. Warm hands, long shadows.'],
+    ['lt_string', 'Salvaged String Bulbs', 2, 2, 0.3, 2.2, 0, { anim: 'flicker', cols: HQ_COL.light }, 'Mismatched bulbs on a wire. Most of them work.'],
+    ['lt_flood', 'Floodlight Mast', 6, 1, 1, 4, 0, { anim: 'flicker' }, 'A buzzing floodlight on a scaffold pole.'],
+    ['lt_search', 'Searchlight', 10, 1, 1, 1.6, 1, { anim: 'search' }, 'Sweeps the dark for anything that moves.'],
+  ].forEach(([id, n, gem, w, d, h, stage, x, txt]) => hqI(Object.assign({ id, n, txt, cat: 'light', fort: 'light', w, d, h, gem, stage, cum: gem, glow: 1 }, x)));
+
+  /* salvage decor */
+  [ // id, name, gem, w, d, h, extra, txt
+    ['dc_flag', 'Faded Flag', 2, 1, 1, 3, { anim: 'flag', cols: HQ_COL.faded }, 'A sun-bleached flag on a pipe. Still flying.'],
+    ['dc_banner', 'Torn Banner', 3, 1, 0.5, 2.6, { anim: 'flag', cols: HQ_COL.faded }, 'A ragged banner on a crossbar.'],
+    ['dc_windsock', 'Windsock', 2, 1, 1, 3, { anim: 'flag' }, 'Tells the pilots where the wind blows.'],
+    ['dc_scrap', 'Scrap Pile', 1, 1, 1, 0.8, {}, 'Bent metal, wheels and wire. Might be useful.'],
+    ['dc_tires', 'Tire Stack', 1, 1, 1, 1, {}, 'Bald tyres, stacked high.'],
+    ['dc_barrels', 'Rusty Barrels', 1, 1, 1, 1, {}, 'Dented drums. Do not ask what is inside.'],
+    ['dc_crates', 'Supply Crates', 1, 1, 1, 1, {}, 'Stencilled crates from a long-gone convoy.'],
+    ['dc_sign', 'Hand-painted Sign', 2, 1, 0.4, 1.6, {}, '"KEEP OUT. WE MEAN IT."'],
+    ['dc_car', 'Burnt-out Car', 4, 2, 3, 1.2, {}, 'A charred wreck. Makes decent cover.'],
+    ['dc_container', 'Shipping Container', 8, 2, 4, 2.4, { cols: HQ_COL.faded }, 'A rusty steel box. Storage, shelter, wall.'],
+    ['dc_bus', 'Wrecked Bus', 10, 2, 5, 2.6, {}, 'A dead school bus on flat tyres.'],
+  ].forEach(([id, n, gem, w, d, h, x, txt]) => hqI(Object.assign({ id, n, txt, cat: 'deco', fort: 'deco', w, d, h, gem, cum: gem }, x)));
+
+  /* ================= RETIRED: the old sandbox catalog =================
+     Kept only so the save migration (hqFix, 92-hq-core.js) can recognise and refund old pieces, and so the old models still
+     build. Everything below gets ret: 1 except a few apocalyptic landscaping pieces (HQ_LANDKEEP) that move to 'land'. */
+  const HQ_RET0 = HQ_ITEMS_NEW.length;
+  const HQ_LANDKEEP = { tree_dead: 'Dead Tree', tree_pine: 'Scraggly Pine', bush: 'Dry Bush', rock: 'Rock', boulder: 'Boulder', lawn_tufts: 'Weeds' };
   /* ---------- construction: walls in 7 materials, each as a plain wall, a window wall, a doorway wall and a low wall ---------- */
   [ // m material, n name, g gem for a plain wall, r rarity, e land level, cols
     ['wood', 'Wooden', 2, 0, 1, HQ_COL.wood], ['brick', 'Brick', 4, 0, 1, HQ_COL.brick], ['concrete', 'Concrete', 5, 0, 1, HQ_COL.concrete],
@@ -191,11 +283,16 @@
     ['k_monument', 'City Monument', 5, 5, 7, 7], ['k_goldcar', 'Golden Car Statue', 4, 3, 3, 8], ['k_legend', 'Legend Statue', 4, 4, 9, 9],
   ].forEach(([id, n, w, d, h, rk]) => hqI({ id, n, cat: 'luxury', w, d, h, gem: 0, rar: Math.min(5, 1 + (rk >> 1)), how: 'rank:' + rk, lux: 2, glow: rk >= 5 ? 1 : 0 }));
 
+  for (let i = HQ_RET0; i < HQ_ITEMS_NEW.length; i++) {
+    const it = HQ_ITEMS_NEW[i];
+    if (HQ_LANDKEEP[it.id]) { it.n = HQ_LANDKEEP[it.id]; it.cat = 'land'; it.exp = 1; it.rar = 0; it.cum = it.gem; delete it.cols; }
+    else it.ret = 1;
+  }
+
   /* ---------- prestige ranks (Base Prestige) ---------- */
-  // tuned by simulating sensible bases (92-hq-core.js hqPrestige): the intro reaches rank 1, a first evening rank 2, a
-  // week rank 4, a month rank 6, a full Apocalypse Metropolis about rank 9
+  // hqPrestige (92-hq-core.js) scores a base; ranks are kept once reached (the ledger)
   const HQ_RANKS = [
-    { i: 0, n: 'Empty Lot', at: 0 }, { i: 1, n: 'Beginner Builder', at: 50 }, { i: 2, n: 'Survivor', at: 400 }, { i: 3, n: 'Architect', at: 1500 },
-    { i: 4, n: 'Estate Owner', at: 3500 }, { i: 5, n: 'Compound Founder', at: 7000 }, { i: 6, n: 'Town Developer', at: 12000 },
-    { i: 7, n: 'City Architect', at: 18000 }, { i: 8, n: 'Wasteland Tycoon', at: 25000 }, { i: 9, n: 'Apocalypse Legend', at: 34000 },
+    { i: 0, n: 'Wasteland Squatter', at: 0 }, { i: 1, n: 'Scavenger', at: 50 }, { i: 2, n: 'Survivor', at: 400 }, { i: 3, n: 'Wall Builder', at: 1500 },
+    { i: 4, n: 'Camp Leader', at: 3500 }, { i: 5, n: 'Compound Founder', at: 7000 }, { i: 6, n: 'Settlement Boss', at: 12000 },
+    { i: 7, n: 'Warlord of the Block', at: 18000 }, { i: 8, n: 'Wasteland Tycoon', at: 25000 }, { i: 9, n: 'Apocalypse Legend', at: 34000 },
   ];

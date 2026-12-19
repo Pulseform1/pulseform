@@ -95,6 +95,15 @@
     for (const f of fl) for (const q of hqtFacs(f)) { const d = p ? hyp(q.o.x * C - p.x, q.o.z * C - p.z) : q.o.u; if (d < bd) { bd = d; best = q; } }
     return best;
   }
+  // the fortress pieces residents hang around (cached per change of the placed list)
+  function hqtFort() {
+    const pl = hqlHQ().placed || []; if (HQT.fortL === pl.length && HQT.fortV === HQT.fv) return HQT.fortC;
+    const F = { fire: [], wall: [], work: [], garden: [], depot: [], tent: [] };
+    for (const o of pl) { const i = hqtItem(o.id); if (!i) continue;
+      if (o.id === 'st_fire' || o.id === 'lt_barrel') F.fire.push(o); else if (i.fort === 'wall') F.wall.push(o); else if (o.id === 'st_workshop' || o.id === 'st_garage' || o.id === 'st_gen') F.work.push(o);
+      else if (o.id === 'st_garden') F.garden.push(o); else if (o.id === 'st_storage' || o.id === 'st_med' || o.id === 'st_radio' || o.id === 'st_water') F.depot.push(o); else if (o.id === 'st_tent' || o.id === 'st_shack' || o.id === 'st_barracks') F.tent.push(o); }
+    HQT.fortL = pl.length; HQT.fortV = HQT.fv; return (HQT.fortC = F);
+  }
   const hqtNewest = () => { let b = null; for (const o of hqlHQ().placed || []) if (!b || o.u > b.u) b = o; return b; };
 
   /* ---------- the people in the scene ---------- */
@@ -154,6 +163,13 @@
     if (seats.length) add(2.2, () => { const sp = seats[Math.floor(R() * seats.length)]; if (HQT.ppl.some(q => q !== p && q.job && q.job.k === 'sit' && hyp(q.job.x - sp.x, q.job.z - sp.z) < 4)) return null; return go('sit', null, 'Taking a seat', { x: sp.x, z: sp.z, a: sp.a, sy: sp.y, anim: 'sit', dur: 14 + R() * 18 }); });
     if (fun.length) add(1.6, () => { const q = fun[Math.floor(R() * fun.length)]; return go('visit', q.o, 'At the ' + q.it.n, { enter: 1, dur: 20 + R() * 25 }); });
     if (home) add(1, () => go('home', home, 'At home', { enter: 1, dur: 20 + R() * 30 }));
+    // the fortress: warming up at a campfire, checking the walls, tinkering at the workshop, the garden, the supply depot
+    const fort = hqtFort(), ev = hqtHour() >= 17;
+    if (fort.fire.length) add(ev ? 3.2 : 1.4, () => { const o = fort.fire[Math.floor(R() * fort.fire.length)], an = R() * 6.28, C2 = C * 1.25; return go('sit', o, 'Warming up by the campfire', { x: o.x * C + Math.sin(an) * C2, z: o.z * C + Math.cos(an) * C2, a: an + Math.PI, anim: R() < .5 ? 'sit' : 'talk', dur: 14 + R() * 16 }); });
+    if (fort.wall.length) add(rk === 'guard' ? 4 : rk === 'builder' ? 2.4 : .9, () => { const o = fort.wall[Math.floor(R() * fort.wall.length)], [ax, az] = hqtLocal(o, (R() - .5) * 1.4, 0), nx = -ax, nz = -az, l = hyp(nx, nz) || 1;
+      return go('work', o, rk === 'guard' ? 'Watching from the wall' : 'Patching up the wall', { x: ax + nx / l * C * .9, z: az + nz / l * C * .9, face: o, anim: rk === 'guard' ? 'idle' : 'work', dur: 10 + R() * 12 }); });
+    for (const [k, lab, an, w] of [['work', 'Tinkering at the workshop', 'work', rk === 'mechanic' ? 3 : 1], ['garden', 'Tending the garden plot', 'water', rk === 'gardener' ? 3 : .8], ['depot', 'Sorting supplies', 'work', .7], ['tent', 'Resting in the shade', 'sit', .6]])
+      if (fort[k].length) add(w, () => { const o = fort[k][Math.floor(R() * fort[k].length)], i = it(o), [x, z] = hqtLocal(o, (R() - .5) * (i.w || 2) * .5, (i.d || 2) / 2 + .55); return go('work', o, lab, { x, z, face: o, anim: an, dur: 12 + R() * 14 }); });
     add(1.4, () => { const o = HQT.ppl.find(q => q !== p && !q.inside && q.vis !== undefined && q.st === 'do' && !q.with && q.job && q.job.k !== 'swim' && q.job.k !== 'sleep' && hyp(q.x - p.x, q.z - p.z) < 260); if (!o) return null; return go('chat', null, 'Chatting with ' + hqtFirst(o.r.n), { other: o, x: o.x + 16 * Math.sin(o.a), z: o.z + 16 * Math.cos(o.a), anim: 'talk', dur: 9 }); });
     add(1.2, () => { const H = hqtHalf() * .8; return go('walk', null, 'Taking a walk', { x: (R() - .5) * 2 * H, z: (R() - .5) * 2 * H, anim: 'idle', dur: 4 + R() * 6 }); });
     for (let k = 0; k < 4; k++) { let tot = 0; for (const o of opts) tot += o[0]; let x = R() * tot; for (const o of opts) { x -= o[0]; if (x <= 0) { const j = o[1](); if (j) return j; break; } } }
@@ -281,8 +297,8 @@
     else if (fl[0] === 'build') out.push('Keep building. I\'ll keep hammering.');
     if (h < 10) out.push('Morning, boss!'); else if (h >= 21) out.push('Late one, huh? Shouldn\'t you be asleep?');
     const pr = typeof hqPrestige === 'function' ? hqtTry(hqPrestige) : null; if (pr && pr.rank && pr.rank.i > 0) out.push(`${pr.rank.n} already? This town is going places.`);
-    const prot = (hqlHQ().placed || []).filter(o => { const i = hqtItem(o.id); return i && (i.prot || i.cat === 'protection'); }).length;
-    if (hqtSet().zombies !== false) out.push(prot ? 'Those defences make me sleep easy.' : 'Saw one of them shambling at the fence. Maybe some defences?');
+    const prot = (hqlHQ().placed || []).filter(o => { const i = hqtItem(o.id); return i && (i.def || i.fort === 'def' || i.fort === 'heli'); }).length, walls = (hqlHQ().placed || []).filter(o => { const i = hqtItem(o.id); return i && i.fort === 'wall'; }).length;
+    if (hqtSet().zombies !== false) out.push(prot ? 'Those towers make me sleep easy.' : walls ? 'Walls are good. Something that shoots back would be better.' : 'Saw one of them shambling out there. We need walls, boss.');
     const se = typeof hqSeason === 'function' ? hqtTry(hqSeason) : null; if (se) { if (se.fest === 'christmas') out.push('Merry Christmas! Even the zombies look festive.'); else if (se.fest === 'halloween') out.push('Halloween in a zombie town. Very meta.'); else if (se.base === 'winter') out.push('Cold one today. Wrap up.'); else if (se.base === 'summer') out.push('Perfect pool weather.'); }
     const n = HQT.ppl.length; if (n > 1) out.push(`${n} of us here now. It's becoming a real town.`);
     return out;
@@ -525,24 +541,7 @@
     }
   }
 
-  /* ================= PROTECTION DECOR: cartoon reactions (nothing is ever hurt) ================= */
-  // kind, range (cells), deter: it scares zombies off (the others only watch: turn, spin, light them up)
-  const HQT_PROT = { p_turret: ['turret', 9, 1], p_turret2: ['turret', 11, 1], p_flame: ['flame', 5, 1], p_barrier: ['barrier', 4, 1], p_repel: ['repel', 8, 1], p_sonic: ['sonic', 8, 1],
-    p_alarm: ['alarm', 10, 0], p_camera: ['camera', 10, 0], p_tesla: ['tesla', 7, 1], p_searchlight: ['search', 12, 0], p_tower: ['search', 12, 0] };
-  function hqtProt() {
-    const pl = hqlHQ().placed || [], key = pl.map(o => o.u + ',' + o.x + ',' + o.z + ',' + o.r).join(';');
-    if (HQT.prot && key === HQT.protKey) return HQT.prot; HQT.protKey = key; const C = hqtC(), out = [];
-    for (const o of pl) { const it = hqtItem(o.id); if (!it || !(it.prot || it.cat === 'protection')) continue; const P = HQT_PROT[it.id]; if (!P) continue;
-      const [x, z] = hqtLocal(o, 0, 0); out.push({ o, it, kind: P[0], R: P[1] * C, deter: P[2], x, z, y: hqtY(o), h: Math.max(1, it.h || 1) * C, cd: R(), g: null, head: null, muzzle: null, tgt: null, beam: null, spin: 0, look: 0 }); }
-    HQT.prot = out; hqtProtFind(); return out;
-  }
-  // the live model WORLD placed for it (so its userData.head can turn): tagged with u, or the moving model at that spot
-  function hqtProtFind() {
-    const sc = typeof hqWorldScene === 'function' ? hqtTry(hqWorldScene) : null; if (!sc || !HQT.prot) return; const v = new THREE.Vector3();
-    const cand = []; sc.traverse(o => { if (o.userData && (o.userData.head || o.userData.u != null) && o !== HQT.grp) cand.push(o); });
-    for (const pr of HQT.prot) { pr.g = cand.find(o => o.userData.u === pr.o.u && o.userData.head) || cand.find(o => { if (!o.userData.head) return false; o.getWorldPosition(v); return hyp(v.x - pr.x, v.z - pr.z) < 3; }) || null;
-      pr.head = pr.g ? pr.g.userData.head : null; pr.muzzle = pr.g ? pr.g.userData.muzzle || null : null; }
-  }
+  /* ================= PROTECTION: the old protection decor is retired; the fortress defences (96c-hq-fort.js) aim and shoot ================= */
   // effects: small pools of shared meshes
   function hqtFxInit() {
     if (HQT.geo.bolt) return; const G = HQT.geo, M = HQT.mat, add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
@@ -568,65 +567,13 @@
     const ms = []; for (let i = 0; i < n; i++) { const m = hqtFxMesh('puff' + mats[i % mats.length].id, 'puff', mats[i % mats.length]); m.userData.v = [(dx || 0) * spd + (R() - .5) * 40, 20 + R() * 30, (dz || 0) * spd + (R() - .5) * 40]; m.position.set(x, y, z); ms.push(m); }
     hqtFx({ life, ms, step: k => { for (const m of ms) { const v = m.userData.v; m.position.x = x + v[0] * k * life; m.position.y = y + v[1] * k * life; m.position.z = z + v[2] * k * life; m.scale.setScalar(sz * (k < .3 ? k / .3 : 1 - (k - .3) / .7 * .9)); m.rotation.y = k * 3; } } });
   }
-  // where a protection piece shoots from (world units)
-  function hqtMuzzle(pr) {
-    if (pr.head && pr.muzzle) { try { const v = pr.muzzle.clone(); pr.head.updateWorldMatrix(true, false); return pr.head.localToWorld(v); } catch (e) {} }
-    if (pr.head) { const v = new THREE.Vector3(); pr.head.getWorldPosition(v); return v; }
-    return new THREE.Vector3(pr.x, pr.y + pr.h * .85, pr.z);
-  }
-  // fire at a zombie: each kind its own cartoon effect; the zombie is "hit" (staggers back) when it lands
-  function hqtFire(pr, z) {
-    const tx = z.p.x, tz = z.p.y, ty = 22 * (z.big || 1), from = hqtMuzzle(pr);
-    if (pr.kind === 'turret') {
-      const n = pr.it.id === 'p_turret2' ? 2 : 1; pr.cd = .75;
-      for (let i = 0; i < n; i++) { const m = hqtFxMesh('bolt' + (pr.o.c & 1), 'bolt', pr.o.c & 1 ? HQT.mat.boltC : HQT.mat.bolt), d = hyp(tx - from.x, tz - from.z); m.scale.set(1, 1, 1);
-        hqtFx({ life: .18 + d / 900 + i * .08, ms: [m], step: k => { const q = Math.max(0, (k * (1 + i * .3)) - i * .3); m.position.set(from.x + (tx - from.x) * q, from.y + (ty - from.y) * q + Math.sin(q * Math.PI) * 6, from.z + (tz - from.z) * q); m.scale.setScalar(1 + Math.sin(k * 30) * .25); },
-          done: () => { hqtPuffs(tx, ty, tz, 5, [HQT.mat.fire2, HQT.mat.bolt], 0, 0, 0, .35, 3.2); hqtZHit(z, pr); } }); }
-      hqlSnd('pop', .5);
-    } else if (pr.kind === 'flame') {
-      pr.cd = 1.3; const dx = tx - pr.x, dz = tz - pr.z, d = hyp(dx, dz) || 1; hqtPuffs(from.x, from.y, from.z, 8, [HQT.mat.fire1, HQT.mat.fire2], dx / d, dz / d, Math.min(d, pr.R) * 1.6, .55, 5.5);
-      hqtFx({ life: .3, step: () => {}, done: () => hqtZHit(z, pr) }); hqlSnd('throw', .6);
-    } else if (pr.kind === 'barrier') {
-      pr.cd = 1; const m = hqtFxMesh('flash', 'box', HQT.mat.flash), C = hqtC(); m.position.set(pr.x, pr.y, pr.z); m.rotation.y = hqtRot(pr.o);
-      hqtFx({ life: .55, ms: [m], step: k => { m.scale.set(pr.it.w * C * (1 + k * .15), pr.h * (1 + k * .1), Math.max(4, pr.it.d * C) * (1 + k * .5)); m.material.opacity = (1 - k) * (Math.sin(k * 40) > 0 ? .7 : .35); } });
-      hqtZHit(z, pr); hqlSnd('bump', .6);
-    } else if (pr.kind === 'repel' || pr.kind === 'sonic') {
-      pr.cd = 1.6; const n = pr.kind === 'sonic' ? 3 : 1, d = hyp(tx - pr.x, tz - pr.z);
-      for (let i = 0; i < n; i++) { const m = hqtFxMesh('ring', 'ring', HQT.mat.ring); m.visible = false;
-        hqtFx({ life: .7 + i * .15, ms: [m], step: k => { const q = (k * (.7 + i * .15) - i * .15) / .7; if (q < 0) return; m.visible = true; m.position.set(pr.x, pr.y + (pr.kind === 'sonic' ? 18 : 4) + i * 6, pr.z); m.scale.setScalar(4 + q * pr.R * 1.05); m.material.opacity = (1 - q) * .85; } }); }
-      hqtFx({ life: .7 * Math.min(1, d / pr.R), step: () => {}, done: () => hqtZHit(z, pr) }); hqlSnd(pr.kind === 'sonic' ? 'buzz' : 'pop', .35);
-    } else if (pr.kind === 'tesla') {
-      pr.cd = 1.3; const ms = []; for (let i = 0; i < 7; i++) ms.push(hqtFxMesh('arc', 'seg', HQT.mat.arc));
-      hqtFx({ life: .4, ms, step: (k, f) => { const pts = [[from.x, from.y, from.z]]; for (let i = 1; i < 7; i++) { const q = i / 7; pts.push([from.x + (tx - from.x) * q + (R() - .5) * 16, from.y + (ty - from.y) * q + (R() - .5) * 14, from.z + (tz - from.z) * q + (R() - .5) * 16]); } pts.push([tx, ty, tz]);
-        ms.forEach((m, i) => { const a = pts[i], b = pts[i + 1]; m.position.set(a[0], a[1], a[2]); m.lookAt(b[0], b[1], b[2]); const L = hyp(b[0] - a[0], b[1] - a[1], b[2] - a[2]); m.scale.set(1.6, 1.6, L); m.visible = R() < .9 || k < .5; }); } });
-      hqtZHit(z, pr); hqlSnd('buzz', .5);
-    }
-  }
-  // the watchers and the aiming: turn heads, spin alarms, point beams (every frame while a zombie is around)
-  function hqtProtStep(dt) {
-    const P = HQT.prot || []; if (!P.length) return;
-    for (const pr of P) {
-      pr.cd -= dt; let tg = null, bd = 1e9;
-      for (const z of HQT.z) { if (z.st === 'wait' || z.st === 'fade') continue; const d = hyp(z.p.x - pr.x, z.p.y - pr.z); if (d < pr.R && d < bd) { bd = d; tg = z; } }
-      pr.tgt = tg;
-      if (tg && pr.head) { const want = Math.atan2(tg.p.x - pr.x, tg.p.y - pr.z) - hqtRot(pr.o); if (pr.kind === 'alarm') pr.head.rotation.y += dt * 9; else { let da = want - pr.head.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); pr.head.rotation.y += da * Math.min(1, dt * 8); } }
-      if (tg && pr.deter && pr.cd <= 0 && (tg.st === 'in' || tg.st === 'bump' || tg.st === 'confused')) hqtFire(pr, tg);
-      // light beams: searchlights follow, alarms sweep a red light round
-      const beamK = pr.kind === 'search' ? 'beam' : pr.kind === 'alarm' ? 'alarmb' : null;
-      if (beamK && tg) { if (!pr.beam) pr.beam = hqtFxMesh(beamK, 'beam', beamK === 'beam' ? HQT.mat.beam : HQT.mat.alarm); const from = hqtMuzzle(pr), b = pr.beam; b.position.copy(from);
-        if (beamK === 'beam') { b.lookAt(tg.p.x, 2, tg.p.y); const L = hyp(tg.p.x - from.x, tg.p.y - from.z, from.y); b.scale.set(L * .13, L * .13, L); b.material.opacity = .32; }
-        else { pr.spin += dt * 7; b.lookAt(from.x + Math.sin(pr.spin) * 60, from.y - 8, from.z + Math.cos(pr.spin) * 60); b.scale.set(14, 14, 70); b.material.opacity = .45 + Math.sin(pr.spin * 3) * .15; } }
-      else if (pr.beam) { hqtFxFree(pr.beam); pr.beam = null; }
-    }
-  }
-
   /* ================= ZOMBIE ENCOUNTERS at the edge of the land ================= */
   // The city's zombies, unchanged: makePerson('zombie' | 'brute') gives their look, and the city's bodyParts() draws
   // them, pointed at our own instance pools (same geometries and materials as 77-actors.js's pools) in the HQ scene.
-  function hqtZPools(fade) {
+  function hqtZPools(fade, max0) {
     if (typeof I === 'undefined' || !I || !I.leg) return null; const P = {}, keys = ['leg', 'shoe', 'hip', 'torso', 'arm', 'hand', 'head', 'hair', 'eye', 'visor', 'mask', 'shadow'];
     for (const k in I) P[k] = { m: null, n: 0, max: 0, ol: null };   // anything else the body code might touch: a full (no-op) pool
-    for (const k of keys) { const s = I[k]; if (!s || !s.m) continue; const max = 8;
+    for (const k of keys) { const s = I[k]; if (!s || !s.m) continue; const max = max0 || 16;
       let mat = s.m.material; if (fade) { mat = mat.clone(); mat.transparent = true; mat.depthWrite = k !== 'shadow' ? true : false; (HQT.zfm || (HQT.zfm = [])).push(mat); }
       const m = new THREE.InstancedMesh(s.m.geometry, mat, max); m.count = 0; m.visible = false; m.frustumCulled = false; m.renderOrder = s.m.renderOrder;
       if (s.m.instanceColor) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
@@ -660,14 +607,16 @@
     }
     HQT.zCount = (HQT.zCount || 0) + n; return n;
   }
-  function hqtZHit(z, pr) {
-    if (!(z.st === 'in' || z.st === 'bump' || z.st === 'confused')) { z.p.flash = .12; return; }
-    const dx = z.p.x - pr.x, dz = z.p.y - pr.z, d = hyp(dx, dz) || 1; z.st = 'hit'; z.t = 0; z.p.flash = .15; z.vx = z.n[0] * 70 + dx / d * 40; z.vz = z.n[1] * 70 + dz / d * 40;
+  // a fortress defence (96c) took one down: a puff of dust and it is gone (nothing graphic). Counts as scared off.
+  function hqtZKill(z) {
+    if (!z || z.dead) return; z.dead = 1; hqtPuffs(z.p.x, 14, z.p.y, 7, [HQT.mat.dust], 0, 0, 0, .6, 5 * (z.big || 1));
     if (!z.rep) { z.rep = 1; hqlTrack('repel'); const a = hqlA(); a.repel = (+a.repel || 0) + 1; hqlSave(); }
-    hqlSnd('bonk', .6);
   }
+  // the ambient zombies a defence may shoot (inside its reach of the boundary): the fortress reads this list
+  const hqtZTargets = () => HQT.z;
+  const hqtZAlive = z => !z.dead && z.st !== 'wait' && z.st !== 'fade' && z.alpha >= 1;
   function hqtZStep(dt) {
-    const ok = hqtZOk();
+    const ok = hqtZOk() && !(typeof hqFortBusy === 'function' && hqFortBusy());   // no strays during a defence event
     if (!ok) { if (HQT.z.length) hqtZClear(); HQT.zNext = Math.max(HQT.zNext, 8); }
     else if ((HQT.zNext -= dt) <= 0) { HQT.zNext = 45 + R() * 45; hqtZSpawn(); }
     if (!HQT.z.length) { if (HQT.zp) for (const P of [HQT.zp, HQT.zf]) if (P) for (const k of P._real) { P[k].n = 0; flush(P[k]); } return; }
@@ -675,7 +624,7 @@
     for (const P of [HQT.zp, HQT.zf]) for (const k of P._real) { if (P[k].m.parent !== HQT.grp) { HQT.grp.add(P[k].m); if (P[k].ol) HQT.grp.add(P[k].ol); } }
     const H = hqtHalf(), lim = H + 9;
     for (let i = HQT.z.length - 1; i >= 0; i--) {
-      const z = HQT.z[i], p = z.p; z.t += dt; p.flash = Math.max(0, (p.flash || 0) - dt);
+      const z = HQT.z[i], p = z.p; if (z.dead) { HQT.z.splice(i, 1); continue; } z.t += dt; p.flash = Math.max(0, (p.flash || 0) - dt);
       const walk = (vx, vz, sp) => { const d = hyp(vx, vz) || 1; p.x += vx / d * sp * dt; p.y += vz / d * sp * dt; p.a = Math.atan2(vz, vx); p.ph += sp * dt * .09 / Math.sqrt(z.big); p.moving = true; };
       if (z.st === 'wait') { p.moving = false; if (z.t >= 0) { z.st = 'in'; z.t = 0; } }
       else if (z.st === 'in') { const dx = z.tx - p.x, dz = z.tz - p.y; if (hyp(dx, dz) < 5) { z.st = 'bump'; z.t = 0; p.flash = .08; hqlSnd('bounce', .3); hqtPuffs(p.x - z.n[0] * 10, 6, p.y - z.n[1] * 10, 4, [HQT.mat.dust], 0, 0, 0, .5, 3); } else walk(dx, dz, z.sp); }
@@ -695,11 +644,11 @@
     for (const m of HQT.zfm || []) m.opacity = fa;
     for (const P of [HQT.zp, HQT.zf]) for (const k of P._real) flush(P[k]);
   }
-  function hqtZClear() { HQT.z = []; for (const P of [HQT.zp, HQT.zf]) if (P) for (const k of P._real) { P[k].n = 0; flush(P[k]); } for (const pr of HQT.prot || []) if (pr.beam) { hqtFxFree(pr.beam); pr.beam = null; } }
+  function hqtZClear() { HQT.z = []; for (const P of [HQT.zp, HQT.zf]) if (P) for (const k of P._real) { P[k].n = 0; flush(P[k]); } }
 
   /* ================= THE LIFE API (WORLD calls these) ================= */
   function hqLifeEnter() {
-    HQT.on = true; HQT.t = 0; HQT.fr = 0; HQT.near = null; HQT.prompt = 0; HQT.carKey = ''; HQT.protKey = ''; HQT.prot = null; HQT.zNext = 30 + R() * 20; HQT.day = hqlDay(); hqlCss(); hqtSync();
+    HQT.on = true; HQT.t = 0; HQT.fr = 0; HQT.near = null; HQT.prompt = 0; HQT.carKey = ''; HQT.zNext = 30 + R() * 20; HQT.day = hqlDay(); hqlCss(); hqtSync();
     for (const p of HQT.ppl) p.st = 'new';
     try { const m = hqlA().music; if (m && m !== 'radio') hqlMusic(m, true); hqlGardenSync(); } catch (e) {}
   }
@@ -707,25 +656,27 @@
     HQT.on = false; hqlClose(); hqtTalkClose(); try { hqlMusicStop(); } catch (e) {}
     for (const p of HQT.ppl) hqtUnrig(p, true); hqtZClear(); for (const f of HQT.fx) for (const m of f.ms || []) hqtFxFree(m); HQT.fx = [];
     if (HQT.cars && HQT.cars.parent) HQT.cars.parent.remove(HQT.cars); HQT.cars = null; HQT.carKey = '';
+    if (typeof hqFortExit === 'function') hqtTry(hqFortExit);
     if (HQT.grp && HQT.grp.parent) HQT.grp.parent.remove(HQT.grp); if (HQT.prompt) { HQT.prompt = 0; hqtTry(typeof hqPrompt === 'function' && hqPrompt, null); }
   }
   function hqLifeStep(dt) {
     if (!HQT.on || !(dt > 0) || typeof THREE !== 'object') return; dt = Math.min(dt, .1); HQT.t += dt; HQT.fr++; HQT.day = hqlDay();
     try { hqtStepPeople(dt); } catch (e) { console.error('[HQ town] people', e); }
     if (!HQT.grp || !HQT.grp.parent) return;
-    if (HQT.fr % 60 === 1) { try { hqtCarsBuild(false); hqtProt(); } catch (e) { console.error('[HQ town] cars', e); } }
+    if (HQT.fr % 60 === 1) { try { hqtCarsBuild(false); } catch (e) { console.error('[HQ town] cars', e); } }
     hqtFxInit();
-    try { hqtZStep(dt); hqtProtStep(dt); hqtFxStep(dt); } catch (e) { console.error('[HQ town] encounters', e); }
+    try { hqtZStep(dt); hqtFxStep(dt); } catch (e) { console.error('[HQ town] encounters', e); }
+    if (typeof hqFortStep === 'function') { try { hqFortStep(dt); } catch (e) { console.error('[HQ fort]', e); } }   // defences, helicopters, defence events, ambience (96c)
   }
   if (typeof hqOn === 'function') {
     hqOn('resident', d => { if (HQT.on) hqtArrival(d); });
-    for (const ev of ['place', 'move', 'store', 'recolor', 'expand']) hqOn(ev, () => { HQT.carKey = ''; HQT.protKey = ''; HQT.prot = null; for (const k in HQT_SLOTS) if (ev === 'expand') delete HQT_SLOTS[k]; });
+    for (const ev of ['place', 'move', 'store', 'recolor', 'expand', 'upgrade']) hqOn(ev, () => { HQT.carKey = ''; HQT.fv = (HQT.fv || 0) + 1; for (const k in HQT_SLOTS) if (ev === 'expand') delete HQT_SLOTS[k]; });
     hqOn('set', s => { if (s && s.zombies === false) hqtZClear(); });
   }
   // test helpers (only with ?hqtest in the address)
   if (/hqtest/.test(location.search)) window.HQLIFE = Object.assign(window.HQLIFE || {}, { close: () => { hqtTalkClose(); hqlClose(); },
     town: HQT, hq: () => ({ on: HQ.on, mode: HQ.mode }), ppl: () => HQT.ppl, people: hqLifePeople, step: hqLifeStep, enter: hqLifeEnter, exit: hqLifeExit, sync: hqtSync, talk: hqTalk, use: hqUse, useLabel: hqUseLabel,
-    zspawn: (n, side) => { const k = hqtZSpawn(n, side); HQT.zNext = 999; return k; }, zombies: () => HQT.z.map(z => ({ st: z.st, x: z.p.x, z: z.p.y, a: z.alpha, rep: z.rep })), zok: hqtZOk, prot: () => (hqtProt() || []).map(p => ({ id: p.it.id, kind: p.kind, g: !!p.g, head: !!p.head, tgt: !!p.tgt })),
+    zspawn: (n, side) => { const k = hqtZSpawn(n, side); HQT.zNext = 999; return k; }, zombies: () => HQT.z.map(z => ({ st: z.st, x: z.p.x, z: z.p.y, a: z.alpha, rep: z.rep })), zok: hqtZOk, prot: () => typeof hqFortDefs === 'function' ? hqFortDefs() : [],
     panel: (k, u) => ({ museum: hqtMuseum, restaurant: hqtRestaurant, paint: hqtPaint, well: hqtWell, place: hqtPlace, garage: hqtGarage, pool: hqtPoolPick })[k](u), cars: () => HQT.cars ? HQT.cars.children.map(c => ({ t: c.userData.car, x: c.position.x, z: c.position.z })) : [], arrive: hqtArrival, plan: id => { const p = HQT.ppl.find(q => q.id === id); return p && hqtPlan(p); },
     givecars: l => { for (const c of l) if (CARS[c] && !S.cars.includes(c)) S.cars.push(c); if (!S.ride) S.ride = l[0]; HQT.carKey = ''; return S.cars.slice(); }, hour: () => hqtHour(),
     perf: (n = 300) => { const t0 = performance.now(); for (let i = 0; i < n; i++) hqLifeStep(1 / 60); return (performance.now() - t0) / n; },

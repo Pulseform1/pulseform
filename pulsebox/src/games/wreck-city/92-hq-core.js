@@ -1,5 +1,5 @@
   /* ================= SANDBOX HEADQUARTERS: the core =================
-     Owns S.hq (v2). Everyone else reads it through hqS() and writes only through the functions here (LIFE writes its
+     Owns S.hq (v3: the survival fortress). Everyone else reads it through hqS() and writes only through the functions here (LIFE writes its
      activity bests in S.hq.act and saves them with hqActSave). Red Gems are the headquarters' own currency: earned by
      playing (hqGemAdd, once per key in the ledger), spent on pieces (hqBuy) and land (hqExpand). Placing is checked by
      hqValid: pure 2D maths in cells (oriented rectangles, separating axes), with a spatial hash of the placed pieces so a
@@ -8,16 +8,22 @@
      secrets, districts, records, seasonal challenges), 70-play.js (hqCityPick), 77-actors.js (hqCity3), 87-meta-ui.js
      (hqRadar), 90-end.js (input, drawing and window.WRECK.hq). */
   const HQ = { on: false, mode: 'walk', dirty: true, busy: false, story: 0, sel: null, tab: null, photo: false };
-  const HQ_V = 2;
+  const HQ_V = 3;
   const HQK = { ls: {}, cd: {}, dirty: false, objs: [], ptr: new Set(), ver: 1, ix: null, ixv: 0, pre: null, prev: '', resPool: null, rkBusy: false };
   const hqO = x => !!x && typeof x === 'object' && !Array.isArray(x);
   const hqNum = (v, a, b, d = a) => { v = +v; return isFinite(v) ? Math.min(b, Math.max(a, v)) : d; };
   const hqInt = (v, a, b, d = a) => Math.round(hqNum(v, a, b, d));
 
-  /* ---------- the catalog: the new pieces (91c) and the old furniture, as one list ---------- */
+  /* ---------- fortress stages: the score is the gems sunk into fort pieces (cum of every owned one) plus the land's fp ---------- */
+  const HQ_STAGES = [{ n: 'Small Survival Camp', need: 0 }, { n: 'Protected Compound', need: 40, gem: 2 }, { n: 'Reinforced Settlement', need: 200, gem: 4 },
+    { n: 'Heavily Fortified Stronghold', need: 700, gem: 8 }, { n: 'Massive Post-Apocalyptic Fortress', need: 2000, gem: 15 }];
+
+  /* ---------- the catalog: the fortress pieces (91c), the retired old catalog and the old furniture ----------
+     HQ_IBY knows every id (retired ones too, ret: 1, so the save migration can refund them); HQ_ITEMS is what the catalog
+     lists and sells: no retired pieces and no upgrade-only levels (hide). */
   const HQ_ITEMS = [], HQ_IBY = {};
   (function hqCatalog() {
-    for (const it of HQ_ITEMS_NEW) { HQ_ITEMS.push(it); HQ_IBY[it.id] = it; }
+    for (const it of HQ_ITEMS_NEW) { HQ_IBY[it.id] = it; if (!it.ret && !it.hide) HQ_ITEMS.push(it); }
     for (const f of HQ_FURN) {
       if (HQ_IBY[f.id]) continue;   // the new catalog's piece of the same id wins (an owned old one becomes it)
       const cat = f.c === 'light' ? 'lighting' : f.c === 'plant' || f.c === 'outdoor' ? 'landscaping' : f.c === 'holiday' ? 'seasonal' : 'furniture';
@@ -25,9 +31,8 @@
       const it = { id: f.id, n: f.n, cat, sub: f.c, w: f.w, d: f.d, h: f.h || 0.1, cls: f.at === 'wall' ? 'hang' : 'solid', rar, exp: rar >= 5 ? 3 : rar >= 4 ? 2 : 1, old: 1,
         gem: how ? 0 : HQ_FGEM[f.id] || Math.max(5, Math.min(300, Math.round((f.p || 200) / 40))) };
       if (f.fn) it.fn = f.fn; if (how) it.how = how; if (sea) it.sea = sea; if (rar >= 4) it.lux = 1; if (f.fn === 'light' || f.fn === 'neon') it.glow = 1;
-      HQ_ITEMS.push(it); HQ_IBY[it.id] = it;
+      it.ret = 1; HQ_IBY[it.id] = it;   // the old furniture is retired: known (refunded by the migration), never listed
     }
-    HQ_ISUBS.furniture = HQ_FSUBS;
   })();
   hqMisData();
   const hqItem = id => HQ_IBY[id] || null;
@@ -40,13 +45,16 @@
   }
   const hqThin = it => Math.min(it.w, it.d) <= 0.6;
   const hqWallish = it => !!it.sup;
-  const hqGround0 = it => !!it.bp || it.cat === 'vehicles' || it.cat === 'property' || it.cls === 'base';
+  const hqGround0 = it => !!it.bp || !!it.fort || it.cat === 'vehicles' || it.cat === 'property' || it.cls === 'base';
+  // walls and gates: 2 cells long, both ends on grid nodes, only quarter turns
+  const hqWallF = it => !!it && (it.fort === 'wall' || it.fort === 'gate');
 
   /* ---------- the save ---------- */
   function hqNew() {
     return { v: HQ_V, gems: 0, gemLife: 0, gemSpent: 0, ledger: {}, land: 1, own: {}, placed: [], uid: 1, name: 'My Hideout', intro: { step: 0, caches: {} },
       mis: {}, got: {}, prog: {}, titles: [], title: null, res: {}, act: { hoops: 0, arcade: {}, pool: 0, garden: [] },
-      set: { grid: true, zombies: true, time: null, lights: '#ffd27a', story: 3, sfx: true }, stat: { placed: 0, bought: 0, photos: 0, expands: 0 }, sea: {}, legacy: null, troph: {} };
+      set: { grid: true, zombies: true, time: null, lights: '#ffd27a', story: 3, sfx: true }, stat: { placed: 0, bought: 0, photos: 0, expands: 0, upgrades: 0 }, sea: {}, legacy: null, troph: {},
+      fort: 0, fortRef: 0, fortN: 0, fortMsg: 0, stage: 0, def: { wins: 0, best: 0, last: 0, weekKey: '', weekWins: 0, played: 0 } };
   }
   const HQ_INTRO = { gem: 15, caches: [{ key: 'c1', x: -3, z: 2.5, n: 3 }, { key: 'c2', x: 3.5, z: 3, n: 4 }, { key: 'c3', x: 0.5, z: -3.5, n: 4 }] };
   // v1 (the garage that grew through 10 tiers) → v2 (the sandbox). The old save is kept under deb-hq-v1-backup first.
@@ -70,6 +78,29 @@
     h.legacy = { tier, at: Date.now() };
     return h;
   }
+  // v2 → v3 (the fortress update), before anything drops unknown ids: every placed or owned old piece (retired, or an id the
+  // catalog no longer knows) is taken away and its gem price refunded (unknown ids refund nothing); h.fortRef / h.fortN
+  // add up what was refunded and h.fortMsg asks the UI for a one-time card. The first time (h.fort unset) it also gives a
+  // free Survivor Tent and Campfire (in storage) so residents can be housed. Later loads only clean up stray retired pieces.
+  function hqFortMigrate(h) {
+    const first = !h.fort;
+    if (!first && !h.placed.some(p => !hqO(p) || !HQ_IBY[p.id] || HQ_IBY[p.id].ret) && !Object.keys(h.own).some(k => HQ_IBY[k] && HQ_IBY[k].ret)) return;
+    let ref = 0, n = 0; const pc = {};
+    h.placed = h.placed.filter(p => { if (!hqO(p)) return false; const it = HQ_IBY[p.id]; if (it && !it.ret) return true; if (typeof p.id === 'string') pc[p.id] = (pc[p.id] || 0) + 1; return false; });
+    for (const id in pc) {
+      const it = HQ_IBY[id];
+      if (it) { const c = Math.max(pc[id], hqInt(h.own[id], 0, 9999, 0)); ref += (it.gem || 0) * c; n += c; delete h.own[id]; }
+      else n += pc[id];
+    }
+    for (const id in h.own) { const it = HQ_IBY[id]; if (!it || !it.ret) continue; const c = hqInt(h.own[id], 0, 9999, 0); ref += (it.gem || 0) * c; n += c; delete h.own[id]; }
+    ref = Math.floor(Math.min(1e9, ref));
+    h.gems = Math.min(1e9, h.gems + ref); h.gemSpent = Math.max(0, h.gemSpent - ref);
+    h.fortRef = Math.floor(hqNum(h.fortRef, 0, 1e9, 0)) + ref; h.fortN = Math.floor(hqNum(h.fortN, 0, 1e9, 0)) + n; if (n > 0) h.fortMsg = 1;
+    if (first) { for (const id of ['st_tent', 'st_fire']) h.own[id] = hqInt(h.own[id], 0, 9999, 0) + 1; h.fort = 1; }
+    HQK.ver++;
+  }
+  // the UI showed the one-time refund card
+  function hqFortMsgSeen() { const h = hqS(); if (!h || !h.fortMsg) return false; h.fortMsg = 0; hqSave(); return true; }
   // repairs every field (called from metaFix on every load): unknown ids dropped, numbers clamped, nothing owned lost.
   // Running it twice changes nothing.
   function hqFix(s) {
@@ -78,8 +109,9 @@
     const h = s.hq, d = hqNew();
     for (const k in d) if (h[k] === undefined || (d[k] !== null && (hqO(d[k]) !== hqO(h[k]) || Array.isArray(d[k]) !== Array.isArray(h[k]) || typeof d[k] !== typeof h[k]))) h[k] = d[k];
     for (const k of ['gems', 'gemLife', 'gemSpent']) h[k] = Math.floor(hqNum(h[k], 0, 1e9, 0));
-    const today = typeof dayNum === 'function' ? dayNum() : 0, led = {};
-    for (const k in h.ledger) { if (!h.ledger[k]) continue; const m = /^d:(\d+):/.exec(k); if (m && +m[1] < today) continue; led[k] = 1; } h.ledger = led;
+    hqFortMigrate(h);   // refunds old pieces BEFORE the unknown-id filters below
+    const today = typeof dayNum === 'function' ? dayNum() : 0, led = {}, win = Math.floor(Date.now() / 216e5);
+    for (const k in h.ledger) { if (!h.ledger[k]) continue; const m = /^d:(\d+):/.exec(k); if (m && +m[1] < today) continue; const w = /^dfe:(\d+)$/.exec(k); if (w && +w[1] < win) continue; led[k] = 1; } h.ledger = led;
     h.land = hqInt(h.land, 1, HQ_LAND.length, 1);
     const own = {}; for (const k in h.own) if (HQ_IBY[k]) { const n = hqInt(h.own[k], 0, 9999, 0); if (n) own[k] = n; } h.own = own;
     const used = new Set(), cnt = {}; let mx = 0;
@@ -111,11 +143,15 @@
     for (const k in h.sea) if (!HQ_IBY[k] || !isFinite(h.sea[k])) delete h.sea[k];
     if (!hqO(h.legacy)) h.legacy = null; else h.legacy = { tier: hqInt(h.legacy.tier, 1, 10, 1), at: hqNum(h.legacy.at, 0, 9e15, 0) };
     for (const k in h.troph) if (!ACBY[k]) delete h.troph[k];
+    h.fort = h.fort ? 1 : 0; h.fortMsg = h.fortMsg ? 1 : 0; h.fortRef = Math.floor(hqNum(h.fortRef, 0, 1e9, 0)); h.fortN = Math.floor(hqNum(h.fortN, 0, 1e9, 0));
+    h.stage = hqInt(h.stage, 0, HQ_STAGES.length - 1, 0);
+    const df = h.def; for (const k of ['wins', 'best', 'weekWins', 'played']) df[k] = Math.floor(hqNum(df[k], 0, 1e9, 0)); df.last = hqNum(df.last, 0, 9e15, 0);
+    df.weekKey = typeof df.weekKey === 'string' && /^\d{4}-W\d{2}$/.test(df.weekKey) ? df.weekKey : ''; for (const k in df) if (!(k in d.def)) delete df[k];
     if (h.v < HQ_V) h.v = HQ_V;
     HQK.ver++; HQK.pre = null;
     hqHouse(h, true);
   }
-  function hqS() { if (!S) return null; if (!hqO(S.hq) || !(+S.hq.v >= 2)) hqFix(S); return S.hq; }
+  function hqS() { if (!S) return null; if (!hqO(S.hq) || !(+S.hq.v >= HQ_V)) hqFix(S); return S.hq; }
   // persist now (through the game's own save and its deb-save-backup copy); during a run the run's end saves it
   function hqSave() { if (K.state === 'play' && GS && !GS.ended) { HQK.unsaved = true; return; } HQK.unsaved = false; try { persist(); } catch (e) {} }
   // LIFE writes S.hq.act itself (bests, the garden): this checks it and saves
@@ -133,7 +169,8 @@
   /* ---------- Red Gems ---------- */
   const hqGems = () => (hqS() || { gems: 0 }).gems;
   const HQ_GEMSRC = { cache: 'City cache', intro: 'Your plot', mission: 'Mission', level: 'Level up', achievement: 'Achievement', challenge: 'Challenge', collectible: 'Collectible',
-    secret: 'Secret', district: 'New district', record: 'Personal best', season: 'Seasonal challenge', hq: 'HQ mission', garden: 'Harvest', rank: 'Prestige rank', test: 'Test' };
+    secret: 'Secret', district: 'New district', record: 'Personal best', season: 'Seasonal challenge', hq: 'HQ mission', garden: 'Harvest', rank: 'Prestige rank', test: 'Test',
+    defence: 'Defence won', stage: 'Fortress stage', milestone: 'Fortress milestone', weekly: 'Weekly defence goal' };
   // adds n gems, once per key (a key already in the ledger pays nothing); returns the amount added
   function hqGemAdd(n, src = 'hq', key) {
     const h = hqS(); n = Math.floor(+n); if (!h || !(n > 0)) return 0;
@@ -186,6 +223,10 @@
   // null if it can be bought now, else { why, text }
   function hqLocked(id) {
     const it = HQ_IBY[id], h = hqS(); if (!it) return { why: 'how', text: 'Not available' };
+    if (it.ret) return { why: 'how', text: 'No longer sold' };
+    if (it.hide) return { why: 'how', text: 'Upgrade only' };
+    if ((it.stage || 0) > hqStageNow(h)) return { why: 'stage', text: 'Unlocks at the stage ' + HQ_STAGES[it.stage].n };
+    if (it.fort === 'heli' && hqHeliOwned(h) >= HQ_HELIMAX) return { why: 'max', text: 'At most ' + HQ_HELIMAX + ' helicopters' };
     if (it.how) {
       const [k, v] = it.how.split(':');
       if (k === 'rank') return { why: 'rank', text: 'Reach the prestige rank ' + (HQ_RANKS[+v] || { n: v }).n };
@@ -198,28 +239,32 @@
     if (it.sea && !h.sea[id] && !hqSeasonNow(it.sea)) return { why: 'season', text: 'Sold in ' + (HQ_SEAN[it.sea] || it.sea) + ' (yours for good once bought)' };
     return null;
   }
+  // the highest fortress stage reached (kept even if the score drops) and the helicopters owned (every level)
+  const hqStageNow = (h = hqS()) => Math.max(+h.stage || 0, hqFortStage(h).i);
+  const hqHeliOwned = (h = hqS()) => { let n = 0; for (const k in h.own) { const it = HQ_IBY[k]; if (it && it.fort === 'heli') n += h.own[k]; } return n; };
   // { ok, why: 'gems' | 'locked' | 'busy', need }
   function hqCanBuy(id, n = 1) {
     n = Math.max(1, Math.floor(+n) || 1); const h = hqS(), cost = hqPrice(id) * n;
     if (hqLocked(id)) return { ok: false, why: 'locked', need: 0 };
+    if (HQ_IBY[id].fort === 'heli' && hqHeliOwned(h) + n > HQ_HELIMAX) return { ok: false, why: 'locked', need: 0 };
     if ((HQK.cd['buy:' + id] || 0) > Date.now()) return { ok: false, why: 'busy', need: 0 };
     if (h.gems < cost) return { ok: false, why: 'gems', need: cost - h.gems };
     return { ok: true, why: '', need: 0 };
   }
-  // pays, own += n, saves, fires 'buy'. A second tap on the same piece within 350 ms is refused (the busy guard)
+  // pays, own += n, saves, fires 'buy'. A second identical purchase within 600 ms is refused (the duplicate-transaction guard)
   function hqBuy(id, n = 1) {
     n = Math.max(1, Math.min(999, Math.floor(+n) || 1));
     if (!hqCanBuy(id, n).ok) return false;
     const h = hqS(), it = HQ_IBY[id], cost = hqPrice(id) * n;
-    HQK.cd['buy:' + id] = Date.now() + 350;
+    HQK.cd['buy:' + id] = Date.now() + 600;
     h.gems -= cost; h.gemSpent += cost; h.own[id] = (h.own[id] || 0) + n; h.stat.bought += n;
     if (it.sea && !h.sea[id]) h.sea[id] = Date.now();
     hqTrack('buy', n); hqTrack('buy_' + it.cat, n);
-    hqSave(); hqEvent('buy', { id, n }); hqMisCheck(); return true;
+    hqSave(); hqEvent('buy', { id, n }); hqStageCheck(); hqMisCheck(); return true;
   }
   // a free piece (a reward)
   function hqGive(id, why) {
-    const h = hqS(), it = HQ_IBY[id]; if (!it) return false; h.own[id] = (h.own[id] || 0) + 1; if (it.sea && !h.sea[id]) h.sea[id] = Date.now();
+    const h = hqS(), it = HQ_IBY[id]; if (!it || it.ret) return false; h.own[id] = (h.own[id] || 0) + 1; if (it.sea && !h.sea[id]) h.sea[id] = Date.now();
     if (why !== 'quiet') hqNote('NEW PIECE', it.n + (why ? ' · ' + why : ''), '#4dfcff');
     hqSave(); hqEvent('buy', { id, n: 1, gift: true }); return true;
   }
@@ -294,10 +339,22 @@
     return out;
   }
   const HQ_OK = { ok: true, why: '' }, hqNo = why => ({ ok: false, why });
-  // can this piece stand here? { ok, why }: why 'land' | 'overlap' | 'support' | 'wall' | 'story' | 'locked'. opts.ignore: the u being moved
+  // walls and gates against each other: perpendicular ones never conflict (corners, T and X joints); collinear ones only when
+  // their spans overlap. a / b: { o, it } (the axis is x for r 0/4, z for r 2/6)
+  function hqWallHit(a, b) {
+    const ax = (((Math.round(+a.r) || 0) % 4) + 4) % 4 < 2, bx = (((Math.round(+b.r) || 0) % 4) + 4) % 4 < 2;
+    if (ax !== bx) return false;
+    const along = ax ? Math.abs(a.x - b.x) : Math.abs(a.z - b.z), perp = ax ? Math.abs(a.z - b.z) : Math.abs(a.x - b.x);
+    return along < 1.95 && perp < 0.3;
+  }
+  // a wall or gate's two end nodes [[x, z], [x, z]] (where the world draws the posts)
+  function hqWallEnds(o) { const ax = (((Math.round(+o.r) || 0) % 4) + 4) % 4 < 2; return ax ? [[o.x - 1, o.z], [o.x + 1, o.z]] : [[o.x, o.z - 1], [o.x, o.z + 1]]; }
+  // can this piece stand here? { ok, why }: why 'land' | 'overlap' | 'support' | 'wall' | 'story' | 'locked' | 'max' (helicopters). opts.ignore: the u being moved
   function hqValid(o, opts) {
     const it = o && HQ_IBY[o.id]; if (!it || !isFinite(o.x) || !isFinite(o.z)) return hqNo('locked');
     const y = Math.round(+o.y || 0), ign = opts && opts.ignore; if (y < 0 || y > 3) return hqNo('story');
+    const wl = hqWallF(it); if (wl && (((Math.round(+o.r) || 0) % 2) !== 0)) return hqNo('overlap');
+    if (it.fort === 'heli') { let n = 0; for (const p of hqS().placed) if (p.u !== ign && (HQ_IBY[p.id] || {}).fort === 'heli') n++; if (n >= HQ_HELIMAX) return hqNo('max'); }
     if (y > 0 && hqGround0(it)) return hqNo('story');
     if (it.up && y === 0) return hqNo('story');
     const f = hqFoot(o), half = hqLandHalf() + 1e-6, bb = hqBB(f);
@@ -307,6 +364,8 @@
     const back = it.cls === 'hang' ? [f.cx - f.s * (f.hd + 0.1), f.cz - f.c * (f.hd + 0.1)] : null;
     for (const e of near) {
       if (e.o.u === ign) continue; const q = e.it, qy = e.o.y;
+      // walls and gates against each other: their own rule
+      if (wl && hqWallF(q)) { if (qy === y && hqWallHit(o, e.o)) return hqNo('overlap'); continue; }
       // collisions: the same layer and story; a building also blocks solids and hangs on every story below max(1, st)
       let hit = false;
       if (q.cls === it.cls && qy === y) hit = true;
@@ -332,10 +391,13 @@
     if (it && it.cls !== 'base') for (const e of hqNear([o.x, o.z, o.x, o.z], 0.05)) if (e.it.cls === 'base' && e.o.y === 0 && e.o.u !== o.u && hqInside(e.f, o.x, o.z, 0.01)) lift = Math.max(lift, e.it.lift || 0);
     return (y * HQ_STORY + lift) * HQ_CELL;
   }
-  // grid snap (setting on): rotation in quarter turns and a footprint edge on the half-cell grid; off: 0.1 cells and 45°
+  // grid snap (setting on): rotation in quarter turns and a footprint edge on the half-cell grid; off: 0.1 cells and 45°.
+  // Walls and gates always snap: quarter turns, the centre on a whole cell node so both ends sit on grid nodes
   function hqSnap(o) {
     const it = HQ_IBY[o.id]; if (!it) return o; const g = hqS().set.grid, q = Object.assign({}, o);
-    q.r = ((Math.round(+q.r) || 0) % 8 + 8) % 8; if (g && q.r % 2) q.r = (q.r + 1) % 8;
+    q.r = ((Math.round(+q.r) || 0) % 8 + 8) % 8;
+    if (hqWallF(it)) { if (q.r % 2) q.r = (q.r + 1) % 8; q.x = Math.round(+q.x || 0); q.z = Math.round(+q.z || 0); return q; }
+    if (g && q.r % 2) q.r = (q.r + 1) % 8;
     if (g) { const sw = q.r % 4 === 2, w = sw ? it.d : it.w, d = sw ? it.w : it.d; q.x = Math.round((q.x - w / 2) * 2) / 2 + w / 2; q.z = Math.round((q.z - d / 2) * 2) / 2 + d / 2; }
     else { q.x = Math.round(q.x * 10) / 10; q.z = Math.round(q.z * 10) / 10; }
     q.x = Math.round(q.x * 100) / 100; q.z = Math.round(q.z * 100) / 100; return q;
@@ -343,15 +405,17 @@
 
   /* ---------- placing ---------- */
   const hqObj = u => hqS().placed.find(p => p.u === u) || null;
-  const hqNorm = (o, it) => ({ x: Math.round(+o.x * 100) / 100, z: Math.round(+o.z * 100) / 100, y: hqInt(o.y, 0, 3, 0), r: ((Math.round(+o.r) || 0) % 8 + 8) % 8, c: hqInt(o.c, 0, Math.max(0, (it.cols || []).length - 1), 0) });
+  const hqNorm = (o, it) => { const q = { x: Math.round(+o.x * 100) / 100, z: Math.round(+o.z * 100) / 100, y: hqInt(o.y, 0, 3, 0), r: ((Math.round(+o.r) || 0) % 8 + 8) % 8, c: hqInt(o.c, 0, Math.max(0, (it.cols || []).length - 1), 0) };
+    if (hqWallF(it)) { q.x = Math.round(q.x); q.z = Math.round(q.z); if (q.r % 2) q.r = (q.r + 1) % 8; q.y = 0; } return q; };
   // { id, x, z, y, r, c } from storage onto the plot: the saved object (with u), or null
   function hqPlace(o) {
     const h = hqS(), it = o && HQ_IBY[o.id]; if (!it || hqStored(o.id) < 1 || !isFinite(o.x) || !isFinite(o.z)) return null;
     const p = Object.assign({ u: h.uid, id: o.id }, hqNorm(o, it)); if (!hqValid(p).ok) return null;
     h.uid++; h.placed.push(p); h.stat.placed++; HQK.ver++;
-    hqTrack('place'); hqTrack('place_' + it.cat); if (it.sub) hqTrack('place_' + it.sub);
-    if (it.cat === 'seasonal') { const s = hqSeason(); hqTrack('sea_' + s.base); if (s.fest) hqTrack('sea_' + s.fest); }
-    hqEvent('place', p); hqAfter(); hqSave(); return p;
+    hqTrack('place'); hqTrack('place_' + it.cat); if (it.sub) hqTrack('place_' + it.sub); if (it.fort) hqTrack('fort_' + it.fort);
+    hqEvent('place', p);
+    const ms = HQ_MILE[it.fort]; if (ms && !h.ledger['fm:' + it.fort]) { const g = hqGemAdd(ms[0], 'milestone', 'fm:' + it.fort); if (g) hqNote('FORTRESS MILESTONE', ms[1] + ' · +' + g + ' Red Gem' + (g > 1 ? 's' : ''), '#ffc531', 'mission'); }
+    hqAfter(); hqSave(); return p;
   }
   function hqMove(u, to) {
     const h = hqS(), p = h.placed.find(q => q.u === u); if (!p || !hqO(to)) return false; const it = HQ_IBY[p.id];
@@ -364,8 +428,11 @@
     const p = h.placed.splice(i, 1)[0]; HQK.ver++; if (HQ.sel === u) HQ.sel = null;
     hqTrack('store'); hqEvent('store', p); hqAfter(); hqSave(); return true;
   }
-  // take a piece down and sell it back for half its gem price (rounded down, at least 1); reward pieces with no price can't be sold
-  const hqSellPrice = id => { const g = hqPrice(id); return g > 0 ? Math.max(1, Math.floor(g / 2)) : 0; };
+  // one-time gems for the first piece of a kind placed (ledger 'fm:<fort>')
+  const HQ_MILE = { wall: [1, 'First wall up'], gate: [1, 'First gate hung'], def: [2, 'First defence manned'], heli: [5, 'First helicopter on the pad'] };
+  // take a piece down and sell it back for half the gems sunk into it (cum: an upgraded piece counts its upgrades), rounded down;
+  // retired pieces and pieces with no price can't be sold
+  const hqSellPrice = id => { const it = HQ_IBY[id]; if (!it || it.ret) return 0; return Math.max(0, Math.floor((it.cum || it.gem || 0) / 2)); };
   function hqSell(u) {
     const h = hqS(), i = h.placed.findIndex(q => q.u === u); if (i < 0) return 0;
     const id = h.placed[i].id, back = hqSellPrice(id); if (!back || !(h.own[id] > 0)) return 0;
@@ -378,8 +445,82 @@
     c = Math.floor(+c); if (!(c >= 0 && c < it.cols.length) || c === p.c) return false;
     p.c = c; hqTrack('recolor'); hqEvent('recolor', p); hqMisCheck(); hqSave(); return true;
   }
-  // after anything on the plot changed: homes, the intro, prestige ranks, missions
-  function hqAfter() { hqHouse(); hqIntroCheck(); hqRankCheck(); hqMisCheck(); }
+  // after anything on the plot changed: homes, the intro, fortress stages, prestige ranks, missions
+  function hqAfter() { hqHouse(); hqIntroCheck(); hqStageCheck(); hqRankCheck(); hqMisCheck(); }
+
+  /* ---------- upgrading: a chain piece (placed or in storage) becomes its next level where it stands ---------- */
+  // { next: the next id or null, cost: gems, stage: the stage the next level needs, max: true at the top }
+  function hqUpInfo(id) {
+    const it = HQ_IBY[id], nx = it && it.upTo && HQ_IBY[it.upTo];
+    return nx ? { next: nx.id, cost: it.upGem || Math.max(1, (nx.gem || 0) - (it.gem || 0)), stage: nx.stage || 0, max: false } : { next: null, cost: 0, stage: 0, max: true };
+  }
+  // u: a placed piece's u, or an item id (upgrades one of that piece in storage). { ok, why: 'max' | 'stage' | 'gems' | 'busy' | 'none', id, cost }
+  function hqUpgrade(u) {
+    const h = hqS(), p = typeof u === 'string' ? null : hqObj(+u), id = p ? p.id : typeof u === 'string' ? u : null, it = id && HQ_IBY[id];
+    if (!it || it.ret || (!p && hqStored(id) < 1)) return { ok: false, why: 'none', id, cost: 0 };
+    const U = hqUpInfo(id); if (U.max) return { ok: false, why: 'max', id, cost: 0 };
+    if (U.stage > hqStageNow(h)) return { ok: false, why: 'stage', id: U.next, cost: U.cost };
+    if (h.gems < U.cost) return { ok: false, why: 'gems', id: U.next, cost: U.cost };
+    const ck = 'up:' + (p ? p.u : id); if ((HQK.cd[ck] || 0) > Date.now()) return { ok: false, why: 'busy', id: U.next, cost: U.cost };
+    HQK.cd[ck] = Date.now() + 600;
+    h.gems -= U.cost; h.gemSpent += U.cost; h.stat.upgrades = (h.stat.upgrades || 0) + 1;
+    h.own[id] = Math.max(0, (h.own[id] || 0) - 1); if (!h.own[id]) delete h.own[id]; h.own[U.next] = (h.own[U.next] || 0) + 1;
+    if (p) { p.id = U.next; const nx = HQ_IBY[U.next]; p.c = Math.min(p.c || 0, Math.max(0, (nx.cols || []).length - 1)); HQK.ver++; }
+    hqTrack('upgrade'); hqEvent('upgrade', { u: p ? p.u : null, id: U.next, from: id, cost: U.cost }); hqEvent('spend', { n: U.cost, why: 'upgrade', total: h.gems });
+    hqAfter(); hqSave(); return { ok: true, why: '', id: U.next, cost: U.cost };
+  }
+
+  /* ---------- the fortress: stages, pieces, defence rewards ---------- */
+  // { i, n, score, need (next threshold or null), next (name or null) }
+  function hqFortStage(h = hqS()) {
+    let score = 0; if (!h) return { i: 0, n: HQ_STAGES[0].n, score: 0, need: HQ_STAGES[1].need, next: HQ_STAGES[1].n };
+    for (const k in h.own) { const it = HQ_IBY[k]; if (it && it.fort && !it.ret) score += (it.cum || it.gem || 0) * (+h.own[k] || 0); }
+    const L = HQ_LAND[Math.max(1, Math.min(HQ_LAND.length, h.land | 0 || 1)) - 1]; score += (L && L.fp) || 0;
+    let i = 0; while (i + 1 < HQ_STAGES.length && score >= HQ_STAGES[i + 1].need) i++;
+    const nx = HQ_STAGES[i + 1] || null; return { i, n: HQ_STAGES[i].n, score, need: nx ? nx.need : null, next: nx ? nx.n : null };
+  }
+  // pays each stage's gems once (ledger 'stage:<i>'), keeps h.stage at the highest reached, fires 'stage'
+  function hqStageCheck() {
+    const h = hqS(); if (!h) return; const F = hqFortStage(h);
+    for (let i = 1; i <= F.i; i++) {
+      if (i > h.stage) h.stage = i;
+      if (h.ledger['stage:' + i]) continue;
+      hqGemAdd(HQ_STAGES[i].gem || 0, 'stage', 'stage:' + i); h.ledger['stage:' + i] = 1;
+      hqNote('FORTRESS STAGE', HQ_STAGES[i].n + ' · +' + (HQ_STAGES[i].gem || 0) + ' Red Gems', '#ffc531', 'mission');
+      hqEvent('stage', { i, n: HQ_STAGES[i].n }); hqSave();
+    }
+  }
+  // placed pieces of a fort kind: [{ o, it }] ('def+heli': everything that shoots, i.e. has def)
+  function hqFortItems(kind) {
+    const out = []; for (const o of hqS().placed) { const it = HQ_IBY[o.id]; if (it && (kind === 'def+heli' ? !!it.def : !kind ? !!it.fort : it.fort === kind)) out.push({ o, it }); } return out;
+  }
+  // the ISO week, 'YYYY-Www'
+  function hqWeekKey(t = Date.now()) {
+    const d = new Date(t); d.setUTCHours(0, 0, 0, 0); d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+    const y = d.getUTCFullYear(), w = Math.ceil(((d - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7); return y + '-W' + String(w).padStart(2, '0');
+  }
+  const HQ_DEFWIN = 216e5, HQ_WEEKN = 3;   // a win pays at most once per 6 hours; 3 wins in an ISO week pay the weekly bonus once
+  // ms left until a defence win pays gems again (0: the next win pays)
+  function hqDefCool() { const h = hqS(); if (!h) return 0; const w = Math.floor(Date.now() / HQ_DEFWIN); return h.ledger['dfe:' + w] ? Math.max(0, (w + 1) * HQ_DEFWIN - Date.now()) : 0; }
+  // this week's goal: { wins, need, paid, key }
+  function hqDefWeek() { const h = hqS(), k = hqWeekKey(), d = h.def; return { wins: d.weekKey === k ? d.weekWins : 0, need: HQ_WEEKN, paid: !!h.ledger['wk:' + k], key: k }; }
+  // a defence event ended (96c-hq-fort.js): res { win, waves, kills, boss }. Records h.def; on a win pays 2 (+1 boss beaten,
+  // +1 with a Radio Mast placed) once per 6 hours, and +2 once a week on the 3rd win of the ISO week. Returns the gems paid
+  function hqDefReward(res) {
+    const h = hqS(); if (!h || !hqO(res)) return 0; const d = h.def, now = Date.now(), wk = hqWeekKey(now);
+    const win = !!res.win, waves = hqInt(res.waves, 0, 99, 0), kills = hqInt(res.kills, 0, 1e6, 0);
+    d.played++; d.last = now; d.best = Math.max(d.best, waves); hqTrack('defplay');
+    if (d.weekKey !== wk) { d.weekKey = wk; d.weekWins = 0; }
+    let g = 0;
+    if (win) {
+      d.wins++; d.weekWins++; hqTrack('defwin');
+      const key = 'dfe:' + Math.floor(now / HQ_DEFWIN);
+      if (!h.ledger[key]) g += hqGemAdd(2 + (res.boss ? 1 : 0) + (hqFortItems('struct').some(q => q.o.id === 'st_radio') ? 1 : 0), 'defence', key);
+      if (d.weekWins >= HQ_WEEKN && !h.ledger['wk:' + wk]) g += hqGemAdd(2, 'weekly', 'wk:' + wk);
+      hqEvent('defwin', { waves, kills, boss: !!res.boss, gems: g });
+    }
+    hqEvent('defend', { win, waves, kills, boss: !!res.boss, gems: g }); hqMisCheck(); hqSave(); return g;
+  }
 
   /* ---------- prestige ---------- */
   // an item's worth: price and rarity, a bit more for luxury (or item.pv)
@@ -387,17 +528,17 @@
   function hqPrestige() {
     const h = hqS(), key = HQK.ver + '|' + h.land + '|' + Object.keys(h.mis).length + '|' + hqResN(h);
     if (HQK.pre && HQK.prev === key) return HQK.pre;
-    const cnt = {}, cats = new Set(), subs = new Set(), facs = new Set(); let quality = 0, bps = 0;
+    const cnt = {}, cats = new Set(), subs = new Set(), facs = new Set(); let quality = 0, defs = 0;
     for (const o of h.placed) {
       const it = HQ_IBY[o.id]; if (!it) continue; const k = cnt[o.id] = (cnt[o.id] || 0) + 1;
-      cats.add(it.cat); subs.add(it.cat + it.sub); if (it.fac) facs.add(it.fac); if (it.bp) bps++;
+      cats.add(it.cat); if (it.fort) subs.add(it.fort); if (it.fac) facs.add(it.fac); if (it.def) defs++;
       if (k <= 8) quality += hqPv(it) / (1 + (k - 1) * 0.5);   // repeats count less and less, and not at all after 8
     }
     const parts = {
       variety: Object.keys(cnt).length * 6 + cats.size * 25 + subs.size * 5,
       quality: Math.round(quality),
       land: (h.land - 1) * 150,
-      buildings: facs.size * 60 + Math.min(bps, 40) * 20 + Math.min(hqHandN(h), 30) * 30,
+      fortress: hqFortStage(h).score + facs.size * 40 + Math.min(defs, 40) * 25 + hqStageNow(h) * 300,
       residents: Math.min(hqResN(h), 150) * 25,
       achievements: Object.keys(h.mis).length * 12,
     };
@@ -428,12 +569,12 @@
   const hqTitleNames = s => s && hqO(s.hq) && Array.isArray(s.hq.titles) ? s.hq.titles.map(hqTitleName).filter(Boolean) : [];
 
   /* ---------- HQ missions and achievements ---------- */
-  const HQ_EVS = new Set(['place', 'buy', 'move', 'store', 'expand', 'visit', 'driveout', 'photo', 'name', 'recolor', 'harvest', 'hoops', 'arcade', 'pool', 'wave', 'collect', 'cache', 'rescue', 'talk', 'use', 'repel', 'sell']);
+  const HQ_EVS = new Set(['place', 'buy', 'move', 'store', 'expand', 'visit', 'driveout', 'photo', 'name', 'recolor', 'harvest', 'hoops', 'arcade', 'pool', 'wave', 'collect', 'cache', 'rescue', 'talk', 'use', 'repel', 'sell', 'upgrade', 'defwin', 'defplay']);
   for (const m of HQ_MIS) if (typeof m.val === 'string') HQ_EVS.add(m.val);
   // counts an event (city events come in through 72-meta.js track(); only the ones a mission counts are kept)
   function hqTrack(ev, n = 1, extra) {
     const h = S && hqO(S.hq) && S.hq.v >= 2 ? S.hq : null; if (!h || typeof ev !== 'string') return; n = +n; if (!isFinite(n) || n <= 0) return;
-    if (!HQ_EVS.has(ev) && !/^(place|buy|sea)_/.test(ev)) return;
+    if (!HQ_EVS.has(ev) && !/^(place|buy|sea|fort)_/.test(ev)) return;
     if (ev === 'wave') n = 1; if (ev === 'photo') h.stat.photos += n;
     h.prog[ev] = (h.prog[ev] || 0) + n; HQK.dirty = true;
     if (K.state !== 'play') hqMisCheck();
@@ -475,20 +616,20 @@
     hqSave(); hqEvent('claim', { id, rew: r }); return { gems: r.gems || 0, item: r.item || null, title: r.title || null, cos: r.cos || null };
   }
 
-  /* ---------- the intro mission: from an empty lot to the first Red Gems, a wall and a floor ---------- */
+  /* ---------- the intro mission: from an empty lot to the first Red Gems, a wall and a tent ---------- */
   const HQ_ISTEP = [
-    { id: 'arrive', n: 'Your Plot', text: 'This empty lot is yours now. Look around.' },
+    { id: 'arrive', n: 'Your Camp', text: 'This wasteland lot is yours now. Time to build a fortress. Look around.' },
     { id: 'caches', n: 'Red Gems', text: 'Walk over the 3 glowing gem caches on your lot.' },
-    { id: 'wall', n: 'First Wall', text: 'Open Build: buy a Wooden Wall ({wall} gems) or Fence ({fence}) and place it.' },
-    { id: 'floor', n: 'First Floor', text: 'Buy a Dirt Floor ({floor} gem) or any floor and place it.' },
-    { id: 'claim', n: 'Reward', text: 'Claim {gem} Red Gems. More come from city runs, missions and challenges.' },
+    { id: 'wall', n: 'First Wall', text: 'Open Build: buy a {wall_n} ({wall} gems) and place it.' },
+    { id: 'tent', n: 'Shelter', text: 'Place your free Survivor Tent from storage so a survivor can move in.' },
+    { id: 'claim', n: 'Reward', text: 'Claim {gem} Red Gems. More come from city runs, missions and defending your walls.' },
   ];
-  const hqIstepText = i => HQ_ISTEP[i].text.replace('{wall}', hqPrice('wall_wood')).replace('{fence}', hqPrice('fence_wood')).replace('{floor}', hqPrice('floor_dirt')).replace('{gem}', HQ_INTRO.gem);
+  const hqIstepText = i => HQ_ISTEP[i].text.replace('{wall_n}', (HQ_IBY.fw1 || { n: 'wall' }).n).replace('{wall}', hqPrice('fw1')).replace('{gem}', HQ_INTRO.gem);
   function hqIntro() {
     const h = hqS(), st = h.intro.step, done = st === 'done', i = done ? HQ_ISTEP.length : st;
     const left = HQ_INTRO.caches.filter(c => !h.intro.caches[c.key]).length;
-    const target = done ? null : i === 0 ? { x: 0, z: 0 } : i === 1 ? { caches: hqIntroCaches(), left } : i === 2 ? { id: 'wall_wood', gem: hqPrice('wall_wood'), alt: 'fence_wood', altGem: hqPrice('fence_wood') }
-      : i === 3 ? { id: 'floor_dirt', gem: hqPrice('floor_dirt') } : { gem: HQ_INTRO.gem };
+    const target = done ? null : i === 0 ? { x: 0, z: 0 } : i === 1 ? { caches: hqIntroCaches(), left } : i === 2 ? { id: 'fw1', gem: hqPrice('fw1'), alt: 'fg1', altGem: hqPrice('fg1') }
+      : i === 3 ? { id: 'st_tent', gem: 0, stored: hqStored('st_tent') } : { gem: HQ_INTRO.gem };
     return { step: st, steps: HQ_ISTEP.map((s, k) => ({ id: s.id, n: s.n, text: hqIstepText(k), done: done || k < i })), text: done ? '' : hqIstepText(i) + (i === 1 ? ' (' + (3 - left) + '/3)' : ''), done, target };
   }
   function hqIntroCaches() { const h = hqS(); return h.intro.step === 'done' ? [] : HQ_INTRO.caches.filter(c => !h.intro.caches[c.key]).map(c => Object.assign({}, c)); }
@@ -504,8 +645,8 @@
     const p = h.prog, was = I.step;
     if (I.step === 0 && Object.keys(I.caches).length) I.step = 1;
     if (I.step === 1 && HQ_INTRO.caches.every(c => I.caches[c.key])) I.step = 2;
-    if (I.step === 2 && (p.place_wall || p.place_fence || p.place_door || p.place_window)) I.step = 3;
-    if (I.step === 3 && p.place_floor) I.step = 4;
+    if (I.step === 2 && (p.fort_wall || p.fort_gate || h.placed.some(o => hqWallF(HQ_IBY[o.id])))) I.step = 3;
+    if (I.step === 3 && h.placed.some(o => (HQ_IBY[o.id] || {}).cap)) I.step = 4;
     if (I.step !== was) { hqEvent('intro', { step: I.step }); hqNote('YOUR PLOT', hqIntro().text, '#ff4d6d', 'mission'); }
   }
   function hqIntroClaim() {
@@ -561,8 +702,6 @@
     hqNote('SURVIVOR RESCUED', r.n + (home ? ' moved into your town' : ' waits for a home in your town'), '#7ad957', 'resident');
     hqEvent('resident', { id, home: h.res[id].home, rescued: true }); hqTrack('rescue'); hqSave(); return true;
   }
-  // homes by hand: 4 wall pieces and a roof piece each
-  function hqHandN(h = hqS()) { let w = 0, r = 0; for (const o of h.placed) { const it = HQ_IBY[o.id]; if (!it || it.cat !== 'construction') continue; if (it.sub === 'roof') r++; else if (it.sup && it.sub !== 'pillar') w++; } return Math.min(Math.floor(w / 4), r); }
 
   /* ---------- facilities, settings, the town ---------- */
   function hqFacilities(fac) { const out = []; for (const o of hqS().placed) { const it = HQ_IBY[o.id]; if (it && it.fac && (!fac || it.fac === fac)) out.push({ o, it }); } return out; }
@@ -581,9 +720,10 @@
   const hqCleanName = s => typeof s === 'string' ? s.replace(/[\u0000-\u001f<>&"`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24).trim() : '';
   function hqTownName(s) { const h = hqS(), v = hqCleanName(s); if (!v) return false; const ch = v !== h.name; h.name = v; if (ch) hqTrack('name'); hqSave(); hqEvent('set', { name: v }); return v; }
   function hqStats() {
-    const h = hqS(), p = hqPrestige(); let items = 0, bp = 0; for (const k in h.own) items += h.own[k]; for (const o of h.placed) if ((HQ_IBY[o.id] || {}).bp) bp++;
+    const h = hqS(), p = hqPrestige(); let items = 0, bp = 0; for (const k in h.own) items += h.own[k]; for (const o of h.placed) if ((HQ_IBY[o.id] || {}).fort === 'struct') bp++;
     return { items, placed: h.placed.length, buildings: bp, residents: hqResN(h), facilities: new Set(hqFacilities().map(q => q.it.fac)).size, gemsEarned: h.gemLife, gemsSpent: h.gemSpent,
-      land: h.land, prestige: p.score, rank: p.rank.n, missionsDone: Object.keys(h.mis).length, photos: h.stat.photos };
+      land: h.land, prestige: p.score, rank: p.rank.n, missionsDone: Object.keys(h.mis).length, photos: h.stat.photos,
+      stage: hqFortStage(h).n, walls: hqFortN(h, 'wall') + hqFortN(h, 'gate'), defences: hqFortN(h, 'def'), helis: hqFortN(h, 'heli'), defWins: h.def.wins, upgrades: h.stat.upgrades || 0 };
   }
   function hqSeason() { try { return { base: seaB(), fest: seaF() || '' }; } catch (e) { return { base: 'summer', fest: '' }; } }
 
@@ -602,7 +742,7 @@
     HQ.on = true; HQ.mode = 'walk'; HQ.dirty = true; HQ.busy = false; HQ.sel = null; HQ.tab = null; HQ.photo = false; HQ.story = hqS().set.story;
     hqTrack('visit'); hqHouse();
     for (const f of ['hqWorldEnter', 'hqUiEnter', 'hqLifeEnter']) hqCall(f);
-    hqRankCheck(); hqMisCheck(); hqEvent('open'); hqSave(); return true;
+    hqStageCheck(); hqRankCheck(); hqMisCheck(); hqEvent('open'); hqSave(); return true;
   }
   function hqCall(name, ...a) { try { const f = { hqWorldEnter: typeof hqWorldEnter === 'function' && hqWorldEnter, hqUiEnter: typeof hqUiEnter === 'function' && hqUiEnter, hqLifeEnter: typeof hqLifeEnter === 'function' && hqLifeEnter,
     hqWorldExit: typeof hqWorldExit === 'function' && hqWorldExit, hqUiExit: typeof hqUiExit === 'function' && hqUiExit, hqLifeExit: typeof hqLifeExit === 'function' && hqLifeExit }[name]; if (f) f(...a); } catch (e) { console.error('[HQ] ' + name, e); } }

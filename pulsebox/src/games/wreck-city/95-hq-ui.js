@@ -49,7 +49,7 @@
 .hq-intro .tx>span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .hq-intro .tx small{display:block;font:400 10px/1.2 ~h;letter-spacing:.08em;color:~g}
 .hq-intro .ar{flex:none;width:34px;height:34px;display:grid;place-items:center;font-size:22px;color:~g;transition:transform .2s}
-.hq-intro .u-btn{flex:none;padding:7px 12px;font-size:15px}
+.hq-intro .u-btn{flex:none;padding:7px 12px;font-size:15px;min-height:44px}
 .hq-intro.hot{border-color:~g;box-shadow:0 0 0 2px ~g,~2}
 @keyframes hqDrop{from{transform:translateY(-14px);opacity:0}}
 .hq-arrow{~pleft:0;top:0;width:44px;height:44px;margin:-44px 0 0 -22px;display:grid;place-items:center;pointer-events:none~!;color:~g;font-size:38px;filter:drop-shadow(0 3px 0 #0e1014);transition:opacity .2s}
@@ -83,12 +83,12 @@
 .hq-sh-t small{display:block;margin-top:3px;font:800 11px/1.2 ~b;color:~s;-webkit-text-stroke:0;~e}
 .hq-chips{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none;flex:none}
 .hq-chips::-webkit-scrollbar{display:none}
-.hq-chip{flex:none;~f;gap:5px;min-height:36px;padding:3px 12px 3px 8px;border:~d;~x999px;background:~K;box-shadow:~1;font:400 14px/1 ~h;white-space:nowrap}
+.hq-chip{flex:none;~f;gap:5px;min-height:44px;padding:3px 12px 3px 8px;border:~d;~x999px;background:~K;box-shadow:~1;font:400 14px/1 ~h;white-space:nowrap}
 .hq-chip .ic{font-size:18px}
 .hq-chip.sm{min-height:32px;padding:2px 11px;font-size:13px;background:~j;box-shadow:none;border-width:2px}
 .hq-chip.on{background:~g;color:~i~!}
 .hq-chip .u-bd{position:static;margin-left:2px}
-.hq-srch{flex:1;min-width:0;~f;gap:6px;height:40px;padding:0 10px;border:~d;~x999px;background:~j;color:~s;font-size:17px}
+.hq-srch{flex:1;min-width:0;~f;gap:6px;height:44px;padding:0 10px;border:~d;~x999px;background:~j;color:~s;font-size:17px}
 .hq-srch input{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;color:#fff;font:800 15px/1 ~b}
 .hq-srch input::placeholder{color:var(--u-dim)}
 .hq-body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:4px 2px 12px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--u-bg4) transparent}
@@ -212,6 +212,63 @@
 .hq-cc .nm{font:400 13px/1.1 ~h;~e;max-width:100%}
 .hq-cc .tag{~pleft:6px;top:6px;padding:2px 6px;~x999px;background:~g;color:~i;font:400 10px/1 ~h}
 .hq-car canvas{width:46%;max-width:180px;flex:none}
+/* fortress: the stage chip (in the town plate), the DEFEND button, card stats, the upgrade button, the defence HUD */
+.hq-town span.sg{display:flex;align-items:center;gap:6px;width:100%;min-width:0}
+.hq-town span.sg i{flex:0 1 auto;color:#dfe3ea}
+.hq-town span.sg i.n{flex:none;color:~g}
+.hq-town span.sg u{display:block;flex:1 1 30px;min-width:22px;max-width:96px;height:6px;~x3px;background:~i;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.08)}
+.hq-town span.sg u s{display:block;height:100%;background:linear-gradient(90deg,#b8862a,~g);~x3px}
+.hq-def{flex:none;position:relative;width:60px;height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;border:~d;~x~r;background:linear-gradient(180deg,#7a2a26,#541c1a);box-shadow:~1;font:400 11px/1 ~h;letter-spacing:.04em;color:#fff}
+.hq-def svg{font-size:19px}
+.hq-def .u-bd{top:-5px;right:-4px;min-width:12px;height:12px;padding:0}
+#hqUi.nodef .hq-def{display:none}
+.hq-it .tb{~pright:4px;top:8px;min-width:24px;padding:3px 5px 2px;~x6px;background:~i;border:2px solid var(--r);font:400 11.5px/1 ~h;color:#fff;text-align:center}
+.hq-it .sx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;padding:0 5px;min-height:24px}
+.hq-it .sx span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px 0;~x5px;background:rgba(0,0,0,.3);font:400 11.5px/1 ~h;color:#fff;min-width:0;white-space:nowrap}
+.hq-it .sx span i{font:800 7.5px/1 ~b;font-style:normal;color:~s;letter-spacing:.05em}
+.hq-it .sx.one{grid-template-columns:1fr}.hq-it .sx.one span{flex-direction:row;gap:5px;font-size:12.5px}.hq-it .sx.one span i{font-size:9px}
+.hq-it .sx.no{min-height:0}
+.hq-it.stg .lkt{color:~g}
+.hq-bi{flex-wrap:wrap}
+.hq-upb{order:5;flex:1 1 100%;display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:4px 12px;border:~d;~x14px;background:var(--u-green);box-shadow:~2,inset 0 -4px 0 rgba(0,0,0,.18);font:400 17px/1 ~h;~o;min-width:0}
+.hq-upb svg{font-size:19px;-webkit-text-stroke:0;flex:none}
+.hq-upb>span{~e;min-width:0}
+.hq-upb .c{flex:none;~f;gap:3px;padding:3px 9px 3px 4px;~x999px;background:rgba(0,0,0,.28);font:400 16px/1 ~h}
+.hq-upb .c svg{font-size:18px}
+.hq-upb small{flex:none;font:800 11px/1.15 ~b;-webkit-text-stroke:0;color:#d8f5c8;max-width:45%;~e}
+.hq-upb:disabled{background:#353a45;color:#b9c0cc~!;-webkit-text-stroke:0;box-shadow:~1}
+.hq-upb:disabled small{color:#ff9a9a}
+.hq-upb.mx:disabled{background:#3a3220;color:~g~!}
+.hq-sb.upfl{~ahqUpFl .7s ease-out}
+@keyframes hqUpFl{0%{box-shadow:0 0 0 0 ~g,0 0 0 rgba(255,197,49,0)}25%{box-shadow:0 0 0 4px ~g,0 0 40px rgba(255,197,49,.8)}100%{box-shadow:0 -10px 30px rgba(0,0,0,.45)}}
+.hq-cmp{display:grid;grid-template-columns:auto 1fr auto 1fr;align-items:center;gap:5px 8px;padding:8px 12px;~x12px;background:~i;font:800 12px/1.2 ~b;color:~s;min-width:220px}
+.hq-cmp b{font:400 15px/1.1 ~h;color:#fff;text-align:right}.hq-cmp b.up{color:var(--u-lime);text-align:left}
+.hq-cmp em{font-style:normal;color:~g;text-align:center}
+.hq-stg{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.hq-stg div{~f;gap:8px;padding:7px 10px;~x10px;background:~i;font:400 14px/1.15 ~h;color:#8a93a3}
+.hq-stg div.dn{color:#fff}.hq-stg div.cur{color:~i;background:~g}
+.hq-stg div span{flex:1;min-width:0}.hq-stg div small{flex:none;font:800 11px/1 ~b}
+.hq-dlist{margin:0 0 8px;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.hq-dlist li{display:flex;gap:8px;align-items:flex-start;font:700 13px/1.35 ~b;color:#dfe3ea}
+.hq-dlist li svg{flex:none;font-size:18px;margin-top:1px}
+.hq-cool{~f;justify-content:center;gap:6px;margin-top:4px;padding:8px 10px;~x12px;background:~i;font:400 15px/1.1 ~h;color:#fff}
+.hq-cool.rdy{color:var(--u-lime)}
+.hq-res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0 8px}
+.hq-res div{padding:8px 4px;~x10px;background:~i;text-align:center;font:700 10.5px/1.2 ~b;color:~s}
+.hq-res b{display:block;font:400 20px/1.1 ~h;color:#fff}
+.hq-dc.win .hq-dt{color:var(--u-lime)}.hq-dc.lost .hq-dt{color:#ff8a8a}
+.hq-dhud{~pleft:~L;right:~R;top:calc(~T + 52px);display:flex;align-items:stretch;gap:6px;padding:5px;~x14px;border-color:#7a2a26;~ahqDrop .3s cubic-bezier(.2,.9,.3,1)}
+.hq-dhud>div{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:4px 8px;~x10px;background:~i}
+.hq-dhud small{font:800 9.5px/1 ~b;letter-spacing:.08em;color:~s}
+.hq-dhud b{font:400 19px/1 ~h;color:#fff;font-variant-numeric:tabular-nums;~e}
+.hq-dhud .br b{color:#ff9a8a}
+.hq-dhud .br u{display:block;height:5px;~x3px;background:#2a1414;overflow:hidden}.hq-dhud .br u s{display:block;height:100%;background:#e0453a;transition:width .25s}
+.hq-dhud .u-btn{flex:none;min-height:44px;padding:6px 12px;font-size:15px;background:#5a2226}
+.hq-dhud.hot{box-shadow:0 0 0 2px #e0453a,~2}
+#hqUi.dfn .hq-tabs,#hqUi.dfn .hq-intro,#hqUi.dfn .hq-prompt,#hqUi.dfn .hq-sheet,#hqUi.dfn .hq-arrow,#hqUi.dfn .hq-def,#hqUi.dfn .hq-rail{display:none~!}
+@media (max-width:350px){.hq-def{width:50px}.hq-dhud b{font-size:17px}.hq-dhud>div{padding:4px 6px}}
+@media (orientation:landscape) and (max-height:500px){.hq-bi{flex-wrap:nowrap}.hq-upb{order:0;flex:0 1 auto;min-height:44px;font-size:15px;padding:4px 10px}.hq-upb small{max-width:110px}.hq-sa .hq-ib{height:46px}.hq-rail .pkb{height:50px}.hq-dhud{left:50%;right:auto;width:min(520px,calc(100% - 120px));transform:translateX(-50%)}}
+@media (max-height:500px){.hq-dc{width:min(520px,100%);padding:10px 12px}.hq-dt{font-size:18px;margin-bottom:6px}.hq-dh p{margin-bottom:5px}.hq-cf{gap:5px}.hq-cf .pic{width:68px;height:68px}.hq-cf .cost{font-size:24px}.hq-cf .cost svg{font-size:26px}.hq-cf .bal{padding:5px 10px}.hq-dc>.hq-bs{margin-top:8px}.hq-stg{gap:3px;margin-top:4px}.hq-stg div{padding:4px 8px}.hq-dlist{gap:3px}.hq-dlist li{font-size:12px}.hq-cmp{padding:5px 10px}}
 /* hidden UI, cutscenes, placement: what shows when */
 #hqUi.hide>*:not(.hq-dlg){opacity:0;pointer-events:none~!}
 #hqUi.show>*:not(.hq-ban):not(.hq-dlg){opacity:0;pointer-events:none~!;transition:opacity .3s}
@@ -330,13 +387,13 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
 
   /* ---------- state ---------- */
   const HQU = {
-    el: null, fx: null, tab: null, msub: 'res', ssub: 'cam', cat: { build: 'construction', decorate: 'furniture' }, isub: {}, q: '', own: false,
+    el: null, fx: null, tab: null, msub: 'res', ssub: 'cam', cat: { build: 'walls', decorate: 'barr' }, isub: {}, q: '', own: false,
     prompt: null, dlg: null, busy: false, evts: false, hide: false, story: 0, garSel: null, misF: 'mission', raf: 0, introK: '', ban: null, io: null,
     g: null, pm: 'new', sel: null, ok: null, colOpen: false, his: [], red: [], ptr: new Map(), drag: null, gest: null, pinch: null, gv: 0, gpend: 0, gbump: 0,
-    show: false, shot: null, last: 0, pick: false, pickN: 0,
+    show: false, shot: null, last: 0, pick: false, pickN: 0, buying: false, upBusy: false, def: false, defK: '', defT: 0, defDone: null,
   };
   const HQU_TABS = [['build', 'hammer', 'BUILD'], ['decorate', 'paint', 'DECORATE'], ['expand', 'land', 'EXPAND'], ['manage', 'manage', 'MANAGE'], ['showcase', 'show', 'SHOWCASE']];
-  const HQU_VW = { land: 'Outside your land', overlap: 'Something is in the way', support: 'Needs support underneath', wall: 'Needs a wall to hang on', story: 'Only on the ground floor', locked: 'Locked', gems: 'Not enough Red Gems', busy: 'One moment…' };
+  const HQU_VW = { land: 'Outside your land', overlap: 'Something is in the way', support: 'Needs support underneath', wall: 'Needs a wall to hang on', story: 'Only on the ground floor', locked: 'Locked', gems: 'Not enough Red Gems', busy: 'One moment…', stage: 'Fortress stage too low', max: 'Limit reached', heli: 'Max 4 helicopters', defence: 'Not during a defence', path: 'Blocks the way in' };
   const hquVW = w => HQU_VW[w] || (w ? String(w).charAt(0).toUpperCase() + String(w).slice(1) : 'Does not fit here');
   const hquE = id => document.getElementById(id);
   const hquRed = () => typeof reduced === 'function' ? reduced() : false;
@@ -360,6 +417,9 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     hqStoryView: typeof hqStoryView === 'function' && hqStoryView, hqPick: typeof hqPick === 'function' && hqPick, hqScreenOf: typeof hqScreenOf === 'function' && hqScreenOf, hqWorldPointer: typeof hqWorldPointer === 'function' && hqWorldPointer,
     hqTalk: typeof hqTalk === 'function' && hqTalk, hqUse: typeof hqUse === 'function' && hqUse, hqUseLabel: typeof hqUseLabel === 'function' && hqUseLabel, hqActivity: typeof hqActivity === 'function' && hqActivity,
     hqLifePeople: typeof hqLifePeople === 'function' && hqLifePeople, hqIntroNext: typeof hqIntroNext === 'function' && hqIntroNext, hqShowNext: typeof hqShowNext === 'function' && hqShowNext, hqSnap: typeof hqSnap === 'function' && hqSnap, hqRebuild: typeof hqRebuild === 'function' && hqRebuild, hqModel: typeof hqModel === 'function' && hqModel, hqSeason: typeof hqSeason === 'function' && hqSeason,
+    // the fortress (A: economy, C: defence events); any of them may be missing while a part is rewritten
+    hqUpgrade: typeof hqUpgrade === 'function' && hqUpgrade, hqUpInfo: typeof hqUpInfo === 'function' && hqUpInfo, hqFortStage: typeof hqFortStage === 'function' && hqFortStage, hqDefCool: typeof hqDefCool === 'function' && hqDefCool,
+    hqDefStart: typeof hqDefStart === 'function' && hqDefStart, hqDefStop: typeof hqDefStop === 'function' && hqDefStop, hqDefState: typeof hqDefState === 'function' && hqDefState, hqFortItems: typeof hqFortItems === 'function' && hqFortItems, hqSave: typeof hqSave === 'function' && hqSave,
   });
   const hquHas = n => !!hquFN()[n];
   function hquX(n, ...a) { const f = hquFN()[n]; if (!f) return undefined; try { return f(...a); } catch (e) { console.error('[HQ UI] ' + n, e); return undefined; } }
@@ -384,7 +444,37 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   const hquGI = () => IC('rgem');
   const hquMisL = f => { const L = hquX('hqMissions', f); return Array.isArray(L) ? L : []; };
   const hquMisReady = () => hquMisL().filter(m => m.done && !m.got).length;
-  const hquGroundOnly = it => !!it && (it.cat === 'buildings' || it.cat === 'vehicles' || it.cat === 'property' || !!it.bp);
+  const hquGroundOnly = it => !!it && (!!it.fort || hquFortCat() || it.cat === 'buildings' || it.cat === 'vehicles' || it.cat === 'property' || !!it.bp);
+  // the fortress catalog is in (HQ_ICATS has walls): no stories, fortress words
+  const hquFortCat = () => typeof HQ_ICATS !== 'undefined' && HQ_ICATS.some(c => c.id === 'walls');
+  const hquSave = () => { if (hquHas('hqSave')) hquX('hqSave'); else hquPersist(); };
+  // fortress stages: { i, n, score, need, next } from CORE, or a stand-in from the save
+  const hquStages = () => typeof HQ_STAGES !== 'undefined' && Array.isArray(HQ_STAGES) ? HQ_STAGES : [];
+  const hquStN = i => { const L = hquStages(); return L[i] ? L[i].n : 'Stage ' + ((i | 0) + 1); };
+  function hquStage() { const h = hquSv(), F = h ? hquX('hqFortStage', h) : null; if (F && typeof F.i === 'number') return F; const i = h && h.stage | 0 || 0; return { i, n: hquStN(i), score: 0, need: null, next: null, none: !hquStages().length }; }
+  const hquStageI = () => hquStage().i | 0;
+  // a list of [label, value] for a card / the info: defences and helis range/damage/rate, walls and gates HP, homes
+  function hquStatsOf(it) {
+    if (!it) return []; const d = it.def, f1 = v => { v = +v || 0; return Math.abs(v - Math.round(v)) < .05 ? String(Math.round(v)) : v.toFixed(1); };
+    if (d) return [['RANGE', f1(d.range)], ['DMG', f1(d.dmg)], ['RATE', f1(d.rate) + '/s']];
+    if (it.whp) return [['HP', fmt(it.whp)]];
+    if (it.cap) return [['HOUSES', String(it.cap)]];
+    return [];
+  }
+  // T1-T5 for walls and gates, L1-L3 for defences and helicopters
+  const hquTierOf = it => !it ? '' : (it.fort === 'wall' || it.fort === 'gate') && it.tier ? 'T' + it.tier : (it.fort === 'def' || it.fort === 'heli') ? 'L' + (it.lv || 1) : '';
+  // what an upgrade of this id would be: { it, nit (next item), next (id), cost, stage, max, chain }
+  function hquUpInf(id) {
+    const it = hquIt(id); if (!it) return null; const U = hquX('hqUpInfo', id) || null;
+    let next = U && U.next !== undefined ? U.next : it.upTo; if (next && typeof next === 'object') next = next.id;
+    const nit = next ? hquIt(next) : null, chain = !!(it.chain || it.upTo || nit);
+    const cost = U && typeof U.cost === 'number' ? U.cost : it.upGem || (nit ? Math.max(1, (nit.gem || 0) - (it.gem || 0)) : 0);
+    const stage = U && typeof U.stage === 'number' ? U.stage : nit ? nit.stage | 0 : 0;
+    return { it, nit, next: nit ? nit.id : null, cost, stage, max: !nit || !!(U && U.max), chain };
+  }
+  const hquNextLbl = (it, nit) => nit ? (nit.fort === 'wall' || nit.fort === 'gate') && nit.tier ? 'T' + nit.tier : nit.lv ? 'L' + nit.lv : nit.tier ? 'T' + nit.tier : 'NEXT' : '';
+  // milliseconds as "3h 12m"
+  const hquDur = ms => { const m = Math.max(1, Math.ceil(ms / 60000)), h = Math.floor(m / 60); return h ? h + 'h ' + (m % 60) + 'm' : m + 'm'; };
   const hquPersist = () => { try { typeof persist === 'function' && persist(); } catch (e) {} };
 
   /* ---------- 3D thumbnails of the catalog (rendered with the game's renderer into a small target, cached, a few per frame) ---------- */
@@ -474,7 +564,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     if (mn) mn.classList.add('hqm');
     const h = hquSv() || {}, l = h.land || 1, ld = hquLandOf(l) || { n: 'Empty Plot' }, I = hquX('hqIntro'), bd = hquMisReady() + (I && !I.done ? 1 : 0);
     const name = h.name || 'My Hideout';
-    slot.innerHTML = `<button class="hq-home${bd ? ' ready' : ''}" id="hqHomeB" aria-label="Headquarters: ${esc(name)}"><span class="ha">${hquLotArt(l)}</span><span class="ht"><b>${esc(name).toUpperCase()}</b><i>${hquGI()}<b style="font:400 13px/1 var(--u-fh);color:#fff;-webkit-text-stroke:0">${hquGemsTxt(hquGemN())}</b> · ${esc(ld.n)}</i></span><span class="hg">${I && !I.done ? 'START' : 'ENTER'} ${IC('chevR')}</span>${bd ? `<span class="u-bd">${bd}</span>` : ''}</button>`;
+    slot.innerHTML = `<button class="hq-home${bd ? ' ready' : ''}" id="hqHomeB" aria-label="Headquarters: ${esc(name)}"><span class="ha">${hquLotArt(l)}</span><span class="ht"><b>${esc(name).toUpperCase()}</b><i>${hquGI()}<b style="font:400 13px/1 var(--u-fh);color:#fff;-webkit-text-stroke:0">${hquGemsTxt(hquGemN())}</b> · ${esc(hquStages().length ? hquStage().n || ld.n : ld.n)}</i></span><span class="hg">${I && !I.done ? 'START' : 'ENTER'} ${IC('chevR')}</span>${bd ? `<span class="u-bd">${bd}</span>` : ''}</button>`;
     hquE('hqHomeB').onclick = e => { e.stopPropagation(); K.audio && K.audio(); hquTry(() => hqOpen()); };
   }
   function hquCss() { if (hquE('hqCss')) return; const st = document.createElement('style'); st.id = 'hqCss'; st.textContent = HQU_CSS.replace(/~(.)/g, (q, k) => HQU_CSSK[k] || q); document.head.appendChild(st); }
@@ -483,8 +573,9 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   function hquBuild() {
     if (HQU.el) return; hquCss();
     const el = document.createElement('div'); el.id = 'hqUi'; el.className = 'u-ui'; el.hidden = true;
-    el.innerHTML = `<div class="hq-top" id="hqTop"><button class="hq-ib" data-a="exit" aria-label="Leave the headquarters">${IC('close')}</button><button class="hq-town hq-pan" data-a="tab:showcase" id="hqTown"></button><button class="hq-gem" id="hqGem" data-a="gems" aria-label="Red Gems">${hquGI()}<b>0</b></button></div>
+    el.innerHTML = `<div class="hq-top" id="hqTop"><button class="hq-ib" data-a="exit" aria-label="Leave the headquarters">${IC('close')}</button><button class="hq-town hq-pan" data-a="stage" id="hqTown"></button><button class="hq-def" id="hqDef" data-a="defopen" aria-label="Defend the fortress">${IC('shield')}<span>DEFEND</span></button><button class="hq-gem" id="hqGem" data-a="gems" aria-label="Red Gems">${hquGI()}<b>0</b></button></div>
       <div class="hq-intro hq-pan hq-hide" id="hqIntro"></div>
+      <div class="hq-dhud hq-pan hq-hide" id="hqDH"></div>
       <div class="hq-rail hq-hide" id="hqRail"></div>
       <div class="hq-arrow hq-hide" id="hqArrow">${IC('down')}</div>
       <div class="hq-toasts" id="hqToasts"></div>
@@ -528,6 +619,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     if (document.getElementById('hqlPan')) { if (typeof hqlClose === 'function') hquTry(hqlClose); return; }
     if (HQU.dlg) { hquDlgClose(); return; }
     if (HQU.show) return;
+    if (HQU.def) { hquDefStopAsk(); return; }
     if (HQU.hide) { hquHideUi(false); return; }
     if (HQU.g) { hquGhostCancel(); return; }
     if (HQU.sel !== null) { hquDeselect(); return; }
@@ -538,10 +630,12 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   function hquEvents() {
     if (HQU.evts || typeof hqOn !== 'function') return; HQU.evts = true;
     const re = () => { if (!HQ.on || !HQU.el || HQU.el.hidden) return; hquTop(); hquTabsDraw(); if (!HQU.busy) hquRender(); if (HQU.g) hquPBDraw(); if (HQU.sel !== null) hquSBDraw(); hquIntroDraw(); };
-    for (const n of ['buy', 'place', 'move', 'store', 'recolor', 'expand', 'mission', 'claim', 'resident', 'set']) hqOn(n, re);
+    for (const n of ['buy', 'place', 'move', 'store', 'recolor', 'expand', 'mission', 'claim', 'resident', 'set', 'upgrade', 'sell']) hqOn(n, re);
     for (const ev of ['gems', 'spend']) hqOn(ev, () => { hquTop(); if (HQ.on && HQU.el && !HQU.el.hidden && HQU.tab && /build|decorate|expand/.test(HQU.tab)) hquRenderSoon(); if (!HQ.on) hquHomeBtnSoon(); });
     hqOn('intro', () => { hquIntroDraw(); if (!HQ.on) hquHomeBtnSoon(); });
-    hqOn('rank', d => { const R = typeof HQ_RANKS !== 'undefined' && d ? HQ_RANKS[d.i] : null; if (R && HQ.on) hquBanner('NEW PRESTIGE RANK', R.n, 'Your base is turning heads', 3200); re(); });
+    hqOn('rank', d => { const R = typeof HQ_RANKS !== 'undefined' && d ? HQ_RANKS[d.i] : null; if (R && HQ.on && !HQU.def) hquBanner('NEW PRESTIGE RANK', R.n, 'Word of your fortress is spreading', 3200); re(); });
+    // a new fortress stage: the celebration banner (after the defence result if one is up), a toast with what it opened
+    hqOn('stage', d => { if (!d) return; const go = () => hquStageCheer(d); if (HQ.on && HQU.el && !HQU.el.hidden) { if (HQU.def || HQU.dlg) setTimeout(go, 1600); else go(); } re(); });
     hqOn('close', () => { if (HQU.el && !HQU.el.hidden) hqUiExit(); });
   }
   function hquRenderSoon() { if (HQU.rs) return; HQU.rs = setTimeout(() => { HQU.rs = 0; if (HQ.on && !HQU.busy) hquRender(); }, 120); }
@@ -550,12 +644,14 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     hquBuild(); hquEvents(); const el = HQU.el;
     HQU.tab = null; HQU.g = null; HQU.sel = null; HQU.his.length = HQU.red.length = 0; HQU.hide = false; HQU.show = false; HQU.dlg = null; HQU.ptr.clear(); HQU.drag = HQU.gest = HQU.pinch = null;
     HQU.gv = hquGemN(); HQU.gpend = Math.min(HQU.gpend, HQU.gv); HQU.story = 0;
-    el.className = 'u-ui'; el.hidden = false; HQU.pick = false; for (const id of ['hqSheet', 'hqPB', 'hqSB', 'hqPK', 'hqDlg', 'hqBan', 'hqArrow', 'hqRail']) hquE(id).classList.add('hq-hide');
+    el.className = 'u-ui'; el.hidden = false; HQU.pick = false; for (const id of ['hqSheet', 'hqPB', 'hqSB', 'hqPK', 'hqDlg', 'hqBan', 'hqArrow', 'hqRail', 'hqDH']) hquE(id).classList.add('hq-hide'); HQU.def = false; HQU.defDone = null; HQU.defK = ''; HQU.buying = HQU.upBusy = false;
     hquE('hqToasts').textContent = ''; HQ.tab = null; HQ.mode = 'walk'; HQ.sel = null; HQ.photo = false;
     hquTop(); hquTabsDraw(); hquPromptDraw(); hquIntroDraw(); document.body.classList.add('hq-on', 'hq-in'); requestAnimationFrame(hqNotePos);
     HQU.curCam = null; hquCamSet('walk'); hquX('hqStoryView', 3);
     if (!hquRed()) { hquE('hqTop').animate([{ transform: 'translateY(-30px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.2,.9,.3,1)' }); hquE('hqTabs').animate([{ transform: 'translateY(60px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.2,.9,.3,1)' }); }
-    hquTickGo();
+    hquTickGo(); hquDefBtn(); hquDefPoll(true);
+    // the one-time Fortress update card (the migration refunded the old pieces)
+    setTimeout(() => { if (HQ.on && HQU.el && !HQU.el.hidden) hquFortMsg(); }, 450);
   }
   function hqUiExit() {
     if (!HQU.el) return;
@@ -563,16 +659,38 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     if (HQU.sel !== null) { HQU.sel = null; hquX('hqHighlight', null); }
     if (HQU.io) { HQU.io.disconnect(); HQU.io = null; }
     HQU.tab = null; HQU.prompt = null; HQU.dlg = null; HQU.show = false; HQU.hide = false; HQU.el.hidden = true; HQUP.q.length = 0;
+    if (HQU.def) { HQU.def = false; HQU.defDone = null; HQU.el.classList.remove('dfn'); hquE('hqDH').classList.add('hq-hide'); }
     document.body.classList.remove('hq-on', 'hq-in'); hquNoteGo();
     typeof menuStats === 'function' && menuStats();
   }
-  function hquExit() { if (HQU.g) hquGhostCancel(true); if (hquHas('hqClose')) hquX('hqClose'); else hqUiExit(); }
+  function hquExit() { if (HQU.def) { hquX('hqDefStop'); HQU.def = false; } if (HQU.g) hquGhostCancel(true); if (hquHas('hqClose')) hquX('hqClose'); else hqUiExit(); }
 
   /* ---------- the top bar and the Red Gem counter ---------- */
   function hquTop() {
     if (!HQU.el) return; const h = hquSv() || {}, ld = hquLandOf(h.land || 1) || { n: 'Empty Plot' }, P = hquX('hqPrestige'), rk = P && P.rank ? P.rank.n : '';
-    hquE('hqTown').innerHTML = `<b>${esc(h.name || 'My Hideout')}</b><span><i>${esc(ld.n)}</i>${rk ? `<i class="rk">${IC('star')} ${esc(rk)}</i>` : ''}</span>`;
-    hquE('hqTown').setAttribute('aria-label', 'Showcase: ' + (h.name || 'My Hideout'));
+    const F = hquStage(), L = hquStages();
+    if (!F.none && L.length) {
+      // the fortress stage chip: stage number, its name and a bar to the next stage
+      const cur = L[F.i] || { need: 0 }, k = F.need ? cl(((F.score || 0) - (cur.need || 0)) / Math.max(1, F.need - (cur.need || 0)), 0, 1) : 1;
+      hquE('hqTown').innerHTML = `<b>${esc(h.name || 'My Hideout')}</b><span class="sg"><i class="n">${F.i + 1}/${L.length}</i><i>${esc(F.n || hquStN(F.i))}</i><u title="${F.need ? fmt(F.score || 0) + ' / ' + fmt(F.need) : 'Top stage'}"><s style="width:${(k * 100).toFixed(1)}%"></s></u></span>`;
+      hquE('hqTown').setAttribute('aria-label', 'Fortress stage ' + (F.i + 1) + ': ' + (F.n || '') + '. ' + (h.name || 'My Hideout'));
+    } else {
+      hquE('hqTown').innerHTML = `<b>${esc(h.name || 'My Hideout')}</b><span><i>${esc(ld.n)}</i>${rk ? `<i class="rk">${IC('star')} ${esc(rk)}</i>` : ''}</span>`;
+      hquE('hqTown').setAttribute('aria-label', 'Showcase: ' + (h.name || 'My Hideout'));
+    }
+    hquDefBtn();
+  }
+  // the stage card (tap the town plate): every stage, where you are, what the next needs
+  function hquStageCard() {
+    const F = hquStage(), L = hquStages(); if (!L.length) { hquTabGo('showcase'); return; }
+    const rows = L.map((s, i) => `<div class="${i < F.i ? 'dn' : i === F.i ? 'cur' : ''}">${IC(i <= F.i ? 'tick' : 'lock')}<span>${esc(s.n)}</span><small>${i ? fmt(s.need) + ' pts' : 'start'}${s.gem ? ' · +' + s.gem + ' ' : ''}${s.gem ? hquGI() : ''}</small></div>`).join('');
+    hqDialog({ title: 'Fortress stage ' + (F.i + 1) + ' / ' + L.length, html: `<p style="text-align:center">${F.need ? `<b>${fmt(F.score || 0)}</b> / ${fmt(F.need)} fortress points to <b>${esc(F.next || hquStN(F.i + 1))}</b>.` : 'Top stage. Nothing out there is getting in.'}</p><p class="hq-t" style="text-align:center">Every wall, gate, defence and structure you own adds its worth in gems. Land adds more. New stages unlock heavier walls and defences.</p><div class="hq-stg">${rows}</div>`,
+      buttons: [{ label: 'SHOWCASE', icon: 'show', act: () => hquTabGo('showcase') }, { label: 'OK', cls: 'pri' }] });
+  }
+  function hquStageCheer(d) {
+    const i = d.i | 0, n = d.n || hquStN(i), S = hquStages()[i] || {};
+    hquBanner('FORTRESS STAGE ' + (i + 1), n, S.gem ? '+' + S.gem + ' Red Gems · heavier walls and defences unlocked' : 'Heavier walls and defences unlocked', 3600);
+    hqToast('New stage: ' + n, 'flag'); hquTop();
   }
   // the counter shows hqGems() minus what is still flying in (so it ticks up as each gem lands), tweened every frame
   function hquTickGo() { if (!HQU.raf) HQU.raf = requestAnimationFrame(hquTick); }
@@ -583,7 +701,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     const goal = Math.max(0, hquGemN() - HQU.gpend), d = goal - HQU.gv;
     if (Math.abs(d) < .5) HQU.gv = goal; else HQU.gv += d * Math.min(1, dt * 9) + Math.sign(d) * Math.min(Math.abs(d), dt * 6);
     const txt = hquGemsTxt(HQU.gv);
-    if (HQU.el && !HQU.el.hidden) { const b = hquE('hqGem').lastElementChild; if (b.textContent !== txt) b.textContent = txt; hquArrowStep(); }
+    if (HQU.el && !HQU.el.hidden) { const b = hquE('hqGem').lastElementChild; if (b.textContent !== txt) b.textContent = txt; hquArrowStep(); hquDefPoll(); }
     const fp = HQU.fx && HQU.fx.querySelector('.hq-fp b'); if (fp && fp.textContent !== txt) fp.textContent = txt;
     if (HQ.on || HQUG.on || Math.abs(goal - HQU.gv) >= .5) hquTickGo();
   }
@@ -637,7 +755,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   function hquRailPos() { const r = hquE('hqRail'), i = hquE('hqIntro'); if (!r) return; r.style.top = !r.classList.contains('cat') && i && !i.classList.contains('hq-hide') && i.offsetHeight ? Math.round(i.getBoundingClientRect().bottom + 8) + 'px' : ''; }
   function hquIntroDraw() {
     const el = HQU.el && hquE('hqIntro'); if (!el) return;
-    const I = hquX('hqIntro'), show = I && !I.done && HQ.on && !HQU.show;
+    const I = hquX('hqIntro'), show = I && !I.done && HQ.on && !HQU.show && !HQU.def;
     if (!show) { el.classList.add('hq-hide'); el.dataset.k = ''; HQU.intro = null; hquHint(null); hqNotePos(); hquRailPos(); return; }
     HQU.intro = I;
     const steps = I.steps || [], n = steps.length, si = typeof I.step === 'number' ? I.step : 0, last = n && si >= n - 1;
@@ -699,7 +817,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   function hqPrompt(o) { HQU.prompt = o && o.label ? o : null; if (HQU.el) hquPromptDraw(); }
   function hquPromptDraw() {
     const b = hquE('hqPrompt'), o = HQU.prompt; if (!b) return;
-    if (!o || HQU.tab || HQU.g || HQU.sel !== null || HQU.show) { b.classList.add('hq-hide'); b.dataset.k = ''; return; }
+    if (!o || HQU.tab || HQU.g || HQU.sel !== null || HQU.show || HQU.def) { b.classList.add('hq-hide'); b.dataset.k = ''; return; }
     const k = o.label + '|' + (o.icon || ''); if (b.dataset.k === k && !b.classList.contains('hq-hide')) return; b.dataset.k = k;
     b.innerHTML = `<span class="pi">${IC(o.icon || 'hand') || IC('chevR')}</span><span>${esc(o.label)}</span>`; b.classList.remove('hq-hide');
   }
@@ -714,7 +832,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   // where the game's notify() cards (#wcToasts) and our toasts go: under the top bar and the intro card
   function hqNotePos() {
     if (!HQU.el || HQU.el.hidden || !HQ.on) return; const R = document.documentElement.style;
-    let y = 0; for (const c of [hquE('hqTop'), hquE('hqIntro')]) { if (!c || c.classList.contains('hq-hide')) continue; const r = c.getBoundingClientRect(); if (r.height) y = Math.max(y, r.bottom); }
+    let y = 0; for (const c of [hquE('hqTop'), hquE('hqIntro'), hquE('hqDH')]) { if (!c || c.classList.contains('hq-hide')) continue; const r = c.getBoundingClientRect(); if (r.height) y = Math.max(y, r.bottom); }
     y += 8; const wt = document.getElementById('wcToasts'), wh = wt && wt.children.length ? wt.getBoundingClientRect().height + 6 : 0;
     R.setProperty('--hq-nt', y + 'px'); HQU.el.style.setProperty('--hq-tt', (y + wh) + 'px');
     if (!HQU.ro && typeof ResizeObserver === 'function' && wt) { HQU.ro = new ResizeObserver(() => hqNotePos()); HQU.ro.observe(wt); }
@@ -737,7 +855,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     o = o || {}; const g = Math.max(0, Math.round(o.gem || 0)), have = hquGemN(), can = have >= g, five = (o.multi !== false) && o.id && g > 0 && g <= 10, can5 = have >= g * 5;
     const html = `<div class="hq-cf">${o.id ? `<span class="pic">${hquTh(o.id, o.c || 0).replace('class="th"', 'class="th" style="display:block;width:100%;height:100%"')}</span>` : ''}${o.text ? `<div class="hq-t">${esc(o.text)}</div>` : ''}<div class="cost">${hquGI()}${fmt(g)}</div>
       <div class="bal"><span>Your Red Gems</span><b>${hquGI()}${fmt(have)}</b><span>After buying</span><b class="${can ? '' : 'no'}">${hquGI()}${can ? fmt(have - g) : 'need ' + fmt(g - have) + ' more'}</b></div>
-      ${can ? '' : `<div class="hq-t">Earn Red Gems with missions, challenges, records and secrets in the city, and with HQ missions here.</div>`}</div>`;
+      ${can ? '' : `<div class="hq-t">Earn Red Gems with missions, challenges, records and secrets in the city, with HQ missions and by holding off defence waves here.</div>`}</div>`;
     const bs = [];
     if (five) bs.push({ label: 'BUY 5 · ' + fmt(g * 5), icon: 'rgem', cls: can5 ? '' : 'off', off: !can5, act: () => o.ok && o.ok(5) });
     bs.push({ label: can ? (o.okLabel || 'BUY') : 'NOT ENOUGH', icon: can ? 'rgem' : 'lock', cls: can ? 'ok' : 'off', off: !can, act: () => o.ok && o.ok(1) });
@@ -752,8 +870,87 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     HQU.banT = setTimeout(() => { b.classList.add('out'); HQU.banT = setTimeout(() => b.classList.add('hq-hide'), 520); }, ms || 2800);
   }
   function hquGemsInfo() {
-    hqDialog({ title: 'Red Gems', html: `<div class="hq-cf"><div class="cost">${hquGI()}${fmt(hquGemN())}</div></div><p style="margin-top:10px">Red Gems build your headquarters and buy the shop's purple mythic guns. You earn them by playing:</p><div class="hq-rw">${['Missions', 'Daily & weekly challenges', 'Secrets', 'Level milestones', 'Achievements', 'Collectibles', 'Records', 'Seasonal events', 'New districts', 'HQ missions'].map(s => `<span class="hq-m">${IC('rgem')}${s}</span>`).join('')}</div><p class="hq-t" style="margin-top:10px">Earned so far: <b>${fmt((hquSv() || {}).gemLife || 0)}</b> · spent: <b>${fmt((hquSv() || {}).gemSpent || 0)}</b></p>`,
+    hqDialog({ title: 'Red Gems', html: `<div class="hq-cf"><div class="cost">${hquGI()}${fmt(hquGemN())}</div></div><p style="margin-top:10px">Red Gems are scarce out here. They buy walls, defences and land for your fortress, and the shop's purple mythic guns. You earn them by playing:</p><div class="hq-rw">${['Missions', 'Daily & weekly challenges', 'Secrets', 'Level milestones', 'Achievements', 'Collectibles', 'Records', 'Seasonal events', 'New districts', 'HQ missions', 'Defence wins', 'Fortress stages'].map(s => `<span class="hq-m">${IC('rgem')}${s}</span>`).join('')}</div><p class="hq-t" style="margin-top:10px">Earned so far: <b>${fmt((hquSv() || {}).gemLife || 0)}</b> · spent: <b>${fmt((hquSv() || {}).gemSpent || 0)}</b></p>`,
       buttons: [{ label: 'HQ MISSIONS', icon: 'target', cls: 'pri', act: () => hqPanel('missions') }] });
+  }
+
+  /* ---------- the defence event (C runs it: hqDefStart / hqDefStop / hqDefState): the DEFEND button, its card, the HUD, the result ---------- */
+  const hquDefOk = () => hquHas('hqDefStart') && hquHas('hqDefState');
+  const hquDefCoolMs = () => { const v = hquX('hqDefCool'); return typeof v === 'number' && isFinite(v) ? Math.max(0, v) : null; };
+  // the button shows in walk and view modes only (never while building, placing, picking up or during the event)
+  function hquDefBtn() {
+    const el = HQU.el; if (!el) return; const b = hquE('hqDef');
+    const off = !hquDefOk() || HQU.def || HQU.show || /^(build|decorate)$/.test(HQU.tab || '') || !!HQU.g || HQU.sel !== null || HQU.pick;
+    el.classList.toggle('nodef', off); if (off || !b) return;
+    const c = hquDefCoolMs(), rdy = c === 0, has = !!b.querySelector('.u-bd'); if (rdy !== has) { if (rdy) b.insertAdjacentHTML('beforeend', '<span class="u-bd"></span>'); else b.querySelector('.u-bd').remove(); }
+  }
+  function hquDefOpen() {
+    if (!hquDefOk()) { hqToast('Defence drills are not ready yet', 'shield'); return; }
+    if (HQU.def) return; if (HQU.g) hquGhostCancel(true); if (HQU.sel !== null) hquDeselect(true);
+    const c = hquDefCoolMs(), F = hquX('hqFortItems', 'def+heli'), n = Array.isArray(F) ? F.length : -1;
+    const cool = c === null ? '' : c > 0 ? `<div class="hq-cool">${IC('clock')} Next reward in ${hquDur(c)}</div>` : `<div class="hq-cool rdy">${hquGI()} Rewards ready</div>`;
+    hqDialog({ title: 'Defend the fortress', html: `<ul class="hq-dlist">
+      <li>${IC('zombie') || IC('skull')}<span>5 waves of the dead come at your walls. Wave 5 brings a brute.</span></li>
+      <li>${IC('shield')}<span>Towers and helicopters fight on their own. Nothing gets destroyed: everything is patched up when it ends.</span></li>
+      <li>${IC('flame')}<span>If 12 of them reach the campfire, the fortress falls.</span></li>
+      <li>${IC('rgem')}<span>Hold all 5 waves for Red Gems (one paid win every 6 hours, extra for your first wins each week).</span></li></ul>
+      ${n === 0 ? `<p class="hq-t" style="text-align:center;color:#ffb3a0">You have no defences yet. Your walls will have to hold alone.</p>` : ''}${cool}`,
+      buttons: [{ label: 'START', icon: 'shield', cls: 'ok', act: hquDefGo }, { label: 'CANCEL' }] });
+  }
+  function hquDefGo() {
+    if (HQU.def || !hquDefOk()) return;
+    if (HQU.g) hquGhostCancel(true); if (HQU.sel !== null) hquDeselect(true); if (HQU.pick) hquPick(false); if (HQU.tab) hquTabGo(null);
+    const ok = hquX('hqDefStart'); if (!ok) { hqToast('Can’t start a defence right now', 'cross'); hquSnd('err'); return; }
+    hquDefEnter(); hquDefPoll(true);
+  }
+  function hquDefEnter() {
+    HQU.def = true; HQU.defDone = null; HQU.defStop = false; HQU.defK = '';
+    HQU.el.classList.add('dfn'); hquE('hqDH').classList.remove('hq-hide'); hquDefBtn(); hquPromptDraw(); requestAnimationFrame(hqNotePos);
+    if (typeof SFX === 'function' && hquSfxOn()) hquTry(() => SFX('levelup'));
+  }
+  function hquDefLeave() {
+    HQU.def = false; HQU.defDone = null; HQU.defK = ''; HQU.defFake = false; if (!HQU.el) return;
+    HQU.el.classList.remove('dfn'); hquE('hqDH').classList.add('hq-hide'); hquDefBtn(); hquTop(); hquLayout(); hquIntroDraw(); hquPromptDraw(); requestAnimationFrame(hqNotePos);
+  }
+  // a few times a second while the HQ is open: follow C's state (an event started elsewhere also gets the HUD)
+  function hquDefPoll(force) {
+    if (!HQU.el || HQU.el.hidden || !HQ.on || !hquHas('hqDefState') || HQU.defFake) return;
+    const t = performance.now(); if (!force && t - HQU.defT < 150) return; HQU.defT = t;
+    if (!HQU.def && !force && (t - (HQU.defB || 0) > 5000)) { HQU.defB = t; hquDefBtn(); }   // the "rewards ready" dot
+    const D = hquX('hqDefState'); if (!D) return;
+    if (!HQU.def) { if (D.on && !D.done) hquDefEnter(); else return; }
+    if (D.done) { if (!HQU.defDone) { HQU.defDone = true; hquDefDraw(D); hquDefResult(D.done); } return; }
+    if (HQU.defDone) return;
+    if (!D.on) { hquDefLeave(); return; }   // stopped without a result
+    hquDefDraw(D);
+  }
+  function hquDefDraw(D) {
+    const el = hquE('hqDH'); if (!el) return; const W = D.waves || 5, B = D.breachMax || 12, br = Math.min(B, D.breach | 0);
+    const k = [D.wave, W, D.left, br].join('|'); if (k === HQU.defK) return; HQU.defK = k;
+    el.innerHTML = `<div class="w"><small>WAVE</small><b>${Math.max(1, Math.min(W, D.wave | 0 || 1))}/${W}</b></div><div class="z"><small>ZOMBIES</small><b>${fmt(Math.max(0, D.left | 0))}</b></div><div class="br"><small>AT CAMP</small><b>${br}/${B}</b><u><s style="width:${(br / B * 100).toFixed(0)}%"></s></u></div><button class="u-btn" data-a="defstop" aria-label="Stop the defence">STOP</button>`;
+    el.classList.toggle('hot', br >= B * .66);
+  }
+  function hquDefStopAsk() {
+    if (!HQU.def) return;
+    hqDialog({ title: 'Call it off?', html: '<p style="text-align:center">The dead pull back and the walls are patched up. A stopped defence pays no gems.</p>',
+      buttons: [{ label: 'STOP', icon: 'close', cls: 'off', act: () => { HQU.defStop = true; hquX('hqDefStop'); setTimeout(() => { hquDefPoll(true); if (HQU.def && !HQU.defDone) hquDefLeave(); }, 450); } }, { label: 'KEEP FIGHTING', cls: 'pri' }] });
+  }
+  function hquDefResult(r) {
+    r = r || {}; const win = !!r.win, gems = r.gems | 0, c = hquDefCoolMs(), leave = () => hquDefLeave();
+    const t = win ? 'FORTRESS HELD' : HQU.defStop ? 'CALLED OFF' : 'OVERRUN';
+    const line = win ? (gems > 0 ? `<b>+${fmt(gems)} Red Gem${gems === 1 ? '' : 's'}</b> for holding the line.` : `No gems: reward cooldown${c ? ' (next in ' + hquDur(c) + ')' : ''}.`) : HQU.defStop ? 'No gems for a stopped defence.' : 'No gems this time. They broke through, but nothing was lost: the walls are back up.';
+    if (win && hquSfxOn() && typeof SFX === 'function') hquTry(() => SFX('levelup'));
+    hqDialog({ title: t, cls: win ? 'win' : 'lost', html: `<div class="hq-res"><div><b>${Math.min(5, r.waves | 0)}/5</b>Waves</div><div><b>${fmt(r.kills | 0)}</b>Kills</div><div><b style="color:${gems ? '#ff8a95' : '#8a93a3'}">${gems ? '+' + fmt(gems) : '0'}</b>Red Gems</div></div><p style="text-align:center;margin:0">${line}</p>${r.boss && win ? '<p class="hq-t" style="text-align:center">The brute went down.</p>' : ''}`,
+      buttons: [{ label: 'OK', cls: 'pri', act: leave }], noClose: true, cancel: leave });
+  }
+
+  /* ---------- the one-time Fortress update card (A's migration sets h.fortMsg) ---------- */
+  function hquFortMsg(again) {
+    const h = hquSv(); if (!h || !h.fortMsg) return; if (HQU.dlg || HQU.show) { if (!again) setTimeout(() => hquFortMsg(true), 2000); return; }
+    const n = h.fortRef | 0, m = h.fortN | 0, free = hquStoN('st_tent') > 0 || hquStoN('st_fire') > 0;
+    const done = () => { const s = hquSv(); if (s && s.fortMsg) { delete s.fortMsg; hquSave(); } };
+    hqDialog({ title: 'The Fortress update', html: `<div class="hq-cf"><span class="hq-ic" style="width:64px;height:64px;font-size:38px">${IC('shield')}</span><p style="margin:0">Your HQ was cleared for the Fortress update.${m ? ` Refunded <b>${fmt(n)} Red Gem${n === 1 ? '' : 's'}</b> for <b>${fmt(m)} old item${m === 1 ? '' : 's'}</b>.` : ''}</p>${free ? '<p class="hq-t" style="margin:0">A Survivor Tent and a Campfire wait in storage. Wall in your camp, then put up defences.</p>' : ''}</div>`,
+      buttons: [{ label: 'OK', cls: 'pri', act: done }], noClose: true, cancel: done });
   }
 
   /* ---------- the five tabs. No tab = walk mode; Build/Decorate = build mode (orbit camera, the catalog, placing); Expand/Manage/Showcase = view mode ---------- */
@@ -765,6 +962,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   }
   function hquTabGo(t) {
     if (HQU.show) return;
+    if (HQU.def && t) { hqToast('Not while the dead are at the gates', 'shield'); hquSnd('err'); return; }
     if (t && t === HQU.tab && !HQU.g && HQU.sel === null) t = null;   // the open tab again: close it
     if (HQU.g) hquGhostCancel(true); if (HQU.sel !== null) hquDeselect(true); HQU.pick = false;
     if (HQU.hide) hquHideUi(false);
@@ -788,7 +986,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     el.classList.toggle('mode-pl', pl || se || pk); el.classList.toggle('rail', pl || se || cat || pk);
     hquE('hqSheet').classList.toggle('hq-hide', !HQU.tab || pl || se || pk); hquE('hqPK').classList.toggle('hq-hide', !pk); if (pk) hquPKDraw();
     hquE('hqPB').classList.toggle('hq-hide', !pl); hquE('hqSB').classList.toggle('hq-hide', !se); hquE('hqRail').classList.toggle('hq-hide', !(pl || se || cat || pk)); hquE('hqRail').classList.toggle('cat', cat);   // over the catalog: only undo and redo
-    if (pl || se || cat || pk) hquRailDraw(); hquRailPos(); hquPromptDraw(); requestAnimationFrame(hqNotePos);
+    if (pl || se || cat || pk) hquRailDraw(); hquRailPos(); hquPromptDraw(); hquDefBtn(); requestAnimationFrame(hqNotePos);
   }
   function hquRender(top) {
     const sh = hquE('hqSheet'); if (!sh || !HQU.tab || HQU.g || HQU.sel !== null || HQU.pick) return;
@@ -810,7 +1008,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     const tab = HQU.tab, cats = (typeof HQ_ICATS !== 'undefined' ? HQ_ICATS : []).filter(c => c.tab === tab);
     if (!cats.find(c => c.id === HQU.cat[tab])) HQU.cat[tab] = cats[0] ? cats[0].id : '';
     const cat = HQU.cat[tab], subs = (typeof HQ_ISUBS !== 'undefined' && HQ_ISUBS[cat]) || [], sub = subs.find(s => s[0] === HQU.isub[cat]) ? HQU.isub[cat] : '', q = HQU.q.trim().toLowerCase();
-    const head = `<label class="hq-srch">${IC('search')}<input id="hqQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search ${tab === 'build' ? 'pieces' : 'decor'}" value="${esc(HQU.q)}" aria-label="Search"></label><button class="hq-chip${HQU.own ? ' on' : ''}" data-a="own" aria-pressed="${HQU.own}">${IC('box')}Owned</button><button class="hq-chip pk" data-a="pickup" aria-label="Pick-up tool: tap builds to put them in storage">${IC('store')}Pick up</button>`;
+    const head = `<label class="hq-srch">${IC('search')}<input id="hqQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search" value="${esc(HQU.q)}" aria-label="Search"></label><button class="hq-chip${HQU.own ? ' on' : ''}" data-a="own" aria-pressed="${HQU.own}">${IC('box')}Owned</button><button class="hq-chip pk" data-a="pickup" aria-label="Pick-up tool: tap builds to put them in storage">${IC('store')}Pick up</button>`;
     let chips = q ? '' : hquChips(cats.map(c => [c.id, c.n, c.ic]), cat, 'cat');
     if (!q && subs.length) chips += hquChips([['', 'All']].concat(subs), sub, 'sub', true);
     return { head, chips, cls: 'cat', body: hquCatBody() };
@@ -820,8 +1018,9 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     let L;
     if (q) { const cs = (typeof HQ_ICATS !== 'undefined' ? HQ_ICATS : []).filter(c => c.tab === tab).map(c => c.id); L = hquAll().filter(it => cs.includes(it.cat) && (String(it.n).toLowerCase().includes(q) || String(it.sub || '').toLowerCase().includes(q))); }
     else L = hquItemsOf(cat, HQU.isub[cat] || undefined);
+    // retired pieces never show; upgrade-only levels (hide) only under Owned when you have one
+    L = L.filter(it => !it.ret && (!it.hide || (HQU.own && hquOwnN(it.id) > 0)));
     if (HQU.own) L = L.filter(it => hquOwnN(it.id) > 0);
-    // seasonal and rank items you can neither buy nor own stay out of the way at the end
     return L;
   }
   function hquCatBody() {
@@ -829,11 +1028,15 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     if (!L.length) return `<div class="hq-c hq-empty"><span class="ic">${IC(HQU.own ? 'box' : 'search')}</span><div class="hq-n">${HQU.own ? 'Nothing owned here yet' : 'Nothing found'}</div><div class="hq-t">${HQU.own ? 'Pieces you buy stay yours: placed or in storage.' : 'Try another word or category.'}</div></div>`;
     return `<div class="hq-grid">${L.map(it => hquCard(it, gems)).join('')}</div>`;
   }
+  // a stage lock: { text } when the piece needs a fortress stage you have not reached
+  function hquStageLock(it) { const n = it && it.stage | 0; return n > hquStageI() ? { why: 'stage', text: 'Needs ' + hquStN(n), stage: n } : null; }
   function hquCard(it, gems) {
-    const id = it.id, own = hquOwnN(id), pl = hquPlN(id), lk = own ? null : hquLockOf(id), pr = hquPriceOf(id), r = hquRar(it.rar), cat = hquCatOf(it.cat);
-    const cols = Array.isArray(it.cols) && it.cols.length > 1 ? `<span class="cs">${it.cols.slice(0, 6).map(c => `<i style="background:${esc(c)}"></i>`).join('')}</span>` : '<span class="cs"></span>';
+    const id = it.id, own = hquOwnN(id), pl = hquPlN(id), slk = own ? null : hquStageLock(it), lk = own ? null : slk || hquLockOf(id), pr = hquPriceOf(id), r = hquRar(it.rar), cat = hquCatOf(it.cat);
+    const SX = hquStatsOf(it), tb = hquTierOf(it);
+    const cols = SX.length ? `<span class="sx${SX.length === 1 ? ' one' : ''}">${SX.map(([k, v]) => `<span><i>${k}</i>${esc(v)}</span>`).join('')}</span>`
+      : Array.isArray(it.cols) && it.cols.length > 1 ? `<span class="cs">${it.cols.slice(0, 6).map(c => `<i style="background:${esc(c)}"></i>`).join('')}</span>` : it.fort ? '<span class="sx no"></span>' : '<span class="cs"></span>';
     const price = own ? `<span class="pr">${IC('box')}${own - pl > 0 ? (own - pl) + ' stored' : 'all placed'}</span>` : pr > 0 ? `<span class="pr${pr > gems ? ' no' : ''}">${hquGI()}${fmt(pr)}</span>` : `<span class="pr"><i>${it.how ? 'Earned, not sold' : 'Free'}</i></span>`;
-    return `<button class="hq-it${lk ? ' lk' : ''}${HQU.g && HQU.g.id === id ? ' on' : ''}" style="--r:${r.c}" data-a="pick:${esc(id)}" aria-label="${esc(it.n)}">${hquTh(id, 0, cat && cat.ic)}${own ? `<span class="ow">×${own}${pl ? ' · ' + pl + ' placed' : ''}</span>` : ''}<span class="rr" title="${esc(r.n)}"></span>${lk ? `<span class="lkt">${IC('lock')}${esc(lk.text || 'Locked')}</span>` : ''}<span class="nm">${esc(it.n)}</span>${price}${cols}</button>`;
+    return `<button class="hq-it${lk ? ' lk' : ''}${slk ? ' stg' : ''}${HQU.g && HQU.g.id === id ? ' on' : ''}" style="--r:${r.c}" data-a="pick:${esc(id)}" aria-label="${esc(it.n)}${tb ? ' ' + tb : ''}">${hquTh(id, 0, cat && cat.ic)}${own ? `<span class="ow">×${own}${pl ? ' · ' + pl + ' placed' : ''}</span>` : ''}${tb ? `<span class="tb">${tb}</span>` : `<span class="rr" title="${esc(r.n)}"></span>`}${lk ? `<span class="lkt">${IC('lock')}${esc(lk.text || 'Locked')}</span>` : ''}<span class="nm">${esc(it.n)}</span>${price}${cols}</button>`;
   }
 
   /* ---------- placing: the ghost (hqSetPreview), dragged with a finger, then bought (hqConfirm) and placed (hqPlace) again and again ---------- */
@@ -856,7 +1059,9 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   function hquPickAt(cx, cy, y) { const p = hquX('hqPick', cx, cy, y === undefined ? HQU.story : y); return p || null; }
   function hquPlaceStart(id, o) {
     o = o || {}; const it = hquIt(id); if (!it) { hqToast('That piece is not in the catalog', 'cross'); return; }
-    const lk = hquOwnN(id) < 1 ? hquLockOf(id) : null;
+    if (HQU.def) { hqToast('Not while the dead are at the gates', 'shield'); hquSnd('err'); return; }
+    if (it.ret) { hqToast(it.n + ' is no longer sold', 'lock'); hquSnd('err'); return; }
+    const lk = hquStoN(id) < 1 ? hquStageLock(it) || hquLockOf(id) : null;
     if (lk) { hqToast(it.n + ': ' + (lk.text || 'Locked'), 'lock'); hquSnd('err'); return; }
     if (HQU.sel !== null) hquDeselect(true);
     if (!HQU.tab || !/build|decorate/.test(HQU.tab)) { const c = hquCatOf(it.cat); HQU.tab = HQ.tab = c && c.tab || 'build'; HQ.mode = 'build'; hquCamSet('orbit'); }
@@ -903,8 +1108,10 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     go.classList.toggle('bad', !v.ok);
     go.innerHTML = !v.ok ? `CAN'T PLACE<small>${esc(hquVW(v.why))}</small>` : mv ? 'MOVE HERE' : st > 0 ? `PLACE<small>${st} in storage</small>` : `BUY & PLACE<small>${hquGI()}${fmt(pr)}</small>`;
   }
+  // walls and gates turn in 90° steps whatever the grid setting
+  const hquRotStep = id => { const it = hquIt(id); return hquGrid() || (it && (it.fort === 'wall' || it.fort === 'gate')) ? 2 : 1; };
   function hquRotate() {
-    const g = HQU.g; if (!g) return; g.r = ((g.r | 0) + (hquGrid() ? 2 : 1)) % 8; hquSnap(g); hquCheck(); hquSnd('rot');
+    const g = HQU.g; if (!g) return; g.r = ((g.r | 0) + hquRotStep(g.id)) % 8; if (hquRotStep(g.id) === 2) g.r = (Math.round(g.r / 2) * 2) % 8; hquSnap(g); hquCheck(); hquSnd('rot');
   }
   function hquPlaceGo() {
     const g = HQU.g; if (!g || HQU.busy) return;
@@ -918,13 +1125,24 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
       const u = g.u; HQU.g = null; hquX('hqSetPreview', null); hquSelect(u); return;
     }
     if (hquStoN(g.id) > 0) { hquDoPlace(); return; }
-    const it = hquIt(g.id) || { n: g.id }, lk = hquLockOf(g.id); if (lk) { hqToast(lk.text || 'Locked', 'lock'); hquSnd('err'); return; }
-    hqConfirm({ title: 'Buy ' + it.n, id: g.id, c: g.c, gem: hquPriceOf(g.id), ok: n => { if (hquBuyN(g.id, n)) hquDoPlace(); } });
+    if (HQU.buying) return;
+    const it = hquIt(g.id) || { n: g.id }, lk = hquStageLock(it) || hquLockOf(g.id); if (lk) { hqToast(lk.text || 'Locked', 'lock'); hquSnd('err'); return; }
+    hquBuyAsk(g.id, g.c, () => hquDoPlace());
   }
-  // pays (CORE refuses double taps); purchases are never undone
+  // the purchase confirmation ("Buy Scrap Watchtower for 40 Red Gems?" BUY / CANCEL): one purchase per card, none while one is in flight
+  function hquBuyAsk(id, c, then, title) {
+    if (HQU.buying || HQU.dlg) return false;
+    const it = hquIt(id) || { n: id }, g = hquPriceOf(id); let used = false;
+    const multi = !it.fort || it.fort === 'wall' || it.fort === 'barr' || it.fort === 'deco' || it.fort === 'light';
+    hqConfirm({ title: title || `Buy ${it.n} for ${fmt(g)} Red Gem${g === 1 ? '' : 's'}?`, id, c: c | 0, gem: g, multi, text: hquStatsOf(it).map(([k, v]) => k.charAt(0) + k.slice(1).toLowerCase() + ' ' + v).join(' · '),
+      ok: n => { if (used || HQU.buying) return; used = true; if (hquBuyN(id, n)) then && hquTry(then); } });
+    return true;
+  }
+  // pays (CORE refuses double taps too); purchases are never undone. HQU.buying blocks a second purchase for a moment
   function hquBuyN(id, n) {
+    if (HQU.buying) return false; HQU.buying = true; clearTimeout(HQU.buyT); HQU.buyT = setTimeout(() => { HQU.buying = false; }, 700);
     const ok = hquX('hqBuy', id, n || 1);
-    if (!ok) { const c = hquX('hqCanBuy', id, n || 1); hqToast(c && c.why === 'gems' ? 'Not enough Red Gems' : c && c.why === 'locked' ? 'Locked' : 'Could not buy that', 'cross'); hquSnd('err'); return false; }
+    if (!ok) { const c = hquX('hqCanBuy', id, n || 1), w = c && c.why; hqToast(w === 'gems' ? 'Not enough Red Gems' : w === 'locked' ? 'Locked' : w === 'busy' ? 'Hold on, that purchase is still going through' : w ? hquVW(w) : 'Could not buy that', 'cross'); hquSnd('err'); return false; }
     hquSnd('buy'); return true;
   }
   function hquDoPlace() {
@@ -946,7 +1164,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   function hquRailDraw() {
     const r = hquE('hqRail'); if (!r) return; const s = HQU.story;
     r.innerHTML = `<button class="hq-ib" data-a="undo" aria-label="Undo"${HQU.his.length ? '' : ' disabled'}>${IC('undo')}</button><button class="hq-ib" data-a="redo" aria-label="Redo"${HQU.red.length ? '' : ' disabled'}>${IC('redo')}</button>
-      <button class="hq-ib" data-a="sup" aria-label="Story up"${s >= 3 ? ' disabled' : ''}>${IC('up')}</button><span class="lv">${s ? 'STORY<br>' + (s + 1) : 'GROUND'}</span><button class="hq-ib" data-a="sdown" aria-label="Story down"${s <= 0 ? ' disabled' : ''}>${IC('down')}</button>
+      ${hquFortCat() ? '' : `<button class="hq-ib" data-a="sup" aria-label="Story up"${s >= 3 ? ' disabled' : ''}>${IC('up')}</button><span class="lv">${s ? 'STORY<br>' + (s + 1) : 'GROUND'}</span><button class="hq-ib" data-a="sdown" aria-label="Story down"${s <= 0 ? ' disabled' : ''}>${IC('down')}</button>`}
       <button class="hq-ib${hquGrid() ? ' on' : ''}" data-a="grid" aria-label="Grid snap" aria-pressed="${hquGrid()}">${IC('snap')}</button>`;
     // the pick-up tool, always on the rail while Build or Decorate is open (it glows until it has been used once)
     if (/^(build|decorate)$/.test(HQU.tab || '') && !HQU.g && !(HQU.intro && !HQU.pick && HQU.sel === null)) { let seen = true; try { seen = !!localStorage.getItem('wcPickSeen'); } catch (e) {}
@@ -964,14 +1182,49 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   function hquSBDraw() {
     const b = hquE('hqSB'), o = hquObjOf(HQU.sel); if (!b) return; if (!o) { hquDeselect(); return; }
     const it = hquIt(o.id) || { n: o.id }, cols = Array.isArray(it.cols) ? it.cols : [], st = hquStoN(o.id), use = hquX('hqUseLabel', o.u);
-    b.innerHTML = `<div class="hq-bi"><span class="pic">${hquTh(o.id, o.c, 'box').replace('class="th"', 'class="th" style="display:block;width:100%;height:100%"')}</span><span class="tx"><b>${esc(it.n)}</b><span>${o.y ? 'Story ' + ((o.y | 0) + 1) + ' · ' : ''}${st ? st + ' more in storage' : hquRar(it.rar).n}</span></span><button class="hq-ib" data-a="desel" aria-label="Done">${IC('tick')}</button></div>
+    const tb = hquTierOf(it), SX = hquStatsOf(it), sub = [tb, SX.map(([k, v]) => k + ' ' + v).join(' · ')].filter(Boolean).join(' · ');
+    b.innerHTML = `<div class="hq-bi"><span class="pic">${hquTh(o.id, o.c, 'box').replace('class="th"', 'class="th" style="display:block;width:100%;height:100%"')}</span><span class="tx"><b>${esc(it.n)}</b><span>${o.y ? 'Story ' + ((o.y | 0) + 1) + ' · ' : ''}${sub ? esc(sub) + (st ? ' · ' + st + ' stored' : '') : st ? st + ' more in storage' : hquRar(it.rar).n}</span></span>${hquUpBtn(o)}<button class="hq-ib" data-a="desel" aria-label="Done">${IC('tick')}</button></div>
       ${HQU.colOpen && cols.length ? `<div class="hq-sw">${cols.map((c, i) => `<button class="${i === (o.c | 0) ? 'on' : ''}" style="background:${esc(c)}" data-a="scol:${i}" aria-label="Colour ${i + 1}"></button>`).join('')}</div>` : ''}
-      <div class="hq-sa"><button class="hq-ib" data-a="smove">${IC('move')}<small>MOVE</small></button><button class="hq-ib" data-a="srot">${IC('rotate')}<small>ROTATE</small></button><button class="hq-ib${HQU.colOpen ? ' on' : ''}" data-a="scolour"${cols.length > 1 ? '' : ' disabled'}>${IC('paint')}<small>COLOUR</small></button><button class="hq-ib" data-a="sdup">${IC('copy')}<small>COPY</small></button><button class="hq-ib red" data-a="sstore">${IC('store')}<small>REMOVE</small></button><button class="hq-ib" data-a="sinfo">${use ? IC('hand') || IC('info') : IC('info')}<small>${use ? 'USE' : 'INFO'}</small></button></div>`;
+      <div class="hq-sa"${cols.length > 1 || !it.fort ? '' : ' style="grid-template-columns:repeat(5,minmax(0,1fr))"'}><button class="hq-ib" data-a="smove">${IC('move')}<small>MOVE</small></button><button class="hq-ib" data-a="srot">${IC('rotate')}<small>ROTATE</small></button>${cols.length > 1 || !it.fort ? `<button class="hq-ib${HQU.colOpen ? ' on' : ''}" data-a="scolour"${cols.length > 1 ? '' : ' disabled'}>${IC('paint')}<small>COLOUR</small></button>` : ''}<button class="hq-ib" data-a="sdup">${IC('copy')}<small>COPY</small></button><button class="hq-ib red" data-a="sstore">${IC('store')}<small>REMOVE</small></button><button class="hq-ib" data-a="sinfo">${use ? IC('hand') || IC('info') : IC('info')}<small>${use ? 'USE' : 'INFO'}</small></button></div>`;
     for (const el of b.querySelectorAll('[data-th]')) hqupWant(el); hquRailDraw();
+  }
+  // the UPGRADE button of a placed piece: "UPGRADE to T3 · 10", or disabled with the reason (max, stage, gems)
+  function hquUpBtn(o) {
+    const U = hquUpInf(o.id); if (!U || !U.chain) return '';
+    if (U.max) return `<button class="hq-upb mx" disabled aria-label="Max level">${IC('star')}<span>MAX LEVEL</span></button>`;
+    const lbl = hquNextLbl(U.it, U.nit), gems = hquGemN(), stg = U.stage > hquStageI(), poor = gems < U.cost;
+    const why = stg ? 'Needs ' + hquStN(U.stage) : poor ? 'Need ' + fmt(U.cost - gems) + ' more' : '';
+    return `<button class="hq-upb" data-a="supg" aria-label="Upgrade to ${esc(lbl)} for ${U.cost} Red Gems"${why ? ' disabled' : ''}>${IC('up')}<span>UPGRADE to ${esc(lbl)}</span><span class="c">${hquGI()}${fmt(U.cost)}</span>${why ? `<small>${esc(why)}</small>` : ''}</button>`;
+  }
+  // confirm, then hqUpgrade(u): before → after stats, the cost and the balance after
+  function hquUpAsk(u) {
+    const o = hquObjOf(u); if (!o || HQU.upBusy || HQU.dlg) return false; const U = hquUpInf(o.id); if (!U || !U.chain) return false;
+    if (U.max) { hqToast(U.it.n + ' is at its top level', 'star'); return false; }
+    if (U.stage > hquStageI()) { hqToast('Upgrade needs ' + hquStN(U.stage), 'lock'); hquSnd('err'); return false; }
+    const have = hquGemN(), can = have >= U.cost, A = hquStatsOf(U.it), B = hquStatsOf(U.nit), lbl = hquNextLbl(U.it, U.nit), cur = hquTierOf(U.it);
+    const rows = B.map(([k, v], i) => `<span>${k}</span><b>${esc(A[i] ? A[i][1] : '-')}</b><em>${IC('chevR')}</em><b class="up">${esc(v)}</b>`).join('');
+    let used = false;
+    hqDialog({ title: `Upgrade to ${U.nit.n} for ${fmt(U.cost)} Red Gem${U.cost === 1 ? '' : 's'}?`, html: `<div class="hq-cf"><span class="pic">${hquTh(U.next, o.c).replace('class="th"', 'class="th" style="display:block;width:100%;height:100%"')}</span><div class="hq-t">${esc(cur || '')}${cur ? ' ' : ''}${IC('chevR')} <b>${esc(lbl)}</b> · stays where it stands</div>${rows ? `<div class="hq-cmp">${rows}</div>` : ''}
+      <div class="bal"><span>Your Red Gems</span><b>${hquGI()}${fmt(have)}</b><span>After upgrading</span><b class="${can ? '' : 'no'}">${hquGI()}${can ? fmt(have - U.cost) : 'need ' + fmt(U.cost - have) + ' more'}</b></div></div>`,
+      buttons: [{ label: can ? 'UPGRADE · ' + fmt(U.cost) : 'NOT ENOUGH', icon: can ? 'rgem' : 'lock', cls: can ? 'ok' : 'off', off: !can, act: () => { if (used) return; used = true; hquUpGo(u); } }, { label: 'CANCEL' }] });
+    return true;
+  }
+  function hquUpGo(u) {
+    if (HQU.upBusy) return null; const o = hquObjOf(u); if (!o) return null;
+    if (!hquHas('hqUpgrade')) { hqToast('Upgrades are not ready yet', 'cross'); return null; }
+    HQU.upBusy = true; setTimeout(() => { HQU.upBusy = false; }, 600);
+    const r = hquX('hqUpgrade', u) || { ok: false, why: 'error' };
+    if (!r.ok) { hqToast(r.why === 'gems' ? 'Not enough Red Gems' : r.why === 'stage' ? 'Your fortress stage is too low' : r.why === 'max' ? 'Already at the top level' : 'Couldn’t upgrade that', 'cross'); hquSnd('err'); if (HQU.sel === u) hquSBDraw(); return r; }
+    const n = hquObjOf(u), it = hquIt(n ? n.id : r.id) || { n: 'it' };
+    hquSnd('buy'); if (typeof SFX === 'function' && hquSfxOn()) hquTry(() => SFX('unlock'));
+    hqToast('Upgraded: ' + it.n + (hquTierOf(it) ? ' (' + hquTierOf(it) + ')' : ''), 'up');
+    hquX('hqHighlight', u);
+    if (HQU.sel === u) { hquSBDraw(); const b = hquE('hqSB'); if (b && !hquRed()) { b.classList.remove('upfl'); void b.offsetWidth; b.classList.add('upfl'); setTimeout(() => b.classList.remove('upfl'), 800); } }
+    hquTop(); return r;
   }
   function hquSelRotate() {
     const o = hquObjOf(HQU.sel); if (!o) return; const a = { x: o.x, z: o.z, y: o.y | 0, r: o.r | 0 }, g = Object.assign({ id: o.id, c: o.c }, a);
-    g.r = ((g.r | 0) + (hquGrid() ? 2 : 1)) % 8; if (hquGrid()) hquSnap(g);
+    g.r = ((g.r | 0) + hquRotStep(o.id)) % 8; if (hquRotStep(o.id) === 2) hquSnap(g);
     const b = { x: g.x, z: g.z, y: g.y, r: g.r };
     if (!hquX('hqMove', o.u, b)) { const v = hquX('hqValid', Object.assign({}, g), { ignore: o.u }) || {}; hqToast('Can’t turn it here: ' + hquVW(v.why).toLowerCase(), 'cross'); hquSnd('err'); return; }
     hquHis({ k: 'move', u: o.u, a, b }); hquSnd('rot'); hquSBDraw();
@@ -981,8 +1234,9 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     const o = hquObjOf(HQU.sel); if (!o) return; const it = hquIt(o.id) || { w: 1 }, a = (o.r | 0) * Math.PI / 4;
     const at = { x: o.x + it.w * Math.cos(a), z: o.z - it.w * Math.sin(a), y: o.y | 0, r: o.r | 0, c: o.c | 0 };
     if (hquStoN(o.id) > 0) { hquPlaceStart(o.id, at); return; }
-    const lk = hquLockOf(o.id); if (lk) { hqToast(lk.text || 'Locked', 'lock'); hquSnd('err'); return; }
-    hqConfirm({ title: 'Another ' + it.n + '?', text: 'None left in storage: buy one more to copy it.', id: o.id, c: o.c, gem: hquPriceOf(o.id), ok: n => { if (hquBuyN(o.id, n)) hquPlaceStart(o.id, at); } });
+    if (it.ret || it.hide) { hqToast(it.ret ? 'No longer sold' : 'Buy the base level and upgrade it', 'lock'); hquSnd('err'); return; }
+    const lk = hquStageLock(it) || hquLockOf(o.id); if (lk) { hqToast(lk.text || 'Locked', 'lock'); hquSnd('err'); return; }
+    hquBuyAsk(o.id, o.c, () => hquPlaceStart(o.id, at), `Another ${it.n} for ${fmt(hquPriceOf(o.id))} Red Gem${hquPriceOf(o.id) === 1 ? '' : 's'}?`);
   }
   function hquSelStore() {
     const o = hquObjOf(HQU.sel); if (!o) return; const snap = { id: o.id, x: o.x, z: o.z, y: o.y | 0, r: o.r | 0, c: o.c | 0 };
@@ -994,7 +1248,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
       // a sold piece is gone: drop undo steps that point at it
       HQU.his = HQU.his.filter(e => e.u !== o.u); HQU.red.length = 0; hquRailDraw();
       hquSnd('buy'); hqToast('Sold ' + it.n + ' for ' + fmt(n) + ' Red Gem' + (n === 1 ? '' : 's'), 'gem'); hquDeselect(); };
-    hqDialog({ title: 'Take down ' + it.n + '?', html: `<div class="hq-cf"><span class="pic">${hquTh(o.id, o.c)}</span></div><p style="margin:10px 0 0;text-align:center">Keep it in storage to place again later, or sell it back for half its price.</p>`,
+    hqDialog({ title: 'Take down ' + it.n + '?', html: `<div class="hq-cf"><span class="pic">${hquTh(o.id, o.c)}</span></div><p style="margin:10px 0 0;text-align:center">Keep it in storage to place again later, or scrap it for <b>${fmt(back)} Red Gem${back === 1 ? '' : 's'}</b> (half of what went into it).</p>`,
       buttons: [{ label: 'KEEP IN STORAGE', icon: 'store', cls: 'pri', act: keep }, { label: 'SELL FOR ' + fmt(back), icon: 'rgem', act: sell }] });
   }
   // the pick-up tool: while it is on, every build tapped goes straight to storage (undo brings it back)
@@ -1014,7 +1268,10 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   function hquInfo(u) {
     const o = hquObjOf(u); if (!o) return; const it = hquIt(o.id) || { n: o.id }, r = hquRar(it.rar), c = hquCatOf(it.cat), use = hquX('hqUseLabel', o.u);
     const facts = [['Category', c ? c.n : hquCap(it.cat)], ['Rarity', `<span style="color:${r.c}">${esc(r.n)}</span>`], ['Size', `${it.w} × ${it.d} cells${it.st ? ' · ' + it.st + ' stor' + (it.st === 1 ? 'y' : 'ies') : ''}`], ['Price', it.gem ? hquGI() + ' ' + fmt(hquPriceOf(o.id)) : 'Not sold'], ['Owned', `${hquOwnN(o.id)} (${hquPlN(o.id)} placed)`]];
-    if (it.cap) facts.push(['Homes', it.cap + ' resident' + (it.cap === 1 ? '' : 's')]);
+    if (it.fort) { facts.splice(1, 1); const tb = hquTierOf(it); if (tb) facts.splice(1, 0, [it.fort === 'wall' || it.fort === 'gate' ? 'Tier' : 'Level', tb]);
+      const d = it.def; if (d) facts.push(['Range', (+d.range || 0) + ' cells'], ['Damage', String(d.dmg || 0) + (d.splash ? ' · splash' : '')], ['Rate', (+d.rate || 0) + ' per second']); else if (it.whp) facts.push(['Wall HP', fmt(it.whp)]);
+      const sp = hquX('hqSellPrice', o.id); if (typeof sp === 'number') facts.push(['Sells for', hquGI() + ' ' + fmt(sp)]); }
+    if (it.cap) facts.push([it.fort ? 'Houses' : 'Homes', it.cap + ' survivor' + (it.cap === 1 ? '' : 's')]);
     hqDialog({ title: it.n, html: `<div class="hq-cf"><span class="pic">${hquTh(o.id, o.c).replace('class="th"', 'class="th" style="display:block;width:100%;height:100%"')}</span></div><div class="bal" style="display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin-top:10px;padding:10px;border-radius:12px;background:#0e1014">${facts.map(([k, v]) => `<span class="hq-t">${k}</span><b style="text-align:right;font:400 14px/1.2 var(--u-fh)">${v}</b>`).join('')}</div>`,
       buttons: use ? [{ label: String(use).toUpperCase(), icon: 'chevR', cls: 'pri', act: () => { hquDeselect(); hquX('hqUse', o.u); } }] : [{ label: 'OK', cls: 'pri' }] });
   }
@@ -1130,7 +1387,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
 
   /* ---------- Manage: residents, facilities, missions & achievements, storage, settings ---------- */
   function hquVManage() {
-    const s = HQU.msub, ready = hquMisReady(), stN = hquAll().filter(it => hquStoN(it.id) > 0).length;
+    const s = HQU.msub, ready = hquMisReady(), stN = hquAll().filter(it => !it.ret && hquStoN(it.id) > 0).length;
     const chips = hquChips([['res', 'Residents', 'people'], ['fac', 'Facilities', 'game'], ['mis', 'Missions', 'target', ready || ''], ['store', 'Storage', 'box', stN || ''], ['set', 'Settings', 'gear']], s, 'msub');
     const v = s === 'fac' ? hquVFac() : s === 'mis' ? hquVMis() : s === 'store' ? hquVStore() : s === 'set' ? hquVSet() : hquVRes();
     return { t: 'Manage', sub: v.sub, chips, body: v.body, cls: 'tall' };
@@ -1152,15 +1409,16 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     }
     const W = wait.filter(r => !here.has(r.id));
     const card = (r, t) => `<div class="hq-c dim"><div class="hq-row"><span class="hq-face">${hquFace(r.look)}</span><div class="hq-f"><div class="hq-n">${esc(r.n || 'A survivor')}</div><div class="hq-t"><b>${esc(hquCap(r.role || 'Survivor'))}</b></div><div class="hq-t">${t}</div></div></div></div>`;
-    if (W.length) b += `<div class="hq-h">Waiting for a home <small>${W.length}</small></div><div class="hq-list">${W.map(r => card(r, 'Here already: place a building with a free home and they move in.')).join('')}</div>`;
+    if (W.length) b += `<div class="hq-h">Waiting for a home <small>${W.length}</small></div><div class="hq-list">${W.map(r => card(r, hquFortCat() ? 'Here already: put up a tent or shack with a free bunk and they move in.' : 'Here already: place a building with a free home and they move in.')).join('')}</div>`;
     if (rescue.length) b += `<div class="hq-h">Out in the city <small>${rescue.length}</small></div><div class="hq-list">${rescue.slice(0, 12).map(r => card(r, IC('pin') + ' ' + esc(r.find || 'Somewhere in the city: they wave for help'))).join('')}</div>`;
-    if (R.length && pool.length) b += `<div class="hq-t" style="margin-top:10px">${pool.length} more townsfolk move in as you add homes.</div>`;
-    if (!R.length && !W.length) b = hquEmpty('people', 'Nobody lives here yet', `Survivors move in when there is a home for them: place a building with homes (Build › Buildings).${all.length ? ' ' + all.length + ' survivors are out there.' : ''}`, `<div class="hq-bs" style="justify-content:center"><button class="u-btn pri" data-a="gocat:buildings">${IC('home')} BUILDINGS</button></div>`);
+    if (R.length && pool.length) b += `<div class="hq-t" style="margin-top:10px">${pool.length} more survivors move in as you add shelter.</div>`;
+    if (!R.length && !W.length) b = hquEmpty('people', 'Nobody lives here yet', hquFortCat() ? `Survivors move in when there is a roof for them: put up a tent, a shack or barracks (Build › Structures).${all.length ? ' ' + all.length + ' survivors are out there.' : ''}` : `Survivors move in when there is a home for them: place a building with homes (Build › Buildings).${all.length ? ' ' + all.length + ' survivors are out there.' : ''}`, `<div class="hq-bs" style="justify-content:center"><button class="u-btn pri" data-a="gocat:${hquFortCat() ? 'struct' : 'buildings'}">${IC('tent') || IC('home')} ${hquFortCat() ? 'STRUCTURES' : 'BUILDINGS'}</button></div>`);
     return { body: b, sub: R.length + ' resident' + (R.length === 1 ? '' : 's') };
   }
   function hquVFac() {
     const L = hquX('hqFacilities') || [];
-    if (!L.length) return { sub: 'Places that do something', body: hquEmpty('game', 'No facilities yet', 'Garages show your cars; courts, arcades, greenhouses, museums and the town hall all have something to do. Find them in Build › Buildings.', `<div class="hq-bs" style="justify-content:center"><button class="u-btn pri" data-a="gocat:buildings">${IC('home')} BUILDINGS</button></div>`) };
+    if (!L.length) return { sub: 'Places that do something', body: hquFortCat() ? hquEmpty('wrench', 'No facilities yet', 'A garden plot grows food, a salvage workshop turns scrap into something useful. Find them in Build › Structures.', `<div class="hq-bs" style="justify-content:center"><button class="u-btn pri" data-a="gocat:struct">${IC('wrench')} STRUCTURES</button></div>`)
+      : hquEmpty('game', 'No facilities yet', 'Garages show your cars; courts, arcades, greenhouses, museums and the town hall all have something to do. Find them in Build › Buildings.', `<div class="hq-bs" style="justify-content:center"><button class="u-btn pri" data-a="gocat:buildings">${IC('home')} BUILDINGS</button></div>`) };
     const b = `<div class="hq-list">${L.map(({ o, it }) => { it = it || hquIt(o.id) || { n: o.id }; const lb = hquX('hqUseLabel', o.u);
       return `<div class="hq-c"><div class="hq-row"><span class="hq-ic" style="width:52px;height:52px;padding:0;overflow:hidden">${hquTh(o.id, o.c, 'home').replace('class="th"', 'class="th" style="display:block;width:100%;height:100%"')}</span><div class="hq-f"><div class="hq-n">${esc(it.n)}</div><div class="hq-t">${esc(lb || hquCap(it.fac || ''))}</div></div></div><div class="hq-bs"><button class="u-btn" data-a="ffind:${o.u}">${IC('eye')} FIND</button>${lb ? `<button class="u-btn pri" data-a="fuse:${o.u}">${IC('chevR')} ${esc(String(lb).toUpperCase())}</button>` : ''}</div></div>`; }).join('')}</div>`;
     return { sub: L.length + ' facilit' + (L.length === 1 ? 'y' : 'ies'), body: b };
@@ -1184,7 +1442,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
       <div class="hq-row" style="flex-wrap:wrap"><div class="hq-rw hq-f">${rew}</div>${m.got ? `<span class="hq-m" style="color:var(--u-lime)">${IC('tick')}CLAIMED</span>` : m.done ? `<button class="u-btn pri claim" data-a="claim:${esc(m.id)}">CLAIM</button>` : ''}</div></div>`;
   }
   function hquVStore() {
-    const L = hquAll().filter(it => hquStoN(it.id) > 0), gems = hquGemN();
+    const L = hquAll().filter(it => !it.ret && hquStoN(it.id) > 0), gems = hquGemN();
     if (!L.length) return { sub: 'Bought, not placed', body: hquEmpty('box', 'Storage is empty', 'Pieces you buy and don’t place, and things you store, wait here.', `<div class="hq-bs" style="justify-content:center"><button class="u-btn pri" data-a="tab:build">${IC('hammer')} BUILD</button></div>`) };
     return { sub: L.reduce((n, it) => n + hquStoN(it.id), 0) + ' pieces · tap one to place it', body: `<div class="hq-grid">${L.map(it => hquCard(it, gems)).join('')}</div>` };
   }
@@ -1192,9 +1450,9 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     const s = hquSetv(), lc = s.lights || '#ffd27a', LC = typeof HQ_COL !== 'undefined' && HQ_COL.light ? HQ_COL.light : ['#ffd27a', '#fff3d6', '#7ad8ff', '#ff7ad1', '#9bff7a', '#ff5a4a'];
     const row = (k, n, t, on) => `<div class="hq-c"><div class="hq-row"><div class="hq-f"><div class="hq-n">${n}</div><div class="hq-t">${t}</div></div><button class="hq-tg${on ? ' on' : ''}" data-a="set:${k}" role="switch" aria-checked="${!!on}" aria-label="${esc(n)}"></button></div></div>`;
     const b = `<div class="hq-list">${row('grid', 'Grid snap', 'Pieces line up on a half-cell grid and turn in 90° steps. Off: free positions and 45° turns.', s.grid !== false)}
-      ${row('zombies', 'Zombie encounters', 'Now and then a few zombies wander up to the edge of your land (your protection decor scares them off).', s.zombies !== false)}
+      ${row('zombies', 'Zombie stragglers', 'Now and then a few of the dead shuffle up to your fence line. Defences and barricades see them off.', s.zombies !== false)}
       ${row('sfx', 'Headquarters sounds', 'Building, gem and menu sounds here.', s.sfx !== false)}
-      <div class="hq-c"><div class="hq-n">Light colour</div><div class="hq-t">Street lights, lamps and windows at night.</div><div class="hq-sw">${LC.map(c => `<button class="${c.toLowerCase() === String(lc).toLowerCase() ? 'on' : ''}" style="background:${esc(c)}" data-a="setl:${esc(c)}" aria-label="Light ${esc(c)}"></button>`).join('')}</div></div></div>`;
+      <div class="hq-c"><div class="hq-n">Light colour</div><div class="hq-t">Floodlights, string bulbs and fires at night.</div><div class="hq-sw">${LC.map(c => `<button class="${c.toLowerCase() === String(lc).toLowerCase() ? 'on' : ''}" style="background:${esc(c)}" data-a="setl:${esc(c)}" aria-label="Light ${esc(c)}"></button>`).join('')}</div></div></div>`;
     return { sub: 'Your headquarters, your rules', body: b };
   }
 
@@ -1328,7 +1586,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
       case 'dlg': { const o = HQU.dlg, bt = o && o.bs[+id]; if (!bt) { hquDlgClose(); return; } if (!bt.keep) hquDlgClose(bt.act ? 'act' : undefined); if (typeof bt.act === 'function') hquTry(() => bt.act()); return; }
       case 'dlgl': hquX('hqTrack', 'photo_save'); return;   // the download link does its own work
       case 'introok': hquX('hqIntroNext'); hquIntroDraw(); return;
-      case 'introclaim': hquLock(() => { const r = hquX('hqClaim', 'intro'); if (!r) hqToast('Finish the steps first', 'target'); else hqToast('Your plot is ready: keep building!', 'hammer'); hquIntroDraw(); }); return;
+      case 'introclaim': hquLock(() => { const r = hquX('hqClaim', 'intro'); if (!r) hqToast('Finish the steps first', 'target'); else hqToast('Camp’s set up. Now wall it in and dig in.', 'hammer'); hquIntroDraw(); }); return;
       // catalog
       case 'cat': HQU.cat[HQU.tab] = id; hquRender(true); return;
       case 'sub': HQU.isub[HQU.cat[HQU.tab]] = id; hquRender(true); return;
@@ -1357,6 +1615,11 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
       case 'pickup': hquPick(true); return;
       case 'pickdone': hquPick(false); return;
       case 'sinfo': hquInfo(HQU.sel); return;
+      case 'supg': hquUpAsk(HQU.sel); return;
+      // fortress: stage card, defence
+      case 'stage': hquStageCard(); return;
+      case 'defopen': hquDefOpen(); return;
+      case 'defstop': hquDefStopAsk(); return;
       // expand
       case 'expand': hquExpandGo(); return;
       // manage
@@ -1410,5 +1673,14 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     undo: () => hquUndo(), redo: () => hquRedo(), gemFx: (n, s) => hqGemFx(n, s), confirm: o => hqConfirm(o), ghost: () => HQU.g && Object.assign({}, HQU.g, { ok: HQU.ok }), pics: () => HQUP.pics.size, back: () => hquBack(),
     // where a placed thing is on screen (the middle of its footprint, a little up), for tapping it
     scrAt: (x, z, y) => { const C = typeof HQ_CELL !== 'undefined' ? HQ_CELL : 20, sy = typeof HQ_STORY !== 'undefined' ? HQ_STORY : 3; return hquX('hqScreenOf', x * C, ((y | 0) * sy + .3) * C, z * C); },
+    // fortress hooks
+    buyConfirm: id => hquBuyAsk(id || (HQU.g && HQU.g.id), HQU.g ? HQU.g.c : 0, () => { if (HQU.g) hquDoPlace(); }), buying: () => HQU.buying,
+    upgrade: u => hquUpAsk(u === undefined ? HQU.sel : u), upgradeGo: u => hquUpGo(u === undefined ? HQU.sel : u), upInfo: id => { const U = hquUpInf(id); return U && { next: U.next, cost: U.cost, stage: U.stage, max: U.max, chain: U.chain }; },
+    stage: () => hquStage(), stageCard: () => hquStageCard(), stageCheer: d => hquStageCheer(d || { i: 1 }), fortMsg: () => hquFortMsg(true),
+    defOpen: () => hquDefOpen(), defGo: () => hquDefGo(), defStop: () => hquDefStopAsk(), defOn: () => HQU.def, defBtn: () => !!HQU.el && !HQU.el.classList.contains('nodef'),
+    defHud: D => { HQU.defFake = true; if (!HQU.def) hquDefEnter(); HQU.defK = ''; hquDefDraw(D || { wave: 2, waves: 5, left: 7, breach: 3 }); },
+    defResult: r => { HQU.defFake = true; if (!HQU.def) hquDefEnter(); HQU.defDone = true; hquDefResult(r || { win: true, waves: 5, kills: 48, gems: 3 }); }, defReal: () => { HQU.defFake = false; },
+    dlg: () => { const d = HQU.dlg && hquE('hqDlg'); return d ? { title: (d.querySelector('.hq-dt') || {}).textContent || '', buttons: [...d.querySelectorAll('.hq-bs [data-a]')].map(b => b.textContent.trim()) } : null; },
+    dlgTap: i => { const b = hquE('hqDlg').querySelectorAll('.hq-bs [data-a]')[i]; if (b) b.click(); return !!b; },
     pick: (x, y) => hquPickAt(x, y), pickTool: on => hquPick(on), pickTap: u => hquPickTap(u), pickOn: () => HQU.pick, mode: () => [HQ.mode, HQU.tab, HQU.story, HQU.hide, !!HQU.g],
     scr: (u, f) => { const o = hquObjOf(u), C = typeof HQ_CELL !== 'undefined' ? HQ_CELL : 20; if (!o) return null; const y = typeof hqBaseY === 'function' ? hqBaseY(o) : 0, it = hquIt(o.id) || { h: 1 }; return hquX('hqScreenOf', o.x * C, y + Math.min(2, it.h || 1) * C * (f === undefined ? .5 : f), o.z * C); } };

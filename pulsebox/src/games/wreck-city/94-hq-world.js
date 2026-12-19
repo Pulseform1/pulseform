@@ -156,7 +156,9 @@
     const k = id + '|' + lod + '|' + c; let T = HQW_TPL.get(k); if (T) return T;
     let g = null; try { g = hqModel(id, lod, c); } catch (e) { console.error('[HQW] model ' + id, e); }
     if (!g || !g.isObject3D) g = hqwCrate();
-    T = hqwRead(g, k, id); HQW_TPL.set(k, T); return T;
+    T = hqwRead(g, k, id); const it = hqwItem(id), fk = it && it.fort;
+    if (it && (it.anim || fk === 'def' || fk === 'heli' || fk === 'gate' || it.def || it.heli)) { T.live = true; T.al = fk === 'def' || fk === 'heli' || fk === 'gate' || !!it.def || !!it.heli; }
+    HQW_TPL.set(k, T); return T;
   }
   // one object's world matrix: centre of the footprint, its base height, r eighths of a turn
   function hqwObjM(o, m, sc) {
@@ -211,7 +213,7 @@
     const groups = new Map();   // template key|story -> { T, y, ms: [] }
     for (const o of C.objs) {
       if (HQW.pop.has(o.u)) continue; const it = hqwItemOr(o.id), T0 = hqwTpl(o.id, 0, o.c | 0);
-      if (lv === 0 ? T0.live : lv === 2 && hqwTiny(it)) continue;
+      if (T0.al || (lv === 0 ? T0.live : lv === 2 && hqwTiny(it))) continue;   // always-live pieces (gates, defences, helis) are never baked
       const T = lod ? hqwTpl(o.id, 1, o.c | 0) : T0, y = cl(o.y | 0, 0, 3), k = T.key + '|' + y;
       let e = groups.get(k); if (!e) groups.set(k, e = { T, y, ms: [] }); e.ms.push(hqwObjM(o, new THREE.Matrix4()));
     }
@@ -251,7 +253,7 @@
     }
     hqwLiveSync();
   }
-  function hqwRebake() { for (const C of HQW.ch.values()) { hqwChunkFree(C); C.sig = ''; } for (const [, L] of HQW.live) hqwLiveDrop(L); HQW.live.clear(); HQW.sver = -1; }
+  function hqwRebake() { HQW.postSig = ''; for (const C of HQW.ch.values()) { hqwChunkFree(C); C.sig = ''; } for (const [, L] of HQW.live) hqwLiveDrop(L); HQW.live.clear(); HQW.sver = -1; }
 
   /* ---------- live objects: doors, gates, garage doors, animated and aiming pieces (own Groups near the camera) ---------- */
   function hqwSeasonize(g) {
@@ -268,8 +270,9 @@
       if (L && L.sig !== sig) { hqwLiveDrop(L); L = null; }
       if (!L) {
         let g = null; try { g = hqModel(o.id, 0, o.c | 0); } catch (e) {} if (!g || !g.isObject3D) g = hqwCrate();
-        g.userData.id = g.userData.id || o.id; hqwSeasonize(g); const door = g.getObjectByName('door'), it = hqwItemOr(o.id);
-        L = { u: o.u, o, g, sig, ud: g.userData, door, d0: door ? { p: door.position.clone(), r: door.rotation.y } : null, dk: 0, open: 0, kind: it.anim === 'garage' || /garage/.test(o.id) ? 'slide' : 'swing', head: g.userData.head || null, ph: hqwHash(o.u, 3) * 9 };
+        g.userData.id = g.userData.id || o.id; hqwSeasonize(g); const door = g.getObjectByName('door'), door2 = g.getObjectByName('door2'), it = hqwItemOr(o.id);
+        L = { u: o.u, o, g, sig, ud: g.userData, door, door2, d0: door ? { p: door.position.clone(), r: door.rotation.y } : null, d2: door2 ? door2.rotation.y : 0, dk: 0, open: 0, kind: it.anim === 'garage' || /garage/.test(o.id) ? 'slide' : 'swing', head: g.userData.head || null, ph: hqwHash(o.u, 3) * 9,
+          fg: it.fort === 'gate', al: !!T.al, fly: false, auto: 8 + hqwHash(o.u, 5) * 30, autoT: 0 };
         HQW.live.set(o.u, L); HQW.liveG.add(g);
       }
       L.o = o; hqwObjM(o, L.g.matrix); L.g.matrix.decompose(L.g.position, L.g.quaternion, L.g.scale); L.ck = hqwCK(o);
@@ -303,7 +306,44 @@
         SH.push({ x, z, y: by + .6, sx: f.hw * 2.5 * HQC, sz: f.hd * 2.5 * HQC, a: f.a });
     }
     HQW.occ = occ; HQW.occN = n; HQW.chash = hash; HQW.poolsP = P; HQW.shP = SH; HQW.bulbP = XB; HQW.water = WS; HQW.nav = null; HQW.navC = new Map(); HQW.spots = null; HQW.dver++;
+    hqwPosts();
   }
+
+  /* ---------- wall posts: one post model at every wall/gate endpoint node, the tier the highest touching it ---------- */
+  // endpoints = centre +- half the length along the item's axis (r 0/4: x, r 2/6: z); nodes keyed on half cells
+  function hqwWallEnds(o, it, out) {
+    const a = (o.r | 0) * Math.PI / 4, hw = (it.w || 2) / 2, dx = Math.cos(a) * hw, dz = -Math.sin(a) * hw, x = +o.x || 0, z = +o.z || 0;
+    out[0] = x - dx; out[1] = z - dz; out[2] = x + dx; out[3] = z + dz; return out;
+  }
+  function hqwPostNodes(list, extra) {
+    const N = new Map(), e = [0, 0, 0, 0];
+    const add = (o, it) => { hqwWallEnds(o, it, e); const t = cl(it.tier | 0 || 1, 1, 5);
+      for (let k = 0; k < 4; k += 2) { const key = (Math.round(e[k] * 2) + 4096) * 8192 + Math.round(e[k + 1] * 2) + 4096; let q = N.get(key);
+        if (!q) N.set(key, q = { x: Math.round(e[k] * 2) / 2, z: Math.round(e[k + 1] * 2) / 2, t, r: o.r | 0, y: o.y | 0, n: 0 }); q.n++; if (t > q.t) { q.t = t; q.r = o.r | 0; } } };
+    for (const o of list) { const it = hqwItem(o.id); if (it && (it.fort === 'wall' || it.fort === 'gate')) add(o, it); }
+    if (extra) add(extra.o, extra.it);
+    return N;
+  }
+  // the post template of a tier: MODELS (fwpost1..5, 93d), or a plain scrap post until that is in
+  function hqwPostTpl(t) {
+    const k = 'post|' + t; let T = HQW_TPL.get(k); if (T) return T;
+    let g = null; try { if (typeof hqFortA === 'function') g = hqFortA('fwpost' + t, 0, 0); } catch (e) { g = null; }
+    if (!g || !g.isObject3D) { const b = new GB(), h = [28, 34, 40, 48, 58][t - 1], w = [5, 6, 7, 8, 9][t - 1]; b.box(-w, 0, -w, w, h, w, ['#6b5640', '#7b6a58', '#6f6a64', '#5d6168', '#4f545c'][t - 1]); b.box(-w - 1, h - 3, -w - 1, w + 1, h, w + 1, '#3a3d44');
+      g = new THREE.Group(); g.add(new THREE.Mesh(b.build(), HQW.postMat || (HQW.postMat = toon(0xffffff, { vertexColors: true })))); }
+    T = hqwRead(g, k, 'fwpost' + t); HQW_TPL.set(k, T); return T;
+  }
+  function hqwPosts() {
+    if (!HQW.sc) return; const N = hqwPostNodes(hqwPlaced()); let sig = ''; for (const q of N.values()) sig += q.x + ',' + q.z + ',' + q.t + ',' + q.y + ';';
+    if (sig === HQW.postSig && HQW.postG) return; HQW.postSig = sig; HQW.fnodes = N;
+    if (!HQW.postG) { HQW.postG = new THREE.Group(); HQW.postG.matrixAutoUpdate = false; HQW.sc.add(HQW.postG); }
+    for (const c of HQW.postG.children.slice()) hqwDispose(c);
+    const by = [[], [], [], [], []];
+    for (const q of N.values()) by[q.t - 1].push(hqwObjM({ x: q.x, z: q.z, y: q.y, r: q.r }, new THREE.Matrix4()));
+    for (let t = 1; t <= 5; t++) { const ms = by[t - 1]; if (!ms.length) continue; const T = hqwPostTpl(t);
+      for (const p of T.parts) { const mat = hqwPartMat(p, T.id); if (!mat) continue; const im = hqwIM(p.geo, mat, ms.map(m => new THREE.Matrix4().multiplyMatrices(m, p.mx)), p.ro); im.frustumCulled = false; HQW.postG.add(im); } }
+  }
+  // the wall posts (test helper and 96c): [{ x, z, t }] in cells
+  const hqWallPosts = () => HQW.fnodes ? [...HQW.fnodes.values()].map(q => ({ x: q.x, z: q.z, t: q.t, n: q.n })) : [];
   function hqwBulbs(XB, f, y, step, line) {
     const C = ['#ff3b3b', '#3fd06a', '#ffd23f', '#4da3ff', '#ff7ad1'], hw = f.hw * HQC, hd = f.hd * HQC;
     const edges = line ? [[-hw, 0, hw, 0]] : [[-hw, hd, hw, hd], [hw, hd, hw, -hd], [hw, -hd, -hw, -hd], [-hw, -hd, -hw, hd]];
@@ -378,7 +418,8 @@
   /* ---------- spots for residents, doors ---------- */
   const HQW_FN = { seat: 'seat', bed: 'bed', tv: 'tv', arcade: 'arcade', pool: 'pool', hoop: 'hoop', plant: 'plant', cook: 'cook', gym: 'gym', craft: 'work' };
   const HQW_FAC = { court: ['hoop'], pool: ['pool'], arcade: ['arcade'], gym: ['gym'], greenhouse: ['plant'], workshop: ['work'], garage: ['work'], restaurant: ['cook', 'table', 'seat'], theater: ['tv', 'seat'], park: ['seat'], home: ['bed'] };
-  const HQW_IDK = { bench_park: ['seat'], picnic: ['seat', 'table'], gardenbed: ['plant'], flowerbed: ['plant'], x_hottub: ['pool'], x_cinema: ['tv'], x_bar: ['table', 'cook'], x_lounger: ['seat'], s_tikibar: ['table'], x_cabana: ['seat'], gazebo: ['seat'], v_foodtruck: ['cook'] };
+  const HQW_IDK = { bench_park: ['seat'], picnic: ['seat', 'table'], gardenbed: ['plant'], flowerbed: ['plant'], x_hottub: ['pool'], x_cinema: ['tv'], x_bar: ['table', 'cook'], x_lounger: ['seat'], s_tikibar: ['table'], x_cabana: ['seat'], gazebo: ['seat'], v_foodtruck: ['cook'],
+    st_fire: ['seat'], lt_barrel: ['seat'], st_garden: ['plant'], st_workshop: ['work'], st_med: ['seat'], st_storage: ['work'], st_gen: ['work'], st_radio: ['work'] };
   function hqwKinds(it) {
     const k = new Set(HQW_IDK[it.id] || []); if (it.fn && HQW_FN[it.fn]) k.add(HQW_FN[it.fn]); if (it.fac && HQW_FAC[it.fac]) for (const q of HQW_FAC[it.fac]) k.add(q);
     if (/table|desk|counter|workbench/.test(it.id) && it.cat === 'furniture') k.add('table'); if (it.bp) k.add('door'); return k;
@@ -396,6 +437,9 @@
         const it = hqwItemOr(o.id), ks = hqwKinds(it); if (!ks.size) continue; const y = hqwBaseY(o), a = (o.r | 0) * Math.PI / 4;
         for (const k of ks) {
           if (k === 'door' || (it.bp && (it.st | 0) >= 1)) { const d = hqDoorOf(o.u, o); add(k, { x: d.x, z: d.z, y: 0, a: d.a + Math.PI, u: o.u }); continue; }
+          if (k === 'seat' && (o.id === 'st_fire' || o.id === 'lt_barrel')) { const n = o.id === 'st_fire' ? 4 : 2;   // round the fire, facing it
+            for (let i = 0; i < n; i++) { const an = (i + hqwHash(o.u, 7)) / n * Math.PI * 2, x = (+o.x + Math.sin(an) * 1.1) * HQC, z = (+o.z + Math.cos(an) * 1.1) * HQC; add(k, { x, z, y: 0, a: an + Math.PI, u: o.u, fire: 1 }); }
+            continue; }
           if (it.bp || k === 'seat' || k === 'bed' || k === 'pool') { const n = it.bp ? Math.min(6, Math.max(1, (it.w * it.d / 12) | 0)) : (k === 'seat' && it.w >= 2 ? Math.min(3, it.w | 0) : 1);
             for (let i = 0; i < n; i++) { const lx = n > 1 ? ((i + .5) / n - .5) * (it.w || 1) * .8 : 0, lz = it.bp ? (hqwHash(o.u, i) - .5) * (it.d || 1) * .5 : 0, [x, z] = hqwLocal(o, lx, lz); add(k, { x, z, y, a, u: o.u }); }
             continue; }
@@ -414,8 +458,9 @@
   const hqwGrassK = (x, z) => hqwNoise(x / 4 + 40, z / 4 - 13) * .65 + hqwNoise(x / 1.6, z / 1.6) * .35;   // 0 asphalt .. 1 grass (cells)
   function hqwGroundCol(x, z, out) {
     const sea = HQW.sea, g = hqwGrassK(x, z), dirt = hqwNoise(x / 3.5 - 7, z / 3.5 + 21);
-    const grass = { winter: '#9aa38a', spring: '#5fa548', summer: '#7f9e3a', fall: '#a08a3e' }[sea.b] || '#6a9a48';
-    out.set('#77736e'); if (dirt > .55) out.lerp(HQW_C[1].set('#8f7556'), cl((dirt - .55) * 4, 0, 1)); if (g > .52) out.lerp(HQW_C[1].set(grass), cl((g - .52) * 5, 0, 1));
+    // the wasteland: cracked grey asphalt, patches of packed brown dirt, dry dead grass (a little greener in spring)
+    const grass = { winter: '#9a9d88', spring: '#6e7d44', summer: '#7d7646', fall: '#8a7244' }[sea.b] || '#76744a';
+    out.set('#6e6a64'); if (dirt > .5) out.lerp(HQW_C[1].set('#866c50'), cl((dirt - .5) * 3.5, 0, 1)); if (g > .6) out.lerp(HQW_C[1].set(grass), cl((g - .6) * 4, 0, .85));
     out.multiplyScalar(.92 + hqwHash(x * 7 | 0, z * 7 | 0) * .12);
     if (sea.b === 'winter') out.lerp(HQW_C[1].set('#eef3f7'), .62 + hqwNoise(x / 4, z / 4) * .3);
     return out;
@@ -674,19 +719,35 @@
     const t = HQW.t, story = hqwStory(), near = (HQW.dt2 = (HQW.dt2 || 0) - dt) <= 0; if (near) HQW.dt2 = .2;
     const ppl = near && typeof hqLifePeople === 'function' ? hqwCall(hqLifePeople) || [] : null;
     for (const L of HQW.live.values()) {
-      const C = HQW.ch.get(L.ck), on = !!(C && C.vis && C.near) && (L.o.y | 0) <= story && !HQW.pop.has(L.u); L.g.visible = on; if (!on) continue;
+      const C = HQW.ch.get(L.ck), on = (L.fly || !!(C && C.vis && (C.near || L.al))) && (L.o.y | 0) <= story && !HQW.pop.has(L.u); L.g.visible = on;
+      if (L.fg) hqwGateAuto(L, dt);   // fortress gates also open on their own now and then (and the defence event holds them shut)
+      if (!on) continue;
       // doors, gates and garage doors open for the avatar and residents. 93b models: userData.open(k) and anim(t, { open });
       // 93c gates: userData.open = 0/1 and anim(t, g) eases it; anything else: the 'door' child swings or slides here
       const ud = L.ud;
       if (L.door || ud.door) {
-        if (ppl) { const p = L.g.position; let o = Math.hypot(hqAvatar.x - p.x, hqAvatar.z - p.z) < 46; for (let i = 0; !o && i < ppl.length; i++) { const q = ppl[i]; o = !q.inside && Math.hypot(q.x - p.x, q.z - p.z) < 42; } L.want = o ? 1 : 0; }
+        if (ppl) { const p = L.g.position; let o = Math.hypot(hqAvatar.x - p.x, hqAvatar.z - p.z) < 46; for (let i = 0; !o && i < ppl.length; i++) { const q = ppl[i]; o = !q.inside && Math.hypot(q.x - p.x, q.z - p.z) < 42; } L.near = o ? 1 : 0; }
+        L.want = L.fg ? hqwGateWant(L) : L.near || 0;
         L.g.open = L.want || 0; if (typeof ud.open !== 'function') ud.open = L.g.open;
-        if (!ud.anim && L.door) { L.open = lp(L.open, L.want || 0, Math.min(1, dt * 5)); const D = L.door, k = L.open;
-          if (L.kind === 'slide') { D.position.y = L.d0.p.y + k * (HQW_SH * .78); D.scale.y = 1 - k * .5; } else D.rotation.y = L.d0.r + k * 1.5; }
+        if ((!ud.anim || L.fg) && L.door) L.open = lp(L.open, L.want || 0, Math.min(1, dt * (L.fg ? 2.6 : 5)));
       }
       if (ud.anim) try { ud.anim(t, L.g); } catch (e) { console.error(e); ud.anim = null; }
+      // the world swings the leaves itself (after the model's anim, so it wins): 'door' and the second leaf 'door2' of a double gate
+      if (L.door && (!ud.anim || L.fg)) { const D = L.door, k = L.open, wb = L.wob ? Math.sin(t * 17 + L.ph) * .09 * L.wob : 0;
+        if (L.kind === 'slide') { D.position.y = L.d0.p.y + k * (HQW_SH * .78); D.scale.y = 1 - k * .5; } else { D.rotation.y = L.d0.r + k * 1.5 + wb; if (L.door2) L.door2.rotation.y = L.d2 - k * 1.5 - wb; } }
       if (ud.spin) for (const q of ud.spin) q.rotation.y += dt * 1.6;
     }
+  }
+
+  // a fortress gate: open for people near it, now and then on its own (someone heading out), held shut during a defence event
+  // unless breached (then it hangs open and wobbles: L.wob)
+  function hqwGateAuto(L, dt) {
+    if (L.autoT > 0) L.autoT -= dt; else if ((L.auto -= dt) <= 0) { L.auto = 18 + Math.random() * 40; L.autoT = 3 + Math.random() * 3; }
+  }
+  function hqwGateWant(L) {
+    const ev = typeof hqFortGate === 'function' ? hqFortGate(L.u) : -1;   // the defence event (96c): -1 none, 0 shut, else breached
+    if (ev >= 0) { L.wob = ev > 0 ? 1 : 0; return ev > 0 ? .55 : 0; }
+    L.wob = 0; return L.near || L.autoT > 0 ? 1 : 0;
   }
 
   /* ---------- the avatar, the intro gem caches, the prompt when you walk up to things ---------- */
@@ -878,7 +939,10 @@
     if (!HQW.sc) return null;
     if (!HQW.gm) HQW.gm = [0x4dff7a, 0xff4d4d].map(c => basic(c, { transparent: true, opacity: .5, depthWrite: false })).concat([0x4dff7a, 0xff4d4d].map(c => basic(c, { transparent: true, opacity: .32, depthWrite: false, side: THREE.DoubleSide })));
     const key = o.id + '|' + (o.c | 0);
-    if (!P || P.key !== key) { hqSetPreview(null); let g = null; try { g = hqModel(o.id, 0, o.c | 0); } catch (e) {} if (!g || !g.isObject3D) g = hqwCrate(); const base = hqwFootMesh(HQW.gm[2]); HQW.sc.add(g, base); P = HQW.prev = { g, base, key, ok: null }; }
+    if (!P || P.key !== key) { hqSetPreview(null); let g = null; try { g = hqModel(o.id, 0, o.c | 0); } catch (e) {} if (!g || !g.isObject3D) g = hqwCrate(); const base = hqwFootMesh(HQW.gm[2]); HQW.sc.add(g, base); P = HQW.prev = { g, base, key, ok: null };
+      // a wall or gate shows its two end posts in the ghost too
+      const it = hqwItem(o.id); if (it && (it.fort === 'wall' || it.fort === 'gate')) { const T = hqwPostTpl(cl(it.tier | 0 || 1, 1, 5));
+        for (const sx of [-1, 1]) for (const p of T.parts) { const m = new THREE.Mesh(p.geo, p.mat); p.mx.decompose(m.position, m.quaternion, m.scale); m.position.x += sx * (it.w || 2) / 2 * HQC; g.add(m); } } }
     const v = hqwValid(o, { ignore: o.u }), ok = v && v.ok ? 0 : 1;
     if (P.ok !== ok) { P.ok = ok; P.g.traverse(m => { if (m.isMesh) { m.material = HQW.gm[ok]; m.renderOrder = 6; } }); P.base.material = HQW.gm[2 + ok]; }
     const f = hqwFoot(o), y = hqwBaseY(o); hqwObjM(o, P.g.matrix); P.g.matrix.decompose(P.g.position, P.g.quaternion, P.g.scale); P.g.position.y += .8;
@@ -1021,6 +1085,7 @@
     const blob = (x, y, z, s) => { if (n >= HQW_MAXS) return; HQW_Q.identity(); M.compose(HQW_V[3].set(x, y + .7, z), HQW_Q, HQW_V[4].set(s, 1, s)); sh.setMatrixAt(n++, M); };
     if (av && av.g.visible) blob(A.x, A.y, A.z, 26);
     if (typeof hqLifePeople === 'function' && (HQW.lpT = (HQW.lpT || 0) + 1) % 2 === 0) HQW.lp = hqwCall(hqLifePeople) || []; for (const q of HQW.lp || []) if (!q.inside) blob(q.x, q.y || 0, q.z, 24);
+    if (typeof hqFortShadows === 'function') hqFortShadows(blob);
     sh.count = n; sh.instanceMatrix.needsUpdate = true;
     const mk = HQW.mk; if (HQW.mark && (HQW.mark.t -= dt) > 0 && HQW.path) { mk.visible = true; mk.position.set(HQW.mark.x, A.y + 1, HQW.mark.z); mk.scale.setScalar(1 + (.6 - HQW.mark.t)); mk.material.opacity = HQW.mark.t / .6; } else mk.visible = false;
   }
@@ -1057,6 +1122,7 @@
     if (HQW.show) { const S0 = HQW.show; HQW.show = null; hqwDispose(S0.strip); if (S0.done) hqwCall(S0.done); }
     hqSetPreview(null); hqHighlight(null); HQW.ptr.clear(); HQW.stick = null; HQW.pinch = null; hqwStickShow(); HQW.keys.clear(); hqwPrompt(null);
     for (const C of HQW.ch.values()) hqwChunkFree(C); HQW.ch.clear(); for (const L of HQW.live.values()) hqwLiveDrop(L); HQW.live.clear();
+    if (HQW.postG) for (const c of HQW.postG.children.slice()) hqwDispose(c); HQW.postSig = '';
     for (const [, p] of HQW.pop) HQW.sc.remove(p.g); HQW.pop.clear(); HQW.fx.length = 0;
     for (const k of ['debG', 'festG']) for (const c of HQW[k].children.slice()) hqwDispose(c);
     for (const c of HQW.caches || []) HQW.sc.remove(c.g); HQW.caches = []; HQW.cachePools = []; HQW.cacheK = null; HQW.debV = ''; HQW.festK = ''; HQW.poolV = '';
@@ -1064,6 +1130,7 @@
     if (X) X.atmos = null;   // the city sets its sky colours again
   }
   if (typeof hqOn === 'function') {
+    hqOn('upgrade', () => { HQW.ver++; });
     for (const ev of ['place', 'move', 'store', 'recolor']) hqOn(ev, o => { HQW.ver++; if (HQW.on && o && o.u !== undefined && (ev === 'place' || ev === 'move')) hqPlaceFx(o.u); if (ev === 'store' && HQW.hlU === (o && o.u)) hqHighlight(null); });
     hqOn('expand', () => { HQW.ver++; HQW.needLand = true; });
     hqOn('set', p => { if (p && ('time' in p)) HQW.lkey = ''; });
@@ -1078,5 +1145,6 @@
     tp: (x, z) => { hqAvatar.x = x * HQC; hqAvatar.z = z * HQC; HQW.path = null; hqwCamSnap(); }, walk: (x, z) => { const p = hqNav([hqAvatar.x, hqAvatar.z], [x * HQC, z * HQC]); HQW.path = p; return !!p; },
     items: () => HQ_ITEMS_NEW.map(i => ({ id: i.id, w: i.w, d: i.d, h: i.h, cat: i.cat, sub: i.sub, cls: i.cls, bp: i.bp, st: i.st })).concat(typeof HQ_FURN !== 'undefined' ? HQ_FURN.map(f => ({ id: f.id, w: f.w, d: f.d, h: f.h, cat: 'furniture', cls: f.at === 'wall' ? 'hang' : 'solid' })) : []),
     dbg: () => { const r = { im: 0, mg: 0, imInst: 0, np: {}, tpl: HQW_TPL.size }; for (const C of HQW.ch.values()) for (const B of C.b) if (B) B.g.traverse(o => { if (o.userData.im) { r.im++; r.imInst += o.count;  } else if (o.isMesh) r.mg++; }); return r; },
-    keys: k => { HQW.keys.clear(); for (const q of k || []) HQW.keys.add(q); }, snap: hqwCamSnap, av: () => Object.assign({}, hqAvatar), blocked: hqWorldBlocked
+    keys: k => { HQW.keys.clear(); for (const q of k || []) HQW.keys.add(q); }, snap: hqwCamSnap, av: () => Object.assign({}, hqAvatar), blocked: hqWorldBlocked, posts: hqWallPosts,
+    live: () => [...HQW.live.values()].map(L => ({ u: L.u, id: L.o.id, vis: L.g.visible, al: L.al, fly: L.fly, open: +(L.open || 0).toFixed(2), door: !!L.door, door2: !!L.door2 }))
   };

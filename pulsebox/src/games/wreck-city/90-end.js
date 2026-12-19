@@ -298,7 +298,7 @@ font:400 28px/1.15 'Lilita One','Arial Black',sans-serif}#wcTurn small{font:700 
     land: l => { const h = hqS(); h.land = Math.max(1, Math.min(HQ_LAND.length, l | 0)); HQK.ver++; hqSave(); hqEvent('expand', { l: h.land }); return h.land; },
     buy: (id, n) => hqBuy(id, n), place: o => hqPlace(o), valid: (o, opts) => hqValid(o, opts), store: u => hqStore(u), items: () => HQ_ITEMS.length, prestige: () => hqPrestige(),
     missions: f => hqMissions(f), intro: () => hqIntro(),
-    get api() { return { hqS, hqSave, hqOn, hqEvent, hqItem, hqItems, hqGems, hqGemAdd, hqGemSpend, hqPrice, hqSell, hqSellPrice, hqLocked, hqCanBuy, hqBuy, hqOwned, hqStored, hqPlacedN, hqLand, hqLandHalf, hqExpandInfo, hqExpand,
+    get api() { return { hqUpgrade, hqUpInfo, hqFortStage, hqDefReward, hqDefCool, hqDefWeek, hqFortItems, hqS, hqSave, hqOn, hqEvent, hqItem, hqItems, hqGems, hqGemAdd, hqGemSpend, hqPrice, hqSell, hqSellPrice, hqLocked, hqCanBuy, hqBuy, hqOwned, hqStored, hqPlacedN, hqLand, hqLandHalf, hqExpandInfo, hqExpand,
       hqFoot, hqValid, hqPlace, hqMove, hqStore, hqRecolor, hqObj, hqBaseY, hqSnap, hqPrestige, hqMissions, hqClaim, hqIntro, hqIntroCaches, hqIntroPick, hqIntroNext, hqResidents, hqResidentPool,
       hqCapacity, hqFacilities, hqSet, hqTownName, hqTitle, hqStats, hqTrack, hqSeason, hqOpen, hqClose, hqDriveOut, hqFix, hqEarn, hqRescue, hqGive, hqTrophies }; },
     city: { gem: d => GS && GS.hqc ? !!hqGemSpawn(d === undefined ? true : d) : null, surv: (id, d = 120) => { if (!GS || !GS.hqc) return null; const me = GS.pl.car || GS.pl; GS.hqc.sv = { s: HQ_RESBY[id] || HQ_RES[0], x: me.x + d, y: me.y, a: 0, ph: 0 }; return !!GS.hqc.sv; },
