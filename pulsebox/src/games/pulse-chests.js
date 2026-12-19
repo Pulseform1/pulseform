@@ -318,7 +318,7 @@ const GAME = {
   }
   // where a chest may come up
   function okSpot(x, y) {
-    if (Math.abs(x - SHRINE.x) < 215 && y > SHRINE.y - 40 && y < SHRINE.y + 48) return false;
+    if (Math.abs(x - SHRINE.x) < 225 && y > SHRINE.y - 40 && y < SHRINE.y + 78) return false;
     if (Math.abs(x - CASTLE.x) < 95 && y > CASTLE.y - 30 && y < CASTLE.y + 40) return false;
     if (Math.abs(x - BRELLA.x - 10) < 110 && y > BRELLA.y - 30 && y < BRELLA.y + 34) return false;
     return true;

@@ -79,7 +79,7 @@ export async function tokenApi(request, env, ctx) {
       const name = (await nameOf(env, who.uid)) || 'A Pulsebox player';
       const what = b.kind === 'update' ? 'UPDATE TICKET' : 'WISH TICKET';
       await env.BUGS.get(env.BUGS.idFromName('global')).fetch('https://bugs/add', { method: 'POST', body: JSON.stringify({
-        game: 'pulse-chests', text: `[${what} #${j.n}] ${name} won a ${KINDS[b.kind].name} in Pulse Chests and asks for:\n\n${text}`,
+        game: 'pulse-chests', text: `[${what} #${j.n}] ${name} won ${b.kind === 'update' ? 'an' : 'a'} ${KINDS[b.kind].name} in Pulse Chests and asks for:\n\n${text}`,
         steps: b.kind === 'update' ? 'Prize: one update to their favourite game.' : 'Prize: any one thing added to any Pulsebox game.',
         contact: name, info: JSON.stringify({ prize: b.kind, n: j.n, account: who.uid, email: who.email || '' }), who: 'ticket-' + who.uid.slice(0, 16),
       }) });
