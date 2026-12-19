@@ -12,7 +12,7 @@ import { createMaskMuseum, BACK } from "../../sets/maskmuseum.js";
 import { makeLowpoly as makeBlocky } from "./lowpoly.js";
 import { lowpolyLook } from "./lowlook.js";
 import { makeKit, W, H, TAU } from "../../sets/folkkit.js";
-import { V, clamp, lerp, ease, aim, hand, shake } from "../../sets/kit.js";
+import { V, clamp, lerp, ease, aim, hand, shake, glowTex } from "../../sets/kit.js";
 
 const sm = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const eo = (k) => 1 - Math.pow(1 - clamp(k), 3);
@@ -42,10 +42,17 @@ export async function makeShots(renderer, tl) {
   const crew = SPEC.map((s, i) => makeBlocky({ ...s, name: NAMES[i] })), [tam, kip, waf, moth] = crew;
   const guards = [0, 1, 2].map((i) => makeBlocky(GUARD(i)));
   const cast = [...crew, ...guards]; cast.forEach((c) => { G.scene.add(c.group); c.group.visible = false; });
-  // the guards' flashlights: a little torch in the right hand and a soft sight cone along the arm
-  guards.forEach((gd) => { const h = gd.arms[1].userData.hand; const fl = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.36, 0.16), new THREE.MeshLambertMaterial({ color: "#2a2a34", flatShading: true })); fl.position.set(0, -0.2, 0.12); h.add(fl);
-    const len = 6.5, cone = new THREE.Mesh(new THREE.ConeGeometry(1.7, len, 10, 1, true), new THREE.MeshBasicMaterial({ color: "#fff2a0", transparent: true, opacity: 0.17, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
-    cone.geometry.translate(0, -len / 2, 0); cone.position.set(0, -0.38, 0.12); cone.userData.noInk = true; h.add(cone); gd.cone = cone; });
+  // the guards' flashlights: a long chunky yellow torch with a big round silver head and a glowing lens, held low and
+  // angled at the floor (never pointed at anyone), with a soft beam cone from the lens. It runs along the hand's -y.
+  const torchY = new THREE.MeshLambertMaterial({ color: "#ffc93a", flatShading: true }), torchS = new THREE.MeshLambertMaterial({ color: "#d8dee8", flatShading: true }), torchGrip = new THREE.MeshLambertMaterial({ color: "#3a3f52", flatShading: true });
+  const lensM = new THREE.MeshBasicMaterial({ color: "#fff8c8", toneMapped: false });
+  guards.forEach((gd) => { const h = gd.arms[1].userData.hand; const fl = new THREE.Group(); fl.position.set(0, -0.02, 0.02); h.add(fl);
+    const cyl = (r0, r1, len, m, y) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, len, 8), m); c.position.y = y; c.castShadow = true; fl.add(c); return c; };
+    cyl(0.085, 0.085, 0.3, torchGrip, 0.02); cyl(0.09, 0.09, 0.34, torchY, -0.28); cyl(0.11, 0.17, 0.12, torchS, -0.5); cyl(0.175, 0.175, 0.08, torchS, -0.6);
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.15, 12), lensM); lens.rotation.x = Math.PI / 2; lens.position.y = -0.645; lens.userData.noInk = true; fl.add(lens);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex("255,240,170"), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); glow.scale.setScalar(0.9); glow.position.y = -0.7; fl.add(glow);
+    const len = 3.4, cone = new THREE.Mesh(new THREE.ConeGeometry(1.0, len, 14, 1, true), new THREE.MeshBasicMaterial({ color: "#fff2a0", transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+    cone.geometry.translate(0, -len / 2, 0); cone.position.set(0, -0.66, 0.02); cone.userData.noInk = true; h.add(cone); gd.cone = cone; gd.torch = fl; });
   // the jammer's wave: a flat blue ring on the floor
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 64), new THREE.MeshBasicMaterial({ color: "#3ec5ff", transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
   ring.rotation.x = -Math.PI / 2; ring.userData.noInk = true; ring.visible = false; G.scene.add(ring);
@@ -117,7 +124,8 @@ export async function makeShots(renderer, tl) {
   // ------------------------------------------------------------------ poses
   const P = (c, o) => c.pose({ expr: "smile", ...o });
   const sneak = (c, pos, face, t, o = {}) => P(c, { pos, face, t, walk: o.walk ?? 0, phase: t * 6, lean: 0.22, jump: -0.08, armL: [0.8, 0.2], armR: [0.8, 0.2], expr: "determined", ...o });
-  const guardPose = (gd, pos, face, t, o = {}) => P(gd, { pos, face, t, armR: [1.35, 0.05], armL: [0.15, 0.05], expr: "neutral", ...o });
+  // guards hold the torch low at chest height, angled down at the floor, sweeping slowly side to side
+  const guardPose = (gd, pos, face, t, o = {}) => P(gd, { pos, face, t, armR: [0.8, 0.12 + Math.sin(t * 1.7 + pos.x) * 0.22], armL: [0.15, 0.05], expr: "neutral", ...o });
   // the mask: home in the alcove, over someone's head, held in front, or on the floor
   const maskAt = (p, yaw = 0, s = 1, glow = 1) => { G.mask.visible = true; G.mask.position.copy(p); G.mask.rotation.set(0, yaw, 0); G.mask.scale.setScalar(s); G.mask.userData.glow.visible = glow > 0; G.mask.userData.glow.scale.setScalar(3.4 * glow); };
   const maskUp = (c, face) => { const a = c.handW(0), b = c.handW(1); maskAt(a.add(b).multiplyScalar(0.5).add(V(0, 0.75, 0)), face, 1.0, 0.6); };
@@ -191,7 +199,7 @@ export async function makeShots(renderer, tl) {
       guardPose(guards[0], gp, gface, lt, { walk: 0.6, phase: lt * 6, expr: "neutral" });
       guardPose(guards[1], V(-35, 0, 2.4), -0.3 + Math.sin(lt * 0.8) * 0.5, lt);
       if (lt < wg) { const k = ease(clamp(lt / wg)); G.focus(V(-6, 0, 0), 30);
-        aim(cam, V(lerp(-4, -3, k), lerp(30, 28, k), lerp(26, 23, k)), V(-5, 0, -1.5), 46);
+        aim(cam, V(lerp(-4, -3, k), lerp(34, 32, k), lerp(23, 20.5, k)), V(-5, 0, 0.6), 46);
         banner("NIGHT MUSEUM", "4 guards · 3 cameras · laser grids", lt - 0.1, H * 0.22, "#c77dff", wg - 0.05, 112, GF);
         return R0({ capY: H * 0.82 }); }
       if (lt < wc) { const l = lt - wg, k = ease(clamp(l / (wc - wg))); G.focus(gp, 10);
@@ -201,8 +209,10 @@ export async function makeShots(renderer, tl) {
         aim(cam, cp.clone().add(V(lerp(-4.6, -4.1, k), -1.2, 7.6)), cp.clone().add(V(0.6, -2.0, 0.6)), 44);
         label([W / 2, H * 0.56], "CAMERAS", l / 0.25, "#ffd23f", 110); return R0({ capY: H * 0.82 }); }
       { const l = lt - wl, k = ease(clamp(l / (D - wl))); G.focus(V(0, 0, 0), 12);
-        aim(cam, V(lerp(2.4, 2.0, k), 1.5, lerp(6.3, 5.8, k)), V(-1.5, 1.0, -1), 50);
-        label([W / 2, H * 0.3], "LASERS", l / 0.25, "#ff5a6e", 120); return R0({ capY: H * 0.82 }); }
+        // Tam creeps up the lane between two beams, crouched, eyeing the red lines
+        sneak(tam, V(-2.0, 0, lerp(-1.2, 0.9, k)), 0.15, lt, { walk: 1, lean: 0.35, jump: -0.18, expr: "worried", look: [-0.6, 0.1] });
+        aim(cam, V(-2.0, lerp(1.35, 1.25, k), lerp(6.5, 6.1, k)), V(-2.0, 1.55, -1.0), 50);
+        label([W / 2, H * 0.12], "LASERS", l / 0.25, "#ff5a6e", 120); return R0({ capY: H * 0.82 }); }
     },
     // 5-6. The vault only opens while two switches are held at once. / So they split up... and it unlocks.
     switch(lt, sh) {
@@ -295,7 +305,7 @@ export async function makeShots(renderer, tl) {
       P(kip, { pos: V(lerp(-8.4, -12.2, go), 0, lerp(2.0, 4.6, go)), face: -Math.PI / 2, t: lt, walk: go > 0 && go < 1 ? 1 : 0, expr: "grin" });
       G.puffP.size(2.8); if (sa > 0) smoke(gp.clone().add(V(1.0, 0, 0.2)), sa, 3.0, 80, 3); G.puffP.done();
       if (sa > -0.4 && sa < 0.05) { const u = clamp((sa + 0.25) / 0.3); G.puffP.add(V(lerp(-11.8, -15, u), 1.8 + Math.sin(u * Math.PI) * 1.2, lerp(1.6, 1.2, u))); G.puffP.done(); }
-      aim(cam, V(lerp(-12.2, -12.6, k), 4.6, lerp(19.0, 18.2, k)), V(-12.8, 1.3, 1.4), 46);
+      aim(cam, V(lerp(-13.2, -13.5, k), 2.0, lerp(11.8, 11.2, k)), V(-13.6, 1.55, 1.4), 54);
       status({ alarm: 55 - (sh.t0 - S0("alarm")) - lt, t: lt }); redPulse(lt, 0.4);
       mark(guards[0], sa > 0.4 ? "?" : "!", sa > 0.4 ? (sa - 0.4) / 0.3 : 1);
       gadgetChip(waf.headTop(), 2, (lt - th + 0.15) / 0.3, 0, -90);
@@ -307,8 +317,8 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)), wc = wordAt(sh, "s11", /^catches/i, 0.3), wf = wordAt(sh, "s11", /^floor/i, 0.85), wh = wordAt(sh, "s11", /^mask/i, 0.6);
       G.setCams(lt, true); G.focus(V(-34, 0, 1), 12); G.red.intensity = 160 * (0.5 + 0.5 * Math.sin(lt * 8));
       const stop = clamp(lt / (wc - 0.05)), wp = V(lerp(-28.5, -33.2, eo(stop)), 0, 0.8);
-      const gp = V(lerp(-38.5, -34.6, eo(clamp(lt / (wc + 0.1)))), 0, 0.7);
-      guardPose(guards[1], gp, Math.PI / 2, lt, { walk: lt < wc ? 1 : 0, expr: lt > wc ? "smug" : "angry", armL: lt > wc ? [1.5, 0.2] : [0.15, 0.05] });
+      const gp = V(lerp(-38.5, -34.3, eo(clamp(lt / (wc + 0.1)))), 0, 0.7);
+      guardPose(guards[1], gp, Math.PI / 2, lt, { walk: lt < wc ? 1 : 0, expr: lt > wc ? "smug" : "angry", armL: lt > wc ? [1.35 + 0.12 * Math.abs(Math.sin((lt - wc) * 9)), 0.32] : [0.15, 0.05], ...(lt > wc ? { armR: [0.45, 0.1] } : {}) });
       P(waf, { pos: wp, face: -Math.PI / 2 + (lt > wc ? 0.6 : 0.5), t: lt, run: lt < wc - 0.1, phase: lt * 11, armL: lt > wc ? [0.9, 0.5] : [0.4, 0.1], armR: lt > wc ? [0.9, 0.5] : sideArms.armR, expr: lt > wc ? "shock" : "grin", jump: lt > wc && lt < wc + 0.2 ? Math.sin((lt - wc) / 0.2 * Math.PI) * 0.25 : 0 });
       // the mask: in his hands, then out of them (line 515: what a caught crook carried drops on the floor)
       const fl = V(-32.2, 0.22, 2.1);
@@ -353,7 +363,7 @@ export async function makeShots(renderer, tl) {
       G.mask.visible = true; G.mask.rotation.set(-Math.PI / 2, 0.3, 0); G.mask.position.set(-31.6, 0.22, 2.3); G.mask.scale.setScalar(0.75);
       aim(cam, V(lerp(-31.2, -30.8, k), 5.0, lerp(15.6, 14.8, k)), V(-30.4, 1.2, 1.2), 46);
       status({ alarm: 55 - (sh.t0 - S0("alarm")) - lt, t: lt }); redPulse(lt, 0.3);
-      gadgetChip(moth.headTop(), 3, (lt - q + 0.2) / 0.3, 0, -90);
+      if (lt < land + 0.05) gadgetChip(moth.headTop(), 3, (lt - q + 0.2) / 0.3, 0, -90);
       if (lt > land) { rings(bz.clone().add(V(0, 0.4, 0)), lt - land, "#c77dff", 3, 240); mark(guards[1], "?", (lt - land - 0.1) / 0.3); mark(guards[2], "?", (lt - land - 0.2) / 0.3); }
       kit.sparkle(waf.headTop().add(V(0, 0.5, 0)), lt, 0.6, 80);
       return R0({ capY: H * 0.84 });

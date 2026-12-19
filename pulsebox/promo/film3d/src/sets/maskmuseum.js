@@ -87,7 +87,13 @@ export function createMaskMuseum() {
   { const pl = mesh(new THREE.BoxGeometry(90, 0.3, 40), tm("walk", 22, 10), -8, -0.45, 0, false); pl.userData.noInk = true; world.add(pl);
     const lawn = mesh(new THREE.BoxGeometry(400, 0.3, 400), std("#5cc84a"), -8, -0.62, 0, false); lawn.userData.noInk = true; world.add(lawn);
     // the outer walls' tops and the building's back block, so the dollhouse reads as one building
-    world.add(bx(66, WALLH + 0.6, 1.2, std("#2a2f48"), -8, 0, BACK - 3.4)); }
+    world.add(bx(66, WALLH + 0.6, 1.2, std("#2a2f48"), -8, 0, BACK - 3.4));
+    // a low-poly park behind the museum: trees, bushes and paths, so the lawn seen from above isn't flat green
+    const lA = std("#3fbf4a"), lB = std("#5ad35a"), lC = std("#2f9e3a"), tr = std("#8a5a32"), path = std("#e8dcc0"), rr = rng(41);
+    world.add(bx(70, 0.04, 2.2, path, -8, -0.47, BACK - 6.4)); for (const x of [-30, -8, 14]) world.add(bx(2.2, 0.04, 30, path, x, -0.47, BACK - 22));
+    for (let i = 0; i < 70; i++) { const x = -48 + rr() * 80, z = BACK - 8.5 - rr() * 40; if ([-30, -8, 14].some((px) => Math.abs(x - px) < 2.4)) continue; const s = 0.8 + rr() * 0.9, g = new THREE.Group(); g.position.set(x, -0.45, z); g.scale.setScalar(s);
+      if (rr() > 0.35) { g.add(mesh(new THREE.CylinderGeometry(0.22, 0.32, 2.0, 5), tr, 0, 1.0, 0)); g.add(mesh(new THREE.IcosahedronGeometry(1.5, 0), rr() > 0.5 ? lA : lC, 0, 2.9, 0)); g.add(mesh(new THREE.IcosahedronGeometry(1.0, 0), lB, 0.4, 3.9, 0.2)); }
+      else g.add(mesh(new THREE.IcosahedronGeometry(0.9, 0), rr() > 0.5 ? lC : lA, 0, 0.5, 0)); world.add(g); } }
   // side walls (with a doorway in the middle) at each room boundary
   const sideW = (x, mA, mB) => { const gap = 1.7, dd = FRONT - BACK;
     for (const [z0, z1] of [[BACK, -gap], [gap, FRONT - 2.2]]) { const len = z1 - z0; world.add(bx(0.6, WALLH, len, mA, x, 0, (z0 + z1) / 2)); world.add(bx(0.7, 0.35, len, wallTop, x, WALLH, (z0 + z1) / 2)); }
