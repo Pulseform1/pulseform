@@ -71,5 +71,8 @@
   }
   function openLobby() { netSetup(); MP.show(); }
   function netFrame(dt) { if (!online || !G) return; posT -= dt; if (posT > 0) return; posT = .08; flushTr(); const v = ME.veh, pm = { t: 'p', x: q2(ME.x), y: q2(ME.y), z: q2(ME.z), yw: q2(ME.yaw), v: v ? v.id : 0, s: v ? vehState(v) : undefined };
+    // a sharp turn or a sudden stop goes out at once (the room bundle waits otherwise), so others are not left guessing
+    { const L = netFrame.L, dx = pm.x - (L ? L[0] : pm.x), dz = pm.z - (L ? L[1] : pm.z), ox = L ? L[2] : 0, oz = L ? L[3] : 0, a = Math.hypot(dx, dz), b = Math.hypot(ox, oz);
+      if (L && b > .25 && (a < b * .3 || (a > .25 && (dx * ox + dz * oz) / (a * b) < .8))) pm.u = 1; netFrame.L = [pm.x, pm.z, dx, dz]; }
     // standing still sends nothing (a reminder every 3 s): the room server counts every message
     const pk = JSON.stringify(pm); if (pk === netFrame.k) { if (netFrame.r && performance.now() - netFrame.t < 3000) return; netFrame.r = 1; } else netFrame.r = 0; netFrame.k = pk; netFrame.t = performance.now(); MP.send(pm); }
