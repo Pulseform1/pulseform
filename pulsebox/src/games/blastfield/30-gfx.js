@@ -5,7 +5,8 @@
   const lowEnd = () => isTouch() || /CrOS/.test(navigator.userAgent) || (navigator.hardwareConcurrency || 4) <= 4 || (navigator.deviceMemory || 8) <= 4;
   /* ----- the texture sheet: sixteen 256 px tiles painted by code, one for each material, each tile repeats cleanly ----- */
   // which tile a material shows on its sides, its top and its underside
-  const TX = [26, 22, 23, 24, 25, 27, 28, 29], TS = [0, 1, 2, 16, 17, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 0].concat(TX, [36, 33, 34, 35, 38, 39, 32, 30]), TT = [0, 1, 2, 3, 4, 18, 19, 19, 8, 20, 10, 20, 12, 13, 14, 21, 0].concat(TX, [32, 33, 37, 35, 38, 29, 32, 30]), TB = [0, 1, 2, 0, 17, 18, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 0].concat(TX, [0, 33, 34, 35, 38, 29, 32, 30]);
+  // each material's texture tile (sides, top, bottom); the last entry is the runway paint
+  const TX = [26, 22, 23, 24, 25, 27, 28, 29], TS = [0, 1, 2, 16, 17, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 0].concat(TX, [36, 33, 34, 35, 38, 39, 32, 30, 31]), TT = [0, 1, 2, 3, 4, 18, 19, 19, 8, 20, 10, 20, 12, 13, 14, 21, 0].concat(TX, [32, 33, 37, 35, 38, 29, 32, 30, 31]), TB = [0, 1, 2, 0, 17, 18, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 0].concat(TX, [0, 33, 34, 35, 38, 29, 32, 30, 31]);
   function paintTiles() {
     // every tile is 32 x 32 flat squares, eight little cubes to a block (6 cm each), each cube lit on two edges and
     // shaded on the other two so it reads as a solid. Patterns are drawn cube by cube and wrap at the tile's edge.
@@ -63,6 +64,8 @@
     tiles[39] = draw(grid((set, get, mul) => { fill(set, (x, y) => { const r = y % 4; return dk(j(pk(['#6b4a2e', '#654428', '#72502f']), .03), r === 0 ? .66 : r === 1 ? 1.08 : r === 3 ? .86 : 1); }); for (let i = 0; i < 6; i++) { const x = ri(0, 31), y = ri(0, 7) * 4 + 1; mul(x, y, .65); mul(x + 1, y, .75); mul(x, y + 1, .75); } }));
     // scorched earth at the bottom of a crater: dark soil, grey ash and a few clods of the dirt underneath
     tiles[30] = draw(grid((set, get, mul) => { fill(set, () => j(pk(['#3d342c', '#362e27', '#433930', '#3a3029']), .05)); for (let i = 0; i < 46; i++) set(ri(0, 31), ri(0, 31), j(pk(['#5c5650', '#6a645d', '#4f4943']), .05)); for (let i = 0; i < 10; i++) { const x = ri(0, 31), y = ri(0, 31), c = j('#6e5640', .06); set(x, y, c); set(x + 1, y, dk(c, .85)); } walk(mul, 4, 10, .78); }));
+    // runway paint: off-white with a faint grain and a few scuffs
+    tiles[31] = draw(grid((set, get, mul) => { fill(set, () => j(pk(['#ecebe4', '#e6e5de', '#f1f0ea', '#e2e1da']), .025)); for (let i = 0; i < 14; i++) mul(ri(0, 31), ri(0, 31), .9); }));
     for (let i = 0; i < 40; i++) if (!tiles[i]) tiles[i] = tiles[7];
     const A = document.createElement('canvas'); A.width = 2048; A.height = 1280; const ag = A.getContext('2d'); ag.imageSmoothingEnabled = false;
     for (let i = 0; i < 40; i++) { const cx = (i % 8) * 256, cy = (i >> 3) * 256; ag.save(); ag.beginPath(); ag.rect(cx, cy, 256, 256); ag.clip(); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) ag.drawImage(tiles[i], cx + 16 + dx * 224, cy + 16 + dy * 224, 224, 224); ag.restore(); }
@@ -783,7 +786,7 @@
       const RX = z => z < -3 ? .8 * Math.pow(Math.max(0, (z + 5.6) / 2.6), .75) : z > 2.6 ? .8 - (z - 2.6) * .1 : .8, RY = z => RX(z) * .82;
       S.fill(-.85, .3, -5.6, .85, 1.9, 4.6, (x, y, z) => z < -5.0 ? 3 : y < 1.0 ? 2 : (Math.abs(x) < .06 && Math.floor((z + 6) / .8) % 3 === 0 ? 10 : 1), (x, y, z) => (x / RX(z)) ** 2 + ((y - 1.1) / RY(z)) ** 2 <= 1);
       S.ell(0, 1.55, -2.5, .46, .44, 1.4, (x, y, z) => Math.abs(z + 2.0) < .06 ? 3 : y > 1.86 ? 5 : 4, (x, y) => y > 1.45);
-      for (const sg of [-1, 1]) { S.box(sg * .6, .68, -1.7, sg * 1.06, 1.26, .8, 1); S.box(sg * .64, .74, -1.76, sg * 1.0, 1.2, -1.6, 3);
+      for (const sg of [-1, 1]) { S.fill(sg * .5, .62, -1.75, sg * 1.12, 1.32, .9, (x, y, z) => z < -1.6 ? 2 : 1, (x, y, z) => { const k = 1 - Math.max(0, z + .2) * .45; return ((x - sg * .83) / (.29 * k)) ** 2 + ((y - .97) / (.33 * k)) ** 2 <= 1; }); S.fill(sg * .5, .62, -1.8, sg * 1.12, 1.32, -1.45, (x, y, z) => z < -1.62 ? 0 : 3, (x, y, z) => ((x - sg * .83) / .2) ** 2 + ((y - .97) / .24) ** 2 <= 1);
         S.fill(sg * .55, 1.35, 2.3, sg * 1.5, 3.2, 4.5, (x, y) => y > 2.8 ? 6 : 1, (x, y, z) => { const cx = .72 + (y - 1.4) * .32; return Math.abs(Math.abs(x) - cx) < .07 && z > 2.6 + (y - 1.4) * .75 && z < 4.3 - (y - 1.4) * .1; });
         S.cyl('z', sg * .36, 1.05, .34, 4.1, 4.9, 9); S.cyl('z', sg * .36, 1.05, .2, 4.4, 5.0, 0);
         for (const mx of [2.6, 3.6]) { S.cyl('z', sg * mx, .86, .1, .2, 2.0, 7); S.cyl('z', sg * mx, .86, .1, -.2, .2, 8, .02); S.box(sg * mx - .02, .86, .4, sg * mx + .02, .98, .6, 3); }
@@ -855,7 +858,7 @@
       S.fill(-1.1, .3, -6.1, 1.1, 2.5, 6.1, (x, y, z) => y < .75 && z > -1.2 && z < 2.2 ? (Math.abs(x) < .05 ? 9 : 3) : y < .9 ? 2 : 1, (x, y, z) => (x / RX(z)) ** 2 + ((y - 1.4) / RX(z)) ** 2 <= 1);
       S.paint(-1.2, 1.75, -5.2, 1.2, 2.6, -4.0, (x, y, z) => Math.abs(x) < .05 ? 3 : 4);
       S.fill(-6.2, 1.3, -1.0, 6.2, 1.46, 1.8, (x) => Math.abs(x) > 5.6 ? 6 : 1, (x, y, z) => { const a = Math.abs(x); return a >= .9 && z > -.9 + a * .14 && z < 1.8 - a * .06; });
-      for (const ex of [2.1, 3.9]) for (const sg of [-1, 1]) { const x = sg * ex; S.cyl('z', x, .85, .34, -1.3, 1.0, 10); S.cyl('z', x, .85, .22, -1.36, -1.2, 3); S.cyl('z', x, .85, .2, .9, 1.1, 0); S.box(x - .06, 1.1, -.6, x + .06, 1.32, .6, 10); }
+      for (const ex of [2.1, 3.9]) for (const sg of [-1, 1]) { const x = sg * ex; S.box(x - .06, 1.15, -.6, x + .06, 1.32, .6, 10); }
       S.fill(-.08, 1.9, 3.6, .08, 3.7, 6.0, (x, y) => y > 3.3 ? 6 : 1, (x, y, z) => z > 3.9 + (y - 1.9) * .7);
       S.fill(-2.6, 2.0, 4.2, 2.6, 2.12, 5.9, 1, (x, y, z) => { const a = Math.abs(x); return a > .3 && z > 4.4 + a * .3; }); });
     // the cars: a hatchback, a pickup with an open bed, an armoured truck with a gun on the roof (front is -z)
@@ -948,13 +951,22 @@
   const CVP = [null, '#5d666f', '#3b4046', '#e9e3c9', '#8f2a22', '#6d767f', '#1d2731', '#ffe9a8!', '#80888f', '#c9a23a', '#2b3035'];
   const BBP = [null, '#66707a', '#9b7f57', '#2a2e33', '#8f2a22', '#7a848e', '#1d2731', '#ffe9a8!', '#4b535b', '#2b3035', '#86704f'];
   const SWP = [null, '#3a3e45', '#2b2f35', '#474c54', '#1a2026', '#ffe9a8!', '#30343a'];
+  /* an engine pod in fine cubes so it reads round: a rounded intake lip, a recessed fan with a spinner cone, a body
+     tapering toward the back, and a hollow exhaust with a tail cone. P: [body, lip, dark, metal] colours */
+  const ENGP = [null, '#c4cad1', '#e3e6ea', '#24272c', '#8c939b', '#5a6068', '#3a3f46'];
+  const engPod = (r, len, P) => voxModel(r / 11, -r * 1.12, -r * 1.12, -.05, r * 1.12, r * 1.12, len + .05, P, S => {
+    S.cyl('z', 0, 0, r, .12, len * .72, 1, r * .9); S.cyl('z', 0, 0, r * .9, len * .72, len - .02, 5, r * .66);
+    S.cyl('z', 0, 0, r * 1.06, 0, .2 * r, 2); S.cyl('z', 0, 0, r * .84, -.01, .5 * r, 0); S.cyl('z', 0, 0, r * .84, .5 * r, .62 * r, 3);
+    S.cyl('z', 0, 0, r * .05, .16 * r, .58 * r, 4, r * .3); S.cyl('z', 0, 0, r * .6, len - .3 * r, len + .01, 0); S.cyl('z', 0, 0, r * .62, len - .42 * r, len - .3 * r, 6);
+    S.cyl('z', 0, 0, r * .3, len - .42 * r, len - .05 * r, 4, r * .06); S.paint(-r * 1.1, -r * 1.1, len * .35, r * 1.1, r * 1.1, len * .4, 6); });
   const MK2 = {
+    engA: () => engPod(1.0, 4.4, ENGP), engB: () => engPod(.36, 2.5, [null, '#6f747e', '#9aa0a8', '#24272c', '#8c939b', '#4f535b', '#3a3d43']), engJ: () => engPod(.52, 2.45, [null, '#4d545c', '#8a929b', '#24272c', '#9aa3ad', '#3f454c', '#33373d']),
     // the stealth bomber: a flying wing, no tail, a saw-tooth trailing edge, the cockpit a bump at the front, engines buried in the top
     swing: () => voxModel(.12, -10.6, 0, -5.4, 10.6, 2.3, 4.8, SWP, S => {
       const le = x => -5.2 + Math.abs(x) * .74, tri = t => { const f = t - Math.floor(t); return f < .5 ? f * 2 : 2 - f * 2; }, te = x => Math.max(le(x) + .7, 4.4 - 1.7 * tri(Math.abs(x) / 3.4)), th = x => Math.max(.16, .62 - Math.abs(x) * .046) + Math.max(0, 1.2 - Math.abs(x) * .42);
       S.fill(-10.5, 0, -5.3, 10.5, 2.2, 4.7, (x, y, z) => y > .62 + th(x) * .5 - .14 ? 3 : y < .62 - th(x) * .4 + .1 ? 6 : 1, (x, y, z) => { if (z < le(x) || z > te(x)) return false; const c = (z - le(x)) / Math.max(.01, te(x) - le(x)), t = th(x) * Math.sin(Math.min(1, c * 1.15 + .08) * Math.PI) ** .6; return y >= .62 - t * .4 && y <= .62 + t * .6; });
       S.ell(0, 1.45, -3.2, .9, .4, 1.1, (x, y, z) => z < -3.5 ? 4 : 2, (x, y) => y > 1.3);
-      for (const sg of [-1, 1]) { S.box(sg * 2.2 - .6, 1.3, -.8, sg * 2.2 + .6, 1.55, .9, 2); S.box(sg * 2.2 - .45, 1.25, 1.0, sg * 2.2 + .45, 1.45, 1.8, 4); }
+      for (const sg of [-1, 1]) { const ex = sg * 2.2; S.ell(ex, 1.05, .1, .78, .5, 1.6, 2, (x, y) => y > 1.05); S.fill(ex - .5, 1.2, -1.55, ex + .5, 1.5, -1.1, (x, y, z) => z < -1.4 ? 0 : 4, (x, y, z) => ((x - ex) / .48) ** 2 + ((y - 1.18) / .3) ** 2 <= 1 && y > 1.18); S.paint(ex - .55, 1.0, 1.1, ex + .55, 1.6, 2.0, 4, (x, y, z) => Math.abs(x - ex) < .5 - (z - 1.1) * .15); }
       S.box(-10.4, .55, 2.3, -10.1, .7, 2.6, 5); S.box(10.1, .55, 2.3, 10.4, .7, 2.6, 5); }),
     // an aircraft carrier: 150 m, a raked bow, the flight deck overhanging the hull with its markings, a stepped island to starboard, flak on sponsons
     carrier: () => voxModel(1, -19, -4, -77, 19, 35, 77, CVP, S => {
@@ -1021,7 +1033,7 @@
       S.fill(-1.95, .7, -15.2, 1.95, 6.0, 15.2, (x, y, z) => { const yc = y - CY(z); if (z < -12.6 && yc > .2 && yc < .85 && Math.abs(x) < 1.3) return 3; if (Math.abs(yc - .6) < .14 && z > -11 && z < 8.6 && Math.floor((z + 20) / .5) % 2 === 0) return 3; if (Math.abs(yc + .05) < .13) return 4; if (Math.abs(yc + .3) < .1) return 5; return yc < -.8 ? 2 : 1; }, (x, y, z) => x * x + (y - CY(z)) ** 2 <= R(z) ** 2);
       S.fill(-14.1, 1.4, -3.2, 14.1, 3.2, 7.4, (x) => Math.abs(x) > 13.3 ? 4 : 10, (x, y, z) => { const a = Math.abs(x); if (a < 1.6 || a > 14) return false; const yb = 1.65 + a * .075, th = .46 - a * .018; return y >= yb && y <= yb + th && z >= -2.7 + (a - 1.6) * .62 && z <= 3.3 + (a - 1.6) * .3; });
       S.fill(-2.2, .9, -3.0, 2.2, 1.9, 4.0, 2, (x, y, z) => x * x / 4.8 + (y - 1.9) ** 2 / 1.0 <= 1);
-      for (const sg of [-1, 1]) { const ex = sg * 5.2; S.cyl('z', ex, 1.15, 1.0, -5.0, -1.5, 6); S.cyl('z', ex, 1.15, .78, -5.05, -4.8, 7); S.cyl('z', ex, 1.15, .55, -1.6, -.6, 6, .2); S.box(ex - .15, 1.7, -3.4, ex + .15, 2.3, .2, 10); S.paint(ex - 1.05, .1, -4.6, ex + 1.05, 2.2, -4.3, 4);
+      for (const sg of [-1, 1]) { const ex = sg * 5.2; S.box(ex - .15, 1.95, -3.4, ex + .15, 2.4, .2, 10);
         S.box(sg * 2.6 - .12, .1, 1.3, sg * 2.6 + .12, 1.9, 1.6, 7); S.cyl('x', .35, 1.45, .35, sg * 2.25, sg * 2.95, 7); }
       S.box(-.1, .1, -11.2, .1, 1.4, -11.0, 7); S.cyl('x', .25, -11.1, .25, -.25, .25, 7);
       S.fill(-.22, 4.0, 9.4, .22, 10.2, 15.25, (x, y, z) => y > 7.4 ? 4 : y > 6.9 ? 5 : 1, (x, y, z) => z >= 9.8 + (y - 4.2) * .78 && z <= Math.min(15.1, 14.0 + (y - 4.2) * .2));
@@ -1046,7 +1058,7 @@
       S.ell(0, 1.72, -3.7, .45, .5, 1.0, (x, y, z) => Math.abs(z + 3.7) < .06 ? 4 : y > 2.0 ? 5 : 4, (x, y) => y > 1.55);
       S.cyl('z', 0, .78, .14, -6.5, -5.6, 3);
       S.fill(-6.0, .85, -1.0, 6.0, 1.2, 1.7, (x) => Math.abs(x) > 5.6 ? 6 : 1, (x, y, z) => { const a = Math.abs(x); return a >= .7 && a <= 6.0 && z >= -.9 + a * .05 && z <= 1.6 - a * .05; });
-      for (const sg of [-1, 1]) { const ex = sg * 1.05; S.cyl('z', ex, 1.95, .5, 1.9, 4.2, 9); S.cyl('z', ex, 1.95, .36, 1.85, 2.0, 3); S.cyl('z', ex, 1.95, .3, 4.1, 4.3, 3); S.box(ex - .1, 1.4, 2.4, ex + .1, 1.6, 3.6, 1);
+      for (const sg of [-1, 1]) { const ex = sg * 1.05; S.box(ex - .1, 1.4, 2.4, ex + .1, 1.6, 3.6, 1);
         for (const px of [2.2, 3.4, 4.6]) { S.box(sg * px - .05, .6, -.2, sg * px + .05, .85, .6, 3); S.cyl('z', sg * px, .48, .13, -.6, 1.0, px > 4 ? 7 : 8); }
         S.box(sg * 2.5 - .07, 1.0, 4.7, sg * 2.5 + .07, 3.5, 6.1, (x, y) => y > 3.0 ? 6 : 1); S.box(sg * 1.0, .1, -.6, sg * 1.0 + .1, .85, -.4, 3); S.cyl('x', .22, -.5, .22, sg * .9, sg * 1.15, 3); }
       S.fill(-2.6, 1.25, 4.6, 2.6, 1.4, 6.1, 1, (x, y, z) => Math.abs(x) <= 2.55 && z >= 4.8); S.box(-.05, .1, -4.9, .05, .7, -4.7, 3); }),
@@ -1097,13 +1109,13 @@
       sheli: () => { const g = G3(), r = G3(), tr = G3(); part(g, VG.sheli); r.position.set(0, 2.7, .2); g.add(r); part(r, VG.rotor); tr.position.set(.12, 2.3, 5.0); g.add(tr); part(tr, VG.trotor); return { g, r, tr }; },
       hheli: () => { const g = G3(), r = G3(), r2 = G3(), tr = G3(); part(g, VG.hheli); r.position.set(0, 3.05, -2.5); g.add(r); part(r, VG.rotor); r2.position.set(0, 3.7, 4.1); g.add(r2); part(r2, VG.rotor); return { g, r, r2, tr }; },
       ijet: () => { const g = G3(), f = []; part(g, VG.ijet); const a = new THREE.Mesh(flameGeo, Mm.glow), o = new THREE.Mesh(flameGeo2, flameOut); a.scale.x = o.scale.x = 1.5; a.position.set(0, 1.05, 4.8); o.position.copy(a.position); g.add(a, o); f.push(a, o); return { g, f }; },
-      bjet: () => { const g = G3(), f = []; part(g, VG.bjet); for (const x of [-3.9, -2.1, 2.1, 3.9]) { const a = new THREE.Mesh(flameGeo, Mm.glow), o = new THREE.Mesh(flameGeo2, flameOut); a.position.set(x, .85, 1.1); o.position.copy(a.position); g.add(a, o); f.push(a, o); } return { g, f }; },
+      bjet: () => { const g = G3(), f = []; part(g, VG.bjet); for (const x of [-3.9, -2.1, 2.1, 3.9]) part(g, vg2('engB'), x, .85, -1.38); for (const x of [-3.9, -2.1, 2.1, 3.9]) { const a = new THREE.Mesh(flameGeo, Mm.glow), o = new THREE.Mesh(flameGeo2, flameOut); a.position.set(x, .85, 1.1); o.position.copy(a.position); g.add(a, o); f.push(a, o); } return { g, f }; },
       car: () => { const g = G3(); part(g, VG.car); return { g }; }, truck: () => { const g = G3(); part(g, VG.truck); return { g }; },
       atank: () => { const g = G3(), t = G3(), b = G3(); part(g, vg2('atHull')); t.position.set(0, 1.47, .55); g.add(t); part(t, vg2('atTur')); b.position.set(0, .72, -1.3); t.add(b); part(b, vg2('atGun')); return { g, t, b, bz: -1.3 }; },
       ftank: () => { const g = G3(), t = G3(), b = G3(); part(g, vg2('ftHull')); t.position.set(0, 1.37, .2); g.add(t); part(t, vg2('ftTur')); b.position.set(0, .55, -.9); t.add(b); part(b, vg2('ftGun')); return { g, t, b, bz: -.9 }; },
       rtank: () => { const g = G3(), t = G3(), b = G3(); part(g, vg2('rtHull')); t.position.set(0, 1.32, .3); g.add(t); part(t, vg2('rtTur')); b.position.set(0, .85, -.1); t.add(b); part(b, vg2('rtPod')); return { g, t, b, bz: -.1 }; },
-      airliner: () => { const g = G3(), f = []; part(g, vg2('airliner')); for (const sg of [-1, 1]) { const a = new THREE.Mesh(flameGeo, Mm.glow), o = new THREE.Mesh(flameGeo2, flameOut); a.scale.set(1.6, 1.6, 1); o.scale.set(1.6, 1.6, 1); a.position.set(sg * 5.2, 1.15, -.5); o.position.copy(a.position); g.add(a, o); f.push(a, o); } return { g, f }; },
-      ajet: () => { const g = G3(), f = []; part(g, vg2('ajet')); for (const sg of [-1, 1]) { const a = new THREE.Mesh(flameGeo, Mm.glow), o = new THREE.Mesh(flameGeo2, flameOut); a.position.set(sg * 1.05, 1.95, 4.35); o.position.copy(a.position); g.add(a, o); f.push(a, o); } return { g, f }; },
+      airliner: () => { const g = G3(), f = []; part(g, vg2('airliner')); for (const sg of [-1, 1]) part(g, vg2('engA'), sg * 5.2, 1.15, -5.05); for (const sg of [-1, 1]) { const a = new THREE.Mesh(flameGeo, Mm.glow), o = new THREE.Mesh(flameGeo2, flameOut); a.scale.set(1.6, 1.6, 1); o.scale.set(1.6, 1.6, 1); a.position.set(sg * 5.2, 1.15, -.5); o.position.copy(a.position); g.add(a, o); f.push(a, o); } return { g, f }; },
+      ajet: () => { const g = G3(), f = []; part(g, vg2('ajet')); for (const sg of [-1, 1]) part(g, vg2('engJ'), sg * 1.05, 1.95, 1.85); for (const sg of [-1, 1]) { const a = new THREE.Mesh(flameGeo, Mm.glow), o = new THREE.Mesh(flameGeo2, flameOut); a.position.set(sg * 1.05, 1.95, 4.35); o.position.copy(a.position); g.add(a, o); f.push(a, o); } return { g, f }; },
       prop: () => { const g = G3(), p = G3(); part(g, vg2('prop')); p.position.set(0, 1.3, -4.75); g.add(p); part(p, vg2('propB')); return { g, p }; },
       yacht: () => { const g = G3(); part(g, vg2('yacht')); return { g }; },
       battleship: () => { const g = G3(), bt = [], ft = [], fb = []; part(g, vg2('battleship')); for (const p of BBT) { const t = G3(); t.position.set(p[0], p[1], p[2]); g.add(t); part(t, vg2('bbTur')); bt.push(t); } mount(g, BBC, 'secT', ft, fb); mount(g, BBF, 'flakT', ft, fb); return { g, bt, ft, fb }; },
@@ -1168,10 +1180,13 @@
     for (const v of G.vehs) { let m = X.vm.get(v.id); if (!m) { m = X.mkV(v.vt); m.g.rotation.order = 'YXZ'; X.scene.add(m.g); X.vm.set(v.id, m); }
       if (v.dead) { if (!m.wreck) { m.wreck = 1; m.g.position.set(v.x, v.y, v.z); if (!X.wreckM) X.wreckM = new THREE.MeshLambertMaterial({ vertexColors: true, color: '#3b3632' }); if (!X.wreckA) X.wreckA = new THREE.MeshLambertMaterial({ vertexColors: true, color: '#8d847c' }); for (let k = 0; k < 4; k++) FX.vehCarve(v, v.x + rs(1.6), v.y + .6 + Math.random() * 1.4, v.z + rs(1.6), .7 + Math.random() * .5); const wm = v.k === 'jet' || v.k === 'heli' ? X.wreckA : X.wreckM; if (m.f) for (const fl of m.f) fl.visible = false; m.g.traverse(o => { if (o.isMesh && o.visible && (!m.f || !m.f.includes(o))) o.material = wm; });
           const top = m.t || (m.rOff ? null : m.r); if (top) { X.scene.attach(top); m.fly = { o: top, vx: rs(5), vy: 9 + Math.random() * 4, vz: rs(5), w: rs(5) }; } }
-        m.g.position.set(v.x, v.y, v.z); m.g.rotation.set(v.pitch, v.yaw, v.roll); if (v.dead > 14 && Math.random() < dt * (v.wk ? 40 : 14)) puff(Math.random() < .5 ? 2 : 5, v.x + rs(1.2), v.y + 1 + Math.random(), v.z + rs(1.2), rs(1), 2.5, rs(1), 1.4);
+        m.g.position.set(v.x, v.y, v.z); m.g.rotation.set(v.pitch, v.yaw, v.roll);
+        // a wreck burns out: thick smoke at first, flames for a while, then fading away (about 35 s), never forever
+        m.burn = (m.burn || 0) + dt; const fade = m.burn < 20 ? 1 : Math.max(0, 1 - (m.burn - 20) / 15);
+        if (m.burn < 8 && Math.random() < dt * (v.wk ? 40 : 14)) puff(Math.random() < .5 ? 2 : 5, v.x + rs(1.2), v.y + 1 + Math.random(), v.z + rs(1.2), rs(1), 2.5, rs(1), 1.4);
         // an aircraft wreck burns on long after: flames over the wreck and a column of black smoke
-        else if ((v.k === 'jet' || v.k === 'heli') && v.dead > 4 && !(v.wk && v.wk.gT < 0)) { const sc2 = Math.sqrt(vq(v, 'sc', 1)); if (Math.random() < dt * (LITE ? 10 : 22) * sc2) puff(2, v.x + rs(1.6 * sc2), v.y + .6 + Math.random(), v.z + rs(1.6 * sc2), rs(.5), 1.5 + Math.random(), rs(.5), 1 + Math.random() * .6); if (Math.random() < dt * (LITE ? 5 : 10)) puff(5, v.x + rs(1), v.y + 2, v.z + rs(1), rs(.6) + .6, 3 + Math.random() * 2, rs(.6), 1.8 + Math.random()); }
-        if (v.wk && (v.wk.gT < 0 || v.wk.q.length) && (v.k === 'jet' || v.k === 'heli')) airFire(v, m, dt, v.wk.gT < 0 ? 4 : 1);
+        else if ((v.k === 'jet' || v.k === 'heli') && fade > 0 && !(v.wk && v.wk.gT < 0)) { const sc2 = Math.sqrt(vq(v, 'sc', 1)) * fade; if (Math.random() < dt * (LITE ? 10 : 22) * sc2) puff(2, v.x + rs(1.6 * sc2), v.y + .6 + Math.random(), v.z + rs(1.6 * sc2), rs(.5), 1.5 + Math.random(), rs(.5), 1 + Math.random() * .6); if (Math.random() < dt * (LITE ? 5 : 10) * fade) puff(5, v.x + rs(1), v.y + 2, v.z + rs(1), rs(.6) + .6, 3 + Math.random() * 2, rs(.6), 1.8 + Math.random()); }
+        if (v.wk && (v.wk.gT < 0 || v.wk.q.length) && (v.k === 'jet' || v.k === 'heli') && Math.random() < fade) airFire(v, m, dt, v.wk.gT < 0 ? 4 : 1);
         const f = m.fly; if (f && f.vy !== null) { const o = f.o; o.position.x += f.vx * dt; o.position.y += f.vy * dt; o.position.z += f.vz * dt; f.vy -= 14 * dt; o.rotation.x += f.w * dt; o.rotation.z += f.w * .6 * dt; const gy = topAt(o.position.x, o.position.z, o.position.y + .3); if (o.position.y < gy && f.vy < 0 && gy - o.position.y < 1) { o.position.y = gy; f.vy = null; } else if (solidAt(o.position.x, o.position.y, o.position.z)) { f.vx *= -.3; f.vz *= -.3; o.position.x += f.vx * dt * 2; o.position.z += f.vz * dt * 2; } }
         continue; }
       if (m.wreck) { X.scene.remove(m.g); if (m.fly) X.scene.remove(m.fly.o); m.g.traverse(o => { if (o.isMesh && o.userData.own) o.geometry.dispose(); }); X.vm.delete(v.id); continue; }
