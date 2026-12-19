@@ -61,4 +61,6 @@
       onClose: () => { scr = 'menu'; panel = 'online'; } });
   }
   function openLobby() { netSetup(); MP.show(); }
-  function netFrame(dt) { if (!online || !G) return; posT -= dt; if (posT > 0) return; posT = .08; flushTr(); const v = ME.veh; MP.send({ t: 'p', x: q2(ME.x), y: q2(ME.y), z: q2(ME.z), yw: q2(ME.yaw), v: v ? v.id : 0, s: v ? vehState(v) : undefined }); }
+  function netFrame(dt) { if (!online || !G) return; posT -= dt; if (posT > 0) return; posT = .08; flushTr(); const v = ME.veh, pm = { t: 'p', x: q2(ME.x), y: q2(ME.y), z: q2(ME.z), yw: q2(ME.yaw), v: v ? v.id : 0, s: v ? vehState(v) : undefined };
+    // standing still sends nothing (a reminder every 3 s): the room server counts every message
+    const pk = JSON.stringify(pm); if (pk === netFrame.k && performance.now() - netFrame.t < 3000) return; netFrame.k = pk; netFrame.t = performance.now(); MP.send(pm); }
