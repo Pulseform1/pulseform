@@ -3,6 +3,8 @@
   const loadScript = u => new Promise((res, rej) => { const s = document.createElement('script'); s.src = u; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
   const isTouch = () => typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
   const lowEnd = () => isTouch() || /CrOS/.test(navigator.userAgent) || (navigator.hardwareConcurrency || 4) <= 4 || (navigator.deviceMemory || 8) <= 4;
+  // very weak machines (two cores, or 2 GB of memory) start on Low
+  const veryLow = () => (navigator.hardwareConcurrency || 4) <= 2 || (navigator.deviceMemory || 8) <= 2;
   /* ----- the texture sheet: sixteen 256 px tiles painted by code, one for each material, each tile repeats cleanly ----- */
   // which tile a material shows on its sides, its top and its underside
   // each material's texture tile (sides, top, bottom); the last entry is the runway paint
@@ -128,7 +130,7 @@
       X.pts = new THREE.Points(g, mat); X.pts.frustumCulled = false; X.pts.renderOrder = 5; scene.add(X.pts); }
     X.flash = new THREE.PointLight('#ffb060', 0, 60, 1.6); scene.add(X.flash);
     X.gBall = new THREE.SphereGeometry(1, 14, 10); X.glowTex = canvasTex(64, 64, g2 => { const gr = g2.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.3, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g2.fillStyle = gr; g2.fillRect(0, 0, 64, 64); }); X.gRing = new THREE.RingGeometry(.82, 1, 32); X.gCyl = new THREE.CylinderGeometry(1, 1, 1, 4, 1, true); X.gCyl.rotateX(Math.PI / 2);
-    buildModels(); initPost(); X.noShadow = qMode() === 'smooth'; X.noPost = qMode() !== 'full'; setQuality(); onResize(); addEventListener('resize', onResize);
+    buildModels(); initPost(); X.low = qMode() === 'low'; X.noShadow = qMode() === 'smooth' || X.low; X.noAO = X.low; X.noPost = qMode() !== 'full'; setQuality(); lowWater(); onResize(); addEventListener('resize', onResize);
   }
   function initPost() {
     const mk = (w, h) => { const t = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }); t.texture.generateMipmaps = false; return t; };
@@ -157,10 +159,13 @@
   }
   function onResize() { if (!X) return; X.renderer.setPixelRatio(X.pr); X.renderer.setSize(innerWidth, innerHeight, false); X.camera.aspect = innerWidth / innerHeight; X.camera.updateProjectionMatrix(); X.pts.material.uniforms.sc.value = innerHeight * X.pr * .9; }
   // the four settings: Smooth (no shadows), Balanced (shadows redrawn only when needed, no post effects), Full (everything), or Auto
-  const qMode = () => SV.lite === 1 ? 'smooth' : SV.lite === 2 ? 'balanced' : SV.lite === 0 ? 'full' : lowEnd() ? 'balanced' : 'full';
-  function applyQ() { const m = qMode(); LITE = m !== 'full'; X.noShadow = m === 'smooth'; X.noPost = m !== 'full'; X.noAO = false; setQuality(); for (const k of X.chunks.keys()) dirty.add(k); }
+  const qMode = () => SV.lite === 3 ? 'low' : SV.lite === 1 ? 'smooth' : SV.lite === 2 ? 'balanced' : SV.lite === 0 ? 'full' : X && X.autoLow ? 'low' : veryLow() ? 'low' : lowEnd() ? 'balanced' : 'full';
+  function applyQ() { const m = qMode(); LITE = m !== 'full'; X.low = m === 'low'; X.noShadow = m === 'smooth' || m === 'low'; X.noPost = m !== 'full'; X.noAO = m === 'low'; setQuality(); lowWater(); for (const k of X.chunks.keys()) dirty.add(k); }
+  /* Low: the sea is the biggest thing on screen, and shiny see-through water with a bump texture is costly to draw on
+     every pixel of it. On Low it is plain, solid textured water */
+  function lowWater() { if (!X || !X.sea) return; if (!X.seaHi) X.seaHi = X.sea.material; if (X.low) { if (!X.seaLo) X.seaLo = new THREE.MeshLambertMaterial({ map: X.seaHi.map, color: '#d6e6ee' }); X.sea.material = X.seaLo; } else X.sea.material = X.seaHi; }
   function setQuality() {
-    const dpr = window.devicePixelRatio || 1, m = qMode(); X.prMax = m === 'full' ? Math.min(1.5, dpr) : m === 'balanced' ? Math.min(1, dpr) : Math.min(1, dpr) * .8; X.prMin = Math.min(X.prMax, .55); X.pr = X.prMax; X.fogN = m === 'full' ? 90 : m === 'balanced' ? 55 : 45; X.fogF = m === 'full' ? 380 : m === 'balanced' ? 175 : 145; X.scene.fog.near = X.fogN; X.scene.fog.far = X.fogF * (X.env ? X.env.fogK : 1);
+    const dpr = window.devicePixelRatio || 1, m = qMode(); X.prMax = m === 'full' ? Math.min(1.5, dpr) : m === 'balanced' ? Math.min(1, dpr) : m === 'low' ? Math.min(1, dpr) * .62 : Math.min(1, dpr) * .8; X.prMin = Math.min(X.prMax, m === 'low' ? .4 : .55); X.pr = X.prMax; X.fogN = m === 'full' ? 90 : m === 'balanced' ? 55 : m === 'low' ? 32 : 45; X.fogF = m === 'full' ? 380 : m === 'balanced' ? 175 : m === 'low' ? 112 : 145; X.scene.fog.near = X.fogN; X.scene.fog.far = X.fogF * (X.env ? X.env.fogK : 1);
     const sh = !X.noShadow; X.renderer.shadowMap.enabled = sh; X.renderer.shadowMap.type = LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; X.renderer.shadowMap.autoUpdate = false; X.sun.castShadow = sh;
     const c = X.sun.shadow.camera, e = LITE ? 62 : 80; c.left = c.bottom = -e; c.right = c.top = e; c.near = 10; c.far = 420; c.updateProjectionMatrix(); const ms = LITE ? 1024 : 2048; if (X.sun.shadow.mapSize.x !== ms) { X.sun.shadow.mapSize.set(ms, ms); if (X.sun.shadow.map) { X.sun.shadow.map.dispose(); X.sun.shadow.map = null; } } X.sun.shadow.bias = -.0005; X.sun.shadow.normalBias = LITE ? .12 : .06; X.shT = 0; X.shKey = '';
     X.hemi.intensity = (LITE ? .62 : .58) * (X.env ? X.env.hk : 1); for (const m of X.mats) m.needsUpdate = true; onResize();
@@ -257,7 +262,7 @@
       if (performance.now() - t0 > ms) break; }
   }
   /* ----- debris and particles ----- */
-  function debris(x, y, z, vx, vy, vz, size, mat, life) { const i = X.dI; X.dI = (i + 1) % X.dN; const A = X.dA, o = i * 12; A[o] = x; A[o + 1] = y; A[o + 2] = z; A[o + 3] = vx; A[o + 4] = vy; A[o + 5] = vz; A[o + 6] = size; A[o + 7] = life || (LITE ? 6 : 10) + Math.random() * 6; A[o + 8] = Math.random() * 6; A[o + 9] = Math.random() * 6; A[o + 10] = (Math.random() - .5) * 14; A[o + 11] = 0; X.dC[i] = 1; X.dMat[i] = mat; const dc = X.dcolT || (X.dcolT = new THREE.Color()); dc.copy(X.dcol[mat] || X.dcol[7]).multiplyScalar(.82 + Math.random() * .3); X.deb.setColorAt(i, dc); X.dcolDirty = true; }
+  function debris(x, y, z, vx, vy, vz, size, mat, life) { if (X.low && (X.dc2 = (X.dc2 || 0) + 1) & 1) return; const i = X.dI; X.dI = (i + 1) % X.dN; const A = X.dA, o = i * 12; A[o] = x; A[o + 1] = y; A[o + 2] = z; A[o + 3] = vx; A[o + 4] = vy; A[o + 5] = vz; A[o + 6] = size; A[o + 7] = life || (LITE ? 6 : 10) + Math.random() * 6; A[o + 8] = Math.random() * 6; A[o + 9] = Math.random() * 6; A[o + 10] = (Math.random() - .5) * 14; A[o + 11] = 0; X.dC[i] = 1; X.dMat[i] = mat; const dc = X.dcolT || (X.dcolT = new THREE.Color()); dc.copy(X.dcol[mat] || X.dcol[7]).multiplyScalar(.82 + Math.random() * .3); X.deb.setColorAt(i, dc); X.dcolDirty = true; }
   function toRubble(i) { const A = X.dA, o = i * 12, j = X.rI, D = X.dummy, c = X.rcol || (X.rcol = new THREE.Color()); X.rI = (j + 1) % X.rN; D.position.set(A[o], A[o + 1] - A[o + 6] * .2, A[o + 2]); D.rotation.set(A[o + 8], A[o + 9], 0); D.scale.setScalar(A[o + 6]); D.updateMatrix(); X.rub.setMatrixAt(j, D.matrix);
     X.deb.getColorAt(i, c); X.rub.setColorAt(j, c); const R = X.rA; R[j * 5] = A[o]; R[j * 5 + 1] = A[o + 1]; R[j * 5 + 2] = A[o + 2]; R[j * 5 + 3] = A[o + 6]; R[j * 5 + 4] = X.dMat[i]; X.rU[j] = 1; X.rubD = 1; }
   function rubGone(j, fly, cx, cy, cz, f) { const R = X.rA; X.rU[j] = 0; X.rub.setMatrixAt(j, X.zm || (X.zm = new THREE.Matrix4().makeScale(0, 0, 0))); X.rubD = 1; if (!fly) return; const dx = R[j * 5] - cx, dz = R[j * 5 + 2] - cz, l = Math.hypot(dx, dz) || 1; debris(R[j * 5], R[j * 5 + 1] + .1, R[j * 5 + 2], dx / l * f + rs(1.5), 2 + Math.random() * f * .5, dz / l * f + rs(1.5), R[j * 5 + 3], R[j * 5 + 4]); }
@@ -281,7 +286,7 @@
   // kinds: 0 smoke, 1 dust, 2 fire, 3 spark, 4 spray (water), 5 dark smoke
   const PK = [[1, 1, 1, .85, 0, .1, .1, 6, -.5, 1.5], [.56, .55, .54, .5, 0, 1.1, 3.8, 2.8, 1.5, .6], [.74, .69, .6, .45, 0, .9, 3.2, 2, .4, 1.2], [1, .58, .18, .9, 1, .5, 2.2, .5, 2.2, 1], [1, .85, .4, 1, 1, .12, .1, .7, -9, .4], [.9, .96, 1, .6, 0, .4, 1.6, 1, -7, .5], [.17, .16, .16, .62, 0, 1.3, 4.6, 3.6, 2, .5], [.93, .93, .9, .42, 0, .7, 3.2, 2.4, 1.7, .6]];
   // (kind -1 is a snowflake: PK is shifted by one so it sits at index 0)
-  function puff(k, x, y, z, vx, vy, vz, sc) { const K2 = PK[k + 1], i = X.pI; X.pI = (i + 1) % X.pN; const D = X.pD, o = i * 10, s = sc || 1; X.pP[i * 3] = x; X.pP[i * 3 + 1] = y; X.pP[i * 3 + 2] = z; D[o] = vx; D[o + 1] = vy; D[o + 2] = vz; D[o + 3] = 0; D[o + 4] = K2[7] * (.7 + Math.random() * .6); D[o + 5] = K2[5] * s; D[o + 6] = K2[6] * s; D[o + 7] = K2[3]; D[o + 8] = K2[8]; D[o + 9] = K2[9];
+  function puff(k, x, y, z, vx, vy, vz, sc) { if (X.low && (X.pc = (X.pc || 0) + 1) & 1) return; const K2 = PK[k + 1], i = X.pI; X.pI = (i + 1) % X.pN; const D = X.pD, o = i * 10, s = sc || 1; X.pP[i * 3] = x; X.pP[i * 3 + 1] = y; X.pP[i * 3 + 2] = z; D[o] = vx; D[o + 1] = vy; D[o + 2] = vz; D[o + 3] = 0; D[o + 4] = K2[7] * (.7 + Math.random() * .6); D[o + 5] = K2[5] * s; D[o + 6] = K2[6] * s; D[o + 7] = K2[3]; D[o + 8] = K2[8]; D[o + 9] = K2[9];
     const sh = .85 + Math.random() * .3; X.pCol[i * 4] = K2[0] * sh; X.pCol[i * 4 + 1] = K2[1] * sh; X.pCol[i * 4 + 2] = K2[2] * sh; X.pS[i * 2 + 1] = K2[4]; }
   function stepParts(dt) { const D = X.pD, P = X.pP, C = X.pCol, S = X.pS;
     for (let i = 0; i < X.pN; i++) { const o = i * 10; if (D[o + 4] <= 0) continue; D[o + 3] += dt; const k = D[o + 3] / D[o + 4]; if (k >= 1) { D[o + 4] = 0; C[i * 4 + 3] = 0; S[i * 2] = 0; continue; }
@@ -1248,6 +1253,6 @@
     // a slow device drops to the smooth look by itself
     // the resolution follows the frame rate: fewer pixels the moment it slows, more again when there is time to spare
     if (dt > 0 && !X.loadN && playing) { X.drT = (X.drT || 0) - dt; if (X.drT <= 0) { X.drT = .6; const p0 = X.pr; if (X.fpsA < 47 && X.pr > X.prMin) X.pr = Math.max(X.prMin, X.pr - .1); else if (X.fpsA > 58 && X.pr < X.prMax) X.pr = Math.min(X.prMax, X.pr + .05); if (X.pr !== p0) onResize(); } }
-    if (dt > 0 && !X.loadN) { X.fpsA = lp(X.fpsA, 1 / dt, .03); const atMin = X.pr <= X.prMin + .01; if (playing && atMin && X.fpsA < 28 && !LITE && SV.lite !== 0) { X.slow += dt; if (X.slow > 5) { LITE = true; X.noPost = true; setQuality(); X.slow = 0; toast('Switched to Balanced graphics'); } } else if (playing && atMin && X.fpsA < 24 && LITE && !X.noShadow) { X.slow += dt; if (X.slow > 6) { X.noShadow = true; setQuality(); X.slow = 0; toast('Shadows off, for speed'); } } else if (playing && atMin && X.fpsA < 22 && LITE && !X.noAO) { X.slow += dt; if (X.slow > 6) { X.noAO = true; for (const k of X.chunks.keys()) dirty.add(k); X.slow = 0; toast('Lighter shading, for speed'); } } else X.slow = Math.max(0, X.slow - dt); }
+    if (dt > 0 && !X.loadN) { X.fpsA = lp(X.fpsA, 1 / dt, .03); const atMin = X.pr <= X.prMin + .01; if (playing && atMin && X.fpsA < 28 && !LITE && SV.lite !== 0) { X.slow += dt; if (X.slow > 5) { LITE = true; X.noPost = true; setQuality(); X.slow = 0; toast('Switched to Balanced graphics'); } } else if (playing && atMin && X.fpsA < 24 && LITE && !X.noShadow) { X.slow += dt; if (X.slow > 6) { X.noShadow = true; setQuality(); X.slow = 0; toast('Shadows off, for speed'); } } else if (playing && atMin && X.fpsA < 22 && LITE && !X.noAO) { X.slow += dt; if (X.slow > 6) { X.noAO = true; for (const k of X.chunks.keys()) dirty.add(k); X.slow = 0; toast('Lighter shading, for speed'); } } else if (playing && atMin && X.fpsA < 20 && X.noAO && !X.low && SV.lite === -1) { X.slow += dt; if (X.slow > 6) { X.autoLow = true; applyQ(); X.slow = 0; toast('Low graphics, for speed'); } } else X.slow = Math.max(0, X.slow - dt); }
     audioFrame(dt);
   }

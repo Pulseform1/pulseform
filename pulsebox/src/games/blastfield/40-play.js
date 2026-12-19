@@ -234,7 +234,7 @@
     if (sp) btn(g, 'SPAWN VEHICLE', 480, 410, 320, 50, () => openSpawn(true), { size: 18 });
     btn(g, 'RESUME', 480, 280, 320, 56, () => { paused = false; lockNow(); }); btn(g, 'GRAPHICS: ' + gfxName(), 480, 348, 320, 50, cycleGfx, { size: 16 }); btn(g, 'LEAVE', 480, sp ? 470 : 410, 320, 50, () => { if (G.stat.n > 0 && G.mode !== 'mission') { paused = false; endRound(false); } else toMenu(); }, { size: 18 });
     tx(g, online ? 'Room ' + MP.code : 'Click RESUME to take the mouse back', 640, sp ? 556 : 496, 14, '#9fb3c8', 'center', true); }
-  function cycleGfx() { SV.lite = SV.lite === -1 ? 2 : SV.lite === 2 ? 1 : SV.lite === 1 ? 0 : -1; saveNow(); if (X) applyQ(); }
+  function cycleGfx() { SV.lite = SV.lite === -1 ? 0 : SV.lite === 0 ? 2 : SV.lite === 2 ? 1 : SV.lite === 1 ? 3 : -1; saveNow(); if (X) { X.autoLow = false; applyQ(); } }
   const gfxName = () => (SV.lite === -1 ? 'AUTO · ' : '') + qMode().toUpperCase();
   function drawReport(g) {
     const V = K.view, S = G.stat, mi = G.mission != null ? MISSIONS[G.mission] : null; g.fillStyle = 'rgba(6,12,20,.6)'; g.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); box2(g, 360, 90, 560, 566, .93, 18);
