@@ -130,7 +130,9 @@ export class TokenVault {
         let r = us[i] / 4294967296;
         for (const k of Object.keys(KINDS)) {
           // (a local test run, signed in with a dev token on localhost only, may ask for easier odds to see a win)
-          const pk = left[k] > 0 ? 1 / (b.odds > 0 ? b.odds : ODDS[k]) : 0;
+          // once the first Pulse Token is found, the last one is twice as rare
+          const od = b.odds > 0 ? b.odds : ODDS[k] * (k === 'token' && left.token < KINDS.token.total ? 2 : 1);
+          const pk = left[k] > 0 ? 1 / od : 0;
           if (r < pk) {
             if (mine.has(k)) break;
             const n = KINDS[k].total - left[k] + 1;
