@@ -201,7 +201,7 @@ export async function makeShots(renderer, tl) {
         aim(cam, cp.clone().add(V(lerp(-4.6, -4.1, k), -1.2, 7.6)), cp.clone().add(V(0.6, -2.0, 0.6)), 44);
         label([W / 2, H * 0.56], "CAMERAS", l / 0.25, "#ffd23f", 110); return R0({ capY: H * 0.82 }); }
       { const l = lt - wl, k = ease(clamp(l / (D - wl))); G.focus(V(0, 0, 0), 12);
-        aim(cam, V(lerp(4.4, 3.8, k), 1.5, lerp(6.3, 5.8, k)), V(-1.5, 1.0, -1), 50);
+        aim(cam, V(lerp(2.4, 2.0, k), 1.5, lerp(6.3, 5.8, k)), V(-1.5, 1.0, -1), 50);
         label([W / 2, H * 0.3], "LASERS", l / 0.25, "#ff5a6e", 120); return R0({ capY: H * 0.82 }); }
     },
     // 5-6. The vault only opens while two switches are held at once. / So they split up... and it unlocks.
@@ -210,11 +210,11 @@ export async function makeShots(renderer, tl) {
       G.setDoor(0); G.setCams(lt); G.focus(V(-24, 0, 1), 14);
       const on = lt > up - 0.05, p1 = G.pads[0].p, p2 = G.pads[1].p; G.setPads(on, on);
       // Tam walks in from the right to switch 1, Kip from the left to switch 2 (two rooms, one wall between)
-      const a1 = path([V(-15.5, 0, 3.6), V(-18, 0, 2.6), p1.clone()], clamp(lt / (up - 0.1))), a2 = path([V(-32.5, 0, 3.6), V(-30, 0, 2.6), p2.clone()], clamp(lt / (up - 0.1)));
+      const a1 = path([V(-19.4, 0, 4.6), V(-19.8, 0, 3.0), p1.clone()], clamp(lt / (up - 0.1))), a2 = path([V(-28.6, 0, 4.6), V(-28.2, 0, 3.0), p2.clone()], clamp(lt / (up - 0.1)));
       const walking = lt < up - 0.1; const ex = lt > un ? "joy" : on ? "determined" : "smile";
       P(tam, { pos: a1, face: walking ? -Math.PI / 2 + 0.4 : 0, t: lt, walk: walking ? 1 : 0, expr: ex, ...(lt > un ? { armL: [2.7, 0.3], armR: [2.7, 0.3] } : {}) });
       P(kip, { pos: a2, face: walking ? Math.PI / 2 - 0.4 : 0, t: lt, walk: walking ? 1 : 0, expr: ex, ...(lt > un ? { armL: [2.7, 0.3], armR: [2.7, 0.3] } : {}) });
-      aim(cam, V(-24, lerp(10.6, 10.0, k), lerp(21.5, 20.5, k)), V(-24, 1.2, 0.6), 46);
+      aim(cam, V(-24, lerp(10.6, 10.0, k), lerp(21.5, 20.5, k)), V(-24, 2.3, 0.2), 46);
       status({ sub: lt > un ? "Vault unlocked: crack it (hold E)" : "Hold switches 1 and 2 at the same time" });
       label(p1.clone().add(V(0, 0.2, 0)), "SWITCH 1", lt < s5 ? lt / 0.3 : 0, "#ffffff", 64, 0, 110); label(p2.clone().add(V(0, 0.2, 0)), "SWITCH 2", lt < s5 ? lt / 0.3 : 0, "#ffffff", 64, 0, 110);
       if (on && lt < un) { const hk = clamp((lt - up + 0.05) / (un - up)); ringUI(tam.headTop().add(V(0, 0.6, 0)), hk, "#5cf28a", 50); ringUI(kip.headTop().add(V(0, 0.6, 0)), hk, "#5cf28a", 50); }
@@ -364,8 +364,8 @@ export async function makeShots(renderer, tl) {
       G.setCams(lt, true); G.focus(V(-32, 0, 1), 10); G.red.intensity = 140 * (0.5 + 0.5 * Math.sin(lt * 8));
       const free = lt > done;
       P(waf, { pos: V(-33.2, 0, 0.8), face: 0.45, t: lt, ...(free ? { armL: [2.7, 0.4], armR: [2.7, 0.4], jump: Math.abs(Math.sin((lt - done) * 7)) * 0.3 } : { armL: [0.9, 0.5], armR: [0.9, 0.5] }), expr: free ? "joy" : "wow" });
-      const grab = lt > wg, mp = grab ? V(-32.2, 0, 1.3).lerp(V(-31.7, 0, 1.7), eo((lt - wg) / 0.3)) : V(-33.0, 0, -0.4);
-      P(moth, { pos: mp, face: grab ? 0.3 : 0.25, t: lt, ...(grab ? { armL: [0.3, 0.1], ...sideArms } : { armL: [1.3, -0.2], armR: [1.3, -0.2] }), lean: grab ? 0 : 0.15, expr: grab ? "smug" : "determined" });
+      const grab = lt > wg, mp = grab ? V(-32.2, 0, 1.3).lerp(V(-31.7, 0, 1.7), eo((lt - wg) / 0.3)) : V(-32.0, 0, -0.1);
+      P(moth, { pos: mp, face: grab ? 0.3 : -0.85, t: lt, ...(grab ? { armL: [0.3, 0.1], ...sideArms } : { armL: [1.3, -0.2], armR: [1.3, -0.2] }), lean: grab ? 0 : 0.15, expr: grab ? "smug" : "determined" });
       if (grab) maskSide(moth, 0.3, 0.65); else { G.mask.visible = true; G.mask.rotation.set(-Math.PI / 2, 0.3, 0); G.mask.position.set(-32.2, 0.22, 2.1); G.mask.scale.setScalar(0.75); G.mask.userData.glow.visible = true; G.mask.userData.glow.scale.setScalar(2); }
       aim(cam, V(lerp(-31.2, -31.5, k), lerp(2.7, 2.6, k), lerp(12.8, 12.2, k)), V(-32.5, 1.7, 1.4), 32);
       status({ alarm: 55 - (sh.t0 - S0("alarm")) - lt, t: lt }); redPulse(lt, 0.25);
@@ -385,7 +385,7 @@ export async function makeShots(renderer, tl) {
         if (inside) { c.group.visible = false; return; }
         const f = yawTo(p, rear); P(c, { pos: p, face: f, t: lt, run: true, phase: lt * 11 + i, expr: i === 3 ? "laugh" : "grin", ...(c === moth ? sideArms : {}) }); if (c === moth) maskSide(moth, f); });
       if (!moth.group.visible) G.mask.visible = false;
-      const cx = -100.8 + Math.max(0, vx - vx0); aim(cam, V(cx, 3.6, 21), V(cx, 2.0, 4.6), 46);
+      const cx = -100.0 + Math.max(0, vx - vx0); aim(cam, V(cx, 3.6, 21), V(cx, 2.0, 4.6), 46);
       status({ alarm: 55 - (sh.t0 - S0("alarm")) - lt, t: lt });
       if (drive > 0) { G.puffP.size(1.6); for (let i = 0; i < 14; i++) { const a = (drive * 2 + i / 14) % 1; G.puffP.add(V(vx - 3.9 - a * 3, 0.3 + a * 0.8, 4.6 + (hsh(i) - 0.5) * 2)); } G.puffP.done(); }
       if (lt > wg) label([W / 2, H * 0.37], "GETAWAY!", (lt - wg) / 0.3, "#5cf28a", 130);

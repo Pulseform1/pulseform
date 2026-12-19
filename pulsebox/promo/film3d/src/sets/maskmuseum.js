@@ -234,7 +234,7 @@ export function createMaskMuseum() {
     van.add(bx(7.2, 3.0, 3.2, body, 0, 0.6, 0)); van.add(bx(2.0, 2.0, 3.2, body, 4.4, 0.6, 0)); van.add(bx(0.1, 1.0, 2.8, glassM, 5.42, 1.8, 0)); van.add(bx(1.5, 0.9, 0.1, glassM, 4.4, 1.9, 1.62));
     van.add(bx(9.3, 0.4, 3.26, stripe, 1.05, 1.6, 0)); van.add(bx(0.5, 0.3, 3.0, std("#c8c2b4"), 5.6, 0.7, 0)); van.add(bx(0.3, 0.3, 0.3, new THREE.MeshBasicMaterial({ color: "#fff2b0", toneMapped: false }), 5.5, 1.3, 1.2));
     for (const [x, z] of [[-2.4, 1.6], [2.0, 1.6], [4.4, 1.6], [-2.4, -1.6], [2.0, -1.6], [4.4, -1.6]]) { if (x === 2.0) continue; const w = mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.5, 8), tyre, x, 0.62, z); w.rotation.x = Math.PI / 2; van.add(w); van.add(mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.52, 6), std("#c8ccd8"), x, 0.62, z).rotateX(Math.PI / 2)); }
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.8), signMat("PLUMBING", "#ece6d8", "#2a3048", 1024, 228, 150, "Bungee, sans-serif", "#ffffff", 0.1)); sign.position.set(-1.0, 2.65, 1.62); sign.userData.noInk = true; van.add(sign);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.71), signMat("PLUMBING", "#ece6d8", "#2a3048", 1024, 228, 150, "Bungee, sans-serif", "#ffffff", 0.1)); sign.position.set(-0.5, 2.65, 1.62); sign.userData.noInk = true; van.add(sign);
     // the back doors (they swing open for the getaway)
     const dl = new THREE.Group(), dr = new THREE.Group(); dl.position.set(-3.62, 0.6, 1.6); dr.position.set(-3.62, 0.6, -1.6); van.add(dl, dr);
     dl.add(bx(0.12, 2.9, 1.58, body, 0, 0, -0.79)); dr.add(bx(0.12, 2.9, 1.58, body, 0, 0, 0.79)); dl.add(bx(0.14, 0.8, 1.0, glassM, 0, 1.6, -0.79)); dr.add(bx(0.14, 0.8, 1.0, glassM, 0, 1.6, 0.79));
