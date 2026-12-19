@@ -2,7 +2,7 @@
     id: 'pulse-chests',
     title: 'Pulse Chests',
     category: 'Idle',
-    kind: 'Idle · Open chests on a beach, fill your collection, hunt the world prizes',
+    kind: 'Idle · Dig, fish and spin for chests, hunt the world prizes',
     tags: ['Loot', 'Collecting', 'Minigames', 'Daily goals', 'Beach'],
     badge: 'NEW',
     file: 'games/pulse-chests.html',
@@ -10,13 +10,13 @@
     video: 'media/pulse-chests-trailer.mp4',
     shots: ['media/pulse-chests-shot1.jpg', 'media/pulse-chests-shot2.jpg'],
     aspect: 16 / 9,
-    pitch: 'Chests burst out of the sand. Some prizes exist only 2 or 5 times in the world.',
+    pitch: 'Dig, fish and spin for chests. Some prizes exist only 2 or 5 times in the world.',
     blurb: 'You stand on a sunny beach and chests burst up out of the sand, near and far. Click one before it burrows back down and see what you got: an Old Boot most of the time, a Ringed Planet almost never. Every prize sells for coins, and coins buy quicker shovels, more chests at once and luckier chests. And hidden in those chests are the world prizes, limited for good: 2 Pulse Tokens (your name on a pedestal on the home page, forever), 5 Update Tickets (one update to your favourite game) and 5 Wish Tickets (any one thing added to any game).',
     how: [
-      'Click or tap a chest before it burrows back into the sand. Rarer chests (Iron, Gold, Crystal, Prism) roll more than once and keep the best prize.',
-      'Gold, Crystal and Prism chests have a LOCK PICK: click when the arrow is in the glow for extra rolls. Click an X in the sand to dig up a Gold chest or better.',
-      'Every 25 chests fills CHEST RUSH (R): 20 seconds of chests everywhere, all paying double. Keep a streak going and grab chests fast for bonus coins.',
-      'Daily GOALS and BEACH LEVELS pay coins. Spend them in the SHOP: quicker chests, up to three at once, luckier chests, better prices.',
-      'Your PULSE ROLL tries for the world prizes: 2 Pulse Tokens, 5 Update Tickets, 5 Wish Tickets. Everyone gets the same roll every 45 seconds. Once found, gone forever.'
+      'Three spots: the BEACH (click chests as they burst out of the sand), the PIER (cast, hook and reel chests up) and the CHEST ROLLER (spin a reel of chests).',
+      'Gold, Crystal and Prism chests have a LOCK PICK: click when the arrow is in the glow for extra rolls. Click X marks in the sand for a Gold chest or better.',
+      'Every 25 chests fills CHEST RUSH (R): 20 seconds of chests everywhere, all paying double. Streaks and quick grabs pay bonus coins.',
+      'Daily GOALS and BEACH LEVELS pay coins. The SHOP has boosts, beach upgrades, five fishing rods and roller upgrades.',
+      'Signed in, every chest you open has a chance at a world prize: 2 Pulse Tokens, 5 Update Tickets, 5 Wish Tickets. Once found, gone forever.'
     ]
   },

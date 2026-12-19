@@ -4,16 +4,19 @@
 //   Update Ticket   5 ever: one update to the winner's favourite game                    (one in TICKET_ODDS)
 //   Wish Ticket     5 ever: any one thing the winner wants added to any Pulsebox game   (one in TICKET_ODDS)
 //
-// The chest game (Pulse Chests) rolls every normal prize on the player's own device. A world-prize roll happens here,
-// at most once every GAP ms per signed-in account (and DAY_MAX a day), whatever the player has bought, so the shop never
-// buys better odds. One of each kind per account. When a kind runs out it is gone forever; the others carry on.
+// The chest game (Pulse Chests) rolls every normal prize on the player's own device. Every chest also gets a world-prize
+// roll, done here so nobody can fake a win. To keep server use tiny the game sends its chests in batches (one request
+// every GAP ms at most, with how many chests were opened since the last one). No account can claim chests faster than
+// one every RATE ms (a bucket that holds BANK): a cheat that claims more just gets rolled at that rate, the same as a very
+// fast honest player, so the shop and speed never buy better odds per chest. One of each kind per account. When a kind
+// runs out it is gone forever; the others carry on.
 // A ticket winner writes what they want (POST /api/token/note): it is filed as a report in the Bugs list, so the owner
 // sees it on the admin page (bugs.html) with the winner's name, next to every other report.
 //
 //   GET  /api/token        -> { left, total, owners: [{ n, name, at }],                   (the tokens; the hub's pedestals)
 //                               tickets: { update: { left, total, owners }, wish: { ... } } }   cached at the edge 60 s
-//   POST /api/token/roll   (Authorization: Bearer <Firebase ID token>)
-//                          -> { won: null | 'token' | 'update' | 'wish', n?, left: { token, update, wish }, wait }
+//   POST /api/token/roll?n=CHESTS   (Authorization: Bearer <Firebase ID token>)
+//                          -> { won: null | 'token' | 'update' | 'wish', n?, rolled, left: { token, update, wish }, wait }
 //   POST /api/token/note   (Authorization) <- { kind: 'update' | 'wish', text } -> { ok }   (the winner's request)
 //
 // One Durable Object (TokenVault, name 'world') holds every claim and each account's last roll.
@@ -25,9 +28,9 @@ export const KINDS = {
   update: { total: 5, name: 'Update Ticket' },
   wish: { total: 5, name: 'Wish Ticket' },
 };
-// With a roll at most every 45 s, one player rolling all day long needs about a year for a token on average and about
-// five months for a ticket; a few hundred players together find tickets in days and tokens in weeks.
-export const TOKEN_ODDS = 250000, TICKET_ODDS = 100000, GAP = 45000, DAY_MAX = 800;
+// Odds per chest. A busy player opens about 1,000 chests an hour: about a 1 in 5,000 chance of a token and 1 in 2,000 of
+// each ticket per hour. Rare, but with many players they do get found.
+export const TOKEN_ODDS = 5000000, TICKET_ODDS = 2000000, GAP = 12000, RATE = 1200, BANK = 60, DAY_MAX = 25000;
 const ODDS = { token: TOKEN_ODDS, update: TICKET_ODDS, wish: TICKET_ODDS };
 
 const json = (body, status = 200, cache = 'no-store') => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': cache, 'x-content-type-options': 'nosniff' } });
@@ -61,8 +64,8 @@ export async function tokenApi(request, env, ctx) {
   const who = await caller(request, env, verifyClaims);
   if (!who || !who.uid) return json({ error: 'sign in' }, 401);
   if (url.pathname === '/api/token/roll') {
-    const odds = who.dev ? +(url.searchParams.get('odds') || 0) : 0;
-    const r = await stub.fetch('https://t/roll', { method: 'POST', body: JSON.stringify({ uid: who.uid, odds }) });
+    const odds = who.dev ? +(url.searchParams.get('odds') || 0) : 0, n = Math.max(1, Math.min(BANK, Math.floor(+url.searchParams.get('n') || 1)));
+    const r = await stub.fetch('https://t/roll', { method: 'POST', body: JSON.stringify({ uid: who.uid, odds, n }) });
     const out = await r.json();
     if (out.won && cache) try { await cache.delete(key); } catch (e) {}
     return json(out, r.status);
@@ -94,6 +97,8 @@ export class TokenVault {
     this.sql = state.storage.sql;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS claims (kind TEXT NOT NULL, n INTEGER NOT NULL, uid TEXT NOT NULL, at INTEGER NOT NULL, note TEXT, PRIMARY KEY (kind, n));
       CREATE TABLE IF NOT EXISTS rolls (uid TEXT PRIMARY KEY, last INTEGER NOT NULL, day TEXT NOT NULL, count INTEGER NOT NULL, total INTEGER NOT NULL);`);
+    // (added with batched rolls: how many chests this account may still claim right now)
+    try { this.sql.exec('ALTER TABLE rolls ADD COLUMN bank REAL NOT NULL DEFAULT 30'); } catch (e) {}
   }
   claims() { return this.sql.exec('SELECT kind, n, uid, at FROM claims ORDER BY kind, n').toArray(); }
   lefts(cl) { const o = {}; for (const k in KINDS) o[k] = KINDS[k].total - cl.filter(c => c.kind === k).length; return o; }
@@ -112,27 +117,33 @@ export class TokenVault {
       // nothing left this account could still win: no need to roll at all
       if (!Object.keys(KINDS).some(k => left[k] > 0 && !mine.has(k))) return json({ won: null, left, wait: 0, done: true });
       const day = new Date(now).toISOString().slice(0, 10);
-      const row = this.sql.exec('SELECT last, day, count FROM rolls WHERE uid = ?', b.uid).toArray()[0];
-      if (row && now - row.last < GAP) return json({ won: null, left, wait: GAP - (now - row.last) }, 429);
+      const row = this.sql.exec('SELECT last, day, count, bank FROM rolls WHERE uid = ?', b.uid).toArray()[0];
+      if (row && now - row.last < GAP) return json({ won: null, left, rolled: 0, wait: GAP - (now - row.last) }, 429);
       const count = row && row.day === day ? row.count : 0;
-      if (count >= DAY_MAX) return json({ won: null, left, wait: Date.parse(day + 'T00:00:00Z') + 864e5 - now }, 429);
-      this.sql.exec('INSERT INTO rolls (uid, last, day, count, total) VALUES (?, ?, ?, ?, 1) ON CONFLICT(uid) DO UPDATE SET last = excluded.last, day = excluded.day, count = ?, total = total + 1',
-        b.uid, now, day, count + 1, count + 1);
-      const u = new Uint32Array(1); crypto.getRandomValues(u);
-      let r = u[0] / 4294967296;
-      for (const k of Object.keys(KINDS)) {
-        // (a local test run, signed in with a dev token on localhost only, may ask for easier odds to see a win)
-        const pk = left[k] > 0 ? 1 / (b.odds > 0 ? b.odds : ODDS[k]) : 0;
-        if (r < pk) {
-          if (mine.has(k)) break;
-          const n = KINDS[k].total - left[k] + 1;
-          this.sql.exec('INSERT INTO claims (kind, n, uid, at) VALUES (?, ?, ?, ?)', k, n, b.uid, now);
-          left[k]--;
-          return json({ won: k, n, left, wait: GAP });
+      if (count >= DAY_MAX) return json({ won: null, left, rolled: 0, wait: Date.parse(day + 'T00:00:00Z') + 864e5 - now }, 429);
+      // the bucket refills one chest every RATE ms, up to BANK
+      const bank = Math.min(BANK, row ? row.bank + (now - row.last) / RATE : BANK / 2), use = Math.max(0, Math.min(b.n || 1, Math.floor(bank), DAY_MAX - count));
+      this.sql.exec('INSERT INTO rolls (uid, last, day, count, total, bank) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(uid) DO UPDATE SET last = excluded.last, day = excluded.day, count = excluded.count, total = total + ?, bank = excluded.bank',
+        b.uid, now, day, count + use, use, bank - use, use);
+      const us = new Uint32Array(Math.max(1, use)); crypto.getRandomValues(us);
+      for (let i = 0; i < use; i++) {
+        let r = us[i] / 4294967296;
+        for (const k of Object.keys(KINDS)) {
+          // (a local test run, signed in with a dev token on localhost only, may ask for easier odds to see a win)
+          // once the first Pulse Token is found, the last one is twice as rare
+          const od = b.odds > 0 ? b.odds : ODDS[k] * (k === 'token' && left.token < KINDS.token.total ? 2 : 1);
+          const pk = left[k] > 0 ? 1 / od : 0;
+          if (r < pk) {
+            if (mine.has(k)) break;
+            const n = KINDS[k].total - left[k] + 1;
+            this.sql.exec('INSERT INTO claims (kind, n, uid, at) VALUES (?, ?, ?, ?)', k, n, b.uid, now);
+            left[k]--;
+            return json({ won: k, n, left, rolled: use, wait: GAP });
+          }
+          r -= pk;
         }
-        r -= pk;
       }
-      return json({ won: null, left, wait: GAP });
+      return json({ won: null, left, rolled: use, wait: GAP });
     }
     return json({ error: 'not found' }, 404);
   }

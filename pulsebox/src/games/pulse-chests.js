@@ -4,7 +4,7 @@
    And then there are the WORLD PRIZES, limited for good and rolled on the Pulsebox server (pulse-token.js):
      2 Pulse Tokens, the rarest thing in Pulsebox;
      5 Update Tickets (one update to the winner's favourite game) and 5 Wish Tickets (any one thing in any game).
-   A world-prize roll comes at most once every 45 s per account, whatever you have bought, so the shop never buys odds.
+   Every chest gets a world-prize roll; the game sends them in batches and the server caps how fast any account can claim chests.
    Chests appear in random places at random times and need a real click, so a recorded mouse macro finds sand.
    Parts: prizes and chests, the beach (painted once, seen from the ground), the token and ticket art, chests, crabs,
    effects, HUD, shop and collection, the server. */
@@ -12,11 +12,12 @@ const GAME = {
   id: 'pulse-chests', title: 'Pulse Chests', tagline: 'Chests burst out of the sand. Some prizes exist only 2 or 5 times in the world.',
   font: 'Lilita One', accent: '#c6ff3d', accent2: '#29e0ff', bg: '#3d8fe0', noSkins: true, noHud: true, scoreLabel: 'Chests opened', maxDpr: 1.5,
   how: [
-    'Chests burst out of the sand, near and far. Click or tap one before it burrows back down.',
-    'Every prize sells for coins. Spend them in the SHOP: chests sooner, up to three at once, luckier chests.',
-    'Fill your COLLECTION: 26 prizes, from the 1 in 2 Old Boot to the 1 in 250,000 Ringed Planet.',
-    'Signed in, your PULSE ROLL also tries for the world prizes: 2 Pulse Tokens, 5 Update Tickets and 5 Wish Tickets. Once they are found, they are gone forever.',
+    'Three spots (1, 2, 3): the BEACH, where chests burst out of the sand; the PIER, where you fish them up; the ROLLER, where you spin for one.',
+    'Gold, Crystal and Prism chests have a LOCK PICK: click in the glow for extra rolls. Click X marks in the sand. Every 25 chests fills a CHEST RUSH (R).',
+    'Prizes, daily GOALS and BEACH LEVELS pay coins. The SHOP has boosts, beach upgrades, better fishing rods and roller upgrades.',
+    'Signed in, EVERY chest has a chance at a world prize: 2 Pulse Tokens, 5 Update Tickets, 5 Wish Tickets. Once they are found, they are gone forever.',
   ],
+
   skins: [{ name: 'Default', price: 0 }],
 };
 (() => {
@@ -92,23 +93,46 @@ const GAME = {
     { id: 'prism', name: 'Prism Chest', w: .1, rolls: 30, body: ['#2a2f48', '#0b0d16'], band: [LIME, CYAN], lock: LIME, beam: '#e6ffa0' },
   ];
   const UPS = [
-    { id: 'speed', name: 'Quick Shovels', icon: '⛏️', what: 'Chests pop up sooner.', cost: [40, 120, 350, 900, 2200, 5000] },
-    { id: 'twin', name: 'More Chests', icon: '📦', what: 'Two chests can be out at once, then three.', cost: [250, 4000] },
-    { id: 'luck', name: 'Lucky Lantern', icon: '🏮', what: 'Iron, Gold, Crystal and Prism chests turn up a bit more often.', cost: [200, 1200, 6000] },
-    { id: 'linger', name: 'Sticky Lids', icon: '⏳', what: 'Chests wait longer before burrowing away.', cost: [60, 500] },
-    { id: 'haggle', name: 'Haggler', icon: '🤝', what: 'Every prize sells for 15% more.', cost: [100, 700, 4000] },
+    { id: 'speed', name: 'Quick Shovels', icon: '⛏️', what: 'Beach chests pop up sooner.', cost: [80, 240, 700, 1800, 4400, 10000] },
+    { id: 'twin', name: 'More Chests', icon: '📦', what: 'Three beach chests can be out at once, then four.', cost: [500, 8000] },
+    { id: 'luck', name: 'Lucky Lantern', icon: '🏮', what: 'Iron, Gold, Crystal and Prism chests turn up a bit more often on the beach.', cost: [400, 2400, 12000] },
+    { id: 'linger', name: 'Sticky Lids', icon: '⏳', what: 'Beach chests wait longer before burrowing away.', cost: [120, 1000] },
+    { id: 'haggle', name: 'Haggler', icon: '🤝', what: 'Every prize, from every spot, sells for 15% more.', cost: [200, 1400, 8000] },
+  ];
+  // the fishing rods (the Pier): quicker bites, a bigger net, better chests
+  const RODS = [
+    { name: 'Bamboo Rod', icon: '🎋', bite: [3, 6.5], net: .26, luck: 0, cost: 0, col: '#c9a35a' },
+    { name: 'Fiberglass Rod', icon: '🎣', bite: [2.4, 5.2], net: .3, luck: .4, cost: 400, col: '#5aa9e6' },
+    { name: 'Carbon Rod', icon: '⚫', bite: [1.8, 4], net: .34, luck: .9, cost: 2000, col: '#2b2f3a' },
+    { name: 'Golden Rod', icon: '✨', bite: [1.3, 3], net: .38, luck: 1.6, cost: 8000, col: '#ffcf3d' },
+    { name: 'Pulse Rod', icon: '⚡', bite: [.9, 2.2], net: .42, luck: 2.6, cost: 25000, col: LIME },
+  ];
+  // the Chest Roller's upgrades
+  const RUPS = [
+    { id: 'recharge', name: 'Quick Refill', icon: '⏱️', what: 'Free spins come back faster: every 60 s, then 45, 30, 20.', cost: [300, 1500, 6000] },
+    { id: 'charges', name: 'Spin Bank', icon: '🏦', what: 'Hold more free spins: 3, then 4, then 5.', cost: [800, 4000] },
+    { id: 'reel', name: 'Lucky Reel', icon: '🍀', what: 'More Gold, Crystal and Prism chests on the reel.', cost: [500, 3000, 12000] },
+  ];
+  // one-off boosts
+  const BOOSTS = [
+    { id: 'shovel', name: 'Golden Shovel', icon: '🪏', what: 'Your next 20 chests each roll once more (a better prize).', cost: 350 },
+    { id: 'mystery', name: 'Mystery Chest', icon: '🎁', what: 'A random chest drops right now. Could be a Prism!', cost: 120 },
+    { id: 'map', name: 'Treasure Map', icon: '🗺️', what: 'An X appears on the beach now: a Gold chest or better.', cost: 300 },
+    { id: 'bait', name: 'Crab Bait', icon: '🦀', what: 'A crab comes now, and your next 3 crabs pay ten times as much.', cost: 150 },
+    { id: 'horn', name: 'Rush Horn', icon: '📯', what: 'Fills the Chest Rush meter right away.', cost: 900 },
   ];
 
   /* ---------- save ---------- */
   let S = null;
   function loadSave() {
     const sv = K.save;
-    S = sv.pc = Object.assign({ inv: {}, first: {}, up: {}, opened: 0, earned: 0, next: 0, token: 0, won: {}, sent: {}, log: [], crabs: 0, lvl: 1, xp: 0, rushM: 0, picks: 0, xs: 0, goals: null }, sv.pc || {});
+    S = sv.pc = Object.assign({ inv: {}, first: {}, up: {}, opened: 0, earned: 0, nextCall: 0, unrolled: 0, token: 0, won: {}, sent: {}, log: [], crabs: 0, lvl: 1, xp: 0, rushM: 0, picks: 0, xs: 0, goals: null, rod: 0, fished: 0, spins: 3, spinAt: 0, spun: 0, boost: {} }, sv.pc || {});
+    for (const u of RUPS) S.up[u.id] = S.up[u.id] || 0;
     for (const u of UPS) S.up[u.id] = S.up[u.id] || 0;
     if (S.token && !S.won.token) S.won.token = S.token;
   }
   const lvl = id => (K.bot ? (id === 'twin' ? 1 : id === 'speed' ? 3 : id === 'luck' ? 3 : 0) : S.up[id] || 0);
-  const maxOut = () => rush.on ? 3 : 1 + lvl('twin');
+  const maxOut = () => rush.on ? 4 : 2 + lvl('twin');
   const lifeOf = () => rush.on ? 4.5 : 9 + 3 * lvl('linger');
   function pickChest() {
     const m = 1 + .25 * lvl('luck');
@@ -221,6 +245,38 @@ const GAME = {
     const vg = c.createRadialGradient(640, 420, 300, 640, 470, 900); vg.addColorStop(0, 'rgba(60,40,10,0)'); vg.addColorStop(1, 'rgba(60,40,10,.28)');
     c.fillStyle = vg; c.fillRect(LX, SHORE, LW, LY + LH - SHORE);
     landAt = performance.now();
+    paintPier();
+  }
+  // the Pier: standing at the end of a wooden pier, open sea all round
+  let PIER = null; const PH = 262;
+  function paintPier() {
+    PIER = document.createElement('canvas'); PIER.width = Math.round(LW * BS); PIER.height = Math.round(LH * BS);
+    const c = PIER.getContext('2d', { alpha: false }); c.scale(BS, BS); c.translate(-LX, -LY);
+    const sk = c.createLinearGradient(0, LY, 0, PH); sk.addColorStop(0, '#2f7fd6'); sk.addColorStop(.6, '#86c8f4'); sk.addColorStop(1, '#ffe7c4');
+    c.fillStyle = sk; c.fillRect(LX, LY, LW, PH - LY + 1);
+    { const sg = c.createRadialGradient(SUN.x, SUN.y, 10, SUN.x, SUN.y, 240); sg.addColorStop(0, 'rgba(255,250,220,.95)'); sg.addColorStop(.12, 'rgba(255,240,190,.6)'); sg.addColorStop(1, 'rgba(255,230,170,0)'); c.fillStyle = sg; c.fillRect(SUN.x - 240, SUN.y - 240, 480, 480); c.fillStyle = '#fffbe8'; c.beginPath(); c.arc(SUN.x, SUN.y, 30, 0, TAU); c.fill(); }
+    c.fillStyle = 'rgba(70,130,140,.5)'; for (const [x, w, h] of [[220, 260, 16], [1180, 200, 12]]) { c.beginPath(); c.moveTo(x - w / 2, PH); c.quadraticCurveTo(x, PH - h * 1.8, x + w / 2, PH); c.fill(); }
+    const sea = c.createLinearGradient(0, PH, 0, LY + LH); sea.addColorStop(0, '#78bede'); sea.addColorStop(.25, '#2d93c4'); sea.addColorStop(.6, '#1c7fae'); sea.addColorStop(1, '#0f5f88');
+    c.fillStyle = sea; c.fillRect(LX, PH, LW, LY + LH - PH);
+    c.strokeStyle = 'rgba(255,255,255,.1)'; c.lineWidth = 1.2; for (let y = PH + 3; y < LY + LH; y += 2 + (y - PH) * .12) { c.beginPath(); c.moveTo(LX, y); c.lineTo(LX + LW, y); c.stroke(); }
+    // the deck: planks running away from you, the end at DECK
+    const L0 = 120, R0 = 1160, L1 = 420, R1 = 860, B = LY + LH;
+    c.fillStyle = 'rgba(0,20,40,.35)'; c.beginPath(); c.moveTo(L1 - 6, DECK + 14); c.lineTo(R1 + 6, DECK + 14); c.lineTo(R0 + 40, B); c.lineTo(L0 - 40, B); c.fill();
+    const wd = c.createLinearGradient(0, DECK, 0, B); wd.addColorStop(0, '#9a6c42'); wd.addColorStop(1, '#b88456');
+    c.fillStyle = wd; c.beginPath(); c.moveTo(L1, DECK); c.lineTo(R1, DECK); c.lineTo(R0, B); c.lineTo(L0, B); c.fill();
+    c.strokeStyle = 'rgba(60,35,15,.55)'; c.lineWidth = 2;
+    for (let i = 1; i < 12; i++) { const f = i / 12; c.beginPath(); c.moveTo(L1 + (R1 - L1) * f, DECK); c.lineTo(L0 + (R0 - L0) * f, B); c.stroke(); }
+    c.strokeStyle = 'rgba(60,35,15,.3)'; c.lineWidth = 1.2; for (let z = 1.1; z < 9; z *= 1.32) { const y = DECK + (B - DECK) * (1 / z - 1 / 9) / (1 - 1 / 9); if (y > B) continue; const f = (y - DECK) / (B - DECK); c.beginPath(); c.moveTo(L1 + (L0 - L1) * f, y); c.lineTo(R1 + (R0 - R1) * f, y); c.stroke(); }
+    c.fillStyle = 'rgba(255,240,210,.12)'; c.beginPath(); c.moveTo(L1 + 40, DECK); c.lineTo(L1 + 120, DECK); c.lineTo(L0 + 300, B); c.lineTo(L0 + 120, B); c.fill();
+    c.fillStyle = '#5a3a1e'; c.fillRect(L1, DECK, R1 - L1, 10);
+    // posts and rope along both sides
+    const post = (x, y, w, h) => { const g2 = c.createLinearGradient(x - w / 2, 0, x + w / 2, 0); g2.addColorStop(0, '#5e3d20'); g2.addColorStop(.5, '#946540'); g2.addColorStop(1, '#4d3018'); c.fillStyle = g2; c.fillRect(x - w / 2, y - h, w, h + 4); c.fillStyle = '#7a5434'; c.beginPath(); c.ellipse(x, y - h, w / 2, w / 6, 0, 0, TAU); c.fill(); };
+    const tops = [[], []];
+    for (let i = 0; i < 4; i++) { const f = [0, .35, .7, 1.04][i], y = DECK + (B - DECK) * f * f, s2 = .5 + f * 1.4;
+      for (const side of [0, 1]) { const x = side ? R1 + (R0 - R1) * f * f + 10 * s2 : L1 + (L0 - L1) * f * f - 10 * s2; post(x, y, 14 * s2, 70 * s2); tops[side].push([x, y - 62 * s2]); } }
+    c.strokeStyle = '#d9c39a'; c.lineWidth = 4; for (const t2 of tops) { c.beginPath(); t2.forEach(([x, y], i) => { if (!i) c.moveTo(x, y); else { const [px, py] = t2[i - 1]; c.quadraticCurveTo((px + x) / 2, (py + y) / 2 + 18, x, y); } }); c.stroke(); }
+    // a bucket by the rail
+    c.save(); c.translate(1020, 640); c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(4, 30, 46, 10, 0, 0, TAU); c.fill(); c.fillStyle = '#3c7fb5'; c.beginPath(); c.moveTo(-36, -20); c.lineTo(36, -20); c.lineTo(28, 30); c.lineTo(-28, 30); c.fill(); c.fillStyle = '#2b5f8a'; c.beginPath(); c.ellipse(0, -20, 36, 9, 0, 0, TAU); c.fill(); c.strokeStyle = '#c7d6e6'; c.lineWidth = 3; c.beginPath(); c.arc(0, -24, 36, Math.PI * 1.05, Math.PI * 1.95); c.stroke(); c.restore();
   }
   function drawDecor(c, d) {
     const k = kOfY(d.y); if (d.y < SHORE + 6) return;
@@ -420,7 +476,9 @@ const GAME = {
   // what this account could still win from the world prizes
   const wantable = () => ['token', 'update', 'wish'].some(k => !S.won[k] && worldLeft(k) !== 0);
   const worldLeft = k => k === 'token' ? world.left : world.tickets && world.tickets[k] ? world.tickets[k].left : null;
-  const rollReady = () => !K.bot && roll.signed !== false && wantable() && !roll.busy && nowMs() >= (S.next || 0);
+  // every chest has a world-prize chance; they go to the server in batches (one request every 12 s or so)
+  const chanceOn = () => !K.bot && roll.signed !== false && wantable();
+  const rollReady = () => chanceOn() && !roll.busy && nowMs() >= (S.nextCall || 0);
   GAME.test = { low: () => LOW, chests: () => chests, S: () => S, world, roll, open: c => openChest(c), reveal: () => reveal, worldShow: () => worldShow, next: null };
 
   function init() {
@@ -455,6 +513,8 @@ const GAME = {
     { id: 'gold', what: n => `Open ${n} Gold, Crystal or Prism chests`, ns: [2, 4], pay: [250, 450] },
     { id: 'rush', what: n => `Open ${n} chests in Chest Rushes`, ns: [15, 30], pay: [250, 450] },
     { id: 'x', what: n => `Dig up ${n} X marks`, ns: [1, 2], pay: [200, 400] },
+    { id: 'fish', what: n => `Fish up ${n} chests at the Pier`, ns: [3, 6], pay: [250, 450] },
+    { id: 'spin', what: n => `Spin the Chest Roller ${n} times`, ns: [3, 6], pay: [200, 400] },
   ];
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
   function ensureGoals() {
@@ -472,7 +532,7 @@ const GAME = {
     }
     if (!S.goals.bonus && S.goals.list.every(g => g.done)) {
       S.goals.bonus = true; K.save.coins += 600; banner('ALL DAILY GOALS!', '+600 coins and a Crystal Chest', CYAN, 3.2); K.chime(523, [0, 4, 7, 12, 16, 19, 24]);
-      const p = spot(); if (p) chests.push({ x: p[0], y: p[1], k: kOfY(p[1]), ch: CHESTS[3], st: 'dig', t: 0, life: 14, seed: Math.random() * 9 });
+      const p = spot(); if (p) chests.push({ x: p[0], y: p[1], k: kOfY(p[1]), ch: CHESTS[3], st: 'dig', t: 0, life: 20, seed: Math.random() * 9, z: 'beach' });
     }
     K.persist(); refreshUI();
   }
@@ -498,13 +558,81 @@ const GAME = {
   function digX() {
     const m = xmark; xmark = null; S.xs++; goal('x');
     const r = Math.random(), ch = r < .85 ? CHESTS[2] : r < .98 ? CHESTS[3] : CHESTS[4];
-    chests.push({ x: m.x, y: m.y, k: m.k, ch, st: 'dig', t: .4, life: lifeOf() + 3, seed: Math.random() * 9 });
+    chests.push({ x: m.x, y: m.y, k: m.k, ch, st: 'dig', t: .25, life: lifeOf() + 3, seed: Math.random() * 9, z: 'beach' });
     fxs.push({ k: 'call', x: m.x, y: m.y - 80 * Math.max(.6, m.k), t: 0, max: 1.2, text: 'TREASURE!', c: '#ffd23f', s: 1 });
     sandBurst(m.x, m.y, m.k, 24, 1.2); K.chime(587, [0, 4, 7, 12]); K.shake(5);
   }
 
   Object.defineProperties(GAME.test, { pick: { get: () => pick }, rush: { get: () => rush }, xmark: { get: () => xmark }, banners: { get: () => banners }, streak: { get: () => streak } });
+  Object.defineProperties(GAME.test, { fish: { get: () => fish }, roller: { get: () => roller }, zone: { get: () => zone } }); GAME.test.setZone = z => setZone(z);
   GAME.test.startRush = () => startRush(); GAME.test.setClock = v => { clock = v; }; GAME.test.goal = (a, b, c) => goal(a, b, c);
+  /* ---------- the spots: the Beach (dig), the Pier (fish) and the Chest Roller (spin) ---------- */
+  let zone = 'beach';
+  function setZone(z) { if (zone === z || pick) return; zone = z; hover = null; K.sfx(660, .06, 'triangle', .06); K.sfx(880, .06, 'triangle', .05, 0, .06); refreshUI(); }
+  const rod = () => RODS[Math.min(RODS.length - 1, S.rod || 0)];
+  const DECK = 545;
+  // ---- the Pier: cast, wait for the bite, hook it, reel it in
+  let fish = { st: 'idle', t: 0 };
+  function pickFishChest() { const L = 1 + rod().luck, ws = CHESTS.map((c, i) => i ? [0, 22, 6, 1.6, .25][i] * L : 70), tot = ws.reduce((a, b) => a + b, 0); let r = Math.random() * tot; for (let i = 0; i < ws.length; i++) { if (r < ws[i]) return CHESTS[i]; r -= ws[i]; } return CHESTS[0]; }
+  function pierDown(x, y) {
+    const f = fish;
+    if (f.st === 'idle' || (f.st === 'miss' && f.t > .4)) {
+      if (y > 320 && y < DECK - 14 && x > 150 && x < 1130) { fish = { st: 'cast', t: 0, tx: x, ty: y }; K.sfx(500, .25, 'sine', .05, -300); K.noise(.2, .04, 3000); }
+      return;
+    }
+    if (f.st === 'wait') { fish = { st: 'miss', t: 0, msg: 'Too early! It swam off', bx: f.bx, by: f.by }; K.sfx(220, .2, 'sawtooth', .04, -60); return; }
+    if (f.st === 'bite') { Object.assign(f, { st: 'reel', t: 0, prog: .35, nx: .5, nv: 0, cx: .5, ctx: .5, cT: 0, hold: true }); K.sfx(880, .1, 'square', .05); return; }
+    if (f.st === 'reel') f.hold = true;
+  }
+  function pierStep(dt) {
+    const f = fish, R0 = rod(); f.t += dt;
+    if (f.st === 'cast' && f.t > .55) { Object.assign(f, { st: 'wait', t: 0, bx: f.tx, by: f.ty, wait: R0.bite[0] + Math.random() * (R0.bite[1] - R0.bite[0]), nib: .8 + Math.random() }); splash(f.bx, f.by, 1); K.noise(.15, .06, 1500); }
+    else if (f.st === 'wait') { if (f.t > f.nib && f.t < f.wait - .4) { f.nib = f.t + .6 + Math.random() * 1.4; f.tw = .25; K.sfx(1400, .02, 'sine', .03); } if (f.tw > 0) f.tw -= dt; if (f.t > f.wait) { Object.assign(f, { st: 'bite', t: 0, ch: pickFishChest() }); splash(f.bx, f.by, 1.4); K.sfx(1000, .08, 'square', .06); K.sfx(1300, .1, 'square', .06, 0, .08); } }
+    else if (f.st === 'bite' && f.t > .9 + (S.rod || 0) * .07) { fish = { st: 'miss', t: 0, msg: 'It got away!', bx: f.bx, by: f.by }; K.sfx(260, .25, 'sawtooth', .04, -80); }
+    else if (f.st === 'reel') {
+      const ci = CHESTS.indexOf(f.ch);
+      f.nv += (f.hold ? 3.2 : -3.2) * dt; f.nv *= Math.pow(.25, dt); f.nx += f.nv * dt; if (f.nx < 0) { f.nx = 0; f.nv = Math.abs(f.nv) * .3; } if (f.nx > 1) { f.nx = 1; f.nv = -Math.abs(f.nv) * .3; }
+      f.cT -= dt; if (f.cT <= 0) { f.cT = .35 + Math.random() * (.9 - ci * .1); f.ctx = Math.random(); }
+      f.cx += (f.ctx - f.cx) * Math.min(1, dt * (1.6 + ci * .6));
+      const inNet = Math.abs(f.cx - f.nx) < R0.net / 2; f.prog += (inNet ? .42 : -.3) * dt;
+      if (Math.floor(f.t * 9) !== Math.floor((f.t - dt) * 9)) K.sfx(inNet ? 700 + f.prog * 500 : 180, .03, 'square', .025);
+      if (f.prog >= 1) { fish = { st: 'catch', t: 0, bx: f.bx, by: f.by, ch: f.ch }; splash(f.bx, f.by, 2.2); K.chime(659, [0, 4, 7]); K.shake(4); }
+      else if (f.prog <= 0) { fish = { st: 'miss', t: 0, msg: 'It slipped away!', bx: f.bx, by: f.by }; K.sfx(240, .25, 'sawtooth', .04, -80); }
+    }
+    else if (f.st === 'catch' && f.t > .8) {
+      chests.push({ x: 640, y: 640, k: kOfY(640), ch: f.ch, st: 'rise', t: .3, life: 60, seed: Math.random() * 9, z: 'pier' });
+      sandBurst(640, 640, kOfY(640), 8, .5); S.fished = (S.fished || 0) + 1; goal('fish'); fish = { st: 'idle', t: 0 };
+    }
+    else if (f.st === 'miss' && f.t > 1.4) fish = { st: 'idle', t: 0 };
+  }
+  function splash(x, y, s) { splashes.push({ x, y, s, t: 0 }); for (let i = 0; i < 6 * s; i++) { const a = -Math.PI / 2 + (Math.random() - .5) * 1.6, v = (80 + Math.random() * 120) * s; pts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 500, life: 0, max: .6, s: 3 + Math.random() * 2, c: i % 2 ? '#ffffff' : '#bff3ff', kind: 'c' }); } }
+  // ---- the Chest Roller: a reel of chests spins and lands on one
+  const RW = 150;
+  let roller = { st: 'idle', t: 0, strip: [], off: 0, target: 0 };
+  const maxSpins = () => 3 + (S.up.charges || 0), refill = () => [60, 45, 30, 20][S.up.recharge || 0];
+  function reelChest() { const L = 1 + .35 * (S.up.reel || 0), ws = CHESTS.map((c, i) => i ? [0, 18, 6, 1.8, .35][i] * L : 70), tot = ws.reduce((a, b) => a + b, 0); let r = Math.random() * tot; for (let i = 0; i < ws.length; i++) { if (r < ws[i]) return CHESTS[i]; r -= ws[i]; } return CHESTS[0]; }
+  const SPINBTN = { x: 640, y: 500, w: 300, h: 58 }, SPINCOST = 60;
+  function spin() {
+    if (roller.st !== 'idle' || chests.some(c => c.z === 'roller' && c.st !== 'opened')) return;
+    if ((S.spins || 0) > 0) { if (S.spins >= maxSpins()) S.spinAt = nowMs(); S.spins--; }
+    else if (K.save.coins >= SPINCOST) { K.save.coins -= SPINCOST; }
+    else { roll.msg = 'No free spins left: they refill over time (or spin for ' + SPINCOST + ' coins)'; roll.msgT = 2.5; K.sfx(180, .15, 'sawtooth', .05); return; }
+    const strip = []; for (let i = 0; i < 64; i++) strip.push(reelChest());
+    roller = { st: 'spin', t: 0, strip, off: 0, target: 56 * RW + (Math.random() - .5) * RW * .7, dur: 4.3, last: 0 };
+    S.spun = (S.spun || 0) + 1; goal('spin'); K.persist(); K.sfx(400, .2, 'triangle', .07, 400);
+  }
+  function rollerStep(dt) {
+    // free spins refill over time
+    if ((S.spins || 0) < maxSpins()) { if (!S.spinAt) S.spinAt = nowMs(); if (nowMs() - S.spinAt >= refill() * 1000) { S.spins++; S.spinAt = nowMs(); K.persist(); } } else S.spinAt = 0;
+    const r = roller; if (r.st === 'idle') return; r.t += dt;
+    if (r.st === 'spin') {
+      const q = Math.min(1, r.t / r.dur); r.off = r.target * (1 - Math.pow(1 - q, 4));
+      const idx = Math.floor((r.off + RW / 2) / RW); if (idx !== r.last) { r.last = idx; K.sfx(500 + (1 - q) * 700, .025, 'square', .03); }
+      if (q >= 1) { r.st = 'won'; r.t = 0; const ch = r.strip[56], ci = CHESTS.indexOf(ch); chime(Math.max(0, ci - 1)); if (ci >= 2) { K.flash(ch.beam, .3); K.shake(5); }
+        chests.push({ x: 640, y: 640, k: kOfY(640), ch, st: 'rise', t: 0, life: 90, seed: Math.random() * 9, z: 'roller' }); }
+    } else if (r.st === 'won' && r.t > .6) roller = { st: 'idle', t: 0, strip: r.strip, off: r.off, target: r.target };
+  }
+
   /* ---------- chests ---------- */
   function spot() {
     for (let n = 0; n < 80; n++) {
@@ -522,7 +650,7 @@ const GAME = {
     const p = spot(); if (!p) return;
     const ch = pickChest(), ci = CHESTS.indexOf(ch), k = kOfY(p[1]); lastSpot = p;
     // first it rumbles under the sand (a bulge, cracks, a glow for the rare ones), then it bursts out
-    chests.push({ x: p[0], y: p[1], k, ch, st: 'dig', t: rush.on ? .4 : 0, life: lifeOf(), seed: Math.random() * 9 });
+    chests.push({ x: p[0], y: p[1], k, ch, st: 'dig', t: rush.on ? .25 : 0, life: lifeOf(), seed: Math.random() * 9, z: 'beach' });
     K.sfx(70 + ci * 10, .7, 'sine', .09, -20); K.noise(.6, .04, 220);
   }
   function popUp(c) {
@@ -533,23 +661,24 @@ const GAME = {
     ring(c.x, c.y, 'rgba(120,85,40,.6)', 70 * c.k, .55, c.k);
     if (ci >= 2) K.chime(523 + ci * 60, [0, 7, 12]);
   }
-  const spawnGap = () => { if (rush.on) return .4 + Math.random() * .4; const f = 1 - .09 * lvl('speed'); return (4 + Math.random() * 4) * f; };
+  const spawnGap = () => { if (rush.on) return .4 + Math.random() * .4; const f = 1 - .08 * lvl('speed'); return (1.6 + Math.random() * 1.8) * f; };
   function chestAt(x, y) {
     let best = null, bd = 1e9;
     for (const c of chests) {
-      if (c.st !== 'idle' && c.st !== 'rise') continue;
+      if ((c.st !== 'idle' && c.st !== 'rise') || (c.z || 'beach') !== zone) continue;
       const r = Math.max(24, 52 * c.k), dx = x - c.x, dy = y - (c.y - 30 * c.k), d = Math.hypot(dx * .9, dy);
       if (d < r && d / r < bd) { bd = d / r; best = c; }
     }
     return best;
   }
   function openChest(c, extra = 0) {
+    if (!K.bot && (S.boost.shovel || 0) > 0) { S.boost.shovel--; extra++; }
     c.st0 = c.st; c.t0 = c.t; c.st = 'open'; c.t = 0; c.item = chestPrize(c.ch, extra);
     if (GAME.test.next) { c.item = ITEMS.find(i => i.id === GAME.test.next) || c.item; GAME.test.next = null; }
     // the rarer the prize, the longer the lock flickers before it bursts
     { const r = TIERS[c.item.t].r; c.od = .7 + (r >= 2 ? .35 : 0) + (r >= 4 ? .4 : 0); }
     if (!K.bot) {
-      if (rollReady()) { c.pulse = true; serverRoll(c); }
+      if (chanceOn()) { S.unrolled = Math.min(400, (S.unrolled || 0) + 1); if (rollReady()) { c.pulse = true; serverRoll(c); } }
       const it = c.item; S.opened++; S.inv[it.id] = (S.inv[it.id] || 0) + 1; c.isNew = S.inv[it.id] === 1; if (c.isNew) S.first[it.id] = nowMs();
       // grabbed the moment it came up: +25%; a streak (no chest lost) adds 5% a chest, up to +50%
       c.quick = c.st0 === 'rise' || (c.st0 === 'idle' && c.t0 < 1.2); c.mult = 1 + Math.min(streak, 10) * .05; streak++;
@@ -686,18 +815,18 @@ const GAME = {
     if (!h) { roll.signed = false; roll.busy = false; c.pulse = false; return; }
     roll.signed = true;
     try {
-      const odds = /[?&]odds=(\d+)/.exec(location.search), r = await fetch('/api/token/roll' + (odds ? '?odds=' + odds[1] : ''), { method: 'POST', headers: h });
+      const odds = /[?&]odds=(\d+)/.exec(location.search), n = Math.max(1, Math.min(60, S.unrolled || 1)), r = await fetch('/api/token/roll?n=' + n + (odds ? '&odds=' + odds[1] : ''), { method: 'POST', headers: h });
       if (r.status === 401) { roll.signed = false; c.pulse = false; return; }
       const j = await r.json();
       if (j.left) { world.left = j.left.token; if (world.tickets) for (const k of ['update', 'wish']) if (world.tickets[k]) world.tickets[k].left = j.left[k]; }
-      S.next = nowMs() + (j.wait || 0);
+      S.nextCall = nowMs() + Math.max(12000, j.wait || 0); S.unrolled = Math.max(0, (S.unrolled || 0) - (j.rolled || 0)); c.rolled = j.rolled || 0;
       if (j.won) {
         S.won[j.won] = j.n; if (j.won === 'token') S.token = j.n; c.won = j.won; c.wonN = j.n; setTimeout(fetchWorld, 4000);
         // no username yet: the pedestal and the owner's list would say 'A Pulsebox player', so the win screen says how to fix that
         fetch('/api/players/me', { headers: h }).then(q => q.json()).then(m => { if (m && !m.name) roll.noName = true; }).catch(() => {});
-      } else c.miss = r.ok;
+      } else c.miss = r.ok && c.rolled > 0;
       K.persist();
-    } catch (e) { c.pulse = false; S.next = nowMs() + 20000; }
+    } catch (e) { c.pulse = false; S.nextCall = nowMs() + 20000; }
     finally { roll.busy = false; refreshUI(); }
   }
   async function sendNote(kind, text) {
@@ -711,7 +840,7 @@ const GAME = {
 
   /* ---------- update ---------- */
   GAME.reset = () => {
-    init(); rush = { on: false, t: 0, n: 0, coins: 0 }; pick = null; xmark = null; banners = []; streak = 0; chests = []; fxs = []; pts = []; reveal = null; worldShow = null; spawnT = K.bot ? .4 : 1.2; scared = 0; misses = [];
+    init(); zone = 'beach'; fish = { st: 'idle', t: 0 }; rush = { on: false, t: 0, n: 0, coins: 0 }; pick = null; xmark = null; banners = []; streak = 0; chests = []; fxs = []; pts = []; reveal = null; worldShow = null; spawnT = K.bot ? .4 : 1.2; scared = 0; misses = [];
     refreshUI();
   };
   // a slow machine (frames over ~28 ms for a few seconds) drops the extras: clouds, gulls, drifting sand, sea glints, rays
@@ -731,22 +860,24 @@ const GAME = {
     for (let i = banners.length - 1; i >= 0; i--) { banners[i].t += dt; if (banners[i].t > banners[i].max) banners.splice(i, 1); }
     if (pick) { pick.t += dt; pick.ang += pick.sp * dt; if (Math.floor(pick.t * 8) !== Math.floor((pick.t - dt) * 8)) K.sfx(900, .02, 'square', .02); if (pick.t > 3.2) resolvePick(true); }
     const busy = !!(reveal || worldShow || panelOpen() || pick);
-    if (rush.on && !busy) { rush.t -= dt; if (rush.t <= 0) { rush.on = false; banner('RUSH OVER!', rush.n + ' chests  ·  +' + rush.coins + ' coins', '#ffb02e', 2.6); K.chime(659, [0, 4, 7]); refreshUI(); } }
-    if (!K.bot && !busy && !rush.on && scared <= 0) {
+    if (rush.on && !busy && zone === 'beach') { rush.t -= dt; if (rush.t <= 0) { rush.on = false; banner('RUSH OVER!', rush.n + ' chests  ·  +' + rush.coins + ' coins', '#ffb02e', 2.6); K.chime(659, [0, 4, 7]); refreshUI(); } }
+    if (!K.bot && !busy && !rush.on && scared <= 0 && zone === 'beach') {
       if (xmark) { xmark.t += dt; if (xmark.t > xmark.life) xmark = null; }
       else { xT -= dt; if (xT <= 0) { xT = 55 + Math.random() * 70; const p = spot(); if (p) { xmark = { x: p[0], y: p[1], k: kOfY(p[1]), t: 0, life: 7 }; K.sfx(1046, .1, 'triangle', .06); K.sfx(1318, .12, 'triangle', .06, 0, .1); } } }
     }
     cursor.x += (cursor.tx - cursor.x) * Math.min(1, dt * 10); cursor.y += (cursor.ty - cursor.y) * Math.min(1, dt * 10);
     if (scared > 0) scared -= dt;
-    if (!busy && scared <= 0) {
-      const out = chests.filter(c => c.st === 'dig' || c.st === 'rise' || c.st === 'idle').length;
+    if (!busy && zone === 'pier') pierStep(dt);
+    if (!busy) rollerStep(dt);
+    if (!busy && scared <= 0 && (zone === 'beach' || K.bot)) {
+      const out = chests.filter(c => (c.z || 'beach') === 'beach' && (c.st === 'dig' || c.st === 'rise' || c.st === 'idle')).length;
       if (out < maxOut()) { spawnT -= dt; if (spawnT <= 0) { spawn(); spawnT = spawnGap(); } }
     }
     for (let i = chests.length - 1; i >= 0; i--) {
       const c = chests[i];
-      if (busy && (c.st === 'idle' || c.st === 'rise' || c.st === 'dig')) continue;
+      if ((busy || (c.z || 'beach') !== zone) && (c.st === 'idle' || c.st === 'rise' || c.st === 'dig')) continue;
       c.t += dt;
-      if (c.st === 'dig') { if (Math.random() < .35) sandBurst(c.x + (Math.random() - .5) * 40 * c.k, c.y, c.k, 1, .3); if (c.t > .75) popUp(c); }
+      if (c.st === 'dig') { if (Math.random() < .35) sandBurst(c.x + (Math.random() - .5) * 40 * c.k, c.y, c.k, 1, .3); if (c.t > .55) popUp(c); }
       else if (c.st === 'rise' && c.t > .6) { c.st = 'idle'; c.t = 0; sandBurst(c.x, c.y, c.k, 6, .5); }
       else if (c.st === 'idle' && c.t > c.life) { c.st = 'gone'; c.t = 0; K.sfx(240, .2, 'sine', .05, -120); sandBurst(c.x, c.y, c.k, 8, .6); if (!K.bot && streak >= 2) { roll.msg = 'Streak lost!'; roll.msgT = 1.6; } streak = 0; }
       else if (c.st === 'open') {
@@ -757,13 +888,13 @@ const GAME = {
       }
       else if (c.st === 'opened') {
         if (c.won && !c.wonShown && c.t > .3) { c.wonShown = true; worldShow = { t: 0, kind: c.won, n: c.wonN }; reveal = null; worldSound(c.won); }
-        if (c.miss && !c.missShown && c.t > .5) { c.missShown = true; fxs.push({ k: 'miss', x: c.x, y: c.y - 90 * c.k, t: 0, max: 1.8 }); K.sfx(880, .25, 'sine', .04, -500); }
+        if (c.miss && !c.missShown && c.t > .5) { c.missShown = true; fxs.push({ k: 'miss', x: c.x, y: c.y - 90 * c.k, t: 0, max: 1.8, n: c.rolled }); K.sfx(880, .25, 'sine', .04, -500); }
         if (c.t > 1.6) chests.splice(i, 1);
       }
       else if (c.st === 'gone' && c.t > .5) chests.splice(i, 1);
     }
     // crabs wander across now and then
-    if (!K.bot || true) { crabT -= dt; if (crabT <= 0 && crabs.length < 2) { spawnCrab(); crabT = 14 + Math.random() * 22; } }
+    if (zone === 'beach') { crabT -= dt; if (crabT <= 0 && crabs.length < 2) { spawnCrab(); crabT = 14 + Math.random() * 22; } }
     for (let i = crabs.length - 1; i >= 0; i--) {
       const cb = crabs[i]; cb.t += dt; cb.p += dt * (cb.run ? 2.5 : 1);
       const sp = (cb.run ? 380 : 55 + Math.sin(cb.t * 1.3) * 25) * cb.k;
@@ -806,12 +937,15 @@ const GAME = {
     if (pick) { resolvePick(false); return; }
     cursor.tx = cursor.x = x; cursor.ty = cursor.y = y;
     const c = chestAt(x, y);
+    if (zone === 'pier' && ['wait', 'bite', 'reel'].includes(fish.st)) { pierDown(x, y); return; }
     if (c) { if (!K.bot && CHESTS.indexOf(c.ch) >= 2 && !c.picked && !rush.on) startPick(c); else openChest(c); return; }
+    if (zone === 'pier') { pierDown(x, y); return; }
+    if (zone === 'roller') { if (Math.abs(x - SPINBTN.x) < SPINBTN.w / 2 && Math.abs(y - SPINBTN.y) < SPINBTN.h / 2) spin(); return; }
     if (xmark && Math.hypot(x - xmark.x, (y - xmark.y) * 1.6) < Math.max(30, 60 * xmark.k)) { digX(); return; }
     const cb = crabAt(x, y);
     if (cb) {
       cb.run = 1; cb.dir = x < 640 ? -1 : 1;
-      const n = 1 + Math.floor(Math.random() * 3); if (!K.bot) { K.save.coins += n; S.crabs = (S.crabs || 0) + 1; K.persist(); goal('crab'); }
+      let n = 1 + Math.floor(Math.random() * 3); if (!K.bot && (S.boost.bait || 0) > 0) { S.boost.bait--; n *= 10; } if (!K.bot) { K.save.coins += n; S.crabs = (S.crabs || 0) + 1; K.persist(); goal('crab'); }
       fxs.push({ k: 'pop', x: cb.x, y: cb.y - 50 * cb.k, t: 0, max: 1, text: 'Pinch! +' + n });
       K.sfx(1200, .06, 'square', .05); K.sfx(900, .06, 'square', .05, 0, .07); sandBurst(cb.x, cb.y, cb.k, 6, .5);
       return;
@@ -826,6 +960,7 @@ const GAME = {
       K.sfx(300, .4, 'sawtooth', .06, -200); roll.msg = 'All that clicking scared the chests away!'; roll.msgT = 3;
     }
   };
+  GAME.up = () => { if (fish.hold) fish.hold = false; };
   GAME.move = (x, y) => { cursor.tx = x; cursor.ty = y; hover = chestAt(x, y) || crabAt(x, y); };
   GAME.key = (code, down) => {
     if (!down || noteOpen()) return;
@@ -833,6 +968,7 @@ const GAME = {
     if (code === 'KeyC') openPanel('book');
     if (code === 'KeyG') openPanel('goals');
     if (code === 'KeyR') startRush();
+    if (code === 'Digit1') setZone('beach'); if (code === 'Digit2') setZone('pier'); if (code === 'Digit3') setZone('roller');
     if (code === 'Space' && pick) resolvePick(false);
   };
   GAME.esc = () => { if (pick) { resolvePick(true); return true; } if (noteOpen()) { closeNote(); return true; } if (panelOpen()) { closePanel(); return true; } if (reveal) { reveal = null; return true; } return false; };
@@ -893,6 +1029,82 @@ const GAME = {
     for (const [px, py, ps] of POOLS) { const k = kOfY(py), tw = Math.sin(t * 2.3 + px) * .5 + .5; c.fillStyle = sk.night > .5 ? `rgba(200,220,255,${.2 + tw * .4})` : `rgba(255,255,255,${.25 + tw * .5})`; star4(c, px + Math.sin(t * .5 + py) * 30 * k * ps, py - 3 * k, (2.5 + tw * 3) * Math.max(.6, k)); }
   }
 
+  function drawPier(c, t, sk) {
+    c.drawImage(PIER, LX, LY, LW, LH);
+    if (!LOW) { for (let i = 0; i < 2; i++) { const cx = ((t * (6 + i * 3) + i * 800) % 1900) - 320; c.globalAlpha = .9; c.drawImage(CLOUD, cx, 50 + i * 60, 320 * (.9 - i * .2), 120 * (.9 - i * .2)); } c.globalAlpha = 1; }
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - sk.night;
+    for (let i = 0; i < 16; i++) { const yy = PH + 3 + i * 5, w = 10 + i * 4 + Math.sin(t * 3 + i * 1.7) * 7, a = .35 - i * .02; if (a <= 0) break; c.fillStyle = `rgba(255,245,210,${a})`; c.fillRect(SUN.x - w / 2 + Math.sin(t * 2 + i) * 4, yy, w, 1.8); }
+    for (let i = 0; i < 50; i++) { const yy = PH + 6 + ((i * 9.7) % (DECK - PH - 10)), gx = ((i * 197.3 + t * (5 + i % 4 * 3)) % 1920) - 320, tw = Math.sin(t * 2 + i * 2.3); if (tw < .3) continue; c.fillStyle = `rgba(255,255,255,${(tw - .3) * .55})`; c.fillRect(gx, yy, 5 + (yy - PH) * .2, 1.3); }
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+    for (const sp of splashes) { const q = sp.t / .7; c.strokeStyle = `rgba(255,255,255,${(1 - q) * .9})`; c.lineWidth = 2; c.beginPath(); c.ellipse(sp.x, sp.y, (10 + q * 40) * sp.s, (3 + q * 10) * sp.s, 0, 0, TAU); c.stroke(); }
+    const f = fish, tip = f.st === 'reel' ? [990 + Math.sin(t * 30) * 3, 330 + 40] : f.st === 'cast' ? [960 + Math.sin(f.t * 6) * 40, 300] : [1000, 330];
+    // the bobber and the line
+    let bx = null, by = null;
+    if (f.st === 'cast') { const q = Math.min(1, f.t / .55); bx = tip[0] + (f.tx - tip[0]) * q; by = tip[1] + (f.ty - tip[1]) * q - Math.sin(q * Math.PI) * 120; }
+    else if (['wait', 'bite', 'reel'].includes(f.st)) { bx = f.bx; by = f.by + (f.st === 'bite' ? 6 + Math.sin(t * 40) * 3 : f.tw > 0 ? 3 : Math.sin(t * 3) * 1.5); if (f.st === 'reel') { bx += (Math.random() - .5) * 4; } }
+    else if (f.st === 'catch') { const q = Math.min(1, f.t / .8); bx = f.bx + (640 - f.bx) * q; by = f.by + (640 - f.by) * q - Math.sin(q * Math.PI) * 220; }
+    if (bx !== null) {
+      c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(tip[0], tip[1]); c.quadraticCurveTo((tip[0] + bx) / 2, Math.max(tip[1], by) + (f.st === 'reel' ? -10 : 40), bx, by); c.stroke();
+      if (f.st === 'catch') { const k = .5 + Math.min(1, f.t / .8) * .5; c.save(); c.translate(bx, by); c.rotate(f.t * 8); c.scale(k, k); c.drawImage(SPR[f.ch.id], -CW / 2, -CH / 2, CW, CH); c.restore(); }
+      else { const k = Math.max(.6, (by - PH) / 260); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(bx, by - 5 * k, 6 * k, Math.PI, 0); c.fill(); c.fillStyle = '#e8492a'; c.beginPath(); c.arc(bx, by - 5 * k, 6 * k, 0, Math.PI); c.fill(); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1; c.beginPath(); c.ellipse(bx, by + 2, 12 * k, 3 * k, 0, 0, TAU); c.stroke(); }
+      if (f.st === 'bite') { const a = .6 + .4 * Math.sin(t * 30); outlined(c, '!', bx, by - 40, 54, `rgba(255,236,120,${a})`, 8); outlined(c, 'CLICK!', bx, by - 78, 24, '#ffffff', 5); }
+    }
+    // the rod, held from the bottom right
+    c.strokeStyle = '#2a1a0c'; c.lineWidth = 12; c.lineCap = 'round'; c.beginPath(); c.moveTo(1230, 780); c.lineTo(1180, 690); c.stroke();
+    c.strokeStyle = rod().col; c.lineWidth = 7; c.beginPath(); c.moveTo(1180, 690); c.quadraticCurveTo(1090, f.st === 'reel' ? 470 : 520, tip[0], tip[1]); c.stroke();
+    c.fillStyle = '#c0c6cf'; c.beginPath(); c.arc(1175, 668, 15, 0, TAU); c.fill(); c.fillStyle = '#7d8592'; c.beginPath(); c.arc(1175, 668, 7, 0, TAU); c.fill();
+    c.strokeStyle = '#7d8592'; c.lineWidth = 3; c.beginPath(); c.moveTo(1175, 668); c.lineTo(1175 + Math.cos(t * (f.st === 'reel' && f.hold ? 18 : 0)) * 14, 668 + Math.sin(t * (f.st === 'reel' && f.hold ? 18 : 0)) * 14); c.stroke();
+    // the reel minigame
+    if (f.st === 'reel') {
+      const W2 = 560, x0 = 640 - W2 / 2, y0 = 446; pill(c, x0 - 14, y0 - 46, W2 + 28, 108, 'rgba(8,16,26,.82)', 'rgba(255,255,255,.2)');
+      outlined(c, 'HOLD to push the net right · let go and it slides back', 640, y0 - 26, 16, '#ffffff', 4);
+      c.fillStyle = 'rgba(255,255,255,.12)'; rr(c, x0, y0, W2, 30, 15); c.fill();
+      const nw = rod().net * W2, nx = x0 + f.nx * W2; c.fillStyle = 'rgba(198,255,61,.35)'; rr(c, cl(nx - nw / 2, x0, x0 + W2 - nw), y0, nw, 30, 15); c.fill(); c.strokeStyle = LIME; c.lineWidth = 2; c.stroke();
+      c.save(); c.translate(x0 + f.cx * W2, y0 + 15); c.scale(.32, .32); c.drawImage(SPR[f.ch.id], -CW / 2, -CH / 2 - 10, CW, CH); c.restore();
+      c.fillStyle = 'rgba(255,255,255,.12)'; rr(c, x0, y0 + 40, W2, 10, 5); c.fill(); c.fillStyle = f.prog > .66 ? LIME : f.prog > .33 ? '#ffd23f' : '#ff8a5c'; rr(c, x0, y0 + 40, Math.max(10, W2 * f.prog), 10, 5); c.fill();
+    }
+    if (f.st === 'idle') outlined(c, 'Click the water to cast  ·  ' + rod().name, 640, 410, 22, '#ffffff', 6);
+    if (f.st === 'wait') outlined(c, 'Wait for it…', f.bx, f.by - 34, 18, '#e6f4ff', 4);
+    if (f.st === 'miss') { c.globalAlpha = Math.max(0, 1 - f.t / 1.4); outlined(c, f.msg, f.bx || 640, (f.by || 400) - 40, 24, '#ffd0c0', 5); c.globalAlpha = 1; }
+  }
+  function drawRoller(c, t) {
+    c.drawImage(LAND, LX, LY, LW, LH);
+    const v = K.view; c.fillStyle = 'rgba(10,8,24,.62)'; c.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
+    // the machine
+    const X0 = 150, Y0 = 150, X1 = 1130, Y1 = 560;
+    c.fillStyle = 'rgba(0,0,0,.4)'; rr(c, X0 + 10, Y0 + 14, X1 - X0, Y1 - Y0, 34); c.fill();
+    const mg = c.createLinearGradient(0, Y0, 0, Y1); mg.addColorStop(0, '#3a1f5e'); mg.addColorStop(1, '#1c0f33'); c.fillStyle = mg; rr(c, X0, Y0, X1 - X0, Y1 - Y0, 34); c.fill();
+    c.lineWidth = 8; c.strokeStyle = '#ffcf3d'; c.stroke(); c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,.4)'; rr(c, X0 + 10, Y0 + 10, X1 - X0 - 20, Y1 - Y0 - 20, 26); c.stroke();
+    // chasing bulbs
+    const per = 2 * (X1 - X0 + Y1 - Y0), nB = 44, run = roller.st === 'spin' ? 18 : 5;
+    for (let i = 0; i < nB; i++) { let d = i / nB * per, x, y; if (d < X1 - X0) { x = X0 + d; y = Y0; } else if ((d -= X1 - X0) < Y1 - Y0) { x = X1; y = Y0 + d; } else if ((d -= Y1 - Y0) < X1 - X0) { x = X1 - d; y = Y1; } else { d -= X1 - X0; x = X0; y = Y1 - d; }
+      const on = (i + Math.floor(t * run)) % 3 === 0; c.fillStyle = on ? '#fff3a8' : '#7a5a1a'; c.beginPath(); c.arc(x, y, on ? 6 : 4.5, 0, TAU); c.fill(); }
+    outlined(c, 'CHEST ROLLER', 640, Y0 + 52, 46, '#ffcf3d', 8);
+    // the reel window
+    const WX0 = 210, WX1 = 1070, WY0 = 236, WY1 = 420;
+    c.fillStyle = '#0b0718'; rr(c, WX0, WY0, WX1 - WX0, WY1 - WY0, 18); c.fill();
+    c.save(); rr(c, WX0, WY0, WX1 - WX0, WY1 - WY0, 18); c.clip();
+    const strip = roller.strip.length ? roller.strip : (roller.strip = Array.from({ length: 64 }, () => reelChest()));
+    const first = Math.max(0, Math.floor((roller.off - 640 + WX0) / RW) - 1);
+    for (let i = first; i < Math.min(strip.length, first + 9); i++) {
+      const ch = strip[i], x = 640 + i * RW - roller.off, ci = CHESTS.indexOf(ch), mid = Math.abs(x - 640) < RW / 2;
+      c.fillStyle = ci >= 1 ? ch.beam : 'rgba(255,255,255,.06)'; c.globalAlpha = ci >= 1 ? .22 : 1; rr(c, x - RW / 2 + 6, WY0 + 14, RW - 12, WY1 - WY0 - 28, 14); c.fill(); c.globalAlpha = 1;
+      if (ci >= 2) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = .35; c.drawImage(GLOW, x - 70, WY0 + 20, 140, 140); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
+      const sc = roller.st === 'won' && i === 56 ? 1 + Math.sin(roller.t * 20) * .06 : 1; c.save(); c.translate(x, WY1 - 34); c.scale(.95 * sc, .95 * sc); c.drawImage(SPR[ch.id], -CW / 2, -(CH - 6), CW, CH); c.restore();
+      outlined(c, ch.name.replace(' Chest', ''), x, WY0 + 30, 15, ci >= 1 ? ch.beam : '#cfd6e0', 4);
+    }
+    const sh = c.createLinearGradient(WX0, 0, WX1, 0); sh.addColorStop(0, 'rgba(11,7,24,.95)'); sh.addColorStop(.18, 'rgba(11,7,24,0)'); sh.addColorStop(.82, 'rgba(11,7,24,0)'); sh.addColorStop(1, 'rgba(11,7,24,.95)'); c.fillStyle = sh; c.fillRect(WX0, WY0, WX1 - WX0, WY1 - WY0);
+    c.restore();
+    c.fillStyle = LIME; c.beginPath(); c.moveTo(626, WY0 - 14); c.lineTo(654, WY0 - 14); c.lineTo(640, WY0 + 8); c.fill(); c.beginPath(); c.moveTo(626, WY1 + 14); c.lineTo(654, WY1 + 14); c.lineTo(640, WY1 - 8); c.fill();
+    c.fillStyle = 'rgba(198,255,61,.5)'; c.fillRect(639, WY0, 2, WY1 - WY0);
+    // the spin button
+    const b = SPINBTN, can = roller.st === 'idle' && !chests.some(q => q.z === 'roller' && q.st !== 'opened'), free = S.spins || 0;
+    c.fillStyle = can ? '#ff9f1c' : '#5a4a6a'; rr(c, b.x - b.w / 2, b.y - b.h / 2 + 6, b.w, b.h, 18); c.fill();
+    c.fillStyle = can ? '#ffcf3d' : '#7a6a8a'; rr(c, b.x - b.w / 2, b.y - b.h / 2 + (can ? Math.sin(t * 5) * 1.5 : 0), b.w, b.h, 18); c.fill();
+    outlined(c, roller.st === 'spin' ? 'SPINNING…' : free > 0 ? `SPIN  (free ${free}/${maxSpins()})` : `SPIN  ·  ${SPINCOST} coins`, b.x, b.y, 24, can ? '#3a1d00' : '#cfc6da', 0);
+    if (free < maxSpins()) { const left = Math.max(0, refill() * 1000 - (nowMs() - (S.spinAt || nowMs()))); outlined(c, 'Next free spin in ' + mmss(left), 640, b.y + 44, 15, '#cfd6e0', 4); }
+  }
+
   /* ---------- drawing ---------- */
   GAME.draw = c => {
     if (!LAND) return;
@@ -901,6 +1113,9 @@ const GAME = {
     if (Math.abs(wantBS() - BS) > .3 && performance.now() - landAt > 1500) paintLand();
     const sk = skyState(), punched = punch.a > .002;
     if (punched) { c.save(); c.translate(punch.x, punch.y); c.scale(1 + punch.a, 1 + punch.a); c.translate(-punch.x, -punch.y); }
+    if (zone === 'pier') { drawPier(c, t, sk); drawSkyTint(c, sk, t); }
+    else if (zone === 'roller') drawRoller(c, t);
+    else {
     c.drawImage(LAND, LX, LY, LW, LH);
     // clouds and gulls
     if (!LOW) {
@@ -923,8 +1138,9 @@ const GAME = {
     drawSkyTint(c, sk, t);
     drawPedestals(c, t);
     if (xmark) drawX(c, xmark, t);
+    }
     // chests and crabs back to front
-    const list = chests.map(ch => [ch.y, 0, ch]).concat(crabs.map(cb => [cb.y, 1, cb])).sort((a, b) => a[0] - b[0]);
+    const list = chests.filter(ch => (ch.z || 'beach') === zone).map(ch => [ch.y, 0, ch]).concat(zone === 'beach' ? crabs.map(cb => [cb.y, 1, cb]) : []).sort((a, b) => a[0] - b[0]);
     for (const [, kind, o] of list) kind ? drawCrab(c, o, t) : drawChestLive(c, o, t);
     drawPts(c);
     for (const f of fxs) if (!(reveal && f.k === 'item' && f.it === reveal.it)) drawFx(c, f);
@@ -1014,7 +1230,7 @@ const GAME = {
   function drawChestLive(c, ch, t) {
     const { x, y, k } = ch, sp = SPR[ch.ch.id], spo = SPR[ch.ch.id + '_o'], ci = CHESTS.indexOf(ch.ch);
     if (ch.st === 'dig') {
-      const q = ch.t / .75, r0 = (18 + 34 * q) * k, jx = Math.sin(t * 70) * 1.6 * k * q;
+      const q = ch.t / .55, r0 = (18 + 34 * q) * k, jx = Math.sin(t * 70) * 1.6 * k * q;
       c.fillStyle = 'rgba(120,85,40,.3)'; c.beginPath(); c.ellipse(x + jx, y + 2 * k, r0 * 1.25, r0 * .32, 0, 0, TAU); c.fill();
       c.fillStyle = '#e8cc92'; c.beginPath(); c.ellipse(x + jx, y - 2 * k * q, r0, r0 * .26 * (1 + q * .6), 0, Math.PI, 0); c.fill();
       c.strokeStyle = 'rgba(95,65,28,.65)'; c.lineWidth = Math.max(1, 1.6 * k); c.lineCap = 'round';
@@ -1051,7 +1267,7 @@ const GAME = {
         c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
         if (ci >= 3) for (let q = 0; q < 3; q++) { const a = t * 1.2 + q * 2.1 + ch.seed; c.fillStyle = ch.ch.beam; c.globalAlpha = .75 * alpha; star4(c, x + Math.cos(a) * 46 * k, y - 34 * k + Math.sin(a) * 24 * k, (3.5 + Math.sin(t * 4 + q) * 1.5) * Math.max(.6, k)); c.globalAlpha = 1; }
       }
-      if ((rollReady() || ch.pulse) && !K.bot) {
+      if ((chanceOn() || ch.pulse) && !K.bot) {
         c.globalAlpha = (.4 + .25 * Math.sin(t * 4)) * alpha; c.strokeStyle = LIME; c.lineWidth = 2;
         c.beginPath(); c.ellipse(x, y, (46 + Math.sin(t * 3) * 3) * k, 12 * k, 0, 0, TAU); c.stroke();
         if (ch.pulse) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = .5 + .3 * Math.sin(t * 20); c.drawImage(GLOW, x - 80 * k, y - 104 * k, 160 * k, 136 * k); c.globalCompositeOperation = 'source-over'; }
@@ -1113,7 +1329,7 @@ const GAME = {
     } else if (f.k === 'miss') {
       const a = q < .1 ? q * 10 : 1 - Math.max(0, (q - .6) / .4);
       c.globalAlpha = a; drawToken(c, f.x, f.y - q * 20, 18, K.t * 2, { glow: .3, rings: false });
-      outlined(c, 'Pulse roll: not this time', f.x, f.y - q * 20 + 24, 14, '#e9ffb0', 4); c.globalAlpha = 1;
+      outlined(c, `World-prize roll: ${f.n || ''} chests, not this time`, f.x, f.y - q * 20 + 24, 14, '#e9ffb0', 4); c.globalAlpha = 1;
     } else if (f.k === 'call') {
       const sc = q < .15 ? back(q / .15) : 1, a = q > .7 ? 1 - (q - .7) / .3 : 1; c.globalAlpha = a;
       c.save(); c.translate(f.x, f.y - q * 18); c.scale(sc, sc); outlined(c, f.text, 0, 0, Math.round(26 * f.s), f.c, 6); c.restore(); c.globalAlpha = 1;
@@ -1152,11 +1368,10 @@ const GAME = {
     if (roll.msgT > 0) { sub = roll.msg; subC = '#ffb3b3'; }
     else if (!wantable()) sub = S.won.token ? `You own Pulse Token #${S.won.token}. Forever.` : 'Nothing left for you to win from the world prizes.';
     else if (roll.signed === false) sub = 'Sign in on Pulsebox to roll for the world prizes';
-    else if (roll.busy) { sub = 'Rolling for a world prize…'; subC = LIME; }
-    else if (rollReady()) { sub = 'PULSE ROLL READY: open any chest'; subC = LIME; }
-    else { const left = (S.next || 0) - nowMs(); sub = 'Next Pulse roll in ' + mmss(Math.max(0, left)); prog = 1 - cl(left / 45000, 0, 1); }
+    else if (roll.busy) { sub = 'Rolling your chests for a world prize…'; subC = LIME; }
+    else { sub = 'Every chest has a world-prize chance' + (S.unrolled ? ` · ${S.unrolled} rolling soon` : ''); subC = LIME; }
     c.font = `15px ${FONT}`; const sw = Math.max(270, c.measureText(sub).width + 30);
-    pill(c, cx - sw / 2, T + 52, sw, 28, rollReady() ? `rgba(60,90,10,${.65 + .2 * Math.sin(t * 5)})` : 'rgba(8,16,26,.66)', rollReady() ? LIME : null);
+    pill(c, cx - sw / 2, T + 52, sw, 28, chanceOn() ? 'rgba(40,64,8,.72)' : 'rgba(8,16,26,.66)', chanceOn() ? 'rgba(198,255,61,.7)' : null);
     if (prog >= 0) { c.save(); rr(c, cx - sw / 2, T + 52, sw, 28, 14); c.clip(); c.fillStyle = 'rgba(198,255,61,.18)'; c.fillRect(cx - sw / 2, T + 52, sw * prog, 28); c.restore(); }
     c.textAlign = 'center'; c.fillStyle = subC; c.fillText(sub, cx, T + 67);
     const B = Math.min(v.y1, 720) - 16, n = ticker.length;
@@ -1229,7 +1444,18 @@ const GAME = {
   };
 
   /* ---------- shop, collection and the ticket request (page elements over the canvas) ---------- */
-  let ui = null, panelKind = '';
+  let ui = null, panelKind = '', shopTab = 'boosts';
+  function useBoost(id) {
+    if (id === 'shovel') S.boost.shovel = (S.boost.shovel || 0) + 20;
+    else if (id === 'bait') { S.boost.bait = (S.boost.bait || 0) + 3; if (zone !== 'beach') setZone('beach'); spawnCrab(); }
+    else if (id === 'horn') S.rushM = RUSHN;
+    else if (id === 'map') { setZone('beach'); const p = spot(); if (p) xmark = { x: p[0], y: p[1], k: kOfY(p[1]), t: 0, life: 9 }; closePanel(); }
+    else if (id === 'mystery') {
+      const L = 1.5, ws = CHESTS.map((c, i) => i ? c.w * L : c.w), tot = ws.reduce((a, b) => a + b, 0); let r = Math.random() * tot, ch = CHESTS[0]; for (let i = 0; i < ws.length; i++) { if (r < ws[i]) { ch = CHESTS[i]; break; } r -= ws[i]; }
+      const p = zone === 'beach' ? spot() : [560 + Math.random() * 160, 650];
+      if (p) chests.push({ x: p[0], y: p[1], k: kOfY(p[1]), ch, st: 'dig', t: 0, life: 40, seed: Math.random() * 9, z: zone }); closePanel();
+    }
+  }
   const panelOpen = () => !!(ui && !ui.panel.hidden);
   const noteOpen = () => !!(ui && !ui.note.hidden);
   function buildUI() {
@@ -1237,6 +1463,17 @@ const GAME = {
     st.textContent = `
 #pcBtns{position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;display:flex;flex-direction:column;align-items:stretch;gap:8px;z-index:5;width:196px}
 #pcBtns button{white-space:nowrap}
+#pcZones{position:fixed;left:14px;bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:8px;z-index:5}
+#pcZones button{font:18px ${FONT};border:0;border-radius:14px;padding:9px 14px;cursor:pointer;background:rgba(8,16,26,.78);color:#e8f0f6;box-shadow:0 4px 0 rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.15)}
+#pcZones button.on{background:#fff6d8;color:#2a1a08;border-color:#ffd23f;box-shadow:0 4px 0 #b8860b,0 0 18px rgba(255,210,63,.45)}
+.pc-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.pc-tabs button{font:17px ${FONT};border:0;border-radius:12px;padding:8px 14px;cursor:pointer;background:rgba(255,255,255,.08);color:#dfe8f0}.pc-tabs button.on{background:${LIME};color:#0a0c12}
+.pc-shopgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.pc-sc{position:relative;border-radius:18px;padding:14px;background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:2px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:6px}
+.pc-sc .ico{font-size:46px;line-height:1}.pc-sc h3{margin:0;font:20px ${FONT};color:#fff}.pc-sc p{margin:0;color:#a9bccb;font-weight:700;font-size:13px;line-height:1.4;flex:1}
+.pc-sc.owned{border-color:${LIME}}.pc-sc .tag{position:absolute;top:10px;right:10px;font:13px ${FONT};padding:3px 8px;border-radius:8px;background:#ff5fd2;color:#fff}
+.pc-sc.deal{border-color:#ff5fd2;box-shadow:0 0 20px rgba(255,95,210,.25)}
+.pc-sc .stat{font:14px ${FONT};color:#8fd0ff}
+.pc-buy.pop{animation:pcPop .35s}@keyframes pcPop{50%{transform:scale(1.15)}}
 #pcBtns button{font:20px ${FONT};color:#0a0c12;background:${LIME};border:0;border-radius:14px;padding:9px 16px;cursor:pointer;box-shadow:0 4px 0 #6f9a12,0 0 18px rgba(198,255,61,.35)}
 #pcBtns button.b3{background:#ffd23f;box-shadow:0 4px 0 #b8860b,0 0 18px rgba(255,210,63,.3)}
 #pcBtns button.b4{background:linear-gradient(90deg,#ffb02e var(--f,0%),#3a4652 var(--f,0%));color:#fff;box-shadow:0 4px 0 #222b35}
@@ -1293,14 +1530,16 @@ const GAME = {
 @media (max-width:760px){#pcBtns{width:auto;top:auto;right:62px;bottom:max(14px,env(safe-area-inset-bottom));flex-direction:row}#pcBtns button{font-size:15px;padding:7px 10px}.pc-w{grid-template-columns:84px 1fr}}`;
     document.head.appendChild(st);
     document.body.insertAdjacentHTML('beforeend', `<div id="pcBtns" hidden><button id="pcRush" class="b4">⚡ Rush</button><button id="pcGoals" class="b3">🎯 Goals<b id="pcGoalsN"></b></button><button id="pcShop">🛒 Shop</button><button id="pcBook" class="b2">📖 Collection<b id="pcBookN"></b></button></div>
+<div id="pcZones" hidden><button data-z="beach">🏖️ Beach</button><button data-z="pier">🎣 Pier</button><button data-z="roller">🎰 Roller</button></div>
 <div id="pcPanel" hidden><div class="pc-card"><div class="pc-head"><h2 id="pcTitle"></h2><span class="pc-coins" id="pcCoins"></span><button class="pc-x" id="pcX" aria-label="Close">✕</button></div><div id="pcBody"></div></div></div>
 <div id="pcNote" hidden><div class="pc-nc" id="pcNc"><h3 id="pcNh"></h3><p id="pcNp"></p><textarea id="pcNt" maxlength="600"></textarea><div class="row"><span class="err" id="pcNe"></span><button class="later" id="pcNl">Later</button><button class="go" id="pcNs">Send</button></div></div></div>`);
     const $$ = id => document.getElementById(id);
-    ui = { rush: $$('pcRush'), goalsN: $$('pcGoalsN'), btns: $$('pcBtns'), panel: $$('pcPanel'), body: $$('pcBody'), title: $$('pcTitle'), coins: $$('pcCoins'), bookN: $$('pcBookN'), note: $$('pcNote') };
+    ui = { zones: $$('pcZones'), rush: $$('pcRush'), goalsN: $$('pcGoalsN'), btns: $$('pcBtns'), panel: $$('pcPanel'), body: $$('pcBody'), title: $$('pcTitle'), coins: $$('pcCoins'), bookN: $$('pcBookN'), note: $$('pcNote') };
     $$('pcShop').onclick = () => openPanel('shop');
     $$('pcBook').onclick = () => openPanel('book');
     $$('pcGoals').onclick = () => openPanel('goals');
     $$('pcRush').onclick = () => startRush();
+    document.querySelectorAll('#pcZones button').forEach(b => b.onclick = () => setZone(b.dataset.z));
     $$('pcX').onclick = closePanel;
     ui.panel.addEventListener('pointerdown', e => { if (e.target === ui.panel) closePanel(); });
     $$('pcNl').onclick = closeNote;
@@ -1322,12 +1561,13 @@ const GAME = {
     document.getElementById('pcNe').textContent = ''; setTimeout(() => document.getElementById('pcNt').focus(), 50);
   }
   function closeNote() { if (ui) ui.note.hidden = true; }
-  function syncButtons() { if (ui) { const show = K.state === 'play' && !K.bot && !worldShow; if (ui.btns.hidden === show) ui.btns.hidden = !show; } }
+  function syncButtons() { if (ui) { const show = K.state === 'play' && !K.bot && !worldShow; if (ui.btns.hidden === show) { ui.btns.hidden = !show; ui.zones.hidden = !show; } } }
   function openPanel(kind) { if (!ui || K.bot) return; panelKind = kind; ui.panel.hidden = false; K.audio(); K.sfx(520, .06, 'triangle', .06); renderPanel(); }
   function closePanel() { if (ui) ui.panel.hidden = true; }
   function refreshUI() {
     if (!ui || !S) return;
     ui.bookN.textContent = ' ' + ITEMS.filter(i => S.inv[i.id]).length + '/' + ITEMS.length;
+    ui.zones.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.z === zone));
     ensureGoals(); ui.goalsN.textContent = ' ' + S.goals.list.filter(g => g.done).length + '/3';
     const f = Math.round(100 * (S.rushM || 0) / RUSHN), rdy = f >= 100 && !rush.on; ui.rush.style.setProperty('--f', f + '%'); ui.rush.classList.toggle('ready', rdy); ui.rush.textContent = rush.on ? '⚡ Rushing!' : rdy ? '⚡ RUSH! (R)' : '⚡ Rush ' + (S.rushM || 0) + '/' + RUSHN; ui.rush.disabled = !rdy;
     if (panelOpen()) renderPanel();
@@ -1360,20 +1600,34 @@ const GAME = {
     }
     if (panelKind === 'shop') {
       ui.title.textContent = 'Shop';
-      ui.body.innerHTML = UPS.map(u => {
-        const l = S.up[u.id], max = u.cost.length, cost = u.cost[l];
-        return `<div class="pc-up"><div class="ic">${u.icon}</div><div><h3>${u.name}</h3><p>${u.what}</p><div class="pips">${u.cost.map((_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</div></div>
-<button class="pc-buy" data-u="${u.id}" ${l >= max || K.save.coins < cost ? 'disabled' : ''}>${l >= max ? 'MAX' : '🪙 ' + fmt(cost)}</button></div>`;
-      }).join('') + `<p class="pc-note">Upgrades bring more chests, never better odds for the world prizes: a Pulse roll comes at most once every 45 seconds, the same for everyone.</p>`;
+      const tabs = [['boosts', '🎁 Boosts'], ['beach', '🏖️ Beach'], ['rods', '🎣 Rods'], ['roller', '🎰 Roller']];
+      const card = (o) => `<div class="pc-sc ${o.cls || ''}">${o.tag ? `<span class="tag">${o.tag}</span>` : ''}<div class="ico">${o.icon}</div><h3>${o.name}</h3><p>${o.what}</p>${o.stat ? `<div class="stat">${o.stat}</div>` : ''}${o.pips || ''}<button class="pc-buy" data-a="${o.act}" ${o.off ? 'disabled' : ''}>${o.label}</button></div>`;
+      const pips = (l, n) => `<div class="pips">${Array.from({ length: n }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</div>`;
+      let html = `<div class="pc-tabs">${tabs.map(([k, n]) => `<button data-t="${k}" class="${shopTab === k ? 'on' : ''}">${n}</button>`).join('')}</div><div class="pc-shopgrid">`;
+      if (shopTab === 'boosts') {
+        const deal = BOOSTS[(today().length * 7 + new Date().getDate()) % BOOSTS.length].id;
+        html += BOOSTS.map(b => { const price = b.id === deal ? Math.round(b.cost * .6) : b.cost, have = S.boost[b.id] || 0; return card({ icon: b.icon, name: b.name, what: b.what, tag: b.id === deal ? 'DEAL -40%' : '', cls: b.id === deal ? 'deal' : '', stat: have ? `Active: ${have} left` : '', act: 'b:' + b.id + ':' + price, label: '🪙 ' + fmt(price), off: K.save.coins < price }); }).join('');
+      } else if (shopTab === 'beach') {
+        html += UPS.map(u => { const l = S.up[u.id], max = u.cost.length, cost = u.cost[l]; return card({ icon: u.icon, name: u.name, what: u.what, pips: pips(l, max), act: 'u:' + u.id, label: l >= max ? 'MAX' : '🪙 ' + fmt(cost), off: l >= max || K.save.coins < cost, cls: l >= max ? 'owned' : '' }); }).join('');
+      } else if (shopTab === 'rods') {
+        html += RODS.map((r, i) => { const own = (S.rod || 0) >= i, next = i === (S.rod || 0) + 1; return card({ icon: r.icon, name: r.name, what: `Bites in ${r.bite[0]}-${r.bite[1]} s · net ${Math.round(r.net * 100)}% · ${r.luck ? '+' + Math.round(r.luck * 100) + '% rare chests' : 'plain chests'}`, cls: own ? 'owned' : '', act: 'r:' + i, label: own ? ((S.rod || 0) === i ? 'IN HAND' : 'OWNED') : '🪙 ' + fmt(r.cost), off: own || !next || K.save.coins < r.cost, stat: !own && !next ? 'Buy the one before first' : '' }); }).join('');
+      } else {
+        html += RUPS.map(u => { const l = S.up[u.id], max = u.cost.length, cost = u.cost[l]; return card({ icon: u.icon, name: u.name, what: u.what, pips: pips(l, max), act: 'u:' + u.id, label: l >= max ? 'MAX' : '🪙 ' + fmt(cost), off: l >= max || K.save.coins < cost, cls: l >= max ? 'owned' : '' }); }).join('');
+      }
+      ui.body.innerHTML = html + `</div><p class="pc-note">Everything here pays in coins and chests. None of it changes the world-prize odds: every chest gets the same chance.</p>`;
+      ui.body.querySelectorAll('.pc-tabs button').forEach(b => b.onclick = () => { shopTab = b.dataset.t; K.sfx(600, .05, 'triangle', .05); renderPanel(); });
       ui.body.querySelectorAll('.pc-buy').forEach(b => b.onclick = () => {
-        const u = UPS.find(x => x.id === b.dataset.u), l = S.up[u.id], cost = u.cost[l];
-        if (l >= u.cost.length || K.save.coins < cost) return;
-        K.save.coins -= cost; S.up[u.id]++; K.persist(); K.chime(660, [0, 4, 7, 12]); renderPanel();
+        const [kind, id, pr] = b.dataset.a.split(':');
+        if (kind === 'u') { const u = UPS.concat(RUPS).find(x => x.id === id), l = S.up[u.id], cost = u.cost[l]; if (l >= u.cost.length || K.save.coins < cost) return; K.save.coins -= cost; S.up[u.id]++; }
+        else if (kind === 'r') { const i = +id, r = RODS[i]; if (i !== (S.rod || 0) + 1 || K.save.coins < r.cost) return; K.save.coins -= r.cost; S.rod = i; banner('NEW ROD!', r.name, rod().col === LIME ? LIME : '#ffd23f', 2); }
+        else if (kind === 'b') { const price = +pr; if (K.save.coins < price) return; K.save.coins -= price; useBoost(id); }
+        K.persist(); K.chime(660, [0, 4, 7, 12]); renderPanel(); refreshUI();
       });
+      return;
     } else {
       ui.title.textContent = 'Collection';
       ui.body.innerHTML = `<div class="pc-sec">WORLD PRIZES</div><div class="pc-wp">${['token', 'update', 'wish'].map(worldCard).join('')}</div>
-<p class="pc-note" style="margin:-6px 2px 14px">Rolled by the Pulsebox server: one Pulse roll every 45 seconds per account at most, the same for everyone. One of each per account.</p>
+<p class="pc-note" style="margin:-6px 2px 14px">Rolled by the Pulsebox server. Every chest you open, from any spot, has a chance: 1 in ${world.left === 1 ? '10,000,000 for the last Pulse Token (twice as rare now that the first is found)' : '5,000,000 for a Pulse Token (once one is found, the last is twice as rare)'} and 1 in 2,000,000 for each ticket. One of each per account.</p>
 <div class="pc-sec">CHEST PRIZES · ${ITEMS.filter(i => S.inv[i.id]).length}/${ITEMS.length}</div><div class="pc-grid">${BYODDS.map(it => {
         const n = S.inv[it.id] || 0, col = TIERS[it.t].c;
         return `<div class="pc-it ${n ? '' : 'no'}" style="--c:${n ? col : '#3a4652'}">${n ? `<span class="n">×${fmt(n)}</span>` : ''}<div class="e">${it.e}</div><h4>${n ? it.name : '???'}</h4><small>${TIERS[it.t].n} · 1 in ${it.odds.toLocaleString()}</small><small style="color:#ffe27a">🪙 ${sellOf(it)}</small></div>`;
