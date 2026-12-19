@@ -150,7 +150,7 @@ const GAME = {
     return ITEMS[0];
   }
   // a chest rolls `rolls` times and keeps the rarest
-  function chestPrize(ch) { let best = null; for (let i = 0; i < ch.rolls; i++) { const it = rollItem(); if (!best || it.rank > best.rank) best = it; } return best; }
+  function chestPrize(ch, extra = 0) { let best = null; for (let i = 0; i < ch.rolls + extra; i++) { const it = rollItem(); if (!best || it.rank > best.rank) best = it; } return best; }
 
   const CHESTS = [
     { id: 'wood', name: 'Wooden Chest', w: 80, rolls: 1, body: ['#b4733a', '#6e4019'], band: ['#e0b766', '#8d6a2c'], lock: '#f4d27a', beam: '#ffd98a' },
@@ -171,13 +171,13 @@ const GAME = {
   let S = null;
   function loadSave() {
     const sv = K.save;
-    S = sv.pc = Object.assign({ inv: {}, first: {}, up: {}, opened: 0, earned: 0, next: 0, token: 0, won: {}, sent: {}, log: [], crabs: 0 }, sv.pc || {});
+    S = sv.pc = Object.assign({ inv: {}, first: {}, up: {}, opened: 0, earned: 0, next: 0, token: 0, won: {}, sent: {}, log: [], crabs: 0, lvl: 1, xp: 0, rushM: 0, picks: 0, xs: 0, goals: null }, sv.pc || {});
     for (const u of UPS) S.up[u.id] = S.up[u.id] || 0;
     if (S.token && !S.won.token) S.won.token = S.token;
   }
   const lvl = id => (K.bot ? (id === 'twin' ? 1 : id === 'speed' ? 3 : id === 'luck' ? 3 : 0) : S.up[id] || 0);
-  const maxOut = () => 1 + lvl('twin');
-  const lifeOf = () => 9 + 3 * lvl('linger');
+  const maxOut = () => rush.on ? 3 : 1 + lvl('twin');
+  const lifeOf = () => rush.on ? 4.5 : 9 + 3 * lvl('linger');
   function pickChest() {
     const m = 1 + .25 * lvl('luck');
     const ws = CHESTS.map((c, i) => i ? c.w * m : c.w), tot = ws.reduce((a, b) => a + b, 0);
@@ -191,6 +191,7 @@ const GAME = {
   const HOR = 236, F = 470, ZS = 8, SHORE = HOR + F / ZS;
   const zOfY = y => F / Math.max(1, y - HOR), kOfY = y => 1.25 * (y - HOR) / F;
   const LX = -320, LY = -200, LW = 1920, LH = 1120;
+  const POOLS = [[300, 468, 1], [948, 566, 1.15], [170, 650, 1.3], [1030, 430, .8], [560, 628, .9]];
   const SHRINE = { x: 640, y: 384 }, SUN = { x: 1010, y: 104 };
   function mkNoise(seed) {
     const P = new Float32Array(256 * 256); let s = seed;
@@ -202,11 +203,13 @@ const GAME = {
     };
   }
   function rng(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
-  let landAt = 0, LAND = null, BS = 1, GLOW = null, PUFF = null, CLOUD = null, ICONS = {}, SPR = {}, DECOR = [];
+  let landAt = 0, LAND = null, BS = 1, GLOW = null, SHADE = null, PUFF = null, CLOUD = null, ICONS = {}, SPR = {}, DECOR = [];
   const wantBS = () => cl(Math.round(Math.min(1.5, window.devicePixelRatio || 1) * Math.min(innerWidth / 1280, innerHeight / 720) * 4) / 4, .75, 1.5);
   function buildArt() {
     GLOW = document.createElement('canvas'); GLOW.width = GLOW.height = 128;
     { const gc = GLOW.getContext('2d'), gr = gc.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(220,255,140,.95)'); gr.addColorStop(.35, 'rgba(198,255,61,.45)'); gr.addColorStop(.7, 'rgba(41,224,255,.12)'); gr.addColorStop(1, 'rgba(41,224,255,0)'); gc.fillStyle = gr; gc.fillRect(0, 0, 128, 128); }
+    SHADE = document.createElement('canvas'); SHADE.width = SHADE.height = 64;
+    { const gc = SHADE.getContext('2d'), gr = gc.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(70,50,25,.22)'); gr.addColorStop(1, 'rgba(70,50,25,0)'); gc.fillStyle = gr; gc.fillRect(0, 0, 64, 64); }
     PUFF = document.createElement('canvas'); PUFF.width = PUFF.height = 64;
     { const gc = PUFF.getContext('2d'), gr = gc.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(250,236,200,.9)'); gr.addColorStop(.6, 'rgba(240,220,175,.45)'); gr.addColorStop(1, 'rgba(240,220,175,0)'); gc.fillStyle = gr; gc.fillRect(0, 0, 64, 64); }
     CLOUD = document.createElement('canvas'); CLOUD.width = 320; CLOUD.height = 120;
@@ -273,6 +276,13 @@ const GAME = {
       c.fillStyle = 'rgba(150,110,60,.22)'; c.beginPath(); c.ellipse(0, 0, 9, 16, 0, 0, TAU); c.fill();
       c.fillStyle = 'rgba(255,245,215,.35)'; c.beginPath(); c.ellipse(1.5, 2.5, 7, 13, 0, 0, Math.PI); c.fill(); c.restore();
     }
+    for (const [px, py, ps] of POOLS) {
+      const k = kOfY(py), rx = 72 * k * ps, ry = 13 * k * ps;
+      c.fillStyle = 'rgba(150,115,65,.35)'; c.beginPath(); c.ellipse(px, py + 2 * k, rx + 8 * k, ry + 4 * k, 0, 0, TAU); c.fill();
+      const pg = c.createLinearGradient(0, py - ry, 0, py + ry); pg.addColorStop(0, '#a9dcf2'); pg.addColorStop(.6, '#62b9d6'); pg.addColorStop(1, '#4aa3c2');
+      c.fillStyle = pg; c.beginPath(); c.ellipse(px, py, rx, ry, 0, 0, TAU); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.ellipse(px - rx * .25, py - ry * .35, rx * .35, ry * .18, 0, 0, TAU); c.fill();
+    }
     for (const d of DECOR) drawDecor(c, d);
     drawShrine(c);
     // a soft darkening at the bottom corners, where you stand
@@ -283,6 +293,7 @@ const GAME = {
   function drawDecor(c, d) {
     const k = kOfY(d.y); if (d.y < SHORE + 6) return;
     if (Math.abs(d.x - SHRINE.x) < 230 && Math.abs(d.y - SHRINE.y) < 60) return;
+    if (POOLS.some(([px, py, ps]) => Math.abs(d.x - px) < 90 * kOfY(py) * ps && Math.abs(d.y - py) < 24 * kOfY(py) * ps)) return;
     c.save(); c.translate(d.x, d.y); c.scale(k, k);
     if (d.kind === 'shell') {
       const col = ['#ffd3dc', '#fff1dc', '#ffc9a8', '#f4e1ff'][Math.floor(d.h * 4)];
@@ -469,6 +480,7 @@ const GAME = {
 
   /* ---------- state ---------- */
   let chests = [], fxs = [], pts = [], crabs = [], gulls = [], drift = [], ticker = [], reveal = null, worldShow = null, hover = null, poseMode = false;
+  let clock = 0, hitStop = 0, punch = { x: 640, y: 400, a: 0 }, streak = 0, pending = 0, shown = null, coinBump = 0, hudCoin = { x: 100, y: 40 }, tickAt = 0, dolphins = [], dolT = 10, splashes = [];
   let spawnT = 1.2, crabT = 6, scared = 0, misses = [], lastSpot = null, cursor = { x: 640, y: 480, tx: 640, ty: 480 }, ready = false;
   const world = { left: null, total: 2, owners: [], tickets: null, at: 0 };
   const roll = { signed: null, busy: false, msg: '', msgT: 0, noName: false };
@@ -488,6 +500,79 @@ const GAME = {
   }
   function newDrift(any) { const y = SHORE + 10 + Math.random() * 420; return { x: any ? Math.random() * 1400 - 60 : -40 - Math.random() * 200, y, k: kOfY(y), v: 60 + Math.random() * 90, p: Math.random() * 9 }; }
 
+  /* ---------- the extras that keep it moving: beach level, daily goals, Chest Rush, lock picks, X marks ---------- */
+  // none of these touch the world prizes: they pay coins and better chest prizes only
+  let rush = { on: false, t: 0, n: 0, coins: 0 }, pick = null, xmark = null, xT = 45, banners = [];
+  const RUSHN = 25, need = l => 12 + l * 8;
+  function banner(text, sub, col = '#ffffff', dur = 2.2) { banners.push({ text, sub, col, t: 0, max: dur }); if (banners.length > 3) banners.shift(); }
+  function addXP(n) {
+    S.xp += n;
+    while (S.xp >= need(S.lvl)) {
+      S.xp -= need(S.lvl); S.lvl++; const pay = 40 + S.lvl * 25; K.save.coins += pay;
+      banner('BEACH LEVEL ' + S.lvl + '!', '+' + pay + ' coins', LIME, 2.6); K.chime(523, [0, 4, 7, 12, 16]);
+      const v = K.view; for (let i = 0; i < 3; i++) K.burst(K.rand(v.x0 + 200, v.x1 - 200), K.rand(200, 420), [LIME, CYAN, '#ffffff', '#ffe066'], 24, 320, { life: 1.1, size: 7, gravity: 300, square: true });
+    }
+  }
+  const GOALS = [
+    { id: 'open', what: n => `Open ${n} chests`, ns: [30, 60, 100], pay: [150, 300, 500] },
+    { id: 'rare', what: n => `Find ${n} Rare or better prizes`, ns: [2, 4, 6], pay: [200, 400, 600] },
+    { id: 'crab', what: n => `Pinch ${n} crabs`, ns: [2, 4], pay: [150, 300] },
+    { id: 'streak', what: n => `Reach a ${n} chest streak`, ns: [8, 15], pay: [200, 400] },
+    { id: 'quick', what: n => `Grab ${n} chests the moment they pop up`, ns: [8, 15], pay: [200, 350] },
+    { id: 'pick', what: n => `Win ${n} lock picks`, ns: [2, 4], pay: [250, 450] },
+    { id: 'gold', what: n => `Open ${n} Gold, Crystal or Prism chests`, ns: [2, 4], pay: [250, 450] },
+    { id: 'rush', what: n => `Open ${n} chests in Chest Rushes`, ns: [15, 30], pay: [250, 450] },
+    { id: 'x', what: n => `Dig up ${n} X marks`, ns: [1, 2], pay: [200, 400] },
+  ];
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+  function ensureGoals() {
+    const day = today(); if (S.goals && S.goals.day === day) return;
+    let h = 7; for (const ch of day) h = (h * 31 + ch.charCodeAt(0)) % 2147483647; const r = rng(h + 1), pool = GOALS.slice(), list = [];
+    while (list.length < 3) { const g = pool.splice(Math.floor(r() * pool.length), 1)[0], d = Math.floor(r() * g.ns.length); list.push({ id: g.id, n: g.ns[d], pay: g.pay[d], have: 0, done: false }); }
+    S.goals = { day, list, bonus: false };
+  }
+  function goal(id, n = 1, set) {
+    if (K.bot || !S) return; ensureGoals();
+    for (const g of S.goals.list) {
+      if (g.id !== id || g.done) continue;
+      g.have = set ? Math.max(g.have, n) : g.have + n;
+      if (g.have >= g.n) { g.have = g.n; g.done = true; K.save.coins += g.pay; banner('GOAL DONE!', GOALS.find(q => q.id === g.id).what(g.n) + '   +' + g.pay + ' coins', '#ffd23f', 2.8); K.chime(659, [0, 4, 7, 12]); }
+    }
+    if (!S.goals.bonus && S.goals.list.every(g => g.done)) {
+      S.goals.bonus = true; K.save.coins += 600; banner('ALL DAILY GOALS!', '+600 coins and a Crystal Chest', CYAN, 3.2); K.chime(523, [0, 4, 7, 12, 16, 19, 24]);
+      const p = spot(); if (p) chests.push({ x: p[0], y: p[1], k: kOfY(p[1]), ch: CHESTS[3], st: 'dig', t: 0, life: 14, seed: Math.random() * 9 });
+    }
+    K.persist(); refreshUI();
+  }
+  function startRush() {
+    if (K.bot || rush.on || S.rushM < RUSHN || reveal || worldShow || pick) return;
+    S.rushM = 0; K.persist(); rush = { on: true, t: 20, n: 0, coins: 0 }; spawnT = .15;
+    banner('CHEST RUSH!', '20 seconds · every chest pays double', '#ffb02e', 2); K.chime(392, [0, 7, 12, 19]); K.noise(.5, .12, 400); K.shake(6);
+    refreshUI();
+  }
+  function startPick(c) {
+    const ci = CHESTS.indexOf(c.ch); c.picked = true;
+    pick = { c, t: 0, ang: Math.random() * TAU, zone: Math.random() * TAU, w: [0, 0, 1.2, .95, .7][ci], sp: 6.5 + ci * .6, bonus: [0, 0, 2, 5, 12][ci] };
+    K.sfx(520, .08, 'triangle', .07); K.sfx(780, .08, 'triangle', .06, 0, .08);
+  }
+  function resolvePick(timeout) {
+    const p = pick; pick = null; if (!p) return;
+    let d = Math.abs(((p.ang - p.zone) % TAU + TAU) % TAU); if (d > Math.PI) d = TAU - d;
+    const win = !timeout && d < p.w / 2, k = p.c.k, y = p.c.y - 100 * Math.max(.6, k);
+    if (win) { S.picks++; fxs.push({ k: 'call', x: p.c.x, y, t: 0, max: 1.2, text: 'PERFECT PICK! +' + p.bonus + ' rolls', c: LIME, s: .9 }); K.chime(784, [0, 4, 7, 12]); goal('pick'); }
+    else { fxs.push({ k: 'call', x: p.c.x, y, t: 0, max: 1, text: timeout ? 'Too slow!' : 'Missed the pin', c: '#cfd6e0', s: .8 }); K.sfx(200, .15, 'sawtooth', .05, -80); }
+    openChest(p.c, win ? p.bonus : 0);
+  }
+  function digX() {
+    const m = xmark; xmark = null; S.xs++; goal('x');
+    const r = Math.random(), ch = r < .85 ? CHESTS[2] : r < .98 ? CHESTS[3] : CHESTS[4];
+    chests.push({ x: m.x, y: m.y, k: m.k, ch, st: 'dig', t: .4, life: lifeOf() + 3, seed: Math.random() * 9 });
+    fxs.push({ k: 'call', x: m.x, y: m.y - 80 * Math.max(.6, m.k), t: 0, max: 1.2, text: 'TREASURE!', c: '#ffd23f', s: 1 });
+    sandBurst(m.x, m.y, m.k, 24, 1.2); K.chime(587, [0, 4, 7, 12]); K.shake(5);
+  }
+
+  Object.defineProperties(GAME.test, { pick: { get: () => pick }, rush: { get: () => rush }, xmark: { get: () => xmark }, banners: { get: () => banners }, streak: { get: () => streak } });
+  GAME.test.startRush = () => startRush(); GAME.test.setClock = v => { clock = v; }; GAME.test.goal = (a, b, c) => goal(a, b, c);
   /* ---------- chests ---------- */
   function spot() {
     for (let n = 0; n < 80; n++) {
@@ -504,12 +589,19 @@ const GAME = {
   function spawn() {
     const p = spot(); if (!p) return;
     const ch = pickChest(), ci = CHESTS.indexOf(ch), k = kOfY(p[1]); lastSpot = p;
-    chests.push({ x: p[0], y: p[1], k, ch, st: 'rise', t: 0, life: lifeOf(), seed: Math.random() * 9 });
-    K.sfx(300 + ci * 110, .12, 'sine', .07, 420); K.noise(.18, .07, 900);
-    sandBurst(p[0], p[1], k, 14 + ci * 4, 1);
-    ring(p[0], p[1], 'rgba(120,85,40,.6)', 70 * k, .55, k);
+    // first it rumbles under the sand (a bulge, cracks, a glow for the rare ones), then it bursts out
+    chests.push({ x: p[0], y: p[1], k, ch, st: 'dig', t: rush.on ? .4 : 0, life: lifeOf(), seed: Math.random() * 9 });
+    K.sfx(70 + ci * 10, .7, 'sine', .09, -20); K.noise(.6, .04, 220);
   }
-  const spawnGap = () => { const f = 1 - .09 * lvl('speed'); return (4 + Math.random() * 4) * f; };
+  function popUp(c) {
+    const ci = CHESTS.indexOf(c.ch);
+    c.st = 'rise'; c.t = 0;
+    K.sfx(300 + ci * 110, .12, 'sine', .07, 420); K.noise(.18, .07, 900);
+    sandBurst(c.x, c.y, c.k, 14 + ci * 4, 1);
+    ring(c.x, c.y, 'rgba(120,85,40,.6)', 70 * c.k, .55, c.k);
+    if (ci >= 2) K.chime(523 + ci * 60, [0, 7, 12]);
+  }
+  const spawnGap = () => { if (rush.on) return .4 + Math.random() * .4; const f = 1 - .09 * lvl('speed'); return (4 + Math.random() * 4) * f; };
   function chestAt(x, y) {
     let best = null, bd = 1e9;
     for (const c of chests) {
@@ -519,13 +611,19 @@ const GAME = {
     }
     return best;
   }
-  function openChest(c) {
-    c.st = 'open'; c.t = 0; c.item = chestPrize(c.ch);
+  function openChest(c, extra = 0) {
+    c.st0 = c.st; c.t0 = c.t; c.st = 'open'; c.t = 0; c.item = chestPrize(c.ch, extra);
     if (GAME.test.next) { c.item = ITEMS.find(i => i.id === GAME.test.next) || c.item; GAME.test.next = null; }
+    // the rarer the prize, the longer the lock flickers before it bursts
+    { const r = TIERS[c.item.t].r; c.od = .7 + (r >= 2 ? .35 : 0) + (r >= 4 ? .4 : 0); }
     if (!K.bot) {
       if (rollReady()) { c.pulse = true; serverRoll(c); }
       const it = c.item; S.opened++; S.inv[it.id] = (S.inv[it.id] || 0) + 1; c.isNew = S.inv[it.id] === 1; if (c.isNew) S.first[it.id] = nowMs();
-      c.gain = sellOf(it); K.save.coins += c.gain; S.earned += c.gain; K.save.best = Math.max(K.save.best, S.opened);
+      // grabbed the moment it came up: +25%; a streak (no chest lost) adds 5% a chest, up to +50%
+      c.quick = c.st0 === 'rise' || (c.st0 === 'idle' && c.t0 < 1.2); c.mult = 1 + Math.min(streak, 10) * .05; streak++;
+      c.rush = rush.on; c.gain = Math.round(sellOf(it) * c.mult * (c.quick ? 1.25 : 1) * (c.rush ? 2 : 1)); K.save.coins += c.gain; pending += c.gain;
+      if (c.rush) { rush.n++; rush.coins += c.gain; goal('rush'); } else S.rushM = Math.min(RUSHN, (S.rushM || 0) + 1);
+      addXP(1 + TIERS[it.t].r * 2); goal('open'); goal('streak', streak, true); if (c.quick) goal('quick'); if (TIERS[it.t].r >= 2) goal('rare'); if (CHESTS.indexOf(c.ch) >= 2) goal('gold'); S.earned += c.gain; K.save.best = Math.max(K.save.best, S.opened);
       if (TIERS[it.t].r >= 3) { S.log.unshift({ id: it.id, at: nowMs() }); S.log.length = Math.min(S.log.length, 30); }
       K.persist(); refreshUI();
     } else c.gain = c.item.v;
@@ -536,7 +634,11 @@ const GAME = {
     c.st = 'opened'; c.t = 0;
     K.noise(.16, .13, 1300); K.sfx(640, .16, 'triangle', .09, 520);
     sparks(x, y, k, [col, '#ffffff', c.ch.beam], 18 + tr.r * 8, 1 + tr.r * .15);
-    coinFountain(x, y, k, Math.min(16, 3 + Math.round(Math.log2(c.gain + 1) * 1.6)));
+    { const n = Math.min(16, 3 + Math.round(Math.log2(c.gain + 1) * 1.6)); coinFountain(x, y, k, n, K.bot ? 0 : c.gain / n); }
+    hitStop = .05 + tr.r * .025; punch = { x: c.x, y: c.y - 30 * k, a: .03 + tr.r * .014 };
+    if (tr.r >= 1) fxs.push({ k: 'call', x, y: y - 70 * Math.max(.6, k), t: 0, max: 1.1, text: tr.n.toUpperCase() + (tr.r >= 2 ? '!' : ''), c: col, s: Math.max(.7, k) });
+    if (!K.bot && c.quick) fxs.push({ k: 'pop', x: c.x + 60 * Math.max(.6, k), y: y - 20, t: 0, max: 1.1, text: 'QUICK! +25%' });
+    if (!K.bot && streak >= 3) fxs.push({ k: 'pop', x: c.x - 60 * Math.max(.6, k), y: y - 20, t: 0, max: 1.1, text: '🔥 x' + c.mult.toFixed(2) });
     sandBurst(c.x, c.y, k, 10 + tr.r * 3, .8);
     fxs.push({ k: 'rays', x, y, c: col, t: 0, max: 1 + tr.r * .25, s: (90 + tr.r * 26) * Math.max(.5, k) });
     ring(c.x, c.y, col, (110 + tr.r * 26) * k, .7, k);
@@ -572,18 +674,25 @@ const GAME = {
       pts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 120 * k, g: 520 * k, life: 0, max: .6 + Math.random() * .6, s: (3 + Math.random() * 4) * Math.max(.6, k), c: cols[i % cols.length], kind: i % 3 ? 'c' : 'star' });
     }
   }
-  function coinFountain(x, y, k, n) {
+  function coinFountain(x, y, k, n, val) {
     for (let i = 0; i < n; i++) {
       const a = -Math.PI / 2 + (Math.random() - .5) * 1.3, s = (300 + Math.random() * 260) * Math.max(.55, k);
-      pts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: 1100 * Math.max(.55, k), life: 0, max: .9 + Math.random() * .4, s: 9 * Math.max(.6, k), p: Math.random() * 9, f: y + 44 * k, kind: 'coin' });
+      pts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: 1100 * Math.max(.55, k), life: 0, max: val ? 3.5 : .9 + Math.random() * .4, s: 9 * Math.max(.6, k), p: Math.random() * 9, f: y + 44 * k, kind: 'coin', val, wait: .45 + i * .035 });
     }
   }
   function stepPts(dt) {
     for (let i = pts.length - 1; i >= 0; i--) {
       const p = pts[i]; p.life += dt; if (p.life > p.max) { pts.splice(i, 1); continue; }
+      // coins bounce on the sand, then zip up into the coin counter
+      if (p.kind === 'coin' && p.val && p.life > p.wait) {
+        if (!p.fly) { p.fly = 1; p.g = 0; p.f = 0; }
+        const dx = hudCoin.x - p.x, dy = hudCoin.y - p.y, d = Math.hypot(dx, dy) || 1, sp = 300 + (p.life - p.wait) * 2200;
+        p.vx += (dx / d * sp - p.vx) * Math.min(1, dt * 9); p.vy += (dy / d * sp - p.vy) * Math.min(1, dt * 9);
+        if (d < 22) { pending = Math.max(0, pending - p.val); coinBump = 1; pts.splice(i, 1); if (performance.now() - tickAt > 45) { tickAt = performance.now(); K.sfx(1320 + Math.random() * 300, .05, 'square', .035); } continue; }
+      }
       p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
       // sand and coins land on the beach and bounce a little
-      if (p.f && p.y > p.f && p.vy > 0) { p.y = p.f; p.vy *= -.3; p.vx *= .6; }
+      if (p.f && p.y > p.f && p.vy > 0) { p.y = p.f; p.vy *= -.45; p.vx *= .6; }
       if (p.kind === 'puff') { p.vx *= .96; p.s *= 1 + dt * .6; }
     }
   }
@@ -670,31 +779,49 @@ const GAME = {
 
   /* ---------- update ---------- */
   GAME.reset = () => {
-    init(); chests = []; fxs = []; pts = []; reveal = null; worldShow = null; spawnT = K.bot ? .4 : 1.2; scared = 0; misses = [];
+    init(); rush = { on: false, t: 0, n: 0, coins: 0 }; pick = null; xmark = null; banners = []; streak = 0; chests = []; fxs = []; pts = []; reveal = null; worldShow = null; spawnT = K.bot ? .4 : 1.2; scared = 0; misses = [];
     refreshUI();
   };
   // a slow machine (frames over ~28 ms for a few seconds) drops the extras: clouds, gulls, drifting sand, sea glints, rays
   let LOW = false, slowT = 0, lastFrame = 0;
   GAME.update = dt => {
     { const now = performance.now(), fd = lastFrame ? now - lastFrame : 16; lastFrame = now; if (!LOW && fd < 200) { slowT = fd > 28 ? slowT + dt : Math.max(0, slowT - dt * .5); if (slowT > 3) LOW = true; } }
-    const busy = !!(reveal || worldShow || panelOpen());
+    clock += dt;
+    punch.a *= Math.exp(-7 * dt); coinBump = Math.max(0, coinBump - dt * 4);
+    if (shown === null) shown = K.save.coins;
+    { const target = K.save.coins - pending; shown += (target - shown) * Math.min(1, dt * 8); if (Math.abs(target - shown) < .6) shown = target; }
+    if (!pts.some(p => p.fly || (p.kind === 'coin' && p.val))) pending = 0;
+    // the hit pause when a chest bursts: the world holds still for a blink
+    if (hitStop > 0) { hitStop -= dt; syncButtons(); return; }
+    dolT -= dt; if (dolT <= 0) { dolT = 14 + Math.random() * 26; const y = HOR + 8 + Math.random() * (SHORE - HOR - 22), n = Math.random() < .35 ? 2 : 1, x = 80 + Math.random() * 1120, dir = Math.random() < .5 ? 1 : -1; for (let i = 0; i < n; i++) dolphins.push({ x: x + i * 30 * dir, y: y + i * 2, dir, t: -i * .35, s: .35 + (y - HOR) / (SHORE - HOR) * .55 }); }
+    for (let i = dolphins.length - 1; i >= 0; i--) { const d = dolphins[i], was = d.t; d.t += dt; if (was < 0 && d.t >= 0 || was < 1.3 && d.t >= 1.3) splashes.push({ x: d.x + (d.t >= 1.3 ? d.dir * 90 * d.s : 0), y: d.y, s: d.s, t: 0 }); if (d.t > 1.5) dolphins.splice(i, 1); }
+    for (let i = splashes.length - 1; i >= 0; i--) { splashes[i].t += dt; if (splashes[i].t > .7) splashes.splice(i, 1); }
+    for (let i = banners.length - 1; i >= 0; i--) { banners[i].t += dt; if (banners[i].t > banners[i].max) banners.splice(i, 1); }
+    if (pick) { pick.t += dt; pick.ang += pick.sp * dt; if (Math.floor(pick.t * 8) !== Math.floor((pick.t - dt) * 8)) K.sfx(900, .02, 'square', .02); if (pick.t > 3.2) resolvePick(true); }
+    const busy = !!(reveal || worldShow || panelOpen() || pick);
+    if (rush.on && !busy) { rush.t -= dt; if (rush.t <= 0) { rush.on = false; banner('RUSH OVER!', rush.n + ' chests  ·  +' + rush.coins + ' coins', '#ffb02e', 2.6); K.chime(659, [0, 4, 7]); refreshUI(); } }
+    if (!K.bot && !busy && !rush.on && scared <= 0) {
+      if (xmark) { xmark.t += dt; if (xmark.t > xmark.life) xmark = null; }
+      else { xT -= dt; if (xT <= 0) { xT = 55 + Math.random() * 70; const p = spot(); if (p) { xmark = { x: p[0], y: p[1], k: kOfY(p[1]), t: 0, life: 7 }; K.sfx(1046, .1, 'triangle', .06); K.sfx(1318, .12, 'triangle', .06, 0, .1); } } }
+    }
     cursor.x += (cursor.tx - cursor.x) * Math.min(1, dt * 10); cursor.y += (cursor.ty - cursor.y) * Math.min(1, dt * 10);
     if (scared > 0) scared -= dt;
     if (!busy && scared <= 0) {
-      const out = chests.filter(c => c.st === 'rise' || c.st === 'idle').length;
+      const out = chests.filter(c => c.st === 'dig' || c.st === 'rise' || c.st === 'idle').length;
       if (out < maxOut()) { spawnT -= dt; if (spawnT <= 0) { spawn(); spawnT = spawnGap(); } }
     }
     for (let i = chests.length - 1; i >= 0; i--) {
       const c = chests[i];
-      if (busy && (c.st === 'idle' || c.st === 'rise')) continue;
+      if (busy && (c.st === 'idle' || c.st === 'rise' || c.st === 'dig')) continue;
       c.t += dt;
-      if (c.st === 'rise' && c.t > .6) { c.st = 'idle'; c.t = 0; sandBurst(c.x, c.y, c.k, 6, .5); }
-      else if (c.st === 'idle' && c.t > c.life) { c.st = 'gone'; c.t = 0; K.sfx(240, .2, 'sine', .05, -120); sandBurst(c.x, c.y, c.k, 8, .6); }
+      if (c.st === 'dig') { if (Math.random() < .35) sandBurst(c.x + (Math.random() - .5) * 40 * c.k, c.y, c.k, 1, .3); if (c.t > .75) popUp(c); }
+      else if (c.st === 'rise' && c.t > .6) { c.st = 'idle'; c.t = 0; sandBurst(c.x, c.y, c.k, 6, .5); }
+      else if (c.st === 'idle' && c.t > c.life) { c.st = 'gone'; c.t = 0; K.sfx(240, .2, 'sine', .05, -120); sandBurst(c.x, c.y, c.k, 8, .6); if (!K.bot && streak >= 2) { roll.msg = 'Streak lost!'; roll.msgT = 1.6; } streak = 0; }
       else if (c.st === 'open') {
         // a world-prize roll keeps the chest shaking until the server answers (with a cap)
         const wait = c.pulse && roll.busy && c.t < 3;
-        if (c.t > .6 && !wait) burstChest(c);
-        else if (Math.floor(c.t * 14) !== Math.floor((c.t - dt) * 14)) { K.sfx(220 + c.t * 300, .03, 'square', .035); if (Math.random() < .5) sandBurst(c.x, c.y, c.k, 2, .25); }
+        if (c.t > c.od && !wait) burstChest(c);
+        else { const rate = 10 + 22 * Math.min(1, c.t / c.od); if (Math.floor(c.t * rate) !== Math.floor((c.t - dt) * rate)) { K.sfx(200 + Math.min(1, c.t / c.od) * 700, .03, 'square', .035); if (Math.random() < .5) sandBurst(c.x, c.y, c.k, 2, .25); } }
       }
       else if (c.st === 'opened') {
         if (c.won && !c.wonShown && c.t > .3) { c.wonShown = true; worldShow = { t: 0, kind: c.won, n: c.wonN }; reveal = null; worldSound(c.won); }
@@ -744,13 +871,15 @@ const GAME = {
     if (panelOpen()) return;
     // a real click only: no scripted events
     if (e && e.isTrusted === false) return;
+    if (pick) { resolvePick(false); return; }
     cursor.tx = cursor.x = x; cursor.ty = cursor.y = y;
     const c = chestAt(x, y);
-    if (c) { openChest(c); return; }
+    if (c) { if (!K.bot && CHESTS.indexOf(c.ch) >= 2 && !c.picked && !rush.on) startPick(c); else openChest(c); return; }
+    if (xmark && Math.hypot(x - xmark.x, (y - xmark.y) * 1.6) < Math.max(30, 60 * xmark.k)) { digX(); return; }
     const cb = crabAt(x, y);
     if (cb) {
       cb.run = 1; cb.dir = x < 640 ? -1 : 1;
-      const n = 1 + Math.floor(Math.random() * 3); if (!K.bot) { K.save.coins += n; S.crabs = (S.crabs || 0) + 1; K.persist(); }
+      const n = 1 + Math.floor(Math.random() * 3); if (!K.bot) { K.save.coins += n; S.crabs = (S.crabs || 0) + 1; K.persist(); goal('crab'); }
       fxs.push({ k: 'pop', x: cb.x, y: cb.y - 50 * cb.k, t: 0, max: 1, text: 'Pinch! +' + n });
       K.sfx(1200, .06, 'square', .05); K.sfx(900, .06, 'square', .05, 0, .07); sandBurst(cb.x, cb.y, cb.k, 6, .5);
       return;
@@ -760,7 +889,8 @@ const GAME = {
     sandBurst(x, y, kOfY(Math.max(y, SHORE + 20)), 3, .3);
     if (misses.length >= 8 && scared <= 0) {
       scared = 6; misses = [];
-      for (const ch of chests) if (ch.st === 'idle' || ch.st === 'rise') { ch.st = 'gone'; ch.t = 0; }
+      for (const ch of chests) if (ch.st === 'idle' || ch.st === 'rise' || ch.st === 'dig') { ch.st = 'gone'; ch.t = 0; }
+      streak = 0;
       K.sfx(300, .4, 'sawtooth', .06, -200); roll.msg = 'All that clicking scared the chests away!'; roll.msgT = 3;
     }
   };
@@ -769,8 +899,67 @@ const GAME = {
     if (!down || noteOpen()) return;
     if (code === 'KeyE' || code === 'KeyS') openPanel('shop');
     if (code === 'KeyC') openPanel('book');
+    if (code === 'KeyG') openPanel('goals');
+    if (code === 'KeyR') startRush();
+    if (code === 'Space' && pick) resolvePick(false);
   };
-  GAME.esc = () => { if (noteOpen()) { closeNote(); return true; } if (panelOpen()) { closePanel(); return true; } if (reveal) { reveal = null; return true; } return false; };
+  GAME.esc = () => { if (pick) { resolvePick(true); return true; } if (noteOpen()) { closeNote(); return true; } if (panelOpen()) { closePanel(); return true; } if (reveal) { reveal = null; return true; } return false; };
+
+  /* ---------- the time of day: about 7 minutes of day, sunset, a starry night and dawn ---------- */
+  const CYC = 420, smooth = (a, b, x) => cl((x - a) / (b - a), 0, 1);
+  function skyState() {
+    const p = (clock / CYC) % 1, night = smooth(.6, .68, p) * (1 - smooth(.88, .95, p));
+    const dusk = cl(Math.max(1 - Math.abs(p - .6) / .07, 1 - Math.abs(p - .92) / .05, 0), 0, 1);
+    return { night, dusk };
+  }
+  const STARS = []; for (let i = 0; i < 80; i++) STARS.push([LX + ((i * 733.7) % LW), LY + 20 + ((i * 377.3) % (HOR - LY - 40)), .6 + (i % 3) * .5, i * 1.7]);
+  function drawSkyTint(c, sk, t) {
+    const v = K.view;
+    if (sk.dusk > .01) {
+      const g2 = c.createLinearGradient(0, LY, 0, SHORE + 40); g2.addColorStop(0, 'rgba(120,60,150,.55)'); g2.addColorStop(.7, 'rgba(255,120,60,.6)'); g2.addColorStop(1, 'rgba(255,150,80,.25)');
+      c.globalAlpha = sk.dusk * .75; c.fillStyle = g2; c.fillRect(v.x0, LY, v.x1 - v.x0, SHORE + 40 - LY);
+      c.fillStyle = 'rgba(255,140,70,.16)'; c.fillRect(v.x0, SHORE, v.x1 - v.x0, v.y1 - SHORE); c.globalAlpha = 1;
+    }
+    if (sk.night > .01) {
+      const n = sk.night;
+      c.fillStyle = `rgba(8,14,42,${.58 * n})`; c.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
+      { const sg = c.createRadialGradient(SUN.x, SUN.y, 0, SUN.x, SUN.y, 230); sg.addColorStop(0, `rgba(14,22,52,${.85 * n})`); sg.addColorStop(.2, `rgba(14,22,52,${.6 * n})`); sg.addColorStop(1, 'rgba(14,22,52,0)'); c.fillStyle = sg; c.fillRect(SUN.x - 230, SUN.y - 230, 460, 460); }
+      for (const [sx, sy, sz, ph] of STARS) { c.globalAlpha = n * (.5 + .5 * Math.sin(t * 2 + ph)); c.fillStyle = '#ffffff'; c.fillRect(sx, sy, sz, sz); }
+      c.globalAlpha = n; const mg = c.createRadialGradient(290, 92, 4, 290, 92, 90); mg.addColorStop(0, 'rgba(230,240,255,.5)'); mg.addColorStop(1, 'rgba(230,240,255,0)'); c.fillStyle = mg; c.fillRect(200, 2, 180, 180);
+      c.fillStyle = '#eef3ff'; c.beginPath(); c.arc(290, 92, 20, 0, TAU); c.fill(); c.fillStyle = 'rgba(180,190,215,.6)'; c.beginPath(); c.arc(284, 88, 4, 0, TAU); c.arc(296, 98, 3, 0, TAU); c.fill();
+      c.globalAlpha = 1;
+    }
+  }
+  function drawSea(c, t, sk) {
+    // a little sailboat crossing the horizon
+    { const bx = ((clock * 5) % 1800) - 240, by = HOR + 5 + Math.sin(t * 1.5) * .6;
+      c.fillStyle = '#2b3d52'; c.beginPath(); c.moveTo(bx - 11, by); c.lineTo(bx + 11, by); c.lineTo(bx + 8, by + 3); c.lineTo(bx - 8, by + 3); c.fill();
+      c.fillStyle = '#f5f8ff'; c.beginPath(); c.moveTo(bx, by - 1); c.lineTo(bx, by - 17); c.lineTo(bx + 9, by - 1); c.fill(); c.fillStyle = '#e6ecf7'; c.beginPath(); c.moveTo(bx - 1, by - 1); c.lineTo(bx - 1, by - 13); c.lineTo(bx - 8, by - 1); c.fill(); }
+    // dolphins leaping
+    for (const d of dolphins) {
+      if (d.t < 0) continue; const q = d.t / 1.3; if (q > 1) continue;
+      const px = d.x + d.dir * q * 90 * d.s, py = d.y - Math.sin(q * Math.PI) * 38 * d.s, ang = Math.atan2(-Math.cos(q * Math.PI) * 38 * Math.PI, d.dir * 90) ;
+      c.save(); c.translate(px, py); c.rotate(d.dir > 0 ? ang : Math.PI - ang); if (d.dir < 0) c.scale(1, -1); c.scale(d.s, d.s);
+      const g2 = c.createLinearGradient(0, -8, 0, 8); g2.addColorStop(0, '#3f5f7d'); g2.addColorStop(1, '#a9c3d6'); c.fillStyle = g2;
+      c.beginPath(); c.ellipse(0, 0, 26, 7, 0, 0, TAU); c.fill();
+      c.beginPath(); c.moveTo(26, -1); c.lineTo(36, 0); c.lineTo(26, 3); c.fill();
+      c.fillStyle = '#3f5f7d'; c.beginPath(); c.moveTo(-2, -6); c.lineTo(-10, -15); c.lineTo(-10, -6); c.fill();
+      c.beginPath(); c.moveTo(-24, 0); c.lineTo(-34, -7); c.lineTo(-31, 0); c.lineTo(-34, 7); c.fill(); c.restore();
+    }
+    for (const sp of splashes) { const q = sp.t / .7; c.strokeStyle = `rgba(255,255,255,${(1 - q) * .8})`; c.lineWidth = 1.6; for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(sp.x + i * 4 * sp.s, sp.y); c.quadraticCurveTo(sp.x + i * 9 * sp.s, sp.y - (16 - Math.abs(i) * 4) * sp.s * (1 - q * .5), sp.x + i * 14 * sp.s, sp.y + q * 4); c.stroke(); } }
+    // sun rays in the day
+    if (!LOW && sk.night < .5) {
+      c.save(); c.translate(SUN.x, SUN.y); c.rotate(Math.sin(t * .05) * .1); c.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 7; i++) { const a = 1.75 + (i - 3) * .19 + Math.sin(t * .3 + i) * .02, w = .035 + (i % 3) * .012; c.globalAlpha = (.05 + .025 * Math.sin(t * .7 + i * 2)) * (1 - sk.night * 2) * (1 - sk.dusk * .4); const rg = c.createLinearGradient(0, 0, Math.cos(a) * 760, Math.sin(a) * 760); rg.addColorStop(0, 'rgba(255,246,210,1)'); rg.addColorStop(1, 'rgba(255,246,210,0)'); c.fillStyle = rg; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a - w) * 760, Math.sin(a - w) * 760); c.lineTo(Math.cos(a + w) * 760, Math.sin(a + w) * 760); c.fill(); }
+      c.restore();
+    }
+  }
+  function drawSandLife(c, t, sk) {
+    // cloud shadows sliding over the sand, and the tide pools glinting
+    if (!LOW) for (let i = 0; i < 2; i++) { const y = 440 + i * 140, k = kOfY(y), x = ((clock * (14 + i * 6) + i * 900) % 1900) - 300; c.globalAlpha = 1 - sk.night; c.drawImage(SHADE, x - 220 * k * 1.6, y - 50 * k, 440 * k * 1.6, 100 * k); }
+    c.globalAlpha = 1;
+    for (const [px, py, ps] of POOLS) { const k = kOfY(py), tw = Math.sin(t * 2.3 + px) * .5 + .5; c.fillStyle = sk.night > .5 ? `rgba(200,220,255,${.2 + tw * .4})` : `rgba(255,255,255,${.25 + tw * .5})`; star4(c, px + Math.sin(t * .5 + py) * 30 * k * ps, py - 3 * k, (2.5 + tw * 3) * Math.max(.6, k)); }
+  }
 
   /* ---------- drawing ---------- */
   GAME.draw = c => {
@@ -778,6 +967,8 @@ const GAME = {
     const v = K.view, t = K.t;
     if (v.x0 < LX || v.y0 < LY || v.x1 > LX + LW || v.y1 > LY + LH) { c.fillStyle = '#e9cf98'; c.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); }
     if (Math.abs(wantBS() - BS) > .3 && performance.now() - landAt > 1500) paintLand();
+    const sk = skyState(), punched = punch.a > .002;
+    if (punched) { c.save(); c.translate(punch.x, punch.y); c.scale(1 + punch.a, 1 + punch.a); c.translate(-punch.x, -punch.y); }
     c.drawImage(LAND, LX, LY, LW, LH);
     // clouds and gulls
     if (!LOW) {
@@ -786,16 +977,20 @@ const GAME = {
       for (const gl of gulls) { const f = Math.sin(gl.p * 5) * 5 * gl.s; c.lineWidth = 2.2 * gl.s; c.beginPath(); c.moveTo(gl.x - 12 * gl.s, gl.y + f); c.quadraticCurveTo(gl.x - 5 * gl.s, gl.y - 6 * gl.s, gl.x, gl.y); c.quadraticCurveTo(gl.x + 5 * gl.s, gl.y - 6 * gl.s, gl.x + 12 * gl.s, gl.y + f); c.stroke(); }
     }
     // the sun on the water and glints
-    c.globalCompositeOperation = 'lighter';
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - sk.night;
     for (let i = 0; i < 14; i++) { const yy = HOR + 3 + i * 4.2, w = 8 + i * 3 + Math.sin(t * 3 + i * 1.7) * 6, a = .35 - i * .018; if (a <= 0) break; c.fillStyle = `rgba(255,245,210,${a})`; c.fillRect(SUN.x - w / 2 + Math.sin(t * 2 + i) * 4, yy, w, 1.6); }
     if (!LOW) for (let i = 0; i < 40; i++) {
       const yy = HOR + 4 + ((i * 7.3) % (SHORE - HOR - 8)), gx = ((i * 197.3 + t * (6 + i % 4 * 3)) % 1920) - 320, tw = Math.sin(t * 2 + i * 2.3);
       if (tw < .3) continue; c.fillStyle = `rgba(255,255,255,${(tw - .3) * .6})`; c.fillRect(gx, yy, 4 + (yy - HOR) * .25, 1.2);
     }
-    c.globalCompositeOperation = 'source-over';
-    drawWaves(c, t);
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+    drawSea(c, t, sk);
+    drawWaves(c, t, sk);
     if (!LOW) { c.fillStyle = 'rgba(255,245,215,.55)'; for (const d of drift) { const l = 10 * d.k; c.globalAlpha = .35 + .25 * Math.sin(d.p * 3); c.fillRect(d.x, d.y - 6 * d.k + Math.sin(d.p * 4) * 3 * d.k, l, 1.3 * Math.max(.6, d.k)); } c.globalAlpha = 1; }
+    drawSandLife(c, t, sk);
+    drawSkyTint(c, sk, t);
     drawPedestals(c, t);
+    if (xmark) drawX(c, xmark, t);
     // chests and crabs back to front
     const list = chests.map(ch => [ch.y, 0, ch]).concat(crabs.map(cb => [cb.y, 1, cb])).sort((a, b) => a[0] - b[0]);
     for (const [, kind, o] of list) kind ? drawCrab(c, o, t) : drawChestLive(c, o, t);
@@ -805,8 +1000,11 @@ const GAME = {
       const k = hover.k; c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 2.5; c.setLineDash([8, 6]); c.lineDashOffset = -t * 30;
       c.beginPath(); c.ellipse(hover.x, hover.y, Math.max(20, 50 * k), Math.max(6, 14 * k), 0, 0, TAU); c.stroke(); c.setLineDash([]);
     }
+    if (punched) c.restore();
+    if (pick) drawPick(c, pick, t);
     if (K.bot && !poseMode) drawCursor(c);
     drawHud(c, t);
+    drawBanners(c, t);
     if (reveal) drawReveal(c, reveal, t);
     if (worldShow) drawWorldShow(c, worldShow, t);
     if (poseMode) {
@@ -816,7 +1014,38 @@ const GAME = {
       drawToken(c, 640, 330, 170, 2.6, { spin: 1 });
     }
   };
-  function drawWaves(c, t) {
+  function drawX(c, m, t) {
+    const k = m.k, a = m.t < .3 ? m.t / .3 : m.life - m.t < 1.5 ? .4 + .6 * Math.abs(Math.sin(t * 10)) : 1, pul = 1 + Math.sin(t * 6) * .08;
+    c.save(); c.globalAlpha = a; c.translate(m.x, m.y); c.scale(k * pul, k * .38 * pul);
+    c.lineCap = 'round'; c.lineWidth = 16; c.strokeStyle = 'rgba(255,245,215,.9)'; c.beginPath(); c.moveTo(-26, -26); c.lineTo(26, 26); c.moveTo(26, -26); c.lineTo(-26, 26); c.stroke();
+    c.lineWidth = 10; c.strokeStyle = '#d2462a'; c.stroke();
+    c.lineWidth = 4; c.strokeStyle = `rgba(255,220,90,${.5 + .5 * Math.sin(t * 6)})`; c.beginPath(); c.arc(0, 0, 52 + Math.sin(t * 4) * 6, 0, TAU); c.stroke();
+    c.restore(); c.globalAlpha = a;
+    c.fillStyle = '#fff6c0'; star4(c, m.x + 30 * k, m.y - 26 * k, (5 + Math.sin(t * 8) * 2) * Math.max(.7, k));
+    outlined(c, 'X marks the spot!', m.x, m.y - 50 * Math.max(.7, k), 16, '#ffe27a', 4); c.globalAlpha = 1;
+  }
+  function drawPick(c, p, t) {
+    const v = K.view; c.fillStyle = 'rgba(4,8,14,.35)'; c.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
+    const k = p.c.k, cx = cl(p.c.x, 120, 1160), cy = Math.max(170, p.c.y - 70 * Math.max(.6, k) - 90), R0 = 62, col = p.c.ch.beam;
+    c.fillStyle = 'rgba(10,16,26,.85)'; c.beginPath(); c.arc(cx, cy, R0 + 16, 0, TAU); c.fill();
+    c.lineWidth = 14; c.strokeStyle = 'rgba(255,255,255,.12)'; c.beginPath(); c.arc(cx, cy, R0, 0, TAU); c.stroke();
+    c.strokeStyle = col; c.shadowColor = col; c.beginPath(); c.arc(cx, cy, R0, p.zone - p.w / 2, p.zone + p.w / 2); c.stroke();
+    c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.arc(cx, cy, R0, p.zone - .02, p.zone + .02); c.stroke();
+    c.save(); c.translate(cx, cy); c.rotate(p.ang); c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(R0 + 12, 0); c.lineTo(8, -5); c.lineTo(8, 5); c.fill(); c.restore();
+    c.fillStyle = '#d9b44a'; rr(c, cx - 13, cy - 18, 26, 30, 6); c.fill(); c.fillStyle = '#20160a'; c.beginPath(); c.arc(cx, cy - 6, 5, 0, TAU); c.fill(); c.fillRect(cx - 2, cy - 6, 4, 11);
+    outlined(c, 'LOCK PICK! Click when the arrow is in the glow', cx, cy + R0 + 34, 18, '#ffffff', 5);
+    outlined(c, 'Hit it: +' + p.bonus + ' extra rolls for a better prize', cx, cy + R0 + 56, 14, col, 4);
+  }
+  function drawBanners(c, t) {
+    let y = 210;
+    if (rush.on) { const a = .75 + .25 * Math.sin(t * 8); pill(c, 640 - 170, 116, 340, 40, `rgba(90,45,0,${a})`, '#ffb02e'); outlined(c, `⚡ CHEST RUSH  ${Math.ceil(rush.t)}s  ·  x2 coins`, 640, 137, 20, '#ffe0a0', 4); y = 230; }
+    for (const b of banners) {
+      const q = b.t / b.max, sc = q < .12 ? back(q / .12) : 1, a = q > .8 ? 1 - (q - .8) / .2 : 1;
+      c.save(); c.globalAlpha = a; c.translate(640, y); c.scale(sc, sc); outlined(c, b.text, 0, 0, 44, b.col, 8); if (b.sub) outlined(c, b.sub, 0, 36, 20, '#ffffff', 5); c.restore(); c.globalAlpha = 1;
+      y += b.sub ? 86 : 60;
+    }
+  }
+  function drawWaves(c, t, sk = { night: 0 }) {
     // the sea washing up the sand and sliding back
     const wash = (Math.sin(t * .55) * .5 + .5), reach = 4 + wash * 16, y0 = SHORE;
     c.beginPath(); c.moveTo(LX, y0 - 2);
@@ -827,6 +1056,13 @@ const GAME = {
     c.beginPath(); for (let x = LX; x <= LX + LW; x += 40) { const yy = y0 + reach + Math.sin(x * .012 + t * 1.3) * 3 + Math.sin(x * .031 - t) * 1.5; x === LX ? c.moveTo(x, yy) : c.lineTo(x, yy); } c.stroke();
     c.lineWidth = 1.5; c.strokeStyle = 'rgba(255,255,255,.4)';
     c.beginPath(); for (let x = LX; x <= LX + LW; x += 40) { const yy = y0 - 5 + Math.sin(x * .02 + t * 2.1) * 1.5; x === LX ? c.moveTo(x, yy) : c.lineTo(x, yy); } c.stroke();
+    // at night the surf glows blue
+    if (sk.night > .05) {
+      c.globalCompositeOperation = 'lighter'; c.lineWidth = 3; c.strokeStyle = `rgba(60,220,255,${.5 * sk.night})`;
+      c.beginPath(); for (let x = LX; x <= LX + LW; x += 40) { const yy = y0 + reach + Math.sin(x * .012 + t * 1.3) * 3 + Math.sin(x * .031 - t) * 1.5; x === LX ? c.moveTo(x, yy) : c.lineTo(x, yy); } c.stroke();
+      for (let i = 0; i < 40; i++) { const x = ((i * 151.3 + t * 12) % 1500) - 110, yy = y0 + reach * Math.random() + 1, a = (Math.sin(t * 4 + i * 2.7) * .5 + .5) * sk.night; c.fillStyle = `rgba(120,240,255,${a * .8})`; c.fillRect(x, yy, 2.5, 2.5); }
+      c.globalCompositeOperation = 'source-over';
+    }
   }
   function drawPedestals(c, t) {
     const { x, y } = SHRINE;
@@ -842,8 +1078,18 @@ const GAME = {
       c.fillStyle = o ? LIME : '#fff6e0'; c.fillText(label, px, y + 15.5);
     }
   }
+  const TORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'];
   function drawChestLive(c, ch, t) {
     const { x, y, k } = ch, sp = SPR[ch.ch.id], spo = SPR[ch.ch.id + '_o'], ci = CHESTS.indexOf(ch.ch);
+    if (ch.st === 'dig') {
+      const q = ch.t / .75, r0 = (18 + 34 * q) * k, jx = Math.sin(t * 70) * 1.6 * k * q;
+      c.fillStyle = 'rgba(120,85,40,.3)'; c.beginPath(); c.ellipse(x + jx, y + 2 * k, r0 * 1.25, r0 * .32, 0, 0, TAU); c.fill();
+      c.fillStyle = '#e8cc92'; c.beginPath(); c.ellipse(x + jx, y - 2 * k * q, r0, r0 * .26 * (1 + q * .6), 0, Math.PI, 0); c.fill();
+      c.strokeStyle = 'rgba(95,65,28,.65)'; c.lineWidth = Math.max(1, 1.6 * k); c.lineCap = 'round';
+      for (let i = 0; i < 7; i++) { const a = i * TAU / 7 + ch.seed, l = r0 * (.4 + .7 * q); c.beginPath(); c.moveTo(x + jx, y); c.lineTo(x + jx + Math.cos(a) * l * .5 + Math.sin(i * 3) * 3 * k, y + Math.sin(a) * l * .14); c.lineTo(x + jx + Math.cos(a) * l, y + Math.sin(a) * l * .28); c.stroke(); }
+      if (ci >= 1) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = q * (.3 + ci * .12) * (.7 + .3 * Math.sin(t * 20)); c.drawImage(GLOW, x - r0 * 1.4, y - r0 * .9, r0 * 2.8, r0 * 1.4); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
+      return;
+    }
     let sx = 1, sy = 1, dy = 0, alpha = 1, rot = 0, img = sp, clipK = 1;
     if (ch.st === 'rise') {
       const q = ch.t / .6;
@@ -889,6 +1135,19 @@ const GAME = {
       if (g0 < 1) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = .55 * alpha; c.fillStyle = '#ffffff'; c.beginPath(); const gx = -40 + g0 * 80; c.moveTo(gx, -60); c.lineTo(gx + 10, -60); c.lineTo(gx - 6, -2); c.lineTo(gx - 16, -2); c.fill(); c.globalCompositeOperation = 'source-over'; }
     }
     c.restore();
+    if (ch.st === 'open' && ch.item) {
+      // the lock glows through the rarity colours, slower and slower, and settles on the real one just before it bursts
+      const q = Math.min(1, ch.t / ch.od), tr = TIERS[ch.item.t];
+      let col = tr.c;
+      if (q < .8) { const ph = 9 * (1 - Math.pow(1 - q / .8, 2)), top = Math.max(2, tr.r); col = TIERS[TORDER[Math.floor(ph * 2 + ch.seed) % (top + 1)]].c; }
+      const gx = x, gy = y - 38 * k, rad = (34 + 40 * q + (q > .8 ? tr.r * 10 : 0)) * Math.max(.5, k);
+      c.globalCompositeOperation = 'lighter';
+      const rg = c.createRadialGradient(gx, gy, 2, gx, gy, rad); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)');
+      c.globalAlpha = .45 + .45 * q; c.fillStyle = rg; c.fillRect(gx - rad, gy - rad, rad * 2, rad * 2);
+      c.fillStyle = col; c.globalAlpha = .6 + .4 * q; c.fillRect(x - 31 * k, y - 37.5 * k, 62 * k, Math.max(1, 2.2 * k));
+      for (let i = -1; i <= 1; i++) { c.globalAlpha = q * .35; c.beginPath(); c.moveTo(x + i * 18 * k - 3 * k, y - 38 * k); c.lineTo(x + i * 18 * k + 3 * k, y - 38 * k); c.lineTo(x + i * 30 * k + 8 * k, y - (60 + q * 60) * k); c.lineTo(x + i * 30 * k - 8 * k, y - (60 + q * 60) * k); c.fill(); }
+      c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    }
     if (ch.st === 'opened' && ch.t < 1.2) {
       const col = TIERS[ch.item.t].c, q = 1 - ch.t / 1.2;
       c.globalCompositeOperation = 'lighter'; c.globalAlpha = q * .8;
@@ -923,6 +1182,9 @@ const GAME = {
       const a = q < .1 ? q * 10 : 1 - Math.max(0, (q - .6) / .4);
       c.globalAlpha = a; drawToken(c, f.x, f.y - q * 20, 18, K.t * 2, { glow: .3, rings: false });
       outlined(c, 'Pulse roll: not this time', f.x, f.y - q * 20 + 24, 14, '#e9ffb0', 4); c.globalAlpha = 1;
+    } else if (f.k === 'call') {
+      const sc = q < .15 ? back(q / .15) : 1, a = q > .7 ? 1 - (q - .7) / .3 : 1; c.globalAlpha = a;
+      c.save(); c.translate(f.x, f.y - q * 18); c.scale(sc, sc); outlined(c, f.text, 0, 0, Math.round(26 * f.s), f.c, 6); c.restore(); c.globalAlpha = 1;
     } else if (f.k === 'pop') { c.globalAlpha = 1 - q; outlined(c, f.text, f.x, f.y - q * 40, 18, '#ffd94a'); c.globalAlpha = 1; }
   }
   function coinIcon(c, x, y, r) {
@@ -937,10 +1199,14 @@ const GAME = {
     if (K.bot) return;
     const v = K.view, L = Math.max(v.x0, 0) + 16 + 52 * (v.x1 - v.x0) / innerWidth, T = Math.max(v.y0, 0) + 14;
     c.textBaseline = 'middle';
-    pill(c, L, T, 190, 46, 'rgba(8,16,26,.72)', 'rgba(255,217,74,.45)');
-    coinIcon(c, L + 24, T + 23, 15); c.font = `28px ${FONT}`; c.textAlign = 'left'; c.fillStyle = '#ffe27a'; c.fillText(fmt(K.save.coins), L + 46, T + 25);
-    pill(c, L, T + 54, 150, 30, 'rgba(8,16,26,.6)');
-    c.font = `16px ${FONT}`; c.fillStyle = '#cfe0ee'; c.fillText('📦 ' + fmt(S.opened) + ' opened', L + 14, T + 70);
+    hudCoin = { x: L + 24, y: T + 23 };
+    pill(c, L, T, 190, 46, 'rgba(8,16,26,.72)', coinBump > 0 ? `rgba(255,230,120,${.45 + coinBump * .55})` : 'rgba(255,217,74,.45)');
+    { const b = 1 + coinBump * .25; coinIcon(c, L + 24, T + 23, 15 * b); c.save(); c.translate(L + 46, T + 25); c.scale(1 + coinBump * .12, 1 + coinBump * .12); c.font = `28px ${FONT}`; c.textAlign = 'left'; c.fillStyle = coinBump > .3 ? '#fff6c0' : '#ffe27a'; c.fillText(fmt(Math.round(shown ?? K.save.coins)), 0, 0); c.restore(); }
+    // beach level and how close the next one is
+    pill(c, L, T + 54, 190, 30, 'rgba(8,16,26,.62)');
+    c.font = `16px ${FONT}`; c.textAlign = 'left'; c.fillStyle = LIME; c.fillText('LV ' + S.lvl, L + 12, T + 70);
+    { const bx = L + 64, bw = 112, f = cl(S.xp / need(S.lvl), 0, 1); c.fillStyle = 'rgba(255,255,255,.12)'; rr(c, bx, T + 64, bw, 10, 5); c.fill(); c.fillStyle = LIME; rr(c, bx, T + 64, Math.max(10, bw * f), 10, 5); c.fill(); }
+    if (streak >= 2) { const m = 1 + Math.min(streak, 10) * .05; pill(c, L, T + 90, 190, 30, `rgba(90,30,10,${.7 + .1 * Math.sin(t * 6)})`, 'rgba(255,150,60,.8)'); c.font = `16px ${FONT}`; c.textAlign = 'left'; c.fillStyle = '#ffcf8a'; c.fillText(`🔥 ${streak} streak  x${m.toFixed(2)}`, L + 12, T + 106); }
     // the world prizes: how many are left, and this account's roll
     const cx = 640, w = 500;
     pill(c, cx - w / 2, T, w, 46, 'rgba(8,16,26,.8)', 'rgba(198,255,61,.6)');
@@ -1037,8 +1303,19 @@ const GAME = {
   function buildUI() {
     const st = document.createElement('style');
     st.textContent = `
-#pcBtns{position:fixed;top:max(14px,env(safe-area-inset-top));right:62px;display:flex;gap:8px;z-index:5}
+#pcBtns{position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;display:flex;flex-direction:column;align-items:stretch;gap:8px;z-index:5;width:196px}
+#pcBtns button{white-space:nowrap}
 #pcBtns button{font:20px ${FONT};color:#0a0c12;background:${LIME};border:0;border-radius:14px;padding:9px 16px;cursor:pointer;box-shadow:0 4px 0 #6f9a12,0 0 18px rgba(198,255,61,.35)}
+#pcBtns button.b3{background:#ffd23f;box-shadow:0 4px 0 #b8860b,0 0 18px rgba(255,210,63,.3)}
+#pcBtns button.b4{background:linear-gradient(90deg,#ffb02e var(--f,0%),#3a4652 var(--f,0%));color:#fff;box-shadow:0 4px 0 #222b35}
+#pcBtns button.b4.ready{background:#ffb02e;color:#2a1600;box-shadow:0 4px 0 #a86a00,0 0 26px rgba(255,176,46,.8);animation:pcPulse .7s ease-in-out infinite alternate}
+@keyframes pcPulse{to{transform:scale(1.07)}}
+.pc-goal{padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.05);margin-bottom:10px;border:2px solid transparent}
+.pc-goal.done{border-color:#ffd23f;background:rgba(255,210,63,.08)}
+.pc-goal h3{margin:0 0 6px;font:19px ${FONT};color:#fff;display:flex;justify-content:space-between;gap:10px}
+.pc-goal h3 span{color:#ffe27a}
+.pc-bar{height:12px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden}.pc-bar i{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#ffb02e)}
+.pc-tip{display:grid;grid-template-columns:40px 1fr;gap:10px;align-items:center;margin:8px 0;color:#cfe0ee;font-weight:700;font-size:14px;line-height:1.45}.pc-tip b{color:#fff}.pc-tip .ic{font-size:28px;text-align:center}
 #pcBtns button.b2{background:#29e0ff;box-shadow:0 4px 0 #128aa0,0 0 18px rgba(41,224,255,.3)}
 #pcBtns button:active{transform:translateY(3px);box-shadow:0 1px 0 #6f9a12}
 #pcBtns b{font-weight:400;opacity:.7;margin-left:4px}
@@ -1081,15 +1358,17 @@ const GAME = {
 .pc-nc .err{flex:1;color:#ffb3b3;font-weight:800;font-size:14px}
 .pc-nc button{font:19px ${FONT};border:0;border-radius:12px;padding:10px 16px;cursor:pointer}
 .pc-nc .go{background:var(--c);color:#14081f}.pc-nc .later{background:rgba(255,255,255,.1);color:#fff}
-@media (max-width:560px){#pcBtns{right:56px;top:auto;bottom:max(14px,env(safe-area-inset-bottom))}#pcBtns button{font-size:17px;padding:8px 12px}.pc-w{grid-template-columns:84px 1fr}}`;
+@media (max-width:760px){#pcBtns{width:auto;top:auto;right:62px;bottom:max(14px,env(safe-area-inset-bottom));flex-direction:row}#pcBtns button{font-size:15px;padding:7px 10px}.pc-w{grid-template-columns:84px 1fr}}`;
     document.head.appendChild(st);
-    document.body.insertAdjacentHTML('beforeend', `<div id="pcBtns" hidden><button id="pcShop">🛒 Shop</button><button id="pcBook" class="b2">📖 Collection<b id="pcBookN"></b></button></div>
+    document.body.insertAdjacentHTML('beforeend', `<div id="pcBtns" hidden><button id="pcRush" class="b4">⚡ Rush</button><button id="pcGoals" class="b3">🎯 Goals<b id="pcGoalsN"></b></button><button id="pcShop">🛒 Shop</button><button id="pcBook" class="b2">📖 Collection<b id="pcBookN"></b></button></div>
 <div id="pcPanel" hidden><div class="pc-card"><div class="pc-head"><h2 id="pcTitle"></h2><span class="pc-coins" id="pcCoins"></span><button class="pc-x" id="pcX" aria-label="Close">✕</button></div><div id="pcBody"></div></div></div>
 <div id="pcNote" hidden><div class="pc-nc" id="pcNc"><h3 id="pcNh"></h3><p id="pcNp"></p><textarea id="pcNt" maxlength="600"></textarea><div class="row"><span class="err" id="pcNe"></span><button class="later" id="pcNl">Later</button><button class="go" id="pcNs">Send</button></div></div></div>`);
     const $$ = id => document.getElementById(id);
-    ui = { btns: $$('pcBtns'), panel: $$('pcPanel'), body: $$('pcBody'), title: $$('pcTitle'), coins: $$('pcCoins'), bookN: $$('pcBookN'), note: $$('pcNote') };
+    ui = { rush: $$('pcRush'), goalsN: $$('pcGoalsN'), btns: $$('pcBtns'), panel: $$('pcPanel'), body: $$('pcBody'), title: $$('pcTitle'), coins: $$('pcCoins'), bookN: $$('pcBookN'), note: $$('pcNote') };
     $$('pcShop').onclick = () => openPanel('shop');
     $$('pcBook').onclick = () => openPanel('book');
+    $$('pcGoals').onclick = () => openPanel('goals');
+    $$('pcRush').onclick = () => startRush();
     $$('pcX').onclick = closePanel;
     ui.panel.addEventListener('pointerdown', e => { if (e.target === ui.panel) closePanel(); });
     $$('pcNl').onclick = closeNote;
@@ -1117,6 +1396,8 @@ const GAME = {
   function refreshUI() {
     if (!ui || !S) return;
     ui.bookN.textContent = ' ' + ITEMS.filter(i => S.inv[i.id]).length + '/' + ITEMS.length;
+    ensureGoals(); ui.goalsN.textContent = ' ' + S.goals.list.filter(g => g.done).length + '/3';
+    const f = Math.round(100 * (S.rushM || 0) / RUSHN), rdy = f >= 100 && !rush.on; ui.rush.style.setProperty('--f', f + '%'); ui.rush.classList.toggle('ready', rdy); ui.rush.textContent = rush.on ? '⚡ Rushing!' : rdy ? '⚡ RUSH! (R)' : '⚡ Rush ' + (S.rushM || 0) + '/' + RUSHN; ui.rush.disabled = !rdy;
     if (panelOpen()) renderPanel();
   }
   const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -1132,6 +1413,19 @@ const GAME = {
   function renderPanel() {
     ui.coins.innerHTML = '🪙 ' + fmt(K.save.coins);
     cancelAnimationFrame(artRaf);
+    if (panelKind === 'goals') {
+      ensureGoals(); ui.title.textContent = 'Goals';
+      ui.body.innerHTML = `<div class="pc-sec">TODAY'S GOALS</div>` + S.goals.list.map(g => `<div class="pc-goal ${g.done ? 'done' : ''}"><h3>${GOALS.find(q => q.id === g.id).what(g.n)}<span>${g.done ? '✔ +' + g.pay : '🪙 ' + g.pay}</span></h3><div class="pc-bar"><i style="width:${Math.round(100 * g.have / g.n)}%"></i></div><p class="pc-note" style="margin:6px 0 0">${g.have} / ${g.n}</p></div>`).join('')
+        + `<p class="pc-note">Finish all three for +600 coins and a Crystal Chest. New goals every day.</p>`
+        + `<div class="pc-sec" style="margin-top:14px">BEACH LEVEL ${S.lvl}</div><div class="pc-bar"><i style="width:${Math.round(100 * S.xp / need(S.lvl))}%;background:${LIME}"></i></div><p class="pc-note">${S.xp} / ${need(S.lvl)} XP. Every chest gives XP (rarer prizes give more). Next level: +${40 + (S.lvl + 1) * 25} coins.</p>`
+        + `<div class="pc-sec" style="margin-top:14px">HOW TO EARN MORE</div>
+<div class="pc-tip"><span class="ic">⚡</span><span><b>Chest Rush:</b> every ${RUSHN} chests fills the Rush button. Press it (or R) for 20 seconds of chests everywhere, all paying double.</span></div>
+<div class="pc-tip"><span class="ic">🔐</span><span><b>Lock picks:</b> Gold, Crystal and Prism chests have a lock. Click when the arrow is in the glow for extra rolls (a better prize).</span></div>
+<div class="pc-tip"><span class="ic">❌</span><span><b>X marks the spot:</b> now and then an X appears in the sand. Click it fast to dig up a Gold chest or better.</span></div>
+<div class="pc-tip"><span class="ic">🔥</span><span><b>Streaks:</b> don't let a chest burrow away. Every chest in a row adds 5% coins, up to +50%. Grab one the moment it pops up for +25%.</span></div>
+<div class="pc-tip"><span class="ic">🦀</span><span><b>Crabs:</b> pinch them for a few coins.</span></div>`;
+      return;
+    }
     if (panelKind === 'shop') {
       ui.title.textContent = 'Shop';
       ui.body.innerHTML = UPS.map(u => {
