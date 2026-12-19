@@ -3316,12 +3316,12 @@ const GAME = {
   }
   function openLobby() { netSetup(); MP.show(); }
   function netFrame(dt) { if (!online || !G) return; posT -= dt; if (posT > 0) return; posT = .08; flushTr(); const v = ME.veh; MP.send({ t: 'p', x: q2(ME.x), y: q2(ME.y), z: q2(ME.z), yw: q2(ME.yaw), v: v ? v.id : 0, s: v ? vehState(v) : undefined }); }
-  /* ----- Blastfield goes player to player only, so it costs the room server (Cloudflare's paid-by-the-second rooms)
+  /* ----- Blastfield goes player to player first, so it costs the room server (Cloudflare's paid-by-the-second rooms)
      nothing. The game's room connection is a WebSocket to /api/room/CODE; here that is wrapped. The first player in a
      room code becomes the room itself: their browser does what the server would (hands out ids, says who joined and
      left, passes messages on), and everyone else connects straight to them. Only finding each other goes through a free
-     public introduction service (PeerJS). Blastfield never opens a room on the server: if that
-     service cannot be reached, online play simply does not connect. The multiplayer library above never knows the difference ----- */
+     public introduction service (PeerJS). The room server is the backup, used only if that service cannot be reached, and there every Blastfield match shares ONE room (rooms are billed per awake second, so five matches cost the same as one).
+     The multiplayer library above never knows the difference ----- */
   (() => {
     if (typeof window === 'undefined' || !window.WebSocket || window.WebSocket.p2p) return; const RealWS = window.WebSocket;
     const PJ = 'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js', ONLY = new Set(['hello', 'join', 'leave', 'host', 'full']), MAXP = 8;
@@ -3332,19 +3332,29 @@ const GAME = {
         const u = new URL(url); this.code = u.pathname.split('/').pop(); this.name = (u.searchParams.get('n') || 'Player').slice(0, 20); this.game = (u.searchParams.get('g') || 'game').replace(/[^a-z0-9-]/g, '');
         this.url = url; this.mode = 'p2p'; this.direct();
       }
-      send(d) { if (this.gone) return; if (this.room) this.route(d, 1); else if (this.conn && this.conn.open) this.conn.send(d); }
+      // the backup: the room server (all Blastfield matches share one room there, kept apart by their code)
+      server() { if (this.gone) return; this.mode = 'ws'; try { this.peer && this.peer.destroy(); } catch (e) {} this.peer = null;
+        try { if (typeof toast === 'function') toast('Direct connect unavailable: using the room server'); } catch (e) {}
+        let heard = false; const w = this.ws = new RealWS(this.url);
+        w.onopen = () => { if (this.mode === 'ws') { this.readyState = 1; if (this.onopen) this.onopen({}); } };
+        w.onmessage = e => { heard = true; clearTimeout(this.t); if (this.mode !== 'ws' || !this.onmessage) return; let m = null; try { m = JSON.parse(e.data); } catch (er) {} if (m && m.t === '_b' && Array.isArray(m.L)) { for (const q of m.L) if (q && typeof q === 'object') { q.from = m.from; this.onmessage({ data: JSON.stringify(q) }); } } else this.onmessage(e); };
+        w.onclose = e => { clearTimeout(this.t); if (this.mode !== 'ws' || this.gone) return; this.readyState = 3; if (this.onclose) this.onclose(e); };
+        w.onerror = () => {};
+        this.t = setTimeout(() => { if (!heard && !this.gone && this.mode === 'ws') { w.onclose = null; try { w.close(); } catch (e) {} this.fail(); } }, 8000);
+      }
+      send(d) { if (this.gone) return; if (this.mode === 'ws') { if (this.ws.readyState !== 1) return; if (/"to":/.test(d) || d.length > 6000) return this.ws.send(d); if (this.q && (this.q.n || 0) + d.length > 11000) this.flush(); const q = this.q || (this.q = []); q.push(d); q.n = (q.n || 0) + d.length + 1; if (!this.qt) this.qt = setTimeout(() => this.flush(), 250); } else if (this.room) this.route(d, 1); else if (this.conn && this.conn.open) this.conn.send(d); }
+      // the backup server bills by message: what goes to everyone is sent four times a second, bundled as one
+      flush() { clearTimeout(this.qt); this.qt = 0; const L = this.q || []; this.q = []; if (this.gone || !this.ws || this.ws.readyState !== 1 || !L.length) return; this.ws.send(L.length === 1 ? L[0] : '{"t":"_b","L":[' + L.join(',') + ']}'); }
       close() { if (this.gone) return; this.gone = true; this.readyState = 3; clearTimeout(this.t); try { if (this.ws) { this.ws.onclose = null; this.ws.close(); } } catch (e) {} try { if (this.peer) this.peer.destroy(); } catch (e) {} setTimeout(() => { if (this.onclose) this.onclose({ code: 1000 }); }, 0); }
       local(m) { const s = typeof m === 'string' ? m : JSON.stringify(m); setTimeout(() => { if (!this.gone && this.onmessage) this.onmessage({ data: s }); }, 0); }
       fail() { if (this.gone) return; this.gone = true; this.readyState = 3; try { if (this.peer) this.peer.destroy(); } catch (e) {} if (this.onclose) this.onclose({ code: 1006 }); }
-      async direct() { if (this.gone) return; this.mode = 'p2p'; try { await loadPJ(); } catch (e) { return this.noDirect(); } if (this.gone) return;
+      async direct() { if (this.gone) return; this.mode = 'p2p'; try { await loadPJ(); } catch (e) { return this.server(); } if (this.gone) return;
         const hid = 'pbx-' + this.game + '-' + this.code; let p, up = false;
-        try { p = this.peer = new window.Peer(hid, { debug: 0 }); } catch (e) { return this.noDirect(); }
-        const t0 = setTimeout(() => { if (!up && !this.gone) this.noDirect(); }, 9000);
+        try { p = this.peer = new window.Peer(hid, { debug: 0 }); } catch (e) { return this.server(); }
+        const t0 = setTimeout(() => { if (!up && !this.gone && this.mode === 'p2p') this.server(); }, 9000);
         p.on('open', () => { up = true; clearTimeout(t0); this.asRoom(p); });
-        p.on('error', err => { const ty = err && err.type; if (ty === 'unavailable-id') { up = true; clearTimeout(t0); try { p.destroy(); } catch (e) {} this.asGuest(hid); } else if (!up) { clearTimeout(t0); this.noDirect(); } });
+        p.on('error', err => { const ty = err && err.type; if (ty === 'unavailable-id') { up = true; clearTimeout(t0); try { p.destroy(); } catch (e) {} this.asGuest(hid); } else if (!up) { clearTimeout(t0); if (this.mode === 'p2p') this.server(); } });
       }
-      // no Cloudflare room, ever: if the introduction service cannot be reached, online play is off for now
-      noDirect() { try { if (typeof toast === 'function') toast('Could not connect players directly - try again in a moment'); } catch (e) {} this.fail(); }
       // this browser is the room: it is player 1 and the host
       asRoom(p) { const R = this.room = { next: 2, conns: new Map() }; this.readyState = 1;
         this.local({ t: 'hello', id: 1, host: 1, players: [{ id: 1, name: this.name }] });
