@@ -8,7 +8,8 @@
        or out, or a sharp turn goes at once if the budget allows, so a player costs at most two messages a second;
      - a bundle is handed over the moment it arrives, each message tagged with how old it is (_ag, in ms), and the game
        moves other players, vehicles and shots on by that much, so they show where they are now, not where they were;
-     - nothing is sent while a player is alone in the room (and the game sends no position while you stand still).
+     - nothing is sent while a player is alone in the room (and the game sends no position while you stand still);
+     - a daily safety cap on the server: past it, new matches wait until tomorrow (shown plainly here).
      Only the library's own rare messages (pings, start) skip the bundle. The multiplayer library above never knows ----- */
   (() => {
     if (typeof window === 'undefined' || !window.WebSocket || window.WebSocket.bundled) return; const RealWS = window.WebSocket;
@@ -26,6 +27,8 @@
             // a bundle: hand its messages over at once, each tagged with its age, skipping ones meant for someone else
             m.L.forEach((q, k) => { if (!q || typeof q !== 'object' || (q.to && q.to !== this.me)) return; q.from = m.from; q._ag = Array.isArray(m.a) ? Math.max(0, Math.min(1500, +m.a[k] || 0)) : 0; if (this.onmessage) this.onmessage({ data: JSON.stringify(q) }); });
             return; }
+          // the server's daily safety cap is reached: say so plainly (the library would only say the room is full)
+          if (d.startsWith('{"t":"cap"')) { if (this.onmessage) this.onmessage({ data: '{"t":"full"}' }); setTimeout(() => { const el = document.getElementById('mp-msg'); if (el) el.textContent = 'Online play is resting until tomorrow (daily limit reached). Solo still works.'; try { if (typeof toast === 'function') toast('Online play is resting until tomorrow - solo still works'); } catch (er) {} }, 0); return; }
           if (d.startsWith('{"t":"hello"') || d.startsWith('{"t":"join"') || d.startsWith('{"t":"leave"')) try { const m = JSON.parse(d); if (m.t === 'hello') { this.me = m.id; this.others = Math.max(0, (m.players || []).length - 1); } else if (m.t === 'join') this.others++; else this.others = Math.max(0, this.others - 1); } catch (er) {}
           if (this.onmessage) this.onmessage(e); };
         w.onclose = e => { clearTimeout(this.qt); this.readyState = 3; if (!this.gone && this.onclose) this.onclose(e); };

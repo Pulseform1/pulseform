@@ -276,7 +276,8 @@
       const hh = edgeEnd ? Math.max(h - 1, Math.min(h, HM[x + z * NX])) : h;
       for (let y = 1; y < NY; y++) { const i = x + NX * (z + NZ * y), m = W[i]; if (y < hh - 1) W[i] = 1; else if (y === hh - 1) W[i] = av > HW ? 1 : paint ? MARK : 1; else if (y < hh + 22 && (!m || TER[m] || m === LEAF)) W[i] = 0; } HM[x + z * NX] = hh; }
     const cxv = ox + ux * LEN / 2, czv = oz + uz * LEN / 2; (LM.runways || (LM.runways = [])).push([cxv * BS, h * BS, czv * BS, ax]); LM.strip = [cxv * BS, h * BS, czv * BS, ax, LEN * BS, (HW * 2) * BS]; }
-  function genWorld(seed, map) { genWorld0(seed, map); if (worldMap === 'rust' && LM.spawn) addAirstrip(LM.spawn[0], LM.spawn[2]); { const sp = worldMap === 'forts' && LM.fort.A ? [LM.fort.A, LM.fort.B] : worldMap === 'air' ? [] : [LM.spawn]; for (const p of sp) if (p) addRunway(p[0], p[2]); for (const pd of LM.pads) pd.y = topAt(pd.x, pd.z, 60); LM.spawn[1] = topAt(LM.spawn[0], LM.spawn[2], 60); }
+  // the small runway by the spawn: not on the Airstrip map, and not on Rustbay, whose planes use the airstrip (the town keeps its roads and grass)
+  function genWorld(seed, map) { genWorld0(seed, map); if (worldMap === 'rust' && LM.spawn) addAirstrip(LM.spawn[0], LM.spawn[2]); { const sp = worldMap === 'forts' && LM.fort.A ? [LM.fort.A, LM.fort.B] : worldMap === 'air' || (worldMap === 'rust' && LM.strip) ? [] : [LM.spawn]; for (const p of sp) if (p) addRunway(p[0], p[2]); for (const pd of LM.pads) pd.y = topAt(pd.x, pd.z, 60); LM.spawn[1] = topAt(LM.spawn[0], LM.spawn[2], 60); }
     if (!GD) GD = new Uint8Array(NXZ);
     for (let c = 0; c < NXZ; c++) { let y = 0; while (y < NY && TER[W[c + NXZ * y]]) y++; GD[c] = Math.max(1, y - GDEEP); } }
   function genWorld0(seed, map) {

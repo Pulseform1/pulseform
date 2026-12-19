@@ -279,7 +279,7 @@
     p.src = own && ME.veh ? ME.veh.id : 0; G.projs.push(p); if (own) netSend({ t: 'f', k, src: p.src, tg: p.tg || 0, o: [q2(p.x), q2(p.y), q2(p.z)], v: [q2(p.vx), q2(p.vy), q2(p.vz)] }); return p; }
   function popProj(p) { p.gone = 1; if (!p.own) return; const r = PROJ[p.k].r * (p.rm || 1);
     // the stealth bomber's one bomb: a huge blast in the middle and a ring of blasts round it
-    if (p.k === 'mega') { const y = Math.max(p.y, .6); if (ME.bc && ME.bc.p === p) { ME.bc.hit = [p.x, y, p.z]; ME.bc.ht = 2; } FX.boom(p.x, y, p.z, 22, true); submit(['s', p.x, y, p.z, 15]); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, x = p.x + Math.cos(a) * 13, z = p.z + Math.sin(a) * 13; MEGAQ.push(['s', x, Math.max(topAt(x, z, y + 6), y - 2) + .5, z, 8]); } FX.kick(1); return; } if (p.y < SEA + .2 && !solidAt(p.x, p.y - .3, p.z)) FX.splash(p.x, SEA, p.z, r * .5); myBoom(p.x, Math.max(p.y, .6), p.z, r); }
+    if (p.k === 'mega') { const y = Math.max(p.y, .6); FX.boom(p.x, y, p.z, 22, true); submit(['s', p.x, y, p.z, 15]); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, x = p.x + Math.cos(a) * 13, z = p.z + Math.sin(a) * 13; MEGAQ.push(['s', x, Math.max(topAt(x, z, y + 6), y - 2) + .5, z, 8]); } FX.kick(1); return; } if (p.y < SEA + .2 && !solidAt(p.x, p.y - .3, p.z)) FX.splash(p.x, SEA, p.z, r * .5); myBoom(p.x, Math.max(p.y, .6), p.z, r); }
   // the giant bomb's ring of blasts goes off over the next few frames (two a frame), not all in one, so it never hitches
   const MEGAQ = [];
   function stepProj(p, dt) {
@@ -448,8 +448,8 @@
           else return killVeh(v, 1); } }
       v.vx = fwd(v.yaw, v.pitch)[0] * v.sp; v.vz = fwd(v.yaw, v.pitch)[2] * v.sp; const d = fwd(v.yaw, v.pitch), mz = [v.x + d[0] * 5, v.y + 1 + d[1] * 5, v.z + d[2] * 5];
       const civ = vc(v).civ || vc(v).stealth, aj = v.vt === 'ajet', pf = v.vt === 'prop'; if (v.rkT > 0) { v.rkT -= dt; if (v.rkT <= 0) v.rk = 8; }
-      // the stealth bomber: one enormous bomb on Space, then 40 s to load the next
-      if (v.vt === 'swing') { v.mb = Math.max(0, (v.mb || 0) - dt); if (IN.bomb && !v.mb && v.air) { v.mb = 40; const mp = launch('mega', [v.x, v.y - .5, v.z], [0, 0, 0], true, [d[0] * v.sp * .85, d[1] * v.sp - 2, d[2] * v.sp * .85]); if (v.drv === myId) ME.bc = { p: mp }; FX.snd('drop'); if (v.drv === myId) toast('Bomb away!'); } else if (IN.bomb && v.mb > 0 && v.drv === myId && !(v.mbT > 0)) { v.mbT = 1.5; toast('Next bomb in ' + Math.ceil(v.mb) + ' s'); } v.mbT = (v.mbT || 0) - dt; }
+      // the stealth bomber: one enormous bomb on Space, then 14 s to load the next
+      if (v.vt === 'swing') { v.mb = Math.max(0, (v.mb || 0) - dt); if (IN.bomb && !v.mb && v.air) { v.mb = 14; launch('mega', [v.x, v.y - .5, v.z], [0, 0, 0], true, [d[0] * v.sp * .85, d[1] * v.sp - 2, d[2] * v.sp * .85]); FX.snd('drop'); if (v.drv === myId) toast('Bomb away!'); } else if (IN.bomb && v.mb > 0 && v.drv === myId && !(v.mbT > 0)) { v.mbT = 1.5; toast('Next bomb in ' + Math.ceil(v.mb) + ' s'); } v.mbT = (v.mbT || 0) - dt; }
       if (IN.fire && v.cd <= 0 && !civ) { v.cd = aj ? .045 : pf ? .075 : .06; shoot(mz, d, aj ? 9 : pf ? 4 : 6, 1, aj ? .02 : .012); FX.snd('shot'); }
       if (IN.alt && v.cd2 <= 0 && pf) { v.cd2 = 1.1; if (v.air) { launch('bomb', [v.x, v.y + .1, v.z], [0, 0, 0], true, [d[0] * v.sp, d[1] * v.sp - 2, d[2] * v.sp]).rm = DM; FX.snd('drop'); } }
       else if (IN.alt && v.cd2 <= 0 && !civ && (v.rk === undefined || v.rk > 0)) { v.cd2 = .28; v.rk = (v.rk === undefined ? 8 : v.rk) - 1; if (v.rk <= 0) { v.rkT = 7; if (v.drv === myId) toast('Rockets empty: reloading'); } v.side = -v.side; LTG = seek(); launch('hrocket', [v.x + d[2] * 2 * SC * v.side, v.y + .7 * SC, v.z - d[0] * 2 * SC * v.side], d, true, [d[0] * v.sp * .6, d[1] * v.sp * .6, d[2] * v.sp * .6]).rm = DM; LTG = 0; FX.snd('launch'); }

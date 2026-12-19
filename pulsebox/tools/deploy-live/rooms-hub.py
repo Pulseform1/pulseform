@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One shared room for every Blastfield match (run after rooms-sleep.py).
+"""One shared room for every Blastfield match, with a daily safety cap (run after rooms-sleep.py).
 
 Cloudflare bills a room (a Durable Object) for every second it is awake, and a busy game keeps its room awake the whole
 match. Five Blastfield matches in five rooms cost five times as much as one. Here every Blastfield match on the server
@@ -38,4 +38,20 @@ rep("    if (m.to) { for (const [i, w] of this.live()) if (i === m.to)", "    if
 rep("    else this.cast(m, a.id);\n  }", "    else this.cast(m, a.id, this.live(null, a.r));\n  }")
 rep("this.rl.delete(a.id);\n    const was = this.live().concat([[a.id, ws, a]]).sort((p, q) => p[0] - q[0])[0][0], rest = this.live(ws);",
     "this.rl.delete((a.r || '') + ':' + a.id);\n    const was = this.live(null, a.r).concat([[a.id, ws, a]]).sort((p, q) => p[0] - q[0])[0][0], rest = this.live(ws, a.r);")
+
+# the daily safety cap: the shared room counts what Blastfield players send each UTC day (Cloudflare's limits reset at
+# midnight UTC). Past the cap, new Blastfield matches are turned away until tomorrow (matches already going carry on),
+# so Blastfield can never use up the free plan's daily requests that every other game shares. 20 messages count as one
+# request, so 800,000 messages is 40,000 of the 100,000 a day; joining counts as 20. The count is saved every 200
+# messages so it survives the room sleeping (a few lost on a sleep do not matter)
+rep("const SHARED_ROOM = {", "const SHARED_CAP = 800000;   // messages a day Blastfield may send on the server (see rooms-hub.py)\nconst SHARED_ROOM = {")
+rep("  constructor(state) { this.state = state; this.rl = new Map(); }",
+    "  constructor(state) { this.state = state; this.rl = new Map(); }\n"
+    "  async capAdd(n) { const d = new Date().toISOString().slice(0, 10); if (this.capD !== d) { const old = this.capD; this.capD = d; this.capN = (await this.state.storage.get('cap:' + d)) || 0; this.capS = this.capN; if (old) this.state.storage.delete('cap:' + old); }\n"
+    "    this.capN += n; if (this.capN - this.capS >= 200) { this.capS = this.capN; this.state.storage.put('cap:' + d, this.capN); } return this.capN; }")
+rep("    if (L.length >= (BIG_ROOMS[g] || MAX_PLAYERS)) { sock.accept(); sock.send(JSON.stringify({ t: 'full' })); sock.close(1000, 'room full'); return new Response(null, { status: 101, webSocket: client }); }",
+    "    if (L.length >= (BIG_ROOMS[g] || MAX_PLAYERS)) { sock.accept(); sock.send(JSON.stringify({ t: 'full' })); sock.close(1000, 'room full'); return new Response(null, { status: 101, webSocket: client }); }\n"
+    "    if (SHARED_ROOM[g] && (await this.capAdd(20)) > SHARED_CAP) { sock.accept(); sock.send(JSON.stringify({ t: 'cap' })); sock.close(1000, 'daily limit'); return new Response(null, { status: 101, webSocket: client }); }")
+rep("    let m; try { m = JSON.parse(data); } catch (err) { return; }",
+    "    if (SHARED_ROOM[a.g]) this.capAdd(1);\n    let m; try { m = JSON.parse(data); } catch (err) { return; }")
 open(p, 'w').write(s); print('rooms-hub: Blastfield matches share one room')
