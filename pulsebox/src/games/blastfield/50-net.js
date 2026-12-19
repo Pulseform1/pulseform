@@ -6,11 +6,20 @@
   function hostEdit(e, pid) { if (online) MP.send({ t: 'E', p: pid, E: [e] }); runEdit(e, pid); }
   function flushEdits() {
     if (!outE.length) return; const E = outE; outE = [];
-    if (!online || MP.isHost()) { if (online) MP.send({ t: 'E', p: myId, E }); for (const e of E) runEdit(e, myId); } else MP.to(MP.hostId, { t: 'e', E });
+    if (!online || MP.isHost()) { if (online) MP.send({ t: 'E', p: myId, E }); for (const e of E) runEdit(e, myId); }
+    // not the host: break the blocks here at once (no waiting for the host's copy), and tell the host
+    else { for (const e of E) if (e[0] !== 'p') runEdit(e, myId); for (let i = 0; i < E.length; i += 24) MP.to(MP.hostId, { t: 'e', E: E.slice(i, i + 24) }); }
   }
   const okEdit = e => Array.isArray(e) && ((e[0] === 'v' && (e.length === 10 || ((e.length === 11 || (e.length === 12 && (e[11] === 0 || e[11] === 1))) && e[10] >= 0 && e[10] <= 2)) && e[6] > 0 && e[6] <= 7 && e[8] > 0 && e[8] <= 14 && e[7] - e[2] > 0 && e[7] - e[2] <= 7 && e[9] >= 0 && e[9] <= 1e6) || (e[0] === 's' && e.length >= 5 && e[4] > 0 && e[4] <= 18) || (e[0] === 'c' && e.length === 8 && e[7] > 0 && e[7] <= 3.6) || (e[0] === 'b' && (e.length === 5 || (e.length === 6 && Number.isInteger(e[5]) && e[5] >= 0 && e[5] < 27)) && e[4] <= 80)) && e.slice(1).every(v => v === undefined || v === null || (typeof v === 'number' && isFinite(v))) || okPlace(e);
   const okPlace = e => Array.isArray(e) && e[0] === 'p' && (e.length === 4 || (e.length === 5 && Array.isArray(e[4]) && e[4].length === 7 && e[4].every(Number.isFinite))) && Array.isArray(e[2]) && Array.isArray(e[3]) && e[2].length === e[3].length && e[2].length <= 6000 && e[2].every(i => Number.isInteger(i) && i >= NXZ && i < NX * NY * NZ) && e[3].every(m => Number.isInteger(m) && m > 0 && m < 64);
-  function netVeh(v, dt) { const s = v.net; if (!s) return; const k = Math.min(1, 10 * dt); v.x = lp(v.x, s[0], k); v.y = lp(v.y, s[1], k); v.z = lp(v.z, s[2], k); v.yaw += angd(s[3], v.yaw) * k; v.pitch += angd(s[4], v.pitch) * k; v.roll += angd(s[5], v.roll) * k; if (s[12] > 0) v.lw = (v.lw || 0) | (s[12] & 15); v.tur += angd(s[6], v.tur) * k; v.tp = lp(v.tp, s[7], k); v.hp = s[8]; v.air = !!s[9]; v.sp = s[10]; }
+  /* news from other players is up to half a second old when it lands (the room server gets bundles twice a second).
+     netPred keeps how fast a thing was going from its last two positions; netAhead says how far to carry it on: its
+     age, up to 0.6 s, easing back if no news follows (it stopped) so it never drifts off */
+  function netPred(o, x, y, z, ag) { const t = performance.now() - (+ag || 0), d = (t - (o.nt || 0)) / 1000;
+    if (o.nt !== undefined && d > .02 && d < 1.5) { o.nvx = (x - o.nlx) / d; o.nvy = (y - o.nly) / d; o.nvz = (z - o.nlz) / d; if (Math.hypot(o.nvx, o.nvy, o.nvz) > 250) o.nvx = o.nvy = o.nvz = 0; } else o.nvx = o.nvy = o.nvz = 0;
+    o.nlx = x; o.nly = y; o.nlz = z; o.nt = t; }
+  function netAhead(o) { if (o.nt === undefined || !o.nvx && !o.nvy && !o.nvz) return 0; const a = (performance.now() - o.nt) / 1000; return a < .6 ? Math.max(0, a) : Math.max(0, .6 - (a - .6) * 1.5); }
+  function netVeh(v, dt) { const s = v.net; if (!s) return; const k = Math.min(1, 10 * dt), ah = netAhead(v); v.x = lp(v.x, s[0] + (v.nvx || 0) * ah, k); v.y = lp(v.y, s[1] + (v.nvy || 0) * ah, k); v.z = lp(v.z, s[2] + (v.nvz || 0) * ah, k); v.yaw += angd(s[3], v.yaw) * k; v.pitch += angd(s[4], v.pitch) * k; v.roll += angd(s[5], v.roll) * k; if (s[12] > 0) v.lw = (v.lw || 0) | (s[12] & 15); v.tur += angd(s[6], v.tur) * k; v.tp = lp(v.tp, s[7], k); v.hp = s[8]; v.air = !!s[9]; v.sp = s[10]; }
   // hide and seek roles in the lobby: the host taps a player's tag to switch it; everyone sees the same
   let hsRoles = {};
   const RL = () => onMode === 'sub' ? ['c', 'a', 'CAPTAIN', 'ATTACKER'] : ['s', 'h', 'SEEKER', 'HIDER'];
@@ -35,11 +44,11 @@
           case 'ros': if (m.from === MP.hostId && Array.isArray(m.roster)) roster = m.roster.map(r => ({ id: r.id, name: String(r.name).slice(0, 12), col: r.col })); break;
           case 'L': if (m.from === MP.hostId && Array.isArray(m.E)) for (const q of m.E) if (Array.isArray(q) && okEdit(q[1])) { G.eseq = (G.eseq || 0) + 1; const out = applyEdit(q[1]); G.blocks[q[0]] = (G.blocks[q[0]] || 0) + out.n; G.log.push(q); } break;
           case 'e': if (MP.isHost() && Array.isArray(m.E)) { const E = m.E.filter(okEdit).slice(0, 24); if (E.length) { MP.send({ t: 'E', p: m.from, E }); for (const e of E) runEdit(e, m.from); } } break;
-          case 'E': if (m.from === MP.hostId && Array.isArray(m.E)) for (const e of m.E) if (okEdit(e)) runEdit(e, m.p); break;
-          case 'p': { const r = roster.find(q => q.id === m.from), o = OTH[m.from] || (OTH[m.from] = { col: r ? r.col : '#3ec5ff' }); o.x = m.x; o.y = m.y; o.z = m.z; o.yw = m.yw; o.v = m.v;
-            for (const v of G.vehs) { if (v.id === m.v) { if (v.drv === myId && m.from < myId) leaveVeh(false); if (v.drv !== myId) { v.drv = m.from; v.net = m.s; v.dead = 0; if (Array.isArray(m.s) && m.s[11] > 0) setParts(v, m.s[11]); } } else if (v.drv === m.from) v.drv = 0; } break; }
+          case 'E': if (m.from === MP.hostId && Array.isArray(m.E)) for (const e of m.E) if (okEdit(e) && !(m.p === myId && e[0] !== 'p')) runEdit(e, m.p); break;   // my own breaks already happened here
+          case 'p': { const r = roster.find(q => q.id === m.from), o = OTH[m.from] || (OTH[m.from] = { col: r ? r.col : '#3ec5ff' }); o.x = m.x; o.y = m.y; o.z = m.z; o.yw = m.yw; o.v = m.v; netPred(o, m.x, m.y, m.z, m._ag);
+            for (const v of G.vehs) { if (v.id === m.v) { if (v.drv === myId && m.from < myId) leaveVeh(false); if (v.drv !== myId) { v.drv = m.from; v.net = m.s; if (Array.isArray(m.s)) netPred(v, m.s[0], m.s[1], m.s[2], m._ag); v.dead = 0; if (Array.isArray(m.s) && m.s[11] > 0) setParts(v, m.s[11]); } } else if (v.drv === m.from) v.drv = 0; } break; }
           case 'vp': { const v = G.vehs[m.id - 1]; if (v && MP.isHost() && !v.drv && Math.abs(m.dx) < 1 && Math.abs(m.dz) < 1) shoveVeh(v, +m.dx || 0, +m.dz || 0); break; }
-          case 'vu': { const v = G.vehs[m.id - 1]; if (v && m.from === MP.hostId && !v.drv && Array.isArray(m.s) && m.s.length >= 11 && m.s.slice(0, 11).every(Number.isFinite)) { v.net = m.s; v.netT = .4; } break; }
+          case 'vu': { const v = G.vehs[m.id - 1]; if (v && m.from === MP.hostId && !v.drv && Array.isArray(m.s) && m.s.length >= 11 && m.s.slice(0, 11).every(Number.isFinite)) { v.net = m.s; v.netT = .4; netPred(v, m.s[0], m.s[1], m.s[2], m._ag); } break; }
           case 'vl': { const v = G.vehs[m.id - 1]; if (v && v.drv !== myId) { v.drv = 0; v.net = m.s; netVeh(v, 1); v.vx = v.vz = 0; } break; }
           case 'vh': { const v = G.vehs[m.id - 1]; if (v && typeof m.x === 'number' && m.r > 0 && m.r < 1.2) { FX.vehCarve(v, m.x, m.y, m.z, m.r); if (m.d > 0 && m.d < 200) { if (v.drv === myId || (!v.drv && isAuth())) hurtVeh(v, m.d); partHit(v, m.x, m.y, m.z, m.d * .017); } } break; }
           case 'vd': { const v = G.vehs[m.id - 1]; if (!v) break; const own = v.drv === myId || (!v.drv && isAuth());
@@ -50,7 +59,7 @@
           case 'tr': if (Array.isArray(m.L)) for (const q of m.L.slice(0, 12)) if (Array.isArray(q) && q.length === 7 && q.every(Number.isFinite) && Math.hypot(q[3] - q[0], q[4] - q[1], q[5] - q[2]) < 300) FX.tracer([q[0], q[1], q[2]], [q[3], q[4], q[5]], [3, 4, 5, 6].includes(q[6]) ? q[6] : 3); break;
           case 'vx': { const v = G.vehs[m.id - 1]; if (v && !v.dead) { if (v.drv === myId) leaveVeh(true); v.dead = 22; v.drv = 0; const ac = m.c === 1 || m.c === 2 ? m.c : 0; if (Array.isArray(m.s) && m.s.length === 7 && m.s.every(Number.isFinite)) { v.x = m.s[0]; v.y = m.s[1]; v.z = m.s[2]; v.yaw = m.s[6]; startWreck(v, [m.s[3], m.s[4], m.s[5]], false, ac); } if (ac) FX.air(v, ac === 1 ? 'hit' : 'shot'); else FX.vehBoom(v); } break; }
           case 'vr': { const v = G.vehs[m.id - 1]; if (v && m.from === MP.hostId) resetVeh(v); break; }
-          case 'f': if (PROJ[m.k] && Array.isArray(m.o) && Array.isArray(m.v) && G.projs.length < 200) G.projs.push({ k: m.k, src: +m.src || 0, tg: +m.tg || 0, x: m.o[0], y: m.o[1], z: m.o[2], vx: m.v[0], vy: m.v[1], vz: m.v[2], t: 0, own: false, fuse: PROJ[m.k].fuse || 0, stuck: 0 }); break;
+          case 'f': if (PROJ[m.k] && Array.isArray(m.o) && Array.isArray(m.v) && G.projs.length < 200) { const a = Math.min(.8, (+m._ag || 0) / 1000), g = PROJ[m.k].g || 0; G.projs.push({ k: m.k, src: +m.src || 0, tg: +m.tg || 0, x: m.o[0] + m.v[0] * a, y: m.o[1] + m.v[1] * a - g * a * a / 2, z: m.o[2] + m.v[2] * a, vx: m.v[0], vy: m.v[1] - g * a, vz: m.v[2], t: a, own: false, fuse: PROJ[m.k].fuse || 0, stuck: 0 }); } break;
           case 'sub': { const v = G.vehs[m.id - 1]; if (v && v.drv !== myId && v.vt === 'sub') { v.sh = cl(+m.sh || 0, 0, 1e5); v.tm = m.tm | 0; if (Array.isArray(m.core) && m.core.length === 3 && m.core.every(Number.isFinite)) v.core = m.core; } break; }
           case 'caught': if (G.roles) { G.roles[m.from] = 's'; const r = roster.find(q => q.id === m.from); toast((r ? r.name : 'A hider') + ' was found!'); } break;
           case 'end': if (m.from === MP.hostId && G.mode === 'hide') { G.hw = m.hw; endRound(myRole() === m.hw); break; } if (m.from === MP.hostId) { if (m.w) G.wteam = m.w; endRound(m.w ? m.w === myTeam() : true); } break;
@@ -63,4 +72,4 @@
   function openLobby() { netSetup(); MP.show(); }
   function netFrame(dt) { if (!online || !G) return; posT -= dt; if (posT > 0) return; posT = .08; flushTr(); const v = ME.veh, pm = { t: 'p', x: q2(ME.x), y: q2(ME.y), z: q2(ME.z), yw: q2(ME.yaw), v: v ? v.id : 0, s: v ? vehState(v) : undefined };
     // standing still sends nothing (a reminder every 3 s): the room server counts every message
-    const pk = JSON.stringify(pm); if (pk === netFrame.k && performance.now() - netFrame.t < 3000) return; netFrame.k = pk; netFrame.t = performance.now(); MP.send(pm); }
+    const pk = JSON.stringify(pm); if (pk === netFrame.k) { if (netFrame.r && performance.now() - netFrame.t < 3000) return; netFrame.r = 1; } else netFrame.r = 0; netFrame.k = pk; netFrame.t = performance.now(); MP.send(pm); }

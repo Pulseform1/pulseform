@@ -5,8 +5,8 @@
        cost one room's time;
      - everything a player sends goes out twice a second as one bundle, messages for one player included (the others
        skip those), so a player costs at most two messages a second whatever they are doing;
-     - each bundle carries when each message in it was made, and the receiving game plays them back on that timing, so
-       movement stays smooth, about half a second behind;
+     - a bundle is handed over the moment it arrives, each message tagged with how old it is (_ag, in ms), and the game
+       moves other players, vehicles and shots on by that much, so they show where they are now, not where they were;
      - nothing is sent while a player is alone in the room (and the game sends no position while you stand still).
      Only the library's own rare messages (pings, start) skip the bundle. The multiplayer library above never knows ----- */
   (() => {
@@ -20,9 +20,8 @@
         w.onopen = e => { this.readyState = 1; if (this.onopen) this.onopen(e || {}); };
         w.onmessage = e => { if (this.gone) return; const d = typeof e.data === 'string' ? e.data : '';
           if (d.startsWith('{"t":"_b"')) { let m = null; try { m = JSON.parse(d); } catch (er) {} if (!m || !Array.isArray(m.L)) return;
-            // a bundle: play its messages back on the timing they were made, skipping ones meant for someone else
-            m.L.forEach((q, k) => { if (!q || typeof q !== 'object' || (q.to && q.to !== this.me)) return; q.from = m.from; const out = JSON.stringify(q), at = Array.isArray(m.o) ? Math.max(0, Math.min(1500, +m.o[k] || 0)) : 0;
-              const go = () => { if (!this.gone && this.onmessage) this.onmessage({ data: out }); }; if (at > 0) setTimeout(go, at); else go(); });
+            // a bundle: hand its messages over at once, each tagged with its age, skipping ones meant for someone else
+            m.L.forEach((q, k) => { if (!q || typeof q !== 'object' || (q.to && q.to !== this.me)) return; q.from = m.from; q._ag = Array.isArray(m.a) ? Math.max(0, Math.min(1500, +m.a[k] || 0)) : 0; if (this.onmessage) this.onmessage({ data: JSON.stringify(q) }); });
             return; }
           if (d.startsWith('{"t":"hello"') || d.startsWith('{"t":"join"') || d.startsWith('{"t":"leave"')) try { const m = JSON.parse(d); if (m.t === 'hello') { this.me = m.id; this.others = Math.max(0, (m.players || []).length - 1); } else if (m.t === 'join') this.others++; else this.others = Math.max(0, this.others - 1); } catch (er) {}
           if (this.onmessage) this.onmessage(e); };
@@ -35,7 +34,7 @@
         if (this.qn + d.length > MAXB) this.flush(); if (!this.q.length) this.q0 = now();
         this.q.push(d); this.qo.push(Math.round(now() - this.q0)); this.qn += d.length + 8; if (!this.qt) this.qt = setTimeout(() => this.flush(), EVERY); }
       flush() { clearTimeout(this.qt); this.qt = 0; const L = this.q, O = this.qo; this.q = []; this.qo = []; this.qn = 0; if (this.gone || this.ws.readyState !== 1 || !L.length) return;
-        this.ws.send(L.length === 1 ? L[0] : '{"t":"_b","o":[' + O.join(',') + '],"L":[' + L.join(',') + ']}'); }
+        const f = Math.round(now() - this.q0); this.ws.send('{"t":"_b","a":[' + O.map(o => f - o).join(',') + '],"L":[' + L.join(',') + ']}'); }
       close(c, r) { if (this.gone) return; this.flush(); this.gone = true; this.readyState = 3; clearTimeout(this.qt); try { this.ws.onclose = null; this.ws.close(c, r); } catch (e) {} setTimeout(() => { if (this.onclose) this.onclose({ code: c || 1000 }); }, 0); }
     }
     RoomSocket.bundled = 1; RoomSocket.CONNECTING = 0; RoomSocket.OPEN = 1; RoomSocket.CLOSING = 2; RoomSocket.CLOSED = 3; window.WebSocket = RoomSocket;
