@@ -62,6 +62,7 @@ JS = """<script>
   fetch('/api/token').then(r => r.ok ? r.json() : null).then(j => {
     if (!j || !Array.isArray(j.owners)) return;
     for (const o of j.owners) { const el = document.getElementById('tokN' + o.n); if (el) { el.textContent = o.name; el.title = 'Pulse Token #' + o.n + ': ' + o.name; el.classList.add('won'); } }
+    const goEl = band.querySelector('.tok-go'); if (goEl && j.left === 0) goEl.textContent = 'Play Pulse Chests \u203a';
     const line = document.getElementById('tokLine');
     if (line) line.textContent = j.left === 0 ? 'Both Pulse Tokens have been found. Gone forever. These two names stay on the pedestals.' : j.left === 1 ? 'Only 2 will ever exist. One is already taken. The last one is still out there in Pulse Chests.' : line.textContent;
   }).catch(() => {});
@@ -76,8 +77,8 @@ s = s[:j] + HTML + s[j:]
 a = '</style>'
 assert a in s
 s = s.replace(a, CSS + a, 1)
-a = '</body>'
-assert s.count(a) == 1
-s = s.replace(a, JS + a)
+# (the hub page has no closing body tag: its last script is the end of the file)
+i = s.rfind('</body>')
+s = s[:i] + JS + s[i:] if i >= 0 else s.rstrip('\n') + '\n' + JS
 open(p, 'w', encoding='utf8').write(s)
 print('hub-token: pedestals added')

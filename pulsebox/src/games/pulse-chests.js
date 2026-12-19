@@ -7,7 +7,7 @@
    Parts: prizes and chests, the island (drawn once), the token art, chests, effects, HUD, shop and collection, server. */
 const GAME = {
   id: 'pulse-chests', title: 'Pulse Chests', tagline: 'Chests pop up anywhere. Only two Pulse Tokens will ever exist.',
-  font: 'Lilita One', accent: '#c6ff3d', accent2: '#29e0ff', bg: '#0b3550', noSkins: true, noHud: true, scoreLabel: 'Chests opened',
+  font: 'Lilita One', accent: '#c6ff3d', accent2: '#29e0ff', bg: '#0b3550', noSkins: true, noHud: true, scoreLabel: 'Chests opened', maxDpr: 1.5,
   how: [
     'Chests pop out of the ground anywhere on the island. Click or tap one before it burrows away.',
     'Every prize sells for coins. Spend them in the SHOP: chests sooner, two or three at once, luckier chests.',
@@ -118,10 +118,10 @@ const GAME = {
       return (at(xi, yi) * (1 - u) + at(xi + 1, yi) * u) * (1 - v) + (at(xi, yi + 1) * (1 - u) + at(xi + 1, yi + 1) * u) * v;
     };
   }
-  let LAND = null, BS = 1.5, SHRINE = { x: 640, y: 214 }, TREES = [], POND = { x: 958, y: 486, rx: 66, ry: 34 }, WALK = [], GLOW = null, SHADOW = null, ICONS = {}, SPR = {};
+  let landAt = 0, LAND = null, BS = 1.5, SHRINE = { x: 640, y: 214 }, TREES = [], POND = { x: 958, y: 486, rx: 66, ry: 34 }, WALK = [], GLOW = null, SHADOW = null, ICONS = {}, SPR = {};
   function rng(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
   function buildLand() {
-    const R = rng(90210), n1 = mkNoise(7), n2 = mkNoise(31);
+    const R = rng(90210);
     // the shrine sits as high on the island as fits
     for (let y = 150; y < 320; y += 2) if (islD(560, y - 60) < .74 && islD(720, y - 60) < .74 && islD(640, y - 78) < .74) { SHRINE.y = y; break; }
     // trees near the shore, not on the shrine or the pond
@@ -135,6 +135,30 @@ const GAME = {
       TREES.push({ x, y, r: 26 + R() * 14, hue: R() });
     }
     TREES.sort((a, b) => a.y - b.y);
+    paintLand();
+    // where a chest may appear
+    WALK = [];
+    for (let y = 120; y < 662; y += 18) for (let x = 40; x < 1240; x += 18) {
+      if (islD(x, y) > .83) continue;
+      if (Math.abs(x - SHRINE.x) < 175 && y > SHRINE.y - 150 && y < SHRINE.y + 70) continue;
+      if (TREES.some(t => Math.hypot(t.x - x, t.y - 10 - y) < t.r + 26)) continue;
+      if (Math.hypot((x - POND.x) / (POND.rx + 36), (y - POND.y) / (POND.ry + 36)) < 1) continue;
+      if (x < 330 && y < 150) continue;
+      WALK.push([x, y]);
+    }
+    // sprites: the token's glow, soft cloud shadows, prize icons, chests
+    GLOW = document.createElement('canvas'); GLOW.width = GLOW.height = 128;
+    { const gc = GLOW.getContext('2d'), gr = gc.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(220,255,140,.95)'); gr.addColorStop(.35, 'rgba(198,255,61,.45)'); gr.addColorStop(.7, 'rgba(41,224,255,.12)'); gr.addColorStop(1, 'rgba(41,224,255,0)'); gc.fillStyle = gr; gc.fillRect(0, 0, 128, 128); }
+    SHADOW = document.createElement('canvas'); SHADOW.width = SHADOW.height = 128;
+    { const sc2 = SHADOW.getContext('2d'), gr = sc2.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(10,30,40,.22)'); gr.addColorStop(1, 'rgba(10,30,40,0)'); sc2.fillStyle = gr; sc2.fillRect(0, 0, 128, 128); }
+    for (const it of ITEMS) ICONS[it.id] = makeIcon(it.e, 96);
+    for (const ch of CHESTS) { SPR[ch.id] = makeChest(ch, false); SPR[ch.id + '_o'] = makeChest(ch, true); }
+  }
+  // the pixels the island needs on this screen (1 world unit = BS pixels), so drawing it each frame is one plain copy
+  const wantBS = () => cl(Math.round(Math.min(2, window.devicePixelRatio || 1) * Math.min(innerWidth / 1280, innerHeight / 720) * 4) / 4, .75, 2);
+  function paintLand() {
+    const R = rng(4242), n1 = mkNoise(7), n2 = mkNoise(31);
+    BS = wantBS();
     // ground colours at quarter size, smoothed when scaled up
     const lw = 320, lh = 180, low = document.createElement('canvas'); low.width = lw; low.height = lh;
     const lg = low.getContext('2d'), img = lg.createImageData(lw, lh), D = img.data;
@@ -152,8 +176,11 @@ const GAME = {
       D[o] = r; D[o + 1] = gg; D[o + 2] = bb; D[o + 3] = al;
     }
     lg.putImageData(img, 0, 0);
-    LAND = document.createElement('canvas'); LAND.width = 1280 * BS; LAND.height = 720 * BS;
-    const c = LAND.getContext('2d'); c.scale(BS, BS); c.imageSmoothingEnabled = true; c.drawImage(low, 0, 0, 1280, 720);
+    LAND = document.createElement('canvas'); LAND.width = Math.round(1280 * BS); LAND.height = Math.round(720 * BS);
+    const c = LAND.getContext('2d', { alpha: false }); c.scale(BS, BS);
+    // the sea is part of the picture, so the copy needs no blending
+    const og = c.createLinearGradient(0, -200, 0, 920); og.addColorStop(0, '#0a3550'); og.addColorStop(.5, '#0f5a78'); og.addColorStop(1, '#0a3a58'); c.fillStyle = og; c.fillRect(0, 0, 1280, 720);
+    c.imageSmoothingEnabled = true; c.drawImage(low, 0, 0, 1280, 720);
     // a crisp shoreline over the soft one
     c.save(); islPath(c, 1); c.lineWidth = 3; c.strokeStyle = 'rgba(255,248,220,.55)'; c.stroke();
     islPath(c, .9); c.lineWidth = 2; c.strokeStyle = 'rgba(90,140,50,.35)'; c.stroke(); c.restore();
@@ -196,23 +223,7 @@ const GAME = {
     drawShrine(c);
     // trees last, back to front
     for (const t of TREES) drawTree(c, t);
-    // where a chest may appear
-    WALK = [];
-    for (let y = 120; y < 662; y += 18) for (let x = 40; x < 1240; x += 18) {
-      if (islD(x, y) > .83) continue;
-      if (Math.abs(x - SHRINE.x) < 175 && y > SHRINE.y - 150 && y < SHRINE.y + 70) continue;
-      if (TREES.some(t => Math.hypot(t.x - x, t.y - 10 - y) < t.r + 26)) continue;
-      if (Math.hypot((x - POND.x) / (POND.rx + 36), (y - POND.y) / (POND.ry + 36)) < 1) continue;
-      if (x < 330 && y < 150) continue;
-      WALK.push([x, y]);
-    }
-    // sprites: the token's glow, soft cloud shadows, prize icons, chests
-    GLOW = document.createElement('canvas'); GLOW.width = GLOW.height = 128;
-    { const gc = GLOW.getContext('2d'), gr = gc.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(220,255,140,.95)'); gr.addColorStop(.35, 'rgba(198,255,61,.45)'); gr.addColorStop(.7, 'rgba(41,224,255,.12)'); gr.addColorStop(1, 'rgba(41,224,255,0)'); gc.fillStyle = gr; gc.fillRect(0, 0, 128, 128); }
-    SHADOW = document.createElement('canvas'); SHADOW.width = SHADOW.height = 128;
-    { const sc2 = SHADOW.getContext('2d'), gr = sc2.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(10,30,40,.22)'); gr.addColorStop(1, 'rgba(10,30,40,0)'); sc2.fillStyle = gr; sc2.fillRect(0, 0, 128, 128); }
-    for (const it of ITEMS) ICONS[it.id] = makeIcon(it.e, 96);
-    for (const ch of CHESTS) { SPR[ch.id] = makeChest(ch, false); SPR[ch.id + '_o'] = makeChest(ch, true); }
+    landAt = performance.now();
   }
   function drawShrine(c) {
     const { x, y } = SHRINE;
@@ -308,7 +319,7 @@ const GAME = {
       c.globalCompositeOperation = 'lighter';
       c.globalAlpha = .6 * glow * (.85 + .15 * Math.sin(t * 3)); c.drawImage(GLOW, -s * 1.7, -s * 1.7, s * 3.4, s * 3.4);
       c.rotate(t * .4); c.globalAlpha = .13 * glow; c.fillStyle = LIME;
-      for (let i = 0; i < 10; i++) { const b = i * TAU / 10; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, s * 1.55, b, b + .14); c.closePath(); c.fill(); }
+      if (o.rays !== false) for (let i = 0; i < 10; i++) { const b = i * TAU / 10; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, s * 1.55, b, b + .14); c.closePath(); c.fill(); }
       c.rotate(-t * .4); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     }
     c.rotate(-.105);
@@ -356,7 +367,7 @@ const GAME = {
   const world = { left: null, total: 2, owners: [], at: 0 };
   const roll = { signed: null, busy: false, msg: '', msgT: 0 };
   const nowMs = () => Date.now();
-  GAME.test = { chests: () => chests, S: () => S, world, roll, open: c => openChest(c), reveal: () => reveal, tokenShow: () => tokenShow };
+  GAME.test = { low: () => LOW, chests: () => chests, S: () => S, world, roll, open: c => openChest(c), reveal: () => reveal, tokenShow: () => tokenShow };
   const rollReady = () => !K.bot && roll.signed !== false && world.left !== 0 && !S.token && !roll.busy && nowMs() >= (S.next || 0);
 
   function init() {
@@ -455,7 +466,11 @@ const GAME = {
       const j = await r.json();
       if (typeof j.left === 'number') world.left = j.left;
       S.next = nowMs() + (j.wait || 0);
-      if (j.won) { S.token = j.n; K.persist(); c.won = j.n; world.at = 0; setTimeout(fetchWorld, 4000); }
+      if (j.won) {
+        S.token = j.n; K.persist(); c.won = j.n; world.at = 0; setTimeout(fetchWorld, 4000);
+        // no username yet: the pedestal would say 'A Pulsebox player', so the win screen says how to fix that
+        fetch('/api/players/me', { headers: h }).then(r => r.json()).then(m => { if (m && !m.name) roll.noName = true; }).catch(() => {});
+      }
       else c.miss = r.ok;
       if (j.own) { S.token = S.token || 1; }
       K.persist();
@@ -468,8 +483,11 @@ const GAME = {
     init(); chests = []; fxs = []; reveal = null; tokenShow = null; spawnT = K.bot ? .4 : 1.2; scared = 0; misses = [];
     refreshUI();
   };
+  // a slow machine (frames over ~28 ms for a few seconds) drops the drifting extras: clouds, pollen, sea glints, rays
+  let LOW = false, slowT = 0, lastFrame = 0;
   GAME.update = dt => {
     uiT += dt;
+    { const now = performance.now(), fd = lastFrame ? now - lastFrame : 16; lastFrame = now; if (!LOW && fd < 200) { slowT = fd > 28 ? slowT + dt : Math.max(0, slowT - dt * .5); if (slowT > 3) LOW = true; } }
     const busy = !!(reveal || tokenShow || panelOpen());
     cursor.x += (cursor.tx - cursor.x) * Math.min(1, dt * 10); cursor.y += (cursor.ty - cursor.y) * Math.min(1, dt * 10);
     if (scared > 0) scared -= dt;
@@ -556,10 +574,12 @@ const GAME = {
     if (!LAND) return;
     const v = K.view, t = K.t;
     if (!oceanG) { oceanG = c.createLinearGradient(0, -200, 0, 920); oceanG.addColorStop(0, '#0a3550'); oceanG.addColorStop(.5, '#0f5a78'); oceanG.addColorStop(1, '#0a3a58'); }
-    c.fillStyle = oceanG; c.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
+    if (v.x0 < 0 || v.y0 < 0) { c.fillStyle = oceanG; c.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); }
+    if (Math.abs(wantBS() - BS) > .3 && performance.now() - landAt > 1500) paintLand();
+    c.drawImage(LAND, 0, 0, 1280, 720);
     // glints on the sea
     c.strokeStyle = 'rgba(190,240,255,.35)'; c.lineWidth = 2; c.lineCap = 'round';
-    for (let i = 0; i < 46; i++) {
+    for (let i = 0; i < (LOW ? 0 : 46); i++) {
       const gx = ((i * 197.3 + t * (8 + i % 5 * 3)) % (v.x1 - v.x0 + 80)) + v.x0 - 40, gy = v.y0 + ((i * 113.7) % (v.y1 - v.y0)), tw = Math.sin(t * 1.6 + i * 2.1);
       if (tw < .2 || islD(gx, gy) < 1.08) continue;
       c.globalAlpha = (tw - .2) * .7; c.beginPath(); c.moveTo(gx - 7, gy); c.lineTo(gx + 7, gy); c.stroke();
@@ -568,9 +588,8 @@ const GAME = {
     // foam breathing around the shore
     c.save(); c.translate(ICX, ICY); const fs = 1.045 + .012 * Math.sin(t * 1.2); c.scale(fs, fs); c.translate(-ICX, -ICY);
     islPath(c, 1, 120); c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 3; c.setLineDash([16, 12]); c.lineDashOffset = -t * 10; c.stroke(); c.setLineDash([]); c.restore();
-    c.drawImage(LAND, 0, 0, 1280, 720);
     // soft cloud shadows drifting over
-    for (let i = 0; i < 3; i++) { const cx = ((t * (9 + i * 3) + i * 520) % 1900) - 300, cy = 220 + i * 170; c.drawImage(SHADOW, cx - 220, cy - 110, 440, 220); }
+    for (let i = 0; i < (LOW ? 0 : 2); i++) { const cx = ((t * (9 + i * 3) + i * 820) % 1900) - 300, cy = 260 + i * 240; c.drawImage(SHADOW, cx - 220, cy - 110, 440, 220); }
     // pond sparkle
     { const k = Math.sin(t * 2.2) * .5 + .5; c.fillStyle = `rgba(255,255,255,${.25 + k * .35})`; star4(c, POND.x - 18 + Math.sin(t * .4) * 10, POND.y - 6, 4 + k * 3); }
     drawPedestals(c, t);
@@ -578,7 +597,7 @@ const GAME = {
     for (const ch of list) drawChestLive(c, ch, t);
     for (const f of flies) drawFly(c, f);
     c.globalCompositeOperation = 'lighter';
-    for (const p of pollen) { const a = .25 + .25 * Math.sin(p.p * 2); c.fillStyle = `rgba(255,250,200,${a})`; c.beginPath(); c.arc(p.x, p.y, 1.6 * p.s, 0, TAU); c.fill(); }
+    if (!LOW) for (const p of pollen) { const a = .25 + .25 * Math.sin(p.p * 2); c.fillStyle = `rgba(255,250,200,${a})`; c.beginPath(); c.arc(p.x, p.y, 1.6 * p.s, 0, TAU); c.fill(); }
     c.globalCompositeOperation = 'source-over';
     for (const f of fxs) if (!(reveal && f.k === 'item' && f.it === reveal.it)) drawFx(c, f);
     if (hover && (hover.st === 'idle' || hover.st === 'rise') && !K.bot) {
@@ -599,7 +618,7 @@ const GAME = {
     for (let i = 0; i < 2; i++) {
       const px = x + (i ? 66 : -66), o = world.owners.find(w => w.n === i + 1), bob = Math.sin(t * 1.4 + i * 1.7) * 4;
       c.fillStyle = 'rgba(198,255,61,.18)'; c.beginPath(); c.ellipse(px, y - 66, 26 - bob * .5, 6, 0, 0, TAU); c.fill();
-      drawToken(c, px, y - 112 + bob, 46, t + i * 1.3, { glow: o ? .65 : 1, dim: !!o });
+      drawToken(c, px, y - 112 + bob, 46, t + i * 1.3, { glow: (o ? .65 : 1) * (LOW ? .6 : 1), dim: !!o, rays: !LOW });
       const label = o ? o.name : world.left === null ? 'Waiting…' : 'Unclaimed';
       c.font = `15px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
       const w = Math.max(84, c.measureText(label).width + 22);
@@ -792,7 +811,8 @@ const GAME = {
       c.font = `78px ${FONT}`; c.strokeText('PULSE TOKEN', 0, -200); c.fillStyle = LIME; c.fillText('PULSE TOKEN', 0, -200);
       c.font = `30px ${FONT}`; c.lineWidth = 6; const l1 = `#${s.n} of only 2 in the whole world`; c.strokeText(l1, 0, 175); c.fillStyle = '#ffffff'; c.fillText(l1, 0, 175);
       c.font = `24px ${FONT}`; c.strokeText('It is yours. Forever. Your name is on its pedestal.', 0, 215); c.fillStyle = '#e9ffb0'; c.fillText('It is yours. Forever. Your name is on its pedestal.', 0, 215);
-      if (k > 4) { c.globalAlpha = .6 + .4 * Math.sin(t * 4); c.font = `18px ${FONT}`; c.fillStyle = '#cfe0ee'; c.fillText('tap to continue', 0, 260); }
+      if (roll.noName) { c.font = `20px ${FONT}`; c.lineWidth = 5; const l3 = 'Pick a username on the Pulsebox leaderboard to put your name on it.'; c.strokeText(l3, 0, 250); c.fillStyle = '#29e0ff'; c.fillText(l3, 0, 250); }
+      if (k > 4) { c.globalAlpha = .6 + .4 * Math.sin(t * 4); c.font = `18px ${FONT}`; c.fillStyle = '#cfe0ee'; c.fillText('tap to continue', 0, roll.noName ? 290 : 260); }
     }
     c.restore();
   }
