@@ -424,9 +424,22 @@
       let nx = v.x + v.vx * dt, ny = Math.min(120, v.y + v.vy * dt), nz = v.z + v.vz * dt; const gy = topAt(nx, nz, ny + .6);
       if (ny < gy || ny < SEA) { ny = Math.max(gy, SEA); const hs0 = Math.hypot(v.vx, v.vz); if (v.vy < -11.5 || (v.vy < -6 && (hs0 > 14 || lift < .3))) { v.y = ny; return killVeh(v, 1); } if (v.vy < -5) hurtVeh(v, -v.vy * 8, 1); v.vy = 0; v.vx *= .9; v.vz *= .9; }
       if ((v.pR || 0) < 1 && rotorStrike(v, nx, ny, nz, SC)) { v.pR = 1; v.smk = 1; FX.snd('ram'); FX.kick(.8); toast('Rotor strike!'); }
-      if (solidAt(nx + d[0] * 2.6 * SC, ny + 1.2 * SC, nz + d[2] * 2.6 * SC) || solidAt(nx - d[0] * 3.5 * SC, ny + 1.3 * SC, nz - d[2] * 3.5 * SC) || solidAt(nx, ny + 2.4 * SC, nz) || solidAt(nx + d[2] * 1.4 * SC, ny + 1.2 * SC, nz - d[0] * 1.4 * SC) || solidAt(nx - d[2] * 1.4 * SC, ny + 1.2 * SC, nz + d[0] * 1.4 * SC)) { const hs = Math.hypot(v.vx, v.vz), r = hs > 1.5 ? ramStep(v, v.vx / hs, v.vz / hs, hs, dt, 0) : { stop: true, lost: .5 * vmass(v) * (v.vx * v.vx + v.vy * v.vy + v.vz * v.vz) }; ramHurt(v, r); if (v.dead) return;
-        if (r.stop && hs > 9) return killVeh(v, 1);
-        if (r.stop) { nx = v.x; nz = v.z; ny = v.y; v.vx *= -.35; v.vz *= -.35; v.vy *= -.3; FX.snd('ram'); } else { const k = Math.abs(r.sp) / hs; v.vx *= k; v.vz *= k; if (solidAt(nx, ny + 2.4 * SC, nz)) { ny = v.y; v.vy = Math.min(0, v.vy) * .3; } } }
+      // the whole body (cabin and tail boom, sampled all over) against the world, not a few points: a helicopter
+      // used to slip into walls sideways, backwards and at its corners. It slides along what it cannot go through.
+      if (v.hitCd > 0) v.hitCd -= dt;
+      if (heliHits(v, nx, ny, nz)) {
+        // try each way out: keep the move along x, along z, only up or down, or not at all
+        const opts = [[nx, ny, v.z, 0, 1, 0], [v.x, ny, nz, 1, 0, 0], [v.x, ny, v.z, 1, 1, 0], [nx, v.y, nz, 0, 0, 1], [v.x, v.y, v.z, 1, 1, 1]];
+        const o = opts.find(q => !heliHits(v, q[0], q[1], q[2])) || opts[4], into = Math.hypot(o[3] ? v.vx : 0, o[4] ? v.vz : 0, o[5] ? v.vy : 0);
+        let through = false;
+        // a real knock (not just leaning on the wall): smash what it can (glass, wood), get hurt by what it cannot
+        if (into > 6 && !(v.hitCd > 0)) {
+          v.hitCd = .5; const hs = Math.hypot(v.vx, v.vz), r = hs > 1.5 && into > 10 ? ramStep(v, v.vx / hs, v.vz / hs, hs, dt, 0) : { stop: true, lost: 0 }; if (r.lost) ramHurt(v, r); if (v.dead) return;
+          if (!r.stop && !heliHits(v, nx, ny, nz)) { const k = Math.abs(r.sp) / hs; v.vx *= k; v.vz *= k; through = true; }
+          else { if (into > 15.5) return killVeh(v, 1); hurtVeh(v, into * (into > 10 ? 5 : 2.5), 1); FX.snd('ram'); if (v.drv === myId) FX.kick(.5); if (v.dead) return; }
+        }
+        if (!through) { nx = o[0]; ny = o[1]; nz = o[2]; if (o[3]) v.vx *= -.2; if (o[4]) v.vz *= -.2; if (o[5]) v.vy = 0; }
+      }
       v.x = cl(nx, -150, NX * BS + 150); v.y = ny; v.z = cl(nz, -150, NZ * BS + 150); v.air = ny > gy + .2;
       const mz = [v.x + d[0] * 2.8, v.y + .9, v.z + d[2] * 2.8], bd = dirTo(mz, aim);
       if (IN.fire && v.cd <= 0) { v.cd = .07; shoot(mz, bd, 4, 1, .02); FX.snd('shot'); }
@@ -669,6 +682,15 @@
     // the big ships follow the hull: a wide middle, the bow narrowing in steps, the stern (minus is toward the bow)
     carrier: [[9.4, -1.6, 5.75, 36.3, 5.7], [7.3, -1.6, 5.75, 3, -33.5], [3.6, -1.6, 5.75, 3, -39.5]],
     battleship: [[6, -1.6, 4.45, 23.7, 2.7], [5, -1.6, 4.45, 3.5, -24.5], [3.6, -1.6, 4.45, 3, -31], [1.6, -1.6, 4.45, 2, -35.5], [4.2, -1.6, 4.45, 4.6, 31]] };
+  // a helicopter's body boxes (VSHAPE) at a position it is about to move to: any solid block inside them?
+  function heliHits(v, x, y, z) {
+    const S = VSHAPE[v.vt] || VSHAPE.heli, d = fwd(v.yaw), fx = d[0], fz = d[2], sx = -d[2], sz = d[0];
+    for (const b of S) {
+      const cx = x - fx * b[4], cz = z - fz * b[4], ys = [y + b[1] + .35, y + (b[1] + b[2]) * .5, y + b[2] - .15];
+      for (let i = -2; i <= 2; i++) for (let j = -1; j <= 1; j++) { const l = b[3] * i / 2, w = b[0] * j * .92, px = cx + fx * l + sx * w, pz = cz + fz * l + sz * w; for (const py of ys) if (solidAt(px, py, pz)) return true; }
+    }
+    return false;
+  }
   function vBoxes(v) { const b = vBox(v), c = vc(v); let S = VSHAPE[v.vt];
     if (!S && v.k === 'jet') { const R = ramDims(v), sc = vq(v, 'sc', 1), fw = (FUSW[v.vt] || 1) * sc, wy = (WINGY[v.vt] || 1.05) * sc; S = [[fw, R[1], R[2], R[3], 0], [R[0], Math.max(R[1], wy - .45), wy + .5, R[3] * .3, R[3] * ({ jet: .28, ijet: .2 }[v.vt] || .03)]]; }
     if (!S || v.tb) return [b];
