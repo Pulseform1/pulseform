@@ -577,7 +577,7 @@
      tears off as a piece of its own (the very cubes it was made of) and tumbles away; each engine that blows takes its
      wing with it, and the last blast in the middle breaks the body in two. [B, T, N]: half the body's width (a wing is
      what is further out), where the tail starts and where the nose ends, in model units (front is -z) ----- */
-  const AIRB = { swing: [2.6, 4.4, -4.6], jet: [.95, 2.6, -3.9], ijet: [1.0, 3.3, -4.6], bjet: [1.2, 3.8, -4.0], ajet: [1.6, 4.6, -4.6], prop: [.8, 2.8, -3.3], airliner: [2.1, 9.5, -12], heli: [1.15, 2.0, -2.0], sheli: [.95, 1.4, -1.5], hheli: [1.35, 4.3, -3.5] };
+  const AIRB = { swing: [2.6, 4.4, -4.6], jet: [.95, 2.6, -3.9], ijet: [1.0, 3.3, -4.6], bjet: [1.2, 3.8, -4.0], ajet: [1.6, 4.6, -4.6], prop: [.8, 2.8, -3.3], gship: [1.1, 4.3, -4.2], sstrike: [.8, 3.5, -3.9], drone: [.5, 1.0, -1.6], glider: [.55, 3.2, -3.0], tilt: [1.1, 4.8, -4.0], airliner: [2.1, 9.5, -12], heli: [1.15, 2.0, -2.0], sheli: [.95, 1.4, -1.5], hheli: [1.35, 4.3, -3.5] };
   FX.tear = (v, part, vel) => X && X.vm ? tearOff(v, part, [vel[0] * .5 + rs(4), 3 + Math.random() * 4, vel[2] * .5 + rs(4)], [rs(6), rs(6), rs(6)]) : null;
   /* breaking a part off builds new meshes, which is slow; several at once (a plane coming apart) would stall a frame. So a
      part is marked torn at once and actually comes off from a queue, one a frame */
@@ -1015,6 +1015,11 @@
   const RTP = [null, '#4f5d3c', '#3d4930', '#68744f', '#2a2b2d', '#3e4044', '#4a4d50', '#8a8d90', '#33363a', '#ffe9a8!', '#a33a2c', '#1d1f22'];
   const AP = [null, '#eceff2', '#b9c0c8', '#25313d', '#1d4f8f', '#d2a032', '#7d848c', '#2b2e33', '#a33a2c', '#ffe9a8!', '#c4cad1'];
   const PP = [null, '#5f6b45', '#a9b0a6', '#2b2d30', '#86b8cf', '#d9b23a', '#8b8f93', '#3a3d40'];
+  const GSP = [null, '#5d6670', '#47505a', '#2b2e33', '#86b8cf', '#d9b23a', '#8b8f93', '#1d1f22'];
+  const SSP = [null, '#9aa4ad', '#7b858f', '#2b2e33', '#2e4450', '#c8682e', '#d8d6cf'];
+  const TLP = [null, '#6b7a5a', '#55634a', '#2b2d30', '#86b8cf', '#d9b23a', '#8b8f93'];
+  const DRP = [null, '#3a3f46', '#25282d', '#5ff0ff!', '#c8682e'];
+  const GLP = [null, '#f2f2ee', '#c9ccd0', '#2b2d30', '#4a7ab0', '#d8682e'];
   const AJP = [null, '#6e7680', '#8a929b', '#33373d', '#2e4450', '#7aa0b0', '#c8682e', '#d8d6cf', '#a33a2c', '#4d545c'];
   const YP = [null, '#f3f4f2', '#a87a4a', '#1d2a36', '#c9d4dc', '#2c3e50', '#1f5f9e', '#22303c', '#b8bcc0', '#ffe9a8!', '#a33a2c'];
   const SUBP = [null, '#3a3f46', '#2c3036', '#1f2226', '#8f2a22', '#5a6068', '#ffe9a8!', '#c9a23a', '#6b7178'];
@@ -1132,6 +1137,43 @@
         for (const px of [2.2, 3.4, 4.6]) { S.box(sg * px - .05, .6, -.2, sg * px + .05, .85, .6, 3); S.cyl('z', sg * px, .48, .13, -.6, 1.0, px > 4 ? 7 : 8); }
         S.box(sg * 2.5 - .07, 1.0, 4.7, sg * 2.5 + .07, 3.5, 6.1, (x, y) => y > 3.0 ? 6 : 1); S.box(sg * 1.0, .1, -.6, sg * 1.0 + .1, .85, -.4, 3); S.cyl('x', .22, -.5, .22, sg * .9, sg * 1.15, 3); }
       S.fill(-2.6, 1.25, 4.6, 2.6, 1.4, 6.1, 1, (x, y, z) => Math.abs(x) <= 2.55 && z >= 4.8); S.box(-.05, .1, -4.9, .05, .7, -4.7, 3); }),
+    // a twin-boom gunship: a fat pod with a glass nose under a long straight wing, two engines on booms joined at the tail, guns out of both sides
+    gship: () => voxModel(.12, -8.2, 0, -5.4, 8.2, 4.8, 8.2, GSP, S => {
+      const R = z => z < -3.6 ? Math.max(.3, 1.05 * Math.sqrt(Math.max(0, (z + 5.2) / 1.6))) : z > 2.2 ? Math.max(.35, 1.05 - (z - 2.2) * .35) : 1.05;
+      S.fill(-1.1, .3, -5.2, 1.1, 2.6, 4.2, (x, y, z) => z < -4.1 && y > 1.3 ? 4 : y < 1.0 ? 2 : 1, (x, y, z) => x * x + ((y - 1.45) / 1.1) ** 2 <= R(z) ** 2);
+      S.fill(-8.1, 2.45, -1.3, 8.1, 2.75, 1.2, (x) => Math.abs(x) > 7.6 ? 5 : 1, (x, y, z) => z >= -1.2 + Math.abs(x) * .03 && z <= 1.1 - Math.abs(x) * .04);
+      for (const sg of [-1, 1]) { const bx = sg * 3.75; S.cyl('z', bx, 2.6, .55, -2.9, -.6, 6); S.cyl('z', bx, 2.6, .32, -.6, 6.4, 1);
+        S.fill(bx - .08, 2.6, 5.6, bx + .08, 4.6, 7.4, (x, y) => y > 4.2 ? 5 : 1, (x, y, z) => z >= 5.8 + (y - 2.6) * .5);
+        S.cyl('x', 1.25, -1.6, .11, sg * 1.0, sg * 1.75, 7); S.cyl('x', 1.0, .3, .17, sg * 1.0, sg * 1.95, 7); }
+      S.box(-3.8, 4.1, 6.6, 3.8, 4.25, 7.5, 1); S.box(-1.3, .2, -.8, 1.3, .7, .8, 2); }),
+    // a swing-wing striker: a slim body with two intakes and twin fins; the wings are separate (they sweep)
+    ssBody: () => voxModel(.1, -2.5, 0, -5.4, 2.5, 3.2, 5.6, SSP, S => {
+      const R = z => z < -3.2 ? .65 * Math.pow(Math.max(0, (z + 5.3) / 2.1), .7) : z > 3.6 ? Math.max(.3, .65 - (z - 3.6) * .15) : .65;
+      S.fill(-.7, .35, -5.3, .7, 1.9, 5.4, (x, y, z) => z < -5.0 ? 3 : y < .95 ? 2 : 1, (x, y, z) => x * x + ((y - 1.1) / .8) ** 2 <= R(z) ** 2);
+      S.ell(0, 1.62, -2.9, .38, .42, 1.1, 4, (x, y) => y > 1.5);
+      for (const sg of [-1, 1]) { S.box(sg * .65, .55, -1.6, sg * 1.15, 1.25, 2.2, 2); S.fill(sg * .7, .95, -1.0, sg * 2.3, 1.15, 1.8, 1, (x, y, z) => z >= -1.0 + (Math.abs(x) - .7) * 1.2);
+        S.fill(sg * .55 - .06, 1.6, 3.6, sg * .55 + .06, 3.1, 5.4, (x, y) => y > 2.8 ? 5 : 1, (x, y, z) => z >= 3.8 + (y - 1.6) * .7); S.fill(sg * .6, .95, 3.9, sg * 2.4, 1.1, 5.5, 1, (x, y, z) => z >= 3.9 + (Math.abs(x) - .6) * .55); } }),
+    ssWL: () => voxModel(.1, -5.2, 0, -1.2, 0, .3, 2.0, SSP, S => { S.fill(-5.1, .02, -1.1, 0, .22, 1.9, (x) => x < -4.8 ? 5 : 1, (x, y, z) => z >= -1.1 - x * .12 && z <= 1.9 + x * .38); }),
+    ssWR: () => voxModel(.1, 0, 0, -1.2, 5.2, .3, 2.0, SSP, S => { S.fill(0, .02, -1.1, 5.1, .22, 1.9, (x) => x > 4.8 ? 5 : 1, (x, y, z) => z >= -1.1 + x * .12 && z <= 1.9 - x * .38); }),
+    // a tiltrotor: a boxy body under a straight wing, twin fins; the engines with their rotors sit on the wingtips and tilt
+    tiltBody: () => voxModel(.1, -4.7, 0, -5.7, 4.7, 3.6, 6.2, TLP, S => {
+      const R = z => z < -3.4 ? Math.max(.3, 1.0 * Math.sqrt(Math.max(0, (z + 5.1) / 1.7))) : z > 2.6 ? Math.max(.3, 1.0 - (z - 2.6) * .25) : 1.0;
+      S.fill(-1.05, .3, -5.1, 1.05, 2.4, 6.0, (x, y, z) => z < -3.8 && y > 1.4 ? 4 : y < .9 ? 2 : 1, (x, y, z) => x * x + ((y - 1.35) / 1.05) ** 2 <= R(z) ** 2);
+      S.box(-4.6, 2.35, -.9, 4.6, 2.6, .9, 1); S.box(-1.9, 2.0, 5.0, 1.9, 2.15, 6.0, 1);
+      for (const sg of [-1, 1]) S.fill(sg * 1.85 - .07, 2.0, 4.9, sg * 1.85 + .07, 3.4, 6.0, (x, y) => y > 3.1 ? 5 : 1, (x, y, z) => z >= 5.0 + (y - 2.0) * .5);
+      S.cyl('z', 0, .45, .1, -5.6, -4.4, 3); }),
+    tiltNac: () => voxModel(.1, -.55, -1.6, -.55, .55, 1.2, .55, TLP, S => { S.cyl('y', 0, 0, .45, -1.4, 1.0, 6); S.box(-.5, -1.55, -.5, .5, -1.35, .5, 3); }),
+    // a flying wing drone: no body or tail, a dark swept wing with a glowing eye
+    drone: () => voxModel(.1, -3.6, 0, -2.0, 3.6, 1.3, 2.0, DRP, S => {
+      S.fill(-3.5, .2, -1.9, 3.5, 1.1, 1.9, (x, y, z) => Math.abs(x) > 3.2 ? 4 : 1, (x, y, z) => { const a = Math.abs(x), lead = -1.8 + a * .48, trail = 1.0 + a * .12 - (a > 2.6 ? (a - 2.6) * .6 : 0), mid = (lead + trail) / 2, th = Math.max(.1, .45 - a * .11); return z >= lead && z <= trail && Math.abs(y - .6) <= th * (1 - Math.min(1, ((z - mid) / (trail - lead + .01) * 2) ** 2) * .6); });
+      S.ell(0, .75, -1.2, .3, .12, .25, 3); S.cyl('z', 0, .6, .2, .9, 1.9, 2); }),
+    // a glider: a slim white body, very long thin wings, a T-tail, no engine at all
+    glider: () => voxModel(.1, -7.6, 0, -4.6, 7.6, 3.4, 4.8, GLP, S => {
+      const R = z => z < -3.2 ? .5 * Math.pow(Math.max(0, (z + 4.5) / 1.3), .6) : z < 0 ? .5 : Math.max(.15, .5 - z * .08);
+      S.fill(-.55, .3, -4.5, .55, 1.4, 4.6, 1, (x, y, z) => x * x + ((y - .85) / .55) ** 2 <= R(z) ** 2);
+      S.ell(0, 1.15, -2.6, .34, .32, 1.0, 4, (x, y) => y > 1.05);
+      S.fill(-7.5, 1.2, -.8, 7.5, 1.35, .7, (x) => Math.abs(x) > 7.0 ? 5 : 1, (x, y, z) => { const a = Math.abs(x); return z >= -.7 + a * .03 && z <= .6 - a * .045; });
+      S.fill(-.07, 1.2, 3.4, .07, 3.0, 4.6, 1, (x, y, z) => z >= 3.6 + (y - 1.2) * .35); S.box(-1.6, 2.9, 3.9, 1.6, 3.05, 4.6, 1); }),
     // a motor yacht: white hull with a navy stripe, teak deck, a long salon with dark windows, a flybridge, a radar arch
     yacht: () => voxModel(.1, -2.3, -.6, -7.4, 2.3, 5.6, 7.4, YP, S => {
       const hw = (y, z) => { let w = .3 + 1.8 * Math.pow(cl((y + .55) / 1.6, 0, 1), .55); if (z < -3) w *= Math.max(0, 1 - Math.pow((-3 - z) / 4.4, 1.6)); return w; };
@@ -1187,6 +1229,11 @@
       airliner: () => { const g = G3(), f = []; part(g, vg2('airliner')); for (const sg of [-1, 1]) part(g, vg2('engA'), sg * 5.2, 1.15, -5.05); for (const sg of [-1, 1]) { const a = new THREE.Mesh(flameGeo, Mm.glow), o = new THREE.Mesh(flameGeo2, flameOut); a.scale.set(1.6, 1.6, 1); o.scale.set(1.6, 1.6, 1); a.position.set(sg * 5.2, 1.15, -.5); o.position.copy(a.position); g.add(a, o); f.push(a, o); } return { g, f }; },
       ajet: () => { const g = G3(), f = []; part(g, vg2('ajet')); for (const sg of [-1, 1]) part(g, vg2('engJ'), sg * 1.05, 1.95, 1.85); for (const sg of [-1, 1]) { const a = new THREE.Mesh(flameGeo, Mm.glow), o = new THREE.Mesh(flameGeo2, flameOut); a.position.set(sg * 1.05, 1.95, 4.35); o.position.copy(a.position); g.add(a, o); f.push(a, o); } return { g, f }; },
       prop: () => { const g = G3(), p = G3(); part(g, vg2('prop')); p.position.set(0, 1.3, -4.75); g.add(p); part(p, vg2('propB')); return { g, p }; },
+      gship: () => { const g = G3(), p = G3(), p2 = G3(); part(g, vg2('gship')); p.position.set(-3.75, 2.6, -3.0); p2.position.set(3.75, 2.6, -3.0); g.add(p, p2); part(p, vg2('propB')); part(p2, vg2('propB')); p.scale.setScalar(1.25); p2.scale.setScalar(1.25); return { g, p, p2 }; },
+      sstrike: () => { const g = G3(), f = [], wl = G3(), wr = G3(); part(g, vg2('ssBody')); wl.position.set(-2.0, .97, .2); wr.position.set(2.0, .97, .2); g.add(wl, wr); part(wl, vg2('ssWL')); part(wr, vg2('ssWR')); for (const sg of [-1, 1]) { const a = new THREE.Mesh(flameGeo, Mm.glow), o = new THREE.Mesh(flameGeo2, flameOut); a.position.set(sg * .3, 1.1, 5.5); o.position.copy(a.position); g.add(a, o); f.push(a, o); } return { g, f, sw: [wl, wr] }; },
+      tilt: () => { const g = G3(), nac = [], rs2 = []; part(g, vg2('tiltBody')); for (const sg of [-1, 1]) { const n = G3(), r = G3(); n.position.set(sg * 4.6, 2.5, 0); g.add(n); part(n, vg2('tiltNac')); r.position.set(0, 1.25, 0); r.scale.setScalar(.62); n.add(r); part(r, VG.rotor); nac.push(n); rs2.push(r); } return { g, r: rs2[0], r2: rs2[1], nac }; },
+      drone: () => { const g = G3(), f = []; part(g, vg2('drone')); const a = new THREE.Mesh(flameGeo, Mm.glow); a.scale.set(.7, .7, .7); a.position.set(0, .6, 2.0); g.add(a); f.push(a); return { g, f }; },
+      glider: () => { const g = G3(); part(g, vg2('glider')); return { g }; },
       yacht: () => { const g = G3(); part(g, vg2('yacht')); return { g }; },
       battleship: () => { const g = G3(), bt = [], ft = [], fb = []; part(g, vg2('battleship')); for (const p of BBT) { const t = G3(); t.position.set(p[0], p[1], p[2]); g.add(t); part(t, vg2('bbTur')); bt.push(t); } mount(g, BBC, 'secT', ft, fb); mount(g, BBF, 'flakT', ft, fb); return { g, bt, ft, fb }; },
       carrier: () => { const g = G3(), ft = [], fb = []; part(g, vg2('carrier')); mount(g, CVC, 'secT', ft, fb); mount(g, CVF, 'flakT', ft, fb); return { g, ft, fb }; },
@@ -1276,7 +1323,7 @@
       if (m.ft) { for (const t of m.ft) t.rotation.y = v.tur - v.yaw; for (const b of m.fb) b.rotation.x = Math.max(v.tp || 0, .12); }
       if (m.sh) { const s0 = v.sh === undefined ? SUBSH : v.sh; m.sh.visible = s0 > 0; m.sh.material.opacity = .06 + .1 * (s0 / SUBSH) + Math.max(0, v.shF || 0) * .6; if (v.core) m.core.position.set(v.core[0], v.core[1], v.core[2]); m.core.material.depthTest = s0 > 0; m.core.visible = s0 <= 0 || myRole() === 'c'; m.core.scale.setScalar(3.6 + Math.sin(X.t * 6) * .4);
         m.tu.forEach((t, i) => { const dead = v.turs ? v.turs[i].hp <= 0 : ((v.tm || 0) >> i) & 1; t.visible = !dead; if (v.turs) t.rotation.y = v.turs[i].ay - v.yaw; }); }
-      if (m.r && !m.rOff) { m.r.rotation.y = v.rot; if (m.r2) m.r2.rotation.y = -v.rot; } if (m.p && !m.pOff) m.p.rotation.z = v.rot * 1.7; if (m.tr && !m.trOff) m.tr.rotation.x = v.rot * 1.3;
+      if (m.r && !m.rOff) { m.r.rotation.y = v.rot; if (m.r2) m.r2.rotation.y = -v.rot; } if (m.p && !m.pOff) { m.p.rotation.z = v.rot * 1.7; if (m.p2) m.p2.rotation.z = -v.rot * 1.7; } if (m.sw) { m.sw[0].rotation.y = (v.sw || 0) * .85; m.sw[1].rotation.y = -(v.sw || 0) * .85; } if (m.nac) for (const n of m.nac) n.rotation.x = -(v.tm || 0) * 1.45; if (m.tr && !m.trOff) m.tr.rotation.x = v.rot * 1.3;
       partsOff(v, m);
       if (m.f) { const k = v.air ? cl((v.sp - 28) / 40, .3, 1.2) : v.sp / 40; for (let q = 0; q < m.f.length; q++) { m.f[q].scale.set(1, 1, (q % 2 ? 1.7 : 2.4) * k * (.9 + Math.random() * .2)); m.f[q].visible = k > .05; } }
       // smoke pouring from a damaged rotor, tail or wing
@@ -1325,7 +1372,7 @@
     // build the vehicle models ahead of time, while the island loads or the menu is up, so the first one spawned never stalls
     if ((X.loadN || !playing) && (X.pre = (X.pre || 0) + 1) % 3 === 0) { const ks = Object.keys(MK2), k = ks.find(n => !VG2[n] && n !== 'sub'); if (k) vg2(k); }
     // and the hollow insides of the aircraft, one a frame, so the first hit on one never stalls
-    else if ((X.loadN || !playing) && X.pre % 3 === 1) { for (const vt of ['jet', 'ijet', 'bjet', 'heli', 'sheli', 'hheli', 'airliner', 'prop', 'ajet', 'swing']) { const geo = (X.vg && X.vg[vt]) || VG2[vt], vx = geo && geo.userData && geo.userData.vox; if (vx && !vx.Vh) { vx.Vh = hollowCore(vx, VEH[vt].b === 'jet' ? (FUSW[vt] || 1) * 1.05 : 99); break; } } }
+    else if ((X.loadN || !playing) && X.pre % 3 === 1) { for (const vt of ['jet', 'ijet', 'bjet', 'heli', 'sheli', 'hheli', 'airliner', 'prop', 'ajet', 'swing', 'gship', 'sstrike', 'tilt', 'drone', 'glider']) { const geo = (X.vg && X.vg[vt]) || VG2[vt], vx = geo && geo.userData && geo.userData.vox; if (vx && !vx.Vh) { vx.Vh = hollowCore(vx, VEH[vt].b === 'jet' ? (FUSW[vt] || 1) * 1.05 : 99); break; } } }
     if (!noDraw) { if (!LITE && !X.noPost) postRender(cam); else X.renderer.render(X.scene, cam); }
     // a slow device drops to the smooth look by itself
     // the resolution follows the frame rate: fewer pixels the moment it slows, more again when there is time to spare
