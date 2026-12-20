@@ -1856,10 +1856,21 @@ const GAME = {
 .pc-nc .err{flex:1;color:#ffb3b3;font-weight:800;font-size:14px}
 .pc-nc button{font:19px ${FONT};border:0;border-radius:12px;padding:10px 16px;cursor:pointer}
 .pc-nc .go{background:var(--c);color:#14081f}.pc-nc .later{background:rgba(255,255,255,.1);color:#fff}
-@media (max-width:760px){#pcBtns{width:auto;top:auto;right:62px;bottom:max(14px,env(safe-area-inset-bottom));flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:70vw}#pcBtns button{font-size:15px;padding:7px 10px}.pc-w{grid-template-columns:84px 1fr}}`;
+#pcBtns i,#pcZones i{font-style:normal}#pcBtns b.m{display:none}
+/* phones: icons only, out of the way of the chests. Portrait: in the empty band under the game. Landscape: a slim column on the right */
+@media (max-width:760px) and (orientation:portrait){
+#pcBtns{width:auto;top:auto;right:50%;transform:translateX(50%);bottom:calc(max(12px,env(safe-area-inset-bottom)) + 62px);flex-direction:row;gap:6px}
+#pcZones{left:50%;transform:translateX(-50%);gap:5px}
+#pcBtns button,#pcZones button{font-size:20px;padding:6px 9px;min-width:46px;border-radius:12px}#pcBtns span,#pcZones span:not(.k){display:none}#pcZones span.k{font-size:15px}#pcBtns b{font-size:12px;margin-left:2px}#pcZones .sep{width:6px}
+.pc-w{grid-template-columns:84px 1fr}}
+@media (max-height:520px) and (orientation:landscape){
+#pcBtns{width:auto;top:max(54px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));gap:5px}
+#pcBtns button{font-size:18px;padding:4px 6px;min-width:44px;border-radius:12px;display:flex;flex-direction:column;align-items:center;line-height:1.05}#pcBtns span{display:none}#pcBtns b{font-size:11px;margin:0;opacity:.85}
+#pcZones{left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));gap:5px}
+#pcZones button{font-size:18px;padding:5px 9px;border-radius:12px}#pcZones span:not(.k){display:none}#pcZones span.k{font-size:14px}#pcZones .sep{width:6px}}`;
     document.head.appendChild(st);
-    document.body.insertAdjacentHTML('beforeend', `<div id="pcBtns" hidden><button id="pcRush" class="b4">⚡ Rush</button><button id="pcGoals" class="b3">🎯 Goals<b id="pcGoalsN"></b></button><button id="pcShop">🛒 Shop</button><button id="pcBook" class="b2">📖 Collection<b id="pcBookN"></b></button><button id="pcStash" class="b5">🎒 Saved<b id="pcStashN"></b></button><button id="pcBoard" class="b6">🏆 Weekly<b id="pcBoardN"></b></button></div>
-<div id="pcZones" hidden><button data-z="beach">🏖️ Beach</button><button data-z="pier">🎣 Pier</button><button data-z="roller">🎰 Roller</button><span class="sep"></span><button data-m="open" title="Click a chest to open it now (S switches)">📦 Open</button><button data-m="save" title="Click a chest to save it for later (S switches)">🎒 Save</button></div>
+    document.body.insertAdjacentHTML('beforeend', `<div id="pcBtns" hidden><button id="pcRush" class="b4">⚡ Rush</button><button id="pcGoals" class="b3"><i>🎯</i><span> Goals</span><b id="pcGoalsN"></b></button><button id="pcShop"><i>🛒</i><span> Shop</span></button><button id="pcBook" class="b2"><i>📖</i><span> Collection</span><b id="pcBookN"></b></button><button id="pcStash" class="b5"><i>🎒</i><span> Saved</span><b id="pcStashN"></b></button><button id="pcBoard" class="b6"><i>🏆</i><span> Weekly</span><b id="pcBoardN"></b></button></div>
+<div id="pcZones" hidden><button data-z="beach"><i>🏖️</i><span> Beach</span></button><button data-z="pier"><i>🎣</i><span> Pier</span></button><button data-z="roller"><i>🎰</i><span> Roller</span></button><span class="sep"></span><button data-m="open" title="Click a chest to open it now (S switches)"><i>📦</i><span class="k"> Open</span></button><button data-m="save" title="Click a chest to save it for later (S switches)"><i>📥</i><span class="k"> Save</span></button></div>
 <div id="pcPanel" hidden><div class="pc-card"><div class="pc-head"><h2 id="pcTitle"></h2><span class="pc-coins" id="pcCoins"></span><button class="pc-x" id="pcX" aria-label="Close">✕</button></div><div id="pcBody"></div></div></div>
 <div id="pcNote" hidden><div class="pc-nc" id="pcNc"><h3 id="pcNh"></h3><p id="pcNp"></p><textarea id="pcNt" maxlength="600"></textarea><div class="row"><span class="err" id="pcNe"></span><button class="later" id="pcNl">Later</button><button class="go" id="pcNs">Send</button></div></div></div>`);
     const $$ = id => document.getElementById(id);
@@ -1900,7 +1911,7 @@ const GAME = {
     let h = `<div class="pc-sec">YOUR SAVED CHESTS</div><div class="pc-st">` + CHESTS.map(ch => { const n = st ? st[ch.id] || 0 : 0, w = q[ch.id] || 0;
       return `<div><canvas data-chest="${ch.id}" width="144" height="150"></canvas><h4>${CKIND[ch.id]}</h4><div class="n">${st ? fmt(n) : '…'}</div>${w ? `<div class="pc-note" style="margin:0">+${w} on the way</div>` : ''}`
         + `<div><button data-take="${ch.id}:1" ${n < 1 ? 'disabled' : ''}>Open 1</button><button data-take="${ch.id}:10" ${n < 10 ? 'disabled' : ''}>10</button><button data-take="${ch.id}:50" ${n < 2 ? 'disabled' : ''}>${n >= 50 ? '50' : 'All'}</button></div></div>`; }).join('') + `</div>`;
-    h += `<p class="pc-note">Switch the bottom bar to <b>🎒 Save</b> (or press S) and clicking a chest saves it instead of opening it. Opening saved chests drops them back on the beach to open as normal, each with its world-prize chance.</p>`;
+    h += `<p class="pc-note">Switch the bottom bar to <b>📥 Save</b> (or press S) and clicking a chest saves it instead of opening it. Opening saved chests drops them back on the beach to open as normal, each with its world-prize chance.</p>`;
     h += `<div class="pc-sec" style="margin-top:14px">GIFT CHESTS TO A FRIEND</div><div class="pc-gift">`
       + (stashInfo && !stashInfo.named ? `<p class="pc-note" style="margin:0">Pick a Pulsebox username first (on the home page), so your friend knows who it's from.</p>` : '')
       + `<div class="row"><select id="pcGk">${CHESTS.map(ch => `<option value="${ch.id}" ${ch.id === giftSel ? 'selected' : ''}>${CKIND[ch.id]} (${st ? fmt(st[ch.id] || 0) : 0})</option>`).join('')}</select><input id="pcGn" type="number" min="1" value="1"><input id="pcTo" placeholder="Their username" autocomplete="off" maxlength="20"></div>`
@@ -1944,8 +1955,8 @@ const GAME = {
     ui.zones.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m ? b.dataset.m === (S.mode || 'open') : b.dataset.z === zone));
     if (ui.stashN) { const n = (stashInfo ? Object.values(stashInfo.stash).reduce((a, b) => a + b, 0) : 0) + pendingSaves(); ui.stashN.textContent = n ? ' ' + fmt(n) : ''; }
     if (ui.boardN) ui.boardN.textContent = myWeek && myWeek.rank ? ' #' + myWeek.rank : '';
-    ensureGoals(); ui.goalsN.textContent = ' ' + S.goals.list.filter(g => g.done).length + '/3';
-    const f = Math.round(100 * (S.rushM || 0) / RUSHN), rdy = f >= 100 && !rush.on; ui.rush.style.setProperty('--f', f + '%'); ui.rush.classList.toggle('ready', rdy); ui.rush.textContent = rush.on ? '⚡ Rushing!' : rdy ? '⚡ RUSH! (R)' : '⚡ Rush ' + (S.rushM || 0) + '/' + RUSHN; ui.rush.disabled = !rdy;
+    ensureGoals(); ui.goalsN.textContent = '' + S.goals.list.filter(g => g.done).length + '/3';
+    const f = Math.round(100 * (S.rushM || 0) / RUSHN), rdy = f >= 100 && !rush.on; ui.rush.style.setProperty('--f', f + '%'); ui.rush.classList.toggle('ready', rdy); ui.rush.innerHTML = '<i>⚡</i>' + (rush.on ? '<span> Rushing!</span>' : rdy ? '<span> RUSH! (R)</span><b class="m">!</b>' : '<span> Rush</span><b> ' + (S.rushM || 0) + '/' + RUSHN + '</b>'); ui.rush.disabled = !rdy;
     if (panelOpen()) renderPanel();
   }
   const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
