@@ -3342,7 +3342,7 @@ const GAME = {
     if (G.ai && G.ai.pick) { const L = AIK[G.ai.k].picks, i = /^Digit[1-9]$/.test(code) ? +code.slice(5) - 1 : -1; if (i >= 0 && i < L.length) aiChoose(L[i]); else if (code === 'Enter' || code === 'Space') aiChoose(G.ai.vt); return; }
     if (wpnOpen) { const o = owned(), i = /^Digit[0-9]$/.test(code) ? (+code.slice(5) + 9) % 10 : code === 'Minus' ? 10 : code === 'Equal' ? 11 : -1; if (i >= 0 && i < o.length) { ME.wi = i; ME.chg = 0; openWpn(false); } else if (code === 'Tab' || code === 'KeyB') openWpn(false); return; }
     if ((code === 'Tab' || code === 'KeyB') && !ME.veh && !ME.dead) { openWpn(true); return; }
-    if (spawnOpen) { const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6'].indexOf(code); if (i >= 0) { openSpawn(false); const vt = ['tank', 'heli', 'jet', 'gship', 'car', 'boat'][i]; if (VEH[vt].b === 'jet') { if (ME.veh) toast('Get out first: planes are placed on the ground'); else startPlace(vt); } else reqSpawn(vt); } else if (code === 'KeyV') openSpawn(false); return; }
+    if (spawnOpen) { const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6'].indexOf(code); if (i >= 0 && i < SPAWNC.length) spTab = i; else if (code === 'KeyV') openSpawn(false); return; }
     if (code === 'KeyE' && !ME.dead) { if (G && G.mode === 'sub' && myRole() === 'c') return; if (G && G.mode === 'ai' && ME.veh) { toast('No getting out in VS AI: fight on!'); return; } if (ME.wr) climbOut(); else if (ME.veh) { if (ME.veh.k === 'jet' && ME.veh.air) toast('Ejected!'); leaveVeh(ME.veh.air); } else { const v = nearVeh(); if (v) enterVeh(v); } }
     else if (code === 'KeyV' && canSpawn()) { openSpawn(true); return; }
     else if (code === 'KeyG') throwNade(); else if (code === 'KeyX') popStickies();
@@ -3493,13 +3493,36 @@ const GAME = {
   // text squeezed to fit a width: a smaller size first, then two lines
   function fitTx(g, s, x, y, size, w, col, soft) { let sz = size; g.font = (soft ? '800 ' : '') + sz + 'px ' + (soft ? 'Nunito,sans-serif' : FONT); while (sz > 8 && g.measureText(s).width > w) { sz--; g.font = (soft ? '800 ' : '') + sz + 'px ' + (soft ? 'Nunito,sans-serif' : FONT); }
     if (g.measureText(s).width <= w) return tx(g, s, x, y, sz, col, 'center', soft); const wds = s.split(' '); let a = '', i = 0; while (i < wds.length && g.measureText((a + ' ' + wds[i]).trim()).width <= w) a = (a + ' ' + wds[i++]).trim(); tx(g, a, x, y - sz * .55, sz, col, 'center', soft); tx(g, wds.slice(i).join(' '), x, y + sz * .6, sz, col, 'center', soft); }
-  function drawSpawn(g) { const V = K.view, th = vehThumbs();
-    g.fillStyle = 'rgba(6,12,20,.6)'; g.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); box2(g, 96, 84, 1088, 590, .93, 18); tx(g, 'SPAWN A VEHICLE', 640, 120, 28, '#fff');
-    const CW = Math.floor(1060 / SPAWNC.length), BW = CW - 8;
-    SPAWNC.forEach(([nm, list], ci) => { const x = 110 + ci * CW; tx(g, nm, x + BW / 2, 156, 14, GAME.accent);
-      const rh = Math.min(78, Math.floor(492 / list.length)); list.forEach((vt, ri) => { const y = 168 + ri * rh; btn(g, '', x, y, BW, rh - 6, () => { openSpawn(false); if (VEH[vt].b === 'jet') { if (ME.veh) toast('Get out first: planes are placed on the ground'); else startPlace(vt); } else reqSpawn(vt); }); const tw = Math.min((rh - 14) * 104 / 62, BW * .42); if (th[vt]) g.drawImage(th[vt], x + 4, y + 4 + (rh - 14 - tw * 62 / 104) / 2, tw, tw * 62 / 104); const tcx = x + 8 + tw + (BW - tw - 12) / 2, tw2 = BW - tw - 14; fitTx(g, VEH[vt].n.toUpperCase(), tcx, y + rh * .33, 12, tw2, '#fff'); fitTx(g, SPAWND[vt], tcx, y + rh * .64, 9, tw2, '#9fb3c8', true); }); });
-    tx(g, 'Click a vehicle. Keys 1 to 6 pick a favourite from each column. V or Escape closes.', 640, 658, 13, '#9fb3c8', 'center', true);
-    btn(g, 'CANCEL', 1034, 626, 132, 38, () => openSpawn(false), { size: 15 }); }
+  // the spawn menu: a tab per family across the top, the vehicles as big cards with a picture, a line about each and
+  // three bars (speed, armour, firepower). Number keys switch tabs; clicking a card spawns it
+  const SPC = ['#8fb36a', '#5fc4ff', '#ffb04a', '#c58cff', '#ff8a6a', '#4ad0c0'], NEWV = { gship: 1, sstrike: 1, tilt: 1, drone: 1, glider: 1 };
+  const BASESP = { tank: 9, car: 20, heli: 17, jet: 46, boat: 18 };
+  let spTab = 0;
+  function spawnPick(vt) { openSpawn(false); if (VEH[vt].b === 'jet') { if (ME.veh) toast('Get out first: planes are placed on the ground'); else startPlace(vt); } else reqSpawn(vt); }
+  function drawSpawn(g) { const V = K.view, th = vehThumbs(); spTab = cl(spTab, 0, SPAWNC.length - 1);
+    g.fillStyle = 'rgba(6,12,20,.68)'; g.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); box2(g, 96, 70, 1088, 610, .95, 18); tx(g, 'SPAWN A VEHICLE', 640, 104, 28, '#fff');
+    // the tabs
+    const TW = 1048 / SPAWNC.length; SPAWNC.forEach(([nm, list], ci) => { const x = 116 + ci * TW, y = 126, w = TW - 8, h = 46, on = ci === spTab, hot = mx >= x && mx <= x + w && my >= y && my <= y + h, c = SPC[ci % SPC.length];
+      g.fillStyle = on ? c : hot ? 'rgba(255,255,255,.14)' : 'rgba(18,30,46,.9)'; rr(g, x, y, w, h, 10); g.fill(); g.strokeStyle = on ? '#fff' : 'rgba(255,255,255,.16)'; g.lineWidth = 2; g.stroke();
+      if (!on) { g.fillStyle = c; g.fillRect(x + 12, y + h - 6, w - 24, 3); }
+      tx(g, nm, x + w / 2, y + 19, 15, on ? '#0d1520' : '#fff'); tx(g, list.length + ' vehicles', x + w / 2, y + 36, 11, on ? '#0d1520' : '#9fb3c8', 'center', true);
+      zones.push({ x, y, w, h, fn: () => { spTab = ci; } }); });
+    // the cards: three across, two down
+    const [, list] = SPAWNC[spTab], col = SPC[spTab % SPC.length], CWd = 340, CH = 214;
+    list.forEach((vt, i) => { const x = 116 + (i % 3) * (CWd + 14), y = 186 + Math.floor(i / 3) * (CH + 14), c = VEH[vt], hot = mx >= x && mx <= x + CWd && my >= y && my <= y + CH, lift = hot ? -3 : 0, yy = y + lift;
+      g.save(); if (hot) { g.shadowColor = col; g.shadowBlur = 22; } g.fillStyle = 'rgba(16,26,40,.96)'; rr(g, x, yy, CWd, CH, 14); g.fill(); g.restore();
+      g.strokeStyle = hot ? col : 'rgba(255,255,255,.14)'; g.lineWidth = hot ? 3 : 2; rr(g, x, yy, CWd, CH, 14); g.stroke();
+      // the picture on a soft spotlight
+      g.save(); rr(g, x + 8, yy + 8, CWd - 16, 128, 10); g.clip(); const gr = g.createRadialGradient(x + CWd / 2, yy + 70, 10, x + CWd / 2, yy + 70, 190); gr.addColorStop(0, hot ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.1)'); gr.addColorStop(1, 'rgba(0,0,0,.25)'); g.fillStyle = gr; g.fillRect(x + 8, yy + 8, CWd - 16, 128);
+      if (th[vt]) { const sc2 = hot ? 1.05 : 1, w2 = (CWd - 16) * sc2, h2 = w2 * th[vt].height / th[vt].width; g.drawImage(th[vt], x + CWd / 2 - w2 / 2, yy + 72 - h2 / 2, w2, h2); } g.fillStyle = gr; g.globalAlpha = .35; g.fillRect(x + 8, yy + 8, CWd - 16, 128); g.globalAlpha = 1; g.restore();
+      if (NEWV[vt]) { g.fillStyle = '#ffd76a'; rr(g, x + CWd - 58, yy + 14, 44, 20, 6); g.fill(); tx(g, 'NEW', x + CWd - 36, yy + 25, 11, '#0d1520'); }
+      fitTx(g, c.n.toUpperCase(), x + CWd / 2, yy + 152, 17, CWd - 24, '#fff'); fitTx(g, SPAWND[vt] || '', x + CWd / 2, yy + 172, 11, CWd - 24, '#9fb3c8', true);
+      // three bars: speed, armour, firepower
+      const spd = (c.spd || 1) * (BASESP[c.b] || 10), stats = [['SPEED', Math.min(1, spd / 62)], ['ARMOUR', Math.min(1, c.hp / 1000)], ['FIREPOWER', c.civ ? 0 : Math.min(1, (c.dm || 1) * (c.b === 'tank' ? .75 : c.b === 'car' ? .45 : .6))]];
+      stats.forEach(([lb, f], k) => { const bx = x + 14 + k * ((CWd - 28) / 3), bw = (CWd - 28) / 3 - 10; tx(g, lb, bx, yy + 191, 9, '#7f93a8', 'left', true); g.fillStyle = 'rgba(255,255,255,.1)'; rr(g, bx, yy + 198, bw, 6, 3); g.fill(); g.fillStyle = col; rr(g, bx, yy + 198, Math.max(4, bw * f), 6, 3); g.fill(); });
+      zones.push({ x, y: yy, w: CWd, h: CH, fn: () => spawnPick(vt) }); });
+    tx(g, 'Click a vehicle to spawn it. Number keys 1 to ' + SPAWNC.length + ' switch tabs. V or Escape closes.', 640, 662, 13, '#9fb3c8', 'center', true);
+    btn(g, 'CANCEL', 1034, 634, 132, 36, () => openSpawn(false), { size: 15 }); }
   function drawPause(g) { const V = K.view, sp = canSpawn(), h = sp ? 400 : 340; g.fillStyle = 'rgba(6,12,20,.55)'; g.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); box2(g, 440, 190, 400, h, .9); tx(g, 'PAUSED', 640, 236, 34, '#fff');
     if (sp) btn(g, 'SPAWN VEHICLE', 480, 410, 320, 50, () => openSpawn(true), { size: 18 });
     btn(g, 'RESUME', 480, 280, 320, 56, () => { paused = false; lockNow(); }); btn(g, 'GRAPHICS: ' + gfxName(), 480, 348, 320, 50, cycleGfx, { size: 16 }); btn(g, 'LEAVE', 480, sp ? 470 : 410, 320, 50, () => { if (G.stat.n > 0 && G.mode !== 'mission') { paused = false; endRound(false); } else toMenu(); }, { size: 18 });
