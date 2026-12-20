@@ -315,7 +315,7 @@ export async function makeShots(renderer, tl) {
       if (lt < wh - 0.15) {   // at the mill: toss, grind, three sacks pop out
         G.focus(MILL, 12); G.millWheel.rotation.x = lt * (lt > 0.9 ? 6 : 1);
         const mp = MILL.clone(), kp = mp.clone().add(V(2.9, 0, 0.9)), toss = clamp((lt - 0.35) / 0.55);
-        kid({ pos: kp, face: lt > wcf ? 0.7 : yawTo(kp, mp) + 0.5, t: lt, expr: lt > wcf ? "joy" : "determined", ...(lt < 0.35 ? { armL: [1.3, -0.3], armR: [1.3, -0.3] } : lt < 0.9 ? { armL: [2.7, -0.1], armR: [2.7, -0.1] } : lt > wcf ? upArms : {}) });
+        kid({ pos: kp, face: lt > wcf ? 0.7 : yawTo(kp, mp) + 1.15, t: lt, expr: lt > wcf ? "joy" : "determined", ...(lt < 0.35 ? { armL: [1.3, -0.3], armR: [1.3, -0.3] } : lt < 0.9 ? { armL: [2.7, -0.1], armR: [2.7, -0.1] } : lt > wcf ? upArms : {}) });
         const top = mp.clone().add(V(0.15, 4.3, 0.1));
         if (lt < 0.35) { const a = remy.handW(0), b = remy.handW(1), m = a.add(b).multiplyScalar(0.5); sheaf.visible = true; sheaf.position.copy(m.clone().add(V(-0.15, -0.1, 0))); sheaf.scale.setScalar(0.8); cob.visible = true; cob.position.copy(m.clone().add(V(0.2, 0.05, 0.1))); }
         else if (toss < 1) { const st = kp.clone().add(V(0, 1.9, 0)); sheaf.visible = cob.visible = true; sheaf.position.copy(st.clone().lerp(top, toss).add(V(0, Math.sin(toss * Math.PI) * 1.6, 0))); sheaf.rotation.set(toss * 6, 0, 0); cob.position.copy(st.clone().lerp(top, clamp(toss * 1.1)).add(V(0.3, Math.sin(toss * Math.PI) * 1.9, 0))); cob.rotation.set(0, 0, toss * 8); }
