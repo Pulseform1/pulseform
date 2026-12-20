@@ -72,7 +72,6 @@ CSS = """
 
 PED = """<div class="tok-ped"><div class="tok-spin"><span class="tok-ring r2"></span><span class="tok-ring"></span><div class="tok-tilt"><div class="tok-coin"><i class="m m1"></i><i class="m m2"></i><i class="f"></i><i class="b"></i></div></div></div><div class="tok-col"></div><div class="tok-base"></div><div class="tok-name" id="tokN%d">Unclaimed</div></div>"""
 HTML = """
-    <section class="tok-inbox" id="tokInbox" hidden aria-label="Ticket requests"></section>
     <section class="tok-band" id="tokBand" role="button" tabindex="0" aria-labelledby="tokTitle"><div><span class="tok-kick">The rarest thing in Pulsebox</span><h2 id="tokTitle">Pulse Tokens</h2><p id="tokLine">Only 2 will ever exist, in the whole world. Find one in Pulse Chests and your name goes on its pedestal forever. (5 Update Tickets and 5 Wish Tickets are hiding in there too.)</p><span class="tok-go">Hunt for one &rsaquo;</span></div><div class="tok-peds" aria-label="The two Pulse Tokens">""" + PED % 1 + PED % 2 + """<div class="tok-count" id="tokCount" hidden></div></div></section>"""
 
 JS = """<script>
@@ -115,7 +114,8 @@ JS = """<script>
   async function tokOf() { try { return window.pbxToken ? await window.pbxToken() : null; } catch (e) { return null; } }
   async function loadInbox(tries) {
     const tk = await tokOf();
-    if (!tk) { if (tries > 0) setTimeout(() => loadInbox(tries - 1), 3000); return; }
+    // (signing in can take a while: keep checking, every 3 s for the first minute, then every 20 s)
+    if (!tk) { setTimeout(() => loadInbox(tries - 1), tries > 0 ? 3000 : 20000); return; }
     let j = null; try { const r = await fetch('/api/token/inbox', { method: 'POST', headers: { authorization: 'Bearer ' + tk } }); if (r.status === 403) return; j = r.ok ? await r.json() : null; } catch (e) {}
     if (!j || !box) return;
     const req = j.items.filter(i => i.kind !== 'token'), open2 = req.filter(i => !i.done);
@@ -124,7 +124,8 @@ JS = """<script>
       + (req.length ? req.map(i => `<div class="tok-req ${i.done ? 'done' : ''}" style="--rc:${NAMES[i.kind][3]}"><div><h3><em>${NAMES[i.kind][2]} ${NAMES[i.kind][0]} #${i.n}</em>${esc(i.name)} · ${new Date(i.at).toLocaleDateString()}</h3>${i.note ? `<q>${esc(i.note)}</q>` : '<div class="wait">Won, but no request written yet.</div>'}</div><button data-k="${i.kind}" data-n="${i.n}" data-d="${i.done ? 0 : 1}">${i.done ? 'Undo' : 'Done ✓'}</button></div>`).join('') : '<p style="margin:8px 0 0;color:#cfd8e3">No ticket winners yet. When someone wins one, their request shows up right here.</p>');
     box.querySelectorAll('button[data-k]').forEach(b => b.onclick = async () => { const t2 = await tokOf(); await fetch('/api/token/done', { method: 'POST', headers: { authorization: 'Bearer ' + t2, 'content-type': 'application/json' }, body: JSON.stringify({ kind: b.dataset.k, n: +b.dataset.n, done: b.dataset.d === '1' }) }).catch(() => {}); loadInbox(0); });
   }
-  loadInbox(20); setInterval(() => { if (!document.hidden && box && !box.hidden) loadInbox(0); }, 120000);
+  loadInbox(20); setInterval(() => { if (!document.hidden && box && !box.hidden) loadInbox(1); }, 120000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && box && box.hidden) loadInbox(1); });
   window.addEventListener('pbx-signed-in', () => loadInbox(10));
 
   fetch('/api/token').then(r => r.ok ? r.json() : null).then(j => {
@@ -142,6 +143,8 @@ JS = """<script>
 
 a = '    <section class="hero" id="hero"'
 assert s.count(a) == 1
+# the owner's inbox goes at the very top of the home page, above the games of the day
+s = s.replace(a, '    <section class="tok-inbox" id="tokInbox" hidden aria-label="Ticket requests"></section>\n' + a, 1)
 i = s.index(a); j = s.index('</section>', i) + len('</section>')
 s = s[:j] + HTML + s[j:]
 a = '</style>'
