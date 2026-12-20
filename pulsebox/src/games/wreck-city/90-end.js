@@ -292,6 +292,7 @@ font:400 28px/1.15 'Lilita One','Arial Black',sans-serif}#wcTurn small{font:700 
   // the legendary quest guns: run the check now (as a menu tap), read a gun's quest progress
   GAME.test.h3s = () => ({ dead: H3.dead, q: H3.q.length, n: H3.url.size, ok: g3Ok(), fail: G3.fail, gfx });
   GAME.test.h3 = id => { const c = id.startsWith('car:') ? h3CarMake(id.slice(4)) : o3Make(id); return c ? c.toDataURL() : null; };   // tests: one home-screen 3D picture
+  GAME.test.kill = p => killPerson(p, { how: 'shot', a: 0, src: GS.pl, force: 100 });   // tests: kill one
   GAME.test.scr = (x, y, z) => toScreen(x, y, z || 0);   // tests: a world point on screen
   GAME.test.quest = { check: () => asMenu(() => questCheck()), val: id => questV(WBY[id]), list: () => WEAPONS.filter(w => w.quest).map(w => ({ id: w.id, name: w.name, t: w.quest.t, n: w.quest.n, v: questV(w) })) };
   GAME.test.sea = seaTestHooks();
