@@ -206,4 +206,34 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
  .wh-b{flex-direction:row;gap:8px;padding:8px 4px}.wh-b .ic{font-size:24px}.wh-b .lb{font-size:16px}
 }
 @media (orientation:landscape) and (max-height:380px){.wc-mode{min-height:92px}.mc-r{margin-top:3px}}
+/* the home screen in 3D (86d-home3d.js): toon-rendered pictures, and panels, buttons and titles with real depth */
+.h3{display:contents}
+.h3i{display:block;pointer-events:none;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
+.wc-mode canvas.mc-art,.wc-mode img.mc-art{object-fit:contain;object-position:right bottom}
+.wh-b .ic{display:grid;place-items:center;line-height:0}
+.wh-b .h3i.tile{height:clamp(40px,6.4vh,58px);width:auto;margin:-8px 0 -6px;filter:drop-shadow(0 5px 3px rgba(0,0,0,.4))}
+.h-gear .h3i.gear{width:34px;height:34px;filter:drop-shadow(0 2px 1px rgba(0,0,0,.4))}
+.wp-bar .u-cash .h3i.coin{width:30px;height:30px;margin:-4px -1px -4px -3px;filter:drop-shadow(0 2px 1px rgba(0,0,0,.45))}
+.hq-home .ha .h3i.hq{width:100%;height:100%;object-fit:contain;transform:scale(1.12) translateY(1px)}
+.wc-car .h3i.car{width:128%;height:auto;margin:0 0 -8% -14%;filter:drop-shadow(0 6px 3px rgba(0,0,0,.35))}
+.wc-mode.zed .zbat image{transform-box:fill-box;transform-origin:center;animation:zFlap .22s ease-in-out infinite alternate}
+.wc-logo{filter:drop-shadow(0 2px 0 #4a1c08) drop-shadow(0 2px 0 #34130a) drop-shadow(0 2px 0 #220c05) drop-shadow(0 2px 0 #14161c) drop-shadow(0 10px 10px rgba(0,0,0,.55));will-change:transform}
+.wc-title:not(.intro) .wc-logo{animation:wcLogo3d 7s ease-in-out infinite}
+@keyframes wcLogo3d{0%,100%{transform:perspective(800px) rotateX(9deg) rotateY(-7deg)}50%{transform:perspective(800px) rotateX(6deg) rotateY(7deg) translateY(-3px)}}
+.wc-mode{box-shadow:0 8px 0 #07080a,0 16px 26px rgba(0,0,0,.45),inset 0 3px 0 rgba(255,255,255,.2),inset 0 -7px 0 rgba(0,0,0,.28)}
+@keyframes zGlow{0%,100%{box-shadow:0 8px 0 #07080a,0 16px 26px rgba(0,0,0,.45),inset 0 3px 0 rgba(255,255,255,.16),inset 0 -7px 0 rgba(0,0,0,.28)}50%{box-shadow:0 8px 0 #07080a,0 16px 26px rgba(0,0,0,.45),inset 0 3px 0 rgba(255,255,255,.16),inset 0 -7px 0 rgba(0,0,0,.28),0 0 28px 2px rgba(155,255,80,.35)}}
+.wp-bar,.wh-b,.h-gear,.hq-home{box-shadow:0 6px 0 #07080a,0 11px 18px rgba(0,0,0,.42),inset 0 2px 0 rgba(255,255,255,.13),inset 0 -5px 0 rgba(0,0,0,.3)!important}
+.wh-b,.h-gear{background:linear-gradient(#363c4a,#22262f 60%,#1c1f27)}
+.wp-bar{background:linear-gradient(#232731,#16181e)}
+.wh-b:active,.h-gear:active{transform:translateY(4px)!important;box-shadow:0 2px 0 #07080a,inset 0 2px 0 rgba(255,255,255,.13),inset 0 -3px 0 rgba(0,0,0,.3)!important}
+.wh-b .lb{-webkit-text-stroke:3px var(--u-ink);paint-order:stroke fill;text-shadow:0 2px 0 var(--u-ink),0 3px 0 var(--u-ink),0 5px 4px rgba(0,0,0,.5)}
+.mc-t{text-shadow:0 1px 0 #14161c,0 2px 0 #14161c,0 3px 0 #14161c,0 4px 0 #14161c,0 5px 0 #14161c,0 6px 0 #14161c,0 10px 10px rgba(0,0,0,.55)}
+.wc-mode.zed .mc-t{text-shadow:0 0 14px rgba(170,255,70,.75),0 1px 0 #2f6a18,0 2px 0 #2a5e15,0 3px 0 #234d12,0 4px 0 #1d4210,0 5px 0 #14161c,0 6px 0 #14161c,0 10px 10px rgba(0,0,0,.55)}
+.mc-play{background:linear-gradient(#ffe27a,#ffc531 45%,#f0a812);box-shadow:0 6px 0 var(--u-ink),0 10px 14px rgba(0,0,0,.4),inset 0 3px 0 rgba(255,255,255,.55),inset 0 -5px 0 rgba(0,0,0,.18)!important}
+.wc-mode.zed .mc-play{background:linear-gradient(#e2ff9a,#c6ff4a 45%,#9fe02a);box-shadow:0 6px 0 var(--u-ink),0 0 16px rgba(198,255,74,.7),inset 0 3px 0 rgba(255,255,255,.6),inset 0 -5px 0 rgba(0,0,0,.16)!important}
+.mc-play:active{transform:translateY(4px)!important;box-shadow:0 2px 0 var(--u-ink)!important}
+.hq-home .hg{background:linear-gradient(#ffe27a,#ffc531 50%,#f0a812);box-shadow:0 4px 0 var(--u-ink),inset 0 2px 0 rgba(255,255,255,.55),inset 0 -3px 0 rgba(0,0,0,.18)}
+.wp-ring b{-webkit-text-stroke:3px var(--u-ink);paint-order:stroke fill;text-shadow:0 2px 0 var(--u-ink),0 3px 0 var(--u-ink)}
+.mc-chip{box-shadow:0 3px 0 var(--u-ink),inset 0 1px 0 rgba(255,255,255,.18)}
+@media (orientation:landscape) and (max-height:560px){.wh-b .h3i.tile{height:32px;margin:-4px 0}}
 `;

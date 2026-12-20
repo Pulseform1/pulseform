@@ -62,7 +62,7 @@
     };
     const view = f(h) || {};
     const r = view.r || [.32, -.5, 0]; grp.rotation.set(r[0], r[1], r[2]);
-    return g3Shoot(grp, trash, O3W, O3H, view.pad || .86);
+    return g3Shoot(grp, trash, view.w || O3W, view.h || O3H, view.frame || view.pad || .86);   // a home-screen scene gives its own size and frame (86d-home3d.js)
   }
 
   // the colours
