@@ -1292,6 +1292,13 @@ const GAME = {
       c.fillStyle = 'rgba(20,14,6,.66)'; rr(c, x - w / 2, y + 32, w, 24, 12); c.fill(); c.strokeStyle = 'rgba(255,217,74,.55)'; c.lineWidth = 1.5; c.stroke();
       c.fillStyle = '#ffe27a'; c.textAlign = 'center'; c.fillText(txt, x, y + 44.5);
     }
+    // and just your own count, under the world's
+    if (S) {
+      const txt = '🙋 ' + S.opened.toLocaleString() + (S.opened === 1 ? ' chest' : ' chests') + ' opened by you', yy = typeof world.chests === 'number' ? y + 62 : y + 32;
+      c.font = `14px ${FONT}`; const w = c.measureText(txt).width + 24;
+      c.fillStyle = 'rgba(10,24,30,.62)'; rr(c, x - w / 2, yy, w, 21, 10.5); c.fill(); c.strokeStyle = 'rgba(41,224,255,.5)'; c.lineWidth = 1.3; c.stroke();
+      c.fillStyle = '#bff6ff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, x, yy + 11);
+    }
   }
   const TORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'];
   function drawChestLive(c, ch, t) {
