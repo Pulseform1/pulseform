@@ -1,0 +1,17 @@
+{
+  "name": "wreck-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Wreck Lab: a 3D cartoon physics sandbox starring Bolt the scrap-metal robot",
+  "scripts": {
+    "build": "node ../tools/build-wreck-lab.mjs"
+  },
+  "dependencies": {
+    "cannon-es": "0.20.0",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
