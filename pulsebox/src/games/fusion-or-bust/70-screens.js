@@ -6,11 +6,12 @@
   const charOf = c => CHARS[c.who] || CHARS.stranger;
   // the meters as shown: they ease towards the real values (so a change is seen, not just a jump)
   const dispM = { cash: 50, team: 50, tech: 50, hype: 50, backers: 50, planet: 50 }, bump = {};
-  const meterX = i => 452 + i * 112;
+  // the meters sit in two rows of three big bars across the top
+  const meterX = i => 424 + (i % 3) * 228, meterY = i => 10 + Math.floor(i / 3) * 52;
   // the orbs that fly from an answer into each meter it changed
   const orbs = [];
-  function sendOrbs(x, y) { if (!cur || !cur.delta) return; MK.forEach((k, i) => { const d = cur.delta[k]; if (!d) return; orbs.push({ x, y, tx: meterX(i) + 20, ty: 62, t: -i * .06, k, d, c: METERS[i].c }); }); }
-  function stepOrbs(dt) { for (let i = orbs.length - 1; i >= 0; i--) { const o = orbs[i]; o.t += dt; if (o.t >= .55) { orbs.splice(i, 1); bump[o.k] = 1; pop(o.tx, o.ty + 74, (o.d > 0 ? '+' : '') + o.d, o.d > 0 ? LIME : RED, 16); K.sfx(o.d > 0 ? 880 : 220, .05, o.d > 0 ? 'triangle' : 'square', .04); } } for (const k in bump) bump[k] = Math.max(0, bump[k] - dt * 3); }
+  function sendOrbs(x, y) { if (!cur || !cur.delta) return; MK.forEach((k, i) => { const d = cur.delta[k]; if (!d) return; orbs.push({ x, y, tx: meterX(i) + 120, ty: meterY(i) + 22, t: -i * .06, k, d, c: METERS[i].c }); }); }
+  function stepOrbs(dt) { for (let i = orbs.length - 1; i >= 0; i--) { const o = orbs[i]; o.t += dt; if (o.t >= .55) { orbs.splice(i, 1); bump[o.k] = 1; pop(o.tx, o.ty + 40, (o.d > 0 ? '+' : '') + o.d, o.d > 0 ? LIME : RED, 16); K.sfx(o.d > 0 ? 880 : 220, .05, o.d > 0 ? 'triangle' : 'square', .04); } } for (const k in bump) bump[k] = Math.max(0, bump[k] - dt * 3); }
   function drawOrbs(g) { for (const o of orbs) { if (o.t < 0) continue; const q = ease(o.t / .55), x = lp(o.x, o.tx, q), y = lp(o.y, o.ty, q) - Math.sin(q * Math.PI) * 120, r = sn(10 + Math.min(10, Math.abs(o.d) / 2));
     g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(sn(x - r / 2) + 4, sn(y - r / 2) + 4, r, r); g.fillStyle = o.d > 0 ? o.c : RED; g.fillRect(sn(x - r / 2), sn(y - r / 2), r, r); g.fillStyle = '#ffffff'; g.fillRect(sn(x - r / 2), sn(y - r / 2), 4, 4);
     for (let k = 1; k < 4; k++) { const q2 = ease(Math.max(0, o.t - k * .04) / .55), x2 = lp(o.x, o.tx, q2), y2 = lp(o.y, o.ty, q2) - Math.sin(q2 * Math.PI) * 120; g.globalAlpha = .5 - k * .12; g.fillStyle = o.c; g.fillRect(sn(x2 - 4), sn(y2 - 4), 8, 8); } g.globalAlpha = 1; } }
@@ -20,7 +21,7 @@
     stage();
     const era = run ? run.era : 0, f = run ? Object.assign({}, run.f, { lampLit: !!run.f.lamp, hype: dispM.hype, year: ERAS[era].yr + Math.floor(run.turn / 52), power: era === 5 ? .3 + .7 * run.turn / ERAS[5].len : 0 }) : {};
     room(era, T, f);
-    if ((mode === 'play' || mode === 'book') && cur) { const x = visitorX(); person(x, VY, lookOf(cur.c.who), T, { walk: cur.ph === 'in' || cur.ph === 'out', talk: cur.ph === 'ask' && cur.typed < (cur.c.text || '').length + 30 }); }
+    if ((mode === 'play' || mode === 'book') && cur) { const x = visitorX(); SHD(x, VY, 24, 4, .55); person(x, VY, lookOf(cur.c.who), T, { walk: cur.ph === 'in' || cur.ph === 'out', talk: cur.ph === 'ask' && cur.typed < (cur.c.text || '').length + 30 }); }
     fxDraw();
     stageOut(g);
     // colour grade per era, a soft vignette and faint scanlines over the scene
@@ -31,23 +32,36 @@
     // danger: the screen edges pulse red when a meter is close to the edge
     if (run && mode === 'play') { let worst = 100; for (const k of MK) worst = Math.min(worst, run.m[k], 100 - run.m[k]); if (worst < 14) { const a = (14 - worst) / 14 * (.25 + .2 * Math.sin(T * 6)); const rg = g.createRadialGradient(640, 360, 300, 640, 360, 820); rg.addColorStop(0, 'rgba(255,40,40,0)'); rg.addColorStop(1, 'rgba(255,40,40,' + a + ')'); g.fillStyle = rg; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); } }
   }
-  // the meters: glass tubes of coloured liquid with a wobbling surface
+  // the meters: big glass bars of coloured liquid with a wobbling edge
   function drawMeters(g) {
     METERS.forEach((q, i) => {
-      const x = meterX(i), y = 14, v = dispM[q.k], real = run.m[q.k], danger = real < 16 || real > 84, b = bump[q.k] || 0, blink = danger && Math.sin(T * 8) > 0;
-      icon(g, q.k, x - 2, y + 4 - Math.round(b * 6), 3, blink ? RED : q.c);
-      const tx0 = x + 30, ty0 = y, tw = 32, th = 84;
-      box(g, tx0, ty0, tw + 8, th + 8, { fill: '#0a0812', edge: blink ? RED : '#3a3058', sh: false, hi: false });
-      const fh = Math.round((th - 8) * v / 100), base = ty0 + th;
-      g.fillStyle = shade(q.c, -.45); g.fillRect(tx0 + 8, base - fh, tw - 8, fh);
-      g.fillStyle = q.c; g.fillRect(tx0 + 8, base - fh, tw - 16, fh);
-      for (let k = 0; k < tw - 8; k += 4) { const wy = Math.round(Math.sin(T * 4 + k * .5 + i) * 2 * (1 + b)); g.fillStyle = shade(q.c, .35); g.fillRect(tx0 + 8 + k, base - fh + wy - 2, 4, 4); }
-      g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(tx0 + 10, ty0 + 8, 4, th - 12);
-      // the two danger lines
-      g.fillStyle = 'rgba(255,80,80,.5)'; g.fillRect(tx0 + 4, base - Math.round((th - 8) * .16), 4, 2); g.fillRect(tx0 + 4, base - Math.round((th - 8) * .84), 4, 2);
-      // what the hovered answer would touch (dots, no direction)
-      if (hoverFx && hoverFx[q.k]) { const m = Math.abs(hoverFx[q.k]), r = m < 8 ? 8 : m < 16 ? 12 : 16; g.fillStyle = INK; g.fillRect(x + 12 - r / 2 + 2, y + 50 - r / 2 + 2, r, r); g.fillStyle = TXT; g.fillRect(x + 12 - r / 2, y + 50 - r / 2, r, r); }
-      tx(g, q.n, x + 12, y + 82, BF(16), blink ? RED : DIM, 'center', 1);
+      const x = meterX(i), y = meterY(i), v = dispM[q.k], real = run.m[q.k], danger = real < 16 || real > 84, b = bump[q.k] || 0, blink = danger && Math.sin(T * 8) > 0;
+      const bx = x + 40, bw = 176, bh = 42;
+      // the icon in its own little socket
+      box(g, x, y, 36, bh, { fill: '#0a0812', edge: blink ? RED : shade(q.c, -.35), sh: false, hi: false });
+      icon(g, q.k, x + 6, y + 9 - Math.round(b * 5), 3, blink ? RED : q.c);
+      box(g, bx, y, bw, bh, { fill: '#0a0812', edge: blink ? RED : '#3a3058', sh: false, hi: false });
+      const iw = bw - 12, ih = bh - 12, ix = bx + 6, iy = y + 6, fw = Math.round(iw * v / 100);
+      // the dark empty part shows faint stripes so the bar reads even when low
+      g.fillStyle = shade(q.c, -.8); g.fillRect(ix, iy, iw, ih);
+      g.fillStyle = 'rgba(255,255,255,.04)'; for (let k = 0; k < iw; k += 16) g.fillRect(ix + k, iy, 8, ih);
+      // the liquid: dark base, bright body, a light top band and a wobbling edge
+      g.fillStyle = shade(q.c, -.35); g.fillRect(ix, iy, fw, ih);
+      g.fillStyle = q.c; g.fillRect(ix, iy, fw, ih - 8);
+      g.fillStyle = shade(q.c, .4); g.fillRect(ix, iy, fw, 4);
+      if (fw > 4) for (let k = 0; k < ih; k += 4) { const wx = Math.round(Math.sin(T * 5 + k * .45 + i) * 2 * (1 + b * 2)); g.fillStyle = shade(q.c, .5); g.fillRect(ix + fw - 2 + wx, iy + k, 4, 4); }
+      // little bubbles rising through the liquid
+      for (let k = 0; k < 3; k++) { const bxk = ix + ((k * 53 + i * 31 + T * 30) % Math.max(8, fw - 6)); if (fw > 12) { g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(Math.round(bxk / 2) * 2, iy + ih - 6 - ((T * 18 + k * 9) % (ih - 6)), 2, 2); } }
+      // glass shine
+      g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(ix, iy + 2, iw, 2);
+      // the two danger marks
+      g.fillStyle = 'rgba(255,80,80,.75)'; g.fillRect(ix + Math.round(iw * .16), iy - 2, 2, ih + 4); g.fillRect(ix + Math.round(iw * .84), iy - 2, 2, ih + 4);
+      // the meter's name inside the bar, with a dark outline so it reads on any fill
+      const lab = q.n.toUpperCase(), lx = ix + 8, ly = iy + ih / 2 + 1;
+      for (const [ox, oy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) tx(g, lab, lx + ox, ly + oy, HF(10), '#0a0812', 'left', 0);
+      tx(g, lab, lx, ly, HF(10), blink ? '#ffd0d0' : '#ffffff', 'left', 1);
+      // what the hovered answer would touch (a dot on the right of the bar, no direction)
+      if (hoverFx && hoverFx[q.k]) { const m = Math.abs(hoverFx[q.k]), r = m < 8 ? 10 : m < 16 ? 14 : 20, cx = bx + bw - 20, cy = y + bh / 2; g.fillStyle = INK; g.fillRect(cx - r / 2 - 2, cy - r / 2 - 2, r + 4, r + 4); g.fillStyle = TXT; g.fillRect(cx - r / 2, cy - r / 2, r, r); }
     });
   }
   function drawTop(g) {
@@ -56,7 +70,7 @@
     tx(g, E.n.toUpperCase(), 128, 32, HF(15), LIME); tx(g, when(), 128, 60, BF(22), TXT);
     const G = E.goal, gk = Object.keys(G), left = Math.max(0, E.len - run.turn), met = goalMet();
     const goalS = gk.length < 6 ? gk.map(k => METERS.find(q => q.k === k).n + ' ' + G[k] + '+').join(', ') : 'all six ' + G.cash + '+';
-    tx(g, (left ? left + ' weeks left · ' : '') + 'Goal: ' + goalS + (met ? ' ✔' : ''), 128, 90, BF(18), met ? LIME : AMB);
+    tx(g, (left ? left + ' wks · ' : '') + 'Goal: ' + goalS + (met ? ' ✔' : ''), 128, 90, BF(18), met ? LIME : AMB);
     // the era badge
     box(g, 64, 18, 52, 52, { fill: P2, edge: LIME, sh: false }); tx(g, String(run.era + 1), 90, 46, HF(18), LIME, 'center');
     drawMeters(g);
