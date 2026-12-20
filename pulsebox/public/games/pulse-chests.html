@@ -554,7 +554,7 @@ const GAME = {
     loadSave(); buildArt(); paintLand(); buildUI();
     for (let i = 0; i < 3; i++) gulls.push({ x: Math.random() * 1280, y: 60 + Math.random() * 110, p: Math.random() * 9, v: 18 + Math.random() * 14, s: .6 + Math.random() * .5 });
     for (let i = 0; i < 26; i++) drift.push(newDrift(true));
-    fetchWorld(); setInterval(() => { if (!document.hidden) fetchWorld(); }, 300000);
+    fetchWorld(); setInterval(() => { if (!document.hidden) fetchWorld(); }, 60000);
   }
   function newDrift(any) { const y = SHORE + 10 + Math.random() * 420; return { x: any ? Math.random() * 1400 - 60 : -40 - Math.random() * 200, y, k: kOfY(y), v: 60 + Math.random() * 90, p: Math.random() * 9 }; }
 
@@ -873,7 +873,7 @@ const GAME = {
     } catch (e) { return null; }
   }
   async function fetchWorld() {
-    try { const r = await fetch('/api/token', { cache: 'no-cache' }); if (r.ok) { const j = await r.json(); if (typeof j.left === 'number') Object.assign(world, j, { at: nowMs() }); } } catch (e) {}
+    try { const r = await fetch('/api/token', { cache: 'no-cache' }); if (r.ok) { const j = await r.json(); if (typeof j.left === 'number') { Object.assign(world, j, { at: nowMs() }); world.mine0 = S ? S.opened : 0; } } } catch (e) {}
     if (roll.signed === null) { const h = await authHeader(); roll.signed = !!h; }
     refreshUI();
   }
@@ -1292,6 +1292,12 @@ const GAME = {
       c.fillStyle = o ? 'rgba(30,40,10,.82)' : 'rgba(40,30,15,.62)'; rr(c, px - w / 2, y + 4, w, 22, 11); c.fill();
       c.strokeStyle = o ? 'rgba(198,255,61,.9)' : 'rgba(255,255,255,.3)'; c.lineWidth = 1.5; c.stroke();
       c.fillStyle = o ? LIME : '#fff6e0'; c.fillText(label, px, y + 15.5);
+    }
+    if (typeof world.chests === 'number') {
+      const n = world.chests + Math.max(0, (S ? S.opened : 0) - (world.mine0 || 0)), txt = '📦 ' + n.toLocaleString() + ' chests opened worldwide';
+      c.font = `16px ${FONT}`; const w = c.measureText(txt).width + 28;
+      c.fillStyle = 'rgba(20,14,6,.66)'; rr(c, x - w / 2, y + 32, w, 24, 12); c.fill(); c.strokeStyle = 'rgba(255,217,74,.55)'; c.lineWidth = 1.5; c.stroke();
+      c.fillStyle = '#ffe27a'; c.textAlign = 'center'; c.fillText(txt, x, y + 44.5);
     }
   }
   const TORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'];

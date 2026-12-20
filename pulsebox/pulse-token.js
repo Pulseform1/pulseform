@@ -14,7 +14,8 @@
 // sees it on the admin page (bugs.html) with the winner's name, next to every other report.
 //
 //   GET  /api/token        -> { left, total, owners: [{ n, name, at }],                   (the tokens; the hub's pedestals)
-//                               tickets: { update: { left, total, owners }, wish: { ... } } }   cached at the edge 60 s
+//                               tickets: { update: { left, total, owners }, wish: { ... } }, chests }   cached at the edge 60 s
+//                          chests = how many chests have been opened in the whole world
 //   POST /api/token/roll?n=CHESTS   (Authorization: Bearer <Firebase ID token>)
 //                          -> { won: null | 'token' | 'update' | 'wish', n?, rolled, left: { token, update, wish }, wait }
 //   POST /api/token/note   (Authorization) <- { kind: 'update' | 'wish', text } -> { ok }   (the winner's request)
@@ -54,7 +55,7 @@ export async function tokenApi(request, env, ctx) {
     for (const c of st.claims) if (!(c.uid in names)) names[c.uid] = (await nameOf(env, c.uid)) || 'A Pulsebox player';
     const list = kind => st.claims.filter(c => c.kind === kind).map(c => ({ n: c.n, name: names[c.uid], at: c.at }));
     const left = kind => KINDS[kind].total - st.claims.filter(c => c.kind === kind).length;
-    const out = { left: left('token'), total: KINDS.token.total, owners: list('token'), tickets: {} };
+    const out = { left: left('token'), total: KINDS.token.total, owners: list('token'), tickets: {}, chests: st.chests || 0 };
     for (const k of ['update', 'wish']) out.tickets[k] = { left: left(k), total: KINDS[k].total, owners: list(k) };
     const res = json(out, 200, 'public, max-age=60');
     if (cache) { const put = cache.put(key, res.clone()); if (ctx && ctx.waitUntil) ctx.waitUntil(put); else await put; }
@@ -99,12 +100,16 @@ export class TokenVault {
       CREATE TABLE IF NOT EXISTS rolls (uid TEXT PRIMARY KEY, last INTEGER NOT NULL, day TEXT NOT NULL, count INTEGER NOT NULL, total INTEGER NOT NULL);`);
     // (added with batched rolls: how many chests this account may still claim right now)
     try { this.sql.exec('ALTER TABLE rolls ADD COLUMN bank REAL NOT NULL DEFAULT 30'); } catch (e) {}
+    // how many chests have been opened in the whole world (every chest that got a world-prize roll), started from
+    // what the rolls table already counted
+    this.sql.exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v INTEGER NOT NULL)');
+    if (!this.sql.exec("SELECT 1 FROM meta WHERE k = 'chests'").toArray().length) this.sql.exec("INSERT INTO meta (k, v) VALUES ('chests', ?)", this.sql.exec('SELECT COALESCE(SUM(total), 0) AS n FROM rolls').toArray()[0].n);
   }
   claims() { return this.sql.exec('SELECT kind, n, uid, at FROM claims ORDER BY kind, n').toArray(); }
   lefts(cl) { const o = {}; for (const k in KINDS) o[k] = KINDS[k].total - cl.filter(c => c.kind === k).length; return o; }
   async fetch(request) {
     const p = new URL(request.url).pathname, b = await request.json(), now = Date.now();
-    if (p === '/status') return json({ claims: this.claims() });
+    if (p === '/status') return json({ claims: this.claims(), chests: this.sql.exec("SELECT v FROM meta WHERE k = 'chests'").toArray()[0].v });
     if (p === '/note') {
       const c = this.sql.exec('SELECT n, note FROM claims WHERE kind = ? AND uid = ?', b.kind, b.uid).toArray()[0];
       if (!c) return json({ error: 'You have not won one of those.' }, 403);
@@ -125,6 +130,7 @@ export class TokenVault {
       const bank = Math.min(BANK, row ? row.bank + (now - row.last) / RATE : BANK / 2), use = Math.max(0, Math.min(b.n || 1, Math.floor(bank), DAY_MAX - count));
       this.sql.exec('INSERT INTO rolls (uid, last, day, count, total, bank) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(uid) DO UPDATE SET last = excluded.last, day = excluded.day, count = excluded.count, total = total + ?, bank = excluded.bank',
         b.uid, now, day, count + use, use, bank - use, use);
+      if (use) this.sql.exec("UPDATE meta SET v = v + ? WHERE k = 'chests'", use);
       const us = new Uint32Array(Math.max(1, use)); crypto.getRandomValues(us);
       for (let i = 0; i < use; i++) {
         let r = us[i] / 4294967296;
