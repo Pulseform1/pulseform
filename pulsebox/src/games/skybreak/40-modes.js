@@ -30,6 +30,9 @@ async function startMatch(cfg0) {
   const P = PLAY;
   if (typeof uiLoading === 'function') uiLoading(true, MAPBY[cfg.map].name, modeDef.name);
   if (typeof hudShow === 'function') hudShow(false);
+  // the menu may still be building its fly-by world: let it finish first, so the two builds never overlap
+  for (let i = 0; i < 400 && typeof UB !== 'undefined' && UB.building; i++) await new Promise(r => setTimeout(r, 50));
+  if (PLAY !== P) return;
   try {
     await buildWorld(cfg.map, { time: cfg.time, weather: cfg.weather, seed: cfg.seed, onProg: k => typeof uiLoading === 'function' && uiLoading(k) });
   } catch (e) { console.error(e); if (typeof toast === 'function') toast('Could not build the map', String(e.message || e)); PLAY = null; if (typeof uiLoading === 'function') uiLoading(false); if (typeof go === 'function') go('home'); return; }
@@ -192,11 +195,13 @@ function playerFeedback(c, dt) {
   }
   if (w !== c.warn) {
     const old = c.warn; c.warn = w;
-    if (typeof alarm === 'function') { if (typeof alarmStop === 'function') alarmStop(); if (w && w !== 'sink' && w !== 'gear') alarm(w); }
-    if (typeof announce === 'function' && w && w !== old && G.t - (c.annT || -9) > 3) { c.annT = G.t; announce({ missile: 'Missile. Missile.', ground: 'Pull up.', lock: 'Warning. Radar lock.', stall: 'Stall.', damage: 'Damage critical.', sink: 'Sink rate.', gear: 'Too low. Gear.' }[w]); }
+    if (typeof alarm === 'function') { if (typeof alarmStop === 'function') alarmStop(); if (w) alarm(w); }
+    if (w && w !== old && G.t - (c.annT || -9) > 3) { c.annT = G.t; if (typeof callout === 'function') callout(w); else if (typeof announce === 'function') announce({ missile: 'Missile. Missile.', ground: 'Pull up.', lock: 'Radar lock.', stall: 'Stall.', damage: 'Damage critical.', sink: 'Sink rate.', gear: 'Too low. Gear.' }[w]); }
   }
   if (typeof engineSet === 'function') engineSet({ thr: c.thr, boost: c.boosting, spd: c.spd, cockpit: CAM.mode === 'cockpit', alt: c.pos.y, g: Math.abs(c.pr) / sp.pitch, on: c.alive, kind: sp.eng, hover: c.hover || 0, ground: !!c.ground });
   if (typeof musicIntensity === 'function') { let n = 0; for (const o of P.crafts) if (o.alive && isFoe(c, o) && o.pos.distanceToSquared(c.pos) < 1e6) n++; musicIntensity(cl(n / 3 + (c.incoming ? .4 : 0), 0, 1)); }
+  // radio-altitude callouts on the way down to a runway, pad or rescue site
+  if (typeof callAlt === 'function' && c.alive && !c.ground && c.gearDown && (c.agl ?? 999) < 400 && gmNearLanding(c)) callAlt(c.agl); else if (typeof callAlt === 'function' && (c.agl ?? 0) > 300) callAlt(c.agl ?? 999);
   P.dmgFlash = Math.max(0, P.dmgFlash - dt * 1.2);
   if (c.boosting && !c.wasBoost && typeof SFX === 'function') { SFX('boost'); shake(.25); }
   if (!c.boosting && c.wasBoost && typeof SFX === 'function') SFX('boostEnd');
@@ -210,7 +215,7 @@ function visualStep(c, dt) {
   const fp = c.me && CAM.mode === 'cockpit', sp = c.spec;
   if (c.alive) {
     const bank = cl(-c.rr / Math.max(1, sp.roll), -1, 1), vec = sp.tv ? cl(c.pr / Math.max(.1, sp.pitch), -1, 1) : 0;
-    if (c.obj.userData.setFx) c.obj.userData.setFx({ thr: c.thr, boost: c.boosting, t: G.t, bank, dmg: 1 - c.hp / sp.hp, inv: c.invT > 0, spd: c.spd, pitch: c.pr / sp.pitch,
+    if (c.obj.userData.setFx) c.obj.userData.setFx({ thr: c.thr, boost: c.boosting, t: G.t, bank, dmg: 1 - c.hp / sp.hp, inv: c.invT > 0, spd: Math.max(3.01, c.spd), pitch: c.pr / sp.pitch,
       g: c.gl || 1, ground: !!c.ground, vec, gear: c.remote ? (c.netGear ?? 0) : c.bot ? 0 : c.gear, hover: c.remote ? (c.netHover ?? 0) : c.hover || 0, brake: c.brakeK || 0, flaps: c.flaps || 0 });
     // wingtip trails: the plain vapour one only shows in hard pulls (real wingtip vortices); bought trails show when fast too
     const on = !c.ground && (c.look.trail === 't0' ? Math.abs(c.pr) > sp.pitch * .5 && c.spd > sp.vmin + 40 : c.spd > sp.vmax * .8 || c.boosting || Math.abs(c.pr) > sp.pitch * .55 || c.spd > sp.vmin + 35);
@@ -658,7 +663,7 @@ function stuntTrick(P, name, pts) {
   const got = Math.round(pts * T.mult); c.score += got; T.lastT = P.t; T.n++;
   if (!T.bestPts || got > T.bestPts) { T.bestPts = got; T.best = name.toLowerCase(); }
   gmPop(P, name, got, T.mult > 1 ? 'x' + T.mult.toFixed(1) : '');
-  stat('tricks', 1); if (typeof SFX === 'function') SFX('ring', { vol: .6 });
+  stat('tricks', 1); if (typeof SFX === 'function') SFX('stunt', { vol: .7 });
 }
 function stuntDetect(P, c, dt) {
   const T = P.st, up = c.up.y, agl = c.agl ?? 999;
@@ -730,7 +735,7 @@ MD.rescue = {
         R0.loadT += dt;
         if (R0.loadT >= 4) {
           site.done = true; R0.aboard += site.people; R0.saved++; R0.i++; c.score += 1000 + site.people * 50; gmPop(P, 'PICKED UP ' + site.people, 1000 + site.people * 50);
-          if (typeof SFX === 'function') SFX('ring'); if (typeof radio === 'function') radio('Rescue', pick(['All aboard. Good work, pilot.', 'They are on board and safe.', 'Pickup complete. Thank you!']));
+          if (typeof SFX === 'function') SFX('pickup'); if (typeof radio === 'function') radio('Rescue', pick(['All aboard. Good work, pilot.', 'They are on board and safe.', 'Pickup complete. Thank you!']));
           R0.phase = R0.i >= R0.sites.length ? 'home' : 'fly'; gmMarkShow(P);
           if (typeof bigMsg === 'function') bigMsg(R0.phase === 'home' ? 'RETURN TO BASE' : 'NEXT SITE', R0.phase === 'home' ? 'Land on the runway or a pad and stop' : (R0.sites.length - R0.i) + ' to go', 2);
         }

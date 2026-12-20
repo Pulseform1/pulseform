@@ -87,7 +87,10 @@ function uiPilotCard(compact) {
 const UI_JSVG = {};
 function uiJetSvg(j) {
   if (UI_JSVG[j.id]) return UI_JSVG[j.id];
-  const L = j.look || {}, cc = L.col || ['#9aa3ab', '#5c646c'], c0 = cc[0], c1 = cc[1] || cc[0];
+  const L = Object.assign({}, j.look || {}), cc = L.col || ['#9aa3ab', '#5c646c'], c0 = cc[0], c1 = cc[1] || cc[0], f = gmFlags(j);
+  /* the plan shape comes from the category (the model recipe lives in 15-jets) */
+  if (!L.wing) L.wing = { fighter: 'cranked', stealth: 'stealth', vector: 'swept', vtol: 'gull', supersonic: 'delta', classic: 'swept', aerobatic: 'straight', airliner: 'swept', cargo: 'straight', experimental: 'forward' }[f.cat] || 'swept';
+  if (!L.tail) L.tail = f.cat === 'stealth' && /wing/i.test(j.cls || '') ? 'none' : f.cat === 'stealth' || f.cat === 'vector' ? 'twin' : 'single';
   const W = { straight: 'M50 40 L8 50 L8 56 L50 54 L92 56 L92 50 Z', swept: 'M50 34 L10 60 L12 64 L50 52 L88 64 L90 60 Z', delta: 'M50 22 L12 70 L50 62 L88 70 Z', cranked: 'M50 30 L22 52 L8 64 L50 58 L92 64 L78 52 Z',
     stealth: 'M50 14 L6 66 L30 74 L50 66 L70 74 L94 66 Z', forward: 'M50 56 L12 34 L10 40 L50 64 L90 40 L88 34 Z', flyingwing: 'M50 26 L2 62 L14 68 L32 60 L50 70 L68 60 L86 68 L98 62 Z', gull: 'M50 40 L28 46 L8 40 L8 48 L50 56 L92 48 L92 40 L72 46 Z',
     swing: 'M50 34 L14 54 L14 60 L50 54 L86 60 L86 54 Z', ring: 'M50 30 m-26 22 a26 12 0 1 0 52 0 a26 12 0 1 0 -52 0' };
@@ -100,7 +103,7 @@ function uiSwatch(k, it) {
   if (k === 'engine') return `<i class="sw glow" style="--g:${it.c === 'rainbow' ? '#fff' : it.c};background:${it.c === 'rainbow' ? 'conic-gradient(#ff4b5c,#ffd23f,#45e08a,#39d0ff,#a15cff,#ff4b5c)' : `radial-gradient(circle,#fff 0,${it.c} 35%,transparent 72%)`}"></i>`;
   if (k === 'trail') return `<i class="sw" style="background:${it.c === 'rainbow' ? 'linear-gradient(90deg,#ff4b5c,#ffd23f,#45e08a,#39d0ff,#a15cff)' : `linear-gradient(90deg,transparent,${it.c})`}"></i>`;
   if (k === 'cockpit') return `<i class="sw" style="background:radial-gradient(circle at 50% 70%,${it.c[1]} 0,${it.c[1]} 18%,${it.c[0]} 22%)"></i>`;
-  if (k === 'fx') return `<i class="sw fxs">${uiIc({ none: 'close', vortex: 'free', sparks: 'ffa', ring: 'zone', glow: 'eye', lightning: 'fire', halo: 'crown' }[it.kind] || 'star')}</i>`;
+  if (k === 'fx') return `<i class="sw fxs">${uiIc({ none: 'close', vortex: 'free', flares: 'fire', cone: 'combat', smoke: 'stunt', pyro: 'star', victory: 'crown' }[it.kind] || 'star')}</i>`;
   if (k === 'banner') return `<i class="sw" style="background:linear-gradient(120deg,${it.c[0]},${it.c[1]})"></i>`;
   return `<i class="sw tt">${uiIc('user')}</i>`;
 }
@@ -528,7 +531,7 @@ function hgInit() {
     x.fillStyle = 'rgba(255,248,230,.75)'; for (let i = 0; i < 8; i++) x.fillRect(i * 128 + 40, 18, 48, 6);
     x.font = '700 34px Barlow Condensed, Arial, sans-serif'; x.fillStyle = 'rgba(235,238,240,.5)'; x.fillText('HANGAR 3', 90, 64); x.fillText('SKYBREAK AVIATION', 560, 64);
   });
-  wallTex.wrapS = THREE.RepeatWrapping; wallTex.repeat.set(2, 1);
+  wallTex.wrapS = THREE.RepeatWrapping; wallTex.repeat.set(-2, 1); /* seen from inside the drum: flip so the lettering reads correctly */
   const wall = new THREE.Mesh(new THREE.CylinderGeometry(70, 70, 34, 64, 1, true), new THREE.MeshBasicMaterial({ map: wallTex, side: THREE.BackSide })); wall.position.y = 16; sc.add(wall);
   const strips = new THREE.Group(), sm = new THREE.MeshBasicMaterial({ color: '#fff6e6' }), sg = new THREE.BoxGeometry(1.2, .25, 60);
   for (let i = -3; i <= 3; i++) { const s = new THREE.Mesh(sg, sm); s.position.set(i * 10, 30, 0); strips.add(s); } sc.add(strips);
@@ -587,7 +590,7 @@ function hgStep(dt) {
   const cy = .55; HG.cam.position.set(Math.sin(cy) * Math.cos(p) * d, HG.h + Math.sin(p) * d, Math.cos(cy) * Math.cos(p) * d);
   HG.cam.lookAt(0, HG.h * .8, 0);
   
-  if (HG.fx) try { HG.fx({ thr: HG.burn ? 1 : .3, boost: HG.burn && ['ab', 'rocket'].includes(gmFlags(JETBY[HG.jetId] || JETS[0]).eng), t: HG.t, bank: 0, dmg: 0, spd: 0, g: 1, ground: true, gear: 1, hover: 0, vec: 0 }); } catch (e) { /* model without fx */ }
+  if (HG.fx) try { HG.fx({ thr: HG.burn ? 1 : .3, boost: HG.burn && ['ab', 'rocket'].includes(gmFlags(JETBY[HG.jetId] || JETS[0]).eng), t: HG.t, bank: 0, dmg: 0, spd: 3.01, g: 1, ground: true, gear: 1, hover: 0, vec: 0 }); } catch (e) { /* model without fx */ }
 }
 // centre the model in the part of the screen the panels leave free (a view offset, so nothing is distorted)
 function hgFrame() {

@@ -234,7 +234,7 @@ function jetSpec(jet) {
     gAcc: 5 + s.acc * .55, vrot: 0, sinkMax: 7.5, sinkHard: 3.2, lowPitch: .3, aoaMax: .35, hoverLift: 0,
   };
   Object.assign(o, f);
-  if (f.heavy) { o.pitch *= .5; o.roll *= .38; o.yaw *= .6; o.vmin = 60; o.gAcc *= .55; o.sinkMax = 6; o.boostMul = Math.min(o.boostMul, 1.25); o.vmax = Math.min(o.vmax, 250); }
+  if (f.heavy) { o.pitch *= .5; o.roll *= .42; o.yaw *= .6; o.vmin = 60; o.gAcc *= .7; o.sinkMax = 6; o.boostMul = Math.min(o.boostMul, 1.25); o.vmax = Math.min(o.vmax, 250); }
   if (f.prop) { o.roll *= 1.45; o.vmax = Math.min(o.vmax, 120 + s.spd * 2); o.vmin = 32; o.gAcc *= .9; o.pitch *= 1.15; o.boostMul = Math.min(o.boostMul, 1.25); }
   if (f.tv) { o.lowPitch = .8; o.vmin *= .78; o.aoaMax = .9; }
   if (f.hover) { o.hoverLift = 1; o.vmin *= .85; }

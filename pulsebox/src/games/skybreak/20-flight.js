@@ -32,6 +32,7 @@ function craftModel(c, lod) {
   G.scene.add(c.obj);
   const ud = c.obj.userData || {};
   if (ud.gearY > 0) c.gearY = ud.gearY;
+  c.gearFixed = !!ud.gearFixed;
   if (typeof trailMake === 'function') {
     const tr = COSBY.trail[c.look.trail] || TRAILS[0], tips = (ud.tips && ud.tips.length) ? ud.tips : [new THREE.Vector3(-(L.span || 10) / 2, 0, 0), new THREE.Vector3((L.span || 10) / 2, 0, 0)];
     c.trails = tips.slice(0, 2).map(t => ({ h: trailMake(tr.kind, tr.c, tr.kind === 'vapour' ? .5 : .8), local: t.clone() }));
@@ -191,21 +192,23 @@ function hoverToggle(c) {
     c.ctl.thr = Math.max(c.ctl.thr, .85); if (c.me && typeof TOUCH_IN !== 'undefined' && TOUCH_IN.active && TOUCH_IN.thr >= 0) TOUCH_IN.thr = .85;
     if (c.me && typeof bigMsg === 'function' && !c.ground) bigMsg('WINGBORNE', 'Nozzles aft, picking up speed', 1.2);
   }
-  if (c.me && typeof SFX === 'function') SFX('gear', { vol: .7 });
+  if (c.me) { if (typeof SFX === 'function') SFX('flaps', { vol: .7 }); if (typeof callout === 'function' && c.hoverOn) callout('hover'); }
 }
 // landing gear: G (or the touch button) toggles it in the air; with automatic gear it comes up after takeoff and down on approach
 function gearStep(c, dt) {
   const k = c.ctl, sp = c.spec;
+  // fixed landing gear (some propeller aircraft): always down
+  if (c.gearFixed) { if (k.gearEdge && c.me && typeof bigMsg === 'function') bigMsg('FIXED GEAR', c.jet.name + ' has a fixed undercarriage', 1); k.gearEdge = false; c.gearDown = true; c.gear = 1; c.flaps = c.spd < sp.vmin * 2.2 && !c.ground ? 1 : 0; return; }
   if (k.gearEdge) {
     k.gearEdge = false;
     if (c.ground) { if (c.me && typeof bigMsg === 'function') bigMsg('GEAR LOCKED', 'The gear stays down on the ground', 1); }
-    else { c.gearDown = !c.gearDown; c.gearManT = G.t; if (c.me) { if (typeof SFX === 'function') SFX('gear'); if (typeof announce === 'function' && c.gearDown) announce('Gear down'); } }
+    else { c.gearDown = !c.gearDown; c.gearManT = G.t; if (c.me) gmGearSnd(c); }
   }
   const auto = c.me ? S.set.autoGear !== false : true;
   if (auto && !c.ground && G.t - (c.gearManT || -99) > 6) {
     const agl = c.agl ?? 999;
-    if (c.gearDown && c.autoUp && agl > 40 && c.vel.y > 1 && !c.hoverOn) { c.gearDown = false; c.autoUp = false; if (c.me && typeof SFX === 'function') SFX('gear'); }
-    else if (!c.gearDown && ((c.hoverOn && agl < 90) || (agl < 140 && c.vel.y < -1 && c.spd < sp.vrot * 1.9 && gmNearLanding(c)))) { c.gearDown = true; if (c.me) { if (typeof SFX === 'function') SFX('gear'); if (typeof announce === 'function') announce('Gear down'); } }
+    if (c.gearDown && c.autoUp && agl > 40 && c.vel.y > 1 && !c.hoverOn) { c.gearDown = false; c.autoUp = false; if (c.me) gmGearSnd(c); }
+    else if (!c.gearDown && ((c.hoverOn && agl < 90) || (agl < 140 && c.vel.y < -1 && c.spd < sp.vrot * 1.9 && gmNearLanding(c)))) { c.gearDown = true; if (c.me) gmGearSnd(c); }
   }
   const want = c.gearDown ? 1 : 0; c.gear = c.gear < want ? Math.min(want, c.gear + dt / 2.2) : Math.max(want, c.gear - dt / 2.2);
   c.flaps = c.gearDown && c.spd < sp.vmin * 2.2 && !c.hoverOn ? Math.min(1, (c.flaps || 0) + dt * .6) : Math.max(0, (c.flaps || 0) - dt * .6);
@@ -217,6 +220,7 @@ function gmNearLanding(c) {
   const P = PLAY; if (P && P.landHint && Math.hypot(c.pos.x - P.landHint.x, c.pos.z - P.landHint.z) < 1800) return true;
   return false;
 }
+function gmGearSnd(c) { if (typeof SFX === 'function') SFX(c.gearDown ? 'gearDown' : 'gearUp'); if (typeof callout === 'function') callout(c.gearDown ? 'gearDown' : 'gearUp'); else if (typeof announce === 'function' && c.gearDown) announce('Gear down'); }
 // flying on the wings (every bot, and pilots off the ground and out of the hover)
 function flyAir(c, dt, land) {
   const sp = c.spec, k = c.ctl;
@@ -315,7 +319,7 @@ function groundStep(c, dt) {
   // thrust, rolling drag, brakes (idle throttle also brakes gently)
   const hoverLift = c.hoverOn ? 1 : 0;
   const thrust = hoverLift ? 0 : sp.gAcc * c.thr * (c.boosting ? 1.5 : 1);
-  const brake = k.brake ? 11 : c.thr < .03 ? 1.6 : 0; c.brakeK = k.brake ? 1 : 0;
+  const brake = k.brake ? 11 : c.thr < .03 ? 1.6 : 0; if (c.me && k.brake && !c.brakeK && c.spd > 3 && typeof SFX === 'function') SFX('brake'); c.brakeK = k.brake ? 1 : 0;
   const drag = .25 + c.spd * .01 + c.spd * c.spd * .00025;
   c.spd = Math.max(0, c.spd + (thrust - drag - brake) * dt);
   if (c.spd < .05 && thrust < drag) c.spd = 0;
@@ -495,6 +499,6 @@ function camStep(dt) {
 function cockpitState(c) {
   const e = EU.setFromQuaternion(c.q, 'YXZ');
   return { spd: c.spd, alt: c.agl ?? c.pos.y, msl: c.pos.y, thr: c.thr, boost: c.boost / c.spec.boostCap, hp: c.hp / c.spec.hp, heading: e.y, pitch: e.x, roll: e.z,
-    warn: c.warn, heat: c.heat, darts: c.darts, dartsMax: c.spec.darts, lock: c.lock.k, t: G.t, gear: c.gear, vs: c.vs || 0, aoa: c.aoa || 0, flaps: c.flaps || 0, hover: c.hover || 0,
-    ground: !!c.ground, brake: c.brakeK || 0, g: c.gl || 1, armed: !!c.armed, kind: c.spec.eng };
+    warn: c.warn, heat: c.heat, darts: c.darts, dartsMax: c.spec.darts, lock: c.lock.k, t: G.t, gear: c.gear, vs: c.vs || 0, aoa: (c.aoa || 0) / DEG, flaps: c.flaps || 0, hover: c.hover || 0,
+    ground: !!c.ground, brake: c.brakeK || 0, g: c.gl || 1, boosting: !!c.boosting, ab: !!c.boosting && c.spec.eng === 'ab', armed: !!c.armed, kind: c.spec.eng };
 }
