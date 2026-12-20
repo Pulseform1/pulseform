@@ -1,8 +1,9 @@
 // WORLD PRIZES: the rarest things in Pulsebox, rolled on the server so nobody can fake one, and limited for good.
 //
 //   Pulse Token     2 in the whole world, ever   (one in TOKEN_ODDS per roll)
-//   Update Ticket   5 ever: one update to the winner's favourite game                    (one in TICKET_ODDS)
-//   Wish Ticket     5 ever: any one thing the winner wants added to any Pulsebox game   (one in TICKET_ODDS)
+//   Update Ticket   5 ever: one update to the winner's favourite game                    (one in ticketOdds(claimed))
+//   Wish Ticket     5 ever: any one thing the winner wants added to any Pulsebox game   (one in ticketOdds(claimed))
+// Tickets start at 1 in TICKET_FIRST and get rarer with every one claimed, up to 1 in TICKET_ODDS for the last.
 //
 // The chest game (Pulse Chests) rolls every normal prize on the player's own device. Every chest also gets a world-prize
 // roll, done here so nobody can fake a win. To keep server use tiny the game sends its chests in batches (one request
@@ -53,6 +54,9 @@ export const KINDS = {
 // each ticket per hour. Rare, but with many players they do get found.
 export const TOKEN_ODDS = 2000000, LAST_TOKEN_ODDS = 8000000, TICKET_ODDS = 1000000, GAP = 12000, RATE = 1200, BANK = 60, DAY_MAX = 25000;
 const ODDS = { token: TOKEN_ODDS, update: TICKET_ODDS, wish: TICKET_ODDS };
+export const TICKET_FIRST = 400000;
+// 5 left: 1 in 400,000, then 550,000, 700,000, 850,000, and 1 in 1,000,000 for the last one
+export const ticketOdds = claimed => Math.round(TICKET_FIRST + (TICKET_ODDS - TICKET_FIRST) * Math.min(1, claimed / 4));
 export const CKINDS = ['wood', 'iron', 'gold', 'crystal', 'prism'];
 // the weekly #1's prize: 2,000 chests
 export const PRIZE = { wood: 1500, iron: 350, gold: 120, crystal: 25, prism: 5 };
@@ -284,7 +288,7 @@ export class TokenVault {
         for (const k of Object.keys(KINDS)) {
           // (a local test run, signed in with a dev token on localhost only, may ask for easier odds to see a win)
           // the first Pulse Token is 1 in TOKEN_ODDS; once it is found, the last one is 1 in LAST_TOKEN_ODDS
-          const od = b.odds > 0 ? b.odds : k === 'token' && left.token < KINDS.token.total ? LAST_TOKEN_ODDS : ODDS[k];
+          const od = b.odds > 0 ? b.odds : k === 'token' ? (left.token < KINDS.token.total ? LAST_TOKEN_ODDS : ODDS.token) : ticketOdds(KINDS[k].total - left[k]);
           const pk = left[k] > 0 ? 1 / od : 0;
           if (r < pk) {
             if (mine.has(k)) break;

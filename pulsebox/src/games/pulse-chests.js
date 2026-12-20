@@ -1316,6 +1316,8 @@ const GAME = {
     drawBanners(c, t);
     if (reveal) drawReveal(c, reveal, t);
     if (worldShow) drawWorldShow(c, worldShow, t);
+    // coming out of the white intro: the white melts away into the prize's own cutscene
+    if (worldShow && worldShow.t >= 0 && worldShow.t < .9) { const v = K.view; c.globalAlpha = 1 - worldShow.t / .9; c.fillStyle = '#ffffff'; c.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); c.globalAlpha = 1; }
     if (poseMode) drawCover(c, t);
   };
   function drawX(c, m, t) {
@@ -1579,6 +1581,10 @@ const GAME = {
     c.restore();
   }
   /* ---------- the world-prize cutscene: darkness, a warp into the stars, a crystal that cracks and shatters, the prize ---------- */
+  // ticket odds, as the server rolls them: 1 in 400,000 while all 5 are out there, rising to 1 in 1,000,000 for the last
+  const ticketOdds = claimed => Math.round(400000 + 600000 * Math.min(1, claimed / 4));
+  // before the prize's own cutscene: a white screen and the words YOU DID IT, in Pulsebox lime (WS_INTRO seconds)
+  const WS_INTRO = 7.2;
   const WS_WARP = 1.3, WS_RISE = 1.9, WS_CRACK = 2.9, WS_SHATTER = 4.5, WS_TITLE = 4.95, WS_DONE = 7.4;
   const PCOL = { token: [LIME, CYAN], update: ['#ffd23f', '#fff3a8'], wish: ['#b46bff', '#ff9ad5'] };
   function mkWorldShow(kind, n, cx, cy) {
@@ -1586,11 +1592,26 @@ const GAME = {
     for (let i = 0; i < 140; i++) stars.push({ a: Math.random() * TAU, d: Math.random() * 900, sp: 120 + Math.random() * 380, w: .6 + Math.random() * 1.6 });
     for (let i = 0; i < 34; i++) shards.push({ a: Math.random() * TAU, sp: 260 + Math.random() * 620, rot: (Math.random() - .5) * 14, s: 10 + Math.random() * 26, w: Math.random() < .5 });
     for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + Math.random() * .4, pts2 = [[0, 0]]; let r = 0; while (r < 95) { r += 14 + Math.random() * 16; pts2.push([Math.cos(a + (Math.random() - .5) * .5) * r, Math.sin(a + (Math.random() - .5) * .5) * r]); } cracks.push(pts2); }
-    return { t: 0, kind, n, cx: cx || 640, cy: cy || 400, stars, shards, cracks, letters: 0 };
+    const motes = []; for (let i = 0; i < 70; i++) motes.push({ x: Math.random(), y: Math.random(), r: 1.5 + Math.random() * 4, sp: 8 + Math.random() * 26, ph: Math.random() * TAU });
+    // the lettering font for the intro (the game's own font stands in until it has loaded)
+    if (!document.getElementById('pcBungee')) try { const l = document.createElement('link'); l.id = 'pcBungee'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Bungee&display=swap'; document.head.appendChild(l); } catch (e) {}
+    return { t: -WS_INTRO, kind, n, cx: cx || 640, cy: cy || 400, stars, shards, cracks, letters: 0, iLetters: 0, motes };
   }
   function worldTick(s, dt) {
     const t0 = s.t; s.t += dt; const at = x => t0 < x && s.t >= x, base = s.kind === 'token' ? 523 : s.kind === 'update' ? 587 : 659;
     const cols = [PCOL[s.kind][0], PCOL[s.kind][1], '#ffffff'];
+    if (s.t < 0) {
+      const u = s.t + WS_INTRO, u0 = t0 + WS_INTRO, hit = x => u0 < x && u >= x;
+      if (hit(.001)) { K.sfx(196, 2.4, 'sine', .07, 196); K.sfx(294, 2.4, 'sine', .05, 294); K.noise(1.6, .03, 8000); }
+      // YOU DID IT. one letter at a time, climbing a bright scale
+      const word = 'YOU DID IT.', notes = [523, 587, 659, 784, 880, 988, 1047, 1175, 1319, 1568, 1760], shown = Math.max(0, Math.min(word.length, Math.floor((u - 1.15) / .16) + 1));
+      if (u > 1.15 && shown > s.iLetters) { s.iLetters = shown; if (word[shown - 1] !== ' ') K.sfx(notes[shown - 1] || 1760, .5, 'sine', .06); }
+      if (hit(2.9)) K.chime(523, [0, 4, 7, 12, 16, 19, 24]);
+      if (hit(3.4)) { K.sfx(130, 3.4, 'triangle', .06, 260); }
+      if (hit(4.6)) K.chime(784, [0, 4, 7, 12]);
+      if (hit(6.1)) { K.noise(1.2, .08, 2500); K.sfx(220, 1.1, 'sawtooth', .04, 1400); }
+      return;
+    }
     if (at(.001)) { K.sfx(42, 1.8, 'sawtooth', .09, 30); K.noise(1.4, .06, 120); }
     for (const hb of [.3, .7, 1.05]) if (at(hb)) { K.sfx(58, .2, 'sine', .3, -20); K.shake(4); }
     if (at(WS_WARP)) { K.noise(1.8, .12, 500); K.sfx(160, 1.6, 'sawtooth', .05, 1100); }
@@ -1604,12 +1625,53 @@ const GAME = {
     if (s.t > WS_DONE + .3 && !S.sent[s.kind] && !s.form) { s.form = true; openNote(s.kind); }
   }
   GAME.test.showWorld = (k, n = 1) => { worldShow = mkWorldShow(k, n, 640, 420); };
+  // the intro: everything melts to white, then YOU DID IT. in lime, a quiet line under it, and a burst into the prize
+  function drawWorldIntro(c, s, t) {
+    const v = K.view, vw = v.x1 - v.x0, vh = v.y1 - v.y0, u = s.t + WS_INTRO, cx = 640, cy = 330, F = "'Bungee', " + FONT;
+    const W0 = WORLD[s.kind], total = s.kind === 'token' ? 2 : 5;
+    // 1. the world fades to white (and back out of white at the very end)
+    const wa = u < 1 ? ease(u) : 1;
+    c.globalAlpha = wa; const bg = c.createRadialGradient(cx, cy, 40, cx, cy, Math.max(vw, vh) * .8); bg.addColorStop(0, '#ffffff'); bg.addColorStop(.7, '#f6fbea'); bg.addColorStop(1, '#e6f3cc');
+    c.fillStyle = bg; c.fillRect(v.x0, v.y0, vw, vh); c.globalAlpha = 1;
+    if (u < .5) return;
+    // soft lime motes drifting up
+    for (const m of s.motes) { const y = v.y0 + (((m.y * vh - u * m.sp) % vh) + vh) % vh, x = v.x0 + m.x * vw + Math.sin(u * .8 + m.ph) * 14; c.globalAlpha = Math.min(1, (u - .5)) * (.25 + .25 * Math.sin(u * 2 + m.ph)); c.fillStyle = LIME; c.beginPath(); c.arc(x, y, m.r, 0, TAU); c.fill(); }
+    c.globalAlpha = 1;
+    // 2. YOU DID IT. letter by letter, each one dropping into place
+    const word = 'YOU DID IT.', grow = u > 5.4 ? 1 + ease(Math.min(1, (u - 5.4) / 1.6)) * .35 : 1;
+    c.save(); c.translate(cx, cy); c.scale(grow, grow); c.textAlign = 'left'; c.textBaseline = 'middle';
+    const size = 96; c.font = `${size}px ${F}`;
+    const widths = [...word].map(ch => c.measureText(ch).width), totalW = widths.reduce((a, b) => a + b, 0);
+    let x = -totalW / 2;
+    [...word].forEach((ch, i) => {
+      const at0 = 1.15 + i * .16, k = cl((u - at0) / .35, 0, 1);
+      if (k > 0) {
+        const yy = (1 - back(k)) * -60, a = Math.min(1, k * 1.6);
+        c.globalAlpha = a;
+        c.lineJoin = 'round'; c.lineWidth = 10; c.strokeStyle = 'rgba(40,70,0,.18)'; c.strokeText(ch, x + 4, yy + 6);
+        c.shadowColor = 'rgba(198,255,61,.9)'; c.shadowBlur = 30 + 10 * Math.sin(u * 3);
+        c.fillStyle = LIME; c.fillText(ch, x, yy); c.shadowBlur = 0;
+        c.lineWidth = 2.5; c.strokeStyle = '#6f9a12'; c.strokeText(ch, x, yy);
+      }
+      x += widths[i];
+    });
+    c.restore(); c.globalAlpha = 1;
+    // 3. the quiet lines under it
+    const line = (txt, y, sz, col, from) => { const a = cl((u - from) / .8, 0, 1) * (u > 5.6 ? Math.max(0, 1 - (u - 5.6) / .8) : 1); if (a <= 0) return; c.globalAlpha = a; c.font = `${sz}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(txt, cx, y + (1 - a) * 10); c.globalAlpha = 1; };
+    line('Out of everyone in the whole world, it was you.', cy + 100, 28, '#3a4652', 3.0);
+    line('You found ' + W0.name + ' #' + s.n + '. Only ' + total + ' will ever exist.', cy + 142, 22, '#6b7a88', 4.1);
+    // 4. a ring of light bursts out and everything goes bright
+    if (u > 5.9) { const k = ease(Math.min(1, (u - 5.9) / 1.2)); c.globalAlpha = 1 - k; c.strokeStyle = LIME; c.lineWidth = 30 * (1 - k) + 2; c.beginPath(); c.arc(cx, cy, 40 + k * Math.max(vw, vh), 0, TAU); c.stroke(); c.globalAlpha = 1; }
+    if (u > 6.4) { c.globalAlpha = Math.min(1, (u - 6.4) / .8); c.fillStyle = '#ffffff'; c.fillRect(v.x0, v.y0, vw, vh); c.globalAlpha = 1; }
+  }
   function drawWorldShow(c, s, t) {
     const q = s.t, v = K.view, W0 = WORLD[s.kind], [col, col2] = PCOL[s.kind], cx = 640, cy = 300, vw = v.x1 - v.x0, vh = v.y1 - v.y0;
     const full = (style, a = 1) => { c.globalAlpha = a; c.fillStyle = style; c.fillRect(v.x0, v.y0, vw, vh); c.globalAlpha = 1; };
+    if (q < 0) { drawWorldIntro(c, s, t); return; }
     // 1. the world goes dark and light pours out of the chest
     if (q < WS_WARP + 1) {
-      full('#03040a', Math.min(.88, ease(q / WS_WARP) * .88));
+      // (the white intro hands over straight to the dark, so the beach never shows in between)
+      full('#03040a', q < 1.2 ? 1 - q / 1.2 * .12 : .88);
       const a = Math.min(1, q / 1.1), pw = 24 + q * 70;
       c.globalCompositeOperation = 'lighter';
       const pg = c.createLinearGradient(0, v.y0, 0, s.cy); pg.addColorStop(0, 'rgba(255,255,255,0)'); pg.addColorStop(1, col);
@@ -1687,7 +1749,7 @@ const GAME = {
         x += w;
       }
       const L = (at0, text, y, size, color) => { if (q > at0) { c.globalAlpha = ease((q - at0) / .35); outlined(c, text, cx, y + (1 - c.globalAlpha) * 12, size, color, 6); c.globalAlpha = 1; } };
-      const odds = s.kind === 'token' ? (s.n === 1 ? '1 in 2,000,000' : '1 in 8,000,000') : '1 in 1,000,000';
+      const odds = s.kind === 'token' ? (s.n === 1 ? '1 in 2,000,000' : '1 in 8,000,000') : '1 in ' + ticketOdds(s.n - 1).toLocaleString('en-US');
       L(WS_TITLE + 1, `#${s.n} of only ${W0.total} in the whole world`, 482, 30, '#ffffff');
       L(WS_TITLE + 1.35, `${odds}  ·  found by ${roll.myName || 'YOU'}`, 520, 21, col2);
       L(WS_TITLE + 1.7, W0.what, 556, 20, '#e8eefc');
@@ -2016,7 +2078,7 @@ const GAME = {
     } else {
       ui.title.textContent = 'Collection';
       ui.body.innerHTML = `<div class="pc-sec">WORLD PRIZES</div><div class="pc-wp">${['token', 'update', 'wish'].map(worldCard).join('')}</div>
-<p class="pc-note" style="margin:-6px 2px 14px">Rolled by the Pulsebox server. Every chest you open, from any spot, has a chance: 1 in ${world.left === 1 ? '8,000,000 for the last Pulse Token (rarer now that the first is found)' : '2,000,000 for the first Pulse Token (then 1 in 8,000,000 for the last one)'} and 1 in 1,000,000 for each ticket. One of each per account.</p>
+<p class="pc-note" style="margin:-6px 2px 14px">Rolled by the Pulsebox server. Every chest you open, from any spot, has a chance: 1 in ${world.left === 1 ? '8,000,000 for the last Pulse Token (rarer now that the first is found)' : '2,000,000 for the first Pulse Token (then 1 in 8,000,000 for the last one)'} and ${['update', 'wish'].map(k => { const L = world.tickets && world.tickets[k] ? world.tickets[k].left : 5; return '1 in ' + ticketOdds(5 - Math.max(1, L)).toLocaleString('en-US') + ' for the next ' + WORLD[k].name; }).join(' and ')} (tickets start at 1 in 400,000 and get rarer with each one found, up to 1 in 1,000,000 for the last). One of each per account.</p>
 <div class="pc-sec">CHEST PRIZES · ${ITEMS.filter(i => S.inv[i.id]).length}/${ITEMS.length}</div><div class="pc-grid">${BYODDS.map(it => {
         const n = S.inv[it.id] || 0, col = TIERS[it.t].c;
         return `<div class="pc-it ${n ? '' : 'no'}" style="--c:${n ? col : '#3a4652'}">${n ? `<span class="n">×${fmt(n)}</span>` : ''}<div class="e">${it.e}</div><h4>${n ? it.name : '???'}</h4><small>${TIERS[it.t].n} · 1 in ${it.odds.toLocaleString()}</small><small style="color:#ffe27a">🪙 ${sellOf(it)}</small></div>`;
