@@ -29,7 +29,7 @@
         if (!window.THREE) throw new Error('three.js did not load');
         LOAD.m.engine = Math.round(performance.now()); LOAD.p = Math.max(LOAD.p, .7);   // downloaded: let the bar show it before the (blocking) city build
         await new Promise(r => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 120); });
-        initGfx(); LOAD.m.city = Math.round(performance.now()); LOAD.p = Math.max(LOAD.p, .85); gfx = 2;
+        initGfx(); LOAD.m.city = Math.round(performance.now()); LOAD.p = Math.max(LOAD.p, .85); gfx = 2; setTimeout(() => { try { home3d(); } catch (e) {} }, 0);   // the home screen's 3D pictures can be drawn now
       } catch (e) { console.error(e); gfx = 3; }
     })();
   }

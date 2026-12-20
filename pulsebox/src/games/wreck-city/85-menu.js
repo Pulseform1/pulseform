@@ -147,7 +147,7 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
     const tt = $id('wcTitle'); if (!tt || driving || !tt.offsetWidth) return; driving = true;
     const road = tt.querySelector('.wc-lane'), chase = runs++ % 2 === 1;
     const cars = [{ el: document.createElement('div'), cop: false, lag: 0 }]; if (chase) cars.push({ el: document.createElement('div'), cop: true, lag: 330 });
-    for (const c of cars) { c.el.className = 'wc-car'; c.el.innerHTML = c.cop ? CAR_SVG('#f5f7fa', '#2c4f9e', true) : CAR_SVG(['#ff3b3b', '#ffd23f', '#9b5cff', '#1fd1a5'][runs % 4], '#9fd8ff', false); road.appendChild(c.el); }
+    for (const c of cars) { const pt = ['#ff3b3b', '#ffd23f', '#9b5cff', '#1fd1a5'][runs % 4]; c.el.className = 'wc-car'; c.el.innerHTML = c.cop ? h3Html('img', 'car:police|', CAR_SVG('#f5f7fa', '#2c4f9e', true), 'car') : h3Html('img', 'car:sedan|' + pt, CAR_SVG(pt, '#9fd8ff', false), 'car'); road.appendChild(c.el); }
     const lts = [...tt.querySelectorAll('.wc-w2 .wc-lt')], tops = [...tt.querySelectorAll('.wc-w1 .wc-lt')], hit = new Set();
     const W = road.clientWidth, cw = cars[0].el.offsetWidth, T = 1500, t0 = performance.now();
     const rr0 = road.getBoundingClientRect();
@@ -205,14 +205,14 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
     const st = document.createElement('style'); st.textContent = UI_CSS + HOME_CSS + MENU_CSS; document.head.appendChild(st);
     // the start page
     $id('sTitle').innerHTML = `<div class="wc-menu u-ui">
-      <button class="h-gear" id="bGear" aria-label="Settings and how to play">${IC('gear')}</button>
+      <button class="h-gear" id="bGear" aria-label="Settings and how to play">${h3Html('img', 'h_gear', IC('gear'), 'gear')}</button>
       <div class="wc-head"><div class="wc-title intro" id="wcTitle" title="Tap me"><img class="wc-logo" src="${LOGO_IMG}" alt="Dead End 3D Blvd" draggable="false"><div class="wc-lane"></div></div>
       <div class="wp-bar" id="wcStats" role="button" aria-label="Your profile and stats"></div></div>
       <div class="wc-modes">
-        <div class="wc-mode city" id="wcCity">${ART_CITY}<span class="mc-t">ZOMBIE TOWN</span><span class="mc-s">Free roam · Missions · Dead cops</span><span class="mc-r" id="wcBestC"></span>
+        <div class="wc-mode city" id="wcCity">${h3Html('city', 'h_city', ART_CITY)}<span class="mc-t">ZOMBIE TOWN</span><span class="mc-s">Free roam · Missions · Dead cops</span><span class="mc-r" id="wcBestC"></span>
           <div class="mc-ch"><button class="mc-chip" data-c="dist" id="wcDist"></button><button class="mc-chip" data-c="modes">${IC('grid')}<span class="l1">More modes</span><span class="l2">Modes</span></button></div>
           <button class="mc-play" id="bPlay">PLAY ${IC('play')}</button></div>
-        <div class="wc-mode zed" id="wcZed">${ART_ZED}<span class="mc-t">ENDLESS<br>WAVES</span><span class="mc-s">Wave after wave · Bosses</span><span class="mc-r" id="wcBestZ"></span>
+        <div class="wc-mode zed" id="wcZed">${h3Html('zed', 'h_zed h_hand h_dirt h_bat', ART_ZED)}<span class="mc-t">ENDLESS<br>WAVES</span><span class="mc-s">Wave after wave · Bosses</span><span class="mc-r" id="wcBestZ"></span>
           <button class="mc-play" id="bZombie">PLAY ${IC('play')}</button></div>
       </div>
       <div id="hqHomeSlot" style="display:contents"><!-- HQ --></div>
@@ -220,7 +220,8 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
       <span hidden><b id="tBest"></b><b id="tCoins"></b><button id="bSkins"></button></span>
     </div>`;
     $id('wcTitle').addEventListener('pointerdown', () => { if (!driving && S && !S.eggs.title) { S.eggs.titleN = (S.eggs.titleN || 0) + 1; if (S.eggs.titleN >= 10) { S.eggs.title = 1; asMenu(() => achCheck()); } persist(); } driveBy(); });
-    setTimeout(() => $id('wcTitle').classList.remove('intro'), 1600); if (!reduced()) setTimeout(driveBy, 1700);
+    setTimeout(() => $id('wcTitle').classList.remove('intro'), 1600);
+    for (const k of ['car:police|', 'car:sedan|#ff3b3b', 'car:sedan|#ffd23f', 'car:sedan|#9b5cff', 'car:sedan|#1fd1a5']) h3Want(k);   // the cars that drive past the logo, ready before they come if (!reduced()) setTimeout(driveBy, 1700);
     // the title dresses up for the mode you point at: rotten green for the zombies
     const mn = $id('sTitle').querySelector('.wc-menu'), zc = $id('wcZed');
     zc.addEventListener('pointerenter', () => mn.classList.add('hz')); zc.addEventListener('pointerleave', () => mn.classList.remove('hz'));
@@ -264,6 +265,7 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
     addEventListener('keydown', e => { if (e.code !== 'Escape' && e.code !== 'KeyB') return; if (wheelEl && !wheelEl.hidden) { e.stopPropagation(); closeWheel(); return; } if (metaEl && !metaEl.hidden && e.code === 'Escape') { e.stopPropagation(); closeMeta(); return; } if (!shopEl.hidden) { e.stopPropagation(); closeShopUI(); } }, true);
   }
   // the home screen's live parts: profile bar, records on the mode cards, the district chip and the four buttons
+  const H3TILE = { mis: 'h_mis', garage: 'h_gar', rewards: 'h_rew', shop: 'h_shop' };
   function menuStats() {
     if (!S || !$id('wcStats')) return;
     profBar();
@@ -274,8 +276,11 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
     $id('wcDist').innerHTML = `${IC(d.ic)}<span>${esc(d.name)}</span><span class="dn">${IC('chevD')}</span>${nd ? `<span class="u-bd">${nd}</span>` : ''}`;
     const sn = storyNext(), cr = chReady() + (wheelReady() ? 1 : 0);
     const B4 = [['mis', 'target', 'MISSIONS', S.ch && S.ch.daily ? S.ch.daily.filter(q => !q.done).length || '' : ''], ['garage', 'car', 'GARAGE', ''], ['rewards', 'gift', 'REWARDS', cr || ''], ['shop', 'cart', 'SHOP', canShop() ? '!' : '']];
-    $id('wcTiles').innerHTML = B4.map(([v, ic, lb, bd]) => `<button class="wh-b" data-v="${v}"><span class="ic">${IC(ic)}</span><span class="lb">${lb}</span>${bd ? `<span class="u-bd">${bd}</span>` : ''}</button>`).join('');
+    $id('wcTiles').innerHTML = B4.map(([v, ic, lb, bd]) => `<button class="wh-b" data-v="${v}"><span class="ic">${h3Html('img', H3TILE[v], IC(ic), 'tile')}</span><span class="lb">${lb}</span>${bd ? `<span class="u-bd">${bd}</span>` : ''}</button>`).join('');
     typeof hqHomeBtn === 'function' && hqHomeBtn();   /* HQ */
+    // the 3D coin in the cash pill and the 3D hideout (86d-home3d.js)
+    const cs = $id('wpCash') && $id('wpCash').querySelector(':scope > svg'); if (cs) cs.outerHTML = h3Html('img', 'h_coin', cs.outerHTML, 'coin');
+    home3d();
   }
 
   /* ---------- the shop: guns, upgrades and items (and the car dealer for the Garage) ---------- */

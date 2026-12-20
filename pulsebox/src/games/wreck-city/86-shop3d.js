@@ -334,9 +334,11 @@
     const W = PW * G3S, H = PH * G3S, k = W + 'x' + H;
     let T = G3.rts[k]; if (!T) T = G3.rts[k] = { rt: new THREE.WebGLRenderTarget(W, H, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, depthBuffer: true, stencilBuffer: false }), buf: new Uint8Array(W * H * 4) };
     G3.scene.add(grp); grp.updateMatrixWorld(true);
-    const bb = new THREE.Box3().setFromObject(grp), cx = (bb.min.x + bb.max.x) / 2, cy = (bb.min.y + bb.max.y) / 2;
-    const bw = bb.max.x - bb.min.x, bh = bb.max.y - bb.min.y, asp = W / H;
-    let hw = bw / 2 / pad, hh = bh / 2 / pad; if (hw / hh > asp) hh = hw / asp; else hw = hh * asp;
+    // fitted round the model; or (pad = [x0, y0, x1, y1]) a fixed frame, for a scene laid out in its picture's own units
+    let cx, cy, hw, hh;
+    if (Array.isArray(pad)) { cx = (pad[0] + pad[2]) / 2; cy = (pad[1] + pad[3]) / 2; hw = (pad[2] - pad[0]) / 2; hh = (pad[3] - pad[1]) / 2; }
+    else { const bb = new THREE.Box3().setFromObject(grp), bw = bb.max.x - bb.min.x, bh = bb.max.y - bb.min.y, asp = W / H; cx = (bb.min.x + bb.max.x) / 2; cy = (bb.min.y + bb.max.y) / 2;
+      hw = bw / 2 / pad; hh = bh / 2 / pad; if (hw / hh > asp) hh = hw / asp; else hw = hh * asp; }
     const cam = G3.cam; cam.left = -hw; cam.right = hw; cam.top = hh; cam.bottom = -hh; cam.position.set(cx, cy, 300); cam.lookAt(cx, cy, 0); cam.updateProjectionMatrix();
     const r = X.renderer, oRT = r.getRenderTarget(), oC = r.getClearColor(new THREE.Color()), oA = r.getClearAlpha();
     let ok = true;
