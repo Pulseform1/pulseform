@@ -158,22 +158,24 @@ const COSBY = {}; for (const k in COS) { COSBY[k] = {}; COS[k].forEach(c => { CO
 /* maps: size is the half-width of the playable square in metres (a soft boundary turns you back); ceil the flight ceiling.
    times: the times of day the map can use; weather: the weather it can use (12-world reads both). */
 const MAPS = [
-  { id: 'pacific', name: 'Pacific Fleet', desc: 'A carrier task force, battleships and a convoy among coral atolls, with an island airstrip and seaplane base.', size: 5200, ceil: 3200,
-    times: ['dawn', 'day', 'dusk', 'night'], weather: ['clear', 'cloudy', 'rain', 'storm'], col: '#2f6a86', icon: '🚢' },
-  { id: 'frozen', name: 'Winter Front', desc: 'Snowy pine hills, a frozen river, stone villages, log bunkers and a steam train stopped on a wooden trestle.', size: 5000, ceil: 3600,
-    times: ['dawn', 'day', 'dusk', 'night'], weather: ['clear', 'cloudy', 'snow', 'blizzard'], col: '#8fa6b8', icon: '❄️' },
-  { id: 'desert', name: 'Desert Front', desc: 'Dunes and mesas, a walled fort, an oasis, a dirt airfield and burned-out tanks along the canyon.', size: 5200, ceil: 3200,
-    times: ['dawn', 'day', 'dusk', 'night'], weather: ['clear', 'haze', 'sandstorm'], col: '#c49a5a', icon: '🏜️' },
-  { id: 'metro', name: 'Bombed City', desc: 'An old river city under the blitz: a cathedral, stone bridges, factories and gasometers, rubble and smoke.', size: 4200, ceil: 2600,
-    times: ['day', 'dusk', 'night'], weather: ['clear', 'cloudy', 'rain', 'fog'], col: '#8a6f5c', icon: '🏚️' },
-  { id: 'volcano', name: 'Volcano Atoll', desc: 'A jungle island with a live volcano, an airstrip in revetments, pillboxes, gun casemates and beached landing craft.', size: 4800, ceil: 3200,
-    times: ['day', 'dusk', 'night'], weather: ['clear', 'ash', 'eruption'], col: '#a8472e', icon: '🌋' },
-  { id: 'sky', name: 'Channel Coast', desc: 'White chalk cliffs, a harbour town and lighthouse, coastal batteries, radar masts and barrage balloons over the fields.', size: 5000, ceil: 3800,
-    times: ['dawn', 'day', 'dusk', 'night'], weather: ['clear', 'cloudy', 'rain', 'fog'], col: '#6f8f86', icon: '⚓' },
+  { id: 'bay', name: 'Bay City International', desc: 'A coastal city of glass towers on a wide bay: a red suspension bridge, a container port, a stadium and a two-runway international airport, with golden hills behind.', size: 7000, ceil: 3800,
+    times: ['dawn', 'day', 'dusk', 'night'], weather: ['clear', 'cloudy', 'rain', 'storm', 'fog'], col: '#3f6f8f', icon: '🌉', amb: 'city' },
+  { id: 'alps', name: 'Snowpeak Alps', desc: 'A deep alpine valley between snow-covered peaks: a glacier, a ski town with lifts, a turquoise lake and an alpine airport on the valley floor.', size: 6800, ceil: 4800,
+    times: ['dawn', 'day', 'dusk', 'night'], weather: ['clear', 'cloudy', 'snow', 'blizzard', 'storm'], col: '#8fa6c0', icon: '🏔️', amb: 'wind' },
+  { id: 'coral', name: 'Coral Islands', desc: 'A chain of tropical islands and lagoons: a resort airstrip, a cruise port, overwater villas, a lighthouse reef and open ocean.', size: 7000, ceil: 3600,
+    times: ['dawn', 'day', 'dusk', 'night'], weather: ['clear', 'cloudy', 'rain', 'storm'], col: '#2a8a9a', icon: '🏝️', amb: 'sea' },
+  { id: 'mesa', name: 'Red Mesa', desc: 'Red desert mesas and a winding canyon: a desert air base with hangars and radar, a highway town, a solar farm and long empty skies.', size: 7200, ceil: 4200,
+    times: ['dawn', 'day', 'dusk', 'night'], weather: ['clear', 'haze', 'sandstorm', 'storm'], col: '#b8653a', icon: '🏜️', amb: 'sand' },
+  { id: 'sierra', name: 'Sierra Lakes', desc: 'Granite ranges and pine forest around mountain lakes: a concrete dam and reservoir, a regional airport, wind turbines on the ridges.', size: 6800, ceil: 4000,
+    times: ['dawn', 'day', 'dusk', 'night'], weather: ['clear', 'cloudy', 'rain', 'storm', 'fog'], col: '#4f7a5a', icon: '🌲', amb: 'wind' },
+  { id: 'fjords', name: 'Northern Fjords', desc: 'Steep cliffs and deep fjords under snowy plateaus: a coastal airport on a headland, fishing villages, a ferry, a cable-stayed bridge and an offshore platform.', size: 7000, ceil: 4200,
+    times: ['dawn', 'day', 'dusk', 'night'], weather: ['clear', 'cloudy', 'rain', 'storm', 'fog', 'snow'], col: '#4a6a80', icon: '🛳️', amb: 'sea' },
 ];
 const MAPBY = {}; MAPS.forEach(m => { MAPBY[m.id] = m; });
+/* ids of the old maps still resolve (saved settings, records), to the nearest modern map */
+Object.entries({ pacific: 'coral', frozen: 'alps', desert: 'mesa', metro: 'bay', volcano: 'coral', sky: 'fjords' }).forEach(([o, n]) => Object.defineProperty(MAPBY, o, { value: MAPBY[n], enumerable: false }));
 const TIMES = { dawn: 'Dawn', day: 'Midday', dusk: 'Dusk', night: 'Night' };
-const WEATHERS = { clear: 'Clear', cloudy: 'Cloudy', rain: 'Rain', storm: 'Thunderstorm', snow: 'Snow', blizzard: 'Blizzard', haze: 'Heat haze', sandstorm: 'Sandstorm', fog: 'Fog', ash: 'Ash clouds', eruption: 'Eruption' };
+const WEATHERS = { clear: 'Clear', cloudy: 'Cloudy', rain: 'Rain', storm: 'Thunderstorm', snow: 'Snow', blizzard: 'Blizzard', haze: 'Heat haze', sandstorm: 'Sandstorm', fog: 'Fog' };
 
 /* modes. team: two teams; armed: needs an armed aircraft (cannon + missiles); offline/online: where it can be played;
    bots: AI opponents (drones in combat, rival pilots in races). variants: sub-options shown in the setup screen. */

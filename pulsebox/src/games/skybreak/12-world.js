@@ -1,11 +1,15 @@
-/* ---------- 12-world: the six maps ----------
+/* ---------- 12-world: the six modern maps ----------
    Terrain: one heightfield per map (fine cells over the play area, coarse cells out to the horizon), vertex colours plus
    slope rock/strata/detail noise in the shader; groundY() samples the stored grid with the mesh's own triangles.
+   Flats: runways, taxiways, aprons, helipads and platform decks are exact flat surfaces (groundY returns their height,
+   the mesh is forced flat under them at every quality level). Approach corridors are kept below a 3-degree glide path.
    Sky: a gradient dome shader (sun, moon, stars, cirrus) whose horizon is the fog colour; an env map is baked from it.
-   Water: a camera-following grid, denser near the camera, with waves in the vertex shader (groundY knows the same waves).
-   Clouds: one instanced billboard mesh (drifting, sorted, rising plumes); weather particles wrap around the camera on the GPU.
-   Scenery: a shared instanced kit (box, windowed box, cylinder, sphere, cone, light, rock) so destructibles animate by matrix.
-   Collisions: a hash grid of colliders (box, sphere, tapered cylinder / floating island) with a per-cell top height. */
+   Water: a camera-following grid, denser near the camera, with waves in the vertex shader (groundY knows the same waves);
+   mountain lakes and reservoirs are separate flat water discs that groundY also knows.
+   Clouds: one instanced billboard mesh (drifting, sorted, rising plumes, storm towers); weather particles wrap around the camera.
+   Scenery: a shared instanced kit (box, windowed box, glass curtain wall, cylinder, sphere, cone, roof, rock); pavements
+   (runways with markings, taxiways, aprons, pads) share one 512 px atlas; lights are one Points draw (runway, approach, city).
+   Collisions: a hash grid of colliders (box, sphere, tapered cylinder) with a per-cell top height. */
 let WORLD = null, WD = null;
 const WD_CELL = 200, WD_PAD = 80;
 const wdS = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -82,9 +86,29 @@ function wdWave(x, z, t) {
 function groundY(x, z) {
   if (!WD || !WD.ready) return 0;
   if (WD.sea !== null) return WD.sea;
+  const F = WD.flats; for (let i = 0; i < F.length; i++) { const f = F[i]; if (!f.soft && Math.abs(x - f.x) < f.br && Math.abs(z - f.z) < f.br && wdInFlat(f, x, z, 0)) return f.y; }
   let y = wdTerrY(x, z);
+  const L = WD.lakes; for (let i = 0; i < L.length; i++) { const l = L[i], dx = x - l.x, dz = z - l.z; if (dx * dx + dz * dz < l.R2 && y < l.y && (!l.f || l.f(x, z))) y = l.y; }
   if (WD.water !== null) { const w = WD.water + (WD.wave ? wdWave(x, z, G.t) : 0); if (w > y) y = w; }
   return y;
+}
+// flat surfaces: rectangles in a yawed frame (local z along the length) or circles; deck = elevated (no terrain change)
+function wdInFlat(f, x, z, m) { const dx = x - f.x, dz = z - f.z; if (f.t === 'c') return dx * dx + dz * dz <= (f.r + m) * (f.r + m); const lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c; return Math.abs(lx) <= f.hw + m && Math.abs(lz) <= f.hl + m; }
+function wdFlatD(f, x, z) { const dx = x - f.x, dz = z - f.z; if (f.t === 'c') return Math.sqrt(dx * dx + dz * dz) - f.r; const lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c, ex = Math.abs(lx) - f.hw, ez = Math.abs(lz) - f.hl; return ex > 0 && ez > 0 ? Math.hypot(ex, ez) : Math.max(ex, ez); }
+function wdFlatR(x, z, yaw, hw, hl, y, o) { const f = Object.assign({ t: 'r', x, z, yaw, c: Math.cos(yaw), s: Math.sin(yaw), hw, hl, y, br: Math.hypot(hw, hl) + 1, m0: 40, bd: 220 }, o || {}); WD.flats.push(f); return f; }
+function wdFlatC(x, z, r, y, o) { const f = Object.assign({ t: 'c', x, z, r, y, br: r + 1, m0: 12, bd: Math.max(70, r * 1.4) }, o || {}); WD.flats.push(f); return f; }
+/* applied at the end of a map's height function: approach corridors stay under a ~3 degree path, then flats blend in.
+   The terrain under a flat sits .25 m below its surface (the pavement is drawn at the surface). */
+function wdFlatH(h, x, z) {
+  for (const f of WD.flats) {
+    if (f.deck) continue;
+    if (f.app) { const dx = x - f.x, dz = z - f.z, lx = dx * f.c - dz * f.s, u = Math.abs(dx * f.s + dz * f.c) - f.hl;
+      if (u > -f.hl && u < f.app + 600) { const uu = Math.max(0, u), wv = 160 + uu * .2, k = wdS(wv + 350 + uu * .1, wv, Math.abs(lx)) * wdS(f.app + 600, f.app, u); if (k > 0) { const cap = f.y - 2 + uu * .042 + Math.max(0, Math.abs(lx) - wv) * .5; if (h > cap) h = lp(h, cap, k); } } }
+    const d = wdFlatD(f, x, z); if (d > f.m0 + f.bd) continue;
+    if (f.cut) { if (h > f.y - .25) h = lp(f.y - .25, h, wdS(f.m0, f.m0 + f.bd, d)); }
+    else h = lp(f.y - .25, h, wdS(f.m0, f.m0 + f.bd, d));
+  }
+  return h;
 }
 function wdTerrN(x, z, out) {
   const e = 3, a = groundY(x - e, z), b = groundY(x + e, z), c = groundY(x, z - e), d = groundY(x, z + e);
@@ -107,7 +131,7 @@ const WD_TERR_C = `
   if (uGME > 0.) { vec2 gu = vWP.xz / (2. * uGME) + .5; if (gu.x > 0. && gu.x < 1. && gu.y > 0. && gu.y < 1.) { vec4 g = texture2D(uGM, gu); diffuseColor.rgb = mix(diffuseColor.rgb, pow(g.rgb, vec3(2.2)), g.a * (1. - rk * .8)); } }
   vec3 rc = uRock * (1. + uStrata * (sin(vWP.y * .3 + wn * 4.) * .16 + sin(vWP.y * .071 + 1.3) * .12)) * (.85 + .3 * wdN(vWP.xz * .05 + vWP.y * .08));
   diffuseColor.rgb = mix(diffuseColor.rgb, rc, rk) * (.84 + .32 * wn) * (1. + (fn - .5) * .3 * ff);
-  if (uSnowLine < 9000.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .9, .95), smoothstep(uSnowLine, uSnowLine + 120., vWP.y + wn * 120.) * (1. - rk * .7)); }`;
+  if (uSnowLine < 9000.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .9, .95), smoothstep(uSnowLine, uSnowLine + 120., vWP.y + wn * 120.) * (1. - rk * .92)); }`;
 function wdTerrMat(o) {
   const m = wdOwn(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .93, metalness: 0, envMapIntensity: .6 }));
   const u = { uRock: { value: wdC(o.rock || '#6b645c') }, uRockA: { value: o.ra ?? .32 }, uRockB: { value: o.rb ?? .55 }, uStrata: { value: o.strata || 0 }, uSnowLine: { value: o.snow || 1e4 }, uGM: { value: null }, uGME: { value: 0 } };
@@ -148,6 +172,15 @@ function wdGMw(x, z) { const g = WD.gmW; if (!g) return 0; const i = Math.floor(
 function wdTerrain(hf, cf, o) {
   const N = o.N || G.q.terrain, A = wdAxis(o.half, o.inner, N, o.f || .62), n = N + 1, H = new Float32Array(n * n), xs = A.xs;
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) H[j * n + i] = hf(xs[i], xs[j]);
+  /* every grid vertex within ~1.6 cells of a flat sits exactly at its level, so the mesh triangles under a runway or pad are flat at any quality */
+  for (const f of WD.flats) {
+    if (f.deck || f.soft) continue;
+    const m = 1.6 * A.dOut, i0 = Math.floor(wdIdx(A, f.x - f.br - m)), i1 = Math.ceil(wdIdx(A, f.x + f.br + m)), j0 = Math.floor(wdIdx(A, f.z - f.br - m)), j1 = Math.ceil(wdIdx(A, f.z + f.br + m));
+    for (let j = Math.max(0, j0); j <= Math.min(N, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(N, i1); i++) {
+      const x = xs[i], z = xs[j], c = Math.abs(x) < A.inner && Math.abs(z) < A.inner ? A.dIn : A.dOut;
+      if (wdFlatD(f, x, z) <= 1.6 * c) H[j * n + i] = f.cut ? Math.min(H[j * n + i], f.y - .25) : f.y - .25;
+    }
+  }
   WD.grid = { A, H }; WD.exact = hf;
   const pos = new Float32Array(n * n * 3), nor = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), out = [0, 0, 0];
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
@@ -220,11 +253,12 @@ function wdTest(c, p, r) {
   if (up < side || p.y > top) return { y: top, n: new THREE.Vector3(0, 1, 0), d: up, c };
   return { y: top, n: new THREE.Vector3(dx / (dh || 1), 0, dz / (dh || 1)), d: side, c };
 }
+function wdFlatAt(x, z) { for (const f of WD.flats) if (!f.soft && Math.abs(x - f.x) < f.br && Math.abs(z - f.z) < f.br && wdInFlat(f, x, z, 0)) return f; return null; }
 // a sphere against everything solid: terrain/water/cloud sea, buildings, ships, islands, arches, lava bombs
 function worldCollide(p, r) {
   if (!WD || !WD.ready) return null;
   const gy = groundY(p.x, p.z);
-  if (p.y - r < gy) return { y: gy, n: WD.sea !== null || (WD.water !== null && gy <= WD.water + 6) ? new THREE.Vector3(0, 1, 0) : wdTerrN(p.x, p.z), d: gy - (p.y - r), ground: true };
+  if (p.y - r < gy) return { y: gy, n: WD.sea !== null || (WD.water !== null && gy <= WD.water + 6) || wdFlatAt(p.x, p.z) ? new THREE.Vector3(0, 1, 0) : wdTerrN(p.x, p.z), d: gy - (p.y - r), ground: true };
   const cell = WD.hash.get(wdKey(Math.floor(p.x / WD_CELL), Math.floor(p.z / WD_CELL)));
   if (cell && p.y - r <= cell.top) for (const c of cell.a) { if (!c.on) continue; const h = wdTest(c, p, r); if (h) return h; }
   if (WD.bombs) for (const b of WD.bombs) if (b.on) { const dx = p.x - b.p.x, dy = p.y - b.p.y, dz = p.z - b.p.z, rr = r + b.s; if (dx * dx + dy * dy + dz * dz < rr * rr) { const d = Math.hypot(dx, dy, dz) || 1; return { y: b.p.y, n: new THREE.Vector3(dx / d, dy / d, dz / d), d: rr - d, lava: true }; } }
@@ -256,7 +290,7 @@ const WD_TIME = {
   dawn: { el: 8, zen: '#46689e', hor: '#e9b896', sun: '#ffc79a', sunI: 1.9, sky: '#b0bcd6', gnd: '#6a5a50', hemiI: .62, exp: .98, star: .12, night: .35, cl: '#ffdcc0', cs: '#7d7f98' },
   day: { el: 52, zen: '#3767ad', hor: '#c2d2e0', sun: '#fff0dc', sunI: 2.3, sky: '#d2e0f2', gnd: '#77695a', hemiI: .72, exp: 1, star: 0, night: 0, cl: '#ffffff', cs: '#a9b5c6' },
   dusk: { el: 6, zen: '#2e3368', hor: '#f0965e', sun: '#ff9858', sunI: 1.8, sky: '#8c86b0', gnd: '#5a4238', hemiI: .58, exp: 1.02, star: .25, night: .6, cl: '#ffb98a', cs: '#5c5880' },
-  night: { el: 38, zen: '#070c1e', hor: '#212d46', sun: '#a8bce6', sunI: .6, sky: '#46608c', gnd: '#1a1f2c', hemiI: .95, exp: 1.25, star: 1, night: 1, cl: '#5c6b8e', cs: '#222a3e', moon: 1 },
+  night: { el: 38, zen: '#070c1e', hor: '#1c2740', sun: '#a8bce6', sunI: .5, sky: '#3e5680', gnd: '#161a26', hemiI: .75, exp: 1.18, star: 1, night: 1, cl: '#5c6b8e', cs: '#222a3e', moon: 1 },
 };
 const WD_WX = {
   clear: { grey: 0, dark: 0, fog: 1, cl: .75, wind: 2, shake: .03, sunK: 1, wave: .7 },
@@ -273,12 +307,12 @@ const WD_WX = {
 };
 /* per-map look: sun azimuth, horizon tint, cloud heights */
 const WD_LOOK = {
-  pacific: { az: 2.2, tint: null, cb: [650, 1700] },
-  frozen: { az: 2.7, tint: '#c4ccd6', tk: .3, sunK: .62, cb: [900, 2200] },
-  desert: { az: 1.9, tint: '#e8cf9e', tk: .45, cb: [1700, 2900] },
-  metro: { az: 2.4, tint: '#bdb3a4', tk: .45, cb: [800, 1700] },
-  volcano: { az: 2.0, tint: '#c8c0a6', tk: .25, cb: [900, 2100] },
-  sky: { az: 2.5, tint: '#c6cfd0', tk: .3, cb: [1050, 2200] },
+  bay: { az: 2.3, tint: '#c9d2da', tk: .25, cb: [900, 2000] },
+  alps: { az: 2.6, tint: '#c8d2de', tk: .3, sunK: .9, cb: [1900, 3300] },
+  coral: { az: 2.1, tint: null, cb: [700, 1700] },
+  mesa: { az: 1.9, tint: '#e6cfa4', tk: .4, cb: [2000, 3200] },
+  sierra: { az: 2.4, tint: '#c4d0d6', tk: .25, cb: [1700, 2900] },
+  fjords: { az: 2.8, tint: '#c2ccd4', tk: .35, sunK: .85, cb: [1000, 2200] },
 };
 const WD_SKY_V = `varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_Position = vec4(p.xy, p.w * .99999, p.w); }`;
 const WD_SKY_F = `uniform vec3 uZen, uHor, uSun, uSunC; uniform float uStars, uMoon, uFlash, uCirrus, uT, uLin, uHaze, uIn; uniform vec3 uInC; varying vec3 vD;` + WD_GLN + `
@@ -311,7 +345,7 @@ function wdSky() {
 function wdLum(c) { return c.r * .3 + c.g * .59 + c.b * .11; }
 // applies WORLD.time + WORLD.weather to sky, fog, lights, clouds, water, emissives
 function wdAtmos() {
-  const T = WD_TIME[WD.time] || WD_TIME.day, X = WD_WX[WD.weather] || WD_WX.clear, L = WD_LOOK[WD.id] || WD_LOOK.pacific, U = WD.U, SU = WD.SU;
+  const T = WD_TIME[WD.time] || WD_TIME.day, X = WD_WX[WD.weather] || WD_WX.clear, L = WD_LOOK[WD.id] || WD_LOOK.bay, U = WD.U, SU = WD.SU;
   const el = T.el * DEG, az = L.az + (T.moon ? 2.4 : WD.time === 'dusk' ? .9 : WD.time === 'dawn' ? -1.4 : 0);
   WD.sunDir.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)).normalize(); G.sunDir = WD.sunDir;
   const hor = wdCD(T.hor), zen = wdCD(T.zen), lit = wdLum(hor) / wdLum(wdCD(WD_TIME.day.hor));
@@ -322,7 +356,7 @@ function wdAtmos() {
   SU.uHor.value.copy(hor); SU.uZen.value.copy(zen); SU.uSun.value.copy(WD.sunDir);
   SU.uSunC.value.copy(wdCD(T.sun)).multiplyScalar((X.sunK || 1) * (T.moon ? .25 : 1)); SU.uStars.value = T.star * (1 - X.grey); SU.uMoon.value = T.moon ? 1 : 0;
   SU.uCirrus.value = WD.weather === 'clear' ? .55 : WD.weather === 'cloudy' ? .8 : .3; SU.uHaze.value = X.grey * .6;
-  const far = (G.q.draw * .62 + 900) * X.fog * (WD.id === 'sky' ? 1.1 : 1);
+  const far = (G.q.draw * .62 + 900) * X.fog * (WD.id === 'alps' || WD.id === 'mesa' ? 1.15 : 1);
   if (!G.scene.fog) G.scene.fog = new THREE.Fog(hor.getHex(), 10, 100);
   G.scene.fog.color.copy(hor); G.scene.fog.near = far * (X.fog < .3 ? .02 : .07); G.scene.fog.far = far;
   WD.fogBase = { c: hor.clone(), n: G.scene.fog.near, f: far };
@@ -339,6 +373,7 @@ function wdAtmos() {
   WD.wind = X.wind; WD.shakeK = X.shake; WD.bolt = !!X.bolt; WD.erupt = !!X.erupt && !!WD.craters;
   if (WD.water !== null && WD.waterMesh) { WD.wave = G.q.water === 'flat' ? 0 : (X.wave || 1) * (WD.waveK || 1); U.uAmp.value = WD.wave; const dk = Math.min(.9, T.night * .7 + X.dark * 1.1); WD.waterMesh.material.color.copy(wdC(WD.waterCol || '#0e4a6a')).lerp(wdC('#0c1a24'), dk); U.uShal.value.copy(wdC(WD.waterShal || '#2f7f86')).lerp(wdC('#0c1a24'), dk).lerp(U.uFogC.value, X.grey * .3); }
   else WD.wave = 0;
+  if (WD.lakeMat) WD.lakeMat.color.copy(wdC(WD.lakeCol || '#1d4a5a')).lerp(wdC('#0a141c'), Math.min(.85, T.night * .7 + X.dark * 1.1));
   if (WD.cloudMesh) wdCloudVis();
   wdParticles(X.p);
   if (G.r && !WD.menuFast) wdEnv();
@@ -539,7 +574,9 @@ function wdBoltMake() {
 }
 function wdStrike(cam) {
   if (!WD.boltMesh) wdBoltMake();
-  const a = R() * TAU, d = rr(500, 3200), x = cam.x + Math.cos(a) * d, z = cam.z + Math.sin(a) * d, top = Math.max(cam.y + 300, (WD_LOOK[WD.id].cb[0] || 900) + 300), bot = groundY(x, z);
+  /* most strikes come out of the nearest storm tower when one is within reach, the rest anywhere around */
+  let cx = cam.x, cz = cam.z, d0 = 500, d1 = 3200; if (WD.cells && WD.cells.length && R() < .65) { let best = null, bd = 9e3; for (const c of WD.cells) { const d = Math.hypot(c.x - cam.x, c.z - cam.z); if (d < bd) { bd = d; best = c; } } if (best) { cx = best.x; cz = best.z; d0 = 0; d1 = 700; } }
+  const a = R() * TAU, d = rr(d0, d1), x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d, top = Math.max(cam.y + 300, (WD_LOOK[WD.id].cb[0] || 900) + 300), bot = groundY(x, z);
   const pts = []; let px = x, pz = z; const segs = 22;
   for (let i = 0; i <= segs; i++) { const y = lp(top, bot, i / segs); pts.push(new THREE.Vector3(px, y, pz)); px += rr(-40, 40); pz += rr(-40, 40); }
   const arr = WD.boltMesh.geometry.attributes.position.array; arr.fill(0); let k = 0; const toCam = V1, side = V2, dir = V3;
@@ -576,10 +613,11 @@ function weatherShake() {
 }
 
 /* ---------- the scenery kit: shared instanced primitives (bottom-origin unit shapes) ----------
-   box/cyl/cone/sph: weathered plain surfaces; win: old masonry walls with sash windows (blackout at night, a few lit);
-   roof: a gable prism (ridge along local z) with tile courses; rock: rubble, chunks and ice floes. */
-const WD_KITS = ['box', 'win', 'roof', 'cyl', 'cone', 'sph', 'rock'];
-const WD_KSHADOW = { box: 1, win: 1, roof: 1 };
+   box/cyl/cone/sph: lightly weathered plain surfaces; win: rendered walls with modern windows (a share lit at night);
+   glass: curtain-wall towers (reflective glass, floor bands, mullions, lit offices at night);
+   roof: a gable prism (ridge along local z) with tile/sheet courses; rock: boulders and falling pieces. */
+const WD_KITS = ['box', 'win', 'glass', 'roof', 'cyl', 'cone', 'sph', 'rock'];
+const WD_KSHADOW = { box: 1, win: 1, glass: 1, roof: 1 };
 let WD_KG = null;
 function wdKitGeo() {
   if (WD_KG) return WD_KG;
@@ -588,7 +626,7 @@ function wdKitGeo() {
   roof.setAttribute('position', new THREE.Float32BufferAttribute([...A, ...D, ...F, ...A, ...F, ...E, ...B, ...E, ...F, ...B, ...F, ...C, ...A, ...E, ...B, ...D, ...C, ...F], 3)); roof.computeVertexNormals();
   WD_KG = { box: new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), cyl: new THREE.CylinderGeometry(1, 1, 1, 12, 1).translate(0, .5, 0), sph: new THREE.SphereGeometry(1, 14, 9),
     cone: new THREE.CylinderGeometry(0, 1, 1, 12, 1).translate(0, .5, 0), rock, roof };
-  WD_KG.win = WD_KG.box; return WD_KG;
+  WD_KG.win = WD_KG.glass = WD_KG.box; return WD_KG;
 }
 /* world position for instanced or plain meshes, for the weathering noise */
 const WD_WP_V = `
@@ -597,7 +635,7 @@ vWPk = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz;
 #else
 vWPk = (modelMatrix * vec4(transformed, 1.)).xyz;
 #endif`;
-const WD_WEATHER = `{ float wq = wdN(vWPk.xz * .13 + vWPk.y * .21) * .55 + wdN(vWPk.xy * .7 + vWPk.z * .53) * .45; diffuseColor.rgb *= .8 + .3 * wq; }`;
+const WD_WEATHER = `{ float wq = wdN(vWPk.xz * .13 + vWPk.y * .21) * .55 + wdN(vWPk.xy * .7 + vWPk.z * .53) * .45; diffuseColor.rgb *= .88 + .18 * wq; }`;
 const WD_WIN_V = `
 #include <common>
 varying vec3 vWL; varying vec3 vWNo; varying float vWS; varying vec3 vWPk;`;
@@ -607,18 +645,32 @@ uniform float uNight; varying vec3 vWL; varying vec3 vWNo; varying float vWS; va
 const WD_WIN_C = `
 #include <emissivemap_fragment>
 { float wall = step(abs(vWNo.y), .5); float u = abs(vWNo.x) > .5 ? vWL.z : vWL.x;
-  vec2 g = vec2(u / 3.1, (vWL.y - .6) / 3.3); vec2 cell = floor(g), f = fract(g);
+  vec2 g = vec2(u / 3.2, (vWL.y - .4) / 3.4); vec2 cell = floor(g), f = fract(g);
   vec2 fw = fwidth(g); float aa = clamp(1.6 - max(fw.x, fw.y) * 2.4, 0., 1.);
-  float win = wall * step(2.6, vWL.y) * mix(.3, step(.31, f.x) * step(f.x, .69) * step(.3, f.y) * step(f.y, .8), aa);
-  float sill = wall * step(2.6, vWL.y) * step(.27, f.x) * step(f.x, .73) * step(.24, f.y) * step(f.y, .3) * aa;
+  float win = wall * step(.5, g.y) * mix(.36, step(.14, f.x) * step(f.x, .86) * step(.3, f.y) * step(f.y, .86), aa);
   float h = fract(sin(dot(cell + vWS * 97.3, vec2(12.9898, 78.233))) * 43758.5453);
-  float br = wall * aa * step(.88, fract(vWL.y * 4.)) * .07;
   ${WD_WEATHER}
-  diffuseColor.rgb *= 1. - br - (1. - smoothstep(0., 2.5, vWL.y)) * .18 * wall;
-  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.25 + .05, sill);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.025, .03, .035) + diffuseColor.rgb * .08, win * .9);
-  roughnessFactor = mix(roughnessFactor, .25, win); metalnessFactor = mix(metalnessFactor, .3, win);
-  totalEmissiveRadiance += win * step(.9, h) * mix(.4, 1., aa) * uNight * vec3(1., .66, .32) * (.5 + .8 * fract(h * 7.31)); }`;
+  diffuseColor.rgb *= 1. - (1. - smoothstep(0., 1.2, vWL.y)) * .2 * wall;
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.05, .07, .09) + diffuseColor.rgb * .1, win * .92);
+  roughnessFactor = mix(roughnessFactor, .12, win); metalnessFactor = mix(metalnessFactor, .5, win);
+  totalEmissiveRadiance += win * mix(.2, step(.72, h) * (.55 + .7 * fract(h * 7.31)), aa) * uNight * mix(vec3(1., .72, .42), vec3(.85, .9, 1.), step(.9, h)) * .7; }`;
+/* glass curtain wall: floors every 3.8 m (a spandrel band), mullions every 1.6 m, roof slab; offices light up in blocks at night */
+const WD_GLASS_C = `
+#include <emissivemap_fragment>
+{ float wall = step(abs(vWNo.y), .5); float u = abs(vWNo.x) > .5 ? vWL.z : vWL.x;
+  vec2 g = vec2(u / 1.6, vWL.y / 3.8); vec2 f = fract(g); vec2 fw = fwidth(g); float aa = clamp(1.4 - max(fw.x, fw.y) * 1.6, 0., 1.);
+  float band = mix(.2, step(f.y, .22), aa) * wall, mull = mix(.08, step(.92, f.x), aa) * wall * (1. - band);
+  vec2 blk = floor(vec2(u / 9.6, vWL.y / 3.8)); float h = fract(sin(dot(blk + vWS * 61.7, vec2(12.9898, 78.233))) * 43758.5453);
+  float sky = clamp(vWL.y / 200., 0., 1.);
+  ${WD_WEATHER}
+  vec3 gl = diffuseColor.rgb * (.55 + .25 * sky);
+  diffuseColor.rgb = mix(gl, vec3(.62, .64, .66) * (.7 + .3 * diffuseColor.rgb), band);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.12, .13, .14), mull);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .42, .43), 1. - wall);
+  roughnessFactor = wall > .5 ? mix(.06, .6, max(band, mull)) : .85; metalnessFactor = wall > .5 ? mix(.85, .2, max(band, mull)) : .05;
+  float lit = mix(.1, (1. - band) * (1. - mull) * step(.55, h) * (.5 + .5 * fract(h * 5.3)), aa);
+  diffuseColor.rgb *= 1. - uNight * .55 * wall;
+  totalEmissiveRadiance += wall * lit * uNight * mix(vec3(1., .78, .5), vec3(.8, .88, 1.), step(.8, h)) * .6; }`;
 function wdKitMats() {
   const U = WD.U, wv = s => s.replace('#include <common>', '#include <common>\nvarying vec3 vWPk;').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + WD_WP_V);
   const wf = (s, extra) => s.replace('#include <common>', '#include <common>\nvarying vec3 vWPk;' + WD_GLN).replace('#include <color_fragment>', '#include <color_fragment>\n' + WD_WEATHER + (extra || ''));
@@ -636,6 +688,18 @@ vWL = position; vWS = 0.;
 vWNo = normal;` + WD_WP_V);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', WD_WIN_F).replace('#include <emissivemap_fragment>', WD_WIN_C);
   };
+  const glass = wdOwn(new THREE.MeshStandardMaterial({ roughness: .1, metalness: .8, envMapIntensity: 1.25 })); glass.extensions = { derivatives: true };
+  glass.onBeforeCompile = s => {
+    s.uniforms.uNight = U.uNight;
+    s.vertexShader = s.vertexShader.replace('#include <common>', WD_WIN_V).replace('#include <begin_vertex>', `#include <begin_vertex>
+#ifdef USE_INSTANCING
+vWL = position * vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vWS = fract(instanceMatrix[3].x * .0131 + instanceMatrix[3].z * .0173);
+#else
+vWL = position; vWS = 0.;
+#endif
+vWNo = normal;` + WD_WP_V);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', WD_WIN_F).replace('#include <emissivemap_fragment>', WD_GLASS_C);
+  };
   /* roof tiles: courses down the slope, a darker ridge line, per-instance moss/soot variation */
   const roof = wdOwn(new THREE.MeshStandardMaterial({ roughness: .8, metalness: .02 })); roof.extensions = { derivatives: true };
   roof.onBeforeCompile = s => {
@@ -650,7 +714,7 @@ vRL = position;
   diffuseColor.rgb *= 1. - smoothstep(.75, .95, c) * .22 * aa; diffuseColor.rgb *= .92 + .16 * wdN(vec2(vWPk.x + vWPk.z, vWPk.y) * 1.7); }`);
   };
   const rock = wdOwn(new THREE.MeshStandardMaterial({ roughness: .95, metalness: 0, flatShading: true }));
-  return { box: std, cyl: std, sph: std, cone: std, win, roof, rock };
+  return { box: std, cyl: std, sph: std, cone: std, win, glass, roof, rock };
 }
 // add one instance; col is a hex string or a linear Color; d (optional) is the destructible it belongs to
 function wdKit(k, m, col, d) {
@@ -687,11 +751,16 @@ function wdSpin(k, i, base, local, ax, w, d) { WD.spin.push({ k, i, base, local,
 
 /* ---------- glowing point lights (night windows, lamps, aviation lights, lava glow): one Points draw ---------- */
 function wdLight(x, y, z, col, s, blink, d) { WD.lp.push({ x, y, z, c: wdCD(col), s, b: blink || 0 }); if (d) (d.lights || (d.lights = [])).push(WD.lp.length - 1); return WD.lp.length - 1; }
+/* sb.x = size (m); sb.y: 0 steady, night only · >0 blinking obstruction light (phase), also by day · -1..0 steady, also by day
+   (fires, flares) · <= -2 a fast sequenced flash (approach lights), night only, phase = -sb.y - 2 */
 const WD_LP_V = `attribute vec3 color; attribute vec2 sb; uniform float uPx, uNight, uT, uFogN, uFogF; varying vec3 vC; varying float vA;
 void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv;
-  float bl = sb.y > 0. ? step(.55, fract(uT * .8 + sb.y)) : 1.;
-  vA = bl * (sb.y > 0. ? max(uNight, .45) : sb.y < 0. ? max(uNight, .6) : uNight) * (1. - smoothstep(uFogN, uFogF, -mv.z));
-  gl_PointSize = clamp(sb.x * uPx / -mv.z, 0., 120.); vC = color; }`;
+  float bl = 1., vis = uNight;
+  if (sb.y > 0.) { bl = step(.55, fract(uT * .8 + sb.y)); vis = max(uNight, .45); }
+  else if (sb.y <= -2.) { bl = step(.8, fract(uT * 1.6 - (-sb.y - 2.))); }
+  else if (sb.y < 0.) vis = max(uNight, .6);
+  vA = bl * vis * (1. - smoothstep(uFogN, uFogF, -mv.z));
+  gl_PointSize = clamp(sb.x * uPx / -mv.z, 1.3, 120.); vC = color; }`;
 const WD_LP_F = `uniform sampler2D map; varying vec3 vC; varying float vA; void main(){ float a = texture2D(map, gl_PointCoord).a * vA; if (a < .01) discard; gl_FragColor = vec4(vC, a); }`;
 function wdLightsFinal() {
   const n = WD.lp.length; if (!n) return;
@@ -779,333 +848,880 @@ function wdChunk(p, v, s, col) {
   WD.km.rock.setColorAt(c.i, col); WD.km.rock.instanceColor.needsUpdate = true;
 }
 
-/* ---------- frozen lakes: ice sheets that crack and break into floes ---------- */
-let WD_CRACK = null;
-function wdCrackTex() {
-  if (WD_CRACK) return WD_CRACK;
-  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), r = rng(31); x.fillStyle = '#000'; x.fillRect(0, 0, 256, 256); x.lineCap = 'round';
-  for (let i = 0; i < 70; i++) { const v = Math.round(lp(20, 250, i / 70)); x.strokeStyle = `rgb(${v},${v},${v})`; x.lineWidth = r.r(1, 2.5); let px = r.r(20, 236), py = r.r(20, 236), a = r() * TAU; x.beginPath(); x.moveTo(px, py); for (let s = 0; s < 8; s++) { a += r.r(-.8, .8); px += Math.cos(a) * 14; py += Math.sin(a) * 14; x.lineTo(px, py); } x.stroke(); }
-  WD_CRACK = new THREE.CanvasTexture(c); WD_CRACK.wrapS = WD_CRACK.wrapT = THREE.RepeatWrapping; return WD_CRACK;
-}
-function wdIce(x, y, z, rad) {
-  const u = { uCrack: { value: .02 }, uCrk: { value: wdCrackTex() }, uC: { value: new THREE.Vector3(x, z, rad) } };
-  const m = wdOwn(new THREE.MeshStandardMaterial({ color: wdC('#7f9cb0'), roughness: .5, metalness: .05, envMapIntensity: .7 }));
-  m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uCrack; uniform sampler2D uCrk; uniform vec3 uC; varying vec3 vWP;' + WD_GLN)
-      .replace('#include <color_fragment>', `#include <color_fragment>
-      { vec2 uv = (vWP.xz - uC.xy) / (uC.z * 2.) + .5; float cr = texture2D(uCrk, uv * 1.7).r; float n = wdN(vWP.xz * .03) * .6 + wdN(vWP.xz * .15) * .4;
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.9, .95, 1.), smoothstep(.6, .85, n) * .55) * (.85 + .2 * n);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.03, .08, .12), step(.03, cr) * step(cr, uCrack)); }`); };
-  const g = wdOwn(new THREE.CircleGeometry(rad, 48).rotateX(-PI / 2)), mesh = new THREE.Mesh(g, m); mesh.position.set(x, y + .4, z); mesh.receiveShadow = true; WD.root.add(mesh);
-  const wm = new THREE.Mesh(g, WD.lakeWater || (WD.lakeWater = wdOwn(new THREE.MeshStandardMaterial({ color: wdC('#0d2733'), roughness: .05, metalness: .1 })))); wm.position.set(x, y + .1, z); wm.visible = false; WD.root.add(wm);
-  const d = wdDest('ice', x, y, z, 2, rad, 260 + rad * .6, { mesh, water: wm, u, col: 0xdfefff, rub: false });
-  (WD.ices || (WD.ices = [])).push(d); return d;
-}
-function wdIceBreak(d) {
-  d.mesh.visible = false; d.water.visible = true; const c = wdC('#e8f4fb'); d.floes = [];
-  for (let i = 0; i < 16; i++) { const a = R() * TAU, rad = Math.sqrt(R()) * d.r * .85; const ch = WD.ch[WD.chN++ % WD.ch.length]; ch.live = false; ch.p.set(d.p.x + Math.cos(a) * rad, d.p.y, d.p.z + Math.sin(a) * rad); ch.s = rr(10, 26) * Math.min(1, d.r / 200);
-    ch.ax.set(rr(-1, 1), 0, rr(-1, 1)).normalize(); ch.ang = 0; ch.w = rr(.05, .25); WD.km.rock.setColorAt(ch.i, c); d.floes.push(ch); }
-  WD.km.rock.instanceColor.needsUpdate = true;
-  if (typeof fxDust === 'function') { for (let i = 0; i < 4; i++) fxDust(V1.set(d.p.x + rr(-d.r, d.r) * .5, d.p.y + 2, d.p.z + rr(-d.r, d.r) * .5), 40); }
-}
-function wdIceStep(d, dt) {
-  const m = WD.mA;
-  for (const ch of d.floes) { const k = Math.min(1, d.t / 3); QQ.setFromAxisAngle(ch.ax, ch.w * k * 1.2); m.compose(V1.set(ch.p.x, ch.p.y - k * ch.s * .1, ch.p.z), QQ, V2.set(ch.s, ch.s * .12, ch.s * .8)); WD.km.rock.setMatrixAt(ch.i, m); }
-  WD.km.rock.instanceMatrix.needsUpdate = true;
-}
-
-/* ---------- the maps: six WWII-era theatres (fictional, unoccupied, no markings) ---------- */
+/* ---------- the maps: six modern-day regions (fictional places, nothing branded) ---------- */
 const WD_MAPS = {};
-// flats: [{x,z,r,y}] blend terrain to a flat pad (villages, forts); wdEdge raises the terrain toward the map edge
+// flats: [{x,z,r,y}] blend terrain to a flat pad (towns); wdEdge raises the terrain toward the map edge
 function wdFlat(h, x, z, flats) { for (const f of flats) { const dx = x - f.x, dz = z - f.z; if (Math.abs(dx) > f.r * 1.7 || Math.abs(dz) > f.r * 1.7) continue; const d = Math.sqrt(dx * dx + dz * dz); h = lp(f.y, h, wdS(f.r, f.r * 1.65, d)); } return h; }
 function wdEdge(x, z, S) { return wdS(S * 1.05, S * 1.55, Math.max(Math.abs(x), Math.abs(z))); }
 const wdHex = c => new THREE.Color(c).getHex();
-// smoke columns over fires and wrecks (rising cloud puffs) with a fire glow at the base
+// smoke columns (rising cloud puffs): o.c = grey level or [r,g,b] (orange rescue smoke), o.fire adds a glow at the base
 function wdPlume(x, y, z, s, o = {}) {
   (WD.plumes || (WD.plumes = [])).push({ x, y, z, s, n: o.n || 9, rh: o.rh || 650, rise: o.rise || 13, c: o.c ?? .32 });
-  if (o.fire !== false) wdLight(x, y + 3, z, '#ff7428', s * 1.3, -1);
+  if (o.fire) wdLight(x, y + 3, z, '#ff7428', s * 1.3, -1);
 }
 function wdPlumePuffs(r) {
   const out = [];
-  for (const p of WD.plumes || []) { const n = Math.max(4, Math.round(p.n * (G.q.detail >= 2 ? 1 : .65))); for (let i = 0; i < n; i++) out.push({ x: p.x + r.r(-5, 5), y: p.y, z: p.z + r.r(-5, 5), s: p.s * r.r(.8, 1.25), a: .82, rot: r(), rise: p.rise * r.r(.8, 1.2), rh: p.rh * r.r(.85, 1.15), keep: true, r: 0, c: [p.c, p.c * .97, p.c * .93] }); }
+  for (const p of WD.plumes || []) { const n = Math.max(4, Math.round(p.n * (G.q.detail >= 2 ? 1 : .65))), c = Array.isArray(p.c) ? p.c : [p.c, p.c * .97, p.c * .93];
+    for (let i = 0; i < n; i++) out.push({ x: p.x + r.r(-3, 3), y: p.y, z: p.z + r.r(-3, 3), s: p.s * r.r(.8, 1.25), a: .85, rot: r(), rise: p.rise * r.r(.8, 1.2), rh: p.rh * r.r(.85, 1.15), keep: true, r: 0, c }); }
   return out;
 }
-/* searchlight beams: one additive mesh, each cone sweeps on its own in the vertex shader; shown at night and dusk */
-const WD_BEAM_V = `attribute vec4 bp; uniform float uT; varying float vA, vD;
-void main(){ float ph = bp.w, az = ph * 6.283 + sin(uT * .11 + ph * 9.) * 1.2 + uT * .045, el = 1.08 + .3 * sin(uT * .16 + ph * 5.);
-  vec3 dir = vec3(cos(el) * sin(az), sin(el), cos(el) * cos(az)), side = normalize(cross(dir, vec3(0., 1., 0.))), up = cross(side, dir);
-  vec3 wp = bp.xyz + dir * position.y + side * position.x + up * position.z; vA = 1. - position.y / 2400.;
-  vec4 mv = viewMatrix * vec4(wp, 1.); vD = -mv.z; gl_Position = projectionMatrix * mv; }`;
-const WD_BEAM_F = `uniform float uVis, uFogF; varying float vA, vD; void main(){ float a = uVis * vA * vA * .2 * (1. - smoothstep(uFogF * .45, uFogF * 1.1, vD)); gl_FragColor = vec4(.86, .9, 1., a); }`;
-function wdBeams(list) {
-  if (!list.length) return;
-  const pos = [], bp = [], seg = 9, L = 2400;
-  for (const b of list) for (let s = 0; s < seg; s++) {
-    const a0 = s / seg * TAU, a1 = (s + 1) / seg * TAU, q = (a, rad, y) => [Math.cos(a) * rad, y, Math.sin(a) * rad];
-    for (const v of [q(a0, 1.4, 0), q(a0, 70, L), q(a1, 1.4, 0), q(a1, 1.4, 0), q(a0, 70, L), q(a1, 70, L)]) { pos.push(...v); bp.push(b.x, b.y, b.z, b.ph); }
+/* storm towers: a few cumulonimbus columns with an anvil, only shown in a thunderstorm (cover 1), lightning strikes near them */
+function wdStormCells(r, n) {
+  const out = [], S = WD.S, L = WD_LOOK[WD.id]; WD.cells = [];
+  for (let i = 0; i < n; i++) {
+    const a = r() * TAU, d = r.r(.6, 1.5) * S, cx = Math.cos(a) * d, cz = Math.sin(a) * d, base = L.cb[0], top = base + r.r(2600, 3600);
+    WD.cells.push({ x: cx, z: cz, y: base });
+    for (let y = base; y < top; y += 210) { const k = (y - base) / (top - base), w = 380 + 260 * Math.sin(k * 2.6); for (let j = 0; j < 4; j++) out.push({ x: cx + r.r(-w, w) * .6, y: y + r.r(-40, 40), z: cz + r.r(-w, w) * .6, s: r.r(320, 520), a: .9, rot: r(), r: .93, c: [.62 + k * .35, .64 + k * .34, .7 + k * .3] }); }
+    for (let j = 0; j < 16; j++) out.push({ x: cx + r.r(-1300, 1300) + 500, y: top + r.r(-80, 60), z: cz + r.r(-800, 800), s: r.r(420, 640), a: .8, rot: r(), r: .93, c: [1, 1, 1] });
   }
-  const g = wdOwn(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('bp', new THREE.Float32BufferAttribute(bp, 4));
-  const U = WD.U; U.uBeam = U.uBeam || { value: 0 };
-  const m = new THREE.Mesh(g, wdOwn(new THREE.ShaderMaterial({ uniforms: { uT: U.uT, uVis: U.uBeam, uFogF: U.uFogF }, vertexShader: WD_BEAM_V, fragmentShader: WD_BEAM_F, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false })));
-  m.frustumCulled = false; m.renderOrder = 4; WD.root.add(m); WD.beams = m;
-  for (const b of list) wdLight(b.x, b.y + 1, b.z, '#e8f0ff', 9, 0);
-}
-/* distant flak bursts around the camera (30-fx draws them when it has fxFlak) */
-function wdFlakStep(dt, cam) {
-  if (typeof fxFlak !== 'function' || !WD.flakK) return;
-  const q = WD.flakQ || (WD.flakQ = []);
-  for (let i = q.length - 1; i >= 0; i--) if (G.t >= q[i].t) { try { fxFlak(q[i].p, q[i].s); } catch (e) { WD.flakK = 0; } q.splice(i, 1); }
-  WD.flakT = (WD.flakT ?? 3) - dt; if (WD.flakT > 0) return;
-  WD.flakT = rr(3, 7) / WD.flakK;
-  const a = R() * TAU, d = rr(1000, 2600), x = cam.x + Math.cos(a) * d, z = cam.z + Math.sin(a) * d, y = Math.max(groundY(x, z) + 380, cam.y + rr(-120, 520));
-  for (let i = 0, n = ri(3, 6); i < n; i++) q.push({ t: G.t + i * rr(.12, .45), p: new THREE.Vector3(x + rr(-140, 140), y + rr(-60, 110), z + rr(-140, 140)), s: rr(8, 14) });
-}
-
-/* ---------- buildings and props (all destructible unless noted) ---------- */
-// a house: masonry walls with sash windows, a gable roof with the ridge along the long side; o.shell = bombed-out (no roof, scorched), o.flat = flat roof
-function wdHouse(x, z, y, w, d, h, yaw, wc, rc, o = {}) {
-  if (d > w) { yaw += PI / 2; const t = w; w = d; d = t; }
-  const sh = !!o.shell, rh = o.flat || sh ? 0 : d * .5 * (o.pitch || 1), dd = wdDest('bld', x, y, z, h + rh * .6, Math.max(w, d) / 2, o.hp || 50 + w * d * .05 + h * 2, { col: wdHex(wc) });
-  wdKit(o.plain ? 'box' : 'win', wdLoc(x, y - 4, z, yaw, 0, 0, 0, w, h + 4, d), wc, dd);
-  if (o.plain) wdKit('box', wdLoc(x, y - .5, z, yaw, w * .2, 0, -d / 2 - .05, 1.4, 2.6, .3), '#2a2220', dd);
-  if (rh) wdKit('roof', wdLoc(x, y + h, z, yaw, 0, 0, 0, d * 1.1, rh, w * 1.04, PI / 2), rc, dd);
-  else if (!sh) wdKit('box', wdLoc(x, y + h, z, yaw, 0, 0, 0, w + .6, .7, d + .6), rc, dd);
-  if (sh) { wdKit('box', wdLoc(x, y + h - .2, z, yaw, w * .3, 0, 0, w * .35, 2.2, d * .9, .1, 0, .25), wc, dd); }
-  if (rh && o.chim && w > 8) wdKit('box', wdLoc(x, y + h, z, yaw, w * .32, 0, d * .14, 1.1, rh * .85 + 1.6, 1.2), '#6b4d40', dd);
-  wdBox(x, y + (h + rh * .5) / 2 - 1, z, w / 2, (h + rh * .5) / 2 + 1, d / 2, yaw, dd);
-  return dd;
-}
-// a church: nave with roof, apse, transept, and a west tower with a spire (the tower is its own destructible)
-function wdChurch(x, z, y, yaw, s, wc, rc, spc) {
-  const L = 32 * s, W = 13 * s, H = 12 * s, d = wdDest('bld', x, y, z, H + W * .6, L / 2, 420 * s, { col: wdHex(wc) });
-  wdKit('win', wdLoc(x, y - 3, z, yaw, 0, 0, 0, L, H + 3, W), wc, d); wdKit('roof', wdLoc(x, y + H, z, yaw, 0, 0, 0, W * 1.1, W * .72, L * 1.02, PI / 2), rc, d);
-  wdKit('cyl', wdLoc(x, y - 3, z, yaw, L / 2, 0, 0, W * .46, H * .85 + 3, W * .46), wc, d); wdKit('cone', wdLoc(x, y + H * .85, z, yaw, L / 2, 0, 0, W * .5, W * .42, W * .5), rc, d);
-  wdKit('win', wdLoc(x, y - 3, z, yaw, L * .16, 0, 0, W * .9, H * .95 + 3, W * 2.1), wc, d); wdKit('roof', wdLoc(x, y + H * .95, z, yaw, L * .16, 0, 0, W * .96, W * .66, W * 2.16), rc, d);
-  wdBox(x, y + H * .6, z, L / 2 + W * .3, H * .6 + W * .25, W / 2, yaw, d); { const [ax, az] = wdLocP(x, z, yaw, L * .16, 0); wdBox(ax, y + H * .6, az, W * .45, H * .6, W * 1.05, yaw, d); }
-  const [tx, tz] = wdLocP(x, z, yaw, -L / 2 - 4 * s, 0), TH = 27 * s, SH = 25 * s, t = wdDest('tower', tx, y, tz, TH + SH, 5 * s, 300 * s, { anim: 'topple', col: wdHex(wc) });
-  wdKit('box', wdLoc(tx, y - 3, tz, yaw, 0, 0, 0, 8.5 * s, TH + 3, 8.5 * s), wc, t); wdKit('box', wdLoc(tx, y + TH * .72, tz, yaw, 0, 0, 0, 8.7 * s, 2.2 * s, 8.7 * s), '#2a2826', t);
-  wdKit('box', wdLoc(tx, y + TH, tz, yaw, 0, 0, 0, 9.4 * s, 1.1 * s, 9.4 * s), wc, t); wdKit('cone', wdM(tx, y + TH + 1.1 * s, tz, 5.6 * s, SH, 5.6 * s, yaw + PI / 4), spc || rc, t);
-  wdBox(tx, y + TH / 2, tz, 4.4 * s, TH / 2, 4.4 * s, yaw, t); wdCyl(tx, tz, y + TH, y + TH + SH, 5.2 * s, .6, t);
-  return { d, t, x: tx, z: tz, top: y + TH + SH };
-}
-// a hangar: walls with a dark door and an arched (half-cylinder) roof
-function wdHangar(x, z, y, yaw, w, d, h, col, rc) {
-  const ah = w * .3, dd = wdDest('bld', x, y, z, h + ah, Math.max(w, d) / 2, 160 + w * d * .04, { col: wdHex(col) });
-  wdKit('box', wdLoc(x, y - 2, z, yaw, 0, 0, 0, w, h + 2, d), col, dd);
-  wdKit('cyl', wdLoc(x, y + h, z, yaw, 0, 0, -d / 2, w / 2, d, ah, 0, PI / 2), rc || col, dd);
-  wdKit('box', wdLoc(x, y - 1, z, yaw, 0, 0, -d / 2 - .1, w * .78, h * .92 + 1, .4), '#1d1e1f', dd);
-  wdBox(x, y + (h + ah * .6) / 2, z, w / 2, (h + ah * .6) / 2, d / 2, yaw, dd);
-  return dd;
-}
-// a Quonset hut: a half-cylinder on the ground
-function wdQuonset(x, z, y, yaw, R0, L, col) {
-  const dd = wdDest('bld', x, y, z, R0, Math.max(R0, L / 2), 60 + L * 2, { col: wdHex(col) });
-  wdKit('cyl', wdLoc(x, y - .3, z, yaw, 0, 0, -L / 2, R0, L, R0 * .95, 0, PI / 2), col, dd);
-  wdKit('box', wdLoc(x, y - .3, z, yaw, 0, 0, -L / 2 - .05, R0 * .55, R0 * .7, .3), '#2a2b2c', dd);
-  wdBox(x, y + R0 * .4, z, R0 * .9, R0 * .45, L / 2, yaw, dd); return dd;
-}
-// a fuel or oil tank with a low conical roof (explodes)
-function wdTank(x, z, y, rad, h, col) {
-  const d = wdDest('tank', x, y, z, h + rad * .25, rad, 70 + rad * 4, { anim: 'tank', boom: true, col: 0x8a8678 });
-  wdKit('cyl', wdM(x, y - 2, z, rad, h + 2, rad), col, d); wdKit('cone', wdM(x, y + h, z, rad * 1.02, rad * .28, rad * 1.02), col, d);
-  wdCyl(x, z, y - 2, y + h + rad * .25, rad, rad, d); return d;
-}
-// a water tower: four legs, a tank and a cone roof
-function wdWTower(x, z, y, h, col, rc) {
-  const d = wdDest('tower', x, y, z, h + 11, 6, 150, { anim: 'topple', col: wdHex(col) });
-  for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) wdKit('box', wdM(x + a * 3.6, y - 1, z + b * 3.6, .7, h + 1, .7, 0, b * .05, -a * .05), '#3f3c38', d);
-  wdKit('box', wdM(x, y + h * .45, z, 7.6, .4, .4), '#3f3c38', d); wdKit('box', wdM(x, y + h * .45, z, .4, .4, 7.6), '#3f3c38', d);
-  wdKit('cyl', wdM(x, y + h, z, 5.6, 7, 5.6), col, d); wdKit('cone', wdM(x, y + h + 7, z, 6, 3.4, 6), rc || col, d);
-  wdCyl(x, z, y, y + h + 10, 6, 6, d); return d;
-}
-// a brick factory chimney
-function wdChimney(x, z, y, r0, h, col) {
-  const d = wdDest('tower', x, y, z, h, r0, 120 + h * 2, { anim: 'topple', col: wdHex(col) });
-  wdKit('cyl', wdM(x, y - 2, z, r0 * 1.25, 8, r0 * 1.25), col, d); wdKit('cyl', wdM(x, y, z, r0, h, r0), col, d); wdKit('cyl', wdM(x, y + h - 3, z, r0 * 1.14, 3, r0 * 1.14), '#2b2420', d);
-  wdCyl(x, z, y, y + h, r0 + .6, r0 + .6, d); return d;
-}
-// a tall lattice mast (radio or early-warning radar): four leaning legs, braces, cross-arms at the top
-function wdLattice(x, z, y, h, col, o = {}) {
-  const d = wdDest('tower', x, y, z, h, 6, o.hp || 200, { anim: 'topple', col: wdHex(col) }), b = o.base || 9, lean = Math.atan2(b * .4, h);
-  for (const [a, c] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) wdKit('box', wdM(x + a * b / 2, y - 1, z + c * b / 2, .55, h + 1, .55, 0, -c * lean, a * lean), col, d);
-  for (let yy = 12; yy < h - 4; yy += 13) { const bw = b / 2 * (1 - yy / h * .8); for (const s of [-1, 1]) { wdKit('box', wdM(x, y + yy, z + s * bw, bw * 2, .35, .35), col, d); wdKit('box', wdM(x + s * bw, y + yy, z, .35, .35, bw * 2), col, d); } }
-  if (o.arms) for (let k = 0; k < 3; k++) wdKit('box', wdM(x, y + h * (.55 + k * .18), z, o.arms, .5, 1.2), col, d);
-  wdLight(x, y + h + 1, z, '#ff3a2a', 8, .45, d);
-  wdCyl(x, z, y, y + h, b * .55, b * .15, d); return d;
-}
-// a tower windmill with four sails turning into the wind
-function wdWindmill(x, z, y, yaw, col) {
-  const d = wdDest('tower', x, y, z, 30, 6, 160, { anim: 'topple', col: wdHex(col || '#d8d2c4') });
-  wdKit('cyl', wdM(x, y - 2, z, 4.6, 17, 4.6), col || '#d8d2c4', d); wdKit('cone', wdM(x, y + 15, z, 5, 6, 5), '#4a3a30', d);
-  wdKit('box', wdLoc(x, y + 1.5, z, yaw, 0, 0, -4.4, 1.6, 2.6, .4), '#2b2622', d);
-  const hub = wdLoc(x, y + 16.5, z, yaw, 0, 0, -5.4, 1, 1, 1);
-  for (let b = 0; b < 4; b++) { const bi = wdKit('box', hub.clone(), '#e2dccd', d); wdSpin('box', bi, hub, wdM(0, 0, 0, 2.6, 13, .25, 0, 0, b * PI / 2), V1.set(0, 0, 1), .55 + R() * .2, d); }
-  wdCyl(x, z, y, y + 21, 5, 5, d); return d;
-}
-// a barrage balloon on its cable (shot down, it falls with the cable)
-function wdBalloon(x, z, gy, alt, col) {
-  const y = gy + alt, yaw = Math.atan2(-WD.wdx, -WD.wdz), d = wdDest('prop', x, y - 6, z, 14, 10, 45, { anim: 'fall', fall: alt - 6, col: 0xa8ac9e, rub: false });
-  wdKit('sph', wdLoc(x, y, z, yaw, 0, 0, 0, 5.6, 5.6, 13), col || '#a9ad9f', d);
-  for (const a of [0, 2.1, -2.1]) wdKit('sph', wdLoc(x, y, z, yaw, Math.sin(a) * 4.2, Math.cos(a) * 4.2, 10, 1, 2.6, 4.5, 0, 0, -a), col || '#a9ad9f', d);
-  wdKit('cyl', wdM(x, gy, z, .2, alt - 4, .2), '#2c2c2c', d);
-  wdKit('box', wdM(x, gy - .5, z, 2.6, 2.4, 5), '#4c5240', d);
-  wdSph(x, y, z, 10, d); return d;
-}
-// a concrete bunker with a firing slit (and an optional gun barrel)
-function wdBunker(x, z, y, yaw, w, dp, h, col, gun) {
-  const dd = wdDest('bld', x, y, z, h, Math.max(w, dp) / 2, 140 + w * dp, { col: wdHex(col) });
-  wdKit('box', wdLoc(x, y - 3, z, yaw, 0, 0, 0, w, h + 3, dp), col, dd); wdKit('box', wdLoc(x, y + h, z, yaw, 0, 0, -dp * .05, w * 1.12, .9, dp * 1.15), col, dd);
-  wdKit('box', wdLoc(x, y + h * .42, z, yaw, 0, 0, -dp / 2 - .05, w * .62, h * .2, .3), '#0e0f10', dd);
-  if (gun) wdKit('cyl', wdLoc(x, y + h * .5, z, yaw, 0, 0, -dp / 2 + 1, gun * .05, gun, gun * .05, 0, -PI / 2), '#33352f', dd);
-  wdBox(x, y + h / 2, z, w / 2, h / 2 + .5, dp / 2, yaw, dd); return dd;
-}
-// a round concrete pillbox
-function wdPillbox(x, z, y, col) {
-  const d = wdDest('bld', x, y, z, 3, 4, 90, { col: wdHex(col) });
-  wdKit('cyl', wdM(x, y - 2, z, 4, 4.6, 4), col, d); wdKit('cyl', wdM(x, y + 1.2, z, 4.06, .45, 4.06), '#121314', d); wdKit('cyl', wdM(x, y + 2.6, z, 4.5, .6, 4.5), col, d);
-  wdCyl(x, z, y - 2, y + 3.2, 4.4, 4.4, d); return d;
-}
-// a burned-out vehicle hulk: 'tank' or 'truck'
-function wdHulk(x, z, y, yaw, kind, r) {
-  const c = r.pick(['#2c2824', '#3a322a', '#463b30']), d = wdDest('prop', x, y, z, 3, 4, 50, { anim: 'prop', col: 0x2c2824 });
-  if (kind === 'tank') { wdKit('box', wdLoc(x, y - .4, z, yaw, 0, 0, 0, 3.5, 2.1, 6.6), c, d); wdKit('box', wdLoc(x, y + 1.7, z, yaw, 0, 0, .4, 2.3, 1.1, 2.9, r.r(-.6, .6)), c, d); wdKit('cyl', wdLoc(x, y + 2.2, z, yaw, 0, 0, -.8, .13, 4.2, .13, r.r(-.6, .6), -PI / 2 + .1), c, d); }
-  else { wdKit('box', wdLoc(x, y - .3, z, yaw, 0, 0, -2.6, 2.3, 2.6, 2), c, d); wdKit('box', wdLoc(x, y - .1, z, yaw, 0, 0, 1.2, 2.4, 1.3, 5, 0, .05, .15), c, d); }
-  wdBox(x, y + 1, z, 2, 1.5, 3.4, yaw, d); return d;
-}
-// a parked, unmarked piston aircraft (fuselage, wing, tailplane, fin)
-function wdPlane(x, z, y, yaw, col, d) {
-  wdKit('cyl', wdLoc(x, y + 1.6, z, yaw, 0, 0, -4.6, .62, 9.6, .62, 0, PI / 2), col, d); wdKit('cone', wdLoc(x, y + 1.6, z, yaw, 0, 0, 5, .62, 2.6, .62, 0, PI / 2), col, d);
-  wdKit('box', wdLoc(x, y + 1.25, z, yaw, 0, 0, -1.6, 12, .22, 2.2), col, d); wdKit('box', wdLoc(x, y + 1.7, z, yaw, 0, 0, 6.6, 4.2, .15, 1.2), col, d); wdKit('box', wdLoc(x, y + 1.7, z, yaw, 0, 0, 6.8, .15, 1.9, 1.3), col, d);
+  return out;
 }
 /* ---------- static (merged, not destructible) props ---------- */
 function wdSB(b, k, m, col) { b.add(wdKitGeo()[k], m, typeof col === 'string' ? wdC(col) : col); }
 function wdPier(b, x, z, y, yaw, len, w) {
-  wdSB(b, 'box', wdLoc(x, y, z, yaw, 0, 0, -len / 2, w, .7, len), '#6d5a45');
-  for (let s = 0; s <= len; s += 7) for (const sx of [-1, 1]) wdSB(b, 'cyl', wdLoc(x, y - 9, z, yaw, sx * (w / 2 - .4), 0, -s, .35, 9.4, .35), '#4b3e31');
+  wdSB(b, 'box', wdLoc(x, y, z, yaw, 0, 0, -len / 2, w, .7, len), '#7b6a55');
+  for (let s = 0; s <= len; s += 8) for (const sx of [-1, 1]) wdSB(b, 'cyl', wdLoc(x, y - 9, z, yaw, sx * (w / 2 - .4), 0, -s, .35, 9.4, .35), '#4b3e31');
 }
-// sandbag / earth revetment: a U of low walls open toward local -z
-function wdRevet(b, x, z, y, yaw, w, d, col) {
-  wdSB(b, 'box', wdLoc(x, y - 1, z, yaw, 0, 0, d / 2, w, 3.4, 3), col); for (const s of [-1, 1]) wdSB(b, 'box', wdLoc(x, y - 1, z, yaw, s * w / 2, 0, 0, 3, 3.2, d), col);
-}
-// a ship hull from an outline (bow toward local -z): boot-topping, two-tone grey, deck; returns the local placer
+// a ship hull from an outline (bow toward local -z); returns the local placer
 function wdHull(b, x, z, yaw, L, B, fb, draft, o = {}) {
   const h = L / 2, ol = o.sharp ? [[0, -h], [B * .2, -h * .82], [B * .44, -h * .5], [B * .5, -h * .1], [B * .5, h * .55], [B * .4, h * .86], [B * .22, h]] : [[0, -h], [B * .3, -h * .8], [B * .48, -h * .45], [B * .5, h * .5], [B * .44, h * .85], [B * .3, h]];
   const pts = ol.concat(ol.slice(1).reverse().map(p => [-p[0], p[1]])).map(p => new THREE.Vector2(p[0], p[1]));
-  const sh = new THREE.Shape(pts), dep = fb + draft, hull = new THREE.ExtrudeGeometry(sh, { depth: dep, bevelEnabled: false }).rotateX(-PI / 2).translate(0, -draft, 0);
-  const base = wdM(x, 0, z, 1, 1, 1, yaw), lo = wdC(o.lo || '#3e4954'), hi = wdC(o.hi || '#7b858c'), bt = wdC('#1d1f21'), red = wdC('#5b2a24');
-  b.add(hull, base, hi, (wx, wy) => { const c = wy < .3 ? red : wy < 1.4 ? bt : wy < fb * .55 ? lo : hi; return [c.r, c.g, c.b]; });
-  if (o.deck !== false) b.add(new THREE.ShapeGeometry(sh).rotateX(-PI / 2).translate(0, fb + .05, 0), base, wdC(o.dc || '#55595b'));
-  wdBox(x, (fb - draft) / 2, z, B / 2, (fb + draft) / 2, h, yaw);
-  return (lx, ly, lz, sx, sy, sz, ry, rx, rz) => wdLoc(x, 0, z, yaw, lx, ly, lz, sx, sy, sz, ry, rx, rz);
+  const sh = new THREE.Shape(pts), y0 = o.y || 0, base = wdM(x, y0, z, 1, 1, 1, yaw), lo = wdC(o.lo || '#24303a'), hi = wdC(o.hi || o.lo || '#24303a'), bt = wdC(o.bt || '#7a2a22'), stripe = o.st ? wdC(o.st) : null;
+  /* hull bands as separate extrusions so the colours stay crisp: antifouling below the waterline, hull, an optional stripe */
+  const band = (a0, a1, c) => { if (a1 - a0 > .05) b.add(new THREE.ExtrudeGeometry(sh, { depth: a1 - a0, bevelEnabled: false }).rotateX(-PI / 2).translate(0, a0, 0), base, c); };
+  band(-draft, .4, bt); if (stripe) { band(.4, fb * .55, lo); band(fb * .55, fb * .7, stripe); band(fb * .7, fb, hi); } else { band(.4, fb * .5, lo); band(fb * .5, fb, hi); }
+  if (o.deck !== false) b.add(new THREE.ShapeGeometry(sh).rotateX(-PI / 2).translate(0, fb + .05, 0), base, wdC(o.dc || '#6a6e70'));
+  if (o.col !== false) wdBox(x, y0 + (fb - draft) / 2, z, B / 2, (fb + draft) / 2, h, yaw);
+  return (lx, ly, lz, sx, sy, sz, ry, rx, rz) => wdLoc(x, y0, z, yaw, lx, ly, lz, sx, sy, sz, ry, rx, rz);
 }
-// a gun turret with barrels (part of destructible d)
-function wdTurret(L, d, lx, y, lz, s, nb, col, back) {
-  const f = back ? -1 : 1; wdKit('box', L(lx, y, lz, 7 * s, 3 * s, 9 * s), col, d); wdKit('cyl', L(lx, y - 1, lz, 4.2 * s, 1.2 * s, 4.2 * s), col, d);
-  for (let i = 0; i < nb; i++) wdKit('cyl', L(lx + (i - (nb - 1) / 2) * 1.8 * s, y + 1.5 * s, lz - f * 3 * s, .32 * s, 11 * s, .32 * s, 0, -f * PI / 2 + f * .05), '#4a5056', d);
+function wdStern(x, z, yaw, back) { const [sx, sz] = wdLocP(x, z, yaw, 0, back); return { x: sx, z: sz, yaw }; }
+/* modern ships (bow toward local -z): 'container' 'cruise' 'ferry' 'tanker' 'fishing' 'yacht' 'sail' 'tug' 'cargo'; o.moored = no wake.
+   Superstructures are instanced kit parts (lit windows at night); returns a wake record or null */
+function wdShip(sb, x, z, yaw, kind, r, o = {}) {
+  const lt = (lx, ly, lz, c, s, b) => { const [px, pz] = wdLocP(x, z, yaw, lx, lz); wdLight(px, (o.y || 0) + ly, pz, c || '#fff1d0', s || 4, b || 0); };
+  if (kind === 'container') {
+    const L = 230, Lp = wdHull(sb, x, z, yaw, L, 32, 13, 11, { lo: '#1f3a5a', hi: '#1f3a5a', bt: '#8a2c22', dc: '#4a4e50', y: o.y });
+    const cc = ['#b3392c', '#2f6e9e', '#c9a13a', '#3f7d4a', '#d8d6d0', '#6b4a8a', '#e07a2a', '#4a5a66'];
+    for (let bay = -86; bay <= 72; bay += 14) { const hgt = r.i(2, 6); for (let row = -5; row <= 5; row++) for (let t = 0; t < hgt; t++) wdSB(sb, 'box', Lp(row * 2.6, 13 + t * 2.6, bay, 2.5, 2.5, 12.6), r.pick(cc)); }
+    wdKit('win', Lp(0, 13, 90, 26, 16, 12), '#e8e6df'); wdKit('win', Lp(0, 29, 90, 18, 8, 10), '#e8e6df'); wdKit('box', Lp(0, 37, 90, 34, 1, 8), '#e8e6df'); wdKit('box', Lp(0, 29, 100, 5, 14, 6), '#3a3f44');
+    lt(0, 46, 90, '#ffffff', 5); lt(0, 15, -112, '#ffffff', 4); lt(15, 38, 90, '#30ff60', 3); lt(-15, 38, 90, '#ff3030', 3);
+    return o.moored ? null : wdStern(x, z, yaw, L / 2);
+  }
+  if (kind === 'cruise') {
+    const L = 260, Lp = wdHull(sb, x, z, yaw, L, 34, 14, 8, { lo: '#f2f2ee', hi: '#f2f2ee', bt: '#2a3a6a', st: '#2a4a8a', dc: '#c9c3b5', sharp: 1, y: o.y });
+    for (let k = 0; k < 6; k++) wdKit('win', Lp(0, 14 + k * 3.4, 6 + k * 2, 32 - k * 1.2, 3.4, 190 - k * 14), '#f4f4f0');
+    wdKit('box', Lp(0, 34.4, -20, 24, 1.2, 60), '#5b7f9a'); wdKit('box', Lp(0, 34.4, 30, 20, 4, 30), '#f4f4f0');
+    wdKit('cyl', Lp(0, 34, 70, 5, 14, 7), '#f4f4f0'); wdKit('cyl', Lp(0, 47, 70, 5.2, 3, 7.2), '#1d2a52');
+    for (let i = -110; i < 110; i += 18) { lt(17, 20, i, '#fff0c8', 5); lt(-17, 20, i, '#fff0c8', 5); }
+    lt(0, 52, 70, '#ff3030', 4, .2);
+    return o.moored ? null : wdStern(x, z, yaw, L / 2);
+  }
+  if (kind === 'ferry') {
+    const L = 120, Lp = wdHull(sb, x, z, yaw, L, 22, 9, 5, { lo: '#f0f0ec', hi: '#f0f0ec', bt: '#2b2b2b', st: o.st || '#b8302a', y: o.y });
+    wdKit('win', Lp(0, 9, 4, 20, 5, 86), '#f2f2ee'); wdKit('win', Lp(0, 14, 8, 16, 4, 60), '#f2f2ee'); wdKit('box', Lp(0, 18, -14, 12, 3, 8), '#f2f2ee'); wdKit('box', Lp(0, 18, 28, 4, 8, 6), o.st || '#b8302a');
+    for (let i = -36; i < 40; i += 14) { lt(11, 12, i, '#fff0c8', 4); lt(-11, 12, i, '#fff0c8', 4); }
+    return o.moored ? null : wdStern(x, z, yaw, L / 2);
+  }
+  if (kind === 'tanker' || kind === 'cargo') {
+    const L = kind === 'tanker' ? 200 : 140, hc = kind === 'tanker' ? '#6a2620' : r.pick(['#28445a', '#3d4a3a', '#5a3a2a']), Lp = wdHull(sb, x, z, yaw, L, kind === 'tanker' ? 32 : 22, 11, 9, { lo: '#1b1d1f', hi: hc, bt: '#7a2a22', dc: kind === 'tanker' ? '#7a3a2a' : '#4a4e50', y: o.y });
+    wdKit('win', Lp(0, 11, L / 2 - 16, kind === 'tanker' ? 24 : 18, 12, 14), '#e8e6df'); wdKit('box', Lp(0, 23, L / 2 - 14, 6, 8, 5), '#2c2f32');
+    if (kind === 'tanker') for (let i = -70; i < 60; i += 20) wdSB(sb, 'cyl', Lp(0, 11, i, .8, 1.6, .8), '#c9c3b0'); else for (let i = -50; i < 40; i += 22) wdSB(sb, 'box', Lp(0, 11, i, 16, 1.4, 16), '#3d3934');
+    lt(0, 32, L / 2 - 14, '#ffffff', 5);
+    return o.moored ? null : wdStern(x, z, yaw, L / 2);
+  }
+  if (kind === 'fishing' || kind === 'tug') {
+    const L = kind === 'tug' ? 30 : r.r(18, 28), hc = o.hc || r.pick(['#b8302a', '#2f5a8a', '#2f6a4a', '#d8d4c8']), Lp = wdHull(sb, x, z, yaw, L, L * .3, 2.6, 2, { lo: hc, hi: hc, bt: '#2a2a2a', dc: '#8a7a62', y: o.y });
+    wdKit('box', Lp(0, 2.6, -L * .15, L * .22, 3, L * .2), '#f0eee6'); wdKit('box', Lp(0, 5.6, -L * .15, L * .24, .4, L * .22), hc);
+    if (kind === 'fishing') { wdSB(sb, 'cyl', Lp(0, 2.6, L * .1, .18, 9, .18), '#4a4a48'); wdSB(sb, 'cyl', Lp(0, 6, L * .1, .1, 7, .1, 0, 0, 1.1), '#4a4a48'); } else wdKit('cyl', Lp(0, 5.6, 0, .9, 3, .9), '#2a2a2a');
+    lt(0, 9, -L * .15, '#fff3d0', 3);
+    return o.moored ? null : wdStern(x, z, yaw, L / 2);
+  }
+  // yacht / sailing boat
+  const L = kind === 'sail' ? r.r(11, 16) : r.r(18, 34), Lp = wdHull(sb, x, z, yaw, L, L * .28, 1.8, 1.2, { lo: '#f4f4f2', hi: '#f4f4f2', bt: '#1d2a3a', st: '#1d2a3a', dc: '#b59a72', sharp: 1, y: o.y, col: L > 15 });
+  if (kind === 'sail') { wdSB(sb, 'cyl', Lp(0, 1.8, -L * .08, .12, L * 1.2, .12), '#d8d8d4'); wdSB(sb, 'roof', Lp(0, 2.6, L * .1, L * .45, L * 1.05, .08, PI / 2), '#f6f4ee'); }
+  else { wdKit('win', Lp(0, 1.8, L * .05, L * .2, 2.2, L * .45), '#f4f4f2'); wdKit('box', Lp(0, 4, L * .08, L * .18, 1.6, L * .3), '#f4f4f2'); }
+  return o.moored ? null : wdStern(x, z, yaw, L / 2);
 }
-function wdStern(x, z, yaw, back) { const [sx, sz] = wdLocP(x, z, yaw, 0, back); return { x: sx, z: sz, yaw, cx: x, cz: z }; }
-/* ships: 'carrier', 'battleship', 'destroyer', 'cargo', 'lcraft' (beached landing craft); bow toward local -z */
-function wdShip(sb, db, x, z, yaw, kind, r) {
-  const grey = '#7d878e', dk = '#5d666d';
-  if (kind === 'carrier') {
-    const L = wdHull(sb, x, z, yaw, 250, 28, 14, 8, { deck: false }), FD = 21;
-    wdSB(sb, 'box', L(0, 14, 6, 27, FD - 14, 196), '#6f7980');
-    const dg = new THREE.PlaneGeometry(34, 262).rotateX(-PI / 2).translate(0, FD + .2, 0); db.add(dg, wdM(x, 0, z, 1, 1, 1, yaw), new THREE.Color(1, 1, 1));
-    wdBox(x, (FD - 8) / 2, z, 17, (FD + 8) / 2, 131, yaw);
-    const [ix, iz] = wdLocP(x, z, yaw, 15, -10), d = wdDest('bld', ix, FD, iz, 34, 18, 520, { anim: 'ship', col: wdHex(grey) });
-    wdKit('box', L(15, FD, -10, 7, 12, 34), grey, d); wdKit('box', L(15, FD + 12, -14, 6, 6, 20), grey, d); wdKit('box', L(15, FD + 18, -16, 5, 3, 10), dk, d);
-    wdKit('box', L(15, FD + 12, 2, 6, 10, 9, 0, -.08), '#555d63', d); wdKit('box', L(15, FD + 22, 3.5, 6.4, 1, 9.4), '#2a2c2e', d);
-    wdKit('cyl', L(15, FD + 21, -16, .6, 14, .6), '#6a7278', d); const ri = wdKit('box', L(15, FD + 33, -16, 1, 1, 1), '#9aa0a4', d); wdSpin('box', ri, L(15, FD + 33, -16, 1, 1, 1), wdM(0, 0, 0, 7, 2.4, .5), V1.set(0, 1, 0), 1.3, d);
-    wdBox(ix, FD + 12, iz, 4.5, 12, 17, yaw, d);
-    const pd = wdDest('prop', x, FD, z, 3, 60, 260, { anim: 'prop', col: 0x6c7a80 }), pc = r.pick(['#5e6e78', '#6b7550', '#55606a']);
-    for (let i = 0; i < 9; i++) wdPlane(...wdLocP(x, z, yaw, (i % 3 - 1) * 9.5, 70 + Math.floor(i / 3) * 16), FD + .2, yaw, pc, pd);
-    { const [lx, lz] = wdLocP(x, z, yaw, 15, -16); wdLight(lx, FD + 35, lz, '#ff3030', 7, .3, d); }
-    return wdStern(x, z, yaw, 128);
-  }
-  if (kind === 'battleship') {
-    const L = wdHull(sb, x, z, yaw, 230, 32, 10, 9, { sharp: 1, dc: '#7a6a52' }), [sx, sz] = wdLocP(x, z, yaw, 0, -6), d = wdDest('bld', sx, 10, sz, 46, 30, 700, { anim: 'ship', col: wdHex(grey) });
-    wdKit('box', L(0, 10, -8, 18, 7, 48), grey, d); wdKit('box', L(0, 17, -16, 12, 7, 20), grey, d); wdKit('box', L(0, 24, -20, 8, 9, 10), grey, d); wdKit('box', L(0, 33, -21, 6, 3, 6), dk, d);
-    wdKit('cyl', L(0, 36, -21, .7, 16, .7), dk, d); wdKit('box', L(0, 44, -21, 10, .5, .5), dk, d);
-    for (const lz of [2, 18]) wdKit('cyl', L(0, 17, lz, 3.4, 13, 3.4), '#6a7379', d);
-    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) wdKit('box', L(s * 11.5, 10, -24 + i * 13, 3.2, 2.4, 3.6), dk, d);
-    wdBox(sx, 26, sz, 9, 16, 26, yaw, d);
-    for (const [lz, y, back] of [[-70, 10, 0], [-50, 13, 0], [54, 13, 1], [74, 10, 1]]) { const [tx, tz] = wdLocP(x, z, yaw, 0, lz), t = wdDest('prop', tx, y, tz, 5, 7, 160, { anim: 'prop', col: wdHex(grey) }); wdTurret(L, t, 0, y, lz, 1.25, 3, grey, back); wdBox(tx, y + 2, tz, 6, 2.5, 6, yaw, t); }
-    return wdStern(x, z, yaw, 112);
-  }
-  if (kind === 'destroyer') {
-    const L = wdHull(sb, x, z, yaw, 108, 11, 5, 3.5, { sharp: 1 }), [sx, sz] = wdLocP(x, z, yaw, 0, -6), d = wdDest('bld', sx, 5, sz, 16, 10, 220, { anim: 'ship', col: wdHex(grey) });
-    wdKit('box', L(0, 5, -16, 7, 6, 12), grey, d); wdKit('box', L(0, 11, -18, 5, 3, 6), dk, d); wdKit('cyl', L(0, 11, -12, .4, 13, .4), dk, d);
-    for (const lz of [-4, 8]) wdKit('cyl', L(0, 5, lz, 1.7, 8, 1.9), '#687076', d);
-    wdKit('box', L(0, 5, 20, 3, 1.6, 9), dk, d);
-    wdBox(sx, 9, sz, 4, 5, 22, yaw, d);
-    for (const [lz, back] of [[-36, 0], [-28, 0], [32, 1], [42, 1]]) wdTurret(L, d, 0, 5, lz, .55, 1, grey, back);
-    return wdStern(x, z, yaw, 53);
-  }
-  if (kind === 'cargo') {
-    const hc = r.pick(['#6f6a62', '#5d6166', '#73685a']), L = wdHull(sb, x, z, yaw, 134, 17, 8, 6, { lo: '#3a3734', hi: hc, dc: '#5e5245' }), d = wdDest('bld', x, 8, z, 14, 20, 300, { anim: 'ship', col: wdHex(hc) });
-    wdKit('box', L(0, 8, 4, 14, 6, 18), '#d8d2c2', d); wdKit('box', L(0, 14, 0, 10, 3.5, 8), '#d8d2c2', d); wdKit('cyl', L(0, 14, 9, 2, 8, 2), '#2b2b2b', d);
-    wdKit('box', L(0, 8, -60, 14, 3, 12), hc, d); wdKit('box', L(0, 8, 58, 14, 4, 16), hc, d);
-    for (const lz of [-40, -24, 26, 42]) { wdKit('box', L(0, 8, lz, 9, 1.2, 10), '#3d3934', d); }
-    for (const lz of [-32, 34]) { wdKit('cyl', L(0, 8, lz, .45, 14, .45), '#3d3934', d); wdKit('cyl', L(0, 12, lz, .22, 12, .22, 0, (lz < 0 ? 1 : -1) * 1.1), '#3d3934', d); }
-    wdBox(x, 15, z, 7, 7, 10, yaw, d);
-    return wdStern(x, z, yaw, 66);
-  }
-  /* beached landing craft hulk: box hull, lowered ramp */
-  const c = r.pick(['#4a4f45', '#55584c', '#3f443d']), y = groundY(x, z) - .8, d = wdDest('prop', x, y, z, 3, 6, 60, { anim: 'prop', col: wdHex(c) }), tilt = r.r(-.12, .12);
-  wdKit('box', wdLoc(x, y, z, yaw, 0, 0, 0, 3.4, 2.2, 11, 0, .04, tilt), c, d); wdKit('box', wdLoc(x, y, z, yaw, 0, 0, -6, 3.2, .3, 2.6, 0, .5, tilt), c, d);
-  wdKit('box', wdLoc(x, y + 2.2, z, yaw, 0, 0, 4.4, 2, 1.2, 1.6), '#2f322d', d); wdBox(x, y + 1, z, 1.8, 1.6, 5.6, yaw, d); return null;
-}
-// planked wooden flight deck with markings (no numbers or insignia)
-function wdDeckTex() {
-  const c = document.createElement('canvas'); c.width = 128; c.height = 512; const x = c.getContext('2d'), r = rng(5);
-  x.fillStyle = '#6f6150'; x.fillRect(0, 0, 128, 512);
-  for (let i = 0; i < 128; i += 2) { x.fillStyle = `rgba(${r() < .5 ? '0,0,0' : '255,240,210'},${r() * .07})`; x.fillRect(i, 0, 2, 512); }
-  for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(0,0,0,${r() * .09})`; x.fillRect(r() * 128, r() * 512, 2, 4 + r() * 18); }
-  x.fillStyle = 'rgba(30,25,20,.35)'; for (let k = 0; k < 6; k++) x.fillRect(r.r(30, 90), r.r(20, 490), r.r(6, 14), r.r(10, 30));
-  x.strokeStyle = 'rgba(235,232,220,.85)'; x.lineWidth = 1.6; x.setLineDash([9, 7]); x.beginPath(); x.moveTo(64, 10); x.lineTo(64, 500); x.stroke();
-  x.setLineDash([]); x.lineWidth = 1.2; x.strokeRect(4, 4, 120, 504);
-  x.strokeStyle = 'rgba(60,55,50,.9)'; x.lineWidth = 1.5; for (const y of [120, 250, 380]) x.strokeRect(46, y, 36, 34);
-  x.fillStyle = 'rgba(235,232,220,.8)'; for (let i = 0; i < 6; i++) x.fillRect(8 + i * 19.5, 470, 10, 26);
-  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return wdOwn(t);
-}
-// common ground-map painters
-function wdFields(gm, r, n, ok, o = {}) {
-  /* patchwork: jittered grid of fields, each a slightly rotated quad of its own crop colour, hedgerows drawn as dark lines */
-  const E = gm.E * (o.k || .95), cell = o.cell || 150, cols = o.cols || ['#7f9a4e', '#6c8a3f', '#a19a5c', '#b8a868', '#5e7d38', '#8a8048', '#94a35a', '#6e6a3e'], hedges = [];
-  const ang = o.ang || .3, ca = Math.cos(ang), sa = Math.sin(ang);
-  for (let i = -E; i < E; i += cell) for (let j = -E; j < E; j += cell) {
-    const w = cell * r.r(.8, 1.35), d = cell * r.r(.7, 1.1), cx = (i + w / 2) * ca + (j + d / 2) * sa, cz = -(i + w / 2) * sa + (j + d / 2) * ca;
-    if (!ok(cx, cz)) continue; const yaw = ang + r.r(-.12, .12), col = r.pick(cols);
-    gm.style(col, o.a || .72).rect(cx, cz, w / 2, d / 2, yaw);
-    hedges.push([cx, cz, w / 2, d / 2, yaw]);
-  }
-  gm.style(o.hedge || '#3b4a26', o.ha || .85);
-  for (const [cx, cz, hw, hd, yaw] of hedges) { const c0 = Math.cos(yaw), s0 = Math.sin(yaw), P = (a, b) => [cx + a * hw * c0 + b * hd * s0, cz - a * hw * s0 + b * hd * c0]; gm.line([P(-1, -1), P(1, -1), P(1, 1), P(-1, 1), P(-1, -1)], o.hw || 5); }
-  return hedges;
-}
-function wdLane(r, a, b, wig) { const pts = [], n = Math.max(3, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 160)); for (let i = 0; i <= n; i++) { const t = i / n; pts.push([lp(a[0], b[0], t) + (i && i < n ? r.r(-wig, wig) : 0), lp(a[1], b[1], t) + (i && i < n ? r.r(-wig, wig) : 0)]); } return pts; }
 
-/* Pacific Fleet: open ocean, a carrier task force and a convoy under way, coral atolls with lagoons, an island base with piers,
-   Quonset huts, a seaplane ramp and a coral airstrip, jungle-covered high islands */
-WD_MAPS.pacific = {
+/* ---------- buildings (solid, not destructible: no city building ever falls) ---------- */
+// a modern block: rendered walls with windows (or a glass curtain wall), roof slab and plant
+function wdBld(x, z, y, w, d, h, yaw, col, o = {}) {
+  wdKit(o.glass ? 'glass' : o.plain ? 'box' : 'win', wdLoc(x, y - 4, z, yaw, 0, 0, 0, w, h + 4, d), col);
+  wdKit('box', wdLoc(x, y + h, z, yaw, 0, 0, 0, w + .5, .7, d + .5), o.rc || '#77797b');
+  if (o.plant !== false && w > 14 && d > 12) wdKit('box', wdLoc(x, y + h + .7, z, yaw, w * .15, 0, -d * .1, w * .3, 2.4, d * .3), '#8a8d90');
+  wdBox(x, y + h / 2 - 2, z, w / 2, h / 2 + 2, d / 2, yaw);
+}
+// a glass tower: o.style 0 plain, 1 setbacks, 2 tapered crown + spire, 3 twin slabs; red obstruction lights on top
+function wdTower(x, z, y, w, d, h, yaw, col, o = {}) {
+  const st = o.style || 0;
+  if (st === 1) { wdKit('glass', wdLoc(x, y - 4, z, yaw, 0, 0, 0, w, h * .55 + 4, d), col); wdKit('glass', wdLoc(x, y + h * .55, z, yaw, 0, 0, 0, w * .78, h * .3, d * .78), col); wdKit('glass', wdLoc(x, y + h * .85, z, yaw, 0, 0, 0, w * .56, h * .15, d * .56), col); }
+  else if (st === 2) { wdKit('glass', wdLoc(x, y - 4, z, yaw, 0, 0, 0, w, h * .88 + 4, d), col); wdKit('box', wdLoc(x, y + h * .88, z, yaw, 0, 0, 0, w * .7, h * .06, d * .7), '#c8ccd0'); wdKit('cone', wdLoc(x, y + h * .94, z, yaw, 0, 0, 0, 1, h * .18, 1), '#c8ccd0'); }
+  else if (st === 3) { for (const s of [-1, 1]) wdKit('glass', wdLoc(x, y - 4, z, yaw, s * w * .27, 0, 0, w * .44, h * (s > 0 ? 1 : .86) + 4, d), col); wdKit('box', wdLoc(x, y + h * .4, z, yaw, 0, 0, 0, w * .2, 6, d * .6), '#c8ccd0'); }
+  else { wdKit('glass', wdLoc(x, y - 4, z, yaw, 0, 0, 0, w, h + 4, d), col); wdKit('box', wdLoc(x, y + h, z, yaw, 0, 0, 0, w * .62, 4, d * .62), '#7a7d80'); }
+  if (st !== 2 && st !== 3) wdKit('box', wdLoc(x, y + h, z, yaw, 0, 0, 0, w + .3, .8, d + .3), '#5e6164');
+  const top = h + (st === 2 ? h * .12 : 4);
+  wdLight(x, y + top + 1, z, '#ff2a1a', 7, .3 + R() * .2);
+  wdBox(x, y + h / 2 - 2, z, w / 2, h / 2 + 2, d / 2, yaw); if (st === 2) wdCyl(x, z, y + h, y + top, w * .35, 1);
+  return top;
+}
+// a family house: walls with windows, a pitched roof (ridge along the long side)
+function wdHouse(x, z, y, w, d, h, yaw, wc, rc, o = {}) {
+  if (d > w) { yaw += PI / 2; const t = w; w = d; d = t; }
+  const rh = o.flat ? 0 : d * .5 * (o.pitch || .8);
+  wdKit(o.plain ? 'box' : 'win', wdLoc(x, y - 3, z, yaw, 0, 0, 0, w, h + 3, d), wc);
+  if (rh) wdKit('roof', wdLoc(x, y + h, z, yaw, 0, 0, 0, d * 1.12, rh, w * 1.06, PI / 2), rc); else wdKit('box', wdLoc(x, y + h, z, yaw, 0, 0, 0, w + .4, .5, d + .4), rc);
+  wdBox(x, y + (h + rh * .5) / 2 - 1, z, w / 2, (h + rh * .5) / 2 + 1, d / 2, yaw);
+}
+// a hangar: walls, low arched roof, big sliding doors facing local -z (o.open: a dark open door with an aircraft inside)
+function wdHangar(x, z, y, yaw, w, d, h, col, o = {}) {
+  const ah = w * .1;
+  wdKit('box', wdLoc(x, y - 2, z, yaw, 0, 0, 0, w, h + 2, d), col);
+  wdKit('cyl', wdLoc(x, y + h - ah * .02, z, yaw, 0, 0, -d / 2, w / 2, d, ah, 0, PI / 2), o.rc || '#8e9499');
+  wdKit('box', wdLoc(x, y - .5, z, yaw, 0, 0, -d / 2 - .2, w * .92, h * .86 + .5, .5), o.open ? '#16181a' : '#a9b0b6');
+  if (!o.open) for (let i = 1; i < 6; i++) wdKit('box', wdLoc(x, y, z, yaw, -w * .46 + i * w * .92 / 6, 0, -d / 2 - .5, .3, h * .86, .3), '#7d858c');
+  wdKit('box', wdLoc(x, y + h * .86, z, yaw, 0, 0, -d / 2 - .3, w * .96, h * .14, .6), o.band || '#2f5f8f');
+  wdBox(x, y + (h + ah) / 2 - 1, z, w / 2, (h + ah) / 2 + 1, d / 2, yaw);
+  for (const s of [-1, 1]) { const [lx, lz] = wdLocP(x, z, yaw, s * w * .48, -d / 2 - 1); wdLight(lx, y + h * .8, lz, '#ffe2b0', 9, 0); }
+}
+// fuel / water tank (scenery that can be knocked over; it crumples, no fireball)
+function wdTankF(x, z, y, rad, h, col) {
+  const d = wdDest('tank', x, y, z, h + rad * .2, rad, 80 + rad * 5, { anim: 'tank', col: wdHex(col) });
+  wdKit('cyl', wdM(x, y - 2, z, rad, h + 2, rad), col, d); wdKit('cone', wdM(x, y + h, z, rad * 1.02, rad * .2, rad * 1.02), col, d);
+  wdCyl(x, z, y - 2, y + h + rad * .2, rad, rad, d); return d;
+}
+// a tall lattice mast (radio / TV / weather): four legs, braces, red lights
+function wdLattice(x, z, y, h, col, o = {}) {
+  const d = wdDest('tower', x, y, z, h, 6, o.hp || 200, { anim: 'topple', col: wdHex(col) }), b = o.base || 9, lean = Math.atan2(b * .4, h);
+  for (const [a, c] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) wdKit('box', wdM(x + a * b / 2, y - 1, z + c * b / 2, .55, h + 1, .55, 0, -c * lean, a * lean), col, d);
+  for (let yy = 12; yy < h - 4; yy += 13) { const bw = b / 2 * (1 - yy / h * .8); for (const s of [-1, 1]) { wdKit('box', wdM(x, y + yy, z + s * bw, bw * 2, .35, .35), col, d); wdKit('box', wdM(x + s * bw, y + yy, z, .35, .35, bw * 2), col, d); } }
+  if (o.dish) { wdKit('cyl', wdM(x + 1.5, y + h * .7, z, 2.2, .6, 2.2, 0, PI / 2), '#e8e8e6', d); }
+  wdLight(x, y + h + 1, z, '#ff3a2a', 8, .45, d); wdLight(x, y + h * .5, z, '#ff3a2a', 6, .7, d);
+  wdCyl(x, z, y, y + h, b * .55, b * .15, d); return d;
+}
+// an airport surveillance radar: a rotating antenna on a short tower (destructible)
+function wdRadar(x, z, y, h, col) {
+  const d = wdDest('tower', x, y, z, h + 6, 6, 160, { anim: 'topple', col: wdHex(col || '#d8dadc') });
+  wdKit('box', wdM(x, y - 1, z, 4, h + 1, 4), col || '#d8dadc', d); wdKit('cyl', wdM(x, y + h, z, 1.6, 1.4, 1.6), '#55595c', d);
+  const base = wdM(x, y + h + 1.6, z, 1, 1, 1), i = wdKit('box', base.clone(), '#eceeee', d);
+  wdSpin('box', i, base, wdM(0, 0, 0, 14, 3.6, .6, 0, .25, 0), V1.set(0, 1, 0), 1.2, d);
+  wdLight(x, y + h + 5, z, '#ff3a2a', 6, .2, d);
+  wdBox(x, y + h / 2, z, 3, h / 2 + 4, 3, 0, d); return d;
+}
+// a white radome on a tower
+function wdDome(x, z, y, h, rad) {
+  const d = wdDest('dome', x, y, z, h + rad, rad, 220, { anim: 'dome', col: 0xeeeeee });
+  wdKit('box', wdM(x, y - 1, z, rad * 1.4, h + 1, rad * 1.4), '#c8c6c0', d); wdKit('sph', wdM(x, y + h + rad * .3, z, rad, rad, rad), '#f2f2f0', d);
+  wdSph(x, y + h + rad * .3, z, rad, d); wdBox(x, y + h / 2, z, rad * .7, h / 2, rad * .7, 0, d); return d;
+}
+// a wind turbine: tower, nacelle into the wind, three turning blades
+function wdTurbine(x, z, y, h, yaw) {
+  const d = wdDest('tower', x, y, z, h + 40, 4, 220, { anim: 'topple', col: 0xeeeeee });
+  wdKit('cyl', wdM(x, y - 2, z, 2.2, h + 2, 2.2), '#eef0f0', d); wdKit('cone', wdM(x, y + h * .6, z, 2.3, h * .4, 2.3), '#eef0f0', d);
+  wdKit('box', wdLoc(x, y + h - 1.5, z, yaw, 0, 0, 2, 3.4, 3.4, 10), '#eef0f0', d);
+  const hub = wdLoc(x, y + h, z, yaw, 0, 0, -3.6, 1, 1, 1);
+  wdKit('sph', hub.clone().multiply(wdM(0, 0, 0, 1.8, 1.8, 2.4)), '#eef0f0', d);
+  for (let b = 0; b < 3; b++) { const bi = wdKit('box', hub.clone(), '#f4f6f6', d); wdSpin('box', bi, hub, wdM(0, 0, 0, 2.2, 38, .5, 0, 0, b * TAU / 3), V1.set(0, 0, 1), .9 + R() * .3, d); }
+  wdLight(x, y + h + 2.2, z, '#ff2a1a', 8, .1 + R() * .05, d);
+  wdCyl(x, z, y, y + h, 3, 2, d); return d;
+}
+// a lighthouse with a bright lantern
+function wdLighthouse(x, z, y, h, bands) {
+  for (let i = 0; i < 4; i++) wdKit('cyl', wdM(x, y - 2 + i * h / 4, z, 4.4 - i * .35, h / 4 + .1, 4.4 - i * .35), bands && i % 2 ? bands : '#f2f0ea');
+  wdKit('cyl', wdM(x, y + h - 1, z, 3.8, 1, 3.8), '#2b2f33'); wdKit('cyl', wdM(x, y + h, z, 2.8, 3.4, 2.8), '#d8e4e8'); wdKit('cone', wdM(x, y + h + 3.4, z, 3.2, 2.6, 3.2), '#b02a22');
+  wdCyl(x, z, y - 2, y + h + 6, 4.6, 3.4); wdLight(x, y + h + 1.8, z, '#fff2c0', 48, 0); wdLight(x, y + h + 1.8, z, '#fff6d8', 14, .5);
+}
+// a parked airliner-shaped prop (no markings): len = fuselage length, o.eng 2|4, o.tail colour, o.stripe colour, o.prop turboprop
+function wdAirliner(x, z, y, yaw, len, o = {}) {
+  const r = len * .052, cy = y + (o.prop ? 1.2 : 1.9) + r, span = len * (o.prop ? 1.05 : .95), ch = len * .13, L = (lx, ly, lz, sx, sy, sz, ry, rx, rz) => wdLoc(x, 0, z, yaw, lx, ly, lz, sx, sy, sz, ry, rx, rz);
+  const body = o.body || '#f2f3f4', tail = o.tail || '#2c5a9a';
+  wdKit('cyl', L(0, cy, -len * .38, r, len * .74, r, 0, PI / 2), body); wdKit('sph', L(0, cy, -len * .38, r, r, r * 1.9), body);
+  wdKit('cone', L(0, cy + r * .25, len * .36, r * .95, len * .16, r * .7, 0, PI / 2), body);
+  wdKit('box', L(0, cy + r * .5, -len * .45, r * 1.1, r * .3, r * .5), '#1a2026');
+  if (o.stripe) for (const s of [-1, 1]) wdKit('box', L(s * r * .98, cy - r * .1, -len * .02, .08, r * .3, len * .62), o.stripe);
+  const sw = o.prop ? 0 : .5, wz = -len * .02;
+  for (const s of [-1, 1]) {
+    wdKit('box', L(s * span * .25, cy - r * .55, wz, span * .5, len * .012, ch, -s * sw * .55), body);
+    wdKit('box', L(s * span * .1, cy + r * .4, len * .43, span * .17, len * .008, ch * .45, -s * sw * .5), body);
+    const ne = o.eng === 4 ? [.22, .38] : [o.prop ? .2 : .3];
+    for (const k of ne) { const ex = s * span * k, ez = wz - ch * .25 + (o.prop ? -ch * .3 : Math.abs(ex) * Math.tan(sw * .55) * .9);
+      if (o.prop) { wdKit('cyl', L(ex, cy - r * .3, ez - len * .05, r * .32, len * .12, r * .32, 0, PI / 2), body); wdKit('box', L(ex, cy - r * .3, ez - len * .055, len * .11, len * .11, .08), '#2a2a2a'); }
+      else wdKit('cyl', L(ex, cy - r * 1.15, ez - len * .04, r * .45, len * .1, r * .45, 0, PI / 2), o.engc || '#d8dadc'); }
+  }
+  wdKit('box', L(0, cy + r * .6, len * .42, len * .012, len * .14, ch * .75, 0, .5), tail);
+  for (const lz of [-len * .3, wz + ch * .2]) for (const s of (lz < -len * .2 ? [0] : [-1, 1])) wdKit('box', L(s * r * 1.2, y, lz, .5, cy - r - y + .3, .6), '#2a2a2a');
+  wdBox(x, cy, z, r * 1.1, r * 1.1, len * .5, yaw); { const [wx, wz2] = wdLocP(x, z, yaw, 0, wz); wdBox(wx, cy - r * .5, wz2, span / 2, .8, ch / 2, yaw); }
+  const [nx, nz] = wdLocP(x, z, yaw, span / 2, wz), [mx, mz] = wdLocP(x, z, yaw, -span / 2, wz); wdLight(nx, cy, nz, '#30ff50', 3, 0); wdLight(mx, cy, mz, '#ff3030', 3, 0);
+}
+// a lit sign / billboard on legs (destructible: it topples)
+function wdSign(x, z, y, yaw, w, h, col) {
+  const d = wdDest('prop', x, y, z, h + 8, w / 2, 70, { anim: 'topple', col: wdHex(col) });
+  for (const s of [-1, 1]) wdKit('box', wdLoc(x, y - 1, z, yaw, s * w * .3, 0, 0, .6, 9, .6), '#5a5e62', d);
+  wdKit('box', wdLoc(x, y + 8, z, yaw, 0, 0, 0, w, h, .6), col, d); wdKit('box', wdLoc(x, y + 8 + h * .3, z, yaw, 0, 0, -.35, w * .8, h * .25, .1), '#f4f2ea', d);
+  wdBox(x, y + 8 + h / 2, z, w / 2, h / 2, .6, yaw, d); wdLight(x, y + 7.5, z, '#fff2d0', 6, 0, d); return d;
+}
+// a stack of shipping containers / crates (destructible: it slumps)
+function wdCrates(x, z, y, yaw, n, r) {
+  const cc = ['#b3392c', '#2f6e9e', '#c9a13a', '#3f7d4a', '#8a8f94', '#e07a2a'], d = wdDest('prop', x, y, z, n * 2.6, 7, 60 + n * 20, { anim: 'prop', col: 0x8a6a4a });
+  for (let i = 0; i < n; i++) wdKit('box', wdLoc(x, y + Math.floor(i / 2) * 2.6, z, yaw, (i % 2) * 2.7 - 1.35, 0, 0, 2.5, 2.55, 12), r.pick(cc), d);
+  wdBox(x, y + Math.ceil(n / 2) * 1.3, z, 2.7, Math.ceil(n / 2) * 1.3, 6, yaw, d); return d;
+}
+// a container gantry crane on a quay (static), boom over the water toward local -z
+function wdCrane(sb, x, z, y, yaw, col) {
+  const L = (lx, ly, lz, sx, sy, sz, ry, rx, rz) => wdLoc(x, y, z, yaw, lx, ly, lz, sx, sy, sz, ry, rx, rz);
+  for (const a of [-1, 1]) for (const b of [-1, 1]) wdSB(sb, 'box', L(a * 9, 0, b * 9, 1.6, 44, 1.6), col);
+  for (const a of [-1, 1]) wdSB(sb, 'box', L(a * 9, 44, 0, 2, 3, 22), col);
+  wdSB(sb, 'box', L(0, 47, -16, 20, 3, 80), col); wdSB(sb, 'box', L(0, 50, 14, 12, 6, 10), '#e8e6e0');
+  wdSB(sb, 'box', L(0, 50, 18, 3, 22, 3), col); { const [bx, bz] = wdLocP(x, z, yaw, 0, -16); wdBox(bx, y + 48, bz, 10, 3, 40, yaw); }
+  for (const a of [-1, 1]) { const [px, pz] = wdLocP(x, z, yaw, a * 9, 0); wdBox(px, y + 22, pz, 1.2, 22, 10, yaw); }
+  const [tx, tz] = wdLocP(x, z, yaw, 0, -54); wdLight(tx, y + 50, tz, '#ff3020', 5, .6); const [bx, bz] = wdLocP(x, z, yaw, 0, 18); wdLight(bx, y + 73, bz, '#ff3020', 5, .1);
+}
+// a suspension bridge from A to B (x,z pairs) with the deck at height dh, towers at fraction t0/t1 along it, height th above the deck
+function wdBridge(sb, A, B, dh, th, o = {}) {
+  const dx = B[0] - A[0], dz = B[1] - A[1], len = Math.hypot(dx, dz), yaw = Math.atan2(-dx, -dz), col = o.col || '#b5442e', W = o.w || 30;
+  const P = t => [A[0] + dx * t, A[1] + dz * t], L = (t, lx, ly, sx, sy, sz, ry, rx, rz) => { const [px, pz] = P(t); return wdLoc(px, 0, pz, yaw, lx, ly, 0, sx, sy, sz, ry, rx, rz); };
+  // deck (with approach ramps down to the shore height), deck lights
+  const ga = o.ya ?? dh, gb = o.yb ?? dh, rampA = o.rampA || 0, rampB = o.rampB || 0, dy = t => t < rampA ? lp(ga, dh, t / rampA) : t > 1 - rampB ? lp(dh, gb, (t - 1 + rampB) / rampB) : dh;
+  const nseg = 40, T0 = th ? (o.t0 ?? .22) : 2, T1 = th ? (o.t1 ?? .78) : -1;
+  for (let i = 0; i < nseg; i++) {
+    const t0 = i / nseg, t1 = (i + 1) / nseg, y0 = dy(t0), y1 = dy(t1), sl = Math.atan2(y1 - y0, len / nseg), [cx, cz] = P((t0 + t1) / 2);
+    wdSB(sb, 'box', wdLoc(cx, (y0 + y1) / 2 - 3.5, cz, yaw, 0, 0, 0, W, 3.5, len / nseg + .5, 0, -sl), '#55585b'); wdSB(sb, 'box', wdLoc(cx, (y0 + y1) / 2, cz, yaw, 0, 0, 0, W - 2, .25, len / nseg + .5, 0, -sl), '#3a3c3e');
+    for (const s of [-1, 1]) wdSB(sb, 'box', wdLoc(cx, (y0 + y1) / 2, cz, yaw, s * (W / 2 - .5), 0, 0, .6, 1.2, len / nseg + .5, 0, -sl), col);
+    wdBox(cx, (y0 + y1) / 2 - 2, cz, W / 2, 2.6, len / nseg / 2 + .5, yaw);
+    if (i % 2 === 0) for (const s of [-1, 1]) { const [lx, lz] = wdLocP(cx, cz, yaw, s * (W / 2 - 1), 0); wdLight(lx, (y0 + y1) / 2 + 9, lz, '#ffd59a', 9, 0); }
+    // piers under the ramps / approaches
+    if (i % 3 === 1 && (t1 < T0 - .02 || t0 > T1 + .02) && !(o.free && t1 > o.free[0] && t0 < o.free[1])) { const g = Math.min(wdTerrY(cx, cz), o.water ?? 1e9) - 12, top = (y0 + y1) / 2 - 3.5; if (top - g > 4) { wdSB(sb, 'box', wdLoc(cx, g, cz, yaw, 0, 0, 0, W * .6, top - g, 6), '#8e8f8c'); wdBox(cx, (g + top) / 2, cz, W * .3, (top - g) / 2, 3, yaw); } }
+  }
+  if (!th) return { yaw, len };
+  const t0 = o.t0 ?? .22, t1 = o.t1 ?? .78, tops = [t0, t1];
+  for (const t of tops) {
+    const g = Math.min(wdTerrY(...P(t)), o.water ?? 1e9) - 14, H = dh + th - g;
+    for (const s of [-1, 1]) { wdSB(sb, 'box', L(t, s * (W / 2 + 3), g, 5, H, 8), col); const [px, pz] = wdLocP(...P(t), yaw, s * (W / 2 + 3), 0); wdBox(px, g + H / 2, pz, 3, H / 2, 4.5, yaw); wdLight(px, dh + th + 1, pz, '#ff2a1a', 9, .2 + s * .05); }
+    for (const yy of [dh - 8, dh + th * .45, dh + th * .8, dh + th - 2]) wdSB(sb, 'box', L(t, 0, yy, W + 10, yy > dh ? 5 : 8, 6), col);
+    const [px, pz] = P(t); wdBox(px, dh + th * .45 + 2.5, pz, W / 2 + 5, 2.5, 3, yaw); wdBox(px, dh + th - .5, pz, W / 2 + 5, 2.5, 3, yaw);
+  }
+  // main cables: tower to tower (sagging) and tower to the anchorages, with vertical hangers and a string of lights
+  const ct = dh + th - 1, sag = th * .9, cy = t => t < t0 ? lp(dy(0) + 4, ct, t / t0) - Math.sin(t / t0 * PI) * 8 : t > t1 ? lp(ct, dy(1) + 4, (t - t1) / (1 - t1)) - Math.sin((t - t1) / (1 - t1) * PI) * 8 : ct - sag * (1 - ((t - (t0 + t1) / 2) / ((t1 - t0) / 2)) ** 2) + 2;
+  const nc = 70;
+  for (const s of [-1, 1]) for (let i = 0; i < nc; i++) {
+    const ta = i / nc, tb = (i + 1) / nc, ya = cy(ta), yb = cy(tb), [ax, az] = wdLocP(...P(ta), yaw, s * (W / 2 + 3), 0), [bx, bz] = wdLocP(...P(tb), yaw, s * (W / 2 + 3), 0), l = Math.hypot(bx - ax, yb - ya, bz - az);
+    const m = new THREE.Matrix4().lookAt(V1.set(ax, ya, az), V2.set(bx, yb, bz), V3.set(0, 1, 0)); m.multiply(wdM(0, 0, 0, .9, l, .9, 0, -PI / 2)); m.setPosition(ax, ya, az);
+    wdSB(sb, 'cyl', m, '#9a9da0');
+    const hy = dy(ta), ty = ya;
+    if (ty - hy > 3 && i % 1 === 0) wdSB(sb, 'box', wdLoc(ax, hy, az, yaw, 0, 0, 0, .35, ty - hy, .35), '#7c7f82');
+    if (i % 2 === 0) wdLight(ax, ya + 1, az, '#fff4dc', 6, 0);
+  }
+  return { yaw, len, t0, t1 };
+}
+// a football stadium: oval stands (seen from inside), a roof ring, the pitch, floodlights
+function wdStadium(sb, x, z, y, a, b, yaw, col) {
+  const m = wdLoc(x, y, z, yaw, 0, 0, 0, 1, 1, 1), H = 34;
+  const outer = new THREE.CylinderGeometry(1, 1, H, 40, 1, true).translate(0, H / 2 - 4, 0).scale(a, 1, b); sb.add(outer, m, wdC(col || '#d8d8d4'));
+  const st = new THREE.CylinderGeometry(.97, .62, H - 6, 40, 1, true).translate(0, (H - 6) / 2, 0).scale(-a, 1, b); st.computeVertexNormals(); sb.add(st, m, wdC('#7a8794'));
+  const ring = new THREE.RingGeometry(.8, 1, 40, 1).rotateX(-PI / 2).translate(0, H - 4, 0).scale(a * 1.02, 1, b * 1.02); sb.add(ring, m, wdC('#eceeee'));
+  const pitch = new THREE.PlaneGeometry(a * 1.1, b * 1.1).rotateX(-PI / 2).translate(0, .4, 0); sb.add(pitch, m, wdC('#3f7a34'));
+  for (const s of [-1, 1]) sb.add(new THREE.PlaneGeometry(a * .9, .6).rotateX(-PI / 2).translate(0, .45, s * b * .45), m, wdC('#e8efe6'));
+  sb.add(new THREE.PlaneGeometry(.6, b * .9).rotateX(-PI / 2).translate(0, .45, 0), m, wdC('#e8efe6'));
+  wdCyl(x, z, y - 4, y + H - 4, Math.max(a, b), Math.max(a, b)); WD.stadium = { x, z, y, a, b };
+  for (const [sa, sb2] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const [px, pz] = wdLocP(x, z, yaw, sa * a * .8, sb2 * b * .8); wdKit('box', wdM(px, y, pz, 1.4, H + 18, 1.4), '#9aa0a4'); wdLight(px, y + H + 18, pz, '#f4f8ff', 40, 0); }
+}
+
+/* ---------- pavements: runways, taxiways, aprons, stands, helipads, roads; one 512 px atlas, one draw ----------
+   atlas columns (64 px = 45 m wide): 0-3 runway ends (threshold at the bottom row, numbers upright for the landing pilot),
+   4 runway middle, 5 (32 px) taxiway, 5b (32 px) road; right 128 px: helipad, apron concrete, stand, plain asphalt */
+const WD_AT = { end: c => [c * 64, 0, c * 64 + 64, 512], mid: [256, 0, 320, 512], taxi: [320, 0, 352, 512], road: [352, 0, 384, 512], pad: [384, 0, 512, 128], apron: [384, 128, 512, 256], stand: [384, 256, 512, 384], asph: [384, 384, 512, 512] };
+// runway designator for heading yaw (compass heading = -yaw, north = -z)
+function wdRwNum(yaw, suf) { let n = Math.round(((((-yaw / DEG) % 360) + 360) % 360) / 10); if (n === 0) n = 36; return String(n).padStart(2, '0') + (suf || ''); }
+function wdAtlas(ends) {
+  const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'), r = rng(911);
+  const asph = (x0, y0, w, h, base) => { x.fillStyle = base; x.fillRect(x0, y0, w, h); for (let i = 0; i < w * h / 6; i++) { x.fillStyle = r() < .5 ? 'rgba(0,0,0,.08)' : 'rgba(255,255,255,.05)'; x.fillRect(x0 + r() * w, y0 + r() * h, 1, 1); } };
+  const wh = 'rgba(238,240,240,.95)', ye = 'rgba(232,186,40,.95)';
+  // runway ends
+  for (let k = 0; k < 4; k++) {
+    const x0 = k * 64; asph(x0, 0, 64, 512, '#3c3e41');
+    for (let i = 0; i < 26; i++) { x.fillStyle = 'rgba(15,15,16,.22)'; x.fillRect(x0 + 20 + r() * 24, 230 + r() * 200, 2 + r() * 3, 10 + r() * 40); }
+    x.fillStyle = wh; x.fillRect(x0 + 1, 0, 1.6, 512); x.fillRect(x0 + 61.4, 0, 1.6, 512);
+    for (let i = 0; i < 6; i++) { x.fillRect(x0 + 5 + i * 4, 462, 2.4, 44); x.fillRect(x0 + 37 + i * 4, 462, 2.4, 44); }
+    x.fillRect(x0 + 2, 508, 60, 2);
+    const t = (ends[k] || '') + '', num = t.slice(0, 2), suf = t.slice(2);
+    x.save(); x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.font = 'bold 30px Arial, Helvetica, sans-serif'; x.fillStyle = wh;
+    x.translate(x0 + 32, 0); x.scale(.82, 1);
+    if (suf) { x.fillText(suf, 0, 452); x.fillText(num, 0, 416); } else x.fillText(num, 0, 446);
+    x.restore();
+    for (let i = 0; i < 3; i++) { x.fillRect(x0 + 10 + i * 4, 276, 2.4, 32); x.fillRect(x0 + 50 - i * 4, 276, 2.4, 32); }
+    x.fillRect(x0 + 13, 20, 8, 64); x.fillRect(x0 + 43, 20, 8, 64);
+    for (let y = 0; y < 380; y += 85.33) if (y + 51 < 380) x.fillRect(x0 + 31, y + 10, 2, 51);
+  }
+  asph(256, 0, 64, 512, '#3d3f42'); x.fillStyle = wh; x.fillRect(257, 0, 1.6, 512); x.fillRect(317.4, 0, 1.6, 512);
+  for (let y = 0; y < 512; y += 85.33) x.fillRect(287, y + 17, 2, 51);
+  x.fillStyle = 'rgba(15,15,16,.12)'; for (let i = 0; i < 12; i++) x.fillRect(276 + r() * 24, r() * 500, 2, 20 + r() * 30);
+  asph(320, 0, 32, 512, '#45474a'); x.fillStyle = ye; x.fillRect(335.3, 0, 1.4, 512); x.fillRect(321, 0, .8, 512); x.fillRect(322.6, 0, .8, 512); x.fillRect(349.4, 0, .8, 512); x.fillRect(350.8, 0, .8, 512);
+  asph(352, 0, 32, 512, '#3a3c3f'); x.fillStyle = wh; x.fillRect(353, 0, 1, 512); x.fillRect(382, 0, 1, 512); for (let y = 0; y < 512; y += 32) x.fillRect(367.4, y, 1.2, 16);
+  // helipad: concrete square, white edge, yellow circle, white H
+  x.fillStyle = '#767879'; x.fillRect(384, 0, 128, 128); x.fillStyle = '#4b4e50'; x.fillRect(390, 6, 116, 116);
+  x.strokeStyle = wh; x.lineWidth = 3; x.strokeRect(392, 8, 112, 112); x.strokeStyle = ye; x.lineWidth = 5; x.beginPath(); x.arc(448, 64, 44, 0, TAU); x.stroke();
+  x.fillStyle = wh; x.fillRect(430, 40, 9, 48); x.fillRect(457, 40, 9, 48); x.fillRect(430, 60, 36, 8);
+  // apron concrete: slabs
+  x.fillStyle = '#6e706d'; x.fillRect(384, 128, 128, 128); for (let i = 0; i < 2600; i++) { x.fillStyle = r() < .5 ? 'rgba(0,0,0,.05)' : 'rgba(255,255,255,.05)'; x.fillRect(384 + r() * 128, 128 + r() * 128, 1, 1); }
+  x.fillStyle = 'rgba(60,60,58,.35)'; for (let i = 0; i <= 128; i += 16) { x.fillRect(384 + i, 128, .8, 128); x.fillRect(384, 128 + i, 128, .8); }
+  for (let i = 0; i < 3; i++) { x.fillStyle = 'rgba(40,38,34,.08)'; x.beginPath(); x.arc(400 + r() * 96, 144 + r() * 96, 2 + r() * 5, 0, TAU); x.fill(); }
+  // stand: concrete, yellow lead-in line and stop bar, a box
+  x.drawImage(c, 384, 128, 128, 128, 384, 256, 128, 128); x.fillStyle = ye; x.fillRect(447, 262, 2, 118); x.fillRect(436, 270, 24, 2.4); x.strokeStyle = 'rgba(232,186,40,.8)'; x.lineWidth = 1.4; x.strokeRect(392, 264, 112, 112);
+  x.fillStyle = 'rgba(200,40,30,.7)'; x.fillRect(392, 376, 112, 1.6);
+  asph(384, 384, 128, 128, '#3f4144');
+  const t = wdOwn(new THREE.CanvasTexture(c)); t.anisotropy = 8; t.encoding = THREE.sRGBEncoding; return t;
+}
+function wdPaveMat(tex) {
+  return wdOwn(new THREE.MeshStandardMaterial({ map: tex, roughness: .88, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6, envMapIntensity: .5 }));
+}
+// a quad covering the local rect [x0,x1]x[z0,z1] of frame f (x, z, yaw, y), atlas rect a; canvas top = local -z; rot flips it 180 degrees
+function wdPv(f, x0, z0, x1, z1, a, dy, rot) {
+  const P = WD.pvP, U = WD.pvU, N = WD.pvN, y = f.y + (dy || 0), e = .6, u0 = (a[0] + e) / 512, u1 = (a[2] - e) / 512, vt = 1 - (a[1] + e) / 512, vb = 1 - (a[3] - e) / 512;
+  const q = (lx, lz, ux, vz) => { const [wx, wz] = wdLocP(f.x, f.z, f.yaw, lx, lz); P.push(wx, y, wz); N.push(0, 1, 0); U.push(rot ? u0 + u1 - ux : ux, rot ? vt + vb - vz : vz); };
+  const A = [x0, z0, u0, vt], B = [x1, z0, u1, vt], C = [x1, z1, u1, vb], D = [x0, z1, u0, vb];
+  for (const v of [A, D, C, A, C, B]) q(v[0], v[1], v[2], v[3]);
+}
+// a strip from local z0 to z1 at lateral x0..x1, tiled every `tile` metres with atlas rect a
+function wdPvStrip(f, x0, x1, z0, z1, a, tile, dy, rot) { const n = Math.max(1, Math.round((z1 - z0) / tile)), st = (z1 - z0) / n; for (let i = 0; i < n; i++) wdPv(f, x0, z0 + i * st, x1, z0 + (i + 1) * st, a, dy, rot); }
+// a taxiway / road segment between two world points (y = surface)
+function wdPvSeg(ax, az, bx, bz, y, w, a, dy, tile) {
+  const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz); if (l < 1) return; const yaw = Math.atan2(-dx, -dz);
+  wdPvStrip({ x: (ax + bx) / 2, z: (az + bz) / 2, yaw, y }, -w / 2, w / 2, -l / 2 - w * .1, l / 2 + w * .1, a, tile || (a === WD_AT.taxi ? 368 : 368), dy);
+}
+// a rectangle of tiles (apron concrete etc.), tile size ts metres
+function wdPvArea(f, x0, x1, z0, z1, a, ts, dy) { const nx = Math.max(1, Math.round((x1 - x0) / ts)), nz = Math.max(1, Math.round((z1 - z0) / ts)), sx = (x1 - x0) / nx, sz = (z1 - z0) / nz; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) wdPv(f, x0 + i * sx, z0 + j * sz, x0 + (i + 1) * sx, z0 + (j + 1) * sz, a, dy); }
+function wdPaveFinal() {
+  if (!WD.pvP.length) return;
+  const g = wdOwn(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(WD.pvP, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(WD.pvN, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(WD.pvU, 2)); g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, wdPaveMat(wdAtlas(WD.rwEnds))); m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = -1; WD.root.add(m); WD.pave = m;
+}
+
+/* ---------- airports ----------
+   wdAirportPlan(o) runs before the terrain (it registers the flat ground and the approach corridors), wdAirportBuild(ap, r)
+   after it. o = { id, name, x, z, yaw, L, W, y, s (apron side: +1 = local +x), kind: 'intl'|'regional'|'strip'|'base',
+   suf (designator suffix), rw2: { off, dz, L } second parallel runway on the far side, al/az apron length/centre, ad apron depth } */
+function wdAirportPlan(o) {
+  const s = o.s || 1, W = o.W || (o.kind === 'strip' ? 30 : 45), kind = o.kind || 'regional', tx = o.tx ?? W / 2 + (kind === 'intl' ? 170 : kind === 'strip' ? 70 : 120);
+  const ad = o.ad ?? (kind === 'intl' ? 200 : kind === 'strip' ? 90 : 140), al = o.al ?? Math.min(o.L * .55, kind === 'intl' ? 1000 : 700), az = o.az ?? 0, bz = o.bz ?? (kind === 'intl' ? 260 : 180);
+  const ap = Object.assign({}, o, { s, W, kind, tx, ad, al, az, bz, F: { x: o.x, z: o.z, yaw: o.yaw, y: o.y } });
+  const xa = -s * (W / 2 + 80 + (o.rw2 ? o.rw2.off + W : 0)), xb = s * (tx + 12 + ad + bz), cx = (xa + xb) / 2, [fx, fz] = wdLocP(o.x, o.z, o.yaw, cx, 0);
+  const hl = Math.max(o.L / 2, Math.abs(az) + al / 2) + 140;
+  ap.flat = wdFlatR(fx, fz, o.yaw, Math.abs(xb - xa) / 2, hl, o.y, { m0: 30, bd: o.bd ?? 320 });
+  wdFlatR(o.x, o.z, o.yaw, W / 2, o.L / 2, o.y, { app: o.app ?? 3400, m0: 0, bd: 0 });
+  if (o.rw2) { const [rx, rz] = wdLocP(o.x, o.z, o.yaw, -s * o.rw2.off, o.rw2.dz || 0); ap.r2 = { x: rx, z: rz, L: o.rw2.L || o.L }; wdFlatR(rx, rz, o.yaw, W / 2, ap.r2.L / 2, o.y, { app: o.app ?? 3400, m0: 0, bd: 0 }); }
+  WD.ap.push(ap); return ap;
+}
+// local helpers in the runway frame
+function wdApL(ap, lx, lz) { return wdLocP(ap.x, ap.z, ap.yaw, lx, lz); }
+function wdRunway(ap, cx, cz, L, W, sufA, sufB, lights) {
+  const f = { x: cx, z: cz, yaw: ap.yaw, y: ap.y }, ea = WD.rwEnds.length, eb = ea + 1;
+  WD.rwEnds.push(wdRwNum(ap.yaw, sufA), wdRwNum(ap.yaw + PI, sufB));
+  const E = 360 * Math.min(1, L / 1500);
+  wdPv(f, -W / 2, L / 2 - E, W / 2, L / 2, WD_AT.end(ea), .25, false);
+  wdPv(f, -W / 2, -L / 2, W / 2, -L / 2 + E, WD_AT.end(eb), .25, true);
+  if (L - 2 * E > 10) wdPvStrip(f, -W / 2, W / 2, -L / 2 + E, L / 2 - E, WD_AT.mid, 360, .25);
+  // edge, threshold and end lights; centreline lights on big runways; approach lights with sequenced flashers; PAPI
+  const lt = (lx, lz, c, sz, b, y) => { const [wx, wz] = wdLocP(cx, cz, ap.yaw, lx, lz); wdLight(wx, (y ?? ap.y) + .6, wz, c, sz, b || 0); };
+  for (let z = -L / 2; z <= L / 2 + .1; z += 60) for (const sx of [-1, 1]) lt(sx * (W / 2 + 1.5), z, Math.abs(z) > L / 2 - 600 ? '#ffe9a8' : '#fff6e4', 6);
+  for (const e of [-1, 1]) { for (let x = -W / 2; x <= W / 2; x += 4) { lt(x, e * (L / 2 + 2), '#2cff6a', 5); lt(x, e * (L / 2 - 2), '#ff3324', 4); } }
+  if (lights >= 2) for (let z = -L / 2 + 30; z < L / 2; z += 30) lt(0, z, '#f4f8ff', 3);
+  if (lights >= 1) for (const e of [-1, 1]) {
+    const len = lights >= 2 ? 900 : 420;
+    for (let d = 30, k = 0; d <= len; d += 30, k++) {
+      const lz = e * (L / 2 + d), [wx, wz] = wdLocP(cx, cz, ap.yaw, 0, lz), gy = Math.max(groundY(wx, wz), WD.water ?? -1e9) + 1.5;
+      for (let i = -2; i <= 2; i++) lt(i * 1.2, lz, '#fff6e8', 4.5, 0, gy);
+      lt(0, lz, '#ffffff', 9, -(2 + (len - d) / len * .6), gy + .5);
+      if (d === 300) for (let i = -12; i <= 12; i++) if (Math.abs(i) > 2) lt(i * 1.3, lz, '#fff6e8', 4.5, 0, gy);
+    }
+    for (let i = 0; i < 4; i++) lt(-e * (W / 2 + 15 + i * 9), e * (L / 2 - 300), i < 2 ? '#ff4030' : '#ffffff', 5);
+  }
+  // windsock near each threshold
+  for (const e of [-1, 1]) { const [wx, wz] = wdLocP(cx, cz, ap.yaw, (W / 2 + 60) * (ap.s || 1), e * (L / 2 - 250)); wdKit('cyl', wdM(wx, ap.y - .2, wz, .12, 6, .12), '#d8d8d8'); wdKit('cone', wdLoc(wx, ap.y + 5.4, wz, Math.atan2(-WD.wdx, -WD.wdz) + PI, 0, 0, 0, .7, 4, .7, 0, PI / 2), '#ff7a1a'); }
+  const name = ap.name + ' ' + WD.rwEnds[ea] + '/' + WD.rwEnds[eb], [ax, az] = wdLocP(cx, cz, ap.yaw, 0, L / 2 - 80), [bx, bz] = wdLocP(cx, cz, ap.yaw, 0, -L / 2 + 80);
+  const rw = { id: ap.id + (WD.runways.filter(q => q.ap === ap.id).length ? '-2' : ''), ap: ap.id, name, p: new THREE.Vector3(cx, ap.y, cz), yaw: ap.yaw, len: L, w: W,
+    ends: [{ id: WD.rwEnds[ea], p: new THREE.Vector3(ax, ap.y, az), yaw: ap.yaw }, { id: WD.rwEnds[eb], p: new THREE.Vector3(bx, ap.y, bz), yaw: ap.yaw + PI }] };
+  WD.runways.push(rw); return rw;
+}
+function wdAirportBuild(ap, r, o = {}) {
+  const s = ap.s, W = ap.W, L = ap.L, y = ap.y, F = ap.F, yaw = ap.yaw, kind = ap.kind, big = kind === 'intl';
+  const sufA = ap.rw2 ? (s > 0 ? 'R' : 'L') : '', sufB = ap.rw2 ? (s > 0 ? 'L' : 'R') : '';
+  wdRunway(ap, ap.x, ap.z, L, W, sufA, sufB, big ? 2 : kind === 'strip' ? 0 : 1);
+  if (ap.r2) wdRunway(ap, ap.r2.x, ap.r2.z, ap.r2.L, W, sufB, sufA, big ? 2 : 1);
+  // taxiways: parallel, end and exit connectors (also across to the second runway), blue edge lights
+  const tw = kind === 'strip' ? 15 : 23, T = WD_AT.taxi, tL = (lx0, lz0, lx1, lz1) => { const [ax, az] = wdApL(ap, lx0, lz0), [bx, bz] = wdApL(ap, lx1, lz1); wdPvSeg(ax, az, bx, bz, y, tw, T, .15);
+    const l = Math.hypot(bx - ax, bz - az), n = Math.floor(l / 50); for (let i = 0; i <= n; i++) for (const sd of [-1, 1]) { const t = i / Math.max(1, n), px = lp(ax, bx, t), pz = lp(az, bz, t), dx = (bz - az) / (l || 1), dz = -(bx - ax) / (l || 1); wdLight(px + dx * sd * (tw / 2 + 1), y + .5, pz + dz * sd * (tw / 2 + 1), '#3a6bff', 3.5, 0); } };
+  const zA = -L / 2 + 20, zB = L / 2 - 20;
+  tL(s * ap.tx, zA, s * ap.tx, zB);
+  const exits = kind === 'strip' ? [zA, zB] : [zA, -L * .2, L * .2, zB];
+  for (const ez of exits) tL(s * (W / 2 - 2), ez, s * ap.tx, ez);
+  if (ap.r2) { const xo = -s * ap.rw2.off; for (const ez of [ap.rw2.dz - ap.r2.L / 2 + 20, ap.rw2.dz + ap.r2.L / 2 - 20, ap.rw2.dz]) tL(xo + s * (W / 2 - 2), ez, -s * (W / 2 + 2), ez); }
+  // apron (concrete) with stands, hangars, terminal, tower, fuel farm, car park
+  const xA0 = s * (ap.tx + tw / 2), xA1 = s * (ap.tx + tw / 2 + ap.ad), za0 = ap.az - ap.al / 2, za1 = ap.az + ap.al / 2;
+  wdPvArea(F, Math.min(xA0, xA1), Math.max(xA0, xA1), za0, za1, WD_AT.apron, 48, .08);
+  const bx0 = s * (ap.tx + tw / 2 + ap.ad + 10);
+  const stY = yaw - s * PI / 2, hgY = yaw + s * PI / 2;
+  const liveries = [['#2c5a9a', '#2c5a9a'], ['#b8302a', '#b8302a'], ['#1f6b5a', '#c9a13a'], ['#4a3a8a', '#4a3a8a'], ['#e07a2a', '#2f3a4a'], ['#0f3a6a', '#c8202a'], ['#6a6e72', '#2a8acb']];
+  const nTerm = big ? .62 : kind === 'strip' ? .3 : .5, tz0 = za0 + 20, tz1 = za0 + ap.al * nTerm;
+  // terminal: glass hall with a long curved roof (strip: a small office); stands with aircraft in front
+  if (kind !== 'base') {
+    const td = big ? 70 : kind === 'strip' ? 18 : 34, th = big ? 22 : kind === 'strip' ? 6 : 12, [tcx, tcz] = wdApL(ap, bx0 + s * td / 2, (tz0 + tz1) / 2), tl = tz1 - tz0;
+    if (kind === 'strip') wdBld(tcx, tcz, y, td, Math.min(tl, 40), th, yaw, '#e6e2d8', { rc: '#6d6f72' });
+    else { wdKit('glass', wdLoc(tcx, y - 3, tcz, yaw, 0, 0, 0, td, th + 3, tl), big ? '#7f9cb4' : '#8aa4b4'); wdKit('cyl', wdLoc(tcx, y + th - .5, tcz, yaw, 0, 0, -tl / 2 - 1, td * .56, tl + 2, th * .3, 0, PI / 2), '#d6d8da'); wdBox(tcx, y + th / 2, tcz, td / 2, th / 2 + 2, tl / 2, yaw); }
+    const sp = big ? 78 : kind === 'strip' ? 44 : 56, n = Math.floor((tz1 - tz0 - 10) / sp);
+    for (let i = 0; i < n; i++) {
+      const lz = tz0 + sp * (i + .5) + 5, len = big ? r.pick([38, 40, 44, 58, 62]) : kind === 'strip' ? r.pick([14, 16, 20]) : r.pick([26, 28, 32, 36]), [px, pz] = wdApL(ap, bx0 - s * (len * .55 + 8), lz);
+      const sf = { x: wdApL(ap, bx0 - s * 34, lz)[0], z: wdApL(ap, bx0 - s * 34, lz)[1], yaw: stY, y }; wdPv(sf, -sp * .45, -34, sp * .45, 34, WD_AT.stand, .12);
+      if (r() < (big ? .85 : .7)) { const lv = r.pick(liveries); wdAirliner(px, pz, y, stY, len, { eng: len > 55 ? 4 : 2, tail: lv[0], stripe: lv[1], prop: kind !== 'intl' && len < 30 }); }
+      if (big) { const [jx, jz] = wdApL(ap, bx0 - s * 12, lz - 6); wdKit('box', wdLoc(jx, y + 4, jz, yaw, 0, 0, 0, 24, 3.4, 3.6), '#c9ccce'); const [qx, qz] = wdApL(ap, bx0 - s * 20, lz - 6); wdKit('box', wdM(qx, y, qz, 1, 4, 1), '#5a5e62'); }
+    }
+    // car park and access road behind the terminal
+    const [cx2, cz2] = wdApL(ap, bx0 + s * (td + 40), (tz0 + tz1) / 2); wdPvArea({ x: cx2, z: cz2, yaw, y }, -30, 30, -tl * .4, tl * .4, WD_AT.asph, 60, .1);
+    const cc = ['#d8d8d8', '#2a2a2c', '#8a9096', '#9a2a24', '#2a4a7a', '#e6e6e2', '#4a5058'];
+    for (let i = 0; i < (big ? 120 : 40); i++) { const [qx, qz] = wdLocP(cx2, cz2, yaw, r.r(-26, 26), r.r(-tl * .38, tl * .38)); WD.cars.push([qx, y, qz, yaw + (r() < .5 ? 0 : PI), r.pick(cc)]); }
+    ap.road = wdApL(ap, bx0 + s * (td + 80), (tz0 + tz1) / 2);
+  }
+  // hangars along the rest of the apron, doors facing the runway; a parking spot in front of each
+  const nh = o.hangars ?? (big ? 4 : kind === 'strip' ? 2 : 3), hw = big ? 80 : kind === 'base' ? 60 : kind === 'strip' ? 30 : 46, hd = big ? 70 : kind === 'base' ? 55 : kind === 'strip' ? 24 : 40, hh = big ? 24 : kind === 'strip' ? 8 : 15;
+  const hz0 = kind === 'base' ? za0 + 30 : tz1 + 30;
+  for (let i = 0; i < nh; i++) {
+    const lz = hz0 + hw * .55 + i * (hw + 14); if (lz + hw / 2 > za1 + 40) break;
+    const [hx, hz] = wdApL(ap, bx0 + s * hd / 2, lz), open = i % 2 === 0;
+    wdHangar(hx, hz, y, hgY, hw, hd, hh, r.pick(['#d3d7da', '#c9ced2', '#b9c1c7', '#dcdcd6']), { open, band: r.pick(['#2f5f8f', '#3a6a4a', '#8a2a24', '#4a4f55']) });
+    const [px, pz] = wdApL(ap, bx0 - s * (hd * .2 + 32), lz); WD.hangars.push({ p: new THREE.Vector3(px, y, pz), yaw: hgY, ap: ap.id });
+    if (open && kind !== 'strip') { const [ix, iz] = wdApL(ap, bx0 + s * hd * .45, lz); wdAirliner(ix, iz, y, hgY, Math.min(hw * .45, 32), { tail: '#6a6e72', prop: kind !== 'intl' }); }
+  }
+  // military-style base: hardened shelters along a loop, a radome
+  if (kind === 'base') {
+    for (let i = 0; i < 6; i++) { const lz = ap.az + ap.al / 2 + 120 + i * 90; if (lz > L / 2 - 60) break; const [hx, hz] = wdApL(ap, s * (ap.tx + 90), lz); wdKit('cyl', wdLoc(hx, y - 1, hz, hgY, 0, 0, -20, 14, 40, 9, 0, PI / 2), '#a89a84'); wdKit('box', wdLoc(hx, y - 1, hz, hgY, 0, 0, -20.2, 20, 8.5, .6), '#5c5a54'); wdBox(hx, y + 4, hz, 14, 5, 20, hgY); const [sx, sz] = wdApL(ap, s * (ap.tx + 50), lz); wdPvSeg(sx, sz, ...wdApL(ap, s * ap.tx, lz), y, 16, WD_AT.taxi, .15); }
+  }
+  // control tower near the start of the apron, beacon on top
+  { const [cx, cz] = wdApL(ap, bx0 + s * 30, za0 - 60), th = big ? 70 : kind === 'strip' ? 0 : 34;
+    if (th) { wdKit('cyl', wdM(cx, y - 2, cz, 4.5, th + 2, 4.5), '#d8d8d4'); wdKit('cyl', wdM(cx, y + th, cz, 9, 2, 9), '#c9ccce'); wdKit('cyl', wdM(cx, y + th + 2, cz, 8.6, 5, 8.6), '#28353c'); wdKit('cyl', wdM(cx, y + th + 7, cz, 9.6, 1.4, 9.6), '#c9ccce');
+      wdKit('cyl', wdM(cx, y + th + 8.4, cz, .3, 8, .3), '#8a8c8e'); wdCyl(cx, cz, y - 2, y + th + 8.4, 9.6, 9.6); wdLight(cx, y + th + 16.5, cz, '#2cff6a', 14, .05); wdLight(cx, y + th + 16.5, cz, '#ffffff', 14, .55);
+      for (let a = 0; a < TAU; a += TAU / 10) wdLight(cx + Math.cos(a) * 8.8, y + th + 4.4, cz + Math.sin(a) * 8.8, '#a8ffd0', 3.5, 0); WD.ctower = { x: cx, z: cz, y: y + th }; }
+    else { wdBld(cx, cz, y, 10, 8, 5, yaw, '#e6e2d8', { rc: '#5e6164' }); wdKit('box', wdM(cx, y + 5.7, cz, 5, 3, 5), '#3a4a52'); } }
+  // airport radar, fuel farm, fire station, apron flood masts, helipad
+  if (kind !== 'strip') { const [rx, rz] = wdApL(ap, -s * (W / 2 + (ap.rw2 ? ap.rw2.off + W + 60 : 140)), L * .18); wdRadar(rx, rz, y, 14, '#dcdedf'); }
+  { const n = big ? 6 : kind === 'strip' ? 2 : 4; for (let i = 0; i < n; i++) { const [fx, fz] = wdApL(ap, bx0 + s * (40 + (i % 2) * 30), za1 + 70 + Math.floor(i / 2) * 30); wdTankF(fx, fz, y, kind === 'strip' ? 5 : 9, kind === 'strip' ? 5 : 10, '#eceae4'); } }
+  if (kind !== 'strip') { const [fx, fz] = wdApL(ap, s * (ap.tx + 60), -L * .02); wdHangar(fx, fz, y, hgY, 34, 22, 9, '#c8c8c2', { band: '#b8302a' }); }
+  for (let i = 0; i < (big ? 6 : 3); i++) { const lz = lp(za0 + 40, za1 - 40, (i + .5) / (big ? 6 : 3)), [mx, mz] = wdApL(ap, s * (ap.tx + tw / 2 + ap.ad * .5), lz); wdKit('box', wdM(mx, y, mz, .9, 28, .9), '#8a8e92'); wdLight(mx, y + 28, mz, '#ffe0a8', 42, 0); }
+  { const [px, pz] = wdApL(ap, s * (ap.tx + tw / 2 + ap.ad - 26), za1 - 26); wdPad(px, pz, y, 18, { onFlat: true, kind: 'airport' }); }
+  if (!ap.road) ap.road = wdApL(ap, bx0 + s * 120, za0 + 60);
+  WD.airfields.push(ap);
+  return ap;
+}
+// a helipad (or a painted landing spot): flat, marked, lit; o.deck = elevated (a platform), o.onFlat = inside an existing flat
+function wdPad(x, z, y, r, o = {}) {
+  if (!o.onFlat && !o.planned) wdFlatC(x, z, r + 4, y, { deck: !!o.deck });
+  const f = { x, z, yaw: o.yaw || 0, y }; wdPv(f, -r, -r, r, r, WD_AT.pad, o.deck ? .05 : .2);
+  if (o.planned && !o.deck) { let lo = y; for (let a = 0; a < TAU; a += TAU / 8) lo = Math.min(lo, wdTerrY(x + Math.cos(a) * (r + 4), z + Math.sin(a) * (r + 4))); if (y - lo > .6) { wdKit('cyl', wdM(x, lo - 3, z, r + 4, y - lo + 3 - .02, r + 4), '#8e8f8c'); wdCyl(x, z, lo - 3, y, r + 4, r + 4); } }
+  for (let a = 0; a < TAU; a += TAU / 12) wdLight(x + Math.cos(a) * (r + 1), y + .5, z + Math.sin(a) * (r + 1), '#ffd84a', 3.5, 0);
+  const p = { p: new THREE.Vector3(x, y, z), r, kind: o.kind || 'pad' }; WD.pads.push(p); return p;
+}
+// plan a pad before the terrain is built (the flat shapes the height function)
+/* the pad sits at the highest ground under it (so the terrain never pokes through), on a concrete plinth where the ground falls away;
+   the terrain around it is only ever cut down to it */
+function wdPadPlan(x, z, r, y, hb, sr) {
+  hb = hb || WD.hBase;
+  const ring = (cx, cz, R) => { let lo = 1e9, hi = -1e9; for (let a = 0; a < TAU; a += TAU / 12) for (const k of [0, .5, 1]) { const v = hb(cx + Math.cos(a) * R * k, cz + Math.sin(a) * R * k); if (v < lo) lo = v; if (v > hi) hi = v; } return [lo, hi]; };
+  /* on rough ground, look around (up to sr metres) for the spot that is flattest over about one terrain cell around the pad */
+  if (hb && sr) { let best = null; for (let d = 0; d <= sr; d += 30) for (let a = 0; a < TAU; a += d ? 30 / d : TAU) { const cx = x + Math.cos(a) * d, cz = z + Math.sin(a) * d, [lo, hi] = ring(cx, cz, r + 120), sc = hi - lo + d * .03 + (ring(cx, cz, r + 4)[0] < (WD.water ?? -1e9) + 1.5 ? 1e4 : 0); if (!best || sc < best[0]) best = [sc, cx, cz]; } x = best[1]; z = best[2]; y = -1e9; }
+  if (!hb) return wdFlatC(x, z, r + 4, y, { m0: 16, bd: Math.max(60, r * 2), cut: true });
+  const [lo, hi] = ring(x, z, r + 120), [, hi0] = ring(x, z, r + 4);
+  /* gentle ground: a proper levelled pad (cut and fill); steep ground: the pad sits on a plinth at the highest point and the slope above is cut back */
+  if (hi - lo < 45 && y < hi0 + 1) return wdFlatC(x, z, r + 4, Math.max(y, (lo + hi) / 2), { m0: r + 24, bd: 140 });
+  const [lo0] = ring(x, z, r + 4);
+  return wdFlatC(x, z, r + 4, Math.max(y, lo0 + .3), { m0: 16, bd: Math.max(70, r * 2.5), cut: true });
+}
+// the flattest spot (by the map's base height) within sr metres of (x, z), judged over radius R
+function wdFlatSpot(x, z, R, sr) {
+  const hb = WD.hBase; let best = null;
+  for (let d = 0; d <= sr; d += 30) for (let a = 0; a < TAU; a += d ? 30 / d : TAU) { const cx = x + Math.cos(a) * d, cz = z + Math.sin(a) * d; let lo = 1e9, hi = -1e9; for (let b = 0; b < TAU; b += TAU / 10) for (const k of [0, .6, 1]) { const v = hb(cx + Math.cos(b) * R * k, cz + Math.sin(b) * R * k); lo = Math.min(lo, v); hi = Math.max(hi, v); } const sc = hi - lo + d * .03 + (lo < (WD.water ?? -1e9) + 1.5 ? 1e4 : 0); if (!best || sc < best[0]) best = [sc, cx, cz, lo]; }
+  return [best[1], best[2], best[3]];
+}
+// plans every rescue site of a map before the terrain: villages and huts move to the flattest ground nearby (a cut terrace),
+// the landing pad goes on the flattest spot near q.lp (q.py fixes its height: canyon floors, lake shores; no search at sea)
+function wdRescuePlan(resc) {
+  for (const q of resc) {
+    if (q.k === 'village' || q.k === 'hut') { const sp = wdFlatSpot(q.p[0], q.p[1], q.k === 'village' ? 70 : 20, 240); q.p = [sp[0], sp[1]]; wdFlatC(q.p[0], q.p[1], q.k === 'village' ? 60 : 14, sp[2] + 1, { m0: 10, bd: 80, soft: true, cut: true }); if (!q.lp0) q.lp = [q.p[0] + (q.lp[0] - q.p[0]) * .8, q.p[1] + (q.lp[1] - q.p[1]) * .8]; }
+    if (!q.lp) continue;
+    const sea = q.k === 'boat' || q.k === 'ship', y = q.py ?? Math.max(WD.hBase(q.lp[0], q.lp[1]), (WD.water ?? -1e9) + 2.6);
+    const pf = wdPadPlan(q.lp[0], q.lp[1], 14, y, null, sea || q.py !== undefined ? 0 : 220); q.lp = [pf.x, pf.z];
+  }
+}
+/* rescue sites: kind 'hiker' (ridge or glacier), 'boat' (at sea), 'village' (remote), 'ship' (aground), 'hut' (mountain hut).
+   A marked landing spot (lp, flat) is near the site p; orange smoke and a blinking flare mark it. */
+function wdRescue(kind, name, p, lp0, r, o = {}) {
+  const y = groundY(p[0], p[1]), sy = o.y ?? y, ly = groundY(lp0[0], lp0[1]);
+  const lpad = o.pad || wdPad(lp0[0], lp0[1], ly, 14, { planned: true, kind: 'rescue' });
+  const R0 = o.rad || 70, sb = o.sb;
+  if (kind === 'hiker') { wdKit('cone', wdM(p[0], sy, p[1], 1.8, 1.6, 1.4, r() * 3), '#ff6a1a'); wdKit('cone', wdM(p[0] + 4, sy, p[1] + 2, 1.5, 1.4, 1.2, r() * 3), '#ffb21a'); for (let i = 0; i < 3; i++) { wdKit('cyl', wdM(p[0] - 3 + i * 1.4, sy, p[1] - 3, .25, 1.4, .25), r.pick(['#d8402a', '#2a6ad8', '#e8c02a'])); wdKit('sph', wdM(p[0] - 3 + i * 1.4, sy + 1.6, p[1] - 3, .22, .22, .22), '#e2b48a'); } }
+  else if (kind === 'hut') { wdHouse(p[0], p[1], sy, 12, 8, 4.5, r() * 3, '#8a5a3a', '#5a2e24', { pitch: 1.2 }); wdKit('box', wdM(p[0] + 8, sy, p[1] + 4, .3, 6, .3), '#5a5e62'); }
+  else if (kind === 'village') { for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + r() * .5, d = r.r(25, 60), x = p[0] + Math.cos(a) * d, z = p[1] + Math.sin(a) * d; wdHouse(x, z, groundY(x, z), r.r(8, 12), r.r(6, 8), r.r(4, 5.5), a, o.wc || r.pick(['#e8e2d4', '#d8c8a8', '#c8b898']), o.rc || r.pick(['#6a4a3a', '#5a5e62', '#8a3a2a']), { pitch: 1 }); } }
+  else if (kind === 'boat' && WD.water === null) { for (let i = 0; i < 2; i++) { const x = p[0] + i * 7, z = p[1] + i * 3; wdKit('cyl', wdM(x, sy - .4, z, 1.8, .9, 3.6, r() * 3), '#ff6a1a'); for (let k = 0; k < 2; k++) { wdKit('cyl', wdM(x - .5 + k, sy + .4, z, .25, 1, .25), '#2a6ad8'); wdKit('sph', wdM(x - .5 + k, sy + 1.6, z, .22, .22, .22), '#e2b48a'); } } }
+  else if (kind === 'boat') { wdShip(sb, p[0], p[1], r() * TAU, 'fishing', r, { moored: true, hc: '#e8e4da' }); wdKit('cyl', wdM(p[0] + 9, (WD.water || 0) - .3, p[1] + 6, 2.2, .9, 2.2), '#ff6a1a'); }
+  else if (kind === 'ship') { const yaw = o.yaw ?? r() * TAU, L = wdHull(sb, p[0], p[1], yaw, 120, 18, 9, 6, { lo: '#2a2a2a', hi: '#3a4a5a', y: (WD.water || 0) - 2.5 }); wdKit('win', L(0, 9, 44, 16, 10, 14, 0, 0, .06), '#e8e6df'); wdKit('box', L(0, 19, 46, 5, 7, 5), '#2a2e32'); for (let i = -40; i < 30; i += 20) wdKit('box', L(0, 9, i, 12, 3, 12), '#5a4a3a'); }
+  const sx = kind === 'ship' || kind === 'boat' && WD.water !== null ? p[0] : p[0] + 6, sz = kind === 'ship' || kind === 'boat' && WD.water !== null ? p[1] : p[1] + 6, smY = kind === 'ship' ? sy + 22 : kind === 'boat' ? (WD.water ?? sy) + 3 : sy + 1;
+  wdPlume(sx, smY, sz, 9, { n: 8, rh: 230, rise: 7, c: [1, .45, .12] });
+  wdLight(sx, smY + 1, sz, '#ff4a1a', 9, .15);
+  const res = { p: new THREE.Vector3(p[0], sy, p[1]), kind, name, r: R0, pad: lpad.p.clone(), padR: lpad.r };
+  WD.rescues.push(res); return res;
+}
+// a mountain lake / reservoir: a flat water disc at level y over its basin (groundY returns the surface inside R)
+function wdLakeMat(col) {
+  if (WD.lakeMat) return WD.lakeMat;
+  const m = WD.lakeMat = wdOwn(new THREE.MeshStandardMaterial({ color: wdC(col || '#1d4a5a'), roughness: .08, metalness: .1, envMapIntensity: 1 })), U = WD.U;
+  m.onBeforeCompile = s => { s.uniforms.uT = U.uT; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uT; varying vec3 vWP;' + WD_GLN).replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+    { vec2 q = vWP.xz * .11; float e = .35; float h0 = wdN(q + uT * .2) + wdN(q * 2.3 - uT * .3) * .5;
+      float hx = wdN(q + vec2(e, 0.) + uT * .2) + wdN((q + vec2(e, 0.)) * 2.3 - uT * .3) * .5, hz = wdN(q + vec2(0., e) + uT * .2) + wdN((q + vec2(0., e)) * 2.3 - uT * .3) * .5;
+      normal = normalize(normal + (viewMatrix * vec4(h0 - hx, 0., h0 - hz, 0.)).xyz * .16 * (1. - smoothstep(300., 1500., distance(vWP, cameraPosition)))); }`); };
+  WD.lakeCol = col || '#1d4a5a'; return m;
+}
+function wdLake(x, z, R, y, col) {
+  WD.lakes.push({ x, z, R, R2: R * R, y });
+  const g = wdOwn(new THREE.CircleGeometry(R, 64).rotateX(-PI / 2)), mesh = new THREE.Mesh(g, wdLakeMat(col)); mesh.position.set(x, y, z); mesh.receiveShadow = !!G.q.shadow; mesh.renderOrder = 1; WD.root.add(mesh);
+}
+// parked cars (cheap boxes, merged)
+function wdCarsFinal(sb) { for (const [x, y, z, yaw, c] of WD.cars) { wdSB(sb, 'box', wdLoc(x, y, z, yaw, 0, 0, 0, 1.9, 1.1, 4.4), c); wdSB(sb, 'box', wdLoc(x, y + 1.1, z, yaw, 0, 0, .3, 1.7, .55, 2.2), '#1e2328'); } }
+// street lights along a polyline of world points, every `step` metres (night only)
+function wdStreetLights(pts, step, col, off) {
+  let acc = 0;
+  for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], ax = a[0] ?? a.x, az = a[1] ?? a.z, bx = b[0] ?? b.x, bz = b[1] ?? b.z, l = Math.hypot(bx - ax, bz - az);
+    for (; acc < l; acc += step) { const t = acc / l, x = lp(ax, bx, t), z = lp(az, bz, t), nx = (bz - az) / l, nz = -(bx - ax) / l; for (const sd of off ? [-1, 1] : [0]) { const px = x + nx * sd * off, pz = z + nz * sd * off; wdLight(px, Math.max(wdTerrY(px, pz), WD.water ?? -1e9) + 10, pz, col || '#ffc982', 11, 0); } }
+    acc -= l; }
+}
+
+/* ---------- towns and cities ----------
+   o = { x, z, yaw, R (towers inside), R2 (mid-rise), R3 (houses), blk, st (street width), hmax, ok(x,z) → bool, gm, r, wc: wall colours, rc: roof colours,
+   blvd: boulevard width along local z through the centre, lights } → { towers: [{x,z,h,w}], blvd } */
+function wdCity(o) {
+  const r = o.r, blk = o.blk || 120, st = o.st || 24, R3 = o.R3 || o.R2 * 1.5, n = Math.ceil(R3 / blk), towers = [], gm = o.gm, bv = o.blvd || 0;
+  const glassC = ['#6f8aa0', '#5a7388', '#7c95a4', '#8a9aa2', '#4f6678', '#86929a', '#6a7f8c', '#9aa6ab', '#7a8a7c', '#8b7f6c'];
+  const wc = o.wc || ['#d8d4cc', '#c8c2b6', '#e6e2da', '#b8b2a8', '#cfc6b4', '#d6d0c2', '#a8a49c'], rc = o.rc || ['#5a5e62', '#6a4a3a', '#7a5a48', '#4a4e52', '#8a6a52'];
+  const L = (lx, lz) => wdLocP(o.x, o.z, o.yaw, lx, lz), lights = [];
+  for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
+    let lx = i * blk, lz = j * blk; if (bv) lx += Math.sign(i) * bv / 2;
+    const [cx, cz] = L(lx, lz), d = Math.hypot(lx, lz) * (1 + .22 * (r() - .5)); if (d > R3) continue;
+    if (!o.ok(cx, cz, blk * .5)) continue;
+    const y0 = Math.min(wdTerrY(cx - 30, cz - 30), wdTerrY(cx + 30, cz + 30), wdTerrY(cx - 30, cz + 30), wdTerrY(cx + 30, cz - 30));
+    const bw = blk - st;
+    if (gm) { gm.style(o.road || '#3a3c3e', .92).rect(cx, cz, blk / 2 + 2, blk / 2 + 2, o.yaw); gm.style(o.pave || '#727472', .85).rect(cx, cz, bw / 2 + 2, bw / 2 + 2, o.yaw); }
+    if (d < o.R) {
+      if (r() < .12) { if (gm) gm.style('#4f7a3a', .9).rect(cx, cz, bw / 2 - 4, bw / 2 - 4, o.yaw); WD.parks.push([cx, y0, cz, bw]); continue; }
+      const k = 1 - d / o.R, h = 50 + o.hmax * Math.pow(k, 1.25) * r.r(.55, 1.05), tw = r.r(32, Math.min(56, bw * .8)), td = r.r(30, Math.min(56, bw * .8));
+      const top = wdTower(cx, cz, y0, tw, td, h, o.yaw + (r() < .15 ? r.r(-.3, .3) : 0), r.pick(glassC), { style: r.pick([0, 0, 1, 1, 2, 3]) });
+      towers.push({ x: cx, z: cz, y: y0, h: top, w: Math.max(tw, td) });
+      if (bw - tw > 30) wdBld(...L(lx + (tw / 2 + (bw - tw) / 4) * (r() < .5 ? 1 : -1), lz), y0, (bw - tw) / 2 - 4, bw * .8, r.r(14, 30), o.yaw, r.pick(wc), {});
+      lights.push([cx, cz]);
+    } else if (d < o.R2) {
+      const nb = r.i(2, 4);
+      for (let b = 0; b < nb; b++) { const qx = (b % 2 ? 1 : -1) * bw * .25, qz = (b < 2 ? -1 : 1) * bw * .25, [bx, bz] = L(lx + qx, lz + qz), h = r.r(12, 48) * (1.2 - d / o.R2 * .6);
+        if (r() < .3 && d < o.R * 1.4) wdBld(bx, bz, y0, bw * .45, bw * .45, h * 1.4, o.yaw, r.pick(glassC), { glass: true }); else wdBld(bx, bz, y0, bw * .46, bw * .44, h, o.yaw, r.pick(wc), {}); }
+      if (r() < .4) lights.push([cx, cz]);
+    } else {
+      const nh = r.i(4, 8);
+      for (let b = 0; b < nh; b++) { const qx = r.r(-.36, .36) * bw, qz = r.r(-.36, .36) * bw, [hx, hz] = L(lx + qx, lz + qz), yh = wdTerrY(hx, hz); if (yh < (WD.water ?? -1e9) + 2) continue;
+        wdHouse(hx, hz, yh, r.r(10, 16), r.r(8, 12), r.r(5, 7.5), o.yaw + (r() < .5 ? 0 : PI / 2), r.pick(wc), r.pick(rc), { pitch: r.r(.6, .9) }); }
+      for (let t = 0; t < 4; t++) { const [tx, tz] = L(lx + r.r(-.45, .45) * bw, lz + r.r(-.45, .45) * bw); WD.cityTrees.push([tx, wdTerrY(tx, tz), tz, r.r(.6, 1)]); }
+      if (r() < .25) lights.push([cx, cz]);
+    }
+  }
+  if (gm && bv) gm.style('#3a3c3e', .95).line([L(0, -o.R2), L(0, o.R2)], bv * .9);
+  for (const [x, z] of lights) for (const [a, b] of [[-1, -1], [1, 1]]) { const [qx, qz] = wdLocP(x, z, o.yaw, a * blk / 2, b * blk / 2); wdLight(qx, wdTerrY(qx, qz) + 9, qz, '#ffc27a', 12, 0); }
+  if (bv) for (let lz = -o.R2; lz < o.R2; lz += 45) for (const s of [-1, 1]) { const [qx, qz] = L(s * bv * .42, lz); if (wdTerrY(qx, qz) > (WD.water ?? -1e9) + 1) wdLight(qx, wdTerrY(qx, qz) + 10, qz, '#ffd29a', 12, 0); }
+  return { towers, blvd: bv };
+}
+// trees along a list [x,y,z,s] filtered off pavements and water
+function wdTreeList(list, kind, rt) { return wdTrees(kind, list.filter(t => wdGMw(t[0], t[2]) < .35 && !wdFlatAt(t[0], t[2]) && t[1] > (WD.water ?? -1e9) + 1.5), rt); }
+// a quick check: point is clear of flats (with margin)
+function wdOffFlat(x, z, m) { for (const f of WD.flats) if (wdInFlat(f, x, z, m || 0)) return false; return true; }
+// coastline / rim helper: n points where the height function crosses level lv along rays from (cx, cz)
+function wdRim(hf, cx, cz, lv, r0, r1, n) { const out = []; for (let i = 0; i < n; i++) { const a = i / n * TAU; let lo = r0, hi = r1; for (let k = 0; k < 18; k++) { const m = (lo + hi) / 2; if (hf(cx + Math.cos(a) * m, cz + Math.sin(a) * m) > lv) lo = m; else hi = m; } out.push({ a, x: cx + Math.cos(a) * lo, z: cz + Math.sin(a) * lo, d: lo }); } return out; }
+// carve a valley / canyon / fjord along a path field P (wdPath with y per point): floor at P.y, walls rising `bank` m per m beyond w0, blending out by w1
+function wdCarve(h, P, x, z, w0, w1, bank) { const d = P(x, z); if (d >= w1) return h; const t = P.y(x, z) + Math.max(0, d - w0) * bank; return t < h ? lp(t, h, wdS(w0, w1, d)) : h; }
+// a river / stream ribbon along a polyline (world [x,z] points) at heights from yf(x,z), width w (shares the lake material, not solid)
+function wdRiver(pts, w, yf) {
+  const P = [], N = [];
+  for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], ax = a.x ?? a[0], az = a.z ?? a[1], bx = b.x ?? b[0], bz = b.z ?? b[1], l = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / l * w / 2, nz = (bx - ax) / l * w / 2, ya = yf(ax, az), yb = yf(bx, bz);
+    for (const v of [[ax - nx, ya, az - nz], [ax + nx, ya, az + nz], [bx + nx, yb, bz + nz], [ax - nx, ya, az - nz], [bx + nx, yb, bz + nz], [bx - nx, yb, bz - nz]]) { P.push(...v); N.push(0, 1, 0); } }
+  const g = wdOwn(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, wdLakeMat()); m.renderOrder = 1; m.matrixAutoUpdate = false; WD.root.add(m); return m;
+}
+// a lake basin: a bowl below the surface inside R and a rim at least 8 m above it just outside, so the flat water disc never hangs in the air
+function wdBasin(h, x, z, L) { const t = Math.hypot(x - L.x, z - L.z) / L.R, t1 = 1 + Math.max(.12, 175 / L.R), t2 = t1 + 260 / L.R; if (t < 1) return L.y - (L.d || 24) * (1 - t * t) - .5; if (t < t1) return Math.max(h, L.y + 6); if (t < t2) return Math.max(h, lp(L.y + 6, h, wdS(t1, t2, t))); return h; }
+// a small-town street grid on the ground map, with street lights at the crossings
+function wdStreets(gm, x, z, rx, rz, yaw, sx, sz, y) {
+  gm.style('#45474a', .85); const L = (a, b) => wdLocP(x, z, yaw, a, b);
+  for (let a = -rx; a <= rx + 1; a += sx) gm.line([L(a, -rz), L(a, rz)], 7);
+  for (let b = -rz; b <= rz + 1; b += sz) gm.line([L(-rx, b), L(rx, b)], 7);
+  for (let a = -rx; a <= rx + 1; a += sx) for (let b = -rz; b <= rz + 1; b += sz) { const [px, pz] = L(a, b), gy = y ?? wdTerrY(px, pz); if (gy > (WD.water ?? -1e9) + 1) wdLight(px, gy + 8, pz, '#ffc27a', 10, 0); }
+}
+// a stepped canyon: ledges every `st` metres of height with near-vertical walls between them
+function wdCarveStep(h, P, x, z, w0, w1, bank, st) { const d = P(x, z); if (d >= w1) return h; const v = Math.max(0, d - w0) * bank, k = Math.floor(v / st), f = v / st - k, t = P.y(x, z) + (k + Math.pow(f, 5)) * st; return t < h ? lp(t, h, wdS(w0 + (w1 - w0) * .55, w1, d)) : h; }
+
+/* Bay City International: a modern coastal city on a bay. Glass towers downtown along a boulevard, a red suspension bridge over the
+   bay mouth, a container port with gantry cranes, a cruise terminal, a stadium, highways; a two-runway international airport on
+   reclaimed land; golden hills and a mountain range to the north, an island with a lighthouse offshore */
+WD_MAPS.bay = {
   async build(r, n, prog) {
-    const S = WD.S, rt = rng(hash32('pacific-trees'));
-    const atolls = [{ x: -1000, z: 850, R: 640, w: 62, k: 1.3, base: 0 }, { x: 1450, z: -1350, R: 400, w: 52, k: 4.1 }, { x: -1950, z: -1500, R: 300, w: 44, k: 7.7 }];
-    const highs = [{ x: 1950, z: 950, r: 520, h: 410, k: 2.2 }, { x: -2350, z: -150, r: 400, h: 260, k: 5.5 }, { x: 250, z: -2250, r: 330, h: 190, k: 8.1 }, { x: -300, z: 2250, r: 250, h: 140, k: 3.3 }];
-    for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + r.r(-.2, .2), d = r.r(3600, 6200); highs.push({ x: Math.cos(a) * d, z: Math.sin(a) * d, r: r.r(500, 1200), h: r.r(250, 700), k: i * 1.7 }); }
-    const cays = []; for (let i = 0; i < 7; i++) cays.push({ x: r.r(-2200, 2200), z: r.r(-2200, 2200), r: r.r(40, 90) });
-    const A0 = atolls[0], strip = { x: A0.x + A0.R, z: A0.z, yaw: 0, hw: 40, hl: 470 };
-    WD.atolls = atolls; WD.highs = highs; WD.strip = strip;
-    const ringW = (A, x, z) => { const ang = Math.atan2(z - A.z, x - A.x); let w = A.w * (.75 + .55 * n(x / 260 + A.k, z / 260)); if (A.base === 0) w *= 1 + 3 * Math.exp(-(ang * ang) / .06); return w; };
-    const hf = (x, z) => {
-      let h = -50 + 14 * n.fbm(x / 1500, z / 1500, 3);
+    const S = WD.S, rt = rng(hash32('bay-trees'));
+    const zc = x => 1500 + 260 * Math.sin(x / 1100 + .4) + 120 * n(x / 500, 3.1), BX = 700, BZ = -100, BRX = 1300, BRZ = 900, CX = z => 400 + 70 * Math.sin(z / 300);
+    const isl = { x: -1800, z: 2650, r: 260 };
+    WD.zc = zc; WD.bayC = { x: BX, z: BZ };
+    // land and water: ocean to the south, the bay, the channel joining them
+    const sea = (x, z) => {
+      const dO = z - zc(x), eb = Math.hypot((x - BX) / BRX, (z - BZ) / BRZ) * (1 + .05 * n(x / 400, z / 400)), dB = (eb - 1) * 900, dC = z > 250 ? Math.abs(x - CX(z)) - 270 : 1e4;
+      return Math.max(wdS(-40, 140, dO), wdS(40, -160, dB), wdS(40, -120, dC));
+    };
+    const hBase = (x, z) => {
+      const vk = 1 - .88 * Math.exp(-(((x - 2150 - (z + 1000) * .12) / 1000) ** 2)) * wdS(1200, -400, z);
+      const lf = wdS(0, 1100, (Math.hypot((x - BX) / BRX, (z - BZ) / BRZ) - 1) * 900);
+      const hills = 30 + 26 * n.fbm(x / 900, z / 900, 3) + wdS(-200, -2600, z) * (340 + 260 * n.ridge(x / 1300, z / 1300, 4)) * vk * (.25 + .75 * lf) + wdS(-1800, -3200, x) * 220 * (.5 + n.fbm(x / 700, z / 700, 2));
+      const city = Math.exp(-(((x + 700) / 1100) ** 2 + ((z - 600) / 900) ** 2)) * .75;
+      let h = lp(hills, 12 + 10 * n(x / 400, z / 400), city) + wdEdge(x, z, S) * 600;
+      const w = sea(x, z); h = lp(h, -24 - 10 * wdS(0, 900, Math.max(z - zc(x), 0)), w);
+      const di = Math.hypot(x - isl.x, z - isl.z); if (di < isl.r * 1.6) h = Math.max(h, lp(-20, 70 * (1 - di / isl.r) + 6, wdS(isl.r * 1.5, isl.r * .8, di)));
+      return h;
+    };
+    WD.hBase = hBase;
+    // the airport: two parallel runways running north-south on land reclaimed from the bay's east shore
+    const ap = wdAirportPlan({ id: 'bay-intl', name: 'Bay City International', x: 2450, z: 150, yaw: -.08, L: 2600, y: 4, s: 1, kind: 'intl', rw2: { off: 420, dz: 250, L: 2200 }, al: 1150, az: -120, app: 3400 });
+    // harbour flats (container terminal on the bay's north shore; a cruise pier downtown), pads
+    const port = { x: 450, z: -990, yaw: 0, hw: 520, hl: 110 }; wdFlatR(port.x, port.z, 0, port.hw, port.hl, 3, { m0: 10, bd: 380 });
+    const hosp = { x: -1250, z: 150 }; wdPadPlan(hosp.x, hosp.z, 16, Math.max(6, hBase(hosp.x, hosp.z)));
+    const stad = { x: -1650, z: -150 }; stad.y = Math.max(6, hBase(stad.x, stad.z)); wdFlatC(stad.x, stad.z, 150, stad.y, { m0: 10, bd: 140 });
+    const resc = [
+      { k: 'boat', name: 'Fishing boat adrift off Gull Island', p: [-1250, 2950], lp: [isl.x + 60, isl.z - 40] },
+      { k: 'ship', name: 'Freighter aground on Point Reyes Shoal', p: [-2780, 1950], lp: [-2600, 1180] },
+      { k: 'hiker', name: 'Hikers on Summit Ridge', p: [-1150, -2620], lp: [-1050, -2520] },
+      { k: 'village', name: 'Cut-off hamlet in Mill Valley', p: [-2650, -1700], lp: [-2520, -1580] },
+      { k: 'hut', name: 'Ranger hut on Eagle Peak', p: [1500, -2800], lp: [1600, -2700] },
+    ];
+    wdRescuePlan(resc);
+    const hf = (x, z) => wdFlatH(hBase(x, z), x, z);
+    const P = wdPal({ deep: '#0f3a4e', mid: '#2a6a76', sand: '#b8a882', wet: '#8f8266', grass: '#5f6e34', gold: '#8e7c44', dry: '#7e6c44', scrub: '#3e4e28', park: '#46682e', rock: '#6a6058', snowr: '#d8dde2' });
+    const cf = (x, z, h, sl, o) => {
+      if (h < -2) { wdLerp(o, P.deep, P.mid, wdS(-30, -3, h)); return; }
+      if (h < 2.6) { wdLerp(o, P.wet, P.sand, wdS(-1, 2, h)); return; }
+      wdLerp(o, P.grass, P.gold, cl(.5 + n(x / 500, z / 500) * 1.4, 0, 1)); wdLerpO(o, P.scrub, cl(n(x / 160, z / 160) * 1.6, 0, .7) * wdS(30, 120, h)); wdLerpO(o, P.dry, wdS(300, 600, h) * .5);
+    };
+    wdTerrain(hf, cf, { half: S * 3, inner: S * 1.2, rock: '#7a6e62', ra: .34, rb: .58, strata: .2, snow: 1250 });
+    prog(.3); await wdYield();
+    wdWater(0, '#0d4258', '#2f8a8c'); WD.waveK = 1; wdDepthBake(S * 1.3);
+    const gm = wdGM(S * 1.15, '#8a9a4e');
+    const sb = wdBuild();
+    wdAirportBuild(ap, r);
+    // highways: the coast road, the bay ring road to the airport, the bridge road through downtown
+    const hw = [[[-3300, -900], [-2200, -900], [-1200, -700], [-300, -1250], [1100, -1350], [2000, -1400], [2900, -1500], [3600, -1500]],
+      [[-1000, -2400], [-1000, -800], [-950, 200], [-700, 900], [-300, 1000], [-30, 1000]], [[830, 1000], [1300, 950], [1900, 1150], [2600, 1250], [ap.road[0], ap.road[1]]],
+      [[-3300, 900], [-2400, 1000], [-1600, 1150], [-700, 900]], [[2900, -1500], [2950, -700], [ap.road[0], ap.road[1]]]];
+    gm.style('#3c3e40', .95); for (const l of hw) gm.line(l, 30);
+    gm.style('#c9c4b6', .5); for (const l of hw) gm.line(l, 3, [20, 20]);
+    for (const l of hw) wdStreetLights(l, 60, '#ffb866', 16);
+    // airport grass and service roads
+    gm.style('#5e7034', .6).rect(ap.flat.x, ap.flat.z, ap.flat.hw - 20, ap.flat.hl - 40, ap.yaw);
+    prog(.4); await wdYield();
+    // the suspension bridge over the bay mouth
+    const BR = wdBridge(sb, [-260, 1000], [1080, 1000], 68, 150, { t0: .26, t1: .74, rampA: .14, rampB: .14, ya: hBase(-260, 1000) + 1, yb: hBase(1080, 1000) + 1, col: '#b8432c', water: 0, w: 30 });
+    WD.bridge = { A: [-260, 1000], B: [1080, 1000], y: 68, BR };
+    // downtown: towers along a wide boulevard, mid-rise around, suburbs climbing the hills
+    const ok = (x, z, m) => { const h = wdTerrY(x, z); if (h < 3 || h > 260) return false; if (Math.abs(wdTerrY(x + 40, z) - wdTerrY(x - 40, z)) > 26 || Math.abs(wdTerrY(x, z + 40) - wdTerrY(x, z - 40)) > 26) return false; if (!wdOffFlat(x, z, 80)) return false; if (Math.abs(z - 1000) < 90 && x > -600 && x < 1400) return false; return sea(x, z) < .05; };
+    const city = wdCity({ x: -720, z: 560, yaw: .12, R: 620, R2: 1300, R3: 2300, blk: 118, st: 26, hmax: 300, blvd: 96, ok, gm, r });
+    WD.towers = city.towers;
+    const north = wdCity({ x: 800, z: -1900, yaw: -.05, R: 0, R2: 500, R3: 1150, blk: 110, st: 24, hmax: 0, ok, gm, r });
+    void north;
+    prog(.55); await wdYield();
+    // container port: quay, cranes, stacks, a ship alongside; a cruise ship downtown; ferries and sailboats in the bay
+    { const qz = port.z + port.hl; wdSB(sb, 'box', wdM(port.x, -14, qz - 4, port.hw * 2, 17, 8), '#8e8f8a');
+      for (let i = 0; i < 6; i++) wdCrane(sb, port.x - 380 + i * 150, qz - 25, 3, PI, r.pick(['#2f6aa8', '#c8402a']));
+      for (let i = 0; i < 26; i++) wdCrates(port.x + r.r(-480, 480), port.z + r.r(-80, 30), 3, r() < .5 ? 0 : PI / 2, r.i(2, 8), r);
+      gm.style('#9a9b97', .9).rect(port.x, port.z, port.hw, port.hl, 0);
+      wdShip(sb, port.x - 60, qz + 22, PI / 2, 'container', r, { moored: true });
+      wdPad(port.x + port.hw - 40, port.z - 40, 3, 15, { onFlat: true, kind: 'heliport' }); }
+    const wakes = [];
+    { const px = -300, pz = 420; wdSB(sb, 'box', wdLoc(px, -10, pz, .1, 0, 0, 0, 40, 13, 300), '#8e8f8a'); wdBox(px, -3, pz, 20, 6.5, 150, .1); wdShip(sb, px + 50, pz, .1 + PI, 'cruise', r, { moored: true });
+      for (let i = 0; i < 6; i++) wdLight(px + Math.sin(.1) * (i * 56 - 140), 9, pz - 140 + i * 56, '#ffcf8a', 8, 0); }
+    wakes.push(wdShip(sb, 420, 1400, PI + .05, 'container', r));
+    wakes.push(wdShip(sb, 800, -400, 1.9, 'ferry', r)); wakes.push(wdShip(sb, -300, 2300, -.6, 'tanker', r));
+    for (let i = 0; i < 14; i++) { const x = BX + r.r(-900, 900), z = BZ + r.r(-600, 600); if (wdTerrY(x, z) < -8 && wdOffFlat(x, z, 120)) wakes.push(wdShip(sb, x, z, r() * TAU, r() < .6 ? 'sail' : 'yacht', r)); }
+    for (let i = 0; i < 8; i++) { const x = r.r(-2500, 2500), z = zc(x) + r.r(300, 1600); if (wdTerrY(x, z) < -10) wakes.push(wdShip(sb, x, z, r() * TAU, r.pick(['fishing', 'yacht', 'sail']), r)); }
+    wdWakes(wakes.slice(0, 3).filter(Boolean));
+    // stadium, hospital with a helipad, a TV mast on the hills, wind on the ridge, the lighthouse island
+    wdStadium(sb, stad.x, stad.z, stad.y, 125, 95, .12, '#dcdcd6');
+    { const y = groundY(hosp.x, hosp.z); wdBld(hosp.x + 60, hosp.z, y, 50, 70, 26, .12, '#e6e6e2', {}); wdPad(hosp.x, hosp.z, y, 16, { planned: true, kind: 'hospital' }); }
+    wdLattice(-400, -2250, wdTerrY(-400, -2250), 160, '#c8ccd0', { base: 14, hp: 400 }); wdLattice(-200, -2350, wdTerrY(-200, -2350), 120, '#c8402a', { base: 10, dish: 1 });
+    for (let i = 0; i < 7; i++) { const x = 1900 + i * 160, z = -2650 + i * 40, y = wdTerrY(x, z); if (y > 200) wdTurbine(x, z, y, 80, Math.atan2(-WD.wdx, -WD.wdz)); }
+    { const y = wdTerrY(isl.x - 120, isl.z + 80); wdLighthouse(isl.x - 120, isl.z + 80, Math.max(y, 4), 26, '#b8302a'); wdHouse(isl.x - 90, isl.z + 60, Math.max(4, wdTerrY(isl.x - 90, isl.z + 60)), 12, 8, 4, .4, '#eeeeea', '#b8302a', {}); }
+    // billboards along the highway near the airport
+    for (const [x, z, yw] of [[1500, -1380, PI], [600, -1330, PI], [-600, -760, PI + .3], [2700, 1220, 0]]) wdSign(x, z + 30, wdTerrY(x, z + 30), yw, 22, 9, r.pick(['#2a5a9a', '#c8402a', '#2a7a4a']));
+    // rescue sites (the freighter sits on a rocky shoal)
+    for (let i = 0; i < 14; i++) wdKit('rock', wdM(-2780 + r.r(-90, 90), -3, 1950 + r.r(-90, 90), r.r(8, 18), r.r(6, 12), r.r(8, 18), r() * 3), '#4a4640');
+    for (const q of resc) wdRescue(q.k, q.name, q.p, q.lp, r, { sb, yaw: 1.2 });
+    prog(.62); await wdYield();
+    gm.done();
+    // trees: parks and street trees, oaks on the hills, pines up high
+    const ct = WD.cityTrees.slice(0, Math.round(1600 * G.q.trees + 200));
+    for (const [px, py, pz, bw] of WD.parks) for (let i = 0; i < 10; i++) ct.push([px + rt.r(-bw / 2, bw / 2), py, pz + rt.r(-bw / 2, bw / 2), rt.r(.8, 1.2)]);
+    const hillT = wdScatter(rt, Math.round(9000 * G.q.trees), S * 1.1, (x, z, y, sl) => y > 25 && y < 900 && sl < .45 && n(x / 300, z / 300) > .05 && wdGMw(x, z) < .3).map(p => [p[0], p[1], p[2], rt.r(.9, 1.5)]);
+    wdTreeList(ct.concat(hillT.filter(t => t[1] < 450).slice(0, Math.round(1800 * G.q.trees + 200))), 'tree', rt);
+    wdTreeList(hillT.filter(t => t[1] >= 380).slice(0, Math.round(900 * G.q.trees + 100)), 'fir', rt);
+    wdCarsFinal(sb);
+    sb.mesh(wdStaticMat(), true);
+    prog(.7); await wdYield();
+  },
+  clouds(r) { return wdCloudField(r, { banks: 4 }).concat(wdStormCells(r, 3)); },
+  gates() {
+    const ap = WD.ap[0], e = WD.runways[0], L = (lx, lz) => wdLocP(-720, 560, .12, lx, lz), R = (t, h) => { const [x, z] = wdLocP(e.p.x, e.p.z, e.yaw, 0, t * e.len * .5); return { x, z, y: e.p.y + h }; };
+    const race = [{ x: 400, z: 1000, y: 150 }, { x: 900, z: 300, h: 120 }, { x: 1700, z: -700, h: 110 }, { x: ap.x - 150, z: -1700, h: 160 }, { x: 2900, z: -800, h: 110 }, { x: 3100, z: 600, h: 110 },
+      { x: 2200, z: 1900, h: 90 }, { x: 900, z: 1900, h: 70 }, { x: 400, z: 1500, h: 60 }, { x: -600, z: 1900, h: 70 }, { x: -1700, z: 1600, h: 120 }, { x: -2100, z: 600, h: 200 },
+      { x: -1800, z: -700, h: 160 }, { x: -800, z: -1500, h: 160 }, { x: 200, z: -700, h: 90 }, { x: -200, z: 300, h: 220 }];
+    /* course: a low pass up the airport runway, west along the container quay, down the downtown boulevard between the towers,
+       out along the coast and back in under the suspension bridge into the bay */
+    const course = [{ x: e.p.x + 150, z: 2300, y: 90 }, R(.7, 40), R(.25, 25), R(-.25, 25), R(-.7, 40), { x: 2000, z: -1400, y: 90 }, { x: 1300, z: -850, y: 45 },
+      { x: 800, z: -840, y: 30 }, { x: 300, z: -840, y: 30 }, { x: -150, z: -820, y: 34 }, { x: -650, z: -500, y: 70 }];
+    for (let k = -3; k <= 4; k++) { const [x, z] = L(0, k * 130); course.push({ x, z, y: 55 }); }
+    course.push({ x: -950, z: 1450, y: 50 }, { x: -1500, z: 1800, y: 40 }, { x: -900, z: 2200, y: 40 }, { x: 0, z: 1900, y: 40 }, { x: 410, z: 1450, y: 32 }, { x: 400, z: 1000, y: 30 }, { x: 420, z: 550, y: 34 });
+    return { race, course: course.slice(0, 30) };
+  },
+  spawnR: .4,
+};
+
+/* Snowpeak Alps: a deep U-shaped valley between snow-covered peaks; an alpine airport on the valley floor, a ski town with
+   gondolas and runs, a glacier spilling from a northern cirque into a turquoise lake, a side valley with a farming hamlet,
+   a summit observatory, forests of fir on the lower slopes */
+WD_MAPS.alps = {
+  async build(r, n, prog) {
+    const S = WD.S, rt = rng(hash32('alps-trees')), FL = 620;
+    const main = wdSpline([[-6000, -260, FL], [-3200, -250, FL], [-1900, -240, FL], [-200, -40, FL], [1400, 180, FL + 10], [2600, 120, FL + 30], [4200, -300, FL + 120], [6500, -400, FL + 300]], 60), PV = wdPath(main, S * 2.2, 60);
+    const side = wdSpline([[-1250, -120, FL], [-1350, 700, FL + 140], [-1550, 1500, FL + 360], [-1750, 2300, FL + 560], [-1900, 3000, FL + 900]], 50), PS = wdPath(side, S * 1.6, 50);
+    const glac = wdSpline([[700, -2900, 2150], [760, -2300, 1850], [820, -1700, 1550], [880, -1250, 1280]], 50), PG = wdPath(glac, S * 1.6, 50);
+    const lake = { x: 900, z: -950, R: 300, y: 1180 };
+    WD.main = main; WD.side = side; WD.glac = glac; WD.lake = lake;
+    const hBase = (x, z) => {
+      const dv = PV(x, z), rid = n.ridge(x / 1500, z / 1500, 5), peaks = 900 + 1500 * rid * rid + 260 * n.fbm(x / 600, z / 600, 3);
+      let h = FL + 14 * n(x / 300, z / 300) + wdS(380, 1900, dv) * peaks + wdS(1500, 3200, dv) * 300 + wdEdge(x, z, S) * 500 * wdS(400, 1400, dv);
+      h = wdCarve(h, PS, x, z, 120, 900, .55);
+      h = wdCarve(h, PG, x, z, 160, 800, .7);
+      h = wdBasin(h, x, z, lake);
+      return h;
+    };
+    WD.hBase = hBase;
+    // airport on the valley floor, runway along the valley
+    const ra = Math.atan2(-40 - -240, -200 - -1900), ay = FL + 2;
+    const ap = wdAirportPlan({ id: 'alps', name: 'Snowpeak Valley', x: -1050, z: -140, yaw: -PI / 2 - ra, L: 1700, y: ay, s: -1, kind: 'regional', al: 640, az: 60, ad: 120, app: 3300 });
+    const town = { x: 1500, z: 520 }, tf = wdFlatC(town.x, town.z, 260, FL + 12, { m0: 30, bd: 260 });
+    const hosp = { x: 1840, z: 640 }; wdPadPlan(hosp.x, hosp.z, 15, FL + 12);
+    const base = { x: 1450, z: -480 }; { const pf = wdPadPlan(base.x, base.z, 15, hBase(base.x, base.z), null, 200); base.x = pf.x; base.z = pf.z; }
+    const obs = { x: -2300, z: 1250 }; obs.y = hBase(obs.x, obs.z); { const pf = wdPadPlan(obs.x, obs.z, 20, obs.y, null, 200); obs.x = pf.x; obs.z = pf.z; }
+    const resc = [
+      { k: 'hiker', name: 'Climbers on the Weisshorn ridge', p: [2350, -1450], lp: [2420, -1350] },
+      { k: 'hut', name: 'Snowed-in hut on Col du Loup', p: [-800, -1850], lp: [-720, -1760] },
+      { k: 'village', name: 'Cut-off hamlet in Val Serra', p: [-1700, 2180], lp: [-1560, 2050] },
+      { k: 'hiker', name: 'Rope team on the Grand Glacier', p: [760, -2250], lp: [830, -2150] },
+      { k: 'village', name: 'Avalanche-hit farm above Brennalp', p: [2900, 1050], lp: [2780, 950] },
+    ];
+    wdRescuePlan(resc);
+    const hf = (x, z) => wdBasin(wdFlatH(hBase(x, z), x, z), x, z, lake);
+    const P = wdPal({ mead: '#4f6a2e', mead2: '#667a36', forest: '#2c4426', scree: '#6e6a64', ice: '#cfe0ea', ice2: '#9fc0d4', rock: '#5c5856' });
+    const cf = (x, z, h, sl, o) => {
+      wdLerp(o, P.mead, P.mead2, cl(.5 + n(x / 300, z / 300), 0, 1)); wdLerpO(o, P.forest, cl(n(x / 220, z / 220) * 1.5 + .4, 0, 1) * wdS(700, 900, h) * wdS(1800, 1500, h));
+      wdLerpO(o, P.scree, wdS(1600, 2000, h) * .7);
+      const dg = PG(x, z); if (dg < 260 && h > 1250) wdLerp(o, P.ice, P.ice2, cl(.5 + n(x / 40, z / 90) * 1.2, 0, 1));
+    };
+    wdTerrain(hf, cf, { half: S * 3, inner: S * 1.2, rock: '#5d5955', ra: .36, rb: .58, strata: .25, snow: 1700 });
+    prog(.3); await wdYield();
+    wdLake(lake.x, lake.z, lake.R * 1.02, lake.y, '#2f7f8a');
+    const gm = wdGM(S * 1.15, '#4f6a2e'), sb = wdBuild();
+    wdAirportBuild(ap, r);
+    gm.style('#556b30', .5).rect(ap.flat.x, ap.flat.z, ap.flat.hw - 20, ap.flat.hl - 40, ap.yaw);
+    // the valley road and river, the pass road up the side valley
+    const road = main.filter(p => Math.abs(p.x) < S * 1.25).map(p => [p.x, p.z + 170]);
+    gm.style('#3c3e40', .9).line(road, 14); wdStreetLights(road.filter(p => Math.abs(p[0] - town.x) < 700), 50, '#ffc27a', 10);
+    const sroad = side.map(p => [p.x + 60, p.z]); gm.style('#4a4a48', .85).line(sroad, 9);
+    wdRiver(main.filter(p => Math.abs(p.x) < S * 1.3).map(p => [p.x, p.z - 160]), 22, (x, z) => wdTerrY(x, z) + .6);
+    prog(.42); await wdYield();
+    // the ski town: chalets, hotels, a church, the gondola station; lit streets
+    const wc = ['#e8e0d0', '#d8c8a8', '#efe8dc', '#c8a878'], rc = ['#4a3a32', '#5a4a3e', '#3e3e40', '#6a4a3a'];
+    for (let i = 0; i < 110; i++) { const a = r() * TAU, d = Math.sqrt(r()) * 420, x = town.x + Math.cos(a) * d * 1.4, z = town.z + Math.sin(a) * d * .7, y = wdTerrY(x, z); const f = wdFlatAt(x, z); if (Math.abs(wdTerrY(x + 15, z) - y) > 6 || f && f !== tf || Math.hypot(x - hosp.x, z - hosp.z) < 45 || !wdOffFlat(x, z, 0) && !f) continue;
+      if (d < 160 && r() < .35) wdBld(x, z, y, r.r(22, 34), r.r(14, 20), r.r(12, 18), .1 + (r() < .5 ? 0 : PI / 2), r.pick(wc), { rc: '#4a3a32' });
+      else wdHouse(x, z, y, r.r(11, 16), r.r(9, 12), r.r(6, 9), r() * .4 + (r() < .5 ? 0 : PI / 2), r.pick(wc), r.pick(rc), { pitch: 1.1 }); }
+    { const y = FL + 12, x = town.x - 80, z = town.z + 60; wdHouse(x, z, y, 24, 12, 10, .1, '#efe8dc', '#3e3e40', { pitch: 1.3 }); wdKit('box', wdM(x - 16, y - 2, z, 6, 30, 6, .1), '#efe8dc'); wdKit('cone', wdM(x - 16, y + 28, z, 4.6, 14, 4.6, .1 + PI / 4), '#3e3e40'); wdBox(x - 16, y + 18, z, 3, 20, 3, .1); }
+    gm.style('#4a4c4e', .85); for (let k = -2; k <= 2; k++) { gm.line([[town.x - 380, town.z + k * 70], [town.x + 380, town.z + k * 70]], 7); gm.line([[town.x + k * 110, town.z - 220], [town.x + k * 110, town.z + 220]], 7); }
+    for (let k = -2; k <= 2; k++) for (let j = -3; j <= 3; j++) wdLight(town.x + j * 110, FL + 20, town.z + k * 70, '#ffc27a', 10, 0);
+    { const y = groundY(hosp.x, hosp.z); wdBld(hosp.x + 45, hosp.z, y, 40, 30, 14, 0, '#eeeeea', {}); wdPad(hosp.x, hosp.z, y, 15, { planned: true, kind: 'hospital' }); }
+    { const y = groundY(base.x, base.z); wdHangar(base.x + 40, base.z, y, PI / 2, 30, 22, 9, '#d8d8d2', { band: '#b8302a' }); wdPad(base.x, base.z, y, 15, { planned: true, kind: 'rescue base' }); }
+    // gondolas from the town up the south slope, the ski runs below them
+    const lifts = [[[1300, 780], [1150, 1900]], [[1700, 790], [2150, 1750]], [[1950, -60], [2300, -1200]]];
+    WD.lifts = [];
+    for (const [a, b] of lifts) {
+      const ya = wdTerrY(a[0], a[1]), yb = wdTerrY(b[0], b[1]), l = Math.hypot(b[0] - a[0], b[1] - a[1]), yaw = Math.atan2(-(b[0] - a[0]), -(b[1] - a[1])), np = Math.ceil(l / 220);
+      wdBld(a[0], a[1], ya, 20, 14, 8, yaw, '#8a8e92', { plain: true }); wdBld(b[0], b[1], yb, 18, 12, 7, yaw, '#8a8e92', { plain: true });
+      const pts = []; for (let i = 0; i <= np; i++) { const t = i / np, x = lp(a[0], b[0], t), z = lp(a[1], b[1], t), y = Math.max(wdTerrY(x, z) + 22, lp(ya, yb, t) + 10); pts.push([x, y, z]); if (i && i < np) { wdKit('box', wdLoc(x, wdTerrY(x, z) - 2, z, yaw, 0, 0, 0, 1.6, y - wdTerrY(x, z) + 3, 1.6), '#7a7e82'); wdKit('box', wdLoc(x, y, z, yaw, 0, 0, 0, 10, .8, 1), '#7a7e82'); wdLight(x, y + 1, z, '#ff3a2a', 5, .3 + i * .07); } }
+      for (const sd of [-4, 4]) for (let i = 0; i < pts.length - 1; i++) { const [ax, ay2, az] = pts[i], [bx, by, bz] = pts[i + 1], [ox, oz] = wdLocP(0, 0, yaw, sd, 0), L2 = Math.hypot(bx - ax, by - ay2, bz - az);
+        const m = new THREE.Matrix4().lookAt(V1.set(ax + ox, ay2, az + oz), V2.set(bx + ox, by, bz + oz), V3.set(0, 1, 0)); m.multiply(wdM(0, 0, 0, .12, L2, .12, 0, -PI / 2)); m.setPosition(ax + ox, ay2, az + oz); wdSB(sb, 'cyl', m, '#2a2c2e');
+        const [cx, cy2, cz] = [lp(ax, bx, .5) + ox, lp(ay2, by, .5) - 3.4, lp(az, bz, .5) + oz]; wdKit('box', wdM(cx, cy2, cz, 2.2, 2.4, 2.6, yaw), sd > 0 ? '#c8302a' : '#e8e8e4'); }
+      gm.style('#d6dcdf', .55).line(pts.map(p => [p[0] + 70, p[2] + 30]), 34).line(pts.map(p => [p[0] - 60, p[2] - 20]), 28);
+      WD.lifts.push(pts);
+    }
+    prog(.52); await wdYield();
+    // the observatory on its summit, radio masts, a dam-like weir at the lake outlet, avalanche fences
+    { const g = (dx, dz) => wdTerrY(obs.x + dx, obs.z + dz) - 1; wdDome(obs.x + 45, obs.z, g(45, 0), 10, 9); wdDome(obs.x + 45, obs.z + 32, g(45, 32), 6, 6); wdBld(obs.x + 20, obs.z - 38, g(20, -38), 26, 14, 8, 0, '#d8d8d2', {}); wdPad(obs.x, obs.z, groundY(obs.x, obs.z), 20, { planned: true, kind: 'observatory' }); }
+    wdLattice(-200, 900, wdTerrY(-200, 900), 70, '#c8ccd0', { base: 7 }); wdLattice(2600, -700, wdTerrY(2600, -700), 60, '#c8402a', { base: 6, dish: 1 });
+    for (let i = 0; i < 4; i++) { const x = 2400 + i * 90, z = 600 + i * 30, y = wdTerrY(x, z); wdSB(sb, 'box', wdLoc(x, y, z, .4, 0, 0, 0, 40, 4, .4, 0, .3), '#5a4a3a'); }
+    for (const q of resc) wdRescue(q.k, q.name, q.p, q.lp, r, { sb, wc: '#d8c8a8', rc: '#4a3a32' });
+    gm.done();
+    // forests: firs on the lower slopes, snow-dusted pines higher up, birch near the river
+    const ok = (x, z, y, sl) => y > FL + 6 && sl < .48 && wdGMw(x, z) < .3 && !wdFlatAt(x, z) && PG(x, z) > 260;
+    const lo = wdScatter(rt, Math.round(26000 * G.q.trees), S * 1.15, (x, z, y, sl) => ok(x, z, y, sl) && y < 1450 && n(x / 250, z / 250) > -.35);
+    wdTreeList(lo.slice(0, Math.round(3200 * G.q.trees + 300)).map(p => [p[0], p[1], p[2], rt.r(1.1, 1.8)]), 'fir', rt);
+    const hi = wdScatter(rt, Math.round(12000 * G.q.trees), S * 1.15, (x, z, y, sl) => ok(x, z, y, sl) && y >= 1350 && y < 1900 && n(x / 200, z / 200) > 0);
+    wdTreeList(hi.slice(0, Math.round(1400 * G.q.trees + 100)).map(p => [p[0], p[1], p[2], rt.r(1, 1.5)]), 'pine', rt);
+    wdTreeList(wdScatter(rt, 3000, S * 1.1, (x, z, y, sl) => ok(x, z, y, sl) && PV(x, z) < 400 && y < FL + 40).slice(0, 360).map(p => [p[0], p[1], p[2], rt.r(.7, 1)]), 'birch', rt);
+    wdCarsFinal(sb); sb.mesh(wdStaticMat(), true);
+    prog(.7); await wdYield();
+  },
+  clouds(r) { return wdCloudField(r, { banks: 5 }).concat(wdStormCells(r, 2)); },
+  gates() {
+    const M = WD.main, G2 = WD.glac, Sd = WD.side, e = WD.runways[0];
+    const at = (pts, x) => { let b = pts[0]; for (const p of pts) if (Math.abs(p.x - x) < Math.abs(b.x - x)) b = p; return b; };
+    const race = [];
+    for (const x of [-2600, -1700, -800, 100, 1000, 1900, 2800]) { const p = at(M, x); race.push({ x: p.x, z: p.z, h: 90 }); }
+    race.push({ x: 3000, z: 900, h: 260 }, { x: 2200, z: 1900, h: 300 }, { x: 900, z: 2300, h: 300 }, { x: -500, z: 1500, h: 260 }, { x: -1500, z: 900, h: 140 }, { x: -2500, z: 1500, h: 300 }, { x: -3000, z: 300, h: 200 });
+    /* course: down the glacier, over the lake, along the valley past the town, a low pass down the runway, then up the side valley */
+    const course = [];
+    for (const p of G2) if (course.length < 6 && p.z > -2700) course.push({ x: p.x, z: p.z, h: 60 });
+    course.push({ x: WD.lake.x, z: WD.lake.z, y: WD.lake.y + 30 }, { x: 1100, z: -400, h: 60 });
+    for (const x of [1600, 900, 300]) { const p = at(M, x); course.push({ x: p.x, z: p.z - 60, h: 45 }); }
+    for (const t of [.6, .2, -.2, -.6]) { const [x, z] = wdLocP(e.p.x, e.p.z, e.yaw, 0, t * e.len * .5); course.push({ x, z, y: e.p.y + 28 }); }
+    const sv = Sd.filter((p, i) => i % 4 === 2 && p.z < 2600); for (const p of sv.slice(0, 8)) course.push({ x: p.x, z: p.z, h: 70 });
+    return { race, course: course.slice(0, 30) };
+  },
+  spawnR: .38,
+};
+
+/* Coral Islands: a green volcanic main island with a resort airstrip on its southern plain and a port town on the north shore,
+   atolls with turquoise lagoons and overwater villas, a reef lighthouse, a cruise ship and ferries, sailing yachts, open ocean */
+WD_MAPS.coral = {
+  async build(r, n, prog) {
+    const S = WD.S, rt = rng(hash32('coral-trees'));
+    const M = { x: 0, z: -200, rx: 1800, rz: 1150 }, peak = { x: -450, z: -650, h: 470 };
+    const atolls = [{ x: 2350, z: 1250, R: 620, w: 70, k: 1.3 }, { x: -2300, z: 1500, R: 420, w: 55, k: 4.1 }, { x: 600, z: 2500, R: 300, w: 45, k: 7.7 }];
+    const highs = [{ x: -2450, z: -1700, r: 650, h: 330, k: 2.2 }, { x: 2400, z: -1750, r: 520, h: 210, k: 5.5 }];
+    for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + r.r(-.2, .2), d = r.r(4200, 6500); highs.push({ x: Math.cos(a) * d, z: Math.sin(a) * d, r: r.r(500, 1100), h: r.r(200, 600), k: i * 1.7 }); }
+    const cays = [{ x: -900, z: 2100, r: 70 }, { x: 1500, z: -2600, r: 60 }, { x: -1300, z: -2700, r: 80 }, { x: 3000, z: -300, r: 55 }, { x: -3100, z: 300, r: 65 }];
+    WD.atolls = atolls; WD.highs = highs; WD.cays = cays; WD.M = M; WD.peak = peak;
+    const ringW = (A, x, z) => A.w * (.75 + .55 * n(x / 260 + A.k, z / 260));
+    const hBase = (x, z) => {
+      let h = -55 + 14 * n.fbm(x / 1500, z / 1500, 3);
+      { const d = Math.hypot((x - M.x) / M.rx, (z - M.z) / M.rz) * (1 + .12 * n(x / 700, z / 700)), dp = Math.hypot(x - peak.x, z - peak.z);
+        let v = lp(-45, 4, wdS(1.25, .98, d)) + 22 * wdS(.95, .7, d) * (.5 + n(x / 300, z / 300)) + peak.h * Math.pow(wdS(1150, 60, dp), 1.6) * (.7 + .45 * n.ridge(x / 600, z / 600, 4));
+        if (d < 1.05 && d > .8) v = lp(v, Math.max(v, -2), wdS(1.05, .95, d)); h = Math.max(h, v); }
       for (const A of atolls) {
         const dx = x - A.x, dz = z - A.z; if (Math.abs(dx) > A.R + 500 || Math.abs(dz) > A.R + 500) continue;
         const d = Math.sqrt(dx * dx + dz * dz), w = ringW(A, x, z), e = Math.abs(d - A.R) / w;
         let v = d < A.R ? lp(-9 + 2 * n(x / 90, z / 90), -2.5, wdS(1.9, .7, e)) : lp(-50, -2.5, wdS(5, 1.1, e));
-        const gap = n(x / 230 + A.k * 3, z / 230) + (A.base === 0 && Math.abs(Math.atan2(dz, dx)) < .5 ? 1 : 0);
-        if (e < 1.05 && gap > -.18) v = Math.max(v, lp(-1, 2.2 + 3.4 * wdS(.9, .15, e) * wdS(-.18, .1, gap), wdS(1.05, .8, e)));
+        const gap = n(x / 230 + A.k * 3, z / 230);
+        if (e < 1.05 && gap > -.18) v = Math.max(v, lp(-1, 2.4 + 3 * wdS(.9, .15, e) * wdS(-.18, .1, gap), wdS(1.05, .8, e)));
         if (v > h) h = v;
       }
       for (const C of cays) { const d = Math.hypot(x - C.x, z - C.z); if (d < C.r * 4) h = Math.max(h, lp(-30, 3.2, wdS(C.r * 3.5, C.r * .7, d))); }
@@ -1115,744 +1731,393 @@ WD_MAPS.pacific = {
         const v = lp(-40, 2, wdS(1.45, 1, d)) + I.h * Math.pow(wdS(.97, .1, d), 1.4) * (.6 + .55 * n.ridge(x / 700 + I.k, z / 700, 4));
         if (v > h) h = v;
       }
-      { const dx = x - strip.x, dz = z - strip.z, ex = Math.abs(dx) - strip.hw, ez = Math.abs(dz) - strip.hl, o = Math.max(ex, ez); if (o < 60) h = lp(2.6, Math.max(h, -1), wdS(0, 60, o)); }
       return h;
     };
-    const P = wdPal({ deep: '#103d52', mid: '#1f6676', lag: '#d8cea5', wet: '#bdb08a', sand: '#e8ddb6', grass: '#5a8a33', jung: '#2c5a22', hi: '#4a5c38', rock: '#5d5246' });
+    WD.hBase = hBase;
+    // resort airstrip on the southern coastal plain (both ends out over the lagoon edge), runway east-west
+    const ap = wdAirportPlan({ id: 'coral', name: 'Coral Islands', x: 250, z: 640, yaw: -PI / 2 + .06, L: 1900, y: 3.2, s: -1, kind: 'regional', al: 600, az: -120, ad: 130, bz: 150, app: 3300, bd: 260 });
+    const port = { x: 150, z: -1390 }; wdFlatR(port.x, port.z, 0, 260, 60, 2.6, { m0: 10, bd: 220 });
+    const resc = [
+      { k: 'boat', name: 'Divers adrift off Turtle Cay', p: [-650, 2350], lp: [cays[0].x, cays[0].z] },
+      { k: 'ship', name: 'Freighter on Serpent Reef', p: [2350 + 700, 1250 + 200], lp: [2350 + 590, 1250 - 120], yaw: .9 },
+      { k: 'hiker', name: 'Hikers on Mount Pele ridge', p: [-650, -800], lp: [-560, -780] },
+      { k: 'village', name: 'Storm-cut village on Isla Verde', p: [-2350, -1500], lp: [-2250, -1380] },
+      { k: 'hut', name: 'Reef station on Lighthouse Atoll', p: [-2300 + 380, 1500 - 140], lp: [-2300 + 410, 1500 - 40] },
+    ];
+    wdRescuePlan(resc);
+    const hf = (x, z) => wdFlatH(hBase(x, z), x, z);
+    const P = wdPal({ deep: '#0b3550', mid: '#1b6a7a', lag: '#cfe2cf', wet: '#c8bb92', sand: '#e6dcb8', grass: '#4f7e2c', jung: '#2a5220', hi: '#3e5830', rock: '#5a5046' });
     const cf = (x, z, h, sl, o) => {
       if (h < -3) { wdLerp(o, P.deep, P.mid, wdS(-46, -14, h)); wdLerpO(o, P.lag, wdS(-14, -3, h)); }
       else if (h < 3.4) wdLerp(o, P.wet, P.sand, wdS(-1, 2.2, h));
-      else { wdLerp(o, P.grass, P.jung, cl(.5 + n(x / 240, z / 240) * 1.3, 0, 1)); wdLerpO(o, P.sand, 1 - wdS(3.4, 5.2 + 2 * n(x / 60, z / 60), h)); wdLerpO(o, P.hi, wdS(240, 420, h)); }
+      else { wdLerp(o, P.grass, P.jung, cl(.5 + n(x / 240, z / 240) * 1.3, 0, 1)); wdLerpO(o, P.sand, 1 - wdS(3.4, 5.5 + 2 * n(x / 60, z / 60), h)); wdLerpO(o, P.hi, wdS(260, 420, h)); }
       wdLerpO(o, P.rock, wdS(.3, .55, sl));
     };
-    wdTerrain(hf, cf, { half: S * 3, inner: S * 1.2, rock: '#5d5246', ra: .42, rb: .64, strata: .4 });
+    wdTerrain(hf, cf, { half: S * 3, inner: S * 1.2, rock: '#5d5246', ra: .42, rb: .64, strata: .3 });
     prog(.3); await wdYield();
-    wdWater(0, '#0b4560', '#29a39c'); WD.waveK = 1.2; wdDepthBake(S * 1.35);
-    // ground map: coral airstrip, taxiway, base roads and pads
-    const gm = wdGM(S * 1.1, '#e6dcb4');
-    gm.style('#d9d4c4', .95).rect(strip.x, strip.z, strip.hw - 6, strip.hl - 10, 0);
-    gm.style('#b8b2a2', .6).line([[strip.x, strip.z - strip.hl + 30], [strip.x, strip.z + strip.hl - 30]], 1.2, [14, 12]);
-    gm.style('#cfc9b6', .9).line([[strip.x - 30, strip.z - 300], [strip.x - 70, strip.z - 300], [strip.x - 90, strip.z + 120]], 18);
-    const bx = strip.x - 140, bz = strip.z; WD.base = { x: bx, z: bz };
-    gm.style('#cbc4ae', .85).rect(strip.x - 70, strip.z, 26, 70, 0).rect(bx + 15, bz + 95, 40, 90, 0).rect(strip.x + 75, strip.z - 40, 40, 100, 0);
-    gm.style('#cfc9b6', .8).line([[strip.x - 60, strip.z - 330], [strip.x - 60, strip.z + 200], [bx, bz + 200]], 9);
+    wdWater(0, '#0b4a66', '#25b0a8'); WD.waveK = 1.1; wdDepthBake(S * 1.35);
+    const gm = wdGM(S * 1.15, '#e6dcb4'), sb = wdBuild();
+    wdAirportBuild(ap, r);
+    gm.style('#5a8a34', .5).rect(ap.flat.x, ap.flat.z, ap.flat.hw - 20, ap.flat.hl - 40, ap.yaw);
+    // the ring road, the port town on the north shore, beach resorts
+    const ring = []; for (let a = 0; a <= TAU + .01; a += .08) { const x = M.x + Math.cos(a) * M.rx * .82, z = M.z + Math.sin(a) * M.rz * .82; ring.push([x, z]); }
+    gm.style('#4a4a46', .85).line(ring, 10); wdStreetLights(ring, 70, '#ffc27a', 0);
+    const town = { x: 150, z: -1150 }, wc = ['#f4f0e6', '#f0e0c8', '#e8d8b8', '#f4e8d8', '#d8e8e4', '#f0d8c8'], rc = ['#b8502a', '#a8402a', '#c86a3a', '#5a7a8a'];
+    for (let i = 0; i < 140; i++) { const a = r.r(PI * .95, TAU * 1.02), d = r.r(60, 520), x = town.x + Math.cos(a) * d * 1.3, z = town.z + Math.sin(a) * d * .6 + 120, y = wdTerrY(x, z); if (y < 3 || !wdOffFlat(x, z, 20) || Math.abs(wdTerrY(x + 12, z) - y) > 5) continue;
+      if (r() < .15) wdBld(x, z, y, r.r(16, 26), r.r(12, 18), r.r(8, 14), r.r(-.2, .2), r.pick(wc), { rc: '#d8d4cc' }); else wdHouse(x, z, y, r.r(9, 13), r.r(7, 10), r.r(4, 7), r.r(-.3, .3), r.pick(wc), r.pick(rc), { pitch: .7 }); }
+    wdStreets(gm, town.x, town.z - 60, 480, 200, 0, 120, 100);
+    { const qz = port.z - 60; wdSB(sb, 'box', wdM(port.x, -12, qz + 4, 520, 14.6, 8), '#a8a69e'); wdShip(sb, port.x + 30, qz - 28, PI / 2, 'cruise', r, { moored: true }); wdShip(sb, port.x - 210, qz - 18, -PI / 2, 'ferry', r, { moored: true, st: '#2a6aa8' });
+      for (let i = 0; i < 10; i++) wdCrates(port.x + r.r(-220, 220), port.z + r.r(-30, 40), 2.6, r() < .5 ? 0 : PI / 2, r.i(1, 4), r);
+      wdLighthouse(port.x + 240, qz + 12, 2.6, 16, '#b8302a'); }
+    const resorts = [[-1350, 250], [1500, 300], [-1650, -200], [1750, -500]];
+    for (const [x0, z0] of resorts) for (let i = 0; i < 5; i++) { const x = x0 + r.r(-160, 160), z = z0 + r.r(-90, 90), y = wdTerrY(x, z); if (y < 3.5 || !wdOffFlat(x, z, 30)) continue; wdBld(x, z, y, r.r(30, 50), r.r(14, 18), r.r(10, 22), Math.atan2(x - M.x, z - M.z), r.pick(['#f6f4ee', '#f2ece0', '#eef4f4']), {}); wdLight(x, y + 4, z, '#ffd890', 10, 0); }
+    prog(.45); await wdYield();
+    // overwater villas in the big lagoon, a seaplane dock
+    { const A = atolls[0]; for (let k = 0; k < 3; k++) { const a0 = 2.6 + k * .35, sx = A.x + Math.cos(a0) * (A.R - 60), sz = A.z + Math.sin(a0) * (A.R - 60), ang = Math.atan2(A.z - sz, A.x - sx), yaw = Math.atan2(-Math.cos(ang), -Math.sin(ang));
+        wdPier(sb, sx, sz, 1.8, yaw, 160, 4); for (let i = 1; i < 8; i++) for (const sd of [-1, 1]) { const [vx, vz] = wdLocP(sx, sz, yaw, sd * 14, -i * 20); wdSB(sb, 'box', wdM(vx, 1.8, vz, 9, .6, 9, yaw), '#8a6a4a'); wdHouse(vx, vz, 2.4, 8, 7, 3.2, yaw, '#e8dcc0', '#8a6a3a', { pitch: .9, plain: true }); for (const c of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) wdSB(sb, 'cyl', wdM(vx + c[0], -6, vz + c[1], .3, 8, .3), '#5a4a3a'); wdLight(vx, 4, vz, '#ffcf8a', 5, 0); } } }
+    // ships and boats, the reef lighthouse
+    const wakes = [wdShip(sb, -1400, -2400, 2.2, 'cruise', r), wdShip(sb, 1900, 2900, -1.2, 'container', r), wdShip(sb, 500, -2100, .4, 'ferry', r, { st: '#2a6aa8' })];
+    for (let i = 0; i < 22; i++) { const x = r.r(-3200, 3200), z = r.r(-3200, 3200); if (wdTerrY(x, z) < -6 && wdOffFlat(x, z, 200)) wakes.push(wdShip(sb, x, z, r() * TAU, r.pick(['sail', 'sail', 'yacht', 'fishing']), r)); }
+    wdWakes(wakes.slice(0, 3).filter(Boolean));
+    { const A = atolls[1], lx = A.x + 330, lz = A.z - 250, y = Math.max(2, wdTerrY(lx, lz)); wdLighthouse(lx, lz, y, 30, '#2a2a2a'); WD.lighthouse = { x: lx, z: lz }; }
+    // radio mast and a weather radar dome on the peak, a wind farm on the eastern headland
+    wdLattice(peak.x + 120, peak.z + 60, wdTerrY(peak.x + 120, peak.z + 60), 70, '#c8ccd0', { base: 7 }); wdDome(peak.x - 40, peak.z - 90, wdTerrY(peak.x - 40, peak.z - 90), 8, 8);
+    for (let i = 0; i < 5; i++) { const x = 1550 + i * 70, z = -900 + i * 120, y = wdTerrY(x, z); if (y > 10) wdTurbine(x, z, y, 70, Math.atan2(-WD.wdx, -WD.wdz)); }
+    for (const q of resc) wdRescue(q.k, q.name, q.p, q.lp, r, { sb, yaw: q.yaw, wc: '#f0e0c8', rc: '#b8502a' });
     gm.done();
-    // palms (not on the strip, roads or pads)
+    // jungle, palms on every beach, a few on the cays
     const palms = [];
-    for (const A of atolls) palms.push(...wdScatter(rt, Math.round(A.R * 9 * G.q.trees), A.R * 1.15, (x, z, y, sl) => y > 2.4 && y < 40 && wdGMw(x, z) < .2, A.x, A.z));
-    for (const C of cays) palms.push(...wdScatter(rt, Math.round(30 * G.q.trees), C.r, (x, z, y) => y > 2, C.x, C.z));
-    for (const I of highs.slice(0, 4)) palms.push(...wdScatter(rt, Math.round(I.r * I.r / 300 * G.q.trees), I.r * 1.1, (x, z, y, sl) => y > 3 && y < 160 && sl < .35 && n(x / 120, z / 120) > -.3, I.x, I.z));
-    wdTrees('palm', palms.slice(0, Math.round(1450 * G.q.trees)).map(p => [p[0], p[1], p[2], rt.r(1.1, 1.8)]), rt);
-    prog(.45); await wdYield();
-    // the fleet
-    const sb = wdBuild(), db = wdBuild(), wakes = [], ok = (x, z, rad) => { for (let a = 0; a < TAU; a += .8) if (wdTerrY(x + Math.cos(a) * rad, z + Math.sin(a) * rad) > -14) return false; return wdTerrY(x, z) < -14; };
-    const C = { x: 420, z: 120, yaw: .55 }; WD.carrier = C;
-    const put = (lx, lz, kind, dy) => { const [x, z] = wdLocP(C.x, C.z, C.yaw, lx, lz); if (!ok(x, z, 80)) return null; const w = wdShip(sb, db, x, z, C.yaw + (dy || 0), kind, r); if (w) wakes.push(w); return { x, z }; };
-    put(0, 0, 'carrier');
-    WD.fleet = [put(-330, -160, 'battleship'), put(320, 260, 'battleship', .02), put(-60, -560, 'destroyer'), put(-480, 380, 'destroyer', -.03), put(460, -420, 'destroyer', .04), put(140, 640, 'destroyer')].filter(Boolean);
-    const cv = { x: -300, z: -950, yaw: -.25 }; WD.convoy = []; WD.cv = cv;
-    for (let i = 0; i < 4; i++) for (const col of [-1, 1]) { if (i === 3 && col > 0) continue; const [x, z] = wdLocP(cv.x, cv.z, cv.yaw, col * 120, -i * 320 + 300); if (!ok(x, z, 70)) continue; const w = wdShip(sb, db, x, z, cv.yaw, 'cargo', r); wakes.push(w); WD.convoy.push({ x, z }); }
-    for (const lx of [-280, 280]) { const [x, z] = wdLocP(cv.x, cv.z, cv.yaw, lx, -200); if (ok(x, z, 60)) wakes.push(wdShip(sb, db, x, z, cv.yaw + (lx < 0 ? .05 : -.05), 'destroyer', r)); }
-    wdWakes(wakes.filter(w => w).sort((a, b) => Math.hypot(a.x - C.x, a.z - C.z) - Math.hypot(b.x - C.x, b.z - C.z)));
-    WD.wakes = wakes.filter(w => w);
-    // island base: Quonset huts, hangars, piers into the lagoon, seaplane ramp, tank farm, water tower, radio masts, revetments
-    { const y = 2.6, hutC = ['#6c7058', '#767a62', '#5f6450'], sx = strip.x, sz = strip.z;
-      for (let i = 0; i < 10; i++) wdQuonset(i % 2 ? sx - 118 : sx - 150, sz + 30 + Math.floor(i / 2) * 30, y, PI / 2 + r.r(-.03, .03), 5.5, 22, r.pick(hutC));
-      wdHangar(sx - 70, sz - 40, y, -PI / 2, 46, 40, 9, '#767a6c', '#6a6e62'); wdHangar(sx - 70, sz + 40, y, -PI / 2, 46, 40, 9, '#6f7366', '#62665a');
-      for (let i = 0; i < 4; i++) wdTank(sx + 62 + (i % 2) * 22, sz - 90 + Math.floor(i / 2) * 22, y, 8, 9, '#8d8a7c');
-      wdWTower(sx + 70, sz + 60, y, 18, '#7a7468', '#5c574e');
-      wdLattice(sx + 100, sz + 140, y, 62, '#5a5a56', { base: 6 }); wdLattice(sx + 85, sz - 170, y, 48, '#5a5a56', { base: 5 });
-      for (let i = 0; i < 5; i++) wdRevet(sb, sx - 64, sz - 120 - i * 46, y, -PI / 2, 26, 22, '#b9ae8c');
-      const pd = wdDest('prop', sx - 64, y, sz - 210, 3, 110, 200, { anim: 'prop', col: 0x60685a });
-      for (let i = 0; i < 4; i++) wdPlane(sx - 64, sz - 120 - i * 46, y, -PI / 2, '#5c6656', pd);
-      for (let i = 0; i < 3; i++) wdPier(sb, sx - 175, sz + 20 + i * 60, 1.6, PI / 2, 100 + i * 25, 6);
-      wdSB(sb, 'box', wdLoc(sx - 190, -3, sz - 60, PI / 2, 0, 0, 0, 20, 4.6, 46, 0, .1), '#9a978e');
-      wdHangar(sx - 150, sz - 60, y, PI / 2, 30, 26, 8, '#7a7e70', '#6e7266');
-      for (let i = 0; i < 36; i++) wdSB(sb, 'cyl', wdM(sx + 40 + r.r(-12, 12), y, sz - 120 + r.r(-14, 14), .45, 1.3, .45), r.pick(['#5a5f48', '#6d5a3a', '#4f5652']));
-      wdBeams([{ x: sx - 100, y: 3, z: sz + 180, ph: .1 }, { x: sx + 50, y: 3, z: sz + 420, ph: .55 }]);
-      for (let i = 0; i < 8; i++) wdLight(sx - 130 + r.r(-20, 20), y + 6, sz + r.r(20, 160), '#ffcf8a', 5, 0);
-    }
-    // a lighthouse on the outer reef of the second atoll
-    { const A = atolls[1]; let lx = A.x, lz = A.z + A.R; for (let a = 0; a < TAU; a += .05) { const x = A.x + Math.cos(a) * A.R, z = A.z + Math.sin(a) * A.R; if (wdTerrY(x, z) > 2) { lx = x; lz = z; break; } }
-      const y = Math.max(1, wdTerrY(lx, lz)), d = wdDest('tower', lx, y, lz, 34, 5, 260, { anim: 'topple', col: 0xeeeeee });
-      wdKit('cyl', wdM(lx, y - 2, lz, 4.2, 30, 4.2), '#ece8de', d); wdKit('cyl', wdM(lx, y + 28, lz, 3.2, 4, 3.2), '#2b2f33', d); wdKit('cone', wdM(lx, y + 32, lz, 3.6, 3, 3.6), '#8c2f28', d);
-      wdCyl(lx, lz, y, y + 35, 4.6, 3.6, d); wdLight(lx, y + 30, lz, '#ffe6a0', 34, 0, d); WD.light = { x: lx, z: lz };
-    }
-    sb.mesh(wdStaticMat(), false); db.mesh(wdOwn(new THREE.MeshStandardMaterial({ map: wdDeckTex(), roughness: .9, metalness: 0 })), false).receiveShadow = true;
-    WD.flakK = .7;
-    prog(.65); await wdYield();
+    for (const A of atolls) palms.push(...wdScatter(rt, Math.round(A.R * 8 * G.q.trees), A.R * 1.15, (x, z, y) => y > 2.4 && y < 40, A.x, A.z));
+    for (const C of cays) palms.push(...wdScatter(rt, Math.round(26 * G.q.trees), C.r, (x, z, y) => y > 2, C.x, C.z));
+    palms.push(...wdScatter(rt, Math.round(9000 * G.q.trees), S, (x, z, y, sl) => y > 2.5 && y < 26 && sl < .3));
+    wdTreeList(palms.slice(0, Math.round(2400 * G.q.trees + 200)).map(p => [p[0], p[1], p[2], rt.r(1.1, 1.8)]), 'palm', rt);
+    const jungle = wdScatter(rt, Math.round(16000 * G.q.trees), S * 1.1, (x, z, y, sl) => y > 22 && y < 460 && sl < .5 && n(x / 300, z / 300) > -.3);
+    wdTreeList(jungle.slice(0, Math.round(2600 * G.q.trees + 300)).map(p => [p[0], p[1], p[2], rt.r(1.2, 1.9)]), 'tree', rt);
+    wdCarsFinal(sb); sb.mesh(wdStaticMat(), true);
+    prog(.7); await wdYield();
   },
+  clouds(r) { return wdCloudField(r, { banks: 3 }).concat(wdStormCells(r, 3)); },
   gates() {
-    const C = WD.carrier, A = WD.atolls, H = WD.highs, st = WD.strip, cv = WD.convoy, L = (lx, lz) => wdLocP(C.x, C.z, C.yaw, lx, lz);
-    const [ax, az] = L(-160, 420), [bx, bz] = L(-170, -380), [ex, ez] = L(160, -620);
-    const race = [{ x: ax, z: az, h: 45 }, { x: bx, z: bz, h: 45 }, { x: ex, z: ez, h: 45 }, { x: 700, z: -1250, h: 45 }, { x: A[1].x, z: A[1].z, h: 40 }, { x: 2050, z: -400, h: 60 },
-      { x: H[0].x + 80, z: H[0].z - 640, h: 50 }, { x: 1200, z: 1500, h: 45 }, { x: 300, z: 2000, h: 50 }, { x: H[3].x + 330, z: H[3].z - 200, h: 45 },
-      { x: st.x + 140, z: st.z + 600, h: 40 }, { x: st.x + 20, z: st.z + 200, h: 34 }, { x: st.x + 20, z: st.z - 260, h: 34 }, { x: A[0].x, z: A[0].z - 200, h: 40 },
-      { x: -1700, z: -400, h: 45 }, { x: A[2].x, z: A[2].z, h: 40 }, { x: -700, z: -1500, h: 45 }];
-    const course = [];
-    { const K = WD.cv; for (let i = 3; i >= 0; i--) { const [x, z] = wdLocP(K.x, K.z, K.yaw, i % 2 ? 45 : -45, -i * 320 + 300 + 160); course.push({ x, z, h: 30 }); } }
-    for (const [lx, lz] of [[-140, -500], [120, -330], [-120, -120], [120, 120], [-120, 330], [140, 520]]) { const [x, z] = L(lx, lz); course.push({ x, z, h: 30 }); }
-    course.push({ x: A[0].x + 300, z: A[0].z - 500, h: 40 }, { x: A[0].x + 100, z: A[0].z - 200, h: 30 }, { x: A[0].x - 100, z: A[0].z + 150, h: 30 }, { x: A[0].x + 250, z: A[0].z + 400, h: 30 });
-    course.push({ x: st.x, z: st.z + 350, h: 28 }, { x: st.x, z: st.z, h: 26 }, { x: st.x, z: st.z - 350, h: 28 }, { x: st.x - 300, z: st.z - 700, h: 40 });
-    return { race, course: course.slice(0, 30) };
-  },
-};
-
-/* Winter Front: snowy pine hills, a frozen river with breakable ice lakes, stone villages with steep roofs and churches,
-   a railway with a stopped steam train and a timber trestle, a trench line with log bunkers, a fuel depot */
-function wdTrain(x, z, y, yaw, cars, r) {
-  const L = (lx, ly, lz, sx, sy, sz, ry, rx, rz) => wdLoc(x, y, z, yaw, lx, ly, lz, sx, sy, sz, ry, rx, rz);
-  const d = wdDest('prop', x, y, z, 5, 9, 160, { anim: 'prop', boom: true, col: 0x232526 }), bk = '#1f2122';
-  wdKit('cyl', L(0, 2.9, -10, 1.5, 9, 1.5, 0, PI / 2), bk, d); wdKit('cyl', L(0, 2.9, -10.4, 1.6, .6, 1.6, 0, PI / 2), '#3a3c3d', d); wdKit('cyl', L(0, 4.2, -8.6, .45, 1.9, .45), bk, d); wdKit('cyl', L(0, 4.2, -5, .7, .9, .7), '#3a3c3d', d);
-  wdKit('box', L(0, .5, -4, 2.8, 1.2, 14), '#3b1f1a', d); wdKit('box', L(0, 1.6, 1.8, 3, 3.6, 3.6), bk, d); wdKit('box', L(0, 5.2, 1.8, 3.3, .3, 4), '#2b2d2e', d);
-  wdKit('box', L(0, .6, 6.6, 2.9, 3, 5.4), bk, d); wdBox(x, y + 2.5, z, 1.8, 2.6, 9, yaw, d);
-  { const [sx, sz] = wdLocP(x, z, yaw, 0, -8.6); wdPlume(sx, y + 6, sz, 14, { n: 6, rh: 220, rise: 7, c: .72, fire: false }); }
-  for (let i = 0; i < cars; i++) {
-    const lz = 15 + i * 13.5, [cx, cz] = wdLocP(x, z, yaw, 0, lz), flat = i % 3 === 2, c = r.pick(['#5a3a2c', '#4e3b30', '#5c5650', '#4a4c44']), cd = wdDest('prop', cx, y, cz, 4, 7, 70, { anim: 'prop', col: wdHex(c) });
-    wdKit('box', L(0, .7, lz, 2.9, .5, 12.6), '#2a2622', cd);
-    if (flat) { wdKit('box', L(0, 1.2, lz - 2.5, 2.4, 1.8, 4.5), '#5b6048', cd); wdKit('box', L(0, 1.2, lz + 3, 2.4, 1.4, 4.5), '#6b6650', cd); }
-    else { wdKit('box', L(0, 1.2, lz, 2.9, 3, 12.4), c, cd); wdKit('roof', L(0, 4.2, lz, 3, .45, 12.4), '#3b3a38', cd); }
-    wdBox(cx, y + 2.3, cz, 1.6, 2.2, 6.4, yaw, cd);
-  }
-  return d;
-}
-WD_MAPS.frozen = {
-  async build(r, n, prog) {
-    const S = WD.S, rt = rng(hash32('frozen-trees')), H = 3600;
-    const river = wdSpline([[-3600, -500], [-2500, -300], [-1600, -520], [-800, -180], [0, 80], [800, -120], [1600, 180], [2500, 60], [3600, 260]], 50);
-    const side = wdSpline([[0, 80], [180, 700], [120, 1500], [350, 2400], [300, 3600]], 60);
-    const RY = 96, rail = wdSpline([[-3600, -60, RY], [-2500, 160, RY], [-1600, -10, RY], [-800, 320, RY], [0, 440, RY], [800, 260, RY], [1600, 560, RY], [2500, 480, RY], [3600, 700, RY]], 60);
-    const dR = wdPath(river, H, 60), dS = wdPath(side, H, 60), dL = wdPath(rail, H, 60);
-    WD.river = river; WD.side = side; WD.rail = rail;
-    const vf = (x, z) => 52 + 14 * n(x / 900, z / 900), wR = 390;
-    const near = (pts, x) => { let b = pts[0]; for (const p of pts) if (Math.abs(p.x - x) < Math.abs(b.x - x)) b = p; return b; };
-    const perpAt = (pts, p, k) => { const i = pts.indexOf(p), a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz); return [p.x - dz / l * k, p.z + dx / l * k]; };
-    const vil = [[-1900, -240], [500, -240], [2050, 210]].map(([vx, off]) => { const p = near(river, vx), [x, z] = perpAt(river, p, off); return { x, z, y: vf(x, z) + 3 }; });
-    const lakes = [[-1650, 0, 230], [700, 0, 210], [140, 1500, 200]].map(([lx, lz, rad]) => { const pts = lz ? side : river; let b = pts[0]; for (const p of pts) if (Math.hypot(p.x - lx, p.z - lz) < Math.hypot(b.x - lx, b.z - lz)) b = p; return { x: b.x, z: b.z, r: rad, y: vf(b.x, b.z) - 3 }; });
-    WD.vil = vil; WD.lakes = lakes;
-    const hraw = (x, z) => {
-      const hills = 400 * Math.pow(n.ridge(x / 1150 + 3, z / 1150, 4), 2.3) + 70 * n.fbm(x / 500, z / 500, 3) + 750 * wdEdge(x, z, S), f = vf(x, z), dr = dR(x, z);
-      let h = lp(f, f + Math.max(0, hills), wdS(.5, 1.6, Math.min(dr / wR, dS(x, z) / 240)));
-      h -= 4 * (1 - wdS(16, 38, dr));
-      return h;
-    };
-    const flats = vil.map(v => ({ x: v.x, z: v.z, r: 170, y: v.y }));
-    const hf = (x, z) => {
-      let h = wdFlat(hraw(x, z), x, z, flats);
-      for (const L of lakes) { const d = Math.hypot(x - L.x, z - L.z); if (d < L.r * 1.6) h = lp(L.y, h, wdS(L.r * .95, L.r * 1.55, d)); }
-      const dl = dL(x, z); if (dl < 55) { if (h > RY) h = lp(RY, h, wdS(9, 55, dl)); else if (RY - h < 30) h = lp(RY - .4, h, wdS(9, 42, dl)); }
-      return h;
-    };
-    const P = wdPal({ snow: '#9ea7b1', vs: '#8f99a4', tun: '#6f7468', blue: '#b3c1cf', ice: '#b7c9d6' });
-    const cf = (x, z, h, sl, o) => { wdLerp(o, P.vs, P.snow, wdS(80, 420, h)); if (h > 70) wdLerpO(o, P.tun, wdS(.12, .5, n(x / 180, z / 180) + .3 * n(x / 60, z / 60)) * .55); wdLerpO(o, P.blue, wdS(.12, .35, sl) * .5); };
-    wdTerrain(hf, cf, { half: S * 3, inner: S * 1.2, rock: '#565c63', ra: .36, rb: .62, strata: .15 }); WD.terrain.material.envMapIntensity = .28;
-    prog(.3); await wdYield();
-    for (const L of lakes) wdIce(L.x, L.y, L.z, L.r);
-    // trestle spans: where the line is well above the ground
-    const spans = []; let cur = null;
-    for (const p of rail) { const g = wdTerrY(p.x, p.z); if (RY - g > 12 && Math.abs(p.x) < S * 1.3) { if (!cur) spans.push(cur = []); cur.push({ p, g }); } else cur = null; }
-    WD.spans = spans;
-    // ground map: frozen river, roads, railway ballast, village lanes, snowy field fences, trenches
-    const gm = wdGM(S * 1.2, '#9ea7b1');
-    gm.style('#8a9fae', .85).line(river, 40); gm.style('#a2b0bb', .5).line(river, 64);
-    gm.style('#8ea3b3', .8); for (const L of lakes) gm.circ(L.x, L.z, L.r);
-    const roadPts = river.filter((p, i) => i % 3 === 0).map(p => { const [x, z] = perpAt(river, p, -150); return [x, z]; });
-    gm.style('#a29a8e', .55).line(roadPts, 8);
-    gm.style('#59524b', .9).line(rail.filter(p => !spans.some(s => s.some(q => q.p === p))), 6);
-    for (const v of vil) { gm.style('#b2aa9e', .6).circ(v.x, v.z, 34); for (let a = 0; a < 3; a++) { const an = a * 2.1 + r.r(-.3, .3); gm.line([[v.x, v.z], [v.x + Math.cos(an) * 190, v.z + Math.sin(an) * 190]], 7); } }
-    wdFields(gm, r, n, (x, z) => vil.some(v => { const d = Math.hypot(x - v.x, z - v.z); return d > 190 && d < 520; }) && dR(x, z) > 60 && hraw(x, z) < 140, { cols: ['#9ea6af', '#959ea8', '#a3aab2', '#8f98a2'], hedge: '#6b6a62', ha: .45, hw: 3, cell: 120, a: .5 });
-    const TX = -600, trench = []; for (let z = -1400, k = 0; z <= 1100; z += 45, k++) trench.push([TX + (k % 2 ? 22 : -22) + 60 * n(z / 500, 3), z]);
-    gm.style('#a8aeb4', .7).line(trench, 11); gm.style('#3f3a35', .9).line(trench, 4.5);
-    for (let i = 0; i < 40; i++) gm.style('#8e8a84', .45).circ(TX - r.r(150, 600), r.r(-1300, 1000), r.r(4, 10));
-    const DEP = [vil[1].x - 300, vil[1].z + (vil[1].z > 0 ? 150 : -150)]; gm.style('#9a9288', .6).rect(DEP[0], DEP[1], 70, 50, 0);
-    gm.done();
-    WD.trench = trench;
-    // pine forests
-    const pines = wdScatter(rt, Math.round(15000 * G.q.trees), S * 1.15, (x, z, y, sl) => y > 70 && y < 700 && sl < .45 && n.fbm(x / 600, z / 600, 2) > .08 && wdGMw(x, z) < .12 && dL(x, z) > 30 && !lakes.some(L => Math.hypot(x - L.x, z - L.z) < L.r * 1.15));
-    wdTrees('pine', pines.slice(0, Math.round(2800 * G.q.trees)).map(p => [p[0], p[1], p[2], rt.r(1, 1.9)]), rt);
-    prog(.45); await wdYield();
-    const sb = wdBuild();
-    // villages: church, stone houses with steep snowy roofs, barns
-    WD.churches = [];
-    for (const [vi, v] of vil.entries()) {
-      const yaw = r() * TAU, ch = wdChurch(v.x, v.z, v.y, yaw, .9 + vi * .08, '#a9a397', '#5e5650', '#4b4d52'); WD.churches.push(ch);
-      for (let i = 0; i < 26; i++) {
-        const a = r() * TAU, d = r.r(48, 165), x = v.x + Math.cos(a) * d, z = v.z + Math.sin(a) * d; if (Math.hypot(x - ch.x, z - ch.z) < 18) continue;
-        const shell = vi === 0 && r() < .3, w = r.r(9, 15), dp = r.r(8, 11), h = r.r(6, 10.5), y = groundY(x, z);
-        wdHouse(x, z, y, w, dp, h, a + PI / 2 + r.r(-.2, .2), r.pick(['#9c968a', '#d6d1c4', '#b8b0a2', '#8a7a68']), r.pick(['#e2e6ea', '#d8dde2', '#cdd2d8']), { pitch: 1.35, shell, chim: G.q.detail > 0 });
-        if (shell && r() < .5) wdPlume(x, y + h * .5, z, 12, { n: 7, rh: 520 });
-      }
-      for (let i = 0; i < 4; i++) { const a = r() * TAU, d = r.r(180, 230), x = v.x + Math.cos(a) * d, z = v.z + Math.sin(a) * d; wdHouse(x, z, groundY(x, z), 22, 12, 7, a, '#6e5a46', '#d9dee3', { pitch: 1.1 }); }
-      for (let i = 0; i < 6; i++) { const a = r() * TAU, d = r.r(30, 150); wdLight(v.x + Math.cos(a) * d, v.y + 4, v.z + Math.sin(a) * d, '#ffc070', 6, 0); }
-    }
-    // the railway: trestles over the low spans, a station, a stopped train
-    for (const sp of spans) {
-      const n0 = sp.length, mid = sp[n0 >> 1], d = wdDest('bld', mid.p.x, RY, mid.p.z, 6, n0 * 30 + 20, 300 + n0 * 60, { anim: 'fall', fall: RY - mid.g, col: 0x5a4a3a, rub: false });
-      for (let i = 0; i < n0; i++) {
-        const p = sp[i].p, q = rail[Math.min(rail.length - 1, rail.indexOf(p) + 1)], yaw = Math.atan2(-(q.x - p.x), -(q.z - p.z)), seg = Math.hypot(q.x - p.x, q.z - p.z);
-        wdKit('box', wdLoc(p.x, RY - 1.6, p.z, yaw, 0, 0, -seg / 2, 5, 1.6, seg + 1), '#4a3c30', d);
-        for (let k = 0; k < seg; k += 10) { const [bx2, bz2] = wdLocP(p.x, p.z, yaw, 0, -k), g = wdTerrY(bx2, bz2) - 2, hh = RY - 1.6 - g;
-          for (const s of [-1, 1]) wdKit('box', wdLoc(bx2, g, bz2, yaw, s * 2.6, 0, 0, .6, hh, .6, 0, 0, -s * .12), '#5a4838', d);
-          for (let yy = 8; yy < hh - 2; yy += 9) wdKit('box', wdLoc(bx2, g + yy, bz2, yaw, 0, 0, 0, 6 + (hh - yy) * .24, .35, .4), '#5a4838', d); }
-        const [cx, cz] = wdLocP(p.x, p.z, yaw, 0, -seg / 2); wdBox(cx, (RY + mid.g) / 2, cz, 3.2, (RY - mid.g) / 2, seg / 2 + 1, yaw, d);
-      }
-    }
-    { let best = rail[0]; for (const p of rail) if (Math.hypot(p.x - vil[2].x, p.z - vil[2].z) < Math.hypot(best.x - vil[2].x, best.z - vil[2].z)) best = p;
-      const i = rail.indexOf(best), a = rail[i - 1], b = rail[i + 1], yaw = Math.atan2(-(b.x - a.x), -(b.z - a.z)), [sx, sz] = wdLocP(best.x, best.z, yaw, 14, 0);
-      wdHouse(sx, sz, RY, 30, 10, 7, yaw + PI / 2, '#8f7a64', '#cfd5da', { pitch: .8 }); wdWTower(...wdLocP(best.x, best.z, yaw, 14, 40), RY, 14, '#5b4a3c', '#3e3a36');
-      const t = rail[Math.max(2, i - 3)], t2 = rail[Math.max(1, i - 4)], ty = Math.atan2(-(t.x - t2.x), -(t.z - t2.z)); WD.train = { x: t.x, z: t.z };
-      wdTrain(t.x, t.z, RY, ty, 9, r);
-    }
-    for (let i = 0; i < rail.length - 1; i += 1) { const p = rail[i]; if (Math.abs(p.x) > S * 1.3 || spans.some(s => s.some(q => q.p === p))) continue; const q = rail[i + 1], yaw = Math.atan2(-(q.x - p.x), -(q.z - p.z)), seg = Math.hypot(q.x - p.x, q.z - p.z); for (const s of [-1, 1]) wdSB(sb, 'box', wdLoc(p.x, RY - .2, p.z, yaw, s * .75, 0, -seg / 2, .14, .35, seg), '#3a3633'); }
-    // trench line: log bunkers, a searchlight pair, burning wrecks behind the line
-    for (let i = 0; i < trench.length; i += 6) { const [x, z] = trench[i], y = groundY(x, z); if (y < 58 && dR(x, z) < 40) continue; wdBunker(x + 8, z, y - 1, PI / 2, 7, 6, 2.6, '#5a4a3a', 0); wdSB(sb, 'box', wdLoc(x + 8, y + 1.3, z, PI / 2, 0, 0, 0, 8.2, .8, 7.2), '#4a3b2d'); }
-    wdBeams([{ x: TX + 300, y: groundY(TX + 300, 700) + 2, z: 700, ph: .2 }, { x: TX + 320, y: groundY(TX + 320, -900) + 2, z: -900, ph: .7 }]);
-    for (let i = 0; i < 3; i++) { const x = TX - r.r(200, 500), z = r.r(-900, 700), y = groundY(x, z); wdHulk(x, z, y, r() * TAU, 'tank', r); wdPlume(x, y + 2, z, 13, { n: 7, rh: 600 }); }
-    // fuel depot by the middle village
-    { const [fx, fz] = DEP, y = groundY(fx, fz);
-      for (let i = 0; i < 4; i++) wdTank(fx - 40 + i * 26, fz - 15, groundY(fx - 40 + i * 26, fz - 15), 9, 8, '#6e7064');
-      for (let i = 0; i < 50; i++) wdSB(sb, 'cyl', wdM(fx + r.r(-40, 40), y, fz + 22 + r.r(-8, 8), .45, 1.3, .45), r.pick(['#4c5240', '#5a4a36', '#3d4240']));
-      wdHouse(fx + 50, fz + 30, groundY(fx + 50, fz + 30), 18, 10, 5, 0, '#6b5d4c', '#d6dbe0', { pitch: .7 }); WD.depot = { x: fx, z: fz }; }
-    sb.mesh(wdStaticMat(), false);
-    WD.flakK = .6;
-    prog(.65); await wdYield();
-  },
-  gates() {
-    const rv = WD.river, rl = WD.rail, RY = 96, race = [];
-    let last = null; for (const p of rv) { if (p.x < -1750 || p.x > 1900) continue; if (last && p.distanceTo(last) < 470) continue; race.push({ x: p.x, z: p.z, h: 45 }); last = p; }
-    last = null; for (const p of rl.slice().reverse()) { if (p.x > 1900 || p.x < -1750) continue; if (last && p.distanceTo(last) < 520) continue; race.push({ x: p.x, z: p.z, y: RY + 58 }); last = p; }
-    const course = []; last = null;
-    for (const p of rv) { if (p.x < -2100 || p.x > 60) continue; if (last && p.distanceTo(last) < 200) continue; course.push({ x: p.x, z: p.z, h: 36 }); last = p; }
-    last = null; for (const p of WD.side) { if (p.z < 250 || p.z > 1700) continue; if (last && p.distanceTo(last) < 210) continue; course.push({ x: p.x, z: p.z, h: 38 }); last = p; }
-    return { race: race.slice(0, 18), course: course.slice(0, 30) };
-  },
-};
-
-/* Desert Front: dunes, rocky mesas and a deep wadi canyon with a steel road bridge, a walled desert fort, an oasis with palms,
-   a dirt airfield (hangars, tents, fuel drums, windsock, revetments, control tower, water tower), tank traps, burned-out hulks */
-WD_MAPS.desert = {
-  async build(r, n, prog) {
-    const S = WD.S, rt = rng(hash32('desert-trees'));
-    const can = wdSpline([[-3600, -2200], [-2300, -1500], [-1700, -1100], [-1200, -350], [-450, -150], [250, -850], [950, -650], [1450, 150], [1250, 1000], [1900, 1700], [2700, 2000], [3600, 2400]], 50);
-    const riv = wdSpline([[-3600, 1500], [-2000, 1000], [-1300, 1300], [-600, 1750], [300, 1300], [900, 2200], [1300, 3600]], 60);
-    const dC = wdPath(can, S * 1.6, 50), dR = wdPath(riv, S * 1.6, 60); WD.can = can;
-    const mesas = []; for (const [x, z, rad, h] of [[-1900, 1700, 240, 300], [800, 1750, 200, 280], [-500, -1900, 190, 270], [2300, -300, 170, 250], [-2300, -300, 200, 300], [-300, 600, 140, 220], [400, -2300, 230, 300], [-1500, 2400, 220, 280]]) if (dC.exact(x, z) > rad + 380) mesas.push({ x, z, r: rad, h });
-    for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, d = r.r(3600, 6500); mesas.push({ x: Math.cos(a) * d, z: Math.sin(a) * d, r: r.r(400, 900), h: r.r(300, 650) }); }
-    WD.mesas = mesas;
-    const fort = { x: -1450, z: 300 }, oasis = { x: -150, z: 1520 }, af = { x: 1850, z: -1100, yaw: 1.2, hw: 130, hl: 720 };
-    { let b = riv[0]; for (const p of riv) if (Math.hypot(p.x - oasis.x, p.z - oasis.z) < Math.hypot(b.x - oasis.x, b.z - oasis.z)) b = p; oasis.x = b.x; oasis.z = b.z; }
-    const hraw = (x, z) => {
-      const dc = dC(x, z), dr = dR(x, z), w = n(x / 900, z / 900) * 2.5, u = x * .8 + z * .6;
-      let dune = 36 * Math.pow(1 - Math.abs(Math.sin(u * .0095 + w)), 2.2) + 13 * Math.pow(1 - Math.abs(Math.sin(x * .021 - z * .012 + w * 1.7)), 3);
-      dune *= wdS(50, 220, dr);
-      let h = 55 + 105 * n.fbm(x / 2400, z / 2400, 3) + dune;
-      const P0 = 262 + 22 * n.fbm(x / 800, z / 800, 3), pm = 1 - wdS(640, 820, dc + 110 * n(x / 400, z / 400));
-      h = lp(h, P0, pm);
-      const cw = 105 + 30 * n(x / 600 + 5, z / 600), fl = 18 + 6 * n(x / 300, z / 300);
-      if (dc < cw + 250) { const s = (dc - cw) / 240 * 3, fs = Math.floor(cl(s, 0, 2.999)), kt = s <= 0 ? 0 : s >= 3 ? 1 : (fs + wdS(.3, 1, s - fs)) / 3; h = lp(fl, h, kt); }
-      h -= 9 * (1 - wdS(30, 75, dr));
-      for (const M of mesas) { const dx = x - M.x, dz = z - M.z; if (Math.abs(dx) > M.r * 1.4 || Math.abs(dz) > M.r * 1.4) continue; const d = Math.sqrt(dx * dx + dz * dz) + 30 * n(x / 120, z / 120); h = Math.max(h, lp(h, M.h + 50 + 12 * n(x / 300, z / 300), wdS(M.r + 30, M.r - 15, d))); }
-      return h + wdEdge(x, z, S) * (380 + 400 * n.ridge(x / 900, z / 900, 4));
-    };
-    fort.y = hraw(fort.x, fort.z); oasis.y = hraw(oasis.x, oasis.z) - 3; af.y = hraw(af.x, af.z);
-    const afd = (x, z) => { const dx = x - af.x, dz = z - af.z, c = Math.cos(af.yaw), s = Math.sin(af.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c; return Math.max(Math.abs(lx) - af.hw, Math.abs(lz) - af.hl); };
-    const hf = (x, z) => {
-      let h = wdFlat(hraw(x, z), x, z, [{ x: fort.x, z: fort.z, r: 160, y: fort.y }]);
-      const od = Math.hypot(x - oasis.x, z - oasis.z); if (od < 260) h = lp(oasis.y + 2.5, h, wdS(90, 250, od)); if (od < 85) h = lp(oasis.y - 3, oasis.y + 2.5, wdS(55, 85, od));
-      const ad = afd(x, z); if (ad < 160) h = lp(af.y, h, wdS(0, 160, ad));
-      return h;
-    };
-    const P = wdPal({ sand: '#c9944f', crest: '#ddb070', top: '#ad7e4c', bed: '#cdb38a', floor: '#a8754a', rockt: '#8a6a4c' });
-    const cf = (x, z, h, sl, o) => { wdLerp(o, P.sand, P.crest, cl(.5 + n(x / 140, z / 140), 0, 1)); wdLerpO(o, P.top, wdS(200, 250, h) * .8); wdLerpO(o, P.rockt, cl(n(x / 90, z / 90) * 2, 0, 1) * wdS(220, 260, h) * .6); wdLerpO(o, P.bed, 1 - wdS(40, 90, dR(x, z))); if (dC(x, z) < 130 && h < 60) wdLerpO(o, P.floor, .7); };
-    wdTerrain(hf, cf, { half: S * 3, inner: S * 1.2, rock: '#9c5e3a', ra: .12, rb: .32, strata: .8 });
-    prog(.3); await wdYield();
-    // a steel girder road bridge across the canyon (where the old natural bridge stood)
-    let B;
-    { let k = 0; for (let i = 0; i < can.length; i++) if (Math.hypot(can[i].x + 450, can[i].z + 150) < Math.hypot(can[k].x + 450, can[k].z + 150)) k = i;
-      const p = can[k], dir = can[k + 1].clone().sub(can[k - 1]).setY(0).normalize(), yaw = Math.atan2(-dir.x, -dir.z) + PI / 2, f = wdTerrY(p.x, p.z), span = 520, top = Math.max(wdTerrY(p.x - dir.z * 260, p.z + dir.x * 260), wdTerrY(p.x + dir.z * 260, p.z - dir.x * 260));
-      const d = wdDest('bld', p.x, top, p.z, 12, span / 2, 1300, { anim: 'fall', fall: top - f, col: 0x5c5248, rub: false });
-      wdKit('box', wdLoc(p.x, top - 3, p.z, yaw, 0, 0, 0, 9, 3, span), '#5d5348', d);
-      for (const s of [-1, 1]) { wdKit('box', wdLoc(p.x, top, p.z, yaw, s * 4.4, 0, 0, .5, 6, span), '#4a4440', d); for (let q = -span / 2; q <= span / 2; q += 24) wdKit('box', wdLoc(p.x, top, p.z, yaw, s * 4.4, 3, q, .4, 8.4, .4, 0, (q / 24 % 2 ? .78 : -.78), 0), '#4a4440', d); }
-      for (const q of [-130, 0, 130]) { const [px2, pz2] = wdLocP(p.x, p.z, yaw, 0, q), g = wdTerrY(px2, pz2) - 2; wdKit('box', wdLoc(px2, g, pz2, yaw, 0, 0, 0, 7, top - 3 - g, 5), '#6f6050', d); wdBox(px2, (top + g) / 2, pz2, 3.6, (top - g) / 2, 2.6, yaw, d); }
-      wdBox(p.x, top - 1, p.z, 5, 4, span / 2, yaw, d);
-      B = WD.bridge = { x: p.x, z: p.z, y: f, top, yaw };
-    }
-    // ground map: airstrip, taxiway, dispersal, roads/tracks, fort courtyard, oasis gardens, AA pits
-    const gm = wdGM(S * 1.1, '#cfa262');
-    gm.style('#d2b88e', .9).rect(af.x, af.z, 34, af.hl - 30, af.yaw); gm.style('#bba27a', .5).rect(af.x, af.z, 48, af.hl - 10, af.yaw);
-    { const [tx, tz] = wdLocP(af.x, af.z, af.yaw, 85, 0); gm.style('#c9ae84', .8).rect(tx, tz, 14, af.hl - 120, af.yaw); }
-    const track = [[fort.x - 900, fort.z - 300], [fort.x, fort.z], [-900, -150], [B.x, B.z], [B.x + 450, B.z - 350], [700, -1150], [af.x - 500, af.z - 50], [af.x, af.z]];
-    gm.style('#b7976a', .65).line(track, 9); gm.style('#b7976a', .55).line([[fort.x, fort.z], [-900, 900], [oasis.x, oasis.z], [700, 1200]], 7);
-    gm.style('#c8b08a', .9).rect(fort.x, fort.z, 70, 70, 0);
-    gm.style('#5b7a3a', .85).circ(oasis.x, oasis.z, 170); gm.style('#6e8a45', .8); for (let i = 0; i < 12; i++) gm.rect(oasis.x + r.r(-150, 150), oasis.z + r.r(-150, 150), r.r(15, 35), r.r(10, 25), r.r(0, 3));
-    for (let i = 0; i < 30; i++) gm.style('#8a6e4c', .4).circ(B.x + r.r(-900, 900), B.z + r.r(-600, 600), r.r(4, 9));
-    gm.done();
-    // the fort: walls, corner towers with merlons, a gatehouse, barracks, a water tower
-    { const y = fort.y, hw = 70, wc = '#c9ad84', wc2 = '#b89a70';
-      for (let s = 0; s < 4; s++) { const a = s * PI / 2; for (const k of [-1, 1]) { if (s === 0 && k === 1) continue; const [wx, wz] = wdLocP(fort.x, fort.z, a, k * hw / 2, -hw), d = wdDest('bld', wx, y, wz, 9, hw / 2, 260, { col: wdHex(wc) });
-        wdKit('box', wdLoc(wx, y - 3, wz, a, 0, 0, 0, hw - 4, 12, 3), wc, d); for (let m = -hw / 2 + 4; m < hw / 2 - 2; m += 5) wdKit('box', wdLoc(wx, y + 9, wz, a, m, 0, 0, 2.2, 1.4, 3), wc, d); wdBox(wx, y + 4.5, wz, hw / 2 - 2, 5, 1.6, a, d); } }
-      { const [gx, gz] = wdLocP(fort.x, fort.z, 0, hw / 2, -hw), d = wdDest('bld', gx, y, gz, 14, 12, 320, { col: wdHex(wc2) }); wdKit('box', wdLoc(gx, y - 3, gz, 0, 0, 0, 0, 22, 17, 12), wc2, d); wdKit('box', wdLoc(gx, y - 1, gz, 0, 0, 0, -6.1, 6, 8, .4), '#2a2220', d); wdBox(gx, y + 7, gz, 11, 7.5, 6, 0, d); }
-      for (const [cx, cz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const tx = fort.x + cx * hw, tz = fort.z + cz * hw, d = wdDest('tower', tx, y, tz, 16, 7, 300, { col: wdHex(wc2) });
-        wdKit('box', wdM(tx, y - 3, tz, 13, 19, 13), wc2, d); for (let m = 0; m < 4; m++) for (const o of [-4.5, 0, 4.5]) { const a = m * PI / 2, [mx, mz] = wdLocP(tx, tz, a, o, -6); wdKit('box', wdM(mx, y + 16, mz, 2.2, 1.6, 1.4, a), wc2, d); } wdBox(tx, y + 8, tz, 6.5, 8.5, 6.5, 0, d); }
-      for (let i = 0; i < 6; i++) wdHouse(fort.x - 45 + (i % 3) * 38, fort.z - 30 + Math.floor(i / 3) * 52, y, 26, 11, 5.5, 0, r.pick(['#c4a77e', '#d1b58b', '#bb9c72']), '#a88c66', { flat: 1, plain: 1 });
-      wdWTower(fort.x + 50, fort.z + 45, y, 15, '#8a8070', '#6a6050');
-      wdLight(fort.x, y + 18, fort.z - hw, '#ffc070', 9, 0); for (let i = 0; i < 6; i++) wdLight(fort.x + r.r(-50, 50), y + 6, fort.z + r.r(-50, 50), '#ffc070', 5, 0);
-      for (let i = 0; i < 8; i++) { const tx = fort.x - 140 + (i % 4) * 16, tz = fort.z - 40 + Math.floor(i / 4) * 22, d = wdDest('prop', tx, y, tz, 3, 4, 30, { anim: 'prop', col: 0x9a8a68 }); wdKit('roof', wdM(tx, groundY(tx, tz) - .2, tz, 5, 3, 7), '#9d8c66', d); }
-      WD.fort = fort;
-    }
-    // the oasis: pond, palms, mud-brick houses
-    { const pm = new THREE.Mesh(wdOwn(new THREE.CircleGeometry(80, 40).rotateX(-PI / 2)), wdOwn(new THREE.MeshStandardMaterial({ color: wdC('#2f5d60'), roughness: .08, metalness: .2, envMapIntensity: 1.2 })));
-      pm.position.set(oasis.x, oasis.y + .3, oasis.z); pm.receiveShadow = true; WD.root.add(pm);
-      for (let i = 0; i < 16; i++) { const a = r() * TAU, d = r.r(120, 230), x = oasis.x + Math.cos(a) * d, z = oasis.z + Math.sin(a) * d; wdHouse(x, z, groundY(x, z), r.r(8, 14), r.r(7, 10), r.r(4, 6.5), a, r.pick(['#c09a6c', '#b48c60', '#cdaa7c']), '#a08060', { flat: 1, plain: 1 }); }
-      for (let i = 0; i < 5; i++) wdLight(oasis.x + r.r(-150, 150), oasis.y + 6, oasis.z + r.r(-150, 150), '#ffc070', 5, 0);
-      WD.oasis = oasis;
-    }
-    const sb = wdBuild();
-    // the airfield
-    { const y = af.y, L = (lx, lz) => wdLocP(af.x, af.z, af.yaw, lx, lz), hy = af.yaw - PI / 2;
-      for (let i = 0; i < 3; i++) { const [hx, hz] = L(-100, -260 + i * 120); wdHangar(hx, hz, y, af.yaw + PI / 2, 48, 42, 10, '#a89270', '#948062'); }
-      { const [tx, tz] = L(-95, 140), d = wdDest('tower', tx, y, tz, 15, 6, 220, { anim: 'topple', col: 0xb8a684 }); wdKit('box', wdM(tx, y - 2, tz, 8, 12, 8, af.yaw), '#c2ae8a', d); wdKit('box', wdM(tx, y + 10, tz, 6.5, 3.4, 6.5, af.yaw), '#3a3e40', d); wdKit('box', wdM(tx, y + 13.4, tz, 7.6, .5, 7.6, af.yaw), '#7a6a52', d); wdBox(tx, y + 7, tz, 4, 7.5, 4, af.yaw, d); wdLight(tx, y + 15, tz, '#ff3a2a', 8, .4, d); }
-      for (let i = 0; i < 3; i++) { const [tx, tz] = L(-140, 260 + i * 24); wdTank(tx, tz, y, 8, 7, '#8f8670'); }
-      for (let i = 0; i < 14; i++) { const [tx, tz] = L(-150 - (i % 2) * 16, -420 + Math.floor(i / 2) * 20), d = wdDest('prop', tx, y, tz, 3, 4, 30, { anim: 'prop', col: 0x9a8a68 }); wdKit('roof', wdM(tx, y - .2, tz, 5, 3, 7, af.yaw), r.pick(['#9d8c66', '#8f8060']), d); }
-      for (let k = 0; k < 4; k++) { const [cx, cz] = L(-120, 340 + k * 40); for (let i = 0; i < 40; i++) wdSB(sb, 'cyl', wdM(cx + r.r(-10, 10), y, cz + r.r(-10, 10), .45, 1.3, .45), r.pick(['#5c5a44', '#6b5a3c', '#4f5248', '#7a6a4a'])); }
-      const pd = wdDest('prop', af.x, y, af.z, 3, 300, 260, { anim: 'prop', col: 0x9a8c70 });
-      for (let i = 0; i < 6; i++) { const [rx2, rz2] = L(75, -360 + i * 140); wdRevet(sb, rx2, rz2, y, af.yaw + PI / 2, 26, 22, '#b39a72'); wdPlane(rx2, rz2, y, af.yaw + PI / 2, r.pick(['#b49d78', '#a89270', '#8e8a6a']), pd); }
-      { const [wx, wz] = L(-60, -620), d = wdDest('prop', wx, y, wz, 9, 2, 25, { anim: 'topple', col: 0xcc6a20 }); wdKit('cyl', wdM(wx, y, wz, .15, 9, .15), '#d8d8d0', d); wdCyl(wx, wz, y, y + 10, 1.6, 1, d); wdKit('cone', wdM(wx, y + 8.4, wz, .7, 4, .7, Math.atan2(WD.wdx, WD.wdz), PI / 2 - .2), '#e0782a', d); }
-      { const [wx, wz] = L(-150, 120); wdWTower(wx, wz, y, 16, '#857a68', '#655a4a'); }
-      for (let i = 0; i < 4; i++) { const [ax, az] = L(i % 2 ? 160 : -200, -560 + i * 360); for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; wdSB(sb, 'box', wdM(ax + Math.cos(a) * 7, y - .5, az + Math.sin(a) * 7, 5.6, 1.6, 1.6, -a + PI / 2), '#b9a07a'); } }
-      for (let i = 0; i < 10; i++) { const [lx, lz] = L(0, -680 + i * 151); wdLight(lx, y + 1, lz, '#ffd090', 5, 0); }
-      wdBeams([{ x: L(-200, 0)[0], y: y + 2, z: L(-200, 0)[1], ph: .3 }, { x: fort.x + 80, y: fort.y + 2, z: fort.z + 90, ph: .8 }]);
-      WD.af = af;
-    }
-    // tank traps across the western approach, burned-out hulks along the track, smoke from a few
-    for (let i = 0; i < 26; i++) { const x = fort.x - 420 + Math.sin(i * .35) * 30, z = fort.z - 420 + i * 30, y = groundY(x, z); for (const o of [0, 9]) wdSB(sb, 'cone', wdM(x + o, y - .5, z + o * .3, 1.6, 2.4, 1.6, i), '#a8a294'); }
-    WD.hulks = [];
-    for (let i = 0; i < 12; i++) { const s = track[1 + (i % (track.length - 2))], t = track[2 + (i % (track.length - 2))], k = r(), x = lp(s[0], t[0], k) + r.r(-40, 40), z = lp(s[1], t[1], k) + r.r(-40, 40), y = groundY(x, z); if (dC(x, z) < 200) continue; wdHulk(x, z, y, r() * TAU, i % 3 ? 'tank' : 'truck', r); WD.hulks.push({ x, z }); if (i % 4 === 0) wdPlume(x, y + 2, z, 12, { n: 7, rh: 560 }); }
-    sb.mesh(wdStaticMat(), false);
-    wdTrees('palm', wdScatter(rt, Math.round(420 * G.q.trees + 60), 230, (x, z, y) => Math.hypot(x - oasis.x, z - oasis.z) > 88, oasis.x, oasis.z).map(p => [p[0], p[1], p[2], rt.r(1.1, 1.7)]), rt);
-    wdTrees('shrub', wdScatter(rt, Math.round(3000 * G.q.trees), S * 1.1, (x, z, y, sl) => y < 200 && sl < .2 && n(x / 300, z / 300) > .2 && wdGMw(x, z) < .2).slice(0, 700).map(p => [p[0], p[1] - 1, p[2], rt.r(.35, .6)]), rt);
-    WD.flakK = .45;
-    prog(.65); await wdYield();
-  },
-  gates() {
-    const c = WD.can, B = WD.bridge, M = WD.mesas, af = WD.af, F = WD.fort, O = WD.oasis, L = (lx, lz) => wdLocP(af.x, af.z, af.yaw, lx, lz);
-    const [a0x, a0z] = L(0, -560), [a1x, a1z] = L(0, 560);
-    const race = [{ x: B.x, z: B.z, y: B.y + 70 }, { x: 250, z: -850, h: 60 }, { x: 950, z: -650, h: 60 }, { x: a1x, z: a1z, h: 36 }, { x: a0x, z: a0z, h: 36 }, { x: 2350, z: -650, h: 70 }, { x: 1450, z: 150, h: 60 },
-      { x: 1250, z: 1000, h: 60 }, { x: 700, z: 1300, h: 45 }, { x: O.x, z: O.z, h: 40 }, { x: -900, z: 1500, h: 45 }, { x: -1700, z: 900, h: 50 }, { x: F.x, z: F.z, h: 45 }, { x: -1200, z: -350, h: 60 }];
-    const course = []; let last = null;
-    for (const p of c) { if (Math.abs(p.x) > 2300 || Math.abs(p.z) > 2300) continue; if (last && p.distanceTo(last) < 230) continue; course.push({ x: p.x, z: p.z, h: 48 }); last = p; }
-    let k = 0; for (let i = 0; i < course.length; i++) if (Math.hypot(course[i].x - B.x, course[i].z - B.z) < Math.hypot(course[k].x - B.x, course[k].z - B.z)) k = i; course[k] = { x: B.x, z: B.z, y: B.y + 65 };
-    return { race, course: course.slice(0, 30) };
-  },
-};
-
-/* Bombed City: an old European city on a river: dense brick and stone houses with tiled roofs, a cathedral with twin spires,
-   a town square, stone arch bridges, a rail yard and station, a factory district with chimneys and gasometers,
-   bombed-out shells, rubble, craters, smoke columns, searchlights and barrage balloons */
-WD_MAPS.metro = {
-  async build(r, n, prog) {
-    const S = WD.S, rt = rng(hash32('metro-trees')), CE = 1750;
-    const rv = wdSpline([[-3600, 500], [-2300, 400], [-1400, 80], [-600, 140], [150, -30], [900, 170], [1650, 60], [2500, -240], [3600, -200]], 40);
-    const dRv = wdPath(rv, 3800, 40); WD.river = rv;
-    const zR = x => { for (let i = 0; i < rv.length - 1; i++) if (x <= rv[i + 1].x) { const a = rv[i], b = rv[i + 1]; return lp(a.z, b.z, cl((x - a.x) / (b.x - a.x || 1), 0, 1)); } return rv[rv.length - 1].z; };
-    const RW = 50;
-    const hf = (x, z) => {
-      const ch = Math.max(Math.abs(x), Math.abs(z)), d = dRv(x, z), city = ch < CE + 200;
-      let h = wdS(CE, CE + 900, ch) * (120 + 300 * n.ridge(x / 900, z / 900, 4)) + wdEdge(x, z, S) * 520 + (1 - wdS(CE, CE + 300, ch)) * 1.5 * n(x / 300, z / 300);
-      if (d < 140) h = lp(-10, h, city ? wdS(RW - 4, RW + 1, d) : wdS(RW - 10, RW + 60, d));
-      return h;
-    };
-    const P = wdPal({ city: '#666a48', grass: '#61773f', dry: '#7d7a52', mud: '#5a5040' });
-    const cf = (x, z, h, sl, o) => { const ch = Math.max(Math.abs(x), Math.abs(z)); if (h < -4) wdSet(o, P.mud, 1); else if (ch < CE + 40) wdSet(o, P.city, 1); else wdLerp(o, P.grass, P.dry, cl(.5 + n(x / 400, z / 400), 0, 1)); };
-    wdTerrain(hf, cf, { half: S * 3, inner: S * 1.2, rock: '#6d6a62', ra: .35, rb: .6, strata: .2 });
-    wdWater(-3, '#26403e', '#3b5a50', .6); WD.waveK = .25; wdDepthBake(S * 1.2);
-    prog(.25); await wdYield();
-    // the plan: cathedral and square, parks, rail yard, factory district, then city blocks on two rotated grids (one per bank)
-    const cath = { x: -260, z: -420, yaw: .18 }, sq = { x: -420, z: -400 }, parks = [{ x: -950, z: 650, r: 150 }, { x: 420, z: -900, r: 130 }, { x: -1300, z: -900, r: 120 }];
-    const yard = { x0: 250, x1: 1450, z0: zR(850) + 330, z1: zR(850) + 560 }, FX = 1080;
-    WD.cath = cath; WD.sq = sq; WD.yard = yard;
-    const gm = wdGM(S * 1.05, '#6f6a62');
-    wdFields(gm, r, n, (x, z) => Math.max(Math.abs(x), Math.abs(z)) > CE + 80 && dRv(x, z) > 90, { cell: 160, a: .7 });
-    gm.style('#4e4a44', .9).line(rv, RW * 2 + 6);
-    const blocks = [];
-    for (const [ang, side] of [[.18, -1], [-.12, 1]]) {
-      const G0 = 106, ca = Math.cos(ang), sa = Math.sin(ang);
-      for (let i = -19; i <= 19; i++) for (let j = -19; j <= 19; j++) {
-        const lx = i * G0, lz = j * G0, cx = lx * ca + lz * sa, cz = -lx * sa + lz * ca, dc = Math.hypot(cx - cath.x * .3, cz - cath.z * .3);
-        if (Math.abs(cx) > CE - 70 || Math.abs(cz) > CE - 70 || Math.sign(cz - zR(cx)) !== side || dRv(cx, cz) < 105) continue;
-        if (Math.hypot(cx - cath.x, cz - cath.z) < 95 || Math.abs(cx - sq.x) < 95 && Math.abs(cz - sq.z) < 80 || parks.some(p => Math.hypot(cx - p.x, cz - p.z) < p.r)) continue;
-        if (cx > yard.x0 - 40 && cx < yard.x1 + 40 && cz > yard.z0 - 50 && cz < yard.z1 + 50 || cx > FX - 40) continue;
-        if (dc > 1000 && r() > 1 - (dc - 1000) / 900) continue;
-        blocks.push({ x: cx, z: cz, yaw: ang, w: G0 - 18, d: G0 - 18, core: dc < 750 });
-      }
-    }
-    for (const b of blocks) gm.style(b.core ? '#5e5952' : '#6a655a', .85).rect(b.x, b.z, b.w / 2 + 10, b.d / 2 + 10, b.yaw);
-    for (const b of blocks) gm.style(b.core ? '#58524a' : '#56653f', b.core ? .85 : .75).rect(b.x, b.z, b.w / 2 - 4, b.d / 2 - 4, b.yaw);
-    for (const p of parks) { gm.style('#5c7840', .9).circ(p.x, p.z, p.r - 10); gm.style('#9a9284', .6).line([[p.x - p.r * .8, p.z], [p.x + p.r * .8, p.z]], 4).line([[p.x, p.z - p.r * .8], [p.x, p.z + p.r * .8]], 4); }
-    gm.style('#8e8678', .95).rect(sq.x, sq.z, 70, 55, cath.yaw);
-    gm.style('#4a443c', .9).rect((yard.x0 + yard.x1) / 2, (yard.z0 + yard.z1) / 2, (yard.x1 - yard.x0) / 2, (yard.z1 - yard.z0) / 2, 0);
-    gm.style('#2e2a26', .7); for (let k = 0; k < 14; k++) gm.line([[yard.x0 - 40, yard.z0 + 12 + k * 15], [yard.x1 + 40, yard.z0 + 12 + k * 15]], 1.6);
-    const railW = [[-CE - 900, yard.z0 + 100 - 200], [-1300, yard.z0 + 60], [yard.x0 - 40, yard.z0 + 100]], railE = [[yard.x1 + 40, yard.z0 + 100], [1750, zR(1750) + 200], [1800, zR(1800) - 300], [1500, -1300], [1500, -CE - 900]];
-    gm.style('#3c3630', .9).line(railW, 7).line(railE, 7);
-    gm.style('#4a4a42', .85).rect(1400, -450, 330, 900, 0);
-    const bomb = (x, z) => n(x / 380 + 9, z / 380) * 1.4 + (Math.hypot(x - 1300, z + 300) < 600 ? .3 : 0);
-    const craters = [];
-    for (let i = 0; i < 160; i++) { const x = r.r(-CE, CE), z = r.r(-CE, CE); if (bomb(x, z) > .15 && dRv(x, z) > 60) { const s = r.r(5, 13); gm.style('#4a3e32', .75).circ(x, z, s); gm.style('#2a241e', .8).circ(x, z, s * .55); craters.push([x, z, s]); } }
-    prog(.35); await wdYield();
-    // houses: terraces along each block's perimeter (core) or a few detached houses (outskirts)
-    const walls = ['#9b8f7e', '#b6a991', '#8c6b55', '#7f5545', '#c2b59c', '#a29887', '#8a7d6c', '#965f4a'], roofs = ['#8c4a35', '#9a5b40', '#7a4232', '#4d5056', '#5a5650', '#6a4a3c'];
-    const shellC = ['#4b433c', '#57493f', '#3e3832'], rub = [];
-    for (const b of blocks) {
-      const sides = b.core ? [0, 1, 2, 3] : [0, 2];
-      for (const s of sides) {
-        const along = s % 2 ? b.d : b.w, across = s % 2 ? b.w : b.d, a = b.yaw + s * PI / 2; let t = -along / 2 + (s % 2 ? 13 : 0);
-        const end = along / 2 - (s % 2 ? 13 : 0);
-        while (t < end - 8) {
-          const fw = Math.min(end - t, b.core ? r.r(22, 36) : r.r(12, 18)), dp = b.core ? r.r(11, 13.5) : r.r(9, 11), cx = t + fw / 2, cz = -across / 2 + dp / 2 + (b.core ? 0 : r.r(4, 14));
-          t += fw + (b.core ? 0 : r.r(14, 34)); if (fw < 8) continue;
-          const [hx, hz] = wdLocP(b.x, b.z, a, cx, cz), bk = bomb(hx, hz), k = r();
-          if (bk > .2 && k < .12) { for (let q = 0; q < 3; q++) rub.push([hx + r.r(-6, 6), hz + r.r(-6, 6), r.r(4, 8)]); continue; }
-          const shell = bk > .1 && k < .32, h = (b.core ? r.r(11, 19) : r.r(7, 11)) * (shell ? r.r(.55, .85) : 1);
-          wdHouse(hx, hz, 0, fw, dp, h, a, shell ? r.pick(shellC) : r.pick(walls), r.pick(roofs), { shell, chim: G.q.detail > 0, pitch: r.r(.85, 1.2) });
-          if (shell) rub.push([hx, hz, r.r(3, 6)]);
-        }
-      }
-    }
-    prog(.5); await wdYield();
-    // cathedral: nave, aisles, transept, apse, twin west towers with spires, a crossing spire
-    { const { x, z, yaw } = cath, L = (lx, ly, lz, sx, sy, sz, ry, rx, rz) => wdLoc(x, 0, z, yaw, lx, ly, lz, sx, sy, sz, ry, rx, rz), st = '#a59c8c', rf = '#4c5a58';
-      const d = wdDest('bld', x, 0, z, 44, 50, 1500, { col: wdHex(st) });
-      wdKit('win', L(0, -2, 0, 92, 34, 26), st, d); wdKit('roof', L(0, 32, 0, 28, 18, 93, PI / 2), rf, d);
-      for (const s of [-1, 1]) { wdKit('win', L(0, -2, s * 18, 88, 18, 10), st, d); wdKit('box', L(0, 16, s * 18, 88, 1, 11, 0, s * .25), rf, d); }
-      wdKit('win', L(18, -2, 0, 26, 34, 74), st, d); wdKit('roof', L(18, 32, 0, 27, 17, 75), rf, d);
-      wdKit('cyl', L(46, -2, 0, 13, 30, 13), st, d); wdKit('cone', L(46, 28, 0, 14, 12, 14), rf, d);
-      wdBox(x, 20, z, 50, 22, 23, yaw, d); { const [ax, az] = wdLocP(x, z, yaw, 18, 0); wdBox(ax, 20, az, 13, 22, 37, yaw, d); }
-      WD.spires = [];
-      for (const s of [-1, 1]) { const [tx, tz] = wdLocP(x, z, yaw, -54, s * 11), t = wdDest('tower', tx, 0, tz, 100, 8, 700, { anim: 'topple', col: wdHex(st) });
-        wdKit('box', wdLoc(tx, -2, tz, yaw, 0, 0, 0, 15, 58, 15), st, t); wdKit('box', wdLoc(tx, 40, tz, yaw, 0, 0, 0, 15.6, 3, 15.6), '#2a2826', t); wdKit('box', wdLoc(tx, 56, tz, yaw, 0, 0, 0, 16.4, 1.6, 16.4), st, t);
-        wdKit('cone', wdM(tx, 57.6, tz, 8.6, 46, 8.6, yaw + PI / 4), '#5a6260', t); wdBox(tx, 28, tz, 7.6, 29, 7.6, yaw, t); wdCyl(tx, tz, 57, 104, 8.4, .8, t); WD.spires.push({ x: tx, z: tz, top: 104 }); wdLight(tx, 105, tz, '#ff3a2a', 8, .6, t); }
-      { const [tx, tz] = wdLocP(x, z, yaw, 18, 0), t = wdDest('tower', tx, 34, tz, 52, 6, 400, { anim: 'topple', col: wdHex(st) }); wdKit('box', wdM(tx, 34, tz, 12, 12, 12, yaw), st, t); wdKit('cone', wdM(tx, 46, tz, 7, 38, 7, yaw + PI / 4), '#5a6260', t); wdCyl(tx, tz, 46, 84, 7, .6, t); }
-    }
-    // town hall with a clock tower on the square
-    { const [hx, hz] = wdLocP(sq.x, sq.z, cath.yaw, -95, 0); wdHouse(hx, hz, 0, 50, 22, 18, cath.yaw + PI / 2, '#b3a78f', '#5a4e48', { pitch: .9 });
-      const t = wdDest('tower', hx, 0, hz, 58, 6, 380, { anim: 'topple', col: 0xb3a78f }); wdKit('box', wdM(hx, 17, hz, 10, 28, 10, cath.yaw), '#b3a78f', t); wdKit('box', wdM(hx, 38, hz, 10.6, 3, 10.6, cath.yaw), '#e8e0c8', t); wdKit('cone', wdM(hx, 45, hz, 6.6, 14, 6.6, cath.yaw + PI / 4), '#4d5a57', t); wdBox(hx, 30, hz, 5, 15, 5, cath.yaw, t); WD.hall = { x: hx, z: hz }; }
-    // stone arch bridges (one already down), a steel rail bridge
-    const sb = wdBuild(); WD.bridges = [];
-    for (const [bi, bx] of [-1250, -520, 250, 960].entries()) {
-      const p = rv.reduce((a, q) => Math.abs(q.x - bx) < Math.abs(a.x - bx) ? q : a, rv[0]), i = rv.indexOf(p), q0 = rv[i - 1], q1 = rv[i + 1], yaw = Math.atan2(-(q1.x - q0.x), -(q1.z - q0.z)) + PI / 2, down = bi === 2;
-      const d = wdDest('bld', p.x, 7, p.z, 10, 70, 900, { anim: 'fall', fall: 9, col: 0x8a8272, rub: false }), sc = '#8d8676';
-      for (const s of down ? [-1, 1] : [0]) { const len = down ? 34 : 136, off = down ? s * 51 : 0;
-        wdKit('box', wdLoc(p.x, 3.6, p.z, yaw, 0, 0, off, 15, 3.4, len), sc, d); for (const sx of [-1, 1]) wdKit('box', wdLoc(p.x, 7, p.z, yaw, sx * 7.2, 0, off, .8, 1.2, len), sc, d);
-        const [cx, cz] = wdLocP(p.x, p.z, yaw, 0, off); wdBox(cx, 5, cz, 7.5, 2.4, len / 2, yaw, d); }
-      for (const pz of [-34, 0, 34]) { if (down && pz === 0) continue; const [px2, pz2] = wdLocP(p.x, p.z, yaw, 0, pz); wdKit('box', wdLoc(px2, -10, pz2, yaw, 0, 0, 0, 16, 14, 7), sc, d); for (const e of [-1, 1]) wdKit('cone', wdLoc(px2, -10, pz2, yaw, e * 9, 0, 0, 3.6, 13, 3.6), sc, d); wdBox(px2, -2, pz2, 9, 6, 3.6, yaw, d); }
-      if (down) for (let k = 0; k < 6; k++) rub.push([p.x + r.r(-10, 10), p.z + r.r(-10, 10), r.r(4, 7)]);
-      WD.bridges.push({ x: p.x, z: p.z, yaw, down });
-    }
-    { const p = { x: 1775, z: zR(1775) }, yaw = Math.atan2(railE[2][0] - railE[1][0], railE[2][1] - railE[1][1]), d = wdDest('bld', p.x, 10, p.z, 14, 70, 800, { anim: 'fall', fall: 12, col: 0x3e3c3a, rub: false }), c = '#45423f';
-      wdKit('box', wdLoc(p.x, 8, p.z, yaw, 0, 0, 0, 9, 1.6, 150), c, d); for (const s of [-1, 1]) { wdKit('box', wdLoc(p.x, 9.6, p.z, yaw, s * 4.3, 0, 0, .5, .8, 150), c, d); wdKit('box', wdLoc(p.x, 17, p.z, yaw, s * 4.3, 0, 0, .5, .6, 120), c, d); for (let q = -72; q <= 72; q += 12) wdKit('box', wdLoc(p.x, 9.6, p.z, yaw, s * 4.3, 0, q, .4, 8.4, .4, 0, (Math.round(q / 12) % 2 ? .6 : -.6)), c, d); }
-      for (const pz of [-40, 40]) { const [px2, pz2] = wdLocP(p.x, p.z, yaw, 0, pz); wdKit('box', wdLoc(px2, -10, pz2, yaw, 0, 0, 0, 10, 18, 6), '#7d776c', d); }
-      wdBox(p.x, 12, p.z, 5, 5, 75, yaw, d); }
-    // quay walls along the river inside the city
-    for (let i = 0; i < rv.length - 1; i++) { const a = rv[i], b = rv[i + 1]; if (Math.abs(a.x) > CE) continue; const yaw = Math.atan2(-(b.x - a.x), -(b.z - a.z)), seg = Math.hypot(b.x - a.x, b.z - a.z); for (const s of [-1, 1]) wdSB(sb, 'box', wdLoc((a.x + b.x) / 2, -5, (a.z + b.z) / 2, yaw, s * (RW - .5), 0, 0, 2.2, 6.4, seg + 1), '#7d776c'); }
-    // station hall, rail yard wagons, factory district
-    { const sx = yard.x0 + 60, sz = yard.z0 - 25; wdHangar(sx, sz, 0, 0, 60, 140, 12, '#8a6a58', '#4e5254'); WD.station = { x: sx, z: sz };
-      for (let k = 0; k < 9; k++) { const z = yard.z0 + 20 + k * 25, x0 = yard.x0 + 160 + r.r(0, 200), nC = r.i(4, 9), c = r.pick(['#5a3a2c', '#4e3b30', '#5c5650', '#4a4c44']), d = wdDest('prop', x0 + nC * 7, 0, z, 4, nC * 7, 60 + nC * 15, { anim: 'prop', col: wdHex(c) });
-        for (let q = 0; q < nC; q++) { wdKit('box', wdM(x0 + q * 14, .4, z, 12.4, 3.4, 2.9), r() < .7 ? c : '#3b3a36', d); } wdBox(x0 + nC * 7, 2, z, nC * 7, 2.2, 1.6, 0, d); }
-      wdWTower(yard.x1 - 30, yard.z1 + 30, 0, 18, '#5b4a3c', '#3e3a36');
-    }
-    WD.chims = [];
-    { const brick = ['#7a4a3a', '#6e4436', '#835243'];
-      for (let i = 0; i < 9; i++) { const x = 1200 + (i % 3) * 140 + r.r(-20, 20), z = -820 + Math.floor(i / 3) * 260 + r.r(-30, 30); if (dRv(x, z) < 90) continue; const w = r.r(80, 110), dp = r.r(40, 52), h = r.r(10, 14), fd = wdHouse(x, z, 0, w, dp, h, 0, r.pick(brick), '#4a4846', { flat: 1 });
-        for (let k = 0; k < Math.floor(w / 13); k++) wdKit('roof', wdM(x - w / 2 + 6.5 + k * 13, h + .6, z, 13, 5, dp), k % 2 ? '#56524e' : '#6a6e70', fd); }
-      for (let i = 0; i < 8; i++) { const x = 1150 + (i % 4) * 130 + r.r(-15, 15), z = -650 + Math.floor(i / 4) * 330 + r.r(-20, 20); if (dRv(x, z) < 70) continue; const h = r.r(55, 82); wdChimney(x, z, 0, r.r(2.4, 3.4), h, r.pick(brick)); WD.chims.push({ x, z, h }); if (i % 3 === 0) wdPlume(x, h, z, 16, { n: 9, rh: 700, fire: false, c: .2 }); }
-      for (let i = 0; i < 3; i++) { const gx = 1300 + i * 95, gz = 260 + (i % 2) * 40; if (dRv(gx, gz) < 80) continue; const d = wdDest('tank', gx, 0, gz, 40, 32, 700, { anim: 'tank', boom: true, col: 0x5a5a52 });
-        wdKit('cyl', wdM(gx, -1, gz, 30, 30 + i * 4, 30), '#5d5f58', d); wdKit('cone', wdM(gx, 29 + i * 4, gz, 30.5, 4, 30.5), '#55574f', d);
-        for (let k = 0; k < 10; k++) { const a = k / 10 * TAU; wdKit('cyl', wdM(gx + Math.cos(a) * 32, -1, gz + Math.sin(a) * 32, .7, 40, .7), '#3e3c38', d); } wdKit('cyl', wdM(gx, 38, gz, 32.5, 1, 32.5), '#3e3c38', d); wdCyl(gx, gz, -1, 34 + i * 4, 31, 31, d); }
-      for (let i = 0; i < 30; i++) wdKit('rock', wdM(1250 + r.r(-60, 60), -1, -150 + r.r(-40, 40), r.r(5, 12), r.r(2, 5), r.r(5, 12), r() * 6), '#2a2826');
-    }
-    prog(.6); await wdYield();
-    // rubble, fires and smoke columns over the bombed quarters
-    rub.forEach(([x, z, s], i) => { if (G.q.detail < 2 ? i % 3 : i % 3 === 2 && s < 6) return; wdKit('rock', wdM(x, -.6, z, s, s * .45, s, rt() * 6), rt.pick(['#6f6458', '#7d7062', '#5c5248'])); });
-    const hot = craters.slice().sort((a, b) => bomb(b[0], b[1]) - bomb(a[0], a[1])).slice(0, 10);
-    for (const [x, z] of hot) wdPlume(x, 2, z, r.r(16, 24), { n: 10, rh: r.r(700, 1000), rise: r.r(10, 16) });
-    // barrage balloons, searchlights
-    WD.balloons = [];
-    for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + .3, d = r.r(500, 1300), x = Math.cos(a) * d, z = Math.sin(a) * d; if (dRv(x, z) < 70) continue; wdBalloon(x, z, Math.max(0, groundY(x, z)), r.r(300, 430)); WD.balloons.push({ x, z }); }
-    wdBeams([[-1100, -200], [-300, 900], [700, -1200], [1500, 900], [-1500, 1100], [200, 300]].map(([x, z], i) => ({ x, y: 1, z, ph: i * .17 })));
-    for (let i = 0; i < 26; i++) { const b = r.pick(blocks); if (b) wdLight(b.x + r.r(-30, 30), r.r(6, 14), b.z + r.r(-30, 30), '#ffb060', 5, 0); }
-    sb.mesh(wdStaticMat(), false);
-    gm.done();
-    // park trees and the countryside
-    const trees = wdScatter(rt, Math.round(9000 * G.q.trees), S * 1.3, (x, z, y, sl) => { const ch = Math.max(Math.abs(x), Math.abs(z)); if (ch < CE) return parks.some(p => Math.hypot(x - p.x, z - p.z) < p.r - 15); return y > 2 && sl < .4 && wdGMw(x, z) < .5 && n(x / 300, z / 300) > .05; });
-    wdTrees('tree', trees.slice(0, Math.round(800 * G.q.trees)).map(p => [p[0], p[1], p[2], rt.r(.9, 1.4)]), rt);
-    WD.flakK = 1.3; WD.cityE = CE;
-    prog(.68); await wdYield();
-  },
-  gates() {
-    const rv = WD.river, C = WD.cath, sq = WD.sq, Y = WD.yard, ch = WD.chims, race = [];
-    let last = null; for (const p of rv) { if (p.x < -1500 || p.x > 700) continue; if (last && p.distanceTo(last) < 440) continue; race.push({ x: p.x, z: p.z, y: 36 }); last = p; }
-    race.push({ x: 950, z: Y.z0 - 140, y: 70 }, { x: (Y.x0 + Y.x1) / 2, z: (Y.z0 + Y.z1) / 2, y: 45 }, { x: Y.x1 + 150, z: Y.z1 - 60, y: 60 }, { x: 1700, z: -150, y: 110 }, { x: 1150, z: -1050, y: 100 },
-      { x: 400, z: -1150, y: 70 }, { x: C.x + 60, z: C.z - 160, y: 70 }, { x: sq.x, z: sq.z, y: 55 }, { x: -1150, z: -500, y: 60 });
-    const course = [];
-    const [s1x, s1z] = wdLocP(C.x, C.z, C.yaw, -54, -60), [s2x, s2z] = wdLocP(C.x, C.z, C.yaw, -54, 60), [s3x, s3z] = wdLocP(C.x, C.z, C.yaw, 0, 0);
-    course.push({ x: sq.x - 260, z: sq.z, y: 60 }, { x: sq.x, z: sq.z, y: 50 }, { x: s1x - 40, z: s1z, y: 75 }, { x: s3x, z: s3z, y: 125 }, { x: s2x + 60, z: s2z + 40, y: 75 }, { x: C.x + 200, z: C.z + 160, y: 50 });
-    let lp0 = null; for (const p of rv) { if (p.x < C.x + 150 || p.x > 1050) continue; if (lp0 && p.distanceTo(lp0) < 200) continue; course.push({ x: p.x, z: p.z, y: 34 }); lp0 = p; }
-    const cs = ch.slice().sort((a, b) => a.x - b.x || a.z - b.z); for (const c of cs.slice(0, 7)) course.push({ x: c.x + 45, z: c.z, y: 45 });
-    course.push({ x: 1450, z: -1100, y: 60 }, { x: 900, z: -1300, y: 50 });
+    const A = WD.atolls, H = WD.highs, M = WD.M, e = WD.runways[0], race = [];
+    for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, x = M.x + Math.cos(a) * 2300, z = M.z + Math.sin(a) * 1750; race.push({ x, z, h: 70 + 30 * Math.sin(a * 3) }); }
+    /* course: round the lighthouse atoll, low over the villas, a pass along the airstrip, through the port, over the volcano saddle */
+    const course = [{ x: A[1].x - 500, z: A[1].z + 300, h: 40 }, { x: A[1].x, z: A[1].z + 380, h: 30 }, { x: A[1].x + 380, z: A[1].z, h: 30 }, { x: A[1].x, z: A[1].z - 380, h: 30 }, { x: -1300, z: 1000, h: 40 }];
+    for (const t of [.7, .25, -.25, -.7]) { const [x, z] = wdLocP(e.p.x, e.p.z, e.yaw, 0, t * e.len * .5); course.push({ x, z, y: e.p.y + 26 }); }
+    course.push({ x: A[0].x - 500, z: A[0].z - 300, h: 30 }, { x: A[0].x - 250, z: A[0].z, h: 22 }, { x: A[0].x, z: A[0].z + 250, h: 22 }, { x: A[0].x + 250, z: A[0].z, h: 22 }, { x: 2600, z: -400, h: 40 }, { x: 1800, z: -1500, h: 40 },
+      { x: 700, z: -1500, h: 50 }, { x: 150, z: -1500, h: 40 }, { x: -500, z: -1500, h: 40 }, { x: -1200, z: -1000, h: 120 }, { x: WD.peak.x + 500, z: WD.peak.z + 300, h: 80 }, { x: WD.peak.x, z: WD.peak.z + 600, h: 60 }, { x: -1500, z: 200, h: 60 }, { x: H[0].x + 700, z: H[0].z + 400, h: 60 });
     return { race, course: course.slice(0, 30) };
   },
   spawnR: .42,
 };
-const WD_LAVA_V = `varying vec2 vUv; varying float vFog; uniform float uFogN, uFogF; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.); vFog = smoothstep(uFogN, uFogF, -mv.z); gl_Position = projectionMatrix * mv; }`;
-const WD_LAVA_F = `uniform float uT, uNight; uniform vec3 uFogC; varying vec2 vUv; varying float vFog;` + WD_GLN + `
-void main(){ vec2 q = vec2(vUv.x * 3., vUv.y - uT * .25); float n = wdN(q * 2.) * .55 + wdN(q * 5.3 + 7.) * .3 + wdN(q * 11. - uT * .4) * .15;
-  float edge = smoothstep(0., .25, vUv.x) * smoothstep(1., .75, vUv.x);
-  float hot = smoothstep(.35, .75, n) * (.55 + .45 * edge);
-  vec3 col = mix(vec3(.16, .05, .03), vec3(1., .36, .06), hot); col = mix(col, vec3(1., .85, .45), smoothstep(.7, .95, n) * edge);
-  col *= 1.1 + .5 * uNight; gl_FragColor = vec4(mix(col, uFogC, vFog * .85), 1.); }`;
-function wdLavaMat() {
-  const U = WD.U; return WD.lavaMat || (WD.lavaMat = wdOwn(new THREE.ShaderMaterial({ uniforms: { uT: U.uT, uNight: U.uNight, uFogC: U.uFogC, uFogN: U.uFogN, uFogF: U.uFogF }, vertexShader: WD_LAVA_V, fragmentShader: WD_LAVA_F, fog: false })));
-}
-/* Volcano Atoll: a jungle-covered volcanic island (eruptions and lava bombs), concrete bunkers and pillboxes on the slopes,
-   an island airstrip with revetments, coastal gun casemates, radio masts, beached landing craft and a grounded freighter */
-WD_MAPS.volcano = {
+
+/* Red Mesa: a red desert of flat-topped mesas and buttes cut by a winding canyon with a river at the bottom; a desert air base
+   with two runways, hangars, shelters and radar; a highway with a steel bridge over the canyon, a small highway town, a solar farm,
+   observatory domes on a mesa top */
+WD_MAPS.mesa = {
   async build(r, n, prog) {
-    const S = WD.S, rt = rng(hash32('volcano-trees'));
-    const V = [{ x: -500, z: -350, H: 930, R: 1100, cr: 170, cd: 130 }, { x: 950, z: 750, H: 520, R: 720, cr: 110, cd: 70 }];
-    const as = { x: 900, z: -1200, yaw: .95, hw: 45, hl: 640 }; WD.as = as;
-    const asd = (x, z) => { const dx = x - as.x, dz = z - as.z, c = Math.cos(as.yaw), s = Math.sin(as.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c; return Math.max(Math.abs(lx) - as.hw - 70, Math.abs(lz) - as.hl); };
-    const h0 = (x, z) => {
-      const d0 = Math.hypot(x + 100, z) / (2050 * (1 + .18 * n(x / 900, z / 900)));
-      let h = lp(-95, 26, wdS(1.1, .9, d0)) + 60 * n.fbm(x / 600, z / 600, 3) * wdS(1, .6, d0); if (d0 < .93) h = Math.max(h, lp(3, 7, wdS(.93, .8, d0)));
-      for (const v of V) { const dx = x - v.x, dz = z - v.z, d = Math.sqrt(dx * dx + dz * dz); if (d > v.R) continue;
-        const a = Math.atan2(dz, dx), g = n(a * 3 + v.x, d / 140); let c = v.H * Math.pow(1 - d / v.R, 1.45) * (.9 + .14 * g);
-        if (d < v.cr * 1.5) c = lp(c, v.H + 20, wdS(v.cr * 1.5, v.cr, d)); if (d < v.cr) c = v.H + 20 - v.cd * (1 - (d / v.cr) ** 2);
-        h = Math.max(h, c + 5); }
-      const ad = asd(x, z); if (ad < 150) h = lp(14, h, wdS(0, 150, ad));
+    const S = WD.S, rt = rng(hash32('mesa-trees')), B0 = 420;
+    const can = wdSpline([[4600, -3400, B0 - 175], [3000, -2200, B0 - 170], [1900, -1500, B0 - 168], [1300, -400, B0 - 165], [500, 300, B0 - 162], [-300, 900, B0 - 160], [-900, 2000, B0 - 156], [-2100, 2700, B0 - 152], [-4600, 3600, B0 - 150]], 40);
+    const PC = wdPath(can, S * 1.8, 40);
+    const ap0 = { x: -1500, z: -1150, yaw: .5 };
+    const corr = (x, z) => { const dx = x - ap0.x, dz = z - ap0.z, c = Math.cos(ap0.yaw), s = Math.sin(ap0.yaw); return Math.abs(dx * c - dz * s); };
+    const mesas = [];
+    for (let i = 0; i < 60 && mesas.length < 16; i++) { const x = r.r(-S * 1.15, S * 1.15), z = r.r(-S * 1.15, S * 1.15), rad = r.r(180, 520); if (corr(x, z) < 900 + rad || PC(x, z) < rad + 250 || Math.hypot(x - 1700, z - 1500) < 900 + rad || mesas.some(m => Math.hypot(m.x - x, m.z - z) < m.r + rad + 200)) continue; mesas.push({ x, z, r: rad, H: r.r(140, 330), k: r() * 9 }); }
+    for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, d = r.r(4800, 7000); mesas.push({ x: Math.cos(a) * d, z: Math.sin(a) * d, r: r.r(600, 1200), H: r.r(250, 500), k: i }); }
+    WD.mesas = mesas; WD.can = can;
+    const hBase = (x, z) => {
+      let h = B0 + 22 * n.fbm(x / 1400, z / 1400, 3) + 8 * n(x / 200, z / 200);
+      for (const m of mesas) { const dx = x - m.x, dz = z - m.z; if (Math.abs(dx) > m.r * 1.7 || Math.abs(dz) > m.r * 1.7) continue;
+        const d = Math.sqrt(dx * dx + dz * dz) / (m.r * (1 + .18 * n(x / 260 + m.k, z / 260))); if (d > 1.6) continue;
+        const v = B0 + Math.max(m.H * wdS(1.14, .9, d), m.H * .24 * wdS(1.6, 1.08, d)) + 6 * n(x / 90, z / 90); if (v > h) h = v; }
+      h = wdCarveStep(h, PC, x, z, 60, 520, 1.1, 38);
       return h;
     };
-    const rivers = [];
-    for (const a0 of [.4, 2.6, 4.2]) {
-      const v = V[0], pts = []; let x = v.x + Math.cos(a0) * v.cr * 1.05, z = v.z + Math.sin(a0) * v.cr * 1.05, dx = Math.cos(a0), dz = Math.sin(a0);
-      for (let s = 0; s < 220; s++) { pts.push(new THREE.Vector3(x, 0, z)); const h = h0(x, z); if (h < 45 || asd(x, z) < 60) break; const e = 12, gx = h0(x + e, z) - h0(x - e, z), gz = h0(x, z + e) - h0(x, z - e), gl = Math.hypot(gx, gz) || 1;
-        dx = lp(dx, -gx / gl, .35); dz = lp(dz, -gz / gl, .35); const l = Math.hypot(dx, dz); dx /= l; dz /= l; const w = n(s * .15, a0 * 9) * .5; x += (dx - dz * w) * 28; z += (dz + dx * w) * 28; }
-      if (pts.length > 8) rivers.push(pts);
-    }
-    const fields = rivers.map(p => wdPath(p, S * 1.6, 40));
-    const hf = (x, z) => { let h = h0(x, z), dl = 1e5; for (const f of fields) { const d = f(x, z); if (d < dl) dl = d; } if (dl < 60) h -= 8 * (1 - wdS(14, 50, dl)); return h; };
-    const P = wdPal({ black: '#2c2826', ash: '#5a524b', veg: '#3b5f27', veg2: '#2a4a1e', sand: '#8a7e66', bsand: '#3a3532', rim: '#6b3523', deep: '#103a48', shal: '#2c6a6a' });
+    WD.hBase = hBase;
+    const ap = wdAirportPlan({ id: 'mesa-afb', name: 'Red Mesa Air Base', x: ap0.x, z: ap0.z, yaw: ap0.yaw, L: 2700, y: B0 + 2, s: 1, kind: 'base', rw2: { off: 330, dz: -150, L: 2300 }, al: 900, az: -300, ad: 170, bz: 200, app: 3400 });
+    const town = { x: 1700, z: 1500 }; wdFlatC(town.x, town.z, 360, B0 + 4, { m0: 40, bd: 300 });
+    const clinic = { x: 1950, z: 1700 }; wdPadPlan(clinic.x, clinic.z, 15, B0 + 4);
+    const big = mesas.slice().filter(m => Math.hypot(m.x, m.z) < S).sort((a, b) => b.r - a.r)[0];
+    const obs = { x: big.x, z: big.z }; obs.y = hBase(obs.x, obs.z); wdPadPlan(obs.x + 60, obs.z, 18, hBase(obs.x + 60, obs.z));
+    const cp = t => can[Math.round(t * (can.length - 1))];
+    const sand = cp(.62), gully = cp(.36);
+    const m2 = mesas[1] || big;
+    const resc = [
+      { k: 'boat', name: 'Rafters stranded in Red Canyon', p: [sand.x, sand.z], lp: [sand.x + 40, sand.z + 10], y: sand.y + 1, py: sand.y + 1 },
+      { k: 'hiker', name: 'Climbers on Thunder Mesa', p: [m2.x + 30, m2.z - 20], lp: [m2.x - 40, m2.z + 30] },
+      { k: 'village', name: 'Cut-off settlement at Dry Wells', p: [2700, -2500], lp: [2580, -2380] },
+      { k: 'hut', name: 'Ranger station at Coyote Rim', p: [gully.x + 300, gully.z + 260], lp: [gully.x + 380, gully.z + 300] },
+      { k: 'hiker', name: 'Hikers lost in Black Gully', p: [gully.x, gully.z], lp: [gully.x - 30, gully.z + 20], y: gully.y + 1, py: gully.y + 1 },
+    ];
+    wdRescuePlan(resc);
+    const hf = (x, z) => wdFlatH(hBase(x, z), x, z);
+    const P = wdPal({ sand: '#94562e', sand2: '#a2683c', pale: '#ae8456', scrub: '#6a5c34', rock: '#7a3a22', floor: '#9a7048', dark: '#4e3224' });
     const cf = (x, z, h, sl, o) => {
-      if (h < -2) { wdLerp(o, P.deep, P.shal, wdS(-60, -6, h)); return; }
-      wdLerp(o, P.black, P.ash, wdS(300, 760, h) * .8);
-      if (h > 4) wdLerpO(o, n(x / 140, z / 140) > 0 ? P.veg : P.veg2, cl((n(x / 350, z / 350) + .55) * 2.2, 0, 1) * wdS(560, 380, h));
-      wdLerpO(o, n(x / 500, z / 500) > .1 ? P.bsand : P.sand, wdS(9, 2, h));
-      for (const v of V) { const d = Math.hypot(x - v.x, z - v.z); if (d < v.cr * 1.8) wdLerpO(o, P.rim, wdS(v.cr * 1.8, v.cr, d) * .8); }
+      wdLerp(o, P.sand, P.sand2, cl(.5 + n(x / 400, z / 400) * 1.3, 0, 1)); wdLerpO(o, P.pale, cl(n(x / 900, z / 900), 0, 1) * .6); wdLerpO(o, P.scrub, cl(n(x / 120, z / 120) * 1.4 - .2, 0, .45));
+      if (h < B0 - 60) wdLerpO(o, P.floor, .7); if (h > B0 + 120) wdLerpO(o, P.dark, cl(n(x / 150, z / 150), 0, .4));
     };
-    wdTerrain(hf, cf, { half: S * 3, inner: S * 1.2, rock: '#2a2523', ra: .38, rb: .62, strata: .35 });
-    wdWater(0, '#0c3a4e', '#2a8a8a'); wdDepthBake(S * 1.2);
+    wdTerrain(hf, cf, { half: S * 3, inner: S * 1.2, rock: '#86442a', ra: .24, rb: .44, strata: 1 });
     prog(.3); await wdYield();
-    // lava ribbons + crater lake
-    const lb = wdBuild();
-    for (const pts of rivers) {
-      const P2 = [], U2 = []; let v = 0;
-      for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[Math.min(i + 1, pts.length - 1)], o = pts[Math.max(i - 1, 0)], dx = q.x - o.x, dz = q.z - o.z, l = Math.hypot(dx, dz) || 1, w = 12 + Math.min(i, 30) * .22;
-        const nx = -dz / l * w, nz = dx / l * w; P2.push([p.x + nx, wdTerrY(p.x + nx * .3, p.z + nz * .3) + 1.2, p.z + nz, p.x - nx, wdTerrY(p.x - nx * .3, p.z - nz * .3) + 1.2, p.z - nz]); if (i) v += Math.hypot(p.x - o.x, p.z - o.z) / 60; U2.push(v); if (i % 5 === 0) wdLight(p.x, P2[i][1] + 6, p.z, '#ff6a20', 60, -1); }
-      const pos = [], uv = [];
-      for (let i = 0; i < P2.length - 1; i++) { const a = P2[i], b = P2[i + 1]; for (const q of [[a[0], a[1], a[2], 0, U2[i]], [b[0], b[1], b[2], 0, U2[i + 1]], [a[3], a[4], a[5], 1, U2[i]], [a[3], a[4], a[5], 1, U2[i]], [b[0], b[1], b[2], 0, U2[i + 1]], [b[3], b[4], b[5], 1, U2[i + 1]]]) { pos.push(q[0], q[1], q[2]); uv.push(q[3], q[4]); } }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); lb.add(g, new THREE.Matrix4(), new THREE.Color(1, 1, 1));
-    }
-    WD.craters = [V[0]].map(v => ({ x: v.x, y: v.H + 20 - v.cd + 4, z: v.z, r: v.cr }));
-    for (const c of WD.craters) { const g = new THREE.CircleGeometry(c.r * .75, 32).rotateX(-PI / 2), uv = g.attributes.uv.array, p = g.attributes.position.array; for (let i = 0, k = 0; i < p.length; i += 3, k += 2) { const d = Math.hypot(p[i], p[i + 2]) / (c.r * .75); uv[k] = .5 + d * .5; uv[k + 1] = Math.atan2(p[i + 2], p[i]) * 2; } lb.add(g, wdM(c.x, c.y, c.z, 1, 1, 1), new THREE.Color(1, 1, 1)); wdLight(c.x, c.y + 30, c.z, '#ff7a30', c.r * 3.5, -1); }
-    WD.lavaMesh = lb.mesh(wdLavaMat(), false); WD.rivers = rivers;
-    // ground map: airstrip (crushed coral), taxiway, dispersal loops, tracks, beach
-    const gm = wdGM(S * 1.1, '#4a5a34');
-    { const L = (lx, lz) => wdLocP(as.x, as.z, as.yaw, lx, lz); gm.style('#bdb7a4', .95).rect(as.x, as.z, as.hw - 8, as.hl - 30, as.yaw); gm.style('#9a9482', .55).rect(as.x, as.z, as.hw + 8, as.hl, as.yaw);
-      const [tx, tz] = L(-80, 0); gm.style('#a8a290', .85).rect(tx, tz, 10, as.hl - 80, as.yaw);
-      for (let i = 0; i < 26; i++) gm.style('#5d564a', .4).circ(as.x + r.r(-500, 500), as.z + r.r(-500, 500), r.r(3, 8)); }
-    gm.style('#8a7a5a', .55).line([[as.x - 300, as.z + 200], [200, -700], [-300, -1300], [-900, -1500]], 7).line([[200, -700], [700, 100], [1300, 300]], 6);
+    const gm = wdGM(S * 1.15, '#a8683e'), sb = wdBuild();
+    wdRiver(can.filter(p => Math.abs(p.x) < S * 1.4 && Math.abs(p.z) < S * 1.4), 26, (x, z) => PC.y(x, z) + .7);
+    wdAirportBuild(ap, r, { hangars: 6 });
+    gm.style('#9a7a52', .5).rect(ap.flat.x, ap.flat.z, ap.flat.hw - 20, ap.flat.hl - 40, ap.yaw);
+    // the highway (with a steel deck bridge over the canyon) and the road to the base, trucks, power lines
+    const hw = wdSpline([[-4500, 400], [-2400, 700], [-800, 1250], [600, 1450], [1700, 1500], [2800, 1700], [4500, 2100]], 60).map(p => [p.x, p.z]);
+    let cross = null; for (let i = 1; i < hw.length; i++) if (PC(hw[i][0], hw[i][1]) < 45) { cross = i; break; }
+    gm.style('#38393a', .95).line(hw, 22); gm.style('#e8c84a', .8).line(hw, 1.2, [12, 10]);
+    const br = ap.road; gm.style('#3e3f40', .9).line([[br[0], br[1]], [-1000, 200], [-800, 1250]], 14);
+    if (cross) { const a = hw[Math.max(0, cross - 9)], b = hw[Math.min(hw.length - 1, cross + 9)]; WD.hwBridge = wdBridge(sb, a, b, B0 + 8, 0, { w: 26, col: '#7a7e82', ya: hBase(a[0], a[1]) + 1, yb: hBase(b[0], b[1]) + 1, rampA: .05, rampB: .05, free: [.3, .7] }); WD.hwBridge.A = a; WD.hwBridge.B = b;
+      for (let k = 0; k < 2; k++) { const t = .2 + k * .6, [x, z] = [lp(a[0], b[0], t), lp(a[1], b[1], t)], g = PC.y(x, z) - 2; wdSB(sb, 'box', wdLoc(x, g, z, Math.atan2(-(b[0] - a[0]), -(b[1] - a[1])), 0, 0, 0, 14, B0 + 4 - g, 10), '#8a8e90'); wdBox(x, (g + B0 + 4) / 2, z, 7, (B0 + 4 - g) / 2, 5, 0); } }
+    for (let i = 0; i < hw.length - 1; i += 14) { const [x, z] = hw[i], [x2, z2] = hw[i + 1], yaw = Math.atan2(-(x2 - x), -(z2 - z)); if (PC(x, z) < 200 || r() < .4) continue; const sd = r() < .5 ? 5 : -5, [tx, tz] = wdLocP(x, z, yaw, sd, 0), y = wdTerrY(tx, tz);
+      wdKit('box', wdLoc(tx, y + 1, tz, yaw + (sd < 0 ? PI : 0), 0, 0, 0, 2.6, 3.4, 12), r.pick(['#e8e6e0', '#c8302a', '#2a5a9a', '#d8d4c8'])); wdKit('box', wdLoc(tx, y + 1, tz, yaw + (sd < 0 ? PI : 0), 0, 0, -7.4, 2.5, 3, 3), r.pick(['#2a2c2e', '#8a2a24', '#e8e8e4'])); { const [lx, lz] = wdLocP(tx, tz, yaw + (sd < 0 ? PI : 0), 0, -9); wdLight(lx, y + 2.2, lz, '#fff4d8', 3, 0); } }
+    for (let i = 4; i < hw.length; i += 9) { const [x, z] = hw[i], [x2, z2] = hw[Math.min(hw.length - 1, i + 1)], yaw = Math.atan2(-(x2 - x), -(z2 - z)), [px, pz] = wdLocP(x, z, yaw, 40, 0); if (PC(px, pz) < 300) continue; const y = wdTerrY(px, pz); wdKit('box', wdM(px, y - 1, pz, .8, 24, .8, yaw), '#6a6e72'); wdKit('box', wdM(px, y + 21, pz, 12, .6, .6, yaw), '#6a6e72'); }
+    prog(.45); await wdYield();
+    // the highway town: a gas station, motel, diner signs, houses, a water tower
+    { const y = B0 + 4, ty = .15; wdBld(town.x - 60, town.z - 70, y, 34, 16, 6, ty, '#e8dcc4', {}); wdKit('box', wdLoc(town.x - 60, y + 5, town.z - 40, ty, 0, 0, 0, 30, .8, 18), '#d8d8d4'); for (const s of [-1, 1]) wdKit('box', wdLoc(town.x - 60, y, town.z - 40, ty, s * 10, 0, 0, .6, 5, .6), '#c8c8c4'); wdLight(town.x - 60, y + 4.5, town.z - 40, '#f4f8ff', 18, 0);
+      wdSign(town.x - 90, town.z - 10, y, ty, 10, 6, '#c8302a'); wdSign(town.x + 120, town.z - 30, y, ty, 14, 7, '#2a6a9a'); wdSign(town.x - 300, town.z - 40, y, ty, 18, 7, '#e8a82a');
+      for (let i = 0; i < 6; i++) wdBld(town.x + 30 + i * 18, town.z - 80, y, 16, 12, 5, ty, '#e0c8a0', { rc: '#8a5a3a' });
+      for (let i = 0; i < 46; i++) { const a = r() * TAU, d = r.r(110, 330), x = town.x + Math.cos(a) * d, z = town.z + Math.sin(a) * d + 60; if (Math.hypot(x - clinic.x, z - clinic.z) < 40) continue; wdHouse(x, z, y, r.r(11, 15), r.r(8, 11), r.r(3.6, 4.6), ty + (r() < .5 ? 0 : PI / 2), r.pick(['#e8d8b8', '#d8c0a0', '#f0e8d8', '#c8b090']), r.pick(['#8a5a3a', '#6a6a66', '#a86a4a']), { pitch: .45 }); }
+      wdTankF(town.x + 200, town.z + 200, y, 7, 5, '#d8d4cc'); wdKit('box', wdM(town.x + 200, y + 5, town.z + 200, 1, 18, 1), '#8a8e90');
+      wdStreets(gm, town.x, town.z + 60, 330, 260, .15, 110, 90, y);
+      for (let i = 0; i < 18; i++) wdLight(town.x - 250 + i * 30, y + 8, town.z - 105, '#ffc27a', 11, 0);
+      { const py = groundY(clinic.x, clinic.z); wdBld(clinic.x + 40, clinic.z, py, 30, 20, 7, ty, '#f0f0ec', {}); wdPad(clinic.x, clinic.z, py, 15, { planned: true, kind: 'clinic' }); } }
+    // the solar farm
+    { const sp = []; const sx = 2500, sz = 400; for (let i = 0; i < 26; i++) for (let j = 0; j < 6; j++) { const x = sx + j * 70 - 175, z = sz + i * 14 - 180, y = wdTerrY(x, z); sp.push([x, y, z]); }
+      const pb = wdBuild(); for (const [x, y, z] of sp) { wdSB(pb, 'box', wdM(x, y + 1.2, z, 60, .25, 5, 0, -.45), '#1c2a3e'); wdSB(pb, 'box', wdM(x, y, z, 58, 1.4, .3), '#8a8e92'); }
+      pb.mesh(wdOwn(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .25, metalness: .6, envMapIntensity: 1.2 })), true);
+      gm.style('#8a7a5a', .6).rect(sx, sz, 230, 200, 0); wdBld(sx - 260, sz, wdTerrY(sx - 260, sz), 20, 12, 5, 0, '#d8d8d4', { plain: true }); }
+    // observatory domes on the biggest mesa, radio masts
+    { wdDome(obs.x - 40, obs.z - 30, obs.y, 8, 11); wdDome(obs.x - 20, obs.z + 50, obs.y, 5, 7); wdBld(obs.x - 80, obs.z + 10, obs.y, 24, 12, 6, 0, '#e8e4dc', {}); wdPad(obs.x + 60, obs.z, groundY(obs.x + 60, obs.z), 18, { planned: true, kind: 'observatory' }); }
+    wdLattice(600, -2200, wdTerrY(600, -2200), 120, '#c8402a', { base: 10, dish: 1 }); wdLattice(-2800, 2000, wdTerrY(-2800, 2000), 90, '#c8ccd0', { base: 8 });
+    wdDome(ap.x + 900, ap.z - 400, groundY(ap.x + 900, ap.z - 400), 12, 9);
+    for (const q of resc) wdRescue(q.k, q.name, q.p, q.lp, r, { sb, y: q.y, wc: '#d8b88a', rc: '#8a5a3a' });
     gm.done();
-    const sb = wdBuild();
-    // airstrip: Quonset huts, hangar, revetments with parked aircraft, fuel dump, control hut, AA pits
-    { const y = 14, L = (lx, lz) => wdLocP(as.x, as.z, as.yaw, lx, lz), hy = as.yaw + PI / 2;
-      for (let i = 0; i < 6; i++) { const [rx2, rz2] = L(-120, -420 + i * 120); wdRevet(sb, rx2, rz2, y, hy, 26, 22, '#6d6a50'); }
-      const pd = wdDest('prop', as.x, y, as.z, 3, 300, 260, { anim: 'prop', col: 0x5c6650 }); for (let i = 0; i < 6; i++) { const [rx2, rz2] = L(-120, -420 + i * 120); wdPlane(rx2, rz2, y, hy, r.pick(['#56604c', '#4e5a4a', '#5e6450']), pd); }
-      for (let i = 0; i < 8; i++) { const [qx, qz] = L(-185 - (i % 2) * 26, -150 + Math.floor(i / 2) * 34); wdQuonset(qx, qz, groundY(qx, qz), as.yaw + PI / 2, 5.5, 22, r.pick(['#5e6450', '#6a6e58'])); }
-      { const [hx, hz] = L(-175, 220); wdHangar(hx, hz, y, as.yaw - PI / 2, 44, 40, 9, '#6a6e5e', '#5d6152'); }
-      for (let i = 0; i < 3; i++) { const [fx, fz] = L(-200, 330 + i * 22); wdTank(fx, fz, groundY(fx, fz), 7, 7, '#707262'); }
-      { const [cx, cz] = L(-110, 120); wdHouse(cx, cz, y, 12, 8, 6, as.yaw, '#7c7a68', '#5a5a4c', { flat: 1, plain: 1 }); wdLattice(cx + 20, cz + 10, y, 38, '#4e4e4a', { base: 4 }); }
-      for (let i = 0; i < 4; i++) { const [ax, az] = L(i % 2 ? 90 : -250, -520 + i * 330); for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; wdSB(sb, 'box', wdM(ax + Math.cos(a) * 7, groundY(ax, az) - .5, az + Math.sin(a) * 7, 5.6, 1.6, 1.6, -a + PI / 2), '#7a7258'); } }
-      wdBeams([{ x: L(120, -200)[0], y: y + 1, z: L(120, -200)[1], ph: .4 }, { x: L(-260, 450)[0], y: groundY(...L(-260, 450)) + 1, z: L(-260, 450)[1], ph: .85 }]);
-      for (let i = 0; i < 9; i++) { const [lx, lz] = L(0, -600 + i * 150); wdLight(lx, y + 1, lz, '#ffd090', 5, 0); }
-    }
-    // pillboxes along the beaches, bunkers on the slopes, gun casemates on headlands
-    WD.casemates = []; const coast = [];
-    for (let a = 0; a < TAU; a += .02) { let lo = 400, hi = 2600; for (let k = 0; k < 18; k++) { const m = (lo + hi) / 2; if (h0(-100 + Math.cos(a) * m, Math.sin(a) * m) > 6) lo = m; else hi = m; } coast.push({ a, x: -100 + Math.cos(a) * lo, z: Math.sin(a) * lo, d: lo }); }
-    WD.coast = coast;
-    for (let i = 0; i < coast.length; i += 18) { const c = coast[i], ix = c.x - Math.cos(c.a) * 45, iz = c.z - Math.sin(c.a) * 45; if (asd(ix, iz) < 40) continue; wdPillbox(ix, iz, groundY(ix, iz), '#8a877c'); }
-    for (let i = 9; i < coast.length; i += 36) { const c = coast[i], ix = c.x - Math.cos(c.a) * 120, iz = c.z - Math.sin(c.a) * 120, y = groundY(ix, iz); if (y < 10 || asd(ix, iz) < 60) continue; wdBunker(ix, iz, y - 1, Math.atan2(Math.cos(c.a), Math.sin(c.a)) + PI, 14, 10, 4.2, '#8f8b80', 12); WD.casemates.push({ x: ix, z: iz, y }); }
-    for (let i = 0; i < 10; i++) { const a = r() * TAU, d = r.r(500, 900), x = V[0].x + Math.cos(a) * d, z = V[0].z + Math.sin(a) * d, y = groundY(x, z); if (y > 320 || y < 30) continue; wdBunker(x, z, y - 1.5, a + PI / 2, 9, 7, 3, '#7e7a70', 0); }
-    // radio masts on the shoulder of the second cone
-    WD.masts = []; for (let i = 0; i < 3; i++) { const x = V[1].x - 380 + i * 60, z = V[1].z - 250 + i * 25, y = groundY(x, z); wdLattice(x, z, y, 70 + i * 8, '#5a5a56', { base: 7 }); WD.masts.push({ x, z, y }); }
-    { const x = V[1].x - 330, z = V[1].z - 200; wdHouse(x, z, groundY(x, z), 14, 8, 4, .3, '#6f6d60', '#555548', { flat: 1, plain: 1 }); }
-    // beached landing craft on the south beach, a grounded freighter offshore with a smoke column
-    for (let i = 0; i < 9; i++) { const c = coast[Math.round((1.35 + i * .06) / .02) % coast.length], x = c.x + Math.cos(c.a) * r.r(4, 18), z = c.z + Math.sin(c.a) * r.r(4, 18); wdShip(sb, null, x, z, Math.atan2(Math.cos(c.a), Math.sin(c.a)) + r.r(-.3, .3), 'lcraft', r); }
-    { const c = coast[Math.round(4.4 / .02)], x = c.x + Math.cos(c.a) * 260, z = c.z + Math.sin(c.a) * 260; if (wdTerrY(x, z) < -8) { wdHull(sb, x, z, c.a + .6, 120, 16, 7, 6, { lo: '#3a2c24', hi: '#5a4636', dc: '#4a3c30' }); wdPlume(x, 9, z, 16, { n: 8, rh: 650 }); WD.wreck = { x, z }; } }
-    sb.mesh(wdStaticMat(), false);
-    // jungle and coastal palms
-    wdTrees('tree', wdScatter(rt, Math.round(11000 * G.q.trees), S, (x, z, y, sl) => y > 8 && y < 480 && sl < .4 && n(x / 350, z / 350) > -.25 && wdGMw(x, z) < .3).slice(0, Math.round(1700 * G.q.trees + 250)).map(p => [p[0], p[1], p[2], rt.r(1.1, 1.8)]), rt);
-    wdTrees('palm', wdScatter(rt, Math.round(5000 * G.q.trees), S, (x, z, y, sl) => y > 2.5 && y < 22 && sl < .3 && wdGMw(x, z) < .3).slice(0, 700).map(p => [p[0], p[1], p[2], rt.r(1.1, 1.7)]), rt);
-    // eruption bombs: a small pool of glowing rocks
-    WD.bombs = []; const bm = new THREE.InstancedMesh(wdKitGeo().rock, wdOwn(new THREE.MeshBasicMaterial({ color: 0xff7a2a })), 24); bm.frustumCulled = false;
-    for (let i = 0; i < 24; i++) { WD.bombs.push({ p: new THREE.Vector3(), v: new THREE.Vector3(), s: 6, on: false }); bm.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); }
-    WD.root.add(bm); let bt = 0;
-    WD.anim.push((dt, cam) => {
-      if (!WD.erupt) { if (bm.visible) { let any = false; for (const b of WD.bombs) any = any || b.on; bm.visible = any; } if (!bm.visible) return; } else bm.visible = true;
-      if (WD.erupt) { bt -= dt; if (bt <= 0) { bt = .25; const b = WD.bombs.find(q => !q.on); if (b) { const c = WD.craters[0]; b.on = true; b.s = rr(5, 11); b.p.set(c.x + rr(-30, 30), c.y + 20, c.z + rr(-30, 30)); b.v.set(rr(-90, 90), rr(130, 230), rr(-90, 90)); } } }
-      for (let i = 0; i < 24; i++) { const b = WD.bombs[i]; if (!b.on) continue; b.v.y -= 30 * dt; b.p.addScaledVector(b.v, dt);
-        if (b.p.y < groundY(b.p.x, b.p.z)) { b.on = false; bm.setMatrixAt(i, M4.makeScale(0, 0, 0)); if (cam.distanceToSquared(b.p) < 9e6) { if (typeof fxExplosion === 'function') fxExplosion(b.p, b.s * 3, 0xff7a30); else if (typeof fxDust === 'function') fxDust(b.p, 30); } continue; }
-        bm.setMatrixAt(i, M4.makeScale(b.s, b.s, b.s).setPosition(b.p)); }
-      bm.instanceMatrix.needsUpdate = true;
-    });
-    WD.flakK = .55;
-    prog(.65); await wdYield();
+    // desert plants
+    const cac = wdScatter(rt, Math.round(9000 * G.q.trees), S * 1.15, (x, z, y, sl) => sl < .25 && wdGMw(x, z) < .3 && !wdFlatAt(x, z) && y < B0 + 60 && y > B0 - 40);
+    wdTreeList(cac.slice(0, Math.round(900 * G.q.trees + 100)).map(p => [p[0], p[1], p[2], rt.r(.7, 1.2)]), 'cactus', rt);
+    wdTreeList(cac.slice(1000, 1000 + Math.round(1400 * G.q.trees + 100)).map(p => [p[0], p[1], p[2], rt.r(.35, .6)]), 'shrub', rt);
+    wdTreeList(can.filter((p, i) => i % 3 === 0).map(p => { const a = rt() * TAU, d = rt.r(25, 50); return [p.x + Math.cos(a) * d, PC.y(p.x, p.z), p.z + Math.sin(a) * d, rt.r(.7, 1.1)]; }), 'tree', rt);
+    wdCarsFinal(sb); sb.mesh(wdStaticMat(), true);
+    prog(.7); await wdYield();
   },
-  clouds(r) {
-    const out = wdCloudField(r, { banks: 3 });
-    for (const c of WD.craters) for (let i = 0; i < (G.q.detail >= 2 ? 24 : 13); i++) out.push({ x: c.x + rr(-40, 40), y: c.y, z: c.z + rr(-40, 40), s: r.r(110, 200) * (c.r / 150), a: .85, rot: r(), rise: r.r(18, 30), rh: r.r(700, 1100), keep: true, r: 0, c: [.42, .39, .37] });
-    return out;
-  },
+  clouds(r) { return wdCloudField(r, { banks: 2, mul: .7 }).concat(wdStormCells(r, 3)); },
   gates() {
-    const as = WD.as, co = WD.coast, rv = WD.rivers, L = (lx, lz) => wdLocP(as.x, as.z, as.yaw, lx, lz), race = [];
-    for (let i = 0; i < co.length; i += 22) { const c = co[i], x = c.x + Math.cos(c.a) * 160, z = c.z + Math.sin(c.a) * 160; race.push({ x, z, h: 50, a: c.a }); }
-    const [a0x, a0z] = L(0, -480), [a1x, a1z] = L(0, 480), aa = Math.atan2(as.z, as.x + 100);
-    let k = 0; race.forEach((g, i) => { if (Math.abs(((g.a - aa + PI * 3) % TAU) - PI) < Math.abs(((race[k].a - aa + PI * 3) % TAU) - PI)) k = i; });
-    const d0 = Math.hypot(a0x - race[(k + race.length - 1) % race.length].x, a0z - race[(k + race.length - 1) % race.length].z), d1 = Math.hypot(a1x - race[(k + race.length - 1) % race.length].x, a1z - race[(k + race.length - 1) % race.length].z);
-    race.splice(k, 1, ...(d0 < d1 ? [{ x: a0x, z: a0z, h: 34 }, { x: a1x, z: a1z, h: 34 }] : [{ x: a1x, z: a1z, h: 34 }, { x: a0x, z: a0z, h: 34 }]));
-    /* course: low along the shore round half the island, then down the airstrip and inland past the radio masts */
-    const course = [], n0 = co.length; let k0 = 0; co.forEach((c, i) => { if (Math.hypot(c.x - a1x, c.z - a1z) < Math.hypot(co[k0].x - a1x, co[k0].z - a1z)) k0 = i; });
-    for (let j = 1; j <= 15; j++) { const c = co[(k0 + n0 - j * 7) % n0]; course.push({ x: c.x + Math.cos(c.a) * 30, z: c.z + Math.sin(c.a) * 30, h: 38 }); }
-    course.reverse();
-    course.push(...(d0 < d1 ? [{ x: a1x, z: a1z, h: 30 }, { x: a0x, z: a0z, h: 30 }] : [{ x: a1x, z: a1z, h: 30 }, { x: a0x, z: a0z, h: 30 }]));
-    WD.masts.forEach((m, i) => { if (i !== 1) course.push({ x: m.x + 45, z: m.z - 35, h: 45 }); });
-    return { race: race.map(g => ({ x: g.x, z: g.z, h: g.h })).slice(0, 18), course: course.slice(0, 30) };
+    const C = WD.can, M = WD.mesas, e = WD.runways[0], race = [];
+    const inner = M.filter(m => Math.hypot(m.x, m.z) < WD.S * 1.1);
+    for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, x = Math.cos(a) * 2600, z = Math.sin(a) * 2400; race.push({ x, z, h: 160 }); }
+    /* course: down the canyon (under the highway bridge), out over the solar farm, between two mesas, a low pass over the air base */
+    const course = [], seg = C.filter(p => Math.abs(p.x) < 3300 && Math.abs(p.z) < 3300);
+    for (let i = 0; i < seg.length; i += Math.max(1, Math.floor(seg.length / 14))) course.push({ x: seg[i].x, z: seg[i].z, y: seg[i].y + 32 });
+    if (WD.hwBridge) { const a = WD.hwBridge.A, b = WD.hwBridge.B; let bi = 0, bd = 1e9; course.forEach((g, i) => { const d = Math.hypot(g.x - (a[0] + b[0]) / 2, g.z - (a[1] + b[1]) / 2); if (d < bd) { bd = d; bi = i; } }); const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; let k = 0, best = 1e9; C.forEach((p, i) => { const d = Math.hypot(p.x - mx, p.z - mz); if (d < best) { best = d; k = i; } }); course.splice(bi, 1, { x: C[k].x, z: C[k].z, y: C[k].y + 28 }); }
+    course.push({ x: 2500, z: 0, h: 60 }, { x: 2500, z: 600, h: 40 });
+    if (inner.length > 1) { const a = inner[0], b = inner[1]; course.push({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, h: 60 }); }
+    for (const t of [-.7, -.25, .25, .7]) { const [x, z] = wdLocP(e.p.x, e.p.z, e.yaw, 0, t * e.len * .5); course.push({ x, z, y: e.p.y + 28 }); }
+    return { race, course: course.slice(0, 30) };
   },
+  spawnR: .4,
 };
 
-/* Channel Coast: white chalk sea cliffs, a harbour town in a river valley with breakwaters and a lighthouse,
-   coastal gun batteries, a radar station of tall lattice masts, barrage balloons, patchwork fields with hedgerows,
-   windmills, villages and country lanes */
-WD_MAPS.sky = {
+/* Sierra Lakes: granite ranges and pine forest; a broad valley with a regional airport and a small town; a side valley closed by
+   a concrete arch dam with a long reservoir behind it; alpine lakes in high cirques, a wind farm on the southern ridge,
+   a fire lookout on a summit */
+WD_MAPS.sierra = {
   async build(r, n, prog) {
-    const S = WD.S, rt = rng(hash32('channel-trees')), HX = -250;
-    const zc = x => 360 + 240 * Math.sin(x / 950 + .5) + 80 * n(x / 420, 7.3) - 170 * Math.exp(-(((x - HX) / 280) ** 2));
-    const riv = wdSpline([[-760, -3600], [-560, -2300], [-420, -1300], [-320, -500], [HX, zc(HX) + 80]], 50), dV = wdPath(riv, 3800, 50);
-    WD.zc = zc; WD.riv = riv;
-    const plat = (x, z) => 92 + 55 * n.fbm(x / 1500, z / 1500, 3) + 25 * n.ridge(x / 700, z / 700, 3) + wdS(0, 2600, -z) * 70 + wdEdge(x, z, S) * 520;
-    const hf = (x, z) => {
-      const dc = zc(x) - z, dv = dV(x, z), vfl = lp(2.6, 70, wdS(0, -2600, z - zc(x)));
-      let h = plat(x, z);
-      h = lp(vfl, h, wdS(.35, 1.4, dv / 230));
-      if (dc < 50) { const hb = lp(1.8, h, wdS(4, 125, dc + 10 * n(x / 60, z / 60))); h = dc > 0 ? hb : lp(1.8, -32, wdS(0, 650, -dc)); if (dc < 0 && dv < 240) h = Math.min(h, lp(-9, 1.8, wdS(-40, -2, dc))); }
+    const S = WD.S, rt = rng(hash32('sierra-trees')), FL = 800, LY = 1060;
+    const main = wdSpline([[-6000, 1700, FL + 70], [-3500, 1450, FL + 50], [-1500, 1250, FL + 25], [400, 1120, FL], [2200, 1250, FL - 10], [4000, 1500, FL - 25], [6500, 1800, FL - 50]], 60), PV = wdPath(main, S * 2.2, 60);
+    const trib = wdSpline([[-1250, 1250, FL + 20], [-1050, 500, FL + 90], [-950, -300, 960], [-1300, -1150, LY - 70], [-1900, -1900, LY - 66], [-2600, -2700, LY - 62], [-3400, -3600, LY - 40]], 50), PT = wdPath(trib, S * 1.8, 50);
+    const di = trib.findIndex(p => p.z < -300), D = trib[Math.max(0, di)], Dn = trib[Math.max(0, di - 3)], du = { x: Dn.x - D.x, z: Dn.z - D.z }; { const l = Math.hypot(du.x, du.z); du.x /= l; du.z /= l; }
+    const res = trib.slice(di), PR = wdPath(res, S * 1.8, 50);
+    const tarns = [{ x: 1500, z: -1650, R: 230, y: 0 }, { x: -2450, z: -450, R: 200, y: 0 }];
+    WD.main = main; WD.trib = trib; WD.dam = { x: D.x, z: D.z, u: du };
+    const hBase0 = (x, z) => {
+      const rid = n.ridge(x / 1400, z / 1400, 5), dv = PV(x, z);
+      let h = 1150 + 1150 * rid * rid + 220 * n.fbm(x / 500, z / 500, 3);
+      h = lp(FL + 10 * n(x / 300, z / 300) + Math.max(0, dv - 450) * .35, h, wdS(450, 1700, dv)) + wdEdge(x, z, S) * 400 * wdS(500, 1500, dv);
+      h = wdCarve(h, PT, x, z, 150, 900, .55);
       return h;
     };
-    const P = wdPal({ grass: '#6d8c45', grass2: '#58773a', down: '#86955a', shin: '#b2a88e', sand: '#cbbb98', deep: '#1f3c44', mid: '#365e60' });
-    const cf = (x, z, h, sl, o) => {
-      if (h < -1) { wdLerp(o, P.deep, P.mid, wdS(-30, -3, h)); wdLerpO(o, P.sand, wdS(-4, -1, h)); return; }
-      if (h < 3) { wdLerp(o, P.shin, P.sand, n(x / 80, z / 80) * .5 + .5); return; }
-      wdLerp(o, P.grass, P.grass2, cl(.5 + n(x / 300, z / 300), 0, 1)); wdLerpO(o, P.down, wdS(140, 220, h) * .6);
-    };
-    wdTerrain(hf, cf, { half: S * 3, inner: S * 1.2, rock: '#e6e3d6', ra: .3, rb: .5, strata: .25 });
-    wdWater(0, '#2a4a50', '#4a6b63'); WD.waveK = .9; wdDepthBake(S * 1.3);
+    for (const t of tarns) t.y = hBase0(t.x, t.z) - 8;
+    const hBase = (x, z) => { let h = hBase0(x, z); for (const t of tarns) h = wdBasin(h, x, z, t); return h; };
+    WD.hBase = hBase;
+    const ra = Math.atan2(1250 - 1120, 2200 - 400), ap = wdAirportPlan({ id: 'sierra', name: 'Sierra Lakes Regional', x: 600, z: 1135, yaw: -PI / 2 - ra, L: 1800, y: FL + 2, s: 1, kind: 'regional', al: 640, az: 120, app: 3400 });
+    const town = { x: 2600, z: 1330 }, tf = wdFlatC(town.x, town.z, 320, FL - 4, { m0: 30, bd: 260 });
+    const hosp = { x: 2900, z: 1150 }; wdPadPlan(hosp.x, hosp.z, 15, FL - 4);
+    const look = { x: 2400, z: -1150 }; look.y = hBase(look.x, look.z); { const pf = wdPadPlan(look.x + 40, look.z, 14, look.y, null, 160); look.px = pf.x; look.pz = pf.z; }
+    const rp = res[Math.round(res.length * .35)], shore = { x: rp.x + 330, z: rp.z - 120 };
+    const resc = [
+      { k: 'boat', name: 'Capsized boat on Granite Reservoir', p: [rp.x, rp.z], lp: [shore.x, shore.z], py: LY + 2 },
+      { k: 'hiker', name: 'Climbers on Half Dome ridge', p: [1100, -650], lp: [1180, -560] },
+      { k: 'hut', name: 'Hut at Tarn Lake', p: [tarns[0].x + 260, tarns[0].z + 60], lp: [tarns[0].x + 290, tarns[0].z + 160] },
+      { k: 'village', name: 'Cut-off ranch in Pine Hollow', p: [-2900, 2500], lp: [-2780, 2380] },
+      { k: 'hiker', name: 'Hikers above Bridal Falls', p: [3100, -350], lp: [3170, -250] },
+    ];
+    wdRescuePlan(resc);
+    const hf = (x, z) => { let h = wdFlatH(hBase(x, z), x, z); for (const t of tarns) h = wdBasin(h, x, z, t); return h; };
+    const P = wdPal({ mead: '#55702e', mead2: '#6a7a38', forest: '#2a4224', gran: '#8a8680', dry: '#7a7048' });
+    const cf = (x, z, h, sl, o) => { wdLerp(o, P.mead, P.mead2, cl(.5 + n(x / 300, z / 300), 0, 1)); wdLerpO(o, P.forest, cl(n(x / 260, z / 260) * 1.4 + .5, 0, 1) * wdS(FL + 20, FL + 120, h) * wdS(2100, 1800, h)); wdLerpO(o, P.gran, wdS(1900, 2300, h) * .8); wdLerpO(o, P.dry, cl(n(x / 700, z / 700), 0, .5) * wdS(FL + 200, FL, h)); };
+    wdTerrain(hf, cf, { half: S * 3, inner: S * 1.2, rock: '#8c8882', ra: .3, rb: .5, strata: .15, snow: 2250 });
     prog(.3); await wdYield();
-    // the plan
-    const hz = zc(HX), town = { x: HX, z: hz - 180 }, vil = [{ x: -1350, z: -950 }, { x: 950, z: -1450 }], radar = { x: 1250, z: zc(1250) - 650 };
-    const mills = [[-1800, -300], [-700, -1500], [300, -800], [1900, -900], [-1000, 100]].map(([x, z]) => ({ x, z }));
-    const bats = [-1350, 650, 1650].map(x => ({ x, z: zc(x) - 85 }));
-    const farms = []; for (let i = 0; i < 16; i++) { const x = r.r(-2100, 2100), z = r.r(-2100, 0); if (zc(x) - z < 260 || dV(x, z) < 260 || Math.hypot(x - radar.x, z - radar.z) < 350 || vil.some(v => Math.hypot(x - v.x, z - v.z) < 320)) continue; farms.push({ x, z }); }
-    WD.town = town; WD.vil = vil; WD.radar = radar; WD.mills = mills; WD.bats = bats;
-    const gm = wdGM(S * 1.15, '#6d8c45');
-    const busy = (x, z) => zc(x) - z < 70 || dV(x, z) < 120 || Math.hypot(x - town.x, z - town.z) < 260 || vil.some(v => Math.hypot(x - v.x, z - v.z) < 150) || Math.hypot(x - radar.x, z - radar.z) < 180;
-    const hedges = wdFields(gm, r, n, (x, z) => !busy(x, z), { cell: 135, ang: .22, hw: 5.5, hedge: '#33452a', a: .75 });
-    const lanes = [[town.x, town.z - 60, vil[0].x, vil[0].z], [town.x, town.z - 60, vil[1].x, vil[1].z], [vil[0].x, vil[0].z, -2400, -1600], [vil[1].x, vil[1].z, radar.x, radar.z], [radar.x, radar.z, 2400, -300], [vil[0].x, vil[0].z, -900, -2400], ...farms.map(f => { const v = r.pick([town, ...vil]); return [f.x, f.z, v.x, v.z]; })];
-    gm.style('#b9ae94', .7); for (const [ax, az, bx, bz] of lanes) gm.line(wdLane(r, [ax, az], [bx, bz], 70), 6);
-    gm.style('#9c9a90', .85).circ(town.x, town.z, 120); for (const v of vil) gm.circ(v.x, v.z, 60);
-    gm.style('#8c8a80', .8).rect(radar.x, radar.z, 150, 60, .1);
-    for (const b of bats) gm.style('#8e8b80', .7).circ(b.x, b.z, 40);
+    // the reservoir (a water ribbon along the flooded valley, ending at the dam), the tarns, the river below the dam and in the valley
+    { const pts = res.filter(p => Math.abs(p.x) < S * 1.5 && Math.abs(p.z) < S * 1.5); wdRiver([[D.x + du.x * 6, D.z + du.z * 6], ...pts.map(p => [p.x, p.z])], 1040, () => LY);
+      WD.lakes.push({ x: D.x, z: D.z, R: 6000, R2: 36e6, y: LY, f: (x, z) => PR(x, z) < 520 && (x - D.x) * du.x + (z - D.z) * du.z < 0 }); WD.reservoir = { x: rp.x, z: rp.z, y: LY }; }
+    for (const t of tarns) wdLake(t.x, t.z, t.R * 1.02, t.y, '#24505c');
+    wdRiver(trib.slice(0, di).map(p => [p.x, p.z]), 18, (x, z) => wdTerrY(x, z) + .7); wdRiver(main.filter(p => Math.abs(p.x) < S * 1.3).map(p => [p.x, p.z + 170]), 24, (x, z) => wdTerrY(x, z) + .7);
+    const gm = wdGM(S * 1.15, '#55702e'), sb = wdBuild();
+    wdAirportBuild(ap, r);
+    gm.style('#5a7030', .5).rect(ap.flat.x, ap.flat.z, ap.flat.hw - 20, ap.flat.hl - 40, ap.yaw);
+    // the arch dam: curved concrete wall, crest road with lights, spillway
+    { const W2 = 300, yaw = Math.atan2(-du.x, -du.z), base = wdTerrY(D.x + du.x * 40, D.z + du.z * 40) - 4;
+      for (let i = -10; i <= 10; i++) { const t = i / 10, lx = t * W2, lz = (1 - t * t) * 45, [x, z] = wdLocP(D.x, D.z, yaw, lx, lz), g = Math.min(base, wdTerrY(x, z)) - 4, tk = lp(14, 6, Math.abs(t));
+        wdSB(sb, 'box', wdLoc(x, g, z, yaw, 0, 0, 0, W2 / 10 + 2, LY + 8 - g, tk, -t * .6), '#b8b6ae'); wdBox(x, (g + LY + 8) / 2, z, W2 / 20 + 1, (LY + 8 - g) / 2, tk / 2, yaw - t * .6); if (i % 2 === 0) wdLight(x, LY + 14, z, '#ffd8a0', 10, 0); }
+      const [sx, sz] = wdLocP(D.x, D.z, yaw, 0, -30); wdSB(sb, 'box', wdLoc(sx, base, sz, yaw, 0, 0, 0, 40, LY - base - 20, 50, 0, -.5), '#d8e4e8'); wdPlume(sx, base + 6, sz, 14, { n: 6, rh: 90, rise: 5, c: .9 });
+      wdBld(...wdLocP(D.x, D.z, yaw, W2 + 40, 20), LY + 8, 18, 12, 6, yaw, '#c8c4ba', {}); WD.damY = LY + 8; }
+    // town, roads, the wind farm, the lookout, a lodge on the reservoir
+    const road = main.filter(p => Math.abs(p.x) < S * 1.25).map(p => [p.x, p.z - 150]); gm.style('#3c3e40', .9).line(road, 14); wdStreetLights(road.filter(p => Math.abs(p[0] - town.x) < 600), 50, '#ffc27a', 0);
+    gm.style('#4a4a48', .85).line(trib.slice(0, di + 1).map(p => [p.x + 90, p.z]), 9);
+    for (let i = 0; i < 120; i++) { const a = r() * TAU, d = Math.sqrt(r()) * 330, x = town.x + Math.cos(a) * d * 1.3, z = town.z + Math.sin(a) * d * .8, y = wdTerrY(x, z), f = wdFlatAt(x, z); if (f && f !== tf || Math.hypot(x - hosp.x, z - hosp.z) < 45 || Math.abs(wdTerrY(x + 14, z) - y) > 5) continue;
+      if (d < 120 && r() < .4) wdBld(x, z, y, r.r(18, 30), r.r(14, 20), r.r(8, 14), .07, r.pick(['#d8d0c0', '#c8b8a0', '#e8e4dc']), { rc: '#5a5048' }); else wdHouse(x, z, y, r.r(11, 15), r.r(9, 12), r.r(5, 7), .07 + (r() < .5 ? 0 : PI / 2), r.pick(['#d8c8a8', '#a88a6a', '#e8e0d0', '#8a7a62']), r.pick(['#4a4a48', '#5a3e32', '#3e4a52']), { pitch: .9 }); }
+    wdStreets(gm, town.x, town.z, 420, 260, .07, 105, 87, FL - 4);
+    { const y = groundY(hosp.x, hosp.z); wdBld(hosp.x + 45, hosp.z, y, 40, 28, 12, .07, '#eeeeea', {}); wdPad(hosp.x, hosp.z, y, 15, { planned: true, kind: 'hospital' }); }
+    for (let i = 0; i < 9; i++) { const x = -400 + i * 260, z = 2600 + 160 * Math.sin(i * .9), y = wdTerrY(x, z); if (y > FL + 150) wdTurbine(x, z, y, 85, Math.atan2(-WD.wdx, -WD.wdz)); }
+    { const x = look.x, z = look.z, y = look.y; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) wdKit('box', wdM(x + a * 2.5, y - 1, z + b * 2.5, .5, 21, .5), '#6a5a4a'); wdHouse(x, z, y + 20, 7, 7, 3.4, 0, '#8a6a4a', '#4a3a32', { pitch: .6 }); wdLight(x, y + 23, z, '#ffd890', 6, 0); wdPad(look.px, look.pz, groundY(look.px, look.pz), 14, { planned: true, kind: 'lookout' }); }
+    { const x = shore.x - 120, z = shore.z - 160, y = wdTerrY(x, z); if (y > LY + 2) wdHouse(x, z, y, 26, 14, 9, .5, '#8a6a4a', '#3e3e40', { pitch: 1 }); }
+    for (let i = 0; i < 5; i++) { const x = rp.x + r.r(-300, 300), z = rp.z + r.r(-300, 300); if (PR(x, z) < 300) wdShip(sb, x, z, r() * TAU, 'sail', r, { y: LY, moored: true }); }
+    wdLattice(-200, -1700, wdTerrY(-200, -1700), 80, '#c8402a', { base: 8, dish: 1 });
+    for (const q of resc) wdRescue(q.k, q.name, q.p, q.lp, r, { sb, y: q.k === 'boat' ? LY : undefined, wc: '#a88a6a', rc: '#4a3a32' });
+    prog(.5); await wdYield();
     gm.done();
-    const sb = wdBuild();
-    // harbour: quays, breakwaters, lighthouse, moored boats, warehouses; the town climbs the valley sides
-    { const qz = hz - 10, q = (x, z, w, d, yaw) => wdSB(sb, 'box', wdLoc(x, -6, z, yaw || 0, 0, 0, 0, w, 8.6, d), '#8a857a');
-      q(HX, qz, 300, 14); q(HX - 150, qz + 60, 12, 120); q(HX + 150, qz + 60, 12, 120);
-      const bwW = [], bwE = []; for (let a = 0; a <= 1; a += .1) { bwW.push([HX - 160 + Math.sin(a * 1.4) * 60, qz + 120 + a * 220]); bwE.push([HX + 160 - Math.sin(a * 1.4) * 40 + a * 30, qz + 120 + a * 280]); }
-      for (const bw of [bwW, bwE]) for (let i = 0; i < bw.length - 1; i++) { const [ax, az] = bw[i], [bx, bz] = bw[i + 1], yaw = Math.atan2(-(bx - ax), -(bz - az)), L = Math.hypot(bx - ax, bz - az); wdSB(sb, 'box', wdLoc((ax + bx) / 2, -10, (az + bz) / 2, yaw, 0, 0, 0, 12, 14, L + 2), '#8d877b'); wdBox((ax + bx) / 2, -3, (az + bz) / 2, 6, 7, L / 2 + 1, yaw); }
-      const [lx, lz] = bwE[bwE.length - 1], d = wdDest('tower', lx, 4, lz, 34, 5, 260, { anim: 'topple', col: 0xeeeeee });
-      for (let i = 0; i < 4; i++) wdKit('cyl', wdM(lx, 3 + i * 7, lz, 4.2 - i * .25, 7, 4.2 - i * .25), i % 2 ? '#ece8de' : '#2c2c2c', d); wdKit('cyl', wdM(lx, 31, lz, 3.2, 3, 3.2), '#2b2f33', d); wdKit('cone', wdM(lx, 34, lz, 3.6, 3, 3.6), '#2b2f33', d);
-      wdCyl(lx, lz, 3, 37, 4.6, 3.6, d); wdLight(lx, 32.5, lz, '#ffe6a0', 36, 0, d); WD.light = { x: lx, z: lz }; WD.mouth = { x: (bwW[bwW.length - 1][0] + lx) / 2, z: (bwW[bwW.length - 1][1] + lz) / 2 };
-      for (let i = 0; i < 9; i++) { const bx = HX - 120 + i * 30, bz = qz + 30 + r.r(0, 40); wdHull(sb, bx, bz, PI + r.r(-.2, .2), r.r(14, 22), 4.6, 2.2, 1.4, { lo: r.pick(['#3a4a5a', '#5a3a2a', '#2f4a3a']), hi: r.pick(['#6a5a48', '#4a5a6a', '#7a6a50']), dc: '#6a5a46' }); wdSB(sb, 'cyl', wdM(bx, 2, bz, .15, 7, .15), '#3a3028'); }
-      for (let i = 0; i < 5; i++) wdHouse(HX - 120 + i * 60, qz - 30, groundY(HX - 120 + i * 60, qz - 30), 40, 16, 10, 0, r.pick(['#7d6a58', '#8a7a66', '#6e5e4e']), '#4f4e4c', { pitch: .7 });
-      for (let i = 0; i < 70; i++) { const a = r.r(-PI, 0), d = r.r(70, 330), x = town.x + Math.cos(a) * d * 1.2, z = town.z + Math.sin(a) * d * .8 + 60; if (zc(x) - z < 30 || Math.abs(x - HX) < 18) continue; const y = groundY(x, z); if (y < 2) continue;
-        wdHouse(x, z, y, r.r(9, 15), r.r(8, 10), r.r(6, 10), r.r(-.3, .3) + (r() < .5 ? 0 : PI / 2), r.pick(['#ddd6c4', '#c9bea8', '#9c8670', '#b8a48c', '#e6e0d0']), r.pick(['#4c4f55', '#5a5650', '#7a4a38']), { pitch: r.r(.9, 1.2), chim: G.q.detail > 0 }); }
-      wdChurch(town.x + 110, town.z - 150, groundY(town.x + 110, town.z - 150), .2, 1, '#bfb7a4', '#4f5257');
-      for (let i = 0; i < 4; i++) { const x = HX - 100 + i * 70, z = qz - 70; wdLight(x, groundY(x, z) + 5, z, '#ffc070', 5, 0); }
-    }
-    // villages, farms, windmills
-    for (const v of vil) { const y = groundY(v.x, v.z); wdChurch(v.x, v.z, y, r() * 3, .85, '#c2b8a2', '#5a5652');
-      for (let i = 0; i < 16; i++) { const a = r() * TAU, d = r.r(40, 130), x = v.x + Math.cos(a) * d, z = v.z + Math.sin(a) * d; wdHouse(x, z, groundY(x, z), r.r(9, 14), r.r(7, 9), r.r(5, 7.5), a + PI / 2, r.pick(['#ddd6c4', '#b8a48c', '#9c8670', '#c9bea8']), r.pick(['#6e5a3a', '#4c4f55', '#7a4a38', '#8a7a52']), { pitch: 1.15 }); } }
-    for (const f of farms) { const y = groundY(f.x, f.z), yaw = r() * 3; wdHouse(f.x, f.z, y, 13, 8, 6.5, yaw, r.pick(['#ddd6c4', '#c9bea8', '#a8927a']), r.pick(['#4c4f55', '#7a4a38', '#8a7a52']), { pitch: 1.1 }); const [bx, bz] = wdLocP(f.x, f.z, yaw, 22, 14); wdHouse(bx, bz, groundY(bx, bz), 24, 12, 6, yaw + PI / 2, '#5a4636', '#3e3a36', { pitch: .9 }); }
-    for (const m of mills) wdWindmill(m.x, m.z, groundY(m.x, m.z), Math.atan2(-WD.wdx, -WD.wdz) + PI, r.pick(['#d8d2c4', '#6a4a38']));
-    // coastal batteries: casemates with long guns, an observation post, searchlights
-    const beams = [];
-    for (const b of bats) { const y = groundY(b.x, b.z); for (const o of [-34, 0, 34]) wdBunker(b.x + o, b.z + 8, groundY(b.x + o, b.z + 8) - 1.2, PI, 13, 11, 4.6, '#8e8b80', 16);
-      const t = wdDest('tower', b.x, y, b.z - 30, 12, 4, 120, { anim: 'topple', col: 0x8e8b80 }); wdKit('box', wdM(b.x, y - 1, b.z - 30, 6, 11, 6), '#8e8b80', t); wdKit('box', wdM(b.x, y + 8, b.z - 26.9, 5, 1, .2), '#121314', t); wdBox(b.x, y + 5, b.z - 30, 3, 6, 3, 0, t);
-      beams.push({ x: b.x + 50, y: y + 1, z: b.z + 20, ph: b.x * .001 }); }
-    // the radar station: four tall transmitter masts, two receiver masts, huts
-    WD.masts = [];
-    for (let i = 0; i < 4; i++) { const [x, z] = wdLocP(radar.x, radar.z, .1, -150 + i * 100, 0), y = groundY(x, z); wdLattice(x, z, y, 108, '#6a6a66', { base: 11, arms: 16, hp: 320 }); WD.masts.push({ x, z, y, h: 108 }); }
-    for (let i = 0; i < 2; i++) { const [x, z] = wdLocP(radar.x, radar.z, .1, -60 + i * 120, -170), y = groundY(x, z); wdLattice(x, z, y, 66, '#6b5a48', { base: 6, hp: 180 }); }
-    for (let i = 0; i < 4; i++) { const [x, z] = wdLocP(radar.x, radar.z, .1, -130 + i * 80, 60); wdQuonset(x, z, groundY(x, z), .1, 5, 20, '#5e6450'); }
-    wdBunker(radar.x, radar.z - 90, groundY(radar.x, radar.z - 90) - 1, .1, 16, 10, 4, '#8a877c', 0);
-    beams.push({ x: radar.x + 60, y: groundY(radar.x + 60, radar.z + 90) + 1, z: radar.z + 90, ph: .5 }, { x: town.x + 140, y: groundY(town.x + 140, town.z - 40) + 1, z: town.z - 40, ph: .9 });
-    wdBeams(beams);
-    // barrage balloons over the harbour and the radar station
-    WD.balloons = [];
-    for (let i = 0; i < 8; i++) { const c = i < 4 ? town : radar, a = i * 1.7, d = r.r(120, 300), x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d * .7 + (i < 4 ? 80 : 0), gy = Math.max(0, groundY(x, z)); wdBalloon(x, z, gy, r.r(280, 420)); WD.balloons.push({ x, z }); }
-    // ships offshore: a destroyer patrolling, two coasters at anchor
-    { const wk = []; wk.push(wdShip(sb, null, 900, zc(900) + 900, -PI / 2 + .1, 'destroyer', r)); for (const x of [-1100, -300]) { const z = zc(x) + 700; if (wdTerrY(x, z) < -14) wk.push(wdShip(sb, null, x, z, 1.2, 'cargo', r)); } wdWakes(wk.slice(0, 1)); }
-    sb.mesh(wdStaticMat(), false);
-    // hedgerow trees and copses
-    const ht = []; for (const [cx, cz, hw, hd, yaw] of hedges) { if (rt() > .45 * G.q.trees + .1) continue; const k = rt.r(-1, 1), side = rt() < .5, [x, z] = wdLocP(cx, cz, yaw, side ? k * hw : hw * (rt() < .5 ? -1 : 1), side ? hd * (rt() < .5 ? -1 : 1) : k * hd); ht.push([x, groundY(x, z), z, rt.r(.8, 1.3)]); }
-    const cop = wdScatter(rt, Math.round(5000 * G.q.trees), S * 1.2, (x, z, y, sl) => y > 4 && n.fbm(x / 260, z / 260, 2) > .3 && !busy(x, z));
-    wdTrees('tree', ht.concat(cop.slice(0, 900).map(p => [p[0], p[1], p[2], rt.r(.9, 1.4)])), rt);
-    WD.flakK = 1;
-    prog(.65); await wdYield();
+    const ok = (x, z, y, sl) => y > FL + 4 && sl < .5 && wdGMw(x, z) < .3 && !wdFlatAt(x, z) && groundY(x, z) <= wdTerrY(x, z) + .1;
+    const lo = wdScatter(rt, Math.round(30000 * G.q.trees), S * 1.15, (x, z, y, sl) => ok(x, z, y, sl) && y < 1950 && n(x / 260, z / 260) > -.4);
+    wdTreeList(lo.slice(0, Math.round(3600 * G.q.trees + 300)).map(p => [p[0], p[1], p[2], rt.r(1.1, 2)]), 'fir', rt);
+    wdTreeList(lo.slice(4000, 4000 + Math.round(900 * G.q.trees + 100)).filter(p => p[1] < 1400).map(p => [p[0], p[1], p[2], rt.r(.9, 1.3)]), 'tree', rt);
+    wdCarsFinal(sb); sb.mesh(wdStaticMat(), true);
+    prog(.7); await wdYield();
   },
+  clouds(r) { return wdCloudField(r, { banks: 4 }).concat(wdStormCells(r, 3)); },
   gates() {
-    const zc = WD.zc, M = WD.mouth, ms = WD.masts, mills = WD.mills, race = [];
-    for (const x of [1900, 1350, 800, 250]) race.push({ x, z: zc(x) + 110, h: 42 });
-    race.push({ x: M.x, z: M.z + 120, h: 40 }, { x: M.x, z: M.z - 60, h: 40 }, { x: WD.town.x, z: WD.town.z - 120, h: 70 }, { x: -450, z: -650, h: 60 });
-    race.push({ x: mills[4].x + 60, z: mills[4].z - 90, h: 50 }, { x: -1800, z: zc(-1800) + 110, h: 42 }, { x: -1950, z: -700, h: 60 }, { x: mills[1].x + 70, z: mills[1].z, h: 55 },
-      { x: mills[2].x - 60, z: mills[2].z - 80, h: 50 }, { x: ms[0].x - 120, z: ms[0].z - 160, h: 60 }, { x: mills[3].x - 70, z: mills[3].z + 60, h: 55 }, { x: 2200, z: zc(2200) - 200, h: 60 });
-    /* course: a flowing low line past two windmills, along the radar masts, out over the cliffs, into the harbour and west along the coast */
-    const course = [{ x: mills[1].x + 60, z: mills[1].z, h: 50 }, { x: -200, z: -1150, h: 60 }, { x: mills[2].x + 60, z: mills[2].z, h: 50 }, { x: 800, z: -650, h: 60 },
-      { x: (ms[1].x + ms[2].x) / 2, z: (ms[1].z + ms[2].z) / 2 - 230, h: 60 }, { x: 1300, z: zc(1300) + 130, h: 60 }, { x: 750, z: zc(750) + 130, h: 55 },
-      { x: M.x, z: M.z + 140, h: 34 }, { x: M.x, z: M.z - 60, h: 34 }, { x: WD.town.x, z: WD.town.z - 200, h: 60 }, { x: -560, z: zc(-560) - 150, h: 50 }];
-    for (const x of [-850, -1150, -1450, -1750]) course.push({ x, z: zc(x) + 75, h: 36 });
+    const M = WD.main, T = WD.trib, e = WD.runways[0], Dm = WD.dam, race = [];
+    for (let i = 0; i < 15; i++) { const a = i / 15 * TAU, x = 400 + Math.cos(a) * 2600, z = -200 + Math.sin(a) * 2300; race.push({ x, z, h: 220 }); }
+    /* course: a low pass along the runway, up the side valley, over the dam crest, along the reservoir, then over the tarn and the lookout */
+    const course = [];
+    for (const t of [.7, .25, -.25, -.7]) { const [x, z] = wdLocP(e.p.x, e.p.z, e.yaw, 0, t * e.len * .5); course.push({ x, z, y: e.p.y + 26 }); }
+    course.reverse();
+    const di = T.findIndex(p => p.z < -300); T.forEach((p, i) => { if (i % 5 === 2 && course.length < 22 && Math.abs(p.x) < 3200 && Math.abs(p.z) < 3200) course.push({ x: p.x, z: p.z, y: i < di - 2 ? p.y + 45 : WD.damY + 30 }); });
+    course.push({ x: -800, z: -2400, h: 300 }, { x: 600, z: -2000, h: 200 }, { x: 1500, z: -1650, h: 60 }, { x: 2400, z: -1150, h: 80 });
+    void Dm; void M;
     return { race, course: course.slice(0, 30) };
   },
   spawnR: .38,
 };
+
+/* Northern Fjords: a snowy plateau cut by deep fjords with sheer walls and waterfalls; a low coastal strip (strandflat) with a
+   regional airport, a fishing village with red boathouses, a cable-stayed bridge over the fjord mouth, a ferry and fishing boats,
+   skerries with a lighthouse, an offshore platform with a helideck out at sea */
+WD_MAPS.fjords = {
+  async build(r, n, prog) {
+    const S = WD.S, rt = rng(hash32('fjord-trees'));
+    const cx = z => -2350 + 130 * Math.sin(z / 900) + 60 * n(z / 300, 1.7);
+    const F1 = wdSpline([[-4200, -1350, -120], [-2400, -1250, -110], [-1200, -1150, -140], [0, -950, -150], [1100, -1300, -150], [2200, -700, -140], [3300, -350, -120], [4200, 100, -100]], 40);
+    const F2 = wdSpline([[-4200, 2050, -100], [-2400, 1950, -100], [-1300, 2200, -120], [-300, 2000, -120], [500, 2450, -90], [900, 2650, -50], [1150, 2800, 18], [1500, 2900, 60]], 40);
+    const P1 = wdPath(F1, S * 1.7, 40), P2 = wdPath(F2, S * 1.7, 40);
+    const plat = { x: -3150, z: -2350, y: 32 }, skerries = [[-2800, -450, 70], [-2900, 600, 50], [-2700, 1250, 60], [-3100, 150, 40], [-2650, -2000, 55]];
+    WD.F1 = F1; WD.F2 = F2; WD.cx = cx;
+    const hBase = (x, z) => {
+      const dc = x - cx(z), pl = 640 + 300 * n.fbm(x / 1600, z / 1600, 4) + 160 * n.ridge(x / 700, z / 700, 3) + wdS(-1000, 2500, x) * 260;
+      const c0 = 820 + 330 * n(z / 700, 4.2) + 120 * n(z / 180, x / 180), cw = 320 + 200 * (n(z / 500, 9.1) + .5);
+      let h = dc < 0 ? lp(-60, 3, wdS(-300, -10, dc)) : dc < c0 ? 6 + 14 * wdS(0, c0, dc) + 10 * n(x / 200, z / 200) : lp(20 + 14 * n(x / 200, z / 200), pl, Math.pow(wdS(c0, c0 + cw, dc), .8));
+      for (const [sx, sz, sr] of skerries) { const d = Math.hypot(x - sx, z - sz); if (d < sr * 2.5) h = Math.max(h, lp(-40, 14 + 6 * n(x / 30, z / 30), wdS(sr * 2.2, sr * .6, d))); }
+      h += wdEdge(x, z, S) * 300 * wdS(-2000, 0, x);
+      h = wdCarve(h, P1, x, z, 170, 520, 4.5); h = wdCarve(h, P2, x, z, 150, 480, 4.5);
+      return h;
+    };
+    WD.hBase = hBase;
+    const ap = wdAirportPlan({ id: 'fjords', name: 'Fjordvik Coast', x: -2060, z: 380, yaw: .02, L: 1500, y: 9, s: 1, kind: 'regional', al: 520, az: 120, ad: 110, bz: 130, app: 3300, bd: 260 });
+    const vil = { x: -1550, z: -700 }, vf = wdFlatC(vil.x, vil.z, 200, 7, { m0: 20, bd: 200 });
+    const resc = [
+      { k: 'ship', name: 'Trawler on Haaskjer skerry', p: [skerries[0][0] - 120, skerries[0][1] - 60], lp: [skerries[0][0], skerries[0][1]], yaw: .7 },
+      { k: 'boat', name: 'Life raft near the Nordgard platform', p: [plat.x + 420, plat.z + 300], lp: null },
+      { k: 'hiker', name: 'Skiers stranded on Blafjell plateau', p: [900, 400], lp: [980, 480] },
+      { k: 'hut', name: 'Storm-bound hut at Trollvatn', p: [2300, 1300], lp: [2380, 1390] },
+      { k: 'village', name: 'Cut-off village at Indre Fjord', p: [1180, 2810], lp: [1040, 2730] },
+    ];
+    wdRescuePlan(resc);
+    const hf = (x, z) => wdFlatH(hBase(x, z), x, z);
+    const P = wdPal({ deep: '#0e2a38', mid: '#24525a', rocky: '#5a5e58', heath: '#5a6a3a', moss: '#4a5a32', tundra: '#7a7a5a', sand: '#9a9480' });
+    const cf = (x, z, h, sl, o) => { if (h < -2) { wdLerp(o, P.deep, P.mid, wdS(-60, -4, h)); return; } if (h < 3) { wdSet(o, P.sand, 1); return; } wdLerp(o, P.heath, P.moss, cl(.5 + n(x / 250, z / 250) * 1.3, 0, 1)); wdLerpO(o, P.tundra, wdS(500, 800, h) * .7); wdLerpO(o, P.rocky, cl(n(x / 120, z / 120), 0, .5)); };
+    wdTerrain(hf, cf, { half: S * 3, inner: S * 1.2, rock: '#5a5856', ra: .3, rb: .5, strata: .3, snow: 820 });
+    prog(.3); await wdYield();
+    wdWater(0, '#123e50', '#2f6a6e'); WD.waveK = 1.2; wdDepthBake(S * 1.3);
+    const gm = wdGM(S * 1.15, '#5a6a3a'), sb = wdBuild();
+    wdAirportBuild(ap, r);
+    gm.style('#5e6e3a', .5).rect(ap.flat.x, ap.flat.z, ap.flat.hw - 20, ap.flat.hl - 40, ap.yaw);
+    // the coast road (over the bridge), the fishing village, boathouses, quay
+    const road = []; for (let z = -3400; z <= 3400; z += 100) road.push([cx(z) + 790 + 40 * Math.sin(z / 500), z]);
+    const brA = [-1620, -1530], brB = [-1700, -760];
+    gm.style('#3c3e40', .9).line(road.filter(p => p[1] < brA[1] || p[1] > brB[1]), 12); wdStreetLights(road.filter(p => Math.abs(p[1] - 380) < 1500 && (p[1] < brA[1] - 50 || p[1] > brB[1] + 50)), 60, '#ffc27a', 0);
+    WD.bridge = wdBridge(sb, brA, brB, 52, 0, { w: 18, col: '#9aa0a4', ya: hBase(...brA) + 1, yb: hBase(...brB) + 1, rampA: .12, rampB: .12, free: [.22, .78] });
+    { const yaw = WD.bridge.yaw, L = WD.bridge.len, P0 = t => [lp(brA[0], brB[0], t), lp(brA[1], brB[1], t)];
+      for (const t of [.28, .72]) { const [x, z] = P0(t), g = -20, H = 52 + 95; for (const sd of [-1, 1]) { wdSB(sb, 'box', wdLoc(x, g, z, yaw, sd * 12, 0, 0, 4, H - g, 5, 0, 0, -sd * .07), '#c8ccd0'); const [px, pz] = wdLocP(x, z, yaw, sd * 12, 0); wdBox(px, (g + H) / 2, pz, 2.5, (H - g) / 2, 3, yaw); wdLight(px, H + 1, pz, '#ff2a1a', 9, .25); }
+        wdSB(sb, 'box', wdLoc(x, 40, z, yaw, 0, 0, 0, 28, 4, 5), '#c8ccd0');
+        for (let k = 1; k <= 8; k++) for (const sd of [-1, 1]) for (const dir of [-1, 1]) { const tz = dir * k * L * .028, [ax, az] = wdLocP(x, z, yaw, sd * 10, 0), [bx, bz] = wdLocP(x, z, yaw, sd * 9, tz), ay = H - 4 - k * 3, by = 52 + 1, l2 = Math.hypot(bx - ax, by - ay, bz - az);
+          const m = new THREE.Matrix4().lookAt(V1.set(ax, ay, az), V2.set(bx, by, bz), V3.set(0, 1, 0)); m.multiply(wdM(0, 0, 0, .25, l2, .25, 0, -PI / 2)); m.setPosition(ax, ay, az); wdSB(sb, 'cyl', m, '#e8eaec'); } } }
+    const wc = ['#9a2a22', '#b8302a', '#e8e4da', '#d8b03a', '#8a2a24', '#f0ece4'], rc = ['#2a2c2e', '#3a3c3e', '#4a3a32'];
+    for (let i = 0; i < 70; i++) { const a = r() * TAU, d = Math.sqrt(r()) * 190, x = vil.x + Math.cos(a) * d, z = vil.z + Math.sin(a) * d, f = wdFlatAt(x, z); if (f !== vf) continue; wdHouse(x, z, 7, r.r(9, 13), r.r(7, 9), r.r(5, 7), r.r(-.2, .2) + (r() < .5 ? 0 : PI / 2), r.pick(wc), r.pick(rc), { pitch: 1.1 }); }
+    for (let i = 0; i < 9; i++) { const x = vil.x - 160 + i * 30, z = vil.z - 262; wdSB(sb, 'box', wdM(x, -6, z - 10, 12, 13, 26), '#4a4440'); wdHouse(x, z - 6, 7, 10, 14, 5, 0, '#9a2a22', '#2a2c2e', { pitch: 1 }); }
+    for (let i = 0; i < 8; i++) wdShip(sb, vil.x - 160 + i * 34, vil.z - 330 - r.r(0, 30), PI + r.r(-.2, .2), 'fishing', r, { moored: true });
+    wdStreets(gm, vil.x, vil.z, 180, 180, .1, 90, 90, 7);
+    // ships in the fjord, the ferry quay, waterfalls on the fjord walls
+    const wakes = [wdShip(sb, 300, -1020, -PI / 2 - .2, 'ferry', r, { st: '#2a5a8a' }), wdShip(sb, -3200, -1300, -1.6, 'tanker', r), wdShip(sb, 1600, -1100, 1.2, 'cruise', r), wdShip(sb, -1000, 2120, -PI / 2, 'fishing', r)];
+    wdWakes(wakes.filter(Boolean));
+    for (const [x, z] of [[-300, -720], [1800, -950], [-700, 2330]]) { const top = wdTerrY(x, z); let bx = x, bz = z; for (let k = 0; k < 40; k++) { const t = wdTerrY(bx, bz); if (t < 6) break; const gx = wdTerrY(bx + 8, bz) - wdTerrY(bx - 8, bz), gz = wdTerrY(bx, bz + 8) - wdTerrY(bx, bz - 8), gl = Math.hypot(gx, gz) || 1; bx -= gx / gl * 8; bz -= gz / gl * 8; }
+      const h = top - 2, yaw = Math.atan2(bx - x, bz - z); wdSB(sb, 'box', wdLoc((x + bx) / 2, 0, (z + bz) / 2, yaw, 0, 0, 0, 14, h, 2, 0, -Math.atan2(Math.hypot(bx - x, bz - z), h)), '#eef4f6'); wdPlume(bx, 2, bz, 18, { n: 6, rh: 80, rise: 4, c: .95 }); }
+    // the offshore platform: legs, deck, modules, derrick, flare boom, helideck (a deck flat)
+    { const { x, z, y } = plat, L = (lx, ly, lz, sx, sy, sz) => wdM(x + lx, ly, z + lz, sx, sy, sz);
+      for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) wdKit('cyl', L(a * 22, -60, b * 22, 3.2, y + 60, 3.2), '#d8c83a');
+      wdKit('box', L(0, y, 0, 70, 4, 60), '#6a6e72'); wdBox(x, y + 2, z, 35, 2, 30, 0); wdKit('win', L(-14, y + 4, -12, 30, 14, 26), '#e8e8e4'); wdBox(x - 14, y + 11, z - 12, 15, 7, 13, 0);
+      wdKit('box', L(16, y + 4, -16, 22, 8, 18), '#c8a83a'); wdLattice(x + 18, z + 16, y + 4, 46, '#d8d8d4', { base: 8, hp: 300 });
+      wdKit('box', wdLoc(x - 35, y + 8, z + 20, -PI / 4, 0, 0, -30, 1.4, 1.4, 60, 0, -.35), '#8a8e92'); wdPlume(x - 35 - 42, y + 32, z + 20 + 42, 6, { n: 5, rh: 120, rise: 6, c: .35, fire: true }); wdLight(x - 77, y + 30, z + 62, '#ffb050', 22, -1);
+      const hy = y + 18; wdKit('box', L(22, y + 4, 22, 30, hy - y - 4, 30), '#5a5e62'); wdFlatR(x + 22, z + 22, 0, 15, 15, hy, { deck: true }); WD.platPad = wdPad(x + 22, z + 22, hy, 13, { onFlat: true, deck: true, kind: 'platform' }); wdBox(x + 22, (y + hy) / 2 + 2, z + 22, 15, (hy - y - 4) / 2, 15, 0);
+      for (let i = 0; i < 12; i++) wdLight(x + r.r(-34, 34), y + r.r(5, 20), z + r.r(-28, 28), '#fff0c8', 6, 0); wdLight(x + 18, y + 52, z + 16, '#ff2a1a', 9, .4); WD.plat = plat; }
+    // lighthouse on the outer skerry, radio masts on the plateau, a weather radar
+    { const [sx, sz] = skerries[2]; wdLighthouse(sx, sz, Math.max(4, wdTerrY(sx, sz)), 20, '#b8302a'); }
+    wdLattice(-600, 600, wdTerrY(-600, 600), 90, '#c8402a', { base: 8, dish: 1 }); wdDome(1500, 1700, wdTerrY(1500, 1700), 8, 9);
+    for (const q of resc) wdRescue(q.k, q.name, q.p, q.lp || [plat.x + 22, plat.z + 22], r, { sb, yaw: q.yaw, pad: q.lp ? null : WD.platPad, wc: '#9a2a22', rc: '#2a2c2e' });
+    prog(.5); await wdYield();
+    gm.done();
+    const ok = (x, z, y, sl) => y > 10 && sl < .5 && wdGMw(x, z) < .3 && !wdFlatAt(x, z);
+    const birch = wdScatter(rt, Math.round(16000 * G.q.trees), S * 1.15, (x, z, y, sl) => ok(x, z, y, sl) && y < 420 && n(x / 220, z / 220) > -.2);
+    wdTreeList(birch.slice(0, Math.round(1800 * G.q.trees + 200)).map(p => [p[0], p[1], p[2], rt.r(.7, 1.1)]), 'birch', rt);
+    wdTreeList(birch.slice(2000, 2000 + Math.round(1600 * G.q.trees + 200)).map(p => [p[0], p[1], p[2], rt.r(.9, 1.4)]), 'fir', rt);
+    wdCarsFinal(sb); sb.mesh(wdStaticMat(), true);
+    prog(.7); await wdYield();
+  },
+  clouds(r) { return wdCloudField(r, { banks: 5 }).concat(wdStormCells(r, 2)); },
+  gates() {
+    const F1 = WD.F1, F2 = WD.F2, e = WD.runways[0], b = WD.bridge, race = [];
+    for (let i = 0; i < 15; i++) { const a = i / 15 * TAU, x = -300 + Math.cos(a) * 2900, z = 200 + Math.sin(a) * 2500; race.push({ x, z, h: 160 }); }
+    /* course: in from the sea under the bridge, deep along the fjord between the walls, over the plateau, down the second fjord, a pass along the runway */
+    const course = [{ x: -2700, z: -1270, y: 30 }, { x: -2100, z: -1210, y: 28 }];
+    const mid = F1.filter(p => p.x > -1500 && p.x < 2600); for (let i = 0; i < mid.length; i += Math.max(1, Math.floor(mid.length / 10))) course.push({ x: mid[i].x, z: mid[i].z, y: 60 });
+    course.push({ x: 2600, z: 500, h: 120 }, { x: 1400, z: 1700, h: 120 });
+    const f2 = F2.filter(p => p.x > -1800 && p.x < 800).reverse(); for (let i = 0; i < f2.length; i += Math.max(1, Math.floor(f2.length / 6))) course.push({ x: f2[i].x, z: f2[i].z, y: 55 });
+    for (const t of [.6, .2, -.2, -.6]) { const [x, z] = wdLocP(e.p.x, e.p.z, e.yaw, 0, t * e.len * .5); course.push({ x, z, y: e.p.y + 26 }); }
+    void b;
+    return { race, course: course.slice(0, 30) };
+  },
+  spawnR: .4,
+};
 /* ---------- build, step, dispose ---------- */
 function wdNew(map, o) {
-  const L = WD_LOOK[map.id] || WD_LOOK.pacific, wa = L.az + 2.2;
+  const L = WD_LOOK[map.id] || WD_LOOK.bay, wa = L.az + 2.2;
   return { id: map.id, map, o, menu: !!o.menu, S: map.size / 2, root: null, disp: [], grid: null, water: null, wave: 0, waveK: 1, sea: null, ready: false, tallest: 0,
-    cols: [], hash: new Map(), dest: [], breaking: [], smoking: [], smokeT: 0, smokeI: 0, kit: Object.fromEntries(WD_KITS.map(k => [k, []])), km: {}, spin: [], lp: [], ch: [], dirty: new Set(),
+    cols: [], hash: new Map(), flats: [], lakes: [], runways: [], pads: [], rescues: [], hangars: [], ap: [], airfields: [], rwEnds: [], pvP: [], pvU: [], pvN: [], cars: [], parks: [], cityTrees: [], cells: [], dest: [], breaking: [], smoking: [], smokeT: 0, smokeI: 0, kit: Object.fromEntries(WD_KITS.map(k => [k, []])), km: {}, spin: [], lp: [], ch: [], dirty: new Set(),
     trees: [], thunder: [], sunDir: new THREE.Vector3(0, 1, 0), wdx: Math.cos(wa), wdz: Math.sin(wa), wind: 2, anim: [],
     U: { uT: { value: 0 }, uFogC: { value: new THREE.Color() }, uFogN: { value: 1 }, uFogF: { value: 1e4 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uNight: { value: 0 },
       uCl: { value: new THREE.Color(1, 1, 1) }, uCs: { value: new THREE.Color(.7, .7, .8) }, uDrift: { value: new THREE.Vector2() }, uWd: { value: new THREE.Vector2(Math.cos(wa), Math.sin(wa)) }, uPx: { value: 800 }, uAmp: { value: 0 } } };
 }
 async function buildWorld(mapId, o = {}) {
   disposeWorld();
-  const map = MAPBY[mapId] || MAPS[0], seed = o.seed ?? 1, t0 = performance.now();
+  const map = MAPBY[mapId] && WD_MAPS[MAPBY[mapId].id] ? MAPBY[mapId] : MAPS[0], seed = o.seed ?? 1, t0 = performance.now();
   const prog = k => { try { if (o.onProg) o.onProg(k); } catch (e) { /* ignore */ } };
   WD = wdNew(map, o); const W = WD;
   W.root = new THREE.Group(); W.root.name = 'world'; G.scene.add(W.root);
@@ -1861,11 +2126,11 @@ async function buildWorld(mapId, o = {}) {
   wdSky(); prog(.05); await wdYield(); if (WD !== W) return WORLD;
   W.ready = true;
   await B.build(r, n, prog); if (WD !== W) return WORLD;
-  wdKitFinal(); wdLightsFinal(); prog(.75); await wdYield(); if (WD !== W) return WORLD;
+  wdPaveFinal(); wdKitFinal(); wdLightsFinal(); prog(.75); await wdYield(); if (WD !== W) return WORLD;
   W.cloudQ = G.q.clouds; wdClouds((B.clouds ? B.clouds(r) : wdCloudField(r)).concat(wdPlumePuffs(r)));
   const gates = B.gates(r); W.rawGates = gates;
   const world = { id: map.id, map, size: map.size, ceil: map.ceil, time: W.time, weather: W.weather, water: W.water, seed, dest: W.dest, lightning: -99, tallest: 0,
-    spawns: [], zones: [], raceGates: [], courseGates: [] };
+    spawns: [], zones: [], raceGates: [], courseGates: [], runways: W.runways, pads: W.pads, rescues: W.rescues, hangars: W.hangars, lakes: W.lakes.map(l => ({ p: new THREE.Vector3(l.x, l.y, l.z), r: l.R })) };
   world.raceGates = wdGateFix(gates.race, true, 45);
   world.courseGates = o.menu ? [] : wdGateFix(gates.course, false, 32);
   world.spawns = wdSpawns(B.spawnR || .36); world.zones = wdZones(B.zoneR || .27);
@@ -1889,7 +2154,7 @@ function stepWorld(dt, cam) {
   if (G.r) W.U.uPx.value = G.r.domElement.height / (2 * Math.tan(G.cam.fov * DEG / 2));
   W.sky.position.copy(cam); W.sky.updateMatrixWorld();
   if (W.waterMesh) W.waterMesh.position.set(Math.round(cam.x / 25) * 25, W.water, Math.round(cam.z / 25) * 25);
-  wdCloudStep(dt, cam); wdWeatherStep(dt, cam); wdDestStep(dt, cam); wdFlakStep(dt, cam);
+  wdCloudStep(dt, cam); wdWeatherStep(dt, cam); wdDestStep(dt, cam);
   for (const f of W.anim) f(dt, cam);
   if (G.q.shadow) sunFollow(cam);
 }
@@ -1898,7 +2163,7 @@ function worldQuality() {
   const W = WD; if (!W || !W.ready) return;
   for (const t of W.trees) t.im.count = Math.min(t.n, Math.round(t.n * G.q.trees / t.q));
   W.cloudMul = cl(G.q.clouds / (W.cloudQ || 1), .2, 1);
-  if (W.waterMesh) { const y = W.water, c = W.waterCol; W.root.remove(W.waterMesh); W.waterMesh = null; wdWater(y, c); }
+  if (W.waterMesh) { const y = W.water, c = W.waterCol, old = W.waterMesh; W.root.remove(old); W.waterMesh = null; wdWater(y, c); W.waterMesh.renderOrder = old.renderOrder; }
   W.partKind = null; wdAtmos();
 }
 
@@ -1959,13 +2224,16 @@ function wdTreeGeo(kind) {
   if (kind === 'palm') {
     let x = 0; for (let i = 0; i < 2; i++) { const nx = x + .8 + i * .6; bl.add(new THREE.CylinderGeometry(.38 - i * .08, .5 - i * .08, 7.6, 4, 1, true), wdM((x + nx) / 2, i * 7.6 + 3.8, 0, 1, 1, 1, 0, 0, -Math.atan2(nx - x, 7.6)), trunk); x = nx; }
     const leaf = wdC('#3f7f2e'); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; bl.add(new THREE.ConeGeometry(1.3, 7.5, 3, 1, true).rotateX(PI).translate(0, 3.75, 0).scale(1, 1, .3), wdM(x, 15, 0, 1, 1, 1, a, 0, 0).multiply(wdM(0, 0, 0, 1, 1, 1, 0, 1.15 + (i % 2) * .3, 0)), leaf); }
-  } else if (kind === 'pine') {
+  } else if (kind === 'pine' || kind === 'fir') {
     bl.add(new THREE.CylinderGeometry(.35, .5, 4, 4, 1, true).translate(0, 2, 0), new THREE.Matrix4(), trunk);
-    const g = wdC('#1d3b2b'), sn = wdC('#e3edf3');
+    const g = wdC(kind === 'fir' ? '#2a4a30' : '#1d3b2b'), sn = kind === 'fir' ? wdC('#3d5e3a') : wdC('#e3edf3');
     for (let i = 0; i < 3; i++) bl.add(new THREE.ConeGeometry(4.2 - i * 1.1, 6 - i, 5, 1, true).translate(0, 3 + i * 3.6 + (6 - i) / 2, 0), new THREE.Matrix4(), g, (x, y, z, ny) => { const k = cl((ny - .55) * 3, 0, 1) * (y > 6 ? .75 : .4); return [lp(g.r, sn.r, k), lp(g.g, sn.g, k), lp(g.b, sn.b, k)]; });
+  } else if (kind === 'cactus') {
+    const g = wdC('#5d7340'); bl.add(new THREE.CylinderGeometry(.55, .65, 7, 6).translate(0, 3.5, 0), new THREE.Matrix4(), g);
+    for (const s of [-1, 1]) { bl.add(new THREE.CylinderGeometry(.35, .35, 2, 5).rotateZ(PI / 2).translate(s * 1.1, 3 + s * .6, 0), new THREE.Matrix4(), g); bl.add(new THREE.CylinderGeometry(.35, .4, 2.6, 5).translate(s * 2, 4.4 + s * .6, 0), new THREE.Matrix4(), g); }
   } else {
     bl.add(new THREE.CylinderGeometry(.5, .8, 6, 4, 1, true).translate(0, 3, 0), new THREE.Matrix4(), trunk);
-    const g = wdC(kind === 'shrub' ? '#857c48' : '#3d7a35'); bl.add(new THREE.IcosahedronGeometry(4.6, 0).scale(1, .85, 1).translate(0, 9, 0), new THREE.Matrix4(), g); bl.add(new THREE.OctahedronGeometry(3.4, 0).translate(2.2, 7.5, 1.5), new THREE.Matrix4(), g);
+    const g = wdC(kind === 'shrub' ? '#857c48' : kind === 'birch' ? '#6a8f3e' : '#3d7a35'); bl.add(new THREE.IcosahedronGeometry(4.6, 0).scale(1, .85, 1).translate(0, 9, 0), new THREE.Matrix4(), g); bl.add(new THREE.OctahedronGeometry(3.4, 0).translate(2.2, 7.5, 1.5), new THREE.Matrix4(), g);
   }
   WD_TREEG[kind] = bl.geo(); return WD_TREEG[kind];
 }
