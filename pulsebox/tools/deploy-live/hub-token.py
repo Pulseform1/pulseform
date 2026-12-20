@@ -18,6 +18,8 @@ CSS = """
   .tok-kick { font-family: var(--display); text-transform: uppercase; letter-spacing: .16em; font-size: 12px; color: #29e0ff; }
   .tok-band h2 { margin: 4px 0 6px; font-family: var(--display); text-transform: uppercase; font-size: clamp(26px, 3.4vw, 40px); line-height: 1; color: #c6ff3d; text-shadow: 0 0 18px rgba(198,255,61,.45); }
   .tok-band p { margin: 0 0 10px; color: var(--muted); font-size: 15px; line-height: 1.5; max-width: 46ch; }
+  .tok-band p.tok-does { margin: 2px 0 8px; color: #fff; font-weight: 800; font-family: var(--display); font-size: clamp(18px, 2vw, 23px); line-height: 1.25; max-width: 34ch; }
+  .tok-does span { color: #c6ff3d; text-transform: uppercase; letter-spacing: .04em; }
   .tok-go { display: inline-block; font-family: var(--display); text-transform: uppercase; font-size: 14px; letter-spacing: .06em; color: #0a0c12; background: #c6ff3d; padding: 8px 14px; border-radius: 999px; box-shadow: 0 0 16px rgba(198,255,61,.4); }
   .tok-peds { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px clamp(14px, 3vw, 34px); padding-right: 6px; max-width: 300px; }
   .tok-count { flex-basis: 100%; text-align: center; font-family: var(--display); font-size: 13px; color: #ffe27a; padding: 5px 10px; border-radius: 999px; background: rgba(255,217,74,.08); border: 1px solid rgba(255,217,74,.35); }
@@ -72,7 +74,7 @@ CSS = """
 
 PED = """<div class="tok-ped"><div class="tok-spin"><span class="tok-ring r2"></span><span class="tok-ring"></span><div class="tok-tilt"><div class="tok-coin"><i class="m m1"></i><i class="m m2"></i><i class="f"></i><i class="b"></i></div></div></div><div class="tok-col"></div><div class="tok-base"></div><div class="tok-name" id="tokN%d">Unclaimed</div></div>"""
 HTML = """
-    <section class="tok-band" id="tokBand" role="button" tabindex="0" aria-labelledby="tokTitle"><div><span class="tok-kick">The rarest thing in Pulsebox</span><h2 id="tokTitle">Pulse Tokens</h2><p id="tokLine">Only 2 will ever exist, in the whole world. Find one in Pulse Chests and your name goes on its pedestal forever. (5 Update Tickets and 5 Wish Tickets are hiding in there too.)</p><span class="tok-go">Hunt for one &rsaquo;</span></div><div class="tok-peds" aria-label="The two Pulse Tokens">""" + PED % 1 + PED % 2 + """<div class="tok-count" id="tokCount" hidden></div></div></section>"""
+    <section class="tok-band" id="tokBand" role="button" tabindex="0" aria-labelledby="tokTitle"><div><span class="tok-kick">The rarest thing in Pulsebox</span><h2 id="tokTitle">Pulse Tokens</h2><p class="tok-does"><span>What it does:</span> find one and your name goes on this home page, on its pedestal, forever.</p><p id="tokLine">Only 2 will ever exist, in the whole world. Every chest in Pulse Chests has a chance. (5 Update Tickets and 5 Wish Tickets are hiding in there too.)</p><span class="tok-go">Hunt for one &rsaquo;</span></div><div class="tok-peds" aria-label="The two Pulse Tokens">""" + PED % 1 + PED % 2 + """<div class="tok-count" id="tokCount" hidden></div></div></section>"""
 
 JS = """<script>
 /* Pulse Tokens: who found the two (GET /api/token, cached a minute), and the band follows the hero (hidden on topic pages) */

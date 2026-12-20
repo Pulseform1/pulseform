@@ -1273,8 +1273,23 @@ const GAME = {
       c.globalCompositeOperation = 'source-over';
     }
   }
+  // a big, plain sign beside the pedestals: what a Pulse Token actually gets you
+  function drawTokenSign(c, t) {
+    const cx = 318, top = 192, w = 372, h = 124, glow = .55 + .45 * Math.sin(t * 2.2), left = world.left;
+    c.save();
+    if (!LOW) { c.shadowColor = `rgba(198,255,61,${.35 + .3 * glow})`; c.shadowBlur = 22; }
+    c.fillStyle = 'rgba(14,28,8,.86)'; rr(c, cx - w / 2, top, w, h, 16); c.fill(); c.shadowBlur = 0;
+    c.lineWidth = 3; c.strokeStyle = `rgba(198,255,61,${.6 + .4 * glow})`; c.stroke();
+    c.restore();
+    outlined(c, '🏆 WHAT A PULSE TOKEN DOES', cx, top + 22, 19, LIME, 4);
+    outlined(c, 'Your name goes on the', cx, top + 52, 24, '#ffffff', 5);
+    outlined(c, 'Pulsebox home page. FOREVER.', cx, top + 80, 24, '#ffffff', 5);
+    const sub = left === 0 ? 'Both have been found. Gone for good.' : left === 1 ? 'Only 1 left in the whole world. Any chest can drop it.' : 'Only 2 in the whole world. Any chest can drop one.';
+    outlined(c, sub, cx, top + 106, 13, CYAN, 3);
+  }
   function drawPedestals(c, t) {
     const { x, y } = SHRINE;
+    drawTokenSign(c, t);
     for (let i = 0; i < 2; i++) {
       const px = x + (i ? 62 : -62), o = world.owners.find(w => w.n === i + 1), bob = Math.sin(t * 1.4 + i * 1.7) * 4;
       c.fillStyle = 'rgba(198,255,61,.2)'; c.beginPath(); c.ellipse(px, y - 70, 24 - bob * .5, 5, 0, 0, TAU); c.fill();
