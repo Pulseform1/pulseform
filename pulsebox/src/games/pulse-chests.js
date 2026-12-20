@@ -726,8 +726,8 @@ const GAME = {
     ring(c.x, c.y, 'rgba(120,85,40,.6)', 70 * c.k, .55, c.k);
     if (ci >= 2) K.chime(523 + ci * 60, [0, 7, 12]);
   }
-  // beach chests come up 4% faster for every beach level above 1
-  const lvlRate = () => 1 + .04 * Math.max(0, (S ? S.lvl : 1) - 1);
+  // beach chests come up 4% faster for every beach level above 1, up to twice as fast (+100%, reached at level 26)
+  const lvlRate = () => Math.min(2, 1 + .04 * Math.max(0, (S ? S.lvl : 1) - 1));
   const spawnGap = () => { if (rush.on) return .4 + Math.random() * .4; const f = 1 - .08 * lvl('speed'); return (1.6 + Math.random() * 1.8) * f / lvlRate(); };
   function chestAt(x, y) {
     let best = null, bd = 1e9;
@@ -2042,7 +2042,7 @@ const GAME = {
       ensureGoals(); ui.title.textContent = 'Goals';
       ui.body.innerHTML = `<div class="pc-sec">TODAY'S GOALS</div>` + S.goals.list.map(g => `<div class="pc-goal ${g.done ? 'done' : ''}"><h3>${GOALS.find(q => q.id === g.id).what(g.n)}<span>${g.done ? '✔ +' + g.pay : '🪙 ' + g.pay}</span></h3><div class="pc-bar"><i style="width:${Math.round(100 * g.have / g.n)}%"></i></div><p class="pc-note" style="margin:6px 0 0">${g.have} / ${g.n}</p></div>`).join('')
         + `<p class="pc-note">Finish all three for +600 coins and a Crystal Chest. New goals every day.</p>`
-        + `<div class="pc-sec" style="margin-top:14px">BEACH LEVEL ${S.lvl}</div><div class="pc-bar"><i style="width:${Math.round(100 * S.xp / need(S.lvl))}%;background:${LIME}"></i></div><p class="pc-note">${S.xp} / ${need(S.lvl)} XP. Every chest gives XP (rarer prizes give more). Next level: +${40 + (S.lvl + 1) * 25} coins and chests come 4% faster (now +${Math.round((lvlRate() - 1) * 100)}% faster at level ${S.lvl}).</p>`
+        + `<div class="pc-sec" style="margin-top:14px">BEACH LEVEL ${S.lvl}</div><div class="pc-bar"><i style="width:${Math.round(100 * S.xp / need(S.lvl))}%;background:${LIME}"></i></div><p class="pc-note">${S.xp} / ${need(S.lvl)} XP. Every chest gives XP (rarer prizes give more). Next level: +${40 + (S.lvl + 1) * 25} coins${lvlRate() < 2 ? ` and chests come 4% faster (now +${Math.round((lvlRate() - 1) * 100)}% faster at level ${S.lvl}, up to +100%)` : ' (chests already come at the top speed: +100%)'}.</p>`
         + `<div class="pc-sec" style="margin-top:14px">HOW TO EARN MORE</div>
 <div class="pc-tip"><span class="ic">⚡</span><span><b>Chest Rush:</b> every ${RUSHN} chests fills the Rush button. Press it (or R) for 20 seconds of chests everywhere, all paying double.</span></div>
 <div class="pc-tip"><span class="ic">🔐</span><span><b>Lock picks:</b> Gold, Crystal and Prism chests have a lock. Click when the arrow is in the glow for extra rolls (a better prize).</span></div>
