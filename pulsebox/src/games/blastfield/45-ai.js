@@ -4,8 +4,9 @@
      but shoots with the game's real weapons where it can: its tank shells and missiles are real projectiles, and the
      player's guns, rockets and lock-on missiles hit it like any vehicle. Its machine guns and flak hit by chance. ----- */
   const AIK = {
-    air: { n: 'DOGFIGHT', map: 'air', me: 'jet', tip: 'Dogfight: enemy fighters are coming. Red markers show where they are. Right click fires missiles once locked.' },
-    tank: { n: 'TANK BATTLE', map: 'sun', me: 'tank', tip: 'Tank battle: enemy tanks are rolling in. Red markers show where they are. Keep moving, their shells are real.' },
+    air: { n: 'DOGFIGHT', map: 'air', me: 'jet', picks: ['jet', 'ijet', 'prop', 'ajet', 'bjet', 'heli'], tip: 'Dogfight: enemy fighters are coming. Red markers show where they are. Right click fires missiles once locked.' },
+    tank: { n: 'TANK BATTLE', map: 'sun', me: 'tank', picks: ['tank', 'ltank', 'htank', 'atank', 'rtank', 'ftank'], tip: 'Tank battle: enemy tanks are rolling in. Red markers show where they are. Keep moving, their shells are real.' },
+    strike: { n: 'PLANES VS TANKS', map: 'sun', me: 'ajet', picks: ['ajet', 'jet', 'bjet', 'swing', 'heli', 'prop'], tip: 'Planes vs tanks: you fly, they drive. Rockets and bombs hit hardest. Watch out for the flak tanks.' },
   };
   // the objectives: each step spawns its enemies; kill them all (or last the clock) to move on
   const AIOBJ = {
@@ -21,10 +22,22 @@
       { d: 'Survive for 60 seconds', survive: 60, foes: [['tank', .45], ['ltank', .45]] },
       { d: 'Destroy the Heavy Tank', foes: [['htank', .9, { hp: 1.6 }], ['ltank', .5], ['ltank', .5]] },
     ],
+    strike: [
+      { d: 'Destroy 4 tanks in the town', foes: [['ltank', .3], ['ltank', .3], ['ltank', .35], ['tank', .35]] },
+      { d: 'Knock out the 3 flak tanks', foes: [['ftank', .45], ['ftank', .45], ['ftank', .5]] },
+      { d: 'Stop the rocket tank column', foes: [['rtank', .5, { volley: 3 }], ['rtank', .5, { volley: 3 }], ['rtank', .5, { volley: 3 }], ['tank', .5]] },
+      { d: 'Destroy the Heavy Tank and its guards', foes: [['htank', .9, { hp: 2 }], ['ftank', .6], ['ftank', .6], ['tank', .5]] },
+    ],
   };
   // the endless waves: how many, what kinds, how sharp
   function aiWave(kind, n) {
     const L = [], cnt = Math.min(6, 1 + Math.floor(n * .7)), sk = Math.min(1, .25 + n * .07);
+    if (kind === 'strike') {
+      const pl = n < 3 ? ['ltank', 'ltank', 'tank'] : n < 6 ? ['tank', 'ltank', 'rtank', 'ftank'] : ['tank', 'rtank', 'htank', 'ftank', 'ftank'];
+      if (n % 5 === 0) L.push(['htank', Math.min(1, sk + .15), { hp: 1.2 + n * .05 }]);
+      while (L.length < cnt + 1) L.push([pl[Math.floor(Math.random() * pl.length)], sk]);
+      return L;
+    }
     const pool = kind === 'air' ? (n < 3 ? ['prop', 'jet'] : n < 6 ? ['jet', 'ijet', 'prop'] : ['jet', 'ijet', 'ajet']) : (n < 3 ? ['ltank', 'ltank', 'tank'] : n < 6 ? ['ltank', 'tank', 'rtank'] : ['tank', 'rtank', 'htank']);
     if (n % 5 === 0) L.push(kind === 'air' ? ['bjet', Math.min(1, sk + .15), { bomber: 1, hp: 1 + n * .05 }] : ['htank', Math.min(1, sk + .15), { hp: 1 + n * .05 }]);
     while (L.length < cnt) L.push([pool[Math.floor(Math.random() * pool.length)], sk]);
@@ -47,6 +60,7 @@
   }
   function aiSpawnVeh(vt, sk, opt = {}) {
     const A = G.ai, me = ME.veh || ME, jet = isJetT(vt);
+    if (vt === 'ftank') opt.flak = 1;
     let pos;
     if (jet) { const a = Math.random() * TAU, r = 260 + Math.random() * 140; pos = [cl(me.x + Math.cos(a) * r, 40, NX * BS - 40), 0, cl(me.z + Math.sin(a) * r, 40, NX * BS - 40)]; pos[1] = Math.max(topAt(pos[0], pos[2], 120) + 45, (me.y || 60) + (Math.random() - .3) * 40, 55); }
     else pos = aiGround(opt.near ? opt.near[0] : me.x, opt.near ? opt.near[2] : me.z, opt.near ? 20 : 140, opt.near ? 110 : 230) || aiGround(LM.spawn[0], LM.spawn[2], 60, 260);
@@ -62,19 +76,40 @@
   }
   // the player's own vehicle, made fresh (at the start and after each time they go down)
   function aiGiveMe() {
-    const A = G.ai, k = AIK[A.k];
-    if (k.me === 'jet') {
+    const A = G.ai, k = AIK[A.k], vt = A.vt || k.me, b = VEH[vt].b;
+    if (b === 'jet' || b === 'heli') {
       const x = LM.spawn[0], z = LM.spawn[2], y = Math.max(topAt(x, z, 120) + 70, 80);
-      addSpawned({ k: 'jet', vt: 'jet', x, y, z, yaw: 0, air: 1, by: myId, enter: 1, id: G.vehs.length + 1 }, false);
+      addSpawned({ k: b, vt, x, y, z, yaw: 0, air: 1, by: myId, enter: 1, id: G.vehs.length + 1 }, false);
     } else {
       const p = aiGround(LM.spawn[0], LM.spawn[2], 0, 60) || [LM.spawn[0], topAt(LM.spawn[0], LM.spawn[2], 60), LM.spawn[2]];
-      addSpawned({ k: 'tank', vt: 'tank', x: p[0], y: p[1], z: p[2], yaw: 0, air: 0, by: myId, enter: 1, id: G.vehs.length + 1 }, false);
+      addSpawned({ k: b, vt, x: p[0], y: p[1], z: p[2], yaw: 0, air: 0, by: myId, enter: 1, id: G.vehs.length + 1 }, false);
     }
-    A.grace = 2.5;
+    A.grace = 2.5; A.myV = ME.veh;
   }
   function aiStart(cfg) {
-    G.ai = { k: cfg.ai.k, fmt: cfg.ai.fmt, list: [], wave: 0, kills: 0, lives: 3, deaths: 0, step: -1, stepT: 0, survive: 0, brk: 2.5, wasDead: false, rsT: 0, grace: 0, score: 0, warnT: 0 };
-    aiGiveMe();
+    G.ai = { k: cfg.ai.k, fmt: cfg.ai.fmt, list: [], wave: 0, kills: 0, lives: 3, deaths: 0, step: -1, stepT: 0, survive: 0, brk: 2.5, wasDead: false, rsT: 0, grace: 0, score: 0, warnT: 0, pick: 1, vt: (SV.aiPick || {})[cfg.ai.k] || AIK[cfg.ai.k].me };
+    try { document.exitPointerLock(); } catch (e) {}
+  }
+  // the vehicle picker: at the start and every time the player goes down (the fight waits while it is open)
+  function aiChoose(vt) {
+    const A = G.ai; if (!A || !A.pick) return;
+    A.vt = vt; SV.aiPick = SV.aiPick || {}; SV.aiPick[A.k] = vt; saveNow();
+    A.pick = 0; aiGiveMe(); lockNow();
+  }
+  function aiPick(g) {
+    const A = G.ai, V = K.view, th = vehThumbs(), L = AIK[A.k].picks;
+    g.fillStyle = 'rgba(6,12,20,.6)'; g.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); box2(g, 150, 110, 980, 500, .93, 18);
+    tx(g, A.deaths ? 'SHOT DOWN: PICK YOUR NEXT RIDE' : 'PICK YOUR RIDE', 640, 150, 28, '#fff');
+    tx(g, AIK[A.k].n + (A.fmt === 'endless' ? '  ·  lives left ' + A.lives : ''), 640, 180, 14, GAME.accent);
+    L.forEach((vt, i) => {
+      const x = 178 + (i % 3) * 314, y = 206 + Math.floor(i / 3) * 176, on = vt === A.vt;
+      btn(g, '', x, y, 298, 160, () => aiChoose(vt), { sel: on });
+      if (th[vt]) g.drawImage(th[vt], x + 74, y + 6, 150, 100);
+      tx(g, (i + 1) + '  ' + VEH[vt].n, x + 149, y + 120, 18, '#fff');
+      tx(g, (SPAWND[vt] || '') + '  ·  ' + VEH[vt].hp + ' HP', x + 149, y + 144, 12, '#c6d3e0', 'center', true);
+    });
+    tx(g, 'Click one or press 1 to ' + L.length + '. Enter takes the lit one.', 640, 586, 13, '#9fb3c8', 'center', true);
+    btn(g, 'LEAVE', 1010, 560, 110, 38, () => { if (A.kills > 0) aiFinish(false); else toMenu(); }, { size: 15 });
   }
   const aiAlive = () => G.ai.list.filter(v => !v.dead);
   function aiNext() {
@@ -98,12 +133,14 @@
       if (v.dead && v.dead > 1e8 && !v.aiGone) { v.aiGone = 1; v.x = -3000; v.z = -3000; v.y = -400; v.wk = null; }
     }
     // the player going down: a life gone (endless) and a fresh vehicle a moment later
-    const dead = !!ME.dead || !!(ME.veh && ME.veh.dead);
+    // down = the pilot or driver died, or their vehicle is gone (a plane breaking up throws them out before it counts as dead)
+    const dead = !A.pick && A.myV ? (!!ME.dead || !ME.veh || !!ME.veh.dead) : A.wasDead;
     if (dead && !A.wasDead) { A.deaths++; if (A.fmt === 'endless') A.lives--; }
     A.wasDead = dead;
+    if (A.pick) return;
     if (!ME.dead && !ME.veh) {
       if (A.fmt === 'endless' && A.lives <= 0) { aiFinish(false); return; }
-      A.rsT += dt; if (A.rsT > .6) { A.rsT = 0; aiGiveMe(); }
+      A.rsT += dt; if (A.rsT > .6) { A.rsT = 0; A.pick = 1; try { document.exitPointerLock(); } catch (e) {} }
     } else A.rsT = 0;
     // between waves (or steps): a short breather, and a patch-up for the player's vehicle
     const left = aiAlive().length;
@@ -139,7 +176,7 @@
     else if (hit) hurtMe(6 * (dmgK || 1), o[0], o[2]);
   }
   function aiStep(v, dt) {
-    if (!G.ai || G.over) return;
+    if (!G.ai || G.over || G.ai.pick) return;
     if (v.k === 'jet') aiJet(v, dt); else if (v.k === 'tank') aiTank(v, dt);
   }
   function aiJet(v, dt) {
@@ -266,11 +303,12 @@
   }
   /* ----- the menu panel ----- */
   function aiPanel(g, px, pw) {
-    box2(g, px, 80, pw, 520, .84); tx(g, 'VS AI', px + 24, 114, 26, '#fff', 'left'); tx(g, 'Fight computer enemies, offline.', px + 24, 142, 14, '#9fb3c8', 'left', true);
+    box2(g, px, 80, pw, 560, .84); tx(g, 'VS AI', px + 24, 112, 26, '#fff', 'left'); tx(g, 'Fight computer enemies, offline. Pick your vehicle when you start and each time you go down.', px + 24, 138, 13, '#9fb3c8', 'left', true);
     const best = SV.aiBest || {}, st = SV.aiStars || {}, bw = (pw - 58) / 2;
-    [['air', '✈ DOGFIGHT', 'You in a fighter jet against enemy planes'], ['tank', '▣ TANK BATTLE', 'You in a battle tank against enemy tanks']].forEach(([k, n, d], i) => {
-      const y = 170 + i * 200; tx(g, n, px + 24, y + 14, 22, '#fff', 'left'); tx(g, d, px + 24, y + 40, 14, '#c6d3e0', 'left', true);
-      btn(g, 'ENDLESS', px + 24, y + 60, bw, 100, () => startGame({ mode: 'ai', seed: 7, map: AIK[k].map, ai: { k, fmt: 'endless' } }), { sub: 'Waves that keep coming. 3 lives. Best ' + (best[k] || 0).toLocaleString('en-US') });
-      btn(g, 'OBJECTIVES', px + 34 + bw, y + 60, bw, 100, () => startGame({ mode: 'ai', seed: 7, map: AIK[k].map, ai: { k, fmt: 'obj' } }), { sub: '4 jobs. ' + '★'.repeat(st[k] || 0) + '☆'.repeat(3 - (st[k] || 0)) });
+    [['air', '✈ DOGFIGHT', 'Your plane against enemy planes'], ['tank', '▣ TANK BATTLE', 'Your tank against enemy tanks'], ['strike', '✈ PLANES VS TANKS', 'You fly, they drive: bomb and rocket the tanks, dodge the flak']].forEach(([k, n, d], i) => {
+      const y = 156 + i * 158; tx(g, n, px + 24, y + 12, 19, '#fff', 'left'); tx(g, d, px + 24, y + 34, 13, '#c6d3e0', 'left', true);
+      btn(g, 'ENDLESS', px + 24, y + 48, bw, 84, () => startGame({ mode: 'ai', seed: 7, map: AIK[k].map, ai: { k, fmt: 'endless' } }), { sub: 'Waves that keep coming. 3 lives. Best ' + (best[k] || 0).toLocaleString('en-US') });
+      btn(g, 'OBJECTIVES', px + 34 + bw, y + 48, bw, 84, () => startGame({ mode: 'ai', seed: 7, map: AIK[k].map, ai: { k, fmt: 'obj' } }), { sub: '4 jobs. ' + '★'.repeat(st[k] || 0) + '☆'.repeat(3 - (st[k] || 0)) });
     });
   }
+

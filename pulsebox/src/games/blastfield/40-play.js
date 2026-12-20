@@ -42,6 +42,9 @@
     if (cfg.mode === 'sub') { const sb = G.vehs.find(u => u.vt === 'sub'); if (sb && myRole() === 'c') { subInit(sb); enterVeh(sb); } }
     toast(cfg.mode === 'ai' ? AIK[cfg.ai.k].tip : cfg.mode === 'sub' ? (myRole() === 'c' ? 'You are the Leviathan: stay afloat until the clock runs out. Your turrets fire on their own.' : 'Sink the Leviathan out at sea: break its shield, then find its core inside the hull. V spawns vehicles.') : cfg.mode === 'hide' ? (G.roles && G.roles[myId] === 's' ? 'You are a seeker: wait, then hunt them down. They flash up every 30 s.' : 'You are hiding: find a spot before the seekers open their eyes!') : cfg.mode === 'team' ? 'Base Battle: blow up the core inside the other fort. Yours is behind you.' : cfg.mode === 'mission' || cfg.mode === 'coop' ? MISSIONS[cfg.mission].d : cfg.mode === 'daily' ? 'Daily Demolition: wreck as much as you can in 90 seconds' : cfg.mode === 'race' ? 'Wreck Race: most blocks destroyed wins' : MAPS[mp].n + ': break anything. Tab picks any weapon, V spawns vehicles, E gets in.');
   }
+  // when Escape last did something (backed out of placing a plane, closed a menu): the browser can send the same press twice
+  // (once as the key, once as the mouse being let go), and the second must not open the pause menu
+  let escT = -1e9;
   function lockNow() { try { const p = document.getElementById('cv').requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
   const unblur = () => { if (X && X.renderer) { const cv = X.renderer.domElement; cv.style.filter = ''; cv.dataset.bl = 0; } };
   function endRound(win) { unblur();
@@ -74,6 +77,7 @@
   }
   function keyEvent(code, down) {
     keys[code] = down; if (!down || scr !== 'play' || !G || G.over || paused) return;
+    if (G.ai && G.ai.pick) { const L = AIK[G.ai.k].picks, i = /^Digit[1-9]$/.test(code) ? +code.slice(5) - 1 : -1; if (i >= 0 && i < L.length) aiChoose(L[i]); else if (code === 'Enter' || code === 'Space') aiChoose(G.ai.vt); return; }
     if (wpnOpen) { const o = owned(), i = /^Digit[0-9]$/.test(code) ? (+code.slice(5) + 9) % 10 : code === 'Minus' ? 10 : code === 'Equal' ? 11 : -1; if (i >= 0 && i < o.length) { ME.wi = i; ME.chg = 0; openWpn(false); } else if (code === 'Tab' || code === 'KeyB') openWpn(false); return; }
     if ((code === 'Tab' || code === 'KeyB') && !ME.veh && !ME.dead) { openWpn(true); return; }
     if (spawnOpen) { const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].indexOf(code); if (i >= 0) { openSpawn(false); const vt = ['tank', 'heli', 'jet', 'car', 'boat'][i]; if (vt === 'jet') { if (ME.veh) toast('Get out first: planes are placed on the ground'); else startPlace(vt); } else reqSpawn(vt); } else if (code === 'KeyV') openSpawn(false); return; }
@@ -85,7 +89,7 @@
   }
   function mouseLook(e) { if (!locked || scr !== 'play' || paused || !G) return; const s = .0022 * (SV.sens || 1); ME.yaw -= e.movementX * s; ME.pitch = cl(ME.pitch - e.movementY * s * (SV.inv ? -1 : 1), -1.5, 1.5); }
   function bindInput() {
-    document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === document.getElementById('cv'); if (!locked) { IN.fire = IN.alt = 0; if (scr === 'play' && G && !G.over && !spawnOpen && !wpnOpen) { if (PLC) { PLC = null; toast('Placement cancelled'); } else paused = true; } } else paused = false; });
+    document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === document.getElementById('cv'); if (!locked) { IN.fire = IN.alt = 0; if (scr === 'play' && G && !G.over && !spawnOpen && !wpnOpen && !(G.ai && G.ai.pick)) { if (PLC) { PLC = null; escT = performance.now(); toast('Placement cancelled'); } else if (performance.now() - escT > 1500) paused = true; else escT = -1e9; } } else paused = false; });
     document.addEventListener('mousemove', mouseLook);
     document.addEventListener('mousedown', e => { if (!locked || scr !== 'play') return; if (e.button === 0) IN.fire = 1; else if (e.button === 2) IN.alt = 1; });
     document.addEventListener('mouseup', e => { if (e.button === 0) IN.fire = 0; else if (e.button === 2) IN.alt = 0; });
@@ -199,7 +203,7 @@
       for (const c of G.calls) if (c.k === 'orbital') tx(g, 'ORBITAL STRIKE IN ' + Math.max(0, c.t).toFixed(1), 640, 210, 24, '#ffd76a'); }
     toasts.forEach((q, i) => { const a = cl(q.t, 0, 1); g.globalAlpha = a; const w = Math.min(760, 40 + q.s.length * 9.6); box2(g, 640 - w / 2, V.y1 - 150 - i * 40, w, 34, .7, 10); tx(g, q.s, 640, V.y1 - 132 - i * 40, 16, '#fff', 'center', true); g.globalAlpha = 1; });
     if (!G.over && !NOHUD) drawLock(g);
-    if (G.over) drawReport(g); else if (wpnOpen) drawWpn(g); else if (spawnOpen) drawSpawn(g); else if (paused) drawPause(g); else if (TC.on) drawTouch(g);
+    if (G.over) drawReport(g); else if (G.ai && G.ai.pick) aiPick(g); else if (wpnOpen) drawWpn(g); else if (spawnOpen) drawSpawn(g); else if (paused) drawPause(g); else if (TC.on) drawTouch(g);
   }
   function openWpn(on) { wpnOpen = on; if (on) { paused = false; try { document.exitPointerLock(); } catch (e) {} for (const k in keys) keys[k] = false; IN.fire = IN.alt = 0; } else if (!TC.on) lockNow(); }
   function drawWpn(g) { const V = K.view, th = wpnThumbs(), o = owned(), cols = 4, cw = 228, ch = 132, gx = 640 - (cols * cw + (cols - 1) * 12) / 2, rows = Math.ceil(o.length / cols), top = 360 - (rows * (ch + 12) + 70) / 2;
@@ -241,7 +245,7 @@
   const gfxName = () => (SV.lite === -1 ? 'AUTO · ' : '') + qMode().toUpperCase();
   function drawReport(g) {
     const V = K.view, S = G.stat, mi = G.mission != null ? MISSIONS[G.mission] : null; g.fillStyle = 'rgba(6,12,20,.6)'; g.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); box2(g, 360, 90, 560, 566, .93, 18);
-    tx(g, G.mode === 'ai' ? (G.ai.fmt === 'endless' ? (G.ai.newBest ? 'NEW BEST SCORE!' : 'SHOT DOWN') : 'ALL OBJECTIVES DONE') : G.mode === 'sub' ? (G.hw === 'a' ? 'THE LEVIATHAN IS SUNK' : 'THE LEVIATHAN SURVIVED') + (G.win ? ' - YOU WIN' : '') : G.mode === 'hide' ? (G.hw === 'h' ? 'THE HIDERS GOT AWAY' : 'ALL HIDERS FOUND') + (G.win ? ' - YOU WIN' : '') : G.mode === 'team' ? (G.win ? 'YOUR TEAM WINS' : 'YOUR CORE IS GONE') : mi ? (G.win ? 'MISSION COMPLETE' : 'OUT OF TIME') : G.mode === 'race' ? 'RACE OVER' : 'DAMAGE REPORT', 640, 138, 36, (mi || G.mode === 'team') && !G.win ? '#ff6a5a' : '#ffd76a');
+    tx(g, G.mode === 'ai' ? (G.ai.fmt === 'endless' ? (G.ai.newBest ? 'NEW BEST SCORE!' : 'GAME OVER') : G.win ? 'ALL OBJECTIVES DONE' : 'MISSION LEFT') : G.mode === 'sub' ? (G.hw === 'a' ? 'THE LEVIATHAN IS SUNK' : 'THE LEVIATHAN SURVIVED') + (G.win ? ' - YOU WIN' : '') : G.mode === 'hide' ? (G.hw === 'h' ? 'THE HIDERS GOT AWAY' : 'ALL HIDERS FOUND') + (G.win ? ' - YOU WIN' : '') : G.mode === 'team' ? (G.win ? 'YOUR TEAM WINS' : 'YOUR CORE IS GONE') : mi ? (G.win ? 'MISSION COMPLETE' : 'OUT OF TIME') : G.mode === 'race' ? 'RACE OVER' : 'DAMAGE REPORT', 640, 138, 36, (mi || G.mode === 'team') && !G.win ? '#ff6a5a' : '#ffd76a');
     if ((mi || (G.mode === 'ai' && G.ai.fmt === 'obj')) && G.win) for (let i = 0; i < 3; i++) tx(g, '★', 592 + i * 48, 188, 44, i < G.stars ? '#ffd76a' : 'rgba(255,255,255,.18)'); else if (G.mode === 'daily') tx(g, G.ranked ? 'Today\'s ranked score: ' + S.n.toLocaleString('en-US') : 'Practice run. Ranked today: ' + (SV.daily ? SV.daily.score.toLocaleString('en-US') : 0), 640, 186, 18, '#39d0ff', 'center', true);
     let y = 236; const row = (a, b, c) => { tx(g, a, 410, y, 19, '#c6d3e0', 'left', true); tx(g, b, 870, y, 22, c || '#fff', 'right'); y += 44; };
     if (G.mode === 'race' || G.mode === 'free' || G.mode === 'coop' || G.mode === 'team') { roster.map(r => [r, G.blocks[r.id] || 0]).sort((a, b) => b[1] - a[1]).forEach((q, i) => row((i + 1) + '.  ' + q[0].name, q[1].toLocaleString('en-US'), q[0].col)); y += 6; }
