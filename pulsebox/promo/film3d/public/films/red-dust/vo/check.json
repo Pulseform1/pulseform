@@ -1,0 +1,182 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 3.5,
+  "sim": 0.922,
+  "pesq": 3.64,
+  "heard": "a dust storm is swallowing the colony and twelve people need air"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.77,
+  "rate": 3.32,
+  "sim": 0.879,
+  "pesq": 4.14,
+  "heard": "forty days earlier this is space colony"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 3.06,
+  "sim": 0.916,
+  "pesq": 4.25,
+  "heard": "one habitat two solar panels three colonists nova is the youngest"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.67,
+  "rate": 2.98,
+  "sim": 0.926,
+  "pesq": 4.12,
+  "heard": "people need oxygen food and water and power runs everything"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 2.8,
+  "sim": 0.887,
+  "pesq": 3.76,
+  "heard": "so nova builds greenhouses for food habitats for beds"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 3.3,
+  "sim": 0.911,
+  "pesq": 3.79,
+  "heard": "free beds bring rockets full of new neighbors ten colonists"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.81,
+  "rate": 3.91,
+  "sim": 0.885,
+  "pesq": 3.66,
+  "heard": "she builds a research lab and quietly saves her science"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.74,
+  "rate": 3.27,
+  "sim": 0.893,
+  "pesq": 3.87,
+  "heard": "then dust storm solar power drops to thirty five per cent"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.85,
+  "rate": 2.96,
+  "sim": 0.926,
+  "pesq": 3.93,
+  "heard": "power is short oxygen slows down the air is running out"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 0.978,
+  "extra": [],
+  "wp": 0.74,
+  "rate": 2.86,
+  "sim": 0.89,
+  "pesq": 3.84,
+  "heard": "nova spends her science better panels than dust wipers"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.81,
+  "rate": 3.3,
+  "sim": 0.886,
+  "pesq": 3.88,
+  "heard": "solar climbs back to sixty five the air flows"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.68,
+  "rate": 3.38,
+  "sim": 0.866,
+  "pesq": 4.15,
+  "heard": "the storm passes nobody had to leave"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.82,
+  "rate": 2.51,
+  "sim": 0.914,
+  "pesq": 3.95,
+  "heard": "the colony grows twenty five sixty one hundred colonists"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 0.972,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 2.9,
+  "sim": 0.889,
+  "pesq": 3.84,
+  "heard": "then terra formers turned the red dust green"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.94,
+  "rate": 3.32,
+  "sim": 0.863,
+  "pesq": 4.15,
+  "heard": "mars is alive the air is breathable"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 0.987,
+  "extra": [],
+  "wp": 0.7,
+  "rate": 3.4,
+  "sim": 0.878,
+  "pesq": 3.93,
+  "heard": "and the first true martian novahs baby brother"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.76,
+  "rate": 2.8,
+  "sim": 0.871,
+  "pesq": 3.91,
+  "heard": "space colony is free on pulse box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 3.37,
+  "sim": 0.912,
+  "pesq": 4.08,
+  "heard": "box dot pulse form dot org play it on a computer"
+ }
+}

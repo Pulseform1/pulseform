@@ -1,0 +1,226 @@
+{
+  "title": "RED DUST",
+  "look": "clean",
+  "voices": {
+    "N": {
+      "engine": "narrator",
+      "ref": "narrator-onyx.wav",
+      "cfg": 0.3,
+      "takes": 3,
+      "level": -18,
+      "lively": true,
+      "ex": 0.75,
+      "rate": 3.6
+    }
+  },
+  "duck": {
+    "music": 0.45,
+    "sfx": 0.75
+  },
+  "sfx": [],
+  "msaa": 4,
+  "tail": 0.5,
+  "master": {
+    "limit": -2
+  },
+  "lines": [
+    {
+      "id": "h1",
+      "who": "N",
+      "text": "A dust storm is swallowing the colony. And twelve people need air.",
+      "shot": "hook",
+      "cap": "A dust storm is swallowing the colony. And twelve people need air.",
+      "gap": 0,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.727
+    },
+    {
+      "id": "s1",
+      "who": "N",
+      "text": "Forty days earlier. This is Space Colony.",
+      "shot": "intro",
+      "cap": "Forty days earlier. This is Space Colony.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.497
+    },
+    {
+      "id": "s2",
+      "who": "N",
+      "text": "One habitat, two solar panels, three colonists. Nova is the youngest.",
+      "shot": "start",
+      "cap": "One habitat, two solar panels, three colonists. Nova is the youngest.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 4.32
+    },
+    {
+      "id": "s3",
+      "who": "N",
+      "text": "People need oxygen, food and water. And power runs everything.",
+      "shot": "needs",
+      "cap": "People need oxygen, food and water. And power runs everything.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.76
+    },
+    {
+      "id": "s4",
+      "who": "N",
+      "text": "So Nova builds. Greenhouses for food. Habitats for beds.",
+      "shot": "build",
+      "cap": "So Nova builds. Greenhouses for food. Habitats for beds.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.838
+    },
+    {
+      "id": "s5",
+      "who": "N",
+      "text": "Free beds bring rockets full of new neighbors. Ten colonists!",
+      "shot": "rocket",
+      "cap": "Free beds bring rockets full of new neighbors. Ten colonists!",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.715
+    },
+    {
+      "id": "s6",
+      "who": "N",
+      "text": "She builds a research lab, and quietly saves her science.",
+      "shot": "lab",
+      "cap": "She builds a research lab, and quietly saves her science.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.838
+    },
+    {
+      "id": "s7",
+      "who": "N",
+      "text": "Then... dust storm! Solar power drops to thirty-five percent.",
+      "shot": "storm",
+      "cap": "Then... dust storm! Solar power drops to thirty-five percent.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.56
+    },
+    {
+      "id": "s8",
+      "who": "N",
+      "text": "Power is short. Oxygen slows down. The air is running out!",
+      "shot": "crisis",
+      "cap": "Power is short. Oxygen slows down. The air is running out!",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 4.261
+    },
+    {
+      "id": "s9",
+      "who": "N",
+      "text": "Nova spends her science. Better panels, then... dust wipers!",
+      "shot": "fix",
+      "cap": "Nova spends her science. Better panels, then... dust wipers!",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.502
+    },
+    {
+      "id": "s10",
+      "who": "N",
+      "text": "Solar climbs back to sixty-five. The air flows!",
+      "shot": "recover",
+      "cap": "Solar climbs back to sixty-five. The air flows!",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.411
+    },
+    {
+      "id": "s11",
+      "who": "N",
+      "text": "The storm passes. Nobody had to leave.",
+      "shot": "passed",
+      "cap": "The storm passes. Nobody had to leave.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.355
+    },
+    {
+      "id": "s12",
+      "who": "N",
+      "text": "The colony grows. Twenty-five. Sixty. One hundred colonists!",
+      "shot": "grow",
+      "cap": "The colony grows. Twenty-five. Sixty. One hundred colonists!",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 4.22
+    },
+    {
+      "id": "s13",
+      "who": "N",
+      "text": "Then terraformers turn the red dust green.",
+      "shot": "terra",
+      "cap": "Then terraformers turn the red dust green.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.814
+    },
+    {
+      "id": "s14",
+      "who": "N",
+      "text": "Mars is alive. The air is breathable.",
+      "shot": "reveal",
+      "cap": "Mars is alive. The air is breathable.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.394
+    },
+    {
+      "id": "s15",
+      "who": "N",
+      "text": "And the first true Martian? Nova's baby brother.",
+      "shot": "end",
+      "cap": "And the first true Martian? Nova's baby brother.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.76
+    },
+    {
+      "id": "n90",
+      "who": "N",
+      "text": "Space Colony is free on Pulsebox.",
+      "shot": "cta",
+      "cap": "Space Colony is free on Pulsebox.",
+      "gap": 1.0,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.38
+    },
+    {
+      "id": "n91",
+      "who": "N",
+      "text": "Box dot pulseform dot org. Play it on a computer.",
+      "shot": "cta",
+      "cap": "Box dot pulseform dot org. Play it on a computer.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.36
+    }
+  ]
+}
