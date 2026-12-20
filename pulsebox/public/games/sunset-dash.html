@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14182e">
 <title>Sunset Dash</title>
-<meta name="description" content="A pixel-art endless runner: jump, double jump, slide and stomp through meadows, deserts and snowy peaks, from day into night. Spend coins on outfits, upgrades, head starts and revives, and complete missions.">
+<meta name="description" content="A pixel-art runner with 8 levels: run, jump and hop across meadows, snowy peaks, deserts, a city, the ocean, the underworld, the Moon and Mars. Spend coins on outfits, upgrades, head starts and revives, earn stars and complete missions.">
 <style>
   /* ------------------------------------------------------------------
      Page: the game fills its window (or iframe) and never scrolls/zooms.
@@ -30,7 +30,8 @@
   .btn.gold { background: #e0a100; color: #2a1600; box-shadow: inset calc(-4 * var(--u)) calc(-4 * var(--u)) 0 #9a6b00, inset calc(4 * var(--u)) calc(4 * var(--u)) 0 #ffe27a, 0 0 0 calc(3 * var(--u)) var(--dark); }
   .btn.small { font-size: calc(15 * var(--u)); padding: calc(6 * var(--u)) calc(12 * var(--u)); min-height: 36px; }
   .btn[disabled] { filter: grayscale(.8) brightness(.7); cursor: default; }
-  .btn:focus-visible, .icon-btn:focus-visible, .tab:focus-visible { outline: calc(3 * var(--u)) solid var(--gold); outline-offset: calc(3 * var(--u)); }
+  .btn[hidden], .stats [hidden] { display: none; }
+  .btn:focus-visible, .icon-btn:focus-visible, .tab:focus-visible, .lcard:focus-visible { outline: calc(3 * var(--u)) solid var(--gold); outline-offset: calc(3 * var(--u)); }
   .corner { position: absolute; top: calc(10 * var(--u)); right: calc(10 * var(--u)); display: flex; gap: calc(8 * var(--u)); z-index: 4; }
   .icon-btn { width: calc(44 * var(--u)); height: calc(44 * var(--u)); min-width: 36px; min-height: 36px; border: 0; border-radius: 0; background: rgba(26, 20, 36, .7); color: #fff;
     font: inherit; font-size: calc(18 * var(--u)); cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 0 0 calc(3 * var(--u)) var(--dark), inset 0 0 0 calc(2 * var(--u)) rgba(255,255,255,.5); }
@@ -40,7 +41,7 @@
     background: rgba(18, 14, 28, .55); text-align: center; padding: calc(16 * var(--u)); }
   .screen[hidden] { display: none; }
   #startScreen { justify-content: flex-start; gap: calc(10 * var(--u)); padding-top: 34%; background: linear-gradient(rgba(18,14,28,0) 30%, rgba(18,14,28,.55)); }
-  .panel { background: var(--panel); padding: calc(18 * var(--u)) calc(24 * var(--u)); min-width: calc(380 * var(--u)); max-width: 94%; max-height: 92%; overflow: auto;
+  .panel { background: var(--panel); padding: calc(18 * var(--u)) calc(24 * var(--u)); min-width: calc(380 * var(--u)); max-width: 94%; max-height: 94%; overflow: auto;
     box-shadow: 0 0 0 calc(4 * var(--u)) var(--dark), inset 0 0 0 calc(3 * var(--u)) var(--panel2); }
   .panel h2 { margin: 0 0 calc(8 * var(--u)); font-size: calc(34 * var(--u)); text-transform: uppercase; color: var(--gold); text-shadow: calc(3 * var(--u)) calc(3 * var(--u)) 0 var(--dark); }
   .row { display: flex; gap: calc(14 * var(--u)); justify-content: center; flex-wrap: wrap; align-items: center; }
@@ -70,6 +71,17 @@
   .bar { height: calc(10 * var(--u)); background: #1a1424; margin-top: calc(4 * var(--u)); }
   .bar i { display: block; height: 100%; background: #36d17a; }
   .done-list { font-size: calc(14 * var(--u)); color: #8ef0b2; margin: 0 0 calc(10 * var(--u)); }
+  /* level select */
+  .lgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(10 * var(--u)); }
+  .lcard { border: 0; font: inherit; color: var(--ink); background: var(--panel2); padding: calc(6 * var(--u)); display: flex; flex-direction: column; gap: calc(4 * var(--u));
+    align-items: center; cursor: pointer; font-size: calc(14 * var(--u)); text-transform: uppercase; }
+  .lcard img.thumb { width: 100%; aspect-ratio: 16 / 9; box-shadow: 0 0 0 calc(2 * var(--u)) var(--dark); }
+  .lcard small { opacity: .7; font-size: calc(11 * var(--u)); text-transform: none; }
+  .lcard:hover:not([disabled]) { background: #4a3d70; }
+  .lcard[disabled] { cursor: default; opacity: .75; } .lcard[disabled] img.thumb { filter: grayscale(1) brightness(.45); }
+  .stars { display: inline-flex; gap: calc(3 * var(--u)); min-height: calc(18 * var(--u)); align-items: center; }
+  .stars img { width: calc(18 * var(--u)); height: calc(18 * var(--u)); }
+  .bigstars img { width: calc(46 * var(--u)); height: calc(46 * var(--u)); }
   #rotate { position: fixed; left: 0; right: 0; bottom: max(16px, env(safe-area-inset-bottom)); text-align: center; font-size: 14px; opacity: .75; pointer-events: none; display: none; }
   /* small stages (phones held upright): one row of menu buttons, no help text */
   .compact #startScreen { flex-direction: row; flex-wrap: wrap; align-content: flex-start; padding-top: 30%; gap: 8px; }
@@ -91,11 +103,20 @@
     </div>
 
     <div class="screen" id="startScreen">
-      <div class="row"><button class="btn" id="playBtn">Play</button></div>
+      <div class="row"><button class="btn" id="playBtn">Levels</button><button class="btn alt" id="endlessBtn">Endless</button></div>
       <div class="row"><button class="btn alt small" id="shopBtn">Shop</button><button class="btn alt small" id="missionsBtn">Missions</button><button class="btn alt small" id="headBtn">Head start</button></div>
       <div class="wallet" id="startWallet"></div>
-      <p class="help">Jump: Space, Up, W, click or tap. Hold to jump higher, press again in the air to double jump.<br>
-        Slide / fast-fall: Down, S or swipe down. Land on a bird to stomp it. Pause: P or Esc. Mute: M.</p>
+      <p class="help">Jump: Space, Up, W, click or tap. Hold to jump higher, press again in the air to double jump. Land on crates, cars and platforms.<br>
+        Slide / fast-fall: Down, S or swipe down. Land on a bird to stomp it. Don't fall in the pits. Pause: P or Esc. Mute: M.</p>
+    </div>
+
+    <div class="screen" id="levelsScreen" hidden>
+      <div class="panel" style="min-width:calc(800 * var(--u))">
+        <h2>Levels</h2>
+        <div class="lgrid" id="levelGrid"></div>
+        <p class="help" style="margin-top:calc(10 * var(--u))">Reach the portal to clear a level and open the next map. Stars: clear it, grab 70% of the coins, and take no hits.</p>
+        <div class="row" style="margin-top:calc(10 * var(--u))"><button class="btn alt small" id="levelsBack">Back</button></div>
+      </div>
     </div>
 
     <div class="screen" id="shopScreen" hidden>
@@ -141,16 +162,32 @@
 
     <div class="screen" id="overScreen" hidden>
       <div class="panel">
-        <h2>Game over</h2>
+        <h2 id="overTitle">Game over</h2>
         <span class="badge" id="newBest" hidden>New best!</span>
         <div class="stats">
           <span>Score</span><b id="finalScore">0</b>
           <span>Coins</span><b id="finalCoins">0</b>
-          <span>Distance</span><b id="finalDist">0 m</b>
-          <span>Best</span><b id="finalBest">0</b>
+          <span id="finalDistLabel">Distance</span><b id="finalDist">0 m</b>
+          <span id="finalBestLabel">Best</span><b id="finalBest">0</b>
         </div>
         <div class="done-list" id="finalMissions"></div>
-        <div class="row"><button class="btn" id="againBtn">Play again</button><button class="btn alt small" id="overShop">Shop</button><button class="btn alt small" id="menuBtn">Menu</button></div>
+        <div class="row"><button class="btn" id="againBtn">Play again</button><button class="btn alt small" id="overLevels">Levels</button><button class="btn alt small" id="overShop">Shop</button><button class="btn alt small" id="menuBtn">Menu</button></div>
+      </div>
+    </div>
+
+    <div class="screen" id="clearScreen" hidden>
+      <div class="panel">
+        <h2 id="clearTitle">Level complete!</h2>
+        <div class="stars bigstars" id="clearStars"></div>
+        <div class="stats">
+          <span>Coins</span><b id="clearCoins">0</b>
+          <span>Coins grabbed</span><b id="clearGrab">0</b>
+          <span>No hits</span><b id="clearClean">Yes</b>
+          <span>Bonus</span><b id="clearBonus">0</b>
+        </div>
+        <p class="help" id="clearNext"></p>
+        <div class="done-list" id="clearMissions"></div>
+        <div class="row" style="margin-top:calc(10 * var(--u))"><button class="btn" id="nextBtn">Next level</button><button class="btn alt small" id="retryBtn">Replay</button><button class="btn alt small" id="clearLevels">Levels</button></div>
       </div>
     </div>
   </div>
@@ -161,7 +198,7 @@
 'use strict';
 
 /* =====================================================================
-   SETTINGS: change colours, speed, difficulty and shop prices here.
+   SETTINGS: change colours, speed, difficulty, levels and shop prices here.
    The game logic uses a 960 x 540 world; it is drawn into a 320 x 180
    pixel buffer (1 pixel = 3 world units) and scaled up with hard edges.
    Speeds are in world units per second; times are in seconds.
@@ -171,6 +208,7 @@ const SETTINGS = {
   groundY: 450, playerX: 180, pixelsPerMeter: 40,
 
   speed: { start: 380, max: 920, accel: 7 },
+  levelSpeedStep: 35,        // each level starts this much faster
   physics: {
     gravity: 2500, jump: 700, doubleJump: 640,
     holdGravity: 0.45, holdTime: 0.2, coyoteTime: 0.08,
@@ -178,18 +216,19 @@ const SETTINGS = {
   },
   difficulty: {
     minGap: 0.95, minGapHard: 0.62, randomGap: 0.8, hardAtScore: 3500,
-    birdsFrom: 120, wallsFrom: 350, combosFrom: 900,
+    birdsFrom: 120, wallsFrom: 350, combosFrom: 900,   // endless mode unlocks these by score
   },
   coins: { value: 10, patternChance: 0.75 },
   gems: { value: 5, chancePerLevel: 0.025 },   // "lucky" upgrade: some coins become gems worth 5 coins
-  stompPoints: 25,
+  stompPoints: 25, hopPoints: 5,
   powerUps: { baseDuration: 5, perLevel: 1, minInterval: 14, chance: 0.35, magnetRadius: 240, magnetPull: 900 },
   headStart: { time: 3.2, speedMult: 2.4 },
   revive: { seconds: 4 },
   hitboxInset: 0.2,
-  biomeMeters: 1000,        // each region lasts this long, then the next one starts
-  dayCycleMeters: 2200,     // one full day -> night -> day
+  endlessMapMeters: 800,    // in endless mode the map changes this often (through every map you've unlocked)
+  dayCycleMeters: 2200,     // one full day -> night -> day (on maps with a sky)
   shake: 4,                 // screen shake (pixels) on a crash
+  starCoins: 0.7,           // grab this share of a level's coins for the coin star
 
   // shop
   outfits: [
@@ -211,17 +250,78 @@ const SETTINGS = {
     revive: { name: 'Revive', desc: 'Keep running once after a crash', price: 200, max: 5 },
   },
 
-  // the three regions you run through (colours blend as you cross between them)
-  biomes: [
-    { name: 'Meadow', far: '#8e9fd4', farShade: '#6f80b9', snow: '#e8eef8', hill: '#4f9a55', hillShade: '#3e7f46', tree: 'pine', treeCol: '#2f6b3a', treeShade: '#244f2c',
-      top: '#5cb345', top2: '#468f35', dirt: '#7a4f2a', dirt2: '#64401f', stone: '#9c8f80', rock: ['#5b544d', '#7d756c', '#a39b90'], spike: ['#4a4f5e', '#7f879c', '#b8c0d4'],
-      wall: ['#8b5a3c', '#a8714d', '#6b4029'], wallTop: '#5cb345', bird: 'blue' },
-    { name: 'Desert', far: '#e0a86e', farShade: '#c48a55', snow: '#f0cf9c', hill: '#d6a35f', hillShade: '#bb884b', tree: 'cactus', treeCol: '#4f8a4b', treeShade: '#386b36',
-      top: '#ecc781', top2: '#d6ab62', dirt: '#c48a4a', dirt2: '#a8713a', stone: '#e8c08a', rock: ['#9a5d35', '#c07a45', '#e0a06a'], spike: ['#6b4b35', '#a07454', '#d4a882'],
-      wall: ['#c9884e', '#e0a46a', '#9b6236'], wallTop: '#ecc781', bird: 'hawk' },
-    { name: 'Snowy peaks', far: '#a6b9da', farShade: '#8299c4', snow: '#ffffff', hill: '#e6eef7', hillShade: '#c6d4e6', tree: 'snowpine', treeCol: '#2f5f52', treeShade: '#21463c',
-      top: '#f6f9ff', top2: '#d8e4f2', dirt: '#6f7c8f', dirt2: '#5a6577', stone: '#a9b6c8', rock: ['#5f6b7c', '#8a97aa', '#f6f9ff'], spike: ['#4d6b8a', '#8fb4d9', '#e0f2ff'],
-      wall: ['#7fa8cc', '#a9cbe8', '#5b84a8'], wallTop: '#ffffff', bird: 'gull' },
+  /* The maps. Each one is a level (in this order) and also part of endless mode.
+     far / mid / ground: which background layers to draw. block: what you can hop on.
+     float: floating platforms. gap: what's in the pits. weights: how often each obstacle pattern shows up.
+     sky: null follows the day/night cycle (timeOffset = time of day at the start); otherwise a fixed sky. */
+  maps: [
+    { id: 'meadow', name: 'Meadow', length: 500, gravity: 1, timeOffset: 0, sky: null, clouds: true,
+      far: 'mountains', farCol: '#8e9fd4', farShade: '#6f80b9', snow: '#e8eef8',
+      mid: 'hills', hill: '#4f9a55', hillShade: '#3e7f46', tree: 'pine', treeCol: '#2f6b3a', treeShade: '#244f2c',
+      ground: 'soil', top: '#5cb345', top2: '#468f35', dirt: '#7a4f2a', dirt2: '#64401f', stone: '#9c8f80',
+      rock: ['#5b544d', '#7d756c', '#a39b90'], spike: ['#4a4f5e', '#7f879c', '#b8c0d4'], wall: ['#8b5a3c', '#a8714d', '#6b4029'], wallTop: '#5cb345',
+      block: 'crate', blockCol: ['#5e3a1c', '#9c6b3a', '#c99a5e'], float: 'plank', floatCol: ['#5e3a1c', '#9c6b3a', '#c99a5e'],
+      gap: 'water', liquid: ['#1f5f99', '#3a8fd0', '#bfe6ff'], bird: 'blue', weather: 'fireflies',
+      weights: { gap: 0.6, gapFloat: 0.5, floatRow: 0.7 } },
+    { id: 'peaks', name: 'Snowy peaks', length: 600, gravity: 1, timeOffset: 0.12, sky: null, clouds: true,
+      far: 'mountains', farCol: '#a6b9da', farShade: '#8299c4', snow: '#ffffff',
+      mid: 'hills', hill: '#e6eef7', hillShade: '#c6d4e6', tree: 'snowpine', treeCol: '#2f5f52', treeShade: '#21463c',
+      ground: 'soil', top: '#f6f9ff', top2: '#d8e4f2', dirt: '#6f7c8f', dirt2: '#5a6577', stone: '#a9b6c8',
+      rock: ['#5f6b7c', '#8a97aa', '#f6f9ff'], spike: ['#4d6b8a', '#8fb4d9', '#e0f2ff'], wall: ['#7fa8cc', '#a9cbe8', '#5b84a8'], wallTop: '#ffffff',
+      block: 'ice', blockCol: ['#5b84a8', '#9cc4e8', '#e8f6ff'], float: 'floatrock', floatCol: ['#4f5c6e', '#7d8a9c', '#ffffff'],
+      gap: 'void', liquid: ['#0d1830', '#1c2c4c', '#3b5378'], bird: 'gull', weather: 'snow',
+      weights: { block: 1.3, gap: 1.1 } },
+    { id: 'desert', name: 'Desert', length: 700, gravity: 1, timeOffset: 0.3, sky: null, clouds: true,
+      far: 'mesas', farCol: '#e0a86e', farShade: '#c48a55', snow: null,
+      mid: 'hills', hill: '#d6a35f', hillShade: '#bb884b', tree: 'cactus', treeCol: '#4f8a4b', treeShade: '#386b36',
+      ground: 'soil', top: '#ecc781', top2: '#d6ab62', dirt: '#c48a4a', dirt2: '#a8713a', stone: '#e8c08a',
+      rock: ['#9a5d35', '#c07a45', '#e0a06a'], spike: ['#6b4b35', '#a07454', '#d4a882'], wall: ['#c9884e', '#e0a46a', '#9b6236'], wallTop: '#ecc781',
+      block: 'crate', blockCol: ['#7a4a22', '#b07a45', '#dcae74'], float: 'plank', floatCol: ['#7a4a22', '#b07a45', '#dcae74'],
+      gap: 'void', liquid: ['#3a1f10', '#5a3420', '#7a4a2c'], bird: 'hawk', weather: 'dust', dustCol: '#f0d3a0',
+      weights: { rock: 1.4, spike3: 1.3 } },
+    { id: 'city', name: 'City', length: 800, gravity: 1, timeOffset: 0.55, sky: null, clouds: true,
+      far: 'skyline', farCol: '#6c78a8', farShade: '#5a6594', snow: null,
+      mid: 'buildings', hill: '#3b4266', hillShade: '#2c3150', tree: null, treeCol: '#000000', treeShade: '#000000',
+      ground: 'road', top: '#a3a8b3', top2: '#70757f', dirt: '#3a3d46', dirt2: '#2b2d35', stone: '#e8d44d',
+      rock: ['#253125', '#3d4f3d', '#62786a'], spike: ['#a33f00', '#ff7b00', '#ffe0c2'], wall: ['#8b3a2a', '#b04e3a', '#6b2a1d'], wallTop: '#a3a8b3',
+      block: 'car', blockCol: ['#2b2d35', '#555555', '#999999'], float: 'girder', floatCol: ['#7a2a1d', '#c0392b', '#e67e5a'],
+      gap: 'void', liquid: ['#0e0f14', '#1c1d24', '#f4c430'], bird: 'pigeon', weather: null,
+      weights: { block: 3, blockStep: 2, gap: 0.6, floatRow: 1.4, rock: 0.6 } },
+    { id: 'ocean', name: 'Ocean', length: 900, gravity: 1, timeOffset: 0.36, sky: null, clouds: true,
+      far: 'sea', farCol: '#4f7f6a', farShade: '#2f6fa8', snow: null,
+      mid: 'waves', hill: '#2a78b8', hillShade: '#1f5f99', tree: null, treeCol: '#000000', treeShade: '#000000', waveCol: '#bfe6ff',
+      ground: 'dock', top: '#b5835a', top2: '#8f6440', dirt: '#1f5f99', dirt2: '#3a8fd0', stone: '#5a3d26',
+      rock: ['#4a3a2a', '#6f5a42', '#9b8466'], spike: ['#3b1f4a', '#6b3a87', '#b28ad1'], wall: ['#c0392b', '#f4f4f4', '#8e2a20'], wallTop: '#f4f4f4',
+      block: 'crate', blockCol: ['#4a5a2a', '#6f8a3a', '#a3c06a'], float: 'raft', floatCol: ['#5e3a1c', '#9c6b3a', '#c99a5e'],
+      gap: 'water', liquid: ['#174b7a', '#2f7fbf', '#d8f1ff'], bird: 'gull', weather: null,
+      weights: { gap: 2.6, gapFloat: 3, spike: 0.5, rock: 0.5, wall: 0.6 } },
+    { id: 'underworld', name: 'Underworld', length: 1000, gravity: 1, timeOffset: 0, clouds: false,
+      sky: { top: '#12040a', bottom: '#5a1408' },
+      far: 'cavern', farCol: '#3a1418', farShade: '#2a0d12', snow: null,
+      mid: 'rocks', hill: '#24090d', hillShade: '#170508', tree: null, treeCol: '#000000', treeShade: '#000000',
+      ground: 'basalt', top: '#4a3438', top2: '#3a262a', dirt: '#261518', dirt2: '#1a0d10', stone: '#ff6a00',
+      rock: ['#1f1418', '#3a2a30', '#5c4650'], spike: ['#2a0d12', '#6a2a30', '#c8b8a8'], wall: ['#3a1a2a', '#5a2a40', '#22101a'], wallTop: '#ff6a00',
+      block: 'obsidian', blockCol: ['#140a1a', '#2a1838', '#5a4080'], float: 'floatrock', floatCol: ['#22101a', '#3a2030', '#ff6a00'],
+      gap: 'lava', liquid: ['#a31500', '#ff4a00', '#ffd23f'], bird: 'bat', weather: 'embers',
+      weights: { gap: 2.2, gapFloat: 1.6, spike3: 1.5 } },
+    { id: 'moon', name: 'The Moon', length: 1100, gravity: 0.6, timeOffset: 0, clouds: false,
+      sky: { top: '#02030a', bottom: '#10162e', stars: true, earth: true },
+      far: 'craters', farCol: '#6e7180', farShade: '#4f5260', snow: null,
+      mid: 'dunes', hill: '#8d909c', hillShade: '#6f7280', tree: null, treeCol: '#000000', treeShade: '#000000',
+      ground: 'regolith', top: '#b9bcc6', top2: '#9a9da8', dirt: '#7d808b', dirt2: '#666973', stone: '#55585f',
+      rock: ['#4f5260', '#7d808b', '#b9bcc6'], spike: ['#3a4a6a', '#6f8fc0', '#cfe0ff'], wall: ['#9aa3b5', '#c3cad8', '#6c7486'], wallTop: '#e74c3c',
+      block: 'crate', blockCol: ['#6c7486', '#aab3c4', '#e0e6f0'], float: 'floatrock', floatCol: ['#4f5260', '#7d808b', '#d4d7e0'],
+      gap: 'void', liquid: ['#030409', '#0b0d18', '#2a2d38'], bird: 'ufo', weather: null,
+      weights: { gap: 1.6, gapFloat: 2, floatRow: 1.6 } },
+    { id: 'mars', name: 'Mars', length: 1200, gravity: 0.75, timeOffset: 0, clouds: false,
+      sky: { top: '#b5653f', bottom: '#f2c39a', sun: true },
+      far: 'mesas', farCol: '#a8553a', farShade: '#8a432d', snow: null,
+      mid: 'dunes', hill: '#c46a45', hillShade: '#a9583a', tree: null, treeCol: '#000000', treeShade: '#000000',
+      ground: 'regolith', top: '#d9875a', top2: '#bf6f46', dirt: '#9c4f30', dirt2: '#843f25', stone: '#6a3420',
+      rock: ['#6a2f1c', '#9c4f30', '#d9875a'], spike: ['#5a2416', '#8a3a22', '#d07a52'], wall: ['#8a432d', '#b5653f', '#6a3420'], wallTop: '#f2c39a',
+      block: 'rover', blockCol: ['#6c7486', '#e9eef5', '#ffffff'], float: 'floatrock', floatCol: ['#6a2f1c', '#9c4f30', '#e8a07a'],
+      gap: 'void', liquid: ['#2a0f08', '#4a1c10', '#7a3420'], bird: 'ufo', weather: 'dust', dustCol: '#f2c39a',
+      weights: { block: 1.8, blockStep: 1.4, gap: 1.3, rock: 1.3 } },
   ],
   // sky colours through the day cycle (t from 0 to 1)
   sky: [
@@ -232,14 +332,17 @@ const SETTINGS = {
   ],
   colors: { outline: '#1a1424', coin: '#ffd23f', shield: '#4cc9f0', magnet: '#f72585', multiplier: '#ffb703', text: '#fff8e7', textShadow: '#1a1424' },
 };
+const MAPS = SETTINGS.maps;
 
 /* ---------- helpers ---------- */
 const W = SETTINGS.width, H = SETTINGS.height, GY = SETTINGS.groundY, PX = SETTINGS.pixel;
 const BW = Math.round(W / PX), BH = Math.round(H / PX), GYB = Math.round(GY / PX);   // pixel buffer size and ground row
 const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const px = v => Math.round(v / PX);                     // world -> pixel buffer
+const snap = v => Math.round(v / PX) * PX;              // world value on the pixel grid
 const hexToRgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
 const mixColor = (a, b, t) => { const A = hexToRgb(a), B = hexToRgb(b); return '#' + A.map((v, i) => Math.round(lerp(v, B[i], clamp(t, 0, 1))).toString(16).padStart(2, '0')).join(''); };
 const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -286,13 +389,15 @@ const store = {
   set(k, v) { try { localStorage.setItem('sunsetDash.' + k, JSON.stringify(v)); } catch (e) { /* private browsing: play without saving */ } },
 };
 function loadSave() {
-  const d = { v: 2, best: 0, wallet: 0, muted: false, outfit: 'classic', owned: ['classic'], upgrades: { shield: 0, magnet: 0, multiplier: 0, lucky: 0 },
-    items: { headstart: 0, revive: 0 }, useHeadstart: false, missions: null, missionLevels: {}, stats: { runs: 0, meters: 0, coins: 0, stomps: 0, bestMeters: 0, missions: 0 } };
+  const d = { v: 3, best: 0, wallet: 0, muted: false, outfit: 'classic', owned: ['classic'], upgrades: { shield: 0, magnet: 0, multiplier: 0, lucky: 0 },
+    items: { headstart: 0, revive: 0 }, useHeadstart: false, missions: null, missionLevels: {}, levels: [],
+    stats: { runs: 0, meters: 0, coins: 0, stomps: 0, hops: 0, bestMeters: 0, missions: 0, levels: 0 } };
   let s = store.get('save', null);
   if (!s || typeof s !== 'object') s = { ...d, best: store.get('best', 0), wallet: store.get('coins', 0), muted: store.get('muted', false) }; // the first version kept these separately
   for (const k of Object.keys(d)) if (s[k] === undefined) s[k] = d[k];
   for (const k of ['upgrades', 'items', 'stats']) s[k] = { ...d[k], ...s[k] };
-  s.v = 2;
+  if (!Array.isArray(s.levels)) s.levels = [];
+  s.v = 3;
   return s;
 }
 
@@ -330,7 +435,10 @@ class Sound {
       case 'slide': this.noise(0.18, 0.1, 900); break;
       case 'land': this.noise(0.05, 0.07, 500); break;
       case 'crash': this.noise(0.5, 0.32, 700); this.tone('sawtooth', 220, 40, 0.5, 0.18); break;
+      case 'fall': this.tone('square', 700, 90, 0.6, 0.1); break;
+      case 'splash': this.noise(0.35, 0.22, 1600); break;
       case 'mission': [659, 784, 988, 1319].forEach((f, i) => this.tone('square', f, f, 0.14, 0.09, i * 0.09)); break;
+      case 'portal': [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => this.tone('square', f, f * 1.01, 0.16, 0.09, i * 0.08)); break;
       case 'buy': this.tone('square', 784, 784, 0.06, 0.08); this.tone('square', 1175, 1175, 0.12, 0.08, 0.06); break;
       case 'rocket': this.noise(0.6, 0.12, 400); break;
       case 'click': this.tone('square', 660, 660, 0.04, 0.06); break;
@@ -343,12 +451,15 @@ class Sound {
    Sprites (pixel art, drawn from text)
    ===================================================================== */
 const SPR = {};
-const BIRD_PALS = {
+const FLYER_PALS = {
   blue: { o: '#1b1d2e', B: '#3b6fc4', b: '#efe6d2', W: '#24467f', w: '#6c9be8', y: '#f2a33a', e: '#ffffff', k: '#101010' },
   hawk: { o: '#2a1a12', B: '#8a5a35', b: '#e9d6b4', W: '#5e3b22', w: '#b98552', y: '#f2c14e', e: '#ffffff', k: '#101010' },
   gull: { o: '#3a3f4b', B: '#e9eef4', b: '#ffffff', W: '#6f7a8a', w: '#b9c2cf', y: '#f4b942', e: '#ffffff', k: '#101010' },
+  pigeon: { o: '#26262e', B: '#7d8496', b: '#c9ced8', W: '#4f5566', w: '#a3aabb', y: '#d89a40', e: '#ffffff', k: '#c0392b' },
+  bat: { o: '#0d0610', B: '#3a2340', b: '#3a2340', w: '#5c3a66', e: '#ff3b3b' },
+  ufo: { o: '#1a1424', B: '#9aa3b5', b: '#ffd23f', g: '#7fe0ff', w: '#ffffff', M: '#9aa3b5', D: '#5c6475', y: '#ffd23f', r: '#ff4d6d', n: '#3a3f4b' },
 };
-// three wing positions; the bird faces left (it flies toward you)
+// three wing positions; birds face left (they fly toward you). All flyers are 16 x 12.
 const BIRD_FRAMES = [
   [ // wings up
     '.........oo.....', '........owwo....', '.......owwWo....', '...ooo.owWWo....', '..oBBBoowWWo....', 'yyoBekBoWWWooo..',
@@ -360,12 +471,29 @@ const BIRD_FRAMES = [
     '................', '................', '................', '...ooo..........', '..oBBBo.........', 'yyoBekBooooooo..',
     '..obBBBBBBBBBBoo', '...obbbbowWWBBBo', '....obbbowWWWoo.', '.....oooowWWo...', '........owWo....', '.........oo.....'],
 ];
+const BAT_FRAMES = [
+  ['................', '................', 'oo............oo', 'owo..........owo', 'owwo..o..o..owwo', 'owwwoobbbboowwwo',
+   '.owwobebbebowwo.', '..oowbbbbbbwoo..', '....obbbbbbo....', '.....obbbbo.....', '......oooo......', '................'],
+  ['................', '................', '................', '................', '......o..o......', 'oooooobbbboooooo',
+   'owwwwbebbebwwwwo', '.owwwbbbbbbwwwo.', '..oo.obbbbo.oo..', '.....obbbbo.....', '......oooo......', '................'],
+  ['................', '................', '................', '................', '......o..o......', '.....obbbbo.....',
+   '....obebbebo....', '...owbbbbbbwo...', '..owwobbbbowwo..', '.owwo.obbo.owwo.', 'owwo...oo...owwo', 'oo............oo'],
+];
+const ufoFrame = (a, b, c) => ['................', '.....oooooo.....', '....oggggwgo....', '...ogggggwggo...', '.oooooooooooooo.', 'oMMMMMMMMMMMMMMo',
+  'o' + 'M' + a + 'MM' + b + 'MM' + c + 'MM' + a + 'MM' + b + 'o', '.oDDDDDDDDDDDDo.', '..oooooooooooo..', '................', '................', '................'];
+const UFO_FRAMES = [ufoFrame('y', 'n', 'r'), ufoFrame('n', 'r', 'y'), ufoFrame('r', 'y', 'n')];
+const STAR_ROWS = ['....o....', '...oyo...', 'oooyyyooo', 'oyyyyyyyo', '.oyyyyyo.', '..oyyyo..', '.oyyoyyo.', 'oyyo.oyyo', 'ooo...ooo'];
+
 function buildSprites() {
-  for (const [k, pal] of Object.entries(BIRD_PALS)) SPR['bird_' + k] = BIRD_FRAMES.map(f => sprite(f, pal));
+  for (const k of ['blue', 'hawk', 'gull', 'pigeon']) SPR['fly_' + k] = BIRD_FRAMES.map(f => sprite(f, FLYER_PALS[k]));
+  SPR.fly_bat = BAT_FRAMES.map(f => sprite(f, FLYER_PALS.bat));
+  SPR.fly_ufo = UFO_FRAMES.map(f => sprite(f, FLYER_PALS.ufo));
   SPR.coin = sprite(['..oooo..', '.oYyyyo.', 'oYYyyyyo', 'oYyyyydo', 'oyyyyydo', 'oyyyyddo', '.oyyddo.', '..oooo..'], { o: '#8a5a00', Y: '#fff3a6', y: '#ffd23f', d: '#e09b00' });
   SPR.gem = sprite(['...ooo...', '..oWRro..', '.oWRrrro.', 'oRRrrrrro', 'oRrrrrrdo', '.ordrrdo.', '..orddo..', '...odo...', '....o....'], { o: '#4a0d1e', W: '#ffd6e0', R: '#ff6b8b', r: '#e63958', d: '#a3203d' });
   SPR.cloud = sprite(['.........wwww...........', '......wwwwwwwww.........', '....wwwwwwwwwwwww..www..', '..wwwwwwwwwwwwwwwwwwwww.', '.wwwwwwwwwwwwwwwwwwwwwww', 'ssssssssssssssssssssssss', '.ssssssssssssssssssssss.'], { w: '#ffffff', s: '#dfe6f2' });
   SPR.cloudSmall = sprite(['....wwww....', '..wwwwwwwww.', '.wwwwwwwwwww', 'ssssssssssss', '.ssssssssss.'], { w: '#ffffff', s: '#dfe6f2' });
+  SPR.starOn = sprite(STAR_ROWS, { o: '#1a1424', y: '#ffd23f' });
+  SPR.starOff = sprite(STAR_ROWS, { o: '#1a1424', y: '#4a3f66' });
   SPR.icons = {
     shield: sprite(['.wwwww.', 'wwwwwww', 'wwwwwww', 'wwwwwww', '.wwwww.', '..www..', '...w...'], { w: '#ffffff' }),
     magnet: sprite(['rr...rr', 'ww...ww', 'ww...ww', 'ww...ww', 'www.www', '.wwwww.', '..www..'], { w: '#ffffff', r: '#ffd6e0' }),
@@ -373,12 +501,12 @@ function buildSprites() {
   };
   SPR.headCache = {}; SPR.torsoCache = {};
 }
-function biomeSprites(b) { // spikes and rocks in a region's colours (cached per palette)
-  const key = b.spike.join() + b.rock.join();
+function mapSprites(m) { // spikes and rocks in a map's colours (cached per palette)
+  const key = m.spike.join() + m.rock.join();
   if (!SPR['spk' + key]) {
-    SPR['spk' + key] = sprite(['...oo...', '..owdo..', '..owdo..', '.owmddo.', '.owmddo.', 'owwmmddo', 'owmmmddo', 'owmmmmdo', 'ommmmmdo', 'oooooooo'], { o: SETTINGS.colors.outline, d: b.spike[0], m: b.spike[1], w: b.spike[2] });
+    SPR['spk' + key] = sprite(['...oo...', '..owdo..', '..owdo..', '.owmddo.', '.owmddo.', 'owwmmddo', 'owmmmddo', 'owmmmmdo', 'ommmmmdo', 'oooooooo'], { o: SETTINGS.colors.outline, d: m.spike[0], m: m.spike[1], w: m.spike[2] });
     SPR['rck' + key] = sprite(['....oooooo......', '..oowwwmmmoo....', '.owwwmmmmmmmo...', '.owwmmmmmmmmdoo.', 'owwmmmmmmmmmmddo', 'owmmmmmmdmmmmddo', 'owmmmmmmmdmmmddo',
-      'ommmmmmmmmmmdddo', 'ommmdmmmmmmmdddo', 'ommmmdmmmmmddddo', 'odmmmmmmmmdddddo', '.oddddddddddddo.', '..oooooooooooo..'], { o: SETTINGS.colors.outline, d: b.rock[0], m: b.rock[1], w: b.rock[2] });
+      'ommmmmmmmmmmdddo', 'ommmdmmmmmmmdddo', 'ommmmdmmmmmddddo', 'odmmmmmmmmdddddo', '.oddddddddddddo.', '..oooooooooooo..'], { o: SETTINGS.colors.outline, d: m.rock[0], m: m.rock[1], w: m.rock[2] });
   }
   return { spike: SPR['spk' + key], rock: SPR['rck' + key] };
 }
@@ -392,7 +520,7 @@ function torsoSprite(o) {
 }
 
 /* =====================================================================
-   Particle: dust, sparkles, puffs, crash debris, rocket flames (world units)
+   Particle: dust, sparkles, puffs, crash debris, splashes, embers (world units)
    ===================================================================== */
 class Particle {
   constructor(x, y, vx, vy, life, size, color, opts = {}) {
@@ -413,6 +541,7 @@ class Particle {
 
 /* =====================================================================
    Player: the runner. (x, y) is the middle of the feet, in world units.
+   It stands on the ground, or on anything solid it lands on (crates, cars, rocks, platforms).
    Drawn as pixel parts (head and torso sprites, pixel-line limbs) with a dark outline.
    ===================================================================== */
 class Player {
@@ -420,7 +549,7 @@ class Player {
   reset() {
     this.x = SETTINGS.playerX; this.y = GY; this.vy = 0; this.onGround = true; this.jumps = 0; this.coyote = 0;
     this.holding = false; this.holdTimer = 0; this.sliding = false; this.slideTimer = 0; this.slideHeld = false; this.slideQueued = false;
-    this.dead = false; this.deadSpin = 0; this.runPhase = 0; this.landSquash = 0; this.invuln = 0; this.rocket = 0;
+    this.dead = false; this.fell = false; this.deadSpin = 0; this.runPhase = 0; this.landSquash = 0; this.invuln = 0; this.rocket = 0;
   }
   get width() { return this.sliding ? 57 : 36; }
   get height() { return this.sliding ? 30 : 57; }
@@ -448,11 +577,22 @@ class Player {
   downReleased() { this.slideHeld = false; this.slideQueued = false; }
   startSlide() { if (!this.sliding) { this.game.sound.play('slide'); this.game.dust(this.x + 10, this.y, 8); } this.sliding = true; this.slideTimer = 0; }
   bounce() { this.vy = -SETTINGS.physics.stompBounce; this.onGround = false; this.jumps = 1; this.holding = false; } // a stomp gives your double jump back
+  land(f) {
+    const o = this.game.surfaceObj;
+    this.y = f; this.vy = 0; this.onGround = true; this.jumps = 0; this.landSquash = 1;
+    this.game.dust(this.x, this.y, 10); this.game.sound.play('land');
+    if (o && !o.hopped) { o.hopped = true; this.game.count('hops'); this.game.addScore(SETTINGS.hopPoints); }
+    if (this.slideQueued || this.slideHeld) { this.slideQueued = false; this.startSlide(); }
+  }
 
   update(dt, speed) {
-    const P = SETTINGS.physics;
+    const P = SETTINGS.physics, game = this.game, grav = P.gravity * game.map.gravity;
     if (this.invuln > 0) this.invuln -= dt;
-    if (this.dead) { this.vy += P.gravity * dt; this.y += this.vy * dt; this.x -= speed * 0.15 * dt; this.deadSpin += dt * 9; if (this.y > GY) { this.y = GY; this.vy *= -0.3; } return; }
+    if (this.dead) {
+      this.vy += grav * dt; this.y += this.vy * dt; this.x -= speed * 0.15 * dt;
+      if (!this.fell) { this.deadSpin += dt * 9; if (this.y > GY && !game.overGap(this.x)) { this.y = GY; this.vy *= -0.3; } }
+      return;
+    }
     this.runPhase += dt * (6 + speed / 70);
     this.landSquash = Math.max(0, this.landSquash - dt * 4);
     if (this.rocket > 0) { // head start: fly above everything
@@ -460,24 +600,30 @@ class Player {
       if (this.rocket <= 0) { this.invuln = 1.2; this.jumps = 1; }
       return;
     }
+    if (this.onGround) { // still standing on something? (rafts bob, crates end)
+      const f = game.surfaceAt(this.x, 10, this.y - 8);
+      if (f <= this.y + 4) this.y = f;
+      else { this.onGround = false; this.vy = 0; }
+    }
     if (!this.onGround) {
-      let g = P.gravity;
+      const prevY = this.y;
+      let g = grav;
       if (this.holding && this.vy < 0 && this.holdTimer > 0) { g *= P.holdGravity; this.holdTimer -= dt; }
       this.vy += g * dt; this.y += this.vy * dt;
-      if (this.y >= GY) {
-        this.y = GY; this.vy = 0; this.onGround = true; this.jumps = 0; this.landSquash = 1;
-        this.game.dust(this.x, this.y, 10); this.game.sound.play('land');
-        if (this.slideQueued || this.slideHeld) { this.slideQueued = false; this.startSlide(); }
+      if (this.vy >= 0) { const f = game.surfaceAt(this.x, 10, prevY); if (this.y >= f) this.land(f); }
+      if (!this.onGround) {
+        if (prevY <= GY && this.y > GY) game.splash(this.x);
+        if (this.y > GY + 12) game.fall();
       }
       if (this.coyote > 0) this.coyote -= dt;
     } else this.coyote = P.coyoteTime;
     if (this.sliding) {
       this.slideTimer += dt;
       if (this.slideTimer > P.maxSlide || (!this.slideHeld && this.slideTimer > P.slideTime)) this.sliding = false;
-      if (Math.random() < dt * 30) this.game.particles.push(new Particle(this.x - 20, this.y - 2, rand(-60, 20), rand(-60, -20), 0.35, 4, this.game.biomeColor('dirt')));
+      if (Math.random() < dt * 30) game.particles.push(new Particle(this.x - 20, this.y - 2, rand(-60, 20), rand(-60, -20), 0.35, 4, game.mapColor('dirt')));
     }
   }
-  die() { this.dead = true; this.sliding = false; this.vy = -650; this.rocket = 0; }
+  die(fell = false) { this.dead = true; this.fell = fell; this.sliding = false; this.vy = fell ? Math.max(this.vy, 200) : -650; this.rocket = 0; }
 
   /* Pose the runner into a small canvas (pixel units). Origin: feet at (22, 34). */
   pose(g, o, state) {
@@ -488,7 +634,6 @@ class Player {
     const shoe = (x, y, c) => { g.fillStyle = c; g.fillRect(Math.round(x) - 1, Math.round(y) - 1, 4, 2); g.fillStyle = mixColor(c, '#000000', 0.35); g.fillRect(Math.round(x) - 1, Math.round(y), 4, 1); };
     const backPants = mixColor(o.pants, '#000000', 0.3), backSkin = o.skinShade;
     if (state === 'slide') {
-      // lying back, legs forward, one hand trailing on the ground
       shoe(ox + 9, oy - 1, o.shoe); pxLine(g, ox - 2, oy - 3, ox + 8, oy - 2, 2, o.pants);
       pxLine(g, ox - 7, oy - 6, ox - 1, oy - 3, 4, o.shirt);
       pxLine(g, ox - 6, oy - 5, ox - 11, oy - 1, 1, o.skin);
@@ -502,7 +647,6 @@ class Player {
     else if (state === 'rocket') { legA = -0.4; kA = 0.6; legB = -0.7; kB = 0.6; armA = 1.4; armB = 1.6; }
     else { legA = 0.6; kA = 0.3; legB = -0.6; kB = 0.3; armA = 2.6; armB = -2.6; } // hit
     const hipY = oy - 8 + bob, shY = oy - 12 + bob;
-    // back leg and arm (darker), torso, head, then front leg and arm
     const fb = limb(ox - 1, hipY, legB, 4, legB - kB, 4, backPants, backPants, 2); shoe(fb[0], fb[1], mixColor(o.shoe, '#000000', 0.25));
     limb(ox - 1, shY, armB, 3, armB + 0.9, 3, mixColor(o.shirt, '#000000', 0.25), backSkin, 2);
     g.drawImage(torsoSprite(o), ox - 3, oy - 13 + bob);
@@ -523,10 +667,13 @@ class Player {
   state() { return this.dead ? 'hit' : this.rocket > 0 ? 'rocket' : this.sliding ? 'slide' : !this.onGround ? (this.vy < 0 ? 'jump' : 'fall') : 'run'; }
   draw(g, outfit) {
     const bx = px(this.x), by = px(this.y);
-    if (!this.dead) { const hgt = clamp((GY - this.y) / 250, 0, 1), w = Math.round(7 * (1 - hgt * 0.5)); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(bx - w, GYB, w * 2, 1); g.fillRect(bx - w + 1, GYB + 1, w * 2 - 2, 1); }
+    if (!this.dead) { // shadow on whatever is below
+      const f = this.game.surfaceAt(this.x, 10, this.y);
+      if (f < H) { const sy = px(f), hgt = clamp((f - this.y) / 250, 0, 1), w = Math.round(7 * (1 - hgt * 0.5)); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(bx - w, sy, w * 2, 1); g.fillRect(bx - w + 1, sy + 1, w * 2 - 2, 1); }
+    }
     if (this.invuln > 0 && this.rocket <= 0 && Math.floor(this.invuln * 14) % 2 === 0) return;
     const img = this.render(outfit, this.state());
-    if (this.dead) { g.save(); g.translate(bx, by - 8); g.rotate(-Math.round(this.deadSpin / (Math.PI / 4)) * Math.PI / 4); g.drawImage(img, -22, -26); g.restore(); return; }
+    if (this.dead && !this.fell) { g.save(); g.translate(bx, by - 8); g.rotate(-Math.round(this.deadSpin / (Math.PI / 4)) * Math.PI / 4); g.drawImage(img, -22, -26); g.restore(); return; }
     g.drawImage(img, bx - 22, by - 34 + (this.landSquash > 0.5 ? 1 : 0));
     if (this.rocket > 0) { // jetpack and flame
       g.fillStyle = '#8a93ad'; g.fillRect(bx - 7, by - 15, 3, 7);
@@ -536,17 +683,26 @@ class Player {
 }
 
 /* =====================================================================
-   Obstacle: spikes, rocks, tall walls (double jump) and birds (slide under or stomp).
+   Obstacle: everything on the track.
+   spike (deadly), rock / wall / block (deadly from the side, safe to stand on top),
+   float (a platform you can jump up through and land on), gap (a pit: water, lava or a chasm),
+   bird (slide under or stomp; birds, bats and UFOs depending on the map).
    Sizes are multiples of the pixel size so sprites and hitboxes line up.
    ===================================================================== */
+const BLOCKS = { crate: { w: 14, h: 14, tile: true }, ice: { w: 14, h: 14, tile: true }, obsidian: { w: 14, h: 14, tile: true }, car: { w: 32, h: 13 }, rover: { w: 26, h: 14 } };
+const CAR_COLORS = ['#d64545', '#3f7fd6', '#e0b43a', '#3fae5a', '#8a5ad6', '#e9eef5'];
 class Obstacle {
-  constructor(type, x, tiles, game) {
-    this.type = type; this.x = x; this.t = Math.random() * 10; this.dead = false; this.passed = false; this.stomped = false; this.vy = 0;
+  constructor(type, x, opts, game) {
+    const map = game.map;
+    this.type = type; this.x = x; this.game = game; this.t = Math.random() * 10; this.dead = false; this.passed = false; this.stomped = false; this.vy = 0;
     switch (type) {
-      case 'spike': this.tiles = tiles || 2; this.w = this.tiles * 8 * PX; this.h = 10 * PX; this.y = GY - this.h; break;
-      case 'rock': this.w = 16 * PX; this.h = 13 * PX; this.y = GY - this.h; break;
-      case 'wall': this.w = 15 * PX; this.h = 55 * PX; this.y = GY - this.h; break;               // taller than one held jump
-      case 'bird': this.w = 16 * PX; this.h = 12 * PX; this.baseY = GY - 63; this.y = this.baseY; this.kind = game.biome().bird; break; // body hits a standing runner, clears a sliding one
+      case 'spike': this.tiles = opts.tiles || 2; this.w = this.tiles * 8 * PX; this.h = 10 * PX; this.y = GY - this.h; break;
+      case 'rock': this.w = 16 * PX; this.h = 13 * PX; this.y = GY - this.h; this.solid = true; break;
+      case 'wall': this.w = 15 * PX; this.h = 55 * PX; this.y = GY - this.h; this.solid = true; break;   // taller than one held jump
+      case 'block': { const B = BLOCKS[map.block]; this.style = map.block; this.tiles = B.tile ? (opts.tiles || 1) : 1; this.w = B.w * PX; this.h = B.h * PX * this.tiles; this.y = GY - this.h; this.solid = true; this.paint = pick(CAR_COLORS); break; }
+      case 'float': this.style = map.float; this.w = 32 * PX; this.h = 5 * PX; this.baseY = this.y = opts.y; this.oneWay = true; break;
+      case 'gap': this.w = opts.w; this.h = H - GY; this.y = GY; break;
+      case 'bird': this.w = 16 * PX; this.h = 12 * PX; this.baseY = GY - 63; this.y = this.baseY; this.kind = map.bird; break; // body hits a standing runner, clears a sliding one
     }
   }
   get hitbox() {
@@ -559,31 +715,128 @@ class Obstacle {
     if (this.type === 'bird') {
       if (this.stomped) { this.vy += 2000 * dt; this.y += this.vy * dt; if (this.y > H) this.dead = true; }
       else this.y = this.baseY + Math.sin(this.t * 4) * 6;
+    } else if (this.type === 'float') {
+      this.y = this.baseY + (this.style === 'raft' ? Math.sin(this.t * 3) * 4 : Math.sin(this.t * 2) * 3);
+    } else if (this.type === 'gap' && this.game.map.gap === 'lava' && Math.random() < dt * 8) {
+      this.game.particles.push(new Particle(this.x + Math.random() * this.w, GY + 6, rand(-20, 20), rand(-260, -120), rand(0.4, 0.8), rand(3, 6), pick(['#ffd23f', '#ff8a1a', '#ff4a00']), { gravity: 400 }));
     }
     if (this.x + this.w < -60) this.dead = true;
   }
-  draw(g, b) {
-    const x = px(this.x), y = px(this.y);
-    if (this.type === 'spike') { const s = biomeSprites(b).spike; for (let i = 0; i < this.tiles; i++) g.drawImage(s, x + i * 8, GYB - 10); }
-    else if (this.type === 'rock') g.drawImage(biomeSprites(b).rock, x, GYB - 13);
-    else if (this.type === 'wall') {
-      const [mid, light, dark] = b.wall, w = 15, h = 55;
-      g.fillStyle = SETTINGS.colors.outline; g.fillRect(x - 1, y - 1, w + 2, h + 1);
-      g.fillStyle = mid; g.fillRect(x, y, w, h);
-      for (let r = 0; r < h / 5; r++) {             // brick rows with mortar lines and a lit top edge
-        g.fillStyle = dark; g.fillRect(x, y + r * 5 + 4, w, 1);
-        const off = r % 2 ? 4 : 0;
-        for (let c = -1; c < 3; c++) {
-          const bx = x + off + c * 8;
-          if (bx + 7 >= x && bx + 7 < x + w) { g.fillStyle = dark; g.fillRect(bx + 7, y + r * 5, 1, 4); }
-          const lx = Math.max(bx, x), lw = Math.min(bx + 7, x + w) - lx; if (lw > 0) { g.fillStyle = light; g.fillRect(lx, y + r * 5, lw, 1); }
+  draw(g, m, time) {
+    const x = px(this.x), y = px(this.y), O = SETTINGS.colors.outline;
+    switch (this.type) {
+      case 'spike': { const s = mapSprites(m).spike; for (let i = 0; i < this.tiles; i++) g.drawImage(s, x + i * 8, GYB - 10); break; }
+      case 'rock': g.drawImage(mapSprites(m).rock, x, GYB - 13); break;
+      case 'wall': {
+        const [mid, light, dark] = m.wall, w = 15, h = 55;
+        g.fillStyle = O; g.fillRect(x - 1, y - 1, w + 2, h + 1);
+        g.fillStyle = mid; g.fillRect(x, y, w, h);
+        for (let r = 0; r < h / 5; r++) {             // brick rows with mortar lines and a lit top edge
+          g.fillStyle = dark; g.fillRect(x, y + r * 5 + 4, w, 1);
+          const off = r % 2 ? 4 : 0;
+          for (let c = -1; c < 3; c++) {
+            const bx = x + off + c * 8;
+            if (bx + 7 >= x && bx + 7 < x + w) { g.fillStyle = dark; g.fillRect(bx + 7, y + r * 5, 1, 4); }
+            const lx = Math.max(bx, x), lw = Math.min(bx + 7, x + w) - lx; if (lw > 0) { g.fillStyle = light; g.fillRect(lx, y + r * 5, lw, 1); }
+          }
         }
+        g.fillStyle = O; g.fillRect(x - 2, y - 3, w + 4, 4); g.fillStyle = m.wallTop; g.fillRect(x - 1, y - 2, w + 2, 2);
+        break;
       }
-      g.fillStyle = SETTINGS.colors.outline; g.fillRect(x - 2, y - 3, w + 4, 4); g.fillStyle = b.wallTop; g.fillRect(x - 1, y - 2, w + 2, 2);
-    } else if (this.type === 'bird') {
-      const step = Math.floor(this.t * 12) % 4, f = SPR['bird_' + this.kind][step === 3 ? 1 : step];   // up, level, down, level
-      if (this.stomped) { g.save(); g.translate(x + 8, y + 6); g.scale(1, -1); g.drawImage(f, -8, -6); g.restore(); }
-      else { g.drawImage(f, x, y); g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(x + 5, GYB + 1, 7, 1); }
+      case 'block': this.drawBlock(g, m, x, y, time); break;
+      case 'float': this.drawFloat(g, m, x, y); break;
+      case 'gap': this.drawGap(g, m, x, time); break;
+      case 'bird': {
+        const frames = SPR['fly_' + this.kind], step = Math.floor(this.t * (this.kind === 'ufo' ? 6 : 12)) % 4, f = frames[step === 3 ? 1 : step];   // up, level, down, level
+        if (this.stomped) { g.save(); g.translate(x + 8, y + 6); g.scale(1, -1); g.drawImage(f, -8, -6); g.restore(); }
+        else {
+          g.drawImage(f, x, y); g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(x + 5, GYB + 1, 7, 1);
+          if (this.kind === 'ufo' && Math.floor(this.t * 4) % 2) { g.globalAlpha = 0.25; g.fillStyle = '#7fe0ff'; g.fillRect(x + 5, y + 9, 6, 3); g.globalAlpha = 1; }
+        }
+        break;
+      }
+    }
+  }
+  drawBlock(g, m, x, y, time) {
+    const O = SETTINGS.colors.outline, [d, mid, l] = m.blockCol;
+    if (this.style === 'car') { // a little car facing you
+      const p = this.paint, dk = mixColor(p, '#000000', 0.35), lt = mixColor(p, '#ffffff', 0.35);
+      g.fillStyle = O; g.fillRect(x - 1, y + 4, 34, 8); g.fillRect(x + 7, y - 1, 18, 6);
+      g.fillStyle = p; g.fillRect(x + 8, y, 16, 5); g.fillRect(x, y + 5, 32, 6);
+      g.fillStyle = '#9fd3ff'; g.fillRect(x + 9, y + 1, 6, 3); g.fillRect(x + 17, y + 1, 6, 3);
+      g.fillStyle = '#ffffff'; g.fillRect(x + 9, y + 1, 2, 1); g.fillRect(x + 17, y + 1, 2, 1);
+      g.fillStyle = lt; g.fillRect(x, y + 5, 32, 1); g.fillStyle = dk; g.fillRect(x, y + 10, 32, 1); g.fillRect(x + 16, y + 5, 1, 5);
+      g.fillStyle = '#fff6b0'; g.fillRect(x, y + 6, 2, 2); g.fillStyle = '#ff3b3b'; g.fillRect(x + 30, y + 6, 2, 2);
+      for (const wx of [x + 7, x + 24]) { pxDisc(g, wx, y + 11, 2, O); g.fillStyle = '#9aa3b5'; g.fillRect(wx, y + 11, 1, 1); }
+      return;
+    }
+    if (this.style === 'rover') { // a Mars rover
+      g.fillStyle = '#5c6475'; g.fillRect(x + 20, y - 4, 1, 4); g.fillStyle = '#3a3f4b'; g.fillRect(x + 19, y - 6, 3, 2);
+      g.fillStyle = O; g.fillRect(x + 1, y - 1, 24, 4); g.fillRect(x - 1, y + 3, 28, 8);
+      g.fillStyle = '#2b4a8a'; g.fillRect(x + 2, y, 22, 2); g.fillStyle = '#6f8fd0'; for (let i = 0; i < 22; i += 4) g.fillRect(x + 2 + i, y, 1, 2);
+      g.fillStyle = l; g.fillRect(x, y + 4, 26, 5); g.fillStyle = mid; g.fillRect(x, y + 8, 26, 2); g.fillStyle = '#ffd23f'; g.fillRect(x + 2, y + 5, 2, 1);
+      for (const wx of [x + 4, x + 13, x + 22]) { pxDisc(g, wx, y + 11, 2, O); g.fillStyle = '#6c7486'; g.fillRect(wx, y + 11, 1, 1); }
+      return;
+    }
+    for (let i = 0; i < this.tiles; i++) { // crates, ice blocks and obsidian, stacked
+      const ty = y + i * 14;
+      g.fillStyle = O; g.fillRect(x - 1, ty - 1, 16, 16);
+      g.fillStyle = mid; g.fillRect(x, ty, 14, 14);
+      if (this.style === 'crate') {
+        g.fillStyle = d; g.fillRect(x + 1, ty + 1, 12, 1); g.fillRect(x + 1, ty + 12, 12, 1); g.fillRect(x + 1, ty + 1, 1, 12); g.fillRect(x + 12, ty + 1, 1, 12);
+        for (let k = 0; k < 10; k++) { g.fillRect(x + 2 + k, ty + 2 + k, 1, 1); g.fillRect(x + 11 - k, ty + 2 + k, 1, 1); }
+        g.fillStyle = l; g.fillRect(x, ty, 14, 1); g.fillRect(x, ty, 1, 14);
+      } else if (this.style === 'ice') {
+        g.fillStyle = d; g.fillRect(x + 13, ty, 1, 14); g.fillRect(x, ty + 13, 14, 1);
+        g.fillStyle = l; g.fillRect(x, ty, 14, 1); g.fillRect(x, ty, 1, 13);
+        for (let k = 0; k < 5; k++) { g.fillRect(x + 3 + k, ty + 8 - k, 1, 1); g.fillRect(x + 7 + k, ty + 11 - k, 1, 1); }
+      } else { // obsidian with glowing cracks
+        g.fillStyle = d; g.fillRect(x, ty + 8, 14, 6); g.fillStyle = l; g.fillRect(x, ty, 14, 1); for (let k = 0; k < 6; k++) g.fillRect(x + 1 + k, ty + 1 + k, 1, 1);
+        g.fillStyle = Math.sin(time * 5 + x) > 0 ? '#ffb000' : '#ff6a00';
+        g.fillRect(x + 8, ty + 3, 1, 2); g.fillRect(x + 9, ty + 5, 1, 2); g.fillRect(x + 8, ty + 7, 1, 1); g.fillRect(x + 4, ty + 10, 3, 1);
+      }
+    }
+  }
+  drawFloat(g, m, x, y) {
+    const O = SETTINGS.colors.outline, [d, mid, l] = m.floatCol;
+    if (this.style === 'floatrock') { // a floating chunk of rock with a lit top
+      g.fillStyle = O; g.fillRect(x - 1, y - 1, 34, 5); g.fillRect(x + 1, y + 3, 30, 4); g.fillRect(x + 4, y + 6, 24, 3); g.fillRect(x + 9, y + 8, 14, 3);
+      g.fillStyle = l; g.fillRect(x, y, 32, 2);
+      g.fillStyle = mid; g.fillRect(x, y + 2, 32, 1); g.fillRect(x + 2, y + 3, 28, 3);
+      g.fillStyle = d; g.fillRect(x + 5, y + 6, 22, 2); g.fillRect(x + 10, y + 8, 12, 2);
+      return;
+    }
+    g.fillStyle = O; g.fillRect(x - 1, y - 1, 34, 7);
+    if (this.style === 'raft') {
+      for (let k = 0; k < 8; k++) { g.fillStyle = k % 2 ? mid : l; g.fillRect(x + k * 4, y, 4, 5); g.fillStyle = d; g.fillRect(x + k * 4, y + 4, 4, 1); }
+      g.fillStyle = '#e8d49a'; g.fillRect(x + 6, y, 1, 5); g.fillRect(x + 25, y, 1, 5);
+    } else if (this.style === 'girder') {
+      g.fillStyle = mid; g.fillRect(x, y, 32, 5); g.fillStyle = l; g.fillRect(x, y, 32, 1); g.fillStyle = d; g.fillRect(x, y + 4, 32, 1);
+      for (let k = 0; k < 8; k++) { g.fillStyle = d; g.fillRect(x + k * 4 + (k % 2 ? 1 : 2), y + 2, 1, 1); g.fillStyle = l; g.fillRect(x + k * 4 + 1, y + 1, 1, 1); }
+    } else { // wooden plank
+      g.fillStyle = mid; g.fillRect(x, y, 32, 5); g.fillStyle = l; g.fillRect(x, y, 32, 1); g.fillStyle = d; g.fillRect(x, y + 4, 32, 1);
+      for (let k = 1; k < 4; k++) g.fillRect(x + k * 8, y + 1, 1, 3);
+      g.fillStyle = '#c0c6d0'; g.fillRect(x + 2, y + 2, 1, 1); g.fillRect(x + 29, y + 2, 1, 1);
+    }
+  }
+  drawGap(g, m, x, time) {
+    const w = px(this.w), [d, mid, l] = m.liquid, top = GYB;
+    g.fillStyle = mixColor(m.dirt2, '#000000', 0.3); g.fillRect(x, top, w, BH - top); // the pit walls
+    if (m.gap === 'water') {
+      g.fillStyle = mid; g.fillRect(x, top + 4, w, BH - top); g.fillStyle = d; g.fillRect(x, top + 9, w, BH - top);
+      g.fillStyle = l; for (let i = 0; i < w; i++) if ((i + Math.floor(time * 8)) % 7 < 2) g.fillRect(x + i, top + 4, 1, 1);
+      g.globalAlpha = 0.5; for (let i = 0; i < w; i++) if ((i * 3 + Math.floor(time * 5)) % 11 === 0) g.fillRect(x + i, top + 6 + (i % 3), 2, 1); g.globalAlpha = 1;
+    } else if (m.gap === 'lava') {
+      g.fillStyle = '#ff6a00'; for (let i = 0; i < w; i++) if (Math.sin(i * 1.3 + time * 7) > 0.6) { g.globalAlpha = 0.35; g.fillRect(x + i, top - 2 - (i % 3), 1, 2); } g.globalAlpha = 1;
+      g.fillStyle = mid; g.fillRect(x, top + 3, w, BH - top); g.fillStyle = d; g.fillRect(x, top + 8, w, BH - top);
+      for (let i = 0; i < w; i++) { const f = Math.sin(i * 0.7 + time * 4); g.fillStyle = f > 0.3 ? l : mid; g.fillRect(x + i, top + 3, 1, f > 0.6 ? 2 : 1); }
+    } else { // a deep chasm
+      for (let r = 0; r < 4; r++) { g.fillStyle = mixColor(l, d, r / 3); g.fillRect(x + 1, top + r * 3, Math.max(0, w - 2), 3); }
+      g.fillStyle = d; g.fillRect(x + 1, top + 12, Math.max(0, w - 2), BH - top);
+    }
+    g.fillStyle = mixColor(m.dirt2, '#000000', 0.45); g.fillRect(x, top, 1, BH - top); g.fillRect(x + w - 1, top, 1, BH - top);
+    if (this.bridged) { // a shield turned this pit into a bridge of light
+      g.fillStyle = Math.sin(time * 12) > 0 ? '#4cc9f0' : '#bff1ff'; g.fillRect(x, top, w, 2); g.globalAlpha = 0.35; g.fillRect(x, top + 2, w, 2); g.globalAlpha = 1;
     }
   }
 }
@@ -631,18 +884,20 @@ class PowerUp {
 }
 
 /* =====================================================================
-   Background: dithered pixel sky (day -> night), sun, moon, stars, clouds,
-   3 parallax layers (far shaded mountains, mid hills with trees, ground),
-   and weather (snowfall in the mountains, fireflies on meadow nights)
+   Background: pixel sky (day -> night, or a fixed sky for the underworld and space),
+   sun, moon, Earth, stars, clouds, then 3 parallax layers that depend on the map:
+   far (mountains, mesas, craters, city skyline, sea horizon, cavern),
+   mid (hills with trees, buildings, waves, rock spires, dunes) and the ground,
+   plus weather (snow, desert dust, embers, fireflies).
    ===================================================================== */
 class Background {
   constructor(game) {
     this.game = game; this.far = 0; this.mid = 0; this.ground = 0; this.time = 0;
-    this.stars = Array.from({ length: 60 }, () => ({ x: Math.floor(Math.random() * BW), y: Math.floor(Math.random() * 90), tw: Math.random() * 6 }));
+    this.stars = Array.from({ length: 70 }, () => ({ x: Math.floor(Math.random() * BW), y: Math.floor(Math.random() * 100), tw: Math.random() * 6 }));
     this.clouds = Array.from({ length: 6 }, (_, i) => ({ x: i * 60 + Math.random() * 30, y: 12 + Math.random() * 45, big: Math.random() < 0.5, s: 0.4 + Math.random() * 0.6 }));
     this.flakes = Array.from({ length: 70 }, () => ({ x: Math.random() * BW, y: Math.random() * BH, v: 10 + Math.random() * 18, w: Math.random() * 6 }));
     this.flies = Array.from({ length: 14 }, () => ({ x: Math.random() * BW, y: 95 + Math.random() * 50, p: Math.random() * 6 }));
-    [this.skyCanvas, this.skyG] = makeCanvas(BW, BH); this.skyKey = -1;
+    [this.skyCanvas, this.skyG] = makeCanvas(BW, BH); this.skyKey = '';
   }
   update(dt, speed) {
     this.time += dt;
@@ -651,81 +906,204 @@ class Background {
     for (const f of this.flakes) { f.y += f.v * dt; f.x -= (speed / PX * 0.3 + 6) * dt; if (f.y > BH) { f.y = -2; f.x = Math.random() * BW; } if (f.x < 0) f.x += BW; }
     for (const f of this.flies) { f.x -= speed / PX * 0.35 * dt; f.y += Math.sin(this.time * 2 + f.p) * 0.1; if (f.x < 0) f.x += BW; }
   }
-  cycle(m) { return (m / SETTINGS.dayCycleMeters) % 1; }
   nightAmount(t) { return t < 0.45 ? 0 : t < 0.62 ? (t - 0.45) / 0.17 : t < 0.88 ? 1 : t < 0.97 ? 1 - (t - 0.88) / 0.09 : 0; }
-  skyColors(t) { const S = SETTINGS.sky; let i = 0; while (i < S.length - 2 && t > S[i + 1].t) i++; const a = S[i], b = S[i + 1], k = clamp((t - a.t) / (b.t - a.t), 0, 1); return [mixColor(a.top, b.top, k), mixColor(a.bottom, b.bottom, k)]; }
+  skyColors(map, t) {
+    if (map.sky) return [map.sky.top, map.sky.bottom];
+    const S = SETTINGS.sky; let i = 0; while (i < S.length - 2 && t > S[i + 1].t) i++; const a = S[i], b = S[i + 1], k = clamp((t - a.t) / (b.t - a.t), 0, 1); return [mixColor(a.top, b.top, k), mixColor(a.bottom, b.bottom, k)];
+  }
   // the sky in 6-pixel colour bands with a checkerboard dither between them (a retro look); redrawn only when it changes
-  drawSky(t) {
-    const key = Math.round(t * 400); if (key === this.skyKey) return; this.skyKey = key;
-    const [top, bot] = this.skyColors(t), g = this.skyG, band = 6;
+  drawSky(map, t) {
+    const key = map.id + (map.sky ? '' : Math.round(t * 400)); if (key === this.skyKey) return; this.skyKey = key;
+    const [top, bot] = this.skyColors(map, t), g = this.skyG, band = 6;
     const colorAt = y => mixColor(top, bot, Math.min(1, (Math.floor(y / band) * band + band / 2) / GYB));
     for (let y = 0; y < BH; y++) {
       g.fillStyle = colorAt(y); g.fillRect(0, y, BW, 1);
       if (y % band === 0 && y > 0) { g.fillStyle = colorAt(y - 1); for (let x = (y / band) % 2; x < BW; x += 2) g.fillRect(x, y, 1, 1); }
     }
   }
-  draw(g, meters) {
-    const game = this.game, t = this.cycle(meters), night = this.nightAmount(t), B = k => game.biomeColor(k);
-    this.drawSky(t); g.drawImage(this.skyCanvas, 0, 0);
-    if (night > 0) for (const s of this.stars) { if (Math.sin(this.time * 2 + s.tw) > 1 - night * 1.6) { g.fillStyle = '#ffffff'; g.fillRect(s.x, s.y, 1, 1); } }
-    // sun (with banded glow) and crescent moon
-    if (t < 0.6) { const p = clamp(t / 0.55, 0, 1), sx = lerp(BW * 0.85, BW * 0.1, p), sy = 88 - Math.sin(p * Math.PI) * 64, col = mixColor('#fff3b0', '#ff8c42', clamp((t - 0.3) / 0.2, 0, 1));
-      g.globalAlpha = 0.25; pxDisc(g, sx, sy, 17, col); g.globalAlpha = 0.45; pxDisc(g, sx, sy, 14, col); g.globalAlpha = 1; pxDisc(g, sx, sy, 11, col); pxDisc(g, sx - 3, sy - 3, 4, mixColor(col, '#ffffff', 0.5)); }
-    if (night > 0) { const p = clamp((t - 0.55) / 0.4, 0, 1), mx = lerp(BW * 0.9, BW * 0.15, p), my = 78 - Math.sin(p * Math.PI) * 56; g.globalAlpha = night; pxDisc(g, mx, my, 8, '#f1f5ff'); pxDisc(g, mx + 4, my - 2, 7, this.skyColors(t)[0]); g.fillStyle = '#cfd6ea'; g.fillRect(Math.round(mx) - 4, Math.round(my) + 2, 2, 2); g.globalAlpha = 1; }
-    // clouds
-    g.globalAlpha = night > 0.5 ? 0.35 : 0.95;
-    for (const c of this.clouds) g.drawImage(c.big ? SPR.cloud : SPR.cloudSmall, Math.round(c.x), Math.round(c.y));
-    g.globalAlpha = 1;
-    const nightMix = (c, k = 0.65) => mixColor(c, '#141a3a', night * k);
-    // layer 1: far mountains, column by column; left faces lit, right faces shaded, snow on the peaks
-    const farBase = GYB - 10, farCol = nightMix(B('far')), farShade = nightMix(B('farShade')), snow = nightMix(B('snow'), 0.5);
-    const mh = x => 58 + Math.sin(x / 400 * Math.PI * 2) * 22 + Math.sin(x / 400 * Math.PI * 4 + 1.3) * 12 + Math.abs(Math.sin(x / 400 * Math.PI * 10 + 0.4)) * 7;
-    for (let x = 0; x < BW; x++) {
-      const wx = x + this.far, h = mh(wx), top = Math.round(farBase - h);
-      const lit = mh(wx + 1) > h; g.fillStyle = lit ? farCol : farShade; g.fillRect(x, top, 1, GYB - top);
-      if (h > 66) { g.fillStyle = snow; g.fillRect(x, top, 1, Math.min(5, Math.round(h - 66) + 1)); }
+  draw(g) {
+    const game = this.game, map = game.map, t = game.dayT(), fixed = map.sky;
+    const night = fixed ? 0 : this.nightAmount(t);
+    this.drawSky(map, t); g.drawImage(this.skyCanvas, 0, 0);
+    const [skyTop, skyBot] = this.skyColors(map, t);
+    const starAmt = fixed ? (fixed.stars ? 1 : 0) : night;
+    if (starAmt > 0) for (const s of this.stars) { if (Math.sin(this.time * 2 + s.tw) > 1 - starAmt * 1.6) { g.fillStyle = '#ffffff'; g.fillRect(s.x, s.y, 1, 1); } }
+    if (!fixed) { // sun (with banded glow) and crescent moon
+      if (t < 0.6) { const p = clamp(t / 0.55, 0, 1), sx = lerp(BW * 0.85, BW * 0.1, p), sy = 88 - Math.sin(p * Math.PI) * 64, col = mixColor('#fff3b0', '#ff8c42', clamp((t - 0.3) / 0.2, 0, 1));
+        g.globalAlpha = 0.25; pxDisc(g, sx, sy, 17, col); g.globalAlpha = 0.45; pxDisc(g, sx, sy, 14, col); g.globalAlpha = 1; pxDisc(g, sx, sy, 11, col); pxDisc(g, sx - 3, sy - 3, 4, mixColor(col, '#ffffff', 0.5)); }
+      if (night > 0) { const p = clamp((t - 0.55) / 0.4, 0, 1), mx = lerp(BW * 0.9, BW * 0.15, p), my = 78 - Math.sin(p * Math.PI) * 56; g.globalAlpha = night; pxDisc(g, mx, my, 8, '#f1f5ff'); pxDisc(g, mx + 4, my - 2, 7, skyTop); g.fillStyle = '#cfd6ea'; g.fillRect(Math.round(mx) - 4, Math.round(my) + 2, 2, 2); g.globalAlpha = 1; }
+    } else {
+      if (fixed.earth) { // Earth hanging in the black sky
+        pxDisc(g, 262, 34, 11, '#0d1a3a'); pxDisc(g, 262, 34, 10, '#2f6fd6');
+        g.fillStyle = '#3fae5a'; g.fillRect(256, 28, 5, 3); g.fillRect(258, 31, 3, 4); g.fillRect(265, 36, 4, 3); g.fillRect(264, 39, 2, 2);
+        g.fillStyle = '#ffffff'; g.fillRect(260, 26, 6, 1); g.fillRect(266, 31, 4, 1); g.fillRect(255, 38, 5, 1);
+        g.globalAlpha = 0.45; pxDisc(g, 266, 37, 8, '#02030a'); g.globalAlpha = 1;
+      }
+      if (fixed.sun) { g.globalAlpha = 0.35; pxDisc(g, 70, 32, 9, '#fff1d6'); g.globalAlpha = 1; pxDisc(g, 70, 32, 4, '#fffaf0'); }
     }
-    // haze: the mountains fade into the sky colour toward their base (stepped bands, for depth)
-    g.fillStyle = mixColor(this.skyColors(t)[1], '#141a3a', night * 0.3);
-    [0.12, 0.22, 0.34, 0.48].forEach((al, i) => { g.globalAlpha = al; g.fillRect(0, farBase - 40 + i * 8, BW, i === 3 ? GYB - farBase + 16 : 8); });
+    if (map.clouds) {
+      g.globalAlpha = night > 0.5 ? 0.35 : 0.95;
+      for (const c of this.clouds) g.drawImage(c.big ? SPR.cloud : SPR.cloudSmall, Math.round(c.x), Math.round(c.y));
+      g.globalAlpha = 1;
+    }
+    const nm = (c, k = 0.65) => night > 0 ? mixColor(c, '#141a3a', night * k) : c;
+    this.drawFar(g, map, nm, night);
+    // haze: the far layer fades into the sky colour toward its base (stepped bands, for depth)
+    g.fillStyle = mixColor(skyBot, '#141a3a', night * 0.3);
+    [0.12, 0.22, 0.34, 0.48].forEach((al, i) => { g.globalAlpha = al; g.fillRect(0, GYB - 50 + i * 8, BW, i === 3 ? 26 : 8); });
     g.globalAlpha = 1;
-    // layer 2: hills with trees (pines, cactus or snowy pines)
-    const hillCol = nightMix(B('hill')), hillShade = nightMix(B('hillShade'));
-    const hh = x => 26 + Math.sin(x / 300 * Math.PI * 2 + 0.8) * 9 + Math.sin(x / 300 * Math.PI * 6 + 2.1) * 4;
-    for (let x = 0; x < BW; x++) { const wx = x + this.mid, top = Math.round(GYB - hh(wx)); g.fillStyle = hillCol; g.fillRect(x, top, 1, GYB - top); if ((Math.floor(wx) + top) % 7 === 0) { g.fillStyle = hillShade; g.fillRect(x, top + 2 + (Math.floor(wx) % 5), 1, 1); } }
-    const treeType = game.biome().tree, treeCol = nightMix(B('treeCol')), treeShade = nightMix(B('treeShade')), trunk = nightMix('#5a3b22');
-    for (let i = Math.floor(this.mid / 23) - 1; i < Math.floor((this.mid + BW) / 23) + 2; i++) {
-      if (hash(i) < 0.35) continue;
-      const wx = i * 23 + Math.floor(hash(i * 7) * 14), x = Math.round(wx - this.mid), base = Math.round(GYB - hh(wx)) + 2, size = 8 + Math.floor(hash(i * 3) * 8);
-      if (treeType === 'cactus') {
-        g.fillStyle = treeCol; g.fillRect(x - 1, base - size, 3, size); g.fillRect(x - 4, base - size + 4, 2, 4); g.fillRect(x - 4, base - size + 7, 4, 1); g.fillRect(x + 3, base - size + 2, 2, 4); g.fillRect(x + 1, base - size + 5, 4, 1);
-        g.fillStyle = treeShade; g.fillRect(x + 1, base - size, 1, size);
-      } else {
-        g.fillStyle = trunk; g.fillRect(x, base - 2, 1, 3);
-        for (let r = 0; r < size; r++) {
-          const w = Math.floor((r % 4 + Math.floor(r / 4) * 2) / 2) + 1;
-          g.fillStyle = r % 4 === 0 && treeType === 'snowpine' ? nightMix('#ffffff', 0.5) : treeCol; g.fillRect(x - w + 1, base - size + r - 1, w * 2 - 1, 1);
-          g.fillStyle = treeShade; g.fillRect(x + 1, base - size + r - 1, w - 1, 1);
-        }
+    this.drawMid(g, map, nm, night);
+    this.drawGround(g, map, nm);
+    // weather
+    if (map.weather === 'snow') { g.fillStyle = '#ffffff'; g.globalAlpha = 0.9; for (const f of this.flakes) g.fillRect(Math.round(f.x), Math.round(f.y), 1, 1); g.globalAlpha = 1; }
+    else if (map.weather === 'embers') { for (const f of this.flakes) { g.fillStyle = Math.sin(this.time * 6 + f.w) > 0 ? '#ffb000' : '#ff4a00'; g.fillRect(Math.round(f.x), Math.round(BH - f.y), 1, 1); } }
+    else if (map.weather === 'dust') { g.fillStyle = map.dustCol; g.globalAlpha = 0.55; for (const f of this.flakes) g.fillRect(Math.round((f.x * 1.7) % BW), Math.round(60 + f.y * 0.6), 2, 1); g.globalAlpha = 1; }
+    else if (map.weather === 'fireflies' && night > 0.6) for (const f of this.flies) { if (Math.sin(this.time * 3 + f.p) > 0.3) { g.fillStyle = '#e8ff7a'; g.fillRect(Math.round(f.x), Math.round(f.y), 1, 1); } }
+    return night;
+  }
+  drawFar(g, map, nm, night) {
+    const farBase = GYB - 10, col = nm(map.farCol), shade = nm(map.farShade), off = this.far;
+    const mh = x => 58 + Math.sin(x / 400 * Math.PI * 2) * 22 + Math.sin(x / 400 * Math.PI * 4 + 1.3) * 12 + Math.abs(Math.sin(x / 400 * Math.PI * 10 + 0.4)) * 7;
+    const fh = x => map.far === 'craters' ? mh(x) * 0.7 + hash(Math.floor(x / 5)) * 3 : map.far === 'mesas' ? Math.min(mh(x) * 1.25 - 10, 58) : map.far === 'cavern' ? mh(x) * 1.15 : mh(x);
+    if (map.far === 'mountains' || map.far === 'craters' || map.far === 'mesas' || map.far === 'cavern') {
+      // column by column: faces that rise to the right are lit, the others shaded; snow on high peaks; stripes on mesas
+      const strata = mixColor(shade, '#000000', 0.12), snow = map.snow ? nm(map.snow, 0.5) : null;
+      for (let x = 0; x < BW; x++) {
+        const wx = x + off, h = fh(wx), top = Math.round(farBase - h);
+        g.fillStyle = (map.far === 'mesas' ? fh(wx + 1) >= h : mh(wx + 1) >= mh(wx)) ? col : shade; g.fillRect(x, top, 1, GYB - top);
+        if (snow && h > 66) { g.fillStyle = snow; g.fillRect(x, top, 1, Math.min(5, Math.round(h - 66) + 1)); }
+        if (map.far === 'mesas') { g.fillStyle = strata; for (let yy = top + 4; yy < GYB; yy += 7) g.fillRect(x, yy, 1, 1); }
       }
     }
-    // layer 3: the ground at full speed: grass/sand/snow top with tufts, dirt with strata and stones
-    const top = nightMix(B('top'), 0.55), top2 = nightMix(B('top2'), 0.55), dirt = nightMix(B('dirt'), 0.55), dirt2 = nightMix(B('dirt2'), 0.55), stone = nightMix(B('stone'), 0.55);
+    if (map.far === 'cavern') { // stalactites from the cave roof and glowing lava falls
+      for (let x = 0; x < BW; x++) { const wx = Math.floor(x + off * 1.5), len = 4 + Math.floor(Math.abs(Math.sin(wx / 9)) * 16 + hash(wx >> 2) * 10); g.fillStyle = shade; g.fillRect(x, 0, 1, len); }
+      for (let i = Math.floor(off / 90) - 1; i < Math.floor((off + BW) / 90) + 2; i++) {
+        if (hash(i * 17) < 0.5) continue;
+        const x = Math.round(i * 90 + hash(i) * 50 - off);
+        for (let y = 20; y < farBase; y += 2) { g.fillStyle = Math.sin(this.time * 8 + y * 0.4) > 0 ? '#ffb000' : '#ff5a00'; g.fillRect(x, y, 2, 2); }
+        g.globalAlpha = 0.2; g.fillStyle = '#ff5a00'; g.fillRect(x - 3, 20, 8, farBase - 20); g.globalAlpha = 1;
+      }
+    } else if (map.far === 'skyline') { // far city: rows of towers, lit windows at night
+      for (let i = Math.floor(off / 22) - 1; i < Math.floor((off + BW) / 22) + 2; i++) {
+        const x = Math.round(i * 22 - off), bw = 14 + Math.floor(hash(i) * 8), bh = 30 + Math.floor(hash(i * 5) * 60), top = farBase + 10 - bh;
+        g.fillStyle = hash(i * 3) > 0.5 ? col : shade; g.fillRect(x, top, bw, GYB - top);
+        if (hash(i * 9) > 0.7) { g.fillRect(x + (bw >> 1), top - 8, 1, 8); if (Math.sin(this.time * 3 + i) > 0) { g.fillStyle = '#ff4d4d'; g.fillRect(x + (bw >> 1), top - 9, 1, 1); } }
+        for (let wy = top + 3; wy < GYB - 6; wy += 4) for (let wx = x + 2; wx < x + bw - 2; wx += 3) {
+          const lit = hash(i * 1000 + wy * 7 + wx) > 0.55;
+          if (night > 0.2 && lit) { g.fillStyle = '#ffd877'; g.fillRect(wx, wy, 1, 1); }
+          else if (night <= 0.2 && lit) { g.fillStyle = nm('#a9bde8'); g.fillRect(wx, wy, 1, 1); }
+        }
+      }
+    } else if (map.far === 'sea') { // islands on the horizon and a sparkling sea
+      const horizon = GYB - 44;
+      for (let i = Math.floor(off / 140) - 1; i < Math.floor((off + BW) / 140) + 2; i++) {
+        if (hash(i * 3) < 0.4) continue;
+        const cx = Math.round(i * 140 + hash(i) * 60 - off), w = 20 + Math.floor(hash(i * 7) * 30), h = 6 + Math.floor(hash(i * 11) * 10);
+        g.fillStyle = col; for (let dx = -w; dx <= w; dx++) { const hh = Math.round(h * Math.cos(dx / w * Math.PI / 2)); g.fillRect(cx + dx, horizon - hh, 1, hh); }
+        if (hash(i * 13) > 0.6) { g.fillStyle = nm('#f4f4f4'); g.fillRect(cx, horizon - h - 7, 2, 7); g.fillStyle = Math.sin(this.time * 4) > 0 ? '#ffd23f' : nm('#c0392b'); g.fillRect(cx, horizon - h - 8, 2, 1); }
+      }
+      g.fillStyle = shade; g.fillRect(0, horizon, BW, GYB - horizon);
+      g.fillStyle = nm(mixColor(map.farShade, '#ffffff', 0.5)); for (let y = horizon + 1; y < GYB; y += 3) for (let x = 0; x < BW; x++) if (hash(x * 31 + y * 7 + Math.floor(this.time * 3)) > 0.94) g.fillRect(x, y, 2, 1);
+    }
+  }
+  drawMid(g, map, nm, night) {
+    const col = nm(map.hill), shade = nm(map.hillShade), off = this.mid;
+    if (map.mid === 'hills' || map.mid === 'dunes') {
+      const dunes = map.mid === 'dunes';
+      const hh = x => dunes ? 16 + Math.sin(x / 260 * Math.PI * 2 + 0.8) * 6 + Math.sin(x / 260 * Math.PI * 6 + 2.1) * 2 : 26 + Math.sin(x / 300 * Math.PI * 2 + 0.8) * 9 + Math.sin(x / 300 * Math.PI * 6 + 2.1) * 4;
+      for (let x = 0; x < BW; x++) { const wx = x + off, top = Math.round(GYB - hh(wx)); g.fillStyle = col; g.fillRect(x, top, 1, GYB - top); if ((Math.floor(wx) + top) % 7 === 0) { g.fillStyle = shade; g.fillRect(x, top + 2 + (Math.floor(wx) % 5), 1, 1); } }
+      if (dunes) { // craters on the dunes
+        for (let i = Math.floor(off / 40) - 1; i < Math.floor((off + BW) / 40) + 2; i++) {
+          if (hash(i * 5) < 0.5) continue;
+          const wx = i * 40 + Math.floor(hash(i) * 20), x = Math.round(wx - off), top = Math.round(GYB - hh(wx)) + 3 + Math.floor(hash(i * 2) * 4), w = 3 + Math.floor(hash(i * 3) * 4);
+          g.fillStyle = shade; g.fillRect(x - w, top, w * 2, 2); g.fillStyle = nm(mixColor(map.hill, '#ffffff', 0.25)); g.fillRect(x - w, top + 2, w * 2, 1);
+        }
+        return;
+      }
+      const treeType = map.tree, treeCol = nm(map.treeCol), treeShade = nm(map.treeShade), trunk = nm('#5a3b22');
+      for (let i = Math.floor(off / 23) - 1; i < Math.floor((off + BW) / 23) + 2; i++) {
+        if (hash(i) < 0.35) continue;
+        const wx = i * 23 + Math.floor(hash(i * 7) * 14), x = Math.round(wx - off), base = Math.round(GYB - hh(wx)) + 2, size = 8 + Math.floor(hash(i * 3) * 8);
+        if (treeType === 'cactus') {
+          g.fillStyle = treeCol; g.fillRect(x - 1, base - size, 3, size); g.fillRect(x - 4, base - size + 4, 2, 4); g.fillRect(x - 4, base - size + 7, 4, 1); g.fillRect(x + 3, base - size + 2, 2, 4); g.fillRect(x + 1, base - size + 5, 4, 1);
+          g.fillStyle = treeShade; g.fillRect(x + 1, base - size, 1, size);
+        } else {
+          g.fillStyle = trunk; g.fillRect(x, base - 2, 1, 3);
+          for (let r = 0; r < size; r++) {
+            const w = Math.floor((r % 4 + Math.floor(r / 4) * 2) / 2) + 1;
+            g.fillStyle = r % 4 === 0 && treeType === 'snowpine' ? nm('#ffffff', 0.5) : treeCol; g.fillRect(x - w + 1, base - size + r - 1, w * 2 - 1, 1);
+            g.fillStyle = treeShade; g.fillRect(x + 1, base - size + r - 1, w - 1, 1);
+          }
+        }
+      }
+    } else if (map.mid === 'buildings') { // closer buildings with window grids and rooftop water towers
+      for (let i = Math.floor(off / 36) - 1; i < Math.floor((off + BW) / 36) + 2; i++) {
+        const x = Math.round(i * 36 - off), bw = 26 + Math.floor(hash(i * 2) * 8), bh = 26 + Math.floor(hash(i * 4) * 38), top = GYB - bh;
+        g.fillStyle = col; g.fillRect(x, top, bw, bh); g.fillStyle = shade; g.fillRect(x + bw - 3, top, 3, bh); g.fillRect(x - 1, top - 1, bw + 1, 1);
+        for (let wy = top + 3; wy < GYB - 3; wy += 5) for (let wx = x + 2; wx < x + bw - 5; wx += 4) {
+          const lit = night > 0.2 && hash(i * 777 + wy * 13 + wx) > 0.5;
+          g.fillStyle = lit ? '#ffe9a8' : nm('#5d6a99'); g.fillRect(wx, wy, 2, 2);
+        }
+        if (hash(i * 6) > 0.7) { g.fillStyle = shade; g.fillRect(x + 6, top - 7, 6, 5); g.fillRect(x + 6, top - 2, 1, 2); g.fillRect(x + 11, top - 2, 1, 2); g.fillRect(x + 5, top - 8, 8, 1); }
+      }
+    } else if (map.mid === 'waves') { // open water with rolling wave crests and a passing sailboat
+      const top = GYB - 24;
+      g.fillStyle = col; g.fillRect(0, top, BW, GYB - top);
+      g.fillStyle = shade; g.fillRect(0, top + 12, BW, GYB - top - 12);
+      for (let r = 0; r < 5; r++) {
+        const y = top + r * 5, so = Math.floor(off * (0.5 + r * 0.15) + this.time * 4);
+        g.fillStyle = nm(r < 2 ? map.waveCol : mixColor(map.waveCol, map.hill, 0.5));
+        for (let x = 0; x < BW; x++) if ((x + so + r * 7) % 14 < 3) g.fillRect(x, y, 1, 1);
+      }
+      const bx = Math.round(((-off * 0.6) % 420 + 420) % 420) - 40, by = top - 1;
+      g.fillStyle = nm('#5a3b22'); g.fillRect(bx, by, 14, 2); g.fillRect(bx + 2, by + 2, 10, 1);
+      g.fillStyle = nm('#f4f4f4'); for (let k = 0; k < 9; k++) g.fillRect(bx + 7 - Math.floor(k / 2), by - 1 - k, Math.floor(k / 2) + 1, 1);
+      g.fillStyle = nm('#5a3b22'); g.fillRect(bx + 7, by - 11, 1, 11);
+    } else if (map.mid === 'rocks') { // jagged spires with glowing cracks over a river of lava
+      for (let x = 0; x < BW; x++) {
+        const wx = Math.floor(x + off), h = 12 + Math.abs(Math.sin(wx / 13)) * 20 + hash(wx >> 2) * 6, top = Math.round(GYB - h);
+        g.fillStyle = (wx % 26) < 13 ? col : shade; g.fillRect(x, top, 1, GYB - top);
+        if (hash(wx * 7) > 0.95) { g.fillStyle = Math.sin(this.time * 5 + wx) > 0 ? '#ff6a00' : '#c03a00'; g.fillRect(x, top + 4 + Math.floor(hash(wx) * 10), 1, 2); }
+      }
+    }
+  }
+  drawGround(g, map, nm) {
+    const top = nm(map.top, 0.55), top2 = nm(map.top2, 0.55), dirt = nm(map.dirt, 0.55), dirt2 = nm(map.dirt2, 0.55), stone = nm(map.stone, 0.55);
     g.fillStyle = dirt; g.fillRect(0, GYB, BW, BH - GYB);
     g.fillStyle = top; g.fillRect(0, GYB, BW, 3); g.fillStyle = top2; g.fillRect(0, GYB + 3, BW, 1);
-    const go = Math.floor(this.ground);
+    const go = Math.floor(this.ground), tm = Math.floor(this.time * 6);
     for (let x = 0; x < BW; x++) {
       const wx = x + go, h1 = hash(wx);
-      if (h1 < 0.35) { g.fillStyle = top; g.fillRect(x, GYB - 1, 1, 1); }
-      if (h1 > 0.5) { g.fillStyle = top2; g.fillRect(x, GYB + 4, 1, h1 > 0.8 ? 2 : 1); }
-      if (((wx >> 3) + (wx & 1)) % 2 === 0) { g.fillStyle = dirt2; g.fillRect(x, GYB + 10 + Math.floor(hash(wx >> 4) * 3), 1, 1); g.fillRect(x, GYB + 19 + Math.floor(hash((wx >> 4) + 99) * 3), 1, 1); }
-      if (h1 > 0.985) { const sy = GYB + 7 + Math.floor(hash(wx * 3) * 20); g.fillStyle = stone; g.fillRect(x, sy, 3, 2); g.fillStyle = dirt2; g.fillRect(x, sy + 2, 3, 1); }
+      switch (map.ground) {
+        case 'soil': // grass, sand or snow on top, dirt with strata and stones below
+          if (h1 < 0.35) { g.fillStyle = top; g.fillRect(x, GYB - 1, 1, 1); }
+          if (h1 > 0.5) { g.fillStyle = top2; g.fillRect(x, GYB + 4, 1, h1 > 0.8 ? 2 : 1); }
+          if (((wx >> 3) + (wx & 1)) % 2 === 0) { g.fillStyle = dirt2; g.fillRect(x, GYB + 10 + Math.floor(hash(wx >> 4) * 3), 1, 1); g.fillRect(x, GYB + 19 + Math.floor(hash((wx >> 4) + 99) * 3), 1, 1); }
+          if (h1 > 0.985) { const sy = GYB + 7 + Math.floor(hash(wx * 3) * 20); g.fillStyle = stone; g.fillRect(x, sy, 3, 2); g.fillStyle = dirt2; g.fillRect(x, sy + 2, 3, 1); }
+          break;
+        case 'road': // sidewalk, curb, asphalt with lane dashes
+          if (wx % 12 === 0) { g.fillStyle = top2; g.fillRect(x, GYB, 1, 3); }
+          g.fillStyle = mixColor(map.top2, '#000000', 0.3); g.fillRect(x, GYB + 4, 1, 1);
+          if (wx % 28 < 14) { g.fillStyle = stone; g.fillRect(x, GYB + 17, 1, 2); }
+          if (h1 > 0.9) { g.fillStyle = dirt2; g.fillRect(x, GYB + 6 + Math.floor(hash(wx * 5) * 24), 1, 1); }
+          break;
+        case 'dock': // wooden boardwalk on posts over the water
+          if (wx % 9 === 0) { g.fillStyle = top2; g.fillRect(x, GYB, 1, 3); }
+          g.fillStyle = mixColor(map.top2, '#000000', 0.3); g.fillRect(x, GYB + 4, 1, 1);
+          if ((wx + tm) % 9 < 2) { g.fillStyle = dirt2; g.fillRect(x, GYB + 8 + ((wx >> 3) % 3) * 6, 1, 1); }
+          if (wx % 30 < 3) { g.fillStyle = stone; g.fillRect(x, GYB + 5, 1, BH - GYB); }
+          break;
+        case 'basalt': // dark rock with glowing cracks
+          if (h1 < 0.2) { g.fillStyle = top2; g.fillRect(x, GYB + 1, 1, 1); }
+          if (h1 > 0.93) { g.fillStyle = Math.sin(this.time * 4 + wx) > 0 ? '#ffb000' : stone; const cy = GYB + 6 + Math.floor(hash(wx * 3) * 22); g.fillRect(x, cy, 1, 2); g.fillRect(x + 1, cy + 2, 1, 2); }
+          break;
+        case 'regolith': // dusty ground with pebbles and little craters
+          if (h1 < 0.15) { g.fillStyle = top2; g.fillRect(x, GYB - 1, 1, 1); }
+          if (h1 > 0.9) { g.fillStyle = dirt2; g.fillRect(x, GYB + 5 + Math.floor(hash(wx * 7) * 26), 1, 1); }
+          if (h1 > 0.988) { const cy = GYB + 8 + Math.floor(hash(wx * 3) * 18); g.fillStyle = dirt2; g.fillRect(x, cy, 6, 2); g.fillStyle = top2; g.fillRect(x, cy + 2, 6, 1); }
+          break;
+      }
     }
-    // weather
-    const bi = game.biomeBlend();
-    if (bi.snowAmount > 0) { g.fillStyle = '#ffffff'; g.globalAlpha = bi.snowAmount * 0.9; for (const f of this.flakes) g.fillRect(Math.round(f.x), Math.round(f.y), 1, 1); g.globalAlpha = 1; }
-    if (night > 0.6 && bi.meadowAmount > 0.5) for (const f of this.flies) { if (Math.sin(this.time * 3 + f.p) > 0.3) { g.fillStyle = '#e8ff7a'; g.fillRect(Math.round(f.x), Math.round(f.y), 1, 1); } }
-    return night;
   }
 }
 
@@ -736,10 +1114,11 @@ const MISSIONS = {
   coinsRun: { text: n => `Collect ${n} coins in one run`, targets: [25, 50, 90, 140, 200, 300], run: 'coins' },
   distRun: { text: n => `Run ${n} m in one run`, targets: [400, 800, 1400, 2200, 3200, 4500], run: 'meters' },
   scoreRun: { text: n => `Score ${n} in one run`, targets: [600, 1200, 2200, 3500, 5000, 8000], run: 'score' },
-  biome: { text: n => n === 1 ? 'Reach the desert in one run' : n === 2 ? 'Reach the snowy peaks in one run' : `Reach region ${n + 1} in one run`, targets: [1, 2, 3, 4, 5], run: 'biome' },
+  levels: { text: n => `Clear ${n} level${n > 1 ? 's' : ''}`, targets: [1, 3, 5, 8, 12, 18], total: 'levels' },
+  hops: { text: n => `Land on top of ${n} obstacles`, targets: [5, 15, 30, 60, 100, 160], total: 'hops' },
   doubleJumps: { text: n => `Double jump ${n} times`, targets: [10, 30, 60, 100, 160], total: 'doubleJumps' },
   slideUnder: { text: n => `Slide under ${n} birds`, targets: [5, 15, 30, 50, 80], total: 'slides' },
-  stomps: { text: n => `Stomp ${n} birds`, targets: [3, 10, 25, 45, 70], total: 'stomps' },
+  stomps: { text: n => `Stomp ${n} flyers`, targets: [3, 10, 25, 45, 70], total: 'stomps' },
   powerups: { text: n => `Grab ${n} power-ups`, targets: [3, 8, 15, 25, 40], total: 'powerups' },
   shieldSaves: { text: n => `Let a shield save you ${n} times`, targets: [1, 3, 6, 10], total: 'shieldSaves' },
 };
@@ -747,7 +1126,7 @@ const missionTarget = (type, level) => { const t = MISSIONS[type].targets; retur
 const missionReward = level => 60 + level * 45;
 
 /* =====================================================================
-   Game: state, spawning, scoring, shop, missions, input, the loop, screens
+   Game: state, levels, spawning, scoring, shop, missions, input, the loop, screens
    ===================================================================== */
 class Game {
   constructor() {
@@ -757,15 +1136,18 @@ class Game {
     buildSprites();
     this.save = loadSave();
     this.sound = new Sound(this.save.muted);
+    this.mode = 'endless'; this.level = 0; this.previewMap = null;
     this.bg = new Background(this);
     this.player = new Player(this);
     this.ensureMissions();
     this.state = 'menu';
-    const ids = ['startScreen', 'shopScreen', 'missionsScreen', 'pauseScreen', 'reviveScreen', 'overScreen', 'playBtn', 'shopBtn', 'missionsBtn', 'headBtn', 'startWallet',
-      'shopWallet', 'shopBody', 'shopBack', 'missionList', 'recordStats', 'missionsBack', 'pauseMissions', 'resumeBtn', 'quitBtn', 'reviveText', 'reviveBar', 'reviveBtn', 'skipBtn',
-      'newBest', 'finalScore', 'finalCoins', 'finalDist', 'finalBest', 'finalMissions', 'againBtn', 'overShop', 'menuBtn', 'pauseBtn', 'muteBtn'];
+    const ids = ['startScreen', 'levelsScreen', 'shopScreen', 'missionsScreen', 'pauseScreen', 'reviveScreen', 'overScreen', 'clearScreen', 'playBtn', 'endlessBtn', 'shopBtn',
+      'missionsBtn', 'headBtn', 'startWallet', 'levelGrid', 'levelsBack', 'shopWallet', 'shopBody', 'shopBack', 'missionList', 'recordStats', 'missionsBack', 'pauseMissions',
+      'resumeBtn', 'quitBtn', 'reviveText', 'reviveBar', 'reviveBtn', 'skipBtn', 'overTitle', 'newBest', 'finalScore', 'finalCoins', 'finalDist', 'finalDistLabel',
+      'finalBest', 'finalBestLabel', 'finalMissions', 'againBtn', 'overLevels', 'overShop', 'menuBtn', 'clearTitle', 'clearStars', 'clearCoins', 'clearGrab', 'clearClean',
+      'clearBonus', 'clearNext', 'clearMissions', 'nextBtn', 'retryBtn', 'clearLevels', 'pauseBtn', 'muteBtn'];
     this.ui = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
-    this.coinImg = SPR.coin.toDataURL();
+    this.coinImg = SPR.coin.toDataURL(); this.starOn = SPR.starOn.toDataURL(); this.starOff = SPR.starOff.toDataURL();
     this.shopTab = 'outfits';
     this.resetRun();
     this.bindInput();
@@ -779,43 +1161,73 @@ class Game {
   get outfit() { return SETTINGS.outfits.find(o => o.id === this.save.outfit) || SETTINGS.outfits[0]; }
   duration(type) { return SETTINGS.powerUps.baseDuration + SETTINGS.powerUps.perLevel * (this.save.upgrades[type] || 0); }
   get meters() { return this.distance / SETTINGS.pixelsPerMeter; }
+  addScore(n) { this.score += n * (this.active.multiplier > 0 ? 2 : 1); }
 
-  /* ---------- regions: which one we're in, and colours blended across the border ---------- */
-  biomeIndex(m = this.meters) { return Math.max(0, Math.floor(m / SETTINGS.biomeMeters)); }
-  biome(m = this.meters) { const B = SETTINGS.biomes; return B[this.biomeIndex(m) % B.length]; }
-  biomeBlend() {
-    const m = this.meters, B = SETTINGS.biomes, i = this.biomeIndex(m), into = m - i * SETTINGS.biomeMeters;
-    const cur = B[i % B.length], prev = B[(i + B.length - 1) % B.length], k = i === 0 ? 1 : clamp(into / 80, 0, 1);
-    const amount = name => (cur.name === name ? k : 0) + (prev.name === name && i > 0 ? 1 - k : 0);
-    return { cur, prev, k, snowAmount: amount('Snowy peaks'), meadowAmount: amount('Meadow') };
+  /* ---------- maps and levels ---------- */
+  unlockedCount() { let n = 1; while (n < MAPS.length && (this.save.levels[n - 1] || 0) > 0) n++; return n; }
+  endlessIndex() { const pool = Math.min(MAPS.length, Math.max(3, this.unlockedCount())); return Math.max(0, Math.floor(this.meters / SETTINGS.endlessMapMeters)) % pool; }
+  get map() { return this.previewMap || (this.mode === 'level' ? MAPS[this.level] : MAPS[this.endlessIndex()]); }
+  mapColor(key) { return this.map[key]; }
+  dayT() { if (this.previewMap) return this.previewT; const base = this.mode === 'level' ? this.map.timeOffset : 0; return ((this.meters / SETTINGS.dayCycleMeters + base) % 1 + 1) % 1; }
+  levelLen() { return MAPS[this.level].length * SETTINGS.pixelsPerMeter; }
+  progress() { return this.mode === 'level' ? clamp(this.distance / this.levelLen(), 0, 1) : 0; }
+
+  /* ---------- the ground, pits and things to stand on ---------- */
+  overGap(x) { for (const o of this.obstacles) if (o.type === 'gap' && !o.bridged && x > o.x + 4 && x < o.x + o.w - 4) return true; return false; }
+  // the highest surface at or below fromY under a runner centred at x (Infinity over an open pit)
+  surfaceAt(x, halfW, fromY) {
+    let best = this.overGap(x) ? Infinity : GY, obj = null;
+    for (const o of this.obstacles) {
+      if (!(o.solid || o.oneWay) || o.dead) continue;
+      if (x + halfW <= o.x || x - halfW >= o.x + o.w) continue;
+      if (o.y >= fromY - 0.5 && o.y < best) { best = o.y; obj = o; }
+    }
+    this.surfaceObj = obj;
+    return best;
   }
-  biomeColor(key) { const b = this.biomeBlend(); return b.k >= 1 ? b.cur[key] : mixColor(b.prev[key], b.cur[key], b.k); }
+  fall() { // the runner dropped into a pit
+    const p = this.player;
+    if (this.active.shield > 0) { // the shield throws you back up and bridges the pit
+      this.active.shield = 0; this.hitTaken = true;
+      for (const o of this.obstacles) if (o.type === 'gap' && p.x > o.x - 30 && p.x < o.x + o.w + 30) o.bridged = true;
+      p.y = GY; p.vy = -SETTINGS.physics.jump * 1.1; p.onGround = false; p.jumps = 1;
+      this.sound.play('shield'); this.count('shieldSaves'); this.sparkle(p.x, GY - 10, SETTINGS.colors.shield);
+    } else if (p.y > GY + 90) { p.die(true); this.sound.play('fall'); this.shake = 2; }
+  }
+  splash(x) {
+    const m = this.map; if (!this.overGap(x)) return;
+    if (m.gap === 'void') return;
+    this.sound.play('splash');
+    for (let i = 0; i < 14; i++) this.particles.push(new Particle(x + rand(-14, 14), GY + 8, rand(-120, 120), rand(-380, -160), rand(0.4, 0.7), rand(3, 6), pick(m.liquid), { gravity: 1200 }));
+  }
 
   resetRun() {
-    this.speed = SETTINGS.speed.start; this.distance = 0; this.score = 0; this.coins = 0; this.runTime = 0;
+    this.speed = SETTINGS.speed.start + (this.mode === 'level' ? this.level * SETTINGS.levelSpeedStep : 0);
+    this.distance = 0; this.score = 0; this.coins = 0; this.runTime = 0;
     this.obstacles = []; this.coinsList = []; this.powerUps = []; this.particles = [];
     this.active = { shield: 0, magnet: 0, multiplier: 0 };
     this.spawnIn = 500; this.powerCooldown = SETTINGS.powerUps.minInterval * 0.6;
-    this.shake = 0; this.deadTimer = 0; this.revived = false; this.toasts = []; this.lastBiome = undefined;
-    this.run = { coins: 0, meters: 0, score: 0, biome: 0, completed: [] };
+    this.shake = 0; this.deadTimer = 0; this.revived = false; this.toasts = []; this.lastMap = undefined;
+    this.hitTaken = false; this.coinObjs = { got: 0, total: 0 };
+    this.run = { coins: 0, meters: 0, score: 0, completed: [] };
     this.player.reset();
   }
 
   /* ---------- missions ---------- */
   ensureMissions() {
     const s = this.save;
-    if (!Array.isArray(s.missions) || s.missions.length !== 3 || s.missions.some(m => !MISSIONS[m.type])) {
-      s.missions = ['coinsRun', 'doubleJumps', 'distRun'].map(type => ({ type, level: s.missionLevels[type] || 0, progress: 0 }));
-    }
+    if (!Array.isArray(s.missions) || s.missions.length !== 3) s.missions = ['levels', 'coinsRun', 'hops'].map(type => ({ type, level: s.missionLevels[type] || 0, progress: 0 }));
+    s.missions = s.missions.map(m => MISSIONS[m.type] ? m : this.newMission(s.missions.map(x => x.type)));
   }
   newMission(exclude) {
     const types = Object.keys(MISSIONS).filter(t => !exclude.includes(t)), type = types[Math.floor(Math.random() * types.length)];
     return { type, level: this.save.missionLevels[type] || 0, progress: 0 };
   }
   missionValue(m) { const M = MISSIONS[m.type]; return M.run ? (this.state === 'menu' ? 0 : this.run[M.run]) : m.progress; }
-  count(stat, n = 1) { // a lifetime counter went up (double jumps, stomps, ...)
+  count(stat, n = 1) { // a lifetime counter went up (double jumps, stomps, hops, levels ...)
     for (const m of this.save.missions) if (MISSIONS[m.type].total === stat) m.progress += n;
     if (stat === 'stomps') this.save.stats.stomps += n;
+    if (stat === 'hops') this.save.stats.hops += n;
     this.checkMissions();
   }
   checkMissions() {
@@ -835,19 +1247,24 @@ class Game {
 
   /* ---------- screens ---------- */
   show(screen) {
-    for (const s of ['startScreen', 'shopScreen', 'missionsScreen', 'pauseScreen', 'reviveScreen', 'overScreen']) this.ui[s].hidden = s !== screen;
+    for (const s of ['startScreen', 'levelsScreen', 'shopScreen', 'missionsScreen', 'pauseScreen', 'reviveScreen', 'overScreen', 'clearScreen']) this.ui[s].hidden = s !== screen;
     this.ui.pauseBtn.hidden = this.state !== 'playing';
   }
   walletHTML() { return `<img class="px" src="${this.coinImg}" alt="">${this.save.wallet} coins`; }
+  starsHTML(n, cls = 'stars') { return `<span class="${cls}" aria-label="${n} of 3 stars">${[0, 1, 2].map(i => `<img class="px" src="${i < n ? this.starOn : this.starOff}" alt="">`).join('')}</span>`; }
+  totalStars() { return this.save.levels.reduce((a, b) => a + (b || 0), 0); }
   updateMenu() {
-    this.ui.startWallet.innerHTML = `Best ${this.save.best} &nbsp; ${this.walletHTML()}`;
+    const cleared = this.save.levels.filter(Boolean).length;
+    this.ui.startWallet.innerHTML = `Levels ${cleared}/${MAPS.length} · ${this.totalStars()}/${MAPS.length * 3} stars · Best ${this.save.best} &nbsp; ${this.walletHTML()}`;
     const n = this.save.items.headstart;
     this.ui.headBtn.textContent = n ? `Head start: ${this.save.useHeadstart ? 'on' : 'off'} (${n})` : 'Head start: 0';
     this.ui.headBtn.disabled = !n;
   }
   updateMute() { this.ui.muteBtn.textContent = this.sound.muted ? 'x' : '♪'; this.ui.muteBtn.setAttribute('aria-label', this.sound.muted ? 'Unmute' : 'Mute'); }
-  start() {
-    this.sound.unlock(); this.sound.play('click'); this.resetRun(); this.state = 'playing'; this.show(null);
+  start(mode = this.mode, level = this.level) {
+    this.sound.unlock(); this.mode = mode; this.level = clamp(level | 0, 0, MAPS.length - 1);
+    this.resetRun(); this.state = 'playing'; this.show(null);
+    this.toasts.push(mode === 'level' ? { text: `LEVEL ${this.level + 1}: ${MAPS[this.level].name}`, t: 2.2 } : { text: 'ENDLESS', t: 1.6 });
     if (this.save.useHeadstart && this.save.items.headstart > 0) { // rocket over the first stretch
       this.save.items.headstart--; this.persist(); this.player.rocket = SETTINGS.headStart.time; this.player.invuln = 99; this.spawnIn = 1e9; this.sound.play('rocket');
       this.toasts.push({ text: 'HEAD START!', t: 1.6 });
@@ -855,7 +1272,7 @@ class Game {
   }
   pause() { if (this.state !== 'playing') return; this.state = 'paused'; this.ui.pauseMissions.innerHTML = this.missionRows(); this.show('pauseScreen'); this.ui.resumeBtn.focus(); }
   resume() { if (this.state !== 'paused') return; this.state = 'playing'; this.show(null); this.last = performance.now(); }
-  toMenu() { this.state = 'menu'; this.resetRun(); this.updateMenu(); this.show('startScreen'); this.ui.playBtn.focus(); }
+  toMenu() { this.state = 'menu'; this.mode = 'endless'; this.resetRun(); this.updateMenu(); this.show('startScreen'); this.ui.playBtn.focus(); }
   crashed() {
     if (this.save.items.revive > 0 && !this.revived) { // offer a revive, once per run
       this.state = 'revive'; this.reviveT = SETTINGS.revive.seconds;
@@ -865,23 +1282,55 @@ class Game {
   }
   doRevive() {
     if (this.state !== 'revive') return;
-    this.save.items.revive--; this.revived = true; this.persist();
+    this.save.items.revive--; this.revived = true; this.hitTaken = true; this.persist();
     const p = this.player; p.reset(); p.invuln = 2; this.speed = Math.max(SETTINGS.speed.start, this.speedAtDeath * 0.9);
     this.obstacles = this.obstacles.filter(o => o.x > p.x + 600); this.deadTimer = 0;
     this.state = 'playing'; this.show(null); this.sound.play('power'); this.toasts.push({ text: 'REVIVED!', t: 1.4 }); this.last = performance.now();
   }
+  recordRun() {
+    const s = this.save;
+    s.wallet += this.coins; s.stats.runs++; s.stats.meters += Math.floor(this.meters); s.stats.coins += this.coins; s.stats.bestMeters = Math.max(s.stats.bestMeters, Math.floor(this.meters));
+  }
   gameOver() {
     if (this.state === 'over') return;
     this.state = 'over';
-    const s = this.save, score = Math.floor(this.score), isBest = score > s.best;
+    const s = this.save, score = Math.floor(this.score), level = this.mode === 'level', isBest = !level && score > s.best;
     if (isBest) s.best = score;
-    s.wallet += this.coins; s.stats.runs++; s.stats.meters += Math.floor(this.meters); s.stats.coins += this.coins; s.stats.bestMeters = Math.max(s.stats.bestMeters, Math.floor(this.meters));
-    this.persist();
+    this.recordRun(); this.persist();
+    this.ui.overTitle.textContent = level ? `Level ${this.level + 1} failed` : 'Game over';
     this.ui.finalScore.textContent = score; this.ui.finalCoins.textContent = this.coins;
-    this.ui.finalDist.textContent = `${Math.floor(this.meters)} m`; this.ui.finalBest.textContent = s.best;
+    this.ui.finalDistLabel.textContent = level ? 'Progress' : 'Distance';
+    this.ui.finalDist.textContent = level ? `${Math.floor(this.progress() * 100)}%` : `${Math.floor(this.meters)} m`;
+    this.ui.finalBest.textContent = s.best; this.ui.finalBestLabel.hidden = this.ui.finalBest.hidden = level;
     this.ui.newBest.hidden = !isBest;
+    this.ui.againBtn.textContent = level ? 'Try again' : 'Play again';
+    this.ui.overLevels.hidden = !level;
     this.ui.finalMissions.innerHTML = this.run.completed.map(t => `Mission done: ${t}`).join('<br>');
     this.show('overScreen'); this.ui.againBtn.focus();
+  }
+  levelComplete() {
+    this.state = 'cleared';
+    const i = this.level, s = this.save, prev = s.levels[i] || 0;
+    const share = this.coinObjs.total ? this.coinObjs.got / this.coinObjs.total : 1;
+    const stars = 1 + (share >= SETTINGS.starCoins ? 1 : 0) + (this.hitTaken ? 0 : 1);
+    let bonus = 0;
+    if (!prev) bonus += 50 + 30 * i;                 // first clear
+    if (stars > prev) bonus += 25 * (stars - prev);  // new stars
+    s.levels[i] = Math.max(prev, stars); s.stats.levels++;
+    this.recordRun(); s.wallet += bonus;
+    this.count('levels'); this.persist();
+    this.sound.play('portal'); this.sparkle(this.player.x + 20, GY - 60, '#b388ff'); this.sparkle(this.player.x + 20, GY - 30, '#ff80ff');
+    this.ui.clearTitle.textContent = `Level ${i + 1} clear!`;
+    this.ui.clearStars.innerHTML = this.starsHTML(stars, 'stars bigstars');
+    this.ui.clearCoins.textContent = this.coins;
+    this.ui.clearGrab.textContent = `${Math.round(share * 100)}%`;
+    this.ui.clearClean.textContent = this.hitTaken ? 'No' : 'Yes';
+    this.ui.clearBonus.textContent = `+${bonus}`;
+    const last = i === MAPS.length - 1;
+    this.ui.clearNext.textContent = last ? 'You beat every level! Keep going in Endless mode.' : `Unlocked: level ${i + 2}, ${MAPS[i + 1].name}${MAPS[i + 1].gravity < 1 ? ' (low gravity!)' : ''}`;
+    this.ui.nextBtn.hidden = last;
+    this.ui.clearMissions.innerHTML = this.run.completed.map(t => `Mission done: ${t}`).join('<br>');
+    this.show('clearScreen'); (last ? this.ui.clearLevels : this.ui.nextBtn).focus();
   }
   missionRows() {
     return this.save.missions.map(m => {
@@ -892,8 +1341,31 @@ class Game {
   openMissions() {
     const st = this.save.stats;
     this.ui.missionList.innerHTML = this.missionRows();
-    this.ui.recordStats.innerHTML = `<span>Best score</span><b>${this.save.best}</b><span>Longest run</span><b>${st.bestMeters} m</b><span>Runs</span><b>${st.runs}</b><span>Total distance</span><b>${st.meters} m</b><span>Coins earned</span><b>${st.coins}</b><span>Birds stomped</span><b>${st.stomps}</b><span>Missions done</span><b>${st.missions}</b>`;
+    this.ui.recordStats.innerHTML = `<span>Levels cleared</span><b>${this.save.levels.filter(Boolean).length} / ${MAPS.length}</b><span>Stars</span><b>${this.totalStars()} / ${MAPS.length * 3}</b><span>Endless best</span><b>${this.save.best}</b><span>Longest run</span><b>${st.bestMeters} m</b><span>Runs</span><b>${st.runs}</b><span>Total distance</span><b>${st.meters} m</b><span>Coins earned</span><b>${st.coins}</b><span>Flyers stomped</span><b>${st.stomps}</b><span>Obstacles hopped</span><b>${st.hops}</b><span>Missions done</span><b>${st.missions}</b>`;
     this.show('missionsScreen'); this.ui.missionsBack.focus();
+  }
+
+  /* ---------- level select (with a picture of each map) ---------- */
+  renderPreview(i) {
+    const m = MAPS[i]; this.previewMap = m; this.previewT = m.sky ? 0 : (m.timeOffset + 0.08) % 1;
+    const saved = [this.bg.far, this.bg.mid, this.bg.ground]; this.bg.far = i * 157; this.bg.mid = i * 211; this.bg.ground = i * 97;
+    const obs = this.obstacles; this.obstacles = [];
+    this.bg.draw(this.g);
+    const url = this.buf.toDataURL();
+    [this.bg.far, this.bg.mid, this.bg.ground] = saved; this.obstacles = obs; this.previewMap = null; this.bg.skyKey = '';
+    return url;
+  }
+  openLevels() {
+    if (!this.previews) this.previews = MAPS.map((m, i) => this.renderPreview(i));
+    const open = this.unlockedCount();
+    this.ui.levelGrid.innerHTML = MAPS.map((m, i) => {
+      const locked = i >= open;
+      return `<button class="lcard" data-level="${i}" ${locked ? 'disabled' : ''} aria-label="Level ${i + 1}, ${m.name}${locked ? ', locked' : ''}"><img class="px thumb" src="${this.previews[i]}" alt="">` +
+        `<span>${i + 1}. ${m.name}</span>${locked ? '<span class="stars">Locked</span>' : this.starsHTML(this.save.levels[i] || 0)}<small>${m.length} m${m.gravity < 1 ? ' · low gravity' : ''}</small></button>`;
+    }).join('');
+    this.ui.levelGrid.querySelectorAll('[data-level]').forEach(b => b.onclick = () => { if (!b.disabled) { this.sound.play('click'); this.start('level', +b.dataset.level); } });
+    this.show('levelsScreen');
+    (this.ui.levelGrid.querySelector(`[data-level="${open - 1}"]`) || this.ui.levelsBack).focus();
   }
 
   /* ---------- shop: outfits, upgrades, items ---------- */
@@ -943,7 +1415,7 @@ class Game {
       if (e.repeat) return;
       if (e.code === 'KeyP' || e.code === 'Escape') {
         if (this.state === 'playing') this.pause(); else if (this.state === 'paused') this.resume();
-        else if (!this.ui.shopScreen.hidden || !this.ui.missionsScreen.hidden) this.toMenu();
+        else if (['shopScreen', 'missionsScreen', 'levelsScreen'].some(s => !this.ui[s].hidden)) this.toMenu();
         return;
       }
       if (e.code === 'KeyM') { this.toggleMute(); return; }
@@ -971,10 +1443,14 @@ class Game {
     for (const ev of ['touchstart', 'touchmove']) document.addEventListener(ev, e => { if (!e.target.closest?.('button, .panel') || e.touches?.length > 1) e.preventDefault(); }, { passive: false });
     document.addEventListener('gesturestart', e => e.preventDefault());
     const btn = (id, fn) => this.ui[id].addEventListener('click', e => { e.stopPropagation(); this.sound.unlock(); this.sound.play('click'); fn(); });
-    btn('playBtn', () => this.start()); btn('againBtn', () => this.start()); btn('resumeBtn', () => this.resume());
+    const backToMenu = () => { this.state = 'menu'; this.mode = 'endless'; this.resetRun(); this.updateMenu(); };
+    btn('playBtn', () => this.openLevels()); btn('endlessBtn', () => this.start('endless', 0));
+    btn('againBtn', () => this.start(this.mode, this.level)); btn('resumeBtn', () => this.resume());
     btn('quitBtn', () => this.toMenu()); btn('menuBtn', () => this.toMenu()); btn('pauseBtn', () => this.pause());
-    btn('shopBtn', () => this.openShop()); btn('overShop', () => { this.state = 'menu'; this.resetRun(); this.openShop(); });
-    btn('missionsBtn', () => this.openMissions()); btn('shopBack', () => this.toMenu()); btn('missionsBack', () => this.toMenu());
+    btn('shopBtn', () => this.openShop()); btn('overShop', () => { backToMenu(); this.openShop(); });
+    btn('overLevels', () => { backToMenu(); this.openLevels(); }); btn('clearLevels', () => { backToMenu(); this.openLevels(); });
+    btn('nextBtn', () => this.start('level', this.level + 1)); btn('retryBtn', () => this.start('level', this.level));
+    btn('missionsBtn', () => this.openMissions()); btn('shopBack', () => this.toMenu()); btn('missionsBack', () => this.toMenu()); btn('levelsBack', () => this.toMenu());
     btn('headBtn', () => { this.save.useHeadstart = !this.save.useHeadstart; this.persist(); this.updateMenu(); });
     btn('reviveBtn', () => this.doRevive()); btn('skipBtn', () => this.gameOver());
     this.ui.shopScreen.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { this.sound.play('click'); this.openShop(b.dataset.tab); }));
@@ -994,53 +1470,84 @@ class Game {
   }
 
   /* ---------- spawning: patterns with fair, always-beatable spacing ---------- */
-  difficulty() { return clamp(this.score / SETTINGS.difficulty.hardAtScore, 0, 1); }
-  addCoin(x, y) { const gem = Math.random() < (this.save.upgrades.lucky || 0) * SETTINGS.gems.chancePerLevel; this.coinsList.push(new Coin(x, y, gem)); }
+  difficulty() { return this.mode === 'level' ? clamp(this.level * 0.09 + this.progress() * 0.25, 0, 1) : clamp(this.score / SETTINGS.difficulty.hardAtScore, 0, 1); }
+  features() {
+    if (this.mode === 'level') { const p = this.progress(); return { birds: true, walls: this.level >= 1 || p > 0.25, combos: this.level >= 2 || p > 0.55 }; }
+    const D = SETTINGS.difficulty; return { birds: this.score >= D.birdsFrom, walls: this.score >= D.wallsFrom, combos: this.score >= D.combosFrom };
+  }
+  addCoin(x, y) { const gem = Math.random() < (this.save.upgrades.lucky || 0) * SETTINGS.gems.chancePerLevel; this.coinsList.push(new Coin(x, y, gem)); this.coinObjs.total++; }
   spawnPattern() {
-    const D = SETTINGS.difficulty, d = this.difficulty(), sp = this.speed, x0 = W + 60;
+    if (this.mode === 'level' && this.levelLen() - this.distance < W + 1500) { this.spawnIn = 1e9; return; } // clear run-up to the portal
+    const D = SETTINGS.difficulty, d = this.difficulty(), sp = this.speed, x0 = W + 60, map = this.map, f = this.features(), mw = map.weights || {};
     const minGap = lerp(D.minGap, D.minGapHard, d), extra = Math.random() * D.randomGap * (1 - d * 0.6);
-    const options = [['spike', 3], ['rock', 2], ['spike3', 1.5 + d * 2]];
-    if (this.score >= D.birdsFrom) options.push(['bird', 2.4 + d * 2]);
-    if (this.score >= D.wallsFrom) options.push(['wall', 1.2 + d * 2]);
-    if (this.score >= D.combosFrom) options.push(['spikeBird', 1 + d * 3], ['rockWall', 0.8 + d * 2], ['birdSpike', 1 + d * 2], ['birdPair', 0.6 + d * 2]);
+    const options = [['spike', 3], ['rock', 2], ['spike3', 1.5 + d * 2], ['block', 1.6], ['gap', 1.2 + d], ['floatRow', 0.8]];
+    if (f.birds) options.push(['bird', 2.4 + d * 2]);
+    if (f.walls) options.push(['wall', 1.2 + d * 2], ['blockStep', 1 + d], ['gapFloat', 1 + d]);
+    if (f.combos) options.push(['spikeBird', 1 + d * 3], ['rockWall', 0.8 + d * 2], ['birdSpike', 1 + d * 2], ['birdPair', 0.6 + d * 2], ['gapBird', 0.5 + d * 2]);
+    for (const o of options) o[1] *= mw[o[0]] ?? 1;
     let r = Math.random() * options.reduce((a, o) => a + o[1], 0), kind = options[0][0];
     for (const [k, w] of options) if ((r -= w) <= 0) { kind = k; break; }
-    // how long the runner needs after each type before the next obstacle is fair (seconds)
-    const air = { spike: 0.62, rock: 0.62, spike3: 0.72, bird: 0.55, wall: 0.95 };
-    const placed = [], add = (type, dx, tiles) => { const o = new Obstacle(type, x0 + dx, tiles, this); this.obstacles.push(o); placed.push(o); return o; };
-    let length = 0, lastType = 'spike';
+    // how long the runner needs after the end of each type before the next obstacle is fair (seconds; longer in low gravity)
+    const air = { spike: 0.62, rock: 0.62, spike3: 0.72, bird: 0.55, wall: 0.95, block: 0.7, gap: 0.55, float: 0.5 }, gs = 1 / map.gravity;
+    const placed = [], add = (type, dx, opts = {}) => { const o = new Obstacle(type, x0 + dx, opts, this); this.obstacles.push(o); placed.push(o); return o; };
+    const coinLine = (x, y, n, step = 32) => { for (let i = 0; i < n; i++) this.addCoin(x + i * step, y); };
+    const coinArc = (cx, span, peak, n = 6) => { for (let i = 0; i < n; i++) { const k = i / (n - 1); this.addCoin(cx - span / 2 + k * span, GY - 30 - Math.sin(k * Math.PI) * peak); } };
+    const wantCoins = Math.random() < SETTINGS.coins.patternChance, shortGap = () => snap(sp * 0.42 + 30);
+    let lastType = 'spike', coinsDone = false;
     switch (kind) {
-      case 'spike': add('spike', 0, 2); break;
+      case 'spike': add('spike', 0, { tiles: 2 }); break;
       case 'rock': add('rock', 0); lastType = 'rock'; break;
-      case 'spike3': add('spike', 0, 3); lastType = 'spike3'; break;
+      case 'spike3': add('spike', 0, { tiles: 3 }); lastType = 'spike3'; break;
       case 'bird': add('bird', 0); lastType = 'bird'; break;
       case 'wall': add('wall', 0); lastType = 'wall'; break;
-      case 'spikeBird': { add('spike', 0, 2); const gp = sp * (air.spike + 0.3); add('bird', gp); length = gp; lastType = 'bird'; break; }
-      case 'birdSpike': { add('bird', 0); const gp = sp * (air.bird + 0.45); add('spike', gp, 2); length = gp; lastType = 'spike'; break; }
-      case 'rockWall': { add('rock', 0); const gp = sp * (air.rock + 0.4); add('wall', gp); length = gp; lastType = 'wall'; break; }
-      case 'birdPair': { add('bird', 0); const gp = sp * 0.5; add('bird', gp); length = gp; lastType = 'bird'; break; }  // one long slide gets under both
+      case 'block': add('block', 0); lastType = 'block'; break;
+      case 'blockStep': { // hop up a step: a stack of two crates, or two cars / rovers to hop across
+        const a = add('block', 0), b = BLOCKS[map.block].tile ? add('block', a.w, { tiles: 2 }) : add('block', a.w + snap(sp * 0.3));
+        if (wantCoins) { coinLine(a.x + 12, a.y - 30, 2, 30); coinLine(b.x + 12, b.y - 30, 2, 30); coinsDone = true; }
+        lastType = 'block'; break;
+      }
+      case 'gap': { const g = add('gap', 0, { w: shortGap() }); if (wantCoins) { coinArc(g.x + g.w / 2, g.w + 60, 110); coinsDone = true; } lastType = 'gap'; break; }
+      case 'gapFloat': { // a wide pit with a platform (or a raft on the water) in the middle
+        const w = snap(sp * 1.05 + 60); add('gap', 0, { w });
+        const fl = add('float', snap(w / 2 - 48), { y: map.float === 'raft' ? GY : GY - 36 });
+        if (wantCoins) { coinLine(fl.x + 16, fl.y - 30, 3); coinsDone = true; }
+        lastType = 'gap'; break;
+      }
+      case 'floatRow': { // platforms going up, with coins on top (and maybe spikes below)
+        const a = add('float', 0, { y: GY - 100 }), b = add('float', 96 + snap(sp * 0.25), { y: GY - 150 });
+        coinLine(a.x + 16, a.y - 30, 3); coinLine(b.x + 16, b.y - 30, 3); coinsDone = true;
+        lastType = 'float';
+        if (Math.random() < 0.5 + d * 0.3) { add('spike', 24, { tiles: 2 }); lastType = 'spike'; }
+        break;
+      }
+      case 'spikeBird': { add('spike', 0, { tiles: 2 }); add('bird', snap(sp * (air.spike + 0.3))); lastType = 'bird'; break; }
+      case 'birdSpike': { add('bird', 0); add('spike', snap(sp * (air.bird + 0.45)), { tiles: 2 }); lastType = 'spike'; break; }
+      case 'rockWall': { add('rock', 0); add('wall', snap(sp * (air.rock + 0.4))); lastType = 'wall'; break; }
+      case 'birdPair': { add('bird', 0); add('bird', snap(sp * 0.5)); lastType = 'bird'; break; }  // one long slide gets under both
+      case 'gapBird': { const g = add('gap', 0, { w: shortGap() }); add('bird', g.w + snap(sp * 0.6 * gs)); lastType = 'bird'; break; }
     }
-    if (Math.random() < SETTINGS.coins.patternChance) {
+    if (wantCoins && !coinsDone) {
       const first = placed[0];
       if (first.type === 'bird') for (let i = 0; i < 5 + (kind === 'birdPair' ? 4 : 0); i++) this.addCoin(first.x - 40 + i * 32, GY - 18);
-      else { const peak = first.type === 'wall' ? 230 : 120, n = 6, span = first.type === 'wall' ? 260 : 200, cx = first.x + first.w / 2;
-        for (let i = 0; i < n; i++) { const k = i / (n - 1); this.addCoin(cx - span / 2 + k * span, GY - 30 - Math.sin(k * Math.PI) * peak); } }
+      else if (first.type === 'gap') coinArc(first.x + first.w / 2, first.w + 60, 110);
+      else { const peak = first.type === 'wall' ? 230 : 120, span = first.type === 'wall' ? 260 : 200; coinArc(first.x + first.w / 2, span, peak); }
     }
-    const gap = sp * (air[lastType] + minGap + extra);
-    if (Math.random() < 0.35 && gap > 380) { const n = Math.min(7, Math.floor((gap - 260) / 40)); for (let i = 0; i < n; i++) this.addCoin(x0 + length + 140 + i * 36, GY - 28); }
+    const end = Math.max(...placed.map(o => o.x + o.w)) - x0;
+    const gap = sp * (air[lastType] * gs + minGap + extra);
+    if (Math.random() < 0.35 && gap > 380) { const n = Math.min(7, Math.floor((gap - 260) / 40)); for (let i = 0; i < n; i++) this.addCoin(x0 + end + 140 + i * 36, GY - 28); }
     if (this.powerCooldown <= 0 && Math.random() < SETTINGS.powerUps.chance && gap > 420) {
       const types = Object.keys(POWER_TYPES), type = types[Math.floor(Math.random() * types.length)];
-      this.powerUps.push(new PowerUp(type, x0 + length + gap * 0.5, GY - 110)); this.powerCooldown = SETTINGS.powerUps.minInterval;
+      this.powerUps.push(new PowerUp(type, x0 + end + gap * 0.5, GY - 110)); this.powerCooldown = SETTINGS.powerUps.minInterval;
     }
-    this.spawnIn = length + gap;
+    this.spawnIn = end + gap;
   }
 
   /* ---------- effects ---------- */
-  dust(x, y, n) { const c = this.biomeColor('top2'), c2 = this.biomeColor('dirt'); for (let i = 0; i < n; i++) this.particles.push(new Particle(x + rand(-12, 12), y - 2, rand(-80, 80), rand(-120, -20), rand(0.3, 0.55), rand(3, 6), i % 2 ? c : c2, { gravity: 300, drag: 2 })); }
+  dust(x, y, n) { const c = this.mapColor('top2'), c2 = this.mapColor('dirt'); for (let i = 0; i < n; i++) this.particles.push(new Particle(x + rand(-12, 12), y - 2, rand(-80, 80), rand(-120, -20), rand(0.3, 0.55), rand(3, 6), i % 2 ? c : c2, { gravity: 300, drag: 2 })); }
   puff(x, y) { for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; this.particles.push(new Particle(x, y, Math.cos(a) * 150, Math.sin(a) * 60 + 40, 0.4, 6, '#ffffff', { drag: 4 })); } }
   sparkle(x, y, color) { for (let i = 0; i < 7; i++) this.particles.push(new Particle(x, y, rand(-140, 140), rand(-160, 60), rand(0.3, 0.6), rand(3, 6), i % 3 ? color : '#ffffff', { drag: 3, scroll: false })); }
   crash(x, y) { const o = this.outfit; for (let i = 0; i < 26; i++) this.particles.push(new Particle(x, y, rand(-320, 320), rand(-420, 40), rand(0.5, 1.1), rand(3, 7), [o.shirt, '#ffd23f', '#ff9f1c', '#ffffff', o.pants][i % 5], { gravity: 900, scroll: false })); }
-  feathers(x, y, kind) { const p = BIRD_PALS[kind]; for (let i = 0; i < 12; i++) this.particles.push(new Particle(x, y, rand(-160, 160), rand(-200, 40), rand(0.5, 0.9), rand(3, 5), [p.B, p.w, p.b][i % 3], { gravity: 260, drag: 2 })); }
+  feathers(x, y, kind) { const p = FLYER_PALS[kind]; for (let i = 0; i < 12; i++) this.particles.push(new Particle(x, y, rand(-160, 160), rand(-200, 40), rand(0.5, 0.9), rand(3, 5), [p.B, p.w, p.b][i % 3], { gravity: 260, drag: 2 })); }
 
   /* ---------- update ---------- */
   update(dt) {
@@ -1058,12 +1565,13 @@ class Game {
         if (Math.random() < dt * 40) this.particles.push(new Particle(p.x - 18, p.y - 20, rand(-200, -60), rand(-30, 60), 0.3, 5, Math.random() < 0.5 ? '#ffd23f' : '#ff7b00', { scroll: false }));
         if (p.rocket - dt <= 0) this.spawnIn = 600;
       } else { this.spawnIn -= v * dt; if (this.spawnIn <= 0) this.spawnPattern(); }
-      this.run.meters = this.meters; this.run.score = this.score; this.run.coins = this.coins; this.run.biome = this.biomeIndex();
+      this.run.meters = this.meters; this.run.score = this.score; this.run.coins = this.coins;
       this.missionT = (this.missionT || 0) - dt; if (this.missionT <= 0) { this.missionT = 0.25; this.checkMissions(); }
       this.speedAtDeath = this.speed;
+      if (this.mode === 'level' && this.distance >= this.levelLen()) { this.levelComplete(); return; }
     } else {
       this.speed = Math.max(0, this.speed - this.speed * 3 * dt);
-      this.deadTimer += dt; if (this.deadTimer > 1.1 && this.state === 'playing') this.crashed();
+      this.deadTimer += dt; if (this.deadTimer > 1.1 && this.state === 'playing') { this.crashed(); return; }
     }
     const sp = this.speed * boost;
     this.bg.update(dt, sp);
@@ -1080,23 +1588,23 @@ class Game {
     if (!p.dead) {
       const hb = p.hitbox;
       for (const o of this.obstacles) {
-        if (o.dead || o.stomped) continue;
+        if (o.dead || o.stomped || o.type === 'gap' || o.type === 'float') continue;
         if (o.type === 'bird' && !o.passed && o.x + o.w < p.x - 10) { o.passed = true; if (p.sliding) this.count('slides'); } // slid under it
         if (!overlap(hb, o.hitbox)) continue;
-        if (o.type === 'bird' && p.vy > 100 && p.y - o.y < 26) { // stomp: coming down on a bird from above
-          o.stomped = true; o.vy = -120; p.bounce(); this.score += SETTINGS.stompPoints * (this.active.multiplier > 0 ? 2 : 1);
+        if (o.type === 'bird' && p.vy > 100 && p.y - o.y < 26) { // stomp: coming down on a flyer from above
+          o.stomped = true; o.vy = -120; p.bounce(); this.addScore(SETTINGS.stompPoints);
           this.sound.play('stomp'); this.feathers(o.x + o.w / 2, o.y + o.h / 2, o.kind); this.count('stomps'); this.toasts.push({ text: `STOMP +${SETTINGS.stompPoints}`, t: 0.9, small: true });
           continue;
         }
         if (p.invuln > 0) continue;
         if (this.active.shield > 0) {
-          this.active.shield = 0; o.dead = true; p.invuln = 0.8; this.sound.play('shield'); this.count('shieldSaves');
+          this.active.shield = 0; this.hitTaken = true; o.dead = true; p.invuln = 0.8; this.sound.play('shield'); this.count('shieldSaves');
           this.sparkle(o.x + o.w / 2, o.y + o.h / 2, SETTINGS.colors.shield); this.shake = 2;
         } else { p.die(); this.sound.play('crash'); this.crash(p.x, p.y - 30); this.shake = SETTINGS.shake; break; }
       }
       for (const c of this.coinsList) {
         if (c.dead || !overlap(hb, c.hitbox)) continue;
-        c.dead = true; const n = c.gem ? SETTINGS.gems.value : 1; this.coins += n;
+        c.dead = true; this.coinObjs.got++; const n = c.gem ? SETTINGS.gems.value : 1; this.coins += n;
         this.score += SETTINGS.coins.value * n * (this.active.multiplier > 0 ? 2 : 1);
         this.sound.play(c.gem ? 'gem' : 'coin'); this.sparkle(c.x, c.y, c.gem ? '#ff6b8b' : SETTINGS.colors.coin);
       }
@@ -1107,9 +1615,11 @@ class Game {
         this.toasts.push({ text: POWER_TYPES[u.type].label + '!', t: 1.2, small: true });
       }
     }
-    const bi = this.biomeIndex(); // announce each new region
-    if (this.lastBiome !== undefined && bi !== this.lastBiome && !p.dead) this.toasts.push({ text: this.biome().name, t: 2 });
-    this.lastBiome = bi;
+    if (this.mode === 'endless') { // announce each new map
+      const mi = this.endlessIndex();
+      if (this.lastMap !== undefined && mi !== this.lastMap && !p.dead) this.toasts.push({ text: MAPS[mi].name, t: 2 });
+      this.lastMap = mi;
+    }
     this.obstacles = this.obstacles.filter(o => !o.dead);
     this.coinsList = this.coinsList.filter(c => !c.dead);
     this.powerUps = this.powerUps.filter(u => !u.dead);
@@ -1118,23 +1628,40 @@ class Game {
 
   /* ---------- draw (into the pixel buffer, then scaled up) ---------- */
   draw() {
-    const g = this.g, p = this.player;
+    const g = this.g, p = this.player, map = this.map, time = this.bg.time;
     g.save();
     if (this.shake > 0) g.translate(Math.round(rand(-1, 1) * this.shake), Math.round(rand(-1, 1) * this.shake));
-    const night = this.bg.draw(g, this.meters);
-    const b = { ...this.biomeBlend().cur, wallTop: this.biomeColor('wallTop') };
-    for (const o of this.obstacles) o.draw(g, b);
+    const night = this.bg.draw(g);
+    const gaps = this.obstacles.filter(o => o.type === 'gap');
+    for (const o of gaps) o.draw(g, map, time);
+    for (const o of this.obstacles) if (o.type !== 'gap') o.draw(g, map, time);
+    if (this.mode === 'level' && this.state !== 'menu') this.drawPortal(g);
     for (const c of this.coinsList) c.draw(g);
     for (const u of this.powerUps) u.draw(g);
-    p.draw(g, this.outfit);
+    // the runner is clipped so that falling into a pit disappears behind its edges
+    g.save(); g.beginPath(); g.rect(-10, -60, BW + 20, GYB + 60); for (const o of gaps) g.rect(px(o.x), GYB, px(o.w), BH); g.clip();
+    p.draw(g, this.outfit); g.restore();
     if (this.active.shield > 0 && !p.dead) { const r = p.rect, rr = Math.round(Math.max(r.w, r.h) / PX * 0.75); g.globalAlpha = Math.sin(this.runTime * 10) > -0.3 ? 0.9 : 0.5; this.ring(g, px(p.x), px(r.y + r.h / 2), rr, SETTINGS.colors.shield); g.globalAlpha = 1; }
     if (this.active.magnet > 0 && !p.dead) { const R = Math.round((SETTINGS.powerUps.magnetRadius + 20 * (this.save.upgrades.magnet || 0)) / PX); g.fillStyle = SETTINGS.colors.magnet; g.globalAlpha = 0.5; for (let a = 0; a < 40; a++) { if ((a + Math.floor(this.runTime * 8)) % 4) continue; const an = a / 40 * Math.PI * 2; g.fillRect(px(p.x) + Math.round(Math.cos(an) * R), px(p.y - 28) + Math.round(Math.sin(an) * R), 1, 1); } g.globalAlpha = 1; }
     for (const q of this.particles) q.draw(g);
     if (night > 0) { g.fillStyle = `rgba(14,18,48,${night * 0.25})`; g.fillRect(-4, -4, BW + 8, BH + 8); }
+    if (this.mode === 'endless' && this.meters > 10) { // a quick fade where one map turns into the next
+      const M = SETTINGS.endlessMapMeters, r = this.meters % M, a = r < 8 ? (1 - r / 8) * 0.6 : r > M - 8 ? (r - (M - 8)) / 8 * 0.6 : 0;
+      if (a > 0) { g.fillStyle = `rgba(10,6,20,${a})`; g.fillRect(-4, -4, BW + 8, BH + 8); }
+    }
     g.restore();
     if (this.state === 'menu') this.drawTitle(g); else this.drawHud(g);
     this.ctx.imageSmoothingEnabled = false;
     this.ctx.drawImage(this.buf, 0, 0, this.canvas.width, this.canvas.height); // scale the pixels up with hard edges
+  }
+  drawPortal(g) { // the glowing gate at the end of a level
+    const x = px(SETTINGS.playerX + this.levelLen() - this.distance) + 4, cy = GYB - 17;
+    if (x > BW + 20 || x < -20) return;
+    const cols = ['#b388ff', '#7c4dff', '#ff80ff', '#ffffff'], tm = Math.floor(this.runTime * 12);
+    g.globalAlpha = 0.6; for (let dy = -15; dy <= 15; dy++) { const w = Math.floor(6 * Math.sqrt(1 - (dy / 16) ** 2)); g.fillStyle = (dy + tm) % 6 < 3 ? '#4a1f8a' : '#2a0f5a'; g.fillRect(x - w, cy + dy, w * 2 + 1, 1); } g.globalAlpha = 1;
+    for (let a = 0; a < 56; a++) { const an = a / 56 * Math.PI * 2; g.fillStyle = cols[(a + tm) % 4]; g.fillRect(x + Math.round(Math.cos(an) * 7) - 1, cy + Math.round(Math.sin(an) * 16) - 1, 2, 2); }
+    g.fillStyle = '#ffffff'; for (let i = 0; i < 4; i++) { const an = this.runTime * 3 + i * 1.6; g.fillRect(x + Math.round(Math.cos(an) * 4), cy + Math.round(Math.sin(an * 1.3) * 10), 1, 1); }
+    g.fillStyle = SETTINGS.colors.outline; g.fillRect(x - 9, GYB - 1, 19, 2); g.fillStyle = '#7c4dff'; g.fillRect(x - 8, GYB - 1, 17, 1);
   }
   ring(g, cx, cy, r, col) { g.fillStyle = col; for (let a = 0; a < 64; a++) { const an = a / 64 * Math.PI * 2; g.fillRect(cx + Math.round(Math.cos(an) * r), cy + Math.round(Math.sin(an) * r), 1, 1); } }
   drawTitle(g) {
@@ -1150,20 +1677,26 @@ class Game {
   drawHud(g) {
     const C = SETTINGS.colors;
     drawText(g, Math.floor(this.score), 6, 5, C.text, 2);
-    drawText(g, `${Math.floor(this.meters)} M`, 6, 18, C.text, 1);
-    g.drawImage(SPR.coin, 6, 26); drawText(g, this.coins, 17, 27, C.coin, 1);
+    let y = 18;
+    if (this.mode === 'level') { // level name and a progress bar to the portal
+      drawText(g, `LV${this.level + 1} ${MAPS[this.level].name}`, 6, y, C.text, 1); y += 8;
+      g.fillStyle = C.outline; g.fillRect(5, y - 1, 64, 5); g.fillStyle = '#3a2f58'; g.fillRect(6, y, 62, 3);
+      g.fillStyle = '#b388ff'; g.fillRect(6, y, Math.round(62 * this.progress()), 3); g.fillStyle = '#ffffff'; g.fillRect(6 + Math.round(61 * this.progress()), y - 1, 1, 5);
+      y += 7;
+    } else { drawText(g, `${Math.floor(this.meters)} M`, 6, y, C.text, 1); y += 8; }
+    g.drawImage(SPR.coin, 6, y); drawText(g, this.coins, 17, y + 1, C.coin, 1);
     if (this.active.multiplier > 0) drawText(g, 'X2', 10 + textWidth(Math.floor(this.score), 2), 5, C.multiplier, 2);
-    let y = 5; const x = Math.round(BW / 2 - 24);   // power-up timer bars
+    let by = 5; const x = Math.round(BW / 2 - 24);   // power-up timer bars
     for (const k of Object.keys(this.active)) {
       const left = this.active[k]; if (left <= 0) continue;
       const col = POWER_TYPES[k].color(), total = this.duration(k), ic = SPR.icons[k];
-      g.fillStyle = C.outline; g.fillRect(x - 1, y - 1, 50, 11);
-      pxDisc(g, x + 4, y + 4, 4, col); g.drawImage(ic, x + 4 - (ic.width >> 1), y + 4 - (ic.height >> 1));
-      g.fillStyle = '#3a2f58'; g.fillRect(x + 11, y + 3, 36, 3);
-      g.fillStyle = left < 1.5 && Math.floor(left * 8) % 2 === 0 ? '#ffffff' : col; g.fillRect(x + 11, y + 3, Math.max(1, Math.round(36 * left / total)), 3);
-      y += 12;
+      g.fillStyle = C.outline; g.fillRect(x - 1, by - 1, 50, 11);
+      pxDisc(g, x + 4, by + 4, 4, col); g.drawImage(ic, x + 4 - (ic.width >> 1), by + 4 - (ic.height >> 1));
+      g.fillStyle = '#3a2f58'; g.fillRect(x + 11, by + 3, 36, 3);
+      g.fillStyle = left < 1.5 && Math.floor(left * 8) % 2 === 0 ? '#ffffff' : col; g.fillRect(x + 11, by + 3, Math.max(1, Math.round(36 * Math.min(1, left / total))), 3);
+      by += 12;
     }
-    let ty = 46;   // messages: mission complete, power-up names, region names
+    let ty = 46;   // messages: mission complete, power-up names, map names
     for (const t of this.toasts) {
       const w = textWidth(t.text), tx = Math.round((BW - w) / 2), up = Math.round((1 - Math.min(1, t.t)) * -4);
       if (!t.small) { g.fillStyle = 'rgba(26,20,36,0.75)'; g.fillRect(tx - 4, ty - 3 + up, w + 8, 11); }
@@ -1177,9 +1710,11 @@ class Game {
     const dt = clamp((now - this.last) / 1000, 0, 0.05); this.last = now;
     if (this.state === 'playing') {
       const steps = Math.ceil(dt / (1 / 120));
-      for (let i = 0; i < steps; i++) this.update(dt / steps);
+      for (let i = 0; i < steps && this.state === 'playing'; i++) this.update(dt / steps);
     } else if (this.state === 'menu') {
       this.bg.update(dt, 160); this.player.update(dt, 160); this.distance += 160 * dt;
+    } else if (this.state === 'cleared') {
+      this.bg.update(dt, 120); this.player.update(dt, 120); for (const q of this.particles) q.update(dt, 0); this.particles = this.particles.filter(q => !q.dead);
     } else if (this.state === 'over' || this.state === 'revive') {
       for (const q of this.particles) q.update(dt, 0); this.particles = this.particles.filter(q => !q.dead); this.player.update(dt, 0);
       if (this.state === 'revive') { this.reviveT -= dt; this.ui.reviveBar.style.width = `${Math.max(0, this.reviveT / SETTINGS.revive.seconds) * 100}%`; if (this.reviveT <= 0) this.gameOver(); }
