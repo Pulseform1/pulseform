@@ -164,12 +164,25 @@
       hqEarn('ach', a);   /* HQ */
       if (!quiet) notify({ kind: 'ach', title: (a.secret ? 'SECRET ' : '') + 'ACHIEVEMENT', sub: a.name + (a.title ? ' · Title: ' + a.title : ''), cash: a.cash, col: a.secret ? '#b45cff' : '#ffc531' });
     }
+    questCheck();
+  }
+  /* ---------- the legendary quest guns (quest in WEAPONS, 10-data.js): finish the quest and the gun is yours ---------- */
+  const questV = w => { try { return Math.max(0, +w.quest.v(S) || 0); } catch (e) { return 0; } };
+  function questCheck() {
+    if (botNow() || !S || !Array.isArray(S.owned)) return;
+    for (const w of WEAPONS) {
+      if (!w.quest || S.owned.includes(w.id) || questV(w) < w.quest.n) continue;
+      S.owned.push(w.id); persist();
+      if (!K.bot && K.state === 'play' && GS && GS.pl && GS.pl.ammo) { GS.pl.ammo[w.id] = Infinity; banner(w.name.toUpperCase() + ' UNLOCKED!', '#ffd23f'); K.flash && K.flash('#ff5a3a', .2); }   // yours this run already
+      notify({ kind: 'relic', title: 'LEGENDARY GUN UNLOCKED', sub: w.name + ' · ' + w.quest.t, col: '#ffd23f', unlock: true });
+      K.chime && K.chime(523, [0, 4, 7, 12, 16]);
+    }
   }
 
   /* ---------- notifications: cards that drop in at the top of the screen ---------- */
   let toastEl = null; const toastQ = []; let toastLive = 0;
   function notify(o) {
-    if (botNow() || !S || S.set.notif === false && o.kind !== 'level') return;
+    if (botNow() || !S || S.set.notif === false && o.kind !== 'level' && o.kind !== 'relic') return;
     if (!toastEl) {
       toastEl = document.createElement('div'); toastEl.id = 'wcToasts'; document.body.appendChild(toastEl);
       const st = document.createElement('style'); st.textContent = `#wcToasts{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);z-index:70;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:min(360px,86vw)}
@@ -180,6 +193,7 @@
 .wt i{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#0e1014;border:2px solid var(--c);font:400 18px 'Lilita One',sans-serif;font-style:normal;color:var(--c)}.wt i svg{width:22px;height:22px}
 .wt div{min-width:0}.wt b{display:block;font:400 14px/1.15 'Lilita One',sans-serif;color:var(--c);letter-spacing:.03em}.wt span{display:block;font:700 12px/1.25 Nunito,sans-serif;color:#dfe3ea}
 .wt u{margin-left:auto;flex:none;text-decoration:none;font:400 15px 'Lilita One',sans-serif;color:#ffc531;white-space:nowrap}
+.wt.relic{padding:8px 14px 8px 8px;background:linear-gradient(120deg,#2a0a10,#12080c 60%,#2a1a08);border-color:#ffd23f;box-shadow:0 4px 0 #0e1014,0 0 22px rgba(255,90,58,.6);animation:wtPop .55s cubic-bezier(.2,1.6,.4,1)}.wt.relic b{font-size:17px;text-shadow:0 0 8px rgba(255,90,58,.8)}.wt.relic i{width:44px;height:44px;border-width:3px;background:#3a0a10}.wt.relic i svg{width:28px;height:28px}#wcToasts.menu .wt.relic{animation-name:wtPop}.wt.relic.out{animation:wtOut .3s ease-in forwards}#wcToasts.menu .wt.relic.out{animation-name:wtDown}
 .wt.level{padding:8px 14px 8px 8px;border-color:#ffc531;animation:wtPop .5s cubic-bezier(.2,1.6,.4,1)}.wt.level b{font-size:20px}.wt.level i{width:44px;height:44px;border-width:3px}.wt.level i svg{width:28px;height:28px}
 @keyframes wtIn{from{transform:translateY(-130%);opacity:0}}@keyframes wtUp{from{transform:translateY(130%);opacity:0}}@keyframes wtDown{to{transform:translateY(130%);opacity:0}}@keyframes wtOut{to{transform:translateY(-130%);opacity:0}}@keyframes wtPop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.07);opacity:1}}
 @media (prefers-reduced-motion:reduce){.wt,.wt.out,.wt.level{animation-duration:.01ms}}`;
@@ -196,12 +210,12 @@
     if (typeof hqNoteHold === 'function' && hqNoteHold()) return;   /* HQ: held during the construction show (95-hq-ui.js lets them go) */
     while (toastLive < 2 && toastQ.length) {
       const o = toastQ.shift(), el = document.createElement('div'); toastLive++; el._o = o;   /* HQ */
-      const ic = { level: IC('star'), ach: IC('trophy'), ch: IC('tick'), coll: IC('diamond'), secret: IC('unknown'), car: IC('car'), mission: '!', fail: IC('cross'), info: 'i' }[o.kind] || '!';
+      const ic = { relic: IC('crown'), level: IC('star'), ach: IC('trophy'), ch: IC('tick'), coll: IC('diamond'), secret: IC('unknown'), car: IC('car'), mission: '!', fail: IC('cross'), info: 'i' }[o.kind] || '!';
       el.className = 'wt ' + (o.kind || ''); el.style.setProperty('--c', o.col || '#ffd23f');
       el.innerHTML = `<i${ic.startsWith('<svg') ? ' class="s"' : ''}>${ic}</i><div><b>${esc(o.title)}</b><span>${esc(o.sub || '')}</span></div>${o.cash ? `<u>+${money(o.cash)}</u>` : ''}`;
       toastEl.appendChild(el);
       if (o.kind === 'level') SFX('levelup'); else if (o.kind === 'ach') SFX('ach'); else if (o.kind === 'car' || o.unlock) SFX('unlock');
-      const life = o.kind === 'level' ? 4200 : 3000;
+      const life = o.kind === 'level' ? 4200 : o.kind === 'relic' ? 5200 : 3000;
       setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); toastLive--; pumpToast(); }, 360); }, life);
     }
   }

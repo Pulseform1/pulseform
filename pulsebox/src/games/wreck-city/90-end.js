@@ -289,6 +289,9 @@ font:400 28px/1.15 'Lilita One','Arial Black',sans-serif}#wcTurn small{font:700 
   // crash tests: crash('update' | 'draw') breaks every frame, crash('once') throws in one frame only
   GAME.test.crash = k => { CRASH.test = k || ''; }; GAME.test.crashInfo = () => ({ n: CRASH.n, shown: CRASH.shown, upBad: CRASH.upBad, drBad: CRASH.drBad });
   GAME.test.hudCash = () => ({ ...hudCash });
+  // the legendary quest guns: run the check now (as a menu tap), read a gun's quest progress
+  GAME.test.scr = (x, y, z) => toScreen(x, y, z || 0);   // tests: a world point on screen
+  GAME.test.quest = { check: () => asMenu(() => questCheck()), val: id => questV(WBY[id]), list: () => WEAPONS.filter(w => w.quest).map(w => ({ id: w.id, name: w.name, t: w.quest.t, n: w.quest.n, v: questV(w) })) };
   GAME.test.sea = seaTestHooks();
   // WRECK: the outside's handle on the game (the app shell calls save() and pause() when the app goes to the background)
   window.WRECK = { give: n => { if (S) { S.cash = Math.max(S.cash, 0) + n; } }, cash: () => S ? S.cash : 0, ready: () => !!S,

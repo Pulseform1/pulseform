@@ -368,10 +368,6 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
 #wcLoad .wl-tp.go{animation:wlTp 3.8s linear forwards}@keyframes wlTp{to{transform:scaleX(1)}}
 #wcLoad .wl-ti svg{transition:transform .3s cubic-bezier(.3,1.8,.5,1)}#wcLoad .wl-ti.pop svg{transform:scale(1.25) rotate(-8deg)}
 #wcLoad .wl-tx small b{margin-left:6px;color:rgba(236,230,242,.45);font-weight:900;letter-spacing:.12em}
-#wcLoad .wl-cp{position:absolute;top:50%;width:clamp(18px,2.6vh,22px);height:clamp(18px,2.6vh,22px);margin:calc(clamp(18px,2.6vh,22px)/-2) 0 0 calc(clamp(18px,2.6vh,22px)/-2);border-radius:50%;z-index:2;display:grid;place-items:center;background:#1a1622;border:2px solid #000;box-shadow:0 0 0 1px rgba(255,255,255,.12);transition:background .25s,box-shadow .25s}
-#wcLoad .wl-cp svg{width:62%;height:62%;opacity:.45;transition:opacity .25s}
-#wcLoad .wl-cp.on{background:linear-gradient(180deg,#9ef07a,#3fae3a);box-shadow:0 0 0 1px #000,0 0 12px rgba(120,230,90,.7);animation:wlCp .45s cubic-bezier(.3,1.8,.5,1)}#wcLoad .wl-cp.on svg{opacity:1}
-@keyframes wlCp{50%{transform:scale(1.45)}}
 @media (prefers-reduced-motion:reduce){#wcLoad *{animation:none!important}}`;
     const el = document.createElement('div'); el.id = 'wcLoad'; el.setAttribute('role', 'progressbar'); el.setAttribute('aria-label', 'Loading Dead End Blvd');
     el.innerHTML = `<style>${css}</style><div class="wl-scene"><i class="wl-sun"></i><i class="wl-cloud" style="left:8%;width:42%;top:22%"></i><i class="wl-cloud" style="left:46%;width:48%;top:31%;animation-duration:90s;animation-direction:alternate-reverse"></i><i class="wl-cloud" style="left:20%;width:30%;top:39%;height:2vh;animation-duration:60s"></i>
@@ -382,7 +378,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
       <div class="wl-logo"><div class="wl-lg"><img class="wl-img" src="${LOGO_IMG}" alt="Dead End Blvd" draggable="false"></div><div class="wl-tag">THE LAST ONE ALIVE</div></div>
       <div class="wl-ui"><div class="wl-tip"><span class="wl-ti"><svg viewBox="0 0 24 24"><path d="M12 2.5a6.6 6.6 0 0 0-4 11.9c.8.6 1.2 1.4 1.2 2.3v.8h5.6v-.8c0-.9.4-1.7 1.2-2.3A6.6 6.6 0 0 0 12 2.5z" fill="#fff6d0" stroke="#14161c" stroke-width="2" stroke-linejoin="round"/><path d="M9.4 19.6h5.2M10.2 21.8h3.6" stroke="#14161c" stroke-width="2" stroke-linecap="round"/><path d="M10 9.5l2 2.2 2-2.2" fill="none" stroke="#e08a1a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="wl-tx"><small>SURVIVAL TIP<b class="wl-tn"></b></small><span class="wl-tt"></span></span><i class="wl-tp"></i></div>
         <div class="wl-run"><i class="wl-head"><i class="wl-puff"></i><i class="wl-puff p2"></i><i class="wl-zom"><svg viewBox="0 0 22 28"><defs><radialGradient id="wz3h" cx="9.2" cy="4.2" r="5.4" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#e0f5bc"/><stop offset=".3" stop-color="#a8cc80"/><stop offset=".7" stop-color="#6c904a"/><stop offset="1" stop-color="#2c4019"/></radialGradient><linearGradient id="wz3t" x1="6.5" x2="14.5" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#bcb2d4"/><stop offset=".3" stop-color="#7d7394"/><stop offset=".65" stop-color="#4f4762"/><stop offset="1" stop-color="#1e1928"/></linearGradient><linearGradient id="wz3a" x1="0" y1="10.6" x2="0" y2="16.6" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#c4e49c"/><stop offset=".35" stop-color="#8fb468"/><stop offset=".7" stop-color="#628548"/><stop offset="1" stop-color="#34481f"/></linearGradient><linearGradient id="wz3l" x1="7.4" x2="13" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8a80a2"/><stop offset=".4" stop-color="#5a5270"/><stop offset="1" stop-color="#1e1a28"/></linearGradient><linearGradient id="wz3f" x1="0" y1="25.8" x2="0" y2="27.6" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4e3e30"/><stop offset="1" stop-color="#1e1610"/></linearGradient><radialGradient id="wz3e"><stop offset="0" stop-color="#ff3b2a" stop-opacity=".7"/><stop offset="1" stop-color="#ff3b2a" stop-opacity="0"/></radialGradient><filter id="wz3b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation=".7"/></filter><filter id="wz3o" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation=".4"/></filter></defs><ellipse cx="10.5" cy="27.2" rx="6.5" ry="1.3" fill="#000" opacity=".55" filter="url(#wz3b)"/><g transform="rotate(8 10 26)" stroke="${O}" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"><g class="wl-l1"><path d="M9 18l-1 4.5 .5 4" fill="none" stroke-width="4.1"/><path d="M9 18l-1 4.5 .5 4" fill="none" stroke="#28222f" stroke-width="3.1"/><path d="M8.6 18.4l-.9 3.9" fill="none" stroke="#4a4258" stroke-width=".9" opacity=".8"/><path d="M7.6 26.2h2.6q1 0 1 1v.3H7.4z" fill="#5c7a3f" stroke-width=".9"/><path d="M8 26.5h1.8" stroke="#8fb468" stroke-width=".4"/></g><g class="wl-l2"><path d="M11 18l1.5 4.5-.5 4" fill="none" stroke-width="4.1"/><path d="M11 18l1.5 4.5-.5 4" fill="none" stroke="url(#wz3l)" stroke-width="3.1"/><path d="M10.6 18.5l1.3 3.8" fill="none" stroke="#a69cc0" stroke-width=".8" opacity=".7"/><path d="M12.2 22.7l-.4 2.6" fill="none" stroke="#a69cc0" stroke-width=".6" opacity=".5"/><path d="M11.4 22.4l1.2.2" stroke="#120f18" stroke-width=".45" opacity=".7"/><path d="M10.9 26h3.2q1 0 1 1v.5h-4.4z" fill="url(#wz3f)" stroke-width=".9"/><path d="M11.3 26.3h2.6" stroke="#8a7058" stroke-width=".4"/><path d="M11.2 27h3.6" stroke="#6b5440" stroke-width=".5"/></g><path d="M6.5 10q4-3 8 0l-1 9h-6z" fill="url(#wz3t)"/><path d="M7.4 10.6l.5 7.4" fill="none" stroke="#e0d8f0" stroke-width=".5" opacity=".55"/><path d="M12.9 10.4q.7 3.6-.4 8" fill="none" stroke="#120e18" stroke-width="1.1" opacity=".35" filter="url(#wz3o)"/><path d="M8.2 16.2q1.6.6 3.2-.2M8.6 12.4q1 .5 2.2.1" fill="none" stroke="#2e2840" stroke-width=".4" opacity=".7"/><path d="M7.5 18.6l.8 1.7 1-1.1.9 1.6 1-1.4 1 1.5.8-1.9z" fill="#3e3650" stroke-width=".8"/><path d="M9.6 13.6l2.6-.4-.6 2.6-2.2-.3z" fill="#5c7a3f" stroke-width=".6"/><path d="M10 14.4h1.8M10 15.2h1.5" stroke="#2c3a1e" stroke-width=".45"/><ellipse cx="8.6" cy="12.2" rx="1.1" ry=".8" fill="#7a1a1a" stroke="none" opacity=".9"/><ellipse cx="11.9" cy="17.2" rx="1.2" ry=".6" fill="#7a1a1a" stroke="none" opacity=".85"/><circle cx="8.2" cy="16.4" r=".4" fill="#7a1a1a" stroke="none"/><path d="M12.6 10.8l1.6.3-.3 1.6-1.6-.2z" fill="#4a425c" stroke-width=".6"/><path d="M8 10.2q1.6-1 3-.6" fill="none" stroke="#d9d0ec" stroke-width=".8" opacity=".75"/><path d="M12 11.5l9 1M11.5 14l9 1.8" fill="none" stroke-width="3.7"/><path d="M12 11.5l9 1M11.5 14l9 1.8" fill="none" stroke="url(#wz3a)" stroke-width="2.7"/><path d="M12.2 10.9l8.4.95M11.7 13.4l8.4 1.7" fill="none" stroke="#e2f6c4" stroke-width=".7" opacity=".65"/><path d="M12 11.5l2.4.27M11.5 14l2.4.48" fill="none" stroke="#5d5470" stroke-width="3"/><path d="M14.4 10.6l.5 2.1M13.9 13.1l.5 2.1" fill="none" stroke="#2e2840" stroke-width=".45"/><path d="M21.6 11.6l1 .4M21.9 12.6l1 .2M21.1 14.9l1 .5M21.3 16l.9.3" stroke="#e8e0c8" stroke-width=".5"/><circle cx="11" cy="6.2" r="4.2" fill="url(#wz3h)"/><path d="M7.3 8q1.3 2.3 4.2 2.4" fill="none" stroke="#1e2c12" stroke-width=".8" opacity=".45"/><path d="M7.4 6q-.9.5-.4 1.6.5.7 1.1.4" fill="#6c904a" stroke-width=".55"/><ellipse cx="9.4" cy="4.3" rx="1.5" ry=".9" fill="#fff" opacity=".4" stroke="none"/><ellipse cx="12.2" cy="7.7" rx="1" ry=".55" fill="#3c5527" opacity=".55" stroke="none"/><path d="M8 2.6l.5-1.3.6 1.2.7-1.5.5 1.4.8-1.2.2 1.4" fill="none" stroke="#2e3b1e" stroke-width=".7"/><path d="M12.4 5.1q1.6-.9 3.1 0" fill="none" stroke="#2e3b1e" stroke-width=".65"/><path d="M14.9 7.1l.25.3M15.4 7l.2.3" stroke="#22301a" stroke-width=".35"/><path d="M8.4 7.6q.8.6 1.6.2" fill="none" stroke="#3c5527" stroke-width=".5"/><ellipse cx="13.6" cy="8.6" rx="1.3" ry=".9" fill="#2a0e0e" stroke-width=".6"/><path d="M12.8 8.1v.5M13.6 8v.6M14.4 8.1v.5" stroke="#f2ead2" stroke-width=".4"/></g><circle cx="14.2" cy="6.4" r="2.6" fill="url(#wz3e)"/><circle cx="14.2" cy="6.4" r="1.45" fill="#1e2a14"/><circle cx="14.2" cy="6.4" r="1" fill="#ff3b2a"/><circle cx="14.4" cy="6.1" r=".35" fill="#ffd0c0"/></svg></i><i class="wl-guy"><svg viewBox="0 0 20 28"><defs><radialGradient id="wg3h" cx="9" cy="4" r="5" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff4e6"/><stop offset=".35" stop-color="#f6cfa6"/><stop offset=".72" stop-color="#d9a274"/><stop offset="1" stop-color="#8a5a38"/></radialGradient><linearGradient id="wg3t" x1="6.8" x2="13.2" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffb6aa"/><stop offset=".28" stop-color="#ff5a52"/><stop offset=".62" stop-color="#d82c36"/><stop offset="1" stop-color="#6e1016"/></linearGradient><linearGradient id="wg3l" x1="8" x2="13" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8aa0cc"/><stop offset=".4" stop-color="#4a5e88"/><stop offset=".75" stop-color="#2c3a5c"/><stop offset="1" stop-color="#151b2c"/></linearGradient><linearGradient id="wg3a" x1="0" y1="10" x2="0" y2="15.6" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffe6cc"/><stop offset=".45" stop-color="#f0c499"/><stop offset="1" stop-color="#a8754f"/></linearGradient><linearGradient id="wg3r" x1="0" y1=".8" x2="0" y2="5" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff4b4"/><stop offset=".4" stop-color="#ffd23f"/><stop offset=".8" stop-color="#d99a14"/><stop offset="1" stop-color="#8a5e08"/></linearGradient><linearGradient id="wg3s" x1="0" y1="24.7" x2="0" y2="26.4" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#dfe2e8"/><stop offset="1" stop-color="#9ea3ae"/></linearGradient><linearGradient id="wg3k" x1="4.9" x2="7.5" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#97a55c"/><stop offset=".5" stop-color="#6c7a3c"/><stop offset="1" stop-color="#3e4720"/></linearGradient><radialGradient id="wg3f" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#ffe6cc"/><stop offset="1" stop-color="#b9875f"/></radialGradient><filter id="wg3b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation=".7"/></filter><filter id="wg3o" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation=".4"/></filter></defs><ellipse cx="10.5" cy="27.2" rx="5.5" ry="1.2" fill="#000" opacity=".55" filter="url(#wg3b)"/><g transform="rotate(14 10 26)" stroke="${O}" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round" fill="none"><g class="wl-a2"><path d="M10 11l-3 3 2 3" stroke-width="3.3"/><path d="M10 11l-3 3 2 3" stroke="#a87652" stroke-width="2.3"/><path d="M9.6 11.1l-2.4 2.5" stroke="#d6a47c" stroke-width=".7" opacity=".7"/><path d="M10 11l-1.3 1.3" stroke="#a82028" stroke-width="2.6"/><circle cx="9" cy="17.1" r="1" fill="#9a6a48" stroke-width=".6"/></g><g class="wl-l2"><path d="M10 17l-1.5 4.5 2.5 4" stroke-width="4.1"/><path d="M10 17l-1.5 4.5 2.5 4" stroke="#1a2236" stroke-width="3.1"/><path d="M9.6 17.4l-1.3 4" stroke="#3a4a70" stroke-width=".9" opacity=".8"/><path d="M10.2 24.8h2.6q1.1 0 1.1 1v.5h-3.9z" fill="#aeb2bc" stroke-width=".9"/><path d="M10 26.3h4" stroke="#6b6f78" stroke-width=".6"/></g><g class="wl-l1"><path d="M10 17l2 4.5-1.5 4" stroke-width="4.1"/><path d="M10 17l2 4.5-1.5 4" stroke="url(#wg3l)" stroke-width="3.1"/><path d="M9.6 17.5l1.7 3.9" stroke="#b0c2e8" stroke-width=".8" opacity=".75"/><path d="M11.4 21.8l-1.1 2.8" stroke="#b0c2e8" stroke-width=".65" opacity=".5"/><path d="M11.1 21.2l1 .6" stroke="#0e1320" stroke-width=".5" opacity=".7"/><path d="M9.7 24.8h2.8q1.2 0 1.2 1v.5H9.5z" fill="url(#wg3s)" stroke-width=".9"/><path d="M10.1 25.15h2.3" stroke="#fff" stroke-width=".4"/><path d="M10.4 25.6l1.4-.5" stroke="#ff4d4d" stroke-width=".6"/><path d="M9.6 26.3h4.1" stroke="#555" stroke-width=".6"/></g><path d="M4.9 10.2q0-1 1-1h1.6v6.2H5.9q-1 0-1-1z" fill="url(#wg3k)" stroke-width=".9"/><path d="M5.5 9.9v4.6" stroke="#c8d68e" stroke-width=".45" opacity=".6"/><path d="M5.2 12.4h2.2" stroke="#3a4220" stroke-width=".5"/><rect x="5.3" y="13" width="1.7" height="1.6" rx=".4" fill="#58652f" stroke-width=".4"/><path d="M7.2 9.4q2.8-1.8 5.6 0l-.4 8.2H7.6z" fill="url(#wg3t)"/><path d="M7.75 10.3l.3 6.4" stroke="#ffd4cc" stroke-width=".55" opacity=".7"/><path d="M11.4 10.6q1 2.6.6 5.8" stroke="#5a0a10" stroke-width="1.1" opacity=".4" filter="url(#wg3o)"/><path d="M8.7 15.5q1.2.5 2.6-.2M8.4 11.8q.9.4 1.8 0" stroke="#8e1a20" stroke-width=".4" opacity=".7"/><path d="M8.6 9.2q1.4.9 2.8 0" stroke="#7d1418" stroke-width=".6"/><path d="M7.9 10l.6 4.8" stroke="#3a3f2a" stroke-width=".7"/><path d="M7.6 16.6h4.8" stroke="#2a2016" stroke-width="1"/><rect x="9.5" y="16.2" width="1.1" height=".8" fill="#e8c24a" stroke="none"/><text x="10.75" y="14.75" font-size="3" font-family="Arial Black,Arial" font-weight="900" fill="#5a0a10" stroke="none" text-anchor="middle" opacity=".6">7</text><text x="10.6" y="14.6" font-size="3" font-family="Arial Black,Arial" font-weight="900" fill="#fff" stroke="none" text-anchor="middle" opacity=".92">7</text><path d="M8.3 10q1.2-.7 2.4-.5" stroke="#ffe0d8" stroke-width=".8" opacity=".8"/><g class="wl-a1"><path d="M10 11l3 3 2.5-2" stroke-width="3.3"/><path d="M10 11l3 3 2.5-2" stroke="url(#wg3a)" stroke-width="2.3"/><path d="M10.2 10.6l2.8 2.8 2.1-1.7" stroke="#fff2e4" stroke-width=".65" opacity=".75"/><path d="M10 11l1.4 1.4" stroke="#e8404a" stroke-width="2.7"/><path d="M10.2 10.4l1.1 1.1" stroke="#ffa8a0" stroke-width=".6" opacity=".8"/><circle cx="15.7" cy="11.9" r="1.05" fill="url(#wg3f)" stroke-width=".6"/></g><circle cx="10.4" cy="5.2" r="3.9" fill="url(#wg3h)"/><path d="M7 7.2q1.2 1.9 3.4 2" stroke="#7a4a2a" stroke-width=".7" opacity=".45"/><path d="M8.7 4.7q-1.3.2-1 1.4.3.9 1.2.6" fill="#e0a97e" stroke-width=".55"/><path d="M8.4 5.2q-.4.4 0 .9" stroke="#a8754f" stroke-width=".4"/><ellipse cx="12.3" cy="6.5" rx=".85" ry=".5" fill="#ff7a6a" opacity=".4" stroke="none"/><path d="M7 4.9q3.6 1.1 7.7-.3" stroke="#6b3a1e" stroke-width="1" opacity=".35" filter="url(#wg3o)"/><path d="M6.6 4.6q.2-3.8 4-3.8t3.9 3.2h2.4" fill="url(#wg3r)"/><path d="M14.4 4.05h2.5" stroke="#9a6c0c" stroke-width=".6"/><path d="M10.6 1q.7 1.6.4 3.4" stroke="#b8860f" stroke-width=".4"/><ellipse cx="9" cy="2.4" rx="1.4" ry=".6" fill="#fff" opacity=".6" stroke="none"/><circle cx="10.6" cy="1" r=".38" fill="#ffd23f" stroke-width=".3"/><ellipse cx="12.75" cy="5.05" rx=".72" ry=".78" fill="#fff" stroke-width=".3"/><circle cx="13" cy="5.1" r=".46" fill="#1a1a22" stroke="none"/><circle cx="13.15" cy="4.9" r=".16" fill="#fff" stroke="none"/><path d="M12 3.9l1.4-.3" stroke="#8a5a1a" stroke-width=".5"/><path d="M14.2 5.4q.7.5.1 1" stroke="#a8754f" stroke-width=".45"/><ellipse cx="13.3" cy="7.2" rx=".7" ry=".55" fill="#5a1414" stroke-width=".5"/><path d="M15.3 2.4q.6 1 0 1.5q-.6-.5 0-1.5z" fill="#9fe0ff" stroke="#3a6a8a" stroke-width=".35"/><path d="M15.2 2.9v.4" stroke="#fff" stroke-width=".25"/></g></svg></i></i></div>
-        <div class="wl-bar"><i class="wl-paint"><i class="wl-spark"></i></i><i class="wl-cp" style="left:45%"><svg viewBox="0 0 12 12"><path d="M2.5 6.4l2.3 2.3 4.7-5" fill="none" stroke="#14161c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i><i class="wl-cp" style="left:75%"><svg viewBox="0 0 12 12"><path d="M2.5 6.4l2.3 2.3 4.7-5" fill="none" stroke="#14161c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i></div>
+        <div class="wl-bar"><i class="wl-paint"><i class="wl-spark"></i></i></div>
         <div class="wl-row"><span class="wl-msg"><i class="wl-spin"></i><span class="wl-mt">Loading the 3D engine</span></span><b class="wl-pct">0<small>%</small></b></div>
         <div class="wl-foot">TAP ANYWHERE FOR SOUND</div></div>`;
     el.addEventListener('pointerdown', () => { const f = el.querySelector('.wl-foot'); if (f) f.textContent = 'SOUND ON'; }, { once: true });
@@ -399,7 +395,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     const tipNext = () => { tt.classList.add('o'); setTimeout(() => { tipShow(); tt.classList.remove('o'); }, 350); };
     let tipT = setInterval(tipNext, 3800);
     el.querySelector('.wl-tip').addEventListener('pointerdown', () => { clearInterval(tipT); tipNext(); tipT = setInterval(tipNext, 3800); });
-    const cps = [...el.querySelectorAll('.wl-cp')], q = s => el.querySelector(s), paint = q('.wl-paint'), head = q('.wl-head'), pct = q('.wl-pct'), msg = q('.wl-mt'), ui = q('.wl-ui');
+    const q = s => el.querySelector(s), paint = q('.wl-paint'), head = q('.wl-head'), pct = q('.wl-pct'), msg = q('.wl-mt'), ui = q('.wl-ui');
     let shown = 0, last = performance.now(), lastPct = -1;
     const finish = () => {
       LOAD.done = true; LOAD.m.ready = Math.round(performance.now()); clearInterval(tipT); el.classList.add('wl-out');
@@ -422,7 +418,6 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
       const w = (shown * 100).toFixed(2) + '%'; paint.style.width = w; head.style.left = w;
       const n = Math.floor(shown * 100); if (n !== lastPct) { lastPct = n; pct.firstChild.nodeValue = n; el.setAttribute('aria-valuenow', n); }
       const mt = shown < .45 ? 'Loading the 3D engine' : shown < .75 ? 'Building the city' : shown < 1 ? 'Waking the dead' : 'Ready!'; if (msg.textContent !== mt) msg.textContent = mt;
-      if (cps[0] && shown >= .45 && !cps[0].classList.contains('on')) cps[0].classList.add('on'); if (cps[1] && shown >= .75 && !cps[1].classList.contains('on')) cps[1].classList.add('on');
       if (shown >= 1) { el.classList.add('wl-ok'); setTimeout(finish, 380); return; }
       requestAnimationFrame(step);
     };
@@ -512,6 +507,13 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     { id: 'singular', name: 'Singularity', gems: 500, kind: 'rocket', dmg: 999, rate: 2.6, range: 1000, ammo: 6, ammoBuy: 4, ammoCost: 9000, auto: false, snd: [50, .5], col: '#0e0a1c', g3: true, boomR: 230, vortex: true, meteors: 6, mc: '#d08bff', desc: 'A black hole drags the crowd in, then a meteor storm hits it' },
     // the Death Wheel's prize (85-menu.js): wheel = never sold, only won on its thin golden slot (about 1 spin in 100)
     { id: 'fortune', name: 'Grim Fortune', wheel: true, kind: 'hit', dmg: 60, rate: .42, spread: .012, range: 1000, pellets: 1, ammo: 240, ammoBuy: 150, ammoCost: 2500, auto: true, snd: [600, .08], col: '#1a1410', g3: true, burst: 3, gap: .07, seek: .4, split: 3, leech: 3, burn: 2, gore: 'burn', tc: '#ffd23f', tw: 2.8, mc: '#ffe27a', desc: 'Golden skull rounds in 3-shot bursts: they hunt zombies, shatter into rainbow shards, burn, and every kill heals you' },
+    // the legendary five: quest = never sold, never won, only earned by finishing its super-hard quest (questCheck in
+    // 72-meta.js gives it the moment v(S) reaches n; the shop shows it as a black silhouette until then)
+    { id: 'oath', name: "Warden's Oath", quest: { t: 'Reach wave 40 in Endless Waves', n: 40, v: s => s.zbest || 0 }, kind: 'hit', dmg: 95, rate: .085, spread: .014, range: 1250, pellets: 1, ammo: 600, ammoBuy: 400, ammoCost: 3000, auto: true, snd: [520, .08], col: '#ece6d6', g3: true, pierce: 4, chain: 3, burn: 3, knock: 30, head: .4, gore: 'burn', tc: '#fff4c4', tw: 3, mc: '#fff1a8', desc: 'Holy fire on full auto: every round pierces 4, arcs lightning to 3 more and sets them ablaze' },
+    { id: 'thousand', name: 'Thousandfold', quest: { t: 'Kill 1,000 zombies in a single run', n: 1000, v: s => Math.max(+s.bk.city || 0, +s.bk.zombie || 0, GS && GS.real && !K.bot ? GS.kills || 0 : 0) }, kind: 'hit', dmg: 42, rate: .04, spread: .07, range: 900, pellets: 1, ammo: 2000, ammoBuy: 1200, ammoCost: 3000, auto: true, snd: [1500, .03], col: '#2a2e36', g3: true, seek: .35, split: 2, bounce: 1, leech: 1, tc: '#ff6a3a', tw: 2, mc: '#ffb36a', desc: 'A six-barrel storm of hunting rounds that shatter on hit and bounce off walls; every kill heals' },
+    { id: 'crown', name: 'Crownbreaker', quest: { t: 'Defeat 100 bosses', n: 100, v: s => s.st.bosses }, kind: 'rocket', dmg: 320, rate: 1.1, range: 1250, ammo: 30, ammoBuy: 20, ammoCost: 6000, auto: false, snd: [120, .25], col: '#7a0f16', g3: true, boomR: 95, swarm: 6, cluster: 4, mc: '#ff5a5a', desc: 'Six homing royal missiles a shot, and every one scatters a ring of bombs' },
+    { id: 'frenzy', name: 'Frenzy Engine', quest: { t: 'Get a x40 combo', n: 40, v: s => s.st.combo }, kind: 'hit', dmg: 34, rate: .5, spread: .22, range: 620, pellets: 9, ammo: 90, ammoBuy: 60, ammoCost: 3000, auto: true, snd: [180, .18], col: '#22252c', g3: true, blast: true, burst: 3, gap: .09, pierce: 3, burn: 2, knock: 60, gore: 'burn', tc: '#ffb35a', tw: 2, mc: '#ff8a2a', desc: 'A revving shotgun that fires 3 burning blasts in a row: they go through 3 and hurl the crowd back' },
+    { id: 'oracle', name: "Oracle's Eye", quest: { t: 'Get 5,000 headshots', n: 5000, v: s => s.st.heads }, kind: 'hit', dmg: 900, rate: .7, spread: 0, range: 1900, pellets: 1, ammo: 40, ammoBuy: 24, ammoCost: 6000, auto: false, snd: [80, .3], col: '#e4eef0', g3: true, ghost: true, pierce: 99, head: .99, split: 6, chain: 4, gore: 'blast', tc: '#6dfff0', tw: 5, mc: '#9ffff6', desc: 'Sees through walls: one shot through everything, it shatters into 6 shards and arcs to 4 more' },
   ];
   const WBY = Object.fromEntries(WEAPONS.map(w => [w.id, w]));
 
@@ -1092,7 +1094,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     { id: 'secret_5', cat: 'collect', name: 'Off the Map', t: 'Find 5 secret places', v: s => secCount(s), n: 5, cash: 5000 },
     { id: 'secret_all', cat: 'collect', name: 'Secret Keeper', t: 'Find every secret place', v: s => secCount(s), n: () => DISTS.length * 2, cash: 25000, title: 'Secret Keeper' },
     { id: 'guns_10', cat: 'collect', name: 'Armory', t: 'Own 10 guns', v: s => s.owned.length, n: 10, cash: 5000 },
-    { id: 'guns_all', cat: 'collect', name: 'Arsenal', t: 'Own every gun in the shop', v: s => s.owned.filter(id => WBY[id] && !WBY[id].wheel).length, n: () => WEAPONS.filter(w => !w.wheel).length, cash: 50000, title: 'Arms Dealer' },
+    { id: 'guns_all', cat: 'collect', name: 'Arsenal', t: 'Own every gun in the shop', v: s => s.owned.filter(id => WBY[id] && !WBY[id].wheel && !WBY[id].quest).length, n: () => WEAPONS.filter(w => !w.wheel && !w.quest).length, cash: 50000, title: 'Arms Dealer' },
     { id: 'cosm_10', cat: 'collect', name: 'Fashionista', t: 'Own 10 cosmetics', v: s => s.cos.own.length, n: 10, cash: 3000, title: 'Fashionista' },
     { id: 'cosm_leg', cat: 'collect', name: 'Legendary Look', t: 'Own a Legendary cosmetic', v: s => s.cos.own.filter(i => COSBY[i] && RAR[COSBY[i].rar].k >= 3).length, n: 1, cash: 5000 },
     // progress
@@ -2787,12 +2789,25 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
       hqEarn('ach', a);   /* HQ */
       if (!quiet) notify({ kind: 'ach', title: (a.secret ? 'SECRET ' : '') + 'ACHIEVEMENT', sub: a.name + (a.title ? ' · Title: ' + a.title : ''), cash: a.cash, col: a.secret ? '#b45cff' : '#ffc531' });
     }
+    questCheck();
+  }
+  /* ---------- the legendary quest guns (quest in WEAPONS, 10-data.js): finish the quest and the gun is yours ---------- */
+  const questV = w => { try { return Math.max(0, +w.quest.v(S) || 0); } catch (e) { return 0; } };
+  function questCheck() {
+    if (botNow() || !S || !Array.isArray(S.owned)) return;
+    for (const w of WEAPONS) {
+      if (!w.quest || S.owned.includes(w.id) || questV(w) < w.quest.n) continue;
+      S.owned.push(w.id); persist();
+      if (!K.bot && K.state === 'play' && GS && GS.pl && GS.pl.ammo) { GS.pl.ammo[w.id] = Infinity; banner(w.name.toUpperCase() + ' UNLOCKED!', '#ffd23f'); K.flash && K.flash('#ff5a3a', .2); }   // yours this run already
+      notify({ kind: 'relic', title: 'LEGENDARY GUN UNLOCKED', sub: w.name + ' · ' + w.quest.t, col: '#ffd23f', unlock: true });
+      K.chime && K.chime(523, [0, 4, 7, 12, 16]);
+    }
   }
 
   /* ---------- notifications: cards that drop in at the top of the screen ---------- */
   let toastEl = null; const toastQ = []; let toastLive = 0;
   function notify(o) {
-    if (botNow() || !S || S.set.notif === false && o.kind !== 'level') return;
+    if (botNow() || !S || S.set.notif === false && o.kind !== 'level' && o.kind !== 'relic') return;
     if (!toastEl) {
       toastEl = document.createElement('div'); toastEl.id = 'wcToasts'; document.body.appendChild(toastEl);
       const st = document.createElement('style'); st.textContent = `#wcToasts{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);z-index:70;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:min(360px,86vw)}
@@ -2803,6 +2818,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
 .wt i{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#0e1014;border:2px solid var(--c);font:400 18px 'Lilita One',sans-serif;font-style:normal;color:var(--c)}.wt i svg{width:22px;height:22px}
 .wt div{min-width:0}.wt b{display:block;font:400 14px/1.15 'Lilita One',sans-serif;color:var(--c);letter-spacing:.03em}.wt span{display:block;font:700 12px/1.25 Nunito,sans-serif;color:#dfe3ea}
 .wt u{margin-left:auto;flex:none;text-decoration:none;font:400 15px 'Lilita One',sans-serif;color:#ffc531;white-space:nowrap}
+.wt.relic{padding:8px 14px 8px 8px;background:linear-gradient(120deg,#2a0a10,#12080c 60%,#2a1a08);border-color:#ffd23f;box-shadow:0 4px 0 #0e1014,0 0 22px rgba(255,90,58,.6);animation:wtPop .55s cubic-bezier(.2,1.6,.4,1)}.wt.relic b{font-size:17px;text-shadow:0 0 8px rgba(255,90,58,.8)}.wt.relic i{width:44px;height:44px;border-width:3px;background:#3a0a10}.wt.relic i svg{width:28px;height:28px}#wcToasts.menu .wt.relic{animation-name:wtPop}.wt.relic.out{animation:wtOut .3s ease-in forwards}#wcToasts.menu .wt.relic.out{animation-name:wtDown}
 .wt.level{padding:8px 14px 8px 8px;border-color:#ffc531;animation:wtPop .5s cubic-bezier(.2,1.6,.4,1)}.wt.level b{font-size:20px}.wt.level i{width:44px;height:44px;border-width:3px}.wt.level i svg{width:28px;height:28px}
 @keyframes wtIn{from{transform:translateY(-130%);opacity:0}}@keyframes wtUp{from{transform:translateY(130%);opacity:0}}@keyframes wtDown{to{transform:translateY(130%);opacity:0}}@keyframes wtOut{to{transform:translateY(-130%);opacity:0}}@keyframes wtPop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.07);opacity:1}}
 @media (prefers-reduced-motion:reduce){.wt,.wt.out,.wt.level{animation-duration:.01ms}}`;
@@ -2819,12 +2835,12 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     if (typeof hqNoteHold === 'function' && hqNoteHold()) return;   /* HQ: held during the construction show (95-hq-ui.js lets them go) */
     while (toastLive < 2 && toastQ.length) {
       const o = toastQ.shift(), el = document.createElement('div'); toastLive++; el._o = o;   /* HQ */
-      const ic = { level: IC('star'), ach: IC('trophy'), ch: IC('tick'), coll: IC('diamond'), secret: IC('unknown'), car: IC('car'), mission: '!', fail: IC('cross'), info: 'i' }[o.kind] || '!';
+      const ic = { relic: IC('crown'), level: IC('star'), ach: IC('trophy'), ch: IC('tick'), coll: IC('diamond'), secret: IC('unknown'), car: IC('car'), mission: '!', fail: IC('cross'), info: 'i' }[o.kind] || '!';
       el.className = 'wt ' + (o.kind || ''); el.style.setProperty('--c', o.col || '#ffd23f');
       el.innerHTML = `<i${ic.startsWith('<svg') ? ' class="s"' : ''}>${ic}</i><div><b>${esc(o.title)}</b><span>${esc(o.sub || '')}</span></div>${o.cash ? `<u>+${money(o.cash)}</u>` : ''}`;
       toastEl.appendChild(el);
       if (o.kind === 'level') SFX('levelup'); else if (o.kind === 'ach') SFX('ach'); else if (o.kind === 'car' || o.unlock) SFX('unlock');
-      const life = o.kind === 'level' ? 4200 : 3000;
+      const life = o.kind === 'level' ? 4200 : o.kind === 'relic' ? 5200 : 3000;
       setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); toastLive--; pumpToast(); }, 360); }, life);
     }
   }
@@ -5303,8 +5319,9 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   // a whole person on top of base matrix B (feet at the origin, facing +X)
   // (the pose objects below are reused, one for the living and one for the dead, and the loops count instead of walking
   // little arrays: the same bodies, drawn the same way, without making garbage for every person every frame)
-  const NOMISS = Object.freeze({}), PO = { flash: 0, leg: [0, 0], arm: [[0, 0, 0], [0, 0, 0]], lean: 0, headX: 0 }, CO = { miss: null, burnt: false, leg: [0, 0], legX: [0, 0], arm: [[0, 0, 0], [0, 0, 0]], headZ: 0, headX: 0 };
+  const NOMISS = Object.freeze({}), PO = { flash: 0, leg: [0, 0], legX: [0, 0], arm: [[0, 0, 0], [0, 0, 0]], lean: 0, headX: 0, headZ: 0, twist: 0, roll: 0, armTw: 0 }, CO = { miss: null, burnt: false, leg: [0, 0], legX: [0, 0], arm: [[0, 0, 0], [0, 0, 0]], headZ: 0, headX: 0 };
   const arm2 = (A, a, b, c, d, e, f) => { A[0][0] = a; A[0][1] = b; A[0][2] = c; A[1][0] = d; A[1][1] = e; A[1][2] = f; return A; };
+  let RDT = 1 / 60;   // this frame's time step, for the smoothed walk blend and turning (set in render3)
   function bodyParts(B, L, o) {
     const fl = o.flash || 0, miss = o.miss || NOMISS, burnt = o.burnt;
     const C = k => pc(burnt ? CHAR[k] || '#2a2420' : L[k], fl);
@@ -5317,19 +5334,19 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
       put(I.shoe, wm(B, loc(0, 13, s * 3.3, rx, 0, rz, 1.6, -11.4, 0)));
     }
     put(I.hip, wm(B, loc(0, 14.5, 0, 0, 0, 0)), C('pants'));
-    put(I.torso, wm(B, loc(0, 22, 0, 0, 0, o.lean || 0)), C('shirt'));
+    put(I.torso, wm(B, loc(0, 22, 0, o.roll || 0, o.twist || 0, o.lean || 0)), C('shirt'));
     if (L.band && !burnt) put(I.mask, wm(B, loc(4.9, 22, 0, 0, 0, 0, 0, 0, 0, .9)), pc(L.band, fl));
     // arms and hands
     for (let s = -1; s <= 1; s += 2) {
       const key = s < 0 ? 'armL' : 'armR', i = s < 0 ? 0 : 1;
       if (miss[key]) { put(I.stump, wm(B, loc(0, 27.5, s * 9, 0, 0, 0, 0, 0, 0, 2.6))); continue; }
-      const a = o.arm[i];
-      put(I.arm, wm(B, loc(0, 27.5, s * 9, a[0], a[1], a[2])), C('shirt'));
-      put(I.hand, wm(B, loc(0, 27.5, s * 9, a[0], a[1], a[2], 0, -11.8, 0)), C('skin'));
+      const a = o.arm[i], tw = o.armTw || 0, ax = s * 9 * Math.sin(tw), ay = 27.5 - s * 9 * Math.sin(o.roll || 0) * .5;   // the shoulders ride the torso's twist and sway
+      put(I.arm, wm(B, loc(ax, ay, s * 9, a[0], a[1], a[2])), C('shirt'));
+      put(I.hand, wm(B, loc(ax, ay, s * 9, a[0], a[1], a[2], 0, -11.8, 0)), C('skin'));
     }
     // head
     if (miss.head) { put(I.stump, wm(B, loc(0, 29.5, 0, 0, 0, 0, 0, 0, 0, 4.4))); put(I.bone, wm(B, loc(0, 31, 0, 0, 0, 0, 0, 0, 0, 1.6))); return; }
-    HM.copy(loc(0, 36.5, 0, o.headX || 0, 0, o.headZ || 0));
+    HM.copy(loc(0, 36.5, 0, (o.headX || 0) + (o.roll || 0) * .6, (o.twist || 0) * -.5, o.headZ || 0));
     put(I.head, wm(B, HM), C('skin'));
     const top = L.helmet || L.cap || L.hair;
     put(I.hair, wm(B, mB.multiplyMatrices(HM, loc(0, 0, 0, 0, 0, 0, 0, 0, 0, L.helmet ? 1.1 : 1))), pc(burnt ? '#1c1714' : top, fl));
@@ -5338,25 +5355,41 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     if (L.bt && I2) bossParts(B, L, o);
   }
   function drawPerson3(p, gunId) {
-    const L = p.look, mv = p.moving ? 1 : 0, sw = Math.sin(p.ph) * mv, run = p.state === 'flee' || p.state === 'burn';
-    const bob = Math.abs(Math.cos(p.ph)) * (run ? 2.2 : 1.3) * mv;
+    // smooth body movement: the walk blends in and out instead of snapping, the body turns toward where it faces instead
+    // of flipping, the hips and shoulders counter-twist and the weight shifts from foot to foot; zombies lurch and drag a leg
+    const L = p.look, run = p.state === 'flee' || p.state === 'burn', zed = !!L.zombie;
+    const kb = 1 - Math.exp(-RDT * 9), kt = 1 - Math.exp(-RDT * 14);
+    const mw = p._mw = (p._mw === undefined ? (p.moving ? 1 : 0) : p._mw) + ((p.moving ? 1 : 0) - (p._mw || 0)) * kb;
+    if (p._sd === undefined) p._sd = Math.random() * 6;
+    const ra = p._ra = p._ra === undefined ? p.a : p._ra + angD(p._ra, p.a) * kt;
+    const ph = p.ph || 0, sd = p._sd, sw = Math.sin(ph) * mw, step = .5 - .5 * Math.cos(2 * ph);   // step: 0 at mid-stride, 1 as each foot lands
+    const bob = step * (run ? 2.2 : zed ? 1.5 : 1.3) * mw + (1 - mw) * Math.sin(K.t * 2 + sd) * .22;   // and breathing when standing
     const big = p === GS.pl ? 1 : bigOf(p);
-    mB.makeRotationY(-p.a); mB.setPosition(p.x, bob, p.y); if (big !== 1) mB.scale(vA.set(big, big, big)); const B = BM.copy(mB);
-    shadow(p.x, p.y, 26 * big, 22 * big, p.a);
-    const sws = run ? 1.05 : .75, o = PO, A = PO.arm; o.flash = p.flash > 0 ? Math.min(1, p.flash * 8) : 0; o.leg[0] = sw * sws; o.leg[1] = -sw * sws; o.lean = run ? -.15 : 0; o.headX = 0;
+    mB.makeRotationY(-ra); mB.setPosition(p.x, bob, p.y); if (big !== 1) mB.scale(vA.set(big, big, big)); const B = BM.copy(mB);
+    shadow(p.x, p.y, 26 * big, 22 * big, ra);
+    const sws = run ? 1.05 : .75, o = PO, A = PO.arm; o.flash = p.flash > 0 ? Math.min(1, p.flash * 8) : 0; o.leg[0] = sw * sws; o.leg[1] = -sw * sws; o.legX[0] = o.legX[1] = 0;
+    o.lean = run ? -.15 * (.4 + .6 * mw) : -.04 * mw; o.headX = 0; o.headZ = 0; o.twist = -sw * (run ? .16 : .1); o.roll = Math.sin(ph) * .035 * mw; o.armTw = 0;
     const gun = gunId && GUNS[gunId];
     if (gun && gun[0]) {
       const rec = p === GS.pl ? p.recoil * .25 : 0;
       // the player's arms and gun turn toward the aim while the body keeps facing the way you walk
-      const ya = p === GS.pl && !p.car && p.aim !== undefined ? -cl(angD(p.a, p.aim), -1.35, 1.35) : 0;
+      const ya = p === GS.pl && !p.car && p.aim !== undefined ? -cl(angD(ra, p.aim), -1.35, 1.35) : 0;
+      o.twist *= .5;   // the shoulders hold the gun steady: only the hips swing
       arm2(A, 0, ya - .35, Math.PI / 2 - .05 - rec, 0, ya + .35, Math.PI / 2 - .05 - rec);
       if (!handGun(B, gunId, ya, rec)) { put(I.gun, wm(B, loc(0, 26.5, 0, 0, ya, 0, 9 - rec * 10, 0, 0)).scale(vB.set(gun[0], gun[1], gun[2])), col(WBY[gunId].col));
       const g2 = GUN2[gunId]; if (g2) put(I.gun, wm(B, loc(0, g2[1], 0, 0, ya, 0, g2[0] - rec * 10, 0, 0)).scale(vB.set(g2[2], g2[3], g2[4])), col(g2[5] || WBY[gunId].col)); }
     } else if (gun) arm2(A, -.2, 0, -sw * .6, .5, 0, Math.PI * .85);   // a grenade held up, ready to throw
-    else if (L.zombie) { const ln = p.lunge > 0 ? .35 : 0, wb = Math.sin(K.t * 3 + p.ph) * .12; arm2(A, 0, -.08, Math.PI / 2 - .25 + wb + ln, 0, .08, Math.PI / 2 - .25 - wb + ln); o.lean = -(.12 + ln * .4); o.headX = Math.sin(K.t * 2 + p.ph) * .25; }
-    else if (run) { const wg = Math.sin(K.t * 22 + p.ph) * .35; arm2(A, Math.PI - .55 + wg, 0, .2, -(Math.PI - .55) - wg, 0, .2); }
-    else arm2(A, .12, 0, -sw * .7, -.12, 0, sw * .7);
-    if (run) o.headX = Math.sin(K.t * 18 + p.ph) * .15;
+    else if (zed) {
+      // a shambling lurch: one good leg, one dragging and turned out, the body rocking over it, arms reaching and swaying, the head lolling
+      const ln = p.lunge > 0 ? .35 : 0, wb = sw * .16 + Math.sin(K.t * 2.2 + sd) * .06, sp = .08 + Math.sin(K.t * 1.7 + sd) * .05;
+      o.leg[0] = sw * .7; o.leg[1] = -sw * .32 - .1 * mw; o.legX[1] = .14 * mw;
+      arm2(A, 0, -sp, Math.PI / 2 - .25 + wb + ln, 0, sp, Math.PI / 2 - .25 - wb * .7 + ln);
+      o.roll = Math.sin(ph) * .11 * mw + Math.sin(K.t * 1.3 + sd) * .05; o.twist = -sw * .14; o.armTw = o.twist * .6;
+      o.lean = -(.14 + step * .08 * mw + ln * .4);
+      o.headX = Math.sin(K.t * 1.4 + sd) * .26 + Math.sin(ph) * .08 * mw; o.headZ = -(.08 + step * .06 * mw);
+    }
+    else if (run) { const wg = sw * .45; arm2(A, Math.PI - .55 + wg, 0, .2, -(Math.PI - .55) - wg, 0, .2); o.headX = Math.sin(ph * 2) * .06 * mw; o.armTw = o.twist; }
+    else { arm2(A, .12 + Math.abs(sw) * .05, 0, -sw * .7 + (1 - mw) * Math.sin(K.t * 2 + sd) * .03, -.12 - Math.abs(sw) * .05, 0, sw * .7 - (1 - mw) * Math.sin(K.t * 2 + sd) * .03); o.armTw = o.twist; o.headZ = -step * .03 * mw; }
     bodyParts(B, L, o);
     if (p === GS.pl && I2 && !p.dead) drawPlayerCos();
     if (p.burn > 0 || p.state === 'burn') burnFx(p.x, p.y, 1);
@@ -5726,7 +5759,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   }
   function render3(dt) {
     if (!X || !GS) return;
-    stepTime(dt); setAtmos(GS.mode);
+    RDT = Math.min(.1, Math.max(0, dt || 0)); stepTime(dt); setAtmos(GS.mode);
     X.shake = Math.max(0, X.shake - 60 * dt);
     placeCam();
     if (X.cloud) { const C0 = X.cam; X.cloud.position.x = Math.round(C0.x / 2000) * 2000; X.cloud.position.z = Math.round(C0.y / 2000) * 2000; const mp = X.cloud.material.map; mp.offset.x = (K.t * .004) % 1; mp.offset.y = (K.t * .0025) % 1; }
@@ -8562,50 +8595,62 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
 #wcWheel .u-head{width:100%}
 .ww-body{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2vh,16px);padding:6px 0}
 .ww-sub{font:700 var(--u-f2)/1.35 var(--u-fb);color:var(--u-sub);text-align:center}
-#wcWheel{background:radial-gradient(ellipse at 50% 42%,#4a0a10 0%,#1d0507 55%,#070203 100%)!important;overflow:hidden}
-#wcWheel:before{content:'';position:absolute;left:50%;top:42%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;background:repeating-conic-gradient(rgba(255,70,50,.07) 0 6deg,transparent 6deg 18deg);animation:wwRay 40s linear infinite;pointer-events:none;-webkit-mask:radial-gradient(circle,#000 8%,transparent 46%);mask:radial-gradient(circle,#000 8%,transparent 46%)}
+#wcWheel{background:radial-gradient(ellipse at 50% 40%,#3d4220 0%,#1c1f12 52%,#070805 100%)!important;overflow:hidden}
+#wcWheel:before{content:'';position:absolute;left:50%;top:42%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;background:repeating-conic-gradient(rgba(220,210,140,.05) 0 6deg,transparent 6deg 18deg);animation:wwRay 40s linear infinite;pointer-events:none;-webkit-mask:radial-gradient(circle,#000 8%,transparent 46%);mask:radial-gradient(circle,#000 8%,transparent 46%)}
 #wcWheel:after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(0,0,0,.65) 100%)}
 #wcWheel .u-in{position:relative;z-index:1}
 .ww-emb{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
-.ww-emb i{position:absolute;bottom:-12px;width:4px;height:4px;border-radius:50%;background:#ff7a3a;box-shadow:0 0 6px 2px rgba(255,90,40,.7);opacity:0;animation:wwEmb linear infinite}
+.ww-emb i{position:absolute;bottom:-12px;width:4px;height:4px;border-radius:50%;background:#b9b8a6;box-shadow:0 0 4px 1px rgba(170,190,120,.35);opacity:0;animation:wwEmb linear infinite}
 @keyframes wwEmb{0%{transform:translate(0,0) scale(1);opacity:0}10%{opacity:.9}100%{transform:translate(var(--dx),-105vh) scale(.3);opacity:0}}
-.ww-stage{position:relative;width:min(46vh,74vw,370px);aspect-ratio:1;margin:clamp(22px,4vh,34px) 0 6px}
+.ww-stage{position:relative;width:min(44vh,72vw,360px);aspect-ratio:1;margin:clamp(30px,5vh,44px) 0 clamp(40px,7vh,64px);transform:perspective(1000px) rotateX(15deg)}
+/* 3D and legendary dressing: a slow rune halo behind, an iron stand under it, a crown on the pin, a shine sweeping the face */
+.ww-halo{position:absolute;inset:-25%;z-index:-2;pointer-events:none;animation:wwRay 70s linear infinite;opacity:.75;transition:opacity .4s,filter .4s}.ww-halo svg{width:100%;height:100%;display:block;overflow:visible}
+.ww-halo .in{transform-origin:150px 150px;animation:wwRay 38s linear infinite reverse}
+.ww-stage.spin .ww-halo{opacity:1;filter:brightness(1.6)}.ww-stage.dead .ww-halo{opacity:.25;filter:grayscale(1)}
+.ww-stand{position:absolute;left:50%;top:87%;width:72%;height:24%;margin-left:-36%;z-index:-1;pointer-events:none;filter:drop-shadow(0 10px 12px rgba(0,0,0,.7))}.ww-stand svg{width:100%;height:100%;display:block}
+.ww-crown{position:absolute;left:50%;top:-23.5%;width:23%;margin-left:-11.5%;z-index:4;pointer-events:none;filter:drop-shadow(0 4px 0 rgba(0,0,0,.5)) drop-shadow(0 0 10px rgba(255,170,40,.6));animation:wwCrown 1.2s ease-in-out infinite}.ww-crown svg{width:100%;display:block}
+@keyframes wwCrown{50%{filter:drop-shadow(0 4px 0 rgba(0,0,0,.5)) drop-shadow(0 0 18px rgba(255,170,40,.95))}}
+.ww-crown .ww-beam{transform-origin:40px 22px;animation:wwBeam 1.2s linear infinite}@keyframes wwBeam{0%{transform:scaleX(1)}25%{transform:scaleX(.08)}50%{transform:scaleX(-1)}75%{transform:scaleX(.08)}100%{transform:scaleX(1)}}
+.ww-stage.spin .ww-crown .ww-beam{animation-duration:.45s}
+.ww-gloss:after{content:'';position:absolute;inset:0;border-radius:50%;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.28) 47%,rgba(255,250,220,.08) 52%,transparent 60%);background-size:300% 100%;background-position:110% 0;animation:wwShine 5.5s ease-in-out infinite}
+@keyframes wwShine{0%,62%{background-position:110% 0}100%{background-position:-10% 0}}
+#wcWheel .u-title.ww-t{color:#f2c21b;padding-bottom:6px;letter-spacing:.06em;text-shadow:0 1px 0 #b88a0e,0 2px 0 #8a6408,0 3px 0 #5a4206,0 4px 0 #2e2604,0 5px 0 #14161c,0 8px 12px rgba(0,0,0,.75),0 0 18px rgba(160,200,60,.35)}
 .ww-frame{position:absolute;inset:-9%;z-index:0;pointer-events:none;filter:drop-shadow(0 12px 18px rgba(0,0,0,.7))}
 .ww-frame svg{width:100%;height:100%;display:block}
 .ww-frame .b{animation:wwBulb .9s steps(1) infinite}.ww-frame .b.o{animation-delay:-.45s}
-@keyframes wwBulb{0%{fill:#fff6c8;filter:url(#wwFG)}50%{fill:#7a3a10;filter:none}}
+@keyframes wwBulb{0%{fill:#ffc34a;filter:url(#wwFG)}50%{fill:#5a3410;filter:none}}
 .ww-stage.spin .ww-frame .b{animation-duration:.18s}.ww-stage.spin .ww-frame .b.o{animation-delay:-.09s}
 .ww-stage.won .ww-frame .b{animation:wwBulbW .5s steps(1) infinite}@keyframes wwBulbW{0%{fill:#fff;filter:url(#wwFG)}50%{fill:#ffd23f;filter:url(#wwFG)}}
-.ww-stage.dead .ww-frame .b{animation:none;fill:#3a0808}
-.ww-wheel{position:absolute;inset:0;border-radius:50%;z-index:1;box-shadow:0 0 0 3px #14161c,0 0 30px 6px rgba(255,40,30,.35);transition:transform 5.2s cubic-bezier(.12,.7,.08,1);will-change:transform}
+.ww-stage.dead .ww-frame .b{animation:none;fill:#1e3a10}
+.ww-wheel{position:absolute;inset:0;border-radius:50%;z-index:1;box-shadow:0 0 0 3px #14161c,0 0 30px 6px rgba(150,190,60,.22);transition:transform 5.2s cubic-bezier(.12,.7,.08,1);will-change:transform}
 .ww-wheel svg{width:100%;height:100%;display:block}
-.ww-gloss{position:absolute;inset:0;border-radius:50%;z-index:2;pointer-events:none;background:radial-gradient(ellipse 70% 55% at 32% 22%,rgba(255,255,255,.22),transparent 60%),radial-gradient(circle at 50% 50%,transparent 62%,rgba(0,0,0,.35) 100%)}
+.ww-gloss{position:absolute;inset:0;border-radius:50%;z-index:2;pointer-events:none;overflow:hidden;background:radial-gradient(ellipse 70% 50% at 34% 20%,rgba(255,255,255,.26),transparent 58%),conic-gradient(from 0deg,transparent 0 28deg,rgba(255,255,255,.09) 44deg,transparent 62deg,transparent 200deg,rgba(255,255,255,.07) 222deg,transparent 244deg),linear-gradient(180deg,rgba(255,255,255,.06),transparent 42%,rgba(0,0,0,.32)),radial-gradient(circle at 50% 50%,transparent 58%,rgba(0,0,0,.45) 100%)}
 .ww-hit{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0}
 .ww-hit svg{width:100%;height:100%;display:block}
 .ww-stage.won .ww-hit{animation:wwHit 1s ease-in-out 3}@keyframes wwHit{50%{opacity:1}}
 .ww-pin{position:absolute;left:50%;top:-13%;width:15%;margin-left:-7.5%;z-index:4;transform-origin:50% 22%;filter:drop-shadow(0 5px 0 rgba(0,0,0,.55)) drop-shadow(0 0 8px rgba(255,60,40,.5))}
 .ww-pin svg{width:100%;display:block}
-.ww-hub{position:absolute;left:50%;top:50%;width:26%;margin:-13% 0 0 -13%;aspect-ratio:1;border-radius:50%;z-index:3;background:radial-gradient(circle at 38% 32%,#5a5f6a,#1e2128 70%);border:4px solid #14161c;box-shadow:0 0 0 3px #c9a227,0 0 0 6px #14161c,0 6px 14px rgba(0,0,0,.6),inset 0 -6px 10px rgba(0,0,0,.5);display:grid;place-items:center}
+.ww-hub{position:absolute;left:50%;top:50%;width:26%;margin:-13% 0 0 -13%;aspect-ratio:1;border-radius:50%;z-index:3;background:radial-gradient(circle at 38% 32%,#7a6a52,#3a2c1e 55%,#1a140e 85%);border:4px solid #14161c;box-shadow:0 0 0 2px #9aa0a8,0 0 0 4px #5d636c,0 0 0 6px #2a2d33,0 0 0 8.5px #14161c,0 8px 16px rgba(0,0,0,.7),0 0 18px 4px rgba(140,255,80,.22),inset 0 4px 5px rgba(255,255,255,.22),inset 0 -9px 12px rgba(0,0,0,.65);display:grid;place-items:center}
 .ww-hub svg{width:74%;overflow:visible}
-.ww-hub .eye{fill:#ff2a2a;animation:wwEye 1.6s ease-in-out infinite;filter:url(#wwHG)}@keyframes wwEye{50%{fill:#7a0000}}
+.ww-hub .eye{fill:#8dff4a;animation:wwEye 1.6s ease-in-out infinite;filter:url(#wwHG)}@keyframes wwEye{50%{fill:#2f6a12}}
 .ww-stage.spin .ww-hub .eye{animation-duration:.25s}
 .ww-burst{position:absolute;left:50%;top:50%;width:0;height:0;z-index:5;pointer-events:none}
 .ww-burst i{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:2px;animation:wwBurst 1.3s cubic-bezier(.15,.7,.3,1) forwards}
 @keyframes wwBurst{0%{transform:translate(0,0) rotate(0) scale(.4);opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(1);opacity:0}}
-.ww-stage.shake{animation:wwShake .55s}@keyframes wwShake{10%,50%,90%{transform:translate(-7px,3px)}30%,70%{transform:translate(7px,-3px)}}
+.ww-stage.shake{animation:wwShake .55s}@keyframes wwShake{10%,50%,90%{transform:perspective(1000px) rotateX(15deg) translate(-7px,3px)}30%,70%{transform:perspective(1000px) rotateX(15deg) translate(7px,-3px)}}
 .ww-side{display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.4vh,12px);width:100%}
 body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
 .ww-res{min-height:1.3em;text-align:center;font:400 clamp(18px,3.4vh,26px)/1.2 var(--u-fh);color:var(--u-gold);-webkit-text-stroke:4px var(--u-ink);paint-order:stroke fill}
 .ww-res.pop{animation:uReveal .5s cubic-bezier(.3,1.8,.5,1)}
 .ww-res.gold{color:#fff3a6;text-shadow:0 0 12px #ffd23f}
 .ww-res.dead{color:#ff3b3b;text-shadow:0 0 14px rgba(255,0,0,.6)}
-#wcWheel .ww-spin{min-width:min(300px,78vw);font-size:clamp(22px,3.6vh,30px);letter-spacing:2px;background:linear-gradient(#ff4a3d,#b3121c);color:#fff;-webkit-text-stroke:3px #14161c;paint-order:stroke fill;box-shadow:0 0 0 3px #14161c,0 6px 0 #5a0710,0 0 22px 4px rgba(255,50,40,.45),inset 0 3px 0 rgba(255,255,255,.35)}
-#wcWheel .ww-spin:not(:disabled){animation:wwPulse 1.4s ease-in-out infinite}@keyframes wwPulse{50%{transform:scale(1.05);box-shadow:0 0 0 3px #14161c,0 6px 0 #5a0710,0 0 34px 10px rgba(255,60,40,.6),inset 0 3px 0 rgba(255,255,255,.35)}}
+#wcWheel .ww-spin{min-width:min(300px,78vw);font-size:clamp(22px,3.6vh,30px);letter-spacing:2px;background:linear-gradient(#ffb02e,#d0661a 60%,#a8460e);color:#fff;-webkit-text-stroke:3px #14161c;paint-order:stroke fill;box-shadow:0 0 0 3px #14161c,0 6px 0 #5a2a06,0 0 22px 4px rgba(255,160,40,.35),inset 0 3px 0 rgba(255,255,255,.35)}
+#wcWheel .ww-spin:not(:disabled){animation:wwPulse 1.4s ease-in-out infinite}@keyframes wwPulse{50%{transform:scale(1.05);box-shadow:0 0 0 3px #14161c,0 6px 0 #5a2a06,0 0 34px 10px rgba(255,170,50,.5),inset 0 3px 0 rgba(255,255,255,.35)}}
 #wcWheel .ww-spin:disabled{background:linear-gradient(#4a4d55,#2a2c32);color:#c9ccd3;font-size:clamp(15px,2.4vh,19px);-webkit-text-stroke:0;box-shadow:0 0 0 3px #14161c,0 5px 0 #111}
 .ww-odds{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:min(420px,92vw)}
 .ww-odds span{display:flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;background:rgba(0,0,0,.45);border:2px solid #14161c;font:700 12px/1.2 var(--u-fb);color:#e9dcc8}
 .ww-odds b{width:10px;height:10px;border-radius:3px;border:1.5px solid #14161c}
-@media (prefers-reduced-motion:reduce){#wcWheel:before,.ww-emb i,.ww-frame .b,#wcWheel .ww-spin{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.ww-halo,.ww-halo .in,.ww-crown,.ww-crown .ww-beam,.ww-gloss:after,#wcWheel:before,.ww-emb i,.ww-frame .b,#wcWheel .ww-spin{animation:none!important}}
 .ww-prize{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:rgba(8,9,12,.72);animation:wwPf .25s ease-out}@keyframes wwPf{from{opacity:0}}
 .ww-pc{position:relative;width:min(380px,88vw);padding:16px 16px 14px;border:4px solid var(--u-ink);border-radius:var(--u-r3);background:radial-gradient(circle at 50% 38%,#5a1fa0,#24113f 70%);box-shadow:0 0 0 3px #ffd23f,0 0 34px 6px rgba(255,210,63,.45),var(--u-sh2);text-align:center;animation:uReveal .55s cubic-bezier(.3,1.8,.5,1)}
 .ww-pc.g{background:radial-gradient(circle at 50% 38%,#ffe98a,#b8860b 75%)}
@@ -8646,6 +8691,15 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
 .ws-card.wheelg{border-color:#ffd23f;box-shadow:0 0 0 2px #14161c,0 0 14px 2px rgba(255,210,63,.55)}
 .ws-card.wheelg .ws-pic{background:linear-gradient(115deg,#ffb3b3,#ffd9a0,#fff3a6,#bff5c4,#b8e4ff,#dcc4ff)}
 .ws-tag.w{color:#14161c;background:linear-gradient(90deg,#ffd23f,#ff9a2a)}
+.ws-card.relic{border-color:#ffd23f;background:linear-gradient(165deg,#3a0c14,#14080c 55%,#241608);box-shadow:0 0 0 2px #14161c,0 0 16px 2px rgba(220,40,40,.5)}
+.ws-card.relic .ws-pic{background:radial-gradient(ellipse at 50% 62%,#ffe9b0,#e0a23a 55%,#8a1a1a 120%)}
+.ws-card.relic.lock .ws-pic{background:radial-gradient(ellipse at 50% 60%,#4a0e18,#14060a 70%)}
+.ws-card.relic .ws-name{color:#ffd23f;text-shadow:0 0 8px rgba(255,90,58,.7)}
+.ws-card.relic .ws-txt{color:#e9c9c0}
+.ws-tag.r{color:#14161c;background:linear-gradient(90deg,#ffd23f,#ff5a3a)}
+.ws-txt.q{display:flex;gap:5px;align-items:flex-start;color:#ffb3a0;min-height:30px}.ws-txt.q .ic,.ws-txt.q svg{flex:none;width:13px;height:13px;margin-top:1px}
+.ws-prog{display:flex;align-items:center;gap:6px;font:800 11px/1 var(--u-fb);color:#ffd23f;white-space:nowrap}.ws-prog i{flex:1;min-width:30px;height:8px;border-radius:4px;background:#000;border:1px solid #6a1420;overflow:hidden}.ws-prog u{display:block;height:100%;background:linear-gradient(90deg,#c4161e,#ffd23f)}
+.ws-card.relic .ws-buy.off{background:#1e070b;color:#ff8a7a;border-color:#000;cursor:default}
 .ws-buy.gem.pri{background:var(--u-purple);color:#fff}.ws-buy.gem .ic{filter:drop-shadow(0 1px 0 rgba(0,0,0,.35))}
 `;
   const letters = w => [...w].map((c, i) => `<span class="wc-lt" style="--i:${i}">${c}</span>`).join('');
@@ -8792,6 +8846,7 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
   /* ---------- the shop: guns, upgrades and items (and the car dealer for the Garage) ---------- */
   function openShopUI(tab, from, quiet) {
     if (!shopEl || K.state === 'play') return;
+    asMenu(() => questCheck());   // an old save that already meets a legendary gun's quest gets it now
     shopTab = tab || shopTab; shopFrom = from || (K.state === 'over' ? 'sOver' : 'sTitle'); shopMsg = '';
     const f = $id(shopFrom); if (f) f.hidden = true;
     shopEl.hidden = false; renderShop(); K.audio && K.audio();
@@ -8841,11 +8896,18 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
     const cards = [];
     // the cash guns in their order, then the mythic gem guns, cheapest first
     // (and last, the Death Wheel's prize: never for sale, shown locked until the wheel gives it)
-    if (shopTab === 'guns') for (const wp of WEAPONS.filter(w => !w.gems && !w.wheel).concat(WEAPONS.filter(w => w.gems).sort((a, b) => a.gems - b.gems), WEAPONS.filter(w => w.wheel))) {
-      const own = S.owned.includes(wp.id), main = S.main === wp.id, shot = (wp.dmg || 0) * (wp.pellets || 1), myth = !!wp.gems, wg = !!wp.wheel;
+    // (then the legendary quest guns: a black silhouette, the quest and how far along it you are, until the quest gives it)
+    if (shopTab === 'guns') for (const wp of WEAPONS.filter(w => !w.gems && !w.wheel && !w.quest).concat(WEAPONS.filter(w => w.gems).sort((a, b) => a.gems - b.gems), WEAPONS.filter(w => w.wheel), WEAPONS.filter(w => w.quest))) {
+      const own = S.owned.includes(wp.id), main = S.main === wp.id, shot = (wp.dmg || 0) * (wp.pellets || 1), myth = !!wp.gems, wg = !!wp.wheel, qg = !!wp.quest;
+      if (qg && !own) {
+        if (shopOwn) continue;
+        const n = wp.quest.n, v = Math.min(n, Math.floor(questV(wp)));
+        cards.push(`<div class="ws-card relic lock" data-k="gun:${wp.id}"><span class="ws-tag r">LEGENDARY QUEST</span><div class="ws-pic g3"><canvas data-gun="${wp.id}" data-sil="1" width="424" height="160"></canvas></div><div class="ws-name">${esc(wp.name.toUpperCase())}</div><div class="ws-txt q">${IC('lock')}<span>${esc(wp.quest.t)}</span></div><div class="ws-prog"><i><u style="width:${(v / n * 100).toFixed(1)}%"></u></i><b>${fmt(v)} / ${fmt(n)}</b></div><button class="u-btn ws-buy off" disabled>${IC('lock')} QUEST</button></div>`);
+        continue;
+      }
       const btnH = !own ? (wg ? `<button class="u-btn ws-buy off">${IC('lock')} WHEEL ONLY</button>` : myth ? gemBtn(wp.gems, 'gun:' + wp.id) : buyBtn(wp.price, 'gun:' + wp.id)) : main ? `<button class="u-btn ws-buy done">${IC('tick')} EQUIPPED</button>` : `<button class="u-btn ws-buy" data-a="main:${wp.id}">EQUIP</button>`;
       if (shopOwn && !own) continue;
-      cards.push(`<div class="ws-card${own ? ' own' : ''}${wg ? ' wheelg' : myth ? ' mythic' : wp.price >= 15000 ? ' gold' : ''}" data-k="gun:${wp.id}">${own ? '<span class="ws-tag">UNLIMITED AMMO</span>' : wg ? '<span class="ws-tag w">DEATH WHEEL</span>' : myth ? '<span class="ws-tag p">MYTHIC</span>' : ''}<div class="ws-pic g3"><canvas data-gun="${wp.id}" width="424" height="160"></canvas></div><div class="ws-name">${wp.name.toUpperCase()}</div><div class="ws-txt">${gunDesc(wp)}</div>${sbar('POWER', Math.sqrt(shot / 420))}${sbar('RATE', Math.sqrt(1 / wp.rate / 30))}${sbar('RANGE', wp.range / 1500)}${btnH}</div>`);
+      cards.push(`<div class="ws-card${own ? ' own' : ''}${qg ? ' relic' : wg ? ' wheelg' : myth ? ' mythic' : wp.price >= 15000 ? ' gold' : ''}" data-k="gun:${wp.id}">${qg ? '<span class="ws-tag r">LEGENDARY</span>' : own ? '<span class="ws-tag">UNLIMITED AMMO</span>' : wg ? '<span class="ws-tag w">DEATH WHEEL</span>' : myth ? '<span class="ws-tag p">MYTHIC</span>' : ''}<div class="ws-pic g3"><canvas data-gun="${wp.id}" width="424" height="160"></canvas></div><div class="ws-name">${wp.name.toUpperCase()}</div><div class="ws-txt">${gunDesc(wp)}</div>${sbar('POWER', Math.sqrt(shot / 420))}${sbar('RATE', Math.sqrt(1 / wp.rate / 30))}${sbar('RANGE', wp.range / 1500)}${btnH}</div>`);
     }
     else if (shopTab === 'up') for (const u of UPGRADES) {
       const lv = S.up[u.id] || 0; if (shopOwn && !lv) continue; const max = lv >= u.prices.length, pips = u.prices.map((_, k) => `<i class="${k < lv ? 'f' : ''}"></i>`).join('');
@@ -8864,7 +8926,7 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
       const n = S.items[it.id] || 0, fl = n >= ITEM_MAX, kit = !it.key; if (shopOwn && !n) continue;
       cards.push(`<div class="ws-card" data-k="item:${it.id}"><span class="ws-tag">${kit ? (it.start ? 'NEXT RUN' : 'AUTO') : 'BUTTON'}</span><div class="ws-pic o3"><canvas data-o3="${it.id}" data-ic="${it.ic}" width="${O3W}" height="${O3H}"></canvas></div><div class="ws-name">${it.name.toUpperCase()}</div><div class="ws-txt">${it.text}</div><div class="ws-txt g">You have ${n} / ${ITEM_MAX}</div>${fl ? `<button class="u-btn ws-buy done">FULL</button>` : buyBtn(it.price, 'item:' + it.id)}</div>`);
     }
-    const note = { guns: 'Guns are yours forever, with unlimited ammo. EQUIP picks the gun you start each run holding. The purple mythic guns cost Red Gems: you have ' + gemsNow().toLocaleString('en-US') + '. The golden one is only ever won on the Death Wheel.', up: 'Upgrades last forever, in both modes.', garage: 'Your ride is parked next to you when a run starts. Paint and mod it in My Cars. Rare cars are hidden in the districts. The purple mythic cars cost Red Gems: you have ' + gemsNow().toLocaleString('en-US') + '.', items: 'Items carry into your runs. Decoys go off with their key (or the button on touch); the rest of the kit works by itself.' }[shopTab];
+    const note = { guns: 'Guns are yours forever, with unlimited ammo. EQUIP picks the gun you start each run holding. The purple mythic guns cost Red Gems: you have ' + gemsNow().toLocaleString('en-US') + '. The golden one is only ever won on the Death Wheel. The five legendary guns are never for sale: finish their super-hard quests to earn them.', up: 'Upgrades last forever, in both modes.', garage: 'Your ride is parked next to you when a run starts. Paint and mod it in My Cars. Rare cars are hidden in the districts. The purple mythic cars cost Red Gems: you have ' + gemsNow().toLocaleString('en-US') + '.', items: 'Items carry into your runs. Decoys go off with their key (or the button on touch); the rest of the kit works by itself.' }[shopTab];
     const cat = shopTab === 'garage' ? 'garage' : 'shop', hot = shopMsg && performance.now() - shopMsgT < 2500;
     // ALL / OWNED: OWNED lists only what you have (guns and cars owned, upgrades bought, items in your bag)
     const ownN = shopTab === 'guns' ? WEAPONS.filter(w => S.owned.includes(w.id)).length : shopTab === 'up' ? UPGRADES.filter(u => S.up[u.id]).length : shopTab === 'garage' ? VEHX.filter(v => S.cars.includes(v.id)).length : ITEMS.concat(KIT).filter(i => S.items[i.id]).length;
@@ -8878,7 +8940,7 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
       // an upgrade's or an item's 3D picture (until it is ready: the item's flat icon, or the upgrade's drawing under it)
       if (c.dataset.o3) { if (!obj3dDraw(c, c.dataset.o3) && c.dataset.ic) { g.scale(c.width / 160, c.height / 70); kitIcon(g, c.dataset.ic, 80, 35, 1.45); } continue; }
       g.scale(c.width / 170, c.height / 64);
-      if (c.dataset.gun) { if (!gun3dDraw(c, c.dataset.gun)) gunIcon(g, c.dataset.gun, 85, 32, c.dataset.gun === 'sniper' || c.dataset.gun === 'rocket' ? 1.75 : 2); }
+      if (c.dataset.gun) { if (!gun3dDraw(c, c.dataset.gun)) { gunIcon(g, c.dataset.gun, 85, 32, c.dataset.gun === 'sniper' || c.dataset.gun === 'rocket' ? 1.75 : 2); if (c.dataset.sil) gunSil(c); } }
       else if (c.dataset.car) { if (!car3dDraw(c, c.dataset.car)) { g.translate(85, 32); g.rotate(-.12); const d = CARS[c.dataset.car]; carIcon(g, c.dataset.car, 0, 0, Math.min(1.45, 140 / (d.len || 60))); } }
       else if (c.dataset.ic) kitIcon(g, c.dataset.ic, 85, 32, 1.4);
     }
@@ -8902,7 +8964,7 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
     if (a === 'own') { shopOwn = id === '1'; SFX('ui'); renderShop(); shopEl.querySelector('.u-body').scrollTop = 0; return; }
     if (a === 'tab') { shopTab = id; shopMsg = ''; SFX('ui'); renderShop(); shopEl.querySelector('.u-body').scrollTop = 0; return; }
     const body = shopEl.querySelector('.u-body'), top = body ? body.scrollTop : 0;
-    if (a === 'gun') { const w = WBY[id]; if (w && !w.wheel && !S.owned.includes(id) && (w.gems ? spendGems(w.gems, id) : spend(w.price))) { S.owned.push(id); S.main = id; asMenu(() => track('buygun')); say(w.name + ' is yours forever, and equipped!'); shopReveal = 'gun:' + id; SFX('unlock'); K.chime(659, [0, 4, 7, 12]); } }
+    if (a === 'gun') { const w = WBY[id]; if (w && !w.wheel && !w.quest && !S.owned.includes(id) && (w.gems ? spendGems(w.gems, id) : spend(w.price))) { S.owned.push(id); S.main = id; asMenu(() => track('buygun')); say(w.name + ' is yours forever, and equipped!'); shopReveal = 'gun:' + id; SFX('unlock'); K.chime(659, [0, 4, 7, 12]); } }
     else if (a === 'main') { S.main = id; say(WBY[id].name + ' equipped'); K.sfx(900, .05, 'square', .04); }
     else if (a === 'up') { const u = UBY[id], lv = S.up[id] || 0; if (lv < u.prices.length && spend(u.prices[lv])) { S.up[id] = lv + 1; asMenu(() => track('buyup')); say(u.name + ' level ' + (lv + 1) + '!'); shopReveal = 'up:' + id; K.chime(659, [0, 4, 7, 12]); } }
     else if (a === 'car') { const g = VBY[id]; if (g && !g.rare && !(g.lvl && S.lvl < g.lvl) && !S.cars.includes(id) && (g.gems ? spendGems(g.gems, 'car:' + id) : spend(g.price))) { S.cars.push(id); S.ride = id; say('The ' + CARS[id].name + ' is in your garage'); shopReveal = 'car:' + id; SFX('unlock'); K.chime(659, [0, 4, 7, 12]); asMenu(() => achCheck()); } }
@@ -8915,13 +8977,13 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
   // slices clockwise from the top; w = how likely it is. A prize is saved the moment you spin, so closing the
   // page mid-spin never loses it.
   const WHEEL = [
-    { k: 'cash', v: 250, w: 22, t: '$250', c: '#7a0f16' },
+    { k: 'cash', v: 250, w: 22, t: '$250', c: '#8a4318' },
     { k: 'death', w: 18, t: 'DEATH', c: '#0b0b0e' },
-    { k: 'cash', v: 750, w: 16, t: '$750', c: '#7a0f16' },
-    { k: 'cash', v: 500, w: 14, t: '$500', c: '#2a0d10' },
-    { k: 'cash', v: 2500, w: 8, t: '$2,500', c: '#7a0f16' },
-    { k: 'item', id: 'bribe', n: 1, w: 10, t: 'DECOY', c: '#2a0d10' },
-    { k: 'gun', w: 4, t: 'FREE GUN', c: '#5a1fa0' },
+    { k: 'cash', v: 750, w: 16, t: '$750', c: '#8a4318' },
+    { k: 'cash', v: 500, w: 14, t: '$500', c: '#3f4a22' },
+    { k: 'cash', v: 2500, w: 8, t: '$2,500', c: '#8a4318' },
+    { k: 'item', id: 'bribe', n: 1, w: 10, t: 'DECOY', c: '#3f4a22' },
+    { k: 'gun', w: 4, t: 'FREE GUN', c: '#24606a' },
     { k: 'cash', v: 10000, w: 3, t: 'JACKPOT', c: '#c9a227' },
     // the super-rare slot: a thin golden sliver worth the Grim Fortune (10-data.js, wheel: true); w 1 of 96, so about
     // 1 spin in 96. Already own it: the slot pays WHEEL_GUN_CASH instead
@@ -8947,40 +9009,62 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
     gun: `<g stroke="#14161c" stroke-width="1.5" stroke-linejoin="round"><path d="M-12 -4 H9 V-1 H12 V2 H-3 L-5 8 H-10 L-8 2 H-12Z" fill="#c9b8ff"/><rect x="-7" y="-6.5" width="9" height="2.5" fill="#8a5cd1"/></g>`,
   };
   function wheelSVG() {
-    const R0 = 100, defs = [`<filter id="wwGl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><linearGradient id="wwRb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a6"/><stop offset=".35" stop-color="#ffd23f"/><stop offset=".7" stop-color="#ff9a2a"/><stop offset="1" stop-color="#b06bff"/></linearGradient>`], out = [], top = [], lines = [];
+    const R0 = 100, defs = [`<filter id="wwGl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><radialGradient id="wwSt" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#f4f6f8"/><stop offset=".35" stop-color="#a9b0ba"/><stop offset=".8" stop-color="#4a4f58"/><stop offset="1" stop-color="#1e2026"/></radialGradient><linearGradient id="wwTw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#f1f1f4"/><stop offset="1" stop-color="#b9bcc6"/></linearGradient><linearGradient id="wwTg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe0"/><stop offset=".5" stop-color="#ffe27a"/><stop offset="1" stop-color="#e0a020"/></linearGradient><linearGradient id="wwRm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a6"/><stop offset=".5" stop-color="#c9a227"/><stop offset="1" stop-color="#6a4a08"/></linearGradient><linearGradient id="wwRb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a6"/><stop offset=".35" stop-color="#ffd23f"/><stop offset=".7" stop-color="#ff9a2a"/><stop offset="1" stop-color="#b06bff"/></linearGradient>`], out = [], top = [], lines = [];
     WHEEL.forEach((q, i) => {
       const [cd, hw] = WSPAN[i], a0 = (cd - hw - 90) * Math.PI / 180, a1 = (cd + hw - 90) * Math.PI / 180, x0 = 100 + Math.cos(a0) * R0, y0 = 100 + Math.sin(a0) * R0, x1 = 100 + Math.cos(a1) * R0, y1 = 100 + Math.sin(a1) * R0;
       const d = `M100 100 L${x0.toFixed(2)} ${y0.toFixed(2)} A${R0} ${R0} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z`;
-      lines.push(`<line x1="100" y1="100" x2="${x0.toFixed(2)}" y2="${y0.toFixed(2)}" stroke="#14161c" stroke-width="3"/><line x1="100" y1="100" x2="${x0.toFixed(2)}" y2="${y0.toFixed(2)}" stroke="#c9a227" stroke-width="1.1"/><circle cx="${(100 + Math.cos(a0) * 88).toFixed(2)}" cy="${(100 + Math.sin(a0) * 88).toFixed(2)}" r="2" fill="#ffe58a" stroke="#14161c" stroke-width="1"/>`);
+      const lx = (100 + Math.cos(a0) * 97).toFixed(2), ly = (100 + Math.sin(a0) * 97).toFixed(2), l0x = (100 + Math.cos(a0) * 36).toFixed(2), l0y = (100 + Math.sin(a0) * 36).toFixed(2);   // a raised gold bar between slices, with a stud on it
+      lines.push(`<line x1="${l0x}" y1="${l0y}" x2="${lx}" y2="${ly}" stroke="#14161c" stroke-width="4.4"/><line x1="${l0x}" y1="${l0y}" x2="${lx}" y2="${ly}" stroke="#5d636c" stroke-width="2.6"/><line x1="${l0x}" y1="${l0y}" x2="${lx}" y2="${ly}" stroke="#c9ced6" stroke-width=".8"/><circle cx="${(100 + Math.cos(a0) * 86).toFixed(2)}" cy="${(100 + Math.sin(a0) * 86).toFixed(2)}" r="3" fill="url(#wwSt)" stroke="#14161c" stroke-width="1"/>`);
       if (q.k === 'wgun') {   // the golden sliver: drawn last so its glow sits over its neighbours, with a star at the rim
         top.push(`<path d="${d}" fill="url(#wwRb)" stroke="#14161c" stroke-width="1.6" filter="url(#wwGl)"/><g transform="translate(100 100) rotate(${cd.toFixed(2)})"><path d="M0 -89 L2.6 -83.6 L8.4 -83 L4 -79 L5.2 -73.2 L0 -76.2 L-5.2 -73.2 L-4 -79 L-8.4 -83 L-2.6 -83.6Z" fill="#fff" stroke="#14161c" stroke-width="1.4"/><circle cx="0" cy="-60" r="2.2" fill="#14161c"/><circle cx="0" cy="-48" r="1.6" fill="#14161c"/></g>`);
         return;
       }
       const c = q.c, hi = q.k === 'death' ? '#2a2a33' : wwMix(c, '#ffffff', .28), lo = wwMix(c, '#000000', .55);
       defs.push(`<radialGradient id="wwS${i}" gradientUnits="userSpaceOnUse" cx="100" cy="100" r="100"><stop offset=".18" stop-color="${lo}"/><stop offset=".72" stop-color="${c}"/><stop offset=".93" stop-color="${hi}"/><stop offset="1" stop-color="${lo}"/></radialGradient>`);
-      out.push(`<path d="${d}" fill="url(#wwS${i})"/>`);
+      out.push(`<path d="${d}" fill="url(#wwS${i})"/><path d="${d}" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="1.2" transform="translate(100 100) scale(.965) translate(-100 -100)"/>`);
       const big = q.k === 'cash' && q.v >= 10000, ic = q.k === 'death' ? '' : WWIC[big ? 'jack' : q.k] || '';
       const label = q.k === 'death'
-        ? `<g transform="translate(-11 -86) scale(.55)">${SKULL.replace(/<\/?svg[^>]*>/g, '')}</g><text x="0" y="-50" text-anchor="middle" font-family="Lilita One,sans-serif" font-size="11" fill="#ff3b3b" stroke="#14161c" stroke-width="2.6" paint-order="stroke" filter="url(#wwGl)">DEATH</text>`
-        : `<text x="0" y="-70" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="${q.t.length > 7 ? 10.5 : 13}" fill="${big ? '#fff3a6' : '#fff'}" stroke="#14161c" stroke-width="3" paint-order="stroke">${q.t}</text><g transform="translate(0 -50)">${ic}</g>`;
+        ? `<g transform="translate(-11 -86) scale(.55)">${WWZOM}</g><text x="0" y="-50" text-anchor="middle" font-family="Lilita One,sans-serif" font-size="11" fill="#9cff5a" stroke="#14161c" stroke-width="2.6" paint-order="stroke" filter="url(#wwGl)">DEATH</text>`
+        : `<text x="0" y="-70" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="${q.t.length > 7 ? 10.5 : 13}" fill="#14161c" stroke="#14161c" stroke-width="3" paint-order="stroke" transform="translate(0 1.8)">${q.t}</text><text x="0" y="-70" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="${q.t.length > 7 ? 10.5 : 13}" fill="${big ? '#5e3a04' : '#3a3d48'}" transform="translate(0 .9)">${q.t}</text><text x="0" y="-70" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="${q.t.length > 7 ? 10.5 : 13}" fill="${big ? 'url(#wwTg)' : 'url(#wwTw)'}" stroke="#14161c" stroke-width="2.4" paint-order="stroke">${q.t}</text><g transform="translate(0 -50)">${ic}</g>`;
       out.push(`<g transform="translate(100 100) rotate(${cd.toFixed(2)})">${label}</g>`);
     });
     out.push(...lines, ...top);
-    out.push(`<circle cx="100" cy="100" r="98.5" fill="none" stroke="#14161c" stroke-width="3"/><circle cx="100" cy="100" r="34" fill="none" stroke="#c9a227" stroke-width="1.5" stroke-dasharray="3 3"/>`);
+    out.push(`<circle cx="100" cy="100" r="98.5" fill="none" stroke="#14161c" stroke-width="3"/><circle cx="100" cy="100" r="96.2" fill="none" stroke="#7a7f88" stroke-width="1.6"/><circle cx="100" cy="100" r="95.2" fill="none" stroke="#d8dce2" stroke-opacity=".4" stroke-width=".5"/><circle cx="100" cy="100" r="37" fill="none" stroke="#14161c" stroke-width="6"/><circle cx="100" cy="100" r="37" fill="none" stroke="#f2c21b" stroke-width="4"/><circle cx="100" cy="100" r="37" fill="none" stroke="#14161c" stroke-width="4" stroke-dasharray="4.2 4.2"/><circle cx="100" cy="100" r="32" fill="none" stroke="#6a6f78" stroke-width="1.2" stroke-dasharray="2 3"/>`);
     return `<svg viewBox="0 0 200 200"><defs>${defs.join('')}</defs>${out.join('')}</svg>`;
   }
   // the frame that stays still: an iron ring with chasing bulbs, spikes and bolts
   function wheelFrame() {
-    const o = [`<defs><filter id="wwFG" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><linearGradient id="wwIr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b707c"/><stop offset=".5" stop-color="#2c2f37"/><stop offset="1" stop-color="#16181d"/></linearGradient><linearGradient id="wwGd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe58a"/><stop offset=".5" stop-color="#c9a227"/><stop offset="1" stop-color="#7a5a10"/></linearGradient></defs>`];
-    for (let i = 0; i < 12; i++) { const a = (i / 12) * 360 + 15; o.push(`<g transform="rotate(${a} 120 120)"><path d="M114 9 L120 -3 L126 9Z" fill="#9aa0ab" stroke="#14161c" stroke-width="2" stroke-linejoin="round"/></g>`); }
-    o.push(`<circle cx="120" cy="120" r="110" fill="url(#wwIr)" stroke="#14161c" stroke-width="4"/><circle cx="120" cy="120" r="102" fill="none" stroke="url(#wwGd)" stroke-width="5"/><circle cx="120" cy="120" r="99" fill="#14161c"/>`);
-    for (let i = 0; i < 28; i++) { const a = i / 28 * TAU - Math.PI / 2, x = 120 + Math.cos(a) * 106, y = 120 + Math.sin(a) * 106; o.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.4" fill="#14161c"/><circle class="b${i % 2 ? ' o' : ''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.4"/>`); }
-    return `<svg viewBox="0 0 240 240">${o.join('')}</svg>`;
+    const o = [`<defs><filter id="wwFG" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><linearGradient id="wwIr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a6a42"/><stop offset=".45" stop-color="#5e3a20"/><stop offset="1" stop-color="#2a180c"/></linearGradient><pattern id="wwRu" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="5" cy="6" r="2.6" fill="#b8642a" opacity=".55"/><circle cx="15" cy="14" r="1.8" fill="#3a2010" opacity=".6"/><circle cx="17" cy="4" r="1.2" fill="#d07a3a" opacity=".5"/><circle cx="7" cy="17" r="1.4" fill="#8a4a20" opacity=".6"/></pattern><linearGradient id="wwGd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe58a"/><stop offset=".5" stop-color="#c9a227"/><stop offset="1" stop-color="#7a5a10"/></linearGradient><linearGradient id="wwSd" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0c0806"/><stop offset=".3" stop-color="#3a2414"/><stop offset=".5" stop-color="#5e3a20"/><stop offset=".7" stop-color="#3a2414"/><stop offset="1" stop-color="#0c0806"/></linearGradient><linearGradient id="wwBv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient><radialGradient id="wwBl" cx=".35" cy=".3" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>`];
+    // the rim's thickness: the same ring stacked downward, a gold band along its edge
+    for (let k = 18; k >= 2; k -= 2) o.push(`<circle cx="120" cy="${120 + k}" r="110" fill="url(#wwSd)"${k === 18 ? ' stroke="#14161c" stroke-width="4"' : ''}/>`);
+    o.push(`<circle cx="120" cy="129" r="110" fill="none" stroke="#8a5a34" stroke-width="1.6" stroke-opacity=".8"/>`);
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * 360 + 15; o.push(`<g transform="rotate(${a} 120 120)"><path d="M113 10 L120 -5 L127 10Z" fill="#14161c" stroke="#14161c" stroke-width="3.4" stroke-linejoin="round"/><path d="M113 10 L120 -5 L120 10Z" fill="#a89a8a"/><path d="M120 -5 L127 10 L120 10Z" fill="#4a3a2c"/><path d="M117.5 4 L119 1" stroke="#8a4a20" stroke-width="1.4"/><path d="M119.4 -1 L116 8" stroke="#fff" stroke-width=".8" opacity=".8"/></g>`); }
+    o.push(`<circle cx="120" cy="120" r="110" fill="url(#wwIr)" stroke="#14161c" stroke-width="4"/><circle cx="120" cy="120" r="110" fill="url(#wwRu)"/><circle cx="120" cy="120" r="108" fill="none" stroke="url(#wwBv)" stroke-width="2"/><circle cx="120" cy="120" r="102" fill="none" stroke="#14161c" stroke-width="7"/><circle cx="120" cy="120" r="102" fill="none" stroke="#f2c21b" stroke-width="5"/><circle cx="120" cy="120" r="102" fill="none" stroke="#14161c" stroke-width="5" stroke-dasharray="6 6" transform="rotate(8 120 120)"/><circle cx="120" cy="120" r="102.6" fill="none" stroke="url(#wwBv)" stroke-width="1.6"/><circle cx="120" cy="120" r="99" fill="#14161c"/>`);
+    for (let i = 0; i < 28; i++) { const a = i / 28 * TAU - Math.PI / 2, x = 120 + Math.cos(a) * 106, y = 120 + Math.sin(a) * 106; o.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="#4a4f58" stroke="#14161c" stroke-width="1.2"/><circle class="b${i % 2 ? ' o' : ''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.5"/><circle cx="${(x - .8).toFixed(1)}" cy="${(y - .9).toFixed(1)}" r="1.1" fill="url(#wwBl)" opacity=".9"/>`); }
+    return `<svg viewBox="0 0 240 240" overflow="visible">${o.join('')}</svg>`;
   }
   // the winning-slice glow at the pin (static: the picked slice always stops at the top)
   const WWHIT = `<svg viewBox="0 0 200 200"><defs><radialGradient id="wwHg" gradientUnits="userSpaceOnUse" cx="100" cy="100" r="100"><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff6c8" stop-opacity=".75"/></radialGradient></defs><path d="M100 100 L${(100 + Math.sin(-.3) * 100).toFixed(1)} ${(100 - Math.cos(.3) * 100).toFixed(1)} A100 100 0 0 1 ${(100 + Math.sin(.3) * 100).toFixed(1)} ${(100 - Math.cos(.3) * 100).toFixed(1)}Z" fill="url(#wwHg)"/></svg>`;
-  const HUBSKULL = `<svg viewBox="0 0 40 40"><defs><filter id="wwHG" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="1.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><path d="M20 3C10 3 4 10 4 18c0 5 3 9 6 10v6h20v-6c3-1 6-5 6-10 0-8-6-15-16-15z" fill="#efe6cc" stroke="#14161c" stroke-width="3"/><path d="M8 12c2-4 6-6 10-6" stroke="#fff" stroke-width="2" fill="none" opacity=".6"/><circle cx="13.5" cy="18" r="5" fill="#14161c"/><circle cx="26.5" cy="18" r="5" fill="#14161c"/><circle class="eye" cx="13.5" cy="18.5" r="2.2"/><circle class="eye" cx="26.5" cy="18.5" r="2.2"/><path d="M20 22l-3 5h6z" fill="#14161c"/><path d="M14 34v-4M18 34v-4M22 34v-4M26 34v-4" stroke="#14161c" stroke-width="2"/></svg>`;
-  const PIN = `<svg viewBox="0 0 44 66"><defs><linearGradient id="wwPn" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8f96a3"/><stop offset=".45" stop-color="#f1f4f8"/><stop offset="1" stop-color="#5d6470"/></linearGradient></defs><path d="M22 64 L9 22 L35 22Z" fill="url(#wwPn)" stroke="#14161c" stroke-width="3.5" stroke-linejoin="round"/><path d="M22 60 L22 26" stroke="#c4161e" stroke-width="2"/><circle cx="22" cy="15" r="13" fill="#2c2f37" stroke="#14161c" stroke-width="3.5"/><circle cx="22" cy="15" r="8" fill="#c9a227" stroke="#14161c" stroke-width="2.5"/><circle cx="22" cy="15" r="3.4" fill="#ff2a2a"/></svg>`;
+  const HUBSKULL = `<svg viewBox="0 0 40 40"><defs><filter id="wwHG" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="1.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g fill="none" stroke-linecap="round">${[0, 120, 240].map(a => `<g transform="rotate(${a} 20 20)"><circle cx="20" cy="12.2" r="7.4" stroke="#14161c" stroke-width="5.2"/><circle cx="20" cy="12.2" r="7.4" stroke="#8dff4a" stroke-width="2.8"/></g>`).join('')}<circle cx="20" cy="20" r="11" stroke="#14161c" stroke-width="4.4" stroke-dasharray="7 4.5"/><circle cx="20" cy="20" r="11" stroke="#8dff4a" stroke-width="2" stroke-dasharray="7 4.5"/></g><circle cx="20" cy="20" r="4" fill="#14161c"/><circle class="eye" cx="20" cy="20" r="2.4"/></svg>`;
+  const PIN = `<svg viewBox="0 0 44 66"><defs><linearGradient id="wwPn" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8f96a3"/><stop offset=".45" stop-color="#f1f4f8"/><stop offset="1" stop-color="#5d6470"/></linearGradient><linearGradient id="wwGd2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a6"/><stop offset=".5" stop-color="#d9a92a"/><stop offset="1" stop-color="#6a4a08"/></linearGradient><radialGradient id="wwPg" cx=".38" cy=".32" r=".7"><stop offset="0" stop-color="#fff2c8"/><stop offset=".3" stop-color="#ffa020"/><stop offset=".8" stop-color="#8a4a04"/><stop offset="1" stop-color="#3a1e02"/></radialGradient></defs><path d="M22 64 L9 22 L35 22Z" fill="#14161c" stroke="#14161c" stroke-width="3.5" stroke-linejoin="round"/><path d="M22 63 L10 23 L22 23Z" fill="#eef2f7"/><path d="M22 63 L34 23 L22 23Z" fill="#69707c"/><path d="M22 61 L22 25" stroke="#4a4f58" stroke-width="1.2"/><path d="M13 25 L20 50" stroke="#fff" stroke-width="1" opacity=".7"/><circle cx="22" cy="15" r="13" fill="#5e3a20" stroke="#14161c" stroke-width="3.5"/><circle cx="22" cy="15" r="10.6" fill="none" stroke="url(#wwPn)" stroke-width="1.4"/><circle cx="22" cy="15" r="8" fill="#4a4f58" stroke="#14161c" stroke-width="2.5"/><circle cx="22" cy="15" r="4.6" fill="url(#wwPg)" stroke="#14161c" stroke-width="1"/><circle cx="20.6" cy="13.4" r="1.3" fill="#fff" opacity=".85"/></svg>`;
+  // the rune halo turning behind the wheel: two gold rings of marks
+  // a coil of barbed wire turning slowly behind the wheel
+  const WWHALO = (() => {
+    const o = [`<svg viewBox="0 0 300 300"><g fill="none" stroke-linecap="round"><circle cx="150" cy="150" r="142" stroke="#14161c" stroke-width="3.4" opacity=".7"/><circle cx="150" cy="150" r="142" stroke="#8a8e94" stroke-width="1.6"/><circle cx="150" cy="150" r="140.6" stroke="#5a5e64" stroke-width="1" stroke-dasharray="7 5"/>`];
+    for (let i = 0; i < 36; i++) o.push(`<g transform="rotate(${i * 10} 150 150)"><path d="M145 3.5 L155 12.5 M155 3.5 L145 12.5" stroke="#14161c" stroke-width="3"/><path d="M145 3.5 L155 12.5 M155 3.5 L145 12.5" stroke="#a9adb3" stroke-width="1.3"/><circle cx="150" cy="8" r="1.6" fill="#6a4a30" stroke="none"/></g>`);
+    o.push(`<g class="in"><circle cx="150" cy="150" r="128" stroke="#3a3d22" stroke-width="1" stroke-dasharray="3 8" opacity=".8"/></g></g></svg>`); return o.join('');
+  })();
+  // the iron stand the wheel is mounted on: two braced legs on a stone-and-gold plinth
+  const WWSTAND = `<svg viewBox="0 0 200 84" preserveAspectRatio="none"><defs><linearGradient id="wwLg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a180c"/><stop offset=".45" stop-color="#8a5a34"/><stop offset="1" stop-color="#2e1c0e"/></linearGradient><linearGradient id="wwWd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8865a"/><stop offset="1" stop-color="#5e4428"/></linearGradient></defs>
+    <path d="M78 0 L44 62 h12 L86 0z" fill="url(#wwLg)" stroke="#14161c" stroke-width="2.4" stroke-linejoin="round"/><path d="M122 0 L156 62 h-12 L114 0z" fill="url(#wwLg)" stroke="#14161c" stroke-width="2.4" stroke-linejoin="round"/><path d="M60 40 h80" stroke="#14161c" stroke-width="7"/><path d="M60 40 h80" stroke="#f2c21b" stroke-width="4.4"/><path d="M60 40 h80" stroke="#14161c" stroke-width="4.4" stroke-dasharray="5 5"/>
+    <path d="M14 62 h172 v7 H14z M14 76 h172 v7 H14z" fill="url(#wwWd)" stroke="#14161c" stroke-width="2"/><path d="M22 69 h14 v7 H22z M93 69 h14 v7 H93z M164 69 h14 v7 h-14z" fill="#4a3420" stroke="#14161c" stroke-width="1.6"/><path d="M30 65 h40 M110 65 h50 M40 79 h50 M120 79 h44" stroke="#5e4428" stroke-width="1"/><circle cx="20" cy="65.5" r="1.2" fill="#14161c"/><circle cx="180" cy="65.5" r="1.2" fill="#14161c"/></svg>`;
+  // a spinning amber warning beacon riding on the pin
+  const WWCROWN = `<svg viewBox="0 0 80 50" overflow="visible"><defs><radialGradient id="wwBc" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff8d8"/><stop offset=".35" stop-color="#ffb52e"/><stop offset="1" stop-color="#a85a06"/></radialGradient><linearGradient id="wwBr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffb52e" stop-opacity="0"/><stop offset=".5" stop-color="#fff2b0" stop-opacity=".85"/><stop offset="1" stop-color="#ffb52e" stop-opacity="0"/></linearGradient></defs>
+    <g class="ww-beam"><path d="M40 22 L-30 6 L-30 38Z" fill="url(#wwBr)" opacity=".55"/><path d="M40 22 L110 6 L110 38Z" fill="url(#wwBr)" opacity=".55"/></g>
+    <path d="M22 30 Q22 6 40 6 Q58 6 58 30Z" fill="url(#wwBc)" stroke="#14161c" stroke-width="3.2" stroke-linejoin="round"/><path d="M28 26 Q28 12 38 10" fill="none" stroke="#fff" stroke-width="2" opacity=".7"/><path d="M32 30 V14 M40 30 V8 M48 30 V14" stroke="#c87a10" stroke-width="1.4" opacity=".6"/>
+    <path d="M16 30 h48 v8 H16z" fill="#4a4f58" stroke="#14161c" stroke-width="3" stroke-linejoin="round"/><path d="M18 32 h44" stroke="#9aa0a8" stroke-width="1"/><path d="M12 38 h56 v7 H12z" fill="#f2c21b" stroke="#14161c" stroke-width="3"/><path d="M18 38 l-5 7 M28 38 l-5 7 M38 38 l-5 7 M48 38 l-5 7 M58 38 l-5 7 M68 38 l-5 7" stroke="#14161c" stroke-width="3"/></svg>`;
+  // the death slot's zombie head (same 40x40 box the skull used)
+  const WWZOM = `<path d="M20 4C11 4 5 10 5 18c0 5 2 8 5 10l1 7h18l1-7c3-2 5-5 5-10 0-8-6-14-15-14z" fill="#7fa35a" stroke="#14161c" stroke-width="3"/><path d="M9 11c2-3 5-5 9-5" stroke="#c4e69c" stroke-width="2" fill="none" opacity=".7"/><path d="M8 7l3 2 1-3 3 2 1-3 3 2" fill="none" stroke="#2e3b1e" stroke-width="2"/><circle cx="13.5" cy="18" r="4.4" fill="#14161c"/><circle cx="26.5" cy="18" r="4.4" fill="#14161c"/><circle cx="13.5" cy="18" r="2" fill="#ff4a2a"/><circle cx="26.5" cy="18.4" r="1.4" fill="#e8e0c8"/><path d="M12 28h16l-1 4H13z" fill="#2a0e0e" stroke="#14161c" stroke-width="1.6"/><path d="M15 28v2.5M18.5 28v3M22 28v3M25.5 28v2.5" stroke="#efe6cc" stroke-width="1.4"/><path d="M28 9l4 3M30 8l-1 4" stroke="#2e3b1e" stroke-width="1.2"/>`;
   // a burst of confetti (wins) or red embers (death) from the hub
   function wheelBurst(stage, cols, n) {
     const b = document.createElement('div'); b.className = 'ww-burst';
@@ -8991,10 +9075,10 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
     if (!S || K.state === 'play') return;
     if (!wheelEl) {
       wheelEl = document.createElement('div'); wheelEl.id = 'wcWheel'; wheelEl.className = 'u-scrim u-ui'; wheelEl.hidden = true; document.body.appendChild(wheelEl);
-      wheelEl.innerHTML = `<div class="u-in"><div class="u-head"><button class="u-back" id="wwX" aria-label="Back">${IC('back')}</button><span class="u-title" style="color:#ff5a5a">DEATH WHEEL</span>${cashPill('wwCash')}</div>
-        <div class="ww-body"><div class="ww-stage" id="wwStage"><div class="ww-frame">${wheelFrame()}</div><div class="ww-wheel" id="wwWheel">${wheelSVG()}</div><div class="ww-gloss"></div><div class="ww-hit">${WWHIT}</div><div class="ww-pin" id="wwPin">${PIN}</div><div class="ww-hub">${HUBSKULL}</div></div>
+      wheelEl.innerHTML = `<div class="u-in"><div class="u-head"><button class="u-back" id="wwX" aria-label="Back">${IC('back')}</button><span class="u-title ww-t">DEATH WHEEL</span>${cashPill('wwCash')}</div>
+        <div class="ww-body"><div class="ww-stage" id="wwStage"><div class="ww-halo">${WWHALO}</div><div class="ww-stand">${WWSTAND}</div><div class="ww-frame">${wheelFrame()}</div><div class="ww-wheel" id="wwWheel">${wheelSVG()}</div><div class="ww-gloss"></div><div class="ww-hit">${WWHIT}</div><div class="ww-pin" id="wwPin">${PIN}</div><div class="ww-crown">${WWCROWN}</div><div class="ww-hub">${HUBSKULL}</div></div>
         <div class="ww-side"><div class="ww-sub">One free spin every day. Hit the thin golden slot to win the Grim Fortune, a gun no shop sells.</div><div class="ww-res" id="wwRes"></div><button class="u-btn pri ww-spin" id="wwSpin">SPIN</button>
-        <div class="ww-odds"><span><b style="background:#a3202c"></b>Cash</span><span><b style="background:#c9a227"></b>Jackpot</span><span><b style="background:#5a1fa0"></b>Free gun</span><span><b style="background:#2a0d10"></b>Decoy</span><span><b style="background:#0b0b0e"></b>Death</span><span><b style="background:linear-gradient(#fff3a6,#b06bff)"></b>Grim Fortune</span></div></div></div></div>
+        <div class="ww-odds"><span><b style="background:#b35a22"></b>Cash</span><span><b style="background:#c9a227"></b>Jackpot</span><span><b style="background:#2f7a86"></b>Free gun</span><span><b style="background:#56632e"></b>Decoy</span><span><b style="background:#0b0b0e"></b>Death</span><span><b style="background:linear-gradient(#fff3a6,#b06bff)"></b>Grim Fortune</span></div></div></div></div>
         <div class="ww-emb">${Array.from({ length: 16 }, () => `<i style="left:${(Math.random() * 100).toFixed(1)}%;--dx:${(Math.random() * 80 - 40).toFixed(0)}px;animation-duration:${(5 + Math.random() * 6).toFixed(1)}s;animation-delay:-${(Math.random() * 10).toFixed(1)}s"></i>`).join('')}</div>`;
       $id('wwSpin').onclick = spinWheel; $id('wwX').onclick = closeWheel;
     }
@@ -9049,7 +9133,7 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
       S.owned.push(q.id); S.main = q.id; wheelWon = q.id; asMenu(() => track('buygun')); return 'GOLDEN SLOT! THE ' + w.name.toUpperCase() + ' IS YOURS!';
     }
     S.st.deaths++; asMenu(() => achCheck());
-    return 'DEATH... the wheel takes nothing but your hope';
+    return 'BITTEN! You walk away with nothing';
   }
   function spinWheel() {
     if (spinning || !wheelReady()) return;
@@ -9065,7 +9149,7 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
     }; requestAnimationFrame(tick);
     setTimeout(() => {
       spinning = false; const r = $id('wwRes'); r.textContent = msg; r.className = 'ww-res pop'; st.classList.remove('spin');
-      if (q.k === 'death') { K.sfx(140, .6, 'sawtooth', .1, -90); K.flash('#600', .5); r.classList.add('dead'); st.classList.add('dead', 'shake'); wheelBurst(st, ['#ff2a2a', '#7a0000', '#ff7a3a', '#2a0505'], 26); }
+      if (q.k === 'death') { K.sfx(140, .6, 'sawtooth', .1, -90); K.flash('#1a3008', .5); r.classList.add('dead'); st.classList.add('dead', 'shake'); wheelBurst(st, ['#8dff4a', '#3a6a12', '#9a9a8a', '#2a2a1e'], 26); }
       else { st.classList.add('won'); wheelBurst(st, q.k === 'wgun' || (q.v || 0) >= 10000 ? ['#ffd23f', '#fff3a6', '#ff9a2a', '#b06bff', '#ffffff'] : ['#ffd23f', '#ff4a3d', '#5fbf4a', '#b06bff', '#ffffff', '#3d7fd6'], q.k === 'wgun' || (q.v || 0) >= 10000 || q.k === 'gun' ? 60 : 34); }
       if (q.k !== 'death') { K.chime(q.v >= 10000 || q.k === 'gun' || q.k === 'wgun' ? 784 : 523, [0, 4, 7, 12, 16]); if (q.k === 'wgun') { K.flash('#ffd23f', .35); r.classList.add('gold'); } if (paid) { SFX('cash'); flyCoins(r, $id('wwCash'), 8); rollCash($id('wwCash'), 450); } else SFX('unlock'); }
       spinState(); menuStats(); if (wheelWon) setTimeout(() => prizeShow(wheelWon, q.k === 'wgun'), 650);
@@ -9161,7 +9245,7 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
   function obj3dDraw(c, id) { return g3Ok() && !!O3[id] && g3Get(c, 'o:' + id); }
   function g3Get(c, id) {
     const pic = G3.pics.get(id);
-    if (pic) { const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.drawImage(pic, 0, 0, c.width, c.height); c.dataset.g3 = '1'; if (c.parentNode) c.parentNode.classList.add('on'); return true; }
+    if (pic) { const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.drawImage(pic, 0, 0, c.width, c.height); c.dataset.g3 = '1'; if (c.dataset.sil) gunSil(c); if (c.parentNode) c.parentNode.classList.add('on'); return true; }
     if (!G3.want.has(id)) { G3.want.set(id, []); G3.q.push(id); }
     G3.want.get(id).push(c);
     if (!G3.on) { G3.on = true; requestAnimationFrame(g3Pump); }
@@ -9446,11 +9530,13 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
   Object.assign(GUNS, { peashot: [9, 3.4, 2.4], spudgun: [30, 6, 5.6], zipgun: [14, 4, 3.2], flaregun: [14, 5.4, 3.6], blunder: [30, 4, 3.4], lever: [36, 3.6, 3],
     burst: [28, 4.6, 3.4], ricochet: [28, 4.4, 3.4], flechette: [30, 4.4, 3.8], bloodlet: [13, 4.6, 3.2], cryo: [30, 5.4, 4], sticky: [26, 6.4, 5.6], seeker: [18, 5, 3.4],
     sawblade: [30, 6.8, 5], sunlance: [34, 5.6, 4.4], prism: [30, 6, 4.4], quake: [30, 8.4, 8], swarm: [32, 9, 9], wraith: [44, 4.4, 3.6], starfall: [32, 9, 9],
-    needler: [30, 5, 3.6], lantern: [38, 7, 5], banshee: [36, 5.6, 4.4], hydra: [32, 9, 9], singular: [32, 9, 9], fortune: [34, 5.6, 4.4] });
+    needler: [30, 5, 3.6], lantern: [38, 7, 5], banshee: [36, 5.6, 4.4], hydra: [32, 9, 9], singular: [32, 9, 9], fortune: [34, 5.6, 4.4],
+    oath: [36, 5.6, 4.6], thousand: [34, 8, 7], crown: [34, 10, 9.4], frenzy: [34, 6, 5.2], oracle: [48, 4.6, 3.6] });
   Object.assign(GUN2, { spudgun: [-14, 24, 10, 7, 6, '#d9dde2'], blunder: [22, 26.5, 8, 5, 5, '#c9a04a'], flaregun: [10, 27, 4, 5, 5, '#ff3b3b'], cryo: [10, 30.5, 10, 3, 3, '#9ff3ff'],
     sticky: [4, 26.5, 8, 9, 7, '#2a2c31'], sawblade: [-2, 31, 9, 9, 3, '#a9b0ba'], sunlance: [6, 26.5, 6, 6, 6, '#ffd84a'], prism: [16, 28, 8, 9, 5, '#c8f4ff'],
     quake: [22, 26.5, 8, 14, 12, '#55603a'], swarm: [26, 26.5, 6, 8, 8, '#a8302a'], wraith: [16, 30.5, 12, 3, 3, '#6dffd8'], starfall: [22, 26.5, 10, 10, 10, '#7f9bff'],
-    needler: [12, 27, 6, 3, 3, '#b6ff3a'], lantern: [10, 28, 7, 7, 7, '#9fdcff'], banshee: [26, 26.5, 6, 6, 6, '#d9c8ff'], hydra: [26, 26.5, 6, 8, 8, '#3fbf7a'], singular: [22, 26.5, 10, 10, 10, '#d08bff'], fortune: [-4, 26.5, 5, 7.5, 7.5, '#c4161e'] });
+    needler: [12, 27, 6, 3, 3, '#b6ff3a'], lantern: [10, 28, 7, 7, 7, '#9fdcff'], banshee: [26, 26.5, 6, 6, 6, '#d9c8ff'], hydra: [26, 26.5, 6, 8, 8, '#3fbf7a'], singular: [22, 26.5, 10, 10, 10, '#d08bff'], fortune: [-4, 26.5, 5, 7.5, 7.5, '#c4161e'],
+    oath: [-6, 31, 6, 4, 4, '#fff1a8'], thousand: [-10, 22, 8, 8, 8, '#ff6a3a'], crown: [24, 26.5, 8, 11, 11, '#dcab2c'], frenzy: [-6, 31.5, 5, 4, 4, '#b8703a'], oracle: [-4, 31.5, 8, 5, 5, '#2ee8d8'] });
 
   /* ---------- the art (side view, the muzzle to the right: see GART in 80-hud.js for the part codes) ---------- */
   // a sawblade's teeth and a star, as polygons
@@ -9621,7 +9707,50 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
       ['q', -5, -3, 6.6, '#1a1410', 2], ['c', -5, -3, 5.4, '#c4161e'], ['c', -5, -6.4, 1, '*#ffe14a'], ['c', -1.6, -3, 1, '*#5aff7a'], ['c', -5, .4, 1, '*#4dc4ff'], ['c', -8.4, -3, 1, '*#ff4d4d'], ['c', -5, -3, 1.8, 'G'],
       ['r', -15, -12, 8, 3, 'K', .8], ['r', -13.8, -11.2, 5.6, 1.4, '*#ffe14a', .4],
       ['p', [-17, 2.4, -12, 2.4, -10, 12.5, -15.5, 12.5], '#1a1410'], ['s', -13.5, 2.4, 6.5, 4.5, 2], ['c', -13.4, 9, .8, 'G']],
+    // the legendary five (quest guns): an ivory-and-gold rifle with a haloed sight and a winged muzzle
+    oath: [['p', [-37, -5, -21, -7, -19, 2, -23, 3, -34, 9, -37, 9], '#ece6d6'], ['r', -38, -5.5, 2, 14.5, 'G', .6], ['l', -35, -3, -22, -5, 'G', .6], ['c', -28, 2.2, 1.5, '*#fff1a8'],
+      ['r', -21, -9.6, 23, 12.4, '#ece6d6', 2.4], ['r', -21, -9.6, 23, 1.6, 'G', .4], ['r', -21, 1.2, 23, 1.6, 'G', .4], ['k', -16, -7.2, 9, 2.2], ['g', -19, -4, -6, 0, 6],
+      ['r', 2, -1.4, 25, 3, '#ece6d6', .8], ['r', 2, -8.6, 30, 7, 'G', 1.4], ['r', 2, -5.9, 30, 1.4, '*#fff4c4', 0], ['k', 6, -7.9, 3, 1.3], ['k', 11, -7.9, 3, 1.3], ['k', 16, -7.9, 3, 1.3], ['k', 21, -7.9, 3, 1.3], ['k', 26, -7.9, 3, 1.3],
+      ['p', [31, -9.6, 35, -13.8, 38, -14.4, 36.6, -9, 38.4, -5.2, 36.6, -1.4, 38, 3, 35, 2.4, 31, -1.6], 'G'], ['c', 36, -5.2, 1.3, '*#fff1a8'],
+      ['p', [-4, -9.6, -1, -15, 5, -18, 4, -14, 9, -16, 7, -12, 11, -12.6, 6, -9.6], '#f8f4ea'], ['l', -1, -11, 7, -14.6, 'G', .5],
+      ['r', -16, -12.2, 4, 2.6, 'K', .4], ['q', -14, -16.4, 4.2, 'G', 1.4], ['c', -14, -16.4, 2.4, '*#fff1a8'],
+      ['p', [-18, 2.8, -13, 2.8, -11, 12.5, -16.5, 12.5], '#ece6d6'], ['s', -14.5, 2.8, 6.5, 4.5, 2], ['p', [-5, 2.8, 1, 2.8, 2, 11, -3, 11], 'G'], ['c', -1.6, 7, .8, '*#fff1a8']],
+    // a six-barrel rotary gun in dark gunmetal: a glowing ammo drum, a carry handle and a red-hot barrel ring
+    thousand: [['r', -37, -10, 6, 14, 'K', 1.6], ['r', -37, -16, 15, 2.8, 'K', 1], ['l', -34, -13.4, -34, -10, 'K', 1.6],
+      ['r', -31, -12, 26, 17, 'M', 3], ['r', -31, -12, 26, 2, '*#ff6a3a', .4], ['g', -29, -8, -12, 2, 7], ['k', -27, -4, 9, 2],
+      ['p', [-17, -12, -13, -18.6, 2, -18.6, 4, -12], 'M'], ['k', -12, -17, 12, 2.2],
+      ['r', -5, -11.6, 5, 16, 'S', 1.4], ['q', -2.5, -3.6, 8.6, '#30353d', 1.4],
+      ['r', 0, -10.8, 30, 2.4, 'K', .8], ['r', 0, -7.4, 30, 2.4, 'S', .8], ['r', 0, -4, 30, 2.4, 'K', .8], ['r', 0, -.6, 30, 2.4, 'S', .8],
+      ['r', 9, -12, 2.6, 15.6, 'M', .6], ['r', 21, -12, 2.6, 15.6, '*#ff6a3a', .6], ['r', 29, -11.8, 3.6, 15, 'K', 1], ['c', 32.8, -4, 1, '*#ffb36a'],
+      ['c', -12, 10, 6.6, 'K'], ['q', -12, 10, 6.6, '*#ff6a3a', .8], ['c', -12, 10, 3.4, '#30353d'], ['c', -12, 10, 1.3, 'S'], ['l', -7, 5, 0, 2, 'C', 1.6],
+      ['p', [-28, 5, -23, 5, -22, 13, -27, 13], 'B'], ['s', -24, 5, 6, 4, 2]],
+    // a crimson launcher with gold bands, a crown for a muzzle and six missile tubes, each with a jewel
+    crown: [['p', [-37, -12, -31, -10, -31, 4, -37, 7], 'G'], ['r', -31, -14, 40, 18, '#7a0f16', 3.4], ['r', -31, -14, 40, 2, 'G', .6], ['r', -31, 2, 40, 2, 'G', .6],
+      ['g', -27, -10, -15, 0, 5], ['r', -11, -11, 10, 12, '#4a0a10', 2], ['c', -6, -5, 2.6, 'G'], ['c', -6, -5, 1.6, '*#ff3a4a'],
+      ['p', [8, -16, 12, -21, 15.4, -16, 19, -22.4, 22.6, -16, 26, -21, 30, -16, 30, 6.4, 8, 6.4], 'G'], ['r', 8, -16, 22, 2, '#7a0f16', .4],
+      ['c', 13.4, -10, 2, '#2a0508'], ['c', 19, -10, 2, '#2a0508'], ['c', 24.6, -10, 2, '#2a0508'], ['c', 13.4, -2.6, 2, '#2a0508'], ['c', 19, -2.6, 2, '#2a0508'], ['c', 24.6, -2.6, 2, '#2a0508'],
+      ['c', 12, -20, 1, '*#ff3a4a'], ['c', 19, -21.4, 1.1, '*#4dc4ff'], ['c', 26, -20, 1, '*#5aff7a'],
+      ['r', -20, -21, 12, 6.4, 'B', 1.2], ['r', -18.6, -19.8, 9.2, 4, '*#ff6a6a', .6], ['l', -14, -14, -14, -14.6, 'K', 1],
+      ['p', [-20, 4, -15, 4, -13, 13, -18.5, 13], 'B'], ['s', -16.5, 4, 6.5, 4.5, 2], ['p', [0, 4, 4, 4, 5, 12, 1, 12], '#7a0f16']],
+    // a black engine of a shotgun: twin barrels, chrome exhaust stacks, a rev dial and flame-orange trim
+    frenzy: [['p', [-37, -4, -23, -6, -21, 2, -25, 3, -35, 9, -37, 9], '#22252c'], ['r', -38, -4.5, 2, 13.5, '#ff6a1a', .6], ['l', -34, -2, -24, -4, '#ff6a1a', .6],
+      ['r', -18, -16, 3, 6.4, 'S', .6], ['r', -12.6, -17, 3, 7.4, 'S', .6], ['p', [-19, -16, -14.6, -16, -14, -19.4, -18.4, -19.4], 'C'], ['p', [-13.6, -17, -9, -17, -8.4, -20.4, -13, -20.4], 'C'],
+      ['r', -23, -10, 23, 13, '#22252c', 2.4], ['k', -20, -7.6, 7, 2.2], ['g', -21, -2, -10, 2, 5], ['c', -6.6, -4.2, 3.8, 'S'], ['c', -6.6, -4.2, 2.8, '#14161c'], ['l', -6.6, -4.2, -4.8, -6, '*#ff3a1a', .7],
+      ['r', 0, -8.8, 32, 4, 'K', .8], ['r', 0, -4.4, 32, 4, 'K', .8], ['r', 0, -7, 32, .8, '*#ff8a2a', 0], ['r', 4, -9.8, 24, 1.6, '#ff6a1a', .4],
+      ['r', 31, -9.8, 4, 10.8, 'S', 1], ['c', 35.2, -6.8, 1, '*#ffb35a'], ['c', 35.2, -2.4, 1, '*#ffb35a'],
+      ['r', 4, .2, 17, 5.4, '#22252c', 1.8], ['g', 6, .8, 19, 5, 7],
+      ['p', [-20, 3, -15, 3, -13, 12.5, -18.5, 12.5], '#22252c'], ['s', -16.5, 3, 6.5, 4.5, 2]],
+    // a long pearl-and-teal rifle: its sight is a great glowing eye, with a folded bipod under the barrel
+    oracle: [['p', [-42, -5, -26, -6, -24, 2, -28, 3, -38, 9, -42, 9], '#e4eef0'], ['r', -43, -5.5, 2, 14.5, '#1d6f73', .6], ['l', -40, -2, -27, -4, '*#6dfff0', .6],
+      ['r', -26, -8.6, 22, 11, '#1d6f73', 2], ['k', -23, -6.4, 7, 2], ['g', -24, -1, -8, 1.6, 6],
+      ['r', -4, -6.6, 44, 3.2, '#e4eef0', .8], ['r', -4, -3.4, 38, 2.2, 'K', .6], ['r', 8, -7.4, 2, 4.6, '#1d6f73', .4], ['r', 22, -7.4, 2, 4.6, '#1d6f73', .4],
+      ['r', 39, -7.8, 4, 5.6, '#1d6f73', .8], ['c', 43.4, -5, 1, '*#6dfff0'],
+      ['l', -20, -11.4, -20, -8.6, 'K', 1.4], ['l', -8, -11.4, -8, -8.6, 'K', 1.4], ['r', -24, -16, 22, 5, '#1d6f73', 2.4],
+      ['q', 3, -13.6, 6.2, '#e4eef0', 2], ['c', 3, -13.6, 5.2, '#f8fbfb'], ['c', 3, -13.6, 3.4, '*#2ee8d8'], ['c', 3, -13.6, 1.6, '#05080a'], ['c', 2, -14.7, .6, '*#ffffff'],
+      ['l', 26, -2, 30, 9, 'K', .9], ['l', 26, -2, 23, 9, 'K', .9],
+      ['p', [-22, 2.4, -17, 2.4, -15, 12.5, -20.5, 12.5], '#e4eef0'], ['s', -18.5, 2.4, 6.5, 4.5, 2]],
   });
+
 
   /* ---------- their sounds: most use the baked gun families (GUNSND); the strange ones are played live (gun3Snd) ---------- */
   Object.assign(GUNSND, {
@@ -9637,7 +9766,7 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
     needler: { crack: .4, body: 5200, thump: 210, len: .03, tail: .25, g: .7 },
   });
   // the ones with a live layer: true = that is the whole sound, false = add it on top of the baked shot
-  const G3SND = { spudgun: 1, zipgun: 1, flaregun: 1, blunder: 1, lever: 1, ricochet: 1, cryo: 1, sticky: 1, seeker: 1, sawblade: 1, sunlance: 1, prism: 1, quake: 1, swarm: 1, wraith: 1, starfall: 1, needler: 1, lantern: 1, banshee: 1, hydra: 1, singular: 1, fortune: 1 };
+  const G3SND = { spudgun: 1, zipgun: 1, flaregun: 1, blunder: 1, lever: 1, ricochet: 1, cryo: 1, sticky: 1, seeker: 1, sawblade: 1, sunlance: 1, prism: 1, quake: 1, swarm: 1, wraith: 1, starfall: 1, needler: 1, lantern: 1, banshee: 1, hydra: 1, singular: 1, fortune: 1, oath: 1, thousand: 1, crown: 1, frenzy: 1, oracle: 1 };
   function gun3Snd(id, x, y, t, j, byPlayer) {
     const tone = (o, ty, f0, f1, d, v, at, att) => auTone(ty, f0, f1, d, v, o, t + (at || 0), att), noise = (o, d, v, ft, f0, f1, at, q, br) => auNoise(d, v, ft, f0, f1, o, t + (at || 0), q, br);
     if (id === 'spudgun') { const o = auBus(x, y, .2, 1.4); if (!o) return true; noise(o, .05, .6, 'lowpass', 900, 200, 0, 1, true); tone(o, 'sine', 95 * j, 40, .22, .9); noise(o, .3, .25, 'bandpass', 500, 180, .01, 1.2); tone(o, 'triangle', 420 * j, 300, .05, .12, .01); return true; }
@@ -9656,6 +9785,12 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
     if (id === 'hydra') { const o = auBus(x, y, .35, 1.8); if (!o) return true; noise(o, .4, .45, 'bandpass', 1200 * j, 3200, 0, 1.2); noise(o, .07, .55, 'lowpass', 800, 150, 0, 1, true); tone(o, 'sine', 150 * j, 60, .18, .45); tone(o, 'sawtooth', 330 * j, 180, .12, .06, .02); return true; }
     if (id === 'singular') { const o = auBus(x, y, .6, 3, 2000); if (!o) return true; tone(o, 'sine', 90 * j, 30, .9, .8, 0, .02); tone(o, 'sawtooth', 220 * j, 55, .7, .12, .02, .04); noise(o, .8, .35, 'bandpass', 300, 2400, 0, 2); tone(o, 'sine', 1200 * j, 200, .5, .06, .05); return true; }
     if (id === 'fortune') { const o = auBus(x, y, .3, 1.6); if (!o) return true; noise(o, .03, .6, 'bandpass', 2600 * j, 1600, 0, 1.2); tone(o, 'sine', 140 * j, 55, .1, .55); tone(o, 'triangle', 880 * j, 1320, .09, .1, .01); auRing(1568 * j, [[1, 1], [1.5, .5], [2.01, .35]], .35, .06, o, t + .015); return true; }
+    // the legendary five
+    if (id === 'oath') { const o = auBus(x, y, .3, 1.6); if (!o) return true; noise(o, .03, .65, 'bandpass', 2200 * j, 1400, 0, 1.2); tone(o, 'sine', 120 * j, 50, .1, .55); auRing(1046 * j, [[1, 1], [1.5, .45], [2, .3]], .3, .05, o, t + .01); noise(o, .1, .14, 'highpass', 4200, 6000, .01, .6); return true; }
+    if (id === 'thousand') { const o = auBus(x, y, .15, 1); if (!o) return true; noise(o, .025, .55, 'bandpass', 1900 * j, 1300, 0, 1.4); tone(o, 'square', 160 * j, 70, .03, .22); tone(o, 'sawtooth', 2600 * j, 1800, .02, .03, .005); return true; }
+    if (id === 'crown') { const o = auBus(x, y, .35, 1.8); if (!o) return true; noise(o, .35, .4, 'bandpass', 1500 * j, 3800, 0, 1.3); noise(o, .06, .5, 'lowpass', 900, 160, 0, 1, true); tone(o, 'sine', 180 * j, 70, .16, .4); auRing(784 * j, [[1, 1], [1.26, .5], [1.5, .4]], .25, .05, o, t + .02); return true; }
+    if (id === 'frenzy') { const o = auBus(x, y, .4, 1.8); if (!o) return true; noise(o, .09, .75, 'lowpass', 1600, 200, 0, 1, true); tone(o, 'sine', 75 * j, 32, .22, .85); tone(o, 'sawtooth', 110 * j, 220, .18, .1, .02); noise(o, .25, .2, 'bandpass', 700, 300, .03, 2); return true; }
+    if (id === 'oracle') { const o = auBus(x, y, .7, 3, 2200); if (!o) return true; noise(o, .015, .7, 'highpass', 1800, 1800, 0, .5); tone(o, 'sine', 70, 26, .5, .9, 0, .001); tone(o, 'sine', 1320 * j, 660, .8, .08, .02); tone(o, 'sine', 1980 * j, 990, .8, .05, .03); auRing(2093 * j, [[1, 1], [1.5, .5], [2.5, .25]], .6, .05, o, t + .03); return true; }
     // a live layer on top of the baked shot
     if (!byPlayer) return false; const o = auBus(x, y, .1, 1); if (!o) return false;
     if (id === 'zipgun') { noise(o, .03, .2, 'bandpass', 1600, 1200, .05, 3); tone(o, 'triangle', 700 * j, 500, .06, .06, .04); }
@@ -9828,6 +9963,18 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
         mA.makeRotationY(t * 5 + j); mA.scale(vB.set(r, r, r)); mA.setPosition(m.x - (1 - fj) * 240, zj, m.y - (1 - fj) * 90); put(I.fire, mA, col(j === 0 ? '#fff6d0' : j < 2 ? '#ffd84a' : j < 4 ? '#ff8a3d' : '#c8401a')); }
       shadow(m.x, m.y, 20 + f * 30, 20 + f * 30); if (z < 300) { mA.makeScale(60 * f, 1, 60 * f); mA.setPosition(m.x, 1.6, m.y); put(I.glow, mA, col('#ff8a3d')); }
     }
+  }
+
+  /* ---------- a locked legendary gun in the shop: only its black silhouette, with an ember rim (renderShop, g3Get) ---------- */
+  function gunSil(c) {
+    const g = c.getContext('2d'), W = c.width, H = c.height; let D;
+    try { D = g.getImageData(0, 0, W, H); } catch (e) { return; }
+    const d = D.data; for (let i = 0; i < d.length; i += 4) { const a = d[i + 3] > 120 ? 255 : 0; d[i] = 7; d[i + 1] = 4; d[i + 2] = 9; d[i + 3] = a; }   // solid shape only: the soft shadow goes
+    const t = document.createElement('canvas'); t.width = W; t.height = H; t.getContext('2d').putImageData(D, 0, 0);
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+    g.shadowColor = 'rgba(255,60,40,.9)'; g.shadowBlur = W / 24; g.drawImage(t, 0, 0);
+    g.shadowColor = 'rgba(255,210,90,.7)'; g.shadowBlur = W / 140; g.drawImage(t, 0, 0);
+    g.restore(); c.dataset.sild = '1';
   }
   /* ================= the shop's 3D pictures of the upgrades and the items =================
      The same pipeline as the guns (g3Shoot in 86-shop3d.js): each picture is a little low-poly cartoon object, built
@@ -11289,6 +11436,9 @@ font:400 28px/1.15 'Lilita One','Arial Black',sans-serif}#wcTurn small{font:700 
   // crash tests: crash('update' | 'draw') breaks every frame, crash('once') throws in one frame only
   GAME.test.crash = k => { CRASH.test = k || ''; }; GAME.test.crashInfo = () => ({ n: CRASH.n, shown: CRASH.shown, upBad: CRASH.upBad, drBad: CRASH.drBad });
   GAME.test.hudCash = () => ({ ...hudCash });
+  // the legendary quest guns: run the check now (as a menu tap), read a gun's quest progress
+  GAME.test.scr = (x, y, z) => toScreen(x, y, z || 0);   // tests: a world point on screen
+  GAME.test.quest = { check: () => asMenu(() => questCheck()), val: id => questV(WBY[id]), list: () => WEAPONS.filter(w => w.quest).map(w => ({ id: w.id, name: w.name, t: w.quest.t, n: w.quest.n, v: questV(w) })) };
   GAME.test.sea = seaTestHooks();
   // WRECK: the outside's handle on the game (the app shell calls save() and pause() when the app goes to the background)
   window.WRECK = { give: n => { if (S) { S.cash = Math.max(S.cash, 0) + n; } }, cash: () => S ? S.cash : 0, ready: () => !!S,
