@@ -108,8 +108,8 @@ export async function makeShots(renderer, tl) {
   const toast = (text, a, y = H * 0.7, col = "navy", fg = "#ffffff", edge = "#ffc93a") => kit.draw((g) => { if (a <= 0) return; g.save(); g.globalAlpha = clamp(a * 4); const px = fitFont(g, text, W - 200, 40), w = g.measureText(text).width + 70, h = 80;
     pill(g, W / 2 - w / 2, y - h / 2, w, h, 26, col, edge, 5); g.fillStyle = fg; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, W / 2, y + 2); g.restore(); });
   // a big title with a line under it in a dark pill; full opacity while it holds, gone by dur
-  const banner = (title, sub, a, y = H * 0.33, col = "#ffd23f", dur = 2.2, px = 104, font = FONT) => kit.draw((g) => { if (a <= 0 || a > dur) return; const k = clamp(a / 0.16), f = a > dur - 0.1 ? clamp((dur - a) / 0.1) : 1, s = a < 0.16 ? 0.6 + 0.4 * back(k) : 1;
-    g.save(); g.globalAlpha = Math.min(k * 2, 1) * f; g.translate(W / 2, y); g.scale(s, s); g.rotate(-0.03); g.font = `400 ${px}px ${font}`; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+  const banner = (title, sub, a, y = H * 0.33, col = "#ffd23f", dur = 2.2, px = 104, font = FONT) => kit.draw((g) => { if (a <= 0 || a > dur) return; const k = clamp(a / 0.12), f = a > dur - 0.1 ? clamp((dur - a) / 0.1) : 1, s = a < 0.12 ? 0.6 + 0.4 * back(k) : 1;
+    g.save(); g.globalAlpha = Math.min(k * 5, 1) * f; g.translate(W / 2, y); g.scale(s, s); g.rotate(-0.03); g.font = `400 ${px}px ${font}`; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
     let fp = px; while (g.measureText(title).width > W - 120 && fp > 40) { fp -= 4; g.font = `400 ${fp}px ${font}`; }
     g.lineWidth = fp * 0.22; g.strokeStyle = NAVY; g.strokeText(title, 0, 0); g.fillStyle = col; g.fillText(title, 0, 0);
     if (sub) { g.rotate(0.03); g.font = "900 42px Nunito"; let sp = 42; while (g.measureText(sub).width > W - 160 && sp > 26) { sp -= 2; g.font = `900 ${sp}px Nunito`; } const w = g.measureText(sub).width + 64, sy = fp * 0.5 + 50;
@@ -379,9 +379,9 @@ export async function makeShots(renderer, tl) {
       P(suki, { pos: p, face: run < 1 ? -Math.PI / 2 : Math.PI * 0.9, t: lt, scale: KS, run: run < 1, phase: lt * 13, squash: duck * 0.36, lean: duck * 0.15, expr: lt > wb ? "smug" : "worried", look: [0, 0], armL: [0.6, 0.2], armR: [0.6, 0.2] });
       cartAt(at(sofa.x - 1.6, sofa.z - sofa.d / 2 - 0.75, 1), Math.PI / 2 + 0.2);
       // the guards cross in front of the sofa, heads turning (the game's search: the head sweeps side to side)
-      const gx = (o) => at(lerp(sofa.x + 5.5, sofa.x - 3.5, clamp((lt + o) / (D + 0.8))), sofa.z + 3.4, 1);
+      const gx = (o) => at(lerp(sofa.x + 3.8, sofa.x - 2.2, clamp((lt + o) / (D + 0.8))), sofa.z + 3.4, 1);
       gWalk(0, gx(0), -Math.PI / 2, lt, { turn: Math.sin(lt * 3.2) * 0.8, expr: "worried" }); gWalk(1, gx(-0.9).add(V(0, 0, 1.6)), -Math.PI / 2, lt, { turn: Math.sin(lt * 3.2 + 1.5) * 0.8, expr: "neutral" });
-      aim(cam, at(sofa.x + 3.6, sofa.z - 7.6, 1, 4.6), at(sofa.x + 0.4, sofa.z + 1.2, 1, 0.9), 48);
+      aim(cam, at(sofa.x + 1.3, sofa.z - 6.3, 1, 3.1), at(sofa.x + 0.9, sofa.z + 1.3, 1, 1.35), 46);
       hud({ time: CLOCK.hide + lt, items: 9 }); notice(lt > wb ? "search" : "chase", 1);
       sprint(lerp(0, 72, clamp((lt - wb) / (D - wb))), lt > wb ? "HOLD SHIFT TO RUN" : "CATCH YOUR BREATH");
       if (lt > wb) label([W / 2, H * 0.253], "LINE OF SIGHT: BROKEN", (lt - wb) / 0.25, "#5cf28a", 70);
@@ -463,8 +463,8 @@ export async function makeShots(renderer, tl) {
       hud({ time: lt < wc ? CLOCK.checkout + lt * 0.8 : FINAL, cs: lt >= wc, items: 13 });
       if (lt < wc) notice("chase", 1);
       if (lt > wc - 0.7 && lt < wc) prompt("COMPLETE CHECKOUT", "All items secured.", (lt - wc + 0.7) / 0.2, H * 0.74);
+      flash(0.3 * clamp(1 - Math.abs(lt - wc) / 0.09), "#fff8d8");
       if (lt > wc) banner("CHECKOUT COMPLETE!", "Every item secured.", lt - wc, H * 0.27, "#5cf28a", D - wc + 0.5, 96);
-      flash(0.35 * clamp(1 - Math.abs(lt - wc) / 0.12), "#fff8d8");
       return R0({ capY: H * 0.84 });
     },
     // 17. Thirteen items. Zero catches. A new personal best. (the game's results screen, line 54 / 3894)
@@ -490,13 +490,13 @@ export async function makeShots(renderer, tl) {
     end(lt, sh) {
       const cam = use(G), D = sh.dur + HOLD, k = ease(clamp(lt / D)), wg = wordAt(sh, "s17", /^they/i, 0.4) - 0.1, wr = wordAt(sh, "s17", /^rematch/i, 0.8) - 0.1; G.focus(at(0, 30), 16);
       const carts = lt > wg;
-      for (let i = 0; i < 3; i++) { const p = at(-2.6 + i * 2.1, carts ? lerp(33.5, 32.2, clamp((lt - wg) / 1.2)) : 33.5), f = Math.PI + (i - 1) * 0.12;
+      for (let i = 0; i < 3; i++) { const p = at(-2.0 + i * 1.8, carts ? lerp(29.4, 28.4, clamp((lt - wg) / 1.2)) : 29.4), f = Math.PI + (i - 1) * 0.12;
         if (carts) { P(guards[i], { pos: p, face: f, t: lt, scale: GS[i], lockArms: true, armL: [1.35, 0.1], armR: [1.35, 0.1], lean: 0.12, walk: lt - wg < 1.2 ? 0.7 : 0, phase: lt * 7 + i, expr: lt > wr ? ["determined", "grin", "smug"][i] : "smile" });
           gCarts[i].pose({ pos: p.clone().addScaledVector(fwd(f), 0.62), face: f, t: lt }); gCarts[i].group.scale.setScalar(CS * 1.1); }
         else gStand(i, p, f + (i - 1) * 0.3, lt, { expr: "sad", tilt: (i - 1) * 0.15, nod: 0.15 }); }
-      push(at(-0.9, 24.6), Math.PI + 0.35, lt, { k: { expr: lt > wr ? "laugh" : "grin", look: [-0.4, 0], armR: [2.5 + Math.sin(lt * 8) * 0.3, -0.4] } }); fill(13);
-      aim(cam, at(lerp(-0.2, -0.4, k), lerp(20.4, 21.0, k), 0, 2.0), at(-0.5, 31.5, 0, 2.0), 46);
-      if (lt > wr) label([W / 2, H * 0.32], "REMATCH!", (lt - wr) / 0.2, "#ffd23f", 140);
+      push(at(-0.2, 23.4), Math.PI, lt, { k: { expr: lt > wr ? "laugh" : "grin", look: [0, 0.1], jump: lt > wr ? Math.abs(Math.sin((lt - wr) * 7)) * 0.12 : 0 } }); fill(13);
+      aim(cam, at(-0.2, lerp(18.9, 19.2, k), 0, 3.0), at(-0.2, 28.0, 0, 1.0), 46);
+      if (lt > wr) label([W / 2, H * 0.2], "REMATCH!", (lt - wr) / 0.2, "#ffd23f", 140);
       return R0({ capY: H * 0.84 });
     },
   };

@@ -228,9 +228,9 @@ export function createSuperstore() {
   { const ctr = lam("#3a7ad8"), top = lam("#fbf8f2"), belt = lam("#2a2a34"), scr = lam("#5ad0ff", { emissive: "#1a6aa8", emissiveIntensity: 0.6 }), pole = lam("#c8ccd8");
     [-27, -20, -13, 13, 20, 27].forEach((x, i) => { bx(4.5, 1.0, 3, ctr, x, 0, 33); bx(4.6, 0.1, 3.1, top, x, 1.0, 33); bx(1.2, 0.06, 2.6, belt, x - 1.3, 1.1, 33);
       bx(0.7, 0.5, 0.5, lam("#e8ecf4"), x + 1.0, 1.1, 32.4); bx(0.6, 0.4, 0.06, scr, x + 1.0, 1.55, 32.2);
-      bx(0.14, 3.4, 0.14, pole, x + 2.0, 1.1, 34.2);
-      const c = canvas(128, 128), g = c.getContext("2d"); g.fillStyle = "#ffc93a"; g.beginPath(); g.arc(64, 64, 60, 0, TAU); g.fill(); g.lineWidth = 8; g.strokeStyle = INK; g.stroke(); g.font = "400 84px Bungee, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = INK; g.fillText(String(i + 1), 64, 70);
-      const b = new THREE.Mesh(new THREE.CircleGeometry(0.55, 12), lam("#ffffff", { map: ctex(c), side: THREE.DoubleSide })); b.position.set(x + 2.0, 4.9, 34.2); b.userData.noInk = true; add(b); lanes.push({ x, z: 33, badge: b }); });
+      // (no lane-number badges: at a distance they read as currency signs)
+
+      lanes.push({ x, z: 33, badge: null }); });
     bx(8, 1.1, 3, lam("#ff8a3a"), 40, 0, 35); bx(8.1, 0.1, 3.1, top, 40, 1.1, 35); }
   // the entry planters (line 55: x ±7, z 37) and a few more by the front, so the bottom of front shots isn't bare floor
   const plant = (x, z, s = 1, y0 = 0) => { const g = new THREE.Group(); g.position.set(x, y0, z); g.scale.setScalar(s); g.add(mesh(new THREE.CylinderGeometry(0.8, 0.6, 1.0, 6), lam("#ff8a3a"), 0, 0.5, 0)); g.add(mesh(new THREE.IcosahedronGeometry(1.0, 0), lam("#3fbf4a"), 0, 1.6, 0)); g.add(mesh(new THREE.IcosahedronGeometry(0.7, 0), lam("#5ad35a"), 0.3, 2.3, 0.1)); add(g); return g; };
