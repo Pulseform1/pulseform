@@ -37,10 +37,14 @@
     if (!ready) return; const mp = MAPS[cfg.map] ? cfg.map : 'rust'; cfg.map = mp; if (worldEdits > 0 || worldSeed !== 7 || worldMap !== mp || !W) { genWorld(7, mp); allDirty(); } applyEnv(mp); buildMini(); clearModels();
     newMatch(cfg); G.flood = 0; G.chk = 0; G.cnt0 = cfg.mission != null && MISSIONS[cfg.mission].tg ? LM.cnt[MISSIONS[cfg.mission].tg] : 0;
     if (cfg.mode === 'daily') { const R = mulberry(cfg.day * 7919 + 13), pool = ['rocket', 'glaunch', 'sticky', 'shotgun', 'minigun', 'charge', 'cutter', 'lance', 'mortar'], L = ['rifle']; while (L.length < 4) { const k = pool[(R() * pool.length) | 0]; if (!L.includes(k)) L.push(k); } G.load = L; const sp = [[128, 196], [110, 205], [125, 150], [95, 110], [228, 150]][(R() * 5) | 0]; ME.x = sp[0]; ME.z = sp[1]; ME.y = topAt(sp[0], sp[1], 40) + .05; }
+    if (cfg.mode === 'ai') aiStart(cfg);
     scr = 'play'; paused = false; toasts.length = 0; acc = 0; for (const k in keys) keys[k] = false; IN.fire = IN.alt = 0; lockNow();
     if (cfg.mode === 'sub') { const sb = G.vehs.find(u => u.vt === 'sub'); if (sb && myRole() === 'c') { subInit(sb); enterVeh(sb); } }
-    toast(cfg.mode === 'sub' ? (myRole() === 'c' ? 'You are the Leviathan: stay afloat until the clock runs out. Your turrets fire on their own.' : 'Sink the Leviathan out at sea: break its shield, then find its core inside the hull. V spawns vehicles.') : cfg.mode === 'hide' ? (G.roles && G.roles[myId] === 's' ? 'You are a seeker: wait, then hunt them down. They flash up every 30 s.' : 'You are hiding: find a spot before the seekers open their eyes!') : cfg.mode === 'team' ? 'Base Battle: blow up the core inside the other fort. Yours is behind you.' : cfg.mode === 'mission' || cfg.mode === 'coop' ? MISSIONS[cfg.mission].d : cfg.mode === 'daily' ? 'Daily Demolition: wreck as much as you can in 90 seconds' : cfg.mode === 'race' ? 'Wreck Race: most blocks destroyed wins' : MAPS[mp].n + ': break anything. Tab picks any weapon, V spawns vehicles, E gets in.');
+    toast(cfg.mode === 'ai' ? AIK[cfg.ai.k].tip : cfg.mode === 'sub' ? (myRole() === 'c' ? 'You are the Leviathan: stay afloat until the clock runs out. Your turrets fire on their own.' : 'Sink the Leviathan out at sea: break its shield, then find its core inside the hull. V spawns vehicles.') : cfg.mode === 'hide' ? (G.roles && G.roles[myId] === 's' ? 'You are a seeker: wait, then hunt them down. They flash up every 30 s.' : 'You are hiding: find a spot before the seekers open their eyes!') : cfg.mode === 'team' ? 'Base Battle: blow up the core inside the other fort. Yours is behind you.' : cfg.mode === 'mission' || cfg.mode === 'coop' ? MISSIONS[cfg.mission].d : cfg.mode === 'daily' ? 'Daily Demolition: wreck as much as you can in 90 seconds' : cfg.mode === 'race' ? 'Wreck Race: most blocks destroyed wins' : MAPS[mp].n + ': break anything. Tab picks any weapon, V spawns vehicles, E gets in.');
   }
+  // when Escape last did something (backed out of placing a plane, closed a menu): the browser can send the same press twice
+  // (once as the key, once as the mouse being let go), and the second must not open the pause menu
+  let escT = -1e9;
   function lockNow() { try { const p = document.getElementById('cv').requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
   const unblur = () => { if (X && X.renderer) { const cv = X.renderer.domElement; cv.style.filter = ''; cv.dataset.bl = 0; } };
   function endRound(win) { unblur();
@@ -54,6 +58,7 @@
   function toMenu() { unblur(); if (online) { MP.leave(); online = false; } G = null; OTH = {}; scr = 'menu'; panel = 'home'; paused = false; try { document.exitPointerLock(); } catch (e) {} if (X) clearModels(); }
   function modeTick(dt) {
     if (G.over) return;
+    if (G.mode === 'ai') aiTick(dt);
     if (G.mode === 'team') { G.chk -= dt; if (G.chk <= 0) { G.chk = .5; G.core = [countTarget('fortA') / LM.cnt.fortA, countTarget('fortB') / LM.cnt.fortB]; if (isAuth()) { const w = G.core[0] < .45 ? 'B' : G.core[1] < .45 ? 'A' : G.left <= .6 ? (G.core[0] >= G.core[1] ? 'A' : 'B') : ''; if (w) { netSend({ t: 'end', w }); G.wteam = w; endRound(w === myTeam()); return; } } } }
     if (G.mode === 'sub' && isAuth()) { const sb = G.vehs.find(u => u.vt === 'sub'); if (sb && sb.dead && !G.over) { G.hw = 'a'; netSend({ t: 'end', hw: 'a' }); endRound(myRole() === 'a'); return; } }
     if (G.mode === 'hide' && isAuth() && G.t > HS_WAIT && roster.length > 1 && !roster.some(r => (G.roles[r.id] || 'h') === 'h')) { G.hw = 's'; netSend({ t: 'end', hw: 's' }); endRound(myRole() === 's'); return; }
@@ -72,10 +77,11 @@
   }
   function keyEvent(code, down) {
     keys[code] = down; if (!down || scr !== 'play' || !G || G.over || paused) return;
+    if (G.ai && G.ai.pick) { const L = AIK[G.ai.k].picks, i = /^Digit[1-9]$/.test(code) ? +code.slice(5) - 1 : -1; if (i >= 0 && i < L.length) aiChoose(L[i]); else if (code === 'Enter' || code === 'Space') aiChoose(G.ai.vt); return; }
     if (wpnOpen) { const o = owned(), i = /^Digit[0-9]$/.test(code) ? (+code.slice(5) + 9) % 10 : code === 'Minus' ? 10 : code === 'Equal' ? 11 : -1; if (i >= 0 && i < o.length) { ME.wi = i; ME.chg = 0; openWpn(false); } else if (code === 'Tab' || code === 'KeyB') openWpn(false); return; }
     if ((code === 'Tab' || code === 'KeyB') && !ME.veh && !ME.dead) { openWpn(true); return; }
     if (spawnOpen) { const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].indexOf(code); if (i >= 0) { openSpawn(false); const vt = ['tank', 'heli', 'jet', 'car', 'boat'][i]; if (vt === 'jet') { if (ME.veh) toast('Get out first: planes are placed on the ground'); else startPlace(vt); } else reqSpawn(vt); } else if (code === 'KeyV') openSpawn(false); return; }
-    if (code === 'KeyE' && !ME.dead) { if (G && G.mode === 'sub' && myRole() === 'c') return; if (ME.wr) climbOut(); else if (ME.veh) { if (ME.veh.k === 'jet' && ME.veh.air) toast('Ejected!'); leaveVeh(ME.veh.air); } else { const v = nearVeh(); if (v) enterVeh(v); } }
+    if (code === 'KeyE' && !ME.dead) { if (G && G.mode === 'sub' && myRole() === 'c') return; if (G && G.mode === 'ai' && ME.veh) { toast('No getting out in VS AI: fight on!'); return; } if (ME.wr) climbOut(); else if (ME.veh) { if (ME.veh.k === 'jet' && ME.veh.air) toast('Ejected!'); leaveVeh(ME.veh.air); } else { const v = nearVeh(); if (v) enterVeh(v); } }
     else if (code === 'KeyV' && canSpawn()) { openSpawn(true); return; }
     else if (code === 'KeyG') throwNade(); else if (code === 'KeyX') popStickies();
     else if (code === 'KeyQ') { ME.wi = (ME.wi + 1) % owned().length; ME.chg = 0; } else if (/^Digit[1-9]$/.test(code)) { const i = +code.slice(5) - 1; if (i < owned().length) { ME.wi = i; ME.chg = 0; } }
@@ -83,7 +89,7 @@
   }
   function mouseLook(e) { if (!locked || scr !== 'play' || paused || !G) return; const s = .0022 * (SV.sens || 1); ME.yaw -= e.movementX * s; ME.pitch = cl(ME.pitch - e.movementY * s * (SV.inv ? -1 : 1), -1.5, 1.5); }
   function bindInput() {
-    document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === document.getElementById('cv'); if (!locked) { IN.fire = IN.alt = 0; if (scr === 'play' && G && !G.over && !spawnOpen && !wpnOpen) { if (PLC) { PLC = null; toast('Placement cancelled'); } else paused = true; } } else paused = false; });
+    document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === document.getElementById('cv'); if (!locked) { IN.fire = IN.alt = 0; if (scr === 'play' && G && !G.over && !spawnOpen && !wpnOpen && !(G.ai && G.ai.pick)) { if (PLC) { PLC = null; escT = performance.now(); toast('Placement cancelled'); } else if (performance.now() - escT > 1500) paused = true; else escT = -1e9; } } else paused = false; });
     document.addEventListener('mousemove', mouseLook);
     document.addEventListener('mousedown', e => { if (!locked || scr !== 'play') return; if (e.button === 0) IN.fire = 1; else if (e.button === 2) IN.alt = 1; });
     document.addEventListener('mouseup', e => { if (e.button === 0) IN.fire = 0; else if (e.button === 2) IN.alt = 0; });
@@ -146,6 +152,7 @@
     // top centre: the job and the clock
     const mi = G.mission != null ? MISSIONS[G.mission] : null;
     if (mi) { box2(g, 440, T, 400, 62, .6); tx(g, mi.n.toUpperCase(), 640, T + 18, 17, '#fff'); bar(g, 460, T + 36, 300, 12, G.prog, '#7be36a'); tx(g, mmss(G.left), 802, T + 42, 18, G.left < 20 ? '#ff6a5a' : '#fff'); }
+    else if (G.mode === 'ai') aiHud(g, T);
     else if (G.mode === 'team') { box2(g, 400, T, 480, 62, .6); const c = G.core || [1, 1], me = myTeam(); tx(g, me === 'A' ? 'YOUR CORE' : 'THEIR CORE', 420, T + 18, 13, '#39d0ff', 'left'); bar(g, 420, T + 34, 170, 14, (c[0] - .45) / .55, '#39d0ff'); tx(g, me === 'B' ? 'YOUR CORE' : 'THEIR CORE', 860, T + 18, 13, '#ff8a3a', 'right'); bar(g, 690, T + 34, 170, 14, (c[1] - .45) / .55, '#ff8a3a'); tx(g, mmss(G.left), 640, T + 32, 22, '#fff'); }
     else if (G.mode === 'sub') { const sb = G.vehs.find(u => u.vt === 'sub'), r = myRole(); if (sb) { const sh = (sb.sh === undefined ? SUBSH : sb.sh) / SUBSH, core = sb.dead ? 0 : sb.hp / vc(sb).hp, tl = 8 - (sb.turs ? sb.turs.filter(t => t.hp <= 0).length : (sb.tm || 0).toString(2).split('1').length - 1);
       box2(g, 400, T, 480, 76, .6); tx(g, r === 'c' ? 'YOU ARE THE LEVIATHAN - SURVIVE' : 'SINK THE LEVIATHAN', 420, T + 18, 15, r === 'c' ? '#5fb8ff' : '#ff6a5a', 'left'); tx(g, mmss(G.left), 860, T + 18, 20, G.left < 30 ? '#ff6a5a' : '#fff', 'right');
@@ -196,7 +203,7 @@
       for (const c of G.calls) if (c.k === 'orbital') tx(g, 'ORBITAL STRIKE IN ' + Math.max(0, c.t).toFixed(1), 640, 210, 24, '#ffd76a'); }
     toasts.forEach((q, i) => { const a = cl(q.t, 0, 1); g.globalAlpha = a; const w = Math.min(760, 40 + q.s.length * 9.6); box2(g, 640 - w / 2, V.y1 - 150 - i * 40, w, 34, .7, 10); tx(g, q.s, 640, V.y1 - 132 - i * 40, 16, '#fff', 'center', true); g.globalAlpha = 1; });
     if (!G.over && !NOHUD) drawLock(g);
-    if (G.over) drawReport(g); else if (wpnOpen) drawWpn(g); else if (spawnOpen) drawSpawn(g); else if (paused) drawPause(g); else if (TC.on) drawTouch(g);
+    if (G.over) drawReport(g); else if (G.ai && G.ai.pick) aiPick(g); else if (wpnOpen) drawWpn(g); else if (spawnOpen) drawSpawn(g); else if (paused) drawPause(g); else if (TC.on) drawTouch(g);
   }
   function openWpn(on) { wpnOpen = on; if (on) { paused = false; try { document.exitPointerLock(); } catch (e) {} for (const k in keys) keys[k] = false; IN.fire = IN.alt = 0; } else if (!TC.on) lockNow(); }
   function drawWpn(g) { const V = K.view, th = wpnThumbs(), o = owned(), cols = 4, cw = 228, ch = 132, gx = 640 - (cols * cw + (cols - 1) * 12) / 2, rows = Math.ceil(o.length / cols), top = 360 - (rows * (ch + 12) + 70) / 2;
@@ -238,10 +245,11 @@
   const gfxName = () => (SV.lite === -1 ? 'AUTO · ' : '') + qMode().toUpperCase();
   function drawReport(g) {
     const V = K.view, S = G.stat, mi = G.mission != null ? MISSIONS[G.mission] : null; g.fillStyle = 'rgba(6,12,20,.6)'; g.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); box2(g, 360, 90, 560, 566, .93, 18);
-    tx(g, G.mode === 'sub' ? (G.hw === 'a' ? 'THE LEVIATHAN IS SUNK' : 'THE LEVIATHAN SURVIVED') + (G.win ? ' - YOU WIN' : '') : G.mode === 'hide' ? (G.hw === 'h' ? 'THE HIDERS GOT AWAY' : 'ALL HIDERS FOUND') + (G.win ? ' - YOU WIN' : '') : G.mode === 'team' ? (G.win ? 'YOUR TEAM WINS' : 'YOUR CORE IS GONE') : mi ? (G.win ? 'MISSION COMPLETE' : 'OUT OF TIME') : G.mode === 'race' ? 'RACE OVER' : 'DAMAGE REPORT', 640, 138, 36, (mi || G.mode === 'team') && !G.win ? '#ff6a5a' : '#ffd76a');
-    if (mi && G.win) for (let i = 0; i < 3; i++) tx(g, '★', 592 + i * 48, 188, 44, i < G.stars ? '#ffd76a' : 'rgba(255,255,255,.18)'); else if (G.mode === 'daily') tx(g, G.ranked ? 'Today\'s ranked score: ' + S.n.toLocaleString('en-US') : 'Practice run. Ranked today: ' + (SV.daily ? SV.daily.score.toLocaleString('en-US') : 0), 640, 186, 18, '#39d0ff', 'center', true);
+    tx(g, G.mode === 'ai' ? (G.ai.fmt === 'endless' ? (G.ai.newBest ? 'NEW BEST SCORE!' : 'GAME OVER') : G.win ? 'ALL OBJECTIVES DONE' : 'MISSION LEFT') : G.mode === 'sub' ? (G.hw === 'a' ? 'THE LEVIATHAN IS SUNK' : 'THE LEVIATHAN SURVIVED') + (G.win ? ' - YOU WIN' : '') : G.mode === 'hide' ? (G.hw === 'h' ? 'THE HIDERS GOT AWAY' : 'ALL HIDERS FOUND') + (G.win ? ' - YOU WIN' : '') : G.mode === 'team' ? (G.win ? 'YOUR TEAM WINS' : 'YOUR CORE IS GONE') : mi ? (G.win ? 'MISSION COMPLETE' : 'OUT OF TIME') : G.mode === 'race' ? 'RACE OVER' : 'DAMAGE REPORT', 640, 138, 36, (mi || G.mode === 'team') && !G.win ? '#ff6a5a' : '#ffd76a');
+    if ((mi || (G.mode === 'ai' && G.ai.fmt === 'obj')) && G.win) for (let i = 0; i < 3; i++) tx(g, '★', 592 + i * 48, 188, 44, i < G.stars ? '#ffd76a' : 'rgba(255,255,255,.18)'); else if (G.mode === 'daily') tx(g, G.ranked ? 'Today\'s ranked score: ' + S.n.toLocaleString('en-US') : 'Practice run. Ranked today: ' + (SV.daily ? SV.daily.score.toLocaleString('en-US') : 0), 640, 186, 18, '#39d0ff', 'center', true);
     let y = 236; const row = (a, b, c) => { tx(g, a, 410, y, 19, '#c6d3e0', 'left', true); tx(g, b, 870, y, 22, c || '#fff', 'right'); y += 44; };
     if (G.mode === 'race' || G.mode === 'free' || G.mode === 'coop' || G.mode === 'team') { roster.map(r => [r, G.blocks[r.id] || 0]).sort((a, b) => b[1] - a[1]).forEach((q, i) => row((i + 1) + '.  ' + q[0].name, q[1].toLocaleString('en-US'), q[0].col)); y += 6; }
+    else if (G.mode === 'ai') { const A = G.ai; if (A.fmt === 'endless') row('Waves reached', A.wave); row('Enemies destroyed', A.kills); row(A.fmt === 'endless' ? 'Lives used' : 'Times you went down', A.deaths); }
     else { row('Blocks destroyed', S.n.toLocaleString('en-US')); row('Biggest single blast', S.big.toLocaleString('en-US')); row('Biggest collapse', S.fall.toLocaleString('en-US')); row('Vehicles wrecked', S.veh); }
     row('Score', G.score.toLocaleString('en-US'), '#ff9a3a'); row('Cash earned', money(G.pay), '#ffd76a');
     if (online && !MP.isHost()) tx(g, 'Waiting for the host...', 640, 566, 16, '#9fb3c8', 'center', true); else btn(g, 'AGAIN', 400, 548, 230, 56, () => { const cfg = Object.assign({}, G.cfg, { seed: 7 }); if (online) { netSend({ t: 'again', cfg }); } startGame(cfg); });
@@ -253,14 +261,15 @@
     tx(g, 'BLASTFIELD', L, 92, 62, '#fff', 'left'); tx(g, 'Every wall breaks.', L + 4, 140, 20, GAME.accent, 'left', true); tx(g, money(SV.cash), L, 186, 26, '#ffd76a', 'left');
     // the island keeps building behind the menu; you can pick a mode straight away
     if (X && X.loadN) tx(g, 'Building the island... ' + Math.round((1 - dirty.size / X.loadN) * 100) + '%', L, V.y1 - 30, 13, '#c6d3e0', 'left', true);
-    const items = [['SANDBOX', () => { panel = 'maps'; }, 'Three maps. Break anything, no clock'], ['MISSIONS', () => { panel = 'missions'; }, Object.values(SV.stars).reduce((a, b) => a + b, 0) + ' / ' + MISSIONS.length * 3 + ' stars'], ['DAILY DEMOLITION', () => startGame({ mode: 'daily', seed: 7, time: 90, day: dayNow() }), SV.daily && SV.daily.day === dayNow() ? 'Today: ' + SV.daily.score.toLocaleString('en-US') : 'Same for everyone today'], ['PLAY ONLINE', () => { panel = 'online'; }, 'Up to 4 friends, room code'], ['ARMORY', () => { panel = 'armory'; }, owned().length + ' / ' + WORDER.length + ' weapons'], ['SETTINGS', () => { panel = 'settings'; }, '']];
-    items.forEach((it, i) => btn(g, it[0], L, 226 + i * 70, 330, 60, it[1], { sub: it[2], sel: (panel === 'maps' && i === 0) || (panel === 'missions' && i === 1) || (panel === 'online' && i === 3) || (panel === 'armory' && i === 4) || (panel === 'settings' && i === 5) }));
+    const items = [['SANDBOX', () => { panel = 'maps'; }, 'Three maps. Break anything, no clock'], ['MISSIONS', () => { panel = 'missions'; }, Object.values(SV.stars).reduce((a, b) => a + b, 0) + ' / ' + MISSIONS.length * 3 + ' stars'], ['VS AI', () => { panel = 'ai'; }, 'Dogfights and tank battles'], ['DAILY DEMOLITION', () => startGame({ mode: 'daily', seed: 7, time: 90, day: dayNow() }), SV.daily && SV.daily.day === dayNow() ? 'Today: ' + SV.daily.score.toLocaleString('en-US') : 'Same for everyone today'], ['PLAY ONLINE', () => { panel = 'online'; }, 'Up to 4 friends, room code'], ['ARMORY', () => { panel = 'armory'; }, owned().length + ' / ' + WORDER.length + ' weapons'], ['SETTINGS', () => { panel = 'settings'; }, '']];
+    items.forEach((it, i) => btn(g, it[0], L, 214 + i * 64, 330, 56, it[1], { sub: it[2], sel: (panel === 'maps' && i === 0) || (panel === 'missions' && i === 1) || (panel === 'ai' && i === 2) || (panel === 'online' && i === 4) || (panel === 'armory' && i === 5) || (panel === 'settings' && i === 6) }));
     const px = Math.max(L + 380, V.x1 - 700), pw = V.x1 - 50 - px;
     if (panel === 'missions' || (panel === 'online' && onMode === 'coop')) { box2(g, px, 80, pw, 580, .84); tx(g, panel === 'online' ? 'PICK A MISSION' : 'MISSIONS', px + 24, 108, 24, '#fff', 'left'); const tw = (pw - 48 - 20) / 3;
       Object.keys(MAPS).forEach((mk, j) => btn(g, MAPS[mk].n.toUpperCase(), px + 24 + j * (tw + 10), 128, tw, 34, () => { misMap = mk; }, { size: 13, sel: misMap === mk }));
       const L = MISSIONS.map((m, i) => [m, i]).filter(q => (q[0].map || 'rust') === misMap), rh = Math.min(56, (650 - 174) / L.length);
       L.forEach(([m, i], j) => { const y = 174 + j * rh, st = SV.stars[i] || 0, open = j === 0 || SV.stars[L[j - 1][1]] || panel === 'online'; btn(g, '', px + 18, y, pw - 36, rh - 4, () => { if (panel === 'online') { onMis = i; openLobby(); } else startGame({ mode: 'mission', mission: i, seed: 7, time: m.time, map: m.map || 'rust' }); }, { off: !open });
         tx(g, (j + 1) + '. ' + m.n, px + 36, y + rh * .3, 15, open ? '#fff' : '#7d8794', 'left'); tx(g, open ? m.d : 'Finish the one before', px + 36, y + rh * .68, 11, '#9fb3c8', 'left', true); tx(g, '★'.repeat(st) + '☆'.repeat(3 - st), px + pw - 36, y + rh * .3, 15, '#ffd76a', 'right'); tx(g, money(m.pay), px + pw - 36, y + rh * .68, 12, '#ffd76a', 'right', true); }); }
+    else if (panel === 'ai') aiPanel(g, px, pw);
     else if (panel === 'maps') { box2(g, px, 80, pw, 560, .84); tx(g, 'SANDBOX: PICK A MAP', px + 24, 114, 24, '#fff', 'left'); const art = { rust: 6, frost: 39, sun: 34, forts: 7, air: 4 }, art2 = { rust: 13, frost: 32, sun: 37, forts: 3, air: 10 }, CH = Math.min(106, Math.floor(452 / Object.keys(MAPS).length));
       Object.keys(MAPS).forEach((mk, i) => { const y = 136 + i * (CH + 8); btn(g, '', px + 24, y, pw - 48, CH, () => startGame({ mode: 'sandbox', seed: 7, map: mk })); const im = X && X.atlas.image, t1 = art[mk], t2 = art2[mk];
         if (im) { g.imageSmoothingEnabled = false; g.drawImage(im, (t1 % 8) * 256 + 16, (t1 >> 3) * 256 + 16, 224, 112, px + 38, y + 8, 110, CH / 2 - 10); g.drawImage(im, (t2 % 8) * 256 + 16, (t2 >> 3) * 256 + 16, 224, 112, px + 38, y + CH / 2, 110, CH / 2 - 10); g.imageSmoothingEnabled = true; }

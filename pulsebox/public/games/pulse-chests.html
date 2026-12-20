@@ -139,7 +139,7 @@ const GAME = {
   }
   // the world prizes (the server rolls them; these are just for showing)
   const WORLD = {
-    token: { name: 'Pulse Token', total: 2, what: 'The rarest thing in Pulsebox. Your name goes on its pedestal on the home page, forever.' },
+    token: { name: 'Pulse Token', total: 2, what: 'Think of ANY game and the Pulsebox team will make it and put it on Pulsebox. Your name also goes on its pedestal on the home page, forever.' },
     update: { name: 'Update Ticket', total: 5, what: 'One update to your favourite Pulsebox game. You say what it is.' },
     wish: { name: 'Wish Ticket', total: 5, what: 'Any one thing you want added to any Pulsebox game.' },
   };
@@ -458,6 +458,8 @@ const GAME = {
 
   /* ---------- the Pulse Token ---------- */
   const MARK = typeof Path2D !== 'undefined' ? new Path2D('M7 7h10v4h-4v2h4v4H7v-4h2v-2H7z') : null;
+  // '#rrggbb' to an rgba() string with the given alpha
+  const hexA = (h, a) => `rgba(${parseInt(h.slice(1, 3), 16)},${parseInt(h.slice(3, 5), 16)},${parseInt(h.slice(5, 7), 16)},${a})`;
   function star4(c, x, y, r) { c.beginPath(); c.moveTo(x, y - r); c.quadraticCurveTo(x, y, x + r, y); c.quadraticCurveTo(x, y, x, y + r); c.quadraticCurveTo(x, y, x - r, y); c.quadraticCurveTo(x, y, x, y - r); c.fill(); }
   // s = the face's side. o: { spin, glow (0..1), rings, dim (claimed and gone: a little darker) }
   function drawToken(c, x, y, s, t, o = {}) {
@@ -632,47 +634,108 @@ const GAME = {
   }
 
   Object.defineProperties(GAME.test, { pick: { get: () => pick }, rush: { get: () => rush }, xmark: { get: () => xmark }, banners: { get: () => banners }, streak: { get: () => streak } });
-  Object.defineProperties(GAME.test, { fish: { get: () => fish }, roller: { get: () => roller }, zone: { get: () => zone } }); GAME.test.setZone = z => setZone(z);
+  Object.defineProperties(GAME.test, { shadows: { value: () => shadows }, fish: { get: () => fish }, roller: { get: () => roller }, zone: { get: () => zone } }); GAME.test.setZone = z => setZone(z);
   GAME.test.startRush = () => startRush(); GAME.test.setClock = v => { clock = v; }; GAME.test.goal = (a, b, c) => goal(a, b, c);
   /* ---------- the spots: the Beach (dig), the Pier (fish) and the Chest Roller (spin) ---------- */
   let zone = 'beach';
   function setZone(z) { if (zone === z || pick) return; zone = z; hover = null; K.sfx(660, .06, 'triangle', .06); K.sfx(880, .06, 'triangle', .05, 0, .06); refreshUI(); }
   const rod = () => RODS[Math.min(RODS.length - 1, S.rod || 0)];
   const DECK = 545;
-  // ---- the Pier: cast, wait for the bite, hook it, reel it in
-  let fish = { st: 'idle', t: 0 };
-  function pickFishChest() { const L = 1 + rod().luck, ws = CHESTS.map((c, i) => i ? [0, 22, 6, 1.6, .25][i] * L : 70), tot = ws.reduce((a, b) => a + b, 0); let r = Math.random() * tot; for (let i = 0; i < ws.length; i++) { if (r < ws[i]) return CHESTS[i]; r -= ws[i]; } return CHESTS[0]; }
+  // ---- the Pier. Chest shadows swim under the water (the glowing ones are the better chests, and deeper water further
+  // out holds better ones). HOLD to charge a cast, LET GO to throw it: land near a shadow and it swims over for the bait.
+  // When it bites, click. Then the fight: hold to reel it in, but when it RUNS let go, or the line snaps.
+  let fish = { st: 'idle', t: 0 }, shadows = [];
+  const kY = y => .45 + .55 * cl((y - PH) / (DECK - PH), 0, 1);
+  const deepOf = y => cl((DECK - 20 - y) / (DECK - 20 - (PH + 30)), 0, 1);
+  function pickFishChest(extra = 0) { const L = 1 + rod().luck + extra + .25 * Math.min(5, S.fishStreak || 0), ws = CHESTS.map((c, i) => i ? [0, 22, 6, 1.6, .25][i] * L : 70), tot = ws.reduce((a, b) => a + b, 0); let r = Math.random() * tot; for (let i = 0; i < ws.length; i++) { if (r < ws[i]) return CHESTS[i]; r -= ws[i]; } return CHESTS[0]; }
+  function newShadow(x, y) {
+    y = y ?? PH + 40 + Math.random() * (DECK - PH - 90); x = x ?? 170 + Math.random() * 940;
+    const ch = pickFishChest(deepOf(y) * 1.4);
+    return { x, y, ch, ci: CHESTS.indexOf(ch), a: Math.random() * TAU, turn: 1 + Math.random() * 2, t: Math.random() * 9, fade: 0 };
+  }
+  function shadowStep(dt) {
+    const f = fish;
+    while (shadows.filter(q => !q.gone).length < 4) shadows.push(newShadow());
+    for (let i = shadows.length - 1; i >= 0; i--) {
+      const q = shadows[i], k = kY(q.y); q.t += dt;
+      q.fade = q.gone ? q.fade - dt * 2 : Math.min(1, q.fade + dt);
+      if (q.gone && q.fade <= 0) { shadows.splice(i, 1); continue; }
+      if (q === f.sh && f.st === 'wait') {
+        // swimming for the bait: quicker with a better rod
+        const dx = f.bx - q.x, dy = f.by - q.y, d = Math.hypot(dx, dy * 2) || 1, v = 26 * (3 / rod().bite[0]) * k;
+        q.a = Math.atan2(dy, dx); if (d > 10) { q.x += dx / d * v * dt; q.y += dy / d * v * dt * .5; }
+        continue;
+      }
+      if (q === f.sh) continue;
+      q.turn -= dt; if (q.turn <= 0) { q.turn = 1.2 + Math.random() * 2.5; q.a += (Math.random() - .5) * 2.2; }
+      const v = (10 + q.ci * 3) * k; q.x += Math.cos(q.a) * v * dt; q.y += Math.sin(q.a) * v * dt * .35;
+      if (q.x < 160 || q.x > 1120) { q.a = Math.PI - q.a; q.x = cl(q.x, 160, 1120); }
+      if (q.y < PH + 30 || q.y > DECK - 40) { q.a = -q.a; q.y = cl(q.y, PH + 30, DECK - 40); }
+    }
+  }
+  const castAt = f => { const p = f.p, y = DECK - 30 - p * (DECK - 30 - (PH + 30)); return [cl(640 + (f.ax - 640) * 1.15, 170, 1110), y]; };
   function pierDown(x, y) {
     const f = fish;
-    if (f.st === 'idle' || (f.st === 'miss' && f.t > .4)) {
-      if (y > 320 && y < DECK - 14 && x > 150 && x < 1130) { fish = { st: 'cast', t: 0, tx: x, ty: y }; K.sfx(500, .25, 'sine', .05, -300); K.noise(.2, .04, 3000); }
+    if (f.st === 'idle' || (f.st === 'miss' && f.t > .4)) { if (y > PH) { fish = { st: 'charge', t: 0, p: 0, ax: x }; K.sfx(300, .08, 'triangle', .04); } return; }
+    if (f.st === 'wait') { if (f.sh) { f.sh.gone = true; } fish = { st: 'miss', t: 0, msg: 'Too early! It swam off', bx: f.bx, by: f.by }; S.fishStreak = 0; K.sfx(220, .2, 'sawtooth', .04, -60); return; }
+    if (f.st === 'bite') { Object.assign(f, { st: 'reel', t: 0, prog: .1, ten: .15, run: false, phT: .9, hold: true, maxTen: 0, ci: CHESTS.indexOf(f.ch) }); K.sfx(880, .1, 'square', .05); K.shake(3); return; }
+    if (f.st === 'reel') f.hold = true;
+  }
+  function pierUp() {
+    const f = fish;
+    if (f.st === 'charge') {
+      const [tx, ty] = castAt(f), perfect = f.p > .9;
+      fish = { st: 'cast', t: 0, tx, ty, perfect };
+      K.sfx(500, .25, 'sine', .05, -300); K.noise(.2, .04, 3000);
+      if (perfect) { K.chime(988, [0, 7]); }
       return;
     }
-    if (f.st === 'wait') { fish = { st: 'miss', t: 0, msg: 'Too early! It swam off', bx: f.bx, by: f.by }; K.sfx(220, .2, 'sawtooth', .04, -60); return; }
-    if (f.st === 'bite') { Object.assign(f, { st: 'reel', t: 0, prog: .35, nx: .5, nv: 0, cx: .5, ctx: .5, cT: 0, hold: true }); K.sfx(880, .1, 'square', .05); return; }
-    if (f.st === 'reel') f.hold = true;
+    if (f.hold) f.hold = false;
   }
   function pierStep(dt) {
     const f = fish, R0 = rod(); f.t += dt;
-    if (f.st === 'cast' && f.t > .55) { Object.assign(f, { st: 'wait', t: 0, bx: f.tx, by: f.ty, wait: R0.bite[0] + Math.random() * (R0.bite[1] - R0.bite[0]), nib: .8 + Math.random() }); splash(f.bx, f.by, 1); K.noise(.15, .06, 1500); }
-    else if (f.st === 'wait') { if (f.t > f.nib && f.t < f.wait - .4) { f.nib = f.t + .6 + Math.random() * 1.4; f.tw = .25; K.sfx(1400, .02, 'sine', .03); } if (f.tw > 0) f.tw -= dt; if (f.t > f.wait) { Object.assign(f, { st: 'bite', t: 0, ch: pickFishChest() }); splash(f.bx, f.by, 1.4); K.sfx(1000, .08, 'square', .06); K.sfx(1300, .1, 'square', .06, 0, .08); } }
-    else if (f.st === 'bite' && f.t > .9 + (S.rod || 0) * .07) { fish = { st: 'miss', t: 0, msg: 'It got away!', bx: f.bx, by: f.by }; K.sfx(260, .25, 'sawtooth', .04, -80); }
+    shadowStep(dt);
+    if (f.st === 'charge') { f.p = 1 - Math.abs(((f.t * .8) % 2) - 1); f.ax = cursor.tx; }
+    else if (f.st === 'cast' && f.t > .55) {
+      Object.assign(f, { st: 'wait', t: 0, bx: f.tx, by: f.ty, nib: 0 }); splash(f.bx, f.by, 1); K.noise(.15, .06, 1500);
+      // the nearest shadow close enough comes for it (a perfect cast reaches further); otherwise a new one turns up in a while
+      const R = (f.perfect ? 230 : 150) * kY(f.by); let best = null, bd = R;
+      for (const q of shadows) { if (q.gone) continue; const d = Math.hypot(q.x - f.bx, (q.y - f.by) * 2); if (d < bd) { bd = d; best = q; } }
+      f.sh = best; f.late = best ? 0 : R0.bite[0] + Math.random() * (R0.bite[1] - R0.bite[0]);
+    }
+    else if (f.st === 'wait') {
+      if (!f.sh && f.t > f.late) { const a = Math.random() * TAU, q = newShadow(cl(f.bx + Math.cos(a) * 130, 170, 1110), cl(f.by + Math.sin(a) * 40, PH + 30, DECK - 40)); q.fade = 0; shadows.push(q); f.sh = q; }
+      const q = f.sh;
+      if (q) { const d = Math.hypot(q.x - f.bx, (q.y - f.by) * 2);
+        if (d < 60 && f.t > f.nib) { f.nib = f.t + .35 + Math.random() * .6; f.tw = .22; K.sfx(1400, .02, 'sine', .03); }
+        if (d < 14 && f.t > .9) { Object.assign(f, { st: 'bite', t: 0, ch: q.ch }); splash(f.bx, f.by, 1.4); K.sfx(1000, .08, 'square', .06); K.sfx(1300, .1, 'square', .06, 0, .08); } }
+      if (f.tw > 0) f.tw -= dt;
+    }
+    else if (f.st === 'bite' && f.t > .9 + (S.rod || 0) * .07) { if (f.sh) f.sh.gone = true; fish = { st: 'miss', t: 0, msg: 'It got away!', bx: f.bx, by: f.by }; S.fishStreak = 0; K.sfx(260, .25, 'sawtooth', .04, -80); }
     else if (f.st === 'reel') {
-      const ci = CHESTS.indexOf(f.ch);
-      f.nv += (f.hold ? 3.2 : -3.2) * dt; f.nv *= Math.pow(.25, dt); f.nx += f.nv * dt; if (f.nx < 0) { f.nx = 0; f.nv = Math.abs(f.nv) * .3; } if (f.nx > 1) { f.nx = 1; f.nv = -Math.abs(f.nv) * .3; }
-      f.cT -= dt; if (f.cT <= 0) { f.cT = .35 + Math.random() * (.9 - ci * .1); f.ctx = Math.random(); }
-      f.cx += (f.ctx - f.cx) * Math.min(1, dt * (1.6 + ci * .6));
-      const inNet = Math.abs(f.cx - f.nx) < R0.net / 2; f.prog += (inNet ? .42 : -.3) * dt;
-      if (Math.floor(f.t * 9) !== Math.floor((f.t - dt) * 9)) K.sfx(inNet ? 700 + f.prog * 500 : 180, .03, 'square', .025);
-      if (f.prog >= 1) { fish = { st: 'catch', t: 0, bx: f.bx, by: f.by, ch: f.ch }; splash(f.bx, f.by, 2.2); K.chime(659, [0, 4, 7]); K.shake(4); }
-      else if (f.prog <= 0) { fish = { st: 'miss', t: 0, msg: 'It slipped away!', bx: f.bx, by: f.by }; K.sfx(240, .25, 'sawtooth', .04, -80); }
+      const ci = f.ci, str = R0.net / .26;
+      f.phT -= dt;
+      if (f.phT <= 0) { f.run = !f.run; f.phT = f.run ? .45 + Math.random() * (.45 + ci * .15) : Math.max(.45, 1.5 - ci * .2) * (.7 + Math.random() * .6); if (f.run) { const [sx, sy] = reelPos(f, clock); splash(sx, sy, 1.3); K.sfx(160, .3, 'sawtooth', .05, 60); K.shake(2); } }
+      if (f.hold) { f.prog += (f.run ? .04 : .3 + .035 * (S.rod || 0)) * dt / (1 + ci * .12); f.ten += (f.run ? 1.15 + ci * .14 : .2) * dt / str; }
+      else { f.ten -= .9 * dt; f.prog -= (f.run ? .12 : .02) * dt; }
+      f.ten = cl(f.ten, 0, 1); f.maxTen = Math.max(f.maxTen, f.ten);
+      if (Math.floor(f.t * 9) !== Math.floor((f.t - dt) * 9) && f.hold) K.sfx(f.run ? 200 + f.ten * 300 : 600 + f.prog * 500, .03, 'square', .025);
+      const [sx, sy] = reelPos(f, clock);
+      if (f.ten >= 1) { if (f.sh) f.sh.gone = true; fish = { st: 'miss', t: 0, msg: 'SNAP! The line broke', bx: sx, by: sy }; S.fishStreak = 0; K.sfx(120, .4, 'sawtooth', .06, -60); K.shake(6); }
+      else if (f.prog >= 1) { if (f.sh) { shadows.splice(shadows.indexOf(f.sh), 1); } fish = { st: 'catch', t: 0, bx: sx, by: sy, ch: f.ch, perfect: f.maxTen < .7 }; splash(sx, sy, 2.4); K.chime(659, [0, 4, 7]); K.shake(4); }
+      else if (f.prog <= 0) { if (f.sh) f.sh.gone = true; fish = { st: 'miss', t: 0, msg: 'It slipped away!', bx: sx, by: sy }; S.fishStreak = 0; K.sfx(240, .25, 'sawtooth', .04, -80); }
     }
     else if (f.st === 'catch' && f.t > .8) {
       chests.push({ x: 640, y: 640, k: kOfY(640), ch: f.ch, st: 'rise', t: .3, life: 60, seed: Math.random() * 9, z: 'pier' });
-      sandBurst(640, 640, kOfY(640), 8, .5); S.fished = (S.fished || 0) + 1; goal('fish'); fish = { st: 'idle', t: 0 };
+      sandBurst(640, 640, kOfY(640), 8, .5); S.fished = (S.fished || 0) + 1; S.fishStreak = Math.min(9, (S.fishStreak || 0) + 1); goal('fish');
+      if (f.perfect) { const b = 20 * (CHESTS.indexOf(f.ch) + 1); K.save.coins += b; banner('PERFECT CATCH!', '+' + b + ' coins · the line never strained', LIME, 2.4); }
+      else if (S.fishStreak >= 2) banner('CATCH STREAK x' + S.fishStreak, 'Better chests while it lasts', '#ffd23f', 1.8);
+      fish = { st: 'idle', t: 0 };
     }
     else if (f.st === 'miss' && f.t > 1.4) fish = { st: 'idle', t: 0 };
   }
+  // where the hooked chest is during the fight: dragged from the bobber to the end of the pier, thrashing when it runs
+  function reelPos(f, t) { const q = cl(f.prog, 0, 1), x = f.bx + (640 - f.bx) * q, y = f.by + (DECK - 18 - f.by) * q; return [x + (f.run ? Math.sin(t * 11) * 34 * kY(y) : Math.sin(t * 2) * 6), y]; }
   function splash(x, y, s) { splashes.push({ x, y, s, t: 0 }); for (let i = 0; i < 6 * s; i++) { const a = -Math.PI / 2 + (Math.random() - .5) * 1.6, v = (80 + Math.random() * 120) * s; pts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 500, life: 0, max: .6, s: 3 + Math.random() * 2, c: i % 2 ? '#ffffff' : '#bff3ff', kind: 'c' }); } }
   // ---- the Chest Roller: a reel of chests spins and lands on one
   const RW = 150;
@@ -891,7 +954,7 @@ const GAME = {
       if (j.won) {
         S.won[j.won] = j.n; if (j.won === 'token') S.token = j.n; c.won = j.won; c.wonN = j.n; setTimeout(fetchWorld, 4000);
         // no username yet: the pedestal and the owner's list would say 'A Pulsebox player', so the win screen says how to fix that
-        fetch('/api/players/me', { headers: h }).then(q => q.json()).then(m => { if (m && !m.name) roll.noName = true; }).catch(() => {});
+        fetch('/api/players/me', { headers: h }).then(q => q.json()).then(m => { if (m && !m.name) roll.noName = true; else if (m) roll.myName = m.name; }).catch(() => {});
       } else c.miss = r.ok && c.rolled > 0;
       K.persist();
     } catch (e) { c.pulse = false; S.nextCall = nowMs() + 20000; }
@@ -955,7 +1018,7 @@ const GAME = {
         else { const rate = 10 + 22 * Math.min(1, c.t / c.od); if (Math.floor(c.t * rate) !== Math.floor((c.t - dt) * rate)) { K.sfx(200 + Math.min(1, c.t / c.od) * 700, .03, 'square', .035); if (Math.random() < .5) sandBurst(c.x, c.y, c.k, 2, .25); } }
       }
       else if (c.st === 'opened') {
-        if (c.won && !c.wonShown && c.t > .3) { c.wonShown = true; worldShow = { t: 0, kind: c.won, n: c.wonN }; reveal = null; worldSound(c.won); }
+        if (c.won && !c.wonShown && c.t > .2) { c.wonShown = true; worldShow = mkWorldShow(c.won, c.wonN, c.x, c.y - 40 * c.k); reveal = null; }
         if (c.miss && !c.missShown && c.t > .5) { c.missShown = true; fxs.push({ k: 'miss', x: c.x, y: c.y - 90 * c.k, t: 0, max: 1.8, n: c.rolled }); K.sfx(880, .25, 'sine', .04, -500); }
         if (c.t > 1.6) chests.splice(i, 1);
       }
@@ -975,14 +1038,7 @@ const GAME = {
     for (const d of drift) { d.p += dt; d.x += d.v * d.k * dt; if (d.x > 1360) Object.assign(d, newDrift(false)); }
     for (const tk of ticker) tk.t += dt;
     if (reveal) { reveal.t += dt; if (reveal.t > reveal.max) reveal = null; }
-    if (worldShow) {
-      worldShow.t += dt;
-      if (worldShow.t > 1.6 && Math.floor(worldShow.t * 2.5) !== Math.floor((worldShow.t - dt) * 2.5)) {
-        const v = K.view, cols = worldShow.kind === 'token' ? [LIME, CYAN, '#ffffff', '#f0ffb8'] : worldShow.kind === 'update' ? ['#ffd23f', '#fff3a8', '#ffffff', CYAN] : ['#b46bff', '#e8c8ff', '#ffffff', '#ff9ad5'];
-        K.burst(K.rand(v.x0 + 100, v.x1 - 100), K.rand(v.y0 + 80, v.y1 - 200), cols, 26, 360, { life: 1.2, size: 7, gravity: 260, square: true });
-      }
-      if (worldShow.t > 3.2 && worldShow.kind !== 'token' && !S.sent[worldShow.kind] && !worldShow.form) { worldShow.form = true; openNote(worldShow.kind); }
-    }
+    if (worldShow) worldTick(worldShow, dt);
     if (roll.msgT > 0) roll.msgT -= dt;
     syncButtons();
   };
@@ -997,7 +1053,7 @@ const GAME = {
 
   /* ---------- input ---------- */
   GAME.down = (x, y, e) => {
-    if (worldShow) { if (worldShow.t > 4 && !noteOpen()) { worldShow = null; fetchWorld(); } return; }
+    if (worldShow) { if (worldShow.t > WS_DONE && !noteOpen()) { worldShow = null; fetchWorld(); } return; }
     if (reveal) { if (reveal.t > .5) reveal = null; return; }
     if (panelOpen()) return;
     // a real click only: no scripted events
@@ -1028,7 +1084,7 @@ const GAME = {
       K.sfx(300, .4, 'sawtooth', .06, -200); roll.msg = 'All that clicking scared the chests away!'; roll.msgT = 3;
     }
   };
-  GAME.up = () => { if (fish.hold) fish.hold = false; };
+  GAME.up = () => { if (zone === 'pier') pierUp(); else if (fish.hold) fish.hold = false; };
   GAME.move = (x, y) => { cursor.tx = x; cursor.ty = y; hover = chestAt(x, y) || crabAt(x, y); };
   GAME.key = (code, down) => {
     if (!down || noteOpen()) return;
@@ -1105,35 +1161,81 @@ const GAME = {
     for (let i = 0; i < 50; i++) { const yy = PH + 6 + ((i * 9.7) % (DECK - PH - 10)), gx = ((i * 197.3 + t * (5 + i % 4 * 3)) % 1920) - 320, tw = Math.sin(t * 2 + i * 2.3); if (tw < .3) continue; c.fillStyle = `rgba(255,255,255,${(tw - .3) * .55})`; c.fillRect(gx, yy, 5 + (yy - PH) * .2, 1.3); }
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
     for (const sp of splashes) { const q = sp.t / .7; c.strokeStyle = `rgba(255,255,255,${(1 - q) * .9})`; c.lineWidth = 2; c.beginPath(); c.ellipse(sp.x, sp.y, (10 + q * 40) * sp.s, (3 + q * 10) * sp.s, 0, 0, TAU); c.stroke(); }
-    const f = fish, tip = f.st === 'reel' ? [990 + Math.sin(t * 30) * 3, 330 + 40] : f.st === 'cast' ? [960 + Math.sin(f.t * 6) * 40, 300] : [1000, 330];
+    // a little sailboat on the horizon and a buoy bobbing
+    { const bx2 = ((t * 9) % 1700) - 200, by2 = PH + 6; c.fillStyle = '#4a3a2e'; c.beginPath(); c.moveTo(bx2 - 18, by2); c.lineTo(bx2 + 18, by2); c.lineTo(bx2 + 12, by2 + 5); c.lineTo(bx2 - 12, by2 + 5); c.fill(); c.fillStyle = '#fff8ee'; c.beginPath(); c.moveTo(bx2 - 1, by2 - 30); c.lineTo(bx2 - 1, by2 - 2); c.lineTo(bx2 - 17, by2 - 3); c.fill(); c.fillStyle = '#ff7a59'; c.beginPath(); c.moveTo(bx2 + 2, by2 - 24); c.lineTo(bx2 + 2, by2 - 2); c.lineTo(bx2 + 14, by2 - 3); c.fill(); }
+    { const ux = 250, uy = 470 + Math.sin(t * 1.6) * 3, rk = Math.sin(t * 1.3) * .12; c.save(); c.translate(ux, uy); c.rotate(rk); c.fillStyle = 'rgba(0,30,50,.3)'; c.beginPath(); c.ellipse(0, 4, 22, 6, 0, 0, TAU); c.fill();
+      c.fillStyle = '#e8492a'; c.fillRect(-11, -30, 22, 32); c.fillStyle = '#ffffff'; c.fillRect(-11, -20, 22, 8); c.fillStyle = '#3a3a3a'; c.fillRect(-2, -44, 4, 14); c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(0, -46, 5, 0, TAU); c.fill(); c.restore(); }
+    // the chest shadows under the water
+    for (const q of shadows) {
+      const k = kY(q.y), a = q.fade * (q === fish.sh && fish.st === 'reel' ? 0 : 1); if (a <= 0) continue;
+      c.save(); c.translate(q.x, q.y); c.globalAlpha = a;
+      const wig = Math.sin(q.t * 6) * .15, dir = Math.cos(q.a) >= 0 ? 1 : -1;
+      if (q.ci >= 1) { c.globalCompositeOperation = 'lighter'; const g = .25 + .2 * Math.sin(q.t * 3) + q.ci * .08; c.globalAlpha = a * Math.min(.85, g); c.drawImage(GLOW, -60 * k, -26 * k, 120 * k, 52 * k); c.globalCompositeOperation = 'source-over'; c.globalAlpha = a; }
+      c.fillStyle = q.ci >= 2 ? hexA(q.ch.beam, .55) : 'rgba(4,34,58,.42)';
+      c.beginPath(); c.ellipse(0, 0, 26 * k, 10 * k, 0, 0, TAU); c.fill();
+      c.beginPath(); c.moveTo(-dir * 22 * k, 0); c.lineTo(-dir * 38 * k, (-8 + wig * 20) * k); c.lineTo(-dir * 38 * k, (8 + wig * 20) * k); c.closePath(); c.fill();
+      if (q.ci >= 3 && Math.sin(q.t * 4) > .6) { c.fillStyle = '#ffffff'; star4(c, 10 * k, -12 * k, 5 * k); }
+      c.restore();
+    }
+    c.globalAlpha = 1;
+    const f = fish, bend = f.st === 'reel' ? f.ten : 0, tip = f.st === 'reel' ? [990 + Math.sin(t * 30) * 3 * (1 + bend * 3), 330 + 40 + bend * 60] : f.st === 'cast' ? [960 + Math.sin(f.t * 6) * 40, 300] : f.st === 'charge' ? [1010 + f.p * 30, 360 - f.p * 40] : [1000, 330];
+    // where a charging cast will land
+    if (f.st === 'charge') {
+      const [tx, ty] = castAt(f), k = kY(ty), pf = f.p > .9;
+      c.strokeStyle = pf ? LIME : 'rgba(255,255,255,.85)'; c.lineWidth = 3; c.setLineDash([8, 6]); c.beginPath(); c.moveTo(tip[0], tip[1]); c.quadraticCurveTo((tip[0] + tx) / 2, Math.min(tip[1], ty) - 120, tx, ty); c.stroke(); c.setLineDash([]);
+      c.lineWidth = 3; c.beginPath(); c.ellipse(tx, ty, 34 * k, 10 * k, 0, 0, TAU); c.stroke();
+      // the power bar by the rod
+      const bx0 = 1120, byT = 420, bh = 200; pill(c, bx0 - 14, byT - 8, 28, bh + 16, 'rgba(8,16,26,.8)', 'rgba(255,255,255,.25)');
+      c.fillStyle = 'rgba(198,255,61,.25)'; c.fillRect(bx0 - 8, byT, 16, bh * .1);
+      const g2 = c.createLinearGradient(0, byT + bh, 0, byT); g2.addColorStop(0, '#29e0ff'); g2.addColorStop(.8, '#ffd23f'); g2.addColorStop(1, LIME); c.fillStyle = g2; c.fillRect(bx0 - 8, byT + bh * (1 - f.p), 16, bh * f.p);
+      outlined(c, pf ? 'PERFECT!' : f.p > .6 ? 'DEEP WATER' : 'SHALLOWS', bx0 - 4, byT - 24, 16, pf ? LIME : '#ffffff', 4);
+      outlined(c, 'Let go to cast!', 640, 470, 24, '#ffffff', 6);
+    }
     // the bobber and the line
     let bx = null, by = null;
     if (f.st === 'cast') { const q = Math.min(1, f.t / .55); bx = tip[0] + (f.tx - tip[0]) * q; by = tip[1] + (f.ty - tip[1]) * q - Math.sin(q * Math.PI) * 120; }
-    else if (['wait', 'bite', 'reel'].includes(f.st)) { bx = f.bx; by = f.by + (f.st === 'bite' ? 6 + Math.sin(t * 40) * 3 : f.tw > 0 ? 3 : Math.sin(t * 3) * 1.5); if (f.st === 'reel') { bx += (Math.random() - .5) * 4; } }
-    else if (f.st === 'catch') { const q = Math.min(1, f.t / .8); bx = f.bx + (640 - f.bx) * q; by = f.by + (640 - f.by) * q - Math.sin(q * Math.PI) * 220; }
+    else if (['wait', 'bite'].includes(f.st)) { bx = f.bx; by = f.by + (f.st === 'bite' ? 6 + Math.sin(t * 40) * 3 : f.tw > 0 ? 3 : Math.sin(t * 3) * 1.5); }
+    else if (f.st === 'reel') { [bx, by] = reelPos(f, t); }
+    else if (f.st === 'catch') { const q = Math.min(1, f.t / .8); bx = f.bx + (640 - f.bx) * q; by = f.by + (640 - f.by) * q - Math.sin(q * Math.PI) * 260; }
     if (bx !== null) {
-      c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(tip[0], tip[1]); c.quadraticCurveTo((tip[0] + bx) / 2, Math.max(tip[1], by) + (f.st === 'reel' ? -10 : 40), bx, by); c.stroke();
-      if (f.st === 'catch') { const k = .5 + Math.min(1, f.t / .8) * .5; c.save(); c.translate(bx, by); c.rotate(f.t * 8); c.scale(k, k); c.drawImage(SPR[f.ch.id], -CW / 2, -CH / 2, CW, CH); c.restore(); }
+      const tc = f.st === 'reel' ? f.ten : 0, lc = tc > .7 ? `rgba(255,${Math.round(255 - (tc - .7) * 600)},${Math.round(255 - (tc - .7) * 700)},.95)` : 'rgba(255,255,255,.8)';
+      c.strokeStyle = lc; c.lineWidth = 1.2 + tc * 1.6; c.beginPath(); c.moveTo(tip[0], tip[1]); c.quadraticCurveTo((tip[0] + bx) / 2, Math.max(tip[1], by) + (f.st === 'reel' ? 40 - tc * 50 : 40), bx, by); c.stroke();
+      if (f.st === 'catch') { const k = .5 + Math.min(1, f.t / .8) * .6; c.save(); c.translate(bx, by); c.rotate(f.t * 8); c.scale(k, k); if (f.ch && CHESTS.indexOf(f.ch) >= 1) { c.globalCompositeOperation = 'lighter'; c.drawImage(GLOW, -90, -90, 180, 180); c.globalCompositeOperation = 'source-over'; } c.drawImage(SPR[f.ch.id], -CW / 2, -CH / 2, CW, CH); c.restore(); if (f.t < .5) for (let i = 0; i < 3; i++) pts.push({ x: bx + (Math.random() - .5) * 30, y: by + 20, vx: (Math.random() - .5) * 60, vy: 40 + Math.random() * 60, g: 600, life: 0, max: .5, s: 3, c: '#bff3ff', kind: 'c' }); }
+      else if (f.st === 'reel') {
+        // the hooked chest: a churning patch of water with the chest's glow in it
+        const k = kY(by); c.save(); c.translate(bx, by);
+        if (f.ci >= 1) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = .55; c.drawImage(GLOW, -70 * k, -30 * k, 140 * k, 60 * k); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
+        c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 2; for (let i = 0; i < 3; i++) { const r = ((t * (f.run ? 3 : 1.2) + i / 3) % 1); c.globalAlpha = 1 - r; c.beginPath(); c.ellipse(0, 0, (14 + r * 40) * k, (4 + r * 11) * k, 0, 0, TAU); c.stroke(); } c.globalAlpha = 1;
+        c.fillStyle = hexA(f.ch.beam, .7); c.beginPath(); c.ellipse(0, 0, 22 * k, 8 * k, 0, 0, TAU); c.fill(); c.restore();
+        if (f.run && Math.random() < .5) pts.push({ x: bx + (Math.random() - .5) * 30 * k, y: by, vx: (Math.random() - .5) * 120, vy: -120 - Math.random() * 140, g: 600, life: 0, max: .5, s: 3, c: '#ffffff', kind: 'c' });
+      }
       else { const k = Math.max(.6, (by - PH) / 260); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(bx, by - 5 * k, 6 * k, Math.PI, 0); c.fill(); c.fillStyle = '#e8492a'; c.beginPath(); c.arc(bx, by - 5 * k, 6 * k, 0, Math.PI); c.fill(); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1; c.beginPath(); c.ellipse(bx, by + 2, 12 * k, 3 * k, 0, 0, TAU); c.stroke(); }
       if (f.st === 'bite') { const a = .6 + .4 * Math.sin(t * 30); outlined(c, '!', bx, by - 40, 54, `rgba(255,236,120,${a})`, 8); outlined(c, 'CLICK!', bx, by - 78, 24, '#ffffff', 5); }
     }
-    // the rod, held from the bottom right
+    // the rod, held from the bottom right, bending with the strain
     c.strokeStyle = '#2a1a0c'; c.lineWidth = 12; c.lineCap = 'round'; c.beginPath(); c.moveTo(1230, 780); c.lineTo(1180, 690); c.stroke();
-    c.strokeStyle = rod().col; c.lineWidth = 7; c.beginPath(); c.moveTo(1180, 690); c.quadraticCurveTo(1090, f.st === 'reel' ? 470 : 520, tip[0], tip[1]); c.stroke();
+    c.strokeStyle = rod().col; c.lineWidth = 7; c.beginPath(); c.moveTo(1180, 690); c.quadraticCurveTo(1090 + bend * 40, f.st === 'reel' ? 470 + bend * 60 : 520, tip[0], tip[1]); c.stroke();
     c.fillStyle = '#c0c6cf'; c.beginPath(); c.arc(1175, 668, 15, 0, TAU); c.fill(); c.fillStyle = '#7d8592'; c.beginPath(); c.arc(1175, 668, 7, 0, TAU); c.fill();
-    c.strokeStyle = '#7d8592'; c.lineWidth = 3; c.beginPath(); c.moveTo(1175, 668); c.lineTo(1175 + Math.cos(t * (f.st === 'reel' && f.hold ? 18 : 0)) * 14, 668 + Math.sin(t * (f.st === 'reel' && f.hold ? 18 : 0)) * 14); c.stroke();
-    // the reel minigame
+    const spinR = f.st === 'reel' && f.hold ? 18 : 0; c.strokeStyle = '#7d8592'; c.lineWidth = 3; c.beginPath(); c.moveTo(1175, 668); c.lineTo(1175 + Math.cos(t * spinR) * 14, 668 + Math.sin(t * spinR) * 14); c.stroke();
+    // the fight: line tension and how far it still has to come
     if (f.st === 'reel') {
-      const W2 = 560, x0 = 640 - W2 / 2, y0 = 446; pill(c, x0 - 14, y0 - 46, W2 + 28, 108, 'rgba(8,16,26,.82)', 'rgba(255,255,255,.2)');
-      outlined(c, 'HOLD to push the net right · let go and it slides back', 640, y0 - 26, 16, '#ffffff', 4);
-      c.fillStyle = 'rgba(255,255,255,.12)'; rr(c, x0, y0, W2, 30, 15); c.fill();
-      const nw = rod().net * W2, nx = x0 + f.nx * W2; c.fillStyle = 'rgba(198,255,61,.35)'; rr(c, cl(nx - nw / 2, x0, x0 + W2 - nw), y0, nw, 30, 15); c.fill(); c.strokeStyle = LIME; c.lineWidth = 2; c.stroke();
-      c.save(); c.translate(x0 + f.cx * W2, y0 + 15); c.scale(.32, .32); c.drawImage(SPR[f.ch.id], -CW / 2, -CH / 2 - 10, CW, CH); c.restore();
-      c.fillStyle = 'rgba(255,255,255,.12)'; rr(c, x0, y0 + 40, W2, 10, 5); c.fill(); c.fillStyle = f.prog > .66 ? LIME : f.prog > .33 ? '#ffd23f' : '#ff8a5c'; rr(c, x0, y0 + 40, Math.max(10, W2 * f.prog), 10, 5); c.fill();
+      const W2 = 520, x0 = 640 - W2 / 2, y0 = 572; pill(c, x0 - 16, y0 - 16, W2 + 32, 98, 'rgba(8,16,26,.84)', f.run ? 'rgba(255,90,70,.8)' : 'rgba(198,255,61,.6)');
+      outlined(c, 'LINE TENSION', x0 + 52, y0 + 2, 13, '#c6d3e0', 3);
+      c.fillStyle = 'rgba(255,255,255,.12)'; rr(c, x0, y0 + 12, W2, 18, 9); c.fill();
+      c.fillStyle = 'rgba(255,70,60,.28)'; rr(c, x0 + W2 * .8, y0 + 12, W2 * .2, 18, 9); c.fill();
+      const tg = f.ten > .8 ? '#ff4a3a' : f.ten > .55 ? '#ffb02e' : '#29e0ff'; c.fillStyle = tg; rr(c, x0, y0 + 12, Math.max(18, W2 * f.ten), 18, 9); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.12)'; rr(c, x0, y0 + 46, W2, 10, 5); c.fill(); c.fillStyle = LIME; rr(c, x0, y0 + 46, Math.max(10, W2 * f.prog), 10, 5); c.fill();
+      outlined(c, Math.max(1, Math.round((1 - f.prog) * 30)) + ' m to go', x0 + W2 - 40, y0 + 72, 13, '#e6f4ff', 3);
+      if (f.run) { const a = .85 + .15 * Math.sin(t * 22); outlined(c, "IT'S RUNNING! LET GO!", 640, 515, 32, `rgba(255,${120 + Math.round(60 * Math.sin(t * 22))},90,${a})`, 8); }
+      else outlined(c, f.hold ? 'REEL IT IN!' : 'HOLD TO REEL!', 640, 515, 32, LIME, 8);
     }
-    if (f.st === 'idle') outlined(c, 'Click the water to cast  ·  ' + rod().name, 640, 410, 22, '#ffffff', 6);
-    if (f.st === 'wait') outlined(c, 'Wait for it…', f.bx, f.by - 34, 18, '#e6f4ff', 4);
-    if (f.st === 'miss') { c.globalAlpha = Math.max(0, 1 - f.t / 1.4); outlined(c, f.msg, f.bx || 640, (f.by || 400) - 40, 24, '#ffd0c0', 5); c.globalAlpha = 1; }
+    if (f.st === 'idle') {
+      outlined(c, 'HOLD to aim a cast, LET GO to throw', 640, 470, 24, '#ffffff', 6);
+      outlined(c, 'Land near a shadow · glowing ones are better chests · further out is deeper', 640, 502, 15, '#e6f4ff', 4);
+    }
+    if ((S.fishStreak || 0) >= 2 && f.st !== 'reel') { pill(c, 640 - 120, 112, 240, 30, 'rgba(60,30,0,.7)', '#ffd23f'); outlined(c, '🔥 Catch streak x' + S.fishStreak + ' · better chests', 640, 127, 15, '#ffe27a', 3); }
+    if (f.st === 'wait') outlined(c, f.sh ? 'Something is coming…' : 'Wait for it…', f.bx, f.by - 34, 18, '#e6f4ff', 4);
+    if (f.st === 'miss') { c.globalAlpha = Math.max(0, 1 - f.t / 1.4); outlined(c, f.msg, f.bx || 640, (f.by || 400) - 40, 26, '#ffd0c0', 6); c.globalAlpha = 1; }
   }
   function drawRoller(c, t) {
     c.drawImage(LAND, LX, LY, LW, LH);
@@ -1204,7 +1306,7 @@ const GAME = {
     if (!LOW) { c.fillStyle = 'rgba(255,245,215,.55)'; for (const d of drift) { const l = 10 * d.k; c.globalAlpha = .35 + .25 * Math.sin(d.p * 3); c.fillRect(d.x, d.y - 6 * d.k + Math.sin(d.p * 4) * 3 * d.k, l, 1.3 * Math.max(.6, d.k)); } c.globalAlpha = 1; }
     drawSandLife(c, t, sk);
     drawSkyTint(c, sk, t);
-    drawPedestals(c, t);
+    if (!poseMode) drawPedestals(c, t);
     if (xmark) drawX(c, xmark, t);
     }
     // chests and crabs back to front
@@ -1223,12 +1325,7 @@ const GAME = {
     drawBanners(c, t);
     if (reveal) drawReveal(c, reveal, t);
     if (worldShow) drawWorldShow(c, worldShow, t);
-    if (poseMode) {
-      const vg = c.createRadialGradient(640, 330, 140, 640, 330, 720); vg.addColorStop(0, 'rgba(4,10,16,0)'); vg.addColorStop(1, 'rgba(4,10,16,.6)');
-      c.fillStyle = vg; c.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
-      drawTicket(c, 330, 420, 230, 'update', .35, { spin: 1 }); drawTicket(c, 950, 420, 230, 'wish', -.3, { spin: 1 });
-      drawToken(c, 640, 330, 170, 2.6, { spin: 1 });
-    }
+    if (poseMode) drawCover(c, t);
   };
   function drawX(c, m, t) {
     const k = m.k, a = m.t < .3 ? m.t / .3 : m.life - m.t < 1.5 ? .4 + .6 * Math.abs(Math.sin(t * 10)) : 1, pul = 1 + Math.sin(t * 6) * .08;
@@ -1298,6 +1395,13 @@ const GAME = {
       c.font = `16px ${FONT}`; const w = c.measureText(txt).width + 28;
       c.fillStyle = 'rgba(20,14,6,.66)'; rr(c, x - w / 2, y + 32, w, 24, 12); c.fill(); c.strokeStyle = 'rgba(255,217,74,.55)'; c.lineWidth = 1.5; c.stroke();
       c.fillStyle = '#ffe27a'; c.textAlign = 'center'; c.fillText(txt, x, y + 44.5);
+    }
+    // and just your own count, under the world's
+    if (S) {
+      const txt = '🙋 ' + S.opened.toLocaleString() + (S.opened === 1 ? ' chest' : ' chests') + ' opened by you', yy = typeof world.chests === 'number' ? y + 62 : y + 32;
+      c.font = `14px ${FONT}`; const w = c.measureText(txt).width + 24;
+      c.fillStyle = 'rgba(10,24,30,.62)'; rr(c, x - w / 2, yy, w, 21, 10.5); c.fill(); c.strokeStyle = 'rgba(41,224,255,.5)'; c.lineWidth = 1.3; c.stroke();
+      c.fillStyle = '#bff6ff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, x, yy + 11);
     }
   }
   const TORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'];
@@ -1382,7 +1486,7 @@ const GAME = {
     c.save(); c.translate(cursor.x, cursor.y); c.fillStyle = '#fff'; c.strokeStyle = '#111'; c.lineWidth = 2;
     c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 22); c.lineTo(6, 16); c.lineTo(11, 26); c.lineTo(15, 24); c.lineTo(10, 14); c.lineTo(18, 14); c.closePath(); c.fill(); c.stroke(); c.restore();
   }
-  function outlined(c, text, x, y, size, col, lw = 5) { c.font = `${size}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = lw; c.strokeStyle = 'rgba(0,0,0,.55)'; c.strokeText(text, x, y); c.fillStyle = col; c.fillText(text, x, y); }
+  function outlined(c, text, x, y, size, col, lw = 5, fam) { c.font = `${size}px ${fam || FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = lw; c.strokeStyle = 'rgba(0,0,0,.55)'; c.strokeText(text, x, y); c.fillStyle = col; c.fillText(text, x, y); }
   function drawFx(c, f) {
     const q = f.t / f.max;
     if (f.k === 'ring') {
@@ -1477,45 +1581,182 @@ const GAME = {
     outlined(c, r.it.say, 0, 174, 18, '#cfe0ee');
     c.restore();
   }
+  /* ---------- the world-prize cutscene: darkness, a warp into the stars, a crystal that cracks and shatters, the prize ---------- */
+  const WS_WARP = 1.3, WS_RISE = 1.9, WS_CRACK = 2.9, WS_SHATTER = 4.5, WS_TITLE = 4.95, WS_DONE = 7.4;
+  const PCOL = { token: [LIME, CYAN], update: ['#ffd23f', '#fff3a8'], wish: ['#b46bff', '#ff9ad5'] };
+  function mkWorldShow(kind, n, cx, cy) {
+    const stars = [], shards = [], cracks = [];
+    for (let i = 0; i < 140; i++) stars.push({ a: Math.random() * TAU, d: Math.random() * 900, sp: 120 + Math.random() * 380, w: .6 + Math.random() * 1.6 });
+    for (let i = 0; i < 34; i++) shards.push({ a: Math.random() * TAU, sp: 260 + Math.random() * 620, rot: (Math.random() - .5) * 14, s: 10 + Math.random() * 26, w: Math.random() < .5 });
+    for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + Math.random() * .4, pts2 = [[0, 0]]; let r = 0; while (r < 95) { r += 14 + Math.random() * 16; pts2.push([Math.cos(a + (Math.random() - .5) * .5) * r, Math.sin(a + (Math.random() - .5) * .5) * r]); } cracks.push(pts2); }
+    return { t: 0, kind, n, cx: cx || 640, cy: cy || 400, stars, shards, cracks, letters: 0 };
+  }
+  function worldTick(s, dt) {
+    const t0 = s.t; s.t += dt; const at = x => t0 < x && s.t >= x, base = s.kind === 'token' ? 523 : s.kind === 'update' ? 587 : 659;
+    const cols = [PCOL[s.kind][0], PCOL[s.kind][1], '#ffffff'];
+    if (at(.001)) { K.sfx(42, 1.8, 'sawtooth', .09, 30); K.noise(1.4, .06, 120); }
+    for (const hb of [.3, .7, 1.05]) if (at(hb)) { K.sfx(58, .2, 'sine', .3, -20); K.shake(4); }
+    if (at(WS_WARP)) { K.noise(1.8, .12, 500); K.sfx(160, 1.6, 'sawtooth', .05, 1100); }
+    if (at(WS_RISE)) K.sfx(110, 2.6, 'triangle', .09, 330);
+    if (s.t > WS_CRACK && s.t < WS_SHATTER && Math.floor(s.t * 5) !== Math.floor(t0 * 5)) { K.noise(.06, .16, 4000); K.sfx(1700 + Math.random() * 600, .04, 'square', .03); K.shake(2 + (s.t - WS_CRACK) * 3); }
+    if (at(WS_SHATTER)) { K.noise(.9, .32, 180); K.sfx(65, 1.3, 'sine', .32, -30); K.chime(base, [0, 4, 7, 12, 16, 19, 24, 28, 31]); K.shake(20); }
+    const name = WORLD[s.kind].name.toUpperCase(), shown = Math.max(0, Math.min(name.length, Math.floor((s.t - WS_TITLE) / .06) + 1));
+    if (s.t > WS_TITLE && shown > s.letters) { s.letters = shown; if (name[shown - 1] !== ' ') K.sfx(820 + shown * 35, .05, 'square', .045); }
+    if (at(WS_TITLE + 1)) K.chime(base * 1.5, [0, 4, 7, 12, 16, 19, 24]);
+    if (s.t > WS_SHATTER && Math.floor(s.t * 3) !== Math.floor(t0 * 3)) { const v = K.view; K.burst(K.rand(v.x0 + 80, v.x1 - 80), K.rand(v.y0 + 120, v.y1 - 180), cols, 22, 380, { life: 1.3, size: 7, gravity: 240, square: true }); }
+    if (s.t > WS_DONE + .3 && !S.sent[s.kind] && !s.form) { s.form = true; openNote(s.kind); }
+  }
+  GAME.test.showWorld = (k, n = 1) => { worldShow = mkWorldShow(k, n, 640, 420); };
   function drawWorldShow(c, s, t) {
-    const q = s.t, v = K.view, W0 = WORLD[s.kind], col = s.kind === 'token' ? LIME : s.kind === 'update' ? '#ffd23f' : '#b46bff';
-    dim(c, Math.min(.92, q * 1.2));
-    c.save(); c.translate(640, 300);
-    if (q > .8) {
-      const bk = Math.min(1, (q - .8) / .4); c.globalCompositeOperation = 'lighter';
-      const bg = c.createLinearGradient(0, v.y0 - 300, 0, 0); bg.addColorStop(0, 'rgba(255,255,255,0)'); bg.addColorStop(1, col);
-      c.globalAlpha = bk * (q < 2 ? .8 : .35); c.fillStyle = bg; const bw = 60 + 120 * bk; c.fillRect(-bw / 2, v.y0 - 300, bw, 300 - v.y0);
+    const q = s.t, v = K.view, W0 = WORLD[s.kind], [col, col2] = PCOL[s.kind], cx = 640, cy = 300, vw = v.x1 - v.x0, vh = v.y1 - v.y0;
+    const full = (style, a = 1) => { c.globalAlpha = a; c.fillStyle = style; c.fillRect(v.x0, v.y0, vw, vh); c.globalAlpha = 1; };
+    // 1. the world goes dark and light pours out of the chest
+    if (q < WS_WARP + 1) {
+      full('#03040a', Math.min(.88, ease(q / WS_WARP) * .88));
+      const a = Math.min(1, q / 1.1), pw = 24 + q * 70;
+      c.globalCompositeOperation = 'lighter';
+      const pg = c.createLinearGradient(0, v.y0, 0, s.cy); pg.addColorStop(0, 'rgba(255,255,255,0)'); pg.addColorStop(1, col);
+      c.globalAlpha = a * (.6 + .3 * Math.sin(q * 30)); c.fillStyle = pg; c.fillRect(s.cx - pw / 2, v.y0, pw, s.cy - v.y0);
+      const rg = c.createRadialGradient(s.cx, s.cy, 4, s.cx, s.cy, 80 + q * 160); rg.addColorStop(0, '#ffffff'); rg.addColorStop(.3, col); rg.addColorStop(1, 'rgba(0,0,0,0)');
+      c.globalAlpha = a; c.fillStyle = rg; c.fillRect(s.cx - 400, s.cy - 400, 800, 800);
       c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     }
-    if (q > 1.1) {
-      const p = back(Math.min(1, (q - 1.1) / .7)), size = 160 * p;
-      if (q < 1.15) { K.shake(14); K.flash(col, .6); }
-      for (let i = 0; i < 3; i++) { const rk = ((q - 1.1) * .7 + i / 3) % 1; c.globalAlpha = (1 - rk) * .6; c.strokeStyle = i % 2 ? '#ffffff' : col; c.lineWidth = 3; const z = size * (1 + rk * 1.6); rr(c, -z / 2, -z / 2, z, z, z * .3); c.stroke(); }
+    // 2. the warp: the beach falls away into a rushing starfield
+    if (q >= WS_WARP) {
+      const b = ease((q - WS_WARP) / .8), bg = c.createRadialGradient(cx, cy, 20, cx, cy, Math.max(vw, vh) * .75);
+      bg.addColorStop(0, s.kind === 'token' ? '#16240a' : s.kind === 'update' ? '#2a1d06' : '#1e0d33'); bg.addColorStop(1, '#020206');
+      full(bg, b);
+      const speed = q < WS_SHATTER ? 1 + (q - WS_WARP) * 1.8 : Math.max(.25, 4.6 - (q - WS_SHATTER) * 3);
+      c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+      for (const st of s.stars) {
+        const d = (st.d + q * st.sp * speed) % 900, len = 2 + speed * speed * 3.5;
+        c.globalAlpha = b * Math.min(1, d / 260); c.strokeStyle = st.w > 1.6 ? col : '#ffffff'; c.lineWidth = st.w;
+        c.beginPath(); c.moveTo(cx + Math.cos(st.a) * d, cy + Math.sin(st.a) * d); c.lineTo(cx + Math.cos(st.a) * (d + len), cy + Math.sin(st.a) * (d + len)); c.stroke();
+      }
+      // great slow light rays behind everything, brighter after the shatter
+      c.save(); c.translate(cx, cy); c.rotate(q * .25);
+      const rr2 = Math.max(vw, vh), ra = q < WS_SHATTER ? (q - WS_WARP) * .05 : .32 + .08 * Math.sin(q * 2);
+      const rgr = c.createRadialGradient(0, 0, 10, 0, 0, rr2 * .7); rgr.addColorStop(0, col); rgr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = rgr;
+      for (let i = 0; i < 16; i++) { const a0 = i * TAU / 16; c.globalAlpha = b * ra * (i % 2 ? .6 : 1); c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, rr2, a0, a0 + .09); c.closePath(); c.fill(); }
+      c.restore(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    }
+    // 3. the crystal rises, spins faster and faster, and cracks
+    if (q > WS_RISE && q < WS_SHATTER) {
+      const r = back(Math.min(1, (q - WS_RISE) / 1)), y = cy + (1 - r) * 300, crack = cl((q - WS_CRACK) / (WS_SHATTER - WS_CRACK), 0, 1);
+      const jx = crack * (Math.random() - .5) * 10, jy = crack * (Math.random() - .5) * 10, R0 = 96 + Math.sin(q * 8) * 3 + crack * 14;
+      c.save(); c.translate(cx + jx, y + jy);
+      c.globalCompositeOperation = 'lighter'; c.globalAlpha = .55 + crack * .45; c.drawImage(GLOW, -R0 * 2.4, -R0 * 2.4, R0 * 4.8, R0 * 4.8); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+      c.rotate(Math.pow(q - WS_RISE, 2) * 1.6);
+      const hex = rr3 => { c.beginPath(); for (let i = 0; i < 6; i++) { const a = i * TAU / 6 - Math.PI / 2; c.lineTo(Math.cos(a) * rr3, Math.sin(a) * rr3 * 1.15); } c.closePath(); };
+      const cg = c.createLinearGradient(-R0, -R0, R0, R0); cg.addColorStop(0, '#ffffff'); cg.addColorStop(.5, col2); cg.addColorStop(1, col);
+      hex(R0); c.fillStyle = cg; c.globalAlpha = .92; c.fill(); c.globalAlpha = 1; c.lineWidth = 4; c.strokeStyle = '#ffffff'; c.stroke();
+      hex(R0 * .62); c.fillStyle = 'rgba(255,255,255,.35)'; c.fill();
+      c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 2; for (let i = 0; i < 6; i++) { const a = i * TAU / 6 - Math.PI / 2; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * R0, Math.sin(a) * R0 * 1.15); c.stroke(); }
+      // the cracks, glowing
+      c.globalCompositeOperation = 'lighter'; c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.shadowBlur = 0;
+      const nC = Math.floor(crack * s.cracks.length + .999);
+      for (let i = 0; i < nC; i++) { const pp = s.cracks[i], seg = Math.max(1, Math.floor(pp.length * Math.min(1, (crack * s.cracks.length - i)))); c.beginPath(); for (let k = 0; k <= seg && k < pp.length; k++) k ? c.lineTo(pp[k][0], pp[k][1]) : c.moveTo(pp[k][0], pp[k][1]); c.stroke(); }
+      c.globalCompositeOperation = 'source-over'; c.restore();
+    }
+    // 4. the shatter: a white flash, shards flying, the prize spinning in the light
+    if (q >= WS_SHATTER) {
+      const tt = q - WS_SHATTER;
+      for (const sh of s.shards) {
+        const a = 1 - tt / 1.7; if (a <= 0) break;
+        const x = cx + Math.cos(sh.a) * sh.sp * tt, y = cy + Math.sin(sh.a) * sh.sp * tt + 260 * tt * tt;
+        c.save(); c.translate(x, y); c.rotate(sh.rot * tt); c.globalAlpha = a; c.fillStyle = sh.w ? '#ffffff' : col;
+        c.beginPath(); c.moveTo(0, -sh.s); c.lineTo(sh.s * .6, sh.s * .5); c.lineTo(-sh.s * .5, sh.s * .3); c.closePath(); c.fill(); c.restore();
+      }
       c.globalAlpha = 1;
-      if (s.kind === 'token') drawToken(c, 0, 0, Math.max(1, size), t, { spin: 1.1 });
-      else drawTicket(c, 0, 0, Math.max(2, size * 1.7), s.kind, t, { spin: .9 });
+      const p = back(Math.min(1, tt / .55)), size = 175 * p;
+      for (let i = 0; i < 3; i++) { const rk = (tt * .6 + i / 3) % 1; c.globalAlpha = (1 - rk) * .6; c.strokeStyle = i % 2 ? '#ffffff' : col; c.lineWidth = 3; const z = size * (1 + rk * 2); rr(c, cx - z / 2, cy - z / 2, z, z, z * .3); c.stroke(); }
+      c.globalAlpha = 1;
+      if (s.kind === 'token') drawToken(c, cx, cy, Math.max(1, size), t, { spin: tt < 1 ? 5 - tt * 4 : 1 });
+      else drawTicket(c, cx, cy, Math.max(2, size * 1.75), s.kind, t * (tt < 1 ? 4 - tt * 3 : 1), { spin: .9 });
+      for (let k = 0; k < 8; k++) { const a = t * 1.3 + k * TAU / 8, rr4 = 150 + Math.sin(t * 2 + k) * 14; c.fillStyle = k % 2 ? '#ffffff' : col; c.globalAlpha = .8; star4(c, cx + Math.cos(a) * rr4 * 1.3, cy + Math.sin(a) * rr4 * .55, 5 + Math.sin(t * 6 + k) * 2); }
+      c.globalAlpha = 1;
+      if (tt < .45) full('#ffffff', (1 - tt / .45) * .95);
     }
-    if (q > 1.9) {
-      const a = ease((q - 1.9) / .5); c.globalAlpha = a;
-      outlined(c, W0.name.toUpperCase(), 0, -190, 74, col, 10);
-      outlined(c, `#${s.n} of only ${W0.total} in the whole world`, 0, 160, 30, '#ffffff', 6);
-      outlined(c, W0.what, 0, 198, 21, '#f0f4ff', 5);
-      if (roll.noName) outlined(c, 'Pick a username on the Pulsebox leaderboard so your name is shown.', 0, 232, 18, CYAN, 5);
-      if (q > 4 && !noteOpen()) { c.globalAlpha = .6 + .4 * Math.sin(t * 4); outlined(c, 'tap to continue', 0, roll.noName ? 266 : 240, 18, '#cfe0ee', 4); }
+    // 5. cinematic bars
+    const lb = ease(Math.min(1, q / .9)) * Math.min(86, vh * .12);
+    c.fillStyle = '#000000'; c.fillRect(v.x0, v.y0, vw, lb); c.fillRect(v.x0, v.y1 - lb, vw, lb);
+    // 6. the title, letter by letter, then what it is
+    if (q > WS_TITLE) {
+      const name = W0.name.toUpperCase(); c.font = `76px ${FONT}`; c.textAlign = 'left'; c.textBaseline = 'middle';
+      const total = c.measureText(name).width; let x = cx - total / 2;
+      for (let i = 0; i < name.length; i++) {
+        const ch = name[i], w = c.measureText(ch).width, lt = q - WS_TITLE - i * .06;
+        if (lt > 0) { const sc = lt < .18 ? 1.8 - .8 * ease(lt / .18) : 1; c.save(); c.translate(x + w / 2, 118); c.scale(sc, sc); c.lineWidth = 12; c.strokeStyle = 'rgba(0,0,0,.75)'; c.strokeText(ch, -w / 2, 0); c.fillStyle = lt < .12 ? '#ffffff' : col; c.fillText(ch, -w / 2, 0); c.restore(); }
+        x += w;
+      }
+      const L = (at0, text, y, size, color) => { if (q > at0) { c.globalAlpha = ease((q - at0) / .35); outlined(c, text, cx, y + (1 - c.globalAlpha) * 12, size, color, 6); c.globalAlpha = 1; } };
+      const odds = s.kind === 'token' ? (s.n === 1 ? '1 in 2,000,000' : '1 in 8,000,000') : '1 in 1,000,000';
+      L(WS_TITLE + 1, `#${s.n} of only ${W0.total} in the whole world`, 482, 30, '#ffffff');
+      L(WS_TITLE + 1.35, `${odds}  ·  found by ${roll.myName || 'YOU'}`, 520, 21, col2);
+      L(WS_TITLE + 1.7, W0.what, 556, 20, '#e8eefc');
+      if (roll.noName) L(WS_TITLE + 2, 'Pick a username on the Pulsebox leaderboard so your name is shown.', 590, 17, CYAN);
+      if (q > WS_DONE && !noteOpen()) { c.globalAlpha = .55 + .45 * Math.sin(t * 4); outlined(c, s.kind === 'token' ? 'tap to continue' : 'tap to continue', cx, v.y1 - lb / 2, 16, '#cfe0ee', 0); c.globalAlpha = 1; }
     }
-    c.restore();
-  }
-  function worldSound(kind) {
-    K.sfx(55, 1.4, 'sawtooth', .08, 40); K.noise(1, .08, 200);
-    const base = kind === 'token' ? 523 : kind === 'update' ? 587 : 659;
-    setTimeout(() => { K.sfx(110, 1.2, 'sine', .2, -40); K.noise(.6, .2, 600); K.chime(base, [0, 4, 7, 12, 16, 19, 24, 28, 31]); }, 1100);
-    setTimeout(() => K.chime(base * 1.5, [0, 4, 7, 12, 16, 19, 24]), 1900);
   }
   GAME.pose = () => {
     init(); chests = []; poseMode = true;
+    // the cover's lettering: a chunky display font, loaded just for it (the media script waits for it)
+    try { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Bungee&display=swap'; l.onload = () => document.fonts.load('90px Bungee'); document.head.appendChild(l); } catch (e) {}
     const put = (x, y, id) => chests.push({ x, y, k: kOfY(y), ch: CHESTS.find(c => c.id === id), st: 'idle', t: .2, life: 99, seed: x });
-    put(250, 470, 'wood'); put(1000, 430, 'gold'); put(470, 600, 'prism'); put(860, 610, 'crystal');
+    put(352, 560, 'prism'); put(935, 575, 'crystal');
   };
+  // the cover (a square, the middle 720 x 720 of the screen): golden-hour beach, a Prism Chest bursting open in front,
+  // prizes flying out of its light, the Pulse Token above it with the two tickets, and the name across the top
+  function drawCover(c, t) {
+    const v = K.view, X0 = 280, X1 = 1000, cx = 640, F = "'Bungee', " + FONT;
+    // warm sunset wash and a dark frame so the middle glows
+    const sky = c.createLinearGradient(0, 0, 0, 720); sky.addColorStop(0, 'rgba(255,120,60,.42)'); sky.addColorStop(.45, 'rgba(255,170,80,.18)'); sky.addColorStop(1, 'rgba(60,20,60,.25)');
+    c.fillStyle = sky; c.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
+    const vg = c.createRadialGradient(cx, 430, 120, cx, 430, 560); vg.addColorStop(0, 'rgba(8,6,20,0)'); vg.addColorStop(1, 'rgba(8,6,20,.72)');
+    c.fillStyle = vg; c.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
+    // the light pouring out of the chest
+    const ox = cx, oy = 650;
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 14; i++) {
+      const a = -Math.PI / 2 + (i / 13 - .5) * 2.3, w = .05 + (i % 3) * .025, L = 620;
+      const g = c.createLinearGradient(ox, oy, ox + Math.cos(a) * L, oy + Math.sin(a) * L); g.addColorStop(0, i % 2 ? 'rgba(230,255,160,.55)' : 'rgba(140,240,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = g; c.beginPath(); c.moveTo(ox, oy); c.lineTo(ox + Math.cos(a - w) * L, oy + Math.sin(a - w) * L); c.lineTo(ox + Math.cos(a + w) * L, oy + Math.sin(a + w) * L); c.fill();
+    }
+    c.globalAlpha = .9; c.drawImage(GLOW, ox - 260, oy - 360, 520, 520); c.globalAlpha = 1;
+    c.restore();
+    // the big Prism Chest, lid flung open
+    const sc = 2.3, sp = SPR.gold_o;
+    c.fillStyle = 'rgba(30,15,10,.45)'; c.beginPath(); c.ellipse(ox, oy + 6, 118, 22, 0, 0, TAU); c.fill();
+    c.drawImage(sp, ox - CW / 2 * sc, oy - (CH - 6) * sc, CW * sc, CH * sc);
+    // coins and gems flying out (drawn, not emoji, so they look the same everywhere)
+    const coin = (x, y, r, a) => { c.save(); c.translate(x, y); c.rotate(a); c.scale(1, .55 + .45 * Math.abs(Math.cos(a * 3)));
+      c.fillStyle = '#a86a00'; c.beginPath(); c.arc(0, 3, r, 0, TAU); c.fill(); c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();
+      c.strokeStyle = '#fff3a8'; c.lineWidth = r * .16; c.beginPath(); c.arc(0, 0, r * .7, 0, TAU); c.stroke(); c.fillStyle = '#fffbe0'; c.beginPath(); c.ellipse(-r * .3, -r * .35, r * .25, r * .14, -.6, 0, TAU); c.fill(); c.restore(); };
+    const gem = (x, y, r, col, a) => { c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = col; c.beginPath(); c.moveTo(0, -r); c.lineTo(r * .8, -r * .2); c.lineTo(0, r); c.lineTo(-r * .8, -r * .2); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.moveTo(0, -r); c.lineTo(r * .8, -r * .2); c.lineTo(0, -r * .05); c.lineTo(-r * .8, -r * .2); c.closePath(); c.fill(); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 2; c.stroke(); c.restore(); };
+    c.save(); c.shadowColor = 'rgba(255,230,140,.9)'; c.shadowBlur = 16;
+    [[-210, 470, 22], [-130, 420, 17], [-250, 560, 19], [175, 455, 21], [240, 530, 18], [110, 410, 15], [-70, 470, 14], [60, 480, 16], [-185, 380, 13], [205, 385, 14]].forEach(([dx, y, r], i) => coin(ox + dx, y, r, i * 1.3));
+    [[-290, 470, 26, '#ff5fa2'], [295, 470, 24, '#29e0ff'], [-150, 520, 18, LIME], [140, 525, 19, '#b46bff']].forEach(([dx, y, r, col], i) => gem(ox + dx, y, r, col, (i - 1.5) * .3));
+    c.restore();
+    for (let i = 0; i < 40; i++) { const a = i * 2.39, r = 60 + (i * 53) % 320, x = ox + Math.cos(a) * r, y = 380 + Math.sin(a) * r * .7; if (x < X0 || x > X1) continue; c.fillStyle = i % 3 ? '#fff6c0' : LIME; star4(c, x, y, 3 + (i % 4) * 2); }
+    // the tickets, then the Pulse Token in front of them
+    drawTicket(c, cx - 190, 330, 165, 'update', .42, { spin: 1 });
+    drawTicket(c, cx + 190, 330, 165, 'wish', -.38, { spin: 1 });
+    drawToken(c, cx, 330, 118, 2.55, { spin: 1 });
+    // the name
+    c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    const word = (txt, y, size, c0, c1) => {
+      c.font = `${size}px ${F}`;
+      c.lineWidth = size * .22; c.strokeStyle = '#140b26'; c.strokeText(txt, cx, y + size * .07);
+      c.strokeText(txt, cx, y);
+      const g = c.createLinearGradient(0, y - size / 2, 0, y + size / 2); g.addColorStop(0, c0); g.addColorStop(1, c1);
+      c.shadowColor = c1; c.shadowBlur = 26; c.fillStyle = g; c.fillText(txt, cx, y); c.shadowBlur = 0;
+    };
+    word('PULSE', 92, 104, '#f2ffb8', LIME);
+    word('CHESTS', 186, 92, '#fff3b0', '#ffb321');
+    c.font = `22px ${F}`; c.lineWidth = 6; c.strokeStyle = '#140b26'; c.strokeText('ONLY 2 TOKENS IN THE WORLD', cx, 676); c.fillStyle = '#bff6ff'; c.fillText('ONLY 2 TOKENS IN THE WORLD', cx, 676);
+    c.restore();
+  }
 
   /* ---------- shop, collection and the ticket request (page elements over the canvas) ---------- */
   let ui = null, panelKind = '', shopTab = 'boosts';
@@ -1627,11 +1868,11 @@ const GAME = {
     };
   }
   function openNote(kind) {
-    if (!ui) return; const upd = kind === 'update';
+    if (!ui) return; const upd = kind === 'update', tok = kind === 'token';
     ui.note.dataset.kind = kind; ui.note.hidden = false;
-    document.getElementById('pcNc').style.setProperty('--c', upd ? '#ffd23f' : '#b46bff');
-    document.getElementById('pcNh').textContent = upd ? 'Your Update Ticket' : 'Your Wish Ticket';
-    document.getElementById('pcNp').textContent = upd ? 'Which game, and what update do you want? Be as clear as you can. The Pulsebox team will read it and make it happen (it has to fit Pulsebox: friendly, no gore).' : 'What one thing do you want added, and to which game? A skin, a level, a weapon, a pet, anything. The Pulsebox team will read it and make it happen (it has to fit Pulsebox: friendly, no gore).';
+    document.getElementById('pcNc').style.setProperty('--c', tok ? LIME : upd ? '#ffd23f' : '#b46bff');
+    document.getElementById('pcNh').textContent = tok ? 'Your Pulse Token: dream up a game' : upd ? 'Your Update Ticket' : 'Your Wish Ticket';
+    document.getElementById('pcNp').textContent = tok ? 'Think of ANY game you want and describe it: what you do, how you win, what it looks like. The Pulsebox team will make it and put it on Pulsebox (it has to fit Pulsebox: friendly, no gore).' : upd ? 'Which game, and what update do you want? Be as clear as you can. The Pulsebox team will read it and make it happen (it has to fit Pulsebox: friendly, no gore).' : 'What one thing do you want added, and to which game? A skin, a level, a weapon, a pet, anything. The Pulsebox team will read it and make it happen (it has to fit Pulsebox: friendly, no gore).';
     document.getElementById('pcNe').textContent = ''; setTimeout(() => document.getElementById('pcNt').focus(), 50);
   }
   function closeNote() { if (ui) ui.note.hidden = true; }
@@ -1652,7 +1893,7 @@ const GAME = {
     const left = worldLeft(kind), owners = kind === 'token' ? world.owners : world.tickets && world.tickets[kind] ? world.tickets[kind].owners : [];
     const mine = S.won[kind];
     const status = mine ? `You found ${W0.name} #${mine}!` : left === 0 ? 'All found. Gone forever.' : left === null ? `Only ${W0.total} will ever exist.` : `${left} of ${W0.total} still out there.`;
-    const btn = mine && kind !== 'token' && !S.sent[kind] ? `<button data-note="${kind}">Send your request</button>` : mine && kind !== 'token' ? '<p class="own">Request sent. The Pulsebox team has it.</p>' : '';
+    const btn = mine && !S.sent[kind] ? `<button data-note="${kind}">${kind === 'token' ? 'Send your game idea' : 'Send your request'}</button>` : mine ? '<p class="own">Request sent. The Pulsebox team has it.</p>' : '';
     return `<div class="pc-w" style="--c:${col}"><canvas data-art="${kind}" width="240" height="240" style="width:120px;height:120px"></canvas><div><h4>${W0.name.toUpperCase()}</h4><p>${W0.what}</p><p>${status}</p>${owners.length ? `<p class="own">${owners.map(o => `#${o.n}: <b style="color:${col}">${esc(o.name)}</b>`).join(' · ')}</p>` : ''}${btn}</div></div>`;
   }
   let artRaf = 0;
@@ -1684,7 +1925,7 @@ const GAME = {
       } else if (shopTab === 'beach') {
         html += UPS.map(u => { const l = S.up[u.id], max = u.cost.length, cost = u.cost[l]; return card({ icon: u.icon, name: u.name, what: u.what, pips: pips(l, max), act: 'u:' + u.id, label: l >= max ? 'MAX' : '🪙 ' + fmt(cost), off: l >= max || K.save.coins < cost, cls: l >= max ? 'owned' : '' }); }).join('');
       } else if (shopTab === 'rods') {
-        html += RODS.map((r, i) => { const own = (S.rod || 0) >= i, next = i === (S.rod || 0) + 1; return card({ icon: r.icon, name: r.name, what: `Bites in ${r.bite[0]}-${r.bite[1]} s · net ${Math.round(r.net * 100)}% · ${r.luck ? '+' + Math.round(r.luck * 100) + '% rare chests' : 'plain chests'}`, cls: own ? 'owned' : '', act: 'r:' + i, label: own ? ((S.rod || 0) === i ? 'IN HAND' : 'OWNED') : '🪙 ' + fmt(r.cost), off: own || !next || K.save.coins < r.cost, stat: !own && !next ? 'Buy the one before first' : '' }); }).join('');
+        html += RODS.map((r, i) => { const own = (S.rod || 0) >= i, next = i === (S.rod || 0) + 1; return card({ icon: r.icon, name: r.name, what: `Chests swim in ${Math.round(3 / r.bite[0] * 10) / 10}x faster · line strength ${Math.round(r.net / .26 * 100)}% · ${r.luck ? '+' + Math.round(r.luck * 100) + '% rare chests' : 'plain chests'}`, cls: own ? 'owned' : '', act: 'r:' + i, label: own ? ((S.rod || 0) === i ? 'IN HAND' : 'OWNED') : '🪙 ' + fmt(r.cost), off: own || !next || K.save.coins < r.cost, stat: !own && !next ? 'Buy the one before first' : '' }); }).join('');
       } else {
         html += RUPS.map(u => { const l = S.up[u.id], max = u.cost.length, cost = u.cost[l]; return card({ icon: u.icon, name: u.name, what: u.what, pips: pips(l, max), act: 'u:' + u.id, label: l >= max ? 'MAX' : '🪙 ' + fmt(cost), off: l >= max || K.save.coins < cost, cls: l >= max ? 'owned' : '' }); }).join('');
       }
@@ -1701,7 +1942,7 @@ const GAME = {
     } else {
       ui.title.textContent = 'Collection';
       ui.body.innerHTML = `<div class="pc-sec">WORLD PRIZES</div><div class="pc-wp">${['token', 'update', 'wish'].map(worldCard).join('')}</div>
-<p class="pc-note" style="margin:-6px 2px 14px">Rolled by the Pulsebox server. Every chest you open, from any spot, has a chance: 1 in ${world.left === 1 ? '8,000,000 for the last Pulse Token (rarer now that the first is found)' : '2,000,000 for the first Pulse Token (then 1 in 8,000,000 for the last one)'} and 1 in 2,000,000 for each ticket. One of each per account.</p>
+<p class="pc-note" style="margin:-6px 2px 14px">Rolled by the Pulsebox server. Every chest you open, from any spot, has a chance: 1 in ${world.left === 1 ? '8,000,000 for the last Pulse Token (rarer now that the first is found)' : '2,000,000 for the first Pulse Token (then 1 in 8,000,000 for the last one)'} and 1 in 1,000,000 for each ticket. One of each per account.</p>
 <div class="pc-sec">CHEST PRIZES · ${ITEMS.filter(i => S.inv[i.id]).length}/${ITEMS.length}</div><div class="pc-grid">${BYODDS.map(it => {
         const n = S.inv[it.id] || 0, col = TIERS[it.t].c;
         return `<div class="pc-it ${n ? '' : 'no'}" style="--c:${n ? col : '#3a4652'}">${n ? `<span class="n">×${fmt(n)}</span>` : ''}<div class="e">${it.e}</div><h4>${n ? it.name : '???'}</h4><small>${TIERS[it.t].n} · 1 in ${it.odds.toLocaleString()}</small><small style="color:#ffe27a">🪙 ${sellOf(it)}</small></div>`;

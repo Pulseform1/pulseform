@@ -20,9 +20,9 @@ DDI=7fd210812c6e033b20d5aacbac19efc6db48f5af   # Delivery Disaster, no blood or 
 CBV=78601c74   # Critter Breeder: tower twists, perks and chests, twin eggs, recipes and generations, animated critters, new main menu (before: tower luck bonus and stronger brews) (page, media and hub entry)
 KOV=262719de3bb8bee05798254b72678103c98a853d   # Keep Out!: merging traps, powered-up trap looks (before: c9dc85fb trap upgrades, smooth mode); trap upgrades, smooth mode for slow computers (before: 0da40f04 new menus, take-downs, team wall bashing); new menus, defeat screen, satisfying take-downs, team wall bashing (before: 77961d3f no kill boxes, wall limit, champions); no kill boxes, wall limit, tougher champions, trap bar fix (before: ead91a54 trap limits, wear, insane horde); trap limits, wear, insane learning horde (before: 40821b39 gold shop, talking wizard, 4 new traps); gold shop, talking wizard, 4 new traps, juice (before: 6013289e learning horde, building locked in waves, road slider, victory screen, new cover; learning horde, building locked in waves, road slider, victory screen, new cover (before: 7fd21081 longer roads; 8510b1f5 pixel rebuild, d75e281b first version) (page, media and hub entry)
 LHV=aafb5d93107cc353547c28bba84cf3ddddb8a804   # Lighthouse Keeper Rush: first-person co-op for 1 to 3 keepers (page, media and hub entry)
-BFV=3230cfcc   # Blastfield: helicopters no longer clip into walls (before: c36f4120 crash-through, no hitches, tank camera, pieces rest at their angle, rubble) (before: 3e4f34bd phone controls, square cover; 9e4d1784 first release) phone controls, steady footing, square cover with the title at the top (before: 9e4d1784 first release, three maps, voxel models, spawn menu) (page, media and hub entry)
+BFV=8d994a88   # Blastfield: helicopters no longer clip into walls (before: c36f4120 crash-through, no hitches, tank camera, pieces rest at their angle, rubble) (before: 3e4f34bd phone controls, square cover; 9e4d1784 first release) phone controls, steady footing, square cover with the title at the top (before: 9e4d1784 first release, three maps, voxel models, spawn menu) (page, media and hub entry)
 BHV=ff3f3d53   # Burnhollow: Nightmare log (4x tougher wood) (before: de02280a first release) (page, media and hub entry)
-PCV=80515493   # Pulse Chests: beach, minigames, goals, levels, 2 Pulse Tokens, 5 Update and 5 Wish Tickets (before: c1ceda2b; page, media, server and hub entry)
+PCV=5ac26b23   # Pulse Chests: beach, minigames, goals, levels, 2 Pulse Tokens, 5 Update and 5 Wish Tickets (before: c1ceda2b; page, media, server and hub entry)
 CWH=52b59af   # Cloudwash: revamped look and spray, grime painted kind by kind, richer scenes, a STYLE shop of looks
 cd "$REPO"
 git worktree remove --force "$WT" 2>/dev/null || true; rm -rf "$WT"; git worktree prune; git worktree add -q --detach "$WT" aaed9ca
@@ -90,7 +90,7 @@ p='build-worker.py'; s=open(p).read()
 a="import { DeliveryRoom, deliveryApi } from './delivery-rooms.js';\n"; assert s.count(a)==2
 s=s.replace(a, a+"import { TokenVault, tokenApi } from './pulse-token.js';\n").replace('ArrowwoodBank, DeliveryRoom };', 'ArrowwoodBank, DeliveryRoom, TokenVault };')
 a="      if (new URL(request.url).pathname === '/api/delivery/ws'"; assert s.count(a)==1
-s=s.replace(a, "      if (['/api/token', '/api/token/roll', '/api/token/note'].includes(new URL(request.url).pathname) && env.TOKENS) return tokenApi(request, env, ctx);\n"+a)
+s=s.replace(a, "      if (['/api/token', '/api/token/roll', '/api/token/note', '/api/token/inbox', '/api/token/done'].includes(new URL(request.url).pathname) && env.TOKENS) return tokenApi(request, env, ctx);\n"+a)
 open(p,'w').write(s)
 p='wrangler.toml'; s=open(p).read(); assert 'TokenVault' not in s and 'tag = "v11"' in s and 'tag = "v12"' not in s
 s=s.rstrip('\n')+'\n\n# PULSE TOKENS (pulse-token.js): one Durable Object holds the only two Pulse Tokens and each account\'s last roll\n[[durable_objects.bindings]]\nname = "TOKENS"\nclass_name = "TokenVault"\n\n[[migrations]]\ntag = "v12"\nnew_sqlite_classes = ["TokenVault"]\n'
