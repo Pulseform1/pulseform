@@ -1,22 +1,23 @@
 /* ---------- online: rooms on the site's shared relay (/api/room/CODE, the Rooms Durable Object in api.js) ----------
    Nothing here needs a server of its own: the relay only passes JSON between up to 8 players in a room. The first player in
-   is the host: they pick the settings, own the bots (and survival drones), keep the official score and end the match. If the
-   host leaves, the relay names a new host, who takes over the bots.
-   Each player flies their own jet and sends its state ~15 times a second; everyone draws the others smoothly between updates.
+   is the host: they pick the settings, own the bots (drones in Air Combat Practice, rival pilots in races), keep the official
+   score and end the match. If the host leaves, the relay names a new host, who takes over the bots.
+   Online modes: Air Combat Practice (cannon + missiles, everyone for themselves), Team Combat Practice, Racing, Free Flight.
+   Each player flies their own aircraft and sends its state ~15 times a second; everyone draws the others smoothly between updates.
    Hits are decided by the shooter's screen and sent to the jet's owner ('dmg'), who applies them and announces takedowns.
    Offline play (single player, every mode) never touches any of this. */
 const GAME_ID = 'skybreak';
 const WSHOST = /(^|\.)pulseform\.org$/.test(location.hostname) ? location.host : 'box.pulseform.org';
 const NET = { ws: null, status: 'off', code: '', id: 0, hostId: 0, isHost: false, pub: false, pubMode: '', peers: new Map(), lobby: null, ready: false, votes: new Set(), sendT: 0, scT: 0, zT: 0, err: '', chat: [], autoT: 0, inMatch: false };
-const PUB_LETTER = { duel: 'D', team: 'T', ffa: 'F', survival: 'S', race: 'R', zone: 'Z' };
-const CHATS = ['Good luck!', 'Nice shot!', 'Watch your six!', 'Follow me!', 'GG!', 'Rematch?', 'Wow!', 'Oops!'];
+const PUB_LETTER = { combat: 'C', team: 'T', race: 'R', free: 'F' };
+const CHATS = ['Good luck!', 'Nice flying!', 'Check six!', 'Follow me!', 'GG!', 'Rematch?', 'Wow!', 'Oops!'];
 function netSend(m) { if (NET.ws && NET.ws.readyState === 1) try { NET.ws.send(JSON.stringify(m)); } catch (e) {} }
 const netUI = () => { if (typeof uiNetUpdate === 'function') uiNetUpdate(); };
 const newRoomCode = () => { const C = 'ABCDEFGHJKLMNPRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 4; i++) s += C[Math.floor(R() * C.length)]; return s.startsWith('Q') ? 'X' + s.slice(1) : s; };
 async function roomInfo(code) { try { const r = await fetch(`https://${WSHOST}/api/room/${code}`, { cache: 'no-store' }); if (!r.ok) return null; return await r.json(); } catch (e) { return null; } }
 function defaultLobby(mode) {
-  const m = MODEBY[mode] && MODEBY[mode].online ? mode : 'ffa', d = MODE_DEF[m];
-  return { mode: m, map: 'random', time: 'random', weather: 'random', diff: 'normal', fill: m === 'duel' ? 2 : m === 'race' ? 6 : m === 'survival' ? 0 : 8, teamSize: 4, timeLimit: d.time, scoreLimit: d.score, laps: d.laps || 3 };
+  const m = MODEBY[mode] && MODEBY[mode].online ? mode : 'combat', d = MODE_DEF[m];
+  return { mode: m, map: 'random', time: 'random', weather: 'random', diff: 'normal', fill: m === 'race' ? 6 : m === 'free' ? 0 : 6, teamSize: 3, timeLimit: d.time, scoreLimit: d.score, laps: d.laps || 3 };
 }
 async function netHost(cfg) {
   NET.err = ''; NET.status = 'connecting'; netUI();
@@ -28,7 +29,7 @@ async function netHost(cfg) {
   netFail('Could not find a free room code. Try again.');
 }
 async function netQuick(mode) {
-  NET.err = ''; NET.status = 'connecting'; NET.pubMode = PUB_LETTER[mode] ? mode : 'ffa'; netUI();
+  NET.err = ''; NET.status = 'connecting'; NET.pubMode = PUB_LETTER[mode] ? mode : 'combat'; netUI();
   const L = PUB_LETTER[NET.pubMode]; let empty = null;
   for (let n = 1; n <= 6; n++) {
     const code = 'Q' + L + 'K' + n, info = await roomInfo(code);
@@ -72,7 +73,7 @@ function netMsg(m) {
     case 'hello':
       NET.id = m.id; NET.hostId = m.host; NET.isHost = m.id === m.host; NET.status = 'lobby'; NET.peers.clear();
       for (const p of m.players) if (p.id !== m.id) NET.peers.set(p.id, { id: p.id, name: cleanName(p.name), ready: false });
-      if (NET.isHost) { NET.lobby = NET.lobby || defaultLobby(NET.pubMode || 'ffa'); NET.autoT = 0; }
+      if (NET.isHost) { NET.lobby = NET.lobby || defaultLobby(NET.pubMode || 'combat'); NET.autoT = 0; }
       netSend(myProfile());
       if (NET.isHost) netSend({ t: 'lobby', l: NET.lobby });
       if (typeof SFX === 'function') SFX('select');
@@ -95,11 +96,11 @@ function netMsg(m) {
       NET.hostId = m.id; NET.isHost = m.id === NET.id;
       if (NET.isHost) {
         if (typeof toast === 'function') toast('You are the host now', 'You run the bots and the match.');
-        NET.lobby = NET.lobby || defaultLobby('ffa');
+        NET.lobby = NET.lobby || defaultLobby('combat');
         if (P && P.online) for (const c of P.crafts) if (c.bot || !NET.peers.has(c.id) && c.id !== NET.id) { c.owner = NET.id; c.remote = false; c.bot = true; c.brain = null; }
       } else if (P && P.online) for (const c of P.crafts) if (c.bot) c.owner = m.id;
       netUI(); break;
-    case 'hi': { const p = NET.peers.get(m.from) || { id: m.from }; p.name = cleanName(m.name); p.jet = JETBY[m.jet] ? m.jet : 'j0'; p.look = cleanLook(m.look); p.lvl = cl(m.lvl | 0, 1, 99); p.title = String(m.title || '').slice(0, 24); p.banner = COSBY.banner[m.banner] ? m.banner : 'b0'; p.ready = !!m.ready; NET.peers.set(m.from, p); netUI(); break; }
+    case 'hi': { const p = NET.peers.get(m.from) || { id: m.from }; p.name = cleanName(m.name); p.jet = JETBY[m.jet] && !/^d\d/.test(m.jet) ? m.jet : 'j0'; p.look = cleanLook(m.look); p.lvl = cl(m.lvl | 0, 1, 99); p.title = String(m.title || '').slice(0, 24); p.banner = COSBY.banner[m.banner] ? m.banner : 'b0'; p.ready = !!m.ready; NET.peers.set(m.from, p); netUI(); break; }
     case 'lobby': if (m.from === NET.hostId) { NET.lobby = sanitizeLobby(m.l); netUI(); } break;
     case 'ready': { const p = NET.peers.get(m.from); if (p) { p.ready = !!m.on; netUI(); } break; }
     case 'chat': { const p = NET.peers.get(m.from), txt = CHATS[m.i | 0]; if (p && txt) { NET.chat.push({ name: p.name, txt, t: Date.now() }); NET.chat = NET.chat.slice(-8); if (P && typeof killFeed === 'function') killFeed('<b>' + esc(p.name) + ':</b> ' + esc(txt)); if (typeof SFX === 'function') SFX('ui'); netUI(); } break; }
@@ -131,10 +132,13 @@ function netStart() {
   const L = NET.lobby, mode = L.mode, team = MODEBY[mode].team, seed = ri(1, 1e6);
   const humans = [{ id: NET.id, ...myProfile() }].concat([...NET.peers.values()]);
   const roster = humans.map((h, i) => ({ id: h.id, owner: h.id, name: cleanName(h.name), jet: h.jet || 'j0', look: cleanLook(h.look), lvl: h.lvl || 1, title: h.title || '', banner: h.banner || 'b0', team: team ? i % 2 : -1 }));
-  let total = mode === 'duel' ? 2 : team ? L.teamSize * 2 : mode === 'survival' ? 0 : Math.max(L.fill, roster.length);
-  if (mode === 'duel' && roster.length > 2) total = roster.length;
-  const names = rng(seed).shuffle(BOT_NAMES.slice()), pool = JETS.filter(j => j.lvl <= 16);
-  for (let i = roster.length; i < total; i++) roster.push({ id: 100 + i, owner: NET.id, bot: true, name: names[i % names.length], jet: pick(pool).id, look: botLook(), team: team ? i % 2 : -1, diff: L.diff, persona: PERSONAS[i % PERSONAS.length].id, lvl: ri(1, 30) });
+  let total = team ? L.teamSize * 2 : mode === 'free' ? roster.length : Math.max(L.fill, roster.length);
+  const names = rng(seed).shuffle(BOT_NAMES.slice()), pool = JETS.filter(j => j.lvl <= 16 && !gmFlags(j).heavy);
+  // empty seats: drones in the combat modes, rival pilots in a race
+  for (let i = roster.length; i < total; i++) {
+    if (mode === 'race') roster.push({ id: 100 + i, owner: NET.id, bot: true, name: names[i % names.length], jet: pick(pool.length ? pool : JETS).id, look: botLook(), team: -1, diff: L.diff, persona: PERSONAS[i % PERSONAS.length].id, lvl: ri(1, 30) });
+    else { const dk = i % 3 === 2 ? 'd2' : 'd1'; roster.push({ id: 100 + i, owner: NET.id, bot: true, drone: true, dk, name: GM_DRONE[dk].n + ' ' + String.fromCharCode(65 + i % 26), jet: gmDroneJet(dk), look: botLook(), team: team ? i % 2 : -1, diff: L.diff, persona: PERSONAS[1].id, lvl: 1 }); }
+  }
   const m = MAPBY[L.map] ? L.map : pick(MAPS).id;
   const cfg = { mode, map: m, time: L.time, weather: L.weather, diff: L.diff, timeLimit: L.timeLimit, scoreLimit: L.scoreLimit, laps: L.laps, seed, online: true };
   const full = matchCfg(cfg); full.roster = roster;
@@ -144,7 +148,7 @@ function netStart() {
 }
 function netStartLocal(m) {
   const cfg = m.cfg; if (!cfg || !MODEBY[cfg.mode] || !MAPBY[cfg.map]) return;
-  const roster = (cfg.roster || []).slice(0, 24).map(r => ({ id: r.id | 0, owner: r.owner | 0, bot: !!r.bot, name: cleanName(r.name), jet: JETBY[r.jet] ? r.jet : 'j0', look: cleanLook(r.look), team: r.team === 0 || r.team === 1 ? r.team : -1, diff: DIFFS[r.diff] ? r.diff : 'normal', persona: PERSONAS.find(p => p.id === r.persona) || PERSONAS[0], lvl: r.lvl | 0, title: String(r.title || '').slice(0, 24), banner: r.banner }));
+  const roster = (cfg.roster || []).slice(0, 24).map(r => ({ id: r.id | 0, owner: r.owner | 0, bot: !!r.bot, drone: !!r.drone && !!r.bot, dk: GM_DRONE[r.dk] ? r.dk : '', name: cleanName(r.name), jet: JETBY[r.jet] ? r.jet : 'j0', look: cleanLook(r.look), team: r.team === 0 || r.team === 1 ? r.team : -1, diff: DIFFS[r.diff] ? r.diff : 'normal', persona: PERSONAS.find(p => p.id === r.persona) || PERSONAS[0], lvl: r.lvl | 0, title: String(r.title || '').slice(0, 24), banner: r.banner }));
   if (!roster.some(r => r.id === NET.id)) return;
   NET.inMatch = true; NET.status = 'match'; NET.votes.clear();
   if (typeof ubHide === 'function') ubHide();
@@ -168,7 +172,8 @@ function netAdd(list, keep) {
   for (const r of list) {
     if (P.crafts.some(c => c.id === r.id)) continue;
     const c = newCraft({ id: r.id | 0, owner: r.owner | 0, bot: !!r.bot, drone: !!r.drone, name: cleanName(r.name), jet: JETBY[r.jet] ? r.jet : 'j0', look: cleanLook(r.look), team: r.team === 0 || r.team === 1 ? r.team : -1, diff: DIFFS[r.diff] ? r.diff : 'normal', persona: PERSONAS[1], lvl: r.lvl | 0 });
-    c.remote = c.owner !== NET.id; c.me = c.id === NET.id;
+    c.remote = c.owner !== NET.id; c.me = c.id === NET.id; c.lands = !c.bot;
+    if (c.drone) gmDroneSpec(c, GM_DRONE[r.dk] ? r.dk : 'd1');
     craftModel(c, 2); P.crafts.push(c); placeCraft(c, WORLD.spawns[(c.id * 7) % WORLD.spawns.length]);
   }
 }
@@ -178,10 +183,10 @@ function netOrphan(c) {
   c.owner = NET.hostId; c.bot = true; c.name = c.name.replace(/ \(bot\)$/, '') + ' (bot)';
   if (NET.isHost) { c.remote = false; c.brain = null; c.diff = PLAY.cfg.diff || 'normal'; c.persona = PERSONAS[0]; netSend({ t: 'own', id: c.id, owner: NET.id }); }
 }
-// survival: the host tells everyone about each new wave of drones
+// the host tells everyone about a new set of drones (kept for drone waves in online rooms)
 function netRoster(P) {
   const drones = P.crafts.filter(c => c.drone);
-  netSend({ t: 'add', list: drones.map(c => ({ id: c.id, owner: NET.id, bot: true, drone: true, name: c.name, jet: c.jet.id, look: c.look, team: -1, diff: c.diff, lvl: c.lvl })), keep: drones.map(c => c.id) });
+  netSend({ t: 'add', list: drones.map(c => ({ id: c.id, owner: NET.id, bot: true, drone: true, dk: c.dk, name: c.name, jet: c.jet.id, look: c.look, team: -1, diff: c.diff, lvl: c.lvl })), keep: drones.map(c => c.id) });
   for (const c of drones) c.remote = false;
 }
 /* ---------- the match traffic ---------- */
@@ -202,7 +207,7 @@ function netStep(dt) {
 }
 function netZones(P) { netSend({ t: 'zones', z: P.zones.map(z => [z.owner, Math.round(z.prog * 100) / 100]) }); }
 const r1 = v => Math.round(v * 10) / 10, r3 = v => Math.round(v * 1000) / 1000;
-function packCraft(c) { return [c.id, r1(c.pos.x), r1(c.pos.y), r1(c.pos.z), r3(c.q.x), r3(c.q.y), r3(c.q.z), r3(c.q.w), Math.round(c.spd), (c.alive ? 1 : 0) | (c.boosting ? 2 : 0) | (c.ctl.fire && c.overheat <= 0 && c.alive && !PLAY.noGuns ? 4 : 0) | (c.finished ? 8 : 0), Math.round(c.hp), Math.round(c.sh), c.gate | 0, c.lap | 0, r1(c.thr)]; }
+function packCraft(c) { return [c.id, r1(c.pos.x), r1(c.pos.y), r1(c.pos.z), r3(c.q.x), r3(c.q.y), r3(c.q.z), r3(c.q.w), Math.round(c.spd), (c.alive ? 1 : 0) | (c.boosting ? 2 : 0) | (c.ctl.fire && c.overheat <= 0 && c.alive && !PLAY.noGuns && c.armed ? 4 : 0) | (c.finished ? 8 : 0) | (c.ground ? 16 : 0), Math.round(c.hp), Math.round((c.gear || 0) * 10) + Math.round((c.hover || 0) * 10) * 100, c.gate | 0, c.lap | 0, r1(c.thr)]; }
 function netState(m) {
   const P = PLAY;
   for (const a of m.c || []) {
@@ -212,8 +217,8 @@ function netState(m) {
     if (!c.net) c.net = { p: new THREE.Vector3(), q: new THREE.Quaternion(), at: 0, has: false };
     const N = c.net; N.p.set(+a[1] || 0, +a[2] || 0, +a[3] || 0); N.q.set(+a[4] || 0, +a[5] || 0, +a[6] || 0, +a[7] || 1).normalize(); N.spd = cl(+a[8] || 0, 0, 900); N.at = G.t;
     const fl = a[9] | 0, alive = !!(fl & 1);
-    if (alive && !c.alive) { c.alive = true; c.hp = c.spec.hp; c.sh = c.spec.sh; c.invT = 2; c.wreckT = 0; c.pos.copy(N.p); c.q.copy(N.q); if (c.obj) c.obj.visible = true; }
-    c.boosting = !!(fl & 2); c.netFire = !!(fl & 4); c.finished = !!(fl & 8); c.hp = cl(+a[10] || 0, 0, 999); c.sh = cl(+a[11] || 0, 0, 999); c.gate = a[12] | 0; c.lap = a[13] | 0; c.thr = cl(+a[14] || 0, 0, 1);
+    if (alive && !c.alive) { c.alive = true; c.hp = c.spec.hp; c.invT = 2; c.wreckT = 0; c.pos.copy(N.p); c.q.copy(N.q); if (c.obj) c.obj.visible = true; }
+    c.boosting = !!(fl & 2); c.netFire = !!(fl & 4); c.finished = !!(fl & 8); c.ground = !!(fl & 16); c.hp = cl(+a[10] || 0, 0, 999); { const gh = a[11] | 0; c.netGear = cl((gh % 100) / 10, 0, 1); c.netHover = cl(Math.floor(gh / 100) / 10, 0, 1); } c.gate = a[12] | 0; c.lap = a[13] | 0; c.thr = cl(+a[14] || 0, 0, 1);
     if (!N.has) { c.pos.copy(N.p); c.q.copy(N.q); N.has = true; }
     if (P.mode === 'race' && c.finished && !c.finishT) c.finishT = P.t;
   }

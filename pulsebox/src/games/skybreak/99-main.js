@@ -1,6 +1,6 @@
 /* ---------- boot and the frame loop ----------
    Debug views for building parts in isolation (no menus): ?view=world&map=pacific&time=day&weather=storm (orbiting camera,
-   arrow keys/drag to move), ?view=jets (every jet in a row), ?view=cockpit. */
+   arrow keys/drag to move), ?view=jets (every aircraft in a row), ?view=cockpit. */
 const QS = new URLSearchParams(location.search), VIEW = QS.get('view') || '';
 const LOOP = { last: 0, fpsT: 0, frames: 0, fps: 0, errs: 0, playT: 0, dbg: null };
 function frame(now) {
@@ -40,16 +40,16 @@ async function debugJets() {
   G.scene.background = new THREE.Color('#8fb4d8'); G.sunDir = new THREE.Vector3(.4, .8, .3).normalize(); G.sun.position.copy(G.sunDir).multiplyScalar(500);
   const row = JETS.map((j, i) => { const g = makeJet(j.id, { paint: QS.get('paint') || 'p0', engine: QS.get('engine') || 'e0', trail: 't0', cockpit: 'c0', fx: 'f0' }, +(QS.get('lod') || 0)); g.position.set((i % 6) * 28 - 70, 0, Math.floor(i / 6) * 34 - 50); g.rotation.y = +(QS.get('ry') || 2.4); G.scene.add(g); return g; });
   window.SB_JETS = row; let t = 0;
-  LOOP.dbg = dt => { t += dt; row.forEach(g => g.userData.setFx && g.userData.setFx({ thr: .5 + .5 * Math.sin(t), boost: Math.sin(t) > .6, t, bank: Math.sin(t * .7), dmg: +(QS.get('dmg') || 0), shield: 1, shieldHit: 0 })); G.cam.position.set(+(QS.get('cx') || 0), +(QS.get('cy') || 60), +(QS.get('cz') || 120)); G.cam.lookAt(0, 0, 0); };
+  LOOP.dbg = dt => { t += dt; row.forEach(g => g.userData.setFx && g.userData.setFx({ thr: .5 + .5 * Math.sin(t), boost: Math.sin(t) > .6, t, bank: Math.sin(t * .7), dmg: +(QS.get('dmg') || 0), spd: 150 + 100 * Math.sin(t), g: 1 + 3 * Math.max(0, Math.sin(t * .7)), ground: false, gear: .5 + .5 * Math.sin(t * .4), hover: .5 + .5 * Math.sin(t * .3), vec: Math.sin(t) })); G.cam.position.set(+(QS.get('cx') || 0), +(QS.get('cy') || 60), +(QS.get('cz') || 120)); G.cam.lookAt(0, 0, 0); };
 }
 async function debugCockpit() {
   await buildWorld(QS.get('map') || 'pacific', { time: 'day', weather: 'clear', seed: 1 });
-  const ck = makeCockpit(QS.get('ck') || 'c0'); G.cam.add(ck); G.cam.position.set(0, 700, 0); let t = 0;
-  LOOP.dbg = dt => { t += dt; G.cam.rotation.set(Math.sin(t * .3) * .2, t * .1, Math.sin(t * .5) * .4, 'YXZ'); updateCockpit(ck, { spd: 160 + 40 * Math.sin(t), alt: 700, thr: .7, boost: .5 + .5 * Math.sin(t), hp: .8, sh: .5, heading: t * .1, pitch: Math.sin(t * .3) * .2, roll: Math.sin(t * .5) * .4, warn: Math.sin(t) > .7 ? 'lock' : '', heat: .3, darts: 3, dartsMax: 4, lock: .5, t }); };
+  const ck = makeCockpit(QS.get('ck') || 'c0', QS.get('jet') || 'j0'); G.cam.add(ck); G.cam.position.set(0, 700, 0); let t = 0;
+  LOOP.dbg = dt => { t += dt; G.cam.rotation.set(Math.sin(t * .3) * .2, t * .1, Math.sin(t * .5) * .4, 'YXZ'); updateCockpit(ck, { spd: 160 + 40 * Math.sin(t), alt: 700, thr: .7, boost: .5 + .5 * Math.sin(t), hp: .8, heading: t * .1, gear: 1, vs: Math.sin(t) * 3, aoa: .1, flaps: .5, hover: 0, pitch: Math.sin(t * .3) * .2, roll: Math.sin(t * .5) * .4, warn: Math.sin(t) > .7 ? 'lock' : '', heat: .3, darts: 3, dartsMax: 4, lock: .5, t }); };
 }
 async function boot() {
   const bar = $('bootBar'), tip = $('bootTip'), prog = k => { if (bar) bar.style.width = Math.round(k * 100) + '%'; };
-  const tips = ['Fuelling up…', 'Charging blasters…', 'Waking the weather…', 'Clearing the runway…'];
+  const tips = ['Fuelling up…', 'Checking the weather…', 'Clearing the runway…', 'Pre-flight checks…'];
   let ti = 0; const tipT = setInterval(() => { if (tip) tip.textContent = tips[++ti % tips.length]; }, 900);
   try {
     loadSave(); prog(.1);
@@ -74,6 +74,6 @@ async function boot() {
 }
 // hooks for the automated tests
 window.SB = { get S() { return S; }, get PLAY() { return typeof PLAY !== 'undefined' ? PLAY : null; }, get WORLD() { return typeof WORLD !== 'undefined' ? WORLD : null; }, G, JETS, MAPS, MODES, fps: () => LOOP.fps, errs: () => LOOP.errs, save, loadSave,
-  start: c => startMatch(c), tourney: c => startTourney(c), next: () => tourneyNext(), quit: s => quitMatch(s), pause: on => pauseMatch(on), rematch: () => rematch(), get IN() { return IN; }, get TOUCH_IN() { return TOUCH_IN; }, get NET() { return NET; }, get CAM() { return CAM; },
+  start: c => startMatch(c), quit: s => quitMatch(s), GW, MD, gmRwLocal, gmSurf, gmApproach, gmVapp, gmThr: gmThrFor, gmSpawnDrone, get JETBY() { return JETBY; }, pause: on => pauseMatch(on), rematch: () => rematch(), get IN() { return IN; }, get TOUCH_IN() { return TOUCH_IN; }, get NET() { return NET; }, get CAM() { return CAM; },
   step(dt, n = 1) { for (let i = 0; i < n; i++) { G.t += dt; stepMatch(dt); if (typeof stepFx === 'function') stepFx(dt); } }, setQuality: q => setQuality(q), gy: (x, z) => groundY(x, z), dart: (c, t) => launchDart(c, t), darts: () => CB.darts, wc: (p, r) => worldCollide(p, r), net: { host: c => netHost(c), join: c => netJoin(c), quick: m => netQuick(m), start: () => netStart(), leave: () => netLeave(), set: c => netSetLobby(c), ready: o => netReady(o) } };
 boot();

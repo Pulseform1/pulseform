@@ -15,35 +15,37 @@ function mtCtx() {
 /* ---------- challenges ---------- */
 const MT_MODE_N = id => (MODEBY[id] || { name: id }).name, MT_MAP_N = id => (MAPBY[id] || { name: id }).name;
 const MT_DAILY = [
-  { id: 'kills', key: 'kills', n: [10, 15, 20], name: c => `Destroy ${c.n} jets` },
-  { id: 'bld', key: 'destroyed', n: [10, 15, 25], name: c => `Destroy ${c.n} buildings` },
+  { id: 'drones', key: 'drones', n: [10, 15, 25], name: c => `Take down ${c.n} drones` },
   { id: 'dist', key: 'distKm', n: [30, 50, 80], name: c => `Fly ${c.n} km` },
   { id: 'racewin', key: 'wins', mode: 'race', map: '*', n: [1], name: c => `Win a race on ${MT_MAP_N(c.map)}` },
-  { id: 'wave', key: 'bestWave', type: 'max', mode: 'survival', n: [5, 8, 10], name: c => `Survive wave ${c.n}` },
-  { id: 'darts', key: 'dartHits', n: [5, 8, 12], name: c => `Land ${c.n} dart hits` },
-  { id: 'wins', key: 'wins', n: [2, 3], name: c => `Win ${c.n} matches` },
-  { id: 'modeplay', key: 'matches', mode: '*', n: [2, 3], name: c => `Play ${c.n} ${MT_MODE_N(c.mode)} matches` },
-  { id: 'zones', key: 'zonesCap', n: [4, 6], name: c => `Capture ${c.n} zones` },
+  { id: 'wave', key: 'bestWave', type: 'max', mode: 'drones', n: [3, 5, 7], name: c => `Clear wave ${c.n} in the Drone Challenge` },
+  { id: 'darts', key: 'dartHits', n: [5, 8, 12], name: c => `Land ${c.n} missile hits` },
+  { id: 'landings', key: 'landings', n: [3, 5, 8], name: c => `Make ${c.n} landings` },
+  { id: 'greasers', key: 'greasers', n: [1, 2, 3], name: c => c.n > 1 ? `Make ${c.n} smooth touchdowns (under 1.2 m/s)` : 'Make a smooth touchdown (under 1.2 m/s)' },
+  { id: 'takeoffs', key: 'takeoffs', n: [3, 5], name: c => `Take off ${c.n} times` },
+  { id: 'tricks', key: 'tricks', n: [15, 25, 40], name: c => `Perform ${c.n} stunts` },
+  { id: 'rescues', key: 'rescues', n: [2, 4, 6], name: c => `Rescue ${c.n} groups of people` },
+  { id: 'modeplay', key: 'matches', mode: '*', n: [2, 3], name: c => `Play ${c.n} ${MT_MODE_N(c.mode)} rounds` },
   { id: 'rings', key: 'rings', n: [20, 40], name: c => `Fly through ${c.n} gates` },
-  { id: 'boost', key: 'boostSec', n: [60, 120], name: c => `Boost for ${c.n} seconds` },
-  { id: 'mapkills', key: 'kills', map: '*', n: [6, 10], name: c => `Destroy ${c.n} jets on ${MT_MAP_N(c.map)}` },
-  { id: 'teamwin', key: 'wins', mode: 'team', n: [1, 2], name: c => c.n > 1 ? `Win ${c.n} Team Battles` : 'Win a Team Battle' },
+  { id: 'boost', key: 'boostSec', n: [60, 120], name: c => `Use boost for ${c.n} seconds` },
   { id: 'course', key: 'courses', n: [1, 2], name: c => c.n > 1 ? `Finish ${c.n} Obstacle Course runs` : 'Finish an Obstacle Course run' },
+  { id: 'low', key: 'lowPasses', n: [3, 5], name: c => `Make ${c.n} low passes under 30 m` },
 ];
 const MT_WEEKLY = [
-  { id: 'wkills', key: 'kills', n: [75, 100], name: c => `Destroy ${c.n} jets` },
-  { id: 'wwins', key: 'wins', n: [8, 10], name: c => `Win ${c.n} matches` },
+  { id: 'wdrones', key: 'drones', n: [75, 100], name: c => `Take down ${c.n} drones` },
+  { id: 'wwins', key: 'wins', n: [8, 10], name: c => `Win ${c.n} rounds` },
   { id: 'wdist', key: 'distKm', n: [250, 400], name: c => `Fly ${c.n} km` },
-  { id: 'wbld', key: 'destroyed', n: [60, 100], name: c => `Destroy ${c.n} buildings` },
   { id: 'wraces', key: 'races', n: [6, 8], name: c => `Finish ${c.n} races` },
-  { id: 'wwave', key: 'bestWave', type: 'max', mode: 'survival', n: [12, 15], name: c => `Reach wave ${c.n} in Survival` },
-  { id: 'wdarts', key: 'dartHits', n: [40, 60], name: c => `Land ${c.n} dart hits` },
-  { id: 'wmatch', key: 'matches', n: [20, 25], name: c => `Play ${c.n} matches` },
-  { id: 'wzones', key: 'zonesCap', n: [20, 30], name: c => `Capture ${c.n} zones` },
-  { id: 'wtour', key: 'tourneyWins', n: [1], name: () => 'Win a Tournament' },
+  { id: 'wland', key: 'landings', n: [25, 40], name: c => `Make ${c.n} landings` },
+  { id: 'wtricks', key: 'tricks', n: [150, 250], name: c => `Perform ${c.n} stunts` },
+  { id: 'wresc', key: 'rescues', n: [12, 20], name: c => `Rescue ${c.n} groups of people` },
+  { id: 'wwave', key: 'bestWave', type: 'max', mode: 'drones', n: [8, 10], name: c => `Clear wave ${c.n} in the Drone Challenge` },
+  { id: 'wmatch', key: 'matches', n: [20, 25], name: c => `Play ${c.n} rounds` },
   { id: 'wrings', key: 'rings', n: [120, 160], name: c => `Fly through ${c.n} gates` },
+  { id: 'wstunt', key: 'bestStunt', type: 'max', n: [8000, 12000], name: c => `Score ${fmt(c.n)} in one Stunt Competition` },
+  { id: 'wmiss', key: 'missions', n: [4, 6], name: c => `Complete ${c.n} rescue missions` },
 ];
-const MT_CH_MODES = ['duel', 'team', 'ffa', 'survival', 'race', 'zone', 'course', 'tourney'];
+const MT_CH_MODES = ['drones', 'race', 'course', 'stunt', 'rescue', 'landing'];
 function mtRoll(defs, count, seedKey, weekly) {
   const r = rng(hash32('skybreak|' + seedKey)), pool = r.shuffle(defs.slice()), out = [];
   for (const d of pool) {
@@ -109,7 +111,7 @@ function rec(key, v, lowerIsBetter) {
 }
 function mtRecLabel(key) {
   const [a, b] = key.split(/[-_]/), mapN = b && MAPBY[b] ? ' · ' + MAPBY[b].name : b && MODEBY[b] ? ' · ' + MODEBY[b].name : '';
-  const L = { kills: 'Most takedowns in a match', score: 'Best match score', wave: 'Highest Survival wave', lap: 'Fastest race lap', race: 'Fastest race', course: 'Fastest Obstacle Course', streak: 'Longest takedown streak', rating: 'Best match rating', zones: 'Most zones in a match', destroyed: 'Most scenery destroyed in a match', speed: 'Top speed', accuracy: 'Best accuracy (10+ shots)' };
+  const L = { kills: 'Most drones in a round', score: 'Best score', wave: 'Highest drone wave', lap: 'Fastest race lap', race: 'Fastest race', course: 'Fastest Obstacle Course', streak: 'Longest streak', rating: 'Best rating', stunt: 'Best stunt score', landing: 'Best Landing Challenge', rescue: 'Most rescues in a mission', speed: 'Top speed', accuracy: 'Best cannon accuracy (10+ shots)' };
   return (L[a] || a) + mapN;
 }
 function mtRecFmt(key, v) {
@@ -131,53 +133,63 @@ function mtGiveXP(n) {
     const bonus = 200 + l * 20; addCredits(bonus);
     const un = [];
     TITLES.forEach(t => { if (t.lvl && t.lvl <= l && !S.owned.title.includes(t.id)) { S.owned.title.push(t.id); un.push('Title: ' + t.name); } });
-    JETS.forEach(j => { if (j.lvl === l) un.push('Jet for sale: ' + j.name); });
+    JETS.forEach(j => { if (j.lvl === l) un.push('Aircraft for sale: ' + j.name); });
     MT.lvlUps.push({ lvl: l, rank: rankOf(l), bonus, un });
   }
   saveSoon();
 }
 
-/* ---------- achievements (87; some unlock the ach-only cosmetics and titles) ---------- */
+/* ---------- achievements (100+; some unlock the achievement-only cosmetics and titles) ---------- */
 const ACH_LIST = [];
 (function mtAchBuild() {
   const A = (id, name, desc, get, goal, cred, item) => ACH_LIST.push({ id, name, desc, get, goal, cred, xp: Math.round(cred * .8), item });
   const st = k => () => +(S.st[k] || 0);
   const tier = (key, rows, unit) => rows.forEach(([g, name, cred, item]) => A(key + g, name, unit(g), st(key), g, cred, item));
-  tier('kills', [[1, 'First Takedown', 100], [10, 'Double Digits', 200], [50, 'Dogfighter', 400], [100, 'Centurion', 700], [250, 'Ace of Aces', 1200], [500, 'Sky Terror', 2000], [1000, 'Thousand Sparks', 3500], [2500, 'Legend of the Skies', 6000]], g => `Destroy ${fmt(g)} jet${g > 1 ? 's' : ''}`);
-  tier('wins', [[1, 'First Victory', 150], [5, 'Winning Habit', 300], [25, 'Victor', 800], [50, 'Conqueror', 1400], [100, 'Unstoppable', 2500], [250, 'Hall of Fame', 5000]], g => `Win ${fmt(g)} match${g > 1 ? 'es' : ''}`);
-  tier('matches', [[1, 'Wheels Up', 100], [10, 'Regular', 250], [50, 'Veteran', 600], [100, 'Lifer', 1200], [250, 'Sky Resident', 2500], [500, 'Never Lands', 5000]], g => `Play ${fmt(g)} match${g > 1 ? 'es' : ''}`);
-  tier('destroyed', [[1, 'Oops', 100], [25, 'Demolition', 300], [100, 'Urban Renewal', 700], [500, 'Bulldozer', 1500], [1000, 'Wrecking Crew', 3000, ['title', 'ti9']]], g => `Destroy ${fmt(g)} building${g > 1 ? 's' : ''} or structures`);
-  tier('distKm', [[10, 'Sightseer', 100], [100, 'Long Haul', 300], [500, 'Frequent Flyer', 900], [1000, 'Around the Map', 1600], [5000, 'Orbital', 4000]], g => `Fly ${fmt(g)} km in total`);
-  tier('raceWins', [[1, 'Checkered Flag', 200], [10, 'Podium Regular', 700], [50, 'Grand Prix', 2500]], g => `Win ${fmt(g)} race${g > 1 ? 's' : ''}`);
+  const pl = (g, a, b) => g > 1 ? b : a;
+  tier('takeoffs', [[1, 'Wheels Up', 100], [25, 'Rotate!', 500], [100, 'Positive Climb', 1500]], g => `Take off ${fmt(g)} time${pl(g, '', 's')}`);
+  tier('landings', [[1, 'Wheels Down', 100], [10, 'Regular Approach', 300], [50, 'Frequent Lander', 800], [200, 'Touch and Go', 2000]], g => `Land ${fmt(g)} time${pl(g, '', 's')} without crashing`);
+  tier('greasers', [[1, 'Butter', 200], [10, 'Featherweight', 700], [50, 'Greaser', 2000]], g => `Make ${fmt(g)} touchdown${pl(g, '', 's')} softer than 1.2 m/s`);
+  tier('vlandings', [[1, 'Straight Down', 300], [10, 'Pad Hopper', 1000]], g => `Land vertically ${g} time${pl(g, '', 's')} in hover mode`);
+  tier('hoverSec', [[60, 'Hummingbird', 300], [600, 'Hover Master', 1500]], g => `Hover for ${g / 60} minute${pl(g / 60, '', 's')} in total`);
+  tier('drones', [[1, 'First Target', 100], [10, 'Range Regular', 200], [50, 'Sharpshooter', 400], [100, 'Centurion', 700], [250, 'Drone Wrangler', 1200], [500, 'Range Master', 2000], [1000, 'Thousand Sparks', 3500]], g => `Take down ${fmt(g)} drone${pl(g, '', 's')}`);
+  tier('wins', [[1, 'First Win', 150], [5, 'Winning Habit', 300], [25, 'Victor', 800], [50, 'Top Pilot', 1400], [100, 'Unstoppable', 2500], [250, 'Hall of Fame', 5000]], g => `Win ${fmt(g)} round${pl(g, '', 's')}`);
+  tier('matches', [[1, 'First Flight', 100], [10, 'Regular', 250], [50, 'Veteran', 600], [100, 'Lifer', 1200], [250, 'Sky Resident', 2500], [500, 'Never Lands', 5000]], g => `Play ${fmt(g)} round${pl(g, '', 's')}`);
+  tier('distKm', [[10, 'Sightseer', 100], [100, 'Long Haul', 300], [500, 'Frequent Flyer', 900], [1000, 'Around the Map', 1600], [5000, 'Million Miler', 4000]], g => `Fly ${fmt(g)} km in total`);
+  tier('raceWins', [[1, 'Checkered Flag', 200], [10, 'Podium Regular', 700], [50, 'Grand Prix', 2500]], g => `Win ${fmt(g)} race${pl(g, '', 's')}`);
   tier('rings', [[50, 'Threading the Needle', 200], [500, 'Ring Runner', 1200, ['title', 'ti6']], [2000, 'Gatekeeper', 3000]], g => `Fly through ${fmt(g)} gates`);
-  tier('zonesCap', [[5, 'Zone In', 200], [50, 'Territorial', 800], [200, 'Sky Landlord', 2500]], g => `Capture ${fmt(g)} zones`);
-  tier('bestWave', [[5, 'Holding On', 200], [10, 'Storm Weathered', 600], [15, 'Survivor', 1200, ['banner', 'b8']], [25, 'Last One Flying', 3000, ['title', 'ti7']]], g => `Reach wave ${g} in Survival`);
-  tier('tourneyWins', [[1, 'Cup Lifter', 800, ['banner', 'b7']], [5, 'Champion', 2500, ['title', 'ti10']], [10, 'Dynasty', 5000, ['fx', 'f6']]], g => `Win ${g} Tournament${g > 1 ? 's' : ''}`);
-  tier('courses', [[1, 'Course Rookie', 150], [25, 'Course Master', 1500]], g => `Finish ${g} Obstacle Course run${g > 1 ? 's' : ''}`);
-  tier('dartHits', [[10, 'Guided', 200], [100, 'Dart Thrower', 800], [500, 'Bullseye Battery', 2500]], g => `Land ${fmt(g)} dart hits`);
-  tier('online', [[1, 'Hello, World', 200], [25, 'Social Pilot', 1200]], g => `Play ${g} online match${g > 1 ? 'es' : ''}`);
-  tier('onlineWins', [[1, 'Beat a Human', 300], [10, 'Crowd Favourite', 1800]], g => `Win ${g} online match${g > 1 ? 'es' : ''}`);
+  tier('bestWave', [[3, 'Holding On', 200], [6, 'Steady Aim', 600], [10, 'Range Survivor', 1200, ['banner', 'b8']], [15, 'Last One Flying', 3000, ['title', 'ti7']]], g => `Clear wave ${g} in the Drone Challenge`);
+  tier('courses', [[1, 'Course Rookie', 150], [25, 'Course Master', 1500]], g => `Finish ${g} Obstacle Course run${pl(g, '', 's')}`);
+  tier('dartHits', [[10, 'Guided', 200], [100, 'Fox Two', 800], [500, 'Missile Master', 2500]], g => `Land ${fmt(g)} missile hits`);
+  tier('tricks', [[10, 'Show-off', 200], [100, 'Airshow', 800], [500, 'Display Team', 2500]], g => `Perform ${fmt(g)} stunts`);
+  tier('bestStunt', [[5000, 'Crowd Pleaser', 500], [15000, 'Airshow Legend', 2500, ['title', 'ti10']]], g => `Score ${fmt(g)} in one Stunt Competition`);
+  tier('bestLanding', [[3600, 'Check Ride', 500], [4300, 'Captain Material', 2000, ['fx', 'f6']]], g => `Score ${fmt(g)} in one Landing Challenge`);
+  tier('rescues', [[1, 'First Responder', 200], [10, 'Lifeline', 800], [50, 'Guardian Angel', 2500]], g => `Rescue ${fmt(g)} group${pl(g, '', 's')} of people`);
+  tier('missions', [[1, 'Mission Complete', 300], [10, 'Search and Rescue', 1500, ['banner', 'b7']]], g => `Complete ${g} rescue mission${pl(g, '', 's')}`);
+  tier('underBridge', [[1, 'Under the Bridge', 500], [10, 'Bridge Threader', 1500]], g => `Fly under a bridge ${g} time${pl(g, '', 's')}`);
+  tier('knifeSec', [[30, 'Knife Edge', 400]], g => `Fly ${g} seconds of knife-edge in total`);
+  tier('online', [[1, 'Hello, World', 200], [25, 'Social Pilot', 1200]], g => `Play ${g} online round${pl(g, '', 's')}`);
+  tier('onlineWins', [[1, 'Beat a Human', 300], [10, 'Crowd Favourite', 1800]], g => `Win ${g} online round${pl(g, '', 's')}`);
   tier('challenges', [[5, 'Daily Driver', 300], [25, 'Taskmaster', 1000], [100, 'Northern Lights', 3000, ['paint', 'p17']]], g => `Complete ${g} daily or weekly challenges`);
   tier('credEarned', [[10000, 'Saving Up', 500], [100000, 'Tycoon', 3000]], g => `Earn ${fmt(g)} credits in total`);
-  tier('flawless', [[1, 'Untouched', 400], [10, 'Untouchable', 2500, ['title', 'ti8']]], g => `Win ${g} match${g > 1 ? 'es' : ''} with 3+ takedowns and no losses`);
-  tier('stormWins', [[1, 'Storm Chaser', 500, ['title', 'ti12']], [10, 'Eye of the Storm', 2000]], g => `Win ${g} match${g > 1 ? 'es' : ''} in a storm, blizzard or sandstorm`);
-  tier('expertWins', [[1, 'Expert Pilot', 600], [25, 'Starfall', 4000, ['trail', 't7']]], g => `Win ${g} match${g > 1 ? 'es' : ''} on Expert`);
+  tier('flawless', [[1, 'Untouched', 400], [10, 'Untouchable', 2500, ['title', 'ti8']]], g => `Win ${g} Drone Challenge${pl(g, '', 's')} without being hit down`);
+  tier('stormWins', [[1, 'Storm Chaser', 500, ['title', 'ti12']], [10, 'Eye of the Storm', 2000]], g => `Win ${g} round${pl(g, '', 's')} in a thunderstorm, blizzard or sandstorm`);
+  tier('expertWins', [[1, 'Expert Pilot', 600], [25, 'Starfall', 4000, ['trail', 't7']]], g => `Win ${g} round${pl(g, '', 's')} on Expert`);
   tier('flightSec', [[3600, 'One Hour Up', 400], [36000, 'Ten Hours Up', 2500]], g => `Fly for ${g / 3600} hour${g > 3600 ? 's' : ''}`);
-  tier('bestStreak', [[5, 'On a Roll', 400], [10, 'Rampage', 1500]], g => `Get ${g} takedowns without being downed`);
   tier('lowPasses', [[25, 'Grass Cutter', 600]], g => `Make ${g} low passes under 30 m`);
   tier('loops', [[25, 'Loop the Loop', 600]], g => `Fly ${g} loops`);
+  tier('rolls', [[50, 'Barrel of Rolls', 500]], g => `Fly ${g} rolls`);
   tier('races', [[1, 'Race Day', 100]], () => 'Finish a race');
   A('maxSpeed900', 'Fast Lane', 'Reach 900 km/h', st('maxSpeed'), 900, 500);
-  A('maxSpeed1100', 'Speed Demon', 'Reach 1,100 km/h', st('maxSpeed'), 1100, 1500, ['title', 'ti11']);
-  [5, 10, 20, 30, 50].forEach(l => A('lvl' + l, ['Wingman', 'Flight Lead', 'Squadron Ace', 'Commander', 'Sky Marshal'][[5, 10, 20, 30, 50].indexOf(l)] + ' Status', `Reach pilot level ${l}`, () => levelOf(S.xp).lvl, l, l * 60));
-  A('jets3', 'Collector', 'Own 3 jets', () => S.owned.jet.length, 3, 500);
-  A('jets10', 'Squadron', 'Own 10 jets', () => S.owned.jet.length, 10, 2000);
-  A('jets24', 'The Whole Hangar', 'Own every jet', () => S.owned.jet.length, JETS.length, 8000);
+  A('maxSpeed1250', 'Sound Barrier', 'Reach 1,250 km/h', st('maxSpeed'), 1250, 1500, ['title', 'ti11']);
+  [5, 10, 20, 30, 50].forEach(l => A('lvl' + l, ['Private Pilot', 'Flight Officer', 'Senior Captain', 'Flight Instructor', 'Chief Test Pilot'][[5, 10, 20, 30, 50].indexOf(l)], `Reach pilot level ${l}`, () => levelOf(S.xp).lvl, l, l * 60));
+  A('jets3', 'Collector', 'Own 3 aircraft', () => S.owned.jet.length, 3, 500);
+  A('jets10', 'Squadron', 'Own 10 aircraft', () => S.owned.jet.length, 10, 2000);
+  A('jetsAll', 'The Whole Hangar', 'Own every aircraft', () => S.owned.jet.length, JETS.length, 8000);
   const cosN = () => ['paint', 'engine', 'trail', 'cockpit', 'fx', 'banner'].reduce((s, k) => s + S.owned[k].length - 1, 0);
   A('cos10', 'Fashion Flyer', 'Own 10 cosmetics', cosN, 10, 600);
   A('cos40', 'Showroom', 'Own 40 cosmetics', cosN, 40, 3000);
-  A('maps6', 'World Tour', 'Fly a match on every map', () => Object.keys(S.st.perMap || {}).length, MAPS.length, 800);
-  A('modes8', 'Jack of All Trades', 'Play 8 different game modes', () => Object.keys(S.st.perMode || {}).filter(m => MODEBY[m] && m !== 'free').length, 8, 1200);
+  A('maps6', 'World Tour', 'Fly on every map', () => Object.keys(S.st.perMap || {}).filter(m => MAPBY[m]).length, MAPS.length, 800);
+  A('modes6', 'Jack of All Trades', 'Play 6 different game modes', () => Object.keys(S.st.perMode || {}).filter(m => MODEBY[m] && m !== 'free').length, 6, 1200);
   A('tut', 'Flight School Graduate', 'Finish the flight lesson', () => S.tut.done ? 1 : 0, 1, 300);
 })();
 const ACHBY = {}; ACH_LIST.forEach(a => { ACHBY[a.id] = a; });
@@ -224,7 +236,7 @@ function mtSeasonClaim() {
 }
 
 /* ---------- match rewards ---------- */
-const MT_BASE = { free: 0, tutorial: 0, duel: 120, team: 150, ffa: 150, survival: 60, race: 130, zone: 150, course: 110, tourney: 140 };
+const MT_BASE = { free: 0, tutorial: 0, drones: 100, race: 130, course: 110, stunt: 110, rescue: 140, landing: 110, combat: 150, team: 150 };
 function metaMatchEnd(res) {
   if (!S || !res) return { credits: 0, xp: 0, lvlUp: [], done: [], ach: [], season: null };
   rollChallenges();
@@ -232,15 +244,15 @@ function metaMatchEnd(res) {
   const mode = res.mode || 'ffa', map = res.map || '', diff = DIFFS[res.diff] ? res.diff : 'normal', D = DIFFS[diff];
   MT.ctx = { mode, map };
   const num = k => Math.max(0, +res[k] || 0);
-  // lifetime stats: gameplay streams kills/shots/hits/darts/dartHits/rings/zonesCap/flightSec/distKm/boostSec/waves/courses/tourneys/
-  // tourneyWins live with stat() (and bestWave/maxSpeed/bestStreak with statMax); here only the per-match things are counted
+  // lifetime stats: gameplay streams kills/drones/shots/hits/darts/dartHits/rings/flightSec/distKm/boostSec/waves/courses/takeoffs/landings/
+  // greasers/tricks/rescues/missions live with stat() (and bestWave/maxSpeed/bestStunt/bestLanding with statMax); here only the per-round things
   const add = (k, v) => { if (v > 0) { S.st[k] = (+S.st[k] || 0) + v; mtAdvance(k, v, false); } };
   const tut = mode === 'tutorial' || !!res.tutorial;
   if (!tut) {
     add('matches', 1); add('deaths', num('deaths'));
-    if (res.won) { add('wins', 1); if (diff === 'expert' && !res.online) add('expertWins', 1); if (/storm|blizzard|sandstorm|eruption/.test(res.weather || (typeof PLAY !== 'undefined' && PLAY && PLAY.cfg && PLAY.cfg.weather) || '')) add('stormWins', 1); if (num('kills') >= 3 && !num('deaths')) add('flawless', 1); }
+    if (res.won) { add('wins', 1); if (diff === 'expert' && !res.online) add('expertWins', 1); if (/storm|blizzard|sandstorm|eruption/.test(res.weather || (typeof PLAY !== 'undefined' && PLAY && PLAY.cfg && PLAY.cfg.weather) || '')) add('stormWins', 1); if (mode === 'drones' && num('kills') >= 3 && !num('deaths')) add('flawless', 1); }
     if (mode === 'race') { add('races', 1); if (res.won || res.place === 1) add('raceWins', 1); }
-    if (mode === 'survival' && num('wave')) statMax('bestWave', num('wave'));
+    if (mode === 'drones' && num('wave')) statMax('bestWave', num('wave'));
     if (res.online) { add('online', 1); if (res.won) add('onlineWins', 1); }
     const pm = S.st.perMode[mode] || (S.st.perMode[mode] = { m: 0, w: 0, k: 0, d: 0, best: 0 });
     pm.m++; if (res.won) pm.w++; pm.k += num('kills'); pm.d += num('deaths'); pm.best = Math.max(pm.best, num('score'));
@@ -249,8 +261,9 @@ function metaMatchEnd(res) {
   // personal records
   const recs = [], R2 = (k, v, low) => { if (rec(k, v, low)) recs.push(mtRecLabel(k) + ': ' + mtRecFmt(k, v)); };
   if (!tut) {
-    R2('kills', num('kills')); R2('score-' + mode, num('score')); R2('destroyed', num('destroyed')); R2('zones', num('zones'));
-    if (mode === 'survival') R2('wave', num('wave'));
+    R2('kills', num('kills')); R2('score-' + mode, num('score'));
+    if (mode === 'drones' && num('wave')) R2('wave', num('wave'));
+    if (mode === 'rescue') R2('rescue', num('rescues'));
     if (mode === 'race' && res.won && res.time > 0 && map) R2('race-' + map, +res.time, true);
     if (num('shots') >= 10) R2('accuracy', 100 * num('hits') / num('shots'));
     if (res.streak) R2('streak', +res.streak);
@@ -261,12 +274,14 @@ function metaMatchEnd(res) {
   if (tut) { S.tut.done = true; if (!S.tut.paid) { S.tut.paid = 1; cred = 500; lines.push(['Flight lesson complete', 500]); } }
   else if (mode === 'free') { cred = Math.min(150, Math.round(num('flightSec') / 8) + num('destroyed') * 2); lines.push(['Free flight', cred]); }
   else {
-    const base = MT_BASE[mode] || 120; lines.push(['Match', base]); cred += base;
+    const base = MT_BASE[mode] || 120; lines.push(['Flight pay', base]); cred += base;
     const of = Math.max(1, num('of') || 1), place = num('place') || (res.won ? 1 : of);
     const res1 = res.won ? Math.round(base * .8) : of > 1 ? Math.round(base * .4 * (1 - (place - 1) / of)) : 0;
     if (res1) { lines.push([res.won ? 'Victory' : 'Placed ' + place + ' of ' + of, res1]); cred += res1; }
-    const obj = num('kills') * 25 + num('assists') * 10 + num('destroyed') * 4 + num('rings') * 5 + num('zones') * 30 + num('laps') * 15 + (mode === 'survival' ? num('wave') * 35 : 0);
-    if (obj) { lines.push(['Takedowns and objectives', obj]); cred += obj; }
+    const obj = num('kills') * 25 + num('assists') * 10 + num('rings') * 5 + num('laps') * 15 + (mode === 'drones' ? num('wave') * 35 : 0) + num('tricks') * 8 + num('rescues') * 150 + Math.round(num('landingScore') / 12) + (res.delivered ? 200 : 0);
+    if (obj) { lines.push([mode === 'drones' || mode === 'combat' || mode === 'team' ? 'Drones and objectives' : 'Objectives', obj]); cred += obj; }
+    const mb = { gold: 200, silver: 120, bronze: 60 }[res.medal] || 0;
+    if (mb) { lines.push([res.medal[0].toUpperCase() + res.medal.slice(1) + ' medal', mb]); cred += mb; }
     if (D.cred !== 1) { const d = Math.round(cred * (D.cred - 1)); lines.push([D.name + ' difficulty', d]); cred += d; }
     if (res.online) { const o = Math.round(cred * .2); lines.push(['Online bonus', o]); cred += o; }
   }
@@ -287,7 +302,7 @@ function metaMatchEnd(res) {
 // a single number for the global board: how well one match went, on its difficulty
 function mtRating(res) {
   const n = k => Math.max(0, +res[k] || 0);
-  const r = n('kills') * 100 + n('assists') * 40 + n('destroyed') * 10 + n('rings') * 20 + n('zones') * 80 + n('wave') * 150 + (res.won ? 400 : 0) + Math.min(2000, n('score'));
+  const r = n('kills') * 100 + n('assists') * 40 + n('rings') * 20 + n('wave') * 150 + n('tricks') * 15 + n('rescues') * 300 + Math.round(n('landingScore') / 4) + (res.won ? 400 : 0) + Math.min(2000, n('score') / (res.mode === 'stunt' ? 8 : 1));
   return Math.round(r * (DIFFS[res.diff] || DIFFS.normal).cred);
 }
 

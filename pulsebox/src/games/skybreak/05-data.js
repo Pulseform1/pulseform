@@ -134,17 +134,20 @@ const MAPBY = {}; MAPS.forEach(m => { MAPBY[m.id] = m; });
 const TIMES = { dawn: 'Dawn', day: 'Midday', dusk: 'Dusk', night: 'Night' };
 const WEATHERS = { clear: 'Clear', cloudy: 'Cloudy', rain: 'Rain', storm: 'Thunderstorm', snow: 'Snow', blizzard: 'Blizzard', haze: 'Heat haze', sandstorm: 'Sandstorm', fog: 'Fog', ash: 'Ash clouds', eruption: 'Eruption' };
 
-/* modes. team: two teams; score: what wins. online: playable in online rooms. */
+/* modes. team: two teams; armed: needs an armed aircraft (cannon + missiles); offline/online: where it can be played;
+   bots: AI opponents (drones in combat, rival pilots in races). variants: sub-options shown in the setup screen. */
 const MODES = [
-  { id: 'free', name: 'Free Flight', icon: '🕊️', desc: 'No enemies, no timer. Explore any map, practise and break scenery.', online: true, bots: false, team: false },
-  { id: 'duel', name: 'Arcade Dogfight', icon: '⚔️', desc: 'One on one. First to the kill target wins.', online: true, bots: true, team: false, maxBots: 1 },
-  { id: 'team', name: 'Team Battle', icon: '🛡️', desc: 'Red against Blue. The team with the most takedowns wins.', online: true, bots: true, team: true },
-  { id: 'ffa', name: 'Free-for-All', icon: '💥', desc: 'Everyone against everyone. Top score when time runs out wins.', online: true, bots: true, team: false },
-  { id: 'survival', name: 'Survival Waves', icon: '🌪️', desc: 'Endless waves of drone squadrons. How long can you last?', online: true, bots: false, team: false, coop: true },
-  { id: 'race', name: 'Aerial Racing', icon: '🏁', desc: 'Fly through the gates. Boost pads, three laps, no blasters.', online: true, bots: true, team: false },
-  { id: 'zone', name: 'Capture the Zone', icon: '📡', desc: 'Hold the glowing sky zones to score points for your team.', online: true, bots: true, team: true },
-  { id: 'course', name: 'Obstacle Course', icon: '🎯', desc: 'A tight line of gates through canyons, towers and arches. Beat the clock.', online: false, bots: false, team: false },
-  { id: 'tourney', name: 'Tournament', icon: '🏆', desc: 'An eight-pilot bracket of dogfights. Win three in a row to lift the cup.', online: false, bots: true, team: false },
+  { id: 'free', name: 'Free Flight', icon: 'free', desc: 'No timer, no pressure. Start on the runway or in the air and explore.', offline: true, online: true, bots: false, team: false },
+  { id: 'drones', name: 'Drone Challenge', icon: 'drones', desc: 'Waves of fictional unmanned target drones. Cannon and missiles; they break into sparks and parts.', offline: true, online: false, bots: false, team: false, armed: true,
+    variants: [['waves', 'Waves'], ['time', 'Time attack']] },
+  { id: 'race', name: 'Racing', icon: 'race', desc: 'Fly through the gates against rival pilots. Boost on the straights, three laps.', offline: true, online: true, bots: true, team: false },
+  { id: 'course', name: 'Obstacle Course', icon: 'course', desc: 'A tight line of gates through canyons, towers and bridges. Beat the clock for a medal.', offline: true, online: false, bots: false, team: false },
+  { id: 'stunt', name: 'Stunt Competition', icon: 'stunt', desc: 'Loops, rolls, knife-edge, inverted and low passes. Chain tricks for a combo before time runs out.', offline: true, online: false, bots: false, team: false },
+  { id: 'rescue', name: 'Rescue Missions', icon: 'rescue', desc: 'Fly to people in trouble, land beside them, pick them up and bring them home. Hover aircraft shine here.', offline: true, online: false, bots: false, team: false },
+  { id: 'landing', name: 'Landing Challenge', icon: 'landing', desc: 'Start on a long final approach. Scored on sink rate, speed, centreline and touchdown point.', offline: true, online: false, bots: false, team: false,
+    variants: [['calm', 'Calm'], ['crosswind', 'Crosswind'], ['night', 'Night'], ['storm', 'Thunderstorm']] },
+  { id: 'combat', name: 'Air Combat Practice', icon: 'combat', desc: 'Online: everyone against everyone with cannon and missiles. Empty seats are filled with drones.', offline: false, online: true, bots: true, team: false, armed: true },
+  { id: 'team', name: 'Team Combat Practice', icon: 'team', desc: 'Online: two teams with cannon and missiles. Drones fill empty seats.', offline: false, online: true, bots: true, team: true, armed: true },
 ];
 const MODEBY = {}; MODES.forEach(m => { MODEBY[m.id] = m; });
 const DIFFS = {
@@ -153,29 +156,49 @@ const DIFFS = {
   hard: { name: 'Hard', aim: .8, react: .35, turn: .95, dodge: .7, dart: .85, lead: .95, cred: 1.3 },
   expert: { name: 'Expert', aim: .95, react: .2, turn: 1.05, dodge: .9, dart: 1, lead: 1, cred: 1.6 },
 };
-// bot personalities change how each bot flies and picks fights
+// AI personalities change how drones and rival racers fly
 const PERSONAS = [
   { id: 'ace', name: 'Ace', agg: .9, keep: 650, flair: .3, cow: .1, team: .5, desc: 'Chases the best player, flies clean.' },
   { id: 'hunter', name: 'Hunter', agg: 1, keep: 400, flair: .1, cow: 0, team: .2, desc: 'Locks on and never lets go.' },
-  { id: 'showoff', name: 'Showoff', agg: .6, keep: 700, flair: 1, cow: .2, team: .3, desc: 'Barrel rolls and loops between fights.' },
-  { id: 'cautious', name: 'Cautious', agg: .4, keep: 1000, flair: .1, cow: .7, team: .6, desc: 'Breaks off when hurt, fires darts from range.' },
+  { id: 'showoff', name: 'Showoff', agg: .6, keep: 700, flair: 1, cow: .2, team: .3, desc: 'Barrel rolls and loops between passes.' },
+  { id: 'cautious', name: 'Cautious', agg: .4, keep: 1000, flair: .1, cow: .7, team: .6, desc: 'Breaks off when hurt, fires missiles from range.' },
   { id: 'wingman', name: 'Wingman', agg: .6, keep: 600, flair: .2, cow: .3, team: 1, desc: 'Sticks to teammates and helps them out.' },
   { id: 'rookie', name: 'Rookie', agg: .5, keep: 500, flair: .4, cow: .4, team: .3, desc: 'Brave, wobbly and easily distracted.' },
 ];
-const BOT_NAMES = ['Maverick-ish', 'Blue Heron', 'Copperhead', 'Static', 'Nimbus', 'Rocket Rae', 'Comet', 'Bandit', 'Flicker', 'Tailspin', 'Jetstream', 'Halo', 'Kite', 'Thunder', 'Cirrus', 'Sundog', 'Echo', 'Gale', 'Wildcat', 'Monsoon', 'Starling', 'Vortex', 'Mirage', 'Squall'];
+const BOT_NAMES = ['Blue Heron', 'Copperhead', 'Static', 'Nimbus', 'Rocket Rae', 'Comet', 'Flicker', 'Tailspin', 'Jetstream', 'Halo', 'Kite', 'Thunder', 'Cirrus', 'Sundog', 'Echo', 'Gale', 'Wildcat', 'Monsoon', 'Starling', 'Vortex', 'Mirage', 'Squall', 'Kestrel', 'Updraft'];
 // pilot levels: XP needed for the next level grows slowly; ranks are names for level bands
 const xpFor = lvl => Math.round(400 + lvl * 160 + lvl * lvl * 6);
 function levelOf(xp) { let l = 1, need = xpFor(1); while (xp >= need && l < 99) { xp -= need; l++; need = xpFor(l); } return { lvl: l, into: xp, need }; }
-const RANKS = [[1, 'Cadet'], [5, 'Pilot'], [10, 'Lieutenant'], [15, 'Captain'], [20, 'Major'], [30, 'Commander'], [40, 'Colonel'], [50, 'Sky Marshal']];
+const RANKS = [[1, 'Student Pilot'], [5, 'Private Pilot'], [10, 'Flight Officer'], [15, 'Captain'], [20, 'Senior Captain'], [30, 'Flight Instructor'], [40, 'Test Pilot'], [50, 'Chief Test Pilot']];
 const rankOf = lvl => { let r = RANKS[0][1]; for (const [l, n] of RANKS) if (lvl >= l) r = n; return r; };
-// turns 1-10 stats into flight numbers (metres, seconds)
+// the aircraft's category and flags, with safe defaults for entries that predate them (treated as a fighter)
+const GM_CATS = { fighter: 'Modern fighters', stealth: 'Stealth', vector: 'Thrust vectoring', vtol: 'Vertical takeoff', supersonic: 'Supersonic', classic: 'Classic jets', aerobatic: 'Aerobatic', airliner: 'Airliners', cargo: 'Cargo', experimental: 'Experimental' };
+function gmFlags(jet) {
+  const cat = GM_CATS[jet.cat] ? jet.cat : 'fighter';
+  const eng = jet.eng || (cat === 'airliner' || cat === 'cargo' ? 'fan' : cat === 'aerobatic' ? 'prop' : 'ab');
+  const heavy = jet.heavy !== undefined ? !!jet.heavy : cat === 'airliner' || cat === 'cargo';
+  const armed = jet.armed !== undefined ? !!jet.armed : !(cat === 'airliner' || cat === 'cargo' || cat === 'aerobatic');
+  return { cat, eng, heavy, armed, hover: !!jet.hover || cat === 'vtol', tv: !!jet.tv || cat === 'vector', prop: eng === 'prop' || eng === 'turboprop' || cat === 'aerobatic', rocket: eng === 'rocket' };
+}
+// turns 1-10 stats into flight numbers (metres, seconds); arcade, not a simulation
 function jetSpec(jet) {
-  const s = jet.st;
-  return {
-    vmax: 125 + s.spd * 9, vmin: 45, acc: 18 + s.acc * 3.2, pitch: 0.55 + s.turn * .085, roll: 1.6 + s.roll * .28, yaw: .35 + s.turn * .02,
-    hp: 60 + s.hp * 12, sh: 30 + s.sh * 9, shRegen: 6 + s.sh * .9, boostCap: 3 + s.bst * .55, boostMul: 1.45 + s.bst * .035, boostRegen: .16 + s.bst * .012,
+  const s = Object.assign({ spd: 5, acc: 5, turn: 5, roll: 5, hp: 5, bst: 5, gun: 5, dart: 5 }, jet.st || {}), f = gmFlags(jet);
+  const o = {
+    vmax: 125 + s.spd * 9, vmin: 45, acc: 18 + s.acc * 3.2, pitch: .55 + s.turn * .085, roll: 1.6 + s.roll * .28, yaw: .35 + s.turn * .02,
+    hp: 60 + s.hp * 12, boostCap: 3 + s.bst * .55, boostMul: 1.45 + s.bst * .035, boostRegen: .16 + s.bst * .012,
     gunRate: 7 + s.gun * .7, gunDmg: 4.6 + s.gun * .5, gunHeat: 1 / (3 + s.gun * .35), guns: jet.guns || 2,
-    darts: 2 + Math.round(s.dart / 3), dartReload: 9 - s.dart * .45, dartDmg: 34 + s.dart * 3.5, lockTime: 1.7 - s.dart * .06 + (jet.stealth ? 0 : 0),
-    stealth: !!jet.stealth,
+    darts: f.armed ? 2 + Math.round(s.dart / 3) : 0, dartReload: 9 - s.dart * .45, dartDmg: 34 + s.dart * 3.5, lockTime: 1.7 - s.dart * .06,
+    stealth: !!jet.stealth || f.cat === 'stealth',
+    /* ground and landing: thrust on the runway, rotation speed, the hardest touchdown the gear takes */
+    gAcc: 5 + s.acc * .55, vrot: 0, sinkMax: 7.5, sinkHard: 3.2, lowPitch: .3, aoaMax: .35, hoverLift: 0,
   };
+  Object.assign(o, f);
+  if (f.heavy) { o.pitch *= .5; o.roll *= .38; o.yaw *= .6; o.vmin = 60; o.gAcc *= .55; o.sinkMax = 6; o.boostMul = Math.min(o.boostMul, 1.25); o.vmax = Math.min(o.vmax, 250); }
+  if (f.prop) { o.roll *= 1.45; o.vmax = Math.min(o.vmax, 120 + s.spd * 2); o.vmin = 32; o.gAcc *= .9; o.pitch *= 1.15; o.boostMul = Math.min(o.boostMul, 1.25); }
+  if (f.tv) { o.lowPitch = .8; o.vmin *= .78; o.aoaMax = .9; }
+  if (f.hover) { o.hoverLift = 1; o.vmin *= .85; }
+  if (f.rocket) { o.boostMul += .25; }
+  if (!f.armed) { o.gunRate = 0; o.darts = 0; }
+  o.vrot = o.vmin + (f.heavy ? 14 : 10);
+  return o;
 }

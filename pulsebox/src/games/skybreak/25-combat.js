@@ -1,15 +1,17 @@
-/* ---------- combat: energy blasters, guided energy darts, lock-on, shields, damage, takedowns, respawns ----------
-   Blasters fire glowing bolts (pooled, drawn with two InstancedMeshes: a hot core and a coloured halo). Holding the trigger
-   builds heat; at full heat the blasters lock up for a moment. Darts need a lock (keep an enemy near the nose); unlocked darts
-   fly straight. Darts turn at a limited rate, so a hard break turn or a boost can shake one off.
-   Online, the pilot (or bot owner) of the jet that is hit decides its damage: a shooter sends 'dmg' to the owner. */
+/* ---------- combat: cannon, missiles, lock-on, damage, drones breaking up, respawns ----------
+   Only armed aircraft fire. The cannon fires short yellow-white tracer streaks (pooled, drawn with two InstancedMeshes: a hot
+   core and a soft glow). Holding the trigger heats the barrels; at full heat the cannon pauses for a moment. Missiles need a
+   lock (keep a target near the nose); unlocked missiles fly straight. Missiles turn at a limited rate, so a hard break turn or a
+   boost can shake one off. Everything that is hit is a fictional unmanned drone or another player's aircraft in an online
+   practice match; it bursts into sparks, smoke and parts. Internal names (bolt = cannon round, dart = missile) are kept.
+   Online, the pilot (or bot owner) of the aircraft that is hit decides its damage: a shooter sends 'dmg' to the owner. */
 const BOLT_MAX = 700, DART_MAX = 48;
 const CB = { bolts: [], darts: [], core: null, halo: null, dartSpr: [], col: null };
-const COL_ME = '#5cf0ff', COL_FOE = '#ff7a3c', COL_TEAM = ['#5cb8ff', '#ff5a4a'];
+const COL_ME = '#ffe7a0', COL_FOE = '#ffc070', COL_TEAM = ['#fff0b8', '#ffb26a'];
 function initCombat() {
   if (CB.core) { G.scene.add(CB.core); G.scene.add(CB.halo); return; }
-  const g = new THREE.CylinderGeometry(.22, .22, 1, 5, 1, true).rotateX(PI / 2), gh = new THREE.CylinderGeometry(.75, .75, 1, 6, 1, true).rotateX(PI / 2);
-  const m1 = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), m2 = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const g = new THREE.CylinderGeometry(.13, .13, 1, 5, 1, true).rotateX(PI / 2), gh = new THREE.CylinderGeometry(.42, .42, 1, 6, 1, true).rotateX(PI / 2);
+  const m1 = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), m2 = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .32, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   CB.core = new THREE.InstancedMesh(g, m1, BOLT_MAX); CB.halo = new THREE.InstancedMesh(gh, m2, BOLT_MAX);
   for (const m of [CB.core, CB.halo]) { m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; m.setColorAt(0, new THREE.Color()); G.scene.add(m); }
   for (let i = 0; i < BOLT_MAX; i++) CB.bolts.push({ on: false, p: new THREE.Vector3(), v: new THREE.Vector3(), prev: new THREE.Vector3(), life: 0, owner: null, dmg: 0, col: new THREE.Color(), vis: false });
@@ -50,7 +52,7 @@ function fireBolt(c, vis) {
   b.v.copy(dir).multiplyScalar(900 + c.spd); b.prev.copy(b.p); b.life = 1.35; b.owner = c; b.dmg = c.spec.gunDmg; b.col.set(boltColor(c)); b.on = true; b.vis = !!vis;
   if (c.me) { stat('shots', 1); if (PLAY.stats) PLAY.stats.shots++; }
   if (typeof SFX === 'function') SFX(c.me ? 'gun' : 'gunEnemy', c.me ? { vol: .55 } : { pos: c.pos, vol: .7 });
-  if (typeof fxFlash === 'function' && (c.me || R() < .3)) fxFlash(b.p, c.me ? 1.6 : 2.2, b.col.getStyle());
+  if (typeof fxFlash === 'function' && (c.me || R() < .3)) fxFlash(b.p, c.me ? 1.2 : 1.6, '#ffd890');
 }
 // the enemy closest to the crosshair inside a cone (aim help and lock-on)
 function assistTarget(c, cone, range = 1500) {
@@ -67,7 +69,7 @@ function weaponsStep(c, dt) {
   const k = c.ctl, sp = c.spec;
   c.heat = Math.max(0, c.heat - (k.fire && !c.overheat ? 0 : .42) * dt);
   if (c.overheat > 0) { c.overheat -= dt; if (c.overheat <= 0) c.heat = .55; }
-  const canFire = !PLAY.noGuns && PLAY.state === 'play' && c.alive;
+  const canFire = !PLAY.noGuns && PLAY.state === 'play' && c.alive && c.armed !== false && !c.ground;
   if (k.fire && canFire && c.overheat <= 0) {
     c.gunT -= dt;
     while (c.gunT <= 0) { fireBolt(c); c.gunT += 1 / sp.gunRate; c.heat += sp.gunHeat / sp.gunRate * 1.15; }
@@ -81,11 +83,11 @@ function weaponsStep(c, dt) {
 }
 // lock-on: keep an enemy near the nose to lock it; stealth jets take longer
 function lockStep(c, dt) {
-  if (PLAY.noDarts || !c.alive) { c.lock.tgt = null; c.lock.k = 0; c.lock.locked = false; return; }
+  if (PLAY.noDarts || !c.alive || c.armed === false || c.ground) { c.lock.tgt = null; c.lock.k = 0; c.lock.locked = false; return; }
   const t = assistTarget(c, .38, 2600);
   if (t !== c.lock.tgt) { c.lock.tgt = t; c.lock.k = 0; c.lock.locked = false; if (c.me && t && typeof SFX === 'function') SFX('lock'); }
   if (!t) return;
-  const lt = c.spec.lockTime * (t.spec.stealth ? 1.4 : 1) * (c.bot ? 1.3 - DIFFS[c.diff].dart * .3 : 1);
+  const lt = c.spec.lockTime * (t.spec.stealth ? 1.4 : 1) * (c.bot ? 1.3 - (DIFFS[c.diff] || DIFFS.normal).dart * .3 : 1);
   const was = c.lock.locked;
   c.lock.k = Math.min(1, c.lock.k + dt / lt); c.lock.locked = c.lock.k >= 1;
   if (c.lock.locked) t.lockedBy++;
@@ -96,14 +98,15 @@ function launchDart(c, tgt, vis) {
   c.darts--; c.dartT = .55;
   d.p.copy(c.pos).addScaledVector(c.up, -1.6).addScaledVector(c.fwd, c.jet.look.len * .3);
   d.v.copy(c.fwd).multiplyScalar(c.spd + 25); d.tgt = tgt; d.owner = c; d.life = 12; d.age = 0; d.on = true; d.vis = !!vis; d.burn = DART_BURN;
-  d.col = PLAY.modeDef.team ? (c.team === 1 ? '#ff8a5c' : '#7cc7ff') : c.me ? '#9af7ff' : '#ffb347';
-  d.spr.material.color.set(d.col); d.spr.visible = true; d.spr.position.copy(d.p);
-  d.trail = typeof trailMake === 'function' ? trailMake('color', d.col, 1.1) : null;
+  d.col = '#ffb054';
+  d.spr.material.color.set('#ffc27a'); d.spr.visible = true; d.spr.position.copy(d.p);
+  /* a white smoke trail behind the motor flame */
+  d.trail = typeof trailMake === 'function' ? trailMake('color', '#e6e8ea', 1.3) : null;
   d.dmg = c.spec.dartDmg;
   if (c.me) { stat('darts', 1); if (PLAY.stats) PLAY.stats.darts++; }
   if (typeof SFX === 'function') SFX(c.me ? 'dart' : 'dartEnemy', c.me ? {} : { pos: c.pos });
   if (!vis && PLAY.online && typeof netDart === 'function' && (c.me || c.bot && NET.isHost)) netDart(c, tgt);
-  if (tgt && tgt.me && typeof radio === 'function' && R() < .3) radio(c.name, 'Dart away!');
+  if (tgt && tgt.me && !c.drone && typeof radio === 'function' && R() < .3) radio(c.name, 'Fox two!');
 }
 function stepBolts(dt) {
   let n = 0;
@@ -123,7 +126,7 @@ function stepBolts(dt) {
     if (hit) {
       b.on = false;
       if (!b.vis) damage(hit, b.dmg, b.owner, 'bolt');
-      if (typeof fxBurst === 'function') fxBurst(b.p, 5, hit.sh > 0 ? '#9fe8ff' : '#ffd08a', 30);
+      if (typeof fxBurst === 'function') fxBurst(b.p, 5, '#ffd08a', 30);
       continue;
     }
     // scenery
@@ -137,8 +140,8 @@ function stepBolts(dt) {
     if (n < BOLT_MAX) {
       V1.copy(b.v).normalize(); QQ.setFromUnitVectors(V2.set(0, 0, 1), V1);
       V3.copy(b.p).addScaledVector(V1, -7);
-      M4.compose(V3, QQ, V4.set(1, 1, 16)); core.setMatrixAt(n, M4);
-      M4.compose(V3, QQ, V4.set(1, 1, 18)); halo.setMatrixAt(n, M4);
+      M4.compose(V3, QQ, V4.set(1, 1, 11)); core.setMatrixAt(n, M4);
+      M4.compose(V3, QQ, V4.set(1, 1, 12)); halo.setMatrixAt(n, M4);
       core.setColorAt(n, tint(b.col)); halo.setColorAt(n, b.col); n++;
     }
   }
@@ -186,7 +189,7 @@ function stepDarts(dt) {
     }
     if (sp < 60 && d.burn <= 0) d.life = Math.min(d.life, .4);
     d.p.addScaledVector(d.v, dt);
-    d.spr.position.copy(d.p); d.spr.scale.setScalar(7 + Math.sin(d.age * 30) * 1.5);
+    d.spr.position.copy(d.p); d.spr.scale.setScalar(d.burn > 0 ? 4.5 + Math.sin(d.age * 40) * 1 : 1.5);
     if (d.trail && typeof trailPush === 'function') trailPush(d.trail, d.p, true);
     const gy = typeof groundY === 'function' ? groundY(d.p.x, d.p.z) : -1e9;
     let hitWorld = d.p.y < gy + 1;
@@ -205,8 +208,9 @@ function dartEnd(d, boom) {
   d.on = false; d.spr.visible = false;
   if (d.trail && typeof trailKill === 'function') trailKill(d.trail); d.trail = null;
   if (boom) {
-    if (typeof fxExplosion === 'function') fxExplosion(d.p, 9, d.col);
-    if (typeof fxShockRing === 'function') fxShockRing(d.p, 14, d.col);
+    if (typeof fxFlash === 'function') fxFlash(d.p, 8, '#ffd9a0');
+    if (typeof fxBurst === 'function') fxBurst(d.p, 14, '#ffcf8a', 45);
+    if (typeof fxSmoke === 'function') fxSmoke(d.p, 6, false);
     if (typeof SFX === 'function') SFX('explode', { pos: d.p, vol: .7 });
     const me = PLAY.me; if (me && me.alive && me.pos.distanceTo(d.p) < 120) shake(.35);
   }
@@ -224,10 +228,8 @@ function applyDamage(t, amt, by, kind) {
   if (t.me && PLAY.godMode) amt = 0;
   if (t.me && PLAY.tutorial) amt *= .2;
   t.dmgT = 0; if (by) { t.hitBy = t.hitBy.filter(h => h.c !== by && G.t - h.t < 10); t.hitBy.push({ c: by, t: G.t }); }
-  const hadSh = t.sh > 0;
-  if (t.sh > 0) { const s = Math.min(t.sh, amt); t.sh -= s; amt -= s; if (t.sh <= 0 && hadSh) { if (t.me && typeof SFX === 'function') { SFX('shieldBreak'); if (typeof announce === 'function') announce('Shields down'); } } }
-  t.hp -= amt; t.shHit = 1;
-  if (t.me) { shake(kind === 'dart' ? .7 : .12); PLAY.dmgFlash = Math.min(1, (PLAY.dmgFlash || 0) + (kind === 'dart' ? .6 : .12)); if (typeof SFX === 'function') SFX(t.sh > 0 ? 'hitShield' : 'hullHit', { vol: .6 }); }
+  t.hp -= amt;
+  if (t.me) { shake(kind === 'dart' ? .7 : .12); PLAY.dmgFlash = Math.min(1, (PLAY.dmgFlash || 0) + (kind === 'dart' ? .6 : .12)); if (typeof SFX === 'function') SFX('hullHit', { vol: .6 }); }
   if (by && by.me) hitMark(t, false);
   if (t.hp <= 0) killCraft(t, by, kind);
 }
@@ -236,7 +238,12 @@ function killCraft(v, by, kind) {
   if (!v.alive) return;
   v.alive = false; v.hp = 0; v.deaths++; v.streak = 0; v.wreckT = 2.6; v.wreckPos = v.pos.clone(); v.wreckVel = v.vel.clone(); v.wreckSpin = (R() - .5) * 4;
   v.respawnT = PLAY.respawnDelay ?? 3.5; v.lock.tgt = null; v.lock.k = 0;
-  if (typeof fxExplosion === 'function') { fxExplosion(v.pos, 22, '#ffb347'); if (typeof fxDebris === 'function') fxDebris(v.pos, 14, v.jet.look.col[0], v.vel); if (typeof fxShockRing === 'function') fxShockRing(v.pos, 34, '#ffd9a0'); }
+  /* non-graphic break-up: a flash, a shower of sparks, smoke and a few tumbling parts */
+  const col = (v.jet.look && v.jet.look.col && v.jet.look.col[0]) || '#9aa3ab';
+  if (typeof fxFlash === 'function') fxFlash(v.pos, 14, '#ffe2b0');
+  if (typeof fxBurst === 'function') fxBurst(v.pos, 30, '#ffd08a', 70);
+  if (typeof fxDebris === 'function') fxDebris(v.pos, v.drone ? 10 : 12, col, v.vel);
+  if (typeof fxSmoke === 'function') { fxSmoke(v.pos, 10, true); fxSmoke(v.pos, 7, false); }
   if (typeof SFX === 'function') SFX('bigExplode', { pos: v.pos });
   const me = PLAY.me; if (me && me.alive && me !== v && me.pos.distanceTo(v.pos) < 250) shake(.6);
   const crash = !by || by === v;
@@ -246,16 +253,14 @@ function killCraft(v, by, kind) {
     for (const h of v.hitBy) if (h.c !== by && G.t - h.t < 10 && h.c.alive !== undefined) { h.c.assists++; h.c.score += 50; }
   } else if (v.me) stat('crashes', 1);
   if (v.me) { if (typeof alarmStop === 'function') alarmStop(); }
-  const verb = kind === 'dart' ? 'darted' : kind === 'crash' ? 'crashed' : 'downed';
-  if (typeof killFeed === 'function') killFeed(crash ? `<b style="color:${nameCol(v)}">${esc(v.name)}</b> ${kind === 'bounds' ? 'left the area' : 'crashed'}` : `<b style="color:${nameCol(by)}">${esc(by.name)}</b> <span class="kf-v">${verb}</span> <b style="color:${nameCol(v)}">${esc(v.name)}</b>`);
-  if (typeof radio === 'function' && typeof RADIO_LINES !== 'undefined') {
-    if (by && by.me && R() < .55) radio('Wingmate', pick(RADIO_LINES.kill || ['Splash one!']));
-    else if (v.me && R() < .5) radio('Control', pick(RADIO_LINES.lose || ['You are hit, respawning.']));
-  }
+  const verb = kind === 'dart' ? 'hit with a missile' : v.drone ? 'took down' : 'scored on';
+  if (typeof killFeed === 'function') killFeed(crash ? `<b style="color:${nameCol(v)}">${esc(v.name)}</b> ${kind === 'bounds' ? 'left the area' : esc(v.crashWhy || 'crashed')}` : `<b style="color:${nameCol(by)}">${esc(by.name)}</b> <span class="kf-v">${verb}</span> <b style="color:${nameCol(v)}">${esc(v.name)}</b>`);
+  if (by && by.me) { if (v.drone) stat('drones', 1); if (typeof radio === 'function' && R() < .3) radio('Range control', pick(['Target down. Nice shooting.', 'Good hit, drone is down.', 'Splash one target drone.', 'Clean shot.'])); }
+  v.crashWhy = '';
   if (PLAY.md.onKill) PLAY.md.onKill(v, by);
   if (PLAY.online && typeof netKill === 'function' && v.owner === NET.id) netKill(v, by, kind);
 }
-const nameCol = c => !c ? '#fff' : PLAY.modeDef.team ? (c.team === 1 ? '#ff7a7a' : '#7cc7ff') : c.me ? '#9af7ff' : '#ffd08a';
+const nameCol = c => !c ? '#fff' : PLAY.modeDef.team ? (c.team === 1 ? '#ff8f7a' : '#8fc3ff') : c.me ? '#f2b544' : '#d7dde3';
 // keeps a destroyed jet falling and smoking for a moment, then hides it
 function wreckStep(c, dt) {
   if (c.wreckT <= 0) return;
@@ -264,11 +269,11 @@ function wreckStep(c, dt) {
   if (c.obj) { c.obj.position.copy(c.pos); c.obj.quaternion.copy(c.q); }
   if (typeof fxSmoke === 'function' && R() < .6) fxSmoke(c.pos, 6, true);
   const gy = typeof groundY === 'function' ? groundY(c.pos.x, c.pos.z) : -1e9;
-  if (c.pos.y < gy + 1 || c.wreckT <= 0) { c.wreckT = 0; if (c.obj) c.obj.visible = false; if (c.pos.y < gy + 2 && typeof fxExplosion === 'function') { fxExplosion(c.pos, 12, '#ff9a4a'); if (typeof fxDust === 'function') fxDust(c.pos, 20); } }
+  if (c.pos.y < gy + 1 || c.wreckT <= 0) { c.wreckT = 0; if (c.obj) c.obj.visible = false; if (c.pos.y < gy + 2) { if (typeof fxBurst === 'function') fxBurst(c.pos, 16, '#ffcf8a', 40); if (typeof fxDust === 'function') fxDust(c.pos, 20); if (typeof fxSmoke === 'function') fxSmoke(c.pos, 9, true); } }
 }
 function respawnCraft(c) {
   const sp = (PLAY.md.spawnFor && PLAY.md.spawnFor(c)) || pickSpawn(c);
-  c.alive = true; c.hp = c.spec.hp; c.sh = c.spec.sh; c.darts = c.spec.darts; c.boost = c.spec.boostCap; c.heat = 0; c.overheat = 0; c.invT = 2.5; c.hitBy = []; c.flightT = 0; c.dmgT = 9;
+  c.alive = true; c.hp = c.spec.hp; c.darts = c.spec.darts; c.boost = c.spec.boostCap; c.heat = 0; c.overheat = 0; c.invT = 2.5; c.hitBy = []; c.flightT = 0; c.dmgT = 9;
   placeCraft(c, sp); if (c.prevPos) c.prevPos.copy(c.pos);
   if (c.obj) c.obj.visible = !(c.me && CAM.mode === 'cockpit');
   if (c.me) { if (typeof SFX === 'function') SFX('respawn'); CAM.off.set(0, 8, 40); camApplyMode(); }

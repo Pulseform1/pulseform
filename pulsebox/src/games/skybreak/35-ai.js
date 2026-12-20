@@ -1,9 +1,10 @@
-/* ---------- bots ----------
-   A bot picks a wanted direction every frame and the shared steering (aimSteer in 20-flight) flies it there, so bots obey
-   exactly the same flight model as players. Priorities: don't hit the ground or scenery > stay inside the map > dodge
-   darts > the mode's objective (race gates, zones) > fight (lead pursuit, fire when lined up, darts when locked) > wander.
-   Difficulty (DIFFS) sets aim, reaction time, turn strength, dodging and dart use; the persona (PERSONAS) sets how
-   aggressive, how far they like to fight from, whether they show off, run when hurt, or stick to teammates. */
+/* ---------- AI: unmanned drones and rival racers ----------
+   An AI picks a wanted direction every frame and the shared steering (aimSteer in 20-flight) flies it there, so it obeys
+   exactly the same flight model as players (always airborne: drones never land). Priorities: don't hit the ground or
+   scenery > stay inside the map > dodge missiles > the mode's objective (race gates, drone patrol lines) > engage (lead
+   pursuit, fire when lined up, missiles when locked; target drones (passive) never engage) > wander.
+   Difficulty (DIFFS) sets aim, reaction time, turn strength, dodging and missile use; the persona (PERSONAS) sets how
+   aggressive, how far they like to engage from, whether they show off, break off when damaged, or stick to teammates. */
 const AIV = { a: null, b: null, c: null, esc: null };
 function aiInit() { AIV.a = new THREE.Vector3(); AIV.b = new THREE.Vector3(); AIV.c = new THREE.Vector3(); AIV.d = new THREE.Vector3(); }
 function brainOf(c) {
@@ -36,7 +37,7 @@ function aiStep(c, dt) {
   if (!mode && (r > W.size * .9 || c.pos.y > W.ceil - 150)) {
     want.set(-c.pos.x, 0, -c.pos.z).normalize(); want.y = c.pos.y > W.ceil - 150 ? -.4 : (c.agl ?? 500) < 300 ? .25 : 0; want.normalize(); mode = 'edge';
   }
-  // 3. incoming darts: break hard across the dart's path, boost
+  // 3. incoming missiles: break hard across the missile's path, boost
   if (!mode && c.incoming > 0 && R() < D.dodge * dt * 6) { B.jinkT = 1.2 + R(); B.jink.copy(c.right).multiplyScalar(R() < .5 ? -1 : 1).addScaledVector(c.up, rr(-.3, .6)).normalize(); }
   if (!mode && B.jinkT > 0) { B.jinkT -= dt; want.copy(B.jink); k.boost = true; k.thr = 1; mode = 'jink'; }
   // being shot from behind makes careful bots jink too
@@ -49,7 +50,7 @@ function aiStep(c, dt) {
     B.retgt -= dt;
     if (B.retgt <= 0 || !B.tgt || !B.tgt.alive) { B.tgt = aiPickTarget(c, P); B.retgt = rr(1.5, 3.5) + D.react; }
     const t = B.tgt;
-    // hurt and cautious: run and let the shields come back
+    // damaged and cautious: break off and extend for a while
     if (t && c.hp < c.spec.hp * .35 && R() < P.cow * dt * 2 && B.ext <= 0) B.ext = rr(4, 7);
     if (B.ext > 0 && !mode) { B.ext -= dt; want.copy(c.pos).sub(t ? t.pos : AIV.c.set(0, c.pos.y, 0)).setY(0).normalize(); want.y = B.extUp ?? .1; want.normalize(); k.boost = c.boost > 1; k.thr = 1; mode = 'extend'; }
     if (t && mode !== 'extend' && (mode === '' || c.pos.distanceTo(t.pos) < 700)) {
@@ -64,7 +65,7 @@ function aiStep(c, dt) {
       V4.copy(t.pos).sub(c.pos).normalize(); const behind = V4.dot(t.fwd) > .3;
       k.thr = d < P.keep * .5 && behind ? .45 : d > P.keep * 1.6 ? 1 : .85;
       if (d > 1500 && c.boost > c.spec.boostCap * .5) k.boost = true;
-      if (!PLAY.noGuns && PLAY.state === 'play' && d < 1150 && off < .1 + (1 - D.aim) * .08 && B.t > D.react) k.fire = true;
+      if (!PLAY.noGuns && c.armed !== false && c.spec.gunRate > 0 && PLAY.state === 'play' && d < 1150 && off < .1 + (1 - D.aim) * .08 && B.t > D.react) k.fire = true;
       // a turning circle that goes nowhere: break off, extend, then come back for a head-on pass
       if (d < 800 && off > .32) B.stale = (B.stale || 0) + dt; else B.stale = Math.max(0, (B.stale || 0) - dt * 2);
       if (B.stale > 4 + P.agg * 4 && B.ext <= 0) { B.stale = 0; B.ext = rr(2.5, 4); B.extUp = rr(-.05, .25); }

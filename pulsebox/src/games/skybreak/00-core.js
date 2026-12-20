@@ -1,22 +1,23 @@
-/* SKYBREAK — a 3D arcade fighter jet game. Fictional jets, energy blasters and guided energy darts; everything that
-   breaks is unoccupied scenery or a jet that bursts into sparks and smoke (no pilots are ever shown hurt).
-   Parts (joined in name order inside one function, see tools/build-skybreak.mjs and CONTRACT.md):
+/* SKYBREAK — a modern-day aviation game with easy arcade flight. Fictional aircraft (fighters, stealth, thrust-vectoring,
+   VTOL, supersonic, classic, aerobatic, airliners, cargo, experimental); take off, fly, race, stunt, rescue and land. The only
+   things that break are fictional unmanned drones and scenery: they burst into sparks, smoke and parts (no people, ever).
+   Parts (joined in name order inside one function, see tools/build-skybreak.mjs and CONTRACT.md / MODERN.md):
      00-core      helpers, seeded random numbers, the save (autosave, backup copy, checksum, recovery)
-     05-data      jets, cosmetics, maps, modes, difficulty, bot personalities, ranks
+     05-data      aircraft, cosmetics, maps, modes, difficulty, AI personalities, ranks, flight numbers
      07-meta      XP and levels, daily and weekly challenges, achievements, lifetime stats, records, rewards
      10-gfx       renderer, Low / Medium / High / Ultra, automatic performance, camera
-     12-world     the six maps: terrain, water, sky, clouds, weather, time of day, scenery, destructibles, collisions
-     15-jets      the jet models, paint, engine glow, cockpits and their instruments
+     12-world     the maps: terrain, airports and runways, water, sky, clouds, weather, time of day, scenery, collisions
+     15-jets      the aircraft models, paint, engines, landing gear, cockpits and their instruments
      18-input     keyboard, mouse, gamepad and the touch controls, keybinds
-     20-flight    flight model, cameras, camera shake
-     25-combat    energy blasters, guided darts, lock-on, shields, health, damage, respawns
-     30-fx        explosions, smoke, debris, sparks, dust, contrails (all pooled)
-     35-ai        bots: four difficulties, personalities, dogfighting, racing, zones, terrain avoidance
-     40-modes     the nine game modes and the match flow
+     20-flight    flight model (air, ground, hover), landing gear, touchdowns, cameras, camera shake
+     25-combat    cannon, missiles, lock-on, damage, drones breaking up, respawns
+     30-fx        afterburners, contrails, vapour, smoke, sparks, debris, dust (all pooled)
+     35-ai        drones and rival racers: difficulties, personalities, terrain avoidance
+     40-modes     the game modes and the match flow, the flight lesson
      45-net       online rooms on the site's shared relay (/api/room): private codes, public matchmaking, rematch
-     50-audio     synthesized engine, wind, blasters, explosions, alarms, radio chatter, thunder, music
-     60-ui        menus, hangar, maps, challenges, leaderboards, stats, settings, keybinds, tutorial, results
-     65-hud       the in-flight HUD (canvas): speed, altitude, boost, health, shields, lock, warnings, radar
+     50-audio     engines, wind, cannon, missiles, alarms, callouts, radio chatter, thunder, music
+     60-ui        menus, hangar, maps, challenges, leaderboards, stats, settings, keybinds, results
+     65-hud       the head-up display (canvas): tapes, flight path marker, landing guidance, objectives, touch controls
      99-main      boot, the frame loop, test hooks */
 const TAU = Math.PI * 2, PI = Math.PI, DEG = Math.PI / 180;
 const cl = (v, a, b) => v < a ? a : v > b ? b : v, lp = (a, b, k) => a + (b - a) * k, sm = t => t * t * (3 - 2 * t);
@@ -55,11 +56,12 @@ const seasonOf = (d = new Date()) => { const q = d.getFullYear() * 4 + Math.floo
    One JSON record under SAVE_KEY, plus a backup copy written every save that last loaded cleanly. Each copy carries a checksum;
    a copy that fails it is skipped and the other used. Missing fields are filled from the defaults, so older saves keep working.
    On box.pulseform.org the hub copies this site's localStorage to the player's account (cloud save) when they are signed in. */
-const SAVE_KEY = 'skybreak-save', SAVE_BAK = 'skybreak-save-bak', SAVE_VER = 1;
+const SAVE_KEY = 'skybreak-save', SAVE_BAK = 'skybreak-save-bak', SAVE_VER = 2;
 const DEFAULT_KEYS = {
   pitchUp: ['KeyS', 'ArrowDown'], pitchDown: ['KeyW', 'ArrowUp'], rollLeft: ['KeyA', 'ArrowLeft'], rollRight: ['KeyD', 'ArrowRight'],
   yawLeft: ['KeyQ', ''], yawRight: ['KeyE', ''], throttleUp: ['ShiftLeft', 'KeyR'], throttleDown: ['ControlLeft', 'KeyF'],
-  fire: ['Space', 'KeyJ'], missile: ['KeyX', 'KeyK'], boost: ['Tab', 'KeyB'], camera: ['KeyC', 'KeyV'], target: ['KeyT', ''], lookBack: ['KeyZ', ''], pause: ['Escape', 'KeyP'], scores: ['KeyG', ''],
+  fire: ['Space', 'KeyJ'], missile: ['KeyX', 'KeyK'], boost: ['Tab', 'KeyU'], brake: ['KeyB', 'Period'], gear: ['KeyG', ''], hover: ['KeyH', ''],
+  camera: ['KeyC', 'KeyV'], target: ['KeyT', ''], lookBack: ['KeyZ', ''], pause: ['Escape', 'KeyP'], scores: ['Backquote', 'KeyO'],
 };
 function defSave() {
   return {
@@ -71,7 +73,8 @@ function defSave() {
     ach: {},   /* achievement id -> time claimed */
     st: { matches: 0, wins: 0, kills: 0, deaths: 0, shots: 0, hits: 0, darts: 0, dartHits: 0, destroyed: 0, flightSec: 0, boostSec: 0, distKm: 0,
       races: 0, raceWins: 0, rings: 0, zonesCap: 0, waves: 0, bestWave: 0, tourneys: 0, tourneyWins: 0, courses: 0, freeSec: 0, online: 0, onlineWins: 0,
-      credEarned: 0, credSpent: 0, crashes: 0, loops: 0, rolls: 0, maxSpeed: 0, maxAlt: 0, lowPasses: 0, bestStreak: 0, challenges: 0, playMs: 0, perMap: {}, perMode: {} },
+      credEarned: 0, credSpent: 0, crashes: 0, loops: 0, rolls: 0, maxSpeed: 0, maxAlt: 0, lowPasses: 0, bestStreak: 0, challenges: 0, playMs: 0, perMap: {}, perMode: {},
+      takeoffs: 0, landings: 0, greasers: 0, vlandings: 0, hoverSec: 0, rescues: 0, missions: 0, tricks: 0, bestStunt: 0, bestLanding: 0, knifeSec: 0, invSec: 0, underBridge: 0, drones: 0, gearUpLand: 0 },
     recs: {},   /* record key -> { v, t } (personal bests: best wave, best lap per map, most kills in a match ...) */
     daily: { key: '', list: [], prog: {}, done: {} }, weekly: { key: '', list: [], prog: {}, done: {} },
     season: { key: '', xp: 0, claimed: [] },
@@ -80,7 +83,7 @@ function defSave() {
       q: IS_TOUCH ? 'medium' : 'high', auto: true, fps: false, shake: 1, fov: 70, cam: 'chase',
       vol: .8, sfx: 1, music: .55, voice: .9, radio: true,
       control: IS_TOUCH ? 'touch' : 'kbm',   /* 'kb' keyboard only, 'kbm' keyboard + mouse, 'touch' */
-      mouseSens: 1, keySens: 1, touchSens: 1, invert: false, invertMouse: false, autoLevel: true, aimAssist: true,
+      mouseSens: 1, keySens: 1, touchSens: 1, invert: false, invertMouse: false, autoLevel: true, aimAssist: true, autoGear: true, hints: true,
       keys: JSON.parse(JSON.stringify(DEFAULT_KEYS)), touchLeft: false,
     },
     seen: {},
@@ -95,10 +98,14 @@ let S = null, saveRecovered = false;
 function loadSave() {
   let s = readCopy(SAVE_KEY);
   if (!s) { s = readCopy(SAVE_BAK); if (s) saveRecovered = true; }
+  const oldV = s && +s.v || 0;
   S = fillDefaults(defSave(), s || {});
+  /* version 2 (modern aviation): new keys for brakes, gear and hover; the old bindings clash with them, so they go back to the defaults */
+  if (s && oldV < 2) { S.set.keys = JSON.parse(JSON.stringify(DEFAULT_KEYS)); S.v = SAVE_VER; }
   S.credits = Math.max(0, Math.floor(+S.credits || 0)); S.xp = Math.max(0, +S.xp || 0);
   for (const k of Object.keys(defSave().owned)) if (!Array.isArray(S.owned[k]) || !S.owned[k].length) S.owned[k] = defSave().owned[k];
-  if (!S.owned.jet.includes(S.eq.jet)) S.eq.jet = 'j0';
+  S.owned.jet = S.owned.jet.filter(id => typeof JETBY === 'undefined' || JETBY[id]); if (!S.owned.jet.length) S.owned.jet = ['j0'];
+  if (!S.owned.jet.includes(S.eq.jet)) S.eq.jet = S.owned.jet[0];
   for (const a in DEFAULT_KEYS) if (!Array.isArray(S.set.keys[a]) || S.set.keys[a].length !== 2) S.set.keys[a] = DEFAULT_KEYS[a].slice();
 }
 let saveT = 0;

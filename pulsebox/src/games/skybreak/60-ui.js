@@ -1,12 +1,12 @@
 /* ---------- menus: home, single player, multiplayer + lobby, hangar (its own 3D bay), maps, challenges, leaderboards,
    statistics, settings + keybinds, pause, tutorial text, results, toasts. Every clickable thing carries data-a="action"
    (and data-v) and runs through one delegated listener, so the screens are plain HTML strings rendered on navigation only. */
-const UI = { cur: '', arg: null, scene: null, cam: null, el: null, back: 'home', sp: null, hgTab: 'jet', chTab: 'daily', stTab: 'gfx', lbTab: 'best', rebind: null, netErr: '', netWait: 0, lastCfg: null, paused: false, loading: false, mpMode: 'ffa', host: null, chat: [], fpsT: 0 };
+const UI = { cur: '', arg: null, scene: null, cam: null, el: null, back: 'home', sp: null, hgTab: 'jet', hgCat: 'all', hgFlag: '', chTab: 'daily', stTab: 'gfx', lbTab: 'best', rebind: null, netErr: '', netWait: 0, lastCfg: null, paused: false, loading: false, mpMode: 'combat', host: null, chat: [], fpsT: 0 };
 const QUICK_CHAT = ['Hello!', 'Good luck, have fun!', 'Ready when you are', 'Nice shot!', 'Follow me', 'Need help!', 'Good game!', 'One more?'];
-const UI_RAR = ['#9aa7b8', '#9aa7b8', '#45e08a', '#3d8bff', '#b06bff', '#ffb238'];
-const UI_TABS = [['jet', 'Jets'], ['paint', 'Paint'], ['engine', 'Engine'], ['trail', 'Contrail'], ['cockpit', 'Cockpit'], ['fx', 'Effects'], ['banner', 'Banner'], ['title', 'Title']];
-const UI_STATN = { spd: 'Top speed', acc: 'Thrust', turn: 'Turn rate', roll: 'Roll rate', hp: 'Hull', sh: 'Shield', bst: 'Boost tank', gun: 'Blaster', dart: 'Darts' };
-const UI_KEYN = { pitchUp: 'Nose up (pull)', pitchDown: 'Nose down (push)', rollLeft: 'Roll left', rollRight: 'Roll right', yawLeft: 'Yaw left', yawRight: 'Yaw right', throttleUp: 'Throttle up', throttleDown: 'Throttle down', fire: 'Fire blasters', missile: 'Fire guided dart', boost: 'Boost', camera: 'Change camera', target: 'Switch target', lookBack: 'Look back', pause: 'Pause', scores: 'Scoreboard (hold)' };
+const UI_RAR = ['#8d96a0', '#8d96a0', '#7fbf8e', '#7fa8d6', '#b39ad6', '#e0a948'];
+const UI_TABS = [['jet', 'Aircraft'], ['paint', 'Paint'], ['engine', 'Engine'], ['trail', 'Contrail'], ['cockpit', 'Cockpit'], ['fx', 'Effects'], ['banner', 'Banner'], ['title', 'Title']];
+const UI_STATN = { spd: 'Speed', acc: 'Acceleration', turn: 'Turn', roll: 'Roll', hp: 'Toughness', bst: 'Boost', gun: 'Cannon', dart: 'Missiles' };
+const UI_KEYN = { pitchUp: 'Nose up (pull)', pitchDown: 'Nose down (push)', rollLeft: 'Roll left', rollRight: 'Roll right', yawLeft: 'Yaw left', yawRight: 'Yaw right', throttleUp: 'Throttle up', throttleDown: 'Throttle down', fire: 'Fire cannon', missile: 'Fire missile', boost: 'Boost / afterburner', brake: 'Wheel brakes', gear: 'Landing gear up/down', hover: 'Hover mode (VTOL)', camera: 'Change camera', target: 'Switch target', lookBack: 'Look back', pause: 'Pause', scores: 'Scoreboard (hold)' };
 const uiSnd = n => { if (typeof SFX === 'function') try { SFX(n); } catch (e) { /* audio not ready */ } };
 const uiMus = n => { if (typeof music === 'function') try { music(n); } catch (e) { /* audio not ready */ } };
 const uiPlay = () => typeof PLAY !== 'undefined' ? PLAY : null;
@@ -50,6 +50,12 @@ const UI_IC = {
   crown: '<path d="M3.5 18.5h17M4 16l-1-9 5 4 4-6.5 4 6.5 5-4-1 9z"/>',
   chat: '<path d="M4 5h16v11H9.5L5 20v-4H4z"/>', eye: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
   trash: '<path d="M4 6.5h16M9 6.5V4h6v2.5M6 6.5l1 14h10l1-14"/>',
+  drones: '<circle cx="12" cy="12" r="2.2"/><path d="M12 9.8V6M12 14.2V18M9.8 12H6M14.2 12H18"/><circle cx="5" cy="5" r="2.4"/><circle cx="19" cy="5" r="2.4"/><circle cx="5" cy="19" r="2.4"/><circle cx="19" cy="19" r="2.4"/>',
+  stunt: '<path d="M4 18c0-6 3-11 8-11s6 4 3 6-6 0-5-3 4-5 7-4M17 6l3 1-1 3"/>',
+  rescue: '<path d="M12 3v4M8 7h8l2 4H6zM6 11v4h12v-4M9 15v5M15 15v5M3 20.5h18"/><circle cx="12" cy="13" r="1" fill="currentColor"/>',
+  landing: '<path d="M2.5 20.5h19M4 16.5l14-4M14 9.5l4 3-6 1.5M8 14l-2-5 2-.5 3 4.5"/>',
+  combat: '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/>',
+  plane: '<path d="M12 2.5l1.6 6.2 7.4 4.6v1.9l-7.2-1.6-.6 4.6 2.8 2v1.3L12 20.6l-4 .9v-1.3l2.8-2-.6-4.6-7.2 1.6v-1.9l7.4-4.6z"/>',
 };
 const uiIc = (n, c) => `<svg class="ic${c ? ' ' + c : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${UI_IC[n] || ''}</svg>`;
 
@@ -81,7 +87,7 @@ function uiPilotCard(compact) {
 const UI_JSVG = {};
 function uiJetSvg(j) {
   if (UI_JSVG[j.id]) return UI_JSVG[j.id];
-  const L = j.look, c0 = L.col[0], c1 = L.col[1];
+  const L = j.look || {}, cc = L.col || ['#9aa3ab', '#5c646c'], c0 = cc[0], c1 = cc[1] || cc[0];
   const W = { straight: 'M50 40 L8 50 L8 56 L50 54 L92 56 L92 50 Z', swept: 'M50 34 L10 60 L12 64 L50 52 L88 64 L90 60 Z', delta: 'M50 22 L12 70 L50 62 L88 70 Z', cranked: 'M50 30 L22 52 L8 64 L50 58 L92 64 L78 52 Z',
     stealth: 'M50 14 L6 66 L30 74 L50 66 L70 74 L94 66 Z', forward: 'M50 56 L12 34 L10 40 L50 64 L90 40 L88 34 Z', flyingwing: 'M50 26 L2 62 L14 68 L32 60 L50 70 L68 60 L86 68 L98 62 Z', gull: 'M50 40 L28 46 L8 40 L8 48 L50 56 L92 48 L92 40 L72 46 Z',
     swing: 'M50 34 L14 54 L14 60 L50 54 L86 60 L86 54 Z', ring: 'M50 30 m-26 22 a26 12 0 1 0 52 0 a26 12 0 1 0 -52 0' };
@@ -99,101 +105,43 @@ function uiSwatch(k, it) {
   return `<i class="sw tt">${uiIc('user')}</i>`;
 }
 
-/* ---------- map art: a painted preview for each map, cached ---------- */
+/* ---------- map art: a painted preview for each map, drawn from what its description mentions, cached ---------- */
 const UI_ART = {};
 function uiMapArt(id) {
   if (UI_ART[id]) return UI_ART[id];
+  const m = MAPBY[id] || MAPS[0], txt = ((m.name || '') + ' ' + (m.desc || '') + ' ' + (m.weather || []).join(' ')).toLowerCase(), has = re => re.test(txt);
   const W = 480, H = 270, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), r = rng(hash32('art' + id));
   const grad = (y0, y1, stops) => { const g = x.createLinearGradient(0, y0, 0, y1); stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s)); return g; };
-  const glow = (px, py, rad, col) => { const g = x.createRadialGradient(px, py, 0, px, py, rad); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(px - rad, py - rad, rad * 2, rad * 2); };
-  const ridge = (base, amp, col, rough, snow) => { x.beginPath(); x.moveTo(0, H); let y = base; const pts = []; for (let px = 0; px <= W; px += 12) { y = base - amp * (.5 + .5 * Math.sin(px * .012 + r() * 6)) * r.r(.6, 1) - rough * r(); pts.push([px, y]); x.lineTo(px, y); } x.lineTo(W, H); x.closePath(); x.fillStyle = col; x.fill(); if (snow) { x.fillStyle = snow; pts.forEach(([px, py], i) => { if (i && py < base - amp * .55) { x.beginPath(); x.moveTo(px - 10, py + 9); x.lineTo(px, py); x.lineTo(px + 10, py + 9); x.closePath(); x.fill(); } }); } };
-  const hz = H * .62;
-  /* WWII-era painted previews: muted skies, silhouettes, smoke and flak; no markings of any kind */
   const poly = (pts, col) => { x.fillStyle = col; x.beginPath(); pts.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); x.closePath(); x.fill(); };
-  const sky = st => { x.fillStyle = grad(0, hz + 10, st); x.fillRect(0, 0, W, H); };
-  const sea = st => { x.fillStyle = grad(hz, H, st); x.fillRect(0, hz, W, H - hz); x.strokeStyle = 'rgba(220,230,225,.18)'; x.lineWidth = 1; for (let i = 0; i < 50; i++) { const py = hz + 3 + Math.pow(r(), 1.6) * (H - hz), px = r() * W, w = 5 + (py - hz) * .3; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + w / 2, py - 1.5, px + w, py); x.stroke(); } };
-  const clouds = (n, rgb, ymax) => { for (let i = 0; i < n; i++) { x.fillStyle = rgb + (.18 + r() * .25) + ')'; x.beginPath(); x.ellipse(r() * W, r() * ymax, 40 + r() * 90, 8 + r() * 16, 0, 0, TAU); x.fill(); } };
-  const flak = (n, ymax) => { for (let i = 0; i < n; i++) { const px = W * .35 + r() * W * .6, py = 18 + r() * ymax * .7, s = r.r(2, 5); x.fillStyle = `rgba(40,38,36,${r.r(.35, .7)})`; x.beginPath(); x.arc(px, py, s, 0, TAU); x.arc(px + s * .8, py - s * .3, s * .7, 0, TAU); x.fill(); } };
-  const smoke = (px, py, n, s, col) => { for (let i = 0; i < n; i++) { x.globalAlpha = .6 - i / n * .45; x.fillStyle = col; x.beginPath(); x.ellipse(px + i * s * .45 + r.r(-2, 2), py - i * s * .8, s * (.45 + i * .1), s * (.38 + i * .08), 0, 0, TAU); x.fill(); } x.globalAlpha = 1; };
-  const balloon = (px, py, s, col) => { x.strokeStyle = 'rgba(40,40,40,.45)'; x.lineWidth = .8; x.beginPath(); x.moveTo(px, py + s * .4); x.lineTo(px + r.r(-8, 8), H); x.stroke(); x.fillStyle = col; x.beginPath(); x.ellipse(px, py, s, s * .42, 0, 0, TAU); x.fill(); poly([[px - s * .7, py], [px - s * 1.35, py - s * .45], [px - s * 1.2, py]], col); poly([[px - s * .7, py], [px - s * 1.35, py + s * .45], [px - s * 1.2, py]], col); };
-  const pine = (px, py, s, col) => poly([[px, py - s * 2.6], [px + s * .55, py - s * 1.2], [px + s * .35, py - s * 1.2], [px + s * .8, py], [px - s * .8, py], [px - s * .35, py - s * 1.2], [px - s * .55, py - s * 1.2]], col);
-  const palm = (px, py, s, col) => { x.strokeStyle = col; x.lineWidth = s * .2; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + s * .3, py - s, px + s * .5, py - s * 2); x.stroke(); x.lineWidth = s * .14; for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; x.beginPath(); x.moveTo(px + s * .5, py - s * 2); x.quadraticCurveTo(px + s * .5 + Math.cos(a) * s * .6, py - s * 2.35, px + s * .5 + Math.cos(a) * s * 1.15, py - s * 1.7 + Math.abs(Math.sin(a)) * s * .4); x.stroke(); } };
-  const ship = (px, py, L, k, col) => { const h = L * .045; poly([[px - L / 2, py - h], [px + L / 2 + L * .05, py - h * 1.5], [px + L / 2 - L * .02, py + h * .6], [px - L / 2 + L * .03, py + h * .6]], col); x.fillStyle = col;
-    if (k === 'cv') { x.fillRect(px - L * .52, py - h * 2.2, L * 1.04, h * .8); x.fillRect(px + L * .18, py - h * 5.2, L * .09, h * 3); x.fillRect(px + L * .21, py - h * 7.5, L * .02, h * 2.4); }
-    else { x.fillRect(px - L * .12, py - h * 3.6, L * .26, h * 2.4); x.fillRect(px - L * .04, py - h * 6, L * .1, h * 2.6); x.fillRect(px + L * .01, py - h * 9, L * .015, h * 3.2); x.fillRect(px - L * .16, py - h * 5.2, L * .05, h * 2); if (k === 'bb') [-.34, -.24, .24, .34].forEach(o => { x.fillRect(px + L * o - L * .035, py - h * 2.4, L * .07, h * 1.2); x.fillRect(px + L * o + (o > 0 ? 0 : -L * .07), py - h * 2.1, L * .07, h * .3); }); } };
-  const house = (px, py, w, h, wc, rc) => { x.fillStyle = wc; x.fillRect(px, py - h, w, h); poly([[px - 2, py - h], [px + w / 2, py - h - w * .55], [px + w + 2, py - h]], rc); };
-  const grain = () => { for (let i = 0; i < 700; i++) { x.fillStyle = r() < .5 ? 'rgba(0,0,0,.07)' : 'rgba(255,238,205,.06)'; x.fillRect(r() * W, r() * H, 1.5, 1.5); } };
-  if (id === 'pacific') {
-    sky(['#4b5d73', '#8a9bab', '#dccfb2']); glow(W * .2, hz - 18, 110, 'rgba(255,226,170,.55)'); clouds(14, 'rgba(70,82,98,', hz * .6);
-    flak(18, hz * .7);
-    sea(['#46646e', '#1c3440']);
-    poly([[0, hz + 6], [60, hz - 6], [150, hz - 3], [190, hz + 6]], '#3a4733'); [[30, 1], [70, 1.2], [104, .9], [140, 1.1]].forEach(([px, k]) => palm(px, hz - 3, 9 * k, '#26301f'));
-    ship(330, hz + 3, 90, 'bb', '#56616b'); ship(420, hz + 1, 46, 'dd', '#66717a'); ship(210, hz + 2, 40, 'dd', '#66717a');
-    x.fillStyle = 'rgba(235,240,240,.5)'; x.beginPath(); x.moveTo(330, hz + 46); x.lineTo(470, hz + 64); x.lineTo(470, hz + 74); x.closePath(); x.fill();
-    ship(250, hz + 44, 190, 'cv', '#2b323a');
-  } else if (id === 'frozen') {
-    sky(['#5d6a78', '#8f9aa5', '#c9ccc8']); glow(W * .78, hz - 50, 70, 'rgba(255,236,200,.35)'); clouds(16, 'rgba(90,100,112,', hz * .55);
-    ridge(hz - 30, 90, '#8794a0', 12, '#c8d0d8'); ridge(hz + 2, 60, '#a3adb6', 8, null);
-    for (let i = 0; i < 46; i++) pine(r() * W, hz + 4 + r() * 14, r.r(3, 6), '#2b3a33');
-    x.fillStyle = grad(hz + 14, H, ['#c4cbd2', '#9aa5af']); x.fillRect(0, hz + 14, W, H);
-    [[40, 14, 11], [58, 12, 9], [74, 16, 12], [96, 12, 10]].forEach(([px, w, h]) => house(px, hz + 20, w, h, '#8d8577', '#d6dbe0')); x.fillStyle = '#7f786c'; x.fillRect(116, hz - 6, 8, 26); poly([[115, hz - 6], [120, hz - 30], [125, hz - 6]], '#3f464c');
-    x.strokeStyle = '#3d3229'; x.lineWidth = 1.4; for (let px = 180; px < W; px += 9) { x.beginPath(); x.moveTo(px, hz + 2); x.lineTo(px + 4, H); x.moveTo(px + 4, hz + 2); x.lineTo(px, H); x.stroke(); } x.fillStyle = '#3d3229'; x.fillRect(170, hz - 2, W - 170, 5);
-    x.fillStyle = '#1f2326'; x.fillRect(250, hz - 15, 44, 13); x.fillRect(282, hz - 22, 12, 9); x.fillRect(254, hz - 23, 6, 9); [258, 270, 284].forEach(px => { x.beginPath(); x.arc(px, hz - 2, 4, 0, TAU); x.fill(); }); for (let k = 0; k < 4; k++) { x.fillRect(300 + k * 40, hz - 16, 36, 14); }
-    smoke(257, hz - 28, 9, 7, '#d6d8d8');
-    x.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 90; i++) { x.beginPath(); x.arc(r() * W, r() * H, r.r(.5, 1.6), 0, TAU); x.fill(); }
-  } else if (id === 'desert') {
-    sky(['#9a8a72', '#cdb48a', '#ead7b0']); glow(W * .66, hz - 40, 110, 'rgba(255,238,200,.7)');
-    x.fillStyle = '#9a6a48'; [[30, 60, 100], [330, 44, 80], [410, 70, 60]].forEach(([px, h, w]) => { x.beginPath(); x.moveTo(px - 10, hz + 6); x.lineTo(px, hz - h); x.lineTo(px + w, hz - h); x.lineTo(px + w + 14, hz + 6); x.fill(); });
-    for (let k = 0; k < 3; k++) { x.fillStyle = ['#c9a06a', '#b98f5c', '#a87f50'][k]; x.beginPath(); x.moveTo(0, H); const b = hz + 10 + k * 28; for (let px = 0; px <= W; px += 10) x.lineTo(px, b - 12 * Math.sin(px * .015 + k * 1.7) - 5 * Math.sin(px * .04 + k)); x.lineTo(W, H); x.fill(); }
-    const fy = hz + 14; x.fillStyle = '#c7ae86'; x.fillRect(150, fy - 22, 150, 22); x.fillStyle = '#b39a74'; [150, 220, 288].forEach(px => { x.fillRect(px - 4, fy - 34, 16, 34); for (let m = 0; m < 3; m++) x.fillRect(px - 4 + m * 6, fy - 38, 4, 4); }); for (let px = 166; px < 290; px += 9) x.fillRect(px, fy - 26, 5, 4);
-    x.fillStyle = '#3c2f24'; x.fillRect(214, fy - 14, 12, 14);
-    [[110, 1], [124, .8], [320, 1.1]].forEach(([px, k]) => palm(px, fy + 4, 10 * k, '#4d4a2c'));
-    x.fillStyle = '#2d2620'; x.fillRect(380, hz + 40, 34, 9); x.fillRect(388, hz + 34, 16, 7); x.fillRect(400, hz + 36, 20, 2); smoke(398, hz + 30, 10, 8, '#3a332d');
-    x.fillStyle = 'rgba(240,215,170,.22)'; x.fillRect(0, hz - 30, W, 40);
-  } else if (id === 'metro') {
-    sky(['#14161e', '#3a3236', '#8a5638', '#c07a44']);
-    x.fillStyle = 'rgba(230,226,200,.12)'; [[90, -.35], [250, .2], [400, .45]].forEach(([px, a]) => { x.save(); x.translate(px, H - 40); x.rotate(a); x.beginPath(); x.moveTo(-3, 0); x.lineTo(3, 0); x.lineTo(26, -H * 1.1); x.lineTo(-26, -H * 1.1); x.closePath(); x.fill(); x.restore(); });
-    flak(22, hz * .8); [[70, 50, 7], [180, 34, 6], [330, 46, 8], [430, 30, 5]].forEach(([px, py, s]) => balloon(px, py, s, '#6b6e68'));
-    [[60, H - 70], [300, H - 60], [400, H - 80]].forEach(([px, py]) => { glow(px, py + 20, 50, 'rgba(255,120,40,.45)'); smoke(px, py, 12, 12, '#2a2422'); });
-    const bl = '#17140f'; x.fillStyle = bl; for (let px = 0; px < W; px += r.r(16, 28)) { const w = r.r(14, 26), h = r.r(26, 48); house(px, H - 30, w, h, bl, bl); }
-    x.fillStyle = bl; [[200, 0], [226, 0]].forEach(([px]) => { x.fillRect(px, H - 120, 16, 92); poly([[px - 1, H - 120], [px + 8, H - 170], [px + 17, H - 120]], bl); }); x.fillRect(196, H - 74, 50, 46);
-    [[330, 110], [350, 96], [452, 120]].forEach(([px, h]) => { x.fillRect(px, H - 30 - h, 7, h); smoke(px + 3, H - 36 - h, 8, 6, '#3a3330'); });
-    x.fillRect(0, H - 34, W, 34); x.fillStyle = 'rgba(255,190,110,.75)'; for (let i = 0; i < 26; i++) x.fillRect(r() * W, H - 30 - r() * 34, 2, 2.5);
-  } else if (id === 'volcano') {
-    sky(['#3c3a3a', '#7a6a58', '#c8a47a']);
-    for (let i = 0; i < 24; i++) { x.fillStyle = `rgba(${48 + r() * 20},${42 + r() * 16},${40 + r() * 14},${.45 + r() * .3})`; x.beginPath(); x.ellipse(W * .42 + r.r(-30, 110) * (i / 24), 64 - i * 2.4 + r.r(-8, 8), 18 + i * 3, 10 + i * 1.4, 0, 0, TAU); x.fill(); }
-    glow(W * .42, 92, 50, 'rgba(255,120,40,.6)');
-    sea(['#3f5a5c', '#1c2f33']);
-    poly([[20, hz + 10], [W * .37, 92], [W * .47, 92], [W - 30, hz + 10]], '#2f3a2a'); poly([[W * .37, 92], [W * .47, 92], [W * .5, 112], [W * .34, 112]], '#2a2524');
-    x.strokeStyle = '#ff7a1a'; x.lineWidth = 2.4; x.shadowColor = '#ff5a00'; x.shadowBlur = 12; x.beginPath(); let lx = W * .43, ly = 96; x.moveTo(lx, ly); while (ly < hz) { lx += r.r(-10, 12); ly += r.r(8, 14); x.lineTo(lx, ly); } x.stroke(); x.shadowBlur = 0;
-    for (let i = 0; i < 40; i++) { const px = 30 + r() * (W - 60), py = hz + 4 - Math.max(0, 1 - Math.abs(px - W * .42) / 240) * 50 + r() * 8; x.fillStyle = r() < .5 ? '#1f2a1a' : '#26331f'; x.beginPath(); x.arc(px, py, r.r(4, 8), 0, TAU); x.fill(); }
-    poly([[0, H], [0, hz + 22], [W, hz + 30], [W, H]], '#b3a07c'); [[30, 1.2], [60, 1], [410, 1.3], [446, 1]].forEach(([px, k]) => palm(px, hz + 26, 11 * k, '#2a3020'));
-    x.fillStyle = '#4a4c48'; x.fillRect(150, hz + 30, 30, 10); x.fillStyle = '#1e1f1d'; x.fillRect(155, hz + 34, 10, 2);
-    poly([[250, hz + 40], [300, hz + 38], [304, hz + 30], [246, hz + 32]], '#3a4038');
-  } else {
-    sky(['#6c7a86', '#a9b3b6', '#dcd9cc']); glow(W * .3, hz - 60, 90, 'rgba(255,245,220,.45)'); clouds(12, 'rgba(120,128,136,', hz * .5);
-    [[60, 40, 7], [150, 62, 6], [250, 34, 8], [360, 56, 6], [450, 44, 5]].forEach(([px, py, s]) => balloon(px, py, s, '#8a8e86'));
-    sea(['#55716e', '#25403f']);
-    const cy = hz - 34; poly([[0, cy + 6], [90, cy], [200, cy + 4], [300, cy - 2], [W, cy + 3], [W, hz + 8], [0, hz + 8]], '#e4e0d2');
-    x.fillStyle = 'rgba(160,156,140,.5)'; for (let i = 0; i < 30; i++) { const px = r() * W; x.fillRect(px, cy + 8, 1.5, hz - cy - 4); }
-    poly([[0, cy + 6], [90, cy], [200, cy + 4], [300, cy - 2], [W, cy + 3], [W, cy + 9], [0, cy + 12]], '#6f8a4f');
-    x.fillStyle = '#3a3f3a'; [[330, 50], [356, 56], [382, 48]].forEach(([px, h]) => { x.strokeStyle = '#3a3f3a'; x.lineWidth = 1; x.beginPath(); x.moveTo(px - 5, cy); x.lineTo(px, cy - h); x.lineTo(px + 5, cy); for (let k = 1; k < 6; k++) { x.moveTo(px - 5 + k * .8, cy - h * k / 6); x.lineTo(px + 5 - k * .8, cy - h * k / 6); } x.stroke(); });
-    x.fillStyle = '#efece4'; x.fillRect(120, cy - 30, 7, 30); x.fillStyle = '#7a2a22'; x.fillRect(119, cy - 18, 9, 5); x.fillStyle = '#2c2c2c'; x.fillRect(118, cy - 35, 11, 5); glow(123, cy - 33, 18, 'rgba(255,240,180,.6)');
-    [[40, 12, 9], [56, 10, 8], [70, 14, 10], [210, 12, 8], [226, 10, 9]].forEach(([px, w, h]) => house(px, cy + 4, w, h, '#b9ab92', '#6a4a3c'));
-    ship(300, hz + 26, 70, 'dd', '#4c5458'); ship(170, hz + 12, 40, 'dd', '#5c6466');
-  }
-  grain();
-  // a jet and its contrail crossing every preview
-  x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 2; x.beginPath(); x.moveTo(-10, H * .42); x.quadraticCurveTo(W * .3, H * .2, W * .62, H * .26); x.stroke();
-  x.save(); x.translate(W * .64, H * .255); x.rotate(-.12); x.fillStyle = '#1c2533'; x.beginPath(); x.moveTo(14, 0); x.lineTo(-10, -2); x.lineTo(-14, -9); x.lineTo(-16, -9); x.lineTo(-14, 0); x.lineTo(-16, 3); x.lineTo(-10, 3); x.closePath(); x.fill(); x.restore();
-  const v = x.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, W * .7); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.45)'); x.fillStyle = v; x.fillRect(0, 0, W, H);
+  const snow = has(/snow|alpine|glacier|arctic|frozen|winter|ice/), desert = has(/desert|dune|canyon|mesa|sand/), city = has(/city|metro|tower|downtown|skyline|harbour|bridge/), sea = has(/ocean|island|sea|coast|bay|harbour|atoll|reef|lagoon/), mtn = has(/mountain|peak|range|ridge|valley|alpine|volcan/) || snow, storm = has(/storm/);
+  const hz = H * .6;
+  x.fillStyle = grad(0, hz, storm ? ['#4c5560', '#7d8791', '#b4bcc2'] : desert ? ['#5f8db8', '#a9c3d6', '#e9dcc2'] : ['#4f7fae', '#93b7d4', '#dfe7ec']); x.fillRect(0, 0, W, hz + 2);
+  const sun = x.createRadialGradient(W * .74, hz * .45, 0, W * .74, hz * .45, 90); sun.addColorStop(0, 'rgba(255,248,226,.9)'); sun.addColorStop(1, 'rgba(255,248,226,0)'); x.fillStyle = sun; x.fillRect(0, 0, W, hz);
+  for (let i = 0; i < 9; i++) { x.fillStyle = `rgba(255,255,255,${.25 + r() * .35})`; x.beginPath(); x.ellipse(r() * W, 20 + r() * hz * .45, 40 + r() * 70, 6 + r() * 10, 0, 0, TAU); x.fill(); }
+  if (storm) { x.fillStyle = 'rgba(70,78,88,.75)'; x.beginPath(); x.ellipse(W * .3, 50, 170, 46, 0, 0, TAU); x.fill(); x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 2; x.beginPath(); x.moveTo(W * .28, 80); x.lineTo(W * .26, 110); x.lineTo(W * .3, 112); x.lineTo(W * .27, 150); x.stroke(); }
+  const ridge = (base, amp, col, cap) => { const pts = [[0, H]]; for (let px = 0; px <= W; px += 16) pts.push([px, base - amp * (.4 + .6 * Math.abs(Math.sin(px * .011 + r() * .4))) - r() * amp * .25]); pts.push([W, H]); poly(pts, col); if (cap) { x.fillStyle = cap; for (let i = 1; i < pts.length - 1; i++) { const [px, py] = pts[i]; if (py < base - amp * .65) poly([[px - 9, py + 8], [px, py], [px + 9, py + 8]], cap); } } };
+  if (mtn || desert) ridge(hz, desert ? 50 : 95, desert ? '#b98d63' : '#7d8a99', snow ? '#f1f4f7' : null);
+  if (desert) { x.fillStyle = '#a5714b'; [[40, 46, 90], [300, 36, 70], [400, 58, 60]].forEach(([px, h, w]) => poly([[px - 8, hz + 4], [px, hz - h], [px + w, hz - h], [px + w + 10, hz + 4]], '#a5714b')); }
+  x.fillStyle = grad(hz, H, sea ? ['#4f86a8', '#23506e'] : desert ? ['#d9b98a', '#b8925f'] : snow ? ['#e9eef2', '#b9c6d0'] : ['#7f9c6a', '#4f6b44']); x.fillRect(0, hz, W, H - hz);
+  if (sea) { poly([[W * .05, hz + 8], [W * .18, hz - 8], [W * .36, hz - 4], [W * .45, hz + 8]], '#5f7f52'); x.strokeStyle = 'rgba(255,255,255,.25)'; for (let i = 0; i < 30; i++) { const py = hz + 6 + r() * (H - hz), px = r() * W; x.beginPath(); x.moveTo(px, py); x.lineTo(px + 8 + (py - hz) * .2, py); x.stroke(); } }
+  if (city) { for (let px = W * .52; px < W * .98; px += r.r(10, 18)) { const h = r.r(18, 70), w = r.r(8, 15); x.fillStyle = r() < .5 ? '#5b6b7a' : '#738595'; x.fillRect(px, hz - h + 4, w, h); x.fillStyle = 'rgba(220,235,245,.35)'; for (let k = 6; k < h - 4; k += 6) x.fillRect(px + 2, hz - h + 4 + k, w - 4, 1.5); } }
+  // the runway: a perspective strip with edge and centre lines
+  const rx0 = W * .3, rx1 = W * .44, top = hz + 14;
+  poly([[rx0 - 70, H], [rx1 + 110, H], [rx1 + 6, top], [rx0 + 40, top]], '#4a4e53');
+  x.strokeStyle = 'rgba(240,240,236,.85)'; x.lineWidth = 1.5; x.setLineDash([10, 9]); x.beginPath(); x.moveTo((rx0 + rx1) / 2 + 20, H); x.lineTo((rx0 + rx1) / 2 + 23, top); x.stroke(); x.setLineDash([]);
+  for (let i = 0; i < 6; i++) { x.fillStyle = '#f2f2ee'; x.fillRect(rx0 - 40 + i * 14, H - 16, 8, 14); }
+  x.fillStyle = '#d7dbde'; x.fillRect(W * .08, hz - 2, 44, 18); poly([[W * .08 - 4, hz - 2], [W * .08 + 22, hz - 14], [W * .08 + 48, hz - 2]], '#b8bec3'); x.fillStyle = '#9aa3ab'; x.fillRect(W * .2, hz - 26, 6, 40); x.fillRect(W * .2 - 6, hz - 32, 18, 8);
+  // a jet climbing out with a contrail
+  x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 3; x.beginPath(); x.moveTo(-10, H * .5); x.quadraticCurveTo(W * .3, H * .3, W * .6, H * .22); x.stroke();
+  x.save(); x.translate(W * .62, H * .215); x.rotate(-.18); x.fillStyle = '#39424d'; x.beginPath(); x.moveTo(16, 0); x.lineTo(-10, -2); x.lineTo(-14, -9); x.lineTo(-17, -9); x.lineTo(-15, 0); x.lineTo(-17, 3); x.lineTo(-10, 3); x.closePath(); x.fill(); x.restore();
+  x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(0, 0, W, H); const v = x.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, W * .7); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.35)'); x.fillStyle = v; x.fillRect(0, 0, W, H);
   return (UI_ART[id] = c.toDataURL('image/jpeg', .82));
 }
 
 /* ---------- boot, navigation, delegated events ---------- */
 async function initUI(onProg) {
   const root = $('ui');
-  root.innerHTML = `<div id="uiBg"><i class="bg-sky"></i><i class="bg-sun"></i><i class="bg-cl c1"></i><i class="bg-cl c2"></i><i class="bg-cl c3"></i><i class="bg-grid"></i><i class="bg-jet j1"></i><i class="bg-jet j2"></i></div>
+  root.innerHTML = `<div id="uiBg"><i class="bg-sky"></i><i class="bg-sun"></i><i class="bg-cl c1"></i><i class="bg-cl c2"></i><i class="bg-cl c3"></i><i class="bg-ground"></i><i class="bg-jet j1"></i><i class="bg-jet j2"></i></div>
     <div id="uiShade"></div><div id="scrHost"></div><div id="hud"></div><div id="ovl"></div><div id="modal"></div>
     <div id="kfeed"></div><div id="toasts"></div><div id="bigmsg"></div><div id="radiosub"></div><div id="fpsc"></div>`;
   rollChallenges(); mtAchCheck();
@@ -212,7 +160,7 @@ async function initUI(onProg) {
   // hooks for the automated tests
   window.SB_UI = { go, toast, bigMsg, killFeed, radioSub, showResults, tutShow, tutHide, uiPause, uiNetUpdate, uiChat, metaMatchEnd, stat, statMax, rec, rollChallenges, mtLbGet, hudShow, get cur() { return UI.cur; }, get touch() { return typeof hdT === 'function' ? hdT() : null; }, ACH: ACH_LIST.length, HG };
   go('home');
-  if (!S.tut.done && !S.seen.tutAsk) { S.seen.tutAsk = 1; saveSoon(); setTimeout(() => UI.cur === 'home' && !uiPlay() && uiConfirm('Welcome, pilot', 'New to SKYBREAK? The flight lesson takes two minutes and pays 500 credits.', 'Start the lesson', () => uiTutorial(), 'Maybe later'), 900); }
+  if (!S.tut.done && !S.seen.tutAsk) { S.seen.tutAsk = 1; saveSoon(); setTimeout(() => UI.cur === 'home' && !uiPlay() && !UI.loading && uiConfirm('Welcome, pilot', 'New to SKYBREAK? The flight lesson shows you how to take off, turn and land in about three minutes, and pays 500 credits.', 'Start the lesson', () => uiTutorial(), 'Maybe later'), 900); }
 }
 const UI_S = {};
 function go(name, arg) {
@@ -308,23 +256,22 @@ UI_ACT['m-ok'] = () => { const f = uiModalFn; uiModalClose(); if (f) f(); };
 UI_ACT['m-no'] = () => uiModalClose();
 
 /* ---------- home ---------- */
-const UI_TILES = [['sp', 'jet', 'Single Player', 'Bots, every mode', 'Solo'], ['mp', 'globe', 'Multiplayer', 'Online rooms', 'Online'], ['hangar', 'hangar', 'Hangar', 'Jets & paint', 'Hangar'], ['maps', 'map', 'Maps', 'Six theatres', 'Maps'],
-  ['chal', 'star', 'Challenges', 'Daily · season', 'Challenges'], ['lb', 'podium', 'Leaderboards', 'Records', 'Ranks'], ['stats', 'bars', 'Statistics', 'Your career', 'Stats'], ['settings', 'gear', 'Settings', 'Graphics · keys', 'Settings']];
+const UI_TILES = [['sp', 'plane', 'Fly', 'All modes, offline', 'Fly'], ['mp', 'globe', 'Multiplayer', 'Online rooms', 'Online'], ['hangar', 'hangar', 'Hangar', 'Aircraft & liveries', 'Hangar'], ['maps', 'map', 'Maps', MAPS.length + ' regions', 'Maps'],
+  ['chal', 'star', 'Challenges', 'Daily · season', 'Goals'], ['lb', 'podium', 'Leaderboards', 'Records', 'Ranks'], ['stats', 'bars', 'Statistics', 'Your logbook', 'Stats'], ['settings', 'gear', 'Settings', 'Graphics · keys', 'Settings']];
 UI_S.home = {
   html() {
     rollChallenges();
-    const dl = S.daily.list.map(c => { const p = Math.min(c.n, S.daily.prog[c.id] || 0), d = !!S.daily.done[c.id]; return `<div class="dch${d ? ' done' : ''}"><div class="dch-n">${d ? uiIc('check') : ''}${esc(c.name)}</div>${uiBar(p / c.n, d ? '#45e08a' : '')}<div class="dch-p">${d ? 'Done' : fmt(p) + ' / ' + fmt(c.n)}</div></div>`; }).join('');
-    const diff = (DIFFS[(UI.sp || S.sp || {}).diff] || DIFFS.normal).name;
+    const dl = S.daily.list.map(c => { const p = Math.min(c.n, S.daily.prog[c.id] || 0), d = !!S.daily.done[c.id]; return `<div class="dch${d ? ' done' : ''}"><div class="dch-n">${d ? uiIc('check') : ''}${esc(c.name)}</div>${uiBar(p / c.n, d ? 'var(--good)' : '')}<div class="dch-p">${d ? 'Done' : fmt(p) + ' / ' + fmt(c.n)}</div></div>`; }).join('');
     return `<div class="home">
       <div class="hm-l">
-        <div class="logo">SKY<span>BREAK</span></div><div class="tagline">Arcade air combat · ${MODES.length} modes · ${MAPS.length} theatres</div>
-        <button class="playnow" data-a="playnow"><span class="pn-i">${uiIc('play')}</span><span class="pn-tx"><b>PLAY NOW</b><small>Instant match vs bots · ${diff}</small></span></button>
+        <div class="logo">SKY<span>BREAK</span></div><div class="tagline">Modern aviation · ${MODES.filter(m => m.offline).length} modes · ${JETS.length} aircraft</div>
+        <button class="playnow" data-a="playnow"><span class="pn-i">${uiIc('play')}</span><span class="pn-tx"><b>Quick flight</b><small>A random challenge in your ${esc((JETBY[S.eq.jet] || JETS[0]).name)}</small></span></button>
         <div class="tiles">${UI_TILES.map(([id, ic, n, s, sh]) => `<button class="tile" data-a="go" data-v="${id}" aria-label="${n}">${uiIc(ic)}<b><span class="lf">${n}</span><span class="ls">${sh}</span></b><small>${s}</small></button>`).join('')}</div>
       </div>
       <div class="hm-r scroll">
         ${uiPilotCard()}
         <button class="panel dpanel" data-a="go" data-v="chal"><div class="ph">${uiIc('star')}Daily challenges<span>${uiResetIn()}</span></div>${dl}</button>
-        ${S.tut.done ? '' : `<button class="panel tutp" data-a="tutorial">${uiIc('tutorial')}<div><b>Flight lesson</b><small>Learn to fly in two minutes · +500 credits</small></div></button>`}
+        ${S.tut.done ? '' : `<button class="panel tutp" data-a="tutorial">${uiIc('tutorial')}<div><b>Flight lesson</b><small>Take off, turn and land · +500 credits</small></div></button>`}
       </div></div>`;
   },
 };
@@ -336,22 +283,22 @@ UI_ACT.rename = (v, el) => {
   inp.addEventListener('blur', done); inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); e.stopPropagation(); });
 };
 UI_ACT.playnow = () => {
-  const modes = ['ffa', 'ffa', 'team', 'team', 'duel', 'race', 'zone', 'survival'], mode = pick(modes), m = pick(MAPS), sp = UI.sp || S.sp || {};
+  const armed = jetSpec(JETBY[S.eq.jet] || JETS[0]).armed, sp = UI.sp || S.sp || {};
+  const modes = ['race', 'stunt', 'landing', 'rescue', 'course', 'free'].concat(armed ? ['drones', 'drones'] : []), mode = pick(modes), m = pick(MAPS);
   const weather = R() < .6 ? m.weather[0] : pick(m.weather), time = R() < .7 ? pick(m.times.filter(t => t !== 'night')) || 'day' : pick(m.times);
-  const bots = { ffa: 5, team: 7, duel: 1, race: 5, zone: 7, survival: 0 }[mode];
-  uiStart({ mode, map: m.id, time, weather, diff: sp.diff || 'normal', bots, teamSize: Math.ceil((bots + 1) / 2), timeLimit: 300, scoreLimit: { ffa: 15, team: 25, duel: 5, zone: 200 }[mode] || 0, laps: 3, online: false });
+  const variant = mode === 'landing' ? pick(['calm', 'crosswind', 'calm']) : mode === 'drones' ? 'waves' : '';
+  uiStart({ mode, map: m.id, time, weather, diff: sp.diff || 'normal', bots: mode === 'race' ? 5 : 0, timeLimit: (MODE_DEF[mode] || {}).time || 0, scoreLimit: 0, laps: 3, variant, start: mode === 'free' ? 'runway' : '', online: false });
 };
 UI_ACT.tutorial = () => uiTutorial();
-function uiTutorial() { uiStart({ mode: 'tutorial', map: 'pacific', time: 'day', weather: 'clear' }); }
+function uiTutorial() { const m = MAPS[0]; uiStart({ mode: 'tutorial', map: m.id, time: m.times.includes('day') ? 'day' : m.times[0], weather: m.weather[0], start: 'runway' }); }
 // start a match through the gameplay's startMatch, with a loading veil
 async function uiStart(cfg) {
-  const tour = cfg.mode === 'tourney' && typeof startTourney === 'function';
-  if (typeof startMatch !== 'function' && !tour) { toast('Flight systems not installed', 'This build has no gameplay part yet, so matches cannot start.', '#ff4b5c'); return; }
+    if (typeof startMatch !== 'function') { toast('Flight systems not installed', 'This build has no gameplay part yet, so matches cannot start.', '#e0685a'); return; }
   if (typeof auInit === 'function') try { auInit(); } catch (e) { /* no audio */ }
-  UI.lastCfg = Object.assign({}, cfg);
+  UI.lastCfg = Object.assign({}, cfg); if ($('modal').classList.contains('on')) uiModalClose();
   ubHide(); go('none'); uiLoading(true, (MAPBY[cfg.map] || MAPS[0]).name, cfg.mode === 'tutorial' ? 'Flight lesson' : (MODEBY[cfg.mode] || {}).name, cfg.map);
-  try { await (tour ? startTourney(cfg) : startMatch(cfg)); }
-  catch (e) { console.error(e); uiLoading(false); toast('The match could not start', String(e && e.message || e), '#ff4b5c'); go('home'); }
+  try { await startMatch(cfg); }
+  catch (e) { console.error(e); uiLoading(false); toast('The match could not start', String(e && e.message || e), '#e0685a'); go('home'); }
 }
 // uiLoading(true, mapName, modeName) shows the veil, uiLoading(0..1) moves its bar, uiLoading(false) hides it
 function uiLoading(on, mapName, modeName, mapId) {
@@ -361,55 +308,69 @@ function uiLoading(on, mapName, modeName, mapId) {
   if (o.querySelector('.loadv:not(.out)')) { const h = o.querySelector('.loadv h2'); if (h && mapName) h.textContent = mapName; return; }
   const id = mapId || (MAPS.find(m => m.name === mapName) || MAPS[0]).id;
   const d = document.createElement('div'); d.className = 'loadv'; d.style.backgroundImage = `linear-gradient(180deg,rgba(6,11,22,.35),rgba(6,11,22,.92)),url(${uiMapArt(id)})`;
-  d.innerHTML = `<div class="lv-in"><small>${esc(modeName || '')}</small><h2>${esc(mapName || '')}</h2><div class="lv-bar"><i id="lvBar"></i></div><div class="lv-tip">${esc(pick(['Boost is fastest in a straight line: save it for closing in or escaping.', 'Darts need a lock. Keep the target in the reticle until it turns solid.', 'Shields recharge when you stop taking hits for a few seconds.', 'Blasters overheat. Short bursts keep them cool.', 'Pull up early: the ground always wins.', 'Hold the scoreboard key to see who is winning.']))}</div></div>`;
+  d.innerHTML = `<div class="lv-in"><small>${esc(modeName || '')}</small><h2>${esc(mapName || '')}</h2><div class="lv-bar"><i id="lvBar"></i></div><div class="lv-tip">${esc(pick(['Rotate at the speed the hint shows: pull back gently and the wings do the rest.', 'On approach: gear down, throttle back, follow the glide-path diamond.', 'A touchdown under 1.2 m/s sink rate counts as a smooth landing.', 'Hover aircraft can land right next to a rescue site.', 'Chain stunts within five seconds of each other to build the combo.', 'Missiles need a lock: keep the drone near the nose until the circle closes.', 'The cannon heats up. Short bursts keep it firing.', 'Brakes work only on the wheels. Hold them after touchdown.']))}</div></div>`;
   o.appendChild(d);
 }
 function uiLoadProg(k) { const b = $('lvBar'); if (b) b.style.width = Math.round(cl(k, 0, 1) * 100) + '%'; }
 
-/* ---------- single player setup ---------- */
-const UI_MOPT = { free: [], duel: ['diff', 'time', 'score'], team: ['diff', 'bots', 'time', 'score'], ffa: ['diff', 'bots', 'time', 'score'], survival: ['diff'], race: ['diff', 'bots', 'laps'], zone: ['diff', 'bots', 'time', 'score'], course: [], tourney: ['diff'] };
-const UI_SCORE = { duel: [3, 5, 10], team: [10, 20, 30, 50], ffa: [10, 15, 25], zone: [100, 200, 300] }, UI_SCN = { duel: 'takedowns', team: 'team takedowns', ffa: 'takedowns', zone: 'points' };
-const UI_BOTR = { team: [1, 11, 7], ffa: [1, 11, 5], race: [0, 7, 5], zone: [1, 11, 7] };
+/* ---------- single player setup: mode, variant, map, conditions, aircraft check ---------- */
+const UI_MOPT = { free: ['start', 'time', 'weather'], drones: ['variant', 'diff', 'time', 'weather', 'tlimit'], race: ['diff', 'bots', 'laps', 'time', 'weather'], course: ['time', 'weather'], stunt: ['time', 'weather', 'tlimit'], rescue: ['diff', 'start', 'time', 'weather'], landing: ['variant'] };
+const UI_BOTR = { race: [0, 7, 5] };
+const UI_START = [['runway', 'On the runway'], ['apron', 'At the hangar'], ['air', 'In the air']];
 function uiSp() {
-  if (!UI.sp) UI.sp = Object.assign({ mode: 'ffa', map: 'pacific', time: 'random', weather: 'random', diff: 'normal', bots: 5, timeLimit: 300, scoreLimit: 15, laps: 3 }, S.sp || {});
-  const s = UI.sp; if (!MODEBY[s.mode]) s.mode = 'ffa'; if (s.map !== 'random' && !MAPBY[s.map]) s.map = 'pacific'; return s;
+  if (!UI.sp) UI.sp = Object.assign({ mode: 'free', map: MAPS[0].id, time: 'random', weather: 'random', diff: 'normal', bots: 5, timeLimit: 180, laps: 3, variant: '', start: 'runway' }, S.sp || {});
+  const s = UI.sp; if (!MODEBY[s.mode] || !MODEBY[s.mode].offline) s.mode = 'free'; if (s.map !== 'random' && !MAPBY[s.map]) s.map = MAPS[0].id; return s;
 }
+const uiArmed = id => !!jetSpec(JETBY[id] || JETS[0]).armed;
 UI_S.sp = {
   html(arg) {
-    const s = uiSp(); if (arg && arg.map) s.map = arg.map; if (arg && arg.mode) s.mode = arg.mode;
-    const m = MAPBY[s.map], o = UI_MOPT[s.mode] || [];
+    const s = uiSp(); if (arg && arg.map) s.map = arg.map; if (arg && arg.mode && MODEBY[arg.mode]) s.mode = arg.mode;
+    const m = MAPBY[s.map], o = UI_MOPT[s.mode] || [], md = MODEBY[s.mode];
     const times = m ? m.times : ['dawn', 'day', 'dusk', 'night'], weathers = m ? m.weather : [];
     if (s.time !== 'random' && !times.includes(s.time)) s.time = 'random'; if (s.weather !== 'random' && !weathers.includes(s.weather)) s.weather = 'random';
+    if (md.variants && !md.variants.some(v => v[0] === s.variant)) s.variant = md.variants[0][0];
     const row = (lab, body) => `<div class="orow"><label>${lab}</label><div class="chips">${body}</div></div>`;
-    let opts = row('Time of day', uiChip('sp', 'time:random', 'Random', s.time === 'random') + times.map(t => uiChip('sp', 'time:' + t, TIMES[t], s.time === t)).join(''));
-    opts += row('Weather', uiChip('sp', 'weather:random', 'Random', s.weather === 'random') + (m ? weathers.map(w => uiChip('sp', 'weather:' + w, WEATHERS[w], s.weather === w)).join('') : '<span class="dim">Picked with the map</span>'));
+    let opts = '';
+    if (o.includes('variant') && md.variants) opts += row(s.mode === 'landing' ? 'Conditions' : 'Format', md.variants.map(([v, n]) => uiChip('sp', 'variant:' + v, n, s.variant === v)).join(''));
+    if (o.includes('start')) { if (!UI_START.some(x => x[0] === s.start)) s.start = 'runway'; opts += row('Start', UI_START.filter(x => s.mode !== 'rescue' || x[0] !== 'air').map(([v, n]) => uiChip('sp', 'start:' + v, n, s.start === v)).join('')); }
+    if (o.includes('time')) opts += row('Time of day', uiChip('sp', 'time:random', 'Random', s.time === 'random') + times.map(t => uiChip('sp', 'time:' + t, TIMES[t], s.time === t)).join(''));
+    if (o.includes('weather')) opts += row('Weather', uiChip('sp', 'weather:random', 'Random', s.weather === 'random') + (m ? weathers.map(w => uiChip('sp', 'weather:' + w, WEATHERS[w], s.weather === w)).join('') : '<span class="dim">Picked with the map</span>'));
     if (o.includes('diff')) opts += row('Difficulty', Object.keys(DIFFS).map(d => uiChip('sp', 'diff:' + d, DIFFS[d].name + (DIFFS[d].cred !== 1 ? ` <em>×${DIFFS[d].cred}</em>` : ''), s.diff === d)).join(''));
-    if (o.includes('bots')) { const [a, b, d] = UI_BOTR[s.mode]; if (s.bots < a || s.bots > b) s.bots = d; opts += row(s.mode === 'team' || s.mode === 'zone' ? 'Bots (both teams)' : 'Bots', `<div class="stepper"><button data-a="spbots" data-v="-1" aria-label="Fewer bots">−</button><b>${s.bots}</b><button data-a="spbots" data-v="1" aria-label="More bots">+</button></div>`); }
-    if (o.includes('time')) opts += row('Time limit', [180, 300, 480, 600, 0].map(t => uiChip('sp', 'timeLimit:' + t, t ? t / 60 + ' min' : 'None', s.timeLimit === t)).join(''));
-    if (o.includes('score')) { const L = UI_SCORE[s.mode]; if (!L.includes(s.scoreLimit)) s.scoreLimit = L[1]; opts += row('Score limit', L.map(n => uiChip('sp', 'scoreLimit:' + n, n + ' ' + UI_SCN[s.mode], s.scoreLimit === n)).join('')); }
+    if (o.includes('bots')) { const [a, b, d] = UI_BOTR[s.mode]; if (s.bots < a || s.bots > b) s.bots = d; opts += row('Rival pilots', `<div class="stepper"><button data-a="spbots" data-v="-1" aria-label="Fewer rivals">−</button><b>${s.bots}</b><button data-a="spbots" data-v="1" aria-label="More rivals">+</button></div>`); }
+    if (o.includes('tlimit') && !(s.mode === 'drones' && s.variant !== 'time')) { if (![120, 180, 300].includes(s.timeLimit)) s.timeLimit = 180; opts += row('Time limit', [120, 180, 300].map(t => uiChip('sp', 'timeLimit:' + t, t / 60 + ' min', s.timeLimit === t)).join('')); }
     if (o.includes('laps')) opts += row('Laps', [1, 2, 3, 4, 5].map(n => uiChip('sp', 'laps:' + n, n, s.laps === n)).join(''));
-    if (s.mode === 'tourney') opts += row('Bracket', '<span class="dim">Eight pilots, three rounds of one-on-one dogfights</span>');
-    const md = MODEBY[s.mode];
-    return uiHead('Single Player') + `<div class="sb sp">
-      <section><h3>Mode</h3><div class="modes">${MODES.map(x => `<button class="mcard${x.id === s.mode ? ' on' : ''}" data-a="sp" data-v="mode:${x.id}">${uiIc(x.id)}<b>${x.name}</b><small>${x.desc}</small></button>`).join('')}</div></section>
+    // the aircraft: armed modes need cannon + missiles
+    const jet = JETBY[S.eq.jet] || JETS[0], f = gmFlags(jet), bad = md.armed && !f.armed;
+    const armedOwned = S.owned.jet.filter(id => JETBY[id] && uiArmed(id));
+    const ac = `<div class="acrow${bad ? ' bad' : ''}"><i class="sw jt">${uiJetSvg(jet)}</i><div><b>${esc(jet.name)}</b><small>${esc(GM_CATS[f.cat] || '')} · ${uiFlagTxt(jet)}</small></div><button class="btn ghost sm" data-a="go" data-v="hangar">${uiIc('hangar')}Change</button></div>`
+      + (bad ? `<p class="warnline">${uiIc('close')}The ${esc(jet.name)} is unarmed, and the ${esc(md.name)} needs cannon and missiles. ${armedOwned.length ? 'Fly one of your armed aircraft:' : 'Buy an armed aircraft in the Hangar first.'}</p>${armedOwned.length ? `<div class="chips">${armedOwned.map(id => uiChip('spjet', id, esc(JETBY[id].name))).join('')}</div>` : ''}` : '')
+      + (s.mode === 'rescue' && !f.hover ? '<p class="dim small">Tip: a vertical takeoff aircraft can land right beside each site.</p>' : '')
+      + (s.mode === 'landing' && f.heavy ? '<p class="dim small">Airliners and freighters are steady on approach: small corrections, early flare.</p>' : '');
+    return uiHead('Fly') + `<div class="sb sp">
+      <section><h3>Mode</h3><div class="modes">${MODES.filter(x => x.offline).map(x => `<button class="mcard${x.id === s.mode ? ' on' : ''}" data-a="sp" data-v="mode:${x.id}">${uiIc(x.icon || x.id)}<b>${x.name}</b><small>${x.desc}</small></button>`).join('')}</div></section>
+      <section><h3>Aircraft</h3>${ac}</section>
       <section><h3>Map</h3><div class="mapsr">${MAPS.map(x => `<button class="mpick${x.id === s.map ? ' on' : ''}" data-a="sp" data-v="map:${x.id}"><img alt="" src="${uiMapArt(x.id)}"><b>${x.name}</b></button>`).join('')}<button class="mpick rnd${s.map === 'random' ? ' on' : ''}" data-a="sp" data-v="map:random"><span>${uiIc('random')}</span><b>Random</b></button></div></section>
-      <section class="opts"><h3>Settings</h3>${opts}</section>
-    </div><footer class="sf"><div class="sf-sum">${uiIc(s.mode)}<div><b>${md.name}</b><small>${m ? m.name : 'Random map'}${o.includes('diff') ? ' · ' + DIFFS[s.diff].name : ''}</small></div></div><button class="btn pri big" data-a="spstart">${uiIc('play')}Start</button></footer>`;
+      ${opts ? `<section class="opts"><h3>Settings</h3>${opts}</section>` : ''}
+    </div><footer class="sf"><div class="sf-sum">${uiIc(md.icon || md.id)}<div><b>${md.name}</b><small>${m ? m.name : 'Random map'}${o.includes('diff') ? ' · ' + DIFFS[s.diff].name : ''}</small></div></div><button class="btn pri big" data-a="spstart"${bad ? ' disabled' : ''}>${uiIc('play')}${bad ? 'Needs an armed aircraft' : 'Take off'}</button></footer>`;
   },
 };
-UI_ACT.sp = v => { const s = uiSp(), i = v.indexOf(':'), k = v.slice(0, i), raw = v.slice(i + 1); s[k] = /^-?\d+$/.test(raw) ? +raw : raw; if (k === 'mode' && UI_BOTR[raw]) s.bots = UI_BOTR[raw][2]; uiRefresh(); };
+UI_ACT.sp = v => { const s = uiSp(), i = v.indexOf(':'), k = v.slice(0, i), raw = v.slice(i + 1); s[k] = /^-?\d+$/.test(raw) ? +raw : raw; if (k === 'mode' && UI_BOTR[raw]) s.bots = UI_BOTR[raw][2]; if (k === 'mode') s.variant = ''; uiRefresh(); };
 UI_ACT.spbots = v => { const s = uiSp(), [a, b] = UI_BOTR[s.mode] || [0, 11]; s.bots = cl(s.bots + +v, a, b); uiRefresh(); };
+UI_ACT.spjet = v => { if (S.owned.jet.includes(v)) { S.eq.jet = v; saveSoon(); uiSnd('select'); uiRefresh(); } };
 UI_ACT.spstart = () => {
   const s = uiSp(); S.sp = Object.assign({}, s); saveSoon();
+  const md = MODEBY[s.mode]; if (md.armed && !uiArmed(S.eq.jet)) { toast('Unarmed aircraft', 'Pick an armed aircraft for the ' + md.name + '.', '#e0a948'); return; }
   const m = s.map === 'random' ? pick(MAPS) : MAPBY[s.map];
-  const time = s.time === 'random' || !m.times.includes(s.time) ? pick(m.times) : s.time, weather = s.weather === 'random' || !m.weather.includes(s.weather) ? pick(m.weather) : s.weather;
   const o = UI_MOPT[s.mode] || [];
-  let bots = o.includes('bots') ? s.bots : s.mode === 'duel' ? 1 : s.mode === 'tourney' ? 7 : 0;
-  uiStart({ mode: s.mode, map: m.id, time, weather, diff: s.diff, bots, teamSize: MODEBY[s.mode].team ? Math.ceil((bots + 1) / 2) : 1, timeLimit: o.includes('time') ? s.timeLimit : 0, scoreLimit: o.includes('score') ? s.scoreLimit : 0, laps: s.mode === 'race' ? s.laps : 0, online: false });
+  const time = !o.includes('time') || s.time === 'random' || !m.times.includes(s.time) ? 'random' : s.time, weather = !o.includes('weather') || s.weather === 'random' || !m.weather.includes(s.weather) ? 'random' : s.weather;
+  uiStart({ mode: s.mode, map: m.id, time, weather, diff: s.diff, bots: o.includes('bots') ? s.bots : 0, timeLimit: o.includes('tlimit') && !(s.mode === 'drones' && s.variant !== 'time') ? s.timeLimit : 0, scoreLimit: 0, laps: s.mode === 'race' ? s.laps : 0, variant: s.variant || '', start: o.includes('start') ? s.start : '', online: false });
 };
+// short flag text for an aircraft: hover, thrust vectoring, armed/unarmed, heavy
+function uiFlagTxt(j) { const f = gmFlags(j); return [f.hover ? 'Hover' : '', f.tv ? 'Thrust vectoring' : '', f.armed ? 'Armed' : 'Unarmed', f.heavy ? 'Heavy' : ''].filter(Boolean).join(' · '); }
 
 /* ---------- multiplayer: quick match, private rooms, join by code, lobby (driven by NET; gameplay calls uiNetUpdate()) ---------- */
-const UI_OMODES = () => MODES.filter(m => m.online && m.id !== 'free');
+const UI_OMODES = () => MODES.filter(m => m.online);
+const UI_SCORE = { combat: [10, 15, 25], team: [15, 25, 40] };
 const uiChats = () => typeof CHATS !== 'undefined' && Array.isArray(CHATS) && CHATS.length ? CHATS : QUICK_CHAT;
 const uiNetOk = () => typeof netHost === 'function' && typeof netJoin === 'function' && typeof netQuick === 'function';
 function uiNetStatus() {
@@ -421,10 +382,10 @@ function uiNetStatus() {
 }
 UI_S.mp = {
   html() {
-    if (!UI.host) UI.host = { mode: 'team', map: 'random', time: 'random', weather: 'random', bots: 4, timeLimit: 300, scoreLimit: 0, pub: false };
+    if (!UI.host) UI.host = { mode: 'combat', map: 'random', time: 'random', weather: 'random', bots: 4, timeLimit: 300, scoreLimit: 0, pub: false };
     const H = UI.host, om = UI_OMODES();
     return uiHead('Multiplayer') + `<div class="sb mp">
-      <div class="note">${uiIc('globe')}<div>Online play uses the <b>Pulseform room server</b> (box.pulseform.org). Rooms hold up to 8 pilots; empty seats can be filled with bots.
+      <div class="note">${uiIc('globe')}<div>Online play uses the <b>Pulseform room server</b> (box.pulseform.org). Rooms hold up to 8 pilots. In Air Combat Practice empty seats are filled with drones; in races, with AI rivals.
         <label class="nm">Your name <input data-in="name" maxlength="16" value="${esc(S.name)}" aria-label="Pilot name"></label></div></div>
       <div data-live="net">${uiNetStatus()}</div>
       <div class="mpcards">
@@ -455,7 +416,7 @@ async function uiNetCall(fn, ...args) {
 }
 function uiHostCfg(H) {
   const m = H.map === 'random' ? pick(MAPS) : MAPBY[H.map] || MAPS[0];
-  return { mode: H.mode, map: H.map === 'random' ? 'random' : m.id, time: 'random', weather: 'random', diff: 'normal', fill: 8, teamSize: 4, timeLimit: H.timeLimit, scoreLimit: (UI_SCORE[H.mode] || [0, 0])[1] || 0, laps: 3 };
+  return { mode: H.mode, map: H.map === 'random' ? 'random' : m.id, time: 'random', weather: 'random', diff: 'normal', fill: H.mode === 'free' ? 0 : 6, teamSize: 3, timeLimit: H.mode === 'race' || H.mode === 'free' ? 0 : H.timeLimit, scoreLimit: (UI_SCORE[H.mode] || [0, 0])[1] || 0, laps: 3 };
 }
 UI_ACT.quick = () => uiNetCall(typeof netQuick === 'function' ? netQuick : null, UI.mpMode);
 UI_ACT.host = () => uiNetCall(typeof netHost === 'function' ? netHost : null, uiHostCfg(UI.host));
@@ -485,19 +446,19 @@ UI_S.lobby = {
     const others = peers.filter(p => p.id !== N.id), allReady = others.every(p => p.ready);
     const om = UI_OMODES(), md = MODEBY[L.mode] || om[0], mp = MAPBY[L.map];
     const set = (lab, body) => `<div class="orow"><label>${lab}</label><div class="chips">${body}</div></div>`;
-    const fillOpt = md.id === 'ffa' || md.id === 'race' ? set('Pilots (bots fill empty seats)', [2, 4, 6, 8].map(n => uiChip('lset', 'fill:' + n, n, (L.fill || 0) === n)).join(''))
+    const fillOpt = md.id === 'combat' || md.id === 'race' ? set(md.id === 'race' ? 'Racers (AI rivals fill empty seats)' : 'Seats (drones fill empty seats)', [2, 4, 6, 8].map(n => uiChip('lset', 'fill:' + n, n, (L.fill || 0) === n)).join(''))
       : md.team ? set('Team size', [1, 2, 3, 4].map(n => uiChip('lset', 'teamSize:' + n, n + ' v ' + n, (L.teamSize || 0) === n)).join('')) : '';
     const hostUI = host && !N.pub ? set('Mode', om.map(m => uiChip('lset', 'mode:' + m.id, m.name, L.mode === m.id)).join('')) + set('Map', uiChip('lset', 'map:random', 'Random', !mp) + MAPS.map(m => uiChip('lset', 'map:' + m.id, m.name, L.map === m.id)).join(''))
       + (mp ? set('Time', uiChip('lset', 'time:random', 'Random', !TIMES[L.time]) + mp.times.map(t => uiChip('lset', 'time:' + t, TIMES[t], L.time === t)).join('')) + set('Weather', uiChip('lset', 'weather:random', 'Random', !WEATHERS[L.weather]) + mp.weather.map(w => uiChip('lset', 'weather:' + w, WEATHERS[w], L.weather === w)).join('')) : '')
       + fillOpt
-      + (md.id !== 'race' && md.id !== 'survival' ? set('Time limit', [180, 300, 480, 600].map(t => uiChip('lset', 'timeLimit:' + t, t / 60 + ' min', L.timeLimit === t)).join('')) : '')
+      + (md.id !== 'race' && md.id !== 'free' ? set('Time limit', [180, 300, 480, 600].map(t => uiChip('lset', 'timeLimit:' + t, t / 60 + ' min', L.timeLimit === t)).join('')) : '')
       + (md.id === 'race' ? set('Laps', [1, 2, 3, 4, 5].map(n => uiChip('lset', 'laps:' + n, n, L.laps === n)).join('')) : '')
       : `<div class="lsum"><div>${uiIc(md.id)}<b>${md.name}</b></div><div>${uiIc('map')}${mp ? mp.name : 'Random map'}${TIMES[L.time] ? ' · ' + TIMES[L.time] : ''}${WEATHERS[L.weather] ? ' · ' + WEATHERS[L.weather] : ''}</div>${L.timeLimit ? `<div>${uiIc('refresh')}${L.timeLimit / 60} min</div>` : ''}<p class="dim">${N.pub ? 'Public room: the match starts automatically.' : 'The host chooses the settings.'}</p></div>`;
     return uiHead(N.pub ? 'Public Room' : 'Private Room', 'leave') + `<div class="sb lobby">
       <div class="codebox"><small>ROOM CODE</small><div class="code" data-live="code">${esc(N.code || '----')}</div>
         <div class="cb-b"><button class="btn ghost sm" data-a="copycode">${uiIc('copy')}Copy</button>${navigator.share ? `<button class="btn ghost sm" data-a="sharecode">${uiIc('share')}Share</button>` : ''}</div></div>
       <div class="lcols">
-        <div class="panel"><h3>${uiIc('users')}Pilots <span class="dim">${peers.length}/8</span></h3><div class="plist">${peers.map(p => { const j = JETBY[p.jet] || JETS[0], t = COSBY.title[p.title]; return `<div class="prow" style="${uiBannerCss(p.banner)}"><span class="pl-l">${p.lvl || 1}</span><div class="pl-n"><b>${esc(p.name || 'Pilot')}${p.id === N.hostId ? ' ' + uiIc('crown', 'gold') : ''}${p.id === N.id ? ' <em>you</em>' : ''}</b><small>${esc(j.name)}${t ? ' · ' + esc(t.name) : ''}</small></div><span class="rdy${p.ready ? ' on' : ''}">${p.ready ? 'READY' : 'NOT READY'}</span></div>`; }).join('')}</div></div>
+        <div class="panel"><h3>${uiIc('users')}Pilots <span class="dim">${peers.length}/8</span></h3><div class="plist">${peers.map(p => { const j = JETBY[p.jet] || JETS[0], t = COSBY.title[p.title]; return `<div class="prow" style="${uiBannerCss(p.banner)}"><span class="pl-l">${p.lvl || 1}</span><div class="pl-n"><b>${esc(p.name || 'Pilot')}${p.id === N.hostId ? ' ' + uiIc('crown', 'gold') : ''}${p.id === N.id ? ' <em>you</em>' : ''}</b><small>${esc(j.name)}${md.armed && !uiArmed(j.id) ? ' · unarmed' : ''}${t ? ' · ' + esc(t.name) : ''}</small></div><span class="rdy${p.ready ? ' on' : ''}">${p.ready ? 'READY' : 'NOT READY'}</span></div>`; }).join('')}</div></div>
         <div class="panel"><h3>${uiIc('gear')}Match settings</h3>${hostUI}</div>
         <div class="panel"><h3>${uiIc('chat')}Quick chat</h3><div class="chatlog scroll">${uiChatLog()}</div><div class="chips qc">${uiChats().map((q, i) => uiChip('qchat', i, esc(q))).join('')}</div></div>
       </div></div>
@@ -512,11 +473,11 @@ UI_ACT.lset = v => { const N = uiNet(); if (!N || !N.isHost || typeof netSetLobb
   netSetLobby(part); uiLobbyRender(); };
 function uiAutoTxt() { const N = uiNet(); return N && N.autoLeft > 0 ? `Match starts in ${Math.ceil(N.autoLeft)} s` : 'Waiting for pilots…'; }
 UI_ACT.ready = () => { const N = uiNet(); if (!N || typeof netReady !== 'function') return; const me = uiPeers().find(p => p.id === N.id); netReady(!(me && me.ready)); setTimeout(uiLobbyRender, 60); };
-UI_ACT.lstart = () => { const N = uiNet(), others = uiPeers().filter(p => p.id !== N.id); if (others.length && !others.every(p => p.ready)) { toast('Not everyone is ready', 'Start when every pilot shows READY.', '#ffb238'); return; } if (typeof netStart === 'function') netStart(); };
+UI_ACT.lstart = () => { const N = uiNet(), others = uiPeers().filter(p => p.id !== N.id); if (others.length && !others.every(p => p.ready)) { toast('Not everyone is ready', 'Start when every pilot shows READY.', '#e0a948'); return; } if (typeof netStart === 'function') netStart(); };
 UI_ACT.leave = () => { if (typeof netLeave === 'function') try { netLeave(); } catch (e) { /* already gone */ } UI.chat = []; go('mp'); };
 UI_ACT.qchat = v => { if (typeof netChat === 'function') netChat(+v); };
 function uiCopy(text) {
-  const done = () => toast('Copied', text + ' is on your clipboard.', '#39d0ff');
+  const done = () => toast('Copied', text + ' is on your clipboard.', '#c9d1d9');
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => uiCopyOld(text) && done()); else if (uiCopyOld(text)) done();
 }
 function uiCopyOld(t) { try { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } catch (e) { return false; } }
@@ -528,47 +489,48 @@ const HG = { scene: null, cam: null, jet: null, jetId: null, lookKey: '', yaw: 2
 function hgCanvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; }
 function hgInit() {
   if (HG.scene) return;
-  const sc = HG.scene = new THREE.Scene(); sc.background = new THREE.Color('#05080f'); sc.fog = new THREE.Fog('#05080f', 70, 160);
+  const sc = HG.scene = new THREE.Scene(); sc.background = new THREE.Color('#1b1e22'); sc.fog = new THREE.Fog('#1b1e22', 80, 170);
   HG.cam = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, .5, 400);
   // a light-box environment, pre-filtered once, so metal paint and the glossy floor have something to reflect
   try {
     const pm = new THREE.PMREMGenerator(G.r), es = new THREE.Scene();
-    es.add(new THREE.Mesh(new THREE.BoxGeometry(60, 24, 60), new THREE.MeshBasicMaterial({ color: '#1a1f29', side: THREE.BackSide })));
+    es.add(new THREE.Mesh(new THREE.BoxGeometry(60, 24, 60), new THREE.MeshBasicMaterial({ color: '#2a2d31', side: THREE.BackSide })));
     const panel = (x, y, z, w, h, d, k, col) => { const m = new THREE.MeshBasicMaterial({ color: col || '#ffffff' }); m.color.multiplyScalar(k); const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); es.add(b); };
     for (let i = -2; i <= 2; i++) panel(i * 9, 11.5, 0, 2, .3, 40, 7);
-    panel(0, 4, -29.5, 30, 3, .3, 4, '#7fdcff'); panel(-29.5, 5, 0, .3, 4, 30, 2.5, '#ffc070'); panel(29.5, 6, 6, .3, 6, 14, 3);
+    panel(0, 4, -29.5, 30, 3, .3, 3, '#e8eef4'); panel(-29.5, 5, 0, .3, 4, 30, 2.5, '#ffe2b8'); panel(29.5, 6, 6, .3, 6, 14, 3);
     HG.env = pm.fromScene(es, .035).texture; pm.dispose(); sc.environment = HG.env;
   } catch (e) { /* no PMREM: plain lighting */ }
-  sc.add(new THREE.HemisphereLight(0x9fb8ff, 0x10141c, .45));
+  sc.add(new THREE.HemisphereLight(0xdde6f0, 0x2a2622, .55));
   const key = new THREE.SpotLight(0xfff3e6, 1.9, 140, .42, .7, 1); key.position.set(22, 34, 26); key.target.position.set(0, 2, 0); sc.add(key); sc.add(key.target);
   if (G.q && G.q.shadow) { key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -.0004; }
-  const rim = new THREE.DirectionalLight(0x39d0ff, 1.5); rim.position.set(-12, 14, -30); sc.add(rim);
-  const fill = new THREE.DirectionalLight(0xffb238, .55); fill.position.set(-30, 6, 12); sc.add(fill);
+  const rim = new THREE.DirectionalLight(0xdfe8f2, 1.1); rim.position.set(-12, 14, -30); sc.add(rim);
+  const fill = new THREE.DirectionalLight(0xffe0b0, .45); fill.position.set(-30, 6, 12); sc.add(fill);
   // floor: dark glossy metal with faint panel seams
-  const floorTex = hgCanvasTex(512, 512, (x, w, h) => { x.fillStyle = '#0d131d'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(120,170,220,.14)'; x.lineWidth = 2; for (let i = 0; i <= 8; i++) { x.beginPath(); x.moveTo(i * 64, 0); x.lineTo(i * 64, h); x.stroke(); x.beginPath(); x.moveTo(0, i * 64); x.lineTo(w, i * 64); x.stroke(); } x.fillStyle = 'rgba(255,178,56,.35)'; for (let i = 0; i < 8; i++) x.fillRect(i * 64 + 28, 30, 8, 4); });
+  const floorTex = hgCanvasTex(512, 512, (x, w, h) => { x.fillStyle = '#8b8d8e'; x.fillRect(0, 0, w, h); for (let i = 0; i < 3000; i++) { const k = Math.random(); x.fillStyle = `rgba(${k < .5 ? '40,40,40' : '230,230,230'},.05)`; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); } x.strokeStyle = 'rgba(40,40,40,.35)'; x.lineWidth = 2; for (let i = 0; i <= 4; i++) { x.beginPath(); x.moveTo(i * 128, 0); x.lineTo(i * 128, h); x.stroke(); x.beginPath(); x.moveTo(0, i * 128); x.lineTo(w, i * 128); x.stroke(); } x.fillStyle = 'rgba(230,190,60,.6)'; x.fillRect(0, 250, w, 8); });
   floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(10, 10);
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(150, 64), new THREE.MeshStandardMaterial({ map: floorTex, color: '#56647a', metalness: .9, roughness: .3, envMapIntensity: .8 }));
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(150, 64), new THREE.MeshStandardMaterial({ map: floorTex, color: '#9a9c9e', metalness: .15, roughness: .62, envMapIntensity: .5 }));
   floor.rotation.x = -PI / 2; floor.receiveShadow = true; sc.add(floor);
   // turntable with a glowing rim
-  const tt = new THREE.Mesh(new THREE.CylinderGeometry(13, 13.6, .5, 72), new THREE.MeshStandardMaterial({ color: '#2a3442', metalness: .9, roughness: .3 })); tt.position.y = .25; tt.receiveShadow = true; sc.add(tt);
-  const ttTop = new THREE.Mesh(new THREE.CircleGeometry(12.6, 72), new THREE.MeshStandardMaterial({ map: hgCanvasTex(512, 512, (x, w) => { const g = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, '#1c2533'); g.addColorStop(1, '#121a26'); x.fillStyle = g; x.fillRect(0, 0, w, w); x.strokeStyle = 'rgba(57,208,255,.25)'; x.lineWidth = 2; for (let r = 60; r < w / 2; r += 50) { x.beginPath(); x.arc(w / 2, w / 2, r, 0, TAU); x.stroke(); } }), metalness: .7, roughness: .35 }));
+  const tt = new THREE.Mesh(new THREE.CylinderGeometry(13, 13.6, .5, 72), new THREE.MeshStandardMaterial({ color: '#55585c', metalness: .4, roughness: .5 })); tt.position.y = .25; tt.receiveShadow = true; sc.add(tt);
+  const ttTop = new THREE.Mesh(new THREE.CircleGeometry(12.6, 72), new THREE.MeshStandardMaterial({ map: hgCanvasTex(512, 512, (x, w) => { const g = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, '#6d7074'); g.addColorStop(1, '#5a5d61'); x.fillStyle = g; x.fillRect(0, 0, w, w); x.strokeStyle = 'rgba(230,190,60,.35)'; x.lineWidth = 2; for (let r = 60; r < w / 2; r += 50) { x.beginPath(); x.arc(w / 2, w / 2, r, 0, TAU); x.stroke(); } }), metalness: .7, roughness: .35 }));
   ttTop.rotation.x = -PI / 2; ttTop.position.y = .51; ttTop.receiveShadow = true; sc.add(ttTop); HG.tt = ttTop;
-  HG.ring = new THREE.Mesh(new THREE.TorusGeometry(13.35, .12, 8, 120), new THREE.MeshBasicMaterial({ color: '#39d0ff', toneMapped: false })); HG.ring.rotation.x = PI / 2; HG.ring.position.y = .5; sc.add(HG.ring);
+  HG.ring = new THREE.Mesh(new THREE.TorusGeometry(13.35, .12, 8, 120), new THREE.MeshBasicMaterial({ color: '#e6c04a' })); HG.ring.rotation.x = PI / 2; HG.ring.position.y = .5; sc.add(HG.ring);
   const glowRing = new THREE.Mesh(new THREE.RingGeometry(13.4, 17, 72), new THREE.MeshBasicMaterial({ map: hgCanvasTex(256, 8, (x, w, h) => { const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(57,208,255,.55)'); g.addColorStop(1, 'rgba(57,208,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); }), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   // RingGeometry UVs are planar, so map the gradient radially with a tiny shader-free trick: use vertex colours instead
-  const pos = glowRing.geometry.attributes.position, col = new Float32Array(pos.count * 3); for (let i = 0; i < pos.count; i++) { const r = Math.hypot(pos.getX(i), pos.getY(i)), k = Math.pow(1 - cl((r - 13.4) / 3.6, 0, 1), 2) * .6; col[i * 3] = .22 * k; col[i * 3 + 1] = .82 * k; col[i * 3 + 2] = k; }
+  const pos = glowRing.geometry.attributes.position, col = new Float32Array(pos.count * 3); for (let i = 0; i < pos.count; i++) { const r = Math.hypot(pos.getX(i), pos.getY(i)), k = Math.pow(1 - cl((r - 13.4) / 3.6, 0, 1), 2) * .12; col[i * 3] = k; col[i * 3 + 1] = k; col[i * 3 + 2] = k; }
   glowRing.geometry.setAttribute('color', new THREE.BufferAttribute(col, 3)); glowRing.material.map = null; glowRing.material.vertexColors = true;
   glowRing.rotation.x = -PI / 2; glowRing.position.y = .03; sc.add(glowRing);
   // the bay: curved wall with light ribs and stencilled markings
   const wallTex = hgCanvasTex(1024, 256, (x, w, h) => {
-    const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#05080d'); g.addColorStop(.55, '#111a27'); g.addColorStop(1, '#0a0f17'); x.fillStyle = g; x.fillRect(0, 0, w, h);
-    for (let i = 0; i < 16; i++) { const px = i * 64; x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(px, 0, 3, h); x.fillStyle = i % 4 === 0 ? 'rgba(130,220,255,.95)' : 'rgba(160,190,230,.18)'; x.fillRect(px + 30, 40, i % 4 === 0 ? 4 : 2, h - 90); }
-    x.fillStyle = 'rgba(255,178,56,.85)'; for (let i = 0; i < 64; i++) { x.save(); x.translate(i * 16, h - 34); x.transform(1, 0, -.6, 1, 0, 0); x.fillRect(0, 0, 8, 12); x.restore(); }
-    x.font = '900 34px Orbitron, Arial Black, sans-serif'; x.fillStyle = 'rgba(200,225,255,.22)'; x.fillText('BAY 07', 90, 30); x.fillText('SKYBREAK', 600, 30);
+    const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#3a3e43'); g.addColorStop(.6, '#5d6268'); g.addColorStop(1, '#4a4e53'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 32; i++) { const px = i * 32; x.fillStyle = 'rgba(0,0,0,.22)'; x.fillRect(px, 0, 2, h); x.fillStyle = 'rgba(255,255,255,.05)'; x.fillRect(px + 2, 0, 1, h); }
+    x.fillStyle = 'rgba(230,190,60,.85)'; for (let i = 0; i < 64; i++) { x.save(); x.translate(i * 16, h - 30); x.transform(1, 0, -.6, 1, 0, 0); x.fillRect(0, 0, 8, 10); x.restore(); }
+    x.fillStyle = 'rgba(255,248,230,.75)'; for (let i = 0; i < 8; i++) x.fillRect(i * 128 + 40, 18, 48, 6);
+    x.font = '700 34px Barlow Condensed, Arial, sans-serif'; x.fillStyle = 'rgba(235,238,240,.5)'; x.fillText('HANGAR 3', 90, 64); x.fillText('SKYBREAK AVIATION', 560, 64);
   });
   wallTex.wrapS = THREE.RepeatWrapping; wallTex.repeat.set(2, 1);
   const wall = new THREE.Mesh(new THREE.CylinderGeometry(70, 70, 34, 64, 1, true), new THREE.MeshBasicMaterial({ map: wallTex, side: THREE.BackSide })); wall.position.y = 16; sc.add(wall);
-  const strips = new THREE.Group(), sm = new THREE.MeshBasicMaterial({ color: '#cfe9ff', toneMapped: false }), sg = new THREE.BoxGeometry(1.2, .25, 60);
+  const strips = new THREE.Group(), sm = new THREE.MeshBasicMaterial({ color: '#fff6e6' }), sg = new THREE.BoxGeometry(1.2, .25, 60);
   for (let i = -3; i <= 3; i++) { const s = new THREE.Mesh(sg, sm); s.position.set(i * 10, 30, 0); strips.add(s); } sc.add(strips);
   // soft contact shadow under the jet
   HG.blob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: hgCanvasTex(128, 128, (x, w) => { const g = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, 'rgba(0,0,0,.75)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w); }), transparent: true, depthWrite: false }));
@@ -578,7 +540,7 @@ function hgInit() {
 }
 // a simple stand-in model when 15-jets is missing, so the hangar still shows something sensible
 function uiFallbackJet(jet, look) {
-  const g = new THREE.Group(), L = jet.look, c0 = L.col[0], c1 = L.col[1], len = L.len, span = L.span;
+  const g = new THREE.Group(), L = Object.assign({ len: 14, span: 10, col: ['#9aa3ab', '#5c646c'], wing: 'swept' }, jet.look || {}), c0 = L.col[0], c1 = L.col[1] || L.col[0], len = L.len, span = L.span;
   const body = mat(c0, { metalness: .5, roughness: .38 }), acc = mat(c1, { metalness: .4, roughness: .4 }), dark = mat('#111822', { metalness: .6, roughness: .3 });
   const fus = new THREE.Mesh(new THREE.CylinderGeometry(len * .055, len * .07, len * .72, 14), body); fus.rotation.x = PI / 2; g.add(fus);
   const nose = new THREE.Mesh(new THREE.ConeGeometry(len * .055, len * .26, 14), body); nose.rotation.x = -PI / 2; nose.position.z = -len * .49; g.add(nose);
@@ -624,8 +586,8 @@ function hgStep(dt) {
   const d = HG.dist * HG.zoom * (HG.fz || 1), p = HG.pitch;
   const cy = .55; HG.cam.position.set(Math.sin(cy) * Math.cos(p) * d, HG.h + Math.sin(p) * d, Math.cos(cy) * Math.cos(p) * d);
   HG.cam.lookAt(0, HG.h * .8, 0);
-  HG.ring.material.color.setHSL(.53, 1, .5 + .12 * Math.sin(HG.t * 2.2));
-  if (HG.fx) try { HG.fx({ thr: HG.burn ? 1 : .35, boost: HG.burn, t: HG.t, bank: 0, dmg: 0, shield: 0, shieldHit: 0 }); } catch (e) { /* model without fx */ }
+  
+  if (HG.fx) try { HG.fx({ thr: HG.burn ? 1 : .3, boost: HG.burn && ['ab', 'rocket'].includes(gmFlags(JETBY[HG.jetId] || JETS[0]).eng), t: HG.t, bank: 0, dmg: 0, spd: 0, g: 1, ground: true, gear: 1, hover: 0, vec: 0 }); } catch (e) { /* model without fx */ }
 }
 // centre the model in the part of the screen the panels leave free (a view offset, so nothing is distorted)
 function hgFrame() {
@@ -666,34 +628,59 @@ function uiItemState(k, it) {
   return { price: it.price || 0, afford: S.credits >= (it.price || 0) };
 }
 function uiEquipped(k, id) { if (k === 'jet' || k === 'banner' || k === 'title') return S.eq[k] === id; return lookOf(HG.jetId)[k] === id; }
+const UI_FLAGS = [['', 'All'], ['hover', 'Hover'], ['tv', 'Thrust vectoring'], ['armed', 'Armed'], ['unarmed', 'Unarmed'], ['heavy', 'Heavy']];
+function uiJetFilter(j) {
+  const f = gmFlags(j), c = UI.hgCat, g = UI.hgFlag;
+  if (c !== 'all' && f.cat !== c) return false;
+  if (g === 'hover' && !f.hover || g === 'tv' && !f.tv || g === 'armed' && !f.armed || g === 'unarmed' && f.armed || g === 'heavy' && !f.heavy) return false;
+  return true;
+}
 UI_S.hangar = {
   html() {
     const tab = UI.hgTab, list = tab === 'jet' ? JETS : COS[tab];
     const sel = HG.sel && HG.sel.k === tab ? HG.sel.id : tab === 'jet' ? HG.jetId : tab === 'banner' || tab === 'title' ? S.eq[tab] : lookOf(HG.jetId)[tab];
     const it = (tab === 'jet' ? JETBY : COSBY[tab])[sel] || list[0], st = uiItemState(tab, it), eq = uiEquipped(tab, it.id);
-    const rows = list.map(x => { const s = uiItemState(tab, x), e = uiEquipped(tab, x.id);
+    const rowOf = x => { const s = uiItemState(tab, x), e = uiEquipped(tab, x.id);
       const tag = e ? `<span class="tg eq">${uiIc('check')}Equipped</span>` : s.own ? '<span class="tg own">Owned</span>' : s.lock ? `<span class="tg lk">${uiIc('lock')}${s.lock === 'lvl' ? 'Lvl ' + (x.lvl || '') : s.lock === 'ach' ? 'Achievement' : 'Season'}</span>` : `<span class="tg pr">${uiIc('coin')}${fmt(x.price || 0)}</span>`;
-      return `<button class="item${x.id === it.id ? ' on' : ''}${s.lock ? ' locked' : ''}" data-a="hgsel" data-v="${x.id}" style="--r:${UI_RAR[x.r || 1]}">${tab === 'jet' ? `<i class="sw jt">${uiJetSvg(x)}</i>` : uiSwatch(tab, x)}<span class="it-n"><b>${esc(x.name)}</b><small>${tab === 'jet' ? esc(x.cls) : tab === 'title' ? '“' + esc(x.name) + '”' : ['', 'Common', 'Common', 'Rare', 'Epic', 'Legendary'][x.r || 1]}</small></span>${tag}</button>`; }).join('');
+      return `<button class="item${x.id === it.id ? ' on' : ''}${s.lock ? ' locked' : ''}" data-a="hgsel" data-v="${x.id}" style="--r:${UI_RAR[x.r || 1]}">${tab === 'jet' ? `<i class="sw jt">${uiJetSvg(x)}</i>` : uiSwatch(tab, x)}<span class="it-n"><b>${esc(x.name)}</b><small>${tab === 'jet' ? esc(x.cls || GM_CATS[gmFlags(x).cat]) : tab === 'title' ? '“' + esc(x.name) + '”' : ['', 'Common', 'Common', 'Rare', 'Epic', 'Legendary'][x.r || 1]}</small></span>${tag}</button>`; };
+    let rows = '', filt = '';
+    if (tab === 'jet') {
+      const cats = Object.keys(GM_CATS).filter(k => JETS.some(j => gmFlags(j).cat === k));
+      filt = `<div class="hg-filt"><select class="sel" data-in="hgcat" aria-label="Category"><option value="all">All categories (${JETS.length})</option>${cats.map(k => `<option value="${k}"${UI.hgCat === k ? ' selected' : ''}>${esc(GM_CATS[k])} (${JETS.filter(j => gmFlags(j).cat === k).length})</option>`).join('')}</select>
+        <div class="chips sm">${UI_FLAGS.map(([k, n]) => uiChip('hgflag', k || 'none', n, UI.hgFlag === k)).join('')}</div></div>`;
+      for (const k of cats) { const js = JETS.filter(j => gmFlags(j).cat === k && uiJetFilter(j)); if (js.length) rows += `<div class="grp">${esc(GM_CATS[k])}</div>` + js.map(rowOf).join(''); }
+      if (!rows) rows = '<p class="dim">No aircraft match these filters.</p>';
+    } else rows = list.map(rowOf).join('');
     let det = '';
-    if (tab === 'jet') det = `<div class="stats">${Object.keys(UI_STATN).map(k => `<div class="srow"><span>${UI_STATN[k]}</span><div class="sbar">${Array.from({ length: 10 }, (_, i) => `<i class="${i < it.st[k] ? 'on' : ''}"></i>`).join('')}</div><b>${it.st[k]}</b></div>`).join('')}</div><p class="desc">${esc(it.desc)}</p>`;
+    if (tab === 'jet') {
+      const f = gmFlags(it), sp = jetSpec(it), stv = Object.assign({ spd: 5, acc: 5, turn: 5, roll: 5, hp: 5, bst: 5, gun: 0, dart: 0 }, it.st || {});
+      if (!f.armed) { stv.gun = 0; stv.dart = 0; }
+      const flags = [[f.hover, 'Hover / VTOL'], [f.tv, 'Thrust vectoring'], [f.armed, 'Armed'], [!f.armed, 'Unarmed'], [f.heavy, 'Heavy']].filter(x => x[0]).map(x => `<span class="flag">${x[1]}</span>`).join('');
+      const eng = { ab: 'Afterburning jet', jet: 'Jet', fan: 'High-bypass turbofan', prop: 'Piston propeller', turboprop: 'Turboprop', rocket: 'Rocket-assisted' }[f.eng] || 'Jet';
+      det = `<div class="flags">${flags}</div><div class="stats">${Object.keys(UI_STATN).map(k => `<div class="srow"><span>${UI_STATN[k]}</span><div class="sbar">${Array.from({ length: 10 }, (_, i) => `<i class="${i < stv[k] ? 'on' : ''}"></i>`).join('')}</div><b>${stv[k] || '–'}</b></div>`).join('')}</div>
+        <div class="specs"><span>${esc(GM_CATS[f.cat])}</span><span>${eng}</span><span>Top ${Math.round(sp.vmax * 3.6)} km/h</span><span>Lift-off ${Math.round(sp.vrot * 3.6)} km/h</span></div><p class="desc">${esc(it.desc || '')}</p>`;
+    }
     else if (tab === 'banner' || tab === 'title') det = `<div class="prevcard">${uiPilotCardPreview(tab, it.id)}</div>`;
-    else det = `<p class="desc">${tab === 'paint' ? 'Paint scheme for this jet.' : tab === 'engine' ? 'Engine and afterburner glow colour.' : tab === 'trail' ? 'Contrail left behind at speed.' : tab === 'cockpit' ? 'Cockpit trim and instrument colours (cockpit view).' : 'A special effect when boosting and flying.'} Each jet keeps its own look. Previewing on <b>${esc(JETBY[HG.jetId].name)}</b>.</p>`;
+    else det = `<p class="desc">${tab === 'paint' ? 'Livery for this aircraft.' : tab === 'engine' ? 'Engine and afterburner tint.' : tab === 'trail' ? 'Contrail or airshow smoke.' : tab === 'cockpit' ? 'Cockpit trim and display colours (cockpit view).' : 'An extra effect when flying and boosting.'} Each aircraft keeps its own look. Previewing on <b>${esc(JETBY[HG.jetId].name)}</b>.</p>`;
     let btn;
     if (eq) btn = `<button class="btn good" disabled>${uiIc('check')}Equipped</button>`;
-    else if (st.own) btn = `<button class="btn pri" data-a="hgequip">${uiIc('check')}Equip</button>`;
+    else if (st.own) btn = `<button class="btn pri" data-a="hgequip">${uiIc('check')}${tab === 'jet' ? 'Fly this' : 'Equip'}</button>`;
     else if (st.lock) btn = `<button class="btn ghost" disabled>${uiIc('lock')}${esc(st.why)}</button>`;
     else btn = `<button class="btn buy${st.afford ? '' : ' poor'}" data-a="hgbuy">${uiIc('coin')}Buy · ${fmt(st.price)}</button>`;
+    const eng = gmFlags(JETBY[HG.jetId] || JETS[0]).eng;
     return uiHead('Hangar') + `<div class="hg">
       <div class="hg-stage" aria-label="Drag to rotate, scroll or pinch to zoom"></div>
       <div class="hg-side panel"><div class="tabs scrollx">${UI_TABS.map(([k, n]) => `<button class="tab${k === tab ? ' on' : ''}" data-a="hgtab" data-v="${k}">${n}</button>`).join('')}</div>
-        <div class="hg-list scroll">${rows}</div></div>
-      <div class="hg-info panel"><div class="hi-h"><div><small>${tab === 'jet' ? esc(it.cls) : UI_TABS.find(t => t[0] === tab)[1]}</small><h3>${esc(it.name)}</h3></div>
-        <div class="hi-tools"><button class="btn ghost sm${HG.burn ? ' on' : ''}" data-a="hgburn" title="Afterburner preview">${uiIc('fire')}<span>Afterburner</span></button><button class="btn ghost sm" data-a="hgview" title="Reset view">${uiIc('refresh')}</button></div></div>
+        ${filt}<div class="hg-list scroll">${rows}</div></div>
+      <div class="hg-info panel"><div class="hi-h"><div><small>${tab === 'jet' ? esc(it.cls || '') : UI_TABS.find(t => t[0] === tab)[1]}</small><h3>${esc(it.name)}</h3></div>
+        <div class="hi-tools"><button class="btn ghost sm${HG.burn ? ' on' : ''}" data-a="hgburn" title="Engine run-up">${uiIc('fire')}<span>${eng === 'ab' || eng === 'rocket' ? 'Afterburner' : 'Run-up'}</span></button><button class="btn ghost sm" data-a="hgview" title="Reset view">${uiIc('refresh')}</button></div></div>
         <div class="hi-b scroll">${det}</div><div class="hi-act">${btn}</div></div>
       <div class="hg-hint">${uiIc('eye')}Drag to rotate · scroll or pinch to zoom</div></div>`;
   },
   mount(el, arg, re) { if (!re) { HG.sel = null; HG.jetId = S.eq.jet; } hgShow(); hgStage(el); hgFrame(); setTimeout(hgFrame, 350); const on = el.querySelector('.item.on'); if (on && !re) on.scrollIntoView({ block: 'nearest' }); },
 };
+UI_IN.hgcat = v => { UI.hgCat = v; uiRefresh(); };
+UI_ACT.hgflag = v => { UI.hgFlag = v === 'none' ? '' : v; uiRefresh(); };
 function uiPilotCardPreview(k, id) { const keep = S.eq[k]; S.eq[k] = id; const h = uiPilotCard(true); S.eq[k] = keep; return h; }
 UI_ACT.hgtab = v => { UI.hgTab = v; HG.sel = null; hgModel(); uiRefresh(); const l = UI.el && UI.el.querySelector('.hg-list'); if (l) l.scrollTop = 0; const on = UI.el && UI.el.querySelector('.item.on'); if (on) on.scrollIntoView({ block: 'nearest' }); };
 UI_ACT.hgsel = v => { if (UI.hgTab === 'jet') { HG.jetId = v; HG.sel = null; } else HG.sel = { k: UI.hgTab, id: v }; hgModel(); uiRefresh(); uiSnd('select'); };
@@ -709,8 +696,8 @@ UI_ACT.hgequip = () => {
 UI_ACT.hgbuy = () => {
   const { k, id } = uiHgCur(), it = (k === 'jet' ? JETBY : COSBY[k])[id], st = uiItemState(k, it);
   if (st.own || st.lock) return;
-  if (!spend(st.price)) { toast('Not enough credits', `You need ${fmt(st.price - S.credits)} more. Win matches and finish challenges to earn them.`, '#ff4b5c'); return; }
-  S.owned[k].push(id); uiSnd('buy'); toast('Purchased ' + it.name, 'Equipped and ready.', '#ffb238');
+  if (!spend(st.price)) { toast('Not enough credits', `You need ${fmt(st.price - S.credits)} more. Win matches and finish challenges to earn them.`, '#e0685a'); return; }
+  S.owned[k].push(id); uiSnd('buy'); toast('Purchased ' + it.name, 'Equipped and ready.', '#e0a948');
   UI_ACT.hgequip(); mtAchCheck(); save(); uiLive();
 };
 
@@ -742,7 +729,7 @@ function ubJets() {
     if (!g) return; G.scene.add(g);
     const tr = [];
     if (typeof trailMake === 'function') { const T = COSBY.trail[(i === 0 ? lookOf(id).trail : 't0')] || TRAILS[0]; try { const tips = g.userData.tips || []; (tips.length ? tips.slice(0, 2) : [null]).forEach(tp => tr.push({ h: trailMake(T.kind, T.c, .5), tp })); } catch (e) { /* no trails */ } }
-    UB.jets.push({ g, i, ph: i === 2 ? PI : -i * .07, lat: i === 1 ? 26 : 0, alt: i * 9, tr, prev: new THREE.Vector3(), bank: 0 });
+    UB.jets.push({ g, i, ph: i === 2 ? PI : -i * .07, lat: i === 1 ? 26 : 0, alt: i * 9, tr, prev: new THREE.Vector3(), bank: 0, ab: ['ab', 'rocket'].includes(gmFlags(JETBY[id] || JETS[0]).eng) });
   });
   UB.on = true;
 }
@@ -782,7 +769,7 @@ function menuStep(dt) {
     j.bank = damp(j.bank, cl(-turn * 2.2, -1.2, 1.2), 3, dt);
     QQ2.setFromAxisAngle(V4.set(0, 0, 1), j.bank); j.g.quaternion.copy(Q).multiply(QQ2);
     const boost = Math.sin(t * .3 + j.i * 2) > .75;
-    if (j.g.userData.setFx) try { j.g.userData.setFx({ thr: .75, boost, t, bank: cl(j.bank, -1, 1), dmg: 0, shield: 0, shieldHit: 0 }); } catch (e) { /* ignore */ }
+    if (j.g.userData.setFx) try { j.g.userData.setFx({ thr: .75, boost: boost && j.ab, t, bank: cl(j.bank, -1, 1), dmg: 0, spd: 160, g: 1 + Math.abs(j.bank), ground: false, gear: 0, hover: 0, vec: 0 }); } catch (e) { /* ignore */ }
     if (typeof trailPush === 'function') j.tr.forEach(tr => { const w = tr.tp ? V4.copy(tr.tp).applyMatrix4(j.g.matrixWorld) : V4.copy(P); try { trailPush(tr.h, w, true); } catch (e) { /* ignore */ } });
   }
   // camera shots: chase, wide orbit, side tracking, fixed fly-past
@@ -808,7 +795,7 @@ UI_S.maps = {
       return `<div class="panel mapc"><div class="mc-art" style="background-image:url(${uiMapArt(m.id)})"><b>${m.name}</b></div>
         <div class="mc-b"><p>${esc(m.desc)}</p>
         <div class="mc-tags">${m.times.map(t => `<span>${TIMES[t]}</span>`).join('')}${m.weather.map(w => `<span class="w">${WEATHERS[w]}</span>`).join('')}</div>
-        <div class="mc-recs"><div><small>Matches</small><b>${fmt(pm.m)}</b></div><div><small>Wins</small><b>${fmt(pm.w)}</b></div><div><small>Takedowns</small><b>${fmt(pm.k)}</b></div><div><small>Best lap</small><b>${r('lap-' + m.id)}</b></div><div><small>Course</small><b>${r('course-' + m.id)}</b></div></div>
+        <div class="mc-recs"><div><small>Flights</small><b>${fmt(pm.m)}</b></div><div><small>Best lap</small><b>${r('lap-' + m.id)}</b></div><div><small>Course</small><b>${r('course-' + m.id)}</b></div><div><small>Stunts</small><b>${r('stunt-' + m.id)}</b></div><div><small>Landing</small><b>${r('landing-' + m.id)}</b></div></div>
         <button class="btn pri" data-a="flymap" data-v="${m.id}">${uiIc('play')}Fly here</button></div></div>`; }).join('')}</div></div>`;
   },
 };
@@ -817,7 +804,7 @@ UI_ACT.flymap = v => go('sp', { map: v });
 /* ---------- challenges: daily, weekly, achievements, season ---------- */
 function uiChCard(c, set) {
   const p = Math.min(c.n, set.prog[c.id] || 0), d = !!set.done[c.id];
-  return `<div class="chc${d ? ' done' : ''}"><div class="chc-i">${uiIc(d ? 'check' : c.mode ? c.mode : 'star')}</div><div class="chc-b"><b>${esc(c.name)}</b>${uiBar(p / c.n, d ? '#45e08a' : '')}<small>${d ? 'Complete · reward paid' : fmt(p) + ' / ' + fmt(c.n)}</small></div><div class="chc-r"><span>${uiIc('coin')}${fmt(c.cred)}</span><span class="xp">+${fmt(c.xp)} XP</span></div></div>`;
+  return `<div class="chc${d ? ' done' : ''}"><div class="chc-i">${uiIc(d ? 'check' : c.mode ? (MODEBY[c.mode] && MODEBY[c.mode].icon || c.mode) : 'star')}</div><div class="chc-b"><b>${esc(c.name)}</b>${uiBar(p / c.n, d ? 'var(--good)' : '')}<small>${d ? 'Complete · reward paid' : fmt(p) + ' / ' + fmt(c.n)}</small></div><div class="chc-r"><span>${uiIc('coin')}${fmt(c.cred)}</span><span class="xp">+${fmt(c.xp)} XP</span></div></div>`;
 }
 UI_S.chal = {
   html() {
@@ -866,15 +853,15 @@ UI_ACT.lbref = () => { const b = UI.el && UI.el.querySelector('[data-live="glb"]
 UI_S.stats = {
   html() {
     const t = S.st, pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '—', hrs = s => s >= 3600 ? (s / 3600).toFixed(1) + ' h' : Math.round(s / 60) + ' min';
-    const tiles = [['Matches', fmt(t.matches)], ['Wins', fmt(t.wins)], ['Win rate', pct(t.wins, t.matches)], ['Takedowns', fmt(t.kills)], ['Times downed', fmt(t.deaths)], ['K/D', t.deaths ? (t.kills / t.deaths).toFixed(2) : fmt(t.kills)],
-      ['Blaster accuracy', pct(t.hits, t.shots)], ['Darts fired', fmt(t.darts)], ['Dart hit rate', pct(t.dartHits, t.darts)], ['Buildings destroyed', fmt(t.destroyed)], ['Flight time', hrs(t.flightSec)], ['Distance', fmt(t.distKm) + ' km'],
-      ['Top speed', t.maxSpeed ? fmt(t.maxSpeed) + ' km/h' : '—'], ['Highest altitude', t.maxAlt ? fmt(t.maxAlt) + ' m' : '—'], ['Best streak', fmt(t.bestStreak)], ['Races won', fmt(t.raceWins) + ' / ' + fmt(t.races)], ['Gates flown', fmt(t.rings)], ['Zones captured', fmt(t.zonesCap)],
-      ['Best wave', fmt(t.bestWave)], ['Tournaments won', fmt(t.tourneyWins) + ' / ' + fmt(t.tourneys)], ['Online matches', fmt(t.online)], ['Loops / rolls', fmt(t.loops) + ' / ' + fmt(t.rolls)], ['Credits earned', fmt(t.credEarned)], ['Challenges done', fmt(t.challenges)]];
-    const pm = MODES.map(m => { const x = (t.perMode || {})[m.id]; return x ? `<tr><td>${uiIc(m.id)}${m.name}</td><td>${fmt(x.m)}</td><td>${fmt(x.w)}</td><td>${fmt(x.k)}</td><td>${fmt(x.best)}</td></tr>` : ''; }).join('');
+    const tiles = [['Rounds flown', fmt(t.matches)], ['Wins', fmt(t.wins)], ['Flight time', hrs(t.flightSec)], ['Distance', fmt(t.distKm) + ' km'], ['Takeoffs', fmt(t.takeoffs)], ['Landings', fmt(t.landings)],
+      ['Smooth touchdowns', fmt(t.greasers)], ['Vertical landings', fmt(t.vlandings)], ['Crashes', fmt(t.crashes)], ['Best Landing Challenge', t.bestLanding ? fmt(t.bestLanding) : '—'], ['Stunts flown', fmt(t.tricks)], ['Best stunt score', t.bestStunt ? fmt(t.bestStunt) : '—'],
+      ['People rescued', fmt(t.rescues)], ['Rescue missions', fmt(t.missions)], ['Drones taken down', fmt(t.drones)], ['Best drone wave', fmt(t.bestWave)], ['Cannon accuracy', pct(t.hits, t.shots)], ['Missile hit rate', pct(t.dartHits, t.darts)],
+      ['Races won', fmt(t.raceWins) + ' / ' + fmt(t.races)], ['Gates flown', fmt(t.rings)], ['Top speed', t.maxSpeed ? fmt(t.maxSpeed) + ' km/h' : '—'], ['Highest altitude', t.maxAlt ? fmt(t.maxAlt) + ' m' : '—'], ['Loops / rolls', fmt(t.loops) + ' / ' + fmt(t.rolls)], ['Credits earned', fmt(t.credEarned)]];
+    const pm = MODES.map(m => { const x = (t.perMode || {})[m.id]; return x ? `<tr><td>${uiIc(m.icon || m.id)}${m.name}</td><td>${fmt(x.m)}</td><td>${fmt(x.w)}</td><td>${fmt(x.k)}</td><td>${fmt(x.best)}</td></tr>` : ''; }).join('');
     const pp = MAPS.map(m => { const x = (t.perMap || {})[m.id]; return x ? `<tr><td>${m.name}</td><td>${fmt(x.m)}</td><td>${fmt(x.w)}</td><td>${fmt(x.k)}</td><td>${hrs(x.sec)}</td></tr>` : ''; }).join('');
     return uiHead('Statistics') + `<div class="sb"><div class="stgrid">${tiles.map(([n, v]) => `<div class="stt"><small>${n}</small><b>${v}</b></div>`).join('')}</div>
-      <div class="twocol"><div class="panel"><h3>By mode</h3>${pm ? `<table class="tbl"><tr><th>Mode</th><th>Played</th><th>Won</th><th>Takedowns</th><th>Best score</th></tr>${pm}</table>` : '<p class="dim">Play a match to fill this in.</p>'}</div>
-      <div class="panel"><h3>By map</h3>${pp ? `<table class="tbl"><tr><th>Map</th><th>Played</th><th>Won</th><th>Takedowns</th><th>Flown</th></tr>${pp}</table>` : '<p class="dim">Play a match to fill this in.</p>'}</div></div></div>`;
+      <div class="twocol"><div class="panel"><h3>By mode</h3>${pm ? `<table class="tbl"><tr><th>Mode</th><th>Played</th><th>Won</th><th>Drones</th><th>Best score</th></tr>${pm}</table>` : '<p class="dim">Play a match to fill this in.</p>'}</div>
+      <div class="panel"><h3>By map</h3>${pp ? `<table class="tbl"><tr><th>Map</th><th>Played</th><th>Won</th><th>Drones</th><th>Flown</th></tr>${pp}</table>` : '<p class="dim">Play a match to fill this in.</p>'}</div></div></div>`;
   },
 };
 
@@ -893,17 +880,18 @@ UI_S.settings = {
       + row('Field of view', '', uiRange('fov', 55, 100, 1, UI_RF.deg)) + row('Camera shake', '', uiRange('shake', 0, 1.5, .05, UI_RF.pct))
       + row('Default camera', '', uiSeg('cam', [['chase', 'Chase'], ['cockpit', 'Cockpit']]));
     else if (tab === 'audio') b = row('Master volume', '', uiRange('vol', 0, 1, .05, UI_RF.pct)) + row('Effects', '', uiRange('sfx', 0, 1, .05, UI_RF.pct)) + row('Music', '', uiRange('music', 0, 1, .05, UI_RF.pct))
-      + row('Cockpit voice', 'Warnings like “Pull up”.', uiRange('voice', 0, 1, .05, UI_RF.pct)) + row('Radio chatter', 'Wingmen and rivals on the radio, with subtitles.', uiTog('radio'))
+      + row('Cockpit voice', 'Callouts like “Gear down” and “Sink rate”.', uiRange('voice', 0, 1, .05, UI_RF.pct)) + row('Radio chatter', 'Tower, race control and rescue calls, with subtitles.', uiTog('radio'))
       + row('Test sound', '', `<button class="btn ghost sm" data-a="sndtest">${uiIc('sound')}Play</button>`);
     else if (tab === 'ctl') b = row('Control scheme', '', uiSeg('control', [['kb', 'Keyboard'], ['kbm', 'Keyboard + Mouse'], ['touch', 'Touch']]))
       + row('Mouse sensitivity', '', uiRange('mouseSens', .2, 3, .1, UI_RF.x)) + row('Keyboard sensitivity', '', uiRange('keySens', .2, 3, .1, UI_RF.x)) + row('Touch sensitivity', '', uiRange('touchSens', .2, 3, .1, UI_RF.x))
       + row('Invert pitch', 'Push forward to climb.', uiTog('invert')) + row('Invert mouse', '', uiTog('invertMouse')) + row('Auto-level', 'Gently levels the wings when you let go.', uiTog('autoLevel'))
-      + row('Aim assist', 'Nudges blaster fire toward nearby targets.', uiTog('aimAssist')) + row('Touch layout', 'Which side the FIRE buttons sit on.', uiSeg('touchLeft', [['false', 'Buttons right'], ['true', 'Buttons left']]));
+      + row('Automatic landing gear', 'Raises the gear after takeoff and lowers it on approach.', uiTog('autoGear')) + row('Control hints', 'Shows what to press right now (takeoff, gear, brakes, hover).', uiTog('hints'))
+      + row('Aim assist', 'Nudges cannon fire toward nearby drones.', uiTog('aimAssist')) + row('Touch layout', 'Which side the buttons sit on.', uiSeg('touchLeft', [['false', 'Buttons right'], ['true', 'Buttons left']]));
     else if (tab === 'keys') b = `<p class="sub">Click a key slot, then press the new key. <b>Esc</b> cancels, <b>Backspace</b> clears the slot.</p><div class="keys">${Object.keys(DEFAULT_KEYS).map(a => `<div class="krow"><span>${UI_KEYN[a] || a}</span>${[0, 1].map(i => { const on = UI.rebind && UI.rebind.act === a && UI.rebind.slot === i; return `<button class="kslot${on ? ' wait' : ''}${S.set.keys[a][i] ? '' : ' empty'}" data-a="rebind" data-v="${a}:${i}">${on ? 'Press a key…' : esc(uiKeyName(S.set.keys[a][i]))}</button>`; }).join('')}</div>`).join('')}</div>
       <div class="kfoot" data-live="kwarn">${UI.kwarn ? `<span class="warn">${esc(UI.kwarn)}</span>` : ''}</div><button class="btn ghost" data-a="keyreset">${uiIc('refresh')}Reset all keys</button>`;
     else b = row('Pilot name', '', `<input class="tin" data-in="name" maxlength="16" value="${esc(S.name)}" aria-label="Pilot name">`)
-      + row('Flight lesson', S.tut.done ? 'Completed. Fly it again any time.' : 'Learn the basics in two minutes · +500 credits', `<button class="btn ghost sm" data-a="tutorial"${uiPlay() ? ' disabled' : ''}>${uiIc('tutorial')}Start</button>`)
-      + row('Reset progress', 'Deletes credits, jets, XP, stats and records on this device. Settings are kept.', `<button class="btn danger sm" data-a="resetprog"${uiPlay() ? ' disabled' : ''}>${uiIc('trash')}Reset</button>`);
+      + row('Flight lesson', S.tut.done ? 'Completed. Fly it again any time.' : 'Take off, turn and land · +500 credits', `<button class="btn ghost sm" data-a="tutorial"${uiPlay() ? ' disabled' : ''}>${uiIc('tutorial')}Start</button>`)
+      + row('Reset progress', 'Deletes credits, aircraft, XP, stats and records on this device. Settings are kept.', `<button class="btn danger sm" data-a="resetprog"${uiPlay() ? ' disabled' : ''}>${uiIc('trash')}Reset</button>`);
     return uiHead('Settings', arg && arg.from === 'pause' ? 'pause' : 'home') + `<div class="sb set"><div class="tabs">${UI_STABS.map(([k, n, ic]) => `<button class="tab${k === tab ? ' on' : ''}" data-a="sttab" data-v="${k}">${uiIc(ic)}<span>${n}</span></button>`).join('')}</div><div class="panel setp">${b}</div></div>`;
   },
 };
@@ -920,7 +908,7 @@ function uiApplySet(k) {
 UI_ACT.setv = v => { const i = v.indexOf(':'), k = v.slice(0, i), raw = v.slice(i + 1); S.set[k] = raw === 'true' ? true : raw === 'false' ? false : /^-?[\d.]+$/.test(raw) ? +raw : raw; uiApplySet(k); uiRefresh(); };
 UI_ACT.tog = v => { S.set[v] = !S.set[v]; uiApplySet(v); uiRefresh(); };
 UI_IN.setr = (v, el) => { const k = el.dataset.k; S.set[k] = +v; const o = el.parentNode.querySelector('output'); if (o) o.textContent = ({ fov: UI_RF.deg, mouseSens: UI_RF.x, keySens: UI_RF.x, touchSens: UI_RF.x }[k] || UI_RF.pct)(+v); uiApplySet(k); };
-UI_ACT.sndtest = () => { if (typeof auInit === 'function') try { auInit(); } catch (e) { /* no audio */ } if (typeof SFX === 'function') { SFX('select'); setTimeout(() => SFX('ring'), 250); } else toast('Audio is not part of this build yet', '', '#ffb238'); };
+UI_ACT.sndtest = () => { if (typeof auInit === 'function') try { auInit(); } catch (e) { /* no audio */ } if (typeof SFX === 'function') { SFX('select'); setTimeout(() => SFX('ring'), 250); } else toast('Audio is not part of this build yet', '', '#e0a948'); };
 UI_ACT.rebind = v => { const [act, slot] = v.split(':'); UI.rebind = { act, slot: +slot }; UI.binding = true; UI.kwarn = ''; uiRefresh(); };
 function uiRebindKey(code) {
   const rb = UI.rebind; UI.rebind = null; setTimeout(() => { UI.binding = false; }, 0);
@@ -931,13 +919,13 @@ function uiRebindKey(code) {
     for (const a in K) for (let i = 0; i < 2; i++) if (K[a][i] === code && !(a === rb.act && i === rb.slot)) { K[a][i] = ''; UI.kwarn = `${uiKeyName(code)} was used by “${UI_KEYN[a] || a}”, it has been removed there.`; }
     K[rb.act][rb.slot] = code;
   }
-  if (UI.kwarn) toast('Key moved', UI.kwarn, '#ffb238');
+  if (UI.kwarn) toast('Key moved', UI.kwarn, '#e0a948');
   saveSoon(); if (typeof inputRebind === 'function') try { inputRebind(); } catch (e) { /* ignore */ }
   uiSnd('select'); uiRefresh();
 }
 UI_ACT.keyreset = () => uiConfirm('Reset keys?', 'Every action goes back to its default keys.', 'Reset keys', () => { S.set.keys = JSON.parse(JSON.stringify(DEFAULT_KEYS)); UI.kwarn = ''; saveSoon(); if (typeof inputRebind === 'function') try { inputRebind(); } catch (e) { /* ignore */ } uiRefresh(); toast('Keys reset', 'Default controls restored.'); });
-UI_ACT.resetprog = () => uiConfirm('Reset all progress?', 'Credits, jets, cosmetics, XP, stats, records and challenges on this device will be deleted. This cannot be undone.', 'Delete progress', () => {
-  const keep = S.set, name = S.name; S = defSave(); S.set = keep; S.name = name; S.seen.tutAsk = 1; rollChallenges(); save(); HG.jetId = 'j0'; HG.sel = null; toast('Progress reset', 'A fresh start. Good luck, pilot.', '#ff4b5c'); go('home');
+UI_ACT.resetprog = () => uiConfirm('Reset all progress?', 'Credits, aircraft, cosmetics, XP, stats, records and challenges on this device will be deleted. This cannot be undone.', 'Delete progress', () => {
+  const keep = S.set, name = S.name; S = defSave(); S.set = keep; S.name = name; S.seen.tutAsk = 1; rollChallenges(); save(); HG.jetId = 'j0'; HG.sel = null; toast('Progress reset', 'A fresh start. Good luck, pilot.', '#e0685a'); go('home');
 });
 
 /* ---------- pause (gameplay calls uiPause(on) from pauseMatch) ---------- */
@@ -956,8 +944,8 @@ function uiPause(on) {
 }
 function uiHelpHtml() {
   const K = S.set.keys, k = a => K[a].filter(Boolean).map(uiKeyName).join(' / ') || '—';
-  const rows = [['Pitch', k('pitchUp') + ' · ' + k('pitchDown')], ['Roll', k('rollLeft') + ' · ' + k('rollRight')], ['Yaw', k('yawLeft') + ' · ' + k('yawRight')], ['Throttle', k('throttleUp') + ' · ' + k('throttleDown')], ['Fire blasters', k('fire') + (S.set.control === 'kbm' ? ' / left mouse' : '')], ['Guided dart', k('missile') + (S.set.control === 'kbm' ? ' / right mouse' : '')], ['Boost', k('boost')], ['Camera', k('camera')], ['Target', k('target')], ['Scoreboard', k('scores')]];
-  return `<table class="tbl">${rows.map(r => `<tr><td>${r[0]}</td><td><b>${esc(r[1])}</b></td></tr>`).join('')}</table><p class="dim small">Touch: left thumb steers (pull down to climb), right thumb fires. The slider sets throttle.</p>`;
+  const rows = [['Pitch (nose up · down)', k('pitchUp') + ' · ' + k('pitchDown')], ['Roll', k('rollLeft') + ' · ' + k('rollRight')], ['Yaw / nosewheel steering', k('yawLeft') + ' · ' + k('yawRight')], ['Throttle', k('throttleUp') + ' · ' + k('throttleDown') + (S.set.control === 'kbm' ? ' / mouse wheel' : '')], ['Boost', k('boost')], ['Brakes', k('brake')], ['Landing gear', k('gear')], ['Hover mode (VTOL)', k('hover')], ['Cannon', k('fire') + (S.set.control === 'kbm' ? ' / left mouse' : '')], ['Missile', k('missile') + (S.set.control === 'kbm' ? ' / right mouse' : '')], ['Camera', k('camera')], ['Look back', k('lookBack')], ['Scoreboard', k('scores')]];
+  return `<table class="tbl">${rows.map(r => `<tr><td>${r[0]}</td><td><b>${esc(r[1])}</b></td></tr>`).join('')}</table><p class="dim small">Takeoff: full throttle, pull back at lift-off speed. Landing: gear down, slow down, follow the glide-path diamond, touch down gently, brake. Touch: left thumb steers (pull down to climb), the slider sets throttle, GEAR / BRAKE / HOVER buttons on the right.</p>`;
 }
 UI_ACT.resume = () => { if (typeof pauseMatch === 'function') pauseMatch(false); else uiPause(false); };
 UI_ACT.psettings = () => { $('ovl').querySelectorAll('.pausev').forEach(p => p.remove()); go('settings', { from: 'pause' }); };
@@ -978,41 +966,59 @@ function showResults(res, rewards) {
   res = res || {};
   if (!rewards && (res.tutorial || res.mode === 'tutorial')) rewards = metaMatchEnd(Object.assign({}, res, { mode: 'tutorial', tutorial: true }));
   if (typeof hudShow === 'function') hudShow(false);
-  tutHide(); uiLoading(false); $('ovl').querySelectorAll('.pausev').forEach(p => p.remove());
+  tutHide(); uiLoading(false); $('ovl').querySelectorAll('.pausev').forEach(p => p.remove()); const kf = $('kfeed'); if (kf) kf.innerHTML = '';
   go('results', { res, rw: rewards || { credits: 0, xp: 0, lvlUp: [], done: [], ach: [] }, xp0: S.xp - ((rewards && rewards.xp) || 0) });
 }
 function uiResTitle(r) {
-  if (r.tutorial || r.mode === 'tutorial') return ['LESSON COMPLETE', '#39d0ff'];
-  if (r.endText) return [r.endText, r.won ? '#ffd23f' : '#cfe0ff'];
-  if (r.mode === 'free') return ['FLIGHT COMPLETE', '#39d0ff'];
-  if (r.mode === 'survival') return ['WAVE ' + (r.wave || 0), '#ffb238'];
-  if (r.mode === 'course') return [r.medal ? r.medal.toUpperCase() + ' MEDAL' : 'COURSE COMPLETE', { gold: '#ffd23f', silver: '#dfe3ee', bronze: '#e8a066' }[r.medal] || '#39d0ff'];
-  if (r.won) return ['VICTORY', '#ffd23f'];
-  if (r.place && r.of > 2 && !MODEBY[r.mode]?.team) return [uiOrd(r.place).toUpperCase() + ' PLACE', '#cfe0ff'];
-  return ['DEFEAT', '#ff6b7a'];
+  const gold = '#f2c14e', plain = '#e9edf1', med = { gold: '#f2c14e', silver: '#d9dde2', bronze: '#d79a62' };
+  if (r.tutorial || r.mode === 'tutorial') return ['LESSON COMPLETE', gold];
+  if (r.mode === 'free') return ['FLIGHT COMPLETE', plain];
+  if (r.mode === 'landing') return ['GRADE ' + (r.grade || 'D'), med[r.medal] || plain];
+  if (r.medal) return [r.medal.toUpperCase() + ' MEDAL', med[r.medal]];
+  if (r.mode === 'rescue') return [r.delivered ? 'MISSION COMPLETE' : 'OUT OF TIME', r.delivered ? gold : plain];
+  if (r.mode === 'drones') return [r.variant === 'time' ? 'TIME UP' : (r.wave || 0) + ' WAVE' + (r.wave === 1 ? '' : 'S') + ' CLEARED', r.won ? gold : plain];
+  if (r.mode === 'stunt') return ['TIME UP', plain];
+  if (r.mode === 'course') return [r.won ? 'COURSE COMPLETE' : 'COURSE OVER', plain];
+  if (r.won) return [r.mode === 'race' ? 'RACE WON' : 'WINNER', gold];
+  if (r.place && r.of > 2 && !MODEBY[r.mode]?.team) return [uiOrd(r.place).toUpperCase() + ' PLACE', plain];
+  return ['MATCH OVER', plain];
+}
+// the round's own numbers for solo modes
+function uiResStats(r) {
+  const t = (n, v) => `<div class="stt"><small>${n}</small><b>${typeof v === 'number' ? fmt(v) : esc(v)}</b></div>`;
+  let h = '';
+  if (r.mode === 'landing' && Array.isArray(r.landings)) {
+    h = `<table class="tbl ldt"><tr><th>#</th><th>Sink</th><th>Speed</th><th>Centre</th><th>Zone</th><th>Stop</th><th>Total</th></tr>${r.landings.map((l, i) => `<tr><td>${i + 1}</td>${l.note ? `<td colspan="5" class="dim">${esc(l.note)}</td>` : `<td>${l.sink}<small>${l.vs != null ? ' ' + l.vs.toFixed(1) + ' m/s' : ''}</small></td><td>${l.spd}<small>${l.kmh ? ' ' + Math.round(l.kmh) + ' km/h' : ''}</small></td><td>${l.ctr}<small>${l.lat != null ? ' ' + Math.abs(l.lat).toFixed(1) + ' m' : ''}</small></td><td>${l.zone}</td><td>${l.roll}</td>`}<td><b>${fmt(l.total || 0)}</b></td></tr>`).join('')}</table>`;
+    return h + `<div class="mystats">${t('Total', r.landingScore || 0)}${t('Grade', r.grade || 'D')}</div>`;
+  }
+  const rows = r.tutorial || r.mode === 'tutorial' ? [['Lesson', 'Passed']] : [['Score', r.score]];
+  if (r.mode === 'stunt') rows.push(['Stunts', r.tricks || 0]);
+  if (r.mode === 'rescue') rows.push(['Sites reached', (r.rescues || 0) + ' / ' + (r.sites || 0)], ['Home safe', r.delivered ? 'Yes' : 'No']);
+  if (r.mode === 'drones') rows.push(['Drones', r.kills || 0], r.variant === 'time' ? null : ['Waves cleared', r.wave || 0], ['Cannon hits', r.hits || 0], ['Missile hits', r.dartHits || 0]);
+  if (r.mode === 'course' && r.courseTime) rows.push(['Time', (+r.courseTime).toFixed(2) + ' s']);
+  rows.push(['Flight time', fmtTime(r.flightSec || r.time || 0)], ['Crashes', r.deaths || 0]);
+  return `<div class="mystats">${rows.filter(Boolean).map(([n, v]) => t(n, v)).join('')}</div>`;
 }
 UI_S.results = {
   html(a) {
     const r = a.res, rw = a.rw, [title, col] = uiResTitle(r), md = MODEBY[r.mode], mp = MAPBY[r.map], online = !!r.online;
     const team = md && md.team, board = Array.isArray(r.board) ? r.board.slice() : [];
-    const tcol = t => t === 0 ? '#3d8bff' : t === 1 ? '#ff4b5c' : '';
-    const rowH = (p, i) => `<tr class="${p.me ? 'me' : ''}"><td class="pl">${i + 1}</td><td class="nm"><i style="background:${tcol(p.team) || (p.me ? '#39d0ff' : '#5d6b80')}"></i>${esc(p.name)}${p.bot ? ' <em>BOT</em>' : ''}${p.lvl ? ` <small>${p.lvl}</small>` : ''}</td><td>${p.kills || 0}</td><td>${p.deaths || 0}</td><td>${fmt(p.score || 0)}</td>${board.some(x => x.extra) ? `<td class="ex">${esc(p.extra || '')}</td>` : ''}</tr>`;
+    const tcol = t => t === 0 ? '#7fb6ff' : t === 1 ? '#ff8f7a' : '';
+    const rowH = (p, i) => `<tr class="${p.me ? 'me' : ''}"><td class="pl">${i + 1}</td><td class="nm"><i style="background:${tcol(p.team) || (p.me ? '#f2b544' : '#6b7480')}"></i>${esc(p.name)}${p.bot ? ' <em>AI</em>' : ''}${p.lvl ? ` <small>${p.lvl}</small>` : ''}</td><td>${p.kills || 0}</td><td>${p.deaths || 0}</td><td>${fmt(p.score || 0)}</td>${board.some(x => x.extra) ? `<td class="ex">${esc(p.extra || '')}</td>` : ''}</tr>`;
     let sb = '';
-    if (board.length) {
-      const head = `<tr><th>#</th><th>Pilot</th><th>TD</th><th>Down</th><th>Score</th>${board.some(x => x.extra) ? '<th></th>' : ''}</tr>`;
+    if (board.length > 1 || online) {
+      const head = `<tr><th>#</th><th>Pilot</th><th>Hits</th><th>Down</th><th>Score</th>${board.some(x => x.extra) ? '<th></th>' : ''}</tr>`;
       if (team && Array.isArray(r.teams)) sb = [0, 1].map(t => `<div class="tm" style="--c:${tcol(t)}"><b>${t ? 'RED' : 'BLUE'}</b><span>${fmt(r.teams[t] || 0)}</span></div>`).join('') + `<table class="tbl sbt">${head}${board.map(rowH).join('')}</table>`;
       else sb = `<table class="tbl sbt">${head}${board.map(rowH).join('')}</table>`;
-    } else sb = `<div class="mystats">${[['Takedowns', r.kills], ['Downed', r.deaths], ['Score', r.score], r.wave ? ['Wave', r.wave] : null, r.courseTime || r.time ? ['Time', (+(r.courseTime || r.time)).toFixed(2) + ' s'] : null, r.rings ? ['Gates', r.rings] : null].filter(Boolean).map(([n, v]) => `<div class="stt"><small>${n}</small><b>${typeof v === 'number' ? fmt(v) : esc(v || 0)}</b></div>`).join('')}</div>`;
-    if (r.tourney && Array.isArray(r.tourney.log) && r.tourney.log.length) sb += `<div class="tlog">${r.tourney.log.map(l => `<div>${esc(l)}</div>`).join('')}</div>`;
+    } else sb = uiResStats(r);
+    if (r.endText && !r.tutorial) sb = `<p class="rs-sub">${esc(r.endText)}</p>` + sb;
     const L = levelOf(a.xp0);
-    const lines = (rw.lines || []).map(([n, v]) => `<div class="rl"><span>${esc(n)}</span><b>+${fmt(v)}</b></div>`).join('');
-    const extra = [...(rw.recs || []).map(x => ['New record', x, '#39d0ff']), ...(rw.done || []).map(x => ['Challenge', x, '#ffb238']), ...(rw.ach || []).map(x => ['Achievement', x, '#45e08a'])].map(([k, n, c]) => `<div class="rx" style="--c:${c}"><small>${k}</small>${esc(n)}</div>`).join('');
+    const lines = (rw.lines || []).map(([n, v]) => `<div class="rl"><span>${esc(n)}</span><b>${v < 0 ? '−' : '+'}${fmt(Math.abs(v))}</b></div>`).join('');
+    const extra = [...(rw.recs || []).map(x => ['New record', x, '#e9edf1']), ...(rw.done || []).map(x => ['Challenge', x, '#f2b544']), ...(rw.ach || []).map(x => ['Achievement', x, '#86d99c'])].map(([k, n, c]) => `<div class="rx" style="--c:${c}"><small>${k}</small>${esc(n)}</div>`).join('');
     let btns = '';
-    const T = r.tourney;
-    if (T) btns = `<button class="btn pri big" data-a="rs-next">${uiIc('tourney')}${T.over ? 'New tournament' : 'Next round'}</button><button class="btn ghost" data-a="rs-home">${uiIc('back')}Home</button>`;
-    else if (online) { const N = uiNet(); btns = `<button class="btn pri big" data-a="rs-again">${uiIc('refresh')}<span data-live="votes">${uiVotes()}</span></button>${N && N.isHost && typeof netToLobby === 'function' ? `<button class="btn ghost" data-a="rs-lobby">${uiIc('users')}Back to lobby</button>` : ''}<button class="btn ghost" data-a="rs-leave">${uiIc('close')}Leave</button>`; }
-    else btns = `<button class="btn pri big" data-a="rs-again">${uiIc('refresh')}${r.mode === 'tutorial' || r.tutorial ? 'Fly it again' : 'Rematch'}</button>${r.mode === 'tutorial' || r.tutorial ? '' : `<button class="btn ghost" data-a="rs-setup">${uiIc('gear')}Change settings</button>`}<button class="btn ghost" data-a="rs-home">${uiIc('back')}Home</button>`;
-    return `<div class="res"><div class="rs-h"><small>${md ? esc(md.name) : r.tutorial || r.mode === 'tutorial' ? 'Flight lesson' : ''}${mp ? ' · ' + mp.name : ''}${DIFFS[r.diff] && !online ? ' · ' + DIFFS[r.diff].name : ''}</small><h1 style="--c:${col}">${esc(title)}</h1></div>
+    if (online) { const N = uiNet(); btns = `<button class="btn pri big" data-a="rs-again">${uiIc('refresh')}<span data-live="votes">${uiVotes()}</span></button>${N && N.isHost && typeof netToLobby === 'function' ? `<button class="btn ghost" data-a="rs-lobby">${uiIc('users')}Back to lobby</button>` : ''}<button class="btn ghost" data-a="rs-leave">${uiIc('close')}Leave</button>`; }
+    else btns = `<button class="btn pri big" data-a="rs-again">${uiIc('refresh')}${r.mode === 'tutorial' || r.tutorial ? 'Fly it again' : 'Fly again'}</button>${r.mode === 'tutorial' || r.tutorial ? '' : `<button class="btn ghost" data-a="rs-setup">${uiIc('gear')}Change settings</button>`}<button class="btn ghost" data-a="rs-home">${uiIc('back')}Home</button>`;
+    return `<div class="res"><div class="rs-h"><small>${md ? esc(md.name) : r.tutorial || r.mode === 'tutorial' ? 'Flight lesson' : ''}${mp ? ' · ' + mp.name : ''}${r.jetName ? ' · ' + esc(r.jetName) : ''}</small><h1 style="--c:${col}">${esc(title)}</h1></div>
       <div class="rs-cols"><div class="panel rs-sb scroll">${sb}</div>
       <div class="panel rs-rw scroll"><div class="rw-big"><div><small>Credits</small><b class="cnt" data-to="${rw.credits || 0}">0</b></div><div><small>XP</small><b class="cnt" data-to="${rw.xp || 0}">0</b></div></div>
         <div class="rw-lvl"><span class="lv" data-live="rlvl">LVL ${L.lvl}</span>${uiBar(L.into / L.need)}<small data-live="rxp">${fmt(L.into)} / ${fmt(L.need)}</small></div>
@@ -1036,8 +1042,8 @@ UI_S.results = {
 };
 function uiPopups(el, rw) {
   const q = [];
-  (rw.lvlInfo || (rw.lvlUp || []).map(l => ({ lvl: l, rank: rankOf(l), un: [] }))).forEach(l => q.push({ k: 'LEVEL UP', t: 'Level ' + l.lvl, s: [l.rank, ...(l.un || []), l.bonus ? '+' + fmt(l.bonus) + ' credits' : ''].filter(Boolean).join(' · '), c: '#39d0ff' }));
-  (rw.unlocks || []).forEach(n => q.push({ k: 'UNLOCKED', t: n, s: 'Find it in the Hangar', c: '#ff4fa3' }));
+  (rw.lvlInfo || (rw.lvlUp || []).map(l => ({ lvl: l, rank: rankOf(l), un: [] }))).forEach(l => q.push({ k: 'LEVEL UP', t: 'Level ' + l.lvl, s: [l.rank, ...(l.un || []), l.bonus ? '+' + fmt(l.bonus) + ' credits' : ''].filter(Boolean).join(' · '), c: '#f2b544' }));
+  (rw.unlocks || []).forEach(n => q.push({ k: 'UNLOCKED', t: n, s: 'Find it in the Hangar', c: '#86d99c' }));
   const box = el.querySelector('.popq'); if (!box || !q.length) return;
   let i = 0;
   const next = () => {
@@ -1053,6 +1059,5 @@ function uiVotes() { const N = uiNet(); if (!N || !N.votes) return 'Rematch'; co
 UI_ACT['rs-again'] = (v, el) => { if (typeof rematch === 'function') { rematch(); if (uiPlay() && uiPlay().online) { const s = el.querySelector('[data-live="votes"]'); if (s) s.textContent = uiVotes(); el.classList.add('on'); } } else if (UI.lastCfg) { uiQuit(); uiStart(Object.assign({}, UI.lastCfg)); } };
 UI_ACT['rs-setup'] = () => uiQuit('sp');
 UI_ACT['rs-home'] = () => uiQuit('home');
-UI_ACT['rs-next'] = () => { if (typeof tourneyNext === 'function') tourneyNext(); else uiQuit('sp'); };
 UI_ACT['rs-lobby'] = () => { if (typeof netToLobby === 'function') netToLobby(); };
 UI_ACT['rs-leave'] = () => { if (typeof netLeave === 'function') try { netLeave(); } catch (e) { /* gone */ } uiQuit('home'); };
