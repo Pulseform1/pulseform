@@ -17,7 +17,7 @@ function hudInit() {
 function hudShow(on) {
   HD.on = !!on; const h = $('hud'); if (!h) return;
   h.classList.toggle('on', HD.on); document.body.classList.toggle('hud-on', HD.on);
-  if (on) { if (typeof uiLoading === 'function' && UI.loading) uiLoading(false); if (typeof ubHide === 'function') ubHide(); HD.lastTop = HD.lastObj = HD.lastC = HD.lastHint = HD.lastPop = HD.lastBtn = ''; HD.txtT = 1; }
+  if (on) { if (typeof uiLoading === 'function' && UI.loading) uiLoading(false); if (typeof ubHide === 'function') ubHide(); HD.lastTop = HD.lastObj = HD.lastC = HD.lastHint = HD.lastPop = HD.lastBtn = null; /* null, not '': an empty new value must still clear the previous match's text */ HD.txtT = 1; }
   const c = $('hudc'); if (c) { const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); }
   HD.tc = null; hudControls();
 }

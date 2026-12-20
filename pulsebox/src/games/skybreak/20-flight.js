@@ -127,8 +127,10 @@ function gmPrepWorld(P) {
   if (!GW.pads.length) for (const rw of GW.rw) for (const k of [-.3, 0, .3]) GW.pads.push({ p: rw.p.clone().addScaledVector(rw._d, rw.len * k), r: 22, onRw: true });
   if (Array.isArray(W.hangars) && W.hangars.length) GW.hangars = W.hangars.filter(h => h && h.p).map(h => ({ p: h.p, yaw: h.yaw || 0 }));
   if (!GW.hangars.length) { const rw = GW.rw[0]; GW.hangars.push({ p: rw._thr.clone().addScaledVector(rw._d, 60), yaw: rw.yaw }); }
-  if (Array.isArray(W.rescues) && W.rescues.length >= 2) GW.rescues = W.rescues.filter(x => x && x.p).map(x => ({ p: x.p, kind: x.kind || 'hiker', r: x.r || 60 }));
+  if (Array.isArray(W.rescues) && W.rescues.length >= 2) GW.rescues = W.rescues.filter(x => x && x.p).map(x => x.pad ? { p: x.pad, site: x.p, name: x.name, kind: x.kind || 'hiker', r: (x.padR || 14) + 8 } : { p: x.p, name: x.name, kind: x.kind || 'hiker', r: x.r || 60 }); /* land on the site's flat pad when it has one (the smoke marker itself can sit on a ridge or a boat) */
   else GW.rescues = gmFindRescues(W);
+  /* rescue landing pads count as pads (flat by construction, even when cut into a slope) */
+  for (const r of GW.rescues) if (r.site && !gmPadAt(r.p)) GW.pads.push({ p: r.p, r: r.r - 4 });
 }
 // a dark runway deck (with edge stripes and centreline marks) for worlds without an airport
 function gmDeck(P, rw, lo) {

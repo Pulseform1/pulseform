@@ -1,5 +1,5 @@
 /* ---------- boot and the frame loop ----------
-   Debug views for building parts in isolation (no menus): ?view=world&map=pacific&time=day&weather=storm (orbiting camera,
+   Debug views for building parts in isolation (no menus): ?view=world&map=bay&time=day&weather=storm (orbiting camera,
    arrow keys/drag to move), ?view=jets (every aircraft in a row), ?view=cockpit. */
 const QS = new URLSearchParams(location.search), VIEW = QS.get('view') || '';
 const LOOP = { last: 0, fpsT: 0, frames: 0, fps: 0, errs: 0, playT: 0, dbg: null };
@@ -23,7 +23,7 @@ function frame(now) {
 }
 // debug view: a world with a free orbit camera
 async function debugWorld() {
-  await buildWorld(QS.get('map') || 'pacific', { time: QS.get('time') || 'day', weather: QS.get('weather') || 'clear', seed: +(QS.get('seed') || 1) });
+  await buildWorld(QS.get('map') || 'bay', { time: QS.get('time') || 'day', weather: QS.get('weather') || 'clear', seed: +(QS.get('seed') || 1) });
   const cam = { yaw: 0, pitch: -.15, d: 0, x: 0, y: +(QS.get('y') || 600), z: 0 }, keys = {};
   addEventListener('keydown', e => { keys[e.code] = true; }); addEventListener('keyup', e => { keys[e.code] = false; });
   let drag = null; addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; }); addEventListener('pointerup', () => { drag = null; });
@@ -43,7 +43,7 @@ async function debugJets() {
   LOOP.dbg = dt => { t += dt; row.forEach(g => g.userData.setFx && g.userData.setFx({ thr: .5 + .5 * Math.sin(t), boost: Math.sin(t) > .6, t, bank: Math.sin(t * .7), dmg: +(QS.get('dmg') || 0), spd: 150 + 100 * Math.sin(t), g: 1 + 3 * Math.max(0, Math.sin(t * .7)), ground: false, gear: .5 + .5 * Math.sin(t * .4), hover: .5 + .5 * Math.sin(t * .3), vec: Math.sin(t) })); G.cam.position.set(+(QS.get('cx') || 0), +(QS.get('cy') || 60), +(QS.get('cz') || 120)); G.cam.lookAt(0, 0, 0); };
 }
 async function debugCockpit() {
-  await buildWorld(QS.get('map') || 'pacific', { time: 'day', weather: 'clear', seed: 1 });
+  await buildWorld(QS.get('map') || 'bay', { time: 'day', weather: 'clear', seed: 1 });
   const ck = makeCockpit(QS.get('ck') || 'c0', QS.get('jet') || 'j0'); G.cam.add(ck); G.cam.position.set(0, 700, 0); let t = 0;
   LOOP.dbg = dt => { t += dt; G.cam.rotation.set(Math.sin(t * .3) * .2, t * .1, Math.sin(t * .5) * .4, 'YXZ'); updateCockpit(ck, { spd: 160 + 40 * Math.sin(t), alt: 700, thr: .7, boost: .5 + .5 * Math.sin(t), hp: .8, heading: t * .1, gear: 1, vs: Math.sin(t) * 3, aoa: .1, flaps: .5, hover: 0, pitch: Math.sin(t * .3) * .2, roll: Math.sin(t * .5) * .4, warn: Math.sin(t) > .7 ? 'lock' : '', heat: .3, darts: 3, dartsMax: 4, lock: .5, t }); };
 }

@@ -425,8 +425,8 @@ function fxWorld() {
   const r = rng((W.seed || 1) * 7 + 3), a = r.r(0, TAU), wx = String(W.weather || ''), sp = /storm|sand|blizzard/.test(wx) ? 9 : /rain|snow|cloud/.test(wx) ? 5 : 3;
   FX.baseWind = [Math.cos(a) * sp, Math.sin(a) * sp];
   const id = String(W.id || ''), mp = W.map || {};
-  FX.ctAlt = Math.max(800, (W.ceil || 3200) * (/frozen|arctic|snow|ice|norw|alp|polar/.test(id) ? .28 : .38));
-  FX.mapK = /desert|sand|afric|dune/.test(id) ? 'sand' : /frozen|snow|arctic|ice|norw|winter/.test(id) ? 'snow' : /volcan|ash/.test(id) ? 'ash' : 'dirt';
+  FX.ctAlt = Math.max(800, (W.ceil || 3200) * (/frozen|arctic|snow|ice|norw|alp|polar|fjord/.test(id) ? .28 : .38));
+  FX.mapK = /desert|sand|afric|dune|mesa/.test(id) ? 'sand' : /frozen|snow|arctic|ice|norw|winter|alps|fjord/.test(id) ? 'snow' : /volcan|ash/.test(id) ? 'ash' : 'dirt';
   if (mp.ground) FX.mapK = mp.ground;
 }
 function stepFx(dt) {

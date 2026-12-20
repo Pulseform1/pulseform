@@ -92,7 +92,7 @@ function startSpawn(c, i) {
 function matchAudio(P) {
   const w = P.cfg.weather || '';
   if (typeof music === 'function') music(P.mode === 'race' || P.mode === 'course' || P.mode === 'stunt' ? 'race' : P.mode === 'drones' || P.mode === 'combat' || P.mode === 'team' ? 'combat' : 'flight');
-  if (typeof ambSet === 'function') ambSet(/storm/.test(w) ? 'storm' : /rain/.test(w) ? 'rain' : /snow|blizzard/.test(w) ? 'snow' : /sand/.test(w) ? 'sand' : WORLD && WORLD.water !== null && WORLD.water !== undefined ? 'sea' : 'wind', /blizzard|sandstorm|storm/.test(w) ? 1 : .6);
+  if (typeof ambSet === 'function') ambSet(/storm/.test(w) ? 'storm' : /rain/.test(w) ? 'rain' : /snow|blizzard/.test(w) ? 'snow' : /sand/.test(w) ? 'sand' : (MAPBY[P.map] && MAPBY[P.map].amb) || (WORLD && WORLD.water !== null && WORLD.water !== undefined ? 'sea' : 'wind'), /blizzard|sandstorm|storm/.test(w) ? 1 : .6);
 }
 /* ---------- the frame ---------- */
 function stepMatch(dt) {
