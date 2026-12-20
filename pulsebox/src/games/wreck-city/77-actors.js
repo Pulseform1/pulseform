@@ -162,8 +162,9 @@
   // a whole person on top of base matrix B (feet at the origin, facing +X)
   // (the pose objects below are reused, one for the living and one for the dead, and the loops count instead of walking
   // little arrays: the same bodies, drawn the same way, without making garbage for every person every frame)
-  const NOMISS = Object.freeze({}), PO = { flash: 0, leg: [0, 0], arm: [[0, 0, 0], [0, 0, 0]], lean: 0, headX: 0 }, CO = { miss: null, burnt: false, leg: [0, 0], legX: [0, 0], arm: [[0, 0, 0], [0, 0, 0]], headZ: 0, headX: 0 };
+  const NOMISS = Object.freeze({}), PO = { flash: 0, leg: [0, 0], legX: [0, 0], arm: [[0, 0, 0], [0, 0, 0]], lean: 0, headX: 0, headZ: 0, twist: 0, roll: 0, armTw: 0 }, CO = { miss: null, burnt: false, leg: [0, 0], legX: [0, 0], arm: [[0, 0, 0], [0, 0, 0]], headZ: 0, headX: 0 };
   const arm2 = (A, a, b, c, d, e, f) => { A[0][0] = a; A[0][1] = b; A[0][2] = c; A[1][0] = d; A[1][1] = e; A[1][2] = f; return A; };
+  let RDT = 1 / 60;   // this frame's time step, for the smoothed walk blend and turning (set in render3)
   function bodyParts(B, L, o) {
     const fl = o.flash || 0, miss = o.miss || NOMISS, burnt = o.burnt;
     const C = k => pc(burnt ? CHAR[k] || '#2a2420' : L[k], fl);
@@ -176,19 +177,19 @@
       put(I.shoe, wm(B, loc(0, 13, s * 3.3, rx, 0, rz, 1.6, -11.4, 0)));
     }
     put(I.hip, wm(B, loc(0, 14.5, 0, 0, 0, 0)), C('pants'));
-    put(I.torso, wm(B, loc(0, 22, 0, 0, 0, o.lean || 0)), C('shirt'));
+    put(I.torso, wm(B, loc(0, 22, 0, o.roll || 0, o.twist || 0, o.lean || 0)), C('shirt'));
     if (L.band && !burnt) put(I.mask, wm(B, loc(4.9, 22, 0, 0, 0, 0, 0, 0, 0, .9)), pc(L.band, fl));
     // arms and hands
     for (let s = -1; s <= 1; s += 2) {
       const key = s < 0 ? 'armL' : 'armR', i = s < 0 ? 0 : 1;
       if (miss[key]) { put(I.stump, wm(B, loc(0, 27.5, s * 9, 0, 0, 0, 0, 0, 0, 2.6))); continue; }
-      const a = o.arm[i];
-      put(I.arm, wm(B, loc(0, 27.5, s * 9, a[0], a[1], a[2])), C('shirt'));
-      put(I.hand, wm(B, loc(0, 27.5, s * 9, a[0], a[1], a[2], 0, -11.8, 0)), C('skin'));
+      const a = o.arm[i], tw = o.armTw || 0, ax = s * 9 * Math.sin(tw), ay = 27.5 - s * 9 * Math.sin(o.roll || 0) * .5;   // the shoulders ride the torso's twist and sway
+      put(I.arm, wm(B, loc(ax, ay, s * 9, a[0], a[1], a[2])), C('shirt'));
+      put(I.hand, wm(B, loc(ax, ay, s * 9, a[0], a[1], a[2], 0, -11.8, 0)), C('skin'));
     }
     // head
     if (miss.head) { put(I.stump, wm(B, loc(0, 29.5, 0, 0, 0, 0, 0, 0, 0, 4.4))); put(I.bone, wm(B, loc(0, 31, 0, 0, 0, 0, 0, 0, 0, 1.6))); return; }
-    HM.copy(loc(0, 36.5, 0, o.headX || 0, 0, o.headZ || 0));
+    HM.copy(loc(0, 36.5, 0, (o.headX || 0) + (o.roll || 0) * .6, (o.twist || 0) * -.5, o.headZ || 0));
     put(I.head, wm(B, HM), C('skin'));
     const top = L.helmet || L.cap || L.hair;
     put(I.hair, wm(B, mB.multiplyMatrices(HM, loc(0, 0, 0, 0, 0, 0, 0, 0, 0, L.helmet ? 1.1 : 1))), pc(burnt ? '#1c1714' : top, fl));
@@ -197,25 +198,41 @@
     if (L.bt && I2) bossParts(B, L, o);
   }
   function drawPerson3(p, gunId) {
-    const L = p.look, mv = p.moving ? 1 : 0, sw = Math.sin(p.ph) * mv, run = p.state === 'flee' || p.state === 'burn';
-    const bob = Math.abs(Math.cos(p.ph)) * (run ? 2.2 : 1.3) * mv;
+    // smooth body movement: the walk blends in and out instead of snapping, the body turns toward where it faces instead
+    // of flipping, the hips and shoulders counter-twist and the weight shifts from foot to foot; zombies lurch and drag a leg
+    const L = p.look, run = p.state === 'flee' || p.state === 'burn', zed = !!L.zombie;
+    const kb = 1 - Math.exp(-RDT * 9), kt = 1 - Math.exp(-RDT * 14);
+    const mw = p._mw = (p._mw === undefined ? (p.moving ? 1 : 0) : p._mw) + ((p.moving ? 1 : 0) - (p._mw || 0)) * kb;
+    if (p._sd === undefined) p._sd = Math.random() * 6;
+    const ra = p._ra = p._ra === undefined ? p.a : p._ra + angD(p._ra, p.a) * kt;
+    const ph = p.ph || 0, sd = p._sd, sw = Math.sin(ph) * mw, step = .5 - .5 * Math.cos(2 * ph);   // step: 0 at mid-stride, 1 as each foot lands
+    const bob = step * (run ? 2.2 : zed ? 1.5 : 1.3) * mw + (1 - mw) * Math.sin(K.t * 2 + sd) * .22;   // and breathing when standing
     const big = p === GS.pl ? 1 : bigOf(p);
-    mB.makeRotationY(-p.a); mB.setPosition(p.x, bob, p.y); if (big !== 1) mB.scale(vA.set(big, big, big)); const B = BM.copy(mB);
-    shadow(p.x, p.y, 26 * big, 22 * big, p.a);
-    const sws = run ? 1.05 : .75, o = PO, A = PO.arm; o.flash = p.flash > 0 ? Math.min(1, p.flash * 8) : 0; o.leg[0] = sw * sws; o.leg[1] = -sw * sws; o.lean = run ? -.15 : 0; o.headX = 0;
+    mB.makeRotationY(-ra); mB.setPosition(p.x, bob, p.y); if (big !== 1) mB.scale(vA.set(big, big, big)); const B = BM.copy(mB);
+    shadow(p.x, p.y, 26 * big, 22 * big, ra);
+    const sws = run ? 1.05 : .75, o = PO, A = PO.arm; o.flash = p.flash > 0 ? Math.min(1, p.flash * 8) : 0; o.leg[0] = sw * sws; o.leg[1] = -sw * sws; o.legX[0] = o.legX[1] = 0;
+    o.lean = run ? -.15 * (.4 + .6 * mw) : -.04 * mw; o.headX = 0; o.headZ = 0; o.twist = -sw * (run ? .16 : .1); o.roll = Math.sin(ph) * .035 * mw; o.armTw = 0;
     const gun = gunId && GUNS[gunId];
     if (gun && gun[0]) {
       const rec = p === GS.pl ? p.recoil * .25 : 0;
       // the player's arms and gun turn toward the aim while the body keeps facing the way you walk
-      const ya = p === GS.pl && !p.car && p.aim !== undefined ? -cl(angD(p.a, p.aim), -1.35, 1.35) : 0;
+      const ya = p === GS.pl && !p.car && p.aim !== undefined ? -cl(angD(ra, p.aim), -1.35, 1.35) : 0;
+      o.twist *= .5;   // the shoulders hold the gun steady: only the hips swing
       arm2(A, 0, ya - .35, Math.PI / 2 - .05 - rec, 0, ya + .35, Math.PI / 2 - .05 - rec);
       if (!handGun(B, gunId, ya, rec)) { put(I.gun, wm(B, loc(0, 26.5, 0, 0, ya, 0, 9 - rec * 10, 0, 0)).scale(vB.set(gun[0], gun[1], gun[2])), col(WBY[gunId].col));
       const g2 = GUN2[gunId]; if (g2) put(I.gun, wm(B, loc(0, g2[1], 0, 0, ya, 0, g2[0] - rec * 10, 0, 0)).scale(vB.set(g2[2], g2[3], g2[4])), col(g2[5] || WBY[gunId].col)); }
     } else if (gun) arm2(A, -.2, 0, -sw * .6, .5, 0, Math.PI * .85);   // a grenade held up, ready to throw
-    else if (L.zombie) { const ln = p.lunge > 0 ? .35 : 0, wb = Math.sin(K.t * 3 + p.ph) * .12; arm2(A, 0, -.08, Math.PI / 2 - .25 + wb + ln, 0, .08, Math.PI / 2 - .25 - wb + ln); o.lean = -(.12 + ln * .4); o.headX = Math.sin(K.t * 2 + p.ph) * .25; }
-    else if (run) { const wg = Math.sin(K.t * 22 + p.ph) * .35; arm2(A, Math.PI - .55 + wg, 0, .2, -(Math.PI - .55) - wg, 0, .2); }
-    else arm2(A, .12, 0, -sw * .7, -.12, 0, sw * .7);
-    if (run) o.headX = Math.sin(K.t * 18 + p.ph) * .15;
+    else if (zed) {
+      // a shambling lurch: one good leg, one dragging and turned out, the body rocking over it, arms reaching and swaying, the head lolling
+      const ln = p.lunge > 0 ? .35 : 0, wb = sw * .16 + Math.sin(K.t * 2.2 + sd) * .06, sp = .08 + Math.sin(K.t * 1.7 + sd) * .05;
+      o.leg[0] = sw * .7; o.leg[1] = -sw * .32 - .1 * mw; o.legX[1] = .14 * mw;
+      arm2(A, 0, -sp, Math.PI / 2 - .25 + wb + ln, 0, sp, Math.PI / 2 - .25 - wb * .7 + ln);
+      o.roll = Math.sin(ph) * .11 * mw + Math.sin(K.t * 1.3 + sd) * .05; o.twist = -sw * .14; o.armTw = o.twist * .6;
+      o.lean = -(.14 + step * .08 * mw + ln * .4);
+      o.headX = Math.sin(K.t * 1.4 + sd) * .26 + Math.sin(ph) * .08 * mw; o.headZ = -(.08 + step * .06 * mw);
+    }
+    else if (run) { const wg = sw * .45; arm2(A, Math.PI - .55 + wg, 0, .2, -(Math.PI - .55) - wg, 0, .2); o.headX = Math.sin(ph * 2) * .06 * mw; o.armTw = o.twist; }
+    else { arm2(A, .12 + Math.abs(sw) * .05, 0, -sw * .7 + (1 - mw) * Math.sin(K.t * 2 + sd) * .03, -.12 - Math.abs(sw) * .05, 0, sw * .7 - (1 - mw) * Math.sin(K.t * 2 + sd) * .03); o.armTw = o.twist; o.headZ = -step * .03 * mw; }
     bodyParts(B, L, o);
     if (p === GS.pl && I2 && !p.dead) drawPlayerCos();
     if (p.burn > 0 || p.state === 'burn') burnFx(p.x, p.y, 1);
@@ -585,7 +602,7 @@
   }
   function render3(dt) {
     if (!X || !GS) return;
-    stepTime(dt); setAtmos(GS.mode);
+    RDT = Math.min(.1, Math.max(0, dt || 0)); stepTime(dt); setAtmos(GS.mode);
     X.shake = Math.max(0, X.shake - 60 * dt);
     placeCam();
     if (X.cloud) { const C0 = X.cam; X.cloud.position.x = Math.round(C0.x / 2000) * 2000; X.cloud.position.z = Math.round(C0.y / 2000) * 2000; const mp = X.cloud.material.map; mp.offset.x = (K.t * .004) % 1; mp.offset.y = (K.t * .0025) % 1; }
