@@ -15,7 +15,7 @@ const GAME = {
   font: 'Pixelify Sans', accent: '#c6ff3d', accent2: '#ffb43a', bg: '#0d0a16', noHud: true, noSkins: true, scoreLabel: 'Net worth',
   how: [
     'People come to you with offers, requests and problems. Pick one of the two answers.',
-    'Every answer moves your six meters: Cash, Team, Tech, Hype, Backers and Planet. The dots show which ones, not which way.',
+    'Every answer moves your six meters: Cash, Team, Tech, Hype, Backers and Planet. You only find out which ones after you choose.',
     'If any meter hits 0, or climbs all the way to 100, your company is finished.',
     'Survive each era and hit its goal to grow: Garage, Shopfront, Factory, Campus, Tower, and at last the Reactor.',
     'Some people come back with the result of what you told them. Find all 24 pages of Grandma Nell\'s notebook.',

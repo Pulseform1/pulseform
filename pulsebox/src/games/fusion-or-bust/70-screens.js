@@ -60,8 +60,6 @@
       const lab = q.n.toUpperCase(), lx = ix + 8, ly = iy + ih / 2 + 1;
       for (const [ox, oy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) tx(g, lab, lx + ox, ly + oy, HF(10), '#0a0812', 'left', 0);
       tx(g, lab, lx, ly, HF(10), blink ? '#ffd0d0' : '#ffffff', 'left', 1);
-      // what the hovered answer would touch (a dot on the right of the bar, no direction)
-      if (hoverFx && hoverFx[q.k]) { const m = Math.abs(hoverFx[q.k]), r = m < 8 ? 10 : m < 16 ? 14 : 20, cx = bx + bw - 20, cy = y + bh / 2; g.fillStyle = INK; g.fillRect(cx - r / 2 - 2, cy - r / 2 - 2, r + 4, r + 4); g.fillStyle = TXT; g.fillRect(cx - r / 2, cy - r / 2, r, r); }
     });
   }
   function drawTop(g) {
@@ -99,18 +97,19 @@
     const ay = y + 368;
     if (cur.ph === 'ask') {
       if (cur.typed < words.length) { btns.push({ x: 0, y: 120, w: 1280, h: 600, fn: () => { cur.typed = 999; } }); return; }
-      if (c.res) { btn(g, 'CONTINUE', x + 16, ay + 70, w - 32, 96, () => { choose('res'); sendOrbs(x + w / 2, ay + 110); }, { size: 18, id: 'go' }); if (hoverB === 'go' && cur.out) hoverFx = scaled(cur.out.fx); return; }
+      if (c.res) { btn(g, 'CONTINUE', x + 16, ay + 70, w - 32, 96, () => { choose('res'); sendOrbs(x + w / 2, ay + 110); }, { size: 18, id: 'go' }); return; }
       [['yes', ay, LIME, '1'], ['no', ay + 104, AMB, '2']].forEach(([k, by, col, key]) => {
         const A = c[k]; if (!A) return; const bx = x + 16, bw = w - 32, bh = 92;
         const hv = btn(g, '', bx, by, bw, bh, () => { choose(k); sendOrbs(bx + bw / 2, by + bh / 2); }, { col, id: k });
         const dy = hv ? -U : 0;
         box(g, bx + 14, by + 22 + dy, 40, 44, { fill: shade(col, -.5), edge: shade(col, -.7), sh: false, hi: false }); tx(g, key, bx + 34, by + 46 + dy, HF(14), col, 'center', 0);
-        // the meters this answer touches, with dots for how much (the label shrinks to make room)
-        const fx = scaled(A.fx || (A.win ? A.win.fx : {})), ks = MK.filter(q => fx[q]), lab = A.label || (k === 'yes' ? 'Yes' : 'No'), room2 = bw - 100 - ks.length * 44;
+        // the answer gives no hint of which meters it will move: you find out after you choose
+        const lab = A.label || (k === 'yes' ? 'Yes' : 'No'), room2 = bw - 140;
         let fs = 30; g.font = BF(fs); while (fs > 18 && g.measureText(lab).width > room2) { fs -= 2; g.font = BF(fs); }
         tx(g, lab, bx + 70, by + 46 + dy, BF(fs), INK, 'left', 0);
-        ks.forEach((q, i) => { const ix = bx + bw - 24 - (ks.length - i) * 44, m = Math.abs(fx[q]), r = m < 8 ? 4 : m < 16 ? 8 : 12; icon(g, q, ix, by + 24 + dy, 3, INK); g.fillStyle = INK; g.fillRect(ix + 12 - r / 2, by + 62 + dy, r, r); });
-        if (hoverB === k) hoverFx = fx;
+        // a pixel arrow on the right that nudges forward when hovered
+        const ax2 = bx + bw - 44 + (hv ? 4 + Math.round(Math.sin(T * 8) * 2) : 0), ay2 = by + 30 + dy;
+        g.fillStyle = shade(col, -.55); for (let r = 0; r < 7; r++) { const w2 = (r < 4 ? r : 6 - r) + 1; g.fillRect(ax2, ay2 + r * 4, w2 * 4, 4); }
       });
     } else if (cur.ph === 'note') {
       const msg = cur.note || (c.res ? '' : 'Done.'), pg = cur.page;
