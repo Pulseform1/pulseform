@@ -1205,30 +1205,8 @@ const GAME = {
       c.globalCompositeOperation = 'source-over';
     }
   }
-  // a big, plain sign beside the pedestals: what a Pulse Token actually gets you. Its words are in a chunkier display font
-  // (Bungee), loaded once; until it arrives the game's own font stands in
-  let signF = 0;
-  function signFont() {
-    if (signF === 0) { signF = 1; try { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Bungee&display=swap'; l.onload = () => document.fonts.load('25px Bungee').then(f => { if (f && f.length) signF = 2; }).catch(() => {}); document.head.appendChild(l); } catch (e) {} }
-    return signF === 2 ? "'Bungee', " + FONT : FONT;
-  }
-  function drawTokenSign(c, t) {
-    const cx = 318, top = 192, w = 372, h = 124, glow = .55 + .45 * Math.sin(t * 2.2), left = world.left;
-    c.save();
-    if (!LOW) { c.shadowColor = `rgba(198,255,61,${.35 + .3 * glow})`; c.shadowBlur = 22; }
-    c.fillStyle = 'rgba(14,28,8,.86)'; rr(c, cx - w / 2, top, w, h, 16); c.fill(); c.shadowBlur = 0;
-    c.lineWidth = 3; c.strokeStyle = `rgba(198,255,61,${.6 + .4 * glow})`; c.stroke();
-    c.restore();
-    const F = signFont();
-    outlined(c, '🏆 WHAT A PULSE TOKEN DOES', cx, top + 20, 15, LIME, 4, F);
-    outlined(c, 'THINK OF ANY GAME', cx, top + 48, 25, '#ffffff', 6, F);
-    outlined(c, "WE'LL PUT IT ON PULSEBOX!", cx, top + 76, 21, '#ffe27a', 6, F);
-    const sub = left === 0 ? 'Both have been found. Gone for good.' : (left === 1 ? 'Only 1 left' : 'Only 2 in the world') + ' · plus your name on the home page forever';
-    outlined(c, sub, cx, top + 104, 13, CYAN, 3);
-  }
   function drawPedestals(c, t) {
     const { x, y } = SHRINE;
-    drawTokenSign(c, t);
     for (let i = 0; i < 2; i++) {
       const px = x + (i ? 62 : -62), o = world.owners.find(w => w.n === i + 1), bob = Math.sin(t * 1.4 + i * 1.7) * 4;
       c.fillStyle = 'rgba(198,255,61,.2)'; c.beginPath(); c.ellipse(px, y - 70, 24 - bob * .5, 5, 0, 0, TAU); c.fill();
