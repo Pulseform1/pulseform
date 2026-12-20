@@ -18,7 +18,8 @@ CSS = """
   .tok-kick { font-family: var(--display); text-transform: uppercase; letter-spacing: .16em; font-size: 12px; color: #29e0ff; }
   .tok-band h2 { margin: 4px 0 6px; font-family: var(--display); text-transform: uppercase; font-size: clamp(26px, 3.4vw, 40px); line-height: 1; color: #c6ff3d; text-shadow: 0 0 18px rgba(198,255,61,.45); }
   .tok-band p { margin: 0 0 10px; color: var(--muted); font-size: 15px; line-height: 1.5; max-width: 46ch; }
-  .tok-band p.tok-does { margin: 2px 0 8px; color: #fff; font-weight: 800; font-family: var(--display); font-size: clamp(18px, 2vw, 23px); line-height: 1.25; max-width: 34ch; }
+  .tok-band h2, .tok-band p.tok-does { font-family: 'Bungee', var(--display); }
+  .tok-band p.tok-does { margin: 2px 0 8px; color: #fff; font-weight: 400; font-size: clamp(18px, 2vw, 23px); line-height: 1.25; max-width: 34ch; }
   .tok-does span { color: #c6ff3d; text-transform: uppercase; letter-spacing: .04em; }
   .tok-go { display: inline-block; font-family: var(--display); text-transform: uppercase; font-size: 14px; letter-spacing: .06em; color: #0a0c12; background: #c6ff3d; padding: 8px 14px; border-radius: 999px; box-shadow: 0 0 16px rgba(198,255,61,.4); }
   .tok-peds { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px clamp(14px, 3vw, 34px); padding-right: 6px; max-width: 300px; }
@@ -74,12 +75,14 @@ CSS = """
 
 PED = """<div class="tok-ped"><div class="tok-spin"><span class="tok-ring r2"></span><span class="tok-ring"></span><div class="tok-tilt"><div class="tok-coin"><i class="m m1"></i><i class="m m2"></i><i class="f"></i><i class="b"></i></div></div></div><div class="tok-col"></div><div class="tok-base"></div><div class="tok-name" id="tokN%d">Unclaimed</div></div>"""
 HTML = """
-    <section class="tok-band" id="tokBand" role="button" tabindex="0" aria-labelledby="tokTitle"><div><span class="tok-kick">The rarest thing in Pulsebox</span><h2 id="tokTitle">Pulse Tokens</h2><p class="tok-does"><span>What it does:</span> find one and your name goes on this home page, on its pedestal, forever.</p><p id="tokLine">Only 2 will ever exist, in the whole world. Every chest in Pulse Chests has a chance. (5 Update Tickets and 5 Wish Tickets are hiding in there too.)</p><span class="tok-go">Hunt for one &rsaquo;</span></div><div class="tok-peds" aria-label="The two Pulse Tokens">""" + PED % 1 + PED % 2 + """<div class="tok-count" id="tokCount" hidden></div></div></section>"""
+    <section class="tok-band" id="tokBand" role="button" tabindex="0" aria-labelledby="tokTitle"><div><span class="tok-kick">The rarest thing in Pulsebox</span><h2 id="tokTitle">Pulse Tokens</h2><p class="tok-does"><span>What it does:</span> think of ANY game and we will make it and put it on Pulsebox. Your name also goes on this home page, forever.</p><p id="tokLine">Only 2 will ever exist, in the whole world. Every chest in Pulse Chests has a chance. (5 Update Tickets and 5 Wish Tickets are hiding in there too.)</p><span class="tok-go">Hunt for one &rsaquo;</span></div><div class="tok-peds" aria-label="The two Pulse Tokens">""" + PED % 1 + PED % 2 + """<div class="tok-count" id="tokCount" hidden></div></div></section>"""
 
 JS = """<script>
 /* Pulse Tokens: who found the two (GET /api/token, cached a minute), and the band follows the hero (hidden on topic pages) */
 (() => {
   const band = document.getElementById('tokBand'); if (!band) return;
+  // the band's display font (Bungee), loaded only for this band
+  try { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Bungee&display=swap'; document.head.appendChild(l); } catch (e) {}
   const open = () => { if (typeof go === 'function') go('#pulse-chests'); else location.hash = '#pulse-chests'; };
   band.addEventListener('click', open);
   band.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
@@ -120,9 +123,9 @@ JS = """<script>
     if (!tk) { setTimeout(() => loadInbox(tries - 1), tries > 0 ? 3000 : 20000); return; }
     let j = null; try { const r = await fetch('/api/token/inbox', { method: 'POST', headers: { authorization: 'Bearer ' + tk } }); if (r.status === 403) return; j = r.ok ? await r.json() : null; } catch (e) {}
     if (!j || !box) return;
-    const req = j.items.filter(i => i.kind !== 'token'), open2 = req.filter(i => !i.done);
+    const req = j.items, open2 = req.filter(i => !i.done);
     box.hidden = false;
-    box.innerHTML = `<h2>📬 Ticket requests ${open2.length ? `<i>${open2.length} new</i>` : ''}</h2><p>Pinned for you, PhilioTHeGOAT. Winners of Update and Wish Tickets in Pulse Chests write what they want here.${j.items.some(i => i.kind === 'token') ? ' Pulse Tokens found: ' + j.items.filter(i => i.kind === 'token').map(i => '#' + i.n + ' ' + esc(i.name)).join(', ') + '.' : ''}</p>`
+    box.innerHTML = `<h2>📬 Prize requests ${open2.length ? `<i>${open2.length} new</i>` : ''}</h2><p>Pinned for you, PhilioTHeGOAT. Pulse Token winners send the game they want made; Update and Wish Ticket winners write what they want.${j.items.some(i => i.kind === 'token') ? ' Pulse Tokens found: ' + j.items.filter(i => i.kind === 'token').map(i => '#' + i.n + ' ' + esc(i.name)).join(', ') + '.' : ''}</p>`
       + (req.length ? req.map(i => `<div class="tok-req ${i.done ? 'done' : ''}" style="--rc:${NAMES[i.kind][3]}"><div><h3><em>${NAMES[i.kind][2]} ${NAMES[i.kind][0]} #${i.n}</em>${esc(i.name)} · ${new Date(i.at).toLocaleDateString()}</h3>${i.note ? `<q>${esc(i.note)}</q>` : '<div class="wait">Won, but no request written yet.</div>'}</div><button data-k="${i.kind}" data-n="${i.n}" data-d="${i.done ? 0 : 1}">${i.done ? 'Undo' : 'Done ✓'}</button></div>`).join('') : '<p style="margin:8px 0 0;color:#cfd8e3">No ticket winners yet. When someone wins one, their request shows up right here.</p>');
     box.querySelectorAll('button[data-k]').forEach(b => b.onclick = async () => { const t2 = await tokOf(); await fetch('/api/token/done', { method: 'POST', headers: { authorization: 'Bearer ' + t2, 'content-type': 'application/json' }, body: JSON.stringify({ kind: b.dataset.k, n: +b.dataset.n, done: b.dataset.d === '1' }) }).catch(() => {}); loadInbox(0); });
   }

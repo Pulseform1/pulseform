@@ -71,7 +71,7 @@ const GAME = {
   }
   // the world prizes (the server rolls them; these are just for showing)
   const WORLD = {
-    token: { name: 'Pulse Token', total: 2, what: 'The rarest thing in Pulsebox. Your name goes on its pedestal on the home page, forever.' },
+    token: { name: 'Pulse Token', total: 2, what: 'Think of ANY game and the Pulsebox team will make it and put it on Pulsebox. Your name also goes on its pedestal on the home page, forever.' },
     update: { name: 'Update Ticket', total: 5, what: 'One update to your favourite Pulsebox game. You say what it is.' },
     wish: { name: 'Wish Ticket', total: 5, what: 'Any one thing you want added to any Pulsebox game.' },
   };
@@ -1205,7 +1205,13 @@ const GAME = {
       c.globalCompositeOperation = 'source-over';
     }
   }
-  // a big, plain sign beside the pedestals: what a Pulse Token actually gets you
+  // a big, plain sign beside the pedestals: what a Pulse Token actually gets you. Its words are in a chunkier display font
+  // (Bungee), loaded once; until it arrives the game's own font stands in
+  let signF = 0;
+  function signFont() {
+    if (signF === 0) { signF = 1; try { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Bungee&display=swap'; l.onload = () => document.fonts.load('25px Bungee').then(f => { if (f && f.length) signF = 2; }).catch(() => {}); document.head.appendChild(l); } catch (e) {} }
+    return signF === 2 ? "'Bungee', " + FONT : FONT;
+  }
   function drawTokenSign(c, t) {
     const cx = 318, top = 192, w = 372, h = 124, glow = .55 + .45 * Math.sin(t * 2.2), left = world.left;
     c.save();
@@ -1213,11 +1219,12 @@ const GAME = {
     c.fillStyle = 'rgba(14,28,8,.86)'; rr(c, cx - w / 2, top, w, h, 16); c.fill(); c.shadowBlur = 0;
     c.lineWidth = 3; c.strokeStyle = `rgba(198,255,61,${.6 + .4 * glow})`; c.stroke();
     c.restore();
-    outlined(c, '🏆 WHAT A PULSE TOKEN DOES', cx, top + 22, 19, LIME, 4);
-    outlined(c, 'Your name goes on the', cx, top + 52, 24, '#ffffff', 5);
-    outlined(c, 'Pulsebox home page. FOREVER.', cx, top + 80, 24, '#ffffff', 5);
-    const sub = left === 0 ? 'Both have been found. Gone for good.' : left === 1 ? 'Only 1 left in the whole world. Any chest can drop it.' : 'Only 2 in the whole world. Any chest can drop one.';
-    outlined(c, sub, cx, top + 106, 13, CYAN, 3);
+    const F = signFont();
+    outlined(c, '🏆 WHAT A PULSE TOKEN DOES', cx, top + 20, 15, LIME, 4, F);
+    outlined(c, 'THINK OF ANY GAME', cx, top + 48, 25, '#ffffff', 6, F);
+    outlined(c, "WE'LL PUT IT ON PULSEBOX!", cx, top + 76, 21, '#ffe27a', 6, F);
+    const sub = left === 0 ? 'Both have been found. Gone for good.' : (left === 1 ? 'Only 1 left' : 'Only 2 in the world') + ' · plus your name on the home page forever';
+    outlined(c, sub, cx, top + 104, 13, CYAN, 3);
   }
   function drawPedestals(c, t) {
     const { x, y } = SHRINE;
@@ -1329,7 +1336,7 @@ const GAME = {
     c.save(); c.translate(cursor.x, cursor.y); c.fillStyle = '#fff'; c.strokeStyle = '#111'; c.lineWidth = 2;
     c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 22); c.lineTo(6, 16); c.lineTo(11, 26); c.lineTo(15, 24); c.lineTo(10, 14); c.lineTo(18, 14); c.closePath(); c.fill(); c.stroke(); c.restore();
   }
-  function outlined(c, text, x, y, size, col, lw = 5) { c.font = `${size}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = lw; c.strokeStyle = 'rgba(0,0,0,.55)'; c.strokeText(text, x, y); c.fillStyle = col; c.fillText(text, x, y); }
+  function outlined(c, text, x, y, size, col, lw = 5, fam) { c.font = `${size}px ${fam || FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = lw; c.strokeStyle = 'rgba(0,0,0,.55)'; c.strokeText(text, x, y); c.fillStyle = col; c.fillText(text, x, y); }
   function drawFx(c, f) {
     const q = f.t / f.max;
     if (f.k === 'ring') {
@@ -1447,7 +1454,7 @@ const GAME = {
     if (s.t > WS_TITLE && shown > s.letters) { s.letters = shown; if (name[shown - 1] !== ' ') K.sfx(820 + shown * 35, .05, 'square', .045); }
     if (at(WS_TITLE + 1)) K.chime(base * 1.5, [0, 4, 7, 12, 16, 19, 24]);
     if (s.t > WS_SHATTER && Math.floor(s.t * 3) !== Math.floor(t0 * 3)) { const v = K.view; K.burst(K.rand(v.x0 + 80, v.x1 - 80), K.rand(v.y0 + 120, v.y1 - 180), cols, 22, 380, { life: 1.3, size: 7, gravity: 240, square: true }); }
-    if (s.t > WS_DONE + .3 && s.kind !== 'token' && !S.sent[s.kind] && !s.form) { s.form = true; openNote(s.kind); }
+    if (s.t > WS_DONE + .3 && !S.sent[s.kind] && !s.form) { s.form = true; openNote(s.kind); }
   }
   GAME.test.showWorld = (k, n = 1) => { worldShow = mkWorldShow(k, n, 640, 420); };
   function drawWorldShow(c, s, t) {
@@ -1657,11 +1664,11 @@ const GAME = {
     };
   }
   function openNote(kind) {
-    if (!ui) return; const upd = kind === 'update';
+    if (!ui) return; const upd = kind === 'update', tok = kind === 'token';
     ui.note.dataset.kind = kind; ui.note.hidden = false;
-    document.getElementById('pcNc').style.setProperty('--c', upd ? '#ffd23f' : '#b46bff');
-    document.getElementById('pcNh').textContent = upd ? 'Your Update Ticket' : 'Your Wish Ticket';
-    document.getElementById('pcNp').textContent = upd ? 'Which game, and what update do you want? Be as clear as you can. The Pulsebox team will read it and make it happen (it has to fit Pulsebox: friendly, no gore).' : 'What one thing do you want added, and to which game? A skin, a level, a weapon, a pet, anything. The Pulsebox team will read it and make it happen (it has to fit Pulsebox: friendly, no gore).';
+    document.getElementById('pcNc').style.setProperty('--c', tok ? LIME : upd ? '#ffd23f' : '#b46bff');
+    document.getElementById('pcNh').textContent = tok ? 'Your Pulse Token: dream up a game' : upd ? 'Your Update Ticket' : 'Your Wish Ticket';
+    document.getElementById('pcNp').textContent = tok ? 'Think of ANY game you want and describe it: what you do, how you win, what it looks like. The Pulsebox team will make it and put it on Pulsebox (it has to fit Pulsebox: friendly, no gore).' : upd ? 'Which game, and what update do you want? Be as clear as you can. The Pulsebox team will read it and make it happen (it has to fit Pulsebox: friendly, no gore).' : 'What one thing do you want added, and to which game? A skin, a level, a weapon, a pet, anything. The Pulsebox team will read it and make it happen (it has to fit Pulsebox: friendly, no gore).';
     document.getElementById('pcNe').textContent = ''; setTimeout(() => document.getElementById('pcNt').focus(), 50);
   }
   function closeNote() { if (ui) ui.note.hidden = true; }
@@ -1682,7 +1689,7 @@ const GAME = {
     const left = worldLeft(kind), owners = kind === 'token' ? world.owners : world.tickets && world.tickets[kind] ? world.tickets[kind].owners : [];
     const mine = S.won[kind];
     const status = mine ? `You found ${W0.name} #${mine}!` : left === 0 ? 'All found. Gone forever.' : left === null ? `Only ${W0.total} will ever exist.` : `${left} of ${W0.total} still out there.`;
-    const btn = mine && kind !== 'token' && !S.sent[kind] ? `<button data-note="${kind}">Send your request</button>` : mine && kind !== 'token' ? '<p class="own">Request sent. The Pulsebox team has it.</p>' : '';
+    const btn = mine && !S.sent[kind] ? `<button data-note="${kind}">${kind === 'token' ? 'Send your game idea' : 'Send your request'}</button>` : mine ? '<p class="own">Request sent. The Pulsebox team has it.</p>' : '';
     return `<div class="pc-w" style="--c:${col}"><canvas data-art="${kind}" width="240" height="240" style="width:120px;height:120px"></canvas><div><h4>${W0.name.toUpperCase()}</h4><p>${W0.what}</p><p>${status}</p>${owners.length ? `<p class="own">${owners.map(o => `#${o.n}: <b style="color:${col}">${esc(o.name)}</b>`).join(' · ')}</p>` : ''}${btn}</div></div>`;
   }
   let artRaf = 0;

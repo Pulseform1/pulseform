@@ -92,17 +92,17 @@ export async function tokenApi(request, env, ctx) {
   if (url.pathname === '/api/token/note') {
     let b; try { b = JSON.parse((await request.text()).slice(0, 4000)); } catch (e) { return json({ error: 'bad json' }, 400); }
     const text = typeof b.text === 'string' ? b.text.trim().slice(0, 600) : '';
-    if (!['update', 'wish'].includes(b.kind) || text.length < 3) return json({ error: 'Say what you want (at least a few words).' }, 400);
+    if (!['token', 'update', 'wish'].includes(b.kind) || text.length < 3) return json({ error: 'Say what you want (at least a few words).' }, 400);
     const r = await stub.fetch('https://t/note', { method: 'POST', body: JSON.stringify({ uid: who.uid, kind: b.kind, text }) });
     const j = await r.json();
     if (!r.ok) return json(j, r.status);
     // filed with the bug reports, so it shows up on the owner's admin page
     if (env.BUGS) {
       const name = (await nameOf(env, who.uid)) || 'A Pulsebox player';
-      const what = b.kind === 'update' ? 'UPDATE TICKET' : 'WISH TICKET';
+      const what = b.kind === 'token' ? 'PULSE TOKEN' : b.kind === 'update' ? 'UPDATE TICKET' : 'WISH TICKET';
       await env.BUGS.get(env.BUGS.idFromName('global')).fetch('https://bugs/add', { method: 'POST', body: JSON.stringify({
         game: 'pulse-chests', text: `[${what} #${j.n}] ${name} won ${b.kind === 'update' ? 'an' : 'a'} ${KINDS[b.kind].name} in Pulse Chests and asks for:\n\n${text}`,
-        steps: b.kind === 'update' ? 'Prize: one update to their favourite game.' : 'Prize: any one thing added to any Pulsebox game.',
+        steps: b.kind === 'token' ? 'Prize: any game they can think of, made and put on Pulsebox (plus their name on the home page forever).' : b.kind === 'update' ? 'Prize: one update to their favourite game.' : 'Prize: any one thing added to any Pulsebox game.',
         contact: name, info: JSON.stringify({ prize: b.kind, n: j.n, account: who.uid, email: who.email || '' }), who: 'ticket-' + who.uid.slice(0, 16),
       }) });
     }
