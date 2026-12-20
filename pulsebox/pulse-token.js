@@ -29,9 +29,9 @@ export const KINDS = {
   update: { total: 5, name: 'Update Ticket' },
   wish: { total: 5, name: 'Wish Ticket' },
 };
-// Odds per chest. A busy player opens about 1,000 chests an hour: about a 1 in 3,000 chance of the first token and 1 in 2,000 of
+// Odds per chest. A busy player opens about 1,000 chests an hour: about a 1 in 2,000 chance of the first token and 1 in 2,000 of
 // each ticket per hour. Rare, but with many players they do get found.
-export const TOKEN_ODDS = 3000000, LAST_TOKEN_ODDS = 8000000, TICKET_ODDS = 2000000, GAP = 12000, RATE = 1200, BANK = 60, DAY_MAX = 25000;
+export const TOKEN_ODDS = 2000000, LAST_TOKEN_ODDS = 8000000, TICKET_ODDS = 2000000, GAP = 12000, RATE = 1200, BANK = 60, DAY_MAX = 25000;
 const ODDS = { token: TOKEN_ODDS, update: TICKET_ODDS, wish: TICKET_ODDS };
 
 const json = (body, status = 200, cache = 'no-store') => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': cache, 'x-content-type-options': 'nosniff' } });
