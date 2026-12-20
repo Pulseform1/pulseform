@@ -95,6 +95,7 @@ comment prompts ("COMMENT BELOW") along the way.
 | **LIVE CALL** (Shopping Cart Derby) | `out/pulsebox-live-call.mp4` | `out/live-call-9x16.png`, `out/live-call-16x9.png` |
 | **NUGGET** (Cluck Launch) | `out/pulsebox-nugget.mp4` | `out/nugget-9x16.png`, `out/nugget-16x9.png` |
 | **THE DRAFT** (Legend Maker) | `out/pulsebox-the-draft.mp4` | `out/the-draft-9x16.png`, `out/the-draft-16x9.png` |
+| **ONE SUITCASE** (Baggage Panic) | `out/pulsebox-one-suitcase.mp4` | `out/one-suitcase-9x16.png`, `out/one-suitcase-16x9.png` |
 | **RED DUST** (Space Colony) | `out/pulsebox-red-dust.mp4` | `out/red-dust-9x16.png`, `out/red-dust-16x9.png` |
 | **FULL CART** (Cart Rush) | `out/pulsebox-aisle-nine.mp4` | `out/aisle-nine-9x16.png`, `out/aisle-nine-16x9.png` |
 | **TINY CROWN** (Tiny Kingdom) | `out/pulsebox-tiny-crown.mp4` | `out/tiny-crown-9x16.png`, `out/tiny-crown-16x9.png` |
