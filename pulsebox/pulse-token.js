@@ -107,7 +107,8 @@ export async function tokenApi(request, env, ctx) {
     const r = await stub.fetch('https://t/roll', { method: 'POST', body: JSON.stringify({ uid: who.uid, odds, n, save }) });
     const out = await r.json();
     // the board shows names: learn this account's once (and again if it had none yet)
-    if (out.needName) { const nm = await nameOf(env, who.uid); if (nm) await stub.fetch('https://t/setname', { method: 'POST', body: JSON.stringify({ uid: who.uid, name: nm, k: keyOf(nm) }) }); delete out.needName; }
+    if (out.needName) { const nm = await nameOf(env, who.uid); if (nm) await stub.fetch('https://t/setname', { method: 'POST', body: JSON.stringify({ uid: who.uid, name: nm, k: keyOf(nm) }) }); }
+    delete out.needName;
     if (out.won && cache) try { await cache.delete(key); } catch (e) {}
     return json(out, r.status);
   }

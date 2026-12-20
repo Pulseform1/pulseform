@@ -90,7 +90,7 @@ p='build-worker.py'; s=open(p).read()
 a="import { DeliveryRoom, deliveryApi } from './delivery-rooms.js';\n"; assert s.count(a)==2
 s=s.replace(a, a+"import { TokenVault, tokenApi } from './pulse-token.js';\n").replace('ArrowwoodBank, DeliveryRoom };', 'ArrowwoodBank, DeliveryRoom, TokenVault };')
 a="      if (new URL(request.url).pathname === '/api/delivery/ws'"; assert s.count(a)==1
-s=s.replace(a, "      if (['/api/token', '/api/token/roll', '/api/token/note', '/api/token/inbox', '/api/token/done'].includes(new URL(request.url).pathname) && env.TOKENS) return tokenApi(request, env, ctx);\n"+a)
+s=s.replace(a, "      if (/^\\/api\\/token(\\/[a-z\\/]*)?$/.test(new URL(request.url).pathname) && env.TOKENS) return tokenApi(request, env, ctx);\n"+a)
 open(p,'w').write(s)
 p='wrangler.toml'; s=open(p).read(); assert 'TokenVault' not in s and 'tag = "v11"' in s and 'tag = "v12"' not in s
 s=s.rstrip('\n')+'\n\n# PULSE TOKENS (pulse-token.js): one Durable Object holds the only two Pulse Tokens and each account\'s last roll\n[[durable_objects.bindings]]\nname = "TOKENS"\nclass_name = "TokenVault"\n\n[[migrations]]\ntag = "v12"\nnew_sqlite_classes = ["TokenVault"]\n'

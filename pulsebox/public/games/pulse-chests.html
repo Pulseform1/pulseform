@@ -1466,7 +1466,7 @@ const GAME = {
   const TORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'];
   function drawChestLive(c, ch, t) {
     if (ch.st === 'saved') {
-      const q = Math.min(1, ch.t / .7), e = q * q, tx = 1170, ty = 330, x = ch.fx + (tx - ch.fx) * e, y = ch.fy + (ty - ch.fy) * e - Math.sin(q * Math.PI) * 90, sc = Math.max(.15, ch.k * (1 - q * .8));
+      const q = Math.min(1, ch.t / .7), e = q * q, tx = 1168, ty = 236, x = ch.fx + (tx - ch.fx) * e, y = ch.fy + (ty - ch.fy) * e - Math.sin(q * Math.PI) * 90, sc = Math.max(.15, ch.k * (1 - q * .8));
       c.save(); c.globalAlpha = 1 - q * .3; c.translate(x, y); c.rotate(q * 2); c.scale(sc, sc); c.drawImage(SPR[ch.ch.id], -CW / 2, -CH / 2, CW, CH); c.restore(); c.globalAlpha = 1;
       if (q < .5) outlined(c, '+1 SAVED', ch.fx, ch.fy - 50 - q * 60, 20, '#ffe27a', 5);
       return;
