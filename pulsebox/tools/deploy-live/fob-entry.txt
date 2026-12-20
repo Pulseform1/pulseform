@@ -1,0 +1,22 @@
+  {
+    id: 'fusion-or-bust',
+    title: 'Fusion or Bust',
+    category: 'Strategy',
+    kind: 'Strategy · Pixel-art choices, from a garage to a fusion reactor',
+    tags: ['Choices', 'Story', 'Pixel art', 'Multiple endings', 'Business'],
+    badge: 'NEW',
+    file: 'games/fusion-or-bust.html',
+    cover: 'media/fusion-or-bust-cover.jpg',
+    video: 'media/fusion-or-bust-trailer.mp4',
+    shots: ['media/fusion-or-bust-shot1.jpg', 'media/fusion-or-bust-shot2.jpg'],
+    aspect: 16 / 9,
+    pitch: 'Start in a garage, end at a fusion reactor. Every choice moves six meters. Let one hit zero or max, and it is over.',
+    blurb: 'Brightwater keeps going dark, and one giant power company likes it that way. You start with a workbench, a lamp and your grandma\'s old notebook. People walk in with ideas, deals, problems and secrets, and you answer yes or no. Every answer moves your six meters: Cash, Team, Tech, Hype, Backers and Planet. You never see which ones until you choose. Climb through six eras, from the Garage to the Reactor, meet people who come back later with the results of your choices, find the 24 lost notebook pages, and chase all 19 endings.',
+    how: [
+      'A visitor asks you something. Pick one of the two answers (click, or press 1 and 2).',
+      'Each answer moves some of your six meters. Keep every meter away from empty AND away from full, or your run ends.',
+      'Each era has a goal shown at the top. Reach it and survive long enough to move up to the next era.',
+      'Some people come back later: a deal you made, a promise you broke. Big bosses guard the end of every era.',
+      'Lose, and you can retry from the start of the era. Notebook pages and endings you find are kept forever.'
+    ]
+  },
