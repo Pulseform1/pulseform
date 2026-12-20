@@ -168,16 +168,16 @@ export async function makeShots(renderer, tl) {
       const vb = (c, p, f, i) => { const on = lt > wv; P(c, { pos: p, face: f, t: lt, lean: on ? 0 : 0.42, nod: on ? 0 : 0.35, expr: on ? "grin" : "smile", ...(on ? { armR: [2.5 + Math.sin(lt * 9 + i) * 0.25, 0.2] } : { armL: [0.3, 0.1], armR: [0.3, 0.1] }) }); };
       vb(fern, THRONE.clone().add(V(-1.8, 0, 0.8)), 1.6, 0); vb(otto, THRONE.clone().add(V(1.9, 0, 0.7)), -1.6, 1); vb(mabel, THRONE.clone().add(V(3.0, 0, -0.3)), -1.4, 2);
       // close on the crowned face, then a big pull back and up: the whole kingdom is one hut and six empty fields
-      const near = V(0.15, 1.95, 4.4), far = V(3.4, 10.5, 13.0);
-      const cp = THRONE.clone().add(near.clone().lerp(far, pull)).add(V(-1.2 * k2, 0.4 * k2, -0.8 * k2)), lk = THRONE.clone().add(V(lerp(0, 1.4, pull), lerp(1.35, 0.2, pull), lerp(0, -3.4, pull)));
+      const near = V(0.15, 1.95, 4.4), far = V(2.4, 7.0, 9.4);
+      const cp = THRONE.clone().add(near.clone().lerp(far, pull)).add(V(-1.2 * k2, 0.4 * k2, -0.8 * k2)), lk = THRONE.clone().add(V(lerp(0, 1.4, pull), lerp(1.35, 0.2, pull), lerp(0, -2.4, pull)));
       aim(cam, cp, lk, lerp(38, 48, pull));
       if (lt < wt) label([W / 2, H * 0.24], "QUEEN REMY", lt / 0.25, "#ffd23f", 120, 0, wt - 0.05);
       // the kingdom, counted (a bevelled 2000s panel)
       const items = [["HUT", "1", wh], ["EMPTY FIELDS", "6", wf], ["VILLAGERS", "3", wv]];
       const pa = lt - (wt + 0.6); if (pa > 0) kit.draw((g) => { const s = 0.7 + 0.3 * back(clamp(pa / 0.25)); g.save(); g.globalAlpha = clamp(pa * 5); g.translate(W / 2, 330); g.scale(s, s);
         pill(g, -380, -150, 760, 300 + 0, 36, "#fff6e4", WOOD, 8); g.textAlign = "center"; g.textBaseline = "middle"; g.font = `400 62px ${FONT}`; g.fillStyle = "#c8902e"; g.lineWidth = 8; g.strokeStyle = INKC; g.strokeText("THE KINGDOM", 0, -96); g.fillText("THE KINGDOM", 0, -96);
-        items.forEach(([nm, n, at], i) => { const y = -20 + i * 66, ak = clamp((lt - at + 0.1) / 0.2); g.globalAlpha = clamp(pa * 5) * (ak > 0 ? 1 : 0.35); g.textAlign = "left"; g.font = "900 46px Nunito"; g.fillStyle = INKC; g.fillText(nm, -320, y);
-          g.textAlign = "right"; g.font = `400 ${56 * (ak > 0 ? 0.8 + 0.2 * back(ak) : 1)}px ${FONT}`; g.fillStyle = ak > 0 ? "#e8503a" : "#c8b8a0"; g.fillText(ak > 0 ? n : "?", 320, y + 4); });
+        items.forEach(([nm, n, at], i) => { const y = -20 + i * 66, ak = clamp((lt - at + 0.1) / 0.2); g.globalAlpha = clamp(pa * 5); g.textAlign = "left"; g.font = "900 46px Nunito"; g.fillStyle = INKC; g.fillText(nm, -320, y);
+          g.textAlign = "right"; g.font = `400 ${56 * (ak > 0 ? 0.8 + 0.2 * back(ak) : 1)}px ${FONT}`; g.fillStyle = ak > 0 ? "#d8402a" : "#5a4632"; g.fillText(ak > 0 ? n : "?", 320, y + 4); });
         g.restore(); });
       return R0({ capY: H * 0.82 });
     },
@@ -223,7 +223,7 @@ export async function makeShots(renderer, tl) {
       const done = lt > wf + 0.35;
       G.setBoard([{ icon: "wheat", n: 4, c: 16, done }, { icon: "corn", n: 2, c: 13 }, { icon: "wheat", n: 6, c: 22, done: lt > wc + 0.25 }]);
       // Otto pins a new order; Remy runs up with an armful of wheat
-      P(otto, { pos: BOARD.clone().add(V(-1.1, 0, 1.3)), face: lt < wf ? Math.PI - 0.6 : 0.5, t: lt, expr: "smile", armR: lt < wf ? [2.6, -0.1] : [0.3, 0.1], armL: [0.3, 0.1] });
+      P(otto, { pos: BOARD.clone().add(V(-1.05, 0, 1.5)), face: lt < wf ? 0.75 : 0.5, t: lt, expr: "smile", armR: lt < wf ? [2.6, -0.1] : [0.3, 0.1], armL: [0.3, 0.1] });
       const rp = path([BOARD.clone().add(V(2.6, 0, 4.4)), BOARD.clone().add(V(1.1, 0, 1.7))], clamp((lt - 0.2) / (wf - 0.2)));
       const at = lt > wf;
       kid({ pos: rp, face: at ? (lt > wf + 0.35 ? 0.2 : -1.9) : yawTo(rp, BOARD), t: lt, run: !at, expr: lt > wc ? "joy" : "grin", ...(at ? (lt > wc ? upArms : { armL: [1.4, -0.3], armR: [1.4, -0.3] }) : { armL: [1.3, -0.3], armR: [1.3, -0.3] }) });
@@ -321,7 +321,7 @@ export async function makeShots(renderer, tl) {
         else if (toss < 1) { const st = kp.clone().add(V(0, 1.9, 0)); sheaf.visible = cob.visible = true; sheaf.position.copy(st.clone().lerp(top, toss).add(V(0, Math.sin(toss * Math.PI) * 1.6, 0))); sheaf.rotation.set(toss * 6, 0, 0); cob.position.copy(st.clone().lerp(top, clamp(toss * 1.1)).add(V(0.3, Math.sin(toss * Math.PI) * 1.9, 0))); cob.rotation.set(0, 0, toss * 8); }
         sacks.forEach((s, i) => { const a = lt - wcf - i * 0.12; if (a < 0) return; s.visible = true; const p0 = mp.clone().add(V(1.2, 0.5, 1.0)), p1 = mp.clone().add(V(1.0 + i * 0.7, 0, 2.4 - i * 0.1)), u = clamp(a / 0.45);
           s.position.copy(p0.clone().lerp(p1, u).add(V(0, Math.sin(u * Math.PI) * 1.0, 0))); s.scale.setScalar(Math.max(0.01, popK(a)) * 1.2); s.rotation.y = i; });
-        const k = ease(clamp(lt / wh)); aim(cam, mp.clone().add(V(lerp(6.6, 6.1, k), lerp(2.7, 2.5, k), lerp(8.0, 7.5, k))), mp.clone().add(V(1.6, 1.9, 0.9)), 46);
+        const k = ease(clamp(lt / wh)); aim(cam, mp.clone().add(V(lerp(7.6, 7.2, k), lerp(2.7, 2.5, k), lerp(8.8, 8.3, k))), mp.clone().add(V(2.4, 1.7, 1.2)), 46);
         hud({ ...HUDS, xp: 0.2, xpT: "9 / 46" });
         if (lt > wcf) label([W / 2, 420], "CHICKEN FEED x3", lt - wcf, "#ffd23f", 96);
         return R0({ capY: H * 0.84 }); }
@@ -330,7 +330,7 @@ export async function makeShots(renderer, tl) {
       const hp = [V(-0.6, 0, -0.35), V(0.35, 0, -0.3), V(1.2, 0, -0.35)];
       hens.forEach((h, i) => henAt(h, RUN.clone().add(hp[i]), Math.PI + 0.15 * (i - 1), lt, { peck: Math.max(0, Math.sin(lt * 9 + i * 2)) * 0.9, expr: "happy", hop: lt > we && lt < we + 0.25 ? Math.sin((lt - we) / 0.25 * Math.PI) * 0.3 : 0 }));
       eggs.forEach((e, i) => { const a = lt - we - i * 0.1; if (a < 0 || i > 2) return; e.visible = true; e.position.copy(RUN.clone().add(hp[i]).add(V(0, 0, 0.75))); e.scale.setScalar(Math.max(0.01, popK(a)) * 1.6); });
-      kid({ pos: RUN.clone().add(V(2.3, 0, 0.6)), face: -0.8, t: lt, expr: lt > we ? "joy" : "grin", ...(lt > we ? upArms : clapArms(lt)) });
+      kid({ pos: RUN.clone().add(V(2.05, 0, 0.7)), face: -0.8, t: lt, expr: lt > we ? "joy" : "grin", ...(lt > we ? upArms : clapArms(lt)) });
       aim(cam, RUN.clone().add(V(1.3, 2.5, 7.4)), RUN.clone().add(V(1.3, 0.7, -0.1)), 50);
       hud({ ...HUDS, xp: 0.3, xpT: "13 / 46" });
       if (lt < we - 0.1) { floatT(hens[0].headTop().add(V(0, 0.3, 0)), "Yum!", l, "#ffe070", 80); floatT(hens[2].headTop().add(V(0, 0.3, 0)), "Yum!", l - 0.25, "#ffe070", 80); }
