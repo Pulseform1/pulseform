@@ -60,6 +60,9 @@
   .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(10 * var(--u)); }
   .card { background: var(--panel2); padding: calc(8 * var(--u)); display: flex; flex-direction: column; align-items: center; gap: calc(4 * var(--u)); font-size: calc(14 * var(--u)); }
   .card img { width: calc(64 * var(--u)); height: calc(64 * var(--u)); }
+  .grid.g5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .card small { opacity: .75; font-size: calc(11 * var(--u)); text-align: center; }
+  .lcard .nocp { color: var(--gold); font-size: calc(10 * var(--u)); }
   .card.on { box-shadow: inset 0 0 0 calc(3 * var(--u)) var(--gold); }
   .list { display: grid; gap: calc(8 * var(--u)); text-align: left; }
   .item { display: grid; grid-template-columns: calc(40 * var(--u)) minmax(0, 1fr) auto; align-items: center; gap: calc(10 * var(--u)); background: var(--panel2); padding: calc(8 * var(--u)) calc(10 * var(--u)); font-size: calc(15 * var(--u)); }
@@ -75,7 +78,10 @@
   .lgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(10 * var(--u)); }
   .lcard { border: 0; font: inherit; color: var(--ink); background: var(--panel2); padding: calc(6 * var(--u)); display: flex; flex-direction: column; gap: calc(4 * var(--u));
     align-items: center; cursor: pointer; font-size: calc(14 * var(--u)); text-transform: uppercase; }
-  .lcard img.thumb { width: 100%; aspect-ratio: 16 / 9; box-shadow: 0 0 0 calc(2 * var(--u)) var(--dark); }
+  .lcard img.thumb { width: 100%; aspect-ratio: 5 / 2; object-fit: cover; object-position: 50% 70%; box-shadow: 0 0 0 calc(2 * var(--u)) var(--dark); }
+  #levelsScreen .panel { padding: calc(12 * var(--u)) calc(18 * var(--u)); }
+  #levelsScreen h2 { font-size: calc(26 * var(--u)); margin-bottom: calc(6 * var(--u)); }
+  .lcard { gap: calc(2 * var(--u)); padding: calc(4 * var(--u)); }
   .lcard small { opacity: .7; font-size: calc(11 * var(--u)); text-transform: none; }
   .lcard:hover:not([disabled]) { background: #4a3d70; }
   .lcard[disabled] { cursor: default; opacity: .75; } .lcard[disabled] img.thumb { filter: grayscale(1) brightness(.45); }
@@ -114,8 +120,8 @@
       <div class="panel" style="min-width:calc(800 * var(--u))">
         <h2>Levels</h2>
         <div class="lgrid" id="levelGrid"></div>
-        <p class="help" style="margin-top:calc(10 * var(--u))">Reach the portal to clear a level and open the next map. Stars: clear it, grab 70% of the coins, and take no hits.</p>
-        <div class="row" style="margin-top:calc(10 * var(--u))"><button class="btn alt small" id="levelsBack">Back</button></div>
+        <p class="help" style="margin:calc(8 * var(--u)) auto 0">Reach the portal to clear a level. Stars: clear it · grab 70% of the coins · take no hits.<br><span id="cpHelp"></span></p>
+        <div class="row" style="margin-top:calc(8 * var(--u))"><button class="btn gold small" id="cpBtn">Checkpoints: on</button><button class="btn alt small" id="levelsBack">Back</button></div>
       </div>
     </div>
 
@@ -125,6 +131,8 @@
         <div class="wallet" id="shopWallet"></div>
         <div class="tabs" role="tablist">
           <button class="tab" role="tab" data-tab="outfits" aria-selected="true">Outfits</button>
+          <button class="tab" role="tab" data-tab="trails" aria-selected="false">Trails</button>
+          <button class="tab" role="tab" data-tab="pets" aria-selected="false">Pets</button>
           <button class="tab" role="tab" data-tab="upgrades" aria-selected="false">Upgrades</button>
           <button class="tab" role="tab" data-tab="items" aria-selected="false">Items</button>
         </div>
@@ -183,6 +191,7 @@
           <span>Coins</span><b id="clearCoins">0</b>
           <span>Coins grabbed</span><b id="clearGrab">0</b>
           <span>No hits</span><b id="clearClean">Yes</b>
+          <span>Checkpoints</span><b id="clearCp">On</b>
           <span>Bonus</span><b id="clearBonus">0</b>
         </div>
         <p class="help" id="clearNext"></p>
@@ -238,17 +247,42 @@ const SETTINGS = {
     { id: 'astro', name: 'Astro', price: 450, shirt: '#e9eef5', shirtShade: '#aab6c8', pants: '#c3cddb', skin: '#f1c9a5', skinShade: '#cfa07a', hair: '#cfd8e3', band: '#4cc9f0', shoe: '#4cc9f0', eye: '#1a1424' },
     { id: 'royal', name: 'Royal', price: 650, shirt: '#6a2c91', shirtShade: '#481d63', pants: '#2b1840', skin: '#e0ac7e', skinShade: '#b98458', hair: '#f2d16b', band: '#ffd700', shoe: '#ffd700', eye: '#1a1424' },
     { id: 'robot', name: 'Robot', price: 900, shirt: '#5c6b7a', shirtShade: '#3e4a57', pants: '#3e4a57', skin: '#a9b4c0', skinShade: '#78838f', hair: '#4a5562', band: '#ff3b3b', shoe: '#2c343d', eye: '#ff3b3b' },
+    { id: 'pirate', name: 'Pirate', price: 350, shirt: '#f4f4f4', shirtShade: '#c9ced8', pants: '#3a2a1a', skin: '#e0ac7e', skinShade: '#b98458', hair: '#1a1a1a', band: '#c0392b', shoe: '#3a2a1a', eye: '#1a1424' },
+    { id: 'firefighter', name: 'Firefighter', price: 500, shirt: '#d64545', shirtShade: '#9c2f2f', pants: '#2b2b2b', skin: '#f2c08f', skinShade: '#d49a68', hair: '#e0b43a', band: '#ffd23f', shoe: '#2b2b2b', eye: '#1a1424' },
+    { id: 'ghost', name: 'Ghost', price: 750, shirt: '#e8ecf5', shirtShade: '#b9c2d6', pants: '#d0d6e4', skin: '#f4f6fb', skinShade: '#c9cfdd', hair: '#e8ecf5', band: '#9fd3ff', shoe: '#b9c2d6', eye: '#2a2a40' },
+    { id: 'golden', name: 'Golden', price: 1500, shirt: '#ffd23f', shirtShade: '#c99a00', pants: '#e0a100', skin: '#ffe08a', skinShade: '#d9a830', hair: '#fff3a6', band: '#ffffff', shoe: '#fff3a6', eye: '#6b4400' },
+  ],
+  // trails: little particles that stream behind your runner (just for looks)
+  trails: [
+    { id: 'none', name: 'No trail', price: 0, colors: [] },
+    { id: 'sparkle', name: 'Sparkles', price: 200, colors: ['#ffffff', '#fff3a6', '#bff1ff'] },
+    { id: 'fire', name: 'Fire', price: 350, colors: ['#ffd23f', '#ff9f1c', '#ff3b3b'], rise: true },
+    { id: 'bubbles', name: 'Bubbles', price: 450, colors: ['#bfe6ff', '#ffffff', '#7fc8ff'], rise: true },
+    { id: 'rainbow', name: 'Rainbow', price: 600, colors: ['#ff3b3b', '#ff9f1c', '#ffd23f', '#3fae5a', '#3f7fd6', '#8a5ad6'], cycle: true },
+    { id: 'stars', name: 'Stars', price: 800, colors: ['#ffd23f', '#ffffff'], size: 6 },
+  ],
+  // pets fly along with you and grab coins that come close to them
+  pets: [
+    { id: 'none', name: 'No pet', price: 0, radius: 0 },
+    { id: 'chick', name: 'Chick', price: 400, radius: 80, desc: 'Grabs nearby coins' },
+    { id: 'drone', name: 'Drone', price: 800, radius: 115, desc: 'Grabs coins from farther' },
+    { id: 'dragon', name: 'Dragon', price: 1400, radius: 160, desc: 'Grabs coins from far away' },
   ],
   upgrades: {
     shield: { name: 'Shield', desc: 'Lasts 1 second longer per level', costs: [100, 200, 350, 550, 800] },
     magnet: { name: 'Magnet', desc: 'Lasts longer and pulls from farther', costs: [100, 200, 350, 550, 800] },
     multiplier: { name: 'Double points', desc: 'Lasts 1 second longer per level', costs: [100, 200, 350, 550, 800] },
     lucky: { name: 'Lucky gems', desc: 'Some coins become gems worth 5', costs: [250, 500, 900] },
+    coinBonus: { name: 'Coin bonus', desc: '+10% coins after every run per level', costs: [300, 600, 1000] },
+    triple: { name: 'Triple jump', desc: 'Jump a third time in the air', costs: [1500] },
   },
   items: {
-    headstart: { name: 'Head start', desc: 'Rocket past the first stretch', price: 120, max: 9 },
+    headstart: { name: 'Head start', desc: 'Rocket past the first stretch', price: 120, max: 9, toggle: 'useHeadstart' },
     revive: { name: 'Revive', desc: 'Keep running once after a crash', price: 200, max: 5 },
+    shieldStart: { name: 'Starting shield', desc: 'Start a run with a long shield', price: 150, max: 9, toggle: 'useShieldStart' },
   },
+  checkpoints: [0.34, 0.67],   // where the checkpoint flags stand in each level (share of its length)
+  noCheckpointBonus: 100,       // extra coins (plus 40 per level number) the first time you clear a level with checkpoints off
 
   /* The maps. Each one is a level (in this order) and also part of endless mode.
      far / mid / ground: which background layers to draw. block: what you can hop on.
@@ -389,15 +423,16 @@ const store = {
   set(k, v) { try { localStorage.setItem('sunsetDash.' + k, JSON.stringify(v)); } catch (e) { /* private browsing: play without saving */ } },
 };
 function loadSave() {
-  const d = { v: 3, best: 0, wallet: 0, muted: false, outfit: 'classic', owned: ['classic'], upgrades: { shield: 0, magnet: 0, multiplier: 0, lucky: 0 },
-    items: { headstart: 0, revive: 0 }, useHeadstart: false, missions: null, missionLevels: {}, levels: [],
+  const d = { v: 4, best: 0, wallet: 0, muted: false, outfit: 'classic', owned: ['classic'], upgrades: { shield: 0, magnet: 0, multiplier: 0, lucky: 0, coinBonus: 0, triple: 0 },
+    items: { headstart: 0, revive: 0, shieldStart: 0 }, useHeadstart: false, useShieldStart: false, missions: null, missionLevels: {}, levels: [], noCp: [],
+    trail: 'none', ownedTrails: ['none'], pet: 'none', ownedPets: ['none'], checkpoints: true,
     stats: { runs: 0, meters: 0, coins: 0, stomps: 0, hops: 0, bestMeters: 0, missions: 0, levels: 0 } };
   let s = store.get('save', null);
   if (!s || typeof s !== 'object') s = { ...d, best: store.get('best', 0), wallet: store.get('coins', 0), muted: store.get('muted', false) }; // the first version kept these separately
   for (const k of Object.keys(d)) if (s[k] === undefined) s[k] = d[k];
   for (const k of ['upgrades', 'items', 'stats']) s[k] = { ...d[k], ...s[k] };
-  if (!Array.isArray(s.levels)) s.levels = [];
-  s.v = 3;
+  for (const k of ['levels', 'noCp', 'ownedTrails', 'ownedPets']) if (!Array.isArray(s[k])) s[k] = d[k];
+  s.v = 4;
   return s;
 }
 
@@ -499,6 +534,17 @@ function buildSprites() {
     magnet: sprite(['rr...rr', 'ww...ww', 'ww...ww', 'ww...ww', 'www.www', '.wwwww.', '..www..'], { w: '#ffffff', r: '#ffd6e0' }),
     multiplier: sprite(['w.w.ww.', 'w.w...w', '.w...w.', 'w.w.w..', 'w.w.www'], { w: '#ffffff' }),
   };
+  SPR.pets = { // two frames each, facing right
+    chick: [['....oooo...', '...oyyyyo..', '..oyyyykoo.', '.oyWWyyyoaa', '.oyWWWyyyo.', '..oyyyyyo..', '...ooooo...', '....a..a...'],
+            ['....oooo...', '...oyyyyo..', '..oyyyykoo.', '.oyyyyyyoaa', '.oWWWyyyyo.', '..oWyyyyo..', '...ooooo...', '....a..a...']]
+      .map(f => sprite(f, { o: '#1a1424', y: '#ffd23f', W: '#e0a100', k: '#1a1424', a: '#ff9f1c' })),
+    drone: [['rrr.....rrr', '.o.......o.', '.ooooooooo.', 'ommmmmmmmmo', 'omddmmmmcmo', '.ommmmmmmo.', '..ooooooo..'],
+            ['.r.......r.', '.o.......o.', '.ooooooooo.', 'ommmmmmmmmo', 'omddmmmmcmo', '.ommmmmmmo.', '..ooooooo..']]
+      .map(f => sprite(f, { o: '#1a1424', r: '#cfd6ea', m: '#9aa3b5', d: '#5c6475', c: '#4cc9f0' })),
+    dragon: [['.........oo.', '..ww....oggo', '.owwo..ogggk', 'owwwwooggggo', '.oggggggggo.', 'oggbbbbggo..', 'go.obbbbo...', '...o.o.o....'],
+             ['.........oo.', '........oggo', '.......ogggk', 'oooooooggggo', '.owwwwgggggo', 'oggbbbbggo..', 'go.obbbbo...', '...o.o.o....']]
+      .map(f => sprite(f, { o: '#1a1424', g: '#3fae5a', w: '#8a5ad6', b: '#ffd23f', k: '#ff3b3b' })),
+  };
   SPR.headCache = {}; SPR.torsoCache = {};
 }
 function mapSprites(m) { // spikes and rocks in a map's colours (cached per palette)
@@ -562,8 +608,8 @@ class Player {
     if (this.onGround || this.coyote > 0) {
       this.sliding = false; this.vy = -P.jump; this.onGround = false; this.coyote = 0; this.jumps = 1;
       this.holding = true; this.holdTimer = P.holdTime; this.game.sound.play('jump'); this.game.dust(this.x, this.y, 6);
-    } else if (this.jumps < 2) {
-      this.vy = -P.doubleJump; this.jumps = 2; this.holding = true; this.holdTimer = P.holdTime * 0.8; this.slideQueued = false;
+    } else if (this.jumps < 2 + (this.game.save.upgrades.triple ? 1 : 0)) {
+      this.vy = -P.doubleJump; this.jumps = Math.max(2, this.jumps + 1); this.holding = true; this.holdTimer = P.holdTime * 0.8; this.slideQueued = false;
       this.game.sound.play('double'); this.game.puff(this.x, this.y - 10); this.game.count('doubleJumps');
     }
   }
@@ -1115,6 +1161,7 @@ const MISSIONS = {
   distRun: { text: n => `Run ${n} m in one run`, targets: [400, 800, 1400, 2200, 3200, 4500], run: 'meters' },
   scoreRun: { text: n => `Score ${n} in one run`, targets: [600, 1200, 2200, 3500, 5000, 8000], run: 'score' },
   levels: { text: n => `Clear ${n} level${n > 1 ? 's' : ''}`, targets: [1, 3, 5, 8, 12, 18], total: 'levels' },
+  noCp: { text: n => `Clear ${n} level${n > 1 ? 's' : ''} with checkpoints off`, targets: [1, 2, 4, 6, 8, 12], total: 'noCpClears' },
   hops: { text: n => `Land on top of ${n} obstacles`, targets: [5, 15, 30, 60, 100, 160], total: 'hops' },
   doubleJumps: { text: n => `Double jump ${n} times`, targets: [10, 30, 60, 100, 160], total: 'doubleJumps' },
   slideUnder: { text: n => `Slide under ${n} birds`, targets: [5, 15, 30, 50, 80], total: 'slides' },
@@ -1145,7 +1192,7 @@ class Game {
       'missionsBtn', 'headBtn', 'startWallet', 'levelGrid', 'levelsBack', 'shopWallet', 'shopBody', 'shopBack', 'missionList', 'recordStats', 'missionsBack', 'pauseMissions',
       'resumeBtn', 'quitBtn', 'reviveText', 'reviveBar', 'reviveBtn', 'skipBtn', 'overTitle', 'newBest', 'finalScore', 'finalCoins', 'finalDist', 'finalDistLabel',
       'finalBest', 'finalBestLabel', 'finalMissions', 'againBtn', 'overLevels', 'overShop', 'menuBtn', 'clearTitle', 'clearStars', 'clearCoins', 'clearGrab', 'clearClean',
-      'clearBonus', 'clearNext', 'clearMissions', 'nextBtn', 'retryBtn', 'clearLevels', 'pauseBtn', 'muteBtn'];
+      'clearBonus', 'clearNext', 'clearMissions', 'nextBtn', 'retryBtn', 'clearLevels', 'pauseBtn', 'muteBtn', 'cpBtn', 'cpHelp', 'clearCp'];
     this.ui = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
     this.coinImg = SPR.coin.toDataURL(); this.starOn = SPR.starOn.toDataURL(); this.starOff = SPR.starOff.toDataURL();
     this.shopTab = 'outfits';
@@ -1209,6 +1256,8 @@ class Game {
     this.spawnIn = 500; this.powerCooldown = SETTINGS.powerUps.minInterval * 0.6;
     this.shake = 0; this.deadTimer = 0; this.revived = false; this.toasts = []; this.lastMap = undefined;
     this.hitTaken = false; this.coinObjs = { got: 0, total: 0 };
+    this.useCp = this.mode === 'level' && this.save.checkpoints; this.cpIndex = -1; this.cpSnap = null; this.respawns = 0;
+    this.petPos = { x: SETTINGS.playerX - 50, y: GY - 80 }; this.trailT = 0;
     this.run = { coins: 0, meters: 0, score: 0, completed: [] };
     this.player.reset();
   }
@@ -1269,11 +1318,15 @@ class Game {
       this.save.items.headstart--; this.persist(); this.player.rocket = SETTINGS.headStart.time; this.player.invuln = 99; this.spawnIn = 1e9; this.sound.play('rocket');
       this.toasts.push({ text: 'HEAD START!', t: 1.6 });
     }
+    if (this.save.useShieldStart && this.save.items.shieldStart > 0) { // a long shield from the start
+      this.save.items.shieldStart--; this.persist(); this.active.shield = this.duration('shield') + 10; this.toasts.push({ text: 'SHIELD UP!', t: 1.4, small: true });
+    }
   }
   pause() { if (this.state !== 'playing') return; this.state = 'paused'; this.ui.pauseMissions.innerHTML = this.missionRows(); this.show('pauseScreen'); this.ui.resumeBtn.focus(); }
   resume() { if (this.state !== 'paused') return; this.state = 'playing'; this.show(null); this.last = performance.now(); }
   toMenu() { this.state = 'menu'; this.mode = 'endless'; this.resetRun(); this.updateMenu(); this.show('startScreen'); this.ui.playBtn.focus(); }
   crashed() {
+    if (this.useCp && this.cpSnap) { this.respawnAtCheckpoint(); return; }
     if (this.save.items.revive > 0 && !this.revived) { // offer a revive, once per run
       this.state = 'revive'; this.reviveT = SETTINGS.revive.seconds;
       this.ui.reviveText.textContent = `Use a revive? You have ${this.save.items.revive}.`;
@@ -1287,8 +1340,23 @@ class Game {
     this.obstacles = this.obstacles.filter(o => o.x > p.x + 600); this.deadTimer = 0;
     this.state = 'playing'; this.show(null); this.sound.play('power'); this.toasts.push({ text: 'REVIVED!', t: 1.4 }); this.last = performance.now();
   }
+  passCheckpoint(k) { // remember where to come back to
+    this.cpIndex = k;
+    this.cpSnap = { distance: this.distance, score: this.score, coins: this.coins, got: this.coinObjs.got, total: this.coinObjs.total, speed: this.speed };
+    this.toasts.push({ text: 'CHECKPOINT!', t: 1.6 }); this.sound.play('mission'); this.sparkle(this.player.x + 30, GY - 70, '#3fae5a');
+  }
+  respawnAtCheckpoint() {
+    const c = this.cpSnap, p = this.player;
+    Object.assign(this, { distance: c.distance, score: c.score, coins: c.coins, speed: c.speed });
+    this.coinObjs = { got: c.got, total: c.total };
+    this.obstacles = []; this.coinsList = []; this.powerUps = [];
+    for (const k in this.active) this.active[k] = 0;
+    p.reset(); p.invuln = 1.5; this.deadTimer = 0; this.spawnIn = 500; this.hitTaken = true; this.respawns++;
+    this.toasts.push({ text: 'BACK TO THE CHECKPOINT', t: 1.6 }); this.sound.play('power');
+  }
   recordRun() {
-    const s = this.save;
+    const s = this.save, extra = Math.floor(this.coins * 0.1 * (s.upgrades.coinBonus || 0));
+    this.coinBonusPaid = extra; s.wallet += extra;
     s.wallet += this.coins; s.stats.runs++; s.stats.meters += Math.floor(this.meters); s.stats.coins += this.coins; s.stats.bestMeters = Math.max(s.stats.bestMeters, Math.floor(this.meters));
   }
   gameOver() {
@@ -1298,7 +1366,7 @@ class Game {
     if (isBest) s.best = score;
     this.recordRun(); this.persist();
     this.ui.overTitle.textContent = level ? `Level ${this.level + 1} failed` : 'Game over';
-    this.ui.finalScore.textContent = score; this.ui.finalCoins.textContent = this.coins;
+    this.ui.finalScore.textContent = score; this.ui.finalCoins.textContent = this.coins + (this.coinBonusPaid ? ` +${this.coinBonusPaid}` : '');
     this.ui.finalDistLabel.textContent = level ? 'Progress' : 'Distance';
     this.ui.finalDist.textContent = level ? `${Math.floor(this.progress() * 100)}%` : `${Math.floor(this.meters)} m`;
     this.ui.finalBest.textContent = s.best; this.ui.finalBestLabel.hidden = this.ui.finalBest.hidden = level;
@@ -1316,13 +1384,17 @@ class Game {
     let bonus = 0;
     if (!prev) bonus += 50 + 30 * i;                 // first clear
     if (stars > prev) bonus += 25 * (stars - prev);  // new stars
+    const noCp = this.mode === 'level' && !this.useCp;
+    if (noCp && !s.noCp[i]) bonus += SETTINGS.noCheckpointBonus + 40 * i;   // first clear with checkpoints off
+    if (noCp) s.noCp[i] = true;
     s.levels[i] = Math.max(prev, stars); s.stats.levels++;
     this.recordRun(); s.wallet += bonus;
-    this.count('levels'); this.persist();
+    this.count('levels'); if (noCp) this.count('noCpClears'); this.persist();
     this.sound.play('portal'); this.sparkle(this.player.x + 20, GY - 60, '#b388ff'); this.sparkle(this.player.x + 20, GY - 30, '#ff80ff');
     this.ui.clearTitle.textContent = `Level ${i + 1} clear!`;
     this.ui.clearStars.innerHTML = this.starsHTML(stars, 'stars bigstars');
-    this.ui.clearCoins.textContent = this.coins;
+    this.ui.clearCoins.textContent = this.coins + (this.coinBonusPaid ? ` +${this.coinBonusPaid}` : '');
+    this.ui.clearCp.textContent = this.useCp ? (this.respawns ? `On (${this.respawns} respawn${this.respawns > 1 ? 's' : ''})` : 'On') : 'Off!';
     this.ui.clearGrab.textContent = `${Math.round(share * 100)}%`;
     this.ui.clearClean.textContent = this.hitTaken ? 'No' : 'Yes';
     this.ui.clearBonus.textContent = `+${bonus}`;
@@ -1361,14 +1433,36 @@ class Game {
     this.ui.levelGrid.innerHTML = MAPS.map((m, i) => {
       const locked = i >= open;
       return `<button class="lcard" data-level="${i}" ${locked ? 'disabled' : ''} aria-label="Level ${i + 1}, ${m.name}${locked ? ', locked' : ''}"><img class="px thumb" src="${this.previews[i]}" alt="">` +
-        `<span>${i + 1}. ${m.name}</span>${locked ? '<span class="stars">Locked</span>' : this.starsHTML(this.save.levels[i] || 0)}<small>${m.length} m${m.gravity < 1 ? ' · low gravity' : ''}</small></button>`;
+        `<span>${i + 1}. ${m.name}</span>${locked ? '<span class="stars">Locked</span>' : this.starsHTML(this.save.levels[i] || 0)}${this.save.noCp[i] ? '<span class="nocp">No-checkpoint clear</span>' : ''}<small>${m.length} m${m.gravity < 1 ? ' · low gravity' : ''}</small></button>`;
     }).join('');
     this.ui.levelGrid.querySelectorAll('[data-level]').forEach(b => b.onclick = () => { if (!b.disabled) { this.sound.play('click'); this.start('level', +b.dataset.level); } });
+    this.updateCpButton();
     this.show('levelsScreen');
     (this.ui.levelGrid.querySelector(`[data-level="${open - 1}"]`) || this.ui.levelsBack).focus();
   }
 
-  /* ---------- shop: outfits, upgrades, items ---------- */
+  updateCpButton() {
+    const on = this.save.checkpoints;
+    this.ui.cpBtn.textContent = `Checkpoints: ${on ? 'on' : 'off'}`; this.ui.cpBtn.className = `btn small ${on ? 'gold' : 'alt'}`;
+    this.ui.cpHelp.textContent = on ? 'Checkpoints on: crash after a flag and you go back to it (but lose the no-hits star).'
+      : 'Checkpoints off: one crash and you start over, but clearing a level earns a big bonus and a No-checkpoint badge.';
+  }
+
+  /* ---------- shop: outfits, trails, pets, upgrades, items ---------- */
+  trailImage(t) {
+    const [c, g] = makeCanvas(24, 12);
+    t.colors.forEach((col, i) => { for (let k = 0; k < 4; k++) { g.fillStyle = t.colors[(i + k) % t.colors.length]; const s = 3 - Math.floor(k / 2); g.fillRect(22 - k * 6 - i % 2, 3 + ((i + k) % 3) * 2, s, s); } });
+    return c.toDataURL();
+  }
+  petImage(p) { const [c, g] = makeCanvas(16, 12); if (SPR.pets[p.id]) g.drawImage(SPR.pets[p.id][0], 2, 2); return c.toDataURL(); }
+  cosmeticGrid(list, ownedKey, onKey, img, kind) {
+    const s = this.save;
+    return `<div class="grid g5">${list.map(o => {
+      const own = s[ownedKey].includes(o.id), on = s[onKey] === o.id;
+      const btn = on ? '<button class="btn small" disabled>On</button>' : own ? `<button class="btn small alt" data-use-${kind}="${o.id}">Use</button>` : `<button class="btn small gold" data-buy-${kind}="${o.id}" ${s.wallet < o.price ? 'disabled' : ''}>${o.price}</button>`;
+      return `<div class="card ${on ? 'on' : ''}"><img class="px" src="${img(o)}" alt="">${o.name}${o.desc ? `<small>${o.desc}</small>` : ''}${btn}</div>`;
+    }).join('')}</div>`;
+  }
   outfitImage(o) {
     const ph = this.player.runPhase; this.player.runPhase = 1.2;
     const img = this.player.render(o, 'run'); this.player.runPhase = ph;
@@ -1380,29 +1474,40 @@ class Game {
     this.ui.shopWallet.innerHTML = this.walletHTML();
     const s = this.save; let html = '';
     if (tab === 'outfits') {
-      html = `<div class="grid">${SETTINGS.outfits.map(o => {
+      html = `<div class="grid g5">${SETTINGS.outfits.map(o => {
         const own = s.owned.includes(o.id), on = s.outfit === o.id;
         const btn = on ? '<button class="btn small" disabled>Wearing</button>' : own ? `<button class="btn small alt" data-wear="${o.id}">Wear</button>` : `<button class="btn small gold" data-buy-outfit="${o.id}" ${s.wallet < o.price ? 'disabled' : ''}>${o.price}</button>`;
         return `<div class="card ${on ? 'on' : ''}"><img class="px" src="${this.outfitImage(o)}" alt="">${o.name}${btn}</div>`;
       }).join('')}</div>`;
+    } else if (tab === 'trails') {
+      html = this.cosmeticGrid(SETTINGS.trails, 'ownedTrails', 'trail', t => this.trailImage(t), 'trail') + '<p class="help" style="margin-top:10px">A trail streams behind your runner. Just for looks.</p>';
+    } else if (tab === 'pets') {
+      html = this.cosmeticGrid(SETTINGS.pets, 'ownedPets', 'pet', p => this.petImage(p), 'pet') + '<p class="help" style="margin-top:10px">Your pet flies along with you and grabs coins that come near it.</p>';
     } else if (tab === 'upgrades') {
       html = `<div class="list">${Object.entries(SETTINGS.upgrades).map(([k, u]) => {
         const lv = s.upgrades[k] || 0, max = u.costs.length, cost = u.costs[lv];
-        const icon = SPR.icons[k] ? SPR.icons[k].toDataURL() : SPR.gem.toDataURL();
-        const now = k === 'lucky' ? `${Math.round(lv * SETTINGS.gems.chancePerLevel * 1000) / 10}% of coins are gems` : `${this.duration(k)} seconds`;
-        return `<div class="item"><img class="px" src="${icon}" alt="" style="background:${k === 'lucky' ? 'transparent' : POWER_TYPES[k].color()}"><div>${u.name}<small>${u.desc} · now ${now}</small><span class="pips">${Array.from({ length: max }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</span></div>${lv >= max ? '<b>MAX</b>' : `<button class="btn small gold" data-upgrade="${k}" ${s.wallet < cost ? 'disabled' : ''}>${cost}</button>`}</div>`;
+        const icon = SPR.icons[k] ? SPR.icons[k].toDataURL() : k === 'lucky' ? SPR.gem.toDataURL() : k === 'coinBonus' ? this.coinImg : this.outfitImage(this.outfit);
+        const now = k === 'lucky' ? `${Math.round(lv * SETTINGS.gems.chancePerLevel * 1000) / 10}% of coins are gems` : k === 'coinBonus' ? `+${lv * 10}% coins` : k === 'triple' ? (lv ? 'unlocked' : 'locked') : `${this.duration(k)} seconds`;
+        return `<div class="item"><img class="px" src="${icon}" alt="" style="background:${POWER_TYPES[k] ? POWER_TYPES[k].color() : 'transparent'}"><div>${u.name}<small>${u.desc} · now ${now}</small><span class="pips">${Array.from({ length: max }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</span></div>${lv >= max ? '<b>MAX</b>' : `<button class="btn small gold" data-upgrade="${k}" ${s.wallet < cost ? 'disabled' : ''}>${cost}</button>`}</div>`;
       }).join('')}</div>`;
     } else {
       html = `<div class="list">${Object.entries(SETTINGS.items).map(([k, it]) => {
         const n = s.items[k] || 0;
-        return `<div class="item"><img class="px" src="${k === 'revive' ? SPR.gem.toDataURL() : this.outfitImage(this.outfit)}" alt=""><div>${it.name}<small>${it.desc} · you have ${n} / ${it.max}</small></div>${n >= it.max ? '<b>FULL</b>' : `<button class="btn small gold" data-item="${k}" ${s.wallet < it.price ? 'disabled' : ''}>${it.price}</button>`}</div>`;
-      }).join('')}</div><p class="help" style="margin-top:10px">Turn the head start on from the main menu. A revive is offered when you crash (once per run).</p>`;
+        const icon = k === 'revive' ? SPR.gem.toDataURL() : k === 'shieldStart' ? SPR.icons.shield.toDataURL() : this.outfitImage(this.outfit);
+        const tog = it.toggle ? `<button class="btn small ${s[it.toggle] ? '' : 'alt'}" data-toggle="${it.toggle}" ${n ? '' : 'disabled'}>${s[it.toggle] ? 'On' : 'Off'}</button>` : '';
+        return `<div class="item"><img class="px" src="${icon}" alt="" style="background:${k === 'shieldStart' ? SETTINGS.colors.shield : 'transparent'}"><div>${it.name}<small>${it.desc} · you have ${n} / ${it.max}${it.toggle ? ' · On = use one each run' : ''}</small></div><span class="row" style="gap:6px">${tog}${n >= it.max ? '<b>FULL</b>' : `<button class="btn small gold" data-item="${k}" ${s.wallet < it.price ? 'disabled' : ''}>${it.price}</button>`}</span></div>`;
+      }).join('')}</div><p class="help" style="margin-top:10px">Items marked On are used up one per run. A revive is offered when you crash (once per run).</p>`;
     }
     this.ui.shopBody.innerHTML = html;
     const pay = cost => { if (s.wallet < cost) { this.sound.play('error'); return false; } s.wallet -= cost; this.sound.play('buy'); return true; };
     this.ui.shopBody.querySelectorAll('[data-wear]').forEach(b => b.onclick = () => { s.outfit = b.dataset.wear; this.persist(); this.sound.play('click'); this.openShop(); });
     this.ui.shopBody.querySelectorAll('[data-buy-outfit]').forEach(b => b.onclick = () => { const o = SETTINGS.outfits.find(x => x.id === b.dataset.buyOutfit); if (pay(o.price)) { s.owned.push(o.id); s.outfit = o.id; this.persist(); } this.openShop(); });
     this.ui.shopBody.querySelectorAll('[data-upgrade]').forEach(b => b.onclick = () => { const k = b.dataset.upgrade, lv = s.upgrades[k] || 0; if (pay(SETTINGS.upgrades[k].costs[lv])) { s.upgrades[k] = lv + 1; this.persist(); } this.openShop(); });
+    for (const [kind, ownedKey, onKey, list] of [['trail', 'ownedTrails', 'trail', SETTINGS.trails], ['pet', 'ownedPets', 'pet', SETTINGS.pets]]) {
+      this.ui.shopBody.querySelectorAll(`[data-use-${kind}]`).forEach(b => b.onclick = () => { s[onKey] = b.getAttribute(`data-use-${kind}`); this.persist(); this.sound.play('click'); this.openShop(); });
+      this.ui.shopBody.querySelectorAll(`[data-buy-${kind}]`).forEach(b => b.onclick = () => { const o = list.find(x => x.id === b.getAttribute(`data-buy-${kind}`)); if (pay(o.price)) { s[ownedKey].push(o.id); s[onKey] = o.id; this.persist(); } this.openShop(); });
+    }
+    this.ui.shopBody.querySelectorAll('[data-toggle]').forEach(b => b.onclick = () => { const k = b.dataset.toggle; s[k] = !s[k]; this.persist(); this.sound.play('click'); this.updateMenu(); this.openShop(); });
     this.ui.shopBody.querySelectorAll('[data-item]').forEach(b => b.onclick = () => { const k = b.dataset.item; if (pay(SETTINGS.items[k].price)) { s.items[k] = (s.items[k] || 0) + 1; this.persist(); } this.openShop(); });
     this.show('shopScreen');
   }
@@ -1451,6 +1556,7 @@ class Game {
     btn('overLevels', () => { backToMenu(); this.openLevels(); }); btn('clearLevels', () => { backToMenu(); this.openLevels(); });
     btn('nextBtn', () => this.start('level', this.level + 1)); btn('retryBtn', () => this.start('level', this.level));
     btn('missionsBtn', () => this.openMissions()); btn('shopBack', () => this.toMenu()); btn('missionsBack', () => this.toMenu()); btn('levelsBack', () => this.toMenu());
+    btn('cpBtn', () => { this.save.checkpoints = !this.save.checkpoints; this.persist(); this.updateCpButton(); });
     btn('headBtn', () => { this.save.useHeadstart = !this.save.useHeadstart; this.persist(); this.updateMenu(); });
     btn('reviveBtn', () => this.doRevive()); btn('skipBtn', () => this.gameOver());
     this.ui.shopScreen.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { this.sound.play('click'); this.openShop(b.dataset.tab); }));
@@ -1542,6 +1648,20 @@ class Game {
     this.spawnIn = end + gap;
   }
 
+  /* ---------- trails and pets ---------- */
+  petDef() { const d = SETTINGS.pets.find(x => x.id === this.save.pet); return d && d.radius ? d : null; }
+  updatePet(dt) {
+    const p = this.player, tx = p.x - 52, ty = (p.dead ? GY - 60 : p.y - 78) + Math.sin(this.bg.time * 3) * 6, k = 1 - Math.exp(-dt * 6);
+    this.petPos.x += (tx - this.petPos.x) * k; this.petPos.y += (ty - this.petPos.y) * k;
+  }
+  emitTrail(dt) {
+    const t = SETTINGS.trails.find(x => x.id === this.save.trail), p = this.player;
+    if (!t || !t.colors.length || p.dead) return;
+    this.trailT -= dt; if (this.trailT > 0) return; this.trailT = 0.03;
+    const col = t.cycle ? t.colors[Math.floor(this.runTime * 12) % t.colors.length] : pick(t.colors);
+    this.particles.push(new Particle(p.x - 12 + rand(-3, 3), p.y - (p.sliding ? 10 : 26) + rand(-8, 8), rand(-40, -10), t.rise ? rand(-70, -20) : rand(-15, 15), 0.5, t.size || 4, col));
+  }
+
   /* ---------- effects ---------- */
   dust(x, y, n) { const c = this.mapColor('top2'), c2 = this.mapColor('dirt'); for (let i = 0; i < n; i++) this.particles.push(new Particle(x + rand(-12, 12), y - 2, rand(-80, 80), rand(-120, -20), rand(0.3, 0.55), rand(3, 6), i % 2 ? c : c2, { gravity: 300, drag: 2 })); }
   puff(x, y) { for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; this.particles.push(new Particle(x, y, Math.cos(a) * 150, Math.sin(a) * 60 + 40, 0.4, 6, '#ffffff', { drag: 4 })); } }
@@ -1568,7 +1688,9 @@ class Game {
       this.run.meters = this.meters; this.run.score = this.score; this.run.coins = this.coins;
       this.missionT = (this.missionT || 0) - dt; if (this.missionT <= 0) { this.missionT = 0.25; this.checkMissions(); }
       this.speedAtDeath = this.speed;
+      if (this.useCp) { const k = this.cpIndex + 1; if (k < SETTINGS.checkpoints.length && this.distance >= this.levelLen() * SETTINGS.checkpoints[k]) this.passCheckpoint(k); }
       if (this.mode === 'level' && this.distance >= this.levelLen()) { this.levelComplete(); return; }
+      this.emitTrail(dt);
     } else {
       this.speed = Math.max(0, this.speed - this.speed * 3 * dt);
       this.deadTimer += dt; if (this.deadTimer > 1.1 && this.state === 'playing') { this.crashed(); return; }
@@ -1577,8 +1699,12 @@ class Game {
     this.bg.update(dt, sp);
     p.update(dt, sp);
     for (const o of this.obstacles) o.update(dt, sp);
-    const magnetR = SETTINGS.powerUps.magnetRadius + 20 * (this.save.upgrades.magnet || 0);
-    for (const c of this.coinsList) c.update(dt, sp, p, this.active.magnet > 0, magnetR);
+    const magnetR = SETTINGS.powerUps.magnetRadius + 20 * (this.save.upgrades.magnet || 0), pet = this.petDef();
+    this.updatePet(dt);
+    for (const c of this.coinsList) { // coins near your pet fly to you too
+      const near = pet && !p.dead && Math.hypot(c.x - this.petPos.x, c.y - this.petPos.y) < pet.radius;
+      c.update(dt, sp, p, this.active.magnet > 0 || near, near ? 1e9 : magnetR);
+    }
     for (const u of this.powerUps) u.update(dt, sp);
     for (const q of this.particles) q.update(dt, sp);
     if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 12);
@@ -1635,12 +1761,13 @@ class Game {
     const gaps = this.obstacles.filter(o => o.type === 'gap');
     for (const o of gaps) o.draw(g, map, time);
     for (const o of this.obstacles) if (o.type !== 'gap') o.draw(g, map, time);
-    if (this.mode === 'level' && this.state !== 'menu') this.drawPortal(g);
+    if (this.mode === 'level' && this.state !== 'menu') { this.drawPortal(g); if (this.useCp) this.drawFlags(g); }
     for (const c of this.coinsList) c.draw(g);
     for (const u of this.powerUps) u.draw(g);
     // the runner is clipped so that falling into a pit disappears behind its edges
     g.save(); g.beginPath(); g.rect(-10, -60, BW + 20, GYB + 60); for (const o of gaps) g.rect(px(o.x), GYB, px(o.w), BH); g.clip();
     p.draw(g, this.outfit); g.restore();
+    const pd = this.petDef(); if (pd) { const f = SPR.pets[pd.id][Math.floor(this.bg.time * 8) % 2]; g.drawImage(f, px(this.petPos.x) - (f.width >> 1), px(this.petPos.y) - (f.height >> 1)); }
     if (this.active.shield > 0 && !p.dead) { const r = p.rect, rr = Math.round(Math.max(r.w, r.h) / PX * 0.75); g.globalAlpha = Math.sin(this.runTime * 10) > -0.3 ? 0.9 : 0.5; this.ring(g, px(p.x), px(r.y + r.h / 2), rr, SETTINGS.colors.shield); g.globalAlpha = 1; }
     if (this.active.magnet > 0 && !p.dead) { const R = Math.round((SETTINGS.powerUps.magnetRadius + 20 * (this.save.upgrades.magnet || 0)) / PX); g.fillStyle = SETTINGS.colors.magnet; g.globalAlpha = 0.5; for (let a = 0; a < 40; a++) { if ((a + Math.floor(this.runTime * 8)) % 4) continue; const an = a / 40 * Math.PI * 2; g.fillRect(px(p.x) + Math.round(Math.cos(an) * R), px(p.y - 28) + Math.round(Math.sin(an) * R), 1, 1); } g.globalAlpha = 1; }
     for (const q of this.particles) q.draw(g);
@@ -1653,6 +1780,17 @@ class Game {
     if (this.state === 'menu') this.drawTitle(g); else this.drawHud(g);
     this.ctx.imageSmoothingEnabled = false;
     this.ctx.drawImage(this.buf, 0, 0, this.canvas.width, this.canvas.height); // scale the pixels up with hard edges
+  }
+  drawFlags(g) { // checkpoint flags: red until you pass them, then green
+    SETTINGS.checkpoints.forEach((fr, k) => {
+      const x = px(SETTINGS.playerX + this.levelLen() * fr - this.distance) + 6; if (x < -10 || x > BW + 10) return;
+      const passed = k <= this.cpIndex, wave = Math.floor(this.bg.time * 6) % 2;
+      g.fillStyle = SETTINGS.colors.outline; g.fillRect(x - 1, GYB - 31, 3, 31); g.fillRect(x - 3, GYB - 2, 7, 2);
+      g.fillStyle = '#d4d7e0'; g.fillRect(x, GYB - 30, 1, 30); g.fillStyle = '#ffd23f'; g.fillRect(x, GYB - 32, 1, 2);
+      g.fillStyle = SETTINGS.colors.outline; g.fillRect(x + 1, GYB - 30, 10, 7);
+      g.fillStyle = passed ? '#3fae5a' : '#e63946'; g.fillRect(x + 1, GYB - 29, 9, 5); if (wave) { g.fillRect(x + 10, GYB - 28, 1, 3); } else { g.fillStyle = SETTINGS.colors.outline; g.fillRect(x + 9, GYB - 29, 2, 1); }
+      g.fillStyle = '#ffffff'; g.fillRect(x + 3, GYB - 28, 1, 1);
+    });
   }
   drawPortal(g) { // the glowing gate at the end of a level
     const x = px(SETTINGS.playerX + this.levelLen() - this.distance) + 4, cy = GYB - 17;
@@ -1681,7 +1819,9 @@ class Game {
     if (this.mode === 'level') { // level name and a progress bar to the portal
       drawText(g, `LV${this.level + 1} ${MAPS[this.level].name}`, 6, y, C.text, 1); y += 8;
       g.fillStyle = C.outline; g.fillRect(5, y - 1, 64, 5); g.fillStyle = '#3a2f58'; g.fillRect(6, y, 62, 3);
-      g.fillStyle = '#b388ff'; g.fillRect(6, y, Math.round(62 * this.progress()), 3); g.fillStyle = '#ffffff'; g.fillRect(6 + Math.round(61 * this.progress()), y - 1, 1, 5);
+      g.fillStyle = '#b388ff'; g.fillRect(6, y, Math.round(62 * this.progress()), 3);
+      if (this.useCp) SETTINGS.checkpoints.forEach((fr, k) => { g.fillStyle = k <= this.cpIndex ? '#3fae5a' : '#e63946'; g.fillRect(6 + Math.round(61 * fr), y - 2, 2, 7); });
+      g.fillStyle = '#ffffff'; g.fillRect(6 + Math.round(61 * this.progress()), y - 1, 1, 5);
       y += 7;
     } else { drawText(g, `${Math.floor(this.meters)} M`, 6, y, C.text, 1); y += 8; }
     g.drawImage(SPR.coin, 6, y); drawText(g, this.coins, 17, y + 1, C.coin, 1);
@@ -1712,9 +1852,9 @@ class Game {
       const steps = Math.ceil(dt / (1 / 120));
       for (let i = 0; i < steps && this.state === 'playing'; i++) this.update(dt / steps);
     } else if (this.state === 'menu') {
-      this.bg.update(dt, 160); this.player.update(dt, 160); this.distance += 160 * dt;
+      this.bg.update(dt, 160); this.player.update(dt, 160); this.distance += 160 * dt; this.updatePet(dt);
     } else if (this.state === 'cleared') {
-      this.bg.update(dt, 120); this.player.update(dt, 120); for (const q of this.particles) q.update(dt, 0); this.particles = this.particles.filter(q => !q.dead);
+      this.bg.update(dt, 120); this.player.update(dt, 120); this.updatePet(dt); for (const q of this.particles) q.update(dt, 0); this.particles = this.particles.filter(q => !q.dead);
     } else if (this.state === 'over' || this.state === 'revive') {
       for (const q of this.particles) q.update(dt, 0); this.particles = this.particles.filter(q => !q.dead); this.player.update(dt, 0);
       if (this.state === 'revive') { this.reviveT -= dt; this.ui.reviveBar.style.width = `${Math.max(0, this.reviveT / SETTINGS.revive.seconds) * 100}%`; if (this.reviveT <= 0) this.gameOver(); }
