@@ -1,0 +1,182 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.77,
+  "rate": 3.27,
+  "sim": 0.902,
+  "pesq": 3.89,
+  "heard": "sixty seconds to boarding one suit case and all of this"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.91,
+  "rate": 2.6,
+  "sim": 0.904,
+  "pesq": 3.98,
+  "heard": "this is baggage panic every belonging has its own shape"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 0.989,
+  "extra": [],
+  "wp": 0.32,
+  "rate": 3.44,
+  "sim": 0.895,
+  "pesq": 3.98,
+  "heard": "pack them all no overlaps crossed out square stay empty"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 2.93,
+  "sim": 0.884,
+  "pesq": 3.7,
+  "heard": "camera boots book snap snap snap"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.51,
+  "rate": 3.0,
+  "sim": 0.844,
+  "pesq": 4.03,
+  "heard": "then the umbrella way too long"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 3.66,
+  "sim": 0.816,
+  "pesq": 3.76,
+  "heard": "so she rotates it it fits"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 2.23,
+  "sim": 0.899,
+  "pesq": 3.89,
+  "heard": "skates lap top twenty seconds left"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.8,
+  "rate": 4.29,
+  "sim": 0.912,
+  "pesq": 3.92,
+  "heard": "one thing left her teddy shes had him since she was a baby"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.48,
+  "rate": 3.66,
+  "sim": 0.865,
+  "pesq": 3.71,
+  "heard": "but theres no teddy shaped hole"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.46,
+  "rate": 3.16,
+  "sim": 0.885,
+  "pesq": 3.88,
+  "heard": "ten seconds she takes the laptop back out"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 3.8,
+  "sim": 0.87,
+  "pesq": 4.03,
+  "heard": "turns it slides it over and theres the hole"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 0.952,
+  "extra": [],
+  "wp": 0.41,
+  "rate": 3.42,
+  "sim": 0.833,
+  "pesq": 3.9,
+  "heard": "the teddy fitz all packed"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 3.28,
+  "sim": 0.888,
+  "pesq": 3.86,
+  "heard": "two stars not three because she took something out"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 3.93,
+  "sim": 0.865,
+  "pesq": 4.27,
+  "heard": "the gate agent cheers her on board made it"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 0.972,
+  "extra": [],
+  "wp": 0.43,
+  "rate": 4.31,
+  "sim": 0.876,
+  "pesq": 3.84,
+  "heard": "and the very first thing she did on the plain"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.79,
+  "rate": 3.95,
+  "sim": 0.826,
+  "pesq": 4.12,
+  "heard": "took her teddy right back out"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 2.65,
+  "sim": 0.896,
+  "pesq": 3.86,
+  "heard": "baggage panic is free on pulse box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 3.37,
+  "sim": 0.912,
+  "pesq": 4.08,
+  "heard": "box dot pulse form dot org play it on a computer"
+ }
+}

@@ -1,0 +1,226 @@
+{
+  "title": "ONE SUITCASE",
+  "look": "clean",
+  "voices": {
+    "N": {
+      "engine": "narrator",
+      "ref": "narrator-onyx.wav",
+      "cfg": 0.3,
+      "takes": 3,
+      "level": -18,
+      "lively": true,
+      "ex": 0.75,
+      "rate": 3.6
+    }
+  },
+  "duck": {
+    "music": 0.45,
+    "sfx": 0.75
+  },
+  "sfx": [],
+  "msaa": 4,
+  "tail": 0.8,
+  "master": {
+    "limit": -2
+  },
+  "lines": [
+    {
+      "id": "h1",
+      "who": "N",
+      "text": "Sixty seconds to boarding. One suitcase. And all of this.",
+      "shot": "hook",
+      "cap": "Sixty seconds to boarding. One suitcase. And all of this.",
+      "gap": 0,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.653
+    },
+    {
+      "id": "s1",
+      "who": "N",
+      "text": "This is Baggage Panic. Every belonging has its own shape.",
+      "shot": "intro",
+      "cap": "This is Baggage Panic. Every belonging has its own shape.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 4.383
+    },
+    {
+      "id": "s2",
+      "who": "N",
+      "text": "Pack them all. No overlaps. Crossed-out squares stay empty.",
+      "shot": "rules",
+      "cap": "Pack them all. No overlaps. Crossed-out squares stay empty.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.283
+    },
+    {
+      "id": "s3",
+      "who": "N",
+      "text": "Camera. Boots. Book. Snap, snap, snap!",
+      "shot": "snap",
+      "cap": "Camera. Boots. Book. Snap, snap, snap!",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.853
+    },
+    {
+      "id": "s4",
+      "who": "N",
+      "text": "Then the umbrella. Way too long!",
+      "shot": "umbrella",
+      "cap": "Then the umbrella. Way too long!",
+      "gap": 0.2,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.24
+    },
+    {
+      "id": "s5",
+      "who": "N",
+      "text": "So she rotates it. It fits!",
+      "shot": "rotate",
+      "cap": "So she rotates it. It fits!",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.053
+    },
+    {
+      "id": "s6",
+      "who": "N",
+      "text": "Skates. Laptop. Twenty seconds left!",
+      "shot": "rush",
+      "cap": "Skates. Laptop. Twenty seconds left!",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.635
+    },
+    {
+      "id": "s7",
+      "who": "N",
+      "text": "One thing left: her teddy. She's had him since she was a baby.",
+      "shot": "teddy",
+      "cap": "One thing left: her teddy. She's had him since she was a baby.",
+      "gap": 0.35,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.394
+    },
+    {
+      "id": "s8",
+      "who": "N",
+      "text": "But there's no teddy-shaped hole.",
+      "shot": "teddy",
+      "cap": "But there's no teddy-shaped hole.",
+      "gap": 0.45,
+      "mood": "",
+      "prompt": "",
+      "dur": 1.871
+    },
+    {
+      "id": "s9",
+      "who": "N",
+      "text": "Ten seconds! She takes the laptop back out...",
+      "shot": "unpack",
+      "cap": "Ten seconds! She takes the laptop back out...",
+      "gap": 0.3,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.95
+    },
+    {
+      "id": "s10",
+      "who": "N",
+      "text": "Turns it, slides it over... and there's the hole!",
+      "shot": "slide",
+      "cap": "Turns it, slides it over... and there's the hole!",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.748
+    },
+    {
+      "id": "s11",
+      "who": "N",
+      "text": "The teddy fits. All packed!",
+      "shot": "fits",
+      "cap": "The teddy fits. All packed!",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 1.813
+    },
+    {
+      "id": "s12",
+      "who": "N",
+      "text": "Two stars, not three, because she took something out.",
+      "shot": "stars",
+      "cap": "Two stars, not three, because she took something out.",
+      "gap": 0.3,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.88
+    },
+    {
+      "id": "s13",
+      "who": "N",
+      "text": "The gate agent cheers her on board. Made it!",
+      "shot": "board",
+      "cap": "The gate agent cheers her on board. Made it!",
+      "gap": 0.35,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.539
+    },
+    {
+      "id": "s14",
+      "who": "N",
+      "text": "And the very first thing she did on the plane?",
+      "shot": "plane",
+      "cap": "And the very first thing she did on the plane?",
+      "gap": 0.45,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.6
+    },
+    {
+      "id": "s15",
+      "who": "N",
+      "text": "Took her teddy right back out.",
+      "shot": "plane",
+      "cap": "Took her teddy right back out.",
+      "gap": 0.7,
+      "mood": "",
+      "prompt": "",
+      "dur": 1.683
+    },
+    {
+      "id": "n90",
+      "who": "N",
+      "text": "Baggage Panic is free on Pulsebox.",
+      "shot": "cta",
+      "cap": "Baggage Panic is free on Pulsebox.",
+      "gap": 1.0,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.533
+    },
+    {
+      "id": "n91",
+      "who": "N",
+      "text": "Box dot pulseform dot org. Play it on a computer.",
+      "shot": "cta",
+      "cap": "Box dot pulseform dot org. Play it on a computer.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.36
+    }
+  ]
+}
