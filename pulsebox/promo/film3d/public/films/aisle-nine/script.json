@@ -1,0 +1,248 @@
+{
+ "title": "FULL CART",
+ "look": "clean",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.75,
+   "rate": 3.6
+  }
+ },
+ "duck": {
+  "music": 0.45,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "tail": 0.5,
+ "master": {
+  "limit": -2
+ },
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Thirteen items. Three guards. One catch, and she's out.",
+   "shot": "hook",
+   "cap": "Thirteen items. Three guards. One catch, and she's out.",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.019
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "Let's back up. This is Cart Rush: Security Showdown.",
+   "shot": "intro",
+   "cap": "Let's back up. This is Cart Rush: Security Showdown.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.849
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "A giant two-floor superstore. Find your list, dodge security, then race to checkout.",
+   "shot": "store",
+   "cap": "A giant two-floor superstore. Find your list, dodge security, then race to checkout.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 5.2
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "Suki picks Hard. Thirteen items. Three guards. Both floors.",
+   "shot": "hard",
+   "cap": "Suki picks Hard. Thirteen items. Three guards. Both floors.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.947
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "Get close, press E, and it drops into your cart.",
+   "shot": "collect",
+   "cap": "Get close, press E, and it drops into your cart.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.078
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "Headphones. A rocket plush. A yellow duck. Nine down!",
+   "shot": "montage",
+   "cap": "Headphones. A rocket plush. A yellow duck. Nine down!",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.671
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "Then a guard spots her.",
+   "shot": "spot",
+   "cap": "Then a guard spots her.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.223
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "Hold Shift to sprint! Faster than security... for about four seconds.",
+   "shot": "sprint",
+   "cap": "Hold Shift to sprint! Faster than security... for about four seconds.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.8
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Near miss in Wonder Toys!",
+   "shot": "miss1",
+   "cap": "Near miss in Wonder Toys!",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.796
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Up the moving ramp! Floor two!",
+   "shot": "miss2",
+   "cap": "Up the moving ramp! Floor two!",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.68
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "Then her sprint runs out.",
+   "shot": "dry",
+   "cap": "Then her sprint runs out.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.63
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "So she ducks behind a sofa and breaks line of sight.",
+   "shot": "hide",
+   "cap": "So she ducks behind a sofa and breaks line of sight.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.419
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "Sprint refills. Last item: a sun hat. List complete!",
+   "shot": "hat",
+   "cap": "Sprint refills. Last item: a sun hat. List complete!",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.012
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "Now the clever part. She waits at the top of one ramp, until all three guards charge up it.",
+   "shot": "bait",
+   "cap": "Now the clever part. She waits at the top of one ramp, until all three guards charge up it.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.92
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "Then she zips down the other one!",
+   "shot": "zip",
+   "cap": "Then she zips down the other one!",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.634
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "Sprint to the register... Checkout complete!",
+   "shot": "checkout",
+   "cap": "Sprint to the register... Checkout complete!",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.228
+  },
+  {
+   "id": "s16",
+   "who": "N",
+   "text": "Thirteen items. Zero catches. A new personal best.",
+   "shot": "result",
+   "cap": "Thirteen items. Zero catches. A new personal best.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.34
+  },
+  {
+   "id": "s17",
+   "who": "N",
+   "text": "And the guards? They grabbed carts. Rematch!",
+   "shot": "end",
+   "cap": "And the guards? They grabbed carts. Rematch!",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.921
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Cart Rush is free on Pulsebox.",
+   "shot": "cta",
+   "cap": "Cart Rush is free on Pulsebox.",
+   "gap": 1.0,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.043
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Box dot pulseform dot org. Play it on a computer.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.36
+  }
+ ]
+}

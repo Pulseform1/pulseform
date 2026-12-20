@@ -1,0 +1,202 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.81,
+  "rate": 3.36,
+  "sim": 0.92,
+  "pesq": 4.07,
+  "heard": "thirteen items three guards one catch and shes out"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.37,
+  "rate": 3.49,
+  "sim": 0.833,
+  "pesq": 3.84,
+  "heard": "lets back up this is cart rush security showdown"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 0.978,
+  "extra": [],
+  "wp": 0.55,
+  "rate": 3.12,
+  "sim": 0.928,
+  "pesq": 3.73,
+  "heard": "a giant two floor super store find your list dodge security then race the check out"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 2.59,
+  "sim": 0.915,
+  "pesq": 3.96,
+  "heard": "suki picks hard thirteen items three guards both floors"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.51,
+  "rate": 3.61,
+  "sim": 0.879,
+  "pesq": 3.81,
+  "heard": "get close press e and it drops into your cart"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 2.91,
+  "sim": 0.869,
+  "pesq": 3.79,
+  "heard": "headphones a rocket plush a yellow duck nine down"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.47,
+  "rate": 4.81,
+  "sim": 0.865,
+  "pesq": 3.71,
+  "heard": "then a guard spots her"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.4,
+  "rate": 3.12,
+  "sim": 0.929,
+  "pesq": 3.81,
+  "heard": "hold shift to sprint faster than security for about four seconds"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.47,
+  "sim": 0.865,
+  "pesq": 4.0,
+  "heard": "near miss in wonder toys"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.67,
+  "rate": 4.05,
+  "sim": 0.869,
+  "pesq": 3.99,
+  "heard": "up the moving ramp floor two"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 3.33,
+  "sim": 0.857,
+  "pesq": 3.97,
+  "heard": "then her sprint runs out"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.57,
+  "rate": 3.51,
+  "sim": 0.907,
+  "pesq": 4.08,
+  "heard": "so she ducks behind a sofa and breaks line of sight"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 2.62,
+  "sim": 0.906,
+  "pesq": 3.74,
+  "heard": "sprint refills last item a sun hat list complete"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 0.971,
+  "extra": [],
+  "wp": 0.52,
+  "rate": 4.03,
+  "sim": 0.903,
+  "pesq": 3.99,
+  "heard": "now the clever part she waits at the top of one ramp und si all three guards charge up it"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.77,
+  "rate": 4.93,
+  "sim": 0.896,
+  "pesq": 3.9,
+  "heard": "then she zips down the other one"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.73,
+  "rate": 3.14,
+  "sim": 0.847,
+  "pesq": 4.04,
+  "heard": "sprint to the register check out complete"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.9,
+  "rate": 2.3,
+  "sim": 0.914,
+  "pesq": 3.69,
+  "heard": "thirteen items zero catches a new personal best"
+ },
+ "s17": {
+  "note": "clean",
+  "lit": 0.955,
+  "extra": [],
+  "wp": 0.49,
+  "rate": 2.94,
+  "sim": 0.901,
+  "pesq": 3.75,
+  "heard": "and the guards they grab carts rematch"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 0.958,
+  "extra": [],
+  "wp": 0.4,
+  "rate": 3.49,
+  "sim": 0.9,
+  "pesq": 3.54,
+  "heard": "cart rushes free on pulse box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 3.37,
+  "sim": 0.912,
+  "pesq": 4.08,
+  "heard": "box dot pulse form dot org play it on a computer"
+ }
+}
