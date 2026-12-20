@@ -9,11 +9,13 @@
   Object.assign(GUNS, { peashot: [9, 3.4, 2.4], spudgun: [30, 6, 5.6], zipgun: [14, 4, 3.2], flaregun: [14, 5.4, 3.6], blunder: [30, 4, 3.4], lever: [36, 3.6, 3],
     burst: [28, 4.6, 3.4], ricochet: [28, 4.4, 3.4], flechette: [30, 4.4, 3.8], bloodlet: [13, 4.6, 3.2], cryo: [30, 5.4, 4], sticky: [26, 6.4, 5.6], seeker: [18, 5, 3.4],
     sawblade: [30, 6.8, 5], sunlance: [34, 5.6, 4.4], prism: [30, 6, 4.4], quake: [30, 8.4, 8], swarm: [32, 9, 9], wraith: [44, 4.4, 3.6], starfall: [32, 9, 9],
-    needler: [30, 5, 3.6], lantern: [38, 7, 5], banshee: [36, 5.6, 4.4], hydra: [32, 9, 9], singular: [32, 9, 9], fortune: [34, 5.6, 4.4] });
+    needler: [30, 5, 3.6], lantern: [38, 7, 5], banshee: [36, 5.6, 4.4], hydra: [32, 9, 9], singular: [32, 9, 9], fortune: [34, 5.6, 4.4],
+    oath: [36, 5.6, 4.6], thousand: [34, 8, 7], crown: [34, 10, 9.4], frenzy: [34, 6, 5.2], oracle: [48, 4.6, 3.6] });
   Object.assign(GUN2, { spudgun: [-14, 24, 10, 7, 6, '#d9dde2'], blunder: [22, 26.5, 8, 5, 5, '#c9a04a'], flaregun: [10, 27, 4, 5, 5, '#ff3b3b'], cryo: [10, 30.5, 10, 3, 3, '#9ff3ff'],
     sticky: [4, 26.5, 8, 9, 7, '#2a2c31'], sawblade: [-2, 31, 9, 9, 3, '#a9b0ba'], sunlance: [6, 26.5, 6, 6, 6, '#ffd84a'], prism: [16, 28, 8, 9, 5, '#c8f4ff'],
     quake: [22, 26.5, 8, 14, 12, '#55603a'], swarm: [26, 26.5, 6, 8, 8, '#a8302a'], wraith: [16, 30.5, 12, 3, 3, '#6dffd8'], starfall: [22, 26.5, 10, 10, 10, '#7f9bff'],
-    needler: [12, 27, 6, 3, 3, '#b6ff3a'], lantern: [10, 28, 7, 7, 7, '#9fdcff'], banshee: [26, 26.5, 6, 6, 6, '#d9c8ff'], hydra: [26, 26.5, 6, 8, 8, '#3fbf7a'], singular: [22, 26.5, 10, 10, 10, '#d08bff'], fortune: [-4, 26.5, 5, 7.5, 7.5, '#c4161e'] });
+    needler: [12, 27, 6, 3, 3, '#b6ff3a'], lantern: [10, 28, 7, 7, 7, '#9fdcff'], banshee: [26, 26.5, 6, 6, 6, '#d9c8ff'], hydra: [26, 26.5, 6, 8, 8, '#3fbf7a'], singular: [22, 26.5, 10, 10, 10, '#d08bff'], fortune: [-4, 26.5, 5, 7.5, 7.5, '#c4161e'],
+    oath: [-6, 31, 6, 4, 4, '#fff1a8'], thousand: [-10, 22, 8, 8, 8, '#ff6a3a'], crown: [24, 26.5, 8, 11, 11, '#dcab2c'], frenzy: [-6, 31.5, 5, 4, 4, '#b8703a'], oracle: [-4, 31.5, 8, 5, 5, '#2ee8d8'] });
 
   /* ---------- the art (side view, the muzzle to the right: see GART in 80-hud.js for the part codes) ---------- */
   // a sawblade's teeth and a star, as polygons
@@ -184,7 +186,50 @@
       ['q', -5, -3, 6.6, '#1a1410', 2], ['c', -5, -3, 5.4, '#c4161e'], ['c', -5, -6.4, 1, '*#ffe14a'], ['c', -1.6, -3, 1, '*#5aff7a'], ['c', -5, .4, 1, '*#4dc4ff'], ['c', -8.4, -3, 1, '*#ff4d4d'], ['c', -5, -3, 1.8, 'G'],
       ['r', -15, -12, 8, 3, 'K', .8], ['r', -13.8, -11.2, 5.6, 1.4, '*#ffe14a', .4],
       ['p', [-17, 2.4, -12, 2.4, -10, 12.5, -15.5, 12.5], '#1a1410'], ['s', -13.5, 2.4, 6.5, 4.5, 2], ['c', -13.4, 9, .8, 'G']],
+    // the legendary five (quest guns): an ivory-and-gold rifle with a haloed sight and a winged muzzle
+    oath: [['p', [-37, -5, -21, -7, -19, 2, -23, 3, -34, 9, -37, 9], '#ece6d6'], ['r', -38, -5.5, 2, 14.5, 'G', .6], ['l', -35, -3, -22, -5, 'G', .6], ['c', -28, 2.2, 1.5, '*#fff1a8'],
+      ['r', -21, -9.6, 23, 12.4, '#ece6d6', 2.4], ['r', -21, -9.6, 23, 1.6, 'G', .4], ['r', -21, 1.2, 23, 1.6, 'G', .4], ['k', -16, -7.2, 9, 2.2], ['g', -19, -4, -6, 0, 6],
+      ['r', 2, -1.4, 25, 3, '#ece6d6', .8], ['r', 2, -8.6, 30, 7, 'G', 1.4], ['r', 2, -5.9, 30, 1.4, '*#fff4c4', 0], ['k', 6, -7.9, 3, 1.3], ['k', 11, -7.9, 3, 1.3], ['k', 16, -7.9, 3, 1.3], ['k', 21, -7.9, 3, 1.3], ['k', 26, -7.9, 3, 1.3],
+      ['p', [31, -9.6, 35, -13.8, 38, -14.4, 36.6, -9, 38.4, -5.2, 36.6, -1.4, 38, 3, 35, 2.4, 31, -1.6], 'G'], ['c', 36, -5.2, 1.3, '*#fff1a8'],
+      ['p', [-4, -9.6, -1, -15, 5, -18, 4, -14, 9, -16, 7, -12, 11, -12.6, 6, -9.6], '#f8f4ea'], ['l', -1, -11, 7, -14.6, 'G', .5],
+      ['r', -16, -12.2, 4, 2.6, 'K', .4], ['q', -14, -16.4, 4.2, 'G', 1.4], ['c', -14, -16.4, 2.4, '*#fff1a8'],
+      ['p', [-18, 2.8, -13, 2.8, -11, 12.5, -16.5, 12.5], '#ece6d6'], ['s', -14.5, 2.8, 6.5, 4.5, 2], ['p', [-5, 2.8, 1, 2.8, 2, 11, -3, 11], 'G'], ['c', -1.6, 7, .8, '*#fff1a8']],
+    // a six-barrel rotary gun in dark gunmetal: a glowing ammo drum, a carry handle and a red-hot barrel ring
+    thousand: [['r', -37, -10, 6, 14, 'K', 1.6], ['r', -37, -16, 15, 2.8, 'K', 1], ['l', -34, -13.4, -34, -10, 'K', 1.6],
+      ['r', -31, -12, 26, 17, 'M', 3], ['r', -31, -12, 26, 2, '*#ff6a3a', .4], ['g', -29, -8, -12, 2, 7], ['k', -27, -4, 9, 2],
+      ['p', [-17, -12, -13, -18.6, 2, -18.6, 4, -12], 'M'], ['k', -12, -17, 12, 2.2],
+      ['r', -5, -11.6, 5, 16, 'S', 1.4], ['q', -2.5, -3.6, 8.6, '#30353d', 1.4],
+      ['r', 0, -10.8, 30, 2.4, 'K', .8], ['r', 0, -7.4, 30, 2.4, 'S', .8], ['r', 0, -4, 30, 2.4, 'K', .8], ['r', 0, -.6, 30, 2.4, 'S', .8],
+      ['r', 9, -12, 2.6, 15.6, 'M', .6], ['r', 21, -12, 2.6, 15.6, '*#ff6a3a', .6], ['r', 29, -11.8, 3.6, 15, 'K', 1], ['c', 32.8, -4, 1, '*#ffb36a'],
+      ['c', -12, 10, 6.6, 'K'], ['q', -12, 10, 6.6, '*#ff6a3a', .8], ['c', -12, 10, 3.4, '#30353d'], ['c', -12, 10, 1.3, 'S'], ['l', -7, 5, 0, 2, 'C', 1.6],
+      ['p', [-28, 5, -23, 5, -22, 13, -27, 13], 'B'], ['s', -24, 5, 6, 4, 2]],
+    // a crimson launcher with gold bands, a crown for a muzzle and six missile tubes, each with a jewel
+    crown: [['p', [-37, -12, -31, -10, -31, 4, -37, 7], 'G'], ['r', -31, -14, 40, 18, '#7a0f16', 3.4], ['r', -31, -14, 40, 2, 'G', .6], ['r', -31, 2, 40, 2, 'G', .6],
+      ['g', -27, -10, -15, 0, 5], ['r', -11, -11, 10, 12, '#4a0a10', 2], ['c', -6, -5, 2.6, 'G'], ['c', -6, -5, 1.6, '*#ff3a4a'],
+      ['p', [8, -16, 12, -21, 15.4, -16, 19, -22.4, 22.6, -16, 26, -21, 30, -16, 30, 6.4, 8, 6.4], 'G'], ['r', 8, -16, 22, 2, '#7a0f16', .4],
+      ['c', 13.4, -10, 2, '#2a0508'], ['c', 19, -10, 2, '#2a0508'], ['c', 24.6, -10, 2, '#2a0508'], ['c', 13.4, -2.6, 2, '#2a0508'], ['c', 19, -2.6, 2, '#2a0508'], ['c', 24.6, -2.6, 2, '#2a0508'],
+      ['c', 12, -20, 1, '*#ff3a4a'], ['c', 19, -21.4, 1.1, '*#4dc4ff'], ['c', 26, -20, 1, '*#5aff7a'],
+      ['r', -20, -21, 12, 6.4, 'B', 1.2], ['r', -18.6, -19.8, 9.2, 4, '*#ff6a6a', .6], ['l', -14, -14, -14, -14.6, 'K', 1],
+      ['p', [-20, 4, -15, 4, -13, 13, -18.5, 13], 'B'], ['s', -16.5, 4, 6.5, 4.5, 2], ['p', [0, 4, 4, 4, 5, 12, 1, 12], '#7a0f16']],
+    // a black engine of a shotgun: twin barrels, chrome exhaust stacks, a rev dial and flame-orange trim
+    frenzy: [['p', [-37, -4, -23, -6, -21, 2, -25, 3, -35, 9, -37, 9], '#22252c'], ['r', -38, -4.5, 2, 13.5, '#ff6a1a', .6], ['l', -34, -2, -24, -4, '#ff6a1a', .6],
+      ['r', -18, -16, 3, 6.4, 'S', .6], ['r', -12.6, -17, 3, 7.4, 'S', .6], ['p', [-19, -16, -14.6, -16, -14, -19.4, -18.4, -19.4], 'C'], ['p', [-13.6, -17, -9, -17, -8.4, -20.4, -13, -20.4], 'C'],
+      ['r', -23, -10, 23, 13, '#22252c', 2.4], ['k', -20, -7.6, 7, 2.2], ['g', -21, -2, -10, 2, 5], ['c', -6.6, -4.2, 3.8, 'S'], ['c', -6.6, -4.2, 2.8, '#14161c'], ['l', -6.6, -4.2, -4.8, -6, '*#ff3a1a', .7],
+      ['r', 0, -8.8, 32, 4, 'K', .8], ['r', 0, -4.4, 32, 4, 'K', .8], ['r', 0, -7, 32, .8, '*#ff8a2a', 0], ['r', 4, -9.8, 24, 1.6, '#ff6a1a', .4],
+      ['r', 31, -9.8, 4, 10.8, 'S', 1], ['c', 35.2, -6.8, 1, '*#ffb35a'], ['c', 35.2, -2.4, 1, '*#ffb35a'],
+      ['r', 4, .2, 17, 5.4, '#22252c', 1.8], ['g', 6, .8, 19, 5, 7],
+      ['p', [-20, 3, -15, 3, -13, 12.5, -18.5, 12.5], '#22252c'], ['s', -16.5, 3, 6.5, 4.5, 2]],
+    // a long pearl-and-teal rifle: its sight is a great glowing eye, with a folded bipod under the barrel
+    oracle: [['p', [-42, -5, -26, -6, -24, 2, -28, 3, -38, 9, -42, 9], '#e4eef0'], ['r', -43, -5.5, 2, 14.5, '#1d6f73', .6], ['l', -40, -2, -27, -4, '*#6dfff0', .6],
+      ['r', -26, -8.6, 22, 11, '#1d6f73', 2], ['k', -23, -6.4, 7, 2], ['g', -24, -1, -8, 1.6, 6],
+      ['r', -4, -6.6, 44, 3.2, '#e4eef0', .8], ['r', -4, -3.4, 38, 2.2, 'K', .6], ['r', 8, -7.4, 2, 4.6, '#1d6f73', .4], ['r', 22, -7.4, 2, 4.6, '#1d6f73', .4],
+      ['r', 39, -7.8, 4, 5.6, '#1d6f73', .8], ['c', 43.4, -5, 1, '*#6dfff0'],
+      ['l', -20, -11.4, -20, -8.6, 'K', 1.4], ['l', -8, -11.4, -8, -8.6, 'K', 1.4], ['r', -24, -16, 22, 5, '#1d6f73', 2.4],
+      ['q', 3, -13.6, 6.2, '#e4eef0', 2], ['c', 3, -13.6, 5.2, '#f8fbfb'], ['c', 3, -13.6, 3.4, '*#2ee8d8'], ['c', 3, -13.6, 1.6, '#05080a'], ['c', 2, -14.7, .6, '*#ffffff'],
+      ['l', 26, -2, 30, 9, 'K', .9], ['l', 26, -2, 23, 9, 'K', .9],
+      ['p', [-22, 2.4, -17, 2.4, -15, 12.5, -20.5, 12.5], '#e4eef0'], ['s', -18.5, 2.4, 6.5, 4.5, 2]],
   });
+
 
   /* ---------- their sounds: most use the baked gun families (GUNSND); the strange ones are played live (gun3Snd) ---------- */
   Object.assign(GUNSND, {
@@ -200,7 +245,7 @@
     needler: { crack: .4, body: 5200, thump: 210, len: .03, tail: .25, g: .7 },
   });
   // the ones with a live layer: true = that is the whole sound, false = add it on top of the baked shot
-  const G3SND = { spudgun: 1, zipgun: 1, flaregun: 1, blunder: 1, lever: 1, ricochet: 1, cryo: 1, sticky: 1, seeker: 1, sawblade: 1, sunlance: 1, prism: 1, quake: 1, swarm: 1, wraith: 1, starfall: 1, needler: 1, lantern: 1, banshee: 1, hydra: 1, singular: 1, fortune: 1 };
+  const G3SND = { spudgun: 1, zipgun: 1, flaregun: 1, blunder: 1, lever: 1, ricochet: 1, cryo: 1, sticky: 1, seeker: 1, sawblade: 1, sunlance: 1, prism: 1, quake: 1, swarm: 1, wraith: 1, starfall: 1, needler: 1, lantern: 1, banshee: 1, hydra: 1, singular: 1, fortune: 1, oath: 1, thousand: 1, crown: 1, frenzy: 1, oracle: 1 };
   function gun3Snd(id, x, y, t, j, byPlayer) {
     const tone = (o, ty, f0, f1, d, v, at, att) => auTone(ty, f0, f1, d, v, o, t + (at || 0), att), noise = (o, d, v, ft, f0, f1, at, q, br) => auNoise(d, v, ft, f0, f1, o, t + (at || 0), q, br);
     if (id === 'spudgun') { const o = auBus(x, y, .2, 1.4); if (!o) return true; noise(o, .05, .6, 'lowpass', 900, 200, 0, 1, true); tone(o, 'sine', 95 * j, 40, .22, .9); noise(o, .3, .25, 'bandpass', 500, 180, .01, 1.2); tone(o, 'triangle', 420 * j, 300, .05, .12, .01); return true; }
@@ -219,6 +264,12 @@
     if (id === 'hydra') { const o = auBus(x, y, .35, 1.8); if (!o) return true; noise(o, .4, .45, 'bandpass', 1200 * j, 3200, 0, 1.2); noise(o, .07, .55, 'lowpass', 800, 150, 0, 1, true); tone(o, 'sine', 150 * j, 60, .18, .45); tone(o, 'sawtooth', 330 * j, 180, .12, .06, .02); return true; }
     if (id === 'singular') { const o = auBus(x, y, .6, 3, 2000); if (!o) return true; tone(o, 'sine', 90 * j, 30, .9, .8, 0, .02); tone(o, 'sawtooth', 220 * j, 55, .7, .12, .02, .04); noise(o, .8, .35, 'bandpass', 300, 2400, 0, 2); tone(o, 'sine', 1200 * j, 200, .5, .06, .05); return true; }
     if (id === 'fortune') { const o = auBus(x, y, .3, 1.6); if (!o) return true; noise(o, .03, .6, 'bandpass', 2600 * j, 1600, 0, 1.2); tone(o, 'sine', 140 * j, 55, .1, .55); tone(o, 'triangle', 880 * j, 1320, .09, .1, .01); auRing(1568 * j, [[1, 1], [1.5, .5], [2.01, .35]], .35, .06, o, t + .015); return true; }
+    // the legendary five
+    if (id === 'oath') { const o = auBus(x, y, .3, 1.6); if (!o) return true; noise(o, .03, .65, 'bandpass', 2200 * j, 1400, 0, 1.2); tone(o, 'sine', 120 * j, 50, .1, .55); auRing(1046 * j, [[1, 1], [1.5, .45], [2, .3]], .3, .05, o, t + .01); noise(o, .1, .14, 'highpass', 4200, 6000, .01, .6); return true; }
+    if (id === 'thousand') { const o = auBus(x, y, .15, 1); if (!o) return true; noise(o, .025, .55, 'bandpass', 1900 * j, 1300, 0, 1.4); tone(o, 'square', 160 * j, 70, .03, .22); tone(o, 'sawtooth', 2600 * j, 1800, .02, .03, .005); return true; }
+    if (id === 'crown') { const o = auBus(x, y, .35, 1.8); if (!o) return true; noise(o, .35, .4, 'bandpass', 1500 * j, 3800, 0, 1.3); noise(o, .06, .5, 'lowpass', 900, 160, 0, 1, true); tone(o, 'sine', 180 * j, 70, .16, .4); auRing(784 * j, [[1, 1], [1.26, .5], [1.5, .4]], .25, .05, o, t + .02); return true; }
+    if (id === 'frenzy') { const o = auBus(x, y, .4, 1.8); if (!o) return true; noise(o, .09, .75, 'lowpass', 1600, 200, 0, 1, true); tone(o, 'sine', 75 * j, 32, .22, .85); tone(o, 'sawtooth', 110 * j, 220, .18, .1, .02); noise(o, .25, .2, 'bandpass', 700, 300, .03, 2); return true; }
+    if (id === 'oracle') { const o = auBus(x, y, .7, 3, 2200); if (!o) return true; noise(o, .015, .7, 'highpass', 1800, 1800, 0, .5); tone(o, 'sine', 70, 26, .5, .9, 0, .001); tone(o, 'sine', 1320 * j, 660, .8, .08, .02); tone(o, 'sine', 1980 * j, 990, .8, .05, .03); auRing(2093 * j, [[1, 1], [1.5, .5], [2.5, .25]], .6, .05, o, t + .03); return true; }
     // a live layer on top of the baked shot
     if (!byPlayer) return false; const o = auBus(x, y, .1, 1); if (!o) return false;
     if (id === 'zipgun') { noise(o, .03, .2, 'bandpass', 1600, 1200, .05, 3); tone(o, 'triangle', 700 * j, 500, .06, .06, .04); }
@@ -391,4 +442,16 @@
         mA.makeRotationY(t * 5 + j); mA.scale(vB.set(r, r, r)); mA.setPosition(m.x - (1 - fj) * 240, zj, m.y - (1 - fj) * 90); put(I.fire, mA, col(j === 0 ? '#fff6d0' : j < 2 ? '#ffd84a' : j < 4 ? '#ff8a3d' : '#c8401a')); }
       shadow(m.x, m.y, 20 + f * 30, 20 + f * 30); if (z < 300) { mA.makeScale(60 * f, 1, 60 * f); mA.setPosition(m.x, 1.6, m.y); put(I.glow, mA, col('#ff8a3d')); }
     }
+  }
+
+  /* ---------- a locked legendary gun in the shop: only its black silhouette, with an ember rim (renderShop, g3Get) ---------- */
+  function gunSil(c) {
+    const g = c.getContext('2d'), W = c.width, H = c.height; let D;
+    try { D = g.getImageData(0, 0, W, H); } catch (e) { return; }
+    const d = D.data; for (let i = 0; i < d.length; i += 4) { const a = d[i + 3] > 120 ? 255 : 0; d[i] = 7; d[i + 1] = 4; d[i + 2] = 9; d[i + 3] = a; }   // solid shape only: the soft shadow goes
+    const t = document.createElement('canvas'); t.width = W; t.height = H; t.getContext('2d').putImageData(D, 0, 0);
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+    g.shadowColor = 'rgba(255,60,40,.9)'; g.shadowBlur = W / 24; g.drawImage(t, 0, 0);
+    g.shadowColor = 'rgba(255,210,90,.7)'; g.shadowBlur = W / 140; g.drawImage(t, 0, 0);
+    g.restore(); c.dataset.sild = '1';
   }

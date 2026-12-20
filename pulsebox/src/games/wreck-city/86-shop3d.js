@@ -88,7 +88,7 @@
   function obj3dDraw(c, id) { return g3Ok() && !!O3[id] && g3Get(c, 'o:' + id); }
   function g3Get(c, id) {
     const pic = G3.pics.get(id);
-    if (pic) { const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.drawImage(pic, 0, 0, c.width, c.height); c.dataset.g3 = '1'; if (c.parentNode) c.parentNode.classList.add('on'); return true; }
+    if (pic) { const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.drawImage(pic, 0, 0, c.width, c.height); c.dataset.g3 = '1'; if (c.dataset.sil) gunSil(c); if (c.parentNode) c.parentNode.classList.add('on'); return true; }
     if (!G3.want.has(id)) { G3.want.set(id, []); G3.q.push(id); }
     G3.want.get(id).push(c);
     if (!G3.on) { G3.on = true; requestAnimationFrame(g3Pump); }
