@@ -130,6 +130,11 @@
   const FUSW = { swing: 2.6, jet: .95, ijet: 1, bjet: 1.2, ajet: 1.6, prop: .8, airliner: 2.1 }, WINGY = { swing: .62, airliner: 2.0, prop: 1.0, bjet: 1.38 };
   /* a wing tip clipping a chimney, a wall or the ground, the way it goes in Teardown: the wing cuts a notch out of it and
      snaps off, and the plane, its lift gone on that side, rolls and yaws away and goes down */
+  // a plane flying into a building cuts a hole its own shape: a wide slab where the wings go (tilted by its roll) and the tail fin
+  function planeHole(v, d, sp) { const R = ramDims(v), sc = vq(v, 'sc', 1), hl = Math.hypot(d[0], d[2]) || 1, ux = d[0] / hl, uz = d[2] / hl, wy = v.y + (WINGY[v.vt] || 1.05) * sc, rl = Math.abs(Math.sin(v.roll || 0)), hh = .7 + rl * R[0] * .85, hw = Math.max(FUSW[v.vt] || 1, R[0] * Math.max(.35, Math.abs(Math.cos(v.roll || 0))));
+    const E = Math.min(60000, .5 * vmass(v) * 5 * sp * sp * .3), look = R[3] * 1.2 + 3 + sp * .05;
+    submit(['v', v.x + ux * R[3] * .2, wy - hh, v.z + uz * R[3] * .2, ux, uz, hw, wy + hh, look, E, 0]);
+    submit(['v', v.x - ux * R[3] * .55, v.y + R[1] + .3, v.z - uz * R[3] * .55, ux, uz, .9 * sc, v.y + R[2], look + R[3] * .7, E * .5, 0]); if (isAuth()) flushEdits(); }
   function wingStrike(v, d, SC) { const R = ramDims(v), FW = (FUSW[v.vt] || 1) * SC, SPN = R[0], sx = -d[2], sz = d[0], wy = (WINGY[v.vt] || 1.05) * SC, cr = Math.cos(v.roll), sr = Math.sin(v.roll), ahd = v.sp / 60;
     for (const [pk, sg] of [['pWL', -1], ['pWR', 1]]) { if ((v[pk] || 0) >= 1) continue;
       for (const f of [.45, .72, 1]) { const dist = FW + (SPN - FW) * f, px = v.x + sx * sg * dist * cr + d[0] * ahd, py = v.y + wy + sg * sr * dist + d[1] * ahd, pz = v.z + sz * sg * dist * cr + d[2] * ahd;
@@ -245,9 +250,9 @@
     if (w.still) { if (topAt(v.x, v.z, v.y + .5) < v.y - .4 && v.y > SEA - 1) { w.still = 0; w.vy = 0; } else { if (!w.q.length) v.wk = null; return; } }
     // from here it is one rigid body: it falls, hits, bounces, cartwheels and slides by the same rule as everything else
     if (!w.B) { const q0 = eulQ(v.pitch, v.yaw, v.roll), spin = air ? qRot(q0, w.sp * .6, rs(.4), -w.sr * .7) : [rs(.6), rs(.4), rs(.6)]; w.B = rbVehBody(v, [w.vx, w.vy, w.vz], spin); w.cvT = 0; }
-    const B = w.B, sc = vq(v, 'sc', 1); w.hitT -= dt; w.cvT -= dt;
+    const B = w.B, sc = vq(v, 'sc', 1); w.hitT -= dt; w.cvT -= dt; if (w.phT > 0) w.phT -= dt;
     // a wall in the way: it smashes through what its energy pays for, the same as driving into it
-    { const hs = Math.hypot(B.v[0], B.v[2]); if (hs > 3 && solidAt(B.p[0] + B.v[0] * dt * 2, B.p[1], B.p[2] + B.v[2] * dt * 2)) { if (w.own) { const r = ramStep(v, B.v[0] / hs, B.v[2] / hs, hs, dt, 0); if (!r.stop && r.n) { const k = Math.max(.35, Math.abs(r.sp) / hs); B.v[0] *= k; B.v[2] *= k; } } if (air && w.nb < 6 && hs > 8) { w.nb++; FX.air(v, 'bounce', w.nb, B.p.slice()); } } }
+    { const hs = Math.hypot(B.v[0], B.v[2]); if (hs > 3 && solidAt(B.p[0] + B.v[0] * dt * 2, B.p[1], B.p[2] + B.v[2] * dt * 2)) { if (w.own) { if (air && v.k === 'jet' && hs > 8 && !(w.phT > 0)) { w.phT = .12; planeHole(v, [B.v[0] / hs, 0, B.v[2] / hs], hs); } const r = ramStep(v, B.v[0] / hs, B.v[2] / hs, hs, dt, 0); if (!r.stop && r.n) { const k = Math.max(.5, Math.abs(r.sp) / hs); B.v[0] *= k; B.v[2] *= k; } } if (air && w.nb < 6 && hs > 8) { w.nb++; FX.air(v, 'bounce', w.nb, B.p.slice()); } } }
     const onHit = (P, n, sn, st, k) => {
       if (w.gT < 0) { w.gT = 0; if (air) { FX.air(v, 'hit', 0, P); if (w.own) { const r = 2.2 * Math.sqrt(sc); FX.boom(P[0], P[1] + .5, P[2], r, true); submit(['s', P[0], P[1] + .5, P[2], r]); } } }
       // a hard touch breaks the ground or wall there, and dents the vehicle where it struck
@@ -440,10 +445,14 @@
         const o = opts.find(q => !heliHits(v, q[0], q[1], q[2])) || opts[4], into = Math.hypot(o[3] ? v.vx : 0, o[4] ? v.vz : 0, o[5] ? v.vy : 0);
         let through = false;
         // a real knock (not just leaning on the wall): smash what it can (glass, wood), get hurt by what it cannot
-        if (into > 6 && !(v.hitCd > 0)) {
-          v.hitCd = .5; const hs = Math.hypot(v.vx, v.vz), r = hs > 1.5 && into > 10 ? ramStep(v, v.vx / hs, v.vz / hs, hs, dt, 0) : { stop: true, lost: 0 }; if (r.lost) ramHurt(v, r); if (v.dead) return;
+        if (into > 5 && (!(v.hitCd > 0) || into > 9)) {
+          v.hitCd = .4; const hs = Math.hypot(v.vx, v.vz);
+          // flown into a building, a helicopter is a crash: its nose and rotor smash a hole its own shape, harder the faster it was going
+          if (hs > 3 && into > 6) { const ux = v.vx / hs, uz = v.vz / hs, R = ramDims(v), E = Math.min(30000, .5 * vmass(v) * 4 * into * into); submit(['v', v.x + ux * R[3] * .3, v.y + R[1], v.z + uz * R[3] * .3, ux, uz, R[0] * .8, v.y + R[2], R[3] * .9 + 1.5, E, 0]); if (isAuth()) flushEdits(); }
+          const r = hs > 1.5 ? ramStep(v, v.vx / hs, v.vz / hs, hs, dt, 0) : { stop: true, lost: 0 }; if (r.lost) ramHurt(v, r); if (v.dead) return;
           if (!r.stop && !heliHits(v, nx, ny, nz)) { const k = Math.abs(r.sp) / hs; v.vx *= k; v.vz *= k; through = true; }
-          else { if (into > 15.5) return killVeh(v, 1); hurtVeh(v, into * (into > 10 ? 5 : 2.5), 1); FX.snd('ram'); if (v.drv === myId) FX.kick(.5); if (v.dead) return; }
+          // what it could not break: a fast hit is the end, a slower one wrecks the rotor and hurts badly
+          else { if (into > 11) return killVeh(v, 1); hurtVeh(v, into * into * 1.2, 1); if (into > 7.5 && (v.pR || 0) < 1) { v.pR = 1; v.smk = 1; if (v.drv === myId) toast('Rotor strike!'); } FX.snd('ram'); if (v.drv === myId) FX.kick(.7); if (v.dead) return; }
         }
         if (!through) { nx = o[0]; ny = o[1]; nz = o[2]; if (o[3]) v.vx *= -.2; if (o[4]) v.vz *= -.2; if (o[5]) v.vy = 0; }
       }
@@ -480,11 +489,11 @@
           // a glancing blow on anything solid (not glass or wood, which it just smashes through) scrapes along it: the nose crumples and it costs speed and health, but you fly on
           const graze = hb && hm && !hm.glass && !hm.weak && into < .42 && v.sp < 80, r = graze ? { stop: true, lost: 0 } : ramStep(v, d[0] / hl, d[2] / hl, v.sp * hl, dt, 0); if (!graze) { ramHurt(v, r); if (v.dead) return; }
           // head on into what it could not break: that is the end
-          if (r.stop) { if (!graze) return killVeh(v, 1);
+          if (r.stop) { if (!graze) { planeHole(v, d, v.sp); return killVeh(v, 1); }
             const tx = d[0] + hb.nx * (into + .18), ty = d[1] + hb.ny * (into + .18), tz = d[2] + hb.nz * (into + .18), tl = Math.hypot(tx, ty, tz) || 1; v.yaw = Math.atan2(-tx / tl, -tz / tl); v.pitch = Math.asin(cl(ty / tl, -.9, .9)); ME.yaw = v.yaw; ME.pitch = v.pitch;
             v.x += hb.nx * 1.4; v.y += hb.ny * 1.4; v.z += hb.nz * 1.4; v.sp *= .72 - into * .4; hurtVeh(v, vc(v).hp * (.1 + into * .5), 1); if (v.dead) return;
             FX.vehCarve(v, v.x + d[0] * nd * .9, v.y + my, v.z + d[2] * nd * .9, 1.1 * Math.sqrt(SC)); FX.spark(hb.px, hb.py, hb.pz, 16); FX.snd('ram'); v.scr = (v.scr || 0) + 1; if (v.drv === myId) { FX.kick(1); toast('Scraped it! Nose crumpled'); } }
-          else v.sp = Math.abs(r.sp) / hl; }
+          else { if (r.n && !graze) planeHole(v, d, v.sp); v.sp = Math.abs(r.sp) / hl; } }
         else if (down || ahead) { const gm = getB(Math.floor(v.x / BS), Math.round(gy / BS) - 1, Math.floor(v.z / BS)); const flat = gy > SEA && TER[gm] && !solidAt(v.x + d[0] * 4, gy + 1, v.z + d[2] * 4), vy = d[1] * v.sp;
           if (flat && v.pitch > -.22 && v.sp < 62 * SPD) { v.air = false; v.y = gy; v.pitch = 0; }
           // a soft hit: a belly landing hurts and grinds but you live; anything harder is a crash
