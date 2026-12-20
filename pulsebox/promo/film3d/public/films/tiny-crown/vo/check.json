@@ -1,0 +1,162 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 0.979,
+  "extra": [],
+  "wp": 0.7,
+  "rate": 3.83,
+  "sim": 0.909,
+  "pesq": 3.71,
+  "heard": "meet queen remi ruler of the tiniest kingdom in the world"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.69,
+  "rate": 3.28,
+  "sim": 0.901,
+  "pesq": 3.93,
+  "heard": "one little hut six empty fields and three villagers"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 3.19,
+  "sim": 0.915,
+  "pesq": 4.01,
+  "heard": "this is tiny kingdom farm build and grow"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.31,
+  "rate": 3.48,
+  "sim": 0.906,
+  "pesq": 4.03,
+  "heard": "royal order number one plant wheat its ready in twenty seconds"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.82,
+  "rate": 3.99,
+  "sim": 0.894,
+  "pesq": 4.22,
+  "heard": "villagers pin orders on the order board fill them and the coins roll in"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.5,
+  "rate": 3.26,
+  "sim": 0.934,
+  "pesq": 3.9,
+  "heard": "level up and new things unlock a feed mill a chicken coop"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 4.19,
+  "sim": 0.883,
+  "pesq": 4.26,
+  "heard": "then granny fern asked for eggs to bake a treat for the whole village"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.85,
+  "rate": 3.83,
+  "sim": 0.898,
+  "pesq": 3.93,
+  "heard": "but the hens were hungry and the chicken feed was all gone"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 2.96,
+  "sim": 0.91,
+  "pesq": 4.12,
+  "heard": "then the rain came bad luck nope rain makes crops grow faster"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.38,
+  "rate": 3.45,
+  "sim": 0.943,
+  "pesq": 3.99,
+  "heard": "wheat and corn into the feed mill chicken feed happy hens eggs"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 3.48,
+  "sim": 0.894,
+  "pesq": 4.11,
+  "heard": "granny fern baked her treat and the whole village cheered"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.79,
+  "rate": 3.23,
+  "sim": 0.922,
+  "pesq": 3.97,
+  "heard": "level by level the kingdom grew more land a bakery a whole forest"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.83,
+  "rate": 3.72,
+  "sim": 0.867,
+  "pesq": 3.81,
+  "heard": "so at the blossom fair the villagers threw a party just for her"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 0.976,
+  "extra": [],
+  "wp": 0.69,
+  "rate": 3.74,
+  "sim": 0.906,
+  "pesq": 4.13,
+  "heard": "long live queen remi and the hen who stole her crown"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.77,
+  "rate": 3.57,
+  "sim": 0.893,
+  "pesq": 3.98,
+  "heard": "tiny kingdom is free on pulse box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 3.37,
+  "sim": 0.912,
+  "pesq": 4.08,
+  "heard": "box dot pulse form dot org play it on a computer"
+ }
+}

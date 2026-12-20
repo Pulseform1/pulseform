@@ -1,0 +1,204 @@
+{
+ "title": "TINY CROWN",
+ "look": "clean",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.75,
+   "rate": 3.6
+  }
+ },
+ "duck": {
+  "music": 0.45,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "tail": 0.5,
+ "master": {
+  "limit": -2
+ },
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Meet Queen Remy. Ruler of the tiniest kingdom in the world.",
+   "shot": "hook",
+   "cap": "Meet Queen Remy. Ruler of the tiniest kingdom in the world.",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.446
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "One little hut. Six empty fields. And three villagers.",
+   "shot": "hook",
+   "cap": "One little hut. Six empty fields. And three villagers.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.347
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "This is Tiny Kingdom. Farm, build, and grow!",
+   "shot": "intro",
+   "cap": "This is Tiny Kingdom. Farm, build, and grow!",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.105
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "Royal order number one: plant wheat. It's ready in twenty seconds.",
+   "shot": "plant",
+   "cap": "Royal order number one: plant wheat. It's ready in twenty seconds.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.724
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "Villagers pin orders on the Order Board. Fill them, and the coins roll in.",
+   "shot": "board",
+   "cap": "Villagers pin orders on the Order Board. Fill them, and the coins roll in.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.732
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "Level up, and new things unlock. A Feed Mill! A Chicken Coop!",
+   "shot": "level",
+   "cap": "Level up, and new things unlock. A Feed Mill! A Chicken Coop!",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.044
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "Then Granny Fern asked for eggs, to bake a treat for the whole village.",
+   "shot": "fern",
+   "cap": "Then Granny Fern asked for eggs, to bake a treat for the whole village.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.679
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "But the hens were hungry. And the chicken feed was all gone.",
+   "shot": "hungry",
+   "cap": "But the hens were hungry. And the chicken feed was all gone.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.4
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "Then, the rain came. Bad luck? Nope! Rain makes crops grow faster.",
+   "shot": "rain",
+   "cap": "Then, the rain came. Bad luck? Nope! Rain makes crops grow faster.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.595
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Wheat and corn, into the Feed Mill. Chicken feed! Happy hens. Eggs!",
+   "shot": "mill",
+   "cap": "Wheat and corn, into the Feed Mill. Chicken feed! Happy hens. Eggs!",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.957
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Granny Fern baked her treat, and the whole village cheered.",
+   "shot": "treat",
+   "cap": "Granny Fern baked her treat, and the whole village cheered.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.265
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "Level by level, the kingdom grew. More land. A bakery. A whole forest!",
+   "shot": "grow",
+   "cap": "Level by level, the kingdom grew. More land. A bakery. A whole forest!",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.443
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "So at the Blossom Fair, the villagers threw a party. Just for her.",
+   "shot": "party",
+   "cap": "So at the Blossom Fair, the villagers threw a party. Just for her.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.748
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "Long live Queen Remy! And the hen who stole her crown.",
+   "shot": "hen",
+   "cap": "Long live Queen Remy! And the hen who stole her crown.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.218
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Tiny Kingdom is free on Pulsebox.",
+   "shot": "cta",
+   "cap": "Tiny Kingdom is free on Pulsebox.",
+   "gap": 1.7,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.971
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Box dot pulseform dot org. Play it on a computer.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.36
+  }
+ ]
+}
