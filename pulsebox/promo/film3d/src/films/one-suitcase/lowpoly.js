@@ -125,7 +125,7 @@ export function makeLowpoly(spec = {}) {
       g.fillStyle = INK; };
     eye(0.5 - ex, -1); eye(0.5 + ex, 1);
     g.strokeStyle = S.brows; g.lineWidth = 0.075;
-    const brow = (x, sd) => { let a = 0, dy = 0; if (E === "determined" || E === "angry") { a = 0.35 * sd; dy = 0.03; } if (E === "sad" || E === "worried") { a = -0.3 * sd; dy = -0.01; } if (E === "shock" || E === "wow") dy = -0.05; if (E === "smug") { a = sd < 0 ? 0.1 : -0.25; dy = sd < 0 ? 0.02 : -0.02; }
+    const brow = (x, sd) => { let a = 0, dy = 0; if (E === "determined" || E === "angry") { a = 0.35 * sd; dy = 0.03; } if (E === "sad" || E === "worried") { a = 0.3 * sd; dy = -0.03; } if (E === "shock" || E === "wow") dy = -0.05; if (E === "smug") { a = sd < 0 ? 0.1 : -0.25; dy = sd < 0 ? 0.02 : -0.02; }
       g.save(); g.translate(x, ey - 0.19 + dy); g.rotate(a); g.beginPath(); g.moveTo(-0.095, 0); g.lineTo(0.095, 0); g.stroke(); g.restore(); };
     brow(0.5 - ex, -1); brow(0.5 + ex, 1);
     if (S.stache) { g.fillStyle = S.stacheC || "#4a2a18"; g.beginPath(); g.moveTo(0.3, 0.665); g.lineTo(0.7, 0.665); g.lineTo(0.64, 0.6); g.lineTo(0.36, 0.6); g.closePath(); g.fill(); }
