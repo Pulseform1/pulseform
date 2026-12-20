@@ -22,7 +22,8 @@ KOV=262719de3bb8bee05798254b72678103c98a853d   # Keep Out!: merging traps, power
 LHV=aafb5d93107cc353547c28bba84cf3ddddb8a804   # Lighthouse Keeper Rush: first-person co-op for 1 to 3 keepers (page, media and hub entry)
 BFV=8d994a88   # Blastfield: helicopters no longer clip into walls (before: c36f4120 crash-through, no hitches, tank camera, pieces rest at their angle, rubble) (before: 3e4f34bd phone controls, square cover; 9e4d1784 first release) phone controls, steady footing, square cover with the title at the top (before: 9e4d1784 first release, three maps, voxel models, spawn menu) (page, media and hub entry)
 BHV=ff3f3d53   # Burnhollow: Nightmare log (4x tougher wood) (before: de02280a first release) (page, media and hub entry)
-PCV=5ac26b23   # Pulse Chests: beach, minigames, goals, levels, 2 Pulse Tokens, 5 Update and 5 Wish Tickets (before: c1ceda2b; page, media, server and hub entry)
+PCV=59afc610   # Pulse Chests: beach, minigames, goals, levels, 2 Pulse Tokens, 5 Update and 5 Wish Tickets (before: c1ceda2b; page, media, server and hub entry)
+FBV=7daae828   # Fusion or Bust: first release, six eras, 533 cards, 19 endings (page, media and hub entry)
 CWH=52b59af   # Cloudwash: revamped look and spray, grime painted kind by kind, richer scenes, a STYLE shop of looks
 cd "$REPO"
 git worktree remove --force "$WT" 2>/dev/null || true; rm -rf "$WT"; git worktree prune; git worktree add -q --detach "$WT" aaed9ca
@@ -84,13 +85,14 @@ git checkout $DDV -- public/games/dicedelve.html public/media/dicedelve-cover.jp
 git checkout $BFV -- public/games/blastfield.html public/media/blastfield-cover.jpg public/media/blastfield-shot1.jpg public/media/blastfield-shot2.jpg public/media/blastfield-trailer.mp4
 git checkout $BHV -- public/games/burnhollow.html public/media/burnhollow-cover.jpg public/media/burnhollow-shot1.jpg public/media/burnhollow-shot2.jpg public/media/burnhollow-trailer.mp4
 git checkout $PCV -- public/games/pulse-chests.html public/media/pulse-chests-cover.jpg public/media/pulse-chests-shot1.jpg public/media/pulse-chests-shot2.jpg public/media/pulse-chests-trailer.mp4 pulse-token.js
+git checkout $FBV -- public/games/fusion-or-bust.html public/media/fusion-or-bust-cover.jpg public/media/fusion-or-bust-shot1.jpg public/media/fusion-or-bust-shot2.jpg public/media/fusion-or-bust-trailer.mp4
 python3 - <<'PYEOF'
 # the Pulse Tokens' vault: import, export and route TokenVault in the worker, and bind it with its own migration
 p='build-worker.py'; s=open(p).read()
 a="import { DeliveryRoom, deliveryApi } from './delivery-rooms.js';\n"; assert s.count(a)==2
 s=s.replace(a, a+"import { TokenVault, tokenApi } from './pulse-token.js';\n").replace('ArrowwoodBank, DeliveryRoom };', 'ArrowwoodBank, DeliveryRoom, TokenVault };')
 a="      if (new URL(request.url).pathname === '/api/delivery/ws'"; assert s.count(a)==1
-s=s.replace(a, "      if (['/api/token', '/api/token/roll', '/api/token/note', '/api/token/inbox', '/api/token/done'].includes(new URL(request.url).pathname) && env.TOKENS) return tokenApi(request, env, ctx);\n"+a)
+s=s.replace(a, "      if (/^\\/api\\/token(\\/[a-z\\/]*)?$/.test(new URL(request.url).pathname) && env.TOKENS) return tokenApi(request, env, ctx);\n"+a)
 open(p,'w').write(s)
 p='wrangler.toml'; s=open(p).read(); assert 'TokenVault' not in s and 'tag = "v11"' in s and 'tag = "v12"' not in s
 s=s.rstrip('\n')+'\n\n# PULSE TOKENS (pulse-token.js): one Durable Object holds the only two Pulse Tokens and each account\'s last roll\n[[durable_objects.bindings]]\nname = "TOKENS"\nclass_name = "TokenVault"\n\n[[migrations]]\ntag = "v12"\nnew_sqlite_classes = ["TokenVault"]\n'
@@ -109,6 +111,7 @@ k="  {\n    id: 'keep-out',"; assert s.count(k)==1; s=s.replace(k, open(DIR+'/lh
 k="  {\n    id: 'lighthouse-keeper-rush',"; assert s.count(k)==1; s=s.replace(k, open(DIR+'/bf-entry.txt',encoding='utf8').read()+k)   # Blastfield, newest first
 k="  {\n    id: 'blastfield',"; assert s.count(k)==1; s=s.replace(k, open(DIR+'/bh-entry.txt',encoding='utf8').read()+k)   # Burnhollow, newest first
 k="  {\n    id: 'burnhollow',"; assert s.count(k)==1; s=s.replace(k, open(DIR+'/pc-entry.txt',encoding='utf8').read()+k)   # Pulse Chests, newest first
+k="  {\n    id: 'pulse-chests',"; assert s.count(k)==1; s=s.replace(k, open(DIR+'/fob-entry.txt',encoding='utf8').read()+k)   # Fusion or Bust, newest first
 h=open(os.environ['REPO']+'/pulsebox/public/index.html',encoding='utf8').read()   # hub cloud-save guard from the branch
 i=h.index("  const mine = k => k && !k.startsWith('firebase:')"); j=h.index("  function localData()")
 i2=s.index("  const mine = k => k && !k.startsWith('firebase:')"); j2=s.index("  function localData()"); s=s[:i2]+h[i:j]+s[j2:]
@@ -118,7 +121,7 @@ for a,b in [("      if (str !== JSON.stringify(cloud.data || {})) t = (await cal
 s=s.replace('Ten agents with ultimates','Eleven agents with ultimates').replace('one of ten agents','one of eleven agents')   # Duelpoint's eleventh agent
 open(p,'w',encoding='utf8').write(s)
 p='public/games-added.json'; d=json.loads(open(p).read())
-d.update({'cluck-launch-2':'2026-11-23T18:30:00','paper-plane-glide-2':'2026-11-26T16:00:00','mythic-armies':'2026-11-29T00:00:00','dicedelve':'2026-12-03T12:00:00','delivery-disaster':'2026-12-03T20:00:00','critter-breeder':'2026-12-04T14:00:00','keep-out':'2026-12-09T12:00:00','lighthouse-keeper-rush':'2026-12-09T18:00:00','blastfield':'2026-12-13T18:00:00','burnhollow':'2026-12-13T22:00:00','pulse-chests':'2026-12-19T18:00:00'})
+d.update({'cluck-launch-2':'2026-11-23T18:30:00','paper-plane-glide-2':'2026-11-26T16:00:00','mythic-armies':'2026-11-29T00:00:00','dicedelve':'2026-12-03T12:00:00','delivery-disaster':'2026-12-03T20:00:00','critter-breeder':'2026-12-04T14:00:00','keep-out':'2026-12-09T12:00:00','lighthouse-keeper-rush':'2026-12-09T18:00:00','blastfield':'2026-12-13T18:00:00','burnhollow':'2026-12-13T22:00:00','pulse-chests':'2026-12-19T18:00:00','fusion-or-bust':'2026-12-20T18:00:00'})
 open(p,'w').write(json.dumps(dict(sorted(d.items())), indent=1)+'\n')
 EOF
 python3 "$DIR/hub-tidy.py" public/index.html   # a tidier home page: topic chips up top, slim cards, fewer rows and no repeats
@@ -131,19 +134,19 @@ python3 "$DIR/rooms-sleep.py" api.js   # multiplayer rooms sleep between message
 python3 "$DIR/rooms-hub.py" api.js   # every Blastfield match shares one room, so many matches cost one room's time
 python3 build-worker.py --embedded | tail -1
 sed -i 's/?v=63ae631d/?v=ed0a37a9/g' worker.js
-REV=$REV DP=$DP PPG2=$PPG2 DDV=$DDV DDI=$DDI CBV=$CBV KOV=$KOV LHV=$LHV BFV=$BFV BHV=$BHV PCV=$PCV python3 - <<'EOF'
+REV=$REV DP=$DP PPG2=$PPG2 DDV=$DDV DDI=$DDI CBV=$CBV KOV=$KOV LHV=$LHV BFV=$BFV BHV=$BHV PCV=$PCV FBV=$FBV python3 - <<'EOF'
 import os, json
 p='worker.js'; s=open(p).read(); a="const get = () => fetch(CDN + path,"; assert s.count(a)==1
 pins={'/media/duelpoint-cover.jpg':'ed0a37a950df281bbc0bd44da610d13a7a2963ec','/media/duelpoint-trailer.mp4':'6b256f1914ad74332a06f0dbad37d14a32eea970'}
 for m in ['cover.jpg','shot1.jpg','shot2.jpg','trailer.mp4']:
-    pins['/media/cluck-launch-2-'+m]=os.environ['REV']; pins['/media/ppg2-'+m]=os.environ['PPG2']; pins['/media/mythic-armies-'+m]=os.environ['DP']; pins['/media/dicedelve-'+m]=os.environ['DDV']; pins['/media/delivery-disaster-'+m]=os.environ['DDI']; pins['/media/critter-breeder-'+m]=os.environ['CBV']; pins['/media/keep-out-'+m]=os.environ['KOV']; pins['/media/lighthouse-keeper-rush-'+m]=os.environ['LHV']; pins['/media/blastfield-'+m]=os.environ['BFV']; pins['/media/burnhollow-'+m]=os.environ['BHV']; pins['/media/pulse-chests-'+m]=os.environ['PCV']
+    pins['/media/cluck-launch-2-'+m]=os.environ['REV']; pins['/media/ppg2-'+m]=os.environ['PPG2']; pins['/media/mythic-armies-'+m]=os.environ['DP']; pins['/media/dicedelve-'+m]=os.environ['DDV']; pins['/media/delivery-disaster-'+m]=os.environ['DDI']; pins['/media/critter-breeder-'+m]=os.environ['CBV']; pins['/media/keep-out-'+m]=os.environ['KOV']; pins['/media/lighthouse-keeper-rush-'+m]=os.environ['LHV']; pins['/media/blastfield-'+m]=os.environ['BFV']; pins['/media/burnhollow-'+m]=os.environ['BHV']; pins['/media/pulse-chests-'+m]=os.environ['PCV']; pins['/media/fusion-or-bust-'+m]=os.environ['FBV']
 # media comes from jsDelivr pinned to a commit; jsDelivr refuses some files (repo over its 50 MB limit), so GitHub raw is the fallback
 s=s.replace(a, "const PIN = "+json.dumps(pins)+"; const RAW = 'https://raw.githubusercontent.com/Pulseform1/pulseform/' + (PIN[path] || '63ae631d026740a47a509a8088592691589f3470') + '/pulsebox/public'; const getRaw = () => fetch(RAW + path, { headers: range ? { range } : {}, cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 2592000, '300-599': 0 } } }); const get = () => fetch((PIN[path] ? CDN.replace('63ae631d026740a47a509a8088592691589f3470', PIN[path]) : CDN) + path,")
 b="let upstream = await get(); if (!upstream.ok && upstream.status !== 416) upstream = await get();"; assert s.count(b)==1
 s=s.replace(b, b+" if (!upstream.ok && upstream.status !== 416) upstream = await getRaw();")
 s=s.replace('media/duelpoint-trailer.mp4?v=ed0a37a9','media/duelpoint-trailer.mp4?v=6b256f19')
 for m in ['cover.jpg','shot1.jpg','shot2.jpg','trailer.mp4']:
-    s=s.replace('media/cluck-launch-2-%s?v=ed0a37a9'%m,'media/cluck-launch-2-%s?v=%s'%(m,os.environ['REV'][:8])).replace('media/mythic-armies-%s?v=ed0a37a9'%m,'media/mythic-armies-%s?v=%s'%(m,os.environ['DP'][:8])).replace('media/dicedelve-%s?v=ed0a37a9'%m,'media/dicedelve-%s?v=%s'%(m,os.environ['DDV'][:8])).replace('media/delivery-disaster-%s?v=ed0a37a9'%m,'media/delivery-disaster-%s?v=%s'%(m,os.environ['DDI'][:8])).replace('media/critter-breeder-%s?v=ed0a37a9'%m,'media/critter-breeder-%s?v=%s'%(m,os.environ['CBV'][:8])).replace('media/keep-out-%s?v=ed0a37a9'%m,'media/keep-out-%s?v=%s'%(m,os.environ['KOV'][:8])).replace('media/lighthouse-keeper-rush-%s?v=ed0a37a9'%m,'media/lighthouse-keeper-rush-%s?v=%s'%(m,os.environ['LHV'][:8])).replace('media/blastfield-%s?v=ed0a37a9'%m,'media/blastfield-%s?v=%s'%(m,os.environ['BFV'][:8])).replace('media/burnhollow-%s?v=ed0a37a9'%m,'media/burnhollow-%s?v=%s'%(m,os.environ['BHV'][:8])).replace('media/pulse-chests-%s?v=ed0a37a9'%m,'media/pulse-chests-%s?v=%s'%(m,os.environ['PCV'][:8]))
+    s=s.replace('media/cluck-launch-2-%s?v=ed0a37a9'%m,'media/cluck-launch-2-%s?v=%s'%(m,os.environ['REV'][:8])).replace('media/mythic-armies-%s?v=ed0a37a9'%m,'media/mythic-armies-%s?v=%s'%(m,os.environ['DP'][:8])).replace('media/dicedelve-%s?v=ed0a37a9'%m,'media/dicedelve-%s?v=%s'%(m,os.environ['DDV'][:8])).replace('media/delivery-disaster-%s?v=ed0a37a9'%m,'media/delivery-disaster-%s?v=%s'%(m,os.environ['DDI'][:8])).replace('media/critter-breeder-%s?v=ed0a37a9'%m,'media/critter-breeder-%s?v=%s'%(m,os.environ['CBV'][:8])).replace('media/keep-out-%s?v=ed0a37a9'%m,'media/keep-out-%s?v=%s'%(m,os.environ['KOV'][:8])).replace('media/lighthouse-keeper-rush-%s?v=ed0a37a9'%m,'media/lighthouse-keeper-rush-%s?v=%s'%(m,os.environ['LHV'][:8])).replace('media/blastfield-%s?v=ed0a37a9'%m,'media/blastfield-%s?v=%s'%(m,os.environ['BFV'][:8])).replace('media/burnhollow-%s?v=ed0a37a9'%m,'media/burnhollow-%s?v=%s'%(m,os.environ['BHV'][:8])).replace('media/pulse-chests-%s?v=ed0a37a9'%m,'media/pulse-chests-%s?v=%s'%(m,os.environ['PCV'][:8])).replace('media/fusion-or-bust-%s?v=ed0a37a9'%m,'media/fusion-or-bust-%s?v=%s'%(m,os.environ['FBV'][:8]))
 open(p,'w').write(s)
 EOF
 python3 "$DIR/seo-worker.py" worker.js
