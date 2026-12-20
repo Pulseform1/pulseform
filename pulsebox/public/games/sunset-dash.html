@@ -61,6 +61,8 @@
   .card { background: var(--panel2); padding: calc(8 * var(--u)); display: flex; flex-direction: column; align-items: center; gap: calc(4 * var(--u)); font-size: calc(14 * var(--u)); }
   .card img { width: calc(64 * var(--u)); height: calc(64 * var(--u)); }
   .grid.g5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .grid.g6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .grid.g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .card small { opacity: .75; font-size: calc(11 * var(--u)); text-align: center; }
   .lcard .nocp { color: var(--gold); font-size: calc(10 * var(--u)); }
   .card.on { box-shadow: inset 0 0 0 calc(3 * var(--u)) var(--gold); }
@@ -80,11 +82,14 @@
     align-items: center; cursor: pointer; font-size: calc(14 * var(--u)); text-transform: uppercase; }
   .lcard img.thumb { width: 100%; aspect-ratio: 5 / 2; object-fit: cover; object-position: 50% 70%; box-shadow: 0 0 0 calc(2 * var(--u)) var(--dark); }
   #levelsScreen .panel { padding: calc(12 * var(--u)) calc(18 * var(--u)); }
+  #levelsScreen .lgrid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   #levelsScreen h2 { font-size: calc(26 * var(--u)); margin-bottom: calc(6 * var(--u)); }
   .lcard { gap: calc(2 * var(--u)); padding: calc(4 * var(--u)); }
   .lcard small { opacity: .7; font-size: calc(11 * var(--u)); text-transform: none; }
   .lcard:hover:not([disabled]) { background: #4a3d70; }
   .lcard[disabled] { cursor: default; opacity: .75; } .lcard[disabled] img.thumb { filter: grayscale(1) brightness(.45); }
+  .rank { display: inline-block; padding: calc(4 * var(--u)) calc(18 * var(--u)); font-size: calc(28 * var(--u)); color: #1a1424; box-shadow: 0 0 0 calc(3 * var(--u)) var(--dark); margin: calc(4 * var(--u)) 0 calc(10 * var(--u)); letter-spacing: calc(2 * var(--u)); }
+  #introLevel { font-size: calc(18 * var(--u)); opacity: .85; }
   .stars { display: inline-flex; gap: calc(3 * var(--u)); min-height: calc(18 * var(--u)); align-items: center; }
   .stars img { width: calc(18 * var(--u)); height: calc(18 * var(--u)); }
   .bigstars img { width: calc(46 * var(--u)); height: calc(46 * var(--u)); }
@@ -109,7 +114,7 @@
     </div>
 
     <div class="screen" id="startScreen">
-      <div class="row"><button class="btn" id="playBtn">Levels</button><button class="btn alt" id="endlessBtn">Endless</button></div>
+      <div class="row"><button class="btn" id="playBtn">Play</button><button class="btn alt" id="endlessBtn">Endless</button></div>
       <div class="row"><button class="btn alt small" id="shopBtn">Shop</button><button class="btn alt small" id="missionsBtn">Missions</button><button class="btn alt small" id="headBtn">Head start</button></div>
       <div class="wallet" id="startWallet"></div>
       <p class="help">Jump: Space, Up, W, click or tap. Hold to jump higher, press again in the air to double jump. Land on crates, cars and platforms.<br>
@@ -118,19 +123,32 @@
 
     <div class="screen" id="levelsScreen" hidden>
       <div class="panel" style="min-width:calc(800 * var(--u))">
-        <h2>Levels</h2>
+        <h2>Endless</h2>
         <div class="lgrid" id="levelGrid"></div>
-        <p class="help" style="margin:calc(8 * var(--u)) auto 0">Reach the portal to clear a level. Stars: clear it · grab 70% of the coins · take no hits.<br><span id="cpHelp"></span></p>
-        <div class="row" style="margin-top:calc(8 * var(--u))"><button class="btn gold small" id="cpBtn">Checkpoints: on</button><button class="btn alt small" id="levelsBack">Back</button></div>
+        <p class="help" style="margin:calc(8 * var(--u)) auto 0">Pick a world you've beaten and run as far as you can. It keeps getting harder. Your best on each world is saved.</p>
+        <div class="row" style="margin-top:calc(8 * var(--u))"><button class="btn alt small" id="levelsBack">Back</button></div>
+      </div>
+    </div>
+
+    <div class="screen" id="introScreen" hidden>
+      <div class="panel">
+        <div id="introLevel">Level 1</div>
+        <h2 id="introName">Meadow</h2>
+        <div>Rank</div>
+        <div class="rank" id="introRank">EASY</div>
+        <p class="help" id="introInfo" style="margin:0 auto"></p>
+        <div class="row" style="margin-top:calc(12 * var(--u))"><button class="btn" id="goBtn">Go!</button></div>
       </div>
     </div>
 
     <div class="screen" id="shopScreen" hidden>
-      <div class="panel" style="min-width:calc(640 * var(--u))">
+      <div class="panel" style="min-width:calc(880 * var(--u))">
         <h2>Shop</h2>
         <div class="wallet" id="shopWallet"></div>
+        <div class="help" id="shopMsg" style="min-height:calc(18 * var(--u)); color: var(--gold)"></div>
         <div class="tabs" role="tablist">
           <button class="tab" role="tab" data-tab="outfits" aria-selected="true">Outfits</button>
+          <button class="tab" role="tab" data-tab="hats" aria-selected="false">Hats</button>
           <button class="tab" role="tab" data-tab="trails" aria-selected="false">Trails</button>
           <button class="tab" role="tab" data-tab="pets" aria-selected="false">Pets</button>
           <button class="tab" role="tab" data-tab="upgrades" aria-selected="false">Upgrades</button>
@@ -179,7 +197,7 @@
           <span id="finalBestLabel">Best</span><b id="finalBest">0</b>
         </div>
         <div class="done-list" id="finalMissions"></div>
-        <div class="row"><button class="btn" id="againBtn">Play again</button><button class="btn alt small" id="overLevels">Levels</button><button class="btn alt small" id="overShop">Shop</button><button class="btn alt small" id="menuBtn">Menu</button></div>
+        <div class="row"><button class="btn" id="againBtn">Play again</button><button class="btn alt small" id="overLevels">Worlds</button><button class="btn alt small" id="overShop">Shop</button><button class="btn alt small" id="menuBtn">Menu</button></div>
       </div>
     </div>
 
@@ -191,12 +209,11 @@
           <span>Coins</span><b id="clearCoins">0</b>
           <span>Coins grabbed</span><b id="clearGrab">0</b>
           <span>No hits</span><b id="clearClean">Yes</b>
-          <span>Checkpoints</span><b id="clearCp">On</b>
           <span>Bonus</span><b id="clearBonus">0</b>
         </div>
         <p class="help" id="clearNext"></p>
         <div class="done-list" id="clearMissions"></div>
-        <div class="row" style="margin-top:calc(10 * var(--u))"><button class="btn" id="nextBtn">Next level</button><button class="btn alt small" id="retryBtn">Replay</button><button class="btn alt small" id="clearLevels">Levels</button></div>
+        <div class="row" style="margin-top:calc(10 * var(--u))"><button class="btn" id="nextBtn">Next level</button><button class="btn alt small" id="retryBtn">Replay</button><button class="btn alt small" id="clearLevels">Menu</button></div>
       </div>
     </div>
   </div>
@@ -217,14 +234,14 @@ const SETTINGS = {
   groundY: 450, playerX: 180, pixelsPerMeter: 40,
 
   speed: { start: 380, max: 920, accel: 7 },
-  levelSpeedStep: 35,        // each level starts this much faster
+  levelSpeedStep: 20,        // each level starts this much faster
   physics: {
     gravity: 2500, jump: 700, doubleJump: 640,
     holdGravity: 0.45, holdTime: 0.2, coyoteTime: 0.08,
     fastFall: 1300, slideTime: 0.65, maxSlide: 1.4, stompBounce: 640,
   },
   difficulty: {
-    minGap: 0.95, minGapHard: 0.62, randomGap: 0.8, hardAtScore: 3500,
+    minGap: 0.95, minGapHard: 0.5, randomGap: 0.8, hardAtScore: 3500,
     birdsFrom: 120, wallsFrom: 350, combosFrom: 900,   // endless mode unlocks these by score
   },
   coins: { value: 10, patternChance: 0.75 },
@@ -234,9 +251,11 @@ const SETTINGS = {
   headStart: { time: 3.2, speedMult: 2.4 },
   revive: { seconds: 4 },
   hitboxInset: 0.2,
-  endlessMapMeters: 800,    // in endless mode the map changes this often (through every map you've unlocked)
   dayCycleMeters: 2200,     // one full day -> night -> day (on maps with a sky)
   shake: 4,                 // screen shake (pixels) on a crash
+  // the rank shown the first time you reach a level (one per level)
+  ranks: ['Easy', 'Easy', 'Medium', 'Medium', 'Hard', 'Hard', 'Hard', 'Very hard', 'Very hard', 'Very hard', 'Expert', 'Expert', 'Expert', 'Insane', 'Insane', 'Insane', 'Impossible', 'Impossible'],
+  rankColors: { 'Easy': '#5cd65c', 'Medium': '#ffd23f', 'Hard': '#ff9f1c', 'Very hard': '#ff5a3a', 'Expert': '#e63946', 'Insane': '#c040ff', 'Impossible': '#ffffff' },
   starCoins: 0.7,           // grab this share of a level's coins for the coin star
 
   // shop
@@ -250,6 +269,14 @@ const SETTINGS = {
     { id: 'pirate', name: 'Pirate', price: 350, shirt: '#f4f4f4', shirtShade: '#c9ced8', pants: '#3a2a1a', skin: '#e0ac7e', skinShade: '#b98458', hair: '#1a1a1a', band: '#c0392b', shoe: '#3a2a1a', eye: '#1a1424' },
     { id: 'firefighter', name: 'Firefighter', price: 500, shirt: '#d64545', shirtShade: '#9c2f2f', pants: '#2b2b2b', skin: '#f2c08f', skinShade: '#d49a68', hair: '#e0b43a', band: '#ffd23f', shoe: '#2b2b2b', eye: '#1a1424' },
     { id: 'ghost', name: 'Ghost', price: 750, shirt: '#e8ecf5', shirtShade: '#b9c2d6', pants: '#d0d6e4', skin: '#f4f6fb', skinShade: '#c9cfdd', hair: '#e8ecf5', band: '#9fd3ff', shoe: '#b9c2d6', eye: '#2a2a40' },
+    { id: 'zombie', name: 'Zombie', price: 400, shirt: '#5a6a4a', shirtShade: '#3a4a2a', pants: '#3a3048', skin: '#8ab07a', skinShade: '#6a8a5a', hair: '#2a3020', band: '#8a2a2a', shoe: '#2a2a2a', eye: '#ff3b3b' },
+    { id: 'surfer', name: 'Surfer', price: 450, shirt: '#3fc0d0', shirtShade: '#2a8a9a', pants: '#ff9f1c', skin: '#d49a68', skinShade: '#b07a48', hair: '#ffe08a', band: '#ff5a9a', shoe: '#ffffff', eye: '#1a1424' },
+    { id: 'cowboy', name: 'Cowboy', price: 550, shirt: '#a8714d', shirtShade: '#7a4f30', pants: '#3a5a8a', skin: '#e0ac7e', skinShade: '#b98458', hair: '#5a3a20', band: '#c0392b', shoe: '#5a3a20', eye: '#1a1424' },
+    { id: 'santa', name: 'Santa', price: 700, shirt: '#d62828', shirtShade: '#a01818', pants: '#d62828', skin: '#f2c08f', skinShade: '#d49a68', hair: '#ffffff', band: '#ffffff', shoe: '#1a1a1a', eye: '#1a1424' },
+    { id: 'knight', name: 'Knight', price: 800, shirt: '#9aa3b5', shirtShade: '#6c7486', pants: '#5c6475', skin: '#f2c08f', skinShade: '#d49a68', hair: '#9aa3b5', band: '#c0392b', shoe: '#5c6475', eye: '#1a1424' },
+    { id: 'wizard', name: 'Wizard', price: 850, shirt: '#3a2a8a', shirtShade: '#24186a', pants: '#24186a', skin: '#f2c08f', skinShade: '#d49a68', hair: '#e0e0e0', band: '#ffd23f', shoe: '#3a2a8a', eye: '#1a1424' },
+    { id: 'alien', name: 'Alien', price: 1000, shirt: '#2a2a3a', shirtShade: '#1a1a26', pants: '#2a2a3a', skin: '#7ad66a', skinShade: '#5aa04a', hair: '#7ad66a', band: '#4cc9f0', shoe: '#4cc9f0', eye: '#000000' },
+    { id: 'diamond', name: 'Diamond', price: 3000, shirt: '#8ae8ff', shirtShade: '#4ab8e0', pants: '#c0f4ff', skin: '#e0faff', skinShade: '#a0e0f0', hair: '#ffffff', band: '#ff6ad0', shoe: '#ffffff', eye: '#1a4a6a' },
     { id: 'golden', name: 'Golden', price: 1500, shirt: '#ffd23f', shirtShade: '#c99a00', pants: '#e0a100', skin: '#ffe08a', skinShade: '#d9a830', hair: '#fff3a6', band: '#ffffff', shoe: '#fff3a6', eye: '#6b4400' },
   ],
   // trails: little particles that stream behind your runner (just for looks)
@@ -260,6 +287,12 @@ const SETTINGS = {
     { id: 'bubbles', name: 'Bubbles', price: 450, colors: ['#bfe6ff', '#ffffff', '#7fc8ff'], rise: true },
     { id: 'rainbow', name: 'Rainbow', price: 600, colors: ['#ff3b3b', '#ff9f1c', '#ffd23f', '#3fae5a', '#3f7fd6', '#8a5ad6'], cycle: true },
     { id: 'stars', name: 'Stars', price: 800, colors: ['#ffd23f', '#ffffff'], size: 6 },
+    { id: 'leaves', name: 'Leaves', price: 250, colors: ['#3fae5a', '#8ad65a', '#e0c040'] },
+    { id: 'hearts', name: 'Hearts', price: 300, colors: ['#ff5a9a', '#ff8ac0', '#ffffff'], rise: true },
+    { id: 'snow', name: 'Snow', price: 300, colors: ['#ffffff', '#dfe9f5'] },
+    { id: 'shadow', name: 'Shadow', price: 700, colors: ['#3a2a5a', '#5a3a8a', '#1a1424'], size: 6 },
+    { id: 'golddust', name: 'Gold dust', price: 900, colors: ['#ffd23f', '#e09b00', '#fff3a6'], size: 5 },
+    { id: 'lightning', name: 'Lightning', price: 1000, colors: ['#ffffff', '#7fe0ff', '#ffe066'], cycle: true },
   ],
   // pets fly along with you and grab coins that come close to them
   pets: [
@@ -267,6 +300,25 @@ const SETTINGS = {
     { id: 'chick', name: 'Chick', price: 400, radius: 80, desc: 'Grabs nearby coins' },
     { id: 'drone', name: 'Drone', price: 800, radius: 115, desc: 'Grabs coins from farther' },
     { id: 'dragon', name: 'Dragon', price: 1400, radius: 160, desc: 'Grabs coins from far away' },
+    { id: 'bat', name: 'Bat', price: 600, radius: 110, desc: 'Grabs nearby coins' },
+    { id: 'bluebird', name: 'Bluebird', price: 700, radius: 125, desc: 'Grabs coins from farther' },
+    { id: 'ufo', name: 'Mini UFO', price: 2000, radius: 200, desc: 'Grabs coins from very far' },
+    { id: 'fairy', name: 'Fairy', price: 3000, radius: 240, desc: 'Grabs almost every coin' },
+  ],
+  // hats sit on your runner's head (rows of pixels like the other sprites; dy moves them up or down)
+  hats: [
+    { id: 'none', name: 'No hat', price: 0 },
+    { id: 'cap', name: 'Cap', price: 150, rows: ['..bbbb....', '.bbwbbb...', 'bbbbbbbBBB', 'bbbbbbbBBB'], pal: { b: '#d62828', w: '#ffffff', B: '#a01818' } },
+    { id: 'beanie', name: 'Beanie', price: 200, rows: ['....ww....', '..bbbbbb..', '.bbbbbbbb.', '.wbwbwbwb.'], pal: { b: '#3a8a5a', w: '#ffffff' } },
+    { id: 'party', name: 'Party hat', price: 250, rows: ['....y.....', '....p.....', '...pbp....', '...bpb....', '..pbpbp...', '..bpbpb...'], pal: { p: '#ff5a9a', b: '#3f7fd6', y: '#ffd23f' } },
+    { id: 'bunny', name: 'Bunny ears', price: 350, rows: ['.w....w...', '.wp...wp..', '.wp...wp..', '.wp...wp..', '.ww...ww..', '..........'], pal: { w: '#ffffff', p: '#ffb0c8' } },
+    { id: 'headphones', name: 'Headphones', price: 400, rows: ['..kkkkkk..', '.k......k.', 'k........k', 'k........k', 'rr......rr', 'rr......rr'], pal: { k: '#2a2a2a', r: '#e63946' }, dy: -2 },
+    { id: 'cowboy', name: 'Cowboy hat', price: 500, rows: ['...bbbb...', '..bbbbbb..', '..rrrrrr..', 'bbbbbbbbbb'], pal: { b: '#8a5a30', r: '#5a3a20' } },
+    { id: 'tophat', name: 'Top hat', price: 600, rows: ['..kkkkk...', '..kgkkk...', '..kgkkk...', '..rrrrr...', 'kkkkkkkkk.'], pal: { k: '#1a1a1a', g: '#4a4a4a', r: '#c0392b' } },
+    { id: 'viking', name: 'Viking helmet', price: 700, rows: ['w........w', 'w.mmmmmm.w', 'wwmmmmmmww', '.mmmmmmmm.', '.yyyyyyyy.'], pal: { w: '#f4f4e0', m: '#9aa3b5', y: '#c9a040' } },
+    { id: 'wizardhat', name: 'Wizard hat', price: 800, rows: ['......pp..', '.....ppp..', '....pppy..', '...ppppp..', '..pppppp..', 'pppppppppp'], pal: { p: '#3a2a8a', y: '#ffd23f' } },
+    { id: 'crown', name: 'Crown', price: 1200, rows: ['.y..y..y..', '.yy.yy.yy.', '.yyyyyyyy.', '.yryybyyy.', '.yyyyyyyy.'], pal: { y: '#ffd23f', r: '#e63946', b: '#3f7fd6' } },
+    { id: 'halo', name: 'Halo', price: 1500, rows: ['..yyyyyy..', '.y......y.', '..yyyyyy..', '..........', '..........'], pal: { y: '#ffe066' } },
   ],
   upgrades: {
     shield: { name: 'Shield', desc: 'Lasts 1 second longer per level', costs: [100, 200, 350, 550, 800] },
@@ -275,21 +327,26 @@ const SETTINGS = {
     lucky: { name: 'Lucky gems', desc: 'Some coins become gems worth 5', costs: [250, 500, 900] },
     coinBonus: { name: 'Coin bonus', desc: '+10% coins after every run per level', costs: [300, 600, 1000] },
     triple: { name: 'Triple jump', desc: 'Jump a third time in the air', costs: [1500] },
+    powerLuck: { name: 'Power-up luck', desc: 'Power-ups show up more often', costs: [250, 500, 900] },
+    scoreBoost: { name: 'Score boost', desc: '+10% score per level', costs: [300, 700, 1200] },
+    longHead: { name: 'Longer head start', desc: 'The rocket flies 1 second longer per level', costs: [200, 400, 700] },
+    stompPower: { name: 'Stomp power', desc: '+25 points a stomp per level', costs: [150, 300, 600] },
   },
   items: {
     headstart: { name: 'Head start', desc: 'Rocket past the first stretch', price: 120, max: 9, toggle: 'useHeadstart' },
     revive: { name: 'Revive', desc: 'Keep running once after a crash', price: 200, max: 5 },
     shieldStart: { name: 'Starting shield', desc: 'Start a run with a long shield', price: 150, max: 9, toggle: 'useShieldStart' },
+    magnetStart: { name: 'Starting magnet', desc: 'Start a run with a long magnet', price: 150, max: 9, toggle: 'useMagnetStart' },
+    doubleStart: { name: 'Starting double points', desc: 'Start a run with long double points', price: 150, max: 9, toggle: 'useDoubleStart' },
+    mysteryBox: { name: 'Mystery box', desc: 'A random outfit, hat, trail, pet, item or coins', price: 300, instant: true },
   },
-  checkpoints: [0.34, 0.67],   // where the checkpoint flags stand in each level (share of its length)
-  noCheckpointBonus: 100,       // extra coins (plus 40 per level number) the first time you clear a level with checkpoints off
 
   /* The maps. Each one is a level (in this order) and also part of endless mode.
      far / mid / ground: which background layers to draw. block: what you can hop on.
      float: floating platforms. gap: what's in the pits. weights: how often each obstacle pattern shows up.
      sky: null follows the day/night cycle (timeOffset = time of day at the start); otherwise a fixed sky. */
   maps: [
-    { id: 'meadow', name: 'Meadow', length: 500, gravity: 1, timeOffset: 0, sky: null, clouds: true,
+    { id: 'meadow', name: 'Meadow', length: 2500, gravity: 1, timeOffset: 0, sky: null, clouds: true,
       far: 'mountains', farCol: '#8e9fd4', farShade: '#6f80b9', snow: '#e8eef8',
       mid: 'hills', hill: '#4f9a55', hillShade: '#3e7f46', tree: 'pine', treeCol: '#2f6b3a', treeShade: '#244f2c',
       ground: 'soil', top: '#5cb345', top2: '#468f35', dirt: '#7a4f2a', dirt2: '#64401f', stone: '#9c8f80',
@@ -297,7 +354,7 @@ const SETTINGS = {
       block: 'crate', blockCol: ['#5e3a1c', '#9c6b3a', '#c99a5e'], float: 'plank', floatCol: ['#5e3a1c', '#9c6b3a', '#c99a5e'],
       gap: 'water', liquid: ['#1f5f99', '#3a8fd0', '#bfe6ff'], bird: 'blue', weather: 'fireflies',
       weights: { gap: 0.6, gapFloat: 0.5, floatRow: 0.7 } },
-    { id: 'peaks', name: 'Snowy peaks', length: 600, gravity: 1, timeOffset: 0.12, sky: null, clouds: true,
+    { id: 'peaks', name: 'Snowy peaks', length: 3000, gravity: 1, timeOffset: 0.12, sky: null, clouds: true,
       far: 'mountains', farCol: '#a6b9da', farShade: '#8299c4', snow: '#ffffff',
       mid: 'hills', hill: '#e6eef7', hillShade: '#c6d4e6', tree: 'snowpine', treeCol: '#2f5f52', treeShade: '#21463c',
       ground: 'soil', top: '#f6f9ff', top2: '#d8e4f2', dirt: '#6f7c8f', dirt2: '#5a6577', stone: '#a9b6c8',
@@ -305,7 +362,7 @@ const SETTINGS = {
       block: 'ice', blockCol: ['#5b84a8', '#9cc4e8', '#e8f6ff'], float: 'floatrock', floatCol: ['#4f5c6e', '#7d8a9c', '#ffffff'],
       gap: 'void', liquid: ['#0d1830', '#1c2c4c', '#3b5378'], bird: 'gull', weather: 'snow',
       weights: { block: 1.3, gap: 1.1 } },
-    { id: 'desert', name: 'Desert', length: 700, gravity: 1, timeOffset: 0.3, sky: null, clouds: true,
+    { id: 'desert', name: 'Desert', length: 3500, gravity: 1, timeOffset: 0.3, sky: null, clouds: true,
       far: 'mesas', farCol: '#e0a86e', farShade: '#c48a55', snow: null,
       mid: 'hills', hill: '#d6a35f', hillShade: '#bb884b', tree: 'cactus', treeCol: '#4f8a4b', treeShade: '#386b36',
       ground: 'soil', top: '#ecc781', top2: '#d6ab62', dirt: '#c48a4a', dirt2: '#a8713a', stone: '#e8c08a',
@@ -313,7 +370,7 @@ const SETTINGS = {
       block: 'crate', blockCol: ['#7a4a22', '#b07a45', '#dcae74'], float: 'plank', floatCol: ['#7a4a22', '#b07a45', '#dcae74'],
       gap: 'void', liquid: ['#3a1f10', '#5a3420', '#7a4a2c'], bird: 'hawk', weather: 'dust', dustCol: '#f0d3a0',
       weights: { rock: 1.4, spike3: 1.3 } },
-    { id: 'city', name: 'City', length: 800, gravity: 1, timeOffset: 0.55, sky: null, clouds: true,
+    { id: 'city', name: 'City', length: 4000, gravity: 1, timeOffset: 0.55, sky: null, clouds: true,
       far: 'skyline', farCol: '#6c78a8', farShade: '#5a6594', snow: null,
       mid: 'buildings', hill: '#3b4266', hillShade: '#2c3150', tree: null, treeCol: '#000000', treeShade: '#000000',
       ground: 'road', top: '#a3a8b3', top2: '#70757f', dirt: '#3a3d46', dirt2: '#2b2d35', stone: '#e8d44d',
@@ -321,7 +378,7 @@ const SETTINGS = {
       block: 'car', blockCol: ['#2b2d35', '#555555', '#999999'], float: 'girder', floatCol: ['#7a2a1d', '#c0392b', '#e67e5a'],
       gap: 'void', liquid: ['#0e0f14', '#1c1d24', '#f4c430'], bird: 'pigeon', weather: null,
       weights: { block: 3, blockStep: 2, gap: 0.6, floatRow: 1.4, rock: 0.6 } },
-    { id: 'ocean', name: 'Ocean', length: 900, gravity: 1, timeOffset: 0.36, sky: null, clouds: true,
+    { id: 'ocean', name: 'Ocean', length: 4500, gravity: 1, timeOffset: 0.36, sky: null, clouds: true,
       far: 'sea', farCol: '#4f7f6a', farShade: '#2f6fa8', snow: null,
       mid: 'waves', hill: '#2a78b8', hillShade: '#1f5f99', tree: null, treeCol: '#000000', treeShade: '#000000', waveCol: '#bfe6ff',
       ground: 'dock', top: '#b5835a', top2: '#8f6440', dirt: '#1f5f99', dirt2: '#3a8fd0', stone: '#5a3d26',
@@ -329,7 +386,7 @@ const SETTINGS = {
       block: 'crate', blockCol: ['#4a5a2a', '#6f8a3a', '#a3c06a'], float: 'raft', floatCol: ['#5e3a1c', '#9c6b3a', '#c99a5e'],
       gap: 'water', liquid: ['#174b7a', '#2f7fbf', '#d8f1ff'], bird: 'gull', weather: null,
       weights: { gap: 2.6, gapFloat: 3, spike: 0.5, rock: 0.5, wall: 0.6 } },
-    { id: 'underworld', name: 'Underworld', length: 1000, gravity: 1, timeOffset: 0, clouds: false,
+    { id: 'underworld', name: 'Underworld', length: 5000, gravity: 1, timeOffset: 0, clouds: false,
       sky: { top: '#12040a', bottom: '#5a1408' },
       far: 'cavern', farCol: '#3a1418', farShade: '#2a0d12', snow: null,
       mid: 'rocks', hill: '#24090d', hillShade: '#170508', tree: null, treeCol: '#000000', treeShade: '#000000',
@@ -338,7 +395,7 @@ const SETTINGS = {
       block: 'obsidian', blockCol: ['#140a1a', '#2a1838', '#5a4080'], float: 'floatrock', floatCol: ['#22101a', '#3a2030', '#ff6a00'],
       gap: 'lava', liquid: ['#a31500', '#ff4a00', '#ffd23f'], bird: 'bat', weather: 'embers',
       weights: { gap: 2.2, gapFloat: 1.6, spike3: 1.5 } },
-    { id: 'moon', name: 'The Moon', length: 1100, gravity: 0.6, timeOffset: 0, clouds: false,
+    { id: 'moon', name: 'The Moon', length: 5500, gravity: 0.6, timeOffset: 0, clouds: false,
       sky: { top: '#02030a', bottom: '#10162e', stars: true, earth: true },
       far: 'craters', farCol: '#6e7180', farShade: '#4f5260', snow: null,
       mid: 'dunes', hill: '#8d909c', hillShade: '#6f7280', tree: null, treeCol: '#000000', treeShade: '#000000',
@@ -347,7 +404,7 @@ const SETTINGS = {
       block: 'crate', blockCol: ['#6c7486', '#aab3c4', '#e0e6f0'], float: 'floatrock', floatCol: ['#4f5260', '#7d808b', '#d4d7e0'],
       gap: 'void', liquid: ['#030409', '#0b0d18', '#2a2d38'], bird: 'ufo', weather: null,
       weights: { gap: 1.6, gapFloat: 2, floatRow: 1.6 } },
-    { id: 'mars', name: 'Mars', length: 1200, gravity: 0.75, timeOffset: 0, clouds: false,
+    { id: 'mars', name: 'Mars', length: 6000, gravity: 0.75, timeOffset: 0, clouds: false,
       sky: { top: '#b5653f', bottom: '#f2c39a', sun: true },
       far: 'mesas', farCol: '#a8553a', farShade: '#8a432d', snow: null,
       mid: 'dunes', hill: '#c46a45', hillShade: '#a9583a', tree: null, treeCol: '#000000', treeShade: '#000000',
@@ -356,7 +413,116 @@ const SETTINGS = {
       block: 'rover', blockCol: ['#6c7486', '#e9eef5', '#ffffff'], float: 'floatrock', floatCol: ['#6a2f1c', '#9c4f30', '#e8a07a'],
       gap: 'void', liquid: ['#2a0f08', '#4a1c10', '#7a3420'], bird: 'ufo', weather: 'dust', dustCol: '#f2c39a',
       weights: { block: 1.8, blockStep: 1.4, gap: 1.3, rock: 1.3 } },
+    { id: 'jungle', name: 'Jungle', length: 6250, gravity: 1, timeOffset: 0.1, sky: null, clouds: true,
+      far: 'mountains', farCol: '#5f8f7a', farShade: '#4a7563', snow: null,
+      mid: 'hills', hill: '#2f7a3a', hillShade: '#235c2b', tree: 'palm', treeCol: '#2f8a3a', treeShade: '#1f5f28',
+      ground: 'soil', top: '#3f9a35', top2: '#2f7a28', dirt: '#5a3a20', dirt2: '#46301a', stone: '#7d6a50',
+      rock: ['#3a3a2a', '#5f5f45', '#8a8a6a'], spike: ['#3a2a14', '#6b4f2a', '#a07a4a'], wall: ['#4a5a2a', '#6f8a3a', '#33401c'], wallTop: '#3f9a35',
+      block: 'crate', blockCol: ['#4a2e14', '#7a5a30', '#a8844f'], float: 'plank', floatCol: ['#4a2e14', '#7a5a30', '#a8844f'],
+      gap: 'water', liquid: ['#2a5a3a', '#3f7f50', '#a0d0a0'], bird: 'parrot', weather: 'fireflies',
+      roller: 'boulder', rollerCol: ['#3a3a2a', '#6a6a50', '#9a9a7a'], meteor: 'coconut', hopper: 'frog', hopperCol: ['#1f5f28', '#5cd65c', '#e0ffa0'],
+      gate: 'geyser', gateCol: ['#3f7f50', '#a0e0b0', '#ffffff'], beam: 'log', beamCol: ['#3a2412', '#6b4626', '#9b7048'],
+      weights: { hopper: 1.5, beam: 1.3, gap: 1.2 } },
+    { id: 'haunted', name: 'Haunted Woods', length: 6500, gravity: 1, timeOffset: 0, clouds: false,
+      sky: { top: '#0e0818', bottom: '#3a2350', stars: true, bigMoon: true },
+      far: 'mountains', farCol: '#2a1f3a', farShade: '#1f162c', snow: null,
+      mid: 'hills', hill: '#1a1426', hillShade: '#120e1c', tree: 'dead', treeCol: '#2a2035', treeShade: '#1a1424',
+      ground: 'soil', top: '#3a3048', top2: '#2a2238', dirt: '#1f1a26', dirt2: '#16121c', stone: '#4a4258',
+      rock: ['#2a2630', '#4a4552', '#6e6878'], spike: ['#2a2030', '#5a4a6a', '#a090c0'], wall: ['#3a3448', '#55506a', '#24202e'], wallTop: '#6e6878',
+      block: 'tomb', blockCol: ['#3a3a44', '#6e6e7a', '#9a9aa8'], float: 'floatrock', floatCol: ['#1f1a26', '#3a3048', '#8a70c0'],
+      gap: 'void', liquid: ['#05030a', '#0e0818', '#3a2350'], bird: 'bat', flyerGlow: '#c0a0ff', weather: 'wisps',
+      roller: 'pumpkin', rollerCol: ['#8a3a00', '#ff8a1a', '#ffd23f'], meteor: 'rock', hopper: 'slime', hopperCol: ['#2a6a2a', '#7ad66a', '#d0ffc0'],
+      gate: 'flame', gateCol: ['#2a7a4a', '#5cff9a', '#d0ffe0'], beam: 'log', beamCol: ['#1f1a14', '#3a2e22', '#5a4a38'],
+      weights: { roller: 1.5, gate: 1.2 } },
+    { id: 'candy', name: 'Candy Land', length: 6750, gravity: 1, timeOffset: 0.05, sky: null, clouds: true,
+      far: 'mountains', farCol: '#f0a0c8', farShade: '#d880b0', snow: '#ffffff',
+      mid: 'hills', hill: '#ffc0e0', hillShade: '#f0a0d0', tree: 'lollipop', treeCol: '#ff5a9a', treeShade: '#ffffff',
+      ground: 'soil', top: '#ff8ac0', top2: '#f070a8', dirt: '#7a4a2a', dirt2: '#5a3420', stone: '#ffd0e8',
+      rock: ['#c05a8a', '#ff8ac0', '#ffd0e8'], spike: ['#c0392b', '#ffffff', '#ff8a8a'], wall: ['#a06a40', '#c88a5a', '#7a4a2a'], wallTop: '#ffffff',
+      block: 'crate', blockCol: ['#3a9a9a', '#8ae0e0', '#d0ffff'], float: 'plank', floatCol: ['#c05a8a', '#ff8ac0', '#ffd0e8'],
+      gap: 'water', liquid: ['#4a2a14', '#7a4a2a', '#a87050'], bird: 'candy', weather: null,
+      roller: 'gumball', rollerCol: ['#1f5fd6', '#5aa0ff', '#ffffff'], meteor: 'gumdrop', hopper: 'slime', hopperCol: ['#a03a8a', '#ff6ad0', '#ffd0f0'],
+      gate: 'geyser', gateCol: ['#a06a40', '#f0d0a0', '#ffffff'], beam: 'pipe', beamCol: ['#c0392b', '#ffffff', '#ff8a8a'],
+      weights: { roller: 1.4, meteor: 1.3 } },
+    { id: 'sky', name: 'Sky Islands', length: 7000, gravity: 0.85, timeOffset: 0, clouds: true,
+      sky: { top: '#3aa0f5', bottom: '#e0f6ff', sun: true },
+      far: 'mountains', farCol: '#ffffff', farShade: '#dfe9f5', snow: null,
+      mid: 'dunes', hill: '#f4f8ff', hillShade: '#d8e4f2', tree: null, treeCol: '#000000', treeShade: '#000000',
+      ground: 'soil', top: '#5cb345', top2: '#468f35', dirt: '#8a6a4a', dirt2: '#6b4f35', stone: '#a8907a',
+      rock: ['#5b544d', '#7d756c', '#a39b90'], spike: ['#4a4f5e', '#7f879c', '#b8c0d4'], wall: ['#8b5a3c', '#a8714d', '#6b4029'], wallTop: '#5cb345',
+      block: 'crate', blockCol: ['#5e3a1c', '#9c6b3a', '#c99a5e'], float: 'floatrock', floatCol: ['#6b4f35', '#8a6a4a', '#5cb345'],
+      gap: 'void', liquid: ['#a8d8ff', '#c8e8ff', '#e8f6ff'], bird: 'gull', weather: null,
+      roller: 'boulder', rollerCol: ['#4a443e', '#7d756c', '#b5ada2'], meteor: 'rock', hopper: 'frog', hopperCol: ['#2f6b2a', '#5cb345', '#d8f0a0'],
+      gate: 'geyser', gateCol: ['#9cc4e8', '#e8f6ff', '#ffffff'], beam: 'log', beamCol: ['#4a2e14', '#8a5a30', '#b5834f'],
+      weights: { gap: 2.4, gapFloat: 2.4, gapLift: 3, floatRow: 1.6 } },
+    { id: 'crystal', name: 'Crystal Caves', length: 7250, gravity: 1, timeOffset: 0, clouds: false,
+      sky: { top: '#0a0618', bottom: '#2a1450' },
+      far: 'cavern', farCol: '#2a1a48', farShade: '#1c1034', fallCol: ['#5ae0ff', '#b0f4ff'], snow: null,
+      mid: 'rocks', hill: '#1c1238', hillShade: '#130c26', glowCol: ['#5ae0ff', '#c080ff'], tree: null, treeCol: '#000000', treeShade: '#000000',
+      ground: 'basalt', top: '#3a2a5a', top2: '#2a1f44', dirt: '#1c1430', dirt2: '#130e22', stone: '#5ae0ff',
+      rock: ['#2a1f44', '#4a3a7a', '#8a7ac0'], spike: ['#3a2a7a', '#8a5aff', '#e0c0ff'], wall: ['#3a2a5a', '#5a4a8a', '#24183a'], wallTop: '#5ae0ff',
+      block: 'ice', blockCol: ['#5a3aa0', '#9a7ae0', '#e0d0ff'], float: 'floatrock', floatCol: ['#1c1430', '#3a2a5a', '#5ae0ff'],
+      gap: 'water', liquid: ['#0a3a5a', '#1a6a9a', '#8ae8ff'], bird: 'bat', flyerGlow: '#8ae8ff', weather: null,
+      roller: 'boulder', rollerCol: ['#2a1f44', '#5a4a8a', '#c080ff'], meteor: 'icicle', hopper: 'slime', hopperCol: ['#3a2a7a', '#8a5aff', '#e0c0ff'],
+      gate: 'laser', gateCol: ['#1a6a9a', '#5ae0ff', '#e0ffff'], beam: 'pipe', beamCol: ['#24183a', '#5a4a8a', '#9a8ac0'],
+      weights: { gate: 1.4, meteor: 1.3 } },
+    { id: 'volcano', name: 'Volcano', length: 7500, gravity: 1, timeOffset: 0, clouds: false,
+      sky: { top: '#2a0606', bottom: '#ff6a2a' },
+      far: 'mountains', farCol: '#3a1a14', farShade: '#2a120e', snow: '#ff6a00',
+      mid: 'rocks', hill: '#2a0e0a', hillShade: '#1a0806', tree: null, treeCol: '#000000', treeShade: '#000000',
+      ground: 'basalt', top: '#4a2a24', top2: '#3a1e1a', dirt: '#2a1410', dirt2: '#1c0c0a', stone: '#ff6a00',
+      rock: ['#2a1410', '#4a2a24', '#ff6a00'], spike: ['#2a1410', '#5a3028', '#ff8a5a'], wall: ['#4a2a24', '#6a3a30', '#2a1410'], wallTop: '#ff6a00',
+      block: 'obsidian', blockCol: ['#140a0a', '#2a1818', '#5a3030'], float: 'floatrock', floatCol: ['#1c0c0a', '#3a1e1a', '#ff6a00'],
+      gap: 'lava', liquid: ['#a31500', '#ff4a00', '#ffd23f'], bird: 'hawk', flyerGlow: '#ffd23f', weather: 'embers',
+      roller: 'boulder', rollerCol: ['#1c0c0a', '#4a2a24', '#ff6a00'], meteor: 'meteor', hopper: 'slime', hopperCol: ['#a31500', '#ff4a00', '#ffd23f'],
+      gate: 'flame', gateCol: ['#a31500', '#ff8a1a', '#ffd23f'], beam: 'pipe', beamCol: ['#1c0c0a', '#4a2a24', '#7a4a40'],
+      weights: { meteor: 2, gap: 1.6, gate: 1.3 } },
+    { id: 'factory', name: 'Factory', length: 7750, gravity: 1, timeOffset: 0.4, sky: null, clouds: true,
+      far: 'skyline', farCol: '#6a6058', farShade: '#564c46', windowCol: '#ffb84a', snow: null,
+      mid: 'buildings', hill: '#4a3e38', hillShade: '#352c28', tree: null, treeCol: '#000000', treeShade: '#000000',
+      ground: 'metal', top: '#8a8f99', top2: '#5c6370', dirt: '#3a3e46', dirt2: '#2a2d33', stone: '#ffd23f',
+      rock: ['#3a3e46', '#5c6370', '#8a8f99'], spike: ['#3a3e46', '#8a8f99', '#d0d6e0'], wall: ['#5c6370', '#8a8f99', '#3a3e46'], wallTop: '#ffd23f',
+      block: 'crate', blockCol: ['#3a4a5a', '#5c7a90', '#a0c0d8'], float: 'girder', floatCol: ['#7a5a00', '#e0a100', '#ffe27a'],
+      gap: 'void', liquid: ['#0e0f14', '#1c1d24', '#ff8a1a'], bird: 'pigeon', flyerGlow: '#ffe9a8', weather: null,
+      roller: 'saw', rollerCol: ['#3a3e46', '#9aa3b5', '#e0e6f0'], meteor: 'rock', hopper: 'robot', hopperCol: ['#3e4a57', '#9aa3b5', '#ffd23f'],
+      gate: 'flame', gateCol: ['#a31500', '#ff8a1a', '#ffd23f'], beam: 'pipe', beamCol: ['#3a3e46', '#8a8f99', '#d0d6e0'],
+      weights: { roller: 1.8, beam: 1.5, gate: 1.4 } },
+    { id: 'asteroids', name: 'Asteroid Belt', length: 8000, gravity: 0.55, timeOffset: 0, clouds: false,
+      sky: { top: '#020208', bottom: '#0a0a1e', stars: true, planet: true },
+      far: 'craters', farCol: '#3a3a48', farShade: '#2a2a36', snow: null,
+      mid: 'dunes', hill: '#5a5a68', hillShade: '#46465a', tree: null, treeCol: '#000000', treeShade: '#000000',
+      ground: 'regolith', top: '#8a8a98', top2: '#6e6e7c', dirt: '#55555f', dirt2: '#44444c', stone: '#3a3a40',
+      rock: ['#3a3a48', '#6e6e7c', '#a8a8b8'], spike: ['#3a3a6a', '#7a7ac0', '#d0d0ff'], wall: ['#6c7486', '#9aa3b5', '#4a5262'], wallTop: '#4cc9f0',
+      block: 'crate', blockCol: ['#6c7486', '#aab3c4', '#e0e6f0'], float: 'floatrock', floatCol: ['#3a3a48', '#6e6e7c', '#c8c8d8'],
+      gap: 'void', liquid: ['#020208', '#0a0a1e', '#2a2a3a'], bird: 'ufo', weather: null,
+      roller: 'boulder', rollerCol: ['#3a3a48', '#6e6e7c', '#a8a8b8'], meteor: 'meteor', hopper: 'slime', hopperCol: ['#2a6a2a', '#5cd65c', '#c8ffc8'],
+      gate: 'laser', gateCol: ['#a31515', '#ff3b3b', '#ffd0d0'], beam: 'pipe', beamCol: ['#4a5262', '#9aa3b5', '#e0e6f0'],
+      weights: { gap: 2, gapLift: 2.5, meteor: 1.8 } },
+    { id: 'neon', name: 'Neon City', length: 8250, gravity: 1, timeOffset: 0, clouds: false,
+      sky: { top: '#0a0420', bottom: '#4a1a6a', stars: true, dark: true },
+      far: 'skyline', farCol: '#2a1a4a', farShade: '#20143a', windowCol: '#ff4ad0', snow: null,
+      mid: 'buildings', hill: '#1a1030', hillShade: '#120a22', windowCol2: '#4af0ff', tree: null, treeCol: '#000000', treeShade: '#000000',
+      ground: 'road', top: '#4a3a6a', top2: '#3a2a5a', dirt: '#1a1428', dirt2: '#120e1c', stone: '#4af0ff',
+      rock: ['#2a1a4a', '#4a3a7a', '#8a7ac0'], spike: ['#a0005a', '#ff4ad0', '#ffc0f0'], wall: ['#3a1a5a', '#5a2a8a', '#24103a'], wallTop: '#4af0ff',
+      block: 'car', blockCol: ['#2b2d35', '#555555', '#999999'], float: 'girder', floatCol: ['#0a5a6a', '#4af0ff', '#c0ffff'],
+      gap: 'void', liquid: ['#05020e', '#0a0420', '#ff4ad0'], bird: 'pigeon', flyerGlow: '#4af0ff', weather: null,
+      roller: 'saw', rollerCol: ['#3a1a5a', '#ff4ad0', '#ffc0f0'], meteor: 'rock', hopper: 'robot', hopperCol: ['#3a1a5a', '#9a7ae0', '#4af0ff'],
+      gate: 'laser', gateCol: ['#a0005a', '#ff4ad0', '#ffe0f8'], beam: 'pipe', beamCol: ['#20143a', '#4af0ff', '#c0ffff'],
+      weights: { block: 2, gate: 1.6, roller: 1.5 } },
+    { id: 'rift', name: 'Cosmic Rift', length: 8500, gravity: 0.7, timeOffset: 0, clouds: false,
+      sky: { top: '#05010e', bottom: '#3a0a5a', stars: true, nebula: true },
+      far: 'craters', farCol: '#3a1a5a', farShade: '#2a1044', snow: null,
+      mid: 'dunes', hill: '#4a2070', hillShade: '#3a1858', tree: null, treeCol: '#000000', treeShade: '#000000',
+      ground: 'regolith', top: '#6a3a9a', top2: '#55307e', dirt: '#2a1440', dirt2: '#200e34', stone: '#ff4ad0',
+      rock: ['#2a1440', '#55307e', '#c080ff'], spike: ['#3a1a7a', '#a05aff', '#f0c0ff'], wall: ['#3a1a5a', '#6a3a9a', '#24103a'], wallTop: '#ff4ad0',
+      block: 'obsidian', blockCol: ['#14081e', '#2a1840', '#8a5ad6'], float: 'floatrock', floatCol: ['#200e34', '#55307e', '#ff4ad0'],
+      gap: 'void', liquid: ['#020006', '#0a0418', '#5a1a8a'], bird: 'ufo', flyerGlow: '#ff80ff', weather: 'wisps',
+      roller: 'saw', rollerCol: ['#2a1440', '#a05aff', '#f0c0ff'], meteor: 'meteor', hopper: 'slime', hopperCol: ['#3a1a7a', '#a05aff', '#f0c0ff'],
+      gate: 'laser', gateCol: ['#5a0a8a', '#ff4ad0', '#ffe0ff'], beam: 'pipe', beamCol: ['#200e34', '#8a5ad6', '#d0a0ff'],
+      weights: { gap: 1.6, gate: 1.5, meteor: 1.5, roller: 1.5 } },
   ],
+  // the obstacle kinds each level adds (level number - 1); later levels have everything
+  levelUnlocks: { roller: 1, meteor: 2, beam: 3, hopper: 4, gate: 5, lift: 6 },
   // sky colours through the day cycle (t from 0 to 1)
   sky: [
     { t: 0.00, top: '#4fb3ff', bottom: '#c8efff' }, { t: 0.30, top: '#3aa0f5', bottom: '#bfe9ff' },
@@ -367,6 +533,28 @@ const SETTINGS = {
   colors: { outline: '#1a1424', coin: '#ffd23f', shield: '#4cc9f0', magnet: '#f72585', multiplier: '#ffb703', text: '#fff8e7', textShadow: '#1a1424' },
 };
 const MAPS = SETTINGS.maps;
+// what the newer obstacles look like on the first 8 worlds (the newer worlds set these in their own entry above)
+const MAP_EXTRAS = {
+  meadow: { roller: 'boulder', rollerCol: ['#4a443e', '#7d756c', '#b5ada2'], meteor: 'rock', hopper: 'frog', hopperCol: ['#2f6b2a', '#5cb345', '#d8f0a0'], gate: 'geyser', gateCol: ['#3a8fd0', '#bfe6ff', '#ffffff'], beam: 'log', beamCol: ['#4a2e14', '#8a5a30', '#b5834f'] },
+  peaks: { roller: 'snowball', rollerCol: ['#8fa8c8', '#dfe9f5', '#ffffff'], meteor: 'icicle', hopper: 'slime', hopperCol: ['#3a6f9a', '#7fb4e0', '#e0f2ff'], gate: 'geyser', gateCol: ['#9cc4e8', '#e8f6ff', '#ffffff'], beam: 'log', beamCol: ['#3a2a1a', '#6b4f2a', '#9b7a4a'] },
+  desert: { roller: 'tumbleweed', rollerCol: ['#6b4a2a', '#a07a4a', '#d4b07a'], meteor: 'rock', hopper: 'frog', hopperCol: ['#7a5a2a', '#c9a060', '#f0d8a0'], gate: 'geyser', gateCol: ['#c48a4a', '#ecc781', '#fff3d0'], beam: 'log', beamCol: ['#5a3a1a', '#8a5a30', '#b5834f'] },
+  city: { roller: 'barrel', rollerCol: ['#7a2a1d', '#c0392b', '#e67e5a'], meteor: 'rock', hopper: 'robot', hopperCol: ['#3e4a57', '#9aa3b5', '#ffd23f'], gate: 'geyser', gateCol: ['#9aa3b5', '#e0e6f0', '#ffffff'], beam: 'pipe', beamCol: ['#2c3150', '#5d6a99', '#a9bde8'], flyerGlow: '#ffe9a8' },
+  ocean: { roller: 'barrel', rollerCol: ['#5e3a1c', '#9c6b3a', '#c99a5e'], meteor: 'coconut', hopper: 'frog', hopperCol: ['#8e2a20', '#e74c3c', '#ffb0a0'], gate: 'geyser', gateCol: ['#2f7fbf', '#bfe6ff', '#ffffff'], beam: 'log', beamCol: ['#4a2e14', '#8a5a30', '#b5834f'] },
+  underworld: { roller: 'boulder', rollerCol: ['#1f1418', '#3a2a30', '#ff6a00'], meteor: 'meteor', hopper: 'slime', hopperCol: ['#a31500', '#ff4a00', '#ffd23f'], gate: 'flame', gateCol: ['#a31500', '#ff8a1a', '#ffd23f'], beam: 'pipe', beamCol: ['#22101a', '#5a2a40', '#a05070'], flyerGlow: '#ff8a5a' },
+  moon: { roller: 'boulder', rollerCol: ['#4f5260', '#7d808b', '#b9bcc6'], meteor: 'meteor', hopper: 'slime', hopperCol: ['#2a6a2a', '#5cd65c', '#c8ffc8'], gate: 'laser', gateCol: ['#a31515', '#ff3b3b', '#ffd0d0'], beam: 'pipe', beamCol: ['#5c6475', '#aab3c4', '#e0e6f0'] },
+  mars: { roller: 'boulder', rollerCol: ['#6a2f1c', '#9c4f30', '#d9875a'], meteor: 'meteor', hopper: 'robot', hopperCol: ['#6c7486', '#e9eef5', '#ffd23f'], gate: 'laser', gateCol: ['#a31515', '#ff3b3b', '#ffd0d0'], beam: 'pipe', beamCol: ['#6c7486', '#aab3c4', '#e0e6f0'] },
+};
+for (const m of MAPS) Object.assign(m, MAP_EXTRAS[m.id] || {});
+// friendly names for the obstacles, used on the rank card
+const HAZARD_NAMES = {
+  roller: { saw: 'rolling saw blades', boulder: 'rolling boulders', snowball: 'giant snowballs', tumbleweed: 'tumbleweeds', barrel: 'rolling barrels', pumpkin: 'rolling pumpkins', gumball: 'giant gumballs' },
+  meteor: { rock: 'falling rocks', meteor: 'meteors', icicle: 'falling icicles', coconut: 'falling coconuts', gumdrop: 'falling gumdrops' },
+  beam: { log: 'low logs (slide!)', pipe: 'low pipes (slide!)' },
+  hopper: { frog: 'jumping frogs', slime: 'bouncing slimes', robot: 'spring robots' },
+  gate: { geyser: 'geysers', flame: 'fire jets', laser: 'laser jets' },
+  lift: {},
+};
+function hazardName(k, m) { return k === 'lift' ? 'moving platforms' : (HAZARD_NAMES[k] && HAZARD_NAMES[k][m[k]]) || k; }
 
 /* ---------- helpers ---------- */
 const W = SETTINGS.width, H = SETTINGS.height, GY = SETTINGS.groundY, PX = SETTINGS.pixel;
@@ -424,14 +612,15 @@ const store = {
 };
 function loadSave() {
   const d = { v: 4, best: 0, wallet: 0, muted: false, outfit: 'classic', owned: ['classic'], upgrades: { shield: 0, magnet: 0, multiplier: 0, lucky: 0, coinBonus: 0, triple: 0 },
-    items: { headstart: 0, revive: 0, shieldStart: 0 }, useHeadstart: false, useShieldStart: false, missions: null, missionLevels: {}, levels: [], noCp: [],
-    trail: 'none', ownedTrails: ['none'], pet: 'none', ownedPets: ['none'], checkpoints: true,
+    items: { headstart: 0, revive: 0, shieldStart: 0 }, useHeadstart: false, useShieldStart: false, missions: null, missionLevels: {}, levels: [], seen: [], endlessBest: {},
+    trail: 'none', ownedTrails: ['none'], pet: 'none', ownedPets: ['none'], hat: 'none', ownedHats: ['none'], useMagnetStart: false, useDoubleStart: false,
     stats: { runs: 0, meters: 0, coins: 0, stomps: 0, hops: 0, bestMeters: 0, missions: 0, levels: 0 } };
   let s = store.get('save', null);
   if (!s || typeof s !== 'object') s = { ...d, best: store.get('best', 0), wallet: store.get('coins', 0), muted: store.get('muted', false) }; // the first version kept these separately
   for (const k of Object.keys(d)) if (s[k] === undefined) s[k] = d[k];
   for (const k of ['upgrades', 'items', 'stats']) s[k] = { ...d[k], ...s[k] };
-  for (const k of ['levels', 'noCp', 'ownedTrails', 'ownedPets']) if (!Array.isArray(s[k])) s[k] = d[k];
+  if (!s.endlessBest || typeof s.endlessBest !== 'object') s.endlessBest = {};
+  for (const k of ['levels', 'seen', 'ownedTrails', 'ownedPets', 'ownedHats']) if (!Array.isArray(s[k])) s[k] = d[k];
   s.v = 4;
   return s;
 }
@@ -490,7 +679,9 @@ const FLYER_PALS = {
   blue: { o: '#1b1d2e', B: '#3b6fc4', b: '#efe6d2', W: '#24467f', w: '#6c9be8', y: '#f2a33a', e: '#ffffff', k: '#101010' },
   hawk: { o: '#2a1a12', B: '#8a5a35', b: '#e9d6b4', W: '#5e3b22', w: '#b98552', y: '#f2c14e', e: '#ffffff', k: '#101010' },
   gull: { o: '#3a3f4b', B: '#e9eef4', b: '#ffffff', W: '#6f7a8a', w: '#b9c2cf', y: '#f4b942', e: '#ffffff', k: '#101010' },
-  pigeon: { o: '#26262e', B: '#7d8496', b: '#c9ced8', W: '#4f5566', w: '#a3aabb', y: '#d89a40', e: '#ffffff', k: '#c0392b' },
+  pigeon: { o: '#1a1424', B: '#c9ced8', b: '#ffffff', W: '#7d8496', w: '#eef1f7', y: '#ffb040', e: '#ffffff', k: '#c0392b' },
+  parrot: { o: '#2a0a0a', B: '#d62828', b: '#ffd23f', W: '#1f5fd6', w: '#3fae5a', y: '#2a2a2a', e: '#ffffff', k: '#101010' },
+  candy: { o: '#5a1a3a', B: '#ff6ad0', b: '#ffffff', W: '#a03a8a', w: '#ffb0e8', y: '#ffd23f', e: '#ffffff', k: '#101010' },
   bat: { o: '#0d0610', B: '#3a2340', b: '#3a2340', w: '#5c3a66', e: '#ff3b3b' },
   ufo: { o: '#1a1424', B: '#9aa3b5', b: '#ffd23f', g: '#7fe0ff', w: '#ffffff', M: '#9aa3b5', D: '#5c6475', y: '#ffd23f', r: '#ff4d6d', n: '#3a3f4b' },
 };
@@ -520,7 +711,7 @@ const UFO_FRAMES = [ufoFrame('y', 'n', 'r'), ufoFrame('n', 'r', 'y'), ufoFrame('
 const STAR_ROWS = ['....o....', '...oyo...', 'oooyyyooo', 'oyyyyyyyo', '.oyyyyyo.', '..oyyyo..', '.oyyoyyo.', 'oyyo.oyyo', 'ooo...ooo'];
 
 function buildSprites() {
-  for (const k of ['blue', 'hawk', 'gull', 'pigeon']) SPR['fly_' + k] = BIRD_FRAMES.map(f => sprite(f, FLYER_PALS[k]));
+  for (const k of ['blue', 'hawk', 'gull', 'pigeon', 'parrot', 'candy']) SPR['fly_' + k] = BIRD_FRAMES.map(f => sprite(f, FLYER_PALS[k]));
   SPR.fly_bat = BAT_FRAMES.map(f => sprite(f, FLYER_PALS.bat));
   SPR.fly_ufo = UFO_FRAMES.map(f => sprite(f, FLYER_PALS.ufo));
   SPR.coin = sprite(['..oooo..', '.oYyyyo.', 'oYYyyyyo', 'oYyyyydo', 'oyyyyydo', 'oyyyyddo', '.oyyddo.', '..oooo..'], { o: '#8a5a00', Y: '#fff3a6', y: '#ffd23f', d: '#e09b00' });
@@ -545,7 +736,25 @@ function buildSprites() {
              ['.........oo.', '........oggo', '.......ogggk', 'oooooooggggo', '.owwwwgggggo', 'oggbbbbggo..', 'go.obbbbo...', '...o.o.o....']]
       .map(f => sprite(f, { o: '#1a1424', g: '#3fae5a', w: '#8a5ad6', b: '#ffd23f', k: '#ff3b3b' })),
   };
-  SPR.headCache = {}; SPR.torsoCache = {};
+  const flip = c => { const [d2, g2] = makeCanvas(c.width, c.height); g2.translate(c.width, 0); g2.scale(-1, 1); g2.drawImage(c, 0, 0); return d2; };
+  SPR.pets.bat = [SPR.fly_bat[0], SPR.fly_bat[2]];
+  SPR.pets.bluebird = [flip(SPR.fly_blue[0]), flip(SPR.fly_blue[2])];
+  SPR.pets.ufo = [SPR.fly_ufo[0], SPR.fly_ufo[1]];
+  SPR.pets.fairy = [['.ww...ww.', 'wwww.wwww', '.wwwpwww.', '...ppp...', '...pyp...', '....p....', '...y.y...', '.........'],
+                    ['.........', '.........', '.wwwpwww.', 'wwwpppwww', '.w.pyp.w.', '....p....', '...y.y...', '.........']].map(f => sprite(f, { w: '#bff1ff', p: '#ff8ae0', y: '#ffe066' }));
+  SPR.box = sprite(['ooooooooo', 'orrryrrro', 'orrryrrro', 'ooooooooo', 'obbbybbbo', 'obbbybbbo', 'obbbybbbo', 'obbbybbbo', 'ooooooooo'], { o: '#1a1424', r: '#e63946', y: '#ffd23f', b: '#8a5ad6' });
+  SPR.headCache = {}; SPR.torsoCache = {}; SPR.hatCache = {};
+}
+function hatSprite(h) { if (!SPR.hatCache[h.id]) SPR.hatCache[h.id] = sprite(h.rows, h.pal); return SPR.hatCache[h.id]; }
+// a bright outline around a flyer so it stands out on dark worlds
+function glowSprite(kind, i, col) {
+  const key = 'glow' + kind + i + col;
+  if (!SPR[key]) {
+    const f = SPR['fly_' + kind][i], [c, g] = makeCanvas(f.width + 2, f.height + 2);
+    for (const [dx, dy] of [[0, 1], [2, 1], [1, 0], [1, 2]]) g.drawImage(f, dx, dy);
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); SPR[key] = c;
+  }
+  return SPR[key];
 }
 function mapSprites(m) { // spikes and rocks in a map's colours (cached per palette)
   const key = m.spike.join() + m.rock.join();
@@ -683,7 +892,7 @@ class Player {
       shoe(ox + 9, oy - 1, o.shoe); pxLine(g, ox - 2, oy - 3, ox + 8, oy - 2, 2, o.pants);
       pxLine(g, ox - 7, oy - 6, ox - 1, oy - 3, 4, o.shirt);
       pxLine(g, ox - 6, oy - 5, ox - 11, oy - 1, 1, o.skin);
-      g.drawImage(headSprite(o), ox - 13, oy - 12);
+      g.drawImage(headSprite(o), ox - 13, oy - 12); this.drawHat(g, ox - 14, oy - 12);
       return;
     }
     let legA, legB, kA, kB, armA, armB, bob = 0;
@@ -696,10 +905,14 @@ class Player {
     const fb = limb(ox - 1, hipY, legB, 4, legB - kB, 4, backPants, backPants, 2); shoe(fb[0], fb[1], mixColor(o.shoe, '#000000', 0.25));
     limb(ox - 1, shY, armB, 3, armB + 0.9, 3, mixColor(o.shirt, '#000000', 0.25), backSkin, 2);
     g.drawImage(torsoSprite(o), ox - 3, oy - 13 + bob);
-    g.drawImage(headSprite(o), ox - 3, oy - 20 + bob);
+    g.drawImage(headSprite(o), ox - 3, oy - 20 + bob); this.drawHat(g, ox - 4, oy - 20 + bob);
     g.fillStyle = o.band; const tail = Math.sin(this.runPhase * 2) > 0 ? 0 : 1; g.fillRect(ox - 5, oy - 18 + bob + tail, 2, 1); g.fillRect(ox - 6, oy - 17 + bob, 1, 1); // headband tails
     const ff = limb(ox + 1, hipY, legA, 4, legA - kA, 4, o.pants, o.pants, 2); shoe(ff[0], ff[1], o.shoe);
     limb(ox + 1, shY, armA, 3, armA + 0.9, 3, o.shirt, o.skin, 2);
+  }
+  drawHat(g, x, headTop) {
+    const id = this.hatPreview ?? this.game.save.hat, h = SETTINGS.hats.find(k => k.id === id);
+    if (h && h.rows) g.drawImage(hatSprite(h), x, headTop + (h.dy ?? -(h.rows.length - 2)));
   }
   // pose + 1-pixel dark outline, ready to draw
   render(o, state) {
@@ -735,7 +948,7 @@ class Player {
    bird (slide under or stomp; birds, bats and UFOs depending on the map).
    Sizes are multiples of the pixel size so sprites and hitboxes line up.
    ===================================================================== */
-const BLOCKS = { crate: { w: 14, h: 14, tile: true }, ice: { w: 14, h: 14, tile: true }, obsidian: { w: 14, h: 14, tile: true }, car: { w: 32, h: 13 }, rover: { w: 26, h: 14 } };
+const BLOCKS = { tomb: { w: 14, h: 14, tile: true }, crate: { w: 14, h: 14, tile: true }, ice: { w: 14, h: 14, tile: true }, obsidian: { w: 14, h: 14, tile: true }, car: { w: 32, h: 13 }, rover: { w: 26, h: 14 } };
 const CAR_COLORS = ['#d64545', '#3f7fd6', '#e0b43a', '#3fae5a', '#8a5ad6', '#e9eef5'];
 class Obstacle {
   constructor(type, x, opts, game) {
@@ -746,7 +959,15 @@ class Obstacle {
       case 'rock': this.w = 16 * PX; this.h = 13 * PX; this.y = GY - this.h; this.solid = true; break;
       case 'wall': this.w = 15 * PX; this.h = 55 * PX; this.y = GY - this.h; this.solid = true; break;   // taller than one held jump
       case 'block': { const B = BLOCKS[map.block]; this.style = map.block; this.tiles = B.tile ? (opts.tiles || 1) : 1; this.w = B.w * PX; this.h = B.h * PX * this.tiles; this.y = GY - this.h; this.solid = true; this.paint = pick(CAR_COLORS); break; }
-      case 'float': this.style = map.float; this.w = 32 * PX; this.h = 5 * PX; this.baseY = this.y = opts.y; this.oneWay = true; break;
+      case 'float': this.style = map.float; this.w = 32 * PX; this.h = 5 * PX; this.baseY = this.y = opts.y; this.oneWay = true; this.lift = !!opts.lift; break;
+      case 'roller': this.style = map.roller || 'boulder'; this.w = 12 * PX; this.h = 12 * PX; this.y = GY - this.h; this.vx = rand(120, 170); this.rot = 0; break;   // rolls toward you
+      case 'meteor': { // falls from the sky ahead of you and turns into a rock
+        this.style = map.meteor || 'rock'; this.w = 10 * PX; this.h = 10 * PX; this.y = -40; this.falling = true;
+        const T = Math.max(0.5, (x - W * 0.55) / Math.max(250, game.speed)); this.vy = (GY - 13 * PX - this.y) / T; break;
+      }
+      case 'beam': this.style = map.beam || 'log'; this.w = 30 * PX; this.h = 6 * PX; this.y = GY - 60; break;   // hangs low: slide under
+      case 'hopper': this.style = map.hopper || 'frog'; this.w = 12 * PX; this.h = 10 * PX; this.y = GY - this.h; this.phase = Math.random() * Math.PI; break;
+      case 'gate': this.style = map.gate || 'geyser'; this.w = 8 * PX; this.h = 40 * PX; this.y = GY - this.h; this.phase = Math.random() * 2; break;   // a jet that turns on and off
       case 'gap': this.w = opts.w; this.h = H - GY; this.y = GY; break;
       case 'bird': this.w = 16 * PX; this.h = 12 * PX; this.baseY = GY - 63; this.y = this.baseY; this.kind = map.bird; break; // body hits a standing runner, clears a sliding one
     }
@@ -754,15 +975,33 @@ class Obstacle {
   get hitbox() {
     if (this.type === 'spike') return { x: this.x + this.w * 0.15, y: this.y + this.h * 0.35, w: this.w * 0.7, h: this.h * 0.65 };
     if (this.type === 'bird') return { x: this.x + 3 * PX, y: this.y + 4 * PX, w: 11 * PX, h: 5 * PX }; // just the body, not the wings
+    if (this.type === 'beam') return { x: this.x + PX, y: this.y, w: this.w - 2 * PX, h: this.h };
+    if (this.type === 'gate') return this.gateState() === 'on' ? { x: this.x + 2 * PX, y: this.y, w: this.w - 4 * PX, h: this.h } : { x: -9999, y: 0, w: 0, h: 0 };
     return inset({ x: this.x, y: this.y, w: this.w, h: this.h });
   }
+  gateState() { const c = (this.t + this.phase) % 2; return c < 1.1 ? 'off' : c < 1.4 ? 'warn' : 'on'; }
   update(dt, speed) {
     this.x -= speed * dt; this.t += dt;
+    const game = this.game;
+    if (this.type === 'roller') { this.x -= this.vx * dt; this.rot -= dt * (speed + this.vx) / 18; }
+    else if (this.type === 'meteor' && this.falling) {
+      this.y += this.vy * dt;
+      if (this.style === 'meteor' && Math.random() < dt * 40) game.particles.push(new Particle(this.x + this.w / 2 + rand(-6, 6), this.y, rand(-30, 30), rand(-80, -20), 0.4, rand(3, 6), pick(['#ffd23f', '#ff8a1a', '#ff4a00']), { scroll: false }));
+      if (this.y >= GY - 13 * PX) { // landed: now it's a rock you can jump over or stand on
+        this.falling = false; this.type = 'rock'; this.x -= 3 * PX; this.w = 16 * PX; this.h = 13 * PX; this.y = GY - this.h; this.solid = true;
+        game.dust(this.x + this.w / 2, GY, 12); game.shake = Math.max(game.shake, 1.5); game.sound.play('land');
+      }
+    } else if (this.type === 'hopper') {
+      if (this.stomped) { this.vy += 2000 * dt; this.y += this.vy * dt; if (this.y > H) this.dead = true; }
+      else this.y = GY - this.h - Math.abs(Math.sin(this.t * 3.2 + this.phase)) * 100;
+    } else if (this.type === 'gate' && this.gateState() === 'on' && Math.random() < dt * 30) {
+      game.particles.push(new Particle(this.x + this.w / 2 + rand(-6, 6), GY - this.h + rand(0, 20), rand(-60, 60), rand(-120, -30), 0.4, rand(3, 5), pick(game.map.gateCol), { gravity: 300 }));
+    }
     if (this.type === 'bird') {
       if (this.stomped) { this.vy += 2000 * dt; this.y += this.vy * dt; if (this.y > H) this.dead = true; }
       else this.y = this.baseY + Math.sin(this.t * 4) * 6;
     } else if (this.type === 'float') {
-      this.y = this.baseY + (this.style === 'raft' ? Math.sin(this.t * 3) * 4 : Math.sin(this.t * 2) * 3);
+      this.y = this.baseY + (this.lift ? Math.sin(this.t * 2.4) * 45 : this.style === 'raft' ? Math.sin(this.t * 3) * 4 : Math.sin(this.t * 2) * 3);
     } else if (this.type === 'gap' && this.game.map.gap === 'lava' && Math.random() < dt * 8) {
       this.game.particles.push(new Particle(this.x + Math.random() * this.w, GY + 6, rand(-20, 20), rand(-260, -120), rand(0.4, 0.8), rand(3, 6), pick(['#ffd23f', '#ff8a1a', '#ff4a00']), { gravity: 400 }));
     }
@@ -790,18 +1029,96 @@ class Obstacle {
         break;
       }
       case 'block': this.drawBlock(g, m, x, y, time); break;
-      case 'float': this.drawFloat(g, m, x, y); break;
+      case 'float': this.drawFloat(g, m, x, y);
+        if (this.lift) { g.globalAlpha = 0.7; g.fillStyle = '#ffffff'; g.fillRect(x + 15, y + 9, 2, 6); g.fillRect(x + 14, y + 10, 4, 1); g.fillRect(x + 14, y + 13, 4, 1); g.globalAlpha = 1; }
+        break;
+      case 'roller': this.drawRoller(g, m, x, y); break;
+      case 'meteor': this.drawMeteor(g, m, x, y); break;
+      case 'beam': this.drawBeam(g, m, x, y); break;
+      case 'hopper': this.drawHopper(g, m, x, y); break;
+      case 'gate': this.drawGate(g, m, x, time); break;
       case 'gap': this.drawGap(g, m, x, time); break;
       case 'bird': {
-        const frames = SPR['fly_' + this.kind], step = Math.floor(this.t * (this.kind === 'ufo' ? 6 : 12)) % 4, f = frames[step === 3 ? 1 : step];   // up, level, down, level
+        const frames = SPR['fly_' + this.kind], step = Math.floor(this.t * (this.kind === 'ufo' ? 6 : 12)) % 4, fi = step === 3 ? 1 : step, f = frames[fi];   // up, level, down, level
         if (this.stomped) { g.save(); g.translate(x + 8, y + 6); g.scale(1, -1); g.drawImage(f, -8, -6); g.restore(); }
         else {
+          if (m.flyerGlow) g.drawImage(glowSprite(this.kind, fi, m.flyerGlow), x - 1, y - 1);
           g.drawImage(f, x, y); g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(x + 5, GYB + 1, 7, 1);
           if (this.kind === 'ufo' && Math.floor(this.t * 4) % 2) { g.globalAlpha = 0.25; g.fillStyle = '#7fe0ff'; g.fillRect(x + 5, y + 9, 6, 3); g.globalAlpha = 1; }
         }
         break;
       }
     }
+  }
+  drawRoller(g, m, x, y) {
+    const O = SETTINGS.colors.outline, [d, mid, l] = m.rollerCol, cx = x + 6, cy = y + 6, r = this.rot;
+    g.fillStyle = 'rgba(0,0,0,0.2)'; g.fillRect(cx - 5, GYB, 10, 1);
+    if (this.style === 'saw') for (let k = 0; k < 8; k++) { const an = r + k * Math.PI / 4, tx = Math.round(cx + Math.cos(an) * 6.5), ty = Math.round(cy + Math.sin(an) * 6.5); g.fillStyle = O; g.fillRect(tx - 1, ty - 1, 3, 3); g.fillStyle = l; g.fillRect(tx, ty, 1, 1); }
+    pxDisc(g, cx, cy, 6, O); pxDisc(g, cx, cy, 5, mid);
+    switch (this.style) {
+      case 'saw': pxDisc(g, cx, cy, 3, l); pxDisc(g, cx, cy, 1, d); break;
+      case 'pumpkin':
+        g.fillStyle = d; g.fillRect(cx - 3, cy - 4, 1, 8); g.fillRect(cx + 3, cy - 4, 1, 8); g.fillStyle = '#3fae5a'; g.fillRect(cx, cy - 7, 2, 2);
+        g.fillStyle = l; g.fillRect(cx - 2, cy - 2, 2, 2); g.fillRect(cx + 1, cy - 2, 2, 2); g.fillRect(cx - 2, cy + 2, 5, 1); break;
+      case 'tumbleweed': for (let k = 0; k < 5; k++) { const an = r + k * 1.3; pxLine(g, cx + Math.cos(an) * 5, cy + Math.sin(an) * 5, cx + Math.cos(an + 2.4) * 5, cy + Math.sin(an + 2.4) * 5, 1, k % 2 ? d : l); } break;
+      case 'barrel': for (const o of [-2, 2]) { const ux = Math.cos(r), uy = Math.sin(r), vx = -uy * o, vy = ux * o; pxLine(g, cx + ux * 5 + vx, cy + uy * 5 + vy, cx - ux * 5 + vx, cy - uy * 5 + vy, 1, d); } pxDisc(g, cx, cy, 1, l); break;
+      case 'gumball': case 'snowball': g.fillStyle = l; g.fillRect(cx - 3, cy - 3, 2, 2); g.fillRect(cx - 1, cy - 4, 1, 1); g.fillStyle = d; g.fillRect(Math.round(cx + Math.cos(r) * 3), Math.round(cy + Math.sin(r) * 3), 1, 1); break;
+      default: pxLine(g, cx, cy, cx + Math.cos(r) * 4, cy + Math.sin(r) * 4, 1, d); pxLine(g, cx, cy, cx + Math.cos(r + 2.4) * 3, cy + Math.sin(r + 2.4) * 3, 1, d); g.fillStyle = l; g.fillRect(cx - 3, cy - 3, 2, 1); g.fillRect(cx - 3, cy - 2, 1, 1);
+    }
+  }
+  drawMeteor(g, m, x, y) {
+    if (!this.falling) return;
+    const O = SETTINGS.colors.outline, remT = (GY - 13 * PX - this.y) / this.vy, lx = px(this.x - this.game.speed * remT) + 5;
+    if (Math.floor(this.t * 8) % 2) { g.fillStyle = '#ff3b3b'; g.fillRect(lx - 1, GYB - 11, 2, 5); g.fillRect(lx - 1, GYB - 4, 2, 2); }   // "!" where it will land
+    const sw = Math.round(2 + 6 * clamp(1 - remT, 0, 1)); g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(lx - sw, GYB, sw * 2, 1);
+    const pal = { coconut: ['#3a2412', '#6b4626', '#9b7048'], icicle: ['#5b84a8', '#bfe6ff', '#ffffff'], gumdrop: ['#a03a8a', '#ff6ad0', '#ffd0f0'] }[this.style] || m.rock, cx = x + 5, cy = y + 5;
+    if (this.style === 'icicle') { for (let r = 0; r < 10; r++) { const w = Math.max(1, 5 - Math.floor(r / 2)); g.fillStyle = O; g.fillRect(cx - w - 1, y + r, w * 2 + 2, 1); g.fillStyle = r % 3 ? pal[1] : pal[2]; g.fillRect(cx - w, y + r, w * 2, 1); } return; }
+    if (this.style === 'meteor') { g.globalAlpha = 0.5; pxDisc(g, cx, cy - 4, 5, '#ff8a1a'); g.globalAlpha = 1; }
+    pxDisc(g, cx, cy, 5, O); pxDisc(g, cx, cy, 4, pal[1]); g.fillStyle = pal[2]; g.fillRect(cx - 2, cy - 3, 2, 2); g.fillStyle = pal[0]; g.fillRect(cx + 1, cy + 1, 2, 2);
+    if (this.style === 'coconut') { g.fillStyle = '#1a0e06'; g.fillRect(cx - 2, cy - 1, 1, 1); g.fillRect(cx, cy - 1, 1, 1); g.fillRect(cx - 1, cy + 1, 1, 1); }
+  }
+  drawBeam(g, m, x, y) {
+    const O = SETTINGS.colors.outline, [d, mid, l] = m.beamCol, w = 30, h = 6;
+    for (const cx of [x + 3, x + w - 4]) for (let yy = 0; yy < y; yy += 2) { g.fillStyle = (yy >> 1) % 2 ? '#6c7486' : '#c3cad8'; g.fillRect(cx, yy, 1, 2); }   // chains
+    g.fillStyle = O; g.fillRect(x - 1, y - 1, w + 2, h + 2);
+    g.fillStyle = mid; g.fillRect(x, y, w, h); g.fillStyle = l; g.fillRect(x, y, w, 1); g.fillStyle = d; g.fillRect(x, y + h - 1, w, 1);
+    if (this.style === 'pipe') { g.fillStyle = l; for (let k = 2; k < w; k += 6) g.fillRect(x + k, y + 2, 1, 1); g.fillStyle = '#ffd23f'; for (let k = 0; k < w; k += 4) g.fillRect(x + k, y + h - 2, 2, 1); }
+    else { g.fillStyle = d; for (let k = 3; k < w - 3; k += 7) g.fillRect(x + k, y + 2 + (k % 2), 4, 1); g.fillStyle = l; g.fillRect(x, y + 1, 1, h - 2); g.fillRect(x + w - 1, y + 1, 1, h - 2); }
+  }
+  drawHopper(g, m, x, y) {
+    const O = SETTINGS.colors.outline, [d, mid, l] = m.hopperCol, ground = this.y >= GY - this.h - 6;
+    if (!this.stomped) { g.fillStyle = 'rgba(0,0,0,0.2)'; g.fillRect(x + 3, GYB, 6, 1); }
+    if (this.stomped) { g.save(); g.translate(x + 6, y + 5); g.scale(1, -1); g.translate(-x - 6, -y - 5); }
+    if (this.style === 'robot') {
+      g.fillStyle = '#9aa3b5'; const sl = ground ? 2 : 5; for (let k = 0; k < sl; k++) g.fillRect(x + 4 + (k % 2) * 3, y + 8 + k, 2, 1);
+      g.fillStyle = O; g.fillRect(x + 1, y - 1, 10, 10); g.fillStyle = mid; g.fillRect(x + 2, y, 8, 8); g.fillStyle = d; g.fillRect(x + 2, y + 7, 8, 1);
+      g.fillStyle = l; g.fillRect(x + 3, y + 2, 3, 2); g.fillStyle = O; g.fillRect(x + 6, y - 3, 1, 2); g.fillStyle = '#ff3b3b'; g.fillRect(x + 6, y - 4, 1, 1);
+    } else if (this.style === 'slime') {
+      const sq = ground ? 1 : 0;
+      g.fillStyle = O; g.fillRect(x + 2 - sq, y + 1 + sq, 8 + sq * 2, 9 - sq); g.fillRect(x + 1 - sq, y + 3 + sq, 10 + sq * 2, 7 - sq);
+      g.fillStyle = mid; g.fillRect(x + 3 - sq, y + 2 + sq, 6 + sq * 2, 7 - sq); g.fillRect(x + 2 - sq, y + 4 + sq, 8 + sq * 2, 5 - sq);
+      g.fillStyle = l; g.fillRect(x + 3, y + 3 + sq, 2, 1); g.fillStyle = d; g.fillRect(x + 2, y + 8, 8, 1);
+      g.fillStyle = '#ffffff'; g.fillRect(x + 3, y + 5 + sq, 2, 2); g.fillRect(x + 7, y + 5 + sq, 2, 2); g.fillStyle = O; g.fillRect(x + 3, y + 6 + sq, 1, 1); g.fillRect(x + 7, y + 6 + sq, 1, 1);
+    } else { // frog, facing you
+      g.fillStyle = O; g.fillRect(x, y + 2, 12, 7); g.fillRect(x + 1, y, 4, 3); g.fillRect(x + 7, y, 4, 3);
+      g.fillStyle = mid; g.fillRect(x + 1, y + 3, 10, 5); g.fillRect(x + 2, y + 1, 2, 2); g.fillRect(x + 8, y + 1, 2, 2);
+      g.fillStyle = l; g.fillRect(x + 2, y + 6, 8, 2);
+      g.fillStyle = '#ffffff'; g.fillRect(x + 2, y + 1, 1, 1); g.fillRect(x + 8, y + 1, 1, 1); g.fillStyle = O; g.fillRect(x + 3, y + 1, 1, 1); g.fillRect(x + 9, y + 1, 1, 1);
+      g.fillStyle = d; if (ground) { g.fillRect(x, y + 8, 3, 2); g.fillRect(x + 9, y + 8, 3, 2); } else { g.fillRect(x + 1, y + 9, 2, 3); g.fillRect(x + 9, y + 9, 2, 3); }
+    }
+    if (this.stomped) g.restore();
+  }
+  drawGate(g, m, x, time) {
+    const O = SETTINGS.colors.outline, [d, mid, l] = m.gateCol, st = this.gateState(), top = GYB - 40;
+    if (st === 'on') {
+      if (this.style === 'laser') { g.globalAlpha = 0.3; g.fillStyle = mid; g.fillRect(x + 1, top, 6, GYB - top); g.globalAlpha = 1; }
+      for (let yy = top; yy < GYB - 3; yy++) {
+        const k = (yy + Math.floor(time * 30)) % 6, wv = this.style === 'laser' ? 1 : 3 + ((yy * 7 + Math.floor(time * 20)) % 3 === 0 ? 1 : 0) - (yy < top + 6 ? 1 : 0);
+        g.fillStyle = this.style === 'laser' ? (k < 3 ? l : mid) : k < 2 ? l : k < 4 ? mid : d;
+        g.fillRect(x + 4 - wv, yy, wv * 2, 1);
+      }
+    } else if (st === 'warn' && Math.floor(time * 16) % 2) { g.fillStyle = l; g.fillRect(x + 2, GYB - 7, 1, 2); g.fillRect(x + 5, GYB - 8, 1, 3); g.fillRect(x + 3, GYB - 10, 1, 2); }
+    g.fillStyle = O; g.fillRect(x, GYB - 4, 8, 4); g.fillStyle = '#5c6475'; g.fillRect(x + 1, GYB - 3, 6, 3); g.fillStyle = st === 'off' ? '#3a3f4b' : mid; g.fillRect(x + 2, GYB - 4, 4, 1);
   }
   drawBlock(g, m, x, y, time) {
     const O = SETTINGS.colors.outline, [d, mid, l] = m.blockCol;
@@ -828,6 +1145,12 @@ class Obstacle {
       const ty = y + i * 14;
       g.fillStyle = O; g.fillRect(x - 1, ty - 1, 16, 16);
       g.fillStyle = mid; g.fillRect(x, ty, 14, 14);
+      if (this.style === 'tomb') { // a gravestone (draw over the square)
+        g.fillStyle = mixColor(m.top, '#000000', 0.2); g.fillRect(x - 1, ty - 1, 16, 16); g.fillStyle = O; g.fillRect(x, ty - 1, 14, 15); g.fillRect(x + 2, ty - 3, 10, 2);
+        g.fillStyle = mid; g.fillRect(x + 1, ty, 12, 14); g.fillRect(x + 3, ty - 2, 8, 2); g.fillStyle = l; g.fillRect(x + 1, ty, 1, 14); g.fillRect(x + 3, ty - 2, 8, 1);
+        g.fillStyle = d; g.fillRect(x + 6, ty + 2, 2, 7); g.fillRect(x + 4, ty + 4, 6, 2); g.fillRect(x + 1, ty + 13, 12, 1);
+        continue;
+      }
       if (this.style === 'crate') {
         g.fillStyle = d; g.fillRect(x + 1, ty + 1, 12, 1); g.fillRect(x + 1, ty + 12, 12, 1); g.fillRect(x + 1, ty + 1, 1, 12); g.fillRect(x + 12, ty + 1, 1, 12);
         for (let k = 0; k < 10; k++) { g.fillRect(x + 2 + k, ty + 2 + k, 1, 1); g.fillRect(x + 11 - k, ty + 2 + k, 1, 1); }
@@ -838,7 +1161,7 @@ class Obstacle {
         for (let k = 0; k < 5; k++) { g.fillRect(x + 3 + k, ty + 8 - k, 1, 1); g.fillRect(x + 7 + k, ty + 11 - k, 1, 1); }
       } else { // obsidian with glowing cracks
         g.fillStyle = d; g.fillRect(x, ty + 8, 14, 6); g.fillStyle = l; g.fillRect(x, ty, 14, 1); for (let k = 0; k < 6; k++) g.fillRect(x + 1 + k, ty + 1 + k, 1, 1);
-        g.fillStyle = Math.sin(time * 5 + x) > 0 ? '#ffb000' : '#ff6a00';
+        g.fillStyle = Math.sin(time * 5 + x) > 0 ? l : m.stone;
         g.fillRect(x + 8, ty + 3, 1, 2); g.fillRect(x + 9, ty + 5, 1, 2); g.fillRect(x + 8, ty + 7, 1, 1); g.fillRect(x + 4, ty + 10, 3, 1);
       }
     }
@@ -986,6 +1309,13 @@ class Background {
         g.globalAlpha = 0.45; pxDisc(g, 266, 37, 8, '#02030a'); g.globalAlpha = 1;
       }
       if (fixed.sun) { g.globalAlpha = 0.35; pxDisc(g, 70, 32, 9, '#fff1d6'); g.globalAlpha = 1; pxDisc(g, 70, 32, 4, '#fffaf0'); }
+      if (fixed.bigMoon) { g.globalAlpha = 0.15; pxDisc(g, 250, 44, 22, '#f0e8c8'); g.globalAlpha = 1; pxDisc(g, 250, 44, 15, '#f0e8c8'); g.fillStyle = '#d8ccaa'; g.fillRect(244, 38, 4, 3); g.fillRect(254, 47, 5, 4); g.fillRect(247, 52, 3, 2); }
+      if (fixed.planet) { // a ringed planet
+        for (let a = 0; a < 120; a++) { const an = a / 120 * Math.PI * 2; if (Math.sin(an) < 0) { g.fillStyle = '#c8b088'; g.fillRect(Math.round(80 + Math.cos(an) * 21), Math.round(42 + Math.sin(an) * 5), 1, 1); } }
+        pxDisc(g, 80, 42, 11, '#d8a860'); g.fillStyle = '#b88848'; g.fillRect(70, 38, 21, 2); g.fillRect(71, 45, 19, 2); g.fillStyle = '#f0d0a0'; g.fillRect(74, 34, 5, 1);
+        for (let a = 0; a < 120; a++) { const an = a / 120 * Math.PI * 2; if (Math.sin(an) >= 0) { g.fillStyle = '#e8d0a0'; g.fillRect(Math.round(80 + Math.cos(an) * 21), Math.round(42 + Math.sin(an) * 5), 1, 1); } }
+      }
+      if (fixed.nebula) { for (const [nx, ny, r, c] of [[60, 40, 30, '#ff4ad0'], [140, 25, 24, '#4a8aff'], [250, 55, 34, '#a05aff'], [300, 20, 18, '#ff4ad0']]) { for (let k = 0; k < 3; k++) { g.globalAlpha = 0.035; pxDisc(g, nx + k * 7 - 7, ny + (k % 2) * 5, r - k * 4, c); } } g.globalAlpha = 1; }
     }
     if (map.clouds) {
       g.globalAlpha = night > 0.5 ? 0.35 : 0.95;
@@ -1004,6 +1334,7 @@ class Background {
     if (map.weather === 'snow') { g.fillStyle = '#ffffff'; g.globalAlpha = 0.9; for (const f of this.flakes) g.fillRect(Math.round(f.x), Math.round(f.y), 1, 1); g.globalAlpha = 1; }
     else if (map.weather === 'embers') { for (const f of this.flakes) { g.fillStyle = Math.sin(this.time * 6 + f.w) > 0 ? '#ffb000' : '#ff4a00'; g.fillRect(Math.round(f.x), Math.round(BH - f.y), 1, 1); } }
     else if (map.weather === 'dust') { g.fillStyle = map.dustCol; g.globalAlpha = 0.55; for (const f of this.flakes) g.fillRect(Math.round((f.x * 1.7) % BW), Math.round(60 + f.y * 0.6), 2, 1); g.globalAlpha = 1; }
+    else if (map.weather === 'wisps') for (const f of this.flies) { if (Math.sin(this.time * 3 + f.p) > 0) { g.fillStyle = map.flyerGlow || '#a0ffd0'; g.fillRect(Math.round(f.x), Math.round(f.y - 30), 1, 1); } }
     else if (map.weather === 'fireflies' && night > 0.6) for (const f of this.flies) { if (Math.sin(this.time * 3 + f.p) > 0.3) { g.fillStyle = '#e8ff7a'; g.fillRect(Math.round(f.x), Math.round(f.y), 1, 1); } }
     return night;
   }
@@ -1026,8 +1357,9 @@ class Background {
       for (let i = Math.floor(off / 90) - 1; i < Math.floor((off + BW) / 90) + 2; i++) {
         if (hash(i * 17) < 0.5) continue;
         const x = Math.round(i * 90 + hash(i) * 50 - off);
-        for (let y = 20; y < farBase; y += 2) { g.fillStyle = Math.sin(this.time * 8 + y * 0.4) > 0 ? '#ffb000' : '#ff5a00'; g.fillRect(x, y, 2, 2); }
-        g.globalAlpha = 0.2; g.fillStyle = '#ff5a00'; g.fillRect(x - 3, 20, 8, farBase - 20); g.globalAlpha = 1;
+        const fc = map.fallCol || ['#ffb000', '#ff5a00'];
+        for (let y = 20; y < farBase; y += 2) { g.fillStyle = Math.sin(this.time * 8 + y * 0.4) > 0 ? fc[0] : fc[1]; g.fillRect(x, y, 2, 2); }
+        g.globalAlpha = 0.2; g.fillStyle = fc[1]; g.fillRect(x - 3, 20, 8, farBase - 20); g.globalAlpha = 1;
       }
     } else if (map.far === 'skyline') { // far city: rows of towers, lit windows at night
       for (let i = Math.floor(off / 22) - 1; i < Math.floor((off + BW) / 22) + 2; i++) {
@@ -1036,8 +1368,9 @@ class Background {
         if (hash(i * 9) > 0.7) { g.fillRect(x + (bw >> 1), top - 8, 1, 8); if (Math.sin(this.time * 3 + i) > 0) { g.fillStyle = '#ff4d4d'; g.fillRect(x + (bw >> 1), top - 9, 1, 1); } }
         for (let wy = top + 3; wy < GYB - 6; wy += 4) for (let wx = x + 2; wx < x + bw - 2; wx += 3) {
           const lit = hash(i * 1000 + wy * 7 + wx) > 0.55;
-          if (night > 0.2 && lit) { g.fillStyle = '#ffd877'; g.fillRect(wx, wy, 1, 1); }
-          else if (night <= 0.2 && lit) { g.fillStyle = nm('#a9bde8'); g.fillRect(wx, wy, 1, 1); }
+          const dark = night > 0.2 || (map.sky && map.sky.dark);
+          if (dark && lit) { g.fillStyle = map.windowCol || '#ffd877'; g.fillRect(wx, wy, 1, 1); }
+          else if (!dark && lit) { g.fillStyle = nm('#a9bde8'); g.fillRect(wx, wy, 1, 1); }
         }
       }
     } else if (map.far === 'sea') { // islands on the horizon and a sparkling sea
@@ -1070,7 +1403,19 @@ class Background {
       for (let i = Math.floor(off / 23) - 1; i < Math.floor((off + BW) / 23) + 2; i++) {
         if (hash(i) < 0.35) continue;
         const wx = i * 23 + Math.floor(hash(i * 7) * 14), x = Math.round(wx - off), base = Math.round(GYB - hh(wx)) + 2, size = 8 + Math.floor(hash(i * 3) * 8);
-        if (treeType === 'cactus') {
+        if (treeType === 'palm') {
+          g.fillStyle = trunk; for (let k = 0; k < size; k++) g.fillRect(x + Math.round(Math.sin(k / size * 1.4) * 2), base - k, 1, 1);
+          const tx = x + 2, ty = base - size;
+          g.fillStyle = treeCol; for (let k = 1; k < 6; k++) { g.fillRect(tx - k, ty + Math.floor(k * k / 8), 1, 1); g.fillRect(tx + k, ty + Math.floor(k * k / 8), 1, 1); }
+          for (let k = 1; k < 4; k++) { g.fillRect(tx - k, ty - 1, 1, 1); g.fillRect(tx + k, ty - 1, 1, 1); }
+          g.fillStyle = treeShade; g.fillRect(tx - 1, ty, 3, 1);
+        } else if (treeType === 'dead') {
+          g.fillStyle = treeCol; g.fillRect(x, base - size, 1, size);
+          for (let k = 0; k < 3; k++) { const by = base - size + 3 + k * 3, dir = k % 2 ? 1 : -1; for (let j = 1; j < 4; j++) g.fillRect(x + dir * j, by - j, 1, 1); }
+        } else if (treeType === 'lollipop') {
+          g.fillStyle = nm('#ffffff'); g.fillRect(x, base - size + 4, 1, size - 4);
+          pxDisc(g, x, base - size + 2, 3, treeCol); g.fillStyle = treeShade; g.fillRect(x - 1, base - size + 1, 2, 1); g.fillRect(x + 1, base - size + 3, 1, 1);
+        } else if (treeType === 'cactus') {
           g.fillStyle = treeCol; g.fillRect(x - 1, base - size, 3, size); g.fillRect(x - 4, base - size + 4, 2, 4); g.fillRect(x - 4, base - size + 7, 4, 1); g.fillRect(x + 3, base - size + 2, 2, 4); g.fillRect(x + 1, base - size + 5, 4, 1);
           g.fillStyle = treeShade; g.fillRect(x + 1, base - size, 1, size);
         } else {
@@ -1087,8 +1432,8 @@ class Background {
         const x = Math.round(i * 36 - off), bw = 26 + Math.floor(hash(i * 2) * 8), bh = 26 + Math.floor(hash(i * 4) * 38), top = GYB - bh;
         g.fillStyle = col; g.fillRect(x, top, bw, bh); g.fillStyle = shade; g.fillRect(x + bw - 3, top, 3, bh); g.fillRect(x - 1, top - 1, bw + 1, 1);
         for (let wy = top + 3; wy < GYB - 3; wy += 5) for (let wx = x + 2; wx < x + bw - 5; wx += 4) {
-          const lit = night > 0.2 && hash(i * 777 + wy * 13 + wx) > 0.5;
-          g.fillStyle = lit ? '#ffe9a8' : nm('#5d6a99'); g.fillRect(wx, wy, 2, 2);
+          const lit = (night > 0.2 || (map.sky && map.sky.dark)) && hash(i * 777 + wy * 13 + wx) > 0.5;
+          g.fillStyle = lit ? (map.windowCol2 || '#ffe9a8') : nm(mixColor(map.hill, '#a9bde8', 0.35)); g.fillRect(wx, wy, 2, 2);
         }
         if (hash(i * 6) > 0.7) { g.fillStyle = shade; g.fillRect(x + 6, top - 7, 6, 5); g.fillRect(x + 6, top - 2, 1, 2); g.fillRect(x + 11, top - 2, 1, 2); g.fillRect(x + 5, top - 8, 8, 1); }
       }
@@ -1109,7 +1454,7 @@ class Background {
       for (let x = 0; x < BW; x++) {
         const wx = Math.floor(x + off), h = 12 + Math.abs(Math.sin(wx / 13)) * 20 + hash(wx >> 2) * 6, top = Math.round(GYB - h);
         g.fillStyle = (wx % 26) < 13 ? col : shade; g.fillRect(x, top, 1, GYB - top);
-        if (hash(wx * 7) > 0.95) { g.fillStyle = Math.sin(this.time * 5 + wx) > 0 ? '#ff6a00' : '#c03a00'; g.fillRect(x, top + 4 + Math.floor(hash(wx) * 10), 1, 2); }
+        if (hash(wx * 7) > 0.95) { const gc = map.glowCol || ['#ff6a00', '#c03a00']; g.fillStyle = Math.sin(this.time * 5 + wx) > 0 ? gc[0] : gc[1]; g.fillRect(x, top + 4 + Math.floor(hash(wx) * 10), 1, 2); }
       }
     }
   }
@@ -1139,9 +1484,14 @@ class Background {
           if ((wx + tm) % 9 < 2) { g.fillStyle = dirt2; g.fillRect(x, GYB + 8 + ((wx >> 3) % 3) * 6, 1, 1); }
           if (wx % 30 < 3) { g.fillStyle = stone; g.fillRect(x, GYB + 5, 1, BH - GYB); }
           break;
+        case 'metal': // steel plates with rivets and hazard stripes
+          if (wx % 16 === 0) { g.fillStyle = dirt2; g.fillRect(x, GYB + 5, 1, BH - GYB); }
+          if (wx % 16 === 3 || wx % 16 === 12) { g.fillStyle = top2; g.fillRect(x, GYB + 8, 1, 1); g.fillRect(x, GYB + 26, 1, 1); }
+          for (let r = 0; r < 2; r++) { g.fillStyle = ((wx + r) >> 2) & 1 ? stone : '#1a1a1a'; g.fillRect(x, GYB + 3 + r, 1, 1); }
+          break;
         case 'basalt': // dark rock with glowing cracks
           if (h1 < 0.2) { g.fillStyle = top2; g.fillRect(x, GYB + 1, 1, 1); }
-          if (h1 > 0.93) { g.fillStyle = Math.sin(this.time * 4 + wx) > 0 ? '#ffb000' : stone; const cy = GYB + 6 + Math.floor(hash(wx * 3) * 22); g.fillRect(x, cy, 1, 2); g.fillRect(x + 1, cy + 2, 1, 2); }
+          if (h1 > 0.93) { g.fillStyle = Math.sin(this.time * 4 + wx) > 0 ? mixColor(map.stone, '#ffffff', 0.4) : stone; const cy = GYB + 6 + Math.floor(hash(wx * 3) * 22); g.fillRect(x, cy, 1, 2); g.fillRect(x + 1, cy + 2, 1, 2); }
           break;
         case 'regolith': // dusty ground with pebbles and little craters
           if (h1 < 0.15) { g.fillStyle = top2; g.fillRect(x, GYB - 1, 1, 1); }
@@ -1161,7 +1511,6 @@ const MISSIONS = {
   distRun: { text: n => `Run ${n} m in one run`, targets: [400, 800, 1400, 2200, 3200, 4500], run: 'meters' },
   scoreRun: { text: n => `Score ${n} in one run`, targets: [600, 1200, 2200, 3500, 5000, 8000], run: 'score' },
   levels: { text: n => `Clear ${n} level${n > 1 ? 's' : ''}`, targets: [1, 3, 5, 8, 12, 18], total: 'levels' },
-  noCp: { text: n => `Clear ${n} level${n > 1 ? 's' : ''} with checkpoints off`, targets: [1, 2, 4, 6, 8, 12], total: 'noCpClears' },
   hops: { text: n => `Land on top of ${n} obstacles`, targets: [5, 15, 30, 60, 100, 160], total: 'hops' },
   doubleJumps: { text: n => `Double jump ${n} times`, targets: [10, 30, 60, 100, 160], total: 'doubleJumps' },
   slideUnder: { text: n => `Slide under ${n} birds`, targets: [5, 15, 30, 50, 80], total: 'slides' },
@@ -1183,7 +1532,7 @@ class Game {
     buildSprites();
     this.save = loadSave();
     this.sound = new Sound(this.save.muted);
-    this.mode = 'endless'; this.level = 0; this.previewMap = null;
+    this.mode = 'endless'; this.level = 0; this.previewMap = null; this.endlessMap = 0;
     this.bg = new Background(this);
     this.player = new Player(this);
     this.ensureMissions();
@@ -1192,7 +1541,7 @@ class Game {
       'missionsBtn', 'headBtn', 'startWallet', 'levelGrid', 'levelsBack', 'shopWallet', 'shopBody', 'shopBack', 'missionList', 'recordStats', 'missionsBack', 'pauseMissions',
       'resumeBtn', 'quitBtn', 'reviveText', 'reviveBar', 'reviveBtn', 'skipBtn', 'overTitle', 'newBest', 'finalScore', 'finalCoins', 'finalDist', 'finalDistLabel',
       'finalBest', 'finalBestLabel', 'finalMissions', 'againBtn', 'overLevels', 'overShop', 'menuBtn', 'clearTitle', 'clearStars', 'clearCoins', 'clearGrab', 'clearClean',
-      'clearBonus', 'clearNext', 'clearMissions', 'nextBtn', 'retryBtn', 'clearLevels', 'pauseBtn', 'muteBtn', 'cpBtn', 'cpHelp', 'clearCp'];
+      'clearBonus', 'clearNext', 'clearMissions', 'nextBtn', 'retryBtn', 'clearLevels', 'pauseBtn', 'muteBtn', 'introScreen', 'introLevel', 'introName', 'introRank', 'introInfo', 'goBtn', 'shopMsg'];
     this.ui = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
     this.coinImg = SPR.coin.toDataURL(); this.starOn = SPR.starOn.toDataURL(); this.starOff = SPR.starOff.toDataURL();
     this.shopTab = 'outfits';
@@ -1208,12 +1557,14 @@ class Game {
   get outfit() { return SETTINGS.outfits.find(o => o.id === this.save.outfit) || SETTINGS.outfits[0]; }
   duration(type) { return SETTINGS.powerUps.baseDuration + SETTINGS.powerUps.perLevel * (this.save.upgrades[type] || 0); }
   get meters() { return this.distance / SETTINGS.pixelsPerMeter; }
-  addScore(n) { this.score += n * (this.active.multiplier > 0 ? 2 : 1); }
+  addScore(n) { this.score += n * this.scoreMult(); }
+  scoreMult() { return (this.active.multiplier > 0 ? 2 : 1) * (1 + 0.1 * (this.save.upgrades.scoreBoost || 0)); }
+  stompPoints(lv = this.save.upgrades.stompPower || 0) { return SETTINGS.stompPoints + 25 * lv; }
 
   /* ---------- maps and levels ---------- */
   unlockedCount() { let n = 1; while (n < MAPS.length && (this.save.levels[n - 1] || 0) > 0) n++; return n; }
-  endlessIndex() { const pool = Math.min(MAPS.length, Math.max(3, this.unlockedCount())); return Math.max(0, Math.floor(this.meters / SETTINGS.endlessMapMeters)) % pool; }
-  get map() { return this.previewMap || (this.mode === 'level' ? MAPS[this.level] : MAPS[this.endlessIndex()]); }
+  homeMap() { return this.save.levels.reduce((a, v, i) => v ? i : a, 0); } // the last world you beat (shown behind the menu)
+  get map() { return this.previewMap || (this.mode === 'level' ? MAPS[this.level] : MAPS[this.endlessMap]); }
   mapColor(key) { return this.map[key]; }
   dayT() { if (this.previewMap) return this.previewT; const base = this.mode === 'level' ? this.map.timeOffset : 0; return ((this.meters / SETTINGS.dayCycleMeters + base) % 1 + 1) % 1; }
   levelLen() { return MAPS[this.level].length * SETTINGS.pixelsPerMeter; }
@@ -1227,7 +1578,7 @@ class Game {
     for (const o of this.obstacles) {
       if (!(o.solid || o.oneWay) || o.dead) continue;
       if (x + halfW <= o.x || x - halfW >= o.x + o.w) continue;
-      if (o.y >= fromY - 0.5 && o.y < best) { best = o.y; obj = o; }
+      if (o.y >= fromY - (o.lift ? 6 : 0.5) && o.y < best) { best = o.y; obj = o; }   // moving platforms get a little extra room
     }
     this.surfaceObj = obj;
     return best;
@@ -1249,14 +1600,13 @@ class Game {
   }
 
   resetRun() {
-    this.speed = SETTINGS.speed.start + (this.mode === 'level' ? this.level * SETTINGS.levelSpeedStep : 0);
+    this.speed = SETTINGS.speed.start + (this.mode === 'level' ? this.level : this.endlessMap * 0.5) * SETTINGS.levelSpeedStep;
     this.distance = 0; this.score = 0; this.coins = 0; this.runTime = 0;
     this.obstacles = []; this.coinsList = []; this.powerUps = []; this.particles = [];
     this.active = { shield: 0, magnet: 0, multiplier: 0 };
     this.spawnIn = 500; this.powerCooldown = SETTINGS.powerUps.minInterval * 0.6;
-    this.shake = 0; this.deadTimer = 0; this.revived = false; this.toasts = []; this.lastMap = undefined;
+    this.shake = 0; this.deadTimer = 0; this.revived = false; this.toasts = [];
     this.hitTaken = false; this.coinObjs = { got: 0, total: 0 };
-    this.useCp = this.mode === 'level' && this.save.checkpoints; this.cpIndex = -1; this.cpSnap = null; this.respawns = 0;
     this.petPos = { x: SETTINGS.playerX - 50, y: GY - 80 }; this.trailT = 0;
     this.run = { coins: 0, meters: 0, score: 0, completed: [] };
     this.player.reset();
@@ -1296,7 +1646,7 @@ class Game {
 
   /* ---------- screens ---------- */
   show(screen) {
-    for (const s of ['startScreen', 'levelsScreen', 'shopScreen', 'missionsScreen', 'pauseScreen', 'reviveScreen', 'overScreen', 'clearScreen']) this.ui[s].hidden = s !== screen;
+    for (const s of ['startScreen', 'levelsScreen', 'introScreen', 'shopScreen', 'missionsScreen', 'pauseScreen', 'reviveScreen', 'overScreen', 'clearScreen']) this.ui[s].hidden = s !== screen;
     this.ui.pauseBtn.hidden = this.state !== 'playing';
   }
   walletHTML() { return `<img class="px" src="${this.coinImg}" alt="">${this.save.wallet} coins`; }
@@ -1304,7 +1654,9 @@ class Game {
   totalStars() { return this.save.levels.reduce((a, b) => a + (b || 0), 0); }
   updateMenu() {
     const cleared = this.save.levels.filter(Boolean).length;
-    this.ui.startWallet.innerHTML = `Levels ${cleared}/${MAPS.length} · ${this.totalStars()}/${MAPS.length * 3} stars · Best ${this.save.best} &nbsp; ${this.walletHTML()}`;
+    this.ui.startWallet.innerHTML = `Level ${Math.min(cleared + 1, MAPS.length)} of ${MAPS.length} · ${this.totalStars()} stars &nbsp; ${this.walletHTML()}`;
+    this.ui.playBtn.textContent = cleared >= MAPS.length ? 'Replay level 18' : `Play level ${this.nextLevel() + 1}`;
+    this.ui.endlessBtn.disabled = !cleared;
     const n = this.save.items.headstart;
     this.ui.headBtn.textContent = n ? `Head start: ${this.save.useHeadstart ? 'on' : 'off'} (${n})` : 'Head start: 0';
     this.ui.headBtn.disabled = !n;
@@ -1312,21 +1664,24 @@ class Game {
   updateMute() { this.ui.muteBtn.textContent = this.sound.muted ? 'x' : '♪'; this.ui.muteBtn.setAttribute('aria-label', this.sound.muted ? 'Unmute' : 'Mute'); }
   start(mode = this.mode, level = this.level) {
     this.sound.unlock(); this.mode = mode; this.level = clamp(level | 0, 0, MAPS.length - 1);
+    if (mode === 'endless') this.endlessMap = this.level;   // endless runs on the world you picked
     this.resetRun(); this.state = 'playing'; this.show(null);
     this.toasts.push(mode === 'level' ? { text: `LEVEL ${this.level + 1}: ${MAPS[this.level].name}`, t: 2.2 } : { text: 'ENDLESS', t: 1.6 });
     if (this.save.useHeadstart && this.save.items.headstart > 0) { // rocket over the first stretch
-      this.save.items.headstart--; this.persist(); this.player.rocket = SETTINGS.headStart.time; this.player.invuln = 99; this.spawnIn = 1e9; this.sound.play('rocket');
+      this.save.items.headstart--; this.persist(); this.player.rocket = SETTINGS.headStart.time + (this.save.upgrades.longHead || 0); this.player.invuln = 99; this.spawnIn = 1e9; this.sound.play('rocket');
       this.toasts.push({ text: 'HEAD START!', t: 1.6 });
     }
     if (this.save.useShieldStart && this.save.items.shieldStart > 0) { // a long shield from the start
       this.save.items.shieldStart--; this.persist(); this.active.shield = this.duration('shield') + 10; this.toasts.push({ text: 'SHIELD UP!', t: 1.4, small: true });
     }
+    for (const [k, use, pw, label] of [['magnetStart', 'useMagnetStart', 'magnet', 'MAGNET ON!'], ['doubleStart', 'useDoubleStart', 'multiplier', 'DOUBLE POINTS!']]) {
+      if (this.save[use] && this.save.items[k] > 0) { this.save.items[k]--; this.persist(); this.active[pw] = this.duration(pw) + 10; this.toasts.push({ text: label, t: 1.4, small: true }); }
+    }
   }
   pause() { if (this.state !== 'playing') return; this.state = 'paused'; this.ui.pauseMissions.innerHTML = this.missionRows(); this.show('pauseScreen'); this.ui.resumeBtn.focus(); }
   resume() { if (this.state !== 'paused') return; this.state = 'playing'; this.show(null); this.last = performance.now(); }
-  toMenu() { this.state = 'menu'; this.mode = 'endless'; this.resetRun(); this.updateMenu(); this.show('startScreen'); this.ui.playBtn.focus(); }
+  toMenu() { this.state = 'menu'; this.mode = 'endless'; this.endlessMap = this.homeMap(); this.resetRun(); this.updateMenu(); this.show('startScreen'); this.ui.playBtn.focus(); }
   crashed() {
-    if (this.useCp && this.cpSnap) { this.respawnAtCheckpoint(); return; }
     if (this.save.items.revive > 0 && !this.revived) { // offer a revive, once per run
       this.state = 'revive'; this.reviveT = SETTINGS.revive.seconds;
       this.ui.reviveText.textContent = `Use a revive? You have ${this.save.items.revive}.`;
@@ -1340,20 +1695,6 @@ class Game {
     this.obstacles = this.obstacles.filter(o => o.x > p.x + 600); this.deadTimer = 0;
     this.state = 'playing'; this.show(null); this.sound.play('power'); this.toasts.push({ text: 'REVIVED!', t: 1.4 }); this.last = performance.now();
   }
-  passCheckpoint(k) { // remember where to come back to
-    this.cpIndex = k;
-    this.cpSnap = { distance: this.distance, score: this.score, coins: this.coins, got: this.coinObjs.got, total: this.coinObjs.total, speed: this.speed };
-    this.toasts.push({ text: 'CHECKPOINT!', t: 1.6 }); this.sound.play('mission'); this.sparkle(this.player.x + 30, GY - 70, '#3fae5a');
-  }
-  respawnAtCheckpoint() {
-    const c = this.cpSnap, p = this.player;
-    Object.assign(this, { distance: c.distance, score: c.score, coins: c.coins, speed: c.speed });
-    this.coinObjs = { got: c.got, total: c.total };
-    this.obstacles = []; this.coinsList = []; this.powerUps = [];
-    for (const k in this.active) this.active[k] = 0;
-    p.reset(); p.invuln = 1.5; this.deadTimer = 0; this.spawnIn = 500; this.hitTaken = true; this.respawns++;
-    this.toasts.push({ text: 'BACK TO THE CHECKPOINT', t: 1.6 }); this.sound.play('power');
-  }
   recordRun() {
     const s = this.save, extra = Math.floor(this.coins * 0.1 * (s.upgrades.coinBonus || 0));
     this.coinBonusPaid = extra; s.wallet += extra;
@@ -1362,17 +1703,18 @@ class Game {
   gameOver() {
     if (this.state === 'over') return;
     this.state = 'over';
-    const s = this.save, score = Math.floor(this.score), level = this.mode === 'level', isBest = !level && score > s.best;
-    if (isBest) s.best = score;
+    const s = this.save, score = Math.floor(this.score), level = this.mode === 'level', id = MAPS[this.endlessMap].id, isBest = !level && score > (s.endlessBest[id] || 0);
+    if (isBest) s.endlessBest[id] = score;
+    if (!level) s.best = Math.max(s.best, score);
     this.recordRun(); this.persist();
     this.ui.overTitle.textContent = level ? `Level ${this.level + 1} failed` : 'Game over';
     this.ui.finalScore.textContent = score; this.ui.finalCoins.textContent = this.coins + (this.coinBonusPaid ? ` +${this.coinBonusPaid}` : '');
     this.ui.finalDistLabel.textContent = level ? 'Progress' : 'Distance';
     this.ui.finalDist.textContent = level ? `${Math.floor(this.progress() * 100)}%` : `${Math.floor(this.meters)} m`;
-    this.ui.finalBest.textContent = s.best; this.ui.finalBestLabel.hidden = this.ui.finalBest.hidden = level;
+    this.ui.finalBest.textContent = s.endlessBest[id] || 0; this.ui.finalBestLabel.hidden = this.ui.finalBest.hidden = level;
     this.ui.newBest.hidden = !isBest;
     this.ui.againBtn.textContent = level ? 'Try again' : 'Play again';
-    this.ui.overLevels.hidden = !level;
+    this.ui.overLevels.hidden = level;
     this.ui.finalMissions.innerHTML = this.run.completed.map(t => `Mission done: ${t}`).join('<br>');
     this.show('overScreen'); this.ui.againBtn.focus();
   }
@@ -1384,25 +1726,21 @@ class Game {
     let bonus = 0;
     if (!prev) bonus += 50 + 30 * i;                 // first clear
     if (stars > prev) bonus += 25 * (stars - prev);  // new stars
-    const noCp = this.mode === 'level' && !this.useCp;
-    if (noCp && !s.noCp[i]) bonus += SETTINGS.noCheckpointBonus + 40 * i;   // first clear with checkpoints off
-    if (noCp) s.noCp[i] = true;
     s.levels[i] = Math.max(prev, stars); s.stats.levels++;
     this.recordRun(); s.wallet += bonus;
-    this.count('levels'); if (noCp) this.count('noCpClears'); this.persist();
+    this.count('levels'); this.persist();
     this.sound.play('portal'); this.sparkle(this.player.x + 20, GY - 60, '#b388ff'); this.sparkle(this.player.x + 20, GY - 30, '#ff80ff');
     this.ui.clearTitle.textContent = `Level ${i + 1} clear!`;
     this.ui.clearStars.innerHTML = this.starsHTML(stars, 'stars bigstars');
     this.ui.clearCoins.textContent = this.coins + (this.coinBonusPaid ? ` +${this.coinBonusPaid}` : '');
-    this.ui.clearCp.textContent = this.useCp ? (this.respawns ? `On (${this.respawns} respawn${this.respawns > 1 ? 's' : ''})` : 'On') : 'Off!';
     this.ui.clearGrab.textContent = `${Math.round(share * 100)}%`;
     this.ui.clearClean.textContent = this.hitTaken ? 'No' : 'Yes';
     this.ui.clearBonus.textContent = `+${bonus}`;
     const last = i === MAPS.length - 1;
-    this.ui.clearNext.textContent = last ? 'You beat every level! Keep going in Endless mode.' : `Unlocked: level ${i + 2}, ${MAPS[i + 1].name}${MAPS[i + 1].gravity < 1 ? ' (low gravity!)' : ''}`;
+    this.ui.clearNext.textContent = last ? 'You beat every level! Try them all in Endless.' : `Progress saved. Level ${i + 2} unlocked! This world is now in Endless too.`;
     this.ui.nextBtn.hidden = last;
     this.ui.clearMissions.innerHTML = this.run.completed.map(t => `Mission done: ${t}`).join('<br>');
-    this.show('clearScreen'); (last ? this.ui.clearLevels : this.ui.nextBtn).focus();
+    this.updateMenu(); this.show('clearScreen'); (last ? this.ui.clearLevels : this.ui.nextBtn).focus();
   }
   missionRows() {
     return this.save.missions.map(m => {
@@ -1427,75 +1765,99 @@ class Game {
     [this.bg.far, this.bg.mid, this.bg.ground] = saved; this.obstacles = obs; this.previewMap = null; this.bg.skyKey = '';
     return url;
   }
-  openLevels() {
-    if (!this.previews) this.previews = MAPS.map((m, i) => this.renderPreview(i));
-    const open = this.unlockedCount();
-    this.ui.levelGrid.innerHTML = MAPS.map((m, i) => {
-      const locked = i >= open;
-      return `<button class="lcard" data-level="${i}" ${locked ? 'disabled' : ''} aria-label="Level ${i + 1}, ${m.name}${locked ? ', locked' : ''}"><img class="px thumb" src="${this.previews[i]}" alt="">` +
-        `<span>${i + 1}. ${m.name}</span>${locked ? '<span class="stars">Locked</span>' : this.starsHTML(this.save.levels[i] || 0)}${this.save.noCp[i] ? '<span class="nocp">No-checkpoint clear</span>' : ''}<small>${m.length} m${m.gravity < 1 ? ' · low gravity' : ''}</small></button>`;
-    }).join('');
-    this.ui.levelGrid.querySelectorAll('[data-level]').forEach(b => b.onclick = () => { if (!b.disabled) { this.sound.play('click'); this.start('level', +b.dataset.level); } });
-    this.updateCpButton();
+  openEndless() { // only worlds you've beaten
+    const done = MAPS.map((m, i) => i).filter(i => this.save.levels[i]);
+    this.previews = this.previews || {};
+    for (const i of done) if (!this.previews[i]) this.previews[i] = this.renderPreview(i);
+    this.ui.levelGrid.innerHTML = done.length ? done.map(i => {
+      const m = MAPS[i];
+      return `<button class="lcard" data-world="${i}" aria-label="Endless on ${m.name}"><img class="px thumb" src="${this.previews[i]}" alt="">` +
+        `<span>${m.name}</span>${this.starsHTML(this.save.levels[i])}<small>Best ${this.save.endlessBest[m.id] || 0}${m.gravity < 1 ? ' · low gravity' : ''}</small></button>`;
+    }).join('') : '<p class="help" style="grid-column:1/-1">Beat level 1 to unlock Endless on its world. Every level you beat adds a world here.</p>';
+    this.ui.levelGrid.querySelectorAll('[data-world]').forEach(b => b.onclick = () => { this.sound.play('click'); this.start('endless', +b.dataset.world); });
     this.show('levelsScreen');
-    (this.ui.levelGrid.querySelector(`[data-level="${open - 1}"]`) || this.ui.levelsBack).focus();
+    (this.ui.levelGrid.querySelector('[data-world]') || this.ui.levelsBack).focus();
   }
-
-  updateCpButton() {
-    const on = this.save.checkpoints;
-    this.ui.cpBtn.textContent = `Checkpoints: ${on ? 'on' : 'off'}`; this.ui.cpBtn.className = `btn small ${on ? 'gold' : 'alt'}`;
-    this.ui.cpHelp.textContent = on ? 'Checkpoints on: crash after a flag and you go back to it (but lose the no-hits star).'
-      : 'Checkpoints off: one crash and you start over, but clearing a level earns a big bonus and a No-checkpoint badge.';
+  /* ---------- campaign: play the next level you haven't beaten; a rank card the first time ---------- */
+  nextLevel() { return Math.min(this.unlockedCount() - 1, MAPS.length - 1); }
+  playCampaign() { this.startLevel(this.nextLevel()); }
+  newHazards(i) { // the obstacle kinds that first show up on level i
+    return Object.entries(SETTINGS.levelUnlocks || {}).filter(([k, v]) => v === i).map(([k]) => hazardName(k, MAPS[i]));
   }
+  startLevel(i) {
+    if (this.save.seen[i]) { this.start('level', i); return; }
+    this.sound.unlock(); this.mode = 'level'; this.level = i; this.resetRun(); this.state = 'intro'; this.introT = 6;
+    const rank = SETTINGS.ranks[i] || 'Impossible', m = MAPS[i], fresh = this.newHazards(i);
+    this.ui.introLevel.textContent = `Level ${i + 1} of ${MAPS.length}`;
+    this.ui.introName.textContent = m.name;
+    this.ui.introRank.textContent = rank.toUpperCase(); this.ui.introRank.style.background = SETTINGS.rankColors[rank] || '#ffffff';
+    this.ui.introInfo.innerHTML = `${(m.length).toLocaleString()} m to the portal${m.gravity < 1 ? ' · low gravity' : ''}` + (fresh.length ? `<br>New: ${fresh.join(', ')}` : '') + '<br>No checkpoints. Beat it once and your progress is saved.';
+    this.show('introScreen'); this.ui.goBtn.focus();
+  }
+  beginIntroLevel() { if (this.state !== 'intro') return; this.save.seen[this.level] = true; this.persist(); this.start('level', this.level); }
 
-  /* ---------- shop: outfits, trails, pets, upgrades, items ---------- */
+  /* ---------- shop: outfits, hats, trails, pets, upgrades, items ---------- */
+  openMystery() { // a random outfit, hat, trail or pet you don't have yet, an item, or coins
+    const s = this.save, r = Math.random(), cos = [];
+    for (const [list, ok] of [[SETTINGS.outfits, 'owned'], [SETTINGS.hats, 'ownedHats'], [SETTINGS.trails, 'ownedTrails'], [SETTINGS.pets, 'ownedPets']])
+      for (const o of list) if (!s[ok].includes(o.id) && o.price <= 1500) cos.push([ok, o]);
+    let msg = '';
+    if (r < 0.35 && cos.length) { const [ok, o] = pick(cos); s[ok].push(o.id); msg = `Mystery box: ${o.name}! Find it in the shop to use it.`; }
+    else if (r < 0.65) { const ks = Object.keys(SETTINGS.items).filter(k => !SETTINGS.items[k].instant && (s.items[k] || 0) < SETTINGS.items[k].max); if (ks.length) { const k = pick(ks); s.items[k] = (s.items[k] || 0) + 1; msg = `Mystery box: +1 ${SETTINGS.items[k].name}!`; } }
+    if (!msg) { const c = Math.round(rand(150, 650) / 10) * 10; s.wallet += c; msg = `Mystery box: ${c} coins!`; }
+    this.shopMsg = msg; this.sound.play('mission');
+  }
   trailImage(t) {
     const [c, g] = makeCanvas(24, 12);
     t.colors.forEach((col, i) => { for (let k = 0; k < 4; k++) { g.fillStyle = t.colors[(i + k) % t.colors.length]; const s = 3 - Math.floor(k / 2); g.fillRect(22 - k * 6 - i % 2, 3 + ((i + k) % 3) * 2, s, s); } });
     return c.toDataURL();
   }
-  petImage(p) { const [c, g] = makeCanvas(16, 12); if (SPR.pets[p.id]) g.drawImage(SPR.pets[p.id][0], 2, 2); return c.toDataURL(); }
-  cosmeticGrid(list, ownedKey, onKey, img, kind) {
+  petImage(p) { const f = SPR.pets[p.id] && SPR.pets[p.id][0], [c, g] = makeCanvas((f ? f.width : 12) + 4, (f ? f.height : 8) + 4); if (f) g.drawImage(f, 2, 2); return c.toDataURL(); }
+  cosmeticGrid(list, ownedKey, onKey, img, kind, cols = 6) {
     const s = this.save;
-    return `<div class="grid g5">${list.map(o => {
+    return `<div class="grid g${cols}">${list.map(o => {
       const own = s[ownedKey].includes(o.id), on = s[onKey] === o.id;
       const btn = on ? '<button class="btn small" disabled>On</button>' : own ? `<button class="btn small alt" data-use-${kind}="${o.id}">Use</button>` : `<button class="btn small gold" data-buy-${kind}="${o.id}" ${s.wallet < o.price ? 'disabled' : ''}>${o.price}</button>`;
       return `<div class="card ${on ? 'on' : ''}"><img class="px" src="${img(o)}" alt="">${o.name}${o.desc ? `<small>${o.desc}</small>` : ''}${btn}</div>`;
     }).join('')}</div>`;
   }
-  outfitImage(o) {
-    const ph = this.player.runPhase; this.player.runPhase = 1.2;
-    const img = this.player.render(o, 'run'); this.player.runPhase = ph;
+  outfitImage(o, hat) {
+    const ph = this.player.runPhase; this.player.runPhase = 1.2; this.player.hatPreview = hat;
+    const img = this.player.render(o, 'run'); this.player.runPhase = ph; this.player.hatPreview = undefined;
     const [c, g] = makeCanvas(32, 32); g.drawImage(img, -6, -6); return c.toDataURL();
   }
   openShop(tab = this.shopTab) {
     this.shopTab = tab;
     this.ui.shopScreen.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
-    this.ui.shopWallet.innerHTML = this.walletHTML();
+    this.ui.shopWallet.innerHTML = this.walletHTML(); this.ui.shopMsg.textContent = this.shopMsg || ''; this.shopMsg = '';
     const s = this.save; let html = '';
     if (tab === 'outfits') {
-      html = `<div class="grid g5">${SETTINGS.outfits.map(o => {
+      html = `<div class="grid g6">${SETTINGS.outfits.map(o => {
         const own = s.owned.includes(o.id), on = s.outfit === o.id;
         const btn = on ? '<button class="btn small" disabled>Wearing</button>' : own ? `<button class="btn small alt" data-wear="${o.id}">Wear</button>` : `<button class="btn small gold" data-buy-outfit="${o.id}" ${s.wallet < o.price ? 'disabled' : ''}>${o.price}</button>`;
         return `<div class="card ${on ? 'on' : ''}"><img class="px" src="${this.outfitImage(o)}" alt="">${o.name}${btn}</div>`;
       }).join('')}</div>`;
+    } else if (tab === 'hats') {
+      html = this.cosmeticGrid(SETTINGS.hats, 'ownedHats', 'hat', h => this.outfitImage(this.outfit, h.id), 'hat') + '<p class="help" style="margin-top:10px">Hats go with any outfit.</p>';
     } else if (tab === 'trails') {
       html = this.cosmeticGrid(SETTINGS.trails, 'ownedTrails', 'trail', t => this.trailImage(t), 'trail') + '<p class="help" style="margin-top:10px">A trail streams behind your runner. Just for looks.</p>';
     } else if (tab === 'pets') {
-      html = this.cosmeticGrid(SETTINGS.pets, 'ownedPets', 'pet', p => this.petImage(p), 'pet') + '<p class="help" style="margin-top:10px">Your pet flies along with you and grabs coins that come near it.</p>';
+      html = this.cosmeticGrid(SETTINGS.pets, 'ownedPets', 'pet', p => this.petImage(p), 'pet', 5) + '<p class="help" style="margin-top:10px">Your pet flies along with you and grabs coins that come near it.</p>';
     } else if (tab === 'upgrades') {
       html = `<div class="list">${Object.entries(SETTINGS.upgrades).map(([k, u]) => {
         const lv = s.upgrades[k] || 0, max = u.costs.length, cost = u.costs[lv];
-        const icon = SPR.icons[k] ? SPR.icons[k].toDataURL() : k === 'lucky' ? SPR.gem.toDataURL() : k === 'coinBonus' ? this.coinImg : this.outfitImage(this.outfit);
-        const now = k === 'lucky' ? `${Math.round(lv * SETTINGS.gems.chancePerLevel * 1000) / 10}% of coins are gems` : k === 'coinBonus' ? `+${lv * 10}% coins` : k === 'triple' ? (lv ? 'unlocked' : 'locked') : `${this.duration(k)} seconds`;
-        return `<div class="item"><img class="px" src="${icon}" alt="" style="background:${POWER_TYPES[k] ? POWER_TYPES[k].color() : 'transparent'}"><div>${u.name}<small>${u.desc} · now ${now}</small><span class="pips">${Array.from({ length: max }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</span></div>${lv >= max ? '<b>MAX</b>' : `<button class="btn small gold" data-upgrade="${k}" ${s.wallet < cost ? 'disabled' : ''}>${cost}</button>`}</div>`;
+        const icon = SPR.icons[k] ? SPR.icons[k].toDataURL() : k === 'lucky' ? SPR.gem.toDataURL() : k === 'coinBonus' ? this.coinImg : k === 'scoreBoost' ? SPR.icons.multiplier.toDataURL() : k === 'powerLuck' ? SPR.icons.shield.toDataURL() : k === 'stompPower' ? SPR.fly_blue[1].toDataURL() : this.outfitImage(this.outfit);
+        const NOW = { lucky: `${Math.round(lv * SETTINGS.gems.chancePerLevel * 1000) / 10}% of coins are gems`, coinBonus: `+${lv * 10}% coins`, triple: lv ? 'unlocked' : 'locked', powerLuck: `+${lv * 10}% more power-ups`, scoreBoost: `+${lv * 10}% score`, longHead: `${(SETTINGS.headStart.time + lv).toFixed(1)} s rocket`, stompPower: `${this.stompPoints(lv)} points a stomp` };
+        const now = NOW[k] ?? `${this.duration(k)} seconds`;
+        return `<div class="item"><img class="px" src="${icon}" alt="" style="background:${POWER_TYPES[k] ? POWER_TYPES[k].color() : k === 'scoreBoost' || k === 'powerLuck' ? '#8a5ad6' : 'transparent'}"><div>${u.name}<small>${u.desc} · now ${now}</small><span class="pips">${Array.from({ length: max }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</span></div>${lv >= max ? '<b>MAX</b>' : `<button class="btn small gold" data-upgrade="${k}" ${s.wallet < cost ? 'disabled' : ''}>${cost}</button>`}</div>`;
       }).join('')}</div>`;
     } else {
       html = `<div class="list">${Object.entries(SETTINGS.items).map(([k, it]) => {
         const n = s.items[k] || 0;
-        const icon = k === 'revive' ? SPR.gem.toDataURL() : k === 'shieldStart' ? SPR.icons.shield.toDataURL() : this.outfitImage(this.outfit);
+        const [iconC, bg] = { revive: [SPR.gem, 'transparent'], shieldStart: [SPR.icons.shield, SETTINGS.colors.shield], magnetStart: [SPR.icons.magnet, SETTINGS.colors.magnet], doubleStart: [SPR.icons.multiplier, SETTINGS.colors.multiplier], mysteryBox: [SPR.box, 'transparent'] }[k] || [null, 'transparent'];
+        const icon = iconC ? iconC.toDataURL() : this.outfitImage(this.outfit);
         const tog = it.toggle ? `<button class="btn small ${s[it.toggle] ? '' : 'alt'}" data-toggle="${it.toggle}" ${n ? '' : 'disabled'}>${s[it.toggle] ? 'On' : 'Off'}</button>` : '';
-        return `<div class="item"><img class="px" src="${icon}" alt="" style="background:${k === 'shieldStart' ? SETTINGS.colors.shield : 'transparent'}"><div>${it.name}<small>${it.desc} · you have ${n} / ${it.max}${it.toggle ? ' · On = use one each run' : ''}</small></div><span class="row" style="gap:6px">${tog}${n >= it.max ? '<b>FULL</b>' : `<button class="btn small gold" data-item="${k}" ${s.wallet < it.price ? 'disabled' : ''}>${it.price}</button>`}</span></div>`;
+        return `<div class="item"><img class="px" src="${icon}" alt="" style="background:${bg}"><div>${it.name}<small>${it.desc}${it.instant ? '' : ` · you have ${n} / ${it.max}`}${it.toggle ? ' · On = use one each run' : ''}</small></div><span class="row" style="gap:6px">${tog}${!it.instant && n >= it.max ? '<b>FULL</b>' : `<button class="btn small gold" data-item="${k}" ${s.wallet < it.price ? 'disabled' : ''}>${it.price}</button>`}</span></div>`;
       }).join('')}</div><p class="help" style="margin-top:10px">Items marked On are used up one per run. A revive is offered when you crash (once per run).</p>`;
     }
     this.ui.shopBody.innerHTML = html;
@@ -1503,12 +1865,12 @@ class Game {
     this.ui.shopBody.querySelectorAll('[data-wear]').forEach(b => b.onclick = () => { s.outfit = b.dataset.wear; this.persist(); this.sound.play('click'); this.openShop(); });
     this.ui.shopBody.querySelectorAll('[data-buy-outfit]').forEach(b => b.onclick = () => { const o = SETTINGS.outfits.find(x => x.id === b.dataset.buyOutfit); if (pay(o.price)) { s.owned.push(o.id); s.outfit = o.id; this.persist(); } this.openShop(); });
     this.ui.shopBody.querySelectorAll('[data-upgrade]').forEach(b => b.onclick = () => { const k = b.dataset.upgrade, lv = s.upgrades[k] || 0; if (pay(SETTINGS.upgrades[k].costs[lv])) { s.upgrades[k] = lv + 1; this.persist(); } this.openShop(); });
-    for (const [kind, ownedKey, onKey, list] of [['trail', 'ownedTrails', 'trail', SETTINGS.trails], ['pet', 'ownedPets', 'pet', SETTINGS.pets]]) {
+    for (const [kind, ownedKey, onKey, list] of [['hat', 'ownedHats', 'hat', SETTINGS.hats], ['trail', 'ownedTrails', 'trail', SETTINGS.trails], ['pet', 'ownedPets', 'pet', SETTINGS.pets]]) {
       this.ui.shopBody.querySelectorAll(`[data-use-${kind}]`).forEach(b => b.onclick = () => { s[onKey] = b.getAttribute(`data-use-${kind}`); this.persist(); this.sound.play('click'); this.openShop(); });
       this.ui.shopBody.querySelectorAll(`[data-buy-${kind}]`).forEach(b => b.onclick = () => { const o = list.find(x => x.id === b.getAttribute(`data-buy-${kind}`)); if (pay(o.price)) { s[ownedKey].push(o.id); s[onKey] = o.id; this.persist(); } this.openShop(); });
     }
     this.ui.shopBody.querySelectorAll('[data-toggle]').forEach(b => b.onclick = () => { const k = b.dataset.toggle; s[k] = !s[k]; this.persist(); this.sound.play('click'); this.updateMenu(); this.openShop(); });
-    this.ui.shopBody.querySelectorAll('[data-item]').forEach(b => b.onclick = () => { const k = b.dataset.item; if (pay(SETTINGS.items[k].price)) { s.items[k] = (s.items[k] || 0) + 1; this.persist(); } this.openShop(); });
+    this.ui.shopBody.querySelectorAll('[data-item]').forEach(b => b.onclick = () => { const k = b.dataset.item; if (pay(SETTINGS.items[k].price)) { if (SETTINGS.items[k].instant) this.openMystery(); else s.items[k] = (s.items[k] || 0) + 1; this.persist(); } this.openShop(); });
     this.show('shopScreen');
   }
 
@@ -1521,6 +1883,7 @@ class Game {
       if (e.code === 'KeyP' || e.code === 'Escape') {
         if (this.state === 'playing') this.pause(); else if (this.state === 'paused') this.resume();
         else if (['shopScreen', 'missionsScreen', 'levelsScreen'].some(s => !this.ui[s].hidden)) this.toMenu();
+        else if (this.state === 'intro') this.beginIntroLevel();
         return;
       }
       if (e.code === 'KeyM') { this.toggleMute(); return; }
@@ -1548,15 +1911,14 @@ class Game {
     for (const ev of ['touchstart', 'touchmove']) document.addEventListener(ev, e => { if (!e.target.closest?.('button, .panel') || e.touches?.length > 1) e.preventDefault(); }, { passive: false });
     document.addEventListener('gesturestart', e => e.preventDefault());
     const btn = (id, fn) => this.ui[id].addEventListener('click', e => { e.stopPropagation(); this.sound.unlock(); this.sound.play('click'); fn(); });
-    const backToMenu = () => { this.state = 'menu'; this.mode = 'endless'; this.resetRun(); this.updateMenu(); };
-    btn('playBtn', () => this.openLevels()); btn('endlessBtn', () => this.start('endless', 0));
+    const backToMenu = () => { this.state = 'menu'; this.mode = 'endless'; this.endlessMap = this.homeMap(); this.resetRun(); this.updateMenu(); };
+    btn('playBtn', () => this.playCampaign()); btn('endlessBtn', () => this.openEndless()); btn('goBtn', () => this.beginIntroLevel());
     btn('againBtn', () => this.start(this.mode, this.level)); btn('resumeBtn', () => this.resume());
     btn('quitBtn', () => this.toMenu()); btn('menuBtn', () => this.toMenu()); btn('pauseBtn', () => this.pause());
     btn('shopBtn', () => this.openShop()); btn('overShop', () => { backToMenu(); this.openShop(); });
-    btn('overLevels', () => { backToMenu(); this.openLevels(); }); btn('clearLevels', () => { backToMenu(); this.openLevels(); });
-    btn('nextBtn', () => this.start('level', this.level + 1)); btn('retryBtn', () => this.start('level', this.level));
+    btn('overLevels', () => { backToMenu(); this.openEndless(); }); btn('clearLevels', () => this.toMenu());
+    btn('nextBtn', () => this.startLevel(this.level + 1)); btn('retryBtn', () => this.start('level', this.level));
     btn('missionsBtn', () => this.openMissions()); btn('shopBack', () => this.toMenu()); btn('missionsBack', () => this.toMenu()); btn('levelsBack', () => this.toMenu());
-    btn('cpBtn', () => { this.save.checkpoints = !this.save.checkpoints; this.persist(); this.updateCpButton(); });
     btn('headBtn', () => { this.save.useHeadstart = !this.save.useHeadstart; this.persist(); this.updateMenu(); });
     btn('reviveBtn', () => this.doRevive()); btn('skipBtn', () => this.gameOver());
     this.ui.shopScreen.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { this.sound.play('click'); this.openShop(b.dataset.tab); }));
@@ -1576,7 +1938,8 @@ class Game {
   }
 
   /* ---------- spawning: patterns with fair, always-beatable spacing ---------- */
-  difficulty() { return this.mode === 'level' ? clamp(this.level * 0.09 + this.progress() * 0.25, 0, 1) : clamp(this.score / SETTINGS.difficulty.hardAtScore, 0, 1); }
+  difficulty() { return this.mode === 'level' ? clamp(this.level * 0.05 + this.progress() * 0.12, 0, 1) : clamp(this.score / SETTINGS.difficulty.hardAtScore * 0.7 + this.endlessMap * 0.03, 0, 1); }
+  unlocked(type) { const L = this.mode === 'level' ? this.level : this.endlessMap; return L >= (SETTINGS.levelUnlocks[type] ?? 0); }
   features() {
     if (this.mode === 'level') { const p = this.progress(); return { birds: true, walls: this.level >= 1 || p > 0.25, combos: this.level >= 2 || p > 0.55 }; }
     const D = SETTINGS.difficulty; return { birds: this.score >= D.birdsFrom, walls: this.score >= D.wallsFrom, combos: this.score >= D.combosFrom };
@@ -1590,18 +1953,38 @@ class Game {
     if (f.birds) options.push(['bird', 2.4 + d * 2]);
     if (f.walls) options.push(['wall', 1.2 + d * 2], ['blockStep', 1 + d], ['gapFloat', 1 + d]);
     if (f.combos) options.push(['spikeBird', 1 + d * 3], ['rockWall', 0.8 + d * 2], ['birdSpike', 1 + d * 2], ['birdPair', 0.6 + d * 2], ['gapBird', 0.5 + d * 2]);
+    const u = t => this.unlocked(t);   // newer obstacles join in level by level
+    if (u('roller')) options.push(['roller', 1.6 + d], ['rollerSpike', 0.5 + d]);
+    if (u('meteor')) options.push(['meteor', 1.3 + d]);
+    if (u('beam')) options.push(['beam', 1.6 + d], ['beamSpike', 0.5 + d * 1.5]);
+    if (u('hopper')) options.push(['hopper', 1.5 + d]);
+    if (u('gate')) options.push(['gate', 1.3 + d]);
+    if (u('lift')) options.push(['gapLift', 1.1 + d]);
     for (const o of options) o[1] *= mw[o[0]] ?? 1;
     let r = Math.random() * options.reduce((a, o) => a + o[1], 0), kind = options[0][0];
     for (const [k, w] of options) if ((r -= w) <= 0) { kind = k; break; }
     // how long the runner needs after the end of each type before the next obstacle is fair (seconds; longer in low gravity)
-    const air = { spike: 0.62, rock: 0.62, spike3: 0.72, bird: 0.55, wall: 0.95, block: 0.7, gap: 0.55, float: 0.5 }, gs = 1 / map.gravity;
+    const air = { spike: 0.62, rock: 0.62, spike3: 0.72, bird: 0.55, wall: 0.95, block: 0.7, gap: 0.55, float: 0.5, roller: 0.62, beam: 0.55, hopper: 0.75, gate: 0.95 }, gs = 1 / map.gravity;
     const placed = [], add = (type, dx, opts = {}) => { const o = new Obstacle(type, x0 + dx, opts, this); this.obstacles.push(o); placed.push(o); return o; };
     const coinLine = (x, y, n, step = 32) => { for (let i = 0; i < n; i++) this.addCoin(x + i * step, y); };
     const coinArc = (cx, span, peak, n = 6) => { for (let i = 0; i < n; i++) { const k = i / (n - 1); this.addCoin(cx - span / 2 + k * span, GY - 30 - Math.sin(k * Math.PI) * peak); } };
     const wantCoins = Math.random() < SETTINGS.coins.patternChance, shortGap = () => snap(sp * 0.42 + 30);
     let lastType = 'spike', coinsDone = false;
     switch (kind) {
-      case 'spike': add('spike', 0, { tiles: 2 }); break;
+      case 'spike': add('spike', 0, { tiles: d > 0.45 && Math.random() < 0.5 ? 3 : 2 }); break;
+      case 'roller': add('roller', 0); lastType = 'roller'; coinsDone = true; break;
+      case 'rollerSpike': add('spike', 0, { tiles: 2 }); add('roller', snap(sp * 1.3 + 250)); lastType = 'roller'; coinsDone = true; break;
+      case 'meteor': add('meteor', 0); lastType = 'rock'; break;
+      case 'beam': { const bm = add('beam', 0); if (wantCoins) { coinLine(bm.x + 6, GY - 18, 3, 30); coinsDone = true; } lastType = 'beam'; break; }
+      case 'beamSpike': { const bm = add('beam', 0); add('spike', bm.w + snap(sp * 1.0), { tiles: 2 }); lastType = 'spike'; break; }
+      case 'hopper': add('hopper', 0); lastType = 'hopper'; break;
+      case 'gate': add('gate', 0); lastType = 'gate'; break;
+      case 'gapLift': { // a wide pit with a platform moving up and down
+        const w = snap(sp * 1.3 + 80); add('gap', 0, { w });
+        const fl = add('float', snap(w / 2 - 48), { y: GY - 50, lift: true });
+        if (wantCoins) { coinLine(fl.x + 16, fl.y - 40, 3); coinsDone = true; }
+        lastType = 'gap'; break;
+      }
       case 'rock': add('rock', 0); lastType = 'rock'; break;
       case 'spike3': add('spike', 0, { tiles: 3 }); lastType = 'spike3'; break;
       case 'bird': add('bird', 0); lastType = 'bird'; break;
@@ -1641,9 +2024,10 @@ class Game {
     const end = Math.max(...placed.map(o => o.x + o.w)) - x0;
     const gap = sp * (air[lastType] * gs + minGap + extra);
     if (Math.random() < 0.35 && gap > 380) { const n = Math.min(7, Math.floor((gap - 260) / 40)); for (let i = 0; i < n; i++) this.addCoin(x0 + end + 140 + i * 36, GY - 28); }
-    if (this.powerCooldown <= 0 && Math.random() < SETTINGS.powerUps.chance && gap > 420) {
+    const luck = this.save.upgrades.powerLuck || 0;
+    if (this.powerCooldown <= 0 && Math.random() < SETTINGS.powerUps.chance + 0.1 * luck && gap > 420) {
       const types = Object.keys(POWER_TYPES), type = types[Math.floor(Math.random() * types.length)];
-      this.powerUps.push(new PowerUp(type, x0 + end + gap * 0.5, GY - 110)); this.powerCooldown = SETTINGS.powerUps.minInterval;
+      this.powerUps.push(new PowerUp(type, x0 + end + gap * 0.5, GY - 110)); this.powerCooldown = SETTINGS.powerUps.minInterval - 2 * luck;
     }
     this.spawnIn = end + gap;
   }
@@ -1677,7 +2061,7 @@ class Game {
       this.speed = Math.min(SETTINGS.speed.max, this.speed + SETTINGS.speed.accel * dt);
       const v = this.speed * boost;
       this.distance += v * dt;
-      this.score += v * dt / SETTINGS.pixelsPerMeter * (this.active.multiplier > 0 ? 2 : 1);
+      this.score += v * dt / SETTINGS.pixelsPerMeter * this.scoreMult();
       for (const k in this.active) this.active[k] = Math.max(0, this.active[k] - dt);
       this.powerCooldown -= dt;
       if (p.rocket > 0) { // a stream of coins along the rocket path
@@ -1688,7 +2072,6 @@ class Game {
       this.run.meters = this.meters; this.run.score = this.score; this.run.coins = this.coins;
       this.missionT = (this.missionT || 0) - dt; if (this.missionT <= 0) { this.missionT = 0.25; this.checkMissions(); }
       this.speedAtDeath = this.speed;
-      if (this.useCp) { const k = this.cpIndex + 1; if (k < SETTINGS.checkpoints.length && this.distance >= this.levelLen() * SETTINGS.checkpoints[k]) this.passCheckpoint(k); }
       if (this.mode === 'level' && this.distance >= this.levelLen()) { this.levelComplete(); return; }
       this.emitTrail(dt);
     } else {
@@ -1715,11 +2098,11 @@ class Game {
       const hb = p.hitbox;
       for (const o of this.obstacles) {
         if (o.dead || o.stomped || o.type === 'gap' || o.type === 'float') continue;
-        if (o.type === 'bird' && !o.passed && o.x + o.w < p.x - 10) { o.passed = true; if (p.sliding) this.count('slides'); } // slid under it
+        if ((o.type === 'bird' || o.type === 'beam') && !o.passed && o.x + o.w < p.x - 10) { o.passed = true; if (p.sliding) this.count('slides'); } // slid under it
         if (!overlap(hb, o.hitbox)) continue;
-        if (o.type === 'bird' && p.vy > 100 && p.y - o.y < 26) { // stomp: coming down on a flyer from above
-          o.stomped = true; o.vy = -120; p.bounce(); this.addScore(SETTINGS.stompPoints);
-          this.sound.play('stomp'); this.feathers(o.x + o.w / 2, o.y + o.h / 2, o.kind); this.count('stomps'); this.toasts.push({ text: `STOMP +${SETTINGS.stompPoints}`, t: 0.9, small: true });
+        if ((o.type === 'bird' || o.type === 'hopper') && p.vy > 100 && p.y - o.y < 26) { // stomp: coming down on a flyer or hopper from above
+          o.stomped = true; o.vy = -120; p.bounce(); this.addScore(this.stompPoints());
+          this.sound.play('stomp'); if (o.type === 'bird') this.feathers(o.x + o.w / 2, o.y + o.h / 2, o.kind); else this.sparkle(o.x + o.w / 2, o.y + o.h / 2, this.map.hopperCol[1]); this.count('stomps'); this.toasts.push({ text: `STOMP +${this.stompPoints()}`, t: 0.9, small: true });
           continue;
         }
         if (p.invuln > 0) continue;
@@ -1731,7 +2114,7 @@ class Game {
       for (const c of this.coinsList) {
         if (c.dead || !overlap(hb, c.hitbox)) continue;
         c.dead = true; this.coinObjs.got++; const n = c.gem ? SETTINGS.gems.value : 1; this.coins += n;
-        this.score += SETTINGS.coins.value * n * (this.active.multiplier > 0 ? 2 : 1);
+        this.score += SETTINGS.coins.value * n * this.scoreMult();
         this.sound.play(c.gem ? 'gem' : 'coin'); this.sparkle(c.x, c.y, c.gem ? '#ff6b8b' : SETTINGS.colors.coin);
       }
       for (const u of this.powerUps) {
@@ -1740,11 +2123,6 @@ class Game {
         this.sound.play('power'); this.sparkle(u.x, u.y, POWER_TYPES[u.type].color());
         this.toasts.push({ text: POWER_TYPES[u.type].label + '!', t: 1.2, small: true });
       }
-    }
-    if (this.mode === 'endless') { // announce each new map
-      const mi = this.endlessIndex();
-      if (this.lastMap !== undefined && mi !== this.lastMap && !p.dead) this.toasts.push({ text: MAPS[mi].name, t: 2 });
-      this.lastMap = mi;
     }
     this.obstacles = this.obstacles.filter(o => !o.dead);
     this.coinsList = this.coinsList.filter(c => !c.dead);
@@ -1761,7 +2139,7 @@ class Game {
     const gaps = this.obstacles.filter(o => o.type === 'gap');
     for (const o of gaps) o.draw(g, map, time);
     for (const o of this.obstacles) if (o.type !== 'gap') o.draw(g, map, time);
-    if (this.mode === 'level' && this.state !== 'menu') { this.drawPortal(g); if (this.useCp) this.drawFlags(g); }
+    if (this.mode === 'level' && this.state === 'playing' || this.state === 'cleared' || this.state === 'paused') if (this.mode === 'level') this.drawPortal(g);
     for (const c of this.coinsList) c.draw(g);
     for (const u of this.powerUps) u.draw(g);
     // the runner is clipped so that falling into a pit disappears behind its edges
@@ -1772,25 +2150,10 @@ class Game {
     if (this.active.magnet > 0 && !p.dead) { const R = Math.round((SETTINGS.powerUps.magnetRadius + 20 * (this.save.upgrades.magnet || 0)) / PX); g.fillStyle = SETTINGS.colors.magnet; g.globalAlpha = 0.5; for (let a = 0; a < 40; a++) { if ((a + Math.floor(this.runTime * 8)) % 4) continue; const an = a / 40 * Math.PI * 2; g.fillRect(px(p.x) + Math.round(Math.cos(an) * R), px(p.y - 28) + Math.round(Math.sin(an) * R), 1, 1); } g.globalAlpha = 1; }
     for (const q of this.particles) q.draw(g);
     if (night > 0) { g.fillStyle = `rgba(14,18,48,${night * 0.25})`; g.fillRect(-4, -4, BW + 8, BH + 8); }
-    if (this.mode === 'endless' && this.meters > 10) { // a quick fade where one map turns into the next
-      const M = SETTINGS.endlessMapMeters, r = this.meters % M, a = r < 8 ? (1 - r / 8) * 0.6 : r > M - 8 ? (r - (M - 8)) / 8 * 0.6 : 0;
-      if (a > 0) { g.fillStyle = `rgba(10,6,20,${a})`; g.fillRect(-4, -4, BW + 8, BH + 8); }
-    }
     g.restore();
-    if (this.state === 'menu') this.drawTitle(g); else this.drawHud(g);
+    if (this.state === 'menu') this.drawTitle(g); else if (this.state !== 'intro') this.drawHud(g);
     this.ctx.imageSmoothingEnabled = false;
     this.ctx.drawImage(this.buf, 0, 0, this.canvas.width, this.canvas.height); // scale the pixels up with hard edges
-  }
-  drawFlags(g) { // checkpoint flags: red until you pass them, then green
-    SETTINGS.checkpoints.forEach((fr, k) => {
-      const x = px(SETTINGS.playerX + this.levelLen() * fr - this.distance) + 6; if (x < -10 || x > BW + 10) return;
-      const passed = k <= this.cpIndex, wave = Math.floor(this.bg.time * 6) % 2;
-      g.fillStyle = SETTINGS.colors.outline; g.fillRect(x - 1, GYB - 31, 3, 31); g.fillRect(x - 3, GYB - 2, 7, 2);
-      g.fillStyle = '#d4d7e0'; g.fillRect(x, GYB - 30, 1, 30); g.fillStyle = '#ffd23f'; g.fillRect(x, GYB - 32, 1, 2);
-      g.fillStyle = SETTINGS.colors.outline; g.fillRect(x + 1, GYB - 30, 10, 7);
-      g.fillStyle = passed ? '#3fae5a' : '#e63946'; g.fillRect(x + 1, GYB - 29, 9, 5); if (wave) { g.fillRect(x + 10, GYB - 28, 1, 3); } else { g.fillStyle = SETTINGS.colors.outline; g.fillRect(x + 9, GYB - 29, 2, 1); }
-      g.fillStyle = '#ffffff'; g.fillRect(x + 3, GYB - 28, 1, 1);
-    });
   }
   drawPortal(g) { // the glowing gate at the end of a level
     const x = px(SETTINGS.playerX + this.levelLen() - this.distance) + 4, cy = GYB - 17;
@@ -1820,10 +2183,9 @@ class Game {
       drawText(g, `LV${this.level + 1} ${MAPS[this.level].name}`, 6, y, C.text, 1); y += 8;
       g.fillStyle = C.outline; g.fillRect(5, y - 1, 64, 5); g.fillStyle = '#3a2f58'; g.fillRect(6, y, 62, 3);
       g.fillStyle = '#b388ff'; g.fillRect(6, y, Math.round(62 * this.progress()), 3);
-      if (this.useCp) SETTINGS.checkpoints.forEach((fr, k) => { g.fillStyle = k <= this.cpIndex ? '#3fae5a' : '#e63946'; g.fillRect(6 + Math.round(61 * fr), y - 2, 2, 7); });
       g.fillStyle = '#ffffff'; g.fillRect(6 + Math.round(61 * this.progress()), y - 1, 1, 5);
       y += 7;
-    } else { drawText(g, `${Math.floor(this.meters)} M`, 6, y, C.text, 1); y += 8; }
+    } else { drawText(g, `${Math.floor(this.meters)} M  ${this.map.name}`, 6, y, C.text, 1); y += 8; }
     g.drawImage(SPR.coin, 6, y); drawText(g, this.coins, 17, y + 1, C.coin, 1);
     if (this.active.multiplier > 0) drawText(g, 'X2', 10 + textWidth(Math.floor(this.score), 2), 5, C.multiplier, 2);
     let by = 5; const x = Math.round(BW / 2 - 24);   // power-up timer bars
@@ -1853,6 +2215,9 @@ class Game {
       for (let i = 0; i < steps && this.state === 'playing'; i++) this.update(dt / steps);
     } else if (this.state === 'menu') {
       this.bg.update(dt, 160); this.player.update(dt, 160); this.distance += 160 * dt; this.updatePet(dt);
+    } else if (this.state === 'intro') { // the rank card counts down, then the level starts
+      this.bg.update(dt, 140); this.player.update(dt, 140); this.updatePet(dt); this.distance += 140 * dt;
+      this.introT -= dt; this.ui.goBtn.textContent = `Go! (${Math.max(1, Math.ceil(this.introT))})`; if (this.introT <= 0) this.beginIntroLevel();
     } else if (this.state === 'cleared') {
       this.bg.update(dt, 120); this.player.update(dt, 120); this.updatePet(dt); for (const q of this.particles) q.update(dt, 0); this.particles = this.particles.filter(q => !q.dead);
     } else if (this.state === 'over' || this.state === 'revive') {

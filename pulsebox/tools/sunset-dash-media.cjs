@@ -7,7 +7,7 @@ const out = path.resolve(__dirname, '../public/media');
 async function scene(p, { level, meters, score, coins, power, jump }) {
   await p.goto(page); await p.waitForTimeout(300);
   // play a level with an invincible runner that bounces out of pits, so the picture shows a run in progress
-  await p.evaluate(([level, meters, score, coins, power]) => { game.save.levels = [3, 3, 3, 3, 3, 3, 3]; game.start('level', level); game.player.invuln = 1e9; game.fall = function () { const pl = this.player; pl.y = GY; pl.vy = -700; pl.onGround = false; }; game.score = score; game.coins = coins; game.distance = meters * 40; if (power) game.active[power] = 5; }, [level, meters, score, coins, power]);
+  await p.evaluate(([level, meters, score, coins, power]) => { game.save.levels = Array(17).fill(3); game.save.seen = Array(18).fill(true); game.start('level', level); game.player.invuln = 1e9; game.fall = function () { const pl = this.player; pl.y = GY; pl.vy = -700; pl.onGround = false; }; game.score = score; game.coins = coins; game.distance = meters * 40; if (power) game.active[power] = 5; }, [level, meters, score, coins, power]);
   await p.waitForTimeout(2400);
   if (jump) { await p.keyboard.down('Space'); await p.waitForTimeout(180); await p.keyboard.up('Space'); await p.waitForTimeout(160); await p.keyboard.press('Space'); await p.waitForTimeout(140); }
   await p.evaluate(() => { game.player.invuln = 0.0001; game.toasts = []; game.draw(); }); // no blinking or messages in the picture
@@ -15,9 +15,9 @@ async function scene(p, { level, meters, score, coins, power, jump }) {
 (async () => {
   const b = await chromium.launch();
   let p = await b.newPage({ viewport: { width: 1280, height: 720 } });
-  await scene(p, { level: 3, meters: 300, score: 1640, coins: 31, power: 'magnet', jump: true });
+  await scene(p, { level: 9, meters: 2100, score: 2380, coins: 44, power: 'magnet', jump: true });
   await p.screenshot({ path: path.join(out, 'sunset-dash-shot1.jpg'), type: 'jpeg', quality: 84 });
-  await scene(p, { level: 5, meters: 420, score: 3120, coins: 64, power: 'shield', jump: false });
+  await scene(p, { level: 14, meters: 2600, score: 4120, coins: 71, power: 'shield', jump: false });
   await p.screenshot({ path: path.join(out, 'sunset-dash-shot2.jpg'), type: 'jpeg', quality: 84 });
   await p.close();
   // cover: the title screen at sunset, square
