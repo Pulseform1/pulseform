@@ -77,6 +77,8 @@
   // the player's own vehicle, made fresh (at the start and after each time they go down)
   function aiGiveMe() {
     const A = G.ai, k = AIK[A.k], vt = A.vt || k.me, b = VEH[vt].b;
+    // a clean start: no crash or wreck sequence left over from the last life
+    ME.dead = 0; ME.wr = null; ME.crash = null; ME.hp = 100; ME.vx = ME.vy = ME.vz = 0; if (ME.veh && ME.veh.dead) ME.veh = null;
     if (b === 'jet' || b === 'heli') {
       const x = LM.spawn[0], z = LM.spawn[2], y = Math.max(topAt(x, z, 120) + 70, 80);
       addSpawned({ k: b, vt, x, y, z, yaw: 0, air: 1, by: myId, enter: 1, id: G.vehs.length + 1 }, false);
@@ -137,10 +139,12 @@
     const dead = !A.pick && A.myV ? (!!ME.dead || !ME.veh || !!ME.veh.dead) : A.wasDead;
     if (dead && !A.wasDead) { A.deaths++; if (A.fmt === 'endless') A.lives--; }
     A.wasDead = dead;
-    if (A.pick) return;
-    if (!ME.dead && !ME.veh) {
+    // the picker needs a free mouse: let go of it if anything locked it again
+    if (A.pick) { if (locked) { try { document.exitPointerLock(); } catch (e) {} } return; }
+    // down in any way (dead, riding a burning wreck, thrown out, or the vehicle gone): watch the crash a moment, then pick
+    if (ME.dead || ME.wr || !ME.veh || ME.veh.dead) {
       if (A.fmt === 'endless' && A.lives <= 0) { aiFinish(false); return; }
-      A.rsT += dt; if (A.rsT > .6) { A.rsT = 0; A.pick = 1; try { document.exitPointerLock(); } catch (e) {} }
+      A.rsT += dt; if (A.rsT > (ME.dead || ME.wr ? 1.6 : .6)) { A.rsT = 0; A.pick = 1; try { document.exitPointerLock(); } catch (e) {} }
     } else A.rsT = 0;
     // between waves (or steps): a short breather, and a patch-up for the player's vehicle
     const left = aiAlive().length;
