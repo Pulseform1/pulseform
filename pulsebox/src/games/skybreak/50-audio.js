@@ -4,11 +4,13 @@
    A 25 ms ticker schedules music, alarms and ambience details ahead on the AudioContext clock (lookahead scheduler).
    Everything is a no-op until auInit() has run on a user gesture; music/ambience/engine requests made before that
    are remembered and start as soon as the context exists. Test hook: window.SB_AU.
-   Realism pass: cannon-like gun bursts, rocket whoosh for darts, explosions with a sub-bass boom, a crack and a debris
-   tail that arrive late with distance (speed of sound), WWII flak 'crumps', a layered turbine (compressor whine, hum, roar,
-   afterburner rumble with crackle), wind that rises with speed and whistles near the sound barrier, G-strain breathing,
-   other jets heard with distance, panning and Doppler (a pool of 3 voices + flyby whooshes), cockpit-style warning tones
-   (RWR lock, missile launch, pull-up whoop, stall horn, master caution) and orchestral, military-cinematic music. */
+   Modern-day aviation: an engine voice per engine kind (afterburning jet, plain jet, airliner turbofans, piston propeller,
+   turboprop, rocket) with spool lag, hover downwash and a sonic boom; rotary-cannon rattle, missile launch (rail clunk +
+   motor), explosions with a sub-bass boom and a crack that arrive late with distance (speed of sound), landing gear,
+   flaps, tyre chirp and brakes, wind that rises with speed and whistles near the sound barrier, G-strain breathing, other
+   aircraft heard with distance, panning and Doppler (a pool of 3 voices + flyby whooshes), cockpit warning tones (RWR lock,
+   missile launch, pull-up whoop, stall horn, master caution), a fictional cockpit / ground-proximity voice (callout,
+   callAlt radio-altitude callouts), tower-style radio chatter and a modern procedural score. No energy weapons, no shields. */
 const AU = { ctx: null, ready: false, n: 0, shots: 0, drops: 0, off: false, b: {} };
 const AU_DEF = { vol: .8, sfx: 1, music: .55, voice: .9, radio: true };
 const auSet = () => (typeof S !== 'undefined' && S && S.set) ? S.set : AU_DEF;
@@ -123,31 +125,37 @@ const AU_FXM = {
   crumble: [3, .2, 1], boost: [1, .2, 0], boostEnd: [1, .2, 0], ring: [2, .08, 1], gate: [2, .08, 1], capture: [1, .5, 1], countdown: [1, .2, 1], go: [1, .3, 1],
   win: [1, 1, 1], lose: [1, 1, 1], ui: [3, .03, 0], uiBack: [2, .04, 0], select: [3, .04, 0], buy: [2, .1, 1], level: [1, .4, 1], splash: [3, .1, 1],
   thunder: [2, .3, 0], crash: [2, .2, 1], whoosh: [3, .12, 0], overheat: [1, .4, 0], respawn: [1, .5, 1], wave: [1, .5, 1], flak: [4, .07, 1],
+  gearUp: [1, .4, 0], gearDown: [1, .4, 0], touchdown: [2, .15, 0], flaps: [1, .3, 0], brake: [1, .3, 0], stunt: [3, .08, 1], pickup: [1, .5, 1], sonicBoom: [1, 1, 1],
 };
 // sounds that travel: they arrive later with distance (speed of sound, capped so the game stays readable)
 const AU_DLY = { explode: 1, bigExplode: 1, crash: 1, crumble: 1, flak: 1 };
 const AU_FX = {
   gun(o, t, r) {
-    /* a cannon round: a hard low thump, a sharp crack, a short barrel bark and a mechanical tick */
-    const k = r * auRr(.94, 1.06);
-    auT(o, t, { f: 170 * k, f2: 48, gl: .06, a: .001, d: .1, v: .75 });
-    auN(o, t, { ft: 'highpass', f: 2600, a: .0008, d: .028, v: .5 });
-    auN(o, t, { ft: 'bandpass', f: 900 * k, f2: 380, q: .9, a: .001, d: .07, v: .55 });
-    auN(o, t, { b: AU.bn, ft: 'lowpass', f: 420, a: .002, d: .12, v: .45 });
-    auT(o, t, { w: 'square', f: 2300 * k, d: .012, v: .03, lp: 5000 });
-    return .13;
+    /* a burst from a rotary cannon: a fast rattle of rounds (each a hard thump, a sharp crack and a short bark) over a buzzing motor */
+    const k = r * auRr(.95, 1.05), n = 5, gap = .0145;
+    for (let i = 0; i < n; i++) {
+      const tt = t + i * gap + auRr(0, .002), v = 1 - i * .06;
+      auT(o, tt, { f: 150 * k, f2: 52, gl: .04, a: .0008, d: .055, v: .4 * v });
+      auN(o, tt, { ft: 'highpass', f: 2800, a: .0006, d: .016, v: .36 * v });
+      auN(o, tt, { ft: 'bandpass', f: 1100 * k, f2: 500, q: 1, a: .0008, d: .04, v: .32 * v });
+    }
+    auN(o, t, { b: AU.bn, ft: 'lowpass', f: 380, a: .003, h: n * gap, d: n * gap + .1, v: .4 });
+    auT(o, t, { w: 'sawtooth', f: 68 * k, a: .004, h: n * gap, d: n * gap + .03, v: .05, lp: 600 });
+    return n * gap + .12;
   },
   gunEnemy(o, t, r) {
-    /* someone else's cannon: duller and drier */
-    const k = r * auRr(.9, 1.1);
-    auT(o, t, { f: 130 * k, f2: 50, gl: .05, a: .001, d: .08, v: .3 });
-    auN(o, t, { ft: 'bandpass', f: 1300 * k, q: 1.1, a: .001, d: .045, v: .2 });
-    auN(o, t, { b: AU.bn, ft: 'lowpass', f: 300, d: .09, v: .2 });
-    return .11;
+    /* someone else's cannon, further away: a duller, drier rattle */
+    const k = r * auRr(.9, 1.1), n = 4, gap = .016;
+    for (let i = 0; i < n; i++) { const tt = t + i * gap; auT(o, tt, { f: 120 * k, f2: 50, gl: .04, a: .001, d: .05, v: .22 }); auN(o, tt, { ft: 'bandpass', f: 1200 * k, q: 1.1, a: .001, d: .03, v: .14 }); }
+    auN(o, t, { b: AU.bn, ft: 'lowpass', f: 280, h: n * gap, d: n * gap + .08, v: .16 });
+    return n * gap + .1;
   },
   dart(o, t, r, p, lo) {
     /* a guided rocket leaving the rail: ignition pop, a tearing rocket roar that falls away and a rushing whoosh */
     const k = lo ? .75 : 1;
+    /* rail release clunk, then the motor lights */
+    auT(o, t, { w: 'triangle', f: 210, f2: 120, d: .07, v: .22 * k }); auN(o, t, { ft: 'bandpass', f: 1600, q: 3, d: .03, v: .18 * k });
+    t += .05;
     auT(o, t, { f: 110 * k, f2: 38, gl: .2, a: .002, d: .3, v: .55 });
     auN(o, t, { ft: 'highpass', f: 1800, a: .001, d: .05, v: .35 * k });
     auN(o, t, { b: AU.bn, ft: 'lowpass', f: 900, f2: 200, gl: 1, a: .01, d: 1.3, v: .55 * k });
@@ -172,18 +180,11 @@ const AU_FX = {
   warnMissile(o, t, r) { for (let i = 0; i < 4; i++) auT(o, t + i * .075, { w: 'square', f: (i % 2 ? 1700 : 1450) * r, a: .003, h: .03, d: .055, v: .08, lp: 5000 }); return .32; },
   hit(o, t, r) { auT(o, t, { w: 'triangle', f: 2400 * r, f2: 1500, d: .05, v: .14 }); auN(o, t, { ft: 'bandpass', f: 4500, q: 2, d: .04, v: .15 }); return .06; },
   hitShield(o, t, r) {
-    auN(o, t, { ft: 'bandpass', f: 6000, f2: 1500, q: 3, d: .35, v: .2 });
-    for (let i = 0; i < 4; i++) auT(o, t + i * .012, { f: auRr(1800, 4200) * r, d: auRr(.2, .45), v: .05, det: auRr(-30, 30) });
-    auT(o, t, { w: 'sawtooth', f: 700 * r, f2: 1400, d: .12, v: .03, lp: 3000 });
-    return .45;
+    /* (no shields any more) a light metallic tick on the airframe */
+    auT(o, t, { w: 'triangle', f: 1900 * r, f2: 1500, d: .09, v: .05 }); auN(o, t, { ft: 'bandpass', f: 3600, q: 4, d: .04, v: .08 });
+    return .12;
   },
-  shieldBreak(o, t, r) {
-    auN(o, t, { ft: 'highpass', f: 2500, d: .6, v: .35 });
-    auT(o, t, { w: 'sawtooth', f: 1600 * r, f2: 120, gl: .5, d: .6, v: .09, lp: 3000 });
-    for (let i = 0; i < 10; i++) auT(o, t + auRr(0, .35), { f: auRr(2500, 6500), d: auRr(.1, .3), v: .05 });
-    auT(o, t, { f: 110, f2: 50, d: .4, v: .3 });
-    return .8;
-  },
+  shieldBreak() { return .05; },
   hullHit(o, t, r) {
     auT(o, t, { f: 95 * r, f2: 55, d: .22, v: .45 });
     for (const m of [3.6, 5.45, 9.2, 13.6]) auT(o, t, { w: 'triangle', f: 95 * m * r * auRr(.97, 1.03), d: auRr(.12, .35), v: .05 });
@@ -264,9 +265,63 @@ const AU_FX = {
     for (let i = 0; i < 4 * near; i++) auN(o, t + auRr(.05, .35), { ft: 'bandpass', f: auRr(1500, 4500), q: 4, d: .04, v: .08 });
     return 1;
   },
-  overheat(o, t, r) { auN(o, t, { ft: 'highpass', f: 3000, f2: 6000, a: .02, d: .9, v: .25 }); auT(o, t, { w: 'sawtooth', f: 900 * r, f2: 200, d: .5, v: .05, lp: 2000 }); auT(o, t, { w: 'square', f: 300, d: .12, v: .05, lp: 1200 }); return 1; },
-  respawn(o, t, r) { [587, 880, 1175, 1760, 2349].forEach((f, i) => auT(o, t + i * .06, { f: f * r, a: .02, d: .8, v: .06 })); auN(o, t, { ft: 'bandpass', f: 800, f2: 7000, q: 2, a: .3, d: .8, v: .12 }); return 1.1; },
+  overheat(o, t, r) {
+    /* cannon too hot: the motor spins down with a mechanical clack and a short hiss of cooling air */
+    auT(o, t, { w: 'sawtooth', f: 70 * r, f2: 22, gl: .5, a: .005, d: .55, v: .06, lp: 500 }); auN(o, t, { ft: 'bandpass', f: 1400, q: 5, d: .03, v: .2 }); auN(o, t + .05, { ft: 'highpass', f: 2500, a: .05, d: .7, v: .12 });
+    return .8;
+  },
+  respawn(o, t, r) { auBell(o, t, 784 * r, .08, .7); auBell(o, t + .12, 1175 * r, .08, 1); auN(o, t, { b: AU.bn, ft: 'lowpass', f: 200, f2: 900, gl: .8, a: .3, d: .9, v: .2 }); return 1.1; },
   wave(o, t, r) { auT(o, t, { w: 'sawtooth', f: 294 * r, a: .04, h: .25, d: .5, v: .08, lp: 1500 }); auT(o, t + .32, { w: 'sawtooth', f: 440 * r, a: .04, h: .4, d: .8, v: .08, lp: 1800 }); auT(o, t, { f: 73, f2: 40, d: .6, v: .4 }); return 1.2; },
+  gearUp(o, t, r) {
+    /* hydraulic pump whine, the doors and a solid clunk as the gear locks up */
+    auT(o, t, { w: 'sawtooth', f: 340 * r, f2: 420, gl: 1.6, a: .15, h: 1.3, d: 1.9, v: .025, lp: 1400 });
+    auN(o, t, { ft: 'bandpass', f: 700, q: 2, a: .2, h: 1.2, d: 1.8, v: .05 });
+    auT(o, t + 1.75, { f: 95, f2: 55, d: .25, v: .4 }); auN(o, t + 1.75, { ft: 'bandpass', f: 900, q: 1.2, d: .07, v: .3 }); auN(o, t + 1.75, { b: AU.bn, ft: 'lowpass', f: 300, d: .3, v: .3 });
+    return 2.2;
+  },
+  gearDown(o, t, r) {
+    /* doors open, the gear drops into the airflow (rumble) and thumps into its down-locks */
+    auT(o, t, { w: 'sawtooth', f: 380 * r, f2: 330, gl: 1.4, a: .12, h: 1.1, d: 1.6, v: .022, lp: 1300 });
+    auN(o, t + .3, { b: AU.bn, ft: 'lowpass', f: 260, a: .6, h: 1.4, d: 2.4, v: .32 });
+    auN(o, t + .3, { ft: 'bandpass', f: 520, q: .8, a: .5, h: 1, d: 1.9, v: .06 });
+    auT(o, t + 1.45, { f: 85, f2: 50, d: .25, v: .45 }); auN(o, t + 1.45, { ft: 'bandpass', f: 800, q: 1.3, d: .08, v: .3 });
+    return 2.5;
+  },
+  touchdown(o, t, r) {
+    /* tyres spinning up: a short squeal for each wheel, a thump through the airframe */
+    const v = r;
+    auT(o, t, { f: 70, f2: 45, d: .25, v: .5 * v }); auN(o, t, { b: AU.bn, ft: 'lowpass', f: 400, d: .25, v: .45 * v });
+    for (let i = 0; i < 2; i++) { const tt = t + i * auRr(.03, .09); auN(o, tt, { ft: 'bandpass', f: auRr(1700, 2400), f2: 1300, q: 6, a: .005, d: .22, v: .2 * v }); auT(o, tt, { w: 'triangle', f: auRr(1800, 2300), f2: 1500, a: .004, d: .16, v: .04 * v }); }
+    return .45;
+  },
+  flaps(o, t, r) {
+    /* the flap motor running for a moment, then a soft stop */
+    auT(o, t, { w: 'sawtooth', f: 180 * r, f2: 205, gl: .9, a: .08, h: .8, d: 1.1, v: .03, lp: 900 }); auN(o, t, { ft: 'bandpass', f: 1500, q: 3, a: .1, h: .7, d: 1, v: .03 });
+    auT(o, t + 1, { f: 140, f2: 90, d: .1, v: .15 });
+    return 1.2;
+  },
+  brake(o, t, r) {
+    /* wheel brakes: a hydraulic hiss and a low tyre scrub */
+    auN(o, t, { ft: 'highpass', f: 3000, a: .01, d: .35, v: .1 }); auN(o, t, { b: AU.bn, ft: 'lowpass', f: 300, a: .05, h: .3, d: .7, v: .2 * r });
+    return .75;
+  },
+  stunt(o, t, r) {
+    /* a stunt scored: a bright, friendly two-note ding (rate raises the pitch for combos) */
+    auBell(o, t, 1319 * r, .12, .6); auBell(o, t + .085, 1976 * r, .11, .9);
+    return 1;
+  },
+  pickup(o, t, r) {
+    /* rescue pick-up: door clunk and a warm rising chime */
+    auT(o, t, { f: 120, f2: 70, d: .15, v: .25 }); auN(o, t, { ft: 'bandpass', f: 900, q: 1.5, d: .05, v: .15 });
+    [659, 880, 1109, 1319].forEach((f, i) => auBell(o, t + .15 + i * .1, f * r, .09, 1.1));
+    return 1.6;
+  },
+  sonicBoom(o, t, r) {
+    /* the N-wave: two sharp thumps a tenth of a second apart with a rolling tail */
+    for (const d of [0, .11]) { auT(o, t + d, { f: 55 * r, f2: 28, gl: .25, a: .002, d: .5, v: .7 }); auN(o, t + d, { b: AU.bn, ft: 'lowpass', f: 900, f2: 120, gl: .3, a: .001, d: .45, v: .6 }); auN(o, t + d, { ft: 'highpass', f: 1500, a: .0008, d: .03, v: .25 }); }
+    auN(o, t + .15, { b: AU.bn, ft: 'lowpass', f: 220, a: .1, d: 1.8, v: .3 });
+    return 2.1;
+  },
 };
 const auLast = {}, auVoc = {};
 // SFX(name, { vol, pos, rate, pan, dist (thunder), at (delay s) })
@@ -308,33 +363,70 @@ function SFX(name, o) {
 }
 
 // ---------- engine ----------
-// layers: compressor whine (two high sines, blade-pass), turbine hum, roar (brown + tearing band of white), afterburner
-// (sub rumble with a fast random flutter + crackle), wind rush and a supersonic whistle, plus G-strain breathing
-let auE = null, auEt = 0;
-function auEngBuild() {
-  const c = AU.ctx, t = auNow(), E = {}, g = (p, v) => { const x = c.createGain(); x.gain.value = v || 0; if (p) x.connect(p); return x; };
+// One voice for the player's aircraft, rebuilt when the engine kind changes. Kinds (= the aircraft's `eng`):
+//   'ab'  afterburning jet: compressor whine, turbine hum, tearing roar, afterburner rumble with flutter and crackle
+//   'jet' jet without afterburner: a howlier whine and roar, no burner
+//   'fan' high-bypass turbofans (airliners, freighters): buzz-saw fan drone with twin-engine beating, soft whine, smooth rumble
+//   'prop' piston engine + propeller: firing pulses with exhaust bark, putter at idle, blade-pass buzz rising with RPM
+//   'turboprop': constant-speed propeller drone (beating twins), gearbox tone and a turbine whine
+//   'rocket': broadband hiss, deep roar and crackle
+// Shared layers: wind rush rising with speed (whistle near the sound barrier), hover thrust (downwash roar, rotor slap for
+// propeller kinds), G-strain breathing, and a sonic boom thump when the aircraft goes through the barrier.
+let auE = null;
+const AU_EKINDS = { ab: 1, jet: 1, fan: 1, prop: 1, turboprop: 1, rocket: 1 };
+function auEngBuild(kind) {
+  const c = AU.ctx, t = auNow(), E = { kind, src: [] }, g = (p, v) => { const x = c.createGain(); x.gain.value = v || 0; if (p) x.connect(p); return x; };
   const flt = (type, f, q, p) => { const x = c.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = q; if (p) x.connect(p); return x; };
-  const osc = (type, p) => { const o = c.createOscillator(); o.type = type; if (p) o.connect(p); return o; };
+  const osc = (type, p, f) => { const o = c.createOscillator(); o.type = type; if (f) o.frequency.value = f; if (p) o.connect(p); E.src.push(o); return o; };
+  const buf = (b) => { const s = c.createBufferSource(); s.buffer = b; s.loop = true; E.src.push(s); return s; };
   E.out = g(AU.b.eng, 0); E.lp = flt('lowpass', 18000, .5, E.out);
-  E.wGain = g(E.lp); E.wF = flt('bandpass', 3000, 3, E.wGain);
-  E.o1 = osc('sine', E.wF); E.o1b = osc('sine', E.wF); E.o1b.detune.value = 14;
-  E.hGain = g(E.lp); E.hF = flt('lowpass', 700, .7, E.hGain); E.o2 = osc('triangle', E.hF);
-  E.lfo = osc('sine'); E.lfo.frequency.value = .37; const lg = g(null, 9); E.lfo.connect(lg); lg.connect(E.o1.frequency); lg.connect(E.o1b.frequency); lg.connect(E.o2.frequency);
-  E.brown = c.createBufferSource(); E.brown.buffer = AU.bn; E.brown.loop = true;
-  E.rGain = g(E.lp); E.rF = flt('lowpass', 500, .6, E.rGain); E.brown.connect(E.rF);
-  E.bGain = g(E.lp); E.bF = flt('lowpass', 120, .9, E.bGain); E.brown.connect(E.bF);
-  E.flut = osc('sawtooth'); E.flut.frequency.value = 13; E.flutG = g(null, 0); E.flut.connect(E.flutG); E.flutG.connect(E.bGain.gain);
-  E.white = c.createBufferSource(); E.white.buffer = AU.wn; E.white.loop = true;
-  E.tGain = g(E.lp); E.tF = flt('bandpass', 900, .7, E.tGain); E.white.connect(E.tF);
+  E.white = buf(AU.wn); E.brown = buf(AU.bn);
+  // wind and the transonic whistle (not muffled by the engine low-pass: they have their own)
   E.windG = g(AU.b.eng); E.windLp = flt('lowpass', 9000, .5, E.windG); E.windF = flt('bandpass', 600, .5, E.windLp); E.white.connect(E.windF);
   E.whG = g(E.windLp); E.whF = flt('bandpass', 2600, 7, E.whG); E.white.connect(E.whF);
-  E.crk = c.createBufferSource(); E.crk.buffer = AU.cr; E.crk.loop = true; E.cGain = g(E.lp); E.cF = flt('highpass', 1300, .7, E.cGain); E.crk.connect(E.cF);
-  E.src = [E.o1, E.o1b, E.o2, E.lfo, E.flut, E.brown, E.white, E.crk];
+  // hover thrust: low downwash roar, amplitude-modulated into a rotor 'wop' for propeller kinds
+  E.hvG = g(E.lp); E.hvAm = g(E.hvG, 1); E.hvF = flt('lowpass', 480, .8, E.hvAm); E.brown.connect(E.hvF); E.hvB = flt('bandpass', 1100, .7, E.hvAm); E.white.connect(E.hvB);
+  E.hvLfo = osc('sine', null, 16); E.hvD = g(E.hvAm.gain, 0); E.hvLfo.connect(E.hvD);
+  if (kind === 'prop') {
+    // firing pulses (sawtooth, low-passed) + an exhaust noise band gated at the firing rate + the propeller buzz
+    E.fG = g(E.lp); E.fF = flt('lowpass', 700, .9, E.fG); E.fo = osc('sawtooth', E.fF, 60);
+    E.exG = g(E.lp); E.exAm = g(E.exG, .5); E.exF = flt('bandpass', 420, .9, E.exAm); E.white.connect(E.exF); E.exSq = osc('square', null, 60); E.exD = g(E.exAm.gain, .5); E.exSq.connect(E.exD);
+    E.pbG = g(E.lp); E.pbF = flt('lowpass', 900, .7, E.pbG); E.pb = osc('sawtooth', E.pbF, 90);
+    E.put = osc('sine', null, 6); E.putD = g(E.fG.gain, 0); E.put.connect(E.putD);
+    E.rG = g(E.lp); E.rF = flt('lowpass', 260, .7, E.rG); E.brown.connect(E.rF);
+  } else if (kind === 'turboprop') {
+    E.pbG = g(E.lp); E.pbF = flt('lowpass', 800, .8, E.pbG); E.pb = osc('sawtooth', E.pbF, 100); E.pb2 = osc('sawtooth', E.pbF, 101.4);
+    E.gbG = g(E.lp); E.gb = osc('sine', E.gbG, 800);
+    E.wG = g(E.lp); E.wF = flt('bandpass', 3500, 4, E.wG); E.o1 = osc('sine', E.wF, 3500);
+    E.rG = g(E.lp); E.rF = flt('lowpass', 350, .7, E.rG); E.brown.connect(E.rF);
+    E.tG = g(E.lp); E.tF = flt('bandpass', 900, .7, E.tG); E.white.connect(E.tF);
+  } else if (kind === 'fan') {
+    // two engines' fan shafts, slightly apart so they beat; a soft whine; smooth low roar
+    E.fzG = g(E.lp); E.fzF = flt('bandpass', 700, 1.1, E.fzG); E.fz = osc('sawtooth', E.fzF, 80); E.fz2 = osc('sawtooth', E.fzF, 80.7);
+    E.wG = g(E.lp); E.wF = flt('bandpass', 2600, 5, E.wG); E.o1 = osc('sine', E.wF, 2600); E.o1b = osc('sine', E.wF, 2610);
+    E.rG = g(E.lp); E.rF = flt('lowpass', 420, .6, E.rG); E.brown.connect(E.rF);
+    E.tG = g(E.lp); E.tF = flt('bandpass', 1200, .6, E.tG); E.white.connect(E.tF);
+  } else if (kind === 'rocket') {
+    E.tG = g(E.lp); E.tF = flt('bandpass', 2600, .45, E.tG); E.white.connect(E.tF);
+    E.rG = g(E.lp); E.rF = flt('lowpass', 520, .6, E.rG); E.brown.connect(E.rF);
+    E.bG = g(E.lp); E.bF = flt('lowpass', 110, .9, E.bG); E.brown.connect(E.bF);
+    E.crk = buf(AU.cr); E.cG = g(E.lp); E.cF = flt('highpass', 1400, .7, E.cG); E.crk.connect(E.cF);
+  } else {
+    // turbine jets ('ab' and 'jet'): compressor whine (blade-pass), turbine hum, roar, afterburner rumble + crackle
+    E.wG = g(E.lp); E.wF = flt('bandpass', 3000, 3, E.wG); E.o1 = osc('sine', E.wF); E.o1b = osc('sine', E.wF); E.o1b.detune.value = 14;
+    E.hG = g(E.lp); E.hF = flt('lowpass', 700, .7, E.hG); E.o2 = osc('triangle', E.hF);
+    E.lfo = osc('sine', null, .37); const lg = g(null, 9); E.lfo.connect(lg); lg.connect(E.o1.frequency); lg.connect(E.o1b.frequency); lg.connect(E.o2.frequency);
+    E.rG = g(E.lp); E.rF = flt('lowpass', 500, .6, E.rG); E.brown.connect(E.rF);
+    E.bG = g(E.lp); E.bF = flt('lowpass', 120, .9, E.bG); E.brown.connect(E.bF);
+    E.flut = osc('sawtooth', null, 13); E.flutG = g(null, 0); E.flut.connect(E.flutG); E.flutG.connect(E.bG.gain);
+    E.tG = g(E.lp); E.tF = flt('bandpass', 900, .7, E.tG); E.white.connect(E.tF);
+    E.crk = buf(AU.cr); E.cG = g(E.lp); E.cF = flt('highpass', 1300, .7, E.cG); E.crk.connect(E.cF);
+  }
   E.src.forEach(s => { s.start(t, s.buffer ? auR() * 1.8 : 0); AU.n++; });
-  E.offT = 0; E.lastUp = -1; E.brNext = 0; E.gs = 0;
+  E.offT = 0; E.lastUp = -1; E.brNext = 0; E.gs = 0; E.n1 = .3; E.rpm = 0; E.prevSpd = 0; E.boomT = -99;
   return E;
 }
-function auEngKill() { if (!auE) return; const E = auE; auE = null; E.src.forEach(s => { try { s.stop(); s.disconnect(); } catch (e) { /* gone */ } AU.n--; }); try { E.out.disconnect(); E.windG.disconnect(); } catch (e) { /* gone */ } }
+function auEngKill(E0) { const E = E0 || auE; if (!E) return; if (E === auE) auE = null; E.src.forEach(s => { try { s.stop(); s.disconnect(); } catch (e) { /* gone */ } AU.n--; }); try { E.out.disconnect(); E.windG.disconnect(); } catch (e) { /* gone */ } }
 // G-strain: the anti-G 'hook' breath, a strained grunt held against the load and a quick sharp inhale
 function auBreath(t, k, ck) {
   const o = AU.b.sfx, v = (ck ? .16 : .06) * k;
@@ -343,7 +435,7 @@ function auBreath(t, k, ck) {
   auT(o, t, { w: 'sawtooth', f: auRr(95, 115), f2: 125, a: .05, h: .25, d: .45, v: v * .18, lp: 700 });
   auN(o, t + .62, { ft: 'highpass', f: 1900, f2: 2600, a: .02, h: .06, d: .2, v: v * .7 });
 }
-// engineSet({ thr, boost, spd, cockpit, alt, g, on }) — every frame
+// engineSet({ thr, boost, spd, cockpit, alt, g, on, kind, hover }) — every frame
 function engineSet(o) {
   if (!o) return;
   if (!auLive()) { auWant.eng = Object.assign({}, o); return; }
@@ -351,27 +443,71 @@ function engineSet(o) {
   auJetsStep(o, t);
   if (!on) { if (auE && !auE.offT) { auE.offT = t; auE.out.gain.setTargetAtTime(0, t, .25); auE.windG.gain.setTargetAtTime(0, t, .25); } auWant.eng = null; return; }
   auWant.eng = null;
-  if (!auE) auE = auEngBuild();
+  const me = typeof PLAY !== 'undefined' && PLAY && PLAY.me, mk = me && me.jet && me.jet.eng, kind = AU_EKINDS[o.kind] ? o.kind : AU_EKINDS[mk] ? mk : 'ab';
+  if (auE && auE.kind !== kind) { const old = auE; old.out.gain.setTargetAtTime(0, t, .08); old.windG.gain.setTargetAtTime(0, t, .08); auE = null; setTimeout(() => auEngKill(old), 600); }
+  if (!auE) auE = auEngBuild(kind);
   const E = auE, wasOff = E.offT; E.offT = 0;
   if (!wasOff && t - E.lastUp < .03) return;
   const dt = Math.min(.2, t - (E.lastUp < 0 ? t : E.lastUp)); E.lastUp = t;
-  const thr = auCl(+o.thr || 0, 0, 1), bst = o.boost ? (o.boost === true ? 1 : auCl(+o.boost, 0, 1)) : 0, spd = Math.max(0, +o.spd || 0), ck = !!o.cockpit, gl = auCl(Math.abs(+o.g || 0), 0, 1.5);
+  const thr = auCl(+o.thr || 0, 0, 1), bst = o.boost ? (o.boost === true ? 1 : auCl(+o.boost, 0, 1)) : 0, spd = Math.max(0, +o.spd || 0), ck = !!o.cockpit, gl = auCl(Math.abs(+o.g || 0), 0, 1.5), hv = auCl(+o.hover || 0, 0, 1);
   const tc = .08, set = (p, v, k) => p.setTargetAtTime(v, t, k || tc);
-  // spool: N1 follows the throttle with a little lag; the whine sits in the 2.5-5 kHz band
-  const n1 = .35 + thr * .55 + bst * .1;
-  set(E.o1.frequency, 2200 + n1 * 2900, .35); set(E.o1b.frequency, (2200 + n1 * 2900) * .5, .35); set(E.wF.frequency, 2600 + n1 * 2600, .35);
-  set(E.wGain.gain, (.016 + thr * .028) * (ck ? .7 : 1), .2);
-  set(E.o2.frequency, 70 + n1 * 160, .4); set(E.hGain.gain, (.05 + thr * .07) * (ck ? 1.2 : 1), .2);
-  set(E.rF.frequency, 300 + thr * 900 + bst * 600, .2); set(E.rGain.gain, (.22 + thr * .42 + gl * .08) * (ck ? .75 : 1), .2);
-  set(E.tF.frequency, 700 + thr * 900); set(E.tGain.gain, (.02 + thr * .05 + bst * .1) * (ck ? .5 : 1), .15);
-  // afterburner: a deep rumble with a ragged flutter and crackle
-  set(E.bGain.gain, bst * .62 + gl * .05, .12); set(E.flutG.gain, bst * .16, .12); set(E.flut.frequency, 9 + auR() * 7, .1);
-  set(E.cGain.gain, bst * (ck ? .1 : .26), .12);
+  // spool: N1 follows the throttle with a lag (big fans are slow, pistons quick)
+  const lag = kind === 'fan' ? .9 : kind === 'prop' ? 3.5 : kind === 'turboprop' ? 1.6 : 2.2;
+  E.n1 = lp(E.n1, .3 + thr * .62 + bst * .08, 1 - Math.exp(-dt * lag)); const n1 = E.n1;
+  if (kind === 'prop') {
+    // piston: RPM from the throttle (and the propeller windmilling with speed); 6 cylinders → 3 firings per revolution
+    const rpm = 650 + (n1 - .3) / .7 * 2100 + Math.min(250, spd * .8), ff = rpm / 60 * 3, bpf = rpm / 60 * 3;
+    set(E.fo.frequency, ff, .05); set(E.exSq.frequency, ff, .05); set(E.pb.frequency, bpf, .06);
+    set(E.fF.frequency, 380 + thr * 1100, .1); set(E.fG.gain, (.1 + thr * .16) * (ck ? 1.15 : 1), .1);
+    set(E.exF.frequency, 300 + thr * 700, .1); set(E.exG.gain, (.1 + thr * .22) * (ck ? .8 : 1), .1);
+    set(E.pbF.frequency, 500 + thr * 1400 + spd * 2, .1); set(E.pbG.gain, (.03 + thr * .07) * (ck ? .8 : 1.3), .1);
+    // the uneven putter of an idling piston engine fades as it revs up
+    set(E.put.frequency, 4 + auR() * 5, .2); set(E.putD.gain, (1 - thr) * .07, .2);
+    set(E.rG.gain, .12 + thr * .16, .2);
+    set(E.hvLfo.frequency, bpf * .25, .1); set(E.hvD.gain, hv * .7, .2);
+  } else if (kind === 'turboprop') {
+    // constant-speed propellers: the drone barely changes pitch, the blades bite harder with power
+    const pr = 1000 + thr * 250 + bst * 60, bpf = pr / 60 * 4;
+    set(E.pb.frequency, bpf, .5); set(E.pb2.frequency, bpf * 1.012, .5); set(E.pbF.frequency, 500 + thr * 1200, .2); set(E.pbG.gain, (.07 + thr * .16) * (ck ? 1.1 : 1), .2);
+    set(E.gb.frequency, bpf * 7.5, .5); set(E.gbG.gain, .006 + thr * .01, .3);
+    set(E.o1.frequency, 3400 + n1 * 2600, .6); set(E.wF.frequency, 3400 + n1 * 2600, .6); set(E.wG.gain, (.01 + n1 * .018) * (ck ? .6 : 1), .3);
+    set(E.rG.gain, .16 + thr * .26, .2); set(E.tF.frequency, 700 + thr * 700); set(E.tG.gain, .02 + thr * .05, .2);
+    set(E.hvLfo.frequency, bpf * .25, .2); set(E.hvD.gain, hv * .75, .2);
+  } else if (kind === 'fan') {
+    const sh = 38 + n1 * 70;
+    set(E.fz.frequency, sh, .4); set(E.fz2.frequency, sh * 1.009, .4); set(E.fzF.frequency, 260 + n1 * 900, .4); set(E.fzG.gain, (.03 + n1 * n1 * .09) * (ck ? 1.1 : 1), .3);
+    const wf = 1800 + n1 * 2400; set(E.o1.frequency, wf, .6); set(E.o1b.frequency, wf * 1.004, .6); set(E.wF.frequency, wf, .6); set(E.wG.gain, (.008 + n1 * .02) * (ck ? .45 : 1), .3);
+    set(E.rF.frequency, 260 + thr * 520, .3); set(E.rG.gain, (.14 + thr * .38) * (ck ? .9 : 1), .3);
+    set(E.tF.frequency, 900 + thr * 800); set(E.tG.gain, (.01 + thr * .04) * (ck ? .4 : 1), .3);
+    set(E.hvD.gain, 0);
+  } else if (kind === 'rocket') {
+    set(E.tF.frequency, 1800 + thr * 1800 + bst * 900, .1); set(E.tG.gain, (.06 + thr * .34 + bst * .16) * (ck ? .6 : 1), .08);
+    set(E.rF.frequency, 300 + thr * 700, .1); set(E.rG.gain, .14 + thr * .5 + bst * .2, .08);
+    set(E.bG.gain, thr * .35 + bst * .4, .08); set(E.cG.gain, (thr * .12 + bst * .22) * (ck ? .5 : 1), .08);
+    set(E.hvD.gain, 0);
+  } else {
+    // turbine jets: the whine sits in the 2.5-5 kHz band ('jet' howls lower and louder, no burner)
+    const nj = kind === 'jet', wf = nj ? 1500 + n1 * 2300 : 2200 + n1 * 2900;
+    set(E.o1.frequency, wf, .35); set(E.o1b.frequency, wf * .5, .35); set(E.wF.frequency, nj ? 1700 + n1 * 2000 : 2600 + n1 * 2600, .35);
+    set(E.wG.gain, (.016 + thr * (nj ? .045 : .028)) * (ck ? .7 : 1), .2);
+    set(E.o2.frequency, 70 + n1 * 160, .4); set(E.hG.gain, (.05 + thr * .07) * (ck ? 1.2 : 1), .2);
+    set(E.rF.frequency, 300 + thr * 900 + bst * 600, .2); set(E.rG.gain, (.22 + thr * .42 + gl * .08 + (nj ? bst * .2 : 0)) * (ck ? .75 : 1), .2);
+    set(E.tF.frequency, 700 + thr * 900); set(E.tG.gain, (.02 + thr * .05 + bst * (nj ? .05 : .1)) * (ck ? .5 : 1), .15);
+    const ab = nj ? 0 : bst;
+    set(E.bG.gain, ab * .62 + gl * .05, .12); set(E.flutG.gain, ab * .16, .12); set(E.flut.frequency, 9 + auR() * 7, .1);
+    set(E.cG.gain, ab * (ck ? .1 : .26), .12);
+    set(E.hvD.gain, 0);
+  }
+  // hover thrust: downwash roar that grows with lift (and the throttle)
+  set(E.hvG.gain, hv * (.2 + thr * .45) * (ck ? .8 : 1), .2); set(E.hvF.frequency, 300 + thr * 400, .2);
   // wind: rises with speed (and G), louder outside; a narrow whistle builds near the sound barrier
-  const ws = auCl(spd / 300, 0, 1.4);
-  set(E.windF.frequency, 260 + spd * 5 + gl * 300); set(E.windG.gain, ws * ws * (ck ? .26 : .7) + gl * .06, .15); set(E.windLp.frequency, ck ? 1400 : 9000, .1);
+  const ws = auCl(spd / 300, 0, 1.4), quiet = kind === 'fan' ? .75 : 1;
+  set(E.windF.frequency, 260 + spd * 5 + gl * 300); set(E.windG.gain, (ws * ws * (ck ? .26 : .7) + gl * .06) * quiet, .15); set(E.windLp.frequency, ck ? 1400 : 9000, .1);
   const sup = auCl((spd - 270) / 70, 0, 1); set(E.whF.frequency, 2200 + spd * 3); set(E.whG.gain, sup * .08, .2);
-  set(E.lp.frequency, ck ? 2600 : 16000, .1); set(E.out.gain, ck ? .78 : 1, .15);
+  set(E.lp.frequency, ck ? (kind === 'fan' ? 1500 : 2600) : 16000, .1); set(E.out.gain, ck ? .78 : 1, .15);
+  // through the sound barrier: one boom (not again until it has slowed down well below)
+  if (E.prevSpd < 335 && spd >= 335 && t - E.boomT > 6) { E.boomT = t; SFX('sonicBoom', { vol: ck ? .7 : 1 }); }
+  E.prevSpd = spd;
   // G-strain breathing in hard sustained pulls
   E.gs = gl > .6 && spd > 90 ? Math.min(3, E.gs + dt) : Math.max(0, E.gs - dt * 2);
   if (E.gs > .6 && t >= E.brNext) { auBreath(t + .02, auCl((gl - .5) * 1.6, .4, 1), ck); E.brNext = t + auRr(1.9, 2.5); }
@@ -426,18 +562,21 @@ function auJetsStep(o, t) {
     v.lp.frequency.setTargetAtTime(auCl(15000 * Math.exp(-d / 650), 350, 15000) * (ck ? .35 : 1), t, .06);
     v.br.playbackRate.setTargetAtTime(dop, t, .06); v.wn.playbackRate.setTargetAtTime(dop, t, .06);
     v.rf.frequency.setTargetAtTime((500 + thr * 700 + bst * 400) * dop, t, .06); v.hf.frequency.setTargetAtTime((1400 + thr * 900) * dop, t, .06);
-    v.os.frequency.setTargetAtTime((2400 + thr * 2200) * dop, t, .06); v.og.gain.setTargetAtTime(.02 + .03 * thr, t, .1);
+    const ek = c.jet && c.jet.eng, pk = ek === 'prop' || ek === 'turboprop';
+    if (v.pk !== pk) { v.pk = pk; v.os.type = pk ? 'sawtooth' : 'sine'; }
+    if (pk) { v.os.frequency.setTargetAtTime((ek === 'prop' ? 70 + thr * 70 : 105) * dop, t, .06); v.og.gain.setTargetAtTime(.025 + .03 * thr, t, .1); }
+    else { v.os.frequency.setTargetAtTime((2400 + thr * 2200) * dop, t, .06); v.og.gain.setTargetAtTime(.02 + .03 * thr, t, .1); }
     if (v.pan) v.pan.pan.setTargetAtTime(auCl((dx * e[0] + dy * e[1] + dz * e[2]) / (d * rl), -1, 1) * .85, t, .05);
   }
 }
 function auJetsMute(t) { if (!auJ.on) return; auJ.on = false; for (const v of auJ.v) { v.c = null; v.out.gain.setTargetAtTime(0, t, .2); } }
 
 // ---------- alarms ----------
-const AU_APRI = { missile: 5, ground: 4, lock: 3, stall: 2, damage: 1, fuel: 1 };
+const AU_APRI = { missile: 5, ground: 4, lock: 3, stall: 2, gear: 2, sink: 1, damage: 1, fuel: 1 };
 const auAl = { want: {}, cur: '', next: 0, i: 0 };
 // alarm(kind) turns a looping alarm on (safe to call every frame); the highest priority one wins.
 // kinds: 'lock' (radar lock: RWR 'deedle'), 'missile' (launch warning: fast warble), 'ground' (pull-up whoop),
-// 'stall' (stall horn), 'damage' / 'fuel' (master caution chime)
+// 'stall' (stall horn), 'gear' (landing gear warning horn), 'sink' / 'damage' / 'fuel' (master caution chime)
 function alarm(kind) { if (!AU_APRI[kind]) return; auAl.want[kind] = 1; }
 // alarmStop() stops all, alarmStop(kind) only that one
 function alarmStop(kind) { if (kind) delete auAl.want[kind]; else auAl.want = {}; }
@@ -467,6 +606,10 @@ function auAlarmSched(until) {
       m.connect(mg); mg.connect(am.gain); s.connect(am); am.connect(f); f.connect(g); g.connect(o);
       auSrc(s, t, t + .56, [am, f, g]); auSrc(m, t, t + .56, [mg]);
       auAl.next = t + .75;
+    } else if (best === 'gear') {
+      // gear horn: an intermittent buzzy horn
+      auT(o, t, { w: 'sawtooth', f: 280, a: .01, h: .32, d: .36, v: .05, lp: 1100 }); auT(o, t, { w: 'square', f: 420, a: .01, h: .32, d: .36, v: .015, lp: 1500 });
+      auAl.next = t + .6;
     } else {
       // master caution: a soft two-tone chime
       auBell(o, t, 1046, .06, .5); auBell(o, t + .28, 784, .06, .7); auAl.next = t + 1.6;
@@ -475,56 +618,87 @@ function auAlarmSched(until) {
 }
 
 // ---------- voice ----------
-let auVo = null, auSay = { last: 0, txt: '', txtT: 0, pend: null };
-function auPickVoice() {
+let auVo = null, auVoG = null, auSay = { last: 0, txt: '', txtT: 0, pend: null };
+function auPickVoice(male) {
   const ss = window.speechSynthesis; if (!ss) return null;
   const vs = ss.getVoices() || [], en = vs.filter(v => /^en([-_]|$)/i.test(v.lang || ''));
-  for (const p of [/Google UK English Female/i, /Samantha/i, /Aria|Jenny|Libby|Sonia/i, /Google US English/i, /Zira|Hazel|Karen|Moira|Serena|Daniel/i]) { const v = en.find(x => p.test(x.name)); if (v) return v; }
+  const pref = male ? [/Google UK English Male/i, /Daniel/i, /Alex\b/i, /Guy|Ryan|Christopher|Eric/i, /David|Mark|Fred|George/i] : [/Google UK English Female/i, /Samantha/i, /Aria|Jenny|Libby|Sonia/i, /Google US English/i, /Zira|Hazel|Karen|Moira|Serena/i];
+  for (const p of pref) { const v = en.find(x => p.test(x.name)); if (v) return v; }
   return en.find(v => v.localService) || en[0] || null;
 }
 function auRadioBeep(t) { const o = AU.b.vox; auT(o, t, { w: 'square', f: 1250, a: .003, h: .04, d: .06, v: .04, lp: 2800 }); auT(o, t + .07, { w: 'square', f: 1650, a: .003, h: .04, d: .06, v: .04, lp: 2800 }); }
 function auDuck(k, dur) { if (!AU.ready) return; const t = auNow(), p = AU.b.duck.gain; p.cancelScheduledValues(t); p.setTargetAtTime(k, t, .08); p.setTargetAtTime(1, t + dur, .4); }
-// announce(text): short cockpit voice line. Rate-limited; at most one waiting line.
-function announce(text) {
+// announce(text, o): short cockpit voice line. Rate-limited; at most one waiting line.
+// o.now: urgent (cuts off what is being said, no queue); o.gpws: the flat ground-proximity voice (male, no attention beep)
+function announce(text, o) {
   if (!text) return;
+  o = o || {};
   const s = auSet(); if (!(+s.voice > 0) || !(+s.vol > 0)) return;
   const now = performance.now();
-  if (text === auSay.txt && now - auSay.txtT < 3500) return;
+  if (text === auSay.txt && now - auSay.txtT < (o.now ? 1200 : 3500)) return;
   const ss = window.speechSynthesis;
-  if (ss && (ss.speaking || ss.pending || now - auSay.last < 900)) { auSay.pend = { text, at: now }; return; }
+  if (ss && !o.now && (ss.speaking || ss.pending || now - auSay.last < 900)) { auSay.pend = { text, o, at: now }; return; }
+  if (ss && o.now && (ss.speaking || ss.pending)) { try { ss.cancel(); } catch (e) { /* ignore */ } }
   auSay.txt = text; auSay.txtT = now; auSay.last = now;
-  if (auLive()) { auRadioBeep(auNow() + .01); auDuck(.55, 1.5); }
-  if (!ss || typeof SpeechSynthesisUtterance === 'undefined') { if (auLive()) { const t = auNow() + .16; auT(AU.b.vox, t, { f: 880, d: .25, v: .06 }); auT(AU.b.vox, t + .18, { f: 660, d: .3, v: .06 }); } return; }
+  if (auLive()) { if (!o.gpws) auRadioBeep(auNow() + .01); auDuck(.55, 1.5); }
+  if (!ss || typeof SpeechSynthesisUtterance === 'undefined') { if (auLive()) { const t = auNow() + .16; auT(AU.b.vox, t, { f: o.gpws ? 620 : 880, d: .25, v: .06 }); auT(AU.b.vox, t + .18, { f: o.gpws ? 520 : 660, d: .3, v: .06 }); } return; }
   setTimeout(() => {
     try {
       const u = new SpeechSynthesisUtterance(text);
-      if (!auVo) auVo = auPickVoice(); if (auVo) { u.voice = auVo; u.lang = auVo.lang; } else u.lang = 'en-US';
-      u.rate = 1.12; u.pitch = 1; u.volume = auCl(+s.voice * +s.vol, 0, 1);
+      let v; if (o.gpws) { if (!auVoG) auVoG = auPickVoice(true); v = auVoG; } else { if (!auVo) auVo = auPickVoice(false); v = auVo; }
+      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
+      u.rate = o.gpws ? 1.05 : 1.12; u.pitch = o.gpws ? .8 : 1; u.volume = auCl(+s.voice * +s.vol, 0, 1);
       u.onend = u.onerror = () => { auSay.last = performance.now() - 600; };
       ss.speak(u);
     } catch (e) { /* speech unavailable: stay silent */ }
-  }, 140);
+  }, o.now ? 20 : 140);
 }
-if (typeof window !== 'undefined' && window.speechSynthesis && window.speechSynthesis.addEventListener) window.speechSynthesis.addEventListener('voiceschanged', () => { auVo = null; });
+if (typeof window !== 'undefined' && window.speechSynthesis && window.speechSynthesis.addEventListener) window.speechSynthesis.addEventListener('voiceschanged', () => { auVo = null; auVoG = null; });
 function auSayTick() {
   const p = auSay.pend, ss = window.speechSynthesis; if (!p || !ss) return;
   if (performance.now() - p.at > 3000) { auSay.pend = null; return; }
-  if (!ss.speaking && !ss.pending && performance.now() - auSay.last > 900) { auSay.pend = null; announce(p.text); }
+  if (!ss.speaking && !ss.pending && performance.now() - auSay.last > 900) { auSay.pend = null; announce(p.text, p.o); }
+}
+// fictional cockpit / ground-proximity callouts: callout(kind)
+const AU_CALLS = {
+  ground: ['Pull up.', 1], pullup: ['Pull up.', 1], terrain: ['Too low, terrain.', 1], gear: ['Too low, gear.', 1], gearDown: ['Gear down.', 0], gearUp: ['Gear up.', 0], sink: ['Sink rate.', 1],
+  stall: ['Stall. Stall.', 1], minimums: ['Minimums.', 1], approaching: ['Approaching minimums.', 1], retard: ['Retard.', 1], bank: ['Bank angle.', 1], overspeed: ['Overspeed.', 1],
+  missile: ['Missile. Missile.', 0], lock: ['Radar lock.', 0], damage: ['Engine fire.', 0], fuel: ['Fuel low.', 0], glideslope: ['Glide slope.', 1], hover: ['Hover mode.', 0], flaps: ['Flaps.', 0],
+};
+function callout(kind) {
+  const c = AU_CALLS[kind]; if (!c) { if (kind) announce(String(kind)); return; }
+  announce(c[0], { now: c[1] === 1 && kind !== 'approaching', gpws: c[1] === 1 });
+}
+// callAlt(metres above the ground): radio-altitude callouts on the way down — five hundred, one hundred, fifty, forty,
+// thirty, twenty, ten (feet). Call it every frame on an approach; it re-arms once the aircraft climbs above 700 ft.
+const AU_ALTC = [[500, 'Five hundred.'], [100, 'One hundred.'], [50, 'Fifty.'], [40, 'Forty.'], [30, 'Thirty.'], [20, 'Twenty.'], [10, 'Ten.']];
+const auCa = { armed: false, prev: 1e9 };
+function callAlt(m) {
+  const ft = (+m) * 3.28084; if (!isFinite(ft)) return;
+  if (ft > 700) { auCa.armed = true; auCa.prev = ft; return; }
+  if (auCa.armed) for (const [h, txt] of AU_ALTC) if (auCa.prev > h && ft <= h) { announce(txt, { now: true, gpws: true }); if (h === 10) auCa.armed = false; break; }
+  auCa.prev = ft;
 }
 
 // ---------- radio chatter ----------
+// fictional call signs and a fictional airfield; tower / approach style phrasing
 const RADIO_LINES = {
-  start: ['All flights, weapons free. Have fun out there!', 'Skybreak control, you are cleared hot.', 'Blue Two on your wing. Let\'s light it up!', 'Tower says the sky is ours today.', 'Check your shields, check your darts. Go!', 'Formation break on my mark. Mark!'],
-  kill: ['Blue Two, splash one!', 'Nice shot, lead!', 'That one\'s toast!', 'Scratch one bandit!', 'Good kill, good kill!', 'Sparks everywhere. Beautiful.', 'Ha! Didn\'t see that coming!', 'Another one for the board!'],
-  hit: ['Watch your six!', 'You\'re taking hits, lead!', 'Break left, break left!', 'Shake him off!', 'Bandit on your tail!', 'Jink, jink!'],
-  lowHp: ['Lead, you\'re trailing smoke!', 'Shields are gone, get out of there!', 'Hang in there, almost through!', 'Pull back and regroup!', 'You\'re running on fumes, lead!'],
-  win: ['Sky\'s clear. Great flying, everyone!', 'Mission complete. Drinks are on Blue Two!', 'That\'s how it\'s done!', 'Control here: outstanding work.', 'Textbook. Absolutely textbook.'],
-  lose: ['We\'ll get them next time.', 'Regroup at base. Shake it off.', 'Rough one. Back to the hangar.', 'Control here: that\'s a wrap. Debrief in five.'],
-  wave: ['Here comes the next wave!', 'More contacts on radar!', 'They\'re not done yet, heads up!', 'Fresh bandits inbound, bearing north!', 'Big group coming in hot!'],
-  race: ['Gate\'s clear, punch it!', 'Stay tight on the line!', 'Hit the boost, you\'ve got this!', 'Last lap, give it everything!', 'Smooth through the turn. Nice!', 'Thread the needle!'],
+  start: ['Skybreak Tower: wind two-seven-zero at eight, cleared for takeoff. Have a good flight.', 'Range control: airspace is clear, you are cleared in.', 'Skybreak Approach: radar contact. Proceed as requested.', 'Lead, Two is on your wing. Looking good.', 'Tower: altimeter two-niner-niner-two, the sky is yours.'],
+  kill: ['Target drone down. Good hit!', 'Splash one drone.', 'Nice shooting, lead!', 'That drone is out of the sky.', 'Range control: hit confirmed.', 'Good hit, good hit!', 'Another target down. Keep it up.'],
+  hit: ['Check six, drone on your tail!', 'You\'re taking hits, lead!', 'Break left, break left!', 'Shake him off!', 'Watch that one behind you.'],
+  lowHp: ['Lead, you\'re trailing smoke!', 'Check your engine, you\'re streaming smoke.', 'Hang in there, almost through!', 'Pull back and regroup!'],
+  win: ['Range control: all targets down. Great flying!', 'Mission complete. Nice work today.', 'That\'s how it\'s done!', 'Tower: outstanding. Return to base at your leisure.', 'Textbook. Absolutely textbook.'],
+  lose: ['We\'ll get them next time.', 'Regroup at base and shake it off.', 'Range control: exercise over. Debrief in five.', 'Rough one. Back to the hangar.'],
+  wave: ['Range control: next set of target drones launching.', 'More drones on radar.', 'Heads up, fresh targets inbound from the north.', 'Big group of drones coming in fast.'],
+  race: ['Gate\'s clear, push it!', 'Stay tight on the line!', 'Full power, you\'ve got this!', 'Last lap, give it everything!', 'Smooth through the turn. Nice!', 'Thread the needle!'],
   zone: ['Zone secured!', 'Hold the zone, hold it!', 'They\'re taking the zone, get back there!', 'Contested! Clear them out!', 'Zone\'s neutral, grab it!'],
-  ally: ['Blue Three, on your wing!', 'Covering you, lead!', 'I\'ve got the one on the left!', 'Rolling in, cover me!', 'Coming around for another pass!', 'Copy that, moving to engage!'],
+  ally: ['Two, on your wing!', 'Covering you, lead!', 'I\'ve got the one on the left!', 'Rolling in, cover me!', 'Coming around for another pass!', 'Copy, moving to engage.'],
+  land: ['Skybreak Tower: wind calm, runway two-seven, cleared to land.', 'Approach: on glide path, on centreline. Continue.', 'Tower: gear check, cleared to land.', 'Nice and stable. Keep it coming.', 'Tower: welcome back. Taxi to the apron when able.'],
+  goaround: ['Tower: go around, go around.', 'Too high, too fast. Go around and try again.'],
+  rescue: ['Rescue coordination: hiker reported near the ridge, marked on your map.', 'Boat in distress, two people aboard. Find a spot to set down.', 'Pick-up confirmed. Bring them home.', 'Good job. Medical team is waiting at the field.'],
+  stunt: ['Nice roll!', 'Beautiful loop!', 'The crowd loves it!', 'Knife edge! Hold it, hold it!', 'Low pass, very nice.', 'That was smooth.'],
 };
+
 const auRq = { busy: 0, q: [] };
 const AU_VOW = [[730, 1090], [270, 2290], [300, 870], [530, 1840], [660, 1720], [440, 1020], [490, 1350], [390, 1990]];
 // radio(who, text): squelch + band-limited noise + chirpy synthetic burble timed to the text; subtitle via radioSub
@@ -586,12 +760,15 @@ const AU_AMB = {
   snow: [['w', 'bandpass', 380, 1.2, .12, .05, .07, 120], ['b', 'lowpass', 300, .7, .1, .03, .04, 0]],
   sand: [['w', 'bandpass', 900, .6, .17, .07, .08, 400], ['c', 'bandpass', 4200, .8, .2, .07, .1, 0], ['b', 'lowpass', 260, .7, .16, 0, 0, 0]],
   lava: [['b', 'lowpass', 90, .9, .8, .07, .3, 0], ['b', 'lowpass', 320, .7, .14, .13, .08, 0]],
+  airport: [['b', 'lowpass', 160, .7, .3, .03, .08, 0], ['~', 118, 0, 0, .012, .05, .006, 0], ['w', 'bandpass', 900, .7, .05, .02, .03, 200]],
+  hangar: [['b', 'lowpass', 120, .7, .25, 0, 0, 0], ['~', 60, 0, 0, .02, .02, .008, 0], ['w', 'bandpass', 2500, 2, .015, .1, .01, 0]],
   city: [['~', 55, 0, 0, .05, .05, .025, 0], ['~', 82.6, 0, 0, .03, .07, .015, 0], ['~', 110.7, 0, 0, .012, .03, .01, 0], ['w', 'bandpass', 350, 1, .07, .04, .04, 150]],
 };
 const auAm = { cur: null, kind: 'none', k: 0, xt: 0 };
 // ambSet(kind, k): background bed for the map/weather, crossfaded
+const AU_AMBA = { desert: 'sand', mountain: 'wind', ocean: 'sea', island: 'sea', thunderstorm: 'storm', blizzard: 'snow' };
 function ambSet(kind, k) {
-  kind = AU_AMB[kind] ? kind : 'none'; k = k === undefined ? 1 : auCl(+k || 0, 0, 1.5);
+  kind = AU_AMBA[kind] || kind; kind = AU_AMB[kind] ? kind : 'none'; k = k === undefined ? 1 : auCl(+k || 0, 0, 1.5);
   auWant.amb = [kind, k];
   if (!AU.ready) return;
   const t = auNow();
@@ -620,11 +797,13 @@ function auAmbTick(until) {
   if (auAm.kind === 'lava' && auR() < .35 * k) { const f = auRr(120, 320); auT(o, t, { f, f2: f * auRr(1.8, 3), gl: .08, a: .01, d: .12, v: .25 }); if (auR() < .3) auN(o, t, { b: AU.bn, ft: 'lowpass', f: 400, d: .25, v: .4 }); }
   else if (auAm.kind === 'city' && auR() < .02 * k) { const f = auRr(140, 260); auT(o, t, { w: 'triangle', f, f2: f * auRr(.7, 1.3), gl: 2, a: .8, d: 2.6, v: .03, lp: 900 }); }
   else if (auAm.kind === 'sea' && auR() < .015 * k) auN(o, t, { ft: 'bandpass', f: 900, f2: 300, q: .5, a: 1, d: 3, v: .18 });
+  else if (auAm.kind === 'airport' && auR() < .006 * k) { auN(o, t, { b: AU.bn, ft: 'lowpass', f: 500, f2: 200, gl: 5, a: 2, d: 6, v: .25 }); auN(o, t, { ft: 'bandpass', f: 2600, f2: 1400, gl: 5, q: 2, a: 2, d: 6, v: .03 }); }
+  else if (auAm.kind === 'hangar' && auR() < .01 * k) { auT(o, t, { w: 'triangle', f: auRr(300, 900), d: .3, v: .02 }); auN(o, t, { ft: 'bandpass', f: auRr(1500, 4000), q: 6, d: .08, v: .05 }); }
 }
 
 // ---------- music ----------
-// procedural orchestra in D minor: string section (bowed, vibrato), horn/brass section, spiccato low strings, harp,
-// timpani, military snare with rolls, concert bass drum, toms and cymbals. One shared reverb gives the hall.
+// procedural modern score in D minor: a small band (drum kit, electric bass, piano, clean guitar plucks, power chords)
+// with a string pad and horns for the cinematic moments; victory / defeat stingers stay orchestral. One shared reverb.
 // chords: [bass root, voicing]
 const AU_CH = { Dm: [38, [62, 65, 69, 74]], Bb: [46, [62, 65, 70, 74]], F: [41, [60, 65, 69, 72]], C: [48, [60, 64, 67, 72]], Gm: [43, [62, 67, 70, 74]], A: [45, [61, 64, 69, 73]], Am: [45, [60, 64, 69, 72]], Dsus: [38, [62, 67, 69, 74]] };
 // the SKYBREAK theme: [step in an 8-bar cycle (16 steps a bar), midi note, length in steps]
@@ -635,13 +814,13 @@ const AU_MOTIF = [[0, 69, 2], [2, 74, 2], [4, 76, 2], [6, 77, 6], [12, 76, 2], [
 const AU_MOT = {}; AU_MOTIF.forEach(n => { AU_MOT[n[0]] = n; });
 const AU_PROG8 = ['Dm', 'Bb', 'F', 'C', 'Gm', 'Bb', 'A', 'Dm'];
 const AU_SONG = {
-  menu: { bpm: 76, prog: AU_PROG8 }, hangar: { bpm: 64, prog: ['Dm', 'Bb', 'F', 'C'] }, flight: { bpm: 100, prog: AU_PROG8 },
+  menu: { bpm: 84, prog: AU_PROG8 }, hangar: { bpm: 70, prog: ['Dm', 'Bb', 'F', 'C'] }, flight: { bpm: 104, prog: ['Dm', 'Bb', 'F', 'C', 'Dm', 'Bb', 'F', 'C'] },
   combat: { bpm: 126, prog: ['Dm', 'Dm', 'Bb', 'C', 'Gm', 'Bb', 'A', 'Dm'] }, intense: { bpm: 134, prog: ['Dm', 'Dm', 'Bb', 'C', 'Gm', 'Bb', 'A', 'Dm'] },
   race: { bpm: 138, prog: ['F', 'C', 'Dm', 'Bb', 'F', 'C', 'Bb', 'C'] },
 };
 const auMu = { cur: null, state: 'off', k: 0 };
 // per-song level trim (the orchestra is quieter in calm pieces)
-const AU_MGAIN = { menu: 2.3, hangar: 2.3, flight: 1.6, combat: 1.25, intense: 1.25, race: 1.35 };
+const AU_MGAIN = { menu: 2, hangar: 2.1, flight: 1.5, combat: 1.1, intense: 1.15, race: 1.2 };
 // string section: two detuned bowed saws per note with a shared vibrato, slow bow attack, dark lowpass
 function auStr(L, t, ns, dur, v, cut, att) {
   const c = AU.ctx, f = c.createBiquadFilter(), g = c.createGain(), vib = c.createOscillator(), vg = c.createGain(), a = att || .4;
@@ -675,52 +854,64 @@ const auBD = (L, t, v) => { auT(L, t, { f: 64, f2: 40, gl: .3, a: .004, d: 1, v 
 const auTom = (L, t, v, f) => { auT(L, t, { f: f || 120, f2: (f || 120) * .62, gl: .25, a: .003, d: .45, v }); auN(L, t, { ft: 'lowpass', f: 700, d: .07, v: v * .4 }); };
 const auCrash = (L, t, v) => auN(L, t, { ft: 'highpass', f: 4200, f2: 2600, a: .003, d: 2.4, v });
 const auSwell = (L, t, d, v) => auN(L, t, { ft: 'highpass', f: 2500, f2: 6500, a: d * .95, d: d + .05, v });
+// modern band: drum kit, electric bass, piano, clean guitar plucks, crunchy power chords
+const auKick = (L, t, v) => { v *= .7; auT(L, t, { f: 130, f2: 48, gl: .07, a: .002, d: .28, v }); auN(L, t, { ft: 'bandpass', f: 3200, q: .8, d: .014, v: v * .35 }); };
+const auSnr = (L, t, v) => { auT(L, t, { w: 'triangle', f: 210, f2: 165, gl: .05, a: .001, d: .12, v: v * .55 }); auN(L, t, { ft: 'bandpass', f: 1800, q: .55, a: .001, d: .2, v }); auN(L, t, { ft: 'highpass', f: 5500, d: .12, v: v * .4 }); };
+const auHat = (L, t, v, open) => auN(L, t, { ft: 'highpass', f: 7000, a: .001, d: open ? .24 : .05, v: v * 3.5 });
+function auPiano(L, t, m, v, d) { const f = auMf(m), dd = d || 1.8; auT(L, t, { w: 'triangle', f, a: .003, d: dd, v }); auT(L, t, { f: f * 2, a: .002, d: dd * .45, v: v * .35 }); auT(L, t, { f: f * 3.01, a: .002, d: .22, v: v * .12 }); }
+function auPluck(L, t, m, v) { const f = auMf(m); auT(L, t, { w: 'sawtooth', f, f2: f * .998, a: .002, d: .45, v, lp: 1700 }); auT(L, t, { w: 'triangle', f: f * 2, a: .002, d: .18, v: v * .4 }); if (AU.b.dlyIn) auT(AU.b.dlyIn, t, { w: 'triangle', f, d: .3, v: v * .5 }); }
+function auBass(L, t, m, d, v) { const f = auMf(m); v *= .75; auT(L, t, { w: 'triangle', f, a: .004, h: d * .55, d, v }); auT(L, t, { w: 'sawtooth', f, a: .004, h: d * .35, d: d * .8, v: v * .3, lp: 520 }); }
+function auPow(L, t, m, d, v) { for (const [k, dt] of [[0, -6], [7, 5], [12, 0]]) auT(L, t, { w: 'sawtooth', f: auMf(m + k), det: dt, a: .004, h: d * .7, d, v, lp: 1300 }); }
 // one 16th step of a song
 function auStep(M, s, t) {
   const st = s % 16, bar = Math.floor(s / 16), sg = AU_SONG[M.st], pl = sg.prog.length, ch = AU_CH[sg.prog[bar % pl]], nx = AU_CH[sg.prog[(bar + 1) % pl]];
   const cyc = Math.floor(bar / pl), lastBar = bar % pl === pl - 1, L = M.g, sd = M.sd, k = M.st === 'intense' ? Math.max(.85, auMu.k) : auMu.k;
-  const ms = s % 128, mot = AU_MOT[ms], arpI = [0, 1, 2, 3, 2, 1, 2, 3];
+  const ms = s % 128, mot = AU_MOT[ms], arp = [0, 1, 2, 3, 2, 1, 2, 3];
   if (M.st === 'menu') {
-    if (st === 0) { auStr(L, t, ch[1], sd * 16, .016, 1500, .9); auStr(L, t, [ch[0], ch[0] + 12], sd * 16, .02, 600, .7); auTimp(L, t, ch[0] + 12, .3); if (bar % pl === 0 && cyc > 0) auCrash(L, t, .05); }
-    if (st === 8 && bar % 2) auTimp(L, t, ch[0] + 12, .16);
-    if (st % 4 === 0 && cyc > 0) auHarp(L, t, ch[1][arpI[(st / 4 + bar) % 8]] + 12, .03);
-    if (cyc % 2 === 1 && mot) auBrass(L, t, mot[1] - 12, mot[2] * sd, .05, .35);
-    if (cyc % 2 === 0 && cyc > 0 && mot && ms < 64) auStr(L, t, [mot[1]], mot[2] * sd, .03, 2400, .12);
-    if (lastBar && st === 8) { auSwell(L, t, sd * 8, .04); auRoll(L, t, sd * 8, .01, .07); }
+    // calm and wide: piano chords and arpeggios over a string pad, a soft pulse joins on the second pass
+    if (st === 0) { auStr(L, t, ch[1], sd * 16, .011, 1300, 1); ch[1].slice(0, 3).forEach((m, i) => auPiano(L, t + i * .012, m - 12, .035, 3)); auPiano(L, t, ch[0], .04, 3); }
+    if (st % 2 === 0 && st) auPiano(L, t, ch[1][arp[(st / 2 + bar) % 8]] + (st > 8 ? 12 : 0), .022, 1.2);
+    if (cyc > 0) { if (st === 0 || st === 8) auKick(L, t, .14); if (st % 4 === 2) auHat(L, t, .012); if (st === 8 && bar % 2) auSnr(L, t, .03); }
+    if (cyc % 2 === 1 && mot && ms < 64) auPiano(L, t, mot[1], .04, mot[2] * sd * 1.4);
+    if (st === 0) auBass(L, t, ch[0], sd * 14, .08);
   } else if (M.st === 'hangar') {
-    if (st === 0) { auStr(L, t, ch[1], sd * 16, .014, 1000, 1); auStr(L, t, [ch[0]], sd * 16, .02, 450, 1); }
-    if (st === 0 || st === 6 || st === 10) auHarp(L, t, ch[1][(st + bar) % 4] + 12, .03);
-    if (cyc % 2 === 1 && st === 14 && bar % 2) auHarp(L, t, ch[1][3] + 12, .025);
+    if (st === 0) { auStr(L, t, ch[1], sd * 16, .01, 900, 1.2); auPiano(L, t, ch[0], .04, 3); }
+    if (st === 0 || st === 6 || st === 10) auPiano(L, t, ch[1][(st + bar) % 4] + 12, .028, 1.6);
+    if (cyc % 2 === 1 && st === 14 && bar % 2) auPluck(L, t, ch[1][3] + 12, .02);
   } else if (M.st === 'flight') {
-    // a steady march: low strings on eighths, snare cadence, bass drum, horns carrying the theme
-    if (st === 0) { auStr(L, t, ch[1], sd * 16, .012, 1500, .6); auTimp(L, t, ch[0] + 12, .22); if (bar % pl === 0) auCrash(L, t, .04); }
-    if (st % 2 === 0) auSpic(L, t, ch[0] + 12 + (st % 8 === 6 ? 7 : 0), .05, 900);
-    if (st === 0 || st === 8) auBD(L, t, .22);
-    if (st === 4 || st === 12) auSnareM(L, t, .07); else if (st === 14 || st === 15) auSnareM(L, t, .03);
-    if (lastBar && st === 8) auRoll(L, t, sd * 8, .02, .09);
-    if (cyc % 2 === 1 && mot && ms < 64) auBrass(L, t, mot[1] - 12, mot[2] * sd, .045, .45);
-    if (cyc % 2 === 0 && cyc > 0 && mot && ms >= 64) auStr(L, t, [mot[1]], mot[2] * sd, .025, 2600, .1);
+    // an easy, driving pop-rock groove: kick + snare backbeat, eighth hats, bass eighths, guitar plucks, piano and the theme
+    if (st === 0 || st === 6 || st === 10) auKick(L, t, .3);
+    if (st === 4 || st === 12) auSnr(L, t, .09);
+    if (st % 2 === 0) auHat(L, t, st % 4 === 2 ? .022 : .014, st === 14 && lastBar);
+    if (st % 2 === 0) auBass(L, t, ch[0] + (st === 14 ? 7 : 0), sd * 1.8, .1);
+    if (st === 0) { auStr(L, t, ch[1], sd * 16, .008, 1500, .5); if (bar % pl === 0) auCrash(L, t, .05); }
+    if (st % 4 === 2) auPluck(L, t, ch[1][arp[(st >> 2) + bar % 4]] + 12, .03);
+    if (st === 0 || st === 10) ch[1].slice(1, 4).forEach(m => auPiano(L, t, m, .018, .6));
+    if (cyc % 2 === 1 && mot && ms < 64) auPluck(L, t, mot[1], .05);
+    if (cyc % 2 === 0 && cyc > 0 && mot && ms >= 64) auStr(L, t, [mot[1]], mot[2] * sd, .02, 2600, .1);
+    if (lastBar && st >= 12) auSnr(L, t, .04 + (st - 12) * .015);
   } else if (M.st === 'combat' || M.st === 'intense') {
-    // driving: spiccato sixteenths, war drums, brass stabs, the theme on horns when the fight heats up
+    // tense and cinematic: pulsing eighth-note bass, power chords, a tight kit, brass stabs, the theme on horns when it heats up
     const fill = lastBar && st >= 12 && k > .5;
-    auSpic(L, t, ch[0] + 12 + (st % 4 === 3 ? 12 : 0) + (st === 14 ? 7 : 0), st % 4 === 0 ? .06 : .04, 700 + k * 600);
-    if ((st === 0 || st === 3 || st === 6 || st === 10) && !fill) auTom(L, t, st === 0 ? .4 : .25, st === 0 ? 95 : 130);
-    if (st === 0 || st === 8) auBD(L, t, .3);
-    if (st === 4 || st === 12) auSnareM(L, t, .1 + k * .04);
-    if (k > .7 && (st === 7 || st === 15)) auSnareM(L, t, .04);
-    if (st === 0 || st === 6 || st === 10) auBrassStab(L, t, ch[1].slice(0, 3).map(m => m - 12), .022 + k * .012);
-    if (st === 0 && bar % pl === 0) auCrash(L, t, .08);
-    if (st === 0 && k > .4) auStr(L, t, ch[1].map(m => m + 12), sd * 16, .007 + k * .006, 2600, .3);
-    if (k > .55 && mot) auBrass(L, t, mot[1] - 12, mot[2] * sd, .05, .7);
-    if (fill) auTimp(L, t, 50 - (st - 12) * 3, .3);
-    if (lastBar && st === 8 && k > .3) auRoll(L, t, sd * 4, .03, .1);
+    if ((st === 0 || st === 3 || st === 8 || st === 11) && !fill) auKick(L, t, .34);
+    if (st === 4 || st === 12) auSnr(L, t, .1 + k * .03);
+    if (fill) auTom(L, t, .22, 150 - (st - 12) * 18);
+    auHat(L, t, (st % 2 ? .008 : .016) * (k > .5 || st % 2 === 0 ? 1 : 0));
+    if (st % 2 === 0) auBass(L, t, ch[0] + (st % 8 === 6 ? 12 : 0), sd * 1.7, .11);
+    if (st === 0 || st === 6 || st === 10) auPow(L, t, ch[0] + 12, sd * (st === 10 ? 6 : 5), .014 + k * .01);
+    if (st === 0 && bar % pl === 0) auCrash(L, t, .07);
+    if (st === 0 && k > .4) auStr(L, t, ch[1].map(m => m + 12), sd * 16, .006 + k * .005, 2600, .3);
+    if (st === 14) auBrassStab(L, t, nx[1].slice(0, 3).map(m => m - 12), .018 + k * .012);
+    if (k > .55 && mot) auBrass(L, t, mot[1] - 12, mot[2] * sd, .045, .7);
   } else if (M.st === 'race') {
-    auSpic(L, t, ch[0] + 12 + ((st >> 1) % 2 ? 12 : 0), st % 2 ? .035 : .055, 1200);
-    if (st === 0 || st === 10 || st === 8 && bar % 2) auBD(L, t, .28);
-    if (st % 2 === 0) auSnareM(L, t, st % 4 === 0 ? .07 : .035);
-    if (st === 0) { auStr(L, t, ch[1].map(m => m + 12), sd * 16, .01, 3000, .25); if (bar % pl === 0) auCrash(L, t, .07); }
-    if (st === 6 || st === 14) auBrassStab(L, t, nx[1].slice(0, 3).map(m => m - 12), .03);
-    if (cyc % 2 === 1 && mot && ms < 64) auBrass(L, t, mot[1], mot[2] * sd, .04, .8);
+    // fast rock: straight eighths on bass and guitar, open hats, crash on the downbeat
+    if (st % 4 === 0 || st === 10) auKick(L, t, .32);
+    if (st === 4 || st === 12) auSnr(L, t, .1);
+    if (st % 2 === 0) auHat(L, t, .018, st % 8 === 6);
+    if (st % 2 === 0) auBass(L, t, ch[0] + (st % 4 === 2 ? 12 : 0), sd * 1.6, .1);
+    if (st % 2 === 0) auPow(L, t, ch[0] + 12, sd * 1.6, .012);
+    if (st === 0) { if (bar % pl === 0) auCrash(L, t, .07); auStr(L, t, ch[1].map(m => m + 12), sd * 16, .007, 3000, .25); }
+    if (cyc % 2 === 1 && mot && ms < 64) auPluck(L, t, mot[1] + 12, .045);
   }
 }
 function auSetDelay(bpm) { if (AU.b.dly) AU.b.dly.delayTime.setTargetAtTime(Math.min(1.4, 60 / bpm * .75), auNow(), .05); }
@@ -777,4 +968,4 @@ function auTick() {
 }
 // test hook: schedule music/alarms up to time T on an offline context
 function auSchedUntil(T) { const step = .1; for (let x = AU.ctx.currentTime; x < T; x += step) { auMusicSched(x + step); auAlarmSched(x + step); } }
-if (typeof window !== 'undefined') window.SB_AU = { AU, auInit, auResume, auVolumes, SFX, engineSet, alarm, alarmStop, announce, radio, RADIO_LINES, ambSet, music, musicIntensity, auSchedUntil, names: () => Object.keys(AU_FX), mu: auMu, al: auAl };
+if (typeof window !== 'undefined') window.SB_AU = { AU, auInit, auResume, auVolumes, SFX, engineSet, alarm, alarmStop, announce, radio, RADIO_LINES, ambSet, music, musicIntensity, auSchedUntil, callout, callAlt, auE: () => auE, names: () => Object.keys(AU_FX), mu: auMu, al: auAl };

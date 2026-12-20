@@ -1086,235 +1086,923 @@ function jetThumb(jetId, look) {
    instrument panel (one CanvasTexture: a static layer baked once + MFDs, readouts and warning lights redrawn ≤ 15 Hz),
    the standby attitude ball, the throttle grip, the side-stick and the HUD combiner (shader symbology + a small text canvas). */
 const JT_HUD_FS = `
-uniform vec3 uCol; uniform float uPitch, uRoll, uHead, uLock, uWarn, uT, uBoost; uniform sampler2D uTx;
-varying vec2 vUv;
-float ln(float d, float w) { return exp(-d * d / (w * w)); }
+uniform vec3 uCol; uniform float uP, uR, uFx, uFy, uHd, uLock, uT, uMode, uBri, uLad; uniform vec4 uBx;
+uniform sampler2D uTx, uAt;
+varying vec2 vUv; varying vec3 vE;
+const float D = 57.29578;
+float lineA(float d, float fw, float w) { return 1.0 - smoothstep(w * fw, (w + 1.0) * fw, abs(d)); }
+float seg(vec2 p, vec2 a, vec2 b, float fw, float w) { vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return lineA(length(pa - ba * h), fw, w); }
+float atl(float idx, vec2 lp) {
+  if (lp.x < 0.0 || lp.x > 1.0 || lp.y < 0.0 || lp.y > 1.0) return 0.0;
+  float cx = mod(idx, 8.0), cy = floor(idx / 8.0);
+  return texture2D(uAt, vec2((cx + lp.x) / 8.0, 1.0 - (cy + 1.0 - lp.y) / 8.0)).a;
+}
 void main() {
-  vec2 p = (vUv - .5) * vec2(.3, .22); float D = .88, a = 0.0;
-  float cr = cos(uRoll), sr = -sin(uRoll); vec2 q = vec2(p.x * cr + p.y * sr, -p.x * sr + p.y * cr);
-  float e = atan(q.y, D) + uPitch, st = .087266, k = floor(e / st + .5), dd = (e - k * st) * D, ax = abs(q.x);
-  float inLad = step(abs(p.x), .1) * step(abs(p.y - .005), .075);
-  if (abs(k) < .5) a += ln(dd, .0011) * step(.016, ax) * step(ax, .14);
-  else { float dash = k < 0.0 ? step(.45, fract(ax * 110.0)) : 1.0;
-    a += inLad * ln(dd, .0009) * step(.024, ax) * step(ax, .058) * dash;
-    a += inLad * ln(ax - .058, .0009) * step(0.0, -sign(k) * dd) * step(abs(dd), .0055); }
-  /* waterline gun cross and boresight */
-  float bx = abs(p.x), by = p.y - .03;
-  a += ln(by, .0007) * step(.004, bx) * step(bx, .016);
-  a += ln(bx, .0007) * step(.004, abs(by)) * step(abs(by), .01);
-  /* heading tape */
-  float hy = p.y - .094, hd = (p.x * 1.6 + uHead) / .087266, hf = abs(fract(hd + .5) - .5);
-  a += step(abs(hy), .004 + .003 * step(fract(hd * .5 + .25), .5)) * ln(hf * .087266 / 1.6, .0006) * step(abs(p.x), .085);
-  a += ln(p.x, .0008) * step(abs(p.y - .084), .004);
-  /* bank scale */
-  float r = length(p - vec2(0.0, .03)), ang = atan(p.x, -(p.y - .03)), ta = abs(ang);
-  float tick = step(abs(mod(ta + .087, .1745) - .087), .006) * step(ta, .53);
-  a += ln(r - .072, .0007) * tick * 1.2 + ln(r - .068, .0006) * step(ta, .53) * .6;
-  float pa = atan(-p.x * cr - (-(p.y - .03)) * sr, -(p.y - .03) * cr - p.x * sr);
-  a += ln(r - .064, .0012) * step(abs(pa), .05);
-  /* lock reticle */
-  float lr = .07 - .05 * uLock; a += ln(length(p - vec2(0.0, .03)) - lr, .0009) * step(.02, uLock) * (uLock > .99 ? .7 + .3 * sin(uT * 20.0) : 1.0);
-  /* boost cue */
-  a += step(.05, uBoost) * ln(abs(p.y + .06) - abs(p.x) * .4, .001) * step(abs(p.x), .035) * (.5 + .5 * sin(uT * 12.0));
-  a += texture2D(uTx, vUv).a;
-  float wb = uWarn * (.5 + .5 * sign(sin(uT * 18.0)));
-  vec3 col = mix(uCol, vec3(1.0, .3, .22), wb);
-  float sym = clamp(a, 0.0, 1.0), edge = step(abs(p.x), .147) * step(abs(p.y), .107);
-  vec3 glass = vec3(.55, .8, .72);
-  gl_FragColor = vec4(mix(glass, mix(col, vec3(1.0), clamp(a - 1.2, 0.0, .4)), sym / (sym + .03)), (sym * .92 + .035) * edge);
-}`;
-// panel layout in canvas pixels (1024×256): the centre section and two side wings angled toward the pilot
-const JT_CK = { W: 1024, H: 256, s: .0016, tilt: .08, wing: .45, hinge: 300, top: -.275,
-  mfdL: [116, 16, 124], mfdR: [784, 16, 124], rdr: [450, 34, 124], ded: [404, 4, 216, 24], adi: [368, 84, 40], alt: [648, 70, 32], gm: [648, 134, 22] };
-function jtCkPt(u, v, out) {
-  const K = JT_CK, s = K.s, ct = Math.cos(K.tilt), st = Math.sin(K.tilt), uc = u - 512;
-  const vy = -v * s * ct, vz = v * s * st, hx = (K.hinge - 512) * s;
-  if (Math.abs(uc) <= 512 - K.hinge) return out.set(uc * s, K.top + vy, -.8 + vz);
-  const sg = Math.sign(uc), du = (Math.abs(uc) - (512 - K.hinge)) * s, cb = Math.cos(K.wing), sb = Math.sin(K.wing);
-  return out.set(sg * (-hx + du * cb), K.top + vy, -.8 + vz + du * sb);
-}
-function jtCkStatic(ck) {
-  const u = ck.userData, K = JT_CK, cv = document.createElement('canvas'); cv.width = K.W; cv.height = K.H; const x = cv.getContext('2d');
-  const base = new THREE.Color(u.def.c[0]), lum = base.r * .3 + base.g * .59 + base.b * .11, light = lum > .5;
-  const sh = (k) => '#' + base.clone().multiplyScalar(k).getHexString();
-  x.fillStyle = sh(1); x.fillRect(0, 0, K.W, K.H);
-  for (let i = 0; i < 1400; i++) { x.fillStyle = Math.random() < .5 ? 'rgba(0,0,0,.05)' : 'rgba(255,255,255,.035)'; x.fillRect(Math.random() * K.W, Math.random() * K.H, 2, 2); }
-  // sub-panel seams and screws
-  x.strokeStyle = 'rgba(0,0,0,.45)'; x.lineWidth = 2;
-  const subs = [[6, 4, 288, 248], [304, 2, 416, 252], [730, 4, 288, 248], [324, 140, 90, 110], [610, 120, 100, 130]];
-  for (const [a, b, w, h] of subs) { x.strokeRect(a, b, w, h); x.fillStyle = 'rgba(0,0,0,.5)'; for (const [px, py] of [[a + 6, b + 6], [a + w - 6, b + 6], [a + 6, b + h - 6], [a + w - 6, b + h - 6]]) { x.beginPath(); x.arc(px, py, 2.2, 0, TAU); x.fill(); } }
-  const bez = (bx, by, w, h, r) => { x.fillStyle = '#16191d'; x.beginPath(); if (x.roundRect) x.roundRect(bx, by, w, h, r); else x.rect(bx, by, w, h); x.fill(); x.strokeStyle = 'rgba(255,255,255,.08)'; x.lineWidth = 1; x.stroke(); };
-  const osb = (bx, by, w, n, vert) => { for (let i = 0; i < n; i++) { const t = (i + .5) / n, px = vert ? bx : bx + t * w, py = vert ? by + t * w : by; x.fillStyle = '#2b2f35'; x.fillRect(px - 6, py - 4, 12, 8); x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(px - 6, py - 4, 12, 1); } };
-  for (const [mx, my, ms] of [K.mfdL, K.mfdR, K.rdr]) { bez(mx - 16, my - 12, ms + 32, ms + 24, 8); osb(mx, my - 6, ms, 5, false); osb(mx - 10, my, ms, 5, true); osb(mx + ms + 10, my, ms, 5, true); }
-  const [dx, dy, dw, dh] = K.ded; bez(dx - 6, dy - 2, dw + 12, dh + 6, 4);
-  // standby instruments
-  for (const [cx, cy, r] of [K.adi, K.alt, K.gm]) { x.fillStyle = '#0b0c0e'; x.beginPath(); x.arc(cx, cy, r + 6, 0, TAU); x.fill(); x.strokeStyle = '#3a3f46'; x.lineWidth = 3; x.stroke(); }
-  // knobs, toggles and placards on the wings
-  const knob = (kx, ky, r) => { const g = x.createRadialGradient(kx - r * .3, ky - r * .3, 1, kx, ky, r); g.addColorStop(0, '#5d636b'); g.addColorStop(1, '#121417'); x.fillStyle = g; x.beginPath(); x.arc(kx, ky, r, 0, TAU); x.fill(); x.fillStyle = '#d8d8d8'; x.fillRect(kx - 1, ky - r + 2, 2, r * .6); };
-  const tog = (tx, ty) => { x.fillStyle = '#0d0f12'; x.beginPath(); x.arc(tx, ty, 5, 0, TAU); x.fill(); x.fillStyle = '#c9ced4'; x.fillRect(tx - 1.5, ty - 11, 3, 10); };
-  x.font = 'bold 8px Arial, sans-serif'; x.textAlign = 'center'; x.fillStyle = light ? '#22262b' : '#d9dde2';
-  const lbl = (t, lx, ly) => x.fillText(t, lx, ly);
-  for (let i = 0; i < 4; i++) { tog(30 + i * 18, 196); } lbl('ARM   SAFE   NAV   LTS', 57, 216);
-  knob(42, 176 - 10, 9); knob(258, 200, 10); lbl('HUD', 258, 222); lbl('BRT', 42, 186 - 26);
-  for (let i = 0; i < 5; i++) tog(764 + i * 18, 200); lbl('ECM   CHAFF   FLR   JMR   IFF', 800, 220);
-  knob(980, 196, 10); lbl('VOL', 980, 218); knob(372, 196, 12); lbl('BARO', 372, 220); knob(660, 210, 10); lbl('CLK', 660, 230);
-  // keypad under the data display
-  for (let r = 0; r < 2; r++) for (let c = 0; c < 6; c++) { const kx = 452 + c * 21 + (c > 2 ? 12 : 0), ky = 36 + r * 0; x.fillStyle = '#25292e'; x.fillRect(kx, ky - 1 + r * 0, 0, 0); }
-  // master caution / warning and fire lights (lit dynamically)
-  
-  u.stat = cv;
-}
-function jtCkLight(x, lx, ly, w, h, col, on, txt) {
-  x.fillStyle = on ? col : '#1a1d21'; x.fillRect(lx, ly, w, h); x.strokeStyle = on ? 'rgba(255,255,255,.7)' : '#3a4048'; x.lineWidth = 1; x.strokeRect(lx + .5, ly + .5, w - 1, h - 1);
-  x.fillStyle = on ? '#141414' : '#59616b'; x.font = 'bold 10px Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, lx + w / 2, ly + h / 2 + 1);
-}
-function jtCkCanvas(ck, s) {
-  const u = ck.userData, x = u.ctx, K = JT_CK, C = u.colGlow, warn = s.warn || '', t = s.t !== undefined ? s.t : performance.now() / 1000, blink = Math.floor(t * 4) % 2 === 0;
-  x.drawImage(u.stat, 0, 0); x.textBaseline = 'middle';
-  const spd = Math.round((s.spd || 0) * 3.6), alt = Math.round(s.alt || 0), hdg = Math.round((((-(s.heading || 0)) / DEG) % 360 + 360) % 360), hp = s.hp !== undefined ? s.hp : 1, heat = s.heat || 0;
-  const scr = (r) => { x.fillStyle = '#030605'; x.fillRect(r[0], r[1], r[2], r[2]); const g = x.createLinearGradient(r[0], r[1], r[0] + r[2], r[1] + r[2]); g.addColorStop(0, 'rgba(255,255,255,.05)'); g.addColorStop(.5, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(r[0], r[1], r[2], r[2]); };
-  const font = (px) => { x.font = 'bold ' + px + 'px "Consolas", "Courier New", monospace'; };
-  // data entry display
-  const [dx, dy, dw, dh] = K.ded; x.fillStyle = '#030605'; x.fillRect(dx, dy, dw, dh); font(13); x.fillStyle = C; x.textAlign = 'left';
-  x.fillText('SPD ' + String(spd).padStart(4, ' ') + '  ALT ' + String(alt).padStart(5, '0') + '  ' + String(hdg).padStart(3, '0') + '°', dx + 6, dy + dh / 2 + 1);
-  // left MFD: engine and stores
-  const [lx, ly, ls] = K.mfdL; scr(K.mfdL); x.strokeStyle = C; x.fillStyle = C; x.lineWidth = 2; font(10); x.textAlign = 'center';
-  const dial = (cx, cy, r, k, lbl, col) => { x.globalAlpha = .35; x.beginPath(); x.arc(cx, cy, r, PI * .75, PI * 2.25); x.stroke(); x.globalAlpha = 1; x.strokeStyle = col; x.lineWidth = 3; x.beginPath(); x.arc(cx, cy, r, PI * .75, PI * .75 + PI * 1.5 * cl(k, 0, 1)); x.stroke(); x.lineWidth = 2; x.strokeStyle = C; x.fillStyle = col; x.fillText(String(Math.round(k * 100)), cx, cy + 1); x.fillStyle = C; x.fillText(lbl, cx, cy + r + 8); };
-  dial(lx + 32, ly + 32, 19, cl(s.thr || 0, 0, 1), 'RPM', C); dial(lx + 104, ly + 32, 19, cl(s.boost || 0, 0, 1), 'BST', '#ffd23f');
-  const hbar = (by, k, col, lbl) => { x.fillStyle = C; x.textAlign = 'left'; x.fillText(lbl, lx + 6, by + 4); x.globalAlpha = .3; x.fillRect(lx + 40, by, 88, 8); x.globalAlpha = 1; x.fillStyle = col; x.fillRect(lx + 40, by, 88 * cl(k, 0, 1), 8); };
-  hbar(ly + 74, heat, heat > .8 ? '#ff5a4a' : '#ff9a2e', 'HEAT'); hbar(ly + 90, hp, hp < .3 ? '#ff4b4b' : C, 'HULL'); hbar(ly + 106, cl(s.sh || 0, 0, 1), '#5fd2ff', 'SHLD');
-  const dm = s.dartsMax || 0; x.fillStyle = C; for (let i = 0; i < dm; i++) { x.globalAlpha = i < (s.darts || 0) ? 1 : .2; x.fillRect(lx + 40 + i * (88 / Math.max(dm, 1)), ly + 122, 88 / Math.max(dm, 1) - 4, 6); } x.globalAlpha = 1;
-  x.textAlign = 'left'; x.fillText('DRT', lx + 6, ly + 126);
-  // radar
-  const [rx, ry, rs] = K.rdr; scr(K.rdr); const cx = rx + rs / 2, cy = ry + rs / 2, R = rs / 2 - 6;
-  x.save(); x.beginPath(); x.rect(rx, ry, rs, rs); x.clip(); x.strokeStyle = C; x.globalAlpha = .3; x.lineWidth = 1;
-  for (const k of [.33, .66, 1]) { x.beginPath(); x.arc(cx, cy, R * k, 0, TAU); x.stroke(); }
-  x.beginPath(); x.moveTo(cx, ry + 4); x.lineTo(cx, ry + rs - 4); x.moveTo(rx + 4, cy); x.lineTo(rx + rs - 4, cy); x.stroke();
-  const sw = t * 2.4; x.fillStyle = C; x.globalAlpha = .16; x.beginPath(); x.moveTo(cx, cy); x.arc(cx, cy, R, sw - .6, sw); x.closePath(); x.fill(); x.globalAlpha = 1;
-  for (const c of (s.contacts || jtContacts(s))) { const px = cx + c.x * R, py = cy + c.y * R; x.fillStyle = c.col; x.beginPath(); if (c.col === '#5fb4ff') x.arc(px, py, 3.5, 0, TAU); else { x.moveTo(px, py - 4.5); x.lineTo(px + 4, py + 3); x.lineTo(px - 4, py + 3); x.closePath(); } x.fill(); if (c.lock) { x.strokeStyle = '#ff4b4b'; x.lineWidth = 1.5; x.strokeRect(px - 7, py - 7, 14, 14); } }
-  x.fillStyle = '#ffffff'; x.beginPath(); x.moveTo(cx, cy - 5); x.lineTo(cx + 4, cy + 5); x.lineTo(cx - 4, cy + 5); x.fill();
-  x.restore(); font(10); x.fillStyle = C; x.textAlign = 'left'; x.fillText('RWS', rx + 5, ry + 9); x.textAlign = 'right'; x.fillText('2.5', rx + rs - 5, ry + 9);
-  // right MFD: heading situation
-  const [hx, hy, hs] = K.mfdR; scr(K.mfdR); const hcx = hx + hs / 2, hcy = hy + hs / 2 + 6, hr = hs / 2 - 16;
-  x.save(); x.translate(hcx, hcy); x.rotate((s.heading || 0)); x.strokeStyle = C; x.fillStyle = C; x.lineWidth = 1.5; font(10); x.textAlign = 'center';
-  for (let i = 0; i < 36; i++) { const a = i * 10 * DEG, l = i % 3 === 0 ? 7 : 4; x.beginPath(); x.moveTo(Math.sin(a) * hr, -Math.cos(a) * hr); x.lineTo(Math.sin(a) * (hr - l), -Math.cos(a) * (hr - l)); x.stroke(); if (i % 9 === 0) { x.save(); x.translate(Math.sin(a) * (hr - 15), -Math.cos(a) * (hr - 15)); x.rotate(a); x.fillText('NESW'[i / 9], 0, 0); x.restore(); } }
-  x.restore(); x.fillStyle = '#ffffff'; x.beginPath(); x.moveTo(hcx, hcy - 8); x.lineTo(hcx + 6, hcy + 6); x.lineTo(hcx, hcy + 3); x.lineTo(hcx - 6, hcy + 6); x.fill();
-  x.fillStyle = C; x.strokeStyle = C; x.strokeRect(hcx - 18, hy + 3, 36, 14); font(11); x.textAlign = 'center'; x.fillText(String(hdg).padStart(3, '0'), hcx, hy + 11);
-  // standby altimeter and g / clock dials
-  const needle = (ncx, ncy, r, a, w, col) => { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.moveTo(ncx, ncy); x.lineTo(ncx + Math.sin(a) * r, ncy - Math.cos(a) * r); x.stroke(); };
-  for (const [ncx, ncy, r] of [K.alt, K.gm]) { x.fillStyle = '#0b0c0e'; x.beginPath(); x.arc(ncx, ncy, r, 0, TAU); x.fill(); x.strokeStyle = '#e6e6e6'; x.lineWidth = 1; for (let i = 0; i < 10; i++) { const a = i * TAU / 10; x.beginPath(); x.moveTo(ncx + Math.sin(a) * r * .8, ncy - Math.cos(a) * r * .8); x.lineTo(ncx + Math.sin(a) * r * .95, ncy - Math.cos(a) * r * .95); x.stroke(); } }
-  needle(K.alt[0], K.alt[1], K.alt[2] * .8, (alt % 1000) / 1000 * TAU, 2, '#f0f0f0'); needle(K.alt[0], K.alt[1], K.alt[2] * .5, (alt % 10000) / 10000 * TAU, 3, '#f0f0f0');
-  font(8); x.fillStyle = '#e6e6e6'; x.textAlign = 'center'; x.fillText('ALT', K.alt[0], K.alt[1] + 14);
-  needle(K.gm[0], K.gm[1], K.gm[2] * .8, (t % 60) / 60 * TAU, 1.5, '#ffb347'); needle(K.gm[0], K.gm[1], K.gm[2] * .55, (t / 60 % 60) / 60 * TAU, 2, '#f0f0f0');
-  // caution lights: left and right wing columns
-  const lit = (k) => warn === k || (k === 'heat' && heat > .85) || (k === 'damage' && hp < .25);
-  const cols = [['LOCK', 'lock', '#ffb02e', 34, 46], ['MSL', 'missile', '#ff3b3b', 34, 70], ['PULL UP', 'ground', '#ff3b3b', 34, 94], ['DMG', 'damage', '#ff7a2e', 932, 46], ['STALL', 'stall', '#ffd23f', 932, 70], ['HEAT', 'heat', '#ff9a2e', 932, 94]];
-  let any = false; for (const [lbl, k, col, lx2, ly2] of cols) { const on = lit(k); any = any || on; jtCkLight(x, lx2, ly2, 58, 20, col, on && blink, lbl); }
-  jtCkLight(x, 34, 18, 58, 20, '#ffb02e', any && blink, 'CAUTION'); jtCkLight(x, 932, 18, 58, 20, '#ff3b3b', (warn === 'missile' || warn === 'ground' || hp < .15) && blink, 'WARN');
-  u.tex.needsUpdate = true;
-  // HUD text layer: speed and altitude boxes, heading, stores and boost readouts
-  const h = u.hctx; h.clearRect(0, 0, 256, 192); h.fillStyle = '#fff'; h.strokeStyle = '#fff'; h.lineWidth = 1.5; h.textBaseline = 'middle'; h.font = 'bold 13px "Consolas", "Courier New", monospace';
-  h.textAlign = 'right'; h.strokeRect(14, 80, 46, 18); h.fillText(String(spd), 56, 90); h.textAlign = 'left'; h.strokeRect(196, 80, 50, 18); h.fillText(String(alt), 200, 90);
-  h.globalAlpha = .7; for (let i = -4; i <= 4; i++) { const yy = 89 + i * 11 - ((spd / 10) % 1) * 11; if (Math.abs(yy - 89) > 12 && yy > 34 && yy < 150) h.fillRect(62, yy, 6, 1.5); const ya = 89 + i * 11 - ((alt / 50) % 1) * 11; if (Math.abs(ya - 89) > 12 && ya > 34 && ya < 150) h.fillRect(188, ya, 6, 1.5); } h.globalAlpha = 1;
-  h.font = 'bold 11px "Consolas", "Courier New", monospace'; h.textAlign = 'center'; h.strokeRect(112, 2, 32, 14); h.fillText(String(hdg).padStart(3, '0'), 128, 10);
-  h.textAlign = 'left'; h.fillText('M ' + ((s.spd || 0) / 340).toFixed(2), 14, 112); h.fillText('DRT ' + (s.darts || 0) + '/' + dm, 14, 160);
-  if ((s.lock || 0) > .99 && blink) h.fillText('LOCK', 14, 174);
-  h.textAlign = 'right'; h.fillText('BST ' + Math.round(cl(s.boost || 0, 0, 1) * 100), 246, 160);
-  const wt = { missile: 'MISSILE', ground: 'PULL UP', stall: 'STALL', lock: 'LOCKED' }[warn]; if (wt && blink) { h.textAlign = 'center'; h.font = 'bold 14px "Consolas", "Courier New", monospace'; h.fillText(wt, 128, 140); }
-  u.htex.needsUpdate = true;
-}
-// radar contacts from the match, relative to the player (x right, y down = behind), range 2.5 km
-function jtContacts(s) {
-  const out = []; if (typeof PLAY === 'undefined' || !PLAY || !PLAY.me || !PLAY.crafts) return out;
-  const me = PLAY.me, h = s.heading || 0, ch = Math.cos(h), shh = Math.sin(h), RNG = 2500;
-  for (const c of PLAY.crafts) {
-    if (c === me || !c.alive || !c.pos) continue;
-    const dx = c.pos.x - me.pos.x, dz = c.pos.z - me.pos.z, f = -dx * shh - dz * ch, rgt = dx * ch - dz * shh, d = Math.hypot(f, rgt);
-    const k = d > RNG ? RNG / d : 1;
-    out.push({ x: rgt / RNG * k, y: -f / RNG * k, col: me.team >= 0 && c.team === me.team ? '#5fb4ff' : '#ff4b4b', lock: me.lock && me.lock.tgt === c, big: d < RNG * .2 });
+  vec3 d = normalize(vE);
+  float bx = atan(d.x, -d.z) * D, by = atan(d.y, -d.z) * D;
+  float fw = max(fwidth(by), 1e-4), a = 0.0;
+  if (uMode < 0.5) {
+    /* level frame: undo the roll, then the pitch (three.js YXZ order) */
+    float cr = cos(uR), sr = sin(uR), cp = cos(uP), sp = sin(uP);
+    vec3 r1 = vec3(d.x * cr - d.y * sr, d.x * sr + d.y * cr, d.z);
+    vec3 L = vec3(r1.x, r1.y * cp - r1.z * sp, r1.y * sp + r1.z * cp);
+    float el = asin(clamp(L.y, -1.0, 1.0)) * D, az = atan(L.x, -L.z) * D, ax = abs(az * cos(el / D)), fe = max(fwidth(el), 1e-4);
+    float k = floor(el / 5.0 + 0.5), de = el - k * 5.0, sk = k < 0.0 ? -1.0 : 1.0;
+    float lad = uLad * (1.0 - step(abs(abs(bx) - uBx.x), uBx.z) * step(abs(by - uBx.y), uBx.w));
+    if (abs(k) < 0.5) a += lineA(de, fe, 0.9) * step(1.6, ax) * step(ax, 16.0) * lad;
+    else if (abs(k) < 18.5) {
+      float g0 = 2.2, g1 = 6.6, dash = k < 0.0 ? step(0.42, fract(ax * 0.9)) : 1.0;
+      a += lineA(de, fe, 0.75) * step(g0, ax) * step(ax, g1) * dash * lad;
+      a += lineA(ax - g1, fe, 0.75) * step(-1.0, de * sk) * step(de * sk, 0.0) * lad;
+      float lx = (ax - g1 - 0.45) / 2.4; if (az < 0.0) lx = 1.0 - lx;
+      a += atl(8.0 + abs(k), vec2(lx, (de + 0.6) / 1.2)) * lad;
+    }
+    /* flight path marker */
+    vec2 p = vec2(bx - uFx, by - uFy);
+    a += lineA(length(p) - 0.62, fw, 0.8);
+    a += seg(p, vec2(0.62, 0.0), vec2(1.75, 0.0), fw, 0.8) + seg(p, vec2(-0.62, 0.0), vec2(-1.75, 0.0), fw, 0.8) + seg(p, vec2(0.0, 0.62), vec2(0.0, 1.2), fw, 0.8);
+    /* waterline mark (W) on the boresight */
+    vec2 w = vec2(bx, by);
+    a += seg(w, vec2(-1.6, 0.0), vec2(-0.8, 0.0), fw, 0.7) + seg(w, vec2(-0.8, 0.0), vec2(-0.4, -0.55), fw, 0.7) + seg(w, vec2(-0.4, -0.55), vec2(0.0, 0.0), fw, 0.7);
+    a += seg(w, vec2(1.6, 0.0), vec2(0.8, 0.0), fw, 0.7) + seg(w, vec2(0.8, 0.0), vec2(0.4, -0.55), fw, 0.7) + seg(w, vec2(0.4, -0.55), vec2(0.0, 0.0), fw, 0.7);
+    /* heading tape */
+    float hy = 5.0, hd = uHd + bx * 1.4;
+    if (abs(bx) < 7.5 && by > hy - 0.1 && by < hy + 2.6) {
+      float n5 = floor(hd / 5.0 + 0.5), dh = (hd - n5 * 5.0) / 1.4, lg = mod(n5, 2.0) < 0.5 ? 1.0 : 0.55;
+      a += lineA(dh, fw, 0.7) * step(hy, by) * step(by, hy + 0.7 * lg);
+      float n10 = floor(hd / 10.0 + 0.5), dx = (hd - n10 * 10.0) / 1.4;
+      a += atl(27.0 + mod(n10 + 72.0, 36.0), vec2((dx + 1.15) / 2.3, (by - hy - 1.0) / 1.15));
+    }
+    a += seg(w, vec2(0.0, hy - 0.15), vec2(-0.4, hy - 0.75), fw, 0.7) + seg(w, vec2(0.0, hy - 0.15), vec2(0.4, hy - 0.75), fw, 0.7);
+    /* missile lock circle */
+    if (uLock > 0.02) { float lr = 6.0 - 4.0 * uLock; a += lineA(length(w) - lr, fw, 0.9) * (uLock > 0.99 ? 0.6 + 0.4 * step(0.0, sin(uT * 18.0)) : 1.0); }
+  } else {
+    /* reflector gunsight: a ring of diamonds and a centre pipper */
+    vec2 w = vec2(bx, by); float r = length(w), an = atan(w.y, w.x);
+    a += lineA(r - 4.2, fw, 0.8) * step(0.5, fract(an * 3.8197 + 0.25));
+    a += step(r, 0.32);
+    a += seg(w, vec2(-1.4, 0.0), vec2(-0.6, 0.0), fw, 0.7) + seg(w, vec2(1.4, 0.0), vec2(0.6, 0.0), fw, 0.7) + seg(w, vec2(0.0, -1.4), vec2(0.0, -0.6), fw, 0.7);
   }
-  return out;
+  a += texture2D(uTx, vUv).a;
+  float s = clamp(a, 0.0, 1.0);
+  gl_FragColor = vec4(uCol * uBri * (1.0 + 0.25 * s), s * 0.92 + 0.035);
+}`;
+const JT_PFD_FS = `
+uniform sampler2D uOv, uAt; uniform float uP, uR, uDim, uRound;
+varying vec2 vUv;
+const float D = 57.29578;
+float lineA(float d, float fw, float w) { return 1.0 - smoothstep(w * fw, (w + 1.0) * fw, abs(d)); }
+float atl(float idx, vec2 lp) {
+  if (lp.x < 0.0 || lp.x > 1.0 || lp.y < 0.0 || lp.y > 1.0) return 0.0;
+  float cx = mod(idx, 8.0), cy = floor(idx / 8.0);
+  return texture2D(uAt, vec2((cx + lp.x) / 8.0, 1.0 - (cy + 1.0 - lp.y) / 8.0)).a;
 }
-// a rectangular beam along a polyline (w across, h along the given up hint)
-function jtCkBeam(pts, w, h, c, up) {
-  const rings = [], U = new THREE.Vector3(...(up || [0, 0, 1])), T = new THREE.Vector3(), Sd = new THREE.Vector3(), N = new THREE.Vector3();
+void main() {
+  vec2 px = vec2(vUv.x, 1.0 - vUv.y) * 256.0;
+  vec2 d = uRound > 0.5 ? (px - vec2(128.0, 128.0)) : (px - vec2(128.0, 110.0)); d.y = -d.y;
+  if (uRound > 0.5 && length(d) > 117.0) discard;
+  float fw = max(fwidth(px.x), 1e-3), cr = cos(uR), sr = sin(uR), K = uRound > 0.5 ? 2.6 : 3.4;
+  vec2 q = vec2(d.x * cr - d.y * sr, d.x * sr + d.y * cr);
+  float e = q.y / K + uP * D;
+  vec3 sky = uRound > 0.5 ? mix(vec3(0.16, 0.42, 0.78), vec3(0.34, 0.62, 0.92), clamp(e / 35.0, 0.0, 1.0)) : mix(vec3(0.05, 0.36, 0.82), vec3(0.18, 0.52, 0.95), clamp(e / 30.0, 0.0, 1.0));
+  vec3 gnd = uRound > 0.5 ? vec3(0.36, 0.22, 0.10) : mix(vec3(0.55, 0.33, 0.12), vec3(0.42, 0.24, 0.08), clamp(-e / 30.0, 0.0, 1.0));
+  vec3 col = e > 0.0 ? sky : gnd;
+  float a = lineA(e * K, fw, 0.9);
+  float n = floor(e / 2.5 + 0.5), de = (e - n * 2.5) * K, len = mod(n, 4.0) < 0.5 ? 24.0 : (mod(n, 2.0) < 0.5 ? 12.0 : 6.0);
+  if (uRound > 0.5) len = mod(n, 4.0) < 0.5 ? 18.0 : (mod(n, 2.0) < 0.5 ? 9.0 : 0.0);
+  if (abs(n) > 0.5 && abs(n) < 36.5 && abs(e - uP * D) < 30.0) a += lineA(de, fw, 0.7) * step(abs(q.x), len);
+  float m = floor(e / 10.0 + 0.5);
+  if (abs(m) > 0.5 && abs(m) < 9.5 && uRound < 0.5) { float lx = (abs(q.x) - 27.0) / 17.0; if (q.x < 0.0) lx = 1.0 - lx; a += atl(abs(m) - 1.0, vec2(lx, ((e - m * 10.0) * K + 5.0) / 10.0)); }
+  float rp = uRound > 0.5 ? 92.0 : 54.0;
+  float tri = step(rp - 8.0, q.y) * step(q.y, rp) * step(abs(q.x), (rp - q.y) * 0.62);
+  col = mix(col, vec3(1.0), clamp(a, 0.0, 1.0));
+  col = mix(col, uRound > 0.5 ? vec3(1.0, 0.55, 0.1) : vec3(1.0), tri);
+  vec4 ov = texture2D(uOv, vUv);
+  col = mix(col, ov.rgb, ov.a);
+  gl_FragColor = vec4(col * uDim, 1.0);
+}`;
+/* ---------- cockpit (first person) ----------
+   Three flight decks, chosen from the aircraft: a modern fighter glass cockpit (head-up display, primary flight display, two
+   multi-function displays, up-front control strip, gear handle and lights, caution panel, standby display), a two-pilot airliner /
+   freighter flight deck (wide windscreen with posts, glareshield with the mode control panel, captain + first officer PFD and
+   navigation displays, centre engine display, gear lever, overhead panel edge, yoke and thrust levers), and a classic round-gauge
+   panel for aerobatic, propeller and classic aircraft (six-pack, tachometer, G-meter, small engine gauges, needles that move every
+   frame, and a reflector gunsight in classic jets). The attitude displays and the head-up display are shaders, so they follow the
+   aircraft every frame; the text/tape layers are canvases redrawn round-robin (each at most 15 times a second). The cockpit
+   cosmetic only tints the panel paint and the backlighting. */
+const JT_CK_TINT = {
+  c0: { panel: '#3a4047', dark: '#1c2024', silk: '#e8ecef', back: '#fff1d6' },
+  c1: { panel: '#1f2327', dark: '#121417', silk: '#d7ddd8', back: '#aef7a2' },
+  c2: { panel: '#3d3a35', dark: '#1d1b18', silk: '#efe6d6', back: '#ffb45e' },
+  c3: { panel: '#2e2c2d', dark: '#161515', silk: '#e8e2e2', back: '#ff6a55' },
+  c4: { panel: '#8f979e', dark: '#4b5258', silk: '#ffffff', back: '#ffffff' },
+  c5: { panel: '#4c5f6d', dark: '#26323b', silk: '#f2f6f8', back: '#f4f8ff' },
+};
+const JTCK = { cache: new Map(), atlas: null, map: null, mapKey: '', V: null, needleGeo: null };
+const jtN = (v, d) => (typeof v === 'number' && isFinite(v)) ? v : d;
+const jtCkCol = h => new THREE.Color(h).convertSRGBToLinear();
+function jtCkMtx(x, y, z, rx, ry, rz) { return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)), new THREE.Vector3(1, 1, 1)); }
+// geometry accumulator: everything static and untextured goes into one vertex-coloured mesh
+function jtCkAcc() { return { p: [], n: [], c: [] }; }
+function jtCkPush(A, geo, m, col) {
+  const g = geo.index ? geo.toNonIndexed() : geo; if (m) g.applyMatrix4(m); g.computeVertexNormals();
+  const P = g.attributes.position.array, N = g.attributes.normal.array, c = typeof col === 'string' ? jtCkCol(col) : col;
+  for (let i = 0; i < P.length; i++) { A.p.push(P[i]); A.n.push(N[i]); }
+  for (let i = 0; i < P.length / 3; i++) A.c.push(c.r, c.g, c.b);
+  if (g !== geo) g.dispose(); geo.dispose();
+}
+function jtCkBox(A, w, h, d, x, y, z, rx, ry, rz, col) { jtCkPush(A, new THREE.BoxGeometry(w, h, d), jtCkMtx(x, y, z, rx, ry, rz), col); }
+function jtCkCyl(A, r0, r1, h, seg, x, y, z, rx, ry, rz, col) { jtCkPush(A, new THREE.CylinderGeometry(r0, r1, h, seg), jtCkMtx(x, y, z, rx, ry, rz), col); }
+// a grid of points (rows × columns) → triangles
+function jtCkSheet(A, rows, col) {
+  const pos = [];
+  for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < rows[i].length - 1; j++) {
+    const a = rows[i][j], b = rows[i][j + 1], c = rows[i + 1][j + 1], d = rows[i + 1][j];
+    pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); jtCkPush(A, g, null, col);
+}
+// a rectangular beam along a polyline (w across, h along the up hint)
+function jtCkBeam(A, pts, w, h, up, col) {
+  const U = new THREE.Vector3(...(up || [0, 0, 1])), T = new THREE.Vector3(), Sd = new THREE.Vector3(), N = new THREE.Vector3(), rings = [];
   for (let i = 0; i < pts.length; i++) {
     const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; T.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
     Sd.crossVectors(T, U).normalize(); N.crossVectors(Sd, T).normalize(); const p = pts[i];
-    rings.push([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i1, j1]) => [p[0] + Sd.x * w * i1 / 2 + N.x * h * j1 / 2, p[1] + Sd.y * w * i1 / 2 + N.y * h * j1 / 2, p[2] + Sd.z * w * i1 / 2 + N.z * h * j1 / 2]));
+    rings.push([[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]].map(([i1, j1]) => [p[0] + Sd.x * w * i1 / 2 + N.x * h * j1 / 2, p[1] + Sd.y * w * i1 / 2 + N.y * h * j1 / 2, p[2] + Sd.z * w * i1 / 2 + N.z * h * j1 / 2]));
   }
-  return jtTube(rings, 'trim', c, { capA: true, capB: true });
+  jtCkSheet(A, rings, col);
 }
-function makeCockpit(cockpitId) {
-  const def = COSBY.cockpit[cockpitId] || COCKPITS[0], grp = new THREE.Group(); grp.name = 'cockpit';
-  const glowC = def.id === 'c0' ? '#5dff8f' : def.c[1], K = JT_CK, V = new THREE.Vector3();
-  const body = jtArr(jtC(def.c[0])), coam = jtArr(jtC('#08090a')), frame = jtArr(jtC(new THREE.Color(def.c[0]).multiplyScalar(.7).getStyle())), black = jtArr(jtC('#0a0b0d')), metal = jtArr(jtC('#6f767e'));
-  const parts = [], box = (w, h, d, x, y, z, rx, ry, rz, c) => parts.push(jtFromGeo(new THREE.BoxGeometry(w, h, d), jtMtx(x, y, z, rx || 0, ry || 0, rz || 0), 'trim', c || body));
-  // glare shield: a padded hood that follows the bent panel's top edge
-  const xs = [-.79, -.66, -.52, -.4, -.3, -.15, 0, .15, .3, .4, .52, .66, .79], hz = (K.hinge - 512) * K.s;
-  const topZ = (xx) => { const ax = Math.abs(xx); return ax <= -hz ? -.8 : -.8 + (ax + hz) * Math.tan(K.wing); };
-  const gs = xs.map(xx => { const zf = topZ(xx) + .035, yt = K.top + .018 - .012 * (xx * xx); return [[xx, yt - .045, zf], [xx, yt - .012, zf + .006], [xx, yt, zf - .02], [xx, yt + .004, zf - .2], [xx, yt - .06, zf - .26]]; });
-  parts.push(jtTube(gs.map(r => r), 'trim', coam, { open: true }));
-  // canopy windscreen arch and sills
-  const arch = []; for (let i = 0; i <= 12; i++) { const th = (i / 12 * 2 - 1) * 1.25, k = Math.cos(th); arch.push([.8 * Math.sin(th) / Math.sin(1.25), -.3 + .86 * (k - Math.cos(1.25)) / (1 - Math.cos(1.25)), -.66 + .13 * (k - Math.cos(1.25)) / (1 - Math.cos(1.25))]); }
-  parts.push(jtCkBeam(arch, .032, .045, frame, [0, 0, 1]));
-  for (const sg of [-1, 1]) { parts.push(jtCkBeam([[sg * .8, -.31, -.68], [sg * .81, -.32, -.3], [sg * .8, -.33, .3]], .07, .05, frame, [0, 1, 0])); box(.24, .04, .9, sg * .66, -.6, -.2, 0, 0, sg * .08, body); }
-  // HUD: base on the glare shield, combiner struts and top bar
-  box(.28, .02, .12, 0, K.top + .028, -.94, 0, 0, 0, black); box(.022, .012, .022, 0, -.048, -.875, 0, 0, 0, black);
-  for (const sg of [-1, 1]) parts.push(jtCkBeam([[sg * .156, K.top + .03, -.9], [sg * .156, -.05, -.875]], .01, .012, black, [0, 0, 1]));
-  parts.push(jtCkBeam([[-.156, -.05, -.875], [.156, -.05, -.875]], .012, .008, black, [0, 1, 0]));
-  // standby attitude bezel and aircraft symbol
-  const ct = Math.cos(K.tilt), st = Math.sin(K.tilt), nrm = new THREE.Vector3(0, st, ct), ballP = jtCkPt(K.adi[0], K.adi[1], new THREE.Vector3()).addScaledVector(nrm, .012);
-  parts.push(jtFromGeo(new THREE.TorusGeometry(.064, .009, 6, 24), jtMtx(ballP.x, ballP.y, ballP.z, -K.tilt, 0, 0), 'trim', black));
-  const sp = ballP.clone().addScaledVector(nrm, .06); box(.06, .005, .005, sp.x, sp.y, sp.z, -K.tilt, 0, 0, jtArr(jtC('#ffb020'))); box(.006, .012, .005, sp.x, sp.y + .004, sp.z, -K.tilt, 0, 0, jtArr(jtC('#ffb020')));
-  // throttle quadrant slot (left) and stick boot (right)
-  box(.05, .02, .2, -.71, -.49, -.5, 0, 0, 0, black); box(.08, .02, .08, .7, -.5, -.5, 0, 0, 0, black);
-  const stat = new THREE.Mesh(jtMerge(parts, { colors: p => p.c }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, metalness: .1, side: THREE.DoubleSide, emissive: new THREE.Color('#0a0c0e') }));
-  grp.add(stat);
-  // the bent instrument panel: centre plus two wings, one texture
-  const pu = [0, K.hinge, 1024 - K.hinge, 1024], pv = [0, K.H], pos = [], uv = [];
-  for (let i = 0; i < 3; i++) { const q = [[pu[i], 0], [pu[i + 1], 0], [pu[i + 1], K.H], [pu[i], K.H]]; for (const j of [0, 3, 1, 1, 3, 2]) { const [qu, qv] = q[j]; jtCkPt(qu, qv, V); pos.push(V.x, V.y, V.z); uv.push(qu / K.W, 1 - qv / K.H); } }
-  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); pg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); pg.computeVertexNormals();
-  const cv = document.createElement('canvas'); cv.width = K.W; cv.height = K.H; const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4;
-  grp.add(new THREE.Mesh(pg, new THREE.MeshStandardMaterial({ map: tex, emissive: new THREE.Color('#ffffff'), emissiveMap: tex, emissiveIntensity: .55, roughness: .75, metalness: 0, side: THREE.DoubleSide })));
-  void pv;
-  // standby attitude ball
-  const bc = document.createElement('canvas'); bc.width = 256; bc.height = 128; const bx = bc.getContext('2d');
-  bx.fillStyle = '#3a8ad6'; bx.fillRect(0, 0, 256, 64); bx.fillStyle = '#5b3a1f'; bx.fillRect(0, 64, 256, 64); bx.fillStyle = '#fff'; bx.fillRect(0, 62, 256, 4);
-  bx.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 1; i < 6; i++) { const dy = i * 64 / 9; bx.fillRect(0, 64 - dy, 256, 1); bx.fillRect(0, 64 + dy, 256, 1); }
-  for (let i = 0; i < 12; i++) bx.fillRect(i * 256 / 12, 0, 1, 128);
-  const bt = new THREE.CanvasTexture(bc); bt.encoding = THREE.sRGBEncoding;
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(.056, 24, 16), new THREE.MeshBasicMaterial({ map: bt, toneMapped: false })); ball.position.copy(ballP); ball.rotation.order = 'ZXY'; grp.add(ball);
-  // throttle grip and side-stick (pivot at their bases)
-  const gp = [], gm = (geo, m, c) => gp.push(jtFromGeo(geo, m, 'trim', c));
-  gm(new THREE.BoxGeometry(.016, .07, .016), jtMtx(0, .035, 0), metal); gm(new THREE.BoxGeometry(.05, .045, .075), jtMtx(-.005, .085, -.01, .2, 0, 0), black); gm(new THREE.CylinderGeometry(.006, .006, .01, 8), jtMtx(.01, .11, -.03, 1.2, 0, 0), jtArr(jtC('#b52a1d')));
-  const lever = new THREE.Mesh(jtMerge(gp, { colors: p => p.c }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .3 })); grp.add(lever);
-  gp.length = 0;
-  gm(new THREE.CylinderGeometry(.02, .028, .03, 10), jtMtx(0, .012, 0), black); gm(new THREE.CylinderGeometry(.018, .02, .1, 10), jtMtx(0, .075, 0, -.25, 0, 0), black);
-  gm(new THREE.SphereGeometry(.022, 10, 6), jtMtx(0, .125, -.012), black); gm(new THREE.BoxGeometry(.012, .006, .012), jtMtx(0, .145, -.012), jtArr(jtC('#b52a1d'))); gm(new THREE.BoxGeometry(.006, .03, .01), jtMtx(0, .085, -.032, -.25, 0, 0), metal);
-  const stick = new THREE.Mesh(jtMerge(gp, { colors: p => p.c }), lever.material); stick.position.set(.7, -.5, -.5); grp.add(stick);
-  // HUD combiner: shader symbology + a small text canvas
-  const hc = document.createElement('canvas'); hc.width = 256; hc.height = 192; const htex = new THREE.CanvasTexture(hc);
-  const hud = new THREE.Mesh(new THREE.PlaneGeometry(.3, .22), new THREE.ShaderMaterial({
-    uniforms: { uCol: { value: new THREE.Color(glowC) }, uPitch: { value: 0 }, uRoll: { value: 0 }, uHead: { value: 0 }, uLock: { value: 0 }, uWarn: { value: 0 }, uT: { value: 0 }, uBoost: { value: 0 }, uTx: { value: htex } },
-    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: JT_HUD_FS,
-    transparent: true, depthWrite: false, toneMapped: false }));
-  hud.position.set(0, -.155, -.88); hud.rotation.x = .12; hud.renderOrder = 9; grp.add(hud);
+function jtCkMesh(A, mat) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(A.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(A.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(A.c, 3));
+  return new THREE.Mesh(g, mat);
+}
+// panel surface mapping: canvas pixel (u, v) → cockpit point. A flat centre section and two wings angled toward the pilot.
+function jtCkPt(L, u, v, out) {
+  const s = L.s, ct = Math.cos(L.tilt), st = Math.sin(L.tilt), uc = u - L.W / 2, half = L.W / 2 - L.hinge, vy = -v * s * ct, vz = v * s * st;
+  if (Math.abs(uc) <= half) return out.set(L.x0 + uc * s, L.top + vy, L.z0 + vz);
+  const sg = Math.sign(uc), du = (Math.abs(uc) - half) * s;
+  return out.set(L.x0 + sg * (half * s + du * Math.cos(L.wing)), L.top + vy, L.z0 + vz + du * Math.sin(L.wing));
+}
+function jtCkPanelGeo(L) {
+  const cuts = [0, L.hinge, L.W - L.hinge, L.W].filter((u, i, a) => i === 0 || u > a[i - 1]), pos = [], uv = [], V = new THREE.Vector3();
+  for (let i = 0; i < cuts.length - 1; i++) {
+    const q = [[cuts[i], 0], [cuts[i + 1], 0], [cuts[i + 1], L.H], [cuts[i], L.H]];
+    for (const j of [0, 3, 1, 1, 3, 2]) { const [qu, qv] = q[j]; jtCkPt(L, qu, qv, V); pos.push(V.x, V.y, V.z); uv.push(qu / L.W, 1 - qv / L.H); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
+  return g;
+}
+// a quad on the panel (canvas px rect), lifted off the surface, with a uv sub-rect of its own texture
+function jtCkQuadGeo(L, r, uvr, lift, g0) {
+  const V = new THREE.Vector3(), c = [[r[0], r[1]], [r[0] + r[2], r[1]], [r[0] + r[2], r[1] + r[3]], [r[0], r[1] + r[3]]].map(([u, v]) => jtCkPt(L, u, v, V).clone());
+  const n = new THREE.Vector3().subVectors(c[1], c[0]).cross(new THREE.Vector3().subVectors(c[3], c[0])).normalize().multiplyScalar(-(lift || .002));
+  const u0 = uvr ? uvr[0] : 0, v0 = uvr ? uvr[1] : 0, u1 = uvr ? uvr[2] : 1, v1 = uvr ? uvr[3] : 1;
+  const P = [c[0], c[3], c[1], c[1], c[3], c[2]], UV = [[u0, v1], [u0, v0], [u1, v1], [u1, v1], [u0, v0], [u1, v0]], pos = g0 ? g0.pos : [], uv = g0 ? g0.uv : [];
+  P.forEach((p, i) => { pos.push(p.x + n.x, p.y + n.y, p.z + n.z); uv.push(UV[i][0], UV[i][1]); });
+  if (g0) return g0;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  return g;
+}
+// panel layouts (canvas px). s = metres per px; x0 = where the panel centre sits left/right of the eye
+const JT_CK_L = {
+  fighter: { W: 2048, H: 512, s: .00078, hinge: 560, wing: .5, top: -.262, z0: -.8, tilt: .1, x0: 0,
+    disp: { mfdL: [588, 70, 236, 236], pfd: [894, 66, 260, 260], mfdR: [1224, 70, 236, 236] },
+    aux: { ufc: [884, 8, 280, 50], mw: [404, 22, 134, 40], gear: [380, 200, 150, 76], ann: [1514, 22, 236, 118], isfd: [1784, 40, 132, 132] } },
+  airliner: { W: 2048, H: 384, s: .00125, hinge: 0, wing: 0, top: -.325, z0: -.95, tilt: .14, x0: .62,
+    disp: { pfd: [326, 34, 182, 182], nd: [532, 34, 182, 182], eicas: [933, 30, 182, 190], nd2: [1334, 34, 182, 182], pfd2: [1540, 34, 182, 182] },
+    aux: { gear: [1150, 40, 126, 64], ann: [1144, 120, 140, 60], isfd: [774, 46, 120, 120] } },
+  gauge: { W: 2048, H: 512, s: .0005, hinge: 0, wing: 0, top: -.215, z0: -.65, tilt: .12, x0: 0,
+    disp: { adi: [828, 36, 184, 184] },
+    aux: { ann: [1490, 112, 236, 60], gear: [1500, 330, 150, 76] } },
+};
+// aux canvas regions (512×256): which part of the shared lights/strips canvas each panel quad shows
+const JT_CK_AUX = { mw: [0, 0, 160, 48], gear: [0, 56, 160, 80], ann: [176, 0, 336, 128], ufc: [0, 144, 320, 48], isfd: [336, 136, 120, 120], mcp: [0, 264, 512, 56] };
+function jtCkUv(r) { return [r[0] / 512, 1 - (r[1] + r[3]) / 320, (r[0] + r[2]) / 512, 1 - r[1] / 320]; }
+function jtCkCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function jtCkTex(cv, srgb) { const t = new THREE.CanvasTexture(cv); if (srgb !== false) t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; }
+// label atlas for the shader displays: 10..90 (PFD), 5..90 (HUD ladder), 00..35 (heading)
+function jtCkAtlas() {
+  if (JTCK.atlas) return JTCK.atlas;
+  const cv = jtCkCanvas(512, 256), x = cv.getContext('2d'), lab = [];
+  for (let i = 1; i <= 9; i++) lab.push(String(i * 10));
+  for (let i = 1; i <= 18; i++) lab.push(String(i * 5));
+  for (let i = 0; i < 36; i++) lab.push(String(i).padStart(2, '0'));
+  x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'bold 25px Arial, Helvetica, sans-serif';
+  lab.forEach((t, i) => x.fillText(t, (i % 8) * 64 + 32, Math.floor(i / 8) * 32 + 17));
+  const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; JTCK.atlas = t; return t;
+}
+function jtCkType(jetId) {
+  let id = jetId;
+  if (!id && typeof PLAY !== 'undefined' && PLAY && PLAY.me && PLAY.me.jet) id = PLAY.me.jet.id;
+  const J = (typeof JETBY !== 'undefined' && id && JETBY[id]) || null, cat = J && J.cat, eng = J && (J.eng || (J.look && J.look.engKind)) || 'ab';
+  const lay = cat === 'airliner' || cat === 'cargo' ? 'airliner' : cat === 'aerobatic' || cat === 'classic' || eng === 'prop' ? 'gauge' : 'fighter';
+  return { J, cat: cat || 'fighter', eng, lay, jet: eng !== 'prop' && eng !== 'turboprop', prop: eng === 'prop' || eng === 'turboprop', armed: J ? (J.armed !== undefined ? !!J.armed : !cat || !/airliner|cargo|aerobatic/.test(cat)) : true,
+    hover: !!(J && J.hover), neng: Math.max(1, Math.min(4, (J && J.look && J.look.eng) || (cat === 'airliner' || cat === 'cargo' ? 2 : 1))), bi: !!(J && J.look && /bi/.test(J.look.wing || '')), col: (J && J.look && J.look.col && J.look.col[0]) || '#c9ced3' };
+}
+// ---------- static panel painting (once per layout + tint) ----------
+function jtCkPainter(W, H, T) {
+  const cv = jtCkCanvas(W, H), x = cv.getContext('2d'), ev = jtCkCanvas(W / 2, H / 2), e = ev.getContext('2d');
+  e.scale(.5, .5); e.fillStyle = '#000'; e.fillRect(0, 0, W, H);
+  const base = new THREE.Color(T.panel), sh = k => '#' + base.clone().multiplyScalar(k).getHexString();
+  const P = {
+    cv, ev, x, e, sh,
+    base() {
+      const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, sh(.82)); g.addColorStop(.18, sh(1)); g.addColorStop(1, sh(.92)); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      for (let i = 0; i < W * H / 220; i++) { x.fillStyle = Math.random() < .5 ? 'rgba(0,0,0,.05)' : 'rgba(255,255,255,.03)'; x.fillRect(Math.random() * W, Math.random() * H, 2, 2); }
+    },
+    plate(a, b, w, h, k) {
+      x.fillStyle = sh(k || 1.04); x.fillRect(a, b, w, h); x.strokeStyle = 'rgba(0,0,0,.5)'; x.lineWidth = 2; x.strokeRect(a + 1, b + 1, w - 2, h - 2);
+      x.strokeStyle = 'rgba(255,255,255,.07)'; x.lineWidth = 1; x.beginPath(); x.moveTo(a + 3, b + h - 3); x.lineTo(a + 3, b + 3); x.lineTo(a + w - 3, b + 3); x.stroke();
+      for (const [px, py] of [[a + 8, b + 8], [a + w - 8, b + 8], [a + 8, b + h - 8], [a + w - 8, b + h - 8]]) P.screw(px, py);
+    },
+    screw(px, py) { x.fillStyle = 'rgba(0,0,0,.55)'; x.beginPath(); x.arc(px, py, 3.2, 0, TAU); x.fill(); x.fillStyle = sh(1.25); x.beginPath(); x.arc(px - .4, py - .4, 2.4, 0, TAU); x.fill(); x.strokeStyle = 'rgba(0,0,0,.6)'; x.lineWidth = 1; x.beginPath(); x.moveTo(px - 2, py + 1); x.lineTo(px + 2, py - 1); x.stroke(); },
+    rr(a, b, w, h, r) { x.beginPath(); if (x.roundRect) x.roundRect(a, b, w, h, r); else x.rect(a, b, w, h); },
+    bezel(r, osb, lbls) {
+      const [a, b, w, h] = r, m = 22; P.rr(a - m, b - m, w + m * 2, h + m * 2, 12); x.fillStyle = '#17191c'; x.fill(); x.strokeStyle = 'rgba(255,255,255,.09)'; x.lineWidth = 1.5; x.stroke();
+      P.rr(a - 4, b - 4, w + 8, h + 8, 4); x.fillStyle = '#050607'; x.fill();
+      if (!osb) return;
+      for (let i = 0; i < 5; i++) {
+        const t = (i + .5) / 5;
+        for (const [bx, by, bw, bh] of [[a + t * w - 9, b - m + 3, 18, 12], [a + t * w - 9, b + h + m - 15, 18, 12], [a - m + 3, b + t * h - 7, 12, 14], [a + w + m - 15, b + t * h - 7, 12, 14]]) {
+          x.fillStyle = '#2d3136'; x.fillRect(bx, by, bw, bh); x.fillStyle = 'rgba(255,255,255,.2)'; x.fillRect(bx, by, bw, 1.5); x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(bx, by + bh - 1.5, bw, 1.5);
+        }
+      }
+      if (lbls) { P.lbl(lbls[0], a - m - 2, b - m - 10, 11, 'left'); P.lbl(lbls[1], a + w + m + 2, b - m - 10, 11, 'right'); }
+    },
+    lbl(t, lx, ly, size, align, col) {
+      for (const c of [x, e]) { c.font = 'bold ' + (size || 11) + 'px Arial, Helvetica, sans-serif'; c.textAlign = align || 'center'; c.textBaseline = 'middle'; c.fillStyle = c === x ? (col || T.silk) : T.back; c.fillText(t, lx, ly); }
+    },
+    knob(kx, ky, r, lb) {
+      x.fillStyle = 'rgba(0,0,0,.45)'; x.beginPath(); x.arc(kx + 2, ky + 3, r + 2, 0, TAU); x.fill();
+      const g = x.createRadialGradient(kx - r * .35, ky - r * .35, 1, kx, ky, r); g.addColorStop(0, '#6a7078'); g.addColorStop(1, '#101215'); x.fillStyle = g; x.beginPath(); x.arc(kx, ky, r, 0, TAU); x.fill();
+      x.strokeStyle = 'rgba(255,255,255,.12)'; x.lineWidth = 1; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; x.beginPath(); x.moveTo(kx + Math.cos(a) * r * .8, ky + Math.sin(a) * r * .8); x.lineTo(kx + Math.cos(a) * r, ky + Math.sin(a) * r); x.stroke(); }
+      x.fillStyle = '#e6e6e6'; x.fillRect(kx - 1.2, ky - r + 2, 2.4, r * .55); if (lb) P.lbl(lb, kx, ky + r + 9, 10);
+    },
+    tog(tx, ty, lb, guard) {
+      x.fillStyle = '#0c0d0f'; x.beginPath(); x.arc(tx, ty, 6, 0, TAU); x.fill(); x.strokeStyle = sh(1.4); x.lineWidth = 1.5; x.stroke();
+      const g = x.createLinearGradient(tx - 2, 0, tx + 2, 0); g.addColorStop(0, '#9aa1a8'); g.addColorStop(.5, '#eef1f3'); g.addColorStop(1, '#7d848b'); x.fillStyle = g; x.fillRect(tx - 2, ty - 14, 4, 13); x.beginPath(); x.arc(tx, ty - 14, 3, 0, TAU); x.fill();
+      if (guard) { x.strokeStyle = '#b3261e'; x.lineWidth = 3; x.strokeRect(tx - 9, ty - 20, 18, 26); for (let i = 0; i < 3; i++) { x.fillStyle = i % 2 ? '#f2d21b' : '#111'; x.fillRect(tx - 9 + i * 6, ty + 6, 6, 3); } }
+      if (lb) P.lbl(lb, tx, ty + 15, 9);
+    },
+    // round dial face: ticks/labels between angles a0..a1 (radians, 0 = up, clockwise), arcs [[v0, v1, colour]]
+    dial(cx, cy, r, o) {
+      x.fillStyle = '#060708'; x.beginPath(); x.arc(cx, cy, r + 10, 0, TAU); x.fill(); x.strokeStyle = '#2c3035'; x.lineWidth = 4; x.stroke();
+      const g = x.createRadialGradient(cx, cy - r * .3, r * .1, cx, cy, r); g.addColorStop(0, '#1a1c1f'); g.addColorStop(1, '#0b0c0d'); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill();
+      const A = v => o.a0 + (o.a1 - o.a0) * (v - o.v0) / (o.v1 - o.v0);
+      for (const [v0, v1, c, rr] of (o.arcs || [])) { x.strokeStyle = c; x.lineWidth = rr || 6; x.beginPath(); x.arc(cx, cy, r * .86, A(v0) - PI / 2, A(v1) - PI / 2); x.stroke(); }
+      for (const c of [x, e]) {
+        c.strokeStyle = c === x ? '#f2f2f2' : T.back; c.fillStyle = c.strokeStyle;
+        for (let v = o.v0; v <= o.v1 + 1e-6; v += o.minor) { const a = A(v), big = Math.abs(v / o.major - Math.round(v / o.major)) < 1e-6; c.lineWidth = big ? 2.6 : 1.4; const r0 = r * (big ? .74 : .82); c.beginPath(); c.moveTo(cx + Math.sin(a) * r0, cy - Math.cos(a) * r0); c.lineTo(cx + Math.sin(a) * r * .95, cy - Math.cos(a) * r * .95); c.stroke(); }
+        c.font = 'bold ' + Math.round(r * .2) + 'px Arial, Helvetica, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        for (let v = o.v0; v <= o.v1 + 1e-6; v += o.label) { if (o.skip && o.skip(v)) continue; const a = A(v); c.fillText(o.fmt ? o.fmt(v) : String(v), cx + Math.sin(a) * r * .56, cy - Math.cos(a) * r * .56); }
+        c.font = 'bold ' + Math.round(r * .13) + 'px Arial, Helvetica, sans-serif'; if (o.name) c.fillText(o.name, cx, cy + r * (o.nameY || .32)); if (o.unit) c.fillText(o.unit, cx, cy - r * .3);
+      }
+      x.fillStyle = 'rgba(255,255,255,.05)'; x.beginPath(); x.ellipse(cx - r * .2, cy - r * .45, r * .55, r * .25, -.4, 0, TAU); x.fill();
+      P.screw(cx - r - 4, cy - r - 4); P.screw(cx + r + 4, cy - r - 4); P.screw(cx - r - 4, cy + r + 4); P.screw(cx + r + 4, cy + r + 4);
+    },
+  };
+  return P;
+}
+function jtCkPaintFighter(L, T, ty) {
+  const P = jtCkPainter(L.W, L.H, T), x = P.x, D = L.disp, A = L.aux;
+  P.base();
+  // sub-panels: left wing, centre, right wing, lower centre console
+  P.plate(8, 6, 548, 500, 1.02); P.plate(568, 4, 912, 330, 1.05); P.plate(1492, 6, 548, 500, 1.02); P.plate(568, 344, 912, 160, .98);
+  P.bezel(D.mfdL, true, ['ENG', 'FCS']); P.bezel(D.pfd, true, ['PFD', 'HSI']); P.bezel(D.mfdR, true, ['TSD', 'RDR']);
+  // up-front control strip under the head-up display, keypad around it
+  P.rr(A.ufc[0] - 8, A.ufc[1] - 4, A.ufc[2] + 16, A.ufc[3] + 8, 4); x.fillStyle = '#111316'; x.fill();
+  // aux quads sit in dark wells
+  for (const k of ['mw', 'gear', 'ann', 'isfd']) { const r = A[k]; P.rr(r[0] - 6, r[1] - 6, r[2] + 12, r[3] + 12, 5); x.fillStyle = '#0d0f11'; x.fill(); }
+  P.lbl('MASTER', A.mw[0] + A.mw[2] / 2, A.mw[1] - 14, 10); P.lbl('LANDING GEAR', A.gear[0] + A.gear[2] / 2, A.gear[1] - 14, 10); P.lbl('CAUTION PANEL', A.ann[0] + A.ann[2] / 2, A.ann[1] + A.ann[3] + 16, 10); P.lbl('STBY', A.isfd[0] + A.isfd[2] / 2, A.isfd[1] + A.isfd[3] + 16, 10);
+  // gear handle slot (the handle itself is a 3D part)
+  x.fillStyle = '#0b0c0e'; x.fillRect(318, 170, 26, 150); x.strokeStyle = '#d8b31b'; x.lineWidth = 2; x.strokeRect(312, 164, 38, 162); P.lbl('UP', 300, 178, 10, 'right'); P.lbl('DN', 300, 312, 10, 'right'); P.lbl('LG', 331, 344, 11);
+  // left wing switches and knobs
+  const tl = ['MASTER', 'NAV', 'LDG', 'TAXI', 'ANTI-COLL']; tl.forEach((t, i) => P.tog(48 + i * 52, 112, t, i === 0));
+  ['FUEL', 'ENG', 'HYD'].forEach((t, i) => P.knob(70 + i * 90, 210, 16, t));
+  ['PITOT', 'ANTI ICE', 'START'].forEach((t, i) => P.tog(56 + i * 70, 300, t, i === 2));
+  P.knob(220, 410, 20, 'HUD BRT'); P.knob(120, 410, 14, 'CONSOLE'); P.knob(440, 410, 14, 'FLOOD');
+  P.lbl(ty.armed ? 'MASTER ARM' : 'SMOKE', 48, 82, 9);
+  // right wing
+  ['IFF', 'TCN', 'ILS', 'DL'].forEach((t, i) => P.tog(1540 + i * 56, 236, t));
+  P.knob(1800, 236, 15, 'BARO'); P.knob(1880, 236, 15, 'RADAR ALT');
+  // standby clock
+  P.dial(1640, 380, 48, { v0: 0, v1: 60, a0: 0, a1: TAU * 59 / 60, minor: 5, major: 15, label: 15, fmt: v => v ? String(v / 5) : '12', skip: v => v === 60 });
+  ['COMM 1', 'COMM 2', 'VOL'].forEach((t, i) => P.knob(1780 + i * 80, 400, 15, t));
+  // lower centre: keypad / data entry
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) { const kx = 760 + c * 58, ky = 372 + r * 40; x.fillStyle = '#26292e'; P.rr(kx, ky, 44, 28, 4); x.fill(); x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(kx + 2, ky + 1, 40, 2); P.lbl('1234567890ABCDEFGH'[r * 6 + c], kx + 22, ky + 14, 12); }
+  P.knob(640, 400, 18, 'SYM'); P.knob(1400, 400, 18, 'DAY/NT');
+  return P;
+}
+function jtCkPaintAirliner(L, T, ty) {
+  const P = jtCkPainter(L.W, L.H, T), x = P.x, D = L.disp, A = L.aux;
+  P.base();
+  P.plate(8, 6, 740, 372, 1.03); P.plate(758, 6, 532, 372, 1.05); P.plate(1300, 6, 740, 372, 1.03);
+  for (const k of ['pfd', 'nd', 'eicas', 'nd2', 'pfd2']) P.bezel(D[k], false);
+  for (const k of ['gear', 'ann', 'isfd']) { const r = A[k]; P.rr(r[0] - 6, r[1] - 6, r[2] + 12, r[3] + 12, 5); x.fillStyle = '#0d0f11'; x.fill(); }
+  // gear lever slot
+  x.fillStyle = '#0b0c0e'; x.fillRect(1206, 196, 20, 150); x.strokeStyle = '#e8e8e8'; x.lineWidth = 2; x.strokeRect(1200, 190, 32, 162); P.lbl('UP', 1244, 202, 10, 'left'); P.lbl('DOWN', 1244, 340, 10, 'left'); P.lbl('GEAR', A.gear[0] + A.gear[2] / 2, A.gear[1] - 12, 10);
+  P.lbl('GND PROX', A.ann[0] + A.ann[2] / 2, A.ann[1] + A.ann[3] + 12, 9);
+  // captain side: clock, brake pressure, knobs
+  P.dial(140, 120, 50, { v0: 0, v1: 60, a0: 0, a1: TAU * 59 / 60, minor: 5, major: 15, label: 15, fmt: v => v ? String(v / 5) : '12', skip: v => v === 60 });
+  ['BRT', 'MAP', 'CTR'].forEach((t, i) => P.knob(80 + i * 70, 260, 14, t)); P.tog(260, 120, 'FLT DIR'); P.tog(310, 120, 'AUTOBRK');
+  P.dial(1830, 120, 50, { v0: 0, v1: 4, a0: -2.2, a1: 2.2, minor: .5, major: 1, label: 1, name: 'BRAKE', nameY: .55, unit: 'PSI x1000' });
+  ['BRT', 'MAP', 'CTR'].forEach((t, i) => P.knob(1760 + i * 70, 260, 14, t));
+  P.lbl('ISFD', A.isfd[0] + A.isfd[2] / 2, A.isfd[1] + A.isfd[3] + 14, 10);
+  // lower: autobrake selector and flaps placard
+  P.knob(900, 300, 20, 'AUTO BRAKE'); P.knob(1080, 300, 16, 'N1 SET');
+  P.lbl('FLAPS  1-5 230 · 15 200 · 30 175 · 40 162', 1024, 360, 10);
+  return P;
+}
+// round gauges for the classic panel: [key, cx, cy, r, dial options]
+function jtCkGauges(ty) {
+  const kt = ty.jet ? 700 : ty.cat === 'aerobatic' ? 260 : 220, rpm = ty.jet ? 110 : 35;
+  return [
+    ['asi', 700, 128, 84, { v0: 0, v1: kt, a0: .3, a1: 5.9, minor: kt / 28, major: kt / 7, label: kt / 7, fmt: v => String(Math.round(v)), skip: v => v > kt - 1, name: 'KNOTS', nameY: .38, arcs: [[kt * .22, kt * .7, '#2eb84a'], [kt * .7, kt * .9, '#e8c21c'], [kt * .9, kt, '#d9322a']] }],
+    ['alt', 1140, 128, 84, { v0: 0, v1: 10, a0: 0, a1: TAU * .999, minor: .2, major: 1, label: 1, skip: v => v > 9.5, name: 'ALT', nameY: .36, unit: 'FT x100' }],
+    ['rpm', 1360, 128, 74, ty.jet ? { v0: 0, v1: 110, a0: -2.4, a1: 2.4, minor: 5, major: 10, label: 20, name: '% RPM', arcs: [[60, 100, '#2eb84a'], [100, 110, '#d9322a']] } : { v0: 0, v1: rpm, a0: -2.4, a1: 2.4, minor: 1, major: 5, label: 5, name: 'RPM x100', arcs: [[20, 27, '#2eb84a'], [27, 30, '#e8c21c'], [30, 35, '#d9322a']] }],
+    ['tc', 700, 330, 84, { v0: -1, v1: 1, a0: -1.2, a1: 1.2, minor: 1, major: 1, label: 9, name: 'TURN COORDINATOR', nameY: .62, fmt: () => '' }],
+    ['hdg', 920, 330, 84, null],
+    ['vsi', 1140, 330, 84, { v0: -2, v1: 2, a0: -1.44 * PI, a1: .44 * PI, minor: .1, major: .5, label: .5, fmt: v => String(Math.abs(v)), name: 'VERT SPEED', nameY: .5, unit: 'x1000 FPM' }],
+    ['g', 1360, 330, 74, { v0: -5, v1: 10, a0: -2.5, a1: 2.5, minor: 1, major: 5, label: 5, name: 'G', arcs: [[-5, -3, '#d9322a'], [8, 10, '#d9322a']] }],
+    ['oil', 330, 110, 48, { v0: 0, v1: 1, a0: -1.2, a1: 1.2, minor: .25, major: .5, label: 2, name: ty.jet ? 'EGT' : 'OIL T', arcs: [[.3, .75, '#2eb84a'], [.85, 1, '#d9322a']] }],
+    ['oilp', 460, 110, 48, { v0: 0, v1: 1, a0: -1.2, a1: 1.2, minor: .25, major: .5, label: 2, name: 'OIL P', arcs: [[.35, .8, '#2eb84a']] }],
+    ['fuelL', 330, 250, 48, { v0: 0, v1: 1, a0: -1.2, a1: 1.2, minor: .25, major: .5, label: 2, name: 'FUEL L', arcs: [[0, .12, '#d9322a']] }],
+    ['fuelR', 460, 250, 48, { v0: 0, v1: 1, a0: -1.2, a1: 1.2, minor: .25, major: .5, label: 2, name: 'FUEL R', arcs: [[0, .12, '#d9322a']] }],
+    ['mp', 395, 390, 52, ty.jet ? { v0: 0, v1: 1, a0: -2.2, a1: 2.2, minor: .1, major: .5, label: 2, name: 'NOZZLE' } : { v0: 10, v1: 35, a0: -2.2, a1: 2.2, minor: 1, major: 5, label: 5, name: 'MAN PRESS', arcs: [[15, 30, '#2eb84a']] }],
+  ];
+}
+function jtCkPaintGauge(L, T, ty) {
+  const P = jtCkPainter(L.W, L.H, T), x = P.x;
+  P.base();
+  P.plate(250, 30, 1540, 460, 1.03);
+  for (const [k, cx, cy, r, o] of jtCkGauges(ty)) {
+    if (k === 'hdg') { x.fillStyle = '#060708'; x.beginPath(); x.arc(cx, cy, r + 10, 0, TAU); x.fill(); x.strokeStyle = '#2c3035'; x.lineWidth = 4; x.stroke(); P.lbl('HDG', cx, cy + r + 18, 10); continue; }
+    if (o) P.dial(cx, cy, r, o);
+    if (k === 'vsi') P.lbl('UP', cx - r * .55, cy - r * .32, 10);
+  }
+  // attitude indicator well (the display is a shader quad)
+  x.fillStyle = '#060708'; x.beginPath(); x.arc(920, 128, 102, 0, TAU); x.fill(); x.strokeStyle = '#2c3035'; x.lineWidth = 4; x.stroke();
+  const A = L.aux; for (const k of ['ann', 'gear']) { const r = A[k]; P.rr(r[0] - 6, r[1] - 6, r[2] + 12, r[3] + 12, 5); x.fillStyle = '#0d0f11'; x.fill(); }
+  // switches, magneto key, throttle placards
+  ['BAT', 'ALT', 'FUEL PUMP', 'BCN', 'STROBE', 'NAV', ty.cat === 'aerobatic' ? 'SMOKE' : 'LDG'].forEach((t, i) => P.tog(1520 + i * 38, 262, t, t === 'SMOKE'));
+  P.knob(1800, 410, 22, ty.prop ? 'MAGS' : 'START'); P.knob(1700, 410, 14, 'TRIM'); P.knob(1600, 410, 14, 'PANEL');
+  P.lbl(ty.prop ? 'MAX G +10 / -10 · VNE 220 KT' : 'MAX G +7.3 · VNE 650 KT', 1024, 470, 11);
+  return P;
+}
+// ---------- per-cockpit shared resources (cached by layout + tint) ----------
+function jtCkRes(lay, ckId, ty) {
+  const key = lay + '|' + ckId + '|' + (lay === 'gauge' ? (ty.jet ? 'j' : 'p') + ty.cat : '') + '|' + (lay === 'fighter' ? ty.armed : '');
+  let R = JTCK.cache.get(key); if (R) return R;
+  const T = JT_CK_TINT[ckId] || JT_CK_TINT.c0, L = JT_CK_L[lay];
+  const P = lay === 'airliner' ? jtCkPaintAirliner(L, T, ty) : lay === 'gauge' ? jtCkPaintGauge(L, T, ty) : jtCkPaintFighter(L, T, ty);
+  const map = jtCkTex(P.cv), emi = jtCkTex(P.ev);
+  R = { T, L,
+    panel: new THREE.MeshStandardMaterial({ map, emissive: new THREE.Color('#ffffff'), emissiveMap: emi, emissiveIntensity: .1, roughness: .82, metalness: .05 }),
+    frame: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, metalness: .08, side: THREE.DoubleSide, emissive: new THREE.Color(0) }),
+    shiny: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .45, metalness: .35, side: THREE.DoubleSide }),
+    dyn: {} };
+  const dyn = (name, w, h) => { const cv = jtCkCanvas(w, h), tex = jtCkTex(cv); R.dyn[name] = { cv, x: cv.getContext('2d'), tex }; return R.dyn[name]; };
+  dyn('aux', 512, 320);
+  R.auxMat = new THREE.MeshBasicMaterial({ map: R.dyn.aux.tex, toneMapped: false });
+  const vs = 'varying vec2 vUv; varying vec3 vE; void main(){ vUv = uv; vec4 e = modelViewMatrix * vec4(position, 1.0); vE = e.xyz; gl_Position = projectionMatrix * e; }';
+  const atlas = jtCkAtlas();
+  const pfdMat = (ov, round) => new THREE.ShaderMaterial({ uniforms: { uOv: { value: ov.tex }, uAt: { value: atlas }, uP: { value: 0 }, uR: { value: 0 }, uDim: { value: 1 }, uRound: { value: round ? 1 : 0 } }, vertexShader: vs, fragmentShader: JT_PFD_FS, toneMapped: false, extensions: { derivatives: true } });
+  if (lay === 'gauge') { const ov = dyn('adi', 256, 256); R.pfd = [pfdMat(ov, true)]; jtCkAdiFace(ov.x); ov.tex.needsUpdate = true; }
+  else {
+    R.pfd = [pfdMat(dyn('pfd', 256, 256), false)];
+    if (lay === 'airliner') R.pfd.push(pfdMat(dyn('pfd2', 256, 256), false));
+    for (const k of lay === 'airliner' ? ['nd', 'eicas', 'nd2'] : ['mfdL', 'mfdR']) { const d = dyn(k, 256, 256); R[k] = new THREE.MeshBasicMaterial({ map: d.tex, toneMapped: false }); }
+  }
+  dyn('hud', 384, 384);
+  R.hud = new THREE.ShaderMaterial({
+    uniforms: { uCol: { value: new THREE.Color(.42, 1, .55) }, uP: { value: 0 }, uR: { value: 0 }, uFx: { value: 0 }, uFy: { value: -3 }, uHd: { value: 0 }, uLock: { value: 0 }, uT: { value: 0 }, uMode: { value: lay === 'gauge' ? 1 : 0 }, uBri: { value: 1 }, uLad: { value: 1 }, uBx: { value: new THREE.Vector4(7.2, -1.2, 2.6, 1.6) }, uTx: { value: R.dyn.hud.tex }, uAt: { value: atlas } },
+    vertexShader: vs, fragmentShader: JT_HUD_FS, transparent: true, depthWrite: false, toneMapped: false, extensions: { derivatives: true } });
+  R.black = new THREE.MeshStandardMaterial({ color: jtCkCol('#121416'), roughness: .6, metalness: .2 });
+  R.needle = new THREE.MeshBasicMaterial({ color: '#f4f4f0', toneMapped: false });
+  JTCK.cache.set(key, R);
+  return R;
+}
+// the classic attitude indicator's fixed parts: orange aircraft symbol, bank index, bezel (drawn once)
+function jtCkAdiFace(x) {
+  x.clearRect(0, 0, 256, 256);
+  x.fillStyle = '#060708'; x.beginPath(); x.rect(0, 0, 256, 256); x.arc(128, 128, 112, 0, TAU, true); x.fill('evenodd');
+  x.strokeStyle = '#f2f2f2'; x.lineWidth = 3;
+  for (const a of [-60, -45, -30, -20, -10, 0, 10, 20, 30, 45, 60]) { const r = a * DEG, l = a % 30 === 0 ? 16 : 9; x.beginPath(); x.moveTo(128 + Math.sin(r) * 110, 128 - Math.cos(r) * 110); x.lineTo(128 + Math.sin(r) * (110 - l), 128 - Math.cos(r) * (110 - l)); x.stroke(); }
+  x.fillStyle = '#ff8a1c'; x.strokeStyle = '#2a1a08'; x.lineWidth = 2;
+  x.beginPath(); x.moveTo(52, 132); x.lineTo(104, 132); x.lineTo(118, 146); x.lineTo(128, 136); x.lineTo(138, 146); x.lineTo(152, 132); x.lineTo(204, 132); x.lineTo(204, 140); x.lineTo(156, 140); x.lineTo(138, 158); x.lineTo(128, 148); x.lineTo(118, 158); x.lineTo(100, 140); x.lineTo(52, 140); x.closePath(); x.fill(); x.stroke();
+  x.beginPath(); x.arc(128, 134, 5, 0, TAU); x.fill();
+  x.beginPath(); x.moveTo(128, 20); x.lineTo(120, 6); x.lineTo(136, 6); x.closePath(); x.fill();
+  const g = x.createRadialGradient(128, 128, 90, 128, 128, 116); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.55)'); x.fillStyle = g; x.beginPath(); x.arc(128, 128, 116, 0, TAU); x.fill();
+}
+// ---------- builders ----------
+function jtCkGlare(A, L, col, depth, rise, lip) {
+  const V = new THREE.Vector3(), V2 = new THREE.Vector3(), rows = [];
+  for (let i = 0; i <= 24; i++) {
+    const u = i / 24 * L.W, p = jtCkPt(L, u, 0, V).clone(), q = jtCkPt(L, Math.min(L.W, u + 4), 0, V2).clone().sub(jtCkPt(L, Math.max(0, u - 4), 0, V));
+    q.y = 0; q.normalize(); const F = new THREE.Vector3(q.z, 0, -q.x); if (F.z > 0) F.negate();
+    const at = (f, y) => [p.x + F.x * f, p.y + y, p.z + F.z * f];
+    rows.push([at(-lip, -.03), at(-lip - .004, .006), at(-lip + .01, rise), at(depth * .5, rise + .004), at(depth, rise - .01), at(depth + .02, -.03)]);
+  }
+  const T = rows[0].map((_, j) => rows.map(r => r[j]));
+  jtCkSheet(A, T, col);
+}
+function jtCkBuildFighter(grp, R, ty) {
+  const L = R.L, T = R.T, A = jtCkAcc(), frame = jtCkCol(new THREE.Color(T.panel).multiplyScalar(.55).getStyle()), glare = jtCkCol('#16181b'), black = jtCkCol('#0e1012');
+  jtCkGlare(A, L, glare, .26, .03, .035);
+  // canopy: windscreen bow (the sides are what you see), sills and side consoles
+  const arch = []; for (let i = 0; i <= 14; i++) { const th = (i / 14 * 2 - 1) * 1.25, k = (Math.cos(th) - Math.cos(1.25)) / (1 - Math.cos(1.25)); arch.push([.8 * Math.sin(th) / Math.sin(1.25), -.3 + .98 * k, -1.06 + .5 * k]); }
+  jtCkBeam(A, arch, .022, .042, [0, 0, 1], frame);
+  for (const sg of [-1, 1]) {
+    jtCkBeam(A, [[sg * .8, -.3, -1.06], [sg * .82, -.32, -.5], [sg * .83, -.33, .3]], .07, .05, [0, 1, 0], frame);
+    jtCkBox(A, .26, .05, 1.2, sg * .68, -.6, -.2, 0, 0, sg * .06, jtCkCol(T.panel));
+    // rear-view mirror on the bow
+    const k = .74, th = sg * Math.acos(k * (1 - Math.cos(1.25)) + Math.cos(1.25)), mx = .8 * Math.sin(th) / Math.sin(1.25), my = -.3 + .98 * k, mz = -1.06 + .5 * k;
+    jtCkBox(A, .02, .02, .03, mx * .985, my - .02, mz + .02, 0, 0, 0, black); jtCkBox(A, .1, .032, .008, mx * .96, my - .035, mz + .035, .3, -sg * .45, 0, black); jtCkBox(A, .092, .025, .002, mx * .96, my - .035, mz + .04, .3, -sg * .45, 0, jtCkCol('#8fa3b5'));
+  }
+  // head-up display: housing on the glare shield, side posts, top bar
+  const hx = .15, gz = -.74, gy0 = -.235, gy1 = .105;
+  jtCkBox(A, .26, .045, .14, 0, gy0 - .005, gz - .04, 0, 0, 0, black);
+  for (const sg of [-1, 1]) jtCkBeam(A, [[sg * hx, gy0, gz], [sg * hx, gy1, gz - .01]], .012, .014, [0, 0, 1], black);
+  jtCkBeam(A, [[-hx, gy1, gz - .01], [hx, gy1, gz - .01]], .014, .01, [0, 1, 0], black);
+  grp.add(jtCkMesh(A, R.frame));
+  const hud = new THREE.Mesh(new THREE.PlaneGeometry(hx * 2 - .012, gy1 - gy0 - .006), R.hud); hud.position.set(0, (gy0 + gy1) / 2, gz); hud.renderOrder = 9; grp.add(hud);
+  grp.userData.hudBox = [-hx + .006, gy0 + .003, hx - .006, gy1 - .003, -gz];
+  // throttle (left console) and side-stick (right console)
+  const tA = jtCkAcc(); jtCkBox(tA, .016, .07, .016, 0, .035, 0, 0, 0, 0, '#5d636a'); jtCkBox(tA, .05, .045, .075, -.005, .085, -.01, .2, 0, 0, '#16181a'); jtCkCyl(tA, .006, .006, .01, 8, .01, .11, -.03, 1.2, 0, 0, '#b52a1d');
+  const lever = jtCkMesh(tA, R.shiny); grp.add(lever);
+  const sA = jtCkAcc(); jtCkCyl(sA, .02, .028, .03, 10, 0, .012, 0, 0, 0, 0, '#16181a'); jtCkCyl(sA, .018, .02, .1, 10, 0, .075, 0, -.25, 0, 0, '#16181a'); jtCkPush(sA, new THREE.SphereGeometry(.022, 10, 6), jtCkMtx(0, .125, -.012), '#16181a'); jtCkBox(sA, .012, .006, .012, 0, .145, -.012, 0, 0, 0, '#b52a1d');
+  const stick = jtCkMesh(sA, R.shiny); stick.position.set(.7, -.5, -.52); grp.add(stick);
+  // gear handle: a wheel-shaped knob on a lever in the slot
+  const gA = jtCkAcc(), V = new THREE.Vector3(); jtCkBox(gA, .007, .007, .03, 0, 0, .015, 0, 0, 0, '#c9ced3'); jtCkCyl(gA, .013, .013, .009, 12, 0, 0, .033, PI / 2, 0, 0, '#e9ecef'); jtCkCyl(gA, .005, .005, .011, 8, 0, 0, .033, PI / 2, 0, 0, '#c4261c');
+  const gear = jtCkMesh(gA, R.shiny); jtCkPt(L, 331, 180, V); gear.position.copy(V); gear.rotation.x = -L.tilt; grp.add(gear);
+  grp.userData.gearP = [jtCkPt(L, 331, 184, new THREE.Vector3()), jtCkPt(L, 331, 306, new THREE.Vector3())];
+  Object.assign(grp.userData, { lever, stick, gear });
+}
+function jtCkBuildAirliner(grp, R, ty) {
+  const L = R.L, T = R.T, A = jtCkAcc(), frame = jtCkCol(new THREE.Color(T.panel).multiplyScalar(.6).getStyle()), glare = jtCkCol('#1b1d20'), black = jtCkCol('#111315');
+  // glareshield: a deep hood whose front face carries the mode control panel and the master lights
+  const gx0 = -.62, gx1 = 1.9, gyT = -.222, gyB = -.305, gzF = -.80, gzB = -1.06;
+  jtCkSheet(A, [[[gx0, gyT, gzF], [gx1, gyT, gzF]], [[gx0, gyT + .012, gzF - .12], [gx1, gyT + .012, gzF - .12]], [[gx0, gyT - .02, gzB], [gx1, gyT - .02, gzB]]].map(r => r), glare);
+  jtCkSheet(A, [[[gx0, gyB, gzF], [gx1, gyB, gzF]], [[gx0, gyT, gzF], [gx1, gyT, gzF]]], jtCkCol(T.dark));
+  jtCkSheet(A, [[[gx0, gyB, gzF], [gx1, gyB, gzF]], [[gx0, gyB - .01, L.z0 + .01], [gx1, gyB - .01, L.z0 + .01]]], glare);
+  // windscreen posts, header, side window frame
+  const hy = .37, hz = -.68, post = (px, w) => jtCkBeam(A, [[px, gyT - .02, gzB + .02], [px, (gyT + hy) / 2, (gzB + hz) / 2 - .02], [px, hy, hz]], w, .07, [0, 0, 1], frame);
+  post(-.5, .07); post(.62, .11); post(1.74, .07);
+  jtCkBeam(A, [[-.62, hy, hz], [1.9, hy, hz]], .05, .05, [0, 1, 0], frame);
+  jtCkBeam(A, [[-.5, gyT - .02, gzB + .02], [-.66, -.21, -.6], [-.74, -.2, -.1]], .05, .04, [0, 1, 0], jtCkCol(T.dark));
+  jtCkBeam(A, [[-.5, hy, hz], [-.68, hy + .02, -.35], [-.74, hy + .04, -.05]], .08, .06, [0, 1, 0], frame);
+  jtCkBeam(A, [[-.68, -.19, -.42], [-.69, hy + .02, -.42]], .05, .05, [1, 0, 0], frame);
+  // overhead panel edge above the header: a sloped panel with rows of switches
+  const oy = (t) => hy + .03 + .3 * t, oz = (t) => hz + .02 + .3 * t;
+  jtCkSheet(A, [[[-.6, oy(0), oz(0)], [1.88, oy(0), oz(0)]], [[-.6, oy(1), oz(1)], [1.88, oy(1), oz(1)]]], jtCkCol(T.panel));
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 34; i++) { if (i % 6 === 5) continue; const t = .06 + r * .07, xx = -.52 + i * .07 + (r % 2) * .02; jtCkBox(A, .009, .004, .012, xx, oy(t) - .004, oz(t), .78, 0, 0, (i + r) % 7 === 0 ? jtCkCol('#b9bcbf') : black); }
+  // mode control panel housing on the glareshield face
+  jtCkBox(A, .86, .07, .03, .6, (gyT + gyB) / 2, gzF + .012, 0, 0, 0, jtCkCol(new THREE.Color(T.panel).multiplyScalar(.9).getStyle()));
+  jtCkBox(A, .2, .05, .02, -.3, (gyT + gyB) / 2, gzF + .008, 0, 0, 0, black);
+  // head-up guidance combiner (captain): hung from the ceiling on an arm
+  const hx = .11, gz = -.6, gy0 = -.17, gy1 = .07;
+  jtCkBeam(A, [[0, hy - .02, hz + .04], [0, gy1 + .06, gz + .02], [0, gy1 + .012, gz]], .03, .02, [1, 0, 0], black);
+  jtCkBeam(A, [[-hx, gy1, gz], [hx, gy1, gz]], .014, .016, [0, 1, 0], black);
+  for (const sg of [-1, 1]) jtCkBeam(A, [[sg * hx, gy1, gz], [sg * hx, gy0, gz]], .008, .01, [0, 0, 1], black);
+  grp.add(jtCkMesh(A, R.frame));
+  const hud = new THREE.Mesh(new THREE.PlaneGeometry(hx * 2 - .01, gy1 - gy0), R.hud); hud.position.set(0, (gy0 + gy1) / 2, gz); hud.renderOrder = 9; grp.add(hud);
+  grp.userData.hudBox = [-hx + .005, gy0, hx - .005, gy1, -gz];
+  // yoke (column + horns) in front of the captain
+  const yA = jtCkAcc();
+  jtCkCyl(yA, .022, .026, .5, 10, 0, -.26, 0, 0, 0, 0, '#1b1d20');
+  jtCkBox(yA, .2, .05, .04, 0, 0, 0, 0, 0, 0, '#1b1d20'); jtCkBox(yA, .07, .035, .012, 0, .0, .022, 0, 0, 0, '#3a3f45');
+  for (const sg of [-1, 1]) { jtCkBeam(yA, [[sg * .1, 0, 0], [sg * .16, .02, 0], [sg * .175, .08, 0], [sg * .16, .12, 0]], .036, .042, [0, 0, 1], jtCkCol('#16181a')); jtCkBox(yA, .02, .012, .012, sg * .17, .1, .02, 0, 0, 0, '#b52a1d'); }
+  const yoke = jtCkMesh(yA, R.shiny); yoke.position.set(0, -.395, -.5); grp.add(yoke);
+  // thrust levers on the centre pedestal
+  const tA = jtCkAcc(); for (let i = 0; i < ty.neng; i++) { const xx = (i - (ty.neng - 1) / 2) * .045; jtCkBox(tA, .01, .11, .01, xx, -.055, 0, 0, 0, 0, '#4a4f55'); jtCkBox(tA, .034, .02, .028, xx, 0, 0, 0, 0, 0, '#202326'); }
+  const lever = jtCkMesh(tA, R.shiny); lever.position.set(.62, -.37, -.56); grp.add(lever);
+  const gA = jtCkAcc(), V = new THREE.Vector3(); jtCkBox(gA, .01, .01, .05, 0, 0, .025, 0, 0, 0, '#c9ced3'); jtCkCyl(gA, .022, .022, .016, 12, 0, 0, .055, PI / 2, 0, 0, '#f2f2f2');
+  const gear = jtCkMesh(gA, R.shiny); jtCkPt(L, 1216, 200, V); gear.position.copy(V); gear.rotation.x = -L.tilt; grp.add(gear);
+  grp.userData.gearP = [jtCkPt(L, 1216, 204, new THREE.Vector3()), jtCkPt(L, 1216, 336, new THREE.Vector3())];
+  Object.assign(grp.userData, { lever, yoke, gear });
+}
+function jtCkBuildGauge(grp, R, ty) {
+  const L = R.L, T = R.T, A = jtCkAcc(), frame = jtCkCol(new THREE.Color(T.panel).multiplyScalar(.6).getStyle()), glare = jtCkCol('#17191b'), black = jtCkCol('#0e1012');
+  jtCkGlare(A, L, glare, .12, .025, .03);
+  // nose / engine cowling ahead of the windscreen, in the aircraft's main colour
+  const cc = jtCkCol(ty.col), rows = [];
+  for (let i = 0; i <= 10; i++) { const t = i / 10, z = -.82 - t * 2.5, w = .5 - t * t * .1, top = -.265 - t * .2 - t * t * .1, hh = .3; rows.push([-1.35, -1.05, -.75, -.45, -.15, .15, .45, .75, 1.05, 1.35].map(a => [Math.sin(a) * w, top - (1 - Math.cos(a)) * hh, z])); }
+  jtCkSheet(A, rows, cc);
+  if (ty.prop) jtCkPush(A, new THREE.ConeGeometry(.16, .4, 12), jtCkMtx(0, -.62, -3.5, -PI / 2, 0, 0), '#d8dadc');
+  // canopy bow and sills
+  const arch = []; for (let i = 0; i <= 14; i++) { const th = (i / 14 * 2 - 1) * 1.3, k = (Math.cos(th) - Math.cos(1.3)) / (1 - Math.cos(1.3)); arch.push([.56 * Math.sin(th) / Math.sin(1.3), -.26 + .9 * k, -.92 + .45 * k]); }
+  jtCkBeam(A, arch, .022, .04, [0, 0, 1], frame);
+  for (const sg of [-1, 1]) { jtCkBeam(A, [[sg * .56, -.26, -.92], [sg * .6, -.3, -.4], [sg * .6, -.3, .3]], .06, .05, [0, 1, 0], frame); jtCkBox(A, .1, .3, 1.2, sg * .6, -.5, -.3, 0, 0, 0, jtCkCol(T.panel)); }
+  if (ty.bi) {
+    // biplane: the upper wing and its centre-section struts overhead
+    jtCkBox(A, 8, .06, 1.1, 0, .62, -1.35, .05, 0, 0, cc);
+    for (const sg of [-1, 1]) jtCkBeam(A, [[sg * .3, -.3, -1.3], [sg * .32, .6, -1.25]], .03, .05, [0, 0, 1], frame);
+  }
+  if (ty.jet) {
+    // classic reflector gunsight on the coaming
+    const hx = .075, gz = -.66, gy0 = -.12, gy1 = .07;
+    jtCkBox(A, .13, .1, .13, 0, -.18, -.71, 0, 0, 0, black); jtCkBox(A, .15, .012, .012, 0, gy1, gz, 0, 0, 0, black);
+    for (const sg of [-1, 1]) jtCkBeam(A, [[sg * hx, gy0, gz], [sg * hx, gy1, gz]], .008, .01, [0, 0, 1], black);
+    const hud = new THREE.Mesh(new THREE.PlaneGeometry(hx * 2, gy1 - gy0), R.hud); hud.position.set(0, (gy0 + gy1) / 2, gz); hud.renderOrder = 9; grp.add(hud);
+    grp.userData.hudBox = [-hx, gy0, hx, gy1, -gz];
+  }
+  grp.add(jtCkMesh(A, R.frame));
+  // propeller disc: a faint, spinning blur ahead of the nose
+  if (ty.prop) {
+    if (!JTCK.propTex) {
+      const cv = jtCkCanvas(256, 256), x = cv.getContext('2d');
+      const g = x.createRadialGradient(128, 128, 6, 128, 128, 127); g.addColorStop(0, 'rgba(20,20,20,0)'); g.addColorStop(.2, 'rgba(30,30,30,.32)'); g.addColorStop(.9, 'rgba(34,34,34,.22)'); g.addColorStop(.95, 'rgba(235,200,60,.35)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.beginPath(); x.arc(128, 128, 127, 0, TAU); x.fill();
+      for (let b = 0; b < 3; b++) for (let j = 0; j < 8; j++) { const a0 = b * TAU / 3 + j * .05; x.fillStyle = 'rgba(25,25,25,' + (.12 - j * .014) + ')'; x.beginPath(); x.moveTo(128, 128); x.arc(128, 128, 122, a0, a0 + .09); x.closePath(); x.fill(); }
+      JTCK.propTex = new THREE.CanvasTexture(cv);
+    }
+    const pm = new THREE.MeshBasicMaterial({ map: JTCK.propTex, transparent: true, opacity: .5, depthWrite: false });
+    const prop = new THREE.Mesh(new THREE.CircleGeometry(1.15, 32), pm); prop.position.set(0, -.62, -3.4); grp.add(prop); grp.userData.prop = prop;
+  }
+  // needles: one shared geometry (pivot at the origin, pointing +Y), each on a pivot that faces the panel
+  if (!JTCK.needleGeo) { const s = new THREE.Shape(); s.moveTo(-.06, -.18); s.lineTo(.06, -.18); s.lineTo(.035, .7); s.lineTo(0, 1); s.lineTo(-.035, .7); s.closePath(); JTCK.needleGeo = new THREE.ShapeGeometry(s); }
+  const nd = {}, V = new THREE.Vector3(), mk = (cx, cy, len, w, mat) => { const pv = new THREE.Object3D(); jtCkPt(L, cx, cy, V); pv.position.copy(V); pv.rotation.x = -L.tilt; pv.translateZ(.004); const m = new THREE.Mesh(JTCK.needleGeo, mat || R.needle); m.scale.set(len * w, len, 1); pv.add(m); grp.add(pv); return m; };
+  for (const [k, cx, cy, r] of jtCkGauges(ty)) {
+    if (k === 'alt') { nd.alt = mk(cx, cy, r * L.s * .85, 1); nd.alt2 = mk(cx, cy, r * L.s * .55, 1.6); }
+    else if (k === 'tc') { const pv = new THREE.Object3D(); jtCkPt(L, cx, cy, V); pv.position.copy(V); pv.rotation.x = -L.tilt; pv.translateZ(.004); const bar = new THREE.Mesh(new THREE.PlaneGeometry(r * L.s * 1.2, r * L.s * .07), R.needle); const fin = new THREE.Mesh(new THREE.PlaneGeometry(r * L.s * .07, r * L.s * .22), R.needle); fin.position.y = r * L.s * .1; bar.add(fin); const dot = new THREE.Mesh(new THREE.CircleGeometry(r * L.s * .08, 12), R.needle); bar.add(dot); pv.add(bar); grp.add(pv); nd.tc = bar; }
+    else if (k === 'hdg') {
+      if (!JTCK.dgTex) {
+        const cv = jtCkCanvas(256, 256), x = cv.getContext('2d'); x.fillStyle = '#0b0c0d'; x.beginPath(); x.arc(128, 128, 127, 0, TAU); x.fill();
+        x.strokeStyle = '#f2f2f2'; x.fillStyle = '#f2f2f2'; x.textAlign = 'center'; x.textBaseline = 'middle';
+        for (let i = 0; i < 72; i++) { const a = i * 5 * DEG, l = i % 2 ? 8 : 16; x.lineWidth = i % 2 ? 1.5 : 3; x.beginPath(); x.moveTo(128 + Math.sin(a) * 124, 128 - Math.cos(a) * 124); x.lineTo(128 + Math.sin(a) * (124 - l), 128 - Math.cos(a) * (124 - l)); x.stroke(); }
+        for (let i = 0; i < 12; i++) { const a = i * 30 * DEG; x.save(); x.translate(128 + Math.sin(a) * 90, 128 - Math.cos(a) * 90); x.rotate(a); x.font = 'bold ' + (i % 3 === 0 ? 30 : 22) + 'px Arial, sans-serif'; x.fillText(i % 3 === 0 ? 'NESW'[i / 3] : String(i * 3), 0, 0); x.restore(); }
+        JTCK.dgTex = new THREE.CanvasTexture(cv);
+      }
+      const pv = new THREE.Object3D(); jtCkPt(L, cx, cy, V); pv.position.copy(V); pv.rotation.x = -L.tilt; pv.translateZ(.002);
+      const card = new THREE.Mesh(new THREE.CircleGeometry(r * L.s, 40), R.card || (R.card = new THREE.MeshBasicMaterial({ map: JTCK.dgTex, toneMapped: false }))); pv.add(card); grp.add(pv); nd.hdg = card;
+      const lub = new THREE.Mesh(JTCK.needleGeo, new THREE.MeshBasicMaterial({ color: '#ff8a1c', toneMapped: false })); lub.scale.set(r * L.s * .3, r * L.s * .5, 1); lub.position.set(0, r * L.s * .25, .003); pv.add(lub);
+    } else nd[k] = mk(cx, cy, r * L.s * (r > 60 ? .82 : .78), r > 60 ? 1 : 1.3);
+  }
+  grp.userData.nd = nd;
+  // stick between the knees, throttle / propeller / mixture levers on the left
+  const sA = jtCkAcc(); jtCkCyl(sA, .014, .02, .36, 8, 0, .18, 0, 0, 0, 0, '#16181a'); jtCkCyl(sA, .02, .02, .08, 8, 0, .38, 0, 0, 0, 0, '#2a2d31'); jtCkBox(sA, .012, .01, .012, 0, .425, -.008, 0, 0, 0, '#b52a1d');
+  const stick = jtCkMesh(sA, R.shiny); stick.position.set(0, -.78, -.42); grp.add(stick);
+  const tA = jtCkAcc(); [['#121416', 0], ['#2147a8', .04], ['#b3261e', .08]].slice(0, ty.prop ? 3 : 1).forEach(([c, xx]) => { jtCkBox(tA, .01, .1, .01, xx, -.05, 0, 0, 0, 0, '#9ca3aa'); jtCkPush(tA, new THREE.SphereGeometry(.018, 10, 6), jtCkMtx(xx, 0, 0), c); });
+  const lever = jtCkMesh(tA, R.shiny); lever.scale.setScalar(.6); lever.position.set(-.5, -.42, -.56); grp.add(lever);
+  Object.assign(grp.userData, { stick, lever });
+}
+function makeCockpit(cockpitId, jetId) {
+  const ckId = JT_CK_TINT[cockpitId] ? cockpitId : 'c0', ty = jtCkType(jetId), lay = ty.lay, R = jtCkRes(lay, ckId, ty), L = R.L;
+  const grp = new THREE.Group(); grp.name = 'cockpit';
+  const inner = new THREE.Group(); inner.scale.setScalar(1.25); grp.add(inner);
+  // the panel face
+  const panel = new THREE.Mesh(jtCkPanelGeo(L), R.panel); inner.add(panel);
+  // displays and the lights/strips quads
+  const pfds = [], ud = { R, ty, lay, pfds, mfd: [], t0: -1, nextT: 0, rr: 0, pr: 0, pp: 0, ph: 0, pt: -1, sx: 0, sy: 0, n2: .3, gearK: 0, smooth: {}, trn: 0 };
+  Object.assign(grp.userData, ud);
+  if (lay === 'gauge') { const m = new THREE.Mesh(jtCkQuadGeo(L, L.disp.adi), R.pfd[0]); inner.add(m); pfds.push(m); }
+  else {
+    pfds.push(new THREE.Mesh(jtCkQuadGeo(L, L.disp.pfd), R.pfd[0])); inner.add(pfds[0]);
+    if (lay === 'airliner') { const m = new THREE.Mesh(jtCkQuadGeo(L, L.disp.pfd2), R.pfd[1]); inner.add(m); pfds.push(m); }
+    for (const k of lay === 'airliner' ? ['nd', 'eicas', 'nd2'] : ['mfdL', 'mfdR']) inner.add(new THREE.Mesh(jtCkQuadGeo(L, L.disp[k]), R[k]));
+  }
+  const ag = { pos: [], uv: [] };
+  for (const k in L.aux) jtCkQuadGeo(L, L.aux[k], jtCkUv(JT_CK_AUX[k]), .0025, ag);
+  if (lay === 'airliner') {
+    // MCP strip and master lights on the glareshield face (not on the panel)
+    const add = (x0, x1, y0, y1, z, r) => { const uv = jtCkUv(r), P = [[x0, y1], [x0, y0], [x1, y1], [x1, y1], [x0, y0], [x1, y0]], U = [[uv[0], uv[3]], [uv[0], uv[1]], [uv[2], uv[3]], [uv[2], uv[3]], [uv[0], uv[1]], [uv[2], uv[1]]]; P.forEach((p, i) => { ag.pos.push(p[0], p[1], z); ag.uv.push(U[i][0], U[i][1]); }); };
+    add(.2, 1.0, -.28, -.248, -.768, JT_CK_AUX.mcp); add(-.38, -.22, -.284, -.244, -.768, JT_CK_AUX.mw);
+  }
+  const auxG = new THREE.BufferGeometry(); auxG.setAttribute('position', new THREE.Float32BufferAttribute(ag.pos, 3)); auxG.setAttribute('uv', new THREE.Float32BufferAttribute(ag.uv, 2));
+  inner.add(new THREE.Mesh(auxG, R.auxMat));
+  if (lay === 'airliner') jtCkBuildAirliner(grp, R, ty); else if (lay === 'gauge') jtCkBuildGauge(grp, R, ty); else jtCkBuildFighter(grp, R, ty);
+  // builders add to grp: move their parts into the scaled group
+  for (const o of grp.children.slice()) if (o !== inner) inner.add(o);
   grp.traverse(o => { o.frustumCulled = false; });
-  Object.assign(grp.userData, { def, ctx: cv.getContext('2d'), tex, hctx: hc.getContext('2d'), htex, ball, lever, stick, hud, colGlow: glowC, nextT: 0, pr: 0, pp: 0, pt: -1, sx: 0, sy: 0 });
-  jtCkStatic(grp); jtCkCanvas(grp, { t: 0 });
+  grp.userData.def = (typeof COSBY !== 'undefined' && COSBY.cockpit && COSBY.cockpit[ckId]) || null;
+  // draw every surface once so nothing is blank on the first frame
+  const s0 = { t: 0 }; for (const k in R.dyn) jtCkDraw(grp, k, s0);
   return grp;
 }
-function updateCockpit(ck, s) {
-  if (!ck || !s) return;
-  const u = ck.userData, t = s.t !== undefined ? s.t : performance.now() / 1000;
-  u.ball.rotation.set((s.pitch || 0) - .55, -(s.heading || 0), -(s.roll || 0));
-  const thr = cl(s.thr || 0, 0, 1); u.lever.position.set(-.71, -.49, -.44 - thr * .1); u.lever.rotation.x = -.25 - thr * .35;
-  // the stick follows the attitude rates (no raw input reaches the cockpit)
-  const dt = u.pt < 0 ? 0 : cl(t - u.pt, 0, .1), roll = s.roll || 0, pitch = s.pitch || 0;
-  if (dt > 0) { let dr = roll - u.pr; if (dr > PI) dr -= TAU; if (dr < -PI) dr += TAU; const k = 1 - Math.exp(-dt * 10); u.sx = lp(u.sx, cl(-dr / dt * .12, -.3, .3), k); u.sy = lp(u.sy, cl((pitch - u.pp) / dt * .25, -.3, .3), k); }
-  u.pr = roll; u.pp = pitch; u.pt = t; u.stick.rotation.set(-u.sy, 0, u.sx);
-  const h = u.hud.material.uniforms; h.uPitch.value = pitch; h.uRoll.value = roll; h.uHead.value = s.heading || 0; h.uLock.value = cl(s.lock || 0, 0, 1); h.uT.value = t;
-  h.uWarn.value = s.warn === 'missile' || s.warn === 'ground' ? 1 : 0; h.uBoost.value = s.boosting ? 1 : 0;
-  if (t >= u.nextT || t < u.nextT - 1) { u.nextT = t + 1 / 15; jtCkCanvas(ck, s); }
+// ---------- live state ----------
+function jtCkNight() {
+  const W = typeof WORLD !== 'undefined' && WORLD ? WORLD : null, tm = W && W.time;
+  if (tm === 'night') return 1; if (tm === 'dusk' || tm === 'dawn') return .45;
+  if (!tm && typeof G !== 'undefined' && G.sunDir) return cl(-G.sunDir.y * 4 + .3, 0, 1);
+  return 0;
 }
+// derived values every surface uses (units: knots, feet, feet per minute)
+function jtCkVals(ck, s) {
+  const u = ck.userData, t = jtN(s.t, performance.now() / 1000), spd = Math.max(0, jtN(s.spd, 0)), alt = jtN(s.alt, 0), vs = jtN(s.vs, 0), pitch = jtN(s.pitch, 0);
+  let aoa = s.aoa; if (typeof aoa !== 'number' || !isFinite(aoa)) aoa = spd > 25 ? cl(pitch / DEG - Math.asin(cl(vs / spd, -1, 1)) / DEG, -6, 22) : 2;
+  return { t, spd, alt, vs, pitch, roll: jtN(s.roll, 0), head: jtN(s.heading, 0), kt: spd * 1.94384, ft: alt * 3.28084, fpm: vs * 196.85, hdg: ((-jtN(s.heading, 0) / DEG) % 360 + 360) % 360,
+    thr: cl(jtN(s.thr, 0), 0, 1), ab: !!(s.boosting || s.ab || (s.boost === true)), boost: cl(typeof s.boost === 'number' ? s.boost : 0, 0, 1), hp: cl(jtN(s.hp, 1), 0, 1), heat: cl(jtN(s.heat, 0), 0, 1),
+    gear: cl(jtN(s.gear, u.ty.lay === 'gauge' && !u.ty.jet ? 1 : 0), 0, 1), flaps: cl(jtN(s.flaps, 0), 0, 1), hover: cl(jtN(s.hover, 0), 0, 1), g: jtN(s.g, 1), aoa, warn: s.warn || '', lock: cl(jtN(s.lock, 0), 0, 1),
+    darts: jtN(s.darts, 0), dartsMax: jtN(s.dartsMax, 0), mach: spd / 340, fuel: cl(jtN(s.fuel, .68), 0, 1), n2: u.n2 };
+}
+const jtF = (x, px, w) => { x.font = (w || 'bold') + ' ' + px + 'px Arial, Helvetica, sans-serif'; };
+function jtCkDraw(ck, k, s) {
+  const u = ck.userData, d = u.R.dyn[k]; if (!d) return;
+  const v = jtCkVals(ck, s), x = d.x;
+  x.textBaseline = 'middle';
+  if (k === 'aux') jtCkDrawAux(u, x, v);
+  else if (k === 'pfd' || k === 'pfd2') jtCkDrawPfd(u, x, v, k === 'pfd2');
+  else if (k === 'mfdL') jtCkDrawEng(u, x, v);
+  else if (k === 'mfdR' || k === 'nd' || k === 'nd2') jtCkDrawMap(u, x, v, k !== 'mfdR');
+  else if (k === 'eicas') jtCkDrawEicas(u, x, v);
+  else if (k === 'hud') jtCkDrawHud(u, x, v);
+  else return;
+  d.tex.needsUpdate = true;
+}
+function jtCkLight(x, r, col, on, txt, sz) {
+  const [a, b, w, h] = r;
+  x.fillStyle = on ? col : '#16191c'; x.fillRect(a, b, w, h);
+  if (on) { const g = x.createRadialGradient(a + w / 2, b + h / 2, 2, a + w / 2, b + h / 2, w * .7); g.addColorStop(0, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(a, b, w, h); }
+  x.strokeStyle = on ? 'rgba(0,0,0,.5)' : '#30353b'; x.lineWidth = 2; x.strokeRect(a + 1, b + 1, w - 2, h - 2);
+  x.fillStyle = on ? 'rgba(20,10,0,.92)' : '#4b5259'; jtF(x, sz || 11); x.textAlign = 'center';
+  const ln = txt.split('\n'); ln.forEach((l, i) => x.fillText(l, a + w / 2, b + h / 2 + (i - (ln.length - 1) / 2) * (sz || 11) + 1));
+}
+const JT_ANN = {
+  fighter: [['PULL UP', 'ground', 'r'], ['STALL', 'stall', 'r'], ['MISSILE', 'missile', 'r'], ['LOCK', 'lock', 'a'], ['ENGINE', 'dmg', 'a'], ['HYD', 'dmg2', 'a'], ['FUEL LOW', 'fuel', 'a'], ['GEAR', 'gear', 'r'],
+    ['SINK RATE', 'sink', 'a'], ['GUN HOT', 'heat', 'a'], ['A/B', 'ab', 'g'], ['HOVER', 'hover', 'g'], ['FLAPS', 'flaps', 'g'], ['OXY LOW', '', 'a'], ['ANTI ICE', '', 'g'], ['IFF', '', 'a']],
+  airliner: [['PULL UP', 'ground', 'r'], ['BELOW G/S', 'sink', 'a'], ['STALL', 'stall', 'r'], ['GEAR', 'gear', 'r']],
+  gauge: [['STALL', 'stall', 'r'], ['PULL UP', 'ground', 'r'], ['GEAR', 'gear', 'r'], ['LOW FUEL', 'fuel', 'a'], ['OIL PRESS', 'dmg', 'a'], ['SMOKE', 'ab', 'g']],
+};
+function jtCkFlags(v, ty) {
+  const w = v.warn;
+  return { ground: w === 'ground', stall: w === 'stall', missile: w === 'missile', lock: w === 'lock' || w === 'missile', dmg: w === 'damage' || v.hp < .3, dmg2: v.hp < .45 && v.hp < 1, fuel: v.fuel < .12, gear: w === 'gear' || (v.gear > .02 && v.gear < .98),
+    sink: w === 'sink', heat: v.heat > .85, ab: v.ab, hover: v.hover > .5, flaps: v.flaps > .05 };
+}
+function jtCkDrawAux(u, x, v) {
+  const R = JT_CK_AUX, ty = u.ty, f = jtCkFlags(v, ty), blink = Math.floor(v.t * 3) % 2 === 0, w = v.warn;
+  x.fillStyle = '#0b0c0e'; x.fillRect(0, 0, 512, 320);
+  const warnOn = /ground|stall|missile|gear/.test(w) || v.hp < .2, cautOn = /lock|sink|damage/.test(w) || f.fuel || f.heat || v.hp < .45;
+  jtCkLight(x, [2, 2, 76, 44], '#ff3326', warnOn && blink, 'MASTER\nWARN', 12); jtCkLight(x, [82, 2, 76, 44], '#ffb21e', cautOn, 'MASTER\nCAUTION', 12);
+  // landing gear: three greens, red while travelling, and the flap position
+  const gd = v.gear >= .98, tr = v.gear > .02 && v.gear < .98;
+  x.fillStyle = '#0b0c0e'; x.fillRect(0, 56, 160, 80);
+  for (const [lx, ly, t] of [[60, 58, 'NOSE'], [12, 96, 'LEFT'], [108, 96, 'RIGHT']]) jtCkLight(x, [lx, ly, 42, 30], gd ? '#3cff5a' : '#ff3326', gd || tr, t, 10);
+  jtF(x, 10); x.textAlign = 'center'; x.fillStyle = tr || w === 'gear' ? (blink ? '#ff3326' : '#5a2020') : '#4b5259'; x.fillText(w === 'gear' ? 'GEAR!' : 'TRANSIT', 80, 104);
+  x.fillStyle = '#9aa3ab'; x.fillText('FLAPS ' + Math.round(v.flaps * 30), 80, 126);
+  // caution panel
+  const ann = JT_ANN[u.lay], cols = u.lay === 'fighter' ? 4 : u.lay === 'gauge' ? 3 : 2, rows = Math.ceil(ann.length / cols), cw = 336 / cols, chh = 128 / rows;
+  x.fillStyle = '#0b0c0e'; x.fillRect(176, 0, 336, 128);
+  ann.forEach(([t, k, c], i) => { const on = k && f[k], col = c === 'r' ? '#ff3326' : c === 'a' ? '#ffb21e' : '#3cff5a'; jtCkLight(x, [176 + (i % cols) * cw + 2, Math.floor(i / cols) * chh + 2, cw - 4, chh - 4], col, on && (c !== 'r' || blink || k === 'gear'), t, u.lay === 'airliner' ? 13 : 11); });
+  // up-front control strip (fighter)
+  x.fillStyle = '#05140c'; x.fillRect(0, 144, 320, 48); x.fillStyle = '#7dff9b'; jtF(x, 15, 'bold'); x.textAlign = 'left';
+  x.font = 'bold 15px "Courier New", monospace';
+  x.fillText('UHF 251.00   TCN 077X', 8, 158); x.fillText('ALT ' + String(Math.round(v.ft)).padStart(5, ' ') + '  HDG ' + String(Math.round(v.hdg) % 360).padStart(3, '0') + '  M' + v.mach.toFixed(2).slice(1), 8, 180);
+  // standby attitude display
+  jtCkIsfd(x, 336, 136, 120, v);
+  // mode control panel (airliner glareshield): windows with the current speed / heading / altitude / vertical speed
+  x.fillStyle = '#3a4046'; x.fillRect(0, 264, 512, 56);
+  const box = (bx, lbl, val) => { x.fillStyle = '#e8ecef'; jtF(x, 10); x.textAlign = 'center'; x.fillText(lbl, bx + 44, 274); x.fillStyle = '#080808'; x.fillRect(bx, 282, 88, 30); x.fillStyle = '#ff9d2e'; x.font = 'bold 20px "Courier New", monospace'; x.fillText(val, bx + 44, 298); };
+  box(14, 'IAS', String(Math.round(v.kt / 5) * 5)); box(132, 'HDG', String(Math.round(v.hdg) % 360).padStart(3, '0')); box(250, 'ALTITUDE', String(Math.max(0, Math.round(v.ft / 100) * 100))); box(380, 'V/S', (v.fpm >= 0 ? '+' : '-') + String(Math.round(Math.abs(v.fpm) / 100) * 100));
+}
+function jtCkIsfd(x, ox, oy, S, v) {
+  x.save(); x.translate(ox, oy); x.fillStyle = '#000'; x.fillRect(0, 0, S, S);
+  x.save(); x.beginPath(); x.rect(26, 14, S - 52, S - 34); x.clip(); x.translate(S / 2, S / 2 - 4); x.rotate(v.roll); const py = v.pitch / DEG * 1.6;
+  x.fillStyle = '#1f6fd1'; x.fillRect(-120, -240 + py, 240, 240); x.fillStyle = '#8a5526'; x.fillRect(-120, py, 240, 240); x.fillStyle = '#fff'; x.fillRect(-120, py - 1, 240, 2);
+  for (let i = -3; i <= 3; i++) if (i) x.fillRect(-(i % 2 ? 6 : 12), py - i * 16 - .5, i % 2 ? 12 : 24, 1);
+  x.restore();
+  x.fillStyle = '#ffd400'; x.fillRect(S / 2 - 22, S / 2 - 5, 16, 3); x.fillRect(S / 2 + 6, S / 2 - 5, 16, 3); x.fillRect(S / 2 - 2, S / 2 - 6, 4, 4);
+  x.fillStyle = '#fff'; x.font = 'bold 11px Arial, sans-serif'; x.textAlign = 'center'; x.fillText(String(Math.round(v.kt)), 13, S / 2 - 4); x.fillText(String(Math.round(v.ft / 10) * 10).slice(0, 5), S - 13, S / 2 - 4);
+  x.font = 'bold 10px Arial, sans-serif'; x.fillText(String(Math.round(v.hdg) % 360).padStart(3, '0'), S / 2, S - 9);
+  x.restore();
+}
+function jtCkDrawPfd(u, x, v, fo) {
+  const W = 256, cx = 128, cy = 110;
+  x.clearRect(0, 0, W, W);
+  // opaque black everywhere except the attitude window (rounded rect)
+  x.fillStyle = '#05070a'; x.beginPath(); x.rect(0, 0, W, W);
+  const ax = cx - 58, ay = cy - 58, aw = 116, ah = 116, r = 10;
+  x.moveTo(ax + r, ay); x.lineTo(ax + aw - r, ay); x.quadraticCurveTo(ax + aw, ay, ax + aw, ay + r); x.lineTo(ax + aw, ay + ah - r); x.quadraticCurveTo(ax + aw, ay + ah, ax + aw - r, ay + ah); x.lineTo(ax + r, ay + ah); x.quadraticCurveTo(ax, ay + ah, ax, ay + ah - r); x.lineTo(ax, ay + r); x.quadraticCurveTo(ax, ay, ax + r, ay);
+  x.fill('evenodd');
+  // bank scale
+  x.strokeStyle = '#fff'; x.lineWidth = 2;
+  for (const a of [-60, -45, -30, -20, -10, 10, 20, 30, 45, 60]) { const rr = a * DEG, l = Math.abs(a) % 30 === 0 ? 9 : 5; x.beginPath(); x.moveTo(cx + Math.sin(rr) * 56, cy - Math.cos(rr) * 56); x.lineTo(cx + Math.sin(rr) * (56 + l), cy - Math.cos(rr) * (56 + l)); x.stroke(); }
+  x.fillStyle = '#fff'; x.beginPath(); x.moveTo(cx, cy - 56); x.lineTo(cx - 5, cy - 64); x.lineTo(cx + 5, cy - 64); x.closePath(); x.fill();
+  // aircraft symbol
+  x.fillStyle = '#000'; x.fillRect(cx - 46, cy - 3, 30, 7); x.fillRect(cx + 16, cy - 3, 30, 7); x.fillRect(cx - 4, cy - 4, 8, 8);
+  x.strokeStyle = '#ffd400'; x.lineWidth = 2; x.strokeRect(cx - 45, cy - 2, 28, 5); x.strokeRect(cx + 17, cy - 2, 28, 5); x.strokeRect(cx - 3, cy - 3, 6, 6);
+  // speed tape (knots)
+  const tape = (tx, tw, val, per, step, lbl, fmt) => {
+    x.fillStyle = '#3a4048'; x.fillRect(tx, 44, tw, 132); x.save(); x.beginPath(); x.rect(tx, 44, tw, 132); x.clip();
+    x.strokeStyle = '#fff'; x.fillStyle = '#fff'; x.lineWidth = 1.5; jtF(x, 11); x.textAlign = tx < cx ? 'right' : 'left';
+    const base = Math.floor(val / step) * step;
+    for (let n = -8; n <= 8; n++) { const vv = base + n * step, yy = cy - (vv - val) * per; if (yy < 36 || yy > 184) continue; const big = Math.round(vv / step) % 2 === 0; x.beginPath(); if (tx < cx) { x.moveTo(tx + tw - 7, yy); x.lineTo(tx + tw, yy); } else { x.moveTo(tx, yy); x.lineTo(tx + 7, yy); } x.stroke(); if (big && vv >= 0) x.fillText(fmt(vv), tx < cx ? tx + tw - 10 : tx + 10, yy); }
+    x.restore();
+    // readout box
+    x.fillStyle = '#000'; x.strokeStyle = '#fff'; x.lineWidth = 1.5; const bw = tw + 6, bx = tx < cx ? tx - 2 : tx - 4; x.fillRect(bx, cy - 11, bw, 22); x.strokeRect(bx, cy - 11, bw, 22);
+    x.fillStyle = '#fff'; jtF(x, 15); x.textAlign = 'center'; x.fillText(lbl, bx + bw / 2, cy + 1);
+  };
+  tape(16, 44, v.kt, 1.9, 10, String(Math.round(v.kt)), n => String(n));
+  tape(196, 46, v.ft, .19, 100, String(Math.round(v.ft / 10) * 10), n => String(n));
+  // vertical speed
+  x.fillStyle = '#3a4048'; x.fillRect(244, 60, 10, 100); x.strokeStyle = '#fff'; x.lineWidth = 2; const vk = cl(v.fpm / 2000, -1, 1); x.beginPath(); x.moveTo(256, cy); x.lineTo(246, cy - Math.sign(vk) * Math.sqrt(Math.abs(vk)) * 48); x.stroke();
+  // selected / mode annunciations (flight mode annunciator)
+  jtF(x, 10); x.textAlign = 'center'; x.fillStyle = '#3cff5a';
+  const fma = u.lay === 'airliner' ? ['SPD', v.gear > .5 ? 'LOC' : 'HDG SEL', v.gear > .5 ? 'G/S' : 'ALT'] : [v.ab ? 'A/B' : 'MIL', v.hover > .5 ? 'HOVER' : 'NAV', u.ty.armed ? 'A-A' : 'FLT'];
+  fma.forEach((t, i) => { x.fillText(t, 66 + i * 62, 12); }); x.strokeStyle = '#555c63'; x.lineWidth = 1; x.beginPath(); x.moveTo(97, 4); x.lineTo(97, 20); x.moveTo(159, 4); x.lineTo(159, 20); x.stroke();
+  // mach, G, radio altitude
+  x.fillStyle = '#fff'; jtF(x, 11); x.textAlign = 'left'; x.fillText((v.mach >= 1 ? 'M' + v.mach.toFixed(2) : '.' + Math.round(v.mach * 1000).toString().padStart(3, '0')), 16, 188);
+  if (u.lay !== 'airliner') { x.fillText('G ' + v.g.toFixed(1), 16, 30); }
+  x.textAlign = 'right'; x.fillStyle = v.ft < 1000 ? '#ffb21e' : '#3cff5a'; if (v.ft < 2500) x.fillText('RA ' + Math.round(v.ft), 244, 188);
+  // heading arc
+  x.save(); x.beginPath(); x.rect(0, 190, W, 66); x.clip();
+  x.fillStyle = '#1a1e23'; x.beginPath(); x.arc(cx, 296, 98, 0, TAU); x.fill(); x.strokeStyle = '#fff'; x.fillStyle = '#fff'; x.lineWidth = 1.5; jtF(x, 11); x.textAlign = 'center';
+  for (let h = 0; h < 360; h += 5) { const a = (h - v.hdg) * DEG; if (Math.abs(Math.sin(a / 2)) > .55) continue; const l = h % 10 ? 5 : 9; x.beginPath(); x.moveTo(cx + Math.sin(a) * 98, 296 - Math.cos(a) * 98); x.lineTo(cx + Math.sin(a) * (98 - l), 296 - Math.cos(a) * (98 - l)); x.stroke(); if (h % 30 === 0) { x.save(); x.translate(cx + Math.sin(a) * 80, 296 - Math.cos(a) * 80); x.rotate(a); x.fillText(String(h / 10), 0, 0); x.restore(); } }
+  x.restore();
+  x.fillStyle = '#000'; x.strokeStyle = '#fff'; x.fillRect(cx - 18, 186, 36, 16); x.strokeRect(cx - 18, 186, 36, 16); x.fillStyle = '#fff'; jtF(x, 13); x.fillText(String(Math.round(v.hdg) % 360).padStart(3, '0'), cx, 195);
+  x.fillStyle = '#ff5bd6'; jtF(x, 10); x.textAlign = 'right'; x.fillText(fo ? 'F/O' : (u.lay === 'airliner' ? 'CAPT' : ''), 250, 250);
+  // warnings across the attitude window
+  const wt = { ground: 'PULL UP', stall: 'STALL', sink: 'SINK RATE', gear: 'GEAR', missile: 'MISSILE' }[v.warn];
+  if (wt && Math.floor(v.t * 3) % 2 === 0) { x.fillStyle = v.warn === 'sink' ? '#ffb21e' : '#ff3326'; jtF(x, 16); x.textAlign = 'center'; x.fillText(wt, cx, cy + 40); }
+}
+function jtCkDrawEng(u, x, v) {
+  const W = 256, ty = u.ty, n2 = u.n2;
+  x.fillStyle = '#05070a'; x.fillRect(0, 0, W, W);
+  const C = '#e8ecef', G = '#3cff5a';
+  jtF(x, 10); x.textAlign = 'center'; x.fillStyle = '#8fd0ff'; ['ENG', 'FUEL', 'HYD', 'SMS', 'FCS'].forEach((t, i) => x.fillText(t, 26 + i * 51, 9));
+  const ne = Math.min(2, ty.neng), egt = 380 + n2 * 420 + (v.ab ? 110 : 0) + (1 - v.hp) * 60, noz = v.ab ? 70 + 25 * v.boost : cl(12 - v.thr * 10, 0, 100), ff = Math.round((900 + v.thr * v.thr * 7000 + (v.ab ? 24000 : 0)) / 10) * 10;
+  for (let e = 0; e < ne; e++) {
+    const ox = ne === 1 ? 128 : 74 + e * 108;
+    const arc = (cy, val, max, lbl, red, txt) => {
+      const a0 = PI * .75, a1 = PI * 2.1, k = cl(val / max, 0, 1);
+      x.strokeStyle = '#59616b'; x.lineWidth = 3; x.beginPath(); x.arc(ox, cy, 30, a0, a1); x.stroke();
+      x.strokeStyle = '#ff3326'; x.beginPath(); x.arc(ox, cy, 30, a0 + (a1 - a0) * red, a1); x.stroke();
+      x.strokeStyle = C; x.lineWidth = 3; x.beginPath(); x.moveTo(ox, cy); x.lineTo(ox + Math.cos(a0 + (a1 - a0) * k) * 28, cy + Math.sin(a0 + (a1 - a0) * k) * 28); x.stroke();
+      x.fillStyle = '#000'; x.strokeStyle = C; x.lineWidth = 1; x.fillRect(ox + 2, cy + 4, 40, 15); x.strokeRect(ox + 2, cy + 4, 40, 15); x.fillStyle = C; jtF(x, 12); x.textAlign = 'right'; x.fillText(txt, ox + 40, cy + 12);
+      jtF(x, 9); x.textAlign = 'center'; x.fillStyle = '#9aa3ab'; x.fillText(lbl, ox - 14, cy + 22);
+    };
+    arc(52, n2 * 100, 110, ty.prop ? 'TQ %' : 'RPM %', .94, (n2 * 100).toFixed(0));
+    arc(122, egt, 1000, ty.prop ? 'ITT' : 'EGT', .92, String(Math.round(egt)));
+  }
+  x.textAlign = 'left'; jtF(x, 11); x.fillStyle = C;
+  x.fillText('FF ' + ff + ' PPH', 12, 168); x.fillText('NOZ ' + Math.round(noz) + '%', 12, 184); x.fillText('OIL 42 PSI', 140, 168); x.fillText('HYD 3000', 140, 184);
+  // fuel and afterburner tank bars
+  const bar = (by, k, lbl, col) => { x.fillStyle = '#9aa3ab'; x.fillText(lbl, 12, by + 5); x.fillStyle = '#20262c'; x.fillRect(64, by, 180, 10); x.fillStyle = col; x.fillRect(64, by, 180 * k, 10); };
+  bar(196, v.fuel, 'FUEL', v.fuel < .15 ? '#ffb21e' : G); if (ty.jet && u.lay === 'fighter') bar(212, v.boost, 'A/B', '#ffb21e');
+  // gear / stores line
+  x.fillStyle = v.gear >= .98 ? G : v.gear > .02 ? '#ff3326' : '#9aa3ab'; x.fillText(v.gear >= .98 ? 'GEAR DN' : v.gear > .02 ? 'GEAR TRANSIT' : 'GEAR UP', 12, 234);
+  x.textAlign = 'right';
+  if (ty.armed) { x.fillStyle = C; x.fillText('MSL ' + v.darts + '/' + v.dartsMax + '  GUN ' + (v.heat > .85 ? 'HOT' : 'RDY'), 248, 234); }
+  else if (ty.hover) { x.fillStyle = v.hover > .5 ? G : C; x.fillText('NOZ ' + Math.round(v.hover * 90) + '°', 248, 234); }
+  if (ty.hover && ty.armed) { x.fillStyle = v.hover > .5 ? G : '#9aa3ab'; x.fillText('VTOL ' + Math.round(v.hover * 90) + '°', 248, 250); }
+}
+// moving map (heading up): terrain relief from groundY, runways, pads, rescue sites, other aircraft
+function jtCkMapImg() {
+  const W = typeof WORLD !== 'undefined' && WORLD ? WORLD : null; if (!W || typeof groundY !== 'function') return null;
+  const key = W.id + '|' + W.seed + '|' + W.size; if (JTCK.mapKey === key && JTCK.map) return JTCK.map;
+  const N = 128, size = W.size || 5000, cv = jtCkCanvas(N, N), x = cv.getContext('2d'), img = x.createImageData(N, N), h = new Float32Array(N * N), wl = W.water;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { let y = 0; try { y = groundY((i + .5) / N * size - size / 2, (j + .5) / N * size - size / 2); } catch (e) { y = 0; } h[j * N + i] = isFinite(y) ? y : 0; }
+  let hmax = 1; for (let i = 0; i < h.length; i++) hmax = Math.max(hmax, h[i]);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const k = j * N + i, y = h[k], o = k * 4, water = wl !== null && wl !== undefined && y <= wl + 3;
+    const dx = h[j * N + Math.min(N - 1, i + 1)] - h[j * N + Math.max(0, i - 1)], dz = h[Math.min(N - 1, j + 1) * N + i] - h[Math.max(0, j - 1) * N + i], sh = cl(1 - (dx + dz) / (size / N) * .35, .55, 1.35);
+    let r, g, b;
+    if (water) { r = 14; g = 52; b = 96; } else { const t = cl(y / Math.max(300, hmax), 0, 1); if (t < .35) { r = 62 + t * 120; g = 92 + t * 60; b = 52; } else if (t < .75) { r = 110 + (t - .35) * 120; g = 98 + (t - .35) * 40; b = 68 + (t - .35) * 60; } else { const q = (t - .75) * 4; r = 160 + q * 80; g = 150 + q * 90; b = 130 + q * 110; } r *= sh; g *= sh; b *= sh; }
+    img.data[o] = cl(r, 0, 255); img.data[o + 1] = cl(g, 0, 255); img.data[o + 2] = cl(b, 0, 255); img.data[o + 3] = 255;
+  }
+  x.putImageData(img, 0, 0); JTCK.map = cv; JTCK.mapKey = key; JTCK.mapSize = size;
+  return cv;
+}
+function jtCkDrawMap(u, x, v, nd) {
+  const W = 256, cx = 128, cy = nd ? 214 : 160, me = typeof PLAY !== 'undefined' && PLAY && PLAY.me ? PLAY.me : null, pos = me && me.pos ? me.pos : (typeof G !== 'undefined' && G.cam ? G.cam.position : { x: 0, z: 0 });
+  const rng = nd ? 4630 : 3700, R = nd ? 180 : 120, k = R / rng, hd = v.hdg * DEG;
+  x.fillStyle = '#020406'; x.fillRect(0, 0, W, W);
+  x.save(); x.beginPath(); if (nd) x.arc(cx, cy, R, PI, TAU); else x.rect(0, 16, W, 224); x.clip(); x.fillStyle = '#0a1620'; x.fillRect(0, 0, W, W);
+  const img = jtCkMapImg(), WD = typeof WORLD !== 'undefined' && WORLD ? WORLD : null;
+  x.translate(cx, cy); x.rotate(-hd); x.scale(k, k); x.translate(-pos.x, -pos.z);
+  if (img) { const sz = JTCK.mapSize; x.globalAlpha = .85; x.imageSmoothingEnabled = true; x.drawImage(img, -sz / 2, -sz / 2, sz, sz); x.globalAlpha = 1; }
+  if (WD) {
+    x.fillStyle = '#f2f2f2'; for (const r of WD.runways || []) { if (!r || !r.p) continue; x.save(); x.translate(r.p.x, r.p.z); x.rotate(-(r.yaw || 0)); x.fillRect(-(r.w || 45) * 1.5, -(r.len || 2000) / 2, (r.w || 45) * 3, r.len || 2000); x.restore(); }
+    x.strokeStyle = '#3ce1ff'; x.lineWidth = 2 / k; for (const r of WD.rescues || []) { if (!r || !r.p) continue; x.beginPath(); x.moveTo(r.p.x, r.p.z - 9 / k); x.lineTo(r.p.x + 7 / k, r.p.z); x.lineTo(r.p.x, r.p.z + 9 / k); x.lineTo(r.p.x - 7 / k, r.p.z); x.closePath(); x.stroke(); }
+    x.strokeStyle = '#ff5bd6'; for (const p of WD.pads || []) { if (!p || !p.p) continue; x.beginPath(); x.arc(p.p.x, p.p.z, 6 / k, 0, TAU); x.stroke(); }
+  }
+  if (typeof PLAY !== 'undefined' && PLAY && PLAY.crafts) for (const c of PLAY.crafts) {
+    if (c === me || !c.alive || !c.pos) continue; const friend = me && me.team >= 0 && c.team === me.team;
+    x.fillStyle = friend ? '#3ce1ff' : '#ff4b3a'; x.beginPath(); x.arc(c.pos.x, c.pos.z, 5 / k, 0, TAU); x.fill();
+    if (me && me.lock && me.lock.tgt === c) { x.strokeStyle = '#ffd400'; x.lineWidth = 2 / k; x.strokeRect(c.pos.x - 9 / k, c.pos.z - 9 / k, 18 / k, 18 / k); }
+  }
+  x.restore();
+  // range rings / compass
+  x.strokeStyle = 'rgba(255,255,255,.55)'; x.fillStyle = '#fff'; x.lineWidth = 1.2; jtF(x, 10); x.textAlign = 'center';
+  if (nd) {
+    x.beginPath(); x.arc(cx, cy, R, PI * 1.1, PI * 1.9); x.stroke();
+    for (let h = 0; h < 360; h += 5) { const a = (h - v.hdg) * DEG; if (Math.abs(a) > 1.3 && Math.abs(a - TAU) > 1.3 && Math.abs(a + TAU) > 1.3) continue; const l = h % 10 ? 5 : 10; x.beginPath(); x.moveTo(cx + Math.sin(a) * R, cy - Math.cos(a) * R); x.lineTo(cx + Math.sin(a) * (R - l), cy - Math.cos(a) * (R - l)); x.stroke(); if (h % 30 === 0) { x.save(); x.translate(cx + Math.sin(a) * (R - 18), cy - Math.cos(a) * (R - 18)); x.rotate(a); x.fillText(String(h / 10), 0, 0); x.restore(); } }
+    x.setLineDash([4, 4]); x.beginPath(); x.arc(cx, cy, R / 2, PI * 1.15, PI * 1.85); x.stroke(); x.setLineDash([]); x.fillText((rng / 1852 / 2).toFixed(1), cx - R / 2 * .7 - 6, cy - R / 2 * .7);
+    x.strokeStyle = '#ff5bd6'; x.lineWidth = 2; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx, cy - R); x.stroke();
+    x.fillStyle = '#3cff5a'; x.textAlign = 'left'; x.fillText('GS ' + Math.round(v.kt), 6, 12); x.fillText('TAS ' + Math.round(v.kt * 1.02), 6, 26); x.fillStyle = '#ff5bd6'; x.textAlign = 'right'; x.fillText('MAP', 250, 12);
+    x.fillStyle = '#fff'; x.textAlign = 'center'; x.fillRect(cx - 18, 2, 36, 18); x.fillStyle = '#000'; jtF(x, 13); x.fillText(String(Math.round(v.hdg) % 360).padStart(3, '0'), cx, 11);
+  } else {
+    for (const f of [1 / 3, 2 / 3, 1]) { x.beginPath(); x.arc(cx, cy, R * f, 0, TAU); x.stroke(); }
+    x.fillStyle = '#8fd0ff'; ['TSD', 'RDR', 'MAP', 'DCLT', 'SWAP'].forEach((t, i) => x.fillText(t, 26 + i * 51, 9));
+    x.fillStyle = '#fff'; x.textAlign = 'left'; x.fillText((rng / 1852).toFixed(1) + ' NM', 6, 30); x.textAlign = 'right'; x.fillText(String(Math.round(v.hdg) % 360).padStart(3, '0') + '°', 250, 30);
+    x.textAlign = 'center'; x.fillText('N', cx + Math.sin(-hd) * (R + 10) * .0 + Math.sin(-hd) * 110, cy - Math.cos(-hd) * 110);
+  }
+  // own ship
+  x.fillStyle = '#fff'; x.strokeStyle = '#000'; x.lineWidth = 1; x.beginPath(); x.moveTo(cx, cy - 9); x.lineTo(cx + 6, cy + 7); x.lineTo(cx, cy + 3); x.lineTo(cx - 6, cy + 7); x.closePath(); x.fill(); x.stroke();
+}
+function jtCkDrawEicas(u, x, v) {
+  const W = 256, ty = u.ty, n1 = u.n2 * 100, ne = Math.max(2, ty.neng), C = '#e8ecef';
+  x.fillStyle = '#05070a'; x.fillRect(0, 0, W, W);
+  const dial = (ox, oy, r, val, max, red, txt) => {
+    const a0 = PI, a1 = PI * 2.05, k = cl(val / max, 0, 1);
+    x.fillStyle = '#4b5259'; x.beginPath(); x.moveTo(ox, oy); x.arc(ox, oy, r, a0, a0 + (a1 - a0) * k); x.closePath(); x.fill();
+    x.strokeStyle = C; x.lineWidth = 2; x.beginPath(); x.arc(ox, oy, r, a0, a1); x.stroke(); x.strokeStyle = '#ff3326'; x.beginPath(); x.arc(ox, oy, r, a0 + (a1 - a0) * red, a1); x.stroke();
+    x.strokeStyle = C; x.lineWidth = 2.5; x.beginPath(); x.moveTo(ox, oy); x.lineTo(ox + Math.cos(a0 + (a1 - a0) * k) * r, oy + Math.sin(a0 + (a1 - a0) * k) * r); x.stroke();
+    x.fillStyle = '#000'; x.strokeStyle = C; x.lineWidth = 1; x.fillRect(ox - 2, oy - r * .55 - 8, r + 4, 15); x.strokeRect(ox - 2, oy - r * .55 - 8, r + 4, 15); x.fillStyle = C; jtF(x, 11); x.textAlign = 'right'; x.fillText(txt, ox + r, oy - r * .55);
+  };
+  const sp = ne > 2 ? 56 : 86, r = ne > 2 ? 22 : 30, x0 = 128 - sp * (ne - 1) / 2;
+  for (let e = 0; e < ne; e++) { const ox = x0 + e * sp; dial(ox, 60, r, n1 * (1 + (e % 2 ? .004 : 0)), 110, .95, n1.toFixed(1)); const egt = 380 + u.n2 * 480; dial(ox, 128, r * .85, egt, 1000, .93, String(Math.round(egt))); }
+  jtF(x, 10); x.fillStyle = '#3ce1ff'; x.textAlign = 'center'; x.fillText('N1', 128, 74); x.fillText('EGT', 128, 140);
+  x.fillStyle = C; x.textAlign = 'left'; jtF(x, 11);
+  const ff = (1.2 + u.n2 * u.n2 * 5.5).toFixed(1); x.fillText('FF ' + ff + ' x1000', 8, 162);
+  x.fillText('FUEL ' + (v.fuel * 48.6).toFixed(1), 8, 178);
+  // flaps / gear on the right
+  x.fillStyle = C; x.fillText('FLAPS', 168, 162); x.strokeStyle = C; x.strokeRect(214, 154, 10, 34); x.fillStyle = '#3cff5a'; x.fillRect(215, 155, 8, 32 * v.flaps); x.fillStyle = C; x.fillText(String(Math.round(v.flaps * 30)), 230, 178);
+  const gd = v.gear >= .98, tr = v.gear > .02 && v.gear < .98;
+  for (let i = 0; i < 3; i++) { const bx = 8 + i * 42; x.strokeStyle = gd ? '#3cff5a' : tr ? '#ffb21e' : C; x.lineWidth = 1.5; x.strokeRect(bx, 190, 38, 16); x.fillStyle = x.strokeStyle; jtF(x, 10); x.textAlign = 'center'; x.fillText(gd ? 'DOWN' : tr ? '' : 'UP', bx + 19, 199); if (tr) { for (let j = 0; j < 5; j++) x.fillRect(bx + 3 + j * 7, 192, 3, 12); } }
+  // alert messages
+  const msg = []; if (v.warn === 'ground') msg.push(['PULL UP', '#ff3326']); if (v.warn === 'stall') msg.push(['STALL', '#ff3326']); if (v.warn === 'gear') msg.push(['CONFIG GEAR', '#ff3326']); if (v.warn === 'sink') msg.push(['SINK RATE', '#ffb21e']);
+  if (v.hp < .45) msg.push(['ENG FAIL', '#ffb21e']); if (v.fuel < .12) msg.push(['FUEL QTY LOW', '#ffb21e']);
+  jtF(x, 12); x.textAlign = 'left'; msg.slice(0, 3).forEach(([t, c], i) => { x.fillStyle = c; x.fillText(t, 140, 214 + i * 14); });
+  x.fillStyle = '#9aa3ab'; jtF(x, 10); x.fillText('TAT +' + Math.round(14 - v.ft / 1000 * 2), 8, 230); x.fillText(v.gear > .5 ? 'TO/GA' : 'CRZ', 8, 244);
+}
+// head-up display text: speed / altitude boxes with small scales, mach, G, warnings, mode, stores
+function jtCkDrawHud(u, x, v) {
+  const W = 384, box = u.hudBox; x.clearRect(0, 0, W, W); if (!box) return;
+  const [x0, y0, x1, y1, gz] = box, P = (bx, by) => [(gz * Math.tan(bx * DEG) - x0) / (x1 - x0) * W, (y1 - gz * Math.tan(by * DEG)) / (y1 - y0) * W];
+  x.fillStyle = '#fff'; x.strokeStyle = '#fff'; x.lineWidth = 2; x.textBaseline = 'middle';
+  const blink = Math.floor(v.t * 3) % 2 === 0;
+  if (u.lay === 'gauge') {
+    const [a, b] = P(0, -6); jtF(x, 20); x.textAlign = 'center'; x.fillText(String(Math.round(v.kt)), a, b + 4);
+    return;
+  }
+  const air = u.lay === 'airliner', big = air ? 26 : 21, ex = air ? 6.2 : 7.2, [sx, sy] = P(-ex, -1.2), [ax, ay] = P(ex, -1.2), bw = air ? 80 : 64, bh = air ? 34 : 28;
+  const tick = (tx, ty, val, per, step, left) => { x.lineWidth = 2; for (let n = -4; n <= 4; n++) { const vv = Math.floor(val / step) * step + n * step, yy = ty - (vv - val) * per; if (Math.abs(yy - ty) < 22 || Math.abs(yy - ty) > 80) continue; x.beginPath(); x.moveTo(tx, yy); x.lineTo(tx + (left ? -12 : 12) * (Math.round(vv / step) % 2 ? .6 : 1), yy); x.stroke(); } };
+  x.lineWidth = 2.5; x.strokeRect(sx - bw / 2, sy - bh / 2, bw, bh); x.strokeRect(ax - bw * .6, ay - bh / 2, bw * 1.2, bh);
+  jtF(x, big); x.textAlign = 'center'; x.fillText(String(Math.round(v.kt)), sx, sy + 2); x.fillText(String(Math.round(v.ft / 10) * 10), ax, ay + 2);
+  tick(sx + bw / 2 + 5, sy, v.kt, 2.4, 10, false); tick(ax - bw * .6 - 5, ay, v.ft, .24, 100, true);
+  const fs = air ? 20 : 15, lh = fs + 4, lx0 = sx - bw / 2, rx0 = ax + bw * .6; jtF(x, fs); x.textAlign = 'left';
+  x.fillText((v.mach >= .995 ? 'M ' + v.mach.toFixed(2) : 'M .' + Math.round(v.mach * 100).toString().padStart(2, '0')), lx0, sy + bh / 2 + lh);
+  if (!air) { x.fillText('G ' + v.g.toFixed(1), lx0, sy + bh / 2 + lh * 2); x.fillText('α ' + v.aoa.toFixed(1), lx0, sy + bh / 2 + lh * 3); }
+  x.textAlign = 'right'; const vsT = (v.fpm >= 0 ? '+' : '') + String(Math.round(v.fpm / 10) * 10);
+  x.fillText('VS ' + vsT, rx0, ay + bh / 2 + lh); if (v.ft < 2500) x.fillText('R ' + Math.round(v.ft), rx0, ay + bh / 2 + lh * 2);
+  // mode / stores / gear
+  const [mx, my] = P(-ex - 1.5, -10.5); x.textAlign = 'left';
+  const mode = v.hover > .5 ? 'VTOL' : u.ty.armed && u.lay === 'fighter' ? 'A-A' : u.lay === 'airliner' ? (v.gear > .5 ? 'LAND' : 'CRZ') : 'NAV';
+  x.fillText(mode, mx, my); if (u.ty.armed && u.lay === 'fighter') x.fillText('MSL ' + v.darts + '  GUN', mx, my + lh);
+  if (v.gear >= .98) { const [gx, gy] = P(ex + 1.5, -10.5); x.textAlign = 'right'; x.fillText('GEAR', gx, gy); }
+  if (v.ab) { const [bx, by] = P(ex + 1.5, -10.5); x.textAlign = 'right'; x.fillText('A/B', bx, by + lh); }
+  // warnings
+  const wt = { ground: 'PULL UP', stall: 'STALL', sink: 'SINK RATE', gear: 'GEAR', missile: 'MISSILE', lock: 'LOCK', damage: 'ENGINE' }[v.warn];
+  if (wt && (blink || v.warn === 'lock')) { const [wx, wy] = P(0, -9); jtF(x, air ? 30 : 24); x.textAlign = 'center'; x.fillText(wt, wx, wy); }
+  if (v.warn === 'ground' && blink) { const [cx, cy] = P(0, -1.5), r = 40; x.lineWidth = 3; x.beginPath(); x.moveTo(cx - r, cy - r); x.lineTo(cx + r, cy + r); x.moveTo(cx + r, cy - r); x.lineTo(cx - r, cy + r); x.stroke(); }
+}
+function updateCockpit(ck, s) {
+  if (!ck || !ck.userData || !ck.userData.R) return;
+  s = s || {};
+  const u = ck.userData, R = u.R, t = jtN(s.t, performance.now() / 1000), dt = u.pt < 0 ? 0 : cl(t - u.pt, 0, .1), roll = jtN(s.roll, 0), pitch = jtN(s.pitch, 0), head = jtN(s.heading, 0);
+  // engine spool lags the throttle
+  const thr = cl(jtN(s.thr, 0), 0, 1), ab = !!(s.boosting || s.ab || s.boost === true);
+  u.n2 = lp(u.n2, (u.ty.prop ? .55 : .62) + thr * .36 + (ab ? .04 : 0), 1 - Math.exp(-dt * (u.ty.prop ? 3 : 1.2)));
+  // control positions follow the attitude rates (no raw input reaches the cockpit)
+  if (dt > 0) {
+    let dr = roll - u.pr; if (dr > PI) dr -= TAU; if (dr < -PI) dr += TAU; let dh = head - u.ph; if (dh > PI) dh -= TAU; if (dh < -PI) dh += TAU;
+    const k = 1 - Math.exp(-dt * 10); u.sx = lp(u.sx, cl(-dr / dt * .12, -.3, .3), k); u.sy = lp(u.sy, cl((pitch - u.pp) / dt * .25, -.3, .3), k); u.trn = lp(u.trn, cl(-dh / dt / (3 * DEG), -1.5, 1.5), 1 - Math.exp(-dt * 3));
+  }
+  u.pr = roll; u.pp = pitch; u.ph = head; u.pt = t;
+  if (u.stick) u.stick.rotation.set(-u.sy, 0, u.sx);
+  if (u.yoke) { u.yoke.rotation.z = u.sx * 2.2; u.yoke.position.z = -.5 + u.sy * .12; u.yoke.position.y = -.395; }
+  if (u.lever) { const k = thr * (ab ? 1.08 : 1); if (u.lay === 'fighter') { u.lever.position.set(-.71, -.49, -.44 - k * .1); u.lever.rotation.x = -.25 - k * .35; } else if (u.lay === 'airliner') { u.lever.rotation.x = -.6 * k + .2; } else u.lever.position.z = -.53 - k * .06; }
+  const gearK = cl(jtN(s.gear, u.lay === 'gauge' ? 1 : 0), 0, 1);
+  if (u.gear && u.gearP) { u.gearK = lp(u.gearK, gearK > .5 ? 1 : 0, 1 - Math.exp(-dt * 8)); u.gear.position.lerpVectors(u.gearP[0], u.gearP[1], u.gearK); }
+  // night: backlighting up, displays a little dimmer, a faint flood light on the panel
+  const nf = jtCkNight(); R.panel.emissiveIntensity = .06 + nf * .9; R.frame.emissive.setRGB(.012 * nf, .011 * nf, .01 * nf); const dim = 1 - nf * .18;
+  const v = { pitch, roll };
+  for (const m of R.pfd) { m.uniforms.uP.value = v.pitch; m.uniforms.uR.value = v.roll; m.uniforms.uDim.value = dim; }
+  for (const k of ['mfdL', 'mfdR', 'nd', 'eicas', 'nd2']) if (R[k]) R[k].color.setScalar(dim);
+  R.auxMat.color.setScalar(dim); R.needle.color.setScalar(1 - nf * .3); if (R.card) R.card.color.setScalar(1 - nf * .4);
+  // head-up display (every frame)
+  const h = R.hud.uniforms, spd = Math.max(0, jtN(s.spd, 0)), vs = jtN(s.vs, 0);
+  let aoa = s.aoa; if (typeof aoa !== 'number' || !isFinite(aoa)) aoa = spd > 25 ? cl(pitch / DEG - Math.asin(cl(vs / spd, -1, 1)) / DEG, -6, 22) : 2;
+  h.uP.value = pitch; h.uR.value = roll; h.uHd.value = ((-head / DEG) % 360 + 360) % 360; h.uFy.value = cl(-aoa, -14, 3); h.uFx.value = 0;
+  h.uLock.value = cl(jtN(s.lock, 0), 0, 1); h.uT.value = t; h.uBri.value = 1 - nf * .35; h.uLad.value = 1;
+  // classic needles
+  if (u.nd) {
+    const n = u.nd, kt = spd * 1.94384, ft = jtN(s.alt, 0) * 3.28084, sm = (key, val, rate) => (u.smooth[key] = lp(u.smooth[key] === undefined ? val : u.smooth[key], val, 1 - Math.exp(-dt * (rate || 6)))), O = u.gO || (u.gO = Object.fromEntries(jtCkGauges(u.ty).map(gg => [gg[0], gg[4]])));
+    const ang = (o, val) => o.a0 + (o.a1 - o.a0) * cl((val - o.v0) / (o.v1 - o.v0), 0, 1);
+    if (n.asi) n.asi.rotation.z = -ang(O.asi, sm('asi', kt));
+    if (n.alt) { const f = sm('alt', ft, 4); n.alt.rotation.z = -(f % 1000) / 1000 * TAU; n.alt2.rotation.z = -(f % 10000) / 10000 * TAU; }
+    if (n.vsi) n.vsi.rotation.z = -ang(O.vsi, sm('vsi', cl(vs * .19685, -2, 2), 3));
+    if (n.rpm) n.rpm.rotation.z = -ang(O.rpm, u.ty.jet ? u.n2 * 100 : (6 + u.n2 * 22));
+    if (n.g) n.g.rotation.z = -ang(O.g, sm('g', jtN(s.g, 1), 5));
+    if (n.tc) n.tc.rotation.z = -cl(u.trn, -1.4, 1.4) * .35;
+    if (n.hdg) n.hdg.rotation.z = (h.uHd.value) * DEG;
+    if (n.oil) n.oil.rotation.z = -ang(O.oil, .55 + u.n2 * .15); if (n.oilp) n.oilp.rotation.z = -ang(O.oilp, .5 + u.n2 * .2);
+    if (n.fuelL) n.fuelL.rotation.z = -ang(O.fuelL, cl(jtN(s.fuel, .7), 0, 1)); if (n.fuelR) n.fuelR.rotation.z = -ang(O.fuelR, cl(jtN(s.fuel, .7), 0, 1) * .97);
+    if (n.mp) n.mp.rotation.z = -ang(O.mp, u.ty.jet ? (ab ? .9 : .2 - thr * .15) : 14 + u.n2 * 16);
+  }
+  if (u.prop) { u.prop.rotation.z += dt * (7 + u.n2 * 9); u.prop.material.opacity = .35 + u.n2 * .35; }
+  // canvases, round-robin: one surface per frame, each at most 15 times a second
+  const keys = u.keys || (u.keys = Object.keys(R.dyn).filter(k => k !== 'adi' && (k !== 'hud' || u.hudBox)));
+  const lowQ = typeof G !== 'undefined' && G.q && G.q.detail === 0, per = (lowQ ? 1 / 8 : 1 / 15) / keys.length;
+  if (t >= u.nextT || t < u.nextT - 1) { u.nextT = t + per; u.rr = (u.rr + 1) % keys.length; jtCkDraw(ck, keys[u.rr], s); }
+}
+if (typeof window !== 'undefined') window.SB_CK = { makeCockpit, updateCockpit, JTCK };
