@@ -104,6 +104,7 @@
     }
     for (let i = GS.corpses.length - 1; i >= 0; i--) {
       const c = GS.corpses[i]; c.age = (c.age || 0) + dt;
+      if (c.goT !== undefined && (c.goT -= dt) <= 0) { for (let q = 0; q < 5 && GS.smoke.length < PUFFS_MAX; q++) GS.smoke.push({ x: c.x + rr(-14, 14), y: c.y + rr(-14, 14), r: 8 + R() * 5, t: -q * .06, T: .9 + R() * .4, dust: true }); GS.corpses.splice(i, 1); continue; }
       if (c.t < 2) { c.t += dt; c.x += c.vx * dt; c.y += c.vy * dt; c.vx *= Math.pow(.03, dt); c.vy *= Math.pow(.03, dt); if (collideCircle(c, 10)) { c.vx *= -.3; c.vy *= -.3; } }
     }
     for (let i = GS.pools.length - 1; i >= 0; i--) {

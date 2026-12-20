@@ -361,7 +361,12 @@
     if (GS.mode === 'zombie') { const z = GS.z;
       txt(g, z.wave ? 'WAVE ' + z.wave : 'GET READY', R, c1 - 4, HF(22), '#ffffff', 'right', 5);
       const n = GS.peds.length + z.left, sub = z.breakT > 0 ? (z.wave ? 'Next wave in ' : 'First wave in ') + Math.ceil(z.breakT) + 's' : boss ? 'BOSS FIGHT' : n + ' zombie' + (n === 1 ? '' : 's') + ' left';
-      txt(g, sub, R, c1 + 15, z.breakT <= 0 && boss ? HF(12) : BF(12), boss && z.breakT <= 0 ? '#ff6a5a' : '#e8ecf2', 'right', 3); rightTop = c1 + 27; }
+      txt(g, sub, R, c1 + 15, z.breakT <= 0 && boss ? HF(12) : BF(12), boss && z.breakT <= 0 ? '#ff6a5a' : '#e8ecf2', 'right', 3); rightTop = c1 + 27;
+      // between waves: a big countdown in the middle of the screen, each number popping in
+      if (z.breakT > 0 && !pl.dead) { const n = Math.ceil(z.breakT), f = z.breakT - Math.floor(z.breakT) || 1, pop = 1 + Math.max(0, f - .75) * 1.6, cx = WH / 2, cy = HH * .5;
+        txt(g, z.wave ? 'NEXT WAVE IN' : 'FIRST WAVE IN', cx, cy - 58, HF(24), '#e8ecf2', 'center', 5);
+        g.save(); g.translate(cx, cy + 14); g.scale(pop, pop); g.globalAlpha = Math.min(1, .35 + f);
+        txt(g, '' + n, 0, 0, HF(96), n <= 1 ? '#ff5a4a' : '#9be15d', 'center', 9); g.restore(); } }
     else { for (let k = 0; k < 5; k++) { const on = k < GS.stars, fl = on && !GS.seen && Math.floor(K.t * 3) % 2; star(g, R - 11 - (4 - k) * 24, c1, 10.5, on ? (fl ? '#fff5c0' : '#ffd23f') : 'rgba(20,22,28,.5)'); } rightTop = c1 + 17; }
     { const w = WBY[pl.weapon], am = pl.ammo[w.id], unl = GS.ramp && GS.ramp.rp.w === w.id, cw = 118, ch = 36, cx = R - cw;
       chip(g, cx, rightTop, cw, ch); g.fillStyle = 'rgba(214,222,236,.28)'; rrect(g, cx + 5, rightTop + 5, 56, ch - 10, 7); g.fill(); gunIconHud(g, w.id, cx + 32, rightTop + ch / 2, .72);

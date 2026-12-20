@@ -120,14 +120,15 @@
   function spawnZombie() {
     const w = GS.z.wave, r = R();
     const kind = w >= 4 && r < Math.min(.15, (w - 3) * .035) ? 'brute' : w >= 3 && r < Math.min(.45, .15 + (w - 3) * .06) ? 'runner' : 'zombie';
-    const s = offscreenSpot(650, 1150, t => walkable(t) || t === ROAD); if (!s) return false;
-    const p = makePerson(kind, s[0], s[1]); p.hp = p.max = Math.round(p.hp * (1 + (w - 1) * .1)); p.spd = kind === 'zombie' ? 1 + Math.min(.8, w * .06) : 1 + Math.min(.25, w * .02);
+    // they find you fast: they rise just off the screen, not far away, and they are quicker on their feet than the town's dead
+    const s = offscreenSpot(480, 820, t => walkable(t) || t === ROAD) || offscreenSpot(650, 1150, t => walkable(t) || t === ROAD); if (!s) return false;
+    const p = makePerson(kind, s[0], s[1]); p.hp = p.max = Math.round(p.hp * (1 + (w - 1) * .1)); p.spd = kind === 'zombie' ? 1.4 + Math.min(.9, w * .07) : kind === 'runner' ? 1.2 + Math.min(.3, w * .025) : 1.25 + Math.min(.3, w * .025); p.hunt = true;
     p.state = 'zombie'; p.cd = .5; GS.peds.push(p); return true;
   }
   function zombiePop() {
     const cx = GS.cam.x, cy = GS.cam.y, z = GS.z, st = .25;
     // stragglers left far behind circle back around
-    for (const p of GS.peds) if (!p.dead && hyp(p.x - cx, p.y - cy) > 1700) { const s = offscreenSpot(700, 1100, t => walkable(t) || t === ROAD); if (s) { p.x = s[0]; p.y = s[1]; p.stuck = 0; } }
+    for (const p of GS.peds) if (!p.dead && hyp(p.x - cx, p.y - cy) > 1250) { const s = offscreenSpot(480, 820, t => walkable(t) || t === ROAD); if (s) { p.x = s[0]; p.y = s[1]; p.stuck = 0; } }
     GS.peds = GS.peds.filter(p => !p.dead);
     GS.cars = GS.cars.filter(c => c === GS.pl.car || c.rare && !c.dead || hyp(c.x - cx, c.y - cy) < 2000);
     for (const s of city.parking) if (s.car && !GS.cars.includes(s.car)) { if (hyp(s.car.x - s.x, s.car.y - s.y) > 20) s.used = GS.t; s.car = null; }
@@ -154,6 +155,7 @@
     }
     if (z.boss && z.boss.dead && GS.peds.length === 0) {
       z.boss = null; const bonus = 50 * z.wave; S.cash += bonus; GS.cashRun += bonus; GS.mayhem += 100 * z.wave; z.cleared = z.wave; z.breakT = Math.max(3, 9 - z.wave * .5);
+      for (const c of GS.corpses) c.goT = R() * 1.4;   // the wave's bodies crumble to dust, one after another
       S.zbest = Math.max(S.zbest || 0, z.wave); track('wave', z.wave); addXP(40 + 10 * z.wave); banner('WAVE ' + z.wave + ' CLEARED! +$' + fmt(bonus), '#7ad957'); SFX('bell', { f: 330, n: 2 }); persist();
     }
   }

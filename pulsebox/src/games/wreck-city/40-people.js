@@ -73,7 +73,7 @@
       if (see && d < (k.gun === 'smg' ? 300 : 250)) { /* hold still and shoot */ }
       else if (d > reach) {
         let a = p.a; if (p.stuck > .5) a += (p.ph > 3 ? 1 : -1) * 1.3;
-        a += Math.sin(K.t * 1.7 + p.ph * 3) * (k.sp < 100 ? .35 : .12);
+        a += Math.sin(K.t * 1.7 + p.ph * 3) * (p.hunt ? .08 : k.sp < 100 ? .35 : .12);   // Endless Waves' hunters barely wander off your line
         mx = Math.cos(a); my = Math.sin(a);
         if (p.stuck > 2.2) p.stuck = 0;
       } else if (p.cd <= 0) bite(p, k);
