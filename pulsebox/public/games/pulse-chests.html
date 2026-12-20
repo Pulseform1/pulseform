@@ -891,7 +891,7 @@ const GAME = {
       if (j.won) {
         S.won[j.won] = j.n; if (j.won === 'token') S.token = j.n; c.won = j.won; c.wonN = j.n; setTimeout(fetchWorld, 4000);
         // no username yet: the pedestal and the owner's list would say 'A Pulsebox player', so the win screen says how to fix that
-        fetch('/api/players/me', { headers: h }).then(q => q.json()).then(m => { if (m && !m.name) roll.noName = true; }).catch(() => {});
+        fetch('/api/players/me', { headers: h }).then(q => q.json()).then(m => { if (m && !m.name) roll.noName = true; else if (m) roll.myName = m.name; }).catch(() => {});
       } else c.miss = r.ok && c.rolled > 0;
       K.persist();
     } catch (e) { c.pulse = false; S.nextCall = nowMs() + 20000; }
@@ -955,7 +955,7 @@ const GAME = {
         else { const rate = 10 + 22 * Math.min(1, c.t / c.od); if (Math.floor(c.t * rate) !== Math.floor((c.t - dt) * rate)) { K.sfx(200 + Math.min(1, c.t / c.od) * 700, .03, 'square', .035); if (Math.random() < .5) sandBurst(c.x, c.y, c.k, 2, .25); } }
       }
       else if (c.st === 'opened') {
-        if (c.won && !c.wonShown && c.t > .3) { c.wonShown = true; worldShow = { t: 0, kind: c.won, n: c.wonN }; reveal = null; worldSound(c.won); }
+        if (c.won && !c.wonShown && c.t > .2) { c.wonShown = true; worldShow = mkWorldShow(c.won, c.wonN, c.x, c.y - 40 * c.k); reveal = null; }
         if (c.miss && !c.missShown && c.t > .5) { c.missShown = true; fxs.push({ k: 'miss', x: c.x, y: c.y - 90 * c.k, t: 0, max: 1.8, n: c.rolled }); K.sfx(880, .25, 'sine', .04, -500); }
         if (c.t > 1.6) chests.splice(i, 1);
       }
@@ -975,14 +975,7 @@ const GAME = {
     for (const d of drift) { d.p += dt; d.x += d.v * d.k * dt; if (d.x > 1360) Object.assign(d, newDrift(false)); }
     for (const tk of ticker) tk.t += dt;
     if (reveal) { reveal.t += dt; if (reveal.t > reveal.max) reveal = null; }
-    if (worldShow) {
-      worldShow.t += dt;
-      if (worldShow.t > 1.6 && Math.floor(worldShow.t * 2.5) !== Math.floor((worldShow.t - dt) * 2.5)) {
-        const v = K.view, cols = worldShow.kind === 'token' ? [LIME, CYAN, '#ffffff', '#f0ffb8'] : worldShow.kind === 'update' ? ['#ffd23f', '#fff3a8', '#ffffff', CYAN] : ['#b46bff', '#e8c8ff', '#ffffff', '#ff9ad5'];
-        K.burst(K.rand(v.x0 + 100, v.x1 - 100), K.rand(v.y0 + 80, v.y1 - 200), cols, 26, 360, { life: 1.2, size: 7, gravity: 260, square: true });
-      }
-      if (worldShow.t > 3.2 && worldShow.kind !== 'token' && !S.sent[worldShow.kind] && !worldShow.form) { worldShow.form = true; openNote(worldShow.kind); }
-    }
+    if (worldShow) worldTick(worldShow, dt);
     if (roll.msgT > 0) roll.msgT -= dt;
     syncButtons();
   };
@@ -997,7 +990,7 @@ const GAME = {
 
   /* ---------- input ---------- */
   GAME.down = (x, y, e) => {
-    if (worldShow) { if (worldShow.t > 4 && !noteOpen()) { worldShow = null; fetchWorld(); } return; }
+    if (worldShow) { if (worldShow.t > WS_DONE && !noteOpen()) { worldShow = null; fetchWorld(); } return; }
     if (reveal) { if (reveal.t > .5) reveal = null; return; }
     if (panelOpen()) return;
     // a real click only: no scripted events
@@ -1477,39 +1470,122 @@ const GAME = {
     outlined(c, r.it.say, 0, 174, 18, '#cfe0ee');
     c.restore();
   }
+  /* ---------- the world-prize cutscene: darkness, a warp into the stars, a crystal that cracks and shatters, the prize ---------- */
+  const WS_WARP = 1.3, WS_RISE = 1.9, WS_CRACK = 2.9, WS_SHATTER = 4.5, WS_TITLE = 4.95, WS_DONE = 7.4;
+  const PCOL = { token: [LIME, CYAN], update: ['#ffd23f', '#fff3a8'], wish: ['#b46bff', '#ff9ad5'] };
+  function mkWorldShow(kind, n, cx, cy) {
+    const stars = [], shards = [], cracks = [];
+    for (let i = 0; i < 140; i++) stars.push({ a: Math.random() * TAU, d: Math.random() * 900, sp: 120 + Math.random() * 380, w: .6 + Math.random() * 1.6 });
+    for (let i = 0; i < 34; i++) shards.push({ a: Math.random() * TAU, sp: 260 + Math.random() * 620, rot: (Math.random() - .5) * 14, s: 10 + Math.random() * 26, w: Math.random() < .5 });
+    for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + Math.random() * .4, pts2 = [[0, 0]]; let r = 0; while (r < 95) { r += 14 + Math.random() * 16; pts2.push([Math.cos(a + (Math.random() - .5) * .5) * r, Math.sin(a + (Math.random() - .5) * .5) * r]); } cracks.push(pts2); }
+    return { t: 0, kind, n, cx: cx || 640, cy: cy || 400, stars, shards, cracks, letters: 0 };
+  }
+  function worldTick(s, dt) {
+    const t0 = s.t; s.t += dt; const at = x => t0 < x && s.t >= x, base = s.kind === 'token' ? 523 : s.kind === 'update' ? 587 : 659;
+    const cols = [PCOL[s.kind][0], PCOL[s.kind][1], '#ffffff'];
+    if (at(.001)) { K.sfx(42, 1.8, 'sawtooth', .09, 30); K.noise(1.4, .06, 120); }
+    for (const hb of [.3, .7, 1.05]) if (at(hb)) { K.sfx(58, .2, 'sine', .3, -20); K.shake(4); }
+    if (at(WS_WARP)) { K.noise(1.8, .12, 500); K.sfx(160, 1.6, 'sawtooth', .05, 1100); }
+    if (at(WS_RISE)) K.sfx(110, 2.6, 'triangle', .09, 330);
+    if (s.t > WS_CRACK && s.t < WS_SHATTER && Math.floor(s.t * 5) !== Math.floor(t0 * 5)) { K.noise(.06, .16, 4000); K.sfx(1700 + Math.random() * 600, .04, 'square', .03); K.shake(2 + (s.t - WS_CRACK) * 3); }
+    if (at(WS_SHATTER)) { K.noise(.9, .32, 180); K.sfx(65, 1.3, 'sine', .32, -30); K.chime(base, [0, 4, 7, 12, 16, 19, 24, 28, 31]); K.shake(20); }
+    const name = WORLD[s.kind].name.toUpperCase(), shown = Math.max(0, Math.min(name.length, Math.floor((s.t - WS_TITLE) / .06) + 1));
+    if (s.t > WS_TITLE && shown > s.letters) { s.letters = shown; if (name[shown - 1] !== ' ') K.sfx(820 + shown * 35, .05, 'square', .045); }
+    if (at(WS_TITLE + 1)) K.chime(base * 1.5, [0, 4, 7, 12, 16, 19, 24]);
+    if (s.t > WS_SHATTER && Math.floor(s.t * 3) !== Math.floor(t0 * 3)) { const v = K.view; K.burst(K.rand(v.x0 + 80, v.x1 - 80), K.rand(v.y0 + 120, v.y1 - 180), cols, 22, 380, { life: 1.3, size: 7, gravity: 240, square: true }); }
+    if (s.t > WS_DONE + .3 && s.kind !== 'token' && !S.sent[s.kind] && !s.form) { s.form = true; openNote(s.kind); }
+  }
+  GAME.test.showWorld = (k, n = 1) => { worldShow = mkWorldShow(k, n, 640, 420); };
   function drawWorldShow(c, s, t) {
-    const q = s.t, v = K.view, W0 = WORLD[s.kind], col = s.kind === 'token' ? LIME : s.kind === 'update' ? '#ffd23f' : '#b46bff';
-    dim(c, Math.min(.92, q * 1.2));
-    c.save(); c.translate(640, 300);
-    if (q > .8) {
-      const bk = Math.min(1, (q - .8) / .4); c.globalCompositeOperation = 'lighter';
-      const bg = c.createLinearGradient(0, v.y0 - 300, 0, 0); bg.addColorStop(0, 'rgba(255,255,255,0)'); bg.addColorStop(1, col);
-      c.globalAlpha = bk * (q < 2 ? .8 : .35); c.fillStyle = bg; const bw = 60 + 120 * bk; c.fillRect(-bw / 2, v.y0 - 300, bw, 300 - v.y0);
+    const q = s.t, v = K.view, W0 = WORLD[s.kind], [col, col2] = PCOL[s.kind], cx = 640, cy = 300, vw = v.x1 - v.x0, vh = v.y1 - v.y0;
+    const full = (style, a = 1) => { c.globalAlpha = a; c.fillStyle = style; c.fillRect(v.x0, v.y0, vw, vh); c.globalAlpha = 1; };
+    // 1. the world goes dark and light pours out of the chest
+    if (q < WS_WARP + 1) {
+      full('#03040a', Math.min(.88, ease(q / WS_WARP) * .88));
+      const a = Math.min(1, q / 1.1), pw = 24 + q * 70;
+      c.globalCompositeOperation = 'lighter';
+      const pg = c.createLinearGradient(0, v.y0, 0, s.cy); pg.addColorStop(0, 'rgba(255,255,255,0)'); pg.addColorStop(1, col);
+      c.globalAlpha = a * (.6 + .3 * Math.sin(q * 30)); c.fillStyle = pg; c.fillRect(s.cx - pw / 2, v.y0, pw, s.cy - v.y0);
+      const rg = c.createRadialGradient(s.cx, s.cy, 4, s.cx, s.cy, 80 + q * 160); rg.addColorStop(0, '#ffffff'); rg.addColorStop(.3, col); rg.addColorStop(1, 'rgba(0,0,0,0)');
+      c.globalAlpha = a; c.fillStyle = rg; c.fillRect(s.cx - 400, s.cy - 400, 800, 800);
       c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     }
-    if (q > 1.1) {
-      const p = back(Math.min(1, (q - 1.1) / .7)), size = 160 * p;
-      if (q < 1.15) { K.shake(14); K.flash(col, .6); }
-      for (let i = 0; i < 3; i++) { const rk = ((q - 1.1) * .7 + i / 3) % 1; c.globalAlpha = (1 - rk) * .6; c.strokeStyle = i % 2 ? '#ffffff' : col; c.lineWidth = 3; const z = size * (1 + rk * 1.6); rr(c, -z / 2, -z / 2, z, z, z * .3); c.stroke(); }
+    // 2. the warp: the beach falls away into a rushing starfield
+    if (q >= WS_WARP) {
+      const b = ease((q - WS_WARP) / .8), bg = c.createRadialGradient(cx, cy, 20, cx, cy, Math.max(vw, vh) * .75);
+      bg.addColorStop(0, s.kind === 'token' ? '#16240a' : s.kind === 'update' ? '#2a1d06' : '#1e0d33'); bg.addColorStop(1, '#020206');
+      full(bg, b);
+      const speed = q < WS_SHATTER ? 1 + (q - WS_WARP) * 1.8 : Math.max(.25, 4.6 - (q - WS_SHATTER) * 3);
+      c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+      for (const st of s.stars) {
+        const d = (st.d + q * st.sp * speed) % 900, len = 2 + speed * speed * 3.5;
+        c.globalAlpha = b * Math.min(1, d / 260); c.strokeStyle = st.w > 1.6 ? col : '#ffffff'; c.lineWidth = st.w;
+        c.beginPath(); c.moveTo(cx + Math.cos(st.a) * d, cy + Math.sin(st.a) * d); c.lineTo(cx + Math.cos(st.a) * (d + len), cy + Math.sin(st.a) * (d + len)); c.stroke();
+      }
+      // great slow light rays behind everything, brighter after the shatter
+      c.save(); c.translate(cx, cy); c.rotate(q * .25);
+      const rr2 = Math.max(vw, vh), ra = q < WS_SHATTER ? (q - WS_WARP) * .05 : .32 + .08 * Math.sin(q * 2);
+      const rgr = c.createRadialGradient(0, 0, 10, 0, 0, rr2 * .7); rgr.addColorStop(0, col); rgr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = rgr;
+      for (let i = 0; i < 16; i++) { const a0 = i * TAU / 16; c.globalAlpha = b * ra * (i % 2 ? .6 : 1); c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, rr2, a0, a0 + .09); c.closePath(); c.fill(); }
+      c.restore(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    }
+    // 3. the crystal rises, spins faster and faster, and cracks
+    if (q > WS_RISE && q < WS_SHATTER) {
+      const r = back(Math.min(1, (q - WS_RISE) / 1)), y = cy + (1 - r) * 300, crack = cl((q - WS_CRACK) / (WS_SHATTER - WS_CRACK), 0, 1);
+      const jx = crack * (Math.random() - .5) * 10, jy = crack * (Math.random() - .5) * 10, R0 = 96 + Math.sin(q * 8) * 3 + crack * 14;
+      c.save(); c.translate(cx + jx, y + jy);
+      c.globalCompositeOperation = 'lighter'; c.globalAlpha = .55 + crack * .45; c.drawImage(GLOW, -R0 * 2.4, -R0 * 2.4, R0 * 4.8, R0 * 4.8); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+      c.rotate(Math.pow(q - WS_RISE, 2) * 1.6);
+      const hex = rr3 => { c.beginPath(); for (let i = 0; i < 6; i++) { const a = i * TAU / 6 - Math.PI / 2; c.lineTo(Math.cos(a) * rr3, Math.sin(a) * rr3 * 1.15); } c.closePath(); };
+      const cg = c.createLinearGradient(-R0, -R0, R0, R0); cg.addColorStop(0, '#ffffff'); cg.addColorStop(.5, col2); cg.addColorStop(1, col);
+      hex(R0); c.fillStyle = cg; c.globalAlpha = .92; c.fill(); c.globalAlpha = 1; c.lineWidth = 4; c.strokeStyle = '#ffffff'; c.stroke();
+      hex(R0 * .62); c.fillStyle = 'rgba(255,255,255,.35)'; c.fill();
+      c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 2; for (let i = 0; i < 6; i++) { const a = i * TAU / 6 - Math.PI / 2; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * R0, Math.sin(a) * R0 * 1.15); c.stroke(); }
+      // the cracks, glowing
+      c.globalCompositeOperation = 'lighter'; c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.shadowBlur = 0;
+      const nC = Math.floor(crack * s.cracks.length + .999);
+      for (let i = 0; i < nC; i++) { const pp = s.cracks[i], seg = Math.max(1, Math.floor(pp.length * Math.min(1, (crack * s.cracks.length - i)))); c.beginPath(); for (let k = 0; k <= seg && k < pp.length; k++) k ? c.lineTo(pp[k][0], pp[k][1]) : c.moveTo(pp[k][0], pp[k][1]); c.stroke(); }
+      c.globalCompositeOperation = 'source-over'; c.restore();
+    }
+    // 4. the shatter: a white flash, shards flying, the prize spinning in the light
+    if (q >= WS_SHATTER) {
+      const tt = q - WS_SHATTER;
+      for (const sh of s.shards) {
+        const a = 1 - tt / 1.7; if (a <= 0) break;
+        const x = cx + Math.cos(sh.a) * sh.sp * tt, y = cy + Math.sin(sh.a) * sh.sp * tt + 260 * tt * tt;
+        c.save(); c.translate(x, y); c.rotate(sh.rot * tt); c.globalAlpha = a; c.fillStyle = sh.w ? '#ffffff' : col;
+        c.beginPath(); c.moveTo(0, -sh.s); c.lineTo(sh.s * .6, sh.s * .5); c.lineTo(-sh.s * .5, sh.s * .3); c.closePath(); c.fill(); c.restore();
+      }
       c.globalAlpha = 1;
-      if (s.kind === 'token') drawToken(c, 0, 0, Math.max(1, size), t, { spin: 1.1 });
-      else drawTicket(c, 0, 0, Math.max(2, size * 1.7), s.kind, t, { spin: .9 });
+      const p = back(Math.min(1, tt / .55)), size = 175 * p;
+      for (let i = 0; i < 3; i++) { const rk = (tt * .6 + i / 3) % 1; c.globalAlpha = (1 - rk) * .6; c.strokeStyle = i % 2 ? '#ffffff' : col; c.lineWidth = 3; const z = size * (1 + rk * 2); rr(c, cx - z / 2, cy - z / 2, z, z, z * .3); c.stroke(); }
+      c.globalAlpha = 1;
+      if (s.kind === 'token') drawToken(c, cx, cy, Math.max(1, size), t, { spin: tt < 1 ? 5 - tt * 4 : 1 });
+      else drawTicket(c, cx, cy, Math.max(2, size * 1.75), s.kind, t * (tt < 1 ? 4 - tt * 3 : 1), { spin: .9 });
+      for (let k = 0; k < 8; k++) { const a = t * 1.3 + k * TAU / 8, rr4 = 150 + Math.sin(t * 2 + k) * 14; c.fillStyle = k % 2 ? '#ffffff' : col; c.globalAlpha = .8; star4(c, cx + Math.cos(a) * rr4 * 1.3, cy + Math.sin(a) * rr4 * .55, 5 + Math.sin(t * 6 + k) * 2); }
+      c.globalAlpha = 1;
+      if (tt < .45) full('#ffffff', (1 - tt / .45) * .95);
     }
-    if (q > 1.9) {
-      const a = ease((q - 1.9) / .5); c.globalAlpha = a;
-      outlined(c, W0.name.toUpperCase(), 0, -190, 74, col, 10);
-      outlined(c, `#${s.n} of only ${W0.total} in the whole world`, 0, 160, 30, '#ffffff', 6);
-      outlined(c, W0.what, 0, 198, 21, '#f0f4ff', 5);
-      if (roll.noName) outlined(c, 'Pick a username on the Pulsebox leaderboard so your name is shown.', 0, 232, 18, CYAN, 5);
-      if (q > 4 && !noteOpen()) { c.globalAlpha = .6 + .4 * Math.sin(t * 4); outlined(c, 'tap to continue', 0, roll.noName ? 266 : 240, 18, '#cfe0ee', 4); }
+    // 5. cinematic bars
+    const lb = ease(Math.min(1, q / .9)) * Math.min(86, vh * .12);
+    c.fillStyle = '#000000'; c.fillRect(v.x0, v.y0, vw, lb); c.fillRect(v.x0, v.y1 - lb, vw, lb);
+    // 6. the title, letter by letter, then what it is
+    if (q > WS_TITLE) {
+      const name = W0.name.toUpperCase(); c.font = `76px ${FONT}`; c.textAlign = 'left'; c.textBaseline = 'middle';
+      const total = c.measureText(name).width; let x = cx - total / 2;
+      for (let i = 0; i < name.length; i++) {
+        const ch = name[i], w = c.measureText(ch).width, lt = q - WS_TITLE - i * .06;
+        if (lt > 0) { const sc = lt < .18 ? 1.8 - .8 * ease(lt / .18) : 1; c.save(); c.translate(x + w / 2, 118); c.scale(sc, sc); c.lineWidth = 12; c.strokeStyle = 'rgba(0,0,0,.75)'; c.strokeText(ch, -w / 2, 0); c.fillStyle = lt < .12 ? '#ffffff' : col; c.fillText(ch, -w / 2, 0); c.restore(); }
+        x += w;
+      }
+      const L = (at0, text, y, size, color) => { if (q > at0) { c.globalAlpha = ease((q - at0) / .35); outlined(c, text, cx, y + (1 - c.globalAlpha) * 12, size, color, 6); c.globalAlpha = 1; } };
+      const odds = s.kind === 'token' ? (s.n === 1 ? '1 in 2,000,000' : '1 in 8,000,000') : '1 in 1,000,000';
+      L(WS_TITLE + 1, `#${s.n} of only ${W0.total} in the whole world`, 482, 30, '#ffffff');
+      L(WS_TITLE + 1.35, `${odds}  ·  found by ${roll.myName || 'YOU'}`, 520, 21, col2);
+      L(WS_TITLE + 1.7, W0.what, 556, 20, '#e8eefc');
+      if (roll.noName) L(WS_TITLE + 2, 'Pick a username on the Pulsebox leaderboard so your name is shown.', 590, 17, CYAN);
+      if (q > WS_DONE && !noteOpen()) { c.globalAlpha = .55 + .45 * Math.sin(t * 4); outlined(c, s.kind === 'token' ? 'tap to continue' : 'tap to continue', cx, v.y1 - lb / 2, 16, '#cfe0ee', 0); c.globalAlpha = 1; }
     }
-    c.restore();
-  }
-  function worldSound(kind) {
-    K.sfx(55, 1.4, 'sawtooth', .08, 40); K.noise(1, .08, 200);
-    const base = kind === 'token' ? 523 : kind === 'update' ? 587 : 659;
-    setTimeout(() => { K.sfx(110, 1.2, 'sine', .2, -40); K.noise(.6, .2, 600); K.chime(base, [0, 4, 7, 12, 16, 19, 24, 28, 31]); }, 1100);
-    setTimeout(() => K.chime(base * 1.5, [0, 4, 7, 12, 16, 19, 24]), 1900);
   }
   GAME.pose = () => {
     init(); chests = []; poseMode = true;
@@ -1701,7 +1777,7 @@ const GAME = {
     } else {
       ui.title.textContent = 'Collection';
       ui.body.innerHTML = `<div class="pc-sec">WORLD PRIZES</div><div class="pc-wp">${['token', 'update', 'wish'].map(worldCard).join('')}</div>
-<p class="pc-note" style="margin:-6px 2px 14px">Rolled by the Pulsebox server. Every chest you open, from any spot, has a chance: 1 in ${world.left === 1 ? '8,000,000 for the last Pulse Token (rarer now that the first is found)' : '2,000,000 for the first Pulse Token (then 1 in 8,000,000 for the last one)'} and 1 in 2,000,000 for each ticket. One of each per account.</p>
+<p class="pc-note" style="margin:-6px 2px 14px">Rolled by the Pulsebox server. Every chest you open, from any spot, has a chance: 1 in ${world.left === 1 ? '8,000,000 for the last Pulse Token (rarer now that the first is found)' : '2,000,000 for the first Pulse Token (then 1 in 8,000,000 for the last one)'} and 1 in 1,000,000 for each ticket. One of each per account.</p>
 <div class="pc-sec">CHEST PRIZES · ${ITEMS.filter(i => S.inv[i.id]).length}/${ITEMS.length}</div><div class="pc-grid">${BYODDS.map(it => {
         const n = S.inv[it.id] || 0, col = TIERS[it.t].c;
         return `<div class="pc-it ${n ? '' : 'no'}" style="--c:${n ? col : '#3a4652'}">${n ? `<span class="n">×${fmt(n)}</span>` : ''}<div class="e">${it.e}</div><h4>${n ? it.name : '???'}</h4><small>${TIERS[it.t].n} · 1 in ${it.odds.toLocaleString()}</small><small style="color:#ffe27a">🪙 ${sellOf(it)}</small></div>`;

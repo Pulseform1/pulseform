@@ -19,11 +19,17 @@
 //   POST /api/token/roll?n=CHESTS   (Authorization: Bearer <Firebase ID token>)
 //                          -> { won: null | 'token' | 'update' | 'wish', n?, rolled, left: { token, update, wish }, wait }
 //   POST /api/token/note   (Authorization) <- { kind: 'update' | 'wish', text } -> { ok }   (the winner's request)
+//   POST /api/token/inbox  (Authorization, the owner's account only) -> { items: [{ kind, n, name, at, note, done }] }
+//   POST /api/token/done   (Authorization, the owner's account only) <- { kind, n, done } -> { ok }
+// GET /api/token also lists the most recent finds (recent), which every Pulsebox page checks now and then to show a
+// worldwide announcement. The owner is the Pulsebox account with the username OWNER: ticket requests are pinned on
+// its home page (and still filed with the bug reports).
 //
 // One Durable Object (TokenVault, name 'world') holds every claim and each account's last roll.
 import { verifyClaims } from './api.js';
 import { caller } from './elite.js';
 
+export const OWNER = 'philiothegoat';
 export const KINDS = {
   token: { total: 2, name: 'Pulse Token' },
   update: { total: 5, name: 'Update Ticket' },
@@ -31,7 +37,7 @@ export const KINDS = {
 };
 // Odds per chest. A busy player opens about 1,000 chests an hour: about a 1 in 2,000 chance of the first token and 1 in 2,000 of
 // each ticket per hour. Rare, but with many players they do get found.
-export const TOKEN_ODDS = 2000000, LAST_TOKEN_ODDS = 8000000, TICKET_ODDS = 2000000, GAP = 12000, RATE = 1200, BANK = 60, DAY_MAX = 25000;
+export const TOKEN_ODDS = 2000000, LAST_TOKEN_ODDS = 8000000, TICKET_ODDS = 1000000, GAP = 12000, RATE = 1200, BANK = 60, DAY_MAX = 25000;
 const ODDS = { token: TOKEN_ODDS, update: TICKET_ODDS, wish: TICKET_ODDS };
 
 const json = (body, status = 200, cache = 'no-store') => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': cache, 'x-content-type-options': 'nosniff' } });
@@ -57,6 +63,7 @@ export async function tokenApi(request, env, ctx) {
     const left = kind => KINDS[kind].total - st.claims.filter(c => c.kind === kind).length;
     const out = { left: left('token'), total: KINDS.token.total, owners: list('token'), tickets: {}, chests: st.chests || 0 };
     for (const k of ['update', 'wish']) out.tickets[k] = { left: left(k), total: KINDS[k].total, owners: list(k) };
+    out.recent = st.claims.slice().sort((a, b) => b.at - a.at).slice(0, 6).map(c => ({ kind: c.kind, n: c.n, name: names[c.uid], at: c.at }));
     const res = json(out, 200, 'public, max-age=60');
     if (cache) { const put = cache.put(key, res.clone()); if (ctx && ctx.waitUntil) ctx.waitUntil(put); else await put; }
     return res;
@@ -70,6 +77,17 @@ export async function tokenApi(request, env, ctx) {
     const out = await r.json();
     if (out.won && cache) try { await cache.delete(key); } catch (e) {}
     return json(out, r.status);
+  }
+  if (url.pathname === '/api/token/inbox' || url.pathname === '/api/token/done') {
+    const me = await nameOf(env, who.uid);
+    if (!me || me.toLowerCase() !== OWNER) return json({ error: 'not yours' }, 403);
+    if (url.pathname === '/api/token/done') {
+      let b; try { b = JSON.parse((await request.text()).slice(0, 500)); } catch (e) { return json({ error: 'bad json' }, 400); }
+      return stub.fetch('https://t/done', { method: 'POST', body: JSON.stringify({ kind: String(b.kind), n: +b.n, done: b.done ? 1 : 0 }) });
+    }
+    const st = await (await stub.fetch('https://t/inbox', { method: 'POST', body: '{}' })).json(), names = {};
+    for (const c of st.items) if (!(c.uid in names)) names[c.uid] = (await nameOf(env, c.uid)) || 'A Pulsebox player';
+    return json({ items: st.items.map(c => ({ kind: c.kind, n: c.n, name: names[c.uid], at: c.at, note: c.note || '', done: !!c.done })) });
   }
   if (url.pathname === '/api/token/note') {
     let b; try { b = JSON.parse((await request.text()).slice(0, 4000)); } catch (e) { return json({ error: 'bad json' }, 400); }
@@ -100,6 +118,7 @@ export class TokenVault {
       CREATE TABLE IF NOT EXISTS rolls (uid TEXT PRIMARY KEY, last INTEGER NOT NULL, day TEXT NOT NULL, count INTEGER NOT NULL, total INTEGER NOT NULL);`);
     // (added with batched rolls: how many chests this account may still claim right now)
     try { this.sql.exec('ALTER TABLE rolls ADD COLUMN bank REAL NOT NULL DEFAULT 30'); } catch (e) {}
+    try { this.sql.exec('ALTER TABLE claims ADD COLUMN done INTEGER NOT NULL DEFAULT 0'); } catch (e) {}
     // how many chests have been opened in the whole world (every chest that got a world-prize roll), started from
     // what the rolls table already counted
     this.sql.exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v INTEGER NOT NULL)');
@@ -110,6 +129,8 @@ export class TokenVault {
   async fetch(request) {
     const p = new URL(request.url).pathname, b = await request.json(), now = Date.now();
     if (p === '/status') return json({ claims: this.claims(), chests: this.sql.exec("SELECT v FROM meta WHERE k = 'chests'").toArray()[0].v });
+    if (p === '/inbox') return json({ items: this.sql.exec('SELECT kind, n, uid, at, note, done FROM claims ORDER BY at DESC').toArray() });
+    if (p === '/done') { this.sql.exec('UPDATE claims SET done = ? WHERE kind = ? AND n = ?', b.done, b.kind, b.n); return json({ ok: true }); }
     if (p === '/note') {
       const c = this.sql.exec('SELECT n, note FROM claims WHERE kind = ? AND uid = ?', b.kind, b.uid).toArray()[0];
       if (!c) return json({ error: 'You have not won one of those.' }, 403);
