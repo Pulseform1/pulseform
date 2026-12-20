@@ -2497,6 +2497,40 @@ const GAME = {
   function puffRing(v) { for (let i = 0; i < (LITE ? 10 : 20); i++) { const a = i / (LITE ? 10 : 20) * TAU; puff(v.y <= SEA + .1 ? 4 : 1, v.x + Math.cos(a) * 3, v.y + .4, v.z + Math.sin(a) * 3, Math.cos(a) * 4, 1, Math.sin(a) * 4, 1.4); } }
   // pictures of the four vehicles for the spawn menu, drawn once from the real models
   // armory pictures: each weapon in 3D with its ammo or what it does beside it, on a coloured card
+  // weapon upgrades you can see: each level bolts more onto the gun (level 1 steel parts, level 2 gold plating, level 3 glowing strips)
+  const UPGLOW = ['#ffd76a', '#ff8a2e', '#6ff0ff'];
+  let BOX1 = null;
+  function upLook(k, lv) {
+    const g = new THREE.Group(); if (!lv) return g; BOX1 = BOX1 || new THREE.BoxGeometry(1, 1, 1);
+    const geo = X.gunM[k].children[0].geometry; if (!geo.boundingBox) geo.computeBoundingBox(); const bb = geo.boundingBox, sh = WPN[k].shape;
+    // the barrel's centre at the front: the average height of the points nearest the muzzle
+    let ym = 0, n = 0; { const P = geo.attributes.position; for (let i = 0; i < P.count; i++) if (P.getZ(i) < bb.min.z + .04) { ym += P.getY(i); n++; } ym = n ? ym / n : (bb.min.y + bb.max.y) / 2; }
+    const z0 = bb.min.z, z1 = bb.max.z, len = z1 - z0, top = bb.max.y, sx = Math.max(Math.abs(bb.min.x), bb.max.x);
+    const Lm = c => new THREE.MeshLambertMaterial({ color: c }), steel = Lm('#8e9aa6'), dark = Lm('#2b2f35'), gold = Lm('#e0b23a');
+    const glow = new THREE.MeshBasicMaterial({ color: UPGLOW[sh], transparent: true, opacity: .95 }); g.userData.glow = glow;
+    const bx = (m, w, h, d, x, y, z) => { const o = new THREE.Mesh(BOX1, m); o.scale.set(w, h, d); o.position.set(x, y, z); g.add(o); return o; };
+    // level 1: a muzzle part and a sight or ring, in steel
+    if (sh === 0) { bx(dark, .075, .075, .07, 0, ym, z0 - .03); bx(steel, .085, .02, .05, 0, ym + .03, z0 - .03); bx(steel, .085, .02, .05, 0, ym - .03, z0 - .03); bx(dark, .05, .045, .1, 0, top + .025, z0 + len * .55); bx(glow, .02, .02, .005, 0, top + .03, z0 + len * .55 - .052); }
+    else if (sh === 1) { bx(steel, .24, .24, .04, 0, ym, z0 + .02); bx(dark, .06, .1, .16, sx + .03, ym - .02, z0 + len * .55); }
+    else { for (const f of [.12, .24]) bx(steel, .13, .13, .025, 0, ym, z0 + len * f); }
+    if (lv < 2) return g;
+    // level 2: gold side plates, plus a second muzzle part or fins
+    for (const sgn of [-1, 1]) bx(gold, .016, .07, len * .45, sgn * (sx + .008), ym - .01, z0 + len * .6);
+    if (sh === 0) { bx(gold, .09, .09, .025, 0, ym, z0 - .075); bx(dark, .04, .04, .08, 0, ym - .07, z0 + len * .25); }
+    else if (sh === 1) { bx(gold, .26, .26, .03, 0, ym, z0 + .08); for (const sgn of [-1, 1]) bx(dark, .02, .12, .12, sgn * .1, ym + .08, z0 + len * .75); }
+    else { bx(gold, .14, .14, .025, 0, ym, z0 + len * .36); bx(dark, .02, .08, .2, 0, top + .04, z0 + len * .6); }
+    if (lv < 3) return g;
+    // level 3: glowing strips down both sides and a glowing ring at the muzzle
+    for (const sgn of [-1, 1]) { bx(glow, .012, .018, len * .75, sgn * (sx + .02), ym + .03, z0 + len * .55); bx(glow, .012, .018, len * .55, sgn * (sx + .02), ym - .045, z0 + len * .6); }
+    bx(glow, sh === 1 ? .27 : .1, sh === 1 ? .27 : .1, .012, 0, ym, z0 - (sh === 0 ? .1 : .005));
+    return g;
+  }
+  // keep the upgrade parts on the gun in your hands in step with its level, and pulse the level 3 glow
+  function syncUp(k, t) {
+    if (!X.upLv) X.upLv = {}; const lv = lvl(k), gm = X.gunM[k];
+    if (X.upLv[k] !== lv) { if (gm.userData.up) gm.remove(gm.userData.up); gm.userData.up = upLook(k, lv); gm.add(gm.userData.up); X.upLv[k] = lv; }
+    const gl = gm.userData.up && gm.userData.up.userData.glow; if (gl) gl.opacity = .6 + .4 * Math.sin(t * 4);
+  }
   function wpnThumbs() {
     if (X.wthumbs) return X.wthumbs; const W2 = 640, H2 = 384, rt = new THREE.WebGLRenderTarget(W2, H2); rt.texture.encoding = THREE.sRGBEncoding; const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, W2 / H2, .05, 100);
     sc.add(new THREE.HemisphereLight('#dfe8f5', '#5a5046', 1.0)); const sl = new THREE.DirectionalLight('#fff0d8', 1.4); sl.position.set(3, 6, 5); sc.add(sl); const rl = new THREE.DirectionalLight('#9cc8ff', .6); rl.position.set(-4, 2, -3); sc.add(rl);
@@ -2506,7 +2540,7 @@ const GAME = {
     const extra = {};
     const cat = ['#2c4058', '#5a3418', '#124a52'], cat2 = ['#5d7fa6', '#c86a2a', '#2fb8c4']; X.wthumbs = {};
     const px = new Uint8Array(W2 * H2 * 4), sh = X.renderer.shadowMap.enabled, oc = X.renderer.getClearColor(new THREE.Color()).clone(), oa = X.renderer.getClearAlpha(); X.renderer.shadowMap.enabled = false; X.renderer.setClearColor(0x000000, 0);
-    for (const k in WPN) { const w = WPN[k], g = new THREE.Group(), gm = new THREE.Mesh(X.gunM[k].children[0].geometry, X.gunM[k].children[0].material); g.add(gm); if (extra[k]) extra[k](g); g.rotation.y = -1.95; g.rotation.x = .12; sc.add(g);
+    for (const k in WPN) { const w = WPN[k], g = new THREE.Group(), gm = new THREE.Mesh(X.gunM[k].children[0].geometry, X.gunM[k].children[0].material); g.add(gm); if (extra[k]) extra[k](g); if (lvl(k)) g.add(upLook(k, lvl(k))); g.rotation.y = -1.95; g.rotation.x = .12; sc.add(g);
       cam.position.set(0, .35, 3.1); cam.lookAt(0, -.02, 0); X.renderer.setRenderTarget(rt); X.renderer.clear(); X.renderer.render(sc, cam); X.renderer.readRenderTargetPixels(rt, 0, 0, W2, H2, px); X.renderer.setRenderTarget(null); sc.remove(g);
       const big = document.createElement('canvas'); big.width = W2; big.height = H2; const bg = big.getContext('2d'), im = bg.createImageData(W2, H2); for (let y = 0; y < H2; y++) im.data.set(px.subarray((H2 - 1 - y) * W2 * 4, (H2 - y) * W2 * 4), y * W2 * 4); bg.putImageData(im, 0, 0);
       const c = document.createElement('canvas'); c.width = 320; c.height = 192; const g2 = c.getContext('2d'), gr = g2.createRadialGradient(170, 80, 10, 160, 96, 210); gr.addColorStop(0, cat2[w.shape]); gr.addColorStop(1, cat[w.shape]); g2.fillStyle = gr; g2.fillRect(0, 0, 320, 192);
@@ -3124,7 +3158,7 @@ const GAME = {
       else if (ME.dead && ME.crash && G.vehs[ME.crash.id - 1]) { const w = G.vehs[ME.crash.id - 1], c = vc(w), C = ME.crash; C.rt += dt; const an = C.a + C.rt * .35, ds = c.cam * 1.4 + 5 - Math.min(3, C.rt); let px = w.x + Math.sin(an) * ds, pz = w.z + Math.cos(an) * ds, py = w.y + c.ch + 3.5; py = Math.max(py, topAt(px, pz, py + 2) + 1, SEA + .8);
         cam.position.set(px + rs(sh) * .3, py + rs(sh) * .3, pz + rs(sh) * .3); cam.lookAt(w.x, w.y + 1, w.z); cam.fov = lp(cam.fov, 58, .1); }
       else { cam.position.set(ME.x + rs(sh) * .06, ME.y + (ME.dead ? .5 : 1.6) + rs(sh) * .06, ME.z + rs(sh) * .06); cam.rotation.set(ME.pitch + rs(sh) * .012 + (X.rec || 0) * .03, ME.yaw + rs(sh) * .012, ME.dead ? .5 : 0); cam.fov = lp(cam.fov, IN.sprint && IN.f > 0 ? 67 : 62, .15); }
-      cam.updateProjectionMatrix(); const w = WPN[curW()]; X.gun.visible = !v && !ME.dead && !ME.wr && !(G && G.mode === 'hide' && myRole() === 'h'); { const ck = curW(); for (const k in X.gunM) X.gunM[k].visible = k === ck; } X.gun.position.set(.3, -.27 - (ME.gnd ? Math.abs(Math.sin(X.t * 9)) * .012 * Math.min(1, Math.hypot(ME.vx, ME.vz) / 5) : 0), -.56 + (X.rec || 0) * .1); X.gun.rotation.x = (X.rec || 0) * .12; X.gunTip.scale.setScalar(.05 * (1 + ME.chg * 3 + ME.heat * 1.5));
+      cam.updateProjectionMatrix(); const w = WPN[curW()]; X.gun.visible = !v && !ME.dead && !ME.wr && !(G && G.mode === 'hide' && myRole() === 'h'); { const ck = curW(); for (const k in X.gunM) X.gunM[k].visible = k === ck; if (X.gunM[ck]) syncUp(ck, X.t); } X.gun.position.set(.3, -.27 - (ME.gnd ? Math.abs(Math.sin(X.t * 9)) * .012 * Math.min(1, Math.hypot(ME.vx, ME.vz) / 5) : 0), -.56 + (X.rec || 0) * .1); X.gun.rotation.x = (X.rec || 0) * .12; X.gunTip.scale.setScalar(.05 * (1 + ME.chg * 3 + ME.heat * 1.5));
       if (ME.jet && Math.random() < dt * 40) puff(2, ME.x, ME.y + .6, ME.z, rs(.6), -4, rs(.6), .5); }
     else { const a = X.t * .06 + 1; cam.position.set(128 + Math.cos(a) * 105, 46 + Math.sin(X.t * .1) * 6, 150 + Math.sin(a) * 105); cam.lookAt(128, 14, 150); cam.fov = 60; X.scene.fog.near = 140; X.scene.fog.far = 520; cam.updateProjectionMatrix(); X.gun.visible = false; }
     if (X.env && X.env.snow && Math.random() < 1) for (let i = 0, n = Math.round(dt * (LITE ? 30 : 70)); i < n; i++) puff(-1, cam.position.x + rs(28), cam.position.y + 10 + rs(4), cam.position.z + rs(28), rs(.6) + .4, -1.4, rs(.6), 1);
@@ -3427,7 +3461,7 @@ const GAME = {
     else if (panel === 'online') { box2(g, px, 80, pw, 460, .84); btn(g, 'MAP: ' + MAPS[onMap].n.toUpperCase(), px + 24, 432, pw - 48, 46, () => { const k = Object.keys(MAPS); onMap = k[(k.indexOf(onMap) + 1) % k.length]; }, { size: 16, sub: 'For Free Play, Wreck Race and Hide & Seek' }); tx(g, 'PLAY ONLINE', px + 24, 114, 26, '#fff', 'left'); const md = [['free', 'FREE PLAY', 'One shared town, no clock. Friends can join any time'], ['race', 'WRECK RACE', 'Three minutes. Most blocks wins'], ['coop', 'CO-OP MISSION', 'Do a mission together'], ['team', 'BASE BATTLE', '1v1 or 2v2 on Twin Forts. Blow up their core'], ['hide', 'HIDE & SEEK', 'Hiders hide, seekers hunt. Hiders flash up every 30 s'], ['sub', 'LEVIATHAN', 'One drives a 300 m submarine, the rest sink it']];
       md.forEach((m, i) => btn(g, m[1], px + 24, 132 + i * 50, pw - 48, 45, () => { onMode = m[0]; if (m[0] !== 'coop') openLobby(); }, { sub: m[2] })); tx(g, 'Make a room, share the 4-letter code, and start when everyone is in.', px + 24, 500, 14, '#9fb3c8', 'left', true); }
     else if (panel === 'armory') { box2(g, px, 80, pw, 580, .84); tx(g, 'ARMORY', px + 24, 114, 26, '#fff', 'left'); const cw = (pw - 48 - 20) / 3;
-      WORDER.forEach((k, i) => { const w = WPN[k], x = px + 24 + (i % 3) * (cw + 10), y = 144 + ((i / 3) | 0) * 126, own = SV.own[k], can = SV.cash >= w.price; const lv = lvl(k), uc = upCost(k); btn(g, '', x, y, cw, 116, () => { if (own) { if (lv < 3 && SV.cash >= uc) { SV.cash -= uc; SV.up[k] = lv + 1; saveNow(); FX.snd('buy'); toast(w.n + ' is now level ' + (lv + 2)); } else if (lv < 3) FX.snd('no'); return; } if (can) { SV.cash -= w.price; SV.own[k] = 1; saveNow(); FX.snd('buy'); toast(w.n + ' unlocked'); } else FX.snd('no'); }, { off: !own && !can }); const th = X && wpnThumbs()[k], iw = cw - 8, ih = Math.round(iw * .6) > 66 ? 66 : Math.round(iw * .6); if (th) { g.save(); rr(g, x + 4, y + 4, iw, ih, 8); g.clip(); { const sh2 = Math.min(192, 320 * ih / iw); g.drawImage(th, 0, (192 - sh2) / 2, 320, sh2, x + 4, y + 4, iw, ih); } if (!own) { g.fillStyle = can ? 'rgba(10,14,20,.25)' : 'rgba(10,14,20,.55)'; g.fillRect(x + 4, y + 4, iw, ih); } g.restore(); if (!own && !can) tx(g, '🔒', x + iw - 10, y + 20, 14, '#fff'); }
+      WORDER.forEach((k, i) => { const w = WPN[k], x = px + 24 + (i % 3) * (cw + 10), y = 144 + ((i / 3) | 0) * 126, own = SV.own[k], can = SV.cash >= w.price; const lv = lvl(k), uc = upCost(k); btn(g, '', x, y, cw, 116, () => { if (own) { if (lv < 3 && SV.cash >= uc) { SV.cash -= uc; SV.up[k] = lv + 1; saveNow(); if (X) X.wthumbs = null; FX.snd('buy'); toast(w.n + ' is now level ' + (lv + 2)); } else if (lv < 3) FX.snd('no'); return; } if (can) { SV.cash -= w.price; SV.own[k] = 1; saveNow(); FX.snd('buy'); toast(w.n + ' unlocked'); } else FX.snd('no'); }, { off: !own && !can }); const th = X && wpnThumbs()[k], iw = cw - 8, ih = Math.round(iw * .6) > 66 ? 66 : Math.round(iw * .6); if (th) { g.save(); rr(g, x + 4, y + 4, iw, ih, 8); g.clip(); { const sh2 = Math.min(192, 320 * ih / iw); g.drawImage(th, 0, (192 - sh2) / 2, 320, sh2, x + 4, y + 4, iw, ih); } if (!own) { g.fillStyle = can ? 'rgba(10,14,20,.25)' : 'rgba(10,14,20,.55)'; g.fillRect(x + 4, y + 4, iw, ih); } g.restore(); if (!own && !can) tx(g, '🔒', x + iw - 10, y + 20, 14, '#fff'); }
         tx(g, w.n, x + 10, y + ih + 18, 14, own || can ? '#fff' : '#8c97a5', 'left'); tx(g, ['Bullets', 'Explosive', 'Laser'][w.shape], x + cw - 10, y + ih + 18, 11, ['#c6d3e0', '#ff9a3a', '#6ff0ff'][w.shape], 'right', true); tx(g, own ? (lv >= 3 ? 'MAX' : 'UPGRADE ' + money(uc)) : money(w.price), x + 10, y + ih + 38, own ? 12 : 14, own ? (lv >= 3 || SV.cash >= uc ? '#7be36a' : '#8c97a5') : '#ffd76a', 'left'); if (own) for (let q = 0; q < 3; q++) { g.fillStyle = q < lv ? '#ffd76a' : 'rgba(255,255,255,.18)'; g.fillRect(x + cw - 66 + q * 19, y + ih + 35, 14, 5); } }); tx(g, 'Upgrades: bigger blasts and harder hits, three levels each.', px + 24, 664 - 16, 13, '#9fb3c8', 'left', true); }
     else if (panel === 'settings') { box2(g, px, 80, pw, 380, .84); tx(g, 'SETTINGS', px + 24, 114, 26, '#fff', 'left'); btn(g, 'GRAPHICS: ' + gfxName(), px + 24, 150, pw - 48, 60, cycleGfx, { sub: 'Balanced suits Chromebooks: shadows on, resolution adjusts itself', size: 19 });
       tx(g, 'Mouse speed', px + 28, 258, 18, '#fff', 'left', true); btn(g, '-', px + pw - 230, 234, 56, 48, () => { SV.sens = cl(+(SV.sens - .1).toFixed(1), .3, 3); saveNow(); }); tx(g, (SV.sens || 1).toFixed(1), px + pw - 136, 258, 22, '#fff'); btn(g, '+', px + pw - 100, 234, 56, 48, () => { SV.sens = cl(+(SV.sens + .1).toFixed(1), .3, 3); saveNow(); });
