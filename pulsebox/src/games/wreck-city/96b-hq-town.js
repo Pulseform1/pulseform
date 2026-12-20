@@ -571,7 +571,7 @@
   // The city's zombies, unchanged: makePerson('zombie' | 'brute') gives their look, and the city's bodyParts() draws
   // them, pointed at our own instance pools (same geometries and materials as 77-actors.js's pools) in the HQ scene.
   function hqtZPools(fade, max0) {
-    if (typeof I === 'undefined' || !I || !I.leg) return null; const P = {}, keys = ['leg', 'shoe', 'hip', 'torso', 'arm', 'hand', 'head', 'hair', 'eye', 'visor', 'mask', 'shadow'];
+    if (typeof I === 'undefined' || !I || !I.leg) return null; const P = {}, keys = ['leg', 'thigh', 'shin', 'shoe', 'hip', 'torso', 'arm', 'hand', 'head', 'hair', 'eye', 'visor', 'mask', 'shadow'];
     for (const k in I) P[k] = { m: null, n: 0, max: 0, ol: null };   // anything else the body code might touch: a full (no-op) pool
     for (const k of keys) { const s = I[k]; if (!s || !s.m) continue; const max = max0 || 16;
       let mat = s.m.material; if (fade) { mat = mat.clone(); mat.transparent = true; mat.depthWrite = k !== 'shadow' ? true : false; (HQT.zfm || (HQT.zfm = [])).push(mat); }
@@ -583,10 +583,10 @@
   }
   // one zombie, posed exactly as the city poses a walking zombie (drawPerson3's zombie arms, lean and head), into the pools
   function hqtZDraw(z) {
-    const p = z.p, L = p.look, mv = p.moving ? 1 : 0, sw = Math.sin(p.ph) * mv, bob = Math.abs(Math.cos(p.ph)) * 1.3 * mv, big = z.big || 1, t = HQT.t;
+    const p = z.p, L = p.look, mv = p.moving ? 1 : 0, big = z.big || 1, t = HQT.t, bob = legPose(PO, p.ph, mv, 2) * big;
     mB.makeRotationY(-p.a); mB.setPosition(p.x, bob - (z.sink || 0), p.y); if (big !== 1) mB.scale(vA.set(big, big, big)); const B = BM.copy(mB);
     shadow(p.x, p.y, 26 * big, 22 * big, p.a);
-    const o = PO, A = PO.arm; o.flash = p.flash > 0 ? Math.min(1, p.flash * 8) : 0; o.leg[0] = sw * .75; o.leg[1] = -sw * .75; o.headX = 0;
+    const o = PO, A = PO.arm; o.flash = p.flash > 0 ? Math.min(1, p.flash * 8) : 0; o.headX = 0;
     const ln = p.lunge > 0 ? .35 : 0, wb = Math.sin(t * 3 + p.ph) * .12; arm2(A, 0, -.08, Math.PI / 2 - .25 + wb + ln, 0, .08, Math.PI / 2 - .25 - wb + ln);
     o.lean = z.st === 'hit' ? .3 : -(.12 + ln * .4); o.headX = Math.sin(t * 2 + p.ph) * .25 + (z.st === 'confused' ? Math.sin(t * 5) * .3 : 0);
     if (o.miss) o.miss = null; bodyParts(B, L, o);
