@@ -1,17 +1,18 @@
-/* ---------- 30-fx: explosions, smoke, debris, sparks, dust, splashes, flak, shock rings, contrails, vapour ----------
+/* ---------- 30-fx: explosions, smoke, debris, sparks, dust, splashes, shock rings, contrails, display smoke, vapour, flares ----------
    Everything is pooled and capped by G.q.parts and costs a fixed handful of draw calls:
      glow   additive camera-facing quads drawn in the shader (soft blobs, flashes, shock rings, velocity-stretched sparks)
      fire   additive puffTex quads (fireballs, burning debris)
      smoke  alpha-blended puffTex quads, lit by the sun with a fake sphere normal (smoke, dust, spray, vapour, flak puffs)
      debris one InstancedMesh of chunky low-poly pieces that tumble, fall, bounce, trail smoke and splash into the sea
-     trails one ribbon mesh holding every ribbon (cosmetic trails, wingtip vortices, long high-altitude contrails)
+     trails one ribbon mesh holding every ribbon (wingtip vapour, coloured display smoke, long high-altitude contrails)
    Particles are simulated on the CPU in flat typed arrays; living ones are packed to the front each frame.
    Smoke drifts with the wind (FX.wind). Spawns marked low priority are skipped when a pool is nearly full or far away,
    so busy fights degrade gracefully instead of recycling fresh explosions.
-   fxCrafts() (run from stepFx) adds the per-jet realism the game does not ask for explicitly: contrails at altitude,
-   wing vapour in hard pulls, vapour cones near the sound barrier, burning wrecks, dust/spray on low passes.
+   fxCrafts() (run from stepFx) adds the per-aircraft realism the game does not ask for explicitly: thick contrails from every
+   engine at altitude, burning wrecks, dust/spray on low passes. Wing vapour, vapour cones and heat shimmer live on the aircraft
+   model itself (15-jets air mesh); its setFx calls fxVapourBoom (burner lit at speed), fxDownwash (hovering), fxFlareSalvo, fxPyro.
    One extra hemisphere light (off on Low) gives a brief warm light flash for nearby blasts. Test hook: window.SB_FX. */
-const FX = { ready: false, t: 0, sys: {}, deb: null, tr: null, qk: 1, col: null, v: null, wind: null, flash: 0, light: null, play: null, own: [], burns: [], ctAlt: 1400, mapK: '' };
+const FX = { ready: false, t: 0, sys: {}, deb: null, tr: null, qk: 1, col: null, v: null, wind: null, flash: 0, light: null, play: null, own: [], burns: [], flares: [], ctAlt: 1200, mapK: '' };
 const FX_SHARE = { glow: .3, fire: .2, smoke: .42 };
 const FX_MAX = { glow: 640, fire: 320, smoke: 600, deb: 110 };
 const FX_FOG_PARS = `
@@ -232,9 +233,10 @@ function fxStepDebris(D, dt) {
    fade (s to fade in at the head; real contrails form a little behind the engines) */
 const FX_TN = 96, FX_TMAX = 80;
 const FX_TK = {
-  vapour: { k: 0, life: 1.6, a: .34, grow: 2.4, gap: 1 / 30 }, color: { k: 1, life: 2.0, a: .8, grow: 1.6, gap: 1 / 30 }, twin: { k: 2, life: 2.0, a: .9, grow: 1.25, gap: 1 / 30 },
+  vapour: { k: 0, life: 1.6, a: .34, grow: 2.4, gap: 1 / 30 }, color: { k: 1, life: 2.0, a: .8, grow: 1.6, gap: 1 / 30 }, twin: { k: 2, life: 4.2, a: .85, grow: 4, gap: 1 / 20, wide: 3 },
   sparkle: { k: 3, life: 1.8, a: .75, grow: 1.4, gap: 1 / 30 }, rainbow: { k: 4, life: 2.2, a: .85, grow: 1.5, gap: 1 / 30 }, vortex: { k: 0, life: 1.0, a: .5, grow: 2, gap: 1 / 30 },
-  contrail: { k: 5, life: 11, a: .75, grow: 8, gap: .11, fade: .35 },
+  contrail: { k: 5, life: 13, a: .8, grow: 9, gap: .11, fade: .3 },
+  smoke: { k: 6, life: 4.5, a: .82, grow: 5, gap: 1 / 20, wide: 2.2 }, team: { k: 6, life: 4.5, a: .82, grow: 5, gap: 1 / 20, wide: 2.2 },
 };
 const FX_TR_VS = FX_FOG_V + `
 attribute vec4 aC; attribute vec3 aT;
@@ -252,10 +254,21 @@ void main() {
   float v = vT.y * 2.0 - 1.0, k = vT.z, a = vC.a; vec3 col = vC.rgb;
   if (k < .5) { a *= exp(-v * v * 2.6) * (1.0 - v * v); }
   else if (k < 1.5) { a *= exp(-v * v * 3.0); col = mix(col, vec3(1.0), exp(-v * v * 30.0) * .35); }
-  else if (k < 2.5) { float b = abs(abs(v) - .62) / .2; a *= exp(-b * b * 2.0); col = mix(col, vec3(1.0), exp(-b * b * 9.0) * .4); }
+  else if (k < 2.5) {
+    /* tricolour display smoke: red, white and the trail colour side by side, billowing */
+    float br = .7 + .3 * sin(vT.x * 1.3 + v * 3.0) * sin(vT.x * .51 - 2.0);
+    a *= exp(-v * v * 1.6) * (1.0 - v * v) * br;
+    col = v < -.33 ? vec3(.85, .2, .16) : v < .33 ? vec3(.97) : col;
+    col *= uSunC * .75 + .3;
+  }
   else if (k < 3.5) { a *= exp(-v * v * 3.0) * .55; float g = h21(vec2(floor(vT.x * 1.5), floor(v * 3.0) + floor(uT * 9.0))); if (g > .78) { a = min(1.0, a * 3.5 + .35 * vC.a); col = mix(col, vec3(1.0), .6); } }
   else if (k < 4.5) { a *= exp(-v * v * 2.4); col = mix(col, vec3(1.0), exp(-v * v * 25.0) * .3); }
-  else {
+  else if (k > 5.5) {
+    /* display smoke: thick, lumpy, lit by the sun; it spreads and thins out downstream */
+    float br = .62 + .38 * sin(vT.x * 1.1 + v * 2.5) * sin(vT.x * .43 + 1.7) + .12 * sin(vT.x * 3.7 - v * 5.0);
+    a *= exp(-v * v * 1.8) * (1.0 - v * v) * br;
+    col = col * (uSunC * (.7 + .25 * v) + .32);
+  } else {
     /* contrail: soft billowy edges that break up as it spreads, sunlit on one side */
     float br = .75 + .25 * sin(vT.x * .9 + v * 2.0) * sin(vT.x * .37 - 1.3);
     a *= exp(-v * v * 2.2) * (1.0 - v * v) * br;
@@ -298,8 +311,8 @@ function trailMake(kind, color, width) {
   const T = FX.tr; let s = T.slots.findIndex(x => !x.used);
   if (s < 0) { let best = -1, bt = 1e9; T.slots.forEach((x, i) => { if (x.dying && x.pushT < bt) { bt = x.pushT; best = i; } }); s = best; }
   if (s < 0) return null;
-  const S = T.slots[s]; S.used = true; S.gen++; S.kind = FX_TK[kind] ? kind : 'vapour'; S.K = FX_TK[S.kind]; S.rainbow = color === 'rainbow' || kind === 'rainbow';
-  fxCol(color === 'rainbow' ? '#ffffff' : (color || '#ffffff'), S.col); S.w = width || 1; S.n = 0; S.head = 0; S.dying = false; S.pushT = FX.t; S.on = false; S.lastT = 0; S.onT = FX.t;
+  const S = T.slots[s]; S.used = true; S.gen++; S.kind = FX_TK[kind] ? kind : 'vapour'; S.K = FX_TK[S.kind]; S.rainbow = color === 'rainbow' || kind === 'rainbow'; S.team = kind === 'team' || color === 'team';
+  fxCol(color === 'rainbow' || color === 'team' ? '#ffffff' : (color || '#ffffff'), S.col); S.w = Math.max(width || 1, S.K.wide || 0); S.n = 0; S.head = 0; S.dying = false; S.pushT = FX.t; S.on = false; S.lastT = 0; S.onT = FX.t;
   return { s, gen: S.gen, kind: S.kind, color, width: S.w };
 }
 // a point every frame while flying; on=false leaves a gap (the ribbon fades out and starts again later)
@@ -359,6 +372,7 @@ function fxStepTrails() {
       if (fade) a *= cl(ageS / fade, 0, 1) * cl((S.tb[i] - S.onT) / .6, 0, 1); else if (k === 0) a *= .4;
       let r = S.col.r, g = S.col.g, b = S.col.b;
       if (S.rainbow) { tmp.setHSL(((S.tb[i] * .55) % 1 + 1) % 1, 1, .6); r = tmp.r; g = tmp.g; b = tmp.b; }
+      else if (S.team) { const tc = FX_TEAM[Math.floor(S.tb[i] * .7) % 3]; r = tc[0]; g = tc[1]; b = tc[2]; }
       for (let e = 0; e < 2; e++) {
         const sg = e ? -1 : 1;
         P[v + e * 3] = x + sx * hw * sg; P[v + e * 3 + 1] = y + sy * hw * sg; P[v + e * 3 + 2] = z + sz * hw * sg;
@@ -376,6 +390,8 @@ function fxStepTrails() {
   }
   T.mesh.visible = hi > 0; T.mesh.material.uniforms.uT.value = FX.t;
 }
+// display-team smoke colours (linear): red, white, blue
+const FX_TEAM = [[.69, .04, .025], [.9, .91, .93], [.025, .07, .48]];
 /* ---------- public ---------- */
 function initFx() {
   if (FX.ready) { fxAttach(); return; }
@@ -388,7 +404,7 @@ function initFx() {
   // a warm fill light for blast flashes: a hemisphere light costs a few shader instructions and no shadows
   FX.light = new THREE.HemisphereLight(0xffb066, 0xff7a30, 0); FX.light.name = 'fx-flash';
   FX.ready = true; fxQuality(); fxAttach();
-  if (typeof window !== 'undefined') window.SB_FX = { FX, fxExplosion, fxFlak, fxSplash, fxSmoke, fxDust, fxDebris, fxBurst, fxShockRing, fxFlash, trailMake, trailPush, trailKill, kill: (v, by) => typeof killCraft === 'function' && killCraft(v, by || null, 'gun') };
+  if (typeof window !== 'undefined') window.SB_FX = { FX, fxExplosion, fxFlak, fxSplash, fxSmoke, fxDust, fxDebris, fxBurst, fxShockRing, fxFlash, fxVapourBoom, fxDownwash, fxFlareSalvo, fxPyro, trailMake, trailPush, trailKill, makeJet, disposeJet, jetThumb, kill: (v, by) => typeof killCraft === 'function' && killCraft(v, by || null, 'gun') };
 }
 function fxAttach() {
   if (!G.scene) return;
@@ -409,7 +425,7 @@ function fxWorld() {
   const r = rng((W.seed || 1) * 7 + 3), a = r.r(0, TAU), wx = String(W.weather || ''), sp = /storm|sand|blizzard/.test(wx) ? 9 : /rain|snow|cloud/.test(wx) ? 5 : 3;
   FX.baseWind = [Math.cos(a) * sp, Math.sin(a) * sp];
   const id = String(W.id || ''), mp = W.map || {};
-  FX.ctAlt = Math.max(900, (W.ceil || 3200) * (/frozen|arctic|snow|ice|norw/.test(id) ? .3 : .44));
+  FX.ctAlt = Math.max(800, (W.ceil || 3200) * (/frozen|arctic|snow|ice|norw|alp|polar/.test(id) ? .28 : .38));
   FX.mapK = /desert|sand|afric|dune/.test(id) ? 'sand' : /frozen|snow|arctic|ice|norw|winter/.test(id) ? 'snow' : /volcan|ash/.test(id) ? 'ash' : 'dirt';
   if (mp.ground) FX.mapK = mp.ground;
 }
@@ -422,7 +438,7 @@ function stepFx(dt) {
   const bw = FX.baseWind || [2, 1]; FX.wind.set(bw[0], .4, bw[1]);
   if (W && typeof windAt === 'function') { const w = windAt(G.cam.position); if (w) FX.wind.add(w); }
   fxLights(dt);
-  fxCrafts(dt); fxStepBurns(dt);
+  fxCrafts(dt); fxStepBurns(dt); fxStepFlares(dt);
   fxStepSys(FX.sys.glow, dt); fxStepSys(FX.sys.fire, dt); fxStepSys(FX.sys.smoke, dt);
   fxStepDebris(FX.deb, dt); fxStepTrails();
 }
@@ -605,28 +621,29 @@ function fxStepBurns(dt) {
     fxAdd(FX.sys.smoke, b.x + rr(-2, 2) * b.s, b.y + 2, b.z + rr(-2, 2) * b.s, 0, rr(5, 8), 0, rr(5, 7), 3 * b.s, rr(16, 24) * b.s, g, g, g, .65 * Math.sqrt(k), { drag: .5, grav: -.6, vr: rr(-.2, .2), wk: 1.6, low: 1 });
   }
 }
-/* ---------- per-jet realism: contrails, vapour, wrecks, low-pass dust ---------- */
+/* ---------- per-aircraft realism: contrails, wrecks, low-pass dust ---------- */
 function fxOwnKill() { for (const h of FX.own) trailKill(h); FX.own.length = 0; }
 function fxCrafts(dt) {
   const P = typeof PLAY !== 'undefined' ? PLAY : null;
   if (P !== FX.play) { fxOwnKill(); FX.play = P; FX.burns.length = 0; }
   if (!P || !P.crafts || P.paused || !G.cam) return;
   const cam = G.cam.position, wl = fxWater(), hasGy = typeof groundY === 'function', q = FX.qk, low = FX.lowQ, sm = FX.sys.smoke;
-  const nz = FX.v2, tmp = FX.v3;
+  const nz = FX.v2;
   for (const c of P.crafts) {
     if (!c.obj || !c.pos) continue;
     const dx = c.pos.x - cam.x, dy = c.pos.y - cam.y, dz = c.pos.z - cam.z, d2 = dx * dx + dy * dy + dz * dz;
-    const ud = c.obj.userData || {}, len = (c.jet && c.jet.look && c.jet.look.len) || 14, sp = c.spec || {};
-    // engine exhaust point (behind the nozzles, in world space)
-    nz.set(0, 0, len * .55);
-    if (ud.nozzles && ud.nozzles.length) { nz.set(0, 0, 0); for (const n of ud.nozzles) nz.add(n); nz.multiplyScalar(1 / ud.nozzles.length); nz.z += 2; }
-    nz.applyQuaternion(c.q).add(c.pos);
-    // high-altitude contrails: long white ribbons that spread and drift
-    if (c.alive) {
-      const want = c.pos.y > FX.ctAlt && d2 < 4.8e7;
-      if (want && !c.fxCt) { c.fxCt = trailMake('contrail', '#ffffff', 2.2 + len * .06); if (c.fxCt) FX.own.push(c.fxCt); }
-      if (c.fxCt) trailPush(c.fxCt, nz, want);
-    } else if (c.fxCt) trailPush(c.fxCt, nz, false);
+    const ud = c.obj.userData || {}, len = (c.jet && c.jet.look && c.jet.look.len) || 14;
+    // high-altitude contrails: thick white ribbons from every engine (up to four) that spread and drift; none from piston props
+    const nzs = ud.nozzles || [], eng = (c.jet && c.jet.eng) || 'ab', ne = eng === 'prop' ? 0 : Math.min(4, nzs.length || 1);
+    if (!c.fxCt) c.fxCt = [];
+    const want = c.alive && c.pos.y > FX.ctAlt && d2 < 4.8e7 && !c.ground;
+    for (let i = 0; i < ne; i++) {
+      const n = nzs.length ? nzs[Math.floor(i * nzs.length / ne)] : null;
+      if (n) nz.copy(n); else nz.set(0, 0, len * .5);
+      nz.z += 2; nz.applyQuaternion(c.q).add(c.pos);
+      if (want && !c.fxCt[i]) { c.fxCt[i] = trailMake('contrail', '#ffffff', (ne > 2 ? 1.8 : 2.4) + len * .05); if (c.fxCt[i]) FX.own.push(c.fxCt[i]); }
+      if (c.fxCt[i]) trailPush(c.fxCt[i], nz, want);
+    }
     if (!c.alive) {
       // a falling wreck burns and pours black smoke
       if (c.wreckT > 0 && c.obj.visible && d2 < 1.2e7) {
@@ -636,30 +653,9 @@ function fxCrafts(dt) {
       continue;
     }
     if (d2 > 6.4e6) continue;
-    const near = d2 < 3.6e5 && (!low || c.me);
-    const pull = sp.pitch ? Math.abs(c.pr || 0) / sp.pitch : 0;
-    // hard pulls: vapour flashes over the wings, moving with the jet (it lives a fraction of a second)
-    if (near && pull > .62 && c.spd > 110) {
-      const k = cl((pull - .62) / .3, 0, 1) * cl((c.spd - 110) / 80, 0, 1), span = (c.jet && c.jet.look && c.jet.look.span) || 10, n = R() < k * q * 2 ? (q > .8 ? 2 : 1) : 0;
-      for (let i = 0; i < n; i++) {
-        const sx = rr(-.45, .45) * span, sz = rr(-.15, .2) * len;
-        tmp.set(sx, 1.1, sz).applyQuaternion(c.q).add(c.pos);
-        fxAdd(sm, tmp.x, tmp.y, tmp.z, c.vel.x * .97, c.vel.y * .97, c.vel.z * .97, rr(.14, .26), span * .22, span * .42, .96, .97, 1, .6 * k, { drag: 0, wk: 0, vr: 0, low: 1 });
-      }
-    }
-    // near the sound barrier: a vapour cone around the middle of the jet
-    const vmax = sp.vmax || 200;
-    if (near && c.spd > Math.max(255, vmax * 1.18)) {
-      const k = cl((c.spd - Math.max(255, vmax * 1.18)) / 40, 0, 1);
-      for (let j = q > .8 ? 3 : 1; j > 0; j--) {
-        const a = R() * TAU, rad = len * .2;
-        tmp.set(Math.cos(a) * rad, Math.sin(a) * rad, -len * .05).applyQuaternion(c.q).add(c.pos);
-        fxAdd(sm, tmp.x, tmp.y, tmp.z, c.vel.x, c.vel.y, c.vel.z, rr(.08, .14), len * .32, len * .5, .97, .98, 1, .6 * k, { drag: 0, wk: 0, vr: 0, low: 1 });
-      }
-    }
     // low passes: a rooster tail of dust or sea spray behind the jet
     const agl = c.agl !== undefined ? c.agl : (hasGy ? c.pos.y - groundY(c.pos.x, c.pos.z) : 999);
-    if (agl < 45 && c.spd > 90 && hasGy && d2 < 4e6) {
+    if (agl < 45 && c.spd > 90 && hasGy && d2 < 4e6 && !c.ground) {
       const k = (1 - agl / 45) * cl((c.spd - 90) / 100, 0, 1);
       c.fxDustT = (c.fxDustT || 0) - dt * k * q * (low ? 6 : 14);
       if (c.fxDustT <= 0) {
@@ -670,4 +666,49 @@ function fxCrafts(dt) {
       }
     }
   }
+}
+/* ---------- aircraft effects called from 15-jets setFx ---------- */
+// lighting the afterburner at speed: a ring of condensation bursts around the aircraft, perpendicular to its flight path
+function fxVapourBoom(p, dir, size = 15) {
+  if (!FX.ready || !p) return;
+  const d = FX.v3.copy(dir).normalize(), a = Math.abs(d.y) < .9 ? V4.set(0, 1, 0) : V4.set(1, 0, 0), u = a.clone().cross(d).normalize(), w = d.clone().cross(u);
+  const n = fxN(18), r0 = size * .32, sp = size * 1.6;
+  for (let i = 0; i < n; i++) {
+    const t = i / n * TAU, cx = Math.cos(t), cy = Math.sin(t), ox = u.x * cx + w.x * cy, oy = u.y * cx + w.y * cy, oz = u.z * cx + w.z * cy, g = rr(.93, 1);
+    fxAdd(FX.sys.smoke, p.x + ox * r0, p.y + oy * r0, p.z + oz * r0, ox * sp, oy * sp, oz * sp, rr(.45, .7), size * .22, size * .6, g, g, g * 1.02, .7, { drag: 3.5, wk: 0, vr: 0, low: 1 });
+  }
+  fxAdd(FX.sys.glow, p.x, p.y, p.z, 0, 0, 0, .35, size * .4, size * 2.2, 1, 1, 1, .14, { kind: 1, vr: 0, drag: 0 });
+}
+// downwash under a hovering aircraft: dust (or spray over water) rolling outward along the ground
+function fxDownwash(p, size = 10, k = 1) {
+  if (!FX.ready || !p || k <= .02) return;
+  const wl = fxWater(), water = wl !== null && p.y <= wl + .7, dc = water ? [.93, .95, .97] : fxDustCol(), n = Math.max(1, Math.round(3 * k * FX.qk));
+  for (let i = 0; i < n; i++) {
+    const a = R() * TAU, sp = rr(8, 16) * (.5 + k), g = rr(.9, 1.05), r0 = size * rr(.2, .5);
+    fxAdd(FX.sys.smoke, p.x + Math.cos(a) * r0, p.y + .6, p.z + Math.sin(a) * r0, Math.cos(a) * sp, rr(.5, 2), Math.sin(a) * sp, rr(1.2, 2), size * .25, size * rr(.7, 1.1), dc[0] * g, dc[1] * g, dc[2] * g, .45 * Math.min(1, k + .2), { drag: 1.4, grav: water ? 3 : -.2, low: 1 });
+  }
+}
+// airshow decoy flares: bright magnesium balls arcing down, each pouring white smoke
+function fxFlareSalvo(p, vel, n = 8) {
+  if (!FX.ready || !p) return;
+  for (let i = 0; i < n && FX.flares.length < 32; i++) {
+    const side = i % 2 ? 1 : -1, s = rr(14, 26);
+    FX.flares.push({ x: p.x, y: p.y, z: p.z, vx: (vel ? vel.x : 0) + side * s * rr(.6, 1) + rr(-4, 4), vy: (vel ? vel.y : 0) + rr(-6, 6), vz: (vel ? vel.z : 0) + rr(-6, 6), t: 0, life: rr(2.4, 3.6), e: R() * .03, d: i * .06 });
+  }
+}
+function fxStepFlares(dt) {
+  const F = FX.flares;
+  for (let i = F.length - 1; i >= 0; i--) {
+    const f = F[i]; if (f.d > 0) { f.d -= dt; continue; }
+    f.t += dt; if (f.t > f.life) { F.splice(i, 1); continue; }
+    const dr = Math.exp(-1.6 * dt); f.vx *= dr; f.vy = f.vy * dr - 9.8 * dt; f.vz *= dr; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt;
+    const k = 1 - f.t / f.life;
+    fxAdd(FX.sys.glow, f.x, f.y, f.z, 0, 0, 0, .06, 2.6 * k + .6, 1.8 * k + .4, 1, .95, .8, .95, { kind: 3, vr: 0, drag: 0 });
+    f.e -= dt; if (f.e <= 0) { f.e = .045 / FX.qk; const g = rr(.9, 1); fxAdd(FX.sys.smoke, f.x, f.y, f.z, rr(-.5, .5), rr(0, 1), rr(-.5, .5), rr(2.5, 4), 1, rr(5, 8), g, g, g, .5 * k, { drag: .6, grav: -.2, low: 1 }); }
+  }
+}
+// wingtip pyrotechnics for night displays: golden sparks falling away from the tips
+function fxPyro(p, n = 2) {
+  if (!FX.ready || !p) return;
+  for (let i = 0; i < fxN(n); i++) fxAdd(FX.sys.glow, p.x + rr(-.3, .3), p.y, p.z + rr(-.3, .3), rr(-4, 4), rr(-2, 3), rr(-4, 4), rr(.6, 1.3), rr(.5, .9), .1, 1, rr(.7, .85), rr(.3, .45), 1, { kind: 2, st: .05, drag: 1.2, grav: 6, low: 1 });
 }
