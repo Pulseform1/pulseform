@@ -1701,7 +1701,7 @@ const GAME = {
     } else {
       ui.title.textContent = 'Collection';
       ui.body.innerHTML = `<div class="pc-sec">WORLD PRIZES</div><div class="pc-wp">${['token', 'update', 'wish'].map(worldCard).join('')}</div>
-<p class="pc-note" style="margin:-6px 2px 14px">Rolled by the Pulsebox server. Every chest you open, from any spot, has a chance: 1 in ${world.left === 1 ? '8,000,000 for the last Pulse Token (twice as rare now that the first is found)' : '4,000,000 for a Pulse Token (once one is found, the last is twice as rare)'} and 1 in 2,000,000 for each ticket. One of each per account.</p>
+<p class="pc-note" style="margin:-6px 2px 14px">Rolled by the Pulsebox server. Every chest you open, from any spot, has a chance: 1 in ${world.left === 1 ? '8,000,000 for the last Pulse Token (rarer now that the first is found)' : '3,000,000 for the first Pulse Token (then 1 in 8,000,000 for the last one)'} and 1 in 2,000,000 for each ticket. One of each per account.</p>
 <div class="pc-sec">CHEST PRIZES · ${ITEMS.filter(i => S.inv[i.id]).length}/${ITEMS.length}</div><div class="pc-grid">${BYODDS.map(it => {
         const n = S.inv[it.id] || 0, col = TIERS[it.t].c;
         return `<div class="pc-it ${n ? '' : 'no'}" style="--c:${n ? col : '#3a4652'}">${n ? `<span class="n">×${fmt(n)}</span>` : ''}<div class="e">${it.e}</div><h4>${n ? it.name : '???'}</h4><small>${TIERS[it.t].n} · 1 in ${it.odds.toLocaleString()}</small><small style="color:#ffe27a">🪙 ${sellOf(it)}</small></div>`;
