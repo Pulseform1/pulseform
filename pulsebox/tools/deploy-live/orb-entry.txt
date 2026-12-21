@@ -1,0 +1,22 @@
+  {
+    id: 'orbitrary',
+    title: 'Orbitrary',
+    category: 'Puzzle',
+    kind: 'Puzzle · Daily rare-answer game, launch a rocket into space',
+    tags: ['Daily', 'Trivia', 'Words', 'Space', 'Typing'],
+    badge: 'NEW',
+    file: 'games/orbitrary.html',
+    cover: 'media/orbitrary-cover.jpg',
+    video: 'media/orbitrary-trailer.mp4',
+    shots: ['media/orbitrary-shot1.jpg', 'media/orbitrary-shot2.jpg'],
+    aspect: 16 / 9,
+    pitch: 'Seven prompts a day. Type the answer nobody else thought of. The rarer it is, the higher your rocket flies.',
+    blurb: 'Every day everyone gets the same seven prompts, like "Name a fruit" or "Name a type of cheese". You have 25 seconds to type any right answer. The fewer players who said the same thing, the rarer your answer: 1 in 5, 1 in 300, 1 in 2,000. Your seven answers multiply together and launch your rocket past the clouds, the Moon, Mars, Jupiter and Saturn. Reach the edge of the galaxy and you are 1 in a pulse-billion. Share your launch, keep a daily streak, or play Free Flight any time.',
+    how: [
+      'Each day has 7 prompts, the same for everyone. You get 25 seconds for each.',
+      'Type any right answer and press Enter. Small typos are fine.',
+      'The fewer players who gave the same answer, the rarer it is, and the higher your rocket goes.',
+      'Your seven answers multiply. Climb from the launch pad to 1 in a pulse-billion at the edge of the galaxy.',
+      'Free Flight gives you random prompts whenever you like.'
+    ]
+  },
