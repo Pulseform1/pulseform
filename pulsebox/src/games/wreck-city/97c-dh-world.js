@@ -582,6 +582,50 @@
     const url = c ? c.toDataURL() : null; if (url) DHPIC.set(k, url); return url;
   }
 
+  /* ---------- the menu buttons' icons, as small lit 3-D models (rendered once, kept as pictures) ---------- */
+  const DHICO = new Map();
+  const DHICO_M = {
+    grid(b) { const C = [['#ffc531', -.55, .55, .5], ['#3fd2ff', .55, .55, .5], ['#59d35a', -.55, -.55, .5], ['#ff7a3a', .55, -.55, .85]];
+      for (const [c, x, z, h] of C) { dB(b, x, h / 2, z, .95, h, .95, dhMix(c, '#000', .35)); dB(b, x, h + .03, z, .95, .06, .95, c); dB(b, x, h - .06, z, .99, .1, .99, dhMix(c, '#fff', .25)); } },
+    cart(b) { const R = '#e8453a', S = '#c8ccd2', D = '#2a2d33';
+      dC(b, 0, .95, 0, .62, .8, R, 0, 0, 4, .9, Math.PI / 4); dC(b, 0, 1.36, 0, .9, .07, dhMix(R, '#fff', .3), 0, 0, 4, .93, Math.PI / 4);
+      for (const x of [-.36, 0, .36]) dR(b, x, .97, .65, .05, .74, .04, dhMix(R, '#000', .3), .32);
+      dR(b, 0, .42, 0, 1.3, .08, .9, S); dR(b, .78, 1.05, 0, .08, 1.3, .08, S, 0, 0, -.35); dR(b, 1.0, 1.68, 0, .1, .1, 1.1, D);
+      for (const x of [-.45, .45]) for (const z of [-.38, .38]) { dC(b, x, .2, z, .2, .14, D, Math.PI / 2, 0, 12); dC(b, x, .2, z + Math.sign(z) * .08, .09, .04, S, Math.PI / 2, 0, 10); } },
+    garage(b) { const W = '#7d8896', R = '#b8483a', D = '#e8b830';
+      dB(b, 0, .6, 0, 2.1, 1.2, 1.6, W); dC(b, 0, 1.45, 0, 1.3, 2.3, R, 0, Math.PI / 2, 3, undefined, 0);
+      dB(b, 0, .5, .81, 1.3, 1.0, .06, '#4a525e'); for (let i = 0; i < 5; i++) dB(b, 0, .1 + i * .2, .85, 1.26, .05, .03, '#8e99a8');
+      dB(b, 0, 1.06, .84, 1.4, .1, .05, D); for (const x of [-.75, .75]) dB(b, x, .5, .84, .1, 1, .05, D);
+      dB(b, 1.0, .25, .95, .5, .5, .1, '#59d35a'); dB(b, 1.0, .25, .95, .16, .5, .14, '#fff'); dB(b, 1.0, .25, .95, .5, .16, .14, '#fff'); },
+    shirt(b) { const P = '#9a5cf0', S = '#c8ccd2';
+      dC(b, 0, .55, 0, .62, 1.1, '#5a6270', 0, 0, 18); dC(b, 0, .55, 0, .63, .55, P, 0, 0, 18); dT(b, 0, 1.1, 0, .6, .05, S, Math.PI / 2, 0, 20);
+      dC(b, 0, 1.11, 0, .57, .03, dhMix(P, '#fff', .15), 0, 0, 18); dS(b, .32, .86, .5, .13, P, 1, 1.6, 1); dS(b, -.2, .74, .56, .1, P, 1, 2, 1);
+      dT(b, 0, 1.1, 0, .66, .035, '#3a3d44', 0, 0, 16, Math.PI); dR(b, .5, 1.55, -.1, .14, .7, .32, '#d9a066', 0, 0, -.5); dR(b, .3, 1.2, -.1, .2, .2, .36, '#c8ccd2', 0, 0, -.5); dR(b, .2, 1.05, -.1, .16, .16, .34, P, 0, 0, -.5); },
+    flag(b) { dC(b, -.9, 1.1, 0, .07, 2.2, '#c8ccd2', 0, 0, 10); dS(b, -.9, 2.24, 0, .12, '#ffc531'); dC(b, -.9, .06, 0, .35, .12, '#3a3d44', 0, 0, 14);
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) { const x = -.78 + i * .28, z = Math.sin(i * .9) * .12; dR(b, x, 2.0 - j * .26, z, .28, .26, .05, (i + j) % 2 ? '#1c1e24' : '#f4f4f0', 0, -Math.cos(i * .9) * .11, 0); } },
+    trophy(b) { const G = '#f0b429', Gd = '#b8801a';
+      dB(b, 0, .14, 0, 1.0, .28, .8, '#3a2a22'); dB(b, 0, .33, 0, .7, .12, .55, '#4a362c'); dB(b, 0, .2, .41, .5, .1, .02, G);
+      dC(b, 0, .55, 0, .12, .35, Gd, 0, 0, 10, .08); dC(b, 0, .8, 0, .1, .18, G, 0, 0, 14, .32);
+      dC(b, 0, 1.35, 0, .32, .9, G, 0, 0, 18, .62); dT(b, 0, 1.8, 0, .6, .045, dhMix(G, '#fff', .35), Math.PI / 2, 0, 20);
+      for (const s of [-1, 1]) dT(b, s * .62, 1.42, 0, .22, .06, G, 0, 0, 12, Math.PI * 1.2); dS(b, -.18, 1.45, .45, .07, '#fff8d0', 1, 2.2, .5); },
+    wrench(b) { const S = '#b8c0ca', D = '#7a828c';
+      dR(b, 0, 0, 0, .3, 2.0, .16, S, 0, 0, 0); dR(b, 0, 0, .09, .14, 1.4, .04, D);
+      dT(b, 0, 1.15, 0, .3, .12, S, 0, 0, 14, Math.PI * 1.5); dT(b, 0, -1.15, 0, .26, .1, S, 0, 0, 14, Math.PI * 1.5);
+      dR(b, 0, -.55, 0, .36, .4, .2, '#e8453a'); },
+    check(b) { dC(b, 0, 0, 0, 1.0, .22, '#2f8a3a', Math.PI / 2, 0, 24); dT(b, 0, 0, .1, 1.0, .07, '#9be27a', 0, 0, 24);
+      dR(b, -.32, -.08, .22, .22, .65, .22, '#ffffff', 0, 0, .75); dR(b, .2, .12, .22, .22, 1.1, .22, '#ffffff', 0, 0, -.65); },
+  };
+  const DHICO_ROT = { grid: [.6, -.6], cart: [.35, -.5], garage: [.35, -.55], shirt: [.4, -.4], flag: [.15, -.35], trophy: [.2, -.3], wrench: [.4, -.5, -.6], check: [.25, -.35] };
+  function dhIco3(n) {
+    if (DHICO.has(n)) return DHICO.get(n);
+    if (!DHICO_M[n] || typeof g3Ok !== 'function' || !g3Ok()) return null; if (!G3.scene) g3Setup();
+    const b = new GB(); DHICO_M[n](b); const geo = b.build();
+    if (!DHW.icoM) DHW.icoM = new THREE.MeshPhongMaterial({ color: 0xffffff, vertexColors: true, shininess: 40, specular: 0x444444 });
+    const grp = new THREE.Group(), r = DHICO_ROT[n] || [.4, -.5]; grp.add(new THREE.Mesh(geo, DHW.icoM)); grp.rotation.set(r[0], r[1], r[2] || 0);
+    let c = null; try { c = g3Shoot(grp, [geo], 128, 128, .92); } catch (e) { c = null; }
+    const url = c ? c.toDataURL() : null; if (url) DHICO.set(n, url); return url;
+  }
+
   // the same piece seen straight from above, its front up, framed to its footprint (for the builder's overhead view)
   const DHTOP = new Map();
   function dhEqTop(id, lv) {
