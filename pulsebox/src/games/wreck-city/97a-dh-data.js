@@ -158,6 +158,11 @@
     { id: 'storm', wallK: 'fence', n: 'Stormy Highway', sky: '#4a5060', fog: '#3e4452', ground: '#3d4a3a', road: '#2e3138', wall: '#6e747c', veg: 'dead', wx: 'rain', light: .7, storm: 1, props: { dead: 3, car: 3, sign: 3, pylon: 3, tower: 1 } },
     { id: 'ruins', wallK: 'wood', n: 'Overgrown Civilization Ruins', sky: '#a4b496', fog: '#8a9c80', ground: '#4f6a3e', road: '#4a5242', wall: '#8a9080', veg: 'jungle', wx: 'pollen', light: 1, props: { tower: 3, pine: 3, car: 3, statue: 1, sign: 1 } },
   ];
+  // places only a fork's route leads to (never a level's own place)
+  const DH_ENV_RO = [
+    { id: 'rail', wallK: 'fence', n: 'Old Railway Road', sky: '#b4a890', fog: '#9e927c', ground: '#6a5f48', road: '#4e4a42', wall: '#8a7f6a', veg: 'dead', wx: 'dust', light: .95, rail: 1, props: { shack: 2, car: 2, sign: 2, pylon: 3, crate: 1 } },
+  ];
+  const dhEnvAny = id => DH_ENV.find(e => e.id === id) || DH_ENV_RO.find(e => e.id === id);
   const dhEnvOf = L => DH_ENV[Math.floor((Math.max(1, L) - 1) / 10) % DH_ENV.length];
 
   /* ---------- rewards for finishing a level, and the milestones ---------- */

@@ -161,6 +161,11 @@
     semi(b) { dB(b, 0, 2.3, 0, 2.6, 3.2, 10, '#c8c4b8'); dB(b, 0, .7, 0, 2.2, .4, 10, '#3a3d44'); dR(b, 2.2, 1.7, -6.4, 2.5, 2.4, 2.6, '#8a3a2a', 0, .7, 0); dR(b, 2.4, 2.9, -6.6, 2.2, .1, 1.4, '#2a3038', 0, .7, 0);
       for (const z of [-3.6, 3, 4.2]) for (const x of [-1.2, 1.2]) dC(b, x, .5, z, .5, .4, '#1c1d21', 0, Math.PI / 2, 8); dB(b, 0, 2.3, -5.02, 2.6, 3.2, .05, '#9a968c'); },
     wtower(b) { for (const [x, z] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) dR(b, x * .8, 7, z * .8, .3, 14, .3, '#6a6f76', z * .04, 0, -x * .04); dC(b, 0, 16.5, 0, 4, 5, '#a8b0b8', 0, 0, 14); dK(b, 0, 20, 0, 4.2, 2, '#8a929a', 14); dC(b, 0, 13.8, 0, 4.3, .3, '#5a5f66', 0, 0, 14); dB(b, 0, 16.5, 4.02, 4, 1.2, .05, '#c8462a'); },
+    // the Old Railway Road: track beside the road, old boxcars on it, a signal now and then
+    track(b) { for (let z = -4; z < 4; z += 1.3) dB(b, 0, .1, z, 3.4, .2, .5, '#5a4a3a'); for (const x of [-.8, .8]) dB(b, x, .28, 0, .14, .16, 8, '#9aa0a8'); dB(b, 0, .02, 0, 4.4, .04, 8, '#7a6e5c'); },
+    boxcar(b) { dB(b, 0, 2.6, 0, 3, 3.4, 12, '#8a3a2a'); dB(b, 0, 4.35, 0, 3.1, .15, 12.1, '#5a2a1e'); for (let z = -5.4; z <= 5.4; z += .9) dB(b, 1.52, 2.6, z, .05, 3.2, .2, '#7a3224'); dB(b, 1.54, 2.4, 0, .06, 2.8, 3, '#6a2a1e');
+      dB(b, 0, .75, 0, 2.6, .5, 11, '#2a2a2e'); for (const z of [-4, 4]) for (const x of [-.8, .8]) dC(b, x, .55, z, .5, .25, '#3a3d44', 0, Math.PI / 2, 10); },
+    signal(b) { dC(b, 0, 3, 0, .14, 6, '#3a3d44', 0, 0, 6); dB(b, 0, 6.2, 0, .7, 1.8, .5, '#1c1d21'); dS(b, -.36, 6.7, 0, .2, '#ff3a2a'); dS(b, -.36, 5.9, 0, .2, '#3a6a3a'); dR(b, 0, 4.4, 0, .1, 2.6, .1, '#e8e4d8', .8, 0, 0); },
     gas(b) { dB(b, 0, 6, 0, 16, .8, 10, '#e8e0d0'); dB(b, 0, 6.6, 0, 16.2, .4, 10.2, '#c8462a'); for (const x of [-5, 5]) dB(b, x, 3, 0, .7, 6, .7, '#d8d4c8'); for (const x of [-3, 3]) { dB(b, x, 1, 0, 1, 2, .7, '#c8462a'); dB(b, x, 1.6, .36, .7, .5, .02, '#2a3038'); }
       dB(b, 0, 2.2, -9, 12, 4.4, 5, '#d8d4c8'); dB(b, 0, 4.6, -9, 12.4, .4, 5.4, '#c8462a'); dB(b, 0, 1.8, -6.48, 6, 2.4, .05, '#2a3038'); dB(b, 9, 7, 3, .5, 14, .5, '#5a5d62'); dB(b, 9, 13, 3, 3.6, 3, .5, '#c8462a'); dB(b, 9, 13, 3.27, 3, 2.4, .05, '#e8e0d0'); },
     mast(b) { for (let y = 0; y < 34; y += 4) { const w = 2 - y * .045; for (const [x, z] of [[-w, -w], [w, -w], [-w, w], [w, w]]) dB(b, x, y + 2, z, .2, 4.1, .2, y % 8 ? '#c8462a' : '#e8e4da'); dB(b, 0, y + 4, 0, w * 2, .15, w * 2, '#8a8f96'); } dC(b, 0, 37, 0, .1, 4, '#5a5d62'); dS(b, 0, 39, 0, .3, '#ff4040'); },
@@ -210,8 +215,8 @@
   function dhwStrips(env) {
     const P = env.props, S = [], tun = env.tunnel;
     const wk = env.wallK || 'wall', wt = wk === 'wall' ? env.wall : null;
-    S.push({ k: wk, side: 1, x: DH_RW + 1.2, every: 8, p: tun ? 1 : .93, alt: wk + 'B', altP: .14, tint: wt, nv: 1 });
-    S.push({ k: wk, side: -1, x: DH_RW + 1.2, every: 8, p: tun ? 1 : .93, alt: wk + 'B', altP: .14, tint: wt, off: 3, nv: 1 });
+    S.push({ k: wk, side: 1, x: DH_RW + 1.2, every: 8, p: tun ? 1 : .93, alt: wk + 'B', altP: .14, tint: wt, nv: 1, wl: 1 });
+    S.push({ k: wk, side: -1, x: DH_RW + 1.2, every: 8, p: tun ? 1 : .93, alt: wk + 'B', altP: .14, tint: wt, off: 3, nv: 1, wl: 1 });
     S.push({ k: 'lamp', side: 1, x: DH_RW - .6, every: 36, p: .8, alt: 'lampB', altP: .35, flip: 1, nv: 1 });
     S.push({ k: 'lamp', side: -1, x: DH_RW - .6, every: 36, p: .8, alt: 'lampB', altP: .35, off: 18, nv: 1 });
     S.push({ k: 'barrier', side: 1, x: DH_RW - 2.4, every: 22, p: .35, jit: 1.5, rot: .4, tint: '#b9b4a8' });
@@ -248,6 +253,7 @@
         S.push({ k: 'semi', side, x: DH_RW - 6, every: 230, p: .45, jit: 1, rot: .5, off: side > 0 ? 75 : 190, tint: env.wall });
         S.push({ k: 'wtower', side, x: DH_RW + 30, every: 360, p: env.tunnel ? 0 : .5, far: 20, off: side > 0 ? 160 : 330 });
         if (side > 0) S.push({ k: 'gas', side, x: DH_RW + 14, every: 700, p: .75, off: 300 });
+        if (env.rail) { S.push({ k: 'track', side, x: DH_RW + 8, every: 8, p: 1, nv: 1, off: side > 0 ? 0 : 4 }); S.push({ k: 'boxcar', side, x: DH_RW + 8, every: 60, p: .55, off: side > 0 ? 20 : 50, flip: 1 }); S.push({ k: 'signal', side, x: DH_RW + 5, every: 140, p: .7, off: side > 0 ? 70 : 0 }); }
         if (side < 0) S.push({ k: 'mast', side, x: DH_RW + 40, every: 420, p: .6, far: 20, off: 90 });
       }
     }
@@ -280,6 +286,7 @@
         for (let k = k0; k <= k1; k++) {
           let pk = st.p; if (!st.nv) { const u = k * ev / 150 + si * 7.31, i0 = Math.floor(u), f = u - i0, ff = f * f * (3 - 2 * f), nz = dhHash(i0, 400 + si) * (1 - ff) + dhHash(i0 + 1, 400 + si) * ff; pk = Math.min(1, st.p * (.15 + nz * 1.7)); }
           const h = dhHash(k, si + 1); if (h > pk) continue;
+          if (st.wl && DHW.roamGaps && dhwRoamGap(st.side, k * ev + off)) continue;
           const z = -(k * ev + off) + dist, alt = st.m2 && dhHash(k, si + 77) < st.altP, M = alt ? st.m2 : st.m;
           if ((alt ? n2 : n) >= M.instanceMatrix.count) continue;
           let x = st.side ? st.side * (st.x + (st.jit ? (dhHash(k, si + 5) - .5) * st.jit * 2 : 0)) : (st.jit ? (dhHash(k, si + 5) - .5) * st.jit * 2 : 0);
@@ -317,7 +324,7 @@
     DHW.sc.background = DHW.sc.background && DHW.sc.background.isColor ? DHW.sc.background.copy(DHL.sky) : DHL.sky.clone(); DHW.sc.fog.color.copy(DHL.fog);
     DHW.M.ground.color.copy(DHL.ground); DHW.M.road.color.copy(DHL.road); DHW.fogK = fk; DHW.lightK = L;
     DHW.hemi.intensity = .55 * L; DHW.sun.intensity = .62 * L; DHW.hemi.color.copy(DHL.hc); DHW.hemi.groundColor.copy(DHL.hg);
-    const cur = B && f >= .5 ? B : A; DHW.env = cur.env; if (DHW.wxK !== cur.wx) { DHW.wxK = cur.wx; dhwWxSet(cur.wx); }
+    const cur = B && f >= .5 ? B : A, wq = DHW.ovWx || cur.wx; DHW.env = cur.env; if (DHW.wxK !== wq) { DHW.wxK = wq; dhwWxSet(wq); }
   }
   // the next environment along the road (never the same twice in a row, a tunnel at most now and then)
   function dhEnvNext(L, zi, prev) {
@@ -335,11 +342,15 @@
   // a level starts: its first environment now, the next one DH_ZL down the road
   function dhwZoneRun(env, L) { dhwEnv(env, L); dhwZoneNext(DH_ZL); }
   function dhwZoneNext(Db) {
-    const Z = DHW.zone, nx = dhEnvNext(Z.L, ++Z.zi, Z.A.env); Z.B = dhwStripSet(nx); Z.LB = dhwLook(nx); Z.Db = Db; dhwSign(nx);
+    const Z = DHW.zone;
+    // a fork in the road: the land past it is decided by the route taken (see 97f)
+    if (dhForkWant(Z)) { Z.zi++; Z.B = null; Z.LB = null; Z.Db = Db + 120; dhwSign(null); Z.fork = dhForkMake(Z, Z.Db); return; }
+    Z.fork = null; const nx = dhEnvNext(Z.L, ++Z.zi, Z.A.env); Z.B = dhwStripSet(nx); Z.LB = dhwLook(nx); Z.Db = Db; dhwSign(nx);
   }
   // every frame: blend toward the next place as its line comes up; once the old place is out of sight, roll on
   function dhwZoneStep(dist) {
     const Z = DHW.zone; if (!Z) return;
+    if (!Z.B && Z.fork && !DH.run) Z.fork = null;
     if (!Z.B) { dhwLookMix(Z.LA, null, 0); DHW.ceil.visible = !!Z.A.env.tunnel; DHW.ceilZ = null; if (DHW.sign) DHW.sign.visible = false; return; }
     const f = Math.max(0, Math.min(1, (dist - (Z.Db - 90)) / 160)), fs = f * f * (3 - 2 * f);
     dhwLookMix(Z.LA, Z.LB, fs);
@@ -348,7 +359,7 @@
     const zb = -Z.Db + dist, tA = Z.A.env.tunnel, tB = Z.B.env.tunnel; DHW.ceil.visible = !!(tA || tB); DHW.ceilZ = tB ? zb - 350 : zb + 350;
     if (DHW.sign) { DHW.sign.position.z = zb; DHW.sign.visible = zb > DH_VIEW0 - 20 && zb < DH_VIEW1; }
     if (dist > Z.Db + DH_VIEW1 + 30) {   // the old stretch is all behind the camera now
-      dhwSetDrop(Z.A); Z.A = Z.B; Z.LA = Z.LB; Z.B = null; Z.LB = null; Z.told = 0; DHW.envK = Z.A.env.id; dhwZoneNext(Z.Db + DH_ZL);
+      dhwSetDrop(Z.A); Z.A = Z.B; Z.LA = Z.LB; Z.B = null; Z.LB = null; Z.told = 0; DHW.envK = Z.A.env.id; dhwZoneNext(Math.max(Z.Db + DH_ZL, dhRouteEnd(Z.Db)));
     }
   }
   // the gantry over the road at the line, with the next place's name on a green highway sign
@@ -906,7 +917,7 @@
     let tx, ty, tz, px, py, pz;
     if (mode === 'build') { tx = 0; ty = F.yd; tz = (F.minZ + F.maxZ) / 2; const D = size * (a < 1 ? 1.25 : .95) + 6; px = 0; py = F.yd + D * .95; pz = tz + D * .3; }
     else if (mode === 'garage' || mode === 'shop' || !run) { const ang = DHW.t * .12 + .7, D = size * 1.05 + 10; tx = 0; ty = F.yd + 1; tz = (F.minZ + F.maxZ) / 2; px = Math.sin(ang) * D; py = F.yd + D * .45; pz = tz + Math.cos(ang) * D; }
-    else { const fx = run.F.x, D = size * 1.05 + 16, por = a < 1 ? 1 : .8; tx = fx * .8; ty = 0; tz = F.minZ - size * .12 - 9 * por; px = fx * .65 + run.F.vx * .3; py = D * .92 * por + F.yd; pz = F.maxZ + D * .42 * por; }
+    else { const fx = run.F.x, D = size * 1.05 + 16, por = a < 1 ? 1 : .8, pan = dhRoamCam(); tx = fx * .8 + pan; ty = 0; tz = F.minZ - size * .12 - 9 * por; px = fx * .65 + run.F.vx * .3 + pan * .7; py = D * .92 * por + F.yd; pz = F.maxZ + D * .42 * por; }
     const k = DHW.camSnap ? 1 : 1 - Math.exp(-dt * (mode === 'build' ? 6 : 3)); DHW.camSnap = false;
     T.x += (tx - T.x) * k; T.y += (ty - T.y) * k; T.z += (tz - T.z) * k; P.x += (px - P.x) * k; P.y += (py - P.y) * k; P.z += (pz - P.z) * k;
     let sx = 0, sy = 0; if (DHW.shake > 0) { DHW.shake = Math.max(0, DHW.shake - dt * 3); if (dhS().set.shake) { sx = (Math.random() - .5) * DHW.shake; sy = (Math.random() - .5) * DHW.shake; } }
@@ -953,7 +964,7 @@
     if (DHW.fortV !== DH.ver) dhwFortBuild();
     const run = DH.run, dist = run ? run.dist : DHW.dist;
     DHW.M.road.map.offset.y = (dist / DH_RL) % 1;
-    dhwZoneStep(dist); dhwStripStep(dist); dhwFortFrame(dt); dhwCam(dt); dhwWxStep(dt); dhwZDraw(dt); dhwFxStep(dt); dhwObsDraw();
+    dhwZoneStep(dist); dhwRoamLook(); dhwRoamDraw(); dhwStripStep(dist); dhwFortFrame(dt); dhwCam(dt); dhwWxStep(dt); dhwZDraw(dt); dhwFxStep(dt); dhwObsDraw();
     // storms: lightning flashes now and then
     if (DHW.env && DHW.env.storm) { if ((DHW.lt = (DHW.lt || 4) - dt) <= 0) { DHW.lt = rr(4, 10); DHW.flash = 1; setTimeout(() => dhSfx('boom', .5), 300); } }
     if (DHW.flash > 0) { DHW.flash = Math.max(0, DHW.flash - dt * 3); DHW.hemi.intensity = .55 * (DHW.lightK || 1) + DHW.flash * 1.2; }

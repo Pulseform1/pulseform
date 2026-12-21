@@ -598,7 +598,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     for (const b of t.querySelectorAll('button')) dhuClick(b, () => { const it = d.items.find(q => q.u === +b.dataset.u); if (it) dhuBHold(it); });
   }
   // the HUD and the build grid follow the frame loop
-  function dhUiFrame() { if (!DH.on || !DHU.el) return; if (DH.run && !DHU.tab) dhuHudTick(); if (DHU.E && (DHU.bf = (DHU.bf || 0) + 1) % 30 === 0) { const G = dhuE('dhCv'); if (G && (G.clientWidth * Math.min(2, devicePixelRatio || 1) | 0) !== G.width) dhuBDraw(); } }
+  function dhUiFrame() { if (!DH.on || !DHU.el) return; if (DH.run && !DHU.tab) { dhuHudTick(); if ((DHU.rf = (DHU.rf || 0) + 1) % 4 === 0) dhRoamUi(); } if (DHU.E && (DHU.bf = (DHU.bf || 0) + 1) % 30 === 0) { const G = dhuE('dhCv'); if (G && (G.clientWidth * Math.min(2, devicePixelRatio || 1) | 0) !== G.width) dhuBDraw(); } }
   addEventListener('resize', () => { if (DHU.E) dhuBDraw(); });
   // the home card's picture: your own fortress on a stretch of road, rendered once (again when it changes)
   const DHC = { k: '', busy: false };
@@ -651,4 +651,9 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     buy: dhBuyEq, up: dhUpgrade, sell: dhSell, place: dhPlace, store: dhStore, expand: dhExpand, tierUp: dhTierUp, gears: n => { dhGearAdd(n); dhSave(); }, level: dhLevel, done: dhLevelDone, ach: dhAchCheck, panel: v => dhuOpen(v), close2: () => dhuClose(),
     killAll: () => { const r = DH.run; if (r) for (const z of r.zs) if (!z.die) dhKill(z, 'shot'); }, redMake: () => { const r = DH.run; if (!r) return null; const z = dhZMake('red', DH.run.F.x, DHW.fort.minZ - 6); return z; }, kill: z => dhKill(z, 'shot'), hit: n => dhHullHit(n), hbuy: dhHullBuy, hup: dhHullUp, hsell: dhHullSell, top: (id, lv) => dhEqTop(id, lv), hpic: (id, lv) => dhHullPic(id, lv),
     fix: s => dhFix(s), cardArt: () => { DHC.k = ''; dhCardArt(); }, pic: (id, lv) => dhEqPic(id, lv), redzMake: p => redzMake(p), redzPay: (p, w) => redzPay(p, w),
-    gemMake: (dx, dz) => DH.run ? dhZMake('gem', DH.run.F.x + (dx || 4), DHW.fort.minZ - (dz || 12)) : null, envGo: id => { const e = DH_ENV.find(q => q.id === id); if (e) dhwZoneRun(e, DH.run ? DH.run.L : 1); } };
+    gemMake: (dx, dz) => DH.run ? dhZMake('gem', DH.run.F.x + (dx || 4), DHW.fort.minZ - (dz || 12)) : null, envGo: id => { const e = dhEnvAny(id); if (e) dhwZoneRun(e, DH.run ? DH.run.L : 1); },
+    // the road out there: put a station or an event just ahead, force a fork, collect, pick a route
+    sup: (id, side, ahead) => { const r = DH.run; if (!r) return null; dhSupPlace(r, DH_SBY[id] || DH_SUP[0], r.dist + (ahead || 240)); const it = r.ro.items[r.ro.items.length - 1]; if (side) it.side = side; return it; },
+    ev: (id, ahead) => { const r = DH.run; if (!r) return; dhEvent(r, DH_EVBY[id], r.dist + (ahead || 240)); },
+    fork: () => { const Z = DHW.zone, r = DH.run; if (!r) return null; Z.zi = Math.max(Z.zi, 1); r.ro.route = null; dhwZoneNext(r.dist + 230 - 120 + 160); return r.ro.fork; },
+    collect: () => dhSupCollect(), pick: i => DH.run && DH.run.ro.fork && dhForkPick(DH.run, i, true), ro: () => DH.run && DH.run.ro, bon: (id, t) => dhBonAdd(id, t), K: k => dhRoamK(k) };

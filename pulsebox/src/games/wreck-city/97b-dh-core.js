@@ -10,7 +10,7 @@
   const DH_V = 1;
   const dhO = o => !!o && typeof o === 'object' && !Array.isArray(o);
   const dhN = (v, lo, hi, d) => { v = +v; return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
-  const DH_STATS = ['kills', 'gearsAll', 'dist', 'waves', 'chal', 'bosses', 'ups', 'runs', 'fails', 'time', 'reds', 'rams', 'bestRun'];
+  const DH_STATS = ['kills', 'gearsAll', 'dist', 'waves', 'chal', 'bosses', 'ups', 'runs', 'fails', 'time', 'reds', 'rams', 'bestRun', 'sups', 'routes', 'evts'];
 
   function dhFix(s) {
     const d = dhO(s.dh) ? s.dh : {}, o = { v: DH_V };
@@ -33,8 +33,9 @@
     o.ach = {}; if (dhO(d.ach)) for (const k in d.ach) if (DH_ABY[k]) o.ach[k] = 1;
     o.mile = {}; if (dhO(d.mile)) for (const k in d.mile) if (DH_MILE.some(m => '' + m.L === k)) o.mile[k] = 1;
     o.lr = {}; if (dhO(d.lr)) for (const k in d.lr) if (+k >= 1 && +k <= o.best + 1) o.lr[k] = 1;
-    o.envs = {}; if (dhO(d.envs)) for (const k in d.envs) if (DH_ENV.some(e => e.id === k)) o.envs[k] = 1;
+    o.envs = {}; if (dhO(d.envs)) for (const k in d.envs) if (dhEnvAny(k)) o.envs[k] = 1;
     o.st = {}; for (const k of DH_STATS) o.st[k] = dhN(d.st && d.st[k], 0, 1e15, 0);
+    o.sup = dhSupFix(d.sup);   // supply stations found and routes finished
     o.title = typeof d.title === 'string' && DH_MILE.some(m => m.t === d.title) ? d.title : '';
     o.name = typeof d.name === 'string' ? d.name.replace(/[\u0000-\u001f<>&"`\\]/g, '').slice(0, 22) : '';
     o.set = { auto: false, sfx: !d.set || d.set.sfx !== false, shake: !d.set || d.set.shake !== false };
@@ -251,7 +252,7 @@
       case 'eqOwn': return new Set(d.items.map(q => q.id)).size + Object.keys(d.hull).length; case 'miles': return Object.keys(d.mile).length; case 'ups': return st.ups;
       case 'envs': return Object.keys(d.envs).length; case 'bosses': return st.bosses; case 'tier': return d.tier + 1; case 'waves': return st.waves; case 'chal': return st.chal;
     }
-    return 0;
+    return dhStatOf2(k);
   }
   const DH_MILE_U = 900;   // world units to a mile on the odometer
   // awards every achievement now reached (its gears, its cosmetic if any); returns the new ones
