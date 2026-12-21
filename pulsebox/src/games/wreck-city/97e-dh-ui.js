@@ -7,8 +7,13 @@
   const dhuE = id => document.getElementById(id);
   const DHU_PLAY = '<svg class="dh-pa" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.6c0-1.2 1.3-1.9 2.3-1.3l11 7.4c.9.6.9 2 0 2.6l-11 7.4c-1 .7-2.3 0-2.3-1.3z" fill="currentColor"/></svg>';
   const dhuG = n => `<span class="dh-g">${IC('gear')}<b>${fmt(n)}</b></span>`;
-  const DHU_CSS = `.dh-ban.env{top:40%}.dh-ban.env b{font-size:clamp(24px,7vw,40px);color:#9bff8a;padding:0 12px}.dh-ban.env span{color:#fff}
-.dh-g4{grid-template-columns:repeat(4,1fr)!important}.dh-rep{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:linear-gradient(#3a8a4a,#2a6a38)!important;color:#fff;font:400 13px/1.1 var(--u-fh)}.dh-rep svg{width:20px;height:20px}.dh-rep .dh-g{font-size:12px}.dh-rep .dh-g svg{width:12px;height:12px}.dh-rep.full{background:var(--u-bg3)!important;opacity:.75}
+  const DHU_CSS = `.dh-tile{background:linear-gradient(180deg,#56607a 0%,#3a4254 46%,#2a303d 100%)!important;border:2px solid #0e1014!important;border-radius:16px!important;box-shadow:inset 0 2px 0 rgba(255,255,255,.22),inset 0 -5px 0 rgba(0,0,0,.32),0 5px 0 #0e1014,0 9px 14px rgba(0,0,0,.45)!important;transform:translateY(-2px);transition:transform .08s,box-shadow .08s;-webkit-text-stroke:3px #0e1014;paint-order:stroke fill;text-shadow:0 2px 0 #0e1014;gap:2px!important;padding:6px 4px 8px!important}
+.dh-tile:active{transform:translateY(3px);box-shadow:inset 0 2px 0 rgba(255,255,255,.18),inset 0 -2px 0 rgba(0,0,0,.3),0 0 0 #0e1014,0 3px 6px rgba(0,0,0,.4)!important}
+.dh-tile .ic3{width:46px;height:46px;margin:-4px 0 -2px;pointer-events:none;-webkit-user-drag:none}
+.dh-rep{background:linear-gradient(180deg,#5cc46a 0%,#2f9a42 50%,#227a34 100%)!important}.dh-rep.full{background:linear-gradient(180deg,#4a5266,#2a303d)!important}
+.dh-rep .ic3{width:40px;height:40px;margin:-4px 0 -4px}.dh-cond .dh-rep{flex-direction:row!important;gap:6px;border:2px solid #0e1014;box-shadow:inset 0 2px 0 rgba(255,255,255,.25),inset 0 -4px 0 rgba(0,0,0,.3),0 4px 0 #0e1014;-webkit-text-stroke:3px #0e1014;paint-order:stroke fill}.dh-cond .dh-rep .ic3{width:32px;height:32px;margin:-6px 0}
+.dh-ban.env{top:40%}.dh-ban.env b{font-size:clamp(24px,7vw,40px);color:#9bff8a;padding:0 12px}.dh-ban.env span{color:#fff}
+.dh-g4{grid-template-columns:repeat(4,1fr)!important}.dh-rep{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#fff;font:400 13px/1.1 var(--u-fh)}.dh-rep svg{width:20px;height:20px}.dh-rep .dh-g{font-size:12px}.dh-rep .dh-g svg{width:12px;height:12px}.dh-rep.full{opacity:.75}
 .dh-cond{display:flex;gap:8px;align-items:center;margin:2px 0 8px}.dh-cbar{position:relative;flex:1;height:22px;border:3px solid #0e1014;border-radius:11px;background:#2c1418;overflow:hidden}.dh-cbar b{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#a6f27a,#2f9a3e)}.dh-cbar b.mid{background:linear-gradient(#ffeb7a,#d8901a)}.dh-cbar b.low{background:linear-gradient(#ff8a7a,#a82020)}.dh-cbar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:400 12px/1 var(--u-fh);color:#fff;-webkit-text-stroke:2px #0e1014;paint-order:stroke fill}
 #dhRepG{flex-direction:row;gap:6px;padding:6px 10px;font-size:13px;min-height:34px}#dhRepG svg{width:16px;height:16px}
 .dh-hb{flex-wrap:wrap;gap:6px}.dh-hb .u-btn{flex:1 1 auto;min-width:0;padding-left:8px;padding-right:8px}.dh-hst{display:flex;flex-wrap:wrap;gap:3px 8px;font:800 11px/1.3 var(--u-fb);color:#aab3c0;margin:2px 0 6px}.dh-hst b{color:#ffe27a}.dh-pa{width:.9em;height:.9em;vertical-align:-.08em;margin-left:.15em;filter:drop-shadow(0 1.5px 0 rgba(255,255,255,.35))}
@@ -47,7 +52,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
 .dh-drive small{font:800 12px/1 var(--u-fb);color:#3a1a00}
 .dh-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .dh-tile{border:var(--u-bd);border-radius:14px;padding:8px 4px 7px;background:linear-gradient(#3a4050,#262a34);color:#fff;font:400 15px/1 var(--u-fh);box-shadow:var(--u-sh1);display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;position:relative}
-.dh-tile svg{font-size:22px;color:#ffb347}.dh-tile i{position:absolute;top:-6px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--u-red);border:2px solid var(--u-ink);font:800 11px/14px var(--u-fb);font-style:normal}
+.dh-tile svg{font-size:22px;color:#ffb347;-webkit-text-stroke:0}.dh-tile i{position:absolute;top:-6px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--u-red);border:2px solid var(--u-ink);font:800 11px/14px var(--u-fb);font-style:normal}
 .dh-hud{position:absolute;left:0;right:0;top:0;padding:calc(8px + env(safe-area-inset-top)) 10px 0;display:flex;flex-direction:column;gap:6px;pointer-events:none}
 .dh-hud>*{pointer-events:auto}
 .dh-hr{display:flex;align-items:center;gap:7px}
@@ -171,8 +176,8 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
       <div class="dh-cond"><div class="dh-cbar"><b style="width:${Math.round(d.hpK * 100)}%" class="${d.hpK < .3 ? 'low' : d.hpK < .6 ? 'mid' : ''}"></b><span>CONDITION ${Math.round(d.hpK * 100)}%</span></div><button class="u-btn dh-rep" id="dhRepG"></button></div>
       <button class="dh-drive" id="dhGo">DRIVE · LEVEL ${L}<small>${esc(env.n)}${L % 10 === 0 ? ' · Milestone boss' : L % 5 === 0 ? ' · Challenge wave' : ''}${d.lr[L] ? ' · Replay' : ''}</small></button>
       <div class="dh-grid">
-        <button class="dh-tile" data-v="build">${IC('grid')}Build</button><button class="dh-tile" data-v="shop">${IC('cart')}Shop</button><button class="dh-tile" data-v="expand">${IC('garage')}Expand${dhuExpReady() ? '<i>!</i>' : ''}</button>
-        <button class="dh-tile" data-v="paint">${IC('shirt')}Paint</button><button class="dh-tile" data-v="levels">${IC('flag')}Levels</button><button class="dh-tile" data-v="records">${IC('trophy')}Records</button>
+        <button class="dh-tile" data-v="build">${IC3('grid')}Build</button><button class="dh-tile" data-v="shop">${IC3('cart')}Shop</button><button class="dh-tile" data-v="expand">${IC3('garage')}Expand${dhuExpReady() ? '<i>!</i>' : ''}</button>
+        <button class="dh-tile" data-v="paint">${IC3('shirt')}Paint</button><button class="dh-tile" data-v="levels">${IC3('flag')}Levels</button><button class="dh-tile" data-v="records">${IC3('trophy')}Records</button>
       </div></div>`;
     dhuClick(dhuE('dhX'), () => dhClose()); dhuClick(dhuE('dhGo'), () => dhuStart(L)); dhuRepBtn(dhuE('dhRepG'), () => dhuGarage());
     for (const b of DHU.el.querySelectorAll('.dh-tile')) dhuClick(b, () => dhuOpen(b.dataset.v));
@@ -239,7 +244,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     if (!DHU.el) return; const old = DHU.el.querySelector('.dh-brk'); if (old) old.remove();
     const b = document.createElement('div'); b.className = 'dh-brk'; DHU.brkT = 12;
     b.innerHTML = `<h3>WAVE ${r.wi + 1} CLEARED</h3><div class="dh-sub" style="text-align:center">Next: wave ${r.wi + 2} of ${r.lv.nW} · damage stays until you repair it</div>
-      <div class="dh-grid dh-g4"><button class="dh-tile" data-v="build">${IC('grid')}Build</button><button class="dh-tile" data-v="shop">${IC('cart')}Shop</button><button class="dh-tile" data-v="expand">${IC('garage')}Expand</button><button class="dh-tile dh-rep" id="dhRep"></button></div>
+      <div class="dh-grid dh-g4"><button class="dh-tile" data-v="build">${IC3('grid')}Build</button><button class="dh-tile" data-v="shop">${IC3('cart')}Shop</button><button class="dh-tile" data-v="expand">${IC3('garage')}Expand</button><button class="dh-tile dh-rep" id="dhRep"></button></div>
       <button class="dh-go" id="dhCont">CONTINUE ${DHU_PLAY} <span id="dhCT">12</span></button>`;
     DHU.el.appendChild(b);
     for (const t of b.querySelectorAll('.dh-tile[data-v]')) dhuClick(t, () => { clearInterval(DHU.brkI); dhuOpen(t.dataset.v); });
@@ -248,9 +253,11 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     clearInterval(DHU.brkI); DHU.brkI = setInterval(() => { if (DH.pause || DHU.tab) return; DHU.brkT--; const c = dhuE('dhCT'); if (c) c.textContent = DHU.brkT; if (DHU.brkT <= 0) dhuCont(); }, 1000);
   }
   // the repair button (break panel and garage): the condition and the price; tapping it asks first
+  // a button's icon as its 3-D picture (the flat one if 3-D pictures can't be made here)
+  function IC3(n) { const u = typeof dhIco3 === 'function' ? dhIco3(n) : null; return u ? `<img class="ic3" src="${u}" alt="" draggable="false">` : IC(n === 'wrench' ? 'wrench' : n); }
   function dhuRepBtn(el, after) {
     if (!el) return; const draw = () => { const c = dhRepairCost(), r = DH.run, k = r ? r.F.hp / r.F.max : dhS().hpK; el.classList.toggle('full', !c);
-      el.innerHTML = `${IC('check')}${c ? 'Repair ' + Math.round(k * 100) + '%' : 'Full condition'}${c ? `<span class="dh-g">${IC('gear')}<b>${fmt(c)}</b></span>` : ''}`; };
+      el.innerHTML = `${IC3(c ? 'wrench' : 'check')}${c ? 'Repair ' + Math.round(k * 100) + '%' : 'Full condition'}${c ? `<span class="dh-g">${IC('gear')}<b>${fmt(c)}</b></span>` : ''}`; };
     draw(); el.onclick = null;
     dhuClick(el, () => { const c = dhRepairCost(); if (!c) return; if (dhS().gears < c) return dhuNoGears(c);
       const was = DHU.brkI; if (was) clearInterval(DHU.brkI);
