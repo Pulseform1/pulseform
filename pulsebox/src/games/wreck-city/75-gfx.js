@@ -72,6 +72,13 @@
     m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normalize(normal) * ' + w.toFixed(3) + ';'); };
     m.customProgramCacheKey = () => 'ol' + w; return m;
   }
+  // a snowflake you can see is 3D: six arms of ice crossing a faceted core, lit (each pool gets its own material:
+  // three r128 keeps one program per material, and these pools carry per-flake colours)
+  function flakeGeo() {
+    const g = new GB(); g.geo(new THREE.IcosahedronGeometry(.42, 0), M4(0, 0, 0), '#ffffff');
+    for (let k = 0; k < 3; k++) { g.geo(new THREE.BoxGeometry(2, .2, .2), M4(0, 0, 0, 0, 0, k * Math.PI / 3), k ? '#eef6ff' : '#ffffff'); g.geo(new THREE.BoxGeometry(.2, .2, 1.3), M4(0, 0, 0, k * Math.PI / 3, 0, 0), '#dcecff'); }
+    return g.build();
+  }
   function canvasTex(w, h, f, rep) {
     const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h);
     const t = new THREE.CanvasTexture(c); if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping;

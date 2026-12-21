@@ -273,7 +273,7 @@
   const DH_WX = { dust: ['#c8b08a', .35, [-6, -1, 2], 0], snow: ['#ffffff', .4, [-1, -4, 3], 1], rain: ['#9ab8d8', .22, [-1, -40, 8], 0], leaf: ['#d8782a', .45, [-3, -2, 3], 1], ash: ['#b8b4ae', .3, [-1, -1.5, 2], 1],
     pollen: ['#f8e87a', .25, [0, .3, 1], 1], drip: ['#8ab0d0', .2, [0, -14, 0], 0], fog: ['#e8ece4', 1.6, [-1, 0, 1], 0], wind: ['#c8c0b0', .25, [-12, 0, 4], 0] };
   function dhwWxSet(k) {
-    const W = DH_WX[k] || DH_WX.dust, P = DHW.wx; P.material.color.set(W[0]); P.material.size = W[1]; P.material.opacity = k === 'fog' ? .3 : .85; DHW.wxV = W[2]; DHW.wxW = W[3];
+    const W = DH_WX[k] || DH_WX.dust, P = DHW.wx; P.material.color.set(W[0]); P.material.size = W[1]; P.material.opacity = k === 'fog' ? .3 : .85; DHW.wxV = W[2]; DHW.wxW = W[3]; DHW.isSnow = k === 'snow'; P.visible = !DHW.isSnow; if (DHW.snowM) DHW.snowM.visible = DHW.isSnow;
   }
   function dhwWxStep(dt) {
     const P = DHW.wx, a = P.geometry.attributes.position, v = DHW.wxV, n = a.count, sp = DH.run ? DH.run.spd : 0, cz = DHW.camT.z;
@@ -283,6 +283,9 @@
       a.setXYZ(i, x, y, z);
     }
     a.needsUpdate = true;
+    if (DHW.isSnow && DHW.snowM) { const M = DHW.snowM, t = DHW.t;
+      for (let i = 0; i < n; i++) { const h = (i * .6180339) % 1; Dm4.makeRotationFromEuler(De.set(t * (.9 + h) + i, t * (.7 + h * .8) + i * .3, i * .7)); Dm4.scale(Dv.setScalar(.09 + h * .11)); Dm4.setPosition(a.getX(i), a.getY(i), a.getZ(i)); M.setMatrixAt(i, Dm4); }
+      M.instanceMatrix.needsUpdate = true; }
   }
 
   /* ---------- the fortress ---------- */
@@ -825,6 +828,8 @@
     const g = new THREE.BufferGeometry(), N = 420, a = new Float32Array(N * 3); for (let i = 0; i < N; i++) { a[i * 3] = (Math.random() - .5) * 110; a[i * 3 + 1] = Math.random() * 30; a[i * 3 + 2] = -110 + Math.random() * 140; }
     g.setAttribute('position', new THREE.BufferAttribute(a, 3)); DHW.wx = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: .35, transparent: true, depthWrite: false, alphaTest: .05,
       map: canvasTex(32, 32, (c, w) => { const r = c.createRadialGradient(16, 16, 1, 16, 16, 15); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.55, 'rgba(255,255,255,.85)'); r.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = r; c.fillRect(0, 0, w, w); }) })); DHW.wx.frustumCulled = false; sc.add(DHW.wx);
+    // snow is drawn as real tumbling flakes (lit, six-armed), the other weathers as soft dots
+    DHW.snowM = new THREE.InstancedMesh(flakeGeo(), toon(0xffffff, { vertexColors: true, emissive: 0x6c7c90 }), N); DHW.snowM.frustumCulled = false; DHW.snowM.visible = false; sc.add(DHW.snowM);
     dhwPools();
   }
   function dhWorldEnter() {

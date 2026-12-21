@@ -421,6 +421,7 @@
     const model = f => { const g = new GB(); f(g); return g.build(); };
     SP = {
       flake: mk(new THREE.OctahedronGeometry(1, 0), basic(0xffffff), 260, true),
+      snow: mk(flakeGeo(), toon(0xffffff, { vertexColors: true, emissive: 0x6c7c90 }), 160, true),
       leaf: mk(new THREE.PlaneGeometry(1, 1), basic(0xffffff, { side: THREE.DoubleSide }), 240, true),
       glow: mk(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), basic(0xffffff, { map: X.glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), 80, true, 3),
       heat: mk(new THREE.PlaneGeometry(1, 1), basic(0xfff0d0, { transparent: true, opacity: .07, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), 14, false, 5),
@@ -444,12 +445,12 @@
     const wx = GS.wx || 'clear', k = seaK() || (city.dist === 'snow' ? 1 : 0);
     if (k) {
       let n = 0, kind = '';
-      if (b === 'winter' && wx !== 'snow') { n = 70; kind = 'snow'; } else if (b === 'spring') { n = wx === 'rain' ? 30 : 70; kind = 'petal'; } else if (b === 'summer') { n = night > .5 ? 46 : 40; kind = night > .5 ? 'fly' : 'pollen'; } else if (b === 'fall') { n = 120; kind = 'leaf'; }
+      if (b === 'winter' && wx !== 'snow') { n = 110; kind = 'snow'; } else if (b === 'spring') { n = wx === 'rain' ? 30 : 70; kind = 'petal'; } else if (b === 'summer') { n = night > .5 ? 46 : 40; kind = night > .5 ? 'fly' : 'pollen'; } else if (b === 'fall') { n = 120; kind = 'leaf'; }
       n = Math.round(n * pk);
       for (let i = 0; i < n; i++) {
         const h1 = th(i, 7), h2 = th(i, 19), h3 = th(i, 31), sp = kind === 'leaf' ? 34 : kind === 'petal' ? 26 : kind === 'snow' ? 46 : 8, H = 320, y = kind === 'fly' ? 8 + h3 * 50 + Math.sin(t * 1.3 + i) * 10 : H - ((t * sp * (.7 + h3 * .6) + h3 * H) % H);
         const drift = kind === 'snow' ? Math.sin(t * .8 + i) * 12 : (t * (kind === 'leaf' ? 40 : 22) + h1 * 1400) % 1400 - 700, x = cx + (h1 - .5) * 1400 + (kind === 'snow' || kind === 'fly' ? drift : drift * .3), z = cy + (h2 - .5) * 1400 + (kind === 'fly' ? Math.cos(t * .9 + i) * 14 : 0);
-        if (kind === 'snow') { mA.makeScale(2.2, 2.2, 2.2); mA.setPosition(x, y, z); put(P0.flake, mA, col('#ffffff')); }
+        if (kind === 'snow') { const sz = 2.4 + h2 * 3; mA.makeRotationFromEuler(eA.set(t * (.8 + h1) + i, t * (.6 + h2) + i * .3, h3 * 3)); mA.scale(vB.setScalar(sz)); mA.setPosition(x, y, z); put(P0.snow, mA, col('#ffffff')); }
         else if (kind === 'pollen' || kind === 'fly') { const s = kind === 'fly' ? 1.6 : 1; mA.makeScale(s, s, s); mA.setPosition(x, kind === 'pollen' ? 20 + h3 * 120 + Math.sin(t + i) * 8 : y, z); put(P0.flake, mA, kind === 'fly' ? c3.setRGB(.8 * (.6 + .4 * Math.sin(t * 3 + i * 1.7)), 1, .3) : col('#fff8e0')); }
         else { mA.makeRotationFromEuler(eA.set(t * (1.5 + h2 * 2) + i, t * (1 + h1) + i * .7, h3 * 3)); mA.scale(vB.set(kind === 'leaf' ? 5.4 : 3.4, kind === 'leaf' ? 3.6 : 2.6, 1)); mA.setPosition(x, y, z); put(P0.leaf, mA, col(kind === 'leaf' ? SEA_LEAF.fall[i % 6] : SEA_BLOSSOM[i % 3])); }
       }
@@ -602,6 +603,20 @@
   }
 
   /* ---------- the title screen and the loading screen ---------- */
+  // a falling flake over the menus: most are little lit balls of snow (a highlight, a shaded edge, a soft glow),
+  // every third an ice crystal turning in 3D; the biggest are the nearest, so they blur and fall faster
+  function seaFlake(i) {
+    if (i % 3) return '<b class="sfb"></b>';
+    return '<svg class="sfx" viewBox="-12 -12 24 24" style="animation-duration:' + (4 + (i * .37) % 4).toFixed(1) + 's"><g stroke="#fff" stroke-width="1.7" stroke-linecap="round" fill="none">' +
+      [0, 60, 120].map(a => `<g transform="rotate(${a})"><path d="M0 -10V10M-3 -7L0 -4L3 -7M-3 7L0 4L3 7"/></g>`).join('') + '</g><circle r="1.9" fill="#eaf4ff"/></svg>';
+  }
+  function seaFlakeCss() {
+    return `.sfb{display:block;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff 0 16%,#f2f8ff 32%,#c4daf2 64%,rgba(170,200,235,.85) 70%,rgba(170,200,235,0) 73%);box-shadow:0 0 6px rgba(255,255,255,.55)}
+.sfx{display:block;width:100%;height:100%;overflow:visible;animation:sfSpin 5s linear infinite;filter:drop-shadow(0 1px 1px rgba(30,60,100,.55)) drop-shadow(0 0 3px rgba(255,255,255,.6))}
+@keyframes sfSpin{to{transform:rotate3d(1,.7,.25,360deg)}}@media (prefers-reduced-motion:reduce){.sfx{animation:none}}`;
+  }
+  // its size, blur and fall time from how near it is (h: 0..1)
+  function seaFlakeSt(h) { const s = 5 + h * h * 15; return { s, st: `filter:${s > 14 ? 'blur(' + ((s - 14) * .22).toFixed(1) + 'px)' : 'none'};opacity:${(.55 + h * .45).toFixed(2)}` }; }
   const SEA_CSS = `#wcSea{display:inline-flex;align-items:center;gap:8px;margin:-2px auto 0;padding:5px 12px 5px 6px;background:rgba(17,19,24,.82);border:3px solid var(--u-ink);border-radius:999px;box-shadow:var(--u-sh1);font:400 14px var(--u-fh);color:#fff;cursor:pointer;letter-spacing:.04em}
 #wcSea .ic{width:22px;height:22px}#wcSea b{font-weight:400;color:var(--sc)}#wcSea small{font:800 11.5px var(--u-fb);color:var(--u-sub);letter-spacing:0}
 .sea-d{position:absolute;pointer-events:none;z-index:3}.sea-cap{left:2%;right:2%;top:-.16em;height:.3em;background:radial-gradient(circle at 10% 100%,#fff 38%,transparent 40%) 0 0/1.1em 100% repeat-x,linear-gradient(#f4f8fc,#f4f8fc) 0 75%/100% 40% no-repeat;filter:drop-shadow(0 2px 0 var(--u-ink));border-radius:.2em}
@@ -610,7 +625,7 @@
 .sea-side{bottom:-4px;width:46px;height:46px}.sea-side.l{left:-40px}.sea-side.r{right:-40px}.sea-side svg{width:100%;height:100%}
 #wcSeaFx{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}#wcSeaFx i{position:absolute;top:-30px;display:block;animation:seaFall linear infinite}
 @keyframes seaFall{to{transform:translate(var(--dx),110vh) rotate(var(--r))}}
-@media (prefers-reduced-motion:reduce){#wcSeaFx{display:none}.sea-str i{animation:none}}`;
+@media (prefers-reduced-motion:reduce){#wcSeaFx{display:none}.sea-str i{animation:none}}` + seaFlakeCss();
   const SEA_SVG = {
     tree: '<svg viewBox="0 0 40 48"><path d="M20 2l9 13h-5l9 13h-6l10 14H3l10-14H7l9-13h-5z" fill="#2f7a44" stroke="#14161c" stroke-width="3" stroke-linejoin="round"/><rect x="17" y="42" width="6" height="6" fill="#6a4428" stroke="#14161c" stroke-width="2"/><circle cx="15" cy="22" r="2.4" fill="#ff3b3b"/><circle cx="25" cy="32" r="2.4" fill="#ffd23f"/><circle cx="22" cy="16" r="2" fill="#4da3ff"/><path d="M20 0l2 3h-4z" fill="#ffd23f"/></svg>',
     gift: '<svg viewBox="0 0 40 40"><rect x="5" y="14" width="30" height="24" rx="3" fill="#e0263a" stroke="#14161c" stroke-width="3"/><rect x="17" y="14" width="6" height="24" fill="#ffd23f"/><path d="M20 14c-6-10-14-4-8 0M20 14c6-10 14-4 8 0" fill="none" stroke="#ffd23f" stroke-width="3"/></svg>',
@@ -640,8 +655,8 @@
     // a few flakes, petals or leaves drifting over the menu (CSS only)
     let fx = document.getElementById('wcSeaFx'); if (!fx) { fx = document.createElement('div'); fx.id = 'wcSeaFx'; const st = document.getElementById('sTitle'); (st || document.body).prepend(fx); }
     const kind = L.base === 'winter' ? 'snow' : L.base === 'spring' ? 'petal' : L.base === 'fall' ? 'leaf' : '';
-    fx.innerHTML = kind ? Array.from({ length: 14 }, (_, i) => { const h = th(i, 5), s = kind === 'snow' ? 5 + h * 5 : 9 + h * 6, c = kind === 'snow' ? '#fff' : kind === 'petal' ? SEA_BLOSSOM[i % 3] : SEA_LEAF.fall[i % 6];
-      return `<i style="left:${(i * 7.3 + h * 6) % 100}%;width:${s}px;height:${kind === 'snow' ? s : s * .62}px;background:${c};border-radius:${kind === 'snow' ? '50%' : '60% 0'};opacity:${kind === 'snow' ? .85 : .9};--dx:${(h - .5) * 160}px;--r:${kind === 'snow' ? 0 : 540 + h * 360}deg;animation-duration:${(kind === 'snow' ? 9 : 11) + h * 8}s;animation-delay:-${(h * 17).toFixed(1)}s"></i>`; }).join('') : '';
+    fx.innerHTML = kind ? Array.from({ length: kind === 'snow' ? 26 : 14 }, (_, i) => { const h = th(i, 5), s = kind === 'snow' ? seaFlakeSt(h).s : 9 + h * 6, c = kind === 'snow' ? '#fff' : kind === 'petal' ? SEA_BLOSSOM[i % 3] : SEA_LEAF.fall[i % 6];
+      return `<i style="left:${(i * 7.3 + h * 6) % 100}%;width:${s}px;height:${kind === 'snow' ? s : s * .62}px;${kind === 'snow' ? seaFlakeSt(h).st + ';' : 'background:' + c + ';border-radius:60% 0;opacity:.9;'}--dx:${(h - .5) * 160}px;--r:${kind === 'snow' ? 0 : 540 + h * 360}deg;animation-duration:${kind === 'snow' ? (15 - h * 8).toFixed(1) : 11 + h * 8}s;animation-delay:-${(h * 17).toFixed(1)}s">${kind === 'snow' ? seaFlake(i) : ''}</i>`; }).join('') : '';
   }
   // the loading screen dresses for the season too (runs before the save is read: the hemisphere comes from the stored save)
   function seaLoading(el) {
@@ -657,12 +672,12 @@
       summer: '#wcLoad .wl-scene{background:linear-gradient(180deg,#2a3a5a 0%,#4a6a8a 24%,#a8a080 44%,#f0b060 60%,#ffd080 calc(100% - var(--st) - 6vh),#ffe0a0 calc(100% - var(--st) - 2vh))}#wcLoad .wl-sun{transform:translateY(20%) scale(1.25);filter:brightness(1.15)}#wcLoad .wl-walk{background:#6a8a3a}',
       fall: f === 'halloween' ? '#wcLoad .wl-scene{background:linear-gradient(180deg,#0c0614 0%,#24103a 26%,#4a1a4a 44%,#8a3040 60%,#d0602a calc(100% - var(--st) - 6vh),#e8802a calc(100% - var(--st) - 2vh))}#wcLoad .wl-fog{filter:hue-rotate(60deg) saturate(1.4)}' : '#wcLoad .wl-scene{background:linear-gradient(180deg,#1c1424 0%,#3a2a3a 24%,#7a4a3a 44%,#c8783a 60%,#e8a048 calc(100% - var(--st) - 6vh),#f0b860 calc(100% - var(--st) - 2vh))}#wcLoad .wl-walk{background:#8a5a2a}' }[b];
     const kind = b === 'winter' ? 'snow' : b === 'spring' ? 'petal' : b === 'fall' ? 'leaf' : '';
-    let fx = kind ? Array.from({ length: 22 }, (_, i) => { const h = ((i * 0.6180339) % 1), s = kind === 'snow' ? 4 + h * 5 : 8 + h * 6, c = kind === 'snow' ? '#fff' : kind === 'petal' ? ['#f4a8c6', '#fbe6ee', '#f7c4d8'][i % 3] : ['#e07a24', '#c8452a', '#e8b030', '#9a5a2a'][i % 4];
-      return `<i class="sea-lf" style="left:${(i * 4.7 + h * 9) % 100}%;width:${s}px;height:${kind === 'snow' ? s : s * .6}px;background:${c};border-radius:${kind === 'snow' ? '50%' : '60% 0'};--dx:${(h - .5) * 140}px;--r:${kind === 'snow' ? 0 : 600}deg;animation-duration:${7 + h * 7}s;animation-delay:-${(h * 12).toFixed(1)}s"></i>`; }).join('') : '';
+    let fx = kind ? Array.from({ length: kind === 'snow' ? 30 : 22 }, (_, i) => { const h = ((i * 0.6180339) % 1), s = kind === 'snow' ? seaFlakeSt(h).s : 8 + h * 6, c = kind === 'snow' ? '#fff' : kind === 'petal' ? ['#f4a8c6', '#fbe6ee', '#f7c4d8'][i % 3] : ['#e07a24', '#c8452a', '#e8b030', '#9a5a2a'][i % 4];
+      return `<i class="sea-lf" style="left:${(i * 4.7 + h * 9) % 100}%;width:${s}px;height:${kind === 'snow' ? s : s * .6}px;${kind === 'snow' ? seaFlakeSt(h).st + ';' : 'background:' + c + ';border-radius:60% 0;'}--dx:${(h - .5) * 140}px;--r:${kind === 'snow' ? 0 : 600}deg;animation-duration:${kind === 'snow' ? (13 - h * 7).toFixed(1) : 7 + h * 7}s;animation-delay:-${(h * 12).toFixed(1)}s">${kind === 'snow' ? seaFlake(i) : ''}</i>`; }).join('') : '';
     if (f === 'halloween') fx += `<i class="sea-pr" style="left:30vw;width:min(9vw,6vh)">${SEA_SVG_L.pump}</i><i class="sea-pr" style="right:28vw;width:min(7vw,5vh)">${SEA_SVG_L.pump}</i>`;
     if (b === 'spring') fx += `<i class="sea-pr" style="left:34vw;width:min(6vw,5vh)">${SEA_SVG_L.flower}</i><i class="sea-pr" style="right:30vw;width:min(5vw,4vh)">${SEA_SVG_L.flower}</i>`;
     const st = document.createElement('style');
-    st.textContent = css + `#wcLoad .sea-lf{position:absolute;top:-20px;animation:wlSeaFall linear infinite;z-index:2}@keyframes wlSeaFall{to{transform:translate(var(--dx),105vh) rotate(var(--r))}}
+    st.textContent = css + seaFlakeCss() + `#wcLoad .sea-lf{position:absolute;top:-20px;animation:wlSeaFall linear infinite;z-index:2}@keyframes wlSeaFall{to{transform:translate(var(--dx),105vh) rotate(var(--r))}}
 #wcLoad .sea-pr{bottom:calc(var(--st) + 1.4vh);width:min(10vw,8vh);z-index:1}#wcLoad .sea-pr svg{display:block;width:100%}`;
     el.appendChild(st); const sc = el.querySelector('.wl-scene'); if (sc && fx) sc.insertAdjacentHTML('beforeend', fx);
   }
