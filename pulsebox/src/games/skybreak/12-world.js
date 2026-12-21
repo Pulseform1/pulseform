@@ -1,6 +1,8 @@
 /* ---------- 12-world: the six modern maps ----------
-   Terrain: one heightfield per map (fine cells over the play area, coarse cells out to the horizon), vertex colours plus
-   slope rock/strata/detail noise in the shader; groundY() samples the stored grid with the mesh's own triangles.
+   Terrain: one heightfield per map (fine cells over the play area, coarse cells out to the horizon), vertex colours plus a
+   tiling 256² detail texture in the shader (patches, clumps, grain, side-on rock with strata, patchy snow, forest canopy,
+   per-pixel bump); a horizon skirt carries the edge on to ~30 km and the ground fog fades to a haze colour below the horizon.
+   groundY() samples the stored grid with the mesh's own triangles.
    Flats: runways, taxiways, aprons, helipads and platform decks are exact flat surfaces (groundY returns their height,
    the mesh is forced flat under them at every quality level). Approach corridors are kept below a 3-degree glide path.
    Sky: a gradient dome shader (sun, moon, stars, cirrus) whose horizon is the fog colour; an env map is baked from it.
@@ -8,7 +10,7 @@
    mountain lakes and reservoirs are separate flat water discs that groundY also knows.
    Clouds: one instanced billboard mesh (drifting, sorted, rising plumes, storm towers); weather particles wrap around the camera.
    Scenery: a shared instanced kit (box, windowed box, glass curtain wall, cylinder, sphere, cone, roof, rock); pavements
-   (runways with markings, taxiways, aprons, pads) share one 512 px atlas; lights are one Points draw (runway, approach, city).
+   (runways with markings, taxiways, aprons, pads, draped road ribbons) share one 512 px atlas; lights are one Points draw (runway, approach, city).
    Collisions: a hash grid of colliders (box, sphere, tapered cylinder) with a per-cell top height. */
 let WORLD = null, WD = null;
 const WD_CELL = 200, WD_PAD = 80;
@@ -116,29 +118,86 @@ function wdTerrN(x, z, out) {
 }
 const WD_TERR_V = `
 #include <common>
-varying vec3 vWP; varying vec3 vWN;`;
+attribute float aF; varying vec3 vWP; varying vec3 vWN; varying float vF;`;
 const WD_TERR_F = `
 #include <common>
-uniform vec3 uRock; uniform float uRockA, uRockB, uStrata, uSnowLine, uGME; uniform sampler2D uGM; varying vec3 vWP; varying vec3 vWN;` + WD_GLN;
-/* natural colour from the vertices, painted ground (fields, roads, airstrips, towns) from the ground map, then slope rock, fine detail and snow */
+uniform vec3 uRock, uVar, uCan, uGnd; uniform float uFar; varying float vF; uniform float uRockA, uRockB, uStrata, uSnowLine, uGME, uClump, uDet, uGs; uniform sampler2D uGM, uDT; varying vec3 vWP; varying vec3 vWN;` + WD_GLN;
+/* natural colour from the vertices, painted ground (fields, roads, airstrips, towns) from the ground map, then a tiling detail texture
+   at three scales (large patches of drier / lusher cover, mid-scale bush clumps and hummocks, fine grain), slope rock sampled
+   side-on (no stretched streaks on cliffs) with strata and cracks, patchy snow that slides off steep faces; the texture's stored
+   slopes tilt the per-pixel normal (world-space bump: hummocks, ledges, rock grain) near the camera */
 const WD_TERR_C = `
 #include <color_fragment>
-{ float dist = distance(vWP, cameraPosition), ff = 1. - smoothstep(120., 1100., dist);
-  float wn = wdN(vWP.xz * .011) * .5 + wdN(vWP.xz * .053) * .3 + wdN(vWP.xz * .23) * .2;
-  float fn = ff > 0. ? wdN(vWP.xz * .85) * .55 + wdN(vWP.xz * 2.9) * .45 : .5;
-  float slope = 1. - normalize(vWN).y;
-  float rk = smoothstep(uRockA, uRockB, slope + (wn - .5) * .18);
-  if (uGME > 0.) { vec2 gu = vWP.xz / (2. * uGME) + .5; if (gu.x > 0. && gu.x < 1. && gu.y > 0. && gu.y < 1.) { vec4 g = texture2D(uGM, gu); diffuseColor.rgb = mix(diffuseColor.rgb, pow(g.rgb, vec3(2.2)), g.a * (1. - rk * .8)); } }
-  vec3 rc = uRock * (1. + uStrata * (sin(vWP.y * .3 + wn * 4.) * .16 + sin(vWP.y * .071 + 1.3) * .12)) * (.85 + .3 * wdN(vWP.xz * .05 + vWP.y * .08));
-  diffuseColor.rgb = mix(diffuseColor.rgb, rc, rk) * (.84 + .32 * wn) * (1. + (fn - .5) * .3 * ff);
-  if (uSnowLine < 9000.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .9, .95), smoothstep(uSnowLine, uSnowLine + 120., vWP.y + wn * 120.) * (1. - rk * .92)); }`;
+vec3 wdG = vec3(0.);
+{ float dist = distance(vWP, cameraPosition), ff = 1. - smoothstep(60., 700., dist), fm = 1. - smoothstep(400., 5200., dist);
+  vec3 nn = normalize(vWN), fn = normalize(cross(dFdx(vWP), dFdy(vWP))); float slope = max(1. - nn.y, (1. - abs(fn.y)) * .92);
+  float wn = wdN(vWP.xz * .011) * .55 + wdN(vWP.xz * .053) * .45;
+  vec4 tL = texture2D(uDT, vWP.xz * .00037 + .31), tM = texture2D(uDT, vWP.xz * .0029), tF = texture2D(uDT, vWP.xz * .027 + .5), tW = vec4(.5), tC = vec4(.5);
+  float rk = smoothstep(uRockA, uRockB, slope + (wn - .5) * .1 + (tM.r - .5) * .14 + (tL.r - .5) * .06), gmA = 0.;
+  vec3 c = diffuseColor.rgb;
+  c *= mix(vec3(.86, .93, .9), uVar, smoothstep(.3, .72, tL.r * .6 + tM.r * .4));
+  if (uGME > 0.) { vec2 gu = vWP.xz / (2. * uGME) + .5; if (gu.x > 0. && gu.x < 1. && gu.y > 0. && gu.y < 1.) { vec4 g = texture2D(uGM, gu); gmA = g.a * (1. - rk * .8); c = mix(c, pow(g.rgb, vec3(2.2)) * (.94 + .12 * tM.r), gmA); } }
+  float nat = 1. - gmA;
+  c *= 1. - uClump * (1. - smoothstep(.06, .28, tM.a)) * fm * nat * smoothstep(.25, .65, tL.r + (tF.r - .5) * .3);
+  c *= mix(1., .8 + .4 * tF.r, ff * uDet);
+  /* forest canopy: crowns from the cellular channel, a ragged edge, darker gaps; reads as dense woodland from any height */
+  float fo = vF * nat * (1. - rk * .8);
+  if (fo > .02) { tC = texture2D(uDT, vWP.xz * .0047 + .2); float crown = 1. - smoothstep(.04, .42, tC.a), ed = smoothstep(.2, .55, fo + (tC.r - .5) * .55 + (tM.r - .5) * .2);
+    c = mix(c, uCan * (.5 + .75 * crown) * (.82 + .36 * tM.r) * (.9 + .2 * tL.r), ed); fo = ed; } else fo = 0.;
+  /* rock: sampled side-on (two projections blended by the facing) only where there is rock */
+  vec3 gR = vec3(0.);
+  if (rk > .001) { float bx = abs(nn.x) / (abs(nn.x) + abs(nn.z) + 1e-4); vec4 tA = texture2D(uDT, vWP.xy * vec2(.0062, .011) + .13), tB = texture2D(uDT, vWP.zy * vec2(.0062, .011) + .71); tW = mix(tA, tB, bx);
+    vec2 gA = (tA.gb * 2. - 1.) * uGs * vec2(.0062, .011) * 1.8, gB = (tB.gb * 2. - 1.) * uGs * vec2(.0062, .011) * 1.8; gR = vec3(gA.x, gA.y, 0.) * (1. - bx) + vec3(0., gB.y, gB.x) * bx;
+    vec3 rc = uRock * (1. + uStrata * (sin(vWP.y * .3 + wn * 4. + tW.r * 2.5) * .16 + sin(vWP.y * .071 + 1.3) * .12)) * (.68 + .6 * tW.r) * (1. - .35 * (1. - smoothstep(.03, .16, tW.a)));
+    c = mix(c, rc, rk); }
+  c *= .86 + .28 * wn;
+  float sn = 0.;
+  if (uSnowLine < 9000.) { float sl = vWP.y + (wn - .5) * 200. + (tM.r - .5) * 280. + (tL.r - .5) * 160. + (tF.r - .5) * 40. * ff;
+    sn = smoothstep(uSnowLine - 40., uSnowLine + 110., sl) * (1. - smoothstep(.34, .6, slope + (tM.r - .5) * .3 + (tF.r - .5) * .12));
+    c = mix(c, vec3(.86, .9, .95) * (.9 + .1 * tF.r) * (.94 + .06 * tM.r), sn); }
+  diffuseColor.rgb = c;
+  vec2 gF = (tF.gb * 2. - 1.) * uGs * .027 * 1.1 * ff * uDet, gM = (tM.gb * 2. - 1.) * uGs * .0029 * 6. * fm;
+  wdG = (vec3(gF.x + gM.x, 0., gF.y + gM.y) * nat * (1. - rk) + gR * rk * fm) * (1. - sn * .6);
+  if (fo > 0.) wdG = mix(wdG, vec3(tC.g * 2. - 1., 0., tC.b * 2. - 1.) * uGs * .0047 * 5. * fm, fo); }`;
+/* tiling 256² detail texture (built once): r = hummocky height (fbm + pebbles), g/b = its slope along u/v (scaled by uGs),
+   a = cellular distance (bush clumps / rock cracks); every channel tiles */
+let WD_DT = null, WD_DTG = 1;
+function wdDetTex() {
+  if (WD_DT) return WD_DT;
+  const N = 256, hs = (i, j, s) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(s + 1, 1442695041); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const vn = (x, y, P, s) => { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), i0 = ((i % P) + P) % P, j0 = ((j % P) + P) % P, i1 = (i0 + 1) % P, j1 = (j0 + 1) % P;
+    return lp(lp(hs(i0, j0, s), hs(i1, j0, s), u), lp(hs(i0, j1, s), hs(i1, j1, s), u), v); };
+  const fbm = (x, y, P, o, s) => { let t = 0, a = 1, w = 0; for (let k = 0; k < o; k++) { const q = P << k; t += vn(x * q, y * q, q, s + k * 13) * a; w += a; a *= .5; } return t / w; };
+  const wor = (x, y, C, s) => { const gx = x * C, gy = y * C, i = Math.floor(gx), j = Math.floor(gy); let d = 9; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const ii = ((i + a) % C + C) % C, jj = ((j + b) % C + C) % C; d = Math.min(d, Math.hypot(i + a + hs(ii, jj, s) - gx, j + b + hs(ii, jj, s + 7) - gy)); } return d; };
+  const H = new Float32Array(N * N), W = new Float32Array(N * N);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const u = i / N, v = j / N, k = j * N + i, w2 = wor(u, v, 24, 5);
+    H[k] = fbm(u, v, 4, 5, 1) * .84 + (1 - Math.min(1, w2)) * .16; W[k] = Math.min(wor(u, v, 14, 70), w2 * 1.6); }
+  const norm = a => { let lo = 1e9, hi = -1e9; for (const x of a) { lo = Math.min(lo, x); hi = Math.max(hi, x); } for (let k = 0; k < a.length; k++) a[k] = (a[k] - lo) / (hi - lo || 1); };
+  norm(H); norm(W);
+  const gx = new Float32Array(N * N), gz = new Float32Array(N * N); let gm = 1e-6;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i; gx[k] = (H[j * N + (i + 1) % N] - H[j * N + (i + N - 1) % N]) * N / 2; gz[k] = (H[((j + 1) % N) * N + i] - H[((j + N - 1) % N) * N + i]) * N / 2; gm = Math.max(gm, Math.abs(gx[k]), Math.abs(gz[k])); }
+  const d = new Uint8Array(N * N * 4);
+  for (let k = 0; k < N * N; k++) { d[k * 4] = Math.round(H[k] * 255); d[k * 4 + 1] = Math.round((gx[k] / gm * .5 + .5) * 255); d[k * 4 + 2] = Math.round((gz[k] / gm * .5 + .5) * 255); d[k * 4 + 3] = Math.round(W[k] * 255); }
+  const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
+  WD_DTG = gm;
+  return (WD_DT = t);
+}
+/* fog for the ground and the sea: reaches further when the camera is high (the horizon skirt fills the extra distance) and fades
+   toward a ground-haze colour below the horizon, so distant country never reads as a pale void */
+function wdFogFrag() {
+  return '#ifdef USE_FOG\nfloat wdFar = min(fogFar * (1. + .6 * clamp((cameraPosition.y - 400.) / 3000., 0., 1.)), uFar * .97); vec3 wdFogC = mix(fogColor, uGnd, smoothstep(-.02, -.35, normalize(vWP - cameraPosition).y));\n#endif\n'
+    + THREE.ShaderChunk.fog_fragment.replace('smoothstep( fogNear, fogFar,', 'smoothstep( fogNear, wdFar,').replace('fogColor, fogFactor', 'wdFogC, fogFactor');
+}
 function wdTerrMat(o) {
-  const m = wdOwn(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .93, metalness: 0, envMapIntensity: .6 }));
-  const u = { uRock: { value: wdC(o.rock || '#6b645c') }, uRockA: { value: o.ra ?? .32 }, uRockB: { value: o.rb ?? .55 }, uStrata: { value: o.strata || 0 }, uSnowLine: { value: o.snow || 1e4 }, uGM: { value: null }, uGME: { value: 0 } };
+  const m = wdOwn(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .93, metalness: 0, envMapIntensity: .6 })); m.extensions = { derivatives: true };
+  const v = o.vary || [1.13, 1.05, .8];
+  const u = { uRock: { value: wdC(o.rock || '#6b645c') }, uRockA: { value: o.ra ?? .32 }, uRockB: { value: o.rb ?? .55 }, uStrata: { value: o.strata || 0 }, uSnowLine: { value: o.snow || 1e4 }, uGM: { value: null }, uGME: { value: 0 },
+    uDT: { value: wdDetTex() }, uCan: { value: wdC(o.canopy || '#26391f') }, uGs: { value: WD_DTG }, uVar: { value: new THREE.Vector3(v[0], v[1], v[2]) }, uClump: { value: o.clump ?? .2 }, uDet: { value: o.det ?? 1 } };
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', WD_TERR_V).replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', WD_TERR_F).replace('#include <color_fragment>', WD_TERR_C);
+    Object.assign(s.uniforms, u); s.uniforms.uGnd = WD.U.uGnd; s.uniforms.uFar = WD.U.uFar;
+    s.vertexShader = s.vertexShader.replace('#include <common>', WD_TERR_V).replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal); vF = aF;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', WD_TERR_F).replace('#include <color_fragment>', WD_TERR_C)
+      .replace('#include <fog_fragment>', wdFogFrag()).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 gv = (viewMatrix * vec4(wdG, 0.)).xyz; normal = normalize(normal - (gv - dot(gv, normal) * normal)); }');
   };
   m.userData.u = u; return m;
 }
@@ -170,7 +229,7 @@ function wdGM(E, base) {
 function wdGMw(x, z) { const g = WD.gmW; if (!g) return 0; const i = Math.floor((x + g.E) * g.k), j = Math.floor((z + g.E) * g.k); if (i < 0 || j < 0 || i >= g.N || j >= g.N) return 0; return g.d[(j * g.N + i) * 4 + 3] / 255; }
 // builds the grid + mesh; hf(x,z) height, cf(x,z,h,slope,out) writes a linear colour into out
 function wdTerrain(hf, cf, o) {
-  const N = o.N || G.q.terrain, A = wdAxis(o.half, o.inner, N, o.f || .62), n = N + 1, H = new Float32Array(n * n), xs = A.xs;
+  const N = o.N || G.q.terrain, A = wdAxis(o.half, o.inner, N, o.f || .7), n = N + 1, H = new Float32Array(n * n), xs = A.xs;
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) H[j * n + i] = hf(xs[i], xs[j]);
   /* every grid vertex within ~1.6 cells of a flat sits exactly at its level, so the mesh triangles under a runway or pad are flat at any quality */
   for (const f of WD.flats) {
@@ -182,20 +241,52 @@ function wdTerrain(hf, cf, o) {
     }
   }
   WD.grid = { A, H }; WD.exact = hf;
-  const pos = new Float32Array(n * n * 3), nor = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), out = [0, 0, 0];
+  const pos = new Float32Array(n * n * 3), nor = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), out = [0, 0, 0], fo = new Float32Array(n * n);
+  if (!o.forest) o.forest = () => 0; WD.forest = o.forest;
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const k = j * n + i, x = xs[i], z = xs[j], h = H[k];
     const i0 = Math.max(0, i - 1), i1 = Math.min(N, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(N, j + 1);
     let nx = -(H[j * n + i1] - H[j * n + i0]) / (xs[i1] - xs[i0]), nz = -(H[j1 * n + i] - H[j0 * n + i]) / (xs[j1] - xs[j0]), ny = 1; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
-    pos[k * 3] = x; pos[k * 3 + 1] = h; pos[k * 3 + 2] = z; nor[k * 3] = nx; nor[k * 3 + 1] = ny; nor[k * 3 + 2] = nz;
+    pos[k * 3] = x; pos[k * 3 + 1] = h; pos[k * 3 + 2] = z; nor[k * 3] = nx; nor[k * 3 + 1] = ny; nor[k * 3 + 2] = nz; if (fo) fo[k] = o.forest(x, z, h, 1 - ny);
     cf(x, z, h, 1 - ny, out); col[k * 3] = out[0]; col[k * 3 + 1] = out[1]; col[k * 3 + 2] = out[2];
   }
   const idx = new Uint32Array(N * N * 6); let q = 0;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * n + i, b = a + 1, c = a + n, d = c + 1; idx[q++] = a; idx[q++] = c; idx[q++] = b; idx[q++] = b; idx[q++] = c; idx[q++] = d; }
   const g = wdOwn(new THREE.BufferGeometry());
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aF', new THREE.BufferAttribute(fo, 1));
   g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere();
-  const mesh = new THREE.Mesh(g, wdTerrMat(o)); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; WD.root.add(mesh); WD.terrain = mesh; return mesh;
+  const mesh = new THREE.Mesh(g, wdTerrMat(o)); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; WD.root.add(mesh); WD.terrain = mesh;
+  wdHorizon(cf, o); return mesh;
+}
+/* the horizon skirt: rings running out radially from every boundary vertex of the terrain grid (so the seam is exact) to ~30 km,
+   carrying the edge on as lower, rolling distant country (or sea floor under the ocean) that the fog swallows; same material */
+function wdHorizon(cf, o) {
+  const T = WD.grid, A = T.A, N = A.N, n1 = N + 1, H = T.H, xs = A.xs, E = A.half, nz = noise2(hash32(WD.id + ':hz')), wl = WD.water ?? (o.sea ?? null);
+  const rad = [0, 700, 1700, 3200, 5500, 9000, 15000, 24000], nR = rad.length, edge = [];
+  for (let i = 0; i < N; i++) edge.push([xs[i], -E, H[i]]);
+  for (let j = 0; j < N; j++) edge.push([E, xs[j], H[j * n1 + N]]);
+  for (let i = N; i > 0; i--) edge.push([xs[i], E, H[N * n1 + i]]);
+  for (let j = N; j > 0; j--) edge.push([-E, xs[j], H[j * n1]]);
+  const M = edge.length, pos = new Float32Array(M * nR * 3), col = new Float32Array(M * nR * 3), fo = new Float32Array(M * nR), out = [0, 0, 0], hs = new Float32Array(M), W = 7;
+  /* the edge heights smoothed along the rim, so land and sea columns blend instead of making walls; on sea maps the land runs
+     on for a few km and then sinks under the ocean along a ragged far coast */
+  for (let m = 0; m < M; m++) { let t = 0; for (let d = -W; d <= W; d++) t += edge[(m + d + M) % M][2]; hs[m] = t / (2 * W + 1); }
+  for (let m = 0; m < M; m++) {
+    const [x0, z0, h0] = edge[m], l = Math.hypot(x0, z0), dx = x0 / l, dz = z0 / l, hm = hs[m], r1 = 1200 + 3800 * cl(nz(x0 / 2600, z0 / 2600) + .5, 0, 1);
+    for (let k = 0; k < nR; k++) {
+      const x = x0 + dx * rad[k], z = z0 + dz * rad[k], f = wdS(0, 2600, rad[k]);
+      let far = hm * (.5 + .4 * (nz.fbm(x / 7000, z / 7000, 3) + .5)) + 380 * nz.ridge(x / 3800, z / 3800, 4) * wdS(-50, 250, hm - (wl ?? 0));
+      if (wl !== null) far = hm < wl + 1 ? Math.min(hm, wl - 40) : lp(far, wl - 40, wdS(r1, r1 + 2600, rad[k]));
+      const h = lp(h0, far, f) - wdS(9000, 24000, rad[k]) * (wl !== null ? 0 : 120), q = (m * nR + k) * 3;
+      pos[q] = x; pos[q + 1] = h; pos[q + 2] = z;
+      cf(x, z, h, .08 + .1 * f, out); fo[q / 3] = o.forest(x, z, h, .1); col[q] = out[0]; col[q + 1] = out[1]; col[q + 2] = out[2];
+    }
+  }
+  const idx = new Uint32Array(M * (nR - 1) * 6); let q = 0;
+  for (let m = 0; m < M; m++) { const m2 = (m + 1) % M; for (let k = 0; k < nR - 1; k++) { const a = m * nR + k, b = m2 * nR + k; idx[q++] = a; idx[q++] = b; idx[q++] = a + 1; idx[q++] = a + 1; idx[q++] = b; idx[q++] = b + 1; } }
+  const g = wdOwn(new THREE.BufferGeometry());
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aF', new THREE.BufferAttribute(fo, 1)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals(); g.computeBoundingSphere();
+  const mesh = new THREE.Mesh(g, WD.terrain.material); mesh.matrixAutoUpdate = false; mesh.frustumCulled = false; WD.root.add(mesh); WD.horizon = mesh;
 }
 // colour helpers for terrain colour functions (linear rgb)
 function wdPal(o) { const r = {}; for (const k in o) r[k] = wdC(o[k]); return r; }
@@ -307,15 +398,15 @@ const WD_WX = {
 };
 /* per-map look: sun azimuth, horizon tint, cloud heights */
 const WD_LOOK = {
-  bay: { az: 2.3, tint: '#c9d2da', tk: .25, cb: [900, 2000] },
-  alps: { az: 2.6, tint: '#c8d2de', tk: .3, sunK: .9, cb: [1900, 3300] },
-  coral: { az: 2.1, tint: null, cb: [700, 1700] },
-  mesa: { az: 1.9, tint: '#e6cfa4', tk: .4, cb: [2000, 3200] },
-  sierra: { az: 2.4, tint: '#c4d0d6', tk: .25, cb: [1700, 2900] },
-  fjords: { az: 2.8, tint: '#c2ccd4', tk: .35, sunK: .85, cb: [1000, 2200] },
+  bay: { az: 2.3, tint: '#c9d2da', tk: .25, cb: [900, 2000], gh: '#6f7a62' },
+  alps: { az: 2.6, tint: '#c8d2de', tk: .3, sunK: .9, cb: [1900, 3300], gh: '#7a8088' },
+  coral: { az: 2.1, tint: null, cb: [700, 1700], gh: '#4a7a88' },
+  mesa: { az: 1.9, tint: '#e6cfa4', tk: .4, cb: [2000, 3200], gh: '#a87a58' },
+  sierra: { az: 2.4, tint: '#c4d0d6', tk: .25, cb: [1700, 2900], gh: '#62705e' },
+  fjords: { az: 2.8, tint: '#c2ccd4', tk: .35, sunK: .85, cb: [1000, 2200], gh: '#4e6670' },
 };
 const WD_SKY_V = `varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_Position = vec4(p.xy, p.w * .99999, p.w); }`;
-const WD_SKY_F = `uniform vec3 uZen, uHor, uSun, uSunC; uniform float uStars, uMoon, uFlash, uCirrus, uT, uLin, uHaze, uIn; uniform vec3 uInC; varying vec3 vD;` + WD_GLN + `
+const WD_SKY_F = `uniform vec3 uZen, uHor, uSun, uSunC, uGnd; uniform float uStars, uMoon, uFlash, uCirrus, uT, uLin, uHaze, uIn; uniform vec3 uInC; varying vec3 vD;` + WD_GLN + `
 float wdH3(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 void main(){
   vec3 d = normalize(vD); float y = d.y;
@@ -328,6 +419,7 @@ void main(){
   float disc = smoothstep(.99935 - uMoon * .0004, .99965 - uMoon * .0003, sd) * smoothstep(-.03, .02, y);
   col = mix(col, uMoon > .5 ? vec3(.93, .95, 1.) : vec3(1.3, 1.22, 1.05), disc * clamp(1. - uHaze * 1.9, 0., 1.));
   col = mix(col, uHor, smoothstep(.0, -.06, y));
+  col = mix(col, uGnd, smoothstep(-.02, -.35, y));
   col += uFlash * vec3(.5, .55, .7) * (.4 + .6 * smoothstep(-.1, .4, y));
   col = mix(col, uInC, uIn * (1. - uLin));
   vec4 o = vec4(col, 1.); if (uLin > .5) o = linearToOutputTexel(vec4(pow(max(col, 0.), vec3(2.2)), 1.)); gl_FragColor = o;
@@ -337,7 +429,7 @@ function wdSkyMat(lin) {
 }
 function wdSky() {
   const U = WD.SU = { uZen: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color() },
-    uStars: { value: 0 }, uMoon: { value: 0 }, uFlash: { value: 0 }, uIn: { value: 0 }, uInC: { value: new THREE.Color() }, uCirrus: { value: .5 }, uT: WD.U.uT, uHaze: { value: 0 } };
+    uStars: { value: 0 }, uMoon: { value: 0 }, uFlash: { value: 0 }, uIn: { value: 0 }, uInC: { value: new THREE.Color() }, uCirrus: { value: .5 }, uT: WD.U.uT, uHaze: { value: 0 }, uGnd: WD.U.uGnd };
   const g = wdOwn(new THREE.SphereGeometry(1000, 32, 16));
   const m = new THREE.Mesh(g, wdSkyMat(false)); m.frustumCulled = false; m.renderOrder = -10; WD.root.add(m); WD.sky = m;
   WD.envScene = new THREE.Scene(); WD.envScene.add(new THREE.Mesh(g, wdSkyMat(true)));
@@ -361,6 +453,7 @@ function wdAtmos() {
   G.scene.fog.color.copy(hor); G.scene.fog.near = far * (X.fog < .3 ? .02 : .07); G.scene.fog.far = far;
   WD.fogBase = { c: hor.clone(), n: G.scene.fog.near, f: far };
   U.uFogC.value.copy(hor); U.uFogN.value = G.scene.fog.near; U.uFogF.value = far;
+  U.uGnd.value.copy(hor).lerp(wdCD(L.gh || '#707868').multiplyScalar(cl(lit, .08, 1) * (1 - X.dark * .5)), .38 * (1 - X.grey * .6));
   G.scene.background = null;
   G.sun.color.copy(wdCD(T.sun)); G.sun.intensity = T.sunI * (X.sunK || 1) * (L.sunK || 1); G.sun.position.copy(WD.sunDir).multiplyScalar(900);
   G.hemi.color.copy(wdCD(T.sky)).lerp(grey, X.grey * .5); G.hemi.groundColor.copy(wdCD(T.gnd)); G.hemi.intensity = (T.hemiI * (1 - X.dark * .25) + X.grey * .2) * (WD.menuFast ? 1 : .55);
@@ -397,7 +490,7 @@ vec3 wdWave(vec2 p){ float a = p.x * .019 + uT * 1.05, b = p.y * .016 - uT * .85
   return uAmp * vec3(sin(a) * .45 + sin(b) * .35 + sin(c) * .2, .45 * .019 * cos(a) + .35 * .006 * cos(b) + .2 * .031 * cos(c), .35 * .016 * cos(b) + .2 * .031 * cos(c)); }`;
 const WD_WATER_F = `
 #include <common>
-uniform float uT, uAmp, uDepE, uWkN; uniform sampler2D uDep; uniform vec3 uShal; uniform vec4 uWk[8]; varying vec3 vWP; varying float vWH;` + WD_GLN;
+uniform float uT, uAmp, uDepE, uWkN, uFar; uniform sampler2D uDep; uniform vec3 uShal, uGnd; uniform vec4 uWk[8]; varying vec3 vWP; varying float vWH;` + WD_GLN;
 /* depth from a baked texture: shallow tint over reefs and beaches, a moving foam line on every shore, see-through lagoons;
    ship wakes (a churned centre line plus the two Kelvin arms) from up to 8 ships */
 const WD_WATER_C = `#include <color_fragment>
@@ -427,7 +520,7 @@ function wdWater(y, col, shal, rk = 1) {
   const U = WD.U;
   if (!U.uDep) { U.uDep = { value: null }; U.uDepE = { value: 0 }; U.uShal = { value: wdC(WD.waterShal || '#2f7f86') }; U.uWk = { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }; U.uWkN = { value: 0 }; }
   m.onBeforeCompile = s => {
-    s.uniforms.uT = U.uT; s.uniforms.uAmp = U.uAmp; s.uniforms.uDep = U.uDep; s.uniforms.uDepE = U.uDepE; s.uniforms.uShal = U.uShal; s.uniforms.uWk = U.uWk; s.uniforms.uWkN = U.uWkN;
+    s.uniforms.uT = U.uT; s.uniforms.uAmp = U.uAmp; s.uniforms.uDep = U.uDep; s.uniforms.uDepE = U.uDepE; s.uniforms.uShal = U.uShal; s.uniforms.uWk = U.uWk; s.uniforms.uWkN = U.uWkN; s.uniforms.uGnd = U.uGnd; s.uniforms.uFar = U.uFar;
     s.vertexShader = s.vertexShader.replace('#include <common>', WD_WATER_V)
       .replace('#include <beginnormal_vertex>', `vec3 wpos = (modelMatrix * vec4(position, 1.)).xyz; float wf = 1. - smoothstep(1300., 2600., distance(wpos.xz, cameraPosition.xz)); vec3 wv = wdWave(wpos.xz) * wf; vec3 objectNormal = normalize(vec3(-wv.y, 1., -wv.z));`)
       .replace('#include <begin_vertex>', 'vec3 transformed = position; transformed.y += wv.x; vWP = wpos; vWH = wv.x / max(uAmp, .01);');
@@ -437,7 +530,7 @@ function wdWater(y, col, shal, rk = 1) {
         float hx = wdN(q + vec2(e, 0.) + uT * .3) + wdN((q + vec2(e, 0.)) * 2.3 - uT * .4) * .5, hz = wdN(q + vec2(0., e) + uT * .3) + wdN((q + vec2(0., e)) * 2.3 - uT * .4) * .5;
         float fade = 1. - smoothstep(300., 1800., distance(vWP, cameraPosition));
         normal = normalize(normal + (viewMatrix * vec4(h0 - hx, 0., h0 - hz, 0.)).xyz * .22 * fade); }`)
-      .replace('#include <color_fragment>', WD_WATER_C);
+      .replace('#include <color_fragment>', WD_WATER_C).replace('#include <fog_fragment>', wdFogFrag());
   };
   const mesh = new THREE.Mesh(g, m); mesh.position.y = y; mesh.frustumCulled = false; mesh.renderOrder = 1; mesh.receiveShadow = !!G.q.shadow;
   WD.root.add(mesh); WD.waterMesh = mesh;
@@ -948,7 +1041,11 @@ function wdShip(sb, x, z, yaw, kind, r, o = {}) {
 function wdBld(x, z, y, w, d, h, yaw, col, o = {}) {
   wdKit(o.glass ? 'glass' : o.plain ? 'box' : 'win', wdLoc(x, y - 4, z, yaw, 0, 0, 0, w, h + 4, d), col);
   wdKit('box', wdLoc(x, y + h, z, yaw, 0, 0, 0, w + .5, .7, d + .5), o.rc || '#77797b');
-  if (o.plant !== false && w > 14 && d > 12) wdKit('box', wdLoc(x, y + h + .7, z, yaw, w * .15, 0, -d * .1, w * .3, 2.4, d * .3), '#8a8d90');
+  if (o.plant !== false && w > 14 && d > 12) { const hq = Math.abs(Math.sin(x * 12.9898 + z * 78.233)) * 43758.5453 % 1;
+    wdKit('box', wdLoc(x, y + h + .7, z, yaw, w * .15, 0, -d * .1, w * .3, 2.4, d * .3), '#8a8d90');
+    /* rooftop clutter: condenser units, a stair/lift housing, now and then a water tank or a roof garden */
+    wdKit('box', wdLoc(x, y + h + .7, z, yaw, -w * .28, 0, d * .22, 3.2, 1.6, 2.4), '#9a9c9e'); wdKit('box', wdLoc(x, y + h + .7, z, yaw, -w * .1, 0, d * .3, 4, 3.4, 4), '#6e7174');
+    if (hq < .25) wdKit('cyl', wdLoc(x, y + h + .7, z, yaw, w * .25, 0, d * .25, 2.2, 4.5, 2.2), '#7a6a5a'); else if (hq < .45) wdKit('box', wdLoc(x, y + h + .75, z, yaw, -w * .05, 0, -d * .2, w * .5, .5, d * .35), '#55703a'); }
   wdBox(x, y + h / 2 - 2, z, w / 2, h / 2 + 2, d / 2, yaw);
 }
 // a glass tower: o.style 0 plain, 1 setbacks, 2 tapered crown + spire, 3 twin slabs; red obstruction lights on top
@@ -959,7 +1056,10 @@ function wdTower(x, z, y, w, d, h, yaw, col, o = {}) {
   else if (st === 3) { for (const s of [-1, 1]) wdKit('glass', wdLoc(x, y - 4, z, yaw, s * w * .27, 0, 0, w * .44, h * (s > 0 ? 1 : .86) + 4, d), col); wdKit('box', wdLoc(x, y + h * .4, z, yaw, 0, 0, 0, w * .2, 6, d * .6), '#c8ccd0'); }
   else { wdKit('glass', wdLoc(x, y - 4, z, yaw, 0, 0, 0, w, h + 4, d), col); wdKit('box', wdLoc(x, y + h, z, yaw, 0, 0, 0, w * .62, 4, d * .62), '#7a7d80'); }
   if (st !== 2 && st !== 3) wdKit('box', wdLoc(x, y + h, z, yaw, 0, 0, 0, w + .3, .8, d + .3), '#5e6164');
-  const top = h + (st === 2 ? h * .12 : 4);
+  const top = h + (st === 2 ? h * .12 : 4), hq = Math.abs(Math.sin(x * 12.9898 + z * 78.233)) * 43758.5453 % 1;
+  /* crowns: a rooftop helipad on some plain towers, antenna masts on others */
+  if (st === 0 && hq < .3) { wdKit('cyl', wdLoc(x, y + h + 4, z, yaw, 0, 0, 0, Math.min(w, d) * .3, .6, Math.min(w, d) * .3), '#3e4246'); wdKit('cyl', wdLoc(x, y + h + 4.1, z, yaw, 0, 0, 0, Math.min(w, d) * .22, .6, Math.min(w, d) * .22), '#d8b030'); }
+  else if (st !== 2 && hq < .7) { wdKit('cyl', wdLoc(x, y + h, z, yaw, w * .2, 0, 0, .5, 22, .5), '#b8bcc0'); wdKit('cyl', wdLoc(x, y + h, z, yaw, -w * .2, 0, d * .15, .4, 14, .4), '#b8bcc0'); }
   wdLight(x, y + top + 1, z, '#ff2a1a', 7, .3 + R() * .2);
   wdBox(x, y + h / 2 - 2, z, w / 2, h / 2 + 2, d / 2, yaw); if (st === 2) wdCyl(x, z, y + h, y + top, w * .35, 1);
   return top;
@@ -1189,6 +1289,27 @@ function wdPvSeg(ax, az, bx, bz, y, w, a, dy, tile) {
 }
 // a rectangle of tiles (apron concrete etc.), tile size ts metres
 function wdPvArea(f, x0, x1, z0, z1, a, ts, dy) { const nx = Math.max(1, Math.round((x1 - x0) / ts)), nz = Math.max(1, Math.round((z1 - z0) / ts)), sx = (x1 - x0) / nx, sz = (z1 - z0) / nz; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) wdPv(f, x0 + i * sx, z0 + j * sz, x0 + (i + 1) * sx, z0 + (j + 1) * sz, a, dy); }
+/* a paved road ribbon draped on the terrain mesh (same atlas and draw as the airport pavements: edge lines, dashed centre line);
+   pts = world [x,z] points or {x,z}; skips water, runways/pads and anything o.skip(x, z) rejects (bridges, canyons) */
+function wdRoad(pts, w, o = {}) {
+  const P = WD.pvP, U = WD.pvU, N = WD.pvN, a = WD_AT.road, e = .6, u0 = (a[0] + e) / 512, u1 = (a[2] - e) / 512, lift = o.lift ?? .4, wl = (WD.water ?? -1e9) + .8, S = [];
+  const X = q => q.x ?? q[0], Z = q => q.z ?? q[1];
+  for (let i = 0; i < pts.length - 1; i++) { const ax = X(pts[i]), az = Z(pts[i]), bx = X(pts[i + 1]), bz = Z(pts[i + 1]), k = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 16)); for (let j = 0; j < k; j++) S.push([lp(ax, bx, j / k), lp(az, bz, j / k)]); }
+  S.push([X(pts[pts.length - 1]), Z(pts[pts.length - 1])]);
+  const vy = f => 1 - (a[1] + e + (a[3] - a[1] - 2 * e) * f) / 512, L = 16 * w;
+  const tri = (A, B, C) => { if ((B[2] - A[2]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[2] - A[2]) < 0) { const t = B; B = C; C = t; } for (const q of [A, B, C]) { P.push(q[0], q[1], q[2]); N.push(0, 1, 0); U.push(q[3], q[4]); } };
+  let v = 0, prev = null;
+  for (let i = 0; i < S.length; i++) {
+    const [x, z] = S[i], A = S[Math.max(0, i - 1)], B = S[Math.min(S.length - 1, i + 1)], l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, nx = -(B[1] - A[1]) / l * w / 2, nz = (B[0] - A[0]) / l * w / 2;
+    const lx = x - nx, lz = z - nz, rx = x + nx, rz = z + nz, yl = wdMeshY(lx, lz), yr = wdMeshY(rx, rz);
+    const ok = yl > wl && yr > wl && !wdFlatAt(x, z) && !wdFlatAt(lx, lz) && !wdFlatAt(rx, rz) && !(o.skip && o.skip(x, z));
+    if (!ok) { prev = null; continue; }
+    if (prev) { const d = Math.hypot(x - prev.x, z - prev.z) / L; let v0 = v, v1 = v + d; if (v1 > 1) { v0 = 0; v1 = d; } v = v1;
+      const pl = [prev.lx, prev.yl, prev.lz, u0, vy(v0)], pr = [prev.rx, prev.yr, prev.rz, u1, vy(v0)], cl0 = [lx, yl + lift, lz, u0, vy(v1)], cr = [rx, yr + lift, rz, u1, vy(v1)];
+      tri(pl, pr, cr); tri(pl, cr, cl0); }
+    prev = { x, z, lx, lz, rx, rz, yl: yl + lift, yr: yr + lift };
+  }
+}
 function wdPaveFinal() {
   if (!WD.pvP.length) return;
   const g = wdOwn(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(WD.pvP, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(WD.pvN, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(WD.pvU, 2)); g.computeBoundingSphere();
@@ -1405,7 +1526,7 @@ function wdCity(o) {
     if (!o.ok(cx, cz, blk * .5)) continue;
     const y0 = Math.min(wdTerrY(cx - 30, cz - 30), wdTerrY(cx + 30, cz + 30), wdTerrY(cx - 30, cz + 30), wdTerrY(cx + 30, cz - 30));
     const bw = blk - st;
-    if (gm) { gm.style(o.road || '#3a3c3e', .92).rect(cx, cz, blk / 2 + 2, blk / 2 + 2, o.yaw); gm.style(o.pave || '#727472', .85).rect(cx, cz, bw / 2 + 2, bw / 2 + 2, o.yaw); }
+    if (gm) { gm.style(o.road || '#3a3c3e', .92).rect(cx, cz, blk / 2 + 2, blk / 2 + 2, o.yaw); if (d < o.R2) gm.style(o.pave || '#727472', .85).rect(cx, cz, bw / 2 + 2, bw / 2 + 2, o.yaw); else gm.style(o.yard || '#65764a', .75).rect(cx, cz, bw / 2 + 1, bw / 2 + 1, o.yaw); }
     if (d < o.R) {
       if (r() < .12) { if (gm) gm.style('#4f7a3a', .9).rect(cx, cz, bw / 2 - 4, bw / 2 - 4, o.yaw); WD.parks.push([cx, y0, cz, bw]); continue; }
       const k = 1 - d / o.R, h = 50 + o.hmax * Math.pow(k, 1.25) * r.r(.55, 1.05), tw = r.r(32, Math.min(56, bw * .8)), td = r.r(30, Math.min(56, bw * .8));
@@ -1419,9 +1540,11 @@ function wdCity(o) {
         if (r() < .3 && d < o.R * 1.4) wdBld(bx, bz, y0, bw * .45, bw * .45, h * 1.4, o.yaw, r.pick(glassC), { glass: true }); else wdBld(bx, bz, y0, bw * .46, bw * .44, h, o.yaw, r.pick(wc), {}); }
       if (r() < .4) lights.push([cx, cz]);
     } else {
-      const nh = r.i(4, 8);
-      for (let b = 0; b < nh; b++) { const qx = r.r(-.36, .36) * bw, qz = r.r(-.36, .36) * bw, [hx, hz] = L(lx + qx, lz + qz), yh = wdTerrY(hx, hz); if (yh < (WD.water ?? -1e9) + 2) continue;
-        wdHouse(hx, hz, yh, r.r(10, 16), r.r(8, 12), r.r(5, 7.5), o.yaw + (r() < .5 ? 0 : PI / 2), r.pick(wc), r.pick(rc), { pitch: r.r(.6, .9) }); }
+      /* houses in rows facing the four streets around the block, back gardens in the middle */
+      const per = r() < .5 ? 2 : 3, e = bw / 2 - 9;
+      for (let sd = 0; sd < 4; sd++) for (let k = 0; k < per; k++) { if (r() < .14) continue; const t = ((k + .5) / per - .5) * bw * .86, q = sd === 0 ? [t, -e] : sd === 1 ? [e, t] : sd === 2 ? [-t, e] : [-e, -t];
+        const [hx, hz] = L(lx + q[0], lz + q[1]), yh = wdTerrY(hx, hz); if (yh < (WD.water ?? -1e9) + 2) continue;
+        const hw2 = r.r(11, 15), hd = r.r(8, 10.5); wdHouse(hx, hz, yh, sd % 2 ? hd : hw2, sd % 2 ? hw2 : hd, r.r(5, 7.5), o.yaw, r.pick(wc), r.pick(rc), { pitch: r.r(.6, .9) }); }
       for (let t = 0; t < 4; t++) { const [tx, tz] = L(lx + r.r(-.45, .45) * bw, lz + r.r(-.45, .45) * bw); WD.cityTrees.push([tx, wdTerrY(tx, tz), tz, r.r(.6, 1)]); }
       if (r() < .25) lights.push([cx, cz]);
     }
@@ -1478,7 +1601,7 @@ WD_MAPS.bay = {
       const lf = wdS(0, 1100, (Math.hypot((x - BX) / BRX, (z - BZ) / BRZ) - 1) * 900);
       const hills = 30 + 26 * n.fbm(x / 900, z / 900, 3) + wdS(-200, -2600, z) * (340 + 260 * n.ridge(x / 1300, z / 1300, 4)) * vk * (.25 + .75 * lf) + wdS(-1800, -3200, x) * 220 * (.5 + n.fbm(x / 700, z / 700, 2));
       const city = Math.exp(-(((x + 700) / 1100) ** 2 + ((z - 600) / 900) ** 2)) * .75;
-      let h = lp(hills, 12 + 10 * n(x / 400, z / 400), city) + wdEdge(x, z, S) * 600;
+      let h = lp(hills, 12 + 10 * n(x / 400, z / 400), city) + wdEdge(x, z, S) * 600 * wdS(150, -1100, z - zc(x));
       const w = sea(x, z); h = lp(h, -24 - 10 * wdS(0, 900, Math.max(z - zc(x), 0)), w);
       const di = Math.hypot(x - isl.x, z - isl.z); if (di < isl.r * 1.6) h = Math.max(h, lp(-20, 70 * (1 - di / isl.r) + 6, wdS(isl.r * 1.5, isl.r * .8, di)));
       return h;
@@ -1505,7 +1628,8 @@ WD_MAPS.bay = {
       if (h < 2.6) { wdLerp(o, P.wet, P.sand, wdS(-1, 2, h)); return; }
       wdLerp(o, P.grass, P.gold, cl(.5 + n(x / 500, z / 500) * 1.4, 0, 1)); wdLerpO(o, P.scrub, cl(n(x / 160, z / 160) * 1.6, 0, .7) * wdS(30, 120, h)); wdLerpO(o, P.dry, wdS(300, 600, h) * .5);
     };
-    wdTerrain(hf, cf, { half: S * 3, inner: S * 1.2, rock: '#7a6e62', ra: .34, rb: .58, strata: .2, snow: 1250 });
+    const fw = (x, z, h, sl) => h > 25 && h < 520 && sea(x, z) < .05 ? cl((n(x / 140, z / 140) + .02) * 3.2, 0, 1) * cl((n(x / 330 + 4, z / 330) + .05) * 3, 0, 1) * wdS(.5, .32, sl) * wdS(520, 420, h) : 0;
+    wdTerrain(hf, cf, { half: S * 3, inner: S * 1.2, rock: '#7a6e62', ra: .34, rb: .58, strata: .2, snow: 1250, forest: fw, canopy: '#2e3c20' });
     prog(.3); await wdYield();
     wdWater(0, '#0d4258', '#2f8a8c'); WD.waveK = 1; wdDepthBake(S * 1.3);
     const gm = wdGM(S * 1.15, '#8a9a4e');
@@ -1514,9 +1638,9 @@ WD_MAPS.bay = {
     // highways: the coast road, the bay ring road to the airport, the bridge road through downtown
     const hw = [[[-3300, -900], [-2200, -900], [-1200, -700], [-300, -1250], [1100, -1350], [2000, -1400], [2900, -1500], [3600, -1500]],
       [[-1000, -2400], [-1000, -800], [-950, 200], [-700, 900], [-300, 1000], [-30, 1000]], [[830, 1000], [1300, 950], [1900, 1150], [2600, 1250], [ap.road[0], ap.road[1]]],
-      [[-3300, 900], [-2400, 1000], [-1600, 1150], [-700, 900]], [[2900, -1500], [2950, -700], [ap.road[0], ap.road[1]]]];
-    gm.style('#3c3e40', .95); for (const l of hw) gm.line(l, 30);
-    gm.style('#c9c4b6', .5); for (const l of hw) gm.line(l, 3, [20, 20]);
+      [[-3300, 900], [-2400, 1000], [-1600, 1150], [-700, 900]], [[2900, -1500], [2950, -700], [ap.road[0], ap.road[1]]]].map(l => wdSpline(l, 40));
+    gm.style('#5a5a54', .8); for (const l of hw) gm.line(l, 34);
+    for (const l of hw) wdRoad(l, 20);
     for (const l of hw) wdStreetLights(l, 60, '#ffb866', 16);
     // airport grass and service roads
     gm.style('#5e7034', .6).rect(ap.flat.x, ap.flat.z, ap.flat.hw - 20, ap.flat.hl - 40, ap.yaw);
@@ -1562,8 +1686,11 @@ WD_MAPS.bay = {
     // trees: parks and street trees, oaks on the hills, pines up high
     const ct = WD.cityTrees.slice(0, Math.round(1600 * G.q.trees + 200));
     for (const [px, py, pz, bw] of WD.parks) for (let i = 0; i < 10; i++) ct.push([px + rt.r(-bw / 2, bw / 2), py, pz + rt.r(-bw / 2, bw / 2), rt.r(.8, 1.2)]);
-    const hillT = wdScatter(rt, Math.round(9000 * G.q.trees), S * 1.1, (x, z, y, sl) => y > 25 && y < 900 && sl < .45 && n(x / 300, z / 300) > .05 && wdGMw(x, z) < .3).map(p => [p[0], p[1], p[2], rt.r(.9, 1.5)]);
-    wdTreeList(ct.concat(hillT.filter(t => t[1] < 450).slice(0, Math.round(1800 * G.q.trees + 200))), 'tree', rt);
+    const okH = (x, z, y, sl) => y > 25 && y < 900 && sl < .45 && n(x / 300, z / 300) > .05 && wdGMw(x, z) < .3;
+    const hillT = wdScatter(rt, Math.round(9000 * G.q.trees), S * 1.1, okH).map(p => [p[0], p[1], p[2], rt.r(.9, 1.5)]);
+    /* oak copses in the folds of the golden hills, singles between them */
+    const oaks = wdClump(rt, hillT.filter(t => fw(t[0], t[2], t[1], .2) > .5).slice(0, Math.round(260 * G.q.trees + 40)), 9, 46, (x, z, y, sl) => wdGMw(x, z) < .3 && fw(x, z, y, sl) > .3).map(p => [p[0], p[1], p[2], rt.r(.8, 1.4)]);
+    wdTreeList(ct.concat(oaks, hillT.filter(t => t[1] < 450).slice(-Math.round(700 * G.q.trees + 100))), 'tree', rt);
     wdTreeList(hillT.filter(t => t[1] >= 380).slice(0, Math.round(900 * G.q.trees + 100)), 'fir', rt);
     wdCarsFinal(sb);
     sb.mesh(wdStaticMat(), true);
@@ -1628,7 +1755,8 @@ WD_MAPS.alps = {
       wdLerpO(o, P.scree, wdS(1600, 2000, h) * .7);
       const dg = PG(x, z); if (dg < 260 && h > 1250) wdLerp(o, P.ice, P.ice2, cl(.5 + n(x / 40, z / 90) * 1.2, 0, 1));
     };
-    wdTerrain(hf, cf, { half: S * 3, inner: S * 1.2, rock: '#5d5955', ra: .36, rb: .58, strata: .25, snow: 1700 });
+    const fw = (x, z, h, sl) => wdS(FL + 15, FL + 70, h) * wdS(1650, 1450, h) * cl((n(x / 250, z / 250) + .12) * 2.4, 0, 1) * wdS(.62, .46, sl) * wdS(240, 320, PG(x, z));
+    wdTerrain(hf, cf, { half: S * 3, inner: S * 1.2, rock: '#5d5955', ra: .36, rb: .58, strata: .25, snow: 1700, forest: fw, canopy: '#1f3322', vary: [1.06, 1.08, .86] });
     prog(.3); await wdYield();
     wdLake(lake.x, lake.z, lake.R * 1.02, lake.y, '#2f7f8a');
     const gm = wdGM(S * 1.15, '#4f6a2e'), sb = wdBuild();
@@ -1636,8 +1764,8 @@ WD_MAPS.alps = {
     gm.style('#556b30', .5).rect(ap.flat.x, ap.flat.z, ap.flat.hw - 20, ap.flat.hl - 40, ap.yaw);
     // the valley road and river, the pass road up the side valley
     const road = main.filter(p => Math.abs(p.x) < S * 1.25).map(p => [p.x, p.z + 170]);
-    gm.style('#3c3e40', .9).line(road, 14); wdStreetLights(road.filter(p => Math.abs(p[0] - town.x) < 700), 50, '#ffc27a', 10);
-    const sroad = side.map(p => [p.x + 60, p.z]); gm.style('#4a4a48', .85).line(sroad, 9);
+    gm.style('#5a5c50', .8).line(road, 16); wdRoad(road, 10); wdStreetLights(road.filter(p => Math.abs(p[0] - town.x) < 700), 50, '#ffc27a', 10);
+    const sroad = side.map(p => [p.x + 60, p.z]); gm.style('#5a5a50', .8).line(sroad, 11); wdRoad(sroad, 7);
     wdRiver(main.filter(p => Math.abs(p.x) < S * 1.3).map(p => [p.x, p.z - 160]), 22, (x, z) => wdTerrY(x, z) + .6);
     prog(.42); await wdYield();
     // the ski town: chalets, hotels, a church, the gondola station; lit streets
@@ -1673,9 +1801,10 @@ WD_MAPS.alps = {
     // forests: firs on the lower slopes, snow-dusted pines higher up, birch near the river
     const ok = (x, z, y, sl) => y > FL + 6 && sl < .48 && wdGMw(x, z) < .3 && !wdFlatAt(x, z) && PG(x, z) > 260;
     const lo = wdScatter(rt, Math.round(26000 * G.q.trees), S * 1.15, (x, z, y, sl) => ok(x, z, y, sl) && y < 1450 && n(x / 250, z / 250) > -.35);
-    wdTreeList(lo.slice(0, Math.round(3200 * G.q.trees + 300)).map(p => [p[0], p[1], p[2], rt.r(1.1, 1.8)]), 'fir', rt);
+    const loF = wdClump(rt, lo.filter(p => fw(p[0], p[2], p[1], .2) > .55).slice(0, Math.round(440 * G.q.trees + 50)), 9, 50, (x, z, y, sl) => ok(x, z, y, sl) && fw(x, z, y, sl) > .35);
+    wdTreeList(loF.concat(lo.slice(-Math.round(900 * G.q.trees + 100))).map(p => [p[0], p[1], p[2], rt.r(1.1, 1.8)]), 'fir', rt);
     const hi = wdScatter(rt, Math.round(12000 * G.q.trees), S * 1.15, (x, z, y, sl) => ok(x, z, y, sl) && y >= 1350 && y < 1900 && n(x / 200, z / 200) > 0);
-    wdTreeList(hi.slice(0, Math.round(1400 * G.q.trees + 100)).map(p => [p[0], p[1], p[2], rt.r(1, 1.5)]), 'pine', rt);
+    wdTreeList(wdClump(rt, hi.slice(0, Math.round(220 * G.q.trees + 30)), 7, 40, (x, z, y, sl) => ok(x, z, y, sl) && y >= 1300 && y < 1950).concat(hi.slice(-Math.round(400 * G.q.trees + 40))).map(p => [p[0], p[1], p[2], rt.r(1, 1.5)]), 'pine', rt);
     wdTreeList(wdScatter(rt, 3000, S * 1.1, (x, z, y, sl) => ok(x, z, y, sl) && PV(x, z) < 400 && y < FL + 40).slice(0, 360).map(p => [p[0], p[1], p[2], rt.r(.7, 1)]), 'birch', rt);
     wdCarsFinal(sb); sb.mesh(wdStaticMat(), true);
     prog(.7); await wdYield();
@@ -1753,7 +1882,8 @@ WD_MAPS.coral = {
       else { wdLerp(o, P.grass, P.jung, cl(.5 + n(x / 240, z / 240) * 1.3, 0, 1)); wdLerpO(o, P.sand, 1 - wdS(3.4, 5.5 + 2 * n(x / 60, z / 60), h)); wdLerpO(o, P.hi, wdS(260, 420, h)); }
       wdLerpO(o, P.rock, wdS(.3, .55, sl));
     };
-    wdTerrain(hf, cf, { half: S * 3, inner: S * 1.2, rock: '#5d5246', ra: .42, rb: .64, strata: .3 });
+    const fw = (x, z, h, sl) => h > 22 && h < 470 ? cl((n(x / 300, z / 300) + .25) * 2.2, 0, 1) * wdS(.62, .46, sl) * wdS(22, 45, h) : 0;
+    wdTerrain(hf, cf, { half: S * 3, inner: S * 1.2, rock: '#5d5246', ra: .42, rb: .64, strata: .3, forest: fw, canopy: '#24461e', vary: [1.06, 1.1, .82] });
     prog(.3); await wdYield();
     wdWater(0, '#0b4a66', '#25b0a8'); WD.waveK = 1.1; wdDepthBake(S * 1.35);
     const gm = wdGM(S * 1.15, '#e6dcb4'), sb = wdBuild();
@@ -1761,7 +1891,7 @@ WD_MAPS.coral = {
     gm.style('#5a8a34', .5).rect(ap.flat.x, ap.flat.z, ap.flat.hw - 20, ap.flat.hl - 40, ap.yaw);
     // the ring road, the port town on the north shore, beach resorts
     const ring = []; for (let a = 0; a <= TAU + .01; a += .08) { const x = M.x + Math.cos(a) * M.rx * .82, z = M.z + Math.sin(a) * M.rz * .82; ring.push([x, z]); }
-    gm.style('#4a4a46', .85).line(ring, 10); wdStreetLights(ring, 70, '#ffc27a', 0);
+    gm.style('#8a8a76', .8).line(ring, 13); wdRoad(ring, 8); wdStreetLights(ring, 70, '#ffc27a', 0);
     const town = { x: 150, z: -1150 }, wc = ['#f4f0e6', '#f0e0c8', '#e8d8b8', '#f4e8d8', '#d8e8e4', '#f0d8c8'], rc = ['#b8502a', '#a8402a', '#c86a3a', '#5a7a8a'];
     for (let i = 0; i < 140; i++) { const a = r.r(PI * .95, TAU * 1.02), d = r.r(60, 520), x = town.x + Math.cos(a) * d * 1.3, z = town.z + Math.sin(a) * d * .6 + 120, y = wdTerrY(x, z); if (y < 3 || !wdOffFlat(x, z, 20) || Math.abs(wdTerrY(x + 12, z) - y) > 5) continue;
       if (r() < .15) wdBld(x, z, y, r.r(16, 26), r.r(12, 18), r.r(8, 14), r.r(-.2, .2), r.pick(wc), { rc: '#d8d4cc' }); else wdHouse(x, z, y, r.r(9, 13), r.r(7, 10), r.r(4, 7), r.r(-.3, .3), r.pick(wc), r.pick(rc), { pitch: .7 }); }
@@ -1792,7 +1922,7 @@ WD_MAPS.coral = {
     palms.push(...wdScatter(rt, Math.round(9000 * G.q.trees), S, (x, z, y, sl) => y > 2.5 && y < 26 && sl < .3));
     wdTreeList(palms.slice(0, Math.round(2400 * G.q.trees + 200)).map(p => [p[0], p[1], p[2], rt.r(1.1, 1.8)]), 'palm', rt);
     const jungle = wdScatter(rt, Math.round(16000 * G.q.trees), S * 1.1, (x, z, y, sl) => y > 22 && y < 460 && sl < .5 && n(x / 300, z / 300) > -.3);
-    wdTreeList(jungle.slice(0, Math.round(2600 * G.q.trees + 300)).map(p => [p[0], p[1], p[2], rt.r(1.2, 1.9)]), 'tree', rt);
+    wdTreeList(wdClump(rt, jungle.filter(p => fw(p[0], p[2], p[1], .2) > .5).slice(0, Math.round(300 * G.q.trees + 40)), 8, 40, (x, z, y, sl) => wdGMw(x, z) < .3 && fw(x, z, y, sl) > .3).concat(jungle.slice(-Math.round(900 * G.q.trees + 100))).map(p => [p[0], p[1], p[2], rt.r(1.2, 1.9)]), 'tree', rt);
     wdCarsFinal(sb); sb.mesh(wdStaticMat(), true);
     prog(.7); await wdYield();
   },
@@ -1823,11 +1953,21 @@ WD_MAPS.mesa = {
     const mesas = [];
     for (let i = 0; i < 60 && mesas.length < 16; i++) { const x = r.r(-S * 1.15, S * 1.15), z = r.r(-S * 1.15, S * 1.15), rad = r.r(180, 520); if (corr(x, z) < 900 + rad || PC(x, z) < rad + 250 || Math.hypot(x - 1700, z - 1500) < 900 + rad || mesas.some(m => Math.hypot(m.x - x, m.z - z) < m.r + rad + 200)) continue; mesas.push({ x, z, r: rad, H: r.r(140, 330), k: r() * 9 }); }
     for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, d = r.r(4800, 7000); mesas.push({ x: Math.cos(a) * d, z: Math.sin(a) * d, r: r.r(600, 1200), H: r.r(250, 500), k: i }); }
-    WD.mesas = mesas; WD.can = can;
+    /* buttes: small steep remnants scattered between the big mesas */
+    for (let i = 0; i < 80 && mesas.length < 32; i++) { const x = r.r(-S * 1.1, S * 1.1), z = r.r(-S * 1.1, S * 1.1), rad = r.r(110, 210); if (corr(x, z) < 700 + rad || PC(x, z) < rad + 200 || Math.hypot(x - 1700, z - 1500) < 700 + rad || mesas.some(m => Math.hypot(m.x - x, m.z - z) < m.r + rad + 150)) continue; mesas.push({ x, z, r: rad, H: r.r(60, 170), k: 20 + i, b: 1 }); }
+    /* dry washes draining into the canyon, a white playa (dry lake), a dune field in the north-east */
+    const washes = [[[-1000, -3700], [-500, -3000], [300, -2700], [1000, -2300], [1600, -1700], [1900, -1450]], [[3700, -300], [3100, -600], [2600, -500], [2200, -1000], [1700, -1200]],
+      [[-3700, 1500], [-2900, 1200], [-2200, 1500], [-1500, 1300], [-1000, 1750], [-700, 1700]], [[-3300, -2300], [-2900, -1500], [-3100, -900], [-2700, -500]]].map(w => wdSpline(w, 70));
+    const PW = washes.map(w => wdPath(w, S * 1.25, 50)), playa = { x: -3150, z: -350, R: 430 }, dune = { x: 3150, z: 2900, R: 1350 };
+    WD.mesas = mesas; WD.can = can; WD.washes = washes; WD.playa = playa;
+    const duneH = (x, z) => { const k = wdS(dune.R, dune.R * .55, Math.hypot(x - dune.x, z - dune.z)); if (k <= 0) return 0; const u = (x * .82 + z * .57) / 300 + 2.2 * n(x / 650, z / 650) + .5 * n(x / 230, z / 230), f = u - Math.floor(u), rdg = f < .68 ? f / .68 : (1 - f) / .32, seg = cl(.55 + 1.3 * n(x / 260 + 7, z / 260), 0, 1); return k * (6 + 16 * seg) * rdg * rdg * (3 - 2 * rdg); };
+    WD.duneH = duneH;
     const hBase = (x, z) => {
-      let h = B0 + 22 * n.fbm(x / 1400, z / 1400, 3) + 8 * n(x / 200, z / 200);
+      let h = B0 + 22 * n.fbm(x / 1400, z / 1400, 3) + 8 * n(x / 200, z / 200) + 10 * n.ridge(x / 520, z / 520, 2) - 5 + duneH(x, z);
+      { const dp = Math.hypot(x - playa.x, z - playa.z) / (playa.R * (1 + .15 * n(x / 300, z / 300))); if (dp < 1.6) h = lp(B0 - 4, h, wdS(.85, 1.6, dp)); }
+      for (const P of PW) { const d = P(x, z) + 14 * n(x / 90, z / 90); if (d < 110) h -= 7 * wdS(110, 14, d) + 2 * wdS(30, 6, d); }
       for (const m of mesas) { const dx = x - m.x, dz = z - m.z; if (Math.abs(dx) > m.r * 1.7 || Math.abs(dz) > m.r * 1.7) continue;
-        const d = Math.sqrt(dx * dx + dz * dz) / (m.r * (1 + .18 * n(x / 260 + m.k, z / 260))); if (d > 1.6) continue;
+        const d = Math.sqrt(dx * dx + dz * dz) / (m.r * (1 + (m.b ? .26 : .18) * n(x / (m.b ? 120 : 260) + m.k, z / (m.b ? 120 : 260)))); if (d > 1.6) continue;
         const v = B0 + Math.max(m.H * wdS(1.14, .9, d), m.H * .24 * wdS(1.6, 1.08, d)) + 6 * n(x / 90, z / 90); if (v > h) h = v; }
       h = wdCarveStep(h, PC, x, z, 60, 520, 1.1, 38);
       return h;
@@ -1850,12 +1990,16 @@ WD_MAPS.mesa = {
     ];
     wdRescuePlan(resc);
     const hf = (x, z) => wdFlatH(hBase(x, z), x, z);
-    const P = wdPal({ sand: '#94562e', sand2: '#a2683c', pale: '#ae8456', scrub: '#6a5c34', rock: '#7a3a22', floor: '#9a7048', dark: '#4e3224' });
+    const P = wdPal({ sand: '#94562e', sand2: '#a2683c', pale: '#ae8456', scrub: '#6a5c34', rock: '#7a3a22', floor: '#9a7048', dark: '#4e3224', playa: '#d2c2a2', wash: '#b89468', dune: '#c47a3c', varn: '#5e3a26' });
     const cf = (x, z, h, sl, o) => {
       wdLerp(o, P.sand, P.sand2, cl(.5 + n(x / 400, z / 400) * 1.3, 0, 1)); wdLerpO(o, P.pale, cl(n(x / 900, z / 900), 0, 1) * .6); wdLerpO(o, P.scrub, cl(n(x / 120, z / 120) * 1.4 - .2, 0, .45));
+      wdLerpO(o, P.varn, cl(n(x / 1300 + 5, z / 1300) * 2 - .3, 0, .45));
       if (h < B0 - 60) wdLerpO(o, P.floor, .7); if (h > B0 + 120) wdLerpO(o, P.dark, cl(n(x / 150, z / 150), 0, .4));
+      const dk = wdS(dune.R, dune.R * .6, Math.hypot(x - dune.x, z - dune.z)); if (dk > 0) wdLerpO(o, P.dune, dk * (.55 + .3 * cl(duneH(x, z) / 20, 0, 1)));
+      let dw = 1e9; for (const Q of PW) dw = Math.min(dw, Q(x, z)); if (dw < 140) { wdLerpO(o, P.scrub, wdS(140, 50, dw) * .5); wdLerpO(o, P.wash, wdS(50, 12, dw) * .8); }
+      const dp = Math.hypot(x - playa.x, z - playa.z) / playa.R; if (dp < 1.3) wdLerpO(o, P.playa, wdS(1.25, .8, dp));
     };
-    wdTerrain(hf, cf, { half: S * 3, inner: S * 1.2, rock: '#86442a', ra: .24, rb: .44, strata: 1 });
+    wdTerrain(hf, cf, { half: S * 3, inner: S * 1.2, rock: '#86442a', ra: .3, rb: .5, strata: 1, vary: [1.1, .98, .86], clump: .3 });
     prog(.3); await wdYield();
     const gm = wdGM(S * 1.15, '#a8683e'), sb = wdBuild();
     wdRiver(can.filter(p => Math.abs(p.x) < S * 1.4 && Math.abs(p.z) < S * 1.4), 26, (x, z) => PC.y(x, z) + .7);
@@ -1864,8 +2008,8 @@ WD_MAPS.mesa = {
     // the highway (with a steel deck bridge over the canyon) and the road to the base, trucks, power lines
     const hw = wdSpline([[-4500, 400], [-2400, 700], [-800, 1250], [600, 1450], [1700, 1500], [2800, 1700], [4500, 2100]], 60).map(p => [p.x, p.z]);
     let cross = null; for (let i = 1; i < hw.length; i++) if (PC(hw[i][0], hw[i][1]) < 45) { cross = i; break; }
-    gm.style('#38393a', .95).line(hw, 22); gm.style('#e8c84a', .8).line(hw, 1.2, [12, 10]);
-    const br = ap.road; gm.style('#3e3f40', .9).line([[br[0], br[1]], [-1000, 200], [-800, 1250]], 14);
+    gm.style('#8a6a4a', .8).line(hw, 28); wdRoad(hw, 17, { skip: (x, z) => PC(x, z) < 150 });
+    const br = ap.road, bro = wdSpline([[br[0], br[1]], [-1000, 200], [-800, 1250]], 30); gm.style('#8a6a4a', .8).line(bro, 18); wdRoad(bro, 10);
     if (cross) { const a = hw[Math.max(0, cross - 9)], b = hw[Math.min(hw.length - 1, cross + 9)]; WD.hwBridge = wdBridge(sb, a, b, B0 + 8, 0, { w: 26, col: '#7a7e82', ya: hBase(a[0], a[1]) + 1, yb: hBase(b[0], b[1]) + 1, rampA: .05, rampB: .05, free: [.3, .7] }); WD.hwBridge.A = a; WD.hwBridge.B = b;
       for (let k = 0; k < 2; k++) { const t = .2 + k * .6, [x, z] = [lp(a[0], b[0], t), lp(a[1], b[1], t)], g = PC.y(x, z) - 2; wdSB(sb, 'box', wdLoc(x, g, z, Math.atan2(-(b[0] - a[0]), -(b[1] - a[1])), 0, 0, 0, 14, B0 + 4 - g, 10), '#8a8e90'); wdBox(x, (g + B0 + 4) / 2, z, 7, (B0 + 4 - g) / 2, 5, 0); } }
     for (let i = 0; i < hw.length - 1; i += 14) { const [x, z] = hw[i], [x2, z2] = hw[i + 1], yaw = Math.atan2(-(x2 - x), -(z2 - z)); if (PC(x, z) < 200 || r() < .4) continue; const sd = r() < .5 ? 5 : -5, [tx, tz] = wdLocP(x, z, yaw, sd, 0), y = wdTerrY(tx, tz);
@@ -1891,12 +2035,28 @@ WD_MAPS.mesa = {
     wdLattice(600, -2200, wdTerrY(600, -2200), 120, '#c8402a', { base: 10, dish: 1 }); wdLattice(-2800, 2000, wdTerrY(-2800, 2000), 90, '#c8ccd0', { base: 8 });
     wdDome(ap.x + 900, ap.z - 400, groundY(ap.x + 900, ap.z - 400), 12, 9);
     for (const q of resc) wdRescue(q.k, q.name, q.p, q.lp, r, { sb, y: q.y, wc: '#d8b88a', rc: '#8a5a3a' });
+    // washes and the playa on the ground map, dirt tracks out to the ranches and the settlement, boulders, talus and hoodoos
+    for (const w of washes) { gm.style('#c6a678', .5).line(w, 34); gm.style('#d4b88c', .55).line(w, 12); }
+    gm.style('#dccfb2', .55).circ(playa.x, playa.z, playa.R * .85);
+    const trk = [[[town.x, town.z], [2300, 300], [2700, -900], [2700, -2500]], [[town.x - 300, town.z - 100], [-200, 2300], [-1200, 3300]], [[-800, 1250], [-2000, 1900], [-3300, 2200]], [[-2600, 700], [-3000, 0], [playa.x, playa.z]]];
+    for (const t of trk) { const sp = wdSpline(t, 40).filter(p => PC(p.x, p.z) > 120 && wdTerrY(p.x, p.z) < B0 + 45); gm.style('#b88e62', .55).line(sp, 9); }
+    { const rr = rng(hash32('mesa-rocks')), rockC = ['#7a4630', '#8a5236', '#6a3c2a', '#94603e'];
+      for (const m of mesas) { if (Math.abs(m.x) > S * 1.2 || Math.abs(m.z) > S * 1.2) continue; const k = m.b ? 8 : 18;
+        for (let i = 0; i < k; i++) { const a = rr() * TAU, d = m.r * rr.r(1.12, 1.5), x = m.x + Math.cos(a) * d, z = m.z + Math.sin(a) * d; if (!wdOffFlat(x, z, 30) || PC(x, z) < 90) continue; const y = wdTerrY(x, z), sc = rr.r(3, m.b ? 8 : 14); wdKit('rock', wdM(x, y - sc * .3, z, sc * rr.r(.8, 1.4), sc, sc * rr.r(.8, 1.4), rr() * TAU), rr.pick(rockC)); } }
+      for (let g = 0; g < 60; g++) { const x = rr.r(-S * 1.1, S * 1.1), z = rr.r(-S * 1.1, S * 1.1); if (!wdOffFlat(x, z, 60) || PC(x, z) < 120 || wdGMw(x, z) > .4) continue; const tall = g < 16;
+        for (let i = 0; i < (tall ? 4 : 6); i++) { const px = x + rr.r(-30, 30), pz = z + rr.r(-30, 30), y = wdTerrY(px, pz);
+          if (tall) { const hh = rr.r(14, 34), rad = rr.r(3, 5.5); wdKit('rock', wdM(px, y - 2, pz, rad, hh * .62, rad, rr() * TAU), rr.pick(rockC)); wdKit('rock', wdM(px, y + hh * .5, pz, rad * 1.5, rad * 1.1, rad * 1.5, rr() * TAU), '#5e3424'); wdCyl(px, pz, y - 2, y + hh * .55, rad * .9, rad * .9); }
+          else { const sc = rr.r(2, 7); wdKit('rock', wdM(px, y - sc * .3, pz, sc * 1.2, sc * .8, sc, rr() * TAU), rr.pick(rockC)); } } } }
     gm.done();
-    // desert plants
+    // desert plants: scattered cactus and scrub, thick brush and cottonwoods along the washes
     const cac = wdScatter(rt, Math.round(9000 * G.q.trees), S * 1.15, (x, z, y, sl) => sl < .25 && wdGMw(x, z) < .3 && !wdFlatAt(x, z) && y < B0 + 60 && y > B0 - 40);
     wdTreeList(cac.slice(0, Math.round(900 * G.q.trees + 100)).map(p => [p[0], p[1], p[2], rt.r(.7, 1.2)]), 'cactus', rt);
-    wdTreeList(cac.slice(1000, 1000 + Math.round(1400 * G.q.trees + 100)).map(p => [p[0], p[1], p[2], rt.r(.35, .6)]), 'shrub', rt);
-    wdTreeList(can.filter((p, i) => i % 3 === 0).map(p => { const a = rt() * TAU, d = rt.r(25, 50); return [p.x + Math.cos(a) * d, PC.y(p.x, p.z), p.z + Math.sin(a) * d, rt.r(.7, 1.1)]; }), 'tree', rt);
+    const okW = (x, z, y, sl) => sl < .35 && !wdFlatAt(x, z) && wdGMw(x, z) < .6 && y > B0 - 40;
+    const wc0 = []; for (const w of washes) for (let i = 0; i < w.length; i += 1) wc0.push([w[i].x + rt.r(-25, 25), 0, w[i].z + rt.r(-25, 25)]);
+    const brush = wdClump(rt, wc0, Math.round(5 * G.q.trees + 2), 45, okW);
+    wdTreeList(cac.slice(1000, 1000 + Math.round(1400 * G.q.trees + 100)).concat(brush, wdClump(rt, cac.slice(3000, 3000 + Math.round(160 * G.q.trees + 20)), 6, 30, okW)).map(p => [p[0], p[1], p[2], rt.r(.35, .7)]), 'shrub', rt);
+    wdTreeList(can.filter((p, i) => i % 3 === 0).map(p => { const a = rt() * TAU, d = rt.r(25, 50); return [p.x + Math.cos(a) * d, PC.y(p.x, p.z), p.z + Math.sin(a) * d, rt.r(.7, 1.1)]; })
+      .concat(wdClump(rt, wc0.filter((p, i) => i % 3 === 0), 3, 22, okW).map(p => [p[0], p[1], p[2], rt.r(.6, .95)])), 'tree', rt);
     wdCarsFinal(sb); sb.mesh(wdStaticMat(), true);
     prog(.7); await wdYield();
   },
@@ -1955,7 +2115,8 @@ WD_MAPS.sierra = {
     const hf = (x, z) => { let h = wdFlatH(hBase(x, z), x, z); for (const t of tarns) h = wdBasin(h, x, z, t); return h; };
     const P = wdPal({ mead: '#55702e', mead2: '#6a7a38', forest: '#2a4224', gran: '#8a8680', dry: '#7a7048' });
     const cf = (x, z, h, sl, o) => { wdLerp(o, P.mead, P.mead2, cl(.5 + n(x / 300, z / 300), 0, 1)); wdLerpO(o, P.forest, cl(n(x / 260, z / 260) * 1.4 + .5, 0, 1) * wdS(FL + 20, FL + 120, h) * wdS(2100, 1800, h)); wdLerpO(o, P.gran, wdS(1900, 2300, h) * .8); wdLerpO(o, P.dry, cl(n(x / 700, z / 700), 0, .5) * wdS(FL + 200, FL, h)); };
-    wdTerrain(hf, cf, { half: S * 3, inner: S * 1.2, rock: '#8c8882', ra: .3, rb: .5, strata: .15, snow: 2250 });
+    const fw = (x, z, h, sl) => wdS(FL + 15, FL + 70, h) * wdS(2050, 1850, h) * cl((n(x / 260, z / 260) + .18) * 2.3, 0, 1) * wdS(.6, .45, sl);
+    wdTerrain(hf, cf, { half: S * 3, inner: S * 1.2, rock: '#8c8882', ra: .3, rb: .5, strata: .15, snow: 2250, forest: fw, canopy: '#203424', vary: [1.1, 1.05, .82] });
     prog(.3); await wdYield();
     // the reservoir (a water ribbon along the flooded valley, ending at the dam), the tarns, the river below the dam and in the valley
     { const pts = res.filter(p => Math.abs(p.x) < S * 1.5 && Math.abs(p.z) < S * 1.5); wdRiver([[D.x + du.x * 6, D.z + du.z * 6], ...pts.map(p => [p.x, p.z])], 1040, () => LY);
@@ -1972,7 +2133,7 @@ WD_MAPS.sierra = {
       const [sx, sz] = wdLocP(D.x, D.z, yaw, 0, -30); wdSB(sb, 'box', wdLoc(sx, base, sz, yaw, 0, 0, 0, 40, LY - base - 20, 50, 0, -.5), '#d8e4e8'); wdPlume(sx, base + 6, sz, 14, { n: 6, rh: 90, rise: 5, c: .9 });
       wdBld(...wdLocP(D.x, D.z, yaw, W2 + 40, 20), LY + 8, 18, 12, 6, yaw, '#c8c4ba', {}); WD.damY = LY + 8; }
     // town, roads, the wind farm, the lookout, a lodge on the reservoir
-    const road = main.filter(p => Math.abs(p.x) < S * 1.25).map(p => [p.x, p.z - 150]); gm.style('#3c3e40', .9).line(road, 14); wdStreetLights(road.filter(p => Math.abs(p[0] - town.x) < 600), 50, '#ffc27a', 0);
+    const road = main.filter(p => Math.abs(p.x) < S * 1.25).map(p => [p.x, p.z - 150]); gm.style('#5a5c50', .8).line(road, 16); wdRoad(road, 10); wdStreetLights(road.filter(p => Math.abs(p[0] - town.x) < 600), 50, '#ffc27a', 0);
     gm.style('#4a4a48', .85).line(trib.slice(0, di + 1).map(p => [p.x + 90, p.z]), 9);
     for (let i = 0; i < 120; i++) { const a = r() * TAU, d = Math.sqrt(r()) * 330, x = town.x + Math.cos(a) * d * 1.3, z = town.z + Math.sin(a) * d * .8, y = wdTerrY(x, z), f = wdFlatAt(x, z); if (f && f !== tf || Math.hypot(x - hosp.x, z - hosp.z) < 45 || Math.abs(wdTerrY(x + 14, z) - y) > 5) continue;
       if (d < 120 && r() < .4) wdBld(x, z, y, r.r(18, 30), r.r(14, 20), r.r(8, 14), .07, r.pick(['#d8d0c0', '#c8b8a0', '#e8e4dc']), { rc: '#5a5048' }); else wdHouse(x, z, y, r.r(11, 15), r.r(9, 12), r.r(5, 7), .07 + (r() < .5 ? 0 : PI / 2), r.pick(['#d8c8a8', '#a88a6a', '#e8e0d0', '#8a7a62']), r.pick(['#4a4a48', '#5a3e32', '#3e4a52']), { pitch: .9 }); }
@@ -1988,7 +2149,8 @@ WD_MAPS.sierra = {
     gm.done();
     const ok = (x, z, y, sl) => y > FL + 4 && sl < .5 && wdGMw(x, z) < .3 && !wdFlatAt(x, z) && groundY(x, z) <= wdTerrY(x, z) + .1;
     const lo = wdScatter(rt, Math.round(30000 * G.q.trees), S * 1.15, (x, z, y, sl) => ok(x, z, y, sl) && y < 1950 && n(x / 260, z / 260) > -.4);
-    wdTreeList(lo.slice(0, Math.round(3600 * G.q.trees + 300)).map(p => [p[0], p[1], p[2], rt.r(1.1, 2)]), 'fir', rt);
+    const loF = wdClump(rt, lo.filter(p => fw(p[0], p[2], p[1], .2) > .55).slice(0, Math.round(500 * G.q.trees + 60)), 9, 52, (x, z, y, sl) => ok(x, z, y, sl) && fw(x, z, y, sl) > .35);
+    wdTreeList(loF.concat(lo.slice(-Math.round(1000 * G.q.trees + 100))).map(p => [p[0], p[1], p[2], rt.r(1.1, 2)]), 'fir', rt);
     wdTreeList(lo.slice(4000, 4000 + Math.round(900 * G.q.trees + 100)).filter(p => p[1] < 1400).map(p => [p[0], p[1], p[2], rt.r(.9, 1.3)]), 'tree', rt);
     wdCarsFinal(sb); sb.mesh(wdStaticMat(), true);
     prog(.7); await wdYield();
@@ -2021,13 +2183,21 @@ WD_MAPS.fjords = {
     const P1 = wdPath(F1, S * 1.7, 40), P2 = wdPath(F2, S * 1.7, 40);
     const plat = { x: -3150, z: -2350, y: 32 }, skerries = [[-2800, -450, 70], [-2900, 600, 50], [-2700, 1250, 60], [-3100, 150, 40], [-2650, -2000, 55]];
     WD.F1 = F1; WD.F2 = F2; WD.cx = cx;
-    const hBase = (x, z) => {
-      const dc = x - cx(z), pl = 640 + 300 * n.fbm(x / 1600, z / 1600, 4) + 160 * n.ridge(x / 700, z / 700, 3) + wdS(-1000, 2500, x) * 260;
-      const c0 = 820 + 330 * n(z / 700, 4.2) + 120 * n(z / 180, x / 180), cw = 320 + 200 * (n(z / 500, 9.1) + .5);
-      let h = dc < 0 ? lp(-60, 3, wdS(-300, -10, dc)) : dc < c0 ? 6 + 14 * wdS(0, c0, dc) + 10 * n(x / 200, z / 200) : lp(20 + 14 * n(x / 200, z / 200), pl, Math.pow(wdS(c0, c0 + cw, dc), .8));
+    /* fjord walls wander (no ruler-straight extrusions) and rise at ~65 degrees so they span several terrain cells: rock faces, not saw teeth */
+    const wob = (P, k) => { const f = (x, z) => P(x, z) + 55 * n(x / 230 + k, z / 230); f.y = P.y; return f; }, P1w = wob(P1, 3.3), P2w = wob(P2, 7.1);
+    const tarns = [{ x: -200, z: 900, R: 190 }, { x: 1900, z: 800, R: 210 }, { x: 2700, z: 300, R: 160 }];
+    const hTop = (x, z) => {
+      const dc = x - cx(z), pl = 600 + 300 * n.fbm(x / 1600, z / 1600, 4) + 160 * n.ridge(x / 700, z / 700, 3) + 70 * n.ridge(x / 240, z / 240, 3) + wdS(-1000, 2500, x) * 240;
+      const c0 = 820 + 330 * n(z / 700, 4.2) + 120 * n(z / 180, x / 180), cw = 380 + 200 * (n(z / 500, 9.1) + .5), de = dc + 60 * n(x / 170, z / 170);
+      let h = dc < 0 ? lp(-60, 3, wdS(-300, -10, dc)) : de < c0 ? 6 + 14 * wdS(0, c0, dc) + 10 * n(x / 200, z / 200) : lp(20 + 14 * n(x / 200, z / 200), pl, Math.pow(wdS(c0, c0 + cw, de), .85) * (1 - .12 * wdS(.25, .6, wdS(c0, c0 + cw, de)) * wdS(1, .7, wdS(c0, c0 + cw, de))));
       for (const [sx, sz, sr] of skerries) { const d = Math.hypot(x - sx, z - sz); if (d < sr * 2.5) h = Math.max(h, lp(-40, 14 + 6 * n(x / 30, z / 30), wdS(sr * 2.2, sr * .6, d))); }
-      h += wdEdge(x, z, S) * 300 * wdS(-2000, 0, x);
-      h = wdCarve(h, P1, x, z, 170, 520, 4.5); h = wdCarve(h, P2, x, z, 150, 480, 4.5);
+      return h + wdEdge(x, z, S) * 300 * wdS(-2000, 0, x);
+    };
+    for (const t of tarns) { t.y = hTop(t.x, t.z) - 6; t.d = 16; }
+    const hBase = (x, z) => {
+      let h = hTop(x, z);
+      for (const t of tarns) if (Math.abs(x - t.x) < t.R * 3.4 && Math.abs(z - t.z) < t.R * 3.4) h = wdBasin(h, x, z, t);
+      h = wdCarve(h, P1w, x, z, 170, 640, 2.5); h = wdCarve(h, P2w, x, z, 150, 600, 2.5);
       return h;
     };
     WD.hBase = hBase;
@@ -2044,8 +2214,10 @@ WD_MAPS.fjords = {
     const hf = (x, z) => wdFlatH(hBase(x, z), x, z);
     const P = wdPal({ deep: '#0e2a38', mid: '#24525a', rocky: '#5a5e58', heath: '#5a6a3a', moss: '#4a5a32', tundra: '#7a7a5a', sand: '#9a9480' });
     const cf = (x, z, h, sl, o) => { if (h < -2) { wdLerp(o, P.deep, P.mid, wdS(-60, -4, h)); return; } if (h < 3) { wdSet(o, P.sand, 1); return; } wdLerp(o, P.heath, P.moss, cl(.5 + n(x / 250, z / 250) * 1.3, 0, 1)); wdLerpO(o, P.tundra, wdS(500, 800, h) * .7); wdLerpO(o, P.rocky, cl(n(x / 120, z / 120), 0, .5)); };
-    wdTerrain(hf, cf, { half: S * 3, inner: S * 1.2, rock: '#5a5856', ra: .3, rb: .5, strata: .3, snow: 820 });
+    const fw = (x, z, h, sl) => h > 10 && h < 440 ? cl((n(x / 220, z / 220) + .05) * 2.6, 0, 1) * wdS(.55, .4, sl) * wdS(440, 360, h) * wdS(10, 30, h) : 0;
+    wdTerrain(hf, cf, { half: S * 3, inner: S * 1.2, rock: '#5a5856', ra: .3, rb: .5, strata: .3, snow: 930, vary: [1.1, 1.04, .86], clump: .2, forest: fw, canopy: '#2c3e24' });
     prog(.3); await wdYield();
+    for (const t of tarns) wdLake(t.x, t.z, t.R * 1.02, t.y, '#1f4f5e');
     wdWater(0, '#123e50', '#2f6a6e'); WD.waveK = 1.2; wdDepthBake(S * 1.3);
     const gm = wdGM(S * 1.15, '#5a6a3a'), sb = wdBuild();
     wdAirportBuild(ap, r);
@@ -2053,7 +2225,7 @@ WD_MAPS.fjords = {
     // the coast road (over the bridge), the fishing village, boathouses, quay
     const road = []; for (let z = -3400; z <= 3400; z += 100) road.push([cx(z) + 790 + 40 * Math.sin(z / 500), z]);
     const brA = [-1620, -1530], brB = [-1700, -760];
-    gm.style('#3c3e40', .9).line(road.filter(p => p[1] < brA[1] || p[1] > brB[1]), 12); wdStreetLights(road.filter(p => Math.abs(p[1] - 380) < 1500 && (p[1] < brA[1] - 50 || p[1] > brB[1] + 50)), 60, '#ffc27a', 0);
+    gm.style('#5a5c50', .8).line(road.filter(p => p[1] < brA[1] || p[1] > brB[1]), 15); wdRoad(road, 9, { skip: (x, z) => z > brA[1] - 10 && z < brB[1] + 10 }); wdStreetLights(road.filter(p => Math.abs(p[1] - 380) < 1500 && (p[1] < brA[1] - 50 || p[1] > brB[1] + 50)), 60, '#ffc27a', 0);
     WD.bridge = wdBridge(sb, brA, brB, 52, 0, { w: 18, col: '#9aa0a4', ya: hBase(...brA) + 1, yb: hBase(...brB) + 1, rampA: .12, rampB: .12, free: [.22, .78] });
     { const yaw = WD.bridge.yaw, L = WD.bridge.len, P0 = t => [lp(brA[0], brB[0], t), lp(brA[1], brB[1], t)];
       for (const t of [.28, .72]) { const [x, z] = P0(t), g = -20, H = 52 + 95; for (const sd of [-1, 1]) { wdSB(sb, 'box', wdLoc(x, g, z, yaw, sd * 12, 0, 0, 4, H - g, 5, 0, 0, -sd * .07), '#c8ccd0'); const [px, pz] = wdLocP(x, z, yaw, sd * 12, 0); wdBox(px, (g + H) / 2, pz, 2.5, (H - g) / 2, 3, yaw); wdLight(px, H + 1, pz, '#ff2a1a', 9, .25); }
@@ -2085,9 +2257,10 @@ WD_MAPS.fjords = {
     prog(.5); await wdYield();
     gm.done();
     const ok = (x, z, y, sl) => y > 10 && sl < .5 && wdGMw(x, z) < .3 && !wdFlatAt(x, z);
-    const birch = wdScatter(rt, Math.round(16000 * G.q.trees), S * 1.15, (x, z, y, sl) => ok(x, z, y, sl) && y < 420 && n(x / 220, z / 220) > -.2);
-    wdTreeList(birch.slice(0, Math.round(1800 * G.q.trees + 200)).map(p => [p[0], p[1], p[2], rt.r(.7, 1.1)]), 'birch', rt);
-    wdTreeList(birch.slice(2000, 2000 + Math.round(1600 * G.q.trees + 200)).map(p => [p[0], p[1], p[2], rt.r(.9, 1.4)]), 'fir', rt);
+    const birch = wdScatter(rt, Math.round(16000 * G.q.trees), S * 1.15, (x, z, y, sl) => ok(x, z, y, sl) && fw(x, z, y, sl) > .45);
+    const okB = (x, z, y, sl) => ok(x, z, y, sl) && fw(x, z, y, sl) > .3;
+    wdTreeList(wdClump(rt, birch.slice(0, Math.round(280 * G.q.trees + 40)), 8, 40, okB).concat(birch.slice(600, 600 + Math.round(700 * G.q.trees + 80))).map(p => [p[0], p[1], p[2], rt.r(.7, 1.1)]), 'birch', rt);
+    wdTreeList(wdClump(rt, birch.slice(2000, 2000 + Math.round(260 * G.q.trees + 30)), 8, 40, okB).map(p => [p[0], p[1], p[2], rt.r(.9, 1.4)]), 'fir', rt);
     wdCarsFinal(sb); sb.mesh(wdStaticMat(), true);
     prog(.7); await wdYield();
   },
@@ -2113,7 +2286,7 @@ function wdNew(map, o) {
     cols: [], hash: new Map(), flats: [], lakes: [], runways: [], pads: [], rescues: [], hangars: [], ap: [], airfields: [], rwEnds: [], pvP: [], pvU: [], pvN: [], cars: [], parks: [], cityTrees: [], cells: [], dest: [], breaking: [], smoking: [], smokeT: 0, smokeI: 0, kit: Object.fromEntries(WD_KITS.map(k => [k, []])), km: {}, spin: [], lp: [], ch: [], dirty: new Set(),
     trees: [], thunder: [], sunDir: new THREE.Vector3(0, 1, 0), wdx: Math.cos(wa), wdz: Math.sin(wa), wind: 2, anim: [],
     U: { uT: { value: 0 }, uFogC: { value: new THREE.Color() }, uFogN: { value: 1 }, uFogF: { value: 1e4 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uNight: { value: 0 },
-      uCl: { value: new THREE.Color(1, 1, 1) }, uCs: { value: new THREE.Color(.7, .7, .8) }, uDrift: { value: new THREE.Vector2() }, uWd: { value: new THREE.Vector2(Math.cos(wa), Math.sin(wa)) }, uPx: { value: 800 }, uAmp: { value: 0 } } };
+      uCl: { value: new THREE.Color(1, 1, 1) }, uCs: { value: new THREE.Color(.7, .7, .8) }, uDrift: { value: new THREE.Vector2() }, uWd: { value: new THREE.Vector2(Math.cos(wa), Math.sin(wa)) }, uPx: { value: 800 }, uAmp: { value: 0 }, uGnd: { value: new THREE.Color() }, uFar: { value: 1e4 } } };
 }
 async function buildWorld(mapId, o = {}) {
   disposeWorld();
@@ -2150,7 +2323,7 @@ function disposeWorld() {
 }
 function stepWorld(dt, cam) {
   const W = WD; if (!W || !W.ready || !W.cloudMesh) return;
-  W.U.uT.value = G.t;
+  W.U.uT.value = G.t; W.U.uFar.value = G.cam.far;
   if (G.r) W.U.uPx.value = G.r.domElement.height / (2 * Math.tan(G.cam.fov * DEG / 2));
   W.sky.position.copy(cam); W.sky.updateMatrixWorld();
   if (W.waterMesh) W.waterMesh.position.set(Math.round(cam.x / 25) * 25, W.water, Math.round(cam.z / 25) * 25);
@@ -2254,6 +2427,12 @@ float ph = instanceMatrix[3].x * .05 + instanceMatrix[3].z * .07; transformed.x 
 function wdScatter(r, n, h, ok, cx = 0, cz = 0) {
   const out = [], nv = new THREE.Vector3();
   for (let i = 0; i < n; i++) { const x = cx + r.r(-h, h), z = cz + r.r(-h, h), y = groundY(x, z); wdTerrN(x, z, nv); if (ok(x, z, y, 1 - nv.y)) out.push([x, y, z]); }
+  return out;
+}
+// clustered placement: up to k tries within rad of each centre that pass ok(x,z,y,slope) (copses and forests read as such from the air)
+function wdClump(rt, centres, k, rad, ok) {
+  const out = [], nv = new THREE.Vector3();
+  for (const c of centres) for (let i = 0; i < k; i++) { const a = rt() * TAU, d = rad * Math.sqrt(rt()), x = c[0] + Math.cos(a) * d, z = c[2] + Math.sin(a) * d, y = groundY(x, z); wdTerrN(x, z, nv); if (ok(x, z, y, 1 - nv.y)) out.push([x, y, z]); }
   return out;
 }
 // a world matrix for a part placed in a local frame (position + yaw)
