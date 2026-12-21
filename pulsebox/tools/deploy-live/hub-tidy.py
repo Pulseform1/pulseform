@@ -120,6 +120,40 @@ css = '''
   .more-info > summary::after { content: ' ▾'; } .more-info[open] > summary::after { content: ' ▴'; }
   .more-info > section { margin: 0 16px 16px; }
 '''
+
+# ---- the weekly counter's bars are days you can click: the big number shows that day's plays, click again for the week
+old_bars = """  const max = Math.max(1, ...days.map(x => x.plays)); $('wcBars').innerHTML = days.map(x => '<i' + (x.future ? ' class="later"' : '') + ' style="height:' + (x.future ? 12 : Math.max(12, Math.round(x.plays / max * 100))) + '%"></i>').join('');"""
+new_bars = """  const max = Math.max(1, ...days.map(x => x.plays)), dn = (d, o) => { const t = new Date(d + 'T12:00:00Z'); return isNaN(t) ? d : t.toLocaleDateString('en-US', Object.assign({ timeZone: 'UTC' }, o)); };
+  el._days = days; el._dn = dn; el._week = v; if (el._pick === undefined) el._pick = -1;
+  $('wcBars').innerHTML = days.map((x, i) => '<button type="button" class="wcb' + (x.future ? ' later' : '') + (i === el._pick ? ' on' : '') + '" data-i="' + i + '" aria-label="' + dn(x.d, { weekday: 'long', month: 'short', day: 'numeric' }) + ': ' + (x.future ? 'still to come' : x.plays.toLocaleString('en-US') + ' plays') + '"' + (x.future ? ' disabled' : '') + '><i style="height:' + (x.future ? 12 : Math.max(12, Math.round(x.plays / max * 100))) + '%"></i><span>' + dn(x.d, { weekday: 'narrow' }) + '</span></button>').join('');
+  $('wcBars').removeAttribute('aria-hidden');
+  if (!el._wcb) { el._wcb = 1; $('wcBars').addEventListener('click', e => { const b = e.target.closest('.wcb'); if (!b || b.disabled) return; e.stopPropagation(); const i = +b.dataset.i; wcPick(i === el._pick ? -1 : i); }); document.addEventListener('click', e => { if (el._pick >= 0 && !e.target.closest('#weekCount')) wcPick(-1); }); }
+  if (el._pick >= 0) { wcPick(el._pick); return; }"""
+assert s.count(old_bars) == 1, 'bars line'
+s = s.replace(old_bars, new_bars)
+fn = """function wcPick(i) {
+  const el = $('weekCount'), out = $('wcV'), lab = el.querySelector('.wc-l'), d = i >= 0 ? el._days[i] : null; el._pick = d ? i : -1;
+  el.querySelectorAll('.wcb').forEach(b => b.classList.toggle('on', +b.dataset.i === el._pick)); el.classList.toggle('picked', !!d);
+  if (d) { lab.innerHTML = 'plays on ' + el._dn(d.d, { weekday: 'long' }) + '<small>' + el._dn(d.d, { month: 'long', day: 'numeric' }) + ' · tap again for the week</small>'; }
+  else lab.innerHTML = 'plays this week<small>since Monday</small>';
+  const from = +(out.dataset.v || 0), to = d ? d.plays : el._week; out.dataset.v = to; const t0 = performance.now();
+  (function step(now) { const k = Math.min(1, (now - t0) / 500), e = 1 - Math.pow(1 - k, 3); out.textContent = Math.round(from + (to - from) * e).toLocaleString('en-US'); if (k < 1) requestAnimationFrame(step); })(t0);
+}
+function weekCounter(v, days) {"""
+assert s.count("function weekCounter(v, days) {") == 1
+s = s.replace("function weekCounter(v, days) {", fn)
+css += """
+  .wc-bars { gap: 4px; height: 44px; align-items: flex-end; }
+  .wcb { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; height: 100%; width: 16px; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; }
+  .wcb i { display: block; width: 10px; height: 12%; max-height: calc(100% - 14px); border-radius: 3px; background: var(--cyan); opacity: .75; transition: opacity .15s, transform .15s, box-shadow .15s; }
+  .wcb span { font-family: var(--display); font-size: 10px; font-weight: 700; line-height: 1; color: var(--muted); }
+  .wcb:hover i, .wcb:focus-visible i { opacity: 1; transform: scaleX(1.25); }
+  .wcb.on i { opacity: 1; background: #fff; box-shadow: 0 0 12px var(--cyan); } .wcb.on span { color: #fff; }
+  .wcb.later { cursor: default; } .wcb.later i { opacity: .18; }
+  .week-count.picked { border-color: rgba(255,255,255,.55); }
+  .wc-l { min-width: 150px; }
+  @media (max-width: 560px) { .week-count { flex-wrap: wrap; border-radius: 22px; row-gap: 10px; padding: 12px 16px; } .wc-bars { width: 100%; justify-content: center; gap: 10px; } .wcb { width: 24px; } .wcb i { width: 14px; } .wc-l { min-width: 0; } }
+"""
 k = s.rindex('</style>'); s = s[:k] + css + s[k:]
 open(p, 'w', encoding='utf8').write(s)
 print('hub tidied')
