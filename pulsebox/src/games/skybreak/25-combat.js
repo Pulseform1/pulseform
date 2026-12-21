@@ -29,7 +29,7 @@ function combatClear() {
   for (const b of CB.bolts) b.on = false;
   for (const d of CB.darts) { d.on = false; d.spr.visible = false; if (d.trail && typeof trailKill === 'function') trailKill(d.trail); d.trail = null; }
   if (CB.core) { CB.core.count = 0; CB.halo.count = 0; }
-  if (typeof FX !== 'undefined' && FX.later) FX.later.length = 0;
+  if (typeof FX !== 'undefined' && FX.later) { FX.later.length = 0; if (FX.streams) FX.streams.length = 0; }
 }
 const isFoe = (a, b) => a !== b && (a.team < 0 || a.team !== b.team) && !(PLAY && PLAY.coop && !a.drone && !b.drone);
 function boltColor(c) { if (PLAY.modeDef.team) return COL_TEAM[c.team] || COL_FOE; return c.me || (PLAY.coop && !c.drone) ? COL_ME : COL_FOE; }
@@ -276,7 +276,7 @@ function killCraft(v, by, kind) {
   if (typeof fxBigBoom === 'function') fxBigBoom(v.pos, v.vel, col, v.drone && v.dk === 'd0' ? 20 : 26);
   else { if (typeof fxFlash === 'function') fxFlash(v.pos, 14, '#ffe2b0'); if (typeof fxDebris === 'function') fxDebris(v.pos, 12, col, v.vel); }
   if (typeof SFX === 'function') { SFX('bigExplode', { pos: v.pos }); setTimeout(() => { if (PLAY) SFX('explode', { pos: v.wreckPos || v.pos, vol: .6 }); }, 280); }
-  const me = PLAY.me; if (me && me.alive && me !== v) { const dd = me.pos.distanceTo(v.pos); if (dd < 600) shake(Math.min(1.3, 1.4 - dd / 500)); }
+  const me = PLAY.me; if (me && me.alive && me !== v) { const dd = me.pos.distanceTo(v.pos); if (dd < 1500) shake(Math.min(1.6, 1.7 - dd / 950)); }
   const crash = !by || by === v;
   if (by && by !== v) {
     by.kills++; by.streak++; by.score += PLAY.killScore ?? 100; if (by.me) { stat('kills', 1); statMax('bestStreak', by.streak); hitMark(v, true); if (typeof SFX === 'function') SFX('hit', { vol: .8, rate: .7 }); }

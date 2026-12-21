@@ -12,7 +12,7 @@
    engine at altitude, burning wrecks, dust/spray on low passes. Wing vapour, vapour cones and heat shimmer live on the aircraft
    model itself (15-jets air mesh); its setFx calls fxVapourBoom (burner lit at speed), fxDownwash (hovering), fxFlareSalvo, fxPyro.
    One extra hemisphere light (off on Low) gives a brief warm light flash for nearby blasts. Test hook: window.SB_FX. */
-const FX = { later: [], ready: false, t: 0, sys: {}, deb: null, tr: null, qk: 1, col: null, v: null, wind: null, flash: 0, light: null, play: null, own: [], burns: [], flares: [], ctAlt: 1200, mapK: '' };
+const FX = { later: [], streams: [], ready: false, t: 0, sys: {}, deb: null, tr: null, qk: 1, col: null, v: null, wind: null, flash: 0, light: null, play: null, own: [], burns: [], flares: [], ctAlt: 1200, mapK: '' };
 const FX_SHARE = { glow: .3, fire: .2, smoke: .42 };
 const FX_MAX = { glow: 640, fire: 320, smoke: 600, deb: 140 };
 const FX_FOG_PARS = `
@@ -442,7 +442,7 @@ function stepFx(dt) {
   fxLights(dt);
   fxCrafts(dt); fxStepBurns(dt); fxStepFlares(dt);
   fxStepSys(FX.sys.glow, dt); fxStepSys(FX.sys.fire, dt); fxStepSys(FX.sys.smoke, dt);
-  fxStepDebris(FX.deb, dt); fxStepTrails();
+  fxStepDebris(FX.deb, dt); fxStepTrails(); if (FX.streams.length) fxStepStreams(dt);
 }
 // sun direction/colour into the smoke and contrail shaders; the blast light decays
 function fxLights(dt) {
@@ -509,23 +509,58 @@ function fxExplosion(p, size = 10, col) {
     }
   }
 }
-/* fxBigBoom(p, vel, col): an aircraft blowing apart. A blinding flash and a big fireball, a shock ring, two or three secondary
-   blasts that trail along the old flight path, burning parts flung out fast (they can hit other aircraft: hz) and a
-   rolling smoke column. Reuses the pooled particles, so it costs nothing to download. */
+/* fxBigBoom(p, vel, col, size): an aircraft blowing apart, staged over ~3 s. size 26 = a fighter (fireball ~150 m across).
+   1 a blinding flash that lights the area  2 a cluster of fireballs blooming out from the centre  3 two shock rings
+   4 sparks  5 burning wreckage: comets of fire and smoke that arc out and fall (FX.streams) plus big flying parts that can
+   hit aircraft (hz)  6 secondary blasts along the old flight path  7 a rising smoke column that spreads into a mushroom cap.
+   Everything reuses the pooled particles (nothing to download) and scales with the graphics quality. */
 function fxBigBoom(p, vel, col, size = 26) {
   if (!FX.ready || !p) return;
-  const c = p.clone(), v = vel ? vel.clone() : new THREE.Vector3(), s = size / 26;
-  fxExplosion(c, size, '#ffb347');
-  fxAdd(FX.sys.glow, c.x, c.y, c.z, 0, 0, 0, .22, 30 * s, 70 * s, 1, .95, .85, 1, { kind: 3, vr: 0, drag: 0 });
-  fxShockRing(c, size * 4, '#fff2dc');
-  fxDebris(c, 9, col || '#7a8088', v, { speed: 2.2, big: 1.5, hz: 1 });
-  fxDebris(c, 6, '#2b2d30', v, { speed: 1.4, big: 1, hz: 1 });
-  FX.col.setRGB(1, .7, .3); fxBurst(c, 46, FX.col, 110);
-  for (let k = 1; k <= 3; k++) {
-    const t = .12 + k * .16 + R() * .1, at = c.clone().addScaledVector(v, t * .55).add(V4.set(rr(-1, 1), rr(-1, 1), rr(-1, 1)).multiplyScalar(size * .35));
-    FX.later.push({ t, f: () => { fxExplosion(at, size * rr(.45, .7), '#ff9a3c'); if (k === 2) fxDebris(at, 4, col || '#7a8088', v, { speed: 1.6, big: 1.2, hz: 1 }); } });
+  const c = p.clone(), v = vel ? vel.clone().multiplyScalar(.35) : new THREE.Vector3(), S = size * 10, k = S / 150;
+  // 1 flash
+  fxAdd(FX.sys.glow, c.x, c.y, c.z, 0, 0, 0, .3, S * .5, S * 1.7, 1, .97, .9, 1, { kind: 3, vr: 0, drag: 0 });
+  fxAdd(FX.sys.glow, c.x, c.y, c.z, 0, 0, 0, 1.4, S * .35, S * 1.1, 1, .55, .18, .85, { kind: 3, vr: 0, drag: 0 });
+  fxLightFlash(c, S * 1.4);
+  // 2 fireballs: a big core, then five more blooming around it
+  fxExplosion(c, S * .5, '#ffb347');
+  for (let i = 0; i < 5; i++) { const d = fxRnd(), at = c.clone().addScaledVector(d, S * rr(.15, .3)); FX.later.push({ t: .04 + i * .06, f: () => fxExplosion(at, S * rr(.22, .32), '#ff9a3c') }); }
+  // an expanding shell of fire puffs
+  const nf = fxN(40);
+  for (let i = 0; i < nf; i++) { const d = fxRnd(), sp = S * rr(.45, .85); fxAdd(FX.sys.fire, c.x, c.y, c.z, d.x * sp + v.x, d.y * sp + v.y, d.z * sp + v.z, rr(1, 1.7), S * .07, S * rr(.16, .24), 1, rr(.5, .68), .16, .9, { drag: 2.4, grav: -2.5, delay: R() * .12 }); }
+  // 3 shock rings
+  fxShockRing(c, S * 3, '#fff2dc');
+  FX.later.push({ t: .12, f: () => fxAdd(FX.sys.glow, c.x, c.y, c.z, 0, 0, 0, .8, S * .3, S * 5.2, 1, .96, .9, .22, { kind: 1, vr: 0, drag: 0 }) });
+  // 4 sparks
+  FX.col.setRGB(1, .72, .32); fxBurst(c, 60, FX.col, 60 + S * .9);
+  FX.later.push({ t: .2, f: () => { FX.col.setRGB(1, .6, .25); fxBurst(c, 30, FX.col, 40 + S * .6); } });
+  // 5 burning wreckage
+  fxDebris(c, 14, col || '#7a8088', v, { speed: 3.2, big: 2.2, hz: 1 });
+  fxDebris(c, 10, '#2b2d30', v, { speed: 2.4, big: 1.5, hz: 1 });
+  const ns = Math.max(3, fxN(8));
+  for (let i = 0; i < ns; i++) { const d = fxRnd(); d.y = Math.abs(d.y) * .8 + .2; d.normalize(); const sp = rr(45, 90) * Math.sqrt(k + .2); FX.streams.push({ p: c.clone(), v: d.multiplyScalar(sp).add(v), t: 0, life: rr(1.6, 2.8), e: 0, s: S * rr(.035, .05) }); }
+  // 6 secondary blasts along the old flight path
+  for (let i = 1; i <= 4; i++) { const t = .25 + i * .17 + R() * .08, at = c.clone().addScaledVector(v, t).add(V4.set(rr(-1, 1), rr(-.5, 1), rr(-1, 1)).multiplyScalar(S * .3)); FX.later.push({ t, f: () => { fxExplosion(at, S * rr(.2, .3), '#ff8f3a'); fxLightFlash(at, S * .5); } }); }
+  /* glowing fireball cores (additive), added last so the spark showers never recycle their slots: white-hot, then
+     orange, then a deep red-orange glow that lingers */
+  fxAdd(FX.sys.glow, c.x, c.y, c.z, 0, 0, 0, .55, S * .12, S * .5, 1, .9, .62, 1, { kind: 3, vr: 0, drag: 0 });
+  fxAdd(FX.sys.glow, c.x, c.y, c.z, 0, 0, 0, 1.3, S * .2, S * .7, 1, .58, .16, .95, { kind: 3, vr: 0, drag: 0, delay: .05 });
+  fxAdd(FX.sys.glow, c.x, c.y + S * .05, c.z, 0, 2, 0, 2.2, S * .3, S * .8, 1, .35, .08, .6, { kind: 3, vr: 0, drag: 0, delay: .2 });
+  // 7 smoke column and mushroom cap
+  for (let i = 0; i < 10; i++) { const h = i * S * .09; FX.later.push({ t: .35 + i * .22, f: () => { const at = c.clone().addScaledVector(v, .8); at.y += h; for (let j = 0; j < 2; j++) fxAdd(FX.sys.smoke, at.x + rr(-1, 1) * S * .08, at.y, at.z + rr(-1, 1) * S * .08, rr(-2, 2), 4 + S * .03, rr(-2, 2), rr(6, 9), S * .12, S * rr(.3, .42), .17, .16, .15, .82, { drag: .8, grav: -.6, vr: rr(-.2, .2) }); } }); }
+  FX.later.push({ t: 2.4, f: () => { const at = c.clone().addScaledVector(v, .8); at.y += S * .95; for (let j = 0; j < fxN(7); j++) { const a = j / 7 * TAU; fxAdd(FX.sys.smoke, at.x, at.y, at.z, Math.cos(a) * S * .12, 1.5, Math.sin(a) * S * .12, rr(7, 10), S * .2, S * .5, .2, .19, .18, .75, { drag: .7, grav: -.3, vr: rr(-.2, .2) }); } } });
+}
+/* burning wreckage comets: fall under gravity, shedding fire and smoke puffs */
+function fxStepStreams(dt) {
+  const L = FX.streams;
+  for (let i = L.length - 1; i >= 0; i--) {
+    const q = L[i]; q.t += dt; if (q.t > q.life) { L.splice(i, 1); continue; }
+    q.v.y -= 9.8 * dt; q.v.multiplyScalar(Math.exp(-.5 * dt)); q.p.addScaledVector(q.v, dt);
+    if (typeof groundY === 'function' && q.p.y < groundY(q.p.x, q.p.z)) { fxDust(q.p, q.s * 2, true); L.splice(i, 1); continue; }
+    q.e -= dt; if (q.e > 0) continue; q.e = .05;
+    const f = 1 - q.t / q.life;
+    fxAdd(FX.sys.fire, q.p.x, q.p.y, q.p.z, 0, 1, 0, .45, q.s * f, q.s * 1.8 * f, 1, .5, .14, .9, { drag: 1, low: 1 });
+    fxAdd(FX.sys.smoke, q.p.x, q.p.y, q.p.z, 0, 1.2, 0, rr(2.5, 4), q.s * .8, q.s * 3, .2, .19, .18, .6, { drag: .8, grav: -.5, low: 1 });
   }
-  for (let k = 0; k < 6; k++) { const at = c.clone().addScaledVector(v, k * .08); FX.later.push({ t: .3 + k * .12, f: () => { fxSmoke(at, 14, true); fxSmoke(at, 10, true); } }); }
 }
 function fxBurst(p, n = 12, col, speed = 40) {
   if (!FX.ready) return;
