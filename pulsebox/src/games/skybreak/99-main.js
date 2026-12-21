@@ -74,6 +74,6 @@ async function boot() {
 }
 // hooks for the automated tests
 window.SB = { get S() { return S; }, get PLAY() { return typeof PLAY !== 'undefined' ? PLAY : null; }, get WORLD() { return typeof WORLD !== 'undefined' ? WORLD : null; }, G, JETS, MAPS, MODES, fps: () => LOOP.fps, errs: () => LOOP.errs, save, loadSave,
-  start: c => startMatch(c), quit: s => quitMatch(s), GW, MD, gmRwLocal, gmSurf, gmApproach, gmVapp, gmThr: gmThrFor, gmSpawnDrone, get JETBY() { return JETBY; }, pause: on => pauseMatch(on), rematch: () => rematch(), get IN() { return IN; }, get TOUCH_IN() { return TOUCH_IN; }, get NET() { return NET; }, get CAM() { return CAM; },
+  start: c => startMatch(c), quit: s => quitMatch(s), GW, MD, gmRwLocal, gmSurf, gmApproach, gmVapp, gmThr: gmThrFor, gmSpawnDrone, get JETBY() { return JETBY; }, get COS() { return COS; }, xpFor: l => xpFor(l), pause: on => pauseMatch(on), rematch: () => rematch(), get IN() { return IN; }, get TOUCH_IN() { return TOUCH_IN; }, get NET() { return NET; }, get CAM() { return CAM; },
   step(dt, n = 1) { for (let i = 0; i < n; i++) { G.t += dt; stepMatch(dt); if (typeof stepFx === 'function') stepFx(dt); } }, setQuality: q => setQuality(q), gy: (x, z) => groundY(x, z), dart: (c, t) => launchDart(c, t), darts: () => CB.darts, wc: (p, r) => worldCollide(p, r), net: { host: c => netHost(c), join: c => netJoin(c), quick: m => netQuick(m), start: () => netStart(), leave: () => netLeave(), set: c => netSetLobby(c), ready: o => netReady(o) } };
 boot();
