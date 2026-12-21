@@ -6,7 +6,7 @@
    practice match; it bursts into sparks, smoke and parts. Internal names (bolt = cannon round, dart = missile) are kept.
    Online, the pilot (or bot owner) of the aircraft that is hit decides its damage: a shooter sends 'dmg' to the owner. */
 const BOLT_MAX = 700, DART_MAX = 48;
-const CB = { bolts: [], darts: [], core: null, halo: null, dartSpr: [], col: null };
+const CB = { wrecks: [], bolts: [], darts: [], core: null, halo: null, dartSpr: [], col: null };
 if (typeof window !== "undefined") window.SB_CB = CB;
 const COL_ME = '#ffb235', COL_FOE = '#ff6a38', COL_TEAM = ['#ffd24a', '#ff7444'];
 /* rounds fly a little slower than real shells so you can follow them; every one is a tracer */
@@ -30,6 +30,7 @@ function combatClear() {
   for (const d of CB.darts) { d.on = false; d.spr.visible = false; if (d.trail && typeof trailKill === 'function') trailKill(d.trail); d.trail = null; }
   if (CB.core) { CB.core.count = 0; CB.halo.count = 0; }
   if (typeof FX !== 'undefined' && FX.later) { FX.later.length = 0; if (FX.streams) FX.streams.length = 0; }
+  for (const w of CB.wrecks) wreckKill(w); CB.wrecks.length = 0;
 }
 const isFoe = (a, b) => a !== b && (a.team < 0 || a.team !== b.team) && !(PLAY && PLAY.coop && !a.drone && !b.drone);
 function boltColor(c) { if (PLAY.modeDef.team) return COL_TEAM[c.team] || COL_FOE; return c.me || (PLAY.coop && !c.drone) ? COL_ME : COL_FOE; }
@@ -273,8 +274,16 @@ function killCraft(v, by, kind) {
   v.respawnT = PLAY.respawnDelay ?? 3.5; v.lock.tgt = null; v.lock.k = 0;
   /* non-graphic break-up: a flash, a shower of sparks, smoke and a few tumbling parts */
   const col = (v.jet.look && v.jet.look.col && v.jet.look.col[0]) || '#9aa3ab';
-  if (typeof fxBigBoom === 'function') fxBigBoom(v.pos, v.vel, col, v.drone && v.dk === 'd0' ? 20 : 26);
-  else { if (typeof fxFlash === 'function') fxFlash(v.pos, 14, '#ffe2b0'); if (typeof fxDebris === 'function') fxDebris(v.pos, 12, col, v.vel); }
+  /* at (or just above) the surface it's an impact: a splash and a fireball on the water, or a fireball and dust on land.
+     In the air the aircraft blows apart and its burning wreck falls until it hits the ground or the sea */
+  const gy = typeof groundY === 'function' && WORLD ? groundY(v.pos.x, v.pos.z) : -1e9, wl = WORLD && WORLD.water !== null && WORLD.water !== undefined ? WORLD.water : null;
+  const wet = wl !== null && gy <= wl + .6, surf = wet ? wl : gy, big = v.drone && v.dk === 'd0' ? 20 : 26;
+  if (v.pos.y - surf < 25 && typeof fxSurfaceImpact === 'function') { fxSurfaceImpact(V1.set(v.pos.x, Math.max(surf, v.pos.y - 2), v.pos.z), big * 1.25, wet ? wl : null); v.wreckT = 0; if (v.obj) v.obj.visible = false; }
+  else {
+    if (typeof fxBigBoom === 'function') fxBigBoom(v.pos, v.vel, col, big);
+    else if (typeof fxFlash === 'function') fxFlash(v.pos, 14, '#ffe2b0');
+    wreckSpawn(v);
+  }
   if (typeof SFX === 'function') { SFX('bigExplode', { pos: v.pos }); setTimeout(() => { if (PLAY) SFX('explode', { pos: v.wreckPos || v.pos, vol: .6 }); }, 280); }
   const me = PLAY.me; if (me && me.alive && me !== v) { const dd = me.pos.distanceTo(v.pos); if (dd < 1500) shake(Math.min(1.6, 1.7 - dd / 950)); }
   const crash = !by || by === v;
@@ -292,6 +301,33 @@ function killCraft(v, by, kind) {
   if (PLAY.online && typeof netKill === 'function' && v.owner === NET.id) netKill(v, by, kind);
 }
 const nameCol = c => !c ? '#fff' : PLAY.modeDef.team ? (c.team === 1 ? '#ff8f7a' : '#8fc3ff') : c.me ? '#f2b544' : '#d7dde3';
+/* the burning wreck of a destroyed aircraft: its own (cheap) model, so it keeps falling after the pilot respawns. It tumbles,
+   streams fire and smoke, and explodes when it reaches the ground or the sea */
+function wreckSpawn(v) {
+  if (typeof makeJet !== 'function' || CB.wrecks.length >= 8) { if (v.obj) v.obj.visible = false; v.wreckT = 0; return; }
+  let o = null; try { o = makeJet(v.jet.id, v.look, 2); } catch (e) { o = null; }
+  if (o) { o.position.copy(v.pos); o.quaternion.copy(v.q); G.scene.add(o); if (o.userData.setFx) try { o.userData.setFx({ thr: 0, boost: false, t: G.t, bank: 0, dmg: 1, gear: 0 }); } catch (e) { /* no fx */ } }
+  CB.wrecks.push({ obj: o, p: v.pos.clone(), v: v.vel.clone().multiplyScalar(.55).add(V1.set(rr(-8, 8), rr(0, 10), rr(-8, 8))), q: v.q.clone(), ax: new THREE.Vector3(rr(-1, 1), rr(-.4, .4), rr(-1, 1)).normalize(), w: rr(1.2, 3), t: 0, e: 0, size: v.drone ? 8 : 11 });
+  if (v.obj) v.obj.visible = false; v.wreckT = 0;
+}
+function wreckKill(w) { if (w.obj) { G.scene.remove(w.obj); if (typeof disposeJet === 'function') disposeJet(w.obj); w.obj = null; } }
+function stepWrecks(dt) {
+  for (let i = CB.wrecks.length - 1; i >= 0; i--) {
+    const w = CB.wrecks[i]; w.t += dt;
+    w.v.y -= 9.8 * dt; w.v.multiplyScalar(Math.exp(-.12 * dt)); w.p.addScaledVector(w.v, dt);
+    QQ.setFromAxisAngle(w.ax, w.w * dt); w.q.premultiply(QQ);
+    if (w.obj) { w.obj.position.copy(w.p); w.obj.quaternion.copy(w.q); }
+    w.e -= dt; if (w.e <= 0 && typeof fxWreckTrail === 'function') { w.e = .045; fxWreckTrail(w.p, w.size); }
+    const gy = typeof groundY === 'function' && WORLD ? groundY(w.p.x, w.p.z) : -1e9, wl = WORLD && WORLD.water !== null && WORLD.water !== undefined ? WORLD.water : null, wet = wl !== null && gy <= wl + .6;
+    /* the surface first (the sea counts as solid for scenery collisions, which would turn a splash into a land impact) */
+    const surf = wet ? wl : gy, down = w.p.y <= surf + 1, hitObj = !down && w.p.y > surf + 3 && typeof worldCollide === 'function' && w.t > .3 && worldCollide(w.p, 3);
+    if (down || hitObj || w.t > 40) {
+      if (w.t <= 40 && typeof fxSurfaceImpact === 'function') fxSurfaceImpact(V1.set(w.p.x, hitObj ? w.p.y : surf, w.p.z), w.size * 3, down && wet ? wl : null);
+      const me = PLAY && PLAY.me; if (me && me.alive && me.pos.distanceTo(w.p) < 900) shake(.5);
+      wreckKill(w); CB.wrecks.splice(i, 1);
+    }
+  }
+}
 // keeps a destroyed jet falling and smoking for a moment, then hides it
 function wreckStep(c, dt) {
   if (c.wreckT <= 0) return;
