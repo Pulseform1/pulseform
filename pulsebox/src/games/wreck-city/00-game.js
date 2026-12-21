@@ -83,7 +83,7 @@ const GAME = {
   function useSave(src) {
     S = Object.assign(DEF(), src || {});
     S.stats = Object.assign(DEF().stats, S.stats || {}); if (!Array.isArray(S.owned) || !S.owned.includes('pistol')) S.owned = ['pistol'].concat(S.owned || []);
-    if (!isFinite(S.cash) || S.cash < 0) S.cash = 0; if (!S.up || typeof S.up !== 'object') S.up = {}; if (!S.items || typeof S.items !== 'object') S.items = {}; { const back = (+S.items.med || 0) * 400 + (+S.items.strike || 0) * 5000; if (back > 0 && isFinite(back)) S.cash += back; delete S.items.med; delete S.items.strike; }   // medkits and airstrikes are no longer carried: refund any stored ones
+    if (!isFinite(S.cash) || S.cash < 0) S.cash = 0; if (!S.up || typeof S.up !== 'object') S.up = {}; if (!S.items || typeof S.items !== 'object') S.items = {}; { const back = (+S.items.med || 0) * 400 + (+S.items.strike || 0) * 5000 + Math.min(+S.items.bribe || 0, 99) * 2000; if (back > 0 && isFinite(back)) S.cash += back; delete S.items.med; delete S.items.strike; delete S.items.bribe; }   // medkits, airstrikes and decoys are no longer carried: refund any stored ones
     if (!Array.isArray(S.cars)) S.cars = []; if (!S.owned.includes(S.main)) S.main = 'pistol';
     if (!S.bk || typeof S.bk !== 'object') S.bk = {}; S.bk = { city: +S.bk.city || 0, zombie: +S.bk.zombie || 0 }; if (!isFinite(S.kills) || S.kills < 0) S.kills = 0; if (typeof S.wheel !== 'string') S.wheel = '';
     metaFix(S);

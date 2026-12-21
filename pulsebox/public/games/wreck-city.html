@@ -152,7 +152,7 @@ const GAME = {
   function useSave(src) {
     S = Object.assign(DEF(), src || {});
     S.stats = Object.assign(DEF().stats, S.stats || {}); if (!Array.isArray(S.owned) || !S.owned.includes('pistol')) S.owned = ['pistol'].concat(S.owned || []);
-    if (!isFinite(S.cash) || S.cash < 0) S.cash = 0; if (!S.up || typeof S.up !== 'object') S.up = {}; if (!S.items || typeof S.items !== 'object') S.items = {}; { const back = (+S.items.med || 0) * 400 + (+S.items.strike || 0) * 5000; if (back > 0 && isFinite(back)) S.cash += back; delete S.items.med; delete S.items.strike; }   // medkits and airstrikes are no longer carried: refund any stored ones
+    if (!isFinite(S.cash) || S.cash < 0) S.cash = 0; if (!S.up || typeof S.up !== 'object') S.up = {}; if (!S.items || typeof S.items !== 'object') S.items = {}; { const back = (+S.items.med || 0) * 400 + (+S.items.strike || 0) * 5000 + Math.min(+S.items.bribe || 0, 99) * 2000; if (back > 0 && isFinite(back)) S.cash += back; delete S.items.med; delete S.items.strike; delete S.items.bribe; }   // medkits, airstrikes and decoys are no longer carried: refund any stored ones
     if (!Array.isArray(S.cars)) S.cars = []; if (!S.owned.includes(S.main)) S.main = 'pistol';
     if (!S.bk || typeof S.bk !== 'object') S.bk = {}; S.bk = { city: +S.bk.city || 0, zombie: +S.bk.zombie || 0 }; if (!isFinite(S.kills) || S.kills < 0) S.kills = 0; if (typeof S.wheel !== 'string') S.wheel = '';
     metaFix(S);
@@ -8325,7 +8325,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     if (!pl.car && !pl.dead && !touch) { for (const c of GS.cars) if (!c.dead && hyp(c.x - pl.x, c.y - pl.y) < carReach(c)) { txt(g, 'E: drive the ' + c.d.name, W2, B - 70, HF(20), '#ffffff', 'center', 5); break; } }
     if (GS.hurtT > 0) { GS.hurtT -= 1 / 60; g.fillStyle = 'rgba(200,0,0,' + GS.hurtT * .35 + ')'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); }
     // items you carry (bought in the shop): keys on desktop, buttons on touch
-    if (!touch && !pl.dead) { let ix = Rt; const it = ITEMS.filter(q => q.id !== 'bribe' || GS.mode === 'city').map(q => [q.key, q.name, S.items[q.id] || 0, q.ic]); if (S.ride) it.push(['C', 'Ride', GS.rideCd > 0 ? Math.ceil(GS.rideCd) + 's' : 'ready', 'car']);
+    if (!touch && !pl.dead) { let ix = Rt; const it = ITEMS.filter(q => q.id !== 'bribe').map(q => [q.key, q.name, S.items[q.id] || 0, q.ic]); if (S.ride) it.push(['C', 'Ride', GS.rideCd > 0 ? Math.ceil(GS.rideCd) + 's' : 'ready', 'car']);
       for (let k = it.length - 1; k >= 0; k--) { const [key, nm, n] = it[k], w = 108; ix -= w + 8; g.globalAlpha = n === 0 ? .5 : 1; chip(g, ix, B - 44, w, 38, 10); g.fillStyle = '#ffd23f'; rrect(g, ix + 6, B - 38, 26, 26, 7); g.fill(); g.strokeStyle = '#14161c'; g.lineWidth = 2; g.stroke(); txt(g, key, ix + 19, B - 24, HF(16), '#14161c'); txt(g, nm, ix + 40, B - 32, BF(11), '#cfd5df', 'left'); txt(g, '' + (typeof n === 'number' ? 'x' + n : n), ix + 40, B - 17, HF(14), '#fff', 'left'); g.globalAlpha = 1; } }
     if (touch) drawTouch(g);
     if (GS.wasted) { const k = Math.min(1, GS.wasted / .8); g.fillStyle = 'rgba(60,0,0,' + k * .45 + ')'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); g.save(); g.translate(W2, H2); g.scale(1 + (1 - k) * .6, 1 + (1 - k) * .6); g.globalAlpha = k; txt(g, 'WASTED', 0, 0, HF(110), '#d8231e', 'center', 12); g.restore(); }
@@ -8380,6 +8380,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     g.fillStyle = '#fff3b0'; g.fillRect(26, -6, 3, 3);
     g.restore();
   }
+  function carBtnOn() { const pl = GS.pl; return !!pl.car || (!pl.dead && GS.cars.some(c => !c.dead && hyp(c.x - pl.x, c.y - pl.y) < carReach(c))); }
   let moveSeen = false;   // the move hint shows until the first touch to move (remembered in the save: S.tipMove)
   function drawTouch(g) {
     const t = GS.tin, L = touchLayout(), SR = L.R, k = L.lab / 24, pl = GS.pl;
@@ -8419,19 +8420,14 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
         for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.beginPath(); g.moveTo(x + ax * r * .16, y + ay * r * .16); g.lineTo(x + ax * r * .6, y + ay * r * .6); g.stroke(); }
         g.lineCap = 'butt'; g.fillStyle = W; g.beginPath(); g.arc(x, y, r * .06, 0, TAU); g.fill();
       }); }
-    const nearCar = pl.car || GS.cars.some(c => !c.dead && hyp(c.x - pl.x, c.y - pl.y) < carReach(c));
-    // car: red with a dark car on it (get in), orange with an arrow out while driving
-    btn('car', L.car, pl.car ? '#ff9a3a' : '#ff5a4a', pl.car ? '#c0601a' : '#c42018', (x, y, r) => {
+    // car: only shown when you are in a car or close enough to get into one. Red with a dark car on it (get in), orange
+    // with an arrow out while driving
+    if (carBtnOn()) btn('car', L.car, pl.car ? '#ff9a3a' : '#ff5a4a', pl.car ? '#c0601a' : '#c42018', (x, y, r) => {
       carSide(g, x, y, r, pl.car ? '#ffb877' : '#ff9a8e');
       // driving: a small white badge with an arrow out of the car
       if (pl.car) { const bx = x + r * .72, by = y - r * .72, br = r * .3; badge(g, bx, by, br, '#ffffff', '#dfe4ec'); g.fillStyle = '#c0601a'; g.beginPath(); g.moveTo(bx, by - br * .62); g.lineTo(bx + br * .55, by); g.lineTo(bx + br * .2, by); g.lineTo(bx + br * .2, by + br * .55); g.lineTo(bx - br * .2, by + br * .55); g.lineTo(bx - br * .2, by); g.lineTo(bx - br * .55, by); g.closePath(); g.fill(); }
-    }, undefined, !nearCar, nearCar && !pl.car);
+    }, undefined, false, !pl.car);
     // no STOP (handbrake) or call-your-ride buttons: driving steers with the left stick, and your ride is parked by you at the start of a run
-    const nd = S.items.bribe || 0;
-    if (nd > 0 && GS.mode === 'city') btn('item', L.item, GS.stars ? '#4dd2ff' : '#5a6274', GS.stars ? '#1a7fb8' : '#262a33', (x, y, r) => {
-      g.fillStyle = W; g.fillRect(x - r * .42, y - r * .16, r * .2, r * .32); g.beginPath(); g.moveTo(x - r * .22, y - r * .16); g.lineTo(x + r * .02, y - r * .38); g.lineTo(x + r * .02, y + r * .38); g.lineTo(x - r * .22, y + r * .16); g.closePath(); g.fill();
-      g.strokeStyle = W; g.lineWidth = r * .08; for (let n = 1; n <= 2; n++) { g.beginPath(); g.arc(x + r * .05, y, r * .2 * n, -.7, .7); g.stroke(); }
-    }, nd, !GS.stars);
   }
 
   /* ---------- the shop: guns, gear, cars, upgrades ---------- */
@@ -9083,7 +9079,7 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
       // rare cars are never for sale: say where to look
       if (!shopOwn) for (const v of VEHX.filter(q => q.rare && !S.cars.includes(q.id))) cards.push(`<div class="ws-card mythic"><span class="ws-tag p">RARE</span><div class="ws-pic" style="font-size:36px">${IC('unknown')}</div><div class="ws-name">???</div><div class="ws-txt">${esc(v.rare)}</div><button class="u-btn ws-buy off">${IC('lock')} FIND IT</button></div>`);
     }
-    else for (const it of ITEMS.concat(KIT)) {
+    else for (const it of ITEMS.concat(KIT).filter(q => q.id !== 'bribe')) {
       const n = S.items[it.id] || 0, fl = n >= ITEM_MAX, kit = !it.key; if (shopOwn && !n) continue;
       cards.push(`<div class="ws-card" data-k="item:${it.id}"><span class="ws-tag">${kit ? (it.start ? 'NEXT RUN' : 'AUTO') : 'BUTTON'}</span><div class="ws-pic o3"><canvas data-o3="${it.id}" data-ic="${it.ic}" width="${O3W}" height="${O3H}"></canvas></div><div class="ws-name">${it.name.toUpperCase()}</div><div class="ws-txt">${it.text}</div><div class="ws-txt g">You have ${n} / ${ITEM_MAX}</div>${fl ? `<button class="u-btn ws-buy done">FULL</button>` : buyBtn(it.price, 'item:' + it.id)}</div>`);
     }
@@ -9143,7 +9139,7 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
     { k: 'cash', v: 750, w: 16, t: '$750', c: '#8a4318' },
     { k: 'cash', v: 500, w: 14, t: '$500', c: '#3f4a22' },
     { k: 'cash', v: 2500, w: 8, t: '$2,500', c: '#8a4318' },
-    { k: 'item', id: 'bribe', n: 1, w: 10, t: 'DECOY', c: '#3f4a22' },
+    { k: 'cash', v: 1000, w: 10, t: '$1,000', c: '#3f4a22' },
     { k: 'gun', w: 4, t: 'FREE GUN', c: '#24606a' },
     { k: 'cash', v: 10000, w: 3, t: 'JACKPOT', c: '#c9a227' },
     // the super-rare slot: a thin golden sliver worth the Grim Fortune (10-data.js, wheel: true); w 1 of 96, so about
@@ -11753,8 +11749,7 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
     if (touch) {
       const L = touchLayout(), id = e.pointerId, hit = p => hyp(x - p[0], y - p[1]) < p[2] + 10;
       const press = k => { GS.tap = { k, t0: K.t }; };
-      if (hit(L.car)) { press('car'); enterExit(); return; }
-      if (GS.mode === 'city' && (S.items.bribe || 0) > 0 && hit(L.item)) { press('item'); useItem('bribe'); return; }
+      if (carBtnOn() && hit(L.car)) { press('car'); enterExit(); return; }
       // the aim pad is the only fixed area: a touch anywhere else on the screen is the move stick, starting where you touch
       const s = { id, sx: x, sy: y, x, y };
       if (hyp(x - L.homeR[0], y - L.homeR[1]) < L.R * 1.45 && !GS.tin.R) GS.tin.R = s; else GS.tin.L = s;

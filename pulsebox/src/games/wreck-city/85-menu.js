@@ -368,7 +368,7 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
       // rare cars are never for sale: say where to look
       if (!shopOwn) for (const v of VEHX.filter(q => q.rare && !S.cars.includes(q.id))) cards.push(`<div class="ws-card mythic"><span class="ws-tag p">RARE</span><div class="ws-pic" style="font-size:36px">${IC('unknown')}</div><div class="ws-name">???</div><div class="ws-txt">${esc(v.rare)}</div><button class="u-btn ws-buy off">${IC('lock')} FIND IT</button></div>`);
     }
-    else for (const it of ITEMS.concat(KIT)) {
+    else for (const it of ITEMS.concat(KIT).filter(q => q.id !== 'bribe')) {
       const n = S.items[it.id] || 0, fl = n >= ITEM_MAX, kit = !it.key; if (shopOwn && !n) continue;
       cards.push(`<div class="ws-card" data-k="item:${it.id}"><span class="ws-tag">${kit ? (it.start ? 'NEXT RUN' : 'AUTO') : 'BUTTON'}</span><div class="ws-pic o3"><canvas data-o3="${it.id}" data-ic="${it.ic}" width="${O3W}" height="${O3H}"></canvas></div><div class="ws-name">${it.name.toUpperCase()}</div><div class="ws-txt">${it.text}</div><div class="ws-txt g">You have ${n} / ${ITEM_MAX}</div>${fl ? `<button class="u-btn ws-buy done">FULL</button>` : buyBtn(it.price, 'item:' + it.id)}</div>`);
     }
@@ -428,7 +428,7 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
     { k: 'cash', v: 750, w: 16, t: '$750', c: '#8a4318' },
     { k: 'cash', v: 500, w: 14, t: '$500', c: '#3f4a22' },
     { k: 'cash', v: 2500, w: 8, t: '$2,500', c: '#8a4318' },
-    { k: 'item', id: 'bribe', n: 1, w: 10, t: 'DECOY', c: '#3f4a22' },
+    { k: 'cash', v: 1000, w: 10, t: '$1,000', c: '#3f4a22' },
     { k: 'gun', w: 4, t: 'FREE GUN', c: '#24606a' },
     { k: 'cash', v: 10000, w: 3, t: 'JACKPOT', c: '#c9a227' },
     // the super-rare slot: a thin golden sliver worth the Grim Fortune (10-data.js, wheel: true); w 1 of 96, so about
