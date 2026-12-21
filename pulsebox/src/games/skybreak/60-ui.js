@@ -110,7 +110,10 @@ function uiSwatch(k, it) {
 
 /* ---------- map art: a painted preview for each map, drawn from what its description mentions, cached ---------- */
 const UI_ART = {};
+/* real renders of each map (06-mapart.js, made by tools/skybreak-map-art.cjs); the drawn art below is only a fallback */
+const uiMapReal = id => typeof MAP_ART !== 'undefined' && MAP_ART[id] ? MAP_ART[id] : null;
 function uiMapArt(id) {
+  const real = uiMapReal(id); if (real) return real.hero;
   if (UI_ART[id]) return UI_ART[id];
   const m = MAPBY[id] || MAPS[0], txt = ((m.name || '') + ' ' + (m.desc || '') + ' ' + (m.weather || []).join(' ')).toLowerCase(), has = re => re.test(txt);
   const W = 480, H = 270, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), r = rng(hash32('art' + id));
@@ -354,6 +357,7 @@ UI_S.sp = {
       <section><h3>Mode</h3><div class="modes">${MODES.filter(x => x.offline).map(x => `<button class="mcard${x.id === s.mode ? ' on' : ''}" data-a="sp" data-v="mode:${x.id}">${uiIc(x.icon || x.id)}<b>${x.name}</b><small>${x.desc}</small></button>`).join('')}</div></section>
       <section><h3>Aircraft</h3>${ac}</section>
       <section><h3>Map</h3><div class="mapsr">${MAPS.map(x => `<button class="mpick${x.id === s.map ? ' on' : ''}" data-a="sp" data-v="map:${x.id}"><img alt="" src="${uiMapArt(x.id)}"><b>${x.name}</b></button>`).join('')}<button class="mpick rnd${s.map === 'random' ? ' on' : ''}" data-a="sp" data-v="map:random"><span>${uiIc('random')}</span><b>Random</b></button></div></section>
+      ${m && uiMapReal(m.id) ? `<section class="mapdet"><button class="md-top" data-a="mapview" data-v="${m.id}" aria-label="View the map"><img alt="" src="${uiMapReal(m.id).top}"></button><div><b>${esc(m.name)}</b><p>${esc(m.desc)}</p>${uiMapFacts(uiMapReal(m.id).info)}<button class="btn ghost" data-a="mapview" data-v="${m.id}">${uiIc('eye')}View map</button></div></section>` : ''}
       ${opts ? `<section class="opts"><h3>Settings</h3>${opts}</section>` : ''}
     </div><footer class="sf"><div class="sf-sum">${uiIc(md.icon || md.id)}<div><b>${md.name}</b><small>${m ? m.name : 'Random map'}${o.includes('diff') ? ' · ' + DIFFS[s.diff].name : ''}</small></div></div><button class="btn pri big" data-a="spstart"${bad ? ' disabled' : ''}>${uiIc('play')}${bad ? 'Needs an armed aircraft' : 'Take off'}</button></footer>`;
   },
@@ -795,14 +799,33 @@ UI_S.maps = {
   html() {
     return uiHead('Maps') + `<div class="sb"><div class="mapgrid">${MAPS.map(m => {
       const pm = (S.st.perMap || {})[m.id] || { m: 0, w: 0, k: 0 }, r = k => S.recs[k] ? mtRecFmt(k, S.recs[k].v) : '—';
-      return `<div class="panel mapc"><div class="mc-art" style="background-image:url(${uiMapArt(m.id)})"><b>${m.name}</b></div>
-        <div class="mc-b"><p>${esc(m.desc)}</p>
+      const real = uiMapReal(m.id);
+      return `<div class="panel mapc"><button class="mc-art" data-a="mapview" data-v="${m.id}" style="background-image:url(${uiMapArt(m.id)})" aria-label="View the ${esc(m.name)} map"><b>${m.name}</b><span class="mc-zoom">${uiIc('eye')}View map</span></button>
+        <div class="mc-b">${real ? `<div class="mc-row"><button class="mc-top" data-a="mapview" data-v="${m.id}" aria-label="Overview of ${esc(m.name)}"><img alt="" src="${real.top}"></button><div><p>${esc(m.desc)}</p>${uiMapFacts(real.info)}</div></div>` : `<p>${esc(m.desc)}</p>`}
         <div class="mc-tags">${m.times.map(t => `<span>${TIMES[t]}</span>`).join('')}${m.weather.map(w => `<span class="w">${WEATHERS[w]}</span>`).join('')}</div>
         <div class="mc-recs"><div><small>Flights</small><b>${fmt(pm.m)}</b></div><div><small>Best lap</small><b>${r('lap-' + m.id)}</b></div><div><small>Course</small><b>${r('course-' + m.id)}</b></div><div><small>Stunts</small><b>${r('stunt-' + m.id)}</b></div><div><small>Landing</small><b>${r('landing-' + m.id)}</b></div></div>
         <button class="btn pri" data-a="flymap" data-v="${m.id}">${uiIc('play')}Fly here</button></div></div>`; }).join('')}</div></div>`;
   },
 };
-UI_ACT.flymap = v => go('sp', { map: v });
+UI_ACT.flymap = v => { uiModalClose(); go('sp', { map: v }); };
+// airports / runways / helipads / rescue sites, as small chips
+function uiMapFacts(i) {
+  if (!i) return '';
+  const f = [[i.airports, i.airports === 1 ? 'airport' : 'airports'], [i.runways, i.runways === 1 ? 'runway' : 'runways'], [i.pads, 'helipads'], [i.rescues, 'rescue sites'], [i.km + ' × ' + i.km, 'km']];
+  return `<div class="mfacts">${f.map(([n, t]) => `<span><b>${n}</b> ${t}</span>`).join('')}</div>`;
+}
+/* the map viewer: a big scenic view and the overview with a legend */
+UI_ACT.mapview = v => {
+  const m = MAPBY[v], real = uiMapReal(v); if (!m) return;
+  const md = $('modal');
+  md.innerHTML = `<div class="mdl mapv"><h3 class="mv-h">${esc(m.name)}</h3><button class="btn ghost mv-x" data-a="m-no" aria-label="Close">${uiIc('close')}</button>
+    <div class="mv-g"><div class="mv-hero" style="background-image:url(${uiMapArt(v)})"><b>${esc(m.name)}</b></div>
+    ${real ? `<div class="mv-top"><img alt="Overview of ${esc(m.name)}" src="${real.top}"><div class="mv-leg"><span><i class="lg ap">✈</i>Airport</span><span><i class="lg hp">H</i>Helipad</span><span><i class="lg rs">!</i>Rescue site</span></div></div>` : ''}</div>
+    <p>${esc(m.desc)}</p>${real ? uiMapFacts(real.info) : ''}
+    <div class="mc-tags">${m.times.map(t => `<span>${TIMES[t]}</span>`).join('')}${m.weather.map(w => `<span class="w">${WEATHERS[w]}</span>`).join('')}</div>
+    <div class="mdl-b"><button class="btn ghost" data-a="m-no">Close</button><button class="btn pri" data-a="flymap" data-v="${v}">${uiIc('play')}Fly here</button></div></div>`;
+  md.classList.add('on');
+};
 
 /* ---------- challenges: daily, weekly, achievements, season ---------- */
 function uiChCard(c, set) {
