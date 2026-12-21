@@ -219,6 +219,10 @@
     st.textContent = 'html,body{overscroll-behavior:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}canvas{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}img{-webkit-user-drag:none;-webkit-touch-callout:none}input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}';
     document.head.appendChild(st);
     const vp = document.querySelector('meta[name=viewport]'); if (vp && !/user-scalable/.test(vp.content)) vp.content += ',maximum-scale=1,user-scalable=no';
+    // tablets get the phone layout: the page is laid out phone-wide (about 690 tall upright, the height the phone
+    // layout is made for) and the browser scales it up to fill the screen
+    // (a touch screen whose short side is 700+ CSS pixels; phones and desktops keep their own width)
+    if (vp && (navigator.maxTouchPoints || 0) > 0 && Math.min(screen.width, screen.height) >= 700) { const k = Math.min(screen.width, screen.height) / Math.max(screen.width, screen.height); vp.content = 'width=' + Math.max(430, Math.min(600, Math.floor(690 * k))) + ',viewport-fit=cover,user-scalable=no'; }
     const edit = t => !!(t && t.closest && t.closest('input,textarea,select,[contenteditable]'));
     for (const ev of ['gesturestart', 'gesturechange']) addEventListener(ev, e => e.preventDefault(), { passive: false });   // Safari's pinch
     addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable && !edit(e.target)) e.preventDefault(); }, { passive: false });   // two-finger zoom (two thumbs in a match still work: the game reads pointer events)

@@ -8599,7 +8599,8 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
 .wh-b .lb{font:400 clamp(12px,3.5vw,16px)/1 var(--u-fh);letter-spacing:.02em;white-space:nowrap}
 .wh-b:active{box-shadow:0 2px 0 var(--u-ink)!important}
 .wh-b .u-bd{top:-8px;right:-5px;min-width:22px;height:22px;font-size:13px;line-height:18px}
-@media (min-width:700px){.wc-modes{flex-direction:row;max-height:300px}.wc-mode{min-height:clamp(150px,24vh,210px);max-height:none}.wc-mode .mc-art{max-width:70%}.mc-t{font-size:clamp(30px,5vh,42px)}}
+@media (min-width:700px) and (orientation:portrait){.wc-menu{width:min(600px,100%);margin-left:auto;margin-right:auto}}
+@media (min-width:700px) and (orientation:landscape){.wc-modes{flex-direction:row;max-height:300px}.wc-mode{min-height:clamp(150px,24vh,210px);max-height:none}.wc-mode .mc-art{max-width:70%}.mc-t{font-size:clamp(30px,5vh,42px)}}
 @media (max-height:760px) and (orientation:portrait){.mc-s{display:none}}
 @media (max-width:360px){.wp-t i{display:none}.mc-chip[data-c=modes] span{display:none!important}.mc-chip[data-c=modes]{padding:5px 7px}.mc-play{padding:7px 12px}}
 @media (max-height:600px) and (orientation:portrait){.wc-title{margin-top:6px}.wc-w1{font-size:min(44px,13vw)!important}.wc-road{height:32px!important;border-width:4px!important}.wc-w2{font-size:24px!important}.wh-sky{width:96%}.wc-menu{gap:8px}.wc-mode{min-height:112px}.mc-t{font-size:24px}.wh-b{padding:7px 2px 6px}.wh-b .ic{font-size:24px}}
@@ -9100,6 +9101,8 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
     item: `<g stroke="#14161c" stroke-width="1.6"><circle r="9" fill="#efe6cc"/><circle r="6" fill="#d8402e"/><circle r="3" fill="#efe6cc"/><circle r="1.2" fill="#14161c" stroke="none"/></g>`,
     gun: `<g stroke="#14161c" stroke-width="1.5" stroke-linejoin="round"><path d="M-12 -4 H9 V-1 H12 V2 H-3 L-5 8 H-10 L-8 2 H-12Z" fill="#c9b8ff"/><rect x="-7" y="-6.5" width="9" height="2.5" fill="#8a5cd1"/></g>`,
   };
+  // the slice pictures as lit 3-D models (97c), or the flat drawings where 3-D pictures can't be made
+  const wwIco3 = k => { const n = { cash: 'wcash', jack: 'wjack', item: 'witem', gun: 'wgun', death: 'wzom' }[k]; try { return n && typeof dhIco3 === 'function' ? dhIco3(n) : null; } catch (e) { return null; } };
   function wheelSVG() {
     const R0 = 100, defs = [`<filter id="wwGl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><radialGradient id="wwSt" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#f4f6f8"/><stop offset=".35" stop-color="#a9b0ba"/><stop offset=".8" stop-color="#4a4f58"/><stop offset="1" stop-color="#1e2026"/></radialGradient><linearGradient id="wwTw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#f1f1f4"/><stop offset="1" stop-color="#b9bcc6"/></linearGradient><linearGradient id="wwTg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe0"/><stop offset=".5" stop-color="#ffe27a"/><stop offset="1" stop-color="#e0a020"/></linearGradient><linearGradient id="wwRm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a6"/><stop offset=".5" stop-color="#c9a227"/><stop offset="1" stop-color="#6a4a08"/></linearGradient><linearGradient id="wwRb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a6"/><stop offset=".35" stop-color="#ffd23f"/><stop offset=".7" stop-color="#ff9a2a"/><stop offset="1" stop-color="#b06bff"/></linearGradient>`], out = [], top = [], lines = [];
     WHEEL.forEach((q, i) => {
@@ -9115,9 +9118,10 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
       defs.push(`<radialGradient id="wwS${i}" gradientUnits="userSpaceOnUse" cx="100" cy="100" r="100"><stop offset=".18" stop-color="${lo}"/><stop offset=".72" stop-color="${c}"/><stop offset=".93" stop-color="${hi}"/><stop offset="1" stop-color="${lo}"/></radialGradient>`);
       out.push(`<path d="${d}" fill="url(#wwS${i})"/><path d="${d}" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="1.2" transform="translate(100 100) scale(.965) translate(-100 -100)"/>`);
       const big = q.k === 'cash' && q.v >= 10000, ic = q.k === 'death' ? '' : WWIC[big ? 'jack' : q.k] || '';
+      const im3 = q.k === 'death' ? null : wwIco3(big ? 'jack' : q.k), zom3 = q.k === 'death' ? wwIco3('death') : null;
       const label = q.k === 'death'
-        ? `<g transform="translate(-11 -86) scale(.55)">${WWZOM}</g><text x="0" y="-50" text-anchor="middle" font-family="Lilita One,sans-serif" font-size="11" fill="#9cff5a" stroke="#14161c" stroke-width="2.6" paint-order="stroke" filter="url(#wwGl)">DEATH</text>`
-        : `<text x="0" y="-70" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="${q.t.length > 7 ? 10.5 : 13}" fill="#14161c" stroke="#14161c" stroke-width="3" paint-order="stroke" transform="translate(0 1.8)">${q.t}</text><text x="0" y="-70" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="${q.t.length > 7 ? 10.5 : 13}" fill="${big ? '#5e3a04' : '#3a3d48'}" transform="translate(0 .9)">${q.t}</text><text x="0" y="-70" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="${q.t.length > 7 ? 10.5 : 13}" fill="${big ? 'url(#wwTg)' : 'url(#wwTw)'}" stroke="#14161c" stroke-width="2.4" paint-order="stroke">${q.t}</text><g transform="translate(0 -50)">${ic}</g>`;
+        ? (zom3 ? `<image href="${zom3}" x="-16" y="-92" width="32" height="32"/>` : `<g transform="translate(-11 -86) scale(.55)">${WWZOM}</g>`) + `<text x="0" y="-50" text-anchor="middle" font-family="Lilita One,sans-serif" font-size="11" fill="#9cff5a" stroke="#14161c" stroke-width="2.6" paint-order="stroke" filter="url(#wwGl)">DEATH</text>`
+        : `<text x="0" y="-70" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="${q.t.length > 7 ? 10.5 : 13}" fill="#14161c" stroke="#14161c" stroke-width="3" paint-order="stroke" transform="translate(0 1.8)">${q.t}</text><text x="0" y="-70" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="${q.t.length > 7 ? 10.5 : 13}" fill="${big ? '#5e3a04' : '#3a3d48'}" transform="translate(0 .9)">${q.t}</text><text x="0" y="-70" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="${q.t.length > 7 ? 10.5 : 13}" fill="${big ? 'url(#wwTg)' : 'url(#wwTw)'}" stroke="#14161c" stroke-width="2.4" paint-order="stroke">${q.t}</text>${im3 ? (big ? `<image href="${im3}" x="-20" y="-69" width="40" height="40"/>` : `<image href="${im3}" x="-17" y="-66" width="34" height="34"/>`) : `<g transform="translate(0 -50)">${ic}</g>`}`;
       out.push(`<g transform="translate(100 100) rotate(${cd.toFixed(2)})">${label}</g>`);
     });
     out.push(...lines, ...top);
@@ -11720,6 +11724,10 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
     st.textContent = 'html,body{overscroll-behavior:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}canvas{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}img{-webkit-user-drag:none;-webkit-touch-callout:none}input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}';
     document.head.appendChild(st);
     const vp = document.querySelector('meta[name=viewport]'); if (vp && !/user-scalable/.test(vp.content)) vp.content += ',maximum-scale=1,user-scalable=no';
+    // tablets get the phone layout: the page is laid out phone-wide (about 690 tall upright, the height the phone
+    // layout is made for) and the browser scales it up to fill the screen
+    // (a touch screen whose short side is 700+ CSS pixels; phones and desktops keep their own width)
+    if (vp && (navigator.maxTouchPoints || 0) > 0 && Math.min(screen.width, screen.height) >= 700) { const k = Math.min(screen.width, screen.height) / Math.max(screen.width, screen.height); vp.content = 'width=' + Math.max(430, Math.min(600, Math.floor(690 * k))) + ',viewport-fit=cover,user-scalable=no'; }
     const edit = t => !!(t && t.closest && t.closest('input,textarea,select,[contenteditable]'));
     for (const ev of ['gesturestart', 'gesturechange']) addEventListener(ev, e => e.preventDefault(), { passive: false });   // Safari's pinch
     addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable && !edit(e.target)) e.preventDefault(); }, { passive: false });   // two-finger zoom (two thumbs in a match still work: the game reads pointer events)
@@ -23961,8 +23969,31 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
       dR(b, 0, -.55, 0, .36, .4, .2, '#e8453a'); },
     check(b) { dC(b, 0, 0, 0, 1.0, .22, '#2f8a3a', Math.PI / 2, 0, 24); dT(b, 0, 0, .1, 1.0, .07, '#9be27a', 0, 0, 24);
       dR(b, -.32, -.08, .22, .22, .65, .22, '#ffffff', 0, 0, .75); dR(b, .2, .12, .22, .22, 1.1, .22, '#ffffff', 0, 0, -.65); },
+    // the Death Wheel's slice pictures
+    wcash(b) { const G = '#4fae3e', L = '#a6e88a';
+      for (let i = 0; i < 4; i++) { const y = .1 + i * .17, r = (i % 2 ? .12 : -.1); dR(b, -.25, y, 0, 1.7, .14, .9, i === 3 ? G : dhMix(G, '#000', .15), 0, r, 0); }
+      dR(b, -.25, .71, 0, 1.0, .02, .5, L, 0, -.1, 0); dC(b, -.25, .73, 0, .2, .02, '#2f7a2a', 0, 0, 14); dR(b, -.25, .72, 0, .2, .02, .92, '#e8d9a0', 0, -.1, 0);
+      for (let i = 0; i < 4; i++) { dC(b, .85, .08 + i * .15, .35, .38, .13, '#d89a1a', 0, 0, 20); dC(b, .85, .15 + i * .15, .35, .32, .02, '#ffd23f', 0, 0, 20); }
+      dC(b, 1.15, .35, -.25, .38, .13, '#ffd23f', Math.PI / 2 - .3, .2, 20); },
+    wjack(b) { const G = '#f2a414', Gd = '#a8680a';
+      dC(b, 0, .3, 0, .9, .6, G, 0, 0, 24); dC(b, 0, .62, 0, .92, .06, dhMix(G, '#fff', .35), 0, 0, 24); dC(b, 0, .02, 0, .94, .08, Gd, 0, 0, 24);
+      for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + Math.PI / 2, x = Math.cos(a) * .72, z = Math.sin(a) * .72; dK(b, x, 1.0, z, .34, .85, G, 8); dS(b, x, 1.47, z, .16, '#fff3a6'); }
+      const gem = [['#e8453a', 0], ['#3fa0ff', 1.25], ['#59d35a', -1.25]]; for (const [c, a] of gem) dS(b, Math.sin(a) * .9, .32, Math.cos(a) * .9, .15, c, 1, 1.2, .6); },
+    witem(b) { const W = '#f4f0e6', R = '#d8402e';
+      dR(b, -.45, -.5, -.2, .14, 1.4, .14, '#8a5a34', 0, 0, .3); dR(b, .45, -.5, -.2, .14, 1.4, .14, '#8a5a34', 0, 0, -.3);
+      dC(b, 0, .25, 0, 1.0, .2, '#2a2d33', Math.PI / 2, 0, 28); [[.95, W], [.74, R], [.53, W], [.32, R], [.13, '#ffd23f']].forEach(([r, c], k) => dC(b, 0, .25, .1 + k * .015, r, .02, c, Math.PI / 2, 0, 28));
+      dC(b, .25, .5, .55, .035, 1.0, '#6a4a2a', Math.PI / 2 - .5, -.45, 6); dK(b, .1, .3, .2, .07, .2, '#c8ccd2', 5); dR(b, .42, .78, .95, .02, .18, .22, '#e8453a', -.5, 0, -.45); },
+    wgun(b) { const P = '#b49cff', Pd = '#6a48c8', D = '#2a2d33';
+      dR(b, .15, .55, 0, 1.9, .42, .38, P); dR(b, .15, .79, 0, 1.7, .06, .3, dhMix(P, '#fff', .35)); for (let i = 0; i < 5; i++) dR(b, -.55 + i * .09, .55, .2, .04, .3, .02, Pd);
+      dC(b, 1.2, .55, 0, .1, .3, D, 0, Math.PI / 2, 10); dR(b, -.45, -.1, 0, .46, 1.0, .34, Pd, 0, 0, -.25); dR(b, -.45, -.1, .18, .3, .8, .02, '#4a2f9a', 0, 0, -.25);
+      dT(b, .12, .12, 0, .2, .05, D, 0, 0, 10, Math.PI); dR(b, .1, .2, 0, .06, .22, .08, D); dR(b, .6, .3, 0, .5, .1, .3, D); },
+    wzom(b) { const G = '#7fa35a', Gd = '#4f7a34';
+      dS(b, 0, .2, 0, .9, G, 1, 1.05, .9, 14); dS(b, -.05, .55, .1, .6, dhMix(G, '#fff', .15), 1.2, .6, 1, 12);
+      for (const x of [-.34, .34]) { dS(b, x, .2, .68, .22, '#1c1e24', 1, 1, .5); dS(b, x, .2, .78, .09, '#ff4a3a'); }
+      dR(b, 0, -.48, .45, .9, .35, .5, Gd); for (let i = 0; i < 5; i++) dR(b, -.3 + i * .15, -.36, .72, .08, .14, .04, '#efe6cc');
+      dR(b, .45, .75, .55, .5, .05, .05, '#2a2d33', 0, 0, .3); for (let i = 0; i < 3; i++) dR(b, .32 + i * .12, .78 - i * .04, .56, .03, .18, .04, '#2a2d33', 0, 0, .3); dS(b, -.6, -.05, .35, .15, '#5a1a14', 1, 1.5, .5); },
   };
-  const DHICO_ROT = { grid: [.6, -.6], cart: [.35, -.5], garage: [.35, -.55], shirt: [.4, -.4], flag: [.15, -.35], trophy: [.2, -.3], wrench: [.4, -.5, -.6], check: [.25, -.35] };
+  const DHICO_ROT = { grid: [.6, -.6], cart: [.35, -.5], garage: [.35, -.55], shirt: [.4, -.4], flag: [.15, -.35], trophy: [.2, -.3], wrench: [.4, -.5, -.6], check: [.25, -.35], wcash: [.55, -.45], wjack: [.25, -.2], witem: [.05, -.35], wgun: [.15, -.35, .1], wzom: [.1, -.25] };
   function dhIco3(n) {
     if (DHICO.has(n)) return DHICO.get(n);
     if (!DHICO_M[n] || typeof g3Ok !== 'function' || !g3Ok()) return null; if (!G3.scene) g3Setup();
