@@ -68,6 +68,13 @@ function offlineRoster(cfg) {
   const me = { id: 1, owner: 1, name: S.name, jet, look: lookOf(jet), team: md && md.team ? 0 : -1, lvl: lv, title: (COSBY.title[S.eq.title] || TITLES[0]).name, banner: S.eq.banner };
   void look;
   const out = [me];
+  /* Dogfight / Team Battle offline: computer pilots in armed fighter jets (teams balanced: the player's side gets one bot fewer) */
+  if ((cfg.mode === 'combat' || cfg.mode === 'team') && (cfg.bots | 0) > 0) {
+    const nb = cl(cfg.bots | 0, 1, 11), names = rng(cfg.seed).shuffle(BOT_NAMES.slice());
+    const pool = JETS.filter(j => jetSpec(j).armed && j.lvl <= Math.max(8, lv + 8));
+    for (let i = 0; i < nb; i++) out.push({ id: 100 + i, owner: 1, bot: true, name: names[i % names.length], jet: pick(pool.length ? pool : JETS).id, look: botLook(), team: cfg.mode === 'team' ? (i % 2 === 0 ? 1 : 0) : -1, diff: cfg.diff, persona: pick(PERSONAS), lvl: ri(1, 40) });
+    return out;
+  }
   if (cfg.mode !== 'race') return out;
   // rival racers fly real aircraft (no weapons in a race)
   const names = rng(cfg.seed).shuffle(BOT_NAMES.slice()), nb = cl(cfg.bots | 0, 0, 11);
@@ -500,7 +507,7 @@ function gmDroneWave(P) {
   if (typeof SFX === 'function') SFX('wave');
 }
 
-/* ---------- online practice: everyone for themselves, or two teams; drones fill empty seats ---------- */
+/* ---------- Dogfight and Team Battle: computer pilots offline, players (plus computer pilots in empty seats) online ---------- */
 MD.combat = {
   count: true,
   setup(P) { P.endText = P.cfg.scoreLimit ? 'First to ' + P.cfg.scoreLimit : ''; },

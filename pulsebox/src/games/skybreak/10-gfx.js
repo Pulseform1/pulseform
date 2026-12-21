@@ -146,7 +146,8 @@ function gfxOverlay(o) {
   if (!GFXO.on) { GFXO.el.style.display = 'block'; GFXO.on = true; }
   const cheap = !G.q || G.q === QUALITY.low || IS_TOUCH, dt = o.dt || 0;
   // G-force: the tunnel closes in and colour drains; negative G floods red from the edges
-  const tn = cl(o.tunnel || 0, 0, 1), rd = cl(o.red || 0, 0, 1);
+  /* G-force tunnel vision / red-out are switched off: players read the closing circle as the screen breaking */
+  const tn = 0, rd = 0;
   gfxOp(GFXO.tun, Math.min(1, tn * 1.6)); if (tn > .004) GFXO.tun.style.transform = 'scale(' + (1.25 - tn * .7).toFixed(3) + ')';
   gfxOp(GFXO.grey, cheap ? 0 : tn * .85);
   gfxOp(GFXO.red, rd * .85); if (rd > .004) GFXO.red.style.transform = 'scale(' + (1.3 - rd * .6).toFixed(3) + ')';

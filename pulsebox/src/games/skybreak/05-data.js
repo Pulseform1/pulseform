@@ -169,8 +169,8 @@ const MODES = [
   { id: 'rescue', name: 'Rescue Missions', icon: 'rescue', desc: 'Fly to people in trouble, land beside them, pick them up and bring them home. Hover aircraft shine here.', offline: true, online: false, bots: false, team: false },
   { id: 'landing', name: 'Landing Challenge', icon: 'landing', desc: 'Start on a long final approach. Scored on sink rate, speed, centreline and touchdown point.', offline: true, online: false, bots: false, team: false,
     variants: [['calm', 'Calm'], ['crosswind', 'Crosswind'], ['night', 'Night'], ['storm', 'Thunderstorm']] },
-  { id: 'combat', name: 'Air Combat Practice', icon: 'combat', desc: 'Online: everyone against everyone with cannon and missiles. Empty seats are filled with drones.', offline: false, online: true, bots: true, team: false, armed: true },
-  { id: 'team', name: 'Team Combat Practice', icon: 'team', desc: 'Online: two teams with cannon and missiles. Drones fill empty seats.', offline: false, online: true, bots: true, team: true, armed: true },
+  { id: 'combat', name: 'Dogfight', icon: 'combat', desc: 'Everyone against everyone with cannon and missiles, against computer-flown fighter jets (online: other players too). Most takedowns wins.', offline: true, online: true, bots: true, team: false, armed: true },
+  { id: 'team', name: 'Team Battle', icon: 'team', desc: 'Your team against theirs, with computer pilots as wingmen and rivals (online: other players too). Most takedowns wins.', offline: true, online: true, bots: true, team: true, armed: true },
 ];
 const MODEBY = {}; MODES.forEach(m => { MODEBY[m.id] = m; });
 const DIFFS = {

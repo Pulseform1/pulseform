@@ -279,7 +279,7 @@ function metaMatchEnd(res) {
     const res1 = res.won ? Math.round(base * .8) : of > 1 ? Math.round(base * .4 * (1 - (place - 1) / of)) : 0;
     if (res1) { lines.push([res.won ? 'Victory' : 'Placed ' + place + ' of ' + of, res1]); cred += res1; }
     const obj = num('kills') * 25 + num('assists') * 10 + num('rings') * 5 + num('laps') * 15 + (mode === 'drones' ? num('wave') * 35 : 0) + num('tricks') * 8 + num('rescues') * 150 + Math.round(num('landingScore') / 12) + (res.delivered ? 200 : 0);
-    if (obj) { lines.push([mode === 'drones' || mode === 'combat' || mode === 'team' ? 'Drones and objectives' : 'Objectives', obj]); cred += obj; }
+    if (obj) { lines.push([mode === 'drones' ? 'Drones and objectives' : mode === 'combat' || mode === 'team' ? 'Takedowns' : 'Objectives', obj]); cred += obj; }
     const mb = { gold: 200, silver: 120, bronze: 60 }[res.medal] || 0;
     if (mb) { lines.push([res.medal[0].toUpperCase() + res.medal.slice(1) + ' medal', mb]); cred += mb; }
     if (D.cred !== 1) { const d = Math.round(cred * (D.cred - 1)); lines.push([D.name + ' difficulty', d]); cred += d; }

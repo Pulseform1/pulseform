@@ -134,10 +134,10 @@ function netStart() {
   const roster = humans.map((h, i) => ({ id: h.id, owner: h.id, name: cleanName(h.name), jet: h.jet || 'j0', look: cleanLook(h.look), lvl: h.lvl || 1, title: h.title || '', banner: h.banner || 'b0', team: team ? i % 2 : -1 }));
   let total = team ? L.teamSize * 2 : mode === 'free' ? roster.length : Math.max(L.fill, roster.length);
   const names = rng(seed).shuffle(BOT_NAMES.slice()), pool = JETS.filter(j => j.lvl <= 16 && !gmFlags(j).heavy);
-  // empty seats: drones in the combat modes, rival pilots in a race
+  // empty seats: computer pilots (armed fighters in the combat modes, rival racers in a race)
   for (let i = roster.length; i < total; i++) {
     if (mode === 'race') roster.push({ id: 100 + i, owner: NET.id, bot: true, name: names[i % names.length], jet: pick(pool.length ? pool : JETS).id, look: botLook(), team: -1, diff: L.diff, persona: PERSONAS[i % PERSONAS.length].id, lvl: ri(1, 30) });
-    else { const dk = i % 3 === 2 ? 'd2' : 'd1'; roster.push({ id: 100 + i, owner: NET.id, bot: true, drone: true, dk, name: GM_DRONE[dk].n + ' ' + String.fromCharCode(65 + i % 26), jet: gmDroneJet(dk), look: botLook(), team: team ? i % 2 : -1, diff: L.diff, persona: PERSONAS[1].id, lvl: 1 }); }
+    else { const ap = JETS.filter(j => jetSpec(j).armed && j.lvl <= 16); roster.push({ id: 100 + i, owner: NET.id, bot: true, name: names[i % names.length], jet: pick(ap.length ? ap : JETS).id, look: botLook(), team: team ? i % 2 : -1, diff: L.diff, persona: PERSONAS[i % PERSONAS.length].id, lvl: ri(1, 30) }); }
   }
   const m = MAPBY[L.map] ? L.map : pick(MAPS).id;
   const cfg = { mode, map: m, time: L.time, weather: L.weather, diff: L.diff, timeLimit: L.timeLimit, scoreLimit: L.scoreLimit, laps: L.laps, seed, online: true };

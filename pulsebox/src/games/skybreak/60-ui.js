@@ -318,7 +318,8 @@ function uiLoadProg(k) { const b = $('lvBar'); if (b) b.style.width = Math.round
 
 /* ---------- single player setup: mode, variant, map, conditions, aircraft check ---------- */
 const UI_MOPT = { free: ['start', 'time', 'weather'], drones: ['variant', 'diff', 'time', 'weather', 'tlimit'], race: ['diff', 'bots', 'laps', 'time', 'weather'], course: ['time', 'weather'], stunt: ['time', 'weather', 'tlimit'], rescue: ['diff', 'start', 'time', 'weather'], landing: ['variant'] };
-const UI_BOTR = { race: [0, 7, 5] };
+const UI_BOTR = { race: [0, 7, 5], combat: [1, 11, 5], team: [1, 11, 7] };
+UI_MOPT.combat = ['diff', 'bots', 'tlimit', 'time', 'weather']; UI_MOPT.team = ['diff', 'bots', 'tlimit', 'time', 'weather'];
 const UI_START = [['runway', 'On the runway'], ['apron', 'At the hangar'], ['air', 'In the air']];
 function uiSp() {
   if (!UI.sp) UI.sp = Object.assign({ mode: 'free', map: MAPS[0].id, time: 'random', weather: 'random', diff: 'normal', bots: 5, timeLimit: 180, laps: 3, variant: '', start: 'runway' }, S.sp || {});
@@ -388,8 +389,7 @@ UI_S.mp = {
     if (!UI.host) UI.host = { mode: 'combat', map: 'random', time: 'random', weather: 'random', bots: 4, timeLimit: 300, scoreLimit: 0, pub: false };
     const H = UI.host, om = UI_OMODES();
     return uiHead('Multiplayer') + `<div class="sb mp">
-      <div class="note">${uiIc('globe')}<div>Online play uses the <b>Pulseform room server</b> (box.pulseform.org). Rooms hold up to 8 pilots. In Air Combat Practice empty seats are filled with drones; in races, with AI rivals.
-        <label class="nm">Your name <input data-in="name" maxlength="16" value="${esc(S.name)}" aria-label="Pilot name"></label></div></div>
+      <div class="note">${uiIc('globe')}<div>Online play uses the <b>Pulseform room server</b> (box.pulseform.org). Rooms hold up to 8 pilots. In Dogfight and Team Battle, empty seats are filled with computer pilots; in races, with rival racers.<label class="nm">Your name <input data-in="name" maxlength="16" value="${esc(S.name)}" aria-label="Pilot name"></label></div></div>
       <div data-live="net">${uiNetStatus()}</div>
       <div class="mpcards">
         <div class="panel mpc"><h3>${uiIc('play')}Quick Match</h3><p>Join a public room with players looking for the same mode, or open one.</p>
@@ -449,7 +449,7 @@ UI_S.lobby = {
     const others = peers.filter(p => p.id !== N.id), allReady = others.every(p => p.ready);
     const om = UI_OMODES(), md = MODEBY[L.mode] || om[0], mp = MAPBY[L.map];
     const set = (lab, body) => `<div class="orow"><label>${lab}</label><div class="chips">${body}</div></div>`;
-    const fillOpt = md.id === 'combat' || md.id === 'race' ? set(md.id === 'race' ? 'Racers (AI rivals fill empty seats)' : 'Seats (drones fill empty seats)', [2, 4, 6, 8].map(n => uiChip('lset', 'fill:' + n, n, (L.fill || 0) === n)).join(''))
+    const fillOpt = md.id === 'combat' || md.id === 'race' ? set(md.id === 'race' ? 'Racers (AI rivals fill empty seats)' : 'Seats (computer pilots fill empty seats)', [2, 4, 6, 8].map(n => uiChip('lset', 'fill:' + n, n, (L.fill || 0) === n)).join(''))
       : md.team ? set('Team size', [1, 2, 3, 4].map(n => uiChip('lset', 'teamSize:' + n, n + ' v ' + n, (L.teamSize || 0) === n)).join('')) : '';
     const hostUI = host && !N.pub ? set('Mode', om.map(m => uiChip('lset', 'mode:' + m.id, m.name, L.mode === m.id)).join('')) + set('Map', uiChip('lset', 'map:random', 'Random', !mp) + MAPS.map(m => uiChip('lset', 'map:' + m.id, m.name, L.map === m.id)).join(''))
       + (mp ? set('Time', uiChip('lset', 'time:random', 'Random', !TIMES[L.time]) + mp.times.map(t => uiChip('lset', 'time:' + t, TIMES[t], L.time === t)).join('')) + set('Weather', uiChip('lset', 'weather:random', 'Random', !WEATHERS[L.weather]) + mp.weather.map(w => uiChip('lset', 'weather:' + w, WEATHERS[w], L.weather === w)).join('')) : '')
