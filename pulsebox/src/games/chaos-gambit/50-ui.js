@@ -1,0 +1,147 @@
+  /* ---------- the game ---------- */
+  // seats: 0 White, 1 Black, 2 Chaos. kind: 'me' (played on this device), 'bot', 'net' (someone online)
+  const SEATC = ['#f4f1e8', '#2c2a33', '#c77dff'], SEATN = ['White', 'Black', 'Chaos'];
+  const SV = () => K.save.cg || (K.save.cg = { wins: 0, played: 0, rate: false, mode: 'chaos', seats: [{ kind: 'me', lv: 1 }, { kind: 'bot', lv: 1 }, { kind: 'bot', lv: 1 }] });
+  let screen = 'menu', G = null, T = 0, mx = -1, my = -1, btns = [], hover = null;
+  function newGame(mode, seats, online) {
+    G = { mode, seats, online: !!online, P: fromFen(START), turn: 'w', n: 0, log: [], sel: -1, tool: null, shoveFrom: -1, anim: null, over: null, busy: false, wait: 0, ev: {}, last: null, promo: null, msg: '', msgT: 0, caps: { w: [], b: [] }, lastGrade: null };
+    G.P.hist.push(posKey(G.P));
+    flip = seats[1].kind === 'me' && seats[0].kind !== 'me';
+    screen = 'game'; FX.length = 0;
+    if (SV().rate) rateNow();
+    K.chime(523, [0, 4, 7, 12]);
+  }
+  const seatOf = () => G.turn === 'c' ? 2 : G.turn === 'w' ? 0 : 1;
+  const mine = s => G.seats[s].kind === 'me';
+  // the host runs bots (offline, this device is always the host)
+  const runsBots = () => !G.online || MP.isHost();
+  function note(s) { G.msg = s; G.msgT = 3; }
+
+  /* moves and chaos actions: the same code for everyone (online, each device plays them in the same order) */
+  function doMove(m, remote) {
+    if (G.over || G.turn === 'c') return;
+    const P = G.P, before = clone(P), L = legal(P), san = sanOf(P, m, L), side = P.side;
+    if (!remote && G.online) MP.send({ t: 'mv', u: uciOf(m), n: G.n });
+    G.n++;
+    if (m.x || m.ep) { G.caps[side].push(m.x || other(side) + 'P'); }
+    const ev = applyMove(P, m);
+    G.anim = { p: m.pr ? side + m.pr : m.p, f: m.f, t: m.t, k: 0, cs: m.cs, x: !!(m.x || m.ep) };
+    G.last = { f: m.f, t: m.t };
+    const rec = { san, side, m, ply: G.log.length, before, grade: null };
+    G.log.push(rec);
+    // sounds and sparks
+    const cx = sx(m.t) + SQ / 2, cy = sy(m.t) + SQ / 2;
+    if (m.x || m.ep) { K.sfx(180, .12, 'square', .1, -60); setTimeout(() => burst(cx, cy, ['#ffffff', side === 'w' ? '#2c2a33' : '#f4f1e8', '#ffd23f'], 16), 160); } else K.sfx(m.cs ? 320 : 420, .06, 'triangle', .1);
+    if (inCheck(P, P.side)) { K.sfx(880, .15, 'square', .07); setTimeout(() => say('CHECK!', sx(kingSq(P, P.side)) + SQ / 2, sy(kingSq(P, P.side)), '#ff6a5a', 22), 200); }
+    if (ev.glued) { setTimeout(() => { say('STUCK!', cx, cy - 20, '#6ee06e', 22); burst(cx, cy, ['#6ee06e', '#3aa04a'], 20, 140); K.sfx(120, .3, 'sine', .1, -30); }, 220); }
+    if (SV().rate) gradeMove(rec);
+    G.sel = -1;
+    if (endCheck()) return;
+    if (G.mode === 'chaos' && side === 'b') startChaos(); else G.turn = P.side;
+    G.wait = 0;
+  }
+  function startChaos() {
+    G.turn = 'c';
+    const ev = chaosTick(G.P);
+    for (const bl of ev.blasts) {
+      const x = sx(bl.sq) + SQ / 2, y = sy(bl.sq) + SQ / 2;
+      if (bl.dud) { say('DUD!', x, y, '#a0a0a0', 26); K.sfx(200, .2, 'triangle', .06, -100); continue; }
+      boom(x, y); for (const [q, p] of bl.gone) { G.caps[p[0] === 'w' ? 'b' : 'w'].push(p); const qx = sx(q) + SQ / 2, qy = sy(q) + SQ / 2; burst(qx, qy, [p[0] === 'w' ? '#f4f1e8' : '#2c2a33', '#ff7a2a'], 12, 300); }
+      if (bl.gone.length) say('+' + bl.gone.reduce((s, g2) => s + VAL[g2[1][1]], 0) + ' CHAOS', x, y - 40, '#c77dff', 24);
+    }
+    G.chaosBlasts = ev.blasts.length;
+    if (endCheck()) return;
+    G.wait = 0;
+  }
+  function doChaosAct(a, remote) {
+    if (G.over || G.turn !== 'c') return;
+    if (!remote && G.online) MP.send({ t: 'cx', a, n: G.n });
+    G.n++;
+    const ev = doChaos(G.P, a);
+    const x = a.sq != null ? sx(a.sq) + SQ / 2 : 0, y = a.sq != null ? sy(a.sq) + SQ / 2 : 0;
+    if (a.k === 'bomb') { burst(x, y, ['#ff8a3a', '#ffd23f'], 12, 120); K.sfx(300, .1, 'square', .08, -100); say('BOMB SET', x, y - 30, '#ff8a3a', 18); }
+    if (a.k === 'glue') { burst(x, y, ['#6ee06e', '#3aa04a'], 14, 120); K.sfx(150, .25, 'sine', .1, -40); }
+    if (a.k === 'snare') { K.sfx(900, .05, 'square', .08); K.sfx(600, .08, 'square', .06, 0, .05); burst(x, y, ['#ffd23f', '#c8ccd4'], 12, 160); }
+    if (a.k === 'shove') { G.anim = { p: G.P.b[a.to], f: a.sq, t: a.to, k: 0 }; K.noise(.15, .12, 1200); say('SHOVE!', sx(a.to) + SQ / 2, sy(a.to), '#5fd0ff', 20); if (ev.glued) say('STUCK!', sx(a.to) + SQ / 2, sy(a.to) + 20, '#6ee06e', 20); }
+    if (a.k === 'pass') say('Chaos waits…', BX + SQ * 4, BY + SQ * 4, '#c77dff', 22);
+    G.log.push({ san: a.k === 'pass' ? '—' : TOOLS[a.k].n + (a.sq != null ? ' ' + sqName(a.k === 'shove' ? a.to : a.sq) : ''), side: 'c', chaos: a.k });
+    G.tool = null; G.shoveFrom = -1;
+    G.turn = 'w';
+    if (SV().rate) rateNow();
+    endCheck(); G.wait = 0;
+  }
+  // is it over? mate, a draw, or Chaos's 40 points
+  function endCheck() {
+    const P = G.P;
+    if (G.mode === 'chaos' && P.cx.score >= CHAOS_WIN) return finish('c', 'Chaos scored ' + CHAOS_WIN + ' points');
+    if (G.turn === 'c') return false;
+    const st = status(P);
+    if (!st) return false;
+    if (st === 'mate') return finish(other(P.side), 'Checkmate');
+    const why = { stalemate: 'Stalemate', '50': '50 moves without a capture', material: 'Not enough pieces to mate', repeat: 'The same position three times' }[st];
+    return finish(G.mode === 'chaos' ? 'c' : 'draw', why);
+  }
+  function finish(win, why) {
+    G.over = { win, why, t: 0 }; G.turn = 'x';
+    const s = SV(); s.played++;
+    const myWin = (win === 'w' && mine(0)) || (win === 'b' && mine(1)) || (win === 'c' && G.mode === 'chaos' && mine(2));
+    if (myWin) { s.wins++; K.score = s.wins; K.chime(523, [0, 4, 7, 12, 16, 19, 24]); for (let i = 0; i < 6; i++) setTimeout(() => burst(BX + R() * SQ * 8, BY + R() * SQ * 4, ['#8be04e', '#ffd23f', '#c77dff', '#ffffff'], 30, 300), i * 220); }
+    else K.sfx(160, .6, 'triangle', .08, -60);
+    K.persist();
+    try { if (myWin && window.parent !== window) window.parent.postMessage({ pbx: 'score', score: s.wins }, location.origin); } catch (e) {}
+    return true;
+  }
+
+  /* the ratings: every position is analysed as it comes up; a move is graded once both sides of it are known */
+  const EV = {};
+  function evKey(P) { return toFen(P).split(' ').slice(0, 4).join(' ') + '|' + P.traps.map(t => t.k[0] + t.sq).join(',') + '|' + Object.keys(P.stuck).join(','); }
+  function evalOf(P) { const k = evKey(P); if (!EV[k]) EV[k] = analyse(P, { depth: 10, time: 1600, multi: 3, legalOnly: true }).then(r => (EV[k].v = r, r)); return EV[k]; }
+  function rateNow() { if (!G || G.over) return; const P = clone(G.P); evalOf(P).then(r => { if (G && toFen(G.P) === toFen(P)) G.evNow = r; }); }
+  async function gradeMove(rec) {
+    const after = clone(G.P), b = await evalOf(rec.before), a = await evalOf(after);
+    if (!G || !G.log.includes(rec)) return;
+    CHAOSY = rec.before.traps.length > 0 || rec.before.cx.score > 0; hangPos = after; rec.grade = grade(b, a, rec.side, rec.m, rec.ply); hangPos = null;
+    rec.best = b.best && b.best !== uciOf(rec.m) ? b.best : null;
+    if (rec.best) { const m2 = legal(rec.before).find(o => uciOf(o) === rec.best); rec.bestSan = m2 ? sanOf(rec.before, m2) : rec.best; }
+    G.lastGrade = { rec, t: 0 }; G.evNow = a;
+    if (['blunder', 'mistake'].includes(rec.grade.k)) K.sfx(140, .2, 'sawtooth', .05, -30); if (['brilliant', 'great'].includes(rec.grade.k)) K.chime(784, [0, 7, 12]);
+  }
+  function accuracy(side) { const L = G.log.filter(r => r.side === side && r.grade); if (!L.length) return null; return Math.round(L.reduce((s, r) => s + r.grade.acc, 0) / L.length); }
+  function toggleRate() { const s = SV(); s.rate = !s.rate; K.persist(); if (s.rate && G) { rateNow(); for (const r of G.log) if (r.m && !r.grade) gradeMoveOld(r); } }
+  // grade moves played while ratings were off (from the positions kept with them)
+  async function gradeMoveOld(rec) { const i = G.log.indexOf(rec), next = G.log.slice(i + 1).find(r => r.before); const after = next ? next.before : clone(G.P); const b = await evalOf(rec.before), a = await evalOf(after); if (!G || !G.log.includes(rec)) return; CHAOSY = rec.before.traps.length > 0 || rec.before.cx.score > 0; hangPos = after; rec.grade = grade(b, a, rec.side, rec.m, rec.ply); hangPos = null; }
+
+  /* whoever's turn it is: bots think (on the host), people click */
+  function think(dt) {
+    if (!G || G.over || G.anim || G.busy) return;
+    const s = seatOf(), seat = G.seats[s]; G.wait += dt;
+    if (seat.kind !== 'bot' || !runsBots() || G.wait < .5) return;
+    G.busy = true;
+    const P = clone(G.P), n = G.n, g0 = G;
+    if (G.turn === 'c') { setTimeout(() => { g0.busy = false; if (G !== g0 || G.n !== n || G.turn !== 'c') return; doChaosAct(chaosBot(G.P, seat.lv)); }, 700); return; }
+    chessBot(P, seat.lv).then(m => { g0.busy = false; if (G !== g0 || G.n !== n || G.over || !m) return; const mv = legal(G.P).find(o => uciOf(o) === uciOf(m)); if (mv) doMove(mv); });
+  }
+  // a click on the board
+  function boardClick(s) {
+    if (!G || G.over || s < 0) return;
+    const st = seatOf(); if (!mine(st)) return;
+    const P = G.P;
+    if (G.turn === 'c') {
+      if (!G.tool) return;
+      if (G.tool === 'shove') {
+        const T2 = chaosTargets(P, 'shove');
+        if (G.shoveFrom >= 0) { const a = T2.find(o => o.sq === G.shoveFrom && o.to === s); if (a) return doChaosAct(a); }
+        G.shoveFrom = T2.some(o => o.sq === s) ? s : -1; return;
+      }
+      const T2 = chaosTargets(P, G.tool).map(x => x.sq != null ? x.sq : x); if (T2.includes(s)) doChaosAct({ k: G.tool, sq: s }); return;
+    }
+    const L = legal(P);
+    if (G.sel >= 0) {
+      const ms = L.filter(m => m.f === G.sel && m.t === s);
+      if (ms.length > 1) { G.promo = { f: G.sel, t: s }; return; }
+      if (ms.length === 1) return doMove(ms[0]);
+    }
+    G.sel = P.b[s] && P.b[s][0] === P.side ? s : -1;
+    if (G.sel >= 0 && P.stuck[s]) { note('That piece is glued for ' + P.stuck[s] + ' more turn' + (P.stuck[s] > 1 ? 's' : '') + '!'); G.sel = -1; }
+    if (G.sel >= 0) K.sfx(660, .03, 'triangle', .05);
+  }

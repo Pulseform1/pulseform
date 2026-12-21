@@ -1,0 +1,22 @@
+  {
+    id: 'chaos-gambit',
+    title: 'Chaos Gambit',
+    category: 'Strategy',
+    kind: 'Strategy · Chess with a live coach, and a third player with bombs',
+    tags: ['Chess', 'Board game', 'Online', 'Bots', 'Party'],
+    badge: 'NEW',
+    file: 'games/chaos-gambit.html',
+    cover: 'media/chaos-gambit-cover.jpg',
+    video: 'media/chaos-gambit-trailer.mp4',
+    shots: ['media/chaos-gambit-shot1.jpg', 'media/chaos-gambit-shot2.jpg'],
+    aspect: 16 / 9,
+    pitch: 'Real chess with a live coach grading every move, plus a Chaos mode where a third player drops bombs, glue and snares.',
+    blurb: 'Play chess against bots from Easy to Master, or with friends online. Turn on Move Ratings and a chess engine grades every move as it happens, yours and your opponent\'s: Best, Excellent, Inaccuracy, Mistake, Blunder, with an eval bar and accuracy scores. Then try Chaos mode: after every round a third player gets a turn to cause trouble. Drop a ticking bomb that blows up a plus of squares, lay glue that holds the next piece that lands on it, set a snare that walls off a square, or shove a piece out of place. White and Black play for checkmate; Chaos plays for 40 chaos points. Any seat can be a bot.',
+    how: [
+      'Click a piece, then click where it goes. Pick Classic or Chaos, and who plays each side: you, a bot, or friends online.',
+      'Turn on Move Ratings to see every move graded live, with an eval bar and each player\'s accuracy.',
+      'In Chaos mode a third player acts after every round: bomb, glue, snare or shove. Kings are never blown up.',
+      'Bombs tick down and then blow up a plus of squares. Glue holds a piece for 2 turns. Snares block a square.',
+      'White and Black win by checkmate. Chaos wins with 40 points, or if the game ends in a draw.'
+    ]
+  },
