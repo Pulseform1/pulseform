@@ -7,7 +7,11 @@
   const dhuE = id => document.getElementById(id);
   const DHU_PLAY = '<svg class="dh-pa" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.6c0-1.2 1.3-1.9 2.3-1.3l11 7.4c.9.6.9 2 0 2.6l-11 7.4c-1 .7-2.3 0-2.3-1.3z" fill="currentColor"/></svg>';
   const dhuG = n => `<span class="dh-g">${IC('gear')}<b>${fmt(n)}</b></span>`;
-  const DHU_CSS = `.dh-hb{flex-wrap:wrap;gap:6px}.dh-hb .u-btn{flex:1 1 auto;min-width:0;padding-left:8px;padding-right:8px}.dh-hst{display:flex;flex-wrap:wrap;gap:3px 8px;font:800 11px/1.3 var(--u-fb);color:#aab3c0;margin:2px 0 6px}.dh-hst b{color:#ffe27a}.dh-pa{width:.9em;height:.9em;vertical-align:-.08em;margin-left:.15em;filter:drop-shadow(0 1.5px 0 rgba(255,255,255,.35))}
+  const DHU_CSS = `.dh-ban.env{top:40%}.dh-ban.env b{font-size:clamp(24px,7vw,40px);color:#9bff8a;padding:0 12px}.dh-ban.env span{color:#fff}
+.dh-g4{grid-template-columns:repeat(4,1fr)!important}.dh-rep{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:linear-gradient(#3a8a4a,#2a6a38)!important;color:#fff;font:400 13px/1.1 var(--u-fh)}.dh-rep svg{width:20px;height:20px}.dh-rep .dh-g{font-size:12px}.dh-rep .dh-g svg{width:12px;height:12px}.dh-rep.full{background:var(--u-bg3)!important;opacity:.75}
+.dh-cond{display:flex;gap:8px;align-items:center;margin:2px 0 8px}.dh-cbar{position:relative;flex:1;height:22px;border:3px solid #0e1014;border-radius:11px;background:#2c1418;overflow:hidden}.dh-cbar b{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#a6f27a,#2f9a3e)}.dh-cbar b.mid{background:linear-gradient(#ffeb7a,#d8901a)}.dh-cbar b.low{background:linear-gradient(#ff8a7a,#a82020)}.dh-cbar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:400 12px/1 var(--u-fh);color:#fff;-webkit-text-stroke:2px #0e1014;paint-order:stroke fill}
+#dhRepG{flex-direction:row;gap:6px;padding:6px 10px;font-size:13px;min-height:34px}#dhRepG svg{width:16px;height:16px}
+.dh-hb{flex-wrap:wrap;gap:6px}.dh-hb .u-btn{flex:1 1 auto;min-width:0;padding-left:8px;padding-right:8px}.dh-hst{display:flex;flex-wrap:wrap;gap:3px 8px;font:800 11px/1.3 var(--u-fb);color:#aab3c0;margin:2px 0 6px}.dh-hst b{color:#ffe27a}.dh-pa{width:.9em;height:.9em;vertical-align:-.08em;margin-left:.15em;filter:drop-shadow(0 1.5px 0 rgba(255,255,255,.35))}
 .dh-hp{display:flex;align-items:center;gap:0;height:38px;position:relative;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45))}
 .dh-hpi{position:relative;z-index:2;width:40px;height:44px;margin-right:-12px;color:#7be06a;display:grid;place-items:center}.dh-hpi svg{width:40px;height:44px}
 .dh-hp.mid .dh-hpi{color:#ffd23f}.dh-hp.low .dh-hpi{color:#ff5a4a;animation:dhBeat .7s infinite}
@@ -164,12 +168,13 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     const newAch = 0;
     DHU.el.innerHTML = `<div class="dh-top"><button class="dh-ib" id="dhX" aria-label="Back to the menu">${IC('back')}</button><div class="dh-title">DEAD HIGHWAY</div><span class="dh-pill" id="dhGP">${dhuG(d.gears)}</span></div>
       <div class="dh-gar"><div><div class="dh-name">${esc(d.name || 'The Rolling Fortress')}</div><div class="dh-tier">${esc(T.n)} · Tier ${d.tier + 1}/10${d.title ? ' · ' + esc(d.title) : ''}</div></div>
+      <div class="dh-cond"><div class="dh-cbar"><b style="width:${Math.round(d.hpK * 100)}%" class="${d.hpK < .3 ? 'low' : d.hpK < .6 ? 'mid' : ''}"></b><span>CONDITION ${Math.round(d.hpK * 100)}%</span></div><button class="u-btn dh-rep" id="dhRepG"></button></div>
       <button class="dh-drive" id="dhGo">DRIVE · LEVEL ${L}<small>${esc(env.n)}${L % 10 === 0 ? ' · Milestone boss' : L % 5 === 0 ? ' · Challenge wave' : ''}${d.lr[L] ? ' · Replay' : ''}</small></button>
       <div class="dh-grid">
         <button class="dh-tile" data-v="build">${IC('grid')}Build</button><button class="dh-tile" data-v="shop">${IC('cart')}Shop</button><button class="dh-tile" data-v="expand">${IC('garage')}Expand${dhuExpReady() ? '<i>!</i>' : ''}</button>
         <button class="dh-tile" data-v="paint">${IC('shirt')}Paint</button><button class="dh-tile" data-v="levels">${IC('flag')}Levels</button><button class="dh-tile" data-v="records">${IC('trophy')}Records</button>
       </div></div>`;
-    dhuClick(dhuE('dhX'), () => dhClose()); dhuClick(dhuE('dhGo'), () => dhuStart(L));
+    dhuClick(dhuE('dhX'), () => dhClose()); dhuClick(dhuE('dhGo'), () => dhuStart(L)); dhuRepBtn(dhuE('dhRepG'), () => dhuGarage());
     for (const b of DHU.el.querySelectorAll('.dh-tile')) dhuClick(b, () => dhuOpen(b.dataset.v));
     DHW.camSnap = false;
   }
@@ -233,13 +238,25 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   function dhuBreak(r) {
     if (!DHU.el) return; const old = DHU.el.querySelector('.dh-brk'); if (old) old.remove();
     const b = document.createElement('div'); b.className = 'dh-brk'; DHU.brkT = 12;
-    b.innerHTML = `<h3>WAVE ${r.wi + 1} CLEARED</h3><div class="dh-sub" style="text-align:center">Repairing while you roll · next: wave ${r.wi + 2} of ${r.lv.nW}</div>
-      <div class="dh-grid"><button class="dh-tile" data-v="build">${IC('grid')}Build</button><button class="dh-tile" data-v="shop">${IC('cart')}Shop</button><button class="dh-tile" data-v="expand">${IC('garage')}Expand</button></div>
+    b.innerHTML = `<h3>WAVE ${r.wi + 1} CLEARED</h3><div class="dh-sub" style="text-align:center">Next: wave ${r.wi + 2} of ${r.lv.nW} · damage stays until you repair it</div>
+      <div class="dh-grid dh-g4"><button class="dh-tile" data-v="build">${IC('grid')}Build</button><button class="dh-tile" data-v="shop">${IC('cart')}Shop</button><button class="dh-tile" data-v="expand">${IC('garage')}Expand</button><button class="dh-tile dh-rep" id="dhRep"></button></div>
       <button class="dh-go" id="dhCont">CONTINUE ${DHU_PLAY} <span id="dhCT">12</span></button>`;
     DHU.el.appendChild(b);
-    for (const t of b.querySelectorAll('.dh-tile')) dhuClick(t, () => { clearInterval(DHU.brkI); dhuOpen(t.dataset.v); });
+    for (const t of b.querySelectorAll('.dh-tile[data-v]')) dhuClick(t, () => { clearInterval(DHU.brkI); dhuOpen(t.dataset.v); });
+    dhuRepBtn(dhuE('dhRep'), () => dhuHudTick(true));
     dhuClick(b.querySelector('#dhCont'), () => dhuCont());
     clearInterval(DHU.brkI); DHU.brkI = setInterval(() => { if (DH.pause || DHU.tab) return; DHU.brkT--; const c = dhuE('dhCT'); if (c) c.textContent = DHU.brkT; if (DHU.brkT <= 0) dhuCont(); }, 1000);
+  }
+  // the repair button (break panel and garage): the condition and the price; tapping it asks first
+  function dhuRepBtn(el, after) {
+    if (!el) return; const draw = () => { const c = dhRepairCost(), r = DH.run, k = r ? r.F.hp / r.F.max : dhS().hpK; el.classList.toggle('full', !c);
+      el.innerHTML = `${IC('check')}${c ? 'Repair ' + Math.round(k * 100) + '%' : 'Full condition'}${c ? `<span class="dh-g">${IC('gear')}<b>${fmt(c)}</b></span>` : ''}`; };
+    draw(); el.onclick = null;
+    dhuClick(el, () => { const c = dhRepairCost(); if (!c) return; if (dhS().gears < c) return dhuNoGears(c);
+      const was = DHU.brkI; if (was) clearInterval(DHU.brkI);
+      dhuAsk('Repair the fortress?', `Back to full condition for ${dhuG(c)}. Damage otherwise stays from wave to wave and level to level until the fortress is destroyed.`, 'Repair', () => { if (dhRepair()) { dhuToast('Fortress repaired', 'check'); dhuRefreshG(); } draw(); if (after) after(); });
+      if (was && DH.run && DH.run.ph === 'break') DHU.brkI = setInterval(() => { if (DH.pause || DHU.tab || document.querySelector('#dhUI .dh-dlg')) return; DHU.brkT--; const t = dhuE('dhCT'); if (t) t.textContent = DHU.brkT; if (DHU.brkT <= 0) dhuCont(); }, 1000);
+    });
   }
   function dhuCont() { clearInterval(DHU.brkI); const b = DHU.el && DHU.el.querySelector('.dh-brk'); if (b) b.remove(); if (DH.run && DH.run.ph === 'break') { if (DHW.fortV !== DH.ver) dhRunRefit(); dhWaveGo(); } }
   // the fortress changed mid-level (built, bought, expanded): its numbers follow, keeping its damage as a share
@@ -356,7 +373,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     const hd = dhuStats(q, 1).map(s => `<th>${s[0]}</th>`).join('');
     dhuAsk(q.n, `<div style="display:flex;justify-content:center;gap:6px"><div style="width:46%">${dhuPic(q.id, 1)}<div class="dh-sub">Level 1</div></div><div style="width:46%">${dhuPic(q.id, 5)}<div class="dh-sub">Level 5</div></div></div>
       <span style="display:block;margin:6px 0">${esc(q.d)}</span><table style="width:100%;font:800 11px/1.5 Nunito,sans-serif;color:#dfe4ec;border-collapse:collapse"><tr><th></th>${hd}<th>Price</th></tr>${rows}</table>
-      <span class="dh-sub">Footprint ${q.w}×${q.l} cells${q.dir ? ' · fires the way it faces' : ''}</span>`, 'Buy', () => dhuBuy(q));
+      <span class="dh-sub">Footprint ${q.w}×${q.l} cells · turns all the way round to aim</span>`, 'Buy', () => dhuBuy(q));
   }
   // expansions and the tier
   function dhuExpand() {

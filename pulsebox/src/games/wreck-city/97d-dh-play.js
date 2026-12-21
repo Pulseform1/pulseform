@@ -7,12 +7,14 @@
   function dhRunStart(L) {
     const d = dhS(); L = Math.max(1, Math.min(d.best + 1, Math.floor(L || d.cur)));
     const lv = dhLevel(L), st = dhStat();
-    DH.run = { L, lv, wi: -1, wave: null, F: { x: 0, vx: 0, tx: 0, hp: st.hp, max: st.hp, sh: st.sh, shMax: st.sh, shT: 0, shHit: 0, hitT: 0 }, st, spd: 0, dist: 0, zs: [], obs: [], shots: [], drones: [], kills: 0, gears: 0, gAcc: 0,
+    DH.run = { L, lv, wi: -1, wave: null, F: { x: 0, vx: 0, tx: 0, hp: Math.max(1, st.hp * d.hpK), max: st.hp, sh: st.sh, shMax: st.sh, shT: 0, shHit: 0, hitT: 0 }, st, spd: 0, dist: 0, zs: [], obs: [], shots: [], drones: [], kills: 0, gears: 0, gAcc: 0,
       t: 0, ph: 'intro', phT: 2.6, left: 0, spT: 0, obsT: 40, auto: false, manT: 0, mines: [], mineT: 1, reds: 0, boss: null, bossN: 0, escaped: 0, cleared: 0, dmgTaken: 0 };
-    dhWorldSetEnv(lv.env); d.envs[lv.env.id] = 1; d.cur = L; d.st.runs++; DH.ph = 'run'; DH.pause = false; DHW.camSnap = false;
+    dhWorldRunEnv(lv.env, L); d.envs[lv.env.id] = 1; d.cur = L; d.st.runs++; DH.ph = 'run'; DH.pause = false; DHW.camSnap = false;
     dhAchCheck(); dhSave(); dhEngine(true); return DH.run;
   }
-  function dhRunAbandon() { const r = DH.run; if (!r) return; dhRunSaveStats(); DH.run = null; DH.ph = 'garage'; DH.pause = false; dhEngine(false); }
+  function dhRunAbandon() { const r = DH.run; if (!r) return; dhHpKeep(); dhRunSaveStats(); DH.run = null; DH.ph = 'garage'; DH.pause = false; dhEngine(false); }
+  // the fortress's condition goes into the save (a destroyed one comes back at full)
+  function dhHpKeep() { const r = DH.run, d = dhS(); if (!r || !d) return; d.hpK = r.ph === 'dead' || r.F.hp <= 0 ? 1 : Math.max(.01, Math.min(1, r.F.hp / r.F.max)); }
   function dhRunSaveStats() { dhAchCheck(); dhSave(); }
   // the next wave (from the break panel's Continue, or its countdown)
   function dhWaveGo() {
@@ -127,7 +129,7 @@
     if (F.hp <= 0) dhFortDown();
   }
   function dhFortDown() {
-    const r = DH.run; if (r.ph === 'dead') return; r.F.hp = 0; r.ph = 'dead'; r.phT = 2.4; dhS().st.fails++;
+    const r = DH.run; if (r.ph === 'dead') return; r.F.hp = 0; r.ph = 'dead'; r.phT = 2.4; dhS().st.fails++; dhS().hpK = 1;
     const F = DHW.fort; for (let i = 0; i < 8; i++) setTimeout(() => { if (!DH.run) return; const x = r.F.x + rr(-F.half, F.half), z = rr(F.minZ, F.maxZ); dhFire(x, F.yd, z, 0, 4, 0, 1.6); dhPuff(x, F.yd, z, 4, '#3a3a3e', 1); dhSfx('boom', .6); }, i * 180);
     DHW.shake = 2; dhBuzz(80); dhSfx('crash'); dhSave();
   }
@@ -150,7 +152,7 @@
     const r = DH.run, F = DHW.fort, fx = r.F.x;
     if (r.ph === 'wave' || r.ph === 'break' || r.ph === 'intro') { r.obsT -= r.spd * dt; if (r.obsT <= 0) { r.obsT = rr(45, 110) / Math.min(2, 1 + r.L * .01);
       const k = Math.random() < .12 ? 'bus' : Math.random() < .35 ? 'barrier' : Math.random() < .5 ? 'carB' : 'car', w = k === 'bus' ? 1.3 : k === 'barrier' ? .7 : 1, l = k === 'bus' ? 5 : k === 'barrier' ? 1.8 : 2.1;
-      const o = { k, x: rr(-DH_RW + 3, DH_RW - 3), z: F.minZ - 140, ry: k === 'barrier' ? Math.PI / 2 + rr(-.3, .3) : rr(-.4, .4) + (Math.random() < .5 ? Math.PI : 0), w: k === 'barrier' ? 1.8 : w, l: k === 'barrier' ? .7 : l, c: DHW.carCols[Math.floor(Math.random() * DHW.carCols.length)], hit: false };
+      const o = { k, x: rr(-DH_RW + 3, DH_RW - 3), z: F.minZ - 140, ry: k === 'barrier' ? Math.PI / 2 + rr(-.3, .3) : rr(-.4, .4) + (Math.random() < .5 ? Math.PI : 0), w: k === 'barrier' ? 1.8 : w, l: k === 'barrier' ? .7 : l, c: (cc => cc[Math.floor(Math.random() * cc.length)])((DHW.zone && DHW.zone.A && DHW.zone.A.carCols) || ['#6a6f76']), hit: false };
       if (k === 'barrier') o.c = '#b9b4a8'; r.obs.push(o); } }
     for (let i = r.obs.length - 1; i >= 0; i--) {
       const o = r.obs[i]; o.z += r.spd * dt;
@@ -181,15 +183,18 @@
         const t = dhTargets(X0, Z0, rng); if (!t) continue; H.aim = Math.atan2(-(t.x - X0), -(t.z - Z0)); H.firing = true;
         if (H.cd > 0) continue; H.cd = 1 / dhQStat(q, 'rate', lv);
         if (q.multi) { const dm = dhQStat(q, 'dmg', lv), C = r.zs.filter(z2 => !z2.die && Math.hypot(z2.x - X0, z2.z - Z0) < rng + z2.r).sort((a, b) => Math.hypot(a.x - X0, a.z - Z0) - Math.hypot(b.x - X0, b.z - Z0)).slice(0, q.multi + (lv >= 3 ? 1 : 0) + (lv >= 5 ? 1 : 0));
-          for (const c of C) { const d2 = Math.hypot(c.x - X0, c.z - Z0) || 1, o = dhFx('bolt', X0, Y0, Z0, (c.x - X0) / d2 * 80, (.9 - Y0) / d2 * 80, (c.z - Z0) / d2 * 80, d2 / 80, .7, .7, '#ffd890'); if (o) o.world = 0; dhHurt(c, dm, 'shot'); }
+          const [mx, my, mz] = H.tw || [X0, Y0, Z0]; dhMuzzle(H, 1.3);
+          for (const c of C) { const d2 = Math.hypot(c.x - mx, c.z - mz) || 1, o = dhFx('bolt', mx, my, mz, (c.x - mx) / d2 * 80, (.9 - my) / d2 * 80, (c.z - mz) / d2 * 80, d2 / 80, .7, .7, '#ffd890'); if (o) o.world = 0; dhHurt(c, dm, 'shot'); }
           dhSfx('shot', .7); continue; }
-        const dmg = dhQStat(q, 'dmg', lv), d = Math.hypot(t.x - X0, t.z - Z0), ty = .9 * t.sc, sp = 90;
-        const o = dhFx('bolt', X0, Y0, Z0, (t.x - X0) / d * sp, (ty - Y0) / d * sp, (t.z - Z0) / d * sp, d / sp, 1, 1, q.id === 'bolt' ? '#d8d0bc' : '#ffe27a'); if (o) o.world = 0;
+        const dmg = dhQStat(q, 'dmg', lv), [mx, my, mz] = H.tw || [X0, Y0, Z0], d = Math.hypot(t.x - mx, t.z - mz) || 1, ty = .9 * t.sc, sp = 90;
+        const o = dhFx('bolt', mx, my, mz, (t.x - mx) / d * sp, (ty - my) / d * sp, (t.z - mz) / d * sp, d / sp, 1, 1, q.id === 'bolt' || q.id === 'harpoon' ? '#d8d0bc' : '#ffe27a'); if (o) o.world = 0;
+        dhMuzzle(H, q.dmg >= 40 ? 1.6 : q.rate > 5 ? .7 : 1);
         dhHurt(t, dmg, 'shot');
         if (q.pierce) { let n = q.pierce - 1 + (lv >= 4 ? 1 : 0); const ux = (t.x - X0) / d, uz = (t.z - Z0) / d; for (const z2 of r.zs) { if (n <= 0) break; if (z2 === t || z2.die) continue; const px = z2.x - X0, pz = z2.z - Z0, along = px * ux + pz * uz, off = Math.abs(px * uz - pz * ux); if (along > d && along < d + 10 && off < 1.2) { dhHurt(z2, dmg * .7, 'shot'); n--; } } }
         dhSfx(q.id === 'bolt' ? 'bolt' : 'shot', q.rate > 6 ? .35 : .8);
       } else if (q.k === 'flame') {
-        const dir = H.ry0, fxv = -Math.sin(dir), fzv = -Math.cos(dir); let any = false;
+        const ft = dhTargets(X0, Z0, rng + 2); if (ft) H.aim = Math.atan2(-(ft.x - X0), -(ft.z - Z0));
+        const dir = H.g ? H.yaw : (H.aim !== undefined ? H.aim : H.ry0), fxv = -Math.sin(dir), fzv = -Math.cos(dir); let any = false;
         for (const z2 of r.zs) { if (z2.die) continue; const px = z2.x - X0, pz = z2.z - Z0, d = Math.hypot(px, pz); if (d > rng + z2.r || d < .1) continue; if ((px * fxv + pz * fzv) / d < .82) continue; dhHurt(z2, dhQStat(q, 'dps', lv) * dt, 'burn'); if (q.slow) { z2.slowT = 1.5; z2.slowK = Math.max(z2.slowK || 0, Math.min(.8, q.slow * (1 + .1 * (lv - 1)))); } any = true; }
         if (any && q.frost) { H.firing = true; for (let i = 0; i < 2; i++) dhFx('puff', X0 + fxv * 1.6, Y0, Z0 + fzv * 1.6, fxv * rng * 1.3 + rr(-2, 2), rr(0, 1.5), fzv * rng * 1.3 + rr(-2, 2) + r.spd * .5, .7, .35, 1.1, '#cfefff', -.3); if (H.cd <= 0) { H.cd = .3; dhSfx('flame', .3); } }
         else if (any) { H.firing = true; const tip = 2.4; for (let i = 0; i < (q.dps > 60 ? 3 : 2); i++) dhFire(X0 + fxv * tip, Y0, Z0 + fzv * tip, fxv * rng * 1.6 + rr(-2, 2), rr(0, 2), fzv * rng * 1.6 + rr(-2, 2) + r.spd * .5, q.dps > 60 ? .9 : q.w > 1 ? .75 : .5); if (H.cd <= 0) { H.cd = .25; dhSfx('flame', .6); } }
@@ -199,7 +204,7 @@
         dhRing(X0, Z0, rng, '#9ad0ff', .45); dhRing(X0, Z0, rng * .6, '#ffffff', .3); dhSfx('pulse'); DHW.shake = Math.max(DHW.shake || 0, .3);
       } else if (q.k === 'rocket' || q.k === 'mortar') {
         if (H.cd > 0) continue; const t = q.k === 'mortar' ? dhTargets(X0, Z0, rng, (z2, d) => -d - (z2.cling ? -100 : 0)) : dhTargets(X0, Z0, rng); if (!t) continue;
-        H.aim = Math.atan2(-(t.x - X0), -(t.z - Z0)); H.firing = true; H.cd = 1 / dhQStat(q, 'rate', lv);
+        H.aim = Math.atan2(-(t.x - X0), -(t.z - Z0)); H.firing = true; H.cd = 1 / dhQStat(q, 'rate', lv); dhMuzzle(H, q.k === 'mortar' ? 1.8 : 1.2, true);
         const T = q.k === 'mortar' ? 1.1 : Math.hypot(t.x - X0, t.z - Z0) / 34 + .15;
         r.shots.push({ k: q.k, x: X0, y: Y0 + .6, z: Z0, t: 0, T, tg: t, tx: t.x, tz: t.z + (q.k === 'mortar' ? r.spd * T : 0), sx: X0, sz: Z0, sy: Y0 + .6, dmg: dhQStat(q, 'dmg', lv), rad: q.rad * (1 + .06 * (lv - 1)) });
         dhSfx(q.k === 'mortar' ? 'pulse' : 'rocket', .5);
@@ -255,7 +260,7 @@
     F.tx = cl(F.tx, -lim, lim); const want = cl((F.tx - F.x) * 2.4, -9, 9); F.vx += (want - F.vx) * Math.min(1, dt * 5); F.x = cl(F.x + F.vx * dt, -lim, lim);
     // shield and self-repair
     if (F.shMax > 0) { F.shT -= dt; if (F.shT <= 0) F.sh = Math.min(F.shMax, F.sh + r.st.sr * dt); } F.shHit = Math.max(0, F.shHit - dt * 3); F.hitT = Math.max(0, F.hitT - dt);
-    if (r.ph !== 'dead') F.hp = Math.min(F.max, F.hp + r.st.rep * dt * (r.ph === 'break' ? 6 : 1) + (r.ph === 'break' ? F.max * .03 * dt : 0));
+    if (r.ph !== 'dead' && r.ph !== 'done') F.hp = Math.min(F.max, F.hp + r.st.rep * dt);
     // phases
     if (r.ph === 'intro') { r.phT -= dt; if (r.phT <= 0) { r.ph = 'break'; dhWaveGo(); } }
     else if (r.ph === 'wave') {
@@ -269,7 +274,7 @@
     dhZStep(dt); dhObsStep(dt); dhEqStep(dt); dhMineStep(dt); dhEngineTick(r);
   }
   function dhWaveClear() {
-    const r = DH.run, d = dhS(); r.cleared++; d.st.waves++; if (r.wave.chal) d.st.chal++;
+    const r = DH.run, d = dhS(); r.cleared++; d.st.waves++; if (r.wave.chal) d.st.chal++; dhHpKeep();
     if (r.wi >= r.lv.nW - 1) { r.ph = 'done'; r.phT = 1.6; r.res = dhLevelDone(r.L, r); dhSfx('level'); dhBuzz(40); if (r.res.mile) setTimeout(() => dhSfx('mile'), 900); }
     else { r.ph = 'break'; dhSfx('clear'); dhAchCheck(); dhSave(); if (typeof dhuBreak === 'function') dhuBreak(r); }
   }

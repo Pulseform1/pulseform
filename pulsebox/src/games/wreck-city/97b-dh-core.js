@@ -39,6 +39,8 @@
     o.name = typeof d.name === 'string' ? d.name.replace(/[\u0000-\u001f<>&"`\\]/g, '').slice(0, 22) : '';
     o.set = { auto: false, sfx: !d.set || d.set.sfx !== false, shake: !d.set || d.set.shake !== false };
     o.intro = !!d.intro;
+    // the fortress's condition, as a share of its full condition: it carries over from wave to wave and level to level until it is destroyed
+    o.hpK = dhN(d.hpK, 0, 1, 1); if (!(o.hpK > 0)) o.hpK = 1;
     // hull add-ons: id -> level (missing = not owned)
     o.hull = {}; if (dhO(d.hull)) for (const k in d.hull) if (DH_HBY[k]) { const l = Math.floor(dhN(d.hull[k], 0, DH_HMAX, 0)); if (l > 0) o.hull[k] = l; }
     // a brand new fortress comes with two Scrap Plinkers bolted on, so the first level can be fought
@@ -101,7 +103,7 @@
   /* ---------- what the fortress adds up to ---------- */
   function dhStat() {
     const d = dhS(); if (DHK.statV === DH.ver && DHK.stat) return DHK.stat;
-    const e = d.exp, deck = dhDeckNow(); let hp = 120 * (1 + .15 * d.tier) + deck.n * 2.5, red = .03 * e.armor, gear = 0, sh = 0, sr = 0, rep = .25 + .45 * e.cabin;
+    const e = d.exp, deck = dhDeckNow(); let hp = 120 * (1 + .15 * d.tier) + deck.n * 2.5, red = .03 * e.armor, gear = 0, sh = 0, sr = 0, rep = .45 * e.cabin;
     hp *= 1 + .12 * e.armor + .1 * e.wheel;
     for (const it of d.items) { if (!it.on) continue; const q = DH_QBY[it.id], lv = it.lv;
       if (q.k === 'armor') { hp += dhQStat(q, 'hp', lv); red += dhQStat(q, 'red', lv); }
@@ -160,6 +162,15 @@
   function dhHullSell(id) {
     const d = dhS(), h = DH_HBY[id], l = d.hull[id]; if (!h || !l) return 0;
     const g = Math.floor(dhHullSpent(h, l) * .5); delete d.hull[id]; d.gears = Math.min(1e13, d.gears + g); DH.ver++; dhSave(); dhSfx('sell'); return g;
+  }
+  // paid repairs (gears): what it costs to bring the fortress back to full, and doing it
+  function dhRepairCost() {
+    const r = DH.run, d = dhS(), max = r ? r.F.max : dhStat().hp, hp = r ? r.F.hp : max * d.hpK, miss = Math.max(0, max - hp);
+    return miss < .5 ? 0 : Math.max(5, Math.ceil(miss * .6 * (1 + d.tier * .15)));
+  }
+  function dhRepair() {
+    const c = dhRepairCost(), d = dhS(), r = DH.run; if (!c || (r && (r.ph === 'dead' || r.ph === 'wave')) || !dhGearSpend(c)) return false;
+    if (r) r.F.hp = r.F.max; d.hpK = 1; dhSave(); dhSfx('up'); return true;
   }
   function dhStore(u) { const d = dhS(), it = d.items.find(q => q.u === u); if (!it || !it.on) return false; it.on = false; DH.ver++; dhSave(); dhSfx('store'); return true; }
 
