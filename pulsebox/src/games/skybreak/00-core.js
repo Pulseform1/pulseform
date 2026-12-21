@@ -80,7 +80,7 @@ function defSave() {
     season: { key: '', xp: 0, claimed: [] },
     tut: { done: false },
     set: {
-      q: IS_TOUCH ? 'medium' : 'high', auto: true, fps: false, shake: 1, fov: 70, cam: 'chase',
+      q: IS_TOUCH ? 'medium' : 'high', auto: true, fps: false, shake: 1, fov: 70, cam: 'cockpit',
       vol: .8, sfx: 1, music: .55, voice: .9, radio: true,
       control: IS_TOUCH ? 'touch' : 'kbm',   /* 'kb' keyboard only, 'kbm' keyboard + mouse, 'touch' */
       mouseSens: 1, keySens: 1, touchSens: 1, invert: false, invertMouse: false, autoLevel: true, aimAssist: true, autoGear: true, hints: true,
@@ -106,6 +106,8 @@ function loadSave() {
   for (const k of Object.keys(defSave().owned)) if (!Array.isArray(S.owned[k]) || !S.owned[k].length) S.owned[k] = defSave().owned[k];
   S.owned.jet = S.owned.jet.filter(id => typeof JETBY === 'undefined' || JETBY[id]); if (!S.owned.jet.length) S.owned.jet = ['j0'];
   if (!S.owned.jet.includes(S.eq.jet)) S.eq.jet = S.owned.jet[0];
+  /* first-person cockpit view became the default: switch older saves over once (C still toggles the chase view) */
+  S.seen = S.seen || {}; if (!S.seen.fpv) { S.seen.fpv = 1; S.set.cam = 'cockpit'; }
   for (const a in DEFAULT_KEYS) if (!Array.isArray(S.set.keys[a]) || S.set.keys[a].length !== 2) S.set.keys[a] = DEFAULT_KEYS[a].slice();
 }
 let saveT = 0;

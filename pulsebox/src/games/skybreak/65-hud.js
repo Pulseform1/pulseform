@@ -107,11 +107,12 @@ function hudStep(dt) {
   hdVignette(x, P, me);
   if (!me.alive) return;
   const fp = typeof CAM !== 'undefined' && CAM.mode === 'cockpit';
-  hdAttitude(x, P, me, u, fp);
+  /* in the cockpit the head-up display glass already shows the pitch ladder, flight path marker and speed/altitude: don't draw a second set over the screen */
+  if (!fp) hdAttitude(x, P, me, u, fp);
   hdMarkers(x, P, me, u);
   hdLanding(x, P, me, u);
   x.shadowBlur = 0;
-  hdTapes(x, P, me, u);
+  if (!fp) hdTapes(x, P, me, u);
   hdStatus(x, P, me, u);
   hdRadar(x, P, me, u);
   hdWarn(x, P, me, u);

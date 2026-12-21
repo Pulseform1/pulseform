@@ -650,7 +650,7 @@ UI_S.hangar = {
     if (tab === 'jet') {
       const cats = Object.keys(GM_CATS).filter(k => JETS.some(j => gmFlags(j).cat === k));
       filt = `<div class="hg-filt"><select class="sel" data-in="hgcat" aria-label="Category"><option value="all">All categories (${JETS.length})</option>${cats.map(k => `<option value="${k}"${UI.hgCat === k ? ' selected' : ''}>${esc(GM_CATS[k])} (${JETS.filter(j => gmFlags(j).cat === k).length})</option>`).join('')}</select>
-        <div class="chips sm">${UI_FLAGS.map(([k, n]) => uiChip('hgflag', k || 'none', n, UI.hgFlag === k)).join('')}</div></div>`;
+        <div class="chips sm">${UI_FLAGS.filter(([k]) => !k || JETS.some(j => { const f = gmFlags(j); return k === 'unarmed' ? !f.armed : !!f[k]; })).map(([k, n]) => uiChip('hgflag', k || 'none', n, UI.hgFlag === k)).join('')}</div></div>`;
       for (const k of cats) { const js = JETS.filter(j => gmFlags(j).cat === k && uiJetFilter(j)); if (js.length) rows += `<div class="grp">${esc(GM_CATS[k])}</div>` + js.map(rowOf).join(''); }
       if (!rows) rows = '<p class="dim">No aircraft match these filters.</p>';
     } else rows = list.map(rowOf).join('');
