@@ -10,13 +10,13 @@
     video: 'media/fusion-or-bust-trailer.mp4',
     shots: ['media/fusion-or-bust-shot1.jpg', 'media/fusion-or-bust-shot2.jpg'],
     aspect: 16 / 9,
-    pitch: 'Start in a garage, end at a fusion reactor. Every choice moves six meters. Let one hit zero or max, and it is over.',
-    blurb: 'Brightwater keeps going dark, and one giant power company likes it that way. You start with a workbench, a lamp and your grandma\'s old notebook. People walk in with ideas, deals, problems and secrets, and you answer yes or no. Every answer moves your six meters: Cash, Team, Tech, Hype, Backers and Planet. You never see which ones until you choose. Climb through six eras, from the Garage to the Reactor, meet people who come back later with the results of your choices, find the 24 lost notebook pages, and chase all 19 endings.',
+    pitch: 'Start in a garage, end at a fusion reactor. Build your HQ, survive timed crises, beat your rival and light a star.',
+    blurb: 'Brightwater keeps going dark, and one giant power company likes it that way. You start with a workbench, a lamp and your grandma\'s old notebook. People walk in with ideas, deals and problems, and every answer moves your six meters: Cash, Team, Tech, Hype, Backers and Planet. Let one hit zero or max and it is over. Grow through six short eras, add new things to your building, keep your head in timed crises, collect parts to build gadgets, gather proof against Vesper Crane, and play a mini-game between every era. Every run earns Sparks for unlocks, and the Daily Challenge gives everyone the same start.',
     how: [
-      'A visitor asks you something. Pick one of the two answers (click, or press 1 and 2).',
-      'Each answer moves some of your six meters. Keep every meter away from empty AND away from full, or your run ends.',
-      'Each era has a goal shown at the top. Reach it and survive long enough to move up to the next era.',
-      'Some people come back later: a deal you made, a promise you broke. Big bosses guard the end of every era.',
-      'Lose, and you can retry from the start of the era. Notebook pages and endings you find are kept forever.'
+      'A visitor asks you something. Pick an answer (click, or press 1, 2 or 3).',
+      'Each answer moves some of your six meters. Keep every meter away from empty AND away from full.',
+      'Twice an era you add something new to your building. Crises come with a 9-second clock.',
+      'Collect parts and build gadgets in the Workshop. Gather 3 pieces of proof to beat your rival.',
+      'Lose, and you can retry the era. Sparks from every run buy unlocks. Try the Daily Challenge too.'
     ]
   },
