@@ -209,7 +209,8 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
 .wh-b .lb{font:400 clamp(12px,3.5vw,16px)/1 var(--u-fh);letter-spacing:.02em;white-space:nowrap}
 .wh-b:active{box-shadow:0 2px 0 var(--u-ink)!important}
 .wh-b .u-bd{top:-8px;right:-5px;min-width:22px;height:22px;font-size:13px;line-height:18px}
-@media (min-width:700px){.wc-modes{flex-direction:row;max-height:300px}.wc-mode{min-height:clamp(150px,24vh,210px);max-height:none}.wc-mode .mc-art{max-width:70%}.mc-t{font-size:clamp(30px,5vh,42px)}}
+@media (min-width:700px) and (orientation:portrait){.wc-menu{width:min(600px,100%);margin-left:auto;margin-right:auto}}
+@media (min-width:700px) and (orientation:landscape){.wc-modes{flex-direction:row;max-height:300px}.wc-mode{min-height:clamp(150px,24vh,210px);max-height:none}.wc-mode .mc-art{max-width:70%}.mc-t{font-size:clamp(30px,5vh,42px)}}
 @media (max-height:760px) and (orientation:portrait){.mc-s{display:none}}
 @media (max-width:360px){.wp-t i{display:none}.mc-chip[data-c=modes] span{display:none!important}.mc-chip[data-c=modes]{padding:5px 7px}.mc-play{padding:7px 12px}}
 @media (max-height:600px) and (orientation:portrait){.wc-title{margin-top:6px}.wc-w1{font-size:min(44px,13vw)!important}.wc-road{height:32px!important;border-width:4px!important}.wc-w2{font-size:24px!important}.wh-sky{width:96%}.wc-menu{gap:8px}.wc-mode{min-height:112px}.mc-t{font-size:24px}.wh-b{padding:7px 2px 6px}.wh-b .ic{font-size:24px}}

@@ -273,7 +273,7 @@
   const DH_WX = { dust: ['#c8b08a', .35, [-6, -1, 2], 0], snow: ['#ffffff', .4, [-1, -4, 3], 1], rain: ['#9ab8d8', .22, [-1, -40, 8], 0], leaf: ['#d8782a', .45, [-3, -2, 3], 1], ash: ['#b8b4ae', .3, [-1, -1.5, 2], 1],
     pollen: ['#f8e87a', .25, [0, .3, 1], 1], drip: ['#8ab0d0', .2, [0, -14, 0], 0], fog: ['#e8ece4', 1.6, [-1, 0, 1], 0], wind: ['#c8c0b0', .25, [-12, 0, 4], 0] };
   function dhwWxSet(k) {
-    const W = DH_WX[k] || DH_WX.dust, P = DHW.wx; P.material.color.set(W[0]); P.material.size = W[1]; P.material.opacity = k === 'fog' ? .3 : .85; DHW.wxV = W[2]; DHW.wxW = W[3];
+    const W = DH_WX[k] || DH_WX.dust, P = DHW.wx; P.material.color.set(W[0]); P.material.size = W[1]; P.material.opacity = k === 'fog' ? .3 : .85; DHW.wxV = W[2]; DHW.wxW = W[3]; DHW.isSnow = k === 'snow'; P.visible = !DHW.isSnow; if (DHW.snowM) DHW.snowM.visible = DHW.isSnow;
   }
   function dhwWxStep(dt) {
     const P = DHW.wx, a = P.geometry.attributes.position, v = DHW.wxV, n = a.count, sp = DH.run ? DH.run.spd : 0, cz = DHW.camT.z;
@@ -283,6 +283,9 @@
       a.setXYZ(i, x, y, z);
     }
     a.needsUpdate = true;
+    if (DHW.isSnow && DHW.snowM) { const M = DHW.snowM, t = DHW.t;
+      for (let i = 0; i < n; i++) { const h = (i * .6180339) % 1; Dm4.makeRotationFromEuler(De.set(t * (.9 + h) + i, t * (.7 + h * .8) + i * .3, i * .7)); Dm4.scale(Dv.setScalar(.09 + h * .11)); Dm4.setPosition(a.getX(i), a.getY(i), a.getZ(i)); M.setMatrixAt(i, Dm4); }
+      M.instanceMatrix.needsUpdate = true; }
   }
 
   /* ---------- the fortress ---------- */
@@ -614,8 +617,31 @@
       dR(b, 0, -.55, 0, .36, .4, .2, '#e8453a'); },
     check(b) { dC(b, 0, 0, 0, 1.0, .22, '#2f8a3a', Math.PI / 2, 0, 24); dT(b, 0, 0, .1, 1.0, .07, '#9be27a', 0, 0, 24);
       dR(b, -.32, -.08, .22, .22, .65, .22, '#ffffff', 0, 0, .75); dR(b, .2, .12, .22, .22, 1.1, .22, '#ffffff', 0, 0, -.65); },
+    // the Death Wheel's slice pictures
+    wcash(b) { const G = '#4fae3e', L = '#a6e88a';
+      for (let i = 0; i < 4; i++) { const y = .1 + i * .17, r = (i % 2 ? .12 : -.1); dR(b, -.25, y, 0, 1.7, .14, .9, i === 3 ? G : dhMix(G, '#000', .15), 0, r, 0); }
+      dR(b, -.25, .71, 0, 1.0, .02, .5, L, 0, -.1, 0); dC(b, -.25, .73, 0, .2, .02, '#2f7a2a', 0, 0, 14); dR(b, -.25, .72, 0, .2, .02, .92, '#e8d9a0', 0, -.1, 0);
+      for (let i = 0; i < 4; i++) { dC(b, .85, .08 + i * .15, .35, .38, .13, '#d89a1a', 0, 0, 20); dC(b, .85, .15 + i * .15, .35, .32, .02, '#ffd23f', 0, 0, 20); }
+      dC(b, 1.15, .35, -.25, .38, .13, '#ffd23f', Math.PI / 2 - .3, .2, 20); },
+    wjack(b) { const G = '#f2a414', Gd = '#a8680a';
+      dC(b, 0, .3, 0, .9, .6, G, 0, 0, 24); dC(b, 0, .62, 0, .92, .06, dhMix(G, '#fff', .35), 0, 0, 24); dC(b, 0, .02, 0, .94, .08, Gd, 0, 0, 24);
+      for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + Math.PI / 2, x = Math.cos(a) * .72, z = Math.sin(a) * .72; dK(b, x, 1.0, z, .34, .85, G, 8); dS(b, x, 1.47, z, .16, '#fff3a6'); }
+      const gem = [['#e8453a', 0], ['#3fa0ff', 1.25], ['#59d35a', -1.25]]; for (const [c, a] of gem) dS(b, Math.sin(a) * .9, .32, Math.cos(a) * .9, .15, c, 1, 1.2, .6); },
+    witem(b) { const W = '#f4f0e6', R = '#d8402e';
+      dR(b, -.45, -.5, -.2, .14, 1.4, .14, '#8a5a34', 0, 0, .3); dR(b, .45, -.5, -.2, .14, 1.4, .14, '#8a5a34', 0, 0, -.3);
+      dC(b, 0, .25, 0, 1.0, .2, '#2a2d33', Math.PI / 2, 0, 28); [[.95, W], [.74, R], [.53, W], [.32, R], [.13, '#ffd23f']].forEach(([r, c], k) => dC(b, 0, .25, .1 + k * .015, r, .02, c, Math.PI / 2, 0, 28));
+      dC(b, .25, .5, .55, .035, 1.0, '#6a4a2a', Math.PI / 2 - .5, -.45, 6); dK(b, .1, .3, .2, .07, .2, '#c8ccd2', 5); dR(b, .42, .78, .95, .02, .18, .22, '#e8453a', -.5, 0, -.45); },
+    wgun(b) { const P = '#b49cff', Pd = '#6a48c8', D = '#2a2d33';
+      dR(b, .15, .55, 0, 1.9, .42, .38, P); dR(b, .15, .79, 0, 1.7, .06, .3, dhMix(P, '#fff', .35)); for (let i = 0; i < 5; i++) dR(b, -.55 + i * .09, .55, .2, .04, .3, .02, Pd);
+      dC(b, 1.2, .55, 0, .1, .3, D, 0, Math.PI / 2, 10); dR(b, -.45, -.1, 0, .46, 1.0, .34, Pd, 0, 0, -.25); dR(b, -.45, -.1, .18, .3, .8, .02, '#4a2f9a', 0, 0, -.25);
+      dT(b, .12, .12, 0, .2, .05, D, 0, 0, 10, Math.PI); dR(b, .1, .2, 0, .06, .22, .08, D); dR(b, .6, .3, 0, .5, .1, .3, D); },
+    wzom(b) { const G = '#7fa35a', Gd = '#4f7a34';
+      dS(b, 0, .2, 0, .9, G, 1, 1.05, .9, 14); dS(b, -.05, .55, .1, .6, dhMix(G, '#fff', .15), 1.2, .6, 1, 12);
+      for (const x of [-.34, .34]) { dS(b, x, .2, .68, .22, '#1c1e24', 1, 1, .5); dS(b, x, .2, .78, .09, '#ff4a3a'); }
+      dR(b, 0, -.48, .45, .9, .35, .5, Gd); for (let i = 0; i < 5; i++) dR(b, -.3 + i * .15, -.36, .72, .08, .14, .04, '#efe6cc');
+      dR(b, .45, .75, .55, .5, .05, .05, '#2a2d33', 0, 0, .3); for (let i = 0; i < 3; i++) dR(b, .32 + i * .12, .78 - i * .04, .56, .03, .18, .04, '#2a2d33', 0, 0, .3); dS(b, -.6, -.05, .35, .15, '#5a1a14', 1, 1.5, .5); },
   };
-  const DHICO_ROT = { grid: [.6, -.6], cart: [.35, -.5], garage: [.35, -.55], shirt: [.4, -.4], flag: [.15, -.35], trophy: [.2, -.3], wrench: [.4, -.5, -.6], check: [.25, -.35] };
+  const DHICO_ROT = { grid: [.6, -.6], cart: [.35, -.5], garage: [.35, -.55], shirt: [.4, -.4], flag: [.15, -.35], trophy: [.2, -.3], wrench: [.4, -.5, -.6], check: [.25, -.35], wcash: [.55, -.45], wjack: [.25, -.2], witem: [.05, -.35], wgun: [.15, -.35, .1], wzom: [.1, -.25] };
   function dhIco3(n) {
     if (DHICO.has(n)) return DHICO.get(n);
     if (!DHICO_M[n] || typeof g3Ok !== 'function' || !g3Ok()) return null; if (!G3.scene) g3Setup();
@@ -802,6 +828,8 @@
     const g = new THREE.BufferGeometry(), N = 420, a = new Float32Array(N * 3); for (let i = 0; i < N; i++) { a[i * 3] = (Math.random() - .5) * 110; a[i * 3 + 1] = Math.random() * 30; a[i * 3 + 2] = -110 + Math.random() * 140; }
     g.setAttribute('position', new THREE.BufferAttribute(a, 3)); DHW.wx = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: .35, transparent: true, depthWrite: false, alphaTest: .05,
       map: canvasTex(32, 32, (c, w) => { const r = c.createRadialGradient(16, 16, 1, 16, 16, 15); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.55, 'rgba(255,255,255,.85)'); r.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = r; c.fillRect(0, 0, w, w); }) })); DHW.wx.frustumCulled = false; sc.add(DHW.wx);
+    // snow is drawn as real tumbling flakes (lit, six-armed), the other weathers as soft dots
+    DHW.snowM = new THREE.InstancedMesh(flakeGeo(), toon(0xffffff, { vertexColors: true, emissive: 0x6c7c90 }), N); DHW.snowM.frustumCulled = false; DHW.snowM.visible = false; sc.add(DHW.snowM);
     dhwPools();
   }
   function dhWorldEnter() {

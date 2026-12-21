@@ -15,17 +15,18 @@
     I2 = {
       cb: mk(new THREE.BoxGeometry(1, 1, 1), T0, 420, { ol: OLC }), cc: mk(new THREE.CylinderGeometry(.5, .5, 1, 14), T0, 200, { ol: OLC }),
       ck: mk(new THREE.ConeGeometry(.5, 1, 12), T0, 240, { ol: OLC }), cs: mk(new THREE.SphereGeometry(.5, 12, 9), T0, 420, { ol: OLC }),
-      ct: mk(new THREE.TorusGeometry(.5, .09, 6, 22), T0, 80), eyeC: mk(new THREE.SphereGeometry(1.45, 6, 5), basic(0xffffff), 60),
+      ct: mk(new THREE.TorusGeometry(.5, .09, 6, 22), T0, 140), eyeC: mk(new THREE.SphereGeometry(1.45, 8, 6), basic(0xffffff), 200),
       cone: mk(coneG.build(), X.vtoon, 160, { colored: false }),
       ring: mk(new THREE.TorusGeometry(56, 6, 8, 32), basic(0xffffff, { transparent: true, opacity: .9 }), 6, { order: 5 }),
       beam: mk(new THREE.CylinderGeometry(1, 1, 1, 18, 1, true), basic(0xffffff, { transparent: true, opacity: .32, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }), 16, { order: 5 }),
       gem: mk(new THREE.OctahedronGeometry(1, 0), toon(0xffffff), 60, { ol: OL }),
+      snow: mk(flakeGeo(), toon(0xffffff, { vertexColors: true, emissive: 0x6c7c90 }), 340),
       wx: mk(new THREE.BoxGeometry(1, 1, 1), basic(0xffffff, { transparent: true, opacity: .55, depthWrite: false }), 320, { order: 6 }),
     };
   }
   const putC = (P, m, hex) => put(P, m, col(hex));
   // cosmetic parts on a matrix (the head or the body)
-  const SHP = { b: 'cb', c: 'cc', k: 'ck', s: 'cs', t: 'ct' };
+  const SHP = { b: 'cb', c: 'cc', k: 'ck', s: 'cs', t: 'ct', g: 'eyeC' };   // g: a glowing (unlit) bead, sized in eye-widths
   function cosParts(base, list) {
     for (const q of list) { const P = I2[SHP[q[0]]]; mA.makeRotationFromEuler(eA.set(q[8] || 0, q[9] || 0, q[10] || 0)); mA.scale(vB.set(q[4], q[5], q[6])); mA.setPosition(q[1], q[2], q[3]); put(P, mW.multiplyMatrices(base, mA), col(q[7])); }
   }
@@ -52,14 +53,39 @@
       ['s', 0, 29.5, 0, 12, 7, 17, SK],
       ['h', 'b', 0, 7.4, 0, 9, .7, .9, '#2a1d1d'], ['h', 'b', -1.5, 7.3, -2, .7, .6, 3, '#2a1d1d', 0, .4], ['h', 'b', 2, 7.2, 2.5, .7, .6, 3, '#2a1d1d', 0, -.5],
       ['h', 'b', 5.6, -4.2, 0, 5, 3.6, 10, SK], ['h', 'b', 7.7, -3.8, 0, .6, 1, 6, '#2a1716'],
-      ['aR', 'c', 0, -13, 0, 1.6, 6, 1.6, '#3a2416'], ['aR', 'b', 3, -20, 0, 7.5, 9, 1, '#b8bec8'], ['aR', 'b', 6.4, -20, 0, .8, 9, 1.2, '#e6ebf0'], ['aR', 'c', 1.2, -16.6, 0, 1.4, 1.2, 1.4, '#7a8088', H]] },
+      ['aR', 'c', 0, -13, 0, 1.6, 6, 1.6, '#3a2416'], ['aR', 'b', 3, -20, 0, 7.5, 9, 1, '#b8bec8'], ['aR', 'b', 6.4, -20, 0, .8, 9, 1.2, '#e6ebf0'], ['aR', 'c', 1.2, -16.6, 0, 1.4, 1.2, 1.4, '#7a8088', H],
+      // the bulk: slabs of shoulder and a fat hump, forearms like hams
+      ['s', .5, 28.5, 9.2, 8.6, 7.4, 8.4, SK], ['s', .5, 28.5, -9.2, 8.6, 7.4, 8.4, SK], ['s', -4.6, 26.5, 0, 7.5, 10, 13, SK],
+      // more blood on the apron, running down in drips
+      ['b', 6.05, 18.5, 4.4, .3, 1.4, 1.2, '#5a1416'], ['b', 6.05, 16, 4.6, .25, 3.6, .5, '#6a1a1c'], ['b', 6.05, 11.4, -3, .25, 3, .5, '#5a1416'], ['b', 6.05, 23.5, -4.2, .3, 2.6, 2.2, '#7a1d1f'], ['b', 6.05, 12, 1, .3, 2, 2.6, '#7a1d1f'],
+      // a belt of knives, a brass buckle and a meat hook on a chain
+      ['b', 5.4, 15.2, 0, .7, 2, 2.6, '#c8a040'], ['b', 5.6, 15.2, 0, .4, 1, 1.4, '#3a2416'],
+      ['b', 2, 13.2, -7.2, 1, 5, 1.6, '#c8ccd2'], ['b', 2, 9.8, -7.2, 1.3, 2, 2.2, '#2a1a10'], ['b', -1.5, 12.8, -7, 1, 6, 1.4, '#b8bec8'], ['b', -1.5, 9.2, -7, 1.3, 1.8, 2, '#2a1a10'],
+      ['t', -3.5, 11, 7.4, 1.6, 1.6, 2.4, '#8a8f99', 0, H], ['t', -3.5, 9, 7.4, 1.6, 1.6, 2.4, '#8a8f99'], ['k', -3.5, 5.6, 7.4, 1.4, 3.6, 1.4, '#c8ccd2', Math.PI],
+      // stitched skull, a heavy brow, a nail through the scalp
+      ['h', 'b', 5.6, 2.6, 0, 1.6, 1.6, 9.6, SK], ['h', 'b', 5.9, 3.4, 0, .5, .5, 8, '#3a2a20'], ['h', 'b', 5.5, -1, 3.8, .4, 4, .4, '#2a1d1d', .3], ['h', 'b', 5.5, -1, 3.8, .4, .4, 1.6, '#2a1d1d'], ['h', 'k', 1, 8.4, -2, 1, 3, 1, '#9aa0a8'],
+      ['h', 'b', 6.5, -5.6, 0, .6, 1, 1, '#efe6cc'], ['h', 'b', 6.5, -5.6, 2, .6, 1.2, .9, '#efe6cc'], ['h', 'b', 6.5, -5.6, -2, .6, 1, .9, '#d8cdb0'],
+      // a bloody edge on the cleaver, and a meat hook in the other fist
+      ['aR', 'b', 3.2, -24.3, 0, 7.5, 1.2, 1.12, '#7a1d1f'], ['aR', 'b', 1, -17.5, .6, 2, 3, .1, '#7a1d1f'],
+      ['aL', 'c', 0, -13, 0, 1.6, 4, 1.6, '#3a2416'], ['aL', 't', 2.4, -17.6, 0, 6, 6, 9, '#a0a6ae', H, 0, 0], ['aL', 'k', 5.2, -15.2, 0, 1, 2.6, 1, '#c8ccd2']] },
     // a gaunt hospital escapee: long white hair, a jaw hanging open on a glowing throat, a torn gown and spurs of bone
     screamer: { eye: '#d36bff', p: [
       ['b', 1, 10, 4.5, 1, 7, 3, SH, .2], ['b', 1, 9.5, -4, 1, 8, 3.4, SH, -.15], ['b', -3, 10, 0, 1, 6.5, 4, SH, 0, 0, -.2], ['b', 4, 10.5, -.5, 1, 6, 3, SH, 0, 0, .15],
       ['k', -5.6, 30, 0, 2.4, 6, 2.4, '#ece4d2', 0, 0, H], ['k', -5.6, 25, 0, 2.2, 5.4, 2.2, '#ece4d2', 0, 0, H], ['k', -5.6, 20, 0, 2, 4.8, 2, '#ece4d2', 0, 0, H],
       ['k', 0, 31, 8, 1.8, 5, 1.8, '#ece4d2', -.5], ['k', 0, 31, -8, 1.8, 5, 1.8, '#ece4d2', .5],
       ['h', 'b', -5.5, -5, 0, 3.4, 16, 14, HR], ['h', 'b', -.5, -6, 6.6, 6, 14, 1.8, HR, .08], ['h', 'b', -.5, -6, -6.6, 6, 14, 1.8, HR, -.08], ['h', 's', -1, 3.5, 0, 16, 8, 16.4, HR],
-      ['h', 's', 6.4, -3.6, 0, 2.6, 7.8, 5.6, '#160818'], ['h', 's', 7, -3.4, 0, 1.4, 4.8, 3.4, '#c45cff'], ['h', 'b', 5.6, -7.6, 0, 3, 1.6, 6, SK]] },
+      ['h', 's', 6.4, -3.6, 0, 2.6, 7.8, 5.6, '#160818'], ['h', 's', 7, -3.4, 0, 1.4, 4.8, 3.4, '#c45cff'], ['h', 'b', 5.6, -7.6, 0, 3, 1.6, 6, SK],
+      // a straitjacket torn open: buckled straps across the chest, ribs showing through
+      ['b', 5.5, 23, 0, .7, 1.6, 14.4, '#2a2420'], ['b', 5.5, 17.5, 0, .7, 1.6, 14.4, '#2a2420'], ['b', 6, 23, 2.6, .4, 1.3, 1.6, '#c8ccd2'], ['b', 6, 17.5, -2.6, .4, 1.3, 1.6, '#c8ccd2'],
+      ['b', 5.9, 26.5, 2.4, .5, .7, 3.6, '#ece4d2', .2], ['b', 5.9, 26.5, -2.4, .5, .7, 3.6, '#ece4d2', -.2], ['b', 5.9, 20.5, 2.6, .5, .7, 3.8, '#ece4d2', .2], ['b', 5.9, 20.5, -2.6, .5, .7, 3.8, '#ece4d2', -.2],
+      ['b', 6, 14.5, 3, .3, 3, 2.6, '#6a1a2a'], ['b', 1, 12, -6, 1, 4, 3, SH, .4],
+      // white hair streaming down the back, a hospital wristband, long bony claws
+      ['h', 'b', -6.5, -11, 0, 2, 12, 12, HR, 0, 0, .15], ['h', 'b', -5, -16, 3, 1.4, 8, 3, HR, .2], ['h', 'b', -5, -16, -3.5, 1.4, 9, 3, HR, -.2],
+      ['aL', 'c', 0, -11, 0, 2.6, 1.4, 2.6, '#f4f0e6'], ['aR', 'c', 0, -11, 0, 2.6, 1.4, 2.6, '#f4f0e6'],
+      ['aL', 'k', 1, -17, 1.2, .9, 5, .9, '#ece4d2', Math.PI], ['aL', 'k', 1.4, -17.4, 0, .9, 5.6, .9, '#ece4d2', Math.PI], ['aL', 'k', 1, -17, -1.2, .9, 5, .9, '#ece4d2', Math.PI],
+      ['aR', 'k', 1, -17, 1.2, .9, 5, .9, '#ece4d2', Math.PI], ['aR', 'k', 1.4, -17.4, 0, .9, 5.6, .9, '#ece4d2', Math.PI], ['aR', 'k', 1, -17, -1.2, .9, 5, .9, '#ece4d2', Math.PI],
+      // the scream itself: a glowing throat and the light it throws
+      ['h', 'g', 7.3, -3.6, 0, .7, 1, .9, '#f0a0ff'], ['h', 's', 6, 2.6, 0, 1.4, 1.2, 9, SK], ['h', 'b', 6.4, .8, 0, .3, 3.4, .3, '#3a1a3a']] },
     // swollen with acid: a huge sagging belly, glowing boils all over and slime running from its mouth
     bloater: { eye: '#e8ff3a', wob: true, p: [
       ['s', 6, 19, 0, 17, 17, 19, SK], ['s', 0, 22, 0, 15, 17, 22, SK], ['b', 13.8, 18, 0, .6, 3, .6, '#55621f'],
@@ -68,7 +94,15 @@
       ['b', 0, 23, 0, 11, 9, 16.6, SH], ['c', 8.5, 27, 0, 1.6, 6, 1.6, '#9cf04a'], ['s', 8.6, 23.6, 0, 2.4, 2.4, 2.4, '#9cf04a'],
       ['h', 's', -2, 6, 3, 3.6, 3.6, 3.6, '#d8ff4a'], ['h', 's', 1, 4.6, -5, 3, 3, 3, '#c8f03a'], ['h', 's', -5, 1, -3, 2.6, 2.6, 2.6, '#d8ff4a'],
       ['h', 's', 6.5, -4, 0, 2, 3, 4.6, '#1f2a0c'], ['h', 'c', 7.4, -7, .5, 1.2, 4, 1.2, '#9cf04a'],
-      ['aL', 's', 1, -6, 0, 3, 3, 3, '#d8ff4a'], ['aR', 's', -1, -4, 1, 2.6, 2.6, 2.6, '#c8f03a']] },
+      ['aL', 's', 1, -6, 0, 3, 3, 3, '#d8ff4a'], ['aR', 's', -1, -4, 1, 2.6, 2.6, 2.6, '#c8f03a'],
+      // boils that glow from inside, stretch marks and stitches across the belly, veins
+      ['g', 13.6, 23, 3.6, .55, .55, .55, '#f4ff7a'], ['g', 14.4, 16, -4.4, .5, .5, .5, '#f4ff7a'], ['g', -7.4, 26, 6.6, .6, .6, .6, '#f4ff7a'], ['g', -1, 31.6, 11, .55, .55, .55, '#f4ff7a'], ['g', 9, 12, 8, .45, .45, .45, '#f4ff7a'], ['g', 4, 30, -10, .5, .5, .5, '#f4ff7a'],
+      ['b', 14.6, 20, 0, .4, 9, .6, '#3e4a14', 0, 0, .12], ['b', 14.7, 22.5, 0, .4, .5, 2.6, '#3e4a14'], ['b', 14.7, 19.5, 0, .4, .5, 2.6, '#3e4a14'], ['b', 14.7, 16.5, 0, .4, .5, 2.6, '#3e4a14'],
+      ['c', 12.6, 24, -6, .5, 8, .5, '#4a6a1a', .5, 0, .4], ['c', 11, 15, 6.5, .5, 7, .5, '#4a6a1a', -.6, 0, .3], ['c', 13.4, 19, 5, .5, 6, .5, '#4a6a1a', .3, 0, -.5],
+      ['b', 11, 11, 5, 3, 3, 4, SH, .3], ['b', 10, 10.6, -6, 3, 2, 3, SH, -.4],
+      // acid running from the mouth, glowing as it drips
+      ['h', 'g', 7.6, -8.4, .6, .4, .7, .4, '#c8ff4a'], ['h', 'g', 7.4, -11, -.4, .3, .5, .3, '#c8ff4a'], ['h', 'b', 6.8, -6.2, 0, .6, .8, 4.4, '#1f2a0c'],
+      ['aL', 'g', 1.4, -9, 1.4, .45, .45, .45, '#f4ff7a'], ['aR', 'g', 1.2, -7, -1, .4, .4, .4, '#f4ff7a']] },
     // a riot cop that never stopped: armour plates, spiked pauldrons, gauntlets, a gas mask and a chain round the waist
     tank: { eye: '#ff9a1f', mask: true, p: [
       ['b', 5.6, 23.5, 0, 2.2, 12.5, 14.8, '#2b3038'], ['b', 6.8, 25, 0, .4, 3, 9, '#ffd23f'], ['b', 6.8, 18.5, 0, .4, 2, 12, '#3d434e'],
@@ -79,7 +113,16 @@
       ['b', 0, 7, 3.3, 6.6, 5, 6.2, '#2b3038'], ['b', 0, 7, -3.3, 6.6, 5, 6.2, '#2b3038'],
       ['h', 's', 6, -2, 0, 5.4, 6, 9.6, '#1b1e24'], ['h', 'c', 8.8, -3.4, 0, 3.6, 3, 3.6, '#55603a', 0, 0, H], ['h', 'c', 10.4, -3.4, 0, 2.4, .6, 2.4, '#2b2f36', 0, 0, H],
       ['h', 'b', 6.9, 1.4, 0, 1, 1.6, 10, '#1b1e24'],
-      ['aL', 'b', 0, -7.5, 0, 6.8, 7, 6.8, '#2b3038'], ['aR', 'b', 0, -7.5, 0, 6.8, 7, 6.8, '#2b3038'], ['aL', 'k', 0, -8, 3.8, 1.6, 3, 1.6, '#b8bec8', H], ['aR', 'k', 0, -8, -3.8, 1.6, 3, 1.6, '#b8bec8', -H]] },
+      ['aL', 'b', 0, -7.5, 0, 6.8, 7, 6.8, '#2b3038'], ['aR', 'b', 0, -7.5, 0, 6.8, 7, 6.8, '#2b3038'], ['aL', 'k', 0, -8, 3.8, 1.6, 3, 1.6, '#b8bec8', H], ['aR', 'k', 0, -8, -3.8, 1.6, 3, 1.6, '#b8bec8', -H],
+      // a riot shield strapped to one arm, a sledgehammer in the other
+      ['aL', 'b', 5.2, -11, 0, 1.2, 17, 12.5, '#2b3038'], ['aL', 'b', 5.9, -7, 0, .3, 4.4, 9, '#6a8aa8'], ['aL', 'b', 5.9, -13.5, 0, .3, 1.4, 11.6, '#ffd23f'], ['aL', 'b', 5.9, -16, 0, .3, 1.4, 11.6, '#ffd23f'], ['aL', 'b', 5.85, -11, 0, .4, 17.4, .6, '#1b1e24'],
+      ['aR', 'c', 4, -15, 0, 1.4, 16, 1.4, '#4a3420', 0, 0, H], ['aR', 'b', 12.5, -15, 0, 4.6, 5.6, 7, '#5a5f68'], ['aR', 'b', 12.5, -15, 0, 5, 1, 7.4, '#8a8f99'],
+      // a utility belt with pouches, knee pads, a radio antenna with a blinking light
+      ['b', 0, 13.4, 0, 12, 2.4, 15.6, '#1b1e24'], ['b', 6, 13, 4, 1.8, 3.2, 3, '#3d434e'], ['b', 6, 13, -4, 1.8, 3.2, 3, '#3d434e'], ['b', 6.6, 13.4, 0, .5, 1.8, 2.2, '#b8bec8'],
+      ['b', 3.8, 5.4, 3.3, 1.4, 3.4, 4.2, '#4a505c'], ['b', 3.8, 5.4, -3.3, 1.4, 3.4, 4.2, '#4a505c'],
+      ['b', -6.6, 36, 5, .6, 11, .6, '#1b1e24'], ['b', -6.6, 30, 5, 2, 4, 3, '#3d434e'], ['g', -6.6, 41.8, 5, .5, .5, .5, '#ff3b2e'],
+      // a glowing visor slit and dents in the plate
+      ['h', 'g', 7.3, 1.6, 0, .25, .35, 3, '#ff9a1f'], ['b', 7, 21, 3, .3, 1.4, 1.4, '#20242a'], ['b', 7, 27.5, -3.5, .3, 1, 1.8, '#20242a']] },
   };
   let bArm, bHead, bArmL, bW;   // made the first time (three.js loads after this file runs)
   function bossParts(B, L, o) {
@@ -100,6 +143,8 @@
       mA.makeRotationFromEuler(eA.set(q[8] || 0, q[9] || 0, q[10] || 0)); mA.scale(vB.set(q[4] * w, q[5] * w, q[6] * w)); mA.setPosition(q[1], q[2], q[3]);
       put(I2[SHP[q[0]]], bW.multiplyMatrices(base, mA), C(q[7]));
     }
+    // a glow on the ground round its feet, in its colour, breathing slowly
+    if (!burnt && o.x !== undefined) { const r = 30 * (o.big || 2) * (1 + .07 * Math.sin(K.t * 3 + (L.sd || 0))); mA.makeScale(r, 1, r); mA.setPosition(o.x, 1.2, o.y); put(I.glow, mA, col(d.aura || d.eye)); }
     // glowing eyes (dead ones go dark)
     if (!miss.head && !burnt && !o.legX) for (const s of [-1, 1]) { mA.makeTranslation(d.mask ? 7.4 : 6.8, .8, s * 2.7); put(I2.eyeC, bW.multiplyMatrices(bHead, mA), col(d.eye)); }
   }
@@ -188,6 +233,7 @@
       let x = cx + (h1 - .5) * 1500, z = cy + (h2 - .5) * 1500;
       if (wx === 'sand') { x += ((K.t * 260 + h3 * 1500) % 1500) - 750; }
       if (wx === 'snow') { x += Math.sin(K.t + i) * 14; }
+      if (wx === 'snow') { const sz = 2.6 + h2 * 3.4; mA.makeRotationFromEuler(eA.set(K.t * (.7 + h1) + i, K.t * (.5 + h3) + i * .4, h2 * 3)); mA.scale(vB.setScalar(sz)); mA.setPosition(x, y, z); putC(I2.snow, mA, '#ffffff'); continue; }
       mA.makeScale(wx === 'rain' ? 1 : wx === 'snow' ? 3 : 6, wx === 'rain' ? 26 : wx === 'snow' ? 3 : 1.6, wx === 'rain' ? 1 : wx === 'snow' ? 3 : 2);
       mA.setPosition(x, wx === 'sand' ? 6 + h3 * 60 : y, z); putC(I2.wx, mA, wx === 'rain' ? '#b8d4f0' : wx === 'snow' ? '#ffffff' : '#e0c090');
     }
