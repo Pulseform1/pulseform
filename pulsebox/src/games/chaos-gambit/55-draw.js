@@ -36,7 +36,7 @@
     bg(g);
     const s = SV(), chaos = s.mode === 'chaos';
     // a board fanned out behind the title
-    g.save(); g.globalAlpha = .1; g.translate(980, 360); g.rotate(-.25); for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { g.fillStyle = (r + c) % 2 ? DARK : LIGHT; g.fillRect(-240 + c * 60, -240 + r * 60, 60, 60); } g.restore();
+    drawDrift(g, 1 / 60);
     card(g, 220, 24, 840, 672, { fill: 'rgba(38,36,33,.92)' });
     drawPiece(g, 'wN', 250, 36, 1.15); drawPiece(g, 'bQ', 950, 36, 1.15);
     txt(g, 'CHAOS', 640, 74, HF(56), PUR, 'center'); txt(g, 'GAMBIT', 640, 124, HF(46), INK, 'center');
@@ -54,8 +54,10 @@
       card(g, 260, y, 760, 54, { fill: PAN2 });
       if (i < 2) drawPiece(g, i ? 'bK' : 'wK', 262, y - 6, .58); else { g.fillStyle = PUR; g.beginPath(); g.arc(285, y + 27, 17, 0, TAU); g.fill(); icon(g, 'bomb', 273, y + 15, 24, '#1b1a24'); }
       txt(g, SEATN[i], 336, y + 27, HF(21), i === 2 ? PUR : INK);
-      button(g, 'You', 560, y + 9, 130, 36, () => { st.kind = 'me'; K.persist(); }, { col: st.kind === 'me' ? GRN : PAN3, size: 16, flat: st.kind !== 'me' });
-      button(g, st.kind === 'bot' ? 'Bot · ' + LEVELS[st.lv].n + '  ▸' : 'Bot', 704, y + 9, 300, 36, () => { if (st.kind === 'bot') st.lv = (st.lv + 1) % 4; st.kind = 'bot'; K.persist(); }, { col: st.kind === 'bot' ? '#4a7fa8' : PAN3, size: 16, flat: st.kind !== 'bot' });
+      // one segmented control: You, or a bot at one of four levels
+      rr(g, 520, y + 8, 486, 38, 10); g.fillStyle = '#2a2825'; g.fill();
+      [['You', -1], ['Easy', 0], ['Medium', 1], ['Hard', 2], ['Master', 3]].forEach(([n, lv], k) => { const on = lv < 0 ? st.kind === 'me' : st.kind === 'bot' && st.lv === lv, bx = 523 + k * 96;
+        button(g, n, bx, y + 11, 92, 32, () => { if (lv < 0) st.kind = 'me'; else { st.kind = 'bot'; st.lv = lv; } K.persist(); K.sfx(560, .03, 'triangle', .05); }, { col: on ? (lv < 0 ? GRN : '#4a7fa8') : '#2a2825', size: 14, flat: true, ink: on ? '#ffffff' : '#8a867e' }); });
     }
     const y2 = 292 + rows * 62 + 8;
     // ratings: a switch
@@ -80,6 +82,10 @@
       if (G.last && (s === G.last.f || s === G.last.t)) { g.fillStyle = 'rgba(245,246,130,.5)'; g.fillRect(x, y, SQ, SQ); }
       if (s === G.sel) { g.fillStyle = 'rgba(186,202,68,.75)'; g.fillRect(x, y, SQ, SQ); }
     }
+    // scorch marks where bombs went off (they fade over a few rounds)
+    for (const sc of G.scorch) { const x = sx(sc.sq) + SQ / 2, y = sy(sc.sq) + SQ / 2; g.save(); g.globalAlpha = sc.a * .75; g.translate(x, y); g.rotate(sc.r); const gr = g.createRadialGradient(0, 0, 4, 0, 0, SQ * .55); gr.addColorStop(0, 'rgba(20,14,10,.95)'); gr.addColorStop(.6, 'rgba(40,28,20,.6)'); gr.addColorStop(1, 'rgba(40,28,20,0)'); g.fillStyle = gr; g.beginPath(); for (let i = 0; i <= 10; i++) { const a = i / 10 * TAU, r = SQ * (.38 + .14 * Math.sin(a * 3 + sc.r)); g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.fill(); g.restore(); }
+    // the square under the mouse, when it's your move
+    const hq = sqAt(mx, my); if (hq >= 0 && !G.over && mine(seatOf()) && G.turn !== 'c') { g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(sx(hq), sy(hq), SQ, SQ); }
     g.restore();
     // coordinates
     for (let i = 0; i < 8; i++) { const f = flip ? 7 - i : i, r = flip ? i : 7 - i; txt(g, FILES[f], BX + i * SQ + SQ - 8, BY + SQ * 8 - 9, HF(12), i % 2 ? DARK : LIGHT, 'center'); txt(g, String(r + 1), BX + 6, BY + (7 - i) * SQ + 12, HF(12), i % 2 ? LIGHT : DARK, 'left'); }
@@ -87,7 +93,10 @@
     const ck = G.turn !== 'c' && !G.over && inCheck(P, P.side) ? kingSq(P, P.side) : -1;
     if (ck >= 0) { const x = sx(ck) + SQ / 2, y = sy(ck) + SQ / 2, gr = g.createRadialGradient(x, y, 4, x, y, SQ * .7); gr.addColorStop(0, 'rgba(255,40,40,.95)'); gr.addColorStop(1, 'rgba(255,40,40,0)'); g.fillStyle = gr; g.fillRect(x - SQ / 2, y - SQ / 2, SQ, SQ); }
     // traps under the pieces
-    for (const t of P.traps) { const x = sx(t.sq), y = sy(t.sq); if (t.k === 'glue') drawGlue(g, x, y, T); if (t.k === 'snare') drawSnare(g, x, y, t.t, T); }
+    for (const t of P.traps) { const x = sx(t.sq), y = sy(t.sq); if (t.k === 'glue') drawGlue(g, x, y, T);
+      if (t.k === 'snare') { const k = G.snap && G.snap.sq === t.sq ? back(G.snap.t / .35) : 1; g.save(); g.translate(x + SQ / 2, y + SQ / 2); g.scale(k, k); g.translate(-x - SQ / 2, -y - SQ / 2); drawSnare(g, x, y, t.t, T); g.restore(); } }
+    // a bomb on its last tick: its blast squares flash red
+    for (const t of P.traps) if (t.k === 'bomb' && t.t <= 1) { const k = .45 + .35 * Math.sin(T * 9); for (const q of blastOf(t.sq)) { g.strokeStyle = 'rgba(255,70,40,' + k + ')'; g.lineWidth = 4; g.strokeRect(sx(q) + 3, sy(q) + 3, SQ - 6, SQ - 6); g.fillStyle = 'rgba(255,70,40,' + k * .18 + ')'; g.fillRect(sx(q), sy(q), SQ, SQ); } }
     // chaos: where the chosen tool can go
     if (G.turn === 'c' && G.tool && mine(2)) {
       const L = chaosTargets(P, G.tool);
@@ -97,10 +106,15 @@
     // the pieces (one may be sliding)
     const A = G.anim, ak = A ? ease(A.k) : 1;
     for (let s = 0; s < 64; s++) { const p = P.b[s]; if (!p) continue; if (A && s === A.t) continue; if (A && A.cs) { const e = rowOf(A.f) * 8; if (s === (A.cs === 'k' ? e + 5 : e + 3)) { const from = A.cs === 'k' ? e + 7 : e; drawPiece(g, p, lp(sx(from), sx(s), ak), lp(sy(from), sy(s), ak)); continue; } }
-      const lift = s === G.sel ? 1.08 : 1; drawPiece(g, p, sx(s), sy(s) - (lift > 1 ? 4 : 0), lift); if (P.stuck[s]) drawStuck(g, sx(s), sy(s), P.stuck[s], T); }
-    if (A) { const x = lp(sx(A.f), sx(A.t), ak), y = lp(sy(A.f), sy(A.t), ak) - Math.sin(ak * Math.PI) * 14; drawPiece(g, A.p, x, y, 1 + Math.sin(ak * Math.PI) * .1); }
+      // the losing king topples over at checkmate
+      if (G.over && G.over.why === 'Checkmate' && p === other(G.over.win) + 'K') { const k = ease(Math.min(1, G.over.t * 1.6)); g.save(); g.translate(sx(s) + SQ * .75, sy(s) + SQ * .88); g.rotate(k * 1.45); drawPiece(g, p, -SQ * .75, -SQ * .88); g.restore(); continue; }
+      const lift = s === G.sel ? 1.08 : 1, wob = P.stuck[s] ? Math.sin(T * 8 + s) * 1.5 : 0; drawPiece(g, p, sx(s) + wob, sy(s) - (lift > 1 ? 4 : 0), lift); if (P.stuck[s]) drawStuck(g, sx(s), sy(s), P.stuck[s], T); }
+    if (A) { for (let i = 3; i >= 1; i--) { const k2 = ease(Math.max(0, A.k - i * .07)); drawPiece(g, A.p, lp(sx(A.f), sx(A.t), k2), lp(sy(A.f), sy(A.t), k2) - Math.sin(k2 * Math.PI) * 14, 1, .16 * (4 - i) / 3); }
+      const x = lp(sx(A.f), sx(A.t), ak), y = lp(sy(A.f), sy(A.t), ak) - Math.sin(ak * Math.PI) * 14; drawPiece(g, A.p, x, y, 1 + Math.sin(ak * Math.PI) * .1); }
     // bombs sit on top
-    for (const t of P.traps) if (t.k === 'bomb') drawBomb(g, sx(t.sq), sy(t.sq), t.t, T);
+    for (const t of P.traps) if (t.k === 'bomb') { const d = G.drop && G.drop.sq === t.sq ? 1 - ease(Math.min(1, G.drop.t / .35)) : 0; if (d > 0) { g.fillStyle = 'rgba(0,0,0,' + (.35 * (1 - d)) + ')'; g.beginPath(); g.ellipse(sx(t.sq) + SQ / 2, sy(t.sq) + SQ - 12, 22 * (1 - d * .6), 6, 0, 0, TAU); g.fill(); } drawBomb(g, sx(t.sq), sy(t.sq) - d * 320, t.t, T); }
+    // the coach's better move, after a slip
+    const LGa = G.lastGrade; if (LGa && SV().rate && LGa.rec.best && ['inaccuracy', 'mistake', 'blunder'].includes(LGa.rec.grade.k) && G.log[G.log.length - 1] === LGa.rec) arrow(g, sqOf(LGa.rec.best.slice(0, 2)), sqOf(LGa.rec.best.slice(2, 4)), '#81b64c', .7 * Math.min(1, LGa.t * 2));
     // where the chosen piece can go
     if (G.sel >= 0 && !G.over) for (const m of legal(P).filter(o => o.f === G.sel)) { const x = sx(m.t) + SQ / 2, y = sy(m.t) + SQ / 2; g.fillStyle = 'rgba(20,20,20,.22)'; g.beginPath(); if (P.b[m.t] || m.ep) { g.lineWidth = 7; g.strokeStyle = 'rgba(20,20,20,.25)'; g.arc(x, y, SQ / 2 - 5, 0, TAU); g.stroke(); } else { g.arc(x, y, 13, 0, TAU); g.fill(); } }
     // the grade of the last move, on its square
@@ -110,6 +124,9 @@
     if (G.promo) { const t = G.promo.t, side = G.P.side; g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(BX, BY, SQ * 8, SQ * 8);
       ['Q', 'R', 'B', 'N'].forEach((k, i) => { const x = sx(t), y = sy(t) + (rowOf(t) === 0 !== flip ? i : -i) * SQ; rr(g, x + 2, y + 2, SQ - 4, SQ - 4, 12); g.fillStyle = '#f4f1e8'; g.fill(); drawPiece(g, side + k, x, y); btns.push({ x, y, w: SQ, h: SQ, fn: () => { const m = legal(G.P).find(o => o.f === G.promo.f && o.t === t && o.pr === k); G.promo = null; if (m) doMove(m); } }); });
       btns.push({ x: BX, y: BY, w: SQ * 8, h: SQ * 8, fn: () => { G.promo = null; } }); }
+    // Chaos's turn: the board's edge glows purple
+    if (G.turn === 'c') { const k = .35 + .2 * Math.sin(T * 4); g.save(); g.shadowColor = PUR; g.shadowBlur = 30; g.strokeStyle = 'rgba(199,125,255,' + k + ')'; g.lineWidth = 5; rr(g, BX - 3, BY - 3, SQ * 8 + 6, SQ * 8 + 6, 8); g.stroke(); g.restore(); }
+    drawBanner(g);
   }
   // the eval bar, left of the board
   function drawEvalBar(g) {
@@ -164,6 +181,7 @@
     if (SV().rate) {
       card(g, x0, y, w, 74, { fill: PAN });
       if (LG && LG.rec.grade) { const C = CLS[LG.rec.grade.k], s2 = back(Math.min(1, LG.t * 3)); g.save(); g.translate(x0 + 38, y + 37); g.scale(s2, s2); g.fillStyle = C.c; g.beginPath(); g.arc(0, 0, 22, 0, TAU); g.fill(); txt(g, C.g, 0, 1, HF(C.g.length > 1 ? 15 : 19), '#fff', 'center'); g.restore();
+        sparkline(g, x0 + w - 150, y + 12, 134, 50);
         txt(g, LG.rec.san + ' is ' + C.say, x0 + 74, y + 26, HF(18), C.c); txt(g, (LG.rec.side === 'w' ? 'White' : 'Black') + (LG.rec.bestSan ? '  ·  best was ' + LG.rec.bestSan : '  ·  the engine\'s top choice'), x0 + 74, y + 50, BF(15), MUT); }
       else { icon(g, 'coach', x0 + 22, y + 23, 30, '#26c2a3'); txt(g, SF.state === 'failed' ? 'Coach offline: using a quick estimate' : SF.state === 'loading' ? 'The coach is warming up…' : 'The coach grades each move here', x0 + 66, y + 37, BF(16), MUT); }
       y += 84;
@@ -184,19 +202,28 @@
     // a short message over the board
     if (G.msgT > 0) { g.globalAlpha = Math.min(1, G.msgT); card(g, BX + 80, BY + SQ * 4 - 26, SQ * 8 - 160, 52, { fill: 'rgba(20,18,16,.9)', edge: '#ffd23f' }); txt(g, G.msg, BX + SQ * 4, BY + SQ * 4, BF(17, 700), '#ffd23f', 'center'); g.globalAlpha = 1; }
   }
+  // the eval over the game: white area is White's side
+  function sparkline(g, x, y, w, h) {
+    const H = G.evHist; rr(g, x, y, w, h, 6); g.fillStyle = '#3a3733'; g.fill(); if (H.length < 2) return;
+    g.save(); rr(g, x, y, w, h, 6); g.clip(); g.beginPath(); g.moveTo(x, y + h);
+    H.forEach((cp, i) => g.lineTo(x + i / (H.length - 1) * w, y + h - winPct(cp) / 100 * h)); g.lineTo(x + w, y + h); g.closePath(); g.fillStyle = '#e8e4da'; g.fill();
+    g.strokeStyle = 'rgba(129,182,76,.9)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y + h / 2); g.lineTo(x + w, y + h / 2); g.stroke(); g.restore();
+  }
   function resign(s) { if (!G || G.over) return; if (s === 2) finish('w', 'Chaos gave up'); else finish(s ? 'w' : 'b', (s ? 'Black' : 'White') + ' resigned'); }
   function drawEnd(g) {
     const O = G.over; if (!O || O.t < 1.2) return;
     const a = Math.min(1, (O.t - 1.2) * 3), cx = BX + SQ * 4;
     g.globalAlpha = a; g.fillStyle = 'rgba(20,18,16,.55)'; g.fillRect(BX, BY, SQ * 8, SQ * 8);
-    g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 30; card(g, BX + 64, BY + 140, SQ * 8 - 128, 320, { fill: PAN }); g.restore();
+    g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 30; card(g, BX + 64, BY + 140, SQ * 8 - 128, 316, { fill: PAN }); g.restore();
     const col = O.win === 'c' ? PUR : O.win === 'draw' ? MUT : GRN; rr(g, BX + 64, BY + 140, SQ * 8 - 128, 8, 4); g.fillStyle = col; g.fill();
     const head = O.win === 'draw' ? 'Draw' : O.win === 'c' ? 'Chaos wins!' : (O.win === 'w' ? 'White' : 'Black') + ' wins';
     if (O.win === 'w' || O.win === 'b') drawPiece(g, O.win + 'K', cx - SQ / 2, BY + 160, 1); else if (O.win === 'c') { g.fillStyle = PUR; g.beginPath(); g.arc(cx, BY + 198, 30, 0, TAU); g.fill(); icon(g, 'bomb', cx - 18, BY + 180, 36, '#1b1a24'); }
     txt(g, head, cx, BY + 266, HF(36), INK, 'center'); txt(g, O.why, cx, BY + 304, BF(18), MUT, 'center');
-    if (SV().rate) { const aw = accuracy('w'), ab = accuracy('b'); txt(g, 'Accuracy   White ' + (aw == null ? '–' : aw + '%') + '   ·   Black ' + (ab == null ? '–' : ab + '%'), cx, BY + 338, HF(14), '#9fd36a', 'center'); }
-    if (a >= 1) { if (!G.online || MP.isHost()) button(g, 'Rematch', BX + 100, BY + 372, 190, 56, rematch, { size: 20 }); else txt(g, 'Waiting for the host…', BX + 195, BY + 400, BF(16), MUT, 'center');
-      button(g, 'Menu', BX + 318, BY + 372, 190, 56, leaveGame, { col: PAN3, size: 20 }); }
+    if (SV().rate) { [['w', cx - 120], ['b', cx + 120]].forEach(([sd, x]) => { const ac = accuracy(sd), n = k2 => G.log.filter(r => r.side === sd && r.grade && r.grade.k === k2).length;
+        txt(g, (sd === 'w' ? 'White ' : 'Black ') + (ac == null ? '–' : ac + '%'), x, BY + 328, HF(15), '#9fd36a', 'center');
+        let bx = x - 66; for (const k2 of ['best', 'mistake', 'blunder']) { const C = CLS[k2]; g.fillStyle = C.c; g.beginPath(); g.arc(bx, BY + 352, 9, 0, TAU); g.fill(); txt(g, C.g, bx, BY + 353, HF(C.g.length > 1 ? 8 : 10), '#fff', 'center'); txt(g, String(n(k2)), bx + 14, BY + 353, BF(14, 800), INK); bx += 50; } }); }
+    if (a >= 1) { if (!G.online || MP.isHost()) button(g, 'Rematch', BX + 100, BY + 378, 190, 56, rematch, { size: 20 }); else txt(g, 'Waiting for the host…', BX + 195, BY + 406, BF(16), MUT, 'center');
+      button(g, 'Menu', BX + 318, BY + 378, 190, 56, leaveGame, { col: PAN3, size: 20 }); }
     g.globalAlpha = 1;
   }
   function rematch() { if (G.online) { MP.start(); return; } const seats = G.seats.map(o => Object.assign({}, o)); if (seats[0].kind === 'me' !== (seats[1].kind === 'me')) { const t = seats[0]; seats[0] = seats[1]; seats[1] = t; } newGame(G.mode, seats); }

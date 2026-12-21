@@ -82,7 +82,7 @@
     // the played move's own line from the same search, when it was one of the top lines (fairer than a second search)
     const u = uciOf(m), hit = b.lines && b.lines.find(q => q.u === u), acp = hit ? hit.cp : a.cp;
     const sg = side === 'w' ? 1 : -1, wb = winPct(sg * b.cp), wa = winPct(sg * acp), drop = Math.max(0, wb - wa); let k;
-    if (ply < 6 && drop < 4 && !m.x && !b.local && !CHAOSY) k = 'book';
+    if (ply < 6 && drop < 4 && !m.x && !b.local && !CHAOSY && Math.abs(wa - 50) < 15) k = 'book';
     else if (b.best && uciOf(m) === b.best) k = 'best';
     else if (drop < 2) k = 'excellent'; else if (drop < 5) k = 'good'; else if (drop < 10) k = 'inaccuracy'; else if (drop < 20) k = 'mistake'; else k = 'blunder';
     // a sacrifice that still keeps the edge: brilliant; the only good move in a tight spot: great

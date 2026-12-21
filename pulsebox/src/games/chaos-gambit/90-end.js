@@ -3,7 +3,8 @@
   GAME.update = dt => {
     T += dt; stepFx(dt);
     if (screen !== 'game' || !G) return;
-    if (G.anim) { G.anim.k += dt / .22; if (G.anim.k >= 1) G.anim = null; }
+    if (G.anim) { G.anim.k += dt / .24; if (G.anim.k >= 1) { dust(sx(G.anim.t) + SQ / 2, sy(G.anim.t) + SQ / 2); G.anim = null; } }
+    if (G.banner) G.banner.t += dt; if (G.drop) { G.drop.t += dt; if (G.drop.t > .5) G.drop = null; } if (G.snap) { G.snap.t += dt; if (G.snap.t > .5) G.snap = null; }
     if (G.lastGrade) G.lastGrade.t += dt;
     if (G.msgT > 0) G.msgT -= dt;
     if (G.over) G.over.t += dt;
