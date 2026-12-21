@@ -119,7 +119,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
 .dh-toast{padding:7px 12px;border:2px solid var(--u-ink);border-radius:12px;background:rgba(20,22,28,.94);font:800 13px/1.25 var(--u-fb);display:flex;gap:7px;align-items:center;animation:dhUp .25s}
 .dh-toast svg{color:#ffb347;flex:none;font-size:18px}
 .dh-pop{position:absolute;font:400 20px/1 var(--u-fh);color:#ffe27a;-webkit-text-stroke:3px var(--u-ink);paint-order:stroke fill;pointer-events:none;animation:dhPop .9s ease-out forwards}
-.dh-pop.red{color:#ff5a4a;font-size:26px}
+.dh-pop.red{color:#ff5a4a;font-size:26px}.dh-pop.gem{color:#ff7ad8;font-size:28px;text-shadow:0 0 12px #ff4dd2}
 @keyframes dhPop{0%{opacity:0;transform:translate(-50%,0) scale(.6)}15%{opacity:1;transform:translate(-50%,-10px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-60px) scale(1)}}
 .dh-g.bump{animation:dhBump .25s}@keyframes dhBump{50%{transform:scale(1.25)}}
 .dh-bld{position:absolute;left:0;right:0;bottom:0;top:calc(64px + env(safe-area-inset-top));display:flex;flex-direction:column;background:#15171c;border-top:3px solid var(--u-ink);border-radius:18px 18px 0 0;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
@@ -233,6 +233,9 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   function dhuGearPop(n) {
     const g = dhuE('dhGP'); if (!g) return; g.innerHTML = dhuG(dhS().gears); const s = g.querySelector('.dh-g'); if (s) { s.classList.remove('bump'); void s.offsetWidth; s.classList.add('bump'); }
     const r = g.getBoundingClientRect(), p = document.createElement('div'); p.className = 'dh-pop'; p.textContent = '+' + n; p.style.left = (r.left + r.width / 2) + 'px'; p.style.top = (r.bottom + 4) + 'px'; DHU.el.appendChild(p); setTimeout(() => p.remove(), 950);
+  }
+  function dhuGemPop(z, got) {
+    if (!DHU.el) return; const [x, y] = dhScreen(z.x, 2.5, z.z), p = document.createElement('div'); p.className = 'dh-pop gem'; p.textContent = got ? '+1 RED GEM' : 'GEM ZOMBIE'; p.style.left = x + 'px'; p.style.top = y + 'px'; DHU.el.appendChild(p); setTimeout(() => p.remove(), 950);
   }
   function dhuRedGem(z, got) {
     if (!DHU.el) return; const [x, y] = dhScreen(z.x, 2.5, z.z), p = document.createElement('div'); p.className = 'dh-pop red'; p.textContent = got ? '+1 RED GEM' : 'RED ZOMBIE'; p.style.left = x + 'px'; p.style.top = y + 'px'; DHU.el.appendChild(p); setTimeout(() => p.remove(), 950);
@@ -608,11 +611,36 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
         dhwInit(); if (!G3.scene) g3Setup();
         dhwFortBuild(); const F = DHW.fort, grp = new THREE.Group(); DHW.sc.remove(F.g); grp.add(F.g);
         for (const o of [F.hl, F.sh, F.dome]) if (o) o.visible = false;
-        const road = new THREE.Mesh(new THREE.BoxGeometry(F.half * 2 + 18, .4, F.len + 30), toon(0x4a4b50)); road.position.set(0, -.2, (F.minZ + F.maxZ) / 2 - 4); grp.add(road);
-        for (const s of [-1, 1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.3, .05, F.len + 30), basic(0xe8d8a8)); l.position.set(s * (F.half + 4), .02, road.position.z); grp.add(l); }
+        // the highway: a long stretch of cracked road between two concrete walls, lamps, a sign gantry ahead, wrecks
+        // on the shoulders and the dead walking at you; your fortress drives up the middle of it
+        const RW = F.half + 7, z0 = F.maxZ + 6, z1 = F.minZ - 52, LEN = z0 - z1, zc = (z0 + z1) / 2, geos = [];
+        const tex = DHW.M.road.map.clone(); tex.needsUpdate = true; tex.repeat.set(1, LEN / DH_RL); tex.offset.set(0, .37);
+        const roadG = new THREE.BoxGeometry(RW * 2, .4, LEN); geos.push(roadG); const road = new THREE.Mesh(roadG, lam(0xb8b8bc, { map: tex })); road.position.set(0, -.2, zc); grp.add(road);
+        const shG = new THREE.BoxGeometry(RW * 2 + 7, .3, LEN); geos.push(shG); const sh = new THREE.Mesh(shG, toon(0x8a6a48)); sh.position.set(0, -.5, zc); grp.add(sh);
+        const inst = (k, list, tint) => { const b = new GB(); DH_PROP[k](b); const g = b.build(); geos.push(g); const m = new THREE.InstancedMesh(g, DHW.M.v, list.length);
+          m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 3).fill(1), 3);
+          list.forEach((q, i) => { De.set(q[4] || 0, q[3] || 0, q[5] || 0); Dq.setFromEuler(De); m.setMatrixAt(i, Dm4.compose(Dv.set(q[0], q[1] || 0, q[2]), Dq, Ds.set(q[6] || 1, q[7] || q[6] || 1, q[6] || 1))); m.setColorAt(i, col(q[8] || tint || '#ffffff')); });
+          m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; grp.add(m); return m; };
+        const walls = [], lamps = [], wl = [];
+        for (let z = z0 - 4; z > z1 + 4; z -= 8) { walls.push([RW + .6, 0, z, 0, 0, 0, 1, .7]); walls.push([-RW - .6, 0, z, Math.PI, 0, 0, 1, .7]); }
+        for (let z = z0 - 10, i = 0; z > z1 + 8; z -= 26, i++) lamps.push([(i & 1 ? 1 : -1) * (RW - .4), 0, z, i & 1 ? Math.PI : 0, 0, 0, .8]);
+        inst('wall', walls, '#d8d2c4'); inst('lamp', lamps);
+        inst('carB', [[RW - 3, 0, F.minZ - 22, .6], [-RW + 3, 0, F.minZ - 40, 2.4]], null).setColorAt(1, col('#8a4a2a'));
+        inst('barrier', [[-RW + 2.2, 0, F.minZ - 10, .3], [RW - 2.2, 0, F.minZ - 44, -.4]]);
+        inst('cones', [[RW - 1.6, 0, F.maxZ - 6, 0, 0, 0, .8]]);
+        // the sign gantry, sized to this road
+        { const b = new GB(); for (const x of [-RW - .4, RW + .4]) dB(b, x, 5.5, 0, .5, 11, .5, '#6b7078'); dB(b, 0, 10.6, 0, RW * 2 + 2, .4, .4, '#6b7078'); dB(b, 0, 10.1, 0, RW * 2 + 2, .2, .2, '#6b7078');
+          dB(b, -RW * .4, 10.3, .3, RW * .7, 3.2, .2, '#2f6b44'); dB(b, RW * .42, 10.1, .3, RW * .55, 2.8, .2, '#2f6b44'); for (const x of [-RW * .55, -RW * .4, -RW * .25]) dB(b, x, 10.6, .42, RW * .1, .32, .05, '#e8efe8'); dB(b, RW * .42, 10.2, .42, RW * .35, .45, .05, '#e8efe8');
+          const g = b.build(); geos.push(g); const m = new THREE.InstancedMesh(g, DHW.M.v, 1); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3).fill(1), 3); m.setMatrixAt(0, Dm4.makeTranslation(0, 0, F.minZ - 30)); grp.add(m); }
+        // zombies shambling down the road at you: simple figures, arms out
+        { const b = new GB(); const Z = (x, z, s, sk, sh) => { dB(b, x - .22 * s, .55 * s, z, .3 * s, 1.1 * s, .34 * s, '#3a3f4b'); dB(b, x + .22 * s, .55 * s, z, .3 * s, 1.1 * s, .34 * s, '#3a3f4b'); dB(b, x, 1.55 * s, z, .8 * s, .95 * s, .5 * s, sh);
+            dB(b, x, 2.3 * s, z + .05 * s, .6 * s, .6 * s, .6 * s, sk); dB(b, x - .1 * s, 2.36 * s, z + .36 * s, .12 * s, .1 * s, .04 * s, '#ff3a2a'); dB(b, x + .14 * s, 2.36 * s, z + .36 * s, .12 * s, .1 * s, .04 * s, '#ff3a2a');
+            for (const sd of [-1, 1]) dB(b, x + sd * .5 * s, 1.85 * s, z + .45 * s, .24 * s, .24 * s, 1 * s, sk); };
+          const zs = [[-3, -9, 1, '#8fbf6a', '#5a6a7a'], [3, -14, 1, '#a9d47a', '#8a3a2a'], [-6, -19, 1.1, '#7aa85a', '#5a4a2a'], [6, -24, 1, '#86b066', '#7f8894'], [0, -34, 1.5, '#e7a6ff', '#3a1450'], [-4, -42, 1, '#8fbf6a', '#4a5a3a'], [5, -47, 1, '#a9d47a', '#5a6a7a']];
+          for (const q of zs) Z(q[0], F.minZ + q[1], q[2] * 1.3, q[3], q[4]); const g = b.build(); geos.push(g); const m = new THREE.Mesh(g, toon(0xffffff, { vertexColors: true })); grp.add(m); }
         F.wheels.forEach((w, i) => F.wm.setMatrixAt(i, Dm4.compose(Dv.set(w[0], w[1], w[2]), Dq.set(0, 0, 0, 1), Ds.set(w[3], F.wr, F.wr)))); F.wm.instanceMatrix.needsUpdate = true;
-        grp.rotation.set(.42, -.95, 0);
-        const c = g3Shoot(grp, [road.geometry], 420, 260, .94); grp.remove(F.g); DHW.fortV = -1;
+        grp.rotation.set(.6, -1.12, 0);
+        const c = g3Shoot(grp, geos, 560, 240, .98); grp.remove(F.g); DHW.fortV = -1; tex.dispose();
         if (c) { el.innerHTML = `<img src="${c.toDataURL()}" alt="">`; DHC.k = k; }
       } catch (e) { console.error('[DH] card', e); }
       DHC.busy = false;
@@ -622,4 +650,5 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   GAME.test.dh = { DH: () => DH, DHW: () => DHW, S: () => dhS(), open: () => dhOpen(true), close: () => dhClose(true), start: L => dhuStart(L), step: dhStep, stat: () => dhStat(), deck: () => dhDeckNow(), redz: () => redzS(),
     buy: dhBuyEq, up: dhUpgrade, sell: dhSell, place: dhPlace, store: dhStore, expand: dhExpand, tierUp: dhTierUp, gears: n => { dhGearAdd(n); dhSave(); }, level: dhLevel, done: dhLevelDone, ach: dhAchCheck, panel: v => dhuOpen(v), close2: () => dhuClose(),
     killAll: () => { const r = DH.run; if (r) for (const z of r.zs) if (!z.die) dhKill(z, 'shot'); }, redMake: () => { const r = DH.run; if (!r) return null; const z = dhZMake('red', DH.run.F.x, DHW.fort.minZ - 6); return z; }, kill: z => dhKill(z, 'shot'), hit: n => dhHullHit(n), hbuy: dhHullBuy, hup: dhHullUp, hsell: dhHullSell, top: (id, lv) => dhEqTop(id, lv), hpic: (id, lv) => dhHullPic(id, lv),
-    fix: s => dhFix(s), cardArt: () => { DHC.k = ''; dhCardArt(); }, pic: (id, lv) => dhEqPic(id, lv), redzMake: p => redzMake(p), redzPay: (p, w) => redzPay(p, w) };
+    fix: s => dhFix(s), cardArt: () => { DHC.k = ''; dhCardArt(); }, pic: (id, lv) => dhEqPic(id, lv), redzMake: p => redzMake(p), redzPay: (p, w) => redzPay(p, w),
+    gemMake: (dx, dz) => DH.run ? dhZMake('gem', DH.run.F.x + (dx || 4), DHW.fort.minZ - (dz || 12)) : null, envGo: id => { const e = DH_ENV.find(q => q.id === id); if (e) dhwZoneRun(e, DH.run ? DH.run.L : 1); } };

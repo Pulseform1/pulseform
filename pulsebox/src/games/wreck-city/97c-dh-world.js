@@ -38,18 +38,57 @@
     M.dome = basic(0x7fd0ff, { transparent: true, opacity: .0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
     M.win = basic(0xffd27a);
   }
-  // cracked asphalt with faded lane lines, tar patches and weeds in the cracks (one road length repeats)
+  /* the road surface: one long picture (DH_RL of road) made of stretches of different age, so the road never looks
+     like the same bit over and over: old cracked asphalt, fresh black overlay, concrete slabs with joints, patched and
+     potholed lengths, skid marks, oil, painted arrows and worn-away lane lines */
+  const DH_RL = 240;
   function dhwRoadTex() {
-    const t = canvasTex(256, 512, (g, w, h) => {
-      g.fillStyle = '#8a8a8e'; g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 2600; i++) { const v = 110 + Math.random() * 50 | 0; g.fillStyle = `rgba(${v},${v},${v + 4},.35)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
-      for (let i = 0; i < 9; i++) { g.fillStyle = `rgba(40,40,44,${.15 + Math.random() * .2})`; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 10 + Math.random() * 30, 14 + Math.random() * 50, Math.random() * 3, 0, TAU); g.fill(); }
-      // lanes: a solid edge line each side, dashed lines between six lanes (one dash faded away here and there)
-      g.fillStyle = 'rgba(235,225,190,.8)'; g.fillRect(8, 0, 5, h); g.fillRect(w - 13, 0, 5, h);
-      for (let l = 1; l < 6; l++) { const x = l * w / 6 - 2; for (let y = 0; y < h; y += 64) if (Math.random() > .18) { g.fillStyle = `rgba(240,240,235,${.45 + Math.random() * .35})`; g.fillRect(x, y, 4, 34); } }
-      g.strokeStyle = 'rgba(25,25,28,.75)'; g.lineWidth = 1.6;
-      for (let i = 0; i < 26; i++) { let x = Math.random() * w, y = Math.random() * h; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 7; k++) { x += (Math.random() - .5) * 30; y += Math.random() * 22; g.lineTo(x, y); } g.stroke();
-        if (Math.random() < .5) { g.fillStyle = 'rgba(80,120,50,.75)'; for (let k = 0; k < 5; k++) g.fillRect(x + (Math.random() - .5) * 8, y + (Math.random() - .5) * 8, 2, 4); } }
+    let sd = 91; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647, RR = (a, b) => a + R() * (b - a);
+    const t = canvasTex(256, 2048, (g, w, h) => {
+      const lane = w / 6, sec = [];
+      for (let y = 0; y < h;) { const L = Math.round(RR(170, 420)); sec.push({ y, h: Math.min(L, h - y), k: ['old', 'fresh', 'slab', 'patchy', 'old', 'worn'][Math.floor(R() * 6)] }); y += L; }
+      sec[sec.length - 1].k = sec[0].k === 'slab' ? 'old' : sec[sec.length - 1].k;
+      for (const S of sec) {
+        const base = S.k === 'fresh' ? 112 : S.k === 'slab' ? 158 : S.k === 'worn' ? 150 : 138;
+        g.fillStyle = `rgb(${base},${base},${base + 4})`; g.fillRect(0, S.y, w, S.h);
+        // grain
+        for (let i = 0; i < S.h * 4; i++) { const v = base - 30 + Math.random() * 60 | 0; g.fillStyle = `rgba(${v},${v},${v + 4},.3)`; g.fillRect(Math.random() * w, S.y + Math.random() * S.h, 2, 2); }
+        // big soft stains (wear in the wheel tracks, tar bleeding)
+        for (let i = 0; i < S.h / 40; i++) { g.fillStyle = `rgba(40,40,44,${RR(.06, .18)})`; g.beginPath(); g.ellipse(RR(0, w), S.y + RR(0, S.h), RR(8, 26), RR(20, 60), 0, 0, TAU); g.fill(); }
+        if (S.k === 'slab') {   // concrete: joints across every slab and along the lanes, the odd cracked or sunken slab
+          g.strokeStyle = 'rgba(60,60,64,.7)'; g.lineWidth = 2;
+          for (let y = S.y; y < S.y + S.h; y += 52) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
+            for (let l = 0; l < 6; l++) if (R() < .14) { g.fillStyle = `rgba(70,70,74,${RR(.15, .35)})`; g.fillRect(l * lane + 1, y + 1, lane - 2, Math.min(51, S.y + S.h - y - 1)); } }
+          for (let l = 1; l < 6; l++) { g.beginPath(); g.moveTo(l * lane, S.y); g.lineTo(l * lane, S.y + S.h); g.stroke(); }
+        }
+        if (S.k === 'patchy' || S.k === 'old') for (let i = 0; i < (S.k === 'patchy' ? S.h / 50 : S.h / 160); i++) {   // patches of newer asphalt
+          const pw = lane * RR(.8, 2.4), ph = RR(20, 70), px = Math.floor(R() * 6) * lane + RR(-6, 6), py = S.y + RR(0, S.h - ph);
+          g.fillStyle = `rgba(70,70,74,${RR(.55, .8)})`; g.fillRect(px, py, pw, ph); g.strokeStyle = 'rgba(30,30,34,.6)'; g.lineWidth = 1.5; g.strokeRect(px, py, pw, ph);
+        }
+        // potholes: a dark hole with a lighter broken rim
+        for (let i = 0; i < (S.k === 'patchy' || S.k === 'worn' ? S.h / 70 : S.h / 220); i++) { const x = RR(10, w - 10), y = S.y + RR(10, S.h - 10), r = RR(5, 13);
+          g.fillStyle = 'rgba(190,190,194,.5)'; g.beginPath(); g.ellipse(x, y, r + 3, r * 1.3 + 3, RR(0, 3), 0, TAU); g.fill();
+          g.fillStyle = 'rgba(30,30,34,.9)'; g.beginPath(); g.ellipse(x, y, r, r * 1.3, RR(0, 3), 0, TAU); g.fill(); g.fillStyle = 'rgba(70,90,110,.5)'; g.beginPath(); g.ellipse(x - 1, y - 1, r * .5, r * .6, 0, 0, TAU); g.fill(); }
+        // cracks (alligator cracking on the old and worn lengths)
+        g.strokeStyle = 'rgba(25,25,28,.75)'; g.lineWidth = 1.5;
+        for (let i = 0; i < (S.k === 'fresh' ? S.h / 160 : S.k === 'worn' || S.k === 'old' ? S.h / 18 : S.h / 40); i++) { let x = RR(0, w), y = S.y + RR(0, S.h); g.beginPath(); g.moveTo(x, y);
+          for (let k = 0; k < 7; k++) { x += (R() - .5) * 30; y += R() * 22; g.lineTo(x, y); } g.stroke();
+          if (S.k !== 'fresh' && R() < .4) { g.fillStyle = 'rgba(80,120,50,.75)'; for (let k = 0; k < 5; k++) g.fillRect(x + (R() - .5) * 8, y + (R() - .5) * 8, 2, 4); } }
+        // skid marks and oil
+        for (let i = 0; i < S.h / 260; i++) { const x = RR(20, w - 40), y = S.y + RR(0, S.h - 120), bend = RR(-30, 30); g.strokeStyle = 'rgba(20,20,22,.45)'; g.lineWidth = 4;
+          for (const o of [0, 14]) { g.beginPath(); g.moveTo(x + o, y); g.quadraticCurveTo(x + o + bend * .3, y + 60, x + o + bend, y + 120); g.stroke(); } }
+        for (let i = 0; i < S.h / 300; i++) { const x = RR(20, w - 20), y = S.y + RR(10, S.h - 10); g.fillStyle = 'rgba(20,18,26,.55)'; g.beginPath(); g.ellipse(x, y, RR(6, 14), RR(10, 22), RR(0, 3), 0, TAU); g.fill();
+          g.fillStyle = 'rgba(120,90,160,.18)'; g.beginPath(); g.ellipse(x - 2, y - 3, 4, 7, 0, 0, TAU); g.fill(); }
+        // the lines: solid edges, dashes between the lanes; worn stretches lose most of their paint
+        const fade = S.k === 'worn' ? .25 : S.k === 'fresh' ? 1 : .8;
+        g.fillStyle = `rgba(235,225,190,${.85 * fade})`; g.fillRect(8, S.y, 5, S.h); g.fillRect(w - 13, S.y, 5, S.h);
+        for (let l = 1; l < 6; l++) { const x = l * lane - 2; for (let y = S.y - (S.y % 64); y < S.y + S.h; y += 64) if (y >= S.y && R() > (S.k === 'worn' ? .5 : .12)) { g.fillStyle = `rgba(240,240,235,${(.45 + R() * .4) * fade})`; g.fillRect(x, y, 4, Math.min(34, S.y + S.h - y)); } }
+        // a painted arrow in a lane now and then
+        if (R() < .5 && S.h > 200) { const x = (Math.floor(R() * 6) + .5) * lane, y = S.y + RR(40, S.h - 80); g.fillStyle = `rgba(240,240,232,${.7 * fade})`;
+          g.fillRect(x - 3, y + 14, 6, 34); g.beginPath(); g.moveTo(x, y); g.lineTo(x + 11, y + 16); g.lineTo(x - 11, y + 16); g.closePath(); g.fill(); }
+        // a soft seam where one stretch meets the next
+        g.fillStyle = 'rgba(40,40,44,.35)'; g.fillRect(0, S.y, w, 3);
+      }
     }, true);
     t.repeat.set(1, 3); return t;
   }
@@ -127,24 +166,77 @@
     mast(b) { for (let y = 0; y < 34; y += 4) { const w = 2 - y * .045; for (const [x, z] of [[-w, -w], [w, -w], [-w, w], [w, w]]) dB(b, x, y + 2, z, .2, 4.1, .2, y % 8 ? '#c8462a' : '#e8e4da'); dB(b, 0, y + 4, 0, w * 2, .15, w * 2, '#8a8f96'); } dC(b, 0, 37, 0, .1, 4, '#5a5d62'); dS(b, 0, 39, 0, .3, '#ff4040'); },
     bridge(b) { dB(b, 0, 11, 0, DH_RW * 2 + 50, 1.6, 8, '#a8a49a', '#8a867c'); for (const x of [-DH_RW - 3, DH_RW + 3]) { dB(b, x, 5, -2.5, 1.6, 10, 1.6, '#9a968c'); dB(b, x, 5, 2.5, 1.6, 10, 1.6, '#9a968c'); }
       for (let x = -DH_RW - 20; x < DH_RW + 20; x += 3) dB(b, x, 12.3, 3.8, .2, 1, .2, '#7a7f86'); dB(b, 0, 12.8, 3.8, DH_RW * 2 + 44, .15, .15, '#7a7f86'); dR(b, 6, 10, 0, 8, 1.4, 7, '#a8a49a', 0, 0, -.25); },
+    // wall styles (each area has its own): steel guardrail, chain-link fence, wooden ranch fence; and their broken pieces
+    rail(b) { for (const z of [-4, 0]) { dB(b, .25, .55, z, .22, 1.1, .22, '#6f747c'); dB(b, .05, .8, z, .3, .3, .25, '#5f646c'); } dB(b, -.08, .82, 0, .12, .38, 8, '#b8bec6'); dB(b, -.15, .82, 0, .04, .1, 8, '#8c929a');
+      dB(b, -.08, .64, 0, .13, .05, 8, '#9aa0a8'); dB(b, -.08, 1.0, 0, .13, .05, 8, '#d0d6de'); for (const z of [-2.6, 1.4]) dB(b, -.16, .86, z, .03, .14, .3, '#ffd04a'); },
+    railB(b) { dB(b, .25, .55, -4, .22, 1.1, .22, '#6f747c'); dR(b, .3, .25, 0, .22, 1.1, .22, '#6f747c', 0, 0, 1.2); dR(b, -.6, .62, -1.4, .12, .38, 5.4, '#b0b6be', 0, .32, .25); dR(b, .6, .3, 2.6, .12, .38, 3, '#a4aab2', .2, -.4, 1.3); },
+    fence(b) { for (const z of [-4, 0]) dC(b, 0, 1.7, z, .08, 3.4, '#7a8088', 0, 0, 6); dB(b, 0, 3.35, 0, .1, .1, 8, '#8a9098'); dB(b, 0, .2, 0, .32, .4, 8, '#8a8a84');
+      for (let z = -3.6; z <= 3.7; z += .8) { dR(b, 0, 1.8, z, .03, 4.4, .03, '#a4aab2', .72, 0, 0); dR(b, 0, 1.8, z, .03, 4.4, .03, '#9aa0a8', -.72, 0, 0); }
+      for (const y of [3.55, 3.75]) dB(b, -.12, y, 0, .04, .04, 8, '#5a5f66'); for (let z = -3.5; z < 4; z += 1) dB(b, -.12, 3.65, z, .05, .3, .05, '#5a5f66'); },
+    fenceB(b) { dC(b, 0, 1.7, -4, .08, 3.4, '#7a8088', 0, 0, 6); dR(b, .5, .6, 0, .08, 3.4, .08, '#7a8088', 0, 0, 1.2); dB(b, 0, .2, 0, .32, .4, 8, '#8a8a84');
+      for (let z = -3.4; z <= 3.4; z += .8) { dR(b, -1.2, .7, z, .03, 3.2, .03, '#a4aab2', .7, 0, 1.15); dR(b, -1.2, .7, z, .03, 3.2, .03, '#9aa0a8', -.7, 0, 1.15); } },
+    wood(b) { for (const z of [-4, 0]) { dB(b, 0, 1, z, .32, 2, .32, '#6a4a32'); dB(b, 0, 2.05, z, .36, .12, .36, '#5a3e2a'); } for (const y of [.55, 1.15, 1.75]) dB(b, -.2, y, 0, .1, .26, 8, y > 1 ? '#8a6a48' : '#7a5a3e'); },
+    woodB(b) { dB(b, 0, 1, -4, .32, 2, .32, '#6a4a32'); dR(b, 0, .7, 0, .32, 1.6, .32, '#6a4a32', 0, 0, .5); dB(b, -.2, .55, 0, .1, .26, 8, '#7a5a3e'); dR(b, -.4, .9, -1.8, .1, .26, 4.4, '#8a6a48', .3, 0, 0); dR(b, -1.2, .14, 1.5, .26, .1, 4, '#8a6a48', 0, .4, 0); },
+    // on the road: drifts (sand, snow, leaves), scattered junk, a shell crater
+    drift(b) { dS(b, 0, 0, 0, 1.8, '#ffffff', 1.5, .12, 1, 12); dS(b, 1.5, 0, .9, 1.2, '#f4f4f4', 1.3, .1, 1, 10); dS(b, -1.3, 0, -1, 1, '#fafafa', 1.2, .09, 1, 10); },
+    debris(b) { dT(b, 0, .2, 0, .4, .17, '#1c1d21', Math.PI / 2, 0, 10); dR(b, 2, .06, 1, 2.4, .12, .3, '#8a6a44', 0, .6, 0); dR(b, -1.6, .06, -1.2, 1.8, .12, .25, '#7a5a3a', 0, -.3, 0);
+      dR(b, 1, .2, -1.6, .5, .4, .5, '#6a6f76', .2, .5, 0); dR(b, -.6, .05, 1.8, .9, .1, .7, '#9aa3ad', 0, 1, 0); dB(b, -2.4, .15, .6, .4, .3, .3, '#c8462a'); },
+    crater(b) { dC(b, 0, .02, 0, 3, .04, '#1a1a1c', 0, 0, 14); dC(b, 0, .04, 0, 1.9, .04, '#0e0e10', 0, 0, 12);
+      for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + .3; dR(b, Math.cos(a) * 3.2, .15, Math.sin(a) * 3.2, .9, .35, .6, i & 1 ? '#6a6a6e' : '#55565a', .3, a, .2); } },
+    // on the shoulder: road works, a sandbag post, a pile-up, a dead camp
+    cones(b) { for (let i = 0; i < 5; i++) { const z = -6 + i * 3; dK(b, 0, .4, z, .3, .8, '#ff7a1a', 8); dB(b, 0, .03, z, .6, .06, .6, '#2a2a2e'); dC(b, 0, .5, z, .2, .1, '#f4f4f0', 0, 0, 8); }
+      dB(b, .4, .9, 8, .1, 1.8, .1, '#5a5d62'); dR(b, .4, 1.9, 8, .1, 1.2, 1.2, '#ff9a1a', 0, 0, 0); dB(b, .34, 1.9, 8, .02, .3, .8, '#2a2a2e'); },
+    bags(b) { for (let r = 0; r < 3; r++) for (let i = 0; i < 6 - r; i++) dS(b, 0, .25 + r * .42, -2.4 + i * .95 + r * .48, .5, r & 1 ? '#a8946a' : '#9a8660', 1.1, .55, 1, 6);
+      dR(b, -.3, 1.6, 0, .12, .12, 2.4, '#3a3d34', 0, 0, .3); dC(b, .9, 1.4, 2.8, .1, 2.8, '#5a4a3a', 0, 0, 6); dR(b, .9, 2.6, 3.4, .04, .9, 1.2, '#c8462a', 0, 0, 0); },
+    pile(b) { DH_PROP.carB(b); dR(b, .6, 1.9, .8, 1.9, .8, 4.2, '#9a9a9a', .3, .6, 3.0); dR(b, -1.6, .8, 3.6, 1.9, .8, 4.2, '#b0b0b0', 0, 1.3, .2); dS(b, 0, .1, 1, 2.4, '#2a2a2c', 1.4, .06, 1.2, 8); },
+    camp(b) { dR(b, 0, 1, 0, 2.6, .08, 3, '#5a6a3a', 0, 0, .75); dR(b, -1.5, 1, 0, 2.6, .08, 3, '#4f5f34', 0, 0, -.75); dC(b, 2.4, .5, 1.6, .45, 1, '#8a3a2a', 0, 0, 10); dC(b, 2.4, 1.02, 1.6, .38, .06, '#ffb030', 0, 0, 10);
+      dR(b, 1.2, .1, -2, 2, .1, .9, '#7a6a8a', 0, .3, 0); dB(b, -.6, .2, 2.4, .8, .4, .6, '#6a5040'); },
+    // over the road: a broken sign gantry, a rail bridge, a footbridge, a collapsed overpass (it fell off to the side)
+    gantryB(b) { for (const x of [-DH_RW - .5, DH_RW + .5]) dB(b, x, 5, 0, .5, 10, .5, '#6b7078'); dB(b, -DH_RW / 2, 9.6, 0, DH_RW + 2, .4, .4, '#6b7078'); dR(b, DH_RW / 2 + 1, 7.4, 0, DH_RW - 2, .4, .4, '#6b7078', 0, 0, .16);
+      dR(b, -9, 8.2, .3, 9, 3, .2, '#2f6b44', 0, 0, .25); dR(b, 9, 5.4, .4, 7, 2.6, .2, '#2f6b44', .2, 0, -.5); },
+    railbr(b) { dB(b, 0, 12, 0, DH_RW * 2 + 50, 1.2, 7, '#5a4e46', '#4a4038'); for (const z of [-1.2, 1.2]) dB(b, 0, 12.75, z, DH_RW * 2 + 50, .25, .25, '#9aa0a8');
+      for (const z of [-3.3, 3.3]) { dB(b, 0, 16.6, z, DH_RW * 2 + 40, .5, .5, '#8a4a2a'); for (let x = -DH_RW - 18; x < DH_RW + 18; x += 6) { dR(b, x + 1.5, 14.6, z, .35, 5.2, .35, '#8a4a2a', 0, 0, .6); dB(b, x, 14.6, z, .4, 4.2, .4, '#7a3e22'); } }
+      for (const x of [-DH_RW - 4, DH_RW + 4]) dB(b, x, 5.7, 0, 3, 11.4, 6, '#7a756a'); },
+    footbr(b) { dB(b, 0, 9.2, 0, DH_RW * 2 + 16, .5, 3, '#b8b4aa'); for (const z of [-1.4, 1.4]) { dB(b, 0, 10.4, z, DH_RW * 2 + 16, .12, .12, '#3a6fa8'); for (let x = -DH_RW - 6; x < DH_RW + 7; x += 2) dB(b, x, 9.9, z, .08, 1, .08, '#3a6fa8'); }
+      for (const x of [-DH_RW - 4, DH_RW + 4]) { dB(b, x, 4.6, 0, 1, 9.2, 1, '#9a968c'); dR(b, x + Math.sign(x) * 4, 4.6, 0, 1.6, .4, 11, '#b8b4aa', .9, Math.PI / 2, 0); } },
+    brokenOver(b) { dB(b, -DH_RW / 2 - 14, 11, 0, DH_RW + 22, 1.6, 8, '#a8a49a', '#8a867c'); dB(b, -DH_RW - 3, 5, 0, 2, 10, 6, '#9a968c'); dB(b, -2, 5, 0, 2, 10, 6, '#9a968c');
+      dR(b, DH_RW + 12, 5.4, 0, 22, 1.6, 8, '#a8a49a', 0, 0, -.5); dB(b, DH_RW + 24, 5, 0, 2, 10, 6, '#9a968c'); for (const x of [DH_RW + 2, DH_RW + 4]) dR(b, x, .6, rr(-2, 2), 2, 1.2, 1.6, '#8a867c', .3, .5, .2);
+      for (let i = 0; i < 5; i++) dR(b, 2 + i * .6, 10.4 - i * .4, -2 + i * .8, .1, 2, .1, '#7a4a2a', .3, 0, .5); },
+    // far off: low hills on the skyline
+    hill(b) { dS(b, 0, 0, 0, 16, '#ffffff', 1.6, .45, 1, 9); dS(b, 14, 0, 6, 11, '#f2f2f2', 1.2, .5, 1, 8); },
   };
 
   // the strips: one per prop line. side -1/1 or 0 (across the road); x: how far out; every: spacing; p: how often a spot is filled
   function dhwStrips(env) {
     const P = env.props, S = [], tun = env.tunnel;
-    S.push({ k: 'wall', side: 1, x: DH_RW + 1.2, every: 8, p: tun ? 1 : .93, alt: 'wallB', altP: .14, tint: env.wall });
-    S.push({ k: 'wall', side: -1, x: DH_RW + 1.2, every: 8, p: tun ? 1 : .93, alt: 'wallB', altP: .14, tint: env.wall, off: 3 });
-    S.push({ k: 'lamp', side: 1, x: DH_RW - .6, every: 36, p: .8, alt: 'lampB', altP: .35, flip: 1 });
-    S.push({ k: 'lamp', side: -1, x: DH_RW - .6, every: 36, p: .8, alt: 'lampB', altP: .35, off: 18 });
+    const wk = env.wallK || 'wall', wt = wk === 'wall' ? env.wall : null;
+    S.push({ k: wk, side: 1, x: DH_RW + 1.2, every: 8, p: tun ? 1 : .93, alt: wk + 'B', altP: .14, tint: wt, nv: 1 });
+    S.push({ k: wk, side: -1, x: DH_RW + 1.2, every: 8, p: tun ? 1 : .93, alt: wk + 'B', altP: .14, tint: wt, off: 3, nv: 1 });
+    S.push({ k: 'lamp', side: 1, x: DH_RW - .6, every: 36, p: .8, alt: 'lampB', altP: .35, flip: 1, nv: 1 });
+    S.push({ k: 'lamp', side: -1, x: DH_RW - .6, every: 36, p: .8, alt: 'lampB', altP: .35, off: 18, nv: 1 });
     S.push({ k: 'barrier', side: 1, x: DH_RW - 2.4, every: 22, p: .35, jit: 1.5, rot: .4, tint: '#b9b4a8' });
     S.push({ k: 'barrier', side: -1, x: DH_RW - 2.4, every: 26, p: .35, jit: 1.5, rot: .4, off: 9 });
     S.push({ k: 'car', side: 1, x: DH_RW - 4.5, every: 30, p: (P.car || 1) * .16, alt: 'carB', altP: .4, jit: 1.5, rot: 1, rust: 1 });
     S.push({ k: 'car', side: -1, x: DH_RW - 4.5, every: 34, p: (P.car || 1) * .16, alt: 'carB', altP: .4, jit: 1.5, rot: 1, rust: 1, off: 13 });
     S.push({ k: 'scrub', side: 0, x: 0, every: 9, p: env.veg === 'none' ? 0 : .45, jit: DH_RW - 3, small: 1, tint: env.veg === 'snowpine' ? '#d8e0e4' : null });
-    if (tun) S.push({ k: 'arch', side: 0, x: 0, every: 12, p: 1 });
+    // on the road and its shoulders (these come and go in clusters, see dhwStripStep)
+    const drT = env.id === 'desert' ? '#c8a070' : env.wx === 'snow' || DHW.sea === 'winter' ? '#eef3f8' : env.veg === 'pine' || env.veg === 'jungle' ? '#6a5a2a' : env.wx === 'ash' ? '#7a7672' : null;
+    if (drT && !env.tunnel) S.push({ k: 'drift', side: 0, x: 0, every: 24, p: .45, jit: DH_RW - 3, rot: 1.5, tint: drT });
+    S.push({ k: 'debris', side: 0, x: 0, every: 31, p: .45, jit: DH_RW - 4, rot: 3, off: 11 });
+    S.push({ k: 'crater', side: 0, x: 0, every: 97, p: env.id === 'metro' || env.id === 'storm' || env.id === 'ind' ? .6 : .25, jit: DH_RW - 7, rot: 3, off: 40 });
+    for (const side of [-1, 1]) {
+      S.push({ k: 'cones', side, x: DH_RW - 3, every: 140, p: .4, off: side > 0 ? 30 : 100 });
+      S.push({ k: 'bags', side, x: DH_RW - 3.2, every: 190, p: env.id === 'metro' || env.id === 'ind' || env.id === 'storm' ? .55 : .25, off: side > 0 ? 150 : 60 });
+      S.push({ k: 'pile', side, x: DH_RW - 5, every: 170, p: .35, rot: .3, off: side > 0 ? 90 : 10, rust: 1 });
+      if (!env.tunnel) S.push({ k: 'camp', side, x: DH_RW + 8, every: 240, p: .4, jit: 3, rot: .6, off: side > 0 ? 200 : 45 });
+      if (!env.tunnel) S.push({ k: 'hill', side, x: DH_RW + 70, every: 60, p: .75, jit: 10, far: 40, off: side > 0 ? 0 : 30, tint: env.id === 'desert' ? '#b4784a' : env.wx === 'snow' ? '#e8eef4' : dhMix(env.ground, '#000000', .12) });
+    }
+    if (tun) S.push({ k: 'arch', side: 0, x: 0, every: 12, p: 1, nv: 1 });
     else {
-      S.push({ k: 'gantry', side: 0, x: 0, every: 160, p: .8, off: 60 });
-      S.push({ k: 'bridge', side: 0, x: 0, every: 400, p: .7, off: 210 });
+      S.push({ k: 'gantry', side: 0, x: 0, every: 160, p: .8, off: 60, alt: 'gantryB', altP: .3, nv: 1 });
+      S.push({ k: 'bridge', side: 0, x: 0, every: 400, p: .7, off: 210, alt: 'railbr', altP: .45, nv: 1 });
+      S.push({ k: 'footbr', side: 0, x: 0, every: 330, p: .45, off: 125, nv: 1 });
+      S.push({ k: 'brokenOver', side: 0, x: 0, every: 530, p: .5, off: 335, nv: 1 });
       const veg = { pine: 'pine', snowpine: 'snowpine', dead: 'dead', cactus: 'cactus', jungle: 'jungle', scrub: 'scrub' }[env.veg];
       for (const side of [-1, 1]) {
         if (veg) S.push({ k: veg, side, x: DH_RW + 6, every: 7, p: P.pine || P.snowpine || P.dead || P.jungle ? .7 : .35, jit: 4, far: 14 });
@@ -186,7 +278,8 @@
         const k0 = Math.max(Math.ceil((dist - DH_VIEW1 - off) / ev), Math.ceil((lo - off) / ev)), k1 = Math.min(Math.floor((dist - DH_VIEW0 - off) / ev), Math.ceil((hi - off) / ev) - 1);
         let n = 0, n2 = 0;
         for (let k = k0; k <= k1; k++) {
-          const h = dhHash(k, si + 1); if (h > st.p) continue;
+          let pk = st.p; if (!st.nv) { const u = k * ev / 150 + si * 7.31, i0 = Math.floor(u), f = u - i0, ff = f * f * (3 - 2 * f), nz = dhHash(i0, 400 + si) * (1 - ff) + dhHash(i0 + 1, 400 + si) * ff; pk = Math.min(1, st.p * (.15 + nz * 1.7)); }
+          const h = dhHash(k, si + 1); if (h > pk) continue;
           const z = -(k * ev + off) + dist, alt = st.m2 && dhHash(k, si + 77) < st.altP, M = alt ? st.m2 : st.m;
           if ((alt ? n2 : n) >= M.instanceMatrix.count) continue;
           let x = st.side ? st.side * (st.x + (st.jit ? (dhHash(k, si + 5) - .5) * st.jit * 2 : 0)) : (st.jit ? (dhHash(k, si + 5) - .5) * st.jit * 2 : 0);
@@ -198,7 +291,7 @@
           // the colour: the environment's tint, rust on old cars, snow or autumn on the green
           if (st.rust) Dc.set(set.carCols[Math.floor(dhHash(k, si + 21) * set.carCols.length)]);
           else if (st.tint) Dc.set(st.tint); else Dc.setRGB(1, 1, 1);
-          if (sea === 'winter' && !env.tunnel) Dc.lerp(col('#ffffff'), .25); else if (sea === 'fall' && (st.k === 'pine' || st.k === 'jungle' || st.k === 'scrub')) Dc.multiply(col('#ffb070'));
+          if (sea === 'winter' && !env.tunnel && st.k !== 'drift') Dc.lerp(col('#ffffff'), .15); else if (sea === 'fall' && (st.k === 'pine' || st.k === 'jungle' || st.k === 'scrub')) Dc.multiply(col('#ffb070'));
           M.setColorAt(i, Dc);
         }
         for (const [M, c] of [[st.m, n], [st.m2, n2]]) if (M) { M.count = c; M.instanceMatrix.needsUpdate = true; if (M.instanceColor) M.instanceColor.needsUpdate = true; }
@@ -209,11 +302,11 @@
   /* ---------- the environment: sky, fog, ground, road, weather ----------
      The road is cut into stretches: every DH_ZL of distance a new environment begins (a sign gantry announces it), and the
      sky, fog, ground and light blend across as the fortress passes the line. */
-  const DH_ZL = 620;
+  const DH_ZL = 470;
   function dhwLook(env) {
-    const sea = DHW.sea, sky = col(env.sky).clone(); if (sea === 'winter' && !env.tunnel) sky.lerp(col('#dfe8f0'), .2);
+    const sea = DHW.sea, sky = col(env.sky).clone(); if (sea === 'winter' && !env.tunnel) sky.lerp(col('#dfe8f0'), .12);
     let wx = env.wx; if (!env.tunnel) { if (sea === 'winter' && wx !== 'rain') wx = 'snow'; else if (sea === 'fall' && (wx === 'dust' || wx === 'wind')) wx = 'leaf'; else if (sea === 'spring' && wx === 'wind') wx = 'pollen'; }
-    return { env, sky, fog: col(env.fog).clone(), ground: col(env.tunnel ? '#202024' : sea === 'winter' ? dhMix(env.ground, '#eef2f6', .5) : sea === 'fall' ? dhMix(env.ground, '#8a5a2a', .25) : env.ground).clone(),
+    return { env, sky, fog: col(env.fog).clone(), ground: col(env.tunnel ? '#202024' : sea === 'winter' ? dhMix(env.ground, '#eef2f6', .3) : sea === 'fall' ? dhMix(env.ground, '#8a5a2a', .25) : env.ground).clone(),
       road: col(env.road).clone().multiplyScalar(1.6), hg: col(env.ground).clone(), hc: col(env.tunnel ? '#9aa0b0' : '#ffffff').clone(), light: env.light, fogK: env.fogK || 1, wx };
   }
   const DHL = {};
@@ -284,7 +377,7 @@
     }
     a.needsUpdate = true;
     if (DHW.isSnow && DHW.snowM) { const M = DHW.snowM, t = DHW.t;
-      for (let i = 0; i < n; i++) { const h = (i * .6180339) % 1; Dm4.makeRotationFromEuler(De.set(t * (.9 + h) + i, t * (.7 + h * .8) + i * .3, i * .7)); Dm4.scale(Dv.setScalar(.09 + h * .11)); Dm4.setPosition(a.getX(i), a.getY(i), a.getZ(i)); M.setMatrixAt(i, Dm4); }
+      for (let i = 0; i < n; i++) { const h = (i * .6180339) % 1; Dm4.makeRotationFromEuler(De.set(t * (.3 + h * .5) + i, t * (.25 + h * .4) + i * .3, i * .7)); Dm4.scale(Dv.setScalar(.12 + h * h * .2)); Dm4.setPosition(a.getX(i), a.getY(i), a.getZ(i)); M.setMatrixAt(i, Dm4); }
       M.instanceMatrix.needsUpdate = true; }
   }
 
@@ -678,6 +771,7 @@
       rock: mk(new THREE.CylinderGeometry(.18, .18, 1, 8).rotateX(Math.PI / 2), toon(0xffffff), 60),
       ball: mk(new THREE.SphereGeometry(.4, 8, 6), toon(0xffffff), 40),
       glow: mk(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), DHW.M.glow, 80),
+      gem: mk(new THREE.OctahedronGeometry(1, 0).scale(.62, 1, .62), new THREE.MeshPhongMaterial({ color: 0xffffff, emissive: 0x7a1048, specular: 0xffffff, shininess: 90, flatShading: true }), 90),
       drone: mk((() => { const b = new GB(); dB(b, 0, 0, 0, .5, .25, .5, '#c8a030'); for (const s of [-1, 1]) for (const t of [-1, 1]) dB(b, s * .4, .15, t * .4, .4, .03, .08, '#2a2a2e'); return b.build(); })(), toon(0xffffff, { vertexColors: true }), 40),
     };
     // rings (shockwaves) and beams: a few meshes each with their own opacity
@@ -716,7 +810,7 @@
       for (const o of L) {
         if (n >= P.max) break; const k2 = o.t / o.T, s = o.s0 + (o.s1 - o.s0) * k2; o.r += dt * (o.sx || 3);
         if (k === 'bolt' || k === 'rock') { Dq.setFromUnitVectors(Dv.set(0, 0, 1), Ds.set(o.vx, o.vy, o.vz).normalize()); Dm4.compose(Dv.set(o.x, o.y, o.z), Dq, Ds.set(1, 1, 1)); }
-        else { De.set(o.r, o.r * .7, 0); Dq.setFromEuler(De); const ss = k === 'glow' ? s : Math.max(.001, s * (k === 'fire' || k === 'puff' ? (k2 < .2 ? k2 / .2 : 1) : 1)); Dm4.compose(Dv.set(o.x, o.y, o.z), Dq, Ds.set(ss, ss, ss)); }
+        else { if (o.e) De.set(o.e[0], o.e[1], o.e[2]); else De.set(o.r, o.r * .7, 0); Dq.setFromEuler(De); const ss = k === 'glow' ? s : Math.max(.001, s * (k === 'fire' || k === 'puff' ? (k2 < .2 ? k2 / .2 : 1) : 1)); Dm4.compose(Dv.set(o.x, o.y, o.z), Dq, Ds.set(ss, ss, ss)); }
         P.m.setMatrixAt(n, Dm4); P.m.setColorAt(n, k === 'fire' ? Dc.copy(o.c).multiplyScalar(1 - k2 * .7) : o.c); n++;
       }
       P.m.count = n; P.m.visible = n > 0; if (n) { P.m.instanceMatrix.needsUpdate = true; P.m.instanceColor.needsUpdate = true; }
@@ -744,6 +838,14 @@
           const o = PO; o.flash = 0; o.lean = 0; o.headX = 0; o.headZ = 0; o.twist = 0; o.roll = 0; o.armTw = 0; arm2(o.arm, 0, 0, Math.PI / 2 + .3, 0, 0, Math.PI / 2 + .3); legPose(o, 0, 0, 2); bodyParts(BM.copy(mB), p.look, o); continue;
         }
         p.big = z.sc; drawPerson3(p);
+        if (z.gem) {   // a gem zombie: a pink glow under it, crystals growing out of its back, a big gem spinning over its head
+          const sc = z.sc, gk = 4 * sc * (1 + Math.sin(DHW.t * 5 + z.ph) * .15), o = dhFx('glow', z.x, .08, z.z, 0, 0, 0, 1, gk, gk, '#ff4dd2'); if (o) o.once = 1;
+          const ca = Math.cos(z.a), sa = Math.sin(z.a), bob = Math.sin(DHW.t * 3 + z.ph) * .15;
+          const g = dhFx('gem', z.x, 3.7 * sc + bob, z.z, 0, 0, 0, 1, .7 * sc, .7 * sc, '#ff3d8a'); if (g) { g.once = 1; g.e = [0, DHW.t * 2.4 + z.ph, 0]; }
+          for (let j = 0; j < 4; j++) { const sd = j < 2 ? (j ? 1 : -1) : (j === 2 ? .35 : -.35), up = j < 2 ? 1.85 : 1.35, bk = j < 2 ? .2 : .32, px = z.x - ca * bk * sc - sa * sd * .42 * sc, pz = z.z - sa * bk * sc + ca * sd * .42 * sc;
+            const s2 = dhFx('gem', px, up * sc, pz, 0, 0, 0, 1, (j < 2 ? .34 : .26) * sc, (j < 2 ? .34 : .26) * sc, j & 1 ? '#ff6ab0' : '#c86aff'); if (s2) { s2.once = 1; s2.e = [sa * sd * .6 - ca * .3, -z.a, -ca * sd * .6 - sa * .3]; } }
+          if (Math.random() < dt * 10) dhFx('spark', z.x + rr(-.6, .6), rr(.6, 2.6) * sc, z.z + rr(-.6, .6), 0, rr(1, 2.5), 0, rr(.4, .7), .12, .02, Math.random() < .5 ? '#ffb8f0' : '#ff4dd2');
+        }
         if (z.red || z.boss) { const k = (z.boss ? 4 : 2.6) * z.sc * (1 + Math.sin(DHW.t * 6 + z.ph) * .12), o = dhFx('glow', z.x, .08, z.z, 0, 0, 0, 1, k, k, z.red ? '#ff3a22' : '#ffb020'); if (o) o.once = 1;
           if (z.red && Math.random() < dt * 12) dhFx('fire', z.x + rr(-.5, .5), rr(.5, 2.2) * z.sc, z.z + rr(-.5, .5), 0, rr(1.5, 3), 0, rr(.4, .7), .12, .02, '#ff4a2a', -1); }
       }
@@ -823,13 +925,13 @@
     DHW.sun = new THREE.DirectionalLight(0xfff2dc, .62); sc.add(DHW.sun); sc.add(DHW.sun.target);
     DHW.ground = new THREE.Mesh(new THREE.PlaneGeometry(700, 700).rotateX(-Math.PI / 2), DHW.M.ground); DHW.ground.position.y = -.05; sc.add(DHW.ground);
     DHW.road = new THREE.Mesh(new THREE.PlaneGeometry(DH_RW * 2, 700).rotateX(-Math.PI / 2), DHW.M.road); sc.add(DHW.road);
-    DHW.M.road.map.repeat.set(1, 700 / 60);
+    DHW.M.road.map.repeat.set(1, 700 / DH_RL);
     DHW.ceil = new THREE.Mesh(new THREE.PlaneGeometry(DH_RW * 2 + 6, 700).rotateX(Math.PI / 2), lam(0x2a2a2e)); DHW.ceil.position.y = 13; DHW.ceil.visible = false; sc.add(DHW.ceil);
     const g = new THREE.BufferGeometry(), N = 420, a = new Float32Array(N * 3); for (let i = 0; i < N; i++) { a[i * 3] = (Math.random() - .5) * 110; a[i * 3 + 1] = Math.random() * 30; a[i * 3 + 2] = -110 + Math.random() * 140; }
     g.setAttribute('position', new THREE.BufferAttribute(a, 3)); DHW.wx = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: .35, transparent: true, depthWrite: false, alphaTest: .05,
       map: canvasTex(32, 32, (c, w) => { const r = c.createRadialGradient(16, 16, 1, 16, 16, 15); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.55, 'rgba(255,255,255,.85)'); r.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = r; c.fillRect(0, 0, w, w); }) })); DHW.wx.frustumCulled = false; sc.add(DHW.wx);
     // snow is drawn as real tumbling flakes (lit, six-armed), the other weathers as soft dots
-    DHW.snowM = new THREE.InstancedMesh(flakeGeo(), toon(0xffffff, { vertexColors: true, emissive: 0x6c7c90 }), N); DHW.snowM.frustumCulled = false; DHW.snowM.visible = false; sc.add(DHW.snowM);
+    DHW.snowM = new THREE.InstancedMesh(flakeGeo(), lam(0xffffff, { vertexColors: true, emissive: 0x7a8698 }), N); DHW.snowM.frustumCulled = false; DHW.snowM.visible = false; sc.add(DHW.snowM);
     dhwPools();
   }
   function dhWorldEnter() {
@@ -850,7 +952,7 @@
     dt = DHW.lastR ? Math.min(.1, (now - DHW.lastR) / 1000) : .016; DHW.lastR = now; DHW.t += dt;
     if (DHW.fortV !== DH.ver) dhwFortBuild();
     const run = DH.run, dist = run ? run.dist : DHW.dist;
-    DHW.M.road.map.offset.y = (dist / 60) % 1;
+    DHW.M.road.map.offset.y = (dist / DH_RL) % 1;
     dhwZoneStep(dist); dhwStripStep(dist); dhwFortFrame(dt); dhwCam(dt); dhwWxStep(dt); dhwZDraw(dt); dhwFxStep(dt); dhwObsDraw();
     // storms: lightning flashes now and then
     if (DHW.env && DHW.env.storm) { if ((DHW.lt = (DHW.lt || 4) - dt) <= 0) { DHW.lt = rr(4, 10); DHW.flash = 1; setTimeout(() => dhSfx('boom', .5), 300); } }

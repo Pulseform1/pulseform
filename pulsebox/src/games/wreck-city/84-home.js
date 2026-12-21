@@ -191,7 +191,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
 @media (prefers-reduced-motion:reduce){.wc-mode.zed *,.wc-mode.zed,.wc-mode.zed .mc-t:after{animation:none!important}}
 .wc-mode.dh{background:radial-gradient(circle at 78% 30%,rgba(255,190,90,.38),transparent 42%),linear-gradient(172deg,#2a1d24 0%,#5a2e22 40%,#a3541e 78%,#d8862a 100%);animation:uIn .35s cubic-bezier(.2,.9,.3,1) .12s backwards}
 .wc-mode.dh::before{background:linear-gradient(90deg,rgba(42,22,20,.6) 12%,rgba(42,22,20,0) 50%)}
-.wc-mode.dh .mc-art{max-width:70%;display:flex;align-items:flex-end;justify-content:flex-end}
+.wc-mode.dh .mc-art{max-width:80%;display:flex;align-items:flex-end;justify-content:flex-end}
 .wc-mode.dh .mc-art img,.wc-mode.dh .mc-art svg{height:100%;width:auto;max-width:100%;object-fit:contain;object-position:right bottom}
 .wc-mode.dh .mc-t{color:#ffb347}
 .wc-mode.dh .mc-s{color:#ffe0b8}

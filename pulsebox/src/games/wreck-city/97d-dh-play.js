@@ -25,14 +25,15 @@
   }
 
   /* ---------- the zombies ---------- */
-  const DH_LOOK = { walk: 'zombie', run: 'runner', big: 'brute', armor: 'zombie', tank: 'brute', red: 'zombie' };
+  const DH_LOOK = { walk: 'zombie', run: 'runner', big: 'brute', armor: 'zombie', tank: 'brute', red: 'zombie', gem: 'zombie' };
   function dhZMake(kind, x, z, o) {
     const r = DH.run, k = DH_ZK[kind], p = makePerson(DH_LOOK[kind] || 'zombie', x * 20, z * 20);
     const look = Object.assign({}, p.look); if (kind === 'armor') { look.helmet = '#8a9099'; look.shirt = '#7f8894'; } if (kind === 'tank') { look.shirt = '#3a4a3a'; look.pants = '#2a3028'; }
     if (kind === 'red') { Object.assign(look, { skin: '#ff5a4a', shirt: '#5a0d12', pants: '#330a0d' }); p.redz = 1; }
+    if (kind === 'gem') Object.assign(look, { skin: k.skin, shirt: k.shirt, pants: k.pants });
     p.look = look; p.kind = 'zombie';
     const sc = kind === 'big' ? 1.7 : kind === 'tank' ? 1.45 : 1, hp = k.hp * r.lv.hpMul;
-    const z0 = { p, kind, x, z, a: Math.PI / 2, ph: Math.random() * 6, hp, max: hp, spd: k.spd * r.lv.spdMul * rr(.9, 1.1), r: k.r * sc * .55, sc, dps: k.dps * r.lv.dmgMul, arm: (k.arm || 0) * Math.sqrt(r.lv.hpMul), gear: k.gear, fl: 0, die: 0, cling: null, red: kind === 'red', boss: null, pushX: 0, pushZ: 0 };
+    const z0 = { p, kind, x, z, a: Math.PI / 2, ph: Math.random() * 6, hp, max: hp, spd: k.spd * r.lv.spdMul * rr(.9, 1.1), r: k.r * sc * .55, sc, dps: k.dps * r.lv.dmgMul, arm: (k.arm || 0) * Math.sqrt(r.lv.hpMul), gear: k.gear, fl: 0, die: 0, cling: null, red: kind === 'red', gem: kind === 'gem', boss: null, pushX: 0, pushZ: 0 };
     if (o) Object.assign(z0, o); r.zs.push(z0); return z0;
   }
   function dhSpawnOne() {
@@ -41,10 +42,12 @@
     // a glowing red one now and then (one at a time, never past today's limit); a Red Night has a few
     const redWant = w.chal && w.chal.red ? r.reds < w.chal.red && Math.random() < .2 : Math.random() < 1 / 140;
     if (redWant && redzCan() && !r.zs.some(z => z.red && !z.die)) { kind = 'red'; r.reds++; }
+    // a glowing gem zombie now and then (one at a time): it drops a Red Gem
+    else if (!(w.chal && w.chal.mix) && Math.random() < 1 / 32 && !r.zs.some(z => z.gem && !z.die)) kind = 'gem';
     const behind = w.chal && w.chal.behind ? Math.random() < .7 : Math.random() < .06 && r.L >= 4;
     const side = Math.random() < .25;
     let x = rr(-DH_RW + 2, DH_RW - 2), z = F.minZ - rr(65, 105);
-    if (behind) { z = F.maxZ + rr(12, 26); kind = kind === 'red' ? 'red' : 'run'; }
+    if (behind) { z = F.maxZ + rr(12, 26); kind = kind === 'red' || kind === 'gem' ? kind : 'run'; }
     else if (side) { x = (Math.random() < .5 ? -1 : 1) * rr(DH_RW - 6, DH_RW - 2); z = F.minZ - rr(30, 60); }
     dhZMake(kind, x, z);
   }
@@ -106,6 +109,9 @@
     if (z.boss) { g = Math.round(60 * Math.pow(r.L, .8)); d.st.bosses++; DHW.shake = 1.6; dhSfx('boom'); dhBuzz(60); for (let i = 0; i < 4; i++) dhRing(z.x, z.z, 8 + i * 4, '#ffd040', .6 + i * .15); if (typeof dhuBoss === 'function') dhuBoss(null); r.boss = null; }
     r.gAcc += g; const n = Math.floor(r.gAcc); r.gAcc -= n;
     if (n > 0) { dhGearAdd(n); r.gears += n; dhGearFly(z.x, 1.5 * z.sc, z.z, n); }
+    if (z.gem && !z.gemPaid) { z.gemPaid = 1; const got = typeof hqGemAdd === 'function' ? hqGemAdd(1, 'gemz') : 0; d.st.gemz = (d.st.gemz || 0) + 1;
+      for (let i = 0; i < 20; i++) dhFx('gem', z.x, 1.6, z.z, rr(-6, 6), rr(4, 10), rr(-6, 6), rr(.6, 1), .22, .05, i & 1 ? '#ff4d9a' : '#ffb8e8', 14); dhRing(z.x, z.z, 6, '#ff4dd2', .6); dhRing(z.x, z.z, 10, '#ff9ae0', .8);
+      try { redzSfx(); } catch (e) {} if (typeof dhuGemPop === 'function') dhuGemPop(z, got); }
     if (z.red) { const got = redzPay(z.p, 'dh'); for (let i = 0; i < 24; i++) dhFx('fire', z.x, 1.4, z.z, rr(-6, 6), rr(3, 9), rr(-6, 6), rr(.5, .9), .25, .05, i & 1 ? '#ff3a22' : '#ff9a8a', 6); dhRing(z.x, z.z, 6, '#ff3a22', .6); if (typeof dhuRedGem === 'function') dhuRedGem(z, got); }
   }
   // gears fly from where it fell to the cab, and count up on arrival

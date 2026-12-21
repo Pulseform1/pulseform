@@ -20,7 +20,7 @@
       ring: mk(new THREE.TorusGeometry(56, 6, 8, 32), basic(0xffffff, { transparent: true, opacity: .9 }), 6, { order: 5 }),
       beam: mk(new THREE.CylinderGeometry(1, 1, 1, 18, 1, true), basic(0xffffff, { transparent: true, opacity: .32, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }), 16, { order: 5 }),
       gem: mk(new THREE.OctahedronGeometry(1, 0), toon(0xffffff), 60, { ol: OL }),
-      snow: mk(flakeGeo(), toon(0xffffff, { vertexColors: true, emissive: 0x6c7c90 }), 340),
+      snow: mk(flakeGeo(), lam(0xffffff, { vertexColors: true, emissive: 0x7a8698 }), 420),
       wx: mk(new THREE.BoxGeometry(1, 1, 1), basic(0xffffff, { transparent: true, opacity: .55, depthWrite: false }), 320, { order: 6 }),
     };
   }
@@ -227,13 +227,15 @@
   // rain, snow and blowing sand: a box of falling bits that follows the camera
   function weather3() {
     const wx = GS.wx; if (!wx || wx === 'clear' || wx === 'fog' || wx === 'smog' || wx === 'neon' || K.bot && wx !== 'snow') return;
-    const C = X.cam, cx = C.x + Math.cos(C.yaw) * 300, cy = C.y + Math.sin(C.yaw) * 300, n = Math.round((wx === 'rain' ? 260 : wx === 'snow' ? 240 : 160) * seaWxN(wx));
+    const C = X.cam, cx = C.x + Math.cos(C.yaw) * 300, cy = C.y + Math.sin(C.yaw) * 300, n = Math.round((wx === 'rain' ? 260 : wx === 'snow' ? 400 : 160) * seaWxN(wx));
     for (let i = 0; i < n; i++) {
       const h1 = th(i, 7), h2 = th(i, 19), h3 = th(i, 31), sp = wx === 'rain' ? 900 : wx === 'snow' ? 70 : 40, y = 420 - ((K.t * sp + h3 * 420) % 420);
-      let x = cx + (h1 - .5) * 1500, z = cy + (h2 - .5) * 1500;
+      const span = wx === 'snow' ? 1100 : 1500; let x = cx + (h1 - .5) * span, z = cy + (h2 - .5) * span;
       if (wx === 'sand') { x += ((K.t * 260 + h3 * 1500) % 1500) - 750; }
-      if (wx === 'snow') { x += Math.sin(K.t + i) * 14; }
-      if (wx === 'snow') { const sz = 2.6 + h2 * 3.4; mA.makeRotationFromEuler(eA.set(K.t * (.7 + h1) + i, K.t * (.5 + h3) + i * .4, h2 * 3)); mA.scale(vB.setScalar(sz)); mA.setPosition(x, y, z); putC(I2.snow, mA, '#ffffff'); continue; }
+      if (wx === 'snow') {   // each flake its own speed, a slow sway and flutter, a lazy tumble; most small, a few big near ones
+        const y2 = 420 - ((K.t * sp * (.55 + h1 * .7) + h3 * 420) % 420), sz = 3.6 + h2 * h2 * 5.5;
+        x += Math.sin(K.t * (.6 + h2 * .5) + i) * 16 + Math.sin(K.t * 2.3 + i * 1.7) * 3.5; z += Math.cos(K.t * (.5 + h1 * .4) + i * .7) * 12;
+        mA.makeRotationFromEuler(eA.set(K.t * (.3 + h1 * .5) + i, K.t * (.25 + h3 * .4) + i * .4, h2 * 3)); mA.scale(vB.setScalar(sz)); mA.setPosition(x, y2, z); putC(I2.snow, mA, '#ffffff'); continue; }
       mA.makeScale(wx === 'rain' ? 1 : wx === 'snow' ? 3 : 6, wx === 'rain' ? 26 : wx === 'snow' ? 3 : 1.6, wx === 'rain' ? 1 : wx === 'snow' ? 3 : 2);
       mA.setPosition(x, wx === 'sand' ? 6 + h3 * 60 : y, z); putC(I2.wx, mA, wx === 'rain' ? '#b8d4f0' : wx === 'snow' ? '#ffffff' : '#e0c090');
     }

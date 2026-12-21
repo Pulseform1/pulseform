@@ -401,7 +401,7 @@
     if (!pl.car && !pl.dead && !touch) { for (const c of GS.cars) if (!c.dead && hyp(c.x - pl.x, c.y - pl.y) < carReach(c)) { txt(g, 'E: drive the ' + c.d.name, W2, B - 70, HF(20), '#ffffff', 'center', 5); break; } }
     if (GS.hurtT > 0) { GS.hurtT -= 1 / 60; g.fillStyle = 'rgba(200,0,0,' + GS.hurtT * .35 + ')'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); }
     // items you carry (bought in the shop): keys on desktop, buttons on touch
-    if (!touch && !pl.dead) { let ix = Rt; const it = ITEMS.filter(q => q.id !== 'bribe' || GS.mode === 'city').map(q => [q.key, q.name, S.items[q.id] || 0, q.ic]); if (S.ride) it.push(['C', 'Ride', GS.rideCd > 0 ? Math.ceil(GS.rideCd) + 's' : 'ready', 'car']);
+    if (!touch && !pl.dead) { let ix = Rt; const it = ITEMS.filter(q => q.id !== 'bribe').map(q => [q.key, q.name, S.items[q.id] || 0, q.ic]); if (S.ride) it.push(['C', 'Ride', GS.rideCd > 0 ? Math.ceil(GS.rideCd) + 's' : 'ready', 'car']);
       for (let k = it.length - 1; k >= 0; k--) { const [key, nm, n] = it[k], w = 108; ix -= w + 8; g.globalAlpha = n === 0 ? .5 : 1; chip(g, ix, B - 44, w, 38, 10); g.fillStyle = '#ffd23f'; rrect(g, ix + 6, B - 38, 26, 26, 7); g.fill(); g.strokeStyle = '#14161c'; g.lineWidth = 2; g.stroke(); txt(g, key, ix + 19, B - 24, HF(16), '#14161c'); txt(g, nm, ix + 40, B - 32, BF(11), '#cfd5df', 'left'); txt(g, '' + (typeof n === 'number' ? 'x' + n : n), ix + 40, B - 17, HF(14), '#fff', 'left'); g.globalAlpha = 1; } }
     if (touch) drawTouch(g);
     if (GS.wasted) { const k = Math.min(1, GS.wasted / .8); g.fillStyle = 'rgba(60,0,0,' + k * .45 + ')'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); g.save(); g.translate(W2, H2); g.scale(1 + (1 - k) * .6, 1 + (1 - k) * .6); g.globalAlpha = k; txt(g, 'WASTED', 0, 0, HF(110), '#d8231e', 'center', 12); g.restore(); }
@@ -456,6 +456,7 @@
     g.fillStyle = '#fff3b0'; g.fillRect(26, -6, 3, 3);
     g.restore();
   }
+  function carBtnOn() { const pl = GS.pl; return !!pl.car || (!pl.dead && GS.cars.some(c => !c.dead && hyp(c.x - pl.x, c.y - pl.y) < carReach(c))); }
   let moveSeen = false;   // the move hint shows until the first touch to move (remembered in the save: S.tipMove)
   function drawTouch(g) {
     const t = GS.tin, L = touchLayout(), SR = L.R, k = L.lab / 24, pl = GS.pl;
@@ -495,19 +496,14 @@
         for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.beginPath(); g.moveTo(x + ax * r * .16, y + ay * r * .16); g.lineTo(x + ax * r * .6, y + ay * r * .6); g.stroke(); }
         g.lineCap = 'butt'; g.fillStyle = W; g.beginPath(); g.arc(x, y, r * .06, 0, TAU); g.fill();
       }); }
-    const nearCar = pl.car || GS.cars.some(c => !c.dead && hyp(c.x - pl.x, c.y - pl.y) < carReach(c));
-    // car: red with a dark car on it (get in), orange with an arrow out while driving
-    btn('car', L.car, pl.car ? '#ff9a3a' : '#ff5a4a', pl.car ? '#c0601a' : '#c42018', (x, y, r) => {
+    // car: only shown when you are in a car or close enough to get into one. Red with a dark car on it (get in), orange
+    // with an arrow out while driving
+    if (carBtnOn()) btn('car', L.car, pl.car ? '#ff9a3a' : '#ff5a4a', pl.car ? '#c0601a' : '#c42018', (x, y, r) => {
       carSide(g, x, y, r, pl.car ? '#ffb877' : '#ff9a8e');
       // driving: a small white badge with an arrow out of the car
       if (pl.car) { const bx = x + r * .72, by = y - r * .72, br = r * .3; badge(g, bx, by, br, '#ffffff', '#dfe4ec'); g.fillStyle = '#c0601a'; g.beginPath(); g.moveTo(bx, by - br * .62); g.lineTo(bx + br * .55, by); g.lineTo(bx + br * .2, by); g.lineTo(bx + br * .2, by + br * .55); g.lineTo(bx - br * .2, by + br * .55); g.lineTo(bx - br * .2, by); g.lineTo(bx - br * .55, by); g.closePath(); g.fill(); }
-    }, undefined, !nearCar, nearCar && !pl.car);
+    }, undefined, false, !pl.car);
     // no STOP (handbrake) or call-your-ride buttons: driving steers with the left stick, and your ride is parked by you at the start of a run
-    const nd = S.items.bribe || 0;
-    if (nd > 0 && GS.mode === 'city') btn('item', L.item, GS.stars ? '#4dd2ff' : '#5a6274', GS.stars ? '#1a7fb8' : '#262a33', (x, y, r) => {
-      g.fillStyle = W; g.fillRect(x - r * .42, y - r * .16, r * .2, r * .32); g.beginPath(); g.moveTo(x - r * .22, y - r * .16); g.lineTo(x + r * .02, y - r * .38); g.lineTo(x + r * .02, y + r * .38); g.lineTo(x - r * .22, y + r * .16); g.closePath(); g.fill();
-      g.strokeStyle = W; g.lineWidth = r * .08; for (let n = 1; n <= 2; n++) { g.beginPath(); g.arc(x + r * .05, y, r * .2 * n, -.7, .7); g.stroke(); }
-    }, nd, !GS.stars);
   }
 
   /* ---------- the shop: guns, gear, cars, upgrades ---------- */

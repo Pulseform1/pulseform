@@ -215,7 +215,7 @@
   function dhLevel(L) {
     L = Math.max(1, Math.floor(L)); const nW = Math.min(6, 3 + Math.floor(L / 12)), chal = L % 5 === 0 ? DH_CHAL[(L / 5 - 1) % DH_CHAL.length] : null, boss = L % 10 === 0 ? DH_BOSS[(L / 10 - 1) % DH_BOSS.length] : null;
     const hpMul = (L <= 100 ? 1 + .085 * (L - 1) : 9.4 + .03 * (L - 100)) * (1 + .002 * Math.max(0, L - 400));
-    const kinds = Object.keys(DH_ZK).filter(k => k !== 'red' && DH_ZK[k].lv <= L);
+    const kinds = Object.keys(DH_ZK).filter(k => k !== 'red' && k !== 'gem' && DH_ZK[k].lv <= L);
     const waves = [];
     for (let w = 1; w <= nW; w++) {
       const n = Math.min(110, Math.round(9 + L * 1.25 + w * 3 + (L > 30 ? (L - 30) * .3 : 0)));
@@ -279,7 +279,7 @@
     return r;
   }
   const redzCan = () => !!S && !K.bot && redzS().n < REDZ_CAP;
-  try { if (typeof HQ_GEMSRC === 'object') HQ_GEMSRC.redz = 'Glowing red zombie'; } catch (e) {}
+  try { if (typeof HQ_GEMSRC === 'object') { HQ_GEMSRC.redz = 'Glowing red zombie'; HQ_GEMSRC.gemz = 'Gem zombie'; } } catch (e) {}
   // a new city or wave zombie: maybe it glows (the town: 1 in 300; waves: 1 in 200); never two at once
   function redzMaybe(p, chance) {
     if (!p || !redzCan() || !GS || !GS.real || R() >= chance) return;
