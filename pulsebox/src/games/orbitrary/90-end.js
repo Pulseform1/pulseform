@@ -13,7 +13,7 @@
     Object.assign(inp.style, { left: (r.left + (CX - V.x0) * sx - w / 2) + 'px', top: (r.top + (308 - V.y0) * sy) + 'px', width: w + 'px', height: h + 'px', fontSize: Math.max(18, Math.round(26 * sy)) + 'px' }); }
   /* ---------- the kit hooks ---------- */
   GAME.reset = () => { loadSave(); mode = K.bot ? 'bot' : 'menu'; modeT = 0; run = null; cur = null; cam = shipA = shipTo = shipFrom = 0; launchT = 9; FX.length = 0; msg = ''; showInput(false); };
-  GAME.update = dt => { T += dt; modeT += dt;
+  GAME.update = dt => { T += dt; modeT += dt; bakeStep(K.bot ? 3 : 1);
     if (mode === 'bot') { shipA = (T * .28) % 9.6; thrust = .8; }
     else { if (launchT < 9) { launchT += dt; const k = ease(launchT / 1.8); shipA = lp(shipFrom, shipTo, k); thrust = launchT < 1.8 && shipTo > shipFrom ? 1 - k * .6 : Math.max(0, thrust - dt); } else thrust = Math.max(.12, thrust - dt * 2); }
     cam = lp(cam, shipA, Math.min(1, dt * 3)); shipFx(dt);
@@ -32,8 +32,8 @@
   GAME.bot = () => {};
   GAME.pose = () => {};
   // the cover: the ship rising past Saturn toward the galaxy
-  function coverArt(g) { cam = 8.2; shipA = 8.2; thrust = 1; T = 3; mode = 'bot'; for (let i = 0; i < 40; i++) shipFx(1 / 30); drawSpace(g); drawFx(g); drawShip(g, 455, yAt(shipA) + 40, 1.7); txt(g, 'ORBITRARY', 640, 110, HF(80), '#ffffff'); txt(g, '1 IN A PULSE-BILLION', 640, 180, HF(30), '#ffd76a'); }
-  GAME.test = { get mode() { return mode; }, get run() { return run; }, get cur() { return cur; }, get SV() { return SV; }, PROMPTS, PIDX, match, odds, oddsTxt, dayPrompts, today, startDaily, startFree, submit, nextQ, finish, cover: coverArt, setMode: m => { mode = m; }, get shipA() { return shipA; }, forceA: a => { shipA = shipTo = shipFrom = cam = a; launchT = 9; } };
+  function coverArt(g) { bakeStep(99); cam = 8.2; shipA = 8.2; thrust = 1; T = 3; mode = 'bot'; FX.length = 0; drawSpace(g); drawShip(g, 455, yAt(shipA) + 40, 1.7); txt(g, 'ORBITRARY', 640, 110, HF(80), '#ffffff'); txt(g, '1 IN A PULSE-BILLION', 640, 180, HF(30), '#ffd76a'); }
+  GAME.test = { bakeAll: () => { const t0 = performance.now(); bakeStep(99); return Math.round(performance.now() - t0); }, get mode() { return mode; }, get run() { return run; }, get cur() { return cur; }, get SV() { return SV; }, PROMPTS, PIDX, match, odds, oddsTxt, dayPrompts, today, startDaily, startFree, submit, nextQ, finish, cover: coverArt, setMode: m => { mode = m; }, get shipA() { return shipA; }, forceA: a => { shipA = shipTo = shipFrom = cam = a; launchT = 9; } };
   // keep the box in place when the window changes size
   addEventListener('resize', () => placeInput());
 })();
