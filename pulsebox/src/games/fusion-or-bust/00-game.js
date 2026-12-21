@@ -14,11 +14,12 @@ const GAME = {
   id: 'fusion-or-bust', title: 'Fusion or Bust', tagline: 'From a garage to a star in a jar. Every choice counts.',
   font: 'Pixelify Sans', accent: '#c6ff3d', accent2: '#ffb43a', bg: '#0d0a16', noHud: true, noSkins: true, scoreLabel: 'Net worth',
   how: [
-    'People come to you with offers, requests and problems. Pick one of the two answers.',
-    'Every answer moves your six meters: Cash, Team, Tech, Hype, Backers and Planet. You only find out which ones after you choose.',
-    'If any meter hits 0, or climbs all the way to 100, your company is finished.',
-    'Survive each era and hit its goal to grow: Garage, Shopfront, Factory, Campus, Tower, and at last the Reactor.',
-    'Some people come back with the result of what you told them. Find all 24 pages of Grandma Nell\'s notebook.',
+    'People come to you with offers, requests and problems. Pick an answer (click, or press 1, 2 or 3).',
+    'Every answer moves your six meters: Cash, Team, Tech, Hype, Backers and Planet. Let one hit 0 or 100 and your company is finished.',
+    'Each era is short. Hit its goal to grow: Garage, Shopfront, Factory, Campus, Tower, and at last the Reactor.',
+    'Twice an era you add something new to your building. Crises come with a clock. A helper may offer a secret third answer.',
+    'Collect parts and build gadgets in the Workshop. Gather proof against your rival, Vesper Crane. Play a mini-game between eras.',
+    'Every run earns Sparks for unlocks. Try the Daily Challenge: the same start for everyone, with a leaderboard.',
   ],
   skins: [{ name: 'Classic', price: 0 }],
 };

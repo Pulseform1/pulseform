@@ -31,12 +31,12 @@
   // the eras: name, the year it starts, how hard choices hit, decisions to survive, the goal to move on, the slow drift
   // per decision (cash burn and fading hype), and where the visitors stand
   const ERAS = [
-    { n: 'The Garage', yr: 1, k: 1.0, len: 80, goal: { cash: 40 }, burn: 0.15, fade: 0.05, tip: 'Make something people want. Keep the lights on.' },
-    { n: 'The Shopfront', yr: 2, k: 1.2, len: 100, goal: { hype: 50 }, burn: 0.2, fade: 0.06, tip: 'Open a real shop. Win the street.' },
-    { n: 'The Factory', yr: 3, k: 1.4, len: 120, goal: { tech: 55 }, burn: 0.25, fade: 0.075, tip: 'Build at scale in the old cannery. Keep everyone safe.' },
-    { n: 'The Campus', yr: 5, k: 1.6, len: 130, goal: { team: 50 }, burn: 0.3, fade: 0.09, tip: 'Grow a real company. Keep your people.' },
-    { n: 'The Tower', yr: 7, k: 1.8, len: 140, goal: { backers: 50 }, burn: 0.35, fade: 0.1, tip: 'The whole world is watching now.' },
-    { n: 'The Reactor', yr: 10, k: 2.0, len: 100, goal: { cash: 30, team: 30, tech: 30, hype: 30, backers: 30, planet: 30 }, burn: 0.35, fade: 0.1, tip: 'Build the Lantern. Light a star.' },
+    { n: 'The Garage', yr: 1, k: 1.8, len: 12, goal: { cash: 40 }, burn: 0.75, fade: 0.25, tip: 'Make something people want. Keep the lights on.' },
+    { n: 'The Shopfront', yr: 2, k: 2.16, len: 14, goal: { hype: 50 }, burn: 1.0, fade: 0.3, tip: 'Open a real shop. Win the street.' },
+    { n: 'The Factory', yr: 3, k: 2.52, len: 14, goal: { tech: 55 }, burn: 1.25, fade: 0.375, tip: 'Build at scale in the old cannery. Keep everyone safe.' },
+    { n: 'The Campus', yr: 5, k: 2.88, len: 16, goal: { team: 50 }, burn: 1.5, fade: 0.45, tip: 'Grow a real company. Keep your people.' },
+    { n: 'The Tower', yr: 7, k: 3.24, len: 16, goal: { backers: 50 }, burn: 1.75, fade: 0.5, tip: 'The whole world is watching now.' },
+    { n: 'The Reactor', yr: 10, k: 3.6, len: 14, goal: { cash: 30, team: 30, tech: 30, hype: 30, backers: 30, planet: 30 }, burn: 1.75, fade: 0.5, tip: 'Build the Lantern. Light a star.' },
   ];
 
   // the Lantern Notebook: 24 pages of Grandma Nell's, found across the eras (pages 1-4 in the Garage, 5-8 at the

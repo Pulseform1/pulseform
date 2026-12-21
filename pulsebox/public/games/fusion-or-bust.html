@@ -82,11 +82,12 @@ const GAME = {
   id: 'fusion-or-bust', title: 'Fusion or Bust', tagline: 'From a garage to a star in a jar. Every choice counts.',
   font: 'Pixelify Sans', accent: '#c6ff3d', accent2: '#ffb43a', bg: '#0d0a16', noHud: true, noSkins: true, scoreLabel: 'Net worth',
   how: [
-    'People come to you with offers, requests and problems. Pick one of the two answers.',
-    'Every answer moves your six meters: Cash, Team, Tech, Hype, Backers and Planet. You only find out which ones after you choose.',
-    'If any meter hits 0, or climbs all the way to 100, your company is finished.',
-    'Survive each era and hit its goal to grow: Garage, Shopfront, Factory, Campus, Tower, and at last the Reactor.',
-    'Some people come back with the result of what you told them. Find all 24 pages of Grandma Nell\'s notebook.',
+    'People come to you with offers, requests and problems. Pick an answer (click, or press 1, 2 or 3).',
+    'Every answer moves your six meters: Cash, Team, Tech, Hype, Backers and Planet. Let one hit 0 or 100 and your company is finished.',
+    'Each era is short. Hit its goal to grow: Garage, Shopfront, Factory, Campus, Tower, and at last the Reactor.',
+    'Twice an era you add something new to your building. Crises come with a clock. A helper may offer a secret third answer.',
+    'Collect parts and build gadgets in the Workshop. Gather proof against your rival, Vesper Crane. Play a mini-game between eras.',
+    'Every run earns Sparks for unlocks. Try the Daily Challenge: the same start for everyone, with a leaderboard.',
   ],
   skins: [{ name: 'Classic', price: 0 }],
 };
@@ -137,12 +138,12 @@ const GAME = {
   // the eras: name, the year it starts, how hard choices hit, decisions to survive, the goal to move on, the slow drift
   // per decision (cash burn and fading hype), and where the visitors stand
   const ERAS = [
-    { n: 'The Garage', yr: 1, k: 1.0, len: 80, goal: { cash: 40 }, burn: 0.15, fade: 0.05, tip: 'Make something people want. Keep the lights on.' },
-    { n: 'The Shopfront', yr: 2, k: 1.2, len: 100, goal: { hype: 50 }, burn: 0.2, fade: 0.06, tip: 'Open a real shop. Win the street.' },
-    { n: 'The Factory', yr: 3, k: 1.4, len: 120, goal: { tech: 55 }, burn: 0.25, fade: 0.075, tip: 'Build at scale in the old cannery. Keep everyone safe.' },
-    { n: 'The Campus', yr: 5, k: 1.6, len: 130, goal: { team: 50 }, burn: 0.3, fade: 0.09, tip: 'Grow a real company. Keep your people.' },
-    { n: 'The Tower', yr: 7, k: 1.8, len: 140, goal: { backers: 50 }, burn: 0.35, fade: 0.1, tip: 'The whole world is watching now.' },
-    { n: 'The Reactor', yr: 10, k: 2.0, len: 100, goal: { cash: 30, team: 30, tech: 30, hype: 30, backers: 30, planet: 30 }, burn: 0.35, fade: 0.1, tip: 'Build the Lantern. Light a star.' },
+    { n: 'The Garage', yr: 1, k: 1.8, len: 12, goal: { cash: 40 }, burn: 0.75, fade: 0.25, tip: 'Make something people want. Keep the lights on.' },
+    { n: 'The Shopfront', yr: 2, k: 2.16, len: 14, goal: { hype: 50 }, burn: 1.0, fade: 0.3, tip: 'Open a real shop. Win the street.' },
+    { n: 'The Factory', yr: 3, k: 2.52, len: 14, goal: { tech: 55 }, burn: 1.25, fade: 0.375, tip: 'Build at scale in the old cannery. Keep everyone safe.' },
+    { n: 'The Campus', yr: 5, k: 2.88, len: 16, goal: { team: 50 }, burn: 1.5, fade: 0.45, tip: 'Grow a real company. Keep your people.' },
+    { n: 'The Tower', yr: 7, k: 3.24, len: 16, goal: { backers: 50 }, burn: 1.75, fade: 0.5, tip: 'The whole world is watching now.' },
+    { n: 'The Reactor', yr: 10, k: 3.6, len: 14, goal: { cash: 30, team: 30, tech: 30, hype: 30, backers: 30, planet: 30 }, burn: 1.75, fade: 0.5, tip: 'Build the Lantern. Light a star.' },
   ];
 
   // the Lantern Notebook: 24 pages of Grandma Nell's, found across the eras (pages 1-4 in the Garage, 5-8 at the
@@ -2690,6 +2691,183 @@ const GAME = {
     yes: { label: 'Switch it on', fx: {}, end: (f, m, pages) => m.tech < 35 ? 'meltdown' : (f.lamp && pages >= 24 ? 'return' : (f.open ? 'dawn' : 'king')) },
     no: { label: 'Walk away', fx: {}, end: 'walkaway', note: 'You hand the switch to Dot and walk down the hill, toward home.' } },
   );
+  /* ---------- the extras: builds, crises, the rival, helper favours, parts and inventions, unlocks ---------- */
+
+  // BUILDS: twice an era you pick one new thing for the room. It shows up in every room from then on, and pulls one
+  // meter gently towards 60 every week (so it helps without ever pushing you over the top).
+  //   spot: where it stands ('floor', 'wall' or 'ceil')
+  const BUILDS = {
+    coffee: { n: 'Espresso Machine', k: 'team', spot: 'floor', d: 'Team drifts up towards 60.' },
+    beanbag: { n: 'Comfy Beanbags', k: 'team', spot: 'floor', d: 'Team drifts up towards 60.' },
+    server: { n: 'Server Rack', k: 'tech', spot: 'floor', d: 'Tech drifts up towards 60.' },
+    robot: { n: 'Helper Robot', k: 'tech', spot: 'floor', d: 'Tech drifts up towards 60.' },
+    neon: { n: 'Neon Sign', k: 'hype', spot: 'wall', d: 'Hype drifts up towards 60.' },
+    trophy: { n: 'Trophy Shelf', k: 'hype', spot: 'wall', d: 'Hype drifts up towards 60.' },
+    vault: { n: 'Cash Safe', k: 'cash', spot: 'floor', d: 'Cash drifts up towards 60.' },
+    ticker: { n: 'Money Board', k: 'cash', spot: 'wall', d: 'Cash drifts up towards 60.' },
+    banner: { n: 'Big Banner', k: 'backers', spot: 'ceil', d: 'Backers drift up towards 60.' },
+    map: { n: 'World Map', k: 'backers', spot: 'wall', d: 'Backers drift up towards 60.' },
+    plants: { n: 'Plant Shelf', k: 'planet', spot: 'wall', d: 'Planet drifts up towards 60.' },
+    turbine: { n: 'Wind Turbine', k: 'planet', spot: 'floor', d: 'Planet drifts up towards 60.' },
+  };
+  const BKEYS = Object.keys(BUILDS);
+
+  // PARTS and GADGETS: parts turn up after some answers; two or three of them make a gadget, used when you like
+  const PARTS = { gear: { n: 'Gear', c: '#c8c0b0' }, coil: { n: 'Coil', c: '#ff9a4a' }, chip: { n: 'Chip', c: '#5fe07a' }, lens: { n: 'Lens', c: '#7ad8ff' }, magnet: { n: 'Magnet', c: '#ff5a6a' } };
+  const PKEYS = Object.keys(PARTS);
+  const GADS = {
+    skip: { n: 'Shoo Bell', d: 'Send this visitor away. Nothing changes.', need: { gear: 1, chip: 1 }, c: '#ffd23f' },
+    shield: { n: 'Bubble Shield', d: 'Your next answer has no bad effects.', need: { coil: 1, magnet: 1 }, c: '#7ad8ff' },
+    peek: { n: 'Crystal Ball', d: 'See which meters your next 5 answers move.', need: { lens: 1, chip: 1 }, c: '#c78bff' },
+    pizza: { n: 'Pizza Cannon', d: 'Team +12, right now.', need: { gear: 1, coil: 1 }, c: '#ff8a5c' },
+    coins: { n: 'Coin Press', d: 'Cash +12, right now.', need: { magnet: 1, gear: 1, lens: 1 }, c: '#ffd23f' },
+    calm: { n: 'Balancer', d: 'Every meter moves 12 towards the middle.', need: { coil: 1, lens: 1, chip: 1 }, c: '#5fe07a' },
+  };
+  const GKEYS = Object.keys(GADS);
+
+  // FAVOURS: a helper can give you a secret third answer, once each per era. It takes the better of the two answers
+  // and drops the bad parts, plus a little of the helper's own strength.
+  const HELP = [
+    { k: 'dot', who: 'dot', m: 'tech', ok: (f) => !!f.dot, lab: "Dot: 'I can hack around this'", note: 'Dot types very fast for ten seconds. Problem gone.' },
+    { k: 'bram', who: 'bram', m: 'team', ok: (f) => !!f.bram, lab: "Bram: 'Let me weld something'", note: 'Bram fixes it with a wrench and a grunt. Nobody asks how.' },
+    { k: 'sol', who: 'sol', m: 'hype', ok: () => true, lab: "Auntie Sol: 'Leave it to me'", note: 'Sol turns up with dumplings and charm. Everyone leaves happy.' },
+    { k: 'nell', who: 'nell', m: 'planet', ok: (f, pages) => pages >= 6, lab: "Grandma's notebook has a trick", note: "Nell's handwriting: 'There is always a third way.' There was." },
+  ];
+
+  // UNLOCKS: bought with Sparks, which every run earns (more for going further and finding things). They last for good.
+  const UNL = [
+    { k: 'dot', n: 'Dot from day one', d: 'Start every company with Dot already on the team.', cost: 8 },
+    { k: 'bram', n: 'Bram from day one', d: 'Start every company with Bram already helping.', cost: 8 },
+    { k: 'kit', n: 'Parts kit', d: 'Start every run with 3 random parts.', cost: 10 },
+    { k: 'crystal', n: 'Lucky crystal', d: 'Start every run with a Crystal Ball gadget.', cost: 12 },
+    { k: 'gold', n: 'Golden visitors', d: '8 rare golden visitors join the deck.', cost: 14 },
+    { k: 'wind', n: 'Second wind', d: 'Once a run, a meter that hits the edge bounces back.', cost: 18 },
+    { k: 'lights', n: 'String lights', d: 'Fairy lights hang in every room.', cost: 5, look: true },
+    { k: 'cat', n: 'Office cat', d: 'A cat naps in every room.', cost: 6, look: true },
+    { k: 'glow', n: 'Glow floor', d: 'Glowing floor tiles in every room.', cost: 6, look: true },
+  ];
+  let goldOn = false;
+
+  // CRISES: big moments with a clock. Answer before the timer runs out, or the 'late' result happens.
+  //   ev: what the room shows (dark, fire, flood, storm, gold, hack, steam, rush, viral)
+  CARDS.push(
+  { id: 'cx_blackout', era: [0, 2], sp: 'crisis', crisis: true, ev: 'dark', who: 'dot',
+    text: "THE LIGHTS ARE OUT! The whole street is dark and orders are still coming in. What do we do?",
+    yes: { label: 'Run on batteries', fx: { cash: -6, tech: 6, hype: 5 }, note: 'Your lamps glow in a dark city. People notice.' },
+    no: { label: 'Close for the night', fx: { cash: -4, hype: -5, team: 3 }, note: 'Everyone goes home early and plays cards by candlelight.' },
+    late: { label: 'Too slow!', fx: { cash: -8, hype: -6, team: -4 }, note: 'You froze. Orders got lost in the dark.' } },
+  { id: 'cx_fire', era: [0, 3], sp: 'crisis', crisis: true, ev: 'fire', who: 'bram',
+    text: "FIRE! A battery pack just burst into flames next to the workbench!",
+    yes: { label: 'Grab the extinguisher', fx: { team: 4, tech: -5, cash: -3 }, note: 'White foam everywhere. The fire is out. Bram nods at you.' },
+    no: { label: 'Everyone out, call it in', fx: { team: 6, cash: -8, hype: -3 }, note: 'Nobody is hurt. The fire crew saves most of the room.' },
+    late: { label: 'Too slow!', fx: { team: -8, tech: -8, cash: -6 }, note: 'The fire spread before anyone moved. Everyone got out, but the bench is gone.' } },
+  { id: 'cx_flood', era: [1, 3], sp: 'crisis', crisis: true, ev: 'flood', who: 'sol',
+    text: "The river is over the street and water is pouring under the door!",
+    yes: { label: 'Sandbags, now!', fx: { team: -4, planet: 4, cash: -3 }, note: 'Wet boots, a wall of sand, and a dry shop floor.' },
+    no: { label: 'Save the stock first', fx: { cash: 4, team: -6, planet: -3 }, note: 'The boxes are safe. The floor is a pond.' },
+    late: { label: 'Too slow!', fx: { cash: -8, tech: -6 }, note: 'The water got into everything.' } },
+  { id: 'cx_investor', era: [1, 4], sp: 'crisis', crisis: true, ev: 'gold', who: 'pell',
+    text: "Mr. Pell is outside in a gold car with the engine running. You have one minute. Pitch him!",
+    yes: { label: 'Show the prototype', fx: { backers: 8, tech: -4, hype: 3 }, note: "It sparks, it hums, it works. Pell writes something in a tiny gold notebook." },
+    no: { label: 'Show the sales numbers', fx: { backers: 6, cash: 3, team: -3 }, note: 'Pell likes numbers. He nods twice, which is a lot for him.' },
+    late: { label: 'Too slow!', fx: { backers: -8, hype: -4 }, note: 'The gold car drives away.' } },
+  { id: 'cx_storm', era: [2, 5], sp: 'crisis', crisis: true, ev: 'storm', who: 'worker',
+    text: "Lightning hit the roof! Power is surging through every machine!",
+    yes: { label: 'Pull the main switch', fx: { tech: -6, cash: -4, team: 4 }, note: 'Everything goes quiet. Nothing exploded. Good call.' },
+    no: { label: 'Ride it out', fx: { tech: 5, planet: -5, team: -5 }, note: 'The machines scream, then calm down. Your hair stands on end.' },
+    late: { label: 'Too slow!', fx: { tech: -10, team: -5 }, note: 'Pop, pop, pop. Three machines are toast.' } },
+  { id: 'cx_hack', era: [3, 5], sp: 'crisis', crisis: true, ev: 'hack', who: 'dot',
+    text: "Someone is inside our computers! Files are vanishing one by one!",
+    yes: { label: 'Pull the plug', fx: { tech: -5, hype: -3, backers: 3 }, note: 'Dark screens, but your secrets are safe.' },
+    no: { label: 'Trace them back', fx: { tech: 6, team: -5, backers: -2 }, note: 'Dot follows the trail. It leads somewhere very expensive.' },
+    late: { label: 'Too slow!', fx: { tech: -8, backers: -6 }, note: 'Half your plans are gone.' } },
+  { id: 'cx_leak', era: [4, 5], sp: 'crisis', crisis: true, ev: 'steam', who: 'okafor',
+    text: "A cooling pipe burst! Steam everywhere, and the city inspector is in the building!",
+    yes: { label: 'Clear out and report it', fx: { backers: -4, planet: 6, team: 4, cash: -5 }, note: 'Okafor writes: "Handled by the book." That counts for a lot.' },
+    no: { label: 'Fix it quietly', fx: { cash: 3, planet: -6, backers: 2 }, note: 'Fixed. Okafor raises one eyebrow and says nothing.' },
+    late: { label: 'Too slow!', fx: { planet: -8, team: -6 }, note: 'The steam cloud is on the evening news.' } },
+  { id: 'cx_viral', era: [1, 5], sp: 'crisis', crisis: true, ev: 'viral', who: 'juno',
+    text: "A video of your team dancing at work is everywhere! Reporters are calling right now!",
+    yes: { label: 'Do a dance on camera', fx: { hype: 9, backers: -4, team: 3 }, note: 'The second video is even bigger.' },
+    no: { label: 'No comment', fx: { hype: -3, backers: 4 }, note: 'Calm and serious. Your backers like that.' },
+    late: { label: 'Too slow!', fx: { hype: -5 }, note: 'Someone else told the story, and told it wrong.' } },
+  { id: 'cx_rush', era: [0, 5], sp: 'crisis', crisis: true, ev: 'rush', who: 'buyer',
+    text: "A HUGE order just came in, and it's due TONIGHT!",
+    yes: { label: 'All hands, all night', fx: { cash: 9, team: -7 }, note: 'Done at 5 a.m. Everyone sleeps under their desks.' },
+    no: { label: 'Turn it down', fx: { cash: -3, team: 3, hype: -3 }, note: 'You say no politely. The team cheers quietly.' },
+    late: { label: 'Too slow!', fx: { cash: -5, hype: -5 }, note: 'The customer went somewhere else.' } },
+  );
+
+  // THE RIVAL: Halberd Energy, and its boss Vesper Crane, push back once an era. Fight back to gather proof (and make
+  // Crane angrier: his tricks hit harder). In the Tower you face him; with 3 pieces of proof, you win.
+  CARDS.push(
+  { id: 'rv_0', era: 0, sp: 'rival', rival: true, who: 'halberd',
+    text: "Halberd Energy. Your little lamps are 'unlicensed'. Pay this fine and we'll forget all about it.",
+    yes: { label: 'Show me that law', proof: 1, rage: 25, fx: { cash: -2, backers: -2, hype: 3 }, note: "There is no such law. You keep the letter. It's signed V. Crane. (Proof +1)" },
+    no: { label: 'Pay the fine', rage: -10, fx: { cash: -8 }, note: 'The man smiles too much and leaves.' } },
+  { id: 'rv_1', era: 1, sp: 'rival', rival: true, who: 'halberd',
+    text: "Funny thing: your shop's power keeps cutting out. Sign up with Halberd and it stops. Funny, right?",
+    yes: { label: 'Film their trucks', proof: 1, rage: 25, fx: { hype: 4, cash: -3 }, note: 'Your camera catches a Halberd truck at your fuse box at 2 a.m. (Proof +1)' },
+    no: { label: 'Fine, sign us up', rage: -10, fx: { cash: -6, planet: -4, backers: 2 }, note: 'The lights stay on. So does a big new bill.' } },
+  { id: 'rv_2', era: 2, sp: 'rival', rival: true, who: 'halberd',
+    text: "Halberd bought the land around your factory. Your delivery road is now 'private'. Toll's due.",
+    yes: { label: 'Take it to the city', proof: 1, rage: 25, fx: { backers: -3, team: 2, cash: -2 }, note: 'The city clerk finds the sale was rushed through. Copies, please. (Proof +1)' },
+    no: { label: 'Pay the toll', rage: -10, fx: { cash: -7, team: -3 }, note: 'Every truck now pays Halberd to reach you.' } },
+  { id: 'rv_3', era: 3, sp: 'rival', rival: true, who: 'crane',
+    text: "I've hired three of your best people. Double pay. You can have them back if you sell me your patents.",
+    yes: { label: 'Never', proof: 1, rage: 25, fx: { team: -5, tech: 2 }, note: 'One of them comes back with a memo: Crane planned the blackouts. (Proof +1)' },
+    no: { label: 'Sell one patent', rage: -10, fx: { tech: -8, cash: 6 }, note: 'Crane smiles like a cat with a fish.' } },
+  { id: 'rv_4', era: 4, sp: 'rival', rival: true, who: 'crane',
+    text: "My newspapers are printing the truth about your reactor: 'unsafe', 'a bomb'. Such a shame.",
+    yes: { label: 'Open the doors to reporters', proof: 1, rage: 25, fx: { hype: 4, cash: -4 }, note: 'The reporters see a clean, safe reactor, and a Halberd spy in the car park. (Proof +1)' },
+    no: { label: 'Stay quiet', rage: -10, fx: { hype: -8, backers: -4 }, note: 'Silence looks like guilt.' } },
+  { id: 'rival_show', era: 4, boss: true, rival: true, who: 'crane',
+    text: "So. You've been keeping notes on me, little inventor. Shall we settle this, here, in front of everyone?",
+    yes: { label: 'Show the proof', duel: true,
+      win: { fx: { backers: 12, hype: 10, cash: 6 }, set: 'craneBeaten', note: 'You lay out every letter, photo and memo. The room gasps. Crane walks out without a word.' },
+      lose: { fx: { backers: -8, hype: -6 }, note: 'You do not have enough proof. Crane laughs, and the cameras laugh with him.' } },
+    no: { label: 'Shake his hand', fx: { cash: 8, planet: -6, hype: -4 }, note: 'His hand is cold. The deal is warm. Something feels wrong.' } },
+  );
+
+  // GOLDEN VISITORS (an unlock): rare, lucky, and a little strange
+  const GOLD = () => goldOn;
+  CARDS.push(
+  { id: 'gd_coin', era: [0, 5], gold: true, once: true, w: 1.4, need: GOLD, who: 'stranger',
+    text: "A woman in a long coat presses a gold coin into your hand. 'From an old friend,' she whispers. Keep it?",
+    yes: { label: 'Keep it', fx: { cash: 10, hype: 2 }, note: 'The coin is warm. On the back: a tiny lamp.' },
+    no: { label: 'Give it to charity', fx: { planet: 6, hype: 6 }, note: 'The food bank frames it.' } },
+  { id: 'gd_dog', era: [0, 5], gold: true, once: true, w: 1.4, need: GOLD, who: 'pem', gamble: true,
+    text: "My robot dog learned to fetch money. From where? Unclear! Will you adopt him?",
+    yes: { label: 'Adopt the dog', win: { fx: { cash: 12, hype: 6 }, note: 'He fetches lost coins from the drains. Good boy.' }, lose: { fx: { backers: -8, hype: -4 }, note: "He fetched someone's wallet. Awkward." } },
+    no: { label: 'No robot dogs', fx: { tech: 4 }, note: 'Pemberton is sad but builds a robot cat instead.' } },
+  { id: 'gd_choir', era: [0, 5], gold: true, once: true, w: 1.4, need: GOLD, who: 'kid',
+    text: "Our school choir wrote a song about your company! Can we sing it at your door?",
+    yes: { label: 'Yes, sing!', fx: { hype: 10, team: 4, cash: -3 }, note: "It's catchy. Too catchy. The whole city is humming it." },
+    no: { label: "We're busy", fx: { hype: -2, tech: 3 }, note: 'They sing it anyway, from across the street.' } },
+  { id: 'gd_meteor', era: [0, 5], gold: true, once: true, w: 1.4, need: GOLD, who: 'gus',
+    text: "A tiny meteorite fell in your yard! Scientists want it. So does a rich collector.",
+    yes: { label: 'Give it to science', fx: { tech: 8, backers: 4 }, note: 'It is full of rare metal. The scientists name it after you.' },
+    no: { label: 'Sell it', fx: { cash: 12 }, note: 'The collector pays in cash, in a briefcase.' } },
+  { id: 'gd_lunch', era: [0, 5], gold: true, once: true, w: 1.4, need: GOLD, who: 'sol',
+    text: "My dumpling truck won Best in Brightwater! Free lunch for your whole team. Yes?",
+    yes: { label: 'Dumplings for all!', fx: { team: 10, hype: 3 }, note: 'Best. Lunch. Ever.' },
+    no: { label: 'Maybe next week', fx: { cash: 4, team: -2 }, note: 'Sol pretends not to be hurt.' } },
+  { id: 'gd_hint', era: [0, 5], gold: true, once: true, w: 1.4, need: GOLD, who: 'stranger',
+    text: "I can't tell you who I am. But I can show you which way the wind blows next. Want to see?",
+    yes: { label: 'Show me', gadget: 'peek', fx: {}, note: 'You got a Crystal Ball! For your next 5 answers you see which meters move.' },
+    no: { label: 'I like surprises', fx: { hype: 4 }, note: 'The stranger tips their hat and is gone.' } },
+  { id: 'gd_parts', era: [0, 5], gold: true, once: true, w: 1.4, need: GOLD, who: 'mags',
+    text: "Mags drops a crate on your desk. 'Spare parts. On the house. Don't tell anyone.'",
+    yes: { label: 'Thank you!', parts: 3, fx: { team: 2 }, note: 'Three parts for your workshop!' },
+    no: { label: "I can't take it", fx: { backers: 3 }, note: 'Mags rolls her eyes and takes it back.' } },
+  { id: 'gd_lantern', era: [0, 5], gold: true, once: true, w: 1.4, need: GOLD, who: 'mayor',
+    text: "The city wants YOU to light the first lantern at the Festival of Lights tonight!",
+    yes: { label: 'Light it!', fx: { hype: 8, backers: 6, cash: -5 }, note: 'The whole river glows. Somebody cries. Maybe you.' },
+    no: { label: 'Too much work', fx: { hype: -3 }, note: 'Halberd lights it instead. Ugh.' } },
+  );
+
+  // the slot card for a build: filled in with two choices when it is dealt
+  CARDS.push({ id: 'build', era: [0, 5], sp: 'build', who: 'bram', text: '', yes: { label: '' }, no: { label: '' } });
   /* ---------- the pixel stage ---------- */
   // The scene (the room and the visitors) is drawn four times smaller, one stage pixel for every 4x4 world pixels, then
   // blown up with hard edges. Text and buttons are drawn on top at full size, snapped to the same 4-pixel grid.
@@ -3012,53 +3190,199 @@ const GAME = {
     planet: ['..####..', '.#$$##$#', '#$##$$$#', '#$$$#$$#', '#$#$$$##', '#$$$##$#', '.#$#$$#.', '..####..'],
   };
   function icon(g, k, x, y, s, col) { const rows = ICON[k]; for (let r = 0; r < 8; r++) for (let c2 = 0; c2 < 8; c2++) { const ch = rows[r][c2]; if (ch === '.') continue; g.fillStyle = ch === '#' ? col : shade(col, .45); g.fillRect(x + c2 * s, y + r * s, s, s); } }
+  /* ---------- the things you build, the looks you unlock, and what a crisis does to the room ---------- */
+  // All in stage pixels (320 x 180). The card panel covers x > 178, so everything stands in the left part of the room.
+  // A thing with a dark outline: draw the outline box, then the fill.
+  const OB = (x, y, w, h, c) => { PR(x - 1, y - 1, w + 2, h + 2, OUT); PR(x, y, w, h, c); };
+  const PROP = {
+    coffee(x, b, t) {
+      OB(x - 8, b - 9, 16, 9, '#6a4a30'); PR(x - 8, b - 9, 16, 2, '#8a6a48');
+      OB(x - 5, b - 20, 10, 11, '#c8ccd4'); PR(x - 5, b - 20, 10, 3, '#e8ecf4'); PR(x - 2, b - 15, 4, 2, '#2a2a34'); PR(x - 4, b - 13, 8, 1, '#8a909c');
+      OB(x - 1, b - 12, 3, 3, '#f4f0e6'); PR(x + 3, b - 18, 1, 1, (t % 1) < .5 ? '#ff5a4a' : '#5a2a2a');
+      for (let i = 0; i < 3; i++) { const q = (t * .8 + i / 3) % 1; p.globalAlpha = 1 - q; PR(x + Math.round(Math.sin(q * 6 + i) * 1.5), b - 14 - q * 10, 1, 1, '#ffffff'); } p.globalAlpha = 1;
+    },
+    beanbag(x, b) {
+      PE(x - 5, b - 4, 7, 4, OUT); PE(x - 5, b - 4, 6, 3, '#ff5fa2'); PR(x - 8, b - 6, 4, 1, '#ffa0d0');
+      PE(x + 5, b - 3, 6, 3, OUT); PE(x + 5, b - 3, 5, 2, '#39d0ff'); PR(x + 3, b - 5, 3, 1, '#a0e8ff');
+    },
+    server(x, b, t) {
+      OB(x - 6, b - 30, 12, 30, '#1c1c28'); PR(x - 6, b - 30, 12, 2, '#3a3a4a');
+      for (let r = 0; r < 6; r++) { PR(x - 4, b - 27 + r * 4, 8, 3, '#2c2c3a'); const on = Math.sin(t * (3 + r) + r * 2) > 0; PR(x + 2, b - 26 + r * 4, 1, 1, on ? '#c6ff3d' : '#3a5a1a'); PR(x - 3, b - 26 + r * 4, 1, 1, (r + Math.floor(t * 4)) % 5 ? '#39d0ff' : '#ff5a4a'); }
+    },
+    robot(x, b, t) {
+      const y = b - Math.round(Math.abs(Math.sin(t * 3)) * 1.5);
+      OB(x - 4, y - 12, 8, 7, '#9aa4b4'); OB(x - 3, y - 18, 6, 5, '#c8d0dc'); PR(x - 2, y - 16, 4, 1, '#141018'); PR(x - 2 + (Math.floor(t * 1.3) % 4), y - 16, 1, 1, '#39d0ff');
+      PR(x, y - 21, 1, 3, '#6a7080'); PR(x - 1, y - 22, 2, 1, Math.sin(t * 5) > 0 ? '#ff5a4a' : '#6a2a2a'); PR(x - 2, y - 10, 4, 2, '#ffd23f');
+      PR(x - 4, b - 4, 3, 3, OUT); PR(x + 1, b - 4, 3, 3, OUT); PR(x - 6, y - 11, 2, 4, '#9aa4b4'); PR(x + 4, y - 11 - Math.round(Math.max(0, Math.sin(t * 2)) * 3), 2, 4, '#9aa4b4');
+    },
+    vault(x, b, t) {
+      OB(x - 8, b - 16, 16, 16, '#4a5060'); PR(x - 6, b - 14, 12, 12, '#6a7080'); PR(x - 6, b - 14, 12, 1, '#8a90a0');
+      PE(x, b - 8, 3, 3, '#c8c0a0'); const a = t * 1.5; PR(x + Math.round(Math.cos(a) * 2), b - 8 + Math.round(Math.sin(a) * 2), 1, 1, OUT); PR(x + 4, b - 10, 1, 4, '#c8c0a0');
+      if ((t % 3) < .25) PR(x - 5, b - 13, 1, 1, '#ffffff');
+    },
+    turbine(x, b, t) {
+      PR(x - 1, b - 30, 2, 30, '#d8dce4'); PR(x - 3, b - 2, 6, 2, '#8a90a0');
+      for (let k = 0; k < 3; k++) { const a = t * 4 + k * TAU / 3; for (let i = 2; i < 11; i++) PR(x + Math.round(Math.cos(a) * i) - 1, b - 30 + Math.round(Math.sin(a) * i) - 1, 2, 2, '#f0f2f6'); }
+      PE(x, b - 30, 2, 2, '#5fe07a');
+    },
+    neon(x, y, t) {
+      OB(x - 9, y - 7, 18, 14, '#141018'); const on = flick() ? 0 : Math.sin(t * 13) > -.9;
+      if (on) LIT(x, y, 16, '#ff5fd2', .5);
+      PO([[x + 2, y - 5], [x - 4, y + 1], [x, y + 1], [x - 2, y + 6], [x + 5, y - 1], [x + 1, y - 1]], on ? '#ff9ae8' : '#5a2a4a');
+    },
+    trophy(x, y, t) {
+      PR(x - 10, y + 6, 20, 2, '#6a4a30');
+      for (const [ox, h, c] of [[-6, 9, '#ffd23f'], [0, 12, '#e8ecf4'], [6, 8, '#c87a3a']]) { OB(x + ox - 2, y + 6 - h, 5, 4, c); PR(x + ox - 1, y + 6 - h + 4, 3, h - 6, shade(c, -.3)); PR(x + ox - 2, y + 4, 5, 2, shade(c, -.4)); }
+      if ((t % 2.5) < .3) PR(x - 1, y - 6, 1, 1, '#ffffff');
+    },
+    ticker(x, y, t) {
+      OB(x - 9, y - 7, 18, 13, '#0a0c10');
+      let py = 0; for (let i = 0; i < 16; i++) { const v = Math.round(Math.sin(i * .9 + t * 2) * 2 + Math.sin(i * .37 + t) * 2 - i * .25); PR(x - 8 + i, y + v, 1, 1, v <= py ? '#5fe07a' : '#ff5a4a'); py = v; }
+      PR(x - 8, y + 4, 16, 1, '#2a2e3a'); PR(x + 4, y - 6, 4, 1, '#ffd23f');
+    },
+    map(x, y, t) {
+      OB(x - 9, y - 7, 18, 13, '#2a5a8a');
+      PR(x - 7, y - 5, 5, 3, '#c8b070'); PR(x - 6, y - 2, 3, 4, '#c8b070'); PR(x - 1, y - 5, 4, 2, '#7ab05a'); PR(x, y - 3, 3, 5, '#7ab05a'); PR(x + 4, y - 4, 4, 3, '#c8b070'); PR(x + 5, y + 1, 2, 2, '#7ab05a');
+      for (const [px, py, k] of [[-5, -4, 0], [1, -1, 1], [6, -3, 2]]) if (Math.sin(t * 3 + k * 2) > 0) PR(x + px, y + py, 1, 1, '#ff5a4a');
+    },
+    plants(x, y, t) {
+      PR(x - 10, y + 6, 20, 2, '#6a4a30');
+      for (const [ox, c] of [[-6, '#5fe07a'], [0, '#3aa05a'], [6, '#8ae07a']]) { OB(x + ox - 2, y + 2, 4, 4, '#c87a4a'); const sw = Math.round(Math.sin(t * 1.5 + ox) * 1); PE(x + ox + sw, y - 1, 3, 3, c); PR(x + ox - 3 + sw, y - 5, 2, 2, c); PR(x + ox + 2 + sw, y - 4, 2, 2, shade(c, .3)); }
+    },
+    banner(x, y, t) {
+      PR(x - 22, y, 44, 1, '#3a3058');
+      for (let i = 0; i < 7; i++) { const fx = x - 20 + i * 6, sw = Math.round(Math.sin(t * 2 + i) * .8), c = ['#a98bff', '#ffd23f', '#5fe07a', '#ff5fd2'][i % 4]; PO([[fx, y + 1], [fx + 5, y + 1], [fx + 2.5 + sw, y + 7]], c); }
+    },
+  };
+  // where things go, in the order you get them
+  const SLOTS = { floor: [[100, 166], [122, 166], [144, 166], [14, 166], [32, 166], [164, 166]], wall: [[94, 72], [114, 92], [134, 72], [154, 92], [168, 66]], ceil: [[128, 31]] };
+  function drawBuilds(t) {
+    if (!run) return;
+    const used = { floor: 0, wall: 0, ceil: 0 };
+    for (const k of run.builds || []) { const B = BUILDS[k], L = SLOTS[B.spot], s = L[used[B.spot]++ % L.length]; PROP[k](s[0], s[1], t); }
+    const L = SV && SV.looks || {};
+    if (L.lights) { for (let x = 0; x < 178; x++) { const y = 33 + Math.round(Math.sin(x / 178 * Math.PI * 3) ** 2 * 4); PR(x, y, 1, 1, '#3a3058'); if (x % 8 === 4) { const c = ['#ffd23f', '#ff5fd2', '#39d0ff', '#5fe07a'][(x >> 3) % 4], on = Math.sin(t * 3 + x) > -.3; PR(x - 1, y + 1, 2, 2, on ? c : shade(c, -.6)); if (on) glow(x, y + 2, 4, c, .6); } } }
+    if (L.glow) for (let x = 0; x < 178; x += 12) { const k = (Math.sin(t * 2 + x * .2) + 1) / 2, c = ['#7a5cff', '#39d0ff', '#ff5fd2'][(x / 12) % 3]; PD(x + 1, 170, 10, 9, c, 2 + k * 5); }
+    if (L.cat) { const x = 92, b = 177, z = (t * .7) % 1; PE(x, b - 3, 6, 3, OUT); PE(x, b - 3, 5, 2, '#e8944a'); PR(x + 3, b - 6, 4, 3, '#e8944a'); PR(x + 3, b - 7, 1, 1, '#e8944a'); PR(x + 6, b - 7, 1, 1, '#e8944a'); PR(x + 4, b - 5, 1, 1, OUT); PR(x - 6, b - 2 - (Math.sin(t * 2) > .6 ? 1 : 0), 3, 1, '#c87430'); p.globalAlpha = 1 - z; PR(x + 8 + z * 4, b - 10 - z * 8, 2, 1, '#ffffff'); p.globalAlpha = 1; }
+  }
+  // a crisis takes over the room while you decide
+  function drawEv(ev, t) {
+    const x0 = pox, y0 = poy, W = 180, H = ph;
+    // every crisis: a red alarm light turning on the ceiling
+    PR(86, 30, 8, 3, '#5a1414'); PE(90, 30, 3, 2, Math.sin(t * 8) > 0 ? '#ff3a2a' : '#8a1a1a'); BEAM(90, 31, t * 4, 120, 22, '#ff2a1a', .18); BEAM(90, 31, t * 4 + Math.PI, 120, 22, '#ff2a1a', .18);
+    if (ev === 'dark') { p.fillStyle = 'rgba(4,4,16,' + (.62 + .1 * Math.sin(t * 9)) + ')'; p.fillRect(x0, 34, W, H); LIT(66, 130, 30, '#ffd88a', .25); }
+    else if (ev === 'fire') { LIT(130, 150, 60, '#ff6a1a', .35); for (let i = 0; i < 4; i++) fxAdd({ x: 110 + R() * 60, y: 166, vx: (R() - .5) * 8, vy: -20 - R() * 30, life: .5 + R() * .4, c: pick(['#ff5a1a', '#ffb43a', '#ffe680']), s: R() < .5 ? 2 : 3 }); if (R() < .3) fxAdd({ k: 'soft', x: 130 + R() * 40, y: 120, vy: -10, life: 2, s: 16, c: '#3a3038' }); }
+    else if (ev === 'flood') { const h = 10 + Math.sin(t * 1.5) * 2; p.globalAlpha = .7; PR(x0, 180 - h, W, h, '#2a6aa8'); p.globalAlpha = 1; for (let x = x0; x < x0 + W; x += 2) PR(x, 180 - h + Math.round(Math.sin(x * .3 + t * 4)), 2, 1, '#9ad0ff'); }
+    else if (ev === 'storm') { for (let i = 0; i < 3; i++) fxAdd({ k: 'rain', x: x0 + R() * W, y: 34, vx: -6, vy: 160, life: 1, c: 'rgba(170,190,240,.6)' }); if ((t % 2.3) < .12) { p.fillStyle = 'rgba(220,230,255,.5)'; p.fillRect(x0, 34, W, H); } }
+    else if (ev === 'gold') { LIT(66, 120, 50, '#ffd23f', .3); if (R() < .5) fxAdd({ x: 30 + R() * 140, y: 40 + R() * 120, vy: -6, life: .7, c: pick(['#ffd23f', '#fff4b0']), s: 1 }); }
+    else if (ev === 'hack') { for (let i = 0; i < 18; i++) { const x = (i * 10 + 3) % 178, y = 34 + ((t * (30 + i * 7) + i * 37) % 140); PR(x, y, 1, 3, '#5fe07a'); PR(x, y - 4, 1, 2, '#2a7a3a'); } p.fillStyle = 'rgba(20,60,20,.18)'; p.fillRect(x0, 34, W, H); }
+    else if (ev === 'steam') { if (R() < .6) fxAdd({ k: 'soft', x: 120 + R() * 50, y: 150, vx: (R() - .5) * 20, vy: -18, life: 2.2, s: 18, c: '#e8ecf4' }); }
+    else if (ev === 'viral') { if ((t % .8) < .06) { p.fillStyle = 'rgba(255,255,255,.4)'; p.fillRect(x0, 34, W, H); } if (R() < .3) fxAdd({ x: 30 + R() * 140, y: 160, vy: -30, life: 1.2, c: '#ff5fd2', s: 2 }); }
+    else if (ev === 'rush') { for (let i = 0; i < 6; i++) { const y = 40 + ((t * 60 + i * 22) % 120); PR(x0, y, W, 1, 'rgba(255,180,58,.18)'); } }
+  }
   /* ---------- the run ---------- */
   // K.save.fob holds what lasts (notebook pages, endings seen, best run) and the run in progress, with a checkpoint
   // taken at the start of each era so a lost run can be retried from that era.
   const CARD = {}; for (const c of CARDS) CARD[c.id] = c;
+  // the run's dice: a seeded run (the daily challenge) rolls the same numbers for everyone; others roll freely
+  const RR = () => { if (run && run.rs != null) { let t = run.rs = (run.rs + 0x6D2B79F5) | 0; t = Math.imul(t ^ (t >>> 15), 1 | t); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; } return Math.random(); };
   const MK = METERS.map(q => q.k);
   // each era's cards pull the meters a little on average (cash mostly down). Worked out here and cancelled week by week,
   // so the game stays fair however the cards are written; the era's own burn and fade then add a steady, small pressure.
   const PULL = ERAS.map((E, e) => { const o = {}; let n = 0; for (const k of MK) o[k] = 0;
-    for (const c of CARDS) { if (c.boss || c.back || (Array.isArray(c.era) ? c.era[0] : c.era || 0) !== e) continue; const fxs = [c.yes, c.no].filter(a => a && a.fx).map(a => a.fx); if (!fxs.length) continue; n++; for (const k of MK) o[k] += fxs.reduce((s2, fx) => s2 + (fx[k] || 0), 0) / fxs.length; }
+    for (const c of CARDS) { if (c.boss || c.back || c.sp || c.gold || (Array.isArray(c.era) ? c.era[0] : c.era || 0) !== e) continue; const fxs = [c.yes, c.no].filter(a => a && a.fx).map(a => a.fx); if (!fxs.length) continue; n++; for (const k of MK) o[k] += fxs.reduce((s2, fx) => s2 + (fx[k] || 0), 0) / fxs.length; }
     for (const k of MK) o[k] = n ? o[k] / n : 0; return o; });
   let SV = null, run = null, mode = 'play', cur = null, modeT = 0;
   function loadSave() {
     // the title screen's demo plays on a throwaway save, never the real one
-    if (K.bot) { SV = { v: 1, pages: [], endings: {}, best: { nw: 0, era: 0 }, runs: 0, seen: true, run: null, check: null, decisions: 0 }; return; }
-    SV = K.save.fob = Object.assign({ v: 1, pages: [], endings: {}, best: { nw: 0, era: 0 }, runs: 0, seen: false, run: null, check: null, decisions: 0 }, K.save.fob || {});
+    const base = () => ({ v: 1, pages: [], endings: {}, best: { nw: 0, era: 0 }, runs: 0, seen: false, run: null, check: null, decisions: 0, sparks: 0, un: [], looks: {}, daily: {}, mainRun: null, mainCheck: null });
+    if (K.bot) { SV = Object.assign(base(), { seen: true }); return; }
+    SV = K.save.fob = Object.assign(base(), K.save.fob || {});
+    // eras used to be far longer: a run saved before the change is trimmed to the new length
+    if (SV.run && !SV.run.sp) { SV.run.turn = Math.min(SV.run.turn, ERAS[SV.run.era].len - 1); fillRun(SV.run); }
   }
   const persist = () => { if (!K.bot) K.persist(); };
   const meters0 = () => ({ cash: 50, team: 50, tech: 50, hype: 50, backers: 50, planet: 50 });
-  function newRun() {
-    run = SV.run = { m: meters0(), era: 0, turn: 0, total: 0, f: {}, sched: [], used: {}, recent: [], nw: 2500, next: null, bossQ: null, pages: [] };
-    SV.runs++; SV.check = JSON.parse(JSON.stringify(run)); cur = null; persist();
+  const has = k => SV.un.includes(k);
+  // the run's extra parts (older saves get them filled in)
+  function fillRun(r) { Object.assign(r, Object.assign({ builds: [], parts: {}, gad: {}, rage: 0, proof: 0, fav: {}, peek: 0, shield: 0, wind: 0, windOk: 0, sp: null }, r)); if (!r.sp) r.sp = plan(r, r.era); }
+  // when this era's special moments happen: two builds, a crisis, and (before the Reactor) the rival
+  function plan(r, e) {
+    const L = ERAS[e].len, free = []; for (let t = 2; t < L - 1; t++) free.push(t);
+    const b = [Math.round(L * .3), Math.round(L * .68)], left = free.filter(t => !b.includes(t)), take = () => left.splice(Math.floor(RR() * left.length), 1)[0];
+    return { b, c: take(), r: e < 5 ? take() : null, done: {} };
+  }
+  // a new company. daily: the date of the daily challenge (same seed for everyone, no unlocks, no retries)
+  function newRun(daily) {
+    run = { m: meters0(), era: 0, turn: 0, total: 0, f: {}, sched: [], used: {}, recent: [], nw: 2500, next: null, bossQ: null, pages: [] };
+    if (daily) { let h = 2166136261; for (const ch of 'fob' + daily) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } run.rs = h | 0; run.daily = daily; }
+    fillRun(run); SV.run = run;
+    goldOn = !daily && has('gold');
+    if (!daily) {
+      if (has('dot')) run.f.dot = true;
+      if (has('bram')) run.f.bram = true;
+      if (has('kit')) for (let i = 0; i < 3; i++) addPart(PKEYS[Math.floor(RR() * PKEYS.length)]);
+      if (has('crystal')) run.gad.peek = 1;
+      if (has('wind')) run.windOk = 1;
+      SV.runs++; SV.check = JSON.parse(JSON.stringify(run));
+    }
+    cur = null; persist();
+  }
+  const addPart = k => { run.parts[k] = (run.parts[k] || 0) + 1; };
+  // the daily challenge: the company in progress waits while you play today's seed
+  const todayStr = () => new Date().toISOString().slice(0, 10);
+  function startDaily() {
+    if (run && !run.daily) { SV.mainRun = run; SV.mainCheck = SV.check; }
+    newRun(todayStr()); mode = 'play'; modeT = 0;
+  }
+  function backToMain() {
+    run = SV.run = SV.mainRun || null; SV.check = SV.mainCheck || SV.check; SV.mainRun = SV.mainCheck = null;
+    if (!run) newRun(); goldOn = has('gold'); cur = null; mode = 'play'; modeT = 0; persist();
   }
   const mr = () => { const o = {}; for (const k of MK) o[k] = Math.round(run.m[k]); return o; };
-  const pagesN = () => SV.pages.length;
+  // the daily challenge counts only the pages found in that run, so everyone gets the same deck
+  const pagesN = () => run && run.daily ? run.pages.length : SV.pages.length;
+  const foundP = () => run && run.daily ? run.pages : SV.pages;
   const okNeed = c => { if (!c.need) return true; try { return !!c.need(run.f, mr(), pagesN()); } catch (e) { return false; } };
   const inEra = (c, e) => Array.isArray(c.era) ? e >= c.era[0] && e <= c.era[1] : (c.era || 0) === e;
   const goalMet = () => { const G = ERAS[run.era].goal; return Object.keys(G).every(k => run.m[k] >= G[k]); };
-  const finaleIds = e => e === 5 ? ['final_open', 'final_lamp', 'final_switch'] : ['boss_' + e];
-  // which card comes next: a crisis chain, then the boss queue, then a follow-up that is due, then the era's deck
+  const finaleIds = e => e === 5 ? ['final_open', 'final_lamp', 'final_switch'] : e === 4 ? ['rival_show', 'boss_4'] : ['boss_' + e];
+  // which card comes next: a crisis chain, then the boss queue, then a follow-up that is due, then this era's special
+  // moments (builds, a crisis, the rival), then the era's deck
+  function special(kind) {
+    if (kind === 'build') return BKEYS.filter(k => !run.builds.includes(k)).length >= 2 ? 'build' : null;
+    const L = CARDS.filter(c => c.sp === kind && inEra(c, run.era) && !run.used[c.id]); return L.length ? L[Math.floor(RR() * L.length)].id : null;
+  }
   function pickNext() {
     if (run.next) { const id = run.next; run.next = null; if (CARD[id]) return id; }
     while (run.bossQ && run.bossQ.length) { const id = run.bossQ.shift(); if (CARD[id] && okNeed(CARD[id])) return id; }
     if (run.bossQ && !run.bossQ.length) { run.bossQ = null; eraUp(); return null; }
     const due = run.sched.findIndex(s => s[1] <= run.total); if (due >= 0) { const id = run.sched.splice(due, 1)[0][0]; if (CARD[id]) return id; }
+    const S = run.sp;
+    if (S) for (const [key, t, kind] of [['b0', S.b[0], 'build'], ['b1', S.b[1], 'build'], ['c', S.c, 'crisis'], ['r', S.r, 'rival']]) if (t != null && !S.done[key] && run.turn >= t) { S.done[key] = 1; const id = special(kind); if (id) return id; }
     if (run.turn >= ERAS[run.era].len && goalMet()) { const q = finaleIds(run.era).filter(id => CARD[id]); if (q.length) { run.bossQ = q; return pickNext(); } eraUp(); return null; }
     const pool = [], rec = new Set(run.recent);
-    for (const c of CARDS) { if (c.back || c.boss || !inEra(c, run.era) || (c.once && run.used[c.id]) || !okNeed(c)) continue; pool.push(c); }
+    for (const c of CARDS) { if (c.back || c.boss || c.sp || !inEra(c, run.era) || (c.once && run.used[c.id]) || !okNeed(c)) continue; pool.push(c); }
     let list = pool.filter(c => !rec.has(c.id)); if (!list.length) list = pool; if (!list.length) return null;
-    let tot = 0; for (const c of list) tot += c.w || 1; let r = R() * tot; for (const c of list) { r -= c.w || 1; if (r <= 0) return c.id; } return list[list.length - 1].id;
+    const wOf = c => (c.w || 1) * (([c.yes, c.no].some(a => a && a.page && !foundP().includes(a.page))) ? 3 : 1); let tot = 0; for (const c of list) tot += wOf(c); let r = RR() * tot; for (const c of list) { r -= wOf(c); if (r <= 0) return c.id; } return list[list.length - 1].id;
   }
   // show the next card (a visitor walks in)
   function deal() {
     const id = pickNext(); if (!id) { if (mode === 'play') cur = null; return; }
-    const c = CARD[id]; run.cur = id; run.recent.push(id); if (run.recent.length > 22) run.recent.shift(); if (c.once || c.back || c.boss) run.used[id] = true;
-    cur = { id, c, ph: 'in', t: 0, typed: 0, out: null };
+    let c = CARD[id]; run.cur = id; run.recent.push(id); if (run.recent.length > 22) run.recent.shift(); if (c.once || c.back || c.boss || c.sp) run.used[id] = true;
+    // a build: two things you could add to the room, picked from what you don't have yet
+    if (c.sp === 'build') { const L = BKEYS.filter(k => !run.builds.includes(k)), a = L.splice(Math.floor(RR() * L.length), 1)[0], b = L[Math.floor(RR() * L.length)], who = ['bram', 'pem', 'dot', 'sol'][Math.floor(RR() * 4)];
+      const opt = k => ({ label: BUILDS[k].n, build: k, fx: { cash: -3 }, note: 'The ' + BUILDS[k].n + ' is in! ' + BUILDS[k].d });
+      c = Object.assign({}, c, { who, text: 'Business is good: we can add one new thing to the place. ' + BUILDS[a].n + ' or ' + BUILDS[b].n + '?', yes: opt(a), no: opt(b) }); }
+    cur = { id, c, ph: 'in', t: 0, typed: 0, out: null, clock: c.crisis && c.late ? 9 : 0 };
+    // a helper's favour: a secret third answer, now and then, once per helper per era
+    if (!c.sp && !c.boss && !c.res && !c.gamble && !c.rival && c.yes && c.no && !c.yes.end && !c.no.end && RR() < .3) {
+      const hs = HELP.filter(h => h.ok(run.f, pagesN()) && !run.fav[h.k + run.era]);
+      if (hs.length) { const h = hs[Math.floor(RR() * hs.length)], sc = a => { let v = 0; for (const k in (a.fx || {})) v += a.fx[k]; return v; }, best = sc(c.yes) >= sc(c.no) ? c.yes : c.no, fx = {};
+        for (const k in (best.fx || {})) if (best.fx[k] > 0) fx[k] = best.fx[k]; fx[h.m] = (fx[h.m] || 0) + 4;
+        cur.fav = { label: h.lab, fx, note: h.note, h: h.k, set: best.set, page: best.page, call: best.call }; } }
     // a follow-up with an outcome rolls it now: the visitor comes in with the news
-    if (c.res) { const q = c.res, ch = cl((q.base ?? .5) + ((run.m[q.on] ?? 50) - 50) / 100, .06, .94), win = R() < ch; cur.out = Object.assign({ win }, win ? q.win : q.lose); }
+    if (c.res) { const q = c.res, ch = cl((q.base ?? .5) + ((run.m[q.on] ?? 50) - 50) / 100, .06, .94), win = RR() < ch; cur.out = Object.assign({ win }, win ? q.win : q.lose); }
     K.sfx(330, .05, 'square', .04); persist();
   }
   // scale an answer's meter changes for the era (later eras hit harder)
@@ -3066,18 +3390,35 @@ const GAME = {
   function choose(which) {
     if (!cur || cur.ph !== 'ask') return;
     const c = cur.c; let a, fx, note = '';
-    if (c.res) { a = cur.out || {}; fx = a.fx; note = ''; }
-    else { a = c[which]; if (!a) return; if (c.gamble && which === 'yes' && a.win) { const w = R() < .5, o = w ? a.win : a.lose; fx = o.fx; note = (w ? 'It paid off! ' : 'It went wrong. ') + (o.note || ''); cur.gambleWon = w; } else { fx = a.fx; note = a.note || ''; } }
+    if (which === 'fav' && cur.fav) { a = cur.fav; fx = a.fx; note = a.note; run.fav[a.h + run.era] = 1; }
+    else if (which === 'late') { a = c.late; fx = a.fx; note = a.note; cur.late = 1; }
+    else if (c.res) { a = cur.out || {}; fx = a.fx; note = ''; }
+    else if (c[which] && c[which].duel) { a = c[which]; const w = run.proof >= 3, o = w ? a.win : a.lose; fx = o.fx; note = o.note + (w ? '' : ' (Proof: ' + run.proof + ' of 3)'); cur.gambleWon = w; if (w && o.set) run.f[o.set] = true; }
+    else { a = c[which]; if (!a) return; if (c.gamble && which === 'yes' && a.win) { const w = RR() < .5, o = w ? a.win : a.lose; fx = o.fx; note = (w ? 'It paid off! ' : 'It went wrong. ') + (o.note || ''); cur.gambleWon = w; } else { fx = a.fx; note = a.note || ''; } }
     const d = scaled(fx);
+    // the rival's tricks hit harder the angrier he is
+    if (c.rival && !c.boss) for (const k in d) if (d[k] < 0) d[k] = Math.round(d[k] * (1 + run.rage / 100));
+    // a Bubble Shield soaks up every bad change of one answer
+    if (run.shield) { for (const k in d) if (d[k] < 0) delete d[k]; run.shield = 0; cur.shielded = 1; }
     for (const k in d) { run.m[k] = cl(run.m[k] + d[k], 0, 100); }
+    if (run.peek > 0) run.peek--;
+    if (a.rage) run.rage = cl(run.rage + a.rage, 0, 100);
+    if (a.proof) run.proof += a.proof;
+    if (a.build) { run.builds.push(a.build); cur.built = a.build; K.chime(587, [0, 4, 7, 12]); }
+    if (a.gadget) run.gad[a.gadget] = (run.gad[a.gadget] || 0) + 1;
+    if (a.parts) for (let i = 0; i < a.parts; i++) addPart(PKEYS[Math.floor(RR() * PKEYS.length)]);
+    // now and then a spare part turns up (always, for keeping your head in a crisis)
+    if (!a.build && !cur.late && (c.crisis || RR() < .28)) { const pk = PKEYS[Math.floor(RR() * PKEYS.length)]; addPart(pk); cur.part = pk; }
     cur.delta = d; cur.note = note; cur.which = which;
     const flags = [].concat(a.set || []); for (const fl of flags) run.f[fl] = true;
-    if (a.page && !SV.pages.includes(a.page)) { SV.pages.push(a.page); run.pages.push(a.page); cur.page = a.page; K.chime(784, [0, 4, 7, 12, 16]); }
-    if (a.call && CARD[a.call]) run.sched.push([a.call, run.total + 3 + Math.floor(R() * 8)]);
+    if (a.page && !foundP().includes(a.page)) { if (!SV.pages.includes(a.page)) SV.pages.push(a.page); run.pages.push(a.page); cur.page = a.page; K.chime(784, [0, 4, 7, 12, 16]); }
+    if (a.call && CARD[a.call]) run.sched.push([a.call, run.total + 3 + Math.floor(RR() * 8)]);
     if (a.next) run.next = a.next;
     // the slow drift: running costs eat cash, and people forget you a little
     const E = ERAS[run.era]; for (const k of MK) run.m[k] = cl(run.m[k] - PULL[run.era][k] * E.k, 0, 100);
     run.m.cash = cl(run.m.cash - E.burn, 0, 100); run.m.hype = cl(run.m.hype - E.fade, 0, 100);
+    // what you've built pulls its meter gently towards 60
+    for (const b of run.builds) { const k = BUILDS[b].k, v = run.m[k]; if (v > 0 && v < 100) run.m[k] = v + cl(60 - v, -1.5, 1.5); }
     run.turn++; run.total++; SV.decisions++;
     run.nw += Math.max(0, run.m.cash) * 40 * [1, 5, 20, 80, 320, 1200][run.era] + Math.max(0, run.m.hype + run.m.backers - 60) * 15 * [1, 5, 20, 80, 320, 1200][run.era];
     if (run.nw > SV.best.nw) SV.best.nw = run.nw;
@@ -3089,6 +3430,8 @@ const GAME = {
     // a run can end on an answer, or on a meter hitting the floor or the ceiling
     let end = a.end; if (typeof end === 'function') { try { end = end(run.f, mr(), pagesN()); } catch (e) { end = null; } }
     if (!end) for (const k of MK) { if (run.m[k] <= 0) { end = k + '0'; break; } if (run.m[k] >= 100) { end = k + '100'; break; } }
+    // Second wind (an unlock): once a run, a meter at the edge bounces back
+    if (end && /^[a-z]+(0|100)$/.test(end) && ENDINGS[end] && run.windOk && !run.wind) { const k = end.replace(/\d+$/, ''); run.m[k] = end.endsWith('100') ? 85 : 15; run.wind = 1; cur.saved = k; end = null; K.chime(660, [0, 7, 12, 19]); }
     cur.end = end || null;
     if (c.boss && !end && run.bossQ && !run.bossQ.length && run.era < 5) cur.eraAfter = true;
     persist();
@@ -3106,18 +3449,26 @@ const GAME = {
     // a fresh start in a bigger building: every meter eases a quarter of the way back towards the middle
     for (const k of MK) run.m[k] = Math.round(lp(run.m[k], 50, .25));
     if (run.era > SV.best.era) SV.best.era = run.era;
-    SV.check = JSON.parse(JSON.stringify(run)); cur = null; mode = 'era'; modeT = 0;
+    run.sp = plan(run, run.era);
+    if (!run.daily) SV.check = JSON.parse(JSON.stringify(run));
+    cur = null; mode = 'mini'; modeT = 0; startMini(run.era - 1);
     K.chime(392, [0, 4, 7, 12, 16, 19, 24]); persist();
   }
   let endInfo = null;
   function endRun(id) {
     const E = ENDINGS[id] || ENDINGS.cash0, first = !SV.endings[id];
     SV.endings[id] = (SV.endings[id] || 0) + 1;
-    endInfo = { id, E, first, era: run.era, total: run.total, nw: run.nw, pages: run.pages.length, story: ['dawn', 'king', 'walkaway', 'return', 'meltdown', 'crane', 'soldEarly'].includes(id) };
+    // Sparks for the unlocks: more for going further, finding pages and new endings
+    const sparks = 2 + run.era * 3 + Math.floor(run.total / 6) + run.pages.length * 2 + (first ? 5 : 0);
+    SV.sparks += sparks;
+    endInfo = { id, E, first, era: run.era, total: run.total, nw: run.nw, pages: run.pages.length, sparks, daily: run.daily || null, story: ['dawn', 'king', 'walkaway', 'return', 'meltdown', 'crane', 'soldEarly'].includes(id) };
+    if (run.daily) { const sc = dailyScore(run), D = SV.daily; if (!D[run.daily] || sc > D[run.daily]) D[run.daily] = sc; for (const k of Object.keys(D)) if (k < todayStr().slice(0, 8) + '00' && Object.keys(D).length > 10) delete D[k]; endInfo.score = sc; dailyPost(run.daily, sc); }
     SV.run = null; mode = 'end'; modeT = 0; cur = null;
     if (E.bad) { K.sfx(110, .9, 'sawtooth', .07, -50); K.shake(10); } else K.chime(523, [0, 4, 7, 12, 16, 19, 24, 28]);
     persist();
   }
+  // the daily score: the era reached counts most, then net worth (a whole number the leaderboard can keep)
+  const dailyScore = r => r.era * 100000000 + Math.min(99999999, Math.round(r.nw / 1000));
   function retryEra() { if (!SV.check) return newRun(); run = SV.run = JSON.parse(JSON.stringify(SV.check)); cur = null; mode = 'play'; modeT = 0; persist(); }
   // the year and week the run is at (a decision is about a week)
   const when = () => { const w = run.turn, y = ERAS[run.era].yr + Math.floor(w / 52); return 'Year ' + y + ' · Week ' + (w % 52 + 1); };
@@ -3133,6 +3484,7 @@ const GAME = {
       mode = 'play'; let guard = 0;
       while (guard++ < 5000) {
         if (mode === 'end') { out = { end: endInfo.id, era: endInfo.era, n: endInfo.total }; break; }
+        if (mode === 'mini') miniSkip();
         if (mode === 'era') { mode = 'play'; }
         deal(); if (!cur) { if (mode === 'era') continue; out = { end: 'stuck', era: run.era, n: run.total }; break; }
         cur.ph = 'ask'; choose(cur.c.res ? 'res' : policy(cur.c, run)); afterNote();
@@ -3144,6 +3496,191 @@ const GAME = {
   // the real game, so this is better than a real player)
   const smart = c => { if (c.id === 'final_switch') return 'yes'; const sc = a => { if (!a) return -1e9; if (a.end) return -1e8; const fx = a.fx || (a.win ? a.win.fx : {}); const d = scaled(fx); let worst = 100; for (const k of MK) { const v = (run.m[k] || 0) + (d[k] || 0); worst = Math.min(worst, v, 100 - v); } return worst + R() * 4; }; return sc(c.yes) >= sc(c.no) ? 'yes' : 'no'; };
   const coin = c => c && c.id === 'final_switch' ? 'yes' : c && c.boss && ((c.yes && c.yes.end) || (c.no && c.no.end)) ? (c.yes && c.yes.end ? 'no' : 'yes') : R() < .5 ? 'yes' : 'no';
+  /* ---------- mini-games between eras, the workshop, gadgets, the daily leaderboard ---------- */
+  // A mini-game plays after each era's big decision, before the next era opens. Up to 3 stars; each star boosts the
+  // new era's goal meters and your cash.
+  const MINI = [
+    { k: 'wires', n: 'WIRE THE SHOP SIGN', how: 'Click a wire on the left, then the same colour on the right.', time: 12, n2: 4 },
+    { k: 'line', n: 'RUN THE PRODUCTION LINE', how: 'Click (or press Space) to stamp each good box under the stamp. Skip the broken red ones!', time: 14 },
+    { k: 'pitch', n: 'PITCH THE INVESTOR', how: 'She says what she loves. Pick the matching words, fast!', time: 18 },
+    { k: 'wires', n: 'PATCH THE SERVER ROOM', how: 'Click a cable on the left, then the same colour on the right.', time: 14, n2: 6 },
+    { k: 'heat', n: 'COOL THE TEST REACTOR', how: 'Hold the mouse (or Space) to vent heat. Keep the needle in the green!', time: 12 },
+  ];
+  const WCOL = ['#ff5a4a', '#ffd23f', '#39d0ff', '#5fe07a', '#ff5fd2', '#ffffff'];
+  const WORDS = { cash: ['Huge profits', 'Cash flow', 'Big margins'], team: ['Happy staff', 'Great people', 'Team spirit'], tech: ['Patents', 'Laser tech', 'Fast chips'], hype: ['Going viral', 'Superfans', 'Front page'], backers: ['Safe bet', 'Steady growth', 'Big partners'], planet: ['Clean power', 'Zero waste', 'Green energy'] };
+  let MG = null;
+  function startMini(i) {
+    const D = MINI[i] || MINI[0];
+    MG = { i, D, k: D.k, t: -2.2, left: D.time, score: 0, max: 1, bad: 0, done: 0, stars: 0, endT: 0, hold: false };
+    if (D.k === 'wires') { const n = D.n2, L = [...Array(n).keys()], Rr = L.slice().sort(() => R() - .5); MG.L = L; MG.Rr = Rr; MG.con = {}; MG.sel = -1; MG.max = n; MG.zap = []; }
+    if (D.k === 'line') { MG.boxes = []; MG.spawn = 0; MG.made = 0; MG.max = 0; MG.stamp = 0; }
+    if (D.k === 'pitch') { MG.round = 0; MG.max = 6; newPitch(); }
+    if (D.k === 'heat') { MG.h = 50; MG.v = 0; MG.in = 0; MG.tot = 0; MG.max = 1; }
+  }
+  function newPitch() { const ks = MK.slice().sort(() => R() - .5), want = ks[0], opts = ks.slice(0, 3).sort(() => R() - .5); MG.want = want; MG.opts = opts.map(k => ({ k, w: pick(WORDS[k]) })); MG.rt = 3.2; MG.fb = 0; }
+  // the sim and the title demo skip straight past
+  function miniSkip() { if (!MG) return; finishMini(2, true); }
+  function finishMini(stars, quiet) {
+    if (!MG || MG.done) return; MG.done = 1; MG.stars = stars; MG.endT = 0;
+    const G = ERAS[run.era].goal, keys = Object.keys(G).length < 6 ? Object.keys(G) : MK;
+    for (const k of keys) run.m[k] = cl(run.m[k] + stars * 3, 1, 92);
+    run.m.cash = cl(run.m.cash + stars * 2, 1, 92); run.nw = Math.round(run.nw * (1 + stars * .05));
+    if (quiet) { MG = null; mode = 'era'; modeT = 0; return; }
+    if (stars) K.chime(523, [0, 4, 7, 12, 16].slice(0, stars + 2)); else K.sfx(150, .3, 'sawtooth', .05, -30);
+    if (stars === 3) confetti(80);
+  }
+  function scoreStars() { const f = MG.max ? MG.score / MG.max : 0; return f >= .9 ? 3 : f >= .6 ? 2 : f >= .3 ? 1 : 0; }
+  function miniUpdate(dt) {
+    if (!MG) return;
+    if (MG.done) { MG.endT += dt; if (MG.endT > 2.2) { MG = null; mode = 'era'; modeT = 0; } return; }
+    MG.t += dt; if (MG.t < 0) return;
+    MG.left -= dt;
+    if (MG.k === 'line') {
+      MG.spawn -= dt; if (MG.spawn <= 0 && MG.made < 12) { MG.made++; const bad = R() < .28; if (!bad) MG.max++; MG.boxes.push({ x: 180, bad, hit: 0 }); MG.spawn = .85 + R() * .35; }
+      for (const b of MG.boxes) b.x += dt * (250 + MG.made * 6); MG.stamp = Math.max(0, MG.stamp - dt * 5);
+      if (MG.made >= 12 && MG.boxes.every(b => b.x > 1110)) return finishMini(Math.max(0, scoreStars() - (MG.bad > 1 ? 1 : 0)));
+    }
+    if (MG.k === 'pitch') { if (MG.fb > 0) { MG.fb -= dt; if (MG.fb <= 0) { MG.round++; if (MG.round >= 6) return finishMini(scoreStars()); newPitch(); } } else { MG.rt -= dt; if (MG.rt <= 0) { MG.fb = .6; MG.res = 0; K.sfx(180, .15, 'square', .04); } } }
+    if (MG.k === 'heat') { MG.v += (R() - .35) * dt * 60 + dt * (8 + MG.t * 2); if (MG.hold) MG.v -= dt * 95; MG.v = cl(MG.v, -40, 40); MG.h += MG.v * dt; if (MG.h > 100) { MG.h = 70; MG.v = -10; K.shake(6); K.sfx(110, .3, 'sawtooth', .06, -40); } MG.h = cl(MG.h, 0, 100); MG.tot += dt; if (MG.h >= 40 && MG.h <= 66) MG.in += dt; MG.score = MG.in / Math.max(1, MG.tot) ; }
+    for (const z of MG.zap || []) z.t += dt;
+    if (MG.left <= 0) { if (MG.k === 'wires') finishMini(MG.score === MG.max ? (MG.bad ? 2 : 3) : MG.score >= MG.max / 2 ? 1 : 0); else if (MG.k === 'heat') finishMini(MG.score >= .75 ? 3 : MG.score >= .5 ? 2 : MG.score >= .25 ? 1 : 0); else finishMini(scoreStars()); }
+  }
+  // wires: where each peg is
+  const wy = (i, n) => 250 + i * (n > 4 ? 62 : 84), WLX = 420, WRX = 860;
+  function miniDown(x, y) {
+    if (!MG || MG.done || MG.t < 0) return;
+    if (MG.k === 'wires') {
+      const n = MG.max;
+      for (let i = 0; i < n; i++) { const c = MG.L[i]; if (Math.abs(x - WLX) < 50 && Math.abs(y - wy(i, n)) < 26 && MG.con[c] == null) { MG.sel = c; K.sfx(660, .04, 'triangle', .05); return; } }
+      if (MG.sel >= 0) for (let j = 0; j < n; j++) { if (Math.abs(x - WRX) < 50 && Math.abs(y - wy(j, n)) < 26) { const c = MG.Rr[j]; if (c === MG.sel) { MG.con[c] = j; MG.score++; MG.zap.push({ x: WRX, y: wy(j, n), t: 0, c: WCOL[c] }); K.chime(660 + MG.score * 60, [0, 7]); MG.sel = -1; if (MG.score === MG.max) finishMini(MG.bad ? 2 : MG.left > 4 ? 3 : 2); } else { MG.bad++; K.sfx(140, .2, 'square', .05); K.shake(4); MG.sel = -1; } return; } }
+    }
+    if (MG.k === 'line') stampNow();
+    if (MG.k === 'pitch' && MG.fb <= 0) MG.opts.forEach((o, i) => { const bx = 260 + i * 260; if (x >= bx && x <= bx + 240 && y >= 470 && y <= 560) { const ok = o.k === MG.want; MG.res = ok ? 1 : -1; MG.fb = .7; if (ok) { MG.score++; K.chime(784, [0, 4, 7]); } else { K.sfx(160, .2, 'square', .05); } } });
+    if (MG.k === 'heat') MG.hold = true;
+  }
+  function stampNow() { if (MG.stamp > .3) return; MG.stamp = 1; K.sfx(200, .08, 'square', .06); const b = MG.boxes.find(q => !q.hit && Math.abs(q.x - 640) < 52); if (!b) return; b.hit = 1; if (b.bad) { MG.bad++; K.sfx(120, .25, 'sawtooth', .05); K.shake(4); } else { MG.score++; K.sfx(880, .06, 'triangle', .05); } }
+  function miniUp() { if (MG) MG.hold = false; }
+  function miniKey(code, down) { if (!MG || MG.done) return; if (code === 'Space' || code === 'Enter') { if (MG.k === 'heat') MG.hold = down; else if (down && MG.k === 'line' && MG.t >= 0) stampNow(); } if (down && MG.k === 'pitch' && MG.fb <= 0 && MG.t >= 0) { const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(code); if (i >= 0) miniDown(260 + i * 260 + 100, 510); } }
+  function drawMini(g) {
+    const v = K.view; g.fillStyle = 'rgba(6,4,12,.86)'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
+    if (!MG) return;
+    const D = MG.D;
+    box(g, 140, 40, 1000, 640, { fill: P1, edge: LIME });
+    tx(g, 'MINI-GAME', 640, 78, HF(12), DIM, 'center'); tx(g, D.n, 640, 116, HF(24), LIME, 'center', 2);
+    // the clock
+    if (MG.t >= 0 && !MG.done) { const f = cl(MG.left / D.time, 0, 1); g.fillStyle = '#0a0812'; g.fillRect(200, 148, 880, 12); g.fillStyle = f < .3 ? RED : LIME; g.fillRect(200, 148, Math.round(880 * f / 4) * 4, 12); }
+    if (MG.t < 0) { txw(g, D.how, 260, 300, 760, BF(32), TXT, 40, 'center'); tx(g, String(Math.ceil(-MG.t)), 640, 470, HF(60), AMB, 'center', 2); tx(g, 'Stars here boost your next era.', 640, 560, BF(24), DIM, 'center'); return; }
+    if (MG.k === 'wires') {
+      const n = MG.max;
+      for (let i = 0; i < n; i++) { const c = MG.L[i], y = wy(i, n); g.fillStyle = '#0a0812'; g.fillRect(250, y - 14, 170, 28); g.fillStyle = WCOL[c]; g.fillRect(250, y - 10, 160, 20); box(g, WLX - 10, y - 22, 44, 44, { fill: MG.sel === c ? '#ffffff' : shade(WCOL[c], -.3), edge: OUT, sh: false });
+        const j = MG.Rr.indexOf(c), y2 = wy(j, n); if (MG.con[c] != null) { g.strokeStyle = WCOL[c]; g.lineWidth = 12; g.beginPath(); g.moveTo(WLX + 30, y); g.bezierCurveTo(640, y, 640, y2, WRX - 30, y2); g.stroke(); } }
+      for (let j = 0; j < n; j++) { const c = MG.Rr[j], y = wy(j, n); g.fillStyle = '#0a0812'; g.fillRect(860, y - 14, 170, 28); g.fillStyle = WCOL[c]; g.fillRect(870, y - 10, 160, 20); box(g, WRX - 34, y - 22, 44, 44, { fill: MG.con[c] != null ? '#ffffff' : shade(WCOL[c], -.3), edge: OUT, sh: false }); }
+      if (MG.sel >= 0) { const y = wy(MG.L.indexOf(MG.sel), n); g.strokeStyle = WCOL[MG.sel]; g.lineWidth = 8; g.setLineDash([12, 8]); g.beginPath(); g.moveTo(WLX + 30, y); g.lineTo(mx, my); g.stroke(); g.setLineDash([]); }
+      for (const z of MG.zap) if (z.t < .5) { g.globalAlpha = 1 - z.t * 2; for (let k = 0; k < 8; k++) { const a = k / 8 * TAU, r = 10 + z.t * 90; g.fillStyle = z.c; g.fillRect(sn(z.x + Math.cos(a) * r), sn(z.y + Math.sin(a) * r), 8, 8); } g.globalAlpha = 1; }
+      tx(g, MG.score + ' / ' + n + ' connected' + (MG.bad ? '   ✘ ' + MG.bad : ''), 640, 640, BF(24), TXT, 'center');
+    }
+    if (MG.k === 'line') {
+      // the belt, the stamp, and the boxes riding along
+      g.fillStyle = '#2a2436'; g.fillRect(180, 470, 920, 40); g.fillStyle = '#3a3248'; for (let x = 180 - ((T * 250) % 40); x < 1100; x += 40) g.fillRect(Math.max(180, Math.round(x / 4) * 4), 474, 16, 32);
+      const sy = 300 + ease(MG.stamp) * 110; g.fillStyle = '#6a7080'; g.fillRect(628, 180, 24, sy - 180); box(g, 590, sy, 100, 40, { fill: '#9aa4b4', edge: OUT, sh: false });
+      for (const b of MG.boxes) { if (b.x < 180 || b.x > 1100) continue; const x = Math.round(b.x / 4) * 4; box(g, x - 40, 400, 80, 70, { fill: b.bad ? '#8a3a2a' : '#c8a06a', edge: OUT, sh: false }); if (b.bad) { g.fillStyle = OUT; g.fillRect(x - 12, 412, 8, 36); g.fillRect(x - 4, 432, 20, 8); } if (b.hit && !b.bad) { tx(g, '✔', x, 436, HF(22), '#3a7a1a', 'center', 0); } if (b.hit && b.bad) tx(g, '✘', x, 436, HF(22), RED, 'center', 0); }
+      g.fillStyle = 'rgba(198,255,61,.25)'; g.fillRect(588, 396, 104, 4);
+      tx(g, 'Stamped ' + MG.score + (MG.bad ? '   ✘ ' + MG.bad + ' broken' : ''), 640, 600, BF(26), TXT, 'center');
+      btns.push({ x: 140, y: 170, w: 1000, h: 500, fn: () => {} });
+    }
+    if (MG.k === 'pitch') {
+      const W = METERS.find(q => q.k === MG.want);
+      box(g, 320, 190, 640, 150, { fill: '#f6f1ff', edge: W.c });
+      tx(g, '"I love…"', 640, 236, BF(30), INK, 'center', 0); icon(g, W.k, 560, 270, 5, W.c); tx(g, W.n.toUpperCase(), 620, 290, HF(22), shade(W.c, -.35), 'left', 0);
+      if (MG.fb <= 0) { g.fillStyle = '#0a0812'; g.fillRect(320, 360, 640, 10); g.fillStyle = AMB; g.fillRect(320, 360, Math.round(640 * MG.rt / 3.2 / 4) * 4, 10); }
+      MG.opts.forEach((o, i) => { const bx = 260 + i * 260, hv = mx >= bx && mx <= bx + 240 && my >= 470 && my <= 560 && MG.fb <= 0, col = MG.fb > 0 && o.k === MG.want ? LIME : P2; box(g, bx, 470 + (hv ? -4 : 0), 240, 90, { fill: col, edge: hv ? LIME : EDGE }); tx(g, o.w, bx + 120, 512 + (hv ? -4 : 0), BF(28), col === LIME ? INK : TXT, 'center', 0); tx(g, String(i + 1), bx + 18, 488, HF(10), MUT, 'left', 0); });
+      if (MG.fb > 0) tx(g, MG.res > 0 ? 'She loves it!' : MG.res < 0 ? 'Hmm. No.' : 'Too slow!', 640, 610, HF(18), MG.res > 0 ? LIME : RED, 'center');
+      tx(g, 'Round ' + Math.min(6, MG.round + 1) + ' / 6   ·   ' + MG.score + ' right', 640, 650, BF(22), DIM, 'center');
+      btns.push({ x: 140, y: 170, w: 1000, h: 500, fn: () => {} });
+    }
+    if (MG.k === 'heat') {
+      // a tall gauge: green band in the middle, the needle is the heat
+      const gx = 600, gy = 190, gh = 400;
+      box(g, gx - 10, gy - 10, 100, gh + 20, { fill: '#0a0812', edge: EDGE });
+      for (let i = 0; i < 40; i++) { const h = 100 - (i + .5) * 2.5, c = h > 66 ? '#5a1a1a' : h >= 40 ? '#2a5a1a' : '#1a2a4a'; g.fillStyle = c; g.fillRect(gx, gy + i * 10, 80, 8); }
+      const ny = gy + gh * (1 - MG.h / 100), inz = MG.h >= 40 && MG.h <= 66; g.fillStyle = inz ? LIME : MG.h > 66 ? RED : '#39d0ff'; g.fillRect(gx - 24, sn(ny) - 6, 128, 12);
+      tx(g, 'HOT', gx + 130, gy + 20, HF(14), RED); tx(g, 'JUST RIGHT', gx + 130, gy + gh * .48, HF(14), LIME); tx(g, 'COLD', gx + 130, gy + gh - 20, HF(14), '#39d0ff');
+      tx(g, MG.hold ? 'VENTING…' : 'Hold to vent', 360, 380, HF(16), MG.hold ? '#39d0ff' : DIM, 'center');
+      if (MG.hold) for (let k = 0; k < 3; k++) fxAdd({ k: 'soft', x: 160 + R() * 10, y: 120, vx: -20 - R() * 20, vy: -20, life: 1, s: 10, c: '#e8ecf4' });
+      tx(g, 'In the green: ' + Math.round(MG.score * 100) + '%', 640, 640, BF(24), TXT, 'center');
+      btns.push({ x: 140, y: 170, w: 1000, h: 500, fn: () => {} });
+    }
+    if (MG.done) { g.fillStyle = 'rgba(6,4,12,.7)'; g.fillRect(140, 180, 1000, 480); tx(g, MG.stars === 3 ? 'PERFECT!' : MG.stars ? 'NICE WORK!' : 'OOPS…', 640, 330, HF(34), MG.stars ? LIME : RED, 'center', 2);
+      for (let i = 0; i < 3; i++) { const on = i < MG.stars && MG.endT > .2 + i * .25, s = on ? 1 + Math.max(0, .4 - (MG.endT - .2 - i * .25)) : 1; g.save(); g.translate(520 + i * 120, 430); g.scale(s, s); tx(g, '★', 0, 0, HF(60), on ? '#ffd23f' : '#3a3058', 'center', 1); g.restore(); }
+      tx(g, MG.stars ? 'Bonus: +' + MG.stars * 3 + ' to this era\'s goal, more cash' : 'No bonus this time', 640, 520, BF(24), DIM, 'center'); }
+  }
+
+  /* ---------- gadgets and the workshop ---------- */
+  function canMake(k) { const N = GADS[k].need; return Object.keys(N).every(p2 => (run.parts[p2] || 0) >= N[p2]); }
+  function makeGad(k) { if (!canMake(k)) return; const N = GADS[k].need; for (const p2 in N) run.parts[p2] -= N[p2]; run.gad[k] = (run.gad[k] || 0) + 1; K.chime(660, [0, 4, 7, 12]); pop(640, 300, 'Built: ' + GADS[k].n + '!', LIME, 18); persist(); }
+  // using a gadget during a question
+  function useGad(k) {
+    if (!run.gad[k] || !cur || cur.ph !== 'ask' || mode !== 'play') return;
+    if (k === 'skip' && (cur.c.boss || cur.c.res)) { pop(330, 420, 'Not on this one!', RED, 14); return; }
+    run.gad[k]--; K.sfx(880, .1, 'triangle', .06, 200); K.flash(GADS[k].c, .25);
+    const nudge = (m, d) => { run.m[m] = cl(run.m[m] + d, 1, 99); pop(meterX(MK.indexOf(m)) + 120, meterY(MK.indexOf(m)) + 62, (d > 0 ? '+' : '') + Math.round(d), d > 0 ? LIME : RED, 16); bump[m] = 1; };
+    if (k === 'skip') { cur.ph = 'out'; cur.t = 0; pop(330, 420, 'Shoo!', '#ffd23f', 18); }
+    if (k === 'shield') { run.shield = 1; pop(330, 420, 'Shield up!', '#7ad8ff', 18); }
+    if (k === 'peek') { run.peek = 5; pop(330, 420, 'You can see the future!', '#c78bff', 14); }
+    if (k === 'pizza') nudge('team', 12);
+    if (k === 'coins') nudge('cash', 12);
+    if (k === 'calm') for (const m of MK) nudge(m, cl(50 - run.m[m], -12, 12));
+    persist();
+  }
+  function drawShop(g) {
+    const v = K.view; g.fillStyle = 'rgba(6,4,12,.86)'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
+    box(g, 120, 40, 1040, 640, { fill: '#221a2e', edge: AMB });
+    tx(g, '🔧 WORKSHOP', 160, 86, HF(22), AMB); btn(g, 'CLOSE', 1000, 60, 140, 52, () => { mode = 'play'; }, { size: 12, col: AMB, id: 'wclose' });
+    tx(g, 'Your parts:', 160, 142, BF(24), DIM);
+    PKEYS.forEach((k, i) => { const x = 320 + i * 150; partIcon(g, k, x, 122, 10); tx(g, PARTS[k].n + ' ×' + (run.parts[k] || 0), x + 48, 142, BF(22), (run.parts[k] || 0) ? TXT : MUT); });
+    tx(g, 'Parts turn up after some answers, and always after a crisis.', 160, 186, BF(20), MUT);
+    GKEYS.forEach((k, i) => { const G = GADS[k], x = 160 + (i % 2) * 500, y = 220 + Math.floor(i / 2) * 146, ok = canMake(k);
+      box(g, x, y, 480, 130, { fill: P1, edge: ok ? G.c : EDGE, sh: false });
+      gadIcon(g, k, x + 22, y + 22, 7); tx(g, G.n, x + 96, y + 34, HF(14), G.c); txw(g, G.d, x + 96, y + 64, 360, BF(20), TXT, 24, 'left', 1, 2);
+      let rx = x + 20; for (const p2 in G.need) for (let q = 0; q < G.need[p2]; q++) { partIcon(g, p2, rx, y + 94, 6); rx += 34; }
+      if (run.gad[k]) tx(g, 'have ' + run.gad[k], x + 300, y + 108, BF(20), LIME);
+      btn(g, 'BUILD', x + 370, y + 84, 96, 36, () => makeGad(k), { size: 11, off: !ok, id: 'mk' + k }); });
+  }
+  // little pixel icons for parts and gadgets (s = pixel size)
+  const PIC = {
+    gear: ['..#.#...', '.######.', '.##..##.', '###..###', '.##..##.', '.######.', '..#.#...', '........'],
+    coil: ['.######.', '#......#', '.######.', '#......#', '.######.', '#......#', '.######.', '........'],
+    chip: ['.#.#.#..', '#######.', '##...##.', '##.#.##.', '##...##.', '#######.', '.#.#.#..', '........'],
+    lens: ['..###...', '.#...#..', '#.#...#.', '#.....#.', '#.....#.', '.#...#..', '..###...', '........'],
+    magnet: ['##...##.', '##...##.', '##...##.', '##...##.', '.#####..', '..###...', '........', '........'],
+  };
+  const GIC = {
+    skip: ['...#....', '..###...', '.#####..', '.#####..', '.#####..', '#######.', '...#....', '........'],
+    shield: ['.######.', '#......#', '#......#', '#......#', '.#....#.', '..#..#..', '...##...', '........'],
+    peek: ['..####..', '.#....#.', '#..##..#', '#..##..#', '.#....#.', '..####..', '.######.', '........'],
+    pizza: ['########', '.#.##.#.', '.######.', '..#..#..', '..####..', '...##...', '...##...', '........'],
+    coins: ['..####..', '.#....#.', '#..##..#', '#.#....#', '#..##..#', '.#....#.', '..####..', '........'],
+    calm: ['...#....', '...#....', '#######.', '#..#..#.', '.#.#.#..', '...#....', '.#####..', '........'],
+  };
+  function pix(g, rows, x, y, s, c) { g.fillStyle = OUT; for (let r = 0; r < 8; r++) for (let q = 0; q < 8; q++) if (rows[r][q] === '#') g.fillRect(x + q * s + 2, y + r * s + 2, s, s); g.fillStyle = c; for (let r = 0; r < 8; r++) for (let q = 0; q < 8; q++) if (rows[r][q] === '#') g.fillRect(x + q * s, y + r * s, s, s); }
+  const partIcon = (g, k, x, y, s) => pix(g, PIC[k], x, y, Math.round(s / 2), PARTS[k].c);
+  const gadIcon = (g, k, x, y, s) => pix(g, GIC[k], x, y, s, GADS[k].c);
+
+  /* ---------- the daily leaderboard (the site's own boards: one per day) ---------- */
+  const LBU = /^https?:/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname) ? '/api/lb' : 'https://box.pulseform.org/api/lb';
+  let DLB = null;
+  const lbKey = d => 'd' + d.replace(/-/g, '');
+  const myName = () => { try { return localStorage.getItem('pbx-mp-name') || 'Founder'; } catch (e) { return 'Founder'; } };
+  function dailyPost(d, sc) { if (K.bot) return; DLB = { busy: 1, top: [] }; try { fetch(LBU, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ g: 'fusion-or-bust', k: lbKey(d), n: myName(), t: sc }) }).then(r => r.json()).then(j => { DLB = { top: j.top || [], rank: j.rank, best: j.best }; }).catch(() => { DLB = { off: 1, top: [] }; }); } catch (e) { DLB = { off: 1, top: [] }; } }
+  function dailyGet(d) { if (K.bot) return; DLB = { busy: 1, top: [] }; try { fetch(LBU + '?g=fusion-or-bust&k=' + lbKey(d)).then(r => r.json()).then(j => { DLB = { top: j.top || [], rank: j.me && j.me.rank, best: j.me && j.me.t }; }).catch(() => { DLB = { off: 1, top: [] }; }); } catch (e) { DLB = { off: 1, top: [] }; } }
+  const scoreTxt = t => ERAS[Math.min(5, Math.floor(t / 1e8))].n + ' · ' + money((t % 1e8) * 1000);
+  function drawLB(g, x, y, w) {
+    tx(g, 'TODAY\'S TOP FOUNDERS', x + w / 2, y, HF(12), '#ffd23f', 'center');
+    if (!DLB || DLB.busy) { tx(g, 'Loading…', x + w / 2, y + 40, BF(22), MUT, 'center'); return; }
+    if (DLB.off) { tx(g, 'The leaderboard is offline right now.', x + w / 2, y + 40, BF(22), MUT, 'center'); return; }
+    DLB.top.slice(0, 5).forEach((r, i) => { tx(g, (i + 1) + '. ' + String(r.n).slice(0, 14), x, y + 36 + i * 28, BF(22), i ? TXT : '#ffd23f'); tx(g, scoreTxt(r.t), x + w, y + 36 + i * 28, BF(20), DIM, 'right'); });
+    if (DLB.rank) tx(g, 'You are #' + DLB.rank + ' today', x + w / 2, y + 36 + 5 * 28 + 6, HF(11), LIME, 'center');
+  }
   /* ---------- the screens ---------- */
   // Layout: the meters across the top, the room and the visitor on the left, the card (who, what they say, your two
   // answers) in a tall panel on the right.
@@ -3156,7 +3693,11 @@ const GAME = {
   const meterX = i => 424 + (i % 3) * 228, meterY = i => 10 + Math.floor(i / 3) * 52;
   // the orbs that fly from an answer into each meter it changed
   const orbs = [];
-  function sendOrbs(x, y) { if (!cur || !cur.delta) return; MK.forEach((k, i) => { const d = cur.delta[k]; if (!d) return; orbs.push({ x, y, tx: meterX(i) + 120, ty: meterY(i) + 22, t: -i * .06, k, d, c: METERS[i].c }); }); }
+  function sendOrbs(x, y) { if (!cur || !cur.delta) return;
+    let up = 0, dn = 0; for (const k in cur.delta) { if (cur.delta[k] > 0) up += cur.delta[k]; else dn -= cur.delta[k]; }
+    if (dn >= 20) K.flash('#ff2a1a', .22); else if (up >= 16) K.flash('#c6ff3d', .14);
+    MK.forEach((k, i) => { const d = cur.delta[k]; if (!d) return; burstAt(66, 128, d > 0 ? [METERS[i].c, '#ffffff'] : ['#5a5468', '#3a3448'], Math.min(26, 6 + Math.abs(d)), d > 0 ? 50 : 26); });
+    MK.forEach((k, i) => { const d = cur.delta[k]; if (!d) return; orbs.push({ x, y, tx: meterX(i) + 120, ty: meterY(i) + 22, t: -i * .06, k, d, c: METERS[i].c }); }); }
   function stepOrbs(dt) { for (let i = orbs.length - 1; i >= 0; i--) { const o = orbs[i]; o.t += dt; if (o.t >= .55) { orbs.splice(i, 1); bump[o.k] = 1; pop(o.tx, o.ty + 40, (o.d > 0 ? '+' : '') + o.d, o.d > 0 ? LIME : RED, 16); K.sfx(o.d > 0 ? 880 : 220, .05, o.d > 0 ? 'triangle' : 'square', .04); } } for (const k in bump) bump[k] = Math.max(0, bump[k] - dt * 3); }
   function drawOrbs(g) { for (const o of orbs) { if (o.t < 0) continue; const q = ease(o.t / .55), x = lp(o.x, o.tx, q), y = lp(o.y, o.ty, q) - Math.sin(q * Math.PI) * 120, r = sn(10 + Math.min(10, Math.abs(o.d) / 2));
     g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(sn(x - r / 2) + 4, sn(y - r / 2) + 4, r, r); g.fillStyle = o.d > 0 ? o.c : RED; g.fillRect(sn(x - r / 2), sn(y - r / 2), r, r); g.fillStyle = '#ffffff'; g.fillRect(sn(x - r / 2), sn(y - r / 2), 4, 4);
@@ -3167,7 +3708,9 @@ const GAME = {
     stage();
     const era = run ? run.era : 0, f = run ? Object.assign({}, run.f, { lampLit: !!run.f.lamp, hype: dispM.hype, year: ERAS[era].yr + Math.floor(run.turn / 52), power: era === 5 ? .3 + .7 * run.turn / ERAS[5].len : 0 }) : {};
     room(era, T, f);
-    if ((mode === 'play' || mode === 'book') && cur) { const x = visitorX(); SHD(x, VY, 24, 4, .55); person(x, VY, lookOf(cur.c.who), T, { walk: cur.ph === 'in' || cur.ph === 'out', talk: cur.ph === 'ask' && cur.typed < (cur.c.text || '').length + 30 }); }
+    drawBuilds(T);
+    if ((mode === 'play' || mode === 'book' || mode === 'shop') && cur) { const x = visitorX(); SHD(x, VY, 24, 4, .55); person(x, VY, lookOf(cur.c.who), T, { walk: cur.ph === 'in' || cur.ph === 'out', talk: cur.ph === 'ask' && cur.typed < (cur.c.text || '').length + 30 }); }
+    if (mode === 'play' && cur && cur.c.ev && cur.ph !== 'out') drawEv(cur.c.ev, T);
     fxDraw();
     stageOut(g);
     // colour grade per era, a soft vignette and faint scanlines over the scene
@@ -3181,7 +3724,7 @@ const GAME = {
   // the meters: big glass bars of coloured liquid with a wobbling edge
   function drawMeters(g) {
     METERS.forEach((q, i) => {
-      const x = meterX(i), y = meterY(i), v = dispM[q.k], real = run.m[q.k], danger = real < 16 || real > 84, b = bump[q.k] || 0, blink = danger && Math.sin(T * 8) > 0;
+      const b = bump[q.k] || 0, x = meterX(i) + Math.round(Math.sin(T * 70) * b * 2) * 2, y = meterY(i), v = dispM[q.k], real = run.m[q.k], danger = real < 16 || real > 84, blink = danger && Math.sin(T * 8) > 0;
       const bx = x + 40, bw = 176, bh = 42;
       // the icon in its own little socket
       box(g, x, y, 36, bh, { fill: '#0a0812', edge: blink ? RED : shade(q.c, -.35), sh: false, hi: false });
@@ -3213,56 +3756,105 @@ const GAME = {
     g.fillStyle = 'rgba(10,8,18,.88)'; g.fillRect(K.view.x0, 0, K.view.x1 - K.view.x0, 116); g.fillStyle = '#3a3058'; g.fillRect(K.view.x0, 116, K.view.x1 - K.view.x0, 4); g.fillStyle = 'rgba(198,255,61,.25)'; g.fillRect(K.view.x0, 116, (K.view.x1 - K.view.x0) * Math.min(1, run.turn / E.len), 4);
     tx(g, E.n.toUpperCase(), 128, 32, HF(15), LIME); tx(g, when(), 128, 60, BF(22), TXT);
     const G = E.goal, gk = Object.keys(G), left = Math.max(0, E.len - run.turn), met = goalMet();
-    const goalS = gk.length < 6 ? gk.map(k => METERS.find(q => q.k === k).n + ' ' + G[k] + '+').join(', ') : 'all six ' + G.cash + '+';
-    tx(g, (left ? left + ' wks · ' : '') + 'Goal: ' + goalS + (met ? ' ✔' : ''), 128, 90, BF(18), met ? LIME : AMB);
+    const goalS = gk.length < 6 ? gk.map(k => METERS.find(q => q.k === k).n + ' ' + Math.round(run.m[k]) + '/' + G[k]).join(', ') : 'all six ' + G.cash + '+';
+    tx(g, (left ? left + ' wks · ' : 'Reach it! · ') + 'Goal: ' + goalS + (met ? ' ✔' : ''), 128, 90, BF(18), met ? LIME : AMB);
+    drawStrip(g);
     // the era badge
     box(g, 64, 18, 52, 52, { fill: P2, edge: LIME, sh: false }); tx(g, String(run.era + 1), 90, 46, HF(18), LIME, 'center');
     drawMeters(g);
     tx(g, money(run.nw), 1256, 34, HF(15), '#ffd23f', 'right'); tx(g, 'net worth', 1256, 58, BF(16), MUT, 'right');
     btn(g, '📖 ' + pagesN() + '/24', 1120, 70, 136, 38, () => { prevMode = mode; mode = 'book'; bookTab = 'pages'; K.sfx(660, .05, 'triangle', .05); }, { col: P2, ink: TXT, font: BF(20), id: 'book' });
   }
+  // the era's weeks as a strip under the top bar, with markers for what's coming: builds, the crisis, the rival, the boss
+  function drawStrip(g) {
+    const E = ERAS[run.era], S = run.sp, x0 = K.view.x0, W = K.view.x1 - x0, at = t => x0 + W * Math.min(1, t / E.len);
+    g.fillStyle = '#3a3058'; g.fillRect(x0, 116, W, 8); g.fillStyle = goalMet() ? LIME : AMB; g.fillRect(x0, 116, Math.round((at(run.turn) - x0) / 4) * 4, 8);
+    if (!S) return;
+    const mk = (t, ic, c, done) => { if (t == null) return; const x = Math.min(K.view.x1 - 30, sn(at(t)) - 12); box(g, x, 106, 24, 24, { fill: done ? P2 : c, edge: OUT, sh: false, hi: false }); pix(g, STRIP[ic], x + 4, 110, 2, done ? MUT : INK); };
+    mk(S.b[0], 'b', AMB, S.done.b0); mk(S.b[1], 'b', AMB, S.done.b1); mk(S.c, 'c', RED, S.done.c); mk(S.r, 'r', '#a98bff', S.done.r); mk(E.len, 's', '#ffd23f', false);
+  }
+  const STRIP = { b: ['###.....', '####....', '.####...', '..####..', '...##...', '....##..', '.....##.', '......##'], c: ['...##...', '...##...', '...##...', '...##...', '...##...', '........', '...##...', '...##...'],
+    r: ['.######.', '########', '##.##.##', '########', '.######.', '..#..#..', '..####..', '........'], s: ['...##...', '...##...', '########', '.######.', '..####..', '.##..##.', '##....##', '........'] };
+  // the left side: the workshop, your gadgets, the rival, the daily challenge
+  function drawSide(g) {
+    let y = run.sched.length ? 192 : 140;
+    const np = PKEYS.reduce((n, k) => n + (run.parts[k] || 0), 0), canAny = GKEYS.some(canMake);
+    btn(g, '🔧 Workshop · ' + np + ' part' + (np === 1 ? '' : 's') + (canAny ? ' ★' : ''), 20, y, 300, 44, () => { mode = 'shop'; K.sfx(660, .05, 'triangle', .05); }, { font: BF(21), col: canAny ? AMB : P2, ink: canAny ? INK : TXT, id: 'shop' });
+    y += 54;
+    const ask = !!(cur && cur.ph === 'ask');
+    let i = 0; for (const k of GKEYS) { if (!run.gad[k]) continue; const bx = 20 + (i % 2) * 152, by = y + Math.floor(i / 2) * 50;
+      const hv = btn(g, '', bx, by, 146, 44, () => useGad(k), { col: ask ? P2 : P1, off: !ask, id: 'g' + k }); gadIcon(g, k, bx + 10, by + 6 + (hv ? -4 : 0), 4); tx(g, GADS[k].n.split(' ')[0] + (run.gad[k] > 1 ? ' ×' + run.gad[k] : ''), bx + 50, by + 22 + (hv ? -4 : 0), BF(19), ask ? TXT : MUT, 'left', 0);
+      if (hv) { box(g, 20, by + 50, 300, 52, { fill: P0, edge: GADS[k].c, sh: false }); txw(g, GADS[k].d, 30, by + 66, 280, BF(17), TXT, 20, 'left', 0, 2); } i++; }
+    if (i) y += Math.ceil(i / 2) * 50 + 4;
+    if (run.peek > 0) { tx(g, '🔮 Seeing the future: ' + run.peek + ' more', 24, y + 12, BF(19), '#c78bff'); y += 30; }
+    if (run.shield) { tx(g, '🛡 Bubble Shield is up', 24, y + 12, BF(19), '#7ad8ff'); y += 30; }
+    // the rival, once he has shown up
+    if (run.proof || run.rage || run.used.rv_0 || run.era > 0) {
+      box(g, 20, y, 300, 56, { fill: 'rgba(20,12,24,.9)', edge: '#a98bff', sh: false });
+      tx(g, 'RIVAL: V. CRANE', 34, y + 18, HF(9), '#c8b0ff'); tx(g, 'proof', 214, y + 18, BF(16), MUT);
+      for (let k = 0; k < 3; k++) { g.fillStyle = k < run.proof ? '#ffd23f' : '#3a3058'; g.fillRect(262 + k * 16, y + 12, 12, 12); }
+      g.fillStyle = '#2a1a2a'; g.fillRect(34, y + 34, 272, 10); g.fillStyle = run.rage > 60 ? RED : '#ff8a5c'; g.fillRect(34, y + 34, Math.round(272 * run.rage / 100 / 4) * 4, 10); tx(g, 'anger', 300, y + 39, BF(14), MUT, 'right');
+      y += 66;
+    }
+    if (run.daily) { box(g, 20, y, 300, 40, { fill: '#3a3010', edge: '#ffd23f', sh: false }); tx(g, '📅 DAILY CHALLENGE · ' + run.daily.slice(5), 34, y + 20, BF(19), '#ffd23f'); }
+  }
   function drawCard(g) {
     if (!cur) return;
     const c = cur.c, ch = charOf(c), slide = cur.ph === 'in' ? 1 - ease(cur.t / .55) : cur.ph === 'out' ? ease(cur.t / .45) : 0, x = PX + Math.round(slide * 600 / 4) * 4, y = PY, w = PW, h = PH;
-    const edge = c.crisis ? RED : c.boss ? '#ffd23f' : c.back ? '#39d0ff' : c.gamble ? AMB : EDGE;
+    const edge = c.crisis ? RED : c.rival ? '#a98bff' : c.boss ? '#ffd23f' : c.sp === 'build' ? AMB : c.gold ? '#ffd23f' : c.back ? '#39d0ff' : c.gamble ? AMB : EDGE;
     box(g, x, y, w, h, { edge, fill: P1 });
     // the name plate
     box(g, x + 16, y + 16, w - 32, 64, { fill: c.crisis ? '#3a1418' : c.boss ? '#3a3010' : P2, edge, sh: false });
     tx(g, ch.name.toUpperCase(), x + 36, y + 40, HF(14), c.crisis ? RED : c.boss ? '#ffd23f' : LIME);
     tx(g, ch.role, x + 36, y + 64, BF(18), DIM);
-    const tag = c.boss ? '★ BIG DECISION' : c.crisis ? '! CRISIS' : c.back ? '✉ BACK WITH NEWS' : c.gamble ? '? GAMBLE' : '';
+    const tag = c.rival && c.boss ? 'SHOWDOWN' : c.rival ? 'RIVAL' : c.boss ? '★ BIG DECISION' : c.crisis ? '! CRISIS' : c.sp === 'build' ? 'BUILD' : c.gold ? 'GOLDEN' : c.back ? '✉ BACK WITH NEWS' : c.gamble ? '? GAMBLE' : '';
     if (tag) tx(g, tag, x + w - 36, y + 48, HF(10), edge, 'right');
+    if (cur.clock && cur.ph === 'ask') { const f = cl(cur.clock / 9, 0, 1); g.fillStyle = '#3a1418'; g.fillRect(x + 16, y + 86, w - 32, 12); g.fillStyle = f < .35 && Math.sin(T * 16) > 0 ? '#ffffff' : RED; g.fillRect(x + 16, y + 86, Math.round((w - 32) * f / 4) * 4, 12); tx(g, Math.ceil(cur.clock) + 's', x + w - 36, y + 68, HF(13), Math.sin(T * 12) > 0 || cur.clock > 3 ? RED : '#ffffff', 'right'); }
     // a little speech tail pointing at the visitor
     g.fillStyle = edge; for (let k = 0; k < 4; k++) g.fillRect(x - 4 - k * 8, y + 150 + k * 4, 8, 16 - k * 4);
     // the words (a follow-up shows what happened)
     const words = c.res && cur.out ? (cur.out.text || c.text) : c.text, shown = words.slice(0, Math.floor(cur.typed));
     if (c.res && cur.out) { box(g, x + 16, y + 92, w - 32, 36, { fill: cur.out.win ? '#1e3a10' : '#3a1418', edge: cur.out.win ? LIME : RED, sh: false }); tx(g, cur.out.win ? '✔ IT WORKED' : '✘ IT WENT WRONG', x + w / 2, y + 112, HF(12), cur.out.win ? LIME : RED, 'center'); }
-    txw(g, shown, x + 32, y + (c.res ? 158 : 116), w - 64, BF(29), TXT, 36, 'left', 1, 7);
+    txw(g, shown, x + 32, y + (c.res ? 158 : 116), w - 64, BF(cur.fav ? 26 : 29), TXT, cur.fav ? 32 : 36, 'left', 1, cur.fav ? 6 : 7);
     if (cur.ph === 'ask' && cur.typed < words.length && Math.sin(T * 10) > 0) { g.fillStyle = LIME; g.fillRect(x + w - 48, y + 356, 12, 4); }
     hoverFx = null;
     const ay = y + 368;
     if (cur.ph === 'ask') {
       if (cur.typed < words.length) { btns.push({ x: 0, y: 120, w: 1280, h: 600, fn: () => { cur.typed = 999; } }); return; }
       if (c.res) { btn(g, 'CONTINUE', x + 16, ay + 70, w - 32, 96, () => { choose('res'); sendOrbs(x + w / 2, ay + 110); }, { size: 18, id: 'go' }); return; }
-      [['yes', ay, LIME, '1'], ['no', ay + 104, AMB, '2']].forEach(([k, by, col, key]) => {
-        const A = c[k]; if (!A) return; const bx = x + 16, bw = w - 32, bh = 92;
+      const three = !!cur.fav, BH = three ? 72 : 92, Y0 = three ? y + 332 : ay, GAP = three ? 6 : 12, rows = [['yes', Y0, LIME, '1'], ['no', Y0 + BH + GAP, AMB, '2']];
+      if (three) rows.push(['fav', Y0 + (BH + GAP) * 2, '#c78bff', '3']);
+      rows.forEach(([k, by, col, key]) => {
+        const A = k === 'fav' ? cur.fav : c[k]; if (!A) return; const bx = x + 16, bw = w - 32, bh = BH;
         const hv = btn(g, '', bx, by, bw, bh, () => { choose(k); sendOrbs(bx + bw / 2, by + bh / 2); }, { col, id: k });
         const dy = hv ? -U : 0;
-        box(g, bx + 14, by + 22 + dy, 40, 44, { fill: shade(col, -.5), edge: shade(col, -.7), sh: false, hi: false }); tx(g, key, bx + 34, by + 46 + dy, HF(14), col, 'center', 0);
+        const cy2 = by + bh / 2; box(g, bx + 14, cy2 - 22 + dy, 40, 44, { fill: shade(col, -.5), edge: shade(col, -.7), sh: false, hi: false }); tx(g, key, bx + 34, cy2 + dy, HF(14), col, 'center', 0);
         // the answer gives no hint of which meters it will move: you find out after you choose
-        const lab = A.label || (k === 'yes' ? 'Yes' : 'No'), room2 = bw - 140;
-        let fs = 30; g.font = BF(fs); while (fs > 18 && g.measureText(lab).width > room2) { fs -= 2; g.font = BF(fs); }
-        tx(g, lab, bx + 70, by + 46 + dy, BF(fs), INK, 'left', 0);
+        // the Crystal Ball shows which meters an answer moves (up or down)
+        let hint = []; if (run.peek > 0) { const F = A.fx || (A.win ? null : {}) || {}; if (A.win || A.duel) hint = null; else hint = MK.filter(m => F[m]).map(m => [m, F[m]]); }
+        const lab = A.label || (k === 'yes' ? 'Yes' : 'No'), room2 = bw - 140 - (hint ? hint.length * 34 : 30);
+        let fs = three ? 26 : 30; g.font = BF(fs); while (fs > 16 && g.measureText(lab).width > room2) { fs -= 2; g.font = BF(fs); }
+        tx(g, lab, bx + 70, cy2 + dy, BF(fs), INK, 'left', 0);
+        if (run.peek > 0) { let hx = bx + bw - 76; if (!hint) tx(g, '?', hx + 10, cy2 + dy, HF(16), INK, 'center', 0); else for (const [m, d] of hint.slice().reverse()) { icon(g, m, hx, cy2 - 16 + dy, 2, METERS[MK.indexOf(m)].c); tx(g, d > 0 ? '▲' : '▼', hx + 8, cy2 + 12 + dy, BF(14), d > 0 ? '#1e5a10' : '#8a1a10', 'center', 0); hx -= 34; } }
         // a pixel arrow on the right that nudges forward when hovered
-        const ax2 = bx + bw - 44 + (hv ? 4 + Math.round(Math.sin(T * 8) * 2) : 0), ay2 = by + 30 + dy;
+        const ax2 = bx + bw - 44 + (hv ? 4 + Math.round(Math.sin(T * 8) * 2) : 0), ay2 = cy2 - 14 + dy;
         g.fillStyle = shade(col, -.55); for (let r = 0; r < 7; r++) { const w2 = (r < 4 ? r : 6 - r) + 1; g.fillRect(ax2, ay2 + r * 4, w2 * 4, 4); }
       });
     } else if (cur.ph === 'note') {
       const msg = cur.note || (c.res ? '' : 'Done.'), pg = cur.page;
       box(g, x + 16, ay, w - 32, 196, { fill: P0, edge: pg ? '#ffd23f' : cur.gambleWon === false ? RED : cur.gambleWon ? LIME : EDGE });
       if (pg) { tx(g, '📖 NOTEBOOK PAGE ' + pg + ' FOUND!', x + w / 2, ay + 44, HF(13), '#ffd23f', 'center'); txw(g, '"' + PAGES[pg].t + '"', x + 40, ay + 88, w - 80, BF(26), TXT, 30, 'center'); tx(g, 'Read it in the notebook (top right).', x + w / 2, ay + 156, BF(20), DIM, 'center'); }
-      else txw(g, msg || '…', x + 40, ay + 44, w - 80, BF(28), TXT, 34, 'left', 1, 4);
+      else {
+        let ny = ay + 44;
+        const head = cur.late ? ['TOO SLOW!', RED] : cur.built ? ['NEW: ' + BUILDS[cur.built].n.toUpperCase() + '!', AMB] : cur.saved ? ['SECOND WIND! ' + cur.saved.toUpperCase() + ' BOUNCED BACK', LIME] : cur.shielded ? ['THE SHIELD BLOCKED THE BAD STUFF', '#7ad8ff'] : cur.gambleWon === true && c.rival ? ['CRANE IS BEATEN!', '#ffd23f'] : null;
+        if (head) { tx(g, head[0], x + 40, ny - 8, HF(12), head[1]); ny += 26; }
+        txw(g, msg || '…', x + 40, ny, w - 80, BF(head ? 25 : 28), TXT, head ? 30 : 34, 'left', 1, head ? 3 : 4);
+        if (cur.part) { partIcon(g, cur.part, x + 40, ay + 150, 6); tx(g, '+1 ' + PARTS[cur.part].n + ' for the workshop', x + 76, ay + 164, BF(19), PARTS[cur.part].c); }
+      }
       if (Math.sin(T * 4) > 0) tx(g, 'click to continue ▸', x + w - 40, ay + 176, BF(18), MUT, 'right');
+      // the visitor's face says how it went
+      if (cur.delta && !cur.page) { let up = 0, dn = 0; for (const k in cur.delta) { if (cur.delta[k] > 0) up += cur.delta[k]; else dn -= cur.delta[k]; } const mood = cur.built || up > dn + 2 ? ['♥', LIME] : dn > up + 2 ? ['!#', RED] : ['…', DIM], bob = Math.round(Math.sin(T * 5) * 2) * 2, k2 = ease(Math.min(1, cur.t * 4));
+        const hy = (cur.c.who && lookOf(cur.c.who).age === 'kid' ? 400 : 336) + bob; g.globalAlpha = k2; box(g, 300, hy, 64, 52, { fill: '#f6f1ff', edge: mood[1] }); g.fillStyle = mood[1]; g.fillRect(304, hy + 48, 8, 8); g.fillRect(296, hy + 56, 8, 8); tx(g, mood[0], 332, hy + 26, HF(16), mood[1] === DIM ? MUT : mood[1], 'center', 0); g.globalAlpha = 1; }
       btns.push({ x: 0, y: 120, w: 1280, h: 600, fn: afterNote });
     }
   }
@@ -3286,7 +3878,7 @@ const GAME = {
     g.font = HF(44); let lx = 640 - g.measureText(name).width / 2;
     [...name].forEach((chh, i) => { const k = cl((q - .4 - i * .07) / .3, 0, 1); if (k > 0) { g.globalAlpha = k; tx(g, chh, lx, 230 - (1 - back(k)) * 60, HF(44), LIME, 'left', 2); } g.font = HF(44); lx += g.measureText(chh).width; });
     g.globalAlpha = 1;
-    if (q > 1.6) { const a = Math.min(1, (q - 1.6) * 2); g.globalAlpha = a; txw(g, E.tip, 240, 300, 800, BF(30), TXT, 36, 'center'); tx(g, 'Net worth ' + money(run.nw), 640, 376, HF(15), '#ffd23f', 'center'); tx(g, 'Choices now hit ' + Math.round((E.k - 1) * 100) + '% harder · ' + E.len + ' weeks · Goal: ' + Object.keys(E.goal).map(k => METERS.find(m => m.k === k).n + ' ' + E.goal[k] + '+').join(', '), 640, 416, BF(22), AMB, 'center'); g.globalAlpha = 1; }
+    if (q > 1.6) { const a = Math.min(1, (q - 1.6) * 2); g.globalAlpha = a; txw(g, E.tip, 240, 300, 800, BF(30), TXT, 36, 'center'); tx(g, 'Net worth ' + money(run.nw), 640, 376, HF(15), '#ffd23f', 'center'); tx(g, 'Choices now hit ' + Math.round((E.k / ERAS[0].k - 1) * 100) + '% harder · ' + E.len + ' weeks · Goal: ' + Object.keys(E.goal).map(k => METERS.find(m => m.k === k).n + ' ' + E.goal[k] + '+').join(', '), 640, 416, BF(22), AMB, 'center'); g.globalAlpha = 1; }
     if (q > 2.4) btn(g, 'OPEN THE DOORS', 440, 450, 400, 72, () => { mode = 'play'; cur = null; K.sfx(660, .1, 'triangle', .06); }, { size: 15, id: 'era' });
   }
   function drawEnd(g) {
@@ -3297,21 +3889,31 @@ const GAME = {
     tx(g, I.story && !E.bad ? 'AN ENDING' : 'THE END', 640, 104, HF(14), DIM, 'center');
     const ttl = E.t.toUpperCase(), shown = ttl.slice(0, Math.floor(modeT * 20));
     tx(g, shown, 640, 156, HF(30), col, 'center', 2);
-    if (modeT > .8) { g.globalAlpha = Math.min(1, (modeT - .8) * 2); txw(g, E.s, 220, 220, 840, BF(29), TXT, 36, 'center'); g.globalAlpha = 1; }
-    tx(g, ERAS[I.era].n + ' · ' + I.total + ' decisions · ' + money(I.nw) + (I.pages ? ' · ' + I.pages + ' new pages' : ''), 640, 432, BF(22), DIM, 'center');
+    if (modeT > .8) { g.globalAlpha = Math.min(1, (modeT - .8) * 2); if (I.daily) txw(g, E.s, 200, 220, 540, BF(26), TXT, 32, 'center', 1, 5); else txw(g, E.s, 220, 220, 840, BF(29), TXT, 36, 'center'); g.globalAlpha = 1; }
+    tx(g, ERAS[I.era].n + ' · ' + I.total + ' decisions · ' + money(I.nw) + (I.pages ? ' · ' + I.pages + ' new pages' : ''), I.daily ? 470 : 640, 432, BF(22), DIM, 'center');
     const seen = Object.keys(SV.endings).length;
-    tx(g, (I.first ? '★ NEW ENDING! ' : '') + seen + ' of ' + Object.keys(ENDINGS).length + ' endings found', 640, 470, HF(12), I.first ? '#ffd23f' : MUT, 'center');
+    tx(g, (I.first ? '★ NEW ENDING! ' : '') + seen + ' of ' + Object.keys(ENDINGS).length + ' endings found   ·   +' + I.sparks + ' SPARKS', 640, 470, HF(12), I.first ? '#ffd23f' : MUT, 'center');
     if (modeT < 1.4) return;
+    if (I.daily) {
+      box(g, 760, 210, 330, 250, { fill: P0, edge: '#ffd23f', sh: false }); drawLB(g, 780, 236, 290);
+      btn(g, 'TRY TODAY AGAIN', 200, 512, 420, 76, () => { startDaily(); }, { size: 13, col: '#ffd23f', id: 'dagain' });
+      btn(g, 'BACK TO MY COMPANY', 660, 512, 420, 76, () => { backToMain(); }, { size: 13, id: 'dback' });
+      btn(g, 'UNLOCKS · ' + SV.sparks + ' Sparks', 440, 600, 400, 48, () => { prevMode = 'end'; mode = 'book'; bookTab = 'unl'; }, { font: BF(22), col: P2, ink: TXT, id: 'unl2' });
+      return;
+    }
     const canRetry = !I.story && SV.check && SV.check.era === I.era;
     if (canRetry) { btn(g, 'TRY ' + ERAS[I.era].n.toUpperCase() + ' AGAIN', 200, 512, 460, 76, () => { retryEra(); }, { size: 13, id: 'retry' }); btn(g, 'START OVER', 680, 512, 400, 76, () => { newRun(); mode = 'play'; }, { size: 14, col: AMB, id: 'new' }); }
     else btn(g, 'START A NEW COMPANY', 380, 512, 520, 76, () => { newRun(); mode = 'play'; }, { size: 15, id: 'new' });
-    btn(g, '📖 NOTEBOOK & ENDINGS', 440, 600, 400, 48, () => { prevMode = 'end'; mode = 'book'; }, { font: BF(22), col: P2, ink: TXT, id: 'book2' });
+    btn(g, '📖 NOTEBOOK', 200, 600, 280, 48, () => { prevMode = 'end'; mode = 'book'; bookTab = 'pages'; }, { font: BF(22), col: P2, ink: TXT, id: 'book2' });
+    btn(g, 'UNLOCKS · ' + SV.sparks + ' Sparks', 500, 600, 280, 48, () => { prevMode = 'end'; mode = 'book'; bookTab = 'unl'; }, { font: BF(22), col: SV.sparks >= 5 ? AMB : P2, ink: SV.sparks >= 5 ? INK : TXT, id: 'unl2' });
+    btn(g, '📅 DAILY CHALLENGE', 800, 600, 280, 48, () => { startDaily(); }, { font: BF(22), col: '#ffd23f', ink: INK, id: 'daily2' });
   }
   function drawBook(g) {
     const v = K.view; g.fillStyle = 'rgba(6,4,12,.9)'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
     box(g, 60, 30, 1160, 660, { fill: '#2a2216', edge: '#6a5030' });
-    btn(g, 'NOTEBOOK ' + pagesN() + '/24', 90, 52, 320, 52, () => { bookTab = 'pages'; }, { size: 12, col: bookTab === 'pages' ? '#ffd23f' : P2, ink: bookTab === 'pages' ? INK : TXT, id: 'tp' });
-    btn(g, 'ENDINGS ' + Object.keys(SV.endings).length + '/' + Object.keys(ENDINGS).length, 430, 52, 320, 52, () => { bookTab = 'ends'; }, { size: 12, col: bookTab === 'ends' ? '#ffd23f' : P2, ink: bookTab === 'ends' ? INK : TXT, id: 'te' });
+    btn(g, 'NOTEBOOK ' + pagesN() + '/24', 90, 52, 280, 52, () => { bookTab = 'pages'; }, { size: 11, col: bookTab === 'pages' ? '#ffd23f' : P2, ink: bookTab === 'pages' ? INK : TXT, id: 'tp' });
+    btn(g, 'ENDINGS ' + Object.keys(SV.endings).length + '/' + Object.keys(ENDINGS).length, 384, 52, 280, 52, () => { bookTab = 'ends'; }, { size: 11, col: bookTab === 'ends' ? '#ffd23f' : P2, ink: bookTab === 'ends' ? INK : TXT, id: 'te' });
+    btn(g, 'UNLOCKS', 678, 52, 220, 52, () => { bookTab = 'unl'; }, { size: 11, col: bookTab === 'unl' ? '#ffd23f' : P2, ink: bookTab === 'unl' ? INK : TXT, id: 'tu' });
     btn(g, 'CLOSE', 1050, 52, 140, 52, () => { mode = prevMode === 'book' ? 'play' : prevMode; }, { size: 12, col: AMB, id: 'close' });
     if (bookTab === 'pages') {
       for (let i = 1; i <= 24; i++) { const has = SV.pages.includes(i), cx = 90 + ((i - 1) % 8) * 100, cy = 128 + Math.floor((i - 1) / 8) * 92, sel = bookPage === i;
@@ -3321,6 +3923,15 @@ const GAME = {
       if (P && SV.pages.includes(bookPage)) { tx(g, 'PAGE ' + bookPage, 924, 162, HF(11), '#8a6a40', 'left', 0); txw(g, P.t, 924, 198, 246, BF(26), '#3a2a14', 30, 'left', 0, 3); txw(g, P.s, 924, 300, 246, BF(22), '#3a2a14', 27, 'left', 0, 13); }
       else txw(g, 'Pages of Grandma Nell\'s notebook turn up as you play: in the garage, the shop, the factory and beyond. Pick a found page to read it.', 924, 170, 246, BF(22), '#5a4a30', 27, 'left', 0);
       tx(g, 'Pages you find are kept for good, even if your company fails.', 90, 432, BF(22), '#c8b890');
+    } else if (bookTab === 'unl') {
+      tx(g, SV.sparks + ' SPARKS', 90, 136, HF(16), '#ffd23f'); tx(g, 'Every run earns Sparks: more for going further, pages and new endings.', 360, 136, BF(20), '#c8b890');
+      UNL.forEach((U, i) => { const x = 90 + (i % 3) * 370, y = 170 + Math.floor(i / 3) * 166, own = SV.un.includes(U.k), on = U.look ? !!SV.looks[U.k] : own;
+        box(g, x, y, 350, 150, { fill: own ? '#3a3020' : '#2a2216', edge: own ? '#ffd23f' : '#6a5030', sh: false });
+        tx(g, U.n, x + 18, y + 28, HF(12), own ? '#ffd23f' : '#e8dcc0'); txw(g, U.d, x + 18, y + 60, 314, BF(20), '#e8dcc0', 24, 'left', 0, 2);
+        if (!own) btn(g, U.cost + ' SPARKS', x + 18, y + 98, 190, 40, () => { if (SV.sparks >= U.cost) { SV.sparks -= U.cost; SV.un.push(U.k); if (U.look) SV.looks[U.k] = 1; K.chime(660, [0, 4, 7, 12, 16]); persist(); } }, { size: 12, off: SV.sparks < U.cost, col: '#ffd23f', id: 'u' + U.k });
+        else if (U.look) btn(g, on ? 'ON' : 'OFF', x + 18, y + 98, 110, 40, () => { SV.looks[U.k] = on ? 0 : 1; persist(); }, { size: 12, col: on ? LIME : P2, ink: on ? INK : TXT, id: 'l' + U.k });
+        else tx(g, '✔ Yours' + (['dot', 'bram', 'kit', 'crystal', 'gold', 'wind'].includes(U.k) ? ' (from your next company)' : ''), x + 18, y + 118, BF(19), LIME); });
+      tx(g, 'Unlocks never change the Daily Challenge, so it stays fair for everyone.', 90, 668, BF(19), '#a89870');
     } else {
       Object.keys(ENDINGS).forEach((id, i) => { const E = ENDINGS[id], has = SV.endings[id], cx = 90 + (i % 2) * 560, cy = 126 + Math.floor(i / 2) * 54;
         tx(g, has ? (E.best ? '★ ' : E.bad ? '✘ ' : '✔ ') + E.t : '???', cx, cy + 14, BF(26), has ? (E.best ? '#ffd23f' : E.bad ? '#ff9a8a' : LIME) : '#6a5a40');
@@ -3346,7 +3957,7 @@ const GAME = {
   /* ---------- the kit hooks ---------- */
   GAME.reset = () => {
     loadSave(); T = 0; pops.length = 0; run = null; cur = null;
-    if (SV.run) { run = SV.run; mode = 'play'; cur = null; }
+    if (SV.run) { run = SV.run; mode = 'play'; cur = null; goldOn = !run.daily && has('gold'); }
     else { newRun(); mode = SV.seen ? 'play' : 'intro'; introI = 0; }
     modeT = 0;
   };
@@ -3354,6 +3965,7 @@ const GAME = {
     T += dt; modeT += dt;
     fxStep(dt); stepOrbs(dt);
     if (!run) return;
+    if (mode === 'mini') { miniUpdate(dt); return; }
     dimming(dt, run.era);
     for (const k of MK) dispM[k] = lp(dispM[k], run.m[k], Math.min(1, dt * 4));
     // endings: fireworks for the good ones, rain for the bad
@@ -3364,6 +3976,8 @@ const GAME = {
       cur.t += dt;
       if (cur.ph === 'in' && cur.t > .6) { cur.ph = 'ask'; cur.t = 0; if (cur.c.crisis) { K.shake(5); K.sfx(140, .3, 'sawtooth', .05, -30); } if (cur.c.boss) K.chime(392, [0, 7, 12]); }
       if (cur.ph === 'note' && cur.page && !cur.paged) { cur.paged = 1; confetti(70); }
+      // a crisis clock runs once the words are all out
+      if (cur.ph === 'ask' && cur.clock && cur.typed >= (cur.c.text || '').length) { const was = Math.ceil(cur.clock); cur.clock -= dt; if (Math.ceil(cur.clock) !== was && cur.clock > 0) K.sfx(cur.clock < 3 ? 1200 : 900, .04, 'square', .05); if (cur.clock <= 0) { cur.clock = 0; choose('late'); sendOrbs(PX + PW / 2, PY + 450); K.shake(8); } }
       if (cur.ph === 'ask') { const before = Math.floor(cur.typed); cur.typed += dt * 75; if (Math.floor(cur.typed) !== before && Math.floor(cur.typed) % 3 === 0 && cur.typed < (cur.c.text || '').length) K.sfx(600 + (Math.floor(cur.typed) % 5) * 40, .02, 'square', .015); }
       if (cur.ph === 'out' && cur.t > .5) { cur = null; deal(); }
     }
@@ -3372,7 +3986,9 @@ const GAME = {
     btns = []; const keepHover = hoverB; hoverB = null;
     if (!run) { loadSave(); run = SV.run || null; if (!run) { stage(); room(0, T, {}); stageOut(g); return; } }
     drawScene(g);
-    if (mode === 'play') { drawTop(g); drawCard(g); drawBottom(g); }
+    if (mode === 'play') { drawTop(g); drawCard(g); drawBottom(g); drawSide(g); }
+    else if (mode === 'shop') { drawTop(g); drawShop(g); }
+    else if (mode === 'mini') drawMini(g);
     else if (mode === 'era') drawEra(g);
     else if (mode === 'end') drawEnd(g);
     else if (mode === 'book') drawBook(g);
@@ -3382,44 +3998,83 @@ const GAME = {
     const v = K.view; if (v.y1 - v.y0 > (v.x1 - v.x0) * 1.15) { box(g, 240, v.y1 - 120, 800, 80, { fill: P2 }); tx(g, '↻ Turn your phone sideways to play', 640, v.y1 - 80, BF(30), TXT, 'center'); }
     if (hoverB === null && keepHover) hoverB = null;
   };
-  GAME.down = (x, y) => { mx = x; my = y; clickAt(x, y); };
+  GAME.down = (x, y) => { mx = x; my = y; if (mode === 'mini') { miniDown(x, y); return; } clickAt(x, y); };
+  GAME.up = () => miniUp();
   GAME.move = (x, y) => { mx = x; my = y; };
   GAME.key = (code, down) => {
+    if (mode === 'mini') { miniKey(code, down); return; }
     if (!down) return;
+    if (mode === 'shop') { if (code === 'Escape' || code === 'KeyW') mode = 'play'; return; }
     if (mode === 'play' && cur) {
-      if (cur.ph === 'ask') { if (cur.typed < (cur.c.res && cur.out ? (cur.out.text || '') : cur.c.text).length) { cur.typed = 999; return; } if (cur.c.res) { if (['Space', 'Enter', 'Digit1', 'ArrowLeft'].includes(code)) { choose('res'); sendOrbs(PX + PW / 2, PY + 480); } return; } if (['Digit1', 'ArrowUp', 'KeyA'].includes(code)) { choose('yes'); sendOrbs(PX + PW / 2, PY + 414); } if (['Digit2', 'ArrowDown', 'KeyD'].includes(code)) { choose('no'); sendOrbs(PX + PW / 2, PY + 518); } }
+      if (cur.ph === 'ask') { if (cur.typed < (cur.c.res && cur.out ? (cur.out.text || '') : cur.c.text).length) { cur.typed = 999; return; } if (cur.c.res) { if (['Space', 'Enter', 'Digit1', 'ArrowLeft'].includes(code)) { choose('res'); sendOrbs(PX + PW / 2, PY + 480); } return; } if (['Digit1', 'ArrowUp', 'KeyA'].includes(code)) { choose('yes'); sendOrbs(PX + PW / 2, PY + 414); } if (['Digit2', 'ArrowDown', 'KeyD'].includes(code)) { choose('no'); sendOrbs(PX + PW / 2, PY + 518); } if (code === 'Digit3' && cur.fav) { choose('fav'); sendOrbs(PX + PW / 2, PY + 540); } }
       else if (cur.ph === 'note' && ['Space', 'Enter'].includes(code)) afterNote();
     } else if (mode === 'era' && modeT > 2.2 && ['Space', 'Enter'].includes(code)) { mode = 'play'; cur = null; }
     else if (mode === 'intro' && ['Space', 'Enter'].includes(code)) clickAt(640, 360);
   };
-  GAME.esc = () => { if (mode === 'book') { mode = prevMode === 'book' ? 'play' : prevMode; return true; } return false; };
+  GAME.esc = () => { if (mode === 'shop') { mode = 'play'; return true; } if (mode === 'book') { mode = prevMode === 'book' ? 'play' : prevMode; return true; } return false; };
   // the attract mode on the title screen: a quick player who picks at random
   GAME.bot = dt => {
     if (!run || mode === 'end') { newRun(); mode = 'play'; }
-    if (mode === 'era' || mode === 'intro') { mode = 'play'; cur = null; }
+    if (mode === 'mini') miniSkip();
+    if (mode === 'era' || mode === 'intro' || mode === 'shop') { mode = 'play'; cur = null; }
     if (cur && cur.ph === 'ask') { cur.typed = 999; if ((cur.bt = (cur.bt || 0) + dt) > 1.4) choose(cur.c.res ? 'res' : coin()); }
     else if (cur && cur.ph === 'note' && (cur.nt = (cur.nt || 0) + dt) > 1) afterNote();
   };
   GAME.pose = () => { loadSave(); newRun(); mode = 'play'; run.m = { cash: 62, team: 48, tech: 71, hype: 38, backers: 55, planet: 44 }; run.era = 0; deal(); if (cur) { cur.ph = 'ask'; cur.typed = 999; } };
-  // the store cover (600 x 600): the Lantern glowing on Observatory Hill, the cast lined up in front, the name on top
+  // the store cover (600 x 600): night over Brightwater. Grandma's Lantern, a star in a glass jar, blazes over the city
+  // between the little garage where it starts and the Tower where it ends; the team stands in its light; the name on top.
   function coverArt() {
     const cv = document.createElement('canvas'); cv.width = cv.height = 600; const g = cv.getContext('2d');
-    if (!pc) pc = document.createElement('canvas'); pc.width = pc.height = 150; p = pc.getContext('2d'); p.imageSmoothingEnabled = false;
-    pox = 13; poy = 0; pw = 150; ph = 150; p.setTransform(1, 0, 0, 1, -pox, -poy);
-    room(5, 2.3, { power: .4 });
-    const cast = [['crane', 140, 168], ['bram', 36, 170], ['sol', 62, 176], ['pem', 116, 176], ['nell', 90, 180], ['dot', 40, 196]];
-    cast.forEach(([id, x, fy], i) => person(x, fy, CHARS[id].look, 1.7 + i, {}));
+    if (!pc) pc = document.createElement('canvas'); pc.width = pc.height = 300; p = pc.getContext('2d'); p.imageSmoothingEnabled = false;
+    pox = 0; poy = 0; pw = 300; ph = 300; p.setTransform(1, 0, 0, 1, 0, 0);
+    const rr = rng(77), CX = 150, CY = 168;
+    // the sky: deep night at the top, a warm purple glow low down where the city is
+    for (let y = 0; y < 300; y += 2) { const k = y / 300, c = k < .55 ? mixC('#070a1c', '#241544', k / .55) : mixC('#241544', '#5a1f4a', (k - .55) / .45); PR(0, y, 300, 2, c); }
+    for (let i = 0; i < 140; i++) { const x = rr() * 300, y = rr() * 190, b = rr(); PR(x, y, 1, 1, b > .9 ? '#ffffff' : b > .6 ? '#b8c0ff' : '#5a6090'); if (b > .97) { PR(x - 1, y, 3, 1, '#ffffff'); PR(x, y - 1, 1, 3, '#ffffff'); } }
+    // the Lantern's light fills the sky: soft glow, then rays
+    LIT(CX, CY, 170, '#c6ff3d', .45); LIT(CX, CY, 90, '#7affc8', .5);
+    for (let k = 0; k < 14; k++) { const a = -Math.PI / 2 + (k - 6.5) * .21; BEAM(CX, CY, a, 200, 9 + (k % 3) * 4, k % 2 ? '#c6ff3d' : '#5ff0c0', .16); }
+    // the city: two rows of towers with lit windows
+    const city = (base, col, win, dens) => { let x = -4; while (x < 304) { const w = 12 + Math.floor(rr() * 18), h = 20 + Math.floor(rr() * dens); if (Math.abs(x + w / 2 - CX) < 36) { x += w + 2; continue; } PR(x, base - h, w, h + 40, col); for (let wy = base - h + 4; wy < base - 2; wy += 6) for (let wx = x + 3; wx < x + w - 2; wx += 5) if (rr() < .4) PR(wx, wy, 2, 3, win); x += w + 1; } };
+    city(232, '#2a1a40', '#6a4a8a', 60); city(250, '#160d26', '#ffd88a', 40);
+    // the Tower on the right, the garage on the left
+    PR(238, 100, 34, 160, '#120a20'); PR(244, 86, 22, 16, '#120a20'); PR(254, 64, 2, 24, '#3a3058'); PR(253, 62, 4, 3, '#ff5a4a');
+    for (let wy = 106; wy < 250; wy += 7) for (let wx = 242; wx < 268; wx += 6) PR(wx, wy, 3, 4, rr() < .6 ? '#ffe680' : '#2a2040');
+    PR(14, 222, 64, 40, '#3d2c25'); PO([[10, 224], [46, 204], [82, 224]], '#2a1d18'); PR(28, 232, 36, 30, '#ffd88a'); PD(28, 232, 36, 30, '#ff9a3a', 6); for (let k = 0; k < 4; k++) PR(28, 232 + k * 4, 36, 1, '#c8a060');
+    LIT(46, 250, 40, '#ffb43a', .35);
+    // the street
+    PR(0, 258, 300, 42, '#0d0a16'); PR(0, 258, 300, 2, '#3a3058'); for (let x = 6; x < 300; x += 26) PR(x, 276, 12, 2, '#2c2445');
+    // the Lantern: a tall glass jar, copper rings, a sun inside
+    const JW = 44, JT = CY - 52, JB = CY + 52;
+    PR(CX - JW / 2 - 6, JB, JW + 12, 10, '#6a4020'); PR(CX - JW / 2 - 6, JB, JW + 12, 2, '#c87a3a'); PR(CX - JW / 2 - 10, JB + 10, JW + 20, 6, '#3a2414');
+    PR(CX - JW / 2 - 4, JT - 10, JW + 8, 10, '#6a4020'); PR(CX - JW / 2 - 4, JT - 10, JW + 8, 2, '#c87a3a'); PR(CX - 6, JT - 18, 12, 8, '#4a2c16'); PR(CX - 2, JT - 26, 4, 8, '#c87a3a');
+    p.globalAlpha = .28; PR(CX - JW / 2, JT, JW, JB - JT, '#9ae8ff'); p.globalAlpha = 1;
+    LIT(CX, CY, 40, '#c6ff3d', .7); LIT(CX, CY, 20, '#ffffff', .6);
+    for (let k = 0; k < 3; k++) { const ry = 8 + k * 7, rx = 18 + k * 2; for (let a = 0; a < TAU; a += .05) { const x = CX + Math.cos(a) * rx, y = CY + Math.sin(a + k) * ry * Math.cos(k * .9); PR(x, y, 1, 1, k === 1 ? '#5ff0ff' : '#c6ff3d'); } }
+    PE(CX, CY, 13, 13, '#8aff5a'); PE(CX, CY, 10, 10, '#d8ff8a'); PE(CX, CY, 6, 6, '#ffffff'); PR(CX - 7, CY - 8, 3, 2, '#ffffff');
+    PR(CX - JW / 2, JT, 2, JB - JT, '#c8f4ff'); PR(CX + JW / 2 - 2, JT, 2, JB - JT, '#7ab8d0'); PR(CX - JW / 2 + 5, JT + 6, 3, 60, 'rgba(255,255,255,.55)');
+    for (const yy of [JT + 18, JB - 22]) { PR(CX - JW / 2 - 3, yy, JW + 6, 5, '#b8642a'); PR(CX - JW / 2 - 3, yy, JW + 6, 1, '#ffb070'); }
+    // sparks drifting up out of the light
+    for (let i = 0; i < 60; i++) { const a = rr() * TAU, d = 30 + rr() * 110, x = CX + Math.cos(a) * d, y = CY + Math.sin(a) * d * .8 - rr() * 20; PR(x, y, 1, 1, rr() < .5 ? '#c6ff3d' : '#ffe680'); }
+    // the team in the Lantern's light (rim-lit from behind)
+    LIT(CX, 270, 120, '#c6ff3d', .22, 30);
+    const cast = [['bram', 86, 288, 0], ['sol', 214, 290, 1], ['you', 150, 294, 2], ['dot', 112, 296, 3], ['pem', 188, 296, 4]];
+    for (const [id, x, fy, i] of cast) person(x, fy, CHARS[id].look, 1.7 + i, {});
+    // Crane watches from the Tower window
+    PR(246, 130, 14, 18, '#ffe680'); PR(250, 134, 6, 6, '#141018'); PR(249, 140, 8, 8, '#14141c'); PR(251, 135, 1, 1, '#ff5a4a'); PR(254, 135, 1, 1, '#ff5a4a');
     g.imageSmoothingEnabled = false; g.drawImage(pc, 0, 0, 600, 600);
-    const vg = g.createLinearGradient(0, 0, 0, 260); vg.addColorStop(0, 'rgba(7,9,20,.95)'); vg.addColorStop(1, 'rgba(7,9,20,0)'); g.fillStyle = vg; g.fillRect(0, 0, 600, 260);
-    tx(g, 'FUSION', 300, 70, HF(56), LIME, 'center', 2); tx(g, 'OR BUST', 300, 140, HF(46), '#ffb43a', 'center', 2);
-    tx(g, 'FROM A GARAGE TO A STAR', 300, 196, HF(15), TXT, 'center', 1);
+    // the name: chunky letters with a dark outline and a glow
+    const vg = g.createLinearGradient(0, 0, 0, 230); vg.addColorStop(0, 'rgba(5,6,16,.85)'); vg.addColorStop(1, 'rgba(5,6,16,0)'); g.fillStyle = vg; g.fillRect(0, 0, 600, 230);
+    const title = (s2, y, size, col) => { g.font = HF(size); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#0d0a16'; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillText(s2, 300, y + 12); g.fillStyle = '#0d0a16'; for (const [dx, dy] of [[-5, 0], [5, 0], [0, -5], [0, 6], [-4, -4], [4, -4], [-4, 5], [4, 5]]) g.fillText(s2, 300 + dx, y + dy); g.shadowColor = col; g.shadowBlur = 28; g.fillStyle = col; g.fillText(s2, 300, y); g.shadowBlur = 0; g.fillStyle = 'rgba(255,255,255,.35)'; g.save(); g.beginPath(); g.rect(0, y - size / 2, 600, size * .3); g.clip(); g.fillText(s2, 300, y); g.restore(); };
+    title('FUSION', 70, 64, '#c6ff3d'); title('OR BUST', 142, 50, '#ffb43a');
     return cv;
   }
+  const mixC = (a, b, k) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16), f = sh2 => Math.round(((A >> sh2) & 255) + ((((B >> sh2) & 255) - ((A >> sh2) & 255)) * cl(k, 0, 1))); return 'rgb(' + f(16) + ',' + f(8) + ',' + f(0) + ')'; };
   GAME.test = {
     cover: () => coverArt().toDataURL('image/png'),
     lastCheck: () => lastCheck,
     get run() { return run; }, get cur() { return cur; }, get mode() { return mode; }, get SV() { return SV; }, CARDS, CARD, ERAS, choose, deal, afterNote, newRun, retryEra, eraUp,
-    setMode: m => { mode = m; modeT = 9; }, sim: (n = 50, pol = 'smart', from) => { const hp = typeof pol === 'number' ? pol : null, P = hp !== null ? (c => (R() < hp ? smart(c) : coin(c))) : pol === 'smart' ? smart : coin; const out = []; for (let i = 0; i < n; i++) out.push(simRun(P, from)); return out; },
+    setMode: m => { mode = m; modeT = 9; }, startMini, get MG() { return MG; }, miniDown, finishMini, useGad, makeGad, startDaily, backToMain, endRun, dailyScore, get DLB() { return DLB; }, addPart, sim: (n = 50, pol = 'smart', from) => { const hp = typeof pol === 'number' ? pol : null, P = hp !== null ? (c => (R() < hp ? smart(c) : coin(c))) : pol === 'smart' ? smart : coin; const out = []; for (let i = 0; i < n; i++) out.push(simRun(P, from)); return out; },
   };
 })();
 
