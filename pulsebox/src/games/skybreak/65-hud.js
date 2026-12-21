@@ -348,6 +348,7 @@ function hdHint(P, me) {
   if (me.hoverOn) return t ? 'THR half = hold height · stick slides and turns · HOVER to fly on the wings' : 'Throttle 50% holds height · ' + K('pitchDown') + '/' + K('pitchUp') + '/' + K('rollLeft') + '/' + K('rollRight') + ' slide · ' + K('yawLeft') + '/' + K('yawRight') + ' turn · ' + K('hover') + ' to fly on the wings';
   if (me.gearDown && me.gear > .9 && (me.agl ?? 999) > 60 && G.t - (me.takeoffT || -99) < 25) return t ? 'GEAR to raise the landing gear' : K('gear') + ' raises the landing gear';
   if (me.gearDown && gmNearLanding(me) && (me.agl ?? 999) < 400) return t ? 'Throttle back, keep it gentle, BRAKE after touchdown' : 'Throttle back (' + K('throttleDown') + '), gentle touchdown, then hold ' + K('brake');
+  if (P.t > 12 && P.t < 19 && !S.seen.viewTip) { if (P.t > 18.5) { S.seen.viewTip = 1; saveSoon(); } return t ? 'Tap 1ST / 3RD (top left) to switch between cockpit and chase view' : 'Press ' + K('camera') + ' to switch between first person (cockpit) and third person (chase)'; }
   if (P.mode === 'drones' && me.armed && P.t < 30) return t ? 'FIRE: cannon · hold a drone in the circle to lock, then MSL' : K('fire') + ': cannon · keep a drone near the nose to lock, then ' + K('missile') + ': missile';
   if (P.mode === 'stunt' && P.t < 20) return t ? 'Pull through a full loop, or roll all the way round' : 'Hold ' + K('pitchUp') + ' for a loop, ' + K('rollLeft') + ' or ' + K('rollRight') + ' for a roll';
   return '';
@@ -375,7 +376,8 @@ function hdTexts(P, me) {
   // score popups (stunts, rescues, landings, drones)
   const pops = (P.pops || []).map(p => `<div class="pp" style="--a:${cl(1 - (P.t - p.at) / 2.4, 0, 1)}"><b>${esc(p.t)}</b>${p.pts ? `<span>${p.pts > 0 ? '+' : ''}${fmt(p.pts)}</span>` : ''}${p.x ? `<small>${esc(p.x)}</small>` : ''}</div>`).join('');
   if (pops !== HD.lastPop) { HD.lastPop = pops; const e = $('hdPops'); if (e) e.innerHTML = pops; }
-  const hint = hdHint(P, me);
+  /* no hint while a big centre message (wave, crash, airborne...) is up: on phones they land on top of each other */
+  const bmEl = $('bigmsg'), hint = bmEl && bmEl.classList.contains('in') ? '' : hdHint(P, me);
   if (hint !== HD.lastHint) { HD.lastHint = hint; const e = $('hdHint'); if (e) { e.textContent = hint; e.classList.toggle('on', !!hint); } }
   // scoreboard while the key is held
   const want = typeof IN !== 'undefined' && IN && !!IN.scores, sb = $('hdSb');

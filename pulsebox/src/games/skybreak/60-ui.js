@@ -940,7 +940,7 @@ function uiPause(on) {
   const P = uiPlay(), md = P && (P.modeDef || MODEBY[P.mode]);
   const d = document.createElement('div'); d.className = 'pausev';
   d.innerHTML = `<div class="pz panel"><small>${md ? esc(md.name) : ''}${P && P.online ? ' · online, the match keeps running' : ''}</small><h2>Paused</h2>
-    <button class="btn pri big" data-a="resume">${uiIc('play')}Resume</button><button class="btn ghost" data-a="psettings">${uiIc('gear')}Settings</button>
+    <button class="btn pri big" data-a="resume">${uiIc('play')}Resume</button><button class="btn ghost" data-a="pview">${uiIc('eye')}View: <b class="pview-l">${typeof CAM !== 'undefined' && CAM.mode === 'cockpit' ? 'First person' : 'Third person'}</b></button><button class="btn ghost" data-a="psettings">${uiIc('gear')}Settings</button>
     <button class="btn ghost" data-a="phelp">${uiIc('key')}Controls</button><button class="btn danger" data-a="pquit">${uiIc('close')}Quit match</button>
     <div class="phelp" hidden>${uiHelpHtml()}</div></div>`;
   o.appendChild(d);
@@ -952,6 +952,7 @@ function uiHelpHtml() {
 }
 UI_ACT.resume = () => { if (typeof pauseMatch === 'function') pauseMatch(false); else uiPause(false); };
 UI_ACT.psettings = () => { $('ovl').querySelectorAll('.pausev').forEach(p => p.remove()); go('settings', { from: 'pause' }); };
+UI_ACT.pview = (v, el) => { if (typeof camToggle === 'function') camToggle(); const l = el.querySelector('.pview-l'); if (l) l.textContent = CAM.mode === 'cockpit' ? 'First person' : 'Third person'; };
 UI_ACT.phelp = (v, el) => { const h = el.parentNode.querySelector('.phelp'); if (h) h.hidden = !h.hidden; };
 UI_ACT.pquit = () => uiConfirm('Quit the match?', uiPlay() && uiPlay().online ? 'You will leave the online match.' : 'Progress in this match is lost.', 'Quit', () => { $('ovl').querySelectorAll('.pausev').forEach(p => p.remove()); UI.paused = false; uiQuit(); });
 function uiQuit(to) { if (typeof quitMatch === 'function') quitMatch(to); else go(to || 'home'); if (!uiPlay() && UI.cur === 'none') go(to || 'home'); }

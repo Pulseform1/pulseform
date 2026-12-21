@@ -12,9 +12,9 @@
    engine at altitude, burning wrecks, dust/spray on low passes. Wing vapour, vapour cones and heat shimmer live on the aircraft
    model itself (15-jets air mesh); its setFx calls fxVapourBoom (burner lit at speed), fxDownwash (hovering), fxFlareSalvo, fxPyro.
    One extra hemisphere light (off on Low) gives a brief warm light flash for nearby blasts. Test hook: window.SB_FX. */
-const FX = { ready: false, t: 0, sys: {}, deb: null, tr: null, qk: 1, col: null, v: null, wind: null, flash: 0, light: null, play: null, own: [], burns: [], flares: [], ctAlt: 1200, mapK: '' };
+const FX = { later: [], ready: false, t: 0, sys: {}, deb: null, tr: null, qk: 1, col: null, v: null, wind: null, flash: 0, light: null, play: null, own: [], burns: [], flares: [], ctAlt: 1200, mapK: '' };
 const FX_SHARE = { glow: .3, fire: .2, smoke: .42 };
-const FX_MAX = { glow: 640, fire: 320, smoke: 600, deb: 110 };
+const FX_MAX = { glow: 640, fire: 320, smoke: 600, deb: 140 };
 const FX_FOG_PARS = `
 #ifdef USE_FOG
 uniform vec3 fogColor; varying float vFd;
@@ -178,9 +178,10 @@ function fxMakeDebris(cap) {
   g.computeVertexNormals();
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .62, metalness: .45, flatShading: true });
   const mesh = new THREE.InstancedMesh(g, m, cap); mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.count = 0;
-  mesh.setColorAt(0, new THREE.Color(1, 1, 1)); mesh.name = 'fx-debris';
+  /* full-size colour buffer (setColorAt would size it from .count, which is 0 here, and every piece would draw black) */
+  mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3); mesh.instanceColor.setUsage(THREE.DynamicDrawUsage); mesh.name = 'fx-debris';
   const F = n => new Float32Array(cap * n);
-  return { cap, lim: cap, cur: 0, mesh, p: F(3), v: F(3), ax: F(3), q: F(4), w: F(1), age: F(1), life: F(1), s: F(1), c: F(3), burn: F(1), on: new Uint8Array(cap), emitT: F(1) };
+  return { cap, lim: cap, cur: 0, mesh, p: F(3), v: F(3), ax: F(3), q: F(4), w: F(1), age: F(1), life: F(1), s: F(1), c: F(3), burn: F(1), on: new Uint8Array(cap), emitT: F(1), hz: new Uint8Array(cap) };
 }
 function fxWater() { return typeof WORLD !== 'undefined' && WORLD && WORLD.water !== null && WORLD.water !== undefined ? WORLD.water : null; }
 function fxStepDebris(D, dt) {
@@ -199,7 +200,7 @@ function fxStepDebris(D, dt) {
         // into the sea: a splash and the piece sinks; on land it bounces and smoulders
         if (wl !== null && g0 <= wl + .6) { if (D.v[i3 + 1] < -4) fxSplash(V4.set(D.p[i3], wl, D.p[i3 + 2]), D.s[i] * 2.2, true); D.on[i] = 0; continue; }
         D.p[i3 + 1] = y0; if (D.v[i3 + 1] < -6 && D.s[i] > .7) fxDust(V4.set(D.p[i3], g0, D.p[i3 + 2]), 2 + D.s[i] * 2, true);
-        D.v[i3 + 1] = Math.abs(D.v[i3 + 1]) * .28; D.v[i3] *= .45; D.v[i3 + 2] *= .45; D.w[i] *= .5; D.burn[i] *= .6;
+        D.hz[i] = 0; D.v[i3 + 1] = Math.abs(D.v[i3 + 1]) * .28; D.v[i3] *= .45; D.v[i3 + 2] *= .45; D.w[i] *= .5; D.burn[i] *= .6;
       }
     }
     ax.set(D.ax[i3], D.ax[i3 + 1], D.ax[i3 + 2]); QQ2.setFromAxisAngle(ax, D.w[i] * dt);
@@ -404,7 +405,7 @@ function initFx() {
   // a warm fill light for blast flashes: a hemisphere light costs a few shader instructions and no shadows
   FX.light = new THREE.HemisphereLight(0xffb066, 0xff7a30, 0); FX.light.name = 'fx-flash';
   FX.ready = true; fxQuality(); fxAttach();
-  if (typeof window !== 'undefined') window.SB_FX = { FX, fxExplosion, fxFlak, fxSplash, fxSmoke, fxDust, fxDebris, fxBurst, fxShockRing, fxFlash, fxVapourBoom, fxDownwash, fxFlareSalvo, fxPyro, trailMake, trailPush, trailKill, makeJet, disposeJet, jetThumb, kill: (v, by) => typeof killCraft === 'function' && killCraft(v, by || null, 'gun') };
+  if (typeof window !== 'undefined') window.SB_FX = { FX, fxExplosion, fxBigBoom, fxFlak, fxSplash, fxSmoke, fxDust, fxDebris, fxBurst, fxShockRing, fxFlash, fxVapourBoom, fxDownwash, fxFlareSalvo, fxPyro, trailMake, trailPush, trailKill, makeJet, disposeJet, jetThumb, kill: (v, by) => typeof killCraft === 'function' && killCraft(v, by || null, 'gun') };
 }
 function fxAttach() {
   if (!G.scene) return;
@@ -432,6 +433,7 @@ function fxWorld() {
 function stepFx(dt) {
   if (!FX.ready) return;
   FX.t += dt; FX.dt = dt; fxAttach();
+  if (FX.later.length) { for (let i = FX.later.length - 1; i >= 0; i--) { const L = FX.later[i]; if ((L.t -= dt) <= 0) { FX.later.splice(i, 1); try { L.f(); } catch (e) { console.error(e); } } } }
   const W = typeof WORLD !== 'undefined' ? WORLD : null;
   if (W !== FX.world) fxWorld();
   // wind: the world's gusts plus a steady seeded breeze
@@ -507,6 +509,24 @@ function fxExplosion(p, size = 10, col) {
     }
   }
 }
+/* fxBigBoom(p, vel, col): an aircraft blowing apart. A blinding flash and a big fireball, a shock ring, two or three secondary
+   blasts that trail along the old flight path, burning parts flung out fast (they can hit other aircraft: hz) and a
+   rolling smoke column. Reuses the pooled particles, so it costs nothing to download. */
+function fxBigBoom(p, vel, col, size = 26) {
+  if (!FX.ready || !p) return;
+  const c = p.clone(), v = vel ? vel.clone() : new THREE.Vector3(), s = size / 26;
+  fxExplosion(c, size, '#ffb347');
+  fxAdd(FX.sys.glow, c.x, c.y, c.z, 0, 0, 0, .22, 30 * s, 70 * s, 1, .95, .85, 1, { kind: 3, vr: 0, drag: 0 });
+  fxShockRing(c, size * 4, '#fff2dc');
+  fxDebris(c, 9, col || '#7a8088', v, { speed: 2.2, big: 1.5, hz: 1 });
+  fxDebris(c, 6, '#2b2d30', v, { speed: 1.4, big: 1, hz: 1 });
+  FX.col.setRGB(1, .7, .3); fxBurst(c, 46, FX.col, 110);
+  for (let k = 1; k <= 3; k++) {
+    const t = .12 + k * .16 + R() * .1, at = c.clone().addScaledVector(v, t * .55).add(V4.set(rr(-1, 1), rr(-1, 1), rr(-1, 1)).multiplyScalar(size * .35));
+    FX.later.push({ t, f: () => { fxExplosion(at, size * rr(.45, .7), '#ff9a3c'); if (k === 2) fxDebris(at, 4, col || '#7a8088', v, { speed: 1.6, big: 1.2, hz: 1 }); } });
+  }
+  for (let k = 0; k < 6; k++) { const at = c.clone().addScaledVector(v, k * .08); FX.later.push({ t: .3 + k * .12, f: () => { fxSmoke(at, 14, true); fxSmoke(at, 10, true); } }); }
+}
 function fxBurst(p, n = 12, col, speed = 40) {
   if (!FX.ready) return;
   const c = fxCol(col || '#ffcf6b', FX.col2), r = c.r, g = c.g, b = c.b; n = fxN(n);
@@ -515,18 +535,19 @@ function fxBurst(p, n = 12, col, speed = 40) {
     fxAdd(FX.sys.glow, p.x, p.y, p.z, d.x * sp, d.y * sp, d.z * sp, rr(.35, 1), rr(.45, .85) * Math.max(.6, speed / 40), .1, lp(r, 1, .35), lp(g, 1, .35), lp(b, 1, .35), 1, { kind: 2, st: .05, drag: 1.8, grav: 9.8 });
   }
 }
-function fxDebris(p, n = 6, col, vel) {
+/* o (optional) = { speed: multiplier, big: size multiplier, hz: true → the piece can hit aircraft while it flies (25-combat shrapnelStep) } */
+function fxDebris(p, n = 6, col, vel, o) {
   if (!FX.ready) return;
   const D = FX.deb, c = fxCol(col || '#555b66', FX.col2); n = fxN(n);
   for (let k = 0; k < n; k++) {
     let i = -1; for (let j = 0; j < D.lim; j++) { const q = (D.cur + j) % D.lim; if (!D.on[q]) { i = q; break; } }
     if (i < 0) i = D.cur; D.cur = (i + 1) % D.lim;
-    const i3 = i * 3, i4 = i * 4, d = fxRnd(), sp = rr(10, 32);
+    const i3 = i * 3, i4 = i * 4, d = fxRnd(), sp = rr(10, 32) * ((o && o.speed) || 1);
     D.p[i3] = p.x + d.x; D.p[i3 + 1] = p.y + d.y; D.p[i3 + 2] = p.z + d.z;
     D.v[i3] = d.x * sp + (vel ? vel.x * .55 : 0); D.v[i3 + 1] = d.y * sp + 7 + (vel ? vel.y * .55 : 0); D.v[i3 + 2] = d.z * sp + (vel ? vel.z * .55 : 0);
     const a = fxRnd(); D.ax[i3] = a.x; D.ax[i3 + 1] = a.y; D.ax[i3 + 2] = a.z; D.w[i] = rr(3, 12);
     QQ.setFromAxisAngle(a, R() * TAU); D.q[i4] = QQ.x; D.q[i4 + 1] = QQ.y; D.q[i4 + 2] = QQ.z; D.q[i4 + 3] = QQ.w;
-    D.age[i] = 0; D.life[i] = rr(3, 6); D.s[i] = k < 2 ? rr(1, 1.7) : rr(.35, 1.1);
+    D.age[i] = 0; D.life[i] = rr(3, 6); D.s[i] = (k < 2 ? rr(1, 1.7) : rr(.35, 1.1)) * ((o && o.big) || 1); D.hz[i] = o && o.hz && D.s[i] > .5 ? 1 : 0;
     // pieces are mostly painted panels, some scorched dark
     const sh = rr(.6, 1.1), dark = R() < .35;
     D.c[i3] = dark ? .12 : c.r * sh; D.c[i3 + 1] = dark ? .11 : c.g * sh; D.c[i3 + 2] = dark ? .1 : c.b * sh;

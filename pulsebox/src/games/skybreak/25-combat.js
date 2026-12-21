@@ -7,14 +7,17 @@
    Online, the pilot (or bot owner) of the aircraft that is hit decides its damage: a shooter sends 'dmg' to the owner. */
 const BOLT_MAX = 700, DART_MAX = 48;
 const CB = { bolts: [], darts: [], core: null, halo: null, dartSpr: [], col: null };
-const COL_ME = '#ffe7a0', COL_FOE = '#ffc070', COL_TEAM = ['#fff0b8', '#ffb26a'];
+if (typeof window !== "undefined") window.SB_CB = CB;
+const COL_ME = '#ffb235', COL_FOE = '#ff6a38', COL_TEAM = ['#ffd24a', '#ff7444'];
+/* rounds fly a little slower than real shells so you can follow them; every one is a tracer */
+const BOLT_SPD = 720, BOLT_LEN = 30;
 function initCombat() {
   if (CB.core) { G.scene.add(CB.core); G.scene.add(CB.halo); return; }
-  const g = new THREE.CylinderGeometry(.13, .13, 1, 5, 1, true).rotateX(PI / 2), gh = new THREE.CylinderGeometry(.42, .42, 1, 6, 1, true).rotateX(PI / 2);
-  const m1 = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), m2 = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .32, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const g = new THREE.CylinderGeometry(.2, .2, 1, 5, 1, true).rotateX(PI / 2), gh = new THREE.CylinderGeometry(.75, .75, 1, 6, 1, true).rotateX(PI / 2);
+  const m1 = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false }), m2 = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .7, depthWrite: false, toneMapped: false, fog: false });
   CB.core = new THREE.InstancedMesh(g, m1, BOLT_MAX); CB.halo = new THREE.InstancedMesh(gh, m2, BOLT_MAX);
-  for (const m of [CB.core, CB.halo]) { m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; m.setColorAt(0, new THREE.Color()); G.scene.add(m); }
-  for (let i = 0; i < BOLT_MAX; i++) CB.bolts.push({ on: false, p: new THREE.Vector3(), v: new THREE.Vector3(), prev: new THREE.Vector3(), life: 0, owner: null, dmg: 0, col: new THREE.Color(), vis: false });
+  for (const m of [CB.core, CB.halo]) { m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; /* allocate the colour buffer at full size: three r128's setColorAt sizes it from .count, which is 0 here (black tracers) */ m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(BOLT_MAX * 3).fill(1), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.count = 0; G.scene.add(m); }
+  for (let i = 0; i < BOLT_MAX; i++) CB.bolts.push({ on: false, p: new THREE.Vector3(), v: new THREE.Vector3(), prev: new THREE.Vector3(), life: 0, trav: 0, owner: null, dmg: 0, col: new THREE.Color(), vis: false });
   const st = glowTex();
   for (let i = 0; i < DART_MAX; i++) {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: st, color: 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false }));
@@ -26,30 +29,34 @@ function combatClear() {
   for (const b of CB.bolts) b.on = false;
   for (const d of CB.darts) { d.on = false; d.spr.visible = false; if (d.trail && typeof trailKill === 'function') trailKill(d.trail); d.trail = null; }
   if (CB.core) { CB.core.count = 0; CB.halo.count = 0; }
+  if (typeof FX !== 'undefined' && FX.later) FX.later.length = 0;
 }
 const isFoe = (a, b) => a !== b && (a.team < 0 || a.team !== b.team) && !(PLAY && PLAY.coop && !a.drone && !b.drone);
 function boltColor(c) { if (PLAY.modeDef.team) return COL_TEAM[c.team] || COL_FOE; return c.me || (PLAY.coop && !c.drone) ? COL_ME : COL_FOE; }
 function fireBolt(c, vis) {
   const b = CB.bolts.find(x => !x.on); if (!b) return;
-  const guns = (c.obj && c.obj.userData.guns && c.obj.userData.guns.length) ? c.obj.userData.guns : null;
-  const n = c.spec.guns; c.gunSide = (c.gunSide + 1) % n;
-  if (guns) b.p.copy(guns[c.gunSide % guns.length]).applyQuaternion(c.q).add(c.pos);
-  else b.p.copy(c.pos).addScaledVector(c.right, (c.gunSide - (n - 1) / 2) * 2.2).addScaledVector(c.fwd, 4);
+  c.gunSide = (c.gunSide + 1) % 2;
+  /* rounds leave from the wing roots (alternating sides) a little below the pilot, and the guns are harmonised: both streams
+     meet about 450 m ahead on the aim line. So from the cockpit or the chase camera you see glowing lines converging on the
+     crosshair instead of rounds flying straight away from your eye (seen end-on, they are invisible) */
+  const span = (c.jet.look && c.jet.look.span) || 11, side = (c.gunSide % 2 ? 1 : -1) * Math.max(1.4, span * .2);
+  b.p.copy(c.pos).addScaledVector(c.right, side).addScaledVector(c.up, -.7).addScaledVector(c.fwd, 3);
   // direction: the nose, plus aim help toward a target near the crosshair, plus a hair of spread
   const dir = V1.copy(c.fwd);
   const help = c.me ? (S.set.aimAssist ? 1 : .35) : c.bot ? DIFFS[c.diff].aim : 0;
   if (help > 0 && !vis) {
     const t = c.me ? assistTarget(c, .07) : c.botTgt;
     if (t && t.alive) {
-      const d = c.pos.distanceTo(t.pos), tt = d / (900 + c.spd);
+      const d = c.pos.distanceTo(t.pos), tt = d / (BOLT_SPD + c.spd);
       V2.copy(t.vel).multiplyScalar(tt * (c.bot ? DIFFS[c.diff].lead : 1)).add(t.pos).sub(b.p).normalize();
       const ang = dir.angleTo(V2), lim = c.me ? .07 : d < 700 ? .17 : .12;
       if (ang < lim) dir.lerp(V2, help).normalize();
     }
   }
+  V2.copy(c.pos).addScaledVector(dir, 450).sub(b.p); dir.copy(V2.normalize());
   const spread = c.bot ? (1 - DIFFS[c.diff].aim) * .035 + .004 : .004;
   dir.x += (R() - .5) * spread; dir.y += (R() - .5) * spread; dir.z += (R() - .5) * spread; dir.normalize();
-  b.v.copy(dir).multiplyScalar(900 + c.spd); b.prev.copy(b.p); b.life = 1.35; b.owner = c; b.dmg = c.spec.gunDmg; b.col.set(boltColor(c)); b.on = true; b.vis = !!vis;
+  b.v.copy(dir).multiplyScalar(BOLT_SPD + c.spd); b.prev.copy(b.p); b.life = 1.75; b.trav = 0; b.owner = c; b.dmg = c.spec.gunDmg; b.col.set(boltColor(c)); b.on = true; b.vis = !!vis;
   if (c.me) { stat('shots', 1); if (PLAY.stats) PLAY.stats.shots++; }
   if (typeof SFX === 'function') SFX(c.me ? 'gun' : 'gunEnemy', c.me ? { vol: .55 } : { pos: c.pos, vol: .7 });
   if (typeof fxFlash === 'function' && (c.me || R() < .3)) fxFlash(b.p, c.me ? 1.2 : 1.6, '#ffd890');
@@ -113,7 +120,7 @@ function stepBolts(dt) {
   const core = CB.core, halo = CB.halo;
   for (const b of CB.bolts) {
     if (!b.on) continue;
-    b.prev.copy(b.p); b.p.addScaledVector(b.v, dt); b.life -= dt;
+    b.prev.copy(b.p); b.p.addScaledVector(b.v, dt); b.life -= dt; b.trav += BOLT_SPD * dt;
     if (b.life <= 0) { b.on = false; continue; }
     // jets: closest approach of this frame's segment to each jet
     let hit = null;
@@ -126,7 +133,7 @@ function stepBolts(dt) {
     if (hit) {
       b.on = false;
       if (!b.vis) damage(hit, b.dmg, b.owner, 'bolt');
-      if (typeof fxBurst === 'function') fxBurst(b.p, 5, '#ffd08a', 30);
+      if (typeof fxBurst === 'function') fxBurst(b.p, 9, '#ffc070', 38);
       continue;
     }
     // scenery
@@ -138,19 +145,45 @@ function stepBolts(dt) {
       continue;
     }
     if (n < BOLT_MAX) {
+      /* the streak trails behind the round (never longer than the distance flown, so it can't poke back through the
+         cockpit), and it thickens with distance so far tracers stay a few pixels wide */
+      const L = Math.min(BOLT_LEN, b.trav), w = Math.max(1, G.cam.position.distanceTo(b.p) / 48);
       V1.copy(b.v).normalize(); QQ.setFromUnitVectors(V2.set(0, 0, 1), V1);
-      V3.copy(b.p).addScaledVector(V1, -7);
-      M4.compose(V3, QQ, V4.set(1, 1, 11)); core.setMatrixAt(n, M4);
-      M4.compose(V3, QQ, V4.set(1, 1, 12)); halo.setMatrixAt(n, M4);
+      V3.copy(b.p).addScaledVector(V1, -L / 2);
+      M4.compose(V3, QQ, V4.set(w, w, L)); core.setMatrixAt(n, M4);
+      M4.compose(V3, QQ, V4.set(w, w, L * 1.15)); halo.setMatrixAt(n, M4);
       core.setColorAt(n, tint(b.col)); halo.setColorAt(n, b.col); n++;
     }
   }
   core.count = n; halo.count = n;
   if (n) { core.instanceMatrix.needsUpdate = true; halo.instanceMatrix.needsUpdate = true; if (core.instanceColor) core.instanceColor.needsUpdate = true; if (halo.instanceColor) halo.instanceColor.needsUpdate = true; }
 }
+/* flying parts from explosions are dangerous while they fly: an aircraft that runs into one takes damage (bigger pieces hurt
+   more) and can be brought down by it. Parts stop being dangerous once they hit the ground. Only aircraft this client owns
+   are checked (online, every client checks its own). */
+function shrapnelStep() {
+  if (typeof FX === 'undefined' || !FX.deb || !PLAY || PLAY.state !== 'play') return;
+  const D = FX.deb;
+  for (let i = 0; i < D.lim; i++) {
+    if (!D.on[i] || !D.hz[i] || D.age[i] < .06) continue;
+    const i3 = i * 3, x = D.p[i3], y = D.p[i3 + 1], z = D.p[i3 + 2];
+    for (const t of PLAY.crafts) {
+      if (!t.alive || t.invT > 0 || (PLAY.online && t.owner !== NET.id) || G.t - (t.debT || -9) < .3) continue;
+      const r = t.rad * .75 + D.s[i] * 1.5, dx = t.pos.x - x, dy = t.pos.y - y, dz = t.pos.z - z;
+      if (dx * dx + dy * dy + dz * dz > r * r) continue;
+      D.hz[i] = 0; D.age[i] = D.life[i] - .05;
+      V1.set(x, y, z); if (typeof fxBurst === 'function') fxBurst(V1, 14, '#ffd08a', 45);
+      if (typeof SFX === 'function' && t.me) SFX('hullHit', { vol: .9 });
+      t.crashWhy = 'hit by flying debris';
+      t.debT = G.t; damage(t, Math.min(18, 5 + D.s[i] * 6), null, 'debris');
+      if (t.alive) t.crashWhy = '';
+      break;
+    }
+  }
+}
 // the core of a bolt is its colour pushed toward white
 const TINT = new Map();
-function tint(col) { const k = col.getHex(); let t = TINT.get(k); if (!t) { t = col.clone().lerp(new THREE.Color('#ffffff'), .65); TINT.set(k, t); } return t; }
+function tint(col) { const k = col.getHex(); let t = TINT.get(k); if (!t) { t = col.clone().lerp(new THREE.Color('#ffffff'), .3); TINT.set(k, t); } return t; }
 /* guided darts fly like real missiles: a short motor burn up to top speed, then a coast that bleeds speed (faster when
    turning hard). They can only pull so many g, so the faster they go the wider they turn. Boosting straight away can make a
    dart run out of energy and fall behind, but only from far enough away and with enough boost; up close you also need a
@@ -208,11 +241,11 @@ function dartEnd(d, boom) {
   d.on = false; d.spr.visible = false;
   if (d.trail && typeof trailKill === 'function') trailKill(d.trail); d.trail = null;
   if (boom) {
-    if (typeof fxFlash === 'function') fxFlash(d.p, 8, '#ffd9a0');
-    if (typeof fxBurst === 'function') fxBurst(d.p, 14, '#ffcf8a', 45);
-    if (typeof fxSmoke === 'function') fxSmoke(d.p, 6, false);
+    if (typeof fxExplosion === 'function') fxExplosion(d.p, 13, '#ffb347');
+    else if (typeof fxFlash === 'function') fxFlash(d.p, 8, '#ffd9a0');
+    if (typeof fxBurst === 'function') fxBurst(d.p, 20, '#ffcf8a', 60);
     if (typeof SFX === 'function') SFX('explode', { pos: d.p, vol: .7 });
-    const me = PLAY.me; if (me && me.alive && me.pos.distanceTo(d.p) < 120) shake(.35);
+    const me = PLAY.me; if (me && me.alive && me.pos.distanceTo(d.p) < 220) shake(.5);
   }
 }
 /* ---------- damage, takedowns and respawns ---------- */
@@ -229,7 +262,7 @@ function applyDamage(t, amt, by, kind) {
   if (t.me && PLAY.tutorial) amt *= .2;
   t.dmgT = 0; if (by) { t.hitBy = t.hitBy.filter(h => h.c !== by && G.t - h.t < 10); t.hitBy.push({ c: by, t: G.t }); }
   t.hp -= amt;
-  if (t.me) { shake(kind === 'dart' ? .7 : .12); PLAY.dmgFlash = Math.min(1, (PLAY.dmgFlash || 0) + (kind === 'dart' ? .6 : .12)); if (typeof SFX === 'function') SFX('hullHit', { vol: .6 }); }
+  if (t.me) { shake(kind === 'dart' ? .7 : kind === 'debris' ? .5 : .12); PLAY.dmgFlash = Math.min(1, (PLAY.dmgFlash || 0) + (kind === 'dart' ? .6 : kind === 'debris' ? .35 : .12)); if (typeof SFX === 'function') SFX('hullHit', { vol: .6 }); }
   if (by && by.me) hitMark(t, false);
   if (t.hp <= 0) killCraft(t, by, kind);
 }
@@ -240,12 +273,10 @@ function killCraft(v, by, kind) {
   v.respawnT = PLAY.respawnDelay ?? 3.5; v.lock.tgt = null; v.lock.k = 0;
   /* non-graphic break-up: a flash, a shower of sparks, smoke and a few tumbling parts */
   const col = (v.jet.look && v.jet.look.col && v.jet.look.col[0]) || '#9aa3ab';
-  if (typeof fxFlash === 'function') fxFlash(v.pos, 14, '#ffe2b0');
-  if (typeof fxBurst === 'function') fxBurst(v.pos, 30, '#ffd08a', 70);
-  if (typeof fxDebris === 'function') fxDebris(v.pos, v.drone ? 10 : 12, col, v.vel);
-  if (typeof fxSmoke === 'function') { fxSmoke(v.pos, 10, true); fxSmoke(v.pos, 7, false); }
-  if (typeof SFX === 'function') SFX('bigExplode', { pos: v.pos });
-  const me = PLAY.me; if (me && me.alive && me !== v && me.pos.distanceTo(v.pos) < 250) shake(.6);
+  if (typeof fxBigBoom === 'function') fxBigBoom(v.pos, v.vel, col, v.drone && v.dk === 'd0' ? 20 : 26);
+  else { if (typeof fxFlash === 'function') fxFlash(v.pos, 14, '#ffe2b0'); if (typeof fxDebris === 'function') fxDebris(v.pos, 12, col, v.vel); }
+  if (typeof SFX === 'function') { SFX('bigExplode', { pos: v.pos }); setTimeout(() => { if (PLAY) SFX('explode', { pos: v.wreckPos || v.pos, vol: .6 }); }, 280); }
+  const me = PLAY.me; if (me && me.alive && me !== v) { const dd = me.pos.distanceTo(v.pos); if (dd < 600) shake(Math.min(1.3, 1.4 - dd / 500)); }
   const crash = !by || by === v;
   if (by && by !== v) {
     by.kills++; by.streak++; by.score += PLAY.killScore ?? 100; if (by.me) { stat('kills', 1); statMax('bestStreak', by.streak); hitMark(v, true); if (typeof SFX === 'function') SFX('hit', { vol: .8, rate: .7 }); }

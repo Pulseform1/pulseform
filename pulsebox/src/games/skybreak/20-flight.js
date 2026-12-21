@@ -429,6 +429,13 @@ function camApplyMode() {
   if (me.obj) me.obj.visible = !fp;
   if (fp && !CAM.ck && typeof makeCockpit === 'function') { try { CAM.ck = makeCockpit(me.look.cockpit || 'c0', me.jet.id); G.cam.add(CAM.ck); } catch (e) { console.error(e); CAM.ck = null; } }
   if (CAM.ck) CAM.ck.visible = fp;
+  camBtnLabel();
+}
+/* the HUD's view button shows which view you are in (tap / click it, or press the camera key, to switch) */
+function camBtnLabel() {
+  const b = typeof document !== 'undefined' && document.querySelector('[data-hd="cam"]'); if (!b) return;
+  const fp = CAM.mode === 'cockpit', k = typeof keyOf === 'function' ? keyOf('camera') : 'C';
+  b.innerHTML = `<b>${fp ? '1ST' : '3RD'}</b><small>VIEW</small>`; b.title = (fp ? 'First person (cockpit). Switch to third person' : 'Third person (chase). Switch to first person') + ' · ' + k;
 }
 function camDispose() { if (CAM.ck) { G.cam.remove(CAM.ck); CAM.ck.traverse(o => { if (o.geometry) o.geometry.dispose(); }); CAM.ck = null; } if (typeof gfxOverlayHide === 'function') gfxOverlayHide(); }
 // smooth value noise in -1..1 (a few incommensurate sines: cheap, no allocations)
@@ -455,7 +462,10 @@ function camStep(dt) {
   if (!me.alive && !(P.spec && P.spec.alive)) {
     // waiting to respawn: a slow cinematic orbit around the wreck
     CAM.orbit += dt * .3; const w = me.wreckPos || me.pos;
-    V1.set(Math.sin(CAM.orbit) * 75, 28 + Math.sin(CAM.orbit * .7) * 8, Math.cos(CAM.orbit) * 75).add(w); G.cam.position.lerp(V1, 1 - Math.exp(-2 * dt));
+    V1.set(Math.sin(CAM.orbit) * 75, 28 + Math.sin(CAM.orbit * .7) * 8, Math.cos(CAM.orbit) * 75).add(w);
+    if (typeof groundY === 'function' && WORLD) { let gy = -1e9; for (const k of [0, .5, 1]) gy = Math.max(gy, groundY(lp(w.x, V1.x, k), lp(w.z, V1.z, k))); V1.y = Math.max(V1.y, gy + 12); }
+    G.cam.position.lerp(V1, 1 - Math.exp(-2 * dt));
+    if (typeof groundY === 'function' && WORLD) { const gy = groundY(G.cam.position.x, G.cam.position.z) + 6; if (G.cam.position.y < gy) G.cam.position.y = gy; }
     M4.lookAt(G.cam.position, w, V2.set(0, 1, 0)); QQ.setFromRotationMatrix(M4); G.cam.quaternion.slerp(QQ, 1 - Math.exp(-4 * dt));
     if (CAM.ck) CAM.ck.visible = false;
     CAM.gx = 0; CAM.rx = 0;
@@ -494,7 +504,7 @@ function camStep(dt) {
     G.cam.rotateZ((camN(t * 6, 3.9) * bA + camN(t * 23, 9.1) * iA) * .6);
   }
   // keep the camera above the ground and out of the cloud sea
-  if (typeof groundY === 'function' && WORLD) { const gy = groundY(G.cam.position.x, G.cam.position.z) + 3; if (G.cam.position.y < gy) G.cam.position.y = gy; }
+  if (typeof groundY === 'function' && WORLD) { const gy = groundY(G.cam.position.x, G.cam.position.z) + (fp ? .4 : 3); if (G.cam.position.y < gy) G.cam.position.y = gy; }
   sunFollow(c.pos);
   if (typeof gfxOverlay === 'function') gfxOverlay({ tunnel: c === me ? cl((CAM.gx - .25) / .9, 0, 1) : 0, red: c === me ? cl((CAM.rx - .15) / .7, 0, 1) : 0, ck: fp, spd: c.spd, dt });
 }

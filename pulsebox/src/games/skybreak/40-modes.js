@@ -133,7 +133,7 @@ function stepMatch(dt) {
   for (const c of P.crafts) if (c.alive && !c.remote) { lockStep(c, dt); weaponsStep(c, dt); }
   // remote players' cannons are drawn locally from their 'firing' flag
   for (const c of P.crafts) if (c.remote && c.alive && c.netFire && P.state === 'play') { c.gunT -= dt; while (c.gunT <= 0) { fireBolt(c, true); c.gunT += 1 / Math.max(1, c.spec.gunRate); } }
-  stepBolts(dt); stepDarts(dt);
+  stepBolts(dt); stepDarts(dt); shrapnelStep();
   if (P.md.step) P.md.step(P, dt);
   if (P.tutorial) tutStep(P, dt);
   for (const c of P.crafts) visualStep(c, dt);
