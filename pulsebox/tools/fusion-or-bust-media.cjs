@@ -14,15 +14,15 @@ const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'fob-media-'));
     return { ctx, p };
   };
   // put a given era on screen with a fresh visitor
-  const era = (p, e, turn) => p.evaluate(([e2, t2]) => { const T = GAME.test; T.SV.seen = true; T.setMode('play'); T.run.era = e2; T.run.turn = t2; T.run.bossQ = null; T.run.next = null; T.run.sched = [['x', 99999], ['y', 99999]]; T.deal(); }, [e, turn]);
+  const era = (p, e, turn) => p.evaluate(([e2, t2]) => { const T = GAME.test; T.SV.seen = true; T.setMode('play'); T.run.era = e2; T.run.turn = t2; T.run.bossQ = null; T.run.next = null; T.run.sched = [['x', 99999], ['y', 99999]]; T.run.sp.done = { b0: 1, b1: 1, c: 1, r: 1 }; T.run.builds = ['coffee', 'neon', 'server', 'plants', 'robot', 'ticker', 'banner', 'turbine'].slice(0, 2 + e2); T.run.parts = { gear: 2, chip: 1, lens: 1 }; T.run.gad = { peek: 1 }; T.run.proof = Math.min(3, e2); T.run.rage = e2 * 18; T.deal(); }, [e, turn]);
   // two stills
   { const { ctx, p } = await open(false);
-    await era(p, 0, 6); await p.waitForTimeout(3200); await p.screenshot({ path: path.join(TMP, 's1.png') });
-    await era(p, 4, 30); await p.waitForTimeout(3200); await p.screenshot({ path: path.join(TMP, 's2.png') });
+    await era(p, 1, 3); await p.evaluate(() => { const T = GAME.test; T.run.next = 'cx_fire'; T.cur.ph = 'out'; }); await p.waitForTimeout(3600); await p.screenshot({ path: path.join(TMP, 's1.png') });
+    await era(p, 4, 4); await p.waitForTimeout(3200); await p.screenshot({ path: path.join(TMP, 's2.png') });
     await ctx.close(); }
   // the trailer: a visitor in each era, an answer clicked, the meters move
   { const { ctx, p } = await open(true); const v = p.video();
-    for (const [e, t] of [[0, 5], [1, 12], [2, 20], [3, 25], [4, 30], [5, 40]]) {
+    for (const [e, t] of [[0, 3], [1, 4], [2, 5], [3, 4], [4, 6], [5, 5]]) {
       await era(p, e, t); await p.waitForTimeout(1500);
       await p.mouse.move(990, 540); await p.waitForTimeout(250); await p.mouse.click(990, 540); await p.waitForTimeout(650);
     }
