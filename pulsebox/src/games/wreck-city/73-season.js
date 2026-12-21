@@ -421,7 +421,7 @@
     const model = f => { const g = new GB(); f(g); return g.build(); };
     SP = {
       flake: mk(new THREE.OctahedronGeometry(1, 0), basic(0xffffff), 260, true),
-      snow: mk(flakeGeo(), toon(0xffffff, { vertexColors: true, emissive: 0x6c7c90 }), 160, true),
+      snow: mk(flakeGeo(), lam(0xffffff, { vertexColors: true, emissive: 0x7a8698 }), 220, true),
       leaf: mk(new THREE.PlaneGeometry(1, 1), basic(0xffffff, { side: THREE.DoubleSide }), 240, true),
       glow: mk(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), basic(0xffffff, { map: X.glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), 80, true, 3),
       heat: mk(new THREE.PlaneGeometry(1, 1), basic(0xfff0d0, { transparent: true, opacity: .07, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), 14, false, 5),
@@ -445,12 +445,12 @@
     const wx = GS.wx || 'clear', k = seaK() || (city.dist === 'snow' ? 1 : 0);
     if (k) {
       let n = 0, kind = '';
-      if (b === 'winter' && wx !== 'snow') { n = 110; kind = 'snow'; } else if (b === 'spring') { n = wx === 'rain' ? 30 : 70; kind = 'petal'; } else if (b === 'summer') { n = night > .5 ? 46 : 40; kind = night > .5 ? 'fly' : 'pollen'; } else if (b === 'fall') { n = 120; kind = 'leaf'; }
+      if (b === 'winter' && wx !== 'snow') { n = 200; kind = 'snow'; } else if (b === 'spring') { n = wx === 'rain' ? 30 : 70; kind = 'petal'; } else if (b === 'summer') { n = night > .5 ? 46 : 40; kind = night > .5 ? 'fly' : 'pollen'; } else if (b === 'fall') { n = 120; kind = 'leaf'; }
       n = Math.round(n * pk);
       for (let i = 0; i < n; i++) {
         const h1 = th(i, 7), h2 = th(i, 19), h3 = th(i, 31), sp = kind === 'leaf' ? 34 : kind === 'petal' ? 26 : kind === 'snow' ? 46 : 8, H = 320, y = kind === 'fly' ? 8 + h3 * 50 + Math.sin(t * 1.3 + i) * 10 : H - ((t * sp * (.7 + h3 * .6) + h3 * H) % H);
-        const drift = kind === 'snow' ? Math.sin(t * .8 + i) * 12 : (t * (kind === 'leaf' ? 40 : 22) + h1 * 1400) % 1400 - 700, x = cx + (h1 - .5) * 1400 + (kind === 'snow' || kind === 'fly' ? drift : drift * .3), z = cy + (h2 - .5) * 1400 + (kind === 'fly' ? Math.cos(t * .9 + i) * 14 : 0);
-        if (kind === 'snow') { const sz = 2.4 + h2 * 3; mA.makeRotationFromEuler(eA.set(t * (.8 + h1) + i, t * (.6 + h2) + i * .3, h3 * 3)); mA.scale(vB.setScalar(sz)); mA.setPosition(x, y, z); put(P0.snow, mA, col('#ffffff')); }
+        const drift = kind === 'snow' ? Math.sin(t * .8 + i) * 12 : (t * (kind === 'leaf' ? 40 : 22) + h1 * 1400) % 1400 - 700, x = cx + (h1 - .5) * (kind === 'snow' ? 1100 : 1400) + (kind === 'snow' || kind === 'fly' ? drift : drift * .3), z = cy + (h2 - .5) * (kind === 'snow' ? 1100 : 1400) + (kind === 'fly' ? Math.cos(t * .9 + i) * 14 : 0);
+        if (kind === 'snow') { const sz = 3.4 + h2 * h2 * 5, fx2 = Math.sin(t * 2.1 + i * 1.3) * 3.5, fz2 = Math.cos(t * (.5 + h1 * .4) + i * .7) * 10; mA.makeRotationFromEuler(eA.set(t * (.3 + h1 * .5) + i, t * (.25 + h2 * .4) + i * .3, h3 * 3)); mA.scale(vB.setScalar(sz)); mA.setPosition(x + fx2, y, z + fz2); put(P0.snow, mA, col('#ffffff')); }
         else if (kind === 'pollen' || kind === 'fly') { const s = kind === 'fly' ? 1.6 : 1; mA.makeScale(s, s, s); mA.setPosition(x, kind === 'pollen' ? 20 + h3 * 120 + Math.sin(t + i) * 8 : y, z); put(P0.flake, mA, kind === 'fly' ? c3.setRGB(.8 * (.6 + .4 * Math.sin(t * 3 + i * 1.7)), 1, .3) : col('#fff8e0')); }
         else { mA.makeRotationFromEuler(eA.set(t * (1.5 + h2 * 2) + i, t * (1 + h1) + i * .7, h3 * 3)); mA.scale(vB.set(kind === 'leaf' ? 5.4 : 3.4, kind === 'leaf' ? 3.6 : 2.6, 1)); mA.setPosition(x, y, z); put(P0.leaf, mA, col(kind === 'leaf' ? SEA_LEAF.fall[i % 6] : SEA_BLOSSOM[i % 3])); }
       }
@@ -606,17 +606,19 @@
   // a falling flake over the menus: most are little lit balls of snow (a highlight, a shaded edge, a soft glow),
   // every third an ice crystal turning in 3D; the biggest are the nearest, so they blur and fall faster
   function seaFlake(i) {
-    if (i % 3) return '<b class="sfb"></b>';
+    return '<b class="sfb" style="animation-duration:' + (2.4 + (i * .53) % 2.6).toFixed(1) + 's;animation-delay:-' + ((i * .71) % 3).toFixed(1) + 's"></b>';
+    // (the old six-armed crystal, no longer used)
     return '<svg class="sfx" viewBox="-12 -12 24 24" style="animation-duration:' + (4 + (i * .37) % 4).toFixed(1) + 's"><g stroke="#fff" stroke-width="1.7" stroke-linecap="round" fill="none">' +
       [0, 60, 120].map(a => `<g transform="rotate(${a})"><path d="M0 -10V10M-3 -7L0 -4L3 -7M-3 7L0 4L3 7"/></g>`).join('') + '</g><circle r="1.9" fill="#eaf4ff"/></svg>';
   }
   function seaFlakeCss() {
-    return `.sfb{display:block;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff 0 16%,#f2f8ff 32%,#c4daf2 64%,rgba(170,200,235,.85) 70%,rgba(170,200,235,0) 73%);box-shadow:0 0 6px rgba(255,255,255,.55)}
+    return `.sfb{display:block;width:100%;height:100%;border-radius:46% 54% 50% 50%;background:radial-gradient(circle at 40% 36%,#fff 0 20%,rgba(255,255,255,.95) 34%,rgba(238,245,255,.7) 52%,rgba(214,230,250,.28) 64%,rgba(214,230,250,0) 72%);animation:sfSw 3s ease-in-out infinite alternate}
+@keyframes sfSw{0%{transform:translateX(-7px) rotate(-20deg)}100%{transform:translateX(7px) rotate(25deg)}}@media (prefers-reduced-motion:reduce){.sfb{animation:none}}
 .sfx{display:block;width:100%;height:100%;overflow:visible;animation:sfSpin 5s linear infinite;filter:drop-shadow(0 1px 1px rgba(30,60,100,.55)) drop-shadow(0 0 3px rgba(255,255,255,.6))}
 @keyframes sfSpin{to{transform:rotate3d(1,.7,.25,360deg)}}@media (prefers-reduced-motion:reduce){.sfx{animation:none}}`;
   }
   // its size, blur and fall time from how near it is (h: 0..1)
-  function seaFlakeSt(h) { const s = 5 + h * h * 15; return { s, st: `filter:${s > 14 ? 'blur(' + ((s - 14) * .22).toFixed(1) + 'px)' : 'none'};opacity:${(.55 + h * .45).toFixed(2)}` }; }
+  function seaFlakeSt(h) { const s = 4 + Math.pow(h, 2.2) * 18; return { s, st: `filter:${s > 12 ? 'blur(' + ((s - 12) * .2).toFixed(1) + 'px)' : 'none'};opacity:${(.6 + h * .4).toFixed(2)}` }; }
   const SEA_CSS = `#wcSea{display:inline-flex;align-items:center;gap:8px;margin:-2px auto 0;padding:5px 12px 5px 6px;background:rgba(17,19,24,.82);border:3px solid var(--u-ink);border-radius:999px;box-shadow:var(--u-sh1);font:400 14px var(--u-fh);color:#fff;cursor:pointer;letter-spacing:.04em}
 #wcSea .ic{width:22px;height:22px}#wcSea b{font-weight:400;color:var(--sc)}#wcSea small{font:800 11.5px var(--u-fb);color:var(--u-sub);letter-spacing:0}
 .sea-d{position:absolute;pointer-events:none;z-index:3}.sea-cap{left:2%;right:2%;top:-.16em;height:.3em;background:radial-gradient(circle at 10% 100%,#fff 38%,transparent 40%) 0 0/1.1em 100% repeat-x,linear-gradient(#f4f8fc,#f4f8fc) 0 75%/100% 40% no-repeat;filter:drop-shadow(0 2px 0 var(--u-ink));border-radius:.2em}

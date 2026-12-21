@@ -75,8 +75,10 @@
   // a snowflake you can see is 3D: six arms of ice crossing a faceted core, lit (each pool gets its own material:
   // three r128 keeps one program per material, and these pools carry per-flake colours)
   function flakeGeo() {
-    const g = new GB(); g.geo(new THREE.IcosahedronGeometry(.42, 0), M4(0, 0, 0), '#ffffff');
-    for (let k = 0; k < 3; k++) { g.geo(new THREE.BoxGeometry(2, .2, .2), M4(0, 0, 0, 0, 0, k * Math.PI / 3), k ? '#eef6ff' : '#ffffff'); g.geo(new THREE.BoxGeometry(.2, .2, 1.3), M4(0, 0, 0, k * Math.PI / 3, 0, 0), '#dcecff'); }
+    // a real snowflake as it falls: a soft, lumpy clump of crystals (not a cartoon star), lit, a touch blue in its shade
+    const g = new GB();
+    for (const [x, y, z, r, c] of [[0, 0, 0, .5, '#ffffff'], [.38, .14, .08, .36, '#f6faff'], [-.32, .2, -.14, .34, '#ffffff'], [.06, -.3, .26, .32, '#eaf2fc'], [-.12, .08, .4, .28, '#f2f7ff'], [.16, .34, -.3, .26, '#ffffff']])
+      g.geo(new THREE.IcosahedronGeometry(r, 0), M4(x, y, z, x * 3, y * 4, z * 2), c);
     return g.build();
   }
   function canvasTex(w, h, f, rep) {

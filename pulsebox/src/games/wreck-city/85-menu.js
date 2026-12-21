@@ -287,7 +287,21 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
     // the 3D coin in the cash pill and the 3D hideout (86d-home3d.js)
     const cs = $id('wpCash') && $id('wpCash').querySelector(':scope > svg'); if (cs) cs.outerHTML = h3Html('img', 'h_coin', cs.outerHTML, 'coin');
     home3d();
+    homeFitSoon();
   }
+  /* the whole start page fits on the screen, no scrolling: when it is taller than the screen, its parts are zoomed down
+     together (the cards still fill the width); taller screens leave it at full size */
+  let homeFitQ = 0, homeFitRO = null;
+  function homeFit() {
+    homeFitQ = 0; const t = $id('sTitle'), m = t && t.querySelector('.wc-menu'); if (!m || !m.clientHeight) return;
+    if (!homeFitRO && typeof ResizeObserver === 'function') { homeFitRO = new ResizeObserver(homeFitSoon); homeFitRO.observe(m); for (const k of m.children) homeFitRO.observe(k); }
+    const kids = [...m.children].filter(k => { const p = getComputedStyle(k).position; return p !== 'absolute' && p !== 'fixed'; });
+    for (const k of kids) k.style.zoom = '';
+    let z = 1; for (let i = 0; i < 6; i++) { const H = m.scrollHeight, C = m.clientHeight; if (H <= C + 1) break; z = Math.max(.55, z * C / H * (i > 2 ? .99 : 1)); for (const k of kids) k.style.zoom = z.toFixed(3); }
+  }
+  function homeFitSoon() { if (!homeFitQ) homeFitQ = requestAnimationFrame(homeFit); }
+  addEventListener('resize', () => homeFitSoon());
+  addEventListener('load', () => homeFitSoon());
 
   /* ---------- the shop: guns, upgrades and items (and the car dealer for the Garage) ---------- */
   function openShopUI(tab, from, quiet) {

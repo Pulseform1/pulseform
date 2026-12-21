@@ -124,6 +124,7 @@
     big: { n: 'Chonker', hp: 95, spd: 4.6, r: 1.7, gear: 4, dps: 10, lv: 6, skin: '#7aa85a', shirt: '#5a4a2a', pants: '#3a3226' },
     armor: { n: 'Hubcap Knight', hp: 48, spd: 5.2, r: 1.05, gear: 3, dps: 5, lv: 9, arm: 4, skin: '#86b066', shirt: '#7f8894', pants: '#4a505c' },
     tank: { n: 'Slab', hp: 170, spd: 3, r: 1.45, gear: 5, dps: 8, lv: 12, skin: '#6a8f50', shirt: '#3a4a3a', pants: '#2a3028' },
+    gem: { n: 'Gem Zombie', hp: 26, spd: 6.5, r: 1, gear: 2, dps: 4, lv: 1, skin: '#e7a6ff', shirt: '#3a1450', pants: '#24102e' },
     red: { n: 'Glowing Red', hp: 32, spd: 7.5, r: 1.05, gear: 3, dps: 5, lv: 1, skin: '#ff5544', shirt: '#5a0d12', pants: '#3a0a0c' },
   };
   // the arcade bosses (every tenth level): they come in turn, each lap tougher
@@ -146,16 +147,16 @@
   /* ---------- the highway environments (one per ten levels, then round again) ---------- */
   // sky/fog colours, the ground beyond the walls, the road and the walls, what grows, the weather and the scenery mix
   const DH_ENV = [
-    { id: 'ind', n: 'Abandoned Industrial Highway', sky: '#8a8478', fog: '#7d776c', ground: '#5d5a4e', road: '#45464a', wall: '#8d8a80', veg: 'scrub', wx: 'dust', light: 1, props: { factory: 3, tank: 2, sign: 2, car: 3, pylon: 2 } },
-    { id: 'desert', n: 'Desert Wasteland', sky: '#e0b682', fog: '#d6a874', ground: '#c99a5e', road: '#5a524a', wall: '#b89a74', veg: 'cactus', wx: 'dust', light: 1.15, props: { mesa: 3, car: 3, sign: 2, bones: 2, shack: 1 } },
-    { id: 'forest', n: 'Forest Highway', sky: '#8fa89a', fog: '#6f8a7a', ground: '#3f5a36', road: '#44474a', wall: '#7f8a7a', veg: 'pine', wx: 'leaf', light: .95, props: { pine: 6, car: 2, sign: 2, cabin: 1, log: 2 } },
-    { id: 'frozen', n: 'Frozen Interstate', sky: '#c8d4e0', fog: '#b8c6d4', ground: '#e8eef4', road: '#5a5f68', wall: '#a8b2bc', veg: 'snowpine', wx: 'snow', light: 1.05, props: { snowpine: 5, car: 3, sign: 2, plow: 1, pylon: 1 } },
-    { id: 'metro', n: 'Ruined Metropolitan Outskirts', sky: '#7f7a7a', fog: '#6a6566', ground: '#4a4848', road: '#3e3f44', wall: '#86848a', veg: 'scrub', wx: 'ash', light: .9, props: { tower: 5, car: 4, sign: 2, bus: 1, pylon: 1 } },
-    { id: 'mount', n: 'Mountain Highway', sky: '#9aaab8', fog: '#8696a6', ground: '#6a6a60', road: '#46484c', wall: '#8a8880', veg: 'pine', wx: 'wind', light: 1, props: { cliff: 4, pine: 3, car: 2, sign: 2, rock: 3 } },
-    { id: 'tunnel', n: 'Abandoned Underground Tunnel', sky: '#1c1d22', fog: '#18191c', ground: '#2a2a2e', road: '#36373c', wall: '#55565c', veg: 'none', wx: 'drip', light: .55, tunnel: 1, props: { car: 4, sign: 3, crate: 3, pipe: 2 } },
-    { id: 'fogland', n: 'Fog-Covered Wasteland', sky: '#a8aca4', fog: '#a2a69e', ground: '#5f6458', road: '#4a4c4e', wall: '#8a8c84', veg: 'dead', wx: 'fog', light: .85, fogK: .45, props: { dead: 5, car: 3, sign: 2, shack: 2, pylon: 2 } },
-    { id: 'storm', n: 'Stormy Highway', sky: '#4a5060', fog: '#3e4452', ground: '#3d4a3a', road: '#3a3c40', wall: '#6e747c', veg: 'dead', wx: 'rain', light: .7, storm: 1, props: { dead: 3, car: 3, sign: 3, pylon: 3, tower: 1 } },
-    { id: 'ruins', n: 'Overgrown Civilization Ruins', sky: '#a4b496', fog: '#8a9c80', ground: '#4f6a3e', road: '#4a4d48', wall: '#8a9080', veg: 'jungle', wx: 'pollen', light: 1, props: { tower: 3, pine: 3, car: 3, statue: 1, sign: 1 } },
+    { id: 'ind', wallK: 'wall', n: 'Abandoned Industrial Highway', sky: '#8a8478', fog: '#7d776c', ground: '#5d5a4e', road: '#4c473e', wall: '#8d8a80', veg: 'scrub', wx: 'dust', light: 1, props: { factory: 3, tank: 2, sign: 2, car: 3, pylon: 2 } },
+    { id: 'desert', wallK: 'rail', n: 'Desert Wasteland', sky: '#e0b682', fog: '#d6a874', ground: '#c99a5e', road: '#6e5c48', wall: '#b89a74', veg: 'cactus', wx: 'dust', light: 1.15, props: { mesa: 3, car: 3, sign: 2, bones: 2, shack: 1 } },
+    { id: 'forest', wallK: 'wood', n: 'Forest Highway', sky: '#8fa89a', fog: '#6f8a7a', ground: '#3f5a36', road: '#44474a', wall: '#7f8a7a', veg: 'pine', wx: 'leaf', light: .95, props: { pine: 6, car: 2, sign: 2, cabin: 1, log: 2 } },
+    { id: 'frozen', wallK: 'rail', n: 'Frozen Interstate', sky: '#c8d4e0', fog: '#b8c6d4', ground: '#e8eef4', road: '#56606e', wall: '#a8b2bc', veg: 'snowpine', wx: 'snow', light: 1.05, props: { snowpine: 5, car: 3, sign: 2, plow: 1, pylon: 1 } },
+    { id: 'metro', wallK: 'wall', n: 'Ruined Metropolitan Outskirts', sky: '#7f7a7a', fog: '#6a6566', ground: '#4a4848', road: '#38393f', wall: '#86848a', veg: 'scrub', wx: 'ash', light: .9, props: { tower: 5, car: 4, sign: 2, bus: 1, pylon: 1 } },
+    { id: 'mount', wallK: 'rail', n: 'Mountain Highway', sky: '#9aaab8', fog: '#8696a6', ground: '#6a6a60', road: '#46484c', wall: '#8a8880', veg: 'pine', wx: 'wind', light: 1, props: { cliff: 4, pine: 3, car: 2, sign: 2, rock: 3 } },
+    { id: 'tunnel', wallK: 'wall', n: 'Abandoned Underground Tunnel', sky: '#1c1d22', fog: '#18191c', ground: '#2a2a2e', road: '#36373c', wall: '#55565c', veg: 'none', wx: 'drip', light: .55, tunnel: 1, props: { car: 4, sign: 3, crate: 3, pipe: 2 } },
+    { id: 'fogland', wallK: 'fence', n: 'Fog-Covered Wasteland', sky: '#a8aca4', fog: '#a2a69e', ground: '#5f6458', road: '#54554e', wall: '#8a8c84', veg: 'dead', wx: 'fog', light: .85, fogK: .45, props: { dead: 5, car: 3, sign: 2, shack: 2, pylon: 2 } },
+    { id: 'storm', wallK: 'fence', n: 'Stormy Highway', sky: '#4a5060', fog: '#3e4452', ground: '#3d4a3a', road: '#2e3138', wall: '#6e747c', veg: 'dead', wx: 'rain', light: .7, storm: 1, props: { dead: 3, car: 3, sign: 3, pylon: 3, tower: 1 } },
+    { id: 'ruins', wallK: 'wood', n: 'Overgrown Civilization Ruins', sky: '#a4b496', fog: '#8a9c80', ground: '#4f6a3e', road: '#4a5242', wall: '#8a9080', veg: 'jungle', wx: 'pollen', light: 1, props: { tower: 3, pine: 3, car: 3, statue: 1, sign: 1 } },
   ];
   const dhEnvOf = L => DH_ENV[Math.floor((Math.max(1, L) - 1) / 10) % DH_ENV.length];
 

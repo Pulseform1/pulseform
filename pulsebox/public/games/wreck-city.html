@@ -3586,7 +3586,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     const model = f => { const g = new GB(); f(g); return g.build(); };
     SP = {
       flake: mk(new THREE.OctahedronGeometry(1, 0), basic(0xffffff), 260, true),
-      snow: mk(flakeGeo(), toon(0xffffff, { vertexColors: true, emissive: 0x6c7c90 }), 160, true),
+      snow: mk(flakeGeo(), lam(0xffffff, { vertexColors: true, emissive: 0x7a8698 }), 220, true),
       leaf: mk(new THREE.PlaneGeometry(1, 1), basic(0xffffff, { side: THREE.DoubleSide }), 240, true),
       glow: mk(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), basic(0xffffff, { map: X.glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), 80, true, 3),
       heat: mk(new THREE.PlaneGeometry(1, 1), basic(0xfff0d0, { transparent: true, opacity: .07, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), 14, false, 5),
@@ -3610,12 +3610,12 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     const wx = GS.wx || 'clear', k = seaK() || (city.dist === 'snow' ? 1 : 0);
     if (k) {
       let n = 0, kind = '';
-      if (b === 'winter' && wx !== 'snow') { n = 110; kind = 'snow'; } else if (b === 'spring') { n = wx === 'rain' ? 30 : 70; kind = 'petal'; } else if (b === 'summer') { n = night > .5 ? 46 : 40; kind = night > .5 ? 'fly' : 'pollen'; } else if (b === 'fall') { n = 120; kind = 'leaf'; }
+      if (b === 'winter' && wx !== 'snow') { n = 200; kind = 'snow'; } else if (b === 'spring') { n = wx === 'rain' ? 30 : 70; kind = 'petal'; } else if (b === 'summer') { n = night > .5 ? 46 : 40; kind = night > .5 ? 'fly' : 'pollen'; } else if (b === 'fall') { n = 120; kind = 'leaf'; }
       n = Math.round(n * pk);
       for (let i = 0; i < n; i++) {
         const h1 = th(i, 7), h2 = th(i, 19), h3 = th(i, 31), sp = kind === 'leaf' ? 34 : kind === 'petal' ? 26 : kind === 'snow' ? 46 : 8, H = 320, y = kind === 'fly' ? 8 + h3 * 50 + Math.sin(t * 1.3 + i) * 10 : H - ((t * sp * (.7 + h3 * .6) + h3 * H) % H);
-        const drift = kind === 'snow' ? Math.sin(t * .8 + i) * 12 : (t * (kind === 'leaf' ? 40 : 22) + h1 * 1400) % 1400 - 700, x = cx + (h1 - .5) * 1400 + (kind === 'snow' || kind === 'fly' ? drift : drift * .3), z = cy + (h2 - .5) * 1400 + (kind === 'fly' ? Math.cos(t * .9 + i) * 14 : 0);
-        if (kind === 'snow') { const sz = 2.4 + h2 * 3; mA.makeRotationFromEuler(eA.set(t * (.8 + h1) + i, t * (.6 + h2) + i * .3, h3 * 3)); mA.scale(vB.setScalar(sz)); mA.setPosition(x, y, z); put(P0.snow, mA, col('#ffffff')); }
+        const drift = kind === 'snow' ? Math.sin(t * .8 + i) * 12 : (t * (kind === 'leaf' ? 40 : 22) + h1 * 1400) % 1400 - 700, x = cx + (h1 - .5) * (kind === 'snow' ? 1100 : 1400) + (kind === 'snow' || kind === 'fly' ? drift : drift * .3), z = cy + (h2 - .5) * (kind === 'snow' ? 1100 : 1400) + (kind === 'fly' ? Math.cos(t * .9 + i) * 14 : 0);
+        if (kind === 'snow') { const sz = 3.4 + h2 * h2 * 5, fx2 = Math.sin(t * 2.1 + i * 1.3) * 3.5, fz2 = Math.cos(t * (.5 + h1 * .4) + i * .7) * 10; mA.makeRotationFromEuler(eA.set(t * (.3 + h1 * .5) + i, t * (.25 + h2 * .4) + i * .3, h3 * 3)); mA.scale(vB.setScalar(sz)); mA.setPosition(x + fx2, y, z + fz2); put(P0.snow, mA, col('#ffffff')); }
         else if (kind === 'pollen' || kind === 'fly') { const s = kind === 'fly' ? 1.6 : 1; mA.makeScale(s, s, s); mA.setPosition(x, kind === 'pollen' ? 20 + h3 * 120 + Math.sin(t + i) * 8 : y, z); put(P0.flake, mA, kind === 'fly' ? c3.setRGB(.8 * (.6 + .4 * Math.sin(t * 3 + i * 1.7)), 1, .3) : col('#fff8e0')); }
         else { mA.makeRotationFromEuler(eA.set(t * (1.5 + h2 * 2) + i, t * (1 + h1) + i * .7, h3 * 3)); mA.scale(vB.set(kind === 'leaf' ? 5.4 : 3.4, kind === 'leaf' ? 3.6 : 2.6, 1)); mA.setPosition(x, y, z); put(P0.leaf, mA, col(kind === 'leaf' ? SEA_LEAF.fall[i % 6] : SEA_BLOSSOM[i % 3])); }
       }
@@ -3771,17 +3771,19 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   // a falling flake over the menus: most are little lit balls of snow (a highlight, a shaded edge, a soft glow),
   // every third an ice crystal turning in 3D; the biggest are the nearest, so they blur and fall faster
   function seaFlake(i) {
-    if (i % 3) return '<b class="sfb"></b>';
+    return '<b class="sfb" style="animation-duration:' + (2.4 + (i * .53) % 2.6).toFixed(1) + 's;animation-delay:-' + ((i * .71) % 3).toFixed(1) + 's"></b>';
+    // (the old six-armed crystal, no longer used)
     return '<svg class="sfx" viewBox="-12 -12 24 24" style="animation-duration:' + (4 + (i * .37) % 4).toFixed(1) + 's"><g stroke="#fff" stroke-width="1.7" stroke-linecap="round" fill="none">' +
       [0, 60, 120].map(a => `<g transform="rotate(${a})"><path d="M0 -10V10M-3 -7L0 -4L3 -7M-3 7L0 4L3 7"/></g>`).join('') + '</g><circle r="1.9" fill="#eaf4ff"/></svg>';
   }
   function seaFlakeCss() {
-    return `.sfb{display:block;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff 0 16%,#f2f8ff 32%,#c4daf2 64%,rgba(170,200,235,.85) 70%,rgba(170,200,235,0) 73%);box-shadow:0 0 6px rgba(255,255,255,.55)}
+    return `.sfb{display:block;width:100%;height:100%;border-radius:46% 54% 50% 50%;background:radial-gradient(circle at 40% 36%,#fff 0 20%,rgba(255,255,255,.95) 34%,rgba(238,245,255,.7) 52%,rgba(214,230,250,.28) 64%,rgba(214,230,250,0) 72%);animation:sfSw 3s ease-in-out infinite alternate}
+@keyframes sfSw{0%{transform:translateX(-7px) rotate(-20deg)}100%{transform:translateX(7px) rotate(25deg)}}@media (prefers-reduced-motion:reduce){.sfb{animation:none}}
 .sfx{display:block;width:100%;height:100%;overflow:visible;animation:sfSpin 5s linear infinite;filter:drop-shadow(0 1px 1px rgba(30,60,100,.55)) drop-shadow(0 0 3px rgba(255,255,255,.6))}
 @keyframes sfSpin{to{transform:rotate3d(1,.7,.25,360deg)}}@media (prefers-reduced-motion:reduce){.sfx{animation:none}}`;
   }
   // its size, blur and fall time from how near it is (h: 0..1)
-  function seaFlakeSt(h) { const s = 5 + h * h * 15; return { s, st: `filter:${s > 14 ? 'blur(' + ((s - 14) * .22).toFixed(1) + 'px)' : 'none'};opacity:${(.55 + h * .45).toFixed(2)}` }; }
+  function seaFlakeSt(h) { const s = 4 + Math.pow(h, 2.2) * 18; return { s, st: `filter:${s > 12 ? 'blur(' + ((s - 12) * .2).toFixed(1) + 'px)' : 'none'};opacity:${(.6 + h * .4).toFixed(2)}` }; }
   const SEA_CSS = `#wcSea{display:inline-flex;align-items:center;gap:8px;margin:-2px auto 0;padding:5px 12px 5px 6px;background:rgba(17,19,24,.82);border:3px solid var(--u-ink);border-radius:999px;box-shadow:var(--u-sh1);font:400 14px var(--u-fh);color:#fff;cursor:pointer;letter-spacing:.04em}
 #wcSea .ic{width:22px;height:22px}#wcSea b{font-weight:400;color:var(--sc)}#wcSea small{font:800 11.5px var(--u-fb);color:var(--u-sub);letter-spacing:0}
 .sea-d{position:absolute;pointer-events:none;z-index:3}.sea-cap{left:2%;right:2%;top:-.16em;height:.3em;background:radial-gradient(circle at 10% 100%,#fff 38%,transparent 40%) 0 0/1.1em 100% repeat-x,linear-gradient(#f4f8fc,#f4f8fc) 0 75%/100% 40% no-repeat;filter:drop-shadow(0 2px 0 var(--u-ink));border-radius:.2em}
@@ -4682,8 +4684,10 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   // a snowflake you can see is 3D: six arms of ice crossing a faceted core, lit (each pool gets its own material:
   // three r128 keeps one program per material, and these pools carry per-flake colours)
   function flakeGeo() {
-    const g = new GB(); g.geo(new THREE.IcosahedronGeometry(.42, 0), M4(0, 0, 0), '#ffffff');
-    for (let k = 0; k < 3; k++) { g.geo(new THREE.BoxGeometry(2, .2, .2), M4(0, 0, 0, 0, 0, k * Math.PI / 3), k ? '#eef6ff' : '#ffffff'); g.geo(new THREE.BoxGeometry(.2, .2, 1.3), M4(0, 0, 0, k * Math.PI / 3, 0, 0), '#dcecff'); }
+    // a real snowflake as it falls: a soft, lumpy clump of crystals (not a cartoon star), lit, a touch blue in its shade
+    const g = new GB();
+    for (const [x, y, z, r, c] of [[0, 0, 0, .5, '#ffffff'], [.38, .14, .08, .36, '#f6faff'], [-.32, .2, -.14, .34, '#ffffff'], [.06, -.3, .26, .32, '#eaf2fc'], [-.12, .08, .4, .28, '#f2f7ff'], [.16, .34, -.3, .26, '#ffffff']])
+      g.geo(new THREE.IcosahedronGeometry(r, 0), M4(x, y, z, x * 3, y * 4, z * 2), c);
     return g.build();
   }
   function canvasTex(w, h, f, rep) {
@@ -5006,7 +5010,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
       ring: mk(new THREE.TorusGeometry(56, 6, 8, 32), basic(0xffffff, { transparent: true, opacity: .9 }), 6, { order: 5 }),
       beam: mk(new THREE.CylinderGeometry(1, 1, 1, 18, 1, true), basic(0xffffff, { transparent: true, opacity: .32, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }), 16, { order: 5 }),
       gem: mk(new THREE.OctahedronGeometry(1, 0), toon(0xffffff), 60, { ol: OL }),
-      snow: mk(flakeGeo(), toon(0xffffff, { vertexColors: true, emissive: 0x6c7c90 }), 340),
+      snow: mk(flakeGeo(), lam(0xffffff, { vertexColors: true, emissive: 0x7a8698 }), 420),
       wx: mk(new THREE.BoxGeometry(1, 1, 1), basic(0xffffff, { transparent: true, opacity: .55, depthWrite: false }), 320, { order: 6 }),
     };
   }
@@ -5213,13 +5217,15 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   // rain, snow and blowing sand: a box of falling bits that follows the camera
   function weather3() {
     const wx = GS.wx; if (!wx || wx === 'clear' || wx === 'fog' || wx === 'smog' || wx === 'neon' || K.bot && wx !== 'snow') return;
-    const C = X.cam, cx = C.x + Math.cos(C.yaw) * 300, cy = C.y + Math.sin(C.yaw) * 300, n = Math.round((wx === 'rain' ? 260 : wx === 'snow' ? 240 : 160) * seaWxN(wx));
+    const C = X.cam, cx = C.x + Math.cos(C.yaw) * 300, cy = C.y + Math.sin(C.yaw) * 300, n = Math.round((wx === 'rain' ? 260 : wx === 'snow' ? 400 : 160) * seaWxN(wx));
     for (let i = 0; i < n; i++) {
       const h1 = th(i, 7), h2 = th(i, 19), h3 = th(i, 31), sp = wx === 'rain' ? 900 : wx === 'snow' ? 70 : 40, y = 420 - ((K.t * sp + h3 * 420) % 420);
-      let x = cx + (h1 - .5) * 1500, z = cy + (h2 - .5) * 1500;
+      const span = wx === 'snow' ? 1100 : 1500; let x = cx + (h1 - .5) * span, z = cy + (h2 - .5) * span;
       if (wx === 'sand') { x += ((K.t * 260 + h3 * 1500) % 1500) - 750; }
-      if (wx === 'snow') { x += Math.sin(K.t + i) * 14; }
-      if (wx === 'snow') { const sz = 2.6 + h2 * 3.4; mA.makeRotationFromEuler(eA.set(K.t * (.7 + h1) + i, K.t * (.5 + h3) + i * .4, h2 * 3)); mA.scale(vB.setScalar(sz)); mA.setPosition(x, y, z); putC(I2.snow, mA, '#ffffff'); continue; }
+      if (wx === 'snow') {   // each flake its own speed, a slow sway and flutter, a lazy tumble; most small, a few big near ones
+        const y2 = 420 - ((K.t * sp * (.55 + h1 * .7) + h3 * 420) % 420), sz = 3.6 + h2 * h2 * 5.5;
+        x += Math.sin(K.t * (.6 + h2 * .5) + i) * 16 + Math.sin(K.t * 2.3 + i * 1.7) * 3.5; z += Math.cos(K.t * (.5 + h1 * .4) + i * .7) * 12;
+        mA.makeRotationFromEuler(eA.set(K.t * (.3 + h1 * .5) + i, K.t * (.25 + h3 * .4) + i * .4, h2 * 3)); mA.scale(vB.setScalar(sz)); mA.setPosition(x, y2, z); putC(I2.snow, mA, '#ffffff'); continue; }
       mA.makeScale(wx === 'rain' ? 1 : wx === 'snow' ? 3 : 6, wx === 'rain' ? 26 : wx === 'snow' ? 3 : 1.6, wx === 'rain' ? 1 : wx === 'snow' ? 3 : 2);
       mA.setPosition(x, wx === 'sand' ? 6 + h3 * 60 : y, z); putC(I2.wx, mA, wx === 'rain' ? '#b8d4f0' : wx === 'snow' ? '#ffffff' : '#e0c090');
     }
@@ -8645,7 +8651,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
 @media (prefers-reduced-motion:reduce){.wc-mode.zed *,.wc-mode.zed,.wc-mode.zed .mc-t:after{animation:none!important}}
 .wc-mode.dh{background:radial-gradient(circle at 78% 30%,rgba(255,190,90,.38),transparent 42%),linear-gradient(172deg,#2a1d24 0%,#5a2e22 40%,#a3541e 78%,#d8862a 100%);animation:uIn .35s cubic-bezier(.2,.9,.3,1) .12s backwards}
 .wc-mode.dh::before{background:linear-gradient(90deg,rgba(42,22,20,.6) 12%,rgba(42,22,20,0) 50%)}
-.wc-mode.dh .mc-art{max-width:70%;display:flex;align-items:flex-end;justify-content:flex-end}
+.wc-mode.dh .mc-art{max-width:80%;display:flex;align-items:flex-end;justify-content:flex-end}
 .wc-mode.dh .mc-art img,.wc-mode.dh .mc-art svg{height:100%;width:auto;max-width:100%;object-fit:contain;object-position:right bottom}
 .wc-mode.dh .mc-t{color:#ffb347}
 .wc-mode.dh .mc-s{color:#ffe0b8}
@@ -8998,7 +9004,21 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
     // the 3D coin in the cash pill and the 3D hideout (86d-home3d.js)
     const cs = $id('wpCash') && $id('wpCash').querySelector(':scope > svg'); if (cs) cs.outerHTML = h3Html('img', 'h_coin', cs.outerHTML, 'coin');
     home3d();
+    homeFitSoon();
   }
+  /* the whole start page fits on the screen, no scrolling: when it is taller than the screen, its parts are zoomed down
+     together (the cards still fill the width); taller screens leave it at full size */
+  let homeFitQ = 0, homeFitRO = null;
+  function homeFit() {
+    homeFitQ = 0; const t = $id('sTitle'), m = t && t.querySelector('.wc-menu'); if (!m || !m.clientHeight) return;
+    if (!homeFitRO && typeof ResizeObserver === 'function') { homeFitRO = new ResizeObserver(homeFitSoon); homeFitRO.observe(m); for (const k of m.children) homeFitRO.observe(k); }
+    const kids = [...m.children].filter(k => { const p = getComputedStyle(k).position; return p !== 'absolute' && p !== 'fixed'; });
+    for (const k of kids) k.style.zoom = '';
+    let z = 1; for (let i = 0; i < 6; i++) { const H = m.scrollHeight, C = m.clientHeight; if (H <= C + 1) break; z = Math.max(.55, z * C / H * (i > 2 ? .99 : 1)); for (const k of kids) k.style.zoom = z.toFixed(3); }
+  }
+  function homeFitSoon() { if (!homeFitQ) homeFitQ = requestAnimationFrame(homeFit); }
+  addEventListener('resize', () => homeFitSoon());
+  addEventListener('load', () => homeFitSoon());
 
   /* ---------- the shop: guns, upgrades and items (and the car dealer for the Garage) ---------- */
   function openShopUI(tab, from, quiet) {
@@ -22898,6 +22918,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     big: { n: 'Chonker', hp: 95, spd: 4.6, r: 1.7, gear: 4, dps: 10, lv: 6, skin: '#7aa85a', shirt: '#5a4a2a', pants: '#3a3226' },
     armor: { n: 'Hubcap Knight', hp: 48, spd: 5.2, r: 1.05, gear: 3, dps: 5, lv: 9, arm: 4, skin: '#86b066', shirt: '#7f8894', pants: '#4a505c' },
     tank: { n: 'Slab', hp: 170, spd: 3, r: 1.45, gear: 5, dps: 8, lv: 12, skin: '#6a8f50', shirt: '#3a4a3a', pants: '#2a3028' },
+    gem: { n: 'Gem Zombie', hp: 26, spd: 6.5, r: 1, gear: 2, dps: 4, lv: 1, skin: '#e7a6ff', shirt: '#3a1450', pants: '#24102e' },
     red: { n: 'Glowing Red', hp: 32, spd: 7.5, r: 1.05, gear: 3, dps: 5, lv: 1, skin: '#ff5544', shirt: '#5a0d12', pants: '#3a0a0c' },
   };
   // the arcade bosses (every tenth level): they come in turn, each lap tougher
@@ -22920,16 +22941,16 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   /* ---------- the highway environments (one per ten levels, then round again) ---------- */
   // sky/fog colours, the ground beyond the walls, the road and the walls, what grows, the weather and the scenery mix
   const DH_ENV = [
-    { id: 'ind', n: 'Abandoned Industrial Highway', sky: '#8a8478', fog: '#7d776c', ground: '#5d5a4e', road: '#45464a', wall: '#8d8a80', veg: 'scrub', wx: 'dust', light: 1, props: { factory: 3, tank: 2, sign: 2, car: 3, pylon: 2 } },
-    { id: 'desert', n: 'Desert Wasteland', sky: '#e0b682', fog: '#d6a874', ground: '#c99a5e', road: '#5a524a', wall: '#b89a74', veg: 'cactus', wx: 'dust', light: 1.15, props: { mesa: 3, car: 3, sign: 2, bones: 2, shack: 1 } },
-    { id: 'forest', n: 'Forest Highway', sky: '#8fa89a', fog: '#6f8a7a', ground: '#3f5a36', road: '#44474a', wall: '#7f8a7a', veg: 'pine', wx: 'leaf', light: .95, props: { pine: 6, car: 2, sign: 2, cabin: 1, log: 2 } },
-    { id: 'frozen', n: 'Frozen Interstate', sky: '#c8d4e0', fog: '#b8c6d4', ground: '#e8eef4', road: '#5a5f68', wall: '#a8b2bc', veg: 'snowpine', wx: 'snow', light: 1.05, props: { snowpine: 5, car: 3, sign: 2, plow: 1, pylon: 1 } },
-    { id: 'metro', n: 'Ruined Metropolitan Outskirts', sky: '#7f7a7a', fog: '#6a6566', ground: '#4a4848', road: '#3e3f44', wall: '#86848a', veg: 'scrub', wx: 'ash', light: .9, props: { tower: 5, car: 4, sign: 2, bus: 1, pylon: 1 } },
-    { id: 'mount', n: 'Mountain Highway', sky: '#9aaab8', fog: '#8696a6', ground: '#6a6a60', road: '#46484c', wall: '#8a8880', veg: 'pine', wx: 'wind', light: 1, props: { cliff: 4, pine: 3, car: 2, sign: 2, rock: 3 } },
-    { id: 'tunnel', n: 'Abandoned Underground Tunnel', sky: '#1c1d22', fog: '#18191c', ground: '#2a2a2e', road: '#36373c', wall: '#55565c', veg: 'none', wx: 'drip', light: .55, tunnel: 1, props: { car: 4, sign: 3, crate: 3, pipe: 2 } },
-    { id: 'fogland', n: 'Fog-Covered Wasteland', sky: '#a8aca4', fog: '#a2a69e', ground: '#5f6458', road: '#4a4c4e', wall: '#8a8c84', veg: 'dead', wx: 'fog', light: .85, fogK: .45, props: { dead: 5, car: 3, sign: 2, shack: 2, pylon: 2 } },
-    { id: 'storm', n: 'Stormy Highway', sky: '#4a5060', fog: '#3e4452', ground: '#3d4a3a', road: '#3a3c40', wall: '#6e747c', veg: 'dead', wx: 'rain', light: .7, storm: 1, props: { dead: 3, car: 3, sign: 3, pylon: 3, tower: 1 } },
-    { id: 'ruins', n: 'Overgrown Civilization Ruins', sky: '#a4b496', fog: '#8a9c80', ground: '#4f6a3e', road: '#4a4d48', wall: '#8a9080', veg: 'jungle', wx: 'pollen', light: 1, props: { tower: 3, pine: 3, car: 3, statue: 1, sign: 1 } },
+    { id: 'ind', wallK: 'wall', n: 'Abandoned Industrial Highway', sky: '#8a8478', fog: '#7d776c', ground: '#5d5a4e', road: '#4c473e', wall: '#8d8a80', veg: 'scrub', wx: 'dust', light: 1, props: { factory: 3, tank: 2, sign: 2, car: 3, pylon: 2 } },
+    { id: 'desert', wallK: 'rail', n: 'Desert Wasteland', sky: '#e0b682', fog: '#d6a874', ground: '#c99a5e', road: '#6e5c48', wall: '#b89a74', veg: 'cactus', wx: 'dust', light: 1.15, props: { mesa: 3, car: 3, sign: 2, bones: 2, shack: 1 } },
+    { id: 'forest', wallK: 'wood', n: 'Forest Highway', sky: '#8fa89a', fog: '#6f8a7a', ground: '#3f5a36', road: '#44474a', wall: '#7f8a7a', veg: 'pine', wx: 'leaf', light: .95, props: { pine: 6, car: 2, sign: 2, cabin: 1, log: 2 } },
+    { id: 'frozen', wallK: 'rail', n: 'Frozen Interstate', sky: '#c8d4e0', fog: '#b8c6d4', ground: '#e8eef4', road: '#56606e', wall: '#a8b2bc', veg: 'snowpine', wx: 'snow', light: 1.05, props: { snowpine: 5, car: 3, sign: 2, plow: 1, pylon: 1 } },
+    { id: 'metro', wallK: 'wall', n: 'Ruined Metropolitan Outskirts', sky: '#7f7a7a', fog: '#6a6566', ground: '#4a4848', road: '#38393f', wall: '#86848a', veg: 'scrub', wx: 'ash', light: .9, props: { tower: 5, car: 4, sign: 2, bus: 1, pylon: 1 } },
+    { id: 'mount', wallK: 'rail', n: 'Mountain Highway', sky: '#9aaab8', fog: '#8696a6', ground: '#6a6a60', road: '#46484c', wall: '#8a8880', veg: 'pine', wx: 'wind', light: 1, props: { cliff: 4, pine: 3, car: 2, sign: 2, rock: 3 } },
+    { id: 'tunnel', wallK: 'wall', n: 'Abandoned Underground Tunnel', sky: '#1c1d22', fog: '#18191c', ground: '#2a2a2e', road: '#36373c', wall: '#55565c', veg: 'none', wx: 'drip', light: .55, tunnel: 1, props: { car: 4, sign: 3, crate: 3, pipe: 2 } },
+    { id: 'fogland', wallK: 'fence', n: 'Fog-Covered Wasteland', sky: '#a8aca4', fog: '#a2a69e', ground: '#5f6458', road: '#54554e', wall: '#8a8c84', veg: 'dead', wx: 'fog', light: .85, fogK: .45, props: { dead: 5, car: 3, sign: 2, shack: 2, pylon: 2 } },
+    { id: 'storm', wallK: 'fence', n: 'Stormy Highway', sky: '#4a5060', fog: '#3e4452', ground: '#3d4a3a', road: '#2e3138', wall: '#6e747c', veg: 'dead', wx: 'rain', light: .7, storm: 1, props: { dead: 3, car: 3, sign: 3, pylon: 3, tower: 1 } },
+    { id: 'ruins', wallK: 'wood', n: 'Overgrown Civilization Ruins', sky: '#a4b496', fog: '#8a9c80', ground: '#4f6a3e', road: '#4a5242', wall: '#8a9080', veg: 'jungle', wx: 'pollen', light: 1, props: { tower: 3, pine: 3, car: 3, statue: 1, sign: 1 } },
   ];
   const dhEnvOf = L => DH_ENV[Math.floor((Math.max(1, L) - 1) / 10) % DH_ENV.length];
 
@@ -23242,7 +23263,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   function dhLevel(L) {
     L = Math.max(1, Math.floor(L)); const nW = Math.min(6, 3 + Math.floor(L / 12)), chal = L % 5 === 0 ? DH_CHAL[(L / 5 - 1) % DH_CHAL.length] : null, boss = L % 10 === 0 ? DH_BOSS[(L / 10 - 1) % DH_BOSS.length] : null;
     const hpMul = (L <= 100 ? 1 + .085 * (L - 1) : 9.4 + .03 * (L - 100)) * (1 + .002 * Math.max(0, L - 400));
-    const kinds = Object.keys(DH_ZK).filter(k => k !== 'red' && DH_ZK[k].lv <= L);
+    const kinds = Object.keys(DH_ZK).filter(k => k !== 'red' && k !== 'gem' && DH_ZK[k].lv <= L);
     const waves = [];
     for (let w = 1; w <= nW; w++) {
       const n = Math.min(110, Math.round(9 + L * 1.25 + w * 3 + (L > 30 ? (L - 30) * .3 : 0)));
@@ -23306,7 +23327,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     return r;
   }
   const redzCan = () => !!S && !K.bot && redzS().n < REDZ_CAP;
-  try { if (typeof HQ_GEMSRC === 'object') HQ_GEMSRC.redz = 'Glowing red zombie'; } catch (e) {}
+  try { if (typeof HQ_GEMSRC === 'object') { HQ_GEMSRC.redz = 'Glowing red zombie'; HQ_GEMSRC.gemz = 'Gem zombie'; } } catch (e) {}
   // a new city or wave zombie: maybe it glows (the town: 1 in 300; waves: 1 in 200); never two at once
   function redzMaybe(p, chance) {
     if (!p || !redzCan() || !GS || !GS.real || R() >= chance) return;
@@ -23457,18 +23478,57 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     M.dome = basic(0x7fd0ff, { transparent: true, opacity: .0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
     M.win = basic(0xffd27a);
   }
-  // cracked asphalt with faded lane lines, tar patches and weeds in the cracks (one road length repeats)
+  /* the road surface: one long picture (DH_RL of road) made of stretches of different age, so the road never looks
+     like the same bit over and over: old cracked asphalt, fresh black overlay, concrete slabs with joints, patched and
+     potholed lengths, skid marks, oil, painted arrows and worn-away lane lines */
+  const DH_RL = 240;
   function dhwRoadTex() {
-    const t = canvasTex(256, 512, (g, w, h) => {
-      g.fillStyle = '#8a8a8e'; g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 2600; i++) { const v = 110 + Math.random() * 50 | 0; g.fillStyle = `rgba(${v},${v},${v + 4},.35)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
-      for (let i = 0; i < 9; i++) { g.fillStyle = `rgba(40,40,44,${.15 + Math.random() * .2})`; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 10 + Math.random() * 30, 14 + Math.random() * 50, Math.random() * 3, 0, TAU); g.fill(); }
-      // lanes: a solid edge line each side, dashed lines between six lanes (one dash faded away here and there)
-      g.fillStyle = 'rgba(235,225,190,.8)'; g.fillRect(8, 0, 5, h); g.fillRect(w - 13, 0, 5, h);
-      for (let l = 1; l < 6; l++) { const x = l * w / 6 - 2; for (let y = 0; y < h; y += 64) if (Math.random() > .18) { g.fillStyle = `rgba(240,240,235,${.45 + Math.random() * .35})`; g.fillRect(x, y, 4, 34); } }
-      g.strokeStyle = 'rgba(25,25,28,.75)'; g.lineWidth = 1.6;
-      for (let i = 0; i < 26; i++) { let x = Math.random() * w, y = Math.random() * h; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 7; k++) { x += (Math.random() - .5) * 30; y += Math.random() * 22; g.lineTo(x, y); } g.stroke();
-        if (Math.random() < .5) { g.fillStyle = 'rgba(80,120,50,.75)'; for (let k = 0; k < 5; k++) g.fillRect(x + (Math.random() - .5) * 8, y + (Math.random() - .5) * 8, 2, 4); } }
+    let sd = 91; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647, RR = (a, b) => a + R() * (b - a);
+    const t = canvasTex(256, 2048, (g, w, h) => {
+      const lane = w / 6, sec = [];
+      for (let y = 0; y < h;) { const L = Math.round(RR(170, 420)); sec.push({ y, h: Math.min(L, h - y), k: ['old', 'fresh', 'slab', 'patchy', 'old', 'worn'][Math.floor(R() * 6)] }); y += L; }
+      sec[sec.length - 1].k = sec[0].k === 'slab' ? 'old' : sec[sec.length - 1].k;
+      for (const S of sec) {
+        const base = S.k === 'fresh' ? 112 : S.k === 'slab' ? 158 : S.k === 'worn' ? 150 : 138;
+        g.fillStyle = `rgb(${base},${base},${base + 4})`; g.fillRect(0, S.y, w, S.h);
+        // grain
+        for (let i = 0; i < S.h * 4; i++) { const v = base - 30 + Math.random() * 60 | 0; g.fillStyle = `rgba(${v},${v},${v + 4},.3)`; g.fillRect(Math.random() * w, S.y + Math.random() * S.h, 2, 2); }
+        // big soft stains (wear in the wheel tracks, tar bleeding)
+        for (let i = 0; i < S.h / 40; i++) { g.fillStyle = `rgba(40,40,44,${RR(.06, .18)})`; g.beginPath(); g.ellipse(RR(0, w), S.y + RR(0, S.h), RR(8, 26), RR(20, 60), 0, 0, TAU); g.fill(); }
+        if (S.k === 'slab') {   // concrete: joints across every slab and along the lanes, the odd cracked or sunken slab
+          g.strokeStyle = 'rgba(60,60,64,.7)'; g.lineWidth = 2;
+          for (let y = S.y; y < S.y + S.h; y += 52) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
+            for (let l = 0; l < 6; l++) if (R() < .14) { g.fillStyle = `rgba(70,70,74,${RR(.15, .35)})`; g.fillRect(l * lane + 1, y + 1, lane - 2, Math.min(51, S.y + S.h - y - 1)); } }
+          for (let l = 1; l < 6; l++) { g.beginPath(); g.moveTo(l * lane, S.y); g.lineTo(l * lane, S.y + S.h); g.stroke(); }
+        }
+        if (S.k === 'patchy' || S.k === 'old') for (let i = 0; i < (S.k === 'patchy' ? S.h / 50 : S.h / 160); i++) {   // patches of newer asphalt
+          const pw = lane * RR(.8, 2.4), ph = RR(20, 70), px = Math.floor(R() * 6) * lane + RR(-6, 6), py = S.y + RR(0, S.h - ph);
+          g.fillStyle = `rgba(70,70,74,${RR(.55, .8)})`; g.fillRect(px, py, pw, ph); g.strokeStyle = 'rgba(30,30,34,.6)'; g.lineWidth = 1.5; g.strokeRect(px, py, pw, ph);
+        }
+        // potholes: a dark hole with a lighter broken rim
+        for (let i = 0; i < (S.k === 'patchy' || S.k === 'worn' ? S.h / 70 : S.h / 220); i++) { const x = RR(10, w - 10), y = S.y + RR(10, S.h - 10), r = RR(5, 13);
+          g.fillStyle = 'rgba(190,190,194,.5)'; g.beginPath(); g.ellipse(x, y, r + 3, r * 1.3 + 3, RR(0, 3), 0, TAU); g.fill();
+          g.fillStyle = 'rgba(30,30,34,.9)'; g.beginPath(); g.ellipse(x, y, r, r * 1.3, RR(0, 3), 0, TAU); g.fill(); g.fillStyle = 'rgba(70,90,110,.5)'; g.beginPath(); g.ellipse(x - 1, y - 1, r * .5, r * .6, 0, 0, TAU); g.fill(); }
+        // cracks (alligator cracking on the old and worn lengths)
+        g.strokeStyle = 'rgba(25,25,28,.75)'; g.lineWidth = 1.5;
+        for (let i = 0; i < (S.k === 'fresh' ? S.h / 160 : S.k === 'worn' || S.k === 'old' ? S.h / 18 : S.h / 40); i++) { let x = RR(0, w), y = S.y + RR(0, S.h); g.beginPath(); g.moveTo(x, y);
+          for (let k = 0; k < 7; k++) { x += (R() - .5) * 30; y += R() * 22; g.lineTo(x, y); } g.stroke();
+          if (S.k !== 'fresh' && R() < .4) { g.fillStyle = 'rgba(80,120,50,.75)'; for (let k = 0; k < 5; k++) g.fillRect(x + (R() - .5) * 8, y + (R() - .5) * 8, 2, 4); } }
+        // skid marks and oil
+        for (let i = 0; i < S.h / 260; i++) { const x = RR(20, w - 40), y = S.y + RR(0, S.h - 120), bend = RR(-30, 30); g.strokeStyle = 'rgba(20,20,22,.45)'; g.lineWidth = 4;
+          for (const o of [0, 14]) { g.beginPath(); g.moveTo(x + o, y); g.quadraticCurveTo(x + o + bend * .3, y + 60, x + o + bend, y + 120); g.stroke(); } }
+        for (let i = 0; i < S.h / 300; i++) { const x = RR(20, w - 20), y = S.y + RR(10, S.h - 10); g.fillStyle = 'rgba(20,18,26,.55)'; g.beginPath(); g.ellipse(x, y, RR(6, 14), RR(10, 22), RR(0, 3), 0, TAU); g.fill();
+          g.fillStyle = 'rgba(120,90,160,.18)'; g.beginPath(); g.ellipse(x - 2, y - 3, 4, 7, 0, 0, TAU); g.fill(); }
+        // the lines: solid edges, dashes between the lanes; worn stretches lose most of their paint
+        const fade = S.k === 'worn' ? .25 : S.k === 'fresh' ? 1 : .8;
+        g.fillStyle = `rgba(235,225,190,${.85 * fade})`; g.fillRect(8, S.y, 5, S.h); g.fillRect(w - 13, S.y, 5, S.h);
+        for (let l = 1; l < 6; l++) { const x = l * lane - 2; for (let y = S.y - (S.y % 64); y < S.y + S.h; y += 64) if (y >= S.y && R() > (S.k === 'worn' ? .5 : .12)) { g.fillStyle = `rgba(240,240,235,${(.45 + R() * .4) * fade})`; g.fillRect(x, y, 4, Math.min(34, S.y + S.h - y)); } }
+        // a painted arrow in a lane now and then
+        if (R() < .5 && S.h > 200) { const x = (Math.floor(R() * 6) + .5) * lane, y = S.y + RR(40, S.h - 80); g.fillStyle = `rgba(240,240,232,${.7 * fade})`;
+          g.fillRect(x - 3, y + 14, 6, 34); g.beginPath(); g.moveTo(x, y); g.lineTo(x + 11, y + 16); g.lineTo(x - 11, y + 16); g.closePath(); g.fill(); }
+        // a soft seam where one stretch meets the next
+        g.fillStyle = 'rgba(40,40,44,.35)'; g.fillRect(0, S.y, w, 3);
+      }
     }, true);
     t.repeat.set(1, 3); return t;
   }
@@ -23546,24 +23606,77 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     mast(b) { for (let y = 0; y < 34; y += 4) { const w = 2 - y * .045; for (const [x, z] of [[-w, -w], [w, -w], [-w, w], [w, w]]) dB(b, x, y + 2, z, .2, 4.1, .2, y % 8 ? '#c8462a' : '#e8e4da'); dB(b, 0, y + 4, 0, w * 2, .15, w * 2, '#8a8f96'); } dC(b, 0, 37, 0, .1, 4, '#5a5d62'); dS(b, 0, 39, 0, .3, '#ff4040'); },
     bridge(b) { dB(b, 0, 11, 0, DH_RW * 2 + 50, 1.6, 8, '#a8a49a', '#8a867c'); for (const x of [-DH_RW - 3, DH_RW + 3]) { dB(b, x, 5, -2.5, 1.6, 10, 1.6, '#9a968c'); dB(b, x, 5, 2.5, 1.6, 10, 1.6, '#9a968c'); }
       for (let x = -DH_RW - 20; x < DH_RW + 20; x += 3) dB(b, x, 12.3, 3.8, .2, 1, .2, '#7a7f86'); dB(b, 0, 12.8, 3.8, DH_RW * 2 + 44, .15, .15, '#7a7f86'); dR(b, 6, 10, 0, 8, 1.4, 7, '#a8a49a', 0, 0, -.25); },
+    // wall styles (each area has its own): steel guardrail, chain-link fence, wooden ranch fence; and their broken pieces
+    rail(b) { for (const z of [-4, 0]) { dB(b, .25, .55, z, .22, 1.1, .22, '#6f747c'); dB(b, .05, .8, z, .3, .3, .25, '#5f646c'); } dB(b, -.08, .82, 0, .12, .38, 8, '#b8bec6'); dB(b, -.15, .82, 0, .04, .1, 8, '#8c929a');
+      dB(b, -.08, .64, 0, .13, .05, 8, '#9aa0a8'); dB(b, -.08, 1.0, 0, .13, .05, 8, '#d0d6de'); for (const z of [-2.6, 1.4]) dB(b, -.16, .86, z, .03, .14, .3, '#ffd04a'); },
+    railB(b) { dB(b, .25, .55, -4, .22, 1.1, .22, '#6f747c'); dR(b, .3, .25, 0, .22, 1.1, .22, '#6f747c', 0, 0, 1.2); dR(b, -.6, .62, -1.4, .12, .38, 5.4, '#b0b6be', 0, .32, .25); dR(b, .6, .3, 2.6, .12, .38, 3, '#a4aab2', .2, -.4, 1.3); },
+    fence(b) { for (const z of [-4, 0]) dC(b, 0, 1.7, z, .08, 3.4, '#7a8088', 0, 0, 6); dB(b, 0, 3.35, 0, .1, .1, 8, '#8a9098'); dB(b, 0, .2, 0, .32, .4, 8, '#8a8a84');
+      for (let z = -3.6; z <= 3.7; z += .8) { dR(b, 0, 1.8, z, .03, 4.4, .03, '#a4aab2', .72, 0, 0); dR(b, 0, 1.8, z, .03, 4.4, .03, '#9aa0a8', -.72, 0, 0); }
+      for (const y of [3.55, 3.75]) dB(b, -.12, y, 0, .04, .04, 8, '#5a5f66'); for (let z = -3.5; z < 4; z += 1) dB(b, -.12, 3.65, z, .05, .3, .05, '#5a5f66'); },
+    fenceB(b) { dC(b, 0, 1.7, -4, .08, 3.4, '#7a8088', 0, 0, 6); dR(b, .5, .6, 0, .08, 3.4, .08, '#7a8088', 0, 0, 1.2); dB(b, 0, .2, 0, .32, .4, 8, '#8a8a84');
+      for (let z = -3.4; z <= 3.4; z += .8) { dR(b, -1.2, .7, z, .03, 3.2, .03, '#a4aab2', .7, 0, 1.15); dR(b, -1.2, .7, z, .03, 3.2, .03, '#9aa0a8', -.7, 0, 1.15); } },
+    wood(b) { for (const z of [-4, 0]) { dB(b, 0, 1, z, .32, 2, .32, '#6a4a32'); dB(b, 0, 2.05, z, .36, .12, .36, '#5a3e2a'); } for (const y of [.55, 1.15, 1.75]) dB(b, -.2, y, 0, .1, .26, 8, y > 1 ? '#8a6a48' : '#7a5a3e'); },
+    woodB(b) { dB(b, 0, 1, -4, .32, 2, .32, '#6a4a32'); dR(b, 0, .7, 0, .32, 1.6, .32, '#6a4a32', 0, 0, .5); dB(b, -.2, .55, 0, .1, .26, 8, '#7a5a3e'); dR(b, -.4, .9, -1.8, .1, .26, 4.4, '#8a6a48', .3, 0, 0); dR(b, -1.2, .14, 1.5, .26, .1, 4, '#8a6a48', 0, .4, 0); },
+    // on the road: drifts (sand, snow, leaves), scattered junk, a shell crater
+    drift(b) { dS(b, 0, 0, 0, 1.8, '#ffffff', 1.5, .12, 1, 12); dS(b, 1.5, 0, .9, 1.2, '#f4f4f4', 1.3, .1, 1, 10); dS(b, -1.3, 0, -1, 1, '#fafafa', 1.2, .09, 1, 10); },
+    debris(b) { dT(b, 0, .2, 0, .4, .17, '#1c1d21', Math.PI / 2, 0, 10); dR(b, 2, .06, 1, 2.4, .12, .3, '#8a6a44', 0, .6, 0); dR(b, -1.6, .06, -1.2, 1.8, .12, .25, '#7a5a3a', 0, -.3, 0);
+      dR(b, 1, .2, -1.6, .5, .4, .5, '#6a6f76', .2, .5, 0); dR(b, -.6, .05, 1.8, .9, .1, .7, '#9aa3ad', 0, 1, 0); dB(b, -2.4, .15, .6, .4, .3, .3, '#c8462a'); },
+    crater(b) { dC(b, 0, .02, 0, 3, .04, '#1a1a1c', 0, 0, 14); dC(b, 0, .04, 0, 1.9, .04, '#0e0e10', 0, 0, 12);
+      for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + .3; dR(b, Math.cos(a) * 3.2, .15, Math.sin(a) * 3.2, .9, .35, .6, i & 1 ? '#6a6a6e' : '#55565a', .3, a, .2); } },
+    // on the shoulder: road works, a sandbag post, a pile-up, a dead camp
+    cones(b) { for (let i = 0; i < 5; i++) { const z = -6 + i * 3; dK(b, 0, .4, z, .3, .8, '#ff7a1a', 8); dB(b, 0, .03, z, .6, .06, .6, '#2a2a2e'); dC(b, 0, .5, z, .2, .1, '#f4f4f0', 0, 0, 8); }
+      dB(b, .4, .9, 8, .1, 1.8, .1, '#5a5d62'); dR(b, .4, 1.9, 8, .1, 1.2, 1.2, '#ff9a1a', 0, 0, 0); dB(b, .34, 1.9, 8, .02, .3, .8, '#2a2a2e'); },
+    bags(b) { for (let r = 0; r < 3; r++) for (let i = 0; i < 6 - r; i++) dS(b, 0, .25 + r * .42, -2.4 + i * .95 + r * .48, .5, r & 1 ? '#a8946a' : '#9a8660', 1.1, .55, 1, 6);
+      dR(b, -.3, 1.6, 0, .12, .12, 2.4, '#3a3d34', 0, 0, .3); dC(b, .9, 1.4, 2.8, .1, 2.8, '#5a4a3a', 0, 0, 6); dR(b, .9, 2.6, 3.4, .04, .9, 1.2, '#c8462a', 0, 0, 0); },
+    pile(b) { DH_PROP.carB(b); dR(b, .6, 1.9, .8, 1.9, .8, 4.2, '#9a9a9a', .3, .6, 3.0); dR(b, -1.6, .8, 3.6, 1.9, .8, 4.2, '#b0b0b0', 0, 1.3, .2); dS(b, 0, .1, 1, 2.4, '#2a2a2c', 1.4, .06, 1.2, 8); },
+    camp(b) { dR(b, 0, 1, 0, 2.6, .08, 3, '#5a6a3a', 0, 0, .75); dR(b, -1.5, 1, 0, 2.6, .08, 3, '#4f5f34', 0, 0, -.75); dC(b, 2.4, .5, 1.6, .45, 1, '#8a3a2a', 0, 0, 10); dC(b, 2.4, 1.02, 1.6, .38, .06, '#ffb030', 0, 0, 10);
+      dR(b, 1.2, .1, -2, 2, .1, .9, '#7a6a8a', 0, .3, 0); dB(b, -.6, .2, 2.4, .8, .4, .6, '#6a5040'); },
+    // over the road: a broken sign gantry, a rail bridge, a footbridge, a collapsed overpass (it fell off to the side)
+    gantryB(b) { for (const x of [-DH_RW - .5, DH_RW + .5]) dB(b, x, 5, 0, .5, 10, .5, '#6b7078'); dB(b, -DH_RW / 2, 9.6, 0, DH_RW + 2, .4, .4, '#6b7078'); dR(b, DH_RW / 2 + 1, 7.4, 0, DH_RW - 2, .4, .4, '#6b7078', 0, 0, .16);
+      dR(b, -9, 8.2, .3, 9, 3, .2, '#2f6b44', 0, 0, .25); dR(b, 9, 5.4, .4, 7, 2.6, .2, '#2f6b44', .2, 0, -.5); },
+    railbr(b) { dB(b, 0, 12, 0, DH_RW * 2 + 50, 1.2, 7, '#5a4e46', '#4a4038'); for (const z of [-1.2, 1.2]) dB(b, 0, 12.75, z, DH_RW * 2 + 50, .25, .25, '#9aa0a8');
+      for (const z of [-3.3, 3.3]) { dB(b, 0, 16.6, z, DH_RW * 2 + 40, .5, .5, '#8a4a2a'); for (let x = -DH_RW - 18; x < DH_RW + 18; x += 6) { dR(b, x + 1.5, 14.6, z, .35, 5.2, .35, '#8a4a2a', 0, 0, .6); dB(b, x, 14.6, z, .4, 4.2, .4, '#7a3e22'); } }
+      for (const x of [-DH_RW - 4, DH_RW + 4]) dB(b, x, 5.7, 0, 3, 11.4, 6, '#7a756a'); },
+    footbr(b) { dB(b, 0, 9.2, 0, DH_RW * 2 + 16, .5, 3, '#b8b4aa'); for (const z of [-1.4, 1.4]) { dB(b, 0, 10.4, z, DH_RW * 2 + 16, .12, .12, '#3a6fa8'); for (let x = -DH_RW - 6; x < DH_RW + 7; x += 2) dB(b, x, 9.9, z, .08, 1, .08, '#3a6fa8'); }
+      for (const x of [-DH_RW - 4, DH_RW + 4]) { dB(b, x, 4.6, 0, 1, 9.2, 1, '#9a968c'); dR(b, x + Math.sign(x) * 4, 4.6, 0, 1.6, .4, 11, '#b8b4aa', .9, Math.PI / 2, 0); } },
+    brokenOver(b) { dB(b, -DH_RW / 2 - 14, 11, 0, DH_RW + 22, 1.6, 8, '#a8a49a', '#8a867c'); dB(b, -DH_RW - 3, 5, 0, 2, 10, 6, '#9a968c'); dB(b, -2, 5, 0, 2, 10, 6, '#9a968c');
+      dR(b, DH_RW + 12, 5.4, 0, 22, 1.6, 8, '#a8a49a', 0, 0, -.5); dB(b, DH_RW + 24, 5, 0, 2, 10, 6, '#9a968c'); for (const x of [DH_RW + 2, DH_RW + 4]) dR(b, x, .6, rr(-2, 2), 2, 1.2, 1.6, '#8a867c', .3, .5, .2);
+      for (let i = 0; i < 5; i++) dR(b, 2 + i * .6, 10.4 - i * .4, -2 + i * .8, .1, 2, .1, '#7a4a2a', .3, 0, .5); },
+    // far off: low hills on the skyline
+    hill(b) { dS(b, 0, 0, 0, 16, '#ffffff', 1.6, .45, 1, 9); dS(b, 14, 0, 6, 11, '#f2f2f2', 1.2, .5, 1, 8); },
   };
 
   // the strips: one per prop line. side -1/1 or 0 (across the road); x: how far out; every: spacing; p: how often a spot is filled
   function dhwStrips(env) {
     const P = env.props, S = [], tun = env.tunnel;
-    S.push({ k: 'wall', side: 1, x: DH_RW + 1.2, every: 8, p: tun ? 1 : .93, alt: 'wallB', altP: .14, tint: env.wall });
-    S.push({ k: 'wall', side: -1, x: DH_RW + 1.2, every: 8, p: tun ? 1 : .93, alt: 'wallB', altP: .14, tint: env.wall, off: 3 });
-    S.push({ k: 'lamp', side: 1, x: DH_RW - .6, every: 36, p: .8, alt: 'lampB', altP: .35, flip: 1 });
-    S.push({ k: 'lamp', side: -1, x: DH_RW - .6, every: 36, p: .8, alt: 'lampB', altP: .35, off: 18 });
+    const wk = env.wallK || 'wall', wt = wk === 'wall' ? env.wall : null;
+    S.push({ k: wk, side: 1, x: DH_RW + 1.2, every: 8, p: tun ? 1 : .93, alt: wk + 'B', altP: .14, tint: wt, nv: 1 });
+    S.push({ k: wk, side: -1, x: DH_RW + 1.2, every: 8, p: tun ? 1 : .93, alt: wk + 'B', altP: .14, tint: wt, off: 3, nv: 1 });
+    S.push({ k: 'lamp', side: 1, x: DH_RW - .6, every: 36, p: .8, alt: 'lampB', altP: .35, flip: 1, nv: 1 });
+    S.push({ k: 'lamp', side: -1, x: DH_RW - .6, every: 36, p: .8, alt: 'lampB', altP: .35, off: 18, nv: 1 });
     S.push({ k: 'barrier', side: 1, x: DH_RW - 2.4, every: 22, p: .35, jit: 1.5, rot: .4, tint: '#b9b4a8' });
     S.push({ k: 'barrier', side: -1, x: DH_RW - 2.4, every: 26, p: .35, jit: 1.5, rot: .4, off: 9 });
     S.push({ k: 'car', side: 1, x: DH_RW - 4.5, every: 30, p: (P.car || 1) * .16, alt: 'carB', altP: .4, jit: 1.5, rot: 1, rust: 1 });
     S.push({ k: 'car', side: -1, x: DH_RW - 4.5, every: 34, p: (P.car || 1) * .16, alt: 'carB', altP: .4, jit: 1.5, rot: 1, rust: 1, off: 13 });
     S.push({ k: 'scrub', side: 0, x: 0, every: 9, p: env.veg === 'none' ? 0 : .45, jit: DH_RW - 3, small: 1, tint: env.veg === 'snowpine' ? '#d8e0e4' : null });
-    if (tun) S.push({ k: 'arch', side: 0, x: 0, every: 12, p: 1 });
+    // on the road and its shoulders (these come and go in clusters, see dhwStripStep)
+    const drT = env.id === 'desert' ? '#c8a070' : env.wx === 'snow' || DHW.sea === 'winter' ? '#eef3f8' : env.veg === 'pine' || env.veg === 'jungle' ? '#6a5a2a' : env.wx === 'ash' ? '#7a7672' : null;
+    if (drT && !env.tunnel) S.push({ k: 'drift', side: 0, x: 0, every: 24, p: .45, jit: DH_RW - 3, rot: 1.5, tint: drT });
+    S.push({ k: 'debris', side: 0, x: 0, every: 31, p: .45, jit: DH_RW - 4, rot: 3, off: 11 });
+    S.push({ k: 'crater', side: 0, x: 0, every: 97, p: env.id === 'metro' || env.id === 'storm' || env.id === 'ind' ? .6 : .25, jit: DH_RW - 7, rot: 3, off: 40 });
+    for (const side of [-1, 1]) {
+      S.push({ k: 'cones', side, x: DH_RW - 3, every: 140, p: .4, off: side > 0 ? 30 : 100 });
+      S.push({ k: 'bags', side, x: DH_RW - 3.2, every: 190, p: env.id === 'metro' || env.id === 'ind' || env.id === 'storm' ? .55 : .25, off: side > 0 ? 150 : 60 });
+      S.push({ k: 'pile', side, x: DH_RW - 5, every: 170, p: .35, rot: .3, off: side > 0 ? 90 : 10, rust: 1 });
+      if (!env.tunnel) S.push({ k: 'camp', side, x: DH_RW + 8, every: 240, p: .4, jit: 3, rot: .6, off: side > 0 ? 200 : 45 });
+      if (!env.tunnel) S.push({ k: 'hill', side, x: DH_RW + 70, every: 60, p: .75, jit: 10, far: 40, off: side > 0 ? 0 : 30, tint: env.id === 'desert' ? '#b4784a' : env.wx === 'snow' ? '#e8eef4' : dhMix(env.ground, '#000000', .12) });
+    }
+    if (tun) S.push({ k: 'arch', side: 0, x: 0, every: 12, p: 1, nv: 1 });
     else {
-      S.push({ k: 'gantry', side: 0, x: 0, every: 160, p: .8, off: 60 });
-      S.push({ k: 'bridge', side: 0, x: 0, every: 400, p: .7, off: 210 });
+      S.push({ k: 'gantry', side: 0, x: 0, every: 160, p: .8, off: 60, alt: 'gantryB', altP: .3, nv: 1 });
+      S.push({ k: 'bridge', side: 0, x: 0, every: 400, p: .7, off: 210, alt: 'railbr', altP: .45, nv: 1 });
+      S.push({ k: 'footbr', side: 0, x: 0, every: 330, p: .45, off: 125, nv: 1 });
+      S.push({ k: 'brokenOver', side: 0, x: 0, every: 530, p: .5, off: 335, nv: 1 });
       const veg = { pine: 'pine', snowpine: 'snowpine', dead: 'dead', cactus: 'cactus', jungle: 'jungle', scrub: 'scrub' }[env.veg];
       for (const side of [-1, 1]) {
         if (veg) S.push({ k: veg, side, x: DH_RW + 6, every: 7, p: P.pine || P.snowpine || P.dead || P.jungle ? .7 : .35, jit: 4, far: 14 });
@@ -23605,7 +23718,8 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
         const k0 = Math.max(Math.ceil((dist - DH_VIEW1 - off) / ev), Math.ceil((lo - off) / ev)), k1 = Math.min(Math.floor((dist - DH_VIEW0 - off) / ev), Math.ceil((hi - off) / ev) - 1);
         let n = 0, n2 = 0;
         for (let k = k0; k <= k1; k++) {
-          const h = dhHash(k, si + 1); if (h > st.p) continue;
+          let pk = st.p; if (!st.nv) { const u = k * ev / 150 + si * 7.31, i0 = Math.floor(u), f = u - i0, ff = f * f * (3 - 2 * f), nz = dhHash(i0, 400 + si) * (1 - ff) + dhHash(i0 + 1, 400 + si) * ff; pk = Math.min(1, st.p * (.15 + nz * 1.7)); }
+          const h = dhHash(k, si + 1); if (h > pk) continue;
           const z = -(k * ev + off) + dist, alt = st.m2 && dhHash(k, si + 77) < st.altP, M = alt ? st.m2 : st.m;
           if ((alt ? n2 : n) >= M.instanceMatrix.count) continue;
           let x = st.side ? st.side * (st.x + (st.jit ? (dhHash(k, si + 5) - .5) * st.jit * 2 : 0)) : (st.jit ? (dhHash(k, si + 5) - .5) * st.jit * 2 : 0);
@@ -23617,7 +23731,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
           // the colour: the environment's tint, rust on old cars, snow or autumn on the green
           if (st.rust) Dc.set(set.carCols[Math.floor(dhHash(k, si + 21) * set.carCols.length)]);
           else if (st.tint) Dc.set(st.tint); else Dc.setRGB(1, 1, 1);
-          if (sea === 'winter' && !env.tunnel) Dc.lerp(col('#ffffff'), .25); else if (sea === 'fall' && (st.k === 'pine' || st.k === 'jungle' || st.k === 'scrub')) Dc.multiply(col('#ffb070'));
+          if (sea === 'winter' && !env.tunnel && st.k !== 'drift') Dc.lerp(col('#ffffff'), .15); else if (sea === 'fall' && (st.k === 'pine' || st.k === 'jungle' || st.k === 'scrub')) Dc.multiply(col('#ffb070'));
           M.setColorAt(i, Dc);
         }
         for (const [M, c] of [[st.m, n], [st.m2, n2]]) if (M) { M.count = c; M.instanceMatrix.needsUpdate = true; if (M.instanceColor) M.instanceColor.needsUpdate = true; }
@@ -23628,11 +23742,11 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   /* ---------- the environment: sky, fog, ground, road, weather ----------
      The road is cut into stretches: every DH_ZL of distance a new environment begins (a sign gantry announces it), and the
      sky, fog, ground and light blend across as the fortress passes the line. */
-  const DH_ZL = 620;
+  const DH_ZL = 470;
   function dhwLook(env) {
-    const sea = DHW.sea, sky = col(env.sky).clone(); if (sea === 'winter' && !env.tunnel) sky.lerp(col('#dfe8f0'), .2);
+    const sea = DHW.sea, sky = col(env.sky).clone(); if (sea === 'winter' && !env.tunnel) sky.lerp(col('#dfe8f0'), .12);
     let wx = env.wx; if (!env.tunnel) { if (sea === 'winter' && wx !== 'rain') wx = 'snow'; else if (sea === 'fall' && (wx === 'dust' || wx === 'wind')) wx = 'leaf'; else if (sea === 'spring' && wx === 'wind') wx = 'pollen'; }
-    return { env, sky, fog: col(env.fog).clone(), ground: col(env.tunnel ? '#202024' : sea === 'winter' ? dhMix(env.ground, '#eef2f6', .5) : sea === 'fall' ? dhMix(env.ground, '#8a5a2a', .25) : env.ground).clone(),
+    return { env, sky, fog: col(env.fog).clone(), ground: col(env.tunnel ? '#202024' : sea === 'winter' ? dhMix(env.ground, '#eef2f6', .3) : sea === 'fall' ? dhMix(env.ground, '#8a5a2a', .25) : env.ground).clone(),
       road: col(env.road).clone().multiplyScalar(1.6), hg: col(env.ground).clone(), hc: col(env.tunnel ? '#9aa0b0' : '#ffffff').clone(), light: env.light, fogK: env.fogK || 1, wx };
   }
   const DHL = {};
@@ -23703,7 +23817,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     }
     a.needsUpdate = true;
     if (DHW.isSnow && DHW.snowM) { const M = DHW.snowM, t = DHW.t;
-      for (let i = 0; i < n; i++) { const h = (i * .6180339) % 1; Dm4.makeRotationFromEuler(De.set(t * (.9 + h) + i, t * (.7 + h * .8) + i * .3, i * .7)); Dm4.scale(Dv.setScalar(.09 + h * .11)); Dm4.setPosition(a.getX(i), a.getY(i), a.getZ(i)); M.setMatrixAt(i, Dm4); }
+      for (let i = 0; i < n; i++) { const h = (i * .6180339) % 1; Dm4.makeRotationFromEuler(De.set(t * (.3 + h * .5) + i, t * (.25 + h * .4) + i * .3, i * .7)); Dm4.scale(Dv.setScalar(.12 + h * h * .2)); Dm4.setPosition(a.getX(i), a.getY(i), a.getZ(i)); M.setMatrixAt(i, Dm4); }
       M.instanceMatrix.needsUpdate = true; }
   }
 
@@ -24097,6 +24211,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
       rock: mk(new THREE.CylinderGeometry(.18, .18, 1, 8).rotateX(Math.PI / 2), toon(0xffffff), 60),
       ball: mk(new THREE.SphereGeometry(.4, 8, 6), toon(0xffffff), 40),
       glow: mk(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), DHW.M.glow, 80),
+      gem: mk(new THREE.OctahedronGeometry(1, 0).scale(.62, 1, .62), new THREE.MeshPhongMaterial({ color: 0xffffff, emissive: 0x7a1048, specular: 0xffffff, shininess: 90, flatShading: true }), 90),
       drone: mk((() => { const b = new GB(); dB(b, 0, 0, 0, .5, .25, .5, '#c8a030'); for (const s of [-1, 1]) for (const t of [-1, 1]) dB(b, s * .4, .15, t * .4, .4, .03, .08, '#2a2a2e'); return b.build(); })(), toon(0xffffff, { vertexColors: true }), 40),
     };
     // rings (shockwaves) and beams: a few meshes each with their own opacity
@@ -24135,7 +24250,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
       for (const o of L) {
         if (n >= P.max) break; const k2 = o.t / o.T, s = o.s0 + (o.s1 - o.s0) * k2; o.r += dt * (o.sx || 3);
         if (k === 'bolt' || k === 'rock') { Dq.setFromUnitVectors(Dv.set(0, 0, 1), Ds.set(o.vx, o.vy, o.vz).normalize()); Dm4.compose(Dv.set(o.x, o.y, o.z), Dq, Ds.set(1, 1, 1)); }
-        else { De.set(o.r, o.r * .7, 0); Dq.setFromEuler(De); const ss = k === 'glow' ? s : Math.max(.001, s * (k === 'fire' || k === 'puff' ? (k2 < .2 ? k2 / .2 : 1) : 1)); Dm4.compose(Dv.set(o.x, o.y, o.z), Dq, Ds.set(ss, ss, ss)); }
+        else { if (o.e) De.set(o.e[0], o.e[1], o.e[2]); else De.set(o.r, o.r * .7, 0); Dq.setFromEuler(De); const ss = k === 'glow' ? s : Math.max(.001, s * (k === 'fire' || k === 'puff' ? (k2 < .2 ? k2 / .2 : 1) : 1)); Dm4.compose(Dv.set(o.x, o.y, o.z), Dq, Ds.set(ss, ss, ss)); }
         P.m.setMatrixAt(n, Dm4); P.m.setColorAt(n, k === 'fire' ? Dc.copy(o.c).multiplyScalar(1 - k2 * .7) : o.c); n++;
       }
       P.m.count = n; P.m.visible = n > 0; if (n) { P.m.instanceMatrix.needsUpdate = true; P.m.instanceColor.needsUpdate = true; }
@@ -24163,6 +24278,14 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
           const o = PO; o.flash = 0; o.lean = 0; o.headX = 0; o.headZ = 0; o.twist = 0; o.roll = 0; o.armTw = 0; arm2(o.arm, 0, 0, Math.PI / 2 + .3, 0, 0, Math.PI / 2 + .3); legPose(o, 0, 0, 2); bodyParts(BM.copy(mB), p.look, o); continue;
         }
         p.big = z.sc; drawPerson3(p);
+        if (z.gem) {   // a gem zombie: a pink glow under it, crystals growing out of its back, a big gem spinning over its head
+          const sc = z.sc, gk = 4 * sc * (1 + Math.sin(DHW.t * 5 + z.ph) * .15), o = dhFx('glow', z.x, .08, z.z, 0, 0, 0, 1, gk, gk, '#ff4dd2'); if (o) o.once = 1;
+          const ca = Math.cos(z.a), sa = Math.sin(z.a), bob = Math.sin(DHW.t * 3 + z.ph) * .15;
+          const g = dhFx('gem', z.x, 3.7 * sc + bob, z.z, 0, 0, 0, 1, .7 * sc, .7 * sc, '#ff3d8a'); if (g) { g.once = 1; g.e = [0, DHW.t * 2.4 + z.ph, 0]; }
+          for (let j = 0; j < 4; j++) { const sd = j < 2 ? (j ? 1 : -1) : (j === 2 ? .35 : -.35), up = j < 2 ? 1.85 : 1.35, bk = j < 2 ? .2 : .32, px = z.x - ca * bk * sc - sa * sd * .42 * sc, pz = z.z - sa * bk * sc + ca * sd * .42 * sc;
+            const s2 = dhFx('gem', px, up * sc, pz, 0, 0, 0, 1, (j < 2 ? .34 : .26) * sc, (j < 2 ? .34 : .26) * sc, j & 1 ? '#ff6ab0' : '#c86aff'); if (s2) { s2.once = 1; s2.e = [sa * sd * .6 - ca * .3, -z.a, -ca * sd * .6 - sa * .3]; } }
+          if (Math.random() < dt * 10) dhFx('spark', z.x + rr(-.6, .6), rr(.6, 2.6) * sc, z.z + rr(-.6, .6), 0, rr(1, 2.5), 0, rr(.4, .7), .12, .02, Math.random() < .5 ? '#ffb8f0' : '#ff4dd2');
+        }
         if (z.red || z.boss) { const k = (z.boss ? 4 : 2.6) * z.sc * (1 + Math.sin(DHW.t * 6 + z.ph) * .12), o = dhFx('glow', z.x, .08, z.z, 0, 0, 0, 1, k, k, z.red ? '#ff3a22' : '#ffb020'); if (o) o.once = 1;
           if (z.red && Math.random() < dt * 12) dhFx('fire', z.x + rr(-.5, .5), rr(.5, 2.2) * z.sc, z.z + rr(-.5, .5), 0, rr(1.5, 3), 0, rr(.4, .7), .12, .02, '#ff4a2a', -1); }
       }
@@ -24242,13 +24365,13 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     DHW.sun = new THREE.DirectionalLight(0xfff2dc, .62); sc.add(DHW.sun); sc.add(DHW.sun.target);
     DHW.ground = new THREE.Mesh(new THREE.PlaneGeometry(700, 700).rotateX(-Math.PI / 2), DHW.M.ground); DHW.ground.position.y = -.05; sc.add(DHW.ground);
     DHW.road = new THREE.Mesh(new THREE.PlaneGeometry(DH_RW * 2, 700).rotateX(-Math.PI / 2), DHW.M.road); sc.add(DHW.road);
-    DHW.M.road.map.repeat.set(1, 700 / 60);
+    DHW.M.road.map.repeat.set(1, 700 / DH_RL);
     DHW.ceil = new THREE.Mesh(new THREE.PlaneGeometry(DH_RW * 2 + 6, 700).rotateX(Math.PI / 2), lam(0x2a2a2e)); DHW.ceil.position.y = 13; DHW.ceil.visible = false; sc.add(DHW.ceil);
     const g = new THREE.BufferGeometry(), N = 420, a = new Float32Array(N * 3); for (let i = 0; i < N; i++) { a[i * 3] = (Math.random() - .5) * 110; a[i * 3 + 1] = Math.random() * 30; a[i * 3 + 2] = -110 + Math.random() * 140; }
     g.setAttribute('position', new THREE.BufferAttribute(a, 3)); DHW.wx = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: .35, transparent: true, depthWrite: false, alphaTest: .05,
       map: canvasTex(32, 32, (c, w) => { const r = c.createRadialGradient(16, 16, 1, 16, 16, 15); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.55, 'rgba(255,255,255,.85)'); r.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = r; c.fillRect(0, 0, w, w); }) })); DHW.wx.frustumCulled = false; sc.add(DHW.wx);
     // snow is drawn as real tumbling flakes (lit, six-armed), the other weathers as soft dots
-    DHW.snowM = new THREE.InstancedMesh(flakeGeo(), toon(0xffffff, { vertexColors: true, emissive: 0x6c7c90 }), N); DHW.snowM.frustumCulled = false; DHW.snowM.visible = false; sc.add(DHW.snowM);
+    DHW.snowM = new THREE.InstancedMesh(flakeGeo(), lam(0xffffff, { vertexColors: true, emissive: 0x7a8698 }), N); DHW.snowM.frustumCulled = false; DHW.snowM.visible = false; sc.add(DHW.snowM);
     dhwPools();
   }
   function dhWorldEnter() {
@@ -24269,7 +24392,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     dt = DHW.lastR ? Math.min(.1, (now - DHW.lastR) / 1000) : .016; DHW.lastR = now; DHW.t += dt;
     if (DHW.fortV !== DH.ver) dhwFortBuild();
     const run = DH.run, dist = run ? run.dist : DHW.dist;
-    DHW.M.road.map.offset.y = (dist / 60) % 1;
+    DHW.M.road.map.offset.y = (dist / DH_RL) % 1;
     dhwZoneStep(dist); dhwStripStep(dist); dhwFortFrame(dt); dhwCam(dt); dhwWxStep(dt); dhwZDraw(dt); dhwFxStep(dt); dhwObsDraw();
     // storms: lightning flashes now and then
     if (DHW.env && DHW.env.storm) { if ((DHW.lt = (DHW.lt || 4) - dt) <= 0) { DHW.lt = rr(4, 10); DHW.flash = 1; setTimeout(() => dhSfx('boom', .5), 300); } }
@@ -24310,14 +24433,15 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   }
 
   /* ---------- the zombies ---------- */
-  const DH_LOOK = { walk: 'zombie', run: 'runner', big: 'brute', armor: 'zombie', tank: 'brute', red: 'zombie' };
+  const DH_LOOK = { walk: 'zombie', run: 'runner', big: 'brute', armor: 'zombie', tank: 'brute', red: 'zombie', gem: 'zombie' };
   function dhZMake(kind, x, z, o) {
     const r = DH.run, k = DH_ZK[kind], p = makePerson(DH_LOOK[kind] || 'zombie', x * 20, z * 20);
     const look = Object.assign({}, p.look); if (kind === 'armor') { look.helmet = '#8a9099'; look.shirt = '#7f8894'; } if (kind === 'tank') { look.shirt = '#3a4a3a'; look.pants = '#2a3028'; }
     if (kind === 'red') { Object.assign(look, { skin: '#ff5a4a', shirt: '#5a0d12', pants: '#330a0d' }); p.redz = 1; }
+    if (kind === 'gem') Object.assign(look, { skin: k.skin, shirt: k.shirt, pants: k.pants });
     p.look = look; p.kind = 'zombie';
     const sc = kind === 'big' ? 1.7 : kind === 'tank' ? 1.45 : 1, hp = k.hp * r.lv.hpMul;
-    const z0 = { p, kind, x, z, a: Math.PI / 2, ph: Math.random() * 6, hp, max: hp, spd: k.spd * r.lv.spdMul * rr(.9, 1.1), r: k.r * sc * .55, sc, dps: k.dps * r.lv.dmgMul, arm: (k.arm || 0) * Math.sqrt(r.lv.hpMul), gear: k.gear, fl: 0, die: 0, cling: null, red: kind === 'red', boss: null, pushX: 0, pushZ: 0 };
+    const z0 = { p, kind, x, z, a: Math.PI / 2, ph: Math.random() * 6, hp, max: hp, spd: k.spd * r.lv.spdMul * rr(.9, 1.1), r: k.r * sc * .55, sc, dps: k.dps * r.lv.dmgMul, arm: (k.arm || 0) * Math.sqrt(r.lv.hpMul), gear: k.gear, fl: 0, die: 0, cling: null, red: kind === 'red', gem: kind === 'gem', boss: null, pushX: 0, pushZ: 0 };
     if (o) Object.assign(z0, o); r.zs.push(z0); return z0;
   }
   function dhSpawnOne() {
@@ -24326,10 +24450,12 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     // a glowing red one now and then (one at a time, never past today's limit); a Red Night has a few
     const redWant = w.chal && w.chal.red ? r.reds < w.chal.red && Math.random() < .2 : Math.random() < 1 / 140;
     if (redWant && redzCan() && !r.zs.some(z => z.red && !z.die)) { kind = 'red'; r.reds++; }
+    // a glowing gem zombie now and then (one at a time): it drops a Red Gem
+    else if (!(w.chal && w.chal.mix) && Math.random() < 1 / 32 && !r.zs.some(z => z.gem && !z.die)) kind = 'gem';
     const behind = w.chal && w.chal.behind ? Math.random() < .7 : Math.random() < .06 && r.L >= 4;
     const side = Math.random() < .25;
     let x = rr(-DH_RW + 2, DH_RW - 2), z = F.minZ - rr(65, 105);
-    if (behind) { z = F.maxZ + rr(12, 26); kind = kind === 'red' ? 'red' : 'run'; }
+    if (behind) { z = F.maxZ + rr(12, 26); kind = kind === 'red' || kind === 'gem' ? kind : 'run'; }
     else if (side) { x = (Math.random() < .5 ? -1 : 1) * rr(DH_RW - 6, DH_RW - 2); z = F.minZ - rr(30, 60); }
     dhZMake(kind, x, z);
   }
@@ -24391,6 +24517,9 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     if (z.boss) { g = Math.round(60 * Math.pow(r.L, .8)); d.st.bosses++; DHW.shake = 1.6; dhSfx('boom'); dhBuzz(60); for (let i = 0; i < 4; i++) dhRing(z.x, z.z, 8 + i * 4, '#ffd040', .6 + i * .15); if (typeof dhuBoss === 'function') dhuBoss(null); r.boss = null; }
     r.gAcc += g; const n = Math.floor(r.gAcc); r.gAcc -= n;
     if (n > 0) { dhGearAdd(n); r.gears += n; dhGearFly(z.x, 1.5 * z.sc, z.z, n); }
+    if (z.gem && !z.gemPaid) { z.gemPaid = 1; const got = typeof hqGemAdd === 'function' ? hqGemAdd(1, 'gemz') : 0; d.st.gemz = (d.st.gemz || 0) + 1;
+      for (let i = 0; i < 20; i++) dhFx('gem', z.x, 1.6, z.z, rr(-6, 6), rr(4, 10), rr(-6, 6), rr(.6, 1), .22, .05, i & 1 ? '#ff4d9a' : '#ffb8e8', 14); dhRing(z.x, z.z, 6, '#ff4dd2', .6); dhRing(z.x, z.z, 10, '#ff9ae0', .8);
+      try { redzSfx(); } catch (e) {} if (typeof dhuGemPop === 'function') dhuGemPop(z, got); }
     if (z.red) { const got = redzPay(z.p, 'dh'); for (let i = 0; i < 24; i++) dhFx('fire', z.x, 1.4, z.z, rr(-6, 6), rr(3, 9), rr(-6, 6), rr(.5, .9), .25, .05, i & 1 ? '#ff3a22' : '#ff9a8a', 6); dhRing(z.x, z.z, 6, '#ff3a22', .6); if (typeof dhuRedGem === 'function') dhuRedGem(z, got); }
   }
   // gears fly from where it fell to the cab, and count up on arrival
@@ -24714,7 +24843,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
 .dh-toast{padding:7px 12px;border:2px solid var(--u-ink);border-radius:12px;background:rgba(20,22,28,.94);font:800 13px/1.25 var(--u-fb);display:flex;gap:7px;align-items:center;animation:dhUp .25s}
 .dh-toast svg{color:#ffb347;flex:none;font-size:18px}
 .dh-pop{position:absolute;font:400 20px/1 var(--u-fh);color:#ffe27a;-webkit-text-stroke:3px var(--u-ink);paint-order:stroke fill;pointer-events:none;animation:dhPop .9s ease-out forwards}
-.dh-pop.red{color:#ff5a4a;font-size:26px}
+.dh-pop.red{color:#ff5a4a;font-size:26px}.dh-pop.gem{color:#ff7ad8;font-size:28px;text-shadow:0 0 12px #ff4dd2}
 @keyframes dhPop{0%{opacity:0;transform:translate(-50%,0) scale(.6)}15%{opacity:1;transform:translate(-50%,-10px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-60px) scale(1)}}
 .dh-g.bump{animation:dhBump .25s}@keyframes dhBump{50%{transform:scale(1.25)}}
 .dh-bld{position:absolute;left:0;right:0;bottom:0;top:calc(64px + env(safe-area-inset-top));display:flex;flex-direction:column;background:#15171c;border-top:3px solid var(--u-ink);border-radius:18px 18px 0 0;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
@@ -24828,6 +24957,9 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   function dhuGearPop(n) {
     const g = dhuE('dhGP'); if (!g) return; g.innerHTML = dhuG(dhS().gears); const s = g.querySelector('.dh-g'); if (s) { s.classList.remove('bump'); void s.offsetWidth; s.classList.add('bump'); }
     const r = g.getBoundingClientRect(), p = document.createElement('div'); p.className = 'dh-pop'; p.textContent = '+' + n; p.style.left = (r.left + r.width / 2) + 'px'; p.style.top = (r.bottom + 4) + 'px'; DHU.el.appendChild(p); setTimeout(() => p.remove(), 950);
+  }
+  function dhuGemPop(z, got) {
+    if (!DHU.el) return; const [x, y] = dhScreen(z.x, 2.5, z.z), p = document.createElement('div'); p.className = 'dh-pop gem'; p.textContent = got ? '+1 RED GEM' : 'GEM ZOMBIE'; p.style.left = x + 'px'; p.style.top = y + 'px'; DHU.el.appendChild(p); setTimeout(() => p.remove(), 950);
   }
   function dhuRedGem(z, got) {
     if (!DHU.el) return; const [x, y] = dhScreen(z.x, 2.5, z.z), p = document.createElement('div'); p.className = 'dh-pop red'; p.textContent = got ? '+1 RED GEM' : 'RED ZOMBIE'; p.style.left = x + 'px'; p.style.top = y + 'px'; DHU.el.appendChild(p); setTimeout(() => p.remove(), 950);
@@ -25203,11 +25335,36 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
         dhwInit(); if (!G3.scene) g3Setup();
         dhwFortBuild(); const F = DHW.fort, grp = new THREE.Group(); DHW.sc.remove(F.g); grp.add(F.g);
         for (const o of [F.hl, F.sh, F.dome]) if (o) o.visible = false;
-        const road = new THREE.Mesh(new THREE.BoxGeometry(F.half * 2 + 18, .4, F.len + 30), toon(0x4a4b50)); road.position.set(0, -.2, (F.minZ + F.maxZ) / 2 - 4); grp.add(road);
-        for (const s of [-1, 1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.3, .05, F.len + 30), basic(0xe8d8a8)); l.position.set(s * (F.half + 4), .02, road.position.z); grp.add(l); }
+        // the highway: a long stretch of cracked road between two concrete walls, lamps, a sign gantry ahead, wrecks
+        // on the shoulders and the dead walking at you; your fortress drives up the middle of it
+        const RW = F.half + 7, z0 = F.maxZ + 6, z1 = F.minZ - 52, LEN = z0 - z1, zc = (z0 + z1) / 2, geos = [];
+        const tex = DHW.M.road.map.clone(); tex.needsUpdate = true; tex.repeat.set(1, LEN / DH_RL); tex.offset.set(0, .37);
+        const roadG = new THREE.BoxGeometry(RW * 2, .4, LEN); geos.push(roadG); const road = new THREE.Mesh(roadG, lam(0xb8b8bc, { map: tex })); road.position.set(0, -.2, zc); grp.add(road);
+        const shG = new THREE.BoxGeometry(RW * 2 + 7, .3, LEN); geos.push(shG); const sh = new THREE.Mesh(shG, toon(0x8a6a48)); sh.position.set(0, -.5, zc); grp.add(sh);
+        const inst = (k, list, tint) => { const b = new GB(); DH_PROP[k](b); const g = b.build(); geos.push(g); const m = new THREE.InstancedMesh(g, DHW.M.v, list.length);
+          m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 3).fill(1), 3);
+          list.forEach((q, i) => { De.set(q[4] || 0, q[3] || 0, q[5] || 0); Dq.setFromEuler(De); m.setMatrixAt(i, Dm4.compose(Dv.set(q[0], q[1] || 0, q[2]), Dq, Ds.set(q[6] || 1, q[7] || q[6] || 1, q[6] || 1))); m.setColorAt(i, col(q[8] || tint || '#ffffff')); });
+          m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; grp.add(m); return m; };
+        const walls = [], lamps = [], wl = [];
+        for (let z = z0 - 4; z > z1 + 4; z -= 8) { walls.push([RW + .6, 0, z, 0, 0, 0, 1, .7]); walls.push([-RW - .6, 0, z, Math.PI, 0, 0, 1, .7]); }
+        for (let z = z0 - 10, i = 0; z > z1 + 8; z -= 26, i++) lamps.push([(i & 1 ? 1 : -1) * (RW - .4), 0, z, i & 1 ? Math.PI : 0, 0, 0, .8]);
+        inst('wall', walls, '#d8d2c4'); inst('lamp', lamps);
+        inst('carB', [[RW - 3, 0, F.minZ - 22, .6], [-RW + 3, 0, F.minZ - 40, 2.4]], null).setColorAt(1, col('#8a4a2a'));
+        inst('barrier', [[-RW + 2.2, 0, F.minZ - 10, .3], [RW - 2.2, 0, F.minZ - 44, -.4]]);
+        inst('cones', [[RW - 1.6, 0, F.maxZ - 6, 0, 0, 0, .8]]);
+        // the sign gantry, sized to this road
+        { const b = new GB(); for (const x of [-RW - .4, RW + .4]) dB(b, x, 5.5, 0, .5, 11, .5, '#6b7078'); dB(b, 0, 10.6, 0, RW * 2 + 2, .4, .4, '#6b7078'); dB(b, 0, 10.1, 0, RW * 2 + 2, .2, .2, '#6b7078');
+          dB(b, -RW * .4, 10.3, .3, RW * .7, 3.2, .2, '#2f6b44'); dB(b, RW * .42, 10.1, .3, RW * .55, 2.8, .2, '#2f6b44'); for (const x of [-RW * .55, -RW * .4, -RW * .25]) dB(b, x, 10.6, .42, RW * .1, .32, .05, '#e8efe8'); dB(b, RW * .42, 10.2, .42, RW * .35, .45, .05, '#e8efe8');
+          const g = b.build(); geos.push(g); const m = new THREE.InstancedMesh(g, DHW.M.v, 1); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3).fill(1), 3); m.setMatrixAt(0, Dm4.makeTranslation(0, 0, F.minZ - 30)); grp.add(m); }
+        // zombies shambling down the road at you: simple figures, arms out
+        { const b = new GB(); const Z = (x, z, s, sk, sh) => { dB(b, x - .22 * s, .55 * s, z, .3 * s, 1.1 * s, .34 * s, '#3a3f4b'); dB(b, x + .22 * s, .55 * s, z, .3 * s, 1.1 * s, .34 * s, '#3a3f4b'); dB(b, x, 1.55 * s, z, .8 * s, .95 * s, .5 * s, sh);
+            dB(b, x, 2.3 * s, z + .05 * s, .6 * s, .6 * s, .6 * s, sk); dB(b, x - .1 * s, 2.36 * s, z + .36 * s, .12 * s, .1 * s, .04 * s, '#ff3a2a'); dB(b, x + .14 * s, 2.36 * s, z + .36 * s, .12 * s, .1 * s, .04 * s, '#ff3a2a');
+            for (const sd of [-1, 1]) dB(b, x + sd * .5 * s, 1.85 * s, z + .45 * s, .24 * s, .24 * s, 1 * s, sk); };
+          const zs = [[-3, -9, 1, '#8fbf6a', '#5a6a7a'], [3, -14, 1, '#a9d47a', '#8a3a2a'], [-6, -19, 1.1, '#7aa85a', '#5a4a2a'], [6, -24, 1, '#86b066', '#7f8894'], [0, -34, 1.5, '#e7a6ff', '#3a1450'], [-4, -42, 1, '#8fbf6a', '#4a5a3a'], [5, -47, 1, '#a9d47a', '#5a6a7a']];
+          for (const q of zs) Z(q[0], F.minZ + q[1], q[2] * 1.3, q[3], q[4]); const g = b.build(); geos.push(g); const m = new THREE.Mesh(g, toon(0xffffff, { vertexColors: true })); grp.add(m); }
         F.wheels.forEach((w, i) => F.wm.setMatrixAt(i, Dm4.compose(Dv.set(w[0], w[1], w[2]), Dq.set(0, 0, 0, 1), Ds.set(w[3], F.wr, F.wr)))); F.wm.instanceMatrix.needsUpdate = true;
-        grp.rotation.set(.42, -.95, 0);
-        const c = g3Shoot(grp, [road.geometry], 420, 260, .94); grp.remove(F.g); DHW.fortV = -1;
+        grp.rotation.set(.6, -1.12, 0);
+        const c = g3Shoot(grp, geos, 560, 240, .98); grp.remove(F.g); DHW.fortV = -1; tex.dispose();
         if (c) { el.innerHTML = `<img src="${c.toDataURL()}" alt="">`; DHC.k = k; }
       } catch (e) { console.error('[DH] card', e); }
       DHC.busy = false;
@@ -25217,7 +25374,8 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   GAME.test.dh = { DH: () => DH, DHW: () => DHW, S: () => dhS(), open: () => dhOpen(true), close: () => dhClose(true), start: L => dhuStart(L), step: dhStep, stat: () => dhStat(), deck: () => dhDeckNow(), redz: () => redzS(),
     buy: dhBuyEq, up: dhUpgrade, sell: dhSell, place: dhPlace, store: dhStore, expand: dhExpand, tierUp: dhTierUp, gears: n => { dhGearAdd(n); dhSave(); }, level: dhLevel, done: dhLevelDone, ach: dhAchCheck, panel: v => dhuOpen(v), close2: () => dhuClose(),
     killAll: () => { const r = DH.run; if (r) for (const z of r.zs) if (!z.die) dhKill(z, 'shot'); }, redMake: () => { const r = DH.run; if (!r) return null; const z = dhZMake('red', DH.run.F.x, DHW.fort.minZ - 6); return z; }, kill: z => dhKill(z, 'shot'), hit: n => dhHullHit(n), hbuy: dhHullBuy, hup: dhHullUp, hsell: dhHullSell, top: (id, lv) => dhEqTop(id, lv), hpic: (id, lv) => dhHullPic(id, lv),
-    fix: s => dhFix(s), cardArt: () => { DHC.k = ''; dhCardArt(); }, pic: (id, lv) => dhEqPic(id, lv), redzMake: p => redzMake(p), redzPay: (p, w) => redzPay(p, w) };
+    fix: s => dhFix(s), cardArt: () => { DHC.k = ''; dhCardArt(); }, pic: (id, lv) => dhEqPic(id, lv), redzMake: p => redzMake(p), redzPay: (p, w) => redzPay(p, w),
+    gemMake: (dx, dz) => DH.run ? dhZMake('gem', DH.run.F.x + (dx || 4), DHW.fort.minZ - (dz || 12)) : null, envGo: id => { const e = DH_ENV.find(q => q.id === id); if (e) dhwZoneRun(e, DH.run ? DH.run.L : 1); } };
   /* HQ: the game's IIFE (opened in 00-game.js) closes here, after the headquarters parts 91-96, so every part shares one scope */
 })();
 
