@@ -78,6 +78,7 @@
     if (p.boss) how = 'boom';   // a boss always goes out in pieces
     goreDeath(p, how, info.a || 0, info.force || 200);
     if (p.boss) bossDies(p, info);
+    if (p.redz && !K.bot) redzPay(p, GS.mode === 'zombie' ? 'waves' : 'city');   // a glowing red zombie: one Red Gem (97b-dh-core.js)
     if (how !== 'burn' && !K.bot && hyp(p.x - GS.cam.x, p.y - GS.cam.y) < 900) SFX('splat', { x: p.x, y: p.y, head: how === 'head' });
     alarm(p.x, p.y, 320);
     if (info.src === GS.pl) onKill(p, how, info);

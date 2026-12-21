@@ -53,7 +53,7 @@
   function spawnPed(anywhere) {
     const s = anywhere ? offscreenSpot(200, 1300, t => t === WALK || t === PLAZA || t === GAS || t === LOT) : offscreenSpot(800, 1300, t => t === WALK || t === PLAZA || t === GAS || t === LOT || t === GRASS);
     if (!s) return; const r = R(), kind = r < .74 ? 'zombie' : r < .87 ? 'runner' : r < .91 ? 'brute' : r < .98 ? 'zcop' : 'zswat';
-    const p = makePerson(kind, s[0], s[1]); pickTarget(p); GS.peds.push(p);
+    const p = makePerson(kind, s[0], s[1]); pickTarget(p); if (kind === 'zombie' || kind === 'runner') redzMaybe(p, 1 / 300); GS.peds.push(p);
   }
   // a car left in the road, a little crooked, sometimes already banged up: free to take
   function spawnAbandoned(anywhere) {
@@ -123,7 +123,7 @@
     // they find you fast: they rise just off the screen, not far away, and they are quicker on their feet than the town's dead
     const s = offscreenSpot(480, 820, t => walkable(t) || t === ROAD) || offscreenSpot(650, 1150, t => walkable(t) || t === ROAD); if (!s) return false;
     const p = makePerson(kind, s[0], s[1]); p.hp = p.max = Math.round(p.hp * (1 + (w - 1) * .1)); p.spd = kind === 'zombie' ? 1.4 + Math.min(.9, w * .07) : kind === 'runner' ? 1.2 + Math.min(.3, w * .025) : 1.25 + Math.min(.3, w * .025); p.hunt = true;
-    p.state = 'zombie'; p.cd = .5; GS.peds.push(p); return true;
+    p.state = 'zombie'; p.cd = .5; redzMaybe(p, 1 / 200); GS.peds.push(p); return true;
   }
   function zombiePop() {
     const cx = GS.cam.x, cy = GS.cam.y, z = GS.z, st = .25;

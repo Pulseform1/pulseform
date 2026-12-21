@@ -259,6 +259,8 @@
     bodyParts(B, L, o);
     if (p === GS.pl && I2 && !p.dead) drawPlayerCos();
     if (p.burn > 0 || p.state === 'burn') burnFx(p.x, p.y, 1);
+    if (p.redz && !p.dead && I.glow.m) { const k = (64 + Math.sin(K.t * 6 + sd) * 10) * big; mA.makeScale(k, 1, k); mA.setPosition(p.x, .9, p.y); put(I.glow, mA, col('#ff2a1a'));   // a glowing red zombie (97b-dh-core.js)
+      if (GS.sparks && Math.random() < .25) GS.sparks.push({ x: p.x + rr(-12, 12), y: p.y + rr(-12, 12), vx: rr(-30, 30), vy: rr(-30, 30), t: 0, T: rr(.25, .5) }); }
   }
   // a body on its back (a corpse); run over by a car, it is down already and a little squashed, but still a whole 3D body
   function drawCorpse3(c) {

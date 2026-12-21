@@ -214,6 +214,8 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
           <button class="mc-play" id="bPlay">PLAY ${IC('play')}</button></div>
         <div class="wc-mode zed" id="wcZed">${h3Html('zed', 'h_zed h_hand h_dirt h_bat', ART_ZED)}<span class="mc-t">ENDLESS<br>WAVES</span><span class="mc-s">Wave after wave · Bosses</span><span class="mc-r" id="wcBestZ"></span>
           <button class="mc-play" id="bZombie">PLAY ${IC('play')}</button></div>
+        <div class="wc-mode dh" id="wcDh"><span class="mc-art dh-art" id="wcDhArt">${ART_DH}</span><span class="mc-t">DEAD<br>HIGHWAY</span><span class="mc-s">Rolling fortress · Endless road</span><span class="mc-r" id="wcBestH"></span>
+          <button class="mc-play" id="bDh">PLAY ${IC('play')}</button></div>
       </div>
       <div id="hqHomeSlot" style="display:contents"><!-- HQ --></div>
       <nav class="wh-big" id="wcTiles"></nav>
@@ -227,6 +229,8 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
     zc.addEventListener('pointerenter', () => mn.classList.add('hz')); zc.addEventListener('pointerleave', () => mn.classList.remove('hz'));
     $id('bPlay').onclick = e => { e && e.stopPropagation(); MODE = 'city'; SUB = 'free'; kitStart(); };
     $id('bZombie').onclick = e => { e && e.stopPropagation(); MODE = 'zombie'; SUB = 'free'; kitStart(); };
+    $id('bDh').onclick = e => { e && e.stopPropagation(); K.audio && K.audio(); dhOpen(); };
+    $id('wcDh').addEventListener('click', e => { if (!e.target.closest('.mc-play')) $id('bDh').click(); });
     // the whole card plays too; its chips open the district picker and the other modes
     for (const [cid, pid] of [['wcCity', 'bPlay'], ['wcZed', 'bZombie']]) $id(cid).addEventListener('click', e => {
       const c = e.target.closest('.mc-chip'); K.audio && K.audio();
@@ -272,6 +276,8 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
     const hi = S.hi || {};
     $id('wcBestC').innerHTML = hi.city ? `${IC('crown')}Record <em>${full(hi.city)}</em>` : S.bk.city ? `${IC('crown')}Best <em>${fmt(S.bk.city)} kills</em>` : `${IC('star')}Set your first record`;
     $id('wcBestZ').innerHTML = S.zbest ? `${IC('crown')}Highest wave <em>${S.zbest}</em>` : `${IC('star')}Survive your first wave`;
+    { const d = S.dh; $id('wcBestH').innerHTML = d && d.best ? `${IC('crown')}Level <em>${d.best}</em>` : `${IC('star')}Hit the road`; }
+    try { dhCardArt(); } catch (e) {}
     const d = DBY[S.dist.cur] || DISTS[0], nd = DISTS.filter(q => q.lvl <= S.lvl && !S.dist.seen[q.id]).length;
     $id('wcDist').innerHTML = `${IC(d.ic)}<span>${esc(d.name)}</span><span class="dn">${IC('chevD')}</span>${nd ? `<span class="u-bd">${nd}</span>` : ''}`;
     const sn = storyNext(), cr = chReady() + (wheelReady() ? 1 : 0);

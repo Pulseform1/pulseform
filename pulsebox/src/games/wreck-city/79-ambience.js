@@ -507,7 +507,7 @@
   const muBpm = (th, o) => th === 'menu' ? MTH.menu.bpm : (o.waves ? 118 : MTH.game.bpm) + (o.boss ? 10 : 0);
   // called by auTick: crossfades, the ducking when paused, intensity, and scheduling half a second ahead
   function muStep(c) {
-    const now = c.currentTime, st = K.state, inRun = !K.bot && (st === 'play' || st === 'paused');
+    const now = c.currentTime, st = K.state, inRun = !K.bot && (st === 'play' || st === 'paused') || DH.on && !!DH.run;   // a Dead Highway level is a match too
     // music is for the loading screen and the menus only: a match is played to the town's own sounds
     const want = inRun ? '' : 'menu', g = GS;   // owner's call: the song plays on the loading screen, the menus and the headquarters only, never in a match
     MU.waves = !!(g && g.mode === 'zombie');
