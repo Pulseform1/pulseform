@@ -1,0 +1,520 @@
+  /* ================= DEAD HIGHWAY: the screens =================
+     All DOM, over the 3D view: the garage (your fortress parked, the DRIVE button and the menus), the HUD in a level
+     (level, wave, zombies left, condition, gears, distance, pause, steering), the break between waves, the shop, the
+     builder (a grid of the deck to drag pieces on), expansions and tiers, the paint shop, records, the level list and
+     the end screens. Every button does what it says; anything that costs gears asks first. */
+  const DHU = { el: null, tab: null, E: null, toastN: 0, brkT: 0, gv: null };
+  const dhuE = id => document.getElementById(id);
+  const dhuG = n => `<span class="dh-g">${IC('gear')}<b>${fmt(n)}</b></span>`;
+  const DHU_CSS = `.u-btn.pri .dh-g,.u-btn.pri .dh-g b,.dh-go .dh-g b{color:var(--u-ink)!important}.dh-lk{display:flex;align-items:flex-start;gap:5px;font-size:11px;line-height:1.25;color:#c9b38a;margin:2px 0 6px;white-space:normal;overflow-wrap:anywhere}.dh-lk svg{width:13px;height:13px;flex:none;margin-top:1px}
+body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
+#dhUI{position:fixed;inset:0;z-index:40;pointer-events:none;font-family:var(--u-fb);color:#fff;-webkit-user-select:none;user-select:none}
+#dhUI>*{pointer-events:auto}
+#dhUI .dh-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px}
+#dhUI .dh-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border:var(--u-bd);border-radius:99px;background:rgba(17,19,24,.88);font:400 17px/1 var(--u-fh);box-shadow:var(--u-sh1)}
+.dh-g{display:inline-flex;align-items:center;gap:4px;color:#ffd23f}.dh-g svg{color:#e0a020}.dh-g b{font:400 1em/1 var(--u-fh);color:#ffe27a}
+#dhUI .dh-ib{width:44px;height:44px;border:var(--u-bd);border-radius:12px;background:var(--u-bg3);color:#fff;font:400 20px/1 var(--u-fh);display:grid;place-items:center;box-shadow:var(--u-sh1);cursor:pointer}
+#dhUI .dh-title{flex:1;min-width:0;text-align:center;font:400 22px/1 var(--u-fh);color:#ffb347;-webkit-text-stroke:4px var(--u-ink);paint-order:stroke fill;text-shadow:0 3px 0 var(--u-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dhUI .dh-sub{font:700 12px/1.2 var(--u-fb);color:var(--u-sub)}
+.dh-gar{position:absolute;left:0;right:0;bottom:0;padding:10px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(10,11,15,.88) 26%);display:flex;flex-direction:column;gap:9px;align-items:stretch}
+.dh-name{text-align:center;font:400 24px/1 var(--u-fh);-webkit-text-stroke:4px var(--u-ink);paint-order:stroke fill;text-shadow:0 3px 0 var(--u-ink)}
+.dh-tier{text-align:center;font:800 13px/1.2 var(--u-fb);color:#ffd27a}
+.dh-drive{border:var(--u-bd);border-radius:18px;padding:12px;background:linear-gradient(#ffb347,#ff8a1e 55%,#d8640e);color:var(--u-ink);font:400 30px/1 var(--u-fh);box-shadow:0 6px 0 var(--u-ink),inset 0 3px 0 rgba(255,255,255,.45);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+.dh-drive small{font:800 12px/1 var(--u-fb);color:#3a1a00}
+.dh-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dh-tile{border:var(--u-bd);border-radius:14px;padding:8px 4px 7px;background:linear-gradient(#3a4050,#262a34);color:#fff;font:400 15px/1 var(--u-fh);box-shadow:var(--u-sh1);display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;position:relative}
+.dh-tile svg{font-size:22px;color:#ffb347}.dh-tile i{position:absolute;top:-6px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--u-red);border:2px solid var(--u-ink);font:800 11px/14px var(--u-fb);font-style:normal}
+.dh-hud{position:absolute;left:0;right:0;top:0;padding:calc(8px + env(safe-area-inset-top)) 10px 0;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.dh-hud>*{pointer-events:auto}
+.dh-hr{display:flex;align-items:center;gap:7px}
+.dh-lv{font:400 18px/1 var(--u-fh);-webkit-text-stroke:3px var(--u-ink);paint-order:stroke fill}
+.dh-lv small{display:block;font:800 11px/1.3 var(--u-fb);-webkit-text-stroke:0;color:#d8dde6}
+.dh-left{margin-left:auto;text-align:right;white-space:nowrap;min-width:0}#dhGP{flex:none}@media (max-width:380px){.dh-lv{font-size:15px}.dh-lv small{font-size:10px}}
+.dh-bar{position:relative;height:16px;border:3px solid var(--u-ink);border-radius:10px;background:#2a1012;overflow:hidden;box-shadow:var(--u-sh1)}
+.dh-bar b{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#7be06a,#3c9e48);transition:width .15s}
+.dh-bar.low b{background:linear-gradient(#ffb347,#e8383d)}
+.dh-bar s{position:absolute;left:0;top:0;height:5px;background:#7fd0ff;opacity:.95}
+.dh-bar span{position:absolute;inset:0;text-align:center;font:800 10px/10px var(--u-fb);color:#fff;text-shadow:0 1px 0 #000}
+.dh-bar.hit{animation:dhShake .25s}@keyframes dhShake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.dh-boss{display:none;text-align:center}.dh-boss.on{display:block}.dh-boss p{margin:0 0 3px;font:400 15px/1 var(--u-fh);color:#ffd040;-webkit-text-stroke:3px var(--u-ink);paint-order:stroke fill}
+.dh-boss .dh-bar b{background:linear-gradient(#ffd040,#d8640e)}
+.dh-steer{position:absolute;left:0;right:0;bottom:0;top:30%;touch-action:none}
+.dh-hint{position:absolute;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:6px 14px;border-radius:99px;background:rgba(10,11,15,.7);font:800 13px/1 var(--u-fb);pointer-events:none;transition:opacity .6s}
+.dh-auto{position:absolute;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));border:var(--u-bd);border-radius:12px;padding:8px 12px;background:var(--u-bg3);color:#fff;font:400 15px/1 var(--u-fh);box-shadow:var(--u-sh1)}
+.dh-auto.on{background:var(--u-green)}
+.dh-dist{position:absolute;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));font:400 16px/1 var(--u-fh);-webkit-text-stroke:3px var(--u-ink);paint-order:stroke fill;pointer-events:none}
+.dh-ban{position:absolute;left:0;right:0;top:34%;text-align:center;pointer-events:none;animation:dhBan 2.2s ease-out forwards}
+.dh-ban b{display:block;font:400 clamp(34px,10vw,56px)/1 var(--u-fh);color:#ffb347;-webkit-text-stroke:6px var(--u-ink);paint-order:stroke fill;text-shadow:0 5px 0 var(--u-ink)}
+.dh-ban span{display:block;margin-top:6px;font:400 18px/1.1 var(--u-fh);-webkit-text-stroke:3px var(--u-ink);paint-order:stroke fill}
+.dh-ban.red b{color:#ff4a3a}.dh-ban.gold b{color:#ffd040}
+@keyframes dhBan{0%{opacity:0;transform:scale(1.6)}12%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-20px)}}
+.dh-sheet{position:absolute;left:0;right:0;bottom:0;max-height:86%;display:flex;flex-direction:column;background:linear-gradient(#22262f,#15171c);border-top:3px solid var(--u-ink);border-radius:20px 20px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.5);padding:12px 12px calc(12px + env(safe-area-inset-bottom));animation:dhUp .25s cubic-bezier(.2,.9,.3,1)}
+.dh-sheet.full{top:0;max-height:none;border-radius:0;padding-top:calc(10px + env(safe-area-inset-top))}
+@keyframes dhUp{from{transform:translateY(40px);opacity:0}}
+.dh-sh{display:flex;align-items:center;gap:8px;margin-bottom:8px}.dh-sh h2{flex:1;margin:0;font:400 24px/1 var(--u-fh);-webkit-text-stroke:4px var(--u-ink);paint-order:stroke fill}
+.dh-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;flex:none;scrollbar-width:none}.dh-tabs::-webkit-scrollbar{display:none}
+.dh-tabs button{flex:none;border:2px solid var(--u-ink);border-radius:99px;padding:6px 12px;background:var(--u-bg3);color:#cfd5df;font:400 14px/1 var(--u-fh)}
+.dh-tabs button.on{background:#ffb347;color:var(--u-ink)}
+.dh-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0;padding-bottom:6px}
+.dh-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px}
+.dh-card{position:relative;border:var(--u-bd);border-radius:14px;background:linear-gradient(#2e3340,#22262f);padding:8px;display:flex;flex-direction:column;gap:5px;box-shadow:var(--u-sh1)}
+.dh-card.lock{opacity:.62}
+.dh-card .pic{height:92px;display:grid;place-items:center;background:radial-gradient(circle at 50% 60%,rgba(255,180,70,.18),transparent 65%);border-radius:10px}
+.dh-card .pic img{max-width:100%;max-height:92px}
+.dh-card h3{margin:0;font:400 16px/1 var(--u-fh)}.dh-card p{margin:0;font:700 11px/1.25 var(--u-fb);color:var(--u-sub)}
+.dh-card .row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.dh-tag{font:800 10px/1 var(--u-fb);padding:3px 6px;border-radius:6px;background:var(--u-bg4);color:#dfe4ec}
+.dh-tag.own{background:var(--u-green)}.dh-tag.leg{background:#a35cff}
+.dh-list{display:flex;flex-direction:column;gap:8px}
+.dh-li{display:flex;align-items:center;gap:10px;border:var(--u-bd);border-radius:14px;background:#262a34;padding:9px 10px}
+.dh-li .tx{flex:1;min-width:0}.dh-li h3{margin:0;font:400 16px/1.1 var(--u-fh)}.dh-li p{margin:2px 0 0;font:700 11.5px/1.3 var(--u-fb);color:var(--u-sub)}
+.dh-li.done{border-color:#3c9e48}.dh-pips{display:flex;gap:3px;margin-top:4px}.dh-pips i{width:14px;height:6px;border-radius:3px;background:#3a4050}.dh-pips i.on{background:#ffb347}
+.dh-prog{height:6px;border-radius:3px;background:#3a4050;margin-top:5px;overflow:hidden}.dh-prog b{display:block;height:100%;background:#7be06a}
+.dh-dlg{position:absolute;inset:0;background:rgba(5,6,9,.72);display:grid;place-items:center;padding:20px;z-index:5}
+.dh-dlg>div{width:min(360px,100%);border:var(--u-bd);border-radius:18px;background:#22262f;padding:16px;text-align:center;box-shadow:var(--u-sh3)}
+.dh-dlg h3{margin:0 0 8px;font:400 22px/1.1 var(--u-fh)}.dh-dlg p{margin:0 0 14px;font:700 14px/1.35 var(--u-fb);color:#d8dde6}
+.dh-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.dh-end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;background:rgba(8,9,12,.78);text-align:center;animation:dhFade .3s}
+@keyframes dhFade{from{opacity:0}}
+.dh-end h1{margin:0;font:400 clamp(34px,10vw,50px)/1 var(--u-fh);color:#ffb347;-webkit-text-stroke:6px var(--u-ink);paint-order:stroke fill;text-shadow:0 5px 0 var(--u-ink)}
+.dh-end.fail h1{color:#ff5a4a}
+.dh-end .card{width:min(380px,100%);border:var(--u-bd);border-radius:18px;background:#22262f;padding:12px;display:flex;flex-direction:column;gap:7px}
+.dh-end .ln{display:flex;justify-content:space-between;font:800 14px/1.2 var(--u-fb)}
+.dh-end .big{font:400 30px/1 var(--u-fh);color:#ffe27a}
+.dh-unl{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.dh-unl span{padding:4px 8px;border-radius:8px;background:#3a2a5a;border:2px solid #a35cff;font:800 12px/1 var(--u-fb)}
+.dh-brk{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));border:var(--u-bd);border-radius:18px;background:rgba(24,27,34,.95);padding:10px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--u-sh3);animation:dhUp .25s}
+.dh-brk h3{margin:0;text-align:center;font:400 20px/1 var(--u-fh);color:#7be06a}
+.dh-brk .dh-grid button{font-size:13px}
+.dh-go{border:var(--u-bd);border-radius:14px;padding:11px;background:linear-gradient(#ffb347,#ff8a1e);color:var(--u-ink);font:400 22px/1 var(--u-fh);box-shadow:var(--u-sh2)}
+.dh-toasts{position:absolute;left:50%;top:calc(96px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:min(340px,90vw)}
+.dh-toast{padding:7px 12px;border:2px solid var(--u-ink);border-radius:12px;background:rgba(20,22,28,.94);font:800 13px/1.25 var(--u-fb);display:flex;gap:7px;align-items:center;animation:dhUp .25s}
+.dh-toast svg{color:#ffb347;flex:none;font-size:18px}
+.dh-pop{position:absolute;font:400 20px/1 var(--u-fh);color:#ffe27a;-webkit-text-stroke:3px var(--u-ink);paint-order:stroke fill;pointer-events:none;animation:dhPop .9s ease-out forwards}
+.dh-pop.red{color:#ff5a4a;font-size:26px}
+@keyframes dhPop{0%{opacity:0;transform:translate(-50%,0) scale(.6)}15%{opacity:1;transform:translate(-50%,-10px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-60px) scale(1)}}
+.dh-g.bump{animation:dhBump .25s}@keyframes dhBump{50%{transform:scale(1.25)}}
+.dh-bld{position:absolute;left:0;right:0;bottom:0;height:62%;display:flex;flex-direction:column;background:#15171c;border-top:3px solid var(--u-ink);border-radius:18px 18px 0 0;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+.dh-bld canvas{flex:1;min-height:0;width:100%;touch-action:none;border-radius:12px;background:#0c0d10}
+.dh-acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:46px;padding-top:6px}
+.dh-acts .u-btn{padding:7px 10px;font-size:14px;flex:none}
+.dh-acts .msg{flex:1 1 100%;min-width:120px;font:800 12px/1.25 var(--u-fb);color:var(--u-sub)}
+.dh-tray{display:flex;gap:6px;overflow-x:auto;padding-top:6px;min-height:58px;scrollbar-width:none}
+.dh-tray button{flex:none;width:64px;border:2px solid var(--u-ink);border-radius:10px;background:#262a34;color:#fff;font:800 9px/1.1 var(--u-fb);padding:3px;display:flex;flex-direction:column;align-items:center;gap:1px}
+.dh-tray img{width:52px;height:38px;object-fit:contain}
+.dh-tray .none{font:700 12px/1.3 var(--u-fb);color:var(--u-dim);padding:10px}
+.dh-sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.dh-swc{border:var(--u-bd);border-radius:12px;background:#262a34;padding:6px;text-align:center;font:800 11px/1.2 var(--u-fb);display:flex;flex-direction:column;gap:4px;align-items:center;cursor:pointer}
+.dh-swc .chip{width:100%;height:34px;border-radius:8px;border:2px solid var(--u-ink)}
+.dh-swc.on{border-color:#ffb347;box-shadow:0 0 0 2px #ffb347}.dh-swc.lock{opacity:.55}
+.dh-lvls{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px}
+.dh-lvls button{border:2px solid var(--u-ink);border-radius:10px;padding:8px 0;font:400 17px/1 var(--u-fh);color:#fff;box-shadow:0 3px 0 var(--u-ink)}
+.dh-lvls button.next{background:#ff8a1e!important;color:var(--u-ink)}
+.dh-intro{position:absolute;inset:0;display:grid;place-items:center;background:rgba(6,7,10,.75);padding:18px}
+.dh-intro>div{width:min(390px,100%);border:var(--u-bd);border-radius:20px;background:#22262f;padding:16px;display:flex;flex-direction:column;gap:9px}
+.dh-intro h2{margin:0;text-align:center;font:400 28px/1 var(--u-fh);color:#ffb347;-webkit-text-stroke:4px var(--u-ink);paint-order:stroke fill}
+.dh-intro p{margin:0;font:700 14px/1.4 var(--u-fb);color:#dfe4ec}
+.dh-stat{display:grid;grid-template-columns:1fr auto;gap:6px 10px;font:800 13px/1.2 var(--u-fb)}.dh-stat span:nth-child(even){color:#ffe27a;text-align:right}
+.dh-input{width:100%;box-sizing:border-box;border:var(--u-bd);border-radius:10px;padding:9px;background:#0f1115;color:#fff;font:800 16px/1 var(--u-fb)}
+`;
+  function dhuCss() { if (dhuE('dhCss')) return; const s = document.createElement('style'); s.id = 'dhCss'; s.textContent = DHU_CSS; document.head.appendChild(s); }
+  function dhUiEnter() {
+    dhuCss(); if (!DHU.el) { DHU.el = document.createElement('div'); DHU.el.id = 'dhUI'; DHU.el.className = 'u-ui'; document.body.appendChild(DHU.el); }
+    DHU.el.hidden = false; DHU.tab = null; DH.cover = false; dhuGarage();
+    if (!dhS().intro) dhuIntro();
+  }
+  function dhUiExit() { if (DHU.el) { DHU.el.innerHTML = ''; DHU.el.hidden = true; } DHU.E = null; DH.cover = false; clearInterval(DHU.brkI); }
+  const dhuClick = (el, f) => { el.addEventListener('click', e => { e.stopPropagation(); try { K.audio && K.audio(); } catch (er) {} dhSfx('ui'); f(e); }); };
+  function dhuToast(text, icon) {
+    let box = DHU.el && DHU.el.querySelector('.dh-toasts'); if (!DHU.el) return; if (!box) { box = document.createElement('div'); box.className = 'dh-toasts'; DHU.el.appendChild(box); }
+    const t = document.createElement('div'); t.className = 'dh-toast'; t.innerHTML = IC(icon || 'star') + '<span>' + esc(text) + '</span>'; box.appendChild(t);
+    while (box.children.length > 3) box.firstChild.remove(); setTimeout(() => { t.style.transition = 'opacity .4s'; t.style.opacity = 0; setTimeout(() => t.remove(), 450); }, 2600);
+  }
+  function dhuAchToast(a) { dhuToast(`Achievement: ${a.n}  +${fmt(a.g)} gears`, 'trophy'); }
+  // a confirm dialog (spending gears, selling); f runs on yes
+  function dhuAsk(title, text, yes, f, red) {
+    const d = document.createElement('div'); d.className = 'dh-dlg'; d.innerHTML = `<div><h3>${esc(title)}</h3><p>${text}</p><div class="dh-row"><button class="u-btn" data-a="n">Cancel</button><button class="u-btn ${red ? 'red' : 'pri'}" data-a="y">${yes}</button></div></div>`;
+    DHU.el.appendChild(d); d.addEventListener('click', e => { const b = e.target.closest('button'); if (!b && e.target !== d) return; e.stopPropagation(); d.remove(); if (b && b.dataset.a === 'y') { try { K.audio && K.audio(); } catch (er) {} f(); } });
+  }
+  function dhuNoGears(n) { dhSfx('no'); dhuToast(`You need ${fmt(n - dhS().gears)} more gears`, 'gear'); }
+
+  /* ---------- the garage ---------- */
+  function dhuGarage() {
+    DH.ph = 'garage'; DH.cover = false; DHU.tab = null; const d = dhS(), T = DH_TIERS[d.tier], L = d.cur, env = dhEnvOf(L);
+    try { dhWorldSetEnv(env); } catch (e) {}
+    const newAch = 0;
+    DHU.el.innerHTML = `<div class="dh-top"><button class="dh-ib" id="dhX" aria-label="Back to the menu">${IC('back')}</button><div class="dh-title">DEAD HIGHWAY</div><span class="dh-pill" id="dhGP">${dhuG(d.gears)}</span></div>
+      <div class="dh-gar"><div><div class="dh-name">${esc(d.name || 'The Rolling Fortress')}</div><div class="dh-tier">${esc(T.n)} · Tier ${d.tier + 1}/10${d.title ? ' · ' + esc(d.title) : ''}</div></div>
+      <button class="dh-drive" id="dhGo">DRIVE · LEVEL ${L}<small>${esc(env.n)}${L % 10 === 0 ? ' · Milestone boss' : L % 5 === 0 ? ' · Challenge wave' : ''}${d.lr[L] ? ' · Replay' : ''}</small></button>
+      <div class="dh-grid">
+        <button class="dh-tile" data-v="build">${IC('grid')}Build</button><button class="dh-tile" data-v="shop">${IC('cart')}Shop</button><button class="dh-tile" data-v="expand">${IC('garage')}Expand${dhuExpReady() ? '<i>!</i>' : ''}</button>
+        <button class="dh-tile" data-v="paint">${IC('shirt')}Paint</button><button class="dh-tile" data-v="levels">${IC('flag')}Levels</button><button class="dh-tile" data-v="records">${IC('trophy')}Records</button>
+      </div></div>`;
+    dhuClick(dhuE('dhX'), () => dhClose()); dhuClick(dhuE('dhGo'), () => dhuStart(L));
+    for (const b of DHU.el.querySelectorAll('.dh-tile')) dhuClick(b, () => dhuOpen(b.dataset.v));
+    DHW.camSnap = false;
+  }
+  const dhuExpReady = () => { const d = dhS(); return !dhTierWhy() && dhTierNext() && d.gears >= dhTierNext().cost; };
+  function dhuIntro() {
+    const w = document.createElement('div'); w.className = 'dh-intro'; w.innerHTML = `<div><h2>DEAD HIGHWAY</h2>
+      <p>Your fortress never stops rolling. The dead pour onto the highway and try to climb aboard: the equipment on your deck fights them off.</p>
+      <p><b>Drag</b> left and right to steer (or leave <b>Auto</b> on). Dodge wrecks, line up the plow, survive every wave.</p>
+      <p>Defeated zombies drop <b>gears</b>: spend them on equipment, a bigger fortress and new looks. Glowing <b style="color:#ff5a4a">red zombies</b> are rare: each one gives a Red Gem.</p>
+      <button class="dh-go" id="dhIn">LET'S ROLL</button></div>`;
+    DHU.el.appendChild(w); dhuClick(w.querySelector('#dhIn'), () => { w.remove(); dhS().intro = true; dhSave(); });
+  }
+  function dhuGP() { const g = dhuE('dhGP'); if (g) g.innerHTML = dhuG(dhS().gears); }
+
+  /* ---------- in a level ---------- */
+  function dhuStart(L) { dhRunStart(L); dhuHud(); const r = DH.run; dhuBanner('LEVEL ' + r.L, r.lv.env.n, ''); }
+  function dhuHud() {
+    DHU.tab = null; DH.cover = false; const r = DH.run;
+    DHU.el.innerHTML = `<div class="dh-steer" id="dhSteer"></div>
+      <div class="dh-hud"><div class="dh-hr"><button class="dh-ib" id="dhP" aria-label="Pause">II</button><div class="dh-lv" id="dhLv"></div><div class="dh-lv dh-left" id="dhLeft"></div><span class="dh-pill" id="dhGP">${dhuG(dhS().gears)}</span></div>
+      <div class="dh-bar" id="dhHp"><b></b><s></s><span></span></div><div class="dh-boss" id="dhBoss"><p></p><div class="dh-bar"><b></b></div></div></div>
+      <button class="dh-auto${r.auto ? ' on' : ''}" id="dhAuto">AUTO ${r.auto ? 'ON' : 'OFF'}</button><div class="dh-dist" id="dhDist"></div><div class="dh-hint" id="dhHint">Drag to steer</div>`;
+    dhuClick(dhuE('dhP'), () => dhuPause());
+    dhuClick(dhuE('dhAuto'), () => { const r2 = DH.run; if (!r2) return; r2.auto = !r2.auto; const d = dhS(); d.set.auto = r2.auto; dhSave(); const b = dhuE('dhAuto'); b.classList.toggle('on', r2.auto); b.textContent = 'AUTO ' + (r2.auto ? 'ON' : 'OFF'); });
+    const st = dhuE('dhSteer'); let sx = 0, s0 = 0, id = null;
+    st.addEventListener('pointerdown', e => { if (!DH.run) return; id = e.pointerId; sx = e.clientX; s0 = DH.run.F.x; st.setPointerCapture(id); const h = dhuE('dhHint'); if (h) h.style.opacity = 0; });
+    st.addEventListener('pointermove', e => { if (e.pointerId !== id || !DH.run) return; const k = (DH_RW * 2) / Math.max(320, innerWidth) * 1.25; dhSteer(s0 + (e.clientX - sx) * k); });
+    const up = e => { if (e.pointerId === id) id = null; }; st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
+    setTimeout(() => { const h = dhuE('dhHint'); if (h) h.style.opacity = 0; }, 4000);
+    dhuHudTick(true);
+  }
+  // the HUD's numbers, a few times a second (from the frame loop)
+  function dhuHudTick(force) {
+    const r = DH.run; if (!r || !DHU.el) return; if (!force && (DHU.hT = (DHU.hT || 0) + 1) % 6) return;
+    const lv = dhuE('dhLv'); if (!lv) return;
+    const wn = Math.max(1, r.wi + 1); lv.innerHTML = `LEVEL ${r.L}<small>Wave ${Math.min(wn, r.lv.nW)}/${r.lv.nW}${r.wave && r.wave.chal ? ' · ' + esc(r.wave.chal.n) : ''}</small>`;
+    const alive = r.zs.reduce((n, z) => n + (z.die ? 0 : 1), 0), left = r.ph === 'wave' ? r.left + alive : 0;
+    dhuE('dhLeft').innerHTML = r.ph === 'wave' ? `${IC('zombie')} ${left}<small>zombies left</small>` : r.ph === 'break' ? `CLEAR<small>wave done</small>` : '';
+    const hp = dhuE('dhHp'), k = Math.max(0, r.F.hp / r.F.max); hp.querySelector('b').style.width = (k * 100).toFixed(1) + '%'; hp.querySelector('s').style.width = (r.F.shMax ? r.F.sh / r.F.shMax * 100 : 0).toFixed(1) + '%';
+    hp.querySelector('span').textContent = 'FORTRESS ' + Math.ceil(k * 100) + '%'; hp.classList.toggle('low', k < .35);
+    if (r.F.hitT > .05 && !hp.classList.contains('hit')) { hp.classList.add('hit'); setTimeout(() => hp.classList.remove('hit'), 260); }
+    dhuE('dhDist').textContent = (r.dist / DH_MILE_U).toFixed(2) + ' mi';
+    const bb = dhuE('dhBoss'); if (r.boss && !r.boss.die) { bb.classList.add('on'); bb.querySelector('p').textContent = r.boss.boss.n; bb.querySelector('b').style.width = Math.max(0, r.boss.hp / r.boss.max * 100) + '%'; } else bb.classList.remove('on');
+  }
+  function dhuBanner(a, b, cls) { if (!DHU.el) return; const e = document.createElement('div'); e.className = 'dh-ban ' + (cls || ''); e.innerHTML = `<b>${esc(a)}</b>${b ? '<span>' + esc(b) + '</span>' : ''}`; DHU.el.appendChild(e); setTimeout(() => e.remove(), 2300); }
+  function dhuWaveBanner(r) { const w = r.wave; if (w.boss) dhuBanner('WAVE ' + (r.wi + 1), 'Milestone boss: ' + w.boss.n + (w.chal ? ' · ' + w.chal.n : ''), 'gold'); else if (w.chal) dhuBanner(w.chal.n, 'Challenge wave · ' + w.chal.d, 'red'); else dhuBanner('WAVE ' + (r.wi + 1), r.wi + 1 === r.lv.nW ? 'Last wave' : '', ''); dhuHudTick(true); }
+  function dhuBoss(z) { if (z) { dhuBanner(z.boss.n, 'Milestone boss', 'gold'); dhBuzz(50); } }
+  function dhuGearPop(n) {
+    const g = dhuE('dhGP'); if (!g) return; g.innerHTML = dhuG(dhS().gears); const s = g.querySelector('.dh-g'); if (s) { s.classList.remove('bump'); void s.offsetWidth; s.classList.add('bump'); }
+    const r = g.getBoundingClientRect(), p = document.createElement('div'); p.className = 'dh-pop'; p.textContent = '+' + n; p.style.left = (r.left + r.width / 2) + 'px'; p.style.top = (r.bottom + 4) + 'px'; DHU.el.appendChild(p); setTimeout(() => p.remove(), 950);
+  }
+  function dhuRedGem(z, got) {
+    if (!DHU.el) return; const [x, y] = dhScreen(z.x, 2.5, z.z), p = document.createElement('div'); p.className = 'dh-pop red'; p.textContent = got ? '+1 RED GEM' : 'RED ZOMBIE'; p.style.left = x + 'px'; p.style.top = y + 'px'; DHU.el.appendChild(p); setTimeout(() => p.remove(), 950);
+    if (!got) dhuToast('Today\u2019s red gem limit is reached: come back tomorrow', 'diamond');
+  }
+
+  /* ---------- the break between waves ---------- */
+  function dhuBreak(r) {
+    if (!DHU.el) return; const old = DHU.el.querySelector('.dh-brk'); if (old) old.remove();
+    const b = document.createElement('div'); b.className = 'dh-brk'; DHU.brkT = 12;
+    b.innerHTML = `<h3>WAVE ${r.wi + 1} CLEARED</h3><div class="dh-sub" style="text-align:center">Repairing while you roll · next: wave ${r.wi + 2} of ${r.lv.nW}</div>
+      <div class="dh-grid"><button class="dh-tile" data-v="build">${IC('grid')}Build</button><button class="dh-tile" data-v="shop">${IC('cart')}Shop</button><button class="dh-tile" data-v="expand">${IC('garage')}Expand</button></div>
+      <button class="dh-go" id="dhCont">CONTINUE ▶ <span id="dhCT">12</span></button>`;
+    DHU.el.appendChild(b);
+    for (const t of b.querySelectorAll('.dh-tile')) dhuClick(t, () => { clearInterval(DHU.brkI); dhuOpen(t.dataset.v); });
+    dhuClick(b.querySelector('#dhCont'), () => dhuCont());
+    clearInterval(DHU.brkI); DHU.brkI = setInterval(() => { if (DH.pause || DHU.tab) return; DHU.brkT--; const c = dhuE('dhCT'); if (c) c.textContent = DHU.brkT; if (DHU.brkT <= 0) dhuCont(); }, 1000);
+  }
+  function dhuCont() { clearInterval(DHU.brkI); const b = DHU.el && DHU.el.querySelector('.dh-brk'); if (b) b.remove(); if (DH.run && DH.run.ph === 'break') { if (DHW.fortV !== DH.ver) dhRunRefit(); dhWaveGo(); } }
+  // the fortress changed mid-level (built, bought, expanded): its numbers follow, keeping its damage as a share
+  function dhRunRefit() { const r = DH.run; if (!r) return; const k = r.F.hp / r.F.max; DHK.statV = -1; r.st = dhStat(); r.F.max = r.st.hp; r.F.hp = r.st.hp * k; r.F.shMax = r.st.sh; r.F.sh = Math.min(r.F.sh, r.F.shMax); }
+
+  /* ---------- pause ---------- */
+  function dhuPause() {
+    if (!DH.run) return; DH.pause = true; const d = dhS(), w = document.createElement('div'); w.className = 'dh-dlg';
+    const tg = (k, l) => `<button class="u-btn ${d.set[k] ? 'ok' : ''}" data-t="${k}">${l}: ${d.set[k] ? 'ON' : 'OFF'}</button>`;
+    w.innerHTML = `<div><h3>PAUSED</h3><p>Level ${DH.run.L} · ${esc(DH.run.lv.env.n)}</p><div class="dh-row" style="flex-direction:column">
+      <button class="dh-go" data-a="go">RESUME</button><div class="dh-row">${tg('auto', 'Auto-steer')}${tg('sfx', 'Sound')}${tg('shake', 'Shake')}</div>
+      <div class="dh-row"><button class="u-btn" data-a="re">Restart level</button><button class="u-btn red" data-a="q">Quit to garage</button></div></div><p style="margin:10px 0 0;font-size:12px;color:#a3abb9">Gears you collected are already yours.</p></div>`;
+    DHU.el.appendChild(w);
+    w.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); dhSfx('ui');
+      if (b.dataset.t) { const k = b.dataset.t; d.set[k] = !d.set[k]; if (k === 'auto' && DH.run) { DH.run.auto = d.set.auto; const a = dhuE('dhAuto'); if (a) { a.classList.toggle('on', d.set.auto); a.textContent = 'AUTO ' + (d.set.auto ? 'ON' : 'OFF'); } } if (k === 'sfx' && !d.set.sfx) dhEngine(false); dhSave(); b.className = 'u-btn ' + (d.set[k] ? 'ok' : ''); b.textContent = b.textContent.replace(/(ON|OFF)$/, d.set[k] ? 'ON' : 'OFF'); return; }
+      w.remove(); DH.pause = false;
+      if (b.dataset.a === 're') { const L = DH.run.L; dhRunAbandon(); dhuStart(L); }
+      else if (b.dataset.a === 'q') { dhRunAbandon(); dhuGarage(); } });
+  }
+
+  /* ---------- the end of a level ---------- */
+  function dhuEnd(r) {
+    if (!DHU.el || DH.run !== r) return; clearInterval(DHU.brkI); const d = dhS(), win = r.ph === 'done', w = document.createElement('div'); w.className = 'dh-end' + (win ? '' : ' fail');
+    if (win) {
+      const res = r.res, m = res.mile;
+      w.innerHTML = `<h1>LEVEL ${r.L} COMPLETE</h1><div class="card"><div class="ln"><span>Zombies defeated</span><span>${fmt(r.kills)}</span></div><div class="ln"><span>Gears collected</span><span>${dhuG(r.gears)}</span></div>
+        <div class="ln"><span>${res.first ? 'Level reward' : 'Replay reward'}</span><span>${dhuG(res.g)}</span></div>${m ? `<div class="ln"><span>Milestone: level ${m.L}</span><span>${dhuG(m.g)}</span></div>` : ''}
+        <div class="ln"><span>Distance</span><span>${(r.dist / DH_MILE_U).toFixed(2)} mi</span></div>
+        ${res.cos.length || res.title ? `<div class="dh-sub">Unlocked</div><div class="dh-unl">${res.cos.map(c => `<span>${esc(c.n)}</span>`).join('')}${res.title ? `<span>Title: ${esc(res.title)}</span>` : ''}</div>` : ''}
+        ${res.ach && res.ach.length ? `<div class="dh-unl">${res.ach.map(a => `<span style="border-color:#ffb347;background:#4a3a1a">${esc(a.n)}</span>`).join('')}</div>` : ''}</div>
+        <button class="dh-go" data-a="next" style="width:min(380px,100%)">NEXT LEVEL ▶</button><div class="dh-row"><button class="u-btn" data-a="re">Replay</button><button class="u-btn" data-a="gar">Garage</button></div>`;
+    } else {
+      w.innerHTML = `<h1>FORTRESS DOWN</h1><div class="card"><div class="ln"><span>Level</span><span>${r.L}</span></div><div class="ln"><span>Waves cleared</span><span>${r.cleared}/${r.lv.nW}</span></div>
+        <div class="ln"><span>Zombies defeated</span><span>${fmt(r.kills)}</span></div><div class="ln"><span>Gears kept</span><span>${dhuG(r.gears)}</span></div>
+        <div class="dh-sub">Nothing you bought is ever lost. More armor, a repair rig or a shield might get you through.</div></div>
+        <button class="dh-go" data-a="re" style="width:min(380px,100%)">RETRY ▶</button><div class="dh-row"><button class="u-btn" data-a="shop">Shop</button><button class="u-btn" data-a="gar">Garage</button></div>`;
+      dhSfx('fail');
+    }
+    DHU.el.appendChild(w);
+    w.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); dhSfx('ui'); const L = r.L; dhRunAbandon();
+      if (b.dataset.a === 'next') dhuStart(Math.min(dhS().best + 1, L + 1)); else if (b.dataset.a === 're') dhuStart(L); else if (b.dataset.a === 'shop') { dhuGarage(); dhuOpen('shop'); } else dhuGarage(); });
+  }
+
+  /* ---------- the panels (shop, expand, paint, records, levels, build) ---------- */
+  function dhuOpen(v) {
+    DHU.tab = v; if (v === 'build') return dhuBuild();
+    const sh = document.createElement('div'); sh.className = 'dh-sheet full'; sh.id = 'dhSheet';
+    const title = { shop: 'EQUIPMENT', expand: 'EXPAND', paint: 'PAINT SHOP', records: 'RECORDS', levels: 'LEVELS' }[v];
+    sh.innerHTML = `<div class="dh-sh"><h2>${title}</h2><span class="dh-pill" id="dhGP2">${dhuG(dhS().gears)}</span><button class="dh-ib" id="dhSX" aria-label="Close">${IC('close')}</button></div><div class="dh-tabs" id="dhTabs"></div><div class="dh-body" id="dhBody"></div>`;
+    const old = dhuE('dhSheet'); if (old) old.remove(); DHU.el.appendChild(sh); DH.cover = true;
+    dhuClick(sh.querySelector('#dhSX'), dhuClose);
+    ({ shop: dhuShop, expand: dhuExpand, paint: dhuPaint, records: dhuRecords, levels: dhuLevels })[v]();
+  }
+  function dhuClose() {
+    const s = dhuE('dhSheet'); if (s) s.remove(); const b = DHU.el.querySelector('.dh-bld'); if (b) b.remove(); DHU.tab = null; DHU.E = null; DH.cover = false;
+    if (DH.ph === 'build') DH.ph = DH.run ? 'run' : 'garage';
+    if (DH.run) { dhRunRefit(); dhuHudTick(true); const g = dhuE('dhGP'); if (g) g.innerHTML = dhuG(dhS().gears); if (DH.run.ph === 'break') { DHU.brkT = Math.max(DHU.brkT, 8); dhuBreak(DH.run); } }
+    else dhuGarage();
+  }
+  const dhuRefreshG = () => { for (const id of ['dhGP', 'dhGP2']) { const g = dhuE(id); if (g) g.innerHTML = dhuG(dhS().gears); } };
+  function dhuTabs(list, cur, f) {
+    const t = dhuE('dhTabs'); t.innerHTML = list.map(([k, n]) => `<button data-k="${k}" class="${k === cur ? 'on' : ''}">${esc(n)}</button>`).join('');
+    for (const b of t.children) dhuClick(b, () => { for (const c of t.children) c.classList.toggle('on', c === b); f(b.dataset.k); });
+  }
+  const dhuPic = (id, lv) => { const u = dhEqPic(id, lv); return u ? `<img src="${u}" alt="">` : IC('gear'); };
+  const DHU_STAT = { dmg: 'Damage', dps: 'Damage/s', rate: 'Shots/s', rng: 'Range', hp: 'Hull', red: 'Damage cut', hps: 'Repair/s', pct: 'Gear bonus', sh: 'Shield', rg: 'Shield/s', rad: 'Blast', chain: 'Chain' };
+  function dhuStats(q, lv) {
+    const out = []; for (const k of ['dmg', 'dps', 'rate', 'rng', 'hp', 'red', 'hps', 'pct', 'sh', 'rg']) if (q[k] !== undefined) { const v = k === 'rng' ? q.rng * (1 + .05 * (lv - 1)) : dhQStat(q, k, lv); out.push([DHU_STAT[k], k === 'red' || k === 'pct' ? Math.round(v * 100) + '%' : v >= 10 ? Math.round(v) : v.toFixed(1)]); }
+    return out;
+  }
+  // the shop: every piece by category, with its price, footprint, what it needs and how many you own
+  function dhuShop(cat) {
+    cat = cat || DHU.shopCat || 'turret'; DHU.shopCat = cat; dhuTabs(DH_QCATS, cat, dhuShop);
+    const d = dhS(), body = dhuE('dhBody'), list = DH_EQ.filter(q => q.cat === cat);
+    body.innerHTML = `<div class="dh-cards">${list.map(q => { const lk = dhEqLocked(q), own = dhOwnN(q.id);
+      return `<div class="dh-card${lk ? ' lock' : ''}" data-id="${q.id}"><div class="pic">${dhuPic(q.id, 1)}</div><div class="row"><h3>${esc(q.n)}</h3>${q.cat === 'legendary' ? '<span class="dh-tag leg">LEGEND</span>' : ''}</div>
+        <p>${esc(q.d)}</p><div class="row"><span class="dh-tag">${q.w}×${q.l}</span>${own ? `<span class="dh-tag own">OWNED ×${own}</span>` : ''}</div>
+        ${lk ? `<div class="dh-lk">${IC('lock')}<span>${esc(lk)}</span></div><div class="row"><button class="u-btn" data-a="info">Details</button></div>` : `<div class="row"><button class="u-btn" data-a="info">Details</button><button class="u-btn pri" data-a="buy">${dhuG(q.c)}</button></div>`}</div>`; }).join('')}</div>`;
+    for (const c of body.querySelectorAll('.dh-card')) c.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; e.stopPropagation(); dhSfx('ui'); const q = DH_QBY[c.dataset.id]; if (b.dataset.a === 'buy') dhuBuy(q); else dhuInfo(q); });
+  }
+  function dhuBuy(q) {
+    if (dhS().gears < q.c) return dhuNoGears(q.c);
+    dhuAsk('Buy ' + q.n + '?', `It costs ${dhuG(q.c)}. It goes on the first free spot of your deck (or into storage if the deck is full); you can move it in the builder.`, 'Buy', () => {
+      const it = dhBuyEq(q.id); if (!it) return dhuNoGears(q.c); dhuRefreshG(); dhAchCheck();
+      dhuAsk(q.n + ' bought!', it.on ? 'It is bolted on. Want to move it somewhere else?' : 'Your deck is full: it is in storage. Make room in the builder, or expand the fortress.', it.on ? 'Move it' : 'Open builder', () => { dhuOpen('build'); if (DHU.E) dhuBHold(it); });
+      dhuShop();
+    });
+  }
+  // a piece's details: what it does at every level, with its picture at level 1 and level 5
+  function dhuInfo(q) {
+    const rows = [1, 2, 3, 4, 5].map(lv => `<tr><td>Lv ${lv}</td>${dhuStats(q, lv).map(s => `<td>${s[1]}</td>`).join('')}<td>${lv === 1 ? dhuG(q.c) : dhuG(dhQUp(q, lv - 1))}</td></tr>`).join('');
+    const hd = dhuStats(q, 1).map(s => `<th>${s[0]}</th>`).join('');
+    dhuAsk(q.n, `<div style="display:flex;justify-content:center;gap:6px"><div style="width:46%">${dhuPic(q.id, 1)}<div class="dh-sub">Level 1</div></div><div style="width:46%">${dhuPic(q.id, 5)}<div class="dh-sub">Level 5</div></div></div>
+      <span style="display:block;margin:6px 0">${esc(q.d)}</span><table style="width:100%;font:800 11px/1.5 Nunito,sans-serif;color:#dfe4ec;border-collapse:collapse"><tr><th></th>${hd}<th>Price</th></tr>${rows}</table>
+      <span class="dh-sub">Footprint ${q.w}×${q.l} cells${q.dir ? ' · fires the way it faces' : ''}</span>`, 'Buy', () => dhuBuy(q));
+  }
+  // expansions and the tier
+  function dhuExpand() {
+    dhuE('dhTabs').innerHTML = ''; const d = dhS(), T = DH_TIERS[d.tier], nt = dhTierNext(), why = dhTierWhy(), body = dhuE('dhBody');
+    body.innerHTML = `<div class="dh-list"><div class="dh-li" style="background:linear-gradient(90deg,#3a2a12,#262a34)"><div class="tx"><h3>Tier ${d.tier + 1}: ${esc(T.n)}</h3><p>${esc(T.d)}</p>
+      ${nt ? `<p>Next: <b>${esc(nt.n)}</b>: ${esc(nt.d)} ${why ? '(' + esc(why) + ')' : ''}</p>` : '<p>The top tier. Long may it reign.</p>'}</div>${nt ? `<button class="u-btn ${why ? 'off' : 'pri'}" data-t="1" ${why ? 'disabled' : ''}>${why ? IC('lock') : dhuG(nt.cost)}</button>` : ''}</div>
+      <div class="dh-sub">Growing the fortress never moves a piece you placed. The camera pulls back as it grows.</div>
+      ${DH_EXP.map(e => { const lv = d.exp[e.id], cap = dhExpCap(e.id), c = dhExpCost(e.id), max = lv >= cap;
+        return `<div class="dh-li"><div class="tx"><h3>${esc(e.n)} <span class="dh-tag">${lv}/${cap}</span></h3><p>${esc(e.fx)}</p><div class="dh-pips">${Array.from({ length: Math.max(cap, lv) }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div></div>
+        ${max ? `<button class="u-btn off" disabled>${cap === 0 || lv < Math.round(DH_EBY[e.id].cap(DH_TIERS[DH_TIERS.length - 1])) ? 'Next tier' : 'MAX'}</button>` : `<button class="u-btn pri" data-e="${e.id}">${dhuG(c)}</button>`}</div>`; }).join('')}</div>`;
+    for (const b of body.querySelectorAll('button[data-e]')) dhuClick(b, () => { const e = DH_EBY[b.dataset.e], c = dhExpCost(e.id); if (d.gears < c) return dhuNoGears(c);
+      dhuAsk(e.n + '?', `${esc(e.fx)}. Costs ${dhuG(c)}.`, 'Build it', () => { if (dhExpand(e.id)) { dhuToast(e.n + ' built!', 'garage'); DHW.camSnap = false; } dhuRefreshG(); dhuExpand(); }); });
+    const tb = body.querySelector('button[data-t]'); if (tb) dhuClick(tb, () => { if (d.gears < nt.cost) return dhuNoGears(nt.cost);
+      dhuAsk('Upgrade to ' + nt.n + '?', `${esc(nt.d)} It raises every expansion's limit and keeps your layout. Costs ${dhuG(nt.cost)}.`, 'Upgrade', () => { if (dhTierUp()) { dhuBanner(nt.n.toUpperCase(), 'Tier ' + (dhS().tier + 1), 'gold'); } dhuRefreshG(); dhuExpand(); }); });
+  }
+  // the paint shop: looks only
+  function dhuPaint(cat) {
+    cat = cat || DHU.pCat || 'paint'; DHU.pCat = cat; dhuTabs(DH_CCATS.concat([['name', 'Name']]), cat, dhuPaint);
+    const d = dhS(), body = dhuE('dhBody');
+    if (cat === 'name') {
+      body.innerHTML = `<div class="dh-list"><div class="dh-li"><div class="tx"><h3>Fortress name</h3><input class="dh-input" id="dhNm" maxlength="22" value="${esc(d.name)}" placeholder="The Rolling Fortress"></div></div><button class="dh-go" id="dhNs">SAVE NAME</button>
+        <div class="dh-li"><div class="tx"><h3>Title</h3><p>${d.title ? esc(d.title) : 'Reach milestones to earn titles.'}</p></div></div></div>`;
+      dhuClick(dhuE('dhNs'), () => { d.name = dhuE('dhNm').value.replace(/[\u0000-\u001f<>&"`\\]/g, '').trim().slice(0, 22); dhSave(); dhuToast('Name saved', 'check'); });
+      return;
+    }
+    const list = DH_COS.filter(c => c.cat === cat);
+    const chip = c => { const v = c.v; if (cat === 'rust') return `background:linear-gradient(90deg,#7d7a72 ${100 - v * 100}%,#8a4a2a 0)`; if (typeof v === 'string' && v[0] === '#') return 'background:' + v; if (v === 'rainbow') return 'background:linear-gradient(90deg,#f44,#fb4,#4f4,#4bf,#a4f)'; return 'background:#3a4050'; };
+    body.innerHTML = `<div class="dh-sub" style="margin-bottom:8px">Looks only: no cosmetic changes how the fortress fights.</div><div class="dh-sw">${list.map(c => { const own = d.cown[c.id], on = d.cos[cat] === c.id, why = dhCosWhy(c);
+      return `<div class="dh-swc${on ? ' on' : ''}${!own && why ? ' lock' : ''}" data-id="${c.id}"><div class="chip" style="${chip(c)}">${typeof c.v === 'string' && c.v && c.v[0] !== '#' && c.v !== 'rainbow' ? '<span style="font:800 10px/30px Nunito">' + esc(c.v.toUpperCase()) + '</span>' : ''}</div>${esc(c.n)}
+        <span class="dh-tag ${own ? 'own' : ''}">${on ? 'WEARING' : own ? 'OWNED' : why ? esc(why) : c.how.g ? fmt(c.how.g) + ' gears' : 'Free'}</span></div>`; }).join('')}</div>`;
+    for (const el of body.querySelectorAll('.dh-swc')) dhuClick(el, () => { const c = DH_CBY[el.dataset.id];
+      if (d.cown[c.id]) { dhCosWear(c.id); dhuPaint(cat); return; }
+      const why = dhCosWhy(c); if (why) { dhSfx('no'); dhuToast(why, 'lock'); return; }
+      if (c.how.g) { if (d.gears < c.how.g) return dhuNoGears(c.how.g); dhuAsk(c.n + '?', `Unlock it for ${dhuG(c.how.g)}.`, 'Unlock', () => { if (dhCosGet(c.id)) { dhCosWear(c.id); dhuRefreshG(); } dhuPaint(cat); }); }
+      else { dhCosGet(c.id); dhCosWear(c.id); dhuPaint(cat); } });
+  }
+  // records: statistics, achievements and milestones
+  function dhuRecords(tab) {
+    tab = tab || 'stats'; dhuTabs([['stats', 'Statistics'], ['ach', 'Achievements'], ['mile', 'Milestones'], ['set', 'Settings']], tab, dhuRecords);
+    const d = dhS(), st = d.st, body = dhuE('dhBody');
+    if (tab === 'stats') {
+      const R = [['Highest level', d.best], ['Fortress tier', DH_TIERS[d.tier].n], ['Zombies defeated', fmt(st.kills)], ['Rammed with the plow', fmt(st.rams)], ['Gears collected', fmt(st.gearsAll)], ['Gears now', fmt(d.gears)], ['Miles driven', (st.dist / DH_MILE_U).toFixed(1)],
+        ['Waves cleared', fmt(st.waves)], ['Challenge waves', fmt(st.chal)], ['Bosses defeated', fmt(st.bosses)], ['Red zombies (all modes)', fmt(redzS().tot)], ['Red gems today', redzS().n + '/' + REDZ_CAP], ['Levels started', fmt(st.runs)], ['Fortresses lost', fmt(st.fails)],
+        ['Equipment upgrades', fmt(st.ups)], ['Equipment owned', d.items.length], ['Environments seen', Object.keys(d.envs).length + '/10'], ['Most kills in a level', fmt(st.bestRun)], ['Time on the road', Math.floor(st.time / 60) + ' min'], ['Achievements', Object.keys(d.ach).length + '/' + DH_ACH.length]];
+      body.innerHTML = `<div class="dh-stat">${R.map(r => `<span>${esc(r[0])}</span><span>${esc(String(r[1]))}</span>`).join('')}</div>`;
+    } else if (tab === 'ach') {
+      const L = DH_ACH.slice().sort((a, b) => (d.ach[a.id] ? 1 : 0) - (d.ach[b.id] ? 1 : 0));
+      body.innerHTML = `<div class="dh-sub" style="margin-bottom:8px">${Object.keys(d.ach).length} of ${DH_ACH.length} unlocked</div><div class="dh-list">${L.map(a => { const v = dhStatOf(a.stat), done = d.ach[a.id];
+        return `<div class="dh-li${done ? ' done' : ''}"><div class="tx"><h3>${done ? IC('check') + ' ' : ''}${esc(a.n)}</h3><p>${esc(a.d)} · ${dhuG(a.g)}</p>${done ? '' : `<div class="dh-prog"><b style="width:${Math.min(100, v / a.need * 100).toFixed(1)}%"></b></div>`}</div></div>`; }).join('')}</div>`;
+    } else if (tab === 'mile') {
+      body.innerHTML = `<div class="dh-list">${DH_MILE.map(m => { const done = d.mile[m.L];
+        return `<div class="dh-li${done ? ' done' : ''}"><div class="tx"><h3>${done ? IC('check') + ' ' : ''}Level ${m.L}</h3><p>${dhuG(m.g)} · ${m.cos.map(id => esc(DH_CBY[id].n)).join(', ')}${m.t ? ' · Title: ' + esc(m.t) : ''}</p></div></div>`; }).join('')}</div>`;
+    } else {
+      const tg = (k, l, s) => `<div class="dh-li"><div class="tx"><h3>${l}</h3><p>${s}</p></div><button class="u-btn ${d.set[k] ? 'ok' : ''}" data-k="${k}">${d.set[k] ? 'ON' : 'OFF'}</button></div>`;
+      body.innerHTML = `<div class="dh-list">${tg('auto', 'Auto-steer', 'Dodges wrecks and lines up the plow until you steer yourself.')}${tg('sfx', 'Sound effects', 'The engine, the equipment and the road (the game\u2019s volume and mute still apply).')}${tg('shake', 'Screen shake', 'Hits and explosions shake the camera.')}</div>`;
+      for (const b of body.querySelectorAll('button[data-k]')) dhuClick(b, () => { const k = b.dataset.k; d.set[k] = !d.set[k]; dhSave(); dhuRecords('set'); });
+    }
+  }
+  // every level you have reached, to play again
+  function dhuLevels() {
+    const d = dhS(), top = d.best + 1, per = 60, pages = Math.ceil(top / per); DHU.lp = Math.min(DHU.lp === undefined ? pages - 1 : DHU.lp, pages - 1);
+    if (pages > 1) dhuTabs(Array.from({ length: pages }, (_, i) => ['' + i, (i * per + 1) + '-' + Math.min(top, (i + 1) * per)]), '' + DHU.lp, k => { DHU.lp = +k; dhuLevels(); }); else dhuE('dhTabs').innerHTML = '';
+    const a = DHU.lp * per + 1, b = Math.min(top, a + per - 1), body = dhuE('dhBody');
+    let h = `<div class="dh-sub" style="margin-bottom:8px">Replays pay 20% of the level reward. Every 5th level has a challenge wave, every 10th a boss.</div><div class="dh-lvls">`;
+    for (let L = a; L <= b; L++) { const e = dhEnvOf(L); h += `<button data-l="${L}" class="${L === top ? 'next' : ''}" style="background:${dhMix(e.ground, '#262a34', .45)}">${L}${L % 10 === 0 ? '★' : ''}</button>`; }
+    body.innerHTML = h + '</div>';
+    for (const btn of body.querySelectorAll('button[data-l]')) dhuClick(btn, () => { const L = +btn.dataset.l; dhuClose(); if (DH.run) dhRunAbandon(); d.cur = L; dhuStart(L); });
+  }
+
+  /* ---------- the builder: the deck as a grid, pieces dragged and dropped ---------- */
+  function dhuBuild() {
+    DH.ph = 'build'; DH.cover = false; const brk = DHU.el.querySelector('.dh-brk'); if (brk) brk.remove();
+    const el = document.createElement('div'); el.className = 'dh-bld';
+    el.innerHTML = `<div class="dh-sh" style="margin:0 0 6px"><h2 style="font-size:20px">BUILD</h2><div class="dh-tabs" id="dhBT" style="padding:0;flex:1"></div><span class="dh-pill" id="dhGP2">${dhuG(dhS().gears)}</span><button class="dh-ib" id="dhBX" aria-label="Done">${IC('check')}</button></div>
+      <canvas id="dhCv"></canvas><div class="dh-acts" id="dhActs"></div><div class="dh-tray" id="dhTray"></div>`;
+    DHU.el.appendChild(el);
+    DHU.E = { s: 0, sel: null, held: null, drag: null, pan: 0, cell: 24 };
+    dhuClick(el.querySelector('#dhBX'), dhuClose);
+    const cv = el.querySelector('#dhCv');
+    cv.addEventListener('pointerdown', dhuBDown); cv.addEventListener('pointermove', dhuBMove); cv.addEventListener('pointerup', dhuBUp); cv.addEventListener('pointercancel', dhuBUp);
+    dhuBRefresh();
+  }
+  function dhuBRefresh() {
+    const E = DHU.E; if (!E) return; const deck = dhDeckNow(), secs = [['0', 'Main deck']].concat(deck.secs.map(s => ['' + s.s, 'Trailer ' + s.s]));
+    if (E.s > deck.secs.length) E.s = 0;
+    const bt = dhuE('dhBT'); bt.innerHTML = secs.length > 1 ? secs.map(([k, n]) => `<button data-k="${k}" class="${+k === E.s ? 'on' : ''}">${n}</button>`).join('') : '';
+    for (const b of bt.children) dhuClick(b, () => { E.s = +b.dataset.k; E.sel = null; if (E.held && !E.held.isNew) E.held = null; E.pan = 0; dhuBRefresh(); });
+    dhuBTray(); dhuBActs(); dhuBDraw(); dhuRefreshG();
+  }
+  // the section's grid geometry: columns, rows, cell size in CSS pixels, and the pan
+  function dhuBGeo() {
+    const E = DHU.E, deck = dhDeckNow(), cv = dhuE('dhCv'); if (!cv) return null;
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const k of deck.cells.keys()) { const [s, x, z] = k.split(':').map(Number); if (s !== E.s) continue; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    const W = cv.clientWidth, H = cv.clientHeight, cols = x1 - x0 + 1, rows = z1 - z0 + 1, cell = Math.max(10, Math.min(46, (W - 16) / cols, Math.max((H - 16) / rows, 22)));
+    const gw = cols * cell, gh = rows * cell, ox = (W - gw) / 2, maxPan = Math.max(0, gh + 16 - H); E.pan = cl(E.pan, 0, maxPan);
+    const oy = gh + 16 <= H ? (H - gh) / 2 : 8 - E.pan;
+    return { x0, x1, z0, z1, cell, ox, oy, W, H, cv, maxPan };
+  }
+  const DHU_CATC = { turret: '#c8642a', rotary: '#d8a020', flame: '#e8502a', pulse: '#4a9ad8', shield: '#5ac8e8', repair: '#5ab84a', gear: '#c8a030', armor: '#8a9099', drone: '#b8a030', experimental: '#9a5ad8', legendary: '#a35cff' };
+  function dhuBDraw() {
+    const E = DHU.E, G = dhuBGeo(); if (!G) return; const { cv, cell, ox, oy } = G, dpr = Math.min(2, devicePixelRatio || 1); cv.width = G.W * dpr; cv.height = G.H * dpr;
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, G.W, G.H);
+    const d = dhS(), deck = dhDeckNow(), px = x => ox + (x - G.x0) * cell, pz = z => oy + (z - G.z0) * cell;
+    const TC = { deck: '#4a4f58', front: '#5a5230', rear: '#4a3f36', side: '#36485a', trailer: '#3f4a3a', cab: '#1c1d21' };
+    g.fillStyle = '#9aa3ad'; g.font = '800 11px Nunito,sans-serif'; g.textAlign = 'center';
+    if (E.s === 0) g.fillText('▲ FRONT', G.W / 2, Math.max(11, pz(G.z0) - 2));
+    for (const [k, t] of deck.cells) { const [s, x, z] = k.split(':').map(Number); if (s !== E.s) continue; g.fillStyle = TC[t]; g.fillRect(px(x) + 1, pz(z) + 1, cell - 2, cell - 2); }
+    if (E.s === 0) { g.fillStyle = '#ffb347'; g.font = `400 ${Math.max(9, cell * .42)}px 'Lilita One',sans-serif`; g.fillText('CAB', px(0), pz(1) + cell * .15); }
+    const drawPiece = (it, x, z, r, mode) => {
+      const q = DH_QBY[it.id], [w, l] = dhFoot(q, r), X0 = px(x) + 2, Z0 = pz(z) + 2, Wd = w * cell - 4, Ld = l * cell - 4;
+      g.fillStyle = mode === 'ok' ? 'rgba(90,220,90,.55)' : mode === 'bad' ? 'rgba(232,56,61,.6)' : DHU_CATC[q.cat]; g.strokeStyle = mode === 'sel' ? '#ffd23f' : '#0e1014'; g.lineWidth = mode === 'sel' ? 3 : 2;
+      g.beginPath(); if (g.roundRect) g.roundRect(X0, Z0, Wd, Ld, 5); else g.rect(X0, Z0, Wd, Ld); g.fill(); g.stroke();
+      g.fillStyle = '#fff'; g.font = `400 ${Math.max(8, Math.min(14, cell * .4))}px 'Lilita One',sans-serif`; g.fillText(q.n.split(' ').map(s => s[0]).join('').slice(0, 3), X0 + Wd / 2, Z0 + Ld / 2 + 2);
+      for (let i = 0; i < it.lv; i++) { g.fillStyle = i < 4 ? '#9bff5a' : '#ffd23f'; g.fillRect(X0 + 3 + i * 5, Z0 + Ld - 6, 3, 3); }
+      // facing arrow
+      const cx = X0 + Wd / 2, cz = Z0 + Ld / 2, a = -r * Math.PI / 2, ar = Math.min(Wd, Ld) * .38; g.strokeStyle = q.dir ? '#ffd040' : 'rgba(255,255,255,.4)'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx, cz); g.lineTo(cx - Math.sin(a) * ar, cz - Math.cos(a) * ar); g.stroke();
+    };
+    for (const it of d.items) if (it.on && it.s === E.s && !(E.held && E.held.u === it.u)) drawPiece(it, it.x, it.z, it.r, E.sel === it.u ? 'sel' : '');
+    if (E.held && E.held.s === E.s) { const H = E.held, ok = dhFits(d, deck, H.it, H.s, H.x, H.z, H.r, H.u); H.ok = ok; drawPiece(H.it, H.x, H.z, H.r, ok ? 'ok' : 'bad'); }
+    if (G.maxPan > 0) { g.fillStyle = 'rgba(255,255,255,.35)'; const h = G.H * G.H / (G.H + G.maxPan); g.fillRect(G.W - 5, (E.pan / G.maxPan) * (G.H - h), 3, h); }
+  }
+  const dhuBCell = (G, cx, cy) => [Math.floor((cx - G.ox) / G.cell) + G.x0, Math.floor((cy - G.oy) / G.cell) + G.z0];
+  function dhuBDown(e) {
+    const E = DHU.E, G = dhuBGeo(); if (!E || !G) return; const r = G.cv.getBoundingClientRect(), cx = e.clientX - r.left, cy = e.clientY - r.top, [x, z] = dhuBCell(G, cx, cy), d = dhS();
+    G.cv.setPointerCapture(e.pointerId);
+    if (E.held && E.held.s === E.s) { const q = DH_QBY[E.held.it.id], [w, l] = dhFoot(q, E.held.r); if (x >= E.held.x - 1 && x <= E.held.x + w && z >= E.held.z - 1 && z <= E.held.z + l) { E.drag = { k: 'held', dx: x - E.held.x, dz: z - E.held.z }; return; } }
+    const hit = d.items.find(it => { if (!it.on || it.s !== E.s) return false; const [w, l] = dhFoot(DH_QBY[it.id], it.r); return x >= it.x && x < it.x + w && z >= it.z && z < it.z + l; });
+    if (hit && !E.held) { E.sel = hit.u; E.drag = { k: 'sel', u: hit.u, sx: cx, sy: cy, x, z, moved: false }; dhuBActs(); dhuBDraw(); return; }
+    E.drag = { k: 'pan', sy: cy, p0: E.pan, sx: cx, moved: false };
+  }
+  function dhuBMove(e) {
+    const E = DHU.E, D = E && E.drag; if (!D) return; const G = dhuBGeo(), r = G.cv.getBoundingClientRect(), cx = e.clientX - r.left, cy = e.clientY - r.top;
+    if (D.k === 'held') { const [x, z] = dhuBCell(G, cx, cy); const nx = x - D.dx, nz = z - D.dz; if (nx !== E.held.x || nz !== E.held.z) { E.held.x = nx; E.held.z = nz; dhuBDraw(); dhuBActs(); } }
+    else if (D.k === 'sel') { if (Math.hypot(cx - D.sx, cy - D.sy) > 8 && !D.moved) { D.moved = true; const it = dhS().items.find(q => q.u === D.u); if (it) { dhuBHold(it); E.drag = { k: 'held', dx: D.x - it.x, dz: D.z - it.z }; } } }
+    else if (D.k === 'pan') { if (Math.abs(cy - D.sy) > 4) D.moved = true; E.pan = D.p0 - (cy - D.sy); dhuBDraw(); }
+  }
+  function dhuBUp() {
+    const E = DHU.E; if (!E || !E.drag) return; const D = E.drag; E.drag = null;
+    if (D.k === 'pan' && !D.moved && !E.held) { E.sel = null; dhuBActs(); dhuBDraw(); }
+  }
+  // pick a piece up (a placed one to move, or one from storage), keeping it where it is or putting it on a free spot
+  function dhuBHold(it) {
+    const E = DHU.E; if (!E) return; const d = dhS(), deck = dhDeckNow();
+    let sp = it.on ? { s: it.s, x: it.x, z: it.z, r: it.r } : dhFreeSpot(d, deck, it, 0) || { s: E.s, x: 0, z: 2, r: 0 };
+    E.held = { u: it.u, it, s: sp.s, x: sp.x, z: sp.z, r: sp.r, isNew: !it.on }; E.s = sp.s; E.sel = null; dhuBRefresh();
+  }
+  function dhuBActs() {
+    const E = DHU.E, a = dhuE('dhActs'); if (!E || !a) return; const d = dhS();
+    if (E.held) {
+      const H = E.held, ok = dhFits(d, dhDeckNow(), H.it, H.s, H.x, H.z, H.r, H.u);
+      a.innerHTML = `<span class="msg">${esc(DH_QBY[H.it.id].n)}: ${ok ? 'drag it, then place it' : 'it does not fit here (no overlaps, nothing on the cab, nothing off the deck)'}</span><button class="u-btn" data-a="rot">⟳ Turn</button><button class="u-btn" data-a="cancel">Cancel</button><button class="u-btn ${ok ? 'ok' : 'off'}" data-a="place" ${ok ? '' : 'disabled'}>Place ✓</button>`;
+    } else if (E.sel) {
+      const it = d.items.find(q => q.u === E.sel); if (!it) { E.sel = null; return dhuBActs(); } const q = DH_QBY[it.id], uc = dhUpCost(it);
+      const nx = it.lv < DH_QMAX ? dhuStats(q, it.lv).map((s, i) => s[0] + ' ' + s[1] + '→' + dhuStats(q, it.lv + 1)[i][1]).slice(0, 2).join(', ') : 'Max level';
+      a.innerHTML = `<span class="msg"><b style="color:#fff">${esc(q.n)} Lv ${it.lv}</b><br>${esc(nx)}</span><button class="u-btn" data-a="move">Move</button><button class="u-btn" data-a="rot1">⟳</button>${uc ? `<button class="u-btn pri" data-a="up">Up ${dhuG(uc)}</button>` : ''}<button class="u-btn" data-a="store">Store</button><button class="u-btn red" data-a="sell">Sell +${fmt(dhRefund(it))}</button>`;
+    } else a.innerHTML = `<span class="msg">Tap a piece to move, turn, upgrade or sell it. Tap one in storage below to place it. Drag the grid to scroll.</span><button class="u-btn pri" data-a="shop">${IC('cart')} Shop</button>`;
+    for (const b of a.querySelectorAll('button')) dhuClick(b, () => dhuBAct(b.dataset.a));
+  }
+  function dhuBAct(k) {
+    const E = DHU.E, d = dhS(); if (!E) return;
+    if (k === 'rot' && E.held) { const q = DH_QBY[E.held.it.id]; E.held.r = (E.held.r + 1) & 3; dhSfx('ui'); }
+    else if (k === 'cancel') E.held = null;
+    else if (k === 'place' && E.held) { const H = E.held; if (dhPlace(H.u, H.s, H.x, H.z, H.r)) { E.held = null; E.sel = H.u; if (DH.run) dhRunRefit(); } else { dhSfx('no'); } }
+    else if (k === 'move') { const it = d.items.find(q => q.u === E.sel); if (it) dhuBHold(it); return; }
+    else if (k === 'rot1') { const it = d.items.find(q => q.u === E.sel); if (it) { let done = false; for (let i = 1; i <= 3 && !done; i++) { const r = (it.r + i) & 3; if (dhFits(d, dhDeckNow(), it, it.s, it.x, it.z, r, it.u)) { dhPlace(it.u, it.s, it.x, it.z, r); done = true; } } if (!done) { dhSfx('no'); dhuToast('No room to turn it here: move it first', 'help'); } } }
+    else if (k === 'up') { const it = d.items.find(q => q.u === E.sel); if (!it) return; const c = dhUpCost(it); if (d.gears < c) return dhuNoGears(c);
+      return dhuAsk('Upgrade ' + DH_QBY[it.id].n + '?', `Level ${it.lv} → ${it.lv + 1} for ${dhuG(c)}. It looks tougher too.`, 'Upgrade', () => { if (dhUpgrade(it.u)) { dhuToast(DH_QBY[it.id].n + ' is level ' + it.lv, 'star'); if (DH.run) dhRunRefit(); } dhuBRefresh(); }); }
+    else if (k === 'store') { dhStore(E.sel); E.sel = null; if (DH.run) dhRunRefit(); }
+    else if (k === 'sell') { const it = d.items.find(q => q.u === E.sel); if (!it) return; return dhuAsk('Sell ' + DH_QBY[it.id].n + '?', `It is removed for good and you get back ${dhuG(dhRefund(it))} (half of what it cost you).`, 'Sell', () => { dhSell(it.u); E.sel = null; if (DH.run) dhRunRefit(); dhuBRefresh(); }, true); }
+    else if (k === 'shop') { dhuClose(); dhuOpen('shop'); return; }
+    dhuBRefresh();
+  }
+  function dhuBTray() {
+    const t = dhuE('dhTray'), d = dhS(); if (!t) return; const st = d.items.filter(q => !q.on);
+    t.innerHTML = st.length ? st.map(it => `<button data-u="${it.u}">${dhuPic(it.id, it.lv)}<span>${esc(DH_QBY[it.id].n)}</span></button>`).join('') : `<div class="none">Storage is empty. Pieces you store or buy without room wait here.</div>`;
+    for (const b of t.querySelectorAll('button')) dhuClick(b, () => { const it = d.items.find(q => q.u === +b.dataset.u); if (it) dhuBHold(it); });
+  }
+  // the HUD and the build grid follow the frame loop
+  function dhUiFrame() { if (!DH.on || !DHU.el) return; if (DH.run && !DHU.tab) dhuHudTick(); if (DHU.E && (DHU.bf = (DHU.bf || 0) + 1) % 30 === 0) { const G = dhuE('dhCv'); if (G && (G.clientWidth * Math.min(2, devicePixelRatio || 1) | 0) !== G.width) dhuBDraw(); } }
+  addEventListener('resize', () => { if (DHU.E) dhuBDraw(); });
+  // the home card's picture: your own fortress on a stretch of road, rendered once (again when it changes)
+  const DHC = { k: '', busy: false };
+  function dhCardArt() {
+    const el = document.getElementById('wcDhArt'); if (!el || DH.on || DHC.busy || typeof g3Ok !== 'function' || !g3Ok()) return;
+    const d = dhS(), k = DH.ver + ':' + JSON.stringify(d.cos) + d.tier; if (DHC.k === k && el.querySelector('img')) return;
+    DHC.busy = true;
+    setTimeout(() => {
+      try {
+        dhwInit(); if (!G3.scene) g3Setup();
+        dhwFortBuild(); const F = DHW.fort, grp = new THREE.Group(); DHW.sc.remove(F.g); grp.add(F.g);
+        for (const o of [F.hl, F.sh, F.dome]) if (o) o.visible = false;
+        const road = new THREE.Mesh(new THREE.BoxGeometry(F.half * 2 + 18, .4, F.len + 30), toon(0x4a4b50)); road.position.set(0, -.2, (F.minZ + F.maxZ) / 2 - 4); grp.add(road);
+        for (const s of [-1, 1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.3, .05, F.len + 30), basic(0xe8d8a8)); l.position.set(s * (F.half + 4), .02, road.position.z); grp.add(l); }
+        F.wheels.forEach((w, i) => F.wm.setMatrixAt(i, Dm4.compose(Dv.set(w[0], w[1], w[2]), Dq.set(0, 0, 0, 1), Ds.set(w[3], F.wr, F.wr)))); F.wm.instanceMatrix.needsUpdate = true;
+        grp.rotation.set(.42, -.95, 0);
+        const c = g3Shoot(grp, [road.geometry], 420, 260, .94); grp.remove(F.g); DHW.fortV = -1;
+        if (c) { el.innerHTML = `<img src="${c.toDataURL()}" alt="">`; DHC.k = k; }
+      } catch (e) { console.error('[DH] card', e); }
+      DHC.busy = false;
+    }, 400);
+  }
+  // test hooks (the build's own tests drive the mode through these)
+  GAME.test.dh = { DH: () => DH, DHW: () => DHW, S: () => dhS(), open: () => dhOpen(true), close: () => dhClose(true), start: L => dhuStart(L), step: dhStep, stat: () => dhStat(), deck: () => dhDeckNow(), redz: () => redzS(),
+    buy: dhBuyEq, up: dhUpgrade, sell: dhSell, place: dhPlace, store: dhStore, expand: dhExpand, tierUp: dhTierUp, gears: n => { dhGearAdd(n); dhSave(); }, level: dhLevel, done: dhLevelDone, ach: dhAchCheck, panel: v => dhuOpen(v), close2: () => dhuClose(),
+    killAll: () => { const r = DH.run; if (r) for (const z of r.zs) if (!z.die) dhKill(z, 'shot'); }, redMake: () => { const r = DH.run; if (!r) return null; const z = dhZMake('red', DH.run.F.x, DHW.fort.minZ - 6); return z; }, kill: z => dhKill(z, 'shot'), hit: n => dhHullHit(n),
+    fix: s => dhFix(s), cardArt: () => { DHC.k = ''; dhCardArt(); }, pic: (id, lv) => dhEqPic(id, lv), redzMake: p => redzMake(p), redzPay: (p, w) => redzPay(p, w) };

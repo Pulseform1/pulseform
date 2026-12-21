@@ -105,6 +105,13 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
 </svg>`;
   // Endless Waves: a moonlit graveyard (the original card art): a glowing moon, flapping bats, tombstones, blinking
   // eyes between the graves, a zombie hand clawing up out of fresh dirt (faster on hover) and drifting fog
+  // Dead Highway's card until its 3D picture is ready: a rusty landship on a road
+  const ART_DH = `<svg viewBox="0 0 220 140" aria-hidden="true"><path d="M0 128h220v12H0z" fill="#3a3436"/><path d="M0 131h220" stroke="#e8d8a8" stroke-width="2" stroke-dasharray="14 10"/>
+    <g stroke="#14161c" stroke-width="3" stroke-linejoin="round"><path d="M30 84h160v30H30z" fill="#8a4a2a"/><path d="M22 114l8-30h0v30z" fill="#d8b020"/><path d="M54 52h38v32H54z" fill="#7d7a72"/><path d="M60 58h26v10H60z" fill="#ffd27a"/>
+    <path d="M100 70h30v14h-30zM138 66h40v18h-40z" fill="#5a5d62"/><path d="M112 70l10-12 4 3-10 12z" fill="#3a3d44"/><path d="M158 66v-30" fill="none"/><path d="M158 36l22 5-22 7z" fill="#c8c0a8"/>
+    <circle cx="52" cy="118" r="14" fill="#1c1d21"/><circle cx="92" cy="118" r="14" fill="#1c1d21"/><circle cx="132" cy="118" r="14" fill="#1c1d21"/><circle cx="172" cy="118" r="14" fill="#1c1d21"/></g>
+    <g fill="#9aa3ad"><circle cx="52" cy="118" r="5"/><circle cx="92" cy="118" r="5"/><circle cx="132" cy="118" r="5"/><circle cx="172" cy="118" r="5"/></g>
+    <path d="M62 52v-14M84 52v-18" stroke="#3a3d44" stroke-width="5"/><circle cx="84" cy="26" r="7" fill="#8a8a8e" opacity=".7"/><circle cx="92" cy="16" r="9" fill="#8a8a8e" opacity=".5"/></svg>`;
   const ART_ZED = `<svg class="mc-art zart" viewBox="0 0 220 160" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
 <defs><radialGradient id="mcZMoon" cx=".5" cy=".5" r=".5"><stop offset=".55" stop-color="#f4f7d0"/><stop offset=".7" stop-color="#d9ff9a" stop-opacity=".45"/><stop offset="1" stop-color="#b6ff6a" stop-opacity="0"/></radialGradient></defs>
 <circle class="zm" cx="166" cy="40" r="44" fill="url(#mcZMoon)"/><circle cx="166" cy="40" r="24" fill="#eef3c2" stroke="#14161c" stroke-width="3"/><circle cx="158" cy="34" r="5" fill="#cfd7a0"/><circle cx="174" cy="48" r="3.5" fill="#cfd7a0"/><circle cx="172" cy="30" r="2.5" fill="#cfd7a0"/>
@@ -182,6 +189,16 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
 .zfog.f2{bottom:-18px;opacity:.7;animation-duration:22s;animation-direction:reverse}
 @keyframes zFog{from{transform:translateX(0)}to{transform:translateX(25%)}}
 @media (prefers-reduced-motion:reduce){.wc-mode.zed *,.wc-mode.zed,.wc-mode.zed .mc-t:after{animation:none!important}}
+.wc-mode.dh{background:radial-gradient(circle at 78% 30%,rgba(255,190,90,.38),transparent 42%),linear-gradient(172deg,#2a1d24 0%,#5a2e22 40%,#a3541e 78%,#d8862a 100%);animation:uIn .35s cubic-bezier(.2,.9,.3,1) .12s backwards}
+.wc-mode.dh::before{background:linear-gradient(90deg,rgba(42,22,20,.6) 12%,rgba(42,22,20,0) 50%)}
+.wc-mode.dh .mc-art{max-width:70%;display:flex;align-items:flex-end;justify-content:flex-end}
+.wc-mode.dh .mc-art img,.wc-mode.dh .mc-art svg{height:100%;width:auto;max-width:100%;object-fit:contain;object-position:right bottom}
+.wc-mode.dh .mc-t{color:#ffb347}
+.wc-mode.dh .mc-s{color:#ffe0b8}
+.wc-mode.dh .mc-play{background:linear-gradient(#ffc56a,#ff962e 50%,#e0701a)!important}
+.wc-mode.dh .mc-art img{animation:dhCard 3.2s ease-in-out infinite}
+@keyframes dhCard{50%{transform:translateY(-2px) rotate(-.4deg)}}
+@media (prefers-reduced-motion:reduce){.wc-mode.dh .mc-art img{animation:none}}
 .mc-play:active{box-shadow:0 1px 0 var(--u-ink)!important}
 .mc-lamp{animation:mcFlick 5s steps(1) infinite}@keyframes mcFlick{0%,62%,66%,70%,100%{opacity:1}64%,68%{opacity:.25}}
 .mc-smoke{animation:mcSmoke 3.2s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:bottom}@keyframes mcSmoke{to{transform:translate(4px,-4px) scale(1.12);opacity:.3}}

@@ -120,6 +120,7 @@
     const tc = document.getElementById('tCoins'); if (tc && tc.parentElement) tc.parentElement.style.display = 'none';   // this game has no kit coins
   };
   GAME.update = dt => {
+    if (DH.on) { try { dhStep(dt); dhUiFrame(); } catch (e) { console.error('[DH]', e); } return; }   /* Dead Highway runs instead of the town */
     if (HQ.on) { hqCoreStep(dt); if (typeof hqWorldStep === 'function') hqWorldStep(dt); return; }   /* HQ: the headquarters runs instead of the town */
     if (!GS || GS.ended) return;
     if (K.bot && menuCover()) return;   // the title demo waits while a full-screen menu covers it
@@ -157,6 +158,7 @@
       txt(g, gfx === 3 ? 'Could not load the 3D engine. Check your connection and reload.' : 'Building the city...', W2, H2, HF(gfx === 3 ? 26 : 34), '#ffffff', 'center', 6);
       return;
     }
+    if (DH.on) { try { dhRender(rdt); } catch (e) { console.error('[DH] render', e); } lastDraw = now; return; }   /* Dead Highway */
     if (HQ.on) { if (typeof hqWorldRender === 'function') hqWorldRender(rdt); lastDraw = now; return; }   /* HQ */
     // Behind a full-screen menu (shop, missions, garage, rewards, settings, the wheel) or the pause screen the town
     // is hidden or frozen: it is drawn once and then left alone, and the title demo waits. The title and game-over
@@ -170,6 +172,7 @@
     if (!K.bot) drawHud(g);
   };
   GAME.down = (x, y, e) => {
+    if (DH.on) return;   /* Dead Highway: its own screens take the touches */
     if (HQ.on) { if (typeof hqPointer === 'function') hqPointer('down', x, y, e); return; }   /* HQ */
     hov = [x, y]; K.audio && K.audio(); if (!GS || K.bot) return;
     for (let i = btns.length - 1; i >= 0; i--) { const b = btns[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { b.f(); return; } }
@@ -188,12 +191,14 @@
     mouse.x = x; mouse.y = y;
   };
   GAME.move = (x, y, e) => {
+    if (DH.on) return;   /* Dead Highway: its own screens take the touches */
     if (HQ.on) { if (typeof hqPointer === 'function') hqPointer('move', x, y, e); return; }   /* HQ */
     hov = [x, y]; if (!GS) return;
     if (e) { for (const k of ['L', 'R']) { const s = GS.tin[k]; if (s && s.id === e.pointerId) { s.x = x; s.y = y; } } return; }
     mouse.x = x; mouse.y = y;
   };
   GAME.up = (x, y, e) => {
+    if (DH.on) return;   /* Dead Highway: its own screens take the touches */
     if (HQ.on) { if (typeof hqPointer === 'function') hqPointer('up', x, y, e); return; }   /* HQ */
     if (!GS) return;
     if (e) { for (const k of ['L', 'R']) { const s = GS.tin[k]; if (s && s.id === e.pointerId) GS.tin[k] = null; } if (GS.tin.brake === e.pointerId) GS.tin.brake = null; return; }
