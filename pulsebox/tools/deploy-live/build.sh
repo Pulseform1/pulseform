@@ -23,7 +23,7 @@ LHV=aafb5d93107cc353547c28bba84cf3ddddb8a804   # Lighthouse Keeper Rush: first-p
 BFV=3bf2a37d   # Blastfield: helicopters no longer clip into walls (before: c36f4120 crash-through, no hitches, tank camera, pieces rest at their angle, rubble) (before: 3e4f34bd phone controls, square cover; 9e4d1784 first release) phone controls, steady footing, square cover with the title at the top (before: 9e4d1784 first release, three maps, voxel models, spawn menu) (page, media and hub entry)
 BHV=ff3f3d53   # Burnhollow: Nightmare log (4x tougher wood) (before: de02280a first release) (page, media and hub entry)
 PCV=59afc610   # Pulse Chests: beach, minigames, goals, levels, 2 Pulse Tokens, 5 Update and 5 Wish Tickets (before: c1ceda2b; page, media, server and hub entry)
-FBV=87ebcc2e   # Fusion or Bust: short eras, builds, timed crises, rival, gadgets, mini-games, unlocks, daily challenge (page, media and hub entry)
+FBV=618e65ed   # Fusion or Bust: short eras, builds, timed crises, rival, gadgets, mini-games, unlocks, daily challenge (page, media and hub entry)
 ORV=35b24ad6   # Orbitrary: first release, daily rare answers, answer tally server (page, media, server and hub entry)
 CWH=52b59af   # Cloudwash: revamped look and spray, grime painted kind by kind, richer scenes, a STYLE shop of looks
 cd "$REPO"
