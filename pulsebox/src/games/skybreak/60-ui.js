@@ -1060,7 +1060,9 @@ function uiPopups(el, rw) {
 }
 UI_ACT.popnext = () => { if (UI.popNext) UI.popNext(); };
 function uiVotes() { const N = uiNet(); if (!N || !N.votes) return 'Rematch'; const n = N.votes.size || 0, m = (N.peers ? N.peers.size || 0 : 0) + 1; return n ? `Rematch · ${n}/${m} voted` : 'Rematch'; }
-UI_ACT['rs-again'] = (v, el) => { if (typeof rematch === 'function') { rematch(); if (uiPlay() && uiPlay().online) { const s = el.querySelector('[data-live="votes"]'); if (s) s.textContent = uiVotes(); el.classList.add('on'); } } else if (UI.lastCfg) { uiQuit(); uiStart(Object.assign({}, UI.lastCfg)); } };
+/* Fly again: offline, start the same match fresh through uiStart, which also clears the results screen and any popup
+   (rematch() alone left the results screen on top of the new flight); online, vote for a rematch and wait */
+UI_ACT['rs-again'] = (v, el) => { const P0 = uiPlay(); if (P0 && !P0.online) { const cfg = Object.assign({}, P0.cfg, { seed: ri(1, 1e6) }); delete cfg.roster; uiStart(cfg); return; } if (typeof rematch === 'function') { rematch(); if (uiPlay() && uiPlay().online) { const s = el.querySelector('[data-live="votes"]'); if (s) s.textContent = uiVotes(); el.classList.add('on'); } } else if (UI.lastCfg) { uiQuit(); uiStart(Object.assign({}, UI.lastCfg)); } };
 UI_ACT['rs-setup'] = () => uiQuit('sp');
 UI_ACT['rs-home'] = () => uiQuit('home');
 UI_ACT['rs-lobby'] = () => { if (typeof netToLobby === 'function') netToLobby(); };
