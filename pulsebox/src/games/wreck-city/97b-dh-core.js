@@ -37,8 +37,10 @@
     o.st = {}; for (const k of DH_STATS) o.st[k] = dhN(d.st && d.st[k], 0, 1e15, 0);
     o.title = typeof d.title === 'string' && DH_MILE.some(m => m.t === d.title) ? d.title : '';
     o.name = typeof d.name === 'string' ? d.name.replace(/[\u0000-\u001f<>&"`\\]/g, '').slice(0, 22) : '';
-    o.set = { auto: !d.set || d.set.auto !== false, sfx: !d.set || d.set.sfx !== false, shake: !d.set || d.set.shake !== false };
+    o.set = { auto: false, sfx: !d.set || d.set.sfx !== false, shake: !d.set || d.set.shake !== false };
     o.intro = !!d.intro;
+    // hull add-ons: id -> level (missing = not owned)
+    o.hull = {}; if (dhO(d.hull)) for (const k in d.hull) if (DH_HBY[k]) { const l = Math.floor(dhN(d.hull[k], 0, DH_HMAX, 0)); if (l > 0) o.hull[k] = l; }
     // a brand new fortress comes with two Scrap Plinkers bolted on, so the first level can be fought
     if (!d.v && !o.items.length) { o.items.push({ u: o.uid++, id: 'plink', lv: 1, on: true, s: 0, x: -2, z: 3, r: 0, spent: 0 }, { u: o.uid++, id: 'plink', lv: 1, on: true, s: 0, x: 1, z: 3, r: 0, spent: 0 }); }
     s.dh = o; DHK.fixed = o; DH.ver++;
@@ -106,7 +108,14 @@
       else if (q.k === 'gear') gear += dhQStat(q, 'pct', lv);
       else if (q.k === 'shield') { sh += dhQStat(q, 'sh', lv); sr += dhQStat(q, 'rg', lv); }
       else if (q.k === 'repair') rep += dhQStat(q, 'hps', lv); }
-    DHK.stat = { hp: Math.round(hp), red: Math.min(.6, red), gear: Math.min(2.5, gear), sh: Math.round(sh), sr, rep, spd: 11 * (1 + .05 * e.wheel), ram: 20 * (1 + .6 * e.front) * (1 + .25 * d.tier), deck };
+    // the hull add-ons, summed by where they are
+    const hu = { sDps: 0, sSlow: 0, sKnock: 0, rDps: 0, ram: 0, fKnock: 0, mine: 0, mineDmg: 0 };
+    for (const id in d.hull) { const h = DH_HBY[id], l = d.hull[id]; if (!h) continue; const v = k => dhHStat(h, k, l);
+      if (h.spot === 'side') { hu.sDps += v('dps'); hu.sSlow = 1 - (1 - hu.sSlow) * (1 - Math.min(.8, v('slow'))); hu.sKnock += v('knock'); }
+      else if (h.spot === 'front') { hu.ram += v('ram'); hu.fKnock = Math.max(hu.fKnock, h.knock || 0); }
+      else { hu.rDps += v('dps'); hu.mine += v('mine'); hu.mineDmg = Math.max(hu.mineDmg, v('dmg')); } }
+    hu.sSlow = Math.min(.8, hu.sSlow);
+    DHK.stat = { hu, hp: Math.round(hp), red: Math.min(.6, red), gear: Math.min(2.5, gear), sh: Math.round(sh), sr, rep, spd: 11 * (1 + .05 * e.wheel), ram: 20 * (1 + .6 * e.front) * (1 + .25 * d.tier) * (1 + hu.ram), deck };
     DHK.statV = DH.ver; return DHK.stat;
   }
 
@@ -136,6 +145,21 @@
     const d = dhS(), it = d.items.find(q => q.u === u); if (!it) return false;
     if (!dhFits(d, dhDeckNow(), it, s, x, z, r, u)) return false;
     Object.assign(it, { s, x, z, r, on: true }); DH.ver++; dhSave(); dhSfx('place'); return true;
+  }
+  // hull add-ons: bought once, raised to level 5, removed for half of everything spent on them
+  const dhHullLocked = h => dhS().best < h.lv ? 'Complete level ' + h.lv : '';
+  const dhHullSpent = (h, l) => { let c = h.c; for (let i = 1; i < l; i++) c += dhHUp(h, i); return c; };
+  function dhHullBuy(id) {
+    const d = dhS(), h = DH_HBY[id]; if (!h || d.hull[id] || dhHullLocked(h) || !dhGearSpend(h.c)) return false;
+    d.hull[id] = 1; DH.ver++; dhAchCheck(); dhSave(); dhSfx('buy'); return true;
+  }
+  function dhHullUp(id) {
+    const d = dhS(), h = DH_HBY[id], l = d.hull[id]; if (!h || !l || l >= DH_HMAX || !dhGearSpend(dhHUp(h, l))) return false;
+    d.hull[id] = l + 1; d.st.ups++; DH.ver++; dhAchCheck(); dhSave(); dhSfx('up'); return true;
+  }
+  function dhHullSell(id) {
+    const d = dhS(), h = DH_HBY[id], l = d.hull[id]; if (!h || !l) return 0;
+    const g = Math.floor(dhHullSpent(h, l) * .5); delete d.hull[id]; d.gears = Math.min(1e13, d.gears + g); DH.ver++; dhSave(); dhSfx('sell'); return g;
   }
   function dhStore(u) { const d = dhS(), it = d.items.find(q => q.u === u); if (!it || !it.on) return false; it.on = false; DH.ver++; dhSave(); dhSfx('store'); return true; }
 
@@ -213,7 +237,7 @@
     switch (k) {
       case 'best': return d.best; case 'kills': return st.kills; case 'gearsAll': return st.gearsAll; case 'dist': return st.dist / DH_MILE_U;
       case 'reds': return redzS().tot; case 'exps': { let n = 0; for (const e of DH_EXP) n += d.exp[e.id]; return n; }
-      case 'eqOwn': return new Set(d.items.map(q => q.id)).size; case 'miles': return Object.keys(d.mile).length; case 'ups': return st.ups;
+      case 'eqOwn': return new Set(d.items.map(q => q.id)).size + Object.keys(d.hull).length; case 'miles': return Object.keys(d.mile).length; case 'ups': return st.ups;
       case 'envs': return Object.keys(d.envs).length; case 'bosses': return st.bosses; case 'tier': return d.tier + 1; case 'waves': return st.waves; case 'chal': return st.chal;
     }
     return 0;

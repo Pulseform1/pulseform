@@ -5,8 +5,28 @@
      the end screens. Every button does what it says; anything that costs gears asks first. */
   const DHU = { el: null, tab: null, E: null, toastN: 0, brkT: 0, gv: null };
   const dhuE = id => document.getElementById(id);
+  const DHU_PLAY = '<svg class="dh-pa" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.6c0-1.2 1.3-1.9 2.3-1.3l11 7.4c.9.6.9 2 0 2.6l-11 7.4c-1 .7-2.3 0-2.3-1.3z" fill="currentColor"/></svg>';
   const dhuG = n => `<span class="dh-g">${IC('gear')}<b>${fmt(n)}</b></span>`;
-  const DHU_CSS = `.u-btn.pri .dh-g,.u-btn.pri .dh-g b,.dh-go .dh-g b{color:var(--u-ink)!important}.dh-lk{display:flex;align-items:flex-start;gap:5px;font-size:11px;line-height:1.25;color:#c9b38a;margin:2px 0 6px;white-space:normal;overflow-wrap:anywhere}.dh-lk svg{width:13px;height:13px;flex:none;margin-top:1px}
+  const DHU_CSS = `.dh-hb{flex-wrap:wrap;gap:6px}.dh-hb .u-btn{flex:1 1 auto;min-width:0;padding-left:8px;padding-right:8px}.dh-hst{display:flex;flex-wrap:wrap;gap:3px 8px;font:800 11px/1.3 var(--u-fb);color:#aab3c0;margin:2px 0 6px}.dh-hst b{color:#ffe27a}.dh-pa{width:.9em;height:.9em;vertical-align:-.08em;margin-left:.15em;filter:drop-shadow(0 1.5px 0 rgba(255,255,255,.35))}
+.dh-hp{display:flex;align-items:center;gap:0;height:38px;position:relative;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45))}
+.dh-hpi{position:relative;z-index:2;width:40px;height:44px;margin-right:-12px;color:#7be06a;display:grid;place-items:center}.dh-hpi svg{width:40px;height:44px}
+.dh-hp.mid .dh-hpi{color:#ffd23f}.dh-hp.low .dh-hpi{color:#ff5a4a;animation:dhBeat .7s infinite}
+.dh-hpb{position:relative;flex:1;height:26px;border:3px solid #0e1014;border-radius:0 14px 14px 0;background:linear-gradient(#1b0f12,#2c1418);overflow:hidden;box-shadow:inset 0 3px 6px rgba(0,0,0,.6)}
+.dh-hpb i,.dh-hpb b{position:absolute;left:0;top:0;bottom:0}
+.dh-hpb i{background:#fff3d0;transition:width .5s .35s ease-out;opacity:.85}
+.dh-hpb b{background:linear-gradient(#a6f27a 0%,#5fd04e 45%,#2f9a3e 100%);transition:width .12s;box-shadow:inset -2px 0 0 rgba(0,0,0,.25)}
+.dh-hp.mid .dh-hpb b{background:linear-gradient(#ffeb7a 0%,#ffc83a 45%,#d8901a 100%)}
+.dh-hp.low .dh-hpb b{background:linear-gradient(#ff8a7a 0%,#f04a3a 45%,#a82020 100%);animation:dhLow .7s infinite alternate}
+.dh-hpb s{position:absolute;left:0;top:0;height:8px;background:repeating-linear-gradient(-45deg,#9ae4ff 0 5px,#4ab8f0 5px 10px);box-shadow:0 0 8px #7fd0ff;transition:width .15s;border-radius:0 4px 4px 0}
+.dh-hpb u{position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),rgba(14,16,20,.55) calc(10% - 2px) 10%);pointer-events:none}
+.dh-hpb em{position:absolute;left:4px;right:4px;top:2px;height:35%;border-radius:8px;background:linear-gradient(rgba(255,255,255,.4),rgba(255,255,255,0));pointer-events:none}
+.dh-hpb span{position:absolute;left:18px;top:0;bottom:0;display:flex;align-items:center;font:400 13px/1 var(--u-fh);letter-spacing:.04em;color:#fff;-webkit-text-stroke:2.5px #0e1014;paint-order:stroke fill}
+.dh-hpn{position:relative;margin-left:-10px;min-width:58px;height:32px;padding:0 9px 0 12px;border:3px solid #0e1014;border-radius:12px;background:linear-gradient(#3a404c,#252a33);display:flex;align-items:baseline;justify-content:center;gap:1px;line-height:26px}
+.dh-hpn b{font:400 17px/26px var(--u-fh);color:#fff}.dh-hpn small{font:800 10px/26px var(--u-fb);color:#aab3c0}
+.dh-hp.hit .dh-hpb{animation:dhShake .25s}.dh-hp.hit .dh-hpb b{filter:brightness(1.7)}
+.dh-vig{position:absolute;inset:0;pointer-events:none!important;opacity:0;transition:opacity .4s;background:radial-gradient(ellipse at center,transparent 55%,rgba(200,20,20,.45) 100%)}.dh-vig.on{opacity:1;animation:dhLow .7s infinite alternate}
+@keyframes dhBeat{50%{transform:scale(1.15)}}@keyframes dhLow{to{filter:brightness(1.35)}}
+.u-btn.pri .dh-g,.u-btn.pri .dh-g b,.dh-go .dh-g b{color:var(--u-ink)!important}.dh-lk{display:flex;align-items:flex-start;gap:5px;font-size:11px;line-height:1.25;color:#c9b38a;margin:2px 0 6px;white-space:normal;overflow-wrap:anywhere}.dh-lk svg{width:13px;height:13px;flex:none;margin-top:1px}
 body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
 #dhUI{position:fixed;inset:0;z-index:40;pointer-events:none;font-family:var(--u-fb);color:#fff;-webkit-user-select:none;user-select:none}
 #dhUI>*{pointer-events:auto}
@@ -93,7 +113,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
 .dh-pop.red{color:#ff5a4a;font-size:26px}
 @keyframes dhPop{0%{opacity:0;transform:translate(-50%,0) scale(.6)}15%{opacity:1;transform:translate(-50%,-10px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-60px) scale(1)}}
 .dh-g.bump{animation:dhBump .25s}@keyframes dhBump{50%{transform:scale(1.25)}}
-.dh-bld{position:absolute;left:0;right:0;bottom:0;height:62%;display:flex;flex-direction:column;background:#15171c;border-top:3px solid var(--u-ink);border-radius:18px 18px 0 0;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+.dh-bld{position:absolute;left:0;right:0;bottom:0;top:calc(64px + env(safe-area-inset-top));display:flex;flex-direction:column;background:#15171c;border-top:3px solid var(--u-ink);border-radius:18px 18px 0 0;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
 .dh-bld canvas{flex:1;min-height:0;width:100%;touch-action:none;border-radius:12px;background:#0c0d10}
 .dh-acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:46px;padding-top:6px}
 .dh-acts .u-btn{padding:7px 10px;font-size:14px;flex:none}
@@ -170,10 +190,9 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     DHU.tab = null; DH.cover = false; const r = DH.run;
     DHU.el.innerHTML = `<div class="dh-steer" id="dhSteer"></div>
       <div class="dh-hud"><div class="dh-hr"><button class="dh-ib" id="dhP" aria-label="Pause">II</button><div class="dh-lv" id="dhLv"></div><div class="dh-lv dh-left" id="dhLeft"></div><span class="dh-pill" id="dhGP">${dhuG(dhS().gears)}</span></div>
-      <div class="dh-bar" id="dhHp"><b></b><s></s><span></span></div><div class="dh-boss" id="dhBoss"><p></p><div class="dh-bar"><b></b></div></div></div>
-      <button class="dh-auto${r.auto ? ' on' : ''}" id="dhAuto">AUTO ${r.auto ? 'ON' : 'OFF'}</button><div class="dh-dist" id="dhDist"></div><div class="dh-hint" id="dhHint">Drag to steer</div>`;
+      <div class="dh-hp" id="dhHp"><div class="dh-hpi"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5l11 4v8.6c0 7-4.7 12.2-11 14.4C9.7 27.3 5 22.1 5 15.1V6.5z" fill="#2e3440" stroke="#0e1014" stroke-width="2"/><path d="M16 6l7.6 2.8v6.4c0 5-3.2 8.9-7.6 10.6-4.4-1.7-7.6-5.6-7.6-10.6V8.8z" fill="currentColor"/><path d="M11 15.5h10M16 10.5v10" stroke="#0e1014" stroke-width="2.6" stroke-linecap="round"/></svg></div><div class="dh-hpb"><i></i><b></b><s></s><u></u><em></em><span>FORTRESS</span></div><div class="dh-hpn"><b>0</b><small>/0</small></div></div><div class="dh-boss" id="dhBoss"><p></p><div class="dh-bar"><b></b></div></div></div>
+      <div class="dh-vig" id="dhVig"></div><div class="dh-dist" id="dhDist"></div><div class="dh-hint" id="dhHint">Drag to steer</div>`;
     dhuClick(dhuE('dhP'), () => dhuPause());
-    dhuClick(dhuE('dhAuto'), () => { const r2 = DH.run; if (!r2) return; r2.auto = !r2.auto; const d = dhS(); d.set.auto = r2.auto; dhSave(); const b = dhuE('dhAuto'); b.classList.toggle('on', r2.auto); b.textContent = 'AUTO ' + (r2.auto ? 'ON' : 'OFF'); });
     const st = dhuE('dhSteer'); let sx = 0, s0 = 0, id = null;
     st.addEventListener('pointerdown', e => { if (!DH.run) return; id = e.pointerId; sx = e.clientX; s0 = DH.run.F.x; st.setPointerCapture(id); const h = dhuE('dhHint'); if (h) h.style.opacity = 0; });
     st.addEventListener('pointermove', e => { if (e.pointerId !== id || !DH.run) return; const k = (DH_RW * 2) / Math.max(320, innerWidth) * 1.25; dhSteer(s0 + (e.clientX - sx) * k); });
@@ -188,8 +207,12 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     const wn = Math.max(1, r.wi + 1); lv.innerHTML = `LEVEL ${r.L}<small>Wave ${Math.min(wn, r.lv.nW)}/${r.lv.nW}${r.wave && r.wave.chal ? ' · ' + esc(r.wave.chal.n) : ''}</small>`;
     const alive = r.zs.reduce((n, z) => n + (z.die ? 0 : 1), 0), left = r.ph === 'wave' ? r.left + alive : 0;
     dhuE('dhLeft').innerHTML = r.ph === 'wave' ? `${IC('zombie')} ${left}<small>zombies left</small>` : r.ph === 'break' ? `CLEAR<small>wave done</small>` : '';
-    const hp = dhuE('dhHp'), k = Math.max(0, r.F.hp / r.F.max); hp.querySelector('b').style.width = (k * 100).toFixed(1) + '%'; hp.querySelector('s').style.width = (r.F.shMax ? r.F.sh / r.F.shMax * 100 : 0).toFixed(1) + '%';
-    hp.querySelector('span').textContent = 'FORTRESS ' + Math.ceil(k * 100) + '%'; hp.classList.toggle('low', k < .35);
+    const hp = dhuE('dhHp'), k = Math.max(0, r.F.hp / r.F.max), pc = (k * 100).toFixed(1) + '%';
+    hp.querySelector('.dh-hpb b').style.width = pc; hp.querySelector('.dh-hpb i').style.width = pc;
+    hp.querySelector('.dh-hpb s').style.width = (r.F.shMax ? r.F.sh / r.F.shMax * 100 : 0).toFixed(1) + '%';
+    hp.querySelector('.dh-hpn b').textContent = fmt(Math.ceil(r.F.hp)); hp.querySelector('.dh-hpn small').textContent = '/' + fmt(Math.round(r.F.max));
+    hp.querySelector('.dh-hpb span').textContent = r.F.sh > 0 ? 'FORTRESS · SHIELD ' + Math.ceil(r.F.sh) : 'FORTRESS ' + Math.ceil(k * 100) + '%';
+    hp.classList.toggle('mid', k < .6 && k >= .3); hp.classList.toggle('low', k < .3); const vg = dhuE('dhVig'); if (vg) vg.classList.toggle('on', k < .3 && r.ph !== 'dead');
     if (r.F.hitT > .05 && !hp.classList.contains('hit')) { hp.classList.add('hit'); setTimeout(() => hp.classList.remove('hit'), 260); }
     dhuE('dhDist').textContent = (r.dist / DH_MILE_U).toFixed(2) + ' mi';
     const bb = dhuE('dhBoss'); if (r.boss && !r.boss.die) { bb.classList.add('on'); bb.querySelector('p').textContent = r.boss.boss.n; bb.querySelector('b').style.width = Math.max(0, r.boss.hp / r.boss.max * 100) + '%'; } else bb.classList.remove('on');
@@ -212,7 +235,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     const b = document.createElement('div'); b.className = 'dh-brk'; DHU.brkT = 12;
     b.innerHTML = `<h3>WAVE ${r.wi + 1} CLEARED</h3><div class="dh-sub" style="text-align:center">Repairing while you roll · next: wave ${r.wi + 2} of ${r.lv.nW}</div>
       <div class="dh-grid"><button class="dh-tile" data-v="build">${IC('grid')}Build</button><button class="dh-tile" data-v="shop">${IC('cart')}Shop</button><button class="dh-tile" data-v="expand">${IC('garage')}Expand</button></div>
-      <button class="dh-go" id="dhCont">CONTINUE ▶ <span id="dhCT">12</span></button>`;
+      <button class="dh-go" id="dhCont">CONTINUE ${DHU_PLAY} <span id="dhCT">12</span></button>`;
     DHU.el.appendChild(b);
     for (const t of b.querySelectorAll('.dh-tile')) dhuClick(t, () => { clearInterval(DHU.brkI); dhuOpen(t.dataset.v); });
     dhuClick(b.querySelector('#dhCont'), () => dhuCont());
@@ -227,11 +250,11 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     if (!DH.run) return; DH.pause = true; const d = dhS(), w = document.createElement('div'); w.className = 'dh-dlg';
     const tg = (k, l) => `<button class="u-btn ${d.set[k] ? 'ok' : ''}" data-t="${k}">${l}: ${d.set[k] ? 'ON' : 'OFF'}</button>`;
     w.innerHTML = `<div><h3>PAUSED</h3><p>Level ${DH.run.L} · ${esc(DH.run.lv.env.n)}</p><div class="dh-row" style="flex-direction:column">
-      <button class="dh-go" data-a="go">RESUME</button><div class="dh-row">${tg('auto', 'Auto-steer')}${tg('sfx', 'Sound')}${tg('shake', 'Shake')}</div>
+      <button class="dh-go" data-a="go">RESUME</button><div class="dh-row">${tg('sfx', 'Sound')}${tg('shake', 'Shake')}</div>
       <div class="dh-row"><button class="u-btn" data-a="re">Restart level</button><button class="u-btn red" data-a="q">Quit to garage</button></div></div><p style="margin:10px 0 0;font-size:12px;color:#a3abb9">Gears you collected are already yours.</p></div>`;
     DHU.el.appendChild(w);
     w.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); dhSfx('ui');
-      if (b.dataset.t) { const k = b.dataset.t; d.set[k] = !d.set[k]; if (k === 'auto' && DH.run) { DH.run.auto = d.set.auto; const a = dhuE('dhAuto'); if (a) { a.classList.toggle('on', d.set.auto); a.textContent = 'AUTO ' + (d.set.auto ? 'ON' : 'OFF'); } } if (k === 'sfx' && !d.set.sfx) dhEngine(false); dhSave(); b.className = 'u-btn ' + (d.set[k] ? 'ok' : ''); b.textContent = b.textContent.replace(/(ON|OFF)$/, d.set[k] ? 'ON' : 'OFF'); return; }
+      if (b.dataset.t) { const k = b.dataset.t; d.set[k] = !d.set[k]; if (k === 'sfx' && !d.set.sfx) dhEngine(false); dhSave(); b.className = 'u-btn ' + (d.set[k] ? 'ok' : ''); b.textContent = b.textContent.replace(/(ON|OFF)$/, d.set[k] ? 'ON' : 'OFF'); return; }
       w.remove(); DH.pause = false;
       if (b.dataset.a === 're') { const L = DH.run.L; dhRunAbandon(); dhuStart(L); }
       else if (b.dataset.a === 'q') { dhRunAbandon(); dhuGarage(); } });
@@ -247,12 +270,12 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
         <div class="ln"><span>Distance</span><span>${(r.dist / DH_MILE_U).toFixed(2)} mi</span></div>
         ${res.cos.length || res.title ? `<div class="dh-sub">Unlocked</div><div class="dh-unl">${res.cos.map(c => `<span>${esc(c.n)}</span>`).join('')}${res.title ? `<span>Title: ${esc(res.title)}</span>` : ''}</div>` : ''}
         ${res.ach && res.ach.length ? `<div class="dh-unl">${res.ach.map(a => `<span style="border-color:#ffb347;background:#4a3a1a">${esc(a.n)}</span>`).join('')}</div>` : ''}</div>
-        <button class="dh-go" data-a="next" style="width:min(380px,100%)">NEXT LEVEL ▶</button><div class="dh-row"><button class="u-btn" data-a="re">Replay</button><button class="u-btn" data-a="gar">Garage</button></div>`;
+        <button class="dh-go" data-a="next" style="width:min(380px,100%)">NEXT LEVEL ${DHU_PLAY}</button><div class="dh-row"><button class="u-btn" data-a="re">Replay</button><button class="u-btn" data-a="gar">Garage</button></div>`;
     } else {
       w.innerHTML = `<h1>FORTRESS DOWN</h1><div class="card"><div class="ln"><span>Level</span><span>${r.L}</span></div><div class="ln"><span>Waves cleared</span><span>${r.cleared}/${r.lv.nW}</span></div>
         <div class="ln"><span>Zombies defeated</span><span>${fmt(r.kills)}</span></div><div class="ln"><span>Gears kept</span><span>${dhuG(r.gears)}</span></div>
         <div class="dh-sub">Nothing you bought is ever lost. More armor, a repair rig or a shield might get you through.</div></div>
-        <button class="dh-go" data-a="re" style="width:min(380px,100%)">RETRY ▶</button><div class="dh-row"><button class="u-btn" data-a="shop">Shop</button><button class="u-btn" data-a="gar">Garage</button></div>`;
+        <button class="dh-go" data-a="re" style="width:min(380px,100%)">RETRY ${DHU_PLAY}</button><div class="dh-row"><button class="u-btn" data-a="shop">Shop</button><button class="u-btn" data-a="gar">Garage</button></div>`;
       dhSfx('fail');
     }
     DHU.el.appendChild(w);
@@ -290,6 +313,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   // the shop: every piece by category, with its price, footprint, what it needs and how many you own
   function dhuShop(cat) {
     cat = cat || DHU.shopCat || 'turret'; DHU.shopCat = cat; dhuTabs(DH_QCATS, cat, dhuShop);
+    if (cat === 'hull') return dhuHullShop();
     const d = dhS(), body = dhuE('dhBody'), list = DH_EQ.filter(q => q.cat === cat);
     body.innerHTML = `<div class="dh-cards">${list.map(q => { const lk = dhEqLocked(q), own = dhOwnN(q.id);
       return `<div class="dh-card${lk ? ' lock' : ''}" data-id="${q.id}"><div class="pic">${dhuPic(q.id, 1)}</div><div class="row"><h3>${esc(q.n)}</h3>${q.cat === 'legendary' ? '<span class="dh-tag leg">LEGEND</span>' : ''}</div>
@@ -297,6 +321,27 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
         ${lk ? `<div class="dh-lk">${IC('lock')}<span>${esc(lk)}</span></div><div class="row"><button class="u-btn" data-a="info">Details</button></div>` : `<div class="row"><button class="u-btn" data-a="info">Details</button><button class="u-btn pri" data-a="buy">${dhuG(q.c)}</button></div>`}</div>`; }).join('')}</div>`;
     for (const c of body.querySelectorAll('.dh-card')) c.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; e.stopPropagation(); dhSfx('ui'); const q = DH_QBY[c.dataset.id]; if (b.dataset.a === 'buy') dhuBuy(q); else dhuInfo(q); });
   }
+  // hull add-ons: bolted to the outside (no deck space). One of each, raised to level 5, removed for half back
+  const DHU_HSTAT = { dps: 'Damage/s', slow: 'Slows', ram: 'Ram bonus', knock: 'Throw-off', mine: 'Mines/s', dmg: 'Mine blast' };
+  const dhuHStats = (h, lv) => Object.keys(DHU_HSTAT).filter(k => h[k] !== undefined).map(k => { const v = dhHStat(h, k, lv); return [DHU_HSTAT[k], k === 'slow' || k === 'ram' ? Math.round(Math.min(.8, v) * 100) + '%' : k === 'knock' && h.spot === 'front' ? 'Always' : k === 'knock' ? v.toFixed(2) + '/s' : v >= 10 ? Math.round(v) : v.toFixed(1)]; });
+  const DHU_SPOT = { side: 'Both sides', front: 'The plow', rear: 'The back' };
+  function dhuHullShop() {
+    const d = dhS(), body = dhuE('dhBody');
+    body.innerHTML = `<div class="dh-sub" style="margin-bottom:8px">Bolted to the outside of the hull: they take no deck space. You see them on your fortress.</div><div class="dh-cards">${DH_HULL.map(h => {
+      const lk = dhHullLocked(h), lv = d.hull[h.id] || 0, u = DHU.hpic(h.id, Math.max(1, lv)), st = dhuHStats(h, Math.max(1, lv));
+      return `<div class="dh-card${lk ? ' lock' : ''}${lv ? ' own' : ''}" data-id="${h.id}"><div class="pic">${u ? `<img src="${u}" alt="">` : IC('gear')}</div><div class="row"><h3>${esc(h.n)}</h3></div>
+        <p>${esc(h.d)}</p><div class="row"><span class="dh-tag">${DHU_SPOT[h.spot]}</span>${lv ? `<span class="dh-tag own">LV ${lv}</span>` : ''}</div>
+        <div class="dh-hst">${st.map(x => `<span>${x[0]} <b>${x[1]}</b></span>`).join('')}</div>
+        ${lk ? `<div class="dh-lk">${IC('lock')}<span>${esc(lk)}</span></div>` : !lv ? `<div class="row"><button class="u-btn pri" data-a="buy" style="flex:1">${dhuG(h.c)}</button></div>`
+          : `<div class="row dh-hb">${lv < DH_HMAX ? `<button class="u-btn pri" data-a="up">Up ${dhuG(dhHUp(h, lv))}</button>` : '<span class="dh-tag own">MAX</span>'}<button class="u-btn" data-a="sell">Remove</button></div>`}</div>`; }).join('')}</div>`;
+    for (const c of body.querySelectorAll('.dh-card')) c.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b || b.disabled) return; e.stopPropagation(); dhSfx('ui'); const h = DH_HBY[c.dataset.id], lv = d.hull[h.id] || 0;
+      if (b.dataset.a === 'buy') { if (d.gears < h.c) return dhuNoGears(h.c); dhuAsk('Buy ' + h.n + '?', `It costs ${dhuG(h.c)} and goes on ${DHU_SPOT[h.spot].toLowerCase()} straight away.`, 'Buy', () => { if (!dhHullBuy(h.id)) return dhuNoGears(h.c); dhuToast(h.n + ' bolted on', 'check'); dhuRefreshG(); dhuHullShop(); }); }
+      else if (b.dataset.a === 'up') { const c2 = dhHUp(h, lv); if (d.gears < c2) return dhuNoGears(c2); dhuAsk('Upgrade ' + h.n + '?', `Level ${lv} to ${lv + 1} for ${dhuG(c2)}: ${dhuHStats(h, lv + 1).map(x => x[0] + ' ' + x[1]).join(', ')}.`, 'Upgrade', () => { if (!dhHullUp(h.id)) return dhuNoGears(c2); dhuRefreshG(); dhuHullShop(); }); }
+      else if (b.dataset.a === 'sell') dhuAsk('Remove ' + h.n + '?', `You get back ${dhuG(Math.floor(dhHullSpent(h, lv) * .5))} (half of what you spent on it).`, 'Remove', () => { const g = dhHullSell(h.id); dhuToast('+' + fmt(g) + ' gears back', 'gear'); dhuRefreshG(); dhuHullShop(); });
+    });
+  }
+  DHU.hpic = (id, lv) => dhHullPic(id, lv);
   function dhuBuy(q) {
     if (dhS().gears < q.c) return dhuNoGears(q.c);
     dhuAsk('Buy ' + q.n + '?', `It costs ${dhuG(q.c)}. It goes on the first free spot of your deck (or into storage if the deck is full); you can move it in the builder.`, 'Buy', () => {
@@ -366,7 +411,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
         return `<div class="dh-li${done ? ' done' : ''}"><div class="tx"><h3>${done ? IC('check') + ' ' : ''}Level ${m.L}</h3><p>${dhuG(m.g)} · ${m.cos.map(id => esc(DH_CBY[id].n)).join(', ')}${m.t ? ' · Title: ' + esc(m.t) : ''}</p></div></div>`; }).join('')}</div>`;
     } else {
       const tg = (k, l, s) => `<div class="dh-li"><div class="tx"><h3>${l}</h3><p>${s}</p></div><button class="u-btn ${d.set[k] ? 'ok' : ''}" data-k="${k}">${d.set[k] ? 'ON' : 'OFF'}</button></div>`;
-      body.innerHTML = `<div class="dh-list">${tg('auto', 'Auto-steer', 'Dodges wrecks and lines up the plow until you steer yourself.')}${tg('sfx', 'Sound effects', 'The engine, the equipment and the road (the game\u2019s volume and mute still apply).')}${tg('shake', 'Screen shake', 'Hits and explosions shake the camera.')}</div>`;
+      body.innerHTML = `<div class="dh-list">${tg('sfx', 'Sound effects', 'The engine, the equipment and the road (the game\u2019s volume and mute still apply).')}${tg('shake', 'Screen shake', 'Hits and explosions shake the camera.')}</div>`;
       for (const b of body.querySelectorAll('button[data-k]')) dhuClick(b, () => { const k = b.dataset.k; d.set[k] = !d.set[k]; dhSave(); dhuRecords('set'); });
     }
   }
@@ -405,7 +450,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   function dhuBGeo() {
     const E = DHU.E, deck = dhDeckNow(), cv = dhuE('dhCv'); if (!cv) return null;
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const k of deck.cells.keys()) { const [s, x, z] = k.split(':').map(Number); if (s !== E.s) continue; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
-    const W = cv.clientWidth, H = cv.clientHeight, cols = x1 - x0 + 1, rows = z1 - z0 + 1, cell = Math.max(10, Math.min(46, (W - 16) / cols, Math.max((H - 16) / rows, 22)));
+    const W = cv.clientWidth, H = cv.clientHeight, cols = x1 - x0 + 1, rows = z1 - z0 + 1, cell = Math.max(10, Math.min(64, (W - 16) / cols, Math.max((H - 16) / rows, 22)));
     const gw = cols * cell, gh = rows * cell, ox = (W - gw) / 2, maxPan = Math.max(0, gh + 16 - H); E.pan = cl(E.pan, 0, maxPan);
     const oy = gh + 16 <= H ? (H - gh) / 2 : 8 - E.pan;
     return { x0, x1, z0, z1, cell, ox, oy, W, H, cv, maxPan };
@@ -414,23 +459,59 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   function dhuBDraw() {
     const E = DHU.E, G = dhuBGeo(); if (!G) return; const { cv, cell, ox, oy } = G, dpr = Math.min(2, devicePixelRatio || 1); cv.width = G.W * dpr; cv.height = G.H * dpr;
     const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, G.W, G.H);
-    const d = dhS(), deck = dhDeckNow(), px = x => ox + (x - G.x0) * cell, pz = z => oy + (z - G.z0) * cell;
-    const TC = { deck: '#4a4f58', front: '#5a5230', rear: '#4a3f36', side: '#36485a', trailer: '#3f4a3a', cab: '#1c1d21' };
-    g.fillStyle = '#9aa3ad'; g.font = '800 11px Nunito,sans-serif'; g.textAlign = 'center';
-    if (E.s === 0) g.fillText('▲ FRONT', G.W / 2, Math.max(11, pz(G.z0) - 2));
-    for (const [k, t] of deck.cells) { const [s, x, z] = k.split(':').map(Number); if (s !== E.s) continue; g.fillStyle = TC[t]; g.fillRect(px(x) + 1, pz(z) + 1, cell - 2, cell - 2); }
-    if (E.s === 0) { g.fillStyle = '#ffb347'; g.font = `400 ${Math.max(9, cell * .42)}px 'Lilita One',sans-serif`; g.fillText('CAB', px(0), pz(1) + cell * .15); }
+    const d = dhS(), deck = dhDeckNow(), px = x => ox + (x - G.x0) * cell, pz = z => oy + (z - G.z0) * cell, has = (x, z) => deck.cells.has(deck.key(E.s, x, z));
+    // the road under it, then the deck seen from above: steel plates with rivets, the platforms a shade apart
+    g.fillStyle = '#2b2d31'; g.fillRect(0, 0, G.W, G.H); g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 3; g.setLineDash([16, 14]);
+    for (const lx of [G.W * .12, G.W * .88]) { g.beginPath(); g.moveTo(lx, 0); g.lineTo(lx, G.H); g.stroke(); } g.setLineDash([]);
+    const TC = { deck: ['#666c75', '#575c64'], front: ['#6e6650', '#5c5542'], rear: ['#665a4e', '#574c42'], side: ['#55657a', '#475668'], trailer: ['#5e6a58', '#505b4b'], cab: ['#1c1d21', '#1c1d21'] };
+    const cellsHere = []; for (const [k, t] of deck.cells) { const [s, x, z] = k.split(':').map(Number); if (s === E.s) cellsHere.push([x, z, t]); }
+    // the hull's shadow and its rim
+    g.fillStyle = 'rgba(0,0,0,.45)'; for (const [x, z] of cellsHere) g.fillRect(px(x) + 4, pz(z) + 5, cell, cell);
+    g.fillStyle = '#16181c'; for (const [x, z] of cellsHere) g.fillRect(px(x) - 3, pz(z) - 3, cell + 6, cell + 6);
+    for (const [x, z, t] of cellsHere) {
+      const X = px(x), Z = pz(z), c = TC[t] || TC.deck, gr = g.createLinearGradient(X, Z, X + cell, Z + cell); gr.addColorStop(0, c[0]); gr.addColorStop(1, c[1]);
+      g.fillStyle = gr; g.fillRect(X, Z, cell, cell);
+      if (t !== 'cab') { g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1; g.strokeRect(X + .5, Z + .5, cell - 1, cell - 1);
+        g.strokeStyle = 'rgba(255,255,255,.07)'; g.beginPath(); for (let i = 1; i < 4; i++) { g.moveTo(X + i * cell / 4, Z + 3); g.lineTo(X + i * cell / 4 - 3, Z + cell - 3); } g.stroke();
+        g.fillStyle = 'rgba(20,20,24,.55)'; const rv = Math.max(1.2, cell * .045); for (const [a2, b2] of [[.12, .12], [.88, .12], [.12, .88], [.88, .88]]) { g.beginPath(); g.arc(X + a2 * cell, Z + b2 * cell, rv, 0, TAU); g.fill(); } }
+    }
+    // the hull add-ons along the outside edges (seen from above)
+    const H = d.hull || {}, sideK = ['wire', 'spikes', 'saws', 'shock', 'grease', 'lamps'].filter(k => H[k]), rearK = ['tail', 'mines', 'wire'].filter(k => H[k] && (k !== 'wire' || H.wire >= 2));
+    for (const [x, z, t] of cellsHere) for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      if (has(x + dx, z + dz)) continue; const side = dx !== 0, rear = dz > 0; if (!side && !rear) continue;
+      const ks = side ? sideK : rearK; if (!ks.length) continue; const X = px(x), Z = pz(z);
+      ks.forEach((k, i) => { const off = 5 + i * 5, ex = dx > 0 ? X + cell + off : dx < 0 ? X - off : 0, ez = dz > 0 ? Z + cell + off : 0;
+        g.strokeStyle = k === 'shock' ? '#7fe8ff' : k === 'grease' ? '#1a1a1c' : k === 'lamps' ? '#fff2b0' : k === 'mines' ? '#e83a2a' : '#b8bec6'; g.fillStyle = g.strokeStyle; g.lineWidth = 2; g.beginPath();
+        if (k === 'wire') { for (let j = 0; j <= 8; j++) { const tt = j / 8, wob = (j & 1 ? 2.5 : -2.5); if (side) g.lineTo(ex + wob, Z + tt * cell); else g.lineTo(X + tt * cell, ez + wob); } g.stroke(); }
+        else if (k === 'spikes' || k === 'tail') { for (let j = 0; j < 3; j++) { const tt = (j + .5) / 3; if (side) { const yy = Z + tt * cell, s2 = Math.sign(dx); g.moveTo(ex - s2 * 3, yy - 3); g.lineTo(ex + s2 * 4, yy); g.lineTo(ex - s2 * 3, yy + 3); } else { const xx = X + tt * cell; g.moveTo(xx - 3, ez - 3); g.lineTo(xx, ez + 4); g.lineTo(xx + 3, ez - 3); } } g.fill(); }
+        else if (k === 'saws') { g.arc(side ? ex : X + cell / 2, side ? Z + cell / 2 : ez, Math.min(6, cell * .2), 0, TAU); g.fill(); }
+        else { if (side) { g.moveTo(ex, Z + 3); g.lineTo(ex, Z + cell - 3); } else { g.moveTo(X + 3, ez); g.lineTo(X + cell - 3, ez); } g.stroke(); } });
+    }
+    // the cab from above: its roof, a hatch, the smokestacks
+    if (E.s === 0) {
+      const X = px(-1), Z = pz(0), cw = cell * 2, ch = cell * 2, gr = g.createLinearGradient(X, Z, X, Z + ch); gr.addColorStop(0, '#4a4f58'); gr.addColorStop(1, '#30343b');
+      g.fillStyle = gr; g.beginPath(); if (g.roundRect) g.roundRect(X + 3, Z + 3, cw - 6, ch - 6, 6); else g.rect(X + 3, Z + 3, cw - 6, ch - 6); g.fill(); g.strokeStyle = '#0e1014'; g.lineWidth = 2; g.stroke();
+      g.fillStyle = '#ffd27a'; g.fillRect(X + cw * .15, Z + 5, cw * .7, Math.max(3, ch * .07));
+      g.fillStyle = '#5a5f66'; g.fillRect(X + cw * .32, Z + ch * .35, cw * .36, ch * .3); g.strokeStyle = '#1c1d21'; g.strokeRect(X + cw * .32, Z + ch * .35, cw * .36, ch * .3);
+      for (const sx of [.15, .85]) { g.fillStyle = '#2a2626'; g.beginPath(); g.arc(X + cw * sx, Z + ch * .88, Math.max(3, cell * .14), 0, TAU); g.fill(); g.fillStyle = '#0e0e10'; g.beginPath(); g.arc(X + cw * sx, Z + ch * .88, Math.max(1.5, cell * .07), 0, TAU); g.fill(); }
+      g.fillStyle = '#ffb347'; g.font = `400 ${Math.max(9, cell * .3)}px 'Lilita One',sans-serif`; g.textAlign = 'center'; g.fillText('CAB', X + cw / 2, Z + ch * .3 + 4);
+      g.fillStyle = '#c8b030'; g.beginPath(); const fz = pz(G.z0) - 2; g.moveTo(G.W / 2, Math.max(2, fz - 12)); g.lineTo(G.W / 2 - 7, Math.max(2, fz - 12) + 9); g.lineTo(G.W / 2 + 7, Math.max(2, fz - 12) + 9); g.fill();
+    }
     const drawPiece = (it, x, z, r, mode) => {
-      const q = DH_QBY[it.id], [w, l] = dhFoot(q, r), X0 = px(x) + 2, Z0 = pz(z) + 2, Wd = w * cell - 4, Ld = l * cell - 4;
-      g.fillStyle = mode === 'ok' ? 'rgba(90,220,90,.55)' : mode === 'bad' ? 'rgba(232,56,61,.6)' : DHU_CATC[q.cat]; g.strokeStyle = mode === 'sel' ? '#ffd23f' : '#0e1014'; g.lineWidth = mode === 'sel' ? 3 : 2;
-      g.beginPath(); if (g.roundRect) g.roundRect(X0, Z0, Wd, Ld, 5); else g.rect(X0, Z0, Wd, Ld); g.fill(); g.stroke();
-      g.fillStyle = '#fff'; g.font = `400 ${Math.max(8, Math.min(14, cell * .4))}px 'Lilita One',sans-serif`; g.fillText(q.n.split(' ').map(s => s[0]).join('').slice(0, 3), X0 + Wd / 2, Z0 + Ld / 2 + 2);
-      for (let i = 0; i < it.lv; i++) { g.fillStyle = i < 4 ? '#9bff5a' : '#ffd23f'; g.fillRect(X0 + 3 + i * 5, Z0 + Ld - 6, 3, 3); }
-      // facing arrow
-      const cx = X0 + Wd / 2, cz = Z0 + Ld / 2, a = -r * Math.PI / 2, ar = Math.min(Wd, Ld) * .38; g.strokeStyle = q.dir ? '#ffd040' : 'rgba(255,255,255,.4)'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx, cz); g.lineTo(cx - Math.sin(a) * ar, cz - Math.cos(a) * ar); g.stroke();
+      const q = DH_QBY[it.id], [w, l] = dhFoot(q, r), X0 = px(x), Z0 = pz(z), Wd = w * cell, Ld = l * cell, cx = X0 + Wd / 2, cz = Z0 + Ld / 2;
+      // its footprint: a tinted pad (green or red while moving it)
+      g.fillStyle = mode === 'ok' ? 'rgba(90,230,90,.45)' : mode === 'bad' ? 'rgba(240,56,61,.55)' : 'rgba(0,0,0,.22)';
+      g.beginPath(); if (g.roundRect) g.roundRect(X0 + 2, Z0 + 2, Wd - 4, Ld - 4, 5); else g.rect(X0 + 2, Z0 + 2, Wd - 4, Ld - 4); g.fill();
+      const im = dhEqTop(it.id, it.lv);
+      if (im) { g.save(); g.translate(cx, cz); g.rotate(r * Math.PI / 2); const mw = q.w * cell * (1 + .6 / q.w), ml = q.l * cell * (1 + .6 / q.l); if (mode === 'ok' || mode === 'bad') g.globalAlpha = .85; g.drawImage(im, -mw / 2, -ml / 2, mw, ml); g.restore(); }
+      else { g.fillStyle = DHU_CATC[q.cat]; g.fillRect(X0 + 4, Z0 + 4, Wd - 8, Ld - 8); g.fillStyle = '#fff'; g.font = `400 ${Math.max(8, Math.min(14, cell * .4))}px 'Lilita One',sans-serif`; g.textAlign = 'center'; g.fillText(q.n.split(' ').map(s2 => s2[0]).join('').slice(0, 3), cx, cz + 4); }
+      if (mode === 'sel' || mode === 'ok' || mode === 'bad') { g.strokeStyle = mode === 'sel' ? '#ffd23f' : mode === 'ok' ? '#7bff6a' : '#ff4a4a'; g.lineWidth = 3; g.beginPath(); if (g.roundRect) g.roundRect(X0 + 1.5, Z0 + 1.5, Wd - 3, Ld - 3, 6); else g.rect(X0 + 1.5, Z0 + 1.5, Wd - 3, Ld - 3); g.stroke(); }
+      // its level, as pips in a corner, and which way it fires (pieces that only fire forward)
+      for (let i = 0; i < it.lv; i++) { g.fillStyle = '#0e1014'; g.fillRect(X0 + 3 + i * 6, Z0 + Ld - 8, 5, 5); g.fillStyle = i < 4 ? '#9bff5a' : '#ffd23f'; g.fillRect(X0 + 4 + i * 6, Z0 + Ld - 7, 3, 3); }
+      if (q.dir) { const a = -r * Math.PI / 2, ar = Math.min(Wd, Ld) * .5 - 4, tx = cx - Math.sin(a) * ar, tz = cz - Math.cos(a) * ar; g.fillStyle = '#ffd040'; g.strokeStyle = '#0e1014'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(tx - Math.sin(a) * 6, tz - Math.cos(a) * 6); g.lineTo(tx + Math.cos(a) * 5, tz - Math.sin(a) * 5); g.lineTo(tx - Math.cos(a) * 5, tz + Math.sin(a) * 5); g.closePath(); g.fill(); g.stroke(); }
     };
     for (const it of d.items) if (it.on && it.s === E.s && !(E.held && E.held.u === it.u)) drawPiece(it, it.x, it.z, it.r, E.sel === it.u ? 'sel' : '');
-    if (E.held && E.held.s === E.s) { const H = E.held, ok = dhFits(d, deck, H.it, H.s, H.x, H.z, H.r, H.u); H.ok = ok; drawPiece(H.it, H.x, H.z, H.r, ok ? 'ok' : 'bad'); }
+    if (E.held && E.held.s === E.s) { const Hh = E.held, ok = dhFits(d, deck, Hh.it, Hh.s, Hh.x, Hh.z, Hh.r, Hh.u); Hh.ok = ok; drawPiece(Hh.it, Hh.x, Hh.z, Hh.r, ok ? 'ok' : 'bad'); }
     if (G.maxPan > 0) { g.fillStyle = 'rgba(255,255,255,.35)'; const h = G.H * G.H / (G.H + G.maxPan); g.fillRect(G.W - 5, (E.pan / G.maxPan) * (G.H - h), 3, h); }
   }
   const dhuBCell = (G, cx, cy) => [Math.floor((cx - G.ox) / G.cell) + G.x0, Math.floor((cy - G.oy) / G.cell) + G.z0];
@@ -516,5 +597,5 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   // test hooks (the build's own tests drive the mode through these)
   GAME.test.dh = { DH: () => DH, DHW: () => DHW, S: () => dhS(), open: () => dhOpen(true), close: () => dhClose(true), start: L => dhuStart(L), step: dhStep, stat: () => dhStat(), deck: () => dhDeckNow(), redz: () => redzS(),
     buy: dhBuyEq, up: dhUpgrade, sell: dhSell, place: dhPlace, store: dhStore, expand: dhExpand, tierUp: dhTierUp, gears: n => { dhGearAdd(n); dhSave(); }, level: dhLevel, done: dhLevelDone, ach: dhAchCheck, panel: v => dhuOpen(v), close2: () => dhuClose(),
-    killAll: () => { const r = DH.run; if (r) for (const z of r.zs) if (!z.die) dhKill(z, 'shot'); }, redMake: () => { const r = DH.run; if (!r) return null; const z = dhZMake('red', DH.run.F.x, DHW.fort.minZ - 6); return z; }, kill: z => dhKill(z, 'shot'), hit: n => dhHullHit(n),
+    killAll: () => { const r = DH.run; if (r) for (const z of r.zs) if (!z.die) dhKill(z, 'shot'); }, redMake: () => { const r = DH.run; if (!r) return null; const z = dhZMake('red', DH.run.F.x, DHW.fort.minZ - 6); return z; }, kill: z => dhKill(z, 'shot'), hit: n => dhHullHit(n), hbuy: dhHullBuy, hup: dhHullUp, hsell: dhHullSell, top: (id, lv) => dhEqTop(id, lv), hpic: (id, lv) => dhHullPic(id, lv),
     fix: s => dhFix(s), cardArt: () => { DHC.k = ''; dhCardArt(); }, pic: (id, lv) => dhEqPic(id, lv), redzMake: p => redzMake(p), redzPay: (p, w) => redzPay(p, w) };

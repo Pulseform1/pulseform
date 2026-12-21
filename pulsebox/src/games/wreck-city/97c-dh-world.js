@@ -226,7 +226,7 @@
     // which cells are deck, per section; the cab's cells count as deck for the hull
     const has = (s, x, z) => deck.cells.has(deck.key(s, x, z));
     const zOf = (s, z) => dhRow(deck, s, z) * CS;
-    let minZ = 1e9, maxZ = -1e9;
+    let minZ = 1e9, maxZ = -1e9; const segs = [];
     for (const [key, t] of deck.cells) {
       const [s, x, z] = key.split(':').map(Number), x0 = x * CS, z0 = zOf(s, z), x1 = x0 + CS, z1 = z0 + CS; minZ = Math.min(minZ, z0); maxZ = Math.max(maxZ, z1);
       const low = t === 'side' || t === 'front' ? .15 : 0, y1 = Yd - low;
@@ -239,6 +239,7 @@
         const front = nz < z && s === 0 && z === deck.rows0, drop = .45 + .1 * e.armor + (t === 'side' ? -.2 : 0), th = .22 + .02 * e.armor;
         const ox = nx < x ? -th : nx > x ? th : 0, oz = nz < z ? -th : nz > z ? th : 0;
         let pc = plate(); if (mark === 'haz' || mark === 'hazgold') pc = ((x + z) & 1) ? '#1c1d21' : mark === 'hazgold' ? '#e8b830' : '#e8c020'; else if (mark === 'check') pc = ((x + z) & 1) ? '#1c1d21' : '#e8e4da'; else if (mark === 'chev' && (front || nz > z)) pc = ((x + z) & 1) ? '#c8302a' : '#e8e4da';
+        segs.push({ k: nx !== x ? 'side' : nz > z ? 'rear' : 'front', mx: (ax + bx2) / 2 + ox, mz: (az + bz) / 2 + oz, ux: ax === bx2 ? 0 : 1, uz: az === bz ? 0 : 1, nx: Math.sign(ox), nz: Math.sign(oz), y1, yb: y1 - .7 - drop, cab: t === 'cab' });
         b.box(Math.min(ax, bx2 + ox), y1 - .7 - drop, Math.min(az, bz + oz), Math.max(ax, bx2) + Math.max(0, ox), y1 + .05, Math.max(az, bz) + Math.max(0, oz), pc);
         if (e.armor) { const mx = (ax + bx2) / 2 + ox * 1.6, mz = (az + bz) / 2 + oz * 1.6; for (const k of [-.55, .55]) dB(b, mx + (ax === bx2 ? 0 : k), y1 - .35, mz + (az === bz ? 0 : k), .14, .14, .14, '#9a9fa6'); if (sr() < e.armor / 12) dB(b, mx, y1 - .5 - drop * .4, mz, ax === bx2 ? .14 : 1.4, .9, az === bz ? .14 : 1.4, plate()); }
         if (t !== 'cab' && !front) { const px = ax + ox * .4, pz = az + oz * .4; dB(b, px, y1 + .45, pz, .1, .9, .1, rail); dB(b, (ax + bx2) / 2 + ox * .4, y1 + .88, (az + bz) / 2 + oz * .4, ax === bx2 ? .08 : CS, .08, az === bz ? .08 : CS, rail); F.bulbs.push([(ax + bx2) / 2 + ox * .4, y1 + .95, (az + bz) / 2 + oz * .4]); }
@@ -266,6 +267,7 @@
     else if (cabS === 'shack') { dB(b, 0, cy0 + cH / 2, 2, 4, cH, 4, '#7a5a3e'); for (let y = .4; y < cH; y += .5) dB(b, 0, cy0 + y, -.02, 4.02, .06, .04, '#5a3e2a'); dR(b, 0, cy0 + cH + .3, 2, 4.8, .15, 4.8, '#9aa0a8', .2); dC(b, 1.4, cy0 + cH + 1, 3.2, .2, 1.8, '#3a3a3e'); dB(win, -.8, cy0 + cH * .6, -.04, 1.4, .9, .1, wc); }
     else { dB(b, 0, cy0 + cH / 2, 2, 4, cH, 4, dhMix(paint, '#ffffff', .08)); dB(b, 0, cy0 + cH + .1, 2, 4.3, .2, 4.3, dark); dB(b, 0, cy0 + cH * .6, -.06, 3.4, cH * .32, .1, glass); dB(win, 0, cy0 + cH * .6, -.08, 3.2, cH * .26, .06, '#ffe8b0'); for (const s of [-1, 1]) dB(win, s * 2.02, cy0 + cH * .6, 1.6, .08, cH * .26, 1.4, wc); }
     for (let f = 1; f < lvC; f++) dB(b, 0, cy0 + cH * f / lvC, 2, 4.1, .12, 4.1, dark);
+    { const zf = deck.rows0 * CS, w = (deck.F ? deck.Wf : deck.W) * CS + .4, dep = 1.3 + .45 * e.front; F.saws = []; dhwHullDeco(b, win, F.g, F.saws, segs, { zf, w, dep, hh: Yd - .1 }, d.hull); }
     // headlights, the emblem, smokestacks
     const hc = cos('head');
     for (const s of [-1, 1]) for (let i = 0; i < 1 + (e.front >= 1 ? 1 : 0); i++) { const hx = s * (1.2 + i * .9), hy = Yd + .35; dC(b, hx, hy, -.15 - i * .05, .32, .3, dark, Math.PI / 2, 0, 10); dS(win, hx, hy, -.3, .25, hc, 1, 1, .4, 8); F.lights.push([hx, hy, -.3]); }
@@ -316,6 +318,61 @@
     F.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), DHW.M.dome); F.dome.scale.set(deck.half * CS + 2, 5 + lvC * .4, (maxZ - minZ) / 2 + 2); F.dome.position.set(0, Yd, (minZ + maxZ) / 2); F.dome.visible = false; F.g.add(F.dome);
     F.minZ = minZ; F.maxZ = maxZ; F.len = maxZ - minZ; F.half = deck.half * CS; F.cabH = cH; F.top = cy0 + cH;
     DHW.sc.add(F.g); DHW.fort = F; DHW.fortV = DH.ver;
+  }
+  /* ---------- hull add-ons on the outside of the hull ----------
+     segs: every outside edge of the hull (k: side, rear or front; m: its middle, u: along it, n: outward; y1 the deck top,
+     yb the skirt's bottom). pl: the plow. H: id -> level. Static parts go into the hull's merged geometry (b) or the lit one
+     (win); the saws are their own meshes (g), so they can spin. */
+  function dhwHullDeco(b, win, g, saws, segs, pl, H) {
+    const has = id => H && H[id] ? H[id] : 0, steel = '#9aa0a8', dark = '#3a3d44', rust = '#8a4a2a';
+    // a cone pointing along (nx, nz) (or straight up)
+    const spike = (x, y, z, nx, nz, r, h, c) => { const gm = new THREE.ConeGeometry(r, h, 5); b.geo(gm, M4(x + nx * h / 2, y, z + nz * h / 2, nz ? nz * Math.PI / 2 : 0, 0, nx ? -nx * Math.PI / 2 : 0), c); gm.dispose(); };
+    for (const S of segs) {
+      if (S.k === 'front') continue;
+      const L = DH_CS, at = (t, out, y) => [S.mx + S.ux * t + S.nx * out, y, S.mz + S.uz * t + S.nz * out], ry = S.ux ? Math.PI / 2 : 0, side = S.k === 'side';
+      if (side) {
+        const lw = has('wire'); if (lw) {
+          for (const t of [-L / 2 + .1, L / 2 - .1]) { const [x, y, z] = at(t, .35, S.y1 + .45); dB(b, x, y, z, .1, 1.1, .1, '#5a4a3a'); }
+          const rows = lw >= 3 ? 2 : 1; for (let rI = 0; rI < rows; rI++) for (let i = 0; i < 5 + (lw >= 5 ? 2 : 0); i++) { const n = 5 + (lw >= 5 ? 2 : 0), [x, y, z] = at(-L / 2 + (i + .5) * L / n, .38 + rI * .12, S.y1 + .7 - rI * .55); dT(b, x, y, z, .26 + lw * .02, .035, i & 1 ? '#8a8f96' : '#a8acb2', 0, ry + .5, 8); }
+          for (let i = 0; i < 4 + lw; i++) { const [x, y, z] = at(-L / 2 + (i + .5) * L / (4 + lw), .38, S.y1 + .95); dB(b, x, y, z, .12, .04, .12, '#c8ccd2'); } }
+        const ls = has('spikes'); if (ls) for (let i = 0; i < 2 + (ls >= 3 ? 1 : 0) + (ls >= 5 ? 1 : 0); i++) { const n = 2 + (ls >= 3 ? 1 : 0) + (ls >= 5 ? 1 : 0), [x, y, z] = at(-L / 2 + (i + .5) * L / n, .1, (S.y1 + S.yb) / 2); spike(x, y, z, S.nx, S.nz, .13 + ls * .015, .7 + ls * .1, ls >= 4 ? '#d8dde4' : '#a8acb2'); dB(b, x, y, z, .3, .3, .3, dark); }
+        const lg = has('grease'); if (lg) { const [x, y, z] = at(0, .2, S.yb + .25); dC(b, x, y, z, .14, .35, '#2a2b30', S.uz ? 0 : Math.PI / 2, S.ux ? 0 : Math.PI / 2, 6); const [x2, , z2] = at(0, .9, 0); dB(b, x2, .04, z2, S.ux ? 1.4 : .9, .03, S.uz ? 1.4 : .9, '#1a1a1c'); if (lg >= 3) { const [x3, y3, z3] = at(.5, .25, S.y1 - .1); dC(b, x3, y3, z3, .18, .5, '#c8a030', 0, 0, 8); } }
+        const lsw = has('saws'); if (lsw) { const [x, y, z] = at(0, .28, S.yb + .15); const m = new THREE.Mesh(dhwSawGeo(), DHW.M.v); m.position.set(x, y, z); m.rotation.set(0, S.nx ? 0 : Math.PI / 2, 0); m.scale.setScalar(.85 + lsw * .07); m.userData.keep = 1; g.add(m); saws.push(m); dB(b, x - S.nx * .1, y + .2, z - S.nz * .1, S.ux ? .5 : .25, .5, S.uz ? .5 : .25, dark); }
+        const lk = has('shock'); if (lk) { for (const t of [-L / 2 + .15, L / 2 - .15]) { const [x, y, z] = at(t, .55, S.y1 + .55); dB(b, x, y, z, .1, 1.1, .1, '#3a3020'); for (let j = 0; j < 2 + (lk >= 3 ? 1 : 0); j++) dC(b, x, S.y1 + .3 + j * .35, z, .09, .12, '#e8e0cc', 0, 0, 6); }
+          for (let j = 0; j < 2 + (lk >= 3 ? 1 : 0); j++) { const [x, , z] = at(0, .55, 0); dB(win, x, S.y1 + .3 + j * .35, z, S.ux ? L : .05, .05, S.uz ? L : .05, '#7fe8ff'); } }
+        const ll = has('lamps'); if (ll && ((S.mx * 7 + S.mz * 3) | 0) % 2 === 0) { const [x, y, z] = at(0, .3, S.y1 + .9); dB(b, x, y - .4, z, .12, .8, .12, dark); dB(b, x, y, z, S.ux ? .7 : .3, .4, S.uz ? .7 : .3, '#2a2b30'); const [x2, y2, z2] = at(0, .47, S.y1 + .9); dB(win, x2, y2, z2, S.ux ? .55 : .04, .28, S.uz ? .55 : .04, '#fff6d0'); }
+      } else {
+        const lt = has('tail'); if (lt) for (let i = 0; i < 2 + (lt >= 3 ? 1 : 0); i++) { const n = 2 + (lt >= 3 ? 1 : 0); for (const yy of lt >= 5 ? [S.y1 - .2, S.yb + .3] : [(S.y1 + S.yb) / 2]) { const [x, y, z] = at(-L / 2 + (i + .5) * L / n, .05, yy); spike(x, y, z, S.nx, S.nz, .14, .8 + lt * .1, '#c8ccd2'); } }
+        const lw = has('wire'); if (lw >= 2) for (let i = 0; i < 4; i++) { const [x, y, z] = at(-L / 2 + (i + .5) * L / 4, .35, S.y1 + .6); dT(b, x, y, z, .24, .035, '#8a8f96', 0, ry + .5, 8); }
+      }
+    }
+    // the mine dropper: a hopper at the back, in the middle of the rearmost edge
+    const lm = has('mines'); if (lm) { const R = segs.filter(S => S.k === 'rear'); if (R.length) { const S = R.reduce((a, c) => c.mz > a.mz || (c.mz === a.mz && Math.abs(c.mx) < Math.abs(a.mx)) ? c : a); dB(b, S.mx, S.y1 - .1, S.mz + .5, 1.4, 1, 1, '#4a5a3a'); dR(b, S.mx, S.yb + .1, S.mz + .9, .7, .15, .9, dark, .5); for (let i = 0; i < Math.min(5, lm + 1); i++) dS(b, S.mx - .5 + i * .25, S.y1 + .45, S.mz + .5, .14, i & 1 ? '#e83a2a' : '#3a3d44', 1, .5, 1, 6); } }
+    // on the plow
+    const { zf, w, dep, hh } = pl, zt = zf - dep;
+    const lr = has('ramsp'); if (lr) for (let i = 0; i < 3 + lr; i++) { const x = -w / 2 + .5 + i * (w - 1) / (2 + lr), zz = zf - dep * (1 - Math.abs(x) / w * .9) - .1; spike(x, hh * .45, zz, 0, -1, .2 + lr * .02, 1.1 + lr * .15, '#d8dde4'); }
+    const lc = has('catch'); if (lc) { for (let i = 0; i < 7 + lc; i++) { const x = -w / 2 + .3 + i * (w - .6) / (6 + lc); dR(b, x, hh * .4, zt - .9 + Math.abs(x) / w * 1.2, .12, hh * .8, .12, '#c83a2a', -.45); } dR(b, 0, hh * .75, zt - .6, w * .95, .14, .14, '#c83a2a'); dR(b, 0, .35, zt - 1.2, w * .8, .14, .14, '#c83a2a'); }
+    const lb = has('blade'); if (lb) { const gm = new THREE.BoxGeometry(w + .6, hh * .75, .25); b.geo(gm, M4(0, hh * .4, zt - 1.5, -.35, 0, 0), '#b8bec6'); gm.dispose(); dR(b, 0, .15, zt - 1.75, w + .7, .08, .35, '#e8ecf0'); for (const sx of [-1, 1]) dR(b, sx * w * .3, hh * .45, zt - .8, .3, .3, 1.6, dark, -.2); }
+  }
+  // a saw blade (its axis along x: it faces outward on a flank)
+  function dhwSawGeo() {
+    if (DHW.G.saw) return DHW.G.saw; const sb = new GB(); dC(sb, 0, 0, 0, .55, .06, '#c8ccd2', 0, Math.PI / 2, 16); dC(sb, 0, 0, 0, .14, .12, '#3a3d44', 0, Math.PI / 2, 8);
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; dR(sb, 0, Math.cos(a) * .58, Math.sin(a) * .58, .05, .14, .14, '#e8ecf0', a); }
+    for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; dR(sb, .04, Math.cos(a) * .3, Math.sin(a) * .3, .02, .08, .25, '#8a4a2a', a); }
+    DHW.G.saw = sb.build(); DHW.G.saw.userData = { keep: 1 }; return DHW.G.saw;
+  }
+  // a picture of a hull add-on for the shop: a short piece of skirt (or the plow) wearing it
+  const DHHPIC = new Map();
+  function dhHullPic(id, lv) {
+    const k = id + ':' + (lv || 1); if (DHHPIC.has(k)) return DHHPIC.get(k);
+    if (typeof g3Ok !== 'function' || !g3Ok()) return null; if (!G3.scene) g3Setup();
+    const h = DH_HBY[id], b = new GB(), win = new GB(), grp = new THREE.Group(), saws = [], H = { [id]: lv || 1 }, y1 = 2.2, yb = .8;
+    if (h.spot === 'front') { for (const s of [-1, 1]) { const gm = new THREE.BoxGeometry(2.6, 2, .35); b.geo(gm, M4(s * 1.3, 1.15, -1, -.25, s * .42, 0), '#d8b020'); gm.dispose(); } dB(b, 0, 1.6, 1.5, 5, 1.4, 3, '#6b7078'); dhwHullDeco(b, win, grp, saws, [], { zf: 0, w: 5, dep: 1.3, hh: 2.1 }, H); grp.rotation.set(.45, Math.PI - .8, 0); }
+    else if (h.spot === 'rear') { dB(b, 0, 1.6, 0, 4, 1.2, 1.4, '#4a4f58'); dB(b, 0, 1.5, .8, 4, 1.6, .25, '#6b7078'); const segs = [-1, 1].map(t => ({ k: 'rear', mx: t, mz: 1.0, ux: 1, uz: 0, nx: 0, nz: 1, y1, yb })); dhwHullDeco(b, win, grp, saws, segs, { zf: -9, w: 0, dep: 0, hh: 0 }, H); grp.rotation.set(.4, -.7, 0); }
+    else { dB(b, 0, 1.6, 0, 1.4, 1.2, 4, '#4a4f58'); dB(b, .8, 1.5, 0, .25, 1.6, 4, '#6b7078'); const segs = [-1, 1].map(t => ({ k: 'side', mx: 1.0, mz: t, ux: 0, uz: 1, nx: 1, nz: 0, y1, yb })); dhwHullDeco(b, win, grp, saws, segs, { zf: -9, w: 0, dep: 0, hh: 0 }, H); grp.rotation.set(.3, -.85, 0); }
+    const geos = [b.build()]; grp.add(new THREE.Mesh(geos[0], DHW.M.v)); if (win.p.length) { geos.push(win.build()); grp.add(new THREE.Mesh(geos[1], basic(0xffffff, { vertexColors: true }))); }
+    let c = null; try { c = g3Shoot(grp, geos, 200, 150, .84); } catch (e) { c = null; }
+    const url = c ? c.toDataURL() : null; if (url) DHHPIC.set(k, url); return url;
   }
   // a piece's base group into the merged hull (its meshes' geometry moved by its transform)
   function dhwMergeInto(b, grp, m) {
@@ -376,6 +433,37 @@
         { const m = P(new THREE.SphereGeometry(2.4, 18, 8, 0, TAU, 0, .7), '#e8eef4', 0, 0, .9, -Math.PI / 2); m.material = dhwMat('#e8eef4', THREE.DoubleSide); } cyl(.08, 1.6, steel, 0, 0, -.6, Math.PI / 2); sph(.3, '#fff2a0', 0, 0, -1.5); tip = [0, 0, -1.5]; glow = [.3, 2.8, '#fff2a0']; break;
       case 'storm': cyl(.5, 4, '#6a5a4a', 0, 2.2, 0, 0, 0, 0, .8, 8); cyl(.04, 1.5, '#c8ccd2', 0, 4.9, 0); sph(.2, '#bfe8ff', 0, 5.7, 0); hy = 4; par = head;
         { const sg = new THREE.Group(); sg.position.set(0, 0, -.6); head.add(sg); par = sg; sph(.35, dark, 0, 0, 0); for (let i = 0; i < 4; i++) box(.35, 2.6, .08, '#d8d0bc', Math.cos(i / 4 * TAU) * 1.3, Math.sin(i / 4 * TAU) * 1.3, 0, 0, 0, i / 4 * TAU - Math.PI / 2); spin = sg; } glow = [.25, 5.7, '#bfe8ff']; tip = [0, 1.7, 0]; break;
+      // ---- the second wave of salvage ----
+      case 'nail': cyl(.45, .45, '#5a6a7a', 0, .55, 0); hy = .85; par = head; box(.55, .4, .7, '#e8b020', 0, 0, 0); box(.2, .2, .6, '#2a2b30', 0, 0, -.6); box(.15, .5, .3, '#2a2b30', 0, -.3, .15); tip = [0, 0, -.95]; break;
+      case 'twin': cyl(.5, .45, dark, 0, .55, 0); hy = .9; par = head; box(.8, .45, .6, '#6a7a5a', 0, 0, .1); for (const sx of [-.2, .2]) cyl(.11, 1.4, '#4a4d52', sx, .05, -.6, Math.PI / 2); for (const sx of [-.2, .2]) tor(.12, .04, brass, sx, .05, -1.25); tip = [0, .05, -1.35]; break;
+      case 'buck': cyl(.42, .5, dark, 0, .5, 0); hy = .95; par = head; cyl(.38, .8, '#2a5a8a', 0, 0, .05, Math.PI / 2, 0, 0, .38, 12); tor(.39, .05, '#c8ccd2', 0, 0, -.2); tor(.39, .05, '#c8ccd2', 0, 0, .3); cyl(.2, .4, '#2a2b30', 0, 0, -.55, Math.PI / 2, 0, 0, .3); tip = [0, 0, -.8]; break;
+      case 'harpoon': box(w * .7, .35, l * .7, dark, 0, .45, 0); hy = .95; par = head; box(.5, .5, 1.2, '#6a4a32', 0, 0, .4); cyl(.09, 2.4, '#c8ccd2', 0, .15, -.9, Math.PI / 2); P(new THREE.ConeGeometry(.2, .5, 4), '#e8ecf0', 0, .15, -2.2, -Math.PI / 2); for (const sx of [-1, 1]) box(.06, .3, .3, '#e8ecf0', sx * .15, .15, -1.85); tor(.35, .06, '#c8a030', 0, 0, .9, Math.PI / 2); tip = [0, .15, -2.4]; break;
+      case 'tom': box(w * .6, .4, l * .5, dark, 0, .5, .3); hy = 1; par = head; box(.45, .45, 1.1, '#5a4a32', 0, 0, .6); cyl(.07, 3, '#2a2b30', 0, .1, -1.2, Math.PI / 2); cyl(.13, .3, '#2a2b30', 0, .1, -2.65, Math.PI / 2); cyl(.1, .6, '#4a4d52', 0, .4, .2, Math.PI / 2); for (const sx of [-1, 1]) box(.05, .5, .05, steel, sx * .2, -.4, -1.3, 0, 0, sx * .4); tip = [0, .1, -2.8]; break;
+      case 'cannon': cyl(1.1, .5, dark, 0, .5, 0, 0, 0, 0, 1.2, 12); hy = 1.3; par = head; sph(.75, '#4a5a4a', 0, 0, .2, 1, .8, 1.1); cyl(.4, 2, '#3a3d44', 0, .1, -1.1, Math.PI / 2, 0, 0, .48, 12); tor(.45, .1, brass, 0, .1, -2.05); for (const sx of [-1, 1]) cyl(.35, .15, '#6a4a32', sx * .8, -.3, .2, 0, 0, Math.PI / 2, .35, 10); tip = [0, .1, -2.2]; break;
+      case 'buzz': box(.8, .5, .8, '#d84a2a', 0, .55, 0); hy = 1; par = head; box(.5, .4, .5, '#3a3d44', 0, 0, .2); { const sg = new THREE.Group(); sg.position.set(0, 0, -.3); head.add(sg); par = sg; for (let i = 0; i < 3; i++) cyl(.06, .9, '#2a2b30', Math.cos(i / 3 * TAU) * .12, Math.sin(i / 3 * TAU) * .12, -.3, Math.PI / 2); spin = sg; } tip = [0, 0, -1]; break;
+      case 'chain': box(w * .8, .5, l * .7, '#6a7078', 0, .7, 0); for (const sx of [-1, 1]) for (const sz of [-1, 1]) cyl(.15, .1, '#2a2b30', sx * w * .3, .25, sz * .5, 0, 0, Math.PI / 2, .15, 8); hy = 1.3; par = head; box(.7, .6, .8, '#3a3d44', 0, 0, .2); { const sg = new THREE.Group(); sg.position.set(0, .05, -.3); head.add(sg); par = sg; for (let i = 0; i < 4; i++) cyl(.07, 1.4, '#2a2b30', Math.cos(i / 4 * TAU) * .17, Math.sin(i / 4 * TAU) * .17, -.6, Math.PI / 2); tor(.25, .05, '#d8a020', 0, 0, -.2); spin = sg; } tip = [0, .05, -1.4]; break;
+      case 'whirl': box(w * .75, 1, l * .75, '#4a5060', 0, .8, 0); hy = 1.8; par = head; cyl(.9, .5, '#d8a020', 0, 0, 0); box(1.6, .7, 1, '#3a3d44', 0, .3, .3);
+        for (const sx of [-.55, .55]) for (const sy of [0, .55]) { const sg = new THREE.Group(); sg.position.set(sx, .05 + sy, -.4); head.add(sg); par = sg; for (let i = 0; i < 4; i++) cyl(.06, 1.6, '#2a2b30', Math.cos(i / 4 * TAU) * .13, Math.sin(i / 4 * TAU) * .13, -.7, Math.PI / 2); if (!spin) spin = sg; else (head.userData.spins = head.userData.spins || []).push(sg); par = head; } tip = [0, .3, -2.2]; break;
+      case 'torch': cyl(.4, .5, '#3a5a8a', 0, .55, 0); sph(.3, '#c83a2a', .25, .5, .25, 1, 1.4, 1); hy = .95; par = head; box(.3, .3, .6, '#4a4d52', 0, 0, 0); cyl(.08, .7, '#c8a030', 0, 0, -.6, Math.PI / 2, 0, 0, .12); tip = [0, 0, -1]; glow = [.12, .95, '#5ab0ff']; break;
+      case 'tar': box(w * .8, .9, l * .7, '#1c1d21', 0, .75, .1); for (const sx of [-1, 1]) cyl(.4, .15, '#2a2b30', sx * w * .35, .35, 0, 0, 0, Math.PI / 2, .4, 10); hy = 1.25; par = head; box(.5, .4, .6, '#3a3d44', 0, 0, 0); cyl(.18, 1.2, '#2a2b30', 0, 0, -.8, Math.PI / 2, 0, 0, .28); tip = [0, 0, -1.5]; glow = [.15, 1.25, '#ff8a20']; break;
+      case 'inferno': cyl(1.3, 1.6, '#5a2a1a', 0, 1.2, 0, 0, 0, 0, 1.3, 14); for (let i = 0; i < 3; i++) tor(1.33, .08, '#2a2b30', 0, .6 + i * .55, 0, Math.PI / 2); for (const a of [0, 2.1, 4.2]) cyl(.2, 1, dark, Math.cos(a) * .8, 2.4, Math.sin(a) * .8); hy = 1.4; par = head; box(1, .9, 1.4, '#4a2a1a', 0, .2, -.9); cyl(.35, 1.2, '#2a2b30', 0, .2, -2, Math.PI / 2, 0, 0, .5, 10); tip = [0, .2, -2.6]; glow = [.4, 2.1, '#ff6a20']; break;
+      case 'horn': cyl(.45, .5, dark, 0, .55, 0); hy = .95; par = head; cyl(.12, .6, '#c8a030', 0, 0, .1, Math.PI / 2); cyl(.45, .9, '#c8a030', 0, 0, -.55, Math.PI / 2, 0, 0, .1, 12); hasHead = true; tip = [0, 0, -1]; break;
+      case 'quake': box(w * .8, .6, l * .8, '#3a3d44', 0, .5, 0); for (const sx of [-1, 1]) box(.3, 3, .3, '#d8b020', sx * 1.1, 2, 0); box(2.6, .35, .5, '#d8b020', 0, 3.5, 0); hy = 2.4; par = head; box(1.2, 1, 1.2, '#4a4d52', 0, 0, 0); cyl(.12, 1.2, '#c8ccd2', 0, .9, 0); hasHead = true; spin = null; tip = [0, -.5, 0]; break;
+      case 'umb': cyl(.35, .4, dark, 0, .5, 0); cyl(.05, 1.6, '#c8ccd2', 0, 1.4, 0); { const m = P(new THREE.ConeGeometry(.9, .45, 8, 1, true), '#e84a3a', 0, 2.2, 0); m.material = dhwMat('#e84a3a', THREE.DoubleSide); } box(.4, .3, .3, '#3a3d44', 0, .85, 0); hasHead = false; hy = 2.2; glow = [.3, 1.9, '#7fd0ff']; break;
+      case 'aegis': cyl(1.2, .4, dark, 0, .45, 0, 0, 0, 0, 1.3, 12); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; cyl(.5, .08, i & 1 ? '#c8ccd2' : '#a8b0bc', Math.cos(a) * 1, 1.5 + Math.sin(i * 2) * .2, Math.sin(a) * 1, Math.PI / 2, 0, 0, .5, 12).rotation.set(Math.PI / 2, 0, -a + Math.PI / 2); } cyl(.25, 2.4, '#4a4d52', 0, 1.5, 0); sph(.35, '#7fd0ff', 0, 2.8, 0); hasHead = false; hy = 2.8; glow = [.4, 2.8, '#7fd0ff']; break;
+      case 'tape': box(.7, .4, .7, '#5a6a7a', 0, .5, 0); hy = .9; par = head; cyl(.32, .25, '#b8b8b0', 0, .05, 0, Math.PI / 2, 0, 0, .32, 14); cyl(.14, .27, '#5a4a3a', 0, .05, 0, Math.PI / 2, 0, 0, .14, 8); box(.04, .2, .5, '#b8b8b0', 0, -.1, -.45); tip = [0, -.1, -.6]; break;
+      case 'crane': box(w * .8, .5, l * .7, '#c8a030', 0, .55, 0); cyl(.3, 1, dark, -w * .25, 1.2, 0); hy = 1.8; par = head; box(2.6, .25, .25, '#d8b020', .8, 0, 0); box(.25, .25, .8, '#d8b020', -.4, 0, .3); cyl(.03, 1.1, '#2a2a2e', 2, -.55, 0); box(.3, .25, .3, '#3a3d44', 2, -1.1, 0); sph(.12, '#ffb030', 2, -1.3, 0); tip = [2, -1.3, 0]; spin = head; break;
+      case 'sifter': box(.8, .5, .8, '#6a5a3a', 0, .5, 0); for (let i = 0; i < 4; i++) box(.75, .04, .05, '#c8ccd2', 0, .78, -.3 + i * .2); hasHead = false; hy = .8; for (let i = 0; i < 3; i++) cyl(.08, .05, '#d8b040', -.2 + i * .2, .82, .1, 0, 0, 0, .08, 8); break;
+      case 'vault': box(w * .8, 1.6, l * .8, '#6a7078', 0, 1.1, 0); cyl(.75, .2, '#b8bec6', 0, 1.1, -l * .4 - .05, Math.PI / 2, 0, 0, .75, 16); for (let i = 0; i < 4; i++) box(1.2, .1, .1, '#d8b040', 0, 1.1, -l * .4 - .18, 0, 0, i * Math.PI / 4); sph(.2, '#d8b040', 0, 1.1, -l * .4 - .2); box(w * .85, .2, l * .85, '#4a4d52', 0, 1.95, 0); hasHead = false; hy = 2; break;
+      case 'gnat': box(.8, .2, .8, '#3a3d44', 0, .4, 0); box(.7, .02, .7, '#e8c020', 0, .51, 0); hasHead = false; hy = .5; box(.3, .12, .3, '#c8a030', 0, .62, 0); for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(.3, .02, .06, '#2a2a2e', sx * .22, .7, sz * .22); break;
+      case 'hornet': box(w * .85, .3, l * .85, '#3a3d44', 0, .45, 0); box(w * .8, .02, .2, '#e8c020', 0, .61, 0); box(.2, .02, l * .8, '#e8c020', 0, .61, 0); box(1, 1.4, 1, '#c8a030', w * .25, 1.2, l * .25); box(.9, .3, .1, '#3a2a1e', w * .25, 1.5, l * .25 - .5); hasHead = false; hy = 1.9;
+        for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1]]) { box(.4, .15, .4, '#e8b020', sx * w * .22, .7, sz * l * .22); } break;
+      case 'tesla': cyl(.4, .4, dark, 0, .45, 0); cyl(.12, 1.4, '#6a5a4a', 0, 1.3, 0); for (let i = 0; i < 3; i++) tor(.3 - i * .05, .05, brass, 0, .9 + i * .3, 0, Math.PI / 2); hy = 2.2; par = head; P(new THREE.ConeGeometry(.15, .6, 6), '#bfe8ff', 0, 0, 0); hasHead = true; glow = [.25, 2.2, '#bfe8ff']; tip = [0, .2, 0]; break;
+      case 'frost': box(w * .8, 1, l * .7, '#e8ecf0', 0, .8, .1); for (let i = 0; i < 4; i++) box(w * .82, .06, .06, '#8ab8d8', 0, .5 + i * .2, -l * .35); hy = 1.3; par = head; cyl(.55, .3, '#4a8ab8', 0, 0, -.2, Math.PI / 2, 0, 0, .55, 14); { const sg = new THREE.Group(); sg.position.set(0, 0, -.4); head.add(sg); par = sg; for (let i = 0; i < 4; i++) box(.18, .9, .04, '#cfefff', 0, 0, 0, 0, 0, i / 4 * Math.PI); spin = sg; } tip = [0, 0, -.6]; glow = [.25, 1.3, '#9ad8ff']; break;
+      case 'sandbag': for (let i = 0; i < 3 + (lv >= 3 ? 1 : 0); i++) sph(.45, i & 1 ? '#a8946a' : '#b8a47a', (i % 2 - .5) * .45, .45 + Math.floor(i / 2) * .3, 0, 1, .55, 1.4); hasHead = false; hy = 1; break;
+      case 'bulk': box(w * .85, 1.6, l * .85, '#5a6068', 0, 1.1, 0); for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) box(.12, .12, .12, '#c8ccd2', sx * w * .43, .5 + i * .4, -l * .3 + (i & 1) * l * .6); box(w * .9, .2, l * .9, '#3a3d44', 0, 1.95, 0); box(w * .3, .3, l * .3, rust, 0, 2.2, 0); hasHead = false; hy = 2.1; break;
+      case 'rail': box(w * .8, .5, l * .8, dark, 0, .5, 0); cyl(.6, .6, '#5a5f66', 0, 1, .5); hy = 1.6; par = head; box(1.1, .7, 1.6, '#3a4458', 0, 0, .8);
+        for (const sx of [-.3, .3]) box(.18, .3, 4.2, '#c8ccd2', sx, 0, -1.6); for (let i = 0; i < 6; i++) tor(.42, .07, '#5ad0ff', 0, 0, -.3 - i * .6); box(.15, .15, 4, '#2a2b30', 0, 0, -1.6); tip = [0, 0, -3.7]; glow = [.4, 1.6, '#5ad0ff']; break;
     }
     par = base;
     // the level shows: a collar from 2, side plates from 3, brass trim from 4, a lit bulb and an aerial at 5, and pips for every level
@@ -398,6 +486,19 @@
     try { c = g3Shoot(grp, [], 200, 150, .84); } catch (e) { c = null; }
     grp.traverse(o => { if (o.geometry) o.geometry.dispose(); });
     const url = c ? c.toDataURL() : null; if (url) DHPIC.set(k, url); return url;
+  }
+
+  // the same piece seen straight from above, its front up, framed to its footprint (for the builder's overhead view)
+  const DHTOP = new Map();
+  function dhEqTop(id, lv) {
+    const k = id + ':' + (lv || 1); if (DHTOP.has(k)) return DHTOP.get(k);
+    if (typeof g3Ok !== 'function' || !g3Ok()) return null; if (!G3.scene) g3Setup();
+    const q = DH_QBY[id], m = dhEqModel(id, lv || 1), grp = new THREE.Group(); grp.add(m.base); if (m.head) { m.head.position.y = m.hy; grp.add(m.head); }
+    grp.rotation.set(Math.PI / 2, 0, 0);
+    const w = q.w * DH_CS, l = q.l * DH_CS, mg = .3 * DH_CS; let c = null;
+    try { c = g3Shoot(grp, [], Math.round(q.w * 56 + 34), Math.round(q.l * 56 + 34), [-w / 2 - mg, -l / 2 - mg, w / 2 + mg, l / 2 + mg]); } catch (e) { c = null; }
+    grp.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+    if (c) DHTOP.set(k, c); return c;
   }
 
   /* ---------- effects: pooled instanced particles, beams, rings and lightning ---------- */
@@ -494,13 +595,14 @@
     F.g.position.set(fx, bob + (DH.ph === 'garage' ? 0 : 0), 0); F.g.rotation.set(Math.sin(t * 7.3) * .003 * (run ? 1 : 0), run ? -run.F.vx * .006 : 0, roll);
     // wheels roll with the road
     F.wa = (F.wa || 0) + (run ? run.spd : DH.ph === 'garage' ? 0 : 0) * dt / F.wr;
+    if (F.saws) for (const m of F.saws) m.rotation.x += (run ? 14 : 2) * dt;
     F.wheels.forEach((w, i) => { De.set(-F.wa, 0, 0); Dq.setFromEuler(De); Dm4.compose(Dv.set(w[0], w[1], w[2]), Dq, Ds.set(w[3], F.wr, F.wr)); F.wm.setMatrixAt(i, Dm4); }); F.wm.instanceMatrix.needsUpdate = true;
     // the heads turn smoothly toward their aim; spinners spin
     for (const H of F.heads) {
       if (!H.g) continue; const k = H.q.k;
       if (k === 'gear' || k === 'pulse' || k === 'arc' || k === 'repair') { H.yaw += dt * (k === 'repair' ? 1.2 : 2); H.g.rotation.y = H.yaw; continue; }   // these just turn
       const a = H.aim === undefined ? H.ry0 + (k === 'flame' ? 0 : Math.sin(t * .6 + H.x) * .5) : H.aim; H.yaw += angD(H.yaw, a) * Math.min(1, dt * 8); H.g.rotation.y = H.yaw;
-      if (H.spin && H.spin !== H.g) { H.sv = (H.sv || 0) + ((H.firing ? 1 : .05) - (H.sv || 0)) * Math.min(1, dt * 3); H.spin.rotation.z += H.sv * dt * 22; }
+      if (H.spin && H.spin !== H.g) { H.sv = (H.sv || 0) + ((H.firing ? 1 : .05) - (H.sv || 0)) * Math.min(1, dt * 3); H.spin.rotation.z += H.sv * dt * 22; if (H.g && H.g.userData.spins) for (const sg of H.g.userData.spins) sg.rotation.z = -H.spin.rotation.z; }
     }
     // the flag waves
     if (F.flag) { const a = F.flag.geometry.attributes.position, A = F.flag0, w = run ? 1.6 : .7; for (let i = 0; i < a.count; i++) { const x = A[i * 3]; a.setZ(i, Math.sin(x * 2.6 - t * 7 * w) * .22 * x * w + Math.sin(x * 5 + t * 11) * .04 * x); } a.needsUpdate = true; F.flag.rotation.y = Math.PI / 2 + (run ? .35 : .1); }

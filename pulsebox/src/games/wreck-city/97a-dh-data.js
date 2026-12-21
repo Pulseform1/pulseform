@@ -9,16 +9,16 @@
   // lvl: the highest completed level needed; cost: gears; mw/ml: the main deck's widest and longest; slots: equipment pieces
   // that can be placed; front/rear/side/sec/wheel/armor/cabin/deco: the highest level each expansion may reach
   const DH_TIERS = [
-    { n: 'Scrap Runner', lvl: 0, cost: 0, mw: 4, ml: 8, slots: 4, front: 0, rear: 0, side: 0, sec: 0, wheel: 1, armor: 2, cabin: 1, deco: 1, d: 'A salvaged chassis, a cab and a prayer.' },
-    { n: 'Road Survivor', lvl: 3, cost: 250, mw: 6, ml: 8, slots: 6, front: 1, rear: 1, side: 0, sec: 0, wheel: 2, armor: 3, cabin: 2, deco: 2, d: 'Wider, braced, and a little more honest about its rust.' },
-    { n: 'Wasteland Hauler', lvl: 8, cost: 700, mw: 6, ml: 10, slots: 8, front: 2, rear: 1, side: 1, sec: 0, wheel: 2, armor: 4, cabin: 2, deco: 3, d: 'A real industrial platform with side sponsons.' },
-    { n: 'Iron Convoy', lvl: 15, cost: 1600, mw: 8, ml: 12, slots: 11, front: 2, rear: 2, side: 1, sec: 1, wheel: 3, armor: 5, cabin: 3, deco: 4, d: 'Tows its first trailer section.' },
-    { n: 'Rolling Stronghold', lvl: 25, cost: 3200, mw: 8, ml: 14, slots: 14, front: 3, rear: 2, side: 2, sec: 1, wheel: 3, armor: 6, cabin: 3, deco: 5, d: 'A fortress that happens to have wheels.' },
-    { n: 'Steel Behemoth', lvl: 38, cost: 6000, mw: 10, ml: 16, slots: 18, front: 3, rear: 3, side: 2, sec: 2, wheel: 4, armor: 7, cabin: 4, deco: 6, d: 'An enormous industrial landship.' },
-    { n: 'Wasteland Titan', lvl: 55, cost: 10500, mw: 10, ml: 18, slots: 22, front: 4, rear: 3, side: 3, sec: 2, wheel: 4, armor: 8, cabin: 4, deco: 7, d: 'Multi-section and taller than the overpasses.' },
-    { n: 'Iron Colossus', lvl: 75, cost: 17000, mw: 12, ml: 20, slots: 27, front: 4, rear: 4, side: 3, sec: 3, wheel: 5, armor: 9, cabin: 5, deco: 8, d: 'A rolling compound of steel and smoke.' },
-    { n: 'Highway Leviathan', lvl: 100, cost: 26000, mw: 12, ml: 22, slots: 32, front: 5, rear: 4, side: 4, sec: 3, wheel: 5, armor: 10, cabin: 5, deco: 9, d: 'The road shakes when it passes.' },
-    { n: 'Apocalypse Monarch', lvl: 130, cost: 40000, mw: 14, ml: 24, slots: 40, front: 5, rear: 5, side: 4, sec: 4, wheel: 6, armor: 12, cabin: 6, deco: 10, d: 'A whole survival compound rolling down the highway.' },
+    { n: 'Scrap Runner', lvl: 0, cost: 0, mw: 6, ml: 10, slots: 4, front: 1, rear: 1, side: 1, sec: 0, wheel: 2, armor: 3, cabin: 2, deco: 2, d: 'A salvaged chassis, a cab and a prayer.' },
+    { n: 'Road Survivor', lvl: 2, cost: 250, mw: 6, ml: 12, slots: 6, front: 2, rear: 1, side: 1, sec: 0, wheel: 2, armor: 4, cabin: 2, deco: 3, d: 'Wider, braced, and a little more honest about its rust.' },
+    { n: 'Wasteland Hauler', lvl: 4, cost: 700, mw: 8, ml: 12, slots: 8, front: 2, rear: 2, side: 2, sec: 0, wheel: 3, armor: 5, cabin: 3, deco: 4, d: 'A real industrial platform with side sponsons.' },
+    { n: 'Iron Convoy', lvl: 7, cost: 1600, mw: 8, ml: 14, slots: 11, front: 3, rear: 2, side: 2, sec: 1, wheel: 3, armor: 6, cabin: 3, deco: 5, d: 'Tows its first trailer section.' },
+    { n: 'Rolling Stronghold', lvl: 10, cost: 3200, mw: 10, ml: 16, slots: 14, front: 3, rear: 3, side: 2, sec: 1, wheel: 4, armor: 7, cabin: 4, deco: 6, d: 'A fortress that happens to have wheels.' },
+    { n: 'Steel Behemoth', lvl: 15, cost: 6000, mw: 10, ml: 18, slots: 18, front: 4, rear: 3, side: 3, sec: 2, wheel: 4, armor: 8, cabin: 4, deco: 7, d: 'An enormous industrial landship.' },
+    { n: 'Wasteland Titan', lvl: 20, cost: 10500, mw: 12, ml: 20, slots: 22, front: 4, rear: 4, side: 3, sec: 2, wheel: 5, armor: 9, cabin: 5, deco: 8, d: 'Multi-section and taller than the overpasses.' },
+    { n: 'Iron Colossus', lvl: 30, cost: 17000, mw: 12, ml: 22, slots: 27, front: 5, rear: 4, side: 4, sec: 3, wheel: 5, armor: 10, cabin: 5, deco: 9, d: 'A rolling compound of steel and smoke.' },
+    { n: 'Highway Leviathan', lvl: 40, cost: 26000, mw: 14, ml: 24, slots: 32, front: 5, rear: 5, side: 4, sec: 3, wheel: 6, armor: 11, cabin: 6, deco: 10, d: 'The road shakes when it passes.' },
+    { n: 'Apocalypse Monarch', lvl: 50, cost: 40000, mw: 14, ml: 26, slots: 40, front: 6, rear: 5, side: 5, sec: 4, wheel: 6, armor: 12, cabin: 6, deco: 10, d: 'A whole survival compound rolling down the highway.' },
   ];
 
   /* ---------- the expansions: each level visibly changes the fortress ---------- */
@@ -42,29 +42,79 @@
   // k: how it works; rng/dmg/rate etc. at level 1 (each level: +g of each stat). dir: it fires the way it faces.
   const DH_EQ = [
     { id: 'plink', n: 'Scrap Plinker', cat: 'turret', w: 1, l: 1, c: 60, lv: 0, tier: 0, k: 'bolt', rng: 24, dmg: 7, rate: 2.2, g: .28, d: 'A pipe on a swivel. Plinks at anything that gets close.' },
-    { id: 'plate', n: 'Plate Stack', cat: 'armor', w: 1, l: 1, c: 110, lv: 1, tier: 0, k: 'armor', hp: 30, red: .02, g: .3, d: 'Bolted scrap plating: more condition, less damage.' },
-    { id: 'patch', n: 'Patch Rig', cat: 'repair', w: 1, l: 1, c: 200, lv: 3, tier: 0, k: 'repair', hps: 1.2, g: .35, d: 'A welder on a robot arm. Fixes the hull while you drive.' },
-    { id: 'bolt', n: 'Bolt Thrower', cat: 'turret', w: 1, l: 1, c: 220, lv: 4, tier: 1, k: 'bolt', rng: 34, dmg: 16, rate: 1.3, pierce: 2, g: .3, d: 'Fires rebar bolts that punch through two zombies.' },
-    { id: 'spout', n: 'Furnace Spout', cat: 'flame', w: 1, l: 2, c: 320, lv: 6, tier: 1, k: 'flame', rng: 13, dps: 28, dir: 1, g: .32, d: 'A boiler pipe that breathes cartoon fire the way it faces.' },
-    { id: 'magnet', n: 'Gear Magnet', cat: 'gear', w: 1, l: 1, c: 380, lv: 7, tier: 1, k: 'gear', pct: .1, g: .5, d: 'Pulls in loose parts: more gears from every zombie.' },
-    { id: 'rattle', n: 'Rattle Tower', cat: 'rotary', w: 2, l: 2, c: 480, lv: 8, tier: 2, k: 'bolt', rng: 30, dmg: 5, rate: 8, g: .28, d: 'A rotary blaster tower that never stops spinning.' },
-    { id: 'thump', n: 'Thump Coil', cat: 'pulse', w: 2, l: 2, c: 680, lv: 11, tier: 2, k: 'pulse', rng: 15, dmg: 26, rate: .55, g: .3, d: 'A big spring coil: a shockwave that knocks the dead flat.' },
-    { id: 'dome', n: 'Junk Dome', cat: 'shield', w: 2, l: 2, c: 850, lv: 13, tier: 3, k: 'shield', sh: 60, rg: 6, g: .35, d: 'A cage of car doors and humming wire: soaks hits first.' },
-    { id: 'rocket', n: 'Bottle Rocket Rack', cat: 'turret', w: 2, l: 1, c: 1000, lv: 16, tier: 3, k: 'rocket', rng: 46, dmg: 30, rate: .7, rad: 5, g: .3, d: 'Fizzing rockets that home in and pop in a cloud of confetti.' },
-    { id: 'wasp', n: 'Scrap Wasp Hive', cat: 'drone', w: 2, l: 1, c: 1200, lv: 19, tier: 3, k: 'drone', n2: 2, rng: 44, dmg: 9, rate: 2, g: .3, d: 'Little propeller drones that buzz out and back.' },
-    { id: 'grind', n: 'Gatling Grinder', cat: 'rotary', w: 2, l: 2, c: 1500, lv: 22, tier: 4, k: 'bolt', rng: 34, dmg: 9, rate: 11, g: .28, d: 'Six barrels of salvaged fury on a crane bearing.' },
-    { id: 'mortar', n: 'Mortar Kettle', cat: 'experimental', w: 2, l: 2, c: 1900, lv: 26, tier: 4, k: 'mortar', rng: 58, dmg: 44, rate: .42, rad: 7, g: .3, d: 'Lobs a whistling kettle far down the road.' },
-    { id: 'arc', n: 'Arc Lantern', cat: 'experimental', w: 2, l: 2, c: 2600, lv: 30, tier: 5, k: 'arc', rng: 24, dmg: 30, rate: 1.1, chain: 4, g: .3, d: 'A storm in a jar: lightning that jumps zombie to zombie.' },
-    { id: 'dragon', n: 'Dragon Boiler', cat: 'flame', w: 2, l: 2, c: 3200, lv: 35, tier: 5, k: 'flame', rng: 19, dps: 75, dir: 1, g: .32, d: 'A locomotive boiler with a very bad temper.' },
-    { id: 'bay', n: 'Rebuild Bay', cat: 'repair', w: 2, l: 2, c: 3600, lv: 40, tier: 6, k: 'repair', hps: 5, g: .35, d: 'A whole workshop on the deck. Serious repairs on the move.' },
-    { id: 'sun', n: 'Sun Furnace', cat: 'legendary', w: 3, l: 3, c: 9500, lv: 60, tier: 7, k: 'beam', rng: 42, dps: 150, g: .3, d: 'LEGENDARY. A mirror dish that burns a line down the highway.' },
-    { id: 'storm', n: 'Thunder Mill', cat: 'legendary', w: 3, l: 3, c: 13000, lv: 85, tier: 8, k: 'storm', rng: 60, dmg: 70, rate: 5, g: .3, d: 'LEGENDARY. A windmill that calls lightning on the swarm.' },
+    { id: 'plate', n: 'Plate Stack', cat: 'armor', w: 1, l: 1, c: 110, lv: 0, tier: 0, k: 'armor', hp: 30, red: .02, g: .3, d: 'Bolted scrap plating: more condition, less damage.' },
+    { id: 'patch', n: 'Patch Rig', cat: 'repair', w: 1, l: 1, c: 200, lv: 0, tier: 0, k: 'repair', hps: 1.2, g: .35, d: 'A welder on a robot arm. Fixes the hull while you drive.' },
+    { id: 'bolt', n: 'Bolt Thrower', cat: 'turret', w: 1, l: 1, c: 220, lv: 0, tier: 0, k: 'bolt', rng: 34, dmg: 16, rate: 1.3, pierce: 2, g: .3, d: 'Fires rebar bolts that punch through two zombies.' },
+    { id: 'spout', n: 'Furnace Spout', cat: 'flame', w: 1, l: 2, c: 320, lv: 0, tier: 0, k: 'flame', rng: 13, dps: 28, dir: 1, g: .32, d: 'A boiler pipe that breathes cartoon fire the way it faces.' },
+    { id: 'magnet', n: 'Gear Magnet', cat: 'gear', w: 1, l: 1, c: 380, lv: 0, tier: 0, k: 'gear', pct: .1, g: .5, d: 'Pulls in loose parts: more gears from every zombie.' },
+    { id: 'rattle', n: 'Rattle Tower', cat: 'rotary', w: 2, l: 2, c: 480, lv: 0, tier: 0, k: 'bolt', rng: 30, dmg: 5, rate: 8, g: .28, d: 'A rotary blaster tower that never stops spinning.' },
+    { id: 'thump', n: 'Thump Coil', cat: 'pulse', w: 2, l: 2, c: 680, lv: 2, tier: 0, k: 'pulse', rng: 15, dmg: 26, rate: .55, g: .3, d: 'A big spring coil: a shockwave that knocks the dead flat.' },
+    { id: 'dome', n: 'Junk Dome', cat: 'shield', w: 2, l: 2, c: 850, lv: 3, tier: 0, k: 'shield', sh: 60, rg: 6, g: .35, d: 'A cage of car doors and humming wire: soaks hits first.' },
+    { id: 'rocket', n: 'Bottle Rocket Rack', cat: 'turret', w: 2, l: 1, c: 1000, lv: 2, tier: 0, k: 'rocket', rng: 46, dmg: 30, rate: .7, rad: 5, g: .3, d: 'Fizzing rockets that home in and pop in a cloud of confetti.' },
+    { id: 'wasp', n: 'Scrap Wasp Hive', cat: 'drone', w: 2, l: 1, c: 1200, lv: 3, tier: 0, k: 'drone', n2: 2, rng: 44, dmg: 9, rate: 2, g: .3, d: 'Little propeller drones that buzz out and back.' },
+    { id: 'grind', n: 'Gatling Grinder', cat: 'rotary', w: 2, l: 2, c: 1500, lv: 5, tier: 0, k: 'bolt', rng: 34, dmg: 9, rate: 11, g: .28, d: 'Six barrels of salvaged fury on a crane bearing.' },
+    { id: 'mortar', n: 'Mortar Kettle', cat: 'experimental', w: 2, l: 2, c: 1900, lv: 6, tier: 0, k: 'mortar', rng: 58, dmg: 44, rate: .42, rad: 7, g: .3, d: 'Lobs a whistling kettle far down the road.' },
+    { id: 'arc', n: 'Arc Lantern', cat: 'experimental', w: 2, l: 2, c: 2600, lv: 8, tier: 0, k: 'arc', rng: 24, dmg: 30, rate: 1.1, chain: 4, g: .3, d: 'A storm in a jar: lightning that jumps zombie to zombie.' },
+    { id: 'dragon', n: 'Dragon Boiler', cat: 'flame', w: 2, l: 2, c: 3200, lv: 10, tier: 0, k: 'flame', rng: 19, dps: 75, dir: 1, g: .32, d: 'A locomotive boiler with a very bad temper.' },
+    { id: 'bay', n: 'Rebuild Bay', cat: 'repair', w: 2, l: 2, c: 3600, lv: 6, tier: 0, k: 'repair', hps: 5, g: .35, d: 'A whole workshop on the deck. Serious repairs on the move.' },
+    { id: 'sun', n: 'Sun Furnace', cat: 'legendary', w: 3, l: 3, c: 9500, lv: 25, tier: 0, k: 'beam', rng: 42, dps: 150, g: .3, d: 'LEGENDARY. A mirror dish that burns a line down the highway.' },
+    { id: 'storm', n: 'Thunder Mill', cat: 'legendary', w: 3, l: 3, c: 13000, lv: 40, tier: 0, k: 'storm', rng: 60, dmg: 70, rate: 5, g: .3, d: 'LEGENDARY. A windmill that calls lightning on the swarm.' },
+    // the second wave of salvage: 27 more pieces (most open from the start)
+    { id: 'nail', n: 'Nail Gun Nest', cat: 'turret', w: 1, l: 1, c: 90, lv: 0, tier: 0, k: 'bolt', rng: 22, dmg: 4, rate: 4.5, g: .28, d: 'A roofing nailer on a lazy Susan. Fast, cheap, annoying.' },
+    { id: 'twin', n: 'Twin Pipe Cannon', cat: 'turret', w: 1, l: 1, c: 160, lv: 0, tier: 0, k: 'bolt', rng: 28, dmg: 12, rate: 1.8, g: .3, d: 'Two exhaust pipes welded side by side, firing turns.' },
+    { id: 'buck', n: 'Buckshot Barrel', cat: 'turret', w: 1, l: 1, c: 240, lv: 0, tier: 0, k: 'bolt', rng: 18, dmg: 9, rate: 1.1, multi: 3, g: .3, d: 'An oil drum full of bolts: hits three zombies a shot.' },
+    { id: 'harpoon', n: 'Harpoon Launcher', cat: 'turret', w: 1, l: 2, c: 420, lv: 0, tier: 0, k: 'bolt', rng: 40, dmg: 26, rate: .8, pierce: 4, g: .3, d: 'A whaling gun. Skewers a whole line of the dead.' },
+    { id: 'tom', n: 'Long Tom Rifle', cat: 'turret', w: 1, l: 2, c: 600, lv: 1, tier: 0, k: 'bolt', rng: 64, dmg: 55, rate: .45, g: .3, d: 'A barrel as long as a lamp post. Picks off the far ones.' },
+    { id: 'cannon', n: 'Scrap Cannon', cat: 'turret', w: 2, l: 2, c: 1100, lv: 3, tier: 0, k: 'rocket', rng: 40, dmg: 48, rate: .5, rad: 4, g: .3, d: 'Fires a hubcap packed with gunpowder. Big bang.' },
+    { id: 'buzz', n: 'Buzz Box', cat: 'rotary', w: 1, l: 1, c: 200, lv: 0, tier: 0, k: 'bolt', rng: 24, dmg: 3, rate: 6, g: .28, d: 'A leaf blower motor turning three tiny barrels.' },
+    { id: 'chain', n: 'Chain Gun Cart', cat: 'rotary', w: 2, l: 1, c: 700, lv: 0, tier: 0, k: 'bolt', rng: 30, dmg: 6, rate: 8, g: .28, d: 'A shopping cart with a bicycle-chain gatling.' },
+    { id: 'whirl', n: 'Whirlwind Quad', cat: 'rotary', w: 2, l: 2, c: 2400, lv: 12, tier: 0, k: 'bolt', rng: 36, dmg: 8, rate: 15, g: .28, d: 'Four spinning barrel packs on a crane turret.' },
+    { id: 'torch', n: 'Blow Torch', cat: 'flame', w: 1, l: 1, c: 150, lv: 0, tier: 0, k: 'flame', rng: 9, dps: 18, dir: 1, g: .32, d: 'A welding torch turned all the way up.' },
+    { id: 'tar', n: 'Tar Sprayer', cat: 'flame', w: 2, l: 1, c: 650, lv: 0, tier: 0, k: 'flame', rng: 15, dps: 36, dir: 1, slow: .5, g: .32, d: 'Burning road tar: it scorches and it sticks (they slow down).' },
+    { id: 'inferno', n: 'Inferno Drum', cat: 'flame', w: 2, l: 2, c: 4200, lv: 15, tier: 0, k: 'flame', rng: 24, dps: 120, dir: 1, g: .32, d: 'A rolling furnace. Nothing walks through it.' },
+    { id: 'horn', n: 'Air Horn Blaster', cat: 'pulse', w: 1, l: 1, c: 260, lv: 0, tier: 0, k: 'pulse', rng: 10, dmg: 12, rate: .8, g: .3, d: 'A truck horn so loud it knocks them off the hull.' },
+    { id: 'quake', n: 'Quake Hammer', cat: 'pulse', w: 2, l: 2, c: 2200, lv: 9, tier: 0, k: 'pulse', rng: 21, dmg: 60, rate: .35, g: .3, d: 'A pile driver that pounds the road into a shockwave.' },
+    { id: 'umb', n: 'Umbrella Shield', cat: 'shield', w: 1, l: 1, c: 240, lv: 0, tier: 0, k: 'shield', sh: 25, rg: 3, g: .35, d: 'A patio umbrella with a car battery. It works. Mostly.' },
+    { id: 'aegis', n: 'Hubcap Aegis', cat: 'shield', w: 2, l: 2, c: 3000, lv: 12, tier: 0, k: 'shield', sh: 150, rg: 12, g: .35, d: 'A great humming wall of polished hubcaps.' },
+    { id: 'tape', n: 'Duct Tape Dispenser', cat: 'repair', w: 1, l: 1, c: 120, lv: 0, tier: 0, k: 'repair', hps: .7, g: .35, d: 'Fixes everything. Eventually.' },
+    { id: 'crane', n: 'Repair Crane', cat: 'repair', w: 2, l: 1, c: 1300, lv: 2, tier: 0, k: 'repair', hps: 3, g: .35, d: 'A tow crane with a welder on the hook.' },
+    { id: 'sifter', n: 'Scrap Sifter', cat: 'gear', w: 1, l: 1, c: 180, lv: 0, tier: 0, k: 'gear', pct: .06, g: .5, d: 'A rattling sieve that catches loose bolts.' },
+    { id: 'vault', n: 'Gear Vault', cat: 'gear', w: 2, l: 2, c: 2000, lv: 4, tier: 0, k: 'gear', pct: .3, g: .5, d: 'A bank vault on the deck, full of shiny gears.' },
+    { id: 'gnat', n: 'Gnat Drone Pad', cat: 'drone', w: 1, l: 1, c: 380, lv: 0, tier: 0, k: 'drone', n2: 1, rng: 36, dmg: 6, rate: 2.2, g: .3, d: 'One little drone with a peashooter.' },
+    { id: 'hornet', n: 'Hornet Carrier', cat: 'drone', w: 2, l: 2, c: 3400, lv: 10, tier: 0, k: 'drone', n2: 4, rng: 52, dmg: 14, rate: 2.2, g: .3, d: 'A flight deck of angry yellow drones.' },
+    { id: 'tesla', n: 'Tesla Spike', cat: 'experimental', w: 1, l: 1, c: 520, lv: 0, tier: 0, k: 'arc', rng: 16, dmg: 14, rate: 1.2, chain: 2, g: .3, d: 'A lightning rod that throws the lightning back.' },
+    { id: 'frost', n: 'Frost Fan', cat: 'experimental', w: 2, l: 1, c: 900, lv: 1, tier: 0, k: 'flame', rng: 17, dps: 10, dir: 1, slow: .35, frost: 1, g: .32, d: 'A freezer-truck fan. They slow right down in the cold.' },
+    { id: 'sandbag', n: 'Sandbag Wall', cat: 'armor', w: 1, l: 1, c: 70, lv: 0, tier: 0, k: 'armor', hp: 18, red: .01, g: .3, d: 'Sacks of sand. Cheap, heavy, honest.' },
+    { id: 'bulk', n: 'Bulkhead Block', cat: 'armor', w: 2, l: 2, c: 1400, lv: 4, tier: 0, k: 'armor', hp: 130, red: .05, g: .3, d: 'A slab of ship hull riveted to the deck.' },
+    { id: 'rail', n: 'Rail Lancer', cat: 'legendary', w: 2, l: 3, c: 11000, lv: 30, tier: 0, k: 'bolt', rng: 90, dmg: 220, rate: .5, pierce: 12, g: .3, d: 'LEGENDARY. A magnet rail that fires a train spike down the whole road.' },
   ];
   const DH_QBY = {}; for (const e of DH_EQ) DH_QBY[e.id] = e;
-  const DH_QCATS = [['turret', 'Turrets'], ['rotary', 'Rotary'], ['flame', 'Flame'], ['pulse', 'Pulse'], ['shield', 'Shields'], ['repair', 'Repair'], ['gear', 'Gear'], ['armor', 'Armor'], ['drone', 'Drones'], ['experimental', 'Experimental'], ['legendary', 'Legendary']];
+  const DH_QCATS = [['turret', 'Turrets'], ['hull', 'Hull Add-ons'], ['rotary', 'Rotary'], ['flame', 'Flame'], ['pulse', 'Pulse'], ['shield', 'Shields'], ['repair', 'Repair'], ['gear', 'Gear'], ['armor', 'Armor'], ['drone', 'Drones'], ['experimental', 'Experimental'], ['legendary', 'Legendary']];
   const DH_QMAX = 5;
   const dhQUp = (q, lvl) => Math.round(q.c * .6 * Math.pow(1.75, lvl));      // the price to raise a piece from level lvl (1..4)
   const dhQStat = (q, s, lvl) => q[s] * (1 + q.g * (lvl - 1));               // a stat at level lvl
+
+  /* ---------- hull add-ons: bolted to the outside of the hull (no deck space), one of each, five levels ----------
+     spot: side (both flanks), front (the plow), rear (the tail). dps: what touching it does to a zombie a second;
+     slow: how much slower they walk next to it; ram: more plow damage; knock: chance a second to throw a clinger off;
+     mine: mines dropped a second. Each level: +g of each stat. */
+  const DH_HULL = [
+    { id: 'wire', n: 'Barbed Wire', spot: 'side', c: 150, lv: 0, dps: 6, slow: .35, g: .35, d: 'Coils of rusty barbed wire along both sides. Climbers get cut up and slowed down.' },
+    { id: 'spikes', n: 'Spike Rails', spot: 'side', c: 350, lv: 0, dps: 12, g: .35, d: 'Sharpened rebar sticking out of both flanks.' },
+    { id: 'grease', n: 'Grease Jets', spot: 'side', c: 450, lv: 0, slow: .5, knock: .25, g: .3, d: 'Squirts engine grease down the sides: they slip and slide off.' },
+    { id: 'saws', n: 'Saw Skirts', spot: 'side', c: 900, lv: 2, dps: 24, g: .35, d: 'Spinning circular saws along both skirts.' },
+    { id: 'shock', n: 'Shock Fence', spot: 'side', c: 1400, lv: 4, dps: 16, knock: .6, g: .35, d: 'Live wire on posts: zaps anything holding on and throws it off.' },
+    { id: 'ramsp', n: 'Ram Spikes', spot: 'front', c: 300, lv: 0, ram: .35, g: .3, d: 'Big steel spikes on the plow. The ram hits much harder.' },
+    { id: 'catch', n: 'Cow Catcher', spot: 'front', c: 600, lv: 0, ram: .2, knock: 1, g: .3, d: 'A steel grille on the nose that flings zombies aside instead of letting them climb on.' },
+    { id: 'blade', n: 'Plow Blade', spot: 'front', c: 1600, lv: 5, ram: .8, g: .3, d: 'A sharpened bulldozer blade. Big ones go down too.' },
+    { id: 'tail', n: 'Tail Spikes', spot: 'rear', c: 250, lv: 0, dps: 10, g: .35, d: 'A bristle of spikes on the back for the ones that chase you.' },
+    { id: 'mines', n: 'Mine Dropper', spot: 'rear', c: 800, lv: 1, mine: .35, dmg: 40, g: .3, d: 'Drops little mines out the back for the chasers to step on.' },
+    { id: 'lamps', n: 'Flood Lamps', spot: 'side', c: 500, lv: 0, slow: .2, g: .3, d: 'Blinding work lamps along the sides. Dazzled zombies stumble and slow.' },
+  ];
+  const DH_HBY = {}; for (const e of DH_HULL) DH_HBY[e.id] = e;
+  const DH_HMAX = 5;
+  const dhHUp = (h, lvl) => Math.round(h.c * .7 * Math.pow(1.7, lvl));     // the price to raise an add-on from level lvl
+  const dhHStat = (h, s, lvl) => (h[s] || 0) * (1 + h.g * (lvl - 1));
 
   /* ---------- the zombies ---------- */
   // hp, spd (world units a second toward you), r: size, gear: what it pays, dps: what it does clinging to the hull, lv: the first level it walks
@@ -184,8 +234,8 @@
       i => [50, 150, 400, 900, 2000, 4000][i], n => `Defeat ${n} glowing red zombie${n > 1 ? 's' : ''} in any mode`);
     L('exps', 'exp', [1, 3, 6, 10, 15, 22, 30, 40, 55], ['Bolt-On', 'Growing Pains', 'Rolling Fortress', 'Extended Cut', 'Wide Load', 'Iron Giant', 'Land Leviathan', 'Small City', 'Everything Bolted'],
       i => [30, 80, 160, 300, 500, 900, 1500, 2500, 4000][i], n => `Buy ${n} fortress expansion${n > 1 ? 's' : ''}`);
-    L('eqOwn', 'eq', [1, 3, 6, 10, 14, 18], ['Armed', 'Arsenal on Wheels', 'Kitted Out', 'Junkyard Armory', 'Every Gadget', 'Full Catalog'],
-      i => [20, 80, 200, 500, 1000, 2500][i], n => `Own ${n} different piece${n > 1 ? 's' : ''} of equipment`);
+    L('eqOwn', 'eq', [1, 3, 6, 10, 14, 18, 25, 35, 45, 56], ['Armed', 'Arsenal on Wheels', 'Kitted Out', 'Junkyard Armory', 'Every Gadget', 'Hardware Hoarder', 'Scrap Collector', 'Rolling Arsenal', 'Gadget Baron', 'Full Catalog'],
+      i => [20, 80, 200, 500, 1000, 1600, 2400, 3500, 5000, 8000][i], n => `Own ${n} different piece${n > 1 ? 's' : ''} of equipment`);
     L('miles', 'mile', [1, 3, 6, 10, 15, 21], ['Milestone', 'Signpost Collector', 'Road Atlas', 'Mile Marker Maniac', 'Map Filler', 'Every Mile Marker'],
       i => [50, 150, 400, 900, 2000, 5000][i], n => `Reach ${n} milestone${n > 1 ? 's' : ''}`);
     L('ups', 'up', [1, 10, 25, 50, 100, 200], ['Tinkerer', 'Wrench Wizard', 'Grease Monkey', 'Master Mechanic', 'Chief Engineer', 'Mad Inventor'],
