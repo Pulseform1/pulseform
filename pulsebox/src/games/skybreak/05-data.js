@@ -7,7 +7,7 @@
    hover: can hover / take off vertically · tv: thrust vectoring · armed: may fire cannon + missiles · heavy: airliner/freighter handling
    look: len/span in metres + two menu colours; the 3D recipe lives in 15-jets (JT_DES). */
 const JETS = [
-  { id: 'j0', name: 'Sparrow', cls: 'Advanced jet trainer', cat: 'fighter', eng: 'ab', armed: true, price: 0, lvl: 1, desc: 'A tandem-seat advanced trainer with a small afterburner and a centreline cannon pod. Forgiving and steady: every pilot starts here.',
+  { id: 'j0', name: 'Sparrow', cls: 'Advanced jet trainer', cat: 'fighter', eng: 'ab', armed: true, price: 0, lvl: 0, desc: 'A tandem-seat advanced trainer with a small afterburner and a centreline cannon pod. Forgiving and steady: every pilot starts here.',
     st: { spd: 5, acc: 5, turn: 6, roll: 6, hp: 5, bst: 5, gun: 4, dart: 3 }, look: { len: 12, span: 9.5, col: ['#ecedeb', '#c4161c'] } },
   { id: 'j1', name: 'Kestrel', cls: 'Swept-wing day fighter', cat: 'classic', eng: 'jet', armed: true, price: 1200, lvl: 2, desc: 'A 1950s single-engine day fighter with a nose intake, a swept wing and a framed canopy. Light and lively.',
     st: { spd: 5, acc: 5, turn: 7, roll: 8, hp: 4, bst: 4, gun: 6, dart: 3 }, look: { len: 13, span: 12, col: ['#b6bcc2', '#e3b51d'] } },
@@ -193,7 +193,7 @@ const PERSONAS = [
 const BOT_NAMES = ['Blue Heron', 'Copperhead', 'Static', 'Nimbus', 'Rocket Rae', 'Comet', 'Flicker', 'Tailspin', 'Jetstream', 'Halo', 'Kite', 'Thunder', 'Cirrus', 'Sundog', 'Echo', 'Gale', 'Wildcat', 'Monsoon', 'Starling', 'Vortex', 'Mirage', 'Squall', 'Kestrel', 'Updraft'];
 // pilot levels: XP needed for the next level grows slowly; ranks are names for level bands
 const xpFor = lvl => Math.round(400 + lvl * 160 + lvl * lvl * 6);
-function levelOf(xp) { let l = 1, need = xpFor(1); while (xp >= need && l < 99) { xp -= need; l++; need = xpFor(l); } return { lvl: l, into: xp, need }; }
+function levelOf(xp) { let l = 0, need = xpFor(0); while (xp >= need && l < 99) { xp -= need; l++; need = xpFor(l); } return { lvl: l, into: xp, need }; }
 const RANKS = [[1, 'Student Pilot'], [5, 'Private Pilot'], [10, 'Flight Officer'], [15, 'Captain'], [20, 'Senior Captain'], [30, 'Flight Instructor'], [40, 'Test Pilot'], [50, 'Chief Test Pilot']];
 const rankOf = lvl => { let r = RANKS[0][1]; for (const [l, n] of RANKS) if (lvl >= l) r = n; return r; };
 // the aircraft's category and flags, with safe defaults for entries that predate them (treated as a fighter)

@@ -65,7 +65,7 @@ const DEFAULT_KEYS = {
 };
 function defSave() {
   return {
-    v: SAVE_VER, created: Date.now(), name: 'Pilot' + (100 + Math.floor(Math.random() * 900)), credits: 500, xp: 0,
+    v: SAVE_VER, created: Date.now(), name: 'Pilot' + (100 + Math.floor(Math.random() * 900)), credits: 0, xp: 0,
     owned: { jet: ['j0'], paint: ['p0'], engine: ['e0'], trail: ['t0'], cockpit: ['c0'], fx: ['f0'], banner: ['b0'], title: ['ti0'] },
     eq: { jet: 'j0', banner: 'b0', title: 'ti0' },
     // per-jet look: jet id -> { paint, engine, trail, cockpit, fx }

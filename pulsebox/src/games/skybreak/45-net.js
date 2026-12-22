@@ -131,7 +131,7 @@ function netStart() {
   if (!NET.isHost) return;
   const L = NET.lobby, mode = L.mode, team = MODEBY[mode].team, seed = ri(1, 1e6);
   const humans = [{ id: NET.id, ...myProfile() }].concat([...NET.peers.values()]);
-  const roster = humans.map((h, i) => ({ id: h.id, owner: h.id, name: cleanName(h.name), jet: h.jet || 'j0', look: cleanLook(h.look), lvl: h.lvl || 1, title: h.title || '', banner: h.banner || 'b0', team: team ? i % 2 : -1 }));
+  const roster = humans.map((h, i) => ({ id: h.id, owner: h.id, name: cleanName(h.name), jet: h.jet || 'j0', look: cleanLook(h.look), lvl: h.lvl | 0, title: h.title || '', banner: h.banner || 'b0', team: team ? i % 2 : -1 }));
   let total = team ? L.teamSize * 2 : mode === 'free' ? roster.length : Math.max(L.fill, roster.length);
   const names = rng(seed).shuffle(BOT_NAMES.slice()), pool = JETS.filter(j => j.lvl <= 16 && !gmFlags(j).heavy);
   // empty seats: computer pilots (armed fighters in the combat modes, rival racers in a race)
@@ -160,7 +160,7 @@ function netStartLocal(m) {
 function netLateJoin(id) {
   const P = PLAY, p = NET.peers.get(id) || { name: 'Pilot' };
   const team = P.modeDef.team ? (P.crafts.filter(c => c.team === 0).length <= P.crafts.filter(c => c.team === 1).length ? 0 : 1) : -1;
-  const r = { id, owner: id, name: cleanName(p.name), jet: p.jet || 'j0', look: cleanLook(p.look), team, lvl: p.lvl || 1 };
+  const r = { id, owner: id, name: cleanName(p.name), jet: p.jet || 'j0', look: cleanLook(p.look), team, lvl: p.lvl | 0 };
   const cfg = Object.assign({}, P.cfg); cfg.roster = P.crafts.filter(c => !c.drone).map(c => ({ id: c.id, owner: c.owner, bot: c.bot, name: c.name, jet: c.jet.id, look: c.look, team: c.team, diff: c.diff, persona: c.persona && c.persona.id, lvl: c.lvl })).concat([r]);
   netSend({ t: 'start', cfg, to: id, late: true });
   netSend({ t: 'add', list: [r] });
