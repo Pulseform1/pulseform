@@ -4,7 +4,7 @@
   const SV = () => K.save.cg || (K.save.cg = { wins: 0, played: 0, rate: false, mode: 'chaos', seats: [{ kind: 'me', lv: 1 }, { kind: 'bot', lv: 1 }, { kind: 'bot', lv: 1 }] });
   let screen = 'menu', G = null, T = 0, mx = -1, my = -1, btns = [], hover = null;
   function newGame(mode, seats, online, clk) {
-    G = { scorch: [], cracks: [], trail: [], jolt: null, land: null, hold: 0, ifr: null, ghosts: [], fork: null, prom: null, wall: null, wave: null, punch: null, threat: null, evHist: [0], drop: null, snap: null, banner: null, mode, seats, online: !!online, P: fromFen(START), turn: 'w', n: 0, log: [], sel: -1, tool: null, shoveFrom: -1, anim: null, over: null, busy: false, wait: 0, ev: {}, last: null, promo: null, msg: '', msgT: 0, caps: { w: [], b: [] }, lastGrade: null, std: true, chk: null, mate: null, mateDone: null, cheer: null, turnaround: null, sweep: null, lead: 0, lastTurn: 'w' };
+    G = { scorch: [], cracks: [], trail: [], jolt: null, land: null, hold: 0, ifr: null, ghosts: [], fork: null, prom: null, wall: null, wave: null, punch: null, threat: null, evHist: [0], drop: null, snap: null, banner: null, mode, seats, online: !!online, P: fromFen(START), turn: 'w', n: 0, log: [], sel: -1, tool: null, shoveFrom: -1, anim: null, over: null, busy: false, wait: 0, ev: {}, last: null, promo: null, msg: '', msgT: 0, caps: { w: [], b: [] }, lastGrade: null, std: true, chk: null, mate: null, mateDone: null, cheer: null, turnaround: null, sweep: null, lead: 0, lastTurn: 'w', sac: null, sacPend: null };
     G.P.hist.push(posKey(G.P));
     G.clock = clockFor(clk != null ? clk : SV().clock); G.hype = 0; G.xpRes = null; applyTheme(); hypeLoad();
     flip = seats[1].kind === 'me' && seats[0].kind !== 'me';
@@ -38,6 +38,7 @@
     const cx = sx(m.t) + SQ / 2, cy = sy(m.t) + SQ / 2;
     if (inCheck(P, P.side) && legal(P).length) hypeKick(.4); if ((m.x && VAL[m.x[1]] >= 5)) hypeKick(.6);
     checkTurnaround();
+    if (isRookSac(P, m, side)) sacCheck(rec);
     G.chk = inCheck(P, P.side) && legal(P).length ? { sq: kingSq(P, P.side), from: checkers(P), t: 0, on: 0 } : null;
     if (ev.glued) { setTimeout(() => { say('STUCK!', cx, cy - 20, '#6ee06e', 22); burst(cx, cy, ['#6ee06e', '#3aa04a'], 20, 140); K.sfx(120, .3, 'sine', .1, -30); }, 220); }
     if (SV().rate) gradeMove(rec);
@@ -137,7 +138,7 @@
 
   /* whoever's turn it is: bots think (on the host), people click */
   function think(dt) {
-    if (!G || G.over || G.anim || G.busy) return;
+    if (!G || G.over || G.anim || G.busy || G.sac || G.sacPend) return;
     const s = seatOf(), seat = G.seats[s]; G.wait += dt;
     if (seat.kind !== 'bot' || !runsBots() || G.wait < .5) return;
     // let a knight's fork dance land before the bot answers
@@ -149,7 +150,7 @@
   }
   // a click on the board
   function boardClick(s) {
-    if (!G || G.over || s < 0) return;
+    if (!G || G.over || s < 0 || G.sac) return;
     const st = seatOf(); if (!mine(st)) return;
     const P = G.P;
     if (G.turn === 'c') {

@@ -24,7 +24,7 @@
   function clockFor(i) { const c = CLOCKS[i | 0]; return c && c[1] ? { w: c[1] * 60, b: c[1] * 60, inc: c[2], tick: 99 } : null; }
   const fmtClock = t => { t = Math.max(0, t); if (t < 10) return t.toFixed(1); const m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + (s < 10 ? '0' : '') + s; };
   function stepClock(dt) {
-    const C = G.clock; if (!C || G.over || G.turn === 'c' || G.turn === 'x' || !G.log.length) return;
+    const C = G.clock; if (!C || G.sac || G.over || G.turn === 'c' || G.turn === 'x' || !G.log.length) return;
     const sd = G.turn; C[sd] -= dt;
     // the last ten seconds tick, and the music climbs
     if (C[sd] < 10) { const n = Math.ceil(C[sd]); if (n < C.tick) { C.tick = n; sClick(); } if (mine(sd === 'w' ? 0 : 1)) G.hype = Math.max(G.hype || 0, .75), hypeLoad(); } else C.tick = 99;
@@ -56,6 +56,7 @@
     let good = 0, caps = 0; for (const r of G.log) if (r.m && meSides.includes(r.side)) { if (r.grade && (r.grade.k === 'brilliant' || r.grade.k === 'great')) good++; if (r.m.x || r.m.ep) caps++; }
     xp += good * 8 + caps * 2; if (good) why.push(good + ' great move' + (good > 1 ? 's' : ''));
     if (won && G.over && G.over.why === 'Checkmate') xp += 15;
+    if (G.sacXP) { xp += 25 * G.sacXP; why.push('heroic sacrifice'); }
     s.xp += xp; K.persist(); const after = lvlOf(s.xp).n;
     const unl = []; for (const k in UNL) for (const it of UNL[k]) if (it[2] > before && it[2] <= after) unl.push(KINDN[k] + ': ' + it[1]);
     return { xp, up: after > before, lvl: after, unl };

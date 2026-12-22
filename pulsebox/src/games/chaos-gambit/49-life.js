@@ -24,7 +24,7 @@
   let heatKey = '', heatVal = 0;
   function kingHeat(P) { const key = G.n + ':' + G.log.length; if (key === heatKey) return heatVal; heatKey = key; const k = kingSq(P, P.side); let n = 0; if (k >= 0) for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const c = colOf(k) + dc, r = rowOf(k) + dr; if (c >= 0 && c < 8 && r >= 0 && r < 8 && attacked(P, r * 8 + c, other(P.side))) n++; } return (heatVal = n); }
   function stepMusic(dt) {
-    const ac = K.ac; if (!ac || !K.master) return; const m = mood(), hype = hypeLevel(), duck = hype > .1 || (G && G.fork && G.fork.music) ? 0 : 1;
+    const ac = K.ac; if (!ac || !K.master) return; const m = mood(), hype = hypeLevel(), duck = hype > .1 || (G && ((G.fork && G.fork.music) || G.sac)) ? 0 : 1;
     for (const k in TRK) { const t = TRK[k], want = m && m[0] === k ? t.vol * m[1] * duck : 0; if (want > 0) trkLoad(t);
       if (want > 0 && !t.src && t.buf) { const s = ac.createBufferSource(), gn = ac.createGain(); s.buffer = t.buf; s.loop = true; if (t.end) { s.loopStart = 0; s.loopEnd = t.end; } gn.gain.value = 0; s.connect(gn); gn.connect(K.master); s.start(); t.src = s; t.gain = gn; t.quiet = 0; }
       if (!t.src) continue; t.gain.gain.setTargetAtTime(want, ac.currentTime, want > t.gain.gain.value ? .6 : 1.2);

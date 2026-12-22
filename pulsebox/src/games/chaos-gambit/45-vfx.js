@@ -462,17 +462,18 @@
   const mateAtk = M => { const q = M.from && M.from.length ? M.from[0] : M.sq; return [sx(q) + SQ / 2, sy(q) + SQ / 2]; };
   function mateCam(M) {
     const t = M.t, [ax, ay] = mateAtk(M), kx = sx(M.sq) + SQ / 2, ky = sy(M.sq) + SQ / 2;
-    if (t < .45) return [ax, ay, 1 + .3 * ease(t / .45)];
-    if (t < .9) return [ax, ay, 1.3 + (t - .45) * .05];
-    if (t < 1.0) { const k = ease((t - .9) / .1); return [lp(ax, kx, k), lp(ay, ky, k), lp(1.32, 1.22, k)]; }
-    if (t < 1.6) { const k = (t - 1) / .6; return [kx, ky, 1 + .22 * (1 - ease(k)) - Math.sin(k * Math.PI) * .025]; }
+    const mid = (x, y, k) => [lp(x, BX + SQ * 4, k * .8), lp(y, BY + SQ * 4, k * .8)];
+    if (t < .45) { const e = ease(t / .45); return [ax, ay, 1 + .3 * e, ...mid(ax, ay, e)]; }
+    if (t < .9) return [ax, ay, 1.3 + (t - .45) * .05, ...mid(ax, ay, 1)];
+    if (t < 1.0) { const k = ease((t - .9) / .1), fx2 = lp(ax, kx, k), fy2 = lp(ay, ky, k); return [fx2, fy2, lp(1.32, 1.22, k), ...mid(fx2, fy2, 1)]; }
+    if (t < 1.6) { const k = (t - 1) / .6, e = 1 - ease(k); return [kx, ky, 1 + .22 * e - Math.sin(k * Math.PI) * .025, ...mid(kx, ky, e)]; }
     return null;
   }
   function mateZoom() { const M = G.mate; return M ? mateCam(M) : null; }
   // the blackout: the whole screen goes dark except a spotlight on the piece giving mate (and a faint red glow on the doomed king)
   function drawMateBlackout(g) {
     const M = G.mate; if (!M) return; const t = M.t, a = t < .3 ? ease(t / .3) * .94 : t < .95 ? .94 : Math.max(0, .94 * (1 - (t - .95) / .45)); if (a <= .01) return;
-    const C = mateCam(M) || [0, 0, 1], scr = (x, y) => [C[0] + (x - C[0]) * C[2], C[1] + (y - C[1]) * C[2]], [ax, ay] = scr(...mateAtk(M)), [kx, ky] = scr(sx(M.sq) + SQ / 2, sy(M.sq) + SQ / 2), r = SQ * .72 * C[2], v = K.view;
+    const C = mateCam(M) || [0, 0, 1], scr = (x, y) => camScr(C, x, y), [ax, ay] = scr(...mateAtk(M)), [kx, ky] = scr(sx(M.sq) + SQ / 2, sy(M.sq) + SQ / 2), r = SQ * .72 * C[2], v = K.view;
     const gr = g.createRadialGradient(ax, ay, r * .55, ax, ay, r * 1.5); gr.addColorStop(0, 'rgba(4,2,8,0)'); gr.addColorStop(1, 'rgba(4,2,8,' + a + ')');
     g.save(); g.fillStyle = gr; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
     // the beam of light from above
