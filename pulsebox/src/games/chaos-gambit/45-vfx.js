@@ -440,9 +440,11 @@
     if (on(.001)) { sThump(.4); sRise(.95); }
     if (on(.3)) sThump(.32);
     // energy streaks in towards the king
-    if (M.t > .35 && M.t < 1.0) for (let i = 0; i < 2; i++) { const a = R() * TAU, d = SQ * (1.4 + R()); fx({ k: 'spark', x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, vx: -Math.cos(a) * d * 2.4, vy: -Math.sin(a) * d * 2.4, g: 0, life: .4, s: 2.5, c: R() < .5 ? '#ff5a4a' : '#ffd23f' }); }
+    const [px, py] = mateAtk(M);
+    if (M.t > .35 && M.t < .95) for (let i = 0; i < 2; i++) { const a = R() * TAU, d = SQ * (1 + R() * .8); fx({ k: 'spark', x: px + Math.cos(a) * d, y: py + Math.sin(a) * d, vx: -Math.cos(a) * d * 2.4, vy: -Math.sin(a) * d * 2.4, g: 0, life: .4, s: 2.5, c: R() < .5 ? '#ff5a4a' : '#ffd23f' }); }
     if (on(1.0)) {
       for (let i = 0; i < 3; i++) fx({ k: 'strike', x: x + (i - 1) * 10, y, life: .4, c: i === 1 ? '255,255,255' : '255,90,70', seed: R() * 99 });
+      for (let i = 0; i < 2; i++) fx({ k: 'zap', x: px, y: py, x2: x, y2: y, life: .45, seed: R() * 99 });
       K.flash('#ffffff', .3); K.shake(16); sBoom(true); sShatter();
       shatter(M.p, M.sq); for (let i = 0; i < 14; i++) { const a = R() * TAU, v = 160 + R() * 320; fx({ k: 'chunk', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 240, g: 1100, life: 1, s: 4 + R() * 7, rot: R() * TAU, vr: (R() - .5) * 20, c: M.p[0] === 'w' ? '#f4f1e8' : '#2a2a2a' }); }
       fx({ k: 'ring', x, y, life: .6, s: 8, c: '#ff5a4a' }); setTimeout(() => { if (G) fx({ k: 'ring', x, y, life: .7, s: 6, c: '#ffd23f' }); }, 90);
@@ -455,7 +457,30 @@
     if (M.t > MATE_END) { G.mate = null; G.over.t = 0; G.pend = null; G.mateDone = M; }
   }
   // the camera: in on the king, then back out with a little overshoot when it shatters
-  function mateZoom() { const M = G.mate; if (!M) return null; const t = M.t, z = t < .4 ? ease(t / .4) * .14 : t < 1.0 ? .14 + (t - .4) * .03 : t < 1.5 ? (1 - ease((t - 1) / .5)) * .16 - Math.sin((t - 1) / .5 * Math.PI) * .02 : 0; return [sx(M.sq) + SQ / 2, sy(M.sq) + SQ / 2, 1 + z]; }
+  // where the camera looks: first the piece that gives mate, then a quick swing to the king as lightning strikes
+  const mateAtk = M => { const q = M.from && M.from.length ? M.from[0] : M.sq; return [sx(q) + SQ / 2, sy(q) + SQ / 2]; };
+  function mateCam(M) {
+    const t = M.t, [ax, ay] = mateAtk(M), kx = sx(M.sq) + SQ / 2, ky = sy(M.sq) + SQ / 2;
+    if (t < .45) return [ax, ay, 1 + .3 * ease(t / .45)];
+    if (t < .9) return [ax, ay, 1.3 + (t - .45) * .05];
+    if (t < 1.0) { const k = ease((t - .9) / .1); return [lp(ax, kx, k), lp(ay, ky, k), lp(1.32, 1.22, k)]; }
+    if (t < 1.6) { const k = (t - 1) / .6; return [kx, ky, 1 + .22 * (1 - ease(k)) - Math.sin(k * Math.PI) * .025]; }
+    return null;
+  }
+  function mateZoom() { const M = G.mate; return M ? mateCam(M) : null; }
+  // the blackout: the whole screen goes dark except a spotlight on the piece giving mate (and a faint red glow on the doomed king)
+  function drawMateBlackout(g) {
+    const M = G.mate; if (!M) return; const t = M.t, a = t < .3 ? ease(t / .3) * .94 : t < .95 ? .94 : Math.max(0, .94 * (1 - (t - .95) / .45)); if (a <= .01) return;
+    const C = mateCam(M) || [0, 0, 1], scr = (x, y) => [C[0] + (x - C[0]) * C[2], C[1] + (y - C[1]) * C[2]], [ax, ay] = scr(...mateAtk(M)), [kx, ky] = scr(sx(M.sq) + SQ / 2, sy(M.sq) + SQ / 2), r = SQ * .72 * C[2], v = K.view;
+    const gr = g.createRadialGradient(ax, ay, r * .55, ax, ay, r * 1.5); gr.addColorStop(0, 'rgba(4,2,8,0)'); gr.addColorStop(1, 'rgba(4,2,8,' + a + ')');
+    g.save(); g.fillStyle = gr; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
+    // the beam of light from above
+    g.globalCompositeOperation = 'lighter'; const bg2 = g.createLinearGradient(0, v.y0, 0, ay + r); bg2.addColorStop(0, 'rgba(255,240,200,0)'); bg2.addColorStop(1, 'rgba(255,240,200,' + .16 * a + ')');
+    g.fillStyle = bg2; g.beginPath(); g.moveTo(ax - r * .3, v.y0); g.lineTo(ax + r * .3, v.y0); g.lineTo(ax + r, ay + r * .5); g.lineTo(ax - r, ay + r * .5); g.fill();
+    // the king, barely visible, glowing red
+    const kg = g.createRadialGradient(kx, ky, 2, kx, ky, r * .9); kg.addColorStop(0, 'rgba(255,40,30,' + .3 * a * (.6 + .4 * Math.sin(t * 12)) + ')'); kg.addColorStop(1, 'rgba(255,40,30,0)'); g.fillStyle = kg; g.fillRect(kx - r, ky - r, r * 2, r * 2);
+    g.restore();
+  }
   // the doomed king: shaking harder and harder, cracks spreading, a red glow pulsing; gone once it shatters
   function drawMateKing(g, M) {
     const t = M.t; if (t >= 1.0) return; const x = sx(M.sq), y = sy(M.sq), tr = Math.min(1, t / .9) * 3.5;
@@ -468,9 +493,11 @@
   function mateHop(s, p) { const M = G.mate; if (!M || M.t < 1.85 || !G.over || p[0] !== G.over.win) return 0; const t = M.t - 1.85 - (colOf(s) + rowOf(s)) * .035; return t > 0 && t < .9 ? Math.abs(Math.sin(t * Math.PI * 3.3)) * 12 * (1 - t / .9) : 0; }
   // the spotlight, the gathering ring and the bolts from the attackers
   function drawMate(g) {
-    const M = G.mate; if (!M) return; const t = M.t, a = (t < .3 ? t / .3 : t > 1.6 ? Math.max(0, 1 - (t - 1.6) / .5) : 1) * .62, x = sx(M.sq) + SQ / 2, y = sy(M.sq) + SQ / 2;
-    g.save(); g.beginPath(); g.rect(BX, BY, SQ * 8, SQ * 8); g.clip(); const gr = g.createRadialGradient(x, y, SQ * .5, x, y, SQ * 3.2); gr.addColorStop(0, 'rgba(8,4,12,0)'); gr.addColorStop(1, 'rgba(8,4,12,' + a + ')'); g.fillStyle = gr; g.fillRect(BX, BY, SQ * 8, SQ * 8);
-    if (t < 1.0) { M.from.forEach((q, i) => bolt(g, sx(q) + SQ / 2, sy(q) + SQ / 2, x, y, i + 3)); const k = Math.min(1, Math.max(0, (t - .35) / .65)); if (k > 0) { g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(255,90,70,' + (.3 + .5 * k) + ')'; g.lineWidth = 2 + k * 3; g.beginPath(); g.arc(x, y, SQ * (1.6 - k * 1.15), 0, TAU); g.stroke(); g.restore(); } }
+    const M = G.mate; if (!M) return; const t = M.t, x = sx(M.sq) + SQ / 2, y = sy(M.sq) + SQ / 2, [px, py] = mateAtk(M);
+    g.save(); g.beginPath(); g.rect(BX, BY, SQ * 8, SQ * 8); g.clip();
+    // the attacker charges up: a ring closing in and a pulsing glow
+    if (t < 1.0) { const k = Math.min(1, Math.max(0, (t - .3) / .65)); if (k > 0) { g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(255,210,90,' + (.3 + .5 * k) + ')'; g.lineWidth = 2 + k * 3; g.beginPath(); g.arc(px, py, SQ * (1.2 - k * .75), 0, TAU); g.stroke(); const pg = g.createRadialGradient(px, py, 4, px, py, SQ * .9); pg.addColorStop(0, 'rgba(255,220,120,' + .35 * k * (.6 + .4 * Math.sin(t * 20)) + ')'); pg.addColorStop(1, 'rgba(255,220,120,0)'); g.fillStyle = pg; g.fillRect(px - SQ, py - SQ, SQ * 2, SQ * 2); g.restore(); } }
+    if (t > .88 && t < 1.0) M.from.forEach((q, i) => bolt(g, sx(q) + SQ / 2, sy(q) + SQ / 2, x, y, i + 3));
     g.restore();
   }
   // CHECKMATE stamping down one letter at a time, fixed on screen above the board
