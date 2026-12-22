@@ -1,0 +1,3 @@
+/* frame animations (60-scenes.js): subtle, optional, and off for reduced motion */
+@media (prefers-reduced-motion: reduce) { .av-anim { animation: none !important; } }
+.no-motion .av-anim { animation: none !important; }

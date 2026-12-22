@@ -1,0 +1,116 @@
+/* ==========================================================================
+   The avatar config: a small, versioned JSON object of approved asset ids and
+   palette colours. It is stored separately from the rendered picture, so the
+   avatar can always be edited again and re-rendered.
+
+   { v: 1,
+     skin: 's09',
+     face: { shape, ears, eyes, eyeColor, brows, nose, mouth, expr, detail, freckles: 0-3 },
+     hair: { id, c1, c2 },
+     top: { id, c1, c2, pat }, bottom: { id, c1, c2, pat }, shoes: { id, c1, c2 },
+     hat: { id | null, c1, c2 },
+     acc: { eyes, face, ear, neck, wrist, back, pet, float }   (each { id, c1, c2 } or null)
+     bg: { id, c1, c2 }, frame: { id, c1, c2, anim } }
+
+   validateConfig() is the single source of truth for what is allowed. The page
+   uses it, and a server MUST run the same checks (same catalogue file) before
+   it stores an avatar, so a hand-edited request can never save an unknown
+   asset, an unapproved colour, a disabled asset or an item the player does not own.
+   ========================================================================== */
+const CFG_VERSION = 1;
+const ACC_SLOTS = [['eyes', 'Eyewear'], ['face', 'Face'], ['ear', 'Earrings'], ['neck', 'Neck'], ['wrist', 'Wrist'], ['back', 'Back'], ['pet', 'Pet'], ['float', 'Floating']];
+const FACE_KEYS = { shape: 'shape', ears: 'ears', eyes: 'eyes', brows: 'brows', nose: 'nose', mouth: 'mouth', expr: 'expr', detail: 'detail' };
+
+function defaultConfig() {
+  const first = c => (AV.items[c].find(x => !isLockable(x)) || AV.items[c][0] || {}).id || null;
+  const sel = (c, id) => { const it = assetOf(c, id || first(c)); return it ? { id: it.id, c1: it.def.c1 || null, c2: it.def.c2 || null, pat: it.def.pat || '' } : null; };
+  return {
+    v: CFG_VERSION, skin: 's09',
+    face: { shape: 'round', ears: 'round', eyes: 'classic', eyeColor: PAL.eye[1], brows: 'natural', nose: 'button', mouth: 'smile', expr: 'happy', detail: 'none', freckles: 0 },
+    hair: sel('hair', 'short-crop') || sel('hair'), top: sel('top', 'tee') || sel('top'), bottom: sel('bottom', 'jeans') || sel('bottom'), shoes: sel('shoes', 'sneakers') || sel('shoes'),
+    hat: { id: null, c1: null, c2: null }, acc: Object.fromEntries(ACC_SLOTS.map(([k]) => [k, null])),
+    bg: sel('bg', 'pulse-grad') || sel('bg'), frame: sel('frame', 'basic') || sel('frame'),
+  };
+}
+/* older saves are upgraded step by step; unknown future fields are dropped by validateConfig */
+function migrateConfig(c) {
+  if (!c || typeof c !== 'object') return defaultConfig();
+  c = JSON.parse(JSON.stringify(c));
+  if (!c.v) c.v = 1;
+  /* (future) if (c.v === 1) { ...; c.v = 2; } */
+  return c;
+}
+const palOf = it => PAL[it && it.pal || 'cloth'] || PAL.cloth;
+/* policy: { owned: Set of 'cat:id', disabled: Set of 'cat:id' }. Returns { cfg, problems } with every bad field replaced by a safe default. */
+function validateConfig(raw, policy = {}) {
+  const owned = policy.owned || new Set(), disabled = policy.disabled || new Set(), problems = [], D = defaultConfig();
+  const ok = (cat, it) => it && !disabled.has(cat + ':' + it.id) && (!isLockable(it) || owned.has(cat + ':' + it.id) || policy.preview);
+  const c = migrateConfig(raw), out = { v: CFG_VERSION };
+  const pickId = (cat, id, fallback, label) => { const it = assetOf(cat, id); if (ok(cat, it)) return it.id; if (id != null) problems.push(label + ': ' + (it ? (disabled.has(cat + ':' + id) ? 'disabled' : 'locked') : 'unknown') + ' "' + id + '"'); return fallback; };
+  out.skin = pickId('skin', c.skin, D.skin, 'skin');
+  out.face = {};
+  for (const [k, cat] of Object.entries(FACE_KEYS)) out.face[k] = pickId(cat, c.face && c.face[k], D.face[k], k);
+  out.face.eyeColor = PAL.eye.includes(c.face && c.face.eyeColor) ? c.face.eyeColor : D.face.eyeColor;
+  out.face.freckles = [0, 1, 2, 3].includes(c.face && c.face.freckles) ? c.face.freckles : 0;
+  const item = (cat, s, def, allowNone) => {
+    if (allowNone && (!s || !s.id)) return allowNone === 'null' ? null : { id: null, c1: null, c2: null };
+    const id = pickId(cat, s && s.id, def && def.id, cat), it = assetOf(cat, id);
+    if (!it) return allowNone ? (allowNone === 'null' ? null : { id: null, c1: null, c2: null }) : def;
+    const pal = palOf(it), col = (v, d) => v && pal.includes(v) ? v : (v && problems.push(cat + ': colour ' + v + ' not in the palette'), d || pal[0]);
+    const r = { id, c1: it.colors.length > 0 ? col(s && s.c1, it.def.c1) : (it.def.c1 || null), c2: it.colors.length > 1 ? col(s && s.c2, it.def.c2) : (it.def.c2 || null) };
+    if (cat === 'top' || cat === 'bottom') r.pat = s && s.pat && PATTERNS[s.pat] && (!it.pats || it.pats.includes(s.pat)) && !disabled.has('pattern:' + s.pat) ? s.pat : (it.def.pat || '');
+    if (cat === 'frame') r.anim = !(s && s.anim === false);
+    return r;
+  };
+  out.hair = item('hair', c.hair, D.hair); out.top = item('top', c.top, D.top); out.bottom = item('bottom', c.bottom, D.bottom); out.shoes = item('shoes', c.shoes, D.shoes);
+  out.hat = item('hat', c.hat, null, 'empty');
+  out.acc = {};
+  for (const [slot] of ACC_SLOTS) {
+    const s = c.acc && c.acc[slot], r = item('acc', s, null, 'null');
+    if (r && r.id && assetOf('acc', r.id).slot !== slot) { problems.push('acc: ' + r.id + ' is not a ' + slot + ' item'); out.acc[slot] = null; } else out.acc[slot] = r && r.id ? r : null;
+  }
+  out.bg = item('bg', c.bg, D.bg); out.frame = item('frame', c.frame, D.frame);
+  return { cfg: out, problems };
+}
+
+/* ---------- random avatar (respects locked categories, ownership and disabled assets) ---------- */
+const LOCKS = [['skin', 'Skin tone'], ['face', 'Face'], ['expr', 'Expression'], ['hair', 'Hair'], ['clothes', 'Clothes'], ['hat', 'Hat'], ['acc', 'Accessories'], ['bg', 'Background'], ['frame', 'Frame']];
+function randomConfig(base, locks, policy, seed) {
+  const r = rng(seed ?? (Math.random() * 1e9) | 0), cur = base ? JSON.parse(JSON.stringify(base)) : defaultConfig(), L_ = new Set(locks || []);
+  const avail = cat => AV.items[cat].filter(it => !policy.disabled.has(cat + ':' + it.id) && (!isLockable(it) || policy.owned.has(cat + ':' + it.id)));
+  const pick = cat => { const a = avail(cat); return a.length ? r.pick(a) : null; };
+  const pal = it => palOf(it);
+  const cols = it => { const p = pal(it); let c1 = r.pick(p), c2 = r.pick(p); for (let i = 0; i < 6 && c2 === c1; i++) c2 = r.pick(p); return { c1, c2 }; };
+  if (!L_.has('skin')) cur.skin = (pick('skin') || {}).id || cur.skin;
+  if (!L_.has('face')) {
+    const f = cur.face;
+    for (const k of ['shape', 'ears', 'eyes', 'brows', 'nose', 'mouth']) { const it = pick(FACE_KEYS[k]); if (it) f[k] = it.id; }
+    f.eyeColor = r.pick(PAL.eye.slice(0, 10)); f.freckles = r() < .25 ? 1 + r.int(3) : 0;
+    f.detail = r() < .4 ? (pick('detail') || {}).id || 'none' : 'none';
+  }
+  if (!L_.has('expr')) cur.face.expr = (pick('expr') || {}).id || 'happy';
+  if (!L_.has('hair')) {
+    const it = pick('hair'); if (it) {
+      const natural = PAL.hair.slice(0, PAL.hairNatural), c1 = r() < .8 ? r.pick(natural) : r.pick(PAL.hair);
+      cur.hair = { id: it.id, c1, c2: it.colors.length > 1 ? (r() < .5 ? shadePick(c1, r) : r.pick(PAL.hair)) : null };
+    }
+  }
+  if (!L_.has('clothes')) for (const cat of ['top', 'bottom', 'shoes']) {
+    const it = pick(cat); if (!it) continue; const c = cols(it);
+    const pats = (it.pats || []).filter(p => PATTERNS[p] && !policy.disabled.has('pattern:' + p));
+    cur[cat] = { id: it.id, c1: c.c1, c2: c.c2, pat: pats.length && r() < .35 ? r.pick(pats) : (it.def.pat || '') };
+  }
+  if (!L_.has('hat')) { const it = r() < .45 ? pick('hat') : null; cur.hat = it ? Object.assign({ id: it.id }, cols(it)) : { id: null, c1: null, c2: null }; }
+  if (!L_.has('acc')) {
+    const chance = { eyes: .3, face: .12, ear: .2, neck: .2, wrist: .25, back: .15, pet: .12, float: .1 };
+    for (const [slot] of ACC_SLOTS) {
+      const list = avail('acc').filter(it => it.slot === slot);
+      cur.acc[slot] = list.length && r() < chance[slot] ? (it => Object.assign({ id: it.id }, cols(it)))(r.pick(list)) : null;
+    }
+  }
+  if (!L_.has('bg')) { const it = pick('bg'); if (it) cur.bg = Object.assign({ id: it.id }, r() < .5 ? cols(it) : { c1: it.def.c1, c2: it.def.c2 }); }
+  if (!L_.has('frame')) { const it = pick('frame'); if (it) cur.frame = Object.assign({ id: it.id, anim: true }, r() < .5 ? cols(it) : { c1: it.def.c1, c2: it.def.c2 }); }
+  return validateConfig(cur, policy).cfg;
+}
+/* a second hair colour that goes with the first (a natural highlight) */
+function shadePick(c1, r) { const n = PAL.hair.slice(0, PAL.hairNatural); const i = n.indexOf(c1); return i < 0 ? r.pick(n) : n[clamp(i + (r() < .5 ? 2 : 3), 0, n.length - 1)]; }
