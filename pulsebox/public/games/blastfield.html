@@ -448,28 +448,34 @@ const GAME = {
   function dropCells(comp, out) { const mats = new Uint8Array(comp.length);
     for (let q = 0; q < comp.length; q++) { const i = comp[q], m = W[i] & 63, y = (i / NXZ) | 0, r = i - y * NXZ, z = (r / NX) | 0, x = r - z * NX; mats[q] = m; W[i] = 0; out.val += MAT[m].val | 0; if (MAT[m].fuel && out.fuel.length < 90) out.fuel.push(x, y, z); if (dmg.size) dmg.delete(i); if (SUB.size) subDel(i, x, y, z); markDirty(x, y, z); }
     out.n += comp.length; out.fall += comp.length; out.isl.push({ cells: Int32Array.from(comp), mats }); }
+  // (the search keeps its lists in reused typed arrays: a big building can mean tens of thousands of blocks, and growing
+  // plain arrays that size made a blast hitch. Same order, same result as before.)
+  let NR = new Int32Array(1 << 16), NS = new Int32Array(1 << 16), NL = new Int32Array(1 << 14), NL2 = new Int32Array(1 << 14), NM = new Int32Array(1 << 16);
+  const grow = (a, n) => { if (n < a.length) return a; const b = new Int32Array(Math.max(n + 1, a.length * 2)); b.set(a); return b; };
   function necks(out) {
-    const cells = out.cells, n0 = Math.min(cells.length, 400), marked = []; let budget = 16000;
+    const cells = out.cells, n0 = Math.min(cells.length, 400); let budget = 16000, nm = 0;
     for (let c = 0; c < n0 && budget > 0; c++) { const ci = cells[c];
       for (let k = 0; k < 6 && budget > 0; k++) { const s = ci + NB[k]; if (s < 0 || s >= W.length) continue; const v0 = W[s]; if (!v0 || v0 & 64 || TER[v0]) continue;
-        let L = (s / NXZ) | 0; if (L <= 1) continue; W[s] = v0 | 64; marked.push(s);
-        const R = [s], stack = [s]; let low = [s], mass = 0, grounded = false, maxS = 0, rPrev = 0;
+        let L = (s / NXZ) | 0; if (L <= 1) continue; W[s] = v0 | 64; NM = grow(NM, nm); NM[nm++] = s;
+        let nr = 0, ns = 0, nl = 0; NR[nr++] = s; NS[ns++] = s; NL[nl++] = s;
+        let mass = 0, grounded = false, maxS = 0, rPrev = 0;
         while (!grounded) {
           // everything joined to it at this level or above
-          while (stack.length && !grounded) { const i = stack.pop(); mass += NKW[W[i] & 63]; const y = (i / NXZ) | 0, r = i - y * NXZ, z = (r / NX) | 0, x = r - z * NX;
+          while (ns && !grounded) { const i = NS[--ns]; mass += NKW[W[i] & 63]; const y = (i / NXZ) | 0, r = i - y * NXZ, z = (r / NX) | 0, x = r - z * NX;
             for (let q = 0; q < 6; q++) { if ((q === 1 && x === NX - 1) || (q === 2 && x === 0) || (q === 3 && z === NZ - 1) || (q === 4 && z === 0) || (q === 0 && y === NY - 1)) continue;
               const j = i + NB[q], m = W[j]; if (!m || m & 64) continue; if (TER[m]) { grounded = true; break; } const yj = (j / NXZ) | 0; if (yj < L) continue;
-              W[j] = m | 64; marked.push(j); R.push(j); stack.push(j); if (yj === L) low.push(j); } }
-          if (grounded || R.length > 30000) break;
+              W[j] = m | 64; NM = grow(NM, nm); NM[nm++] = j; NR = grow(NR, nr); NR[nr++] = j; NS = grow(NS, ns); NS[ns++] = j; if (yj === L) { NL = grow(NL, nl); NL[nl++] = j; } } }
+          if (grounded || nr > 30000) break;
           // what it stands on, one level down
-          const S = []; let str = 0; for (const i of low) { const j = i - NXZ, m = W[j]; if (!m || m & 64) continue; if (TER[m] || L - 1 <= 1) { grounded = true; break; } S.push(j); str += NKS[m]; }
-          if (grounded || !S.length) break; budget -= R.length - rPrev; rPrev = R.length;
-          if (S.length * 3 <= Math.max(maxS, low.length) && mass > str * NKK && !(LM.hard.length && S.some(j => { const y = (j / NXZ) | 0, r = j - y * NXZ, z = (r / NX) | 0; return hardAt(r - z * NX, y, z); }))) {
-            for (const j of S) { const y = (j / NXZ) | 0, r = j - y * NXZ, z = (r / NX) | 0; rmCell(j, r - z * NX, y, z, out); }
-            for (const i of R) W[i] &= 63; dropCells(R, out); break; }
-          maxS = Math.max(maxS, S.length); L--; low = []; for (const j of S) { W[j] |= 64; marked.push(j); R.push(j); stack.push(j); low.push(j); }
+          let sn = 0, str = 0; for (let t = 0; t < nl; t++) { const j = NL[t] - NXZ, m = W[j]; if (!m || m & 64) continue; if (TER[m] || L - 1 <= 1) { grounded = true; break; } NL2 = grow(NL2, sn); NL2[sn++] = j; str += NKS[m]; }
+          if (grounded || !sn) break; budget -= nr - rPrev; rPrev = nr;
+          let hard = false; if (LM.hard.length) for (let t = 0; t < sn && !hard; t++) { const j = NL2[t], y = (j / NXZ) | 0, r = j - y * NXZ, z = (r / NX) | 0; hard = !!hardAt(r - z * NX, y, z); }
+          if (sn * 3 <= Math.max(maxS, nl) && mass > str * NKK && !hard) {
+            for (let t = 0; t < sn; t++) { const j = NL2[t], y = (j / NXZ) | 0, r = j - y * NXZ, z = (r / NX) | 0; rmCell(j, r - z * NX, y, z, out); }
+            const R = NR.slice(0, nr); for (let t = 0; t < nr; t++) W[R[t]] &= 63; dropCells(R, out); break; }
+          maxS = Math.max(maxS, sn); L--; nl = 0; for (let t = 0; t < sn; t++) { const j = NL2[t]; W[j] |= 64; NM = grow(NM, nm); NM[nm++] = j; NR = grow(NR, nr); NR[nr++] = j; NS = grow(NS, ns); NS[ns++] = j; NL = grow(NL, nl); NL[nl++] = j; }
           if (budget <= 0) break; } } }
-    for (const i of marked) if (W[i]) W[i] &= 63;
+    for (let t = 0; t < nm; t++) { const i = NM[t]; if (W[i]) W[i] &= 63; }
   }
   // a blast often leaves a sliver of wall or a lone post holding everything up. Next to the hole, anything whose slice
   // (the blocks joined to it on its own level) is only a few blocks is too thin to carry weight and snaps as well.
@@ -2065,7 +2071,7 @@ const GAME = {
     const hasG = !!(X.ghostC && X.ghostC.size) && [[0, 0, 0], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].some(([a, b, c]) => X.ghostC.has(cx + a + CXN * (cz + c + CZN * (cy + b))));
     let any = false; for (let y = y0; y < y0 + CS && !any; y++) for (let z = z0; z < z0 + CS && !any; z++) { const b = x0 + NX * (z + NZ * y); for (let x = 0; x < CS; x++) if (W[b + x]) { any = true; break; } }
     if (any) for (let d = 0; d < 3; d++) { const u = (d + 1) % 3, v = (d + 2) % 3;
-      for (let dir = 1; dir >= -1; dir -= 2) for (let s = 0; s < CS; s++) { let cnt = 0; if (++yc % 3 === 0) yield;
+      for (let dir = 1; dir >= -1; dir -= 2) for (let s = 0; s < CS; s++) { let cnt = 0; yield;
         for (let j = 0; j < CS; j++) for (let i = 0; i < CS; i++) { pos[d] = s; pos[u] = i; pos[v] = j; const gx = x0 + pos[0], gy = y0 + pos[1], gz = z0 + pos[2], gi = gx + NX * (gz + NZ * gy); let m = W[gi], vis = 0; if (hasP && m && SUB.has(gi)) m = 0; if (hasG && m && X.ghost.has(gi)) m = 0;
           if (m) { const nx = gx + (d === 0 ? dir : 0), ny = gy + (d === 1 ? dir : 0), nz = gz + (d === 2 ? dir : 0), oob = nx < 0 || nz < 0 || nx >= NX || nz >= NZ || ny < 0; let n = oob ? 1 : ny >= NY ? 0 : W[nx + NX * (nz + NZ * ny)]; if ((hasP || hasG) && n && !oob && ny < NY) { const ni = nx + NX * (nz + NZ * ny); if ((hasP && SUB.has(ni)) || (hasG && X.ghost.has(ni))) n = 0; }
             if ((n === 0 || (n === 8 && m !== 8)) && X.noAO) vis = m | 65280; else if (n === 0 || (n === 8 && m !== 8)) { // the four corners of this face: darker where neighbours crowd in (soft shading in the creases)
@@ -2138,8 +2144,9 @@ const GAME = {
         if (!arr) { arr = Array.from(dirty); if (arr.length > 1) { const dist = k => { const cx = k % CXN, cz = ((k / CXN) | 0) % CZN, cy = (k / (CXN * CZN)) | 0; return Math.abs((cx + .5) * 16 - c.x) + Math.abs((cz + .5) * 16 - c.z) + Math.abs((cy + .5) * 16 - c.y) * .5; }; arr = arr.map(k => [dist(k), k]).sort((a, b) => a[0] - b[0]).map(a => a[1]); } }
         let k = -1; while (ai < arr.length) { const q = arr[ai++]; if (!dirty.has(q)) continue; dirty.delete(q); if (cdist(q, c) > LR) { X.parked.add(q); const m = X.chunks.get(q); if (m) { X.scene.remove(m); m.geometry.dispose(); X.chunks.delete(q); } continue; } k = q; break; }
         if (k < 0) break; X.mjob = { key: k, g: meshChunk(k) }; }
-      if (X.mjob.g.next().done) X.mjob = null;
-      if (performance.now() - t0 > ms) break; }
+      { const a = performance.now(); if (X.mjob.g.next().done) X.mjob = null; const d = performance.now() - a; X.mst = X.mst ? X.mst * .8 + d * .2 : d; }
+      // stop when the next step would likely run past this frame's budget (a step is never cut short, so look ahead)
+      const used = performance.now() - t0; if (used > ms || used + (X.mst || 0) > ms) break; }
   }
   /* ----- debris and particles ----- */
   function debris(x, y, z, vx, vy, vz, size, mat, life) { if (X.low && (X.dc2 = (X.dc2 || 0) + 1) & 1) return; const i = X.dI; X.dI = (i + 1) % X.dN; const A = X.dA, o = i * 12; A[o] = x; A[o + 1] = y; A[o + 2] = z; A[o + 3] = vx; A[o + 4] = vy; A[o + 5] = vz; A[o + 6] = size; A[o + 7] = life || (LITE ? 6 : 10) + Math.random() * 6; A[o + 8] = Math.random() * 6; A[o + 9] = Math.random() * 6; A[o + 10] = (Math.random() - .5) * 14; A[o + 11] = 0; X.dC[i] = 1; X.dMat[i] = mat; const dc = X.dcolT || (X.dcolT = new THREE.Color()); dc.copy(X.dcol[mat] || X.dcol[7]).multiplyScalar(.82 + Math.random() * .3); X.deb.setColorAt(i, dc); X.dcolDirty = true; }
@@ -2439,7 +2446,7 @@ const GAME = {
     X.scene.add(g); try { X.renderer.compile(X.scene, X.camera); } catch (e) {} X.scene.remove(g); }
   // dented vehicle parts are rebuilt here, the touched slices only, a few milliseconds a frame
   function vehRemesh(ms) { if (!X.vre || !X.vre.size) return; const t0 = performance.now();
-    for (const me of X.vre) { const ud = me.userData, vx = me.geometry.userData.vox, V = ud.V; if (!vx || !V || !ud.ds) { X.vre.delete(me); continue; } if (!ud.sl || !ud.sl.length) ud.sl = [];
+    for (const me of X.vre) { if (performance.now() - t0 > ms) break; const ud = me.userData, vx = me.geometry.userData.vox, V = ud.V; if (!vx || !V || !ud.ds) { X.vre.delete(me); continue; } if (!ud.sl || !ud.sl.length) ud.sl = [];
       // bits knocked loose drop off: checked once per rebuild, not on every dent
       if (ud.lz && X.t - (ud.lzT || -9) > .6 && X.lzF !== X.fr) { X.lzF = X.fr; ud.lzT = X.t; loose(me, vx, V, ud.lz); ud.lz = 0; }
       if (!ud.ds.size) { if (!ud.lz) X.vre.delete(me); continue; }

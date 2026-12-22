@@ -170,28 +170,34 @@
   function dropCells(comp, out) { const mats = new Uint8Array(comp.length);
     for (let q = 0; q < comp.length; q++) { const i = comp[q], m = W[i] & 63, y = (i / NXZ) | 0, r = i - y * NXZ, z = (r / NX) | 0, x = r - z * NX; mats[q] = m; W[i] = 0; out.val += MAT[m].val | 0; if (MAT[m].fuel && out.fuel.length < 90) out.fuel.push(x, y, z); if (dmg.size) dmg.delete(i); if (SUB.size) subDel(i, x, y, z); markDirty(x, y, z); }
     out.n += comp.length; out.fall += comp.length; out.isl.push({ cells: Int32Array.from(comp), mats }); }
+  // (the search keeps its lists in reused typed arrays: a big building can mean tens of thousands of blocks, and growing
+  // plain arrays that size made a blast hitch. Same order, same result as before.)
+  let NR = new Int32Array(1 << 16), NS = new Int32Array(1 << 16), NL = new Int32Array(1 << 14), NL2 = new Int32Array(1 << 14), NM = new Int32Array(1 << 16);
+  const grow = (a, n) => { if (n < a.length) return a; const b = new Int32Array(Math.max(n + 1, a.length * 2)); b.set(a); return b; };
   function necks(out) {
-    const cells = out.cells, n0 = Math.min(cells.length, 400), marked = []; let budget = 16000;
+    const cells = out.cells, n0 = Math.min(cells.length, 400); let budget = 16000, nm = 0;
     for (let c = 0; c < n0 && budget > 0; c++) { const ci = cells[c];
       for (let k = 0; k < 6 && budget > 0; k++) { const s = ci + NB[k]; if (s < 0 || s >= W.length) continue; const v0 = W[s]; if (!v0 || v0 & 64 || TER[v0]) continue;
-        let L = (s / NXZ) | 0; if (L <= 1) continue; W[s] = v0 | 64; marked.push(s);
-        const R = [s], stack = [s]; let low = [s], mass = 0, grounded = false, maxS = 0, rPrev = 0;
+        let L = (s / NXZ) | 0; if (L <= 1) continue; W[s] = v0 | 64; NM = grow(NM, nm); NM[nm++] = s;
+        let nr = 0, ns = 0, nl = 0; NR[nr++] = s; NS[ns++] = s; NL[nl++] = s;
+        let mass = 0, grounded = false, maxS = 0, rPrev = 0;
         while (!grounded) {
           // everything joined to it at this level or above
-          while (stack.length && !grounded) { const i = stack.pop(); mass += NKW[W[i] & 63]; const y = (i / NXZ) | 0, r = i - y * NXZ, z = (r / NX) | 0, x = r - z * NX;
+          while (ns && !grounded) { const i = NS[--ns]; mass += NKW[W[i] & 63]; const y = (i / NXZ) | 0, r = i - y * NXZ, z = (r / NX) | 0, x = r - z * NX;
             for (let q = 0; q < 6; q++) { if ((q === 1 && x === NX - 1) || (q === 2 && x === 0) || (q === 3 && z === NZ - 1) || (q === 4 && z === 0) || (q === 0 && y === NY - 1)) continue;
               const j = i + NB[q], m = W[j]; if (!m || m & 64) continue; if (TER[m]) { grounded = true; break; } const yj = (j / NXZ) | 0; if (yj < L) continue;
-              W[j] = m | 64; marked.push(j); R.push(j); stack.push(j); if (yj === L) low.push(j); } }
-          if (grounded || R.length > 30000) break;
+              W[j] = m | 64; NM = grow(NM, nm); NM[nm++] = j; NR = grow(NR, nr); NR[nr++] = j; NS = grow(NS, ns); NS[ns++] = j; if (yj === L) { NL = grow(NL, nl); NL[nl++] = j; } } }
+          if (grounded || nr > 30000) break;
           // what it stands on, one level down
-          const S = []; let str = 0; for (const i of low) { const j = i - NXZ, m = W[j]; if (!m || m & 64) continue; if (TER[m] || L - 1 <= 1) { grounded = true; break; } S.push(j); str += NKS[m]; }
-          if (grounded || !S.length) break; budget -= R.length - rPrev; rPrev = R.length;
-          if (S.length * 3 <= Math.max(maxS, low.length) && mass > str * NKK && !(LM.hard.length && S.some(j => { const y = (j / NXZ) | 0, r = j - y * NXZ, z = (r / NX) | 0; return hardAt(r - z * NX, y, z); }))) {
-            for (const j of S) { const y = (j / NXZ) | 0, r = j - y * NXZ, z = (r / NX) | 0; rmCell(j, r - z * NX, y, z, out); }
-            for (const i of R) W[i] &= 63; dropCells(R, out); break; }
-          maxS = Math.max(maxS, S.length); L--; low = []; for (const j of S) { W[j] |= 64; marked.push(j); R.push(j); stack.push(j); low.push(j); }
+          let sn = 0, str = 0; for (let t = 0; t < nl; t++) { const j = NL[t] - NXZ, m = W[j]; if (!m || m & 64) continue; if (TER[m] || L - 1 <= 1) { grounded = true; break; } NL2 = grow(NL2, sn); NL2[sn++] = j; str += NKS[m]; }
+          if (grounded || !sn) break; budget -= nr - rPrev; rPrev = nr;
+          let hard = false; if (LM.hard.length) for (let t = 0; t < sn && !hard; t++) { const j = NL2[t], y = (j / NXZ) | 0, r = j - y * NXZ, z = (r / NX) | 0; hard = !!hardAt(r - z * NX, y, z); }
+          if (sn * 3 <= Math.max(maxS, nl) && mass > str * NKK && !hard) {
+            for (let t = 0; t < sn; t++) { const j = NL2[t], y = (j / NXZ) | 0, r = j - y * NXZ, z = (r / NX) | 0; rmCell(j, r - z * NX, y, z, out); }
+            const R = NR.slice(0, nr); for (let t = 0; t < nr; t++) W[R[t]] &= 63; dropCells(R, out); break; }
+          maxS = Math.max(maxS, sn); L--; nl = 0; for (let t = 0; t < sn; t++) { const j = NL2[t]; W[j] |= 64; NM = grow(NM, nm); NM[nm++] = j; NR = grow(NR, nr); NR[nr++] = j; NS = grow(NS, ns); NS[ns++] = j; NL = grow(NL, nl); NL[nl++] = j; }
           if (budget <= 0) break; } } }
-    for (const i of marked) if (W[i]) W[i] &= 63;
+    for (let t = 0; t < nm; t++) { const i = NM[t]; if (W[i]) W[i] &= 63; }
   }
   // a blast often leaves a sliver of wall or a lone post holding everything up. Next to the hole, anything whose slice
   // (the blocks joined to it on its own level) is only a few blocks is too thin to carry weight and snaps as well.

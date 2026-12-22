@@ -185,7 +185,7 @@
     const hasG = !!(X.ghostC && X.ghostC.size) && [[0, 0, 0], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].some(([a, b, c]) => X.ghostC.has(cx + a + CXN * (cz + c + CZN * (cy + b))));
     let any = false; for (let y = y0; y < y0 + CS && !any; y++) for (let z = z0; z < z0 + CS && !any; z++) { const b = x0 + NX * (z + NZ * y); for (let x = 0; x < CS; x++) if (W[b + x]) { any = true; break; } }
     if (any) for (let d = 0; d < 3; d++) { const u = (d + 1) % 3, v = (d + 2) % 3;
-      for (let dir = 1; dir >= -1; dir -= 2) for (let s = 0; s < CS; s++) { let cnt = 0; if (++yc % 3 === 0) yield;
+      for (let dir = 1; dir >= -1; dir -= 2) for (let s = 0; s < CS; s++) { let cnt = 0; yield;
         for (let j = 0; j < CS; j++) for (let i = 0; i < CS; i++) { pos[d] = s; pos[u] = i; pos[v] = j; const gx = x0 + pos[0], gy = y0 + pos[1], gz = z0 + pos[2], gi = gx + NX * (gz + NZ * gy); let m = W[gi], vis = 0; if (hasP && m && SUB.has(gi)) m = 0; if (hasG && m && X.ghost.has(gi)) m = 0;
           if (m) { const nx = gx + (d === 0 ? dir : 0), ny = gy + (d === 1 ? dir : 0), nz = gz + (d === 2 ? dir : 0), oob = nx < 0 || nz < 0 || nx >= NX || nz >= NZ || ny < 0; let n = oob ? 1 : ny >= NY ? 0 : W[nx + NX * (nz + NZ * ny)]; if ((hasP || hasG) && n && !oob && ny < NY) { const ni = nx + NX * (nz + NZ * ny); if ((hasP && SUB.has(ni)) || (hasG && X.ghost.has(ni))) n = 0; }
             if ((n === 0 || (n === 8 && m !== 8)) && X.noAO) vis = m | 65280; else if (n === 0 || (n === 8 && m !== 8)) { // the four corners of this face: darker where neighbours crowd in (soft shading in the creases)
@@ -258,8 +258,9 @@
         if (!arr) { arr = Array.from(dirty); if (arr.length > 1) { const dist = k => { const cx = k % CXN, cz = ((k / CXN) | 0) % CZN, cy = (k / (CXN * CZN)) | 0; return Math.abs((cx + .5) * 16 - c.x) + Math.abs((cz + .5) * 16 - c.z) + Math.abs((cy + .5) * 16 - c.y) * .5; }; arr = arr.map(k => [dist(k), k]).sort((a, b) => a[0] - b[0]).map(a => a[1]); } }
         let k = -1; while (ai < arr.length) { const q = arr[ai++]; if (!dirty.has(q)) continue; dirty.delete(q); if (cdist(q, c) > LR) { X.parked.add(q); const m = X.chunks.get(q); if (m) { X.scene.remove(m); m.geometry.dispose(); X.chunks.delete(q); } continue; } k = q; break; }
         if (k < 0) break; X.mjob = { key: k, g: meshChunk(k) }; }
-      if (X.mjob.g.next().done) X.mjob = null;
-      if (performance.now() - t0 > ms) break; }
+      { const a = performance.now(); if (X.mjob.g.next().done) X.mjob = null; const d = performance.now() - a; X.mst = X.mst ? X.mst * .8 + d * .2 : d; }
+      // stop when the next step would likely run past this frame's budget (a step is never cut short, so look ahead)
+      const used = performance.now() - t0; if (used > ms || used + (X.mst || 0) > ms) break; }
   }
   /* ----- debris and particles ----- */
   function debris(x, y, z, vx, vy, vz, size, mat, life) { if (X.low && (X.dc2 = (X.dc2 || 0) + 1) & 1) return; const i = X.dI; X.dI = (i + 1) % X.dN; const A = X.dA, o = i * 12; A[o] = x; A[o + 1] = y; A[o + 2] = z; A[o + 3] = vx; A[o + 4] = vy; A[o + 5] = vz; A[o + 6] = size; A[o + 7] = life || (LITE ? 6 : 10) + Math.random() * 6; A[o + 8] = Math.random() * 6; A[o + 9] = Math.random() * 6; A[o + 10] = (Math.random() - .5) * 14; A[o + 11] = 0; X.dC[i] = 1; X.dMat[i] = mat; const dc = X.dcolT || (X.dcolT = new THREE.Color()); dc.copy(X.dcol[mat] || X.dcol[7]).multiplyScalar(.82 + Math.random() * .3); X.deb.setColorAt(i, dc); X.dcolDirty = true; }
@@ -559,7 +560,7 @@
     X.scene.add(g); try { X.renderer.compile(X.scene, X.camera); } catch (e) {} X.scene.remove(g); }
   // dented vehicle parts are rebuilt here, the touched slices only, a few milliseconds a frame
   function vehRemesh(ms) { if (!X.vre || !X.vre.size) return; const t0 = performance.now();
-    for (const me of X.vre) { const ud = me.userData, vx = me.geometry.userData.vox, V = ud.V; if (!vx || !V || !ud.ds) { X.vre.delete(me); continue; } if (!ud.sl || !ud.sl.length) ud.sl = [];
+    for (const me of X.vre) { if (performance.now() - t0 > ms) break; const ud = me.userData, vx = me.geometry.userData.vox, V = ud.V; if (!vx || !V || !ud.ds) { X.vre.delete(me); continue; } if (!ud.sl || !ud.sl.length) ud.sl = [];
       // bits knocked loose drop off: checked once per rebuild, not on every dent
       if (ud.lz && X.t - (ud.lzT || -9) > .6 && X.lzF !== X.fr) { X.lzF = X.fr; ud.lzT = X.t; loose(me, vx, V, ud.lz); ud.lz = 0; }
       if (!ud.ds.size) { if (!ud.lz) X.vre.delete(me); continue; }
