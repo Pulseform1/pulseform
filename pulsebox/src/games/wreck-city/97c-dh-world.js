@@ -916,12 +916,15 @@
     const run = DH.run, size = Math.max(F.len, F.half * 2.4, 16), mode = DH.ph, T = DHW.camT, P = DHW.camP;
     let tx, ty, tz, px, py, pz;
     if (mode === 'build') { tx = 0; ty = F.yd; tz = (F.minZ + F.maxZ) / 2; const D = size * (a < 1 ? 1.25 : .95) + 6; px = 0; py = F.yd + D * .95; pz = tz + D * .3; }
-    else if (mode === 'garage' || mode === 'shop' || !run) { const ang = DHW.t * .12 + .7, D = size * 1.05 + 10; tx = 0; ty = F.yd + 1; tz = (F.minZ + F.maxZ) / 2; px = Math.sin(ang) * D; py = F.yd + D * .45; pz = tz + Math.cos(ang) * D; }
+    else if (mode === 'garage' || mode === 'shop' || !run) { const ang = DHW.t * .09 + .7, D = size * (mode === 'garage' && a < 1 ? .92 : 1.05) + 10; tx = 0; ty = F.yd + 1; tz = (F.minZ + F.maxZ) / 2; px = Math.sin(ang) * D; py = F.yd + D * .45; pz = tz + Math.cos(ang) * D; }
     else { const fx = run.F.x, D = size * 1.05 + 16, por = a < 1 ? 1 : .8, pan = dhRoamCam(); tx = fx * .8 + pan; ty = 0; tz = F.minZ - size * .12 - 9 * por; px = fx * .65 + run.F.vx * .3 + pan * .7; py = D * .92 * por + F.yd; pz = F.maxZ + D * .42 * por; }
     const k = DHW.camSnap ? 1 : 1 - Math.exp(-dt * (mode === 'build' ? 6 : 3)); DHW.camSnap = false;
     T.x += (tx - T.x) * k; T.y += (ty - T.y) * k; T.z += (tz - T.z) * k; P.x += (px - P.x) * k; P.y += (py - P.y) * k; P.z += (pz - P.z) * k;
     let sx = 0, sy = 0; if (DHW.shake > 0) { DHW.shake = Math.max(0, DHW.shake - dt * 3); if (dhS().set.shake) { sx = (Math.random() - .5) * DHW.shake; sy = (Math.random() - .5) * DHW.shake; } }
     cam.position.set(P.x + sx, P.y + sy, P.z); cam.lookAt(T.x, T.y, T.z);
+    // the garage on a tall screen: the panel covers the lower half, so the picture is shifted up to put the fortress in the open
+    if (mode === 'garage' && a < 1) { const W = innerWidth, H = innerHeight, v = cam.view; if (!v || !v.enabled || v.offsetY !== Math.round(H * .2) || v.fullHeight !== H) cam.setViewOffset(W, H, 0, Math.round(H * .2), W, H); }
+    else if (cam.view && cam.view.enabled) cam.clearViewOffset();
     const far = Math.max(200, P.y * 3 + 160) * (DHW.fogK || 1); DHW.sc.fog.near = Math.max(20, far * .35); DHW.sc.fog.far = far; cam.far = far + 50; cam.updateProjectionMatrix();
     DHW.ground.position.z = T.z - 100; DHW.road.position.z = T.z - 100; DHW.ceil.position.z = DHW.ceilZ != null ? DHW.ceilZ : T.z - 100;
     DHW.sun.position.set(T.x - 40, 90, T.z + 30); DHW.sun.target.position.set(T.x, 0, T.z);

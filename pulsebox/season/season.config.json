@@ -1,0 +1,7 @@
+{
+  "_help": "Seasonal themes for the Pulsebox hub (see season/README.md). mode: \"auto\" turns each theme on in its own date window (the visitor's local date), \"off\" turns every theme off, or a theme id (\"christmas\") forces that theme on all year. Dates are MM-DD and inclusive; a window may wrap past New Year.",
+  "mode": "auto",
+  "themes": {
+    "christmas": { "from": "12-01", "to": "01-05" }
+  }
+}
