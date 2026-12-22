@@ -19,7 +19,7 @@ const GAME = {
     'Chaos: a third player moves after every round. They can drop a bomb, lay glue, set a snare or shove a piece.',
     'Bombs tick down and then blow up a plus shape of squares. Kings are never hurt.',
     'Glue holds the next piece that lands on it for 2 turns. A snare blocks its square for 3 rounds.',
-    'White and Black win by checkmate. Chaos wins with 40 chaos points, or if the game ends in a draw.',
+    'White and Black win by checkmate. Chaos wins with 50 chaos points, or if the game ends in a draw.',
   ],
   skins: [{ name: 'Classic', price: 0 }],
 };

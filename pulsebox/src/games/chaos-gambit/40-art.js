@@ -104,6 +104,7 @@
   function stepFx(dt) { for (let i = FX.length - 1; i >= 0; i--) { const q = FX[i]; q.t += dt; if (q.t > q.life) { FX.splice(i, 1); continue; } q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; } }
   function drawFx(g) {
     for (const q of FX) { const k = q.t / q.life, a = 1 - k;
+      if (drawFx2(g, q, k, a)) continue;
       if (q.k === 'ring') { g.strokeStyle = q.c; g.globalAlpha = a; g.lineWidth = q.s * a + 1; g.beginPath(); g.arc(q.x, q.y, 20 + ease(k) * 130, 0, TAU); g.stroke(); }
       else if (q.k === 'flash') { const gr = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, q.s); gr.addColorStop(0, 'rgba(255,240,200,' + a + ')'); gr.addColorStop(1, 'rgba(255,140,40,0)'); g.fillStyle = gr; g.globalAlpha = 1; g.fillRect(q.x - q.s, q.y - q.s, q.s * 2, q.s * 2); }
       else if (q.k === 'smoke') { g.globalAlpha = a * .6; g.fillStyle = q.c; g.beginPath(); g.arc(q.x, q.y, q.s * (1 + k), 0, TAU); g.fill(); }

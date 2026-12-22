@@ -5,7 +5,7 @@
   //   traps: [{ k: 'bomb' | 'glue' | 'snare', sq, t }]   bomb: chaos turns left until it blows; snare: rounds left
   //   stuck: { sq: turns }   a piece held by glue can't move for that many of its own turns (it still attacks)
   // A snare square is a wall: nothing may move onto it or through it, and it blocks lines of attack too.
-  const CHAOS_WIN = 40, FILES = 'abcdefgh', VAL = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 0 };
+  const CHAOS_WIN = 50, FILES = 'abcdefgh', VAL = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 0 };
   const rowOf = s => s >> 3, colOf = s => s & 7, sqName = s => FILES[colOf(s)] + (8 - rowOf(s)), sqOf = n => (8 - +n[1]) * 8 + FILES.indexOf(n[0]);
   const other = c => c === 'w' ? 'b' : 'w';
   const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
