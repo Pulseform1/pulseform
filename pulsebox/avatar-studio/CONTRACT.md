@@ -1,6 +1,6 @@
 # Avatar Studio asset contract
 
-Pulseform Avatar Studio is a closed avatar system: every option is a predefined asset in this folder, drawn as
+Pulsebox Avatar Studio is a closed avatar system: every option is a predefined asset in this folder, drawn as
 procedural SVG. No uploads, no free drawing, no free text, no free colour pickers (approved palettes only).
 
 Build: `node pulsebox/tools/build-avatar-studio.mjs [--out path]` joins `src/NN-*.js` in order into one page
@@ -46,9 +46,9 @@ above; never assume the head's on-screen size.
 - Everything school-friendly and original: no brand logos, no real teams, no real or historical people, no
   weapons, no tobacco or drugs, no gang colours or signs, no military or extremist uniforms or insignia, no
   armbands, no skulls with crossbones, no slogans or words (the only text allowed: jersey numbers from the approved
-  list, and the Pulseform mark). Nothing revealing. Inclusive: religious and cultural head coverings are fine as
+  list, and the Pulsebox mark). Nothing revealing. Inclusive: religious and cultural head coverings are fine as
   respectful options, never jokes.
-- Pulseform's own mark (for merch): a rounded lime (#c6ff3d) square tilted -6 degrees with the dark glyph
+- Pulsebox's own mark (for merch): a rounded lime (#c6ff3d) square tilted -6 degrees with the dark glyph
   `M7 7h10v4h-4v2h4v4H7v-4h2v-2H7z` in a 24-unit box. Brand colours: lime #c6ff3d, pink #ff2e88, cyan #29e0ff,
   dark #0a0c12.
 

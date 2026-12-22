@@ -7,7 +7,7 @@ function headerChip() { return `<span class="hd-chip" title="Your profile pictur
 function startStudio() {
   loadState();
   document.body.classList.toggle('no-motion', !ST.player.prefs.anim);
-  $('#app').innerHTML = `<div class="devbar" role="note"><b>DEVELOPMENT PREVIEW</b><span>Pulseform Avatar Studio · not connected to Pulseform accounts or the live site · saves stay in this browser</span></div>
+  $('#app').innerHTML = `<div class="devbar" role="note"><b>DEVELOPMENT PREVIEW</b><span>Pulsebox Avatar Studio · not connected to Pulsebox accounts or the live site · saves stay in this browser</span></div>
   <header class="hd"><span class="brand"><span class="mark"><svg viewBox="0 0 24 24"><path d="M7 7h10v4h-4v2h4v4H7v-4h2v-2H7z" fill="#0a0c12"/></svg></span><span class="word">Avatar <b>Studio</b></span><span class="badge">Dev preview</span></span>
     <nav class="pages" aria-label="Pages">${PAGES.map(([k, n]) => `<a href="#${k}" data-page="${k}">${n}</a>`).join('')}</nav><span id="hdChip"></span></header>
   <main><div id="page-studio" class="page"></div><div id="page-preview" class="page" hidden></div><div id="page-dev" class="page" hidden></div></main>

@@ -114,7 +114,7 @@ function scPixDisc(b, cx, cy, R, u, cut) {
   }
   return d;
 }
-/* the Pulseform mark: rounded lime square tilted -6 degrees with the dark glyph (24-unit box) */
+/* the Pulsebox mark: rounded lime square tilted -6 degrees with the dark glyph (24-unit box) */
 const scMark = (x, y, s, o = {}) => scT(`<g transform="rotate(-6 12 12)"><rect width="24" height="24" rx="6" fill="${o.fill || '#c6ff3d'}"${o.ol ? scOl(o.ol, o.olw || 1.6) : ''}/><path d="M7 7h10v4h-4v2h4v4H7v-4h2v-2H7z" fill="${o.glyph || '#0a0c12'}"/></g>`, `translate(${f1(x)} ${f1(y)}) scale(${(s / 24).toFixed(4)})`);
 /* a cartoon lightning bolt standing in the box (x, y, w, h) */
 const SC_BOLT = [[.42, 0], [.92, 0], [.62, .38], [.9, .38], [.22, 1], [.4, .52], [.08, .52]];
@@ -430,8 +430,8 @@ addBg('confetti', 'Confetti', 'Abstract', { colors: ['Base', 'Accent'], def: { c
   return scSky(b, u + 's', [[0, shade(c.c1, .1)], [1, shade(c.c1, -.2)]]) + scGlow(u + 'g', b.cx, b.Y(.45), b.m * .55, mix(c.c1, c.c2, .25), .6) + s + scFinish(b, u, { dark: .25, light: .06 });
 });
 
-/* ---------- Pulseform originals ---------- */
-addBg('pf-pulse', 'Pulse line', 'Pulseform', { colors: ['Base', 'Pulse'], def: { c1: '#0a0c12', c2: '#c6ff3d' } }, (c, b, u) => {
+/* ---------- Pulsebox originals ---------- */
+addBg('pf-pulse', 'Pulse line', 'Pulsebox', { colors: ['Base', 'Pulse'], def: { c1: '#0a0c12', c2: '#c6ff3d' } }, (c, b, u) => {
   const y = b.cy, P = (fx, fy) => [b.X(fx), y + fy * b.m];
   const pts = [P(-.02, 0), P(.1, 0), P(.13, -.03), P(.16, 0), P(.19, 0), P(.22, -.2), P(.26, .16), P(.29, -.06), P(.31, 0), P(.69, 0), P(.72, -.05), P(.74, 0), P(.76, 0), P(.79, -.22), P(.83, .14), P(.86, -.04), P(.88, 0), P(1.02, 0)];
   const d = scLine(pts); let grid = '';
@@ -441,10 +441,10 @@ addBg('pf-pulse', 'Pulse line', 'Pulseform', { colors: ['Base', 'Pulse'], def: {
     scL(d, c.c2, b.m * .05, scOp(.15)) + scL(d, c.c2, b.m * .024, scOp(.4)) + scL(d, mix(c.c2, '#ffffff', .35), b.m * .011) +
     scC(b.X(.88), y, b.m * .02, mix(c.c2, '#ffffff', .5)) + scFinish(b, u, { dark: .3, light: 0 });
 });
-addBg('pf-brand', 'Pulseform gradient', 'Pulseform', { colors: [] }, (c, b, u) =>
+addBg('pf-brand', 'Pulsebox gradient', 'Pulsebox', { colors: [] }, (c, b, u) =>
   scDefs(scLin(u + 'g', [[0, '#c6ff3d'], [.48, '#29e0ff'], [1, '#ff2e88']], 0, 0, 1, 1)) + scFill(b, scU(u + 'g')) +
   scGlow(u + 'a', b.X(.85), b.Y(.15), b.m * .5, '#7b5cff', .35) + scGlow(u + 'b', b.X(.15), b.Y(.85), b.m * .45, '#ffffff', .2) + scFinish(b, u, { dark: .28, light: .1 }));
-addBg('pf-marks', 'Pulseform marks', 'Pulseform', { colors: ['Base'], def: { c1: '#161a26' }, unlock: SC_LOCK.level10 }, (c, b, u) => {
+addBg('pf-marks', 'Pulsebox marks', 'Pulsebox', { colors: ['Base'], def: { c1: '#161a26' }, unlock: SC_LOCK.level10 }, (c, b, u) => {
   const T = b.m * .22, k = T / 60;
   const tile = scMark(6, 6, 20, { fill: '#c6ff3d', glyph: c.c1 }) + scMark(36, 36, 20, { fill: '#c6ff3d', glyph: c.c1 });
   return scSky(b, u + 's', [[0, shade(c.c1, .1)], [1, shade(c.c1, -.25)]]) +
@@ -730,13 +730,13 @@ addFrame('level-badge', 'Level badge', 'Gaming', { colors: ['Ring', 'Badge'], de
     scP(scStar(bx, by - R * .12, R * .46), c.c2, scOl(ink(c.c2), ow)) + scL(`M${f1(bx - R * .3)} ${f1(by + R * .38)}l${f1(R * .3)} ${f1(R * .16)}l${f1(R * .3)} ${f1(-R * .16)}`, c.c2, ow * 1.4);
 });
 
-/* ---------- Pulseform ---------- */
-addFrame('pf-ring', 'Pulse ring', 'Pulseform', { animated: true }, (c, sh, S, u) => {
+/* ---------- Pulsebox ---------- */
+addFrame('pf-ring', 'Pulse ring', 'Pulsebox', { animated: true }, (c, sh, S, u) => {
   const w = S * .056;
   return scInner(sh, S, w, .35) + scMasked(c, u + 'm', S, scBand(sh, S, 0, w, '#fff'), scConic(S, ['#c6ff3d', '#29e0ff', '#ff2e88'], 60), 'av-spin') +
     scRing(sh, S, w * .55, '#0a0c12', S * .006, scOp(.5)) + scEdges(sh, S, S * .003, w, '#0a0c12', S * .008);
 });
-addFrame('pf-badge', 'Pulseform badge', 'Pulseform', { colors: ['Ring'], def: { c1: '#2a2d35' } }, (c, sh, S) => {
+addFrame('pf-badge', 'Pulsebox badge', 'Pulsebox', { colors: ['Ring'], def: { c1: '#2a2d35' } }, (c, sh, S) => {
   const w = S * .04, [x, y] = scAt(sh, S, S * .11, 45), r = S * .085, s = S * .1;
   return scInner(sh, S, w) + scBand(sh, S, 0, w, c.c1) + scRing(sh, S, w - S * .008, '#c6ff3d', S * .008) + scEdges(sh, S, S * .003, w, ink(c.c1), S * .006) +
     scC(x, y, r, '#0a0c12', scOl('#c6ff3d', S * .008)) + scMark(x - s / 2, y - s / 2, s);

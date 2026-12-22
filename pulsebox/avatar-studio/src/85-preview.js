@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Profile preview: how the avatar would look across Pulseform (examples only,
+   Profile preview: how the avatar would look across Pulsebox (examples only,
    fictional players): navigation chip, profile card, sizes, leaderboard,
    lobby, achievement toast, and the same widgets in desktop and phone frames.
    ========================================================================== */
@@ -44,7 +44,7 @@ function sizesStrip() {
 }
 function previewHtml() {
   return `<section class="preview" id="preview">
-    <div class="pv-intro card"><div><h2>Your avatar around Pulseform</h2><p class="dim">Examples of where the profile picture would appear. These players are fictional. Save in the studio and every spot below updates.</p></div>${ST.player.cfg ? '' : '<p class="warn">You have not saved an avatar yet, so these show your current draft.</p>'}${ST.admin.feature ? '' : `<p class="warn">The avatar feature is switched off in the Dev panel, so everyone shows a plain initial.</p>`}</div>
+    <div class="pv-intro card"><div><h2>Your avatar around Pulsebox</h2><p class="dim">Examples of where the profile picture would appear. These players are fictional. Save in the studio and every spot below updates.</p></div>${ST.player.cfg ? '' : '<p class="warn">You have not saved an avatar yet, so these show your current draft.</p>'}${ST.admin.feature ? '' : `<p class="warn">The avatar feature is switched off in the Dev panel, so everyone shows a plain initial.</p>`}</div>
     <div class="pv-grid">
       <div class="card span2">${navMock()}</div>
       <div class="card">${profileCard()}</div>
@@ -68,7 +68,7 @@ const REPORT_REASONS = [['outfit', 'Inappropriate outfit or combination'], ['sym
 function openReport(uid) {
   const u = uid === 'me' ? ME() : demoUser(uid);
   modal(`<h3>${ico('flag')} Report ${esc(u.name)}'s avatar</h3><div class="rep-pic">${pic(u, 96)}</div>
-    <p class="dim">Reports go to Pulseform admins, who review them by hand. Nothing changes automatically, and nobody is flagged for how their avatar's skin, face, hair or culture looks.</p>
+    <p class="dim">Reports go to Pulsebox admins, who review them by hand. Nothing changes automatically, and nobody is flagged for how their avatar's skin, face, hair or culture looks.</p>
     <div class="reasons">${REPORT_REASONS.map(([k, n], i) => `<label><input type="radio" name="rr" value="${k}"${i === 0 ? ' checked' : ''}> ${n}</label>`).join('')}</div>
     <div class="mrow"><button class="btn ghost" data-act="mclose">Cancel</button><button class="btn pri" data-act="sendreport" data-v="${u.id}">Send report</button></div>`);
 }

@@ -43,7 +43,7 @@ function ha_band(ex, ey, w, top) {
   const r = h.slice(1).map(([x, y]) => f1(x) + ' ' + f1(y)).join(' '), m = [h[2], h[1], h[0]].map(([x, y]) => f1(mirX(x)) + ' ' + f1(y)).join(' ');
   return { d: `M${f1(h[0][0])} ${ey}C${r}C${m}`, pt, rot };
 }
-/* the Pulseform mark: a lime rounded square tilted -6 degrees with the dark glyph, s = size in px */
+/* the Pulsebox mark: a lime rounded square tilted -6 degrees with the dark glyph, s = size in px */
 const ha_mark = (x, y, s) => trf(`<rect x="-12" y="-12" width="24" height="24" rx="6" fill="#c6ff3d" stroke="#0a0c12" stroke-width="1.6"/><path d="M7 7h10v4h-4v2h4v4H7v-4h2v-2H7z" transform="translate(-12 -12)" fill="#0a0c12"/>`, `translate(${x} ${y}) rotate(-6) scale(${f1(s / 24 * 10) / 10})`);
 /* a 4-point twinkle star and a 5-point star */
 const ha_twinkle = (x, y, r, fill, op = 1) => `<path d="M${x} ${y - r}Q${f1(x + r * .18)} ${f1(y - r * .18)} ${x + r} ${y}Q${f1(x + r * .18)} ${f1(y + r * .18)} ${x} ${y + r}Q${f1(x - r * .18)} ${f1(y + r * .18)} ${x - r} ${y}Q${f1(x - r * .18)} ${f1(y - r * .18)} ${x} ${y - r}Z" fill="${fill}" opacity="${op}"/>`;
@@ -94,7 +94,7 @@ HAT({ id: 'dad-cap', name: 'Soft cap', group: 'Caps', colors: ['Crown', 'Brim'],
 HAT({ id: 'snapback', name: 'Flat-brim snapback', group: 'Caps', colors: ['Crown', 'Brim'], def: { c1: '#1a1d23', c2: '#ff2e88' }, cut: 126, draw(c) { return { front: ha_cap(c, { cut: 126, top: 58, w: 101, brim: 'flat' }) }; } });
 HAT({ id: 'trucker-cap', name: 'Trucker cap', group: 'Caps', colors: ['Front', 'Mesh'], def: { c1: '#f4f5f7', c2: '#ff3b47' }, cut: 126,
   draw(c) { const cc = Object.assign({}, c, { c1: c.c2, c2: c.c2 }); return { front: ha_cap(cc, { cut: 126, top: 58, w: 101, brim: 'curve', mesh: 1, panel: c.c1, brimCol: c.c2 }) }; } });
-HAT({ id: 'pulse-cap', name: 'Pulseform cap', group: 'Caps', colors: ['Crown', 'Brim'], def: { c1: '#1a1d23', c2: '#c6ff3d' }, cut: 128, tags: ['pulseform', 'merch'], draw(c) { return { front: ha_cap(c, { cut: 128, top: 62, w: 100, brim: 'curve', mark: 1 }) }; } });
+HAT({ id: 'pulse-cap', name: 'Pulsebox cap', group: 'Caps', colors: ['Crown', 'Brim'], def: { c1: '#1a1d23', c2: '#c6ff3d' }, cut: 128, tags: ['pulsebox', 'merch'], draw(c) { return { front: ha_cap(c, { cut: 128, top: 62, w: 100, brim: 'curve', mark: 1 }) }; } });
 HAT({ id: 'backward-cap', name: 'Backward cap', group: 'Caps', colors: ['Crown', 'Strap'], def: { c1: '#ff3b47', c2: '#f4f5f7' }, cut: 124,
   draw(c) {
     const cut = 124, top = 60, w = 100, d = ha_dome(cut, top, w, 5);

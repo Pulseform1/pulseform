@@ -11,7 +11,7 @@
               slightly outward.
    The main colour is ctx.fill, so an approved pattern can replace it; trims use the plain colours.
    Only original art: no brands, logos, teams, crests or words (jersey numbers come from a fixed,
-   approved list, and the only mark is Pulseform's own).
+   approved list, and the only mark is Pulsebox's own).
    ========================================================================== */
 (() => {
 /* the approved cloth palette (PAL.cloth) by name, for default colours */
@@ -42,7 +42,7 @@ function shadeOver(c, ds, o = {}) {
   return clipTo(c, ds, [`${k}x`, `${k}y`, `${k}h`].map(id => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${id})"/>`).join(''));
 }
 
-/* ---------- the Pulseform mark: a lime rounded square tilted -6 degrees with the dark glyph ---------- */
+/* ---------- the Pulsebox mark: a lime rounded square tilted -6 degrees with the dark glyph ---------- */
 const pfMark = (x, y, sz) => { const k = (sz / 24).toFixed(3), sw = (2.4 * 24 / sz).toFixed(2); return `<g transform="translate(${f1(x)} ${f1(y)}) rotate(-6) scale(${k}) translate(-12 -12)"><rect width="24" height="24" rx="6" fill="${PF_LIME}" stroke="${PF_DARK}" stroke-width="${sw}"/><path d="M7 7h10v4h-4v2h4v4H7v-4h2v-2H7z" fill="${PF_DARK}"/></g>`; };
 
 /* ---------- approved jersey numerals (only 0 1 2 3 7 are needed for 0, 1, 3, 7, 10, 11, 23, 30) ---------- */
@@ -282,12 +282,12 @@ T('arcade-jacket', 'Arcade jacket', 'Gaming', ['Main', 'Neon'], { c1: K.black, c
 T('headset-hoodie', 'Headset hoodie', 'Gaming', ['Main', 'Graphic'], { c1: K.navy, c2: K.cyan }, c => hoodie(c, { pocket: false, after: trf(GFX.headset(c), 'translate(0 22)') }), { pats: [], unlock: { kind: 'challenge', label: 'Complete a weekly challenge' } });
 T('galaxy-hoodie', 'Galaxy hoodie', 'Gaming', ['Main', 'Stars'], { c1: K.navy, c2: K.ice, pat: 'stars' }, c => hoodie(c), { pats: ['stars', 'solid', 'swirl'], unlock: { kind: 'achievement', label: 'Earn 15 achievements' } });
 
-/* ---------- Pulseform merch ---------- */
-T('pf-tee', 'Pulseform tee', 'Pulseform', ['Main', 'Trim'], { c1: K.black, c2: K.lime }, c => tee(c, { rib: c.c2 }) + pfMark(200, 370, 50), { pats: [] });
-T('pf-longsleeve', 'Pulseform long sleeve', 'Pulseform', ['Main', 'Trim'], { c1: K.white, c2: K.pink }, c => tee(c, { sl: .95, cuff: c.c2, rib: c.c2 }) + sleeveFolds(c) + pfMark(236, 340, 26) + [-1, 1].map(s => L(across(s, .72, 38, .52), c.c2, 3.5)).join(''), { pats: [] });
-T('pf-hoodie', 'Pulseform hoodie', 'Pulseform', ['Main', 'Strings'], { c1: K.black, c2: K.lime }, c => hoodie(c, { pocket: false, after: pfMark(200, 400, 44) }), { pats: [], unlock: { kind: 'play', label: 'Play 10 different games' } });
-T('pf-varsity', 'Pulseform varsity', 'Pulseform', ['Body', 'Sleeves'], { c1: K.black, c2: K.lime }, c => { const t = jacket(c, { sf: c.c2, cuff: c.c1, cuffL: .1, hemBand: { h: 16, col: c.c1, rib: 1 } }); return t.s + clipTo(c, t.bd, L('M100 452L300 452', K.pink, 2.6)) + standCollar(c.c1, 16) + L('M172 287Q200 300 228 287', K.pink, 2.4) + L('M200 300L200 462', ink(c.c1), 2.6) + [330, 360, 390, 420, 446].map(y => C(206, y, 3.4, K.white, { w: 1.6 })).join('') + pfMark(234, 346, 30) + [-1, 1].map(s => L(across(s, .78, 42, .5), K.pink, 3) + L(across(s, .82, 42, .5), c.c1, 3)).join('') + tFolds(c, 446) + sleeveFolds({ c1: c.c2 }, .58, 46); }, { pats: [], unlock: { kind: 'milestone', label: 'Play 25 games' } });
-T('pf-track', 'Pulseform track top', 'Pulseform', ['Main', 'Stripes'], { c1: K.charcoal, c2: K.cyan }, c => { const t = jacket(c, { ex: 3, cuff: shade(c.c1, -.1), cuffL: .07, hemBand: { h: 12, col: shade(c.c1, -.1) } }); return t.s + [-1, 1].map(s => { const d = Array.from({ length: 9 }, (_, i) => armPt(s, .05 + i * .11)).map(p => [p[0] - s * 14, p[1]]); return L(smooth(d, false), c.c2, 4.5) + L(smooth(d.map(p => [p[0] + s * 8, p[1]]), false), K.pink, 4.5); }).join('') + standCollar(c.fill, 22) + zip(280, 462, PF_LIME) + pfMark(234, 342, 24) + tFolds(c, 448); }, { pats: [], unlock: { kind: 'achievement', label: 'Earn 5 achievements' } });
+/* ---------- Pulsebox merch ---------- */
+T('pf-tee', 'Pulsebox tee', 'Pulsebox', ['Main', 'Trim'], { c1: K.black, c2: K.lime }, c => tee(c, { rib: c.c2 }) + pfMark(200, 370, 50), { pats: [] });
+T('pf-longsleeve', 'Pulsebox long sleeve', 'Pulsebox', ['Main', 'Trim'], { c1: K.white, c2: K.pink }, c => tee(c, { sl: .95, cuff: c.c2, rib: c.c2 }) + sleeveFolds(c) + pfMark(236, 340, 26) + [-1, 1].map(s => L(across(s, .72, 38, .52), c.c2, 3.5)).join(''), { pats: [] });
+T('pf-hoodie', 'Pulsebox hoodie', 'Pulsebox', ['Main', 'Strings'], { c1: K.black, c2: K.lime }, c => hoodie(c, { pocket: false, after: pfMark(200, 400, 44) }), { pats: [], unlock: { kind: 'play', label: 'Play 10 different games' } });
+T('pf-varsity', 'Pulsebox varsity', 'Pulsebox', ['Body', 'Sleeves'], { c1: K.black, c2: K.lime }, c => { const t = jacket(c, { sf: c.c2, cuff: c.c1, cuffL: .1, hemBand: { h: 16, col: c.c1, rib: 1 } }); return t.s + clipTo(c, t.bd, L('M100 452L300 452', K.pink, 2.6)) + standCollar(c.c1, 16) + L('M172 287Q200 300 228 287', K.pink, 2.4) + L('M200 300L200 462', ink(c.c1), 2.6) + [330, 360, 390, 420, 446].map(y => C(206, y, 3.4, K.white, { w: 1.6 })).join('') + pfMark(234, 346, 30) + [-1, 1].map(s => L(across(s, .78, 42, .5), K.pink, 3) + L(across(s, .82, 42, .5), c.c1, 3)).join('') + tFolds(c, 446) + sleeveFolds({ c1: c.c2 }, .58, 46); }, { pats: [], unlock: { kind: 'milestone', label: 'Play 25 games' } });
+T('pf-track', 'Pulsebox track top', 'Pulsebox', ['Main', 'Stripes'], { c1: K.charcoal, c2: K.cyan }, c => { const t = jacket(c, { ex: 3, cuff: shade(c.c1, -.1), cuffL: .07, hemBand: { h: 12, col: shade(c.c1, -.1) } }); return t.s + [-1, 1].map(s => { const d = Array.from({ length: 9 }, (_, i) => armPt(s, .05 + i * .11)).map(p => [p[0] - s * 14, p[1]]); return L(smooth(d, false), c.c2, 4.5) + L(smooth(d.map(p => [p[0] + s * 8, p[1]]), false), K.pink, 4.5); }).join('') + standCollar(c.fill, 22) + zip(280, 462, PF_LIME) + pfMark(234, 342, 24) + tFolds(c, 448); }, { pats: [], unlock: { kind: 'achievement', label: 'Earn 5 achievements' } });
 
 /* ---------- school-friendly ---------- */
 T('school-sweater', 'School V-neck sweater', 'School', ['Sweater', 'Shirt'], { c1: K.crimson, c2: K.white }, c => { const cuff = shade(c.c1, -.07); const t = top(c, { sl: .95, sw0: 44, sw1: 38, ex: 3, hem: 462, nl: 'deepv', cuff, cuffL: .09, hemBand: { h: 13, col: cuff, rib: 1 }, inner: '' }); return t.s + P('M176 291L224 291L214 322L200 350L186 322Z', c.c2, { o: ink(c.c2), w: 2.4 }) + collar(c.c2) + limb('M224 292' + NECK.deepv, cuff, 7, { ow: 3.2 }) + tFolds(c, 449) + sleeveFolds(c, .6, 42); }, { pats: ['solid', 'stripes', 'checks'] });
@@ -424,7 +424,7 @@ S('slides-socks', 'Slides and socks', 'Sandals', ['Slides', 'Socks'], { c1: K.bl
 S('summer-sandals', 'Beach sandals', 'Seasonal', ['Straps', 'Sole'], { c1: K.orange, c2: K.tan }, c => both2(s => { const x = u => fx(s, u), sk = c.skin; return P(`M${x(-21)} 590C${x(-23)} 576 ${x(-20)} 562 ${x(-18)} 556L${x(18)} 556C${x(22)} 566 ${x(26)} 572 ${x(30)} 578Q${x(35)} 586 ${x(30)} 590Z`, sk, { w: 3 }) + L([12, 19, 25].map(u => `M${x(u)} ${578 + (u - 12) * .3}l0 6`).join(''), ink(sk), 1.6, { op: .6 }) + P(soleD(s, { sy: 588, sh: 5 }), c.c2, { w: 2.6 }) + L(`M${x(-20)} 574Q${x(0)} 566 ${x(24)} 578`, ink(c.c1), 8) + L(`M${x(-20)} 574Q${x(0)} 566 ${x(24)} 578`, c.c1, 5) + L(`M${x(-20)} 584L${x(-20)} 574`, c.c1, 4); }), { season: 'summer' });
 S('cozy-slippers', 'Fuzzy slippers', 'Seasonal', ['Main', 'Cuff'], { c1: K.rose, c2: K.white }, c => both2(s => shoe(c, s, { top: 556, toe: 36, sh: 5, sy: 587, soleC: shade(c.c1, -.3) }) + P(smooth([[+fx(s, -26), 562], [+fx(s, -20), 552], [+fx(s, -8), 555], [+fx(s, 4), 550], [+fx(s, 14), 556], [+fx(s, 18), 566], [+fx(s, 4), 566], [+fx(s, -10), 568], [+fx(s, -22), 568]]), c.c2, { w: 2.6 }) + C(+fx(s, 26), 572, 4.5, c.c2, { w: 2 })), { season: 'christmas' });
 /* ---------- exclusive suits: granted to chosen accounts by an admin only (never earned, never bought) ---------- */
-const EXCL = { unlock: { kind: 'exclusive', label: 'Exclusive: given by a Pulseform admin' } };
+const EXCL = { unlock: { kind: 'exclusive', label: 'Exclusive: given by a Pulsebox admin' } };
 const SHIRT = K.white;
 const tie = col => P('M194.5 300L205.5 300L203 313L197 313Z', col, { o: ink(col), w: 2.4 }) + P('M197 313L203 313L208.5 396L200 408L191.5 396Z', col, { o: ink(col), w: 2.4 }) + L('M196 330L205 322M195 350L206 340M194 370L207 358M193 390L207 377', shade(col, -.25), 2, { op: .55 });
 const bowTie = col => P('M200 304L186 296L184 312Z', col, { o: ink(col), w: 2.4 }) + P('M200 304L214 296L216 312Z', col, { o: ink(col), w: 2.4 }) + C(200, 304, 4, shade(col, -.1), { o: ink(col), w: 2.2 });

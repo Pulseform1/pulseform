@@ -43,7 +43,7 @@ function devHtml() {
   </div>`;
   if (isAdmin()) {
     const open = A.reports.filter(r => r.status === 'open'), done = A.reports.filter(r => r.status !== 'open').slice(-6).reverse();
-    h += `<div class="card admin"><h3>${ico('shield')} Feature switch</h3><label class="tg big"><input type="checkbox" data-admin="feature"${A.feature ? ' checked' : ''}> Avatars enabled across Pulseform</label><p class="dim">Off: every profile picture falls back to a plain initial, and the studio is closed to players.</p>
+    h += `<div class="card admin"><h3>${ico('shield')} Feature switch</h3><label class="tg big"><input type="checkbox" data-admin="feature"${A.feature ? ' checked' : ''}> Avatars enabled across Pulsebox</label><p class="dim">Off: every profile picture falls back to a plain initial, and the studio is closed to players.</p>
       <h3>Seasonal collections</h3>${COLLECTIONS.map(c => `<label class="tg"><input type="checkbox" data-coll="${c.id}"${A.collections[c.id] ? ' checked' : ''}> ${esc(c.name)} <span class="dim">(${CATS.reduce((n, k) => n + AV.items[k].filter(i => i.season === c.id).length, 0)} items)</span></label>`).join('')}
       <p class="dim">Players keep seasonal items they have unlocked after an event ends.</p></div>
     <div class="card admin"><h3>${ico('star')} Exclusive items</h3>

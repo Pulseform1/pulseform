@@ -118,7 +118,7 @@ ACC({ id: 'sticker-bolt', name: 'Lightning sticker', group: 'Stickers', slot: 'f
   draw(c) { const [x, y] = CHEEK, d = `M${x + 4} ${y - 14}L${x - 9} ${y + 2}H${x - 1}L${x - 5} ${y + 14}L${x + 9} ${y - 3}H${x + 1}Z`; return { face: ac_sticker(c, d, c.c1, 's') }; } });
 ACC({ id: 'sticker-smile', name: 'Smiley sticker', group: 'Stickers', slot: 'face', colors: ['Sticker'], def: { c1: '#ffe14d' },
   draw(c) { const [x, y] = CHEEK, d = ellD(x, y, 11, 11); return { face: ac_sticker(c, d, c.c1, 's', C(x - 4, y - 3, 1.8, '#24172b', { w: 0 }) + C(x + 4, y - 3, 1.8, '#24172b', { w: 0 }) + L(`M${x - 5} ${y + 3}Q${x} ${y + 8} ${x + 5} ${y + 3}`, '#24172b', 1.8)) }; } });
-ACC({ id: 'sticker-pulse', name: 'Pulseform sticker', group: 'Stickers', slot: 'face', colors: [], def: {}, unlock: { kind: 'milestone', label: 'Play on Pulseform for 30 days' }, tags: ['pulseform'],
+ACC({ id: 'sticker-pulse', name: 'Pulsebox sticker', group: 'Stickers', slot: 'face', colors: [], def: {}, unlock: { kind: 'milestone', label: 'Play on Pulsebox for 30 days' }, tags: ['pulsebox'],
   draw(c) { const [x, y] = CHEEK; return { face: ac_at(`<rect x="-14" y="-14" width="28" height="28" rx="8" fill="#ffffff" stroke="#7c8592" stroke-width="1.6"/>`, x, y, -6) + ha_mark(x, y, 21) }; } });
 ACC({ id: 'plaster', name: 'Bandage plaster', group: 'Stickers', slot: 'face', colors: ['Plaster'], def: { c1: '#e8dcc6' },
   draw(c) {
@@ -279,7 +279,7 @@ ACC({ id: 'pack-pixel', name: 'Pixel backpack', group: 'Backpacks', slot: 'back'
     const d = `M110 440V286H122V274H134V262H266V274H278V286H290V440Z`;
     return { back: ha_S(c, d, c.c1, [110, 262, 180, 178], 'pk', { dk: .4 }) + ha_clip(c, d, px, 'px'), body: both(sg => { let s = ''; for (let y = 292; y < 420; y += 10) s += `<rect x="${200 + sg * 52 - 6 + (y - 292) * .1 * sg}" y="${y}" width="12" height="10.5" fill="${y % 20 ? c.c2 : shade(c.c2, -.25)}" stroke="${ink(c.c2)}" stroke-width="2"/>`; return s; }) };
   } });
-ACC({ id: 'pack-pulse', name: 'Pulseform backpack', group: 'Backpacks', slot: 'back', colors: ['Bag', 'Straps'], def: { c1: '#1a1d23', c2: '#c6ff3d' }, unlock: { kind: 'milestone', label: 'Play 50 games on Pulseform' }, tags: ['pulseform'],
+ACC({ id: 'pack-pulse', name: 'Pulsebox backpack', group: 'Backpacks', slot: 'back', colors: ['Bag', 'Straps'], def: { c1: '#1a1d23', c2: '#c6ff3d' }, unlock: { kind: 'milestone', label: 'Play 50 games on Pulsebox' }, tags: ['pulsebox'],
   draw(c) { return { back: ac_pack(c, { tex: L('M100 300Q200 270 300 300', c.c2, 4) }), body: ac_straps(c, c.c1, 13, { chest: c.c2 }) + ha_mark(258, 346, 18) }; } });
 ACC({ id: 'pack-notebook', name: 'Notebook backpack', group: 'Seasonal', slot: 'back', season: 'school', colors: ['Bag', 'Straps'], def: { c1: '#f4f5f7', c2: '#2459d6' },
   draw(c) { let ln = ''; for (let y = 270; y < 440; y += 10) ln += L(`M90 ${y}H310`, '#2a9df4', 1.4, { op: .5 }); ln += L('M124 250V450', '#ff3b47', 2, { op: .7 }) + L('M276 250V450', '#ff3b47', 2, { op: .7 }); return { back: ac_pack(c, { tex: ln }), body: ac_straps(c, c.c2, 12, { buckle: 1 }) }; } });

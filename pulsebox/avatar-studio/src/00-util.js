@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pulseform Avatar Studio: shared helpers (colours, paths, seeded random)
+   Pulsebox Avatar Studio: shared helpers (colours, paths, seeded random)
    All parts are joined in filename order into one script, so top-level names
    are shared between files.
    ========================================================================== */

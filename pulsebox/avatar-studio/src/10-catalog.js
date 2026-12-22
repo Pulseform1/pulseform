@@ -59,7 +59,7 @@ const COLLECTIONS = [
   { id: 'christmas', name: 'Winter Holidays', icon: 'snow', months: [12], blurb: 'Santa hats, winter sweaters, snowflake backgrounds and frosted frames.' },
   { id: 'halloween', name: 'Friendly Halloween', icon: 'pumpkin', months: [10], blurb: 'Friendly ghosts, pumpkin hats, cartoon costumes and spooky backgrounds.' },
   { id: 'summer', name: 'Summer Break', icon: 'sun', months: [6, 7, 8], blurb: 'Sunglasses, beach clothes and tropical backgrounds.' },
-  { id: 'school', name: 'Back to School', icon: 'book', months: [8, 9], blurb: 'Backpacks, jerseys, school hoodies, notebook backgrounds and Pulseform apparel.' },
+  { id: 'school', name: 'Back to School', icon: 'book', months: [8, 9], blurb: 'Backpacks, jerseys, school hoodies, notebook backgrounds and Pulsebox apparel.' },
 ];
 const COLL_BY = Object.fromEntries(COLLECTIONS.map(c => [c.id, c]));
 const isLockable = it => !!(it && (it.unlock || it.season));

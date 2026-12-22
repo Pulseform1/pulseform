@@ -1,4 +1,4 @@
-// Builds Pulseform Avatar Studio (Development Preview): private-builds/avatar-studio.html, one self-contained page.
+// Builds Pulsebox Avatar Studio (Development Preview): private-builds/avatar-studio.html, one self-contained page.
 // A separate test site: it is not part of the hub, has no production services and is never deployed by build-worker.py.
 //   node pulsebox/tools/build-avatar-studio.mjs [--out path]
 import { readFile, readdir, writeFile, mkdir } from 'node:fs/promises';

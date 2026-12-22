@@ -1,7 +1,7 @@
-# Pulseform Avatar Studio: Development Preview
+# Pulsebox Avatar Studio: Development Preview
 
 An isolated test site for a new avatar creator and profile picture system. **It is not part of the live
-Pulseform site**: it is not in the hub, `build-worker.py` never packs it, and it talks to no Pulseform service,
+Pulsebox site**: it is not in the hub, `build-worker.py` never packs it, and it talks to no Pulsebox service,
 account or database. Everything it saves stays in the tester's browser (`localStorage`, keys `pfav-dev:*`).
 Integration into the live site waits for the owner's explicit approval.
 
