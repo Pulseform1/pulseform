@@ -39,7 +39,7 @@
   function sparkle(x, y, col, n = 22) { for (let i = 0; i < n; i++) { const a = R() * TAU, v = 120 + R() * 260; fx({ k: 'spark', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 200, life: .5 + R() * .3, c: col }); } }
   // the floating pieces behind the menu
   const DRIFT = []; for (let i = 0; i < 14; i++) DRIFT.push({ p: 'wb'[i % 2] + 'KQRBNP'[i % 6], x: R() * 1280, y: R() * 720, v: 12 + R() * 22, r: R() * TAU, vr: (R() - .5) * .4, s: .5 + R() * .7 });
-  function drawDrift(g, dt) { for (const d of DRIFT) { d.y -= d.v * dt; d.r += d.vr * dt; if (d.y < -80) { d.y = 800; d.x = R() * 1280; } g.save(); g.globalAlpha = .1; g.translate(d.x, d.y); g.rotate(d.r); g.drawImage(sprite(d.p), -40 * d.s, -40 * d.s, 80 * d.s, 80 * d.s); g.restore(); } g.globalAlpha = 1; }
+  function drawDrift(g, dt) { for (const d of DRIFT) { d.y -= d.v * dt; d.r += d.vr * dt; if (d.y < -80) { d.y = 800; d.x = R() * 1280; } g.save(); g.globalAlpha = .05 + d.s * .13; g.translate(d.x, d.y); g.rotate(d.r); g.drawImage(sprite(d.p), -40 * d.s, -40 * d.s, 80 * d.s, 80 * d.s); g.restore(); } g.globalAlpha = 1; }
 
   /* ---------- the second round of effects ---------- */
   // a fireball in stages: white core, yellow, orange, then dark red into smoke (drawn added together, so it glows)
@@ -335,7 +335,7 @@
   function startFork(sq, ts) {
     // only a real knight fork dances: the knight hits two or more worthwhile pieces and nothing can take it
     const pc = G.P.b[sq], kn = !!pc && pc[1] === 'N' && !attacked(G.P, sq, other(pc[0]));
-    G.fork = kn ? { sq, ts, t: -MUSIC_FIRST, n: -1, h: -1, bt: MUSIC_BEAT, nb: 15, music: true } : { sq, ts, t: 0, n: -1, h: -1, bt: BEAT, nb: 8 };
+    G.fork = kn ? { sq, ts, t: -MUSIC_FIRST, n: -1, h: -1, bt: MUSIC_BEAT, nb: 15, music: true, c: pc[0] } : { sq, ts, t: 0, n: -1, h: -1, bt: BEAT, nb: 8 };
     if (kn) playGood();
     say('FORK!', sx(sq) + SQ / 2, sy(sq) - 10, '#ff7ad9', 26);
   }
@@ -349,7 +349,7 @@
   }
   // how strongly a square glows on the current beat
   function forkGlow(s) { const F = G.fork; if (!F || F.t < 0) return 0; const ph = (F.t % F.bt) / F.bt, fade = 1 - F.t / (F.nb * F.bt), d = Math.hypot(colOf(s) - colOf(F.sq), rowOf(s) - rowOf(F.sq)), amp = Math.exp(-ph * 5) * fade;
-    return (F.ts.includes(s) ? amp * 1.6 : 0) + amp * Math.exp(-Math.pow(d - ph * 9, 2) * .7) * .7; }
+    return (F.ts.includes(s) ? amp * 1.6 : 0) + amp * Math.exp(-Math.pow(d - ph * 9, 2) * .7) * (F.music ? 1.2 : .7) + (F.music ? amp * .35 : 0); }
   function drawForkFrame(g) { const F = G.fork; if (!F || F.t < 0) return; const ph = (F.t % F.bt) / F.bt, a = Math.exp(-ph * 5) * (1 - F.t / (F.nb * F.bt));
     g.save(); g.strokeStyle = 'rgba(255,122,217,' + a * .7 + ')'; g.lineWidth = 3 + a * 4; rr(g, BX - 3, BY - 3, SQ * 8 + 6, SQ * 8 + 6, 8); g.stroke(); g.restore(); }
   /* ---------- softer, richer shapes for smoke, blobs, rings and the light beam ---------- */
@@ -456,17 +456,18 @@
   function drawZap(g, q, k, a) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; bolt(g, q.x, q.y, lp(q.x, q.x2, Math.min(1, k * 4)), lp(q.y, q.y2, Math.min(1, k * 4)), q.seed); g.restore(); return true; }
   // a knight that lands a fork grows two little hands and dances to the beat, waving one then the other
   function drawDanceKnight(g, p, s) {
-    const F = G.fork, t = Math.max(0, F.t), ph = (t % F.bt) / F.bt, n = Math.floor(t / F.bt), side = n % 2 ? 1 : -1, grow = ease(Math.min(1, t / .3)), last = (F.nb - .5) * F.bt, end = t > last ? Math.max(0, 1 - (t - last) / (.5 * F.bt)) : 1, k = grow * end;
-    const bob = Math.exp(-ph * 6) * 11 * k, sway = side * .2 * k * (1 - Math.exp(-ph * 8)), x = sx(s) + SQ / 2, y = sy(s) + SQ * .9;
-    g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(x, y - 2, SQ * .3 * (1 - bob / 40), SQ * .07, 0, 0, TAU); g.fill();
-    g.save(); g.translate(x, y - bob); g.rotate(sway);
-    const fill = p[0] === 'w' ? '#f8f6ee' : '#2b2b2b', line = p[0] === 'w' ? '#2b2b2b' : '#f0f0f0', r = SQ * .115 * k;
-    // hands: the waving one is up and swinging, the other low
-    const hand = (hx, hy) => { if (r < .5) return; g.beginPath(); g.arc(hx, hy, r, 0, TAU); g.fillStyle = fill; g.fill(); g.lineWidth = 2; g.strokeStyle = line; g.stroke(); };
-    const wave = Math.sin(t * 18) * SQ * .08, up = -SQ * .82, low = -SQ * .34;
-    // the far hand goes behind the knight, the near one in front
-    hand(-side * SQ * .36, low);
+    const F = G.fork, t = Math.max(0, F.t), ph = (t % F.bt) / F.bt, n = Math.floor(t / F.bt), side = n % 2 ? 1 : -1, grow = ease(Math.min(1, t / .25)), last = (F.nb - .5) * F.bt, end = t > last ? Math.max(0, 1 - (t - last) / (.5 * F.bt)) : 1, k = grow * end;
+    // a hop on every beat: up fast, down, a squash on landing
+    const hop = Math.sin(Math.min(1, ph / .55) * Math.PI) * 18 * k, sq = ph > .55 && ph < .75 ? Math.sin((ph - .55) / .2 * Math.PI) * .12 * k : 0, sway = side * .22 * k * Math.sin(Math.min(1, ph * 2) * Math.PI / 2), x = sx(s) + SQ / 2, y = sy(s) + SQ * .9;
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x, y - 2, SQ * .3 * (1 - hop / 60), SQ * .07, 0, 0, TAU); g.fill();
+    g.save(); g.translate(x, y - hop); g.rotate(sway); g.scale(1 + sq, 1 - sq);
+    const fill = p[0] === 'w' ? '#f8f6ee' : '#2b2b2b', line = p[0] === 'w' ? '#2b2b2b' : '#f0f0f0', r = SQ * .14 * k;
+    const hand = (hx, hy) => { if (r < .5) return; g.beginPath(); g.arc(hx, hy, r, 0, TAU); g.fillStyle = fill; g.fill(); g.lineWidth = 2.5; g.strokeStyle = line; g.stroke(); };
+    // one hand up and waving, the other out at the side; they swap on every beat
+    const wave = Math.sin(t * 16) * SQ * .1;
     drawPiece(g, p, -SQ / 2, -SQ * .9);
-    hand(side * (SQ * .4 + wave * .3), up + Math.abs(wave) * .4);
+    hand(side * SQ * .52 + wave * .5, -SQ * .95 + Math.abs(wave) * .3);
+    hand(-side * SQ * .5, -SQ * .42);
     g.restore();
   }
+

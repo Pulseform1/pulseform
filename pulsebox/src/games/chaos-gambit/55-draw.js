@@ -31,21 +31,107 @@
     g.restore();
   }
 
+  /* ---------- the hype menu: stage, glass panel, title, glowing buttons ---------- */
+  // a soft round glow in a colour, made once
+  const GLOWS = {};
+  function glowSprite(col) { if (GLOWS[col]) return GLOWS[col]; const c = document.createElement('canvas'); c.width = c.height = 128; const q = c.getContext('2d'), gr = q.createRadialGradient(64, 64, 2, 64, 64, 64); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = gr; q.fillRect(0, 0, 128, 128); return (GLOWS[col] = c); }
+  let menuAt = 0, menuLast = -9, EMB = [], SKY = null; const PCACHE = {}; let TCACHE = null;
+  // CHAOS with its glow, drawn once: the picture, a white mask of the letters, and a scratch canvas for the light sweep
+  function titleCache() {
+    if (TCACHE && TCACHE.ok) return TCACHE; const w = 420, h = 130, m = 2, mk = () => { const c = document.createElement('canvas'); c.width = w * m; c.height = h * m; return c; };
+    const c = mk(), q = c.getContext('2d'); q.scale(m, m); q.font = HF(74, 900); q.textAlign = 'center'; q.textBaseline = 'middle';
+    q.save(); q.shadowColor = 'rgba(199,125,255,.8)'; q.shadowBlur = 26; q.fillStyle = 'rgba(80,30,120,.9)'; q.fillText('CHAOS', w / 2 + 3, h / 2 + 5); q.restore();
+    const tg = q.createLinearGradient(w / 2 - 160, 0, w / 2 + 160, 0); tg.addColorStop(0, '#f0b8ff'); tg.addColorStop(.5, '#c77dff'); tg.addColorStop(1, '#8a4dff'); q.fillStyle = tg; q.fillText('CHAOS', w / 2, h / 2);
+    const mask = mk(), mq = mask.getContext('2d'); mq.scale(m, m); mq.font = q.font; mq.textAlign = 'center'; mq.textBaseline = 'middle'; mq.fillStyle = '#fff'; mq.fillText('CHAOS', w / 2, h / 2);
+    const s = mk(); let ok = true; try { ok = !document.fonts || document.fonts.check(q.font); } catch (e) {} TCACHE = { c, mask, s, sq: s.getContext('2d'), w, h, ok }; return TCACHE;
+  }
+  for (let i = 0; i < 40; i++) EMB.push({ x: R() * 1280, y: R() * 720, v: 20 + R() * 50, s: 1 + R() * 2.5, w: R() * TAU, c: R() < .6 ? '199,125,255' : '255,210,63' });
+  function menuStage(g, mt, chaos) {
+    const v = K.view, W = v.x1 - v.x0, H = v.y1 - v.y0;
+    // night sky with a coloured glow behind the title
+    if (!SKY) { SKY = document.createElement('canvas'); SKY.width = 64; SKY.height = 256; const q = SKY.getContext('2d'), sk = q.createLinearGradient(0, 0, 0, 256); sk.addColorStop(0, '#120c1c'); sk.addColorStop(.55, '#1d1428'); sk.addColorStop(1, '#0d0a12'); q.fillStyle = sk; q.fillRect(0, 0, 64, 256); }
+    g.drawImage(SKY, v.x0, v.y0, W, H);
+    const pulse = .5 + .5 * Math.sin(T * 1.6); g.save(); g.globalAlpha = chaos ? .42 + .16 * pulse : .34 + .14 * pulse; g.drawImage(glowSprite(chaos ? '#c77dff' : '#81b64c'), 640 - 560, 120 - 560, 1120, 1120); g.restore();
+    // the board floor in perspective, rolling towards you
+    const hz = 410, rows = 10, cols = 14, sc = (T * .6) % 1;
+    for (let r = rows - 1; r >= 0; r--) { const z0 = r + 1 - sc, z1 = r - sc; if (z1 < -.02) continue; const y0 = hz + 300 / (z0 + 1), y1 = hz + 300 / (Math.max(0, z1) + 1), k0 = 1 / (z0 + 1), k1 = 1 / (Math.max(0, z1) + 1);
+      for (let c = 0; c < cols; c++) { const cx0 = c - cols / 2, xa = 640 + cx0 * 150 * k0, xb = 640 + (cx0 + 1) * 150 * k0, xc = 640 + (cx0 + 1) * 150 * k1, xd = 640 + cx0 * 150 * k1;
+        const dark = (c + r + Math.floor(T * .6)) % 2 === 0, fade = Math.min(1, (1 - z1 / rows) * 1.4) * .55; g.fillStyle = dark ? 'rgba(60,40,90,' + fade + ')' : 'rgba(110,80,150,' + fade * .8 + ')';
+        g.beginPath(); g.moveTo(xa, y0); g.lineTo(xb, y0); g.lineTo(xc, y1); g.lineTo(xd, y1); g.fill(); } }
+    // glowing grid lines across the floor
+    g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = chaos ? 'rgba(199,125,255,.22)' : 'rgba(150,210,110,.2)'; g.lineWidth = 1.2;
+    for (let c = 0; c <= cols; c++) { const cx0 = c - cols / 2; g.beginPath(); g.moveTo(640 + cx0 * 150 / (rows + 1), hz + 300 / (rows + 1)); g.lineTo(640 + cx0 * 150, hz + 300); g.stroke(); }
+    const hg = g.createLinearGradient(0, hz - 30, 0, hz + 40); hg.addColorStop(0, 'rgba(255,170,240,0)'); hg.addColorStop(.5, chaos ? 'rgba(220,140,255,.35)' : 'rgba(170,230,120,.3)'); hg.addColorStop(1, 'rgba(255,170,240,0)'); g.fillStyle = hg; g.fillRect(v.x0, hz - 30, W, 70); g.restore();
+    // pieces drifting at different depths
+    drawDrift(g, 1 / 60);
+    // embers rising
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (const e of EMB) { e.y -= e.v / 60; e.w += .03; if (e.y < -10) { e.y = 730; e.x = R() * 1280; } const x = e.x + Math.sin(e.w) * 12, a = .35 + .35 * Math.sin(e.w * 2); g.fillStyle = 'rgba(' + e.c + ',' + a + ')'; g.beginPath(); g.arc(x, e.y, e.s, 0, TAU); g.fill(); }
+    g.restore();
+  }
+  // a dark glass panel with a light that runs round its edge
+  function glassPanel(g, x, y, w, h, mt, chaos) {
+    // the shadowed panel is drawn once and reused (blurred shadows are slow to redraw every frame)
+    const key = w + 'x' + h; if (!PCACHE[key]) { const c = document.createElement('canvas'), m = 2, pad = 70; c.width = (w + pad * 2) * m; c.height = (h + pad * 2) * m; const q = c.getContext('2d'); q.scale(m, m);
+      q.save(); q.shadowColor = 'rgba(0,0,0,.6)'; q.shadowBlur = 40; q.shadowOffsetY = 14; rr(q, pad, pad, w, h, 18); q.fillStyle = 'rgba(24,20,30,.86)'; q.fill(); q.restore();
+      const gr = q.createLinearGradient(0, pad, 0, pad + 200); gr.addColorStop(0, 'rgba(255,255,255,.06)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); rr(q, pad, pad, w, h, 18); q.fillStyle = gr; q.fill(); PCACHE[key] = { c, pad }; }
+    const pc = PCACHE[key]; g.drawImage(pc.c, x - pc.pad, y - pc.pad, w + pc.pad * 2, h + pc.pad * 2);
+    glowEdge(g, x, y, w, h, chaos ? PUR : GRN, mt, 18, .55);
+  }
+  // an edge with a bright spot travelling round it
+  function glowEdge(g, x, y, w, h, col, mt, rad = 10, al = 1) {
+    const p = (T * .35) % 1, per = 2 * (w + h), d = p * per, px = d < w ? x + d : d < w + h ? x + w : d < 2 * w + h ? x + w - (d - w - h) : x, py = d < w ? y : d < w + h ? y + (d - w) : d < 2 * w + h ? y + h : y + h - (d - 2 * w - h);
+    g.save(); g.globalAlpha = al * .45; rr(g, x, y, w, h, rad); g.strokeStyle = col; g.lineWidth = 2; g.stroke();
+    // the travelling light: a ready-made glow, added on top
+    g.globalAlpha = al; g.globalCompositeOperation = 'lighter'; g.drawImage(glowSprite(col), px - 60, py - 60, 120, 120); g.restore();
+  }
+  // the title: CHAOS in a glowing gradient that slams in, a light sweeping across it, and a lit bomb on top
+  function hypeTitle(g, mt, chaos) {
+    const k = Math.min(1, mt / .35), sl = k < 1 ? 1 + (1 - ease(k)) * 1.6 : 1 + Math.max(0, .06 - (mt - .35) * .3) * Math.sin((mt - .35) * 40), x = 640, y = 82;
+    if (mt > .34 && mt < .36 + 1 / 60) { K.shake(6); menuBoom(x, y); }
+    g.save(); g.translate(x, y); g.scale(sl, sl);
+    const TC = titleCache(); g.drawImage(TC.c, -TC.w / 2, -TC.h / 2, TC.w, TC.h);
+    // the light sweep, every few seconds: a gradient cut to the letters on a small scratch canvas, added on top
+    const sw = ((T * .45) % 1.6) - .3; if (sw > 0 && sw < 1) { const q = TC.sq, m = 2; q.globalCompositeOperation = 'copy'; q.drawImage(TC.mask, 0, 0); q.globalCompositeOperation = 'source-in'; const sx2 = (TC.w * sw) * m, lg = q.createLinearGradient(sx2 - 60, 0, sx2 + 60, 0); lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(.5, 'rgba(255,255,255,.85)'); lg.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = lg; q.fillRect(0, 0, TC.s.width, TC.s.height);
+      g.save(); g.globalCompositeOperation = 'lighter'; g.drawImage(TC.s, -TC.w / 2, -TC.h / 2, TC.w, TC.h); g.restore(); }
+    g.restore();
+    // GAMBIT, spaced out, with gold rules either side
+    g.save(); g.font = HF(34, 800); g.textAlign = 'center'; g.textBaseline = 'middle'; if ('letterSpacing' in g) g.letterSpacing = '10px'; g.fillStyle = '#fff5dc'; g.fillText('GAMBIT', x + 5, 134); g.restore();
+    const rg = g.createLinearGradient(0, 0, 1280, 0); rg.addColorStop(0, 'rgba(255,210,63,0)'); rg.addColorStop(.5, '#ffd23f'); rg.addColorStop(1, 'rgba(255,210,63,0)'); g.fillStyle = rg; g.fillRect(430, 133, 90, 2); g.fillRect(760, 133, 90, 2);
+    // a lit bomb sat on the end of the word, sparking
+    const bx = x + 140, by = y - 34; icon(g, 'bomb', bx - 14, by - 14, 30, '#1b1a24'); g.save(); g.globalCompositeOperation = 'lighter'; const fl = .6 + .4 * Math.sin(T * 30); g.fillStyle = 'rgba(255,210,63,' + fl + ')'; g.beginPath(); g.arc(bx + 11, by - 13, 4 + fl * 2, 0, TAU); g.fill(); g.restore();
+    if (R() < .7) fx({ k: 'spark', x: bx + 11, y: by - 13, vx: (R() - .5) * 160, vy: -40 - R() * 140, g: 400, life: .4, s: 2, c: R() < .5 ? '#ffd23f' : '#ff8a3a' });
+    // the two big pieces either side bob and glow
+    for (const [p, px, ph] of [['wN', 262, 0], ['bQ', 938, 1.6]]) { const b = Math.sin(T * 1.8 + ph) * 6, hg = g.createRadialGradient(px + 40, 80, 4, px + 40, 80, 70); hg.addColorStop(0, chaos ? 'rgba(199,125,255,.35)' : 'rgba(129,182,76,.3)'); hg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = hg; g.fillRect(px - 40, 0, 160, 160); g.save(); g.translate(px + 40, 120 + b); g.rotate(Math.sin(T * 1.2 + ph) * .06); drawPiece(g, p, -40, -84, 1.15); g.restore(); }
+  }
+  // a little burst of sparks and a ring
+  function menuBoom(x, y) { for (let i = 0; i < 26; i++) { const a = R() * TAU, v = 120 + R() * 260; fx({ k: 'spark', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 200, life: .55, s: 3, c: ['#ffd23f', '#c77dff', '#ffffff'][i % 3] }); } fx({ k: 'ring', x, y, life: .5, s: 6, c: '#c77dff' }); K.sfx(90, .25, 'sine', .1, -40); K.noise(.15, .08, 900); }
+  // big buttons breathe: a glow under them and a shine that sweeps across
+  function hypeButton(g, x, y, w, h, col, mt, ph) {
+    const p = .5 + .5 * Math.sin(T * 3 + ph * 6);
+    g.save(); g.globalAlpha = .25 + p * .2; g.drawImage(glowSprite(col), x - 60, y - 50, w + 120, h + 100); g.restore();
+    hypeShine.push({ x, y, w, h, ph });
+  }
+  const hypeShine = [];
+  function drawShines(g) { for (const b of hypeShine.splice(0)) { const s = ((T * .5 + b.ph) % 1.4) - .2; if (s < 0 || s > 1) continue; g.save(); rr(g, b.x, b.y, b.w, b.h, 10); g.clip(); const x = b.x + s * (b.w + 80) - 40, lg = g.createLinearGradient(x - 30, 0, x + 30, 0); lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(.5, 'rgba(255,255,255,.35)'); lg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = lg; g.fillRect(b.x, b.y, b.w, b.h); g.restore(); } }
+
   /* the menu: pick a mode, who sits where, ratings on or off */
   function drawMenu(g) {
-    bg(g);
+    if (T - menuLast > .5) menuAt = T; menuLast = T; const mt = T - menuAt;
     const s = SV(), chaos = s.mode === 'chaos';
-    // a board fanned out behind the title
-    drawDrift(g, 1 / 60);
-    card(g, 220, 24, 840, 672, { fill: 'rgba(38,36,33,.92)' });
-    drawPiece(g, 'wN', 250, 36, 1.15); drawPiece(g, 'bQ', 950, 36, 1.15);
-    txt(g, 'CHAOS', 640, 74, HF(56), PUR, 'center'); txt(g, 'GAMBIT', 640, 124, HF(46), INK, 'center');
-    txt(g, 'Chess with a live coach, and a third player who brings bombs.', 640, 166, BF(19), MUT, 'center');
+    // the stage: a glowing board rolling towards you, embers, pieces drifting at different depths
+    menuStage(g, mt, chaos);
+    // the panel slides up as the menu opens
+    const up = (1 - ease(Math.min(1, mt / .45))) * 60; g.save(); g.translate(0, up); g.globalAlpha = Math.min(1, mt / .3);
+    glassPanel(g, 220, 24, 840, chaos ? 672 : 610, mt, chaos);
+    hypeTitle(g, mt, chaos);
+    txt(g, 'Chess with a live coach, and a third player who brings bombs.', 640, 168, BF(18), '#cfcbd6', 'center');
     // the mode
     [['classic', 'Classic', 'Normal chess, two players', 'flag'], ['chaos', 'Chaos', 'Bombs, glue, snares and shoves', 'bomb']].forEach(([k, n, d, ic], i) => {
       const x = 260 + i * 390, on = s.mode === k, col = k === 'chaos' ? PUR : GRN;
-      button(g, '', x, 190, 370, 84, () => { s.mode = k; K.persist(); K.sfx(520, .05, 'triangle', .06); }, { col: on ? (k === 'chaos' ? '#3e2a52' : '#2f3d24') : PAN2, ring: on ? col : null, flat: true });
-      icon(g, ic, x + 20, 212, 40, on ? col : MUT); txt(g, n, x + 80, 220, HF(24), on ? '#ffffff' : MUT); txt(g, d, x + 80, 250, BF(17), on ? '#dcd8e8' : '#7a7772');
+      button(g, '', x, 190, 370, 84, () => { s.mode = k; K.persist(); K.sfx(520, .05, 'triangle', .06); if (k === 'chaos') menuBoom(640 + (i - .5) * 390, 232); }, { col: on ? (k === 'chaos' ? '#3e2a52' : '#2f3d24') : PAN2, ring: on ? col : null, flat: true });
+      if (on) glowEdge(g, x, 190, 370, 84, col, mt);
+      const bob = on ? Math.sin(T * 4) * 3 : 0; icon(g, ic, x + 20, 212 + bob, 40, on ? col : MUT); if (on && k === 'chaos' && R() < .5) fx({ k: 'spark', x: x + 20 + 40 * 20 / 24, y: 212 + bob + 40 * 2 / 24, vx: (R() - .5) * 120, vy: -60 - R() * 120, g: 300, life: .35, s: 2, c: R() < .5 ? '#ffd23f' : '#ff8a3a' }); txt(g, n, x + 80, 220, HF(24), on ? '#ffffff' : MUT); txt(g, d, x + 80, 250, BF(17), on ? '#dcd8e8' : '#7a7772');
     });
     // the seats
     const rows = chaos ? 3 : 2;
@@ -65,9 +151,12 @@
     card(g, 260, y2, 760, 64, { fill: PAN2 });
     icon(g, 'coach', 280, y2 + 18, 28, s.rate ? '#26c2a3' : MUT); txt(g, 'Move ratings', 324, y2 + 22, HF(19), INK); txt(g, 'Grades every move live: Best, Mistake, Blunder… and an eval bar', 324, y2 + 46, BF(15), MUT);
     toggle(g, 940, y2 + 18, s.rate, () => { s.rate = !s.rate; K.persist(); });
+    hypeButton(g, 260, y2 + 84, 370, 66, GRN, mt, 0); hypeButton(g, 650, y2 + 84, 370, 66, '#4a7fa8', mt, .5);
     button(g, 'PLAY', 260, y2 + 84, 370, 66, () => { const seats = s.seats.slice(0, chaos ? 3 : 2).map(o => Object.assign({}, o, { name: o.kind === 'me' ? 'You' : 'Bot · ' + LEVELS[o.lv].n })); if (!chaos) seats.push({ kind: 'bot', lv: 1 }); newGame(s.mode, seats); }, { size: 26 });
-    button(g, 'PLAY ONLINE', 650, y2 + 84, 370, 66, () => netOpen(), { size: 22, col: '#4a7fa8' });
-    if (s.played) txt(g, 'Games played ' + s.played + '  ·  wins ' + s.wins, 640, 676, BF(15), '#7a7772', 'center');
+    button(g, chaos ? 'ONLINE · CHAOS' : 'ONLINE · CLASSIC', 650, y2 + 84, 370, 66, () => netOpen(), { size: 22, col: '#4a7fa8' });
+    drawShines(g);
+    if (s.played) txt(g, 'Games played ' + s.played + '  ·  wins ' + s.wins, 640, y2 + 178, BF(15), '#8f8a99', 'center');
+    g.restore();
   }
   // an on/off switch
   function toggle(g, x, y, on, fn) { rr(g, x, y, 56, 30, 15); g.fillStyle = on ? '#26a08a' : '#55524c'; g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(on ? x + 41 : x + 15, y + 15, 11, 0, TAU); g.fill(); btns.push({ x: x - 10, y: y - 6, w: 76, h: 42, fn }); }
@@ -81,7 +170,7 @@
       const x = sx(s), y = sy(s), light = (rowOf(s) + colOf(s)) % 2 === 0;
       g.fillStyle = light ? LIGHT : DARK; g.fillRect(x, y, SQ, SQ);
       if (G.last && (s === G.last.f || s === G.last.t)) { g.fillStyle = 'rgba(245,246,130,.5)'; g.fillRect(x, y, SQ, SQ); }
-      const fg = forkGlow(s); if (fg > .02) { g.fillStyle = 'rgba(255,122,217,' + Math.min(.32, fg * .2) + ')'; g.fillRect(x, y, SQ, SQ); }
+      const fg = forkGlow(s); if (fg > .02) { g.fillStyle = 'rgba(255,122,217,' + Math.min(.4, fg * .26) + ')'; g.fillRect(x, y, SQ, SQ); }
       const wv = waveOf(s); if (wv > .02) { g.fillStyle = 'rgba(255,255,240,' + Math.min(.22, wv * .16) + ')'; g.fillRect(x, y, SQ, SQ); }
       if (s === G.sel) { g.fillStyle = 'rgba(186,202,68,.75)'; g.fillRect(x, y, SQ, SQ); }
     }

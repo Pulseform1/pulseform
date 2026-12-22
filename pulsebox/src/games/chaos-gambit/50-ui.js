@@ -26,7 +26,9 @@
     for (const c of G.cracks) c.a -= .1; G.cracks = G.cracks.filter(c => c.a > 0); if (G.mode !== 'chaos') { for (const c of G.scorch) c.a -= .1; G.scorch = G.scorch.filter(c => c.a > 0); }
     if (m.x || m.ep) { G.caps[side].push(m.x || other(side) + 'P'); }
     const ev = applyMove(P, m);
-    G.anim = moveAnim(m, side, inCheck(P, P.side)); G.threat = null; G.fork = null; G.prom = null; K.noise(.09 + G.anim.d * .2, .035, 2600);
+    G.anim = moveAnim(m, side, inCheck(P, P.side)); G.threat = null; G.prom = null;
+    // a knight's fork dance keeps going to the music while that knight is still on its square
+    { const F = G.fork, pc = F && P.b[F.sq]; if (F && F.music && pc && pc === F.c + 'N') F.ts = F.ts.filter(q => P.b[q] && P.b[q][0] !== F.c); else G.fork = null; } K.noise(.09 + G.anim.d * .2, .035, 2600);
     G.last = { f: m.f, t: m.t };
     const rec = { san, side, m, ply: G.log.length, before, grade: null };
     G.log.push(rec);
@@ -131,6 +133,8 @@
     if (!G || G.over || G.anim || G.busy) return;
     const s = seatOf(), seat = G.seats[s]; G.wait += dt;
     if (seat.kind !== 'bot' || !runsBots() || G.wait < .5) return;
+    // let a knight's fork dance land before the bot answers
+    if (G.fork && G.fork.music && G.fork.t < G.fork.bt * 4) return;
     G.busy = true;
     const P = clone(G.P), n = G.n, g0 = G;
     if (G.turn === 'c') { setTimeout(() => { g0.busy = false; if (G !== g0 || G.n !== n || G.turn !== 'c') return; doChaosAct(chaosBot(G.P, seat.lv)); }, 700); return; }
