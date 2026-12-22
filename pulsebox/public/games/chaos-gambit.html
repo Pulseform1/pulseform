@@ -1151,17 +1151,27 @@ const GAME = {
   }
   // forks: the board pulses to a beat for a few bars
   const BEAT = 60 / 128;
-  function startFork(sq, ts) { G.fork = { sq, ts, t: 0, n: -1, h: -1 }; say('FORK!', sx(sq) + SQ / 2, sy(sq) - 10, '#ff7ad9', 26); }
+  // a knight's fork plays the owner's music, and the pulse and the dance follow its beat (136 BPM, first beat 0.116 s in)
+  const MUSIC_BEAT = 60 / 136, MUSIC_FIRST = .116;
+  function startFork(sq, ts) {
+    // only a real knight fork dances: the knight hits two or more worthwhile pieces and nothing can take it
+    const pc = G.P.b[sq], kn = !!pc && pc[1] === 'N' && !attacked(G.P, sq, other(pc[0]));
+    G.fork = kn ? { sq, ts, t: -MUSIC_FIRST, n: -1, h: -1, bt: MUSIC_BEAT, nb: 15, music: true } : { sq, ts, t: 0, n: -1, h: -1, bt: BEAT, nb: 8 };
+    if (kn) playGood();
+    say('FORK!', sx(sq) + SQ / 2, sy(sq) - 10, '#ff7ad9', 26);
+  }
   function stepFork(dt) {
-    const F = G.fork; if (!F) return; F.t += dt; const n = Math.floor(F.t / BEAT), h = Math.floor(F.t / (BEAT / 2));
-    if (n >= 8) { G.fork = null; return; }
-    if (n > F.n) { F.n = n; const v = n === 7 ? .05 : .09; K.sfx(150, .14, 'sine', v, -110); if (n % 2 === 1) K.noise(.06, .03, 1800); if (n % 4 === 0) K.sfx(n === 0 ? 110 : 98, .35, 'triangle', .04); G.punch = { x: sx(F.sq) + SQ / 2, y: sy(F.sq) + SQ / 2, t: 0, a: .0035 }; }
-    if (h > F.h) { F.h = h; if (h % 2 === 1) K.noise(.025, .025, 7000); }
+    const F = G.fork; if (!F) return; F.t += dt; if (F.t < 0) return; const n = Math.floor(F.t / F.bt), h = Math.floor(F.t / (F.bt / 2));
+    if (n >= F.nb) { G.fork = null; return; }
+    if (n > F.n) { F.n = n; G.punch = { x: sx(F.sq) + SQ / 2, y: sy(F.sq) + SQ / 2, t: 0, a: .0035 };
+      // the built-in beat, only when there's no music
+      if (!F.music) { const v = n === 7 ? .05 : .09; K.sfx(150, .14, 'sine', v, -110); if (n % 2 === 1) K.noise(.06, .03, 1800); if (n % 4 === 0) K.sfx(n === 0 ? 110 : 98, .35, 'triangle', .04); } }
+    if (h > F.h) { F.h = h; if (!F.music && h % 2 === 1) K.noise(.025, .025, 7000); }
   }
   // how strongly a square glows on the current beat
-  function forkGlow(s) { const F = G.fork; if (!F) return 0; const ph = (F.t % BEAT) / BEAT, fade = 1 - F.t / (8 * BEAT), d = Math.hypot(colOf(s) - colOf(F.sq), rowOf(s) - rowOf(F.sq)), amp = Math.exp(-ph * 5) * fade;
+  function forkGlow(s) { const F = G.fork; if (!F || F.t < 0) return 0; const ph = (F.t % F.bt) / F.bt, fade = 1 - F.t / (F.nb * F.bt), d = Math.hypot(colOf(s) - colOf(F.sq), rowOf(s) - rowOf(F.sq)), amp = Math.exp(-ph * 5) * fade;
     return (F.ts.includes(s) ? amp * 1.6 : 0) + amp * Math.exp(-Math.pow(d - ph * 9, 2) * .7) * .7; }
-  function drawForkFrame(g) { const F = G.fork; if (!F) return; const ph = (F.t % BEAT) / BEAT, a = Math.exp(-ph * 5) * (1 - F.t / (8 * BEAT));
+  function drawForkFrame(g) { const F = G.fork; if (!F || F.t < 0) return; const ph = (F.t % F.bt) / F.bt, a = Math.exp(-ph * 5) * (1 - F.t / (F.nb * F.bt));
     g.save(); g.strokeStyle = 'rgba(255,122,217,' + a * .7 + ')'; g.lineWidth = 3 + a * 4; rr(g, BX - 3, BY - 3, SQ * 8 + 6, SQ * 8 + 6, 8); g.stroke(); g.restore(); }
   /* ---------- softer, richer shapes for smoke, blobs, rings and the light beam ---------- */
   // a soft lumpy puff in a colour, made once and reused
@@ -1267,14 +1277,14 @@ const GAME = {
   function drawZap(g, q, k, a) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; bolt(g, q.x, q.y, lp(q.x, q.x2, Math.min(1, k * 4)), lp(q.y, q.y2, Math.min(1, k * 4)), q.seed); g.restore(); return true; }
   // a knight that lands a fork grows two little hands and dances to the beat, waving one then the other
   function drawDanceKnight(g, p, s) {
-    const F = G.fork, ph = (F.t % BEAT) / BEAT, n = Math.floor(F.t / BEAT), side = n % 2 ? 1 : -1, grow = ease(Math.min(1, F.t / .3)), end = F.t > 7.5 * BEAT ? Math.max(0, 1 - (F.t - 7.5 * BEAT) / (.5 * BEAT)) : 1, k = grow * end;
+    const F = G.fork, t = Math.max(0, F.t), ph = (t % F.bt) / F.bt, n = Math.floor(t / F.bt), side = n % 2 ? 1 : -1, grow = ease(Math.min(1, t / .3)), last = (F.nb - .5) * F.bt, end = t > last ? Math.max(0, 1 - (t - last) / (.5 * F.bt)) : 1, k = grow * end;
     const bob = Math.exp(-ph * 6) * 11 * k, sway = side * .2 * k * (1 - Math.exp(-ph * 8)), x = sx(s) + SQ / 2, y = sy(s) + SQ * .9;
     g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(x, y - 2, SQ * .3 * (1 - bob / 40), SQ * .07, 0, 0, TAU); g.fill();
     g.save(); g.translate(x, y - bob); g.rotate(sway);
     const fill = p[0] === 'w' ? '#f8f6ee' : '#2b2b2b', line = p[0] === 'w' ? '#2b2b2b' : '#f0f0f0', r = SQ * .115 * k;
     // hands: the waving one is up and swinging, the other low
     const hand = (hx, hy) => { if (r < .5) return; g.beginPath(); g.arc(hx, hy, r, 0, TAU); g.fillStyle = fill; g.fill(); g.lineWidth = 2; g.strokeStyle = line; g.stroke(); };
-    const wave = Math.sin(F.t * 18) * SQ * .08, up = -SQ * .82, low = -SQ * .34;
+    const wave = Math.sin(t * 18) * SQ * .08, up = -SQ * .82, low = -SQ * .34;
     // the far hand goes behind the knight, the near one in front
     hand(-side * SQ * .36, low);
     drawPiece(g, p, -SQ / 2, -SQ * .9);
@@ -1573,7 +1583,7 @@ const GAME = {
       const lift = s === G.sel ? 1.1 : 1, wob = (P.stuck[s] ? Math.sin(T * 8 + s) * 1.5 : 0) + chkRecoil(s)[0], [jx, j1] = joltOf(s), j0 = j1 + chkRecoil(s)[1], jy = j0 - waveOf(s) * 3.5 - (G.fork && G.fork.ts.includes(s) ? forkGlow(s) * 3 : 0) - (lift > 1 ? 4 + Math.sin(T * 6) * 3 : 0);
       if (lift > 1) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(sx(s) + SQ / 2, sy(s) + SQ * .88, SQ * .3, SQ * .07, 0, 0, TAU); g.fill(); }
       if (G.prom && G.prom.sq === s) { drawProm(g, G.prom); continue; }
-      if (G.fork && s === G.fork.sq && p[1] === 'N' && !A) { drawDanceKnight(g, p, s); continue; }
+      if (G.fork && G.fork.music && s === G.fork.sq && p[1] === 'N' && !A) { drawDanceKnight(g, p, s); continue; }
       if (G.land && G.land.sq === s) { const k = G.land.t / .36, sq = Math.sin(k * Math.PI * 2) * (1 - k) * (.14 + (G.land.w || .6) * .14); g.save(); g.translate(sx(s) + SQ / 2, sy(s) + SQ * .9); g.scale(1 + sq, 1 - sq); drawPiece(g, p, -SQ / 2, -SQ * .9); g.restore(); }
       else drawPiece(g, p, sx(s) + wob + jx, sy(s) + jy, lift);
       if (P.stuck[s]) drawStuck(g, sx(s), sy(s), P.stuck[s], T); }

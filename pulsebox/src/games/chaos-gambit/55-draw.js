@@ -117,7 +117,7 @@
       const lift = s === G.sel ? 1.1 : 1, wob = (P.stuck[s] ? Math.sin(T * 8 + s) * 1.5 : 0) + chkRecoil(s)[0], [jx, j1] = joltOf(s), j0 = j1 + chkRecoil(s)[1], jy = j0 - waveOf(s) * 3.5 - (G.fork && G.fork.ts.includes(s) ? forkGlow(s) * 3 : 0) - (lift > 1 ? 4 + Math.sin(T * 6) * 3 : 0);
       if (lift > 1) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(sx(s) + SQ / 2, sy(s) + SQ * .88, SQ * .3, SQ * .07, 0, 0, TAU); g.fill(); }
       if (G.prom && G.prom.sq === s) { drawProm(g, G.prom); continue; }
-      if (G.fork && s === G.fork.sq && p[1] === 'N' && !A) { drawDanceKnight(g, p, s); continue; }
+      if (G.fork && G.fork.music && s === G.fork.sq && p[1] === 'N' && !A) { drawDanceKnight(g, p, s); continue; }
       if (G.land && G.land.sq === s) { const k = G.land.t / .36, sq = Math.sin(k * Math.PI * 2) * (1 - k) * (.14 + (G.land.w || .6) * .14); g.save(); g.translate(sx(s) + SQ / 2, sy(s) + SQ * .9); g.scale(1 + sq, 1 - sq); drawPiece(g, p, -SQ / 2, -SQ * .9); g.restore(); }
       else drawPiece(g, p, sx(s) + wob + jx, sy(s) + jy, lift);
       if (P.stuck[s]) drawStuck(g, sx(s), sy(s), P.stuck[s], T); }
