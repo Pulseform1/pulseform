@@ -152,6 +152,7 @@ python3 "$DIR/hub-tidy.py" public/index.html   # a tidier home page: topic chips
 python3 "$DIR/hub-token.py" public/index.html   # Pulse Tokens: two spinning tokens on pedestals near the top of the home page
 python3 "$DIR/hub-ads.py" hub public/index.html   # AdSense banners among the hub's game rows, child-directed (off until ads.conf has IDs)
 python3 "$DIR/hub-season.py" public/index.html   # seasonal themes (pulsebox/season): Christmas Dec 1 to Jan 5, by the visitor's local date
+sed -i "s/account you use on Pulseform\./account you use on Pulsebox./; s/Use your Pulseform account\./Use your Pulsebox account./" public/index.html && grep -q 'Use your Pulsebox account' public/index.html   # sign-in box says Pulsebox
 python3 "$DIR/beyond-arena.py" api.js   # Legend Maker Arena: ratings to 105, legends past 99 meet each other first
 python3 "$DIR/family-flag.py" api.js   # Duelpoint: family friendly mode for everyone, switched by the owner's code
 python3 "$DIR/dp-admin.py" api.js   # Duelpoint: gifts to a player's gift ID, redeem codes and live events, run from public/dp-admin.html
