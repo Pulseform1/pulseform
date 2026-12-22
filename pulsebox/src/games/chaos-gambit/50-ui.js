@@ -31,7 +31,6 @@
     G.log.push(rec);
     // sounds and sparks
     const cx = sx(m.t) + SQ / 2, cy = sy(m.t) + SQ / 2;
-    if (m.x || m.ep) K.sfx(180, .12, 'square', .1, -60, G.anim.d * .8);
     if (m.pr) setTimeout(() => { if (G) { beam(cx, cy, '#ffd23f'); sparkle(cx, cy, '#ffe680', 24); K.chime(660, [0, 4, 7, 12, 16]); } }, 220); else K.sfx(m.cs ? 320 : 420, .06, 'triangle', .1);
     if (inCheck(P, P.side)) { K.sfx(880, .15, 'square', .07); setTimeout(() => { const kq = kingSq(P, P.side); say('CHECK!', sx(kq) + SQ / 2, sy(kq), '#ff6a5a', 24); fx({ k: 'ring', x: sx(kq) + SQ / 2, y: sy(kq) + SQ / 2, life: .6, s: 6, c: '#ff4a3a' }); }, 220); }
     if (ev.glued) { setTimeout(() => { say('STUCK!', cx, cy - 20, '#6ee06e', 22); burst(cx, cy, ['#6ee06e', '#3aa04a'], 20, 140); K.sfx(120, .3, 'sine', .1, -30); }, 220); }
@@ -86,7 +85,7 @@
   }
   function finish(win, why) {
     G.over = { win, why, t: 0 }; G.turn = 'x';
-    banner(why === 'Checkmate' ? 'CHECKMATE' : win === 'c' ? 'CHAOS WINS' : win === 'draw' ? 'DRAW' : 'GAME OVER', win === 'c' ? PUR : why === 'Checkmate' ? '#ffd23f' : INK);
+    G.pend = [why === 'Checkmate' ? 'CHECKMATE' : win === 'c' ? 'CHAOS WINS' : win === 'draw' ? 'DRAW' : 'GAME OVER', win === 'c' ? PUR : why === 'Checkmate' ? '#ffd23f' : INK];
     const s = SV(); s.played++;
     const myWin = (win === 'w' && mine(0)) || (win === 'b' && mine(1)) || (win === 'c' && G.mode === 'chaos' && mine(2));
     if (myWin) { s.wins++; K.score = s.wins; K.chime(523, [0, 4, 7, 12, 16, 19, 24]); for (let i = 0; i < 6; i++) setTimeout(() => burst(BX + R() * SQ * 8, BY + R() * SQ * 4, ['#8be04e', '#ffd23f', '#c77dff', '#ffffff'], 30, 300), i * 220); }

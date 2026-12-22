@@ -800,7 +800,9 @@ const GAME = {
     const p = m.pr ? side + m.pr : m.p, d = Math.hypot(colOf(m.f) - colOf(m.t), rowOf(m.f) - rowOf(m.t)), kn = m.p[1] === 'N';
     const cq = m.ep ? m.t + (side === 'w' ? 8 : -8) : m.t, cp = (m.x || m.ep) ? (m.x || other(side) + 'P') : null;
     const w = (WEIGHT[m.p[1]] || .6) + (cp ? .5 + VAL[cp[1]] / 18 : 0) + (chk ? .4 : 0);
-    return { p, f: m.f, t: m.t, k: 0, cs: m.cs, x: !!cp, d: kn ? .3 : .19 + d * .028, h: kn ? 46 : Math.min(40, 10 + d * 5), w, cap: cp ? { p: cp, q: cq } : null, chk, side };
+    const A = { p, f: m.f, t: m.t, k: 0, cs: m.cs, x: !!cp, d: kn ? .3 : .19 + d * .028, h: kn ? 46 : Math.min(40, 10 + d * 5), w, cap: cp ? { p: cp, q: cq } : null, chk, side };
+    if (cp) { const F2 = FIN[m.p[1]] || FIN.K; Object.assign(A, { fin: m.p[1], d: F2[0], hitT: F2[1], tt: 0, vq: cq, big: VAL[cp[1]] >= 5 }); }
+    return A;
   }
   // the board ripples out from where a piece lands
   const waveOf = s => { const W = G && G.wave; if (!W || W.t > .7) return 0; const d = Math.hypot(colOf(s) - colOf(W.sq), rowOf(s) - rowOf(W.sq)), fr = W.t * 13; return Math.exp(-(d - fr) * (d - fr) * 1.6) * (1 - W.t / .7) * W.w * (d < .5 ? 0 : 1); };
@@ -846,6 +848,77 @@ const GAME = {
     const P = G.P; if (G.over || G.turn === 'c' || !inCheck(P, P.side)) { beatT = 0; return; }
     beatT -= dt; if (beatT <= 0) { beatT = 0.84; K.sfx(58, .12, 'sine', .09, -10); K.sfx(52, .1, 'sine', .07, -10, .16); }
   }
+  /* ---------- capture finishers: each piece takes in its own way ---------- */
+  // total time, and when the hit lands, for each attacker
+  const FIN = { P: [.42, .3], N: [.66, .54], B: [.86, .62], R: [1.02, .62], Q: [.9, .56], K: [.64, .46] };
+  const smoothU = t => inOut(cl(t, 0, 1));
+  // where the attacker is during its finisher: position (top-left), height, size, see-through, spin
+  function finPos(A) {
+    const t = A.tt, fx0 = sx(A.f), fy0 = sy(A.f), tx = sx(A.t), ty = sy(A.t), at = (u, h, s = 1, a = 1, rot = 0) => ({ x: lp(fx0, tx, u), y: lp(fy0, ty, u) - h, h, s, a, rot });
+    switch (A.fin) {
+      // pawn: a pull back, then a quick lunge
+      case 'P': return t < .14 ? at(-.14 * ease(t / .14), 0, 1, 1, -.12) : at(Math.min(1, -.14 + 1.14 * Math.pow((t - .14) / .16, 2)), Math.sin(cl((t - .14) / .16, 0, 1) * Math.PI) * 10, 1.05, 1, .1);
+      // knight: a huge spinning leap, then a stomp from above
+      case 'N': { const u = smoothU(t / .44), h = t < .44 ? 110 * ease(t / .44) : t < .54 ? 110 * (1 - Math.pow((t - .44) / .1, 2)) : 0, spin = Math.sign(tx - fx0 || 1) * TAU * ease(cl(t / .46, 0, 1));
+        return at(u, Math.max(0, h), 1 + Math.max(0, h) / 280, 1, spin); }
+      // bishop: fades into its cloak, then reappears on the target
+      case 'B': { if (t < .2) return at(0, 0, 1 + t * .4, 1 - t / .2); if (t < .56) return at(smoothU((t - .2) / .36), 0, 1, 0); const k = cl((t - .56) / .08, 0, 1); return at(1, 0, 1.4 - k * .4, k); }
+      // rook: holds still while it aims and fires (it kicks back), then rolls in
+      case 'R': { if (t < .66) { const kick = t > .5 ? Math.exp(-(t - .5) * 18) * 10 : 0, dx = tx - fx0, dy = ty - fy0, L = Math.hypot(dx, dy) || 1; return { x: fx0 - dx / L * kick, y: fy0 - dy / L * kick, h: 0, s: 1, a: 1, rot: 0 }; } return at(smoothU((t - .66) / .3), 0); }
+      // queen: rises up glowing, then dives onto the target
+      case 'Q': { if (t < .4) return at(0, 70 * ease(t / .4), 1 + .2 * ease(t / .4)); const k = cl((t - .4) / .16, 0, 1), u = k * k; return at(u, 70 * (1 - u), 1.2 - .2 * u); }
+      // king: a slow, heavy stride
+      default: { const k = cl(t / .46, 0, 1); return at(smoothU(k), Math.sin(k * Math.PI) * 26, 1.08); }
+    }
+  }
+  function finEvents(A, t0, t1) {
+    const on = x => t0 < x && t1 >= x, P2 = [sx(A.f) + SQ / 2, sy(A.f) + SQ / 2], V = [sx(A.vq) + SQ / 2, sy(A.vq) + SQ / 2];
+    if (A.fin === 'B') {
+      if (on(.001)) { for (let i = 0; i < 16; i++) { const a = R() * TAU; fx({ k: 'smoke', x: P2[0] + Math.cos(a) * 18, y: P2[1] + Math.sin(a) * 18, vx: Math.cos(a) * 60, vy: -30 - R() * 50, life: .8, s: 10 + R() * 8, c: 'rgba(110,50,160,.65)' }); } K.sfx(900, .3, 'sine', .05, -700); }
+      if (t1 > .2 && t1 < .56 && R() < .7) { const u = smoothU((t1 - .2) / .36); fx({ k: 'spark', x: lp(P2[0], V[0], u) + (R() - .5) * 14, y: lp(P2[1], V[1], u) + (R() - .5) * 14, vx: 0, vy: -30, g: 0, life: .35, s: 3, c: '#c77dff' }); }
+      if (on(.56)) { sparkle(V[0], V[1], '#c77dff', 18); fx({ k: 'ring', x: V[0], y: V[1], life: .35, s: 5, c: '#c77dff' }); K.sfx(1300, .12, 'triangle', .06, -500); }
+    }
+    if (A.fin === 'R') { for (const b of [0, .14, .28]) if (on(b + .001)) K.sfx(1500, .04, 'square', .04); if (on(.44)) K.sfx(1900, .16, 'square', .05);
+      if (on(.5)) { K.noise(.12, .16, 1400); K.sfx(130, .2, 'sawtooth', .1, -70); fx({ k: 'spark', x: P2[0], y: P2[1], vx: 0, vy: 0, g: 0, life: .15, s: 14, c: '#ffd23f' }); } }
+    if (A.fin === 'N' && on(.001)) K.sfx(260, .35, 'triangle', .06, 500);
+    if (A.fin === 'Q' && on(.001)) { K.sfx(380, .4, 'sine', .06, 700); rays(P2[0], P2[1], '#ffd23f'); }
+    if (A.fin === 'P' && on(.14)) K.noise(.1, .06, 3500);
+    if (on(A.hitT)) finHit(A);
+  }
+  // the moment the finisher connects
+  function finHit(A) {
+    const [x, y] = [sx(A.cap.q) + SQ / 2, sy(A.cap.q) + SQ / 2], v = VAL[A.cap.p[1]];
+    if (A.fin === 'R') { fireball(x, y, .55 + v * .05); for (let i = 0; i < 16; i++) { const a = R() * TAU, s2 = 150 + R() * 260; fx({ k: 'spark', x, y, vx: Math.cos(a) * s2, vy: Math.sin(a) * s2, g: 300, life: .5, s: 3, c: '#ffb040' }); }
+      for (let i = 0; i < 6; i++) fx({ k: 'smoke', x: x + (R() - .5) * 30, y, vx: (R() - .5) * 30, vy: -40 - R() * 40, life: 1.2, s: 12, c: '#3a3436' }); K.noise(.45, .3, 300); K.sfx(55, .5, 'sawtooth', .14, -25); K.flash('#ffd9a0', .25); }
+    if (A.fin === 'B') { slash(x, y, Math.PI / 4); slash(x, y, -Math.PI / 4); fx({ k: 'ring', x, y, life: .4, s: 6, c: '#c77dff' }); K.sfx(700, .18, 'sawtooth', .05, -500); }
+    if (A.fin === 'N') { fx({ k: 'ring', x, y: y + 20, life: .5, s: 7, c: 'rgba(255,255,255,.85)' }); dust(x, y); dust(x, y, 'rgba(120,100,80,.5)'); K.sfx(50, .3, 'sine', .2, -20); }
+    if (A.fin === 'Q') { beam(x, y, '#ffd23f'); sparkle(x, y, '#ffe680', 26); fx({ k: 'ring', x, y, life: .5, s: 7, c: '#ffd23f' }); K.sfx(1100, .35, 'sawtooth', .05, -900); K.flash('#fff3c0', .2); }
+    if (A.fin === 'K') { fx({ k: 'ring', x, y: y + 16, life: .55, s: 8, c: '#ffd23f' }); K.sfx(65, .35, 'sine', .18, -20); }
+    if (A.fin === 'P') { for (let i = 0; i < 8; i++) { const a = R() * TAU; fx({ k: 'spark', x, y, vx: Math.cos(a) * 200, vy: Math.sin(a) * 200, g: 300, life: .3, s: 3, c: '#fff' }); } }
+    A.hitDone = true; impact(A); A.cap = null;
+  }
+  // slow motion around the hit when something big is taken
+  const finSlow = A => A.big && Math.abs(A.tt - A.hitT) < .1 ? .3 : 1;
+  // drawing: the victim trembles until hit, the rook's crosshair and shot, the cloak shimmer, the queen's glow
+  function drawFinUnder(g, A) {
+    if (A.cap && !A.hitDone) { const k = cl(A.tt / A.hitT, 0, 1), j = k * k * 3; drawPiece(g, A.cap.p, sx(A.cap.q) + (R() - .5) * j, sy(A.cap.q) + (R() - .5) * j); }
+    const C = A.vq, x = sx(C) + SQ / 2, y = sy(C) + SQ / 2;
+    if (A.fin === 'R' && A.tt < .78) { const k = cl(A.tt / .44, 0, 1), r = SQ * (1.6 - ease(k) * 1.05), al = A.tt > .62 ? 1 - (A.tt - .62) / .16 : 1, lock = k >= 1;
+      g.save(); g.translate(x, y); g.rotate((1 - ease(k)) * 2.4); g.strokeStyle = lock ? 'rgba(255,40,30,' + al + ')' : 'rgba(255,90,60,' + al * .85 + ')'; g.lineWidth = lock ? 4 : 3;
+      g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); for (let i = 0; i < 4; i++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(r - 12, 0); g.lineTo(r + 14, 0); g.stroke(); }
+      if (lock) { g.fillStyle = 'rgba(255,40,30,' + al + ')'; g.beginPath(); g.arc(0, 0, 4, 0, TAU); g.fill(); } g.restore();
+      if (lock && A.tt < .62) txt(g, 'LOCKED', x, y - r - 16, HF(16), 'rgba(255,60,40,' + al + ')', 'center'); }
+  }
+  function drawFinOver(g, A) {
+    const t = A.tt, F = finPos(A), cx = F.x + SQ / 2, cy = F.y + SQ / 2;
+    if (A.fin === 'R' && t > .5 && t < .62) { const C = A.vq, x2 = sx(C) + SQ / 2, y2 = sy(C) + SQ / 2, k = (t - .5) / .12, x1 = sx(A.f) + SQ / 2, y1 = sy(A.f) + SQ / 2;
+      g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(255,220,120,.95)'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(lp(x1, x2, Math.max(0, k - .35)), lp(y1, y2, Math.max(0, k - .35))); g.lineTo(lp(x1, x2, k), lp(y1, y2, k)); g.stroke(); g.restore(); }
+    if (A.fin === 'Q' && t < .58) { const k = Math.min(1, t / .3), gr = g.createRadialGradient(cx, cy, 4, cx, cy, SQ * .9); gr.addColorStop(0, 'rgba(255,220,100,' + .55 * k + ')'); gr.addColorStop(1, 'rgba(255,220,100,0)'); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(cx - SQ, cy - SQ, SQ * 2, SQ * 2); g.restore(); }
+    if (A.fin === 'B' && t > .2 && t < .56) { const s = finPos(A); g.save(); g.globalAlpha = .18 + Math.sin(T * 40) * .08; drawPiece(g, A.p, s.x + Math.sin(T * 50) * 3, s.y, 1.02); g.restore(); }
+    if (F.a <= 0) return;
+    g.fillStyle = 'rgba(0,0,0,' + (.26 - Math.min(.16, F.h / 500)) * F.a + ')'; g.beginPath(); g.ellipse(F.x + SQ / 2, F.y + F.h + SQ * .88, SQ * (.32 - Math.min(.12, F.h / 600)), SQ * .075, 0, 0, TAU); g.fill();
+    g.save(); g.translate(cx, F.y + SQ * .9); g.rotate(F.rot); drawPiece(g, A.p, -SQ / 2, -SQ * .9, F.s, F.a); g.restore();
+  }
   /* ---------- the game ---------- */
   // seats: 0 White, 1 Black, 2 Chaos. kind: 'me' (played on this device), 'bot', 'net' (someone online)
   const SEATC = ['#f4f1e8', '#2c2a33', '#c77dff'], SEATN = ['White', 'Black', 'Chaos'];
@@ -879,7 +952,6 @@ const GAME = {
     G.log.push(rec);
     // sounds and sparks
     const cx = sx(m.t) + SQ / 2, cy = sy(m.t) + SQ / 2;
-    if (m.x || m.ep) K.sfx(180, .12, 'square', .1, -60, G.anim.d * .8);
     if (m.pr) setTimeout(() => { if (G) { beam(cx, cy, '#ffd23f'); sparkle(cx, cy, '#ffe680', 24); K.chime(660, [0, 4, 7, 12, 16]); } }, 220); else K.sfx(m.cs ? 320 : 420, .06, 'triangle', .1);
     if (inCheck(P, P.side)) { K.sfx(880, .15, 'square', .07); setTimeout(() => { const kq = kingSq(P, P.side); say('CHECK!', sx(kq) + SQ / 2, sy(kq), '#ff6a5a', 24); fx({ k: 'ring', x: sx(kq) + SQ / 2, y: sy(kq) + SQ / 2, life: .6, s: 6, c: '#ff4a3a' }); }, 220); }
     if (ev.glued) { setTimeout(() => { say('STUCK!', cx, cy - 20, '#6ee06e', 22); burst(cx, cy, ['#6ee06e', '#3aa04a'], 20, 140); K.sfx(120, .3, 'sine', .1, -30); }, 220); }
@@ -934,7 +1006,7 @@ const GAME = {
   }
   function finish(win, why) {
     G.over = { win, why, t: 0 }; G.turn = 'x';
-    banner(why === 'Checkmate' ? 'CHECKMATE' : win === 'c' ? 'CHAOS WINS' : win === 'draw' ? 'DRAW' : 'GAME OVER', win === 'c' ? PUR : why === 'Checkmate' ? '#ffd23f' : INK);
+    G.pend = [why === 'Checkmate' ? 'CHECKMATE' : win === 'c' ? 'CHAOS WINS' : win === 'draw' ? 'DRAW' : 'GAME OVER', win === 'c' ? PUR : why === 'Checkmate' ? '#ffd23f' : INK];
     const s = SV(); s.played++;
     const myWin = (win === 'w' && mine(0)) || (win === 'b' && mine(1)) || (win === 'c' && G.mode === 'chaos' && mine(2));
     if (myWin) { s.wins++; K.score = s.wins; K.chime(523, [0, 4, 7, 12, 16, 19, 24]); for (let i = 0; i < 6; i++) setTimeout(() => burst(BX + R() * SQ * 8, BY + R() * SQ * 4, ['#8be04e', '#ffd23f', '#c77dff', '#ffffff'], 30, 300), i * 220); }
@@ -1118,8 +1190,10 @@ const GAME = {
       if (G.land && G.land.sq === s) { const k = G.land.t / .36, sq = Math.sin(k * Math.PI * 2) * (1 - k) * (.14 + (G.land.w || .6) * .14); g.save(); g.translate(sx(s) + SQ / 2, sy(s) + SQ * .9); g.scale(1 + sq, 1 - sq); drawPiece(g, p, -SQ / 2, -SQ * .9); g.restore(); }
       else drawPiece(g, p, sx(s) + wob + jx, sy(s) + jy, lift);
       if (P.stuck[s]) drawStuck(g, sx(s), sy(s), P.stuck[s], T); }
+    if (A && A.fin) drawFinUnder(g, A);
     if (G.trail.length > 1) { g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; const tr = G.trail, wc = A && A.p[0] === 'b' ? '120,140,255' : '255,230,160'; for (let i = 1; i < tr.length; i++) { const f = i / tr.length; g.strokeStyle = 'rgba(' + wc + ',' + f * .45 + ')'; g.lineWidth = 4 + f * 18; g.beginPath(); g.moveTo(tr[i - 1][0], tr[i - 1][1]); g.lineTo(tr[i][0], tr[i][1]); g.stroke(); } g.restore(); }
-    if (A) {
+    if (A && A.fin) drawFinOver(g, A);
+    else if (A) {
       const [x, y, hk, k] = animPos(A), gx = x, gy = lp(sy(A.f), sy(A.t), inOut(k)), tilt = Math.sign(sx(A.t) - sx(A.f)) * Math.sin(k * Math.PI) * .2;
       g.fillStyle = 'rgba(0,0,0,' + (.28 - hk * .14) + ')'; g.beginPath(); g.ellipse(gx + SQ / 2, gy + SQ * .88, SQ * (.32 - hk * .1), SQ * .075, 0, 0, TAU); g.fill();
       g.save(); g.translate(x + SQ / 2, y + SQ * .9); g.rotate(tilt); drawPiece(g, A.p, -SQ / 2, -SQ * .9, 1 + hk * .16); g.restore(); }
@@ -1273,6 +1347,8 @@ const GAME = {
     T += dt; stepFx(dt);
     if (screen !== 'game' || !G) return;
     if (G.hold > 0) G.hold -= dt;
+    else if (G.anim && G.anim.fin) { const A = G.anim, t0 = A.tt; A.tt += dt * finSlow(A); A.k = A.tt / A.d; finEvents(A, t0, A.tt); const F = finPos(A); if (F.a > .5 && (F.h > 2 || A.fin === 'P' || A.tt > A.hitT)) { G.trail.push([F.x + SQ / 2, F.y + SQ / 2]); if (G.trail.length > 12) G.trail.shift(); }
+      if (A.tt >= A.d) { G.anim = null; if (A.fin === 'R') { dust(sx(A.t) + SQ / 2, sy(A.t) + SQ / 2); G.land = { sq: A.t, t: 0, w: .8 }; K.sfx(90, .15, 'sine', .1, -30); } } }
     else if (G.anim) { const A = G.anim; A.k += dt / (A.d || .24); const [ax, ay] = animPos(A); G.trail.push([ax + SQ / 2, ay + SQ / 2]); if (G.trail.length > 12) G.trail.shift();
       if (A.k >= 1) { G.anim = null; if (A.w) impact(A); else { const x = sx(A.t) + SQ / 2, y = sy(A.t) + SQ / 2; dust(x, y); G.land = { sq: A.t, t: 0, w: .6 }; K.shake(5); } } }
     if (!G.anim && G.trail.length) G.trail.shift();
@@ -1281,7 +1357,7 @@ const GAME = {
     if (G.banner) G.banner.t += dt; if (G.drop) { G.drop.t += dt; if (G.drop.t > .5) G.drop = null; } if (G.snap) { G.snap.t += dt; if (G.snap.t > .5) G.snap = null; }
     if (G.lastGrade) G.lastGrade.t += dt;
     if (G.msgT > 0) G.msgT -= dt;
-    if (G.over) G.over.t += dt;
+    if (G.over && !G.anim) { G.over.t += dt; if (G.pend) { banner(...G.pend); G.pend = null; } }
     think(dt);
   };
   GAME.draw = g => {
