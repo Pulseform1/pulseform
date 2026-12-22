@@ -21,7 +21,7 @@ const G = {
   handL: [104, 450], handR: [296, 450], waistY: 440, hipY: 452,
   legL: 'M172 446L170 566', legR: 'M228 446L230 566', legW: 44, ankleY: 566, soleY: 590,
   torso: 'M176 292C152 296 132 300 122 314C116 336 124 384 130 440L132 460L268 460L270 440C276 384 284 336 278 314C268 300 248 296 224 292Z',
-  pfp: [55, 38, 290, 290], full: [0, 0, 400, 600],
+  pfp: [50, 26, 300, 300], full: [0, 0, 400, 600],
 };
 
 /* ---------- face shapes: right-side control points (the left side is mirrored); the cranium stays the same ---------- */
