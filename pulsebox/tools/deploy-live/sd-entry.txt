@@ -1,0 +1,15 @@
+  {
+    id: "sunset-dash",
+    title: "Sunset Dash",
+    category: "Arcade",
+    kind: "Arcade · Pixel runner",
+    tags: ["Pixel art", "18 levels", "Saved progress", "Endless on any world", "Huge shop", "Touch controls"],
+    badge: 'NEW',
+    file: 'games/sunset-dash.html',
+    cover: 'media/sunset-dash-cover.jpg',
+    shots: ['media/sunset-dash-shot1.jpg', 'media/sunset-dash-shot2.jpg'],
+    aspect: 16 / 9,
+    pitch: "18 worlds, from a sunny meadow to a cosmic rift. No checkpoints.",
+    blurb: "A pixel-art runner with 18 long levels, each a new world that you only see once you reach it: meadows, snowy peaks, deserts, a city, the ocean, the underworld, the Moon, Mars, a jungle, haunted woods, Candy Land, sky islands, crystal caves, a volcano, a factory, an asteroid belt, a neon city and a cosmic rift. Every level adds more to dodge: rolling saws and boulders, falling meteors, low beams to slide under, bouncing slimes and frogs, fire and laser jets, moving platforms over pits, plus spikes, walls, birds and crates to hop on. There are no checkpoints, but once you beat a level your progress is saved, and the first time you reach a level it tells you its rank, from Easy to Impossible. Play Endless on any world you've beaten, and spend coins on 18 outfits, hats, trails, pets that grab coins, upgrades, starting power-ups and mystery boxes.",
+    how: ["Space, Up, W, click or tap to jump. Hold it to jump higher, press again in the air to double jump.", "Down, S or swipe down to slide under birds and low beams, or to drop fast out of a jump. Land on birds, frogs and slimes to stomp them.", "You can stand on crates, cars, rocks, walls and platforms. Jump pits, and time the fire and laser jets.", "Play always starts your next level. Beat it once and it's saved. Endless lets you pick any world you've beaten.", "Spend coins in the Shop. P or Esc pauses, M mutes."]
+  },
