@@ -123,7 +123,7 @@ html.pfs-christmas .search { border-color: rgba(190,215,255,.3); box-shadow: ins
 html.pfs-christmas .finder { position: relative; }
 .finder > .pfs-wreath { right: calc(320px + 34px); top: -6px; }
 .lb-band > .pfs-orn { right: 18%; top: 0; }
-html.pfs-christmas .daily-card, html.pfs-christmas .xcard { position: relative; }
+html.pfs-christmas .daily-card, html.pfs-christmas .xcard, html.pfs-christmas .week-count { position: relative; }
 #xLb > .pfs-orn { right: 30px; top: 56px; bottom: 12px; height: auto; }
 #xEl > .pfs-star { right: 18px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; }
 #dailyCard > .pfs-bow { right: 14px; top: -1px; }

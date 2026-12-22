@@ -10,8 +10,8 @@ never touched: every decoration hides while a game is open.
 | `season.js` | The engine: hands the theme's pictures to its CSS, puts decorations in place (and back after the hub redraws a row), runs the countdown and the Festive effects settings, and turns everything off while a game is open or the tab is hidden. |
 | `christmas.css`, `christmas.js` | The Christmas theme (Dec 1 to Jan 5). Every rule is scoped to `html.pfs-christmas`; every picture is SVG drawn in code. |
 
-`tools/deploy-live/hub-season.py public/index.html` inlines all of it into the hub page. It is **not** in
-`tools/deploy-live/build.sh`: add that line only when the owner says to put it live.
+`tools/deploy-live/hub-season.py public/index.html` inlines all of it into the hub page; `tools/deploy-live/build.sh`
+runs it on every live build (live since Dec 22, 2026). Set `mode` to `"off"` and rebuild to take every theme down.
 
 ## Checking a theme any day
 
