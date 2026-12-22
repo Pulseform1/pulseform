@@ -9,7 +9,7 @@
     else if (G.anim) { const A = G.anim; A.k += dt / (A.d || .24); const [ax, ay] = animPos(A); G.trail.push([ax + SQ / 2, ay + SQ / 2]); if (G.trail.length > 12) G.trail.shift();
       if (A.k >= 1) { G.anim = null; if (A.w) impact(A); else { const x = sx(A.t) + SQ / 2, y = sy(A.t) + SQ / 2; dust(x, y); G.land = { sq: A.t, t: 0, w: .6 }; K.shake(5); } } }
     if (!G.anim && G.trail.length) G.trail.shift();
-    if (G.land) { G.land.t += dt; if (G.land.t > .36) G.land = null; } for (const k of ['wave', 'punch', 'threat']) if (G[k]) { G[k].t += dt; if (G[k].t > 1.8) G[k] = null; } heartbeat(dt); if (G.jolt) { G.jolt.t += dt; if (G.jolt.t > .7) G.jolt = null; }
+    if (G.land) { G.land.t += dt; if (G.land.t > .36) G.land = null; } for (const k of ['wave', 'punch', 'threat', 'ifr']) if (G[k]) { G[k].t += dt; if (G[k].t > 1.8) G[k] = null; } heartbeat(dt); if (G.jolt) { G.jolt.t += dt; if (G.jolt.t > .7) G.jolt = null; }
     fuseSparks(dt); wisps(dt);
     if (G.banner) G.banner.t += dt; if (G.drop) { G.drop.t += dt; if (G.drop.t > .5) G.drop = null; } if (G.snap) { G.snap.t += dt; if (G.snap.t > .5) G.snap = null; }
     if (G.lastGrade) G.lastGrade.t += dt;
@@ -20,7 +20,7 @@
   GAME.draw = g => {
     btns = []; hover = null;
     if (screen === 'menu' || screen === 'lobby' || !G) { drawMenu(g); drawFx(g); return; }
-    bg(g); drawEvalBar(g); const top = flip ? 0 : 1; playerBar(g, top, 8); playerBar(g, 1 - top, BY + SQ * 8 + 8); const PU = G.punch, pa = PU && PU.t < .3 ? PU.a * Math.sin(PU.t / .3 * Math.PI) * (1 - PU.t / .3) * 2 : 0; g.save(); if (pa) { g.translate(PU.x, PU.y); g.scale(1 + pa, 1 + pa); g.translate(-PU.x, -PU.y); } drawBoard(g); drawThreats(g); drawFx(g); g.restore(); drawDanger(g); drawPanel(g); drawEnd(g);
+    bg(g); drawEvalBar(g); const top = flip ? 0 : 1; playerBar(g, top, 8); playerBar(g, 1 - top, BY + SQ * 8 + 8); const PU = G.punch, pa = PU && PU.t < .3 ? PU.a * Math.sin(PU.t / .3 * Math.PI) * (1 - PU.t / .3) * 2 : 0; g.save(); if (pa) { g.translate(PU.x, PU.y); g.scale(1 + pa, 1 + pa); g.translate(-PU.x, -PU.y); } drawBoard(g); drawThreats(g); drawImpactFrame(g); drawFx(g); g.restore(); drawDanger(g); drawPanel(g); drawEnd(g);
     // phones held upright: the game is made for sideways
     const v = K.view; if (v.y1 - v.y0 > (v.x1 - v.x0) * 1.15) { rr(g, 240, v.y1 - 110, 800, 70, 16); g.fillStyle = '#302d3b'; g.fill(); txt(g, 'Turn your phone sideways to play', 640, v.y1 - 75, HF(26), INK, 'center'); }
   };

@@ -30,7 +30,7 @@
   }
   // the extra effect kinds, drawn by drawFx
   function drawFx2(g, q, k, a) {
-    if (drawFx3(g, q, k, a)) return true;
+    if (drawFx3(g, q, k, a) || drawFx4(g, q, k, a)) return true;
     if (q.k === 'shard') { q.rot += q.vr / 60; const c = sprite(q.p), sw = 40, sh = 80, cx = (q.i % 4) * sw, cy = Math.floor(q.i / 4) * sh; g.save(); g.globalAlpha = a; g.translate(q.x, q.y); g.rotate(q.rot); g.drawImage(c, cx, cy, sw, sh, -SQ / 8, -SQ / 4, SQ / 4, SQ / 2); g.restore(); return true; }
     if (q.k === 'blob') { g.globalAlpha = a; g.fillStyle = q.c; g.beginPath(); g.arc(q.x, q.y, q.s, 0, TAU); g.fill(); return true; }
     if (q.k === 'spark') { g.globalAlpha = a; g.strokeStyle = q.c; g.lineWidth = 2.5; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x - q.vx * .04, q.y - q.vy * .04); g.stroke(); return true; }
@@ -117,7 +117,7 @@
     if (A.cap) {
       const { p, q } = A.cap, v = VAL[p[1]], qx = sx(q) + SQ / 2, qy = sy(q) + SQ / 2;
       shatter(p, q); slash(qx, qy, Math.atan2(sy(A.t) - sy(A.f), sx(A.t) - sx(A.f))); K.noise(.14, .14, 2000);
-      G.hold = .06 + v * .009; if (v >= 3) K.flash('#ffffff', .1 + v * .015); jolt(q);
+      G.hold = .09 + v * .013; if (v >= 3) K.flash('#ffffff', .1 + v * .015); jolt(q);
       const prev = G.log[G.log.length - 2]; if (prev && prev.m && (prev.m.x || prev.m.ep) && prev.m.t === A.t) say('RECAPTURE!', qx, qy - 46, '#ffd23f', 22); else if (v >= 5) say(v >= 9 ? 'QUEEN DOWN!' : 'ROOK DOWN!', qx, qy - 46, '#ff8a5a', 22);
     }
     threats(A);
@@ -196,7 +196,7 @@
     if (A.fin === 'Q') { beam(x, y, '#ffd23f'); sparkle(x, y, '#ffe680', 26); fx({ k: 'ring', x, y, life: .5, s: 7, c: '#ffd23f' }); K.sfx(1100, .35, 'sawtooth', .05, -900); K.flash('#fff3c0', .2); }
     if (A.fin === 'K') { fx({ k: 'ring', x, y: y + 16, life: .55, s: 8, c: '#ffd23f' }); K.sfx(65, .35, 'sine', .18, -20); }
     if (A.fin === 'P') { for (let i = 0; i < 8; i++) { const a = R() * TAU; fx({ k: 'spark', x, y, vx: Math.cos(a) * 200, vy: Math.sin(a) * 200, g: 300, life: .3, s: 3, c: '#fff' }); } }
-    A.hitDone = true; impact(A); A.cap = null;
+    finHit2(A, x, y, v); A.hitDone = true; impact(A); A.cap = null;
   }
   // slow motion around the hit when something big is taken
   const finSlow = A => A.big && Math.abs(A.tt - A.hitT) < .1 ? .3 : 1;
@@ -219,4 +219,58 @@
     if (F.a <= 0) return;
     g.fillStyle = 'rgba(0,0,0,' + (.26 - Math.min(.16, F.h / 500)) * F.a + ')'; g.beginPath(); g.ellipse(F.x + SQ / 2, F.y + F.h + SQ * .88, SQ * (.32 - Math.min(.12, F.h / 600)), SQ * .075, 0, 0, TAU); g.fill();
     g.save(); g.translate(cx, F.y + SQ * .9); g.rotate(F.rot); drawPiece(g, A.p, -SQ / 2, -SQ * .9, F.s, F.a); g.restore();
+  }
+  /* ---------- finishers, turned up ---------- */
+  // each piece's colour for its finisher
+  const FINC = { P: '255,255,255', N: '255,236,200', B: '199,125,255', R: '255,140,50', Q: '255,210,63', K: '255,210,63' };
+  // a shockwave: several rings one after another
+  function quake(x, y, c, n, s) { for (let i = 0; i < n; i++) setTimeout(() => { if (G) fx({ k: 'ring', x, y, life: .45 + i * .1, s: s - i, c }); }, i * 70); }
+  // the extra punch on every finisher hit
+  function finHit2(A, x, y, v) {
+    const c = FINC[A.fin] || FINC.K, big = v >= 5;
+    G.ifr = { x, y, t: 0, c, big };
+    fx({ k: 'lines', x, y, life: .32 + (big ? .15 : 0), c, n: 22 + v * 2, s: 1 });
+    fx({ k: 'core', x, y, life: .22, c, s: 1 + v * .06 });
+    K.shake(8 + v * 1.6);
+    if (A.fin === 'R') { quake(x, y, 'rgba(255,170,70,.9)', 3, 9); setTimeout(() => { if (!G) return; for (let i = 0; i < 3; i++) fireball(x + (R() - .5) * SQ * 1.2, y + (R() - .5) * SQ * 1.2, .3 + R() * .2); K.noise(.3, .2, 400); }, 140);
+      for (let i = 0; i < 12; i++) { const a = R() * TAU, s2 = 200 + R() * 320; fx({ k: 'chunk', x, y, vx: Math.cos(a) * s2, vy: Math.sin(a) * s2 - 200, g: 1100, life: .9, s: 5 + R() * 8, rot: R() * TAU, vr: (R() - .5) * 20, c: R() < .5 ? LIGHT : DARK }); }
+      G.scorch.push({ sq: A.vq, a: 1, r: R() * TAU }); }
+    if (A.fin === 'B') { fx({ k: 'xglow', x, y, life: .9, c }); quake(x, y, 'rgba(199,125,255,.9)', 2, 7);
+      const fx0 = sx(A.f) + SQ / 2, fy0 = sy(A.f) + SQ / 2; fx({ k: 'streak', x: fx0, y: fy0, x2: x, y2: y, life: .45, c });
+      for (let i = 0; i < 18; i++) { const a = R() * TAU, s2 = 120 + R() * 260; fx({ k: 'spark', x, y, vx: Math.cos(a) * s2, vy: Math.sin(a) * s2, g: 0, life: .6, s: 4, c: R() < .5 ? '#c77dff' : '#f0d8ff' }); } }
+    if (A.fin === 'N') { quake(x, y + 20, 'rgba(255,255,255,.9)', 3, 8); G.cracks.push({ sq: A.vq, a: 1, r: R() * TAU });
+      for (let i = 0; i < 14; i++) { const a = -Math.PI * (.05 + R() * .9), s2 = 160 + R() * 260; fx({ k: 'chunk', x: x + (R() - .5) * 40, y: y + 24, vx: Math.cos(a) * s2, vy: Math.sin(a) * s2, g: 1200, life: .8, s: 4 + R() * 7, rot: R() * TAU, vr: (R() - .5) * 20, c: R() < .5 ? LIGHT : DARK }); } }
+    if (A.fin === 'Q') { quake(x, y, 'rgba(255,215,80,.95)', 4, 9); for (let i = 0; i < 3; i++) setTimeout(() => { if (G) fx({ k: 'strike', x: x + (i - 1) * 18 * R(), y, life: .35, c, seed: R() * 99 }); }, i * 60);
+      K.flash('#fff6d0', .35); setTimeout(() => { if (G) sparkle(x, y, '#ffffff', 20); }, 120); }
+    if (A.fin === 'K') { quake(x, y + 16, 'rgba(255,215,80,.9)', 3, 9); G.cracks.push({ sq: A.vq, a: 1, r: R() * TAU }); }
+    if (A.fin === 'P') { quake(x, y, 'rgba(255,255,255,.85)', 2, 5); }
+  }
+  // drawing the new kinds
+  function drawFx4(g, q, k, a) {
+    if (q.k === 'lines') { g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(' + q.c + ',' + a * .9 + ')'; g.lineCap = 'round';
+      for (let i = 0; i < q.n; i++) { const an = i / q.n * TAU + (i * 2.3 % 1) * .3, r0 = 30 + ease(k) * 120 + (i * 37 % 40), r1 = r0 + 40 + (i * 53 % 70) * (1 - k); g.lineWidth = 2 + (i % 3) * 1.5; g.beginPath(); g.moveTo(q.x + Math.cos(an) * r0, q.y + Math.sin(an) * r0); g.lineTo(q.x + Math.cos(an) * r1, q.y + Math.sin(an) * r1); g.stroke(); }
+      g.restore(); return true; }
+    if (q.k === 'core') { const r = (20 + ease(k) * 70) * q.s, gr = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, r); gr.addColorStop(0, 'rgba(255,255,255,' + a + ')'); gr.addColorStop(.4, 'rgba(' + q.c + ',' + a * .8 + ')'); gr.addColorStop(1, 'rgba(' + q.c + ',0)');
+      g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(q.x - r, q.y - r, r * 2, r * 2); g.restore(); return true; }
+    if (q.k === 'xglow') { const r = SQ * .75; g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+      for (const [w, al] of [[18, .25], [9, .5], [3, 1]]) { g.strokeStyle = 'rgba(' + (w === 3 ? '255,240,255' : q.c) + ',' + al * a + ')'; g.lineWidth = w * (1 + (1 - k) * .5); g.beginPath(); g.moveTo(q.x - r, q.y - r); g.lineTo(q.x + r, q.y + r); g.moveTo(q.x + r, q.y - r); g.lineTo(q.x - r, q.y + r); g.stroke(); }
+      g.restore(); return true; }
+    if (q.k === 'streak') { g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; for (const [w, al] of [[22, .2], [10, .45], [3, .9]]) { g.strokeStyle = 'rgba(' + q.c + ',' + al * a + ')'; g.lineWidth = w * a; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x2, q.y2); g.stroke(); } g.restore(); return true; }
+    if (q.k === 'strike') { if (Math.sin(q.t * 90) < -.3) return true; const top = BY - 20, n = 10; g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; g.lineJoin = 'round';
+      for (const [w, al, col] of [[16, .3, q.c], [7, .6, q.c], [2.5, 1, '255,255,255']]) { g.strokeStyle = 'rgba(' + col + ',' + al * a + ')'; g.lineWidth = w; g.beginPath(); g.moveTo(q.x + Math.sin(q.seed) * 30, top);
+        for (let i = 1; i <= n; i++) { const t = i / n; g.lineTo(q.x + Math.sin(q.seed * 3 + i * 2.1) * 26 * (1 - t), lp(top, q.y, t)); } g.stroke(); }
+      g.restore(); return true; }
+    return false;
+  }
+  // the impact frame: for a split second the board goes dark around a burst of light
+  function drawImpactFrame(g) {
+    const I = G.ifr; if (!I || I.t > (I.big ? .16 : .1)) return; const a = 1 - I.t / (I.big ? .16 : .1), r = SQ * (1.1 + I.t * 8);
+    g.save(); g.beginPath(); g.rect(BX, BY, SQ * 8, SQ * 8); g.clip(); const gr = g.createRadialGradient(I.x, I.y, r * .3, I.x, I.y, r * 2.2);
+    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.35, 'rgba(10,6,16,' + a * .55 + ')'); gr.addColorStop(1, 'rgba(10,6,16,' + a * .8 + ')'); g.fillStyle = gr; g.fillRect(BX, BY, SQ * 8, SQ * 8); g.restore();
+  }
+  // the rook's red laser sight while it aims
+  function drawLaser(g, A) {
+    if (A.fin !== 'R' || A.tt > .5) return; const x1 = sx(A.f) + SQ / 2, y1 = sy(A.f) + SQ / 2 - 8, x2 = sx(A.vq) + SQ / 2, y2 = sy(A.vq) + SQ / 2, k = cl(A.tt / .2, 0, 1), fl = A.tt > .44 ? (Math.sin(A.tt * 120) > 0 ? 1 : .3) : .7;
+    g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; for (const [w, al] of [[8, .18], [2, .9]]) { g.strokeStyle = 'rgba(255,40,30,' + al * fl + ')'; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(lp(x1, x2, k), lp(y1, y2, k)); g.stroke(); }
+    g.fillStyle = 'rgba(255,60,40,' + fl + ')'; g.beginPath(); g.arc(lp(x1, x2, k), lp(y1, y2, k), 4, 0, TAU); g.fill(); g.restore();
   }
