@@ -117,6 +117,7 @@
     K.shake(1 + w * 3); if (!A.cap) sClack(.7 + w * .3); fx({ k: 'flare', x, y: y - SQ * .2, life: .26, c: FINC[A.p[1]] || '255,255,255', s: .7 + w * .3 });
     const n = A.cap ? Math.round(1 + w * 2) : 0; for (let i = 0; i < n; i++) { const a = -Math.PI * (.1 + R() * .8), v = 90 + R() * 160 * w; fx({ k: 'chunk', x: x + (R() - .5) * 30, y: y + 26, vx: Math.cos(a) * v * (R() < .5 ? 1 : -1), vy: Math.sin(a) * v, g: 1000, life: .5 + R() * .3, s: 3 + R() * 5, rot: R() * TAU, vr: (R() - .5) * 16, c: R() < .5 ? LIGHT : DARK }); }
     if (A.cap) {
+      G.cheer = { side: A.side, sq: A.t, t: 0 };
       const { p, q } = A.cap, v = VAL[p[1]], qx = sx(q) + SQ / 2, qy = sy(q) + SQ / 2;
       if (A.fin !== 'B') { shatter(p, q); slash(qx, qy, Math.atan2(sy(A.t) - sy(A.f), sx(A.t) - sx(A.f))); } sCapture(v);
       G.hold = .05 + v * .006; if (v >= 5) K.flash('#ffffff', .05); jolt(q);

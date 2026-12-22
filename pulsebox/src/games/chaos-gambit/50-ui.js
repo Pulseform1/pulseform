@@ -4,7 +4,7 @@
   const SV = () => K.save.cg || (K.save.cg = { wins: 0, played: 0, rate: false, mode: 'chaos', seats: [{ kind: 'me', lv: 1 }, { kind: 'bot', lv: 1 }, { kind: 'bot', lv: 1 }] });
   let screen = 'menu', G = null, T = 0, mx = -1, my = -1, btns = [], hover = null;
   function newGame(mode, seats, online, clk) {
-    G = { scorch: [], cracks: [], trail: [], jolt: null, land: null, hold: 0, ifr: null, ghosts: [], fork: null, prom: null, wall: null, wave: null, punch: null, threat: null, evHist: [0], drop: null, snap: null, banner: null, mode, seats, online: !!online, P: fromFen(START), turn: 'w', n: 0, log: [], sel: -1, tool: null, shoveFrom: -1, anim: null, over: null, busy: false, wait: 0, ev: {}, last: null, promo: null, msg: '', msgT: 0, caps: { w: [], b: [] }, lastGrade: null, std: true, chk: null, mate: null, mateDone: null };
+    G = { scorch: [], cracks: [], trail: [], jolt: null, land: null, hold: 0, ifr: null, ghosts: [], fork: null, prom: null, wall: null, wave: null, punch: null, threat: null, evHist: [0], drop: null, snap: null, banner: null, mode, seats, online: !!online, P: fromFen(START), turn: 'w', n: 0, log: [], sel: -1, tool: null, shoveFrom: -1, anim: null, over: null, busy: false, wait: 0, ev: {}, last: null, promo: null, msg: '', msgT: 0, caps: { w: [], b: [] }, lastGrade: null, std: true, chk: null, mate: null, mateDone: null, cheer: null, turnaround: null, sweep: null, lead: 0, lastTurn: 'w' };
     G.P.hist.push(posKey(G.P));
     G.clock = clockFor(clk != null ? clk : SV().clock); G.hype = 0; G.xpRes = null; applyTheme(); hypeLoad();
     flip = seats[1].kind === 'me' && seats[0].kind !== 'me';
@@ -37,6 +37,7 @@
     // sounds and sparks
     const cx = sx(m.t) + SQ / 2, cy = sy(m.t) + SQ / 2;
     if (inCheck(P, P.side) && legal(P).length) hypeKick(.4); if ((m.x && VAL[m.x[1]] >= 5)) hypeKick(.6);
+    checkTurnaround();
     G.chk = inCheck(P, P.side) && legal(P).length ? { sq: kingSq(P, P.side), from: checkers(P), t: 0, on: 0 } : null;
     if (ev.glued) { setTimeout(() => { say('STUCK!', cx, cy - 20, '#6ee06e', 22); burst(cx, cy, ['#6ee06e', '#3aa04a'], 20, 140); K.sfx(120, .3, 'sine', .1, -30); }, 220); }
     if (SV().rate) gradeMove(rec);
@@ -94,9 +95,11 @@
     G.pend = [why === 'Checkmate' ? 'CHECKMATE' : win === 'c' ? 'CHAOS WINS' : win === 'draw' ? 'DRAW' : 'GAME OVER', win === 'c' ? PUR : why === 'Checkmate' ? '#ffd23f' : INK];
     const s = SV(); s.played++;
     const myWin = (win === 'w' && mine(0)) || (win === 'b' && mine(1)) || (win === 'c' && G.mode === 'chaos' && mine(2));
-    if (myWin) { s.wins++; K.score = s.wins; K.chime(523, [0, 4, 7, 12, 16, 19, 24]); setTimeout(() => { if (G) victoryFx(); }, G.mate ? 1900 : 0); }
-    G.xpRes = awardXP(win); if (why === 'Checkmate') hypeKick(1.1);
+    const humanLost = !myWin && win !== 'draw' && [0, 1, 2].some(i => G.seats[i] && mine(i));
+    if (myWin) { s.wins++; K.score = s.wins; setTimeout(() => { if (G) { victoryFx(); fanfare(); } }, G.mate ? 1900 : 0); }
+    else if (humanLost) setTimeout(() => { if (G) sadTrombone(); }, G.mate ? 2200 : 300);
     else K.sfx(160, .6, 'triangle', .08, -60);
+    G.xpRes = awardXP(win); if (why === 'Checkmate') hypeKick(1.1);
     K.persist();
     try { if (myWin && window.parent !== window) window.parent.postMessage({ pbx: 'score', score: s.wins }, location.origin); } catch (e) {}
     return true;
