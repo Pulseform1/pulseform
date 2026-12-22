@@ -118,7 +118,7 @@
     G.lastGrade = { rec, t: 0 }; G.evNow = a;
     const gx = sx(rec.m.t) + SQ / 2, gy = sy(rec.m.t) + SQ / 2;
     if (['blunder', 'mistake'].includes(rec.grade.k)) { K.sfx(140, .2, 'sawtooth', .05, -30); if (rec.grade.k === 'blunder') { K.shake(4); sparkle(gx, gy, '#ca3431', 16); G.cracks.push({ sq: rec.m.t, a: 1, r: R() * TAU }); } }
-    if (['brilliant', 'great', 'best'].includes(rec.grade.k)) { if (rec.grade.k !== 'best') K.chime(784, [0, 7, 12]); sparkle(gx, gy, CLS[rec.grade.k].c, rec.grade.k === 'best' ? 10 : 26); if (rec.grade.k === 'brilliant' || rec.grade.k === 'great') rays(gx, gy, CLS[rec.grade.k].c); }
+    if (['brilliant', 'great', 'best'].includes(rec.grade.k)) { if (rec.grade.k !== 'best' && G.log[G.log.length - 1] === rec) playGood(); sparkle(gx, gy, CLS[rec.grade.k].c, rec.grade.k === 'best' ? 10 : 26); if (rec.grade.k === 'brilliant' || rec.grade.k === 'great') rays(gx, gy, CLS[rec.grade.k].c); }
     G.evHist.push(a.cp);
   }
   function accuracy(side) { const L = G.log.filter(r => r.side === side && r.grade); if (!L.length) return null; return Math.round(L.reduce((s, r) => s + r.grade.acc, 0) / L.length); }
