@@ -86,7 +86,7 @@ function pfpSvg(cfg, o = {}) {
 /* rasterise an SVG string to a PNG data URL (for the stored profile picture) */
 function svgToPng(svg, px) {
   return new Promise((res, rej) => {
-    const img = new Image(), url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace(/class="av-anim[^"]*"/g, ''));
+    const img = new Image(), url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace(/class="av-anim[^"]*"/g, '').replace('<svg ', `<svg width="${px}" height="${px}" `));
     img.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, px, px); res(c.toDataURL('image/png')); } catch (e) { rej(e); } };
     img.onerror = () => rej(new Error('render failed')); img.src = url;
   });
