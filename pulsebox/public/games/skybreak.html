@@ -570,7 +570,10 @@ const $ = id => document.getElementById(id);
 const fmt = n => Math.round(n).toLocaleString('en-US');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtTime = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-const IS_TOUCH = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+/* a computer is anything with a mouse or trackpad, touchscreen laptops and Chromebooks included; only phones and tablets
+   without one start on touch controls (and the game switches when the player touches the screen or uses the keys) */
+const HAS_FINE = matchMedia('(any-pointer: fine)').matches;
+const IS_TOUCH = !HAS_FINE && (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window);
 const R = Math.random, rr = (a, b) => a + R() * (b - a), ri = (a, b) => Math.floor(a + R() * (b - a + 1)), pick = a => a[Math.floor(R() * a.length)];
 // seeded random numbers (mulberry32) and a string hash, so a map seed always builds the same scenery
 function hash32(x) { let h = 2166136261 >>> 0; const s = String(x); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15; return h >>> 0; }
@@ -646,6 +649,8 @@ function loadSave() {
   S = fillDefaults(defSave(), s || {});
   /* version 2 (modern aviation): new keys for brakes, gear and hover; the old bindings clash with them, so they go back to the defaults */
   if (s && oldV < 2) { S.set.keys = JSON.parse(JSON.stringify(DEFAULT_KEYS)); S.v = SAVE_VER; }
+  /* computers that were put on touch controls by the old detection get keyboard + mouse back (unless the player picked touch) */
+  if (HAS_FINE && S.set.control === 'touch' && !S.seen.ctlPicked && !S.seen.ctlFix) { S.set.control = 'kbm'; if (S.set.q === 'medium') S.set.q = 'high'; S.seen.ctlFix = 1; }
   S.credits = Math.max(0, Math.floor(+S.credits || 0)); S.xp = Math.max(0, +S.xp || 0);
   for (const k of Object.keys(defSave().owned)) if (!Array.isArray(S.owned[k]) || !S.owned[k].length) S.owned[k] = defSave().owned[k];
   S.owned.jet = S.owned.jet.filter(id => typeof JETBY === 'undefined' || JETBY[id]); if (!S.owned.jet.length) S.owned.jet = ['j0'];
@@ -6430,6 +6435,7 @@ function initInput() {
     IN.keys[e.code] = true; IN.any = G.t;
     const acts = KEYMAP[e.code] || [];
     if (typeof PLAY !== 'undefined' && PLAY && (acts.length || /^(Space|Tab|Arrow)/.test(e.code))) e.preventDefault();
+    if (!e.repeat && acts.length && S.set.control === 'touch' && HAS_FINE) toKeyboard();
     if (e.repeat) return;
     if (acts.includes('missile')) IN.mslEdge = true;
     if (acts.includes('camera')) IN.camEdge = true;
@@ -6451,10 +6457,16 @@ function initInput() {
   addEventListener('mousemove', e => { if (!PLAY || S.set.control !== 'kbm') return; if (IN.locked) { IN.mdx += e.movementX; IN.mdy += e.movementY; } });
   addEventListener('wheel', e => { if (PLAY && !PLAY.paused) { IN.thrWheel = cl((IN.thrWheel || 0) - Math.sign(e.deltaY) * .08, -1, 1); } }, { passive: true });
   document.addEventListener('pointerlockchange', () => { IN.locked = document.pointerLockElement === cv; if (!IN.locked && PLAY && !PLAY.paused && PLAY.state !== 'end' && S.set.control === 'kbm' && !PLAY.tutorial && typeof pauseMatch === 'function' && G.t - (IN.lockAsk || 0) > .5) pauseMatch(true); });
-  addEventListener('pointerdown', e => { if (e.pointerType === 'touch') { IS_TOUCH_EVENT = true; if (S.set.control !== 'touch' && !S.seen.touchSwitch) { S.set.control = 'touch'; S.seen.touchSwitch = 1; saveSoon(); if (typeof hudControls === 'function') hudControls(); } } else if (e.pointerType === 'mouse') IS_TOUCH_EVENT = false; }, true);
+  addEventListener('pointerdown', e => { if (e.pointerType === 'touch') { IS_TOUCH_EVENT = true; if (S.set.control !== 'touch' && typeof PLAY !== 'undefined' && PLAY && (e.target.id === 'gl' || e.target.id === 'hudc' || (e.target.closest && e.target.closest('#hudWrap')))) { S.set.control = 'touch'; S.seen.touchSwitch = 1; saveSoon(); if (typeof hudControls === 'function') hudControls(); } } else if (e.pointerType === 'mouse') IS_TOUCH_EVENT = false; }, true);
   addEventListener('gamepadconnected', () => { IN.padSeen = true; if (typeof toast === 'function') toast('Controller connected', 'Left stick flies, right stick yaws, RT cannon, A missile, LT/RB boost, LB brakes, D-pad left gear, right hover.'); });
 }
 let IS_TOUCH_EVENT = false;
+function toKeyboard() {
+  S.set.control = 'kbm'; IS_TOUCH_EVENT = false; saveSoon();
+  if (typeof HD !== 'undefined') HD.touchSeen = false;
+  if (typeof hudControls === 'function') hudControls();
+  if (typeof toast === 'function') toast('Keyboard controls on', 'Click the view to steer with the mouse. Change this any time in Settings, Controls.');
+}
 // true while 60-ui is waiting for a key to rebind (it sets window flag through UI.binding)
 const UIBIND = () => typeof UI !== 'undefined' && UI && UI.binding;
 function requestAim() { const cv = $('gl'); if (S.set.control === 'kbm' && !IN.locked && cv.requestPointerLock) { IN.lockAsk = G.t; try { cv.requestPointerLock(); } catch (e) {} } }
@@ -11570,7 +11582,7 @@ function uiApplySet(k) {
   if ((k === 'control' || k === 'touchLeft') && typeof hudControls === 'function') hudControls();
   if (typeof inputRebind === 'function' && ['control', 'invert', 'invertMouse', 'mouseSens', 'keySens', 'touchSens'].includes(k)) try { inputRebind(); } catch (e) { /* ignore */ }
 }
-UI_ACT.setv = v => { const i = v.indexOf(':'), k = v.slice(0, i), raw = v.slice(i + 1); S.set[k] = raw === 'true' ? true : raw === 'false' ? false : /^-?[\d.]+$/.test(raw) ? +raw : raw; uiApplySet(k); uiRefresh(); };
+UI_ACT.setv = v => { const i = v.indexOf(':'), k = v.slice(0, i), raw = v.slice(i + 1); if (k === 'control') { S.seen.ctlPicked = 1; if (typeof HD !== 'undefined') HD.touchSeen = false; } S.set[k] = raw === 'true' ? true : raw === 'false' ? false : /^-?[\d.]+$/.test(raw) ? +raw : raw; uiApplySet(k); uiRefresh(); };
 UI_ACT.tog = v => { S.set[v] = !S.set[v]; uiApplySet(v); uiRefresh(); };
 UI_IN.setr = (v, el) => { const k = el.dataset.k; S.set[k] = +v; const o = el.parentNode.querySelector('output'); if (o) o.textContent = ({ fov: UI_RF.deg, mouseSens: UI_RF.x, keySens: UI_RF.x, touchSens: UI_RF.x }[k] || UI_RF.pct)(+v); uiApplySet(k); };
 UI_ACT.sndtest = () => { if (typeof auInit === 'function') try { auInit(); } catch (e) { /* no audio */ } if (typeof SFX === 'function') { SFX('select'); setTimeout(() => SFX('ring'), 250); } else toast('Audio is not part of this build yet', '', '#e0a948'); };

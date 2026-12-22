@@ -26,7 +26,10 @@ const $ = id => document.getElementById(id);
 const fmt = n => Math.round(n).toLocaleString('en-US');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtTime = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-const IS_TOUCH = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+/* a computer is anything with a mouse or trackpad, touchscreen laptops and Chromebooks included; only phones and tablets
+   without one start on touch controls (and the game switches when the player touches the screen or uses the keys) */
+const HAS_FINE = matchMedia('(any-pointer: fine)').matches;
+const IS_TOUCH = !HAS_FINE && (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window);
 const R = Math.random, rr = (a, b) => a + R() * (b - a), ri = (a, b) => Math.floor(a + R() * (b - a + 1)), pick = a => a[Math.floor(R() * a.length)];
 // seeded random numbers (mulberry32) and a string hash, so a map seed always builds the same scenery
 function hash32(x) { let h = 2166136261 >>> 0; const s = String(x); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15; return h >>> 0; }
@@ -102,6 +105,8 @@ function loadSave() {
   S = fillDefaults(defSave(), s || {});
   /* version 2 (modern aviation): new keys for brakes, gear and hover; the old bindings clash with them, so they go back to the defaults */
   if (s && oldV < 2) { S.set.keys = JSON.parse(JSON.stringify(DEFAULT_KEYS)); S.v = SAVE_VER; }
+  /* computers that were put on touch controls by the old detection get keyboard + mouse back (unless the player picked touch) */
+  if (HAS_FINE && S.set.control === 'touch' && !S.seen.ctlPicked && !S.seen.ctlFix) { S.set.control = 'kbm'; if (S.set.q === 'medium') S.set.q = 'high'; S.seen.ctlFix = 1; }
   S.credits = Math.max(0, Math.floor(+S.credits || 0)); S.xp = Math.max(0, +S.xp || 0);
   for (const k of Object.keys(defSave().owned)) if (!Array.isArray(S.owned[k]) || !S.owned[k].length) S.owned[k] = defSave().owned[k];
   S.owned.jet = S.owned.jet.filter(id => typeof JETBY === 'undefined' || JETBY[id]); if (!S.owned.jet.length) S.owned.jet = ['j0'];

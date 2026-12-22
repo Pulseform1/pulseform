@@ -18,6 +18,7 @@ function initInput() {
     IN.keys[e.code] = true; IN.any = G.t;
     const acts = KEYMAP[e.code] || [];
     if (typeof PLAY !== 'undefined' && PLAY && (acts.length || /^(Space|Tab|Arrow)/.test(e.code))) e.preventDefault();
+    if (!e.repeat && acts.length && S.set.control === 'touch' && HAS_FINE) toKeyboard();
     if (e.repeat) return;
     if (acts.includes('missile')) IN.mslEdge = true;
     if (acts.includes('camera')) IN.camEdge = true;
@@ -39,10 +40,16 @@ function initInput() {
   addEventListener('mousemove', e => { if (!PLAY || S.set.control !== 'kbm') return; if (IN.locked) { IN.mdx += e.movementX; IN.mdy += e.movementY; } });
   addEventListener('wheel', e => { if (PLAY && !PLAY.paused) { IN.thrWheel = cl((IN.thrWheel || 0) - Math.sign(e.deltaY) * .08, -1, 1); } }, { passive: true });
   document.addEventListener('pointerlockchange', () => { IN.locked = document.pointerLockElement === cv; if (!IN.locked && PLAY && !PLAY.paused && PLAY.state !== 'end' && S.set.control === 'kbm' && !PLAY.tutorial && typeof pauseMatch === 'function' && G.t - (IN.lockAsk || 0) > .5) pauseMatch(true); });
-  addEventListener('pointerdown', e => { if (e.pointerType === 'touch') { IS_TOUCH_EVENT = true; if (S.set.control !== 'touch' && !S.seen.touchSwitch) { S.set.control = 'touch'; S.seen.touchSwitch = 1; saveSoon(); if (typeof hudControls === 'function') hudControls(); } } else if (e.pointerType === 'mouse') IS_TOUCH_EVENT = false; }, true);
+  addEventListener('pointerdown', e => { if (e.pointerType === 'touch') { IS_TOUCH_EVENT = true; if (S.set.control !== 'touch' && typeof PLAY !== 'undefined' && PLAY && (e.target.id === 'gl' || e.target.id === 'hudc' || (e.target.closest && e.target.closest('#hudWrap')))) { S.set.control = 'touch'; S.seen.touchSwitch = 1; saveSoon(); if (typeof hudControls === 'function') hudControls(); } } else if (e.pointerType === 'mouse') IS_TOUCH_EVENT = false; }, true);
   addEventListener('gamepadconnected', () => { IN.padSeen = true; if (typeof toast === 'function') toast('Controller connected', 'Left stick flies, right stick yaws, RT cannon, A missile, LT/RB boost, LB brakes, D-pad left gear, right hover.'); });
 }
 let IS_TOUCH_EVENT = false;
+function toKeyboard() {
+  S.set.control = 'kbm'; IS_TOUCH_EVENT = false; saveSoon();
+  if (typeof HD !== 'undefined') HD.touchSeen = false;
+  if (typeof hudControls === 'function') hudControls();
+  if (typeof toast === 'function') toast('Keyboard controls on', 'Click the view to steer with the mouse. Change this any time in Settings, Controls.');
+}
 // true while 60-ui is waiting for a key to rebind (it sets window flag through UI.binding)
 const UIBIND = () => typeof UI !== 'undefined' && UI && UI.binding;
 function requestAim() { const cv = $('gl'); if (S.set.control === 'kbm' && !IN.locked && cv.requestPointerLock) { IN.lockAsk = G.t; try { cv.requestPointerLock(); } catch (e) {} } }

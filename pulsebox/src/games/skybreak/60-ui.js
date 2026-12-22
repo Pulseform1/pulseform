@@ -935,7 +935,7 @@ function uiApplySet(k) {
   if ((k === 'control' || k === 'touchLeft') && typeof hudControls === 'function') hudControls();
   if (typeof inputRebind === 'function' && ['control', 'invert', 'invertMouse', 'mouseSens', 'keySens', 'touchSens'].includes(k)) try { inputRebind(); } catch (e) { /* ignore */ }
 }
-UI_ACT.setv = v => { const i = v.indexOf(':'), k = v.slice(0, i), raw = v.slice(i + 1); S.set[k] = raw === 'true' ? true : raw === 'false' ? false : /^-?[\d.]+$/.test(raw) ? +raw : raw; uiApplySet(k); uiRefresh(); };
+UI_ACT.setv = v => { const i = v.indexOf(':'), k = v.slice(0, i), raw = v.slice(i + 1); if (k === 'control') { S.seen.ctlPicked = 1; if (typeof HD !== 'undefined') HD.touchSeen = false; } S.set[k] = raw === 'true' ? true : raw === 'false' ? false : /^-?[\d.]+$/.test(raw) ? +raw : raw; uiApplySet(k); uiRefresh(); };
 UI_ACT.tog = v => { S.set[v] = !S.set[v]; uiApplySet(v); uiRefresh(); };
 UI_IN.setr = (v, el) => { const k = el.dataset.k; S.set[k] = +v; const o = el.parentNode.querySelector('output'); if (o) o.textContent = ({ fov: UI_RF.deg, mouseSens: UI_RF.x, keySens: UI_RF.x, touchSens: UI_RF.x }[k] || UI_RF.pct)(+v); uiApplySet(k); };
 UI_ACT.sndtest = () => { if (typeof auInit === 'function') try { auInit(); } catch (e) { /* no audio */ } if (typeof SFX === 'function') { SFX('select'); setTimeout(() => SFX('ring'), 250); } else toast('Audio is not part of this build yet', '', '#e0a948'); };
