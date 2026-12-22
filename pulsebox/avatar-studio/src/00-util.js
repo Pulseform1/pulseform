@@ -51,14 +51,15 @@ const VOL = { on: true, used: new Map() };
 function vol(c) {
   if (!VOL.on || !/^#[0-9a-f]{6}$/i.test(c)) return c;
   const id = 'v3' + c.slice(1).toLowerCase();
-  if (!VOL.used.has(id)) VOL.used.set(id, `<linearGradient id="${id}" x1=".12" y1="0" x2=".88" y2="1"><stop offset="0" stop-color="${shade(c, .22)}"/><stop offset=".48" stop-color="${c}"/><stop offset="1" stop-color="${shade(c, -.28)}"/></linearGradient>`);
+  /* rounded volume: lit from the upper left, turning darker toward the far edges, with a soft bounce light at the bottom */
+  if (!VOL.used.has(id)) VOL.used.set(id, `<radialGradient id="${id}" cx=".34" cy=".28" r=".9" fx=".3" fy=".22"><stop offset="0" stop-color="${shade(c, .3)}"/><stop offset=".38" stop-color="${shade(c, .06)}"/><stop offset=".78" stop-color="${shade(c, -.2)}"/><stop offset="1" stop-color="${shade(c, -.38)}"/></radialGradient>`);
   return `url(#${id})`;
 }
 const volStart = () => VOL.used.clear();
 const volDefs = () => [...VOL.used.values()].join('');
 const softInk = c => /^#[0-9a-f]{3,6}$/i.test(String(c)) ? mix(shade(c, -.45), '#1c1228', .3) : '#2a2036';
 function P(d, fill, o = {}) {
-  const w = o.w != null ? o.w * .66 : 2, st = o.o ?? (fill === 'none' ? '#2a2036' : softInk(fill));
+  const w = o.w != null ? o.w * .58 : 1.7, st = o.o ?? (fill === 'none' ? '#2a2036' : softInk(fill));
   fill = o.flat ? fill : vol(fill);
   return `<path d="${d}" fill="${fill}"${w ? ` stroke="${st}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"` : ''}${o.op != null ? ` opacity="${o.op}"` : ''}${o.a ? ' ' + o.a : ''}/>`;
 }

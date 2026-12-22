@@ -70,7 +70,7 @@ function avatarInner(cfg, uid) {
     B(L_('back', acc)), H((hat.back || '') + L_('back', accH) + hb + (top.back || '')),
     LO(legsSkinSvg(ctx) + (bot.body || '')), FT(shoes.body || ''), B(upperSkinSvg(ctx)),
     H(neckSvg(ctx)), B((top.body || '') + L_('body', acc) + handsSvg(ctx)),
-    H(earSvg(cfg.face.ears, ctx.skin, -1) + earSvg(cfg.face.ears, ctx.skin, 1) + headSvg(ctx) + beardSvg(ctx) + faceSvg(ctx) + L_('face', accH) + L_('body', accH) +
+    H(spot(200, chinOf(cfg.face.shape) + 22, 56, 15, '#0a0612', .3) + earSvg(cfg.face.ears, ctx.skin, -1) + earSvg(cfg.face.ears, ctx.skin, 1) + headSvg(ctx) + beardSvg(ctx) + faceSvg(ctx) + L_('face', accH) + L_('body', accH) +
       hf + L_('front', accH) + (hat.front || '') + L_('float', accH) + (x && x.extra ? exprExtra(x.extra) : '')),
     PT(L_('float', pets) + L_('body', pets)),
   ].join('');
@@ -116,8 +116,8 @@ function pfpSvg(cfg, o = {}) {
 function lightFx(uid, body, box) {
   const [x, y, w, h] = box;
   return `<g id="${uid}fig">${body}</g><mask id="${uid}fm" mask-type="alpha" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}"><use href="#${uid}fig"/></mask>` +
-    `<linearGradient id="${uid}fl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6e8" stop-opacity=".2"/><stop offset=".45" stop-color="#fff6e8" stop-opacity="0"/><stop offset=".62" stop-color="#140a26" stop-opacity="0"/><stop offset="1" stop-color="#140a26" stop-opacity=".3"/></linearGradient>` +
-    `<linearGradient id="${uid}fr" x1="0" y1="0" x2="1" y2="0"><stop offset=".78" stop-color="#9fd8ff" stop-opacity="0"/><stop offset="1" stop-color="#9fd8ff" stop-opacity=".14"/></linearGradient>` +
+    `<linearGradient id="${uid}fl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6e8" stop-opacity=".28"/><stop offset=".45" stop-color="#fff6e8" stop-opacity="0"/><stop offset=".62" stop-color="#140a26" stop-opacity="0"/><stop offset="1" stop-color="#140a26" stop-opacity=".4"/></linearGradient>` +
+    `<linearGradient id="${uid}fr" x1="0" y1="0" x2="1" y2="0"><stop offset=".78" stop-color="#9fd8ff" stop-opacity="0"/><stop offset="1" stop-color="#9fd8ff" stop-opacity=".22"/></linearGradient>` +
     `<g mask="url(#${uid}fm)" pointer-events="none"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${uid}fl)"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${uid}fr)"/></g>`;
 }
 /* rasterise an SVG string to a PNG data URL (for the stored profile picture) */

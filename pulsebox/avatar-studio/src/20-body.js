@@ -99,13 +99,21 @@ function earSvg(id, skin, s) {
 function headSvg(ctx) {
   const { skin, uid } = ctx, hp = headPath(ctx.face.shape), o = skinInk(skin);
   /* soft form shading: a darker sweep on the right and under the jaw, a light patch top-left */
-  return `<clipPath id="${uid}hc"><path d="${hp}"/></clipPath><radialGradient id="${uid}hr" cx=".42" cy=".42" r=".62"><stop offset="0" stop-color="${shade(skin, .12)}"/><stop offset=".6" stop-color="${skin}"/><stop offset="1" stop-color="${shade(skin, -.2)}"/></radialGradient>` + P(hp, `url(#${uid}hr)`, { o, w: 2.6, flat: 1 }) +
+  return `<clipPath id="${uid}hc"><path d="${hp}"/></clipPath><radialGradient id="${uid}hr" cx=".4" cy=".38" r=".66" fx=".36" fy=".3"><stop offset="0" stop-color="${shade(skin, .18)}"/><stop offset=".5" stop-color="${skin}"/><stop offset=".85" stop-color="${shade(skin, -.2)}"/><stop offset="1" stop-color="${shade(skin, -.32)}"/></radialGradient>` + P(hp, `url(#${uid}hr)`, { o, w: 2.6, flat: 1 }) +
     `<linearGradient id="${uid}hs" x1="0" y1="0" x2="1" y2="0"><stop offset=".5" stop-color="${shade(skin, -.3)}" stop-opacity="0"/><stop offset="1" stop-color="${shade(skin, -.3)}" stop-opacity=".42"/></linearGradient>` +
     `<radialGradient id="${uid}hh" cx=".36" cy=".2" r=".5"><stop offset="0" stop-color="#ffffff" stop-opacity=".22"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>` +
     `<linearGradient id="${uid}hj" x1="0" y1="0" x2="0" y2="1"><stop offset=".72" stop-color="${shade(skin, -.3)}" stop-opacity="0"/><stop offset="1" stop-color="${shade(skin, -.3)}" stop-opacity=".38"/></linearGradient>` +
     `<linearGradient id="${uid}hf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(skin, -.45)}" stop-opacity=".42"/><stop offset="1" stop-color="${shade(skin, -.45)}" stop-opacity="0"/></linearGradient>` +
-    g(`<rect x="100" y="100" width="200" height="62" fill="url(#${uid}hf)"/>` + spot(160, 228, 26, 16, blushOf(skin), .16) + spot(240, 228, 26, 16, blushOf(skin), .16) + defShade(ctx) + `<rect x="100" y="80" width="200" height="200" fill="url(#${uid}hs)"/><rect x="100" y="80" width="200" height="200" fill="url(#${uid}hj)"/><rect x="100" y="80" width="200" height="200" fill="url(#${uid}hh)"/>`, `clip-path="url(#${uid}hc)"`) +
+    g(`<rect x="100" y="100" width="200" height="62" fill="url(#${uid}hf)"/>` + spot(160, 228, 26, 16, blushOf(skin), .16) + spot(240, 228, 26, 16, blushOf(skin), .16) + defShade(ctx) + sculpt(ctx) + `<rect x="100" y="80" width="200" height="200" fill="url(#${uid}hs)"/><rect x="100" y="80" width="200" height="200" fill="url(#${uid}hj)"/><rect x="100" y="80" width="200" height="200" fill="url(#${uid}hh)"/>`, `clip-path="url(#${uid}hc)"`) +
     `<path d="${hp}" fill="none" stroke="${o}" stroke-width="2.6" stroke-linejoin="round"/>`;
+}
+function sculpt(ctx) {
+  const sk = ctx.skin, dk = shade(sk, -.45), sh = assetOf('shape', ctx.face.shape) || AV.items.shape[0], dx = ctx.eyeDX || 40;
+  return spot(186, 132, 40, 22, '#ffffff', .16) +                                   /* forehead */
+    both(s => spot(200 + s * dx, 178, 24, 15, dk, .2)) +                              /* eye sockets under the brow */
+    both(s => spot(200 + s * 76, 160, 14, 34, dk, .18)) +                             /* temples */
+    spot(158, 212, 20, 11, '#ffffff', .2) + spot(242, 212, 18, 10, '#ffffff', .08) +   /* cheekbones (left lit) */
+    spot(200, sh.chinY - 4, 40, 10, dk, .12);                                         /* under the jaw line */
 }
 function defShade(ctx) {
   const lv = (assetOf('def', ctx.face.def) || { lv: 0 }).lv; if (!lv) return '';
@@ -119,7 +127,7 @@ function defShade(ctx) {
 function neckSvg(ctx) {
   const { skin } = ctx, o = skinInk(skin), c = chinOf(ctx.face.shape), nb = ctx.neckBot || 300;
   const nw = 24 * (ctx.neckK || 1), l = 200 - nw, r = 200 + nw;
-  return P(`M${f1(l)} ${c - 30}L${f1(l)} ${nb}Q200 ${nb + 12} ${f1(r)} ${nb}L${f1(r)} ${c - 30}Z`, skin, { o }) + P(`M177 ${c - 6}Q200 ${c + 16} 223 ${c - 6}L223 ${c + 8}Q200 ${c + 26} 177 ${c + 8}Z`, shade(skin, -.24), { w: 0, op: .55 });
+  return P(`M${f1(l)} ${c - 30}L${f1(l)} ${nb}Q200 ${nb + 12} ${f1(r)} ${nb}L${f1(r)} ${c - 30}Z`, skin, { o }) + spot(200, c + 6, 34, 16, shade(skin, -.5), .6);
 }
 /* limbs with real shape: shoulder, upper arm, elbow, forearm, wrist; hip, thigh, knee, calf, ankle */
 const ARM_PROF = [[0, 15.5], [.3, 14.2], [.52, 12], [.68, 12.6], [.88, 10.6], [1, 9.6]], LEG_PROF = [[0, 24], [.28, 22], [.52, 17], [.66, 18.6], [.86, 14], [1, 12]];
