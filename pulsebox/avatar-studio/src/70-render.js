@@ -91,13 +91,15 @@ function viewBox(cfg, o) {
   const [b, k] = VIEWS[o.view || 'full'] || VIEWS.full; return mapBox(b, k, cfg);
 }
 function avatarSvg(cfg, o = {}) {
+  volStart();
   const uid = 'a' + (++RUID).toString(36) + '_', v = viewBox(cfg, o).map(f1), { defs, body } = avatarInner(cfg, uid);
   let bg = '';
   if (o.bg && cfg.bg && cfg.bg.id) { const b = assetOf('bg', cfg.bg.id); if (b) { const c = { uid: uid + 'bg', c1: cfg.bg.c1 || b.def.c1, c2: cfg.bg.c2 || b.def.c2, def: s => s, item: b }; try { bg = b.draw(c, v[0], v[1], v[2], v[3]); } catch (e) { console.error(e); } } }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${v.join(' ')}"${o.cls ? ` class="${o.cls}"` : ''} role="img" aria-label="Avatar"><defs>${defs}</defs>${bg}${o.fx ? lightFx(uid, body, v) : body}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${v.join(' ')}"${o.cls ? ` class="${o.cls}"` : ''} role="img" aria-label="Avatar"><defs>${defs}${volDefs()}</defs>${bg}${o.fx ? lightFx(uid, body, v) : body}</svg>`;
 }
 /* the profile picture: background, head and shoulders, frame; S x S, circle or square */
 function pfpSvg(cfg, o = {}) {
+  volStart();
   const S = o.size || 256, shape = o.shape || 'circle', uid = 'p' + (++RUID).toString(36) + '_', [vx, vy, vw] = pfpBox(cfg), k = S / vw;
   const { defs, body } = avatarInner(cfg, uid);
   const b = cfg.bg && cfg.bg.id ? assetOf('bg', cfg.bg.id) : null, fr = cfg.frame && cfg.frame.id ? assetOf('frame', cfg.frame.id) : null;
@@ -106,7 +108,7 @@ function pfpSvg(cfg, o = {}) {
   let frame = '';
   if (fr) try { frame = fr.draw({ uid: uid + 'fr', c1: cfg.frame.c1 || fr.def.c1, c2: cfg.frame.c2 || fr.def.c2, anim: o.anim !== false && cfg.frame.anim !== false, item: fr }, shape, S); } catch (e) { console.error(e); }
   const clip = shape === 'circle' ? `<circle cx="${S / 2}" cy="${S / 2}" r="${S / 2}"/>` : `<rect width="${S}" height="${S}" rx="${S * .14}"/>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S} ${S}"${o.cls ? ` class="${o.cls}"` : ''} role="img" aria-label="Profile picture"><defs>${defs}<clipPath id="${uid}clip">${clip}</clipPath></defs>` +
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S} ${S}"${o.cls ? ` class="${o.cls}"` : ''} role="img" aria-label="Profile picture"><defs>${defs}${volDefs()}<clipPath id="${uid}clip">${clip}</clipPath></defs>` +
     `<g clip-path="url(#${uid}clip)">${bg}<g transform="scale(${k}) translate(${-vx} ${-vy})">${S >= 160 && o.fx !== false ? lightFx(uid, body, [vx, vy, vw, vw]) : body}</g></g>${frame}</svg>`;
 }
 /* soft studio light over the whole figure: light from the top left, shade toward the bottom right, a cool rim on the

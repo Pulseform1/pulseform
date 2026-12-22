@@ -65,7 +65,7 @@ function eyeSvg(id, cx, cy, s, ctx, X) {
   const { top, bot } = eyeOutline(ew, cx, cy, s), shape = smooth(top.concat(bot), true, .95), topLine = smooth(top, false, .95);
   const ir = Math.min(ew.w, ew.h * 1.05) * (e.ir || .8) * (X.wide ? .82 : 1), ix = cx + s * .5 + look[0], iy = cy + 1 + look[1];
   let inner = P(shape, WHITE, { w: 0 }) + E(cx, cy - ew.h * .95, ew.w * 1.2, ew.h * .62, shade(skin, -.45), { w: 0, op: .22 }) +
-    C(ix, iy, ir, col, { w: 0 }) + C(ix, iy, ir, 'none', { w: 1.6, o: shade(col, -.45) }) + (e.ring ? C(ix, iy, ir * .7, 'none', { w: 1.6, o: shade(col, .4) }) : '') +
+    C(ix, iy, ir, irisPaint(col), { w: 0, flat: 1 }) + C(ix, iy, ir, 'none', { w: 2.4, o: shade(col, -.55), flat: 1 }) + (e.ring ? C(ix, iy, ir * .7, 'none', { w: 1.6, o: shade(col, .4) }) : '') +
     E(ix, iy + ir * .25, ir * .7, ir * .55, shade(col, .28), { w: 0, op: .45 }) + C(ix, iy, ir * .48, '#140b16', { w: 0 }) +
     C(ix - ir * .38, iy - ir * .42, Math.max(1.8, ir * .3), '#ffffff', { w: 0 }) + C(ix + ir * .35, iy + ir * .3, Math.max(1, ir * .13), '#ffffff', { w: 0 });
   if ((e.hl || 0) >= 2) inner += C(ix + ir * .4, iy - ir * .5, ir * .16, '#ffffff', { w: 0 });
@@ -75,7 +75,7 @@ function eyeSvg(id, cx, cy, s, ctx, X) {
   if (lidT > 0) inner += `<rect x="${f1(cx - ew.w - 4)}" y="${f1(top0 - 2)}" width="${f1(2 * ew.w + 8)}" height="${f1(H * lidT + 2)}" fill="${skin}"/>` + L(`M${f1(cx - ew.w - 4)} ${f1(top0 + H * lidT)}L${f1(cx + ew.w + 4)} ${f1(top0 + H * lidT)}`, ink(skin), 2.4);
   if (lidB > 0) inner += `<rect x="${f1(cx - ew.w - 4)}" y="${f1(top0 + H * (1 - lidB))}" width="${f1(2 * ew.w + 8)}" height="${f1(H * lidB + 2)}" fill="${skin}"/>`;
   let out = `<clipPath id="${uid}"><path d="${shape}"/></clipPath>` + g(inner, `clip-path="url(#${uid})"`);
-  out += `<path d="${shape}" fill="none" stroke="${DARK}" stroke-width="2.2" stroke-linejoin="round"/>`;
+  out += `<path d="${smooth(bot.concat([top[0]]).reverse().concat([top[3]]), false, .95)}" fill="none" stroke="${shade(skin, -.38)}" stroke-width="1.8" stroke-linecap="round" opacity=".75"/>`;
   out += L(topLine, DARK, e.lash ? 4.4 : 3);
   if (e.lash === 2) out += L(`M${f1(top[3][0])} ${f1(top[3][1])}l${f1(s * 7)} -4.5`, DARK, 3.6);
   if (e.lash === 3) for (let i = 0; i < 3; i++) { const p = top[3]; out += L(`M${f1(p[0] - s * i * 4)} ${f1(p[1] - i * 1.6)}l${f1(s * (5 - i))} -${f1(4.5 - i * .5)}`, DARK, 2.4); }
@@ -127,7 +127,9 @@ function noseSvg(id, skin) {
     case 'snub': return E(200, y + 1, 8, 6.5, shade(skin, .05), { o: ln, w: 2.4 }) + E(196.5, y + 3.5, 1.8, 1.4, ln, { w: 0 }) + E(203.5, y + 3.5, 1.8, 1.4, ln, { w: 0 }) + E(198, y - 2, 3, 2, hl, { w: 0, op: .35 });
     case 'bridge': return L(`M196 ${y - 24}Q198 ${y - 8} 194 ${y + 2}`, ln, 2.2, { op: .6 }) + L(`M193 ${y + 3}Q200 ${y + 9} 207 ${y + 3}`, ln, 3);
     case 'bulb': return E(200, y + 2, 12, 9.5, shade(skin, .03), { o: ln, w: 2.6 }) + E(196, y - 1, 4, 3, hl, { w: 0, op: .3 }) + E(192, y + 5, 2, 1.5, ln, { w: 0 }) + E(208, y + 5, 2, 1.5, ln, { w: 0 });
-    case 'shadow': return P(`M200 ${y - 16}Q211 ${y + 3} 207 ${y + 7}Q200 ${y + 10} 193 ${y + 7}Q197 ${y + 2} 200 ${y - 16}Z`, sh, { w: 0, op: .35 }) + L(`M195 ${y + 6}Q200 ${y + 9} 205 ${y + 6}`, ln, 2.4);
+    case 'shadow': return P(`M203 ${y - 22}Q212 ${y - 2} 211 ${y + 5}Q205 ${y + 9} 200 ${y + 8}Q207 ${y + 1} 203 ${y - 22}Z`, sh, { w: 0, op: .32, flat: 1 }) +
+      E(200, y + 8, 12, 4.5, sh, { w: 0, op: .28, flat: 1 }) + E(194.5, y + 6.5, 3, 2, shade(skin, -.5), { w: 0, op: .55, flat: 1 }) + E(205.5, y + 6.5, 3, 2, shade(skin, -.5), { w: 0, op: .55, flat: 1 }) +
+      E(199, y + 1, 4.5, 3.4, '#ffffff', { w: 0, op: .34, flat: 1 }) + L(`M197 ${y - 20}Q195 ${y - 8} 197 ${y - 2}`, '#ffffff', 2.2, { op: .16 });
     default: return E(200, y + 2, 9, 6.5, sh, { w: 0, op: .35 }) + E(200, y + 1, 7, 5, shade(skin, .06), { w: 0, op: .8 }) + E(197.5, y - .5, 2.6, 1.8, hl, { w: 0, op: .45 });
   }
 }
@@ -236,7 +238,7 @@ function faceSvg(ctx) {
 
 /* ---------- fine tuning: sizes, spacing and tilt (small closed lists, saved by name) ---------- */
 const FACE_SIZES = {
-  eyeSize: [['small', 'Small', .98], ['medium', 'Medium', 1.1], ['large', 'Large', 1.22]],
+  eyeSize: [['small', 'Small', 1.04], ['medium', 'Medium', 1.16], ['large', 'Large', 1.28]],
   eyeSpace: [['close', 'Close', 36], ['normal', 'Normal', 40], ['wide', 'Wide', 44]],
   eyeTilt: [['down', 'Down', -2.5], ['level', 'Level', 0], ['up', 'Up', 2.5]],
   noseSize: [['small', 'Small', .85], ['medium', 'Medium', 1], ['large', 'Large', 1.2]],
@@ -273,4 +275,11 @@ function beardSvg(ctx) {
   const lobe = id === 'full' ? P(smooth([[200 + (s.jaw[0] - 200) * .78, s.jaw[1] - 6], [200 + s.chinW + 18, s.chinY + 14], [200, s.chinY + 22], [200 - s.chinW - 18, s.chinY + 14], [200 - (s.jaw[0] - 200) * .78, s.jaw[1] - 6]], true, .9), col, { o })
     : id === 'boxed' ? P(`M${170 - s.chinW * .3} ${s.chinY - 12}L${230 + s.chinW * .3} ${s.chinY - 12}L${228 + s.chinW * .3} ${s.chinY + 10}Q200 ${s.chinY + 16} ${172 - s.chinW * .3} ${s.chinY + 10}Z`, col, { o }) : '';
   return clip + lobe + inHead(P(d, col, { w: 0 }) + `<path d="${d}" fill="none" stroke="${o}" stroke-width="1.8" opacity=".55"/>` + texture(222, 40, .55)) + edge(d);
+}
+
+/* a glossy iris: lighter in the lower half (light passing through), a dark ring at the edge */
+function irisPaint(col) {
+  const id = 'ir' + col.slice(1).toLowerCase();
+  if (VOL.on && !VOL.used.has(id)) VOL.used.set(id, `<radialGradient id="${id}" cx=".5" cy=".62" r=".62"><stop offset="0" stop-color="${shade(col, .38)}"/><stop offset=".55" stop-color="${col}"/><stop offset="1" stop-color="${shade(col, -.45)}"/></radialGradient>`);
+  return VOL.on ? `url(#${id})` : col;
 }

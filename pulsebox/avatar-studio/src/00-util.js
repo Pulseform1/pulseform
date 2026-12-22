@@ -12,7 +12,7 @@ function mix(a, b, t) { const A = hexRgb(a), B = hexRgb(b); return rgbHex(A[0] +
 /* shade: k < 0 darkens toward a cool deep purple (keeps shadows lively), k > 0 lightens toward white */
 function shade(c, k) { return k < 0 ? mix(c, '#24123a', -k) : mix(c, '#ffffff', k); }
 /* the outline colour for a fill: a deep, slightly cool version of it */
-function ink(c) { return /^#[0-9a-f]{3,6}$/i.test(String(c)) ? mix(shade(c, -.1), '#1c1228', .55) : '#2a2036'; }
+function ink(c) { return /^#[0-9a-f]{3,6}$/i.test(String(c)) ? mix(shade(c, -.42), '#1c1228', .34) : '#2a2036'; }
 function lum(c) { const [r, g, b] = hexRgb(c).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * r + .7152 * g + .0722 * b; }
 const isDark = c => lum(c) < .22;
 
@@ -45,8 +45,21 @@ const both = fn => fn(-1) + fn(1);
 // ---------- SVG element helpers ----------
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 /* a filled shape with a clean outline: P(d, fill, {w: outline width, o: outline colour, op: opacity, extra attrs}) */
+/* ---------- the soft 3D look: every solid fill gets a gentle lit-to-shaded gradient in its own colour, and a
+   thin outline in a deeper shade of the same colour. Gradients are collected per picture (see volStart / volDefs). ---------- */
+const VOL = { on: true, used: new Map() };
+function vol(c) {
+  if (!VOL.on || !/^#[0-9a-f]{6}$/i.test(c)) return c;
+  const id = 'v3' + c.slice(1).toLowerCase();
+  if (!VOL.used.has(id)) VOL.used.set(id, `<linearGradient id="${id}" x1=".12" y1="0" x2=".88" y2="1"><stop offset="0" stop-color="${shade(c, .22)}"/><stop offset=".48" stop-color="${c}"/><stop offset="1" stop-color="${shade(c, -.28)}"/></linearGradient>`);
+  return `url(#${id})`;
+}
+const volStart = () => VOL.used.clear();
+const volDefs = () => [...VOL.used.values()].join('');
+const softInk = c => /^#[0-9a-f]{3,6}$/i.test(String(c)) ? mix(shade(c, -.45), '#1c1228', .3) : '#2a2036';
 function P(d, fill, o = {}) {
-  const w = o.w != null ? o.w * .78 : 2.6, st = o.o ?? (fill === 'none' ? '#2a2036' : ink(fill));
+  const w = o.w != null ? o.w * .66 : 2, st = o.o ?? (fill === 'none' ? '#2a2036' : softInk(fill));
+  fill = o.flat ? fill : vol(fill);
   return `<path d="${d}" fill="${fill}"${w ? ` stroke="${st}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"` : ''}${o.op != null ? ` opacity="${o.op}"` : ''}${o.a ? ' ' + o.a : ''}/>`;
 }
 /* a plain line/stroke path, no fill */
@@ -55,7 +68,7 @@ const E = (cx, cy, rx, ry, fill, o = {}) => P(`M${f1(cx - rx)} ${f1(cy)}a${f1(rx
 const C = (cx, cy, r, fill, o = {}) => E(cx, cy, r, r, fill, o);
 const ellD = (cx, cy, rx, ry) => `M${f1(cx - rx)} ${f1(cy)}a${f1(rx)} ${f1(ry)} 0 1 0 ${f1(2 * rx)} 0a${f1(rx)} ${f1(ry)} 0 1 0 ${f1(-2 * rx)} 0Z`;
 /* limbs and straps: a thick stroked path with an outline (drawn twice), so joints stay smooth */
-const limb = (d, fill, w, o = {}) => `<path d="${d}" fill="none" stroke="${o.o ?? ink(fill)}" stroke-width="${w + (o.ow ?? 7) * .72}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${fill}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const limb = (d, fill, w, o = {}) => `<path d="${d}" fill="none" stroke="${o.o ?? softInk(fill)}" stroke-width="${w + (o.ow ?? 7) * .5}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${vol(fill)}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const g = (inner, attrs = '') => `<g${attrs ? ' ' + attrs : ''}>${inner}</g>`;
 const trf = (inner, t) => `<g transform="${t}">${inner}</g>`;
 
@@ -69,4 +82,4 @@ function taper(p0, c, p2, prof) {
   return smooth([[sx - t0x * w0 * .9, sy - t0y * w0 * .9], ...A, [ex + t1x * w1 * .8, ey + t1y * w1 * .8], ...B.reverse()], true, .95);
 }
 /* outline colour for skin: a warm deep version of the tone, lighter than other outlines */
-const skinInk = c => mix(shade(c, -.12), '#2a1220', .45);
+const skinInk = c => mix(shade(c, -.32), '#2a1220', .3);

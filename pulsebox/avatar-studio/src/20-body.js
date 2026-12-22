@@ -17,7 +17,7 @@
 const G = {
   cx: 200, headTop: 86, templeW: 84, eyeY: 186, eyeDX: 40, browY: 159, noseY: 220, mouthY: 249,
   earX: 88, earY: 196, neckTop: 244, neckBot: 300, neckW: 24, shoulderY: 304,
-  armL: 'M124 312Q104 372 106 436', armR: 'M276 312Q296 372 294 436', armW: 28,
+  armL: 'M124 312Q97 372 106 436', armR: 'M276 312Q303 372 294 436', armW: 28, armC: 97,
   handL: [104, 450], handR: [296, 450], waistY: 440, hipY: 452,
   legL: 'M172 446L170 566', legR: 'M228 446L230 566', legW: 44, ankleY: 566, soleY: 590,
   torso: 'M176 292C152 296 132 300 122 314C116 336 124 384 130 440L132 460L268 460L270 440C276 384 284 336 278 314C268 300 248 296 224 292Z',
@@ -99,7 +99,7 @@ function earSvg(id, skin, s) {
 function headSvg(ctx) {
   const { skin, uid } = ctx, hp = headPath(ctx.face.shape), o = skinInk(skin);
   /* soft form shading: a darker sweep on the right and under the jaw, a light patch top-left */
-  return `<clipPath id="${uid}hc"><path d="${hp}"/></clipPath>` + P(hp, skin, { o, w: 2.6 }) +
+  return `<clipPath id="${uid}hc"><path d="${hp}"/></clipPath><radialGradient id="${uid}hr" cx=".42" cy=".42" r=".62"><stop offset="0" stop-color="${shade(skin, .12)}"/><stop offset=".6" stop-color="${skin}"/><stop offset="1" stop-color="${shade(skin, -.2)}"/></radialGradient>` + P(hp, `url(#${uid}hr)`, { o, w: 2.6, flat: 1 }) +
     `<linearGradient id="${uid}hs" x1="0" y1="0" x2="1" y2="0"><stop offset=".5" stop-color="${shade(skin, -.3)}" stop-opacity="0"/><stop offset="1" stop-color="${shade(skin, -.3)}" stop-opacity=".42"/></linearGradient>` +
     `<radialGradient id="${uid}hh" cx=".36" cy=".2" r=".5"><stop offset="0" stop-color="#ffffff" stop-opacity=".22"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>` +
     `<linearGradient id="${uid}hj" x1="0" y1="0" x2="0" y2="1"><stop offset=".72" stop-color="${shade(skin, -.3)}" stop-opacity="0"/><stop offset="1" stop-color="${shade(skin, -.3)}" stop-opacity=".38"/></linearGradient>` +
@@ -124,7 +124,7 @@ function neckSvg(ctx) {
 }
 /* limbs with real shape: shoulder, upper arm, elbow, forearm, wrist; hip, thigh, knee, calf, ankle */
 const ARM_PROF = [[0, 15.5], [.3, 14.2], [.52, 12], [.68, 12.6], [.88, 10.6], [1, 9.6]], LEG_PROF = [[0, 24], [.28, 22], [.52, 17], [.66, 18.6], [.86, 14], [1, 12]];
-function armPath(s) { return s < 0 ? taper([124, 312], [104, 372], [106, 436], ARM_PROF) : taper([276, 312], [296, 372], [294, 436], ARM_PROF.map(([t, w]) => [t, w])); }
+function armPath(s) { return s < 0 ? taper([124, 312], [G.armC, 372], [106, 436], ARM_PROF) : taper([276, 312], [400 - G.armC, 372], [294, 436], ARM_PROF); }
 function legPath(s) { return s < 0 ? taper([172, 446], [171, 506], [170, 566], LEG_PROF) : taper([228, 446], [229, 506], [230, 566], LEG_PROF); }
 function limbShade(d, skin, uid, k, s) {
   /* the side away from the light (right) is darker; a soft highlight runs down the lit side */

@@ -96,8 +96,8 @@ const PT = {
    ========================================================================== */
 /* a point on an arm curve at t (0 shoulder joint, 1 wrist), with its tangent */
 function armPt(s, t) {
-  const u = 1 - t, x = u * u * 124 + 2 * u * t * 104 + t * t * 106, y = u * u * 312 + 2 * u * t * 372 + t * t * 436;
-  const dx = 2 * u * (104 - 124) + 2 * t * (106 - 104), dy = 2 * u * (372 - 312) + 2 * t * (436 - 372);
+  const ac = G.armC, u = 1 - t, x = u * u * 124 + 2 * u * t * ac + t * t * 106, y = u * u * 312 + 2 * u * t * 372 + t * t * 436;
+  const dx = 2 * u * (ac - 124) + 2 * t * (106 - ac), dy = 2 * u * (372 - 312) + 2 * t * (436 - 372);
   return s < 0 ? [x, y, dx, dy] : [400 - x, y, -dx, dy];
 }
 /* a tapered tube along the arm from t0 to t1 (widths w0 -> w1); cap: bulge of the end; scap: bulge of the start (negative = follows the end's curve) */

@@ -28,7 +28,7 @@ function defaultConfig() {
   const sel = (c, id) => { const it = assetOf(c, id || first(c)); return it ? { id: it.id, c1: it.def.c1 || null, c2: it.def.c2 || null, pat: it.def.pat || '' } : null; };
   return {
     v: CFG_VERSION, skin: 's09', body: { build: 'average', height: 'average', prop: 'mature' },
-    face: { shape: 'oval', ears: 'small', eyes: 'classic', eyeColor: PAL.eye[1], eyeSize: 'medium', eyeSpace: 'normal', eyeTilt: 'level', brows: 'natural', browColor: null, nose: 'soft', noseSize: 'medium',
+    face: { shape: 'oval', ears: 'small', eyes: 'classic', eyeColor: PAL.eye[1], eyeSize: 'medium', eyeSpace: 'normal', eyeTilt: 'level', brows: 'natural', browColor: null, nose: 'shadow', noseSize: 'medium',
       mouth: 'smile', mouthSize: 'medium', expr: 'happy', detail: 'none', def: 'soft', beard: 'none', beardColor: null, freckles: 0 },
     hair: sel('hair', 'short-crop') || sel('hair'), top: sel('top', 'tee') || sel('top'), bottom: sel('bottom', 'jeans') || sel('bottom'), shoes: sel('shoes', 'sneakers') || sel('shoes'),
     hat: { id: null, c1: null, c2: null }, acc: Object.fromEntries(ACC_SLOTS.map(([k]) => [k, null])),
@@ -109,14 +109,21 @@ function randomConfig(base, locks, policy, seed) {
       cur.hair = { id: it.id, c1, c2: it.colors.length > 1 ? (r() < .5 ? shadePick(c1, r) : r.pick(PAL.hair)) : null };
     }
   }
-  if (!L_.has('clothes')) for (const cat of ['top', 'bottom', 'shoes']) {
-    const it = pick(cat); if (!it) continue; const c = cols(it);
-    const pats = (it.pats || []).filter(p => PATTERNS[p] && !policy.disabled.has('pattern:' + p));
-    cur[cat] = { id: it.id, c1: c.c1, c2: c.c2, pat: pats.length && r() < .35 ? r.pick(pats) : (it.def.pat || '') };
+  if (!L_.has('clothes')) {
+    /* coordinated outfits: a top colour with a matching accent, neutral bottoms and shoes most of the time, patterns now and then */
+    const C = PAL.cloth, NEUTRAL = [C[0], C[1], C[3], C[4], C[5], C[6], C[7], C[21], C[22]], DENIM = [C[21], C[22], C[20], C[4], C[5]];
+    const topC = r.pick(C), acc = r() < .5 ? r.pick(NEUTRAL) : r.pick(C);
+    const plan = { top: [topC, acc], bottom: r() < .75 ? [r.pick(DENIM.concat(NEUTRAL)), r.pick(NEUTRAL)] : [r.pick(C), r.pick(NEUTRAL)], shoes: r() < .7 ? [r.pick(NEUTRAL), r.pick(NEUTRAL)] : [topC, C[0]] };
+    for (const cat of ['top', 'bottom', 'shoes']) {
+      const it = pick(cat); if (!it) continue; const p = palOf(it), [c1, c2] = plan[cat].map(v => p.includes(v) ? v : r.pick(p));
+      const pats = (it.pats || []).filter(q => PATTERNS[q] && !policy.disabled.has('pattern:' + q));
+      cur[cat] = { id: it.id, c1, c2: c2 === c1 ? r.pick(NEUTRAL.filter(v => v !== c1)) : c2, pat: pats.length && r() < .18 ? r.pick(pats) : (it.def.pat || '') };
+    }
   }
-  if (!L_.has('hat')) { const it = r() < .45 ? pick('hat') : null; cur.hat = it ? Object.assign({ id: it.id }, cols(it)) : { id: null, c1: null, c2: null }; }
+
+  if (!L_.has('hat')) { const it = r() < .3 ? pick('hat') : null; cur.hat = it ? Object.assign({ id: it.id }, cols(it)) : { id: null, c1: null, c2: null }; }
   if (!L_.has('acc')) {
-    const chance = { eyes: .3, face: .12, ear: .2, neck: .2, wrist: .25, back: .15, pet: .12, float: .1 };
+    const chance = { eyes: .18, face: .06, ear: .2, neck: .16, wrist: .25, back: .12, pet: .1, float: .05 };
     for (const [slot] of ACC_SLOTS) {
       const list = avail('acc').filter(it => it.slot === slot);
       cur.acc[slot] = list.length && r() < chance[slot] ? (it => Object.assign({ id: it.id }, cols(it)))(r.pick(list)) : null;
