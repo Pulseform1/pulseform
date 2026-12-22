@@ -55,7 +55,8 @@ function eyeSvg(id, cx, cy, s, ctx, X) {
   const lidT = clamp((X.lidT || 0) + (e.lid || 0), 0, .85), lidB = clamp(X.lidB || 0, 0, .6), wide = X.wide ? 1.16 : 1;
   if (e.kind === 'd') {
     const rx = e.rx * ctx.eyeK * 1.04 * (wide > 1 ? 1.1 : 1), ry = e.ry * ctx.eyeK * 1.04 * wide, d = ellD(cx + look[0], cy + look[1], rx, ry);
-    let out = `<clipPath id="${uid}"><path d="${d}"/></clipPath>` + P(d, DARK, { w: 0 }) +
+    /* glossy dot eyes: a soft shadow ring around them and a gentle lid line, so they sit in the face */
+    let out = spot(cx + look[0], cy + look[1] + 1, rx * 1.9, ry * 1.6, shade(ctx.skin, -.35), .28) + `<clipPath id="${uid}"><path d="${d}"/></clipPath>` + P(d, DARK, { w: 0 }) +
       C(cx + look[0] - rx * .3, cy + look[1] - ry * .35, Math.max(1.8, rx * (e.big ? .42 : .34)), '#ffffff', { w: 0 }) + (e.big ? C(cx + rx * .35, cy + ry * .35, 1.6, '#ffffff', { w: 0 }) : '');
     if (X.sparkle) out += C(cx + rx * .3, cy - ry * .1, 1.7, '#ffffff', { w: 0 });
     if (lidT > 0) out += g(`<rect x="${cx - rx - 3}" y="${cy - ry - 3}" width="${2 * rx + 6}" height="${f1((2 * ry + 4) * lidT + 2)}" fill="${skin}"/>`, `clip-path="url(#${uid})"`) + L(`M${f1(cx - rx - 1)} ${f1(cy - ry + (2 * ry) * lidT)}L${f1(cx + rx + 1)} ${f1(cy - ry + (2 * ry) * lidT)}`, DARK, 2.6);
@@ -114,24 +115,28 @@ function browSvg(id, s, col, X, dx = G.eyeDX) {
 const NOSES = [['button', 'Button'], ['soft', 'Soft curve'], ['round', 'Round'], ['small', 'Small'], ['pointed', 'Pointed'], ['wide', 'Wide'],
   ['nostrils', 'Nostrils'], ['long', 'Long'], ['snub', 'Snub'], ['bridge', 'Bridge'], ['bulb', 'Rounded tip'], ['shadow', 'Soft shadow']];
 NOSES.forEach(([id, name]) => addAsset('nose', { id, name }));
+/* every nose is sculpted the same way (no outlines): a shadow down the far side of the bridge, a soft shadow under the
+   nose, nostrils, a lit tip; the styles differ in length, width, tip size and how much the nostrils show */
+const NOSE_FORM = {
+  button: { len: 10, w: 9, tip: 5.5, nos: 2 }, soft: { len: 20, w: 10, tip: 5, nos: 2.2 }, round: { len: 14, w: 11, tip: 7.5, nos: 2.2 },
+  small: { len: 8, w: 7, tip: 4, nos: 1.6 }, pointed: { len: 24, w: 8, tip: 3.6, nos: 1.8, pt: 1 }, wide: { len: 16, w: 14, tip: 6, nos: 3 },
+  nostrils: { len: 14, w: 10, tip: 5, nos: 3.2 }, long: { len: 30, w: 10, tip: 5.5, nos: 2.2 }, snub: { len: 10, w: 9, tip: 6, nos: 2.9, up: 1 },
+  bridge: { len: 30, w: 10, tip: 5, nos: 2.2, br: 1 }, bulb: { len: 18, w: 12, tip: 8.5, nos: 2.4 }, shadow: { len: 22, w: 10, tip: 5, nos: 2.4 },
+};
 function noseSvg(id, skin) {
-  const y = G.noseY, sh = shade(skin, -.3), ln = ink(skin), hl = '#ffffff';
-  switch (id) {
-    case 'soft': return L(`M203 ${y - 16}Q209 ${y + 2} 202 ${y + 6}Q198 ${y + 7} 195 ${y + 4}`, ln, 3) + E(200, y + 8, 9, 3, sh, { w: 0, op: .35 });
-    case 'round': return E(200, y + 2, 10, 8, shade(skin, .04), { o: ln, w: 2.6 }) + E(197, y - 1, 3.5, 2.5, hl, { w: 0, op: .35 });
-    case 'small': return L(`M195 ${y + 2}Q200 ${y + 7} 205 ${y + 2}`, ln, 3);
-    case 'pointed': return L(`M201 ${y - 14}L207 ${y + 3}Q203 ${y + 7} 196 ${y + 5}`, ln, 3);
-    case 'wide': return L(`M188 ${y + 1}Q192 ${y + 8} 200 ${y + 7}Q208 ${y + 8} 212 ${y + 1}`, ln, 3) + C(194, y + 3, 1.8, ln, { w: 0 }) + C(206, y + 3, 1.8, ln, { w: 0 });
-    case 'nostrils': return E(200, y + 3, 9, 5, sh, { w: 0, op: .35 }) + E(195, y + 4, 2.2, 1.6, ln, { w: 0 }) + E(205, y + 4, 2.2, 1.6, ln, { w: 0 });
-    case 'long': return L(`M201 ${y - 22}Q204 ${y - 4} 206 ${y + 3}Q202 ${y + 8} 195 ${y + 5}`, ln, 3) + E(200, y + 9, 10, 3, sh, { w: 0, op: .3 });
-    case 'snub': return E(200, y + 1, 8, 6.5, shade(skin, .05), { o: ln, w: 2.4 }) + E(196.5, y + 3.5, 1.8, 1.4, ln, { w: 0 }) + E(203.5, y + 3.5, 1.8, 1.4, ln, { w: 0 }) + E(198, y - 2, 3, 2, hl, { w: 0, op: .35 });
-    case 'bridge': return L(`M196 ${y - 24}Q198 ${y - 8} 194 ${y + 2}`, ln, 2.2, { op: .6 }) + L(`M193 ${y + 3}Q200 ${y + 9} 207 ${y + 3}`, ln, 3);
-    case 'bulb': return E(200, y + 2, 12, 9.5, shade(skin, .03), { o: ln, w: 2.6 }) + E(196, y - 1, 4, 3, hl, { w: 0, op: .3 }) + E(192, y + 5, 2, 1.5, ln, { w: 0 }) + E(208, y + 5, 2, 1.5, ln, { w: 0 });
-    case 'shadow': return P(`M203 ${y - 22}Q212 ${y - 2} 211 ${y + 5}Q205 ${y + 9} 200 ${y + 8}Q207 ${y + 1} 203 ${y - 22}Z`, sh, { w: 0, op: .32, flat: 1 }) +
-      E(200, y + 8, 12, 4.5, sh, { w: 0, op: .28, flat: 1 }) + E(194.5, y + 6.5, 3, 2, shade(skin, -.5), { w: 0, op: .55, flat: 1 }) + E(205.5, y + 6.5, 3, 2, shade(skin, -.5), { w: 0, op: .55, flat: 1 }) +
-      E(199, y + 1, 4.5, 3.4, '#ffffff', { w: 0, op: .34, flat: 1 }) + L(`M197 ${y - 20}Q195 ${y - 8} 197 ${y - 2}`, '#ffffff', 2.2, { op: .16 });
-    default: return E(200, y + 2, 9, 6.5, sh, { w: 0, op: .35 }) + E(200, y + 1, 7, 5, shade(skin, .06), { w: 0, op: .8 }) + E(197.5, y - .5, 2.6, 1.8, hl, { w: 0, op: .45 });
-  }
+  const n = NOSE_FORM[id] || NOSE_FORM.shadow, y = G.noseY, sh = shade(skin, -.42), dk = shade(skin, -.58), ty = y + 2 - (n.up ? 2 : 0);
+  let out = '';
+  /* the far side of the bridge (light comes from the upper left) */
+  out += `<path d="M${f1(202)} ${f1(ty - n.len)}Q${f1(204 + n.w * .55)} ${f1(ty - n.len * .3)} ${f1(200 + n.w * .9)} ${f1(ty + 4)}Q${f1(200 + n.w * .3)} ${f1(ty + 7)} ${f1(201)} ${f1(ty + 6)}Q${f1(204 + n.w * .1)} ${f1(ty - n.len * .2)} 202 ${f1(ty - n.len)}Z" fill="${sh}" opacity=".3"/>`;
+  out += spot(200, ty + 8, n.w * 1.45, 5, sh, .45);
+  /* the wings of the nose and the nostrils */
+  out += both(s => spot(200 + s * n.w * .78, ty + 3, n.w * .5, n.tip * .7, sh, .3));
+  out += both(s => E(200 + s * n.w * .42, ty + (n.up ? 5 : 6), n.nos * 1.25, n.nos * (n.up ? .9 : .7), dk, { w: 0, op: .65, flat: 1 }));
+  if (n.pt) out += `<path d="M${f1(200 + n.w * .6)} ${f1(ty + 2)}L${f1(203)} ${f1(ty + 7)}" stroke="${sh}" stroke-width="1.6" opacity=".5" fill="none"/>`;
+  if (n.br) out += `<path d="M196 ${f1(ty - n.len)}Q195 ${f1(ty - n.len * .4)} 197 ${f1(ty - 2)}" stroke="${sh}" stroke-width="1.6" opacity=".35" fill="none"/>`;
+  /* the lit tip and a soft highlight down the bridge */
+  out += spot(198.5, ty, n.tip * 1.1, n.tip * .85, '#ffffff', .4) + `<path d="M197.5 ${f1(ty - n.len + 2)}Q196.5 ${f1(ty - n.len * .45)} 198 ${f1(ty - 3)}" stroke="#ffffff" stroke-width="${f1(1.4 + n.tip * .2)}" stroke-linecap="round" opacity=".14" fill="none"/>`;
+  return out;
 }
 
 /* ---------- mouths ---------- */
@@ -197,14 +202,14 @@ const DETAILS = [['none', 'None'], ['mark-l', 'Beauty mark (left)'], ['mark-r', 
   ['dimples', 'Dimples'], ['sun', 'Sun-kissed'], ['lash-dots', 'Cheek dots']];
 DETAILS.forEach(([id, name]) => addAsset('detail', { id, name }));
 function detailSvg(id, skin, shape) {
-  const ln = ink(skin), blush = mix(skin, '#ff5f7e', isDark(skin) ? .32 : .42);
+  const ln = ink(skin), blush = blushOf(skin);
   switch (id) {
     case 'mark-l': return C(166, 226, 2.3, shade(skin, -.55), { w: 0 });
     case 'mark-r': return C(238, 222, 2.3, shade(skin, -.55), { w: 0 });
     case 'mark-chin': return C(213, chinOf(shape) - 14, 2.1, shade(skin, -.55), { w: 0 });
-    case 'rosy': return E(158, 218, 15, 9, blush, { w: 0, op: .55 }) + E(242, 218, 15, 9, blush, { w: 0, op: .55 });
+    case 'rosy': return spot(158, 224, 24, 15, blush, .5) + spot(242, 224, 24, 15, blush, .5);
     case 'dimples': return L('M178 246q-2 4 1 7', ln, 2, { op: .7 }) + L('M222 246q2 4 -1 7', ln, 2, { op: .7 });
-    case 'sun': return E(200, 208, 30, 7, blush, { w: 0, op: .35 }) + E(160, 214, 13, 8, blush, { w: 0, op: .35 }) + E(240, 214, 13, 8, blush, { w: 0, op: .35 });
+    case 'sun': return spot(200, 212, 40, 12, blush, .34) + spot(160, 220, 20, 13, blush, .34) + spot(240, 220, 20, 13, blush, .34);
     case 'lash-dots': return [[154, 214], [160, 220], [148, 219], [246, 214], [240, 220], [252, 219]].map(([x, y]) => C(x, y, 1.6, shade(skin, -.4), { w: 0, op: .8 })).join('');
     default: return '';
   }
@@ -226,12 +231,12 @@ function faceSvg(ctx) {
   const f = ctx.face, skin = ctx.skin, x = assetOf('expr', f.expr) || AV.items.expr[0];
   const browCol = ctx.browCol, eyeX = s => Object.assign({}, x.eye || {}, s < 0 ? x.L || {} : x.R || {});
   let out = frecklesSvg(f.freckles, skin) + detailSvg(f.detail, skin, f.shape);
-  if (x.blush) out += E(156, 220, 16, 9, mix(skin, '#ff4d74', .45), { w: 0, op: .5 }) + E(244, 220, 16, 9, mix(skin, '#ff4d74', .45), { w: 0, op: .5 });
+  if (x.blush) out += spot(156, 226, 25, 15, blushOf(skin), .5) + spot(244, 226, 25, 15, blushOf(skin), .5);
   out += both(s => eyeSvg(f.eyes, 200 + s * ctx.eyeDX, G.eyeY, s, ctx, eyeX(s)));
   out += both(s => browSvg(f.brows, s, browCol, x.brow || {}, ctx.eyeDX));
   const nk = fsv('noseSize', f.noseSize), mk = fsv('mouthSize', f.mouthSize);
   const lip = mix(skin, '#c0455e', isDark(skin) ? .3 : .38);
-  out += E(200, G.mouthY + 9, 8.5 * mk, 3, lip, { w: 0, op: .45 }) + E(198, G.mouthY + 8.4, 3.5 * mk, 1, '#ffffff', { w: 0, op: .18 });
+  out += spot(200, G.mouthY + 7, 13 * mk, 5, lip, .42) + spot(200, G.mouthY + 17, 14, 5, shade(skin, -.35), .22);
   out += trf(noseSvg(f.nose, skin), `translate(200 ${G.noseY}) scale(${nk}) translate(-200 ${-G.noseY})`) + trf(mouthSvg(x.mouth || f.mouth, skin), `translate(200 0) scale(${mk} 1) translate(-200 0)`);
   return out;
 }

@@ -83,3 +83,12 @@ function taper(p0, c, p2, prof) {
 }
 /* outline colour for skin: a warm deep version of the tone, lighter than other outlines */
 const skinInk = c => mix(shade(c, -.32), '#2a1220', .3);
+
+/* a soft, feathered spot (blush, shading, glow): a radial gradient that fades to nothing, never a hard edge */
+function spot(cx, cy, rx, ry, col, op, rot) {
+  const id = 'sp' + col.replace('#', '').toLowerCase() + Math.round(op * 100);
+  if (!VOL.used.has(id)) VOL.used.set(id, `<radialGradient id="${id}"><stop offset="0" stop-color="${col}" stop-opacity="${op}"/><stop offset=".55" stop-color="${col}" stop-opacity="${f1(op * .55)}"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient>`);
+  return `<ellipse cx="${f1(cx)}" cy="${f1(cy)}" rx="${f1(rx)}" ry="${f1(ry)}" fill="url(#${id})"${rot ? ` transform="rotate(${rot} ${f1(cx)} ${f1(cy)})"` : ''}/>`;
+}
+/* a cheek colour that suits the skin: rosy on light skin, a deeper warm berry on deep skin */
+const blushOf = skin => isDark(skin) ? mix(skin, '#d0405a', .42) : mix(skin, '#ff5a72', .55);

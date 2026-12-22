@@ -104,7 +104,7 @@ function headSvg(ctx) {
     `<radialGradient id="${uid}hh" cx=".36" cy=".2" r=".5"><stop offset="0" stop-color="#ffffff" stop-opacity=".22"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>` +
     `<linearGradient id="${uid}hj" x1="0" y1="0" x2="0" y2="1"><stop offset=".72" stop-color="${shade(skin, -.3)}" stop-opacity="0"/><stop offset="1" stop-color="${shade(skin, -.3)}" stop-opacity=".38"/></linearGradient>` +
     `<linearGradient id="${uid}hf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(skin, -.45)}" stop-opacity=".42"/><stop offset="1" stop-color="${shade(skin, -.45)}" stop-opacity="0"/></linearGradient>` +
-    g(`<rect x="100" y="100" width="200" height="62" fill="url(#${uid}hf)"/>` + E(160, 226, 18, 10, mix(skin, '#ff5a6e', .5), { w: 0, op: .08 }) + E(240, 226, 18, 10, mix(skin, '#ff5a6e', .5), { w: 0, op: .08 }) + defShade(ctx) + `<rect x="100" y="80" width="200" height="200" fill="url(#${uid}hs)"/><rect x="100" y="80" width="200" height="200" fill="url(#${uid}hj)"/><rect x="100" y="80" width="200" height="200" fill="url(#${uid}hh)"/>`, `clip-path="url(#${uid}hc)"`) +
+    g(`<rect x="100" y="100" width="200" height="62" fill="url(#${uid}hf)"/>` + spot(160, 228, 26, 16, blushOf(skin), .16) + spot(240, 228, 26, 16, blushOf(skin), .16) + defShade(ctx) + `<rect x="100" y="80" width="200" height="200" fill="url(#${uid}hs)"/><rect x="100" y="80" width="200" height="200" fill="url(#${uid}hj)"/><rect x="100" y="80" width="200" height="200" fill="url(#${uid}hh)"/>`, `clip-path="url(#${uid}hc)"`) +
     `<path d="${hp}" fill="none" stroke="${o}" stroke-width="2.6" stroke-linejoin="round"/>`;
 }
 function defShade(ctx) {
@@ -112,10 +112,9 @@ function defShade(ctx) {
   const sh = shade(ctx.skin, -.34), s = assetOf('shape', ctx.face.shape) || AV.items.shape[0], op = lv === 1 ? .16 : .26, jy = s.jaw[1];
   /* soft shadows under the cheekbones and toward the jaw corners, a light plane on the chin: the face reads older and less round */
   const cx = s.cheek[0] - 200, jx = s.jaw[0] - 200;
-  return both(sd => `<ellipse cx="${200 + sd * (cx - 26)}" cy="230" rx="22" ry="7" transform="rotate(${sd * -28} ${200 + sd * (cx - 26)} 230)" fill="${sh}" opacity="${op}"/>`) +
-    both(sd => `<ellipse cx="${200 + sd * (jx - 10)}" cy="${jy + 2}" rx="${lv === 1 ? 16 : 20}" ry="9" transform="rotate(${sd * -48} ${200 + sd * (jx - 10)} ${jy + 2})" fill="${sh}" opacity="${op * 1.1}"/>`) +
-    E(200, s.chinY - 9, 13 + s.chinW * .4, 5.5, '#ffffff', { w: 0, op: lv === 1 ? .1 : .15 }) +
-    (lv === 2 ? L(`M${200 - cx + 22} 210Q${200 - cx + 30} 228 ${200 - cx + 40} 236`, sh, 2, { op: .22 }) + L(`M${200 + cx - 22} 210Q${200 + cx - 30} 228 ${200 + cx - 40} 236`, sh, 2, { op: .22 }) : '');
+  const sk = shade(ctx.skin, -.4), o2 = lv === 1 ? .22 : .34;
+  return both(sd => spot(200 + sd * (cx - 24), 232, 30, 11, sk, o2, sd * -26)) + both(sd => spot(200 + sd * (jx - 8), jy + 4, 26, 12, sk, o2, sd * -50)) +
+    spot(200, s.chinY - 10, 16 + s.chinW * .4, 7, '#ffffff', lv === 1 ? .16 : .22) + spot(200, 150, 34, 14, '#ffffff', .1);
 }
 function neckSvg(ctx) {
   const { skin } = ctx, o = skinInk(skin), c = chinOf(ctx.face.shape), nb = ctx.neckBot || 300;
