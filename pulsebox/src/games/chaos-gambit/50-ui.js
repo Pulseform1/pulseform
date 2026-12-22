@@ -4,7 +4,7 @@
   const SV = () => K.save.cg || (K.save.cg = { wins: 0, played: 0, rate: false, mode: 'chaos', seats: [{ kind: 'me', lv: 1 }, { kind: 'bot', lv: 1 }, { kind: 'bot', lv: 1 }] });
   let screen = 'menu', G = null, T = 0, mx = -1, my = -1, btns = [], hover = null;
   function newGame(mode, seats, online) {
-    G = { scorch: [], evHist: [0], drop: null, snap: null, banner: null, mode, seats, online: !!online, P: fromFen(START), turn: 'w', n: 0, log: [], sel: -1, tool: null, shoveFrom: -1, anim: null, over: null, busy: false, wait: 0, ev: {}, last: null, promo: null, msg: '', msgT: 0, caps: { w: [], b: [] }, lastGrade: null };
+    G = { scorch: [], cracks: [], trail: [], jolt: null, land: null, hold: 0, evHist: [0], drop: null, snap: null, banner: null, mode, seats, online: !!online, P: fromFen(START), turn: 'w', n: 0, log: [], sel: -1, tool: null, shoveFrom: -1, anim: null, over: null, busy: false, wait: 0, ev: {}, last: null, promo: null, msg: '', msgT: 0, caps: { w: [], b: [] }, lastGrade: null };
     G.P.hist.push(posKey(G.P));
     flip = seats[1].kind === 'me' && seats[0].kind !== 'me';
     screen = 'game'; FX.length = 0;
@@ -31,7 +31,8 @@
     G.log.push(rec);
     // sounds and sparks
     const cx = sx(m.t) + SQ / 2, cy = sy(m.t) + SQ / 2;
-    if (m.x || m.ep) { K.sfx(180, .12, 'square', .1, -60); const cq = m.ep ? m.t + (side === 'w' ? 8 : -8) : m.t, cp = m.x || other(side) + 'P'; setTimeout(() => { shatter(cp, cq); K.noise(.12, .12, 2000); }, 170); } else K.sfx(m.cs ? 320 : 420, .06, 'triangle', .1);
+    if (m.x || m.ep) { K.sfx(180, .12, 'square', .1, -60); const cq = m.ep ? m.t + (side === 'w' ? 8 : -8) : m.t, cp = m.x || other(side) + 'P'; setTimeout(() => { if (!G) return; shatter(cp, cq); G.hold = .07; slash(sx(cq) + SQ / 2, sy(cq) + SQ / 2, Math.atan2(sy(m.t) - sy(m.f), sx(m.t) - sx(m.f))); K.noise(.12, .12, 2000); }, 170); }
+    if (m.pr) setTimeout(() => { if (G) { beam(cx, cy, '#ffd23f'); sparkle(cx, cy, '#ffe680', 24); K.chime(660, [0, 4, 7, 12, 16]); } }, 220); else K.sfx(m.cs ? 320 : 420, .06, 'triangle', .1);
     if (inCheck(P, P.side)) { K.sfx(880, .15, 'square', .07); setTimeout(() => { const kq = kingSq(P, P.side); say('CHECK!', sx(kq) + SQ / 2, sy(kq), '#ff6a5a', 24); fx({ k: 'ring', x: sx(kq) + SQ / 2, y: sy(kq) + SQ / 2, life: .6, s: 6, c: '#ff4a3a' }); }, 220); }
     if (ev.glued) { setTimeout(() => { say('STUCK!', cx, cy - 20, '#6ee06e', 22); burst(cx, cy, ['#6ee06e', '#3aa04a'], 20, 140); K.sfx(120, .3, 'sine', .1, -30); }, 220); }
     if (SV().rate) gradeMove(rec);
@@ -42,16 +43,16 @@
   }
   function startChaos() {
     G.turn = 'c';
-    for (const sc of G.scorch) sc.a -= .25; G.scorch = G.scorch.filter(sc => sc.a > 0);
+    for (const sc of G.scorch) sc.a -= .25; G.scorch = G.scorch.filter(sc => sc.a > 0); for (const c of G.cracks) c.a -= .34; G.cracks = G.cracks.filter(c => c.a > 0);
     const ev = chaosTick(G.P);
-    banner('CHAOS TURN', PUR, mine(2) ? 'Pick a tool: bomb, glue, snare or shove' : G.seats[2].name + ' is up to something…');
     for (const bl of ev.blasts) {
       const x = sx(bl.sq) + SQ / 2, y = sy(bl.sq) + SQ / 2;
       if (bl.dud) { say('DUD!', x, y, '#a0a0a0', 26); K.sfx(200, .2, 'triangle', .06, -100); continue; }
-      boom(x, y); for (const q of blastOf(bl.sq)) G.scorch.push({ sq: q, a: 1, r: R() * TAU }); for (const [q, p] of bl.gone) { G.caps[p[0] === 'w' ? 'b' : 'w'].push(p); shatter(p, q); }
+      boom2(x, y, bl.sq); for (const q of blastOf(bl.sq)) G.scorch.push({ sq: q, a: 1, r: R() * TAU }); for (const [q, p] of bl.gone) { G.caps[p[0] === 'w' ? 'b' : 'w'].push(p); shatter(p, q); }
       if (bl.gone.length) say('+' + bl.gone.reduce((s, g2) => s + VAL[g2[1][1]], 0) + ' CHAOS', x, y - 40, '#c77dff', 24);
     }
     G.chaosBlasts = ev.blasts.length;
+    { const show = () => { if (G && G.turn === 'c') banner('CHAOS TURN', PUR, mine(2) ? 'Pick a tool: bomb, glue, snare or shove' : G.seats[2].name + ' is up to something…'); }; if (ev.blasts.some(b2 => !b2.dud)) setTimeout(show, 1100); else show(); }
     if (endCheck()) return;
     G.wait = 0;
   }
@@ -108,8 +109,8 @@
     if (rec.best) { const m2 = legal(rec.before).find(o => uciOf(o) === rec.best); rec.bestSan = m2 ? sanOf(rec.before, m2) : rec.best; }
     G.lastGrade = { rec, t: 0 }; G.evNow = a;
     const gx = sx(rec.m.t) + SQ / 2, gy = sy(rec.m.t) + SQ / 2;
-    if (['blunder', 'mistake'].includes(rec.grade.k)) { K.sfx(140, .2, 'sawtooth', .05, -30); if (rec.grade.k === 'blunder') { K.shake(4); sparkle(gx, gy, '#ca3431', 16); } }
-    if (['brilliant', 'great', 'best'].includes(rec.grade.k)) { if (rec.grade.k !== 'best') K.chime(784, [0, 7, 12]); sparkle(gx, gy, CLS[rec.grade.k].c, rec.grade.k === 'best' ? 10 : 26); }
+    if (['blunder', 'mistake'].includes(rec.grade.k)) { K.sfx(140, .2, 'sawtooth', .05, -30); if (rec.grade.k === 'blunder') { K.shake(4); sparkle(gx, gy, '#ca3431', 16); G.cracks.push({ sq: rec.m.t, a: 1, r: R() * TAU }); } }
+    if (['brilliant', 'great', 'best'].includes(rec.grade.k)) { if (rec.grade.k !== 'best') K.chime(784, [0, 7, 12]); sparkle(gx, gy, CLS[rec.grade.k].c, rec.grade.k === 'best' ? 10 : 26); if (rec.grade.k === 'brilliant' || rec.grade.k === 'great') rays(gx, gy, CLS[rec.grade.k].c); }
     G.evHist.push(a.cp);
   }
   function accuracy(side) { const L = G.log.filter(r => r.side === side && r.grade); if (!L.length) return null; return Math.round(L.reduce((s, r) => s + r.grade.acc, 0) / L.length); }

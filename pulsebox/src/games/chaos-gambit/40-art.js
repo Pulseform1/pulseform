@@ -58,7 +58,8 @@
 
   /* traps */
   function drawBomb(g, x, y, t, T) {
-    const cx = x + SQ / 2, cy = y + SQ / 2 + 6, pulse = 1 + (t <= 1 ? .08 * Math.sin(T * 18) : .03 * Math.sin(T * 6));
+    const sh = t <= 1 ? 2.5 : 0, cx = x + SQ / 2 + Math.sin(T * 47) * sh, cy = y + SQ / 2 + 6 + Math.cos(T * 53) * sh, pulse = 1 + (t <= 1 ? .08 * Math.sin(T * 18) : .03 * Math.sin(T * 6));
+    if (t <= 1) { const gr = g.createRadialGradient(cx, cy, 4, cx, cy, 44); gr.addColorStop(0, 'rgba(255,60,30,' + (.35 + .25 * Math.sin(T * 18)) + ')'); gr.addColorStop(1, 'rgba(255,60,30,0)'); g.fillStyle = gr; g.fillRect(cx - 44, cy - 44, 88, 88); }
     g.save(); g.translate(cx, cy); g.scale(pulse, pulse);
     g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(0, 22, 20, 5, 0, 0, TAU); g.fill();
     const gr = g.createRadialGradient(-7, -8, 2, 0, 0, 22); gr.addColorStop(0, '#6a6a7a'); gr.addColorStop(.4, '#2a2a34'); gr.addColorStop(1, '#0a0a10'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 21, 0, TAU); g.fill();
@@ -86,6 +87,7 @@
     rr(g, x + 4, y + SQ - 22, 22, 18, 9); g.fillStyle = '#1b1a24'; g.fill(); txt(g, String(t), x + 15, y + SQ - 13, HF(12), '#ffd23f', 'center');
   }
   function drawStuck(g, x, y, n, T) {
+    g.strokeStyle = 'rgba(110,224,110,.65)'; g.lineWidth = 2; for (let i = 0; i < 5; i++) { const bx = x + SQ / 2 - 20 + i * 10, h = 14 + Math.sin(T * 2.2 + i * 1.7) * 6; g.beginPath(); g.moveTo(bx, y + SQ - 12); g.quadraticCurveTo(bx + Math.sin(T * 3 + i) * 5, y + SQ - 12 - h * .6, bx + 2, y + SQ - 12 - h); g.stroke(); }
     g.fillStyle = 'rgba(60,200,80,.6)'; g.beginPath(); g.ellipse(x + SQ / 2, y + SQ - 14, 30, 9, 0, 0, TAU); g.fill();
     for (let i = 0; i < 4; i++) { const dx = -18 + i * 12, h = 6 + Math.sin(T * 2 + i) * 2; g.fillRect(x + SQ / 2 + dx, y + SQ - 18 - h, 3, h); }
     rr(g, x + SQ - 30, y + SQ - 24, 26, 20, 10); g.fillStyle = '#2a7a2a'; g.fill(); txt(g, '×' + n, x + SQ - 17, y + SQ - 14, HF(11), '#ffffff', 'center');

@@ -84,6 +84,7 @@
     }
     // scorch marks where bombs went off (they fade over a few rounds)
     for (const sc of G.scorch) { const x = sx(sc.sq) + SQ / 2, y = sy(sc.sq) + SQ / 2; g.save(); g.globalAlpha = sc.a * .75; g.translate(x, y); g.rotate(sc.r); const gr = g.createRadialGradient(0, 0, 4, 0, 0, SQ * .55); gr.addColorStop(0, 'rgba(20,14,10,.95)'); gr.addColorStop(.6, 'rgba(40,28,20,.6)'); gr.addColorStop(1, 'rgba(40,28,20,0)'); g.fillStyle = gr; g.beginPath(); for (let i = 0; i <= 10; i++) { const a = i / 10 * TAU, r = SQ * (.38 + .14 * Math.sin(a * 3 + sc.r)); g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.fill(); g.restore(); }
+    for (const c of G.cracks) { const x = sx(c.sq) + SQ / 2, y = sy(c.sq) + SQ / 2; g.save(); g.globalAlpha = c.a * .8; g.strokeStyle = 'rgba(40,20,16,.8)'; g.lineWidth = 2; g.translate(x, y); g.rotate(c.r); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 14, Math.sin(a) * 14); g.lineTo(Math.cos(a + .3) * 26, Math.sin(a + .3) * 26); g.lineTo(Math.cos(a + .1) * 34, Math.sin(a + .1) * 34); g.stroke(); } g.restore(); }
     // the square under the mouse, when it's your move
     const hq = sqAt(mx, my); if (hq >= 0 && !G.over && mine(seatOf()) && G.turn !== 'c') { g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(sx(hq), sy(hq), SQ, SQ); }
     g.restore();
@@ -92,6 +93,7 @@
     // the king in check glows red
     const ck = G.turn !== 'c' && !G.over && inCheck(P, P.side) ? kingSq(P, P.side) : -1;
     if (ck >= 0) { const x = sx(ck) + SQ / 2, y = sy(ck) + SQ / 2, gr = g.createRadialGradient(x, y, 4, x, y, SQ * .7); gr.addColorStop(0, 'rgba(255,40,40,.95)'); gr.addColorStop(1, 'rgba(255,40,40,0)'); g.fillStyle = gr; g.fillRect(x - SQ / 2, y - SQ / 2, SQ, SQ); }
+    if (ck >= 0) checkers(P).forEach((q, i) => bolt(g, sx(q) + SQ / 2, sy(q) + SQ / 2, sx(ck) + SQ / 2, sy(ck) + SQ / 2, i + 1));
     // traps under the pieces
     for (const t of P.traps) { const x = sx(t.sq), y = sy(t.sq); if (t.k === 'glue') drawGlue(g, x, y, T);
       if (t.k === 'snare') { const k = G.snap && G.snap.sq === t.sq ? back(G.snap.t / .35) : 1; g.save(); g.translate(x + SQ / 2, y + SQ / 2); g.scale(k, k); g.translate(-x - SQ / 2, -y - SQ / 2); drawSnare(g, x, y, t.t, T); g.restore(); } }
@@ -108,8 +110,12 @@
     for (let s = 0; s < 64; s++) { const p = P.b[s]; if (!p) continue; if (A && s === A.t) continue; if (A && A.cs) { const e = rowOf(A.f) * 8; if (s === (A.cs === 'k' ? e + 5 : e + 3)) { const from = A.cs === 'k' ? e + 7 : e; drawPiece(g, p, lp(sx(from), sx(s), ak), lp(sy(from), sy(s), ak)); continue; } }
       // the losing king topples over at checkmate
       if (G.over && G.over.why === 'Checkmate' && p === other(G.over.win) + 'K') { const k = ease(Math.min(1, G.over.t * 1.6)); g.save(); g.translate(sx(s) + SQ * .75, sy(s) + SQ * .88); g.rotate(k * 1.45); drawPiece(g, p, -SQ * .75, -SQ * .88); g.restore(); continue; }
-      const lift = s === G.sel ? 1.08 : 1, wob = P.stuck[s] ? Math.sin(T * 8 + s) * 1.5 : 0; drawPiece(g, p, sx(s) + wob, sy(s) - (lift > 1 ? 4 : 0), lift); if (P.stuck[s]) drawStuck(g, sx(s), sy(s), P.stuck[s], T); }
-    if (A) { for (let i = 3; i >= 1; i--) { const k2 = ease(Math.max(0, A.k - i * .07)); drawPiece(g, A.p, lp(sx(A.f), sx(A.t), k2), lp(sy(A.f), sy(A.t), k2) - Math.sin(k2 * Math.PI) * 14, 1, .16 * (4 - i) / 3); }
+      const lift = s === G.sel ? 1.08 : 1, wob = P.stuck[s] ? Math.sin(T * 8 + s) * 1.5 : 0, [jx, jy] = joltOf(s);
+      if (G.land && G.land.sq === s) { const k = G.land.t / .3, sq = Math.sin(k * Math.PI) * (1 - k) * .22; g.save(); g.translate(sx(s) + SQ / 2, sy(s) + SQ * .9); g.scale(1 + sq, 1 - sq); drawPiece(g, p, -SQ / 2, -SQ * .9); g.restore(); }
+      else drawPiece(g, p, sx(s) + wob + jx, sy(s) - (lift > 1 ? 4 : 0) + jy, lift);
+      if (P.stuck[s]) drawStuck(g, sx(s), sy(s), P.stuck[s], T); }
+    if (G.trail.length > 1) { g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; const tr = G.trail, wc = A && A.p[0] === 'b' ? '120,140,255' : '255,230,160'; for (let i = 1; i < tr.length; i++) { const f = i / tr.length; g.strokeStyle = 'rgba(' + wc + ',' + f * .45 + ')'; g.lineWidth = 4 + f * 18; g.beginPath(); g.moveTo(tr[i - 1][0], tr[i - 1][1]); g.lineTo(tr[i][0], tr[i][1]); g.stroke(); } g.restore(); }
+    if (A) {
       const x = lp(sx(A.f), sx(A.t), ak), y = lp(sy(A.f), sy(A.t), ak) - Math.sin(ak * Math.PI) * 14; drawPiece(g, A.p, x, y, 1 + Math.sin(ak * Math.PI) * .1); }
     // bombs sit on top
     for (const t of P.traps) if (t.k === 'bomb') { const d = G.drop && G.drop.sq === t.sq ? 1 - ease(Math.min(1, G.drop.t / .35)) : 0; if (d > 0) { g.fillStyle = 'rgba(0,0,0,' + (.35 * (1 - d)) + ')'; g.beginPath(); g.ellipse(sx(t.sq) + SQ / 2, sy(t.sq) + SQ - 12, 22 * (1 - d * .6), 6, 0, 0, TAU); g.fill(); } drawBomb(g, sx(t.sq), sy(t.sq) - d * 320, t.t, T); }

@@ -3,7 +3,12 @@
   GAME.update = dt => {
     T += dt; stepFx(dt);
     if (screen !== 'game' || !G) return;
-    if (G.anim) { G.anim.k += dt / .24; if (G.anim.k >= 1) { dust(sx(G.anim.t) + SQ / 2, sy(G.anim.t) + SQ / 2); G.anim = null; } }
+    if (G.hold > 0) G.hold -= dt;
+    else if (G.anim) { G.anim.k += dt / .24; const A = G.anim, k = ease(Math.min(1, A.k)); G.trail.push([lp(sx(A.f), sx(A.t), k) + SQ / 2, lp(sy(A.f), sy(A.t), k) + SQ / 2 - Math.sin(k * Math.PI) * 14]); if (G.trail.length > 10) G.trail.shift();
+      if (A.k >= 1) { const x = sx(A.t) + SQ / 2, y = sy(A.t) + SQ / 2; dust(x, y); fx({ k: 'ring', x, y: y + 22, life: .35, s: 3, c: 'rgba(255,255,255,.7)' }); G.land = { sq: A.t, t: 0 }; G.anim = null; } }
+    if (!G.anim && G.trail.length) G.trail.shift();
+    if (G.land) { G.land.t += dt; if (G.land.t > .3) G.land = null; } if (G.jolt) { G.jolt.t += dt; if (G.jolt.t > .7) G.jolt = null; }
+    fuseSparks(dt); wisps(dt);
     if (G.banner) G.banner.t += dt; if (G.drop) { G.drop.t += dt; if (G.drop.t > .5) G.drop = null; } if (G.snap) { G.snap.t += dt; if (G.snap.t > .5) G.snap = null; }
     if (G.lastGrade) G.lastGrade.t += dt;
     if (G.msgT > 0) G.msgT -= dt;

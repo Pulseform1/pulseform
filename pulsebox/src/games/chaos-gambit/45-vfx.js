@@ -30,6 +30,7 @@
   }
   // the extra effect kinds, drawn by drawFx
   function drawFx2(g, q, k, a) {
+    if (drawFx3(g, q, k, a)) return true;
     if (q.k === 'shard') { q.rot += q.vr / 60; const c = sprite(q.p), sw = 40, sh = 80, cx = (q.i % 4) * sw, cy = Math.floor(q.i / 4) * sh; g.save(); g.globalAlpha = a; g.translate(q.x, q.y); g.rotate(q.rot); g.drawImage(c, cx, cy, sw, sh, -SQ / 8, -SQ / 4, SQ / 4, SQ / 2); g.restore(); return true; }
     if (q.k === 'blob') { g.globalAlpha = a; g.fillStyle = q.c; g.beginPath(); g.arc(q.x, q.y, q.s, 0, TAU); g.fill(); return true; }
     if (q.k === 'spark') { g.globalAlpha = a; g.strokeStyle = q.c; g.lineWidth = 2.5; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x - q.vx * .04, q.y - q.vy * .04); g.stroke(); return true; }
@@ -39,3 +40,51 @@
   // the floating pieces behind the menu
   const DRIFT = []; for (let i = 0; i < 14; i++) DRIFT.push({ p: 'wb'[i % 2] + 'KQRBNP'[i % 6], x: R() * 1280, y: R() * 720, v: 12 + R() * 22, r: R() * TAU, vr: (R() - .5) * .4, s: .5 + R() * .7 });
   function drawDrift(g, dt) { for (const d of DRIFT) { d.y -= d.v * dt; d.r += d.vr * dt; if (d.y < -80) { d.y = 800; d.x = R() * 1280; } g.save(); g.globalAlpha = .1; g.translate(d.x, d.y); g.rotate(d.r); g.drawImage(sprite(d.p), -40 * d.s, -40 * d.s, 80 * d.s, 80 * d.s); g.restore(); } g.globalAlpha = 1; }
+
+  /* ---------- the second round of effects ---------- */
+  // a fireball in stages: white core, yellow, orange, then dark red into smoke (drawn added together, so it glows)
+  function fireball(x, y, s) { fx({ k: 'fire', x, y, life: .7, s }); }
+  // the board around a blast jumps: pieces within two squares jolt away and settle
+  function jolt(sq) { if (G) G.jolt = { sq, t: 0 }; }
+  const joltOf = s => { const J = G && G.jolt; if (!J || J.t > .6) return [0, 0]; const dc = colOf(s) - colOf(J.sq), dr = rowOf(s) - rowOf(J.sq), d = Math.hypot(dc, dr); if (!d || d > 2.5) return [0, 0];
+    const k = Math.sin(J.t * 28) * Math.exp(-J.t * 7) * (2.6 - d) * 5; return [(flip ? -dc : dc) / d * k, (flip ? -dr : dr) / d * k - Math.abs(k) * .6]; };
+  // the new, bigger explosion
+  function boom2(x, y, sq) {
+    fireball(x, y, 1); fx({ k: 'ring', x, y, life: .35, s: 4, c: '#ffffff' }); fx({ k: 'ring', x, y, life: .6, s: 9, c: '#ffd23f' });
+    for (let i = 0; i < 26; i++) { const a = R() * TAU, v = 160 + R() * 420; fx({ k: 'spark', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, g: 520, life: .5 + R() * .5, c: ['#ffd23f', '#ff8a3a', '#ffffff'][i % 3] }); }
+    // splinters of the board itself
+    for (let i = 0; i < 14; i++) { const a = R() * TAU, v = 120 + R() * 300; fx({ k: 'chunk', x: x + Math.cos(a) * 12, y: y + Math.sin(a) * 12, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 260, g: 1100, life: .9 + R() * .4, s: 6 + R() * 9, rot: R() * TAU, vr: (R() - .5) * 18, c: R() < .5 ? LIGHT : DARK }); }
+    // a smoke column that rises and spreads
+    setTimeout(() => { for (let i = 0; i < 12; i++) fx({ k: 'smoke', x: x + (R() - .5) * 40, y: y + (R() - .5) * 20, vx: (R() - .5) * 30, vy: -40 - R() * 60, life: 1.6 + R() * 1.2, s: 14 + R() * 14, c: i % 3 ? '#2e2a30' : '#4a4248' }); }, 260);
+    jolt(sq); K.flash('#ffd9a0', .35); K.shake(16); K.noise(.6, .4, 250); K.sfx(60, .6, 'sawtooth', .16, -30);
+  }
+  // a capture: everything stops for a blink, then slash marks cross the square from the side the attacker came from
+  function slash(x, y, ang) { for (let i = -1; i <= 1; i++) fx({ k: 'slash', x: x + Math.cos(ang + Math.PI / 2) * i * 12, y: y + Math.sin(ang + Math.PI / 2) * i * 12, a: ang, life: .28, s: 70 - Math.abs(i) * 18 }); }
+  // a column of light (promotion), a sunburst (a brilliant move)
+  const beam = (x, y, c) => fx({ k: 'beam', x, y, life: 1.1, c });
+  const rays = (x, y, c) => fx({ k: 'rays', x, y, life: .9, c });
+  // purple wisps drifting up from the board while Chaos plots
+  function wisps(dt) { if (!G || G.turn !== 'c' || R() > dt * 14) return; const e = R() * 4 | 0, t = R() * SQ * 8; fx({ k: 'wisp', x: e < 2 ? BX + t : (e === 2 ? BX : BX + SQ * 8), y: e < 2 ? (e ? BY : BY + SQ * 8) : BY + t, vx: (R() - .5) * 20, vy: -20 - R() * 30, life: 1.8, s: 3 + R() * 4 }); }
+  // a lit fuse spits sparks
+  function fuseSparks(dt) { if (!G) return; for (const t of G.P.traps) if (t.k === 'bomb' && R() < dt * (t.t <= 1 ? 40 : 18)) { const x = sx(t.sq) + SQ / 2 + 14, y = sy(t.sq) + SQ / 2 - 26; fx({ k: 'spark', x, y, vx: (R() - .5) * 140, vy: -60 - R() * 90, g: 300, life: .3 + R() * .2, c: R() < .5 ? '#ffd23f' : '#ff8a3a' }); } }
+  // lightning from every piece giving check to the king
+  function checkers(P) { const k = kingSq(P, P.side); if (k < 0) return []; const Q = { b: P.b, side: other(P.side), cas: '', ep: -1, traps: P.traps, stuck: {} }; return pseudo(Q).filter(m => m.t === k).map(m => m.f); }
+  function bolt(g, x1, y1, x2, y2, seed) {
+    const n = 9, pts = [[x1, y1]], dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+    for (let i = 1; i < n; i++) { const t = i / n, j = Math.sin(seed * 13.7 + i * 7.1 + T * 40) * 9 * Math.sin(t * Math.PI); pts.push([x1 + dx * t + nx * j, y1 + dy * t + ny * j]); } pts.push([x2, y2]);
+    g.save(); g.globalCompositeOperation = 'lighter'; g.lineJoin = 'round';
+    for (const [w, c] of [[9, 'rgba(255,40,30,.25)'], [4, 'rgba(255,90,70,.7)'], [1.6, 'rgba(255,240,230,.95)']]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); }
+    g.restore();
+  }
+  // the extra effect kinds (called from drawFx2 before the first round's kinds)
+  function drawFx3(g, q, k, a) {
+    if (q.k === 'fire') { g.save(); g.globalCompositeOperation = 'lighter'; const r = 46 + ease(k) * 150 * q.s;
+      for (const [f, c0] of [[1, [255, 120, 40]], [.65, [255, 200, 80]], [.35, [255, 250, 220]]]) { const al = Math.min(1, (1 - k) * 1.4) * (k < .1 ? k / .1 : 1); const gr = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, r * f); gr.addColorStop(0, 'rgba(' + c0 + ',' + al + ')'); gr.addColorStop(1, 'rgba(' + c0 + ',0)'); g.fillStyle = gr; g.beginPath(); g.arc(q.x, q.y, r * f, 0, TAU); g.fill(); }
+      g.restore(); return true; }
+    if (q.k === 'chunk') { q.rot += q.vr / 60; g.save(); g.globalAlpha = Math.min(1, a * 2); g.translate(q.x, q.y); g.rotate(q.rot); g.fillStyle = q.c; g.fillRect(-q.s / 2, -q.s / 4, q.s, q.s / 2); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(-q.s / 2, q.s / 8, q.s, q.s / 8); g.restore(); return true; }
+    if (q.k === 'slash') { g.save(); g.globalCompositeOperation = 'lighter'; g.translate(q.x, q.y); g.rotate(q.a); const L = q.s * (.4 + ease(k) * .8); const gr = g.createLinearGradient(-L, 0, L, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, 'rgba(255,255,255,' + a + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(-L, 0); g.lineTo(0, -3 * a - 1); g.lineTo(L, 0); g.lineTo(0, 3 * a + 1); g.closePath(); g.fill(); g.restore(); return true; }
+    if (q.k === 'beam') { g.save(); g.globalCompositeOperation = 'lighter'; const w = SQ * .7 * (k < .2 ? k / .2 : 1), gr = g.createLinearGradient(q.x - w / 2, 0, q.x + w / 2, 0); gr.addColorStop(0, 'rgba(255,220,120,0)'); gr.addColorStop(.5, 'rgba(255,240,180,' + Math.min(1, a * 1.3) + ')'); gr.addColorStop(1, 'rgba(255,220,120,0)'); g.fillStyle = gr; g.fillRect(q.x - w / 2, BY - 20, w, q.y - BY + SQ / 2 + 20); g.restore(); return true; }
+    if (q.k === 'rays') { g.save(); g.globalCompositeOperation = 'lighter'; g.translate(q.x, q.y); g.rotate(k * 1.2); g.fillStyle = q.c; g.globalAlpha = a * .5; const r = 30 + ease(k) * 90; for (let i = 0; i < 12; i++) { g.rotate(TAU / 12); g.beginPath(); g.moveTo(0, -3); g.lineTo(r, -9); g.lineTo(r, 9); g.lineTo(0, 3); g.fill(); } g.restore(); g.globalAlpha = 1; return true; }
+    if (q.k === 'wisp') { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.sin(k * Math.PI) * .7; g.fillStyle = '#c77dff'; g.beginPath(); g.arc(q.x + Math.sin(q.t * 3 + q.s) * 8, q.y, q.s, 0, TAU); g.fill(); g.restore(); g.globalAlpha = 1; return true; }
+    return false;
+  }
