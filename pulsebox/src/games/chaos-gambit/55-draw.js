@@ -202,8 +202,9 @@
     for (let s = 0; s < 64; s++) { const p = P.b[s]; if (!p) continue; if (A && s === A.t) continue; if (A && A.cs) { const e = rowOf(A.f) * 8; if (s === (A.cs === 'k' ? e + 5 : e + 3)) { const from = A.cs === 'k' ? e + 7 : e; castleRook(g, p, from, s, A); continue; } }
       // the losing king topples over at checkmate
       if (G.mate && s === G.mate.sq) { drawMateKing(g, G.mate); continue; }
-      if (G.over && G.over.why === 'Checkmate' && p === other(G.over.win) + 'K') { const k = 1; g.save(); g.translate(sx(s) + SQ * .75, sy(s) + SQ * .88); g.rotate(k * 1.45); drawPiece(g, p, -SQ * .75, -SQ * .88); g.restore(); continue; }
-      const lift = s === G.sel ? 1.1 : 1, wob = (P.stuck[s] ? Math.sin(T * 8 + s) * 1.5 : 0) + chkRecoil(s)[0], [jx, j1] = joltOf(s), j0 = j1 + chkRecoil(s)[1], jy = j0 - waveOf(s) * 3.5 - (G.fork && G.fork.ts.includes(s) ? forkGlow(s) * 3 : 0) - (lift > 1 ? 4 + Math.sin(T * 6) * 3 : 0);
+      if (G.over && G.over.why === 'Checkmate' && p === other(G.over.win) + 'K') continue;
+      if (false) { const k = 1; g.save(); g.translate(sx(s) + SQ * .75, sy(s) + SQ * .88); g.rotate(k * 1.45); drawPiece(g, p, -SQ * .75, -SQ * .88); g.restore(); continue; }
+      const lift = s === G.sel ? 1.1 : 1, wob = (P.stuck[s] ? Math.sin(T * 8 + s) * 1.5 : 0) + chkRecoil(s)[0], [jx, j1] = joltOf(s), j0 = j1 + chkRecoil(s)[1], jy = j0 - mateHop(s, p) - waveOf(s) * 3.5 - (G.fork && G.fork.ts.includes(s) ? forkGlow(s) * 3 : 0) - (lift > 1 ? 4 + Math.sin(T * 6) * 3 : 0);
       if (lift > 1) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(sx(s) + SQ / 2, sy(s) + SQ * .88, SQ * .3, SQ * .07, 0, 0, TAU); g.fill(); }
       if (G.prom && G.prom.sq === s) { drawProm(g, G.prom); continue; }
       if (G.fork && G.fork.music && s === G.fork.sq && p[1] === 'N' && !A) { drawDanceKnight(g, p, s); continue; }

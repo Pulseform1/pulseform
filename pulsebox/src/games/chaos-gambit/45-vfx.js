@@ -101,10 +101,10 @@
     const p = m.p, d = Math.hypot(colOf(m.f) - colOf(m.t), rowOf(m.f) - rowOf(m.t)), kn = m.p[1] === 'N';
     const cq = m.ep ? m.t + (side === 'w' ? 8 : -8) : m.t, cp = (m.x || m.ep) ? (m.x || other(side) + 'P') : null;
     const w = (WEIGHT[m.p[1]] || .6) + (cp ? .5 + VAL[cp[1]] / 18 : 0) + (chk ? .4 : 0);
-    const A = { p, f: m.f, t: m.t, k: 0, cs: m.cs, x: !!cp, d: kn ? .3 : STY[m.p[1]].d + d * .028, h: kn ? 46 : STY[m.p[1]].h * Math.min(1.6, .6 + d * .15), w, cap: cp ? { p: cp, q: cq } : null, chk, side };
+    const A = { p, f: m.f, t: m.t, k: 0, cs: m.cs, x: !!cp, d: kn ? .24 : STY[m.p[1]].d + d * .02, h: kn ? 46 : STY[m.p[1]].h * Math.min(1.6, .6 + d * .15), w, cap: cp ? { p: cp, q: cq } : null, chk, side };
     if (m.pr) A.promo = { from: side + 'P', to: side + m.pr };
-    if (m.cs) { A.d = .62; A.h = 8; }
-    if (cp) { const F2 = FIN[m.p[1]] || FIN.K; Object.assign(A, { fin: m.p[1], d: F2[0], hitT: F2[1], tt: 0, vq: cq, big: VAL[cp[1]] >= 5 }); if (m.p[1] === 'B') { const dc = Math.sign(colOf(m.t) - colOf(m.f)), dr = Math.sign(rowOf(m.t) - rowOf(m.f)), c2 = colOf(m.t) + dc, r2 = rowOf(m.t) + dr; A.bh = c2 >= 0 && c2 < 8 && r2 >= 0 && r2 < 8 && !G.P.b[r2 * 8 + c2] ? r2 * 8 + c2 : m.t; } }
+    if (m.cs) { A.d = .5; A.h = 8; }
+    if (cp) { const F2 = FIN[m.p[1]] || FIN.K; Object.assign(A, { fin: m.p[1], d: F2[0], hitT: F2[1], tt: 0, vq: cq, big: VAL[cp[1]] >= 5 }); A.gun = m.p[1] === 'B' && Math.max(Math.abs(colOf(cq) - colOf(m.f)), Math.abs(rowOf(cq) - rowOf(m.f))) >= 4; A.spd = A.gun ? 1.2 : 1.5; if (A.gun) Object.assign(A, { fin: 'R', d: FIN.R[0], hitT: FIN.R[1] }); if (m.p[1] === 'B') { const dc = Math.sign(colOf(m.t) - colOf(m.f)), dr = Math.sign(rowOf(m.t) - rowOf(m.f)), c2 = colOf(m.t) + dc, r2 = rowOf(m.t) + dr; A.bh = c2 >= 0 && c2 < 8 && r2 >= 0 && r2 < 8 && !G.P.b[r2 * 8 + c2] ? r2 * 8 + c2 : m.t; } }
     return A;
   }
   // the board ripples out from where a piece lands
@@ -114,11 +114,11 @@
     const x = sx(A.t) + SQ / 2, y = sy(A.t) + SQ / 2, w = A.w;
     dust(x, y, A.fin === 'B' ? 'rgba(30,18,40,.35)' : undefined); if (A.fin !== 'B') fx({ k: 'ring', x, y: y + 22, life: .35 + w * .1, s: 2 + w * 3, c: 'rgba(255,255,255,.75)' });
     G.land = { sq: A.t, t: 0, w }; G.wave = { sq: A.t, t: 0, w: Math.min(1.4, w) }; G.punch = { x, y, t: 0, a: .004 + w * .006 };
-    K.shake(1 + w * 3); K.sfx(95 - w * 25, .2, 'sine', .1 + w * .06, -45); K.noise(.07, .06 + w * .07, 500);
+    K.shake(1 + w * 3); if (!A.cap) sClack(.7 + w * .3); fx({ k: 'flare', x, y: y - SQ * .2, life: .26, c: FINC[A.p[1]] || '255,255,255', s: .7 + w * .3 });
     const n = A.cap ? Math.round(1 + w * 2) : 0; for (let i = 0; i < n; i++) { const a = -Math.PI * (.1 + R() * .8), v = 90 + R() * 160 * w; fx({ k: 'chunk', x: x + (R() - .5) * 30, y: y + 26, vx: Math.cos(a) * v * (R() < .5 ? 1 : -1), vy: Math.sin(a) * v, g: 1000, life: .5 + R() * .3, s: 3 + R() * 5, rot: R() * TAU, vr: (R() - .5) * 16, c: R() < .5 ? LIGHT : DARK }); }
     if (A.cap) {
       const { p, q } = A.cap, v = VAL[p[1]], qx = sx(q) + SQ / 2, qy = sy(q) + SQ / 2;
-      if (A.fin !== 'B') { shatter(p, q); slash(qx, qy, Math.atan2(sy(A.t) - sy(A.f), sx(A.t) - sx(A.f))); } K.noise(.14, .14, 2000);
+      if (A.fin !== 'B') { shatter(p, q); slash(qx, qy, Math.atan2(sy(A.t) - sy(A.f), sx(A.t) - sx(A.f))); } sCapture(v);
       G.hold = .05 + v * .006; if (v >= 5) K.flash('#ffffff', .05); jolt(q);
       const prev = G.log[G.log.length - 2]; if (prev && prev.m && (prev.m.x || prev.m.ep) && prev.m.t === A.t) say('RECAPTURE!', qx, qy - 46, '#ffd23f', 22); else if (v >= 5) say(v >= 9 ? 'QUEEN DOWN!' : 'ROOK DOWN!', qx, qy - 46, '#ff8a5a', 22);
     }
@@ -187,8 +187,11 @@
       if (on(.34)) { for (let i = 0; i < 6; i++) { const a = R() * TAU; fx({ k: 'smoke', x: B2[0] + Math.cos(a) * 10, y: B2[1] + Math.sin(a) * 10 + 10, vx: Math.cos(a) * 20, vy: -15, life: .4, s: 7, c: 'rgba(30,18,40,.6)' }); } K.sfx(1800, .05, 'sine', .03, -900); }
       if (on(.54)) K.noise(.07, .05, 5000);
     }
-    if (A.fin === 'R') { for (const b of [0, .14, .28]) if (on(b + .001)) K.sfx(1500, .04, 'square', .04); if (on(.44)) K.sfx(1900, .16, 'square', .05);
-      if (on(.5)) { K.noise(.12, .16, 1400); K.sfx(130, .2, 'sawtooth', .1, -70); fx({ k: 'spark', x: P2[0], y: P2[1], vx: 0, vy: 0, g: 0, life: .15, s: 14, c: '#ffd23f' }); } }
+    if (A.fin === 'R') { const M2 = A.gun ? gunMuzzle(A) : P2;
+      if (A.gun) { if (on(.06)) sWhoosh(.12, .04); if (on(.22)) sClick(); if (on(.3)) { sClick(); sTone(0, 900, 600, .05, 'square', .02); } }
+      else { for (const b of [0, .14, .28]) if (on(b + .001)) K.sfx(1500, .04, 'square', .04); }
+      if (on(.44)) K.sfx(1900, .16, 'square', .04);
+      if (on(.5)) { sGun(); K.shake(5); fx({ k: 'flare', x: M2[0], y: M2[1], life: .18, c: '255,220,120', s: A.gun ? 1.6 : 1.2 }); for (let i = 0; i < 8; i++) { const a = R() * TAU; fx({ k: 'spark', x: M2[0], y: M2[1], vx: Math.cos(a) * 160, vy: Math.sin(a) * 160, g: 200, life: .25, s: 2.5, c: '#ffd23f' }); } } }
     if (A.fin === 'N' && on(.001)) K.sfx(260, .35, 'triangle', .06, 500);
     if (A.fin === 'Q' && on(.001)) { K.sfx(380, .4, 'sine', .06, 700); rays(P2[0], P2[1], '#ffd23f'); }
     if (A.fin === 'P' && on(.14)) K.noise(.1, .06, 3500);
@@ -220,11 +223,12 @@
   }
   function drawFinOver(g, A) {
     const t = A.tt, F = finPos(A), cx = F.x + SQ / 2, cy = F.y + SQ / 2;
-    if (A.fin === 'R' && t > .5 && t < .62) { const C = A.vq, x2 = sx(C) + SQ / 2, y2 = sy(C) + SQ / 2, k = (t - .5) / .12, x1 = sx(A.f) + SQ / 2, y1 = sy(A.f) + SQ / 2;
+    if (A.fin === 'R' && t > .5 && t < .62) { const C = A.vq, x2 = sx(C) + SQ / 2, y2 = sy(C) + SQ / 2, k = (t - .5) / .12, M0 = A.gun ? gunMuzzle(A) : [sx(A.f) + SQ / 2, sy(A.f) + SQ / 2], x1 = M0[0], y1 = M0[1];
       g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(255,220,120,.95)'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(lp(x1, x2, Math.max(0, k - .35)), lp(y1, y2, Math.max(0, k - .35))); g.lineTo(lp(x1, x2, k), lp(y1, y2, k)); g.stroke(); g.restore(); }
     if (A.fin === 'Q' && t < .58) { const k = Math.min(1, t / .3), gr = g.createRadialGradient(cx, cy, 4, cx, cy, SQ * .9); gr.addColorStop(0, 'rgba(255,220,100,' + .55 * k + ')'); gr.addColorStop(1, 'rgba(255,220,100,0)'); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(cx - SQ, cy - SQ, SQ * 2, SQ * 2); g.restore(); }
     if (A.fin === 'B' && t > .14 && t < .4) { const x1 = sx(A.f) + SQ / 2, y1 = sy(A.f) + SQ / 2, x2 = sx(A.bh) + SQ / 2, y2 = sy(A.bh) + SQ / 2, k = cl((t - .14) / .18, 0, 1), fade = t > .32 ? 1 - (t - .32) / .08 : 1;
       g.save(); g.strokeStyle = 'rgba(25,12,35,' + .5 * fade + ')'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(lp(x1, x2, Math.max(0, k - .4)), lp(y1, y2, Math.max(0, k - .4))); g.lineTo(lp(x1, x2, k), lp(y1, y2, k)); g.stroke(); g.restore(); }
+    if (A.fin === 'R' && A.gun) drawGun(g, A, F);
     if (F.a <= 0) return;
     g.fillStyle = 'rgba(0,0,0,' + (.26 - Math.min(.16, F.h / 500)) * F.a + ')'; g.beginPath(); g.ellipse(F.x + SQ / 2, F.y + F.h + SQ * .88, SQ * (.32 - Math.min(.12, F.h / 600)), SQ * .075, 0, 0, TAU); g.fill();
     g.save(); g.translate(cx, F.y + SQ * .9); g.rotate(F.rot); drawPiece(g, A.p, -SQ / 2, -SQ * .9, F.s, F.a); g.restore();
@@ -275,13 +279,13 @@
   }
   // the rook's red laser sight while it aims
   function drawLaser(g, A) {
-    if (A.fin !== 'R' || A.tt > .5) return; const x1 = sx(A.f) + SQ / 2, y1 = sy(A.f) + SQ / 2 - 8, x2 = sx(A.vq) + SQ / 2, y2 = sy(A.vq) + SQ / 2, k = cl(A.tt / .2, 0, 1), fl = A.tt > .44 ? (Math.sin(A.tt * 120) > 0 ? 1 : .3) : .7;
+    if (A.fin !== 'R' || A.tt > .5 || (A.gun && A.tt < .14)) return; const M0 = A.gun ? gunMuzzle(A) : [sx(A.f) + SQ / 2, sy(A.f) + SQ / 2 - 8], x1 = M0[0], y1 = M0[1], x2 = sx(A.vq) + SQ / 2, y2 = sy(A.vq) + SQ / 2, k = cl(A.tt / .2, 0, 1), fl = A.tt > .44 ? (Math.sin(A.tt * 120) > 0 ? 1 : .3) : .7;
     g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; for (const [w, al] of [[8, .18], [2, .9]]) { g.strokeStyle = 'rgba(255,40,30,' + al * fl + ')'; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(lp(x1, x2, k), lp(y1, y2, k)); g.stroke(); }
     g.fillStyle = 'rgba(255,60,40,' + fl + ')'; g.beginPath(); g.arc(lp(x1, x2, k), lp(y1, y2, k), 4, 0, TAU); g.fill(); g.restore();
   }
   /* ---------- fourth round: piece styles, castling, promotion, forks ---------- */
   // how each piece moves when it isn't taking anything: base time and hop height
-  const STY = { P: { d: .17, h: 14 }, N: { d: .3, h: 46 }, B: { d: .2, h: 6 }, R: { d: .17, h: 0 }, Q: { d: .22, h: 16 }, K: { d: .26, h: 18 } };
+  const STY = { P: { d: .13, h: 14 }, N: { d: .24, h: 46 }, B: { d: .15, h: 6 }, R: { d: .13, h: 0 }, Q: { d: .17, h: 16 }, K: { d: .2, h: 18 } };
   // faded copies left behind as a piece moves
   function ghost(p, x, y, c) { if (G) G.ghosts.push({ p, x, y, t: 0, c }); }
   function moveStyle(A, dt) {
@@ -308,17 +312,17 @@
     const x0 = Math.min(kx, rx) - SQ * .5, x1 = Math.max(kx, rx) + SQ * .5;
     for (let i = 0; i < 16; i++) fx({ k: 'chunk', x: lp(x0, x1, R()), y: ky + SQ * .4, vx: (R() - .5) * 30, vy: -120 - R() * 160, g: 500, life: .7, s: 4 + R() * 5, rot: R() * TAU, vr: (R() - .5) * 8, c: R() < .5 ? '#d8c08a' : '#b09060' });
     G.wall = { x0, x1, y: ky, t: 0 };
-    say('CASTLED!', (kx + rx) / 2, ky - 50, '#ffd23f', 22); K.chime(392, [0, 7, 12]); K.sfx(80, .2, 'sine', .12, -30, .08);
+    say('CASTLED!', (kx + rx) / 2, ky - 50, '#ffd23f', 22); sBell(392, [0, 7, 12]); sThump(.2);
   }
   // a short golden rampart that rises and fades between king and rook
   function drawWall(g) { const W = G.wall; if (!W || W.t > .9) return; const k = W.t / .9, h = SQ * .55 * ease(Math.min(1, W.t / .2)) * (1 - Math.max(0, k - .6) / .4), a = 1 - k;
     g.save(); g.globalCompositeOperation = 'lighter'; const gr = g.createLinearGradient(0, W.y + SQ * .45 - h, 0, W.y + SQ * .45); gr.addColorStop(0, 'rgba(255,215,80,0)'); gr.addColorStop(1, 'rgba(255,215,80,' + a * .45 + ')'); g.fillStyle = gr; g.fillRect(W.x0, W.y + SQ * .45 - h, W.x1 - W.x0, h);
     g.strokeStyle = 'rgba(255,230,140,' + a * .8 + ')'; g.lineWidth = 2; for (let x = W.x0 + 12; x < W.x1; x += 24) { g.beginPath(); g.moveTo(x, W.y + SQ * .45); g.lineTo(x, W.y + SQ * .45 - h); g.stroke(); } g.restore(); }
   // promotion: the pawn rises, spins, and turns into its new piece
-  function startProm(A) { G.prom = { sq: A.t, from: A.promo.from, to: A.promo.to, t: 0, done: 0 }; K.sfx(330, .5, 'sine', .05, 500); }
-  function stepProm(dt) { const P2 = G.prom; if (!P2) return; P2.t += dt; const x = sx(P2.sq) + SQ / 2, y = sy(P2.sq) + SQ / 2;
+  function startProm(A) { G.prom = { sq: A.t, from: A.promo.from, to: A.promo.to, t: 0, done: 0 }; sRise(.4); }
+  function stepProm(dt) { const P2 = G.prom; if (!P2) return; P2.t += dt * 1.3; const x = sx(P2.sq) + SQ / 2, y = sy(P2.sq) + SQ / 2;
     if (P2.t > .2 && R() < .5) fx({ k: 'spark', x: x + (R() - .5) * 40, y: y + 20, vx: 0, vy: -120 - R() * 80, g: 0, life: .4, s: 3, c: '#ffe680' });
-    if (!P2.done && P2.t >= .5) { P2.done = 1; beam(x, y, '#ffd23f'); sparkle(x, y, '#ffe680', 22); fx({ k: 'ring', x, y, life: .5, s: 6, c: 'rgba(255,215,80,.8)' }); K.chime(660, [0, 4, 7, 12, 16]); K.shake(4);
+    if (!P2.done && P2.t >= .5) { P2.done = 1; beam(x, y, '#ffd23f'); sparkle(x, y, '#ffe680', 22); fx({ k: 'ring', x, y, life: .5, s: 6, c: 'rgba(255,215,80,.8)' }); sBell(523, [0, 4, 7, 12, 16], .06, .08); K.shake(4);
       say({ Q: 'QUEEN!', R: 'ROOK!', B: 'BISHOP!', N: 'KNIGHT!' }[P2.to[1]] || 'PROMOTED!', x, y - 54, '#ffd23f', 24); }
     if (P2.t > .8) G.prom = null; }
   function drawProm(g, P2) {
@@ -396,6 +400,7 @@
   function drawFx5(g, q, k, a) {
     if (q.k === 'ring') { drawRing(g, q, k, a); return true; }
     if (q.k === 'zap') return drawZap(g, q, k, a);
+    if (q.k === 'flare') return drawFlare(g, q, k, a);
     if (q.k === 'cut') { const L = SQ * .8 * Math.min(1, k * 6); g.save(); g.translate(q.x, q.y); g.rotate(q.a); g.globalAlpha = a; g.strokeStyle = '#ffffff'; g.lineWidth = 2.5 * a + .5; g.lineCap = 'round'; g.beginPath(); g.moveTo(-L, 0); g.lineTo(L, 0); g.stroke(); g.restore(); return true; }
     if (q.k === 'halves') { for (const sd of [-1, 1]) { const d = ease(k) * 16 * sd, fall = k * k * 30; g.save(); g.globalAlpha = 1 - k; g.translate(q.x, q.y); g.rotate(q.a); g.beginPath(); g.rect(-SQ, sd < 0 ? -SQ : 0, SQ * 2, SQ); g.clip(); g.translate(0, d); g.rotate(-q.a); g.translate(0, fall); g.rotate(sd * k * .4); drawPiece(g, q.p, -SQ / 2, -SQ / 2); g.restore(); } return true; }
     if (q.k === 'beam') { drawBeam(g, q, k, a); return true; }
@@ -410,7 +415,7 @@
   function stepCheck(dt) {
     const C = G.chk; if (!C || G.anim) return; C.t += dt;
     if (!C.on) { C.on = 1; const kx = sx(C.sq) + SQ / 2, ky = sy(C.sq) + SQ / 2;
-      K.sfx(880, .12, 'square', .06); K.sfx(660, .2, 'square', .05, -200, .08); K.shake(4);
+      sAlarm(); K.shake(4);
       fx({ k: 'ring', x: kx, y: ky, life: .5, s: 5, c: '#ff4a3a' }); setTimeout(() => { if (G) fx({ k: 'ring', x: kx, y: ky, life: .5, s: 4, c: '#ff8a6a' }); }, 90);
       for (const q of C.from) fx({ k: 'zap', x: sx(q) + SQ / 2, y: sy(q) + SQ / 2, x2: kx, y2: ky, life: .35, seed: R() * 99 });
       for (let i = 0; i < 10; i++) { const a = R() * TAU; fx({ k: 'spark', x: kx, y: ky, vx: Math.cos(a) * 180, vy: Math.sin(a) * 180, g: 200, life: .35, s: 3, c: '#ff8a6a' }); } }
@@ -425,32 +430,58 @@
     rr(g, -62, -19, 124, 38, 8); g.fillStyle = 'rgba(40,6,6,.82)'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#ff4a3a'; g.stroke();
     txt(g, 'CHECK', 0, 1, HF(24), '#ff6a5a', 'center'); g.restore();
   }
-  // checkmate: the board darkens to a spotlight, cracks spread over the losing king, then it topples with a heavy crash
+  // checkmate, in five beats: the camera pushes in on the king, energy gathers, lightning strikes, the king shatters,
+  // CHECKMATE stamps down letter by letter, and the winning side's pieces jump for joy
+  const MATE_END = 2.9;
   function stepMate(dt) {
     const M = G.mate; if (!M || G.anim) return; const t0 = M.t; M.t += dt; const on = x => t0 < x && M.t >= x, x = sx(M.sq) + SQ / 2, y = sy(M.sq) + SQ / 2;
-    if (on(.001)) { K.sfx(70, 1.2, 'sawtooth', .05, -20); K.sfx(140, .4, 'square', .04, -60); }
-    if (on(.5) || on(.8) || on(1.05)) { K.noise(.08, .1, 1500); K.shake(3); for (let i = 0; i < 5; i++) fx({ k: 'chunk', x: x + (R() - .5) * 20, y: y + (R() - .5) * 30, vx: (R() - .5) * 160, vy: -80 - R() * 120, g: 900, life: .6, s: 3 + R() * 4, rot: R() * TAU, vr: (R() - .5) * 20, c: M.p[0] === 'w' ? '#f4f1e8' : '#2a2a2a' }); }
-    if (on(1.55)) { K.shake(12); K.noise(.4, .25, 300); K.sfx(48, .6, 'sine', .2, -15); K.flash('#ffffff', .12); dust(x + SQ * .4, y); dust(x + SQ * .4, y, 'rgba(120,100,80,.5)');
-      fx({ k: 'ring', x: x + SQ * .3, y: y + 20, life: .6, s: 7, c: '#ffd23f' }); setTimeout(() => { if (G) fx({ k: 'ring', x: x + SQ * .3, y: y + 20, life: .6, s: 5, c: '#ffffff' }); }, 100);
-      G.wave = { sq: M.sq, t: 0, w: 1.4 }; G.cracks.push({ sq: M.sq, a: 1, r: R() * TAU }); }
-    if (M.t > 2.3) { G.mate = null; G.over.t = 0; }
+    if (on(.001)) { sThump(.4); sRise(.95); }
+    if (on(.3)) sThump(.32);
+    // energy streaks in towards the king
+    if (M.t > .35 && M.t < 1.0) for (let i = 0; i < 2; i++) { const a = R() * TAU, d = SQ * (1.4 + R()); fx({ k: 'spark', x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, vx: -Math.cos(a) * d * 2.4, vy: -Math.sin(a) * d * 2.4, g: 0, life: .4, s: 2.5, c: R() < .5 ? '#ff5a4a' : '#ffd23f' }); }
+    if (on(1.0)) {
+      for (let i = 0; i < 3; i++) fx({ k: 'strike', x: x + (i - 1) * 10, y, life: .4, c: i === 1 ? '255,255,255' : '255,90,70', seed: R() * 99 });
+      K.flash('#ffffff', .3); K.shake(16); sBoom(true); sShatter();
+      shatter(M.p, M.sq); for (let i = 0; i < 14; i++) { const a = R() * TAU, v = 160 + R() * 320; fx({ k: 'chunk', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 240, g: 1100, life: 1, s: 4 + R() * 7, rot: R() * TAU, vr: (R() - .5) * 20, c: M.p[0] === 'w' ? '#f4f1e8' : '#2a2a2a' }); }
+      fx({ k: 'ring', x, y, life: .6, s: 8, c: '#ff5a4a' }); setTimeout(() => { if (G) fx({ k: 'ring', x, y, life: .7, s: 6, c: '#ffd23f' }); }, 90);
+      fx({ k: 'flare', x, y, life: .4, c: '255,240,200', s: 2.4 });
+      G.wave = { sq: M.sq, t: 0, w: 1.4 }; G.scorch.push({ sq: M.sq, a: 1, r: R() * TAU }); G.cracks.push({ sq: M.sq, a: 1, r: R() * TAU });
+    }
+    for (let i = 0; i < 9; i++) if (on(1.25 + i * .06)) { sThump(.16); sNoise(0, .05, 'bandpass', 1800, 2, .06); }
+    if (on(1.85)) { sBell(523, [0, 4, 7, 12, 16, 19], .07, .07); }
+    if (M.t > 1.85 && M.t < 2.7 && R() < .35) { const q = Math.floor(R() * 64), c = ['#ffd23f', '#c77dff', '#81b64c', '#ffffff'][Math.floor(R() * 4)]; sparkle(sx(q) + SQ / 2, sy(q) + SQ / 2, c, 6); }
+    if (M.t > MATE_END) { G.mate = null; G.over.t = 0; G.pend = null; G.mateDone = M; }
   }
+  // the camera: in on the king, then back out with a little overshoot when it shatters
+  function mateZoom() { const M = G.mate; if (!M) return null; const t = M.t, z = t < .4 ? ease(t / .4) * .14 : t < 1.0 ? .14 + (t - .4) * .03 : t < 1.5 ? (1 - ease((t - 1) / .5)) * .16 - Math.sin((t - 1) / .5 * Math.PI) * .02 : 0; return [sx(M.sq) + SQ / 2, sy(M.sq) + SQ / 2, 1 + z]; }
+  // the doomed king: shaking harder and harder, cracks spreading, a red glow pulsing; gone once it shatters
   function drawMateKing(g, M) {
-    const t = M.t, x = sx(M.sq), y = sy(M.sq), tr = t < 1.3 ? Math.min(1, t / 1.2) * 2.2 : 0, fall = t > 1.3 ? ease(Math.min(1, (t - 1.3) / .25)) : 0, bounce = t > 1.55 && t < 1.8 ? Math.sin((t - 1.55) / .25 * Math.PI) * .06 : 0;
-    g.save(); g.translate(x + SQ * .75 + (R() - .5) * tr, y + SQ * .88 + (R() - .5) * tr); g.rotate(fall * 1.45 - bounce); drawPiece(g, M.p, -SQ * .75, -SQ * .88);
-    // cracks grow over the king
-    const ck = Math.min(1, t / 1.2); if (ck > 0) { g.strokeStyle = M.p[0] === 'w' ? 'rgba(60,30,20,.85)' : 'rgba(255,120,80,.9)'; g.lineWidth = 1.6; g.lineCap = 'round';
-      for (let i = 0; i < 5; i++) { let px = -SQ * .25 + (i - 2) * 4, py = -SQ * .5; g.beginPath(); g.moveTo(px, py); const n = Math.ceil(ck * 5); for (let j = 0; j < n; j++) { px += Math.sin(i * 3.7 + j * 2.3) * 6; py += 7 + (i % 2); g.lineTo(px, py); } g.stroke(); } }
-    if (t < 1.3) { g.globalCompositeOperation = 'lighter'; drawPiece(g, M.p, -SQ * .75, -SQ * .88, 1, Math.max(0, Math.sin(t * 9)) * .25 * ck); }
+    const t = M.t; if (t >= 1.0) return; const x = sx(M.sq), y = sy(M.sq), tr = Math.min(1, t / .9) * 3.5;
+    g.save(); g.translate(x + SQ / 2 + (R() - .5) * tr, y + SQ * .9 + (R() - .5) * tr); drawPiece(g, M.p, -SQ / 2, -SQ * .9);
+    const ck = Math.min(1, t / .9); g.strokeStyle = M.p[0] === 'w' ? 'rgba(60,30,20,.9)' : 'rgba(255,120,80,.95)'; g.lineWidth = 1.8; g.lineCap = 'round';
+    for (let i = 0; i < 6; i++) { let px = (i - 2.5) * 5, py = -SQ * .55; g.beginPath(); g.moveTo(px, py); const n = Math.ceil(ck * 6); for (let j = 0; j < n; j++) { px += Math.sin(i * 3.7 + j * 2.3) * 6; py += 6.5; g.lineTo(px, py); } g.stroke(); }
+    g.globalCompositeOperation = 'lighter'; drawPiece(g, M.p, -SQ / 2, -SQ * .9, 1, (.2 + .3 * Math.max(0, Math.sin(t * 14))) * ck); g.restore();
+  }
+  // a winning piece's joyful hop, rolling across the board in a wave
+  function mateHop(s, p) { const M = G.mate; if (!M || M.t < 1.85 || !G.over || p[0] !== G.over.win) return 0; const t = M.t - 1.85 - (colOf(s) + rowOf(s)) * .035; return t > 0 && t < .9 ? Math.abs(Math.sin(t * Math.PI * 3.3)) * 12 * (1 - t / .9) : 0; }
+  // the spotlight, the gathering ring and the bolts from the attackers
+  function drawMate(g) {
+    const M = G.mate; if (!M) return; const t = M.t, a = (t < .3 ? t / .3 : t > 1.6 ? Math.max(0, 1 - (t - 1.6) / .5) : 1) * .62, x = sx(M.sq) + SQ / 2, y = sy(M.sq) + SQ / 2;
+    g.save(); g.beginPath(); g.rect(BX, BY, SQ * 8, SQ * 8); g.clip(); const gr = g.createRadialGradient(x, y, SQ * .5, x, y, SQ * 3.2); gr.addColorStop(0, 'rgba(8,4,12,0)'); gr.addColorStop(1, 'rgba(8,4,12,' + a + ')'); g.fillStyle = gr; g.fillRect(BX, BY, SQ * 8, SQ * 8);
+    if (t < 1.0) { M.from.forEach((q, i) => bolt(g, sx(q) + SQ / 2, sy(q) + SQ / 2, x, y, i + 3)); const k = Math.min(1, Math.max(0, (t - .35) / .65)); if (k > 0) { g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(255,90,70,' + (.3 + .5 * k) + ')'; g.lineWidth = 2 + k * 3; g.beginPath(); g.arc(x, y, SQ * (1.6 - k * 1.15), 0, TAU); g.stroke(); g.restore(); } }
     g.restore();
   }
-  // the spotlight: everything darkens except the king, and the attackers' bolts burn brighter
-  function drawMate(g) {
-    const M = G.mate; if (!M) return; const t = M.t, a = (t < .3 ? t / .3 : t > 1.9 ? Math.max(0, 1 - (t - 1.9) / .4) : 1) * .6, x = sx(M.sq) + SQ / 2, y = sy(M.sq) + SQ / 2;
-    g.save(); g.beginPath(); g.rect(BX, BY, SQ * 8, SQ * 8); g.clip(); const gr = g.createRadialGradient(x, y, SQ * .5, x, y, SQ * 3); gr.addColorStop(0, 'rgba(8,4,12,0)'); gr.addColorStop(1, 'rgba(8,4,12,' + a + ')'); g.fillStyle = gr; g.fillRect(BX, BY, SQ * 8, SQ * 8);
-    if (t < 1.5) M.from.forEach((q, i) => bolt(g, sx(q) + SQ / 2, sy(q) + SQ / 2, x, y, i + 3));
+  // CHECKMATE stamping down one letter at a time, fixed on screen above the board
+  function drawMateText(g) {
+    const M = G.mate || (G.mateDone && G.over && G.over.t < .6 ? { t: MATE_END + G.over.t } : null); if (!M || M.t < 1.25) return;
+    const word = 'CHECKMATE', cx = BX + SQ * 4, cy = BY + SQ * 4, fade = M.t > MATE_END ? Math.max(0, 1 - (M.t - MATE_END) / .6) : 1;
+    g.save(); g.font = HF(66, 900); g.textAlign = 'center'; g.textBaseline = 'middle'; const W = g.measureText(word).width; let px = cx - W / 2;
+    // a dark band behind the letters
+    g.globalAlpha = fade * Math.min(1, (M.t - 1.25) * 4) * .7; g.fillStyle = '#0c0810'; g.fillRect(BX, cy - 46, SQ * 8, 92); g.globalAlpha = 1;
+    for (let i = 0; i < word.length; i++) { const ch = word[i], w = g.measureText(ch).width, lt = M.t - 1.25 - i * .06; if (lt > 0) { const k = Math.min(1, lt / .14), sc = 1 + (1 - ease(k)) * 1.6;
+      g.save(); g.globalAlpha = fade * k; g.translate(px + w / 2, cy); g.scale(sc, sc); g.fillStyle = '#5a1010'; g.fillText(ch, 3, 4); const lg = g.createLinearGradient(0, -30, 0, 30); lg.addColorStop(0, '#fff1c4'); lg.addColorStop(1, i < 5 ? '#ff6a4a' : '#ffd23f'); g.fillStyle = lg; g.fillText(ch, 0, 0); g.restore(); }
+      px += w; }
     g.restore();
-    if (t > .2 && t < 1.5) { const k = ease(Math.min(1, (t - .2) / .2)); g.save(); g.globalAlpha = Math.min(1, (1.5 - t) * 4); g.translate(BX + SQ * 4, BY + SQ * 4 - 10); g.scale(.6 + k * .4, .6 + k * .4); txt(g, 'CHECKMATE', 0, 0, HF(54), 'rgba(255,90,70,' + (.25 + .1 * Math.sin(t * 20)) + ')', 'center'); g.restore(); }
   }
   // a short red electric zap from an attacker to the king
   function drawZap(g, q, k, a) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; bolt(g, q.x, q.y, lp(q.x, q.x2, Math.min(1, k * 4)), lp(q.y, q.y2, Math.min(1, k * 4)), q.seed); g.restore(); return true; }
@@ -471,3 +502,51 @@
     g.restore();
   }
 
+  /* ---------- the rook's revolver (for targets 4 or more squares away) ---------- */
+  function gunPose(A) {
+    const F = finPos(A), t = A.tt, bx = F.x + SQ / 2, by = F.y + SQ * .45, tx = sx(A.vq) + SQ / 2, ty = sy(A.vq) + SQ / 2, ang = Math.atan2(ty - by, tx - bx);
+    const grow = t < .12 ? back(t / .12) : t > .6 ? Math.max(0, 1 - (t - .6) / .06) : 1, kick = t > .5 ? Math.exp(-(t - .5) * 14) * .6 : 0, up = Math.cos(ang) < 0 ? -1 : 1;
+    const px = -Math.sin(ang), py = Math.cos(ang), side = px >= 0 ? 1 : -1;
+    return { bx, by, ang, grow, kick, up, hx: bx + (Math.cos(ang) * SQ * .34 + px * side * SQ * .34) * grow, hy: by + (Math.sin(ang) * SQ * .34 + py * side * SQ * .34) * grow - SQ * .04 };
+  }
+  // where the barrel ends, on the board
+  function gunMuzzle(A) { const G2 = gunPose(A), a = G2.ang - G2.up * G2.kick, L = SQ * .58 * G2.grow; return [G2.hx + Math.cos(a) * L, G2.hy + Math.sin(a) * L]; }
+  function drawGun(g, A, F) {
+    const P2 = gunPose(A); if (P2.grow <= .01) return; const p = A.p, fill = p[0] === 'w' ? '#f8f6ee' : '#2b2b2b', line = p[0] === 'w' ? '#2b2b2b' : '#f0f0f0', u = SQ / 82;
+    // an arm from the rook to the hand
+    g.save(); g.strokeStyle = line; g.lineWidth = 3; g.beginPath(); g.moveTo(P2.bx, P2.by); g.lineTo(P2.hx, P2.hy); g.stroke(); g.restore();
+    g.save(); g.translate(P2.hx, P2.hy); g.rotate(P2.ang - P2.up * P2.kick); g.scale(P2.grow, P2.grow * P2.up);
+    // a steel revolver: long barrel with a sight, fluted cylinder, hammer, trigger guard, and a curved wooden grip
+    const ol = '#14161a', steel = (y0, y1) => { const gr = g.createLinearGradient(0, y0 * u, 0, y1 * u); gr.addColorStop(0, '#d5dbe4'); gr.addColorStop(.45, '#7b838f'); gr.addColorStop(1, '#2c3138'); return gr; };
+    g.lineJoin = 'round'; g.lineWidth = 1.3 * u; g.strokeStyle = ol;
+    // the grip, behind the frame
+    const wood = g.createLinearGradient(-22 * u, 0, -2 * u, 0); wood.addColorStop(0, '#5b3418'); wood.addColorStop(.6, '#9a6436'); wood.addColorStop(1, '#6e4220');
+    g.beginPath(); g.moveTo(-6 * u, 3 * u); g.quadraticCurveTo(-14 * u, 12 * u, -21 * u, 24 * u); g.quadraticCurveTo(-21 * u, 30 * u, -14 * u, 30 * u); g.quadraticCurveTo(-8 * u, 29 * u, -6 * u, 22 * u); g.quadraticCurveTo(-3 * u, 12 * u, 3 * u, 5 * u); g.closePath(); g.fillStyle = wood; g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(40,20,8,.55)'; g.lineWidth = .8 * u; for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo((-12 - k * 2) * u, (12 + k * 4) * u); g.lineTo((-7 - k * 2) * u, (10 + k * 4) * u); g.stroke(); }
+    g.fillStyle = '#e8c05a'; g.beginPath(); g.arc(-12 * u, 20 * u, 1.8 * u, 0, TAU); g.fill();
+    g.lineWidth = 1.3 * u; g.strokeStyle = ol;
+    // the ejector rod under the barrel, then the barrel, its muzzle and front sight
+    g.fillStyle = '#3a4048'; g.fillRect(10 * u, -1 * u, 24 * u, 3.5 * u); g.strokeRect(10 * u, -1 * u, 24 * u, 3.5 * u);
+    rr(g, 8 * u, -7 * u, 40 * u, 7 * u, 2 * u); g.fillStyle = steel(-7, 0); g.fill(); g.stroke();
+    g.fillStyle = '#1d2126'; g.fillRect(45 * u, -6 * u, 3 * u, 5 * u);
+    g.beginPath(); g.moveTo(42 * u, -7 * u); g.lineTo(44 * u, -10 * u); g.lineTo(46 * u, -7 * u); g.closePath(); g.fillStyle = '#2c3138'; g.fill(); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(10 * u, -6 * u, 34 * u, 1.2 * u);
+    // the frame
+    g.beginPath(); g.moveTo(-9 * u, -8 * u); g.lineTo(10 * u, -8 * u); g.lineTo(10 * u, 4 * u); g.lineTo(4 * u, 6 * u); g.lineTo(-6 * u, 6 * u); g.lineTo(-11 * u, 0); g.closePath(); g.fillStyle = steel(-8, 6); g.fill(); g.stroke();
+    // the cylinder with flutes and a shine
+    rr(g, -5 * u, -9.5 * u, 15 * u, 14 * u, 3 * u); g.fillStyle = steel(-9.5, 4.5); g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(20,22,26,.6)'; g.lineWidth = u; for (const fx2 of [-1, 3, 7]) { g.beginPath(); g.moveTo(fx2 * u, -7.5 * u); g.lineTo(fx2 * u, 2.5 * u); g.stroke(); }
+    g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect(-3 * u, -8.5 * u, 11 * u, 1.5 * u);
+    // the hammer, cocked back once it's ready to fire
+    const cock = A.tt > .3 && A.tt < .5 ? 1 : 0; g.save(); g.translate(-9 * u, -7 * u); g.rotate(-.5 * cock); g.beginPath(); g.moveTo(0, 0); g.lineTo(-3 * u, -6 * u); g.lineTo(-6 * u, -6.5 * u); g.lineTo(-4 * u, -3 * u); g.lineTo(-2 * u, 1 * u); g.closePath(); g.fillStyle = '#3a4048'; g.fill(); g.lineWidth = 1.1 * u; g.strokeStyle = ol; g.stroke(); g.restore();
+    // trigger guard and trigger
+    g.lineWidth = 1.6 * u; g.strokeStyle = '#2c3138'; g.beginPath(); g.arc(0, 8 * u, 5 * u, -.2, Math.PI + .2); g.stroke();
+    g.lineWidth = 1.4 * u; g.beginPath(); g.moveTo(0, 6 * u); g.quadraticCurveTo(-2 * u, 9 * u, -1 * u, 11 * u); g.stroke();
+    // the round hand gripping it
+    g.beginPath(); g.arc(-12 * u, 15 * u, SQ * .1, 0, TAU); g.fillStyle = fill; g.fill(); g.lineWidth = 2.5; g.strokeStyle = line; g.stroke();
+    g.restore();
+  }
+  // a quick four-point star of light
+  function drawFlare(g, q, k, a) { const r = SQ * .45 * q.s * (1 - k * .4), w = 3 * q.s * (1 - k); g.save(); g.globalCompositeOperation = 'lighter'; g.translate(q.x, q.y); g.rotate(k * .8);
+    for (const [al, lw] of [[.35, w * 3], [.95, w]]) { g.strokeStyle = 'rgba(' + q.c + ',' + al * a + ')'; g.lineWidth = Math.max(.5, lw); g.lineCap = 'round'; g.beginPath(); g.moveTo(-r, 0); g.lineTo(r, 0); g.moveTo(0, -r * .7); g.lineTo(0, r * .7); g.stroke(); }
+    g.fillStyle = 'rgba(255,255,255,' + a + ')'; g.beginPath(); g.arc(0, 0, 3 * q.s * (1 - k), 0, TAU); g.fill(); g.restore(); return true; }

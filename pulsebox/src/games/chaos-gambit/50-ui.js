@@ -4,7 +4,7 @@
   const SV = () => K.save.cg || (K.save.cg = { wins: 0, played: 0, rate: false, mode: 'chaos', seats: [{ kind: 'me', lv: 1 }, { kind: 'bot', lv: 1 }, { kind: 'bot', lv: 1 }] });
   let screen = 'menu', G = null, T = 0, mx = -1, my = -1, btns = [], hover = null;
   function newGame(mode, seats, online) {
-    G = { scorch: [], cracks: [], trail: [], jolt: null, land: null, hold: 0, ifr: null, ghosts: [], fork: null, prom: null, wall: null, wave: null, punch: null, threat: null, evHist: [0], drop: null, snap: null, banner: null, mode, seats, online: !!online, P: fromFen(START), turn: 'w', n: 0, log: [], sel: -1, tool: null, shoveFrom: -1, anim: null, over: null, busy: false, wait: 0, ev: {}, last: null, promo: null, msg: '', msgT: 0, caps: { w: [], b: [] }, lastGrade: null, std: true, chk: null, mate: null };
+    G = { scorch: [], cracks: [], trail: [], jolt: null, land: null, hold: 0, ifr: null, ghosts: [], fork: null, prom: null, wall: null, wave: null, punch: null, threat: null, evHist: [0], drop: null, snap: null, banner: null, mode, seats, online: !!online, P: fromFen(START), turn: 'w', n: 0, log: [], sel: -1, tool: null, shoveFrom: -1, anim: null, over: null, busy: false, wait: 0, ev: {}, last: null, promo: null, msg: '', msgT: 0, caps: { w: [], b: [] }, lastGrade: null, std: true, chk: null, mate: null, mateDone: null };
     G.P.hist.push(posKey(G.P));
     flip = seats[1].kind === 'me' && seats[0].kind !== 'me';
     screen = 'game'; FX.length = 0;
@@ -28,13 +28,12 @@
     const ev = applyMove(P, m);
     G.anim = moveAnim(m, side, inCheck(P, P.side)); G.threat = null; G.prom = null;
     // a knight's fork dance keeps going to the music while that knight is still on its square
-    { const F = G.fork, pc = F && P.b[F.sq]; if (F && F.music && pc && pc === F.c + 'N') F.ts = F.ts.filter(q => P.b[q] && P.b[q][0] !== F.c); else G.fork = null; } K.noise(.09 + G.anim.d * .2, .035, 2600);
+    { const F = G.fork, pc = F && P.b[F.sq]; if (F && F.music && pc && pc === F.c + 'N') F.ts = F.ts.filter(q => P.b[q] && P.b[q][0] !== F.c); else G.fork = null; } sWhoosh(G.anim.d, .04);
     G.last = { f: m.f, t: m.t };
     const rec = { san, side, m, ply: G.log.length, before, grade: null };
     G.log.push(rec);
     // sounds and sparks
     const cx = sx(m.t) + SQ / 2, cy = sy(m.t) + SQ / 2;
-    if (!m.pr) K.sfx(m.cs ? 320 : 420, .06, 'triangle', .1);
     G.chk = inCheck(P, P.side) && legal(P).length ? { sq: kingSq(P, P.side), from: checkers(P), t: 0, on: 0 } : null;
     if (ev.glued) { setTimeout(() => { say('STUCK!', cx, cy - 20, '#6ee06e', 22); burst(cx, cy, ['#6ee06e', '#3aa04a'], 20, 140); K.sfx(120, .3, 'sine', .1, -30); }, 220); }
     if (SV().rate) gradeMove(rec);
@@ -87,12 +86,12 @@
     return finish(G.mode === 'chaos' ? 'c' : 'draw', why);
   }
   function finish(win, why) {
-    G.over = { win, why, t: 0 }; G.turn = 'x';
+    G.over = { win, why, t: 0 }; G.turn = 'x'; G.fork = null;
     if (why === 'Checkmate') { const lose = other(win), P = G.P; G.mate = { sq: kingSq(P, lose), p: lose + 'K', from: checkers(P), t: 0, ev: 0 }; G.chk = null; }
     G.pend = [why === 'Checkmate' ? 'CHECKMATE' : win === 'c' ? 'CHAOS WINS' : win === 'draw' ? 'DRAW' : 'GAME OVER', win === 'c' ? PUR : why === 'Checkmate' ? '#ffd23f' : INK];
     const s = SV(); s.played++;
     const myWin = (win === 'w' && mine(0)) || (win === 'b' && mine(1)) || (win === 'c' && G.mode === 'chaos' && mine(2));
-    if (myWin) { s.wins++; K.score = s.wins; K.chime(523, [0, 4, 7, 12, 16, 19, 24]); for (let i = 0; i < 6; i++) setTimeout(() => burst(BX + R() * SQ * 8, BY + R() * SQ * 4, ['#8be04e', '#ffd23f', '#c77dff', '#ffffff'], 30, 300), (G.mate ? 2400 : 0) + i * 220); }
+    if (myWin) { s.wins++; K.score = s.wins; K.chime(523, [0, 4, 7, 12, 16, 19, 24]); for (let i = 0; i < 6; i++) setTimeout(() => burst(BX + R() * SQ * 8, BY + R() * SQ * 4, ['#8be04e', '#ffd23f', '#c77dff', '#ffffff'], 30, 300), (G.mate ? 1900 : 0) + i * 220); }
     else K.sfx(160, .6, 'triangle', .08, -60);
     K.persist();
     try { if (myWin && window.parent !== window) window.parent.postMessage({ pbx: 'score', score: s.wins }, location.origin); } catch (e) {}
@@ -162,5 +161,5 @@
     }
     G.sel = P.b[s] && P.b[s][0] === P.side ? s : -1;
     if (G.sel >= 0 && P.stuck[s]) { note('That piece is glued for ' + P.stuck[s] + ' more turn' + (P.stuck[s] > 1 ? 's' : '') + '!'); G.sel = -1; }
-    if (G.sel >= 0) K.sfx(660, .03, 'triangle', .05);
+    if (G.sel >= 0) sClick();
   }
