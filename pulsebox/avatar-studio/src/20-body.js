@@ -15,7 +15,7 @@
    Profile picture crop: square (55, 38, 290, 290)
    ========================================================================== */
 const G = {
-  cx: 200, headTop: 86, templeW: 84, eyeY: 186, eyeDX: 40, browY: 156, noseY: 214, mouthY: 240,
+  cx: 200, headTop: 86, templeW: 84, eyeY: 186, eyeDX: 40, browY: 159, noseY: 220, mouthY: 249,
   earX: 88, earY: 196, neckTop: 244, neckBot: 300, neckW: 24, shoulderY: 304,
   armL: 'M124 312Q104 372 106 436', armR: 'M276 312Q296 372 294 436', armW: 28,
   handL: [104, 450], handR: [296, 450], waistY: 440, hipY: 452,
@@ -27,12 +27,12 @@ const G = {
 /* ---------- body shape: build (width), height, and head proportion. The head and the body are drawn in their own
    coordinates and scaled here, so every hairstyle, hat and outfit fits every combination. ---------- */
 /* build: upper body width (shoulders, chest, arms, hands), leg and hip width, neck thickness */
-[['slim', 'Slim', 1, .94, 1], ['average', 'Average', 1.12, 1.02, 1.12], ['athletic', 'Athletic', 1.24, 1.04, 1.24], ['sturdy', 'Sturdy', 1.3, 1.16, 1.32], ['broad', 'Broad', 1.38, 1.26, 1.4]]
+[['slim', 'Slim', .96, .94, .92], ['average', 'Average', 1.04, 1, 1], ['athletic', 'Athletic', 1.16, 1.02, 1.1], ['sturdy', 'Sturdy', 1.24, 1.12, 1.18], ['broad', 'Broad', 1.32, 1.22, 1.26]]
   .forEach(([id, name, ux, lx, nk]) => addAsset('build', { id, name, ux, lx, nk }));
 /* height: torso length and leg length (adult legs are long next to the torso; short is the old, younger look) */
 [['short', 'Short', 1, 1.22], ['average', 'Average', 1.04, 1.42], ['tall', 'Tall', 1.08, 1.62]].forEach(([id, name, uy, ly]) => addAsset('height', { id, name, uy, ly }));
 /* proportion: how big the head is next to the body (Cartoon is the classic big-head look; Mature is closer to a teen or adult) */
-[['cartoon', 'Cartoon', 1, 0], ['balanced', 'Balanced', .85, -8], ['mature', 'Mature', .74, -16]].forEach(([id, name, k, dy]) => addAsset('prop', { id, name, k, dy }));
+[['cartoon', 'Cartoon', 1, 0], ['balanced', 'Balanced', .84, -8], ['mature', 'Mature', .74, -16]].forEach(([id, name, k, dy]) => addAsset('prop', { id, name, k, dy }));
 function headT(cfg) { const p = assetOf('prop', cfg.body && cfg.body.prop) || assetOf('prop', 'balanced'); return { k: p.k, dy: p.dy, t: `translate(200 ${300 + p.dy}) scale(${p.k}) translate(-200 -300)` }; }
 /* the body in three layers: upper (torso, arms, tops, hands), lower (legs, bottoms, scaled from the hips) and feet (shoes, moved to the ankles but never stretched) */
 function bodyT(cfg) {
@@ -53,17 +53,18 @@ function mapBox(box, kind, cfg) {
 [['soft', 'Soft', 0], ['defined', 'Defined', 1], ['strong', 'Strong', 2]].forEach(([id, name, lv]) => addAsset('def', { id, name, lv }));
 
 /* ---------- face shapes: right-side control points (the left side is mirrored); the cranium stays the same ---------- */
+/* adult face shapes: the cheekbones are never wider than the temples, the jaw tapers, the chin sits low (a longer face) */
 const SHAPES = [
-  ['round', 'Round', [290, 196], [272, 240], 22, 262, 1],
-  ['oval', 'Oval', [285, 192], [260, 242], 14, 270, 1],
-  ['soft-square', 'Soft square', [290, 196], [284, 238], 38, 262, .9],
-  ['heart', 'Heart', [291, 186], [250, 240], 6, 270, 1],
-  ['long', 'Long', [283, 200], [264, 254], 18, 280, 1],
-  ['wide', 'Wide', [297, 198], [286, 240], 30, 258, 1],
-  ['diamond', 'Diamond', [293, 192], [256, 244], 8, 272, .85],
-  ['pear', 'Pear', [288, 204], [291, 240], 34, 260, 1],
-  ['bean', 'Soft round', [288, 202], [278, 248], 26, 266, 1.05],
-  ['angular', 'Angular', [290, 192], [274, 246], 24, 268, .55],
+  ['round', 'Round', [284, 198], [270, 248], 24, 280, 1],
+  ['oval', 'Oval', [282, 196], [260, 252], 16, 286, 1],
+  ['soft-square', 'Soft square', [284, 198], [276, 250], 34, 280, .9],
+  ['heart', 'Heart', [285, 190], [250, 250], 8, 288, 1],
+  ['long', 'Long', [279, 200], [262, 260], 18, 294, 1],
+  ['wide', 'Wide', [288, 200], [280, 248], 30, 276, 1],
+  ['diamond', 'Diamond', [287, 194], [256, 252], 10, 288, .85],
+  ['pear', 'Pear', [281, 206], [282, 250], 32, 278, 1],
+  ['bean', 'Soft round', [283, 204], [272, 254], 26, 284, 1.05],
+  ['angular', 'Angular', [284, 194], [272, 252], 22, 286, .55],
 ];
 SHAPES.forEach(([id, name, cheek, jaw, chinW, chinY, t]) => addAsset('shape', { id, name, cheek, jaw, chinW, chinY, t }));
 function headPath(shape) {
@@ -84,7 +85,7 @@ const EARS = [
 EARS.forEach(([id, name, rx, ry, kind]) => addAsset('ears', { id, name, rx, ry, kind }));
 function earSvg(id, skin, s) {
   const e = assetOf('ears', id) || AV.items.ears[0], x = 200 + s * (G.earX - (e.kind === 3 ? 4 : 0)), y = G.earY;
-  const o = ink(skin), inner = shade(skin, -.16);
+  const o = skinInk(skin), inner = shade(skin, -.16);
   let d;
   if (e.kind === 2) d = smooth([[x - s * 8, y - e.ry * .9], [x + s * e.rx * 1.25, y - e.ry * 1.25], [x + s * e.rx, y + e.ry * .3], [x + s * 2, y + e.ry * .95], [x - s * 8, y + e.ry * .6]]);
   else if (e.kind === 1) d = smooth([[x - s * 8, y - e.ry * .85], [x + s * e.rx * .9, y - e.ry * .8], [x + s * e.rx, y + e.ry * .2], [x + s * e.rx * .55, y + e.ry * 1.1], [x - s * 6, y + e.ry * .85]]);
@@ -96,14 +97,15 @@ function earSvg(id, skin, s) {
 
 /* ---------- head, neck, body ---------- */
 function headSvg(ctx) {
-  const { skin, uid } = ctx, hp = headPath(ctx.face.shape), o = ink(skin);
+  const { skin, uid } = ctx, hp = headPath(ctx.face.shape), o = skinInk(skin);
   /* soft form shading: a darker sweep on the right and under the jaw, a light patch top-left */
-  return `<clipPath id="${uid}hc"><path d="${hp}"/></clipPath>` + P(hp, skin, { o, w: 3.8 }) +
+  return `<clipPath id="${uid}hc"><path d="${hp}"/></clipPath>` + P(hp, skin, { o, w: 2.6 }) +
     `<linearGradient id="${uid}hs" x1="0" y1="0" x2="1" y2="0"><stop offset=".5" stop-color="${shade(skin, -.3)}" stop-opacity="0"/><stop offset="1" stop-color="${shade(skin, -.3)}" stop-opacity=".42"/></linearGradient>` +
     `<radialGradient id="${uid}hh" cx=".36" cy=".2" r=".5"><stop offset="0" stop-color="#ffffff" stop-opacity=".22"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>` +
     `<linearGradient id="${uid}hj" x1="0" y1="0" x2="0" y2="1"><stop offset=".72" stop-color="${shade(skin, -.3)}" stop-opacity="0"/><stop offset="1" stop-color="${shade(skin, -.3)}" stop-opacity=".38"/></linearGradient>` +
-    g(defShade(ctx) + `<rect x="100" y="80" width="200" height="200" fill="url(#${uid}hs)"/><rect x="100" y="80" width="200" height="200" fill="url(#${uid}hj)"/><rect x="100" y="80" width="200" height="200" fill="url(#${uid}hh)"/>`, `clip-path="url(#${uid}hc)"`) +
-    `<path d="${hp}" fill="none" stroke="${o}" stroke-width="3.8" stroke-linejoin="round"/>`;
+    `<linearGradient id="${uid}hf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(skin, -.45)}" stop-opacity=".42"/><stop offset="1" stop-color="${shade(skin, -.45)}" stop-opacity="0"/></linearGradient>` +
+    g(`<rect x="100" y="100" width="200" height="62" fill="url(#${uid}hf)"/>` + E(160, 226, 18, 10, mix(skin, '#ff5a6e', .5), { w: 0, op: .08 }) + E(240, 226, 18, 10, mix(skin, '#ff5a6e', .5), { w: 0, op: .08 }) + defShade(ctx) + `<rect x="100" y="80" width="200" height="200" fill="url(#${uid}hs)"/><rect x="100" y="80" width="200" height="200" fill="url(#${uid}hj)"/><rect x="100" y="80" width="200" height="200" fill="url(#${uid}hh)"/>`, `clip-path="url(#${uid}hc)"`) +
+    `<path d="${hp}" fill="none" stroke="${o}" stroke-width="2.6" stroke-linejoin="round"/>`;
 }
 function defShade(ctx) {
   const lv = (assetOf('def', ctx.face.def) || { lv: 0 }).lv; if (!lv) return '';
@@ -116,14 +118,36 @@ function defShade(ctx) {
     (lv === 2 ? L(`M${200 - cx + 22} 210Q${200 - cx + 30} 228 ${200 - cx + 40} 236`, sh, 2, { op: .22 }) + L(`M${200 + cx - 22} 210Q${200 + cx - 30} 228 ${200 + cx - 40} 236`, sh, 2, { op: .22 }) : '');
 }
 function neckSvg(ctx) {
-  const { skin } = ctx, o = ink(skin), c = chinOf(ctx.face.shape), nb = ctx.neckBot || 300;
+  const { skin } = ctx, o = skinInk(skin), c = chinOf(ctx.face.shape), nb = ctx.neckBot || 300;
   const nw = 24 * (ctx.neckK || 1), l = 200 - nw, r = 200 + nw;
   return P(`M${f1(l)} ${c - 30}L${f1(l)} ${nb}Q200 ${nb + 12} ${f1(r)} ${nb}L${f1(r)} ${c - 30}Z`, skin, { o }) + P(`M177 ${c - 6}Q200 ${c + 16} 223 ${c - 6}L223 ${c + 8}Q200 ${c + 26} 177 ${c + 8}Z`, shade(skin, -.24), { w: 0, op: .55 });
 }
-function legsSkinSvg(ctx) { const { skin } = ctx, o = ink(skin); return limb(G.legL, skin, G.legW, { o }) + limb(G.legR, skin, G.legW, { o }); }
-function upperSkinSvg(ctx) { const { skin } = ctx, o = ink(skin); return P(G.torso, skin, { o }) + limb(G.armL, skin, G.armW, { o }) + limb(G.armR, skin, G.armW, { o }); }
+/* limbs with real shape: shoulder, upper arm, elbow, forearm, wrist; hip, thigh, knee, calf, ankle */
+const ARM_PROF = [[0, 15.5], [.3, 14.2], [.52, 12], [.68, 12.6], [.88, 10.6], [1, 9.6]], LEG_PROF = [[0, 24], [.28, 22], [.52, 17], [.66, 18.6], [.86, 14], [1, 12]];
+function armPath(s) { return s < 0 ? taper([124, 312], [104, 372], [106, 436], ARM_PROF) : taper([276, 312], [296, 372], [294, 436], ARM_PROF.map(([t, w]) => [t, w])); }
+function legPath(s) { return s < 0 ? taper([172, 446], [171, 506], [170, 566], LEG_PROF) : taper([228, 446], [229, 506], [230, 566], LEG_PROF); }
+function limbShade(d, skin, uid, k, s) {
+  /* the side away from the light (right) is darker; a soft highlight runs down the lit side */
+  return `<clipPath id="${uid}${k}"><path d="${d}"/></clipPath>` + g(`<path d="${d}" transform="translate(7 0)" fill="${shade(skin, -.28)}" opacity=".32"/><path d="${d}" transform="translate(-6 -2) scale(1 1)" fill="none" stroke="#ffffff" stroke-width="3" opacity=".1"/>`, `clip-path="url(#${uid}${k})"`);
+}
+function legsSkinSvg(ctx) {
+  const { skin, uid } = ctx, o = skinInk(skin);
+  return both(s => { const d = legPath(s); return P(d, skin, { o, w: 3 }) + limbShade(d, skin, uid, 'lg' + (s < 0 ? 'l' : 'r'), s) + `<path d="${d}" fill="none" stroke="${o}" stroke-width="3"/>` + L(`M${f1(s < 0 ? 163 : 223)} 508q4 3 10 0`, shade(skin, -.3), 1.6, { op: .45 }); });
+}
+function upperSkinSvg(ctx) {
+  const { skin, uid } = ctx, o = skinInk(skin);
+  return P(G.torso, skin, { o, w: 3 }) + both(s => { const d = armPath(s); return P(d, skin, { o, w: 3 }) + limbShade(d, skin, uid, 'ar' + (s < 0 ? 'l' : 'r'), s) + `<path d="${d}" fill="none" stroke="${o}" stroke-width="3"/>` + L(`M${f1(s < 0 ? 100 : 290)} 384q4 2 9 -1`, shade(skin, -.3), 1.4, { op: .4 }); });
+}
+/* relaxed hands, palms toward the body: back of the hand, curled fingers with creases, the thumb in front */
 function handsSvg(ctx) {
-  const { skin } = ctx, o = ink(skin);
-  const hand = s => { const [x, y] = s < 0 ? G.handL : G.handR; return P(smooth([[x - 12, y - 10], [x + 11, y - 11], [x + 13, y + 6], [x + 2, y + 17], [x - 11, y + 8]]), skin, { o }) + P(smooth([[x - s * 9, y - 6], [x - s * 17, y - 3], [x - s * 15, y + 6], [x - s * 8, y + 5]]), skin, { o, w: 3 }); };
-  return hand(-1) + hand(1);
+  const { skin } = ctx, o = skinInk(skin), dk = shade(skin, -.3);
+  const hand = s => {
+    const [x0, y0] = s < 0 ? G.handL : G.handR, x = x0 + s * 1, y = y0 + 1, n = -s;
+    const back = smooth([[x + s * 8.5, y - 13], [x + s * 12, y + 1], [x + s * 11, y + 14], [x + s * 4, y + 21], [x + n * 4, y + 19], [x + n * 9, y + 9], [x + n * 8.5, y - 13]], true, .9);
+    const thumb = smooth([[x + n * 5, y - 6], [x + n * 12, y - 1], [x + n * 13.5, y + 7], [x + n * 9, y + 11], [x + n * 5, y + 5]], true, .9);
+    return P(back, skin, { o, w: 2.8 }) + E(x + s * 6, y + 6, 5, 11, dk, { w: 0, op: .28 }) +
+      L(`M${f1(x + s * 7)} ${f1(y + 9)}q${f1(-s * 1)} 5 ${f1(-s * 2)} 9M${f1(x + s * 2)} ${f1(y + 11)}q0 5 ${f1(-s * 1)} 8M${f1(x + n * 2.5)} ${f1(y + 10)}q0 4 ${f1(n * .5)} 7`, o, 1.4, { op: .55 }) +
+      P(thumb, skin, { o, w: 2.6 }) + L(`M${f1(x + n * 8)} ${f1(y - 1)}q${f1(n * 3)} 3 ${f1(n * 3)} 8`, '#ffffff', 1.6, { op: .18 });
+  };
+  return both(s => { const [x0, y0] = s < 0 ? G.handL : G.handR; return trf(hand(s), `translate(${x0} ${y0 - 12}) scale(1.22) translate(${-x0} ${-(y0 - 12)})`); });
 }

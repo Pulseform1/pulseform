@@ -64,7 +64,7 @@ function eyeSvg(id, cx, cy, s, ctx, X) {
   const ew = Object.assign({}, e, { w: e.w * ctx.eyeK, h: e.h * wide * ctx.eyeK, tilt: (e.tilt || 0) + ctx.eyeTilt });
   const { top, bot } = eyeOutline(ew, cx, cy, s), shape = smooth(top.concat(bot), true, .95), topLine = smooth(top, false, .95);
   const ir = Math.min(ew.w, ew.h * 1.05) * (e.ir || .8) * (X.wide ? .82 : 1), ix = cx + s * .5 + look[0], iy = cy + 1 + look[1];
-  let inner = P(shape, WHITE, { w: 0 }) +
+  let inner = P(shape, WHITE, { w: 0 }) + E(cx, cy - ew.h * .95, ew.w * 1.2, ew.h * .62, shade(skin, -.45), { w: 0, op: .22 }) +
     C(ix, iy, ir, col, { w: 0 }) + C(ix, iy, ir, 'none', { w: 1.6, o: shade(col, -.45) }) + (e.ring ? C(ix, iy, ir * .7, 'none', { w: 1.6, o: shade(col, .4) }) : '') +
     E(ix, iy + ir * .25, ir * .7, ir * .55, shade(col, .28), { w: 0, op: .45 }) + C(ix, iy, ir * .48, '#140b16', { w: 0 }) +
     C(ix - ir * .38, iy - ir * .42, Math.max(1.8, ir * .3), '#ffffff', { w: 0 }) + C(ix + ir * .35, iy + ir * .3, Math.max(1, ir * .13), '#ffffff', { w: 0 });
@@ -201,7 +201,7 @@ function detailSvg(id, skin, shape) {
     case 'mark-r': return C(238, 222, 2.3, shade(skin, -.55), { w: 0 });
     case 'mark-chin': return C(213, chinOf(shape) - 14, 2.1, shade(skin, -.55), { w: 0 });
     case 'rosy': return E(158, 218, 15, 9, blush, { w: 0, op: .55 }) + E(242, 218, 15, 9, blush, { w: 0, op: .55 });
-    case 'dimples': return L('M178 238q-2 4 1 7', ln, 2, { op: .7 }) + L('M222 238q2 4 -1 7', ln, 2, { op: .7 });
+    case 'dimples': return L('M178 246q-2 4 1 7', ln, 2, { op: .7 }) + L('M222 246q2 4 -1 7', ln, 2, { op: .7 });
     case 'sun': return E(200, 208, 30, 7, blush, { w: 0, op: .35 }) + E(160, 214, 13, 8, blush, { w: 0, op: .35 }) + E(240, 214, 13, 8, blush, { w: 0, op: .35 });
     case 'lash-dots': return [[154, 214], [160, 220], [148, 219], [246, 214], [240, 220], [252, 219]].map(([x, y]) => C(x, y, 1.6, shade(skin, -.4), { w: 0, op: .8 })).join('');
     default: return '';
@@ -228,13 +228,15 @@ function faceSvg(ctx) {
   out += both(s => eyeSvg(f.eyes, 200 + s * ctx.eyeDX, G.eyeY, s, ctx, eyeX(s)));
   out += both(s => browSvg(f.brows, s, browCol, x.brow || {}, ctx.eyeDX));
   const nk = fsv('noseSize', f.noseSize), mk = fsv('mouthSize', f.mouthSize);
+  const lip = mix(skin, '#c0455e', isDark(skin) ? .3 : .38);
+  out += E(200, G.mouthY + 9, 8.5 * mk, 3, lip, { w: 0, op: .45 }) + E(198, G.mouthY + 8.4, 3.5 * mk, 1, '#ffffff', { w: 0, op: .18 });
   out += trf(noseSvg(f.nose, skin), `translate(200 ${G.noseY}) scale(${nk}) translate(-200 ${-G.noseY})`) + trf(mouthSvg(x.mouth || f.mouth, skin), `translate(200 0) scale(${mk} 1) translate(-200 0)`);
   return out;
 }
 
 /* ---------- fine tuning: sizes, spacing and tilt (small closed lists, saved by name) ---------- */
 const FACE_SIZES = {
-  eyeSize: [['small', 'Small', .92], ['medium', 'Medium', 1.02], ['large', 'Large', 1.14]],
+  eyeSize: [['small', 'Small', .98], ['medium', 'Medium', 1.1], ['large', 'Large', 1.22]],
   eyeSpace: [['close', 'Close', 36], ['normal', 'Normal', 40], ['wide', 'Wide', 44]],
   eyeTilt: [['down', 'Down', -2.5], ['level', 'Level', 0], ['up', 'Up', 2.5]],
   noseSize: [['small', 'Small', .85], ['medium', 'Medium', 1], ['large', 'Large', 1.2]],
@@ -247,8 +249,8 @@ const fsv = (k, v) => (FACE_SIZES[k].find(x => x[0] === v) || FACE_SIZES[k].find
 function beardRegion(kind, s) {
   /* the top edge of the beard: from the sideburns, along the cheeks, dipping under the nose for the moustache */
   const R = kind === 'low'
-    ? [[290, 206], [272, 224], [244, 236], [222, 236], [210, 233], [200, 234]]
-    : [[288, 194], [270, 212], [242, 228], [222, 230], [208, 225], [200, 227]];
+    ? [[286, 210], [270, 230], [244, 244], [222, 244], [210, 240], [200, 241]]
+    : [[284, 198], [268, 218], [242, 236], [222, 238], [208, 233], [200, 235]];
   const pts = R.concat(R.slice(0, -1).reverse().map(([x, y]) => [mirX(x), y]));
   return smooth(pts, false, .9) + `L${mirX(320)} ${pts[pts.length - 1][1]}L80 360L320 360L320 ${R[0][1]}Z`;
 }
@@ -264,8 +266,8 @@ function beardSvg(ctx) {
   if (id === 'sideburns') { const d = both(sd => `M${200 + sd * 98} 150L${200 + sd * 72} 150L${200 + sd * 76} 222L${200 + sd * 98} 226Z`); return clip + inHead(P(d, col, { w: 0 }) + texture(170, 20, .4)) + edge(d); }
   if (id === 'chinstrap') return clip + `<clipPath id="${uid}c"><rect x="60" y="204" width="280" height="200"/></clipPath>` + inHead(g(`<path d="${hp}" fill="none" stroke="${col}" stroke-width="22"/>`, `clip-path="url(#${uid}c)"`));
   if (id === 'goatee') {
-    const d = smooth([[176, 238], [186, 229], [200, 231], [214, 229], [224, 238], [222, 256], [212, s.chinY + 5], [188, s.chinY + 5], [178, 256]], true, .9);
-    return clip + E(200, s.chinY + 2, 13, 8, col, { o }) + inHead(P(d, col, { w: 0 }) + texture(232, 18, .5)) + edge(d) + L(`M186 229Q200 225 214 229`, o, 1.6, { op: .5 });
+    const d = smooth([[176, 246], [186, 237], [200, 239], [214, 237], [224, 246], [222, 264], [212, s.chinY + 5], [188, s.chinY + 5], [178, 264]], true, .9);
+    return clip + E(200, s.chinY + 2, 13, 8, col, { o }) + inHead(P(d, col, { w: 0 }) + texture(232, 18, .5)) + edge(d) + L(`M186 237Q200 233 214 237`, o, 1.6, { op: .5 });
   }
   const d = beardRegion(id === 'short' ? 'low' : 'high');
   const lobe = id === 'full' ? P(smooth([[200 + (s.jaw[0] - 200) * .78, s.jaw[1] - 6], [200 + s.chinW + 18, s.chinY + 14], [200, s.chinY + 22], [200 - s.chinW - 18, s.chinY + 14], [200 - (s.jaw[0] - 200) * .78, s.jaw[1] - 6]], true, .9), col, { o })

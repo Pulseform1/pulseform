@@ -27,9 +27,9 @@ function defaultConfig() {
   const first = c => (AV.items[c].find(x => !isLockable(x)) || AV.items[c][0] || {}).id || null;
   const sel = (c, id) => { const it = assetOf(c, id || first(c)); return it ? { id: it.id, c1: it.def.c1 || null, c2: it.def.c2 || null, pat: it.def.pat || '' } : null; };
   return {
-    v: CFG_VERSION, skin: 's09', body: { build: 'average', height: 'average', prop: 'balanced' },
+    v: CFG_VERSION, skin: 's09', body: { build: 'average', height: 'average', prop: 'mature' },
     face: { shape: 'oval', ears: 'small', eyes: 'classic', eyeColor: PAL.eye[1], eyeSize: 'medium', eyeSpace: 'normal', eyeTilt: 'level', brows: 'natural', browColor: null, nose: 'soft', noseSize: 'medium',
-      mouth: 'smile', mouthSize: 'medium', expr: 'happy', detail: 'none', def: 'defined', beard: 'none', beardColor: null, freckles: 0 },
+      mouth: 'smile', mouthSize: 'medium', expr: 'happy', detail: 'none', def: 'soft', beard: 'none', beardColor: null, freckles: 0 },
     hair: sel('hair', 'short-crop') || sel('hair'), top: sel('top', 'tee') || sel('top'), bottom: sel('bottom', 'jeans') || sel('bottom'), shoes: sel('shoes', 'sneakers') || sel('shoes'),
     hat: { id: null, c1: null, c2: null }, acc: Object.fromEntries(ACC_SLOTS.map(([k]) => [k, null])),
     bg: sel('bg', 'pulse-grad') || sel('bg'), frame: sel('frame', 'basic') || sel('frame'),

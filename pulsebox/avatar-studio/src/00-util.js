@@ -12,7 +12,7 @@ function mix(a, b, t) { const A = hexRgb(a), B = hexRgb(b); return rgbHex(A[0] +
 /* shade: k < 0 darkens toward a cool deep purple (keeps shadows lively), k > 0 lightens toward white */
 function shade(c, k) { return k < 0 ? mix(c, '#24123a', -k) : mix(c, '#ffffff', k); }
 /* the outline colour for a fill: a deep, slightly cool version of it */
-function ink(c) { return /^#[0-9a-f]{3,6}$/i.test(String(c)) ? mix(c, '#1c1228', .68) : '#1c1228'; }
+function ink(c) { return /^#[0-9a-f]{3,6}$/i.test(String(c)) ? mix(shade(c, -.1), '#1c1228', .55) : '#2a2036'; }
 function lum(c) { const [r, g, b] = hexRgb(c).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * r + .7152 * g + .0722 * b; }
 const isDark = c => lum(c) < .22;
 
@@ -46,7 +46,7 @@ const both = fn => fn(-1) + fn(1);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 /* a filled shape with a clean outline: P(d, fill, {w: outline width, o: outline colour, op: opacity, extra attrs}) */
 function P(d, fill, o = {}) {
-  const w = o.w ?? 3.5, st = o.o ?? (fill === 'none' ? '#1c1228' : ink(fill));
+  const w = o.w != null ? o.w * .78 : 2.6, st = o.o ?? (fill === 'none' ? '#2a2036' : ink(fill));
   return `<path d="${d}" fill="${fill}"${w ? ` stroke="${st}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"` : ''}${o.op != null ? ` opacity="${o.op}"` : ''}${o.a ? ' ' + o.a : ''}/>`;
 }
 /* a plain line/stroke path, no fill */
@@ -55,6 +55,18 @@ const E = (cx, cy, rx, ry, fill, o = {}) => P(`M${f1(cx - rx)} ${f1(cy)}a${f1(rx
 const C = (cx, cy, r, fill, o = {}) => E(cx, cy, r, r, fill, o);
 const ellD = (cx, cy, rx, ry) => `M${f1(cx - rx)} ${f1(cy)}a${f1(rx)} ${f1(ry)} 0 1 0 ${f1(2 * rx)} 0a${f1(rx)} ${f1(ry)} 0 1 0 ${f1(-2 * rx)} 0Z`;
 /* limbs and straps: a thick stroked path with an outline (drawn twice), so joints stay smooth */
-const limb = (d, fill, w, o = {}) => `<path d="${d}" fill="none" stroke="${o.o ?? ink(fill)}" stroke-width="${w + (o.ow ?? 7)}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${fill}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const limb = (d, fill, w, o = {}) => `<path d="${d}" fill="none" stroke="${o.o ?? ink(fill)}" stroke-width="${w + (o.ow ?? 7) * .72}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${fill}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const g = (inner, attrs = '') => `<g${attrs ? ' ' + attrs : ''}>${inner}</g>`;
 const trf = (inner, t) => `<g transform="${t}">${inner}</g>`;
+
+/* a tapered limb along a quadratic curve p0 -> c -> p2: prof = [[t, half width], ...]; rounded ends */
+function taper(p0, c, p2, prof) {
+  const at = t => [(1 - t) * (1 - t) * p0[0] + 2 * (1 - t) * t * c[0] + t * t * p2[0], (1 - t) * (1 - t) * p0[1] + 2 * (1 - t) * t * c[1] + t * t * p2[1]];
+  const tan = t => { const dx = 2 * (1 - t) * (c[0] - p0[0]) + 2 * t * (p2[0] - c[0]), dy = 2 * (1 - t) * (c[1] - p0[1]) + 2 * t * (p2[1] - c[1]), l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; };
+  const A = [], B = [];
+  for (const [t, w] of prof) { const [x, y] = at(t), [tx, ty] = tan(t); A.push([x - ty * w, y + tx * w]); B.push([x + ty * w, y - tx * w]); }
+  const [sx, sy] = at(0), [ex, ey] = at(1), [t0x, t0y] = tan(0), [t1x, t1y] = tan(1), w0 = prof[0][1], w1 = prof[prof.length - 1][1];
+  return smooth([[sx - t0x * w0 * .9, sy - t0y * w0 * .9], ...A, [ex + t1x * w1 * .8, ey + t1y * w1 * .8], ...B.reverse()], true, .95);
+}
+/* outline colour for skin: a warm deep version of the tone, lighter than other outlines */
+const skinInk = c => mix(shade(c, -.12), '#2a1220', .45);

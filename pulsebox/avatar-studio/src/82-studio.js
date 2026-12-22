@@ -128,7 +128,7 @@ function studioHtml() {
 function renderStage() {
   const v = $('#stageView'); if (!v) return;
   const cur = ST.cur, saved = ST.player.cfg || defaultConfig();
-  const one = cfg => ST.view === 'pfp' ? pfpSvg(cfg, { shape: ST.shape, size: 512, anim: ST.player.prefs.anim }) : avatarSvg(cfg, { view: 'full', bg: ST.player.prefs.bodyBg });
+  const one = cfg => ST.view === 'pfp' ? pfpSvg(cfg, { shape: ST.shape, size: 512, anim: ST.player.prefs.anim }) : avatarSvg(cfg, { view: 'full', bg: ST.player.prefs.bodyBg, fx: true });
   if (ST.compare) v.innerHTML = `<div class="cmp"><figure><figcaption>Before (saved)</figcaption>${one(saved)}</figure><figure><figcaption>After (now)</figcaption>${one(cur)}</figure></div>`;
   else v.innerHTML = `<div class="av-wrap ${ST.view}" style="--z:${ST.zoom}">${one(cur)}</div>`;
   $$('[data-act=view]').forEach(b => b.setAttribute('aria-selected', b.dataset.v === ST.view));

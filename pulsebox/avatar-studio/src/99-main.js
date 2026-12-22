@@ -22,7 +22,7 @@
       else c[gal] = { id: it.id, c1: it.def.c1, c2: it.def.c2, pat: it.def.pat || '' };
       if (q.get('hat') && gal !== 'hat') c.hat = { id: q.get('hat') };
       if (q.get('hair') && gal !== 'hair') c.hair = { id: q.get('hair'), c1: '#5a3a26' };
-      const svg = gal === 'bg' || gal === 'frame' || view === 'pfp' ? pfpSvg(c, { shape: q.get('shape') || 'circle', size: 256 }) : avatarSvg(c, { view });
+      const svg = gal === 'bg' || gal === 'frame' || view === 'pfp' ? pfpSvg(c, { shape: q.get('shape') || 'circle', size: 256 }) : avatarSvg(c, { view, fx: !q.get('nofx') });
       return `<figure>${svg}<figcaption>${esc(it.name)}${it.group ? ' · ' + esc(it.group) : ''}</figcaption></figure>`;
     }).join('')}</div>`;
     window.GALLERY_READY = true; return;

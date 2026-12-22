@@ -64,7 +64,9 @@ function avatarInner(cfg, uid) {
     hb = g(hb, `clip-path="url(#${uid}hat)"`); hf = g(hf, `clip-path="url(#${uid}hat)"`);
   }
   const x = assetOf('expr', cfg.face.expr);
+  const sh = `<ellipse cx="200" cy="${f1(bt.ankle + 25)}" rx="${f1(58 * bt.lx)}" ry="9" fill="#05060a" opacity=".32"/>`;
   const body = [
+    sh,
     B(L_('back', acc)), H((hat.back || '') + L_('back', accH) + hb + (top.back || '')),
     LO(legsSkinSvg(ctx) + (bot.body || '')), FT(shoes.body || ''), B(upperSkinSvg(ctx)),
     H(neckSvg(ctx)), B((top.body || '') + L_('body', acc) + handsSvg(ctx)),
@@ -75,7 +77,7 @@ function avatarInner(cfg, uid) {
   return { defs: ctx.defs.join(''), body };
 }
 /* named crops: 'h' boxes are in head coordinates, 'b' in body coordinates; both follow each avatar's proportions */
-const VIEWS = { full: [null, 'full'], head: [[74, 38, 252, 252], 'h'], face: [[126, 128, 148, 148], 'h'], torso: [[70, 230, 260, 260], 'u'], legs: [[100, 420, 200, 200], 'l'] };
+const VIEWS = { full: [null, 'full'], head: [[66, 40, 268, 268], 'h'], face: [[122, 132, 156, 156], 'h'], torso: [[70, 230, 260, 260], 'u'], legs: [[100, 420, 200, 200], 'l'] };
 function pfpBox(cfg) { const [x, y, w] = mapBox(G.pfp, 'h', cfg), s = w * 1.2; return [200 - s / 2, y + w * .02, s, s]; }
 /* the whole figure, hat to shoes, in a 2:3 box (taller builds get a slightly larger box, never cropped) */
 function fullBox(cfg) {
@@ -92,7 +94,7 @@ function avatarSvg(cfg, o = {}) {
   const uid = 'a' + (++RUID).toString(36) + '_', v = viewBox(cfg, o).map(f1), { defs, body } = avatarInner(cfg, uid);
   let bg = '';
   if (o.bg && cfg.bg && cfg.bg.id) { const b = assetOf('bg', cfg.bg.id); if (b) { const c = { uid: uid + 'bg', c1: cfg.bg.c1 || b.def.c1, c2: cfg.bg.c2 || b.def.c2, def: s => s, item: b }; try { bg = b.draw(c, v[0], v[1], v[2], v[3]); } catch (e) { console.error(e); } } }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${v.join(' ')}"${o.cls ? ` class="${o.cls}"` : ''} role="img" aria-label="Avatar"><defs>${defs}</defs>${bg}${body}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${v.join(' ')}"${o.cls ? ` class="${o.cls}"` : ''} role="img" aria-label="Avatar"><defs>${defs}</defs>${bg}${o.fx ? lightFx(uid, body, v) : body}</svg>`;
 }
 /* the profile picture: background, head and shoulders, frame; S x S, circle or square */
 function pfpSvg(cfg, o = {}) {
@@ -105,7 +107,16 @@ function pfpSvg(cfg, o = {}) {
   if (fr) try { frame = fr.draw({ uid: uid + 'fr', c1: cfg.frame.c1 || fr.def.c1, c2: cfg.frame.c2 || fr.def.c2, anim: o.anim !== false && cfg.frame.anim !== false, item: fr }, shape, S); } catch (e) { console.error(e); }
   const clip = shape === 'circle' ? `<circle cx="${S / 2}" cy="${S / 2}" r="${S / 2}"/>` : `<rect width="${S}" height="${S}" rx="${S * .14}"/>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S} ${S}"${o.cls ? ` class="${o.cls}"` : ''} role="img" aria-label="Profile picture"><defs>${defs}<clipPath id="${uid}clip">${clip}</clipPath></defs>` +
-    `<g clip-path="url(#${uid}clip)">${bg}<g transform="scale(${k}) translate(${-vx} ${-vy})">${body}</g></g>${frame}</svg>`;
+    `<g clip-path="url(#${uid}clip)">${bg}<g transform="scale(${k}) translate(${-vx} ${-vy})">${S >= 160 && o.fx !== false ? lightFx(uid, body, [vx, vy, vw, vw]) : body}</g></g>${frame}</svg>`;
+}
+/* soft studio light over the whole figure: light from the top left, shade toward the bottom right, a cool rim on the
+   right edge; masked to the figure's own silhouette, so it unifies skin, hair and clothes like one lit object */
+function lightFx(uid, body, box) {
+  const [x, y, w, h] = box;
+  return `<g id="${uid}fig">${body}</g><mask id="${uid}fm" mask-type="alpha" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}"><use href="#${uid}fig"/></mask>` +
+    `<linearGradient id="${uid}fl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6e8" stop-opacity=".2"/><stop offset=".45" stop-color="#fff6e8" stop-opacity="0"/><stop offset=".62" stop-color="#140a26" stop-opacity="0"/><stop offset="1" stop-color="#140a26" stop-opacity=".3"/></linearGradient>` +
+    `<linearGradient id="${uid}fr" x1="0" y1="0" x2="1" y2="0"><stop offset=".78" stop-color="#9fd8ff" stop-opacity="0"/><stop offset="1" stop-color="#9fd8ff" stop-opacity=".14"/></linearGradient>` +
+    `<g mask="url(#${uid}fm)" pointer-events="none"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${uid}fl)"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${uid}fr)"/></g>`;
 }
 /* rasterise an SVG string to a PNG data URL (for the stored profile picture) */
 function svgToPng(svg, px) {

@@ -25,7 +25,7 @@ function profileCard() {
   const me = ME(), cfg = myShown();
   return `<div class="pv-card"><div class="pv-hero">${pic(me, 132)}<div><h3>Your profile</h3><p class="dim">Level ${me.lvl} · Arcade Ace</p>
     <div class="pv-badges">${['Speed Runner', '50 Games', 'Daily Streak', 'Team Player'].map(b => `<span>${ico('star')}${b}</span>`).join('')}</div></div></div>
-    <div class="pv-body">${avatarSvg(cfg, { view: 'full', bg: true })}<div class="pv-stats"><div><b>184</b><small>Games played</small></div><div><b>37</b><small>Achievements</small></div><div><b>${fmtN(me.score)}</b><small>Points</small></div></div></div></div>`;
+    <div class="pv-body">${avatarSvg(cfg, { view: 'full', bg: true, fx: true })}<div class="pv-stats"><div><b>184</b><small>Games played</small></div><div><b>37</b><small>Achievements</small></div><div><b>${fmtN(me.score)}</b><small>Points</small></div></div></div></div>`;
 }
 const fmtN = n => n.toLocaleString('en-US');
 function leaderboard(compact) {
