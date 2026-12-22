@@ -232,7 +232,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--lime); width: 17px
   .devbar { font-size: 11px; padding: 4px 10px; } .devbar span { display: none; } .devbar::after { content: 'Test site \00b7 saves stay in this browser'; color: #ffd27a; }
   .stage-top { gap: 6px; flex-wrap: nowrap; } .seg button { padding: 6px 9px; font-size: 13px; } .zoom span { min-width: 38px; font-size: 12px; } .zoom button { padding: 4px; }
   #cmpBtn { padding: 6px 8px; font-size: 0; gap: 0; } #cmpBtn .ic { width: 18px; height: 18px; }
-  .stage-view { height: 27vh; min-height: 190px; }
+  .stage-view { height: 24vh; min-height: 170px; }
   .actions { flex-wrap: wrap; } .actions #saveBtn { padding: 8px 12px; } .actions #saveBtn span { font-size: 14px; }
   .mark { width: 28px; height: 28px; }
 }
@@ -247,3 +247,6 @@ input[type=checkbox], input[type=radio] { accent-color: var(--lime); width: 17px
 
 .pv-grid > *, .dev-grid > * { min-width: 0; }
 @media (max-width: 860px) { .vlong { display: none; } }
+.tile .th .ph { display: block; width: 100%; height: 100%; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.06) 50%, transparent 70%) 0 0 / 200% 100%; animation: shimmer 1.2s linear infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+.btn.icon { padding: 10px 11px; }

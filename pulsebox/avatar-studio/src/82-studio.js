@@ -62,6 +62,27 @@ function applyPick(cfg, sub, id) {
   }
   return cfg;
 }
+/* thumbnails are cached by exactly what they show, so a pick in the same category reuses every tile */
+const THUMBS = new Map();
+function thumbCached(sub, cfg) {
+  const k = sub + '|' + ST.shape + '|' + ST.admin.disabled.length + '|' + JSON.stringify(cfg);
+  let v = THUMBS.get(k); if (v == null) { v = thumbSvg(sub, cfg); THUMBS.set(k, v); if (THUMBS.size > 900) THUMBS.delete(THUMBS.keys().next().value); }
+  return v;
+}
+let PEND = [], pendJob = 0;
+/* a tile whose thumbnail is not cached yet gets a placeholder; the queue fills them a few per frame so the page stays responsive */
+function lazyThumb(sub, cfg) {
+  const k = sub + '|' + ST.shape + '|' + ST.admin.disabled.length + '|' + JSON.stringify(cfg), v = THUMBS.get(k);
+  if (v != null) return v;
+  PEND.push([sub, cfg]); return `<i class="ph" data-pend="${PEND.length - 1}"></i>`;
+}
+function fillThumbs() {
+  const job = ++pendJob, list = PEND; PEND = [];
+  const step = n => { if (job !== pendJob) return; const t0 = performance.now(); let i = n;
+    for (; i < list.length && (i - n < 2 || performance.now() - t0 < 12); i++) { const el = document.querySelector(`#panel [data-pend="${i}"]`); if (el) el.outerHTML = thumbCached(list[i][0], list[i][1]); }
+    if (i < list.length) requestAnimationFrame(() => step(i)); };
+  step(0);
+}
 function thumbSvg(sub, cfg) {
   const cat = subCat(sub);
   if (cat === 'bg' || cat === 'frame') return pfpSvg(cfg, { size: 96, shape: ST.shape, anim: false });
@@ -86,12 +107,12 @@ function studioHtml() {
         <div class="stage-note" id="stageNote"></div>
       </div>
       <div class="actions">
-        <button class="btn ghost" data-act="undo" id="undoBtn">${ico('undo')}<span>Undo</span></button>
-        <button class="btn ghost" data-act="redo" id="redoBtn">${ico('redo')}<span>Redo</span></button>
+        <button class="btn ghost icon" data-act="undo" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo">${ico('undo')}</button>
+        <button class="btn ghost icon" data-act="redo" id="redoBtn" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">${ico('redo')}</button>
         <div class="rand-wrap"><button class="btn" data-act="random">${ico('dice')}<span>Randomize</span></button><button class="btn ghost lockbtn" data-act="locks" aria-expanded="false" title="Lock categories before randomizing">${ico('lock')}<span id="lockCount"></span></button>
           <div class="lockpop card" id="lockPop" hidden><b>Keep these when randomizing</b><div class="lockgrid">${LOCKS.map(([k, n]) => `<label><input type="checkbox" data-lock="${k}"> ${n}</label>`).join('')}</div></div></div>
-        <button class="btn ghost" data-act="reset">${ico('reset')}<span>Reset</span></button>
-        <button class="btn pri" data-act="save" id="saveBtn">${ico('save')}<span>Save<span class="long"> avatar</span></span></button>
+        <button class="btn ghost" data-act="reset" title="Reset to your saved avatar" aria-label="Reset avatar">${ico('reset')}<span>Reset</span></button>
+        <button class="btn pri" data-act="save" id="saveBtn">${ico('save')}<span>Save</span></button>
       </div>
     </div>
     <div class="editor card">
@@ -128,10 +149,11 @@ function renderCats() {
 function swatches(label, list, val, act, extra = '') {
   return `<div class="colrow"><span class="lbl">${label}</span><div class="sw">${list.map(c => `<button class="swc${c === val ? ' on' : ''}" style="--c:${c}" data-act="${act}" data-v="${c}" aria-label="${label} ${c}" aria-pressed="${c === val}"></button>`).join('')}${extra}</div></div>`;
 }
-function renderPanel(anim) {
+function renderPanel(anim, headOnly) {
   const sub = ST.sub, cat = subCat(sub), el = $('#panel'); let h = '';
-  if (sub === 'eyeColor') h = swatches('Eye colour', PAL.eye, ST.cur.face.eyeColor, 'eyecol') + `<div class="grid">${PAL.eye.map(c => tile('eyeColor:' + c, 'Eye colour', thumbSvg('eyes', Object.assign(JSON.parse(JSON.stringify(ST.cur)), {}, { face: Object.assign({}, ST.cur.face, { eyeColor: c }) })), c === ST.cur.face.eyeColor, '', 'eyecol', c)).join('')}</div>`;
-  else if (sub === 'freckles') h = `<div class="grid">${['None', 'Light', 'Medium', 'Lots'].map((n, i) => { const c = JSON.parse(JSON.stringify(ST.cur)); c.face.freckles = i; return tile('fr' + i, n, thumbSvg('freckles', c), ST.cur.face.freckles === i, '', 'freckles', i); }).join('')}</div>`;
+  PEND = [];
+  if (sub === 'eyeColor') h = swatches('Eye colour', PAL.eye, ST.cur.face.eyeColor, 'eyecol') + `<div class="grid">${PAL.eye.map(c => tile('eyeColor:' + c, 'Eye colour', lazyThumb('eyes', Object.assign(JSON.parse(JSON.stringify(ST.cur)), {}, { face: Object.assign({}, ST.cur.face, { eyeColor: c }) })), c === ST.cur.face.eyeColor, '', 'eyecol', c)).join('')}</div>`;
+  else if (sub === 'freckles') h = `<div class="grid">${['None', 'Light', 'Medium', 'Lots'].map((n, i) => { const c = JSON.parse(JSON.stringify(ST.cur)); c.face.freckles = i; return tile('fr' + i, n, lazyThumb('freckles', c), ST.cur.face.freckles === i, '', 'freckles', i); }).join('')}</div>`;
   else {
     const sel = curSel(sub), items = AV.items[cat].filter(it => (cat !== 'acc' || it.slot === sub.slice(4)) && !isDisabled(cat, it.id));
     const groups = [...new Set(items.map(i => i.group).filter(Boolean))];
@@ -152,18 +174,27 @@ function renderPanel(anim) {
       if (cat === 'frame' && selIt.animated) h += `<div class="colrow"><span class="lbl">Motion</span><div class="pats"><button class="chip${sel.anim !== false ? ' on' : ''}" data-act="fanim" data-v="1">Animated</button><button class="chip${sel.anim === false ? ' on' : ''}" data-act="fanim" data-v="0">Still</button></div></div>`;
     }
     if (groups.length > 1) h += `<div class="groups">${['All', ...groups].map(gn => `<button class="chip${gn === ST.group ? ' on' : ''}" data-act="group" data-v="${esc(gn)}">${esc(gn)}</button>`).join('')}</div>`;
+    /* a pick in the same list changes no thumbnail: only the colour rows and the highlight */
+    if (headOnly && $('#panel .phead')) {
+      $('#panel .phead').innerHTML = h;
+      $$('#panel .tile[data-act=pick]').forEach(t => { const on = (t.dataset.v || '') === ((sel && sel.id) || ''); t.classList.toggle('on', on); t.setAttribute('aria-pressed', on); });
+      return;
+    }
+    h = `<div class="phead">${h}</div>`;
     const shownItems = items.filter(it => ST.group === 'All' || it.group === ST.group);
     let tiles = '';
-    if (cat === 'hat' || cat === 'acc') { const c = applyPick(JSON.parse(JSON.stringify(ST.cur)), sub, null); tiles += tile('none', 'None', thumbSvg(sub, c), !sel || !sel.id, '', 'pick', ''); }
+    if (cat === 'hat' || cat === 'acc') { const c = applyPick(JSON.parse(JSON.stringify(ST.cur)), sub, null); tiles += tile('none', 'None', lazyThumb(sub, c), !sel || !sel.id, '', 'pick', ''); }
     for (const it of shownItems) {
       const c = applyPick(JSON.parse(JSON.stringify(ST.cur)), sub, it.id), locked = isLockable(it) && !owns(cat, it.id);
+      if (cat === 'hair') c.hat = { id: null, c1: null, c2: null };
+      if (['eyes', 'brows'].includes(cat)) c.acc.eyes = null;
       const why = locked ? (it.season ? (COLL_BY[it.season] || {}).name + (ST.admin.collections[it.season] ? ' event' : ' (event not active)') : '') + (it.unlock ? (it.season ? ' · ' : '') + it.unlock.label : '') : '';
-      tiles += tile(it.id, it.name, cat === 'skin' ? thumbSvg('skin', c) : thumbSvg(sub, c), sel && sel.id === it.id, locked ? why : '', 'pick', it.id, it.season);
+      tiles += tile(it.id, it.name, lazyThumb(cat === 'skin' ? 'skin' : sub, c), sel && sel.id === it.id, locked ? why : '', 'pick', it.id, it.season);
     }
     h += `<div class="grid${cat === 'bg' || cat === 'frame' ? ' round' : ''}">${tiles}</div>`;
     h += `<p class="count dim">${shownItems.length} option${shownItems.length === 1 ? '' : 's'}${groups.length > 1 && ST.group !== 'All' ? ' in ' + esc(ST.group) : ''}</p>`;
   }
-  el.innerHTML = h; if (anim) { el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); }
+  el.innerHTML = h; fillThumbs(); if (anim) { el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); }
 }
 function tile(key, name, svg, on, lock, act, v, season) {
   return `<button class="tile${on ? ' on' : ''}${lock ? ' locked' : ''}" data-act="${act}" data-v="${esc(String(v))}" aria-pressed="${on}" title="${esc(name + (lock ? ' · Locked: ' + lock : ''))}">
@@ -172,8 +203,8 @@ function tile(key, name, svg, on, lock, act, v, season) {
 let refreshT = 0;
 function studioRefresh(why) {
   renderStage();
-  /* the option tiles show the avatar with each option, so they follow every change (batched to one frame) */
-  cancelAnimationFrame(refreshT); refreshT = requestAnimationFrame(() => { renderCats(); renderPanel(false); if (typeof previewRefresh === 'function') previewRefresh(); });
+  /* the option tiles show the avatar with each option, so they follow every change (batched to one frame); a pick only moves the highlight */
+  cancelAnimationFrame(refreshT); refreshT = requestAnimationFrame(() => { renderCats(); renderPanel(false, why === 'pick'); if (typeof previewRefresh === 'function') previewRefresh(); });
 }
 function toast(msg, kind = '') {
   const t = document.createElement('div'); t.className = 'toast ' + kind; t.innerHTML = msg; $('#toasts').appendChild(t);
