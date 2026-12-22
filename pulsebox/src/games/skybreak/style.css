@@ -50,7 +50,7 @@ body.in-menu #uiShade { opacity: 1; }
 @keyframes cut { 0% { background-color: rgba(19,21,23,1); } 100% { background-color: rgba(19,21,23,0); } }
 
 /* screens */
-#scrHost { position: fixed; inset: 0; pointer-events: none; }
+#scrHost { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
 .scr { position: absolute; inset: 0; display: flex; flex-direction: column; pointer-events: auto; padding: calc(var(--st) + 6px) calc(var(--sr) + var(--pad)) calc(var(--sbm) + 8px) calc(var(--sl) + var(--pad)); opacity: 0; transform: translateY(14px) scale(.99); transition: opacity .28s ease, transform .35s cubic-bezier(.2,.8,.2,1); }
 .scr.in { opacity: 1; transform: none; } .scr.out { opacity: 0; transform: translateY(-10px) scale(1.01); }
 .scr-hangar { padding: 0; } .scr-results { background: radial-gradient(ellipse at 50% 30%, rgba(41,43,45,.72), rgba(15,17,19,.94)); }

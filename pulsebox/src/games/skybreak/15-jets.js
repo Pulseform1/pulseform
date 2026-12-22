@@ -1169,7 +1169,7 @@ function jtLines(jet, info, D) {
 }
 // the paint texture for one jet + paint
 function jtPaintTex(jet, paint, info, D) {
-  const key = jet.id + '|' + paint.id; if (JT.tex.has(key)) return JT.tex.get(key);
+  const key = jet.id + '|' + paint.id; if (JT.tex.has(key)) { const t0 = JT.tex.get(key); JT.tex.delete(key); JT.tex.set(key, t0); return t0; }
   const cv = document.createElement('canvas'); cv.width = JT_TW; cv.height = JT_TH; const x = cv.getContext('2d'), A = jtAtlas(x, D), L = D.L, Z = D.Z, r = rng(hash32(key));
   const sc = jtScheme(jet, paint), P = sc.p || [], semi = D.semi, num = jet.drone ? 40 + DRONES.indexOf(jet) : Math.max(0, JETS.indexOf(jet)), lo = sc.mk === 'lo';
   // base: top colour, underside colour, sides counter-shaded below the waist
@@ -1318,7 +1318,7 @@ function jtPaintTex(jet, paint, info, D) {
     x.restore();
   });
   const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
-  JT.tex.set(key, t); return t;
+  JT.tex.set(key, t); jtEvict(); return t;
 }
 function jtPaintMat(jet, paint, info, D) {
   const key = jet.id + '|' + paint.id; if (JT.mat.has(key)) return JT.mat.get(key);
@@ -1327,6 +1327,8 @@ function jtPaintMat(jet, paint, info, D) {
   if (sc.chrome) Object.assign(o, { roughness: .16, envMapIntensity: 1.3 });
   const m = new THREE.MeshStandardMaterial(o); JT.mat.set(key, m); return m;
 }
+// keep the newest 24 paint textures; a jet still using an evicted one just uploads it again
+function jtEvict() { while (JT.tex.size > 24) { const k = JT.tex.keys().next().value, t = JT.tex.get(k); JT.tex.delete(k); t.dispose(); const m = JT.mat.get(k); if (m) { JT.mat.delete(k); m.dispose(); } } }
 function jtShared(key, make) { let m = JT.mat.get(key); if (!m) { m = make(); JT.mat.set(key, m); } return m; }
 // canopy glass: tinted, reflective, more opaque at grazing angles (fresnel) so the seat shows through from above
 function jtGlass(gold) {

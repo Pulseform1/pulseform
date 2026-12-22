@@ -24,7 +24,7 @@ function initInput() {
     if (acts.includes('target')) IN.targetEdge = true;
     if (acts.includes('gear')) IN.gearEdge = true;
     if (acts.includes('hover')) IN.hoverEdge = true;
-    if (acts.includes('pause') && typeof PLAY !== 'undefined' && PLAY && typeof pauseMatch === 'function') pauseMatch(!PLAY.paused);
+    if (acts.includes('pause') && typeof PLAY !== 'undefined' && PLAY && typeof pauseMatch === 'function' && !document.querySelector('#modal.on')) pauseMatch(!PLAY.paused);
   });
   addEventListener('keyup', e => { IN.keys[e.code] = false; });
   addEventListener('blur', () => { IN.keys = {}; IN.mouseFire = false; });

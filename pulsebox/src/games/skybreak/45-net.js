@@ -168,13 +168,13 @@ function netLateJoin(id) {
 }
 function netAdd(list, keep) {
   const P = PLAY;
-  if (keep) P.crafts = P.crafts.filter(c => { if (c.drone && !keep.includes(c.id)) { if (c.obj) G.scene.remove(c.obj); for (const t of c.trails || []) if (typeof trailKill === 'function') trailKill(t.h); return false; } return true; });
+  if (keep) P.crafts = P.crafts.filter(c => { if (c.drone && !keep.includes(c.id)) { if (c.obj) { G.scene.remove(c.obj); if (typeof disposeJet === 'function') disposeJet(c.obj); } for (const t of c.trails || []) if (typeof trailKill === 'function') trailKill(t.h); for (const t of c.fxCt || []) if (t && typeof trailKill === 'function') trailKill(t); return false; } return true; });
   for (const r of list) {
     if (P.crafts.some(c => c.id === r.id)) continue;
     const c = newCraft({ id: r.id | 0, owner: r.owner | 0, bot: !!r.bot, drone: !!r.drone, name: cleanName(r.name), jet: JETBY[r.jet] ? r.jet : 'j0', look: cleanLook(r.look), team: r.team === 0 || r.team === 1 ? r.team : -1, diff: DIFFS[r.diff] ? r.diff : 'normal', persona: PERSONAS[1], lvl: r.lvl | 0 });
     c.remote = c.owner !== NET.id; c.me = c.id === NET.id; c.lands = !c.bot;
     if (c.drone) gmDroneSpec(c, GM_DRONE[r.dk] ? r.dk : 'd1');
-    craftModel(c, 2); P.crafts.push(c); placeCraft(c, WORLD.spawns[(c.id * 7) % WORLD.spawns.length]);
+    craftModel(c, 2); P.crafts.push(c); placeCraft(c, WORLD.spawns[(c.id * 7) % WORLD.spawns.length]); c.prevPos = c.pos.clone();
   }
 }
 // a player left mid-match: the host's bots take over their jet

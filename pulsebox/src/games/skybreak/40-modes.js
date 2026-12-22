@@ -27,7 +27,7 @@ async function startMatch(cfg0) {
   PLAY = { cfg, mode: cfg.mode, modeDef, map: cfg.map, state: 'load', t: 0, timeLeft: cfg.timeLimit || 0, crafts: [], me: null, teams: [0, 0], online: !!cfg.online, paused: false,
     md: MD[cfg.mode] || MD.free, stats: { shots: 0, hits: 0, darts: 0, dartHits: 0, destroyed: 0, rings: 0, zones: 0 }, respawnDelay: 3.5, coop: false, tutorial: cfg.mode === 'tutorial',
     noGuns: !modeDef.armed, noDarts: !modeDef.armed, gates: [], zones: [], hitT: -9, dmgFlash: 0, oobT: 0, countT: 3.2, msgs: [], obj: null, target: null, pops: [], resX: {}, objs: [] };
-  const P = PLAY;
+  const P = PLAY; if (typeof TOUCH_IN !== 'undefined') TOUCH_IN.thr = -1;
   if (typeof uiLoading === 'function') uiLoading(true, MAPBY[cfg.map].name, modeDef.name);
   if (typeof hudShow === 'function') hudShow(false);
   // the menu may still be building its fly-by world: let it finish first, so the two builds never overlap
@@ -438,7 +438,7 @@ function gmSpawnDrone(P, kind, i) {
   return c;
 }
 function gmClearWrecks(P) {
-  P.crafts = P.crafts.filter(c => { if (c.drone && !c.alive && c.wreckT <= 0) { if (c.obj) { G.scene.remove(c.obj); if (typeof disposeJet === 'function') disposeJet(c.obj); } for (const t of c.trails || []) if (typeof trailKill === 'function') trailKill(t.h); return false; } return true; });
+  P.crafts = P.crafts.filter(c => { if (c.drone && !c.alive && c.wreckT <= 0) { if (c.obj) { G.scene.remove(c.obj); if (typeof disposeJet === 'function') disposeJet(c.obj); } for (const t of c.trails || []) if (typeof trailKill === 'function') trailKill(t.h); for (const t of c.fxCt || []) if (t && typeof trailKill === 'function') trailKill(t); return false; } return true; });
 }
 MD.drones = {
   count: true,
@@ -518,7 +518,7 @@ MD.combat = {
 };
 MD.team = {
   count: true,
-  setup(P) { P.endText = 'First team to ' + P.cfg.scoreLimit; },
+  setup(P) { P.endText = P.cfg.scoreLimit ? 'First team to ' + P.cfg.scoreLimit : 'Most takedowns wins'; },
   over(P) { return P.cfg.scoreLimit && (P.teams[0] >= P.cfg.scoreLimit || P.teams[1] >= P.cfg.scoreLimit) ? 'score' : ''; },
   order: (a, b) => a.team - b.team || b.score - a.score,
   spawnFor: c => pickSpawn(c),
@@ -544,7 +544,7 @@ MD.race = {
       c.lapT = (c.lapT || 0) + (P.state === 'play' ? dt : 0);
       const g = P.gates[c.gate];
       if (P.state === 'play' && !c.remote) { c.gateT = (c.gateT || 0) + dt; if (gatePass(c, g, c.bot ? 1.9 : 1.3) || c.bot && c.gateT > 22) { c.gateT = 0; raceGate(P, c); } }
-      c.prevPos.copy(c.pos);
+      if (c.prevPos) c.prevPos.copy(c.pos); else c.prevPos = c.pos.clone();
       c.raceDist = c.lap * 1000 + c.gate * 10 - Math.min(9.9, c.pos.distanceTo(P.gates[c.gate].p) / 400);
     }
     if (P.me) gatesPaint(P, P.me.gate);
@@ -642,7 +642,7 @@ MD.stunt = {
     const list = (WORLD.courseGates || []).filter((g, i) => i % 2 === 0).slice(0, 10);
     if (list.length) { makeGates(P, list, false); P.gates.forEach(g => { g.cool = 0; }); gatesPaint(P, -1); }
     P.st = { mult: 1, lastT: -99, n: 0, p: 0, pRoll: 0, pT: 0, r: 0, rPitch: 0, rT: 0, rolls: 0, inv: 0, knife: 0, low: 0, lowMin: 99, lowRw: false, climb: 0, under: 0, underT: -99, chk: 0, best: '' };
-    P.endText = '3 minutes · chain tricks for a combo';
+    P.endText = Math.round(P.timeLeft / 60) + ' minute' + (Math.round(P.timeLeft / 60) === 1 ? '' : 's') + ' · chain tricks for a combo';
     const me = P.me, sp = WORLD.spawns[0]; placeCraft(me, { p: sp.p.clone(), yaw: sp.yaw, spd: Math.min(me.spec.vmax * .8, me.spec.vmin * 2.6), thr: .75 }); me.placed = true; me.prevPos = me.pos.clone();
     if (typeof bigMsg === 'function') bigMsg('STUNT COMPETITION', 'Loops · rolls · knife-edge · inverted · low passes · under bridges · gates', 3.2);
   },
@@ -653,7 +653,7 @@ MD.stunt = {
     if (P.gates.length) { for (const g of P.gates) { g.cool = Math.max(0, (g.cool || 0) - dt); const on = g.cool <= 0; g.m.material.opacity = on ? .95 : .2; g.m.material.color.set(on ? GATE_COL.next : GATE_COL.done); } if (c.prevPos) c.prevPos.copy(c.pos); }
     P.obj = { t: 'SCORE ' + fmt(c.score), s: (T.mult > 1 ? 'COMBO x' + T.mult.toFixed(1) + ' · ' : '') + (T.best ? 'best: ' + T.best : 'Fly a loop or a roll to start') };
   },
-  onKill(v) { if (v.me) { PLAY.st.mult = 1; PLAY.st.p = 0; PLAY.st.r = 0; } },
+  onKill(v) { if (v.me) { const T = PLAY.st; T.mult = 1; T.p = 0; T.r = 0; T.low = 0; T.lowMin = 99; T.lowRw = false; T.inv = 0; T.knife = 0; T.climb = 0; T.under = 0; } },
   spawnFor: c => { const sp = pickSpawn(c); return { p: sp.p, yaw: sp.yaw, spd: c.spec.vmin * 2.6, thr: .75 }; },
   finish(P) {
     const s = P.me.score; P.medal = s >= ST_MEDAL.gold ? 'gold' : s >= ST_MEDAL.silver ? 'silver' : s >= ST_MEDAL.bronze ? 'bronze' : '';
@@ -748,7 +748,7 @@ MD.rescue = {
         }
       } else if (R0.phase === 'load') { R0.phase = 'fly'; R0.loadT = 0; }
     }
-    if (home && c.alive && c.ground && c.spd < 2.5 && (gmRwAt(c.pos) || gmPadAt(c.pos, 15) || dist < 60) && P.state === 'play') {
+    if (home && c.alive && c.ground && c.spd < 2.5 && (gmRwAt(c.pos) || GW.pads.some(d => !d.rescue && Math.hypot(c.pos.x - d.p.x, c.pos.z - d.p.z) <= d.r + 15) || dist < 60) && P.state === 'play') {
       R0.phase = 'done'; const bonus = 1500, tb = Math.round(P.timeLeft * 5); c.score += bonus + tb; gmPop(P, 'DELIVERED ' + R0.aboard, bonus + tb, 'time bonus ' + fmt(tb));
       stat('rescues', R0.saved); stat('missions', 1); endMatch('done');
     }
@@ -838,7 +838,7 @@ function ldRound(P, first) {
   const v = P.cfg.variant;
   P.xwind = v === 'crosswind' ? L.rw._r.clone().multiplyScalar((L.round % 2 ? 1 : -1) * (5 + gmDiffK(P) * 1.5)) : v === 'storm' ? L.rw._r.clone().multiplyScalar(R() < .5 ? -3.5 : 3.5) : null;
   const sp = gmApproach(L.rw, 4200, c);
-  if (!c.alive) { c.alive = true; c.hp = c.spec.hp; c.wreckT = 0; if (c.obj) c.obj.visible = CAM.mode !== 'cockpit'; }
+  if (!c.alive) { c.alive = true; c.hp = c.spec.hp; c.wreckT = 0; c.respawnT = 0; c.hitBy = []; c.flightT = 0; if (c.obj) c.obj.visible = CAM.mode !== 'cockpit'; if (typeof camApplyMode === 'function') camApplyMode(); }
   placeCraft(c, sp); c.placed = true; c.ctl.thr = sp.thr; c.thr = sp.thr; c.gearDown = true; c.gear = 1; c.flaps = 1; c.invT = 1.2; c.aim.copy(c.fwd);
   if (TOUCH_IN.active) TOUCH_IN.thr = Math.round(sp.thr * 20) / 20;
   if (typeof bigMsg === 'function') bigMsg('APPROACH ' + L.round, (L.rw.name || 'Runway') + ' · ' + Math.round(gmVapp(c) * 3.6) + ' km/h' + (P.xwind ? ' · crosswind ' + Math.round(P.xwind.length() * 1.94) + ' kt from the ' + (L.round % 2 ? 'left' : 'right') : ''), 2.6);
@@ -910,5 +910,5 @@ function tutRings(P) {
 function tutApproach(P) {
   const rw = GW.rw[0], c = P.me; gmRwFrame(rw); const list = [];
   for (const d of [3800, 2600, 1500]) { const p = rw._aim.clone().addScaledVector(rw._d, -d); p.y = Math.max(rw._aim.y + Math.tan(3 * DEG) * d + 12, gmSurf(p.x, p.z) + 45); list.push({ p, yaw: rw.yaw, pitch: -3 * DEG, r: 70 }); }
-  tutClearGates(P); makeGates(P, list, false); gatesPaint(P, 0); c.prevPos = c.pos.clone(); P.tut.gk = 'app'; P.tut.appN = list.length; P.tut.app = 0;
+  tutClearGates(P); makeGates(P, list, false); gatesPaint(P, 0); c.prevPos = c.pos.clone(); P.tut.gk = 'app'; P.tut.appN = list.length; P.tut.app = 0; P.tut.td = null;
 }

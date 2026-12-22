@@ -18,7 +18,9 @@ const wdS = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t *
 function wdC(h) { return new THREE.Color(h).convertSRGBToLinear(); }
 function wdCD(h) { return new THREE.Color(h); }
 function wdM(x, y, z, sx, sy, sz, ry, rx, rz) { EU.set(rx || 0, ry || 0, rz || 0, 'YXZ'); QQ.setFromEuler(EU); V1.set(x, y, z); V2.set(sx, sy, sz); return new THREE.Matrix4().compose(V1, QQ, V2); }
-const wdYield = () => new Promise(r => setTimeout(r));
+/* builds run one at a time; a newer request stops an older build at its next yield (it threw WD_STOP) */
+let WD_GEN = 0, WD_Q = Promise.resolve(), WD_MQ = 0; const WD_STOP = { stop: 1 };
+const wdYield = () => new Promise(r => setTimeout(r)).then(() => { if (WD && WD.gen && WD.gen !== WD_GEN) throw WD_STOP; });
 function wdOwn(o) { if (WD) WD.disp.push(o); return o; }
 const WD_GLN = `
 float wdH(vec2 p){ p = mod(p, 289.); return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -886,7 +888,7 @@ function wdBreak(d, from) {
   const hasFx = typeof fxDust === 'function';
   if (d.kind === 'ice') { wdIceBreak(d); }
   else {
-    if (d.rub !== false && d.h > 12 && d.kind !== 'arch') wdBox(d.p.x, d.p.y + d.h * .08, d.p.z, d.r * .8, d.h * .08 + 2, d.r * .8, 0);
+    if (d.rub !== false && d.h > 12 && d.kind !== 'arch') { const rh = d.anim === 'topple' || d.anim === 'fall' ? 3 : d.h * .08 + 2; wdBox(d.p.x, d.p.y + rh - 2, d.p.z, d.r * .8, rh, d.r * .8, 0); }
     const nc = d.mesh ? 0 : cl(Math.round(d.h / 10), 2, 16);
     for (let i = 0; i < nc; i++) wdChunk(V1.set(d.p.x + rr(-d.r, d.r) * .6, d.p.y + d.h * rr(.4, .95), d.p.z + rr(-d.r, d.r) * .6), V2.set(rr(-1, 1) * (10 + d.r * .5), rr(0, 18), rr(-1, 1) * (10 + d.r * .5)), cl(d.r * rr(.2, .45), 2, 30), d.parts[0] ? d.parts[0].c : wdC('#777'));
     if (d.mesh) { d.mesh.visible = false; for (const p of d.pts) { wdChunk(p, V2.set(rr(-6, 6), rr(-2, 6), rr(-6, 6)), d.cr * rr(.7, 1.3), d.mcol); if (hasFx && R() < .5) fxDust(p, d.cr * 3); } }
@@ -1061,7 +1063,11 @@ function wdTower(x, z, y, w, d, h, yaw, col, o = {}) {
   if (st === 0 && hq < .3) { wdKit('cyl', wdLoc(x, y + h + 4, z, yaw, 0, 0, 0, Math.min(w, d) * .3, .6, Math.min(w, d) * .3), '#3e4246'); wdKit('cyl', wdLoc(x, y + h + 4.1, z, yaw, 0, 0, 0, Math.min(w, d) * .22, .6, Math.min(w, d) * .22), '#d8b030'); }
   else if (st !== 2 && hq < .7) { wdKit('cyl', wdLoc(x, y + h, z, yaw, w * .2, 0, 0, .5, 22, .5), '#b8bcc0'); wdKit('cyl', wdLoc(x, y + h, z, yaw, -w * .2, 0, d * .15, .4, 14, .4), '#b8bcc0'); }
   wdLight(x, y + top + 1, z, '#ff2a1a', 7, .3 + R() * .2);
-  wdBox(x, y + h / 2 - 2, z, w / 2, h / 2 + 2, d / 2, yaw); if (st === 2) wdCyl(x, z, y + h, y + top, w * .35, 1);
+  /* colliders follow each visible block, so the upper tiers and crowns have no invisible margin */
+  if (st === 1) { wdBox(x, y + h * .275 - 2, z, w / 2, h * .275 + 2, d / 2, yaw); wdBox(x, y + h * .7, z, w * .39, h * .15, d * .39, yaw); wdBox(x, y + h * .925, z, w * .28, h * .075, d * .28, yaw); }
+  else if (st === 2) { wdBox(x, y + h * .44 - 2, z, w / 2, h * .44 + 2, d / 2, yaw); wdBox(x, y + h * .91, z, w * .35, h * .03, d * .35, yaw); wdCyl(x, z, y + h * .94, y + top, 2, 1); }
+  else if (st === 3) { for (const s of [-1, 1]) { const hh = h * (s > 0 ? 1 : .86), q = wdLocP(x, z, yaw, s * w * .27, 0); wdBox(q[0], y + hh / 2 - 2, q[1], w * .22, hh / 2 + 2, d / 2, yaw); } const q = wdLocP(x, z, yaw, 0, 0); wdBox(q[0], y + h * .4 + 3, q[1], w * .1, 3, d * .3, yaw); }
+  else wdBox(x, y + h / 2 - 2, z, w / 2, h / 2 + 2, d / 2, yaw);
   return top;
 }
 // a family house: walls with windows, a pitched roof (ridge along the long side)
@@ -1221,7 +1227,9 @@ function wdStadium(sb, x, z, y, a, b, yaw, col) {
   const pitch = new THREE.PlaneGeometry(a * 1.1, b * 1.1).rotateX(-PI / 2).translate(0, .4, 0); sb.add(pitch, m, wdC('#3f7a34'));
   for (const s of [-1, 1]) sb.add(new THREE.PlaneGeometry(a * .9, .6).rotateX(-PI / 2).translate(0, .45, s * b * .45), m, wdC('#e8efe6'));
   sb.add(new THREE.PlaneGeometry(.6, b * .9).rotateX(-PI / 2).translate(0, .45, 0), m, wdC('#e8efe6'));
-  wdCyl(x, z, y - 4, y + H - 4, Math.max(a, b), Math.max(a, b)); WD.stadium = { x, z, y, a, b };
+  /* the stands are a ring of boxes around the oval, so the bowl and the pitch stay open */
+  for (let i = 0; i < 24; i++) { const th = i / 24 * TAU, ex = Math.cos(th), ez = Math.sin(th), rad = Math.hypot(a * ex, b * ez), q = wdLocP(x, z, yaw, a * ex * .85, b * ez * .85); wdBox(q[0], y + H / 2 - 4, q[1], PI * rad / 24 * 1.15, H / 2, rad * .16, yaw + Math.atan2(-b * ex, -a * ez)); }
+  WD.stadium = { x, z, y, a, b };
   for (const [sa, sb2] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const [px, pz] = wdLocP(x, z, yaw, sa * a * .8, sb2 * b * .8); wdKit('box', wdM(px, y, pz, 1.4, H + 18, 1.4), '#9aa0a4'); wdLight(px, y + H + 18, pz, '#f4f8ff', 40, 0); }
 }
 
@@ -2288,11 +2296,18 @@ function wdNew(map, o) {
     U: { uT: { value: 0 }, uFogC: { value: new THREE.Color() }, uFogN: { value: 1 }, uFogF: { value: 1e4 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uNight: { value: 0 },
       uCl: { value: new THREE.Color(1, 1, 1) }, uCs: { value: new THREE.Color(.7, .7, .8) }, uDrift: { value: new THREE.Vector2() }, uWd: { value: new THREE.Vector2(Math.cos(wa), Math.sin(wa)) }, uPx: { value: 800 }, uAmp: { value: 0 }, uGnd: { value: new THREE.Color() }, uFar: { value: 1e4 } } };
 }
-async function buildWorld(mapId, o = {}) {
+function buildWorld(mapId, o = {}) {
+  /* a menu fly-by never replaces a match world that is queued or building */
+  if (o.menu && WD_MQ) return Promise.resolve(null);
+  const gen = ++WD_GEN; if (!o.menu) WD_MQ++;
+  const run = WD_Q.then(() => gen !== WD_GEN ? null : wdBuildWorld(mapId, o, gen)).catch(e => { if (e !== WD_STOP) throw e; if (WD && WD.gen === gen) disposeWorld(); return null; }).finally(() => { if (!o.menu) WD_MQ--; });
+  WD_Q = run.catch(() => {}); return run;
+}
+async function wdBuildWorld(mapId, o, gen) {
   disposeWorld();
   const map = MAPBY[mapId] && WD_MAPS[MAPBY[mapId].id] ? MAPBY[mapId] : MAPS[0], seed = o.seed ?? 1, t0 = performance.now();
   const prog = k => { try { if (o.onProg) o.onProg(k); } catch (e) { /* ignore */ } };
-  WD = wdNew(map, o); const W = WD;
+  WD = wdNew(map, o); const W = WD; W.gen = gen;
   W.root = new THREE.Group(); W.root.name = 'world'; G.scene.add(W.root);
   W.time = WD_TIME[o.time] ? o.time : 'day'; W.weather = WD_WX[o.weather] ? o.weather : 'clear';
   const r = rng(hash32(map.id + ':' + seed)), n = noise2(hash32(map.id) + seed * 7919), B = WD_MAPS[map.id];
@@ -2336,7 +2351,7 @@ function worldQuality() {
   const W = WD; if (!W || !W.ready) return;
   for (const t of W.trees) t.im.count = Math.min(t.n, Math.round(t.n * G.q.trees / t.q));
   W.cloudMul = cl(G.q.clouds / (W.cloudQ || 1), .2, 1);
-  if (W.waterMesh) { const y = W.water, c = W.waterCol, old = W.waterMesh; W.root.remove(old); W.waterMesh = null; wdWater(y, c); W.waterMesh.renderOrder = old.renderOrder; }
+  if (W.waterMesh) { const y = W.water, c = W.waterCol, old = W.waterMesh; W.root.remove(old); if (old.geometry) old.geometry.dispose(); W.waterMesh = null; wdWater(y, c); W.waterMesh.renderOrder = old.renderOrder; }
   W.partKind = null; wdAtmos();
 }
 

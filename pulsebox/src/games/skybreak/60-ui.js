@@ -293,7 +293,7 @@ UI_ACT.playnow = () => {
   const modes = ['race', 'stunt', 'landing', 'rescue', 'course', 'free'].concat(armed ? ['drones', 'drones'] : []), mode = pick(modes), m = pick(MAPS);
   const weather = R() < .6 ? m.weather[0] : pick(m.weather), time = R() < .7 ? pick(m.times.filter(t => t !== 'night')) || 'day' : pick(m.times);
   const variant = mode === 'landing' ? pick(['calm', 'crosswind', 'calm']) : mode === 'drones' ? 'waves' : '';
-  uiStart({ mode, map: m.id, time, weather, diff: sp.diff || 'normal', bots: mode === 'race' ? 5 : 0, timeLimit: (MODE_DEF[mode] || {}).time || 0, scoreLimit: 0, laps: 3, variant, start: mode === 'free' ? 'runway' : '', online: false });
+  uiStart({ mode, map: m.id, time, weather, diff: (UI_MOPT[mode] || []).includes('diff') ? sp.diff || 'normal' : 'normal', bots: mode === 'race' ? 5 : 0, timeLimit: (MODE_DEF[mode] || {}).time || 0, scoreLimit: 0, laps: 3, variant, start: mode === 'free' ? 'runway' : '', online: false });
 };
 UI_ACT.tutorial = () => uiTutorial();
 function uiTutorial() { const m = MAPS[0]; uiStart({ mode: 'tutorial', map: m.id, time: m.times.includes('day') ? 'day' : m.times[0], weather: m.weather[0], start: 'runway' }); }
@@ -304,7 +304,7 @@ async function uiStart(cfg) {
   UI.lastCfg = Object.assign({}, cfg); if ($('modal').classList.contains('on')) uiModalClose();
   ubHide(); go('none'); uiLoading(true, (MAPBY[cfg.map] || MAPS[0]).name, cfg.mode === 'tutorial' ? 'Flight lesson' : (MODEBY[cfg.mode] || {}).name, cfg.map);
   try { await startMatch(cfg); }
-  catch (e) { console.error(e); uiLoading(false); toast('The match could not start', String(e && e.message || e), '#e0685a'); go('home'); }
+  catch (e) { console.error(e); uiLoading(false); toast('The match could not start', String(e && e.message || e), '#e0685a'); if (typeof PLAY !== 'undefined' && PLAY) { try { endCleanup(); } catch (e2) { /* ignore */ } PLAY = null; } go('home'); }
 }
 // uiLoading(true, mapName, modeName) shows the veil, uiLoading(0..1) moves its bar, uiLoading(false) hides it
 function uiLoading(on, mapName, modeName, mapId) {
@@ -332,7 +332,7 @@ function uiSp() {
 const uiArmed = id => !!jetSpec(JETBY[id] || JETS[0]).armed;
 UI_S.sp = {
   html(arg) {
-    const s = uiSp(); if (arg && arg.map) s.map = arg.map; if (arg && arg.mode && MODEBY[arg.mode]) s.mode = arg.mode;
+    const s = uiSp(); if (arg && arg.map) { s.map = arg.map; delete arg.map; } if (arg && arg.mode && MODEBY[arg.mode]) { s.mode = arg.mode; delete arg.mode; }
     const m = MAPBY[s.map], o = UI_MOPT[s.mode] || [], md = MODEBY[s.mode];
     const times = m ? m.times : ['dawn', 'day', 'dusk', 'night'], weathers = m ? m.weather : [];
     if (s.time !== 'random' && !times.includes(s.time)) s.time = 'random'; if (s.weather !== 'random' && !weathers.includes(s.weather)) s.weather = 'random';
@@ -372,7 +372,7 @@ UI_ACT.spstart = () => {
   const m = s.map === 'random' ? pick(MAPS) : MAPBY[s.map];
   const o = UI_MOPT[s.mode] || [];
   const time = !o.includes('time') || s.time === 'random' || !m.times.includes(s.time) ? 'random' : s.time, weather = !o.includes('weather') || s.weather === 'random' || !m.weather.includes(s.weather) ? 'random' : s.weather;
-  uiStart({ mode: s.mode, map: m.id, time, weather, diff: s.diff, bots: o.includes('bots') ? s.bots : 0, timeLimit: o.includes('tlimit') && !(s.mode === 'drones' && s.variant !== 'time') ? s.timeLimit : 0, scoreLimit: 0, laps: s.mode === 'race' ? s.laps : 0, variant: s.variant || '', start: o.includes('start') ? s.start : '', online: false });
+  uiStart({ mode: s.mode, map: m.id, time, weather, diff: o.includes('diff') ? s.diff : 'normal', bots: o.includes('bots') ? s.bots : 0, timeLimit: o.includes('tlimit') && !(s.mode === 'drones' && s.variant !== 'time') ? s.timeLimit : 0, scoreLimit: 0, laps: s.mode === 'race' ? s.laps : 0, variant: s.variant || '', start: o.includes('start') ? s.start : '', online: false });
 };
 // short flag text for an aircraft: hover, thrust vectoring, armed/unarmed, heavy
 function uiFlagTxt(j) { const f = gmFlags(j); return [f.hover ? 'Hover' : '', f.tv ? 'Thrust vectoring' : '', f.armed ? 'Armed' : 'Unarmed', f.heavy ? 'Heavy' : ''].filter(Boolean).join(' · '); }
@@ -718,8 +718,11 @@ async function ubBuild(onProg) {
   try {
     const n = ((+S.seen.menuMap || 0) + 1) % MAPS.length; S.seen.menuMap = n; saveSoon();
     const m = MAPS[n], time = pick(m.times.filter(t => t !== 'night')) || m.times[0], weather = m.weather[R() < .65 ? 0 : 1] || m.weather[0];
-    try { await buildWorld(m.id, { menu: true, time, weather, seed: 1 + n, onProg }); }
-    catch (e) { console.warn('menu world', m.id, e); await buildWorld(MAPS[0].id, { menu: true, time: 'day', weather: 'clear', seed: 1, onProg }); }
+    let w = null;
+    try { w = await buildWorld(m.id, { menu: true, time, weather, seed: 1 + n, onProg }); }
+    catch (e) { console.warn('menu world', m.id, e); w = await buildWorld(MAPS[0].id, { menu: true, time: 'day', weather: 'clear', seed: 1, onProg }); }
+    /* superseded by a match build: leave the scene to the match */
+    if (!w || typeof PLAY !== 'undefined' && PLAY) { UB.building = false; document.body.classList.remove('ub-fb'); return; }
     UB.world = typeof WORLD !== 'undefined' ? WORLD : null; UB.fallback = false; document.body.classList.remove('ub-fb');
     ubJets();
   } catch (e) { console.error(e); ubFallback(); }
@@ -952,7 +955,7 @@ function uiRebindKey(code) {
 }
 UI_ACT.keyreset = () => uiConfirm('Reset keys?', 'Every action goes back to its default keys.', 'Reset keys', () => { S.set.keys = JSON.parse(JSON.stringify(DEFAULT_KEYS)); UI.kwarn = ''; saveSoon(); if (typeof inputRebind === 'function') try { inputRebind(); } catch (e) { /* ignore */ } uiRefresh(); toast('Keys reset', 'Default controls restored.'); });
 UI_ACT.resetprog = () => uiConfirm('Reset all progress?', 'Credits, aircraft, cosmetics, XP, stats, records and challenges on this device will be deleted. This cannot be undone.', 'Delete progress', () => {
-  const keep = S.set, name = S.name; S = defSave(); S.set = keep; S.name = name; S.seen.tutAsk = 1; rollChallenges(); save(); HG.jetId = 'j0'; HG.sel = null; toast('Progress reset', 'A fresh start. Good luck, pilot.', '#e0685a'); go('home');
+  const keep = S.set, name = S.name; S = defSave(); S.set = keep; S.name = name; S.seen.tutAsk = 1; S.seen.fpv = 1; rollChallenges(); save(); HG.jetId = 'j0'; HG.sel = null; toast('Progress reset', 'A fresh start. Good luck, pilot.', '#e0685a'); go('home');
 });
 
 /* ---------- pause (gameplay calls uiPause(on) from pauseMatch) ---------- */
@@ -1056,7 +1059,7 @@ UI_S.results = {
   },
   mount(el, a, re) {
     if (re) return;
-    uiMus(a.res.won ? 'victory' : 'menu');
+    if (!a.res.won) uiMus('menu');
     const cnts = [...el.querySelectorAll('.cnt')], bar = el.querySelector('.rw-lvl .bar i'), lvl = el.querySelector('[data-live="rlvl"]'), xpT = el.querySelector('[data-live="rxp"]');
     const x0 = a.xp0, dx = a.rw.xp || 0, t0 = performance.now(), D = 1400;
     const tick = now => {

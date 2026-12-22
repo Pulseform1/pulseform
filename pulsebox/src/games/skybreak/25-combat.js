@@ -32,7 +32,7 @@ function combatClear() {
   if (typeof FX !== 'undefined' && FX.later) { FX.later.length = 0; if (FX.streams) FX.streams.length = 0; }
   for (const w of CB.wrecks) wreckKill(w); CB.wrecks.length = 0;
 }
-const isFoe = (a, b) => a !== b && (a.team < 0 || a.team !== b.team) && !(PLAY && PLAY.coop && !a.drone && !b.drone);
+const isFoe = (a, b) => a !== b && !(a.drone && b.drone) && (a.team < 0 || a.team !== b.team) && !(PLAY && PLAY.coop && !a.drone && !b.drone);
 function boltColor(c) { if (PLAY.modeDef.team) return COL_TEAM[c.team] || COL_FOE; return c.me || (PLAY.coop && !c.drone) ? COL_ME : COL_FOE; }
 function fireBolt(c, vis) {
   const b = CB.bolts.find(x => !x.on); if (!b) return;
@@ -75,8 +75,8 @@ function assistTarget(c, cone, range = 1500) {
 }
 function weaponsStep(c, dt) {
   const k = c.ctl, sp = c.spec;
-  c.heat = Math.max(0, c.heat - (k.fire && !c.overheat ? 0 : .42) * dt);
-  if (c.overheat > 0) { c.overheat -= dt; if (c.overheat <= 0) c.heat = .55; }
+  c.heat = Math.max(0, c.heat - (k.fire && c.overheat <= 0 ? 0 : .42) * dt);
+  if (c.overheat > 0) { c.overheat -= dt; if (c.overheat <= 0) { c.overheat = 0; c.heat = .55; } }
   const canFire = !PLAY.noGuns && PLAY.state === 'play' && c.alive && c.armed !== false && !c.ground;
   if (k.fire && canFire && c.overheat <= 0) {
     c.gunT -= dt;

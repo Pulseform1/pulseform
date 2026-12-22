@@ -45,7 +45,7 @@ function shadowSetup() { G.sun.shadow.mapSize.set(G.q.shadow, G.q.shadow); const
 // the sun's shadow box follows the camera so nearby jets and buildings get shadows
 function sunFollow(p) { if (!G.q.shadow || !G.sunDir) return; G.sun.position.copy(p).addScaledVector(G.sunDir, 900); G.sun.target.position.copy(p); }
 function setQuality(q, auto) {
-  if (!QUALITY[q]) return; S.set.q = q; saveSoon(); G.q = QUALITY[q]; G.scale = G.q.dpr;
+  if (!QUALITY[q]) return; G.qName = q; if (!auto) { S.set.q = q; saveSoon(); } G.q = QUALITY[q]; G.scale = G.q.dpr;
   G.r.shadowMap.enabled = !!G.q.shadow; G.sun.castShadow = !!G.q.shadow; gfxGradeOn(q !== 'low');
   if (G.sun.shadow.map) { G.sun.shadow.map.dispose(); G.sun.shadow.map = null; }
   if (G.q.shadow) shadowSetup();
@@ -70,7 +70,7 @@ function perfStep(dt) {
   const fps = P.n / P.acc; P.acc = 0; P.n = 0; G.fpsAvg = fps;
   const maxS = Math.min(devicePixelRatio || 1, G.q.dpr);
   if (fps < 52 && G.scale > .55) { G.scale = Math.max(.55, Math.min(G.scale, maxS) - .1); resizeGfx(); P.lowT = 0; }
-  else if (fps < 40) { P.lowT++; if (P.lowT >= 4) { P.lowT = 0; const i = QORDER.indexOf(S.set.q); if (i > 0) { P.drops++; setQuality(QORDER[i - 1], true); G.scale = Math.max(.7, G.q.dpr * .8); resizeGfx(); } } }
+  else if (fps < 40) { P.lowT++; if (P.lowT >= 4) { P.lowT = 0; const i = QORDER.indexOf(G.qName || S.set.q); if (i > 0) { P.drops++; setQuality(QORDER[i - 1], true); G.scale = Math.max(.7, G.q.dpr * .8); resizeGfx(); } } }
   else if (fps > 58 && G.scale < maxS) { P.highT++; if (P.highT >= 4) { P.highT = 0; G.scale = Math.min(maxS, G.scale + .1); resizeGfx(); } }
   else { P.lowT = 0; P.highT = 0; }
 }

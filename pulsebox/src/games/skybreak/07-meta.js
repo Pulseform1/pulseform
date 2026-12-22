@@ -111,7 +111,7 @@ function rec(key, v, lowerIsBetter) {
 }
 function mtRecLabel(key) {
   const [a, b] = key.split(/[-_]/), mapN = b && MAPBY[b] ? ' · ' + MAPBY[b].name : b && MODEBY[b] ? ' · ' + MODEBY[b].name : '';
-  const L = { kills: 'Most drones in a round', score: 'Best score', wave: 'Highest drone wave', lap: 'Fastest race lap', race: 'Fastest race', canyon: 'Fastest Canyon Run', course: 'Fastest Obstacle Course', streak: 'Longest streak', rating: 'Best rating', stunt: 'Best stunt score', landing: 'Best Landing Challenge', rescue: 'Most rescues in a mission', speed: 'Top speed', accuracy: 'Best cannon accuracy (10+ shots)' };
+  const L = { kills: 'Most takedowns in a round', score: 'Best score', wave: 'Highest drone wave', lap: 'Fastest race lap', race: 'Fastest race', canyon: 'Fastest Canyon Run', course: 'Fastest Obstacle Course', streak: 'Longest streak', rating: 'Best rating', stunt: 'Best stunt score', landing: 'Best Landing Challenge', rescue: 'Most rescues in a mission', speed: 'Top speed', accuracy: 'Best cannon accuracy (10+ shots)' };
   const w = a === 'canyon' && key.split(/[-_]/)[2]; return (L[a] || a) + mapN + (w ? ' · ' + w[0].toUpperCase() + w.slice(1) : '');
 }
 function mtRecFmt(key, v) {
@@ -189,7 +189,7 @@ const ACH_LIST = [];
   const cosN = () => ['paint', 'engine', 'trail', 'cockpit', 'fx', 'banner'].reduce((s, k) => s + S.owned[k].length - 1, 0);
   A('cos10', 'Fashion Flyer', 'Own 10 cosmetics', cosN, 10, 600);
   A('cos40', 'Showroom', 'Own 40 cosmetics', cosN, 40, 3000);
-  A('maps6', 'World Tour', 'Fly on every map', () => Object.keys(S.st.perMap || {}).filter(m => MAPBY[m]).length, MAPS.length, 800);
+  A('maps6', 'World Tour', 'Fly on every map', () => Object.keys(S.st.perMap || {}).filter(m => MAPS.some(x => x.id === m)).length, MAPS.length, 800);
   A('modes6', 'Jack of All Trades', 'Play 6 different game modes', () => Object.keys(S.st.perMode || {}).filter(m => MODEBY[m] && m !== 'free').length, 6, 1200);
   A('tut', 'Flight School Graduate', 'Finish the flight lesson', () => S.tut.done ? 1 : 0, 1, 300);
 })();
