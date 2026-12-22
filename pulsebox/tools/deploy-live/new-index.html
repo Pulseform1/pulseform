@@ -3425,7 +3425,7 @@ loadStats();
     if (u) {
       const n = Object.keys(localData()).filter(k => k.startsWith('pbx-')).length;
       box.innerHTML = `<button class="x" data-a="close" aria-label="Close">✕</button><h2 id="amTitle">Your account</h2>
-        <p>Signed in as <b>${esc(u.email || u.displayName || 'Player')}</b>. This is the same account you use on Pulseform.</p>
+        <p>Signed in as <b>${esc(u.email || u.displayName || 'Player')}</b>. This is the same account you use on Pulsebox.</p>
         <div class="stat"><span>Progress</span>${A.state === 'bad' ? 'Not synced yet' : A.state === 'busy' ? 'Saving…' : 'Saved to your account'}</div>
         <div class="stat"><span>Games with saved progress</span>${n}</div>
         <button class="go" data-a="sync" ${A.state === 'busy' ? 'disabled' : ''}>Sync now</button>
@@ -3456,7 +3456,7 @@ loadStats();
       const up = A.mode === 'up', reset = A.mode === 'reset';
       box.innerHTML = `<button class="x" data-a="close" aria-label="Close">✕</button>
         <h2 id="amTitle">${reset ? 'Reset password' : up ? 'Create account' : 'Sign in'}</h2>
-        <p>${reset ? 'We\'ll email you a link to choose a new password.' : 'Use your Pulseform account. Your coins, skins and best scores follow you to any device.'}</p>
+        <p>${reset ? 'We\'ll email you a link to choose a new password.' : 'Use your Pulsebox account. Your coins, skins and best scores follow you to any device.'}</p>
         <form id="amForm" novalidate>
           <label for="amEmail">Email</label><input id="amEmail" type="email" autocomplete="email" required value="${esc(A.email || '')}">
           ${reset ? '' : `<label for="amPw">Password</label><input id="amPw" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" minlength="6" required>`}
