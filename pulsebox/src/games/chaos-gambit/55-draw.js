@@ -54,10 +54,10 @@
       card(g, 260, y, 760, 54, { fill: PAN2 });
       if (i < 2) drawPiece(g, i ? 'bK' : 'wK', 262, y - 6, .58); else { g.fillStyle = PUR; g.beginPath(); g.arc(285, y + 27, 17, 0, TAU); g.fill(); icon(g, 'bomb', 273, y + 15, 24, '#1b1a24'); }
       txt(g, SEATN[i], 336, y + 27, HF(21), i === 2 ? PUR : INK);
-      // one segmented control: You, or a bot at one of four levels
+      // one segmented control: You, or a bot at one of five levels
       rr(g, 520, y + 8, 486, 38, 10); g.fillStyle = '#2a2825'; g.fill();
-      [['You', -1], ['Easy', 0], ['Medium', 1], ['Hard', 2], ['Master', 3]].forEach(([n, lv], k) => { const on = lv < 0 ? st.kind === 'me' : st.kind === 'bot' && st.lv === lv, bx = 523 + k * 96;
-        button(g, n, bx, y + 11, 92, 32, () => { if (lv < 0) st.kind = 'me'; else { st.kind = 'bot'; st.lv = lv; } K.persist(); K.sfx(560, .03, 'triangle', .05); }, { col: on ? (lv < 0 ? GRN : '#4a7fa8') : '#2a2825', size: 14, flat: true, ink: on ? '#ffffff' : '#8a867e' }); });
+      [['You', -1], ['Novice', 0], ['Easy', 1], ['Medium', 2], ['Hard', 3], ['Master', 4]].forEach(([n, lv], k) => { const on = lv < 0 ? st.kind === 'me' : st.kind === 'bot' && st.lv === lv, bx = 523 + k * 80.5;
+        button(g, n, bx, y + 11, 77, 32, () => { if (lv < 0) st.kind = 'me'; else { st.kind = 'bot'; st.lv = lv; } K.persist(); K.sfx(560, .03, 'triangle', .05); }, { col: on ? (lv < 0 ? GRN : '#4a7fa8') : '#2a2825', size: 14, flat: true, ink: on ? '#ffffff' : '#8a867e' }); });
     }
     const y2 = 292 + rows * 62 + 8;
     // ratings: a switch
