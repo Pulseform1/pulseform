@@ -25,7 +25,7 @@ BHV=ff3f3d53   # Burnhollow: Nightmare log (4x tougher wood) (before: de02280a f
 PCV=59afc610   # Pulse Chests: beach, minigames, goals, levels, 2 Pulse Tokens, 5 Update and 5 Wish Tickets (before: c1ceda2b; page, media, server and hub entry)
 SDV=757d088b9f131fd92ad65d14f0e9853ad17576c0   # Sunset Dash: pixel runner, 18 levels, saved progress, endless per world, shop (page, media and hub entry)
 SKV=5a0204fb61899d9dc0fbcf00c245c0eb1b73768b   # Skybreak: 3D fighter jets, bot dogfights, Canyon Run; new players start at level 0 with 0 coins (page, media and hub entry)
-CGV=f7504dbb   # Chaos Gambit: first release, chess with a live coach and a Chaos mode (page, media and hub entry)
+CGV=b9f7d2b4   # Chaos Gambit: first release, chess with a live coach and a Chaos mode (page, media and hub entry)
 FBV=618e65ed   # Fusion or Bust: short eras, builds, timed crises, rival, gadgets, mini-games, unlocks, daily challenge (page, media and hub entry)
 ORV=35b24ad6   # Orbitrary: first release, daily rare answers, answer tally server (page, media, server and hub entry)
 CWH=52b59af   # Cloudwash: revamped look and spray, grime painted kind by kind, richer scenes, a STYLE shop of looks
@@ -93,7 +93,7 @@ git checkout $ORV -- public/games/orbitrary.html public/media/orbitrary-cover.jp
 git checkout $FBV -- public/games/fusion-or-bust.html public/media/fusion-or-bust-cover.jpg public/media/fusion-or-bust-shot1.jpg public/media/fusion-or-bust-shot2.jpg public/media/fusion-or-bust-trailer.mp4
 git checkout $SDV -- public/games/sunset-dash.html public/media/sunset-dash-cover.jpg public/media/sunset-dash-shot1.jpg public/media/sunset-dash-shot2.jpg
 git checkout $SKV -- public/games/skybreak.html public/media/skybreak-cover.jpg public/media/skybreak-shot1.jpg public/media/skybreak-shot2.jpg
-git checkout $CGV -- public/games/chaos-gambit.html public/media/chaos-gambit-cover.jpg public/media/chaos-gambit-shot1.jpg public/media/chaos-gambit-shot2.jpg public/media/chaos-gambit-trailer.mp4 public/media/chaos-gambit-hype.mp3
+git checkout $CGV -- public/games/chaos-gambit.html public/media/chaos-gambit-cover.jpg public/media/chaos-gambit-shot1.jpg public/media/chaos-gambit-shot2.jpg public/media/chaos-gambit-trailer.mp4 public/media/chaos-gambit-hype.mp4
 python3 - <<'PYEOF'
 # the Pulse Tokens' vault: import, export and route TokenVault in the worker, and bind it with its own migration
 p='build-worker.py'; s=open(p).read()

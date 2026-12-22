@@ -3,7 +3,7 @@
   const HYPE = { buf: null, loading: false, src: null, gain: null, quiet: 0 };
   function hypeLoad() {
     if (HYPE.buf || HYPE.loading || !K.ac || K.bot) return; HYPE.loading = true;
-    fetch('../media/chaos-gambit-hype.mp3').then(r => r.arrayBuffer()).then(b => K.ac.decodeAudioData(b, d => { HYPE.buf = d; }, () => {})).catch(() => { HYPE.loading = false; });
+    fetch('../media/chaos-gambit-hype.mp4').then(r => r.arrayBuffer()).then(b => K.ac.decodeAudioData(b, d => { HYPE.buf = d; }, () => {})).catch(() => { HYPE.loading = false; });
   }
   // a big moment: v from about .3 (a check) to 1 (a brilliant move, checkmate)
   function hypeKick(v) { if (!G) return; hypeLoad(); G.hype = Math.min(1.3, Math.max(G.hype || 0, v) + v * .25); }
