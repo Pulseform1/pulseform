@@ -510,7 +510,7 @@ const GAME = {
       const L = legal(P); if (!L.length) { res({ cp: inCheck(P, P.side) ? (P.side === 'w' ? -10000 : 10000) : 0, best: null, over: true }); return; }
       const r = Object.assign({ fen: toFen(P), side: P.side, res, P: clone(P) }, o);
       // with traps on the board, only the moves our rules allow
-      if (o.legalOnly) r.moves = L.map(uciOf);
+      if (o.legalOnly && !o.moves) r.moves = L.map(uciOf);
       if (SF.state === 'failed') { res(local(r)); return; }
       SF.q.push(r); sfBoot(); sfNext();
     });
@@ -527,7 +527,7 @@ const GAME = {
     return a;
   }
   function local(r) {
-    const P = r.P, L = legal(P), sgn = P.side === 'w' ? 1 : -1, d = r.skill != null && r.skill < 6 ? 1 : 2; let best = null, bv = -1e9, second = -1e9;
+    const P = r.P, L = legal(P).filter(m => !r.moves || r.moves.includes(uciOf(m))), sgn = P.side === 'w' ? 1 : -1, d = r.skill != null && r.skill < 6 ? 1 : 2; let best = null, bv = -1e9, second = -1e9;
     for (const m of L) { const Q = { b: P.b.slice(), side: P.side, cas: P.cas, ep: P.ep, traps: P.traps, stuck: P.stuck }; playRaw(Q, m); Q.side = other(P.side); let v = -search(Q, d, -1e9, 1e9) + R() * (r.skill != null && r.skill < 10 ? 60 : 8); if (v > bv) { second = bv; bv = v; best = m; } else if (v > second) second = v; }
     return { cp: Math.round(bv * sgn), best: best ? uciOf(best) : null, second: second > -1e8 ? Math.round(second * sgn) : null, local: true };
   }
@@ -541,13 +541,19 @@ const GAME = {
   const winPct = cp => { cp = cl(cp, -1500, 1500); return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1); };
   const accOf = drop => cl(103.1668 * Math.exp(-0.04354 * drop) - 3.1669, 0, 100);
   // b: the analysis before the move, a: after; side: who moved; m: the move
-  function grade(b, a, side, m, ply) {
+  function grade(b, a, side, m, ply, book) {
     // the played move's own line from the same search, when it was one of the top lines (fairer than a second search)
     const u = uciOf(m), hit = b.lines && b.lines.find(q => q.u === u), acp = hit ? hit.cp : a.cp;
     const sg = side === 'w' ? 1 : -1, wb = winPct(sg * b.cp), wa = winPct(sg * acp), drop = Math.max(0, wb - wa); let k;
-    if (ply < 6 && drop < 4 && !m.x && !b.local && !CHAOSY && Math.abs(wa - 50) < 15) k = 'book';
-    else if (b.best && uciOf(m) === b.best) k = 'best';
+    const top = b.lines && b.lines[0] ? b.lines[0].cp : b.cp;
+    if (book && !CHAOSY && drop < 12) k = 'book';
+    else if ((b.best && u === b.best) || (hit && sg * (top - hit.cp) <= 8)) k = 'best';
     else if (drop < 2) k = 'excellent'; else if (drop < 5) k = 'good'; else if (drop < 10) k = 'inaccuracy'; else if (drop < 20) k = 'mistake'; else k = 'blunder';
+    // near-equal positions: short searches are least sure there, so go one step easier
+    const DOWN = { blunder: 'mistake', mistake: 'inaccuracy', inaccuracy: 'good' };
+    if (DOWN[k] && wb > 35 && wb < 65 && wa > 30 && drop < 25) k = DOWN[k];
+    // a checkmate is simply the best
+    if (a.over && sg * a.cp > 0) return { k: 'best', drop: 0, acc: 100 };
     // a sacrifice that still keeps the edge: brilliant; the only good move in a tight spot: great
     if ((k === 'best' || k === 'excellent') && m.p[1] !== 'P' && wa >= 50 && wb < 97 && !m.x && hangs(m)) k = 'brilliant';
     else if (k === 'best' && b.second != null && wb - winPct(sg * b.second) >= 15 && wa >= 40) k = 'great';
@@ -556,20 +562,101 @@ const GAME = {
   // does the piece that moved stand where the other side can take it for free?
   let hangPos = null, CHAOSY = false;
   function hangs(m) { const P = hangPos; if (!P) return false; return VAL[m.p[1]] >= 3 && attacked(P, m.t, P.side) && !attacked(P, m.t, other(P.side)); }
+  /* ---------- a small opening book: well-known lines, in long move notation ---------- */
+  const BOOK_LINES = [
+    // open games
+    'e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1g1 f8e7 f1e1 b7b5 a4b3 d7d6 c2c3 e8g8',
+    'e2e4 e7e5 g1f3 b8c6 f1b5 g8f6 e1g1 f6e4 d2d4 e4d6',
+    'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d4 e5d4',
+    'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 d2d3 g8f6 c2c3 d7d6 e1g1 e8g8',
+    'e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3 f8e7 e1g1 e8g8',
+    'e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 f3g5 d7d5 e4d5 c6a5',
+    'e2e4 e7e5 g1f3 b8c6 d2d4 e5d4 f3d4 g8f6 d4c6 b7c6',
+    'e2e4 e7e5 g1f3 b8c6 d2d4 e5d4 f3d4 f8c5 c1e3 d8f6',
+    'e2e4 e7e5 g1f3 b8c6 b1c3 g8f6 f1b5 f8b4',
+    'e2e4 e7e5 g1f3 g8f6 f3e5 d7d6 e5f3 f6e4 d2d4 d6d5',
+    'e2e4 e7e5 g1f3 d7d6 d2d4 g8f6 b1c3 b8d7',
+    'e2e4 e7e5 b1c3 g8f6 f2f4 d7d5',
+    'e2e4 e7e5 f2f4 e5f4 g1f3 g7g5',
+    'e2e4 e7e5 d2d4 e5d4 d1d4 b8c6',
+    // Sicilian
+    'e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6 c1e3 e7e5',
+    'e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 g7g6 c1e3 f8g7',
+    'e2e4 c7c5 g1f3 b8c6 d2d4 c5d4 f3d4 g8f6 b1c3 e7e5 d4b5 d7d6',
+    'e2e4 c7c5 g1f3 e7e6 d2d4 c5d4 f3d4 a7a6 b1c3 d8c7',
+    'e2e4 c7c5 g1f3 b8c6 f1b5 g7g6 e1g1 f8g7',
+    'e2e4 c7c5 b1c3 b8c6 g2g3 g7g6 f1g2 f8g7',
+    'e2e4 c7c5 c2c3 g8f6 e4e5 f6d5 d2d4 c5d4',
+    // French, Caro-Kann, Scandinavian, Pirc
+    'e2e4 e7e6 d2d4 d7d5 b1c3 g8f6 c1g5 f8e7 e4e5 f6d7',
+    'e2e4 e7e6 d2d4 d7d5 b1c3 f8b4 e4e5 c7c5 a2a3 b4c3',
+    'e2e4 e7e6 d2d4 d7d5 e4e5 c7c5 c2c3 b8c6 g1f3 d8b6',
+    'e2e4 e7e6 d2d4 d7d5 b1d2 g8f6 e4e5 f6d7',
+    'e2e4 c7c6 d2d4 d7d5 b1c3 d5e4 c3e4 c8f5 e4g3 f5g6',
+    'e2e4 c7c6 d2d4 d7d5 e4e5 c8f5 g1f3 e7e6',
+    'e2e4 d7d5 e4d5 d8d5 b1c3 d5a5 d2d4 g8f6',
+    'e2e4 d7d5 e4d5 g8f6 d2d4 f6d5',
+    'e2e4 d7d6 d2d4 g8f6 b1c3 g7g6 g1f3 f8g7',
+    'e2e4 g7g6 d2d4 f8g7 b1c3 d7d6',
+    // queen's pawn
+    'd2d4 d7d5 c2c4 e7e6 b1c3 g8f6 c1g5 f8e7 e2e3 e8g8 g1f3',
+    'd2d4 d7d5 c2c4 c7c6 g1f3 g8f6 b1c3 d5c4 a2a4 c8f5',
+    'd2d4 d7d5 c2c4 d5c4 g1f3 g8f6 e2e3 e7e6 f1c4 c7c5',
+    'd2d4 d7d5 g1f3 g8f6 c1f4 e7e6 e2e3 c7c5 c2c3 b8c6',
+    'd2d4 d7d5 c1f4 g8f6 e2e3 e7e6 g1f3 c7c5',
+    'd2d4 g8f6 c2c4 e7e6 b1c3 f8b4 e2e3 e8g8',
+    'd2d4 g8f6 c2c4 e7e6 g1f3 b7b6 g2g3 c8b7',
+    'd2d4 g8f6 c2c4 e7e6 g1f3 d7d5 b1c3 f8e7',
+    'd2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6 g1f3 e8g8 f1e2 e7e5',
+    'd2d4 g8f6 c2c4 g7g6 b1c3 d7d5 c4d5 f6d5 e2e4 d5c3 b2c3 f8g7',
+    'd2d4 g8f6 c2c4 c7c5 d4d5 e7e6 b1c3 e6d5 c4d5 d7d6',
+    'd2d4 g8f6 g1f3 g7g6 g2g3 f8g7 f1g2 e8g8',
+    'd2d4 g8f6 c1f4 d7d5 e2e3 c7c5',
+    'd2d4 f7f5 g2g3 g8f6 f1g2 g7g6',
+    // flank openings
+    'c2c4 e7e5 b1c3 g8f6 g1f3 b8c6 g2g3 d7d5',
+    'c2c4 g8f6 b1c3 e7e6 e2e4 d7d5',
+    'c2c4 c7c5 g1f3 b8c6 b1c3 g7g6',
+    'c2c4 e7e6 b1c3 d7d5 d2d4 g8f6',
+    'g1f3 d7d5 g2g3 g8f6 f1g2 e7e6 e1g1 f8e7',
+    'g1f3 g8f6 c2c4 g7g6 b1c3 f8g7',
+    'g2g3 d7d5 f1g2 g8f6 g1f3',
+    'b2b3 e7e5 c1b2 b8c6',
+  ];
+  const BOOK = new Set(); for (const l of BOOK_LINES) { const a = l.split(' '); for (let i = 1; i <= a.length; i++) BOOK.add(a.slice(0, i).join(' ')); }
+  // is this move (after these earlier moves from the start) a known opening move?
+  const inBook = (hist, u) => BOOK.has(hist.concat(u).join(' '));
   /* ---------- the bots ---------- */
   // chess bots: Stockfish at a skill level and a thinking time (only moves our rules allow, so traps count)
-  const LEVELS = [{ n: 'Easy', skill: 1, time: 250 }, { n: 'Medium', skill: 7, time: 450 }, { n: 'Hard', skill: 14, time: 800 }, { n: 'Master', skill: 20, time: 1300 }];
+  // each level plays like a person of that strength: it looks at the engine's top few moves and picks among them,
+  // with a looser choice (temp, in centipawns) and sometimes a plain slip (a random move) at the lower levels
+  const LEVELS = [
+    { n: 'Easy', multi: 8, time: 200, depth: 6, temp: 220, slip: .22, keep: .35 },
+    { n: 'Medium', multi: 6, time: 300, depth: 8, temp: 115, slip: .09, keep: .2 },
+    { n: 'Hard', multi: 4, time: 500, depth: 11, temp: 30, slip: .015, keep: .05 },
+    { n: 'Master', multi: 1, time: 1000, depth: 0, temp: 0, slip: 0, keep: 0 },
+  ];
   async function chessBot(P, lv) {
     const L = legal(P); if (!L.length) return null;
-    const S = LEVELS[cl(lv, 0, 3)], r = await analyse(P, { skill: S.skill, time: S.time, legalOnly: true });
-    return L.find(m => uciOf(m) === r.best) || L[Math.floor(R() * L.length)];
+    const S = LEVELS[cl(lv, 0, 3)];
+    // a slip: a random move, though not one that just gives away the queen
+    if (R() < S.slip) { const ok = L.filter(m => !(m.p[1] === 'Q' && attacked(afterMove(P, m), m.t, other(P.side)))); return ok[Math.floor(R() * ok.length)] || L[0]; }
+    const r = await analyse(P, { skill: 20, time: S.time, depth: S.depth || undefined, multi: Math.min(S.multi, L.length), legalOnly: true });
+    const lines = (r.lines || []).filter(q => L.some(m => uciOf(m) === q.u)); if (!lines.length || !S.temp) return L.find(m => uciOf(m) === r.best) || L[0];
+    const sg = P.side === 'w' ? 1 : -1, top = sg * lines[0].cp;
+    // a mate in hand is (almost) always taken; otherwise weigh each line by how much worse it is than the best
+    if (top > 9000 && R() > S.keep) return L.find(m => uciOf(m) === lines[0].u);
+    const w = lines.map(q => Math.exp(-Math.min(3000, top - sg * q.cp) / S.temp)); let x = R() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < lines.length; i++) { x -= w[i]; if (x <= 0) return L.find(m => uciOf(m) === lines[i].u); }
+    return L.find(m => uciOf(m) === lines[0].u);
   }
+  function afterMove(P, m) { const Q = clone(P); applyMove(Q, m); return Q; }
   // the chaos bot keeps the game close and messy: it hits whoever is ahead, and loves crowded squares
   const material = P => { let s = 0; for (const p of P.b) if (p) s += (p[0] === 'w' ? 1 : -1) * VAL[p[1]]; return s; };
   function movesOf(P, c) { const Q = clone(P); Q.side = c; Q.ep = -1; return legal(Q); }
   function chaosBot(P, lv) {
     const bal = material(P), tgt = bal > 0 ? 'w' : bal < 0 ? 'b' : (R() < .5 ? 'w' : 'b'), foe = other(tgt), noise = [6, 3, 1.5, .8][cl(lv, 0, 3)];
-    const opts = [{ k: 'pass', v: .5 }];
+    const opts = [{ k: 'pass', v: [2.2, 1.3, .8, .5][cl(lv, 0, 3)] }];
     const tm = movesOf(P, tgt), landCount = {}; for (const m of tm) landCount[m.t] = (landCount[m.t] || 0) + (m.x ? 2 : 1);
     const tk = kingSq(P, tgt), nearK = s => Math.max(Math.abs(colOf(s) - colOf(tk)), Math.abs(rowOf(s) - rowOf(tk))) <= 1;
     for (const s of chaosTargets(P, 'bomb')) { let v = 0; for (const q of blastOf(s)) { const p = P.b[q]; if (p && p[1] !== 'K') v += (p[0] === tgt ? 1 : -.6) * VAL[p[1]]; } if (v > 0) opts.push({ k: 'bomb', sq: s, v: v * 1.4 }); }
@@ -1084,6 +1171,7 @@ const GAME = {
   }
   function drawFx5(g, q, k, a) {
     if (q.k === 'ring') { drawRing(g, q, k, a); return true; }
+    if (q.k === 'zap') return drawZap(g, q, k, a);
     if (q.k === 'beam') { drawBeam(g, q, k, a); return true; }
     if (q.k === 'smoke') { const r = q.s * (1 + k) * 1.5, rot = (q.rot = (q.rot ?? R() * TAU) + .004); g.save(); g.globalAlpha = a * .7; g.translate(q.x, q.y); g.rotate(rot + k * .6); g.drawImage(puff(q.c), -r, -r, r * 2, r * 2); g.restore(); return true; }
     if (q.k === 'blob') { const r = q.s; g.save(); g.globalAlpha = a; g.fillStyle = q.c; g.beginPath(); g.arc(q.x, q.y, r, 0, TAU); g.fill();
@@ -1091,13 +1179,62 @@ const GAME = {
       g.globalAlpha = a * .7; g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(q.x - r * .35, q.y - r * .4, r * .32, r * .18, -.6, 0, TAU); g.fill(); g.restore(); return true; }
     return false;
   }
+  /* ---------- check and checkmate ---------- */
+  // check: once the move lands, a red shock runs from the attacker to the king, the king flinches, and CHECK stamps down
+  function stepCheck(dt) {
+    const C = G.chk; if (!C || G.anim) return; C.t += dt;
+    if (!C.on) { C.on = 1; const kx = sx(C.sq) + SQ / 2, ky = sy(C.sq) + SQ / 2;
+      K.sfx(880, .12, 'square', .06); K.sfx(660, .2, 'square', .05, -200, .08); K.shake(4);
+      fx({ k: 'ring', x: kx, y: ky, life: .5, s: 5, c: '#ff4a3a' }); setTimeout(() => { if (G) fx({ k: 'ring', x: kx, y: ky, life: .5, s: 4, c: '#ff8a6a' }); }, 90);
+      for (const q of C.from) fx({ k: 'zap', x: sx(q) + SQ / 2, y: sy(q) + SQ / 2, x2: kx, y2: ky, life: .35, seed: R() * 99 });
+      for (let i = 0; i < 10; i++) { const a = R() * TAU; fx({ k: 'spark', x: kx, y: ky, vx: Math.cos(a) * 180, vy: Math.sin(a) * 180, g: 200, life: .35, s: 3, c: '#ff8a6a' }); } }
+    if (C.t > 1.4) C.stamp = 0;
+  }
+  // the king's flinch away from the attacker
+  function chkRecoil(s) { const C = G && G.chk; if (!C || !C.on || s !== C.sq || C.t > .6 || !C.from.length) return [0, 0]; const f = C.from[0], dx = colOf(s) - colOf(f), dy = rowOf(s) - rowOf(f), L = Math.hypot(dx, dy) || 1, k = Math.sin(C.t * 22) * Math.exp(-C.t * 7) * 7;
+    return [(flip ? -dx : dx) / L * k, (flip ? -dy : dy) / L * k]; }
+  function drawCheck(g) {
+    const C = G.chk; if (!C || !C.on || C.t > 1.3) return; const x = sx(C.sq) + SQ / 2, y = sy(C.sq) - 18, k = ease(Math.min(1, C.t / .16)), sc = 1 + (1 - k) * 1.4, a = C.t > 1 ? 1 - (C.t - 1) / .3 : 1;
+    g.save(); g.globalAlpha = a; g.translate(cl(x, BX + 70, BX + SQ * 8 - 70), Math.max(BY + 22, y)); g.rotate(-.08); g.scale(sc, sc);
+    rr(g, -62, -19, 124, 38, 8); g.fillStyle = 'rgba(40,6,6,.82)'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#ff4a3a'; g.stroke();
+    txt(g, 'CHECK', 0, 1, HF(24), '#ff6a5a', 'center'); g.restore();
+  }
+  // checkmate: the board darkens to a spotlight, cracks spread over the losing king, then it topples with a heavy crash
+  function stepMate(dt) {
+    const M = G.mate; if (!M || G.anim) return; const t0 = M.t; M.t += dt; const on = x => t0 < x && M.t >= x, x = sx(M.sq) + SQ / 2, y = sy(M.sq) + SQ / 2;
+    if (on(.001)) { K.sfx(70, 1.2, 'sawtooth', .05, -20); K.sfx(140, .4, 'square', .04, -60); }
+    if (on(.5) || on(.8) || on(1.05)) { K.noise(.08, .1, 1500); K.shake(3); for (let i = 0; i < 5; i++) fx({ k: 'chunk', x: x + (R() - .5) * 20, y: y + (R() - .5) * 30, vx: (R() - .5) * 160, vy: -80 - R() * 120, g: 900, life: .6, s: 3 + R() * 4, rot: R() * TAU, vr: (R() - .5) * 20, c: M.p[0] === 'w' ? '#f4f1e8' : '#2a2a2a' }); }
+    if (on(1.55)) { K.shake(12); K.noise(.4, .25, 300); K.sfx(48, .6, 'sine', .2, -15); K.flash('#ffffff', .12); dust(x + SQ * .4, y); dust(x + SQ * .4, y, 'rgba(120,100,80,.5)');
+      fx({ k: 'ring', x: x + SQ * .3, y: y + 20, life: .6, s: 7, c: '#ffd23f' }); setTimeout(() => { if (G) fx({ k: 'ring', x: x + SQ * .3, y: y + 20, life: .6, s: 5, c: '#ffffff' }); }, 100);
+      G.wave = { sq: M.sq, t: 0, w: 1.4 }; G.cracks.push({ sq: M.sq, a: 1, r: R() * TAU }); }
+    if (M.t > 2.3) { G.mate = null; G.over.t = 0; }
+  }
+  function drawMateKing(g, M) {
+    const t = M.t, x = sx(M.sq), y = sy(M.sq), tr = t < 1.3 ? Math.min(1, t / 1.2) * 2.2 : 0, fall = t > 1.3 ? ease(Math.min(1, (t - 1.3) / .25)) : 0, bounce = t > 1.55 && t < 1.8 ? Math.sin((t - 1.55) / .25 * Math.PI) * .06 : 0;
+    g.save(); g.translate(x + SQ * .75 + (R() - .5) * tr, y + SQ * .88 + (R() - .5) * tr); g.rotate(fall * 1.45 - bounce); drawPiece(g, M.p, -SQ * .75, -SQ * .88);
+    // cracks grow over the king
+    const ck = Math.min(1, t / 1.2); if (ck > 0) { g.strokeStyle = M.p[0] === 'w' ? 'rgba(60,30,20,.85)' : 'rgba(255,120,80,.9)'; g.lineWidth = 1.6; g.lineCap = 'round';
+      for (let i = 0; i < 5; i++) { let px = -SQ * .25 + (i - 2) * 4, py = -SQ * .5; g.beginPath(); g.moveTo(px, py); const n = Math.ceil(ck * 5); for (let j = 0; j < n; j++) { px += Math.sin(i * 3.7 + j * 2.3) * 6; py += 7 + (i % 2); g.lineTo(px, py); } g.stroke(); } }
+    if (t < 1.3) { g.globalCompositeOperation = 'lighter'; drawPiece(g, M.p, -SQ * .75, -SQ * .88, 1, Math.max(0, Math.sin(t * 9)) * .25 * ck); }
+    g.restore();
+  }
+  // the spotlight: everything darkens except the king, and the attackers' bolts burn brighter
+  function drawMate(g) {
+    const M = G.mate; if (!M) return; const t = M.t, a = (t < .3 ? t / .3 : t > 1.9 ? Math.max(0, 1 - (t - 1.9) / .4) : 1) * .6, x = sx(M.sq) + SQ / 2, y = sy(M.sq) + SQ / 2;
+    g.save(); g.beginPath(); g.rect(BX, BY, SQ * 8, SQ * 8); g.clip(); const gr = g.createRadialGradient(x, y, SQ * .5, x, y, SQ * 3); gr.addColorStop(0, 'rgba(8,4,12,0)'); gr.addColorStop(1, 'rgba(8,4,12,' + a + ')'); g.fillStyle = gr; g.fillRect(BX, BY, SQ * 8, SQ * 8);
+    if (t < 1.5) M.from.forEach((q, i) => bolt(g, sx(q) + SQ / 2, sy(q) + SQ / 2, x, y, i + 3));
+    g.restore();
+    if (t > .2 && t < 1.5) { const k = ease(Math.min(1, (t - .2) / .2)); g.save(); g.globalAlpha = Math.min(1, (1.5 - t) * 4); g.translate(BX + SQ * 4, BY + SQ * 4 - 10); g.scale(.6 + k * .4, .6 + k * .4); txt(g, 'CHECKMATE', 0, 0, HF(54), 'rgba(255,90,70,' + (.25 + .1 * Math.sin(t * 20)) + ')', 'center'); g.restore(); }
+  }
+  // a short red electric zap from an attacker to the king
+  function drawZap(g, q, k, a) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; bolt(g, q.x, q.y, lp(q.x, q.x2, Math.min(1, k * 4)), lp(q.y, q.y2, Math.min(1, k * 4)), q.seed); g.restore(); return true; }
   /* ---------- the game ---------- */
   // seats: 0 White, 1 Black, 2 Chaos. kind: 'me' (played on this device), 'bot', 'net' (someone online)
   const SEATC = ['#f4f1e8', '#2c2a33', '#c77dff'], SEATN = ['White', 'Black', 'Chaos'];
   const SV = () => K.save.cg || (K.save.cg = { wins: 0, played: 0, rate: false, mode: 'chaos', seats: [{ kind: 'me', lv: 1 }, { kind: 'bot', lv: 1 }, { kind: 'bot', lv: 1 }] });
   let screen = 'menu', G = null, T = 0, mx = -1, my = -1, btns = [], hover = null;
   function newGame(mode, seats, online) {
-    G = { scorch: [], cracks: [], trail: [], jolt: null, land: null, hold: 0, ifr: null, ghosts: [], fork: null, prom: null, wall: null, wave: null, punch: null, threat: null, evHist: [0], drop: null, snap: null, banner: null, mode, seats, online: !!online, P: fromFen(START), turn: 'w', n: 0, log: [], sel: -1, tool: null, shoveFrom: -1, anim: null, over: null, busy: false, wait: 0, ev: {}, last: null, promo: null, msg: '', msgT: 0, caps: { w: [], b: [] }, lastGrade: null };
+    G = { scorch: [], cracks: [], trail: [], jolt: null, land: null, hold: 0, ifr: null, ghosts: [], fork: null, prom: null, wall: null, wave: null, punch: null, threat: null, evHist: [0], drop: null, snap: null, banner: null, mode, seats, online: !!online, P: fromFen(START), turn: 'w', n: 0, log: [], sel: -1, tool: null, shoveFrom: -1, anim: null, over: null, busy: false, wait: 0, ev: {}, last: null, promo: null, msg: '', msgT: 0, caps: { w: [], b: [] }, lastGrade: null, std: true, chk: null, mate: null };
     G.P.hist.push(posKey(G.P));
     flip = seats[1].kind === 'me' && seats[0].kind !== 'me';
     screen = 'game'; FX.length = 0;
@@ -1126,7 +1263,7 @@ const GAME = {
     // sounds and sparks
     const cx = sx(m.t) + SQ / 2, cy = sy(m.t) + SQ / 2;
     if (!m.pr) K.sfx(m.cs ? 320 : 420, .06, 'triangle', .1);
-    if (inCheck(P, P.side)) { K.sfx(880, .15, 'square', .07); setTimeout(() => { const kq = kingSq(P, P.side); say('CHECK!', sx(kq) + SQ / 2, sy(kq), '#ff6a5a', 24); fx({ k: 'ring', x: sx(kq) + SQ / 2, y: sy(kq) + SQ / 2, life: .6, s: 6, c: '#ff4a3a' }); }, 220); }
+    G.chk = inCheck(P, P.side) && legal(P).length ? { sq: kingSq(P, P.side), from: checkers(P), t: 0, on: 0 } : null;
     if (ev.glued) { setTimeout(() => { say('STUCK!', cx, cy - 20, '#6ee06e', 22); burst(cx, cy, ['#6ee06e', '#3aa04a'], 20, 140); K.sfx(120, .3, 'sine', .1, -30); }, 220); }
     if (SV().rate) gradeMove(rec);
     G.sel = -1;
@@ -1179,10 +1316,11 @@ const GAME = {
   }
   function finish(win, why) {
     G.over = { win, why, t: 0 }; G.turn = 'x';
+    if (why === 'Checkmate') { const lose = other(win), P = G.P; G.mate = { sq: kingSq(P, lose), p: lose + 'K', from: checkers(P), t: 0, ev: 0 }; G.chk = null; }
     G.pend = [why === 'Checkmate' ? 'CHECKMATE' : win === 'c' ? 'CHAOS WINS' : win === 'draw' ? 'DRAW' : 'GAME OVER', win === 'c' ? PUR : why === 'Checkmate' ? '#ffd23f' : INK];
     const s = SV(); s.played++;
     const myWin = (win === 'w' && mine(0)) || (win === 'b' && mine(1)) || (win === 'c' && G.mode === 'chaos' && mine(2));
-    if (myWin) { s.wins++; K.score = s.wins; K.chime(523, [0, 4, 7, 12, 16, 19, 24]); for (let i = 0; i < 6; i++) setTimeout(() => burst(BX + R() * SQ * 8, BY + R() * SQ * 4, ['#8be04e', '#ffd23f', '#c77dff', '#ffffff'], 30, 300), i * 220); }
+    if (myWin) { s.wins++; K.score = s.wins; K.chime(523, [0, 4, 7, 12, 16, 19, 24]); for (let i = 0; i < 6; i++) setTimeout(() => burst(BX + R() * SQ * 8, BY + R() * SQ * 4, ['#8be04e', '#ffd23f', '#c77dff', '#ffffff'], 30, 300), (G.mate ? 2400 : 0) + i * 220); }
     else K.sfx(160, .6, 'triangle', .08, -60);
     K.persist();
     try { if (myWin && window.parent !== window) window.parent.postMessage({ pbx: 'score', score: s.wins }, location.origin); } catch (e) {}
@@ -1193,11 +1331,18 @@ const GAME = {
   const EV = {};
   function evKey(P) { return toFen(P).split(' ').slice(0, 4).join(' ') + '|' + P.traps.map(t => t.k[0] + t.sq).join(',') + '|' + Object.keys(P.stuck).join(','); }
   function evalOf(P) { const k = evKey(P); if (!EV[k]) EV[k] = analyse(P, { depth: 10, time: 1600, multi: 3, legalOnly: true }).then(r => (EV[k].v = r, r)); return EV[k]; }
+  // the played move's score, searched from the position before it (only that move)
+  const MV = {};
+  function moveEval(P, u) { const k = evKey(P) + u; if (!MV[k]) MV[k] = analyse(P, { depth: 10, time: 1600, moves: [u] }); return MV[k]; }
+  // book: the game started from the normal position, and every move so far follows a known opening line
+  function bookMove(rec) { if (rec.ply > 15 || !G.std) return false; const L = G.log.slice(0, rec.ply + 1); if (L.some(r => !r.m)) return false; return inBook(L.slice(0, rec.ply).map(r => uciOf(r.m)), uciOf(rec.m)); }
   function rateNow() { if (!G || G.over) return; const P = clone(G.P); evalOf(P).then(r => { if (G && toFen(G.P) === toFen(P)) G.evNow = r; }); }
   async function gradeMove(rec) {
-    const after = clone(G.P), b = await evalOf(rec.before), a = await evalOf(after);
+    const after = clone(G.P), b = await evalOf(rec.before), u = uciOf(rec.m), inTop = b.lines && b.lines.some(q => q.u === u);
+    // not one of the engine's top lines: score it from the same position with the same search, so the two numbers compare fairly
+    const a = inTop ? await evalOf(after) : await moveEval(rec.before, u); evalOf(after).then(r => { if (G && G.log[G.log.length - 1] === rec) G.evNow = r; });
     if (!G || !G.log.includes(rec)) return;
-    CHAOSY = rec.before.traps.length > 0 || rec.before.cx.score > 0; hangPos = after; rec.grade = grade(b, a, rec.side, rec.m, rec.ply); hangPos = null;
+    CHAOSY = rec.before.traps.length > 0 || rec.before.cx.score > 0; hangPos = after; rec.grade = grade(b, a, rec.side, rec.m, rec.ply, bookMove(rec)); hangPos = null;
     rec.best = b.best && b.best !== uciOf(rec.m) && rec.grade.k !== 'book' ? b.best : null;
     if (rec.best) { const m2 = legal(rec.before).find(o => uciOf(o) === rec.best); rec.bestSan = m2 ? sanOf(rec.before, m2) : rec.best; }
     G.lastGrade = { rec, t: 0 }; G.evNow = a;
@@ -1209,7 +1354,7 @@ const GAME = {
   function accuracy(side) { const L = G.log.filter(r => r.side === side && r.grade); if (!L.length) return null; return Math.round(L.reduce((s, r) => s + r.grade.acc, 0) / L.length); }
   function toggleRate() { const s = SV(); s.rate = !s.rate; K.persist(); if (s.rate && G) { rateNow(); for (const r of G.log) if (r.m && !r.grade) gradeMoveOld(r); } }
   // grade moves played while ratings were off (from the positions kept with them)
-  async function gradeMoveOld(rec) { const i = G.log.indexOf(rec), next = G.log.slice(i + 1).find(r => r.before); const after = next ? next.before : clone(G.P); const b = await evalOf(rec.before), a = await evalOf(after); if (!G || !G.log.includes(rec)) return; CHAOSY = rec.before.traps.length > 0 || rec.before.cx.score > 0; hangPos = after; rec.grade = grade(b, a, rec.side, rec.m, rec.ply); hangPos = null; }
+  async function gradeMoveOld(rec) { const i = G.log.indexOf(rec), next = G.log.slice(i + 1).find(r => r.before); const after = next ? next.before : clone(G.P); const b = await evalOf(rec.before), a = await evalOf(after); if (!G || !G.log.includes(rec)) return; CHAOSY = rec.before.traps.length > 0 || rec.before.cx.score > 0; hangPos = after; rec.grade = grade(b, a, rec.side, rec.m, rec.ply, bookMove(rec)); hangPos = null; }
 
   /* whoever's turn it is: bots think (on the host), people click */
   function think(dt) {
@@ -1358,8 +1503,9 @@ const GAME = {
     const A = G.anim, ak = A ? ease(A.k) : 1;
     for (let s = 0; s < 64; s++) { const p = P.b[s]; if (!p) continue; if (A && s === A.t) continue; if (A && A.cs) { const e = rowOf(A.f) * 8; if (s === (A.cs === 'k' ? e + 5 : e + 3)) { const from = A.cs === 'k' ? e + 7 : e; castleRook(g, p, from, s, A); continue; } }
       // the losing king topples over at checkmate
-      if (G.over && G.over.why === 'Checkmate' && p === other(G.over.win) + 'K') { const k = ease(Math.min(1, G.over.t * 1.6)); g.save(); g.translate(sx(s) + SQ * .75, sy(s) + SQ * .88); g.rotate(k * 1.45); drawPiece(g, p, -SQ * .75, -SQ * .88); g.restore(); continue; }
-      const lift = s === G.sel ? 1.1 : 1, wob = P.stuck[s] ? Math.sin(T * 8 + s) * 1.5 : 0, [jx, j0] = joltOf(s), jy = j0 - waveOf(s) * 3.5 - (G.fork && G.fork.ts.includes(s) ? forkGlow(s) * 3 : 0) - (lift > 1 ? 4 + Math.sin(T * 6) * 3 : 0);
+      if (G.mate && s === G.mate.sq) { drawMateKing(g, G.mate); continue; }
+      if (G.over && G.over.why === 'Checkmate' && p === other(G.over.win) + 'K') { const k = 1; g.save(); g.translate(sx(s) + SQ * .75, sy(s) + SQ * .88); g.rotate(k * 1.45); drawPiece(g, p, -SQ * .75, -SQ * .88); g.restore(); continue; }
+      const lift = s === G.sel ? 1.1 : 1, wob = (P.stuck[s] ? Math.sin(T * 8 + s) * 1.5 : 0) + chkRecoil(s)[0], [jx, j1] = joltOf(s), j0 = j1 + chkRecoil(s)[1], jy = j0 - waveOf(s) * 3.5 - (G.fork && G.fork.ts.includes(s) ? forkGlow(s) * 3 : 0) - (lift > 1 ? 4 + Math.sin(T * 6) * 3 : 0);
       if (lift > 1) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(sx(s) + SQ / 2, sy(s) + SQ * .88, SQ * .3, SQ * .07, 0, 0, TAU); g.fill(); }
       if (G.prom && G.prom.sq === s) { drawProm(g, G.prom); continue; }
       if (G.land && G.land.sq === s) { const k = G.land.t / .36, sq = Math.sin(k * Math.PI * 2) * (1 - k) * (.14 + (G.land.w || .6) * .14); g.save(); g.translate(sx(s) + SQ / 2, sy(s) + SQ * .9); g.scale(1 + sq, 1 - sq); drawPiece(g, p, -SQ / 2, -SQ * .9); g.restore(); }
@@ -1533,13 +1679,14 @@ const GAME = {
     if (G.banner) G.banner.t += dt; if (G.drop) { G.drop.t += dt; if (G.drop.t > .5) G.drop = null; } if (G.snap) { G.snap.t += dt; if (G.snap.t > .5) G.snap = null; }
     if (G.lastGrade) G.lastGrade.t += dt;
     if (G.msgT > 0) G.msgT -= dt;
-    if (G.over && !G.anim) { G.over.t += dt; if (G.pend) { banner(...G.pend); G.pend = null; } }
+    stepCheck(dt); stepMate(dt);
+    if (G.over && !G.anim && !G.mate) { G.over.t += dt; if (G.pend) { banner(...G.pend); G.pend = null; } }
     think(dt);
   };
   GAME.draw = g => {
     btns = []; hover = null;
     if (screen === 'menu' || screen === 'lobby' || !G) { drawMenu(g); drawFx(g); return; }
-    bg(g); drawEvalBar(g); const top = flip ? 0 : 1; playerBar(g, top, 8); playerBar(g, 1 - top, BY + SQ * 8 + 8); const PU = G.punch, pa = PU && PU.t < .3 ? PU.a * Math.sin(PU.t / .3 * Math.PI) * (1 - PU.t / .3) * 2 : 0; g.save(); if (pa) { g.translate(PU.x, PU.y); g.scale(1 + pa, 1 + pa); g.translate(-PU.x, -PU.y); } drawBoard(g); drawForkFrame(g); drawWall(g); drawThreats(g); drawImpactFrame(g); drawFx(g); g.restore(); drawDanger(g); drawPanel(g); drawEnd(g);
+    bg(g); drawEvalBar(g); const top = flip ? 0 : 1; playerBar(g, top, 8); playerBar(g, 1 - top, BY + SQ * 8 + 8); const PU = G.punch, pa = PU && PU.t < .3 ? PU.a * Math.sin(PU.t / .3 * Math.PI) * (1 - PU.t / .3) * 2 : 0; g.save(); if (pa) { g.translate(PU.x, PU.y); g.scale(1 + pa, 1 + pa); g.translate(-PU.x, -PU.y); } drawBoard(g); drawForkFrame(g); drawWall(g); drawThreats(g); drawImpactFrame(g); drawMate(g); drawCheck(g); drawFx(g); g.restore(); drawDanger(g); drawPanel(g); drawEnd(g);
     // phones held upright: the game is made for sideways
     const v = K.view; if (v.y1 - v.y0 > (v.x1 - v.x0) * 1.15) { rr(g, 240, v.y1 - 110, 800, 70, 16); g.fillStyle = '#302d3b'; g.fill(); txt(g, 'Turn your phone sideways to play', 640, v.y1 - 75, HF(26), INK, 'center'); }
   };

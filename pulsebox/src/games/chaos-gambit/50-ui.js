@@ -4,7 +4,7 @@
   const SV = () => K.save.cg || (K.save.cg = { wins: 0, played: 0, rate: false, mode: 'chaos', seats: [{ kind: 'me', lv: 1 }, { kind: 'bot', lv: 1 }, { kind: 'bot', lv: 1 }] });
   let screen = 'menu', G = null, T = 0, mx = -1, my = -1, btns = [], hover = null;
   function newGame(mode, seats, online) {
-    G = { scorch: [], cracks: [], trail: [], jolt: null, land: null, hold: 0, ifr: null, ghosts: [], fork: null, prom: null, wall: null, wave: null, punch: null, threat: null, evHist: [0], drop: null, snap: null, banner: null, mode, seats, online: !!online, P: fromFen(START), turn: 'w', n: 0, log: [], sel: -1, tool: null, shoveFrom: -1, anim: null, over: null, busy: false, wait: 0, ev: {}, last: null, promo: null, msg: '', msgT: 0, caps: { w: [], b: [] }, lastGrade: null };
+    G = { scorch: [], cracks: [], trail: [], jolt: null, land: null, hold: 0, ifr: null, ghosts: [], fork: null, prom: null, wall: null, wave: null, punch: null, threat: null, evHist: [0], drop: null, snap: null, banner: null, mode, seats, online: !!online, P: fromFen(START), turn: 'w', n: 0, log: [], sel: -1, tool: null, shoveFrom: -1, anim: null, over: null, busy: false, wait: 0, ev: {}, last: null, promo: null, msg: '', msgT: 0, caps: { w: [], b: [] }, lastGrade: null, std: true, chk: null, mate: null };
     G.P.hist.push(posKey(G.P));
     flip = seats[1].kind === 'me' && seats[0].kind !== 'me';
     screen = 'game'; FX.length = 0;
@@ -33,7 +33,7 @@
     // sounds and sparks
     const cx = sx(m.t) + SQ / 2, cy = sy(m.t) + SQ / 2;
     if (!m.pr) K.sfx(m.cs ? 320 : 420, .06, 'triangle', .1);
-    if (inCheck(P, P.side)) { K.sfx(880, .15, 'square', .07); setTimeout(() => { const kq = kingSq(P, P.side); say('CHECK!', sx(kq) + SQ / 2, sy(kq), '#ff6a5a', 24); fx({ k: 'ring', x: sx(kq) + SQ / 2, y: sy(kq) + SQ / 2, life: .6, s: 6, c: '#ff4a3a' }); }, 220); }
+    G.chk = inCheck(P, P.side) && legal(P).length ? { sq: kingSq(P, P.side), from: checkers(P), t: 0, on: 0 } : null;
     if (ev.glued) { setTimeout(() => { say('STUCK!', cx, cy - 20, '#6ee06e', 22); burst(cx, cy, ['#6ee06e', '#3aa04a'], 20, 140); K.sfx(120, .3, 'sine', .1, -30); }, 220); }
     if (SV().rate) gradeMove(rec);
     G.sel = -1;
@@ -86,10 +86,11 @@
   }
   function finish(win, why) {
     G.over = { win, why, t: 0 }; G.turn = 'x';
+    if (why === 'Checkmate') { const lose = other(win), P = G.P; G.mate = { sq: kingSq(P, lose), p: lose + 'K', from: checkers(P), t: 0, ev: 0 }; G.chk = null; }
     G.pend = [why === 'Checkmate' ? 'CHECKMATE' : win === 'c' ? 'CHAOS WINS' : win === 'draw' ? 'DRAW' : 'GAME OVER', win === 'c' ? PUR : why === 'Checkmate' ? '#ffd23f' : INK];
     const s = SV(); s.played++;
     const myWin = (win === 'w' && mine(0)) || (win === 'b' && mine(1)) || (win === 'c' && G.mode === 'chaos' && mine(2));
-    if (myWin) { s.wins++; K.score = s.wins; K.chime(523, [0, 4, 7, 12, 16, 19, 24]); for (let i = 0; i < 6; i++) setTimeout(() => burst(BX + R() * SQ * 8, BY + R() * SQ * 4, ['#8be04e', '#ffd23f', '#c77dff', '#ffffff'], 30, 300), i * 220); }
+    if (myWin) { s.wins++; K.score = s.wins; K.chime(523, [0, 4, 7, 12, 16, 19, 24]); for (let i = 0; i < 6; i++) setTimeout(() => burst(BX + R() * SQ * 8, BY + R() * SQ * 4, ['#8be04e', '#ffd23f', '#c77dff', '#ffffff'], 30, 300), (G.mate ? 2400 : 0) + i * 220); }
     else K.sfx(160, .6, 'triangle', .08, -60);
     K.persist();
     try { if (myWin && window.parent !== window) window.parent.postMessage({ pbx: 'score', score: s.wins }, location.origin); } catch (e) {}
@@ -100,11 +101,18 @@
   const EV = {};
   function evKey(P) { return toFen(P).split(' ').slice(0, 4).join(' ') + '|' + P.traps.map(t => t.k[0] + t.sq).join(',') + '|' + Object.keys(P.stuck).join(','); }
   function evalOf(P) { const k = evKey(P); if (!EV[k]) EV[k] = analyse(P, { depth: 10, time: 1600, multi: 3, legalOnly: true }).then(r => (EV[k].v = r, r)); return EV[k]; }
+  // the played move's score, searched from the position before it (only that move)
+  const MV = {};
+  function moveEval(P, u) { const k = evKey(P) + u; if (!MV[k]) MV[k] = analyse(P, { depth: 10, time: 1600, moves: [u] }); return MV[k]; }
+  // book: the game started from the normal position, and every move so far follows a known opening line
+  function bookMove(rec) { if (rec.ply > 15 || !G.std) return false; const L = G.log.slice(0, rec.ply + 1); if (L.some(r => !r.m)) return false; return inBook(L.slice(0, rec.ply).map(r => uciOf(r.m)), uciOf(rec.m)); }
   function rateNow() { if (!G || G.over) return; const P = clone(G.P); evalOf(P).then(r => { if (G && toFen(G.P) === toFen(P)) G.evNow = r; }); }
   async function gradeMove(rec) {
-    const after = clone(G.P), b = await evalOf(rec.before), a = await evalOf(after);
+    const after = clone(G.P), b = await evalOf(rec.before), u = uciOf(rec.m), inTop = b.lines && b.lines.some(q => q.u === u);
+    // not one of the engine's top lines: score it from the same position with the same search, so the two numbers compare fairly
+    const a = inTop ? await evalOf(after) : await moveEval(rec.before, u); evalOf(after).then(r => { if (G && G.log[G.log.length - 1] === rec) G.evNow = r; });
     if (!G || !G.log.includes(rec)) return;
-    CHAOSY = rec.before.traps.length > 0 || rec.before.cx.score > 0; hangPos = after; rec.grade = grade(b, a, rec.side, rec.m, rec.ply); hangPos = null;
+    CHAOSY = rec.before.traps.length > 0 || rec.before.cx.score > 0; hangPos = after; rec.grade = grade(b, a, rec.side, rec.m, rec.ply, bookMove(rec)); hangPos = null;
     rec.best = b.best && b.best !== uciOf(rec.m) && rec.grade.k !== 'book' ? b.best : null;
     if (rec.best) { const m2 = legal(rec.before).find(o => uciOf(o) === rec.best); rec.bestSan = m2 ? sanOf(rec.before, m2) : rec.best; }
     G.lastGrade = { rec, t: 0 }; G.evNow = a;
@@ -116,7 +124,7 @@
   function accuracy(side) { const L = G.log.filter(r => r.side === side && r.grade); if (!L.length) return null; return Math.round(L.reduce((s, r) => s + r.grade.acc, 0) / L.length); }
   function toggleRate() { const s = SV(); s.rate = !s.rate; K.persist(); if (s.rate && G) { rateNow(); for (const r of G.log) if (r.m && !r.grade) gradeMoveOld(r); } }
   // grade moves played while ratings were off (from the positions kept with them)
-  async function gradeMoveOld(rec) { const i = G.log.indexOf(rec), next = G.log.slice(i + 1).find(r => r.before); const after = next ? next.before : clone(G.P); const b = await evalOf(rec.before), a = await evalOf(after); if (!G || !G.log.includes(rec)) return; CHAOSY = rec.before.traps.length > 0 || rec.before.cx.score > 0; hangPos = after; rec.grade = grade(b, a, rec.side, rec.m, rec.ply); hangPos = null; }
+  async function gradeMoveOld(rec) { const i = G.log.indexOf(rec), next = G.log.slice(i + 1).find(r => r.before); const after = next ? next.before : clone(G.P); const b = await evalOf(rec.before), a = await evalOf(after); if (!G || !G.log.includes(rec)) return; CHAOSY = rec.before.traps.length > 0 || rec.before.cx.score > 0; hangPos = after; rec.grade = grade(b, a, rec.side, rec.m, rec.ply, bookMove(rec)); hangPos = null; }
 
   /* whoever's turn it is: bots think (on the host), people click */
   function think(dt) {

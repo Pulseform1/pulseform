@@ -47,7 +47,7 @@
       const L = legal(P); if (!L.length) { res({ cp: inCheck(P, P.side) ? (P.side === 'w' ? -10000 : 10000) : 0, best: null, over: true }); return; }
       const r = Object.assign({ fen: toFen(P), side: P.side, res, P: clone(P) }, o);
       // with traps on the board, only the moves our rules allow
-      if (o.legalOnly) r.moves = L.map(uciOf);
+      if (o.legalOnly && !o.moves) r.moves = L.map(uciOf);
       if (SF.state === 'failed') { res(local(r)); return; }
       SF.q.push(r); sfBoot(); sfNext();
     });
@@ -64,7 +64,7 @@
     return a;
   }
   function local(r) {
-    const P = r.P, L = legal(P), sgn = P.side === 'w' ? 1 : -1, d = r.skill != null && r.skill < 6 ? 1 : 2; let best = null, bv = -1e9, second = -1e9;
+    const P = r.P, L = legal(P).filter(m => !r.moves || r.moves.includes(uciOf(m))), sgn = P.side === 'w' ? 1 : -1, d = r.skill != null && r.skill < 6 ? 1 : 2; let best = null, bv = -1e9, second = -1e9;
     for (const m of L) { const Q = { b: P.b.slice(), side: P.side, cas: P.cas, ep: P.ep, traps: P.traps, stuck: P.stuck }; playRaw(Q, m); Q.side = other(P.side); let v = -search(Q, d, -1e9, 1e9) + R() * (r.skill != null && r.skill < 10 ? 60 : 8); if (v > bv) { second = bv; bv = v; best = m; } else if (v > second) second = v; }
     return { cp: Math.round(bv * sgn), best: best ? uciOf(best) : null, second: second > -1e8 ? Math.round(second * sgn) : null, local: true };
   }
@@ -78,13 +78,19 @@
   const winPct = cp => { cp = cl(cp, -1500, 1500); return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1); };
   const accOf = drop => cl(103.1668 * Math.exp(-0.04354 * drop) - 3.1669, 0, 100);
   // b: the analysis before the move, a: after; side: who moved; m: the move
-  function grade(b, a, side, m, ply) {
+  function grade(b, a, side, m, ply, book) {
     // the played move's own line from the same search, when it was one of the top lines (fairer than a second search)
     const u = uciOf(m), hit = b.lines && b.lines.find(q => q.u === u), acp = hit ? hit.cp : a.cp;
     const sg = side === 'w' ? 1 : -1, wb = winPct(sg * b.cp), wa = winPct(sg * acp), drop = Math.max(0, wb - wa); let k;
-    if (ply < 6 && drop < 4 && !m.x && !b.local && !CHAOSY && Math.abs(wa - 50) < 15) k = 'book';
-    else if (b.best && uciOf(m) === b.best) k = 'best';
+    const top = b.lines && b.lines[0] ? b.lines[0].cp : b.cp;
+    if (book && !CHAOSY && drop < 12) k = 'book';
+    else if ((b.best && u === b.best) || (hit && sg * (top - hit.cp) <= 8)) k = 'best';
     else if (drop < 2) k = 'excellent'; else if (drop < 5) k = 'good'; else if (drop < 10) k = 'inaccuracy'; else if (drop < 20) k = 'mistake'; else k = 'blunder';
+    // near-equal positions: short searches are least sure there, so go one step easier
+    const DOWN = { blunder: 'mistake', mistake: 'inaccuracy', inaccuracy: 'good' };
+    if (DOWN[k] && wb > 35 && wb < 65 && wa > 30 && drop < 25) k = DOWN[k];
+    // a checkmate is simply the best
+    if (a.over && sg * a.cp > 0) return { k: 'best', drop: 0, acc: 100 };
     // a sacrifice that still keeps the edge: brilliant; the only good move in a tight spot: great
     if ((k === 'best' || k === 'excellent') && m.p[1] !== 'P' && wa >= 50 && wb < 97 && !m.x && hangs(m)) k = 'brilliant';
     else if (k === 'best' && b.second != null && wb - winPct(sg * b.second) >= 15 && wa >= 40) k = 'great';

@@ -385,6 +385,7 @@
   }
   function drawFx5(g, q, k, a) {
     if (q.k === 'ring') { drawRing(g, q, k, a); return true; }
+    if (q.k === 'zap') return drawZap(g, q, k, a);
     if (q.k === 'beam') { drawBeam(g, q, k, a); return true; }
     if (q.k === 'smoke') { const r = q.s * (1 + k) * 1.5, rot = (q.rot = (q.rot ?? R() * TAU) + .004); g.save(); g.globalAlpha = a * .7; g.translate(q.x, q.y); g.rotate(rot + k * .6); g.drawImage(puff(q.c), -r, -r, r * 2, r * 2); g.restore(); return true; }
     if (q.k === 'blob') { const r = q.s; g.save(); g.globalAlpha = a; g.fillStyle = q.c; g.beginPath(); g.arc(q.x, q.y, r, 0, TAU); g.fill();
@@ -392,3 +393,52 @@
       g.globalAlpha = a * .7; g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(q.x - r * .35, q.y - r * .4, r * .32, r * .18, -.6, 0, TAU); g.fill(); g.restore(); return true; }
     return false;
   }
+  /* ---------- check and checkmate ---------- */
+  // check: once the move lands, a red shock runs from the attacker to the king, the king flinches, and CHECK stamps down
+  function stepCheck(dt) {
+    const C = G.chk; if (!C || G.anim) return; C.t += dt;
+    if (!C.on) { C.on = 1; const kx = sx(C.sq) + SQ / 2, ky = sy(C.sq) + SQ / 2;
+      K.sfx(880, .12, 'square', .06); K.sfx(660, .2, 'square', .05, -200, .08); K.shake(4);
+      fx({ k: 'ring', x: kx, y: ky, life: .5, s: 5, c: '#ff4a3a' }); setTimeout(() => { if (G) fx({ k: 'ring', x: kx, y: ky, life: .5, s: 4, c: '#ff8a6a' }); }, 90);
+      for (const q of C.from) fx({ k: 'zap', x: sx(q) + SQ / 2, y: sy(q) + SQ / 2, x2: kx, y2: ky, life: .35, seed: R() * 99 });
+      for (let i = 0; i < 10; i++) { const a = R() * TAU; fx({ k: 'spark', x: kx, y: ky, vx: Math.cos(a) * 180, vy: Math.sin(a) * 180, g: 200, life: .35, s: 3, c: '#ff8a6a' }); } }
+    if (C.t > 1.4) C.stamp = 0;
+  }
+  // the king's flinch away from the attacker
+  function chkRecoil(s) { const C = G && G.chk; if (!C || !C.on || s !== C.sq || C.t > .6 || !C.from.length) return [0, 0]; const f = C.from[0], dx = colOf(s) - colOf(f), dy = rowOf(s) - rowOf(f), L = Math.hypot(dx, dy) || 1, k = Math.sin(C.t * 22) * Math.exp(-C.t * 7) * 7;
+    return [(flip ? -dx : dx) / L * k, (flip ? -dy : dy) / L * k]; }
+  function drawCheck(g) {
+    const C = G.chk; if (!C || !C.on || C.t > 1.3) return; const x = sx(C.sq) + SQ / 2, y = sy(C.sq) - 18, k = ease(Math.min(1, C.t / .16)), sc = 1 + (1 - k) * 1.4, a = C.t > 1 ? 1 - (C.t - 1) / .3 : 1;
+    g.save(); g.globalAlpha = a; g.translate(cl(x, BX + 70, BX + SQ * 8 - 70), Math.max(BY + 22, y)); g.rotate(-.08); g.scale(sc, sc);
+    rr(g, -62, -19, 124, 38, 8); g.fillStyle = 'rgba(40,6,6,.82)'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#ff4a3a'; g.stroke();
+    txt(g, 'CHECK', 0, 1, HF(24), '#ff6a5a', 'center'); g.restore();
+  }
+  // checkmate: the board darkens to a spotlight, cracks spread over the losing king, then it topples with a heavy crash
+  function stepMate(dt) {
+    const M = G.mate; if (!M || G.anim) return; const t0 = M.t; M.t += dt; const on = x => t0 < x && M.t >= x, x = sx(M.sq) + SQ / 2, y = sy(M.sq) + SQ / 2;
+    if (on(.001)) { K.sfx(70, 1.2, 'sawtooth', .05, -20); K.sfx(140, .4, 'square', .04, -60); }
+    if (on(.5) || on(.8) || on(1.05)) { K.noise(.08, .1, 1500); K.shake(3); for (let i = 0; i < 5; i++) fx({ k: 'chunk', x: x + (R() - .5) * 20, y: y + (R() - .5) * 30, vx: (R() - .5) * 160, vy: -80 - R() * 120, g: 900, life: .6, s: 3 + R() * 4, rot: R() * TAU, vr: (R() - .5) * 20, c: M.p[0] === 'w' ? '#f4f1e8' : '#2a2a2a' }); }
+    if (on(1.55)) { K.shake(12); K.noise(.4, .25, 300); K.sfx(48, .6, 'sine', .2, -15); K.flash('#ffffff', .12); dust(x + SQ * .4, y); dust(x + SQ * .4, y, 'rgba(120,100,80,.5)');
+      fx({ k: 'ring', x: x + SQ * .3, y: y + 20, life: .6, s: 7, c: '#ffd23f' }); setTimeout(() => { if (G) fx({ k: 'ring', x: x + SQ * .3, y: y + 20, life: .6, s: 5, c: '#ffffff' }); }, 100);
+      G.wave = { sq: M.sq, t: 0, w: 1.4 }; G.cracks.push({ sq: M.sq, a: 1, r: R() * TAU }); }
+    if (M.t > 2.3) { G.mate = null; G.over.t = 0; }
+  }
+  function drawMateKing(g, M) {
+    const t = M.t, x = sx(M.sq), y = sy(M.sq), tr = t < 1.3 ? Math.min(1, t / 1.2) * 2.2 : 0, fall = t > 1.3 ? ease(Math.min(1, (t - 1.3) / .25)) : 0, bounce = t > 1.55 && t < 1.8 ? Math.sin((t - 1.55) / .25 * Math.PI) * .06 : 0;
+    g.save(); g.translate(x + SQ * .75 + (R() - .5) * tr, y + SQ * .88 + (R() - .5) * tr); g.rotate(fall * 1.45 - bounce); drawPiece(g, M.p, -SQ * .75, -SQ * .88);
+    // cracks grow over the king
+    const ck = Math.min(1, t / 1.2); if (ck > 0) { g.strokeStyle = M.p[0] === 'w' ? 'rgba(60,30,20,.85)' : 'rgba(255,120,80,.9)'; g.lineWidth = 1.6; g.lineCap = 'round';
+      for (let i = 0; i < 5; i++) { let px = -SQ * .25 + (i - 2) * 4, py = -SQ * .5; g.beginPath(); g.moveTo(px, py); const n = Math.ceil(ck * 5); for (let j = 0; j < n; j++) { px += Math.sin(i * 3.7 + j * 2.3) * 6; py += 7 + (i % 2); g.lineTo(px, py); } g.stroke(); } }
+    if (t < 1.3) { g.globalCompositeOperation = 'lighter'; drawPiece(g, M.p, -SQ * .75, -SQ * .88, 1, Math.max(0, Math.sin(t * 9)) * .25 * ck); }
+    g.restore();
+  }
+  // the spotlight: everything darkens except the king, and the attackers' bolts burn brighter
+  function drawMate(g) {
+    const M = G.mate; if (!M) return; const t = M.t, a = (t < .3 ? t / .3 : t > 1.9 ? Math.max(0, 1 - (t - 1.9) / .4) : 1) * .6, x = sx(M.sq) + SQ / 2, y = sy(M.sq) + SQ / 2;
+    g.save(); g.beginPath(); g.rect(BX, BY, SQ * 8, SQ * 8); g.clip(); const gr = g.createRadialGradient(x, y, SQ * .5, x, y, SQ * 3); gr.addColorStop(0, 'rgba(8,4,12,0)'); gr.addColorStop(1, 'rgba(8,4,12,' + a + ')'); g.fillStyle = gr; g.fillRect(BX, BY, SQ * 8, SQ * 8);
+    if (t < 1.5) M.from.forEach((q, i) => bolt(g, sx(q) + SQ / 2, sy(q) + SQ / 2, x, y, i + 3));
+    g.restore();
+    if (t > .2 && t < 1.5) { const k = ease(Math.min(1, (t - .2) / .2)); g.save(); g.globalAlpha = Math.min(1, (1.5 - t) * 4); g.translate(BX + SQ * 4, BY + SQ * 4 - 10); g.scale(.6 + k * .4, .6 + k * .4); txt(g, 'CHECKMATE', 0, 0, HF(54), 'rgba(255,90,70,' + (.25 + .1 * Math.sin(t * 20)) + ')', 'center'); g.restore(); }
+  }
+  // a short red electric zap from an attacker to the king
+  function drawZap(g, q, k, a) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; bolt(g, q.x, q.y, lp(q.x, q.x2, Math.min(1, k * 4)), lp(q.y, q.y2, Math.min(1, k * 4)), q.seed); g.restore(); return true; }
