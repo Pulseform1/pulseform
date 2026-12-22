@@ -238,7 +238,7 @@ ACC({ id: 'neck-phones', name: 'Neck headphones', group: 'Audio', slot: 'neck', 
   } });
 
 /* ---------- wrist ---------- */
-const WRIST = [[106, 428], [294, 428]];
+const WRIST = [[105, 456], [295, 456]];
 function ac_band(c, x, y, h, col, k, extra = '') { const d = ac_rrect(x - 17, y - h / 2, 34, h, Math.min(5, h / 2)); return ha_S(c, d, col, [x - 17, y - h / 2, 34, h], k, { dk: .38, hl: .3, w: 2.8 }) + extra; }
 ACC({ id: 'watch', name: 'Classic watch', group: 'Watches', slot: 'wrist', colors: ['Strap', 'Case'], def: { c1: '#5a3f2a', c2: '#d9dde3' },
   draw(c) { const [x, y] = WRIST[0]; return { body: ac_band(c, x, y, 11, c.c1, 'w') + C(x, y, 9.5, c.c2, { w: 2.6 }) + C(x, y, 6.5, '#f4f5f7', { w: 1.4, o: '#9aa2ad' }) + L(`M${x} ${y}L${x} ${y - 4.5}M${x} ${y}L${x + 3.5} ${y + 1}`, '#363c45', 1.4) + C(x - 2.5, y - 3, 1.4, '#ffffff', { w: 0, op: .8 }) }; } });

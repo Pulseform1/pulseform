@@ -27,7 +27,7 @@ function defaultConfig() {
   const first = c => (AV.items[c].find(x => !isLockable(x)) || AV.items[c][0] || {}).id || null;
   const sel = (c, id) => { const it = assetOf(c, id || first(c)); return it ? { id: it.id, c1: it.def.c1 || null, c2: it.def.c2 || null, pat: it.def.pat || '' } : null; };
   return {
-    v: CFG_VERSION, skin: 's09', body: { build: 'average', height: 'average', prop: 'realistic' },
+    v: CFG_VERSION, skin: 's09', body: { build: 'average', height: 'average', prop: 'modern' },
     face: { shape: 'oval', ears: 'small', eyes: 'classic', eyeColor: PAL.eye[1], eyeSize: 'medium', eyeSpace: 'normal', eyeTilt: 'level', brows: 'natural', browColor: null, nose: 'shadow', noseSize: 'medium',
       mouth: 'lips-smile', mouthSize: 'medium', expr: 'happy', detail: 'none', def: 'soft', beard: 'none', beardColor: null, freckles: 0 },
     hair: sel('hair', 'short-crop') || sel('hair'), top: sel('top', 'tee') || sel('top'), bottom: sel('bottom', 'jeans') || sel('bottom'), shoes: sel('shoes', 'sneakers') || sel('shoes'),
@@ -93,7 +93,7 @@ function randomConfig(base, locks, policy, seed) {
   const pal = it => palOf(it);
   const cols = it => { const p = pal(it); let c1 = r.pick(p), c2 = r.pick(p); for (let i = 0; i < 6 && c2 === c1; i++) c2 = r.pick(p); return { c1, c2 }; };
   if (!L_.has('skin')) cur.skin = (pick('skin') || {}).id || cur.skin;
-  if (!L_.has('body')) { cur.body = cur.body || {}; for (const k of Object.keys(BODY_KEYS)) { const it = pick(k); if (it) cur.body[k] = it.id; } if (r() < .75) cur.body.prop = 'realistic'; }
+  if (!L_.has('body')) { cur.body = cur.body || {}; for (const k of Object.keys(BODY_KEYS)) { const it = pick(k); if (it) cur.body[k] = it.id; } if (r() < .75) cur.body.prop = 'modern'; if (r() < .8) { const sl = ['slim', 'average', 'athletic'].filter(id => avail('build').some(it => it.id === id)); if (sl.length) cur.body.build = r.pick(sl); } }
   if (!L_.has('face')) {
     const f = cur.face;
     for (const k of Object.keys(FACE_SIZES)) f[k] = r() < .5 ? FACE_DEF[k] : r.pick(FACE_SIZES[k])[0];

@@ -17,8 +17,8 @@
 const G = {
   cx: 200, headTop: 86, templeW: 84, eyeY: 186, eyeDX: 40, browY: 159, noseY: 220, mouthY: 249,
   earX: 88, earY: 196, neckTop: 244, neckBot: 300, neckW: 24, shoulderY: 304,
-  armL: 'M124 312Q97 372 106 436', armR: 'M276 312Q303 372 294 436', armW: 28, armC: 97,
-  handL: [104, 450], handR: [296, 450], waistY: 440, hipY: 452,
+  armL: 'M124 312Q97 384 105 464', armR: 'M276 312Q303 384 295 464', armW: 28, armC: 97, armCY: 384, wristX: 105, wristY: 464,
+  handL: [103, 478], handR: [297, 478], waistY: 440, hipY: 452,
   legL: 'M172 446L170 566', legR: 'M228 446L230 566', legW: 44, ankleY: 566, soleY: 590,
   torso: 'M176 292C152 296 132 300 122 314C116 336 124 384 130 440L132 460L268 460L270 440C276 384 284 336 278 314C268 300 248 296 224 292Z',
   pfp: [50, 26, 300, 300], full: [0, 0, 400, 600],
@@ -27,12 +27,12 @@ const G = {
 /* ---------- body shape: build (width), height, and head proportion. The head and the body are drawn in their own
    coordinates and scaled here, so every hairstyle, hat and outfit fits every combination. ---------- */
 /* build: upper body width (shoulders, chest, arms, hands), leg and hip width, neck thickness */
-[['slim', 'Slim', .96, .94, .92], ['average', 'Average', 1.04, 1, 1], ['athletic', 'Athletic', 1.16, 1.02, 1.1], ['sturdy', 'Sturdy', 1.24, 1.12, 1.18], ['broad', 'Broad', 1.32, 1.22, 1.26]]
+[['slim', 'Slim', .8, .78, .84], ['average', 'Average', .88, .84, .9], ['athletic', 'Athletic', .98, .9, 1], ['sturdy', 'Sturdy', 1.1, 1.02, 1.1], ['broad', 'Broad', 1.22, 1.12, 1.2]]
   .forEach(([id, name, ux, lx, nk]) => addAsset('build', { id, name, ux, lx, nk }));
 /* height: torso length and leg length (adult legs are long next to the torso; short is the old, younger look) */
 [['short', 'Short', 1.02, 1.32], ['average', 'Average', 1.06, 1.54], ['tall', 'Tall', 1.1, 1.74]].forEach(([id, name, uy, ly]) => addAsset('height', { id, name, uy, ly }));
 /* proportion: how big the head is next to the body (Cartoon is the classic big-head look; Mature is closer to a teen or adult) */
-[['cartoon', 'Cartoon', 1, 0], ['balanced', 'Balanced', .84, -8], ['mature', 'Mature', .74, -16], ['realistic', 'Realistic', .64, -24]].forEach(([id, name, k, dy]) => addAsset('prop', { id, name, k, dy }));
+[['cartoon', 'Cartoon', 1, 0], ['balanced', 'Balanced', .84, -8], ['mature', 'Mature', .74, -16], ['realistic', 'Realistic', .64, -24], ['modern', 'Modern', .71, -19]].forEach(([id, name, k, dy]) => addAsset('prop', { id, name, k, dy }));
 function headT(cfg) { const p = assetOf('prop', cfg.body && cfg.body.prop) || assetOf('prop', 'balanced'); return { k: p.k, dy: p.dy, t: `translate(200 ${300 + p.dy}) scale(${p.k}) translate(-200 -300)` }; }
 /* the body in three layers: upper (torso, arms, tops, hands), lower (legs, bottoms, scaled from the hips) and feet (shoes, moved to the ankles but never stretched) */
 function bodyT(cfg) {
@@ -131,7 +131,7 @@ function neckSvg(ctx) {
 }
 /* limbs with real shape: shoulder, upper arm, elbow, forearm, wrist; hip, thigh, knee, calf, ankle */
 const ARM_PROF = [[0, 15.5], [.3, 14.2], [.52, 12], [.68, 12.6], [.88, 10.6], [1, 9.6]], LEG_PROF = [[0, 24], [.28, 22], [.52, 17], [.66, 18.6], [.86, 14], [1, 12]];
-function armPath(s) { return s < 0 ? taper([124, 312], [G.armC, 372], [106, 436], ARM_PROF) : taper([276, 312], [400 - G.armC, 372], [294, 436], ARM_PROF); }
+function armPath(s) { return s < 0 ? taper([124, 312], [G.armC, G.armCY], [G.wristX, G.wristY], ARM_PROF) : taper([276, 312], [400 - G.armC, G.armCY], [400 - G.wristX, G.wristY], ARM_PROF); }
 function legPath(s) { return s < 0 ? taper([172, 446], [171, 506], [170, 566], LEG_PROF) : taper([228, 446], [229, 506], [230, 566], LEG_PROF); }
 function limbShade(d, skin, uid, k, s) {
   /* the side away from the light (right) is darker; a soft highlight runs down the lit side */

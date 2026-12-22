@@ -96,8 +96,8 @@ const PT = {
    ========================================================================== */
 /* a point on an arm curve at t (0 shoulder joint, 1 wrist), with its tangent */
 function armPt(s, t) {
-  const ac = G.armC, u = 1 - t, x = u * u * 124 + 2 * u * t * ac + t * t * 106, y = u * u * 312 + 2 * u * t * 372 + t * t * 436;
-  const dx = 2 * u * (ac - 124) + 2 * t * (106 - ac), dy = 2 * u * (372 - 312) + 2 * t * (436 - 372);
+  const ac = G.armC, ay = G.armCY, wx = G.wristX, wy = G.wristY, u = 1 - t, x = u * u * 124 + 2 * u * t * ac + t * t * wx, y = u * u * 312 + 2 * u * t * ay + t * t * wy;
+  const dx = 2 * u * (ac - 124) + 2 * t * (wx - ac), dy = 2 * u * (ay - 312) + 2 * t * (wy - ay);
   return s < 0 ? [x, y, dx, dy] : [400 - x, y, -dx, dy];
 }
 /* a tapered tube along the arm from t0 to t1 (widths w0 -> w1); cap: bulge of the end; scap: bulge of the start (negative = follows the end's curve) */
@@ -119,7 +119,7 @@ function across(s, t, w, k = 1) {
 const NECK = { crew: 'Q200 316 176 292', v: 'Q213 310 200 336Q187 310 176 292', scoop: 'Q200 326 176 292', closed: 'Q200 304 176 292', deepv: 'Q214 320 200 352Q186 320 176 292' };
 /* the torso: ex wider at the chest, hem y, hx wider at the hem, nl neckline */
 function bodyD(o = {}) {
-  const ex = o.ex || 0, hem = o.hem || 460, hx = o.hx || 0, hc = o.hc ?? 5;
+  const ex = o.ex || 0, hem = o.hem || 460, hx = o.hx ?? -5, hc = o.hc ?? 5;   // a slight waist taper by default
   const l = x => f1(x - ex), r = x => f1(400 - x + ex);
   return `M176 292C150 291 ${l(126)} 288 ${l(111)} 300C${l(101)} 308 ${l(101)} 323 ${l(108)} 333C${l(115)} 341 ${l(122)} 346 ${l(124)} 358C${l(124)} 390 ${l(126 + hx * .5 - hx)} ${hem - 44} ${l(129 - hx * .5)} ${hem - 22}L${l(131 - hx)} ${hem}Q200 ${hem + hc} ${r(131 - hx)} ${hem}L${r(129 - hx * .5)} ${hem - 22}C${r(126 + hx * .5 - hx)} ${hem - 44} ${r(124)} 390 ${r(124)} 358C${r(122)} 346 ${r(115)} 341 ${r(108)} 333C${r(101)} 323 ${r(101)} 308 ${r(111)} 300C${r(126)} 288 250 291 224 292` + NECK[o.nl || 'crew'] + 'Z';
 }
