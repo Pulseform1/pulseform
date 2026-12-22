@@ -128,7 +128,10 @@ function studioHtml() {
 function renderStage() {
   const v = $('#stageView'); if (!v) return;
   const cur = ST.cur, saved = ST.player.cfg || defaultConfig();
-  const one = cfg => ST.view === 'pfp' ? pfpSvg(cfg, { shape: ST.shape, size: 512, anim: ST.player.prefs.anim }) : avatarSvg(cfg, { view: 'full', bg: ST.player.prefs.bodyBg, fx: true });
+  /* fast first: the preview appears at once without the full-figure light, which is added a moment later when clicking pauses */
+  const fx = !!ST.fxNow;
+  const one = cfg => ST.view === 'pfp' ? pfpSvg(cfg, { shape: ST.shape, size: 512, anim: ST.player.prefs.anim, fx }) : avatarSvg(cfg, { view: 'full', bg: ST.player.prefs.bodyBg, fx });
+  clearTimeout(ST.fxT); if (!fx) ST.fxT = setTimeout(() => { ST.fxNow = true; renderStage(); ST.fxNow = false; }, 260);
   if (ST.compare) v.innerHTML = `<div class="cmp"><figure><figcaption>Before (saved)</figcaption>${one(saved)}</figure><figure><figcaption>After (now)</figcaption>${one(cur)}</figure></div>`;
   else v.innerHTML = `<div class="av-wrap ${ST.view}" style="--z:${ST.zoom}">${one(cur)}</div>`;
   $$('[data-act=view]').forEach(b => b.setAttribute('aria-selected', b.dataset.v === ST.view));

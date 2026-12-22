@@ -9,8 +9,8 @@ function initialsPic(name, size) { const c = PAL.bg[3 + hash32(name) % 12]; retu
 function pic(user, size, shape = 'circle') {
   if (!ST.admin.feature) return `<span class="pic ${shape}" style="--s:${size}px">${initialsPic(user.name, size)}</span>`;
   if (user.me && ST.player.pfp && ST.player.cfg) return `<span class="pic ${shape}" style="--s:${size}px"><img src="${shape === 'square' ? ST.player.pfp.square : size <= 48 ? ST.player.pfp.icon : ST.player.pfp.circle}" alt="Your profile picture" width="${size}" height="${size}"></span>`;
-  const cfg = user.me ? myShown() : shown(ST.admin.users[user.id]), key = JSON.stringify(cfg) + shape + ST.admin.disabled.join();
-  let svg = PFP_CACHE.get(key); if (!svg) { svg = pfpSvg(cfg, { shape, size: 256, anim: ST.player.prefs.anim }); PFP_CACHE.set(key, svg); if (PFP_CACHE.size > 200) PFP_CACHE.delete(PFP_CACHE.keys().next().value); }
+  const cfg = user.me ? myShown() : shown(ST.admin.users[user.id]), key = JSON.stringify(cfg) + shape + (size >= 96) + ST.admin.disabled.join();
+  let svg = PFP_CACHE.get(key); if (!svg) { svg = pfpSvg(cfg, { shape, size: 256, anim: ST.player.prefs.anim, fx: size >= 96 }); PFP_CACHE.set(key, svg); if (PFP_CACHE.size > 200) PFP_CACHE.delete(PFP_CACHE.keys().next().value); }
   return `<span class="pic ${shape}" style="--s:${size}px">${svg}</span>`;
 }
 const ME = () => ({ me: true, id: 'me', name: 'You', score: 6310, lvl: 30 });
