@@ -7,7 +7,7 @@ const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => 
 const ICONS = {
   body: 'M12 4a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM6 21v-4a6 6 0 0 1 12 0v4', face: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9 10h.01M15 10h.01M8.5 14.5c1.9 2 5.1 2 7 0',
   expr: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 9l2 1M16 9l-2 1M8 15c2.5-2 5.5-2 8 0', hair: 'M5 13c0-5 3-9 7-9s7 4 7 9M5 13c1-3 4-5 7-5s6 2 7 5M8 20c-2-2-3-4-3-7M16 20c2-2 3-4 3-7',
-  top: 'M8 4l-4 3 2 4 2-1v10h8V10l2 1 2-4-4-3c-1 2-2 3-4 3S9 6 8 4z', bottom: 'M7 3h10l1 18h-4l-2-11-2 11H6z', shoes: 'M3 16c0-3 1-6 3-6h3l2 3 7 1c2 0 3 1 3 3v1H3z',
+  outfit: 'M7 2l-3 2 1.5 3L7 6v5h10V6l1.5 1L20 4l-3-2c-1 1.5-2.5 2-5 2S8 3.5 7 2zM7 12h10l.8 10h-3.3L12 15l-2.5 7H6.2z', top: 'M8 4l-4 3 2 4 2-1v10h8V10l2 1 2-4-4-3c-1 2-2 3-4 3S9 6 8 4z', bottom: 'M7 3h10l1 18h-4l-2-11-2 11H6z', shoes: 'M3 16c0-3 1-6 3-6h3l2 3 7 1c2 0 3 1 3 3v1H3z',
   hat: 'M4 16h16M6 16c0-5 2.7-9 6-9s6 4 6 9M3 16c3 2 15 2 18 0', acc: 'M7 12a3 3 0 1 0 0 .01M17 12a3 3 0 1 0 0 .01M10 12h4M3 11l1-1M21 11l-1-1',
   bg: 'M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4', frame: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 6.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z',
   undo: 'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3', redo: 'M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3', dice: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01',
@@ -23,6 +23,7 @@ const TABS = [
   { id: 'face', name: 'Face', subs: [['eyes', 'Eyes'], ['eyeColor', 'Eye colour'], ['brows', 'Brows'], ['nose', 'Nose'], ['mouth', 'Mouth'], ['beard', 'Facial hair'], ['detail', 'Details'], ['freckles', 'Freckles']] },
   { id: 'expr', name: 'Expression', subs: [['expr', 'Expression']] },
   { id: 'hair', name: 'Hair', subs: [['hair', 'Hairstyle']] },
+  { id: 'outfit', name: 'Outfits', subs: [['outfit', 'Matching outfits']] },
   { id: 'top', name: 'Tops', subs: [['top', 'Tops']] },
   { id: 'bottom', name: 'Bottoms', subs: [['bottom', 'Bottoms']] },
   { id: 'shoes', name: 'Shoes', subs: [['shoes', 'Shoes']] },
@@ -33,7 +34,7 @@ const TABS = [
 ];
 /* which crop of the avatar each picker shows in its tiles */
 const HEAD_SUBS = ['ears', 'hair', 'hat', 'acc:eyes', 'acc:face', 'acc:ear', 'acc:float'], UPPER_SUBS = ['acc:neck', 'acc:wrist', 'acc:back'];
-const THUMB_VIEW = { build: 'full', height: 'full', prop: 'full', def: 'head', beard: 'head', skin: 'head', shape: 'head', ears: [70, 110, 160, 160], eyes: 'face', brows: 'face', nose: 'face', mouth: 'face', detail: 'face', freckles: 'face', expr: 'head',
+const THUMB_VIEW = { outfit: 'full', build: 'full', height: 'full', prop: 'full', def: 'head', beard: 'head', skin: 'head', shape: 'head', ears: [70, 110, 160, 160], eyes: 'face', brows: 'face', nose: 'face', mouth: 'face', detail: 'face', freckles: 'face', expr: 'head',
   hair: [45, 5, 310, 310], top: 'torso', bottom: 'legs', shoes: [110, 500, 180, 100], hat: [70, 0, 260, 260],
   'acc:eyes': 'face', 'acc:face': 'face', 'acc:ear': [80, 120, 240, 160], 'acc:neck': [80, 190, 240, 220], 'acc:wrist': [40, 330, 320, 170], 'acc:back': [20, 160, 360, 360], 'acc:pet': [100, 330, 300, 280], 'acc:float': [20, 0, 360, 360] };
 
@@ -159,6 +160,14 @@ function renderPanel(anim, headOnly) {
   const sub = ST.sub, cat = subCat(sub), el = $('#panel'); let h = '';
   PEND = [];
   if (sub === 'eyeColor') h = swatches('Eye colour', PAL.eye, ST.cur.face.eyeColor, 'eyecol') + `<div class="grid">${PAL.eye.map(c => tile('eyeColor:' + c, 'Eye colour', lazyThumb('eyes', Object.assign(JSON.parse(JSON.stringify(ST.cur)), {}, { face: Object.assign({}, ST.cur.face, { eyeColor: c }) })), c === ST.cur.face.eyeColor, '', 'eyecol', c)).join('')}</div>`;
+  else if (sub === 'outfit') {
+    const groups = [...new Set(OUTFITS.map(o => o.group))];
+    if (!groups.includes(ST.group)) ST.group = 'All';
+    const list = OUTFITS.filter(o => (ST.group === 'All' || o.group === ST.group) && outfitItems(o).every(([s, it]) => !isDisabled(s, it.id)));
+    h = `<p class="dim ohint">A matching top, bottom and shoes in one tap. Change any piece afterwards in Tops, Bottoms or Shoes.</p><div class="groups">${['All', ...groups].map(gn => `<button class="chip${gn === ST.group ? ' on' : ''}" data-act="group" data-v="${esc(gn)}">${esc(gn)}</button>`).join('')}</div>`;
+    h += `<div class="grid">${list.map(o => { const locked = outfitItems(o).find(([s, it]) => isLockable(it) && !owns(s, it.id)); const c = applyOutfit(JSON.parse(JSON.stringify(ST.cur)), o);
+      return tile('of:' + o.id, o.name, lazyThumb('outfit', c), outfitOn(ST.cur, o), locked ? locked[1].unlock ? locked[1].unlock.label : 'Locked' : '', 'outfit', o.id); }).join('')}</div><p class="count dim">${list.length} outfit${list.length === 1 ? '' : 's'}</p>`;
+  }
   else if (sub === 'freckles') h = `<div class="grid">${['None', 'Light', 'Medium', 'Lots'].map((n, i) => { const c = JSON.parse(JSON.stringify(ST.cur)); c.face.freckles = i; return tile('fr' + i, n, lazyThumb('freckles', c), ST.cur.face.freckles === i, '', 'freckles', i); }).join('')}</div>`;
   else {
     const sel = curSel(sub), items = AV.items[cat].filter(it => (cat !== 'acc' || it.slot === sub.slice(4)) && !isDisabled(cat, it.id));
@@ -233,6 +242,11 @@ async function studioAct(act, v, el) {
     case 'cat': ST.cat = v; ST.sub = null; ST.group = 'All'; renderCats(); renderPanel(true); if (['bg', 'frame'].includes(v) && ST.view !== 'pfp') { ST.view = 'pfp'; renderStage(); } break;
     case 'sub': ST.sub = v; ST.group = 'All'; renderCats(); renderPanel(true); break;
     case 'group': ST.group = v; renderPanel(); break;
+    case 'outfit': { const o = outfitOf(v); if (!o) return;
+      edit(c => applyOutfit(c, o), 'outfit');
+      const locked = outfitItems(o).find(([s, it]) => isLockable(it) && !owns(s, it.id));
+      if (locked) toast(`${ico('eye')} Previewing <b>${esc(o.name)}</b>: ${esc(locked[1].unlock ? locked[1].unlock.label : 'locked')}`, 'info');
+      break; }
     case 'pick': { const sub = ST.sub, cat = subCat(sub), it = v ? assetOf(cat, v) : null;
       if (it && isDisabled(cat, it.id)) return toast('That item is unavailable.', 'warn');
       edit(c => applyPick(c, sub, v || null), 'pick');

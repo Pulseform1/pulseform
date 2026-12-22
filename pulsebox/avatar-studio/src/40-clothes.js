@@ -430,9 +430,10 @@ const tie = col => P('M194.5 300L205.5 300L203 313L197 313Z', col, { o: ink(col)
 const bowTie = col => P('M200 304L186 296L184 312Z', col, { o: ink(col), w: 2.4 }) + P('M200 304L214 296L216 312Z', col, { o: ink(col), w: 2.4 }) + C(200, 304, 4, shade(col, -.1), { o: ink(col), w: 2.2 });
 function suit(c, o = {}) {
   const t = jacket(c, { sw0: 44, sw1: 38, ex: 3, hem: 474, hx: 2, nl: 'crew', cuff: c.c1, cuffL: .05 });
-  let x = t.s + openFront(c, t.bd, SHIRT, { w: 13, y: o.y || 392, rib: false }) + L('M200 304L200 474', shade(SHIRT, -.25), 1.4);
+  const SH = o.shirt || SHIRT;
+  let x = t.s + openFront(c, t.bd, SH, { w: 13, y: o.y || 392, rib: false }) + L('M200 304L200 474', shade(SH, o.shirt ? .2 : -.25), 1.4);
   if (o.vest) x += clipTo(c, t.bd, P('M184 330L216 330L218 440L200 452L182 440Z', shade(c.c1, -.08), { o: ink(c.c1), w: 2.4 }) + [356, 380, 404, 428].map(y => C(200, y, 2.4, shade(c.c1, .35), { w: 1.2 })).join(''));
-  x += collar(SHIRT) + (o.bow ? bowTie(c.c2) : tie(c.c2)) + P(t.bd, 'none', oc(c));
+  x += collar(SH) + (o.bow ? bowTie(c.c2) : tie(c.c2)) + P(t.bd, 'none', oc(c));
   x += lapels(o.satin ? shade(c.c1, .16) : c.c1, 13, o.y ? o.y - 4 : 388);
   x += C(208, 414, 3.4, shade(c.c1, .4), { w: 1.4 }) + (o.vest || o.bow ? '' : C(208, 446, 3.4, shade(c.c1, .4), { w: 1.4 }));
   x += L('M144 446L172 446M228 446L256 446', ink(c.c1), 2.2) + P('M232 336L252 336L252 344L232 344Z', o.bow ? SHIRT : c.c2, { w: 1.2 }) + L('M232 340L252 340', ink(c.c1), 2);
@@ -443,4 +444,9 @@ T('suit-three', 'Three-piece suit', 'Exclusive', ['Suit', 'Tie'], { c1: K.navy, 
 T('suit-tux', 'Tuxedo', 'Exclusive', ['Jacket', 'Bow tie'], { c1: K.black, c2: K.black }, c => suit(c, { bow: 1, satin: 1, y: 400 }), EXCL);
 B('suit-trousers', 'Suit trousers', 'Exclusive', ['Main'], { c1: K.charcoal }, c => pants(c, { aw: 23, inner: [-1, 1].map(s => L(`M${legC(s, 452)} 452L${legC(s, 562)} 562`, shade(c.c1, -.25), 1.6, { op: .7 })).join('') }), Object.assign({ pats: ['solid', 'pinstripe', 'checks'] }, EXCL));
 S('dress-shoes', 'Dress shoes', 'Exclusive', ['Main', 'Sole'], { c1: K.black, c2: K.cocoa }, c => both2(s => shoe(c, s, { top: 564, toe: 34, sh: 5, sy: 586 }) + hi(`M${fx(s, -16)} 569Q${fx(s, -6)} 566 ${fx(s, 6)} 568`, .5, 2.4) + L(`M${fx(s, -8)} 566L${fx(s, 10)} 566`, shade(c.c1, .3), 1.4, { op: .6 })), EXCL);
+/* the all-black suit: locked to the owner's account only (black jacket, black shirt, black tie, black trousers, black shoes) */
+const MINE = { unlock: { kind: 'exclusive', owner: 'me', label: 'Only yours: locked to your account' } };
+T('suit-black', 'All-black suit', 'Exclusive', ['Suit', 'Tie'], { c1: K.black, c2: K.black }, c => suit(c, { shirt: '#24282f' }), Object.assign({ pats: ['solid'] }, MINE));
+B('suit-black-trousers', 'All-black trousers', 'Exclusive', ['Main'], { c1: K.black }, c => pants(c, { aw: 23, inner: [-1, 1].map(s => L(`M${legC(s, 452)} 452L${legC(s, 562)} 562`, shade(c.c1, .25), 1.6, { op: .6 })).join('') }), Object.assign({ pats: ['solid'] }, MINE));
+S('suit-black-shoes', 'All-black dress shoes', 'Exclusive', ['Main', 'Sole'], { c1: K.black, c2: K.black }, c => both2(s => shoe(c, s, { top: 564, toe: 34, sh: 5, sy: 586 }) + hi(`M${fx(s, -16)} 569Q${fx(s, -6)} 566 ${fx(s, 6)} 568`, .5, 2.4)), MINE);
 })();

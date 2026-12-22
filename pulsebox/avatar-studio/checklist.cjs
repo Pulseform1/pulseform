@@ -111,6 +111,20 @@ const results = []; const ok = (name, pass, info = '') => { results.push([name, 
     ST.cur = defaultConfig(); return out; });
   ok('exclusive suits: only accounts an admin chose can wear them', Object.values(ex).every(Boolean), JSON.stringify(ex));
 
+  // outfits: one tap sets top, bottom and shoes; the all-black suit belongs to the owner only
+  const of = await E(async () => {
+    const out = {}; studioAct('cat', 'outfit'); await new Promise(r => setTimeout(r, 300));
+    out.tab = document.querySelectorAll('#panel [data-act=outfit]').length >= 15;
+    studioAct('outfit', 'grey-sweats'); out.sets = ST.cur.top.id === 'hoodie' && ST.cur.bottom.id === 'joggers' && ST.cur.shoes.id === 'runners' && ST.cur.top.c1 === '#9aa2ad';
+    out.allValid = OUTFITS.every(o => { const c = applyOutfit(defaultConfig(), o); return validateConfig(c, { owned: new Set(CATS.flatMap(k => AV.items[k].map(x => k + ':' + x.id))), disabled: new Set() }).problems.length === 0; });
+    studioAct('outfit', 'all-black-suit'); out.ownerSaves = (await saveAvatar()).ok && ST.player.cfg.top.id === 'suit-black';
+    out.notGrantable = !EXCLUSIVE_IDS().includes('top:suit-black');
+    ST.admin.grants.u3 = EXCLUSIVE_IDS().concat(['top:suit-black']); const u = applyOutfit(JSON.parse(JSON.stringify(ST.admin.users.u3)), outfitOf('all-black-suit'));
+    out.othersCant = shown(u, null, 'u3').top.id !== 'suit-black' && shown(u, null, 'u3').bottom.id !== 'suit-black-trousers'; delete ST.admin.grants.u3;
+    out.notRandom = Array.from({ length: 40 }, (_, i) => randomConfig(null, [], policy(), 500 + i)).every(c => !isExclusive(assetOf('top', c.top.id)));
+    ST.cur = defaultConfig(); await saveAvatar(); return out; });
+  ok('outfits: matching sets in one tap; the all-black suit is only yours', Object.values(of).every(Boolean), JSON.stringify(of));
+
   // no uploads, no free text on avatars
   const inputs = await E(() => ({ file: document.querySelectorAll('input[type=file]').length, editable: document.querySelectorAll('[contenteditable]').length, text: [...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=search]), textarea:not([readonly])')].length }));
   ok('no uploads, drawing or free text on the avatar', inputs.file === 0 && inputs.editable === 0 && inputs.text === 0, JSON.stringify(inputs));

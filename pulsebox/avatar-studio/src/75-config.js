@@ -88,7 +88,7 @@ function validateConfig(raw, policy = {}) {
 const LOCKS = [['skin', 'Skin tone'], ['body', 'Body shape'], ['face', 'Face'], ['expr', 'Expression'], ['hair', 'Hair'], ['clothes', 'Clothes'], ['hat', 'Hat'], ['acc', 'Accessories'], ['bg', 'Background'], ['frame', 'Frame']];
 function randomConfig(base, locks, policy, seed) {
   const r = rng(seed ?? (Math.random() * 1e9) | 0), cur = base ? JSON.parse(JSON.stringify(base)) : defaultConfig(), L_ = new Set(locks || []);
-  const avail = cat => AV.items[cat].filter(it => !policy.disabled.has(cat + ':' + it.id) && (!isLockable(it) || policy.owned.has(cat + ':' + it.id)));
+  const avail = cat => AV.items[cat].filter(it => !isExclusive(it) && !policy.disabled.has(cat + ':' + it.id) && (!isLockable(it) || policy.owned.has(cat + ':' + it.id)));
   const pick = cat => { const a = avail(cat); return a.length ? r.pick(a) : null; };
   const pal = it => palOf(it);
   const cols = it => { const p = pal(it); let c1 = r.pick(p), c2 = r.pick(p); for (let i = 0; i < 6 && c2 === c1; i++) c2 = r.pick(p); return { c1, c2 }; };

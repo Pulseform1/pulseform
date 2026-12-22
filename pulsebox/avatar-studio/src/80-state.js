@@ -28,8 +28,10 @@ const DEMO_USERS = [
 ];
 const allIds = () => new Set(CATS.flatMap(k => AV.items[k].filter(x => !isExclusive(x)).map(x => k + ':' + x.id)));
 /* exclusive items belong only to the accounts an admin gave them to (grants: { userId: ['top:suit-classic', ...] }; 'me' is you) */
-const EXCLUSIVE_IDS = () => CATS.flatMap(k => AV.items[k].filter(isExclusive).map(x => k + ':' + x.id));
-function ownedFor(uid) { const s = allIds(); for (const k of (ST.admin.grants[uid] || [])) s.add(k); return s; }
+const EXCLUSIVE_IDS = () => CATS.flatMap(k => AV.items[k].filter(it => isExclusive(it) && !isOwnerOnly(it)).map(x => k + ':' + x.id));
+/* owner-only items: always the owner's ('me'), never in a grant, never anyone else's */
+const OWNER_IDS = () => CATS.flatMap(k => AV.items[k].filter(isOwnerOnly).map(x => k + ':' + x.id));
+function ownedFor(uid) { const s = allIds(); for (const k of (ST.admin.grants[uid] || [])) if (!OWNER_IDS().includes(k)) s.add(k); if (uid === 'me') OWNER_IDS().forEach(k => s.add(k)); return s; }
 
 function loadState() {
   const p = store.get(KEY_P) || {}, a = store.get(KEY_A) || {};
@@ -50,13 +52,14 @@ function savePlayer() { const P = ST.player; store.set(KEY_P, { cfg: P.cfg, draf
 function saveAdmin() { store.set(KEY_A, ST.admin); }
 
 /* what the current player may use: owned lockables + every free item, minus globally disabled assets */
-function policy(o = {}) { return Object.assign({ owned: new Set(ST.player ? ST.player.owned : []), disabled: new Set(ST.admin ? ST.admin.disabled : []) }, o); }
-const owns = (cat, id) => ST.player.owned.includes(cat + ':' + id);
+const myOwned = () => new Set((ST.player ? ST.player.owned.filter(k => !OWNER_IDS().includes(k)) : []).concat(OWNER_IDS()));
+function policy(o = {}) { return Object.assign({ owned: myOwned(), disabled: new Set(ST.admin ? ST.admin.disabled : []) }, o); }
+const owns = (cat, id) => myOwned().has(cat + ':' + id);
 const isDisabled = (cat, id) => ST.admin.disabled.includes(cat + ':' + id);
 const canUse = it => it && !isDisabled(it.cat, it.id) && (!isLockable(it) || owns(it.cat, it.id));
 /* any avatar shown on the page goes through the validator: disabled or unknown assets fall back to safe defaults */
 const shown = (cfg, owned, uid) => validateConfig(cfg, { owned: owned || (uid ? ownedFor(uid) : allIds()), disabled: new Set(ST.admin.disabled) }).cfg;
-const myShown = () => shown(ST.player.cfg || ST.cur, new Set(ST.player.owned));
+const myShown = () => shown(ST.player.cfg || ST.cur, myOwned());
 
 /* ---------- editing with undo / redo ---------- */
 function edit(fn, label) {

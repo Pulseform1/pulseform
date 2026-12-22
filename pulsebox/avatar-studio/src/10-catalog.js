@@ -64,6 +64,8 @@ const COLLECTIONS = [
 const COLL_BY = Object.fromEntries(COLLECTIONS.map(c => [c.id, c]));
 const isLockable = it => !!(it && (it.unlock || it.season));
 const isExclusive = it => !!(it && it.unlock && it.unlock.kind === 'exclusive');
+/* owner-only: an exclusive item locked to one account (the site owner); an admin can never hand it to anyone else */
+const isOwnerOnly = it => isExclusive(it) && it.unlock.owner === 'me';
 
 /* clothing patterns: id -> { name, def(patternId, c1, c2) -> '<pattern id=...>' } (see 40-clothes.js) */
 const PATTERNS = {};   /* id -> { name, def(id, c1, c2) -> '<pattern id=...>' } (clothing patterns, see 40-clothes.js) */
