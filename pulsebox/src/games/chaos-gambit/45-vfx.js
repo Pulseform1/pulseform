@@ -338,7 +338,8 @@
   const MUSIC_BEAT = 60 / 136, MUSIC_FIRST = .116;
   function startFork(sq, ts) {
     // only a real knight fork dances: the knight hits two or more worthwhile pieces and nothing can take it
-    const pc = G.P.b[sq], kn = !!pc && pc[1] === 'N' && !attacked(G.P, sq, other(pc[0]));
+    // safe: nothing attacks it, or it's defended and only bigger pieces (or the king) attack it, so taking it loses material
+    const pc = G.P.b[sq], foe = pc && other(pc[0]), low = pc ? cheapest(G.P, sq, foe) : 0, kn = !!pc && pc[1] === 'N' && (!attacked(G.P, sq, foe) || (attacked(G.P, sq, pc[0]) && low > 3));
     G.fork = kn ? { sq, ts, t: -MUSIC_FIRST, n: -1, h: -1, bt: MUSIC_BEAT, nb: 15, music: true, c: pc[0] } : { sq, ts, t: 0, n: -1, h: -1, bt: BEAT, nb: 8 };
     if (kn) playGood();
     say('FORK!', sx(sq) + SQ / 2, sy(sq) - 10, '#ff7ad9', 26);
