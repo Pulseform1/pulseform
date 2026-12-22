@@ -23,6 +23,8 @@ LHV=aafb5d93107cc353547c28bba84cf3ddddb8a804   # Lighthouse Keeper Rush: first-p
 BFV=ee6c36e1   # Blastfield: helicopters no longer clip into walls (before: c36f4120 crash-through, no hitches, tank camera, pieces rest at their angle, rubble) (before: 3e4f34bd phone controls, square cover; 9e4d1784 first release) phone controls, steady footing, square cover with the title at the top (before: 9e4d1784 first release, three maps, voxel models, spawn menu) (page, media and hub entry)
 BHV=ff3f3d53   # Burnhollow: Nightmare log (4x tougher wood) (before: de02280a first release) (page, media and hub entry)
 PCV=59afc610   # Pulse Chests: beach, minigames, goals, levels, 2 Pulse Tokens, 5 Update and 5 Wish Tickets (before: c1ceda2b; page, media, server and hub entry)
+SDV=757d088b9f131fd92ad65d14f0e9853ad17576c0   # Sunset Dash: pixel runner, 18 levels, saved progress, endless per world, shop (page, media and hub entry)
+SKV=5a0204fb61899d9dc0fbcf00c245c0eb1b73768b   # Skybreak: 3D fighter jets, bot dogfights, Canyon Run; new players start at level 0 with 0 coins (page, media and hub entry)
 CGV=bba601a4   # Chaos Gambit: first release, chess with a live coach and a Chaos mode (page, media and hub entry)
 FBV=618e65ed   # Fusion or Bust: short eras, builds, timed crises, rival, gadgets, mini-games, unlocks, daily challenge (page, media and hub entry)
 ORV=35b24ad6   # Orbitrary: first release, daily rare answers, answer tally server (page, media, server and hub entry)
@@ -89,6 +91,8 @@ git checkout $BHV -- public/games/burnhollow.html public/media/burnhollow-cover.
 git checkout $PCV -- public/games/pulse-chests.html public/media/pulse-chests-cover.jpg public/media/pulse-chests-shot1.jpg public/media/pulse-chests-shot2.jpg public/media/pulse-chests-trailer.mp4 pulse-token.js
 git checkout $ORV -- public/games/orbitrary.html public/media/orbitrary-cover.jpg public/media/orbitrary-shot1.jpg public/media/orbitrary-shot2.jpg public/media/orbitrary-trailer.mp4 orbit-answers.js
 git checkout $FBV -- public/games/fusion-or-bust.html public/media/fusion-or-bust-cover.jpg public/media/fusion-or-bust-shot1.jpg public/media/fusion-or-bust-shot2.jpg public/media/fusion-or-bust-trailer.mp4
+git checkout $SDV -- public/games/sunset-dash.html public/media/sunset-dash-cover.jpg public/media/sunset-dash-shot1.jpg public/media/sunset-dash-shot2.jpg
+git checkout $SKV -- public/games/skybreak.html public/media/skybreak-cover.jpg public/media/skybreak-shot1.jpg public/media/skybreak-shot2.jpg
 git checkout $CGV -- public/games/chaos-gambit.html public/media/chaos-gambit-cover.jpg public/media/chaos-gambit-shot1.jpg public/media/chaos-gambit-shot2.jpg public/media/chaos-gambit-trailer.mp4
 python3 - <<'PYEOF'
 # the Pulse Tokens' vault: import, export and route TokenVault in the worker, and bind it with its own migration
@@ -130,6 +134,8 @@ k="  {\n    id: 'burnhollow',"; assert s.count(k)==1; s=s.replace(k, open(DIR+'/
 k="  {\n    id: 'pulse-chests',"; assert s.count(k)==1; s=s.replace(k, open(DIR+'/orb-entry.txt',encoding='utf8').read()+k)   # Orbitrary, newest first
 k="  {\n    id: 'orbitrary',"; assert s.count(k)==1; s=s.replace(k, open(DIR+'/fob-entry.txt',encoding='utf8').read()+k)   # Fusion or Bust, newest first
 k="  {\n    id: 'fusion-or-bust',"; assert s.count(k)==1; s=s.replace(k, open(DIR+'/cg-entry.txt',encoding='utf8').read()+k)   # Chaos Gambit, newest first
+k="  {\n    id: 'pulse-chests',"; assert s.count(k)==1; s=s.replace(k, open(DIR+'/sd-entry.txt',encoding='utf8').read()+k)   # Sunset Dash
+k="  {\n    id: 'chaos-gambit',"; assert s.count(k)==1; s=s.replace(k, open(DIR+'/sk-entry.txt',encoding='utf8').read()+k)   # Skybreak, newest first
 h=open(os.environ['REPO']+'/pulsebox/public/index.html',encoding='utf8').read()   # hub cloud-save guard from the branch
 i=h.index("  const mine = k => k && !k.startsWith('firebase:')"); j=h.index("  function localData()")
 i2=s.index("  const mine = k => k && !k.startsWith('firebase:')"); j2=s.index("  function localData()"); s=s[:i2]+h[i:j]+s[j2:]
@@ -139,7 +145,7 @@ for a,b in [("      if (str !== JSON.stringify(cloud.data || {})) t = (await cal
 s=s.replace('Ten agents with ultimates','Eleven agents with ultimates').replace('one of ten agents','one of eleven agents')   # Duelpoint's eleventh agent
 open(p,'w',encoding='utf8').write(s)
 p='public/games-added.json'; d=json.loads(open(p).read())
-d.update({'cluck-launch-2':'2026-11-23T18:30:00','paper-plane-glide-2':'2026-11-26T16:00:00','mythic-armies':'2026-11-29T00:00:00','dicedelve':'2026-12-03T12:00:00','delivery-disaster':'2026-12-03T20:00:00','critter-breeder':'2026-12-04T14:00:00','keep-out':'2026-12-09T12:00:00','lighthouse-keeper-rush':'2026-12-09T18:00:00','blastfield':'2026-12-13T18:00:00','burnhollow':'2026-12-13T22:00:00','pulse-chests':'2026-12-19T18:00:00','orbitrary':'2026-12-21T18:00:00','fusion-or-bust':'2026-12-21T20:00:00','chaos-gambit':'2026-12-21T21:00:00'})
+d.update({'cluck-launch-2':'2026-11-23T18:30:00','paper-plane-glide-2':'2026-11-26T16:00:00','mythic-armies':'2026-11-29T00:00:00','dicedelve':'2026-12-03T12:00:00','delivery-disaster':'2026-12-03T20:00:00','critter-breeder':'2026-12-04T14:00:00','keep-out':'2026-12-09T12:00:00','lighthouse-keeper-rush':'2026-12-09T18:00:00','blastfield':'2026-12-13T18:00:00','burnhollow':'2026-12-13T22:00:00','pulse-chests':'2026-12-19T18:00:00','orbitrary':'2026-12-21T18:00:00','fusion-or-bust':'2026-12-21T20:00:00','chaos-gambit':'2026-12-21T21:00:00','sunset-dash':'2026-12-20T12:00:00','skybreak':'2026-12-22T12:00:00'})
 open(p,'w').write(json.dumps(dict(sorted(d.items())), indent=1)+'\n')
 EOF
 python3 "$DIR/hub-tidy.py" public/index.html   # a tidier home page: topic chips up top, slim cards, fewer rows and no repeats
@@ -152,12 +158,13 @@ python3 "$DIR/rooms-sleep.py" api.js   # multiplayer rooms sleep between message
 python3 "$DIR/rooms-hub.py" api.js   # every Blastfield match shares one room, so many matches cost one room's time
 python3 build-worker.py --embedded | tail -1
 sed -i 's/?v=63ae631d/?v=ed0a37a9/g' worker.js
-REV=$REV DP=$DP PPG2=$PPG2 DDV=$DDV DDI=$DDI CBV=$CBV KOV=$KOV LHV=$LHV BFV=$BFV BHV=$BHV PCV=$PCV ORV=$ORV FBV=$FBV CGV=$CGV python3 - <<'EOF'
+REV=$REV DP=$DP PPG2=$PPG2 DDV=$DDV DDI=$DDI CBV=$CBV KOV=$KOV LHV=$LHV BFV=$BFV BHV=$BHV PCV=$PCV ORV=$ORV FBV=$FBV CGV=$CGV SDV=$SDV SKV=$SKV python3 - <<'EOF'
 import os, json
 p='worker.js'; s=open(p).read(); a="const get = () => fetch(CDN + path,"; assert s.count(a)==1
 pins={'/media/duelpoint-cover.jpg':'ed0a37a950df281bbc0bd44da610d13a7a2963ec','/media/duelpoint-trailer.mp4':'6b256f1914ad74332a06f0dbad37d14a32eea970'}
 for m in ['cover.jpg','shot1.jpg','shot2.jpg','trailer.mp4']:
     pins['/media/cluck-launch-2-'+m]=os.environ['REV']; pins['/media/ppg2-'+m]=os.environ['PPG2']; pins['/media/mythic-armies-'+m]=os.environ['DP']; pins['/media/dicedelve-'+m]=os.environ['DDV']; pins['/media/delivery-disaster-'+m]=os.environ['DDI']; pins['/media/critter-breeder-'+m]=os.environ['CBV']; pins['/media/keep-out-'+m]=os.environ['KOV']; pins['/media/lighthouse-keeper-rush-'+m]=os.environ['LHV']; pins['/media/blastfield-'+m]=os.environ['BFV']; pins['/media/burnhollow-'+m]=os.environ['BHV']; pins['/media/pulse-chests-'+m]=os.environ['PCV']; pins['/media/orbitrary-'+m]=os.environ['ORV']; pins['/media/fusion-or-bust-'+m]=os.environ['FBV']; pins['/media/chaos-gambit-'+m]=os.environ['CGV']
+for m in ['cover.jpg','shot1.jpg','shot2.jpg']: pins['/media/sunset-dash-'+m]=os.environ['SDV']; pins['/media/skybreak-'+m]=os.environ['SKV']
 # media comes from jsDelivr pinned to a commit; jsDelivr refuses some files (repo over its 50 MB limit), so GitHub raw is the fallback
 s=s.replace(a, "const PIN = "+json.dumps(pins)+"; const RAW = 'https://raw.githubusercontent.com/Pulseform1/pulseform/' + (PIN[path] || '63ae631d026740a47a509a8088592691589f3470') + '/pulsebox/public'; const getRaw = () => fetch(RAW + path, { headers: range ? { range } : {}, cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 2592000, '300-599': 0 } } }); const get = () => fetch((PIN[path] ? CDN.replace('63ae631d026740a47a509a8088592691589f3470', PIN[path]) : CDN) + path,")
 b="let upstream = await get(); if (!upstream.ok && upstream.status !== 416) upstream = await get();"; assert s.count(b)==1
@@ -165,6 +172,7 @@ s=s.replace(b, b+" if (!upstream.ok && upstream.status !== 416) upstream = await
 s=s.replace('media/duelpoint-trailer.mp4?v=ed0a37a9','media/duelpoint-trailer.mp4?v=6b256f19')
 for m in ['cover.jpg','shot1.jpg','shot2.jpg','trailer.mp4']:
     s=s.replace('media/cluck-launch-2-%s?v=ed0a37a9'%m,'media/cluck-launch-2-%s?v=%s'%(m,os.environ['REV'][:8])).replace('media/mythic-armies-%s?v=ed0a37a9'%m,'media/mythic-armies-%s?v=%s'%(m,os.environ['DP'][:8])).replace('media/dicedelve-%s?v=ed0a37a9'%m,'media/dicedelve-%s?v=%s'%(m,os.environ['DDV'][:8])).replace('media/delivery-disaster-%s?v=ed0a37a9'%m,'media/delivery-disaster-%s?v=%s'%(m,os.environ['DDI'][:8])).replace('media/critter-breeder-%s?v=ed0a37a9'%m,'media/critter-breeder-%s?v=%s'%(m,os.environ['CBV'][:8])).replace('media/keep-out-%s?v=ed0a37a9'%m,'media/keep-out-%s?v=%s'%(m,os.environ['KOV'][:8])).replace('media/lighthouse-keeper-rush-%s?v=ed0a37a9'%m,'media/lighthouse-keeper-rush-%s?v=%s'%(m,os.environ['LHV'][:8])).replace('media/blastfield-%s?v=ed0a37a9'%m,'media/blastfield-%s?v=%s'%(m,os.environ['BFV'][:8])).replace('media/burnhollow-%s?v=ed0a37a9'%m,'media/burnhollow-%s?v=%s'%(m,os.environ['BHV'][:8])).replace('media/pulse-chests-%s?v=ed0a37a9'%m,'media/pulse-chests-%s?v=%s'%(m,os.environ['PCV'][:8])).replace('media/orbitrary-%s?v=ed0a37a9'%m,'media/orbitrary-%s?v=%s'%(m,os.environ['ORV'][:8])).replace('media/fusion-or-bust-%s?v=ed0a37a9'%m,'media/fusion-or-bust-%s?v=%s'%(m,os.environ['FBV'][:8])).replace('media/chaos-gambit-%s?v=ed0a37a9'%m,'media/chaos-gambit-%s?v=%s'%(m,os.environ['CGV'][:8]))
+for m in ['cover.jpg','shot1.jpg','shot2.jpg']: s=s.replace('media/sunset-dash-%s?v=ed0a37a9'%m,'media/sunset-dash-%s?v=%s'%(m,os.environ['SDV'][:8])).replace('media/skybreak-%s?v=ed0a37a9'%m,'media/skybreak-%s?v=%s'%(m,os.environ['SKV'][:8]))
 open(p,'w').write(s)
 EOF
 python3 "$DIR/seo-worker.py" worker.js

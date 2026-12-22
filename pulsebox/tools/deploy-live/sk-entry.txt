@@ -1,0 +1,15 @@
+  {
+    id: "skybreak",
+    title: "Skybreak",
+    category: "Action",
+    kind: "Action · 3D fighter jets",
+    tags: ["3D", "27 fighter jets", "Bot dogfights", "Canyon runs", "First or third person", "Online rooms", "Touch controls"],
+    badge: 'NEW',
+    file: 'games/skybreak.html',
+    cover: 'media/skybreak-cover.jpg',
+    shots: ['media/skybreak-shot1.jpg', 'media/skybreak-shot2.jpg'],
+    aspect: 16 / 9,
+    pitch: "Fly 27 fighter jets over six huge maps. Dogfight bots, race and thread razor-thin canyons.",
+    blurb: "A 3D fighter jet game across six big maps: a coastal city with an international airport, snowy alpine valleys, tropical islands, red desert mesas, granite lakes and northern fjords, by day, dusk or night, in clear skies, rain, snow or storms. Fly from the cockpit or behind the jet. Take on bots in Dogfight and Team Battle, shoot down waves of target drones, race rival pilots through gates, thread narrow winding slot canyons in Canyon Run, chain loops and rolls in Stunt Competition, fly rescue missions, and nail the touchdown in the Landing Challenge. Tracers light up the sky, wrecks fall burning and splash into the sea, and flying debris can hit you too. Everyone starts at level 0 with no coins: earn coins and XP to unlock 27 jets, paints, engine glows, smoke trails and titles. Play with friends online with a room code.",
+    how: ["W/S or the arrow keys pitch, A/D roll, Q/E yaw. Shift and Ctrl (or R/F) set the throttle, Tab boosts.", "Space fires the cannon, X fires a missile once you have locked on. G raises and lowers the gear, B brakes on the ground.", "C switches between the cockpit and the chase view. Esc or P pauses.", "On a phone or tablet, steer with the on-screen stick, slide the throttle and tap the buttons to fire and boost.", "Start with the flight lesson: it teaches take-off, turns and landing, and pays your first coins."]
+  },
