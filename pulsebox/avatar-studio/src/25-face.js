@@ -54,14 +54,14 @@ function eyeSvg(id, cx, cy, s, ctx, X) {
   if (mode === 'closed') return closed(e.kind === 'd' ? 9 : e.w * .9);
   const lidT = clamp((X.lidT || 0) + (e.lid || 0), 0, .85), lidB = clamp(X.lidB || 0, 0, .6), wide = X.wide ? 1.16 : 1;
   if (e.kind === 'd') {
-    const rx = e.rx * 1.1 * (wide > 1 ? 1.1 : 1), ry = e.ry * 1.1 * wide, d = ellD(cx + look[0], cy + look[1], rx, ry);
+    const rx = e.rx * ctx.eyeK * 1.04 * (wide > 1 ? 1.1 : 1), ry = e.ry * ctx.eyeK * 1.04 * wide, d = ellD(cx + look[0], cy + look[1], rx, ry);
     let out = `<clipPath id="${uid}"><path d="${d}"/></clipPath>` + P(d, DARK, { w: 0 }) +
       C(cx + look[0] - rx * .3, cy + look[1] - ry * .35, Math.max(1.8, rx * (e.big ? .42 : .34)), '#ffffff', { w: 0 }) + (e.big ? C(cx + rx * .35, cy + ry * .35, 1.6, '#ffffff', { w: 0 }) : '');
     if (X.sparkle) out += C(cx + rx * .3, cy - ry * .1, 1.7, '#ffffff', { w: 0 });
     if (lidT > 0) out += g(`<rect x="${cx - rx - 3}" y="${cy - ry - 3}" width="${2 * rx + 6}" height="${f1((2 * ry + 4) * lidT + 2)}" fill="${skin}"/>`, `clip-path="url(#${uid})"`) + L(`M${f1(cx - rx - 1)} ${f1(cy - ry + (2 * ry) * lidT)}L${f1(cx + rx + 1)} ${f1(cy - ry + (2 * ry) * lidT)}`, DARK, 2.6);
     return out;
   }
-  const ew = Object.assign({}, e, { w: e.w * 1.12, h: e.h * wide * 1.12 });
+  const ew = Object.assign({}, e, { w: e.w * ctx.eyeK, h: e.h * wide * ctx.eyeK, tilt: (e.tilt || 0) + ctx.eyeTilt });
   const { top, bot } = eyeOutline(ew, cx, cy, s), shape = smooth(top.concat(bot), true, .95), topLine = smooth(top, false, .95);
   const ir = Math.min(ew.w, ew.h * 1.05) * (e.ir || .8) * (X.wide ? .82 : 1), ix = cx + s * .5 + look[0], iy = cy + 1 + look[1];
   let inner = P(shape, WHITE, { w: 0 }) +
@@ -94,8 +94,8 @@ const BROWS = [
   ['feathered', 'Feathered', 15, 4, 7, 4.5, { fuzz: 2 }], ['block', 'Block', 13, 1, 8, 8, { cap: 1 }], ['lifted', 'Lifted', 15, 3, 6, 4, { lift: 4 }],
 ];
 BROWS.forEach(([id, name, len, arch, t0, t1, ex]) => addAsset('brows', Object.assign({ id, name, len, arch, t0, t1 }, ex || {})));
-function browSvg(id, s, col, X) {
-  const b = assetOf('brows', id) || AV.items.brows[0], cx = 200 + s * G.eyeDX, by = G.browY + (X.dy || 0) + (s < 0 ? (X.dyL || 0) : (X.dyR || 0));
+function browSvg(id, s, col, X, dx = G.eyeDX) {
+  const b = assetOf('brows', id) || AV.items.brows[0], cx = 200 + s * dx, by = G.browY + (X.dy || 0) + (s < 0 ? (X.dyL || 0) : (X.dyR || 0));
   const tilt = X.tilt || 0;   /* + lifts the inner ends (worried), - lowers them (determined) */
   const ix = cx - s * b.len * .95, ox = cx + s * b.len, iy = by + 3 - tilt, oy = by + 2 - (b.lift || 0) + tilt * .3;
   const mx = cx + s * (b.peak ? 5 : 1), my = by - b.arch * .9;
@@ -225,8 +225,50 @@ function faceSvg(ctx) {
   const browCol = ctx.browCol, eyeX = s => Object.assign({}, x.eye || {}, s < 0 ? x.L || {} : x.R || {});
   let out = frecklesSvg(f.freckles, skin) + detailSvg(f.detail, skin, f.shape);
   if (x.blush) out += E(156, 220, 16, 9, mix(skin, '#ff4d74', .45), { w: 0, op: .5 }) + E(244, 220, 16, 9, mix(skin, '#ff4d74', .45), { w: 0, op: .5 });
-  out += both(s => eyeSvg(f.eyes, 200 + s * G.eyeDX, G.eyeY, s, ctx, eyeX(s)));
-  out += both(s => browSvg(f.brows, s, browCol, x.brow || {}));
-  out += noseSvg(f.nose, skin) + mouthSvg(x.mouth || f.mouth, skin);
+  out += both(s => eyeSvg(f.eyes, 200 + s * ctx.eyeDX, G.eyeY, s, ctx, eyeX(s)));
+  out += both(s => browSvg(f.brows, s, browCol, x.brow || {}, ctx.eyeDX));
+  const nk = fsv('noseSize', f.noseSize), mk = fsv('mouthSize', f.mouthSize);
+  out += trf(noseSvg(f.nose, skin), `translate(200 ${G.noseY}) scale(${nk}) translate(-200 ${-G.noseY})`) + trf(mouthSvg(x.mouth || f.mouth, skin), `translate(200 0) scale(${mk} 1) translate(-200 0)`);
   return out;
+}
+
+/* ---------- fine tuning: sizes, spacing and tilt (small closed lists, saved by name) ---------- */
+const FACE_SIZES = {
+  eyeSize: [['small', 'Small', .92], ['medium', 'Medium', 1.02], ['large', 'Large', 1.14]],
+  eyeSpace: [['close', 'Close', 36], ['normal', 'Normal', 40], ['wide', 'Wide', 44]],
+  eyeTilt: [['down', 'Down', -2.5], ['level', 'Level', 0], ['up', 'Up', 2.5]],
+  noseSize: [['small', 'Small', .85], ['medium', 'Medium', 1], ['large', 'Large', 1.2]],
+  mouthSize: [['narrow', 'Narrow', .85], ['medium', 'Medium', 1], ['wide', 'Wide', 1.18]],
+};
+const FACE_DEF = { eyeSize: 'medium', eyeSpace: 'normal', eyeTilt: 'level', noseSize: 'medium', mouthSize: 'medium' };
+const fsv = (k, v) => (FACE_SIZES[k].find(x => x[0] === v) || FACE_SIZES[k].find(x => x[0] === FACE_DEF[k]))[2];
+
+/* ---------- facial hair: full styles only (no stand-alone small moustache styles); colour follows the hair unless chosen ---------- */
+function beardRegion(kind, s) {
+  /* the top edge of the beard: from the sideburns, along the cheeks, dipping under the nose for the moustache */
+  const R = kind === 'low'
+    ? [[290, 206], [272, 224], [244, 236], [222, 236], [210, 233], [200, 234]]
+    : [[288, 194], [270, 212], [242, 228], [222, 230], [208, 225], [200, 227]];
+  const pts = R.concat(R.slice(0, -1).reverse().map(([x, y]) => [mirX(x), y]));
+  return smooth(pts, false, .9) + `L${mirX(320)} ${pts[pts.length - 1][1]}L80 360L320 360L320 ${R[0][1]}Z`;
+}
+const BEARDS = [['none', 'None'], ['stubble', 'Stubble'], ['sideburns', 'Sideburns'], ['chinstrap', 'Chin strap'], ['goatee', 'Goatee'], ['short', 'Short beard'], ['boxed', 'Boxed beard'], ['full', 'Full beard']];
+BEARDS.forEach(([id, name]) => addAsset('beard', { id, name }));
+function beardSvg(ctx) {
+  const id = ctx.face.beard; if (!id || id === 'none') return '';
+  const s = assetOf('shape', ctx.face.shape) || AV.items.shape[0], col = ctx.beardCol, o = ink(col), uid = ctx.uid + 'bd', hp = headPath(ctx.face.shape);
+  const clip = `<clipPath id="${uid}h"><path d="${hp}"/></clipPath>`, inHead = x => g(x, `clip-path="url(#${uid}h)"`);
+  const texture = (y0, n, op) => { const r = rng(41), out = []; for (let i = 0; i < n; i++) { const x = 130 + r() * 140, y = y0 + r() * (s.chinY + 6 - y0); out.push(`M${f1(x)} ${f1(y)}l${f1(r() * 2 - 1)} 3`); } return L(out.join(''), shade(col, .22), 1.2, { op }); };
+  const edge = d => `<clipPath id="${uid}r"><path d="${d}"/></clipPath>` + g(`<path d="${hp}" fill="none" stroke="${o}" stroke-width="3.8"/>`, `clip-path="url(#${uid}r)"`);
+  if (id === 'stubble') { const d = beardRegion('low'); return clip + inHead(`<path d="${d}" fill="${col}" opacity=".28"/>` + texture(214, 90, .5)); }
+  if (id === 'sideburns') { const d = both(sd => `M${200 + sd * 98} 150L${200 + sd * 72} 150L${200 + sd * 76} 222L${200 + sd * 98} 226Z`); return clip + inHead(P(d, col, { w: 0 }) + texture(170, 20, .4)) + edge(d); }
+  if (id === 'chinstrap') return clip + `<clipPath id="${uid}c"><rect x="60" y="204" width="280" height="200"/></clipPath>` + inHead(g(`<path d="${hp}" fill="none" stroke="${col}" stroke-width="22"/>`, `clip-path="url(#${uid}c)"`));
+  if (id === 'goatee') {
+    const d = smooth([[176, 238], [186, 229], [200, 231], [214, 229], [224, 238], [222, 256], [212, s.chinY + 5], [188, s.chinY + 5], [178, 256]], true, .9);
+    return clip + E(200, s.chinY + 2, 13, 8, col, { o }) + inHead(P(d, col, { w: 0 }) + texture(232, 18, .5)) + edge(d) + L(`M186 229Q200 225 214 229`, o, 1.6, { op: .5 });
+  }
+  const d = beardRegion(id === 'short' ? 'low' : 'high');
+  const lobe = id === 'full' ? P(smooth([[200 + (s.jaw[0] - 200) * .78, s.jaw[1] - 6], [200 + s.chinW + 18, s.chinY + 14], [200, s.chinY + 22], [200 - s.chinW - 18, s.chinY + 14], [200 - (s.jaw[0] - 200) * .78, s.jaw[1] - 6]], true, .9), col, { o })
+    : id === 'boxed' ? P(`M${170 - s.chinW * .3} ${s.chinY - 12}L${230 + s.chinW * .3} ${s.chinY - 12}L${228 + s.chinW * .3} ${s.chinY + 10}Q200 ${s.chinY + 16} ${172 - s.chinW * .3} ${s.chinY + 10}Z`, col, { o }) : '';
+  return clip + lobe + inHead(P(d, col, { w: 0 }) + `<path d="${d}" fill="none" stroke="${o}" stroke-width="1.8" opacity=".55"/>` + texture(222, 40, .55)) + edge(d);
 }

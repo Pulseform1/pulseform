@@ -24,6 +24,15 @@ every asset of a category on a sample avatar:
 - Legs: `G.legL` = `M172 446L170 566`, `G.legR` = `M228 446L230 566`, width 44. Ankles y 566, soles y ~590.
 - Profile picture crop: square (55, 38, 290, 290): head and shoulders. Keep hats inside y >= 14.
 
+## Head and body scaling (config v2)
+
+The head and the body are drawn in these fixed coordinates and then scaled per avatar: the body by build
+(width 0.9-1.14) and height (0.92-1.08, pivot y 300), the head by proportion (Cartoon 1.0, Balanced 0.85,
+Mature 0.74, pivot (200, 300), raised a little so the neck shows). Head layers: hair, hats, hoods (`top.back`),
+ears, face, facial hair, and accessories in the eyes / face / ear / float slots. Body layers: clothes, hands,
+backpacks, neck and wrist items. Pets stand unscaled beside the feet. Draw everything in the fixed coordinates
+above; never assume the head's on-screen size.
+
 ## Drawing style (keep it consistent)
 
 - Clean outlines: `P(d, fill)` draws a filled path with an outline in `ink(fill)` (a deep version of the fill), width

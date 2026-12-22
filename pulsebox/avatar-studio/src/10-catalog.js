@@ -19,7 +19,7 @@
    }
    ========================================================================== */
 
-const CATS = ['skin', 'shape', 'ears', 'eyes', 'brows', 'nose', 'mouth', 'expr', 'detail', 'hair', 'top', 'bottom', 'shoes', 'hat', 'acc', 'bg', 'frame'];
+const CATS = ['skin', 'build', 'height', 'prop', 'shape', 'ears', 'eyes', 'brows', 'nose', 'mouth', 'expr', 'detail', 'def', 'beard', 'hair', 'top', 'bottom', 'shoes', 'hat', 'acc', 'bg', 'frame'];
 const AV = { items: {}, by: {} };
 CATS.forEach(c => { AV.items[c] = []; AV.by[c] = {}; });
 function addAsset(cat, item) {

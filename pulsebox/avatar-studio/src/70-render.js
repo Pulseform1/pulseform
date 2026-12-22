@@ -24,10 +24,14 @@ let RUID = 0;
 function mkCtx(cfg, uid) {
   const hair = cfg.hair && assetOf('hair', cfg.hair.id), hat = cfg.hat && cfg.hat.id ? assetOf('hat', cfg.hat.id) : null, top = cfg.top && assetOf('top', cfg.top.id);
   const skin = (assetOf('skin', cfg.skin) || AV.items.skin[8]).color, defs = [];
-  const hc = cfg.hair && cfg.hair.c1 || '#3f2b20';
+  const hc = cfg.hair && cfg.hair.c1 || '#3f2b20', f = cfg.face, ht = headT(cfg);
   return {
-    uid, cfg, skin, face: cfg.face, hair, hat, top, G, defs, def: s => defs.push(s),
-    browCol: hair && hair.bald ? shade(hc, -.15) : shade(hc, isDark(hc) ? .05 : -.25),
+    uid, cfg, skin, face: f, hair, hat, top, G, defs, def: s => defs.push(s),
+    browCol: f.browColor ? f.browColor : hair && hair.bald ? shade(hc, -.15) : shade(hc, isDark(hc) ? .05 : -.25),
+    beardCol: f.beardColor || shade(hc, isDark(hc) ? .04 : -.12),
+    eyeK: fsv('eyeSize', f.eyeSize), eyeDX: fsv('eyeSpace', f.eyeSpace), eyeTilt: fsv('eyeTilt', f.eyeTilt),
+    /* the neck is drawn with the head and reaches down under the collar whatever the head scale */
+    neckBot: 300 + (304 - 300 - ht.dy) / ht.k,
     hairTop: hair ? (hair.top ?? 72) : 86, hairWide: hair ? (hair.wide ?? 98) : 88, cut: hat && hat.cut != null ? hat.cut : (typeof window !== 'undefined' && window.AV_TEST_CUT) || null,
   };
 }
@@ -45,8 +49,13 @@ function avatarInner(cfg, uid) {
   const ctx = mkCtx(cfg, uid), A = cfg.acc || {};
   const hair = drawItem(ctx, 'hair', cfg.hair), hat = drawItem(ctx, 'hat', cfg.hat), top = drawItem(ctx, 'top', cfg.top);
   const bot = drawItem(ctx, 'bottom', cfg.bottom), shoes = drawItem(ctx, 'shoes', cfg.shoes);
-  const acc = Object.keys(A).filter(k => A[k] && A[k].id).map(k => drawItem(ctx, 'acc', A[k]));
+  /* accessories on the head (eyewear, face, ears, floating) scale with the head; the rest with the body; pets stand apart */
+  const HEAD_SLOTS = ['eyes', 'face', 'ear', 'float'], slots = Object.keys(A).filter(k => A[k] && A[k].id);
+  const acc = slots.filter(k => !HEAD_SLOTS.includes(k) && k !== 'pet').map(k => drawItem(ctx, 'acc', A[k]));
+  const accH = slots.filter(k => HEAD_SLOTS.includes(k)).map(k => drawItem(ctx, 'acc', A[k]));
+  const pets = slots.filter(k => k === 'pet').map(k => drawItem(ctx, 'acc', A[k]));
   const L_ = (k, list) => list.map(x => x[k] || '').join('');
+  const H = s => s ? `<g transform="${headT(cfg).t}">${s}</g>` : '', B = s => s ? `<g transform="${bodyT(cfg).t}">${s}</g>` : '';
   /* hair under a hat: hidden above the brim line (bald and buzz styles are never clipped) */
   let hb = hair.back || '', hf = hair.front || '';
   if (ctx.cut != null && ctx.hair && ctx.hair.hatClip !== false) {
@@ -55,24 +64,32 @@ function avatarInner(cfg, uid) {
   }
   const x = assetOf('expr', cfg.face.expr);
   const body = [
-    L_('back', acc), hat.back || '', hb, top.back || '',
-    bodySkinSvg(ctx), bot.body || '', shoes.body || '',
-    neckSvg(ctx), top.body || '', L_('body', acc), handsSvg(ctx),
-    earSvg(cfg.face.ears, ctx.skin, -1), earSvg(cfg.face.ears, ctx.skin, 1), headSvg(ctx), faceSvg(ctx), L_('face', acc),
-    hf, L_('front', acc), hat.front || '', L_('float', acc), x && x.extra ? exprExtra(x.extra) : '',
+    B(L_('back', acc)), H((hat.back || '') + L_('back', accH) + hb + (top.back || '')),
+    B(bodySkinSvg(ctx) + (bot.body || '') + (shoes.body || '')),
+    H(neckSvg(ctx)), B((top.body || '') + L_('body', acc) + handsSvg(ctx)),
+    H(earSvg(cfg.face.ears, ctx.skin, -1) + earSvg(cfg.face.ears, ctx.skin, 1) + headSvg(ctx) + beardSvg(ctx) + faceSvg(ctx) + L_('face', accH) + L_('body', accH) +
+      hf + L_('front', accH) + (hat.front || '') + L_('float', accH) + (x && x.extra ? exprExtra(x.extra) : '')),
+    L_('float', pets) + L_('body', pets),
   ].join('');
   return { defs: ctx.defs.join(''), body };
 }
-const VIEWS = { full: [0, 0, 400, 600], pfp: G.pfp, head: [90, 40, 220, 220], face: [130, 130, 140, 140], torso: [70, 230, 260, 260], legs: [100, 420, 200, 190] };
+/* named crops: 'h' boxes are in head coordinates, 'b' in body coordinates; both follow each avatar's proportions */
+const VIEWS = { full: [[0, 18, 400, 600], ''], head: [[74, 38, 252, 252], 'h'], face: [[126, 128, 148, 148], 'h'], torso: [[70, 230, 260, 260], 'b'], legs: [[100, 420, 200, 200], 'b'] };
+function pfpBox(cfg) { const [x, y, w] = mapBox(G.pfp, 'h', cfg), s = w * 1.2; return [200 - s / 2, y + w * .02, s, s]; }
+function viewBox(cfg, o) {
+  if (o.box) return o.hbox ? mapBox(o.box, 'h', cfg) : o.bbox ? mapBox(o.box, 'b', cfg) : o.box;
+  if (o.view === 'pfp') return pfpBox(cfg);
+  const [b, k] = VIEWS[o.view || 'full'] || VIEWS.full; return mapBox(b, k, cfg);
+}
 function avatarSvg(cfg, o = {}) {
-  const uid = 'a' + (++RUID).toString(36) + '_', v = o.box || VIEWS[o.view || 'full'], { defs, body } = avatarInner(cfg, uid);
+  const uid = 'a' + (++RUID).toString(36) + '_', v = viewBox(cfg, o).map(f1), { defs, body } = avatarInner(cfg, uid);
   let bg = '';
   if (o.bg && cfg.bg && cfg.bg.id) { const b = assetOf('bg', cfg.bg.id); if (b) { const c = { uid: uid + 'bg', c1: cfg.bg.c1 || b.def.c1, c2: cfg.bg.c2 || b.def.c2, def: s => s, item: b }; try { bg = b.draw(c, v[0], v[1], v[2], v[3]); } catch (e) { console.error(e); } } }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${v.join(' ')}"${o.cls ? ` class="${o.cls}"` : ''} role="img" aria-label="Avatar"><defs>${defs}</defs>${bg}${body}</svg>`;
 }
 /* the profile picture: background, head and shoulders, frame; S x S, circle or square */
 function pfpSvg(cfg, o = {}) {
-  const S = o.size || 256, shape = o.shape || 'circle', uid = 'p' + (++RUID).toString(36) + '_', [vx, vy, vw] = G.pfp, k = S / vw;
+  const S = o.size || 256, shape = o.shape || 'circle', uid = 'p' + (++RUID).toString(36) + '_', [vx, vy, vw] = pfpBox(cfg), k = S / vw;
   const { defs, body } = avatarInner(cfg, uid);
   const b = cfg.bg && cfg.bg.id ? assetOf('bg', cfg.bg.id) : null, fr = cfg.frame && cfg.frame.id ? assetOf('frame', cfg.frame.id) : null;
   let bg = `<rect width="${S}" height="${S}" fill="#1d2231"/>`;

@@ -19,8 +19,8 @@ const ICONS = {
 const ico = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n] || ''}"/></svg>`;
 
 const TABS = [
-  { id: 'body', name: 'Body', subs: [['skin', 'Skin tone'], ['shape', 'Face shape'], ['ears', 'Ears']] },
-  { id: 'face', name: 'Face', subs: [['eyes', 'Eyes'], ['eyeColor', 'Eye colour'], ['brows', 'Brows'], ['nose', 'Nose'], ['mouth', 'Mouth'], ['detail', 'Details'], ['freckles', 'Freckles']] },
+  { id: 'body', name: 'Body', subs: [['skin', 'Skin tone'], ['build', 'Build'], ['height', 'Height'], ['prop', 'Proportions'], ['shape', 'Face shape'], ['def', 'Definition'], ['ears', 'Ears']] },
+  { id: 'face', name: 'Face', subs: [['eyes', 'Eyes'], ['eyeColor', 'Eye colour'], ['brows', 'Brows'], ['nose', 'Nose'], ['mouth', 'Mouth'], ['beard', 'Facial hair'], ['detail', 'Details'], ['freckles', 'Freckles']] },
   { id: 'expr', name: 'Expression', subs: [['expr', 'Expression']] },
   { id: 'hair', name: 'Hair', subs: [['hair', 'Hairstyle']] },
   { id: 'top', name: 'Tops', subs: [['top', 'Tops']] },
@@ -32,7 +32,8 @@ const TABS = [
   { id: 'frame', name: 'Frame', subs: [['frame', 'Frame']] },
 ];
 /* which crop of the avatar each picker shows in its tiles */
-const THUMB_VIEW = { skin: 'head', shape: 'head', ears: [70, 110, 160, 160], eyes: 'face', brows: 'face', nose: 'face', mouth: 'face', detail: 'face', freckles: 'face', expr: 'head',
+const HEAD_SUBS = ['ears', 'hair', 'hat', 'acc:eyes', 'acc:face', 'acc:ear', 'acc:float'], BODY_SUBS = ['shoes', 'acc:neck', 'acc:wrist', 'acc:back'];
+const THUMB_VIEW = { build: 'full', height: 'full', prop: 'full', def: 'head', beard: 'head', skin: 'head', shape: 'head', ears: [70, 110, 160, 160], eyes: 'face', brows: 'face', nose: 'face', mouth: 'face', detail: 'face', freckles: 'face', expr: 'head',
   hair: [45, 5, 310, 310], top: 'torso', bottom: 'legs', shoes: [110, 500, 180, 100], hat: [70, 0, 260, 260],
   'acc:eyes': 'face', 'acc:face': 'face', 'acc:ear': [80, 120, 240, 160], 'acc:neck': [80, 190, 240, 220], 'acc:wrist': [40, 330, 320, 170], 'acc:back': [20, 160, 360, 360], 'acc:pet': [100, 330, 300, 280], 'acc:float': [20, 0, 360, 360] };
 
@@ -40,6 +41,7 @@ function subCat(sub) { return sub.startsWith('acc:') ? 'acc' : sub; }
 function curSel(sub) {
   const c = ST.cur;
   if (sub.startsWith('acc:')) return c.acc[sub.slice(4)] || null;
+  if (BODY_KEYS[sub]) return { id: (c.body || {})[sub] };
   if (FACE_KEYS[sub] || sub === 'shape') return { id: c.face[sub] };
   if (sub === 'expr' || sub === 'detail') return { id: c.face[sub] };
   if (sub === 'skin') return { id: c.skin };
@@ -49,7 +51,8 @@ function curSel(sub) {
 function applyPick(cfg, sub, id) {
   const cat = subCat(sub), it = id ? assetOf(cat, id) : null;
   if (sub === 'skin') cfg.skin = id;
-  else if (['shape', 'ears', 'eyes', 'brows', 'nose', 'mouth', 'expr', 'detail'].includes(sub)) cfg.face[sub] = id;
+  else if (BODY_KEYS[sub]) { cfg.body = cfg.body || {}; cfg.body[sub] = id; }
+  else if (FACE_KEYS[sub]) cfg.face[sub] = id;
   else if (sub.startsWith('acc:')) { const slot = sub.slice(4), old = cfg.acc[slot]; cfg.acc[slot] = it ? { id, c1: old && it.colors.length && palOf(it).includes(old.c1) ? old.c1 : it.def.c1 || null, c2: old && it.colors.length > 1 && palOf(it).includes(old.c2) ? old.c2 : it.def.c2 || null } : null; }
   else if (sub === 'hat' && !it) cfg.hat = { id: null, c1: null, c2: null };
   else if (it) {
@@ -87,7 +90,7 @@ function thumbSvg(sub, cfg) {
   const cat = subCat(sub);
   if (cat === 'bg' || cat === 'frame') return pfpSvg(cfg, { size: 96, shape: ST.shape, anim: false });
   const v = THUMB_VIEW[sub] || 'head';
-  return avatarSvg(cfg, Array.isArray(v) ? { box: v } : { view: v });
+  return avatarSvg(cfg, Array.isArray(v) ? { box: v, hbox: HEAD_SUBS.includes(sub), bbox: BODY_SUBS.includes(sub) } : { view: v });
 }
 
 /* ---------- layout ---------- */
@@ -159,6 +162,14 @@ function renderPanel(anim, headOnly) {
     const groups = [...new Set(items.map(i => i.group).filter(Boolean))];
     if (!groups.includes(ST.group)) ST.group = 'All';
     const selIt = sel && sel.id ? assetOf(cat, sel.id) : null;
+    /* fine tuning rows for the face (closed lists, saved by name) */
+    const sizeRow = (k, label) => `<div class="colrow"><span class="lbl">${label}</span><div class="pats">${FACE_SIZES[k].map(([v, n]) => `<button class="chip${(ST.cur.face[k] || FACE_DEF[k]) === v ? ' on' : ''}" data-act="fsize" data-v="${k}:${v}">${n}</button>`).join('')}</div></div>`;
+    if (sub === 'eyes') h += sizeRow('eyeSize', 'Size') + sizeRow('eyeSpace', 'Spacing') + sizeRow('eyeTilt', 'Tilt');
+    if (sub === 'nose') h += sizeRow('noseSize', 'Size');
+    if (sub === 'mouth') h += sizeRow('mouthSize', 'Width');
+    const hairCol = (k, label) => swatches(label, PAL.hair, ST.cur.face[k], 'facecol', `<button class="chip${ST.cur.face[k] ? '' : ' on'}" data-act="facecol" data-v="${k}:">Match hair</button>`).replace(/data-act="facecol" data-v="(#[0-9a-f]+)"/g, `data-act="facecol" data-v="${k}:$1"`);
+    if (sub === 'brows') h += hairCol('browColor', 'Brow colour');
+    if (sub === 'beard' && ST.cur.face.beard && ST.cur.face.beard !== 'none') h += hairCol('beardColor', 'Colour');
     /* colour rows for the selected item */
     if (selIt && selIt.colors.length) {
       const pal = palOf(selIt);
@@ -228,6 +239,8 @@ async function studioAct(act, v, el) {
     case 'pat': edit(c => { c[ST.sub].pat = v === 'solid' ? '' : v; }, 'pattern'); break;
     case 'fanim': edit(c => { c.frame.anim = v === '1'; }, 'motion'); break;
     case 'eyecol': edit(c => { c.face.eyeColor = v; }, 'eye colour'); break;
+    case 'fsize': { const [k, val] = v.split(':'); edit(c => { c.face[k] = val; }, 'size'); break; }
+    case 'facecol': { const [k, val] = v.split(':'); edit(c => { c.face[k] = val || null; }, 'colour'); break; }
     case 'freckles': edit(c => { c.face.freckles = +v; }, 'freckles'); break;
     case 'undo': undo(); break;
     case 'redo': redo(); break;

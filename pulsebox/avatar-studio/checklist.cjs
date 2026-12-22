@@ -18,12 +18,16 @@ const results = []; const ok = (name, pass, info = '') => { results.push([name, 
   const counts = await E(() => Object.fromEntries(CATS.map(c => [c, AV.items[c].length])));
   const accSlots = await E(() => AV.items.acc.reduce((m, i) => (m[i.slot] = (m[i.slot] || 0) + 1, m), {}));
   const clothes = counts.top + counts.bottom + counts.shoes;
-  const need = { skin: 24, shape: 10, eyes: 20, brows: 15, nose: 12, mouth: 20, expr: 15, ears: 10, hair: 60, hat: 40, acc: 50, bg: 40 };
+  const need = { skin: 24, shape: 10, eyes: 20, brows: 15, nose: 12, mouth: 20, expr: 15, ears: 10, hair: 60, hat: 40, acc: 50, bg: 40, build: 4, height: 3, prop: 3, def: 3, beard: 8 };
   for (const [k, n] of Object.entries(need)) ok(`at least ${n} ${k}`, counts[k] >= n, counts[k] + '');
   ok('at least 100 clothing items', clothes >= 100, `${counts.top} tops, ${counts.bottom} bottoms, ${counts.shoes} shoes`);
   ok('profile frames (10+ kinds)', counts.frame >= 10, counts.frame + '');
   ok('accessories in every slot', ['eyes', 'face', 'ear', 'neck', 'wrist', 'back', 'pet', 'float'].every(s => accSlots[s] > 0), JSON.stringify(accSlots));
   ok('optional freckles and facial details', counts.detail >= 2);
+  const v1 = await E(() => { const r = validateConfig({ v: 1, skin: 's05', face: { shape: 'round', eyes: 'dot' }, hair: { id: 'afro-large', c1: '#1b1412' } }, policy()); return { v: r.cfg.v, body: r.cfg.body, face: r.cfg.face.eyeSize, eyes: r.cfg.face.eyes, hair: r.cfg.hair.id }; });
+  ok('old (v1) avatars upgrade to v2 without losing choices', v1.v === 2 && v1.body.prop === 'balanced' && v1.face === 'medium' && v1.eyes === 'dot' && v1.hair === 'afro-large', JSON.stringify(v1));
+  const fine = await E(() => { const r = validateConfig(Object.assign(defaultConfig(), { face: Object.assign(defaultConfig().face, { eyeSize: 'huge', browColor: '#123456', beardColor: PAL.hair[2] }) }), policy()); return [r.cfg.face.eyeSize, r.cfg.face.browColor, r.cfg.face.beardColor === PAL.hair[2], r.problems.length]; });
+  ok('fine-tuning values are checked too', fine[0] === 'medium' && fine[1] === null && fine[2] && fine[3] === 2, JSON.stringify(fine));
   ok('seasonal collections have items', await E(() => COLLECTIONS.every(c => CATS.some(k => AV.items[k].some(i => i.season === c.id)))));
   ok('skin tones are never locked or ranked', await E(() => AV.items.skin.every(s => !isLockable(s)) && AV.items.shape.every(s => !isLockable(s))));
 

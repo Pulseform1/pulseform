@@ -24,6 +24,25 @@ const G = {
   pfp: [50, 26, 300, 300], full: [0, 0, 400, 600],
 };
 
+/* ---------- body shape: build (width), height, and head proportion. The head and the body are drawn in their own
+   coordinates and scaled here, so every hairstyle, hat and outfit fits every combination. ---------- */
+[['slim', 'Slim', .9], ['average', 'Average', 1], ['athletic', 'Athletic', 1.07], ['broad', 'Broad', 1.14]].forEach(([id, name, sx]) => addAsset('build', { id, name, sx }));
+[['short', 'Short', .92], ['average', 'Average', 1], ['tall', 'Tall', 1.08]].forEach(([id, name, sy]) => addAsset('height', { id, name, sy }));
+/* proportion: how big the head is next to the body (Cartoon is the classic big-head look; Mature is closer to a teen or adult) */
+[['cartoon', 'Cartoon', 1, 0], ['balanced', 'Balanced', .85, -8], ['mature', 'Mature', .74, -16]].forEach(([id, name, k, dy]) => addAsset('prop', { id, name, k, dy }));
+function headT(cfg) { const p = assetOf('prop', cfg.body && cfg.body.prop) || assetOf('prop', 'balanced'); return { k: p.k, dy: p.dy, t: `translate(200 ${300 + p.dy}) scale(${p.k}) translate(-200 -300)` }; }
+function bodyT(cfg) { const b = assetOf('build', cfg.body && cfg.body.build) || assetOf('build', 'average'), h = assetOf('height', cfg.body && cfg.body.height) || assetOf('height', 'average'); return { sx: b.sx, sy: h.sy, t: `translate(200 300) scale(${b.sx} ${h.sy}) translate(-200 -300)` }; }
+/* a box given in head coordinates (or body coordinates) mapped to the page for this avatar */
+function mapBox(box, kind, cfg) {
+  const [x, y, w, h] = box;
+  if (kind === 'h') { const { k, dy } = headT(cfg); return [200 + (x - 200) * k, 300 + (y - 300) * k + dy, w * k, h * k]; }
+  if (kind === 'b') { const { sy } = bodyT(cfg); return [x, 300 + (y - 300) * sy, w, h * sy]; }
+  return box;
+}
+
+/* ---------- face definition: soft (round cheeks), defined (cheekbones, a firmer jaw), strong ---------- */
+[['soft', 'Soft', 0], ['defined', 'Defined', 1], ['strong', 'Strong', 2]].forEach(([id, name, lv]) => addAsset('def', { id, name, lv }));
+
 /* ---------- face shapes: right-side control points (the left side is mirrored); the cranium stays the same ---------- */
 const SHAPES = [
   ['round', 'Round', [290, 196], [272, 240], 22, 262, 1],
@@ -74,12 +93,22 @@ function headSvg(ctx) {
     `<linearGradient id="${uid}hs" x1="0" y1="0" x2="1" y2="0"><stop offset=".5" stop-color="${shade(skin, -.3)}" stop-opacity="0"/><stop offset="1" stop-color="${shade(skin, -.3)}" stop-opacity=".42"/></linearGradient>` +
     `<radialGradient id="${uid}hh" cx=".36" cy=".2" r=".5"><stop offset="0" stop-color="#ffffff" stop-opacity=".22"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>` +
     `<linearGradient id="${uid}hj" x1="0" y1="0" x2="0" y2="1"><stop offset=".72" stop-color="${shade(skin, -.3)}" stop-opacity="0"/><stop offset="1" stop-color="${shade(skin, -.3)}" stop-opacity=".38"/></linearGradient>` +
-    g(`<rect x="100" y="80" width="200" height="200" fill="url(#${uid}hs)"/><rect x="100" y="80" width="200" height="200" fill="url(#${uid}hj)"/><rect x="100" y="80" width="200" height="200" fill="url(#${uid}hh)"/>`, `clip-path="url(#${uid}hc)"`) +
+    g(defShade(ctx) + `<rect x="100" y="80" width="200" height="200" fill="url(#${uid}hs)"/><rect x="100" y="80" width="200" height="200" fill="url(#${uid}hj)"/><rect x="100" y="80" width="200" height="200" fill="url(#${uid}hh)"/>`, `clip-path="url(#${uid}hc)"`) +
     `<path d="${hp}" fill="none" stroke="${o}" stroke-width="3.8" stroke-linejoin="round"/>`;
 }
+function defShade(ctx) {
+  const lv = (assetOf('def', ctx.face.def) || { lv: 0 }).lv; if (!lv) return '';
+  const sh = shade(ctx.skin, -.34), s = assetOf('shape', ctx.face.shape) || AV.items.shape[0], op = lv === 1 ? .16 : .26, jy = s.jaw[1];
+  /* soft shadows under the cheekbones and toward the jaw corners, a light plane on the chin: the face reads older and less round */
+  const cx = s.cheek[0] - 200, jx = s.jaw[0] - 200;
+  return both(sd => `<ellipse cx="${200 + sd * (cx - 26)}" cy="230" rx="22" ry="7" transform="rotate(${sd * -28} ${200 + sd * (cx - 26)} 230)" fill="${sh}" opacity="${op}"/>`) +
+    both(sd => `<ellipse cx="${200 + sd * (jx - 10)}" cy="${jy + 2}" rx="${lv === 1 ? 16 : 20}" ry="9" transform="rotate(${sd * -48} ${200 + sd * (jx - 10)} ${jy + 2})" fill="${sh}" opacity="${op * 1.1}"/>`) +
+    E(200, s.chinY - 9, 13 + s.chinW * .4, 5.5, '#ffffff', { w: 0, op: lv === 1 ? .1 : .15 }) +
+    (lv === 2 ? L(`M${200 - cx + 22} 210Q${200 - cx + 30} 228 ${200 - cx + 40} 236`, sh, 2, { op: .22 }) + L(`M${200 + cx - 22} 210Q${200 + cx - 30} 228 ${200 + cx - 40} 236`, sh, 2, { op: .22 }) : '');
+}
 function neckSvg(ctx) {
-  const { skin } = ctx, o = ink(skin), c = chinOf(ctx.face.shape);
-  return P(`M176 ${c - 30}L176 300Q200 312 224 300L224 ${c - 30}Z`, skin, { o }) + P(`M177 ${c - 6}Q200 ${c + 16} 223 ${c - 6}L223 ${c + 8}Q200 ${c + 26} 177 ${c + 8}Z`, shade(skin, -.24), { w: 0, op: .55 });
+  const { skin } = ctx, o = ink(skin), c = chinOf(ctx.face.shape), nb = ctx.neckBot || 300;
+  return P(`M176 ${c - 30}L176 ${nb}Q200 ${nb + 12} 224 ${nb}L224 ${c - 30}Z`, skin, { o }) + P(`M177 ${c - 6}Q200 ${c + 16} 223 ${c - 6}L223 ${c + 8}Q200 ${c + 26} 177 ${c + 8}Z`, shade(skin, -.24), { w: 0, op: .55 });
 }
 function bodySkinSvg(ctx) {
   const { skin } = ctx, o = ink(skin);

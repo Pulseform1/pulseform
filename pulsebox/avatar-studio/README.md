@@ -40,9 +40,10 @@ Integration into the live site waits for the owner's explicit approval.
 ## Data
 
 An avatar is a small JSON config (about 700 bytes) of approved asset ids and palette colours, versioned
-(`v: 1`), stored separately from the rendered picture so it can always be edited and re-rendered:
+(`v: 2`), stored separately from the rendered picture so it can always be edited and re-rendered:
 
-    { v, skin, face: { shape, ears, eyes, eyeColor, brows, nose, mouth, expr, detail, freckles },
+    { v, skin, body: { build, height, prop },
+      face: { shape, ears, eyes, eyeColor, eyeSize, eyeSpace, eyeTilt, brows, browColor, nose, noseSize, mouth, mouthSize, expr, detail, def, beard, beardColor, freckles },
       hair: { id, c1, c2 }, top / bottom: { id, c1, c2, pat }, shoes, hat, acc: { eyes, face, ear, neck, wrist, back, pet, float },
       bg: { id, c1, c2 }, frame: { id, c1, c2, anim } }
 
@@ -55,7 +56,8 @@ options never breaks old avatars and removing one never leaves a broken picture.
 - Closed system: no uploads, no drawing, no free text anywhere on the avatar, no free colour picker. Every option
   is a predefined asset; colours come from approved palettes; jersey numbers come from a fixed list.
 - The catalogue has no weapons, tobacco, drugs, gang or extremist imagery, uniforms, armbands, insignia, real
-  brands, real people or historical figures, and no facial hair options. No presets of any person.
+  brands, real people or historical figures, and no stand-alone small moustache styles (facial hair comes only as
+  stubble, sideburns, chin strap, goatee and beards). No presets of any person.
 - Skin tones, face shapes, features and hairstyles are all free, all treated the same, never ranked or rarer.
 - Moderation is human: players report an avatar with a closed list of reasons; admins dismiss, reset the avatar,
   or disable an asset everywhere. Nothing is flagged automatically, and never for skin, features, hair, religion

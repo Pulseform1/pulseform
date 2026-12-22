@@ -16,6 +16,7 @@
       let c = JSON.parse(JSON.stringify(base));
       if (it.rnd != null) c = randomConfig(null, [], { owned: new Set(CATS.flatMap(k => AV.items[k].map(x => k + ':' + x.id))), disabled: new Set() }, it.rnd);
       else if (['skin'].includes(gal)) c.skin = it.id;
+      else if (BODY_KEYS[gal]) c.body[gal] = it.id;
       else if (FACE_KEYS[gal] || gal === 'shape') c.face[gal === 'shape' ? 'shape' : Object.keys(FACE_KEYS).find(k => FACE_KEYS[k] === gal)] = it.id;
       else if (gal === 'acc') c.acc[it.slot] = { id: it.id, c1: it.def.c1, c2: it.def.c2 };
       else c[gal] = { id: it.id, c1: it.def.c1, c2: it.def.c2, pat: it.def.pat || '' };
