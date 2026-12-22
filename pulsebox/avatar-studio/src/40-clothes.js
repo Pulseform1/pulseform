@@ -423,4 +423,24 @@ S('slides-socks', 'Slides and socks', 'Sandals', ['Slides', 'Socks'], { c1: K.bl
 /* seasonal shoes */
 S('summer-sandals', 'Beach sandals', 'Seasonal', ['Straps', 'Sole'], { c1: K.orange, c2: K.tan }, c => both2(s => { const x = u => fx(s, u), sk = c.skin; return P(`M${x(-21)} 590C${x(-23)} 576 ${x(-20)} 562 ${x(-18)} 556L${x(18)} 556C${x(22)} 566 ${x(26)} 572 ${x(30)} 578Q${x(35)} 586 ${x(30)} 590Z`, sk, { w: 3 }) + L([12, 19, 25].map(u => `M${x(u)} ${578 + (u - 12) * .3}l0 6`).join(''), ink(sk), 1.6, { op: .6 }) + P(soleD(s, { sy: 588, sh: 5 }), c.c2, { w: 2.6 }) + L(`M${x(-20)} 574Q${x(0)} 566 ${x(24)} 578`, ink(c.c1), 8) + L(`M${x(-20)} 574Q${x(0)} 566 ${x(24)} 578`, c.c1, 5) + L(`M${x(-20)} 584L${x(-20)} 574`, c.c1, 4); }), { season: 'summer' });
 S('cozy-slippers', 'Fuzzy slippers', 'Seasonal', ['Main', 'Cuff'], { c1: K.rose, c2: K.white }, c => both2(s => shoe(c, s, { top: 556, toe: 36, sh: 5, sy: 587, soleC: shade(c.c1, -.3) }) + P(smooth([[+fx(s, -26), 562], [+fx(s, -20), 552], [+fx(s, -8), 555], [+fx(s, 4), 550], [+fx(s, 14), 556], [+fx(s, 18), 566], [+fx(s, 4), 566], [+fx(s, -10), 568], [+fx(s, -22), 568]]), c.c2, { w: 2.6 }) + C(+fx(s, 26), 572, 4.5, c.c2, { w: 2 })), { season: 'christmas' });
+/* ---------- exclusive suits: granted to chosen accounts by an admin only (never earned, never bought) ---------- */
+const EXCL = { unlock: { kind: 'exclusive', label: 'Exclusive: given by a Pulseform admin' } };
+const SHIRT = K.white;
+const tie = col => P('M194.5 300L205.5 300L203 313L197 313Z', col, { o: ink(col), w: 2.4 }) + P('M197 313L203 313L208.5 396L200 408L191.5 396Z', col, { o: ink(col), w: 2.4 }) + L('M196 330L205 322M195 350L206 340M194 370L207 358M193 390L207 377', shade(col, -.25), 2, { op: .55 });
+const bowTie = col => P('M200 304L186 296L184 312Z', col, { o: ink(col), w: 2.4 }) + P('M200 304L214 296L216 312Z', col, { o: ink(col), w: 2.4 }) + C(200, 304, 4, shade(col, -.1), { o: ink(col), w: 2.2 });
+function suit(c, o = {}) {
+  const t = jacket(c, { sw0: 44, sw1: 38, ex: 3, hem: 474, hx: 2, nl: 'crew', cuff: c.c1, cuffL: .05 });
+  let x = t.s + openFront(c, t.bd, SHIRT, { w: 13, y: o.y || 392, rib: false }) + L('M200 304L200 474', shade(SHIRT, -.25), 1.4);
+  if (o.vest) x += clipTo(c, t.bd, P('M184 330L216 330L218 440L200 452L182 440Z', shade(c.c1, -.08), { o: ink(c.c1), w: 2.4 }) + [356, 380, 404, 428].map(y => C(200, y, 2.4, shade(c.c1, .35), { w: 1.2 })).join(''));
+  x += collar(SHIRT) + (o.bow ? bowTie(c.c2) : tie(c.c2)) + P(t.bd, 'none', oc(c));
+  x += lapels(o.satin ? shade(c.c1, .16) : c.c1, 13, o.y ? o.y - 4 : 388);
+  x += C(208, 414, 3.4, shade(c.c1, .4), { w: 1.4 }) + (o.vest || o.bow ? '' : C(208, 446, 3.4, shade(c.c1, .4), { w: 1.4 }));
+  x += L('M144 446L172 446M228 446L256 446', ink(c.c1), 2.2) + P('M232 336L252 336L252 344L232 344Z', o.bow ? SHIRT : c.c2, { w: 1.2 }) + L('M232 340L252 340', ink(c.c1), 2);
+  return x + sleeveFolds(c, .6, 40) + fold(c, 'M150 452Q156 464 154 472', .4);
+}
+T('suit-classic', 'Tailored suit', 'Exclusive', ['Suit', 'Tie'], { c1: K.charcoal, c2: K.crimson }, c => suit(c), Object.assign({ pats: ['solid', 'pinstripe', 'checks'] }, EXCL));
+T('suit-three', 'Three-piece suit', 'Exclusive', ['Suit', 'Tie'], { c1: K.navy, c2: K.amber }, c => suit(c, { vest: 1 }), Object.assign({ pats: ['solid', 'pinstripe'] }, EXCL));
+T('suit-tux', 'Tuxedo', 'Exclusive', ['Jacket', 'Bow tie'], { c1: K.black, c2: K.black }, c => suit(c, { bow: 1, satin: 1, y: 400 }), EXCL);
+B('suit-trousers', 'Suit trousers', 'Exclusive', ['Main'], { c1: K.charcoal }, c => pants(c, { aw: 23, inner: [-1, 1].map(s => L(`M${legC(s, 452)} 452L${legC(s, 562)} 562`, shade(c.c1, -.25), 1.6, { op: .7 })).join('') }), Object.assign({ pats: ['solid', 'pinstripe', 'checks'] }, EXCL));
+S('dress-shoes', 'Dress shoes', 'Exclusive', ['Main', 'Sole'], { c1: K.black, c2: K.cocoa }, c => both2(s => shoe(c, s, { top: 564, toe: 34, sh: 5, sy: 586 }) + hi(`M${fx(s, -16)} 569Q${fx(s, -6)} 566 ${fx(s, 6)} 568`, .5, 2.4) + L(`M${fx(s, -8)} 566L${fx(s, 10)} 566`, shade(c.c1, .3), 1.4, { op: .6 })), EXCL);
 })();

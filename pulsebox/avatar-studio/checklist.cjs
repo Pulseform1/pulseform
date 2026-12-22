@@ -96,6 +96,21 @@ const results = []; const ok = (name, pass, info = '') => { results.push([name, 
     await p.click('#undoBtn');
   }
 
+  // exclusive suits: nobody can save them without an admin grant; a grant makes them saveable; demo players need a grant too
+  const ex = await E(async () => {
+    const out = {}; ST.admin.grants = {}; ST.player.owned = ST.player.owned.filter(k => !EXCLUSIVE_IDS().includes(k));
+    ST.cur = JSON.parse(JSON.stringify(ST.player.cfg || defaultConfig())); ST.cur.top = { id: 'suit-classic', c1: '#363c45', c2: '#c81e3a', pat: '' };
+    out.blocked = !(await saveAvatar()).ok;
+    const v = validateConfig(ST.cur, policy()); out.validatorSwaps = v.cfg.top.id !== 'suit-classic';
+    ST.admin.role = 'admin'; devAct('own', 'top:suit-classic'); out.playerCantSelfUnlock = !ST.player.owned.includes('top:suit-classic');
+    document.body.insertAdjacentHTML('beforeend', '<select id="grantWho" hidden><option value="me" selected>me</option></select>'); devAct('grant');
+    out.savedAfterGrant = (await saveAvatar()).ok && ST.player.cfg.top.id === 'suit-classic';
+    const u = JSON.parse(JSON.stringify(ST.admin.users.u3)); u.top = { id: 'suit-tux', c1: '#1a1d23', c2: '#1a1d23' };
+    out.friendNeedsGrant = shown(u, null, 'u3').top.id !== 'suit-tux'; ST.admin.grants.u3 = EXCLUSIVE_IDS(); out.friendWithGrant = shown(u, null, 'u3').top.id === 'suit-tux';
+    devAct('revoke', 'me'); out.revoked = !ST.player.owned.includes('top:suit-classic'); document.getElementById('grantWho').remove(); delete ST.admin.grants.u3; saveAdmin();
+    ST.cur = defaultConfig(); return out; });
+  ok('exclusive suits: only accounts an admin chose can wear them', Object.values(ex).every(Boolean), JSON.stringify(ex));
+
   // no uploads, no free text on avatars
   const inputs = await E(() => ({ file: document.querySelectorAll('input[type=file]').length, editable: document.querySelectorAll('[contenteditable]').length, text: [...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=search]), textarea:not([readonly])')].length }));
   ok('no uploads, drawing or free text on the avatar', inputs.file === 0 && inputs.editable === 0 && inputs.text === 0, JSON.stringify(inputs));

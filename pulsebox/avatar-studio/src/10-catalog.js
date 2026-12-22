@@ -52,6 +52,7 @@ SKIN.forEach((c, i) => addAsset('skin', { id: 's' + String(i + 1).padStart(2, '0
 /* ---------- unlocks and seasonal collections (ready for progression; no money, no random paid rewards, no new currency) ---------- */
 const UNLOCK_KINDS = {
   play: 'Play games', achievement: 'Achievement', discover: 'Discover new games', season: 'Seasonal event', milestone: 'Milestone', challenge: 'Optional challenge',
+  exclusive: 'Exclusive (given only by an admin to chosen accounts)',
 };
 /* a collection groups items for an event; when it is active its items can be earned. Unlocked items stay owned for good. */
 const COLLECTIONS = [
@@ -62,6 +63,7 @@ const COLLECTIONS = [
 ];
 const COLL_BY = Object.fromEntries(COLLECTIONS.map(c => [c.id, c]));
 const isLockable = it => !!(it && (it.unlock || it.season));
+const isExclusive = it => !!(it && it.unlock && it.unlock.kind === 'exclusive');
 
 /* clothing patterns: id -> { name, def(patternId, c1, c2) -> '<pattern id=...>' } (see 40-clothes.js) */
 const PATTERNS = {};   /* id -> { name, def(id, c1, c2) -> '<pattern id=...>' } (clothing patterns, see 40-clothes.js) */

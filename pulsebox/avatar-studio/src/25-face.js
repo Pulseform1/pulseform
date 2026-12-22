@@ -144,8 +144,25 @@ const MOUTHS = [['smile', 'Smile'], ['big-smile', 'Big smile'], ['grin', 'Grin']
   ['o', 'Little o'], ['open-happy', 'Open happy'], ['laugh', 'Laugh'], ['tongue', 'Tongue out'], ['cat', 'Cat smile'], ['dimple', 'Dimpled smile'],
   ['braces', 'Braces grin'], ['gap', 'Gap tooth'], ['pout', 'Pout'], ['wavy', 'Wavy'], ['side-open', 'Side smile'], ['frown', 'Slight frown'],
   ['beam', 'Beaming'], ['ah', 'Ah']];
+MOUTHS.unshift(['lips-smile', 'Lips: smile'], ['lips-closed', 'Lips: relaxed'], ['lips-grin', 'Lips: grin'], ['lips-soft', 'Lips: soft'], ['lips-full', 'Lips: full']);
 MOUTHS.forEach(([id, name]) => addAsset('mouth', { id, name }));
+/* natural lips: a shaped upper lip (cupid's bow), a fuller lower lip with a highlight, and the line between them */
+function lipsSvg(id, skin) {
+  const y = G.mouthY, lip = mix(skin, '#b8475f', isDark(skin) ? .3 : .42), up = shade(lip, -.16), ln = shade(lip, -.45);
+  const k = id === 'lips-soft' ? .86 : 1, ky = id === 'lips-full' ? 1.3 : 1, sm = id === 'lips-closed' || id === 'lips-full' || id === 'lips-soft' ? 0 : 3;
+  const X = x => f1(200 + (x - 200) * k), Y = (yy, d = 0) => f1(y + (yy) * ky + d);
+  const upper = `M${X(180)} ${Y(0, -sm)}Q${X(189)} ${Y(-6)} ${X(196)} ${Y(-5)}Q${X(200)} ${Y(-3)} ${X(204)} ${Y(-5)}Q${X(211)} ${Y(-6)} ${X(220)} ${Y(0, -sm)}Q${X(200)} ${Y(3)} ${X(180)} ${Y(0, -sm)}Z`;
+  const lower = `M${X(182)} ${Y(1, -sm * .6)}Q${X(200)} ${Y(4)} ${X(218)} ${Y(1, -sm * .6)}Q${X(212)} ${Y(11)} ${X(200)} ${Y(12)}Q${X(188)} ${Y(11)} ${X(182)} ${Y(1, -sm * .6)}Z`;
+  const line = `M${X(179)} ${Y(0, -sm - .5)}Q${X(200)} ${Y(4)} ${X(221)} ${Y(0, -sm - .5)}`;
+  if (id === 'lips-grin') {
+    const open = `M${X(182)} ${Y(0, -3)}Q${X(200)} ${Y(3)} ${X(218)} ${Y(0, -3)}Q${X(213)} ${Y(12)} ${X(200)} ${Y(13)}Q${X(187)} ${Y(12)} ${X(182)} ${Y(0, -3)}Z`, cid = 'lg' + hash32(skin).toString(36);
+    return P(upper, up, { w: 0 }) + `<clipPath id="${cid}"><path d="${open}"/></clipPath>` + P(open, MOUTH_IN, { w: 0, flat: 1 }) + g(`<rect x="170" y="${Y(-4)}" width="60" height="7" fill="${TEETH}"/>`, `clip-path="url(#${cid})"`) +
+      P(`M${X(186)} ${Y(10)}Q${X(200)} ${Y(16)} ${X(214)} ${Y(10)}Q${X(200)} ${Y(13)} ${X(186)} ${Y(10)}Z`, lip, { w: 0 }) + L(open, ln, 1.4, { op: .7 });
+  }
+  return P(lower, lip, { w: 0 }) + spot(198, y + 6 * ky, 6 * k, 2.2, '#ffffff', .4) + P(upper, up, { w: 0 }) + L(line, ln, 1.6, { op: .85 }) + L(`M${X(197)} ${Y(-5)}Q${X(200)} ${Y(-3.5)} ${X(203)} ${Y(-5)}`, shade(lip, .25), 1, { op: .5 });
+}
 function mouthSvg(id, skin) {
+  if (String(id).startsWith('lips-')) return lipsSvg(id, skin);
   const y = G.mouthY, ln = mix(ink(skin), '#7a1f3d', .35), lw = 3.6;
   const openD = (w, h, top = 0) => `M${200 - w} ${y + top}Q200 ${y + top - 2} ${200 + w} ${y + top}Q${200 + w * .8} ${y + h} 200 ${y + h}Q${200 - w * .8} ${y + h} ${200 - w} ${y + top}Z`;
   const open = (w, h, tongue, teeth) => {
@@ -243,7 +260,7 @@ function faceSvg(ctx) {
 
 /* ---------- fine tuning: sizes, spacing and tilt (small closed lists, saved by name) ---------- */
 const FACE_SIZES = {
-  eyeSize: [['small', 'Small', 1.04], ['medium', 'Medium', 1.16], ['large', 'Large', 1.28]],
+  eyeSize: [['small', 'Small', .94], ['medium', 'Medium', 1.06], ['large', 'Large', 1.2]],
   eyeSpace: [['close', 'Close', 36], ['normal', 'Normal', 40], ['wide', 'Wide', 44]],
   eyeTilt: [['down', 'Down', -2.5], ['level', 'Level', 0], ['up', 'Up', 2.5]],
   noseSize: [['small', 'Small', .85], ['medium', 'Medium', 1], ['large', 'Large', 1.2]],

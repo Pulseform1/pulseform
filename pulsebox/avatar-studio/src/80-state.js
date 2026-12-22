@@ -26,13 +26,16 @@ const DEMO_USERS = [
   ['u1', 'NovaSprint', 8421, 42], ['u2', 'PixelPanda', 7710, 38], ['u3', 'RiverByte', 7302, 35], ['u4', 'CometKid', 6650, 31], ['u5', 'MapleDash', 6120, 29],
   ['u6', 'LumaLoop', 5890, 27], ['u7', 'TurboTaco', 5402, 25], ['u8', 'SkyMarble', 4977, 22], ['u9', 'QuietQuasar', 4410, 19], ['u10', 'BoltBunny', 3985, 17],
 ];
-const allIds = () => new Set(CATS.flatMap(k => AV.items[k].map(x => k + ':' + x.id)));
+const allIds = () => new Set(CATS.flatMap(k => AV.items[k].filter(x => !isExclusive(x)).map(x => k + ':' + x.id)));
+/* exclusive items belong only to the accounts an admin gave them to (grants: { userId: ['top:suit-classic', ...] }; 'me' is you) */
+const EXCLUSIVE_IDS = () => CATS.flatMap(k => AV.items[k].filter(isExclusive).map(x => k + ':' + x.id));
+function ownedFor(uid) { const s = allIds(); for (const k of (ST.admin.grants[uid] || [])) s.add(k); return s; }
 
 function loadState() {
   const p = store.get(KEY_P) || {}, a = store.get(KEY_A) || {};
   ST.admin = {
     feature: a.feature !== false, disabled: Array.isArray(a.disabled) ? a.disabled : [], reports: Array.isArray(a.reports) ? a.reports : [],
-    collections: Object.assign({ christmas: true, halloween: false, summer: false, school: false }, a.collections || {}), users: a.users || {}, role: a.role === 'admin' ? 'admin' : 'player', nextReport: a.nextReport || 1,
+    collections: Object.assign({ christmas: true, halloween: false, summer: false, school: false }, a.collections || {}), grants: a.grants && typeof a.grants === 'object' ? a.grants : {}, users: a.users || {}, role: a.role === 'admin' ? 'admin' : 'player', nextReport: a.nextReport || 1,
   };
   ST.player = { owned: Array.isArray(p.owned) ? p.owned : [], locks: Array.isArray(p.locks) ? p.locks : [], pfp: p.pfp || null, savedAt: p.savedAt || 0, prefs: Object.assign({ anim: true, bodyBg: true }, p.prefs || {}) };
   ST.player.cfg = p.cfg ? validateConfig(p.cfg, policy()).cfg : null;
@@ -52,7 +55,7 @@ const owns = (cat, id) => ST.player.owned.includes(cat + ':' + id);
 const isDisabled = (cat, id) => ST.admin.disabled.includes(cat + ':' + id);
 const canUse = it => it && !isDisabled(it.cat, it.id) && (!isLockable(it) || owns(it.cat, it.id));
 /* any avatar shown on the page goes through the validator: disabled or unknown assets fall back to safe defaults */
-const shown = (cfg, owned) => validateConfig(cfg, { owned: owned || allIds(), disabled: new Set(ST.admin.disabled) }).cfg;
+const shown = (cfg, owned, uid) => validateConfig(cfg, { owned: owned || (uid ? ownedFor(uid) : allIds()), disabled: new Set(ST.admin.disabled) }).cfg;
 const myShown = () => shown(ST.player.cfg || ST.cur, new Set(ST.player.owned));
 
 /* ---------- editing with undo / redo ---------- */

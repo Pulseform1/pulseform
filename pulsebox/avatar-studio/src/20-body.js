@@ -30,9 +30,9 @@ const G = {
 [['slim', 'Slim', .96, .94, .92], ['average', 'Average', 1.04, 1, 1], ['athletic', 'Athletic', 1.16, 1.02, 1.1], ['sturdy', 'Sturdy', 1.24, 1.12, 1.18], ['broad', 'Broad', 1.32, 1.22, 1.26]]
   .forEach(([id, name, ux, lx, nk]) => addAsset('build', { id, name, ux, lx, nk }));
 /* height: torso length and leg length (adult legs are long next to the torso; short is the old, younger look) */
-[['short', 'Short', 1, 1.22], ['average', 'Average', 1.04, 1.42], ['tall', 'Tall', 1.08, 1.62]].forEach(([id, name, uy, ly]) => addAsset('height', { id, name, uy, ly }));
+[['short', 'Short', 1.02, 1.32], ['average', 'Average', 1.06, 1.54], ['tall', 'Tall', 1.1, 1.74]].forEach(([id, name, uy, ly]) => addAsset('height', { id, name, uy, ly }));
 /* proportion: how big the head is next to the body (Cartoon is the classic big-head look; Mature is closer to a teen or adult) */
-[['cartoon', 'Cartoon', 1, 0], ['balanced', 'Balanced', .84, -8], ['mature', 'Mature', .74, -16]].forEach(([id, name, k, dy]) => addAsset('prop', { id, name, k, dy }));
+[['cartoon', 'Cartoon', 1, 0], ['balanced', 'Balanced', .84, -8], ['mature', 'Mature', .74, -16], ['realistic', 'Realistic', .64, -24]].forEach(([id, name, k, dy]) => addAsset('prop', { id, name, k, dy }));
 function headT(cfg) { const p = assetOf('prop', cfg.body && cfg.body.prop) || assetOf('prop', 'balanced'); return { k: p.k, dy: p.dy, t: `translate(200 ${300 + p.dy}) scale(${p.k}) translate(-200 -300)` }; }
 /* the body in three layers: upper (torso, arms, tops, hands), lower (legs, bottoms, scaled from the hips) and feet (shoes, moved to the ankles but never stretched) */
 function bodyT(cfg) {
