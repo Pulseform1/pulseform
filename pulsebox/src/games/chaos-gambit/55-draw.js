@@ -242,8 +242,9 @@
       g.save(); g.translate(x, y); g.scale(s2, s2); g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(1, 3, 17, 0, TAU); g.fill(); g.fillStyle = C.c; g.beginPath(); g.arc(0, 0, 17, 0, TAU); g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 2.5; g.stroke(); txt(g, C.g, 0, 1, HF(C.g.length > 1 ? 13 : 16), '#ffffff', 'center'); g.restore(); }
     // promotion: pick a piece
     if (G.promo) { const t = G.promo.t, side = G.P.side; g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(BX, BY, SQ * 8, SQ * 8);
+      btns.push({ x: BX, y: BY, w: SQ * 8, h: SQ * 8, fn: () => { G.promo = null; } });
       ['Q', 'R', 'B', 'N'].forEach((k, i) => { const x = sx(t), y = sy(t) + (rowOf(t) === 0 !== flip ? i : -i) * SQ; rr(g, x + 2, y + 2, SQ - 4, SQ - 4, 12); g.fillStyle = '#f4f1e8'; g.fill(); drawPiece(g, side + k, x, y); btns.push({ x, y, w: SQ, h: SQ, fn: () => { const m = legal(G.P).find(o => o.f === G.promo.f && o.t === t && o.pr === k); G.promo = null; if (m) doMove(m); } }); });
-      btns.push({ x: BX, y: BY, w: SQ * 8, h: SQ * 8, fn: () => { G.promo = null; } }); }
+      }
     // Chaos's turn: the board's edge glows purple
     if (G.turn === 'c') { const k = .35 + .2 * Math.sin(T * 4); g.save(); g.shadowColor = PUR; g.shadowBlur = 30; g.strokeStyle = 'rgba(199,125,255,' + k + ')'; g.lineWidth = 5; rr(g, BX - 3, BY - 3, SQ * 8 + 6, SQ * 8 + 6, 8); g.stroke(); g.restore(); }
     drawBanner(g);

@@ -120,6 +120,7 @@
     CHAOSY = rec.before.traps.length > 0 || rec.before.cx.score > 0; hangPos = after; rec.grade = grade(b, a, rec.side, rec.m, rec.ply, bookMove(rec)); hangPos = null;
     rec.best = b.best && b.best !== uciOf(rec.m) && rec.grade.k !== 'book' ? b.best : null;
     if (rec.best) { const m2 = legal(rec.before).find(o => uciOf(o) === rec.best); rec.bestSan = m2 ? sanOf(rec.before, m2) : rec.best; }
+    { G.streak = G.streak || {}; const good = ['brilliant', 'great', 'best', 'excellent', 'book'].includes(rec.grade.k); G.streak[rec.side] = good ? (G.streak[rec.side] || 0) + 1 : 0; if (G.streak[rec.side] === 3) say('ON FIRE!', sx(rec.m.t) + SQ / 2, sy(rec.m.t) - 30, '#ff8a3a', 26); }
     G.lastGrade = { rec, t: 0 }; G.evNow = a;
     const gx = sx(rec.m.t) + SQ / 2, gy = sy(rec.m.t) + SQ / 2;
     if (['blunder', 'mistake'].includes(rec.grade.k)) { K.sfx(140, .2, 'sawtooth', .05, -30); if (rec.grade.k === 'blunder') { K.shake(4); sparkle(gx, gy, '#ca3431', 16); G.cracks.push({ sq: rec.m.t, a: 1, r: R() * TAU }); } }

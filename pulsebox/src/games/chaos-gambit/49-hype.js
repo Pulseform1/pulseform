@@ -9,10 +9,10 @@
   function hypeKick(v) { if (!G) return; hypeLoad(); G.hype = Math.min(1.3, Math.max(G.hype || 0, v) + v * .25); }
   function stepHype(dt) {
     const ac = K.ac; if (!ac || !K.master) return;
-    const h = G && screen === 'game' ? G.hype || 0 : 0; if (G) G.hype = Math.max(0, h - dt * .075);
+    const st = G && screen === 'game' && !G.over ? stakes() : 0, h = G && screen === 'game' ? Math.max(G.hype || 0, st) : 0; if (G) { G.hype = Math.max(0, h - dt * .075); G.stakes = st; }
     // the owner's clip (a knight's fork) gets the stage to itself
     const duck = G && G.fork && G.fork.music ? .15 : 1, target = h > 0 ? .3 * Math.min(1, h * 1.4) * duck : 0;
-    if (target > 0 && !HYPE.src && HYPE.buf) { const s = ac.createBufferSource(), gn = ac.createGain(); s.buffer = HYPE.buf; s.loop = true; gn.gain.value = 0; s.connect(gn); gn.connect(K.master); s.start(); HYPE.src = s; HYPE.gain = gn; }
+    if (target > 0 && !HYPE.src && HYPE.buf) { const s = ac.createBufferSource(), gn = ac.createGain(); s.buffer = HYPE.buf; s.loop = true; gn.gain.value = 0; s.connect(gn); gn.connect(K.master); s.start(); HYPE.src = s; HYPE.gain = gn; HYPE.t0 = ac.currentTime; }
     if (!HYPE.src) return;
     HYPE.gain.gain.setTargetAtTime(target, ac.currentTime, target > HYPE.gain.gain.value ? .25 : .9);
     HYPE.quiet = target > 0 ? 0 : HYPE.quiet + dt; if (HYPE.quiet > 4) { try { HYPE.src.stop(); } catch (e) {} HYPE.src = null; }
@@ -134,4 +134,55 @@
     if (kind === 'fireworks') { for (let i = 0; i < 7; i++) setTimeout(() => { if (!G) return; const x = BX + SQ * (1 + R() * 6), y = BY + SQ * (1 + R() * 4), c = ['#ffd23f', '#c77dff', '#5fd0ff', '#ff6a5a', '#81b64c'][i % 5]; for (let j = 0; j < 34; j++) { const a = j / 34 * TAU, v = 140 + R() * 60; fx({ k: 'spark', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 120, life: .9, s: 3, c }); } fx({ k: 'flare', x, y, life: .3, c: '255,240,200', s: 1.4 }); sNoise(0, .25, 'lowpass', 600, .7, .25); sTone(0, 900, 300, .15, 'triangle', .03); }, i * 260); return; }
     if (kind === 'crowns') { for (let i = 0; i < 26; i++) setTimeout(() => { if (G) fx({ k: 'crown', x: BX + R() * SQ * 8, y: BY - 30, vx: (R() - .5) * 40, vy: 60 + R() * 80, g: 220, life: 2.2, s: .35 + R() * .25, rot: R() * TAU, vr: (R() - .5) * 4, p: R() < .5 ? 'wK' : 'wQ' }); }, i * 70); return; }
     for (let i = 0; i < 6; i++) setTimeout(() => burst(BX + R() * SQ * 8, BY + R() * SQ * 4, ['#8be04e', '#ffd23f', '#c77dff', '#ffffff'], 30, 300), i * 220);
+  }
+
+  /* ---------- high stakes: the music stays while the game is on a knife edge or one side is crushing ---------- */
+  function stakes() {
+    const P = G.P; let mat = 0; for (const p of P.b) if (p) mat += (p[0] === 'w' ? 1 : -1) * VAL[p[1]];
+    let s = Math.min(1, Math.max(0, (Math.abs(mat) - 2) / 5)) * .85;
+    // with the coach on, the engine's eval counts too
+    const ev = G.evNow && G.evNow.cp; if (ev != null) s = Math.max(s, Math.min(1, Math.max(0, (Math.abs(ev) - 250) / 500)) * .85);
+    // a hot streak: three or more strong moves in a row by one side
+    if (G.streak && Math.max(G.streak.w || 0, G.streak.b || 0) >= 3) s = Math.max(s, .9);
+    if (G.turn !== 'c' && inCheck(P, P.side)) s = Math.max(s, .55);
+    return s;
+  }
+  // how loud the hype track is right now (0 to 1), and where we are in its beat (151.5 BPM)
+  const HYPE_BEAT = 60 / 151.5;
+  function hypeLevel() { return HYPE.gain ? Math.min(1, HYPE.gain.gain.value / .3) : 0; }
+  function hypePhase() { const ac = K.ac; if (!ac || !HYPE.src) return 0; return (((ac.currentTime - (HYPE.t0 || 0)) % HYPE_BEAT) + HYPE_BEAT) % HYPE_BEAT / HYPE_BEAT; }
+  let spk = 0, lastBeat = -1;
+  function stepSpeakers(dt) {
+    const L = hypeLevel(); spk += ((L > .08 ? 1 : 0) - spk) * Math.min(1, dt * (L > .08 ? 3 : 1.5));
+    // the board gets a small bump on every beat while the music is loud
+    if (HYPE.src && G && L > .3) { const n = Math.floor((K.ac.currentTime - (HYPE.t0 || 0)) / HYPE_BEAT); if (n !== lastBeat) { lastBeat = n; G.punch = { x: BX + SQ * 4, y: BY + SQ * 4, t: 0, a: .0025 * L }; } }
+  }
+  // a speaker cabinet: wood box, a big woofer and a tweeter, cones pumping on the beat
+  function speaker(g, x, y, w, h, pump, glow) {
+    g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 18; rr(g, x, y, w, h, 10); g.fillStyle = '#17141c'; g.fill(); g.restore();
+    rr(g, x, y, w, h, 10); g.strokeStyle = '#3a3346'; g.lineWidth = 3; g.stroke();
+    const cone = (cx, cy, r) => { g.fillStyle = '#0c0a10'; g.beginPath(); g.arc(cx, cy, r * 1.08, 0, TAU); g.fill();
+      const rr2 = r * (1 + pump * .07), gr = g.createRadialGradient(cx - r * .2, cy - r * .2, r * .1, cx, cy, rr2); gr.addColorStop(0, '#4a4256'); gr.addColorStop(.6, '#221d2a'); gr.addColorStop(1, '#0e0c12'); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, rr2, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(' + glow + ',' + (.35 + pump * .6) + ')'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, rr2 * .98, 0, TAU); g.stroke();
+      g.fillStyle = '#5a526a'; g.beginPath(); g.arc(cx, cy, r * .28 * (1 + pump * .15), 0, TAU); g.fill(); };
+    const cx = x + w / 2; cone(cx, y + h * .66, w * .4); cone(cx, y + h * .66 - w * .4 - w * .32, w * .22); cone(cx, y + h * .2, w * .16);
+    g.restore && 0;
+  }
+  // the speakers rise from behind the board while the hype track plays
+  function drawSpeakers(g) {
+    if (spk < .01 || !G) return; const L = hypeLevel(), ph = hypePhase(), pump = Math.exp(-ph * 6) * L, rise = ease(spk), w = 150, h = 380, y = BY + SQ * 8 - h * rise + (1 - rise) * 40, glow = G.mode === 'chaos' ? '199,125,255' : '255,180,70';
+    g.save(); g.globalAlpha = Math.min(1, spk * 1.5);
+    speaker(g, BX - w * .62, y, w, h, pump, glow); speaker(g, BX + SQ * 8 - w * .38, y, w, h, pump, glow);
+    // stacked second pair, smaller, on top
+    if (L > .5) { const r2 = Math.min(1, (L - .5) * 3) * rise; speaker(g, BX - w * .55, y - 230 * r2, w * .8, 220, pump, glow); speaker(g, BX + SQ * 8 - w * .25, y - 230 * r2, w * .8, 220, pump, glow); }
+    g.restore();
+  }
+  // the board pulses with the music: a glowing edge and a wash of light on each beat
+  function drawHypeBoard(g) {
+    const L = hypeLevel(); if (L < .05 || !G) return; const ph = hypePhase(), a = Math.exp(-ph * 5) * L, glow = G.mode === 'chaos' ? '199,125,255' : '255,180,70';
+    g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(' + glow + ',' + a * .07 + ')'; g.fillRect(BX, BY, SQ * 8, SQ * 8); g.restore();
+    g.save(); g.strokeStyle = 'rgba(' + glow + ',' + (.25 + a * .6) + ')'; g.lineWidth = 3 + a * 5; rr(g, BX - 4, BY - 4, SQ * 8 + 8, SQ * 8 + 8, 9); g.stroke(); g.restore();
+    // sound waves rolling out from the speakers
+    g.save(); g.globalCompositeOperation = 'lighter'; for (const [sx2, dir] of [[BX - 20, 1], [BX + SQ * 8 + 20, -1]]) for (let i = 0; i < 3; i++) { const r = ((ph + i / 3) % 1) * 140 + 20, al = (1 - (ph + i / 3) % 1) * .25 * L; g.strokeStyle = 'rgba(' + glow + ',' + al + ')'; g.lineWidth = 3; g.beginPath(); g.arc(sx2, BY + SQ * 6, r, dir > 0 ? -1 : Math.PI - 1, dir > 0 ? 1 : Math.PI + 1); g.stroke(); }
+    g.restore();
   }
