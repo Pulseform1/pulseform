@@ -5,11 +5,11 @@
   //   see: chance to notice a piece left hanging; save: chance to notice its own attacked piece; mate1: to spot a mate in one;
   //   guard: to check that a move doesn't allow a mate in one; noise: randomness (centipawns); wild: chance of a careless random move
   const LEVELS = [
-    { n: 'Novice', human: 1, see: .3, save: .25, mate1: .4, guard: 0, noise: 90, wild: .12, checks: 60 },
-    { n: 'Easy', human: 1, see: .6, save: .55, mate1: .7, guard: .25, noise: 55, wild: .05, checks: 40 },
-    { n: 'Medium', human: 1, see: .85, save: .8, mate1: .95, guard: .7, noise: 30, wild: .015, checks: 25 },
-    { n: 'Hard', multi: 4, time: 500, depth: 10, temp: 60, slip: .03, keep: .1 },
-    { n: 'Master', multi: 1, time: 1000, depth: 0, temp: 0, slip: 0, keep: 0 },
+    { n: 'Novice', elo: 400, human: 1, see: .3, save: .25, mate1: .4, guard: 0, noise: 90, wild: .12, checks: 60 },
+    { n: 'Easy', elo: 800, human: 1, see: .6, save: .55, mate1: .7, guard: .25, noise: 55, wild: .05, checks: 40 },
+    { n: 'Medium', elo: 1200, human: 1, see: .85, save: .8, mate1: .95, guard: .7, noise: 30, wild: .015, checks: 25 },
+    { n: 'Hard', elo: 1800, multi: 4, time: 500, depth: 10, temp: 60, slip: .03, keep: .1 },
+    { n: 'Master', elo: 2500, multi: 1, time: 1000, depth: 0, temp: 0, slip: 0, keep: 0 },
   ];
   const wait = ms => new Promise(r => setTimeout(r, ms));
   async function chessBot(P, lv) {

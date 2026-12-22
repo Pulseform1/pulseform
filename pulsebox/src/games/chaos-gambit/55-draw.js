@@ -53,7 +53,8 @@
       const y = 292 + i * 62, st = s.seats[i];
       card(g, 260, y, 760, 54, { fill: PAN2 });
       if (i < 2) drawPiece(g, i ? 'bK' : 'wK', 262, y - 6, .58); else { g.fillStyle = PUR; g.beginPath(); g.arc(285, y + 27, 17, 0, TAU); g.fill(); icon(g, 'bomb', 273, y + 15, 24, '#1b1a24'); }
-      txt(g, SEATN[i], 336, y + 27, HF(21), i === 2 ? PUR : INK);
+      const elo = i < 2 && st.kind === 'bot' ? LEVELS[st.lv].elo : 0;
+      txt(g, SEATN[i], 336, y + (elo ? 20 : 27), HF(21), i === 2 ? PUR : INK); if (elo) txt(g, 'Bot ~' + elo + ' Elo', 336, y + 41, HF(13), '#a8a397');
       // one segmented control: You, or a bot at one of five levels
       rr(g, 520, y + 8, 486, 38, 10); g.fillStyle = '#2a2825'; g.fill();
       [['You', -1], ['Novice', 0], ['Easy', 1], ['Medium', 2], ['Hard', 3], ['Master', 4]].forEach(([n, lv], k) => { const on = lv < 0 ? st.kind === 'me' : st.kind === 'bot' && st.lv === lv, bx = 523 + k * 80.5;
@@ -116,6 +117,7 @@
       const lift = s === G.sel ? 1.1 : 1, wob = (P.stuck[s] ? Math.sin(T * 8 + s) * 1.5 : 0) + chkRecoil(s)[0], [jx, j1] = joltOf(s), j0 = j1 + chkRecoil(s)[1], jy = j0 - waveOf(s) * 3.5 - (G.fork && G.fork.ts.includes(s) ? forkGlow(s) * 3 : 0) - (lift > 1 ? 4 + Math.sin(T * 6) * 3 : 0);
       if (lift > 1) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(sx(s) + SQ / 2, sy(s) + SQ * .88, SQ * .3, SQ * .07, 0, 0, TAU); g.fill(); }
       if (G.prom && G.prom.sq === s) { drawProm(g, G.prom); continue; }
+      if (G.fork && s === G.fork.sq && p[1] === 'N' && !A) { drawDanceKnight(g, p, s); continue; }
       if (G.land && G.land.sq === s) { const k = G.land.t / .36, sq = Math.sin(k * Math.PI * 2) * (1 - k) * (.14 + (G.land.w || .6) * .14); g.save(); g.translate(sx(s) + SQ / 2, sy(s) + SQ * .9); g.scale(1 + sq, 1 - sq); drawPiece(g, p, -SQ / 2, -SQ * .9); g.restore(); }
       else drawPiece(g, p, sx(s) + wob + jx, sy(s) + jy, lift);
       if (P.stuck[s]) drawStuck(g, sx(s), sy(s), P.stuck[s], T); }
@@ -158,7 +160,7 @@
     const st = G.seats[s], on = !G.over && seatOf() === s, side = s ? 'b' : 'w', caps = G.caps[side], ac = SV().rate ? accuracy(side) : null;
     if (on) { rr(g, BX - 4, y - 3, SQ * 8 + 8, 48, 10); g.fillStyle = 'rgba(129,182,76,.18)'; g.fill(); }
     rr(g, BX, y, 40, 40, 8); g.fillStyle = s ? '#3a3733' : '#e8e4da'; g.fill(); drawPiece(g, side + 'K', BX - 18, y - 18, .55);
-    txt(g, st.name || SEATN[s], BX + 52, y + 13, HF(16), INK); txt(g, (st.kind === 'bot' ? 'Bot · ' + LEVELS[st.lv].n : st.kind === 'net' ? 'Online' : 'You') + ' · ' + SEATN[s], BX + 52, y + 32, BF(13), MUT);
+    txt(g, st.name || SEATN[s], BX + 52, y + 13, HF(16), INK); txt(g, (st.kind === 'bot' ? 'Bot · ' + LEVELS[st.lv].n + (s < 2 ? ' (' + LEVELS[st.lv].elo + ')' : '') : st.kind === 'net' ? 'Online' : 'You') + ' · ' + SEATN[s], BX + 52, y + 32, BF(13), MUT);
     // pieces taken, and the material lead
     let cx = BX + 250; for (const p of caps.slice().sort((a, b) => VAL[a[1]] - VAL[b[1]])) { drawPiece(g, p, cx - 22, y - 16, .46); cx += 16; }
     const lead = caps.reduce((t, p) => t + VAL[p[1]], 0) - G.caps[other(side)].reduce((t, p) => t + VAL[p[1]], 0); if (lead > 0) txt(g, '+' + lead, cx + 22, y + 21, BF(14, 800), MUT);

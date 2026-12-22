@@ -633,11 +633,11 @@ const GAME = {
   //   see: chance to notice a piece left hanging; save: chance to notice its own attacked piece; mate1: to spot a mate in one;
   //   guard: to check that a move doesn't allow a mate in one; noise: randomness (centipawns); wild: chance of a careless random move
   const LEVELS = [
-    { n: 'Novice', human: 1, see: .3, save: .25, mate1: .4, guard: 0, noise: 90, wild: .12, checks: 60 },
-    { n: 'Easy', human: 1, see: .6, save: .55, mate1: .7, guard: .25, noise: 55, wild: .05, checks: 40 },
-    { n: 'Medium', human: 1, see: .85, save: .8, mate1: .95, guard: .7, noise: 30, wild: .015, checks: 25 },
-    { n: 'Hard', multi: 4, time: 500, depth: 10, temp: 60, slip: .03, keep: .1 },
-    { n: 'Master', multi: 1, time: 1000, depth: 0, temp: 0, slip: 0, keep: 0 },
+    { n: 'Novice', elo: 400, human: 1, see: .3, save: .25, mate1: .4, guard: 0, noise: 90, wild: .12, checks: 60 },
+    { n: 'Easy', elo: 800, human: 1, see: .6, save: .55, mate1: .7, guard: .25, noise: 55, wild: .05, checks: 40 },
+    { n: 'Medium', elo: 1200, human: 1, see: .85, save: .8, mate1: .95, guard: .7, noise: 30, wild: .015, checks: 25 },
+    { n: 'Hard', elo: 1800, multi: 4, time: 500, depth: 10, temp: 60, slip: .03, keep: .1 },
+    { n: 'Master', elo: 2500, multi: 1, time: 1000, depth: 0, temp: 0, slip: 0, keep: 0 },
   ];
   const wait = ms => new Promise(r => setTimeout(r, ms));
   async function chessBot(P, lv) {
@@ -925,7 +925,7 @@ const GAME = {
     const A = { p, f: m.f, t: m.t, k: 0, cs: m.cs, x: !!cp, d: kn ? .3 : STY[m.p[1]].d + d * .028, h: kn ? 46 : STY[m.p[1]].h * Math.min(1.6, .6 + d * .15), w, cap: cp ? { p: cp, q: cq } : null, chk, side };
     if (m.pr) A.promo = { from: side + 'P', to: side + m.pr };
     if (m.cs) { A.d = .62; A.h = 8; }
-    if (cp) { const F2 = FIN[m.p[1]] || FIN.K; Object.assign(A, { fin: m.p[1], d: F2[0], hitT: F2[1], tt: 0, vq: cq, big: VAL[cp[1]] >= 5 }); }
+    if (cp) { const F2 = FIN[m.p[1]] || FIN.K; Object.assign(A, { fin: m.p[1], d: F2[0], hitT: F2[1], tt: 0, vq: cq, big: VAL[cp[1]] >= 5 }); if (m.p[1] === 'B') { const dc = Math.sign(colOf(m.t) - colOf(m.f)), dr = Math.sign(rowOf(m.t) - rowOf(m.f)), c2 = colOf(m.t) + dc, r2 = rowOf(m.t) + dr; A.bh = c2 >= 0 && c2 < 8 && r2 >= 0 && r2 < 8 && !G.P.b[r2 * 8 + c2] ? r2 * 8 + c2 : m.t; } }
     return A;
   }
   // the board ripples out from where a piece lands
@@ -933,13 +933,13 @@ const GAME = {
   // the moment a piece lands
   function impact(A) {
     const x = sx(A.t) + SQ / 2, y = sy(A.t) + SQ / 2, w = A.w;
-    dust(x, y); fx({ k: 'ring', x, y: y + 22, life: .35 + w * .1, s: 2 + w * 3, c: 'rgba(255,255,255,.75)' });
+    dust(x, y, A.fin === 'B' ? 'rgba(30,18,40,.35)' : undefined); if (A.fin !== 'B') fx({ k: 'ring', x, y: y + 22, life: .35 + w * .1, s: 2 + w * 3, c: 'rgba(255,255,255,.75)' });
     G.land = { sq: A.t, t: 0, w }; G.wave = { sq: A.t, t: 0, w: Math.min(1.4, w) }; G.punch = { x, y, t: 0, a: .004 + w * .006 };
     K.shake(1 + w * 3); K.sfx(95 - w * 25, .2, 'sine', .1 + w * .06, -45); K.noise(.07, .06 + w * .07, 500);
-    const n = Math.round(3 + w * 5); for (let i = 0; i < n; i++) { const a = -Math.PI * (.1 + R() * .8), v = 90 + R() * 160 * w; fx({ k: 'chunk', x: x + (R() - .5) * 30, y: y + 26, vx: Math.cos(a) * v * (R() < .5 ? 1 : -1), vy: Math.sin(a) * v, g: 1000, life: .5 + R() * .3, s: 3 + R() * 5, rot: R() * TAU, vr: (R() - .5) * 16, c: R() < .5 ? LIGHT : DARK }); }
+    const n = A.cap ? Math.round(1 + w * 2) : 0; for (let i = 0; i < n; i++) { const a = -Math.PI * (.1 + R() * .8), v = 90 + R() * 160 * w; fx({ k: 'chunk', x: x + (R() - .5) * 30, y: y + 26, vx: Math.cos(a) * v * (R() < .5 ? 1 : -1), vy: Math.sin(a) * v, g: 1000, life: .5 + R() * .3, s: 3 + R() * 5, rot: R() * TAU, vr: (R() - .5) * 16, c: R() < .5 ? LIGHT : DARK }); }
     if (A.cap) {
       const { p, q } = A.cap, v = VAL[p[1]], qx = sx(q) + SQ / 2, qy = sy(q) + SQ / 2;
-      shatter(p, q); slash(qx, qy, Math.atan2(sy(A.t) - sy(A.f), sx(A.t) - sx(A.f))); K.noise(.14, .14, 2000);
+      if (A.fin !== 'B') { shatter(p, q); slash(qx, qy, Math.atan2(sy(A.t) - sy(A.f), sx(A.t) - sx(A.f))); } K.noise(.14, .14, 2000);
       G.hold = .05 + v * .006; if (v >= 5) K.flash('#ffffff', .05); jolt(q);
       const prev = G.log[G.log.length - 2]; if (prev && prev.m && (prev.m.x || prev.m.ep) && prev.m.t === A.t) say('RECAPTURE!', qx, qy - 46, '#ffd23f', 22); else if (v >= 5) say(v >= 9 ? 'QUEEN DOWN!' : 'ROOK DOWN!', qx, qy - 46, '#ff8a5a', 22);
     }
@@ -989,7 +989,9 @@ const GAME = {
       case 'N': { const u = smoothU(t / .44), h = t < .44 ? 110 * ease(t / .44) : t < .54 ? 110 * (1 - Math.pow((t - .44) / .1, 2)) : 0, spin = Math.sign(tx - fx0 || 1) * TAU * ease(cl(t / .46, 0, 1));
         return at(u, Math.max(0, h), 1 + Math.max(0, h) / 280, 1, spin); }
       // bishop: fades into its cloak, then reappears on the target
-      case 'B': { if (t < .2) return at(0, 0, 1 + t * .4, 1 - t / .2); if (t < .56) return at(smoothU((t - .2) / .36), 0, 1, 0); const k = cl((t - .56) / .08, 0, 1); return at(1, 0, 1.4 - k * .4, k); }
+      // bishop: vanishes into shadow, appears behind the target, then cuts through it
+      case 'B': { const bx = sx(A.bh), by = sy(A.bh); if (t < .14) return at(-.04 * Math.sin(t / .14 * Math.PI), 0, 1 - t * .5, 1 - t / .14); if (t < .34) return { x: bx, y: by, h: 0, s: 1, a: 0, rot: 0 };
+        if (t < .54) { const k = Math.min(1, (t - .34) / .08); return { x: bx, y: by - Math.sin(Math.min(1, (t - .34) / .2) * Math.PI) * 4, h: 0, s: 1.1 - k * .1, a: k, rot: 0 }; } const k = cl((t - .54) / .08, 0, 1), u = k * k; return { x: lp(bx, tx, u), y: lp(by, ty, u), h: 0, s: 1, a: 1, rot: 0 }; }
       // rook: holds still while it aims and fires (it kicks back), then rolls in
       case 'R': { if (t < .66) { const kick = t > .5 ? Math.exp(-(t - .5) * 18) * 10 : 0, dx = tx - fx0, dy = ty - fy0, L = Math.hypot(dx, dy) || 1; return { x: fx0 - dx / L * kick, y: fy0 - dy / L * kick, h: 0, s: 1, a: 1, rot: 0 }; } return at(smoothU((t - .66) / .3), 0); }
       // queen: rises up glowing, then dives onto the target
@@ -1001,9 +1003,10 @@ const GAME = {
   function finEvents(A, t0, t1) {
     const on = x => t0 < x && t1 >= x, P2 = [sx(A.f) + SQ / 2, sy(A.f) + SQ / 2], V = [sx(A.vq) + SQ / 2, sy(A.vq) + SQ / 2];
     if (A.fin === 'B') {
-      if (on(.001)) { for (let i = 0; i < 16; i++) { const a = R() * TAU; fx({ k: 'smoke', x: P2[0] + Math.cos(a) * 18, y: P2[1] + Math.sin(a) * 18, vx: Math.cos(a) * 60, vy: -30 - R() * 50, life: .8, s: 10 + R() * 8, c: 'rgba(110,50,160,.65)' }); } K.sfx(900, .3, 'sine', .05, -700); }
-      if (t1 > .2 && t1 < .56 && R() < .7) { const u = smoothU((t1 - .2) / .36); fx({ k: 'spark', x: lp(P2[0], V[0], u) + (R() - .5) * 14, y: lp(P2[1], V[1], u) + (R() - .5) * 14, vx: 0, vy: -30, g: 0, life: .35, s: 3, c: '#c77dff' }); }
-      if (on(.56)) { sparkle(V[0], V[1], '#c77dff', 18); fx({ k: 'ring', x: V[0], y: V[1], life: .35, s: 5, c: '#c77dff' }); K.sfx(1300, .12, 'triangle', .06, -500); }
+      const B2 = [sx(A.bh) + SQ / 2, sy(A.bh) + SQ / 2];
+      if (on(.001)) { for (let i = 0; i < 8; i++) { const a = R() * TAU; fx({ k: 'smoke', x: P2[0] + Math.cos(a) * 12, y: P2[1] + Math.sin(a) * 12 + 10, vx: Math.cos(a) * 30, vy: -20 - R() * 30, life: .5, s: 8 + R() * 5, c: 'rgba(30,18,40,.7)' }); } K.noise(.18, .04, 2500); }
+      if (on(.34)) { for (let i = 0; i < 6; i++) { const a = R() * TAU; fx({ k: 'smoke', x: B2[0] + Math.cos(a) * 10, y: B2[1] + Math.sin(a) * 10 + 10, vx: Math.cos(a) * 20, vy: -15, life: .4, s: 7, c: 'rgba(30,18,40,.6)' }); } K.sfx(1800, .05, 'sine', .03, -900); }
+      if (on(.54)) K.noise(.07, .05, 5000);
     }
     if (A.fin === 'R') { for (const b of [0, .14, .28]) if (on(b + .001)) K.sfx(1500, .04, 'square', .04); if (on(.44)) K.sfx(1900, .16, 'square', .05);
       if (on(.5)) { K.noise(.12, .16, 1400); K.sfx(130, .2, 'sawtooth', .1, -70); fx({ k: 'spark', x: P2[0], y: P2[1], vx: 0, vy: 0, g: 0, life: .15, s: 14, c: '#ffd23f' }); } }
@@ -1017,7 +1020,7 @@ const GAME = {
     const [x, y] = [sx(A.cap.q) + SQ / 2, sy(A.cap.q) + SQ / 2], v = VAL[A.cap.p[1]];
     if (A.fin === 'R') { fireball(x, y, .55 + v * .05); for (let i = 0; i < 16; i++) { const a = R() * TAU, s2 = 150 + R() * 260; fx({ k: 'spark', x, y, vx: Math.cos(a) * s2, vy: Math.sin(a) * s2, g: 300, life: .5, s: 3, c: '#ffb040' }); }
       for (let i = 0; i < 6; i++) fx({ k: 'smoke', x: x + (R() - .5) * 30, y, vx: (R() - .5) * 30, vy: -40 - R() * 40, life: 1.2, s: 12, c: '#3a3436' }); K.noise(.45, .3, 300); K.sfx(55, .5, 'sawtooth', .14, -25); K.flash('#ffd9a0', .08); }
-    if (A.fin === 'B') { slash(x, y, Math.PI / 4); slash(x, y, -Math.PI / 4); fx({ k: 'ring', x, y, life: .4, s: 6, c: '#c77dff' }); K.sfx(700, .18, 'sawtooth', .05, -500); }
+    if (A.fin === 'B') { const ang = Math.atan2(sy(A.t) - sy(A.bh), sx(A.t) - sx(A.bh)) + Math.PI / 2; fx({ k: 'cut', x, y, a: ang, life: .3 }); fx({ k: 'halves', p: A.cap.p, x, y, a: ang, life: .7 }); K.sfx(2400, .06, 'sine', .04, -1800); K.noise(.05, .08, 6000); }
     if (A.fin === 'N') { fx({ k: 'ring', x, y: y + 20, life: .5, s: 7, c: 'rgba(255,255,255,.85)' }); dust(x, y); dust(x, y, 'rgba(120,100,80,.5)'); K.sfx(50, .3, 'sine', .2, -20); }
     if (A.fin === 'Q') { beam(x, y, '#ffd23f'); sparkle(x, y, '#ffe680', 26); fx({ k: 'ring', x, y, life: .5, s: 7, c: '#ffd23f' }); K.sfx(1100, .35, 'sawtooth', .05, -900); }
     if (A.fin === 'K') { fx({ k: 'ring', x, y: y + 16, life: .55, s: 8, c: '#ffd23f' }); K.sfx(65, .35, 'sine', .18, -20); }
@@ -1041,7 +1044,8 @@ const GAME = {
     if (A.fin === 'R' && t > .5 && t < .62) { const C = A.vq, x2 = sx(C) + SQ / 2, y2 = sy(C) + SQ / 2, k = (t - .5) / .12, x1 = sx(A.f) + SQ / 2, y1 = sy(A.f) + SQ / 2;
       g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(255,220,120,.95)'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(lp(x1, x2, Math.max(0, k - .35)), lp(y1, y2, Math.max(0, k - .35))); g.lineTo(lp(x1, x2, k), lp(y1, y2, k)); g.stroke(); g.restore(); }
     if (A.fin === 'Q' && t < .58) { const k = Math.min(1, t / .3), gr = g.createRadialGradient(cx, cy, 4, cx, cy, SQ * .9); gr.addColorStop(0, 'rgba(255,220,100,' + .55 * k + ')'); gr.addColorStop(1, 'rgba(255,220,100,0)'); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(cx - SQ, cy - SQ, SQ * 2, SQ * 2); g.restore(); }
-    if (A.fin === 'B' && t > .2 && t < .56) { const s = finPos(A); g.save(); g.globalAlpha = .18 + Math.sin(T * 40) * .08; drawPiece(g, A.p, s.x + Math.sin(T * 50) * 3, s.y, 1.02); g.restore(); }
+    if (A.fin === 'B' && t > .14 && t < .4) { const x1 = sx(A.f) + SQ / 2, y1 = sy(A.f) + SQ / 2, x2 = sx(A.bh) + SQ / 2, y2 = sy(A.bh) + SQ / 2, k = cl((t - .14) / .18, 0, 1), fade = t > .32 ? 1 - (t - .32) / .08 : 1;
+      g.save(); g.strokeStyle = 'rgba(25,12,35,' + .5 * fade + ')'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(lp(x1, x2, Math.max(0, k - .4)), lp(y1, y2, Math.max(0, k - .4))); g.lineTo(lp(x1, x2, k), lp(y1, y2, k)); g.stroke(); g.restore(); }
     if (F.a <= 0) return;
     g.fillStyle = 'rgba(0,0,0,' + (.26 - Math.min(.16, F.h / 500)) * F.a + ')'; g.beginPath(); g.ellipse(F.x + SQ / 2, F.y + F.h + SQ * .88, SQ * (.32 - Math.min(.12, F.h / 600)), SQ * .075, 0, 0, TAU); g.fill();
     g.save(); g.translate(cx, F.y + SQ * .9); g.rotate(F.rot); drawPiece(g, A.p, -SQ / 2, -SQ * .9, F.s, F.a); g.restore();
@@ -1054,21 +1058,17 @@ const GAME = {
   // the extra punch on every finisher hit
   function finHit2(A, x, y, v) {
     const c = FINC[A.fin] || FINC.K, big = v >= 5;
-    G.ifr = { x, y, t: 0, c, big };
-    fx({ k: 'lines', x, y, life: .24 + (big ? .08 : 0), c, n: 12 + v, s: 1 });
+    if (A.fin !== 'P' && A.fin !== 'K' && A.fin !== 'B') fx({ k: 'lines', x, y, life: .2, c, n: 8 + v, s: 1 });
     fx({ k: 'core', x, y, life: .18, c, s: .7 + v * .03 });
     K.shake(3 + v * .5);
-    if (A.fin === 'R') { quake(x, y, 'rgba(255,170,70,.6)', 2, 6); setTimeout(() => { if (!G) return; for (let i = 0; i < 2; i++) fireball(x + (R() - .5) * SQ * .8, y + (R() - .5) * SQ * .8, .22 + R() * .12); K.noise(.3, .2, 400); }, 140);
-      for (let i = 0; i < 6; i++) { const a = R() * TAU, s2 = 140 + R() * 200; fx({ k: 'chunk', x, y, vx: Math.cos(a) * s2, vy: Math.sin(a) * s2 - 200, g: 1100, life: .9, s: 5 + R() * 8, rot: R() * TAU, vr: (R() - .5) * 20, c: R() < .5 ? LIGHT : DARK }); }
+    if (A.fin === 'R') { quake(x, y, 'rgba(255,170,70,.6)', 1, 6); setTimeout(() => { if (!G) return; for (let i = 0; i < 1; i++) fireball(x + (R() - .5) * SQ * .8, y + (R() - .5) * SQ * .8, .22 + R() * .12); K.noise(.3, .2, 400); }, 140);
+      for (let i = 0; i < 3; i++) { const a = R() * TAU, s2 = 140 + R() * 200; fx({ k: 'chunk', x, y, vx: Math.cos(a) * s2, vy: Math.sin(a) * s2 - 200, g: 1100, life: .9, s: 5 + R() * 8, rot: R() * TAU, vr: (R() - .5) * 20, c: R() < .5 ? LIGHT : DARK }); }
       G.scorch.push({ sq: A.vq, a: 1, r: R() * TAU }); }
-    if (A.fin === 'B') { fx({ k: 'xglow', x, y, life: .5, c }); quake(x, y, 'rgba(199,125,255,.6)', 1, 6);
-      const fx0 = sx(A.f) + SQ / 2, fy0 = sy(A.f) + SQ / 2; fx({ k: 'streak', x: fx0, y: fy0, x2: x, y2: y, life: .45, c });
-      for (let i = 0; i < 10; i++) { const a = R() * TAU, s2 = 90 + R() * 160; fx({ k: 'spark', x, y, vx: Math.cos(a) * s2, vy: Math.sin(a) * s2, g: 0, life: .6, s: 4, c: R() < .5 ? '#c77dff' : '#f0d8ff' }); } }
-    if (A.fin === 'N') { quake(x, y + 20, 'rgba(255,255,255,.6)', 2, 6); G.cracks.push({ sq: A.vq, a: 1, r: R() * TAU });
-      for (let i = 0; i < 7; i++) { const a = -Math.PI * (.05 + R() * .9), s2 = 120 + R() * 180; fx({ k: 'chunk', x: x + (R() - .5) * 40, y: y + 24, vx: Math.cos(a) * s2, vy: Math.sin(a) * s2, g: 1200, life: .8, s: 4 + R() * 7, rot: R() * TAU, vr: (R() - .5) * 20, c: R() < .5 ? LIGHT : DARK }); } }
-    if (A.fin === 'Q') { quake(x, y, 'rgba(255,215,80,.6)', 2, 6); for (let i = 0; i < 2; i++) setTimeout(() => { if (G) fx({ k: 'strike', x: x + (i - 1) * 18 * R(), y, life: .35, c, seed: R() * 99 }); }, i * 60);
+    if (A.fin === 'N') { quake(x, y + 20, 'rgba(255,255,255,.6)', 1, 6); G.cracks.push({ sq: A.vq, a: 1, r: R() * TAU });
+      for (let i = 0; i < 3; i++) { const a = -Math.PI * (.05 + R() * .9), s2 = 120 + R() * 180; fx({ k: 'chunk', x: x + (R() - .5) * 40, y: y + 24, vx: Math.cos(a) * s2, vy: Math.sin(a) * s2, g: 1200, life: .8, s: 4 + R() * 7, rot: R() * TAU, vr: (R() - .5) * 20, c: R() < .5 ? LIGHT : DARK }); } }
+    if (A.fin === 'Q') { quake(x, y, 'rgba(255,215,80,.6)', 1, 6); for (let i = 0; i < 1; i++) setTimeout(() => { if (G) fx({ k: 'strike', x: x + (i - 1) * 18 * R(), y, life: .35, c, seed: R() * 99 }); }, i * 60);
       K.flash('#fff6d0', .1); setTimeout(() => { if (G) sparkle(x, y, '#ffffff', 20); }, 120); }
-    if (A.fin === 'K') { quake(x, y + 16, 'rgba(255,215,80,.6)', 2, 6); G.cracks.push({ sq: A.vq, a: 1, r: R() * TAU }); }
+    if (A.fin === 'K') { quake(x, y + 16, 'rgba(255,215,80,.6)', 1, 6); G.cracks.push({ sq: A.vq, a: 1, r: R() * TAU }); }
     if (A.fin === 'P') { quake(x, y, 'rgba(255,255,255,.5)', 1, 4); }
   }
   // drawing the new kinds
@@ -1109,7 +1109,7 @@ const GAME = {
     const [x, y, hk, k] = animPos(A), L = A.p[1], dir = Math.sign(sx(A.t) - sx(A.f)) || 1;
     A.gt = (A.gt || 0) + dt;
     if ((L === 'B' || L === 'Q') && A.gt > .025) { A.gt = 0; ghost(A.p, x, y, L === 'B' ? '199,125,255' : '255,210,63'); if (L === 'Q' && R() < .6) fx({ k: 'spark', x: x + SQ / 2 + (R() - .5) * 30, y: y + SQ / 2 + (R() - .5) * 30, vx: 0, vy: -40, g: 0, life: .35, s: 3, c: '#ffe680' }); }
-    if (L === 'R' && k > .05 && k < .92) { for (let i = 0; i < 2; i++) fx({ k: 'spark', x: x + SQ / 2 - dir * 18 + (R() - .5) * 20, y: y + SQ * .9, vx: -dir * (60 + R() * 140), vy: -60 - R() * 120, g: 600, life: .3, s: 2.5, c: R() < .5 ? '#ffb040' : '#fff0a0' }); if (R() < .4) fx({ k: 'smoke', x: x + SQ / 2, y: y + SQ * .9, vx: 0, vy: -20, life: .5, s: 6, c: 'rgba(120,110,100,.35)' }); }
+    if (L === 'R' && k > .05 && k < .92 && R() < .5) { for (let i = 0; i < 1; i++) fx({ k: 'spark', x: x + SQ / 2 - dir * 18 + (R() - .5) * 20, y: y + SQ * .9, vx: -dir * (60 + R() * 140), vy: -60 - R() * 120, g: 600, life: .3, s: 2.5, c: R() < .5 ? '#ffb040' : '#fff0a0' }); if (R() < .4) fx({ k: 'smoke', x: x + SQ / 2, y: y + SQ * .9, vx: 0, vy: -20, life: .5, s: 6, c: 'rgba(120,110,100,.35)' }); }
     if (L === 'N' && !A.kick && k > .08) { A.kick = 1; dust(sx(A.f) + SQ / 2, sy(A.f) + SQ / 2, 'rgba(150,130,100,.4)'); K.sfx(300, .15, 'triangle', .04, 300); }
     if (L === 'P' && !A.kick && k > .05) { A.kick = 1; K.sfx(520, .04, 'triangle', .03); }
   }
@@ -1207,6 +1207,8 @@ const GAME = {
   function drawFx5(g, q, k, a) {
     if (q.k === 'ring') { drawRing(g, q, k, a); return true; }
     if (q.k === 'zap') return drawZap(g, q, k, a);
+    if (q.k === 'cut') { const L = SQ * .8 * Math.min(1, k * 6); g.save(); g.translate(q.x, q.y); g.rotate(q.a); g.globalAlpha = a; g.strokeStyle = '#ffffff'; g.lineWidth = 2.5 * a + .5; g.lineCap = 'round'; g.beginPath(); g.moveTo(-L, 0); g.lineTo(L, 0); g.stroke(); g.restore(); return true; }
+    if (q.k === 'halves') { for (const sd of [-1, 1]) { const d = ease(k) * 16 * sd, fall = k * k * 30; g.save(); g.globalAlpha = 1 - k; g.translate(q.x, q.y); g.rotate(q.a); g.beginPath(); g.rect(-SQ, sd < 0 ? -SQ : 0, SQ * 2, SQ); g.clip(); g.translate(0, d); g.rotate(-q.a); g.translate(0, fall); g.rotate(sd * k * .4); drawPiece(g, q.p, -SQ / 2, -SQ / 2); g.restore(); } return true; }
     if (q.k === 'beam') { drawBeam(g, q, k, a); return true; }
     if (q.k === 'smoke') { const r = q.s * (1 + k) * 1.5, rot = (q.rot = (q.rot ?? R() * TAU) + .004); g.save(); g.globalAlpha = a * .7; g.translate(q.x, q.y); g.rotate(rot + k * .6); g.drawImage(puff(q.c), -r, -r, r * 2, r * 2); g.restore(); return true; }
     if (q.k === 'blob') { const r = q.s; g.save(); g.globalAlpha = a; g.fillStyle = q.c; g.beginPath(); g.arc(q.x, q.y, r, 0, TAU); g.fill();
@@ -1263,6 +1265,22 @@ const GAME = {
   }
   // a short red electric zap from an attacker to the king
   function drawZap(g, q, k, a) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; bolt(g, q.x, q.y, lp(q.x, q.x2, Math.min(1, k * 4)), lp(q.y, q.y2, Math.min(1, k * 4)), q.seed); g.restore(); return true; }
+  // a knight that lands a fork grows two little hands and dances to the beat, waving one then the other
+  function drawDanceKnight(g, p, s) {
+    const F = G.fork, ph = (F.t % BEAT) / BEAT, n = Math.floor(F.t / BEAT), side = n % 2 ? 1 : -1, grow = ease(Math.min(1, F.t / .3)), end = F.t > 7.5 * BEAT ? Math.max(0, 1 - (F.t - 7.5 * BEAT) / (.5 * BEAT)) : 1, k = grow * end;
+    const bob = Math.exp(-ph * 6) * 11 * k, sway = side * .2 * k * (1 - Math.exp(-ph * 8)), x = sx(s) + SQ / 2, y = sy(s) + SQ * .9;
+    g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(x, y - 2, SQ * .3 * (1 - bob / 40), SQ * .07, 0, 0, TAU); g.fill();
+    g.save(); g.translate(x, y - bob); g.rotate(sway);
+    const fill = p[0] === 'w' ? '#f8f6ee' : '#2b2b2b', line = p[0] === 'w' ? '#2b2b2b' : '#f0f0f0', r = SQ * .115 * k;
+    // hands: the waving one is up and swinging, the other low
+    const hand = (hx, hy) => { if (r < .5) return; g.beginPath(); g.arc(hx, hy, r, 0, TAU); g.fillStyle = fill; g.fill(); g.lineWidth = 2; g.strokeStyle = line; g.stroke(); };
+    const wave = Math.sin(F.t * 18) * SQ * .08, up = -SQ * .82, low = -SQ * .34;
+    // the far hand goes behind the knight, the near one in front
+    hand(-side * SQ * .36, low);
+    drawPiece(g, p, -SQ / 2, -SQ * .9);
+    hand(side * (SQ * .4 + wave * .3), up + Math.abs(wave) * .4);
+    g.restore();
+  }
   /* ---------- the game ---------- */
   // seats: 0 White, 1 Black, 2 Chaos. kind: 'me' (played on this device), 'bot', 'net' (someone online)
   const SEATC = ['#f4f1e8', '#2c2a33', '#c77dff'], SEATN = ['White', 'Black', 'Chaos'];
@@ -1480,7 +1498,8 @@ const GAME = {
       const y = 292 + i * 62, st = s.seats[i];
       card(g, 260, y, 760, 54, { fill: PAN2 });
       if (i < 2) drawPiece(g, i ? 'bK' : 'wK', 262, y - 6, .58); else { g.fillStyle = PUR; g.beginPath(); g.arc(285, y + 27, 17, 0, TAU); g.fill(); icon(g, 'bomb', 273, y + 15, 24, '#1b1a24'); }
-      txt(g, SEATN[i], 336, y + 27, HF(21), i === 2 ? PUR : INK);
+      const elo = i < 2 && st.kind === 'bot' ? LEVELS[st.lv].elo : 0;
+      txt(g, SEATN[i], 336, y + (elo ? 20 : 27), HF(21), i === 2 ? PUR : INK); if (elo) txt(g, 'Bot ~' + elo + ' Elo', 336, y + 41, HF(13), '#a8a397');
       // one segmented control: You, or a bot at one of five levels
       rr(g, 520, y + 8, 486, 38, 10); g.fillStyle = '#2a2825'; g.fill();
       [['You', -1], ['Novice', 0], ['Easy', 1], ['Medium', 2], ['Hard', 3], ['Master', 4]].forEach(([n, lv], k) => { const on = lv < 0 ? st.kind === 'me' : st.kind === 'bot' && st.lv === lv, bx = 523 + k * 80.5;
@@ -1543,6 +1562,7 @@ const GAME = {
       const lift = s === G.sel ? 1.1 : 1, wob = (P.stuck[s] ? Math.sin(T * 8 + s) * 1.5 : 0) + chkRecoil(s)[0], [jx, j1] = joltOf(s), j0 = j1 + chkRecoil(s)[1], jy = j0 - waveOf(s) * 3.5 - (G.fork && G.fork.ts.includes(s) ? forkGlow(s) * 3 : 0) - (lift > 1 ? 4 + Math.sin(T * 6) * 3 : 0);
       if (lift > 1) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(sx(s) + SQ / 2, sy(s) + SQ * .88, SQ * .3, SQ * .07, 0, 0, TAU); g.fill(); }
       if (G.prom && G.prom.sq === s) { drawProm(g, G.prom); continue; }
+      if (G.fork && s === G.fork.sq && p[1] === 'N' && !A) { drawDanceKnight(g, p, s); continue; }
       if (G.land && G.land.sq === s) { const k = G.land.t / .36, sq = Math.sin(k * Math.PI * 2) * (1 - k) * (.14 + (G.land.w || .6) * .14); g.save(); g.translate(sx(s) + SQ / 2, sy(s) + SQ * .9); g.scale(1 + sq, 1 - sq); drawPiece(g, p, -SQ / 2, -SQ * .9); g.restore(); }
       else drawPiece(g, p, sx(s) + wob + jx, sy(s) + jy, lift);
       if (P.stuck[s]) drawStuck(g, sx(s), sy(s), P.stuck[s], T); }
@@ -1585,7 +1605,7 @@ const GAME = {
     const st = G.seats[s], on = !G.over && seatOf() === s, side = s ? 'b' : 'w', caps = G.caps[side], ac = SV().rate ? accuracy(side) : null;
     if (on) { rr(g, BX - 4, y - 3, SQ * 8 + 8, 48, 10); g.fillStyle = 'rgba(129,182,76,.18)'; g.fill(); }
     rr(g, BX, y, 40, 40, 8); g.fillStyle = s ? '#3a3733' : '#e8e4da'; g.fill(); drawPiece(g, side + 'K', BX - 18, y - 18, .55);
-    txt(g, st.name || SEATN[s], BX + 52, y + 13, HF(16), INK); txt(g, (st.kind === 'bot' ? 'Bot · ' + LEVELS[st.lv].n : st.kind === 'net' ? 'Online' : 'You') + ' · ' + SEATN[s], BX + 52, y + 32, BF(13), MUT);
+    txt(g, st.name || SEATN[s], BX + 52, y + 13, HF(16), INK); txt(g, (st.kind === 'bot' ? 'Bot · ' + LEVELS[st.lv].n + (s < 2 ? ' (' + LEVELS[st.lv].elo + ')' : '') : st.kind === 'net' ? 'Online' : 'You') + ' · ' + SEATN[s], BX + 52, y + 32, BF(13), MUT);
     // pieces taken, and the material lead
     let cx = BX + 250; for (const p of caps.slice().sort((a, b) => VAL[a[1]] - VAL[b[1]])) { drawPiece(g, p, cx - 22, y - 16, .46); cx += 16; }
     const lead = caps.reduce((t, p) => t + VAL[p[1]], 0) - G.caps[other(side)].reduce((t, p) => t + VAL[p[1]], 0); if (lead > 0) txt(g, '+' + lead, cx + 22, y + 21, BF(14, 800), MUT);
