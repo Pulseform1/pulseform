@@ -39,7 +39,6 @@ function wizActions() {
   return `<button class="btn ghost" data-act="wback" id="wBack"${ST.wiz === 0 ? ' disabled' : ''}>${ico('undo')}<span>Back</span></button>
     <button class="btn ghost icon" data-act="undo" id="undoBtn" title="Undo" aria-label="Undo">${ico('undo')}</button>
     <button class="btn ghost icon" data-act="redo" id="redoBtn" title="Redo" aria-label="Redo">${ico('redo')}</button>
-    <button class="btn" data-act="wrandom" title="Surprise me: random choices for this step">${ico('dice')}<span>Surprise me</span></button>
     <button class="btn pri" data-act="wnext" id="wNext"${ST.wiz === 0 && !ST.gender ? ' disabled' : ''}>${last ? ico('save') + '<span>Finish</span>' : '<span>Next</span>' + ico('next')}</button>`;
 }
 function genderPanel() {

@@ -45,7 +45,8 @@ function drawItem(ctx, cat, sel, extra) {
   catch (e) { console.error('asset', cat, it.id, e); return {}; }
 }
 /* the whole avatar in 400 x 600 coordinates (no <svg> wrapper) */
-function avatarInner(cfg, uid) {
+const BALD = ['bald', 'bald-shine'], SHORT_BACK = ['buzz-cut', 'skin-fade', 'line-buzz'];
+function avatarInner(cfg, uid, back) {
   const ctx = mkCtx(cfg, uid), A = cfg.acc || {};
   const hair = drawItem(ctx, 'hair', cfg.hair), hat = drawItem(ctx, 'hat', cfg.hat), top = drawItem(ctx, 'top', cfg.top);
   const bot = drawItem(ctx, 'bottom', cfg.bottom), shoes = drawItem(ctx, 'shoes', cfg.shoes);
@@ -65,6 +66,18 @@ function avatarInner(cfg, uid) {
   }
   const x = assetOf('expr', cfg.face.expr);
   const sh = `<ellipse cx="200" cy="${f1(bt.ankle + 25)}" rx="${f1(58 * bt.lx)}" ry="9" fill="#05060a" opacity=".32"/>`;
+  if (back) {
+    /* seen from behind: the head is the back of the hair (bald heads stay skin), the hood and backpack sit on top */
+    const hid = cfg.hair && cfg.hair.id, hcol = (cfg.hair && cfg.hair.c1) || '#3a2a20', cap = BALD.includes(hid) ? '' :
+      `<clipPath id="${uid}bk"><rect x="0" y="0" width="400" height="${SHORT_BACK.includes(hid) ? 250 : 268}"/></clipPath>` + g(P(headPath(cfg.face.shape), hcol, { w: 0 }) + spot(200, 150, 60, 50, '#ffffff', .12), `clip-path="url(#${uid}bk)"`);
+    const bodyB = [
+      sh, LO(legsSkinSvg(ctx) + (bot.body || '')), FT(shoes.body || ''), B(upperSkinSvg(ctx)),
+      H(neckSvg(ctx)), B((top.body || '') + handsSvg(ctx)),
+      H(earSvg(cfg.face.ears, ctx.skin, -1) + earSvg(cfg.face.ears, ctx.skin, 1) + headSvg(ctx) + hb + hf + cap + (top.back || '') + (hat.back || '') + (hat.front || '')),
+      B(L_('body', acc) + L_('back', acc)), PT(L_('float', pets) + L_('body', pets)),
+    ].join('');
+    return { defs: ctx.defs.join(''), body: `<g transform="translate(400 0) scale(-1 1)">${bodyB}</g>` };
+  }
   const body = [
     sh,
     B(L_('back', acc)), H((hat.back || '') + L_('back', accH) + hb + (top.back || '')),
@@ -85,6 +98,7 @@ function fullBox(cfg) {
   return [200 - w / 2, bottom - h, w, h];
 }
 function viewBox(cfg, o) {
+  if (o.tall) { const [x, y, w, h] = fullBox(cfg), nw = cfg.acc && cfg.acc.pet && cfg.acc.pet.id ? w : h * 9 / 16; return [200 - nw / 2, y, nw, h]; }
   if (o.box) return o.kind ? mapBox(o.box, o.kind, cfg) : o.hbox ? mapBox(o.box, 'h', cfg) : o.box;
   if ((o.view || 'full') === 'full') return fullBox(cfg);
   if (o.view === 'pfp') return pfpBox(cfg);
@@ -92,7 +106,7 @@ function viewBox(cfg, o) {
 }
 function avatarSvg(cfg, o = {}) {
   volStart();
-  const uid = 'a' + (++RUID).toString(36) + '_', v = viewBox(cfg, o).map(f1), { defs, body } = avatarInner(cfg, uid);
+  const uid = 'a' + (++RUID).toString(36) + '_', v = viewBox(cfg, o).map(f1), { defs, body } = o.bgOnly ? { defs: '', body: '' } : avatarInner(cfg, uid, o.back);
   let bg = '';
   if (o.bg && cfg.bg && cfg.bg.id) { const b = assetOf('bg', cfg.bg.id); if (b) { const c = { uid: uid + 'bg', c1: cfg.bg.c1 || b.def.c1, c2: cfg.bg.c2 || b.def.c2, def: s => s, item: b }; try { bg = b.draw(c, v[0], v[1], v[2], v[3]); } catch (e) { console.error(e); } } }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${v.join(' ')}"${o.cls ? ` class="${o.cls}"` : ''} role="img" aria-label="Avatar"><defs>${defs}${volDefs()}</defs>${bg}${o.fx ? lightFx(uid, body, v) : body}</svg>`;

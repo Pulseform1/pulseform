@@ -33,3 +33,23 @@ body.site .site-x { margin-left: auto; }
 body.site .brand .word { display: inline !important; }
 .pages .wiz-try { border: 1px solid rgba(198,255,61,.45); background: rgba(198,255,61,.08); color: var(--lime); border-radius: 10px; padding: 7px 12px; font-weight: 800; cursor: pointer; margin-right: 4px; }
 @media (max-width: 560px) { .pages .wiz-try { padding: 6px 8px; font-size: 12px; } }
+/* the stage: a tall portrait photo that breathes a little and turns all the way around */
+.av-wrap.full { position: relative; perspective: 1400px; touch-action: pan-y; cursor: grab; }
+.stage-view.dragging .av-wrap.full { cursor: grabbing; }
+.av-wrap.full .photo { position: relative; height: 96%; aspect-ratio: 9 / 16; max-width: 100%; transform: scale(var(--z)); transform-origin: 50% 22%; transition: transform .25s ease; }
+.av-wrap.full .backdrop { position: absolute; inset: 0; border-radius: 18px; overflow: hidden; }
+.av-wrap.full .backdrop svg { width: 100%; height: 100%; display: block; }
+.av-wrap.full .turn { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateY(var(--ry, 0deg)); }
+.av-wrap.full .turn.anim { transition: transform 1.6s cubic-bezier(.45, .05, .25, 1); }
+.av-wrap.full .side { position: absolute; inset: 0; display: grid; place-items: center; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.av-wrap.full .side.back { transform: rotateY(180deg); }
+.av-wrap.full .idle { width: 100%; height: 100%; display: grid; place-items: center; transform-origin: 50% 100%; animation: av-idle 4.2s ease-in-out infinite; }
+.av-wrap.full .side svg { height: 100%; width: auto; max-width: 100%; overflow: visible; }
+@keyframes av-idle { 0%, 100% { transform: translateY(0) rotate(0deg) scaleY(1); } 30% { transform: translateY(-1.2%) rotate(.6deg) scaleY(1.006); } 65% { transform: translateY(-.4%) rotate(-.5deg) scaleY(1.003); } }
+.no-motion .av-wrap.full .idle { animation: none; }
+@media (prefers-reduced-motion: reduce) { .av-wrap.full .idle { animation: none; } .av-wrap.full .turn.anim { transition-duration: .001s; } }
+.spin-btn { position: absolute; right: 10px; bottom: 10px; display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.18); background: rgba(10,12,18,.66); color: #fff; font-weight: 800; cursor: pointer; backdrop-filter: blur(6px); z-index: 2; }
+.spin-btn .ic { width: 18px; height: 18px; }
+.spin-hint { position: absolute; left: 12px; bottom: 14px; font-size: 12px; color: rgba(255,255,255,.6); pointer-events: none; z-index: 2; }
+.stage-view:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+@media (max-width: 860px) { .stage-view { height: 42vh !important; min-height: 260px; } }

@@ -10,7 +10,7 @@ const ICONS = {
   outfit: 'M7 2l-3 2 1.5 3L7 6v5h10V6l1.5 1L20 4l-3-2c-1 1.5-2.5 2-5 2S8 3.5 7 2zM7 12h10l.8 10h-3.3L12 15l-2.5 7H6.2z', top: 'M8 4l-4 3 2 4 2-1v10h8V10l2 1 2-4-4-3c-1 2-2 3-4 3S9 6 8 4z', bottom: 'M7 3h10l1 18h-4l-2-11-2 11H6z', shoes: 'M3 16c0-3 1-6 3-6h3l2 3 7 1c2 0 3 1 3 3v1H3z',
   hat: 'M4 16h16M6 16c0-5 2.7-9 6-9s6 4 6 9M3 16c3 2 15 2 18 0', acc: 'M7 12a3 3 0 1 0 0 .01M17 12a3 3 0 1 0 0 .01M10 12h4M3 11l1-1M21 11l-1-1',
   bg: 'M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4', frame: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 6.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z',
-  next: 'M5 12h14M13 6l6 6-6 6', undo: 'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3', redo: 'M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3', dice: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01',
+  next: 'M5 12h14M13 6l6 6-6 6', spin: 'M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4', undo: 'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3', redo: 'M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3', dice: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01',
   reset: 'M4 12a8 8 0 1 0 3-6.2M4 4v4h4', save: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6', lock: 'M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z', unlock: 'M7 11V8a5 5 0 0 1 9.6-2M6 11h12v9H6z',
   zin: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5M8 11h6M11 8v6', zout: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5M8 11h6', compare: 'M12 3v18M5 7h4v10H5zM15 7h4v10h-4z',
   download: 'M12 4v11M7 10l5 5 5-5M5 20h14', check: 'M5 12l5 5 9-10', flag: 'M5 21V4M5 4h11l-2 4 2 4H5', x: 'M6 6l12 12M18 6L6 18', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
@@ -107,7 +107,7 @@ function studioHtml() {
           <div class="zoom" id="zoomBox"><button data-act="zoom" data-v="-1" aria-label="Zoom out">${ico('zout')}</button><span id="zoomVal">100%</span><button data-act="zoom" data-v="1" aria-label="Zoom in">${ico('zin')}</button></div>
           <button class="chip" data-act="compare" id="cmpBtn" aria-pressed="false">${ico('compare')}Before / after</button>
         </div>
-        <div class="stage-view" id="stageView"></div>
+        <div class="stage-view" id="stageView" tabindex="0" aria-label="Avatar preview. Drag sideways or use the arrow keys to turn it around."></div>
         <div class="stage-note" id="stageNote"></div>
       </div>
       <div class="actions${wizOn() ? ' wiz' : ''}" id="wizActions">${wizOn() ? wizActions() : `
@@ -131,9 +131,17 @@ function renderStage() {
   const cur = ST.cur, saved = ST.player.cfg || defaultConfig();
   /* fast first: the preview appears at once without the full-figure light, which is added a moment later when clicking pauses */
   const fx = !!ST.fxNow;
-  const one = cfg => ST.view === 'pfp' ? pfpSvg(cfg, { shape: ST.shape, size: 512, anim: ST.player.prefs.anim, fx }) : avatarSvg(cfg, { view: 'full', bg: ST.player.prefs.bodyBg, fx });
+  const one = (cfg, back) => ST.view === 'pfp' ? pfpSvg(cfg, { shape: ST.shape, size: 512, anim: ST.player.prefs.anim, fx }) : avatarSvg(cfg, { view: 'full', bg: ST.player.prefs.bodyBg, fx, tall: true, back });
+  /* while turning, the background stays still and only the person turns */
+  const person = (cfg, back) => avatarSvg(cfg, { view: 'full', fx, tall: true, back }), backdrop = cfg => avatarSvg(cfg, { view: 'full', bg: ST.player.prefs.bodyBg, tall: true, bgOnly: true });
   clearTimeout(ST.fxT); if (!fx) ST.fxT = setTimeout(() => { ST.fxNow = true; renderStage(); ST.fxNow = false; }, 260);
   if (ST.compare) v.innerHTML = `<div class="cmp"><figure><figcaption>Before (saved)</figcaption>${one(saved)}</figure><figure><figcaption>After (now)</figcaption>${one(cur)}</figure></div>`;
+  else if (ST.view === 'full') {
+    /* the back is drawn when the figure is turned (or a moment after edits stop), so picking stays fast */
+    const needBack = fx || Math.abs(norm180(ST.ry || 0)) > 60;
+    v.innerHTML = `<div class="av-wrap full" style="--z:${ST.zoom}"><div class="photo"><div class="backdrop">${backdrop(cur)}</div><div class="turn${ST.spinning ? ' anim' : ''}" id="turn" style="--ry:${f1(ST.ry || 0)}deg"><div class="side front"><div class="idle">${person(cur)}</div></div><div class="side back"><div class="idle">${needBack ? person(cur, true) : ''}</div></div></div></div>
+      <button class="spin-btn" data-act="spin" title="Turn all the way around" aria-label="Turn the avatar all the way around">${ico('spin')}<span>360°</span></button><span class="spin-hint">Drag to turn</span></div>`;
+  }
   else v.innerHTML = `<div class="av-wrap ${ST.view}" style="--z:${ST.zoom}">${one(cur)}</div>`;
   $$('[data-act=view]').forEach(b => b.setAttribute('aria-selected', b.dataset.v === ST.view));
   $$('[data-act=shape]').forEach(b => b.classList.toggle('on', b.dataset.v === ST.shape));
@@ -241,6 +249,7 @@ async function studioAct(act, v, el) {
     case 'shape': ST.shape = v; renderStage(); if (ST.cat === 'bg' || ST.cat === 'frame') renderPanel(); break;
     case 'zoom': ST.zoom = clamp(Math.round((ST.zoom + (+v) * .25) * 100) / 100, 1, 2.5); renderStage(); break;
     case 'compare': ST.compare = !ST.compare; renderStage(); break;
+    case 'spin': spinOnce(); break;
     case 'cat': ST.cat = v; ST.sub = null; ST.group = 'All'; renderCats(); renderPanel(true); if (['bg', 'frame'].includes(v) && ST.view !== 'pfp') { ST.view = 'pfp'; renderStage(); } break;
     case 'sub': ST.sub = v; ST.group = 'All'; renderCats(); renderPanel(true); break;
     case 'group': ST.group = v; renderPanel(); break;
@@ -274,8 +283,28 @@ async function studioAct(act, v, el) {
     case 'save': { const b = $('#saveBtn'); b.disabled = true; const r = await saveAvatar(); b.disabled = false; if (r.ok) { toast(`${ico('check')} Avatar saved. Your profile picture is updated everywhere.`, 'ok'); studioRefresh('save'); if (AV_SITE) { sitePost({ pbx: 'avatar-saved' }); sitePost({ pbx: 'save' }); } } else toast(esc(r.msg), 'warn'); break; }
   }
 }
+const norm180 = a => ((a % 360) + 540) % 360 - 180;
+function setTurn(deg) { ST.ry = deg; const t = $('#turn'); if (t) t.style.setProperty('--ry', f1(deg) + 'deg'); }
+function ensureBack() { const b = $('#turn .side.back .idle'); if (b && !b.firstChild) b.innerHTML = avatarSvg(ST.cur, { view: 'full', tall: true, back: true }); }
+/* one full turn, then back to the front */
+function spinOnce() {
+  const t = $('#turn'); if (!t || ST.spinning) return; ensureBack();
+  const start = Math.round((ST.ry || 0) / 360) * 360; setTurn(start); ST.spinning = true; t.classList.add('anim');
+  requestAnimationFrame(() => requestAnimationFrame(() => setTurn(start + 360)));
+  setTimeout(() => { ST.spinning = false; t.classList.remove('anim'); setTurn(0); }, 1700);
+}
+/* drag sideways on the figure to turn it (vertical drags still scroll the page) */
+function turnDrag(view) {
+  let x0 = null, a0 = 0, id = null;
+  view.addEventListener('pointerdown', e => { if (!e.target.closest('#turn') || ST.spinning) return; x0 = e.clientX; a0 = ST.ry || 0; id = e.pointerId; ensureBack(); view.classList.add('dragging'); });
+  view.addEventListener('pointermove', e => { if (x0 == null || e.pointerId !== id) return; if (Math.abs(e.clientX - x0) > 4) { try { view.setPointerCapture(id); } catch (err) { /* already released */ } } setTurn(a0 + (e.clientX - x0) * .8); });
+  const end = () => { if (x0 == null) return; x0 = null; view.classList.remove('dragging'); setTurn(norm180(ST.ry || 0)); };
+  view.addEventListener('pointerup', end); view.addEventListener('pointercancel', end);
+  view.addEventListener('keydown', e => { if (!$('#turn')) return; if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { ensureBack(); setTurn(norm180((ST.ry || 0) + (e.key === 'ArrowLeft' ? -30 : 30))); e.preventDefault(); } });
+}
 function startStudioUi(root) {
   root.innerHTML = studioHtml();
+  turnDrag($('#stageView'));
   root.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || !root.contains(b)) return; studioAct(b.dataset.act, b.dataset.v, b); });
   root.addEventListener('change', e => { const i = e.target.closest('[data-lock]'); if (!i) return; const k = i.dataset.lock, L_ = ST.player.locks; if (i.checked && !L_.includes(k)) L_.push(k); if (!i.checked) ST.player.locks = L_.filter(x => x !== k); savePlayer(); renderStage(); });
   document.addEventListener('click', e => { const p = $('#lockPop'); if (p && !p.hidden && !e.target.closest('.rand-wrap')) { p.hidden = true; } });
