@@ -3,7 +3,7 @@
   let flip = false;
   const sx = s => BX + (flip ? 7 - colOf(s) : colOf(s)) * SQ, sy = s => BY + (flip ? 7 - rowOf(s) : rowOf(s)) * SQ;
   const sqAt = (x, y) => { const c = Math.floor((x - BX) / SQ), r = Math.floor((y - BY) / SQ); if (c < 0 || c > 7 || r < 0 || r > 7) return -1; return flip ? (7 - r) * 8 + 7 - c : r * 8 + c; };
-  const LIGHT = '#ebecd0', DARK = '#739552';
+  let LIGHT = '#ebecd0', DARK = '#739552';
   // the pieces: drawn once each into little canvases (shapes on a 100 x 100 grid)
   const SPR = {};
   function pieceShape(g, k) {
@@ -54,7 +54,9 @@
     g.globalAlpha = .45; g.strokeStyle = w ? '#ffffff' : '#9a92a8'; g.lineWidth = 2; g.beginPath(); g.moveTo(36, 78); g.lineTo(64, 78); g.stroke(); g.globalAlpha = 1;
     return (SPR[p] = c);
   }
-  const drawPiece = (g, p, x, y, s = 1, a = 1) => { if (!p) return; g.globalAlpha = a; const z = SQ * s; g.drawImage(sprite(p), x + (SQ - z) / 2, y + (SQ - z) / 2 + 2, z, z); g.globalAlpha = 1; };
+  // the equipped piece skin (classic is the plain picture)
+  const pieceImg = p => { const e = K.save.cg && K.save.cg.eq, sk = e && e.skin; return sk && sk !== 'classic' ? skinned(p, sk) : sprite(p); };
+  const drawPiece = (g, p, x, y, s = 1, a = 1) => { if (!p) return; g.globalAlpha = a; const z = SQ * s; g.drawImage(pieceImg(p), x + (SQ - z) / 2, y + (SQ - z) / 2 + 2, z, z); g.globalAlpha = 1; };
 
   /* traps */
   function drawBomb(g, x, y, t, T) {

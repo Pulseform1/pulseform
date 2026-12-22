@@ -93,7 +93,7 @@ git checkout $ORV -- public/games/orbitrary.html public/media/orbitrary-cover.jp
 git checkout $FBV -- public/games/fusion-or-bust.html public/media/fusion-or-bust-cover.jpg public/media/fusion-or-bust-shot1.jpg public/media/fusion-or-bust-shot2.jpg public/media/fusion-or-bust-trailer.mp4
 git checkout $SDV -- public/games/sunset-dash.html public/media/sunset-dash-cover.jpg public/media/sunset-dash-shot1.jpg public/media/sunset-dash-shot2.jpg
 git checkout $SKV -- public/games/skybreak.html public/media/skybreak-cover.jpg public/media/skybreak-shot1.jpg public/media/skybreak-shot2.jpg
-git checkout $CGV -- public/games/chaos-gambit.html public/media/chaos-gambit-cover.jpg public/media/chaos-gambit-shot1.jpg public/media/chaos-gambit-shot2.jpg public/media/chaos-gambit-trailer.mp4
+git checkout $CGV -- public/games/chaos-gambit.html public/media/chaos-gambit-cover.jpg public/media/chaos-gambit-shot1.jpg public/media/chaos-gambit-shot2.jpg public/media/chaos-gambit-trailer.mp4 public/media/chaos-gambit-hype.mp3
 python3 - <<'PYEOF'
 # the Pulse Tokens' vault: import, export and route TokenVault in the worker, and bind it with its own migration
 p='build-worker.py'; s=open(p).read()

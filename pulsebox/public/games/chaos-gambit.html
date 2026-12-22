@@ -707,7 +707,7 @@ const GAME = {
   let flip = false;
   const sx = s => BX + (flip ? 7 - colOf(s) : colOf(s)) * SQ, sy = s => BY + (flip ? 7 - rowOf(s) : rowOf(s)) * SQ;
   const sqAt = (x, y) => { const c = Math.floor((x - BX) / SQ), r = Math.floor((y - BY) / SQ); if (c < 0 || c > 7 || r < 0 || r > 7) return -1; return flip ? (7 - r) * 8 + 7 - c : r * 8 + c; };
-  const LIGHT = '#ebecd0', DARK = '#739552';
+  let LIGHT = '#ebecd0', DARK = '#739552';
   // the pieces: drawn once each into little canvases (shapes on a 100 x 100 grid)
   const SPR = {};
   function pieceShape(g, k) {
@@ -758,7 +758,9 @@ const GAME = {
     g.globalAlpha = .45; g.strokeStyle = w ? '#ffffff' : '#9a92a8'; g.lineWidth = 2; g.beginPath(); g.moveTo(36, 78); g.lineTo(64, 78); g.stroke(); g.globalAlpha = 1;
     return (SPR[p] = c);
   }
-  const drawPiece = (g, p, x, y, s = 1, a = 1) => { if (!p) return; g.globalAlpha = a; const z = SQ * s; g.drawImage(sprite(p), x + (SQ - z) / 2, y + (SQ - z) / 2 + 2, z, z); g.globalAlpha = 1; };
+  // the equipped piece skin (classic is the plain picture)
+  const pieceImg = p => { const e = K.save.cg && K.save.cg.eq, sk = e && e.skin; return sk && sk !== 'classic' ? skinned(p, sk) : sprite(p); };
+  const drawPiece = (g, p, x, y, s = 1, a = 1) => { if (!p) return; g.globalAlpha = a; const z = SQ * s; g.drawImage(pieceImg(p), x + (SQ - z) / 2, y + (SQ - z) / 2 + 2, z, z); g.globalAlpha = 1; };
 
   /* traps */
   function drawBomb(g, x, y, t, T) {
@@ -1222,6 +1224,7 @@ const GAME = {
     if (q.k === 'ring') { drawRing(g, q, k, a); return true; }
     if (q.k === 'zap') return drawZap(g, q, k, a);
     if (q.k === 'flare') return drawFlare(g, q, k, a);
+    if (q.k === 'crown') { g.save(); g.globalAlpha = Math.min(1, a * 2); g.translate(q.x, q.y); g.rotate(q.rot + q.vr * q.t); drawPiece(g, q.p, -SQ / 2, -SQ / 2, q.s); g.restore(); return true; }
     if (q.k === 'cut') { const L = SQ * .8 * Math.min(1, k * 6); g.save(); g.translate(q.x, q.y); g.rotate(q.a); g.globalAlpha = a; g.strokeStyle = '#ffffff'; g.lineWidth = 2.5 * a + .5; g.lineCap = 'round'; g.beginPath(); g.moveTo(-L, 0); g.lineTo(L, 0); g.stroke(); g.restore(); return true; }
     if (q.k === 'halves') { for (const sd of [-1, 1]) { const d = ease(k) * 16 * sd, fall = k * k * 30; g.save(); g.globalAlpha = 1 - k; g.translate(q.x, q.y); g.rotate(q.a); g.beginPath(); g.rect(-SQ, sd < 0 ? -SQ : 0, SQ * 2, SQ); g.clip(); g.translate(0, d); g.rotate(-q.a); g.translate(0, fall); g.rotate(sd * k * .4); drawPiece(g, q.p, -SQ / 2, -SQ / 2); g.restore(); } return true; }
     if (q.k === 'beam') { drawBeam(g, q, k, a); return true; }
@@ -1413,14 +1416,152 @@ const GAME = {
   function sShatter() { sNoise(0, .45, 'highpass', 4500, .6, .2); for (let i = 0; i < 9; i++) sTone(i * .025, 2200 + R() * 3000, 0, .12, 'triangle', .035); }
   function sThump(v = .35) { sTone(0, 62, 38, .28, 'sine', v); sNoise(0, .06, 'lowpass', 300, .7, .12); }
   function sRise(d = .6) { sTone(0, 180, 900, d, 'sawtooth', .025, d * .8); sNoise(0, d, 'bandpass', 400, 2, .04, 3000); }
+  /* ---------- the hype track: a rock loop that fades in for big moments and fades out when things calm down ---------- */
+  // "JRPG Epic Rock Battle Theme #1" by hydrogene (CC0, opengameart.org), cut to a 16-bar loop
+  const HYPE = { buf: null, loading: false, src: null, gain: null, quiet: 0 };
+  function hypeLoad() {
+    if (HYPE.buf || HYPE.loading || !K.ac || K.bot) return; HYPE.loading = true;
+    fetch('../media/chaos-gambit-hype.mp3').then(r => r.arrayBuffer()).then(b => K.ac.decodeAudioData(b, d => { HYPE.buf = d; }, () => {})).catch(() => { HYPE.loading = false; });
+  }
+  // a big moment: v from about .3 (a check) to 1 (a brilliant move, checkmate)
+  function hypeKick(v) { if (!G) return; hypeLoad(); G.hype = Math.min(1.3, Math.max(G.hype || 0, v) + v * .25); }
+  function stepHype(dt) {
+    const ac = K.ac; if (!ac || !K.master) return;
+    const h = G && screen === 'game' ? G.hype || 0 : 0; if (G) G.hype = Math.max(0, h - dt * .075);
+    // the owner's clip (a knight's fork) gets the stage to itself
+    const duck = G && G.fork && G.fork.music ? .15 : 1, target = h > 0 ? .3 * Math.min(1, h * 1.4) * duck : 0;
+    if (target > 0 && !HYPE.src && HYPE.buf) { const s = ac.createBufferSource(), gn = ac.createGain(); s.buffer = HYPE.buf; s.loop = true; gn.gain.value = 0; s.connect(gn); gn.connect(K.master); s.start(); HYPE.src = s; HYPE.gain = gn; }
+    if (!HYPE.src) return;
+    HYPE.gain.gain.setTargetAtTime(target, ac.currentTime, target > HYPE.gain.gain.value ? .25 : .9);
+    HYPE.quiet = target > 0 ? 0 : HYPE.quiet + dt; if (HYPE.quiet > 4) { try { HYPE.src.stop(); } catch (e) {} HYPE.src = null; }
+  }
+
+  /* ---------- the clock ---------- */
+  // time controls: [label, minutes, increment in seconds]
+  const CLOCKS = [['Off', 0, 0], ['1m', 1, 0], ['3|2', 3, 2], ['5m', 5, 0], ['10m', 10, 0]];
+  function clockFor(i) { const c = CLOCKS[i | 0]; return c && c[1] ? { w: c[1] * 60, b: c[1] * 60, inc: c[2], tick: 99 } : null; }
+  const fmtClock = t => { t = Math.max(0, t); if (t < 10) return t.toFixed(1); const m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + (s < 10 ? '0' : '') + s; };
+  function stepClock(dt) {
+    const C = G.clock; if (!C || G.over || G.turn === 'c' || G.turn === 'x' || !G.log.length) return;
+    const sd = G.turn; C[sd] -= dt;
+    // the last ten seconds tick, and the music climbs
+    if (C[sd] < 10) { const n = Math.ceil(C[sd]); if (n < C.tick) { C.tick = n; sClick(); } if (mine(sd === 'w' ? 0 : 1)) G.hype = Math.max(G.hype || 0, .75), hypeLoad(); } else C.tick = 99;
+    if (C[sd] <= 0) { C[sd] = 0; const foe = other(sd), mat = G.P.b.some(p => p && p[0] === foe && p[1] !== 'K'); finish(mat ? foe : 'draw', mat ? (sd === 'w' ? 'White' : 'Black') + ' ran out of time' : 'Out of time, nothing left to mate with'); }
+  }
+
+  /* ---------- XP, levels and unlocks ---------- */
+  const xpNeed = n => 100 + 40 * (n - 1);
+  function lvlOf(xp) { let n = 1; while (xp >= xpNeed(n)) { xp -= xpNeed(n); n++; } return { n, into: xp, need: xpNeed(n) }; }
+  // everything you can unlock: kind, id, name, level, look
+  const UNL = {
+    skin: [['classic', 'Classic', 1], ['neon', 'Neon', 2], ['gold', 'Gold', 4], ['lava', 'Lava', 6], ['ice', 'Ice', 8], ['shadow', 'Shadow', 10]],
+    board: [['green', 'Club Green', 1, '#ebecd0', '#739552'], ['ocean', 'Ocean', 3, '#dfe9f3', '#5b88b0'], ['royal', 'Royal', 5, '#ece3f5', '#8a62b8'], ['wood', 'Walnut', 7, '#f0d9b5', '#b58863'], ['midnight', 'Midnight', 9, '#c9cde0', '#3c4566'], ['ember', 'Ember', 12, '#f4dcc4', '#a4442a']],
+    trail: [['glow', 'Glow', 1], ['comet', 'Comet', 2], ['lightning', 'Lightning', 4], ['fire', 'Fire', 6], ['rainbow', 'Rainbow', 8]],
+    win: [['confetti', 'Confetti', 1], ['fireworks', 'Fireworks', 5], ['crowns', 'Crown Rain', 11]],
+  };
+  const KINDN = { skin: 'Pieces', board: 'Board', trail: 'Move trail', win: 'Victory' };
+  const EQ = () => { const s = SV(); if (!s.eq) s.eq = { skin: 'classic', board: 'green', trail: 'glow', win: 'confetti' }; if (s.xp == null) s.xp = 0; return s.eq; };
+  const unlocked = (kind, id) => { const it = UNL[kind].find(o => o[0] === id); return !!it && lvlOf(SV().xp).n >= it[2]; };
+  // the board's colours follow the equipped theme
+  function applyTheme() { const b = UNL.board.find(o => o[0] === EQ().board) || UNL.board[0]; LIGHT = b[3]; DARK = b[4]; }
+  // XP for the game just finished: playing, winning, good moves, takes
+  function awardXP(win) {
+    const s = SV(); EQ(); const before = lvlOf(s.xp).n; let xp = 20, why = [];
+    const meSeats = [0, 1, 2].filter(i => G.seats[i] && mine(i)); if (!meSeats.length) return null;
+    const meSides = meSeats.filter(i => i < 2).map(i => i ? 'b' : 'w');
+    const won = (win === 'w' && meSides.includes('w')) || (win === 'b' && meSides.includes('b')) || (win === 'c' && meSeats.includes(2));
+    if (won) { xp += 40; why.push('win'); } else if (win === 'draw') xp += 15;
+    let good = 0, caps = 0; for (const r of G.log) if (r.m && meSides.includes(r.side)) { if (r.grade && (r.grade.k === 'brilliant' || r.grade.k === 'great')) good++; if (r.m.x || r.m.ep) caps++; }
+    xp += good * 8 + caps * 2; if (good) why.push(good + ' great move' + (good > 1 ? 's' : ''));
+    if (won && G.over && G.over.why === 'Checkmate') xp += 15;
+    s.xp += xp; K.persist(); const after = lvlOf(s.xp).n;
+    const unl = []; for (const k in UNL) for (const it of UNL[k]) if (it[2] > before && it[2] <= after) unl.push(KINDN[k] + ': ' + it[1]);
+    return { xp, up: after > before, lvl: after, unl };
+  }
+
+  /* ---------- piece skins: the classic pieces recoloured, with a glow ---------- */
+  const SKINC = {
+    neon: { w: ['#e6fbff', '#59e1ff'], b: ['#4a1d6a', '#ff4fd8'], gw: '#4fe3ff', gb: '#ff4fd8' },
+    gold: { w: ['#fff6c2', '#e0a920', '#9a6a10'], b: ['#8a6a2a', '#3a2808'], gw: 'rgba(255,210,80,.7)', gb: 'rgba(200,150,60,.5)' },
+    lava: { w: ['#fff0b0', '#ff8a2a', '#c22d0c'], b: ['#6a1808', '#160404'], gw: '#ff6a20', gb: '#ff4a10' },
+    ice: { w: ['#ffffff', '#bfe9ff', '#7cc4ef'], b: ['#4f86b0', '#0e1a2a'], gw: '#a8e6ff', gb: '#7fd0ff' },
+    shadow: { w: ['#e9e0ff', '#8c7bb8'], b: ['#5a3a8a', '#070410'], gw: '#9a6bff', gb: '#b06bff' },
+  };
+  const SKS = {};
+  function skinned(p, sk) {
+    const key = sk + p; if (SKS[key]) return SKS[key]; const base = sprite(p), D = SKINC[sk]; if (!D) return base;
+    const t = document.createElement('canvas'); t.width = t.height = 160; const q = t.getContext('2d'), w = p[0] === 'w', cols = w ? D.w : D.b;
+    q.drawImage(base, 0, 0); const gr = q.createLinearGradient(30, 10, 120, 150); cols.forEach((c, i) => gr.addColorStop(i / (cols.length - 1), c));
+    // white pieces are multiplied (outlines stay dark), black ones are screened (their colour shows)
+    q.globalCompositeOperation = w ? 'multiply' : 'screen'; q.fillStyle = gr; q.fillRect(0, 0, 160, 160); q.globalCompositeOperation = 'destination-in'; q.drawImage(base, 0, 0);
+    const c = document.createElement('canvas'); c.width = c.height = 160; const o = c.getContext('2d'); o.shadowColor = w ? D.gw : D.gb; o.shadowBlur = 16; o.drawImage(t, 8, 8, 144, 144); o.shadowBlur = 0; o.drawImage(t, 8, 8, 144, 144);
+    // only keep it once the real piece pictures have loaded
+    if (IMG[p[0] + p[1].toLowerCase()] && IMG[p[0] + p[1].toLowerCase()].complete) SKS[key] = c; return c;
+  }
+
+  /* ---------- the locker: equip what you've unlocked ---------- */
+  let lockTab = 'skin';
+  function drawLocker(g) {
+    const mt = T - menuAt; menuStage(g, mt, true); glassPanel(g, 160, 24, 960, 672, mt, true);
+    const s = SV(), eq = EQ(), L = lvlOf(s.xp);
+    txt(g, 'LOCKER', 640, 70, HF(40, 900), '#f0b8ff', 'center');
+    // level and the bar to the next one
+    txt(g, 'Level ' + L.n, 420, 118, HF(22), INK); rr(g, 520, 108, 340, 18, 9); g.fillStyle = '#2a2530'; g.fill(); rr(g, 520, 108, Math.max(18, 340 * L.into / L.need), 18, 9); const xg = g.createLinearGradient(520, 0, 860, 0); xg.addColorStop(0, '#8a4dff'); xg.addColorStop(1, '#ffd23f'); g.fillStyle = xg; g.fill();
+    txt(g, L.into + ' / ' + L.need + ' XP', 875, 118, BF(15), MUT);
+    // tabs
+    Object.keys(UNL).forEach((k, i) => { const on = lockTab === k; button(g, KINDN[k], 220 + i * 214, 148, 200, 44, () => { lockTab = k; K.sfx(520, .04, 'triangle', .05); }, { col: on ? '#5a3a8a' : PAN2, flat: true, size: 17, ink: on ? '#fff' : MUT }); });
+    // the items
+    UNL[lockTab].forEach((it, i) => {
+      const x = 220 + (i % 3) * 284, y = 214 + Math.floor(i / 3) * 214, ok = L.n >= it[2], on = eq[lockTab] === it[0];
+      button(g, '', x, y, 268, 198, () => { if (!ok) { K.sfx(160, .08, 'square', .05); return; } eq[lockTab] = it[0]; K.persist(); K.chime(660, [0, 7]); }, { col: on ? '#3e2a52' : PAN2, ring: on ? PUR : null, flat: true });
+      g.save(); if (!ok) g.globalAlpha = .4; lockPreview(g, lockTab, it, x + 134, y + 80); g.restore();
+      txt(g, it[1], x + 134, y + 160, HF(19), ok ? INK : MUT, 'center');
+      txt(g, on ? 'EQUIPPED' : ok ? 'Tap to equip' : 'Unlocks at level ' + it[2], x + 134, y + 184, BF(14), on ? '#c77dff' : MUT, 'center');
+      if (!ok) { g.fillStyle = 'rgba(0,0,0,.45)'; rr(g, x + 112, y + 54, 44, 44, 10); g.fill(); icon(g, 'lock', x + 120, y + 62, 28, '#ffd23f'); }
+    });
+    button(g, 'BACK', 540, 640, 200, 44, () => { screen = 'menu'; }, { col: PAN3, size: 18 });
+  }
+  function lockPreview(g, kind, it, cx, cy) {
+    if (kind === 'skin') { const sk = it[0]; for (const [p, dx] of [['wN', -66], ['bQ', 0], ['wK', 66]]) g.drawImage(sk === 'classic' ? sprite(p) : skinned(p, sk), cx + dx - 34, cy - 40, 68, 68); }
+    if (kind === 'board') { for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) { g.fillStyle = (r + c) % 2 ? it[4] : it[3]; g.fillRect(cx - 90 + c * 30, cy - 56 + r * 28, 30, 28); } }
+    if (kind === 'trail') { const pts = []; for (let i = 0; i <= 20; i++) { const u = i / 20; pts.push([cx - 100 + u * 200, cy + Math.sin(u * Math.PI) * -40 + 10]); } trailDraw(g, pts, it[0], 'w', T); drawPiece(g, 'wN', cx + 100 - SQ / 2, cy - SQ / 2 + 4, .8); }
+    if (kind === 'win') { const n = it[0] === 'crowns' ? 5 : 9; for (let i = 0; i < n; i++) { const a = T * 2 + i * 2.1, x = cx + Math.cos(a) * (30 + i * 6), y = cy + Math.sin(a * 1.3) * 34; if (it[0] === 'crowns') drawPiece(g, 'wK', x - 20, y - 20, .45); else { g.fillStyle = ['#ffd23f', '#c77dff', '#81b64c', '#ff6a5a', '#5fd0ff'][i % 5]; if (it[0] === 'fireworks') { g.beginPath(); g.arc(x, y, 3, 0, TAU); g.fill(); g.globalAlpha = .4; g.beginPath(); g.arc(x, y, 9 + 4 * Math.sin(T * 6 + i), 0, TAU); g.fill(); g.globalAlpha = 1; } else g.fillRect(x - 4, y - 2, 8, 4); } } }
+  }
+
+  /* ---------- move trails ---------- */
+  function trailDraw(g, tr, kind, side, t) {
+    if (tr.length < 2) return; g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; g.lineJoin = 'round';
+    const n = tr.length, seg = (i, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(tr[i - 1][0], tr[i - 1][1]); g.lineTo(tr[i][0], tr[i][1]); g.stroke(); };
+    if (kind === 'comet') for (let i = 1; i < n; i++) { const f = i / n; seg(i, 'rgba(255,150,60,' + f * .35 + ')', 6 + f * 22); seg(i, 'rgba(255,240,200,' + f * .8 + ')', 2 + f * 6); }
+    else if (kind === 'lightning') { for (const [w, col] of [[8, 'rgba(90,170,255,.35)'], [2.5, 'rgba(230,245,255,.95)']]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); for (let i = 0; i < n; i++) { const j = i && i < n - 1 ? Math.sin(t * 60 + i * 9.1) * 7 : 0; i ? g.lineTo(tr[i][0] + j, tr[i][1] - j) : g.moveTo(tr[i][0], tr[i][1]); } g.stroke(); } }
+    else if (kind === 'fire') for (let i = 1; i < n; i++) { const f = i / n, fl = 1 + Math.sin(t * 30 + i) * .25; seg(i, 'rgba(255,80,20,' + f * .4 + ')', (8 + f * 20) * fl); seg(i, 'rgba(255,200,60,' + f * .6 + ')', (3 + f * 8) * fl); }
+    else if (kind === 'rainbow') for (let i = 1; i < n; i++) { const f = i / n; seg(i, 'hsla(' + ((t * 200 + i * 30) % 360) + ',90%,60%,' + f * .6 + ')', 4 + f * 16); }
+    else { const wc = side === 'b' ? '120,140,255' : '255,230,160'; for (let i = 1; i < n; i++) { const f = i / n; seg(i, 'rgba(' + wc + ',' + f * .3 + ')', 3 + f * 13); } }
+    g.restore();
+  }
+  // a few sparks off the trail, for the livelier ones
+  function trailFx(kind, x, y) {
+    if (kind === 'comet' && R() < .5) fx({ k: 'spark', x, y, vx: (R() - .5) * 80, vy: (R() - .5) * 80, g: 0, life: .3, s: 2, c: '#ffd9a0' });
+    if (kind === 'fire' && R() < .7) fx({ k: 'spark', x: x + (R() - .5) * 16, y, vx: (R() - .5) * 30, vy: -60 - R() * 60, g: -40, life: .4, s: 2.5, c: R() < .5 ? '#ff8a3a' : '#ffd23f' });
+    if (kind === 'rainbow' && R() < .4) fx({ k: 'spark', x, y, vx: (R() - .5) * 60, vy: (R() - .5) * 60, g: 0, life: .35, s: 2, c: 'hsl(' + Math.floor(R() * 360) + ',90%,65%)' });
+  }
+
+  /* ---------- victory effects ---------- */
+  function victoryFx() {
+    const kind = EQ().win;
+    if (kind === 'fireworks') { for (let i = 0; i < 7; i++) setTimeout(() => { if (!G) return; const x = BX + SQ * (1 + R() * 6), y = BY + SQ * (1 + R() * 4), c = ['#ffd23f', '#c77dff', '#5fd0ff', '#ff6a5a', '#81b64c'][i % 5]; for (let j = 0; j < 34; j++) { const a = j / 34 * TAU, v = 140 + R() * 60; fx({ k: 'spark', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 120, life: .9, s: 3, c }); } fx({ k: 'flare', x, y, life: .3, c: '255,240,200', s: 1.4 }); sNoise(0, .25, 'lowpass', 600, .7, .25); sTone(0, 900, 300, .15, 'triangle', .03); }, i * 260); return; }
+    if (kind === 'crowns') { for (let i = 0; i < 26; i++) setTimeout(() => { if (G) fx({ k: 'crown', x: BX + R() * SQ * 8, y: BY - 30, vx: (R() - .5) * 40, vy: 60 + R() * 80, g: 220, life: 2.2, s: .35 + R() * .25, rot: R() * TAU, vr: (R() - .5) * 4, p: R() < .5 ? 'wK' : 'wQ' }); }, i * 70); return; }
+    for (let i = 0; i < 6; i++) setTimeout(() => burst(BX + R() * SQ * 8, BY + R() * SQ * 4, ['#8be04e', '#ffd23f', '#c77dff', '#ffffff'], 30, 300), i * 220);
+  }
   /* ---------- the game ---------- */
   // seats: 0 White, 1 Black, 2 Chaos. kind: 'me' (played on this device), 'bot', 'net' (someone online)
   const SEATC = ['#f4f1e8', '#2c2a33', '#c77dff'], SEATN = ['White', 'Black', 'Chaos'];
   const SV = () => K.save.cg || (K.save.cg = { wins: 0, played: 0, rate: false, mode: 'chaos', seats: [{ kind: 'me', lv: 1 }, { kind: 'bot', lv: 1 }, { kind: 'bot', lv: 1 }] });
   let screen = 'menu', G = null, T = 0, mx = -1, my = -1, btns = [], hover = null;
-  function newGame(mode, seats, online) {
+  function newGame(mode, seats, online, clk) {
     G = { scorch: [], cracks: [], trail: [], jolt: null, land: null, hold: 0, ifr: null, ghosts: [], fork: null, prom: null, wall: null, wave: null, punch: null, threat: null, evHist: [0], drop: null, snap: null, banner: null, mode, seats, online: !!online, P: fromFen(START), turn: 'w', n: 0, log: [], sel: -1, tool: null, shoveFrom: -1, anim: null, over: null, busy: false, wait: 0, ev: {}, last: null, promo: null, msg: '', msgT: 0, caps: { w: [], b: [] }, lastGrade: null, std: true, chk: null, mate: null, mateDone: null };
     G.P.hist.push(posKey(G.P));
+    G.clock = clockFor(clk != null ? clk : SV().clock); G.hype = 0; G.xpRes = null; applyTheme(); hypeLoad();
     flip = seats[1].kind === 'me' && seats[0].kind !== 'me';
     screen = 'game'; FX.length = 0;
     if (SV().rate) rateNow();
@@ -1436,7 +1577,8 @@ const GAME = {
   function doMove(m, remote) {
     if (G.over || G.turn === 'c') return;
     const P = G.P, before = clone(P), L = legal(P), san = sanOf(P, m, L), side = P.side;
-    if (!remote && G.online) MP.send({ t: 'mv', u: uciOf(m), n: G.n });
+    if (!remote && G.online) MP.send({ t: 'mv', u: uciOf(m), n: G.n, ck: G.clock ? G.clock[P.side] : undefined });
+    if (G.clock) { G.clock[P.side] += G.clock.inc; G.clock.tick = 99; }
     G.n++;
     for (const c of G.cracks) c.a -= .1; G.cracks = G.cracks.filter(c => c.a > 0); if (G.mode !== 'chaos') { for (const c of G.scorch) c.a -= .1; G.scorch = G.scorch.filter(c => c.a > 0); }
     if (m.x || m.ep) { G.caps[side].push(m.x || other(side) + 'P'); }
@@ -1449,6 +1591,7 @@ const GAME = {
     G.log.push(rec);
     // sounds and sparks
     const cx = sx(m.t) + SQ / 2, cy = sy(m.t) + SQ / 2;
+    if (inCheck(P, P.side) && legal(P).length) hypeKick(.4); if ((m.x && VAL[m.x[1]] >= 5)) hypeKick(.6);
     G.chk = inCheck(P, P.side) && legal(P).length ? { sq: kingSq(P, P.side), from: checkers(P), t: 0, on: 0 } : null;
     if (ev.glued) { setTimeout(() => { say('STUCK!', cx, cy - 20, '#6ee06e', 22); burst(cx, cy, ['#6ee06e', '#3aa04a'], 20, 140); K.sfx(120, .3, 'sine', .1, -30); }, 220); }
     if (SV().rate) gradeMove(rec);
@@ -1467,7 +1610,7 @@ const GAME = {
       boom2(x, y, bl.sq); for (const q of blastOf(bl.sq)) G.scorch.push({ sq: q, a: 1, r: R() * TAU }); for (const [q, p] of bl.gone) { G.caps[p[0] === 'w' ? 'b' : 'w'].push(p); shatter(p, q); }
       if (bl.gone.length) say('+' + bl.gone.reduce((s, g2) => s + VAL[g2[1][1]], 0) + ' CHAOS', x, y - 40, '#c77dff', 24);
     }
-    G.chaosBlasts = ev.blasts.length;
+    G.chaosBlasts = ev.blasts.length; if (ev.blasts.some(b2 => !b2.dud)) hypeKick(.5);
     { const show = () => { if (G && G.turn === 'c') banner('CHAOS TURN', PUR, mine(2) ? 'Pick a tool: bomb, glue, snare or shove' : G.seats[2].name + ' is up to something…'); }; if (ev.blasts.some(b2 => !b2.dud)) setTimeout(show, 1100); else show(); }
     if (endCheck()) return;
     G.wait = 0;
@@ -1506,7 +1649,8 @@ const GAME = {
     G.pend = [why === 'Checkmate' ? 'CHECKMATE' : win === 'c' ? 'CHAOS WINS' : win === 'draw' ? 'DRAW' : 'GAME OVER', win === 'c' ? PUR : why === 'Checkmate' ? '#ffd23f' : INK];
     const s = SV(); s.played++;
     const myWin = (win === 'w' && mine(0)) || (win === 'b' && mine(1)) || (win === 'c' && G.mode === 'chaos' && mine(2));
-    if (myWin) { s.wins++; K.score = s.wins; K.chime(523, [0, 4, 7, 12, 16, 19, 24]); for (let i = 0; i < 6; i++) setTimeout(() => burst(BX + R() * SQ * 8, BY + R() * SQ * 4, ['#8be04e', '#ffd23f', '#c77dff', '#ffffff'], 30, 300), (G.mate ? 1900 : 0) + i * 220); }
+    if (myWin) { s.wins++; K.score = s.wins; K.chime(523, [0, 4, 7, 12, 16, 19, 24]); setTimeout(() => { if (G) victoryFx(); }, G.mate ? 1900 : 0); }
+    G.xpRes = awardXP(win); if (why === 'Checkmate') hypeKick(1.1);
     else K.sfx(160, .6, 'triangle', .08, -60);
     K.persist();
     try { if (myWin && window.parent !== window) window.parent.postMessage({ pbx: 'score', score: s.wins }, location.origin); } catch (e) {}
@@ -1534,7 +1678,7 @@ const GAME = {
     G.lastGrade = { rec, t: 0 }; G.evNow = a;
     const gx = sx(rec.m.t) + SQ / 2, gy = sy(rec.m.t) + SQ / 2;
     if (['blunder', 'mistake'].includes(rec.grade.k)) { K.sfx(140, .2, 'sawtooth', .05, -30); if (rec.grade.k === 'blunder') { K.shake(4); sparkle(gx, gy, '#ca3431', 16); G.cracks.push({ sq: rec.m.t, a: 1, r: R() * TAU }); } }
-    if (['brilliant', 'great', 'best'].includes(rec.grade.k)) { if (rec.grade.k !== 'best' && G.log[G.log.length - 1] === rec) playGood(); sparkle(gx, gy, CLS[rec.grade.k].c, rec.grade.k === 'best' ? 10 : 26); if (rec.grade.k === 'brilliant' || rec.grade.k === 'great') rays(gx, gy, CLS[rec.grade.k].c); }
+    if (['brilliant', 'great', 'best'].includes(rec.grade.k)) { if (rec.grade.k !== 'best' && G.log[G.log.length - 1] === rec) hypeKick(1); sparkle(gx, gy, CLS[rec.grade.k].c, rec.grade.k === 'best' ? 10 : 26); if (rec.grade.k === 'brilliant' || rec.grade.k === 'great') rays(gx, gy, CLS[rec.grade.k].c); }
     G.evHist.push(a.cp);
   }
   function accuracy(side) { const L = G.log.filter(r => r.side === side && r.grade); if (!L.length) return null; return Math.round(L.reduce((s, r) => s + r.grade.acc, 0) / L.length); }
@@ -1607,6 +1751,8 @@ const GAME = {
     if (k === 'flip') { g.beginPath(); g.moveTo(5, 9); g.lineTo(19, 9); g.moveTo(15, 5); g.lineTo(19, 9); g.lineTo(15, 13); g.moveTo(19, 16); g.lineTo(5, 16); g.moveTo(9, 12); g.lineTo(5, 16); g.lineTo(9, 20); g.stroke(); }
     if (k === 'flag') { g.beginPath(); g.moveTo(6, 22); g.lineTo(6, 3); g.stroke(); g.beginPath(); g.moveTo(6, 4); g.lineTo(19, 7); g.lineTo(6, 12); g.fill(); }
     if (k === 'coach') { g.beginPath(); g.moveTo(3, 18); g.lineTo(9, 11); g.lineTo(13, 15); g.lineTo(21, 5); g.stroke(); g.beginPath(); g.moveTo(16, 5); g.lineTo(21, 5); g.lineTo(21, 10); g.stroke(); }
+    if (k === 'lock') { g.beginPath(); g.arc(12, 9, 5, Math.PI, 0); g.stroke(); g.fillRect(5, 10, 14, 11); }
+    if (k === 'clock') { g.beginPath(); g.arc(12, 13, 9, 0, TAU); g.stroke(); g.beginPath(); g.moveTo(12, 13); g.lineTo(12, 8); g.moveTo(12, 13); g.lineTo(16, 15); g.stroke(); g.fillRect(10, 1, 4, 3); }
     if (k === 'home') { g.beginPath(); g.moveTo(3, 12); g.lineTo(12, 4); g.lineTo(21, 12); g.stroke(); g.fillRect(6, 12, 12, 9); }
     g.restore();
   }
@@ -1729,12 +1875,21 @@ const GAME = {
     const y2 = 292 + rows * 62 + 8;
     // ratings: a switch
     card(g, 260, y2, 760, 64, { fill: PAN2 });
-    icon(g, 'coach', 280, y2 + 18, 28, s.rate ? '#26c2a3' : MUT); txt(g, 'Move ratings', 324, y2 + 22, HF(19), INK); txt(g, 'Grades every move live: Best, Mistake, Blunder… and an eval bar', 324, y2 + 46, BF(15), MUT);
-    toggle(g, 940, y2 + 18, s.rate, () => { s.rate = !s.rate; K.persist(); });
+    icon(g, 'coach', 280, y2 + 18, 28, s.rate ? '#26c2a3' : MUT); txt(g, 'Move ratings', 324, y2 + 22, HF(19), INK); txt(g, 'Live grades and an eval bar', 324, y2 + 46, BF(15), MUT);
+    toggle(g, 556, y2 + 18, s.rate, () => { s.rate = !s.rate; K.persist(); });
+    // the clock: off, or a time control
+    icon(g, 'clock', 628, y2 + 20, 26, s.clock ? '#ffd23f' : MUT); txt(g, 'Clock', 662, y2 + 33, HF(19), INK);
+    rr(g, 728, y2 + 13, 278, 38, 10); g.fillStyle = '#2a2825'; g.fill();
+    CLOCKS.forEach(([n], k) => { const on = (s.clock | 0) === k; button(g, n, 731 + k * 54.6, y2 + 16, 51, 32, () => { s.clock = k; K.persist(); K.sfx(560, .03, 'triangle', .05); }, { col: on ? (k ? '#b8862a' : GRN) : '#2a2825', size: 14, flat: true, ink: on ? '#ffffff' : '#8a867e' }); });
     hypeButton(g, 260, y2 + 84, 370, 66, GRN, mt, 0); hypeButton(g, 650, y2 + 84, 370, 66, '#4a7fa8', mt, .5);
     button(g, 'PLAY', 260, y2 + 84, 370, 66, () => { const seats = s.seats.slice(0, chaos ? 3 : 2).map(o => Object.assign({}, o, { name: o.kind === 'me' ? 'You' : 'Bot · ' + LEVELS[o.lv].n })); if (!chaos) seats.push({ kind: 'bot', lv: 1 }); newGame(s.mode, seats); }, { size: 26 });
     button(g, chaos ? 'ONLINE · CHAOS' : 'ONLINE · CLASSIC', 650, y2 + 84, 370, 66, () => netOpen(), { size: 22, col: '#4a7fa8' });
     drawShines(g);
+    { const L = lvlOf(SV().xp || 0); EQ(); const x = 1068, y = 30, hv = mx >= x && mx <= x + 196 && my >= y && my <= y + 64;
+      rr(g, x, y, 196, 64, 14); g.fillStyle = hv ? '#3e2a52' : 'rgba(30,22,40,.9)'; g.fill(); g.strokeStyle = 'rgba(199,125,255,.6)'; g.lineWidth = 2; g.stroke();
+      txt(g, 'Lv ' + L.n, x + 16, y + 22, HF(20), '#ffd23f'); txt(g, 'LOCKER', x + 182, y + 22, HF(15), '#f0b8ff', 'right');
+      rr(g, x + 16, y + 40, 164, 10, 5); g.fillStyle = '#2a2530'; g.fill(); rr(g, x + 16, y + 40, Math.max(10, 164 * L.into / L.need), 10, 5); g.fillStyle = '#c77dff'; g.fill();
+      btns.push({ x, y, w: 196, h: 64, fn: () => { screen = 'locker'; lockTab = 'skin'; K.sfx(520, .05, 'triangle', .06); } }); }
     if (s.played) txt(g, 'Games played ' + s.played + '  ·  wins ' + s.wins, 640, y2 + 178, BF(15), '#8f8a99', 'center');
     g.restore();
   }
@@ -1742,6 +1897,7 @@ const GAME = {
   function toggle(g, x, y, on, fn) { rr(g, x, y, 56, 30, 15); g.fillStyle = on ? '#26a08a' : '#55524c'; g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(on ? x + 41 : x + 15, y + 15, 11, 0, TAU); g.fill(); btns.push({ x: x - 10, y: y - 6, w: 76, h: 42, fn }); }
 
   function drawBoard(g) {
+    applyTheme();
     const P = G.P;
     // the frame
     g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 30; g.shadowOffsetY = 10; rr(g, BX, BY, SQ * 8, SQ * 8, 6); g.fillStyle = DARK; g.fill(); g.restore();
@@ -1792,7 +1948,7 @@ const GAME = {
       else drawPiece(g, p, sx(s) + wob + jx, sy(s) + jy, lift);
       if (P.stuck[s]) drawStuck(g, sx(s), sy(s), P.stuck[s], T); }
     if (A && A.fin) { drawFinUnder(g, A); drawLaser(g, A); }
-    if (G.trail.length > 1) { g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; const tr = G.trail, wc = A && A.p[0] === 'b' ? '120,140,255' : '255,230,160'; for (let i = 1; i < tr.length; i++) { const f = i / tr.length; g.strokeStyle = 'rgba(' + wc + ',' + f * .3 + ')'; g.lineWidth = 3 + f * 13; g.beginPath(); g.moveTo(tr[i - 1][0], tr[i - 1][1]); g.lineTo(tr[i][0], tr[i][1]); g.stroke(); } g.restore(); }
+    if (G.trail.length > 1) trailDraw(g, G.trail, EQ().trail, A && A.p[0] === 'b' ? 'b' : 'w', T);
     drawGhosts(g);
     if (A && A.fin) drawFinOver(g, A);
     else if (A) {
@@ -1837,7 +1993,9 @@ const GAME = {
     if (ac != null) { rr(g, BX + SQ * 8 - 170, y + 8, 66, 26, 6); g.fillStyle = '#3a3733'; g.fill(); txt(g, ac + '%', BX + SQ * 8 - 137, y + 21, HF(13), '#9fd36a', 'center'); }
     // whose turn: a clock-like box on the right
     rr(g, BX + SQ * 8 - 94, y + 2, 94, 36, 6); g.fillStyle = on ? (s ? '#2c2a26' : '#f4f1e8') : '#33302c'; g.fill();
-    if (on && (st.kind !== 'me' || G.busy)) for (let k = 0; k < 3; k++) { g.fillStyle = s ? INK : '#262421'; g.globalAlpha = .3 + .7 * Math.max(0, Math.sin(T * 6 - k)); g.beginPath(); g.arc(BX + SQ * 8 - 64 + k * 16, y + 20, 5, 0, TAU); g.fill(); g.globalAlpha = 1; }
+    if (G.clock) { const t = G.clock[side], low = t < 10, run = on && G.log.length > 0; if (low && run) { rr(g, BX + SQ * 8 - 94, y + 2, 94, 36, 6); g.fillStyle = 'rgba(220,40,30,' + (.55 + .35 * Math.sin(T * 10)) + ')'; g.fill(); }
+      txt(g, fmtClock(t), BX + SQ * 8 - 47, y + 21, HF(low ? 20 : 19), low && run ? '#ffffff' : on ? (s ? INK : '#262421') : '#8a867e', 'center'); }
+    else if (on && (st.kind !== 'me' || G.busy)) for (let k = 0; k < 3; k++) { g.fillStyle = s ? INK : '#262421'; g.globalAlpha = .3 + .7 * Math.max(0, Math.sin(T * 6 - k)); g.beginPath(); g.arc(BX + SQ * 8 - 64 + k * 16, y + 20, 5, 0, TAU); g.fill(); g.globalAlpha = 1; }
     else txt(g, on ? 'MOVE' : '–', BX + SQ * 8 - 47, y + 21, HF(14), on ? (s ? INK : '#262421') : '#6a665f', 'center');
   }
   // the right side: chaos, the coach, the moves, and the buttons
@@ -1902,11 +2060,13 @@ const GAME = {
     const O = G.over; if (!O || O.t < 1.2) return;
     const a = Math.min(1, (O.t - 1.2) * 3), cx = BX + SQ * 4;
     g.globalAlpha = a; g.fillStyle = 'rgba(20,18,16,.55)'; g.fillRect(BX, BY, SQ * 8, SQ * 8);
-    g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 30; card(g, BX + 64, BY + 140, SQ * 8 - 128, 316, { fill: PAN }); g.restore();
+    g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 30; card(g, BX + 64, BY + 140, SQ * 8 - 128, 336, { fill: PAN }); g.restore();
     const col = O.win === 'c' ? PUR : O.win === 'draw' ? MUT : GRN; rr(g, BX + 64, BY + 140, SQ * 8 - 128, 8, 4); g.fillStyle = col; g.fill();
     const head = O.win === 'draw' ? 'Draw' : O.win === 'c' ? 'Chaos wins!' : (O.win === 'w' ? 'White' : 'Black') + ' wins';
     if (O.win === 'w' || O.win === 'b') drawPiece(g, O.win + 'K', cx - SQ / 2, BY + 160, 1); else if (O.win === 'c') { g.fillStyle = PUR; g.beginPath(); g.arc(cx, BY + 198, 30, 0, TAU); g.fill(); icon(g, 'bomb', cx - 18, BY + 180, 36, '#1b1a24'); }
     txt(g, head, cx, BY + 266, HF(36), INK, 'center'); txt(g, O.why, cx, BY + 304, BF(18), MUT, 'center');
+    const XR = G.xpRes; if (XR) { const k = Math.min(1, Math.max(0, (O.t - 1.5) * 2)); txt(g, '+' + Math.round(XR.xp * k) + ' XP', BX + SQ * 8 - 100, BY + 176, HF(22), '#ffd23f', 'center'); if (XR.up && k >= 1) { const p = 1 + .08 * Math.sin(T * 8); g.save(); g.translate(BX + SQ * 8 - 100, BY + 204); g.scale(p, p); txt(g, 'LEVEL ' + XR.lvl + '!', 0, 0, HF(18), '#c77dff', 'center'); g.restore(); }
+      if (XR.unl.length && k >= 1) txt(g, 'Unlocked: ' + XR.unl.join(', '), cx, BY + 462, BF(15), '#f0b8ff', 'center'); }
     if (SV().rate) { [['w', cx - 120], ['b', cx + 120]].forEach(([sd, x]) => { const ac = accuracy(sd), n = k2 => G.log.filter(r => r.side === sd && r.grade && r.grade.k === k2).length;
         txt(g, (sd === 'w' ? 'White ' : 'Black ') + (ac == null ? '–' : ac + '%'), x, BY + 328, HF(15), '#9fd36a', 'center');
         let bx = x - 66; for (const k2 of ['best', 'mistake', 'blunder']) { const C = CLS[k2]; g.fillStyle = C.c; g.beginPath(); g.arc(bx, BY + 352, 9, 0, TAU); g.fill(); txt(g, C.g, bx, BY + 353, HF(C.g.length > 1 ? 8 : 10), '#fff', 'center'); txt(g, String(n(k2)), bx + 14, BY + 353, BF(14, 800), INK); bx += 50; } }); }
@@ -1923,14 +2083,14 @@ const GAME = {
     const s = SV(), chaos = s.mode === 'chaos';
     Object.assign(MP.opts, {
       max: chaos ? 3 : 2, min: 1, bots: 1, solo: false,
-      config: () => ({ mode: s.mode, lv: 1 }),
+      config: () => ({ mode: s.mode, lv: 1, clock: s.clock | 0 }),
       onStart: (cfg, roster) => {
         const seats = [0, 1, 2].map(i => { const r = roster[i]; if (!r) return { kind: 'bot', lv: cfg.lv, name: 'Bot' }; return { kind: r.bot ? 'bot' : r.id === MP.id ? 'me' : 'net', lv: cfg.lv, name: r.name, id: r.id }; });
-        newGame(cfg.mode || 'classic', seats, true);
+        newGame(cfg.mode || 'classic', seats, true, cfg.clock | 0);
       },
       onMsg: m => {
         if (!G || !G.online) return;
-        if (m.t === 'mv' && m.n === G.n) { const mv = legal(G.P).find(o => uciOf(o) === m.u); if (mv) doMove(mv, true); }
+        if (m.t === 'mv' && m.n === G.n) { const mv = legal(G.P).find(o => uciOf(o) === m.u); if (mv) { if (G.clock && m.ck != null) G.clock[G.P.side] = m.ck; doMove(mv, true); } }
         else if (m.t === 'cx' && m.n === G.n) doChaosAct(m.a, true);
         else if (m.t === 'resign') resign(m.s);
       },
@@ -1946,15 +2106,15 @@ const GAME = {
   /* ---------- the kit hooks ---------- */
   GAME.reset = () => { T = 0; FX.length = 0; SV(); if (!K.bot) { screen = 'menu'; G = null; } };
   GAME.update = dt => {
-    T += dt; stepFx(dt);
+    T += dt; stepFx(dt); stepHype(dt);
     if (screen !== 'game' || !G) return;
     if (G.hold > 0) G.hold -= dt;
-    else if (G.anim && G.anim.fin) { const A = G.anim, t0 = A.tt; A.tt += dt * finSlow(A) * (A.spd || 1.5); A.k = A.tt / A.d; finEvents(A, t0, A.tt); const F = finPos(A); if (F.a > .5 && (F.h > 2 || A.fin === 'P' || A.tt > A.hitT)) { G.trail.push([F.x + SQ / 2, F.y + SQ / 2]); if (G.trail.length > 12) G.trail.shift(); }
+    else if (G.anim && G.anim.fin) { const A = G.anim, t0 = A.tt; A.tt += dt * finSlow(A) * (A.spd || 1.5); A.k = A.tt / A.d; finEvents(A, t0, A.tt); const F = finPos(A); if (F.a > .5 && (F.h > 2 || A.fin === 'P' || A.tt > A.hitT)) { G.trail.push([F.x + SQ / 2, F.y + SQ / 2]); trailFx(EQ().trail, F.x + SQ / 2, F.y + SQ / 2); if (G.trail.length > 12) G.trail.shift(); }
       if (A.tt >= A.d) { G.anim = null; if (A.promo) startProm(A); if (A.fin === 'R') { dust(sx(A.t) + SQ / 2, sy(A.t) + SQ / 2); G.land = { sq: A.t, t: 0, w: .8 }; K.sfx(90, .15, 'sine', .1, -30); } } }
-    else if (G.anim) { const A = G.anim; A.k += dt / (A.d || .24); if (A.w && !A.cs) moveStyle(A, dt); const [ax, ay] = animPos(A); G.trail.push([ax + SQ / 2, ay + SQ / 2]); if (G.trail.length > 12) G.trail.shift();
+    else if (G.anim) { const A = G.anim; A.k += dt / (A.d || .24); if (A.w && !A.cs) moveStyle(A, dt); const [ax, ay] = animPos(A); G.trail.push([ax + SQ / 2, ay + SQ / 2]); trailFx(EQ().trail, ax + SQ / 2, ay + SQ / 2); if (G.trail.length > 12) G.trail.shift();
       if (A.k >= 1) { G.anim = null; if (A.promo) startProm(A); if (A.w) impact(A); else { const x = sx(A.t) + SQ / 2, y = sy(A.t) + SQ / 2; dust(x, y); G.land = { sq: A.t, t: 0, w: .6 }; K.shake(5); } } }
     if (!G.anim && G.trail.length) G.trail.shift();
-    if (G.land) { G.land.t += dt; if (G.land.t > .36) G.land = null; } stepGhosts(dt); stepFork(dt); stepProm(dt); for (const k of ['wave', 'punch', 'threat', 'ifr', 'wall']) if (G[k]) { G[k].t += dt; if (G[k].t > 1.8) G[k] = null; } heartbeat(dt); if (G.jolt) { G.jolt.t += dt; if (G.jolt.t > .7) G.jolt = null; }
+    if (G.land) { G.land.t += dt; if (G.land.t > .36) G.land = null; } stepGhosts(dt); stepFork(dt); stepProm(dt); stepClock(dt); for (const k of ['wave', 'punch', 'threat', 'ifr', 'wall']) if (G[k]) { G[k].t += dt; if (G[k].t > 1.8) G[k] = null; } heartbeat(dt); if (G.jolt) { G.jolt.t += dt; if (G.jolt.t > .7) G.jolt = null; }
     fuseSparks(dt); wisps(dt);
     if (G.banner) G.banner.t += dt; if (G.drop) { G.drop.t += dt; if (G.drop.t > .5) G.drop = null; } if (G.snap) { G.snap.t += dt; if (G.snap.t > .5) G.snap = null; }
     if (G.lastGrade) G.lastGrade.t += dt;
@@ -1965,6 +2125,7 @@ const GAME = {
   };
   GAME.draw = g => {
     btns = []; hover = null;
+    if (screen === 'locker') { drawLocker(g); drawFx(g); return; }
     if (screen === 'menu' || screen === 'lobby' || !G) { drawMenu(g); drawFx(g); return; }
     bg(g); drawEvalBar(g); const top = flip ? 0 : 1; playerBar(g, top, 8); playerBar(g, 1 - top, BY + SQ * 8 + 8); const PU = G.punch, pa = PU && PU.t < .3 ? PU.a * Math.sin(PU.t / .3 * Math.PI) * (1 - PU.t / .3) * 2 : 0, MZ = mateZoom(); g.save(); if (MZ) { g.beginPath(); g.rect(BX - 6, BY - 6, SQ * 8 + 12, SQ * 8 + 12); g.clip(); g.translate(MZ[0], MZ[1]); g.scale(MZ[2], MZ[2]); g.translate(-MZ[0], -MZ[1]); } if (pa) { g.translate(PU.x, PU.y); g.scale(1 + pa, 1 + pa); g.translate(-PU.x, -PU.y); } drawBoard(g); drawForkFrame(g); drawWall(g); drawThreats(g); drawImpactFrame(g); drawMate(g); drawCheck(g); drawFx(g); g.restore(); drawMateText(g); drawDanger(g); drawPanel(g); drawEnd(g);
     // phones held upright: the game is made for sideways
@@ -1977,7 +2138,7 @@ const GAME = {
   };
   GAME.move = (x, y) => { mx = x; my = y; };
   GAME.key = (code, down) => { if (!down || !G) return; if (code === 'KeyF') flip = !flip; if (code === 'KeyR') toggleRate(); };
-  GAME.esc = () => { if (G && (G.sel >= 0 || G.tool || G.promo)) { G.sel = -1; G.tool = null; G.promo = null; G.shoveFrom = -1; return true; } return false; };
+  GAME.esc = () => { if (screen === 'locker') { screen = 'menu'; return true; } if (G && (G.sel >= 0 || G.tool || G.promo)) { G.sel = -1; G.tool = null; G.promo = null; G.shoveFrom = -1; return true; } return false; };
   // the title screen plays a chaos game between bots, quickly
   GAME.bot = dt => {
     if (!G || G.over && G.over.t > 4) { newGame('chaos', [{ kind: 'bot', lv: 0, name: 'Bot' }, { kind: 'bot', lv: 0, name: 'Bot' }, { kind: 'bot', lv: 1, name: 'Chaos' }]); flip = false; }

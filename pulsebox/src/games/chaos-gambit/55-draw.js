@@ -27,6 +27,8 @@
     if (k === 'flip') { g.beginPath(); g.moveTo(5, 9); g.lineTo(19, 9); g.moveTo(15, 5); g.lineTo(19, 9); g.lineTo(15, 13); g.moveTo(19, 16); g.lineTo(5, 16); g.moveTo(9, 12); g.lineTo(5, 16); g.lineTo(9, 20); g.stroke(); }
     if (k === 'flag') { g.beginPath(); g.moveTo(6, 22); g.lineTo(6, 3); g.stroke(); g.beginPath(); g.moveTo(6, 4); g.lineTo(19, 7); g.lineTo(6, 12); g.fill(); }
     if (k === 'coach') { g.beginPath(); g.moveTo(3, 18); g.lineTo(9, 11); g.lineTo(13, 15); g.lineTo(21, 5); g.stroke(); g.beginPath(); g.moveTo(16, 5); g.lineTo(21, 5); g.lineTo(21, 10); g.stroke(); }
+    if (k === 'lock') { g.beginPath(); g.arc(12, 9, 5, Math.PI, 0); g.stroke(); g.fillRect(5, 10, 14, 11); }
+    if (k === 'clock') { g.beginPath(); g.arc(12, 13, 9, 0, TAU); g.stroke(); g.beginPath(); g.moveTo(12, 13); g.lineTo(12, 8); g.moveTo(12, 13); g.lineTo(16, 15); g.stroke(); g.fillRect(10, 1, 4, 3); }
     if (k === 'home') { g.beginPath(); g.moveTo(3, 12); g.lineTo(12, 4); g.lineTo(21, 12); g.stroke(); g.fillRect(6, 12, 12, 9); }
     g.restore();
   }
@@ -149,12 +151,21 @@
     const y2 = 292 + rows * 62 + 8;
     // ratings: a switch
     card(g, 260, y2, 760, 64, { fill: PAN2 });
-    icon(g, 'coach', 280, y2 + 18, 28, s.rate ? '#26c2a3' : MUT); txt(g, 'Move ratings', 324, y2 + 22, HF(19), INK); txt(g, 'Grades every move live: Best, Mistake, Blunder… and an eval bar', 324, y2 + 46, BF(15), MUT);
-    toggle(g, 940, y2 + 18, s.rate, () => { s.rate = !s.rate; K.persist(); });
+    icon(g, 'coach', 280, y2 + 18, 28, s.rate ? '#26c2a3' : MUT); txt(g, 'Move ratings', 324, y2 + 22, HF(19), INK); txt(g, 'Live grades and an eval bar', 324, y2 + 46, BF(15), MUT);
+    toggle(g, 556, y2 + 18, s.rate, () => { s.rate = !s.rate; K.persist(); });
+    // the clock: off, or a time control
+    icon(g, 'clock', 628, y2 + 20, 26, s.clock ? '#ffd23f' : MUT); txt(g, 'Clock', 662, y2 + 33, HF(19), INK);
+    rr(g, 728, y2 + 13, 278, 38, 10); g.fillStyle = '#2a2825'; g.fill();
+    CLOCKS.forEach(([n], k) => { const on = (s.clock | 0) === k; button(g, n, 731 + k * 54.6, y2 + 16, 51, 32, () => { s.clock = k; K.persist(); K.sfx(560, .03, 'triangle', .05); }, { col: on ? (k ? '#b8862a' : GRN) : '#2a2825', size: 14, flat: true, ink: on ? '#ffffff' : '#8a867e' }); });
     hypeButton(g, 260, y2 + 84, 370, 66, GRN, mt, 0); hypeButton(g, 650, y2 + 84, 370, 66, '#4a7fa8', mt, .5);
     button(g, 'PLAY', 260, y2 + 84, 370, 66, () => { const seats = s.seats.slice(0, chaos ? 3 : 2).map(o => Object.assign({}, o, { name: o.kind === 'me' ? 'You' : 'Bot · ' + LEVELS[o.lv].n })); if (!chaos) seats.push({ kind: 'bot', lv: 1 }); newGame(s.mode, seats); }, { size: 26 });
     button(g, chaos ? 'ONLINE · CHAOS' : 'ONLINE · CLASSIC', 650, y2 + 84, 370, 66, () => netOpen(), { size: 22, col: '#4a7fa8' });
     drawShines(g);
+    { const L = lvlOf(SV().xp || 0); EQ(); const x = 1068, y = 30, hv = mx >= x && mx <= x + 196 && my >= y && my <= y + 64;
+      rr(g, x, y, 196, 64, 14); g.fillStyle = hv ? '#3e2a52' : 'rgba(30,22,40,.9)'; g.fill(); g.strokeStyle = 'rgba(199,125,255,.6)'; g.lineWidth = 2; g.stroke();
+      txt(g, 'Lv ' + L.n, x + 16, y + 22, HF(20), '#ffd23f'); txt(g, 'LOCKER', x + 182, y + 22, HF(15), '#f0b8ff', 'right');
+      rr(g, x + 16, y + 40, 164, 10, 5); g.fillStyle = '#2a2530'; g.fill(); rr(g, x + 16, y + 40, Math.max(10, 164 * L.into / L.need), 10, 5); g.fillStyle = '#c77dff'; g.fill();
+      btns.push({ x, y, w: 196, h: 64, fn: () => { screen = 'locker'; lockTab = 'skin'; K.sfx(520, .05, 'triangle', .06); } }); }
     if (s.played) txt(g, 'Games played ' + s.played + '  ·  wins ' + s.wins, 640, y2 + 178, BF(15), '#8f8a99', 'center');
     g.restore();
   }
@@ -162,6 +173,7 @@
   function toggle(g, x, y, on, fn) { rr(g, x, y, 56, 30, 15); g.fillStyle = on ? '#26a08a' : '#55524c'; g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(on ? x + 41 : x + 15, y + 15, 11, 0, TAU); g.fill(); btns.push({ x: x - 10, y: y - 6, w: 76, h: 42, fn }); }
 
   function drawBoard(g) {
+    applyTheme();
     const P = G.P;
     // the frame
     g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 30; g.shadowOffsetY = 10; rr(g, BX, BY, SQ * 8, SQ * 8, 6); g.fillStyle = DARK; g.fill(); g.restore();
@@ -212,7 +224,7 @@
       else drawPiece(g, p, sx(s) + wob + jx, sy(s) + jy, lift);
       if (P.stuck[s]) drawStuck(g, sx(s), sy(s), P.stuck[s], T); }
     if (A && A.fin) { drawFinUnder(g, A); drawLaser(g, A); }
-    if (G.trail.length > 1) { g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; const tr = G.trail, wc = A && A.p[0] === 'b' ? '120,140,255' : '255,230,160'; for (let i = 1; i < tr.length; i++) { const f = i / tr.length; g.strokeStyle = 'rgba(' + wc + ',' + f * .3 + ')'; g.lineWidth = 3 + f * 13; g.beginPath(); g.moveTo(tr[i - 1][0], tr[i - 1][1]); g.lineTo(tr[i][0], tr[i][1]); g.stroke(); } g.restore(); }
+    if (G.trail.length > 1) trailDraw(g, G.trail, EQ().trail, A && A.p[0] === 'b' ? 'b' : 'w', T);
     drawGhosts(g);
     if (A && A.fin) drawFinOver(g, A);
     else if (A) {
@@ -257,7 +269,9 @@
     if (ac != null) { rr(g, BX + SQ * 8 - 170, y + 8, 66, 26, 6); g.fillStyle = '#3a3733'; g.fill(); txt(g, ac + '%', BX + SQ * 8 - 137, y + 21, HF(13), '#9fd36a', 'center'); }
     // whose turn: a clock-like box on the right
     rr(g, BX + SQ * 8 - 94, y + 2, 94, 36, 6); g.fillStyle = on ? (s ? '#2c2a26' : '#f4f1e8') : '#33302c'; g.fill();
-    if (on && (st.kind !== 'me' || G.busy)) for (let k = 0; k < 3; k++) { g.fillStyle = s ? INK : '#262421'; g.globalAlpha = .3 + .7 * Math.max(0, Math.sin(T * 6 - k)); g.beginPath(); g.arc(BX + SQ * 8 - 64 + k * 16, y + 20, 5, 0, TAU); g.fill(); g.globalAlpha = 1; }
+    if (G.clock) { const t = G.clock[side], low = t < 10, run = on && G.log.length > 0; if (low && run) { rr(g, BX + SQ * 8 - 94, y + 2, 94, 36, 6); g.fillStyle = 'rgba(220,40,30,' + (.55 + .35 * Math.sin(T * 10)) + ')'; g.fill(); }
+      txt(g, fmtClock(t), BX + SQ * 8 - 47, y + 21, HF(low ? 20 : 19), low && run ? '#ffffff' : on ? (s ? INK : '#262421') : '#8a867e', 'center'); }
+    else if (on && (st.kind !== 'me' || G.busy)) for (let k = 0; k < 3; k++) { g.fillStyle = s ? INK : '#262421'; g.globalAlpha = .3 + .7 * Math.max(0, Math.sin(T * 6 - k)); g.beginPath(); g.arc(BX + SQ * 8 - 64 + k * 16, y + 20, 5, 0, TAU); g.fill(); g.globalAlpha = 1; }
     else txt(g, on ? 'MOVE' : '–', BX + SQ * 8 - 47, y + 21, HF(14), on ? (s ? INK : '#262421') : '#6a665f', 'center');
   }
   // the right side: chaos, the coach, the moves, and the buttons
@@ -322,11 +336,13 @@
     const O = G.over; if (!O || O.t < 1.2) return;
     const a = Math.min(1, (O.t - 1.2) * 3), cx = BX + SQ * 4;
     g.globalAlpha = a; g.fillStyle = 'rgba(20,18,16,.55)'; g.fillRect(BX, BY, SQ * 8, SQ * 8);
-    g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 30; card(g, BX + 64, BY + 140, SQ * 8 - 128, 316, { fill: PAN }); g.restore();
+    g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 30; card(g, BX + 64, BY + 140, SQ * 8 - 128, 336, { fill: PAN }); g.restore();
     const col = O.win === 'c' ? PUR : O.win === 'draw' ? MUT : GRN; rr(g, BX + 64, BY + 140, SQ * 8 - 128, 8, 4); g.fillStyle = col; g.fill();
     const head = O.win === 'draw' ? 'Draw' : O.win === 'c' ? 'Chaos wins!' : (O.win === 'w' ? 'White' : 'Black') + ' wins';
     if (O.win === 'w' || O.win === 'b') drawPiece(g, O.win + 'K', cx - SQ / 2, BY + 160, 1); else if (O.win === 'c') { g.fillStyle = PUR; g.beginPath(); g.arc(cx, BY + 198, 30, 0, TAU); g.fill(); icon(g, 'bomb', cx - 18, BY + 180, 36, '#1b1a24'); }
     txt(g, head, cx, BY + 266, HF(36), INK, 'center'); txt(g, O.why, cx, BY + 304, BF(18), MUT, 'center');
+    const XR = G.xpRes; if (XR) { const k = Math.min(1, Math.max(0, (O.t - 1.5) * 2)); txt(g, '+' + Math.round(XR.xp * k) + ' XP', BX + SQ * 8 - 100, BY + 176, HF(22), '#ffd23f', 'center'); if (XR.up && k >= 1) { const p = 1 + .08 * Math.sin(T * 8); g.save(); g.translate(BX + SQ * 8 - 100, BY + 204); g.scale(p, p); txt(g, 'LEVEL ' + XR.lvl + '!', 0, 0, HF(18), '#c77dff', 'center'); g.restore(); }
+      if (XR.unl.length && k >= 1) txt(g, 'Unlocked: ' + XR.unl.join(', '), cx, BY + 462, BF(15), '#f0b8ff', 'center'); }
     if (SV().rate) { [['w', cx - 120], ['b', cx + 120]].forEach(([sd, x]) => { const ac = accuracy(sd), n = k2 => G.log.filter(r => r.side === sd && r.grade && r.grade.k === k2).length;
         txt(g, (sd === 'w' ? 'White ' : 'Black ') + (ac == null ? '–' : ac + '%'), x, BY + 328, HF(15), '#9fd36a', 'center');
         let bx = x - 66; for (const k2 of ['best', 'mistake', 'blunder']) { const C = CLS[k2]; g.fillStyle = C.c; g.beginPath(); g.arc(bx, BY + 352, 9, 0, TAU); g.fill(); txt(g, C.g, bx, BY + 353, HF(C.g.length > 1 ? 8 : 10), '#fff', 'center'); txt(g, String(n(k2)), bx + 14, BY + 353, BF(14, 800), INK); bx += 50; } }); }

@@ -5,14 +5,14 @@
     const s = SV(), chaos = s.mode === 'chaos';
     Object.assign(MP.opts, {
       max: chaos ? 3 : 2, min: 1, bots: 1, solo: false,
-      config: () => ({ mode: s.mode, lv: 1 }),
+      config: () => ({ mode: s.mode, lv: 1, clock: s.clock | 0 }),
       onStart: (cfg, roster) => {
         const seats = [0, 1, 2].map(i => { const r = roster[i]; if (!r) return { kind: 'bot', lv: cfg.lv, name: 'Bot' }; return { kind: r.bot ? 'bot' : r.id === MP.id ? 'me' : 'net', lv: cfg.lv, name: r.name, id: r.id }; });
-        newGame(cfg.mode || 'classic', seats, true);
+        newGame(cfg.mode || 'classic', seats, true, cfg.clock | 0);
       },
       onMsg: m => {
         if (!G || !G.online) return;
-        if (m.t === 'mv' && m.n === G.n) { const mv = legal(G.P).find(o => uciOf(o) === m.u); if (mv) doMove(mv, true); }
+        if (m.t === 'mv' && m.n === G.n) { const mv = legal(G.P).find(o => uciOf(o) === m.u); if (mv) { if (G.clock && m.ck != null) G.clock[G.P.side] = m.ck; doMove(mv, true); } }
         else if (m.t === 'cx' && m.n === G.n) doChaosAct(m.a, true);
         else if (m.t === 'resign') resign(m.s);
       },

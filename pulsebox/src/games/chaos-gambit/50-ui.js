@@ -3,9 +3,10 @@
   const SEATC = ['#f4f1e8', '#2c2a33', '#c77dff'], SEATN = ['White', 'Black', 'Chaos'];
   const SV = () => K.save.cg || (K.save.cg = { wins: 0, played: 0, rate: false, mode: 'chaos', seats: [{ kind: 'me', lv: 1 }, { kind: 'bot', lv: 1 }, { kind: 'bot', lv: 1 }] });
   let screen = 'menu', G = null, T = 0, mx = -1, my = -1, btns = [], hover = null;
-  function newGame(mode, seats, online) {
+  function newGame(mode, seats, online, clk) {
     G = { scorch: [], cracks: [], trail: [], jolt: null, land: null, hold: 0, ifr: null, ghosts: [], fork: null, prom: null, wall: null, wave: null, punch: null, threat: null, evHist: [0], drop: null, snap: null, banner: null, mode, seats, online: !!online, P: fromFen(START), turn: 'w', n: 0, log: [], sel: -1, tool: null, shoveFrom: -1, anim: null, over: null, busy: false, wait: 0, ev: {}, last: null, promo: null, msg: '', msgT: 0, caps: { w: [], b: [] }, lastGrade: null, std: true, chk: null, mate: null, mateDone: null };
     G.P.hist.push(posKey(G.P));
+    G.clock = clockFor(clk != null ? clk : SV().clock); G.hype = 0; G.xpRes = null; applyTheme(); hypeLoad();
     flip = seats[1].kind === 'me' && seats[0].kind !== 'me';
     screen = 'game'; FX.length = 0;
     if (SV().rate) rateNow();
@@ -21,7 +22,8 @@
   function doMove(m, remote) {
     if (G.over || G.turn === 'c') return;
     const P = G.P, before = clone(P), L = legal(P), san = sanOf(P, m, L), side = P.side;
-    if (!remote && G.online) MP.send({ t: 'mv', u: uciOf(m), n: G.n });
+    if (!remote && G.online) MP.send({ t: 'mv', u: uciOf(m), n: G.n, ck: G.clock ? G.clock[P.side] : undefined });
+    if (G.clock) { G.clock[P.side] += G.clock.inc; G.clock.tick = 99; }
     G.n++;
     for (const c of G.cracks) c.a -= .1; G.cracks = G.cracks.filter(c => c.a > 0); if (G.mode !== 'chaos') { for (const c of G.scorch) c.a -= .1; G.scorch = G.scorch.filter(c => c.a > 0); }
     if (m.x || m.ep) { G.caps[side].push(m.x || other(side) + 'P'); }
@@ -34,6 +36,7 @@
     G.log.push(rec);
     // sounds and sparks
     const cx = sx(m.t) + SQ / 2, cy = sy(m.t) + SQ / 2;
+    if (inCheck(P, P.side) && legal(P).length) hypeKick(.4); if ((m.x && VAL[m.x[1]] >= 5)) hypeKick(.6);
     G.chk = inCheck(P, P.side) && legal(P).length ? { sq: kingSq(P, P.side), from: checkers(P), t: 0, on: 0 } : null;
     if (ev.glued) { setTimeout(() => { say('STUCK!', cx, cy - 20, '#6ee06e', 22); burst(cx, cy, ['#6ee06e', '#3aa04a'], 20, 140); K.sfx(120, .3, 'sine', .1, -30); }, 220); }
     if (SV().rate) gradeMove(rec);
@@ -52,7 +55,7 @@
       boom2(x, y, bl.sq); for (const q of blastOf(bl.sq)) G.scorch.push({ sq: q, a: 1, r: R() * TAU }); for (const [q, p] of bl.gone) { G.caps[p[0] === 'w' ? 'b' : 'w'].push(p); shatter(p, q); }
       if (bl.gone.length) say('+' + bl.gone.reduce((s, g2) => s + VAL[g2[1][1]], 0) + ' CHAOS', x, y - 40, '#c77dff', 24);
     }
-    G.chaosBlasts = ev.blasts.length;
+    G.chaosBlasts = ev.blasts.length; if (ev.blasts.some(b2 => !b2.dud)) hypeKick(.5);
     { const show = () => { if (G && G.turn === 'c') banner('CHAOS TURN', PUR, mine(2) ? 'Pick a tool: bomb, glue, snare or shove' : G.seats[2].name + ' is up to something…'); }; if (ev.blasts.some(b2 => !b2.dud)) setTimeout(show, 1100); else show(); }
     if (endCheck()) return;
     G.wait = 0;
@@ -91,7 +94,8 @@
     G.pend = [why === 'Checkmate' ? 'CHECKMATE' : win === 'c' ? 'CHAOS WINS' : win === 'draw' ? 'DRAW' : 'GAME OVER', win === 'c' ? PUR : why === 'Checkmate' ? '#ffd23f' : INK];
     const s = SV(); s.played++;
     const myWin = (win === 'w' && mine(0)) || (win === 'b' && mine(1)) || (win === 'c' && G.mode === 'chaos' && mine(2));
-    if (myWin) { s.wins++; K.score = s.wins; K.chime(523, [0, 4, 7, 12, 16, 19, 24]); for (let i = 0; i < 6; i++) setTimeout(() => burst(BX + R() * SQ * 8, BY + R() * SQ * 4, ['#8be04e', '#ffd23f', '#c77dff', '#ffffff'], 30, 300), (G.mate ? 1900 : 0) + i * 220); }
+    if (myWin) { s.wins++; K.score = s.wins; K.chime(523, [0, 4, 7, 12, 16, 19, 24]); setTimeout(() => { if (G) victoryFx(); }, G.mate ? 1900 : 0); }
+    G.xpRes = awardXP(win); if (why === 'Checkmate') hypeKick(1.1);
     else K.sfx(160, .6, 'triangle', .08, -60);
     K.persist();
     try { if (myWin && window.parent !== window) window.parent.postMessage({ pbx: 'score', score: s.wins }, location.origin); } catch (e) {}
@@ -119,7 +123,7 @@
     G.lastGrade = { rec, t: 0 }; G.evNow = a;
     const gx = sx(rec.m.t) + SQ / 2, gy = sy(rec.m.t) + SQ / 2;
     if (['blunder', 'mistake'].includes(rec.grade.k)) { K.sfx(140, .2, 'sawtooth', .05, -30); if (rec.grade.k === 'blunder') { K.shake(4); sparkle(gx, gy, '#ca3431', 16); G.cracks.push({ sq: rec.m.t, a: 1, r: R() * TAU }); } }
-    if (['brilliant', 'great', 'best'].includes(rec.grade.k)) { if (rec.grade.k !== 'best' && G.log[G.log.length - 1] === rec) playGood(); sparkle(gx, gy, CLS[rec.grade.k].c, rec.grade.k === 'best' ? 10 : 26); if (rec.grade.k === 'brilliant' || rec.grade.k === 'great') rays(gx, gy, CLS[rec.grade.k].c); }
+    if (['brilliant', 'great', 'best'].includes(rec.grade.k)) { if (rec.grade.k !== 'best' && G.log[G.log.length - 1] === rec) hypeKick(1); sparkle(gx, gy, CLS[rec.grade.k].c, rec.grade.k === 'best' ? 10 : 26); if (rec.grade.k === 'brilliant' || rec.grade.k === 'great') rays(gx, gy, CLS[rec.grade.k].c); }
     G.evHist.push(a.cp);
   }
   function accuracy(side) { const L = G.log.filter(r => r.side === side && r.grade); if (!L.length) return null; return Math.round(L.reduce((s, r) => s + r.grade.acc, 0) / L.length); }

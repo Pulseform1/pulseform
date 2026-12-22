@@ -401,6 +401,7 @@
     if (q.k === 'ring') { drawRing(g, q, k, a); return true; }
     if (q.k === 'zap') return drawZap(g, q, k, a);
     if (q.k === 'flare') return drawFlare(g, q, k, a);
+    if (q.k === 'crown') { g.save(); g.globalAlpha = Math.min(1, a * 2); g.translate(q.x, q.y); g.rotate(q.rot + q.vr * q.t); drawPiece(g, q.p, -SQ / 2, -SQ / 2, q.s); g.restore(); return true; }
     if (q.k === 'cut') { const L = SQ * .8 * Math.min(1, k * 6); g.save(); g.translate(q.x, q.y); g.rotate(q.a); g.globalAlpha = a; g.strokeStyle = '#ffffff'; g.lineWidth = 2.5 * a + .5; g.lineCap = 'round'; g.beginPath(); g.moveTo(-L, 0); g.lineTo(L, 0); g.stroke(); g.restore(); return true; }
     if (q.k === 'halves') { for (const sd of [-1, 1]) { const d = ease(k) * 16 * sd, fall = k * k * 30; g.save(); g.globalAlpha = 1 - k; g.translate(q.x, q.y); g.rotate(q.a); g.beginPath(); g.rect(-SQ, sd < 0 ? -SQ : 0, SQ * 2, SQ); g.clip(); g.translate(0, d); g.rotate(-q.a); g.translate(0, fall); g.rotate(sd * k * .4); drawPiece(g, q.p, -SQ / 2, -SQ / 2); g.restore(); } return true; }
     if (q.k === 'beam') { drawBeam(g, q, k, a); return true; }
