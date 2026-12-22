@@ -32,7 +32,7 @@ const TABS = [
   { id: 'frame', name: 'Frame', subs: [['frame', 'Frame']] },
 ];
 /* which crop of the avatar each picker shows in its tiles */
-const HEAD_SUBS = ['ears', 'hair', 'hat', 'acc:eyes', 'acc:face', 'acc:ear', 'acc:float'], BODY_SUBS = ['shoes', 'acc:neck', 'acc:wrist', 'acc:back'];
+const HEAD_SUBS = ['ears', 'hair', 'hat', 'acc:eyes', 'acc:face', 'acc:ear', 'acc:float'], UPPER_SUBS = ['acc:neck', 'acc:wrist', 'acc:back'];
 const THUMB_VIEW = { build: 'full', height: 'full', prop: 'full', def: 'head', beard: 'head', skin: 'head', shape: 'head', ears: [70, 110, 160, 160], eyes: 'face', brows: 'face', nose: 'face', mouth: 'face', detail: 'face', freckles: 'face', expr: 'head',
   hair: [45, 5, 310, 310], top: 'torso', bottom: 'legs', shoes: [110, 500, 180, 100], hat: [70, 0, 260, 260],
   'acc:eyes': 'face', 'acc:face': 'face', 'acc:ear': [80, 120, 240, 160], 'acc:neck': [80, 190, 240, 220], 'acc:wrist': [40, 330, 320, 170], 'acc:back': [20, 160, 360, 360], 'acc:pet': [100, 330, 300, 280], 'acc:float': [20, 0, 360, 360] };
@@ -90,7 +90,7 @@ function thumbSvg(sub, cfg) {
   const cat = subCat(sub);
   if (cat === 'bg' || cat === 'frame') return pfpSvg(cfg, { size: 96, shape: ST.shape, anim: false });
   const v = THUMB_VIEW[sub] || 'head';
-  return avatarSvg(cfg, Array.isArray(v) ? { box: v, hbox: HEAD_SUBS.includes(sub), bbox: BODY_SUBS.includes(sub) } : { view: v });
+  return avatarSvg(cfg, Array.isArray(v) ? { box: v, kind: HEAD_SUBS.includes(sub) ? 'h' : UPPER_SUBS.includes(sub) ? 'u' : sub === 'shoes' ? 'l' : '' } : { view: v });
 }
 
 /* ---------- layout ---------- */

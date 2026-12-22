@@ -26,17 +26,26 @@ const G = {
 
 /* ---------- body shape: build (width), height, and head proportion. The head and the body are drawn in their own
    coordinates and scaled here, so every hairstyle, hat and outfit fits every combination. ---------- */
-[['slim', 'Slim', .9], ['average', 'Average', 1], ['athletic', 'Athletic', 1.07], ['broad', 'Broad', 1.14]].forEach(([id, name, sx]) => addAsset('build', { id, name, sx }));
-[['short', 'Short', .92], ['average', 'Average', 1], ['tall', 'Tall', 1.08]].forEach(([id, name, sy]) => addAsset('height', { id, name, sy }));
+/* build: upper body width (shoulders, chest, arms, hands), leg and hip width, neck thickness */
+[['slim', 'Slim', 1, .94, 1], ['average', 'Average', 1.12, 1.02, 1.12], ['athletic', 'Athletic', 1.24, 1.04, 1.24], ['sturdy', 'Sturdy', 1.3, 1.16, 1.32], ['broad', 'Broad', 1.38, 1.26, 1.4]]
+  .forEach(([id, name, ux, lx, nk]) => addAsset('build', { id, name, ux, lx, nk }));
+/* height: torso length and leg length (adult legs are long next to the torso; short is the old, younger look) */
+[['short', 'Short', 1, 1.22], ['average', 'Average', 1.04, 1.42], ['tall', 'Tall', 1.08, 1.62]].forEach(([id, name, uy, ly]) => addAsset('height', { id, name, uy, ly }));
 /* proportion: how big the head is next to the body (Cartoon is the classic big-head look; Mature is closer to a teen or adult) */
 [['cartoon', 'Cartoon', 1, 0], ['balanced', 'Balanced', .85, -8], ['mature', 'Mature', .74, -16]].forEach(([id, name, k, dy]) => addAsset('prop', { id, name, k, dy }));
 function headT(cfg) { const p = assetOf('prop', cfg.body && cfg.body.prop) || assetOf('prop', 'balanced'); return { k: p.k, dy: p.dy, t: `translate(200 ${300 + p.dy}) scale(${p.k}) translate(-200 -300)` }; }
-function bodyT(cfg) { const b = assetOf('build', cfg.body && cfg.body.build) || assetOf('build', 'average'), h = assetOf('height', cfg.body && cfg.body.height) || assetOf('height', 'average'); return { sx: b.sx, sy: h.sy, t: `translate(200 300) scale(${b.sx} ${h.sy}) translate(-200 -300)` }; }
+/* the body in three layers: upper (torso, arms, tops, hands), lower (legs, bottoms, scaled from the hips) and feet (shoes, moved to the ankles but never stretched) */
+function bodyT(cfg) {
+  const b = assetOf('build', cfg.body && cfg.body.build) || assetOf('build', 'average'), h = assetOf('height', cfg.body && cfg.body.height) || assetOf('height', 'average');
+  const ux = b.ux, uy = h.uy, lx = b.lx, ly = h.ly, hip = 300 + (446 - 300) * uy, ankle = hip + (566 - 446) * ly;
+  return { ux, uy, lx, ly, hip, ankle, nk: b.nk, U: `translate(200 300) scale(${ux} ${uy}) translate(-200 -300)`, L: `translate(200 ${f1(hip)}) scale(${lx} ${ly}) translate(-200 -446)`, F: `translate(200 ${f1(ankle)}) scale(${lx} 1) translate(-200 -566)`, P: `translate(0 ${f1(ankle - 566)})` };
+}
 /* a box given in head coordinates (or body coordinates) mapped to the page for this avatar */
 function mapBox(box, kind, cfg) {
   const [x, y, w, h] = box;
   if (kind === 'h') { const { k, dy } = headT(cfg); return [200 + (x - 200) * k, 300 + (y - 300) * k + dy, w * k, h * k]; }
-  if (kind === 'b') { const { sy } = bodyT(cfg); return [x, 300 + (y - 300) * sy, w, h * sy]; }
+  if (kind === 'u' || kind === 'b') { const t = bodyT(cfg); return [200 + (x - 200) * t.ux, 300 + (y - 300) * t.uy, w * t.ux, h * t.uy]; }
+  if (kind === 'l') { const t = bodyT(cfg); return [200 + (x - 200) * t.lx, t.hip + (y - 446) * t.ly, w * t.lx, h * t.ly]; }
   return box;
 }
 
@@ -108,12 +117,11 @@ function defShade(ctx) {
 }
 function neckSvg(ctx) {
   const { skin } = ctx, o = ink(skin), c = chinOf(ctx.face.shape), nb = ctx.neckBot || 300;
-  return P(`M176 ${c - 30}L176 ${nb}Q200 ${nb + 12} 224 ${nb}L224 ${c - 30}Z`, skin, { o }) + P(`M177 ${c - 6}Q200 ${c + 16} 223 ${c - 6}L223 ${c + 8}Q200 ${c + 26} 177 ${c + 8}Z`, shade(skin, -.24), { w: 0, op: .55 });
+  const nw = 24 * (ctx.neckK || 1), l = 200 - nw, r = 200 + nw;
+  return P(`M${f1(l)} ${c - 30}L${f1(l)} ${nb}Q200 ${nb + 12} ${f1(r)} ${nb}L${f1(r)} ${c - 30}Z`, skin, { o }) + P(`M177 ${c - 6}Q200 ${c + 16} 223 ${c - 6}L223 ${c + 8}Q200 ${c + 26} 177 ${c + 8}Z`, shade(skin, -.24), { w: 0, op: .55 });
 }
-function bodySkinSvg(ctx) {
-  const { skin } = ctx, o = ink(skin);
-  return limb(G.legL, skin, G.legW, { o }) + limb(G.legR, skin, G.legW, { o }) + P(G.torso, skin, { o }) + limb(G.armL, skin, G.armW, { o }) + limb(G.armR, skin, G.armW, { o });
-}
+function legsSkinSvg(ctx) { const { skin } = ctx, o = ink(skin); return limb(G.legL, skin, G.legW, { o }) + limb(G.legR, skin, G.legW, { o }); }
+function upperSkinSvg(ctx) { const { skin } = ctx, o = ink(skin); return P(G.torso, skin, { o }) + limb(G.armL, skin, G.armW, { o }) + limb(G.armR, skin, G.armW, { o }); }
 function handsSvg(ctx) {
   const { skin } = ctx, o = ink(skin);
   const hand = s => { const [x, y] = s < 0 ? G.handL : G.handR; return P(smooth([[x - 12, y - 10], [x + 11, y - 11], [x + 13, y + 6], [x + 2, y + 17], [x - 11, y + 8]]), skin, { o }) + P(smooth([[x - s * 9, y - 6], [x - s * 17, y - 3], [x - s * 15, y + 6], [x - s * 8, y + 5]]), skin, { o, w: 3 }); };

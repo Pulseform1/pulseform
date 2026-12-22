@@ -31,7 +31,7 @@ function mkCtx(cfg, uid) {
     beardCol: f.beardColor || shade(hc, isDark(hc) ? .04 : -.12),
     eyeK: fsv('eyeSize', f.eyeSize), eyeDX: fsv('eyeSpace', f.eyeSpace), eyeTilt: fsv('eyeTilt', f.eyeTilt),
     /* the neck is drawn with the head and reaches down under the collar whatever the head scale */
-    neckBot: 300 + (304 - 300 - ht.dy) / ht.k,
+    neckBot: 300 + (304 - 300 - ht.dy) / ht.k, neckK: bodyT(cfg).nk,
     hairTop: hair ? (hair.top ?? 72) : 86, hairWide: hair ? (hair.wide ?? 98) : 88, cut: hat && hat.cut != null ? hat.cut : (typeof window !== 'undefined' && window.AV_TEST_CUT) || null,
   };
 }
@@ -55,7 +55,8 @@ function avatarInner(cfg, uid) {
   const accH = slots.filter(k => HEAD_SLOTS.includes(k)).map(k => drawItem(ctx, 'acc', A[k]));
   const pets = slots.filter(k => k === 'pet').map(k => drawItem(ctx, 'acc', A[k]));
   const L_ = (k, list) => list.map(x => x[k] || '').join('');
-  const H = s => s ? `<g transform="${headT(cfg).t}">${s}</g>` : '', B = s => s ? `<g transform="${bodyT(cfg).t}">${s}</g>` : '';
+  const bt = bodyT(cfg), H = s => s ? `<g transform="${headT(cfg).t}">${s}</g>` : '', tr = k => s => s ? `<g transform="${bt[k]}">${s}</g>` : '';
+  const B = tr('U'), LO = tr('L'), FT = tr('F'), PT = tr('P');
   /* hair under a hat: hidden above the brim line (bald and buzz styles are never clipped) */
   let hb = hair.back || '', hf = hair.front || '';
   if (ctx.cut != null && ctx.hair && ctx.hair.hatClip !== false) {
@@ -65,19 +66,25 @@ function avatarInner(cfg, uid) {
   const x = assetOf('expr', cfg.face.expr);
   const body = [
     B(L_('back', acc)), H((hat.back || '') + L_('back', accH) + hb + (top.back || '')),
-    B(bodySkinSvg(ctx) + (bot.body || '') + (shoes.body || '')),
+    LO(legsSkinSvg(ctx) + (bot.body || '')), FT(shoes.body || ''), B(upperSkinSvg(ctx)),
     H(neckSvg(ctx)), B((top.body || '') + L_('body', acc) + handsSvg(ctx)),
     H(earSvg(cfg.face.ears, ctx.skin, -1) + earSvg(cfg.face.ears, ctx.skin, 1) + headSvg(ctx) + beardSvg(ctx) + faceSvg(ctx) + L_('face', accH) + L_('body', accH) +
       hf + L_('front', accH) + (hat.front || '') + L_('float', accH) + (x && x.extra ? exprExtra(x.extra) : '')),
-    L_('float', pets) + L_('body', pets),
+    PT(L_('float', pets) + L_('body', pets)),
   ].join('');
   return { defs: ctx.defs.join(''), body };
 }
 /* named crops: 'h' boxes are in head coordinates, 'b' in body coordinates; both follow each avatar's proportions */
-const VIEWS = { full: [[0, 18, 400, 600], ''], head: [[74, 38, 252, 252], 'h'], face: [[126, 128, 148, 148], 'h'], torso: [[70, 230, 260, 260], 'b'], legs: [[100, 420, 200, 200], 'b'] };
+const VIEWS = { full: [null, 'full'], head: [[74, 38, 252, 252], 'h'], face: [[126, 128, 148, 148], 'h'], torso: [[70, 230, 260, 260], 'u'], legs: [[100, 420, 200, 200], 'l'] };
 function pfpBox(cfg) { const [x, y, w] = mapBox(G.pfp, 'h', cfg), s = w * 1.2; return [200 - s / 2, y + w * .02, s, s]; }
+/* the whole figure, hat to shoes, in a 2:3 box (taller builds get a slightly larger box, never cropped) */
+function fullBox(cfg) {
+  const top = mapBox([0, 18, 1, 1], 'h', cfg)[1], bottom = bodyT(cfg).ankle + 36, h = Math.max(600, bottom - top), w = h * 2 / 3;
+  return [200 - w / 2, bottom - h, w, h];
+}
 function viewBox(cfg, o) {
-  if (o.box) return o.hbox ? mapBox(o.box, 'h', cfg) : o.bbox ? mapBox(o.box, 'b', cfg) : o.box;
+  if (o.box) return o.kind ? mapBox(o.box, o.kind, cfg) : o.hbox ? mapBox(o.box, 'h', cfg) : o.box;
+  if ((o.view || 'full') === 'full') return fullBox(cfg);
   if (o.view === 'pfp') return pfpBox(cfg);
   const [b, k] = VIEWS[o.view || 'full'] || VIEWS.full; return mapBox(b, k, cfg);
 }

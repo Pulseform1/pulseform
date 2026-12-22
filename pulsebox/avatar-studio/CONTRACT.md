@@ -26,8 +26,10 @@ every asset of a category on a sample avatar:
 
 ## Head and body scaling (config v2)
 
-The head and the body are drawn in these fixed coordinates and then scaled per avatar: the body by build
-(width 0.9-1.14) and height (0.92-1.08, pivot y 300), the head by proportion (Cartoon 1.0, Balanced 0.85,
+The head and the body are drawn in these fixed coordinates and then scaled per avatar. The body is three layers:
+upper (torso, arms, tops, hands, neck/wrist/back items; width 1.0-1.38 by build, length by height, pivot y 300),
+lower (legs and bottoms; scaled from the hips at y 446, legs 1.22-1.62 long) and feet (shoes, moved to the ankles,
+never stretched), the head by proportion (Cartoon 1.0, Balanced 0.85,
 Mature 0.74, pivot (200, 300), raised a little so the neck shows). Head layers: hair, hats, hoods (`top.back`),
 ears, face, facial hair, and accessories in the eyes / face / ear / float slots. Body layers: clothes, hands,
 backpacks, neck and wrist items. Pets stand unscaled beside the feet. Draw everything in the fixed coordinates
