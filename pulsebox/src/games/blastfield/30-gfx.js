@@ -1193,6 +1193,40 @@
       for (const sg of [-1, 1]) { S.box(sg * .04, 0, -.16, sg * .26, .16, .14, 5); S.box(sg * .04, .16, -.1, sg * .24, .86, .1, 2); S.box(sg * .28, .94, -.1, sg * .44, 1.46, .1, 1); S.box(sg * .28, .84, -.08, sg * .42, .94, .08, 3); }
       S.box(-.28, .86, -.14, .28, .96, .14, 7); S.box(-.28, .96, -.15, .28, 1.48, .15, 1); S.paint(-.3, 1.24, -.2, .3, 1.32, .2, 8); S.box(-.22, 1.0, .15, .22, 1.42, .32, 6);
       S.box(-.14, 1.48, -.14, .14, 1.74, .14, 3); S.fill(-.17, 1.62, -.17, .17, 1.88, .17, 1, (x, y, z) => !(z < -.1 && y < 1.74)); S.box(-.13, 1.58, -.18, .13, 1.68, -.13, 4); S.box(.12, 1.1, -.74, .24, 1.22, -.1, 9); }); }
+  // a soldier made of small cubes (5 cm), in parts that move: body with arms and rifle, head, and two legs.
+  // Colours: 1 team, 2 team dark, 3 skin, 4 goggle glass, 5 boots, 6 vest, 7 belt and straps, 8 light trim, 9 gun,
+  // 10 trousers, 11 metal, 12 sole, 13 pouch, 14 glove
+  function soldierGeos(col) {
+    const c = new THREE.Color(col), d = c.clone().multiplyScalar(.62), hx = x => '#' + x.getHexString();
+    const pal = [null, hx(c), hx(d), '#d6a47c', '#2b3a44', '#26272a', '#5d6248', '#2e2f2b', '#e4e0d4', '#2a2c30', '#4a4e55', '#7d838c', '#161617', '#4f5440', '#3a3b36'], V = .05;
+    // the body, from the hips (0) up: belt, jacket, vest with pouches, backpack, arms holding a rifle
+    const body = voxModel(V, -.42, -.1, -1.0, .42, .7, .36, pal, S => {
+      S.box(-.24, -.08, -.13, .24, .06, .13, 7); S.box(-.05, -.06, -.15, .05, .04, -.13, 11);
+      S.box(-.25, .06, -.14, .25, .56, .14, 1);
+      S.box(-.27, .14, -.18, .27, .5, .17, 6); S.paint(-.27, .14, -.18, .27, .18, .17, 7);
+      for (const x of [-.18, -.06, .06, .18]) { S.box(x - .05, .18, -.24, x + .05, .32, -.18, 13); S.box(x - .05, .3, -.25, x + .05, .33, -.18, 7); }
+      S.box(-.2, .14, .17, .2, .5, .3, 13); S.box(-.18, .44, .17, .18, .52, .32, 2); S.box(-.08, .26, .3, .08, .38, .33, 1); for (const x of [-.14, .14]) S.box(x - .03, .14, -.19, x + .03, .56, -.17, 7);
+      S.box(-.13, .52, -.12, .13, .62, .12, 2); S.box(-.07, .58, -.07, .07, .7, .07, 3);
+      for (const sg of [-1, 1]) { S.box(sg * .22, .46, -.12, sg * .36, .6, .12, 2); S.box(sg * .25, .26, -.08, sg * .35, .48, .08, 1); S.paint(sg * .25, .4, -.09, sg * .35, .43, .09, 8); }
+      // right forearm to the grip, left forearm out under the barrel
+      S.box(.18, .24, -.42, .3, .34, -.06, 1); S.box(.16, .23, -.5, .28, .35, -.4, 14);
+      S.box(-.3, .3, -.3, -.18, .4, -.06, 1); S.box(-.2, .28, -.62, -.04, .38, -.3, 1); S.box(-.08, .27, -.7, .04, .38, -.6, 14);
+      // the rifle along -z
+      S.box(.0, .34, -.8, .1, .46, -.12, 9); S.box(.02, .3, -.12, .09, .44, .14, 9); S.box(.02, .18, -.46, .09, .34, -.36, 9); S.box(.03, .24, -.56, .08, .34, -.5, 9);
+      S.box(.03, .38, -.98, .07, .42, -.8, 11); S.box(.025, .46, -.5, .075, .52, -.32, 11); S.box(.03, .46, -.84, .07, .5, -.8, 11); });
+    // the head, from the neck: face, helmet with a team stripe, goggles, ear guards
+    const head = voxModel(V, -.2, -.02, -.22, .2, .4, .2, pal, S => {
+      S.box(-.11, 0, -.12, .11, .24, .12, 3); S.box(-.11, 0, .02, .11, .16, .12, 2);
+      S.ell(0, .2, .0, .16, .14, .17, 10, (x, y, z) => y > .15 || z > .02); S.paint(-.03, .2, -.2, .03, .36, .2, 1);
+      S.box(-.14, .14, -.15, .14, .2, -.1, 7); S.box(-.11, .12, -.17, -.015, .21, -.12, 4); S.box(.015, .12, -.17, .11, .21, -.12, 4);
+      for (const sg of [-1, 1]) S.box(sg * .11, .06, -.05, sg * .16, .18, .06, 2); S.box(-.1, -.02, -.13, .1, .02, -.1, 7); });
+    // a leg, from the hip down: thigh with a pocket, knee pad, shin, boot with a sole
+    const leg = sg => voxModel(V, -.14, -.92, -.2, .14, .04, .16, pal, S => {
+      S.box(-.1, -.42, -.1, .1, .04, .1, 10); S.box(sg * .09, -.3, -.06, sg * .13, -.14, .06, 13);
+      S.box(-.1, -.52, -.13, .1, -.36, -.08, 13); S.box(-.09, -.76, -.09, .09, -.42, .09, 10);
+      S.box(-.11, -.88, -.18, .11, -.74, .12, 5); S.box(-.115, -.92, -.19, .115, -.88, .13, 12); S.paint(-.05, -.8, -.19, .05, -.76, -.15, 11); });
+    return { body, head, legL: leg(-1), legR: leg(1) };
+  }
   function buildModels() {
     const vox = (cols, n) => { const t = canvasTex(n * 8, n * 8, (g) => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { g.fillStyle = cols[(Math.random() * cols.length) | 0]; g.fillRect(x * 8, y * 8, 8, 8); } }, [1, 1]); t.magFilter = THREE.NearestFilter; return t; };
     const panel = vox(['#f1f1ee', '#ebebe8', '#eeeeea', '#e6e6e2', '#f0f0ec'], 8), camo = vox(['#5f6a44', '#5f6a44', '#4a5437', '#6f7650', '#3f482f', '#566040'], 8), tread = vox(['#26282c', '#3c4046', '#1c1d20', '#2e3136'], 4); tread.repeat.set(1, 6);
@@ -1242,7 +1276,12 @@
         const sh = new THREE.Mesh(X.subSG || (X.subSG = new THREE.SphereGeometry(1, 28, 18)), new THREE.MeshBasicMaterial({ color: '#5fd0ff', transparent: true, opacity: .12, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false })); sh.scale.set(26, 22, 168); sh.position.y = 4; g.add(sh);
         const core = new THREE.Mesh(B1, Mm.redG.clone()); core.scale.setScalar(4); core.renderOrder = 12; g.add(core); return { g, tu, sh, core }; },
       armor: () => { const g = G3(), t = G3(), b = G3(); part(g, VG.armor); t.position.set(0, 2.45, .3); g.add(t); part(t, VG.boatTur); b.position.set(0, .5, 0); t.add(b); part(b, VG.boatGun); return { g, t, b }; },
-      guy: col => { const g = G3(); if (!guys.has(col)) guys.set(col, guyGeo(col)); part(g, guys.get(col)); return { g }; },
+      // a soldier: legs swing from the hips, the head turns, the whole body bobs as they walk (see syncModels)
+      guy: col => { const g = G3(); if (!guys.has(col)) guys.set(col, soldierGeos(col)); const S2 = guys.get(col), rig = G3(); g.add(rig);
+        const hip = G3(); hip.position.y = .92; rig.add(hip); part(hip, S2.body);
+        const neck = G3(); neck.position.set(0, .66, 0); hip.add(neck); part(neck, S2.head);
+        const lL = G3(), lR = G3(); lL.position.set(-.13, .92, 0); lR.position.set(.13, .92, 0); rig.add(lL, lR); part(lL, S2.legL); part(lR, S2.legR);
+        return { g, rig, hip, neck, lL, lR, ph: 0 }; },
     };
     // a model for any vehicle type: its own build where it has one, else its family's, sized
     const tints = new Map(); X.mkV = vt => { const c = VEH[vt] || VEH.tank, m = (X.mk[vt] || X.mk[c.b])(); if (c.sc) m.g.scale.setScalar(c.sc);
@@ -1338,7 +1377,9 @@
     for (const p of G.projs) { if (!p.m) { p.m = (X.pgeo[X.pk[p.k]] || X.pgeo.bomb)(); X.scene.add(p.m); X.pm.push(p); } p.m.position.set(p.x, p.y, p.z); if (p.k === 'mega') { const l = p.m.userData.blink; if (l) l.visible = Math.floor(X.t * 4) % 2 === 0; if (Math.random() < dt * 30) puff(2, p.x + rs(.6), p.y + 1.5, p.z + rs(.6), 0, .5, 0, 1.6); } if (!p.stuck) { const sp = Math.hypot(p.vx, p.vy, p.vz); if (sp > .5) p.m.lookAt(p.x + p.vx, p.y + p.vy, p.z + p.vz), p.m.rotateY(Math.PI); }
       if ((p.k === 'rocket' || p.k === 'hrocket') && Math.random() < dt * 60) puff(Math.random() < .5 ? 2 : 0, p.x, p.y, p.z, rs(.4), rs(.4), rs(.4), .45); else if (p.k === 'torp' && Math.random() < dt * 30) puff(4, p.x, SEA + .05, p.z, rs(.5), 1.2, rs(.5), .5); else if ((p.k === 'sticky' || p.k === 'charge') && p.m.children.length > 1) p.m.children[p.m.children.length - 1].visible = (X.t * (p.fuse && p.fuse < 1.5 ? 10 : 3)) % 1 < .5; }
     if (X.pm.some(p => p.gone || !G.projs.includes(p))) X.pm = X.pm.filter(p => { if (p.gone || !G.projs.includes(p)) { X.scene.remove(p.m); p.m = null; return false; } return true; });
-    for (const id in OTH) { const o = OTH[id]; let m = X.rm.get(id); if (!m) { m = X.mk.guy(o.col || '#3ec5ff'); X.scene.add(m.g); X.rm.set(id, m); } seen.add(id); const k = Math.min(1, 12 * dt), ah = netAhead(o), px = o.x + (o.nvx || 0) * ah, py = o.y + (o.nvy || 0) * ah, pz = o.z + (o.nvz || 0) * ah; o.sx = lp(o.sx === undefined ? px : o.sx, px, k); o.sy = lp(o.sy === undefined ? py : o.sy, py, k); o.sz = lp(o.sz === undefined ? pz : o.sz, pz, k); m.g.visible = !o.v; m.g.position.set(o.sx, o.sy, o.sz); m.g.rotation.y = o.yw; }
+    for (const id in OTH) { const o = OTH[id]; let m = X.rm.get(id); if (!m) { m = X.mk.guy(o.col || '#3ec5ff'); X.scene.add(m.g); X.rm.set(id, m); } seen.add(id); const k = Math.min(1, 12 * dt), ah = netAhead(o), px = o.x + (o.nvx || 0) * ah, py = o.y + (o.nvy || 0) * ah, pz = o.z + (o.nvz || 0) * ah; o.sx = lp(o.sx === undefined ? px : o.sx, px, k); o.sy = lp(o.sy === undefined ? py : o.sy, py, k); o.sz = lp(o.sz === undefined ? pz : o.sz, pz, k); m.g.visible = !o.v; const mv = Math.hypot(o.sx - (m.lx === undefined ? o.sx : m.lx), o.sz - (m.lz === undefined ? o.sz : m.lz)) / Math.max(dt, .001); m.lx = o.sx; m.lz = o.sz; m.spd = lp(m.spd || 0, Math.min(mv, 9), Math.min(1, 8 * dt));
+      if (m.lL) { const w = Math.min(1, m.spd / 5); m.ph += dt * (4 + m.spd * 1.3); const sw = Math.sin(m.ph) * .7 * w; m.lL.rotation.x = sw; m.lR.rotation.x = -sw; m.rig.position.y = Math.abs(Math.cos(m.ph)) * .05 * w; m.hip.rotation.x = -.12 * w; m.hip.rotation.y = Math.sin(m.ph) * .06 * w; m.neck.rotation.x = .1 * w; }
+      m.g.position.set(o.sx, o.sy, o.sz); m.g.rotation.y = o.yw; }
     for (const [id, m] of X.rm) if (!seen.has(id)) { X.scene.remove(m.g); X.rm.delete(id); }
   }
   function clearModels() { for (const m of X.vm.values()) { X.scene.remove(m.g); if (m.fly) X.scene.remove(m.fly.o); } X.vm.clear(); if (X.fly2) { for (const f of X.fly2) X.scene.remove(f.o); X.fly2 = []; } for (const p of X.pm) if (p.m) X.scene.remove(p.m); X.pm = []; for (const m of X.rm.values()) X.scene.remove(m.g); X.rm.clear(); }
