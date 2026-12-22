@@ -216,14 +216,14 @@
     var tb = q('#tokBand'); if (tb) put(tb, 'cane', function () { return deco('cane'); });
     ['#detail', '#elite', '#leaderboard'].forEach(function (s) { var m = q(s); if (m) put(m, 'lights', function () { return lights('strip'); }, m.firstElementChild); });
     var ft = q('footer');
-    if (ft && ft.parentNode) put(ft.parentNode, 'foot', function () { return S.footScene('Happy Holidays from the Pulseform Team.'); }, ft);
+    if (ft && ft.parentNode) put(ft.parentNode, 'foot', function () { return S.footScene('Happy Holidays from the Pulsebox Team.'); }, ft);
   }
 
   function greeting(now) {
     var m = now.getMonth(), d = now.getDate();
-    if (m === 11 && d === 25) return 'Merry Christmas from Pulseform!';
-    if (m === 11 && d > 25) return 'Happy Holidays from Pulseform!';
-    if (m === 0 && d <= 5) return 'Happy New Year from Pulseform!';
+    if (m === 11 && d === 25) return 'Merry Christmas from Pulsebox!';
+    if (m === 11 && d > 25) return 'Happy Holidays from Pulsebox!';
+    if (m === 0 && d <= 5) return 'Happy New Year from Pulsebox!';
     return null;   // before Christmas: count down to it
   }
 
@@ -231,6 +231,6 @@
     vars: vars, decorate: decorate, greeting: greeting,
     countTo: function (now) { return new Date(now.getFullYear() + (now.getMonth() === 11 && now.getDate() > 25 ? 1 : 0), 11, 25); },
     countLabel: 'Until Christmas',
-    title: 'Christmas at <em>Pulseform.</em>', sub: 'Stay warm. Keep playing.'
+    title: 'Christmas at <em>Pulsebox.</em>', sub: 'Stay warm. Keep playing.'
   };
 })();
