@@ -510,9 +510,9 @@
     return { bx, by, ang, grow, kick, up, hx: bx + (Math.cos(ang) * SQ * .34 + px * side * SQ * .34) * grow, hy: by + (Math.sin(ang) * SQ * .34 + py * side * SQ * .34) * grow - SQ * .04 };
   }
   // where the barrel ends, on the board
-  function gunMuzzle(A) { const G2 = gunPose(A), a = G2.ang - G2.up * G2.kick, L = SQ * .58 * G2.grow; return [G2.hx + Math.cos(a) * L, G2.hy + Math.sin(a) * L]; }
+  function gunMuzzle(A) { const G2 = gunPose(A), a = G2.ang - G2.up * G2.kick, L = SQ * .41 * G2.grow; return [G2.hx + Math.cos(a) * L, G2.hy + Math.sin(a) * L]; }
   function drawGun(g, A, F) {
-    const P2 = gunPose(A); if (P2.grow <= .01) return; const p = A.p, fill = p[0] === 'w' ? '#f8f6ee' : '#2b2b2b', line = p[0] === 'w' ? '#2b2b2b' : '#f0f0f0', u = SQ / 82;
+    const P2 = gunPose(A); if (P2.grow <= .01) return; const p = A.p, fill = p[0] === 'w' ? '#f8f6ee' : '#2b2b2b', line = p[0] === 'w' ? '#2b2b2b' : '#f0f0f0', u = SQ / 115;
     // an arm from the rook to the hand
     g.save(); g.strokeStyle = line; g.lineWidth = 3; g.beginPath(); g.moveTo(P2.bx, P2.by); g.lineTo(P2.hx, P2.hy); g.stroke(); g.restore();
     g.save(); g.translate(P2.hx, P2.hy); g.rotate(P2.ang - P2.up * P2.kick); g.scale(P2.grow, P2.grow * P2.up);
@@ -543,7 +543,7 @@
     g.lineWidth = 1.6 * u; g.strokeStyle = '#2c3138'; g.beginPath(); g.arc(0, 8 * u, 5 * u, -.2, Math.PI + .2); g.stroke();
     g.lineWidth = 1.4 * u; g.beginPath(); g.moveTo(0, 6 * u); g.quadraticCurveTo(-2 * u, 9 * u, -1 * u, 11 * u); g.stroke();
     // the round hand gripping it
-    g.beginPath(); g.arc(-12 * u, 15 * u, SQ * .1, 0, TAU); g.fillStyle = fill; g.fill(); g.lineWidth = 2.5; g.strokeStyle = line; g.stroke();
+    g.beginPath(); g.arc(-12 * u, 15 * u, SQ * .075, 0, TAU); g.fillStyle = fill; g.fill(); g.lineWidth = 2.5; g.strokeStyle = line; g.stroke();
     g.restore();
   }
   // a quick four-point star of light
