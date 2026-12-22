@@ -4,7 +4,7 @@
     T += dt; stepFx(dt);
     if (screen !== 'game' || !G) return;
     if (G.hold > 0) G.hold -= dt;
-    else if (G.anim && G.anim.fin) { const A = G.anim, t0 = A.tt; A.tt += dt * finSlow(A); A.k = A.tt / A.d; finEvents(A, t0, A.tt); const F = finPos(A); if (F.a > .5 && (F.h > 2 || A.fin === 'P' || A.tt > A.hitT)) { G.trail.push([F.x + SQ / 2, F.y + SQ / 2]); if (G.trail.length > 12) G.trail.shift(); }
+    else if (G.anim && G.anim.fin) { const A = G.anim, t0 = A.tt; A.tt += dt * finSlow(A) * 1.25; A.k = A.tt / A.d; finEvents(A, t0, A.tt); const F = finPos(A); if (F.a > .5 && (F.h > 2 || A.fin === 'P' || A.tt > A.hitT)) { G.trail.push([F.x + SQ / 2, F.y + SQ / 2]); if (G.trail.length > 12) G.trail.shift(); }
       if (A.tt >= A.d) { G.anim = null; if (A.fin === 'R') { dust(sx(A.t) + SQ / 2, sy(A.t) + SQ / 2); G.land = { sq: A.t, t: 0, w: .8 }; K.sfx(90, .15, 'sine', .1, -30); } } }
     else if (G.anim) { const A = G.anim; A.k += dt / (A.d || .24); const [ax, ay] = animPos(A); G.trail.push([ax + SQ / 2, ay + SQ / 2]); if (G.trail.length > 12) G.trail.shift();
       if (A.k >= 1) { G.anim = null; if (A.w) impact(A); else { const x = sx(A.t) + SQ / 2, y = sy(A.t) + SQ / 2; dust(x, y); G.land = { sq: A.t, t: 0, w: .6 }; K.shake(5); } } }

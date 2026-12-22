@@ -23,6 +23,7 @@
     const P = G.P, before = clone(P), L = legal(P), san = sanOf(P, m, L), side = P.side;
     if (!remote && G.online) MP.send({ t: 'mv', u: uciOf(m), n: G.n });
     G.n++;
+    for (const c of G.cracks) c.a -= .1; G.cracks = G.cracks.filter(c => c.a > 0); if (G.mode !== 'chaos') { for (const c of G.scorch) c.a -= .1; G.scorch = G.scorch.filter(c => c.a > 0); }
     if (m.x || m.ep) { G.caps[side].push(m.x || other(side) + 'P'); }
     const ev = applyMove(P, m);
     G.anim = moveAnim(m, side, inCheck(P, P.side)); G.threat = null; K.noise(.09 + G.anim.d * .2, .035, 2600);
