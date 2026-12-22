@@ -4,16 +4,31 @@
    ========================================================================== */
 const PAGES = [['studio', 'Studio'], ['preview', 'Profile preview'], ['dev', 'Dev panel']];
 function headerChip() { return `<span class="hd-chip" title="Your profile picture">${pic(ME(), 34)}</span>`; }
+/* the studio inside Pulsebox: no dev bar or dev pages, a close button, and a message to the page when the avatar is saved */
+function sitePost(msg) { try { window.parent.postMessage(msg, location.origin); } catch (e) { /* opened on its own */ } }
+function siteDone() { sitePost({ pbx: 'avatar-done' }); sitePost({ pbx: 'save' }); }
+function startSite() {
+  document.body.classList.add('site');
+  $('#app').innerHTML = `<header class="hd site-hd"><span class="brand"><span class="mark"><svg viewBox="0 0 24 24"><path d="M7 7h10v4h-4v2h4v4H7v-4h2v-2H7z" fill="#0a0c12"/></svg></span><span class="word">${ST.wiz != null ? 'Create your <b>avatar</b>' : 'Edit your <b>avatar</b>'}</span></span>
+    <button class="btn ghost icon site-x" data-site="close" aria-label="Close" title="Close">${ico('x')}</button></header>
+  <main><div id="page-studio" class="page"></div></main><div id="toasts" aria-live="polite"></div><div id="modal" hidden></div>`;
+  document.addEventListener('click', e => { const b = e.target.closest('[data-site=close]'); if (b) sitePost({ pbx: 'avatar-close' }); const m = e.target.closest('#modal [data-act=mclose]'); if (m) closeModal(); });
+  startStudioUi($('#page-studio'));
+}
 function startStudio() {
   loadState();
+  /* ?wizard=1: the step-by-step creator (the site opens it for players who have no avatar yet) */
+  if (new URLSearchParams(location.search).get('wizard')) { ST.wiz = 0; ST.cat = WIZ[0].id; ST.cur = ST.player.cfg ? JSON.parse(JSON.stringify(ST.player.cfg)) : defaultConfig(); ST.dirty = false; }
+  if (AV_SITE) return startSite();
   document.body.classList.toggle('no-motion', !ST.player.prefs.anim);
   $('#app').innerHTML = `<div class="devbar" role="note"><b>DEVELOPMENT PREVIEW</b><span>Pulsebox Avatar Studio · not connected to Pulsebox accounts or the live site · saves stay in this browser</span></div>
   <header class="hd"><span class="brand"><span class="mark"><svg viewBox="0 0 24 24"><path d="M7 7h10v4h-4v2h4v4H7v-4h2v-2H7z" fill="#0a0c12"/></svg></span><span class="word">Avatar <b>Studio</b></span><span class="badge">Dev preview</span></span>
-    <nav class="pages" aria-label="Pages">${PAGES.map(([k, n]) => `<a href="#${k}" data-page="${k}">${n}</a>`).join('')}</nav><span id="hdChip"></span></header>
+    <nav class="pages" aria-label="Pages"><button class="wiz-try" data-wiz="start" title="Try the step-by-step creator new players get on the Pulsebox home page">Step by step</button>${PAGES.map(([k, n]) => `<a href="#${k}" data-page="${k}">${n}</a>`).join('')}</nav><span id="hdChip"></span></header>
   <main><div id="page-studio" class="page"></div><div id="page-preview" class="page" hidden></div><div id="page-dev" class="page" hidden></div></main>
   <div id="toasts" aria-live="polite"></div><div id="modal" hidden></div>`;
   buildStudioPage();
   document.addEventListener('click', e => {
+    if (e.target.closest('[data-wiz=start]')) { ST.wiz = 0; ST.cat = WIZ[0].id; ST.sub = null; ST.gender = null; ST.hist = []; ST.fut = []; ST.cur = defaultConfig(); ST.dirty = false; if (location.hash && location.hash !== '#studio') location.hash = '#studio'; $('#page-studio').innerHTML = ''; buildStudioPage(); return; }
     const b = e.target.closest('[data-act]'); if (!b) return;
     if (b.closest('#page-preview') || b.closest('#modal')) {
       if (b.dataset.act === 'report') openReport(b.dataset.v);

@@ -10,7 +10,7 @@ const ICONS = {
   outfit: 'M7 2l-3 2 1.5 3L7 6v5h10V6l1.5 1L20 4l-3-2c-1 1.5-2.5 2-5 2S8 3.5 7 2zM7 12h10l.8 10h-3.3L12 15l-2.5 7H6.2z', top: 'M8 4l-4 3 2 4 2-1v10h8V10l2 1 2-4-4-3c-1 2-2 3-4 3S9 6 8 4z', bottom: 'M7 3h10l1 18h-4l-2-11-2 11H6z', shoes: 'M3 16c0-3 1-6 3-6h3l2 3 7 1c2 0 3 1 3 3v1H3z',
   hat: 'M4 16h16M6 16c0-5 2.7-9 6-9s6 4 6 9M3 16c3 2 15 2 18 0', acc: 'M7 12a3 3 0 1 0 0 .01M17 12a3 3 0 1 0 0 .01M10 12h4M3 11l1-1M21 11l-1-1',
   bg: 'M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4', frame: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 6.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z',
-  undo: 'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3', redo: 'M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3', dice: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01',
+  next: 'M5 12h14M13 6l6 6-6 6', undo: 'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3', redo: 'M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3', dice: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01',
   reset: 'M4 12a8 8 0 1 0 3-6.2M4 4v4h4', save: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6', lock: 'M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z', unlock: 'M7 11V8a5 5 0 0 1 9.6-2M6 11h12v9H6z',
   zin: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5M8 11h6M11 8v6', zout: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5M8 11h6', compare: 'M12 3v18M5 7h4v10H5zM15 7h4v10h-4z',
   download: 'M12 4v11M7 10l5 5 5-5M5 20h14', check: 'M5 12l5 5 9-10', flag: 'M5 21V4M5 4h11l-2 4 2 4H5', x: 'M6 6l12 12M18 6L6 18', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
@@ -110,17 +110,17 @@ function studioHtml() {
         <div class="stage-view" id="stageView"></div>
         <div class="stage-note" id="stageNote"></div>
       </div>
-      <div class="actions">
+      <div class="actions${wizOn() ? ' wiz' : ''}" id="wizActions">${wizOn() ? wizActions() : `
         <button class="btn ghost icon" data-act="undo" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo">${ico('undo')}</button>
         <button class="btn ghost icon" data-act="redo" id="redoBtn" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">${ico('redo')}</button>
         <div class="rand-wrap"><button class="btn" data-act="random">${ico('dice')}<span>Randomize</span></button><button class="btn ghost lockbtn" data-act="locks" aria-expanded="false" title="Lock categories before randomizing">${ico('lock')}<span id="lockCount"></span></button>
           <div class="lockpop card" id="lockPop" hidden><b>Keep these when randomizing</b><div class="lockgrid">${LOCKS.map(([k, n]) => `<label><input type="checkbox" data-lock="${k}"> ${n}</label>`).join('')}</div></div></div>
         <button class="btn ghost" data-act="reset" title="Reset to your saved avatar" aria-label="Reset avatar">${ico('reset')}<span>Reset</span></button>
-        <button class="btn pri" data-act="save" id="saveBtn">${ico('save')}<span>Save</span></button>
+        <button class="btn pri" data-act="save" id="saveBtn">${ico('save')}<span>Save</span></button>`}
       </div>
     </div>
     <div class="editor card">
-      <nav class="cats" id="cats" aria-label="Categories">${TABS.map(t => `<button data-act="cat" data-v="${t.id}" title="${t.name}">${ico(t.id === 'expr' ? 'expr' : t.id)}<span>${t.name}</span></button>`).join('')}</nav>
+      <nav class="cats${wizOn() ? ' wiz' : ''}" id="cats" aria-label="${wizOn() ? 'Steps' : 'Categories'}">${wizOn() ? '' : TABS.map(t => `<button data-act="cat" data-v="${t.id}" title="${t.name}">${ico(t.id === 'expr' ? 'expr' : t.id)}<span>${t.name}</span></button>`).join('')}</nav>
       <div class="subs" id="subs"></div>
       <div class="panel" id="panel"></div>
     </div>
@@ -143,12 +143,13 @@ function renderStage() {
   $('#undoBtn').disabled = !ST.hist.length; $('#redoBtn').disabled = !ST.fut.length;
   const bad = blockedItems(cur);
   $('#stageNote').innerHTML = bad.length ? `${ico('lock')}<span>Previewing locked items: ${bad.map(b => esc(b.name)).join(', ')}. You can try them on, but they must be unlocked before you save.</span>` : ST.dirty || !ST.player.cfg ? `<span class="dim">${ST.player.cfg ? 'Unsaved changes' : 'Not saved yet: press Save avatar to make this your profile picture'}</span>` : `<span class="dim">${ico('check')} Saved ${new Date(ST.player.savedAt).toLocaleString()}</span>`;
-  $('#saveBtn').classList.toggle('pulse', (ST.dirty || !ST.player.cfg) && !bad.length);
-  $('#lockCount').textContent = ST.player.locks.length ? ST.player.locks.length : '';
+  if ($('#saveBtn')) $('#saveBtn').classList.toggle('pulse', (ST.dirty || !ST.player.cfg) && !bad.length);
+  if ($('#lockCount')) $('#lockCount').textContent = ST.player.locks.length ? ST.player.locks.length : '';
 }
 function renderCats() {
+  if (wizOn()) document.getElementById('cats').innerHTML = wizHeader();
   $$('#cats [data-act=cat]').forEach(b => { b.classList.toggle('on', b.dataset.v === ST.cat); b.setAttribute('aria-current', b.dataset.v === ST.cat ? 'true' : 'false'); });
-  const t = TABS.find(x => x.id === ST.cat);
+  const t = (wizOn() ? WIZ : TABS).find(x => x.id === ST.cat);
   if (!ST.sub || !t.subs.some(s => s[0] === ST.sub)) ST.sub = t.subs[0][0];
   $('#subs').innerHTML = t.subs.length > 1 ? t.subs.map(([k, n]) => `<button class="sub${k === ST.sub ? ' on' : ''}" data-act="sub" data-v="${k}">${n}${k.startsWith('acc:') && ST.cur.acc[k.slice(4)] ? '<i class="has"></i>' : ''}</button>`).join('') : '';
   $('#subs').hidden = t.subs.length < 2;
@@ -160,6 +161,7 @@ function renderPanel(anim, headOnly) {
   const sub = ST.sub, cat = subCat(sub), el = $('#panel'); let h = '';
   PEND = [];
   if (sub === 'eyeColor') h = swatches('Eye colour', PAL.eye, ST.cur.face.eyeColor, 'eyecol') + `<div class="grid">${PAL.eye.map(c => tile('eyeColor:' + c, 'Eye colour', lazyThumb('eyes', Object.assign(JSON.parse(JSON.stringify(ST.cur)), {}, { face: Object.assign({}, ST.cur.face, { eyeColor: c }) })), c === ST.cur.face.eyeColor, '', 'eyecol', c)).join('')}</div>`;
+  else if (sub === 'gender') h = genderPanel();
   else if (sub === 'outfit') {
     const groups = [...new Set(OUTFITS.map(o => o.group))];
     if (!groups.includes(ST.group)) ST.group = 'All';
@@ -242,6 +244,11 @@ async function studioAct(act, v, el) {
     case 'cat': ST.cat = v; ST.sub = null; ST.group = 'All'; renderCats(); renderPanel(true); if (['bg', 'frame'].includes(v) && ST.view !== 'pfp') { ST.view = 'pfp'; renderStage(); } break;
     case 'sub': ST.sub = v; ST.group = 'All'; renderCats(); renderPanel(true); break;
     case 'group': ST.group = v; renderPanel(); break;
+    case 'gender': ST.gender = v; edit(c => applyGender(c, v), 'starting look'); document.getElementById('wizActions').innerHTML = wizActions(); renderCats(); break;
+    case 'wnext': if (ST.wiz === WIZ.length - 1) wizFinish(); else if (ST.wiz > 0 || ST.gender) wizGo(ST.wiz + 1); break;
+    case 'wback': wizGo(ST.wiz - 1); break;
+    case 'wgo': if (+v <= ST.wiz || ST.gender) wizGo(+v); break;
+    case 'wrandom': if (ST.wiz === 0) studioAct('gender', Math.random() < .5 ? 'boy' : 'girl'); else wizRandom(); break;
     case 'outfit': { const o = outfitOf(v); if (!o) return;
       edit(c => applyOutfit(c, o), 'outfit');
       const locked = outfitItems(o).find(([s, it]) => isLockable(it) && !owns(s, it.id));
@@ -264,7 +271,7 @@ async function studioAct(act, v, el) {
     case 'random': edit(c => Object.assign(c, randomConfig(c, ST.player.locks, policy())), 'random'); break;
     case 'locks': { const p = $('#lockPop'); p.hidden = !p.hidden; el.setAttribute('aria-expanded', !p.hidden); $$('[data-lock]', p).forEach(i => { i.checked = ST.player.locks.includes(i.dataset.lock); }); break; }
     case 'reset': edit(c => Object.assign(c, ST.player.cfg ? JSON.parse(JSON.stringify(ST.player.cfg)) : defaultConfig()), 'reset'); toast(ST.player.cfg ? 'Back to your saved avatar (Undo brings your changes back)' : 'Back to the starting avatar'); break;
-    case 'save': { const b = $('#saveBtn'); b.disabled = true; const r = await saveAvatar(); b.disabled = false; if (r.ok) { toast(`${ico('check')} Avatar saved. Your profile picture is updated everywhere.`, 'ok'); studioRefresh('save'); } else toast(esc(r.msg), 'warn'); break; }
+    case 'save': { const b = $('#saveBtn'); b.disabled = true; const r = await saveAvatar(); b.disabled = false; if (r.ok) { toast(`${ico('check')} Avatar saved. Your profile picture is updated everywhere.`, 'ok'); studioRefresh('save'); if (AV_SITE) { sitePost({ pbx: 'avatar-saved' }); sitePost({ pbx: 'save' }); } } else toast(esc(r.msg), 'warn'); break; }
   }
 }
 function startStudioUi(root) {

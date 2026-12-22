@@ -125,6 +125,19 @@ const results = []; const ok = (name, pass, info = '') => { results.push([name, 
     ST.cur = defaultConfig(); await saveAvatar(); return out; });
   ok('outfits: matching sets in one tap; the all-black suit is only yours', Object.values(of).every(Boolean), JSON.stringify(of));
 
+  // the step-by-step creator: boy or girl, then body, clothes, hair, face, extras, finish; Next waits for the first choice
+  await p.goto(URL + '#studio'); await p.waitForTimeout(400);
+  await p.click('[data-wiz=start]'); await p.waitForTimeout(500);
+  const wz = { nextLocked: await E(() => document.getElementById('wNext').disabled), steps: await E(() => document.querySelectorAll('.wiz-dots li').length) };
+  await p.click('[data-act=gender][data-v=girl]'); await p.waitForTimeout(300);
+  wz.girlStart = await E(() => ST.cur.hair.id === 'long-wavy');
+  for (let i = 1; i < 7; i++) { await p.click('#wNext'); await p.waitForTimeout(250); }
+  wz.lastStep = await E(() => ST.wiz === 6);
+  await p.click('#wNext'); await p.waitForTimeout(1200);
+  wz.saved = await E(() => ST.wiz == null && ST.player.cfg && ST.player.cfg.hair.id === 'long-wavy');
+  await E(() => closeModal());
+  ok('step-by-step creator: 7 steps, starts from boy or girl, saves at the end', wz.nextLocked && wz.steps === 7 && wz.girlStart && wz.lastStep && wz.saved, JSON.stringify(wz));
+
   // no uploads, no free text on avatars
   const inputs = await E(() => ({ file: document.querySelectorAll('input[type=file]').length, editable: document.querySelectorAll('[contenteditable]').length, text: [...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=search]), textarea:not([readonly])')].length }));
   ok('no uploads, drawing or free text on the avatar', inputs.file === 0 && inputs.editable === 0 && inputs.text === 0, JSON.stringify(inputs));

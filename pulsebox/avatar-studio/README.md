@@ -78,3 +78,18 @@ options never breaks old avatars and removing one never leaves a broken picture.
    seasonal events) by writing to `avatarOwned`; no purchases, no random paid rewards, no new currency.
 5. Admin routes (admin auth only): feature flag, disabled assets, seasonal collections, report queue, avatar
    resets, new-asset previews. Seasonal items a player unlocked stay owned after the event.
+
+## Step-by-step creator and the Pulsebox home page (not live yet)
+
+- `?wizard=1` (or **Step by step** in the preview header) opens the creator new players get: Boy or girl → Body
+  (skin tone, height, body type, head size) → Clothes → Hair → Face → Extras → Finish. Boy or girl only picks a
+  starting look; every option stays open to everyone and it is not saved in the avatar.
+- `?site=1` runs the studio inside Pulsebox (same site, full-screen frame): no dev bar or dev pages, a close button,
+  and the avatar kept under the `avatar` key (config + a small icon, about 13 KB), which the home page already
+  copies to the player's account with their other saves. `OWNER_UIDS` in `src/80-state.js` lists the account(s)
+  that own the all-black suit; it is empty until the owner's account id is added.
+- `site/hub-avatar.py public/index.html` adds to the home page: a **Make your avatar** card for signed-in players
+  with no avatar (it waits for their saves to arrive, so it never shows to someone who made one on another
+  device; **Not now** hides it for the visit), the avatar on the account button, and **Edit avatar** in the
+  profile box. Deploying means: run the patch in the live build, copy `private-builds/avatar-studio.html` to
+  `public/avatar-studio.html` and add it to the worker's page list. `site/hubflow.cjs` tests the flow on a local copy.

@@ -9,7 +9,14 @@
    In production the same shapes map onto the account: the player record next to 'pbx-profile', the admin
    record on the server (admin-only routes). See README.md.
    ========================================================================== */
-const KEY_P = 'pfav-dev:player', KEY_A = 'pfav-dev:admin';
+/* site mode (?site=1): the studio opened inside Pulsebox (same site, in a frame). The avatar is kept under 'avatar',
+   which the Pulsebox page copies to the player's account with the rest of their saves; there is no admin data here. */
+const AV_SITE = window.AV_SITE = !!new URLSearchParams(location.search).get('site');
+/* accounts that own the owner-only items (the all-black suit): Pulsebox account ids, filled in when this goes live */
+const OWNER_UIDS = [];
+const siteUser = () => { try { return window.parent && window.parent !== window && window.parent.pbxUser ? window.parent.pbxUser() : null; } catch (e) { return null; } };
+const isOwnerUser = () => !AV_SITE || (() => { const u = siteUser(); return !!(u && OWNER_UIDS.includes(u.uid)); })();
+const KEY_P = AV_SITE ? 'avatar' : 'pfav-dev:player', KEY_A = AV_SITE ? null : 'pfav-dev:admin';
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { console.warn('storage', e); return false; } },
@@ -34,7 +41,7 @@ const OWNER_IDS = () => CATS.flatMap(k => AV.items[k].filter(isOwnerOnly).map(x 
 function ownedFor(uid) { const s = allIds(); for (const k of (ST.admin.grants[uid] || [])) if (!OWNER_IDS().includes(k)) s.add(k); if (uid === 'me') OWNER_IDS().forEach(k => s.add(k)); return s; }
 
 function loadState() {
-  const p = store.get(KEY_P) || {}, a = store.get(KEY_A) || {};
+  const p = store.get(KEY_P) || {}, a = (KEY_A && store.get(KEY_A)) || {};
   ST.admin = {
     feature: a.feature !== false, disabled: Array.isArray(a.disabled) ? a.disabled : [], reports: Array.isArray(a.reports) ? a.reports : [],
     collections: Object.assign({ christmas: true, halloween: false, summer: false, school: false }, a.collections || {}), grants: a.grants && typeof a.grants === 'object' ? a.grants : {}, users: a.users || {}, role: a.role === 'admin' ? 'admin' : 'player', nextReport: a.nextReport || 1,
@@ -48,11 +55,11 @@ function loadState() {
   DEMO_USERS.forEach(([id], i) => { if (!ST.admin.users[id]) ST.admin.users[id] = randomConfig(null, [], { owned: allIds(), disabled: new Set() }, 1000 + i * 77); });
   saveAdmin();
 }
-function savePlayer() { const P = ST.player; store.set(KEY_P, { cfg: P.cfg, draft: ST.cur, owned: P.owned, locks: P.locks, pfp: P.pfp, savedAt: P.savedAt, prefs: P.prefs }); }
-function saveAdmin() { store.set(KEY_A, ST.admin); }
+function savePlayer() { const P = ST.player; if (AV_SITE) { store.set(KEY_P, { v: 1, cfg: P.cfg, draft: ST.dirty ? ST.cur : null, owned: P.owned, locks: P.locks, pfp: P.pfp ? { icon: P.pfp.icon } : null, savedAt: P.savedAt, prefs: P.prefs }); return; } store.set(KEY_P, { cfg: P.cfg, draft: ST.cur, owned: P.owned, locks: P.locks, pfp: P.pfp, savedAt: P.savedAt, prefs: P.prefs }); }
+function saveAdmin() { if (KEY_A) store.set(KEY_A, ST.admin); }
 
 /* what the current player may use: owned lockables + every free item, minus globally disabled assets */
-const myOwned = () => new Set((ST.player ? ST.player.owned.filter(k => !OWNER_IDS().includes(k)) : []).concat(OWNER_IDS()));
+const myOwned = () => new Set((ST.player ? ST.player.owned.filter(k => !OWNER_IDS().includes(k)) : []).concat(isOwnerUser() ? OWNER_IDS() : []));
 function policy(o = {}) { return Object.assign({ owned: myOwned(), disabled: new Set(ST.admin ? ST.admin.disabled : []) }, o); }
 const owns = (cat, id) => myOwned().has(cat + ':' + id);
 const isDisabled = (cat, id) => ST.admin.disabled.includes(cat + ':' + id);
@@ -83,7 +90,7 @@ function blockedItems(cfg) {
 }
 async function saveAvatar() {
   const bad = blockedItems(ST.cur);
-  if (bad.length) return { ok: false, msg: 'Locked or unavailable: ' + bad.map(b => b.name).join(', ') + '. Unlock them in the Dev panel, or pick something else.' };
+  if (bad.length) return { ok: false, msg: 'Locked: ' + bad.map(b => b.name).join(', ') + (AV_SITE ? '. Pick something else to save.' : '. Unlock them in the Dev panel, or pick something else.') };
   const v = validateConfig(ST.cur, policy());
   if (v.problems.length) return { ok: false, msg: v.problems.join('; ') };
   const P = ST.player; P.cfg = v.cfg; ST.cur = JSON.parse(JSON.stringify(v.cfg)); ST.dirty = false; P.savedAt = Date.now();
