@@ -52,16 +52,19 @@ function vol(c) {
   if (!VOL.on || !/^#[0-9a-f]{6}$/i.test(c)) return c;
   const id = 'v3' + c.slice(1).toLowerCase();
   /* rounded volume: lit from the upper left, turning darker toward the far edges, with a soft bounce light at the bottom */
-  if (!VOL.used.has(id)) VOL.used.set(id, `<radialGradient id="${id}" cx=".34" cy=".28" r=".9" fx=".3" fy=".22"><stop offset="0" stop-color="${shade(c, .3)}"/><stop offset=".38" stop-color="${shade(c, .06)}"/><stop offset=".78" stop-color="${shade(c, -.2)}"/><stop offset="1" stop-color="${shade(c, -.38)}"/></radialGradient>`);
+  if (!VOL.used.has(id)) VOL.used.set(id, `<radialGradient id="${id}" cx=".42" cy=".34" r=".78" fx=".36" fy=".24"><stop offset="0" stop-color="${shade(c, .34)}"/><stop offset=".4" stop-color="${shade(c, .07)}"/><stop offset=".78" stop-color="${shade(c, -.24)}"/><stop offset="1" stop-color="${shade(c, -.46)}"/></radialGradient>`);
   return `url(#${id})`;
 }
 const volStart = () => VOL.used.clear();
 const volDefs = () => [...VOL.used.values()].join('');
 const softInk = c => /^#[0-9a-f]{3,6}$/i.test(String(c)) ? mix(shade(c, -.45), '#1c1228', .3) : '#2a2036';
 function P(d, fill, o = {}) {
-  const w = o.w != null ? o.w * .58 : 1.7, st = o.o ?? (fill === 'none' ? '#2a2036' : softInk(fill));
+  /* 3D look: no cartoon outline, only a faint edge in a darker tone of the fill itself */
+  let w = o.w != null ? o.w * .58 : 1.7, st = o.o ?? (fill === 'none' ? '#2a2036' : softInk(fill));
+  let so = '';
+  if (VOL.on && w) { if (/^#[0-9a-f]{6}$/i.test(fill) && /^#[0-9a-f]{6}$/i.test(st)) st = mix(st, shade(fill, -.3), .6); w *= .6; so = ' stroke-opacity=".55"'; }
   fill = o.flat ? fill : vol(fill);
-  return `<path d="${d}" fill="${fill}"${w ? ` stroke="${st}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"` : ''}${o.op != null ? ` opacity="${o.op}"` : ''}${o.a ? ' ' + o.a : ''}/>`;
+  return `<path d="${d}" fill="${fill}"${w ? ` stroke="${st}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"${so}` : ''}${o.op != null ? ` opacity="${o.op}"` : ''}${o.a ? ' ' + o.a : ''}/>`;
 }
 /* a plain line/stroke path, no fill */
 const L = (d, col, w = 3, o = {}) => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${o.op != null ? ` opacity="${o.op}"` : ''}${o.a ? ' ' + o.a : ''}/>`;

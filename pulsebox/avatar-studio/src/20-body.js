@@ -105,7 +105,7 @@ function headSvg(ctx) {
     `<linearGradient id="${uid}hj" x1="0" y1="0" x2="0" y2="1"><stop offset=".72" stop-color="${shade(skin, -.3)}" stop-opacity="0"/><stop offset="1" stop-color="${shade(skin, -.3)}" stop-opacity=".38"/></linearGradient>` +
     `<linearGradient id="${uid}hf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(skin, -.45)}" stop-opacity=".42"/><stop offset="1" stop-color="${shade(skin, -.45)}" stop-opacity="0"/></linearGradient>` +
     g(`<rect x="100" y="100" width="200" height="62" fill="url(#${uid}hf)"/>` + spot(160, 228, 26, 16, blushOf(skin), .16) + spot(240, 228, 26, 16, blushOf(skin), .16) + defShade(ctx) + sculpt(ctx) + `<rect x="100" y="80" width="200" height="200" fill="url(#${uid}hs)"/><rect x="100" y="80" width="200" height="200" fill="url(#${uid}hj)"/><rect x="100" y="80" width="200" height="200" fill="url(#${uid}hh)"/>`, `clip-path="url(#${uid}hc)"`) +
-    `<path d="${hp}" fill="none" stroke="${o}" stroke-width="2.6" stroke-linejoin="round"/>`;
+    `<path d="${hp}" fill="none" stroke="${o}" stroke-width="1.3" stroke-opacity=".5" stroke-linejoin="round"/>`;
 }
 function sculpt(ctx) {
   const sk = ctx.skin, dk = shade(sk, -.45), sh = assetOf('shape', ctx.face.shape) || AV.items.shape[0], dx = ctx.eyeDX || 40;
@@ -139,16 +139,16 @@ function limbShade(d, skin, uid, k, s) {
 }
 function legsSkinSvg(ctx) {
   const { skin, uid } = ctx, o = skinInk(skin);
-  return both(s => { const d = legPath(s); return P(d, skin, { o, w: 3 }) + limbShade(d, skin, uid, 'lg' + (s < 0 ? 'l' : 'r'), s) + `<path d="${d}" fill="none" stroke="${o}" stroke-width="3"/>` + L(`M${f1(s < 0 ? 163 : 223)} 508q4 3 10 0`, shade(skin, -.3), 1.6, { op: .45 }); });
+  return both(s => { const d = legPath(s); return P(d, skin, { o, w: 3 }) + limbShade(d, skin, uid, 'lg' + (s < 0 ? 'l' : 'r'), s) + `<path d="${d}" fill="none" stroke="${o}" stroke-width="1.5" stroke-opacity=".5"/>` + L(`M${f1(s < 0 ? 163 : 223)} 508q4 3 10 0`, shade(skin, -.3), 1.6, { op: .45 }); });
 }
 function upperSkinSvg(ctx) {
   const { skin, uid } = ctx, o = skinInk(skin);
-  return P(G.torso, skin, { o, w: 3 }) + both(s => { const d = armPath(s); return P(d, skin, { o, w: 3 }) + limbShade(d, skin, uid, 'ar' + (s < 0 ? 'l' : 'r'), s) + `<path d="${d}" fill="none" stroke="${o}" stroke-width="3"/>` + L(`M${f1(s < 0 ? 100 : 290)} 384q4 2 9 -1`, shade(skin, -.3), 1.4, { op: .4 }); });
+  return P(G.torso, skin, { o, w: 3 }) + both(s => { const d = armPath(s); return P(d, skin, { o, w: 3 }) + limbShade(d, skin, uid, 'ar' + (s < 0 ? 'l' : 'r'), s) + `<path d="${d}" fill="none" stroke="${o}" stroke-width="1.5" stroke-opacity=".5"/>` + L(`M${f1(s < 0 ? 100 : 290)} 384q4 2 9 -1`, shade(skin, -.3), 1.4, { op: .4 }); });
 }
 /* relaxed open hands, palms toward the body: a slim palm, four fingers hanging with a soft curl, the thumb in front */
 function handsSvg(ctx) {
   const { skin } = ctx, o = skinInk(skin), dk = shade(skin, -.28);
-  const finger = (x0, y0, x1, y1, cx, cy, w) => { const d = `M${f1(x0)} ${f1(y0)}Q${f1(cx)} ${f1(cy)} ${f1(x1)} ${f1(y1)}`; return `<path d="${d}" fill="none" stroke="${o}" stroke-width="${f1(w + 2.4)}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${skin}" stroke-width="${f1(w)}" stroke-linecap="round"/>`; };
+  const finger = (x0, y0, x1, y1, cx, cy, w) => { const d = `M${f1(x0)} ${f1(y0)}Q${f1(cx)} ${f1(cy)} ${f1(x1)} ${f1(y1)}`; return `<path d="${d}" fill="none" stroke="${o}" stroke-width="${f1(w + 1.3)}" stroke-opacity=".6" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${skin}" stroke-width="${f1(w)}" stroke-linecap="round"/>`; };
   const hand = s => {
     const [x0, y0] = s < 0 ? G.handL : G.handR, x = x0, y = y0 - 8, n = -s;   // n points toward the body
     const palm = smooth([[x + s * 7, y - 6], [x + s * 8.5, y + 6], [x + s * 6.5, y + 15], [x + n * 5.5, y + 16], [x + n * 7.5, y + 5], [x + n * 6.5, y - 6]], true, .9);
