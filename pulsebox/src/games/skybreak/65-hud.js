@@ -360,11 +360,11 @@ function hdTexts(P, me) {
   const sl = P.cfg && P.cfg.scoreLimit;
   if (md.team && Array.isArray(P.teams)) top = `<span class="tb blue">${fmt(P.teams[0] || 0)}</span><span class="tvs">${sl ? 'to ' + fmt(sl) : 'vs'}</span><span class="tb red">${fmt(P.teams[1] || 0)}</span>`;
   else if (P.mode === 'race' && me) { const laps = P.laps || (P.cfg && P.cfg.laps) || 0; const pos = 1 + crafts.filter(c => c !== me && ((c.lap || 0) > (me.lap || 0) || ((c.lap || 0) === (me.lap || 0) && (c.gate || 0) > (me.gate || 0)))).length; top = `<span class="tl">LAP <b>${Math.min(laps || 1, (me.lap || 0) + 1)}/${laps || '–'}</b></span><span class="tl">POS <b>${pos}/${crafts.length}</b></span>`; }
-  else if (P.mode === 'course' && P.course) top = `<span class="tl">TIME <b>${(+P.course.time || 0).toFixed(1)}</b></span>${P.course.pen ? `<span class="tl warn">+${P.course.pen}s</span>` : ''}`;
+  else if ((P.mode === 'course' || P.mode === 'canyon') && P.course) top = `<span class="tl">TIME <b>${(+P.course.time || 0).toFixed(1)}</b></span>${P.course.pen ? `<span class="tl warn">+${P.course.pen}s</span>` : ''}`;
   else if (P.obj) top = `<span class="tl"><b>${esc(P.obj.t)}</b></span>`;
   else if (me && (P.mode === 'combat')) { const place = 1 + crafts.filter(c => c !== me && (c.score || 0) > (me.score || 0)).length; top = `<span class="tl">SCORE <b>${fmt(me.score || 0)}</b>${sl ? ' / ' + sl : ''}</span><span class="tl">#<b>${place}</b> of ${crafts.length}</span>`; }
   if (P.obj && P.obj.s) obj = esc(P.obj.s) + (P.obj.k >= 0 ? `<i class="hd-prog"><b style="width:${Math.round(cl(P.obj.k, 0, 1) * 100)}%"></b></i>` : '');
-  else if ((P.mode === 'race' || P.mode === 'course') && me && P.gates) obj = `Gate ${Math.min((me.gate || 0) + 1, P.gates.length)} / ${P.gates.length}`;
+  else if ((P.mode === 'race' || P.mode === 'course' || P.mode === 'canyon') && me && P.gates) obj = `Gate ${Math.min((me.gate || 0) + 1, P.gates.length)} / ${P.gates.length}`;
   const tm = $('hdTimer'); if (tm && tm.textContent !== tl) { tm.textContent = tl; tm.classList.toggle('low', P.timeLeft > 0 && P.timeLeft < 30); }
   if (top !== HD.lastTop) { HD.lastTop = top; const e = $('hdScore'); if (e) e.innerHTML = top; }
   if (obj !== HD.lastObj) { HD.lastObj = obj; const e = $('hdObj'); if (e) e.innerHTML = obj; }

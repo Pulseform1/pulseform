@@ -321,6 +321,7 @@ function uiLoadProg(k) { const b = $('lvBar'); if (b) b.style.width = Math.round
 
 /* ---------- single player setup: mode, variant, map, conditions, aircraft check ---------- */
 const UI_MOPT = { free: ['start', 'time', 'weather'], drones: ['variant', 'diff', 'time', 'weather', 'tlimit'], race: ['diff', 'bots', 'laps', 'time', 'weather'], course: ['time', 'weather'], stunt: ['time', 'weather', 'tlimit'], rescue: ['diff', 'start', 'time', 'weather'], landing: ['variant'] };
+UI_MOPT.canyon = ['variant', 'time', 'weather'];
 const UI_BOTR = { race: [0, 7, 5], combat: [1, 11, 5], team: [1, 11, 7] };
 UI_MOPT.combat = ['diff', 'bots', 'tlimit', 'time', 'weather']; UI_MOPT.team = ['diff', 'bots', 'tlimit', 'time', 'weather'];
 const UI_START = [['runway', 'On the runway'], ['apron', 'At the hangar'], ['air', 'In the air']];
@@ -338,7 +339,7 @@ UI_S.sp = {
     if (md.variants && !md.variants.some(v => v[0] === s.variant)) s.variant = md.variants[0][0];
     const row = (lab, body) => `<div class="orow"><label>${lab}</label><div class="chips">${body}</div></div>`;
     let opts = '';
-    if (o.includes('variant') && md.variants) opts += row(s.mode === 'landing' ? 'Conditions' : 'Format', md.variants.map(([v, n]) => uiChip('sp', 'variant:' + v, n, s.variant === v)).join(''));
+    if (o.includes('variant') && md.variants) opts += row(s.mode === 'landing' ? 'Conditions' : s.mode === 'canyon' ? 'Canyon width' : 'Format', md.variants.map(([v, n]) => uiChip('sp', 'variant:' + v, n, s.variant === v)).join(''));
     if (o.includes('start')) { if (!UI_START.some(x => x[0] === s.start)) s.start = 'runway'; opts += row('Start', UI_START.filter(x => s.mode !== 'rescue' || x[0] !== 'air').map(([v, n]) => uiChip('sp', 'start:' + v, n, s.start === v)).join('')); }
     if (o.includes('time')) opts += row('Time of day', uiChip('sp', 'time:random', 'Random', s.time === 'random') + times.map(t => uiChip('sp', 'time:' + t, TIMES[t], s.time === t)).join(''));
     if (o.includes('weather')) opts += row('Weather', uiChip('sp', 'weather:random', 'Random', s.weather === 'random') + (m ? weathers.map(w => uiChip('sp', 'weather:' + w, WEATHERS[w], s.weather === w)).join('') : '<span class="dim">Picked with the map</span>'));
@@ -1006,6 +1007,7 @@ function uiResTitle(r) {
   if (r.mode === 'drones') return [r.variant === 'time' ? 'TIME UP' : (r.wave || 0) + ' WAVE' + (r.wave === 1 ? '' : 'S') + ' CLEARED', r.won ? gold : plain];
   if (r.mode === 'stunt') return ['TIME UP', plain];
   if (r.mode === 'course') return [r.won ? 'COURSE COMPLETE' : 'COURSE OVER', plain];
+  if (r.mode === 'canyon') return [r.won ? 'CANYON CLEARED' : 'RUN OVER', plain];
   if (r.won) return [r.mode === 'race' ? 'RACE WON' : 'WINNER', gold];
   if (r.place && r.of > 2 && !MODEBY[r.mode]?.team) return [uiOrd(r.place).toUpperCase() + ' PLACE', plain];
   return ['MATCH OVER', plain];
@@ -1022,7 +1024,7 @@ function uiResStats(r) {
   if (r.mode === 'stunt') rows.push(['Stunts', r.tricks || 0]);
   if (r.mode === 'rescue') rows.push(['Sites reached', (r.rescues || 0) + ' / ' + (r.sites || 0)], ['Home safe', r.delivered ? 'Yes' : 'No']);
   if (r.mode === 'drones') rows.push(['Drones', r.kills || 0], r.variant === 'time' ? null : ['Waves cleared', r.wave || 0], ['Cannon hits', r.hits || 0], ['Missile hits', r.dartHits || 0]);
-  if (r.mode === 'course' && r.courseTime) rows.push(['Time', (+r.courseTime).toFixed(2) + ' s']);
+  if ((r.mode === 'course' || r.mode === 'canyon') && r.courseTime) rows.push(['Time', (+r.courseTime).toFixed(2) + ' s']);
   rows.push(['Flight time', fmtTime(r.flightSec || r.time || 0)], ['Crashes', r.deaths || 0]);
   return `<div class="mystats">${rows.filter(Boolean).map(([n, v]) => t(n, v)).join('')}</div>`;
 }

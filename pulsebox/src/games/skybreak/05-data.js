@@ -165,6 +165,8 @@ const MODES = [
     variants: [['waves', 'Waves'], ['time', 'Time attack']] },
   { id: 'race', name: 'Racing', icon: 'race', desc: 'Fly through the gates against rival pilots. Boost on the straights, three laps.', offline: true, online: true, bots: true, team: false },
   { id: 'course', name: 'Obstacle Course', icon: 'course', desc: 'A tight line of gates through canyons, towers and bridges. Beat the clock for a medal.', offline: true, online: false, bots: false, team: false },
+  { id: 'canyon', name: 'Canyon Run', icon: 'course', desc: 'Practise threading very narrow, winding slot canyons: rings, rock arches and pinch points. No lives: hit a wall and go again from the last ring.', offline: true, online: false, bots: false, team: false,
+    variants: [['narrow', 'Narrow · 45 m'], ['tight', 'Tight · 32 m'], ['razor', 'Razor · 24 m']] },
   { id: 'stunt', name: 'Stunt Competition', icon: 'stunt', desc: 'Loops, rolls, knife-edge, inverted and low passes. Chain tricks for a combo before time runs out.', offline: true, online: false, bots: false, team: false },
   { id: 'rescue', name: 'Rescue Missions', icon: 'rescue', desc: 'Fly to people in trouble, land beside them, pick them up and bring them home. Hover aircraft shine here.', offline: true, online: false, bots: false, team: false },
   { id: 'landing', name: 'Landing Challenge', icon: 'landing', desc: 'Start on a long final approach. Scored on sink rate, speed, centreline and touchdown point.', offline: true, online: false, bots: false, team: false,

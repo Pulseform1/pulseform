@@ -111,12 +111,12 @@ function rec(key, v, lowerIsBetter) {
 }
 function mtRecLabel(key) {
   const [a, b] = key.split(/[-_]/), mapN = b && MAPBY[b] ? ' · ' + MAPBY[b].name : b && MODEBY[b] ? ' · ' + MODEBY[b].name : '';
-  const L = { kills: 'Most drones in a round', score: 'Best score', wave: 'Highest drone wave', lap: 'Fastest race lap', race: 'Fastest race', course: 'Fastest Obstacle Course', streak: 'Longest streak', rating: 'Best rating', stunt: 'Best stunt score', landing: 'Best Landing Challenge', rescue: 'Most rescues in a mission', speed: 'Top speed', accuracy: 'Best cannon accuracy (10+ shots)' };
-  return (L[a] || a) + mapN;
+  const L = { kills: 'Most drones in a round', score: 'Best score', wave: 'Highest drone wave', lap: 'Fastest race lap', race: 'Fastest race', canyon: 'Fastest Canyon Run', course: 'Fastest Obstacle Course', streak: 'Longest streak', rating: 'Best rating', stunt: 'Best stunt score', landing: 'Best Landing Challenge', rescue: 'Most rescues in a mission', speed: 'Top speed', accuracy: 'Best cannon accuracy (10+ shots)' };
+  const w = a === 'canyon' && key.split(/[-_]/)[2]; return (L[a] || a) + mapN + (w ? ' · ' + w[0].toUpperCase() + w.slice(1) : '');
 }
 function mtRecFmt(key, v) {
   const a = key.split(/[-_]/)[0];
-  if (a === 'lap' || a === 'race' || a === 'course') return v < 60 ? v.toFixed(2) + ' s' : Math.floor(v / 60) + ':' + (v % 60).toFixed(2).padStart(5, '0');
+  if (a === 'lap' || a === 'race' || a === 'course' || a === 'canyon') return v < 60 ? v.toFixed(2) + ' s' : Math.floor(v / 60) + ':' + (v % 60).toFixed(2).padStart(5, '0');
   if (a === 'speed') return Math.round(v) + ' km/h';
   if (a === 'accuracy') return Math.round(v) + '%';
   return fmt(v);
@@ -159,6 +159,7 @@ const ACH_LIST = [];
   tier('rings', [[50, 'Threading the Needle', 200], [500, 'Ring Runner', 1200, ['title', 'ti6']], [2000, 'Gatekeeper', 3000]], g => `Fly through ${fmt(g)} gates`);
   tier('bestWave', [[3, 'Holding On', 200], [6, 'Steady Aim', 600], [10, 'Range Survivor', 1200, ['banner', 'b8']], [15, 'Last One Flying', 3000, ['title', 'ti7']]], g => `Clear wave ${g} in the Drone Challenge`);
   tier('courses', [[1, 'Course Rookie', 150], [25, 'Course Master', 1500]], g => `Finish ${g} Obstacle Course run${pl(g, '', 's')}`);
+  tier('canyons', [[1, 'Slot Canyon Rookie', 200], [10, 'Canyon Threader', 1200]], g => `Clear ${g} Canyon Run${pl(g, '', 's')}`);
   tier('dartHits', [[10, 'Guided', 200], [100, 'Fox Two', 800], [500, 'Missile Master', 2500]], g => `Land ${fmt(g)} missile hits`);
   tier('tricks', [[10, 'Show-off', 200], [100, 'Airshow', 800], [500, 'Display Team', 2500]], g => `Perform ${fmt(g)} stunts`);
   tier('bestStunt', [[5000, 'Crowd Pleaser', 500], [15000, 'Airshow Legend', 2500, ['title', 'ti10']]], g => `Score ${fmt(g)} in one Stunt Competition`);
@@ -236,7 +237,7 @@ function mtSeasonClaim() {
 }
 
 /* ---------- match rewards ---------- */
-const MT_BASE = { free: 0, tutorial: 0, drones: 100, race: 130, course: 110, stunt: 110, rescue: 140, landing: 110, combat: 150, team: 150 };
+const MT_BASE = { free: 0, tutorial: 0, drones: 100, race: 130, course: 110, canyon: 130, stunt: 110, rescue: 140, landing: 110, combat: 150, team: 150 };
 function metaMatchEnd(res) {
   if (!S || !res) return { credits: 0, xp: 0, lvlUp: [], done: [], ach: [], season: null };
   rollChallenges();

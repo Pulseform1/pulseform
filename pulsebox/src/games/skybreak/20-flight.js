@@ -495,6 +495,7 @@ function camStep(dt) {
     const camUp = aimCam ? V4.set(0, 1, 0) : V4.set(0, 1, 0).lerp(c.up, .7).normalize();
     M4.lookAt(G.cam.position, la, camUp); QQ.setFromRotationMatrix(M4);
     G.cam.quaternion.slerp(QQ, 1 - Math.exp(-(aimCam ? 16 : 7) * dt));
+    if (P.md && P.md.camFix) P.md.camFix(G.cam.position, c);
   }
   // shake: slow buffet + fast impact jolts, both smooth noise (no per-frame jitter)
   const t = CAM.nt, bA = CAM.bf * .006 * sset * (fp ? .7 : 1), iA = Math.min(1.6, sk) * .016 * sset;
