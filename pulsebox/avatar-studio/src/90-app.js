@@ -20,6 +20,7 @@ function startStudio() {
       else if (b.dataset.act === 'sendreport') sendReport(b.dataset.v);
       else if (b.dataset.act === 'mclose') closeModal();
       else if (b.dataset.act === 'dl') downloadPic(b.dataset.v);
+      else if (b.dataset.act === 'wipeyes') { try { localStorage.removeItem(KEY_P); localStorage.removeItem(KEY_A); } catch (e) { /* storage blocked */ } location.reload(); }
     } else if (b.closest('#page-dev')) devAct(b.dataset.act, b.dataset.v, b);
   });
   $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });

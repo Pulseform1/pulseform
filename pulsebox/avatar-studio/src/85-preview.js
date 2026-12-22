@@ -40,7 +40,7 @@ function achievementToast() { return `<div class="pv-ach">${pic(ME(), 46)}<div><
 function sizesStrip() {
   const me = ME();
   return `<div class="pv-sizes"><h3>Every size <span class="dim">· circle and square</span></h3><div class="sz">${[24, 32, 48, 64, 96, 128].map(s => `<figure>${pic(me, s)}<figcaption>${s}px</figcaption></figure>`).join('')}</div><div class="sz">${[32, 64, 128].map(s => `<figure>${pic(me, s, 'square')}<figcaption>${s}px</figcaption></figure>`).join('')}</div>
-    <div class="dl"><button class="btn ghost" data-act="dl" data-v="circle">${ico('download')}Download circle (1024px)</button><button class="btn ghost" data-act="dl" data-v="square">${ico('download')}Download square (1024px)</button></div></div>`;
+    <div class="dl"><button class="btn ghost" data-act="dl" data-v="circle">${ico('download')}Full size circle (1024px)</button><button class="btn ghost" data-act="dl" data-v="square">${ico('download')}Full size square (1024px)</button></div></div>`;
 }
 function previewHtml() {
   return `<section class="preview" id="preview">
@@ -60,7 +60,7 @@ function previewHtml() {
 function previewRefresh() { const el = $('#page-preview'); if (el && !el.hidden) { el.innerHTML = previewHtml(); } }
 async function downloadPic(shape) {
   const cfg = myShown(), url = await svgToPng(pfpSvg(cfg, { shape, size: 1024, anim: false }), 1024);
-  const a = document.createElement('a'); a.href = url; a.download = 'pulseform-avatar-' + shape + '.png'; document.body.appendChild(a); a.click(); a.remove();
+  modal(`<h3>Your profile picture · 1024 x 1024</h3><div class="bigpic"><img src="${url}" alt="Your profile picture, ${shape}" width="1024" height="1024"><p class="dim">Right-click or long-press the picture to save it.</p></div><div class="mrow"><button class="btn pri" data-act="mclose">Done</button></div>`);
 }
 
 /* ---------- reporting (closed list of reasons; reports only go to the admin queue, nothing is automatic) ---------- */

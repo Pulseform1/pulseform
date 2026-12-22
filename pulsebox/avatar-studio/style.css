@@ -1,5 +1,5 @@
 :root { --bg: #0a0c12; --bg2: #11141d; --panel: #161a26; --panel2: #1d2231; --panel3: #242a3c; --edge: #2a3144; --text: #eef1f8; --muted: #8d95ab; --lime: #c6ff3d; --pink: #ff2e88; --cyan: #29e0ff; --warn: #ffb020;
-  --display: 'Chakra Petch', 'Arial Narrow', system-ui, sans-serif; --body: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif; --r: 16px; --gut: clamp(12px, 3vw, 28px); }
+  --display: 'Chakra Petch', 'Arial Narrow', system-ui, sans-serif; --body: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif; --r: 16px; --gut: max(16px, 3vw); color-scheme: dark; }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--body); font-size: 15px; -webkit-text-size-adjust: 100%; }
 body { min-height: 100vh; background: radial-gradient(1200px 600px at 80% -10%, rgba(123,92,255,.16), transparent 60%), radial-gradient(900px 500px at -10% 20%, rgba(41,224,255,.08), transparent 60%), var(--bg); }
@@ -15,9 +15,9 @@ p { margin: 6px 0 10px; line-height: 1.45; }
 [hidden] { display: none !important; }
 
 /* ---------- header ---------- */
-.devbar { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; padding: 6px var(--gut); background: repeating-linear-gradient(-45deg, #2a1f05, #2a1f05 10px, #221a06 10px, #221a06 20px); color: #ffd27a; font-size: 12.5px; text-align: center; border-bottom: 1px solid #4a3a10; }
+.devbar { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; padding: 6px max(var(--gut), env(safe-area-inset-right, 0px)) 6px max(var(--gut), env(safe-area-inset-left, 0px)); background: repeating-linear-gradient(-45deg, #2a1f05, #2a1f05 10px, #221a06 10px, #221a06 20px); color: #ffd27a; font-size: 12.5px; text-align: center; border-bottom: 1px solid #4a3a10; }
 .devbar b { font-family: var(--display); letter-spacing: .12em; color: var(--warn); }
-.hd { display: flex; align-items: center; gap: 16px; padding: 10px var(--gut); border-bottom: 1px solid var(--edge); background: rgba(10,12,18,.85); backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 20; }
+.hd { display: flex; align-items: center; gap: 16px; padding: 10px var(--gut); border-bottom: 1px solid var(--edge); background: rgba(10,12,18,.85); backdrop-filter: blur(8px); position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; padding-left: max(var(--gut), env(safe-area-inset-left, 0px)); padding-right: max(var(--gut), env(safe-area-inset-right, 0px)); }
 .brand { display: flex; align-items: center; gap: 10px; }
 .mark { width: 32px; height: 32px; border-radius: 9px; background: var(--lime); display: grid; place-items: center; box-shadow: 0 0 18px rgba(198,255,61,.4); transform: rotate(-6deg); }
 .mark svg { width: 19px; height: 19px; }
@@ -28,7 +28,8 @@ p { margin: 6px 0 10px; line-height: 1.45; }
 .pages a:hover { color: var(--text); background: var(--panel2); }
 .pages a[aria-current=page] { color: var(--bg); background: var(--lime); }
 .hd-chip { display: block; }
-main { padding: var(--gut); max-width: 1400px; margin: 0 auto; }
+main { padding: var(--gut) max(var(--gut), env(safe-area-inset-right, 0px)) var(--gut) max(var(--gut), env(safe-area-inset-left, 0px)); max-width: 1400px; margin: 0 auto; }
+.bigpic { display: flex; flex-direction: column; align-items: center; gap: 8px; } .bigpic img { width: min(100%, 360px); height: auto; }
 
 /* ---------- buttons, chips, segments ---------- */
 .btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--edge); background: var(--panel3); padding: 10px 14px; border-radius: 12px; font-weight: 700; transition: transform .12s, background .15s, border-color .15s; white-space: nowrap; }
@@ -225,7 +226,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--lime); width: 17px
   .grid { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; }
   .colrow .lbl { min-width: 0; width: 100%; } .swc { width: 30px; height: 30px; }
   .pv-grid, .dev-grid { grid-template-columns: 1fr; }
-  .hd { gap: 8px; padding: 8px 12px; } .badge { display: none; } .word { font-size: 16px; } .pages a { padding: 6px 8px; font-size: 13px; }
+  .hd { gap: 8px; padding-block: 8px; } .badge { display: none; } .word { font-size: 16px; } .pages a { padding: 6px 8px; font-size: 13px; }
   .dev-cols { grid-template-columns: 1fr; } .lob { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 860px) {

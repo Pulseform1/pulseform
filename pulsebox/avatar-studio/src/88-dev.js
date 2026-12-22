@@ -100,7 +100,7 @@ function devAct(act, v, el) {
       $('#tamperOut').innerHTML = `<div class="tamper"><b>${r.problems.length} problems caught, all replaced with safe values:</b><ul>${r.problems.map(p => `<li>${esc(p)}</li>`).join('')}<li>unknown field "text": dropped (configs only carry approved ids and palette colours)</li></ul></div>`; break; }
     case 'resetme': P.cfg = null; P.pfp = null; P.savedAt = 0; ST.cur = defaultConfig(); ST.hist = []; ST.fut = []; ST.dirty = false; savePlayer(); devRefresh(); studioRefresh(); toast('Your avatar is back to the starting look.'); break;
     case 'reportme': openReport('me'); break;
-    case 'wipe': if (confirm('Clear all preview data in this browser (your avatar, unlocks, reports, admin switches)?')) { localStorage.removeItem(KEY_P); localStorage.removeItem(KEY_A); location.reload(); } break;
+    case 'wipe': modal(`<h3>Clear all preview data?</h3><p class="dim">This deletes your avatar, unlocks, reports and admin switches in this browser. It cannot be undone.</p><div class="mrow"><button class="btn ghost" data-act="mclose">Cancel</button><button class="btn danger" data-act="wipeyes">Clear everything</button></div>`); break;
     case 'rdismiss': case 'rreset': {
       if (!admin()) return; const r = A.reports.find(x => x.id === +v); if (!r) return;
       if (act === 'rreset') { if (r.user === 'me') { P.cfg = defaultConfig(); P.pfp = null; ST.cur = defaultConfig(); ST.dirty = false; savePlayer(); saveAvatar().then(() => { studioRefresh(); previewRefresh(); }); toast('Your avatar was reset by an admin (test).', 'info'); } else A.users[r.user] = defaultConfig(); r.status = 'avatar reset'; }
