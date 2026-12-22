@@ -80,6 +80,7 @@
       const x = sx(s), y = sy(s), light = (rowOf(s) + colOf(s)) % 2 === 0;
       g.fillStyle = light ? LIGHT : DARK; g.fillRect(x, y, SQ, SQ);
       if (G.last && (s === G.last.f || s === G.last.t)) { g.fillStyle = 'rgba(245,246,130,.5)'; g.fillRect(x, y, SQ, SQ); }
+      const fg = forkGlow(s); if (fg > .02) { g.fillStyle = 'rgba(255,122,217,' + Math.min(.32, fg * .2) + ')'; g.fillRect(x, y, SQ, SQ); }
       const wv = waveOf(s); if (wv > .02) { g.fillStyle = 'rgba(255,255,240,' + Math.min(.22, wv * .16) + ')'; g.fillRect(x, y, SQ, SQ); }
       if (s === G.sel) { g.fillStyle = 'rgba(186,202,68,.75)'; g.fillRect(x, y, SQ, SQ); }
     }
@@ -108,21 +109,23 @@
     }
     // the pieces (one may be sliding)
     const A = G.anim, ak = A ? ease(A.k) : 1;
-    for (let s = 0; s < 64; s++) { const p = P.b[s]; if (!p) continue; if (A && s === A.t) continue; if (A && A.cs) { const e = rowOf(A.f) * 8; if (s === (A.cs === 'k' ? e + 5 : e + 3)) { const from = A.cs === 'k' ? e + 7 : e; drawPiece(g, p, lp(sx(from), sx(s), ak), lp(sy(from), sy(s), ak)); continue; } }
+    for (let s = 0; s < 64; s++) { const p = P.b[s]; if (!p) continue; if (A && s === A.t) continue; if (A && A.cs) { const e = rowOf(A.f) * 8; if (s === (A.cs === 'k' ? e + 5 : e + 3)) { const from = A.cs === 'k' ? e + 7 : e; castleRook(g, p, from, s, A); continue; } }
       // the losing king topples over at checkmate
       if (G.over && G.over.why === 'Checkmate' && p === other(G.over.win) + 'K') { const k = ease(Math.min(1, G.over.t * 1.6)); g.save(); g.translate(sx(s) + SQ * .75, sy(s) + SQ * .88); g.rotate(k * 1.45); drawPiece(g, p, -SQ * .75, -SQ * .88); g.restore(); continue; }
-      const lift = s === G.sel ? 1.1 : 1, wob = P.stuck[s] ? Math.sin(T * 8 + s) * 1.5 : 0, [jx, j0] = joltOf(s), jy = j0 - waveOf(s) * 3.5 - (lift > 1 ? 4 + Math.sin(T * 6) * 3 : 0);
+      const lift = s === G.sel ? 1.1 : 1, wob = P.stuck[s] ? Math.sin(T * 8 + s) * 1.5 : 0, [jx, j0] = joltOf(s), jy = j0 - waveOf(s) * 3.5 - (G.fork && G.fork.ts.includes(s) ? forkGlow(s) * 3 : 0) - (lift > 1 ? 4 + Math.sin(T * 6) * 3 : 0);
       if (lift > 1) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(sx(s) + SQ / 2, sy(s) + SQ * .88, SQ * .3, SQ * .07, 0, 0, TAU); g.fill(); }
+      if (G.prom && G.prom.sq === s) { drawProm(g, G.prom); continue; }
       if (G.land && G.land.sq === s) { const k = G.land.t / .36, sq = Math.sin(k * Math.PI * 2) * (1 - k) * (.14 + (G.land.w || .6) * .14); g.save(); g.translate(sx(s) + SQ / 2, sy(s) + SQ * .9); g.scale(1 + sq, 1 - sq); drawPiece(g, p, -SQ / 2, -SQ * .9); g.restore(); }
       else drawPiece(g, p, sx(s) + wob + jx, sy(s) + jy, lift);
       if (P.stuck[s]) drawStuck(g, sx(s), sy(s), P.stuck[s], T); }
     if (A && A.fin) { drawFinUnder(g, A); drawLaser(g, A); }
     if (G.trail.length > 1) { g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; const tr = G.trail, wc = A && A.p[0] === 'b' ? '120,140,255' : '255,230,160'; for (let i = 1; i < tr.length; i++) { const f = i / tr.length; g.strokeStyle = 'rgba(' + wc + ',' + f * .3 + ')'; g.lineWidth = 3 + f * 13; g.beginPath(); g.moveTo(tr[i - 1][0], tr[i - 1][1]); g.lineTo(tr[i][0], tr[i][1]); g.stroke(); } g.restore(); }
+    drawGhosts(g);
     if (A && A.fin) drawFinOver(g, A);
     else if (A) {
       const [x, y, hk, k] = animPos(A), gx = x, gy = lp(sy(A.f), sy(A.t), inOut(k)), tilt = Math.sign(sx(A.t) - sx(A.f)) * Math.sin(k * Math.PI) * .2;
       g.fillStyle = 'rgba(0,0,0,' + (.28 - hk * .14) + ')'; g.beginPath(); g.ellipse(gx + SQ / 2, gy + SQ * .88, SQ * (.32 - hk * .1), SQ * .075, 0, 0, TAU); g.fill();
-      g.save(); g.translate(x + SQ / 2, y + SQ * .9); g.rotate(tilt); drawPiece(g, A.p, -SQ / 2, -SQ * .9, 1 + hk * .16); g.restore(); }
+      const [qx, qy] = moveSquash(A); g.save(); g.translate(x + SQ / 2, y + SQ * .9); g.rotate(A.p[1] === 'R' ? Math.sign(sx(A.t) - sx(A.f)) * .1 * Math.sin(k * Math.PI) : tilt); g.scale(qx, qy); drawPiece(g, A.p, -SQ / 2, -SQ * .9, 1 + hk * .16); g.restore(); }
     // bombs sit on top
     for (const t of P.traps) if (t.k === 'bomb') { const d = G.drop && G.drop.sq === t.sq ? 1 - ease(Math.min(1, G.drop.t / .35)) : 0; if (d > 0) { g.fillStyle = 'rgba(0,0,0,' + (.35 * (1 - d)) + ')'; g.beginPath(); g.ellipse(sx(t.sq) + SQ / 2, sy(t.sq) + SQ - 12, 22 * (1 - d * .6), 6, 0, 0, TAU); g.fill(); } drawBomb(g, sx(t.sq), sy(t.sq) - d * 320, t.t, T); }
     // the coach's better move, after a slip

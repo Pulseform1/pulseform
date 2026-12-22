@@ -729,7 +729,7 @@ const GAME = {
   }
   // the extra effect kinds, drawn by drawFx
   function drawFx2(g, q, k, a) {
-    if (drawFx3(g, q, k, a) || drawFx4(g, q, k, a)) return true;
+    if (drawFx5(g, q, k, a) || drawFx3(g, q, k, a) || drawFx4(g, q, k, a)) return true;
     if (q.k === 'shard') { q.rot += q.vr / 60; const c = sprite(q.p), sw = 40, sh = 80, cx = (q.i % 4) * sw, cy = Math.floor(q.i / 4) * sh; g.save(); g.globalAlpha = a; g.translate(q.x, q.y); g.rotate(q.rot); g.drawImage(c, cx, cy, sw, sh, -SQ / 8, -SQ / 4, SQ / 4, SQ / 2); g.restore(); return true; }
     if (q.k === 'blob') { g.globalAlpha = a; g.fillStyle = q.c; g.beginPath(); g.arc(q.x, q.y, q.s, 0, TAU); g.fill(); return true; }
     if (q.k === 'spark') { g.globalAlpha = a; g.strokeStyle = q.c; g.lineWidth = 2.5; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x - q.vx * .04, q.y - q.vy * .04); g.stroke(); return true; }
@@ -797,10 +797,12 @@ const GAME = {
   // how hard a move lands: heavy pieces, captures and checks hit harder
   const WEIGHT = { P: .5, N: .7, B: .7, R: .9, Q: 1.15, K: 1 };
   function moveAnim(m, side, chk) {
-    const p = m.pr ? side + m.pr : m.p, d = Math.hypot(colOf(m.f) - colOf(m.t), rowOf(m.f) - rowOf(m.t)), kn = m.p[1] === 'N';
+    const p = m.p, d = Math.hypot(colOf(m.f) - colOf(m.t), rowOf(m.f) - rowOf(m.t)), kn = m.p[1] === 'N';
     const cq = m.ep ? m.t + (side === 'w' ? 8 : -8) : m.t, cp = (m.x || m.ep) ? (m.x || other(side) + 'P') : null;
     const w = (WEIGHT[m.p[1]] || .6) + (cp ? .5 + VAL[cp[1]] / 18 : 0) + (chk ? .4 : 0);
-    const A = { p, f: m.f, t: m.t, k: 0, cs: m.cs, x: !!cp, d: kn ? .3 : .19 + d * .028, h: kn ? 46 : Math.min(40, 10 + d * 5), w, cap: cp ? { p: cp, q: cq } : null, chk, side };
+    const A = { p, f: m.f, t: m.t, k: 0, cs: m.cs, x: !!cp, d: kn ? .3 : STY[m.p[1]].d + d * .028, h: kn ? 46 : STY[m.p[1]].h * Math.min(1.6, .6 + d * .15), w, cap: cp ? { p: cp, q: cq } : null, chk, side };
+    if (m.pr) A.promo = { from: side + 'P', to: side + m.pr };
+    if (m.cs) { A.d = .62; A.h = 8; }
     if (cp) { const F2 = FIN[m.p[1]] || FIN.K; Object.assign(A, { fin: m.p[1], d: F2[0], hitT: F2[1], tt: 0, vq: cq, big: VAL[cp[1]] >= 5 }); }
     return A;
   }
@@ -819,12 +821,15 @@ const GAME = {
       G.hold = .05 + v * .006; if (v >= 5) K.flash('#ffffff', .05); jolt(q);
       const prev = G.log[G.log.length - 2]; if (prev && prev.m && (prev.m.x || prev.m.ep) && prev.m.t === A.t) say('RECAPTURE!', qx, qy - 46, '#ffd23f', 22); else if (v >= 5) say(v >= 9 ? 'QUEEN DOWN!' : 'ROOK DOWN!', qx, qy - 46, '#ff8a5a', 22);
     }
+    if (A.cs) castleFx(A);
     threats(A);
   }
   // after a move, lines show what the moved piece now attacks (if it is worth more, or nobody guards it)
   function threats(A) {
     const P = G.P, me = A.side, Q = { b: P.b, side: me, cas: '', ep: -1, traps: P.traps, stuck: {} }, mv = A.p[1];
-    const hit = pseudo(Q).filter(o => o.f === A.t && o.x && o.x[1] !== 'K' && (VAL[o.x[1]] > VAL[mv] || !attacked(P, o.t, other(me)))).slice(0, 2);
+    const all = pseudo(Q).filter(o => o.f === A.t && o.x && (o.x[1] === 'K' || VAL[o.x[1]] > VAL[mv] || !attacked(P, o.t, other(me))));
+    if (all.length >= 2) startFork(A.t, all.map(o => o.t));
+    const hit = all.filter(o => o.x[1] !== 'K').slice(0, 2);
     if (hit.length) { G.threat = { f: A.t, ts: hit.map(o => o.t), t: 0 }; K.sfx(240, .25, 'sawtooth', .035, 60, .05); }
   }
   // the red lines and crosshairs for those threats
@@ -949,7 +954,7 @@ const GAME = {
     if (q.k === 'lines') { g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(' + q.c + ',' + a * .45 + ')'; g.lineCap = 'round';
       for (let i = 0; i < q.n; i++) { const an = i / q.n * TAU + (i * 2.3 % 1) * .3, r0 = 34 + ease(k) * 70 + (i * 37 % 24), r1 = r0 + 20 + (i * 53 % 34) * (1 - k); g.lineWidth = 2 + (i % 3) * 1.5; g.beginPath(); g.moveTo(q.x + Math.cos(an) * r0, q.y + Math.sin(an) * r0); g.lineTo(q.x + Math.cos(an) * r1, q.y + Math.sin(an) * r1); g.stroke(); }
       g.restore(); return true; }
-    if (q.k === 'core') { const r = (20 + ease(k) * 70) * q.s, gr = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, r); gr.addColorStop(0, 'rgba(255,255,255,' + a * .6 + ')'); gr.addColorStop(.4, 'rgba(' + q.c + ',' + a * .45 + ')'); gr.addColorStop(1, 'rgba(' + q.c + ',0)');
+    if (q.k === 'core') { const r = (14 + ease(k) * 38) * q.s, gr = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, r); gr.addColorStop(0, 'rgba(255,255,255,' + a * .4 + ')'); gr.addColorStop(.35, 'rgba(' + q.c + ',' + a * .3 + ')'); gr.addColorStop(1, 'rgba(' + q.c + ',0)');
       g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(q.x - r, q.y - r, r * 2, r * 2); g.restore(); return true; }
     if (q.k === 'xglow') { const r = SQ * .45; g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
       for (const [w, al] of [[18, .25], [9, .5], [3, 1]]) { g.strokeStyle = 'rgba(' + (w === 3 ? '255,240,255' : q.c) + ',' + al * a + ')'; g.lineWidth = w * (1 + (1 - k) * .5); g.beginPath(); g.moveTo(q.x - r, q.y - r); g.lineTo(q.x + r, q.y + r); g.moveTo(q.x + r, q.y - r); g.lineTo(q.x - r, q.y + r); g.stroke(); }
@@ -973,13 +978,126 @@ const GAME = {
     g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; for (const [w, al] of [[8, .18], [2, .9]]) { g.strokeStyle = 'rgba(255,40,30,' + al * fl + ')'; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(lp(x1, x2, k), lp(y1, y2, k)); g.stroke(); }
     g.fillStyle = 'rgba(255,60,40,' + fl + ')'; g.beginPath(); g.arc(lp(x1, x2, k), lp(y1, y2, k), 4, 0, TAU); g.fill(); g.restore();
   }
+  /* ---------- fourth round: piece styles, castling, promotion, forks ---------- */
+  // how each piece moves when it isn't taking anything: base time and hop height
+  const STY = { P: { d: .17, h: 14 }, N: { d: .3, h: 46 }, B: { d: .2, h: 6 }, R: { d: .17, h: 0 }, Q: { d: .22, h: 16 }, K: { d: .26, h: 18 } };
+  // faded copies left behind as a piece moves
+  function ghost(p, x, y, c) { if (G) G.ghosts.push({ p, x, y, t: 0, c }); }
+  function moveStyle(A, dt) {
+    const [x, y, hk, k] = animPos(A), L = A.p[1], dir = Math.sign(sx(A.t) - sx(A.f)) || 1;
+    A.gt = (A.gt || 0) + dt;
+    if ((L === 'B' || L === 'Q') && A.gt > .025) { A.gt = 0; ghost(A.p, x, y, L === 'B' ? '199,125,255' : '255,210,63'); if (L === 'Q' && R() < .6) fx({ k: 'spark', x: x + SQ / 2 + (R() - .5) * 30, y: y + SQ / 2 + (R() - .5) * 30, vx: 0, vy: -40, g: 0, life: .35, s: 3, c: '#ffe680' }); }
+    if (L === 'R' && k > .05 && k < .92) { for (let i = 0; i < 2; i++) fx({ k: 'spark', x: x + SQ / 2 - dir * 18 + (R() - .5) * 20, y: y + SQ * .9, vx: -dir * (60 + R() * 140), vy: -60 - R() * 120, g: 600, life: .3, s: 2.5, c: R() < .5 ? '#ffb040' : '#fff0a0' }); if (R() < .4) fx({ k: 'smoke', x: x + SQ / 2, y: y + SQ * .9, vx: 0, vy: -20, life: .5, s: 6, c: 'rgba(120,110,100,.35)' }); }
+    if (L === 'N' && !A.kick && k > .08) { A.kick = 1; dust(sx(A.f) + SQ / 2, sy(A.f) + SQ / 2, 'rgba(150,130,100,.4)'); K.sfx(300, .15, 'triangle', .04, 300); }
+    if (L === 'P' && !A.kick && k > .05) { A.kick = 1; K.sfx(520, .04, 'triangle', .03); }
+  }
+  function stepGhosts(dt) { if (!G) return; for (const q of G.ghosts) q.t += dt; G.ghosts = G.ghosts.filter(q => q.t < .22); }
+  function drawGhosts(g) { for (const q of G.ghosts) { const a = (1 - q.t / .22) * .35; drawPiece(g, q.p, q.x, q.y, 1, a); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(' + q.c + ',' + a * .25 + ')'; g.beginPath(); g.arc(q.x + SQ / 2, q.y + SQ / 2, SQ * .3, 0, TAU); g.fill(); g.restore(); } }
+  // the squash before take-off and the stretch in the air
+  function moveSquash(A) { const k = Math.min(1, A.k), pre = k < .14 ? Math.sin(k / .14 * Math.PI) * .12 : 0, st = k > .1 && k < .6 ? Math.sin((k - .1) / .5 * Math.PI) * .08 : 0; return [1 + pre - st * .5, 1 - pre + st]; }
+  // castling: the rook leaps over the king
+  function castleRook(g, p, from, to, A) {
+    const k = cl((Math.min(1, A.k) - .12) / .76, 0, 1), u = inOut(k), h = Math.sin(k * Math.PI) * 62, x = lp(sx(from), sx(to), u), y = lp(sy(from), sy(to), u);
+    g.fillStyle = 'rgba(0,0,0,' + (.25 - h / 500) + ')'; g.beginPath(); g.ellipse(x + SQ / 2, y + SQ * .88, SQ * (.32 - h / 700), SQ * .075, 0, 0, TAU); g.fill();
+    g.save(); g.translate(x + SQ / 2, y - h + SQ * .9); g.rotate(Math.sign(sx(to) - sx(from)) * Math.sin(k * Math.PI) * .35); drawPiece(g, p, -SQ / 2, -SQ * .9, 1 + h / 400); g.restore();
+  }
+  function castleFx(A) {
+    const e = rowOf(A.f) * 8, rq = A.cs === 'k' ? e + 5 : e + 3, kx = sx(A.t) + SQ / 2, ky = sy(A.t) + SQ / 2, rx = sx(rq) + SQ / 2;
+    for (const [x, d] of [[kx, 0], [rx, 80]]) setTimeout(() => { if (G) { fx({ k: 'ring', x, y: ky + 18, life: .5, s: 5, c: 'rgba(255,215,80,.75)' }); dust(x, ky); } }, d);
+    const x0 = Math.min(kx, rx) - SQ * .5, x1 = Math.max(kx, rx) + SQ * .5;
+    for (let i = 0; i < 16; i++) fx({ k: 'chunk', x: lp(x0, x1, R()), y: ky + SQ * .4, vx: (R() - .5) * 30, vy: -120 - R() * 160, g: 500, life: .7, s: 4 + R() * 5, rot: R() * TAU, vr: (R() - .5) * 8, c: R() < .5 ? '#d8c08a' : '#b09060' });
+    G.wall = { x0, x1, y: ky, t: 0 };
+    say('CASTLED!', (kx + rx) / 2, ky - 50, '#ffd23f', 22); K.chime(392, [0, 7, 12]); K.sfx(80, .2, 'sine', .12, -30, .08);
+  }
+  // a short golden rampart that rises and fades between king and rook
+  function drawWall(g) { const W = G.wall; if (!W || W.t > .9) return; const k = W.t / .9, h = SQ * .55 * ease(Math.min(1, W.t / .2)) * (1 - Math.max(0, k - .6) / .4), a = 1 - k;
+    g.save(); g.globalCompositeOperation = 'lighter'; const gr = g.createLinearGradient(0, W.y + SQ * .45 - h, 0, W.y + SQ * .45); gr.addColorStop(0, 'rgba(255,215,80,0)'); gr.addColorStop(1, 'rgba(255,215,80,' + a * .45 + ')'); g.fillStyle = gr; g.fillRect(W.x0, W.y + SQ * .45 - h, W.x1 - W.x0, h);
+    g.strokeStyle = 'rgba(255,230,140,' + a * .8 + ')'; g.lineWidth = 2; for (let x = W.x0 + 12; x < W.x1; x += 24) { g.beginPath(); g.moveTo(x, W.y + SQ * .45); g.lineTo(x, W.y + SQ * .45 - h); g.stroke(); } g.restore(); }
+  // promotion: the pawn rises, spins, and turns into its new piece
+  function startProm(A) { G.prom = { sq: A.t, from: A.promo.from, to: A.promo.to, t: 0, done: 0 }; K.sfx(330, .5, 'sine', .05, 500); }
+  function stepProm(dt) { const P2 = G.prom; if (!P2) return; P2.t += dt; const x = sx(P2.sq) + SQ / 2, y = sy(P2.sq) + SQ / 2;
+    if (P2.t > .2 && R() < .5) fx({ k: 'spark', x: x + (R() - .5) * 40, y: y + 20, vx: 0, vy: -120 - R() * 80, g: 0, life: .4, s: 3, c: '#ffe680' });
+    if (!P2.done && P2.t >= .5) { P2.done = 1; beam(x, y, '#ffd23f'); sparkle(x, y, '#ffe680', 22); fx({ k: 'ring', x, y, life: .5, s: 6, c: 'rgba(255,215,80,.8)' }); K.chime(660, [0, 4, 7, 12, 16]); K.shake(4);
+      say({ Q: 'QUEEN!', R: 'ROOK!', B: 'BISHOP!', N: 'KNIGHT!' }[P2.to[1]] || 'PROMOTED!', x, y - 54, '#ffd23f', 24); }
+    if (P2.t > .8) G.prom = null; }
+  function drawProm(g, P2) {
+    const t = P2.t, x = sx(P2.sq), y = sy(P2.sq), rise = t < .2 ? ease(t / .2) * 26 : t < .5 ? 26 : 26 * (1 - ease((t - .5) / .3)), spin = t > .2 && t < .5 ? Math.cos((t - .2) / .3 * Math.PI * 4) : 1, p = t < .35 ? P2.from : P2.to, pop = t > .5 ? 1 + .3 * (1 - ease((t - .5) / .3)) : 1, glow = t < .5 ? Math.min(1, t / .3) : 1 - (t - .5) / .3;
+    const gr = g.createRadialGradient(x + SQ / 2, y + SQ / 2 - rise, 4, x + SQ / 2, y + SQ / 2 - rise, SQ * .8); gr.addColorStop(0, 'rgba(255,225,120,' + glow * .55 + ')'); gr.addColorStop(1, 'rgba(255,225,120,0)');
+    g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(x - SQ * .3, y - SQ * .3 - rise, SQ * 1.6, SQ * 1.6); g.restore();
+    g.save(); g.translate(x + SQ / 2, y + SQ * .9 - rise); g.scale(Math.max(.06, Math.abs(spin)) * pop, pop); drawPiece(g, p, -SQ / 2, -SQ * .9);
+    if (t > .2 && t < .55) { g.globalCompositeOperation = 'lighter'; drawPiece(g, p, -SQ / 2, -SQ * .9, 1, Math.min(1, glow) * .6); } g.restore();
+  }
+  // forks: the board pulses to a beat for a few bars
+  const BEAT = 60 / 128;
+  function startFork(sq, ts) { G.fork = { sq, ts, t: 0, n: -1, h: -1 }; say('FORK!', sx(sq) + SQ / 2, sy(sq) - 10, '#ff7ad9', 26); }
+  function stepFork(dt) {
+    const F = G.fork; if (!F) return; F.t += dt; const n = Math.floor(F.t / BEAT), h = Math.floor(F.t / (BEAT / 2));
+    if (n >= 8) { G.fork = null; return; }
+    if (n > F.n) { F.n = n; const v = n === 7 ? .05 : .09; K.sfx(150, .14, 'sine', v, -110); if (n % 2 === 1) K.noise(.06, .03, 1800); if (n % 4 === 0) K.sfx(n === 0 ? 110 : 98, .35, 'triangle', .04); G.punch = { x: sx(F.sq) + SQ / 2, y: sy(F.sq) + SQ / 2, t: 0, a: .0035 }; }
+    if (h > F.h) { F.h = h; if (h % 2 === 1) K.noise(.025, .025, 7000); }
+  }
+  // how strongly a square glows on the current beat
+  function forkGlow(s) { const F = G.fork; if (!F) return 0; const ph = (F.t % BEAT) / BEAT, fade = 1 - F.t / (8 * BEAT), d = Math.hypot(colOf(s) - colOf(F.sq), rowOf(s) - rowOf(F.sq)), amp = Math.exp(-ph * 5) * fade;
+    return (F.ts.includes(s) ? amp * 1.6 : 0) + amp * Math.exp(-Math.pow(d - ph * 9, 2) * .7) * .7; }
+  function drawForkFrame(g) { const F = G.fork; if (!F) return; const ph = (F.t % BEAT) / BEAT, a = Math.exp(-ph * 5) * (1 - F.t / (8 * BEAT));
+    g.save(); g.strokeStyle = 'rgba(255,122,217,' + a * .7 + ')'; g.lineWidth = 3 + a * 4; rr(g, BX - 3, BY - 3, SQ * 8 + 6, SQ * 8 + 6, 8); g.stroke(); g.restore(); }
+  /* ---------- softer, richer shapes for smoke, blobs, rings and the light beam ---------- */
+  // a soft lumpy puff in a colour, made once and reused
+  const PUFF = {};
+  function puff(c) {
+    if (PUFF[c]) return PUFF[c]; const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
+    x.fillStyle = c; x.fillRect(0, 0, 64, 64); x.globalCompositeOperation = 'destination-in';
+    for (const [px, py, r, al] of [[32, 32, 30, .9], [22, 28, 18, .7], [42, 26, 17, .7], [36, 42, 16, .6], [24, 40, 14, .5]]) { const gr = x.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, 'rgba(255,255,255,' + al + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); }
+    return (PUFF[c] = cv);
+  }
+  // a shockwave: a soft glowing band with a bright leading edge
+  function drawRing(g, q, k, a) {
+    const r = 20 + ease(k) * 130, w = Math.max(1.5, q.s * 1.1 * (1 - k * .6)), x = q.x, y = q.y;
+    g.save(); g.globalCompositeOperation = 'lighter';
+    const gr = g.createRadialGradient(x, y, Math.max(0, r - w * 2.5), x, y, r + w); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.75, 'rgba(255,255,255,' + a * .06 + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, r + w, 0, TAU); g.fill();
+    g.globalAlpha = a * .2; g.strokeStyle = q.c; g.lineWidth = w * 2; g.beginPath(); g.arc(x, y, r - w * .4, 0, TAU); g.stroke();
+    g.globalAlpha = a; g.lineWidth = Math.max(1.2, w * .45); g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke();
+    g.globalAlpha = a * .5; g.strokeStyle = '#ffffff'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, r + w * .2, 0, TAU); g.stroke();
+    g.restore();
+  }
+  // the pillar of light (promotions and the queen's strike)
+  function drawBeam(g, q, k, a) {
+    const x = q.x, y = q.y, top = y - SQ * 3.4, H = y - top, inA = Math.min(1, k / .12), fade = k < .6 ? 1 : 1 - (k - .6) / .4, w = SQ * (.18 + .55 * ease(Math.min(1, k / .25))) * (k > .5 ? 1 - (k - .5) * .9 : 1), sh = 1 + Math.sin(q.t * 40) * .06;
+    g.save(); g.globalCompositeOperation = 'lighter';
+    // the tall soft glow, fading out towards the top
+    const vg = g.createLinearGradient(0, top, 0, y); vg.addColorStop(0, 'rgba(255,215,90,0)'); vg.addColorStop(.55, 'rgba(255,215,90,' + .42 * fade * inA + ')'); vg.addColorStop(1, 'rgba(255,225,120,' + .62 * fade * inA + ')');
+    g.fillStyle = vg; g.beginPath(); g.moveTo(x - w * .5 * sh, top); g.lineTo(x + w * .5 * sh, top); g.lineTo(x + w * 1.1 * sh, y); g.lineTo(x - w * 1.1 * sh, y); g.fill();
+    // the bright core
+    const cg = g.createLinearGradient(0, top, 0, y); cg.addColorStop(0, 'rgba(255,255,255,0)'); cg.addColorStop(.5, 'rgba(255,250,220,' + .7 * fade * inA + ')'); cg.addColorStop(1, 'rgba(255,255,255,' + .95 * fade * inA + ')');
+    g.fillStyle = cg; g.fillRect(x - w * .16, top, w * .32, H);
+    // halos rising up the pillar
+    for (let i = 0; i < 3; i++) { const u = ((q.t * 1.4 + i / 3) % 1), yy = y - u * H * .9, al = (1 - u) * .5 * fade; g.strokeStyle = 'rgba(255,235,160,' + al + ')'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, yy, w * (1.05 - u * .4), w * .22, 0, 0, TAU); g.stroke(); }
+    // light motes drifting up
+    for (let i = 0; i < 10; i++) { const u = ((q.t * (.8 + (i % 4) * .2) + i * .13) % 1), mx = x + Math.sin(i * 7.3 + q.t * 3) * w * .7, my = y - u * H; g.fillStyle = 'rgba(255,245,200,' + (1 - u) * .8 * fade + ')'; g.fillRect(mx - 1.5, my - 1.5, 3, 3); }
+    // the pool of light on the board
+    const pg = g.createRadialGradient(x, y + SQ * .3, 0, x, y + SQ * .3, SQ * .9); pg.addColorStop(0, 'rgba(255,230,140,' + .5 * fade * inA + ')'); pg.addColorStop(1, 'rgba(255,230,140,0)');
+    g.fillStyle = pg; g.save(); g.translate(x, y + SQ * .3); g.scale(1, .35); g.beginPath(); g.arc(0, 0, SQ * .9, 0, TAU); g.restore(); g.fill();
+    // the first strike: a white flash
+    if (k < .1) { g.fillStyle = 'rgba(255,255,255,' + (1 - k / .1) * .8 + ')'; g.fillRect(x - 3, top, 6, H); }
+    g.restore();
+  }
+  function drawFx5(g, q, k, a) {
+    if (q.k === 'ring') { drawRing(g, q, k, a); return true; }
+    if (q.k === 'beam') { drawBeam(g, q, k, a); return true; }
+    if (q.k === 'smoke') { const r = q.s * (1 + k) * 1.5, rot = (q.rot = (q.rot ?? R() * TAU) + .004); g.save(); g.globalAlpha = a * .7; g.translate(q.x, q.y); g.rotate(rot + k * .6); g.drawImage(puff(q.c), -r, -r, r * 2, r * 2); g.restore(); return true; }
+    if (q.k === 'blob') { const r = q.s; g.save(); g.globalAlpha = a; g.fillStyle = q.c; g.beginPath(); g.arc(q.x, q.y, r, 0, TAU); g.fill();
+      g.globalAlpha = a * .25; g.fillStyle = '#000'; g.beginPath(); g.arc(q.x + r * .2, q.y + r * .25, r * .75, 0, TAU); g.fill();
+      g.globalAlpha = a * .7; g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(q.x - r * .35, q.y - r * .4, r * .32, r * .18, -.6, 0, TAU); g.fill(); g.restore(); return true; }
+    return false;
+  }
   /* ---------- the game ---------- */
   // seats: 0 White, 1 Black, 2 Chaos. kind: 'me' (played on this device), 'bot', 'net' (someone online)
   const SEATC = ['#f4f1e8', '#2c2a33', '#c77dff'], SEATN = ['White', 'Black', 'Chaos'];
   const SV = () => K.save.cg || (K.save.cg = { wins: 0, played: 0, rate: false, mode: 'chaos', seats: [{ kind: 'me', lv: 1 }, { kind: 'bot', lv: 1 }, { kind: 'bot', lv: 1 }] });
   let screen = 'menu', G = null, T = 0, mx = -1, my = -1, btns = [], hover = null;
   function newGame(mode, seats, online) {
-    G = { scorch: [], cracks: [], trail: [], jolt: null, land: null, hold: 0, ifr: null, wave: null, punch: null, threat: null, evHist: [0], drop: null, snap: null, banner: null, mode, seats, online: !!online, P: fromFen(START), turn: 'w', n: 0, log: [], sel: -1, tool: null, shoveFrom: -1, anim: null, over: null, busy: false, wait: 0, ev: {}, last: null, promo: null, msg: '', msgT: 0, caps: { w: [], b: [] }, lastGrade: null };
+    G = { scorch: [], cracks: [], trail: [], jolt: null, land: null, hold: 0, ifr: null, ghosts: [], fork: null, prom: null, wall: null, wave: null, punch: null, threat: null, evHist: [0], drop: null, snap: null, banner: null, mode, seats, online: !!online, P: fromFen(START), turn: 'w', n: 0, log: [], sel: -1, tool: null, shoveFrom: -1, anim: null, over: null, busy: false, wait: 0, ev: {}, last: null, promo: null, msg: '', msgT: 0, caps: { w: [], b: [] }, lastGrade: null };
     G.P.hist.push(posKey(G.P));
     flip = seats[1].kind === 'me' && seats[0].kind !== 'me';
     screen = 'game'; FX.length = 0;
@@ -1001,13 +1119,13 @@ const GAME = {
     for (const c of G.cracks) c.a -= .1; G.cracks = G.cracks.filter(c => c.a > 0); if (G.mode !== 'chaos') { for (const c of G.scorch) c.a -= .1; G.scorch = G.scorch.filter(c => c.a > 0); }
     if (m.x || m.ep) { G.caps[side].push(m.x || other(side) + 'P'); }
     const ev = applyMove(P, m);
-    G.anim = moveAnim(m, side, inCheck(P, P.side)); G.threat = null; K.noise(.09 + G.anim.d * .2, .035, 2600);
+    G.anim = moveAnim(m, side, inCheck(P, P.side)); G.threat = null; G.fork = null; G.prom = null; K.noise(.09 + G.anim.d * .2, .035, 2600);
     G.last = { f: m.f, t: m.t };
     const rec = { san, side, m, ply: G.log.length, before, grade: null };
     G.log.push(rec);
     // sounds and sparks
     const cx = sx(m.t) + SQ / 2, cy = sy(m.t) + SQ / 2;
-    if (m.pr) setTimeout(() => { if (G) { beam(cx, cy, '#ffd23f'); sparkle(cx, cy, '#ffe680', 24); K.chime(660, [0, 4, 7, 12, 16]); } }, 220); else K.sfx(m.cs ? 320 : 420, .06, 'triangle', .1);
+    if (!m.pr) K.sfx(m.cs ? 320 : 420, .06, 'triangle', .1);
     if (inCheck(P, P.side)) { K.sfx(880, .15, 'square', .07); setTimeout(() => { const kq = kingSq(P, P.side); say('CHECK!', sx(kq) + SQ / 2, sy(kq), '#ff6a5a', 24); fx({ k: 'ring', x: sx(kq) + SQ / 2, y: sy(kq) + SQ / 2, life: .6, s: 6, c: '#ff4a3a' }); }, 220); }
     if (ev.glued) { setTimeout(() => { say('STUCK!', cx, cy - 20, '#6ee06e', 22); burst(cx, cy, ['#6ee06e', '#3aa04a'], 20, 140); K.sfx(120, .3, 'sine', .1, -30); }, 220); }
     if (SV().rate) gradeMove(rec);
@@ -1209,6 +1327,7 @@ const GAME = {
       const x = sx(s), y = sy(s), light = (rowOf(s) + colOf(s)) % 2 === 0;
       g.fillStyle = light ? LIGHT : DARK; g.fillRect(x, y, SQ, SQ);
       if (G.last && (s === G.last.f || s === G.last.t)) { g.fillStyle = 'rgba(245,246,130,.5)'; g.fillRect(x, y, SQ, SQ); }
+      const fg = forkGlow(s); if (fg > .02) { g.fillStyle = 'rgba(255,122,217,' + Math.min(.32, fg * .2) + ')'; g.fillRect(x, y, SQ, SQ); }
       const wv = waveOf(s); if (wv > .02) { g.fillStyle = 'rgba(255,255,240,' + Math.min(.22, wv * .16) + ')'; g.fillRect(x, y, SQ, SQ); }
       if (s === G.sel) { g.fillStyle = 'rgba(186,202,68,.75)'; g.fillRect(x, y, SQ, SQ); }
     }
@@ -1237,21 +1356,23 @@ const GAME = {
     }
     // the pieces (one may be sliding)
     const A = G.anim, ak = A ? ease(A.k) : 1;
-    for (let s = 0; s < 64; s++) { const p = P.b[s]; if (!p) continue; if (A && s === A.t) continue; if (A && A.cs) { const e = rowOf(A.f) * 8; if (s === (A.cs === 'k' ? e + 5 : e + 3)) { const from = A.cs === 'k' ? e + 7 : e; drawPiece(g, p, lp(sx(from), sx(s), ak), lp(sy(from), sy(s), ak)); continue; } }
+    for (let s = 0; s < 64; s++) { const p = P.b[s]; if (!p) continue; if (A && s === A.t) continue; if (A && A.cs) { const e = rowOf(A.f) * 8; if (s === (A.cs === 'k' ? e + 5 : e + 3)) { const from = A.cs === 'k' ? e + 7 : e; castleRook(g, p, from, s, A); continue; } }
       // the losing king topples over at checkmate
       if (G.over && G.over.why === 'Checkmate' && p === other(G.over.win) + 'K') { const k = ease(Math.min(1, G.over.t * 1.6)); g.save(); g.translate(sx(s) + SQ * .75, sy(s) + SQ * .88); g.rotate(k * 1.45); drawPiece(g, p, -SQ * .75, -SQ * .88); g.restore(); continue; }
-      const lift = s === G.sel ? 1.1 : 1, wob = P.stuck[s] ? Math.sin(T * 8 + s) * 1.5 : 0, [jx, j0] = joltOf(s), jy = j0 - waveOf(s) * 3.5 - (lift > 1 ? 4 + Math.sin(T * 6) * 3 : 0);
+      const lift = s === G.sel ? 1.1 : 1, wob = P.stuck[s] ? Math.sin(T * 8 + s) * 1.5 : 0, [jx, j0] = joltOf(s), jy = j0 - waveOf(s) * 3.5 - (G.fork && G.fork.ts.includes(s) ? forkGlow(s) * 3 : 0) - (lift > 1 ? 4 + Math.sin(T * 6) * 3 : 0);
       if (lift > 1) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(sx(s) + SQ / 2, sy(s) + SQ * .88, SQ * .3, SQ * .07, 0, 0, TAU); g.fill(); }
+      if (G.prom && G.prom.sq === s) { drawProm(g, G.prom); continue; }
       if (G.land && G.land.sq === s) { const k = G.land.t / .36, sq = Math.sin(k * Math.PI * 2) * (1 - k) * (.14 + (G.land.w || .6) * .14); g.save(); g.translate(sx(s) + SQ / 2, sy(s) + SQ * .9); g.scale(1 + sq, 1 - sq); drawPiece(g, p, -SQ / 2, -SQ * .9); g.restore(); }
       else drawPiece(g, p, sx(s) + wob + jx, sy(s) + jy, lift);
       if (P.stuck[s]) drawStuck(g, sx(s), sy(s), P.stuck[s], T); }
     if (A && A.fin) { drawFinUnder(g, A); drawLaser(g, A); }
     if (G.trail.length > 1) { g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; const tr = G.trail, wc = A && A.p[0] === 'b' ? '120,140,255' : '255,230,160'; for (let i = 1; i < tr.length; i++) { const f = i / tr.length; g.strokeStyle = 'rgba(' + wc + ',' + f * .3 + ')'; g.lineWidth = 3 + f * 13; g.beginPath(); g.moveTo(tr[i - 1][0], tr[i - 1][1]); g.lineTo(tr[i][0], tr[i][1]); g.stroke(); } g.restore(); }
+    drawGhosts(g);
     if (A && A.fin) drawFinOver(g, A);
     else if (A) {
       const [x, y, hk, k] = animPos(A), gx = x, gy = lp(sy(A.f), sy(A.t), inOut(k)), tilt = Math.sign(sx(A.t) - sx(A.f)) * Math.sin(k * Math.PI) * .2;
       g.fillStyle = 'rgba(0,0,0,' + (.28 - hk * .14) + ')'; g.beginPath(); g.ellipse(gx + SQ / 2, gy + SQ * .88, SQ * (.32 - hk * .1), SQ * .075, 0, 0, TAU); g.fill();
-      g.save(); g.translate(x + SQ / 2, y + SQ * .9); g.rotate(tilt); drawPiece(g, A.p, -SQ / 2, -SQ * .9, 1 + hk * .16); g.restore(); }
+      const [qx, qy] = moveSquash(A); g.save(); g.translate(x + SQ / 2, y + SQ * .9); g.rotate(A.p[1] === 'R' ? Math.sign(sx(A.t) - sx(A.f)) * .1 * Math.sin(k * Math.PI) : tilt); g.scale(qx, qy); drawPiece(g, A.p, -SQ / 2, -SQ * .9, 1 + hk * .16); g.restore(); }
     // bombs sit on top
     for (const t of P.traps) if (t.k === 'bomb') { const d = G.drop && G.drop.sq === t.sq ? 1 - ease(Math.min(1, G.drop.t / .35)) : 0; if (d > 0) { g.fillStyle = 'rgba(0,0,0,' + (.35 * (1 - d)) + ')'; g.beginPath(); g.ellipse(sx(t.sq) + SQ / 2, sy(t.sq) + SQ - 12, 22 * (1 - d * .6), 6, 0, 0, TAU); g.fill(); } drawBomb(g, sx(t.sq), sy(t.sq) - d * 320, t.t, T); }
     // the coach's better move, after a slip
@@ -1403,11 +1524,11 @@ const GAME = {
     if (screen !== 'game' || !G) return;
     if (G.hold > 0) G.hold -= dt;
     else if (G.anim && G.anim.fin) { const A = G.anim, t0 = A.tt; A.tt += dt * finSlow(A) * 1.25; A.k = A.tt / A.d; finEvents(A, t0, A.tt); const F = finPos(A); if (F.a > .5 && (F.h > 2 || A.fin === 'P' || A.tt > A.hitT)) { G.trail.push([F.x + SQ / 2, F.y + SQ / 2]); if (G.trail.length > 12) G.trail.shift(); }
-      if (A.tt >= A.d) { G.anim = null; if (A.fin === 'R') { dust(sx(A.t) + SQ / 2, sy(A.t) + SQ / 2); G.land = { sq: A.t, t: 0, w: .8 }; K.sfx(90, .15, 'sine', .1, -30); } } }
-    else if (G.anim) { const A = G.anim; A.k += dt / (A.d || .24); const [ax, ay] = animPos(A); G.trail.push([ax + SQ / 2, ay + SQ / 2]); if (G.trail.length > 12) G.trail.shift();
-      if (A.k >= 1) { G.anim = null; if (A.w) impact(A); else { const x = sx(A.t) + SQ / 2, y = sy(A.t) + SQ / 2; dust(x, y); G.land = { sq: A.t, t: 0, w: .6 }; K.shake(5); } } }
+      if (A.tt >= A.d) { G.anim = null; if (A.promo) startProm(A); if (A.fin === 'R') { dust(sx(A.t) + SQ / 2, sy(A.t) + SQ / 2); G.land = { sq: A.t, t: 0, w: .8 }; K.sfx(90, .15, 'sine', .1, -30); } } }
+    else if (G.anim) { const A = G.anim; A.k += dt / (A.d || .24); if (A.w && !A.cs) moveStyle(A, dt); const [ax, ay] = animPos(A); G.trail.push([ax + SQ / 2, ay + SQ / 2]); if (G.trail.length > 12) G.trail.shift();
+      if (A.k >= 1) { G.anim = null; if (A.promo) startProm(A); if (A.w) impact(A); else { const x = sx(A.t) + SQ / 2, y = sy(A.t) + SQ / 2; dust(x, y); G.land = { sq: A.t, t: 0, w: .6 }; K.shake(5); } } }
     if (!G.anim && G.trail.length) G.trail.shift();
-    if (G.land) { G.land.t += dt; if (G.land.t > .36) G.land = null; } for (const k of ['wave', 'punch', 'threat', 'ifr']) if (G[k]) { G[k].t += dt; if (G[k].t > 1.8) G[k] = null; } heartbeat(dt); if (G.jolt) { G.jolt.t += dt; if (G.jolt.t > .7) G.jolt = null; }
+    if (G.land) { G.land.t += dt; if (G.land.t > .36) G.land = null; } stepGhosts(dt); stepFork(dt); stepProm(dt); for (const k of ['wave', 'punch', 'threat', 'ifr', 'wall']) if (G[k]) { G[k].t += dt; if (G[k].t > 1.8) G[k] = null; } heartbeat(dt); if (G.jolt) { G.jolt.t += dt; if (G.jolt.t > .7) G.jolt = null; }
     fuseSparks(dt); wisps(dt);
     if (G.banner) G.banner.t += dt; if (G.drop) { G.drop.t += dt; if (G.drop.t > .5) G.drop = null; } if (G.snap) { G.snap.t += dt; if (G.snap.t > .5) G.snap = null; }
     if (G.lastGrade) G.lastGrade.t += dt;
@@ -1418,7 +1539,7 @@ const GAME = {
   GAME.draw = g => {
     btns = []; hover = null;
     if (screen === 'menu' || screen === 'lobby' || !G) { drawMenu(g); drawFx(g); return; }
-    bg(g); drawEvalBar(g); const top = flip ? 0 : 1; playerBar(g, top, 8); playerBar(g, 1 - top, BY + SQ * 8 + 8); const PU = G.punch, pa = PU && PU.t < .3 ? PU.a * Math.sin(PU.t / .3 * Math.PI) * (1 - PU.t / .3) * 2 : 0; g.save(); if (pa) { g.translate(PU.x, PU.y); g.scale(1 + pa, 1 + pa); g.translate(-PU.x, -PU.y); } drawBoard(g); drawThreats(g); drawImpactFrame(g); drawFx(g); g.restore(); drawDanger(g); drawPanel(g); drawEnd(g);
+    bg(g); drawEvalBar(g); const top = flip ? 0 : 1; playerBar(g, top, 8); playerBar(g, 1 - top, BY + SQ * 8 + 8); const PU = G.punch, pa = PU && PU.t < .3 ? PU.a * Math.sin(PU.t / .3 * Math.PI) * (1 - PU.t / .3) * 2 : 0; g.save(); if (pa) { g.translate(PU.x, PU.y); g.scale(1 + pa, 1 + pa); g.translate(-PU.x, -PU.y); } drawBoard(g); drawForkFrame(g); drawWall(g); drawThreats(g); drawImpactFrame(g); drawFx(g); g.restore(); drawDanger(g); drawPanel(g); drawEnd(g);
     // phones held upright: the game is made for sideways
     const v = K.view; if (v.y1 - v.y0 > (v.x1 - v.x0) * 1.15) { rr(g, 240, v.y1 - 110, 800, 70, 16); g.fillStyle = '#302d3b'; g.fill(); txt(g, 'Turn your phone sideways to play', 640, v.y1 - 75, HF(26), INK, 'center'); }
   };
