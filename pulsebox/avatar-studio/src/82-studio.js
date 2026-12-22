@@ -247,7 +247,7 @@ async function studioAct(act, v, el) {
     case 'gender': ST.gender = v; edit(c => applyGender(c, v), 'starting look'); document.getElementById('wizActions').innerHTML = wizActions(); renderCats(); break;
     case 'wnext': if (ST.wiz === WIZ.length - 1) wizFinish(); else if (ST.wiz > 0 || ST.gender) wizGo(ST.wiz + 1); break;
     case 'wback': wizGo(ST.wiz - 1); break;
-    case 'wgo': if (+v <= ST.wiz || ST.gender) wizGo(+v); break;
+    case 'wgo': if (+v <= ST.wiz) wizGo(+v); break;
     case 'wrandom': if (ST.wiz === 0) studioAct('gender', Math.random() < .5 ? 'boy' : 'girl'); else wizRandom(); break;
     case 'outfit': { const o = outfitOf(v); if (!o) return;
       edit(c => applyOutfit(c, o), 'outfit');

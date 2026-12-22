@@ -3,7 +3,7 @@
 // Uses the pre-installed Playwright + Chromium. Prints PASS/FAIL per item and exits 1 on any failure.
 const { chromium, devices } = require('playwright');
 const path = require('path');
-const URL = 'file://' + (process.env.AV_PAGE || path.resolve(__dirname, '../private-builds/avatar-studio.html'));
+const URL = 'file://' + (process.env.AV_PAGE || path.resolve(__dirname, '../private-builds/avatar-studio.html')) + '?full=1';
 const results = []; const ok = (name, pass, info = '') => { results.push([name, !!pass, info]); console.log((pass ? 'PASS ' : 'FAIL ') + name + (info ? '  (' + info + ')' : '')); };
 (async () => {
   const b = await chromium.launch();
@@ -131,12 +131,13 @@ const results = []; const ok = (name, pass, info = '') => { results.push([name, 
   const wz = { nextLocked: await E(() => document.getElementById('wNext').disabled), steps: await E(() => document.querySelectorAll('.wiz-dots li').length) };
   await p.click('[data-act=gender][data-v=girl]'); await p.waitForTimeout(300);
   wz.girlStart = await E(() => ST.cur.hair.id === 'long-wavy');
+  wz.noSkipAhead = await E(() => document.querySelector('.wiz-dots li:nth-child(4) button').disabled); await E(() => studioAct('wgo', '5')); wz.stillStep1 = await E(() => ST.wiz === 0);
   for (let i = 1; i < 7; i++) { await p.click('#wNext'); await p.waitForTimeout(250); }
   wz.lastStep = await E(() => ST.wiz === 6);
   await p.click('#wNext'); await p.waitForTimeout(1200);
   wz.saved = await E(() => ST.wiz == null && ST.player.cfg && ST.player.cfg.hair.id === 'long-wavy');
   await E(() => closeModal());
-  ok('step-by-step creator: 7 steps, starts from boy or girl, saves at the end', wz.nextLocked && wz.steps === 7 && wz.girlStart && wz.lastStep && wz.saved, JSON.stringify(wz));
+  ok('step-by-step creator: 7 steps in order (no skipping ahead), starts from boy or girl, saves at the end', wz.nextLocked && wz.steps === 7 && wz.girlStart && wz.noSkipAhead && wz.stillStep1 && wz.lastStep && wz.saved, JSON.stringify(wz));
 
   // no uploads, no free text on avatars
   const inputs = await E(() => ({ file: document.querySelectorAll('input[type=file]').length, editable: document.querySelectorAll('[contenteditable]').length, text: [...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=search]), textarea:not([readonly])')].length }));

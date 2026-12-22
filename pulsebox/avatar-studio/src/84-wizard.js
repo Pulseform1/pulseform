@@ -32,7 +32,7 @@ const wizStep = () => WIZ[ST.wiz];
 function wizHeader() {
   const s = wizStep(), n = WIZ.length;
   return `<div class="wiz-head"><div class="wiz-top"><span class="wiz-n">Step ${ST.wiz + 1} of ${n}</span><b class="wiz-name">${esc(s.name)}</b></div>
-    <ol class="wiz-dots" aria-label="Steps">${WIZ.map((w, i) => `<li class="${i < ST.wiz ? 'done' : i === ST.wiz ? 'on' : ''}"><button data-act="wgo" data-v="${i}" ${i > ST.wiz && !ST.gender ? 'disabled' : ''} title="${esc(w.name)}" aria-label="Step ${i + 1}: ${esc(w.name)}"${i === ST.wiz ? ' aria-current="step"' : ''}>${ico(w.icon)}<span>${esc(w.name)}</span></button></li>`).join('')}</ol></div>`;
+    <ol class="wiz-dots" aria-label="Steps">${WIZ.map((w, i) => `<li class="${i < ST.wiz ? 'done' : i === ST.wiz ? 'on' : ''}"><button data-act="wgo" data-v="${i}" ${i > ST.wiz ? 'disabled' : ''} title="${esc(w.name)}" aria-label="Step ${i + 1}: ${esc(w.name)}"${i === ST.wiz ? ' aria-current="step"' : ''}>${ico(w.icon)}<span>${esc(w.name)}</span></button></li>`).join('')}</ol></div>`;
 }
 function wizActions() {
   const last = ST.wiz === WIZ.length - 1;

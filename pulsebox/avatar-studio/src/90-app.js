@@ -18,7 +18,8 @@ function startSite() {
 function startStudio() {
   loadState();
   /* ?wizard=1: the step-by-step creator (the site opens it for players who have no avatar yet) */
-  if (new URLSearchParams(location.search).get('wizard')) { ST.wiz = 0; ST.cat = WIZ[0].id; ST.cur = ST.player.cfg ? JSON.parse(JSON.stringify(ST.player.cfg)) : defaultConfig(); ST.dirty = false; }
+  const q0 = new URLSearchParams(location.search);
+  if (q0.get('wizard') || (!ST.player.cfg && !q0.get('full'))) { ST.wiz = 0; ST.cat = WIZ[0].id; ST.cur = ST.player.cfg ? JSON.parse(JSON.stringify(ST.player.cfg)) : defaultConfig(); ST.dirty = false; }
   if (AV_SITE) return startSite();
   document.body.classList.toggle('no-motion', !ST.player.prefs.anim);
   $('#app').innerHTML = `<div class="devbar" role="note"><b>DEVELOPMENT PREVIEW</b><span>Pulsebox Avatar Studio · not connected to Pulsebox accounts or the live site · saves stay in this browser</span></div>
