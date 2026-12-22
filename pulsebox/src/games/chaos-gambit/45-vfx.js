@@ -88,3 +88,62 @@
     if (q.k === 'wisp') { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.sin(k * Math.PI) * .7; g.fillStyle = '#c77dff'; g.beginPath(); g.arc(q.x + Math.sin(q.t * 3 + q.s) * 8, q.y, q.s, 0, TAU); g.fill(); g.restore(); g.globalAlpha = 1; return true; }
     return false;
   }
+  /* ---------- third round: moves that hit hard ---------- */
+  // how a piece flies: it springs up fast, then slams down (the fall speeds up)
+  const inOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  function animPos(A) {
+    const k = Math.min(1, A.k), u = inOut(k), hk = k < .55 ? ease(k / .55) : 1 - Math.pow((k - .55) / .45, 2);
+    return [lp(sx(A.f), sx(A.t), u), lp(sy(A.f), sy(A.t), u) - hk * (A.h || 14), hk, k];
+  }
+  // how hard a move lands: heavy pieces, captures and checks hit harder
+  const WEIGHT = { P: .5, N: .7, B: .7, R: .9, Q: 1.15, K: 1 };
+  function moveAnim(m, side, chk) {
+    const p = m.pr ? side + m.pr : m.p, d = Math.hypot(colOf(m.f) - colOf(m.t), rowOf(m.f) - rowOf(m.t)), kn = m.p[1] === 'N';
+    const cq = m.ep ? m.t + (side === 'w' ? 8 : -8) : m.t, cp = (m.x || m.ep) ? (m.x || other(side) + 'P') : null;
+    const w = (WEIGHT[m.p[1]] || .6) + (cp ? .5 + VAL[cp[1]] / 18 : 0) + (chk ? .4 : 0);
+    return { p, f: m.f, t: m.t, k: 0, cs: m.cs, x: !!cp, d: kn ? .3 : .19 + d * .028, h: kn ? 46 : Math.min(40, 10 + d * 5), w, cap: cp ? { p: cp, q: cq } : null, chk, side };
+  }
+  // the board ripples out from where a piece lands
+  const waveOf = s => { const W = G && G.wave; if (!W || W.t > .7) return 0; const d = Math.hypot(colOf(s) - colOf(W.sq), rowOf(s) - rowOf(W.sq)), fr = W.t * 13; return Math.exp(-(d - fr) * (d - fr) * 1.6) * (1 - W.t / .7) * W.w * (d < .5 ? 0 : 1); };
+  // the moment a piece lands
+  function impact(A) {
+    const x = sx(A.t) + SQ / 2, y = sy(A.t) + SQ / 2, w = A.w;
+    dust(x, y); fx({ k: 'ring', x, y: y + 22, life: .35 + w * .1, s: 2 + w * 3, c: 'rgba(255,255,255,.75)' });
+    G.land = { sq: A.t, t: 0, w }; G.wave = { sq: A.t, t: 0, w: Math.min(1.4, w) }; G.punch = { x, y, t: 0, a: .008 + w * .012 };
+    K.shake(2 + w * 6); K.sfx(95 - w * 25, .2, 'sine', .1 + w * .06, -45); K.noise(.07, .06 + w * .07, 500);
+    const n = Math.round(3 + w * 5); for (let i = 0; i < n; i++) { const a = -Math.PI * (.1 + R() * .8), v = 90 + R() * 160 * w; fx({ k: 'chunk', x: x + (R() - .5) * 30, y: y + 26, vx: Math.cos(a) * v * (R() < .5 ? 1 : -1), vy: Math.sin(a) * v, g: 1000, life: .5 + R() * .3, s: 3 + R() * 5, rot: R() * TAU, vr: (R() - .5) * 16, c: R() < .5 ? LIGHT : DARK }); }
+    if (A.cap) {
+      const { p, q } = A.cap, v = VAL[p[1]], qx = sx(q) + SQ / 2, qy = sy(q) + SQ / 2;
+      shatter(p, q); slash(qx, qy, Math.atan2(sy(A.t) - sy(A.f), sx(A.t) - sx(A.f))); K.noise(.14, .14, 2000);
+      G.hold = .06 + v * .009; if (v >= 3) K.flash('#ffffff', .1 + v * .015); jolt(q);
+      const prev = G.log[G.log.length - 2]; if (prev && prev.m && (prev.m.x || prev.m.ep) && prev.m.t === A.t) say('RECAPTURE!', qx, qy - 46, '#ffd23f', 22); else if (v >= 5) say(v >= 9 ? 'QUEEN DOWN!' : 'ROOK DOWN!', qx, qy - 46, '#ff8a5a', 22);
+    }
+    threats(A);
+  }
+  // after a move, lines show what the moved piece now attacks (if it is worth more, or nobody guards it)
+  function threats(A) {
+    const P = G.P, me = A.side, Q = { b: P.b, side: me, cas: '', ep: -1, traps: P.traps, stuck: {} }, mv = A.p[1];
+    const hit = pseudo(Q).filter(o => o.f === A.t && o.x && o.x[1] !== 'K' && (VAL[o.x[1]] > VAL[mv] || !attacked(P, o.t, other(me)))).slice(0, 2);
+    if (hit.length) { G.threat = { f: A.t, ts: hit.map(o => o.t), t: 0 }; K.sfx(240, .25, 'sawtooth', .035, 60, .05); }
+  }
+  // the red lines and crosshairs for those threats
+  function drawThreats(g) {
+    const H = G.threat; if (!H || H.t > 1.6 || G.anim) return; const a = Math.min(1, H.t * 5) * (H.t > 1.1 ? 1 - (H.t - 1.1) / .5 : 1), x1 = sx(H.f) + SQ / 2, y1 = sy(H.f) + SQ / 2;
+    g.save();
+    for (const t of H.ts) { const x2 = sx(t) + SQ / 2, y2 = sy(t) + SQ / 2, L = Math.hypot(x2 - x1, y2 - y1), gk = Math.min(1, H.t * 3);
+      g.strokeStyle = 'rgba(225,40,30,' + a * .8 + ')'; g.lineWidth = 5; g.setLineDash([12, 9]); g.lineDashOffset = -T * 60; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 + (x2 - x1) * gk, y1 + (y2 - y1) * gk); g.stroke(); g.setLineDash([]);
+      if (gk >= 1 && L) { const r = SQ * .46 + Math.sin(T * 12) * 3, c = SQ * .16; g.strokeStyle = 'rgba(225,40,30,' + a + ')'; g.lineWidth = 5;
+        for (const [sx2, sy2] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { g.beginPath(); g.moveTo(x2 + sx2 * r, y2 + sy2 * (r - c)); g.lineTo(x2 + sx2 * r, y2 + sy2 * r); g.lineTo(x2 + sx2 * (r - c), y2 + sy2 * r); g.stroke(); } } }
+    g.restore();
+  }
+  // in check: the screen edges pulse red with a heartbeat
+  function drawDanger(g) {
+    const P = G.P; if (G.over || G.turn === 'c' || !inCheck(P, P.side)) return; const v = K.view, b = Math.pow(Math.max(0, Math.sin(T * 7.5)), 6) * .5 + .25;
+    const cx = (v.x0 + v.x1) / 2, cy = (v.y0 + v.y1) / 2, R2 = Math.hypot(v.x1 - v.x0, v.y1 - v.y0) / 2, gr = g.createRadialGradient(cx, cy, R2 * .55, cx, cy, R2);
+    gr.addColorStop(0, 'rgba(200,20,20,0)'); gr.addColorStop(1, 'rgba(200,20,20,' + b * .55 + ')'); g.fillStyle = gr; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
+  }
+  let beatT = 0;
+  function heartbeat(dt) {
+    const P = G.P; if (G.over || G.turn === 'c' || !inCheck(P, P.side)) { beatT = 0; return; }
+    beatT -= dt; if (beatT <= 0) { beatT = 0.84; K.sfx(58, .12, 'sine', .09, -10); K.sfx(52, .1, 'sine', .07, -10, .16); }
+  }

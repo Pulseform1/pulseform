@@ -787,13 +787,72 @@ const GAME = {
     if (q.k === 'wisp') { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.sin(k * Math.PI) * .7; g.fillStyle = '#c77dff'; g.beginPath(); g.arc(q.x + Math.sin(q.t * 3 + q.s) * 8, q.y, q.s, 0, TAU); g.fill(); g.restore(); g.globalAlpha = 1; return true; }
     return false;
   }
+  /* ---------- third round: moves that hit hard ---------- */
+  // how a piece flies: it springs up fast, then slams down (the fall speeds up)
+  const inOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  function animPos(A) {
+    const k = Math.min(1, A.k), u = inOut(k), hk = k < .55 ? ease(k / .55) : 1 - Math.pow((k - .55) / .45, 2);
+    return [lp(sx(A.f), sx(A.t), u), lp(sy(A.f), sy(A.t), u) - hk * (A.h || 14), hk, k];
+  }
+  // how hard a move lands: heavy pieces, captures and checks hit harder
+  const WEIGHT = { P: .5, N: .7, B: .7, R: .9, Q: 1.15, K: 1 };
+  function moveAnim(m, side, chk) {
+    const p = m.pr ? side + m.pr : m.p, d = Math.hypot(colOf(m.f) - colOf(m.t), rowOf(m.f) - rowOf(m.t)), kn = m.p[1] === 'N';
+    const cq = m.ep ? m.t + (side === 'w' ? 8 : -8) : m.t, cp = (m.x || m.ep) ? (m.x || other(side) + 'P') : null;
+    const w = (WEIGHT[m.p[1]] || .6) + (cp ? .5 + VAL[cp[1]] / 18 : 0) + (chk ? .4 : 0);
+    return { p, f: m.f, t: m.t, k: 0, cs: m.cs, x: !!cp, d: kn ? .3 : .19 + d * .028, h: kn ? 46 : Math.min(40, 10 + d * 5), w, cap: cp ? { p: cp, q: cq } : null, chk, side };
+  }
+  // the board ripples out from where a piece lands
+  const waveOf = s => { const W = G && G.wave; if (!W || W.t > .7) return 0; const d = Math.hypot(colOf(s) - colOf(W.sq), rowOf(s) - rowOf(W.sq)), fr = W.t * 13; return Math.exp(-(d - fr) * (d - fr) * 1.6) * (1 - W.t / .7) * W.w * (d < .5 ? 0 : 1); };
+  // the moment a piece lands
+  function impact(A) {
+    const x = sx(A.t) + SQ / 2, y = sy(A.t) + SQ / 2, w = A.w;
+    dust(x, y); fx({ k: 'ring', x, y: y + 22, life: .35 + w * .1, s: 2 + w * 3, c: 'rgba(255,255,255,.75)' });
+    G.land = { sq: A.t, t: 0, w }; G.wave = { sq: A.t, t: 0, w: Math.min(1.4, w) }; G.punch = { x, y, t: 0, a: .008 + w * .012 };
+    K.shake(2 + w * 6); K.sfx(95 - w * 25, .2, 'sine', .1 + w * .06, -45); K.noise(.07, .06 + w * .07, 500);
+    const n = Math.round(3 + w * 5); for (let i = 0; i < n; i++) { const a = -Math.PI * (.1 + R() * .8), v = 90 + R() * 160 * w; fx({ k: 'chunk', x: x + (R() - .5) * 30, y: y + 26, vx: Math.cos(a) * v * (R() < .5 ? 1 : -1), vy: Math.sin(a) * v, g: 1000, life: .5 + R() * .3, s: 3 + R() * 5, rot: R() * TAU, vr: (R() - .5) * 16, c: R() < .5 ? LIGHT : DARK }); }
+    if (A.cap) {
+      const { p, q } = A.cap, v = VAL[p[1]], qx = sx(q) + SQ / 2, qy = sy(q) + SQ / 2;
+      shatter(p, q); slash(qx, qy, Math.atan2(sy(A.t) - sy(A.f), sx(A.t) - sx(A.f))); K.noise(.14, .14, 2000);
+      G.hold = .06 + v * .009; if (v >= 3) K.flash('#ffffff', .1 + v * .015); jolt(q);
+      const prev = G.log[G.log.length - 2]; if (prev && prev.m && (prev.m.x || prev.m.ep) && prev.m.t === A.t) say('RECAPTURE!', qx, qy - 46, '#ffd23f', 22); else if (v >= 5) say(v >= 9 ? 'QUEEN DOWN!' : 'ROOK DOWN!', qx, qy - 46, '#ff8a5a', 22);
+    }
+    threats(A);
+  }
+  // after a move, lines show what the moved piece now attacks (if it is worth more, or nobody guards it)
+  function threats(A) {
+    const P = G.P, me = A.side, Q = { b: P.b, side: me, cas: '', ep: -1, traps: P.traps, stuck: {} }, mv = A.p[1];
+    const hit = pseudo(Q).filter(o => o.f === A.t && o.x && o.x[1] !== 'K' && (VAL[o.x[1]] > VAL[mv] || !attacked(P, o.t, other(me)))).slice(0, 2);
+    if (hit.length) { G.threat = { f: A.t, ts: hit.map(o => o.t), t: 0 }; K.sfx(240, .25, 'sawtooth', .035, 60, .05); }
+  }
+  // the red lines and crosshairs for those threats
+  function drawThreats(g) {
+    const H = G.threat; if (!H || H.t > 1.6 || G.anim) return; const a = Math.min(1, H.t * 5) * (H.t > 1.1 ? 1 - (H.t - 1.1) / .5 : 1), x1 = sx(H.f) + SQ / 2, y1 = sy(H.f) + SQ / 2;
+    g.save();
+    for (const t of H.ts) { const x2 = sx(t) + SQ / 2, y2 = sy(t) + SQ / 2, L = Math.hypot(x2 - x1, y2 - y1), gk = Math.min(1, H.t * 3);
+      g.strokeStyle = 'rgba(225,40,30,' + a * .8 + ')'; g.lineWidth = 5; g.setLineDash([12, 9]); g.lineDashOffset = -T * 60; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 + (x2 - x1) * gk, y1 + (y2 - y1) * gk); g.stroke(); g.setLineDash([]);
+      if (gk >= 1 && L) { const r = SQ * .46 + Math.sin(T * 12) * 3, c = SQ * .16; g.strokeStyle = 'rgba(225,40,30,' + a + ')'; g.lineWidth = 5;
+        for (const [sx2, sy2] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { g.beginPath(); g.moveTo(x2 + sx2 * r, y2 + sy2 * (r - c)); g.lineTo(x2 + sx2 * r, y2 + sy2 * r); g.lineTo(x2 + sx2 * (r - c), y2 + sy2 * r); g.stroke(); } } }
+    g.restore();
+  }
+  // in check: the screen edges pulse red with a heartbeat
+  function drawDanger(g) {
+    const P = G.P; if (G.over || G.turn === 'c' || !inCheck(P, P.side)) return; const v = K.view, b = Math.pow(Math.max(0, Math.sin(T * 7.5)), 6) * .5 + .25;
+    const cx = (v.x0 + v.x1) / 2, cy = (v.y0 + v.y1) / 2, R2 = Math.hypot(v.x1 - v.x0, v.y1 - v.y0) / 2, gr = g.createRadialGradient(cx, cy, R2 * .55, cx, cy, R2);
+    gr.addColorStop(0, 'rgba(200,20,20,0)'); gr.addColorStop(1, 'rgba(200,20,20,' + b * .55 + ')'); g.fillStyle = gr; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
+  }
+  let beatT = 0;
+  function heartbeat(dt) {
+    const P = G.P; if (G.over || G.turn === 'c' || !inCheck(P, P.side)) { beatT = 0; return; }
+    beatT -= dt; if (beatT <= 0) { beatT = 0.84; K.sfx(58, .12, 'sine', .09, -10); K.sfx(52, .1, 'sine', .07, -10, .16); }
+  }
   /* ---------- the game ---------- */
   // seats: 0 White, 1 Black, 2 Chaos. kind: 'me' (played on this device), 'bot', 'net' (someone online)
   const SEATC = ['#f4f1e8', '#2c2a33', '#c77dff'], SEATN = ['White', 'Black', 'Chaos'];
   const SV = () => K.save.cg || (K.save.cg = { wins: 0, played: 0, rate: false, mode: 'chaos', seats: [{ kind: 'me', lv: 1 }, { kind: 'bot', lv: 1 }, { kind: 'bot', lv: 1 }] });
   let screen = 'menu', G = null, T = 0, mx = -1, my = -1, btns = [], hover = null;
   function newGame(mode, seats, online) {
-    G = { scorch: [], cracks: [], trail: [], jolt: null, land: null, hold: 0, evHist: [0], drop: null, snap: null, banner: null, mode, seats, online: !!online, P: fromFen(START), turn: 'w', n: 0, log: [], sel: -1, tool: null, shoveFrom: -1, anim: null, over: null, busy: false, wait: 0, ev: {}, last: null, promo: null, msg: '', msgT: 0, caps: { w: [], b: [] }, lastGrade: null };
+    G = { scorch: [], cracks: [], trail: [], jolt: null, land: null, hold: 0, wave: null, punch: null, threat: null, evHist: [0], drop: null, snap: null, banner: null, mode, seats, online: !!online, P: fromFen(START), turn: 'w', n: 0, log: [], sel: -1, tool: null, shoveFrom: -1, anim: null, over: null, busy: false, wait: 0, ev: {}, last: null, promo: null, msg: '', msgT: 0, caps: { w: [], b: [] }, lastGrade: null };
     G.P.hist.push(posKey(G.P));
     flip = seats[1].kind === 'me' && seats[0].kind !== 'me';
     screen = 'game'; FX.length = 0;
@@ -814,13 +873,13 @@ const GAME = {
     G.n++;
     if (m.x || m.ep) { G.caps[side].push(m.x || other(side) + 'P'); }
     const ev = applyMove(P, m);
-    G.anim = { p: m.pr ? side + m.pr : m.p, f: m.f, t: m.t, k: 0, cs: m.cs, x: !!(m.x || m.ep) };
+    G.anim = moveAnim(m, side, inCheck(P, P.side)); G.threat = null; K.noise(.09 + G.anim.d * .2, .035, 2600);
     G.last = { f: m.f, t: m.t };
     const rec = { san, side, m, ply: G.log.length, before, grade: null };
     G.log.push(rec);
     // sounds and sparks
     const cx = sx(m.t) + SQ / 2, cy = sy(m.t) + SQ / 2;
-    if (m.x || m.ep) { K.sfx(180, .12, 'square', .1, -60); const cq = m.ep ? m.t + (side === 'w' ? 8 : -8) : m.t, cp = m.x || other(side) + 'P'; setTimeout(() => { if (!G) return; shatter(cp, cq); G.hold = .07; slash(sx(cq) + SQ / 2, sy(cq) + SQ / 2, Math.atan2(sy(m.t) - sy(m.f), sx(m.t) - sx(m.f))); K.noise(.12, .12, 2000); }, 170); }
+    if (m.x || m.ep) K.sfx(180, .12, 'square', .1, -60, G.anim.d * .8);
     if (m.pr) setTimeout(() => { if (G) { beam(cx, cy, '#ffd23f'); sparkle(cx, cy, '#ffe680', 24); K.chime(660, [0, 4, 7, 12, 16]); } }, 220); else K.sfx(m.cs ? 320 : 420, .06, 'triangle', .1);
     if (inCheck(P, P.side)) { K.sfx(880, .15, 'square', .07); setTimeout(() => { const kq = kingSq(P, P.side); say('CHECK!', sx(kq) + SQ / 2, sy(kq), '#ff6a5a', 24); fx({ k: 'ring', x: sx(kq) + SQ / 2, y: sy(kq) + SQ / 2, life: .6, s: 6, c: '#ff4a3a' }); }, 220); }
     if (ev.glued) { setTimeout(() => { say('STUCK!', cx, cy - 20, '#6ee06e', 22); burst(cx, cy, ['#6ee06e', '#3aa04a'], 20, 140); K.sfx(120, .3, 'sine', .1, -30); }, 220); }
@@ -1023,6 +1082,7 @@ const GAME = {
       const x = sx(s), y = sy(s), light = (rowOf(s) + colOf(s)) % 2 === 0;
       g.fillStyle = light ? LIGHT : DARK; g.fillRect(x, y, SQ, SQ);
       if (G.last && (s === G.last.f || s === G.last.t)) { g.fillStyle = 'rgba(245,246,130,.5)'; g.fillRect(x, y, SQ, SQ); }
+      const wv = waveOf(s); if (wv > .02) { g.fillStyle = 'rgba(255,255,240,' + Math.min(.4, wv * .3) + ')'; g.fillRect(x, y, SQ, SQ); }
       if (s === G.sel) { g.fillStyle = 'rgba(186,202,68,.75)'; g.fillRect(x, y, SQ, SQ); }
     }
     // scorch marks where bombs went off (they fade over a few rounds)
@@ -1053,19 +1113,22 @@ const GAME = {
     for (let s = 0; s < 64; s++) { const p = P.b[s]; if (!p) continue; if (A && s === A.t) continue; if (A && A.cs) { const e = rowOf(A.f) * 8; if (s === (A.cs === 'k' ? e + 5 : e + 3)) { const from = A.cs === 'k' ? e + 7 : e; drawPiece(g, p, lp(sx(from), sx(s), ak), lp(sy(from), sy(s), ak)); continue; } }
       // the losing king topples over at checkmate
       if (G.over && G.over.why === 'Checkmate' && p === other(G.over.win) + 'K') { const k = ease(Math.min(1, G.over.t * 1.6)); g.save(); g.translate(sx(s) + SQ * .75, sy(s) + SQ * .88); g.rotate(k * 1.45); drawPiece(g, p, -SQ * .75, -SQ * .88); g.restore(); continue; }
-      const lift = s === G.sel ? 1.08 : 1, wob = P.stuck[s] ? Math.sin(T * 8 + s) * 1.5 : 0, [jx, jy] = joltOf(s);
-      if (G.land && G.land.sq === s) { const k = G.land.t / .3, sq = Math.sin(k * Math.PI) * (1 - k) * .22; g.save(); g.translate(sx(s) + SQ / 2, sy(s) + SQ * .9); g.scale(1 + sq, 1 - sq); drawPiece(g, p, -SQ / 2, -SQ * .9); g.restore(); }
-      else drawPiece(g, p, sx(s) + wob + jx, sy(s) - (lift > 1 ? 4 : 0) + jy, lift);
+      const lift = s === G.sel ? 1.1 : 1, wob = P.stuck[s] ? Math.sin(T * 8 + s) * 1.5 : 0, [jx, j0] = joltOf(s), jy = j0 - waveOf(s) * 7 - (lift > 1 ? 4 + Math.sin(T * 6) * 3 : 0);
+      if (lift > 1) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(sx(s) + SQ / 2, sy(s) + SQ * .88, SQ * .3, SQ * .07, 0, 0, TAU); g.fill(); }
+      if (G.land && G.land.sq === s) { const k = G.land.t / .36, sq = Math.sin(k * Math.PI * 2) * (1 - k) * (.14 + (G.land.w || .6) * .14); g.save(); g.translate(sx(s) + SQ / 2, sy(s) + SQ * .9); g.scale(1 + sq, 1 - sq); drawPiece(g, p, -SQ / 2, -SQ * .9); g.restore(); }
+      else drawPiece(g, p, sx(s) + wob + jx, sy(s) + jy, lift);
       if (P.stuck[s]) drawStuck(g, sx(s), sy(s), P.stuck[s], T); }
     if (G.trail.length > 1) { g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; const tr = G.trail, wc = A && A.p[0] === 'b' ? '120,140,255' : '255,230,160'; for (let i = 1; i < tr.length; i++) { const f = i / tr.length; g.strokeStyle = 'rgba(' + wc + ',' + f * .45 + ')'; g.lineWidth = 4 + f * 18; g.beginPath(); g.moveTo(tr[i - 1][0], tr[i - 1][1]); g.lineTo(tr[i][0], tr[i][1]); g.stroke(); } g.restore(); }
     if (A) {
-      const x = lp(sx(A.f), sx(A.t), ak), y = lp(sy(A.f), sy(A.t), ak) - Math.sin(ak * Math.PI) * 14; drawPiece(g, A.p, x, y, 1 + Math.sin(ak * Math.PI) * .1); }
+      const [x, y, hk, k] = animPos(A), gx = x, gy = lp(sy(A.f), sy(A.t), inOut(k)), tilt = Math.sign(sx(A.t) - sx(A.f)) * Math.sin(k * Math.PI) * .2;
+      g.fillStyle = 'rgba(0,0,0,' + (.28 - hk * .14) + ')'; g.beginPath(); g.ellipse(gx + SQ / 2, gy + SQ * .88, SQ * (.32 - hk * .1), SQ * .075, 0, 0, TAU); g.fill();
+      g.save(); g.translate(x + SQ / 2, y + SQ * .9); g.rotate(tilt); drawPiece(g, A.p, -SQ / 2, -SQ * .9, 1 + hk * .16); g.restore(); }
     // bombs sit on top
     for (const t of P.traps) if (t.k === 'bomb') { const d = G.drop && G.drop.sq === t.sq ? 1 - ease(Math.min(1, G.drop.t / .35)) : 0; if (d > 0) { g.fillStyle = 'rgba(0,0,0,' + (.35 * (1 - d)) + ')'; g.beginPath(); g.ellipse(sx(t.sq) + SQ / 2, sy(t.sq) + SQ - 12, 22 * (1 - d * .6), 6, 0, 0, TAU); g.fill(); } drawBomb(g, sx(t.sq), sy(t.sq) - d * 320, t.t, T); }
     // the coach's better move, after a slip
     const LGa = G.lastGrade; if (LGa && SV().rate && LGa.rec.best && ['inaccuracy', 'mistake', 'blunder'].includes(LGa.rec.grade.k) && G.log[G.log.length - 1] === LGa.rec) arrow(g, sqOf(LGa.rec.best.slice(0, 2)), sqOf(LGa.rec.best.slice(2, 4)), '#81b64c', .7 * Math.min(1, LGa.t * 2));
     // where the chosen piece can go
-    if (G.sel >= 0 && !G.over) for (const m of legal(P).filter(o => o.f === G.sel)) { const x = sx(m.t) + SQ / 2, y = sy(m.t) + SQ / 2; g.fillStyle = 'rgba(20,20,20,.22)'; g.beginPath(); if (P.b[m.t] || m.ep) { g.lineWidth = 7; g.strokeStyle = 'rgba(20,20,20,.25)'; g.arc(x, y, SQ / 2 - 5, 0, TAU); g.stroke(); } else { g.arc(x, y, 13, 0, TAU); g.fill(); } }
+    if (G.sel >= 0 && !G.over) for (const m of legal(P).filter(o => o.f === G.sel)) { const x = sx(m.t) + SQ / 2, y = sy(m.t) + SQ / 2; g.fillStyle = 'rgba(20,20,20,.22)'; g.beginPath(); if (P.b[m.t] || m.ep) { g.lineWidth = 7; g.strokeStyle = 'rgba(20,20,20,.25)'; g.arc(x, y, SQ / 2 - 5, 0, TAU); g.stroke(); const r = SQ / 2 - 3 + Math.sin(T * 10) * 2, c = 14; g.strokeStyle = 'rgba(230,50,40,.85)'; g.lineWidth = 4; for (const [a1, b1] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { g.beginPath(); g.moveTo(x + a1 * r, y + b1 * (r - c)); g.lineTo(x + a1 * r, y + b1 * r); g.lineTo(x + a1 * (r - c), y + b1 * r); g.stroke(); } } else { g.arc(x, y, 13, 0, TAU); g.fill(); } }
     // the grade of the last move, on its square
     const LG = G.lastGrade; if (LG && SV().rate && LG.rec.m) { const C = CLS[LG.rec.grade.k], q = LG.rec.m.t, s2 = back(Math.min(1, LG.t * 3)), x = sx(q) + SQ - 14, y = sy(q) + 12;
       g.save(); g.translate(x, y); g.scale(s2, s2); g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(1, 3, 17, 0, TAU); g.fill(); g.fillStyle = C.c; g.beginPath(); g.arc(0, 0, 17, 0, TAU); g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 2.5; g.stroke(); txt(g, C.g, 0, 1, HF(C.g.length > 1 ? 13 : 16), '#ffffff', 'center'); g.restore(); }
@@ -1210,10 +1273,10 @@ const GAME = {
     T += dt; stepFx(dt);
     if (screen !== 'game' || !G) return;
     if (G.hold > 0) G.hold -= dt;
-    else if (G.anim) { G.anim.k += dt / .24; const A = G.anim, k = ease(Math.min(1, A.k)); G.trail.push([lp(sx(A.f), sx(A.t), k) + SQ / 2, lp(sy(A.f), sy(A.t), k) + SQ / 2 - Math.sin(k * Math.PI) * 14]); if (G.trail.length > 10) G.trail.shift();
-      if (A.k >= 1) { const x = sx(A.t) + SQ / 2, y = sy(A.t) + SQ / 2; dust(x, y); fx({ k: 'ring', x, y: y + 22, life: .35, s: 3, c: 'rgba(255,255,255,.7)' }); G.land = { sq: A.t, t: 0 }; G.anim = null; } }
+    else if (G.anim) { const A = G.anim; A.k += dt / (A.d || .24); const [ax, ay] = animPos(A); G.trail.push([ax + SQ / 2, ay + SQ / 2]); if (G.trail.length > 12) G.trail.shift();
+      if (A.k >= 1) { G.anim = null; if (A.w) impact(A); else { const x = sx(A.t) + SQ / 2, y = sy(A.t) + SQ / 2; dust(x, y); G.land = { sq: A.t, t: 0, w: .6 }; K.shake(5); } } }
     if (!G.anim && G.trail.length) G.trail.shift();
-    if (G.land) { G.land.t += dt; if (G.land.t > .3) G.land = null; } if (G.jolt) { G.jolt.t += dt; if (G.jolt.t > .7) G.jolt = null; }
+    if (G.land) { G.land.t += dt; if (G.land.t > .36) G.land = null; } for (const k of ['wave', 'punch', 'threat']) if (G[k]) { G[k].t += dt; if (G[k].t > 1.8) G[k] = null; } heartbeat(dt); if (G.jolt) { G.jolt.t += dt; if (G.jolt.t > .7) G.jolt = null; }
     fuseSparks(dt); wisps(dt);
     if (G.banner) G.banner.t += dt; if (G.drop) { G.drop.t += dt; if (G.drop.t > .5) G.drop = null; } if (G.snap) { G.snap.t += dt; if (G.snap.t > .5) G.snap = null; }
     if (G.lastGrade) G.lastGrade.t += dt;
@@ -1224,7 +1287,7 @@ const GAME = {
   GAME.draw = g => {
     btns = []; hover = null;
     if (screen === 'menu' || screen === 'lobby' || !G) { drawMenu(g); drawFx(g); return; }
-    bg(g); drawEvalBar(g); const top = flip ? 0 : 1; playerBar(g, top, 8); playerBar(g, 1 - top, BY + SQ * 8 + 8); drawBoard(g); drawFx(g); drawPanel(g); drawEnd(g);
+    bg(g); drawEvalBar(g); const top = flip ? 0 : 1; playerBar(g, top, 8); playerBar(g, 1 - top, BY + SQ * 8 + 8); const PU = G.punch, pa = PU && PU.t < .3 ? PU.a * Math.sin(PU.t / .3 * Math.PI) * (1 - PU.t / .3) * 2 : 0; g.save(); if (pa) { g.translate(PU.x, PU.y); g.scale(1 + pa, 1 + pa); g.translate(-PU.x, -PU.y); } drawBoard(g); drawThreats(g); drawFx(g); g.restore(); drawDanger(g); drawPanel(g); drawEnd(g);
     // phones held upright: the game is made for sideways
     const v = K.view; if (v.y1 - v.y0 > (v.x1 - v.x0) * 1.15) { rr(g, 240, v.y1 - 110, 800, 70, 16); g.fillStyle = '#302d3b'; g.fill(); txt(g, 'Turn your phone sideways to play', 640, v.y1 - 75, HF(26), INK, 'center'); }
   };

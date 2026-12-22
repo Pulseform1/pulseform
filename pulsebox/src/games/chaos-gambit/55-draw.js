@@ -80,6 +80,7 @@
       const x = sx(s), y = sy(s), light = (rowOf(s) + colOf(s)) % 2 === 0;
       g.fillStyle = light ? LIGHT : DARK; g.fillRect(x, y, SQ, SQ);
       if (G.last && (s === G.last.f || s === G.last.t)) { g.fillStyle = 'rgba(245,246,130,.5)'; g.fillRect(x, y, SQ, SQ); }
+      const wv = waveOf(s); if (wv > .02) { g.fillStyle = 'rgba(255,255,240,' + Math.min(.4, wv * .3) + ')'; g.fillRect(x, y, SQ, SQ); }
       if (s === G.sel) { g.fillStyle = 'rgba(186,202,68,.75)'; g.fillRect(x, y, SQ, SQ); }
     }
     // scorch marks where bombs went off (they fade over a few rounds)
@@ -110,19 +111,22 @@
     for (let s = 0; s < 64; s++) { const p = P.b[s]; if (!p) continue; if (A && s === A.t) continue; if (A && A.cs) { const e = rowOf(A.f) * 8; if (s === (A.cs === 'k' ? e + 5 : e + 3)) { const from = A.cs === 'k' ? e + 7 : e; drawPiece(g, p, lp(sx(from), sx(s), ak), lp(sy(from), sy(s), ak)); continue; } }
       // the losing king topples over at checkmate
       if (G.over && G.over.why === 'Checkmate' && p === other(G.over.win) + 'K') { const k = ease(Math.min(1, G.over.t * 1.6)); g.save(); g.translate(sx(s) + SQ * .75, sy(s) + SQ * .88); g.rotate(k * 1.45); drawPiece(g, p, -SQ * .75, -SQ * .88); g.restore(); continue; }
-      const lift = s === G.sel ? 1.08 : 1, wob = P.stuck[s] ? Math.sin(T * 8 + s) * 1.5 : 0, [jx, jy] = joltOf(s);
-      if (G.land && G.land.sq === s) { const k = G.land.t / .3, sq = Math.sin(k * Math.PI) * (1 - k) * .22; g.save(); g.translate(sx(s) + SQ / 2, sy(s) + SQ * .9); g.scale(1 + sq, 1 - sq); drawPiece(g, p, -SQ / 2, -SQ * .9); g.restore(); }
-      else drawPiece(g, p, sx(s) + wob + jx, sy(s) - (lift > 1 ? 4 : 0) + jy, lift);
+      const lift = s === G.sel ? 1.1 : 1, wob = P.stuck[s] ? Math.sin(T * 8 + s) * 1.5 : 0, [jx, j0] = joltOf(s), jy = j0 - waveOf(s) * 7 - (lift > 1 ? 4 + Math.sin(T * 6) * 3 : 0);
+      if (lift > 1) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(sx(s) + SQ / 2, sy(s) + SQ * .88, SQ * .3, SQ * .07, 0, 0, TAU); g.fill(); }
+      if (G.land && G.land.sq === s) { const k = G.land.t / .36, sq = Math.sin(k * Math.PI * 2) * (1 - k) * (.14 + (G.land.w || .6) * .14); g.save(); g.translate(sx(s) + SQ / 2, sy(s) + SQ * .9); g.scale(1 + sq, 1 - sq); drawPiece(g, p, -SQ / 2, -SQ * .9); g.restore(); }
+      else drawPiece(g, p, sx(s) + wob + jx, sy(s) + jy, lift);
       if (P.stuck[s]) drawStuck(g, sx(s), sy(s), P.stuck[s], T); }
     if (G.trail.length > 1) { g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; const tr = G.trail, wc = A && A.p[0] === 'b' ? '120,140,255' : '255,230,160'; for (let i = 1; i < tr.length; i++) { const f = i / tr.length; g.strokeStyle = 'rgba(' + wc + ',' + f * .45 + ')'; g.lineWidth = 4 + f * 18; g.beginPath(); g.moveTo(tr[i - 1][0], tr[i - 1][1]); g.lineTo(tr[i][0], tr[i][1]); g.stroke(); } g.restore(); }
     if (A) {
-      const x = lp(sx(A.f), sx(A.t), ak), y = lp(sy(A.f), sy(A.t), ak) - Math.sin(ak * Math.PI) * 14; drawPiece(g, A.p, x, y, 1 + Math.sin(ak * Math.PI) * .1); }
+      const [x, y, hk, k] = animPos(A), gx = x, gy = lp(sy(A.f), sy(A.t), inOut(k)), tilt = Math.sign(sx(A.t) - sx(A.f)) * Math.sin(k * Math.PI) * .2;
+      g.fillStyle = 'rgba(0,0,0,' + (.28 - hk * .14) + ')'; g.beginPath(); g.ellipse(gx + SQ / 2, gy + SQ * .88, SQ * (.32 - hk * .1), SQ * .075, 0, 0, TAU); g.fill();
+      g.save(); g.translate(x + SQ / 2, y + SQ * .9); g.rotate(tilt); drawPiece(g, A.p, -SQ / 2, -SQ * .9, 1 + hk * .16); g.restore(); }
     // bombs sit on top
     for (const t of P.traps) if (t.k === 'bomb') { const d = G.drop && G.drop.sq === t.sq ? 1 - ease(Math.min(1, G.drop.t / .35)) : 0; if (d > 0) { g.fillStyle = 'rgba(0,0,0,' + (.35 * (1 - d)) + ')'; g.beginPath(); g.ellipse(sx(t.sq) + SQ / 2, sy(t.sq) + SQ - 12, 22 * (1 - d * .6), 6, 0, 0, TAU); g.fill(); } drawBomb(g, sx(t.sq), sy(t.sq) - d * 320, t.t, T); }
     // the coach's better move, after a slip
     const LGa = G.lastGrade; if (LGa && SV().rate && LGa.rec.best && ['inaccuracy', 'mistake', 'blunder'].includes(LGa.rec.grade.k) && G.log[G.log.length - 1] === LGa.rec) arrow(g, sqOf(LGa.rec.best.slice(0, 2)), sqOf(LGa.rec.best.slice(2, 4)), '#81b64c', .7 * Math.min(1, LGa.t * 2));
     // where the chosen piece can go
-    if (G.sel >= 0 && !G.over) for (const m of legal(P).filter(o => o.f === G.sel)) { const x = sx(m.t) + SQ / 2, y = sy(m.t) + SQ / 2; g.fillStyle = 'rgba(20,20,20,.22)'; g.beginPath(); if (P.b[m.t] || m.ep) { g.lineWidth = 7; g.strokeStyle = 'rgba(20,20,20,.25)'; g.arc(x, y, SQ / 2 - 5, 0, TAU); g.stroke(); } else { g.arc(x, y, 13, 0, TAU); g.fill(); } }
+    if (G.sel >= 0 && !G.over) for (const m of legal(P).filter(o => o.f === G.sel)) { const x = sx(m.t) + SQ / 2, y = sy(m.t) + SQ / 2; g.fillStyle = 'rgba(20,20,20,.22)'; g.beginPath(); if (P.b[m.t] || m.ep) { g.lineWidth = 7; g.strokeStyle = 'rgba(20,20,20,.25)'; g.arc(x, y, SQ / 2 - 5, 0, TAU); g.stroke(); const r = SQ / 2 - 3 + Math.sin(T * 10) * 2, c = 14; g.strokeStyle = 'rgba(230,50,40,.85)'; g.lineWidth = 4; for (const [a1, b1] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { g.beginPath(); g.moveTo(x + a1 * r, y + b1 * (r - c)); g.lineTo(x + a1 * r, y + b1 * r); g.lineTo(x + a1 * (r - c), y + b1 * r); g.stroke(); } } else { g.arc(x, y, 13, 0, TAU); g.fill(); } }
     // the grade of the last move, on its square
     const LG = G.lastGrade; if (LG && SV().rate && LG.rec.m) { const C = CLS[LG.rec.grade.k], q = LG.rec.m.t, s2 = back(Math.min(1, LG.t * 3)), x = sx(q) + SQ - 14, y = sy(q) + 12;
       g.save(); g.translate(x, y); g.scale(s2, s2); g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(1, 3, 17, 0, TAU); g.fill(); g.fillStyle = C.c; g.beginPath(); g.arc(0, 0, 17, 0, TAU); g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 2.5; g.stroke(); txt(g, C.g, 0, 1, HF(C.g.length > 1 ? 13 : 16), '#ffffff', 'center'); g.restore(); }
