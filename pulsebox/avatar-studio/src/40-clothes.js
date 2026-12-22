@@ -96,8 +96,8 @@ const PT = {
    ========================================================================== */
 /* a point on an arm curve at t (0 shoulder joint, 1 wrist), with its tangent */
 function armPt(s, t) {
-  const ac = G.armC, ay = G.armCY, wx = G.wristX, wy = G.wristY, u = 1 - t, x = u * u * 124 + 2 * u * t * ac + t * t * wx, y = u * u * 312 + 2 * u * t * ay + t * t * wy;
-  const dx = 2 * u * (ac - 124) + 2 * t * (wx - ac), dy = 2 * u * (ay - 312) + 2 * t * (wy - ay);
+  const ac = G.armC, ay = G.armCY, wx = G.wristX, wy = G.wristY, sx = G.shX, sy = G.shY, u = 1 - t, x = u * u * sx + 2 * u * t * ac + t * t * wx, y = u * u * sy + 2 * u * t * ay + t * t * wy;
+  const dx = 2 * u * (ac - sx) + 2 * t * (wx - ac), dy = 2 * u * (ay - sy) + 2 * t * (wy - ay);
   return s < 0 ? [x, y, dx, dy] : [400 - x, y, -dx, dy];
 }
 /* a tapered tube along the arm from t0 to t1 (widths w0 -> w1); cap: bulge of the end; scap: bulge of the start (negative = follows the end's curve) */
@@ -121,7 +121,7 @@ const NECK = { crew: 'Q200 316 176 292', v: 'Q213 310 200 336Q187 310 176 292', 
 function bodyD(o = {}) {
   const ex = o.ex || 0, hem = o.hem || 460, hx = o.hx ?? -5, hc = o.hc ?? 5;   // a slight waist taper by default
   const l = x => f1(x - ex), r = x => f1(400 - x + ex);
-  return `M176 292C150 291 ${l(126)} 288 ${l(111)} 300C${l(101)} 308 ${l(101)} 323 ${l(108)} 333C${l(115)} 341 ${l(122)} 346 ${l(124)} 358C${l(124)} 390 ${l(126 + hx * .5 - hx)} ${hem - 44} ${l(129 - hx * .5)} ${hem - 22}L${l(131 - hx)} ${hem}Q200 ${hem + hc} ${r(131 - hx)} ${hem}L${r(129 - hx * .5)} ${hem - 22}C${r(126 + hx * .5 - hx)} ${hem - 44} ${r(124)} 390 ${r(124)} 358C${r(122)} 346 ${r(115)} 341 ${r(108)} 333C${r(101)} 323 ${r(101)} 308 ${r(111)} 300C${r(126)} 288 250 291 224 292` + NECK[o.nl || 'crew'] + 'Z';
+  return `M176 292C152 293 ${l(130)} 296 ${l(116)} 306C${l(104)} 314 ${l(102)} 325 ${l(108)} 334C${l(115)} 341 ${l(122)} 346 ${l(124)} 358C${l(124)} 390 ${l(126 + hx * .5 - hx)} ${hem - 44} ${l(129 - hx * .5)} ${hem - 22}L${l(131 - hx)} ${hem}Q200 ${hem + hc} ${r(131 - hx)} ${hem}L${r(129 - hx * .5)} ${hem - 22}C${r(126 + hx * .5 - hx)} ${hem - 44} ${r(124)} 390 ${r(124)} 358C${r(122)} 346 ${r(115)} 341 ${r(108)} 334C${r(102)} 325 ${r(104)} 314 ${r(116)} 306C${r(130)} 296 248 293 224 292` + NECK[o.nl || 'crew'] + 'Z';
 }
 /* a sleeveless (tank / jersey) torso */
 const tankD = (o = {}) => { const st = o.st ?? 160, nd = o.nd ?? 322, hem = o.hem || 460; return `M178 292L${st} 293C${st - 2} 316 ${st - 12} 338 ${st - 32} 348C${st - 36} 380 ${st - 32} 420 ${st - 28} ${hem}Q200 ${hem + 5} ${428 - st} ${hem}C${432 - st} 420 ${436 - st} 380 ${432 - st} 348C${412 - st} 338 ${402 - st} 316 ${400 - st} 293L222 292Q200 ${nd} 178 292Z`; };

@@ -17,7 +17,7 @@
 const G = {
   cx: 200, headTop: 86, templeW: 84, eyeY: 186, eyeDX: 40, browY: 159, noseY: 220, mouthY: 249,
   earX: 88, earY: 196, neckTop: 244, neckBot: 300, neckW: 24, shoulderY: 304,
-  armL: 'M124 312Q97 384 105 464', armR: 'M276 312Q303 384 295 464', armW: 28, armC: 97, armCY: 384, wristX: 105, wristY: 464,
+  armL: 'M124 312Q97 384 105 464', armR: 'M276 312Q303 384 295 464', armW: 28, armC: 97, armCY: 386, wristX: 105, wristY: 464, shX: 127, shY: 318,
   handL: [103, 478], handR: [297, 478], waistY: 440, hipY: 452,
   legL: 'M172 446L170 566', legR: 'M228 446L230 566', legW: 44, ankleY: 566, soleY: 590,
   torso: 'M176 292C152 296 132 300 122 314C116 336 124 384 130 440L132 460L268 460L270 440C276 384 284 336 278 314C268 300 248 296 224 292Z',
@@ -27,12 +27,12 @@ const G = {
 /* ---------- body shape: build (width), height, and head proportion. The head and the body are drawn in their own
    coordinates and scaled here, so every hairstyle, hat and outfit fits every combination. ---------- */
 /* build: upper body width (shoulders, chest, arms, hands), leg and hip width, neck thickness */
-[['slim', 'Slim', .8, .78, .84], ['average', 'Average', .88, .84, .9], ['athletic', 'Athletic', .98, .9, 1], ['sturdy', 'Sturdy', 1.1, 1.02, 1.1], ['broad', 'Broad', 1.22, 1.12, 1.2]]
+[['slim', 'Slim', .74, .7, .74], ['average', 'Average', .8, .76, .8], ['athletic', 'Athletic', .9, .84, .9], ['sturdy', 'Sturdy', 1.04, .98, 1.04], ['broad', 'Broad', 1.18, 1.1, 1.16]]
   .forEach(([id, name, ux, lx, nk]) => addAsset('build', { id, name, ux, lx, nk }));
 /* height: torso length and leg length (adult legs are long next to the torso; short is the old, younger look) */
-[['short', 'Short', 1.02, 1.32], ['average', 'Average', 1.06, 1.54], ['tall', 'Tall', 1.1, 1.74]].forEach(([id, name, uy, ly]) => addAsset('height', { id, name, uy, ly }));
+[['short', 'Short', 1.02, 1.42], ['average', 'Average', 1.06, 1.66], ['tall', 'Tall', 1.1, 1.86]].forEach(([id, name, uy, ly]) => addAsset('height', { id, name, uy, ly }));
 /* proportion: how big the head is next to the body (Cartoon is the classic big-head look; Mature is closer to a teen or adult) */
-[['cartoon', 'Cartoon', 1, 0], ['balanced', 'Balanced', .84, -8], ['mature', 'Mature', .74, -16], ['realistic', 'Realistic', .64, -24], ['modern', 'Modern', .71, -19]].forEach(([id, name, k, dy]) => addAsset('prop', { id, name, k, dy }));
+[['cartoon', 'Cartoon', 1, 0], ['balanced', 'Balanced', .84, -8], ['mature', 'Mature', .74, -16], ['realistic', 'Realistic', .64, -24], ['modern', 'Modern', .75, -30]].forEach(([id, name, k, dy]) => addAsset('prop', { id, name, k, dy }));
 function headT(cfg) { const p = assetOf('prop', cfg.body && cfg.body.prop) || assetOf('prop', 'balanced'); return { k: p.k, dy: p.dy, t: `translate(200 ${300 + p.dy}) scale(${p.k}) translate(-200 -300)` }; }
 /* the body in three layers: upper (torso, arms, tops, hands), lower (legs, bottoms, scaled from the hips) and feet (shoes, moved to the ankles but never stretched) */
 function bodyT(cfg) {
@@ -131,7 +131,7 @@ function neckSvg(ctx) {
 }
 /* limbs with real shape: shoulder, upper arm, elbow, forearm, wrist; hip, thigh, knee, calf, ankle */
 const ARM_PROF = [[0, 15.5], [.3, 14.2], [.52, 12], [.68, 12.6], [.88, 10.6], [1, 9.6]], LEG_PROF = [[0, 24], [.28, 22], [.52, 17], [.66, 18.6], [.86, 14], [1, 12]];
-function armPath(s) { return s < 0 ? taper([124, 312], [G.armC, G.armCY], [G.wristX, G.wristY], ARM_PROF) : taper([276, 312], [400 - G.armC, G.armCY], [400 - G.wristX, G.wristY], ARM_PROF); }
+function armPath(s) { return s < 0 ? taper([G.shX, G.shY], [G.armC, G.armCY], [G.wristX, G.wristY], ARM_PROF) : taper([400 - G.shX, G.shY], [400 - G.armC, G.armCY], [400 - G.wristX, G.wristY], ARM_PROF); }
 function legPath(s) { return s < 0 ? taper([172, 446], [171, 506], [170, 566], LEG_PROF) : taper([228, 446], [229, 506], [230, 566], LEG_PROF); }
 function limbShade(d, skin, uid, k, s) {
   /* the side away from the light (right) is darker; a soft highlight runs down the lit side */
@@ -145,16 +145,20 @@ function upperSkinSvg(ctx) {
   const { skin, uid } = ctx, o = skinInk(skin);
   return P(G.torso, skin, { o, w: 3 }) + both(s => { const d = armPath(s); return P(d, skin, { o, w: 3 }) + limbShade(d, skin, uid, 'ar' + (s < 0 ? 'l' : 'r'), s) + `<path d="${d}" fill="none" stroke="${o}" stroke-width="3"/>` + L(`M${f1(s < 0 ? 100 : 290)} 384q4 2 9 -1`, shade(skin, -.3), 1.4, { op: .4 }); });
 }
-/* relaxed hands, palms toward the body: back of the hand, curled fingers with creases, the thumb in front */
+/* relaxed open hands, palms toward the body: a slim palm, four fingers hanging with a soft curl, the thumb in front */
 function handsSvg(ctx) {
-  const { skin } = ctx, o = skinInk(skin), dk = shade(skin, -.3);
+  const { skin } = ctx, o = skinInk(skin), dk = shade(skin, -.28);
+  const finger = (x0, y0, x1, y1, cx, cy, w) => { const d = `M${f1(x0)} ${f1(y0)}Q${f1(cx)} ${f1(cy)} ${f1(x1)} ${f1(y1)}`; return `<path d="${d}" fill="none" stroke="${o}" stroke-width="${f1(w + 2.4)}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${skin}" stroke-width="${f1(w)}" stroke-linecap="round"/>`; };
   const hand = s => {
-    const [x0, y0] = s < 0 ? G.handL : G.handR, x = x0 + s * 1, y = y0 + 1, n = -s;
-    const back = smooth([[x + s * 8.5, y - 13], [x + s * 12, y + 1], [x + s * 11, y + 14], [x + s * 4, y + 21], [x + n * 4, y + 19], [x + n * 9, y + 9], [x + n * 8.5, y - 13]], true, .9);
-    const thumb = smooth([[x + n * 5, y - 6], [x + n * 12, y - 1], [x + n * 13.5, y + 7], [x + n * 9, y + 11], [x + n * 5, y + 5]], true, .9);
-    return P(back, skin, { o, w: 2.8 }) + E(x + s * 6, y + 6, 5, 11, dk, { w: 0, op: .28 }) +
-      L(`M${f1(x + s * 7)} ${f1(y + 9)}q${f1(-s * 1)} 5 ${f1(-s * 2)} 9M${f1(x + s * 2)} ${f1(y + 11)}q0 5 ${f1(-s * 1)} 8M${f1(x + n * 2.5)} ${f1(y + 10)}q0 4 ${f1(n * .5)} 7`, o, 1.4, { op: .55 }) +
-      P(thumb, skin, { o, w: 2.6 }) + L(`M${f1(x + n * 8)} ${f1(y - 1)}q${f1(n * 3)} 3 ${f1(n * 3)} 8`, '#ffffff', 1.6, { op: .18 });
+    const [x0, y0] = s < 0 ? G.handL : G.handR, x = x0, y = y0 - 8, n = -s;   // n points toward the body
+    const palm = smooth([[x + s * 7, y - 6], [x + s * 8.5, y + 6], [x + s * 6.5, y + 15], [x + n * 5.5, y + 16], [x + n * 7.5, y + 5], [x + n * 6.5, y - 6]], true, .9);
+    let f = '';
+    // back fingers first (outer edge), the front ones last; each curls slightly toward the body
+    [[s * 5.2, 15, 11, 3], [s * 1.8, 17, 14, 3.4], [n * 1.6, 17, 14.5, 3.4], [n * 4.8, 15, 12, 3.1]].forEach(([dx, sy, len, w]) =>
+      f += finger(x + dx, y + sy - 3, x + dx + n * 2.2, y + sy + len, x + dx + s * .6, y + sy + len * .6, w));
+    const thumb = finger(x + n * 6, y + 2, x + n * 7.5, y + 14, x + n * 9.5, y + 7, 3.8);
+    return f + P(palm, skin, { o, w: 2.4 }) + E(x + s * 3, y + 6, 4, 8, dk, { w: 0, op: .22 }) + thumb +
+      L(`M${f1(x + n * 3)} ${f1(y - 2)}q${f1(n * 1.5)} 5 ${f1(n * 1)} 10`, '#ffffff', 1.3, { op: .2 });
   };
-  return both(s => { const [x0, y0] = s < 0 ? G.handL : G.handR; return trf(hand(s), `translate(${x0} ${y0 - 12}) scale(1.22) translate(${-x0} ${-(y0 - 12)})`); });
+  return both(s => { const [x0, y0] = s < 0 ? G.handL : G.handR; return trf(hand(s), `translate(${x0} ${y0 - 14}) scale(1.32) translate(${-x0} ${-(y0 - 14)})`); });
 }
