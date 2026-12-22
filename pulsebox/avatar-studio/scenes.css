@@ -1,3 +1,11 @@
 /* frame animations (60-scenes.js): subtle, optional, and off for reduced motion */
+.av-spin { transform-box: view-box; animation: av-spin 9s linear infinite; }
+.av-spin-slow { transform-box: view-box; animation: av-spin 14s linear infinite; }
+.av-shimmer { transform-box: view-box; animation: av-spin 7s ease-in-out infinite; }
+.av-glow { animation: av-glow 3.6s ease-in-out infinite alternate; }
+.av-flicker { transform-box: fill-box; transform-origin: 50% 100%; animation: av-flicker 3s ease-in-out infinite alternate; }
+@keyframes av-spin { to { transform: rotate(360deg); } }
+@keyframes av-glow { from { opacity: .55; } to { opacity: 1; } }
+@keyframes av-flicker { 0% { transform: scale(1, 1); } 35% { transform: scale(.96, 1.08); } 70% { transform: scale(1.03, .94); } 100% { transform: scale(.98, 1.05); } }
 @media (prefers-reduced-motion: reduce) { .av-anim { animation: none !important; } }
 .no-motion .av-anim { animation: none !important; }

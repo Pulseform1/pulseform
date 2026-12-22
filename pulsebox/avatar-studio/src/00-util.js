@@ -12,7 +12,7 @@ function mix(a, b, t) { const A = hexRgb(a), B = hexRgb(b); return rgbHex(A[0] +
 /* shade: k < 0 darkens toward a cool deep purple (keeps shadows lively), k > 0 lightens toward white */
 function shade(c, k) { return k < 0 ? mix(c, '#24123a', -k) : mix(c, '#ffffff', k); }
 /* the outline colour for a fill: a deep, slightly cool version of it */
-function ink(c) { return mix(c, '#1c1228', .68); }
+function ink(c) { return /^#[0-9a-f]{3,6}$/i.test(String(c)) ? mix(c, '#1c1228', .68) : '#1c1228'; }
 function lum(c) { const [r, g, b] = hexRgb(c).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * r + .7152 * g + .0722 * b; }
 const isDark = c => lum(c) < .22;
 

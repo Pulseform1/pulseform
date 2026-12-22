@@ -22,9 +22,9 @@
 let RUID = 0;
 
 function mkCtx(cfg, uid) {
-  const hair = assetOf('hair', cfg.hair.id), hat = cfg.hat && cfg.hat.id ? assetOf('hat', cfg.hat.id) : null, top = assetOf('top', cfg.top.id);
+  const hair = cfg.hair && assetOf('hair', cfg.hair.id), hat = cfg.hat && cfg.hat.id ? assetOf('hat', cfg.hat.id) : null, top = cfg.top && assetOf('top', cfg.top.id);
   const skin = (assetOf('skin', cfg.skin) || AV.items.skin[8]).color, defs = [];
-  const hc = cfg.hair.c1 || '#3f2b20';
+  const hc = cfg.hair && cfg.hair.c1 || '#3f2b20';
   return {
     uid, cfg, skin, face: cfg.face, hair, hat, top, G, defs, def: s => defs.push(s),
     browCol: hair && hair.bald ? shade(hc, -.15) : shade(hc, isDark(hc) ? .05 : -.25),

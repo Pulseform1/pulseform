@@ -46,7 +46,9 @@ function validateConfig(raw, policy = {}) {
   const owned = policy.owned || new Set(), disabled = policy.disabled || new Set(), problems = [], D = defaultConfig();
   const ok = (cat, it) => it && !disabled.has(cat + ':' + it.id) && (!isLockable(it) || owned.has(cat + ':' + it.id) || policy.preview);
   const c = migrateConfig(raw), out = { v: CFG_VERSION };
-  const pickId = (cat, id, fallback, label) => { const it = assetOf(cat, id); if (ok(cat, it)) return it.id; if (id != null) problems.push(label + ': ' + (it ? (disabled.has(cat + ':' + id) ? 'disabled' : 'locked') : 'unknown') + ' "' + id + '"'); return fallback; };
+  /* the fallback must itself be allowed: if the default is disabled or locked, use the first allowed item */
+  const safe = (cat, fallback) => { const f = assetOf(cat, fallback); if (fallback == null || ok(cat, f)) return fallback; const a = AV.items[cat].find(x => ok(cat, x)); return a ? a.id : fallback; };
+  const pickId = (cat, id, fallback, label) => { const it = assetOf(cat, id); if (ok(cat, it)) return it.id; if (id != null) problems.push(label + ': ' + (it ? (disabled.has(cat + ':' + id) ? 'disabled' : 'locked') : 'unknown') + ' "' + id + '"'); return safe(cat, fallback); };
   out.skin = pickId('skin', c.skin, D.skin, 'skin');
   out.face = {};
   for (const [k, cat] of Object.entries(FACE_KEYS)) out.face[k] = pickId(cat, c.face && c.face[k], D.face[k], k);
@@ -55,7 +57,7 @@ function validateConfig(raw, policy = {}) {
   const item = (cat, s, def, allowNone) => {
     if (allowNone && (!s || !s.id)) return allowNone === 'null' ? null : { id: null, c1: null, c2: null };
     const id = pickId(cat, s && s.id, def && def.id, cat), it = assetOf(cat, id);
-    if (!it) return allowNone ? (allowNone === 'null' ? null : { id: null, c1: null, c2: null }) : def;
+    if (!it) return allowNone ? (allowNone === 'null' ? null : { id: null, c1: null, c2: null }) : null;
     const pal = palOf(it), col = (v, d) => v && pal.includes(v) ? v : (v && problems.push(cat + ': colour ' + v + ' not in the palette'), d || pal[0]);
     const r = { id, c1: it.colors.length > 0 ? col(s && s.c1, it.def.c1) : (it.def.c1 || null), c2: it.colors.length > 1 ? col(s && s.c2, it.def.c2) : (it.def.c2 || null) };
     if (cat === 'top' || cat === 'bottom') r.pat = s && s.pat && PATTERNS[s.pat] && (!it.pats || it.pats.includes(s.pat)) && !disabled.has('pattern:' + s.pat) ? s.pat : (it.def.pat || '');
