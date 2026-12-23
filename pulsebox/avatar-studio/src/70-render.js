@@ -82,12 +82,16 @@ function avatarInner(cfg, uid, back) {
     sh,
     B(L_('back', acc)), H((hat.back || '') + L_('back', accH) + hb + (top.back || '')),
     LO(legsSkinSvg(ctx) + (bot.body || '')), FT(shoes.body || ''), B(upperSkinSvg(ctx)),
-    H(neckSvg(ctx)), B((top.body || '') + L_('body', acc) + handsSvg(ctx)),
+    H(neckSvg(ctx)), B((top.body || '') + L_('body', acc) + handsSvg(ctx) + (RPOSE && RPOSE.crossed ? crossedArmsSvg(ctx, cfg) : '')),
     H(spot(200, chinOf(cfg.face.shape) + 22, 56, 15, '#0a0612', .3) + earSvg(cfg.face.ears, ctx.skin, -1) + earSvg(cfg.face.ears, ctx.skin, 1) + headSvg(ctx) + beardSvg(ctx) + faceSvg(ctx) + L_('face', accH) + L_('body', accH) +
       hf + L_('front', accH) + (hat.front || '') + L_('float', accH) + (x && x.extra ? exprExtra(x.extra) : '')),
     PT(L_('float', pets) + L_('body', pets)),
   ].join('');
-  return { defs: ctx.defs.join(''), body };
+  /* a pose may tilt the body from the feet and the head from the neck */
+  let out = body;
+  if (RPOSE && RPOSE.head) out = out.replace(/<g transform="(translate\(200 [^"]*scale\([^"]*translate\(-200 -300\))">/g, (m, t) => `<g transform="rotate(${RPOSE.head} 200 ${f1(296 + headT(cfg).dy)}) ${t}">`);
+  if (RPOSE && RPOSE.tilt) out = `<g transform="rotate(${RPOSE.tilt} 200 ${f1(bt.ankle + 20)})">${out}</g>`;
+  return { defs: ctx.defs.join(''), body: out };
 }
 /* named crops: 'h' boxes are in head coordinates, 'b' in body coordinates; both follow each avatar's proportions */
 const VIEWS = { full: [null, 'full'], head: [[66, 40, 268, 268], 'h'], face: [[122, 132, 156, 156], 'h'], torso: [[70, 230, 260, 260], 'u'], legs: [[100, 420, 200, 200], 'l'] };
@@ -106,7 +110,9 @@ function viewBox(cfg, o) {
 }
 function avatarSvg(cfg, o = {}) {
   volStart();
+  RPOSE = o.pose ? POSES[o.pose] || null : null;
   const uid = 'a' + (++RUID).toString(36) + '_', v = viewBox(cfg, o).map(f1), { defs, body } = o.bgOnly ? { defs: '', body: '' } : avatarInner(cfg, uid, o.back);
+  RPOSE = null;
   let bg = '';
   if (o.bg && cfg.bg && cfg.bg.id) { const b = assetOf('bg', cfg.bg.id); if (b) { const c = { uid: uid + 'bg', c1: cfg.bg.c1 || b.def.c1, c2: cfg.bg.c2 || b.def.c2, def: s => s, item: b }; try { bg = b.draw(c, v[0], v[1], v[2], v[3]); } catch (e) { console.error(e); } } }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${v.join(' ')}"${o.cls ? ` class="${o.cls}"` : ''} role="img" aria-label="Avatar"><defs>${defs}${volDefs()}</defs>${bg}${o.fx ? lightFx(uid, body, v) : body}</svg>`;

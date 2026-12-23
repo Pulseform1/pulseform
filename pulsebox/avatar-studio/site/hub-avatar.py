@@ -88,7 +88,7 @@ CARD = """<section class="av-card" id="avCard" hidden aria-labelledby="avCardTit
       <div class="av-txt"><span class="av-new">&#10022; NEW</span><h2 id="avCardTitle">Make your <em>avatar</em></h2>
         <p>Pick your face, hair, outfit and style, step by step. It becomes your picture everywhere on Pulsebox.</p>
         <div class="av-btns"><button class="av-go" type="button" data-av="start">Create my avatar <b aria-hidden="true">&rarr;</b></button><span class="av-meta">Free &middot; takes about a minute</span></div></div>
-      <div class="av-crew"><img src="/media/avatar-crew.webp" width="1000" height="708" alt="Five example avatars lined up in a V, the front one in an all-black suit with the Pulsebox logo" decoding="async"></div>
+      <div class="av-crew"><img src="/media/avatar-crew.webp" width="1000" height="657" alt="Five example avatars posing in a V, the front one in an all-black suit with the Pulsebox logo and arms crossed" decoding="async"></div>
       <button class="av-x" type="button" data-av="later">Not now</button>
     </section>
     """

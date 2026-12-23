@@ -96,7 +96,7 @@ const PT = {
    ========================================================================== */
 /* a point on an arm curve at t (0 shoulder joint, 1 wrist), with its tangent */
 function armPt(s, t) {
-  const ac = G.armC, ay = G.armCY, wx = G.wristX, wy = G.wristY, sx = G.shX, sy = G.shY, u = 1 - t, x = u * u * sx + 2 * u * t * ac + t * t * wx, y = u * u * sy + 2 * u * t * ay + t * t * wy;
+  const A = armGeo(s), ac = A.cx, ay = A.cy, wx = A.wx, wy = A.wy, sx = A.sx, sy = A.sy, u = 1 - t, x = u * u * sx + 2 * u * t * ac + t * t * wx, y = u * u * sy + 2 * u * t * ay + t * t * wy;
   const dx = 2 * u * (ac - sx) + 2 * t * (wx - ac), dy = 2 * u * (ay - sy) + 2 * t * (wy - ay);
   return s < 0 ? [x, y, dx, dy] : [400 - x, y, -dx, dy];
 }

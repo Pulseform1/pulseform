@@ -22,8 +22,10 @@ const OUT = process.argv[2] || require('path').resolve(__dirname, 'media/avatar-
     /* positions (centre x, feet y, scale, layer): back row high and small, the front one big */
     const POS = [[255, 440, .84, 1], [745, 440, .84, 1], [370, 480, .92, 2], [630, 480, .92, 2], [500, 530, 1, 3]];
     const W0 = 230, H0 = 410;
+    /* each one poses: hand on hip, wave, hands on hips, a lean, and the front one with arms crossed */
+    const POSE = ['hip', 'wave', 'lean', 'hips', 'crossed'];
     const h = crew.map((c, i) => { const [x, y, k, z] = POS[i], w = W0 * k, hh = H0 * k;
-      return `<div style="position:absolute;left:${x - w / 2}px;top:${y - hh}px;width:${w}px;height:${hh}px;z-index:${z}">${avatarSvg(c, { view: 'full', tall: true }).replace('<svg', `<svg width="${w}" height="${hh}"`)}</div>`; }).join('');
+      return `<div style="position:absolute;left:${x - w / 2}px;top:${y - hh}px;width:${w}px;height:${hh}px;z-index:${z}">${avatarSvg(c, { view: 'full', tall: true, pose: POSE[i] }).replace('<svg', `<svg width="${w}" height="${hh}"`)}</div>`; }).join('');
     document.body.innerHTML = `<div id="crew" style="position:relative;width:1000px;height:540px">${h}</div>`;
     document.body.style.cssText = 'margin:0;background:transparent'; document.documentElement.style.background = 'transparent';
   });

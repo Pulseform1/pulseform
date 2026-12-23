@@ -131,7 +131,7 @@ function neckSvg(ctx) {
 }
 /* limbs with real shape: shoulder, upper arm, elbow, forearm, wrist; hip, thigh, knee, calf, ankle */
 const ARM_PROF = [[0, 15.5], [.3, 14.2], [.52, 12], [.68, 12.6], [.88, 10.6], [1, 9.6]], LEG_PROF = [[0, 24], [.28, 22], [.52, 17], [.66, 18.6], [.86, 14], [1, 12]];
-function armPath(s) { return s < 0 ? taper([G.shX, G.shY], [G.armC, G.armCY], [G.wristX, G.wristY], ARM_PROF) : taper([400 - G.shX, G.shY], [400 - G.armC, G.armCY], [400 - G.wristX, G.wristY], ARM_PROF); }
+function armPath(s) { const a = armGeo(s); return s < 0 ? taper([a.sx, a.sy], [a.cx, a.cy], [a.wx, a.wy], ARM_PROF) : taper([400 - a.sx, a.sy], [400 - a.cx, a.cy], [400 - a.wx, a.wy], ARM_PROF); }
 function legPath(s) { return s < 0 ? taper([172, 446], [171, 506], [170, 566], LEG_PROF) : taper([228, 446], [229, 506], [230, 566], LEG_PROF); }
 function limbShade(d, skin, uid, k, s) {
   /* the side away from the light (right) is darker; a soft highlight runs down the lit side */
@@ -160,5 +160,6 @@ function handsSvg(ctx) {
     return f + P(palm, skin, { o, w: 2.4 }) + E(x + s * 3, y + 6, 4, 8, dk, { w: 0, op: .22 }) + thumb +
       L(`M${f1(x + n * 3)} ${f1(y - 2)}q${f1(n * 1.5)} 5 ${f1(n * 1)} 10`, '#ffffff', 1.3, { op: .2 });
   };
-  return both(s => { const [x0, y0] = s < 0 ? G.handL : G.handR; return trf(hand(s), `translate(${x0} ${y0 - 14}) scale(1.32) translate(${-x0} ${-(y0 - 14)})`); });
+  if (RPOSE && RPOSE.crossed) return '';
+  return both(s => { const [x0, y0] = s < 0 ? G.handL : G.handR, h = trf(hand(s), `translate(${x0} ${y0 - 14}) scale(1.32) translate(${-x0} ${-(y0 - 14)})`), t = handT(s); return t ? trf(h, t) : h; });
 }
