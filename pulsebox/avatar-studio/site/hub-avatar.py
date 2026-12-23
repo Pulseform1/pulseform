@@ -53,7 +53,7 @@ CSS = r"""
   @keyframes av-shine { 0%, 55% { left: -60%; } 85%, 100% { left: 130%; } }
   .av-card .av-crew { position: relative; align-self: end; display: flex; justify-content: center; min-width: 0; }
   .av-card .av-crew::before { content: ''; position: absolute; left: 8%; right: 8%; bottom: 6%; height: 70%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,255,255,.28), transparent); filter: blur(6px); z-index: -1; }
-  .av-card .av-crew img { display: block; width: 100%; max-width: 560px; height: auto; animation: av-float 5s ease-in-out infinite; filter: drop-shadow(0 14px 24px rgba(0,0,0,.45)); }
+  .av-card .av-crew img { display: block; width: auto; max-width: 100%; max-height: 400px; height: auto; margin-top: 18px; animation: av-float 5s ease-in-out infinite; filter: drop-shadow(0 14px 24px rgba(0,0,0,.45)); }
   @keyframes av-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
   .av-card .av-spark { position: absolute; width: 10px; height: 10px; z-index: 1; pointer-events: none; background: #fff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: av-twinkle 2.6s ease-in-out infinite; opacity: 0; }
   .av-card .s1 { left: 54%; top: 16%; } .av-card .s2 { left: 88%; top: 22%; width: 14px; height: 14px; animation-delay: .7s; background: #c6ff3d; } .av-card .s3 { left: 70%; top: 8%; animation-delay: 1.3s; background: #29e0ff; }
@@ -63,9 +63,9 @@ CSS = r"""
   .av-card .av-x:hover { background: rgba(10,12,18,.6); color: #fff; }
   @media (max-width: 760px) {
     .av-card { grid-template-columns: minmax(0, 1fr); padding: 22px 20px 0; min-height: 0; text-align: center; }
-    .av-card .av-crew { order: -1; margin: 12px -6px 0; } .av-card .av-crew img { max-width: 300px; }
+    .av-card .av-crew { order: -1; margin: 12px -6px 0; } .av-card .av-crew img { max-height: 190px; margin-top: 4px; }
     .av-card h2 { margin: 10px 0 8px; font-size: 34px; } .av-card .av-go { padding: 15px 22px; font-size: 18px; } .av-card p { margin-bottom: 16px; }
-    .av-card .av-txt { padding-bottom: 24px; } .av-card p { margin-left: auto; margin-right: auto; font-size: 16px; }
+    .av-card .av-txt { padding-bottom: 22px; } .av-card p { display: none; }
     .av-card .av-btns { justify-content: center; } .av-card .av-go { width: 100%; justify-content: center; }
     .av-card .av-x { top: 10px; right: 10px; }
   }
@@ -88,7 +88,7 @@ CARD = """<section class="av-card" id="avCard" hidden aria-labelledby="avCardTit
       <div class="av-txt"><span class="av-new">&#10022; NEW</span><h2 id="avCardTitle">Make your <em>avatar</em></h2>
         <p>Pick your face, hair, outfit and style, step by step. It becomes your picture everywhere on Pulsebox.</p>
         <div class="av-btns"><button class="av-go" type="button" data-av="start">Create my avatar <b aria-hidden="true">&rarr;</b></button><span class="av-meta">Free &middot; takes about a minute</span></div></div>
-      <div class="av-crew"><img src="/media/avatar-crew.webp" width="1000" height="471" alt="Five example avatars in different outfits" decoding="async"></div>
+      <div class="av-crew"><img src="/media/avatar-crew.webp" width="1000" height="708" alt="Five example avatars lined up in a V, the front one in an all-black suit with the Pulsebox logo" decoding="async"></div>
       <button class="av-x" type="button" data-av="later">Not now</button>
     </section>
     """

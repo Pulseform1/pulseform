@@ -1,23 +1,33 @@
-// A lineup of avatars made with the creator, as one transparent PNG for the home page banner
+// The home page banner picture: avatars made with the creator, lined up like bowling pins (two at the back, two in the
+// middle, one in front, close together), as one transparent picture. Run after building: node pulsebox/avatar-studio/site/crew.cjs [out.png]
 const { chromium } = require('playwright');
+const OUT = process.argv[2] || require('path').resolve(__dirname, 'media/avatar-crew.png');
 (async () => {
-  const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1400, height: 800 }, deviceScaleFactor: 2 });
-  await p.goto('file:///home/user/pulseform/pulsebox/private-builds/avatar-studio.html?full=1'); await p.waitForFunction(() => window.AV_READY);
+  const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 2 });
+  await p.goto('file://' + require('path').resolve(__dirname, '../../private-builds/avatar-studio.html') + '?full=1'); await p.waitForFunction(() => window.AV_READY);
   await p.evaluate(() => {
-    const mk = f => { const c = defaultConfig(); f(c); return c; };
-    const list = [
-      mk(c => { applyGender(c, 'girl'); c.skin = 's05'; applyPick(c, 'hair', 'space-buns'); c.hair.c1 = '#ff8fc4'; applyOutfit(c, outfitOf('blush-sweats')); c.face.expr = 'joyful'; }),
-      mk(c => { applyGender(c, 'boy'); c.skin = 's17'; applyPick(c, 'hair', 'high-top'); applyOutfit(c, outfitOf('varsity-look')); c.face.expr = 'confident'; }),
-      mk(c => { applyGender(c, 'girl'); c.skin = 's11'; applyPick(c, 'hair', 'box-braids'); applyOutfit(c, outfitOf('street-black')); c.face.expr = 'happy'; c.acc.eyes = { id: (AV.items.acc.find(a => a.slot === 'eyes') || {}).id }; }),
-      mk(c => { applyGender(c, 'boy'); c.skin = 's03'; applyPick(c, 'hair', 'textured-crop'); applyOutfit(c, outfitOf('puffer-shorts')); c.face.expr = 'excited'; }),
-      mk(c => { applyGender(c, 'girl'); c.skin = 's21'; applyPick(c, 'hair', 'afro-puffs'); applyOutfit(c, outfitOf('navy-track')); c.face.expr = 'laughing'; }),
+    const W = (slot, id, c1, c2) => ({ id, c1: c1 || null, c2: c2 || null });
+    const mk = f => { const c = defaultConfig(); f(c); for (const k of Object.keys(c.acc)) if (c.acc[k] && !c.acc[k].id) c.acc[k] = null; c.bg = { id: null }; return c; };
+    const dress = (c, top, bottom, shoes) => { applyOutfit(c, { top, bottom, shoes }); };
+    const crew = [
+      /* back row */
+      mk(c => { applyGender(c, 'girl'); c.skin = 's06'; applyPick(c, 'hair', 'ponytail-high'); c.hair.c1 = '#2e211b'; dress(c, ['denim-jacket', '#2a9df4', '#f4f5f7'], ['slim-jeans', '#1a1d23'], ['hi-tops', '#f4f5f7']); c.acc.neck = W('neck', 'neck-phones', '#f4f5f7', '#ff2e88'); c.face.expr = 'happy'; }),
+      mk(c => { applyGender(c, 'girl'); c.skin = 's19'; applyPick(c, 'hair', 'afro-puffs'); dress(c, ['two-tone-hoodie', '#7b5cff', '#ff8fc4'], ['wide-jeans', '#2a9df4'], ['sneakers', '#f4f5f7']); c.acc.ear = W('ear', 'ear-hoops', '#ffb020'); c.face.expr = 'joyful'; }),
+      /* middle row */
+      mk(c => { applyGender(c, 'boy'); c.skin = 's20'; applyPick(c, 'hair', 'high-top'); dress(c, ['varsity', '#c81e3a', '#f4f5f7'], ['slim-jeans', '#1a1d23'], ['hi-tops', '#c81e3a']); c.acc.neck = W('neck', 'chain', '#ffb020'); c.face.expr = 'confident'; }),
+      mk(c => { applyGender(c, 'girl'); c.skin = 's04'; applyPick(c, 'hair', 'long-wavy'); c.hair.c1 = '#8d5a34'; dress(c, ['puffer', '#e8dcc6'], ['cargo-pants', '#363c45'], ['ankle-boots', '#5a3f2a']); c.acc.eyes = W('eyes', 'sun-aviator', '#ffb020', '#2459d6'); c.face.expr = 'happy'; }),
+      /* front and centre: the all-black suit with the Pulsebox mark, black sunglasses */
+      mk(c => { applyGender(c, 'boy'); c.skin = 's10'; applyPick(c, 'hair', 'side-part'); c.hair.c1 = '#1a1210'; dress(c, ['suit-black', '#1a1d23', '#1a1d23'], ['suit-black-trousers', '#1a1d23'], ['suit-black-shoes', '#1a1d23', '#1a1d23']); c.acc.eyes = W('eyes', 'sun-round', '#1a1d23', '#1a1d23'); c.face.expr = 'confident'; }),
     ];
-    for (const c of list) { for (const k of Object.keys(c.acc)) if (c.acc[k] && !c.acc[k].id) c.acc[k] = null; c.bg = { id: null }; }
-    const h = list.map((c, i) => `<div style="width:210px;height:380px;margin:0 -26px;position:relative;z-index:${[2, 3, 5, 3, 2][i]};transform:translateY(${[18, 6, 0, 6, 18][i]}px) scale(${[.9, .96, 1.04, .96, .9][i]})">${avatarSvg(c, { view: 'full', tall: true }).replace('<svg', '<svg width="210" height="380"')}</div>`).join('');
-    document.body.innerHTML = `<div id="crew" style="display:inline-flex;align-items:flex-end;padding:20px 40px 10px">${h}</div>`;
-    document.body.style.background = 'transparent'; document.documentElement.style.background = 'transparent';
+    /* positions (centre x, feet y, scale, layer): back row high and small, the front one big */
+    const POS = [[255, 440, .84, 1], [745, 440, .84, 1], [370, 480, .92, 2], [630, 480, .92, 2], [500, 530, 1, 3]];
+    const W0 = 230, H0 = 410;
+    const h = crew.map((c, i) => { const [x, y, k, z] = POS[i], w = W0 * k, hh = H0 * k;
+      return `<div style="position:absolute;left:${x - w / 2}px;top:${y - hh}px;width:${w}px;height:${hh}px;z-index:${z}">${avatarSvg(c, { view: 'full', tall: true }).replace('<svg', `<svg width="${w}" height="${hh}"`)}</div>`; }).join('');
+    document.body.innerHTML = `<div id="crew" style="position:relative;width:1000px;height:540px">${h}</div>`;
+    document.body.style.cssText = 'margin:0;background:transparent'; document.documentElement.style.background = 'transparent';
   });
   await p.waitForTimeout(400);
-  await p.locator('#crew').screenshot({ path: '/tmp/claude-0/s/533474443866/scratchpad/sitepv/media/avatar-crew.png', omitBackground: true });
+  await p.locator('#crew').screenshot({ path: OUT, omitBackground: true });
   await b.close();
 })();

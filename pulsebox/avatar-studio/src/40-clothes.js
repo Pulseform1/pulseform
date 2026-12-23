@@ -446,7 +446,7 @@ B('suit-trousers', 'Suit trousers', 'Exclusive', ['Main'], { c1: K.charcoal }, c
 S('dress-shoes', 'Dress shoes', 'Exclusive', ['Main', 'Sole'], { c1: K.black, c2: K.cocoa }, c => both2(s => shoe(c, s, { top: 564, toe: 34, sh: 5, sy: 586 }) + hi(`M${fx(s, -16)} 569Q${fx(s, -6)} 566 ${fx(s, 6)} 568`, .5, 2.4) + L(`M${fx(s, -8)} 566L${fx(s, 10)} 566`, shade(c.c1, .3), 1.4, { op: .6 })), EXCL);
 /* the all-black suit: locked to the owner's account only (black jacket, black shirt, black tie, black trousers, black shoes) */
 const MINE = { unlock: { kind: 'exclusive', owner: 'me', label: 'Only yours: locked to your account' } };
-T('suit-black', 'All-black suit', 'Exclusive', ['Suit', 'Tie'], { c1: K.black, c2: K.black }, c => suit(c, { shirt: '#24282f' }), Object.assign({ pats: ['solid'] }, MINE));
+T('suit-black', 'All-black suit', 'Exclusive', ['Suit', 'Tie'], { c1: K.black, c2: K.black }, c => suit(c, { shirt: '#24282f' }) + pfMark(242, 352, 22), Object.assign({ pats: ['solid'] }, MINE));   /* the Pulsebox mark on the chest */
 B('suit-black-trousers', 'All-black trousers', 'Exclusive', ['Main'], { c1: K.black }, c => pants(c, { aw: 23, inner: [-1, 1].map(s => L(`M${legC(s, 452)} 452L${legC(s, 562)} 562`, shade(c.c1, .25), 1.6, { op: .6 })).join('') }), Object.assign({ pats: ['solid'] }, MINE));
 S('suit-black-shoes', 'All-black dress shoes', 'Exclusive', ['Main', 'Sole'], { c1: K.black, c2: K.black }, c => both2(s => shoe(c, s, { top: 564, toe: 34, sh: 5, sy: 586 }) + hi(`M${fx(s, -16)} 569Q${fx(s, -6)} 566 ${fx(s, 6)} 568`, .5, 2.4)), MINE);
 })();
