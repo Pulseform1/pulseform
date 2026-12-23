@@ -12,8 +12,8 @@
 /* site mode (?site=1): the studio opened inside Pulsebox (same site, in a frame). The avatar is kept under 'avatar',
    which the Pulsebox page copies to the player's account with the rest of their saves; there is no admin data here. */
 const AV_SITE = window.AV_SITE = !!new URLSearchParams(location.search).get('site');
-/* accounts that own the owner-only items (the all-black suit): Pulsebox account ids, filled in when this goes live */
-const OWNER_UIDS = [];
+/* accounts that own the owner-only items (the all-black suit): Pulsebox account ids (the site owner) */
+const OWNER_UIDS = ['h9boirRnJFhTA8L5j6r1jmgYFsY2'];
 const siteUser = () => { try { return window.parent && window.parent !== window && window.parent.pbxUser ? window.parent.pbxUser() : null; } catch (e) { return null; } };
 const isOwnerUser = () => !AV_SITE || (() => { const u = siteUser(); return !!(u && OWNER_UIDS.includes(u.uid)); })();
 const KEY_P = AV_SITE ? 'avatar' : 'pfav-dev:player', KEY_A = AV_SITE ? null : 'pfav-dev:admin';
