@@ -24,7 +24,7 @@ def put(anchor, new, before=True):
 CSS = r"""
 <style id="av-style">
   /* the banner: big title, glowing button, a lineup of avatars made with the creator, sparkles and a moving light on the edge */
-  .av-card { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: end; gap: 10px; margin: 0 0 22px; min-height: 300px;
+  .av-card { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.25fr); align-items: end; gap: 10px; margin: 0 0 22px; min-height: 300px;
     padding: 34px 34px 0 40px; border-radius: 26px; overflow: hidden; color: #fff;
     background: radial-gradient(60% 90% at 78% 100%, rgba(198,255,61,.32), transparent 70%), radial-gradient(50% 80% at 100% 0%, rgba(255,46,136,.38), transparent 70%),
       radial-gradient(70% 90% at 0% 100%, rgba(41,224,255,.28), transparent 70%), linear-gradient(135deg, #2a1259 0%, #161a3a 55%, #0b1a2e 100%);
@@ -88,7 +88,7 @@ CARD = """<section class="av-card" id="avCard" hidden aria-labelledby="avCardTit
       <div class="av-txt"><span class="av-new">&#10022; NEW</span><h2 id="avCardTitle">Make your <em>avatar</em></h2>
         <p>Pick your face, hair, outfit and style, step by step. It becomes your picture everywhere on Pulsebox.</p>
         <div class="av-btns"><button class="av-go" type="button" data-av="start">Create my avatar <b aria-hidden="true">&rarr;</b></button><span class="av-meta">Free &middot; takes about a minute</span></div></div>
-      <div class="av-crew"><img src="/media/avatar-crew.webp" width="1000" height="657" alt="Five example avatars posing in a V, the front one in an all-black suit with the Pulsebox logo and arms crossed" decoding="async"></div>
+      <div class="av-crew"><img src="/media/avatar-crew.webp" width="1000" height="467" alt="Six example avatars posing in a V, the two in front in all-black suits with the Pulsebox logo and arms crossed" decoding="async"></div>
       <button class="av-x" type="button" data-av="later">Not now</button>
     </section>
     """
