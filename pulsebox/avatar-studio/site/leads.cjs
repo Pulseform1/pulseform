@@ -105,9 +105,16 @@ module.exports = function leadSvg(who) {
     h += P('M137 131Q150 134 164 126Q162 137 151 140Q141 140 137 131Z', '#fbfbf7', { s: '#7a4632', w: 2.2 });
     h += S('M144 133.4L144.3 135.6M150 133.8L150.2 136.2M156 132.4L156.2 134.8', '#d5dae0', .9, { op: .9 }) + S('M138 132Q150 135 163 127', '#7a4632', 1.2, { op: .7 });
     h += S('M142 143Q151 145 158 141', SKD, 1.6, { op: .8 }) + S('M164 126Q167 124 168 121', SKD, 1.4, { op: .7 });
-    const spark = (x, y, r) => `<path d="M${x} ${y - r}L${x + r * .24} ${y - r * .24}L${x + r} ${y}L${x + r * .24} ${y + r * .24}L${x} ${y + r}L${x - r * .24} ${y + r * .24}L${x - r} ${y}L${x - r * .24} ${y - r * .24}Z" fill="#fff"/>`;
-    h += spark(164, 126, 4.6) + spark(170, 121, 2.2);
-  } else h += S(`M139 ${135 + dy}Q151 ${139 + dy} 162 ${133 + dy}`, '#7a4632', 2.4) + S(`M144 ${140 + dy}Q151 ${142 + dy} 157 ${139 + dy}`, SKD, 1.6, { op: .8 });
+    const spark = (x, y, r) => `<path d="M${x} ${y - r}L${x + r * .24} ${y - r * .24}L${x + r} ${y}L${x + r * .24} ${y + r * .24}L${x} ${y + r}L${x - r * .24} ${y + r * .24}L${x - r} ${y}L${x - r * .24} ${y - r * .24}Z" fill="#fff" stroke="#7cc4ff" stroke-width=".9" stroke-linejoin="round"/>`;
+    h += `<circle cx="145" cy="134" r="4.5" fill="#bfe6ff" opacity=".55"/>` + spark(145, 134, 6) + spark(138.5, 128.5, 2.8);   /* on the teeth, on the left side */
+  } else {
+    /* the pout from his photo: lips pushed out and pursed, a little to one side, with the cheek creases */
+    const y = 136 + dy, x = 153, LIP = '#b4705a';
+    h += P(`M${x - 9} ${y - 1}Q${x - 5} ${y - 6} ${x} ${y - 4}Q${x + 5} ${y - 6} ${x + 9} ${y - 1}Q${x} ${y + 1} ${x - 9} ${y - 1}Z`, LIP, { s: '#6e3a2a', w: 1.8 });
+    h += P(`M${x - 8} ${y}Q${x} ${y + 2} ${x + 8} ${y}Q${x + 7} ${y + 8} ${x} ${y + 9}Q${x - 7} ${y + 8} ${x - 8} ${y}Z`, LIP, { s: '#6e3a2a', w: 1.8 });
+    h += S(`M${x - 8} ${y}Q${x} ${y + 2} ${x + 8} ${y}`, '#5a2c20', 1.6) + E(x - 2, y + 4.5, 3, 1.6, '#e7a58c', { s: 0, op: .8 });
+    h += S(`M${x - 13} ${y - 4}Q${x - 15} ${y + 1} ${x - 12} ${y + 5}M${x + 13} ${y - 4}Q${x + 15} ${y + 1} ${x + 12} ${y + 5}`, SKD, 1.6, { op: .85 });
+  }
   const gy = 89 + dy;
   h += S(`M112 ${gy + 6}L117 ${gy + 3}M188 ${gy + 6}L183 ${gy + 3}`, '#121418', 3.2);
   for (const x of [116, 154]) h += `<rect x="${x}" y="${gy}" width="30" height="18" rx="3.5" fill="#0b0c0f" stroke="#121418" stroke-width="3.4"/>` + S(`M${x + 6} ${gy + 13}L${x + 15} ${gy + 4}M${x + 13} ${gy + 14}L${x + 19} ${gy + 8}`, '#ffffff', 1.6, { op: .45 });
