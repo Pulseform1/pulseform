@@ -143,13 +143,13 @@
   // Each is marked in the save before anything is handed out, so it can only ever be paid once.
   function dhRegFind(g) {
     const d = dhS(); if (d.reg.seen[g.id]) return null;
-    d.reg.seen[g.id] = 1; dhGearAdd(g.gFind); return { k: 'seen', g: g.gFind, reg: g, cos: [] };
+    d.reg.seen[g.id] = 1; dhGearAdd(g.gFind); const mats = dhCraftRegFind(g); return { k: 'seen', g: g.gFind, reg: g, cos: [], mats };
   }
   function dhRegClear(g) {
     const d = dhS(); if (d.reg.done[g.id] || !dhRegCleared(g)) return null;
     d.reg.done[g.id] = 1; dhGearAdd(g.gDone); const cos = [];
     for (const id of g.cos) if (DH_CBY[id] && !d.cown[id]) { d.cown[id] = 1; cos.push(DH_CBY[id]); }
-    return { k: 'done', g: g.gDone, reg: g, cos };
+    const x = dhCraftRegClear(g); return { k: 'done', g: g.gDone, reg: g, cos, mats: x.mats, bp: x.bp };
   }
   // everything already earned (an older save, or progress made before this update): found, cleared, paid once
   function dhRegCatchUp() {
@@ -181,7 +181,7 @@
     if (k.startsWith('rg_')) return R.done[k.slice(3)] ? 1 : 0;
     if (k === 'wxKinds') return Object.keys(R.wx).length; if (k.startsWith('wx_')) return R.wx[k.slice(3)] ? 1 : 0;
     if (k === 'nights') return R.nights; if (k === 'dawns') return R.dawns; if (k === 'days') return R.days;
-    return 0;
+    return dhStatOf4(k);
   }
   // the supply stations a region is known for, and the ones collected there
   function dhRegSupW(id) { const r = DH.run, g = r ? dhRegOf(r.L) : null; return g && g.sup && g.sup[id] || 1; }
@@ -222,7 +222,8 @@
     const g = dhRegOf(r.L); DHX.run = r; DHX.w = DHX.from = dhxPick(g); DHX.k = 1; DHX.t = rr(50, 110);
     const W = DH_WXT[DHX.w]; DHX.wet = W.wet ? .7 : DHX.wet * .5; DHX.snow = W.snow ? .6 : DHX.snow * .5; DHX.flash = 0;
     const f = dhRegFind(g);
-    if (f) { dhAchCheck(); dhSave(); setTimeout(() => { if (DH.run !== r) return; dhuBanner(g.n, 'Region discovered · +' + fmt(f.g) + ' gears', 'env reg'); dhxSfx('find'); dhBuzz(30); }, 2700); }
+    if (f) { dhAchCheck(); dhSave(); setTimeout(() => { if (DH.run !== r) return; dhuBanner(g.n, 'Region discovered · +' + fmt(f.g) + ' gears', 'env reg'); dhxSfx('find'); dhBuzz(30); }, 2700);
+      setTimeout(() => { if (DH.run === r) dhuRoamToast('Keepsake found: ' + DH_KEEP[g.id] + (f.mats ? ' · ' + dhMatTxt(f.mats, true) : ''), 'star'); }, 5400); }
   }
   // a level is won: night drives, a region cleared (its reward goes on the results card)
   function dhRegLevelDone(L, out) {

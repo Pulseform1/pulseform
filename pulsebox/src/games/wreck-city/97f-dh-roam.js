@@ -133,13 +133,13 @@
   function dhRoamK(k) {
     const r = DH.run, rt = r && r.ro && r.ro.route && r.ro.route.on ? r.ro.route.def : null;
     switch (k) {
-      case 'gear': return (dhBonOn('gear') ? 1.5 : 1) * (rt && rt.gear || 1);
+      case 'gear': return (dhBonOn('gear') ? 1.5 : 1) * (rt && rt.gear || 1) * dhCraftK('gear');
       case 'hurt': return dhBonOn('armor') ? .7 : 1;
-      case 'fire': return dhBonOn('fire') ? 1.25 : 1;
+      case 'fire': return (dhBonOn('fire') ? 1.25 : 1) * dhCraftK('fire');
       case 'speed': return dhBonOn('speed') ? 1.15 : 1;
       case 'fix': return dhBonOn('fix') ? .025 : 0;
       case 'zhp': case 'zdmg': return rt ? rt.diff : 1;
-      case 'sup': return dhBonOn('supply') ? 1.5 : 1;
+      case 'sup': return (dhBonOn('supply') ? 1.5 : 1) * dhCraftK('sup');
     }
     return 1;
   }
@@ -155,6 +155,7 @@
     const r = DH.run; if (!r) return; if (!r.ro) dhRoamInit(r); const ro = r.ro, d = dhS(), F = DHW.fort; if (!F) return;
     // bonuses tick on driving time
     for (const k in DH.bon) { DH.bon[k] -= dt; if (DH.bon[k] <= 0) delete DH.bon[k]; }
+    dhCraftStep(r);   // a repair kit when the hull runs low (97h)
     if (dhBonOn('fix') && r.ph !== 'dead' && r.ph !== 'done') r.F.hp = Math.min(r.F.max, r.F.hp + r.F.max * dhRoamK('fix') * dt);
     ro.note = Math.max(0, ro.note - dt); ro.slip = Math.max(0, ro.slip - dt);
     for (const o of ['wxOv', 'fogOv', 'tint']) if (ro[o]) { ro[o].t -= dt; if (ro[o].t <= 0) ro[o] = null; }
@@ -242,6 +243,7 @@
     if (s.bon.length && Math.random() < R.bon) { const b = s.bon[Math.floor(Math.random() * s.bon.length)]; dhBonAdd(b); out.push({ ic: DH_BON[b].ic, t: DH_BON[b].n + ' · ' + DH_BON[b].t + 's', c: DH_BON[b].c }); }
     const cosK = s.cos ? 1 : R.cos * (rt && rt.cos || 1);
     if (Math.random() < cosK) { const c = dhCosFind(); if (c) out.push({ ic: 'star', t: 'Found: ' + c.n, c: '#ffd04a' }); else if (s.cos) { const g2 = Math.round(base * 4); dhGearAdd(g2); r.gears += g2; out.push({ ic: 'gear', t: '+' + fmt(g2) + ' gears (every look is yours already)' }); } }
+    dhMatStation(r, s, out);   // parts (97h)
     d.st.sups++; d.sup.seen[s.id] = (d.sup.seen[s.id] || 0) + 1; dhRegSupGot(r); dhAchCheck(); dhSave();
     dhRoamSfx(s.rar === 'legendary' || s.rar === 'epic' ? 'big' : 'got'); dhBuzz(30);
     dhuRoamResult(s, out);
@@ -288,7 +290,7 @@
     const g = Math.max(4, Math.round((6 + dhLevelReward(r.L) * .1) * rr(.8, 1.4) * dhRoamK('sup'))); dhGearAdd(g); r.gears += g; dhGearFly(it.x, 1, DHW.fort.minZ, g);
     const ids = Object.keys(DH_BON), b = ids[Math.floor(Math.random() * ids.length)]; if (Math.random() < .5) dhBonAdd(b);
     for (let i = 0; i < 10; i++) dhFx('spark', it.x, 1, DHW.fort.minZ, rr(-6, 6), rr(3, 8), rr(-6, 6), .6, .2, .05, '#ffd04a', 12);
-    dhuRoamToast('Supply crate +' + g + ' gears' + (dhBonOn(b) ? ' · ' + DH_BON[b].n : ''), 'gear'); dhRoamSfx('got');
+    const pm = dhMatCrate(r); dhuRoamToast('Supply crate +' + g + ' gears · ' + dhMatTxt(pm, true) + (dhBonOn(b) ? ' · ' + DH_BON[b].n : ''), 'gear'); dhRoamSfx('got');
   }
 
   /* ---------- forks in the road ---------- */

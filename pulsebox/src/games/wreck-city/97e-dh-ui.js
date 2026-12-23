@@ -216,6 +216,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     try { dhWorldSetEnv(env); } catch (e) {}
     // regions reached before the world map existed (or since the last visit) are found and paid for once
     try { const up = dhRegCatchUp(); if (up.length) { let g = 0; for (const u of up) g += u.g; setTimeout(() => dhuToast(`World map: +${fmt(g)} gears for regions you have reached`, 'gear'), 700); } } catch (e) {}
+    try { dhuCraftCatchUp(); } catch (e) {}
     const newAch = 0;
     const hk = Math.round(d.hpK * 100), cls = d.hpK < .3 ? 'low' : d.hpK < .6 ? 'mid' : '', note = L % 10 === 0 ? 'Milestone boss' : L % 5 === 0 ? 'Challenge wave' : d.lr[L] ? 'Replay' : '';
     DHU.el.innerHTML = `<div class="dh-top"><button class="dh-ib" id="dhX" aria-label="Back to the menu">${IC('back')}</button><div class="dh-title">DEAD HIGHWAY</div><span class="dh-pill" id="dhGP">${dhuG(d.gears)}</span></div>
@@ -224,9 +225,9 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
       <div class="dh-stats"><span><b>${fmt(d.best)}</b>BEST LEVEL</span><span><b>${(d.st.dist / DH_MILE_U).toFixed(d.st.dist / DH_MILE_U < 100 ? 1 : 0)}</b>MILES</span><span><b>${fmt(d.st.kills)}</b>ZOMBIES</span></div>
       <div class="dh-cond"><div class="dh-cbar ${cls}"><b style="width:${hk}%"></b><u></u><em></em><span>CONDITION ${hk}%</span></div><button class="u-btn dh-rep" id="dhRepG"></button></div>
       <button class="dh-drive" id="dhGo"><span class="dh-dp">${DHU_PLAY}</span><span class="dh-dt">DRIVE<small>${esc(env.n)}</small></span><span class="dh-dl"><small>LEVEL</small>${L}${note ? `<em>${note}</em>` : ''}</span></button>
-      <div class="dh-grid">
-        <button class="dh-tile" data-v="build" data-c="b">${IC3('grid')}Build</button><button class="dh-tile" data-v="shop" data-c="r">${IC3('cart')}Shop</button><button class="dh-tile" data-v="expand" data-c="g">${IC3('garage')}Expand${dhuExpReady() ? '<i>!</i>' : ''}</button>
-        <button class="dh-tile" data-v="paint" data-c="p">${IC3('shirt')}Paint</button><button class="dh-tile" data-v="map" data-c="t">${IC3('map')}Map</button><button class="dh-tile" data-v="records" data-c="y">${IC3('trophy')}Records</button>
+      <div class="dh-grid g4">
+        <button class="dh-tile" data-v="build" data-c="b">${IC3('grid')}Build</button><button class="dh-tile" data-v="shop" data-c="r">${IC3('cart')}Shop</button><button class="dh-tile" data-v="expand" data-c="g">${IC3('garage')}Expand${dhuExpReady() ? '<i>!</i>' : ''}</button><button class="dh-tile" data-v="craft" data-c="o">${IC3('forge')}Workshop${dhuCraftReady() ? '<i>!</i>' : ''}</button>
+        <button class="dh-tile" data-v="paint" data-c="p">${IC3('shirt')}Paint</button><button class="dh-tile" data-v="map" data-c="t">${IC3('map')}Map</button><button class="dh-tile" data-v="inv" data-c="k">${IC3('crate')}Inventory</button><button class="dh-tile" data-v="records" data-c="y">${IC3('trophy')}Records</button>
       </div></div>`;
     dhuClick(dhuE('dhX'), () => dhClose()); dhuClick(dhuE('dhGo'), () => dhuStart(L)); dhuRepBtn(dhuE('dhRepG'), () => dhuGarage());
     for (const b of DHU.el.querySelectorAll('.dh-tile')) dhuClick(b, () => dhuOpen(b.dataset.v));
@@ -343,6 +344,8 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
       const res = r.res, m = res.mile;
       w.innerHTML = `<h1>LEVEL ${r.L} COMPLETE</h1><div class="card"><div class="ln"><span>Zombies defeated</span><span>${fmt(r.kills)}</span></div><div class="ln"><span>Gears collected</span><span>${dhuG(r.gears)}</span></div>
         <div class="ln"><span>${res.first ? 'Level reward' : 'Replay reward'}</span><span>${dhuG(res.g)}</span></div>${m ? `<div class="ln"><span>Milestone: level ${m.L}</span><span>${dhuG(m.g)}</span></div>` : ''}${res.reg ? `<div class="ln"><span>${esc(res.reg.reg.n)} complete!</span><span>${dhuG(res.reg.g)}</span></div>` : ''}
+        ${res.mats && Object.keys(res.mats).length ? `<div class="ln parts"><span>Parts found</span><span>${Object.keys(res.mats).map(k => `<i title="${esc(DH_MBY[k].n)}">${dhMatIco(k, 18)}${res.mats[k]}</i>`).join('')}</span></div>` : ''}
+        ${res.bps && res.bps.length ? `<div class="ln"><span>Blueprint found</span><span style="color:#8ac0ff">${res.bps.map(b => esc(b.n)).join(', ')}</span></div>` : ''}
         <div class="ln"><span>Distance</span><span>${(r.dist / DH_MILE_U).toFixed(2)} mi</span></div>
         ${res.cos.length || res.title ? `<div class="dh-sub">Unlocked</div><div class="dh-unl">${res.cos.map(c => `<span>${esc(c.n)}</span>`).join('')}${res.title ? `<span>Title: ${esc(res.title)}</span>` : ''}</div>` : ''}
         ${res.ach && res.ach.length ? `<div class="dh-unl">${res.ach.map(a => `<span style="border-color:#ffb347;background:#4a3a1a">${esc(a.n)}</span>`).join('')}</div>` : ''}</div>
@@ -363,11 +366,11 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   function dhuOpen(v) {
     DHU.tab = v; if (v === 'build') return dhuBuild();
     const sh = document.createElement('div'); sh.className = 'dh-sheet full'; sh.id = 'dhSheet'; sh.style.zIndex = 20;   /* above the garage's labels */
-    const title = { shop: 'EQUIPMENT', expand: 'EXPAND', paint: 'PAINT SHOP', records: 'RECORDS', levels: 'WORLD MAP', map: 'WORLD MAP' }[v];
+    const title = { shop: 'EQUIPMENT', expand: 'EXPAND', paint: 'PAINT SHOP', records: 'RECORDS', levels: 'WORLD MAP', map: 'WORLD MAP', craft: 'WORKSHOP', inv: 'INVENTORY' }[v];
     sh.innerHTML = `<div class="dh-sh"><h2>${title}</h2><span class="dh-pill" id="dhGP2">${dhuG(dhS().gears)}</span><button class="dh-ib" id="dhSX" aria-label="Close">${IC('close')}</button></div><div class="dh-tabs" id="dhTabs"></div><div class="dh-body" id="dhBody"></div>`;
     const old = dhuE('dhSheet'); if (old) old.remove(); DHU.el.appendChild(sh); DH.cover = true;
     dhuClick(sh.querySelector('#dhSX'), dhuClose);
-    ({ shop: dhuShop, expand: dhuExpand, paint: dhuPaint, records: dhuRecords, levels: () => dhuMap(), map: () => dhuMap() })[v]();
+    ({ shop: dhuShop, expand: dhuExpand, paint: dhuPaint, records: dhuRecords, levels: () => dhuMap(), map: () => dhuMap(), craft: () => dhuCraftOpen(), inv: () => dhuInv() })[v]();
   }
   function dhuClose() {
     const s = dhuE('dhSheet'); if (s) s.remove(); const b = DHU.el.querySelector('.dh-bld'); if (b) b.remove(); DHU.tab = null; DHU.E = null; DH.cover = false;

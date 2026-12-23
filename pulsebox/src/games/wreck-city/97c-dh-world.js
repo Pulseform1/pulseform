@@ -649,6 +649,7 @@
       case 'bulk': box(w * .85, 1.6, l * .85, '#5a6068', 0, 1.1, 0); for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) box(.12, .12, .12, '#c8ccd2', sx * w * .43, .5 + i * .4, -l * .3 + (i & 1) * l * .6); box(w * .9, .2, l * .9, '#3a3d44', 0, 1.95, 0); box(w * .3, .3, l * .3, rust, 0, 2.2, 0); hasHead = false; hy = 2.1; break;
       case 'rail': box(w * .8, .5, l * .8, dark, 0, .5, 0); cyl(.6, .6, '#5a5f66', 0, 1, .5); hy = 1.6; par = head; box(1.1, .7, 1.6, '#3a4458', 0, 0, .8);
         for (const sx of [-.3, .3]) box(.18, .3, 4.2, '#c8ccd2', sx, 0, -1.6); for (let i = 0; i < 6; i++) tor(.42, .07, '#5ad0ff', 0, 0, -.3 - i * .6); box(.15, .15, 4, '#2a2b30', 0, 0, -1.6); tip = [0, 0, -3.7]; glow = [.4, 1.6, '#5ad0ff']; break;
+      default: { const o = dhEqModelX(id, lv, { box, cyl, sph, tor, head, w, l, setPar: p => { par = p; } }); hy = o.hy; tip = o.tip || tip; spin = o.spin || null; glow = o.glow || null; if (o.noHead) hasHead = false; break; }   // the crafted pieces (97h)
     }
     // the detail that makes them read as real machines: a turret ring and bearing bolts, muzzle brakes, ammo feeds, hoses,
     // hazard stripes and grime on the base plate, rivets on big housings

@@ -25,6 +25,7 @@
       if (!dhO(it) || !DH_QBY[it.id]) continue;
       const u = Math.floor(dhN(it.u, 1, 1e9, 0)) || o.uid++; if (o.items.some(q => q.u === u)) continue;
       o.items.push({ u, id: it.id, lv: Math.floor(dhN(it.lv, 1, DH_QMAX, 1)), on: !!it.on, s: Math.floor(dhN(it.s, 0, 9, 0)), x: Math.floor(dhN(it.x, -40, 40, 0)), z: Math.floor(dhN(it.z, -20, 80, 0)), r: Math.floor(dhN(it.r, 0, 3, 0)), spent: Math.floor(dhN(it.spent, 0, 1e12, 0)) });
+      if (dhO(it.mats)) { const m = {}; for (const k in it.mats) if (DH_MBY[k]) m[k] = Math.floor(dhN(it.mats[k], 0, 1e6, 0)); o.items[o.items.length - 1].mats = m; }   // a crafted piece remembers its parts (97h)
       o.uid = Math.max(o.uid, u + 1);
     }
     o.cos = {}; o.cown = {};
@@ -36,7 +37,8 @@
     o.envs = {}; if (dhO(d.envs)) for (const k in d.envs) if (dhEnvAny(k)) o.envs[k] = 1;
     o.st = {}; for (const k of DH_STATS) o.st[k] = dhN(d.st && d.st[k], 0, 1e15, 0);
     o.sup = dhSupFix(d.sup);   // supply stations found and routes finished
-    o.reg = dhRegFix(d.reg);   // regions found and cleared, the time of day, the weathers seen (97g)
+    o.reg = dhRegFix(d.reg);
+    o.craft = dhCraftFix(d.craft);   // parts, blueprints, modules, kits and canisters (97h)   // regions found and cleared, the time of day, the weathers seen (97g)
     o.title = typeof d.title === 'string' && DH_MILE.some(m => m.t === d.title) ? d.title : '';
     o.name = typeof d.name === 'string' ? d.name.replace(/[\u0000-\u001f<>&"`\\]/g, '').slice(0, 22) : '';
     o.set = { auto: false, sfx: !d.set || d.set.sfx !== false, shake: !d.set || d.set.shake !== false, wfx: !d.set || d.set.wfx !== false };
@@ -120,6 +122,7 @@
       else { hu.rDps += v('dps'); hu.mine += v('mine'); hu.mineDmg = Math.max(hu.mineDmg, v('dmg')); } }
     hu.sSlow = Math.min(.8, hu.sSlow);
     DHK.stat = { hu, hp: Math.round(hp), red: Math.min(.6, red), gear: Math.min(2.5, gear), sh: Math.round(sh), sr, rep, spd: 11 * (1 + .05 * e.wheel), ram: 20 * (1 + .6 * e.front) * (1 + .25 * d.tier) * (1 + hu.ram), deck };
+    dhCraftStat(DHK.stat);   // the workshop's modules (97h)
     DHK.statV = DH.ver; return DHK.stat;
   }
 
@@ -143,7 +146,9 @@
   // removing a piece for good gives back half of everything spent on it
   function dhSell(u) {
     const d = dhS(), i = d.items.findIndex(q => q.u === u); if (i < 0) return 0;
-    const g = dhRefund(d.items[i]); d.items.splice(i, 1); if (g) { d.gears = Math.min(1e13, d.gears + g); } DH.ver++; dhSave(); dhSfx('sell'); return g;
+    const it = d.items[i], g = dhRefund(it); d.items.splice(i, 1); if (g) { d.gears = Math.min(1e13, d.gears + g); }
+    if (it.mats && d.craft) { const back = {}; for (const k in it.mats) back[k] = Math.floor(it.mats[k] * .5); dhMatAdd(back); }   // a crafted piece gives back half its parts too
+    DH.ver++; dhSave(); dhSfx('sell'); return g;
   }
   function dhPlace(u, s, x, z, r) {
     const d = dhS(), it = d.items.find(q => q.u === u); if (!it) return false;
@@ -200,6 +205,7 @@
     if (h.lvl) return d.best >= h.lvl ? '' : 'Complete level ' + h.lvl;
     if (h.ach) return d.ach[h.ach] ? '' : 'Achievement: ' + DH_ABY[h.ach].n;
     if (h.reg) return 'Clear the ' + DH_RBY[h.reg].n + ' region';
+    if (h.craft) return 'Craft it in the workshop';
     if (h.g) return '';
     return '';
   }
@@ -243,7 +249,8 @@
     const m = DH_MILE.find(q => q.L === L);
     if (m && !d.mile[L]) { d.mile[L] = 1; out.mile = m; dhGearAdd(m.g); for (const id of m.cos) if (DH_CBY[id]) { d.cown[id] = 1; out.cos.push(DH_CBY[id]); } if (m.t) { out.title = m.t; d.title = m.t; } }
     d.st.bestRun = Math.max(d.st.bestRun, run ? run.kills : 0);
-    dhRegLevelDone(L, out);   // a night drive, a region cleared (97g)
+    dhRegLevelDone(L, out);
+    dhCraftLevelDone(L, out);   // parts, and a blueprint for a boss level (97h)   // a night drive, a region cleared (97g)
     out.ach = dhAchCheck(); dhSave(); return out;
   }
   // a stat as the achievements read it
@@ -261,7 +268,7 @@
   // awards every achievement now reached (its gears, its cosmetic if any); returns the new ones
   function dhAchCheck() {
     const d = dhS(), got = [];
-    for (const a of DH_ACH) { if (d.ach[a.id] || dhStatOf(a.stat) < a.need) continue; d.ach[a.id] = 1; dhGearAdd(a.g); got.push(a); }
+    for (const a of DH_ACH) { if (d.ach[a.id] || dhStatOf(a.stat) < a.need) continue; d.ach[a.id] = 1; dhGearAdd(a.g); if (a.m) dhMatAdd(a.m); got.push(a); }
     // cosmetics unlocked by an achievement or a level are free: claim them as soon as they can be
     for (const c of DH_COS) if (!d.cown[c.id] && !c.how.g && !c.how.mile && (c.how.lvl || c.how.ach) && !c.how.reg && !dhCosWhy(c)) d.cown[c.id] = 1;
     if (got.length && typeof dhuAchToast === 'function') for (const a of got) dhuAchToast(a);
