@@ -8,6 +8,21 @@ const OUT = process.argv[2] || require('path').resolve(__dirname, 'media/avatar-
   /* the two leads look like the owner and their friend (custom hair and faces, see likeness.cjs) */
   const LK = require('./likeness.cjs');
   await p.evaluate(`(${LK.toString()})(); window.__F = { me: ${LK.faces.me.toString().replace(/^me/, 'function')}, friend: ${LK.faces.friend.toString().replace(/^friend/, 'function')} };`);
+  if (process.argv[3] === 'bg') {
+    /* the crowd behind the whole banner (and the words): rows of small, hazy people going far back */
+    await p.evaluate(() => {
+      const pol = { owned: allIds(), disabled: new Set() }; let seed = 9100, h = '';
+      const rows = [[130, .15, .2, 30], [190, .19, .3, 38], [265, .24, .4, 48], [360, .3, .5, 62]];
+      rows.forEach(([y, k, fade, gap], r) => { for (let x = gap / 2 + (r % 2) * gap / 2; x < 1600; x += gap * (.8 + ((seed >> 3) % 9) / 14)) {
+        const c = randomConfig(null, [], pol, seed += 41); c.bg = { id: null }; c.acc.pet = null; c.acc.float = null; c.acc.back = null;
+        const w = 230 * k, hh = 410 * k, yy = y + ((seed >> 4) % 15) - 7, xx = x + ((seed >> 5) % 11 - 5) * gap / 20;
+        h += `<div style="position:absolute;left:${xx - w / 2}px;top:${yy - hh}px;width:${w}px;height:${hh}px;z-index:${r};filter:brightness(${.4 + fade * .5}) saturate(${.45 + fade * .5}) blur(${(1 - fade) * 1.6}px)">${avatarSvg(c, { view: 'full', tall: true, pose: ['hip', 'wave', 'lean', 'hips', null][(seed >> 2) % 5] }).replace('<svg', `<svg width="${w}" height="${hh}"`)}</div>`;
+      } });
+      document.body.innerHTML = `<div id="crew" style="position:relative;width:1600px;height:400px;overflow:hidden">${h}</div>`;
+      document.body.style.cssText = 'margin:0;background:transparent'; document.documentElement.style.background = 'transparent';
+    });
+    await p.waitForTimeout(400); await p.locator('#crew').screenshot({ path: OUT, omitBackground: true }); await b.close(); return;
+  }
   await p.evaluate(() => {
     const W = (slot, id, c1, c2) => ({ id, c1: c1 || null, c2: c2 || null });
     const mk = f => { const c = defaultConfig(); f(c); for (const k of Object.keys(c.acc)) if (c.acc[k] && !c.acc[k].id) c.acc[k] = null; c.bg = { id: null }; return c; };
@@ -36,6 +51,12 @@ const OUT = process.argv[2] || require('path').resolve(__dirname, 'media/avatar-
       const c = randomConfig(null, [], pol, seed += 37); c.bg = { id: null }; c.acc.pet = null; c.acc.float = null; c.acc.back = null;
       far.push({ c, x: 500 + side * 380 * (1 - t / 8.2), y: 440 - t * 62, k: .84 * Math.pow(.77, t), fade: 1 - t * .17, z: -t, pose: ['hip', 'wave', 'lean', 'hips', null][(seed >> 2) % 5] });
     }
+    /* more of them straight behind the two of you, peeking out between and over the front rows */
+    for (const [x, t] of [[340, 1.3], [660, 1.3], [500, 1.9], [395, 2.4], [605, 2.4], [455, 3.1], [545, 3.1], [500, 3.9], [420, 4.4], [580, 4.4]]) {
+      const c = randomConfig(null, [], pol, seed += 37); c.bg = { id: null }; c.acc.pet = null; c.acc.float = null; c.acc.back = null;
+      far.push({ c, x, y: 440 - t * 62, k: .84 * Math.pow(.77, t), fade: 1 - t * .17, z: -t, pose: ['hip', 'wave', 'lean', 'hips', null][(seed >> 2) % 5] });
+    }
+    far.sort((a, b) => a.z - b.z);
     const back = far.map((f, i) => { const w = W0 * f.k, hh = H0 * f.k;
       return `<div style="position:absolute;left:${f.x - w / 2}px;top:${f.y - hh}px;width:${w}px;height:${hh}px;z-index:${f.z};filter:brightness(${.55 + f.fade * .45}) saturate(${.5 + f.fade * .5}) blur(${(1 - f.fade) * 1.4}px)">${avatarSvg(f.c, { view: 'full', tall: true, pose: f.pose }).replace('<svg', `<svg width="${w}" height="${hh}"`)}</div>`; }).join('');
     const h = crew.map((c, i) => { const [x, y, k, z] = POS[i], w = W0 * k, hh = H0 * k;

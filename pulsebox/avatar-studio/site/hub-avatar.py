@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Adds avatars to the Pulsebox home page (public/index.html). Usage: python3 hub-avatar.py public/index.html
 
-- A big "Make your avatar" banner (avatar lineup in pulsebox/avatar-studio/site/media/avatar-crew.webp, served at /media/avatar-crew.webp) at the very top of the home page (under the header), for signed-in players who have no avatar yet.
+- A big "Make your avatar" banner (avatar lineup in pulsebox/avatar-studio/site/media/avatar-crew.webp, served at /media/avatar-crew.webp, plus a background crowd in media/avatar-crowd.webp) at the very top of the home page (under the header), for signed-in players who have no avatar yet.
   It opens the step-by-step creator (avatar-studio.html?site=1&wizard=1) full screen. Once the player saves,
   the card is gone for them (on every device: the avatar is kept under the 'avatar' key, which the page
   already copies to the player's account with the rest of their saves).
@@ -35,6 +35,10 @@ CSS = r"""
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: av-ring 6s linear infinite; }
   @property --av-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
   @keyframes av-ring { to { --av-a: 360deg; } }
+  /* a big crowd far behind everything, even the words: dimmed, and fading out toward the top */
+  .av-card .av-bg { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: 30% 100%; opacity: .5; pointer-events: none;
+    -webkit-mask: linear-gradient(transparent, #000 45%); mask: linear-gradient(transparent, #000 45%); }
+  .av-card .av-txt::before { content: ''; position: absolute; inset: -30px -40px -10px -60px; z-index: -1; background: radial-gradient(closest-side, rgba(14,14,40,.7), transparent); pointer-events: none; }
   .av-card .av-txt { align-self: center; padding-bottom: 34px; position: relative; z-index: 2; }
   .av-card .av-new { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #c6ff3d; color: #0a0c12; font: 800 13px/1 'Chakra Petch', 'Barlow', system-ui, sans-serif; letter-spacing: .08em; box-shadow: 0 0 22px rgba(198,255,61,.6); }
   .av-card h2 { margin: 14px 0 10px; font: 700 clamp(34px, 5vw, 58px)/1 'Chakra Petch', 'Barlow', system-ui, sans-serif; text-transform: uppercase; letter-spacing: .01em; text-shadow: 0 4px 24px rgba(0,0,0,.4); }
@@ -51,7 +55,7 @@ CSS = r"""
   .av-card .av-meta { font-size: 14px; color: rgba(255,255,255,.7); font-weight: 600; }
   @keyframes av-pulse { 0%, 100% { box-shadow: 0 10px 30px rgba(198,255,61,.4), 0 0 0 4px rgba(198,255,61,.16); } 50% { box-shadow: 0 12px 40px rgba(198,255,61,.65), 0 0 0 9px rgba(198,255,61,.08); } }
   @keyframes av-shine { 0%, 55% { left: -60%; } 85%, 100% { left: 130%; } }
-  .av-card .av-crew { position: relative; align-self: end; display: flex; justify-content: center; min-width: 0; }
+  .av-card .av-crew { position: relative; z-index: 1; align-self: end; display: flex; justify-content: center; min-width: 0; }
   .av-card .av-crew::before { content: ''; position: absolute; left: 8%; right: 8%; bottom: 6%; height: 70%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,255,255,.28), transparent); filter: blur(6px); z-index: -1; }
   .av-card .av-crew img { display: block; width: auto; max-width: 100%; max-height: 400px; height: auto; margin-top: 18px; animation: av-float 5s ease-in-out infinite; filter: drop-shadow(0 14px 24px rgba(0,0,0,.45)); }
   @keyframes av-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
@@ -68,6 +72,7 @@ CSS = r"""
     .av-card .av-txt { padding-bottom: 22px; } .av-card p { display: none; }
     .av-card .av-btns { justify-content: center; } .av-card .av-go { width: 100%; justify-content: center; }
     .av-card .av-x { top: 10px; right: 10px; }
+    .av-card .av-bg { top: auto; height: 58%; object-position: 50% 100%; }
   }
   @media (prefers-reduced-motion: reduce) { .av-card::before, .av-card .av-go, .av-card .av-go::after, .av-card .av-crew img, .av-card .av-spark { animation: none; } .av-card .av-spark { opacity: .7; } }
   .av-ov { position: fixed; inset: 0; z-index: 2147483000; background: #0a0c12; }
@@ -88,7 +93,8 @@ CARD = """<section class="av-card" id="avCard" hidden aria-labelledby="avCardTit
       <div class="av-txt"><span class="av-new">&#10022; NEW</span><h2 id="avCardTitle">Make your <em>avatar</em></h2>
         <p>Pick your face, hair, outfit and style, step by step. It becomes your picture everywhere on Pulsebox.</p>
         <div class="av-btns"><button class="av-go" type="button" data-av="start">Create my avatar <b aria-hidden="true">&rarr;</b></button><span class="av-meta">Free &middot; takes about a minute</span></div></div>
-      <div class="av-crew"><img src="/media/avatar-crew.webp" width="1000" height="533" alt="Avatars posing in a V that stretches far back, the two in front in all-black suits with the Pulsebox logo and arms crossed" decoding="async"></div>
+      <img class="av-bg" src="/media/avatar-crowd.webp" alt="" aria-hidden="true" decoding="async" loading="lazy">
+      <div class="av-crew"><img src="/media/avatar-crew.webp" width="1000" height="536" alt="Avatars posing in front of a big crowd that stretches far back, the two in front in all-black suits with the Pulsebox logo and arms crossed" decoding="async"></div>
       <button class="av-x" type="button" data-av="later">Not now</button>
     </section>
     """
