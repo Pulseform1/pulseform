@@ -16,10 +16,12 @@ const OUT = process.argv[2] || require('path').resolve(__dirname, 'media/avatar-
     await p.evaluate(() => {
       const pol = { owned: allIds(), disabled: new Set() }; let seed = 9100, h = '';
       /* scattered at random, not in rows: more people the further back, each smaller the further away (from a step behind the front row) */
+      /* flat ground: the feet of people further away sit only a little higher, toward a low horizon */
+      const GROUND = t => 318 + 102 * Math.pow(.62, t - 1);
       let rs = 77; const rnd = () => { rs = (rs * 1664525 + 1013904223) >>> 0; return rs / 4294967296; };
       const ppl = [];
       for (let i = 0; i < 150; i++) {
-        const t = 1.4 + Math.pow(rnd(), .6) * 4.4, k = .6 * Math.pow(.68, t) * .675, x = -20 + rnd() * 800, y = 404 - (530 - (420 - t * 56)) * .675 + (rnd() - .5) * 10;
+        const t = 1.4 + Math.pow(rnd(), .6) * 4.4, k = .6 * Math.pow(.68, t) * .675, x = -20 + rnd() * 800, y = 404 - (530 - GROUND(t)) * .675;   /* feet on the same flat ground */
         seed += 41; ppl.push({ t, k, x, y, seed });
       }
       ppl.sort((a, b) => b.t - a.t);
@@ -57,9 +59,11 @@ const OUT = process.argv[2] || require('path').resolve(__dirname, 'media/avatar-
     const POSE = ['hip', 'wave', 'lean', 'hips', 'tie', 'watch'];
     /* the crowd behind the front row, scattered at random: more people the further back, smaller and hazier with distance */
     const pol = { owned: allIds(), disabled: new Set() }, far = [];
+    /* flat ground: the feet of people further away sit only a little higher, toward a low horizon */
+    const GROUND = t => 318 + 102 * Math.pow(.62, t - 1);
     let seed = 4100, rs = 31; const rnd = () => { rs = (rs * 1664525 + 1013904223) >>> 0; return rs / 4294967296; };
-    for (let i = 0; i < 34; i++) {
-      const t = 1 + Math.pow(rnd(), .7) * 4.8, x = 30 + rnd() * 940, y = 420 - t * 56 + (rnd() - .5) * 16;
+    for (let i = 0; i < 48; i++) {
+      const t = 1 + Math.pow(rnd(), .7) * 4.8, x = 30 + rnd() * 940, y = GROUND(t);
       const c = randomConfig(null, [], pol, seed += 37); c.bg = { id: null }; c.acc.pet = null; c.acc.float = null; c.acc.back = null;
       far.push({ c, x, y, k: .6 * Math.pow(.68, t), fade: 1 - t * .16, z: -t, pose: ['hip', 'wave', 'lean', 'hips', null][(seed >> 2) % 5] });
     }

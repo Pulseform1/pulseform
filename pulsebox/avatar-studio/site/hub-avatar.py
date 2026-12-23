@@ -95,7 +95,7 @@ CARD = """<section class="av-card" id="avCard" hidden aria-labelledby="avCardTit
         <p>Pick your face, hair, outfit and style, step by step. It becomes your picture everywhere on Pulsebox.</p>
         <div class="av-btns"><button class="av-go" type="button" data-av="start">Create my avatar <b aria-hidden="true">&rarr;</b></button><span class="av-meta">Free &middot; takes about a minute</span></div></div>
       <img class="av-bg" src="/media/avatar-crowd.webp" alt="" aria-hidden="true" decoding="async" loading="lazy">
-      <div class="av-crew"><img src="/media/avatar-crew.webp" width="1000" height="506" alt="Avatars posing in front of a big crowd that stretches far back, the two in front in all-black suits with the Pulsebox logo, one fixing his tie with both hands and one checking his iced-out watch" decoding="async"></div>
+      <div class="av-crew"><img src="/media/avatar-crew.webp" width="1000" height="469" alt="Avatars posing in front of a big crowd that stretches far back, the two in front in all-black suits with the Pulsebox logo, one fixing his tie with both hands and one checking his iced-out watch" decoding="async"></div>
       <button class="av-x" type="button" data-av="later">Not now</button>
     </section>
     """
