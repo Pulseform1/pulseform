@@ -221,14 +221,17 @@
     const st = cfg.face.eyes, ec = cfg.face.eyeColor, sd = shade(skin, -.3);
     let o = '';
     for (const s of [-1, 1]) {
-      const x = 150 + s * 18, y = 99, w = st === 'narrow' ? 9 : st === 'round' ? 8 : 9.5, hgt = st === 'narrow' ? 4.2 : st === 'round' ? 7 : st === 'sleepy' ? 4.8 : 5.6;
+      const x = 150 + s * (cfg.face.eyeDX || 18), y = 99, w = st === 'narrow' ? 9 : st === 'round' ? 8 : 9.5, hgt = st === 'narrow' ? 4.2 : st === 'round' ? 7 : st === 'sleepy' ? 4.8 : 5.6;
+      /* eye size and tilt (the outer corner up or down) */
+      const ek = cfg.face.eyeScale || 1, et = cfg.face.eyeTilt || 0; let e = '';
       const sc = `M${x - w} ${y}Q${x} ${y - hgt * 1.25} ${x + w} ${y}Q${x} ${y + hgt * .95} ${x - w} ${y}Z`;
-      o += P(sc, '#fbfbf8', { s: 0 });
-      o += `<clipPath id="ec${s < 0 ? 'l' : 'r'}${cfg._uid}"><path d="${sc}"/></clipPath><g clip-path="url(#ec${s < 0 ? 'l' : 'r'}${cfg._uid})">` + C(x + s * .5, y - .3, 5, ec, { s: 0 }) + C(x + s * .5, y - .3, 2.4, '#0a0a0a', { s: 0 }) + C(x + s * .5 - 1.6, y - 2, 1.4, '#fff', { s: 0 }) +
+      e += P(sc, '#fbfbf8', { s: 0 });
+      e += `<clipPath id="ec${s < 0 ? 'l' : 'r'}${cfg._uid}"><path d="${sc}"/></clipPath><g clip-path="url(#ec${s < 0 ? 'l' : 'r'}${cfg._uid})">` + C(x + s * .5, y - .3, 5, ec, { s: 0 }) + C(x + s * .5, y - .3, 2.4, '#0a0a0a', { s: 0 }) + C(x + s * .5 - 1.6, y - 2, 1.4, '#fff', { s: 0 }) +
         (st === 'sleepy' ? P(`M${x - w - 1} ${y - 8}L${x + w + 1} ${y - 8}L${x + w + 1} ${y - 1.4}Q${x} ${y - 3} ${x - w - 1} ${y - 1.4}Z`, skin, { s: 0 }) : '') + '</g>';
-      o += S(`M${x - w - .5} ${y + .3}Q${x} ${y - hgt * 1.3 - (st === 'sleepy' ? -3.2 : 0)} ${x + w + .5} ${y + .3}`, INK, 2.2);
-      o += S(`M${x - w + 2} ${y + hgt * .7}Q${x} ${y + hgt * 1.05} ${x + w - 2} ${y + hgt * .7}`, sd, 1, { op: .6 });
-      if (girl) o += S(`M${x + s * (w - .5)} ${y - 1}l${s * 3} -2.4M${x + s * (w - 3.5)} ${y - hgt * .85}l${s * 2} -2.4`, INK, 1.3);
+      e += S(`M${x - w - .5} ${y + .3}Q${x} ${y - hgt * 1.3 - (st === 'sleepy' ? -3.2 : 0)} ${x + w + .5} ${y + .3}`, INK, 2.2);
+      e += S(`M${x - w + 2} ${y + hgt * .7}Q${x} ${y + hgt * 1.05} ${x + w - 2} ${y + hgt * .7}`, sd, 1, { op: .6 });
+      if (girl) e += S(`M${x + s * (w - .5)} ${y - 1}l${s * 3} -2.4M${x + s * (w - 3.5)} ${y - hgt * .85}l${s * 2} -2.4`, INK, 1.3);
+      o += ek !== 1 || et ? `<g transform="rotate(${f(-s * et)} ${f(x)} ${y}) translate(${f(x)} ${y}) scale(${ek}) translate(${f(-x)} ${-y})">${e}</g>` : e;
     }
     return o;
   }
@@ -374,14 +377,16 @@
     h += E(111, 104, 7, 12, skin) + E(189, 104, 7, 12, skin) + S('M110 98Q113 104 110 111M190 98Q187 104 190 111', sd, 1.4);
     h += P(headPath(cfg.face.shape), `url(#${uid}f)`) + P('M182 112C181 125 176 136 166 145C172 133 176 122 177 110Z', sd, { s: 0, op: .55 });
     if (!g.girl) h += beardSvg(cfg);
-    if (cfg.face.freckles) for (const [x, y] of [[128, 116], [133, 119], [130, 122], [170, 116], [167, 119], [171, 122], [136, 115], [164, 115]]) h += C(x, y, .9, shade(skin, -.35), { s: 0, op: .7 });
+    /* freckles: none, light, medium or lots (true counts as light) */
+    const fr = cfg.face.freckles === true ? 1 : +cfg.face.freckles || 0;
+    if (fr) { const n = [0, 8, 14, 22][Math.min(3, fr)]; for (let i = 0; i < n; i++) { const s = i % 2 ? 1 : -1, j = i >> 1, x = 150 + s * (20 + (j * 7) % 16 + (j % 3) * 1.5), y = 112 + (j * 5) % 13; h += C(x, y, .9, shade(skin, -.35), { s: 0, op: .7 }); } }
     if (g.girl) h += E(128, 120, 7, 4, '#ff7d8a', { s: 0, op: .18 }) + E(172, 120, 7, 4, '#ff7d8a', { s: 0, op: .18 });
     if (cfg.face.detail && DETAILS[cfg.face.detail]) h += DETAILS[cfg.face.detail].draw(skin);
     const seeEyes = !AC.eyes || AC.eyes.it.see;
     if (seeEyes) h += eyesSvg(cfg, skin, g.girl);
     h += browsSvg(cfg, seeEyes ? 84 : 82);
     h += S('M150 106L146 121Q150 125 155 121', sd, 2) + E(152, 117, 4, 2.4, sl, { s: 0, op: .5 });
-    h += mouthSvg(cfg, skin);
+    const ms = cfg.face.mouthScale || 1; h += ms !== 1 ? `<g transform="translate(150 136) scale(${ms} 1) translate(-150 -136)">${mouthSvg(cfg, skin)}</g>` : mouthSvg(cfg, skin);
     if (AC.face) h += AC.face.it.draw(AC.face.k);
     if (AC.ear) h += AC.ear.it.draw(AC.ear.k);
     h += hcut(hairFront(cfg));
@@ -412,7 +417,7 @@
     }
     if (AC.pet) out += AC.pet.it.draw(Object.assign({ foot: g.foot }, AC.pet.k));
     if (AC.float) out += AC.float.it.draw(AC.float.k);
-    const vb = o.view === 'head' ? '92 24 116 116' : o.view === 'torso' ? '40 150 220 220' : o.view === 'legs' ? '60 300 180 270' : o.view === 'feet' ? `66 ${g.ank - 46} 168 100` : o.view === 'face' ? '108 56 84 84' : o.view === 'bust' ? '30 -6 240 290' : o.view === 'hat' ? '66 -14 168 168' : o.view === 'pfp' ? '64 0 172 172' : o.view === 'pet' ? `150 ${g.foot - 120} 150 140` : `0 0 300 ${590}`;
+    const vb = o.view === 'head' ? '92 24 116 116' : o.view === 'torso' ? '40 150 220 220' : o.view === 'legs' ? '60 300 180 270' : o.view === 'feet' ? `66 ${g.ank - 46} 168 100` : o.view === 'face' ? '98 62 104 104' : o.view === 'bust' ? '30 -6 240 290' : o.view === 'hat' ? '66 -14 168 168' : o.view === 'pfp' ? '64 0 172 172' : o.view === 'pet' ? `150 ${g.foot - 120} 150 140` : `0 0 300 ${590}`;
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}"${o.w ? ` width="${o.w}" height="${o.h}"` : ''} role="img" aria-label="Avatar">${defs}${o.bg ? cardBg(cfg, 300, 590) : ''}${out}</svg>`;
   }
   /* the profile picture: a background, the head and shoulders, and a frame, in a circle or rounded square */

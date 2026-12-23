@@ -30,7 +30,8 @@ function toAv2(c) {
   const girl = c.gender ? c.gender === 'girl' : AV2_GIRL_HAIR.test((c.hair && c.hair.id) || '');
   return { gender: girl ? 'girl' : 'boy', skin: sk ? sk.color : '#e3a97c', build: AV2.BUILDS[body.build] ? body.build : 'average', height: AV2.HEIGHTS[body.height] ? body.height : 'average', pose: 'relaxed',
     face: { shape: AV2.SHAPES[f.shape] ? f.shape : 'oval', eyes: AV2.EYES[f.eyes] ? f.eyes : 'almond', eyeColor: f.eyeColor || '#6b4a2e', brows: AV2.BROWS[f.brows] ? f.brows : 'straight', browColor: f.browColor || undefined,
-      mouth: m.replace('-sparkle', ''), sparkle: /sparkle/.test(m), freckles: (f.freckles || 0) > 0, beard: f.beard || 'none', beardColor: f.beardColor || undefined, detail: f.detail || 'none' },
+      mouth: m.replace('-sparkle', ''), sparkle: /sparkle/.test(m), freckles: +f.freckles || 0,
+      eyeScale: { small: .9, large: 1.14 }[f.eyeSize] || 1, eyeDX: { close: 16, wide: 20.5 }[f.eyeSpace] || 18, eyeTilt: { down: -7, up: 7 }[f.eyeTilt] || 0, mouthScale: { narrow: .86, wide: 1.16 }[f.mouthSize] || 1, beard: f.beard || 'none', beardColor: f.beardColor || undefined, detail: f.detail || 'none' },
     hair: sel(c.hair) || { id: 'short-crop' }, top: sel(c.top) || { id: 'tee' }, bottom: sel(c.bottom) || { id: 'jeans' }, shoes: sel(c.shoes) || { id: 'sneakers' },
     hat: c.hat && c.hat.id ? sel(c.hat) : { id: 'none' }, acc, watch: { id: 'none' }, neck: 'none' };
 }
