@@ -16,7 +16,7 @@ module.exports = function leadSvg(who) {
 
   /* a sleeve that grows out of the jacket shoulder (no round knob on top), bends smoothly at the elbow and ends in a shirt cuff;
      side s is -1 for the arm on the viewer's left, 1 for the right */
-  const sleeve = (s, el, wr, w = 30) => {
+  const sleeve = (s, el, wr, w = 40) => {
     const X = x => s < 0 ? x : 300 - x, O0 = [X(86), 182], SC = [X(84), 210], I0 = [X(106), 240];
     const nrm = (a2, b2) => { const dx = b2[0] - a2[0], dy = b2[1] - a2[1], l = Math.hypot(dx, dy) || 1; return [s * dy / l, -s * dx / l]; };   // points away from the body
     const nu = nrm(SC, el), nv = nrm(el, wr), na = [(nu[0] + nv[0]) / 2, (nu[1] + nv[1]) / 2], la = Math.hypot(...na) || 1, nb = [na[0] / la, na[1] / la];
@@ -24,7 +24,7 @@ module.exports = function leadSvg(who) {
     /* the outer edge rounds over the elbow; the inner edge meets in a soft crease */
     const Ea = [el[0] + nu[0] * r, el[1] + nu[1] * r], Eb = [el[0] + nv[0] * r, el[1] + nv[1] * r], Ek = [el[0] + nb[0] * r / ch, el[1] + nb[1] * r / ch];
     const Ei = [el[0] - nb[0] * Math.min(r / ch, r * 1.6), el[1] - nb[1] * Math.min(r / ch, r * 1.6)];
-    const Wo = [wr[0] + nv[0] * r * .86, wr[1] + nv[1] * r * .86], Wi = [wr[0] - nv[0] * r * .86, wr[1] - nv[1] * r * .86];
+    const Wo = [wr[0] + nv[0] * r * .74, wr[1] + nv[1] * r * .74], Wi = [wr[0] - nv[0] * r * .74, wr[1] - nv[1] * r * .74];
     const Co = [SC[0] + nu[0] * (r + 9), SC[1] + nu[1] * (r + 9)], Ci = [SC[0] - nu[0] * r * .6 + (el[0] - SC[0]) * .35, SC[1] - nu[1] * r * .6 + (el[1] - SC[1]) * .35];
     const Eo = Eb;
     const pt = q => `${f(q[0])} ${f(q[1])}`;
