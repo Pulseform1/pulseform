@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avatar Studio: new style (test)</title>
+<meta name="claude:search" content="A test version of the Pulsebox avatar creator in the new hand-drawn style: clean outlines, normal proportions, no exposed joints. Pick body, face, hair, clothes, extras and a pose; see a crowd of mixed avatars.">
+<style>
+  :root { --bg: #0d0f17; --panel: #151925; --line: #262c3b; --text: #e8ebf2; --dim: #9aa2b1; --lime: #c6ff3d; --cyan: #29e0ff; --pink: #ff2e88; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 500 15px/1.4 'Barlow', system-ui, -apple-system, Segoe UI, sans-serif; }
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 19px; letter-spacing: .02em; }
+  header h1 b { color: var(--lime); }
+  .tag { padding: 4px 10px; border-radius: 999px; background: rgba(198,255,61,.12); border: 1px solid rgba(198,255,61,.4); color: var(--lime); font-size: 12px; font-weight: 700; }
+  .presets { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .btn { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: #1c2130; font-weight: 700; font-size: 13px; }
+  .btn:hover { border-color: #3a4257; }
+  .btn:focus-visible, .tile:focus-visible, .sw:focus-visible, .tab:focus-visible, .chip:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+  main { display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); gap: 0; min-height: calc(100vh - 62px); }
+  .stage { position: sticky; top: 0; align-self: start; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .backdrop { width: 100%; max-width: 380px; aspect-ratio: 300 / 560; border-radius: 22px; display: grid; place-items: end center; overflow: hidden;
+    background: radial-gradient(60% 40% at 50% 92%, rgba(198,255,61,.25), transparent 70%), radial-gradient(70% 60% at 80% 0%, rgba(255,46,136,.3), transparent 70%), linear-gradient(160deg, #2a1259, #161a3a 60%, #0b1a2e); box-shadow: 0 18px 40px rgba(0,0,0,.4); }
+  .backdrop svg { width: 100%; height: 100%; display: block; animation: sway 4s ease-in-out infinite; transform-origin: 50% 95%; }
+  @keyframes sway { 0%, 100% { transform: rotate(-.6deg) translateY(0); } 50% { transform: rotate(.6deg) translateY(-3px); } }
+  @media (prefers-reduced-motion: reduce) { .backdrop svg { animation: none; } }
+  .poses { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .chip { padding: 7px 11px; border-radius: 999px; border: 1px solid var(--line); background: #1a1f2c; font-size: 13px; font-weight: 700; }
+  .chip[aria-pressed=true] { background: var(--lime); color: #0a0c12; border-color: var(--lime); }
+  .panel { border-left: 1px solid var(--line); min-width: 0; }
+  .tabs { position: sticky; top: 0; z-index: 2; display: flex; gap: 4px; padding: 10px 14px; background: var(--bg); border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .tab { padding: 9px 14px; border-radius: 10px; border: 0; background: transparent; color: var(--dim); font-weight: 800; font-size: 14px; white-space: nowrap; }
+  .tab[aria-selected=true] { background: #1f2535; color: #fff; }
+  .body { padding: 16px 18px 40px; }
+  h3 { margin: 18px 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
+  h3:first-child { margin-top: 0; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+  .tile { position: relative; padding: 0; border-radius: 14px; border: 2px solid var(--line); background: #1a1f2c; overflow: hidden; text-align: center; }
+  .tile svg { display: block; width: 100%; height: auto; aspect-ratio: 1; background: linear-gradient(160deg, #241b45, #16203a); }
+  .tile span { display: block; padding: 5px 4px 6px; font-size: 12px; font-weight: 700; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile[aria-pressed=true] { border-color: var(--lime); }
+  .tile[aria-pressed=true] span { color: #fff; }
+  .tile .lock { position: absolute; top: 5px; right: 5px; padding: 2px 6px; border-radius: 999px; background: #0a0c12; color: var(--lime); font-size: 10px; font-weight: 800; }
+  .sws { display: flex; flex-wrap: wrap; gap: 7px; }
+  .sw { width: 32px; height: 32px; border-radius: 50%; border: 2px solid rgba(255,255,255,.15); padding: 0; }
+  .sw[aria-pressed=true] { outline: 3px solid var(--lime); outline-offset: 2px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .crowd { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+  .crowd button { padding: 0; border: 2px solid var(--line); border-radius: 14px; overflow: hidden; background: linear-gradient(160deg, #241b45, #16203a); }
+  .crowd svg { display: block; width: 100%; height: auto; }
+  .note { color: var(--dim); font-size: 13px; margin: 6px 0 0; }
+  @media (max-width: 760px) {
+    main { grid-template-columns: 1fr; }
+    .stage { position: static; padding: 12px; }
+    .backdrop { max-width: 240px; }
+    .panel { border-left: 0; border-top: 1px solid var(--line); }
+    .tiles { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); }
+    .presets { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Avatar Studio <b>· new style</b></h1>
+  <span class="tag">Test version · not live</span>
+  <div class="presets">
+    <button class="btn" type="button" data-preset="me">You (left suit)</button>
+    <button class="btn" type="button" data-preset="friend">Your friend (right suit)</button>
+    <button class="btn" type="button" data-preset="fresh">Start fresh</button>
+  </div>
+</header>
+<main>
+  <section class="stage" aria-label="Your avatar">
+    <div class="backdrop" id="stage"></div>
+    <div class="poses" id="poses" role="group" aria-label="Pose"></div>
+  </section>
+  <section class="panel">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="body" id="body" role="tabpanel"></div>
+  </section>
+</main>
+<script src="av2.js"></script>
+<script>
+(() => {
+  const A = window.AV2, $ = id => document.getElementById(id);
+  let cfg = A.defaultConfig(), tab = 'body', crowdSeed = 7;
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const TABS = [['body', 'Body'], ['face', 'Face'], ['hair', 'Hair'], ['clothes', 'Clothes'], ['extras', 'Extras'], ['crowd', 'Crowd']];
+
+  const PRESETS = {
+    me: c => { Object.assign(c, { gender: 'boy', skin: A.SKIN[6], build: 'athletic', height: 'average', pose: 'tie' }); Object.assign(c.face, { shape: 'oval', brows: 'straight', mouth: 'smirk', glasses: 'shades', sparkle: true });
+      c.hair = { id: 'crop', c1: '#86643f', c2: '#ead7a6' }; c.top = { id: 'suit-black' }; c.bottom = { id: 'trousers', c1: '#1c1f26' }; c.shoes = { id: 'dress' }; c.watch = { id: 'iced', side: 'L' }; },
+    friend: c => { Object.assign(c, { gender: 'boy', skin: A.SKIN[8], build: 'athletic', height: 'average', pose: 'watch' }); Object.assign(c.face, { shape: 'oval', brows: 'straight', mouth: 'pout', glasses: 'shades', browColor: '#24180f' });
+      c.hair = { id: 'waves', c1: '#4d2f20' }; c.top = { id: 'suit-black' }; c.bottom = { id: 'trousers', c1: '#1c1f26' }; c.shoes = { id: 'dress' }; c.watch = { id: 'iced', side: 'R' }; },
+    fresh: () => {},
+  };
+
+  /* small helpers for building the panel */
+  const tile = (key, val, label, svg, on, extra = '') => `<button class="tile" type="button" data-k="${key}" data-v="${esc(val)}" aria-pressed="${on}">${svg}<span>${esc(label)}</span>${extra}</button>`;
+  const sws = (key, list, cur) => `<div class="sws">${list.map(c => `<button class="sw" type="button" data-k="${key}" data-v="${c}" style="background:${c}" aria-pressed="${c === cur}" aria-label="Colour ${c}"></button>`).join('')}</div>`;
+  const variant = (f, view) => { const c = clone(cfg); f(c); return A.av2Svg(c, { view }); };
+  const chips = (key, obj, cur) => `<div class="row">${Object.entries(obj).map(([k, v]) => `<button class="chip" type="button" data-k="${key}" data-v="${k}" aria-pressed="${k === cur}">${esc(typeof v === 'string' ? v : v.name)}</button>`).join('')}</div>`;
+
+  function panel() {
+    const c = cfg; let h = '';
+    if (tab === 'body') {
+      h += `<h3>You are</h3>` + chips('gender', { boy: 'Boy', girl: 'Girl' }, c.gender);
+      h += `<h3>Skin</h3>` + sws('skin', A.SKIN, c.skin);
+      h += `<h3>Build</h3><div class="tiles">${Object.entries(A.BUILDS).map(([k, b]) => tile('build', k, b.name, variant(x => x.build = k, 'torso'), k === c.build)).join('')}</div>`;
+      h += `<h3>Height</h3>` + chips('height', A.HEIGHTS, c.height);
+    } else if (tab === 'face') {
+      h += `<h3>Face shape</h3><div class="tiles">${Object.entries(A.SHAPES).map(([k, n]) => tile('face.shape', k, n, variant(x => { x.face.shape = k; x.face.glasses = 'none'; }, 'head'), k === c.face.shape)).join('')}</div>`;
+      h += `<h3>Eyes</h3><div class="tiles">${Object.entries(A.EYES).map(([k, n]) => tile('face.eyes', k, n, variant(x => { x.face.eyes = k; x.face.glasses = 'none'; }, 'face'), k === c.face.eyes)).join('')}</div>`;
+      h += `<h3>Eye colour</h3>` + sws('face.eyeColor', A.EYE_COLORS, c.face.eyeColor);
+      h += `<h3>Eyebrows</h3><div class="tiles">${Object.entries(A.BROWS).map(([k, n]) => tile('face.brows', k, n, variant(x => { x.face.brows = k; x.face.glasses = 'none'; }, 'face'), k === c.face.brows)).join('')}</div>`;
+      h += `<h3>Mouth</h3><div class="tiles">${Object.entries(A.MOUTHS).map(([k, n]) => tile('face.mouth', k, n, variant(x => x.face.mouth = k, 'face'), k === c.face.mouth)).join('')}</div>`;
+      h += `<h3>Details</h3><div class="row"><button class="chip" type="button" data-t="face.freckles" aria-pressed="${!!c.face.freckles}">Freckles</button>` +
+        (c.gender === 'boy' ? `<button class="chip" type="button" data-t="face.stubble" aria-pressed="${!!c.face.stubble}">Stubble</button>` : '') +
+        `<button class="chip" type="button" data-t="face.sparkle" aria-pressed="${!!c.face.sparkle}">Tooth sparkle</button></div><p class="note">The sparkle shows on smiles with teeth (Smirk, Big grin).</p>`;
+    } else if (tab === 'hair') {
+      h += `<h3>Style</h3><div class="tiles">${Object.entries(A.HAIRS).map(([k, H]) => tile('hair.id', k, H.name, variant(x => { x.hair = { id: k, c1: c.hair.c1, c2: c.hair.c2 || H.c2 }; x.face.glasses = 'none'; }, 'head'), k === c.hair.id)).join('')}</div>`;
+      h += `<h3>Colour</h3>` + sws('hair.c1', A.HAIR_COLORS, c.hair.c1);
+      if (A.HAIRS[c.hair.id] && A.HAIRS[c.hair.id].two) h += `<h3>Tips</h3>` + sws('hair.c2', A.HAIR_COLORS, c.hair.c2);
+    } else if (tab === 'clothes') {
+      const T = A.TOPS[c.top.id];
+      h += `<h3>Top</h3><div class="tiles">${Object.entries(A.TOPS).map(([k, t]) => tile('top.id', k, t.name, variant(x => x.top = { id: k }, 'torso'), k === c.top.id, t.locked ? '<span class="lock">ONLY YOURS</span>' : '')).join('')}</div>`;
+      if (!T.locked) { h += `<h3>Top colour</h3>` + sws('top.c1', A.CLOTH, c.top.c1 || T.c1); if (T.c2) h += `<h3>${c.top.id === 'suit' ? 'Tie' : 'Second colour'}</h3>` + sws('top.c2', A.CLOTH, c.top.c2 || T.c2); }
+      else h += `<p class="note">Locked to your account on the real site. Shown here so you can try it.</p>`;
+      h += `<h3>Bottoms</h3><div class="tiles">${Object.entries(A.BOTTOMS).map(([k, b]) => tile('bottom.id', k, b.name, variant(x => x.bottom = { id: k }, 'legs'), k === c.bottom.id)).join('')}</div>`;
+      h += `<h3>Bottoms colour</h3>` + sws('bottom.c1', A.CLOTH, c.bottom.c1 || A.BOTTOMS[c.bottom.id].c1);
+      h += `<h3>Shoes</h3><div class="tiles">${Object.entries(A.SHOES).map(([k, s]) => tile('shoes.id', k, s.name, variant(x => x.shoes = { id: k }, 'feet'), k === c.shoes.id)).join('')}</div>`;
+      if (!A.SHOES[c.shoes.id].dress) h += `<h3>Shoe colour</h3>` + sws('shoes.c1', A.CLOTH, c.shoes.c1 || A.SHOES[c.shoes.id].c1);
+    } else if (tab === 'extras') {
+      h += `<h3>Glasses</h3><div class="tiles">${Object.entries(A.GLASSES).map(([k, n]) => tile('face.glasses', k, n, variant(x => x.face.glasses = k, 'head'), k === c.face.glasses)).join('')}</div>`;
+      h += `<h3>Watch</h3>` + chips('watch.id', A.WATCHES, c.watch.id);
+      if (c.watch.id !== 'none') h += `<h3>Which wrist</h3>` + chips('watch.side', { L: 'Right wrist', R: 'Left wrist' }, c.watch.side) + `<p class="note">Your right wrist shows on the left of the picture.</p>`;
+      h += `<h3>Neck</h3>` + chips('neck', A.NECKS, c.neck);
+    } else if (tab === 'crowd') {
+      h += `<h3>A mixed crowd in the new style</h3><p class="note">Random avatars made from the same parts. Tap one to try it on.</p><div class="row" style="margin:10px 0"><button class="btn" type="button" data-shuffle>Shuffle the crowd</button></div><div class="crowd">`;
+      for (let i = 0; i < 16; i++) { const x = randomCfg(crowdSeed * 100 + i); h += `<button type="button" data-try='${esc(JSON.stringify(x))}' aria-label="Try this avatar">${A.av2Svg(x)}</button>`; }
+      h += `</div>`;
+    }
+    $('body').innerHTML = h;
+  }
+  function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+  function randomCfg(seed) {
+    const r = rng(seed), pick = a => a[Math.floor(r() * a.length)], keys = o => Object.keys(o), c = A.defaultConfig();
+    c.gender = r() < .5 ? 'girl' : 'boy'; c.skin = pick(A.SKIN); c.build = pick(['slim', 'average', 'athletic', 'average', 'broad']); c.height = pick(keys(A.HEIGHTS));
+    c.pose = pick(['relaxed', 'pocket', 'hips', 'wave', 'relaxed', 'pockets']);
+    const girlHair = ['long', 'ponytail', 'bob', 'afro', 'waves', 'curtains'], boyHair = ['crop', 'waves', 'curtains', 'buzz', 'afro', 'crop'];
+    c.hair = { id: pick(c.gender === 'girl' ? girlHair : boyHair), c1: pick(A.HAIR_COLORS.slice(0, 11)), c2: '#ead7a6' };
+    Object.assign(c.face, { shape: pick(keys(A.SHAPES)), eyes: pick(keys(A.EYES)), eyeColor: pick(A.EYE_COLORS), brows: pick(keys(A.BROWS)), mouth: pick(['smile', 'smile', 'smirk', 'grin', 'neutral']), glasses: r() < .2 ? pick(['shades', 'aviator', 'round']) : 'none', freckles: r() < .2 });
+    const tops = keys(A.TOPS).filter(k => !A.TOPS[k].locked); c.top = { id: pick(tops), c1: pick(A.CLOTH), c2: pick(A.CLOTH) };
+    c.bottom = { id: pick(c.gender === 'girl' ? ['jeans', 'skirt', 'shorts', 'sweats'] : ['jeans', 'trousers', 'sweats', 'shorts']), c1: pick(['#2a6df4', '#1f2f6b', '#1c1f26', '#9aa1ad', '#2f7a4f', '#8a5a3c', '#e8dcc6', '#ff8fc4']) };
+    c.shoes = { id: pick(['sneakers', 'hitops', 'boots', 'sneakers']), c1: pick(A.CLOTH) };
+    c.watch = { id: r() < .25 ? pick(['iced', 'gold', 'black']) : 'none', side: 'R' }; c.neck = r() < .15 ? 'chain' : 'none';
+    return c;
+  }
+  function stage() {
+    $('stage').innerHTML = A.av2Svg(cfg);
+    $('poses').innerHTML = Object.entries(A.POSES).map(([k, p]) => `<button class="chip" type="button" data-k="pose" data-v="${k}" aria-pressed="${k === cfg.pose}">${esc(p.name)}</button>`).join('');
+  }
+  function tabs() { $('tabs').innerHTML = TABS.map(([k, n]) => `<button class="tab" type="button" role="tab" data-tab="${k}" aria-selected="${k === tab}">${n}</button>`).join(''); }
+  function set(path, v) {
+    const [a, b] = path.split('.');
+    if (path === 'hair.id') { const H = A.HAIRS[v]; cfg.hair = { id: v, c1: cfg.hair.c1, c2: cfg.hair.c2 || H.c2 }; }
+    else if (path === 'top.id') cfg.top = { id: v, c1: cfg.top.id === v ? cfg.top.c1 : undefined };
+    else if (path === 'bottom.id') cfg.bottom = { id: v, c1: cfg.bottom.c1 };
+    else if (path === 'shoes.id') cfg.shoes = { id: v };
+    else if (b) cfg[a][b] = v; else cfg[a] = v;
+    if (path === 'gender' && v === 'girl') cfg.face.stubble = false;
+  }
+  function all() { tabs(); stage(); panel(); }
+  document.addEventListener('click', e => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.tab) { tab = t.dataset.tab; tabs(); panel(); return; }
+    if (t.dataset.preset) { cfg = A.defaultConfig(); PRESETS[t.dataset.preset](cfg); all(); return; }
+    if (t.dataset.shuffle !== undefined) { crowdSeed++; panel(); return; }
+    if (t.dataset.try) { cfg = JSON.parse(t.dataset.try); all(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (t.dataset.t) { const [a, b] = t.dataset.t.split('.'); cfg[a][b] = !cfg[a][b]; stage(); panel(); return; }
+    if (t.dataset.k) { const keep = window.scrollY; set(t.dataset.k, t.dataset.v); stage(); panel(); window.scrollTo(0, keep); }
+  });
+  all();
+})();
+</script>
+</body>
+</html>
