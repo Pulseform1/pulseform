@@ -21,12 +21,12 @@ module.exports = function addLikeness() {
       });
     } });
   /* 2: thick, wavy (not curly) dark brown hair with volume on top and soft locks falling over the forehead */
-  addAsset('hair', { id: 'friend-curls', name: 'Thick waves', group: 'Banner', colors: ['Hair'], pal: 'hair', def: { c1: '#3f2b20' }, top: 50, wide: 108,
+  addAsset('hair', { id: 'friend-curls', name: 'Thick waves', group: 'Banner', colors: ['Hair'], pal: 'hair', def: { c1: '#3f2b20' }, top: 46, wide: 114,
     draw: c => {
       const waves = [[150, 74], [178, 64], [208, 62], [238, 66], [264, 78], [140, 104], [170, 96], [202, 92], [234, 96], [264, 106]]
         .map(([x, y], k) => `M${x - 8} ${y + 30}C${x - 20} ${y + 16} ${x + 8} ${y + 12} ${x - 2} ${y - 2}S${x + 10} ${y - 16} ${x + 2} ${y - 24}`);
       return hairKit(c, {
-        m: capM(32, 17, 200, null, 2),
+        m: capM(37, 21, 200, null, 2),   /* a little poofy */
         hl: hlJoin([288, 200], [112, 200], locksF([[288, 200], [284, 176], [278, 152]], 2, 8, 0, 4), locksF([[278, 146], [246, 140], [206, 144], [166, 140], [124, 146]], 6, 13, -3, 9), locksF([[124, 152], [116, 176], [112, 200]], 2, 8, 0, 8)),
         tex: tx(c, waves) + shine(c, 28, 16, 150, 100),
       });
