@@ -20,13 +20,16 @@ module.exports = function addLikeness() {
         tex: tx(c, [Qd([170, 80], [186, 108], [174, 140]), Qd([212, 72], [226, 104], [214, 142]), Qd([250, 84], [264, 112], [258, 140]), Qd([144, 96], [138, 120], [130, 140])]) + frost,
       });
     } });
-  /* 2: thick dark brown curls with volume on top, curls over the forehead */
-  addAsset('hair', { id: 'friend-curls', name: 'Thick curls', group: 'Banner', colors: ['Hair'], pal: 'hair', def: { c1: '#3f2b20' }, top: 42, wide: 116,
+  /* 2: thick, wavy (not curly) dark brown hair with volume on top and soft locks falling over the forehead */
+  addAsset('hair', { id: 'friend-curls', name: 'Thick waves', group: 'Banner', colors: ['Hair'], pal: 'hair', def: { c1: '#3f2b20' }, top: 50, wide: 108,
     draw: c => {
-      /* loose waves rather than tight curls: bigger, softer bumps on the outline and S-shaped strands inside */
-      const m = curlyM(30, 18, 196, 32, 4);
-      const waves = tx(c, [[150, 70], [182, 62], [214, 62], [246, 70], [134, 104], [166, 96], [200, 94], [234, 96], [266, 104], [150, 128], [250, 128]].map(([x, y]) => `M${x - 10} ${y + 22}C${x - 18} ${y + 8} ${x + 4} ${y + 6} ${x - 2} ${y - 8}`));
-      return hairKit(c, { m, hl: curlHl([[284, 184], [276, 166], [268, 148], [252, 134], [228, 140], [200, 134], [172, 140], [148, 134], [132, 148], [124, 166], [116, 184]], 22, 6), tex: waves + curlyTex(c, 92, 40, 308, 190, 34, 10, 9) });
+      const waves = [[150, 74], [178, 64], [208, 62], [238, 66], [264, 78], [140, 104], [170, 96], [202, 92], [234, 96], [264, 106]]
+        .map(([x, y], k) => `M${x - 8} ${y + 30}C${x - 20} ${y + 16} ${x + 8} ${y + 12} ${x - 2} ${y - 2}S${x + 10} ${y - 16} ${x + 2} ${y - 24}`);
+      return hairKit(c, {
+        m: capM(32, 17, 200, null, 2),
+        hl: hlJoin([288, 200], [112, 200], locksF([[288, 200], [284, 176], [278, 152]], 2, 8, 0, 4), locksF([[278, 146], [246, 140], [206, 144], [166, 140], [124, 146]], 6, 13, -3, 9), locksF([[124, 152], [116, 176], [112, 200]], 2, 8, 0, 8)),
+        tex: tx(c, waves) + shine(c, 28, 16, 150, 100),
+      });
     } });
 };
 /* the two faces (after applyGender): a squarer jaw, strong shading, and blacked-out wayfarer shades */
