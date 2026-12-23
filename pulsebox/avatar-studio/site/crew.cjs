@@ -15,12 +15,12 @@ const OUT = process.argv[2] || require('path').resolve(__dirname, 'media/avatar-
        running across the whole banner (sizes match the lineup picture as it shows on the page, about 0.675 of its own size) */
     await p.evaluate(() => {
       const pol = { owned: allIds(), disabled: new Set() }; let seed = 9100, h = '';
+      /* scattered at random, not in rows: more people the further back, each smaller the further away (from a step behind the front row) */
+      let rs = 77; const rnd = () => { rs = (rs * 1664525 + 1013904223) >>> 0; return rs / 4294967296; };
       const ppl = [];
-      for (const t of [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.6]) {
-        const k = .66 * Math.pow(.74, t + .6) * .675, w = 230 * k, gap = w * .62, fy = 404 - (530 - (420 - (t + .6) * 56)) * .675;   /* starts a step behind the front row, so every person here is smaller than it */
-        for (let x = (t * 37) % gap; x < 760; x += gap * (.75 + ((seed >> 3) % 9) / 16)) {
-          seed += 41; ppl.push({ t, k, x: x + ((seed >> 5) % 11 - 5) * gap / 14, y: fy + (((seed >> 4) % 9) - 4) * k * 2, seed });
-        }
+      for (let i = 0; i < 150; i++) {
+        const t = 1.4 + Math.pow(rnd(), .6) * 4.4, k = .6 * Math.pow(.68, t) * .675, x = -20 + rnd() * 800, y = 404 - (530 - (420 - t * 56)) * .675 + (rnd() - .5) * 10;
+        seed += 41; ppl.push({ t, k, x, y, seed });
       }
       ppl.sort((a, b) => b.t - a.t);
       for (const f of ppl) {
@@ -55,20 +55,15 @@ const OUT = process.argv[2] || require('path').resolve(__dirname, 'media/avatar-
     const W0 = 230, H0 = 410;
     /* each one poses: hand on hip, wave, hands on hips, a lean; the two in front: one fixing his tie with both hands, one checking his iced-out watch */
     const POSE = ['hip', 'wave', 'lean', 'hips', 'tie', 'watch'];
-    /* ten more people behind, rows of 4, 3, 2 and 1 going far back: smaller, higher and hazier the further they are */
+    /* the crowd behind the front row, scattered at random: more people the further back, smaller and hazier with distance */
     const pol = { owned: allIds(), disabled: new Set() }, far = [];
-    /* the V keeps going back: five more on each side, each one higher, smaller and hazier, toward a point behind the leads */
-    let seed = 4100;
-    for (let t = 1; t <= 5; t++) for (const side of [-1, 1]) {
+    let seed = 4100, rs = 31; const rnd = () => { rs = (rs * 1664525 + 1013904223) >>> 0; return rs / 4294967296; };
+    for (let i = 0; i < 34; i++) {
+      const t = 1 + Math.pow(rnd(), .7) * 4.8, x = 30 + rnd() * 940, y = 420 - t * 56 + (rnd() - .5) * 16;
       const c = randomConfig(null, [], pol, seed += 37); c.bg = { id: null }; c.acc.pet = null; c.acc.float = null; c.acc.back = null;
-      far.push({ c, x: 500 + side * 380 * (1 - t / 8.2), y: 420 - t * 56, k: .66 * Math.pow(.74, t), fade: 1 - t * .17, z: -t, pose: ['hip', 'wave', 'lean', 'hips', null][(seed >> 2) % 5] });
+      far.push({ c, x, y, k: .6 * Math.pow(.68, t), fade: 1 - t * .16, z: -t, pose: ['hip', 'wave', 'lean', 'hips', null][(seed >> 2) % 5] });
     }
-    /* more of them straight behind the two of you, peeking out between and over the front rows */
-    for (const [x, t] of [[340, 1.3], [660, 1.3], [500, 1.9], [395, 2.4], [605, 2.4], [455, 3.1], [545, 3.1], [500, 3.9], [420, 4.4], [580, 4.4]]) {
-      const c = randomConfig(null, [], pol, seed += 37); c.bg = { id: null }; c.acc.pet = null; c.acc.float = null; c.acc.back = null;
-      far.push({ c, x, y: 420 - t * 56, k: .66 * Math.pow(.74, t), fade: 1 - t * .17, z: -t, pose: ['hip', 'wave', 'lean', 'hips', null][(seed >> 2) % 5] });
-    }
-    far.sort((a, b) => a.z - b.z);
+    far.sort((a, b) => a.z - b.z);   /* the farthest first, so nearer people stand in front */
     const back = far.map((f, i) => { const w = W0 * f.k, hh = H0 * f.k;
       return `<div style="position:absolute;left:${f.x - w / 2}px;top:${f.y - hh}px;width:${w}px;height:${hh}px;z-index:${f.z};filter:brightness(${.55 + f.fade * .45}) saturate(${.5 + f.fade * .5}) blur(${(1 - f.fade) * 1.4}px)">${avatarSvg(f.c, { view: 'full', tall: true, pose: f.pose }).replace('<svg', `<svg width="${w}" height="${hh}"`)}</div>`; }).join('');
     const h = crew.map((c, i) => { const [x, y, k, z] = POS[i], w = W0 * k, hh = H0 * k;
