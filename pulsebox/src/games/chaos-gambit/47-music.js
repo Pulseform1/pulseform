@@ -4,7 +4,7 @@
   // plays through the game's own sound output, so the mute button and pausing silence it too
   function playGood() {
     const ac = K.ac; if (!ac || !K.master) return;
-    const go = buf => { try { if (goodSrc) goodSrc.stop(); } catch (e) {} const s = ac.createBufferSource(), gn = ac.createGain(), t0 = ac.currentTime; gn.gain.setValueAtTime(0, t0); gn.gain.linearRampToValueAtTime(.32, t0 + .45); s.buffer = buf; s.connect(gn); gn.connect(K.master); s.start(); goodSrc = s; };
+    const go = buf => { try { if (goodSrc) goodSrc.stop(); } catch (e) {} const s = ac.createBufferSource(), gn = ac.createGain(), t0 = ac.currentTime; gn.gain.setValueAtTime(0, t0); gn.gain.linearRampToValueAtTime(.55, t0 + .3); s.buffer = buf; s.connect(gn); gn.connect(K.master); s.start(); goodSrc = s; };
     if (goodBuf) return go(goodBuf);
     const bin = atob(GOOD_MP3), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
     ac.decodeAudioData(u.buffer, b => { goodBuf = b; go(b); }, () => {});

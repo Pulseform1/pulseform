@@ -121,7 +121,8 @@
       const { p, q } = A.cap, v = VAL[p[1]], qx = sx(q) + SQ / 2, qy = sy(q) + SQ / 2;
       if (A.fin !== 'B') { shatter(p, q); slash(qx, qy, Math.atan2(sy(A.t) - sy(A.f), sx(A.t) - sx(A.f))); } sCapture(v);
       G.hold = .05 + v * .006; if (v >= 5) K.flash('#ffffff', .05); jolt(q);
-      const prev = G.log[G.log.length - 2]; if (prev && prev.m && (prev.m.x || prev.m.ep) && prev.m.t === A.t) say('RECAPTURE!', qx, qy - 46, '#ffd23f', 22); else if (v >= 5) say(v >= 9 ? 'QUEEN DOWN!' : 'ROOK DOWN!', qx, qy - 46, '#ff8a5a', 22);
+      const prev = G.log[G.log.length - 2]; if (prev && prev.m && (prev.m.x || prev.m.ep) && prev.m.t === A.t) say('RECAPTURE!', qx, qy - 46, '#ffd23f', 22); else if (v === 5) say('ROOK DOWN!', qx, qy - 46, '#ff8a5a', 22);
+      if (p[1] === 'Q') queenSlay(A, q);
     }
     if (A.cs) castleFx(A);
     threats(A);
@@ -340,7 +341,7 @@
   function startFork(sq, ts) {
     // only a real knight fork dances: the knight hits two or more worthwhile pieces and nothing can take it
     // safe: nothing attacks it, or it's defended and only bigger pieces (or the king) attack it, so taking it loses material
-    const pc = G.P.b[sq], foe = pc && other(pc[0]), low = pc ? cheapest(G.P, sq, foe) : 0, kn = !!pc && pc[1] === 'N' && (!attacked(G.P, sq, foe) || (attacked(G.P, sq, pc[0]) && low > 3));
+    const pc = G.P.b[sq], kn = !!pc && pc[1] === 'N' && risk(G.P, sq, pc[0]) === 0;
     G.fork = kn ? { sq, ts, t: -MUSIC_FIRST, n: -1, h: -1, bt: MUSIC_BEAT, nb: 15, music: true, c: pc[0] } : { sq, ts, t: 0, n: -1, h: -1, bt: BEAT, nb: 8 };
     if (kn) playGood();
     say('FORK!', sx(sq) + SQ / 2, sy(sq) - 10, '#ff7ad9', 26);

@@ -944,7 +944,8 @@ const GAME = {
       const { p, q } = A.cap, v = VAL[p[1]], qx = sx(q) + SQ / 2, qy = sy(q) + SQ / 2;
       if (A.fin !== 'B') { shatter(p, q); slash(qx, qy, Math.atan2(sy(A.t) - sy(A.f), sx(A.t) - sx(A.f))); } sCapture(v);
       G.hold = .05 + v * .006; if (v >= 5) K.flash('#ffffff', .05); jolt(q);
-      const prev = G.log[G.log.length - 2]; if (prev && prev.m && (prev.m.x || prev.m.ep) && prev.m.t === A.t) say('RECAPTURE!', qx, qy - 46, '#ffd23f', 22); else if (v >= 5) say(v >= 9 ? 'QUEEN DOWN!' : 'ROOK DOWN!', qx, qy - 46, '#ff8a5a', 22);
+      const prev = G.log[G.log.length - 2]; if (prev && prev.m && (prev.m.x || prev.m.ep) && prev.m.t === A.t) say('RECAPTURE!', qx, qy - 46, '#ffd23f', 22); else if (v === 5) say('ROOK DOWN!', qx, qy - 46, '#ff8a5a', 22);
+      if (p[1] === 'Q') queenSlay(A, q);
     }
     if (A.cs) castleFx(A);
     threats(A);
@@ -1163,7 +1164,7 @@ const GAME = {
   function startFork(sq, ts) {
     // only a real knight fork dances: the knight hits two or more worthwhile pieces and nothing can take it
     // safe: nothing attacks it, or it's defended and only bigger pieces (or the king) attack it, so taking it loses material
-    const pc = G.P.b[sq], foe = pc && other(pc[0]), low = pc ? cheapest(G.P, sq, foe) : 0, kn = !!pc && pc[1] === 'N' && (!attacked(G.P, sq, foe) || (attacked(G.P, sq, pc[0]) && low > 3));
+    const pc = G.P.b[sq], kn = !!pc && pc[1] === 'N' && risk(G.P, sq, pc[0]) === 0;
     G.fork = kn ? { sq, ts, t: -MUSIC_FIRST, n: -1, h: -1, bt: MUSIC_BEAT, nb: 15, music: true, c: pc[0] } : { sq, ts, t: 0, n: -1, h: -1, bt: BEAT, nb: 8 };
     if (kn) playGood();
     say('FORK!', sx(sq) + SQ / 2, sy(sq) - 10, '#ff7ad9', 26);
@@ -1410,7 +1411,7 @@ const GAME = {
   // plays through the game's own sound output, so the mute button and pausing silence it too
   function playGood() {
     const ac = K.ac; if (!ac || !K.master) return;
-    const go = buf => { try { if (goodSrc) goodSrc.stop(); } catch (e) {} const s = ac.createBufferSource(), gn = ac.createGain(), t0 = ac.currentTime; gn.gain.setValueAtTime(0, t0); gn.gain.linearRampToValueAtTime(.32, t0 + .45); s.buffer = buf; s.connect(gn); gn.connect(K.master); s.start(); goodSrc = s; };
+    const go = buf => { try { if (goodSrc) goodSrc.stop(); } catch (e) {} const s = ac.createBufferSource(), gn = ac.createGain(), t0 = ac.currentTime; gn.gain.setValueAtTime(0, t0); gn.gain.linearRampToValueAtTime(.55, t0 + .3); s.buffer = buf; s.connect(gn); gn.connect(K.master); s.start(); goodSrc = s; };
     if (goodBuf) return go(goodBuf);
     const bin = atob(GOOD_MP3), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
     ac.decodeAudioData(u.buffer, b => { goodBuf = b; go(b); }, () => {});
@@ -1459,7 +1460,7 @@ const GAME = {
     const ac = K.ac; if (!ac || !K.master) return;
     const st = G && screen === 'game' && !G.over ? stakes() : 0, h = G && screen === 'game' ? Math.max(G.hype || 0, st) : 0; if (G) { G.hype = Math.max(0, h - dt * .075); G.stakes = st; }
     // the owner's clip (a knight's fork) gets the stage to itself
-    const duck = G && G.fork && G.fork.music ? .15 : 1, target = h > 0 ? .3 * Math.min(1, h * 1.4) * duck : 0;
+    const duck = G && G.fork && G.fork.music ? 0 : 1, target = h > 0 ? .3 * Math.min(1, h * 1.4) * duck : 0;
     if (target > 0 && !HYPE.src && HYPE.buf) { const s = ac.createBufferSource(), gn = ac.createGain(); s.buffer = HYPE.buf; s.loop = true; gn.gain.value = 0; s.connect(gn); gn.connect(K.master); s.start(); HYPE.src = s; HYPE.gain = gn; HYPE.t0 = ac.currentTime; }
     if (!HYPE.src) return;
     HYPE.gain.gain.setTargetAtTime(target, ac.currentTime, target > HYPE.gain.gain.value ? .25 : .9);
@@ -1725,7 +1726,7 @@ const GAME = {
     } finally { if (G === g0) G.sacPend = null; }
   }
   // is this rook move a sacrifice? (checked right after the move)
-  function isRookSac(P, m, side) { return m.p[1] === 'R' && !m.cs && legal(P).length > 0 && risk(P, m.t, side) >= 2; }
+  function isRookSac(P, m, side) { return m.p[1] === 'R' && !m.cs && !(m.x && VAL[m.x[1]] >= 5) && legal(P).length > 0 && risk(P, m.t, side) >= 2; }
   function startSac(rec) {
     G.sac = { sq: rec.m.t, side: rec.side, t: 0, line: SAC_LINES[Math.floor(R() * SAC_LINES.length)], ev: 0 };
     G.sacXP = (G.sacXP || 0) + (mine(rec.side === 'w' ? 0 : 1) ? 1 : 0);
@@ -1766,6 +1767,77 @@ const GAME = {
   }
   // where a board point lands on screen under a camera [focus x, focus y, scale, screen x, screen y]
   const camScr = (C, x, y) => [(C[3] != null ? C[3] : C[0]) + (x - C[0]) * C[2], (C[4] != null ? C[4] : C[1]) + (y - C[1]) * C[2]];
+  /* ---------- move ratings need everyone's OK, and moves can wait for a confirm ---------- */
+  // ratings show only when the setting is on AND every other human in the match agreed before it started
+  const RATE = () => !!(G && SV().rate && G.rateOK);
+  function setupRate() {
+    const net = G.seats.filter(o => o && o.kind === 'net').length, loc = G.seats.filter(o => o && o.kind === 'me').length;
+    G.rateNeed = net; G.rateYes = 0; G.rateAsk = null; G.rateIn = null;
+    if (!net && loc < 2) { G.rateOK = true; return; }
+    G.rateOK = false; if (!SV().rate) return;
+    if (net) { G.rateAsk = { state: 'wait' }; setTimeout(() => { if (G && G.online) MP.send({ t: 'rateReq' }); }, 400); }
+    else G.rateAsk = { state: 'local' };
+  }
+  function rateMsg(m) {
+    if (m.t === 'rateReq') { if (!G.log.length) G.rateIn = { from: m.from }; else MP.send({ t: 'rateAns', ok: false, for: m.from }); return true; }
+    if (m.t === 'rateAns') { if (m.for !== MP.id || !G.rateAsk) return true; if (m.ok) { G.rateYes++; if (G.rateYes >= G.rateNeed) { G.rateOK = true; G.rateAsk = null; note('Your opponent agreed: move ratings are on.'); rateNow(); } } else { G.rateAsk = { state: 'no' }; note('Your opponent said no to move ratings.'); } return true; }
+    return false;
+  }
+  function rateAgree(ok) {
+    if (G.rateIn) { MP.send({ t: 'rateAns', ok, for: G.rateIn.from }); G.rateIn = null; K.sfx(ok ? 660 : 220, .06, 'triangle', .05); return; }
+    if (G.rateAsk && G.rateAsk.state === 'local') { G.rateAsk = ok ? null : { state: 'no' }; if (ok) { G.rateOK = true; rateNow(); } }
+  }
+  const rateModal = () => G && !G.over && (G.rateIn || (G.rateAsk && G.rateAsk.state === 'local'));
+  function drawRateModal(g) {
+    if (!rateModal()) return; const x = BX + 64, y = BY + SQ * 2.5, w = SQ * 8 - 128, h = 190;
+    g.fillStyle = 'rgba(10,8,14,.55)'; g.fillRect(BX, BY, SQ * 8, SQ * 8); btns.push({ x: BX, y: BY, w: SQ * 8, h: SQ * 8, fn: () => {} });
+    g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 24; card(g, x, y, w, h, { fill: PAN }); g.restore(); rr(g, x, y, w, 6, 3); g.fillStyle = '#26c2a3'; g.fill();
+    icon(g, 'coach', x + 24, y + 24, 30, '#5ff0c8');
+    txt(g, G.rateIn ? 'Your opponent wants move ratings' : 'Move ratings are on', x + 66, y + 40, HF(21), INK);
+    txt(g, G.rateIn ? 'Live grades and an eval bar for the whole match. Allow it?' : 'Does your opponent agree to grades and an eval bar?', x + 24, y + 82, BF(16), MUT);
+    button(g, G.rateIn ? 'Allow' : 'Agree', x + 24, y + 116, (w - 72) / 2, 50, () => rateAgree(true), { size: 19 });
+    button(g, 'No thanks', x + 48 + (w - 72) / 2, y + 116, (w - 72) / 2, 50, () => rateAgree(false), { col: PAN3, size: 19 });
+  }
+
+  // confirm moves: the move waits on the board with a tick and a cross
+  function tryMove(m) { if (SV().confirm && !(G.online && !mine(seatOf()))) { G.pend = m; G.sel = -1; K.sfx(520, .03, 'triangle', .04); return; } doMove(m); }
+  function drawPend(g) {
+    const m = G.pend; if (!m || G.over || G.anim) { if (G.pend && (G.over || G.turn === 'c')) G.pend = null; return; } const x = sx(m.t), y = sy(m.t), side = G.P.side;
+    g.fillStyle = 'rgba(255,214,90,.35)'; g.fillRect(sx(m.f), sy(m.f), SQ, SQ); g.fillStyle = 'rgba(255,214,90,.5)'; g.fillRect(x, y, SQ, SQ);
+    drawPiece(g, m.pr ? side + m.pr : m.p, x, y, 1, .65);
+    const by = y < BY + SQ ? y + SQ + 6 : y - 46, bx = Math.min(Math.max(x + SQ / 2 - 50, BX + 4), BX + SQ * 8 - 104);
+    // a click anywhere else on the board takes the move back
+    btns.push({ x: BX, y: BY, w: SQ * 8, h: SQ * 8, fn: () => { G.pend = null; } });
+    const b2 = (x2, ok) => { const hv = mx >= x2 && mx <= x2 + 46 && my >= by && my <= by + 40; rr(g, x2, by, 46, 40, 10); g.fillStyle = ok ? (hv ? '#95c760' : '#81b64c') : (hv ? '#d65a52' : '#b8433c'); g.fill();
+      g.strokeStyle = '#fff'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); if (ok) { g.moveTo(x2 + 13, by + 21); g.lineTo(x2 + 21, by + 29); g.lineTo(x2 + 34, by + 12); } else { g.moveTo(x2 + 15, by + 12); g.lineTo(x2 + 31, by + 28); g.moveTo(x2 + 31, by + 12); g.lineTo(x2 + 15, by + 28); } g.stroke();
+      btns.push({ x: x2, y: by, w: 46, h: 40, fn: () => { const p2 = G.pend; G.pend = null; if (ok && p2 && legal(G.P).some(o => uciOf(o) === uciOf(p2))) doMove(p2); } }); };
+    b2(bx, true); b2(bx + 54, false);
+  }
+
+  /* ---------- the queenslayer: whoever takes a queen gets a moment, and a mark that stays with it ---------- */
+  function queenSlay(A, q) {
+    const x = sx(A.t) + SQ / 2, y = sy(A.t) + SQ / 2;
+    G.scorch.push({ sq: q, a: 1, r: R() * TAU, perm: true }); G.cracks.push({ sq: q, a: 1, r: R() * TAU });
+    G.qslay = { sq: A.t, t: 0 }; G.slayer = { sq: A.t, p: null };
+    say('QUEENSLAYER!', x, y - 60, '#ff9a3a', 30);
+    setTimeout(() => { if (!G) return; fireball(x, y, .5); fx({ k: 'flare', x, y: y - 10, life: .5, c: '255,170,80', s: 2.2 }); for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; fx({ k: 'spark', x: x + Math.cos(a) * SQ * .5, y: y + Math.sin(a) * SQ * .5, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60 - 80, g: -30, life: .9, s: 3, c: i % 2 ? '#ff8a3a' : '#ffd23f' }); }
+      sBoom(false); sBell(220, [0, 3, 7, 12], .08, .07); K.shake(6); }, 250);
+  }
+  function stepSlayer(dt) {
+    if (G.qslay) { G.qslay.t += dt; if (G.qslay.t > 1.3) G.qslay = null; }
+    const S3 = G.slayer; if (!S3) return; if (!S3.p) { if (G.anim) return; S3.p = G.P.b[S3.sq]; if (!S3.p) { G.slayer = null; return; } } if (!G.anim && G.P.b[S3.sq] !== S3.p) { G.slayer = null; return; }
+    if (R() < dt * 6) fx({ k: 'spark', x: sx(S3.sq) + SQ / 2 + (R() - .5) * 30, y: sy(S3.sq) + SQ * .6, vx: (R() - .5) * 10, vy: -40 - R() * 30, g: -20, life: .7, s: 2, c: R() < .5 ? '#ff8a3a' : '#ffd23f' });
+  }
+  // the spin and rise right after the take
+  function qslayPose(s) { const Q2 = G.qslay; if (!Q2 || Q2.sq !== s) return null; const t = Q2.t, k = Math.min(1, t / 1.1); return { rot: ease(k) * TAU, lift: Math.sin(k * Math.PI) * 26, sc: 1 + Math.sin(k * Math.PI) * .18 }; }
+  // the mark: an ember glow and a little gold crown over the piece for the rest of the game
+  function drawSlayer(g) {
+    const S3 = G.slayer; if (!S3 || !S3.p || G.anim) return; const x = sx(S3.sq) + SQ / 2, y = sy(S3.sq) + SQ / 2;
+    g.save(); g.globalCompositeOperation = 'lighter'; const gr = g.createRadialGradient(x, y + 8, 4, x, y + 8, SQ * .7); gr.addColorStop(0, 'rgba(255,120,40,' + (.22 + .08 * Math.sin(T * 5)) + ')'); gr.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = gr; g.fillRect(x - SQ, y - SQ, SQ * 2, SQ * 2); g.restore();
+    const cy = y - SQ * .52 + Math.sin(T * 3) * 2; g.fillStyle = '#ffd23f'; g.strokeStyle = '#7a4a00'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - 10, cy + 5); g.lineTo(x - 10, cy - 3); g.lineTo(x - 5, cy + 1); g.lineTo(x, cy - 6); g.lineTo(x + 5, cy + 1); g.lineTo(x + 10, cy - 3); g.lineTo(x + 10, cy + 5); g.closePath(); g.fill(); g.stroke();
+  }
+  // the crown follows its piece
+  function slayerMove(m) { const S3 = G.slayer; if (S3 && m.f === S3.sq) { S3.sq = m.t; S3.p = null; } }
   /* ---------- the game ---------- */
   // seats: 0 White, 1 Black, 2 Chaos. kind: 'me' (played on this device), 'bot', 'net' (someone online)
   const SEATC = ['#f4f1e8', '#2c2a33', '#c77dff'], SEATN = ['White', 'Black', 'Chaos'];
@@ -1774,10 +1846,11 @@ const GAME = {
   function newGame(mode, seats, online, clk) {
     G = { scorch: [], cracks: [], trail: [], jolt: null, land: null, hold: 0, ifr: null, ghosts: [], fork: null, prom: null, wall: null, wave: null, punch: null, threat: null, evHist: [0], drop: null, snap: null, banner: null, mode, seats, online: !!online, P: fromFen(START), turn: 'w', n: 0, log: [], sel: -1, tool: null, shoveFrom: -1, anim: null, over: null, busy: false, wait: 0, ev: {}, last: null, promo: null, msg: '', msgT: 0, caps: { w: [], b: [] }, lastGrade: null, std: true, chk: null, mate: null, mateDone: null, cheer: null, turnaround: null, sweep: null, lead: 0, lastTurn: 'w', sac: null, sacPend: null };
     G.P.hist.push(posKey(G.P));
+    setupRate(); G.pend = null; G.slayer = null; G.qslay = null;
     G.clock = clockFor(clk != null ? clk : SV().clock); G.hype = 0; G.xpRes = null; applyTheme(); hypeLoad();
     flip = seats[1].kind === 'me' && seats[0].kind !== 'me';
     screen = 'game'; FX.length = 0;
-    if (SV().rate) rateNow();
+    if (RATE()) rateNow();
     K.chime(523, [0, 4, 7, 12]);
   }
   const seatOf = () => G.turn === 'c' ? 2 : G.turn === 'w' ? 0 : 1;
@@ -1789,11 +1862,12 @@ const GAME = {
   /* moves and chaos actions: the same code for everyone (online, each device plays them in the same order) */
   function doMove(m, remote) {
     if (G.over || G.turn === 'c') return;
+    G.pend = null; slayerMove(m);
     const P = G.P, before = clone(P), L = legal(P), san = sanOf(P, m, L), side = P.side;
     if (!remote && G.online) MP.send({ t: 'mv', u: uciOf(m), n: G.n, ck: G.clock ? G.clock[P.side] : undefined });
     if (G.clock) { G.clock[P.side] += G.clock.inc; G.clock.tick = 99; }
     G.n++;
-    for (const c of G.cracks) c.a -= .1; G.cracks = G.cracks.filter(c => c.a > 0); if (G.mode !== 'chaos') { for (const c of G.scorch) c.a -= .1; G.scorch = G.scorch.filter(c => c.a > 0); }
+    for (const c of G.cracks) c.a -= .1; G.cracks = G.cracks.filter(c => c.a > 0); if (G.mode !== 'chaos') { for (const c of G.scorch) if (!c.perm) c.a -= .1; G.scorch = G.scorch.filter(c => c.a > 0); }
     if (m.x || m.ep) { G.caps[side].push(m.x || other(side) + 'P'); }
     const ev = applyMove(P, m);
     G.anim = moveAnim(m, side, inCheck(P, P.side)); G.threat = null; G.prom = null;
@@ -1809,7 +1883,7 @@ const GAME = {
     if (isRookSac(P, m, side)) sacCheck(rec);
     G.chk = inCheck(P, P.side) && legal(P).length ? { sq: kingSq(P, P.side), from: checkers(P), t: 0, on: 0 } : null;
     if (ev.glued) { setTimeout(() => { say('STUCK!', cx, cy - 20, '#6ee06e', 22); burst(cx, cy, ['#6ee06e', '#3aa04a'], 20, 140); K.sfx(120, .3, 'sine', .1, -30); }, 220); }
-    if (SV().rate) gradeMove(rec);
+    if (RATE()) gradeMove(rec);
     G.sel = -1;
     if (endCheck()) return;
     if (G.mode === 'chaos' && side === 'b') startChaos(); else G.turn = P.side;
@@ -1817,7 +1891,7 @@ const GAME = {
   }
   function startChaos() {
     G.turn = 'c';
-    for (const sc of G.scorch) sc.a -= .25; G.scorch = G.scorch.filter(sc => sc.a > 0); for (const c of G.cracks) c.a -= .34; G.cracks = G.cracks.filter(c => c.a > 0);
+    for (const sc of G.scorch) if (!sc.perm) sc.a -= .25; G.scorch = G.scorch.filter(sc => sc.a > 0); for (const c of G.cracks) c.a -= .34; G.cracks = G.cracks.filter(c => c.a > 0);
     const ev = chaosTick(G.P);
     for (const bl of ev.blasts) {
       const x = sx(bl.sq) + SQ / 2, y = sy(bl.sq) + SQ / 2;
@@ -1844,7 +1918,7 @@ const GAME = {
     G.log.push({ san: a.k === 'pass' ? '—' : TOOLS[a.k].n + (a.sq != null ? ' ' + sqName(a.k === 'shove' ? a.to : a.sq) : ''), side: 'c', chaos: a.k });
     G.tool = null; G.shoveFrom = -1;
     G.turn = 'w';
-    if (SV().rate) rateNow();
+    if (RATE()) rateNow();
     endCheck(); G.wait = 0;
   }
   // is it over? mate, a draw, or Chaos's 40 points
@@ -1900,7 +1974,7 @@ const GAME = {
     G.evHist.push(a.cp);
   }
   function accuracy(side) { const L = G.log.filter(r => r.side === side && r.grade); if (!L.length) return null; return Math.round(L.reduce((s, r) => s + r.grade.acc, 0) / L.length); }
-  function toggleRate() { const s = SV(); s.rate = !s.rate; K.persist(); if (s.rate && G) { rateNow(); for (const r of G.log) if (r.m && !r.grade) gradeMoveOld(r); } }
+  function toggleRate() { if (G && !G.rateOK) { note(G.rateAsk && G.rateAsk.state === 'wait' ? 'Waiting for your opponent to allow move ratings.' : 'Move ratings need your opponent to agree before the match.'); return; } const s = SV(); s.rate = !s.rate; K.persist(); if (s.rate && G) { rateNow(); for (const r of G.log) if (r.m && !r.grade) gradeMoveOld(r); } }
   // grade moves played while ratings were off (from the positions kept with them)
   async function gradeMoveOld(rec) { const i = G.log.indexOf(rec), next = G.log.slice(i + 1).find(r => r.before); const after = next ? next.before : clone(G.P); const b = await evalOf(rec.before), a = await evalOf(after); if (!G || !G.log.includes(rec)) return; CHAOSY = rec.before.traps.length > 0 || rec.before.cx.score > 0; hangPos = after; rec.grade = grade(b, a, rec.side, rec.m, rec.ply, bookMove(rec)); hangPos = null; }
 
@@ -1918,7 +1992,8 @@ const GAME = {
   }
   // a click on the board
   function boardClick(s) {
-    if (!G || G.over || s < 0 || G.sac) return;
+    if (!G || G.over || s < 0 || G.sac || rateModal()) return;
+    if (G.pend) { G.pend = null; }
     const st = seatOf(); if (!mine(st)) return;
     const P = G.P;
     if (G.turn === 'c') {
@@ -1934,7 +2009,7 @@ const GAME = {
     if (G.sel >= 0) {
       const ms = L.filter(m => m.f === G.sel && m.t === s);
       if (ms.length > 1) { G.promo = { f: G.sel, t: s }; return; }
-      if (ms.length === 1) return doMove(ms[0]);
+      if (ms.length === 1) return tryMove(ms[0]);
     }
     G.sel = P.b[s] && P.b[s][0] === P.side ? s : -1;
     if (G.sel >= 0 && P.stuck[s]) { note('That piece is glued for ' + P.stuck[s] + ' more turn' + (P.stuck[s] > 1 ? 's' : '') + '!'); G.sel = -1; }
@@ -2108,7 +2183,8 @@ const GAME = {
       txt(g, 'Lv ' + L.n, x + 16, y + 22, HF(20), '#ffd23f'); txt(g, 'LOCKER', x + 182, y + 22, HF(15), '#f0b8ff', 'right');
       rr(g, x + 16, y + 40, 164, 10, 5); g.fillStyle = '#2a2530'; g.fill(); rr(g, x + 16, y + 40, Math.max(10, 164 * L.into / L.need), 10, 5); g.fillStyle = '#c77dff'; g.fill();
       btns.push({ x, y, w: 196, h: 64, fn: () => { screen = 'locker'; lockTab = 'skin'; K.sfx(520, .05, 'triangle', .06); } }); }
-    if (s.played) txt(g, 'Games played ' + s.played + '  ·  wins ' + s.wins, 640, y2 + 178, BF(15), '#8f8a99', 'center');
+    toggle(g, 260, y2 + 164, !!s.confirm, () => { s.confirm = !s.confirm; K.persist(); }); txt(g, 'Confirm moves', 328, y2 + 179, HF(16), s.confirm ? INK : MUT);
+    if (s.played) txt(g, 'Games played ' + s.played + '  ·  wins ' + s.wins, 1020, y2 + 178, BF(15), '#8f8a99', 'right');
     g.restore();
   }
   // an on/off switch
@@ -2161,6 +2237,7 @@ const GAME = {
       const lift = (s === G.sel ? 1.1 : 1) * breathe(s) * (slumped(p) ? .95 : 1), wob = (P.stuck[s] ? Math.sin(T * 8 + s) * 1.5 : 0) + chkRecoil(s)[0] + trembleOf(s), [jx, j1] = joltOf(s), j0 = j1 + chkRecoil(s)[1], jy = j0 - mateHop(s, p) - cheerHop(s, p) - sacLift(s) + (slumped(p) ? 3 : 0) - waveOf(s) * 3.5 - (G.fork && G.fork.ts.includes(s) ? forkGlow(s) * 3 : 0) - (s === G.sel ? 4 + Math.sin(T * 6) * 3 : 0);
       if (s === G.sel) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(sx(s) + SQ / 2, sy(s) + SQ * .88, SQ * .3, SQ * .07, 0, 0, TAU); g.fill(); }
       if (G.prom && G.prom.sq === s) { drawProm(g, G.prom); continue; }
+      { const QP = qslayPose(s); if (QP) { g.save(); g.translate(sx(s) + SQ / 2, sy(s) + SQ / 2 - QP.lift); g.rotate(QP.rot); g.scale(QP.sc, QP.sc); drawPiece(g, p, -SQ / 2, -SQ / 2); g.restore(); continue; } }
       if (G.fork && G.fork.music && s === G.fork.sq && p[1] === 'N' && !A) { drawDanceKnight(g, p, s); continue; }
       if (G.land && G.land.sq === s) { const k = G.land.t / .36, sq = Math.sin(k * Math.PI * 2) * (1 - k) * (.14 + (G.land.w || .6) * .14); g.save(); g.translate(sx(s) + SQ / 2, sy(s) + SQ * .9); g.scale(1 + sq, 1 - sq); drawPiece(g, p, -SQ / 2, -SQ * .9); g.restore(); }
       else drawPiece(g, p, sx(s) + wob + jx, sy(s) + jy, lift);
@@ -2176,16 +2253,16 @@ const GAME = {
     // bombs sit on top
     for (const t of P.traps) if (t.k === 'bomb') { const d = G.drop && G.drop.sq === t.sq ? 1 - ease(Math.min(1, G.drop.t / .35)) : 0; if (d > 0) { g.fillStyle = 'rgba(0,0,0,' + (.35 * (1 - d)) + ')'; g.beginPath(); g.ellipse(sx(t.sq) + SQ / 2, sy(t.sq) + SQ - 12, 22 * (1 - d * .6), 6, 0, 0, TAU); g.fill(); } drawBomb(g, sx(t.sq), sy(t.sq) - d * 320, t.t, T); }
     // the coach's better move, after a slip
-    const LGa = G.lastGrade; if (LGa && SV().rate && LGa.rec.best && ['inaccuracy', 'mistake', 'blunder'].includes(LGa.rec.grade.k) && G.log[G.log.length - 1] === LGa.rec) arrow(g, sqOf(LGa.rec.best.slice(0, 2)), sqOf(LGa.rec.best.slice(2, 4)), '#81b64c', .7 * Math.min(1, LGa.t * 2));
+    const LGa = G.lastGrade; if (LGa && RATE() && LGa.rec.best && ['inaccuracy', 'mistake', 'blunder'].includes(LGa.rec.grade.k) && G.log[G.log.length - 1] === LGa.rec) arrow(g, sqOf(LGa.rec.best.slice(0, 2)), sqOf(LGa.rec.best.slice(2, 4)), '#81b64c', .7 * Math.min(1, LGa.t * 2));
     // where the chosen piece can go
     if (G.sel >= 0 && !G.over) for (const m of legal(P).filter(o => o.f === G.sel)) { const x = sx(m.t) + SQ / 2, y = sy(m.t) + SQ / 2; g.fillStyle = 'rgba(20,20,20,.22)'; g.beginPath(); if (P.b[m.t] || m.ep) { g.lineWidth = 7; g.strokeStyle = 'rgba(20,20,20,.25)'; g.arc(x, y, SQ / 2 - 5, 0, TAU); g.stroke(); const r = SQ / 2 - 3 + Math.sin(T * 10) * 2, c = 14; g.strokeStyle = 'rgba(230,50,40,.85)'; g.lineWidth = 4; for (const [a1, b1] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { g.beginPath(); g.moveTo(x + a1 * r, y + b1 * (r - c)); g.lineTo(x + a1 * r, y + b1 * r); g.lineTo(x + a1 * (r - c), y + b1 * r); g.stroke(); } } else { g.arc(x, y, 13, 0, TAU); g.fill(); } }
     // the grade of the last move, on its square
-    const LG = G.lastGrade; if (LG && SV().rate && LG.rec.m) { const C = CLS[LG.rec.grade.k], q = LG.rec.m.t, s2 = back(Math.min(1, LG.t * 3)), x = sx(q) + SQ - 14, y = sy(q) + 12;
+    const LG = G.lastGrade; if (LG && RATE() && LG.rec.m) { const C = CLS[LG.rec.grade.k], q = LG.rec.m.t, s2 = back(Math.min(1, LG.t * 3)), x = sx(q) + SQ - 14, y = sy(q) + 12;
       g.save(); g.translate(x, y); g.scale(s2, s2); g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(1, 3, 17, 0, TAU); g.fill(); g.fillStyle = C.c; g.beginPath(); g.arc(0, 0, 17, 0, TAU); g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 2.5; g.stroke(); txt(g, C.g, 0, 1, HF(C.g.length > 1 ? 13 : 16), '#ffffff', 'center'); g.restore(); }
     // promotion: pick a piece
     if (G.promo) { const t = G.promo.t, side = G.P.side; g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(BX, BY, SQ * 8, SQ * 8);
       btns.push({ x: BX, y: BY, w: SQ * 8, h: SQ * 8, fn: () => { G.promo = null; } });
-      ['Q', 'R', 'B', 'N'].forEach((k, i) => { const x = sx(t), y = sy(t) + (rowOf(t) === 0 !== flip ? i : -i) * SQ; rr(g, x + 2, y + 2, SQ - 4, SQ - 4, 12); g.fillStyle = '#f4f1e8'; g.fill(); drawPiece(g, side + k, x, y); btns.push({ x, y, w: SQ, h: SQ, fn: () => { const m = legal(G.P).find(o => o.f === G.promo.f && o.t === t && o.pr === k); G.promo = null; if (m) doMove(m); } }); });
+      ['Q', 'R', 'B', 'N'].forEach((k, i) => { const x = sx(t), y = sy(t) + (rowOf(t) === 0 !== flip ? i : -i) * SQ; rr(g, x + 2, y + 2, SQ - 4, SQ - 4, 12); g.fillStyle = '#f4f1e8'; g.fill(); drawPiece(g, side + k, x, y); btns.push({ x, y, w: SQ, h: SQ, fn: () => { const m = legal(G.P).find(o => o.f === G.promo.f && o.t === t && o.pr === k); G.promo = null; if (m) tryMove(m); } }); });
       }
     // Chaos's turn: the board's edge glows purple
     if (G.turn === 'c') { const k = .35 + .2 * Math.sin(T * 4); g.save(); g.shadowColor = PUR; g.shadowBlur = 30; g.strokeStyle = 'rgba(199,125,255,' + k + ')'; g.lineWidth = 5; rr(g, BX - 3, BY - 3, SQ * 8 + 6, SQ * 8 + 6, 8); g.stroke(); g.restore(); }
@@ -2202,7 +2279,7 @@ const GAME = {
   }
   // a player's bar, above or below the board (like a chess club app)
   function playerBar(g, s, y) {
-    const st = G.seats[s], on = !G.over && seatOf() === s, side = s ? 'b' : 'w', caps = G.caps[side], ac = SV().rate ? accuracy(side) : null;
+    const st = G.seats[s], on = !G.over && seatOf() === s, side = s ? 'b' : 'w', caps = G.caps[side], ac = RATE() ? accuracy(side) : null;
     if (on) { rr(g, BX - 4, y - 3, SQ * 8 + 8, 48, 10); g.fillStyle = 'rgba(129,182,76,.18)'; g.fill(); }
     rr(g, BX, y, 40, 40, 8); g.fillStyle = s ? '#3a3733' : '#e8e4da'; g.fill(); drawPiece(g, side + 'K', BX - 18, y - 18, .55);
     txt(g, st.name || SEATN[s], BX + 52, y + 13, HF(16), INK); txt(g, (st.kind === 'bot' ? 'Bot · ' + LEVELS[st.lv].n + (s < 2 ? ' (' + LEVELS[st.lv].elo + ')' : '') : st.kind === 'net' ? 'Online' : 'You') + ' · ' + SEATN[s], BX + 52, y + 32, BF(13), MUT);
@@ -2243,7 +2320,7 @@ const GAME = {
     }
     // the coach
     const LG = G.lastGrade;
-    if (SV().rate) {
+    if (RATE()) {
       card(g, x0, y, w, 74, { fill: PAN });
       if (LG && LG.rec.grade) { const C = CLS[LG.rec.grade.k], s2 = back(Math.min(1, LG.t * 3)); g.save(); g.translate(x0 + 38, y + 37); g.scale(s2, s2); g.fillStyle = C.c; g.beginPath(); g.arc(0, 0, 22, 0, TAU); g.fill(); txt(g, C.g, 0, 1, HF(C.g.length > 1 ? 15 : 19), '#fff', 'center'); g.restore();
         sparkline(g, x0 + w - 150, y + 12, 134, 50);
@@ -2256,12 +2333,12 @@ const GAME = {
     const rows = []; for (const r of G.log) { if (r.side === 'w' || !rows.length) rows.push({}); rows[rows.length - 1][r.side] = r; }
     const fit = Math.max(1, Math.floor((bottom - y - 12) / 30)), vis = rows.slice(-fit), cols = G.mode === 'chaos' ? [['w', 56], ['b', 216], ['c', 376]] : [['w', 70], ['b', 290]];
     vis.forEach((row, i) => { const yy = y + 22 + i * 30, n = rows.length - vis.length + i + 1; if (i % 2) { g.fillStyle = 'rgba(255,255,255,.03)'; g.fillRect(x0 + 6, yy - 15, w - 12, 30); } txt(g, n + '.', x0 + 16, yy, BF(15, 700), '#77736c');
-      cols.forEach(([k, xx]) => { const r = row[k]; if (!r) return; let tx = x0 + xx; if (r.grade && SV().rate) { const C = CLS[r.grade.k]; g.fillStyle = C.c; g.beginPath(); g.arc(tx + 9, yy, 10, 0, TAU); g.fill(); txt(g, C.g, tx + 9, yy + 1, HF(C.g.length > 1 ? 9 : 11), '#fff', 'center'); tx += 26; } else if (k === 'c' && r.chaos && r.chaos !== 'pass') { icon(g, r.chaos, tx, yy - 9, 18, TOOLS[r.chaos].col); tx += 24; } txt(g, r.san, tx, yy, HF(15, 700), k === 'c' ? PUR : INK); }); });
+      cols.forEach(([k, xx]) => { const r = row[k]; if (!r) return; let tx = x0 + xx; if (r.grade && RATE()) { const C = CLS[r.grade.k]; g.fillStyle = C.c; g.beginPath(); g.arc(tx + 9, yy, 10, 0, TAU); g.fill(); txt(g, C.g, tx + 9, yy + 1, HF(C.g.length > 1 ? 9 : 11), '#fff', 'center'); tx += 26; } else if (k === 'c' && r.chaos && r.chaos !== 'pass') { icon(g, r.chaos, tx, yy - 9, 18, TOOLS[r.chaos].col); tx += 24; } txt(g, r.san, tx, yy, HF(15, 700), k === 'c' ? PUR : INK); }); });
     if (!rows.length) txt(g, 'No moves yet', x0 + w / 2, y + 40, BF(16), '#6a665f', 'center');
     // the action bar
     const ay = 622, bw = (w - 16) / 3;
     const act = (i, ic, label, fn, o = {}) => { const bx = x0 + i * (bw + 8), hv = button(g, '', bx, ay, bw, 50, fn, Object.assign({ col: PAN2, flat: true }, o)); icon(g, ic, bx + 18, ay + 13, 24, o.ic || INK); txt(g, label, bx + 52, ay + 26, HF(15), INK); };
-    act(0, 'coach', 'Ratings ' + (SV().rate ? 'on' : 'off'), toggleRate, { col: SV().rate ? '#1f5a50' : PAN2, ic: SV().rate ? '#5ff0c8' : MUT });
+    act(0, 'coach', 'Ratings ' + (RATE() ? 'on' : G.rateOK ? 'off' : 'locked'), toggleRate, { col: RATE() ? '#1f5a50' : PAN2, ic: RATE() ? '#5ff0c8' : MUT });
     act(1, 'flip', 'Flip board', () => { flip = !flip; });
     act(2, G.over ? 'home' : 'flag', G.over ? 'Menu' : 'Resign', () => { if (G.over) return leaveGame(); const s = [0, 1, 2].find(mine); if (s == null) return leaveGame(); if (G.online) MP.send({ t: 'resign', s, n: G.n }); resign(s); }, { col: '#4a2a28' });
     // a short message over the board
@@ -2286,7 +2363,7 @@ const GAME = {
     txt(g, head, cx, BY + 266, HF(36), INK, 'center'); txt(g, O.why, cx, BY + 304, BF(18), MUT, 'center');
     const XR = G.xpRes; if (XR) { const k = Math.min(1, Math.max(0, (O.t - 1.5) * 2)); txt(g, '+' + Math.round(XR.xp * k) + ' XP', BX + SQ * 8 - 100, BY + 176, HF(22), '#ffd23f', 'center'); if (XR.up && k >= 1) { const p = 1 + .08 * Math.sin(T * 8); g.save(); g.translate(BX + SQ * 8 - 100, BY + 204); g.scale(p, p); txt(g, 'LEVEL ' + XR.lvl + '!', 0, 0, HF(18), '#c77dff', 'center'); g.restore(); }
       if (XR.unl.length && k >= 1) txt(g, 'Unlocked: ' + XR.unl.join(', '), cx, BY + 462, BF(15), '#f0b8ff', 'center'); }
-    if (SV().rate) { [['w', cx - 120], ['b', cx + 120]].forEach(([sd, x]) => { const ac = accuracy(sd), n = k2 => G.log.filter(r => r.side === sd && r.grade && r.grade.k === k2).length;
+    if (RATE()) { [['w', cx - 120], ['b', cx + 120]].forEach(([sd, x]) => { const ac = accuracy(sd), n = k2 => G.log.filter(r => r.side === sd && r.grade && r.grade.k === k2).length;
         txt(g, (sd === 'w' ? 'White ' : 'Black ') + (ac == null ? '–' : ac + '%'), x, BY + 328, HF(15), '#9fd36a', 'center');
         let bx = x - 66; for (const k2 of ['best', 'mistake', 'blunder']) { const C = CLS[k2]; g.fillStyle = C.c; g.beginPath(); g.arc(bx, BY + 352, 9, 0, TAU); g.fill(); txt(g, C.g, bx, BY + 353, HF(C.g.length > 1 ? 8 : 10), '#fff', 'center'); txt(g, String(n(k2)), bx + 14, BY + 353, BF(14, 800), INK); bx += 50; } }); }
     if (a >= 1) { if (!G.online || MP.isHost()) button(g, 'Rematch', BX + 100, BY + 378, 190, 56, rematch, { size: 20 }); else txt(g, 'Waiting for the host…', BX + 195, BY + 406, BF(16), MUT, 'center');
@@ -2309,6 +2386,7 @@ const GAME = {
       },
       onMsg: m => {
         if (!G || !G.online) return;
+        if (rateMsg(m)) return;
         if (m.t === 'mv' && m.n === G.n) { const mv = legal(G.P).find(o => uciOf(o) === m.u); if (mv) { if (G.clock && m.ck != null) G.clock[G.P.side] = m.ck; doMove(mv, true); } }
         else if (m.t === 'cx' && m.n === G.n) doChaosAct(m.a, true);
         else if (m.t === 'resign') resign(m.s);
@@ -2333,7 +2411,7 @@ const GAME = {
     else if (G.anim) { const A = G.anim; A.k += dt / (A.d || .24); if (A.w && !A.cs) moveStyle(A, dt); const [ax, ay] = animPos(A); G.trail.push([ax + SQ / 2, ay + SQ / 2]); trailFx(EQ().trail, ax + SQ / 2, ay + SQ / 2); if (G.trail.length > 12) G.trail.shift();
       if (A.k >= 1) { G.anim = null; if (A.promo) startProm(A); if (A.w) impact(A); else { const x = sx(A.t) + SQ / 2, y = sy(A.t) + SQ / 2; dust(x, y); G.land = { sq: A.t, t: 0, w: .6 }; K.shake(5); } } }
     if (!G.anim && G.trail.length) G.trail.shift();
-    if (G.land) { G.land.t += dt; if (G.land.t > .36) G.land = null; } stepGhosts(dt); stepFork(dt); stepProm(dt); stepClock(dt); stepLife(dt); stepSac(dt); for (const k of ['wave', 'punch', 'threat', 'ifr', 'wall']) if (G[k]) { G[k].t += dt; if (G[k].t > 1.8) G[k] = null; } heartbeat(dt); if (G.jolt) { G.jolt.t += dt; if (G.jolt.t > .7) G.jolt = null; }
+    if (G.land) { G.land.t += dt; if (G.land.t > .36) G.land = null; } stepGhosts(dt); stepFork(dt); stepProm(dt); stepClock(dt); stepLife(dt); stepSac(dt); stepSlayer(dt); for (const k of ['wave', 'punch', 'threat', 'ifr', 'wall']) if (G[k]) { G[k].t += dt; if (G[k].t > 1.8) G[k] = null; } heartbeat(dt); if (G.jolt) { G.jolt.t += dt; if (G.jolt.t > .7) G.jolt = null; }
     fuseSparks(dt); wisps(dt);
     if (G.banner) G.banner.t += dt; if (G.drop) { G.drop.t += dt; if (G.drop.t > .5) G.drop = null; } if (G.snap) { G.snap.t += dt; if (G.snap.t > .5) G.snap = null; }
     if (G.lastGrade) G.lastGrade.t += dt;
@@ -2346,7 +2424,7 @@ const GAME = {
     btns = []; hover = null;
     if (screen === 'locker') { drawLocker(g); drawFx(g); return; }
     if (screen === 'menu' || screen === 'lobby' || !G) { drawMenu(g); drawFx(g); return; }
-    bg(g); drawSpeakers(g); drawEvalBar(g); const top = flip ? 0 : 1; playerBar(g, top, 8); playerBar(g, 1 - top, BY + SQ * 8 + 8); const PU = G.punch, pa = PU && PU.t < .3 ? PU.a * Math.sin(PU.t / .3 * Math.PI) * (1 - PU.t / .3) * 2 : 0, MZ = mateZoom() || sacZoom(); g.save(); if (MZ) { g.beginPath(); g.rect(BX - 6, BY - 6, SQ * 8 + 12, SQ * 8 + 12); g.clip(); g.translate(MZ[3] != null ? MZ[3] : MZ[0], MZ[4] != null ? MZ[4] : MZ[1]); g.scale(MZ[2], MZ[2]); g.translate(-MZ[0], -MZ[1]); } if (pa) { g.translate(PU.x, PU.y); g.scale(1 + pa, 1 + pa); g.translate(-PU.x, -PU.y); } drawBoard(g); drawSacAura(g); drawLife(g); drawHypeBoard(g); drawForkFrame(g); drawWall(g); drawThreats(g); drawImpactFrame(g); drawMate(g); drawCheck(g); drawFx(g); g.restore(); drawDanger(g); drawPanel(g); drawMateBlackout(g); drawSacScreen(g); drawMateText(g); drawEnd(g);
+    bg(g); drawSpeakers(g); drawEvalBar(g); const top = flip ? 0 : 1; playerBar(g, top, 8); playerBar(g, 1 - top, BY + SQ * 8 + 8); const PU = G.punch, pa = PU && PU.t < .3 ? PU.a * Math.sin(PU.t / .3 * Math.PI) * (1 - PU.t / .3) * 2 : 0, MZ = mateZoom() || sacZoom(); g.save(); if (MZ) { g.beginPath(); g.rect(BX - 6, BY - 6, SQ * 8 + 12, SQ * 8 + 12); g.clip(); g.translate(MZ[3] != null ? MZ[3] : MZ[0], MZ[4] != null ? MZ[4] : MZ[1]); g.scale(MZ[2], MZ[2]); g.translate(-MZ[0], -MZ[1]); } if (pa) { g.translate(PU.x, PU.y); g.scale(1 + pa, 1 + pa); g.translate(-PU.x, -PU.y); } drawBoard(g); drawSlayer(g); drawPend(g); drawSacAura(g); drawLife(g); drawHypeBoard(g); drawForkFrame(g); drawWall(g); drawThreats(g); drawImpactFrame(g); drawMate(g); drawCheck(g); drawFx(g); g.restore(); drawDanger(g); drawPanel(g); drawMateBlackout(g); drawSacScreen(g); drawMateText(g); drawRateModal(g); drawEnd(g);
     // phones held upright: the game is made for sideways
     const v = K.view; if (v.y1 - v.y0 > (v.x1 - v.x0) * 1.15) { rr(g, 240, v.y1 - 110, 800, 70, 16); g.fillStyle = '#302d3b'; g.fill(); txt(g, 'Turn your phone sideways to play', 640, v.y1 - 75, HF(26), INK, 'center'); }
   };
@@ -2395,7 +2473,7 @@ const GAME = {
   GAME.test = { playGood, goodState: () => ({ buf: !!goodBuf, src: !!goodSrc }),
     cover: () => coverArt().toDataURL('image/png'),
     get G() { return G; }, get screen() { return screen; }, get SF() { return SF; }, SV, newGame, doMove, doChaosAct, legal, uciOf, sanOf, fromFen, toFen, status, chaosTargets, chaosTick, applyMove, doChaos, chessBot, chaosBot, analyse, grade, clone, inCheck, perft,
-    setFlip: f => { flip = f; }, boardClick, sqOf, sqName,
+    setFlip: f => { flip = f; }, boardClick, sqOf, sqName, RATE, rateAgree, rateMsg, tryMove, rateModal,
   };
   // counting positions n moves deep: the standard check that the move rules are right
   function perft(P, d) { if (!d) return 1; let n = 0; for (const m of legal(P)) { const Q = clone(P); applyMove(Q, m); n += perft(Q, d - 1); } return n; }

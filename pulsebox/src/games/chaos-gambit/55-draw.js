@@ -166,7 +166,8 @@
       txt(g, 'Lv ' + L.n, x + 16, y + 22, HF(20), '#ffd23f'); txt(g, 'LOCKER', x + 182, y + 22, HF(15), '#f0b8ff', 'right');
       rr(g, x + 16, y + 40, 164, 10, 5); g.fillStyle = '#2a2530'; g.fill(); rr(g, x + 16, y + 40, Math.max(10, 164 * L.into / L.need), 10, 5); g.fillStyle = '#c77dff'; g.fill();
       btns.push({ x, y, w: 196, h: 64, fn: () => { screen = 'locker'; lockTab = 'skin'; K.sfx(520, .05, 'triangle', .06); } }); }
-    if (s.played) txt(g, 'Games played ' + s.played + '  ·  wins ' + s.wins, 640, y2 + 178, BF(15), '#8f8a99', 'center');
+    toggle(g, 260, y2 + 164, !!s.confirm, () => { s.confirm = !s.confirm; K.persist(); }); txt(g, 'Confirm moves', 328, y2 + 179, HF(16), s.confirm ? INK : MUT);
+    if (s.played) txt(g, 'Games played ' + s.played + '  ·  wins ' + s.wins, 1020, y2 + 178, BF(15), '#8f8a99', 'right');
     g.restore();
   }
   // an on/off switch
@@ -219,6 +220,7 @@
       const lift = (s === G.sel ? 1.1 : 1) * breathe(s) * (slumped(p) ? .95 : 1), wob = (P.stuck[s] ? Math.sin(T * 8 + s) * 1.5 : 0) + chkRecoil(s)[0] + trembleOf(s), [jx, j1] = joltOf(s), j0 = j1 + chkRecoil(s)[1], jy = j0 - mateHop(s, p) - cheerHop(s, p) - sacLift(s) + (slumped(p) ? 3 : 0) - waveOf(s) * 3.5 - (G.fork && G.fork.ts.includes(s) ? forkGlow(s) * 3 : 0) - (s === G.sel ? 4 + Math.sin(T * 6) * 3 : 0);
       if (s === G.sel) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(sx(s) + SQ / 2, sy(s) + SQ * .88, SQ * .3, SQ * .07, 0, 0, TAU); g.fill(); }
       if (G.prom && G.prom.sq === s) { drawProm(g, G.prom); continue; }
+      { const QP = qslayPose(s); if (QP) { g.save(); g.translate(sx(s) + SQ / 2, sy(s) + SQ / 2 - QP.lift); g.rotate(QP.rot); g.scale(QP.sc, QP.sc); drawPiece(g, p, -SQ / 2, -SQ / 2); g.restore(); continue; } }
       if (G.fork && G.fork.music && s === G.fork.sq && p[1] === 'N' && !A) { drawDanceKnight(g, p, s); continue; }
       if (G.land && G.land.sq === s) { const k = G.land.t / .36, sq = Math.sin(k * Math.PI * 2) * (1 - k) * (.14 + (G.land.w || .6) * .14); g.save(); g.translate(sx(s) + SQ / 2, sy(s) + SQ * .9); g.scale(1 + sq, 1 - sq); drawPiece(g, p, -SQ / 2, -SQ * .9); g.restore(); }
       else drawPiece(g, p, sx(s) + wob + jx, sy(s) + jy, lift);
@@ -234,16 +236,16 @@
     // bombs sit on top
     for (const t of P.traps) if (t.k === 'bomb') { const d = G.drop && G.drop.sq === t.sq ? 1 - ease(Math.min(1, G.drop.t / .35)) : 0; if (d > 0) { g.fillStyle = 'rgba(0,0,0,' + (.35 * (1 - d)) + ')'; g.beginPath(); g.ellipse(sx(t.sq) + SQ / 2, sy(t.sq) + SQ - 12, 22 * (1 - d * .6), 6, 0, 0, TAU); g.fill(); } drawBomb(g, sx(t.sq), sy(t.sq) - d * 320, t.t, T); }
     // the coach's better move, after a slip
-    const LGa = G.lastGrade; if (LGa && SV().rate && LGa.rec.best && ['inaccuracy', 'mistake', 'blunder'].includes(LGa.rec.grade.k) && G.log[G.log.length - 1] === LGa.rec) arrow(g, sqOf(LGa.rec.best.slice(0, 2)), sqOf(LGa.rec.best.slice(2, 4)), '#81b64c', .7 * Math.min(1, LGa.t * 2));
+    const LGa = G.lastGrade; if (LGa && RATE() && LGa.rec.best && ['inaccuracy', 'mistake', 'blunder'].includes(LGa.rec.grade.k) && G.log[G.log.length - 1] === LGa.rec) arrow(g, sqOf(LGa.rec.best.slice(0, 2)), sqOf(LGa.rec.best.slice(2, 4)), '#81b64c', .7 * Math.min(1, LGa.t * 2));
     // where the chosen piece can go
     if (G.sel >= 0 && !G.over) for (const m of legal(P).filter(o => o.f === G.sel)) { const x = sx(m.t) + SQ / 2, y = sy(m.t) + SQ / 2; g.fillStyle = 'rgba(20,20,20,.22)'; g.beginPath(); if (P.b[m.t] || m.ep) { g.lineWidth = 7; g.strokeStyle = 'rgba(20,20,20,.25)'; g.arc(x, y, SQ / 2 - 5, 0, TAU); g.stroke(); const r = SQ / 2 - 3 + Math.sin(T * 10) * 2, c = 14; g.strokeStyle = 'rgba(230,50,40,.85)'; g.lineWidth = 4; for (const [a1, b1] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { g.beginPath(); g.moveTo(x + a1 * r, y + b1 * (r - c)); g.lineTo(x + a1 * r, y + b1 * r); g.lineTo(x + a1 * (r - c), y + b1 * r); g.stroke(); } } else { g.arc(x, y, 13, 0, TAU); g.fill(); } }
     // the grade of the last move, on its square
-    const LG = G.lastGrade; if (LG && SV().rate && LG.rec.m) { const C = CLS[LG.rec.grade.k], q = LG.rec.m.t, s2 = back(Math.min(1, LG.t * 3)), x = sx(q) + SQ - 14, y = sy(q) + 12;
+    const LG = G.lastGrade; if (LG && RATE() && LG.rec.m) { const C = CLS[LG.rec.grade.k], q = LG.rec.m.t, s2 = back(Math.min(1, LG.t * 3)), x = sx(q) + SQ - 14, y = sy(q) + 12;
       g.save(); g.translate(x, y); g.scale(s2, s2); g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(1, 3, 17, 0, TAU); g.fill(); g.fillStyle = C.c; g.beginPath(); g.arc(0, 0, 17, 0, TAU); g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 2.5; g.stroke(); txt(g, C.g, 0, 1, HF(C.g.length > 1 ? 13 : 16), '#ffffff', 'center'); g.restore(); }
     // promotion: pick a piece
     if (G.promo) { const t = G.promo.t, side = G.P.side; g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(BX, BY, SQ * 8, SQ * 8);
       btns.push({ x: BX, y: BY, w: SQ * 8, h: SQ * 8, fn: () => { G.promo = null; } });
-      ['Q', 'R', 'B', 'N'].forEach((k, i) => { const x = sx(t), y = sy(t) + (rowOf(t) === 0 !== flip ? i : -i) * SQ; rr(g, x + 2, y + 2, SQ - 4, SQ - 4, 12); g.fillStyle = '#f4f1e8'; g.fill(); drawPiece(g, side + k, x, y); btns.push({ x, y, w: SQ, h: SQ, fn: () => { const m = legal(G.P).find(o => o.f === G.promo.f && o.t === t && o.pr === k); G.promo = null; if (m) doMove(m); } }); });
+      ['Q', 'R', 'B', 'N'].forEach((k, i) => { const x = sx(t), y = sy(t) + (rowOf(t) === 0 !== flip ? i : -i) * SQ; rr(g, x + 2, y + 2, SQ - 4, SQ - 4, 12); g.fillStyle = '#f4f1e8'; g.fill(); drawPiece(g, side + k, x, y); btns.push({ x, y, w: SQ, h: SQ, fn: () => { const m = legal(G.P).find(o => o.f === G.promo.f && o.t === t && o.pr === k); G.promo = null; if (m) tryMove(m); } }); });
       }
     // Chaos's turn: the board's edge glows purple
     if (G.turn === 'c') { const k = .35 + .2 * Math.sin(T * 4); g.save(); g.shadowColor = PUR; g.shadowBlur = 30; g.strokeStyle = 'rgba(199,125,255,' + k + ')'; g.lineWidth = 5; rr(g, BX - 3, BY - 3, SQ * 8 + 6, SQ * 8 + 6, 8); g.stroke(); g.restore(); }
@@ -260,7 +262,7 @@
   }
   // a player's bar, above or below the board (like a chess club app)
   function playerBar(g, s, y) {
-    const st = G.seats[s], on = !G.over && seatOf() === s, side = s ? 'b' : 'w', caps = G.caps[side], ac = SV().rate ? accuracy(side) : null;
+    const st = G.seats[s], on = !G.over && seatOf() === s, side = s ? 'b' : 'w', caps = G.caps[side], ac = RATE() ? accuracy(side) : null;
     if (on) { rr(g, BX - 4, y - 3, SQ * 8 + 8, 48, 10); g.fillStyle = 'rgba(129,182,76,.18)'; g.fill(); }
     rr(g, BX, y, 40, 40, 8); g.fillStyle = s ? '#3a3733' : '#e8e4da'; g.fill(); drawPiece(g, side + 'K', BX - 18, y - 18, .55);
     txt(g, st.name || SEATN[s], BX + 52, y + 13, HF(16), INK); txt(g, (st.kind === 'bot' ? 'Bot · ' + LEVELS[st.lv].n + (s < 2 ? ' (' + LEVELS[st.lv].elo + ')' : '') : st.kind === 'net' ? 'Online' : 'You') + ' · ' + SEATN[s], BX + 52, y + 32, BF(13), MUT);
@@ -301,7 +303,7 @@
     }
     // the coach
     const LG = G.lastGrade;
-    if (SV().rate) {
+    if (RATE()) {
       card(g, x0, y, w, 74, { fill: PAN });
       if (LG && LG.rec.grade) { const C = CLS[LG.rec.grade.k], s2 = back(Math.min(1, LG.t * 3)); g.save(); g.translate(x0 + 38, y + 37); g.scale(s2, s2); g.fillStyle = C.c; g.beginPath(); g.arc(0, 0, 22, 0, TAU); g.fill(); txt(g, C.g, 0, 1, HF(C.g.length > 1 ? 15 : 19), '#fff', 'center'); g.restore();
         sparkline(g, x0 + w - 150, y + 12, 134, 50);
@@ -314,12 +316,12 @@
     const rows = []; for (const r of G.log) { if (r.side === 'w' || !rows.length) rows.push({}); rows[rows.length - 1][r.side] = r; }
     const fit = Math.max(1, Math.floor((bottom - y - 12) / 30)), vis = rows.slice(-fit), cols = G.mode === 'chaos' ? [['w', 56], ['b', 216], ['c', 376]] : [['w', 70], ['b', 290]];
     vis.forEach((row, i) => { const yy = y + 22 + i * 30, n = rows.length - vis.length + i + 1; if (i % 2) { g.fillStyle = 'rgba(255,255,255,.03)'; g.fillRect(x0 + 6, yy - 15, w - 12, 30); } txt(g, n + '.', x0 + 16, yy, BF(15, 700), '#77736c');
-      cols.forEach(([k, xx]) => { const r = row[k]; if (!r) return; let tx = x0 + xx; if (r.grade && SV().rate) { const C = CLS[r.grade.k]; g.fillStyle = C.c; g.beginPath(); g.arc(tx + 9, yy, 10, 0, TAU); g.fill(); txt(g, C.g, tx + 9, yy + 1, HF(C.g.length > 1 ? 9 : 11), '#fff', 'center'); tx += 26; } else if (k === 'c' && r.chaos && r.chaos !== 'pass') { icon(g, r.chaos, tx, yy - 9, 18, TOOLS[r.chaos].col); tx += 24; } txt(g, r.san, tx, yy, HF(15, 700), k === 'c' ? PUR : INK); }); });
+      cols.forEach(([k, xx]) => { const r = row[k]; if (!r) return; let tx = x0 + xx; if (r.grade && RATE()) { const C = CLS[r.grade.k]; g.fillStyle = C.c; g.beginPath(); g.arc(tx + 9, yy, 10, 0, TAU); g.fill(); txt(g, C.g, tx + 9, yy + 1, HF(C.g.length > 1 ? 9 : 11), '#fff', 'center'); tx += 26; } else if (k === 'c' && r.chaos && r.chaos !== 'pass') { icon(g, r.chaos, tx, yy - 9, 18, TOOLS[r.chaos].col); tx += 24; } txt(g, r.san, tx, yy, HF(15, 700), k === 'c' ? PUR : INK); }); });
     if (!rows.length) txt(g, 'No moves yet', x0 + w / 2, y + 40, BF(16), '#6a665f', 'center');
     // the action bar
     const ay = 622, bw = (w - 16) / 3;
     const act = (i, ic, label, fn, o = {}) => { const bx = x0 + i * (bw + 8), hv = button(g, '', bx, ay, bw, 50, fn, Object.assign({ col: PAN2, flat: true }, o)); icon(g, ic, bx + 18, ay + 13, 24, o.ic || INK); txt(g, label, bx + 52, ay + 26, HF(15), INK); };
-    act(0, 'coach', 'Ratings ' + (SV().rate ? 'on' : 'off'), toggleRate, { col: SV().rate ? '#1f5a50' : PAN2, ic: SV().rate ? '#5ff0c8' : MUT });
+    act(0, 'coach', 'Ratings ' + (RATE() ? 'on' : G.rateOK ? 'off' : 'locked'), toggleRate, { col: RATE() ? '#1f5a50' : PAN2, ic: RATE() ? '#5ff0c8' : MUT });
     act(1, 'flip', 'Flip board', () => { flip = !flip; });
     act(2, G.over ? 'home' : 'flag', G.over ? 'Menu' : 'Resign', () => { if (G.over) return leaveGame(); const s = [0, 1, 2].find(mine); if (s == null) return leaveGame(); if (G.online) MP.send({ t: 'resign', s, n: G.n }); resign(s); }, { col: '#4a2a28' });
     // a short message over the board
@@ -344,7 +346,7 @@
     txt(g, head, cx, BY + 266, HF(36), INK, 'center'); txt(g, O.why, cx, BY + 304, BF(18), MUT, 'center');
     const XR = G.xpRes; if (XR) { const k = Math.min(1, Math.max(0, (O.t - 1.5) * 2)); txt(g, '+' + Math.round(XR.xp * k) + ' XP', BX + SQ * 8 - 100, BY + 176, HF(22), '#ffd23f', 'center'); if (XR.up && k >= 1) { const p = 1 + .08 * Math.sin(T * 8); g.save(); g.translate(BX + SQ * 8 - 100, BY + 204); g.scale(p, p); txt(g, 'LEVEL ' + XR.lvl + '!', 0, 0, HF(18), '#c77dff', 'center'); g.restore(); }
       if (XR.unl.length && k >= 1) txt(g, 'Unlocked: ' + XR.unl.join(', '), cx, BY + 462, BF(15), '#f0b8ff', 'center'); }
-    if (SV().rate) { [['w', cx - 120], ['b', cx + 120]].forEach(([sd, x]) => { const ac = accuracy(sd), n = k2 => G.log.filter(r => r.side === sd && r.grade && r.grade.k === k2).length;
+    if (RATE()) { [['w', cx - 120], ['b', cx + 120]].forEach(([sd, x]) => { const ac = accuracy(sd), n = k2 => G.log.filter(r => r.side === sd && r.grade && r.grade.k === k2).length;
         txt(g, (sd === 'w' ? 'White ' : 'Black ') + (ac == null ? '–' : ac + '%'), x, BY + 328, HF(15), '#9fd36a', 'center');
         let bx = x - 66; for (const k2 of ['best', 'mistake', 'blunder']) { const C = CLS[k2]; g.fillStyle = C.c; g.beginPath(); g.arc(bx, BY + 352, 9, 0, TAU); g.fill(); txt(g, C.g, bx, BY + 353, HF(C.g.length > 1 ? 8 : 10), '#fff', 'center'); txt(g, String(n(k2)), bx + 14, BY + 353, BF(14, 800), INK); bx += 50; } }); }
     if (a >= 1) { if (!G.online || MP.isHost()) button(g, 'Rematch', BX + 100, BY + 378, 190, 56, rematch, { size: 20 }); else txt(g, 'Waiting for the host…', BX + 195, BY + 406, BF(16), MUT, 'center');

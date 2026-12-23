@@ -6,10 +6,11 @@
   function newGame(mode, seats, online, clk) {
     G = { scorch: [], cracks: [], trail: [], jolt: null, land: null, hold: 0, ifr: null, ghosts: [], fork: null, prom: null, wall: null, wave: null, punch: null, threat: null, evHist: [0], drop: null, snap: null, banner: null, mode, seats, online: !!online, P: fromFen(START), turn: 'w', n: 0, log: [], sel: -1, tool: null, shoveFrom: -1, anim: null, over: null, busy: false, wait: 0, ev: {}, last: null, promo: null, msg: '', msgT: 0, caps: { w: [], b: [] }, lastGrade: null, std: true, chk: null, mate: null, mateDone: null, cheer: null, turnaround: null, sweep: null, lead: 0, lastTurn: 'w', sac: null, sacPend: null };
     G.P.hist.push(posKey(G.P));
+    setupRate(); G.pend = null; G.slayer = null; G.qslay = null;
     G.clock = clockFor(clk != null ? clk : SV().clock); G.hype = 0; G.xpRes = null; applyTheme(); hypeLoad();
     flip = seats[1].kind === 'me' && seats[0].kind !== 'me';
     screen = 'game'; FX.length = 0;
-    if (SV().rate) rateNow();
+    if (RATE()) rateNow();
     K.chime(523, [0, 4, 7, 12]);
   }
   const seatOf = () => G.turn === 'c' ? 2 : G.turn === 'w' ? 0 : 1;
@@ -21,11 +22,12 @@
   /* moves and chaos actions: the same code for everyone (online, each device plays them in the same order) */
   function doMove(m, remote) {
     if (G.over || G.turn === 'c') return;
+    G.pend = null; slayerMove(m);
     const P = G.P, before = clone(P), L = legal(P), san = sanOf(P, m, L), side = P.side;
     if (!remote && G.online) MP.send({ t: 'mv', u: uciOf(m), n: G.n, ck: G.clock ? G.clock[P.side] : undefined });
     if (G.clock) { G.clock[P.side] += G.clock.inc; G.clock.tick = 99; }
     G.n++;
-    for (const c of G.cracks) c.a -= .1; G.cracks = G.cracks.filter(c => c.a > 0); if (G.mode !== 'chaos') { for (const c of G.scorch) c.a -= .1; G.scorch = G.scorch.filter(c => c.a > 0); }
+    for (const c of G.cracks) c.a -= .1; G.cracks = G.cracks.filter(c => c.a > 0); if (G.mode !== 'chaos') { for (const c of G.scorch) if (!c.perm) c.a -= .1; G.scorch = G.scorch.filter(c => c.a > 0); }
     if (m.x || m.ep) { G.caps[side].push(m.x || other(side) + 'P'); }
     const ev = applyMove(P, m);
     G.anim = moveAnim(m, side, inCheck(P, P.side)); G.threat = null; G.prom = null;
@@ -41,7 +43,7 @@
     if (isRookSac(P, m, side)) sacCheck(rec);
     G.chk = inCheck(P, P.side) && legal(P).length ? { sq: kingSq(P, P.side), from: checkers(P), t: 0, on: 0 } : null;
     if (ev.glued) { setTimeout(() => { say('STUCK!', cx, cy - 20, '#6ee06e', 22); burst(cx, cy, ['#6ee06e', '#3aa04a'], 20, 140); K.sfx(120, .3, 'sine', .1, -30); }, 220); }
-    if (SV().rate) gradeMove(rec);
+    if (RATE()) gradeMove(rec);
     G.sel = -1;
     if (endCheck()) return;
     if (G.mode === 'chaos' && side === 'b') startChaos(); else G.turn = P.side;
@@ -49,7 +51,7 @@
   }
   function startChaos() {
     G.turn = 'c';
-    for (const sc of G.scorch) sc.a -= .25; G.scorch = G.scorch.filter(sc => sc.a > 0); for (const c of G.cracks) c.a -= .34; G.cracks = G.cracks.filter(c => c.a > 0);
+    for (const sc of G.scorch) if (!sc.perm) sc.a -= .25; G.scorch = G.scorch.filter(sc => sc.a > 0); for (const c of G.cracks) c.a -= .34; G.cracks = G.cracks.filter(c => c.a > 0);
     const ev = chaosTick(G.P);
     for (const bl of ev.blasts) {
       const x = sx(bl.sq) + SQ / 2, y = sy(bl.sq) + SQ / 2;
@@ -76,7 +78,7 @@
     G.log.push({ san: a.k === 'pass' ? '—' : TOOLS[a.k].n + (a.sq != null ? ' ' + sqName(a.k === 'shove' ? a.to : a.sq) : ''), side: 'c', chaos: a.k });
     G.tool = null; G.shoveFrom = -1;
     G.turn = 'w';
-    if (SV().rate) rateNow();
+    if (RATE()) rateNow();
     endCheck(); G.wait = 0;
   }
   // is it over? mate, a draw, or Chaos's 40 points
@@ -132,7 +134,7 @@
     G.evHist.push(a.cp);
   }
   function accuracy(side) { const L = G.log.filter(r => r.side === side && r.grade); if (!L.length) return null; return Math.round(L.reduce((s, r) => s + r.grade.acc, 0) / L.length); }
-  function toggleRate() { const s = SV(); s.rate = !s.rate; K.persist(); if (s.rate && G) { rateNow(); for (const r of G.log) if (r.m && !r.grade) gradeMoveOld(r); } }
+  function toggleRate() { if (G && !G.rateOK) { note(G.rateAsk && G.rateAsk.state === 'wait' ? 'Waiting for your opponent to allow move ratings.' : 'Move ratings need your opponent to agree before the match.'); return; } const s = SV(); s.rate = !s.rate; K.persist(); if (s.rate && G) { rateNow(); for (const r of G.log) if (r.m && !r.grade) gradeMoveOld(r); } }
   // grade moves played while ratings were off (from the positions kept with them)
   async function gradeMoveOld(rec) { const i = G.log.indexOf(rec), next = G.log.slice(i + 1).find(r => r.before); const after = next ? next.before : clone(G.P); const b = await evalOf(rec.before), a = await evalOf(after); if (!G || !G.log.includes(rec)) return; CHAOSY = rec.before.traps.length > 0 || rec.before.cx.score > 0; hangPos = after; rec.grade = grade(b, a, rec.side, rec.m, rec.ply, bookMove(rec)); hangPos = null; }
 
@@ -150,7 +152,8 @@
   }
   // a click on the board
   function boardClick(s) {
-    if (!G || G.over || s < 0 || G.sac) return;
+    if (!G || G.over || s < 0 || G.sac || rateModal()) return;
+    if (G.pend) { G.pend = null; }
     const st = seatOf(); if (!mine(st)) return;
     const P = G.P;
     if (G.turn === 'c') {
@@ -166,7 +169,7 @@
     if (G.sel >= 0) {
       const ms = L.filter(m => m.f === G.sel && m.t === s);
       if (ms.length > 1) { G.promo = { f: G.sel, t: s }; return; }
-      if (ms.length === 1) return doMove(ms[0]);
+      if (ms.length === 1) return tryMove(ms[0]);
     }
     G.sel = P.b[s] && P.b[s][0] === P.side ? s : -1;
     if (G.sel >= 0 && P.stuck[s]) { note('That piece is glued for ' + P.stuck[s] + ' more turn' + (P.stuck[s] > 1 ? 's' : '') + '!'); G.sel = -1; }

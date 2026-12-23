@@ -12,6 +12,7 @@
       },
       onMsg: m => {
         if (!G || !G.online) return;
+        if (rateMsg(m)) return;
         if (m.t === 'mv' && m.n === G.n) { const mv = legal(G.P).find(o => uciOf(o) === m.u); if (mv) { if (G.clock && m.ck != null) G.clock[G.P.side] = m.ck; doMove(mv, true); } }
         else if (m.t === 'cx' && m.n === G.n) doChaosAct(m.a, true);
         else if (m.t === 'resign') resign(m.s);
