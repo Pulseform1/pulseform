@@ -336,7 +336,7 @@
   }
   function resign(s) { if (!G || G.over) return; if (s === 2) finish('w', 'Chaos gave up'); else finish(s ? 'w' : 'b', (s ? 'Black' : 'White') + ' resigned'); }
   function drawEnd(g) {
-    const O = G.over; if (!O || O.t < 1.2) return;
+    const O = G.over; if (!O || O.t < 1.2 || G.reel) return;
     const a = Math.min(1, (O.t - 1.2) * 3), cx = BX + SQ * 4;
     g.globalAlpha = a; g.fillStyle = 'rgba(20,18,16,.55)'; g.fillRect(BX, BY, SQ * 8, SQ * 8);
     g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 30; card(g, BX + 64, BY + 140, SQ * 8 - 128, 336, { fill: PAN }); g.restore();
@@ -349,8 +349,10 @@
     if (RATE()) { [['w', cx - 120], ['b', cx + 120]].forEach(([sd, x]) => { const ac = accuracy(sd), n = k2 => G.log.filter(r => r.side === sd && r.grade && r.grade.k === k2).length;
         txt(g, (sd === 'w' ? 'White ' : 'Black ') + (ac == null ? '–' : ac + '%'), x, BY + 328, HF(15), '#9fd36a', 'center');
         let bx = x - 66; for (const k2 of ['best', 'mistake', 'blunder']) { const C = CLS[k2]; g.fillStyle = C.c; g.beginPath(); g.arc(bx, BY + 352, 9, 0, TAU); g.fill(); txt(g, C.g, bx, BY + 353, HF(C.g.length > 1 ? 8 : 10), '#fff', 'center'); txt(g, String(n(k2)), bx + 14, BY + 353, BF(14, 800), INK); bx += 50; } }); }
-    if (a >= 1) { if (!G.online || MP.isHost()) button(g, 'Rematch', BX + 100, BY + 378, 190, 56, rematch, { size: 20 }); else txt(g, 'Waiting for the host…', BX + 195, BY + 406, BF(16), MUT, 'center');
-      button(g, 'Menu', BX + 318, BY + 378, 190, 56, leaveGame, { col: PAN3, size: 20 }); }
+    if (a >= 1) { const hl = reelPicks(G).length > 0, w = hl ? 136 : 190, x0 = hl ? BX + 82 : BX + 100, gap = hl ? 150 : 218;
+      if (!G.online || MP.isHost()) button(g, 'Rematch', x0, BY + 378, w, 56, rematch, { size: 19 }); else txt(g, 'Waiting…', x0 + w / 2, BY + 406, BF(16), MUT, 'center');
+      if (hl) { g.save(); g.globalAlpha = .3 + .2 * Math.sin(T * 3); g.drawImage(glowSprite('#c77dff'), x0 + gap - 60, BY + 328, w + 120, 156); g.restore(); button(g, '▶ Highlights', x0 + gap, BY + 378, w, 56, startReel, { size: 17, col: '#7a3fb0' }); }
+      button(g, 'Menu', x0 + gap * (hl ? 2 : 1), BY + 378, w, 56, leaveGame, { col: PAN3, size: 19 }); }
     g.globalAlpha = 1;
   }
   function rematch() { if (G.online) { MP.start(); return; } const seats = G.seats.map(o => Object.assign({}, o)); if (seats[0].kind === 'me' !== (seats[1].kind === 'me')) { const t = seats[0]; seats[0] = seats[1]; seats[1] = t; } newGame(G.mode, seats); }

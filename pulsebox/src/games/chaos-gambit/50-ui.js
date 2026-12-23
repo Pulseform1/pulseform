@@ -6,7 +6,7 @@
   function newGame(mode, seats, online, clk) {
     G = { scorch: [], cracks: [], trail: [], jolt: null, land: null, hold: 0, ifr: null, ghosts: [], fork: null, prom: null, wall: null, wave: null, punch: null, threat: null, evHist: [0], drop: null, snap: null, banner: null, mode, seats, online: !!online, P: fromFen(START), turn: 'w', n: 0, log: [], sel: -1, tool: null, shoveFrom: -1, anim: null, over: null, busy: false, wait: 0, ev: {}, last: null, promo: null, msg: '', msgT: 0, caps: { w: [], b: [] }, lastGrade: null, std: true, chk: null, mate: null, mateDone: null, cheer: null, turnaround: null, sweep: null, lead: 0, lastTurn: 'w', sac: null, sacPend: null };
     G.P.hist.push(posKey(G.P));
-    setupRate(); G.pend = null; G.slayer = null; G.qslay = null;
+    setupRate(); G.pmv = null; G.slayer = null; G.qslay = null;
     G.clock = clockFor(clk != null ? clk : SV().clock); G.hype = 0; G.xpRes = null; applyTheme(); hypeLoad();
     flip = seats[1].kind === 'me' && seats[0].kind !== 'me';
     screen = 'game'; FX.length = 0;
@@ -22,7 +22,7 @@
   /* moves and chaos actions: the same code for everyone (online, each device plays them in the same order) */
   function doMove(m, remote) {
     if (G.over || G.turn === 'c') return;
-    G.pend = null; slayerMove(m);
+    G.pmv = null; slayerMove(m);
     const P = G.P, before = clone(P), L = legal(P), san = sanOf(P, m, L), side = P.side;
     if (!remote && G.online) MP.send({ t: 'mv', u: uciOf(m), n: G.n, ck: G.clock ? G.clock[P.side] : undefined });
     if (G.clock) { G.clock[P.side] += G.clock.inc; G.clock.tick = 99; }
@@ -34,11 +34,13 @@
     // a knight's fork dance keeps going to the music while that knight is still on its square
     { const F = G.fork, pc = F && P.b[F.sq];
       // and when it takes one of the pieces it forked, it carries on dancing on its new square for 6 more seconds
-      if (F && F.music && m.f === F.sq && F.ts.includes(m.t) && P.b[m.t] === F.p) { F.sq = m.t; F.won = true; F.ts = []; F.nb = Math.floor(Math.max(0, F.t) / F.bt) + Math.ceil((6 + G.anim.d) / F.bt); }
+      if (F && F.music && m.f === F.sq && F.ts.includes(m.t) && P.b[m.t] === F.p) { F.sq = m.t; F.won = true; F.ts = []; setTimeout(() => moment(85, 'FORK CASHED IN', '#ff7ad9'), 0); F.nb = Math.floor(Math.max(0, F.t) / F.bt) + Math.ceil((6 + G.anim.d) / F.bt); }
       else if (F && F.music && pc && pc === F.p) F.ts = F.ts.filter(q => P.b[q] && P.b[q][0] !== F.c); else G.fork = null; } sWhoosh(G.anim.d, .04);
     G.last = { f: m.f, t: m.t };
     const rec = { san, side, m, ply: G.log.length, before, grade: null };
     G.log.push(rec);
+    if (m.x) { const v = VAL[m.x[1]]; if (v >= 9) moment(90, 'QUEENSLAYER', '#ff9a3a'); else if (v === 5) moment(45, 'ROOK DOWN', '#ff8a5a'); else if (v === 3) moment(22, 'PIECE DOWN', '#ffb08a'); }
+    if (m.pr) moment(55, 'PROMOTION', '#ffd23f'); if (inCheck(P, P.side) && legal(P).length) moment(20, 'CHECK!', '#ff6a5a');
     // sounds and sparks
     const cx = sx(m.t) + SQ / 2, cy = sy(m.t) + SQ / 2;
     if (inCheck(P, P.side) && legal(P).length) hypeKick(.4); if ((m.x && VAL[m.x[1]] >= 5)) hypeKick(.6);
@@ -96,6 +98,9 @@
     return finish(G.mode === 'chaos' ? 'c' : 'draw', why);
   }
   function finish(win, why) {
+    // a replayed checkmate: the animation, none of the scoring
+    if (G.reel) { G.over = { win, why, t: 0 }; G.turn = 'x'; if (why === 'Checkmate') { const lose = other(win), P = G.P; G.mate = { sq: kingSq(P, lose), p: lose + 'K', from: checkers(P), t: 0, ev: 0 }; G.chk = null; hypeKick(1.1); } return true; }
+    if (why === 'Checkmate') moment(120, 'CHECKMATE', '#ffd23f');
     G.over = { win, why, t: 0 }; G.turn = 'x'; G.fork = null;
     if (why === 'Checkmate') { const lose = other(win), P = G.P; G.mate = { sq: kingSq(P, lose), p: lose + 'K', from: checkers(P), t: 0, ev: 0 }; G.chk = null; }
     G.pend = [why === 'Checkmate' ? 'CHECKMATE' : win === 'c' ? 'CHAOS WINS' : win === 'draw' ? 'DRAW' : 'GAME OVER', win === 'c' ? PUR : why === 'Checkmate' ? '#ffd23f' : INK];
@@ -131,6 +136,7 @@
     if (rec.best) { const m2 = legal(rec.before).find(o => uciOf(o) === rec.best); rec.bestSan = m2 ? sanOf(rec.before, m2) : rec.best; }
     { G.streak = G.streak || {}; const good = ['brilliant', 'great', 'best', 'excellent', 'book'].includes(rec.grade.k); G.streak[rec.side] = good ? (G.streak[rec.side] || 0) + 1 : 0; if (G.streak[rec.side] === 3) say('ON FIRE!', sx(rec.m.t) + SQ / 2, sy(rec.m.t) - 30, '#ff8a3a', 26); }
     G.lastGrade = { rec, t: 0 }; G.evNow = a;
+    if (rec.grade.k === 'brilliant') moment(95, 'BRILLIANT!', '#26c2a3', rec); else if (rec.grade.k === 'great') moment(70, 'GREAT MOVE', '#5c8bb0', rec);
     const gx = sx(rec.m.t) + SQ / 2, gy = sy(rec.m.t) + SQ / 2;
     if (['blunder', 'mistake'].includes(rec.grade.k)) { K.sfx(140, .2, 'sawtooth', .05, -30); if (rec.grade.k === 'blunder') { K.shake(4); sparkle(gx, gy, '#ca3431', 16); G.cracks.push({ sq: rec.m.t, a: 1, r: R() * TAU }); } }
     if (['brilliant', 'great', 'best'].includes(rec.grade.k)) { if (rec.grade.k !== 'best' && G.log[G.log.length - 1] === rec) hypeKick(1); sparkle(gx, gy, CLS[rec.grade.k].c, rec.grade.k === 'best' ? 10 : 26); if (rec.grade.k === 'brilliant' || rec.grade.k === 'great') rays(gx, gy, CLS[rec.grade.k].c); }
@@ -155,8 +161,8 @@
   }
   // a click on the board
   function boardClick(s) {
-    if (!G || G.over || s < 0 || G.sac || rateModal()) return;
-    if (G.pend) { G.pend = null; }
+    if (!G || G.over || s < 0 || G.sac || G.reel || rateModal()) return;
+    if (G.pmv) { G.pmv = null; }
     const st = seatOf(); if (!mine(st)) return;
     const P = G.P;
     if (G.turn === 'c') {

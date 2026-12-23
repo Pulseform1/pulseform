@@ -345,7 +345,7 @@
     if (G.fork && G.fork.won && G.fork.sq === sq) return;
     const pc = G.P.b[sq], kn = !!pc && 'NBR'.includes(pc[1]) && risk(G.P, sq, pc[0]) === 0;
     G.fork = kn ? { sq, ts, t: -MUSIC_FIRST, n: -1, h: -1, bt: MUSIC_BEAT, nb: 15, music: true, c: pc[0], p: pc } : { sq, ts, t: 0, n: -1, h: -1, bt: BEAT, nb: 8 };
-    if (kn) playGood();
+    if (kn) { playGood(); moment(75, 'FORK!', '#ff7ad9'); }
     say('FORK!', sx(sq) + SQ / 2, sy(sq) - 10, '#ff7ad9', 26);
   }
   function stepFork(dt) {
@@ -355,6 +355,15 @@
       // the built-in beat, only when there's no music
       if (!F.music) { const v = n === 7 ? .05 : .09; K.sfx(150, .14, 'sine', v, -110); if (n % 2 === 1) K.noise(.06, .03, 1800); if (n % 4 === 0) K.sfx(n === 0 ? 110 : 98, .35, 'triangle', .04); } }
     if (h > F.h) { F.h = h; if (!F.music && h % 2 === 1) K.noise(.025, .025, 7000); }
+  }
+  // while a piece dances to the music, the camera pumps in and out on every beat
+  function danceZoom() {
+    const F = G && G.fork; if (!F || !F.music || F.t < 0) return null;
+    const t = F.t, ph = (t % F.bt) / F.bt, n = Math.floor(t / F.bt), end = F.nb * F.bt, fade = Math.min(1, t / .4) * Math.min(1, Math.max(0, (end - t) / .6));
+    // in hard on the beat, easing back out before the next one; every other beat hits a bit harder
+    const z = (.05 + .04 * Math.exp(-ph * 6) * (n % 2 ? 1 : .7)) * fade;
+    const x = sx(F.sq) + SQ / 2, y = sy(F.sq) + SQ / 2, cx = lp(x, BX + SQ * 4, .45), cy = lp(y, BY + SQ * 4, .45);
+    return [cx, cy, 1 + z, cx, cy];
   }
   // how strongly a square glows on the current beat
   function forkGlow(s) { const F = G.fork; if (!F || F.t < 0) return 0; const ph = (F.t % F.bt) / F.bt, fade = 1 - F.t / (F.nb * F.bt), d = Math.hypot(colOf(s) - colOf(F.sq), rowOf(s) - rowOf(F.sq)), amp = Math.exp(-ph * 5) * fade;

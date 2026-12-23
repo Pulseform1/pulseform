@@ -15,6 +15,7 @@
   // is this rook move a sacrifice? (checked right after the move)
   function isRookSac(P, m, side) { return m.p[1] === 'R' && !m.cs && !(m.x && VAL[m.x[1]] >= 5) && legal(P).length > 0 && risk(P, m.t, side) >= 2; }
   function startSac(rec) {
+    moment(100, 'HEROIC SACRIFICE', '#ffd23f', rec);
     G.sac = { sq: rec.m.t, side: rec.side, t: 0, line: SAC_LINES[Math.floor(R() * SAC_LINES.length)], ev: 0 };
     G.sacXP = (G.sacXP || 0) + (mine(rec.side === 'w' ? 0 : 1) ? 1 : 0);
   }

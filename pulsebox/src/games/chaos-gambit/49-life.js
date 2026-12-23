@@ -56,7 +56,7 @@
   // a turnaround: the lead flips from one side to the other
   function checkTurnaround() {
     const m = matOf(G.P), prev = G.lead || 0; G.lead = m;
-    if (Math.abs(prev) >= 3 && Math.abs(m) >= 3 && Math.sign(prev) !== Math.sign(m)) { G.turnaround = { t: 0, side: m > 0 ? 'w' : 'b' }; say('TURNAROUND!', BX + SQ * 4, BY + SQ * 2, '#ffd23f', 40); hypeKick(.9); sBell(330, [0, 5, 10, 15], .05, .07); }
+    if (Math.abs(prev) >= 3 && Math.abs(m) >= 3 && Math.sign(prev) !== Math.sign(m)) { G.turnaround = { t: 0, side: m > 0 ? 'w' : 'b' }; moment(65, 'TURNAROUND', '#ffd23f'); say('TURNAROUND!', BX + SQ * 4, BY + SQ * 2, '#ffd23f', 40); hypeKick(.9); sBell(330, [0, 5, 10, 15], .05, .07); }
   }
   function stepLife(dt) {
     if (G.cheer) G.cheer.t += dt; if (G.turnaround) { G.turnaround.t += dt; if (G.turnaround.t > 1.2) G.turnaround = null; } if (G.sweep) { G.sweep.t += dt; if (G.sweep.t > 1) G.sweep = null; }

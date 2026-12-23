@@ -31,17 +31,17 @@
   }
 
   // confirm moves: the move waits on the board with a tick and a cross
-  function tryMove(m) { if (SV().confirm && !(G.online && !mine(seatOf()))) { G.pend = m; G.sel = -1; K.sfx(520, .03, 'triangle', .04); return; } doMove(m); }
+  function tryMove(m) { if (SV().confirm && !(G.online && !mine(seatOf()))) { G.pmv = m; G.sel = -1; K.sfx(520, .03, 'triangle', .04); return; } doMove(m); }
   function drawPend(g) {
-    const m = G.pend; if (!m || G.over || G.anim) { if (G.pend && (G.over || G.turn === 'c')) G.pend = null; return; } const x = sx(m.t), y = sy(m.t), side = G.P.side;
+    const m = G.pmv; if (!m || G.over || G.anim) { if (G.pmv && (G.over || G.turn === 'c')) G.pmv = null; return; } const x = sx(m.t), y = sy(m.t), side = G.P.side;
     g.fillStyle = 'rgba(255,214,90,.35)'; g.fillRect(sx(m.f), sy(m.f), SQ, SQ); g.fillStyle = 'rgba(255,214,90,.5)'; g.fillRect(x, y, SQ, SQ);
     drawPiece(g, m.pr ? side + m.pr : m.p, x, y, 1, .65);
     const by = y < BY + SQ ? y + SQ + 6 : y - 46, bx = Math.min(Math.max(x + SQ / 2 - 50, BX + 4), BX + SQ * 8 - 104);
     // a click anywhere else on the board takes the move back
-    btns.push({ x: BX, y: BY, w: SQ * 8, h: SQ * 8, fn: () => { G.pend = null; } });
+    btns.push({ x: BX, y: BY, w: SQ * 8, h: SQ * 8, fn: () => { G.pmv = null; } });
     const b2 = (x2, ok) => { const hv = mx >= x2 && mx <= x2 + 46 && my >= by && my <= by + 40; rr(g, x2, by, 46, 40, 10); g.fillStyle = ok ? (hv ? '#95c760' : '#81b64c') : (hv ? '#d65a52' : '#b8433c'); g.fill();
       g.strokeStyle = '#fff'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); if (ok) { g.moveTo(x2 + 13, by + 21); g.lineTo(x2 + 21, by + 29); g.lineTo(x2 + 34, by + 12); } else { g.moveTo(x2 + 15, by + 12); g.lineTo(x2 + 31, by + 28); g.moveTo(x2 + 31, by + 12); g.lineTo(x2 + 15, by + 28); } g.stroke();
-      btns.push({ x: x2, y: by, w: 46, h: 40, fn: () => { const p2 = G.pend; G.pend = null; if (ok && p2 && legal(G.P).some(o => uciOf(o) === uciOf(p2))) doMove(p2); } }); };
+      btns.push({ x: x2, y: by, w: 46, h: 40, fn: () => { const p2 = G.pmv; G.pmv = null; if (ok && p2 && legal(G.P).some(o => uciOf(o) === uciOf(p2))) doMove(p2); } }); };
     b2(bx, true); b2(bx + 54, false);
   }
 
