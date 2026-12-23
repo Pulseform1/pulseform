@@ -668,8 +668,17 @@
     if (k === 'jet') return { x: ME.x - f[0] * (big ? 40 : 4), y: Math.max(ME.y, gy) + (big ? 70 : 38), z: ME.z - f[2] * (big ? 40 : 4), yaw: ME.yaw, air: 1 };
     if (k === 'boat' && VEH[vt].big) { const c = VEH[vt], L = c.rb[3], W = c.rb[0], f2 = fwd(ME.yaw); for (let r = L * .5 + 30; r <= 420; r += 12) for (let a = 0; a < 16; a++) { const an = ME.yaw + (a % 2 ? 1 : -1) * Math.ceil(a / 2) * TAU / 16, dd = fwd(an), x = ME.x + dd[0] * r, z = ME.z + dd[2] * r; let ok = x > L + 20 && z > L + 20 && x < NX * BS - L - 20 && z < NZ * BS - L - 20; for (let q = -L; q <= L && ok; q += L / 4) for (const o of [-W - 2, 0, W + 2]) if (topAt(x + f2[0] * q - f2[2] * o, z + f2[2] * q + f2[0] * o, SEA + 3) > SEA - .4) { ok = false; break; } if (ok) return { x, y: SEA - .55, z, yaw: ME.yaw }; } return null; }
     if (k === 'boat') { for (let r = 6; r <= 70; r += 4) for (let a = 0; a < 16; a++) { const an = ME.yaw + (a % 2 ? 1 : -1) * Math.ceil(a / 2) * TAU / 16, d = fwd(an), x = ME.x + d[0] * r, z = ME.z + d[2] * r; let ok = true; for (const o of yt ? [[0, 0], [3, 0], [-3, 0], [0, 8], [0, -8], [5, 5], [-5, -5], [5, -5], [-5, 5]] : [[0, 0], [3, 0], [-3, 0], [0, 4], [0, -4]]) if (topAt(x + o[0], z + o[1], SEA + 1.5) > SEA - .3) { ok = false; break; } if (ok) return { x, y: SEA, z, yaw: ME.yaw }; } return null; }
-    for (let r = 7; r <= 16; r += 1.5) { const x = ME.x + f[0] * r, z = ME.z + f[2] * r, y = topAt(x, z, ME.y + 4); let ok = y > SEA - .2 && Math.abs(y - ME.y) < 3.2 && !G.vehs.some(u => !u.dead && Math.hypot(u.x - x, u.z - z) < 4 + (VEH[u.vt] && VEH[u.vt].rb ? VEH[u.vt].rb[3] * .6 : 2)); if (ok) for (const o of [[2, 0], [-2, 0], [0, 3], [0, -3]]) if (Math.abs(topAt(x + o[0], z + o[1], ME.y + 4) - y) > 1.6 || solidAt(x + o[0], y + 1.5, z + o[1])) { ok = false; break; } if (ok) return { x, y, z, yaw: ME.yaw + Math.PI / 2 }; }
-    return k === 'heli' ? { x: ME.x + f[0] * 9, y: gy + 12, z: ME.z + f[2] * 9, yaw: ME.yaw } : null;
+    // a helicopter also needs open sky over its whole body (rotor and tail included): one spawned under a tree or a ledge
+    // used to hit it on the way up hard enough to be wrecked at once. It looks ahead first, then to the sides and behind.
+    // It faces the way you look, as it turns to once you are in: spawned side-on, it swung its tail into whatever was near.
+    const hl = k === 'heli', dirs = hl ? [0, .6, -.6, 1.2, -1.2, Math.PI] : [0];
+    for (const da of dirs) { const f2 = fwd(ME.yaw + da);
+      for (let r = 7; r <= (hl ? 24 : 16); r += 1.5) { const x = ME.x + f2[0] * r, z = ME.z + f2[2] * r, y = topAt(x, z, ME.y + 4), yaw = hl ? ME.yaw : ME.yaw + Math.PI / 2; let ok = y > SEA - .2 && Math.abs(y - ME.y) < 3.2 && !G.vehs.some(u => !u.dead && Math.hypot(u.x - x, u.z - z) < 4 + (VEH[u.vt] && VEH[u.vt].rb ? VEH[u.vt].rb[3] * .6 : 2)); if (ok) for (const o of [[2, 0], [-2, 0], [0, 3], [0, -3]]) if (Math.abs(topAt(x + o[0], z + o[1], ME.y + 4) - y) > 1.6 || solidAt(x + o[0], y + 1.5, z + o[1])) { ok = false; break; }
+        if (ok && hl && !skyClear(vt, x, y, z, yaw)) ok = false; if (ok) return { x, y, z, yaw }; } }
+    if (!hl) return null;
+    // no clear ground near: start it hovering, somewhere with open sky
+    for (const da of dirs) { const f2 = fwd(ME.yaw + da), x = ME.x + f2[0] * 9, z = ME.z + f2[2] * 9, y = Math.max(topAt(x, z, ME.y + 30), gy) + 12; if (skyClear(vt, x, y, z, ME.yaw)) return { x, y, z, yaw: ME.yaw }; }
+    return null;
   }
   /* ----- placing a plane, the Teardown way: an outline of it appears where you look, green where it fits and red where it
      does not; click puts it there and you climb in. It needs only a short strip of flat ground to take off ----- */
@@ -721,6 +730,15 @@
     carrier: [[9.4, -1.6, 5.75, 36.3, 5.7], [7.3, -1.6, 5.75, 3, -33.5], [3.6, -1.6, 5.75, 3, -39.5]],
     battleship: [[6, -1.6, 4.45, 23.7, 2.7], [5, -1.6, 4.45, 3.5, -24.5], [3.6, -1.6, 4.45, 3, -31], [1.6, -1.6, 4.45, 2, -35.5], [4.2, -1.6, 4.45, 4.6, 31]] };
   // a helicopter's body boxes (VSHAPE) at a position it is about to move to: any solid block inside them?
+  // nothing in the way of a helicopter's body from where it sits to 14 m above
+  function skyClear(vt, x, y, z, yaw) { const v = { vt, yaw }, d = fwd(yaw), SC = vq(v, 'sc', 1);
+    for (let dy = .1; dy <= 14; dy += .25) if (heliHits(v, x, y + dy, z)) return false;
+    // and the spinning blades, which reach further out than the body: every block cell under each rotor disc, all the way up
+    const R = 4.3 * SC + 1, Rc = Math.ceil(R / BS);
+    for (const r of ROTP[vt] || ROTP.heli) { const cx = x - d[0] * r[2] * SC, cz = z - d[2] * r[2] * SC, bx = Math.floor(cx / BS), bz = Math.floor(cz / BS);
+      for (let ly = Math.floor((y + r[1] * SC) / BS); ly <= Math.floor((y + 14 + r[1] * SC) / BS); ly++)
+        for (let i = -Rc; i <= Rc; i++) for (let j = -Rc; j <= Rc; j++) { if ((i * i + j * j) * BS * BS > R * R) continue; const m = getB(bx + i, ly, bz + j); if (m && MAT[m & 63] && MAT[m & 63].hp >= 3) return false; } }
+    return true; }
   function heliHits(v, x, y, z) {
     const S = VSHAPE[v.vt] || VSHAPE.heli, d = fwd(v.yaw), fx = d[0], fz = d[2], sx = -d[2], sz = d[0];
     for (const b of S) {
