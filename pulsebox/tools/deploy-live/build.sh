@@ -28,7 +28,7 @@ SKV=b52aaca7b78c4989230da973280e8e43015dab42   # Skybreak: computer controls on 
 CGV=99716759   # Chaos Gambit: first release, chess with a live coach and a Chaos mode (page, media and hub entry)
 FBV=618e65ed   # Fusion or Bust: short eras, builds, timed crises, rival, gadgets, mini-games, unlocks, daily challenge (page, media and hub entry)
 ORV=35b24ad6   # Orbitrary: first release, daily rare answers, answer tally server (page, media, server and hub entry)
-AVV=d80405ecf4dd051767a38660caabb84522e60f2b   # Avatar studio: the creator page (built from this commit), the "Make your avatar" banner and its picture, avatars on the account button and profile
+AVV=7009944209d7c79097dcbf343ff6ce46a6728872   # Avatar studio: the creator page (built from this commit), the "Make your avatar" banner and its picture, avatars on the account button and profile
 CWH=52b59af   # Cloudwash: revamped look and spray, grime painted kind by kind, richer scenes, a STYLE shop of looks
 cd "$REPO"
 git worktree remove --force "$WT" 2>/dev/null || true; rm -rf "$WT"; git worktree prune; git worktree add -q --detach "$WT" aaed9ca
