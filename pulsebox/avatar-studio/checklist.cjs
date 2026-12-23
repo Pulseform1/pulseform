@@ -83,7 +83,8 @@ const results = []; const ok = (name, pass, info = '') => { results.push([name, 
   await E(() => { ST.player.owned = []; }); await p.click('[data-act=cat][data-v=hat]'); await p.locator('#panel .tile[data-v=""]').click();
   await p.click('#saveBtn'); await p.waitForTimeout(1200);
   const sv = await E(() => ({ cfg: ST.player.cfg && JSON.stringify(ST.player.cfg), pfp: ST.player.pfp }));
-  ok('profile pictures render (circle, square, icon PNG)', sv.pfp && ['circle', 'square', 'icon'].every(k => (sv.pfp[k] || '').startsWith('data:image/png') && sv.pfp[k].length > 2000));
+  ok('profile pictures render (circle and square PNG, sharp site icon)', sv.pfp && ['circle', 'square'].every(k => (sv.pfp[k] || '').startsWith('data:image/png') && sv.pfp[k].length > 2000) && /^data:image\/(webp|jpeg)/.test(sv.pfp.icon || '') && sv.pfp.iv === 2);
+  ok('site icon is 216 px', await E(async () => { const i = new Image(); await new Promise(r => { i.onload = r; i.src = ST.player.pfp.icon; }); return i.naturalWidth === 216; }));
   await p.reload(); await p.waitForFunction(() => window.AV_READY);
   ok('saved avatar survives a refresh', await E(() => JSON.stringify(ST.player.cfg)) === sv.cfg);
   const sizes = await E(async () => { const out = {}; for (const [k, s, px] of [['big', 'circle', 1024], ['sq', 'square', 512], ['nav', 'circle', 32]]) { const u = await svgToPng(pfpSvg(myShown(), { shape: s, size: 512, anim: false }), px); const img = new Image(); await new Promise(r => { img.onload = r; img.src = u; }); out[k] = img.width; } return out; });

@@ -112,7 +112,7 @@ SCRIPT = r"""
   const K = 'avatar', $ = id => document.getElementById(id);
   const get = () => { try { return JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) { return null; } };
   const has = () => { const a = get(); return !!(a && a.cfg); };
-  const icon = () => { const a = get(), s = a && a.pfp && a.pfp.icon; return typeof s === 'string' && /^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(s) ? s : ''; };
+  const icon = () => { const a = get(), s = a && a.pfp && a.pfp.icon; return typeof s === 'string' && /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(s) ? s : ''; };
   const user = () => { try { return window.pbxUser ? window.pbxUser() : null; } catch (e) { return null; } };
   let ready = false;
   window.pbxAvIcon = () => { const s = icon(); return s ? '<img class="av av-img" src="' + s + '" alt="">' : ''; };
@@ -123,6 +123,15 @@ SCRIPT = r"""
   function refresh() {
     const c = $('avCard'); if (c) c.hidden = !(ready && user() && !has() && !later());
     const b = document.querySelector('#acctBtn.in .av:not(.av-img)'); if (b && icon()) b.outerHTML = window.pbxAvIcon();
+    const i = icon(); if (i) document.querySelectorAll('#acctBtn .av-img, .am-av img').forEach(m => { if (m.src !== i) m.src = i; });
+    upgrade();
+  }
+  // avatars saved before the sharper picture: redraw it once from the saved look, in a hidden frame (the creator does the drawing)
+  let upgrading = false;
+  function upgrade() {
+    const a = get(); if (upgrading || !user() || !a || !a.cfg || (a.pfp && a.pfp.iv >= 2 && icon())) return;
+    upgrading = true; const f = document.createElement('iframe'); f.hidden = true; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1; f.title = 'Avatar picture';
+    f.src = '/avatar-studio.html?site=1&upgrade=1'; document.body.appendChild(f); setTimeout(() => f.remove(), 30000);
   }
   function open(mode) {
     if (!user()) { if (window.pbxSignIn) window.pbxSignIn('Sign in to make your avatar.'); return; }
@@ -136,6 +145,7 @@ SCRIPT = r"""
     const t = e.data.pbx;
     if (t === 'avatar-done' || t === 'avatar-saved') { close(); const b = document.querySelector('#acctBtn.in .av'); if (b && icon()) b.outerHTML = window.pbxAvIcon(); }
     else if (t === 'avatar-close') close();
+    else if (t === 'avatar-icon') { document.querySelectorAll('iframe[src*="upgrade=1"]').forEach(f => f.remove()); refresh(); }
   });
   // "Copy my account ID": the account's id (not the email, not secret, can't sign in) so the owner can send it for the owner-only items
   document.addEventListener('click', async e => {

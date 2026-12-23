@@ -141,6 +141,17 @@ function lightFx(uid, body, box) {
     `<g mask="url(#${uid}fm)" pointer-events="none"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${uid}fl)"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${uid}fr)"/></g>`;
 }
 /* rasterise an SVG string to a PNG data URL (for the stored profile picture) */
+/* the small round picture the site shows (account button, account box): drawn at 216 px so it stays sharp at 72 px on 3x phone
+   screens, on the site's dark colour, as WebP (JPEG where the browser can't make WebP) so it stays small in the account's saves */
+function svgToIcon(svg, px) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace(/class="av-anim[^"]*"/g, '').replace('<svg ', `<svg width="${px}" height="${px}" `));
+    img.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.fillStyle = '#1b1f2c'; x.fillRect(0, 0, px, px); x.drawImage(img, 0, 0, px, px);
+      const w = c.toDataURL('image/webp', .9); res(w.startsWith('data:image/webp') ? w : c.toDataURL('image/jpeg', .9)); } catch (e) { rej(e); } };
+    img.onerror = () => rej(new Error('render failed')); img.src = url;
+  });
+}
+const ICON_V = 2;   /* bump when the site picture changes, so saved avatars redraw theirs */
 function svgToPng(svg, px) {
   return new Promise((res, rej) => {
     const img = new Image(), url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace(/class="av-anim[^"]*"/g, '').replace('<svg ', `<svg width="${px}" height="${px}" `));

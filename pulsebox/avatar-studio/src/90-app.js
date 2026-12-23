@@ -7,6 +7,13 @@ function headerChip() { return `<span class="hd-chip" title="Your profile pictur
 /* the studio inside Pulsebox: no dev bar or dev pages, a close button, and a message to the page when the avatar is saved */
 function sitePost(msg) { try { window.parent.postMessage(msg, location.origin); } catch (e) { /* opened on its own */ } }
 function siteDone() { sitePost({ pbx: 'avatar-done' }); sitePost({ pbx: 'save' }); }
+/* avatars saved before the sharper site picture get it redrawn from their saved look (?upgrade=1: the home page does this
+   in a hidden frame; opening the studio does it too). Nothing else about the avatar changes. */
+async function siteUpgrade(quiet) {
+  const P = ST.player; if (!P.cfg || (P.pfp && P.pfp.iv === ICON_V && P.pfp.icon)) { if (!quiet) sitePost({ pbx: 'avatar-icon', ok: false }); return; }
+  try { P.pfp = Object.assign({}, P.pfp, { icon: await svgToIcon(pfpSvg(P.cfg, { shape: 'circle', size: 512, anim: false }), 216), iv: ICON_V }); savePlayer(); sitePost({ pbx: 'avatar-icon', ok: true }); sitePost({ pbx: 'save' }); }
+  catch (e) { console.warn('picture', e); if (!quiet) sitePost({ pbx: 'avatar-icon', ok: false }); }
+}
 function startSite() {
   document.body.classList.add('site');
   $('#app').innerHTML = `<header class="hd site-hd"><span class="brand"><span class="mark"><svg viewBox="0 0 24 24"><path d="M7 7h10v4h-4v2h4v4H7v-4h2v-2H7z" fill="#0a0c12"/></svg></span><span class="word">${ST.wiz != null ? 'Create your <b>avatar</b>' : 'Edit your <b>avatar</b>'}</span></span>
@@ -20,7 +27,8 @@ function startStudio() {
   /* ?wizard=1: the step-by-step creator (the site opens it for players who have no avatar yet) */
   const q0 = new URLSearchParams(location.search);
   if (q0.get('wizard') || (!ST.player.cfg && !q0.get('full'))) { ST.wiz = 0; ST.cat = WIZ[0].id; ST.cur = ST.player.cfg ? JSON.parse(JSON.stringify(ST.player.cfg)) : defaultConfig(); ST.dirty = false; }
-  if (AV_SITE) return startSite();
+  if (AV_SITE && q0.get('upgrade')) return siteUpgrade();
+  if (AV_SITE) { siteUpgrade(true); return startSite(); }
   document.body.classList.toggle('no-motion', !ST.player.prefs.anim);
   $('#app').innerHTML = `<div class="devbar" role="note"><b>DEVELOPMENT PREVIEW</b><span>Pulsebox Avatar Studio · not connected to Pulsebox accounts or the live site · saves stay in this browser</span></div>
   <header class="hd"><span class="brand"><span class="mark"><svg viewBox="0 0 24 24"><path d="M7 7h10v4h-4v2h4v4H7v-4h2v-2H7z" fill="#0a0c12"/></svg></span><span class="word">Avatar <b>Studio</b></span><span class="badge">Dev preview</span></span>

@@ -55,7 +55,7 @@ function loadState() {
   DEMO_USERS.forEach(([id], i) => { if (!ST.admin.users[id]) ST.admin.users[id] = randomConfig(null, [], { owned: allIds(), disabled: new Set() }, 1000 + i * 77); });
   saveAdmin();
 }
-function savePlayer() { const P = ST.player; if (AV_SITE) { store.set(KEY_P, { v: 1, cfg: P.cfg, draft: ST.dirty ? ST.cur : null, owned: P.owned, locks: P.locks, pfp: P.pfp ? { icon: P.pfp.icon } : null, savedAt: P.savedAt, prefs: P.prefs }); return; } store.set(KEY_P, { cfg: P.cfg, draft: ST.cur, owned: P.owned, locks: P.locks, pfp: P.pfp, savedAt: P.savedAt, prefs: P.prefs }); }
+function savePlayer() { const P = ST.player; if (AV_SITE) { store.set(KEY_P, { v: 1, cfg: P.cfg, draft: ST.dirty ? ST.cur : null, owned: P.owned, locks: P.locks, pfp: P.pfp ? { icon: P.pfp.icon, iv: P.pfp.iv } : null, savedAt: P.savedAt, prefs: P.prefs }); return; } store.set(KEY_P, { cfg: P.cfg, draft: ST.cur, owned: P.owned, locks: P.locks, pfp: P.pfp, savedAt: P.savedAt, prefs: P.prefs }); }
 function saveAdmin() { if (KEY_A) store.set(KEY_A, ST.admin); }
 
 /* what the current player may use: owned lockables + every free item, minus globally disabled assets */
@@ -100,7 +100,7 @@ async function saveAvatar() {
   const P = ST.player; P.cfg = v.cfg; ST.cur = JSON.parse(JSON.stringify(v.cfg)); ST.dirty = false; P.savedAt = Date.now();
   /* the stored picture is rendered from the config; the config stays the source of truth for editing */
   try {
-    P.pfp = { circle: await svgToPng(pfpSvg(v.cfg, { shape: 'circle', size: 512, anim: false }), 256), square: await svgToPng(pfpSvg(v.cfg, { shape: 'square', size: 512, anim: false }), 256), icon: await svgToPng(pfpSvg(v.cfg, { shape: 'circle', size: 128, anim: false }), 64), v: v.cfg.v, at: P.savedAt };
+    P.pfp = { circle: await svgToPng(pfpSvg(v.cfg, { shape: 'circle', size: 512, anim: false }), 256), square: await svgToPng(pfpSvg(v.cfg, { shape: 'square', size: 512, anim: false }), 256), icon: await svgToIcon(pfpSvg(v.cfg, { shape: 'circle', size: 512, anim: false }), 216), iv: ICON_V, v: v.cfg.v, at: P.savedAt };
   } catch (e) { console.warn('picture', e); P.pfp = null; }
   savePlayer(); return { ok: true };
 }
