@@ -140,13 +140,11 @@ const results = []; const ok = (name, pass, info = '') => { results.push([name, 
   ok('step-by-step creator: 7 steps in order (no skipping ahead), starts from boy or girl, saves at the end', wz.nextLocked && wz.steps === 7 && wz.girlStart && wz.noSkipAhead && wz.stillStep1 && wz.lastStep && wz.saved, JSON.stringify(wz));
 
   // the preview turns all the way around (a back view, no face), the background stays still
-  const sp = await E(async () => { studioAct('view', 'full'); await new Promise(r => setTimeout(r, 1500));
-    if (document.getElementById('three')) { ST.ry = 180; await new Promise(r => setTimeout(r, 300)); return { mode3d: !!T3.mesh, mesh: !!T3.mesh && T3.mesh.geometry.index.count > 1000, still: !!document.querySelector('.photo .backdrop svg'), button: !!document.querySelector('[data-act=spin]') }; }
-    ensureBack(); setTurn(180);
+  const sp = await E(async () => { studioAct('view', 'full'); await new Promise(r => setTimeout(r, 200)); ensureBack(); setTurn(180);
     const back = document.querySelector('#turn .side.back svg'), front = document.querySelector('#turn .side.front svg');
     return { back: !!back && !/class="[^"]*eye/.test(back.outerHTML) && back.outerHTML.length > 2000, front: !!front, still: !!document.querySelector('.photo .backdrop svg'), button: !!document.querySelector('[data-act=spin]') }; });
   await E(() => setTurn(0));
-  ok('preview turns 360 degrees (3D figure, or the flat front/back without WebGL); background stays still', Object.values(sp).every(Boolean), JSON.stringify(sp));
+  ok('preview turns 360 degrees with a back view; background stays still', Object.values(sp).every(Boolean), JSON.stringify(sp));
 
   // no uploads, no free text on avatars
   const inputs = await E(() => ({ file: document.querySelectorAll('input[type=file]').length, editable: document.querySelectorAll('[contenteditable]').length, text: [...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=search]), textarea:not([readonly])')].length }));
@@ -172,8 +170,7 @@ const results = []; const ok = (name, pass, info = '') => { results.push([name, 
   await E(() => { ST.admin.disabled = []; saveAdmin(); });
   ok('player role cannot use admin tools', await E(() => { ST.admin.role = 'player'; devRefresh(); const r = !document.querySelector('#alist') && !document.querySelector('[data-admin=feature]'); ST.admin.role = 'admin'; saveAdmin(); return r; }));
 
-  // phones and Chromebooks: no sideways scrolling, controls reachable (the first page is closed so its 3D view stops)
-  await p.goto('about:blank');
+  // phones and Chromebooks: no sideways scrolling, controls reachable
   for (const [name, opt] of [['iPhone 13', devices['iPhone 13']], ['Pixel 7', devices['Pixel 7']], ['iPad Mini', devices['iPad Mini']], ['Chromebook 1366x768', { viewport: { width: 1366, height: 768 } }], ['small laptop 1280x720', { viewport: { width: 1280, height: 720 } }]]) {
     const c = await b.newContext(opt), q = await c.newPage(); await q.goto(URL); await q.waitForFunction(() => window.AV_READY);
     const r = await q.evaluate(() => ({ w: document.documentElement.scrollWidth, iw: innerWidth, save: (b => b.top < innerHeight && b.bottom > 0)(document.querySelector('#saveBtn').getBoundingClientRect()), tiles: document.querySelectorAll('#panel .tile').length }));
@@ -181,8 +178,7 @@ const results = []; const ok = (name, pass, info = '') => { results.push([name, 
     ok(`${name}: fits the screen, Save visible, options usable`, r.w <= r.iw + 1 && r.save && r.tiles > 0, `${r.w}/${r.iw}`);
     await c.close();
   }
-  const okNet = u => /fonts\.(googleapis|gstatic)\.com/.test(u) || /^https:\/\/(cdnjs\.cloudflare\.com\/ajax\/libs\/three\.js\/r128\/|cdn\.jsdelivr\.net\/npm\/three@0\.128\.0\/)/.test(u);
-  ok('no network requests except fonts and the 3D library', requests.every(okNet), requests.filter(u => !okNet(u)).slice(0, 3).join(' '));
+  ok('no network requests except fonts', requests.every(u => /fonts\.(googleapis|gstatic)\.com/.test(u)), requests.filter(u => !/fonts\./.test(u)).slice(0, 3).join(' '));
   ok('no page errors', !errs.length, errs.slice(0, 3).join(' | '));
   await b.close();
   const failed = results.filter(r => !r[1]); console.log(`\n${results.length - failed.length}/${results.length} passed`); process.exit(failed.length ? 1 : 0);

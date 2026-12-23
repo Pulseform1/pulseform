@@ -53,8 +53,4 @@ body.site .brand .word { display: inline !important; }
 .spin-hint { position: absolute; left: 12px; bottom: 14px; font-size: 12px; color: rgba(255,255,255,.6); pointer-events: none; z-index: 2; }
 .stage-view:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
 @media (max-width: 860px) { .stage-view { height: 42vh !important; min-height: 260px; } }
-/* the 3D figure (a WebGL canvas over the still backdrop) */
-.av-wrap.full .three { position: absolute; inset: 0; opacity: 0; transition: opacity .25s; }
-.av-wrap.full .three.ready { opacity: 1; }
-.av-wrap.full .three canvas { width: 100% !important; height: 100% !important; display: block; touch-action: pan-y; }
 .spin-btn, .spin-btn span { white-space: nowrap; flex: none; }
