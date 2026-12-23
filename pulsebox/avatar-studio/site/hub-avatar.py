@@ -88,6 +88,8 @@ CSS = r"""
   .am-av .am-av-none { display: grid; place-items: center; background: linear-gradient(135deg, var(--pink, #ff2e88), var(--cyan, #29e0ff)); font-size: 30px; font-weight: 800; color: #fff; }
   .am-av b { display: block; margin-bottom: 6px; }
   .am-av .alt { margin: 0; }
+  .am-id { margin: 8px 0 4px; } .am-id button { width: 100%; }
+  .am-id code { display: block; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.08); font: 600 13px/1.3 ui-monospace, monospace; word-break: break-all; user-select: all; -webkit-user-select: all; }
 </style>
 """
 
@@ -115,7 +117,8 @@ SCRIPT = r"""
   let ready = false;
   window.pbxAvIcon = () => { const s = icon(); return s ? '<img class="av av-img" src="' + s + '" alt="">' : ''; };
   window.pbxAvBlock = () => { const s = icon(), h = has(); return '<div class="am-av">' + (s ? '<img src="' + s + '" alt="Your avatar">' : '<span class="am-av-none" aria-hidden="true">?</span>') +
-    '<div><b>' + (h ? 'Your avatar' : 'No avatar yet') + '</b><button class="alt" type="button" data-av="' + (h ? 'edit' : 'new') + '">' + (h ? 'Edit avatar' : 'Create my avatar') + '</button></div></div>'; };
+    '<div><b>' + (h ? 'Your avatar' : 'No avatar yet') + '</b><button class="alt" type="button" data-av="' + (h ? 'edit' : 'new') + '">' + (h ? 'Edit avatar' : 'Create my avatar') + '</button></div></div>' +
+    '<div class="am-id"><button class="alt" type="button" data-avid="copy">Copy my account ID</button><code id="amId" hidden></code></div>'; };
   function later() { try { return sessionStorage.getItem('av-later') === '1'; } catch (e) { return false; } }
   function refresh() {
     const c = $('avCard'); if (c) c.hidden = !(ready && user() && !has() && !later());
@@ -133,6 +136,14 @@ SCRIPT = r"""
     const t = e.data.pbx;
     if (t === 'avatar-done' || t === 'avatar-saved') { close(); const b = document.querySelector('#acctBtn.in .av'); if (b && icon()) b.outerHTML = window.pbxAvIcon(); }
     else if (t === 'avatar-close') close();
+  });
+  // "Copy my account ID": the account's id (not the email, not secret, can't sign in) so the owner can send it for the owner-only items
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-avid]'); if (!b) return;
+    const u = user(), id = u && u.uid; if (!id) return;
+    const show = $('amId'); if (show) { show.textContent = id; show.hidden = false; }
+    let ok = false; try { await navigator.clipboard.writeText(id); ok = true; } catch (x) {}
+    b.textContent = ok ? 'Copied! Paste it where you need it' : 'Here is your account ID:';
   });
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-av]'); if (!b) return;
