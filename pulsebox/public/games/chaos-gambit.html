@@ -1453,8 +1453,9 @@ const GAME = {
   // the dance songs: the owner's clip plus five free (CC0, opengameart.org) loops, each cut to 8 bars starting on the beat
   //   "Funky House" by Of Far Different Nature, "Party Sector" by Joth, "Hella Bumps" by cynicmusic,
   //   "Funky Disco Beats to Boogie/Woogie to" and "Technomania101" by fupi
-  const DANCES = [{ id: 'own', bpm: 136, first: .116 }, { id: 'house', bpm: 128 }, { id: 'party', bpm: 120 }, { id: 'bumps', bpm: 123 }, { id: 'disco', bpm: 110 }, { id: 'techno', bpm: 95 }];
-  for (const d of DANCES) { d.first = d.first || 0; d.len = 32 * 60 / d.bpm; d.url = d.id === 'own' ? null : 'chaos-gambit-dance-' + d.id + '.mp4'; }
+  // plus one more song the owner has permission to use (12 bars, 162 BPM)
+  const DANCES = [{ id: 'own', bpm: 136, first: .116 }, { id: 'house', bpm: 128 }, { id: 'party', bpm: 120 }, { id: 'bumps', bpm: 123 }, { id: 'disco', bpm: 110 }, { id: 'techno', bpm: 95 }, { id: 'yours', bpm: 161.8, beats: 48 }];
+  for (const d of DANCES) { d.first = d.first || 0; d.len = (d.beats || 32) * 60 / d.bpm; d.url = d.id === 'own' ? null : 'chaos-gambit-dance-' + d.id + '.mp4'; }
   function danceLoad() { for (const d of DANCES) if (d.url) trkLoad(d); }
   let lastDance = null;
   // a different song from last time, from those that have loaded (the owner's clip is always ready)
