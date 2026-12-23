@@ -9,7 +9,7 @@
     else if (G.anim) { const A = G.anim; A.k += dt / (A.d || .24); if (A.w && !A.cs) moveStyle(A, dt); const [ax, ay] = animPos(A); G.trail.push([ax + SQ / 2, ay + SQ / 2]); trailFx(EQ().trail, ax + SQ / 2, ay + SQ / 2); if (G.trail.length > 12) G.trail.shift();
       if (A.k >= 1) { G.anim = null; if (A.promo) startProm(A); if (A.w) impact(A); else { const x = sx(A.t) + SQ / 2, y = sy(A.t) + SQ / 2; dust(x, y); G.land = { sq: A.t, t: 0, w: .6 }; K.shake(5); } } }
     if (!G.anim && G.trail.length) G.trail.shift();
-    if (G.land) { G.land.t += dt; if (G.land.t > .36) G.land = null; } stepGhosts(dt); stepFork(dt); stepProm(dt); stepClock(dt); stepLife(dt); stepSac(dt); stepSlayer(dt); for (const k of ['wave', 'punch', 'threat', 'ifr', 'wall']) if (G[k]) { G[k].t += dt; if (G[k].t > 1.8) G[k] = null; } heartbeat(dt); if (G.jolt) { G.jolt.t += dt; if (G.jolt.t > .7) G.jolt = null; }
+    if (G.land) { G.land.t += dt; if (G.land.t > .36) G.land = null; } stepGhosts(dt); stepFork(dt); if (!(G && G.fork && G.fork.music)) stopGood(); stepProm(dt); stepClock(dt); stepLife(dt); stepSac(dt); stepSlayer(dt); for (const k of ['wave', 'punch', 'threat', 'ifr', 'wall']) if (G[k]) { G[k].t += dt; if (G[k].t > 1.8) G[k] = null; } heartbeat(dt); if (G.jolt) { G.jolt.t += dt; if (G.jolt.t > .7) G.jolt = null; }
     fuseSparks(dt); wisps(dt);
     if (G.banner) G.banner.t += dt; if (G.drop) { G.drop.t += dt; if (G.drop.t > .5) G.drop = null; } if (G.snap) { G.snap.t += dt; if (G.snap.t > .5) G.snap = null; }
     if (G.lastGrade) G.lastGrade.t += dt;
@@ -71,7 +71,7 @@
   GAME.test = { playGood, goodState: () => ({ buf: !!goodBuf, src: !!goodSrc }),
     cover: () => coverArt().toDataURL('image/png'),
     get G() { return G; }, get screen() { return screen; }, get SF() { return SF; }, SV, newGame, doMove, doChaosAct, legal, uciOf, sanOf, fromFen, toFen, status, chaosTargets, chaosTick, applyMove, doChaos, chessBot, chaosBot, analyse, grade, clone, inCheck, perft,
-    setFlip: f => { flip = f; }, boardClick, sqOf, sqName, RATE, rateAgree, rateMsg, tryMove, rateModal,
+    setFlip: f => { flip = f; }, boardClick, sqOf, sqName, RATE, rateAgree, rateMsg, tryMove, rateModal, goodGain: () => goodGain && goodGain.gain.value,
   };
   // counting positions n moves deep: the standard check that the move rules are right
   function perft(P, d) { if (!d) return 1; let n = 0; for (const m of legal(P)) { const Q = clone(P); applyMove(Q, m); n += perft(Q, d - 1); } return n; }

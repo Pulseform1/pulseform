@@ -341,14 +341,16 @@
   function startFork(sq, ts) {
     // only a real knight fork dances: the knight hits two or more worthwhile pieces and nothing can take it
     // safe: nothing attacks it, or it's defended and only bigger pieces (or the king) attack it, so taking it loses material
-    const pc = G.P.b[sq], kn = !!pc && pc[1] === 'N' && risk(G.P, sq, pc[0]) === 0;
-    G.fork = kn ? { sq, ts, t: -MUSIC_FIRST, n: -1, h: -1, bt: MUSIC_BEAT, nb: 15, music: true, c: pc[0] } : { sq, ts, t: 0, n: -1, h: -1, bt: BEAT, nb: 8 };
+    // a piece still dancing from the fork it just cashed in keeps its dance going
+    if (G.fork && G.fork.won && G.fork.sq === sq) return;
+    const pc = G.P.b[sq], kn = !!pc && 'NBR'.includes(pc[1]) && risk(G.P, sq, pc[0]) === 0;
+    G.fork = kn ? { sq, ts, t: -MUSIC_FIRST, n: -1, h: -1, bt: MUSIC_BEAT, nb: 15, music: true, c: pc[0], p: pc } : { sq, ts, t: 0, n: -1, h: -1, bt: BEAT, nb: 8 };
     if (kn) playGood();
     say('FORK!', sx(sq) + SQ / 2, sy(sq) - 10, '#ff7ad9', 26);
   }
   function stepFork(dt) {
     const F = G.fork; if (!F) return; F.t += dt; if (F.t < 0) return; const n = Math.floor(F.t / F.bt), h = Math.floor(F.t / (F.bt / 2));
-    if (n >= F.nb) { G.fork = null; return; }
+    if (n >= F.nb) { G.fork = null; stopGood(); return; }
     if (n > F.n) { F.n = n; G.punch = { x: sx(F.sq) + SQ / 2, y: sy(F.sq) + SQ / 2, t: 0, a: .0035 };
       // the built-in beat, only when there's no music
       if (!F.music) { const v = n === 7 ? .05 : .09; K.sfx(150, .14, 'sine', v, -110); if (n % 2 === 1) K.noise(.06, .03, 1800); if (n % 4 === 0) K.sfx(n === 0 ? 110 : 98, .35, 'triangle', .04); } }
@@ -517,7 +519,7 @@
   }
   // a short red electric zap from an attacker to the king
   function drawZap(g, q, k, a) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; bolt(g, q.x, q.y, lp(q.x, q.x2, Math.min(1, k * 4)), lp(q.y, q.y2, Math.min(1, k * 4)), q.seed); g.restore(); return true; }
-  // a knight that lands a fork grows two little hands and dances to the beat, waving one then the other
+  // a knight, bishop or rook that lands a fork grows two little hands and dances to the beat, waving one then the other
   function drawDanceKnight(g, p, s) {
     const F = G.fork, t = Math.max(0, F.t), ph = (t % F.bt) / F.bt, n = Math.floor(t / F.bt), side = n % 2 ? 1 : -1, grow = ease(Math.min(1, t / .25)), last = (F.nb - .5) * F.bt, end = t > last ? Math.max(0, 1 - (t - last) / (.5 * F.bt)) : 1, k = grow * end;
     // a hop on every beat: up fast, down, a squash on landing

@@ -32,7 +32,10 @@
     const ev = applyMove(P, m);
     G.anim = moveAnim(m, side, inCheck(P, P.side)); G.threat = null; G.prom = null;
     // a knight's fork dance keeps going to the music while that knight is still on its square
-    { const F = G.fork, pc = F && P.b[F.sq]; if (F && F.music && pc && pc === F.c + 'N') F.ts = F.ts.filter(q => P.b[q] && P.b[q][0] !== F.c); else G.fork = null; } sWhoosh(G.anim.d, .04);
+    { const F = G.fork, pc = F && P.b[F.sq];
+      // and when it takes one of the pieces it forked, it carries on dancing on its new square for 6 more seconds
+      if (F && F.music && m.f === F.sq && F.ts.includes(m.t) && P.b[m.t] === F.p) { F.sq = m.t; F.won = true; F.ts = []; F.nb = Math.floor(Math.max(0, F.t) / F.bt) + Math.ceil((6 + G.anim.d) / F.bt); }
+      else if (F && F.music && pc && pc === F.p) F.ts = F.ts.filter(q => P.b[q] && P.b[q][0] !== F.c); else G.fork = null; } sWhoosh(G.anim.d, .04);
     G.last = { f: m.f, t: m.t };
     const rec = { san, side, m, ply: G.log.length, before, grade: null };
     G.log.push(rec);
