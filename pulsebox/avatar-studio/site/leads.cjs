@@ -16,7 +16,7 @@ module.exports = function leadSvg(who) {
 
   /* a sleeve that grows out of the jacket shoulder (no round knob on top), bends smoothly at the elbow and ends in a shirt cuff;
      side s is -1 for the arm on the viewer's left, 1 for the right */
-  const sleeve = (s, el, wr, w = 40) => {
+  const sleeve = (s, el, wr, w = 30) => {
     const X = x => s < 0 ? x : 300 - x, O0 = [X(86), 182], SC = [X(84), 210], I0 = [X(106), 240];
     const nrm = (a2, b2) => { const dx = b2[0] - a2[0], dy = b2[1] - a2[1], l = Math.hypot(dx, dy) || 1; return [s * dy / l, -s * dx / l]; };   // points away from the body
     const nu = nrm(SC, el), nv = nrm(el, wr), na = [(nu[0] + nv[0]) / 2, (nu[1] + nv[1]) / 2], la = Math.hypot(...na) || 1, nb = [na[0] / la, na[1] / la];
@@ -24,7 +24,7 @@ module.exports = function leadSvg(who) {
     /* the outer edge rounds over the elbow; the inner edge meets in a soft crease */
     const Ea = [el[0] + nu[0] * r, el[1] + nu[1] * r], Eb = [el[0] + nv[0] * r, el[1] + nv[1] * r], Ek = [el[0] + nb[0] * r / ch, el[1] + nb[1] * r / ch];
     const Ei = [el[0] - nb[0] * Math.min(r / ch, r * 1.6), el[1] - nb[1] * Math.min(r / ch, r * 1.6)];
-    const Wo = [wr[0] + nv[0] * r * .74, wr[1] + nv[1] * r * .74], Wi = [wr[0] - nv[0] * r * .74, wr[1] - nv[1] * r * .74];
+    const Wo = [wr[0] + nv[0] * r * .86, wr[1] + nv[1] * r * .86], Wi = [wr[0] - nv[0] * r * .86, wr[1] - nv[1] * r * .86];
     const Co = [SC[0] + nu[0] * (r + 9), SC[1] + nu[1] * (r + 9)], Ci = [SC[0] - nu[0] * r * .6 + (el[0] - SC[0]) * .35, SC[1] - nu[1] * r * .6 + (el[1] - SC[1]) * .35];
     const Eo = Eb;
     const pt = q => `${f(q[0])} ${f(q[1])}`;
@@ -100,7 +100,14 @@ module.exports = function leadSvg(who) {
   /* brows, nose, mouth (a confident half smile), then the blacked-out shades */
   h += S(`M120 ${84 + dy}L144 ${82 + dy}M156 ${82 + dy}L180 ${84 + dy}`, me ? '#6a4a30' : '#24180f', 4.2);
   h += S(`M150 ${106 + dy}L146 ${121 + dy}Q150 ${125 + dy} 155 ${121 + dy}`, SKD, 2) + E(152, 117 + dy, 4, 2.4, SKL, { s: 0, op: .5 });
-  h += S(`M139 ${135 + dy}Q151 ${139 + dy} 162 ${133 + dy}`, '#7a4632', 2.4) + S(`M144 ${140 + dy}Q151 ${142 + dy} 157 ${139 + dy}`, SKD, 1.6, { op: .8 });
+  if (me) {
+    /* a smirk with the teeth showing (the right corner pulled up) and a little sparkle */
+    h += P('M137 131Q150 134 164 126Q162 137 151 140Q141 140 137 131Z', '#fbfbf7', { s: '#7a4632', w: 2.2 });
+    h += S('M144 133.4L144.3 135.6M150 133.8L150.2 136.2M156 132.4L156.2 134.8', '#d5dae0', .9, { op: .9 }) + S('M138 132Q150 135 163 127', '#7a4632', 1.2, { op: .7 });
+    h += S('M142 143Q151 145 158 141', SKD, 1.6, { op: .8 }) + S('M164 126Q167 124 168 121', SKD, 1.4, { op: .7 });
+    const spark = (x, y, r) => `<path d="M${x} ${y - r}L${x + r * .24} ${y - r * .24}L${x + r} ${y}L${x + r * .24} ${y + r * .24}L${x} ${y + r}L${x - r * .24} ${y + r * .24}L${x - r} ${y}L${x - r * .24} ${y - r * .24}Z" fill="#fff"/>`;
+    h += spark(164, 126, 4.6) + spark(170, 121, 2.2);
+  } else h += S(`M139 ${135 + dy}Q151 ${139 + dy} 162 ${133 + dy}`, '#7a4632', 2.4) + S(`M144 ${140 + dy}Q151 ${142 + dy} 157 ${139 + dy}`, SKD, 1.6, { op: .8 });
   const gy = 89 + dy;
   h += S(`M112 ${gy + 6}L117 ${gy + 3}M188 ${gy + 6}L183 ${gy + 3}`, '#121418', 3.2);
   for (const x of [116, 154]) h += `<rect x="${x}" y="${gy}" width="30" height="18" rx="3.5" fill="#0b0c0f" stroke="#121418" stroke-width="3.4"/>` + S(`M${x + 6} ${gy + 13}L${x + 15} ${gy + 4}M${x + 13} ${gy + 14}L${x + 19} ${gy + 8}`, '#ffffff', 1.6, { op: .45 });
