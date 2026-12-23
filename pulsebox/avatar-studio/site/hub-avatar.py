@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Adds avatars to the Pulsebox home page (public/index.html). Usage: python3 hub-avatar.py public/index.html
 
-- A "Create your avatar" card at the top of the home page, for signed-in players who have no avatar yet.
+- A "Make your avatar" card at the very top of the home page (under the header), for signed-in players who have no avatar yet.
   It opens the step-by-step creator (avatar-studio.html?site=1&wizard=1) full screen. Once the player saves,
   the card is gone for them (on every device: the avatar is kept under the 'avatar' key, which the page
   already copies to the player's account with the rest of their saves).
@@ -105,7 +105,7 @@ SCRIPT = r"""
 </script>
 """
 
-put('<section class="hero" id="hero"', CARD)
+put('<main id="home" class="home">', '\n    ' + CARD, before=False)   # first thing on the home page, under the header
 s = s.rstrip() + '\n' + CSS + SCRIPT
 old = """b.innerHTML = `<span class="av">${esc(name[0].toUpperCase())}</span>"""
 assert s.count(old) == 1, 'account button'
