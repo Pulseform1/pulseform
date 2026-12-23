@@ -36,9 +36,10 @@ CSS = r"""
   @property --av-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
   @keyframes av-ring { to { --av-a: 360deg; } }
   /* a big crowd far behind everything, even the words: dimmed, and fading out toward the top */
-  .av-card .av-bg { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: 30% 100%; opacity: .6; pointer-events: none;
-    -webkit-mask: linear-gradient(transparent 12%, #000 32%); mask: linear-gradient(transparent 12%, #000 32%); }
-  .av-card .av-txt::before { content: ''; position: absolute; inset: -30px -40px -10px -60px; z-index: -1; background: radial-gradient(closest-side, rgba(14,14,40,.7), transparent); pointer-events: none; }
+  .av-card .av-bg { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: 0 100%; opacity: 1; pointer-events: none;
+    width: auto; max-width: none; right: auto; -webkit-mask: linear-gradient(90deg, #000 70%, transparent); mask: linear-gradient(90deg, #000 70%, transparent); }
+  .av-card .av-txt::before { content: ''; position: absolute; inset: -30px -40px -10px -60px; z-index: -1; background: radial-gradient(closest-side, rgba(14,12,38,.82), rgba(14,12,38,.55) 60%, transparent); pointer-events: none; }
+  .av-card p, .av-card .av-meta { text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 12px rgba(0,0,0,.7); }
   .av-card .av-txt { align-self: center; padding-bottom: 34px; position: relative; z-index: 2; }
   .av-card .av-new { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #c6ff3d; color: #0a0c12; font: 800 13px/1 'Chakra Petch', 'Barlow', system-ui, sans-serif; letter-spacing: .08em; box-shadow: 0 0 22px rgba(198,255,61,.6); }
   .av-card h2 { margin: 14px 0 10px; font: 700 clamp(34px, 5vw, 58px)/1 'Chakra Petch', 'Barlow', system-ui, sans-serif; text-transform: uppercase; letter-spacing: .01em; text-shadow: 0 4px 24px rgba(0,0,0,.4); }
@@ -72,7 +73,7 @@ CSS = r"""
     .av-card .av-txt { padding-bottom: 22px; } .av-card p { display: none; }
     .av-card .av-btns { justify-content: center; } .av-card .av-go { width: 100%; justify-content: center; }
     .av-card .av-x { top: 10px; right: 10px; }
-    .av-card .av-bg { bottom: auto; height: 34%; object-position: 50% 75%; }
+    .av-card .av-bg { display: none; }
   }
   @media (prefers-reduced-motion: reduce) { .av-card::before, .av-card .av-go, .av-card .av-go::after, .av-card .av-crew img, .av-card .av-spark { animation: none; } .av-card .av-spark { opacity: .7; } }
   .av-ov { position: fixed; inset: 0; z-index: 2147483000; background: #0a0c12; }
@@ -94,7 +95,7 @@ CARD = """<section class="av-card" id="avCard" hidden aria-labelledby="avCardTit
         <p>Pick your face, hair, outfit and style, step by step. It becomes your picture everywhere on Pulsebox.</p>
         <div class="av-btns"><button class="av-go" type="button" data-av="start">Create my avatar <b aria-hidden="true">&rarr;</b></button><span class="av-meta">Free &middot; takes about a minute</span></div></div>
       <img class="av-bg" src="/media/avatar-crowd.webp" alt="" aria-hidden="true" decoding="async" loading="lazy">
-      <div class="av-crew"><img src="/media/avatar-crew.webp" width="1000" height="536" alt="Avatars posing in front of a big crowd that stretches far back, the two in front in all-black suits with the Pulsebox logo and arms crossed" decoding="async"></div>
+      <div class="av-crew"><img src="/media/avatar-crew.webp" width="1000" height="571" alt="Avatars posing in front of a big crowd that stretches far back, the two in front in all-black suits with the Pulsebox logo and arms crossed" decoding="async"></div>
       <button class="av-x" type="button" data-av="later">Not now</button>
     </section>
     """

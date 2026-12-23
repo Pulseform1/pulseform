@@ -9,17 +9,24 @@ const OUT = process.argv[2] || require('path').resolve(__dirname, 'media/avatar-
   const LK = require('./likeness.cjs');
   await p.evaluate(`(${LK.toString()})(); window.__F = { me: ${LK.faces.me.toString().replace(/^me/, 'function')}, friend: ${LK.faces.friend.toString().replace(/^friend/, 'function')} };`);
   if (process.argv[3] === 'bg') {
-    /* the crowd behind the whole banner (and the words): rows of small, hazy people going far back */
+    /* the crowd behind the words: the same sizes, spacing and haze as the crowd behind the two in suits, so it reads as one crowd
+       running across the whole banner (sizes match the lineup picture as it shows on the page, about 0.675 of its own size) */
     await p.evaluate(() => {
       const pol = { owned: allIds(), disabled: new Set() }; let seed = 9100, h = '';
-      /* feet y, size, nearness, spacing: the farthest row is highest and tiniest, and even the nearest stays small and above the front of the banner */
-      const rows = [[120, .07, .12, 15], [140, .09, .2, 19], [165, .115, .3, 24], [195, .145, .4, 30], [232, .18, .5, 37], [275, .22, .6, 45]];
-      rows.forEach(([y, k, fade, gap], r) => { for (let x = gap / 2 + (r % 2) * gap / 2; x < 1600; x += gap * (.8 + ((seed >> 3) % 9) / 14)) {
-        const c = randomConfig(null, [], pol, seed += 41); c.bg = { id: null }; c.acc.pet = null; c.acc.float = null; c.acc.back = null;
-        const w = 230 * k, hh = 410 * k, yy = y + (((seed >> 4) % 9) - 4) * k * 1.5, xx = x + ((seed >> 5) % 11 - 5) * gap / 20;
-        h += `<div style="position:absolute;left:${xx - w / 2}px;top:${yy - hh}px;width:${w}px;height:${hh}px;z-index:${r};filter:brightness(${.4 + fade * .5}) saturate(${.45 + fade * .5}) blur(${(1 - fade) * 1.6}px)">${avatarSvg(c, { view: 'full', tall: true, pose: ['hip', 'wave', 'lean', 'hips', null][(seed >> 2) % 5] }).replace('<svg', `<svg width="${w}" height="${hh}"`)}</div>`;
-      } });
-      document.body.innerHTML = `<div id="crew" style="position:relative;width:1600px;height:400px;overflow:hidden">${h}</div>`;
+      const ppl = [];
+      for (const t of [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.6]) {
+        const k = .84 * Math.pow(.77, t) * .675, w = 230 * k, gap = w * .62, fy = 404 - (530 - (440 - t * 62)) * .675;
+        for (let x = (t * 37) % gap; x < 760; x += gap * (.75 + ((seed >> 3) % 9) / 16)) {
+          seed += 41; ppl.push({ t, k, x: x + ((seed >> 5) % 11 - 5) * gap / 14, y: fy + (((seed >> 4) % 9) - 4) * k * 2, seed });
+        }
+      }
+      ppl.sort((a, b) => b.t - a.t);
+      for (const f of ppl) {
+        const c = randomConfig(null, [], pol, f.seed); c.bg = { id: null }; c.acc.pet = null; c.acc.float = null; c.acc.back = null;
+        const w = 230 * f.k, hh = 410 * f.k, fade = 1 - f.t * .17;
+        h += `<div style="position:absolute;left:${f.x - w / 2}px;top:${f.y - hh}px;width:${w}px;height:${hh}px;filter:brightness(${.55 + fade * .45}) saturate(${.5 + fade * .5}) blur(${(1 - fade) * 1.4}px)">${avatarSvg(c, { view: 'full', tall: true, pose: ['hip', 'wave', 'lean', 'hips', null][(f.seed >> 2) % 5] }).replace('<svg', `<svg width="${w}" height="${hh}"`)}</div>`;
+      }
+      document.body.innerHTML = `<div id="crew" style="position:relative;width:760px;height:400px;overflow:hidden">${h}</div>`;
       document.body.style.cssText = 'margin:0;background:transparent'; document.documentElement.style.background = 'transparent';
     });
     await p.waitForTimeout(400); await p.locator('#crew').screenshot({ path: OUT, omitBackground: true }); await b.close(); return;
@@ -40,7 +47,9 @@ const OUT = process.argv[2] || require('path').resolve(__dirname, 'media/avatar-
       mk(c => { applyGender(c, 'boy'); window.__F.friend(c); dress(c, ['suit-black', '#1a1d23', '#1a1d23'], ['suit-black-trousers', '#1a1d23'], ['suit-black-shoes', '#1a1d23', '#1a1d23']); }),
     ];
     /* positions (centre x, feet y, scale, layer): back row high and small, the front one big */
-    const POS = [[120, 440, .84, 1], [880, 440, .84, 1], [255, 480, .92, 2], [745, 480, .92, 2], [428, 530, 1, 3], [572, 530, 1, 4]];
+    const POS = [[130, 400, .66, 1], [870, 400, .66, 1], [265, 420, .7, 2], [735, 420, .7, 2], [424, 532, 1.08, 3], [576, 532, 1.08, 4]];
+    /* the four beside you are part of the crowd now: same haze as its front row, so only the two of you stand out */
+    const HAZE = 'filter:brightness(.8) saturate(.8) blur(.25px)';
     const W0 = 230, H0 = 410;
     /* each one poses: hand on hip, wave, hands on hips, a lean, and the front one with arms crossed */
     const POSE = ['hip', 'wave', 'lean', 'hips', 'crossed', 'crossed'];
@@ -61,7 +70,7 @@ const OUT = process.argv[2] || require('path').resolve(__dirname, 'media/avatar-
     const back = far.map((f, i) => { const w = W0 * f.k, hh = H0 * f.k;
       return `<div style="position:absolute;left:${f.x - w / 2}px;top:${f.y - hh}px;width:${w}px;height:${hh}px;z-index:${f.z};filter:brightness(${.55 + f.fade * .45}) saturate(${.5 + f.fade * .5}) blur(${(1 - f.fade) * 1.4}px)">${avatarSvg(f.c, { view: 'full', tall: true, pose: f.pose }).replace('<svg', `<svg width="${w}" height="${hh}"`)}</div>`; }).join('');
     const h = crew.map((c, i) => { const [x, y, k, z] = POS[i], w = W0 * k, hh = H0 * k;
-      return `<div style="position:absolute;left:${x - w / 2}px;top:${y - hh}px;width:${w}px;height:${hh}px;z-index:${z}">${avatarSvg(c, { view: 'full', tall: true, pose: POSE[i] }).replace('<svg', `<svg width="${w}" height="${hh}"`)}</div>`; }).join('');
+      return `<div style="position:absolute;left:${x - w / 2}px;top:${y - hh}px;width:${w}px;height:${hh}px;z-index:${z};${i < 4 ? HAZE : ''}">${avatarSvg(c, { view: 'full', tall: true, pose: POSE[i] }).replace('<svg', `<svg width="${w}" height="${hh}"`)}</div>`; }).join('');
     document.body.innerHTML = `<div id="crew" style="position:relative;width:1000px;height:540px">${back}${h}</div>`;
     document.body.style.cssText = 'margin:0;background:transparent'; document.documentElement.style.background = 'transparent';
   });
