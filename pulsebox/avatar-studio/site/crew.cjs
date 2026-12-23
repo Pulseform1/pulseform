@@ -17,7 +17,7 @@ const OUT = process.argv[2] || require('path').resolve(__dirname, 'media/avatar-
       const pol = { owned: allIds(), disabled: new Set() }; let seed = 9100, h = '';
       const ppl = [];
       for (const t of [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.6]) {
-        const k = .84 * Math.pow(.77, t) * .675, w = 230 * k, gap = w * .62, fy = 404 - (530 - (440 - t * 62)) * .675;
+        const k = .66 * Math.pow(.74, t + .6) * .675, w = 230 * k, gap = w * .62, fy = 404 - (530 - (420 - (t + .6) * 56)) * .675;   /* starts a step behind the front row, so every person here is smaller than it */
         for (let x = (t * 37) % gap; x < 760; x += gap * (.75 + ((seed >> 3) % 9) / 16)) {
           seed += 41; ppl.push({ t, k, x: x + ((seed >> 5) % 11 - 5) * gap / 14, y: fy + (((seed >> 4) % 9) - 4) * k * 2, seed });
         }
@@ -49,7 +49,7 @@ const OUT = process.argv[2] || require('path').resolve(__dirname, 'media/avatar-
       mk(c => { applyGender(c, 'boy'); window.__F.friend(c); c.body.build = 'athletic'; dress(c, ['suit-black', '#1a1d23', '#1a1d23'], ['suit-black-trousers', '#1a1d23'], ['suit-black-shoes', '#1a1d23', '#1a1d23']); }),
     ];
     /* positions (centre x, feet y, scale, layer): back row high and small, the front one big */
-    const POS = [[130, 400, .66, 1], [870, 400, .66, 1], [265, 420, .7, 2], [735, 420, .7, 2], [402, 532, 1.08, 3], [598, 532, 1.08, 4]];
+    const POS = [[128, 470, .82, 1], [872, 470, .82, 1], [262, 500, .9, 2], [738, 500, .9, 2], [402, 532, 1.08, 3], [598, 532, 1.08, 4]];   /* the front row is the biggest, then everyone shrinks with distance */
     /* the four beside you are part of the crowd now: same haze as its front row, so only the two of you stand out */
     const HAZE = 'filter:brightness(.8) saturate(.8) blur(.25px)';
     const W0 = 230, H0 = 410;
@@ -61,12 +61,12 @@ const OUT = process.argv[2] || require('path').resolve(__dirname, 'media/avatar-
     let seed = 4100;
     for (let t = 1; t <= 5; t++) for (const side of [-1, 1]) {
       const c = randomConfig(null, [], pol, seed += 37); c.bg = { id: null }; c.acc.pet = null; c.acc.float = null; c.acc.back = null;
-      far.push({ c, x: 500 + side * 380 * (1 - t / 8.2), y: 440 - t * 62, k: .84 * Math.pow(.77, t), fade: 1 - t * .17, z: -t, pose: ['hip', 'wave', 'lean', 'hips', null][(seed >> 2) % 5] });
+      far.push({ c, x: 500 + side * 380 * (1 - t / 8.2), y: 420 - t * 56, k: .66 * Math.pow(.74, t), fade: 1 - t * .17, z: -t, pose: ['hip', 'wave', 'lean', 'hips', null][(seed >> 2) % 5] });
     }
     /* more of them straight behind the two of you, peeking out between and over the front rows */
     for (const [x, t] of [[340, 1.3], [660, 1.3], [500, 1.9], [395, 2.4], [605, 2.4], [455, 3.1], [545, 3.1], [500, 3.9], [420, 4.4], [580, 4.4]]) {
       const c = randomConfig(null, [], pol, seed += 37); c.bg = { id: null }; c.acc.pet = null; c.acc.float = null; c.acc.back = null;
-      far.push({ c, x, y: 440 - t * 62, k: .84 * Math.pow(.77, t), fade: 1 - t * .17, z: -t, pose: ['hip', 'wave', 'lean', 'hips', null][(seed >> 2) % 5] });
+      far.push({ c, x, y: 420 - t * 56, k: .66 * Math.pow(.74, t), fade: 1 - t * .17, z: -t, pose: ['hip', 'wave', 'lean', 'hips', null][(seed >> 2) % 5] });
     }
     far.sort((a, b) => a.z - b.z);
     const back = far.map((f, i) => { const w = W0 * f.k, hh = H0 * f.k;

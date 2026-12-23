@@ -184,7 +184,7 @@
 
   /* ---------- the styles (same ids as the current creator) ---------- */
   const add = (id, name, def, parts) => { HAIRS[id] = Object.assign({ name, c1: def[0], c2: def[1] || '#ead7a6' }, parts); };
-  const kOf = cfg => { const H = HAIRS[cfg.hair.id], c1 = cfg.hair.c1 || H.c1; return { c1, c2: cfg.hair.c2 || H.c2, dk: shade(c1, -.32), hl: shade(c1, lum(c1) > .5 ? -.14 : .32), uid: cfg._uid + 'h', skin: cfg.skin }; };
+  const kOf = cfg => { const H = HAIRS[cfg.hair.id] || HAIRS['textured-crop'], c1 = cfg.hair.c1 || H.c1; return { c1, c2: cfg.hair.c2 || H.c2, dk: shade(c1, -.32), hl: shade(c1, lum(c1) > .5 ? -.14 : .32), uid: cfg._uid + 'h', skin: cfg.skin }; };
   const F = (cap, o, adds) => cfg => { const k = kOf(cfg); return (CAP[cap] ? CAP[cap](k, o || {}) : '') + (adds || []).map(a => ADD[a](k)).join(''); };
   const B = (back, o) => cfg => BACK[back](kOf(cfg), o || {});
   const BB = (...fns) => cfg => fns.map(fn => fn(cfg)).join('');
