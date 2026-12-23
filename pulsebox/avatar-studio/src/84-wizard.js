@@ -6,20 +6,21 @@
    ========================================================================== */
 const WIZ = [
   { id: 'w-start', name: 'Boy or girl', icon: 'body', subs: [['gender', 'Boy or girl']] },
-  { id: 'w-body', name: 'Body', icon: 'body', subs: [['skin', 'Skin tone'], ['height', 'Height'], ['build', 'Body type'], ['prop', 'Head size']] },
+  { id: 'w-body', name: 'Body', icon: 'body', subs: [['skin', 'Skin tone'], ['height', 'Height'], ['build', 'Body type']] },
   { id: 'w-clothes', name: 'Clothes', icon: 'outfit', subs: [['outfit', 'Outfits'], ['top', 'Tops'], ['bottom', 'Bottoms'], ['shoes', 'Shoes']] },
   { id: 'w-hair', name: 'Hair', icon: 'hair', subs: [['hair', 'Hairstyle']] },
-  { id: 'w-face', name: 'Face', icon: 'face', subs: [['shape', 'Face shape'], ['eyes', 'Eyes'], ['eyeColor', 'Eye colour'], ['brows', 'Brows'], ['nose', 'Nose'], ['mouth', 'Mouth'], ['beard', 'Facial hair'], ['freckles', 'Freckles'], ['expr', 'Expression']] },
+  { id: 'w-face', name: 'Face', icon: 'face', subs: [['shape', 'Face shape'], ['eyes', 'Eyes'], ['eyeColor', 'Eye colour'], ['brows', 'Brows'], ['mouth', 'Mouth'], ['beard', 'Facial hair'], ['freckles', 'Freckles']] },
   { id: 'w-extras', name: 'Extras', icon: 'hat', subs: [['hat', 'Hats'], ...ACC_SLOTS.map(([k, n]) => ['acc:' + k, n])] },
   { id: 'w-finish', name: 'Finish', icon: 'bg', subs: [['bg', 'Background'], ['frame', 'Frame']] },
 ];
 /* the starting looks: only a first draft, changed freely in the next steps */
 const GENDER = {
-  boy: { name: 'Boy', hair: 'textured-crop', eyes: 'classic', brows: 'straight', mouth: 'lips-smile', outfit: 'denim-classic' },
-  girl: { name: 'Girl', hair: 'long-wavy', eyes: 'lashes', brows: 'feathered', mouth: 'lips-full', top: ['tee', '#ff8fc4'], bottom: ['slim-jeans', '#2459d6'], shoes: ['sneakers', '#f4f5f7'] },
+  boy: { name: 'Boy', hair: 'textured-crop', eyes: 'almond', brows: 'straight', mouth: 'smile', outfit: 'denim-classic' },
+  girl: { name: 'Girl', hair: 'long-wavy', eyes: 'almond', brows: 'arched', mouth: 'smile', top: ['tee', '#ff8fc4'], bottom: ['slim-jeans', '#2459d6'], shoes: ['sneakers', '#f4f5f7'] },
 };
 function applyGender(cfg, g) {
   const p = GENDER[g]; if (!p) return cfg;
+  cfg.gender = g;
   applyPick(cfg, 'hair', p.hair);
   for (const k of ['eyes', 'brows', 'mouth']) if (assetOf(k, p[k])) cfg.face[k] = p[k];
   if (p.outfit) applyOutfit(cfg, outfitOf(p.outfit));

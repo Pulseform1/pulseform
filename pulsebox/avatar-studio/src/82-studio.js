@@ -19,9 +19,8 @@ const ICONS = {
 const ico = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n] || ''}"/></svg>`;
 
 const TABS = [
-  { id: 'body', name: 'Body', subs: [['skin', 'Skin tone'], ['build', 'Build'], ['height', 'Height'], ['prop', 'Proportions'], ['shape', 'Face shape'], ['def', 'Definition'], ['ears', 'Ears']] },
-  { id: 'face', name: 'Face', subs: [['eyes', 'Eyes'], ['eyeColor', 'Eye colour'], ['brows', 'Brows'], ['nose', 'Nose'], ['mouth', 'Mouth'], ['beard', 'Facial hair'], ['detail', 'Details'], ['freckles', 'Freckles']] },
-  { id: 'expr', name: 'Expression', subs: [['expr', 'Expression']] },
+  { id: 'body', name: 'Body', subs: [['skin', 'Skin tone'], ['build', 'Build'], ['height', 'Height'], ['shape', 'Face shape']] },
+  { id: 'face', name: 'Face', subs: [['eyes', 'Eyes'], ['eyeColor', 'Eye colour'], ['brows', 'Brows'], ['mouth', 'Mouth'], ['beard', 'Facial hair'], ['detail', 'Details'], ['freckles', 'Freckles']] },
   { id: 'hair', name: 'Hair', subs: [['hair', 'Hairstyle']] },
   { id: 'outfit', name: 'Outfits', subs: [['outfit', 'Matching outfits']] },
   { id: 'top', name: 'Tops', subs: [['top', 'Tops']] },
@@ -34,9 +33,8 @@ const TABS = [
 ];
 /* which crop of the avatar each picker shows in its tiles */
 const HEAD_SUBS = ['ears', 'hair', 'hat', 'acc:eyes', 'acc:face', 'acc:ear', 'acc:float'], UPPER_SUBS = ['acc:neck', 'acc:wrist', 'acc:back'];
-const THUMB_VIEW = { outfit: 'full', build: 'full', height: 'full', prop: 'full', def: 'head', beard: 'head', skin: 'head', shape: 'head', ears: [70, 110, 160, 160], eyes: 'face', brows: 'face', nose: 'face', mouth: 'face', detail: 'face', freckles: 'face', expr: 'head',
-  hair: [45, 5, 310, 310], top: 'torso', bottom: 'legs', shoes: [110, 500, 180, 100], hat: [70, 0, 260, 260],
-  'acc:eyes': 'face', 'acc:face': 'face', 'acc:ear': [80, 120, 240, 160], 'acc:neck': [80, 190, 240, 220], 'acc:wrist': [40, 330, 320, 170], 'acc:back': [20, 160, 360, 360], 'acc:pet': [100, 330, 300, 280], 'acc:float': [20, 0, 360, 360] };
+const THUMB_VIEW = { outfit: 'full', build: 'full', height: 'full', prop: 'full', def: 'head', beard: 'head', skin: 'head', shape: 'head', ears: 'head', eyes: 'face', brows: 'face', nose: 'face', mouth: 'face', detail: 'face', freckles: 'face', expr: 'head',
+  hair: 'hat', top: 'torso', bottom: 'legs', shoes: 'feet', hat: 'hat', 'acc:eyes': 'head', 'acc:face': 'head', 'acc:ear': 'head', 'acc:neck': 'torso', 'acc:wrist': 'torso', 'acc:back': 'torso', 'acc:pet': 'pet', 'acc:float': 'bust' };
 
 function subCat(sub) { return sub.startsWith('acc:') ? 'acc' : sub; }
 function curSel(sub) {
@@ -201,7 +199,7 @@ function renderPanel(anim, headOnly) {
         h += swatches(selIt.colors[0], pal, sel.c1, 'col1');
         if (selIt.colors[1]) h += swatches(selIt.colors[1], pal, sel.c2, 'col2');
       }
-      if ((cat === 'top' || cat === 'bottom') && selIt.pats && selIt.pats.length) h += `<div class="colrow"><span class="lbl">Pattern</span><div class="pats">${selIt.pats.filter(p => PATTERNS[p] && !ST.admin.disabled.includes('pattern:' + p)).map(p => `<button class="chip${(sel.pat || 'solid') === p ? ' on' : ''}" data-act="pat" data-v="${p}">${esc(PATTERNS[p].name)}</button>`).join('')}</div></div>`;
+      if (false && (cat === 'top' || cat === 'bottom') && selIt.pats && selIt.pats.length)   /* patterns are not drawn in the new style */ h += `<div class="colrow"><span class="lbl">Pattern</span><div class="pats">${selIt.pats.filter(p => PATTERNS[p] && !ST.admin.disabled.includes('pattern:' + p)).map(p => `<button class="chip${(sel.pat || 'solid') === p ? ' on' : ''}" data-act="pat" data-v="${p}">${esc(PATTERNS[p].name)}</button>`).join('')}</div></div>`;
       if (cat === 'frame' && selIt.animated) h += `<div class="colrow"><span class="lbl">Motion</span><div class="pats"><button class="chip${sel.anim !== false ? ' on' : ''}" data-act="fanim" data-v="1">Animated</button><button class="chip${sel.anim === false ? ' on' : ''}" data-act="fanim" data-v="0">Still</button></div></div>`;
     }
     if (groups.length > 1) h += `<div class="groups">${['All', ...groups].map(gn => `<button class="chip${gn === ST.group ? ' on' : ''}" data-act="group" data-v="${esc(gn)}">${esc(gn)}</button>`).join('')}</div>`;

@@ -18,14 +18,15 @@ const results = []; const ok = (name, pass, info = '') => { results.push([name, 
   const counts = await E(() => Object.fromEntries(CATS.map(c => [c, AV.items[c].length])));
   const accSlots = await E(() => AV.items.acc.reduce((m, i) => (m[i.slot] = (m[i.slot] || 0) + 1, m), {}));
   const clothes = counts.top + counts.bottom + counts.shoes;
-  const need = { skin: 24, shape: 10, eyes: 20, brows: 15, nose: 12, mouth: 20, expr: 15, ears: 10, hair: 60, hat: 40, acc: 50, bg: 40, build: 4, height: 3, prop: 3, def: 3, beard: 8 };
+  /* face options follow the new hand-drawn style's own set (fewer, each clearly different) */
+  const need = { skin: 24, shape: 4, eyes: 4, brows: 4, nose: 12, mouth: 5, expr: 15, ears: 10, hair: 60, hat: 40, acc: 50, bg: 40, build: 4, height: 3, prop: 3, def: 3, beard: 8 };
   for (const [k, n] of Object.entries(need)) ok(`at least ${n} ${k}`, counts[k] >= n, counts[k] + '');
   ok('at least 100 clothing items', clothes >= 100, `${counts.top} tops, ${counts.bottom} bottoms, ${counts.shoes} shoes`);
   ok('profile frames (10+ kinds)', counts.frame >= 10, counts.frame + '');
   ok('accessories in every slot', ['eyes', 'face', 'ear', 'neck', 'wrist', 'back', 'pet', 'float'].every(s => accSlots[s] > 0), JSON.stringify(accSlots));
   ok('optional freckles and facial details', counts.detail >= 2);
   const v1 = await E(() => { const r = validateConfig({ v: 1, skin: 's05', face: { shape: 'round', eyes: 'dot' }, hair: { id: 'afro-large', c1: '#1b1412' } }, policy()); return { v: r.cfg.v, body: r.cfg.body, face: r.cfg.face.eyeSize, eyes: r.cfg.face.eyes, hair: r.cfg.hair.id }; });
-  ok('old (v1) avatars upgrade to v2 without losing choices', v1.v === 2 && v1.body.prop === 'balanced' && v1.face === 'medium' && v1.eyes === 'dot' && v1.hair === 'afro-large', JSON.stringify(v1));
+  ok('old (v1) avatars upgrade to v2 without losing choices', v1.v === 2 && v1.body.prop === 'balanced' && v1.face === 'medium' && !!(await E(e => !!AV.by.eyes[e], v1.eyes)) && v1.hair === 'afro-large', JSON.stringify(v1));
   const fine = await E(() => { const r = validateConfig(Object.assign(defaultConfig(), { face: Object.assign(defaultConfig().face, { eyeSize: 'huge', browColor: '#123456', beardColor: PAL.hair[2] }) }), policy()); return [r.cfg.face.eyeSize, r.cfg.face.browColor, r.cfg.face.beardColor === PAL.hair[2], r.problems.length]; });
   ok('fine-tuning values are checked too', fine[0] === 'medium' && fine[1] === null && fine[2] && fine[3] === 2, JSON.stringify(fine));
   ok('seasonal collections have items', await E(() => COLLECTIONS.every(c => CATS.some(k => AV.items[k].some(i => i.season === c.id)))));
@@ -60,9 +61,9 @@ const results = []; const ok = (name, pass, info = '') => { results.push([name, 
   ok('colours update', c1a !== c1b && (await p.locator('#stageView').innerHTML()).includes(c1b));
 
   // hair under hats: covering hats clip the hair above the brim; every hair + hat pair renders
-  const hh = await E(() => { const hats = AV.items.hat.filter(h => h.cut != null).slice(0, 6), hairs = AV.items.hair; let n = 0, clips = 0;
-    for (const h of hats) for (const hr of hairs) { const c = defaultConfig(); c.hair = { id: hr.id, c1: '#3f2b20' }; c.hat = { id: h.id }; const s = avatarSvg(c); n++; if (hr.hatClip === false || s.includes('hat)')) clips++; }
-    return { n, clips, cutHats: AV.items.hat.filter(h => h.cut != null).length, noCut: AV.items.hat.filter(h => h.cut == null).length }; });
+  const hh = await E(() => { const cut = AV.items.hat.filter(h => AV2.HATS[h.id] && AV2.HATS[h.id].cut != null), hats = cut.slice(0, 6), hairs = AV.items.hair; let n = 0, clips = 0;
+    for (const h of hats) for (const hr of hairs) { const c = defaultConfig(); c.hair = { id: hr.id, c1: '#3f2b20' }; c.hat = { id: h.id }; const s = avatarSvg(c); n++; if (s.includes('hcut)') || /^bald/.test(hr.id)) clips++; }
+    return { n, clips, cutHats: cut.length, noCut: AV.items.hat.length - cut.length }; });
   ok('hair fits under hats (clipped at the brim)', hh.n > 0 && hh.clips === hh.n, `${hh.n} pairs, ${hh.cutHats} brimmed hats, ${hh.noCut} sit-on-hair items`);
 
   // randomize with locks

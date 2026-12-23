@@ -27,9 +27,9 @@ function defaultConfig() {
   const first = c => (AV.items[c].find(x => !isLockable(x)) || AV.items[c][0] || {}).id || null;
   const sel = (c, id) => { const it = assetOf(c, id || first(c)); return it ? { id: it.id, c1: it.def.c1 || null, c2: it.def.c2 || null, pat: it.def.pat || '' } : null; };
   return {
-    v: CFG_VERSION, skin: 's09', body: { build: 'average', height: 'average', prop: 'modern' },
-    face: { shape: 'oval', ears: 'small', eyes: 'classic', eyeColor: PAL.eye[1], eyeSize: 'medium', eyeSpace: 'normal', eyeTilt: 'level', brows: 'natural', browColor: null, nose: 'shadow', noseSize: 'medium',
-      mouth: 'lips-smile', mouthSize: 'medium', expr: 'happy', detail: 'none', def: 'soft', beard: 'none', beardColor: null, freckles: 0 },
+    v: CFG_VERSION, gender: 'boy', skin: 's09', body: { build: 'average', height: 'average', prop: 'modern' },
+    face: { shape: 'oval', ears: 'small', eyes: 'almond', eyeColor: PAL.eye[1], eyeSize: 'medium', eyeSpace: 'normal', eyeTilt: 'level', brows: 'straight', browColor: null, nose: 'shadow', noseSize: 'medium',
+      mouth: 'smile', mouthSize: 'medium', expr: 'happy', detail: 'none', def: 'soft', beard: 'none', beardColor: null, freckles: 0 },
     hair: sel('hair', 'short-crop') || sel('hair'), top: sel('top', 'tee') || sel('top'), bottom: sel('bottom', 'jeans') || sel('bottom'), shoes: sel('shoes', 'sneakers') || sel('shoes'),
     hat: { id: null, c1: null, c2: null }, acc: Object.fromEntries(ACC_SLOTS.map(([k]) => [k, null])),
     bg: sel('bg', 'pulse-grad') || sel('bg'), frame: sel('frame', 'basic') || sel('frame'),
@@ -51,6 +51,7 @@ function validateConfig(raw, policy = {}) {
   const owned = policy.owned || new Set(), disabled = policy.disabled || new Set(), problems = [], D = defaultConfig();
   const ok = (cat, it) => it && !disabled.has(cat + ':' + it.id) && (!isLockable(it) || owned.has(cat + ':' + it.id) || policy.preview);
   const c = migrateConfig(raw), out = { v: CFG_VERSION };
+  if (c.gender === 'boy' || c.gender === 'girl') out.gender = c.gender;
   /* the fallback must itself be allowed: if the default is disabled or locked, use the first allowed item */
   const safe = (cat, fallback) => { const f = assetOf(cat, fallback); if (fallback == null || ok(cat, f)) return fallback; const a = AV.items[cat].find(x => ok(cat, x)); return a ? a.id : fallback; };
   const pickId = (cat, id, fallback, label) => { const it = assetOf(cat, id); if (ok(cat, it)) return it.id; if (id != null) problems.push(label + ': ' + (it ? (disabled.has(cat + ':' + id) ? 'disabled' : 'locked') : 'unknown') + ' "' + id + '"'); return safe(cat, fallback); };
@@ -99,7 +100,7 @@ function randomConfig(base, locks, policy, seed) {
     for (const k of Object.keys(FACE_SIZES)) f[k] = r() < .5 ? FACE_DEF[k] : r.pick(FACE_SIZES[k])[0];
     f.def = (pick('def') || {}).id || 'defined'; f.beard = r() < .15 ? (pick('beard') || {}).id || 'none' : 'none'; f.browColor = null; f.beardColor = null;
     for (const k of ['shape', 'ears', 'eyes', 'brows', 'nose', 'mouth']) { const it = pick(FACE_KEYS[k]); if (it) f[k] = it.id; }
-    if (r() < .6) f.mouth = r.pick(['lips-smile', 'lips-closed', 'lips-grin', 'lips-soft', 'lips-full']);
+    if (r() < .6) f.mouth = r.pick(['smile', 'smile', 'smirk', 'grin', 'neutral']);
     f.eyeColor = r.pick(PAL.eye.slice(0, 10)); f.freckles = r() < .25 ? 1 + r.int(3) : 0;
     f.detail = r() < .4 ? (pick('detail') || {}).id || 'none' : 'none';
   }

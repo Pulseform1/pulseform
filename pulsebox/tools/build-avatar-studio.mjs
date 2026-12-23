@@ -7,7 +7,9 @@ import { execFileSync } from 'node:child_process';
 const here = resolve(import.meta.dirname, '..'), dir = resolve(here, 'avatar-studio');
 const outArg = process.argv.indexOf('--out'), out = outArg > 0 ? resolve(process.argv[outArg + 1]) : resolve(here, 'private-builds/avatar-studio.html');
 const files = (await readdir(resolve(dir, 'src'))).filter(f => /^\d\d-.*\.js$/.test(f)).sort();
+/* the new hand-drawn style (avatar-studio/v2) is joined in first; src/77-av2-swap.js switches the drawing over to it */
 let js = '';
+for (const f of ['av2.js', 'av2-hair.js', 'av2-hats.js', 'av2-clothes.js', 'av2-acc.js']) js += `\n/* ---- v2/${f} ---- */\n` + await readFile(resolve(dir, 'v2', f), 'utf8');
 for (const f of files) js += `\n/* ---- ${f} ---- */\n` + await readFile(resolve(dir, 'src', f), 'utf8');
 const tmp = resolve(here, 'private-builds/.avatar-check.js');
 await mkdir(dirname(out), { recursive: true }); await mkdir(resolve(here, 'private-builds'), { recursive: true });
