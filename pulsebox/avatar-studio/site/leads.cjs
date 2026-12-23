@@ -84,20 +84,34 @@ module.exports = function leadSvg(who) {
   h += S(`M112 ${gy + 6}L117 ${gy + 3}M188 ${gy + 6}L183 ${gy + 3}`, '#121418', 3.2);
   for (const x of [116, 154]) h += `<rect x="${x}" y="${gy}" width="30" height="18" rx="3.5" fill="#0b0c0f" stroke="#121418" stroke-width="3.4"/>` + S(`M${x + 6} ${gy + 13}L${x + 15} ${gy + 4}M${x + 13} ${gy + 14}L${x + 19} ${gy + 8}`, '#ffffff', 1.6, { op: .45 });
   h += S(`M146 ${gy + 6}Q150 ${gy + 3} 154 ${gy + 6}`, '#121418', 3);
-  /* hair */
+  /* hair: one clean outline with the strands and highlights drawn inside it */
+  const poly = pts => 'M' + pts.map(([x, y]) => `${x} ${y}`).join('L') + 'Z';
+  /* a run of rounded lobes between points, bulging away from (cx, cy): for wavy, curly edges */
+  const lobes = (pts, cx, cy, k) => { let d = `M${pts[0][0]} ${pts[0][1]}`; for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], mx = (x0 + x1) / 2, my = (y0 + y1) / 2, l = Math.hypot(mx - cx, my - cy) || 1, kk = Array.isArray(k) ? k[i - 1] : k; d += `Q${f(mx + (mx - cx) / l * kk)} ${f(my + (my - cy) / l * kk)} ${x1} ${y1}`; } return d; };
   if (me) {
-    /* spiky dirty blonde with frosted tips */
-    const tips = [[106, 92], [104, 66], [108, 38], [118, 54], [124, 22], [134, 46], [144, 14], [152, 42], [164, 12], [170, 44], [182, 22], [184, 52], [196, 40], [194, 68], [194, 92]];
-    let d = 'M108 96'; tips.forEach(([x, y], i) => { d += `L${x} ${y}`; });
-    d += 'L188 86C180 78 172 74 164 76L168 84L156 76L150 86L144 74L134 84L136 74C126 76 116 82 112 94Z';
-    h += P(d, `url(#${id}h)`, { w: 2.6 });
-    h += S('M124 30L130 56M144 20L148 50M164 18L164 50M180 28L176 56', '#f4e6c2', 2, { op: .6 }) + S('M114 70L120 84M186 70L180 82', '#6a4e34', 1.6, { op: .6 });
+    /* a messy textured crop: light brown with frosted tips, short choppy pieces on top and a fringe falling onto the forehead */
+    const HC = '#86643f', HD = '#5c4229', TIPC = '#ead7a6';
+    h += `<linearGradient id="${id}hm" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#6e5034"/><stop offset=".6" stop-color="${HC}"/><stop offset="1" stop-color="#b8925f"/></linearGradient>`;
+    const hd = poly([[111, 100], [106, 80], [107, 62], [103, 52], [114, 48], [115, 38], [127, 41], [131, 30], [142, 36], [151, 26], [159, 35], [171, 29], [175, 39], [188, 37], [187, 49], [198, 55], [193, 66], [195, 84], [190, 100],
+      [186, 88], [182, 82], [178, 91], [170, 80], [162, 91], [155, 80], [146, 92], [139, 80], [130, 90], [125, 79], [117, 88], [113, 80]]);
+    h += P(hd, `url(#${id}hm)`, { w: 2.6 }) + `<clipPath id="${id}hc"><path d="${hd}"/></clipPath><g clip-path="url(#${id}hc)">`;
+    /* strands flowing from the crown out to the tips */
+    h += S('M150 54Q146 70 146 90M150 54Q160 70 162 89M141 50Q130 62 130 88M160 50Q172 62 178 89M146 50Q128 52 117 86M156 50Q176 52 186 86M150 52L151 30M144 52L131 33M157 52L171 32M138 54L115 41M163 54L187 40', HD, 1.6, { op: .75 });
+    /* frosted tips: the ends lighter, on top and on the fringe */
+    h += S('M115 46L115 39M131 38L131 31M151 34L151 27M171 37L171 30M187 45L188 38M197 56L193 58M146 84L146 91M162 84L162 90M178 84L178 90M130 83L130 89M117 82L117 87', TIPC, 3.2, { op: .95 });
+    h += S('M126 44Q140 38 152 40M156 40Q170 38 182 46', '#c9a774', 2.2, { op: .8 });
+    h += '</g>' + P(hd, 'none', { w: 2.6 });
   } else {
-    /* thick, slightly poofy waves */
-    const HC = '#3a281d', HL = '#6e4c36';
-    h += P('M106 104C98 84 100 56 116 42C128 28 150 24 168 30C190 34 204 54 200 80C199 92 197 100 194 106C192 96 190 90 186 86C182 92 176 92 172 86C166 92 158 92 154 84C148 92 140 92 136 84C130 90 122 90 118 84C114 88 112 96 112 104Z', HC, { w: 2.6 });
-    h += S('M118 48Q128 40 140 46Q152 52 164 44Q176 38 188 50', HL, 2.4, { op: .9 }) + S('M110 66Q120 58 132 64Q146 72 158 62Q172 52 192 66', HL, 2.2, { op: .8 }) + S('M120 80Q130 72 140 78M160 76Q172 68 184 78', HL, 2, { op: .7 });
-    h += S('M128 36Q140 30 152 32', '#9a7258', 2.4, { op: .7 });
+    /* tousled wavy-curly hair: warm dark brown, full on top, loose waves falling onto the forehead, shorter at the sides */
+    const HC = '#4d2f20', HD = '#2e1b12', HL = '#93603f';
+    let d = lobes([[109, 104], [103, 86], [102, 68], [106, 54], [114, 42], [124, 34], [136, 27], [148, 25], [160, 25], [172, 28], [183, 35], [192, 46], [198, 60], [199, 76], [197, 90], [193, 104]], 150, 74, [3, 6, 5, 8, 6, 9, 6, 10, 7, 9, 6, 8, 5, 6, 3]);
+    /* the fringe: loose waves hanging down, each ending in a little hook */
+    d += 'Q189 92 185 88Q186 80 180 80Q181 90 174 92Q170 84 167 79Q166 89 158 92Q155 84 152 78Q151 89 143 92Q139 85 137 79Q134 88 127 90Q124 84 122 79Q119 88 113 88Q112 94 109 104Z';
+    h += P(d, HC, { w: 2.6 });
+    /* waves and curls inside */
+    h += S('M116 54Q128 44 140 50Q152 56 164 46Q176 38 188 50', HL, 2.4, { op: .9 }) + S('M108 72Q120 62 132 68Q146 76 158 66Q172 56 194 70', HL, 2.2, { op: .85 });
+    h += S('M126 40Q136 34 146 38', HL, 2, { op: .7 }) + S('M130 82Q138 74 146 80M154 80Q162 72 170 80', HL, 1.8, { op: .7 });
+    h += S('M120 62Q116 56 122 52Q128 50 128 56M150 44Q146 38 152 35Q158 34 158 40M174 62Q170 56 176 53Q182 52 182 58M138 70Q134 64 140 61Q146 60 146 66', HD, 1.6, { op: .85 });
   }
   if (!me) h = `<g transform="rotate(-8 150 160)">${h}</g>`;
   /* the head a touch bigger and lower (a shorter neck) */
