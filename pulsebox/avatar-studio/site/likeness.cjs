@@ -24,8 +24,8 @@ module.exports = function addLikeness() {
       return hairKit(c, { m, hl: curlHl([[284, 184], [276, 166], [268, 148], [252, 134], [228, 140], [200, 134], [172, 140], [148, 134], [132, 148], [124, 166], [116, 184]], 13, 6), tex: curlyTex(c, 92, 40, 308, 196, 18, 6.5, 9) });
     } });
 };
-/* the two faces (after applyGender) */
+/* the two faces (after applyGender): a squarer jaw, strong shading, and blacked-out wayfarer shades */
 module.exports.faces = {
-  me(c) { c.skin = 's03'; c.hair = { id: 'me-fluffy', c1: '#7a5a40', c2: '#dcc08f' }; Object.assign(c.face, { shape: 'oval', eyes: 'narrow', brows: 'straight', browColor: '#5a3a26', nose: c.face.nose, mouth: 'lips-closed', expr: 'neutral', def: 'defined', eyeSize: 'small' }); },
-  friend(c) { c.skin = 's09'; c.hair = { id: 'friend-curls', c1: '#3f2b20' }; Object.assign(c.face, { shape: 'oval', eyes: 'hooded', brows: 'natural', browColor: '#1b1412', mouth: 'lips-full', expr: 'neutral', def: 'defined', eyeSize: 'small' }); },
+  me(c) { c.skin = 's03'; c.hair = { id: 'me-fluffy', c1: '#7a5a40', c2: '#dcc08f' }; Object.assign(c.face, { shape: 'soft-square', eyes: 'narrow', brows: 'straight', browColor: '#5a3a26', mouth: 'lips-closed', expr: 'neutral', def: 'strong', eyeSize: 'small' }); c.acc.eyes = { id: 'sun-beach', c1: '#121418', c2: '#0b0c0f' }; },
+  friend(c) { c.skin = 's09'; c.hair = { id: 'friend-curls', c1: '#3f2b20' }; Object.assign(c.face, { shape: 'soft-square', eyes: 'hooded', brows: 'natural', browColor: '#1b1412', mouth: 'lips-closed', expr: 'neutral', def: 'strong', eyeSize: 'small' }); c.acc.eyes = { id: 'sun-beach', c1: '#121418', c2: '#0b0c0f' }; },
 };
