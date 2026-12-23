@@ -1179,8 +1179,15 @@ const GAME = {
     const F = G.fork; if (!F) return;
     // the dance follows the song itself, so the hops land exactly on the beats you hear
     const at = F.music ? danceTime() : null; if (at != null) F.t = at - F.first; else F.t += dt; if (F.t < 0) return; const n = Math.floor(F.t / F.bt), h = Math.floor(F.t / (F.bt / 2));
+    if (F.champ) { const C = F.champ; if (!G.anim) C.t += dt;
+      // the moment it lands: the title, the haul and a fanfare
+      if (!C.intro && C.t > 0) { C.intro = true; const x = sx(F.sq) + SQ / 2, y = sy(F.sq) + SQ / 2; say('FORK COMPLETE!', x, y - 70, '#ffd23f', 30); say('+' + C.v, x + 40, y - 30, '#9fe870', 26); burst(x, y, ['#ffd23f', '#ff7ad9', '#7fd8ff', '#9fe870'], 40, 260); sBell(392, [0, 4, 7, 12], .07, .07); K.shake(4); }
+      // a safety stop if nobody moves for a long time
+      if (C.t > 45) { G.fork = null; stopGood(); return; } }
     if (n >= F.nb) { G.fork = null; stopGood(); return; }
     if (n > F.n) { F.n = n; G.punch = { x: sx(F.sq) + SQ / 2, y: sy(F.sq) + SQ / 2, t: 0, a: .0035 };
+      // confetti on every bar of the champion's celebration
+      if (F.champ && F.champ.t > .6 && n % 4 === 0) { const x = sx(F.sq) + SQ / 2, y = sy(F.sq); burst(x, y, ['#ffd23f', '#ff7ad9', '#7fd8ff', '#9fe870', '#ffffff'], 26, 200); }
       // the built-in beat, only when there's no music
       if (!F.music) { const v = n === 7 ? .05 : .09; K.sfx(150, .14, 'sine', v, -110); if (n % 2 === 1) K.noise(.06, .03, 1800); if (n % 4 === 0) K.sfx(n === 0 ? 110 : 98, .35, 'triangle', .04); } }
     if (h > F.h) { F.h = h; if (!F.music && h % 2 === 1) K.noise(.025, .025, 7000); }
@@ -1192,6 +1199,8 @@ const GAME = {
     // in hard on the beat, easing back out before the next one; every other beat hits a bit harder
     const z = (.05 + .04 * Math.exp(-ph * 6) * (n % 2 ? 1 : .7)) * fade;
     const x = sx(F.sq) + SQ / 2, y = sy(F.sq) + SQ / 2, cx = lp(x, BX + SQ * 4, .45), cy = lp(y, BY + SQ * 4, .45);
+    // the champion gets the camera: it closes in and brings the piece towards the middle so its trophy is never cut off at the edge
+    const C = F.champ; if (C) { const k = ease(Math.min(1, C.t / .5)); return [lp(cx, x, k), lp(cy, y - SQ * .3, k), 1 + z + .16 * k, lp(cx, lp(x, BX + SQ * 4, .3), k), lp(cy, lp(y, BY + SQ * 4, .3), k)]; }
     return [cx, cy, 1 + z, cx, cy];
   }
   // how strongly a square glows on the current beat
@@ -1364,14 +1373,20 @@ const GAME = {
       slow = F.song === 'yours', bp = slow ? (t / (2 * F.bt)) % 1 : 0, side = (slow ? Math.floor(t / (2 * F.bt)) : n) % 2 ? 1 : -1, grow = ease(Math.min(1, t / .25)), last = (F.nb - .5) * F.bt, end = t > last ? Math.max(0, 1 - (t - last) / (.5 * F.bt)) : 1, k = grow * end;
     // a hop on every beat that lands right on the beat, with a squash as it hits
     const q = (ph + .55) % 1, hop = q < .55 ? Math.sin(q / .55 * Math.PI) * 18 * k : 0, sq = q >= .55 && q < .75 ? Math.sin((q - .55) / .2 * Math.PI) * .12 * k : 0, sway = side * .22 * k * Math.sin(Math.min(1, ph * 2) * Math.PI / 2), x = sx(s) + SQ / 2, y = sy(s) + SQ * .9;
+    // the champion (it won material off its fork): a spotlight, a gold ring on the beat, a backflip to start
+    const C = F.champ, inward = x < BX + SQ * 4 ? 1 : -1, ck = C ? ease(Math.min(1, C.t / .3)) : 0, flip = C && C.t < .6 ? ease(C.t / .6) * TAU : 0, lift = C && C.t < .6 ? Math.sin(C.t / .6 * Math.PI) * 44 : 0;
+    if (C && ck > 0) { g.save(); g.globalCompositeOperation = 'lighter';
+      const top = BY - 10, gr = g.createLinearGradient(0, top, 0, y); gr.addColorStop(0, 'rgba(255,240,200,0)'); gr.addColorStop(1, 'rgba(255,240,200,' + .22 * ck + ')');
+      g.fillStyle = gr; g.beginPath(); g.moveTo(x - SQ * .12, top); g.lineTo(x + SQ * .12, top); g.lineTo(x + SQ * .62, y); g.lineTo(x - SQ * .62, y); g.closePath(); g.fill();
+      const rr2 = SQ * (.44 + .12 * Math.exp(-ph * 5)); g.strokeStyle = 'rgba(255,210,63,' + (.4 + .5 * Math.exp(-ph * 5)) * ck + ')'; g.lineWidth = 3; g.beginPath(); g.ellipse(x, y - 2, rr2, rr2 * .3, 0, 0, TAU); g.stroke(); g.restore(); }
     g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x, y - 2, SQ * .3 * (1 - hop / 60), SQ * .07, 0, 0, TAU); g.fill();
-    g.save(); g.translate(x, y - hop); g.rotate(sway); g.scale(1 + sq, 1 - sq);
+    g.save(); g.translate(x, y - hop - lift); g.translate(0, -SQ * .45); g.rotate(sway - flip); g.translate(0, SQ * .45); g.scale(1 + sq, 1 - sq);
     const fill = p[0] === 'w' ? '#f8f6ee' : '#2b2b2b', line = p[0] === 'w' ? '#2b2b2b' : '#f0f0f0', r = SQ * .14 * k;
     const hand = (hx, hy) => { if (r < .5) return; g.beginPath(); g.arc(hx, hy, r, 0, TAU); g.fillStyle = fill; g.fill(); g.lineWidth = 2.5; g.strokeStyle = line; g.stroke(); };
     // one hand up and waving, the other out at the side; they swap on every beat
     const wave = slow ? Math.sin(bp * TAU) * SQ * .06 : Math.sin(t * 16) * SQ * .1, pop = slow ? SQ * .14 * Math.exp(-bp * 4) : 0;
     drawPiece(g, p, -SQ / 2, -SQ * .9);
-    const h1x = side * SQ * .52 + wave * .5, h1y = -SQ * .95 + Math.abs(wave) * .3 - pop, h2x = -side * SQ * .5, h2y = -SQ * .42;
+    const h1x = (C ? lp(side, -inward, ck) : side) * SQ * .52 + wave * .5, h1y = -SQ * .95 + Math.abs(wave) * .3 - pop, h2x = C ? lp(-side * SQ * .5, inward * SQ * .46, ck) : -side * SQ * .5, h2y = C ? lp(-SQ * .42, -SQ * 1.05 + Math.sin(ph * TAU) * 3, ck) : -SQ * .42;
     if (p[1] === 'R' && k > .05) {
       // the rook holds a sword up in its waving hand, swinging with it
       g.save(); g.translate(h1x, h1y); g.rotate(side * (.35 + (slow ? Math.sin(bp * TAU) * .2 - Math.exp(-bp * 4) * .25 : Math.sin(t * 16) * .25))); g.scale(k, k); drawSword(g, SQ / 115 * 1.7); g.restore();
@@ -1380,10 +1395,15 @@ const GAME = {
       // the bishop twirls a revolver on each finger, the two spinning opposite ways
       for (const [hx, hy, dir] of [[h1x, h1y, 1], [h2x, h2y, -1]]) { const u = SQ / 115 * 1.25 * k; g.save(); g.translate(hx, hy); g.rotate(dir * t * 14); if (dir < 0) g.scale(-1, 1); g.translate(0, -8 * u); revolverBody(g, u, 0); g.restore(); }
     }
+    // the piece it won, held up like a trophy, glowing
+    if (C && p[1] !== 'B' && ck > .05) { const tx = h2x, ty = h2y - SQ * .2; g.save(); g.globalCompositeOperation = 'lighter'; const tg = g.createRadialGradient(tx, ty, 2, tx, ty, SQ * .4); tg.addColorStop(0, 'rgba(255,215,90,' + .5 * ck + ')'); tg.addColorStop(1, 'rgba(255,215,90,0)'); g.fillStyle = tg; g.fillRect(tx - SQ * .4, ty - SQ * .4, SQ * .8, SQ * .8); g.restore();
+      drawPiece(g, C.trophy, tx - SQ / 2, ty - SQ / 2 - 2, .56 * ck); }
     hand(h1x, h1y);
     hand(h2x, h2y);
     g.restore();
   }
+  // the other side moved: the celebration ends with a puff of sparkles
+  function endChamp() { const F = G.fork; if (!F) return; const x = sx(F.sq) + SQ / 2, y = sy(F.sq) + SQ / 2; sparkle(x, y - 10, '#ffd23f', 14); G.fork = null; stopGood(); }
 
   /* ---------- the rook's revolver (for targets 4 or more squares away) ---------- */
   function gunPose(A) {
@@ -2055,7 +2075,11 @@ const GAME = {
     // a knight's fork dance keeps going to the music while that knight is still on its square
     { const F = G.fork, pc = F && P.b[F.sq];
       // and when it takes one of the pieces it forked, it carries on dancing on its new square for 6 more seconds
-      if (F && F.music && m.f === F.sq && F.ts.includes(m.t) && P.b[m.t] === F.p) { F.sq = m.t; F.won = true; F.ts = []; setTimeout(() => moment(85, 'FORK CASHED IN', '#ff7ad9'), 0); F.nb = Math.floor(Math.max(0, F.t) / F.bt) + Math.ceil((6 + G.anim.d) / F.bt); }
+      if (F && F.music && m.f === F.sq && F.ts.includes(m.t) && P.b[m.t] === F.p) { F.sq = m.t; F.won = true; F.ts = []; setTimeout(() => moment(85, 'FORK CASHED IN', '#ff7ad9'), 0);
+        // it came out ahead (took something bigger than itself, or can't be taken back): the champion's celebration, until the other side moves
+        if (m.x && (VAL[m.x[1]] > VAL[F.p[1]] || risk(P, m.t, side) === 0)) { F.champ = { t: 0, trophy: m.x, v: VAL[m.x[1]], intro: false }; F.nb = 1e9; }
+        else F.nb = Math.floor(Math.max(0, F.t) / F.bt) + Math.ceil((6 + G.anim.d) / F.bt); }
+      else if (F && F.champ && side !== F.c) endChamp();
       else if (F && F.music && pc && pc === F.p) F.ts = F.ts.filter(q => P.b[q] && P.b[q][0] !== F.c); else G.fork = null; } sWhoosh(G.anim.d, .04);
     G.last = { f: m.f, t: m.t };
     earlyFork(m, side);
@@ -2175,7 +2199,7 @@ const GAME = {
     const s = seatOf(), seat = G.seats[s]; G.wait += dt;
     if (seat.kind !== 'bot' || !runsBots() || G.wait < .5) return;
     // let a knight's fork dance land before the bot answers
-    if (G.fork && G.fork.music && G.fork.t < G.fork.bt * 4) return;
+    if (G.fork && G.fork.music && (G.fork.t < G.fork.bt * 4 || (G.fork.champ && G.fork.champ.t < 3.5))) return;
     G.busy = true;
     const P = clone(G.P), n = G.n, g0 = G;
     if (G.turn === 'c') { setTimeout(() => { g0.busy = false; if (G !== g0 || G.n !== n || G.turn !== 'c') return; doChaosAct(chaosBot(G.P, seat.lv)); }, 700); return; }

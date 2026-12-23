@@ -34,7 +34,11 @@
     // a knight's fork dance keeps going to the music while that knight is still on its square
     { const F = G.fork, pc = F && P.b[F.sq];
       // and when it takes one of the pieces it forked, it carries on dancing on its new square for 6 more seconds
-      if (F && F.music && m.f === F.sq && F.ts.includes(m.t) && P.b[m.t] === F.p) { F.sq = m.t; F.won = true; F.ts = []; setTimeout(() => moment(85, 'FORK CASHED IN', '#ff7ad9'), 0); F.nb = Math.floor(Math.max(0, F.t) / F.bt) + Math.ceil((6 + G.anim.d) / F.bt); }
+      if (F && F.music && m.f === F.sq && F.ts.includes(m.t) && P.b[m.t] === F.p) { F.sq = m.t; F.won = true; F.ts = []; setTimeout(() => moment(85, 'FORK CASHED IN', '#ff7ad9'), 0);
+        // it came out ahead (took something bigger than itself, or can't be taken back): the champion's celebration, until the other side moves
+        if (m.x && (VAL[m.x[1]] > VAL[F.p[1]] || risk(P, m.t, side) === 0)) { F.champ = { t: 0, trophy: m.x, v: VAL[m.x[1]], intro: false }; F.nb = 1e9; }
+        else F.nb = Math.floor(Math.max(0, F.t) / F.bt) + Math.ceil((6 + G.anim.d) / F.bt); }
+      else if (F && F.champ && side !== F.c) endChamp();
       else if (F && F.music && pc && pc === F.p) F.ts = F.ts.filter(q => P.b[q] && P.b[q][0] !== F.c); else G.fork = null; } sWhoosh(G.anim.d, .04);
     G.last = { f: m.f, t: m.t };
     earlyFork(m, side);
@@ -154,7 +158,7 @@
     const s = seatOf(), seat = G.seats[s]; G.wait += dt;
     if (seat.kind !== 'bot' || !runsBots() || G.wait < .5) return;
     // let a knight's fork dance land before the bot answers
-    if (G.fork && G.fork.music && G.fork.t < G.fork.bt * 4) return;
+    if (G.fork && G.fork.music && (G.fork.t < G.fork.bt * 4 || (G.fork.champ && G.fork.champ.t < 3.5))) return;
     G.busy = true;
     const P = clone(G.P), n = G.n, g0 = G;
     if (G.turn === 'c') { setTimeout(() => { g0.busy = false; if (G !== g0 || G.n !== n || G.turn !== 'c') return; doChaosAct(chaosBot(G.P, seat.lv)); }, 700); return; }
