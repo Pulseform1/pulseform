@@ -73,7 +73,7 @@
   GAME.test = { playGood, goodState: () => ({ buf: !!goodBuf, src: !!goodSrc }),
     cover: () => coverArt().toDataURL('image/png'),
     get G() { return G; }, get screen() { return screen; }, get SF() { return SF; }, SV, newGame, doMove, doChaosAct, legal, uciOf, sanOf, fromFen, toFen, status, chaosTargets, chaosTick, applyMove, doChaos, chessBot, chaosBot, analyse, grade, clone, inCheck, perft,
-    setFlip: f => { flip = f; }, boardClick, sqOf, sqName, startReel, findPins, DANCES, playDance, RATE, rateAgree, rateMsg, tryMove, rateModal, goodGain: () => goodGain && goodGain.gain.value,
+    setFlip: f => { flip = f; }, boardClick, sqOf, sqName, startReel, findPins, DANCES, playDance, danceTime, RATE, rateAgree, rateMsg, tryMove, rateModal, goodGain: () => goodGain && goodGain.gain.value,
   };
   // counting positions n moves deep: the standard check that the move rules are right
   function perft(P, d) { if (!d) return 1; let n = 0; for (const m of legal(P)) { const Q = clone(P); applyMove(Q, m); n += perft(Q, d - 1); } return n; }

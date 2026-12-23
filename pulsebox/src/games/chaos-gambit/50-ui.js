@@ -37,6 +37,7 @@
       if (F && F.music && m.f === F.sq && F.ts.includes(m.t) && P.b[m.t] === F.p) { F.sq = m.t; F.won = true; F.ts = []; setTimeout(() => moment(85, 'FORK CASHED IN', '#ff7ad9'), 0); F.nb = Math.floor(Math.max(0, F.t) / F.bt) + Math.ceil((6 + G.anim.d) / F.bt); }
       else if (F && F.music && pc && pc === F.p) F.ts = F.ts.filter(q => P.b[q] && P.b[q][0] !== F.c); else G.fork = null; } sWhoosh(G.anim.d, .04);
     G.last = { f: m.f, t: m.t };
+    earlyFork(m, side);
     const rec = { san, side, m, ply: G.log.length, before, grade: null };
     G.log.push(rec);
     if (m.x) { const v = VAL[m.x[1]]; if (v >= 9) moment(90, 'QUEENSLAYER', '#ff9a3a'); else if (v === 5) moment(45, 'ROOK DOWN', '#ff8a5a'); else if (v === 3) moment(22, 'PIECE DOWN', '#ffb08a'); }

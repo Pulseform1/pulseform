@@ -128,9 +128,13 @@
     threats(A);
   }
   // after a move, lines show what the moved piece now attacks (if it is worth more, or nobody guards it)
+  // what a piece that just moved now hits: the king, anything worth more than it, or anything left undefended
+  function forkTargets(A) { const P = G.P, me = A.side, Q = { b: P.b, side: me, cas: '', ep: -1, traps: P.traps, stuck: {} }, mv = A.p[1];
+    return pseudo(Q).filter(o => o.f === A.t && o.x && (o.x[1] === 'K' || VAL[o.x[1]] > VAL[mv] || !attacked(P, o.t, other(me)))); }
+  // a dancing fork starts the moment the move is made, not when the piece lands
+  function earlyFork(m, side) { if (!'NBR'.includes(m.p[1]) || m.pr) return; const all = forkTargets({ side, p: m.p, t: m.t }); if (all.length >= 2 && risk(G.P, m.t, side) === 0) startFork(m.t, all.map(o => o.t)); }
   function threats(A) {
-    const P = G.P, me = A.side, Q = { b: P.b, side: me, cas: '', ep: -1, traps: P.traps, stuck: {} }, mv = A.p[1];
-    const all = pseudo(Q).filter(o => o.f === A.t && o.x && (o.x[1] === 'K' || VAL[o.x[1]] > VAL[mv] || !attacked(P, o.t, other(me))));
+    const all = forkTargets(A);
     if (all.length >= 2) startFork(A.t, all.map(o => o.t));
     const hit = all.filter(o => o.x[1] !== 'K').slice(0, 2);
     if (hit.length) { G.threat = { f: A.t, ts: hit.map(o => o.t), t: 0 }; K.sfx(240, .25, 'sawtooth', .035, 60, .05); }
@@ -340,16 +344,18 @@
   function startFork(sq, ts) {
     // only a real knight fork dances: the knight hits two or more worthwhile pieces and nothing can take it
     // safe: nothing attacks it, or it's defended and only bigger pieces (or the king) attack it, so taking it loses material
-    // a piece still dancing from the fork it just cashed in keeps its dance going
-    if (G.fork && G.fork.won && G.fork.sq === sq) return;
+    // a piece already dancing here (it started the moment the move was made, or it just cashed in its fork) keeps its dance going
+    if (G.fork && G.fork.music && G.fork.sq === sq) return;
     const pc = G.P.b[sq], kn = !!pc && 'NBR'.includes(pc[1]) && risk(G.P, sq, pc[0]) === 0;
     const D = kn ? pickDance() : null, dbt = D ? 60 / D.bpm : 0;
-    G.fork = kn ? { sq, ts, t: -D.first, n: -1, h: -1, bt: dbt, nb: Math.round(6.6 / dbt), music: true, c: pc[0], p: pc, song: D.id } : { sq, ts, t: 0, n: -1, h: -1, bt: BEAT, nb: 8 };
+    G.fork = kn ? { sq, ts, t: -D.first, n: -1, h: -1, bt: dbt, nb: Math.round(6.6 / dbt), music: true, c: pc[0], p: pc, song: D.id, first: D.first } : { sq, ts, t: 0, n: -1, h: -1, bt: BEAT, nb: 8 };
     if (kn) { playDance(D); moment(75, 'FORK!', '#ff7ad9'); }
     say('FORK!', sx(sq) + SQ / 2, sy(sq) - 10, '#ff7ad9', 26);
   }
   function stepFork(dt) {
-    const F = G.fork; if (!F) return; F.t += dt; if (F.t < 0) return; const n = Math.floor(F.t / F.bt), h = Math.floor(F.t / (F.bt / 2));
+    const F = G.fork; if (!F) return;
+    // the dance follows the song itself, so the hops land exactly on the beats you hear
+    const at = F.music ? danceTime() : null; if (at != null) F.t = at - F.first; else F.t += dt; if (F.t < 0) return; const n = Math.floor(F.t / F.bt), h = Math.floor(F.t / (F.bt / 2));
     if (n >= F.nb) { G.fork = null; stopGood(); return; }
     if (n > F.n) { F.n = n; G.punch = { x: sx(F.sq) + SQ / 2, y: sy(F.sq) + SQ / 2, t: 0, a: .0035 };
       // the built-in beat, only when there's no music
@@ -531,8 +537,8 @@
   // a knight, bishop or rook that lands a fork grows two little hands and dances to the beat, waving one then the other
   function drawDanceKnight(g, p, s) {
     const F = G.fork, t = Math.max(0, F.t), ph = (t % F.bt) / F.bt, n = Math.floor(t / F.bt), side = n % 2 ? 1 : -1, grow = ease(Math.min(1, t / .25)), last = (F.nb - .5) * F.bt, end = t > last ? Math.max(0, 1 - (t - last) / (.5 * F.bt)) : 1, k = grow * end;
-    // a hop on every beat: up fast, down, a squash on landing
-    const hop = Math.sin(Math.min(1, ph / .55) * Math.PI) * 18 * k, sq = ph > .55 && ph < .75 ? Math.sin((ph - .55) / .2 * Math.PI) * .12 * k : 0, sway = side * .22 * k * Math.sin(Math.min(1, ph * 2) * Math.PI / 2), x = sx(s) + SQ / 2, y = sy(s) + SQ * .9;
+    // a hop on every beat that lands right on the beat, with a squash as it hits
+    const q = (ph + .55) % 1, hop = q < .55 ? Math.sin(q / .55 * Math.PI) * 18 * k : 0, sq = q >= .55 && q < .75 ? Math.sin((q - .55) / .2 * Math.PI) * .12 * k : 0, sway = side * .22 * k * Math.sin(Math.min(1, ph * 2) * Math.PI / 2), x = sx(s) + SQ / 2, y = sy(s) + SQ * .9;
     g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x, y - 2, SQ * .3 * (1 - hop / 60), SQ * .07, 0, 0, TAU); g.fill();
     g.save(); g.translate(x, y - hop); g.rotate(sway); g.scale(1 + sq, 1 - sq);
     const fill = p[0] === 'w' ? '#f8f6ee' : '#2b2b2b', line = p[0] === 'w' ? '#2b2b2b' : '#f0f0f0', r = SQ * .14 * k;
