@@ -1,5 +1,5 @@
 // The home page banner picture: avatars made with the creator, lined up like bowling pins (two at the back on each side, two in
-// the middle, and two side by side in front), as one transparent picture. Run after building: node pulsebox/avatar-studio/site/crew.cjs [out.png]
+// the middle, two side by side in front, and ten more fading into the distance behind), as one transparent picture. Run after building: node pulsebox/avatar-studio/site/crew.cjs [out.png]
 const { chromium } = require('playwright');
 const OUT = process.argv[2] || require('path').resolve(__dirname, 'media/avatar-crew.png');
 (async () => {
@@ -28,9 +28,19 @@ const OUT = process.argv[2] || require('path').resolve(__dirname, 'media/avatar-
     const W0 = 230, H0 = 410;
     /* each one poses: hand on hip, wave, hands on hips, a lean, and the front one with arms crossed */
     const POSE = ['hip', 'wave', 'lean', 'hips', 'crossed', 'crossed'];
+    /* ten more people behind, rows of 4, 3, 2 and 1 going far back: smaller, higher and hazier the further they are */
+    const pol = { owned: allIds(), disabled: new Set() }, far = [];
+    /* the V keeps going back: five more on each side, each one higher, smaller and hazier, toward a point behind the leads */
+    let seed = 4100;
+    for (let t = 1; t <= 5; t++) for (const side of [-1, 1]) {
+      const c = randomConfig(null, [], pol, seed += 37); c.bg = { id: null }; c.acc.pet = null; c.acc.float = null; c.acc.back = null;
+      far.push({ c, x: 500 + side * 380 * (1 - t / 8.2), y: 440 - t * 62, k: .84 * Math.pow(.77, t), fade: 1 - t * .17, z: -t, pose: ['hip', 'wave', 'lean', 'hips', null][(seed >> 2) % 5] });
+    }
+    const back = far.map((f, i) => { const w = W0 * f.k, hh = H0 * f.k;
+      return `<div style="position:absolute;left:${f.x - w / 2}px;top:${f.y - hh}px;width:${w}px;height:${hh}px;z-index:${f.z};filter:brightness(${.55 + f.fade * .45}) saturate(${.5 + f.fade * .5}) blur(${(1 - f.fade) * 1.4}px)">${avatarSvg(f.c, { view: 'full', tall: true, pose: f.pose }).replace('<svg', `<svg width="${w}" height="${hh}"`)}</div>`; }).join('');
     const h = crew.map((c, i) => { const [x, y, k, z] = POS[i], w = W0 * k, hh = H0 * k;
       return `<div style="position:absolute;left:${x - w / 2}px;top:${y - hh}px;width:${w}px;height:${hh}px;z-index:${z}">${avatarSvg(c, { view: 'full', tall: true, pose: POSE[i] }).replace('<svg', `<svg width="${w}" height="${hh}"`)}</div>`; }).join('');
-    document.body.innerHTML = `<div id="crew" style="position:relative;width:1000px;height:540px">${h}</div>`;
+    document.body.innerHTML = `<div id="crew" style="position:relative;width:1000px;height:540px">${back}${h}</div>`;
     document.body.style.cssText = 'margin:0;background:transparent'; document.documentElement.style.background = 'transparent';
   });
   await p.waitForTimeout(400);
