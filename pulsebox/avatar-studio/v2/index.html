@@ -83,6 +83,7 @@
 <script src="av2.js"></script>
 <script src="av2-hair.js"></script>
 <script src="av2-hats.js"></script>
+<script src="av2-clothes.js"></script>
 <script>
 (() => {
   const A = window.AV2, $ = id => document.getElementById(id);
@@ -93,9 +94,9 @@
 
   const PRESETS = {
     me: c => { Object.assign(c, { gender: 'boy', skin: A.SKIN[6], build: 'athletic', height: 'average', pose: 'tie' }); Object.assign(c.face, { shape: 'oval', brows: 'straight', mouth: 'smirk', glasses: 'shades', sparkle: true });
-      c.hair = { id: 'textured-crop', c1: '#86643f', c2: '#ead7a6' }; c.top = { id: 'suit-black' }; c.bottom = { id: 'trousers', c1: '#1c1f26' }; c.shoes = { id: 'dress' }; c.watch = { id: 'iced', side: 'L' }; },
+      c.hair = { id: 'textured-crop', c1: '#86643f', c2: '#ead7a6' }; c.top = { id: 'suit-black' }; c.bottom = { id: 'suit-black-trousers' }; c.shoes = { id: 'suit-black-shoes' }; c.watch = { id: 'iced', side: 'L' }; },
     friend: c => { Object.assign(c, { gender: 'boy', skin: A.SKIN[8], build: 'athletic', height: 'average', pose: 'watch' }); Object.assign(c.face, { shape: 'oval', brows: 'straight', mouth: 'pout', glasses: 'shades', browColor: '#24180f' });
-      c.hair = { id: 'waves', c1: '#4d2f20' }; c.top = { id: 'suit-black' }; c.bottom = { id: 'trousers', c1: '#1c1f26' }; c.shoes = { id: 'dress' }; c.watch = { id: 'iced', side: 'R' }; },
+      c.hair = { id: 'waves', c1: '#4d2f20' }; c.top = { id: 'suit-black' }; c.bottom = { id: 'suit-black-trousers' }; c.shoes = { id: 'suit-black-shoes' }; c.watch = { id: 'iced', side: 'R' }; },
     fresh: () => {},
   };
 
@@ -128,13 +129,15 @@
       if (A.HAIRS[c.hair.id] && A.HAIRS[c.hair.id].two) h += `<h3>${A.HAIRS[c.hair.id].two}</h3>` + sws('hair.c2', A.HAIR_COLORS, c.hair.c2 || A.HAIRS[c.hair.id].c2);
     } else if (tab === 'clothes') {
       const T = A.TOPS[c.top.id];
-      h += `<h3>Top</h3><div class="tiles">${Object.entries(A.TOPS).map(([k, t]) => tile('top.id', k, t.name, variant(x => x.top = { id: k }, 'torso'), k === c.top.id, t.locked ? '<span class="lock">ONLY YOURS</span>' : '')).join('')}</div>`;
-      if (!T.locked) { h += `<h3>Top colour</h3>` + sws('top.c1', A.CLOTH, c.top.c1 || T.c1); if (T.c2) h += `<h3>${c.top.id === 'suit' ? 'Tie' : 'Second colour'}</h3>` + sws('top.c2', A.CLOTH, c.top.c2 || T.c2); }
+      h += `<h3>Top</h3><div class="tiles">${Object.entries(A.TOPS).map(([k, t]) => tile('top.id', k, t.name, variant(x => x.top = { id: k }, 'torso'), k === c.top.id, t.locked ? '<span class="lock">ONLY YOURS</span>' : t.exclusive ? '<span class="lock">EXCLUSIVE</span>' : t.unlock ? '<span class="lock">UNLOCK</span>' : '')).join('')}</div>`;
+      if (!T.locked) { h += `<h3>Top colour</h3>` + sws('top.c1', A.CLOTH, c.top.c1 || T.c1); if (T.c2) h += `<h3>${/^suit/.test(c.top.id) ? 'Tie' : 'Second colour'}</h3>` + sws('top.c2', A.CLOTH, c.top.c2 || T.c2); }
       else h += `<p class="note">Locked to your account on the real site. Shown here so you can try it.</p>`;
-      h += `<h3>Bottoms</h3><div class="tiles">${Object.entries(A.BOTTOMS).map(([k, b]) => tile('bottom.id', k, b.name, variant(x => x.bottom = { id: k }, 'legs'), k === c.bottom.id)).join('')}</div>`;
-      h += `<h3>Bottoms colour</h3>` + sws('bottom.c1', A.CLOTH, c.bottom.c1 || A.BOTTOMS[c.bottom.id].c1);
-      h += `<h3>Shoes</h3><div class="tiles">${Object.entries(A.SHOES).map(([k, s]) => tile('shoes.id', k, s.name, variant(x => x.shoes = { id: k }, 'feet'), k === c.shoes.id)).join('')}</div>`;
-      if (!A.SHOES[c.shoes.id].dress) h += `<h3>Shoe colour</h3>` + sws('shoes.c1', A.CLOTH, c.shoes.c1 || A.SHOES[c.shoes.id].c1);
+      h += `<h3>Bottoms</h3><div class="tiles">${Object.entries(A.BOTTOMS).map(([k, b]) => tile('bottom.id', k, b.name, variant(x => x.bottom = { id: k }, 'legs'), k === c.bottom.id, b.locked ? '<span class="lock">ONLY YOURS</span>' : b.exclusive ? '<span class="lock">EXCLUSIVE</span>' : b.unlock ? '<span class="lock">UNLOCK</span>' : '')).join('')}</div>`;
+      const BT = A.BOTTOMS[c.bottom.id];
+      if (!BT.locked) { h += `<h3>Bottoms colour</h3>` + sws('bottom.c1', A.CLOTH, c.bottom.c1 || BT.c1); if (BT.c2 && BT.c2 !== '#f4f5f7' || BT.leggings) h += `<h3>${BT.leggings ? 'Leggings' : 'Second colour'}</h3>` + sws('bottom.c2', A.CLOTH, c.bottom.c2 || BT.c2); }
+      h += `<h3>Shoes</h3><div class="tiles">${Object.entries(A.SHOES).map(([k, s]) => tile('shoes.id', k, s.name, variant(x => x.shoes = { id: k }, 'feet'), k === c.shoes.id, s.locked ? '<span class="lock">ONLY YOURS</span>' : s.exclusive ? '<span class="lock">EXCLUSIVE</span>' : s.unlock ? '<span class="lock">UNLOCK</span>' : '')).join('')}</div>`;
+      const SHO = A.SHOES[c.shoes.id];
+      if (!SHO.locked) h += `<h3>Shoe colour</h3>` + sws('shoes.c1', A.CLOTH, c.shoes.c1 || SHO.c1) + `<h3>Shoe second colour</h3>` + sws('shoes.c2', A.CLOTH, c.shoes.c2 || SHO.c2);
     } else if (tab === 'extras') {
       h += `<h3>Glasses</h3><div class="tiles">${Object.entries(A.GLASSES).map(([k, n]) => tile('face.glasses', k, n, variant(x => x.face.glasses = k, 'head'), k === c.face.glasses)).join('')}</div>`;
       const HT = c.hat && A.HATS[c.hat.id];
@@ -158,9 +161,9 @@
     const girlHair = ['long-straight', 'long-side-part', 'long-wavy', 'ponytail-high', 'bob', 'bob-bangs', 'afro-puffs', 'curly-medium', 'box-braids', 'space-buns', 'messy-bun', 'two-braids', 'pixie', 'lob-wavy', 'high-puff', 'locs-long'], boyHair = ['textured-crop', 'waves', 'curtains', 'buzz-cut', 'afro-medium', 'side-part', 'quiff', 'skin-fade', 'curly-top', 'high-top', 'messy', 'spiky-tips', 'cornrows', 'twists-short', 'slicked-back', 'mop-top'];
     c.hair = { id: pick(c.gender === 'girl' ? girlHair : boyHair), c1: pick(A.HAIR_COLORS.slice(0, 11)), c2: '#ead7a6' };
     Object.assign(c.face, { shape: pick(keys(A.SHAPES)), eyes: pick(keys(A.EYES)), eyeColor: pick(A.EYE_COLORS), brows: pick(keys(A.BROWS)), mouth: pick(['smile', 'smile', 'smirk', 'grin', 'neutral']), glasses: r() < .2 ? pick(['shades', 'aviator', 'round']) : 'none', freckles: r() < .2 });
-    const tops = keys(A.TOPS).filter(k => !A.TOPS[k].locked); c.top = { id: pick(tops), c1: pick(A.CLOTH), c2: pick(A.CLOTH) };
-    c.bottom = { id: pick(c.gender === 'girl' ? ['jeans', 'skirt', 'shorts', 'sweats'] : ['jeans', 'trousers', 'sweats', 'shorts']), c1: pick(['#2a6df4', '#1f2f6b', '#1c1f26', '#9aa1ad', '#2f7a4f', '#8a5a3c', '#e8dcc6', '#ff8fc4']) };
-    c.shoes = { id: pick(['sneakers', 'hitops', 'boots', 'sneakers']), c1: pick(A.CLOTH) };
+    const tops = keys(A.TOPS).filter(k => !A.TOPS[k].locked && !A.TOPS[k].exclusive); c.top = { id: pick(tops), c1: pick(A.CLOTH), c2: pick(A.CLOTH) };
+    c.bottom = { id: pick(Object.keys(A.BOTTOMS).filter(k => !A.BOTTOMS[k].locked && !A.BOTTOMS[k].exclusive && (c.gender === 'girl' || !A.BOTTOMS[k].skirt))), c1: pick(['#2a6df4', '#1f2f6b', '#1c1f26', '#9aa1ad', '#2f7a4f', '#8a5a3c', '#e8dcc6', '#ff8fc4']) };
+    c.shoes = { id: pick(Object.keys(A.SHOES).filter(k => !A.SHOES[k].locked && !A.SHOES[k].exclusive && k !== 'cozy-slippers')), c1: pick(A.CLOTH) };
     c.watch = { id: r() < .25 ? pick(['iced', 'gold', 'black']) : 'none', side: 'R' }; c.hat = { id: r() < .3 ? pick(Object.keys(A.HATS).filter(k => !/helm|wizard|witch|ghost|pumpkin|santa|antler|crown|party|chef|grad|hard/.test(k))) : 'none' }; c.neck = r() < .15 ? 'chain' : 'none';
     return c;
   }
@@ -173,7 +176,7 @@
     const [a, b] = path.split('.');
     if (path === 'hair.id') { const H = A.HAIRS[v]; cfg.hair = { id: v, c1: cfg.hair.c1 || H.c1, c2: H.two ? H.c2 : cfg.hair.c2 }; }
     else if (path === 'top.id') cfg.top = { id: v, c1: cfg.top.id === v ? cfg.top.c1 : undefined };
-    else if (path === 'bottom.id') cfg.bottom = { id: v, c1: cfg.bottom.c1 };
+    else if (path === 'bottom.id') cfg.bottom = { id: v };
     else if (path === 'shoes.id') cfg.shoes = { id: v };
     else if (path === 'hat.id') cfg.hat = { id: v };
     else if (path.startsWith('hat.')) { cfg.hat = cfg.hat || { id: 'none' }; cfg.hat[b] = v; }

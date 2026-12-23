@@ -33,15 +33,15 @@
 
   /* ---------- caps ---------- */
   const cap = (k, o = {}) => P(dome(32, 80), k.c1) + (o.mesh ? P('M118 78C116 60 124 46 136 40L164 40C176 46 184 60 182 78Q150 70 118 78Z', 'none', { s: 0 }) + (() => { let m = ''; for (let x = 160; x < 192; x += 5) for (let y = 44; y < 80; y += 5) m += C(x, y, .9, shade(k.c2, -.3), { s: 0, op: .5 }); return P('M160 34C178 36 194 52 194 78L160 74Z', k.c2, { w: 2 }) + m; })() : '') +
-    seams(32, 80, k.c1) + sheen(32, k.c1) + (o.logo || '') + brim(82, o.flat ? 66 : 62, o.flat ? 10 : 16, o.flat ? k.c2 : k.c2);
+    seams(32, 80, k.c1) + sheen(32, k.c1) + (o.logo || '') + brim(82, o.flat ? 52 : 48, o.flat ? 8 : 11, k.c2);
   H('classic-cap', 'Classic cap', '#2a9df4', '#1b2f7a', 76, k => cap(k));
   H('dad-cap', 'Soft cap', '#e8dcc6', '#e8dcc6', 76, k => cap(k, { logo: S('M138 62Q150 58 162 62', shade(k.c1, -.35), 2) }));
-  H('snapback', 'Flat-brim snapback', '#1a1d23', '#ff2e88', 76, k => cap(k, { flat: true }) + P('M120 84L180 84L178 90L122 90Z', shade(k.c2, -.1), { s: 0, op: .5 }));
+  H('snapback', 'Flat-brim snapback', '#1a1d23', '#ff2e88', 76, k => cap(k, { flat: true }) + P('M128 84L172 84L170 88L130 88Z', shade(k.c2, -.1), { s: 0, op: .5 }));
   H('trucker-cap', 'Trucker cap', '#f4f5f7', '#ff3b47', 76, k => cap(k, { mesh: true }));
   H('pulse-cap', 'Pulsebox cap', '#1a1d23', '#c6ff3d', 76, k => cap(k, { flat: true, logo: PB(150, 58, .9) }));
   H('backward-cap', 'Backward cap', '#ff3b47', '#f4f5f7', 72, k => P(dome(34, 78), k.c1) + seams(34, 78, k.c1) + sheen(34, k.c1) + P('M136 70Q150 62 164 70L162 78Q150 74 138 78Z', '#0b0c0f', { w: 1.6 }) + S('M138 72L162 72', k.c2, 2.4) +
     P('M116 46Q108 30 122 22Q150 14 178 22Q192 30 184 46Q150 36 116 46Z', k.c2), k => P('M116 46Q108 30 122 22Q150 14 178 22Q192 30 184 46Q150 36 116 46Z', shade(k.c2, -.1)));
-  H('visor', 'Sport visor', '#f4f5f7', '#2a9df4', null, k => P('M108 82Q150 68 192 82L192 90Q150 78 108 90Z', k.c1) + brim(90, 58, 14, k.c2));
+  H('visor', 'Sport visor', '#f4f5f7', '#2a9df4', null, k => P('M108 82Q150 68 192 82L192 90Q150 78 108 90Z', k.c1) + brim(90, 46, 10, k.c2));
 
   /* ---------- beanies ---------- */
   const beanie = (k, o = {}) => (o.slouch ? P('M180 40Q210 40 206 70Q200 86 190 84Z', shade(k.c1, -.08)) : '') + P(dome(o.slouch ? 30 : 34, 82, 6), k.c1) + knit(34, 82, k.c1) + (o.stripes ? S('M110 66Q150 56 190 66', k.c2, 6) + S('M106 56Q150 46 194 56', k.c2, 4, { op: .8 }) : '') +

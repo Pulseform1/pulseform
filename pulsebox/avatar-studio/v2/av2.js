@@ -45,12 +45,11 @@
     return `M${L(23)} 173L${L(g.sh - 4)} 182Q${L(g.sh + 4)} 192 ${L(g.sh - 2)} 214L${L(g.wa)} ${wy}Q${L(g.wa - 1)} ${wy + 16} ${L(g.hip - 2)} ${hem}Q150 ${hem + 5} ${R(g.hip - 2)} ${hem}Q${R(g.wa - 1)} ${wy + 16} ${R(g.wa)} ${wy}L${R(g.sh - 2)} 214Q${R(g.sh + 4)} 192 ${R(g.sh - 4)} 182L${R(23)} 173Z`;
   }
   /* the legs (trousers outline): hips at y 316 down to the ankles */
-  function legsPath(g, toY) {
+  function legsPath(g, toY, wd = 0) {
     const { L, R } = g, hw = g.hip, a = g.ank, yy = toY || a;
-    const xo = t => hw - (hw - (hw - 6)) * t, lerp = (y0, y1, v0, v1, y) => v0 + (v1 - v0) * Math.min(1, Math.max(0, (y - y0) / (y1 - y0)));
-    const outer = y => lerp(362, a, hw - 1, hw - 7, y), inner = y => lerp(372, a, 1, 6, y);
-    if (toY) return `M${L(hw)} 316L${R(hw)} 316L${R(hw - 1)} 362L${R(outer(yy))} ${yy}L${R(inner(yy))} ${yy}L151 372L149 372L${L(inner(yy))} ${yy}L${L(outer(yy))} ${yy}L${L(hw - 1)} 362Z`;
-    return `M${L(hw)} 316L${R(hw)} 316L${R(hw - 1)} 362L${R(hw - 7)} ${a}L${R(6)} ${a}L151 372L149 372L${L(6)} ${a}L${L(hw - 7)} ${a}L${L(hw - 1)} 362Z`;
+    const lerp = (y0, y1, v0, v1, y) => v0 + (v1 - v0) * Math.min(1, Math.max(0, (y - y0) / (y1 - y0)));
+    const outer = y => lerp(362, a, hw - 1, hw - 7 + wd, y), inner = y => lerp(372, a, 1, Math.max(2, 6 - wd * .4), y);
+    return `M${L(hw)} 316L${R(hw)} 316L${R(hw - 1)} 362L${f(R(outer(yy)))} ${yy}L${f(R(inner(yy)))} ${yy}L151 372L149 372L${f(L(inner(yy)))} ${yy}L${f(L(outer(yy)))} ${yy}L${L(hw - 1)} 362Z`;
   }
 
   /* ---------------- arms ---------------- */
@@ -188,6 +187,7 @@
   function shoesSvg(cfg, g) {
     const sh = SHOES[cfg.shoes.id] || SHOES.sneakers, c1 = cfg.shoes.c1 || sh.c1, c2 = cfg.shoes.c2 || sh.c2 || '#f4f5f7';
     let o = '';
+    if (sh.draw) { for (const s of [-1, 1]) o += sh.draw({ x: 150 + s * (g.hip / 2 + 3), ank: g.ank, yb: g.foot, s, c1, c2, skin: cfg.skin, g }); return o; }
     for (const s of [-1, 1]) {
       const x = 150 + s * (g.hip / 2 + 3), y0 = g.ank - (sh.high ? 16 : 4), yb = g.foot;
       if (sh.dress) {
@@ -331,7 +331,7 @@
   function av2Svg(cfg0, o = {}) {
     const cfg = Object.assign({}, cfg0, { _uid: 'v' + (++UID).toString(36) }), uid = cfg._uid, g = geo(cfg), skin = cfg.skin, sd = shade(skin, -.16), sl = shade(skin, .14);
     const top = TOPS[cfg.top.id] || TOPS.tee, tc = { c1: cfg.top.c1 || top.c1, c2: cfg.top.c2 || top.c2 || '#f4f5f7', shirt: top.shirt };
-    const bot = BOTTOMS[cfg.bottom.id] || BOTTOMS.jeans, bc = { c1: cfg.bottom.c1 || bot.c1 };
+    const bot = BOTTOMS[cfg.bottom.id] || BOTTOMS.jeans, bc = { c1: cfg.bottom.c1 || bot.c1, c2: cfg.bottom.c2 || bot.c2 || '#f4f5f7' };
     const pose = POSES[cfg.pose] || POSES.relaxed;
     const defs = `<defs><radialGradient id="${uid}f" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="${sl}"/><stop offset=".6" stop-color="${skin}"/><stop offset="1" stop-color="${sd}"/></radialGradient>` +
       `<linearGradient id="${uid}j" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${shade(tc.c1, .12)}"/><stop offset=".55" stop-color="${tc.c1}"/><stop offset="1" stop-color="${shade(tc.c1, -.22)}"/></linearGradient>` +
@@ -344,10 +344,10 @@
     const hcut = s0 => hat && hat.cut != null && s0 ? `<clipPath id="${uid}hcut"><rect x="-200" y="${hat.cut}" width="700" height="800"/></clipPath><g clip-path="url(#${uid}hcut)">${s0}</g>` : s0;
     out += `<g transform="${hrot}${HT}">${hat && hat.back ? hat.back(hk) : ''}${hcut(hairBack(cfg))}</g>`;
     /* legs: skin first (shows under shorts and skirts), then the bottoms, then shoes */
-    out += P(legsPath(g), skin) + S(`M${g.L(g.hip / 2)} 440Q${g.L(g.hip / 2 - 4)} 446 ${g.L(g.hip / 2 - 8)} 442M${g.R(g.hip / 2)} 440Q${g.R(g.hip / 2 - 4)} 446 ${g.R(g.hip / 2 - 8)} 442`, sd, 1.4, { op: .5 });
-    if (bot.skirt) out += P(`M${g.L(g.hip - 2)} 314L${g.R(g.hip - 2)} 314L${g.R(g.hip + 18)} 408Q150 416 ${g.L(g.hip + 18)} 408Z`, `url(#${uid}t)`);
-    else out += P(legsPath(g, bot.to), `url(#${uid}t)`);
-    out += bot.draw(bc, g);
+    out += P(legsPath(g), bot.leggings ? bc.c2 : skin) + (bot.leggings ? '' : S(`M${g.L(g.hip / 2)} 440Q${g.L(g.hip / 2 - 4)} 446 ${g.L(g.hip / 2 - 8)} 442M${g.R(g.hip / 2)} 440Q${g.R(g.hip / 2 - 4)} 446 ${g.R(g.hip / 2 - 8)} 442`, sd, 1.4, { op: .5 }));
+    if (bot.skirt) out += P(bot.skirtPath ? bot.skirtPath(g) : `M${g.L(g.hip - 2)} 314L${g.R(g.hip - 2)} 314L${g.R(g.hip + 18)} 408Q150 416 ${g.L(g.hip + 18)} 408Z`, `url(#${uid}t)`);
+    else out += P(legsPath(g, bot.to, bot.wd || 0), `url(#${uid}t)`);
+    out += bot.draw(bc, g, cfg);
     out += shoesSvg(cfg, g);
     /* the torso in the top's colour, then its details */
     out += P(torsoPath(g, top.hem), `url(#${uid}j)`);
@@ -369,27 +369,31 @@
     h += glassesSvg(cfg);
     if (hat) h += hat.front(hk);
     out += `<g transform="${hrot}${HT}">${h}</g>`;
+    /* parts of a top that sit in front of the neck (turtlenecks, scarves, hood strings) */
+    if (top.over) out += top.over(tc, g, cfg);
     /* arms, hands, cuffs and the watch, on top */
-    const sleeveCol = top.sleeveC === 'c2' ? tc.c2 : tc.c1;
+    const sleeveCol = top.sleeveC === 'c2' ? tc.c2 : top.sleeveC || tc.c1;
     for (const s of [-1, 1]) {
       const kind = s < 0 ? pose.L : pose.R, ap = armPose(g, kind), m = q => s < 0 ? q : [300 - q[0], q[1]];
       const el = m(ap.el), wr = m(ap.wr), a = ang(el, wr);
       let arm = armSvg(g, s, el, wr, skin);
       if (top.sleeve === 'short') { const cid = `${uid}sl${s}`; arm += `<clipPath id="${cid}"><circle cx="${f(s < 0 ? g.SCx : 300 - g.SCx)}" cy="208" r="${f(g.aw * 1.45)}"/></clipPath><g clip-path="url(#${cid})">${armSvg(g, s, el, wr, sleeveCol, { w: g.aw + 4 })}</g>`; }
-      else arm = armSvg(g, s, el, wr, sleeveCol, { w: g.aw + (top.puffy ? 6 : 2) }) + (top.cuff === 'shirt' ? cuffSvg(g, s, el, wr, tc.shirt, { w: g.aw + 2 }) : top.rib ? cuffSvg(g, s, el, wr, shade(sleeveCol, -.08), { w: g.aw + 2, rib: true, len: 10 }) : '');
+      else if (top.sleeve === 'none') { /* bare arms */ }
+      else arm = armSvg(g, s, el, wr, sleeveCol, { w: g.aw + (top.puffy ? 6 : 2) }) + (top.cuff === 'shirt' ? cuffSvg(g, s, el, wr, tc.shirt, { w: g.aw + 2 }) : top.rib ? cuffSvg(g, s, el, wr, top.ribC ? tc[top.ribC] : shade(sleeveCol, -.08), { w: g.aw + 2, rib: true, len: 10 }) : '') + (top.sleeveDraw ? top.sleeveDraw(tc, g, s, armShape(g, s, el, wr, g.aw + 2)) : '');
+      if (top.layer) { const cid = `${uid}ly${s}`; arm += `<clipPath id="${cid}"><circle cx="${f(s < 0 ? g.SCx : 300 - g.SCx)}" cy="208" r="${f(g.aw * 1.45)}"/></clipPath><g clip-path="url(#${cid})">${armSvg(g, s, el, wr, tc.c1, { w: g.aw + 6 })}</g>`; }
       if (top.puffy && top.sleeve === 'long') { const A = armShape(g, s, el, wr, g.aw + 6); arm += S(`M${pt(at(A.Ea, A.Ei, 0))}L${pt(at(A.Ei, A.Ea, 0))}`, shade(sleeveCol, -.18), 1.6, { op: .8 }); }
       out += arm;
       /* the watch: on the chosen wrist, or the one the pose shows off */
       const wside = pose.watch || cfg.watch.side || 'R';
       const hasWatch = cfg.watch.id !== 'none' && ((wside === 'R') === (s > 0)) && ap.hand !== 'hidden';
       if (hasWatch) out += watchSvg(cfg.watch.id, at(el, wr, .78), a);
-      if (ap.hand === 'hidden') { const py = Math.max(334, top.hem + 1), xa = s < 0 ? g.L(g.hip - 1) : g.R(g.hip - 26), xb = s < 0 ? g.L(g.hip - 26) : g.R(g.hip - 1), xm = 150 + s * (g.hip - 12);
-        out += P(`M${f(xa)} ${py}Q${f(xm)} ${py + 4} ${f(xb)} ${py + 1}L${f(xb)} ${py + 30}L${f(xa)} ${py + 30}Z`, bot.skirt ? `url(#${uid}t)` : `url(#${uid}t)`, { s: 0 }) + S(`M${f(xa)} ${py}Q${f(xm)} ${py + 5} ${f(xb)} ${py + 1}`, INK, 2.2) + P(`M${f(150 + s * (g.hip - 28))} ${py - 7}c6 -2 11 2 11 8c-3 3 -8 2 -11 -1z`, skin, { w: 1.8 }); }
+      if (ap.hand === 'hidden') { const coat = top.hem > 345, py = coat ? 336 : Math.max(334, top.hem + 1), xa = s < 0 ? g.L(g.hip - 1) : g.R(g.hip - 26), xb = s < 0 ? g.L(g.hip - 26) : g.R(g.hip - 1), xm = 150 + s * (g.hip - 12);
+        out += P(`M${f(xa)} ${py}Q${f(xm)} ${py + 4} ${f(xb)} ${py + 1}L${f(xb)} ${py + 30}L${f(xa)} ${py + 30}Z`, coat ? `url(#${uid}j)` : `url(#${uid}t)`, { s: 0 }) + S(`M${f(xa)} ${py}Q${f(xm)} ${py + 5} ${f(xb)} ${py + 1}`, INK, 2.2) + P(`M${f(150 + s * (g.hip - 28))} ${py - 7}c6 -2 11 2 11 8c-3 3 -8 2 -11 -1z`, skin, { w: 1.8 }); }
       else out += handSvg(ap.hand, ap.gp ? m(ap.gp) : wr, a, s, skin);
     }
     const vb = o.view === 'head' ? '92 24 116 116' : o.view === 'torso' ? '40 150 220 220' : o.view === 'legs' ? '60 300 180 270' : o.view === 'feet' ? `66 ${g.ank - 46} 168 100` : o.view === 'face' ? '108 56 84 84' : o.view === 'bust' ? '30 -6 240 290' : o.view === 'hat' ? '66 -14 168 168' : `0 0 300 ${590}`;
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}"${o.w ? ` width="${o.w}" height="${o.h}"` : ''} role="img" aria-label="Avatar">${defs}${out}</svg>`;
   }
-  const api = { av2Svg, defaultConfig, SKIN, HAIR_COLORS, EYE_COLORS, CLOTH, BUILDS, HEIGHTS, POSES, TOPS, BOTTOMS, SHOES, HAIRS, SHAPES, EYES, BROWS, MOUTHS, GLASSES, WATCHES, NECKS, BEARDS, HATS, shade, _k: { P, S, E, C, f, shade, lum, poly, lobes, star, INK } };
+  const api = { av2Svg, defaultConfig, SKIN, HAIR_COLORS, EYE_COLORS, CLOTH, BUILDS, HEIGHTS, POSES, TOPS, BOTTOMS, SHOES, HAIRS, SHAPES, EYES, BROWS, MOUTHS, GLASSES, WATCHES, NECKS, BEARDS, HATS, shade, _k: { P, S, E, C, f, shade, lum, poly, lobes, star, INK, torsoPath, legsPath, armShape, PB_MARK, at, pt } };
   if (typeof module !== 'undefined') module.exports = api; else window.AV2 = api;
 })();
