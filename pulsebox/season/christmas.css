@@ -143,7 +143,7 @@ html.pfs-christmas .app.pfs-regrow::before { animation: pfsRegrow 1.8s ease-out 
 .pfs-knock { position: fixed; z-index: 30; pointer-events: none; }
 .pfs-knock .pc { position: absolute; top: 0; background-repeat: no-repeat; transform-origin: 50% 80%; animation: pfsKnock .95s cubic-bezier(.5, 0, .9, .55) both; }
 .pfs-knock i { position: absolute; border-radius: 50%; background: #fff; box-shadow: 0 0 4px rgba(255,255,255,.7); animation: pfsPuff .9s ease-out both; }
-@keyframes pfsKnock { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 14% { transform: translate(calc(var(--dx) * .15), -7px) rotate(calc(var(--r) * .15)); } 75% { opacity: 1; } 100% { transform: translate(var(--dx), 170px) rotate(var(--r)); opacity: 0; } }
+@keyframes pfsKnock { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 14% { transform: translate(calc(var(--dx) * .15), -7px) rotate(calc(var(--r) * .15)); } 75% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy, 170px)) rotate(var(--r)); opacity: 0; } }
 @keyframes pfsPuff { 0% { transform: translate(0, 0); opacity: 1; } 40% { transform: translate(calc(var(--dx) * .6), var(--dy)); opacity: 1; } 100% { transform: translate(var(--dx), 70px); opacity: 0; } }
 
 /* ---------- decorations, each with a place ---------- */

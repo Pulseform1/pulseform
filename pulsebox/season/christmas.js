@@ -269,11 +269,21 @@
     var w = r.width * 1.08, x = r.left - r.width * 0.04, hh = 32 * Math.min(1.4, Math.max(0.7, sc)), y = r.top - hh * 0.53;
     var k = S.el('div', 'pfs-knock'), rnd = S.rng((Date.now() & 0xffff) + 1), h = '';
     k.style.cssText = 'left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px;width:' + w.toFixed(1) + 'px;height:' + hh.toFixed(1) + 'px';
-    for (var j = 0; j < 3; j++) {
-      h += '<span class="pc" style="left:' + (j * w / 3).toFixed(1) + 'px;width:' + (w / 3 + 1).toFixed(1) + 'px;height:' + hh.toFixed(1) + 'px;background-image:' + img.replace(/"/g, "'") + ';background-size:' + w.toFixed(1) + 'px ' + hh.toFixed(1) + 'px;background-position:' + (-j * w / 3).toFixed(1) + 'px 0;' +
-        '--dx:' + ((j - 1) * 24 + (rnd() - 0.5) * 16).toFixed(0) + 'px;--r:' + ((j - 1) * 28 + (rnd() - 0.5) * 30).toFixed(0) + 'deg;animation-delay:' + (j === 1 ? 0 : 40 + rnd() * 60).toFixed(0) + 'ms"></span>';
+    // break the pile into many clumps: uneven columns with jagged edges, some split again top and bottom
+    var cuts = [0], cx = 0;
+    while (cx < w - 14) { cx += Math.min(w - cx, w * (0.07 + rnd() * 0.08)); cuts.push(cx); }
+    if (w - cuts[cuts.length - 1] < 6) cuts.pop(); cuts[cuts.length - 1] = w;
+    var jag = function (n, side) { var pts = []; for (var q = 0; q <= n; q++) pts.push((side ? 100 - rnd() * 14 : rnd() * 14).toFixed(0) + '% ' + (q * 100 / n).toFixed(0) + '%'); return side ? pts : pts.reverse(); };
+    for (var j = 0; j < cuts.length - 1; j++) {
+      var x0 = cuts[j], cw2 = cuts[j + 1] - x0 + 2, mid = (x0 + cw2 / 2) / w - 0.5, rows = rnd() < 0.55 ? [[0, 1]] : [[0, 0.55], [0.5, 1]];
+      rows.forEach(function (rw, ri) {
+        var top = rw[0] * hh, ht = (rw[1] - rw[0]) * hh;
+        var clip = 'polygon(' + jag(3, 1).concat(jag(3, 0)).join(',') + ')';
+        h += '<span class="pc" style="left:' + x0.toFixed(1) + 'px;top:' + top.toFixed(1) + 'px;width:' + cw2.toFixed(1) + 'px;height:' + ht.toFixed(1) + 'px;background-image:' + img.replace(/"/g, "'") + ';background-size:' + w.toFixed(1) + 'px ' + hh.toFixed(1) + 'px;background-position:' + (-x0).toFixed(1) + 'px ' + (-top).toFixed(1) + 'px;clip-path:' + clip + ';' +
+          '--dx:' + (mid * 90 + (rnd() - 0.5) * 30).toFixed(0) + 'px;--dy:' + (150 + rnd() * 60 + ri * 20).toFixed(0) + 'px;--r:' + ((rnd() - 0.5) * 120).toFixed(0) + 'deg;animation-duration:' + (0.8 + rnd() * 0.35).toFixed(2) + 's;animation-delay:' + (Math.abs(mid) * 90 + rnd() * 70 + ri * 30).toFixed(0) + 'ms"></span>';
+      });
     }
-    for (var f = 0; f < 12; f++) h += '<i style="left:' + (rnd() * w).toFixed(0) + 'px;top:' + (hh * 0.3 + rnd() * hh * 0.4).toFixed(0) + 'px;--dx:' + ((rnd() - 0.5) * 70).toFixed(0) + 'px;--dy:' + (-10 - rnd() * 26).toFixed(0) + 'px;animation-delay:' + (rnd() * 120).toFixed(0) + 'ms;width:' + (2 + rnd() * 3).toFixed(1) + 'px;height:' + (2 + rnd() * 3).toFixed(1) + 'px"></i>';
+    for (var f = 0; f < 22; f++) h += '<i style="left:' + (rnd() * w).toFixed(0) + 'px;top:' + (hh * 0.3 + rnd() * hh * 0.4).toFixed(0) + 'px;--dx:' + ((rnd() - 0.5) * 70).toFixed(0) + 'px;--dy:' + (-10 - rnd() * 26).toFixed(0) + 'px;animation-delay:' + (rnd() * 120).toFixed(0) + 'ms;width:' + (2 + rnd() * 3).toFixed(1) + 'px;height:' + (2 + rnd() * 3).toFixed(1) + 'px"></i>';
     k.innerHTML = h;
     document.body.appendChild(k);
     setTimeout(function () { if (k.parentNode) k.parentNode.removeChild(k); }, 1500);
