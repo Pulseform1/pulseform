@@ -136,7 +136,17 @@ function renderStage() {
   const person = (cfg, back) => avatarSvg(cfg, { view: 'full', fx, tall: true, back }), backdrop = cfg => avatarSvg(cfg, { view: 'full', bg: ST.player.prefs.bodyBg, tall: true, bgOnly: true });
   clearTimeout(ST.fxT); if (!fx) ST.fxT = setTimeout(() => { ST.fxNow = true; renderStage(); ST.fxNow = false; }, 260);
   if (ST.compare) v.innerHTML = `<div class="cmp"><figure><figcaption>Before (saved)</figcaption>${one(saved)}</figure><figure><figcaption>After (now)</figcaption>${one(cur)}</figure></div>`;
+  else if (ST.view === 'full' && use3d()) {
+    /* real 3D: the canvas stays between edits; only the backdrop and the figure are updated */
+    if (!$('#three')) v.innerHTML = `<div class="av-wrap full" style="--z:${ST.zoom}"><div class="photo" id="photo3d"><div class="backdrop"></div><div class="three" id="three"></div></div>
+      <button class="spin-btn" data-act="spin" title="Turn all the way around" aria-label="Turn the avatar all the way around">${ico('spin')}<span>360°</span></button><span class="spin-hint">Drag to turn</span></div>`;
+    $('#photo3d .backdrop').innerHTML = backdrop(cur); $('#stageView .av-wrap').style.setProperty('--z', ST.zoom);
+    /* rebuilt once clicking pauses (the figure shown meanwhile is the last one) */
+    clearTimeout(T3.wait); const host = $('#three'), first = !T3.mesh;
+    T3.wait = setTimeout(() => update3d(ST.cur, host).catch(e => { console.warn('3d', e); T3.failed = true; renderStage(); }), first ? 0 : 160);
+  }
   else if (ST.view === 'full') {
+    if (!T3.THREE && !T3.failed && !window.AV_FLAT) load3d().then(() => { if (ST.view === 'full' && !ST.compare) renderStage(); }, () => {});
     /* the back is drawn when the figure is turned (or a moment after edits stop), so picking stays fast */
     const needBack = fx || Math.abs(norm180(ST.ry || 0)) > 60;
     v.innerHTML = `<div class="av-wrap full" style="--z:${ST.zoom}"><div class="photo"><div class="backdrop">${backdrop(cur)}</div><div class="turn${ST.spinning ? ' anim' : ''}" id="turn" style="--ry:${f1(ST.ry || 0)}deg"><div class="side front"><div class="idle">${person(cur)}</div></div><div class="side back"><div class="idle">${needBack ? person(cur, true) : ''}</div></div></div></div>
@@ -288,6 +298,8 @@ function setTurn(deg) { ST.ry = deg; const t = $('#turn'); if (t) t.style.setPro
 function ensureBack() { const b = $('#turn .side.back .idle'); if (b && !b.firstChild) b.innerHTML = avatarSvg(ST.cur, { view: 'full', tall: true, back: true }); }
 /* one full turn, then back to the front */
 function spinOnce() {
+  if ($('#three') && !ST.spinning) { const a0 = Math.round((ST.ry || 0) / 360) * 360, t0 = performance.now(); ST.spinning = true; const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    const step = now => { const k = Math.min(1, (now - t0) / 1600); ST.ry = a0 + 360 * ease(k); if (k < 1) requestAnimationFrame(step); else { ST.ry = 0; ST.spinning = false; } }; requestAnimationFrame(step); return; }
   const t = $('#turn'); if (!t || ST.spinning) return; ensureBack();
   const start = Math.round((ST.ry || 0) / 360) * 360; setTurn(start); ST.spinning = true; t.classList.add('anim');
   requestAnimationFrame(() => requestAnimationFrame(() => setTurn(start + 360)));
@@ -296,11 +308,11 @@ function spinOnce() {
 /* drag sideways on the figure to turn it (vertical drags still scroll the page) */
 function turnDrag(view) {
   let x0 = null, a0 = 0, id = null;
-  view.addEventListener('pointerdown', e => { if (!e.target.closest('#turn') || ST.spinning) return; x0 = e.clientX; a0 = ST.ry || 0; id = e.pointerId; ensureBack(); view.classList.add('dragging'); });
+  view.addEventListener('pointerdown', e => { if (!(e.target.closest('#turn') || e.target.closest('#three')) || ST.spinning) return; x0 = e.clientX; a0 = ST.ry || 0; id = e.pointerId; ensureBack(); view.classList.add('dragging'); });
   view.addEventListener('pointermove', e => { if (x0 == null || e.pointerId !== id) return; if (Math.abs(e.clientX - x0) > 4) { try { view.setPointerCapture(id); } catch (err) { /* already released */ } } setTurn(a0 + (e.clientX - x0) * .8); });
   const end = () => { if (x0 == null) return; x0 = null; view.classList.remove('dragging'); setTurn(norm180(ST.ry || 0)); };
   view.addEventListener('pointerup', end); view.addEventListener('pointercancel', end);
-  view.addEventListener('keydown', e => { if (!$('#turn')) return; if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { ensureBack(); setTurn(norm180((ST.ry || 0) + (e.key === 'ArrowLeft' ? -30 : 30))); e.preventDefault(); } });
+  view.addEventListener('keydown', e => { if (!$('#turn') && !$('#three')) return; if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { ensureBack(); setTurn(norm180((ST.ry || 0) + (e.key === 'ArrowLeft' ? -30 : 30))); e.preventDefault(); } });
 }
 function startStudioUi(root) {
   root.innerHTML = studioHtml();

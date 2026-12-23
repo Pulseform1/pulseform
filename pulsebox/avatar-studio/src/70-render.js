@@ -46,7 +46,7 @@ function drawItem(ctx, cat, sel, extra) {
 }
 /* the whole avatar in 400 x 600 coordinates (no <svg> wrapper) */
 const BALD = ['bald', 'bald-shine'], SHORT_BACK = ['buzz-cut', 'skin-fade', 'line-buzz'];
-function avatarInner(cfg, uid, back) {
+function avatarInner(cfg, uid, back, opt = {}) {
   const ctx = mkCtx(cfg, uid), A = cfg.acc || {};
   const hair = drawItem(ctx, 'hair', cfg.hair), hat = drawItem(ctx, 'hat', cfg.hat), top = drawItem(ctx, 'top', cfg.top);
   const bot = drawItem(ctx, 'bottom', cfg.bottom), shoes = drawItem(ctx, 'shoes', cfg.shoes);
@@ -65,7 +65,7 @@ function avatarInner(cfg, uid, back) {
     hb = g(hb, `clip-path="url(#${uid}hat)"`); hf = g(hf, `clip-path="url(#${uid}hat)"`);
   }
   const x = assetOf('expr', cfg.face.expr);
-  const sh = `<ellipse cx="200" cy="${f1(bt.ankle + 25)}" rx="${f1(58 * bt.lx)}" ry="9" fill="#05060a" opacity=".32"/>`;
+  const sh = opt.noShadow ? '' : `<ellipse cx="200" cy="${f1(bt.ankle + 25)}" rx="${f1(58 * bt.lx)}" ry="9" fill="#05060a" opacity=".32"/>`;
   if (back) {
     /* seen from behind: the head is the back of the hair (bald heads stay skin), the hood and backpack sit on top */
     const hid = cfg.hair && cfg.hair.id, hcol = (cfg.hair && cfg.hair.c1) || '#3a2a20', cap = BALD.includes(hid) ? '' :
@@ -76,7 +76,8 @@ function avatarInner(cfg, uid, back) {
       H(earSvg(cfg.face.ears, ctx.skin, -1) + earSvg(cfg.face.ears, ctx.skin, 1) + headSvg(ctx) + hb + hf + cap + (top.back || '') + (hat.back || '') + (hat.front || '')),
       B(L_('body', acc) + L_('back', acc)), PT(L_('float', pets) + L_('body', pets)),
     ].join('');
-    return { defs: ctx.defs.join(''), body: `<g transform="translate(400 0) scale(-1 1)">${bodyB}</g>` };
+    /* 'raw': not mirrored, for the 3D back, which is seen from behind and so mirrors itself */
+    return { defs: ctx.defs.join(''), body: back === 'raw' ? bodyB : `<g transform="translate(400 0) scale(-1 1)">${bodyB}</g>` };
   }
   const body = [
     sh,
@@ -106,7 +107,7 @@ function viewBox(cfg, o) {
 }
 function avatarSvg(cfg, o = {}) {
   volStart();
-  const uid = 'a' + (++RUID).toString(36) + '_', v = viewBox(cfg, o).map(f1), { defs, body } = o.bgOnly ? { defs: '', body: '' } : avatarInner(cfg, uid, o.back);
+  const uid = 'a' + (++RUID).toString(36) + '_', v = viewBox(cfg, o).map(f1), { defs, body } = o.bgOnly ? { defs: '', body: '' } : avatarInner(cfg, uid, o.back, o);
   let bg = '';
   if (o.bg && cfg.bg && cfg.bg.id) { const b = assetOf('bg', cfg.bg.id); if (b) { const c = { uid: uid + 'bg', c1: cfg.bg.c1 || b.def.c1, c2: cfg.bg.c2 || b.def.c2, def: s => s, item: b }; try { bg = b.draw(c, v[0], v[1], v[2], v[3]); } catch (e) { console.error(e); } } }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${v.join(' ')}"${o.cls ? ` class="${o.cls}"` : ''} role="img" aria-label="Avatar"><defs>${defs}${volDefs()}</defs>${bg}${o.fx ? lightFx(uid, body, v) : body}</svg>`;
