@@ -9,7 +9,7 @@
     const lv = dhLevel(L), st = dhStat();
     DH.run = { L, lv, wi: -1, wave: null, F: { x: 0, vx: 0, tx: 0, hp: Math.max(1, st.hp * d.hpK), max: st.hp, sh: st.sh, shMax: st.sh, shT: 0, shHit: 0, hitT: 0 }, st, spd: 0, dist: 0, zs: [], obs: [], shots: [], drones: [], kills: 0, gears: 0, gAcc: 0,
       t: 0, ph: 'intro', phT: 2.6, left: 0, spT: 0, obsT: 40, auto: false, manT: 0, mines: [], mineT: 1, reds: 0, boss: null, bossN: 0, escaped: 0, cleared: 0, dmgTaken: 0 };
-    dhRoamInit(DH.run);
+    dhRoamInit(DH.run); dhRegRunStart(DH.run);
     dhWorldRunEnv(lv.env, L); d.envs[lv.env.id] = 1; d.cur = L; d.st.runs++; DH.ph = 'run'; DH.pause = false; DHW.camSnap = false;
     dhAchCheck(); dhSave(); dhEngine(true); return DH.run;
   }

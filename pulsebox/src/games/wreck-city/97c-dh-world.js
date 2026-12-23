@@ -295,6 +295,7 @@
           const sc = st.small ? .6 + dhHash(k, si + 3) * .7 : st.far ? .8 + dhHash(k, si + 3) * .5 : 1;
           De.set(0, ry, 0); Dq.setFromEuler(De); Dm4.compose(Dv.set(x, 0, z), Dq, Ds.set(sc, sc, sc));
           const i = alt ? n2++ : n++; M.setMatrixAt(i, Dm4);
+          if (st.k === 'lamp' && !alt && DHW.lamps) DHW.lamps.push(x + Math.cos(ry) * 1.9, z - Math.sin(ry) * 1.9, k * 2 + (st.side > 0 ? 1 : 0));
           // the colour: the environment's tint, rust on old cars, snow or autumn on the green
           if (st.rust) Dc.set(set.carCols[Math.floor(dhHash(k, si + 21) * set.carCols.length)]);
           else if (st.tint) Dc.set(st.tint); else Dc.setRGB(1, 1, 1);
@@ -321,23 +322,23 @@
     if (!DHL.sky) for (const k of ['sky', 'fog', 'ground', 'road', 'hg', 'hc']) DHL[k] = new THREE.Color();
     for (const k of ['sky', 'fog', 'ground', 'road', 'hg', 'hc']) DHL[k].copy(A[k]).lerp(B ? B[k] : A[k], B ? f : 0);
     const L = B ? A.light + (B.light - A.light) * f : A.light, fk = B ? A.fogK + (B.fogK - A.fogK) * f : A.fogK;
-    DHW.sc.background = DHW.sc.background && DHW.sc.background.isColor ? DHW.sc.background.copy(DHL.sky) : DHL.sky.clone(); DHW.sc.fog.color.copy(DHL.fog);
+    (DHW.skyC || (DHW.skyC = new THREE.Color())).copy(DHL.sky); DHW.sc.fog.color.copy(DHL.fog);
     DHW.M.ground.color.copy(DHL.ground); DHW.M.road.color.copy(DHL.road); DHW.fogK = fk; DHW.lightK = L;
     DHW.hemi.intensity = .55 * L; DHW.sun.intensity = .62 * L; DHW.hemi.color.copy(DHL.hc); DHW.hemi.groundColor.copy(DHL.hg);
-    const cur = B && f >= .5 ? B : A, wq = DHW.ovWx || cur.wx; DHW.env = cur.env; if (DHW.wxK !== wq) { DHW.wxK = wq; dhwWxSet(wq); }
+    const cur = B && f >= .5 ? B : A, wq = DHW.ovWx || DHW.wxP || cur.wx; DHW.env = cur.env; if (DHW.wxK !== wq) { DHW.wxK = wq; dhwWxSet(wq); }
   }
-  // the next environment along the road (never the same twice in a row, a tunnel at most now and then)
+  // the next place along the road, from the level's region (never the same twice in a row when the region has more, never two tunnels running)
   function dhEnvNext(L, zi, prev) {
-    let i = Math.floor(dhHash(L * 131 + zi * 17, 29) * DH_ENV.length);
-    for (let n = 0; n < DH_ENV.length; n++) { const e = DH_ENV[(i + n) % DH_ENV.length]; if (e.id !== prev.id && !(e.tunnel && prev.tunnel)) return e; }
-    return DH_ENV[0];
+    const P = dhRegPool(L), pk = prev.key || prev.id; let i = Math.floor(dhHash(L * 131 + zi * 17, 29) * P.length);
+    for (let n = 0; n < P.length; n++) { const e = P[(i + n) % P.length]; if ((e.key || e.id) !== pk && !(e.tunnel && prev.tunnel)) return e; }
+    return P[0];
   }
   // a single environment (the garage, or the start of a level): the road ahead is all one place until the next stretch
   function dhwEnv(env, L) {
     if (!DHW.init) return; DHW.sea = (() => { try { return seaB(); } catch (e) { return 'summer'; } })();
     const Z0 = DHW.zone; if (Z0) { dhwSetDrop(Z0.A); dhwSetDrop(Z0.B); }
     DHW.zone = { A: dhwStripSet(env), LA: dhwLook(env), B: null, LB: null, Db: 1e12, zi: 0, L: L || 0 }; DHW.wxK = '';
-    dhwLookMix(DHW.zone.LA, null, 0); dhwSign(null); DHW.envK = env.id;
+    dhwLookMix(DHW.zone.LA, null, 0); dhwSign(null); DHW.envK = env.key || env.id;
   }
   // a level starts: its first environment now, the next one DH_ZL down the road
   function dhwZoneRun(env, L) { dhwEnv(env, L); dhwZoneNext(DH_ZL); }
@@ -359,7 +360,7 @@
     const zb = -Z.Db + dist, tA = Z.A.env.tunnel, tB = Z.B.env.tunnel; DHW.ceil.visible = !!(tA || tB); DHW.ceilZ = tB ? zb - 350 : zb + 350;
     if (DHW.sign) { DHW.sign.position.z = zb; DHW.sign.visible = zb > DH_VIEW0 - 20 && zb < DH_VIEW1; }
     if (dist > Z.Db + DH_VIEW1 + 30) {   // the old stretch is all behind the camera now
-      dhwSetDrop(Z.A); Z.A = Z.B; Z.LA = Z.LB; Z.B = null; Z.LB = null; Z.told = 0; DHW.envK = Z.A.env.id; dhwZoneNext(Math.max(Z.Db + DH_ZL, dhRouteEnd(Z.Db)));
+      dhwSetDrop(Z.A); Z.A = Z.B; Z.LA = Z.LB; Z.B = null; Z.LB = null; Z.told = 0; DHW.envK = Z.A.env.key || Z.A.env.id; dhwZoneNext(Math.max(Z.Db + DH_ZL, dhRouteEnd(Z.Db)));
     }
   }
   // the gantry over the road at the line, with the next place's name on a green highway sign
@@ -375,18 +376,23 @@
     DHW.signMat.map.needsUpdate = true;
   }
   const DH_WX = { dust: ['#c8b08a', .35, [-6, -1, 2], 0], snow: ['#ffffff', .4, [-1, -4, 3], 1], rain: ['#9ab8d8', .22, [-1, -40, 8], 0], leaf: ['#d8782a', .45, [-3, -2, 3], 1], ash: ['#b8b4ae', .3, [-1, -1.5, 2], 1],
-    pollen: ['#f8e87a', .25, [0, .3, 1], 1], drip: ['#8ab0d0', .2, [0, -14, 0], 0], fog: ['#e8ece4', 1.6, [-1, 0, 1], 0], wind: ['#c8c0b0', .25, [-12, 0, 4], 0] };
+    pollen: ['#f8e87a', .25, [0, .3, 1], 1], drip: ['#8ab0d0', .2, [0, -14, 0], 0], fog: ['#e8ece4', 1.6, [-1, 0, 1], 0], wind: ['#c8c0b0', .25, [-12, 0, 4], 0], storm: ['#a8c0dc', .24, [-5, -48, 10], 0] };
   function dhwWxSet(k) {
     const W = DH_WX[k] || DH_WX.dust, P = DHW.wx; P.material.color.set(W[0]); P.material.size = W[1]; P.material.opacity = k === 'fog' ? .3 : .85; DHW.wxV = W[2]; DHW.wxW = W[3]; DHW.isSnow = k === 'snow'; P.visible = !DHW.isSnow; if (DHW.snowM) DHW.snowM.visible = DHW.isSnow;
+    DHW.isRain = k === 'rain' || k === 'storm'; if (DHW.rainL) { DHW.rainL.material.color.set(W[0]); DHW.rainL.material.opacity = k === 'storm' ? .7 : .55; }
   }
   function dhwWxStep(dt) {
-    const P = DHW.wx, a = P.geometry.attributes.position, v = DHW.wxV, n = a.count, sp = DH.run ? DH.run.spd : 0, cz = DHW.camT.z;
+    const P = DHW.wx, a = P.geometry.attributes.position, v = DHW.wxV, n = Math.min(a.count, DHW.wxN || a.count), sp = DH.run ? DH.run.spd : 0, cz = DHW.camT.z;
+    P.geometry.setDrawRange(0, n); if (DHW.snowM) DHW.snowM.count = n;
+    // rain falls as streaks (full weather effects), as drops otherwise
+    const lines = DHW.isRain && DHW.wxLines && DHW.rainL; if (DHW.rainL) DHW.rainL.visible = !!lines; if (DHW.isRain) P.visible = !lines;
     for (let i = 0; i < n; i++) {
       let x = a.getX(i) + v[0] * dt + (DHW.wxW ? Math.sin(DHW.t * 1.3 + i) * dt * 1.2 : 0), y = a.getY(i) + v[1] * dt, z = a.getZ(i) + (v[2] + sp) * dt;
       if (y < 0 || y > 40 || z > cz + 40 || z < cz - 120 || x < -60 || x > 60) { x = (Math.random() - .5) * 110; y = 2 + Math.random() * 30; z = cz - 110 + Math.random() * 140; }
       a.setXYZ(i, x, y, z);
     }
     a.needsUpdate = true;
+    if (lines) { const L = DHW.rainL.geometry.attributes.position, k = .045; for (let i = 0; i < n; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i); L.setXYZ(i * 2, x, y, z); L.setXYZ(i * 2 + 1, x - v[0] * k, y - v[1] * k, z - (v[2] + sp) * k); } L.needsUpdate = true; DHW.rainL.geometry.setDrawRange(0, n * 2); }
     if (DHW.isSnow && DHW.snowM) { const M = DHW.snowM, t = DHW.t;
       for (let i = 0; i < n; i++) { const h = (i * .6180339) % 1; Dm4.makeRotationFromEuler(De.set(t * (.3 + h * .5) + i, t * (.25 + h * .4) + i * .3, i * .7)); Dm4.scale(Dv.setScalar(.12 + h * h * .2)); Dm4.setPosition(a.getX(i), a.getY(i), a.getZ(i)); M.setMatrixAt(i, Dm4); }
       M.instanceMatrix.needsUpdate = true; }
@@ -492,7 +498,7 @@
     const lt = cos('lt'); if (lt && F.bulbs.length) { const g = new THREE.SphereGeometry(.12, 6, 4), m = new THREE.InstancedMesh(g, basic(0xffffff), F.bulbs.length); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(F.bulbs.length * 3), 3);
       F.bulbs.forEach((p, i) => m.setMatrixAt(i, Dm4.makeTranslation(p[0], p[1], p[2]))); m.frustumCulled = false; F.g.add(m); F.lt = m; F.ltC = lt; }
     // the headlight pools on the road, the shield bubble and the blob shadow
-    F.hl = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), DHW.M.glow.clone()); F.hl.material.color.set(hc).multiplyScalar(.5); F.hl.scale.set(deck.W * CS * 1.2, 1, 14); F.hl.position.set(0, .05, deck.rows0 * CS - 8); F.g.add(F.hl);
+    F.hl = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), DHW.M.glow.clone()); F.hl.material.color.set(hc).multiplyScalar(.5); F.hl.scale.set(deck.W * CS * 1.2, 1, 14); F.hl.position.set(0, .05, deck.rows0 * CS - 8); F.hlZ = F.hl.position.z; F.g.add(F.hl);
     F.sh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), basic(0x000000, { map: X.shadowTex, transparent: true, depthWrite: false, opacity: .55 })); F.sh.scale.set(deck.half * CS * 2 + 4, 1, maxZ - minZ + 5); F.sh.position.set(0, .04, (minZ + maxZ) / 2); F.g.add(F.sh);
     F.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), DHW.M.dome); F.dome.scale.set(deck.half * CS + 2, 5 + lvC * .4, (maxZ - minZ) / 2 + 2); F.dome.position.set(0, Yd, (minZ + maxZ) / 2); F.dome.visible = false; F.g.add(F.dome);
     F.minZ = minZ; F.maxZ = maxZ; F.len = maxZ - minZ; F.half = deck.half * CS; F.cabH = cH; F.top = cy0 + cH;
@@ -900,7 +906,7 @@
     const cond = run ? run.F.hp / run.F.max : 1, flick = cond < .5 ? (Math.random() < (.5 - cond) * .6 ? .25 : 1) : 1;
     if (F.win) F.win.material.color.setScalar(flick);
     if (F.lt) { const n = F.bulbs.length, rb = F.ltC === 'rainbow'; for (let i = 0; i < n; i++) { if (rb) Dc.setHSL((i / 12 + t * .2) % 1, .9, .6); else Dc.set(F.ltC); Dc.multiplyScalar((.55 + .45 * Math.sin(t * 4 + i * .9)) * flick); F.lt.setColorAt(i, Dc); } F.lt.instanceColor.needsUpdate = true; }
-    F.hl.material.opacity = flick * (DHW.env && (DHW.env.light < .9 || DHW.env.tunnel) ? 1 : .55);
+    const nk = DHX.nightK || 0; F.hl.material.opacity = flick * Math.max(DHW.env && (DHW.env.light < .9 || DHW.env.tunnel) ? 1 : .55, Math.min(1, nk * 1.6)); F.hl.scale.z = 14 + 16 * nk; F.hl.position.z = F.hlZ - 8 * nk;
     // smoke from the stacks (its colour is a cosmetic), sparks and smoke when damaged
     if ((F.exT = (F.exT || 0) - dt) <= 0) { F.exT = run ? .07 : .16; const exc = dhCos('ex').v;
       for (const e of F.ex) { const c = exc === 'rainbow' ? '#' + Dc.setHSL((t * .3) % 1, .8, .6).getHexString() : exc; const o = dhFx(exc === '#ffb030' ? 'spark' : 'puff', fx + e[0], e[1], e[2], rr(-.3, .3), rr(2.5, 3.5), rr(-.3, .3) + (run ? 4 : 0), rr(.8, 1.2), exc === '#ffb030' ? .14 : .22, exc === '#ffb030' ? .05 : .75, c, exc === '#ffb030' ? 3 : -.5); } }
@@ -946,6 +952,8 @@
       map: canvasTex(32, 32, (c, w) => { const r = c.createRadialGradient(16, 16, 1, 16, 16, 15); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.55, 'rgba(255,255,255,.85)'); r.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = r; c.fillRect(0, 0, w, w); }) })); DHW.wx.frustumCulled = false; sc.add(DHW.wx);
     // snow is drawn as real tumbling flakes (lit, six-armed), the other weathers as soft dots
     DHW.snowM = new THREE.InstancedMesh(flakeGeo(), lam(0xffffff, { vertexColors: true, emissive: 0x7a8698 }), N); DHW.snowM.frustumCulled = false; DHW.snowM.visible = false; sc.add(DHW.snowM);
+    const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 6), 3));
+    DHW.rainL = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: 0xa8c0dc, transparent: true, opacity: .55, depthWrite: false })); DHW.rainL.frustumCulled = false; DHW.rainL.visible = false; sc.add(DHW.rainL);
     dhwPools();
   }
   function dhWorldEnter() {
@@ -954,10 +962,10 @@
     const d = dhS(); dhwEnv(dhEnvOf(Math.max(1, d.cur))); dhwFortBuild();
   }
   function dhWorldExit() {
-    DHW.on = false; for (const k in DHW.pools) DHW.pools[k].list.length = 0; DHW.zaps.length = 0;
+    DHW.on = false; for (const k in DHW.pools) DHW.pools[k].list.length = 0; DHW.zaps.length = 0; dhxAmbStop();
     if (DHW.zp) for (const k of DHW.zp._real) { DHW.zp[k].n = 0; flush(DHW.zp[k]); }
   }
-  function dhWorldSetEnv(env) { if (DHW.init && (DHW.envK !== env.id || (DHW.zone && DHW.zone.B))) dhwEnv(env); }
+  function dhWorldSetEnv(env) { if (DHW.init && (DHW.envK !== (env.key || env.id) || (DHW.zone && DHW.zone.B))) dhwEnv(env); }
   function dhWorldRunEnv(env, L) { if (DHW.init) dhwZoneRun(env, L); }
   // a frame: rebuild the fortress if it changed, move everything, draw (skipped behind a full-screen panel)
   function dhRender(dt) {
@@ -967,10 +975,7 @@
     if (DHW.fortV !== DH.ver) dhwFortBuild();
     const run = DH.run, dist = run ? run.dist : DHW.dist;
     DHW.M.road.map.offset.y = (dist / DH_RL) % 1;
-    dhwZoneStep(dist); dhwRoamLook(); dhwRoamDraw(); dhwStripStep(dist); dhwFortFrame(dt); dhwCam(dt); dhwWxStep(dt); dhwZDraw(dt); dhwFxStep(dt); dhwObsDraw();
-    // storms: lightning flashes now and then
-    if (DHW.env && DHW.env.storm) { if ((DHW.lt = (DHW.lt || 4) - dt) <= 0) { DHW.lt = rr(4, 10); DHW.flash = 1; setTimeout(() => dhSfx('boom', .5), 300); } }
-    if (DHW.flash > 0) { DHW.flash = Math.max(0, DHW.flash - dt * 3); DHW.hemi.intensity = .55 * (DHW.lightK || 1) + DHW.flash * 1.2; }
+    dhwZoneStep(dist); dhwRoamLook(); dhxStep(dt); dhwRoamDraw(); dhwStripStep(dist); dhwFortFrame(dt); dhwCam(dt); dhwWxStep(dt); dhwZDraw(dt); dhwFxStep(dt); dhwObsDraw();
     if (DH.cover) return;   // a full-screen panel hides the road: nothing to draw
     const r = X.renderer; r.render(DHW.sc, DHW.cam);
     // the city's resolution rule, lightly: slow frames lower it, fast frames raise it again

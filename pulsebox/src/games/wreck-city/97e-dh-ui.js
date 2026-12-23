@@ -214,6 +214,8 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   function dhuGarage() {
     DH.ph = 'garage'; DH.cover = false; DHU.tab = null; const d = dhS(), T = DH_TIERS[d.tier], L = d.cur, env = dhEnvOf(L);
     try { dhWorldSetEnv(env); } catch (e) {}
+    // regions reached before the world map existed (or since the last visit) are found and paid for once
+    try { const up = dhRegCatchUp(); if (up.length) { let g = 0; for (const u of up) g += u.g; setTimeout(() => dhuToast(`World map: +${fmt(g)} gears for regions you have reached`, 'gear'), 700); } } catch (e) {}
     const newAch = 0;
     const hk = Math.round(d.hpK * 100), cls = d.hpK < .3 ? 'low' : d.hpK < .6 ? 'mid' : '', note = L % 10 === 0 ? 'Milestone boss' : L % 5 === 0 ? 'Challenge wave' : d.lr[L] ? 'Replay' : '';
     DHU.el.innerHTML = `<div class="dh-top"><button class="dh-ib" id="dhX" aria-label="Back to the menu">${IC('back')}</button><div class="dh-title">DEAD HIGHWAY</div><span class="dh-pill" id="dhGP">${dhuG(d.gears)}</span></div>
@@ -224,7 +226,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
       <button class="dh-drive" id="dhGo"><span class="dh-dp">${DHU_PLAY}</span><span class="dh-dt">DRIVE<small>${esc(env.n)}</small></span><span class="dh-dl"><small>LEVEL</small>${L}${note ? `<em>${note}</em>` : ''}</span></button>
       <div class="dh-grid">
         <button class="dh-tile" data-v="build" data-c="b">${IC3('grid')}Build</button><button class="dh-tile" data-v="shop" data-c="r">${IC3('cart')}Shop</button><button class="dh-tile" data-v="expand" data-c="g">${IC3('garage')}Expand${dhuExpReady() ? '<i>!</i>' : ''}</button>
-        <button class="dh-tile" data-v="paint" data-c="p">${IC3('shirt')}Paint</button><button class="dh-tile" data-v="levels" data-c="t">${IC3('flag')}Levels</button><button class="dh-tile" data-v="records" data-c="y">${IC3('trophy')}Records</button>
+        <button class="dh-tile" data-v="paint" data-c="p">${IC3('shirt')}Paint</button><button class="dh-tile" data-v="map" data-c="t">${IC3('map')}Map</button><button class="dh-tile" data-v="records" data-c="y">${IC3('trophy')}Records</button>
       </div></div>`;
     dhuClick(dhuE('dhX'), () => dhClose()); dhuClick(dhuE('dhGo'), () => dhuStart(L)); dhuRepBtn(dhuE('dhRepG'), () => dhuGarage());
     for (const b of DHU.el.querySelectorAll('.dh-tile')) dhuClick(b, () => dhuOpen(b.dataset.v));
@@ -340,7 +342,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     if (win) {
       const res = r.res, m = res.mile;
       w.innerHTML = `<h1>LEVEL ${r.L} COMPLETE</h1><div class="card"><div class="ln"><span>Zombies defeated</span><span>${fmt(r.kills)}</span></div><div class="ln"><span>Gears collected</span><span>${dhuG(r.gears)}</span></div>
-        <div class="ln"><span>${res.first ? 'Level reward' : 'Replay reward'}</span><span>${dhuG(res.g)}</span></div>${m ? `<div class="ln"><span>Milestone: level ${m.L}</span><span>${dhuG(m.g)}</span></div>` : ''}
+        <div class="ln"><span>${res.first ? 'Level reward' : 'Replay reward'}</span><span>${dhuG(res.g)}</span></div>${m ? `<div class="ln"><span>Milestone: level ${m.L}</span><span>${dhuG(m.g)}</span></div>` : ''}${res.reg ? `<div class="ln"><span>${esc(res.reg.reg.n)} complete!</span><span>${dhuG(res.reg.g)}</span></div>` : ''}
         <div class="ln"><span>Distance</span><span>${(r.dist / DH_MILE_U).toFixed(2)} mi</span></div>
         ${res.cos.length || res.title ? `<div class="dh-sub">Unlocked</div><div class="dh-unl">${res.cos.map(c => `<span>${esc(c.n)}</span>`).join('')}${res.title ? `<span>Title: ${esc(res.title)}</span>` : ''}</div>` : ''}
         ${res.ach && res.ach.length ? `<div class="dh-unl">${res.ach.map(a => `<span style="border-color:#ffb347;background:#4a3a1a">${esc(a.n)}</span>`).join('')}</div>` : ''}</div>
@@ -360,12 +362,12 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   /* ---------- the panels (shop, expand, paint, records, levels, build) ---------- */
   function dhuOpen(v) {
     DHU.tab = v; if (v === 'build') return dhuBuild();
-    const sh = document.createElement('div'); sh.className = 'dh-sheet full'; sh.id = 'dhSheet';
-    const title = { shop: 'EQUIPMENT', expand: 'EXPAND', paint: 'PAINT SHOP', records: 'RECORDS', levels: 'LEVELS' }[v];
+    const sh = document.createElement('div'); sh.className = 'dh-sheet full'; sh.id = 'dhSheet'; sh.style.zIndex = 20;   /* above the garage's labels */
+    const title = { shop: 'EQUIPMENT', expand: 'EXPAND', paint: 'PAINT SHOP', records: 'RECORDS', levels: 'WORLD MAP', map: 'WORLD MAP' }[v];
     sh.innerHTML = `<div class="dh-sh"><h2>${title}</h2><span class="dh-pill" id="dhGP2">${dhuG(dhS().gears)}</span><button class="dh-ib" id="dhSX" aria-label="Close">${IC('close')}</button></div><div class="dh-tabs" id="dhTabs"></div><div class="dh-body" id="dhBody"></div>`;
     const old = dhuE('dhSheet'); if (old) old.remove(); DHU.el.appendChild(sh); DH.cover = true;
     dhuClick(sh.querySelector('#dhSX'), dhuClose);
-    ({ shop: dhuShop, expand: dhuExpand, paint: dhuPaint, records: dhuRecords, levels: dhuLevels })[v]();
+    ({ shop: dhuShop, expand: dhuExpand, paint: dhuPaint, records: dhuRecords, levels: () => dhuMap(), map: () => dhuMap() })[v]();
   }
   function dhuClose() {
     const s = dhuE('dhSheet'); if (s) s.remove(); const b = DHU.el.querySelector('.dh-bld'); if (b) b.remove(); DHU.tab = null; DHU.E = null; DH.cover = false;
@@ -457,7 +459,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
       return;
     }
     const list = DH_COS.filter(c => c.cat === cat);
-    const chip = c => { const v = c.v; if (cat === 'rust') return `background:linear-gradient(90deg,#7d7a72 ${100 - v * 100}%,#8a4a2a 0)`; if (typeof v === 'string' && v[0] === '#') return 'background:' + v; if (v === 'rainbow') return 'background:linear-gradient(90deg,#f44,#fb4,#4f4,#4bf,#a4f)'; return 'background:#3a4050'; };
+    const chip = c => { const v = c.v; if (cat === 'rust') return `background:linear-gradient(90deg,#7d7a72 ${100 - v * 100}%,#8a4a2a 0)`; if (typeof v === 'string' && v[0] === '#') return 'background:' + v; if (v === 'aurora') return 'background:linear-gradient(90deg,#5aff9a,#5ac8ff,#a85aff,#ff5ac8)'; if (v === 'rainbow') return 'background:linear-gradient(90deg,#f44,#fb4,#4f4,#4bf,#a4f)'; return 'background:#3a4050'; };
     body.innerHTML = `<div class="dh-sub" style="margin-bottom:8px">Looks only: no cosmetic changes how the fortress fights.</div><div class="dh-sw">${list.map(c => { const own = d.cown[c.id], on = d.cos[cat] === c.id, why = dhCosWhy(c);
       return `<div class="dh-swc${on ? ' on' : ''}${!own && why ? ' lock' : ''}" data-id="${c.id}"><div class="chip" style="${chip(c)}">${typeof c.v === 'string' && c.v && c.v[0] !== '#' && c.v !== 'rainbow' ? '<span style="font:800 10px/30px Nunito">' + esc(c.v.toUpperCase()) + '</span>' : ''}</div>${esc(c.n)}
         <span class="dh-tag ${own ? 'own' : ''}">${on ? 'WEARING' : own ? 'OWNED' : why ? esc(why) : c.how.g ? fmt(c.how.g) + ' gears' : 'Free'}</span></div>`; }).join('')}</div>`;
@@ -485,7 +487,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
         return `<div class="dh-li${done ? ' done' : ''}"><div class="tx"><h3>${done ? IC('check') + ' ' : ''}Level ${m.L}</h3><p>${dhuG(m.g)} · ${m.cos.map(id => esc(DH_CBY[id].n)).join(', ')}${m.t ? ' · Title: ' + esc(m.t) : ''}</p></div></div>`; }).join('')}</div>`;
     } else {
       const tg = (k, l, s) => `<div class="dh-li"><div class="tx"><h3>${l}</h3><p>${s}</p></div><button class="u-btn ${d.set[k] ? 'ok' : ''}" data-k="${k}">${d.set[k] ? 'ON' : 'OFF'}</button></div>`;
-      body.innerHTML = `<div class="dh-list">${tg('sfx', 'Sound effects', 'The engine, the equipment and the road (the game\u2019s volume and mute still apply).')}${tg('shake', 'Screen shake', 'Hits and explosions shake the camera.')}</div>`;
+      body.innerHTML = `<div class="dh-list">${tg('sfx', 'Sound effects', 'The engine, the equipment and the road (the game\u2019s volume and mute still apply).')}${tg('shake', 'Screen shake', 'Hits and explosions shake the camera.')}${tg('wfx', 'Full weather effects', 'Rain streaks, puddles, cloud shadows and lightning bolts. Turn off on slower devices for lighter weather.')}</div>`;
       for (const b of body.querySelectorAll('button[data-k]')) dhuClick(b, () => { const k = b.dataset.k; d.set[k] = !d.set[k]; dhSave(); dhuRecords('set'); });
     }
   }
@@ -694,7 +696,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     }, 400);
   }
   // test hooks (the build's own tests drive the mode through these)
-  GAME.test.dh = { DH: () => DH, DHW: () => DHW, S: () => dhS(), open: () => dhOpen(true), close: () => dhClose(true), start: L => dhuStart(L), step: dhStep, stat: () => dhStat(), deck: () => dhDeckNow(), redz: () => redzS(),
+  GAME.test.dh = { DH: () => DH, DHW: () => DHW, DHX: () => DHX, wx: k => { DHX.from = DHX.w = k; DHX.k = 1; DHX.t = 999; const W = DH_WXT[k]; if (W) { DHX.wet = W.wet ? 1 : 0; DHX.snow = W.snow ? 1 : 0; } }, clock: h => { dhS().reg.clock = h; }, reg: () => DH_REG, S: () => dhS(), open: () => dhOpen(true), close: () => dhClose(true), start: L => dhuStart(L), step: dhStep, stat: () => dhStat(), deck: () => dhDeckNow(), redz: () => redzS(),
     buy: dhBuyEq, up: dhUpgrade, sell: dhSell, place: dhPlace, store: dhStore, expand: dhExpand, tierUp: dhTierUp, gears: n => { dhGearAdd(n); dhSave(); }, level: dhLevel, done: dhLevelDone, ach: dhAchCheck, panel: v => dhuOpen(v), close2: () => dhuClose(),
     killAll: () => { const r = DH.run; if (r) for (const z of r.zs) if (!z.die) dhKill(z, 'shot'); }, redMake: () => { const r = DH.run; if (!r) return null; const z = dhZMake('red', DH.run.F.x, DHW.fort.minZ - 6); return z; }, kill: z => dhKill(z, 'shot'), hit: n => dhHullHit(n), hbuy: dhHullBuy, hup: dhHullUp, hsell: dhHullSell, top: (id, lv) => dhEqTop(id, lv), hpic: (id, lv) => dhHullPic(id, lv),
     fix: s => dhFix(s), cardArt: () => { DHC.k = ''; dhCardArt(); }, pic: (id, lv) => dhEqPic(id, lv), redzMake: p => redzMake(p), redzPay: (p, w) => redzPay(p, w),

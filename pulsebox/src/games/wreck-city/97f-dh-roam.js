@@ -122,7 +122,7 @@
     const d = dhS(); if (!d) return 0;
     if (k === 'sups') return d.st.sups; if (k === 'routes') return d.st.routes; if (k === 'evts') return d.st.evts;
     if (k === 'supKinds') return Object.keys(d.sup.seen).length; if (k === 'routeKinds') return Object.keys(d.sup.rt).length;
-    return 0;
+    return dhStatOf3(k);
   }
 
   /* ---------- the bonuses (they outlast a level: driving time only) ---------- */
@@ -190,7 +190,7 @@
   }
   function dhSupPick(r) {
     const ro = r.ro, R = ro.route && ro.route.on ? ro.route.def : null, rare = (R && R.rare || 1) * (ro.nextRare ? 4 : 1);
-    let tot = 0; const w = s => s.w * (R && R.sup && R.sup[s.id] || 1) * (s.rar === 'common' ? 1 : s.rar === 'uncommon' ? Math.sqrt(rare) : rare);
+    let tot = 0; const w = s => s.w * (R && R.sup && R.sup[s.id] || 1) * dhRegSupW(s.id) * (s.rar === 'common' ? 1 : s.rar === 'uncommon' ? Math.sqrt(rare) : rare);
     for (const s of DH_SUP_MAIN) tot += w(s); let x = Math.random() * tot;
     for (const s of DH_SUP_MAIN) { x -= w(s); if (x <= 0) { if (ro.nextRare && s.rar !== 'common') ro.nextRare = 0; return s; } }
     return DH_SUP_MAIN[0];
@@ -242,7 +242,7 @@
     if (s.bon.length && Math.random() < R.bon) { const b = s.bon[Math.floor(Math.random() * s.bon.length)]; dhBonAdd(b); out.push({ ic: DH_BON[b].ic, t: DH_BON[b].n + ' · ' + DH_BON[b].t + 's', c: DH_BON[b].c }); }
     const cosK = s.cos ? 1 : R.cos * (rt && rt.cos || 1);
     if (Math.random() < cosK) { const c = dhCosFind(); if (c) out.push({ ic: 'star', t: 'Found: ' + c.n, c: '#ffd04a' }); else if (s.cos) { const g2 = Math.round(base * 4); dhGearAdd(g2); r.gears += g2; out.push({ ic: 'gear', t: '+' + fmt(g2) + ' gears (every look is yours already)' }); } }
-    d.st.sups++; d.sup.seen[s.id] = (d.sup.seen[s.id] || 0) + 1; dhAchCheck(); dhSave();
+    d.st.sups++; d.sup.seen[s.id] = (d.sup.seen[s.id] || 0) + 1; dhRegSupGot(r); dhAchCheck(); dhSave();
     dhRoamSfx(s.rar === 'legendary' || s.rar === 'epic' ? 'big' : 'got'); dhBuzz(30);
     dhuRoamResult(s, out);
   }
@@ -484,7 +484,7 @@
     const r = DH.run, ro = r && r.ro; DHW.ovWx = ro && ro.wxOv ? ro.wxOv.k : null;
     const ease = o => o ? Math.min(1, Math.min(o.T - o.t, o.t) / 6) : 0;
     if (ro && ro.fogOv) DHW.fogK *= 1 - (1 - ro.fogOv.k) * ease(ro.fogOv);
-    if (ro && ro.tint) { const k = ro.tint.k * ease(ro.tint), c = col(ro.tint.c); DHW.sc.background.lerp(c, k); DHW.sc.fog.color.lerp(c, k * .8); DHW.hemi.color.lerp(c, k * .6); }
+    if (ro && ro.tint) { const k = ro.tint.k * ease(ro.tint), c = col(ro.tint.c); if (DHW.skyC) DHW.skyC.lerp(c, k); DHW.sc.fog.color.lerp(c, k * .8); DHW.hemi.color.lerp(c, k * .6); }
   }
 
   /* ---------- the screen: the offer card, the fork cards, the bonus icons, results and notes ---------- */

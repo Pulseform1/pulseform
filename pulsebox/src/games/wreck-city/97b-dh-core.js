@@ -36,9 +36,10 @@
     o.envs = {}; if (dhO(d.envs)) for (const k in d.envs) if (dhEnvAny(k)) o.envs[k] = 1;
     o.st = {}; for (const k of DH_STATS) o.st[k] = dhN(d.st && d.st[k], 0, 1e15, 0);
     o.sup = dhSupFix(d.sup);   // supply stations found and routes finished
+    o.reg = dhRegFix(d.reg);   // regions found and cleared, the time of day, the weathers seen (97g)
     o.title = typeof d.title === 'string' && DH_MILE.some(m => m.t === d.title) ? d.title : '';
     o.name = typeof d.name === 'string' ? d.name.replace(/[\u0000-\u001f<>&"`\\]/g, '').slice(0, 22) : '';
-    o.set = { auto: false, sfx: !d.set || d.set.sfx !== false, shake: !d.set || d.set.shake !== false };
+    o.set = { auto: false, sfx: !d.set || d.set.sfx !== false, shake: !d.set || d.set.shake !== false, wfx: !d.set || d.set.wfx !== false };
     o.intro = !!d.intro;
     // the fortress's condition, as a share of its full condition: it carries over from wave to wave and level to level until it is destroyed
     o.hpK = dhN(d.hpK, 0, 1, 1); if (!(o.hpK > 0)) o.hpK = 1;
@@ -198,6 +199,7 @@
     if (h.mile) return 'Milestone: level ' + h.mile;
     if (h.lvl) return d.best >= h.lvl ? '' : 'Complete level ' + h.lvl;
     if (h.ach) return d.ach[h.ach] ? '' : 'Achievement: ' + DH_ABY[h.ach].n;
+    if (h.reg) return 'Clear the ' + DH_RBY[h.reg].n + ' region';
     if (h.g) return '';
     return '';
   }
@@ -241,6 +243,7 @@
     const m = DH_MILE.find(q => q.L === L);
     if (m && !d.mile[L]) { d.mile[L] = 1; out.mile = m; dhGearAdd(m.g); for (const id of m.cos) if (DH_CBY[id]) { d.cown[id] = 1; out.cos.push(DH_CBY[id]); } if (m.t) { out.title = m.t; d.title = m.t; } }
     d.st.bestRun = Math.max(d.st.bestRun, run ? run.kills : 0);
+    dhRegLevelDone(L, out);   // a night drive, a region cleared (97g)
     out.ach = dhAchCheck(); dhSave(); return out;
   }
   // a stat as the achievements read it
@@ -260,7 +263,7 @@
     const d = dhS(), got = [];
     for (const a of DH_ACH) { if (d.ach[a.id] || dhStatOf(a.stat) < a.need) continue; d.ach[a.id] = 1; dhGearAdd(a.g); got.push(a); }
     // cosmetics unlocked by an achievement or a level are free: claim them as soon as they can be
-    for (const c of DH_COS) if (!d.cown[c.id] && !c.how.g && !c.how.mile && (c.how.lvl || c.how.ach) && !dhCosWhy(c)) d.cown[c.id] = 1;
+    for (const c of DH_COS) if (!d.cown[c.id] && !c.how.g && !c.how.mile && (c.how.lvl || c.how.ach) && !c.how.reg && !dhCosWhy(c)) d.cown[c.id] = 1;
     if (got.length && typeof dhuAchToast === 'function') for (const a of got) dhuAchToast(a);
     return got;
   }
