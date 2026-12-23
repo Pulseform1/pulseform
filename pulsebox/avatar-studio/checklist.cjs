@@ -139,12 +139,10 @@ const results = []; const ok = (name, pass, info = '') => { results.push([name, 
   await E(() => closeModal());
   ok('step-by-step creator: 7 steps in order (no skipping ahead), starts from boy or girl, saves at the end', wz.nextLocked && wz.steps === 7 && wz.girlStart && wz.noSkipAhead && wz.stillStep1 && wz.lastStep && wz.saved, JSON.stringify(wz));
 
-  // the preview turns all the way around (a back view, no face), the background stays still
-  const sp = await E(async () => { studioAct('view', 'full'); await new Promise(r => setTimeout(r, 200)); ensureBack(); setTurn(180);
-    const back = document.querySelector('#turn .side.back svg'), front = document.querySelector('#turn .side.front svg');
-    return { back: !!back && !/class="[^"]*eye/.test(back.outerHTML) && back.outerHTML.length > 2000, front: !!front, still: !!document.querySelector('.photo .backdrop svg'), button: !!document.querySelector('[data-act=spin]') }; });
-  await E(() => setTurn(0));
-  ok('preview turns 360 degrees with a back view; background stays still', Object.values(sp).every(Boolean), JSON.stringify(sp));
+  // the preview is a tall portrait with a still background; it does not turn
+  const sp = await E(async () => { studioAct('view', 'full'); await new Promise(r => setTimeout(r, 200));
+    return { front: !!document.querySelector('#turn .side.front svg'), still: !!document.querySelector('.photo .backdrop svg'), noSpin: !document.querySelector('[data-act=spin]') && !document.querySelector('#turn .side.back') }; });
+  ok('preview: tall portrait, still background, no turning', Object.values(sp).every(Boolean), JSON.stringify(sp));
 
   // no uploads, no free text on avatars
   const inputs = await E(() => ({ file: document.querySelectorAll('input[type=file]').length, editable: document.querySelectorAll('[contenteditable]').length, text: [...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=search]), textarea:not([readonly])')].length }));

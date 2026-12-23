@@ -107,7 +107,7 @@ function studioHtml() {
           <div class="zoom" id="zoomBox"><button data-act="zoom" data-v="-1" aria-label="Zoom out">${ico('zout')}</button><span id="zoomVal">100%</span><button data-act="zoom" data-v="1" aria-label="Zoom in">${ico('zin')}</button></div>
           <button class="chip" data-act="compare" id="cmpBtn" aria-pressed="false">${ico('compare')}Before / after</button>
         </div>
-        <div class="stage-view" id="stageView" tabindex="0" aria-label="Avatar preview. Drag sideways or use the arrow keys to turn it around."></div>
+        <div class="stage-view" id="stageView"></div>
         <div class="stage-note" id="stageNote"></div>
       </div>
       <div class="actions${wizOn() ? ' wiz' : ''}" id="wizActions">${wizOn() ? wizActions() : `
@@ -137,10 +137,8 @@ function renderStage() {
   clearTimeout(ST.fxT); if (!fx) ST.fxT = setTimeout(() => { ST.fxNow = true; renderStage(); ST.fxNow = false; }, 260);
   if (ST.compare) v.innerHTML = `<div class="cmp"><figure><figcaption>Before (saved)</figcaption>${one(saved)}</figure><figure><figcaption>After (now)</figcaption>${one(cur)}</figure></div>`;
   else if (ST.view === 'full') {
-    /* the back is drawn when the figure is turned (or a moment after edits stop), so picking stays fast */
-    const needBack = fx || Math.abs(norm180(ST.ry || 0)) > 60;
-    v.innerHTML = `<div class="av-wrap full" style="--z:${ST.zoom}"><div class="photo"><div class="backdrop">${backdrop(cur)}</div><div class="turn${ST.spinning ? ' anim' : ''}" id="turn" style="--ry:${f1(ST.ry || 0)}deg"><div class="side front"><div class="idle">${person(cur)}</div></div><div class="side back"><div class="idle">${needBack ? person(cur, true) : ''}</div></div></div></div>
-      <button class="spin-btn" data-act="spin" title="Turn all the way around" aria-label="Turn the avatar all the way around">${ico('spin')}<span>360°</span></button><span class="spin-hint">Drag to turn</span></div>`;
+    /* a tall portrait: the background stays still while the person sways a little */
+    v.innerHTML = `<div class="av-wrap full" style="--z:${ST.zoom}"><div class="photo"><div class="backdrop">${backdrop(cur)}</div><div class="turn" id="turn"><div class="side front"><div class="idle">${person(cur)}</div></div></div></div></div>`;
   }
   else v.innerHTML = `<div class="av-wrap ${ST.view}" style="--z:${ST.zoom}">${one(cur)}</div>`;
   $$('[data-act=view]').forEach(b => b.setAttribute('aria-selected', b.dataset.v === ST.view));
@@ -249,7 +247,6 @@ async function studioAct(act, v, el) {
     case 'shape': ST.shape = v; renderStage(); if (ST.cat === 'bg' || ST.cat === 'frame') renderPanel(); break;
     case 'zoom': ST.zoom = clamp(Math.round((ST.zoom + (+v) * .25) * 100) / 100, 1, 2.5); renderStage(); break;
     case 'compare': ST.compare = !ST.compare; renderStage(); break;
-    case 'spin': spinOnce(); break;
     case 'cat': ST.cat = v; ST.sub = null; ST.group = 'All'; renderCats(); renderPanel(true); if (['bg', 'frame'].includes(v) && ST.view !== 'pfp') { ST.view = 'pfp'; renderStage(); } break;
     case 'sub': ST.sub = v; ST.group = 'All'; renderCats(); renderPanel(true); break;
     case 'group': ST.group = v; renderPanel(); break;
@@ -304,7 +301,6 @@ function turnDrag(view) {
 }
 function startStudioUi(root) {
   root.innerHTML = studioHtml();
-  turnDrag($('#stageView'));
   root.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || !root.contains(b)) return; studioAct(b.dataset.act, b.dataset.v, b); });
   root.addEventListener('change', e => { const i = e.target.closest('[data-lock]'); if (!i) return; const k = i.dataset.lock, L_ = ST.player.locks; if (i.checked && !L_.includes(k)) L_.push(k); if (!i.checked) ST.player.locks = L_.filter(x => x !== k); savePlayer(); renderStage(); });
   document.addEventListener('click', e => { const p = $('#lockPop'); if (p && !p.hidden && !e.target.closest('.rand-wrap')) { p.hidden = true; } });
