@@ -81,6 +81,7 @@
   </section>
 </main>
 <script src="av2.js"></script>
+<script src="av2-hair.js"></script>
 <script>
 (() => {
   const A = window.AV2, $ = id => document.getElementById(id);
@@ -91,7 +92,7 @@
 
   const PRESETS = {
     me: c => { Object.assign(c, { gender: 'boy', skin: A.SKIN[6], build: 'athletic', height: 'average', pose: 'tie' }); Object.assign(c.face, { shape: 'oval', brows: 'straight', mouth: 'smirk', glasses: 'shades', sparkle: true });
-      c.hair = { id: 'crop', c1: '#86643f', c2: '#ead7a6' }; c.top = { id: 'suit-black' }; c.bottom = { id: 'trousers', c1: '#1c1f26' }; c.shoes = { id: 'dress' }; c.watch = { id: 'iced', side: 'L' }; },
+      c.hair = { id: 'textured-crop', c1: '#86643f', c2: '#ead7a6' }; c.top = { id: 'suit-black' }; c.bottom = { id: 'trousers', c1: '#1c1f26' }; c.shoes = { id: 'dress' }; c.watch = { id: 'iced', side: 'L' }; },
     friend: c => { Object.assign(c, { gender: 'boy', skin: A.SKIN[8], build: 'athletic', height: 'average', pose: 'watch' }); Object.assign(c.face, { shape: 'oval', brows: 'straight', mouth: 'pout', glasses: 'shades', browColor: '#24180f' });
       c.hair = { id: 'waves', c1: '#4d2f20' }; c.top = { id: 'suit-black' }; c.bottom = { id: 'trousers', c1: '#1c1f26' }; c.shoes = { id: 'dress' }; c.watch = { id: 'iced', side: 'R' }; },
     fresh: () => {},
@@ -116,13 +117,14 @@
       h += `<h3>Eye colour</h3>` + sws('face.eyeColor', A.EYE_COLORS, c.face.eyeColor);
       h += `<h3>Eyebrows</h3><div class="tiles">${Object.entries(A.BROWS).map(([k, n]) => tile('face.brows', k, n, variant(x => { x.face.brows = k; x.face.glasses = 'none'; }, 'face'), k === c.face.brows)).join('')}</div>`;
       h += `<h3>Mouth</h3><div class="tiles">${Object.entries(A.MOUTHS).map(([k, n]) => tile('face.mouth', k, n, variant(x => x.face.mouth = k, 'face'), k === c.face.mouth)).join('')}</div>`;
+      if (c.gender === 'boy') h += `<h3>Beard</h3><div class="tiles">${Object.entries(A.BEARDS).map(([k, n]) => tile('face.beard', k, n, variant(x => { x.face.beard = k; x.face.glasses = 'none'; }, 'face'), k === (c.face.beard || 'none'))).join('')}</div>`;
       h += `<h3>Details</h3><div class="row"><button class="chip" type="button" data-t="face.freckles" aria-pressed="${!!c.face.freckles}">Freckles</button>` +
-        (c.gender === 'boy' ? `<button class="chip" type="button" data-t="face.stubble" aria-pressed="${!!c.face.stubble}">Stubble</button>` : '') +
+        
         `<button class="chip" type="button" data-t="face.sparkle" aria-pressed="${!!c.face.sparkle}">Tooth sparkle</button></div><p class="note">The sparkle shows on smiles with teeth (Smirk, Big grin).</p>`;
     } else if (tab === 'hair') {
       h += `<h3>Style</h3><div class="tiles">${Object.entries(A.HAIRS).map(([k, H]) => tile('hair.id', k, H.name, variant(x => { x.hair = { id: k, c1: c.hair.c1, c2: c.hair.c2 || H.c2 }; x.face.glasses = 'none'; }, 'head'), k === c.hair.id)).join('')}</div>`;
       h += `<h3>Colour</h3>` + sws('hair.c1', A.HAIR_COLORS, c.hair.c1);
-      if (A.HAIRS[c.hair.id] && A.HAIRS[c.hair.id].two) h += `<h3>Tips</h3>` + sws('hair.c2', A.HAIR_COLORS, c.hair.c2);
+      if (A.HAIRS[c.hair.id] && A.HAIRS[c.hair.id].two) h += `<h3>${A.HAIRS[c.hair.id].two}</h3>` + sws('hair.c2', A.HAIR_COLORS, c.hair.c2 || A.HAIRS[c.hair.id].c2);
     } else if (tab === 'clothes') {
       const T = A.TOPS[c.top.id];
       h += `<h3>Top</h3><div class="tiles">${Object.entries(A.TOPS).map(([k, t]) => tile('top.id', k, t.name, variant(x => x.top = { id: k }, 'torso'), k === c.top.id, t.locked ? '<span class="lock">ONLY YOURS</span>' : '')).join('')}</div>`;
@@ -144,12 +146,12 @@
     }
     $('body').innerHTML = h;
   }
-  function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+  function rng(seed) { let s = Math.imul(seed ^ 0x9e3779b9, 2654435761) >>> 0 || 1; const r = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; r(); r(); return r; }
   function randomCfg(seed) {
     const r = rng(seed), pick = a => a[Math.floor(r() * a.length)], keys = o => Object.keys(o), c = A.defaultConfig();
     c.gender = r() < .5 ? 'girl' : 'boy'; c.skin = pick(A.SKIN); c.build = pick(['slim', 'average', 'athletic', 'average', 'broad']); c.height = pick(keys(A.HEIGHTS));
     c.pose = pick(['relaxed', 'pocket', 'hips', 'wave', 'relaxed', 'pockets']);
-    const girlHair = ['long', 'ponytail', 'bob', 'afro', 'waves', 'curtains'], boyHair = ['crop', 'waves', 'curtains', 'buzz', 'afro', 'crop'];
+    const girlHair = ['long-straight', 'long-side-part', 'long-wavy', 'ponytail-high', 'bob', 'bob-bangs', 'afro-puffs', 'curly-medium', 'box-braids', 'space-buns', 'messy-bun', 'two-braids', 'pixie', 'lob-wavy', 'high-puff', 'locs-long'], boyHair = ['textured-crop', 'waves', 'curtains', 'buzz-cut', 'afro-medium', 'side-part', 'quiff', 'skin-fade', 'curly-top', 'high-top', 'messy', 'spiky-tips', 'cornrows', 'twists-short', 'slicked-back', 'mop-top'];
     c.hair = { id: pick(c.gender === 'girl' ? girlHair : boyHair), c1: pick(A.HAIR_COLORS.slice(0, 11)), c2: '#ead7a6' };
     Object.assign(c.face, { shape: pick(keys(A.SHAPES)), eyes: pick(keys(A.EYES)), eyeColor: pick(A.EYE_COLORS), brows: pick(keys(A.BROWS)), mouth: pick(['smile', 'smile', 'smirk', 'grin', 'neutral']), glasses: r() < .2 ? pick(['shades', 'aviator', 'round']) : 'none', freckles: r() < .2 });
     const tops = keys(A.TOPS).filter(k => !A.TOPS[k].locked); c.top = { id: pick(tops), c1: pick(A.CLOTH), c2: pick(A.CLOTH) };
@@ -165,12 +167,12 @@
   function tabs() { $('tabs').innerHTML = TABS.map(([k, n]) => `<button class="tab" type="button" role="tab" data-tab="${k}" aria-selected="${k === tab}">${n}</button>`).join(''); }
   function set(path, v) {
     const [a, b] = path.split('.');
-    if (path === 'hair.id') { const H = A.HAIRS[v]; cfg.hair = { id: v, c1: cfg.hair.c1, c2: cfg.hair.c2 || H.c2 }; }
+    if (path === 'hair.id') { const H = A.HAIRS[v]; cfg.hair = { id: v, c1: cfg.hair.c1 || H.c1, c2: H.two ? H.c2 : cfg.hair.c2 }; }
     else if (path === 'top.id') cfg.top = { id: v, c1: cfg.top.id === v ? cfg.top.c1 : undefined };
     else if (path === 'bottom.id') cfg.bottom = { id: v, c1: cfg.bottom.c1 };
     else if (path === 'shoes.id') cfg.shoes = { id: v };
     else if (b) cfg[a][b] = v; else cfg[a] = v;
-    if (path === 'gender' && v === 'girl') cfg.face.stubble = false;
+    if (path === 'gender' && v === 'girl') cfg.face.beard = 'none';
   }
   function all() { tabs(); stage(); panel(); }
   document.addEventListener('click', e => {

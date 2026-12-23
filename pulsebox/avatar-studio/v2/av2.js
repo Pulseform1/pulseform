@@ -280,70 +280,25 @@
     }
     return '';
   }
-  const HAIRS = {
-    crop: { name: 'Textured crop', c1: '#86643f', c2: '#ead7a6', two: true },
-    waves: { name: 'Messy waves', c1: '#4d2f20' },
-    curtains: { name: 'Curtains', c1: '#5c4229' },
-    buzz: { name: 'Buzz cut', c1: '#2e1d14' },
-    afro: { name: 'Afro', c1: '#141010' },
-    long: { name: 'Long straight', c1: '#5c4229', back: true },
-    ponytail: { name: 'High ponytail', c1: '#2e1d14', back: true },
-    bob: { name: 'Bob', c1: '#141010' },
-    bald: { name: 'Bald', c1: '#000000', none: true },
-  };
-  function hairBack(cfg, uid) {
-    const h = cfg.hair, c1 = h.c1 || HAIRS[h.id].c1, dk = shade(c1, -.3);
-    if (h.id === 'long') return P('M108 96C100 140 98 200 104 236Q150 250 196 236C202 200 200 140 192 96Z', shade(c1, -.08)) + S('M116 150Q112 196 118 232M184 150Q188 196 182 232', dk, 1.6, { op: .6 });
-    if (h.id === 'ponytail') return P('M178 64C200 60 214 84 210 120C208 150 196 176 186 196C192 168 194 140 188 116C186 98 182 82 172 74Z', c1) + S('M196 92Q204 124 194 172', dk, 1.6, { op: .6 }) + E(180, 70, 7, 6, '#ff6fb1', { w: 1.8 });
-    return '';
-  }
-  function hairFront(cfg, uid) {
-    const h = cfg.hair, H = HAIRS[h.id] || HAIRS.crop, c1 = h.c1 || H.c1, dk = shade(c1, -.32), hl = shade(c1, lum(c1) > .5 ? -.12 : .32);
-    if (H.none) return '';
-    if (h.id === 'crop') {
-      const tip = h.c2 || H.c2;
-      const hd = poly([[111, 100], [106, 80], [107, 62], [103, 52], [114, 48], [115, 38], [127, 41], [131, 30], [142, 36], [151, 26], [159, 35], [171, 29], [175, 39], [188, 37], [187, 49], [198, 55], [193, 66], [195, 84], [190, 100],
-        [186, 88], [182, 82], [178, 91], [170, 80], [162, 91], [155, 80], [146, 92], [139, 80], [130, 90], [125, 79], [117, 88], [113, 80]]);
-      return `<linearGradient id="${uid}hm" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${shade(c1, -.15)}"/><stop offset=".6" stop-color="${c1}"/><stop offset="1" stop-color="${shade(c1, .25)}"/></linearGradient>` +
-        P(hd, `url(#${uid}hm)`, { w: 2.6 }) + `<clipPath id="${uid}hc"><path d="${hd}"/></clipPath><g clip-path="url(#${uid}hc)">` +
-        S('M150 54Q146 70 146 90M150 54Q160 70 162 89M141 50Q130 62 130 88M160 50Q172 62 178 89M146 50Q128 52 117 86M156 50Q176 52 186 86M150 52L151 30M144 52L131 33M157 52L171 32M138 54L115 41M163 54L187 40', dk, 1.6, { op: .75 }) +
-        S('M115 46L115 39M131 38L131 31M151 34L151 27M171 37L171 30M187 45L188 38M197 56L193 58M146 84L146 91M162 84L162 90M178 84L178 90M130 83L130 89M117 82L117 87', tip, 3.2, { op: .95 }) + '</g>' + P(hd, 'none', { w: 2.6 });
-    }
-    if (h.id === 'waves') {
-      let d = lobes([[109, 104], [104, 86], [104, 68], [108, 55], [115, 44], [125, 37], [136, 30], [148, 28], [160, 28], [172, 31], [182, 38], [191, 48], [196, 61], [197, 76], [196, 90], [193, 104]], 150, 74, [2, 4, 4, 6, 5, 7, 5, 7, 5, 7, 5, 6, 4, 4, 2]);
-      d += 'Q189 92 185 88Q186 80 180 80Q181 90 174 92Q170 84 167 79Q166 89 158 92Q155 84 152 78Q151 89 143 92Q139 85 137 79Q134 88 127 90Q124 84 122 79Q119 88 113 88Q112 94 109 104Z';
-      return P(d, c1, { w: 2.6 }) + S('M116 54Q128 44 140 50Q152 56 164 46Q176 38 188 50', hl, 2.4, { op: .9 }) + S('M108 72Q120 62 132 68Q146 76 158 66Q172 56 194 70', hl, 2.2, { op: .85 }) +
-        S('M126 40Q136 34 146 38', hl, 2, { op: .7 }) + S('M120 62Q116 56 122 52Q128 50 128 56M150 44Q146 38 152 35Q158 34 158 40M174 62Q170 56 176 53Q182 52 182 58M138 70Q134 64 140 61Q146 60 146 66', dk, 1.6, { op: .85 });
-    }
-    if (h.id === 'curtains') {
-      const d = 'M110 102C102 74 110 46 134 38C150 32 168 36 182 46C196 58 198 80 190 102C188 92 186 86 182 82Q176 70 160 66Q154 64 150 70Q146 64 140 66Q124 70 118 82C114 86 112 92 110 102Z';
-      return P(d, c1, { w: 2.6 }) + S('M150 70Q148 54 152 40M150 70Q136 62 124 58Q116 62 114 78M150 70Q164 62 176 58Q184 62 186 78M140 44Q130 50 124 60M160 44Q170 50 176 60', dk, 1.6, { op: .7 }) + S('M132 46Q144 40 156 42', hl, 2.2, { op: .8 });
-    }
-    if (h.id === 'buzz') {
-      const d = 'M111 96C108 70 122 50 150 49C178 50 192 70 189 96C186 86 184 80 180 76Q150 66 120 76C116 80 114 86 111 96Z';
-      let o = P(d, c1, { w: 2 });
-      for (let i = 0; i < 40; i++) { const x = 118 + (i * 37) % 64, y = 56 + (i * 23) % 20; o += C(x, y, .9, dk, { s: 0, op: .6 }); }
-      return o + S('M126 58Q150 50 174 58', hl, 2, { op: .5 });
-    }
-    if (h.id === 'afro') {
-      const d = lobes([[112, 108], [100, 92], [96, 72], [100, 52], [112, 36], [128, 26], [150, 22], [172, 26], [188, 36], [200, 52], [204, 72], [200, 92], [188, 108]], 150, 70, 7) + 'Q184 90 176 82Q150 74 124 82Q116 90 112 108Z';
-      let o = P(d, c1, { w: 2.6 });
-      for (let i = 0; i < 46; i++) { const a = i * 2.39, r = 8 + (i * 7) % 38; o += `<path d="M${f(150 + Math.cos(a) * r * 1.15)} ${f(62 + Math.sin(a) * r * .8)}a2.4 2.4 0 1 1 3 1" fill="none" stroke="${hl}" stroke-width="1.3" opacity=".55"/>`; }
-      return o;
-    }
-    if (h.id === 'long') {
-      const d = 'M108 120C102 84 110 50 138 40C162 32 186 44 192 72C196 92 194 110 192 130C188 112 186 98 180 88Q168 70 146 72Q132 74 124 86Q116 98 114 130Z';
-      return P(d, c1, { w: 2.6 }) + S('M146 72Q130 60 116 70M146 72Q168 64 184 80M138 44Q130 60 122 96M168 46Q178 60 184 96', dk, 1.6, { op: .6 }) + S('M128 48Q146 40 166 46', hl, 2.4, { op: .8 });
-    }
-    if (h.id === 'ponytail') {
-      const d = 'M110 98C106 72 118 50 146 46C170 44 190 58 190 86C190 92 189 96 188 98C186 88 182 80 176 76Q150 66 124 76C118 80 114 88 110 98Z';
-      return P(d, c1, { w: 2.6 }) + S('M120 80Q140 60 176 66M126 70Q148 54 180 74', dk, 1.5, { op: .6 }) + S('M132 54Q150 48 168 54', hl, 2.2, { op: .8 });
-    }
-    if (h.id === 'bob') {
-      const d = 'M104 138C96 104 102 56 140 44C168 36 196 54 198 90C199 108 198 124 196 138L190 138C190 120 189 100 184 86Q166 70 140 74Q122 78 116 90Q111 108 111 138Z';
-      return P(d, c1, { w: 2.6 }) + S('M118 92Q132 80 152 82M140 50Q124 70 118 120M170 52Q184 74 186 126', dk, 1.6, { op: .6 }) + S('M130 52Q150 44 170 52', hl, 2.4, { op: .7 });
-    }
-    return '';
+  /* hairstyles live in av2-hair.js (it fills this object); hairBack/hairFront draw the chosen one */
+  const HAIRS = {};
+  function hairBack(cfg) { const H = HAIRS[cfg.hair.id]; return H && H.back ? H.back(cfg) : ''; }
+  function hairFront(cfg) { const H = HAIRS[cfg.hair.id] || HAIRS['textured-crop']; return H && H.front ? H.front(cfg) : ''; }
+  /* beards, in the hair colour (or their own) */
+  const BEARDS = { none: 'None', stubble: 'Stubble', sideburns: 'Sideburns', chinstrap: 'Chin strap', goatee: 'Goatee', short: 'Short beard', boxed: 'Boxed beard', full: 'Full beard' };
+  function beardSvg(cfg) {
+    const id = cfg.face.beard || (cfg.face.stubble ? 'stubble' : 'none'); if (id === 'none') return '';
+    const c = cfg.face.beardColor || cfg.hair.c1 || '#2e1d14', dk = shade(c, -.3), hl = shade(c, lum(c) > .5 ? -.15 : .28), uid = cfg._uid + 'b';
+    const must = P('M136 129Q143 123 150 126Q157 123 164 129Q158 132 150 130Q142 132 136 129Z', c, { w: 1.6 });
+    const tex = d => { let t = ''; for (let i = 0; i < 40; i++) t += S(`M${f(116 + (i * 37) % 68)} ${f(112 + (i * 23) % 50)}l1 3`, hl, 1, { op: .45 }); return `<clipPath id="${uid}"><path d="${d}"/></clipPath><g clip-path="url(#${uid})">${t}</g>`; };
+    if (id === 'stubble') return P('M114 108Q118 140 140 151Q150 155 160 151Q182 140 186 108Q180 132 162 139Q150 143 138 139Q120 132 114 108Z', c, { s: 0, op: .26 }) + P('M137 129Q150 124 163 129Q150 131 137 129Z', c, { s: 0, op: .3 });
+    if (id === 'sideburns') return P('M112 92L120 92L121 128Q117 126 114 118Z', c, { w: 1.6 }) + P('M188 92L180 92L179 128Q183 126 186 118Z', c, { w: 1.6 });
+    if (id === 'chinstrap') return S('M115 96Q116 130 132 146Q150 158 168 146Q184 130 185 96', INK, 8) + S('M115 96Q116 130 132 146Q150 158 168 146Q184 130 185 96', c, 5.4);
+    if (id === 'goatee') return must + P('M141 144Q150 141 159 144Q160 154 150 157Q140 154 141 144Z', c, { w: 1.6 }) + S('M146 147L146 152M154 147L154 152', hl, 1, { op: .6 });
+    const d = id === 'full' ? 'M112 96Q110 128 122 152Q136 172 150 174Q164 172 178 152Q190 128 188 96L182 96Q182 116 174 128Q162 136 150 134Q138 136 126 128Q118 116 118 96Z'
+      : id === 'boxed' ? 'M113 96Q112 130 124 150L134 160L166 160L176 150Q188 130 187 96L181 96Q181 116 172 128Q160 135 150 133Q140 135 128 128Q119 116 119 96Z'
+      : 'M114 100Q114 130 128 148Q140 158 150 158Q160 158 172 148Q186 130 186 100L180 100Q180 118 172 128Q160 134 150 133Q140 134 128 128Q120 118 120 100Z';
+    return P(d, c, { w: 2 }) + tex(d) + must + P('M141 136Q150 133 159 136Q156 141 150 141Q144 141 141 136Z', shade(cfg.skin, -.25), { s: 0, op: .9 });
   }
 
   /* ---------------- accessories ---------------- */
@@ -367,8 +322,8 @@
   let UID = 0;
   function defaultConfig() {
     return { gender: 'boy', skin: SKIN[6], build: 'athletic', height: 'average', pose: 'relaxed',
-      face: { shape: 'oval', eyes: 'almond', eyeColor: EYE_COLORS[1], brows: 'straight', mouth: 'smile', glasses: 'none', sparkle: false, freckles: false, stubble: false },
-      hair: { id: 'crop', c1: HAIRS.crop.c1, c2: HAIRS.crop.c2 }, top: { id: 'tee', c1: TOPS.tee.c1 }, bottom: { id: 'jeans', c1: BOTTOMS.jeans.c1 }, shoes: { id: 'sneakers' },
+      face: { shape: 'oval', eyes: 'almond', eyeColor: EYE_COLORS[1], brows: 'straight', mouth: 'smile', glasses: 'none', sparkle: false, freckles: false, beard: 'none' },
+      hair: { id: 'textured-crop', c1: '#86643f', c2: '#ead7a6' }, top: { id: 'tee', c1: TOPS.tee.c1 }, bottom: { id: 'jeans', c1: BOTTOMS.jeans.c1 }, shoes: { id: 'sneakers' },
       watch: { id: 'none', side: 'R' }, neck: 'none' };
   }
   function av2Svg(cfg0, o = {}) {
@@ -382,7 +337,7 @@
     const HT = `translate(150 158) scale(1.12) translate(-150 -150)`, hrot = pose.head ? `rotate(${pose.head} 150 160) ` : '';
     let out = `<ellipse cx="150" cy="${g.foot}" rx="72" ry="9" fill="#05060a" opacity=".3"/>`;
     /* hair that hangs behind the body */
-    out += `<g transform="${hrot}${HT}">${hairBack(cfg, uid)}</g>`;
+    out += `<g transform="${hrot}${HT}">${hairBack(cfg)}</g>`;
     /* legs: skin first (shows under shorts and skirts), then the bottoms, then shoes */
     out += P(legsPath(g), skin) + S(`M${g.L(g.hip / 2)} 440Q${g.L(g.hip / 2 - 4)} 446 ${g.L(g.hip / 2 - 8)} 442M${g.R(g.hip / 2)} 440Q${g.R(g.hip / 2 - 4)} 446 ${g.R(g.hip / 2 - 8)} 442`, sd, 1.4, { op: .5 });
     if (bot.skirt) out += P(`M${g.L(g.hip - 2)} 314L${g.R(g.hip - 2)} 314L${g.R(g.hip + 18)} 408Q150 416 ${g.L(g.hip + 18)} 408Z`, `url(#${uid}t)`);
@@ -398,14 +353,14 @@
     let h = P('M132 132L130 172Q150 180 170 172L168 132Z', skin) + P('M133 150Q150 162 167 150L167 140L133 140Z', sd, { s: 0, op: .7 });
     h += E(111, 104, 7, 12, skin) + E(189, 104, 7, 12, skin) + S('M110 98Q113 104 110 111M190 98Q187 104 190 111', sd, 1.4);
     h += P(headPath(cfg.face.shape), `url(#${uid}f)`) + P('M182 112C181 125 176 136 166 145C172 133 176 122 177 110Z', sd, { s: 0, op: .55 });
-    if (cfg.face.stubble && !g.girl) h += P('M120 118Q124 140 140 150Q150 154 160 150Q176 140 180 118Q174 134 160 140Q150 143 140 140Q126 134 120 118Z', shade(cfg.hair.c1 || '#2e1d14', -.1), { s: 0, op: .28 });
+    if (!g.girl) h += beardSvg(cfg);
     if (cfg.face.freckles) for (const [x, y] of [[128, 116], [133, 119], [130, 122], [170, 116], [167, 119], [171, 122], [136, 115], [164, 115]]) h += C(x, y, .9, shade(skin, -.35), { s: 0, op: .7 });
     if (g.girl) h += E(128, 120, 7, 4, '#ff7d8a', { s: 0, op: .18 }) + E(172, 120, 7, 4, '#ff7d8a', { s: 0, op: .18 });
     if (cfg.face.glasses !== 'shades' && cfg.face.glasses !== 'aviator') h += eyesSvg(cfg, skin, g.girl);
     h += browsSvg(cfg, cfg.face.glasses === 'shades' ? 82 : 84);
     h += S('M150 106L146 121Q150 125 155 121', sd, 2) + E(152, 117, 4, 2.4, sl, { s: 0, op: .5 });
     h += mouthSvg(cfg, skin);
-    h += hairFront(cfg, uid);
+    h += hairFront(cfg);
     h += glassesSvg(cfg);
     out += `<g transform="${hrot}${HT}">${h}</g>`;
     /* arms, hands, cuffs and the watch, on top */
@@ -426,9 +381,9 @@
         out += P(`M${f(xa)} ${py}Q${f(xm)} ${py + 4} ${f(xb)} ${py + 1}L${f(xb)} ${py + 30}L${f(xa)} ${py + 30}Z`, bot.skirt ? `url(#${uid}t)` : `url(#${uid}t)`, { s: 0 }) + S(`M${f(xa)} ${py}Q${f(xm)} ${py + 5} ${f(xb)} ${py + 1}`, INK, 2.2) + P(`M${f(150 + s * (g.hip - 28))} ${py - 7}c6 -2 11 2 11 8c-3 3 -8 2 -11 -1z`, skin, { w: 1.8 }); }
       else out += handSvg(ap.hand, ap.gp ? m(ap.gp) : wr, a, s, skin);
     }
-    const vb = o.view === 'head' ? '92 24 116 116' : o.view === 'torso' ? '40 150 220 220' : o.view === 'legs' ? '60 300 180 270' : o.view === 'feet' ? `66 ${g.ank - 46} 168 100` : o.view === 'face' ? '108 56 84 84' : `0 0 300 ${590}`;
+    const vb = o.view === 'head' ? '92 24 116 116' : o.view === 'torso' ? '40 150 220 220' : o.view === 'legs' ? '60 300 180 270' : o.view === 'feet' ? `66 ${g.ank - 46} 168 100` : o.view === 'face' ? '108 56 84 84' : o.view === 'bust' ? '30 -6 240 290' : `0 0 300 ${590}`;
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}"${o.w ? ` width="${o.w}" height="${o.h}"` : ''} role="img" aria-label="Avatar">${defs}${out}</svg>`;
   }
-  const api = { av2Svg, defaultConfig, SKIN, HAIR_COLORS, EYE_COLORS, CLOTH, BUILDS, HEIGHTS, POSES, TOPS, BOTTOMS, SHOES, HAIRS, SHAPES, EYES, BROWS, MOUTHS, GLASSES, WATCHES, NECKS, shade };
+  const api = { av2Svg, defaultConfig, SKIN, HAIR_COLORS, EYE_COLORS, CLOTH, BUILDS, HEIGHTS, POSES, TOPS, BOTTOMS, SHOES, HAIRS, SHAPES, EYES, BROWS, MOUTHS, GLASSES, WATCHES, NECKS, BEARDS, shade, _k: { P, S, E, C, f, shade, lum, poly, lobes, star, INK } };
   if (typeof module !== 'undefined') module.exports = api; else window.AV2 = api;
 })();
