@@ -336,16 +336,16 @@
   }
   // forks: the board pulses to a beat for a few bars
   const BEAT = 60 / 128;
-  // a knight's fork plays the owner's music, and the pulse and the dance follow its beat (136 BPM, first beat 0.116 s in)
-  const MUSIC_BEAT = 60 / 136, MUSIC_FIRST = .116;
+  // a fork that dances plays one of the dance songs, and the pulse, the dance and the camera follow its beat
   function startFork(sq, ts) {
     // only a real knight fork dances: the knight hits two or more worthwhile pieces and nothing can take it
     // safe: nothing attacks it, or it's defended and only bigger pieces (or the king) attack it, so taking it loses material
     // a piece still dancing from the fork it just cashed in keeps its dance going
     if (G.fork && G.fork.won && G.fork.sq === sq) return;
     const pc = G.P.b[sq], kn = !!pc && 'NBR'.includes(pc[1]) && risk(G.P, sq, pc[0]) === 0;
-    G.fork = kn ? { sq, ts, t: -MUSIC_FIRST, n: -1, h: -1, bt: MUSIC_BEAT, nb: 15, music: true, c: pc[0], p: pc } : { sq, ts, t: 0, n: -1, h: -1, bt: BEAT, nb: 8 };
-    if (kn) { playGood(); moment(75, 'FORK!', '#ff7ad9'); }
+    const D = kn ? pickDance() : null, dbt = D ? 60 / D.bpm : 0;
+    G.fork = kn ? { sq, ts, t: -D.first, n: -1, h: -1, bt: dbt, nb: Math.round(6.6 / dbt), music: true, c: pc[0], p: pc, song: D.id } : { sq, ts, t: 0, n: -1, h: -1, bt: BEAT, nb: 8 };
+    if (kn) { playDance(D); moment(75, 'FORK!', '#ff7ad9'); }
     say('FORK!', sx(sq) + SQ / 2, sy(sq) - 10, '#ff7ad9', 26);
   }
   function stepFork(dt) {
