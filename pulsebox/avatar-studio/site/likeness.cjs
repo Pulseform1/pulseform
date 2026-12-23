@@ -20,8 +20,10 @@ module.exports = function addLikeness() {
   /* 2: thick dark brown curls with volume on top, curls over the forehead */
   addAsset('hair', { id: 'friend-curls', name: 'Thick curls', group: 'Banner', colors: ['Hair'], pal: 'hair', def: { c1: '#3f2b20' }, top: 42, wide: 116,
     draw: c => {
-      const m = curlyM(30, 18, 196, 20, 4);
-      return hairKit(c, { m, hl: curlHl([[284, 184], [276, 166], [268, 148], [252, 134], [228, 140], [200, 134], [172, 140], [148, 134], [132, 148], [124, 166], [116, 184]], 13, 6), tex: curlyTex(c, 92, 40, 308, 196, 18, 6.5, 9) });
+      /* loose waves rather than tight curls: bigger, softer bumps on the outline and S-shaped strands inside */
+      const m = curlyM(30, 18, 196, 32, 4);
+      const waves = tx(c, [[150, 70], [182, 62], [214, 62], [246, 70], [134, 104], [166, 96], [200, 94], [234, 96], [266, 104], [150, 128], [250, 128]].map(([x, y]) => `M${x - 10} ${y + 22}C${x - 18} ${y + 8} ${x + 4} ${y + 6} ${x - 2} ${y - 8}`));
+      return hairKit(c, { m, hl: curlHl([[284, 184], [276, 166], [268, 148], [252, 134], [228, 140], [200, 134], [172, 140], [148, 134], [132, 148], [124, 166], [116, 184]], 22, 6), tex: waves + curlyTex(c, 92, 40, 308, 190, 34, 10, 9) });
     } });
 };
 /* the two faces (after applyGender): a squarer jaw, strong shading, and blacked-out wayfarer shades */
