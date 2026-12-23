@@ -1359,7 +1359,9 @@ const GAME = {
   function drawZap(g, q, k, a) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; bolt(g, q.x, q.y, lp(q.x, q.x2, Math.min(1, k * 4)), lp(q.y, q.y2, Math.min(1, k * 4)), q.seed); g.restore(); return true; }
   // a knight, bishop or rook that lands a fork grows two little hands and dances to the beat, waving one then the other
   function drawDanceKnight(g, p, s) {
-    const F = G.fork, t = Math.max(0, F.t), ph = (t % F.bt) / F.bt, n = Math.floor(t / F.bt), side = n % 2 ? 1 : -1, grow = ease(Math.min(1, t / .25)), last = (F.nb - .5) * F.bt, end = t > last ? Math.max(0, 1 - (t - last) / (.5 * F.bt)) : 1, k = grow * end;
+    const F = G.fork, t = Math.max(0, F.t), ph = (t % F.bt) / F.bt, n = Math.floor(t / F.bt),
+      // to the owner's new song the arms move half as fast, swapping on each bass hit (every other beat)
+      slow = F.song === 'yours', bp = slow ? (t / (2 * F.bt)) % 1 : 0, side = (slow ? Math.floor(t / (2 * F.bt)) : n) % 2 ? 1 : -1, grow = ease(Math.min(1, t / .25)), last = (F.nb - .5) * F.bt, end = t > last ? Math.max(0, 1 - (t - last) / (.5 * F.bt)) : 1, k = grow * end;
     // a hop on every beat that lands right on the beat, with a squash as it hits
     const q = (ph + .55) % 1, hop = q < .55 ? Math.sin(q / .55 * Math.PI) * 18 * k : 0, sq = q >= .55 && q < .75 ? Math.sin((q - .55) / .2 * Math.PI) * .12 * k : 0, sway = side * .22 * k * Math.sin(Math.min(1, ph * 2) * Math.PI / 2), x = sx(s) + SQ / 2, y = sy(s) + SQ * .9;
     g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x, y - 2, SQ * .3 * (1 - hop / 60), SQ * .07, 0, 0, TAU); g.fill();
@@ -1367,12 +1369,12 @@ const GAME = {
     const fill = p[0] === 'w' ? '#f8f6ee' : '#2b2b2b', line = p[0] === 'w' ? '#2b2b2b' : '#f0f0f0', r = SQ * .14 * k;
     const hand = (hx, hy) => { if (r < .5) return; g.beginPath(); g.arc(hx, hy, r, 0, TAU); g.fillStyle = fill; g.fill(); g.lineWidth = 2.5; g.strokeStyle = line; g.stroke(); };
     // one hand up and waving, the other out at the side; they swap on every beat
-    const wave = Math.sin(t * 16) * SQ * .1;
+    const wave = slow ? Math.sin(bp * TAU) * SQ * .06 : Math.sin(t * 16) * SQ * .1, pop = slow ? SQ * .14 * Math.exp(-bp * 4) : 0;
     drawPiece(g, p, -SQ / 2, -SQ * .9);
-    const h1x = side * SQ * .52 + wave * .5, h1y = -SQ * .95 + Math.abs(wave) * .3, h2x = -side * SQ * .5, h2y = -SQ * .42;
+    const h1x = side * SQ * .52 + wave * .5, h1y = -SQ * .95 + Math.abs(wave) * .3 - pop, h2x = -side * SQ * .5, h2y = -SQ * .42;
     if (p[1] === 'R' && k > .05) {
       // the rook holds a sword up in its waving hand, swinging with it
-      g.save(); g.translate(h1x, h1y); g.rotate(side * (.35 + Math.sin(t * 16) * .25)); g.scale(k, k); drawSword(g, SQ / 115 * 1.7); g.restore();
+      g.save(); g.translate(h1x, h1y); g.rotate(side * (.35 + (slow ? Math.sin(bp * TAU) * .2 - Math.exp(-bp * 4) * .25 : Math.sin(t * 16) * .25))); g.scale(k, k); drawSword(g, SQ / 115 * 1.7); g.restore();
     }
     if (p[1] === 'B' && k > .05) {
       // the bishop twirls a revolver on each finger, the two spinning opposite ways
