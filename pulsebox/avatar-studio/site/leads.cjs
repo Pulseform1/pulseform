@@ -11,6 +11,7 @@ module.exports = function leadSvg(who) {
   const P = (d, fill, o = {}) => `<path d="${d}" fill="${fill}"${o.s !== 0 ? ` stroke="${o.s || INK}" stroke-width="${o.w || 2.4}" stroke-linejoin="round"` : ''}${o.op ? ` opacity="${o.op}"` : ''}/>`;
   const S = (d, col, w, o = {}) => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${o.op ? ` opacity="${o.op}"` : ''}/>`;
   const E = (x, y, rx, ry, fill, o = {}) => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" fill="${fill}"${o.s !== 0 ? ` stroke="${o.s || INK}" stroke-width="${o.w || 2}"` : ''}${o.op ? ` opacity="${o.op}"` : ''}/>`;
+  const shadeLip = (hex, k) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 + k))))).map(v => v.toString(16).padStart(2, '0')).join('');
   const at = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
   const ang = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
 
@@ -106,14 +107,14 @@ module.exports = function leadSvg(who) {
     h += S('M144 133.4L144.3 135.6M150 133.8L150.2 136.2M156 132.4L156.2 134.8', '#d5dae0', .9, { op: .9 }) + S('M138 132Q150 135 163 127', '#7a4632', 1.2, { op: .7 });
     h += S('M142 143Q151 145 158 141', SKD, 1.6, { op: .8 }) + S('M164 126Q167 124 168 121', SKD, 1.4, { op: .7 });
     const spark = (x, y, r) => `<path d="M${x} ${y - r}L${x + r * .24} ${y - r * .24}L${x + r} ${y}L${x + r * .24} ${y + r * .24}L${x} ${y + r}L${x - r * .24} ${y + r * .24}L${x - r} ${y}L${x - r * .24} ${y - r * .24}Z" fill="#fff" stroke="#7cc4ff" stroke-width=".9" stroke-linejoin="round"/>`;
-    h += `<circle cx="145" cy="134" r="4.5" fill="#bfe6ff" opacity=".55"/>` + spark(145, 134, 6) + spark(138.5, 128.5, 2.8);   /* on the teeth, on the left side */
+    h += `<circle cx="145" cy="134" r="2.6" fill="#bfe6ff" opacity=".5"/>` + spark(145, 134, 3.6) + spark(140.5, 130, 1.8);   /* on the teeth, on the left side */
   } else {
-    /* the pout from his photo: lips pushed out and pursed, a little to one side, with the cheek creases */
-    const y = 136 + dy, x = 153, LIP = '#b4705a';
-    h += P(`M${x - 9} ${y - 1}Q${x - 5} ${y - 6} ${x} ${y - 4}Q${x + 5} ${y - 6} ${x + 9} ${y - 1}Q${x} ${y + 1} ${x - 9} ${y - 1}Z`, LIP, { s: '#6e3a2a', w: 1.8 });
-    h += P(`M${x - 8} ${y}Q${x} ${y + 2} ${x + 8} ${y}Q${x + 7} ${y + 8} ${x} ${y + 9}Q${x - 7} ${y + 8} ${x - 8} ${y}Z`, LIP, { s: '#6e3a2a', w: 1.8 });
-    h += S(`M${x - 8} ${y}Q${x} ${y + 2} ${x + 8} ${y}`, '#5a2c20', 1.6) + E(x - 2, y + 4.5, 3, 1.6, '#e7a58c', { s: 0, op: .8 });
-    h += S(`M${x - 13} ${y - 4}Q${x - 15} ${y + 1} ${x - 12} ${y + 5}M${x + 13} ${y - 4}Q${x + 15} ${y + 1} ${x + 12} ${y + 5}`, SKD, 1.6, { op: .85 });
+    /* the pout from his photo, kept subtle: a slightly pushed-out mouth with a defined cupid's bow, natural lip colour and soft shading */
+    const y = 136 + dy, x = 153, LIP = '#c27c63', LD = '#8a4a38';
+    h += P(`M${x - 7} ${y}Q${x - 4.5} ${y - 3.4} ${x - 1.6} ${y - 3}Q${x} ${y - 2} ${x + 1.6} ${y - 3}Q${x + 4.5} ${y - 3.4} ${x + 7} ${y}Q${x} ${y + .8} ${x - 7} ${y}Z`, shadeLip(LIP, -.06), { s: LD, w: 1.2 });
+    h += P(`M${x - 6.5} ${y + .3}Q${x} ${y + 1.2} ${x + 6.5} ${y + .3}Q${x + 5.5} ${y + 5.2} ${x} ${y + 5.6}Q${x - 5.5} ${y + 5.2} ${x - 6.5} ${y + .3}Z`, LIP, { s: LD, w: 1.2 });
+    h += S(`M${x - 7} ${y}Q${x} ${y + 1.4} ${x + 7} ${y}`, '#6a3428', 1.4) + E(x - 1.2, y + 2.8, 2.4, 1, '#e8b09a', { s: 0, op: .75 });
+    h += S(`M${x - 4} ${y + 8.5}Q${x} ${y + 9.6} ${x + 4} ${y + 8.5}`, SKD, 1.2, { op: .6 }) + S(`M${x - 10.5} ${y - 2}Q${x - 11.5} ${y + 1} ${x - 9.5} ${y + 3.5}M${x + 10.5} ${y - 2}Q${x + 11.5} ${y + 1} ${x + 9.5} ${y + 3.5}`, SKD, 1.1, { op: .6 });
   }
   const gy = 89 + dy;
   h += S(`M112 ${gy + 6}L117 ${gy + 3}M188 ${gy + 6}L183 ${gy + 3}`, '#121418', 3.2);
