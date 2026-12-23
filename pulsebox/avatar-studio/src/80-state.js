@@ -44,7 +44,7 @@ function loadState() {
   const p = store.get(KEY_P) || {}, a = (KEY_A && store.get(KEY_A)) || {};
   ST.admin = {
     feature: a.feature !== false, disabled: Array.isArray(a.disabled) ? a.disabled : [], reports: Array.isArray(a.reports) ? a.reports : [],
-    collections: Object.assign({ christmas: true, halloween: false, summer: false, school: false }, a.collections || {}), grants: a.grants && typeof a.grants === 'object' ? a.grants : {}, users: a.users || {}, role: a.role === 'admin' ? 'admin' : 'player', nextReport: a.nextReport || 1,
+    collections: AV_SITE ? siteSeason() : Object.assign({ christmas: true, halloween: false, summer: false, school: false }, a.collections || {}), grants: a.grants && typeof a.grants === 'object' ? a.grants : {}, users: a.users || {}, role: a.role === 'admin' ? 'admin' : 'player', nextReport: a.nextReport || 1,
   };
   ST.player = { owned: Array.isArray(p.owned) ? p.owned : [], locks: Array.isArray(p.locks) ? p.locks : [], pfp: p.pfp || null, savedAt: p.savedAt || 0, prefs: Object.assign({ anim: true, bodyBg: true }, p.prefs || {}) };
   ST.player.cfg = p.cfg ? validateConfig(p.cfg, policy()).cfg : null;
@@ -59,7 +59,11 @@ function savePlayer() { const P = ST.player; if (AV_SITE) { store.set(KEY_P, { v
 function saveAdmin() { if (KEY_A) store.set(KEY_A, ST.admin); }
 
 /* what the current player may use: owned lockables + every free item, minus globally disabled assets */
-const myOwned = () => new Set((ST.player ? ST.player.owned.filter(k => !OWNER_IDS().includes(k)) : []).concat(isOwnerUser() ? OWNER_IDS() : []));
+/* on Pulsebox nothing hands out unlocks yet, so every non-exclusive unlockable is free there, and seasonal items are free
+   while their event runs (Christmas: Dec 1 to Jan 5, by the visitor's local date). Exclusive and owner-only items stay locked. */
+const siteSeason = () => { const d = new Date(), m = d.getMonth(), day = d.getDate(); return { christmas: m === 11 || (m === 0 && day <= 5), halloween: false, summer: false, school: false }; };
+const SITE_FREE = () => CATS.flatMap(k => AV.items[k].filter(it => isLockable(it) && !isExclusive(it) && (!it.season || ST.admin.collections[it.season])).map(x => k + ':' + x.id));
+const myOwned = () => new Set((ST.player ? ST.player.owned.filter(k => !OWNER_IDS().includes(k)) : []).concat(isOwnerUser() ? OWNER_IDS() : [], AV_SITE && ST.admin ? SITE_FREE() : []));
 function policy(o = {}) { return Object.assign({ owned: myOwned(), disabled: new Set(ST.admin ? ST.admin.disabled : []) }, o); }
 const owns = (cat, id) => myOwned().has(cat + ':' + id);
 const isDisabled = (cat, id) => ST.admin.disabled.includes(cat + ':' + id);
