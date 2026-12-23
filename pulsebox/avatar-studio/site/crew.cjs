@@ -12,10 +12,11 @@ const OUT = process.argv[2] || require('path').resolve(__dirname, 'media/avatar-
     /* the crowd behind the whole banner (and the words): rows of small, hazy people going far back */
     await p.evaluate(() => {
       const pol = { owned: allIds(), disabled: new Set() }; let seed = 9100, h = '';
-      const rows = [[130, .15, .2, 30], [190, .19, .3, 38], [265, .24, .4, 48], [360, .3, .5, 62]];
+      /* feet y, size, nearness, spacing: the farthest row is highest and tiniest, and even the nearest stays small and above the front of the banner */
+      const rows = [[120, .07, .12, 15], [140, .09, .2, 19], [165, .115, .3, 24], [195, .145, .4, 30], [232, .18, .5, 37], [275, .22, .6, 45]];
       rows.forEach(([y, k, fade, gap], r) => { for (let x = gap / 2 + (r % 2) * gap / 2; x < 1600; x += gap * (.8 + ((seed >> 3) % 9) / 14)) {
         const c = randomConfig(null, [], pol, seed += 41); c.bg = { id: null }; c.acc.pet = null; c.acc.float = null; c.acc.back = null;
-        const w = 230 * k, hh = 410 * k, yy = y + ((seed >> 4) % 15) - 7, xx = x + ((seed >> 5) % 11 - 5) * gap / 20;
+        const w = 230 * k, hh = 410 * k, yy = y + (((seed >> 4) % 9) - 4) * k * 1.5, xx = x + ((seed >> 5) % 11 - 5) * gap / 20;
         h += `<div style="position:absolute;left:${xx - w / 2}px;top:${yy - hh}px;width:${w}px;height:${hh}px;z-index:${r};filter:brightness(${.4 + fade * .5}) saturate(${.45 + fade * .5}) blur(${(1 - fade) * 1.6}px)">${avatarSvg(c, { view: 'full', tall: true, pose: ['hip', 'wave', 'lean', 'hips', null][(seed >> 2) % 5] }).replace('<svg', `<svg width="${w}" height="${hh}"`)}</div>`;
       } });
       document.body.innerHTML = `<div id="crew" style="position:relative;width:1600px;height:400px;overflow:hidden">${h}</div>`;

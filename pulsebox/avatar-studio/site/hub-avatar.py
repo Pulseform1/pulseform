@@ -36,8 +36,8 @@ CSS = r"""
   @property --av-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
   @keyframes av-ring { to { --av-a: 360deg; } }
   /* a big crowd far behind everything, even the words: dimmed, and fading out toward the top */
-  .av-card .av-bg { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: 30% 100%; opacity: .5; pointer-events: none;
-    -webkit-mask: linear-gradient(transparent, #000 45%); mask: linear-gradient(transparent, #000 45%); }
+  .av-card .av-bg { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: 30% 100%; opacity: .6; pointer-events: none;
+    -webkit-mask: linear-gradient(transparent 12%, #000 32%); mask: linear-gradient(transparent 12%, #000 32%); }
   .av-card .av-txt::before { content: ''; position: absolute; inset: -30px -40px -10px -60px; z-index: -1; background: radial-gradient(closest-side, rgba(14,14,40,.7), transparent); pointer-events: none; }
   .av-card .av-txt { align-self: center; padding-bottom: 34px; position: relative; z-index: 2; }
   .av-card .av-new { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #c6ff3d; color: #0a0c12; font: 800 13px/1 'Chakra Petch', 'Barlow', system-ui, sans-serif; letter-spacing: .08em; box-shadow: 0 0 22px rgba(198,255,61,.6); }
@@ -72,7 +72,7 @@ CSS = r"""
     .av-card .av-txt { padding-bottom: 22px; } .av-card p { display: none; }
     .av-card .av-btns { justify-content: center; } .av-card .av-go { width: 100%; justify-content: center; }
     .av-card .av-x { top: 10px; right: 10px; }
-    .av-card .av-bg { top: auto; height: 58%; object-position: 50% 100%; }
+    .av-card .av-bg { bottom: auto; height: 34%; object-position: 50% 75%; }
   }
   @media (prefers-reduced-motion: reduce) { .av-card::before, .av-card .av-go, .av-card .av-go::after, .av-card .av-crew img, .av-card .av-spark { animation: none; } .av-card .av-spark { opacity: .7; } }
   .av-ov { position: fixed; inset: 0; z-index: 2147483000; background: #0a0c12; }
