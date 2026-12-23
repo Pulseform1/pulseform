@@ -129,7 +129,7 @@ SCRIPT = r"""
   // avatars saved before the sharper picture: redraw it once from the saved look, in a hidden frame (the creator does the drawing)
   let upgrading = false;
   function upgrade() {
-    const a = get(); if (upgrading || !user() || !a || !a.cfg || (a.pfp && a.pfp.iv >= 2 && icon())) return;
+    const a = get(); if (upgrading || !user() || !a || !a.cfg || (a.pfp && a.pfp.iv >= 3 && icon())) return;
     upgrading = true; const f = document.createElement('iframe'); f.hidden = true; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1; f.title = 'Avatar picture';
     f.src = '/avatar-studio.html?site=1&upgrade=1'; document.body.appendChild(f); setTimeout(() => f.remove(), 30000);
   }

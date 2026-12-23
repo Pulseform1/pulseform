@@ -48,6 +48,8 @@ avatarSvg = function (cfg, o = {}) {
   if (o.bg && (!o.view || o.view === 'full')) s = s.replace(/(<svg[^>]*>)/, `$1${av2Bg(cfg, 300, 590)}`);
   return cls ? s.replace('<svg ', `<svg${cls} `) : s;
 };
+/* what the profile picture shows, in the body's own units (300 x 590): x, y and the square's size. Head, shoulders and chest, with room for tall hats */
+let PFP_CROP = [5, 10, 290];
 pfpSvg = function (cfg, o = {}) {
   const S = o.size || 256, shape = o.shape || 'circle', uid = 'p' + (++RUID).toString(36) + '_';
   const inner = AV2.av2Svg(toAv2(cfg), { view: 'pfp' }).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
@@ -56,7 +58,7 @@ pfpSvg = function (cfg, o = {}) {
   volStart();
   if (fr) try { frame = fr.draw({ uid: uid + 'fr', c1: cfg.frame.c1 || fr.def.c1, c2: cfg.frame.c2 || fr.def.c2, anim: o.anim !== false && cfg.frame.anim !== false, item: fr }, shape, S); } catch (e) { console.error(e); }
   const fdefs = volDefs(), bg = av2Bg(cfg, S, S) || `<rect width="${S}" height="${S}" fill="#1d2231"/>`;
-  const clip = shape === 'circle' ? `<circle cx="${S / 2}" cy="${S / 2}" r="${S / 2}"/>` : `<rect width="${S}" height="${S}" rx="${S * .14}"/>`, k = S / 172;
+  const clip = shape === 'circle' ? `<circle cx="${S / 2}" cy="${S / 2}" r="${S / 2}"/>` : `<rect width="${S}" height="${S}" rx="${S * .14}"/>`, [cx, cy, cw] = o.crop || PFP_CROP, k = S / cw;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S} ${S}"${o.cls ? ` class="${o.cls}"` : ''} role="img" aria-label="Profile picture"><defs>${fdefs}<clipPath id="${uid}clip">${clip}</clipPath></defs>` +
-    `<g clip-path="url(#${uid}clip)">${bg}<g transform="scale(${f1(k * 1000) / 1000}) translate(-64 0)">${inner}</g></g>${frame}</svg>`;
+    `<g clip-path="url(#${uid}clip)">${bg}<g transform="scale(${f1(k * 1000) / 1000}) translate(${-cx} ${-cy})">${inner}</g></g>${frame}</svg>`;
 };

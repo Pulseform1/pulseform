@@ -151,7 +151,7 @@ function svgToIcon(svg, px) {
     img.onerror = () => rej(new Error('render failed')); img.src = url;
   });
 }
-const ICON_V = 2;   /* bump when the site picture changes, so saved avatars redraw theirs */
+const ICON_V = 3;   /* bump when the site picture changes, so saved avatars redraw theirs */
 function svgToPng(svg, px) {
   return new Promise((res, rej) => {
     const img = new Image(), url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace(/class="av-anim[^"]*"/g, '').replace('<svg ', `<svg width="${px}" height="${px}" `));
