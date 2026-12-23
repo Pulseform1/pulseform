@@ -14,11 +14,32 @@ module.exports = function leadSvg(who) {
   const at = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
   const ang = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
 
-  /* a sleeve: shoulder to elbow to wrist, drawn as a thick stroke with an ink outline, a soft highlight and the shirt cuff */
-  const sleeve = (sh, el, wr, w = 30) => {
-    const d = `M${sh[0]} ${sh[1]}Q${f(el[0] + (sh[0] - el[0]) * .25)} ${f(el[1] - 10)} ${el[0]} ${el[1]}L${wr[0]} ${wr[1]}`, c0 = at(el, wr, .88);
-    return S(d, INK, w + 5) + S(d, JK, w) + S(d, JKL, w * .28, { op: .55 }).replace('<path', `<path transform="translate(-4 -3)"`) +
-      S(`M${f(c0[0])} ${f(c0[1])}L${wr[0]} ${wr[1]}`, INK, w - 6) + S(`M${f(c0[0])} ${f(c0[1])}L${wr[0]} ${wr[1]}`, SHIRT, w - 10);
+  /* a sleeve that grows out of the jacket shoulder (no round knob on top), bends smoothly at the elbow and ends in a shirt cuff;
+     side s is -1 for the arm on the viewer's left, 1 for the right */
+  const sleeve = (s, el, wr, w = 30) => {
+    const X = x => s < 0 ? x : 300 - x, O0 = [X(86), 182], SC = [X(84), 210], I0 = [X(106), 240];
+    const nrm = (a2, b2) => { const dx = b2[0] - a2[0], dy = b2[1] - a2[1], l = Math.hypot(dx, dy) || 1; return [s * dy / l, -s * dx / l]; };   // points away from the body
+    const nu = nrm(SC, el), nv = nrm(el, wr), na = [(nu[0] + nv[0]) / 2, (nu[1] + nv[1]) / 2], la = Math.hypot(...na) || 1, nb = [na[0] / la, na[1] / la];
+    const r = w / 2, ch = Math.max(.35, nb[0] * nu[0] + nb[1] * nu[1]);
+    /* the outer edge rounds over the elbow; the inner edge meets in a soft crease */
+    const Ea = [el[0] + nu[0] * r, el[1] + nu[1] * r], Eb = [el[0] + nv[0] * r, el[1] + nv[1] * r], Ek = [el[0] + nb[0] * r / ch, el[1] + nb[1] * r / ch];
+    const Ei = [el[0] - nb[0] * Math.min(r / ch, r * 1.6), el[1] - nb[1] * Math.min(r / ch, r * 1.6)];
+    const Wo = [wr[0] + nv[0] * r * .86, wr[1] + nv[1] * r * .86], Wi = [wr[0] - nv[0] * r * .86, wr[1] - nv[1] * r * .86];
+    const Co = [SC[0] + nu[0] * (r + 9), SC[1] + nu[1] * (r + 9)], Ci = [SC[0] - nu[0] * r * .6 + (el[0] - SC[0]) * .35, SC[1] - nu[1] * r * .6 + (el[1] - SC[1]) * .35];
+    const Eo = Eb;
+    const pt = q => `${f(q[0])} ${f(q[1])}`;
+    const outer = `M${pt(O0)}Q${pt(Co)} ${pt(Ea)}Q${pt(Ek)} ${pt(Eb)}L${pt(Wo)}`, inner = `M${pt(Wi)}L${pt(Ei)}Q${pt(Ci)} ${pt(I0)}`;
+    let d = P(`${outer}L${pt(Wi)}L${pt(Ei)}Q${pt(Ci)} ${pt(I0)}Z`, JK, { s: 0 });
+    /* a soft sheen along the outer edge, and the crease at the inside of the elbow */
+    const io = (q, k) => [q[0] - nb[0] * k, q[1] - nb[1] * k];
+    d += S(`M${pt([O0[0] - nu[0] * 8, O0[1] - nu[1] * 8 + 6])}Q${pt([Co[0] - nu[0] * 10, Co[1] - nu[1] * 10])} ${pt([Ea[0] - nu[0] * 8, Ea[1] - nu[1] * 8])}`, JKL, 4, { op: .45 });
+    d += S(`M${pt([Ei[0] + nb[0] * 3, Ei[1] + nb[1] * 3])}l${f(nb[0] * 7 + (wr[0] - el[0]) * .06)} ${f(nb[1] * 7 + (wr[1] - el[1]) * .06)}`, INK, 1.6, { op: .6 });
+    d += S(outer, INK, 2.6) + S(inner, INK, 2.6);
+    /* the shirt cuff, square to the forearm */
+    const vx = wr[0] - el[0], vy = wr[1] - el[1], vl = Math.hypot(vx, vy) || 1, ux = vx / vl, uy = vy / vl;
+    const c1 = [Wo[0] - ux * 7, Wo[1] - uy * 7], c2 = [Wi[0] - ux * 7, Wi[1] - uy * 7], e1 = [Wo[0] + ux * 2, Wo[1] + uy * 2], e2 = [Wi[0] + ux * 2, Wi[1] + uy * 2];
+    d += P(`M${pt(c1)}L${pt(e1)}L${pt(e2)}L${pt(c2)}Z`, SHIRT, { w: 2 });
+    return d;
   };
   /* the iced-out watch: diamond band and bezel, a pale blue face, glints; placed across the forearm at p, turned with it */
   const watch = (p, a) => {
@@ -54,7 +75,7 @@ module.exports = function leadSvg(who) {
     o += S(`M${x - 16} 543L${x + 16} 543`, '#000', 2.4) + E(x - 4, 527, 7, 3, '#6a7282', { s: 0, op: .55 });
   }
   /* the arms that sit behind the torso: none; the jacket body (broad shoulders, narrow waist) */
-  o += P('M128 174L84 182Q64 190 66 210L100 300Q103 314 104 334Q126 340 150 334Q174 340 196 334Q197 314 200 300L234 210Q236 190 216 182L172 174Z', `url(#${id}j)`);
+  o += P('M128 174L88 182Q78 192 82 214L100 300Q103 314 104 334Q126 340 150 334Q174 340 196 334Q197 314 200 300L218 214Q222 192 212 182L172 174Z', `url(#${id}j)`);
   /* shirt, collar and tie */
   o += P('M131 175L150 246L169 175Z', SHIRT, { w: 2 });
   o += P('M133 172L150 190L141 200L130 180Z', '#30343e', { w: 1.8 }) + P('M167 172L150 190L159 200L170 180Z', '#30343e', { w: 1.8 });
@@ -122,14 +143,14 @@ module.exports = function leadSvg(who) {
   if (me) {
     /* both hands up at the knot, straightening the tie; the watch on his right wrist (the viewer's left) */
     const L = [[86, 192], [50, 262], [128, 206]], R = [[214, 192], [250, 262], [172, 206]];
-    a = sleeve(...R) + grip([169, 202], ang(R[1], R[2]), true) + sleeve(...L) + watch(at(L[1], L[2], .78), ang(L[1], L[2])) + grip([131, 202], ang(L[1], L[2]), false);
+    a = sleeve(1, R[1], R[2]) + grip([169, 202], ang(R[1], R[2]), true) + sleeve(-1, L[1], L[2]) + watch(at(L[1], L[2], .78), ang(L[1], L[2])) + grip([131, 202], ang(L[1], L[2]), false);
   } else {
     /* one hand in the pocket, the other forearm raised across the front, checking the watch on his left wrist (the viewer's right) */
     const L = [[86, 192], [58, 268], [120, 340]], R = [[214, 192], [246, 286], [178, 252]];
-    a += sleeve(...L);
+    a += sleeve(-1, L[1], L[2]);
     /* the hand tucked into the trouser pocket: the pocket edge over the wrist, the thumb hooked outside */
     a += P('M105 334Q120 338 140 335L139 364L106 364Z', `url(#${id}t)`, { s: 0 }) + S('M106 334Q120 339 139 335', INK, 2.2) + S('M106 362L105 362', INK, 2) + S('M110 340L134 339', '#2c3038', 1.4) + P('M124 327C130 325 135 329 135 335C132 338 127 337 124 334Z', SKIN, { w: 1.8 });
-    a += sleeve(...R) + watch(at(R[1], R[2], .8), ang(R[1], R[2])) + open([176, 252], ang(R[1], R[2]));
+    a += sleeve(1, R[1], R[2]) + watch(at(R[1], R[2], .8), ang(R[1], R[2])) + open([176, 252], ang(R[1], R[2]));
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 560">${defs}${o}${h}${a}</svg>`;
 };
