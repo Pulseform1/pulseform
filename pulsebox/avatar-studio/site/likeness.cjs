@@ -2,6 +2,9 @@
 // and chosen faces. Used by crew.cjs; exported as a function that runs inside the studio page.
 module.exports = function addLikeness() {
   if (AV.by.hair['me-fluffy']) return;
+  /* blacked-out shades with straight lines: flat top bar, squared lenses, a straight bridge */
+  addAsset('acc', { id: 'banner-shades', name: 'Straight black shades', group: 'Banner', slot: 'eyes', colors: [], def: {},
+    draw: c => ({ front: ac_glasses(c, { kind: 'rect', frame: '#121418', fw: 6.5, lens: '#0b0c0f', lensOp: 1, dark: 1, grad: ac_sunGrad(c, 'r', '#0b0c0f') }) }) });
   /* 1: fluffy, textured hair pushed forward into a messy fringe; light brown with blonde frosted tips */
   addAsset('hair', { id: 'me-fluffy', name: 'Fluffy fringe', group: 'Banner', colors: ['Hair', 'Tips'], pal: 'hair', def: { c1: '#7a5a40', c2: '#dcc08f' }, top: 44, wide: 104,
     draw: c => {
@@ -28,6 +31,6 @@ module.exports = function addLikeness() {
 };
 /* the two faces (after applyGender): a squarer jaw, strong shading, and blacked-out wayfarer shades */
 module.exports.faces = {
-  me(c) { c.skin = 's07'; c.hair = { id: 'me-fluffy', c1: '#7a5a40', c2: '#dcc08f' }; Object.assign(c.face, { shape: 'angular', eyes: 'narrow', brows: 'straight', browColor: '#5a3a26', mouth: 'lips-closed', expr: 'neutral', def: 'strong', eyeSize: 'small' }); c.acc.eyes = { id: 'sun-beach', c1: '#121418', c2: '#0b0c0f' }; },
-  friend(c) { c.skin = 's09'; c.hair = { id: 'friend-curls', c1: '#3f2b20' }; Object.assign(c.face, { shape: 'angular', eyes: 'hooded', brows: 'natural', browColor: '#1b1412', mouth: 'lips-closed', expr: 'neutral', def: 'strong', eyeSize: 'small' }); c.acc.eyes = { id: 'sun-beach', c1: '#121418', c2: '#0b0c0f' }; },
+  me(c) { c.skin = 's07'; c.hair = { id: 'me-fluffy', c1: '#7a5a40', c2: '#dcc08f' }; Object.assign(c.face, { shape: 'angular', eyes: 'narrow', brows: 'straight', browColor: '#5a3a26', mouth: 'lips-closed', expr: 'neutral', def: 'strong', eyeSize: 'small' }); c.acc.eyes = { id: 'banner-shades' }; },
+  friend(c) { c.skin = 's09'; c.hair = { id: 'friend-curls', c1: '#3f2b20' }; Object.assign(c.face, { shape: 'angular', eyes: 'hooded', brows: 'natural', browColor: '#1b1412', mouth: 'lips-closed', expr: 'neutral', def: 'strong', eyeSize: 'small' }); c.acc.eyes = { id: 'banner-shades' }; },
 };

@@ -19,6 +19,9 @@ function ac_lens(kind, cx, s) {
     case 'square': return ac_rrect(cx - 26, y - 18, 52, 37, 9);
     case 'cat': return smooth([[cx - s * 23, y - 12], [cx + s * 4, y - 17], [cx + s * 29, y - 23], [cx + s * 25, y + 6], [cx + s * 6, y + 18], [cx - s * 16, y + 15], [cx - s * 24, y + 2]], true, .8);
     case 'aviator': return smooth([[cx - s * 22, y - 15], [cx + s * 2, y - 17], [cx + s * 26, y - 16], [cx + s * 24, y + 4], [cx + s * 10, y + 20], [cx - s * 8, y + 21], [cx - s * 20, y + 8]], true, .85);
+    /* sharp rectangular shades: a flat top bar, straight sides, a slightly narrower flat bottom, small corners */
+    case 'rect': { const t = y - 17, b = y + 14, o = cx - 28, i = cx + 28, bo = cx - 25, bi = cx + 25, r = 3;
+      return `M${o + r} ${t}L${i - r} ${t}Q${i} ${t} ${i} ${t + r}L${bi} ${b - r}Q${bi} ${b} ${bi - r} ${b}L${bo + r} ${b}Q${bo} ${b} ${bo} ${b - r}L${o} ${t + r}Q${o} ${t} ${o + r} ${t}Z`; }
     case 'swim': return ellD(cx + s * 2, y, 19, 15);
     case 'small': return ac_rrect(cx - 22, y - 15, 44, 30, 12);
     default: return ellD(cx, y, 23, 20);
@@ -37,7 +40,7 @@ function ac_glasses(c, o) {
     shine += ha_clip(c, d, L(`M${cx - 20} ${EYE_Y - 2}L${cx - 4} ${EYE_Y - 18}`, '#ffffff', 5, { op: o.dark ? .45 : .55 }) + L(`M${cx - 10} ${EYE_Y + 10}L${cx + 10} ${EYE_Y - 10}`, '#ffffff', 2.4, { op: o.dark ? .3 : .35 }), 'sh' + s);
     rims += fr ? L(d, ink(fr), fw + 3) + L(d, fr, fw) + L(d, shade(fr, .3), 1.4, { op: .5, a: `stroke-dasharray="14 60" stroke-dashoffset="-4"` }) : L(d, '#9aa2ad', 1.6, { op: .8 });
   }
-  const bridge = o.kind === 'swim' ? `M178 ${EYE_Y}Q200 ${EYE_Y - 6} 222 ${EYE_Y}` : `M${o.kind === 'square' ? 186 : 182} ${EYE_Y - 6}Q200 ${EYE_Y - 15} ${o.kind === 'square' ? 214 : 218} ${EYE_Y - 6}`;
+  const bridge = o.kind === 'rect' ? `M172 ${EYE_Y - 14}L228 ${EYE_Y - 14}` : o.kind === 'swim' ? `M178 ${EYE_Y}Q200 ${EYE_Y - 6} 222 ${EYE_Y}` : `M${o.kind === 'square' ? 186 : 182} ${EYE_Y - 6}Q200 ${EYE_Y - 15} ${o.kind === 'square' ? 214 : 218} ${EYE_Y - 6}`;
   const bc = fr || '#c0c7d0';
   return arms + lenses + shine + rims + L(bridge, ink(bc), (o.bw || 4) + 3) + L(bridge, bc, o.bw || 4);
 }
