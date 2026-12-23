@@ -234,7 +234,8 @@ ACC({ id: 'lanyard-school', name: 'School ID lanyard', group: 'Lanyards', slot: 
 ACC({ id: 'neck-phones', name: 'Neck headphones', group: 'Audio', slot: 'neck', colors: ['Shell', 'Cushion'], def: { c1: '#ff2e88', c2: '#363c45' },
   draw(c) {
     const cup = sg => { const x = 200 + sg * 40, y = 304; return trf(P(ac_rrect(-15, -20, 30, 40, 13), c.c2, { w: 2.6 }) + ha_S(c, ac_rrect(-13 + sg * 4, -18, 26, 36, 12), c.c1, [-13, -18, 26, 36], 'cp' + sg, { dk: .35 }) + E(sg * 4, 0, 6, 9, shade(c.c1, -.15), { w: 1.8 }), `translate(${x} ${y}) rotate(${sg * 62})`); };
-    return { body: limb('M168 290Q200 262 232 290', c.c1, 7, { ow: 5 }) + cup(-1) + cup(1) };
+    /* the band goes round the back of the neck; only the cups sit in front, on the collarbones */
+    return { back: limb('M166 300Q200 270 234 300', c.c1, 7, { ow: 5 }), body: cup(-1) + cup(1) };
   } });
 
 /* ---------- wrist ---------- */

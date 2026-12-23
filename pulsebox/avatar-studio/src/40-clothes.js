@@ -119,7 +119,7 @@ function across(s, t, w, k = 1) {
 const NECK = { crew: 'Q200 316 176 292', v: 'Q213 310 200 336Q187 310 176 292', scoop: 'Q200 326 176 292', closed: 'Q200 304 176 292', deepv: 'Q214 320 200 352Q186 320 176 292' };
 /* the torso: ex wider at the chest, hem y, hx wider at the hem, nl neckline */
 function bodyD(o = {}) {
-  const ex = o.ex || 0, hem = o.hem || 460, hx = o.hx ?? -5, hc = o.hc ?? 5;   // a slight waist taper by default
+  const ex = o.ex || 0, hem = o.hem || 460, hx = o.hx ?? -10, hc = o.hc ?? 5;   // a slight waist taper by default
   const l = x => f1(x - ex), r = x => f1(400 - x + ex);
   return `M176 292C152 293 ${l(130)} 296 ${l(116)} 306C${l(104)} 314 ${l(102)} 325 ${l(108)} 334C${l(115)} 341 ${l(122)} 346 ${l(124)} 358C${l(124)} 390 ${l(126 + hx * .5 - hx)} ${hem - 44} ${l(129 - hx * .5)} ${hem - 22}L${l(131 - hx)} ${hem}Q200 ${hem + hc} ${r(131 - hx)} ${hem}L${r(129 - hx * .5)} ${hem - 22}C${r(126 + hx * .5 - hx)} ${hem - 44} ${r(124)} 390 ${r(124)} 358C${r(122)} 346 ${r(115)} 341 ${r(108)} 334C${r(102)} 325 ${r(104)} 314 ${r(116)} 306C${r(130)} 296 248 293 224 292` + NECK[o.nl || 'crew'] + 'Z';
 }
@@ -130,7 +130,7 @@ const armhole = st => [`M${st} 293C${st - 2} 316 ${st - 12} 338 ${st - 32} 348`,
 /* the core top: sleeves (+ cuffs), torso, shading, neck rib, hem band, crisp outline. Returns { s, bd, sleeves } */
 function top(c, o = {}) {
   const fill = o.fill || c.fill, sf = o.sf || fill, out = { o: ink(c.c1) };
-  const sl = o.sl ?? .4, long = sl > .6, w0 = (o.sw0 ?? (long ? 42 : 46)) + (o.puff || 0), w1 = (o.sw1 ?? (long ? 37 : 43)) + (o.puff || 0);
+  const sl = o.sl ?? .4, long = sl > .6, w0 = (o.sw0 ?? (long ? 36 : 40)) + (o.puff || 0), w1 = (o.sw1 ?? (long ? 30 : 34)) + (o.puff || 0);   /* fitted sleeves */
   const sleeves = sl ? [-1, 1].map(s => tube(s, o.st0 ?? 0, sl, w0, w1, o.cap ?? 3)) : [];
   const bd = o.bd || bodyD(o);
   let s = o.under || '';
@@ -324,14 +324,16 @@ T('school-cardigan', 'Back-to-school cardigan', 'Seasonal', ['Main', 'Stripe'], 
    ========================================================================== */
 const legC = (s, y) => s < 0 ? 172 - 2 * (y - 446) / 120 : 228 + 2 * (y - 446) / 120;
 /* pants outline: y hem, aw half width at the hem, hip extra at the hips, fl flare */
+/* half width of a trouser leg at the hem: every style a little slimmer than first drawn, so trousers follow the leg */
+const legW = o => (o.aw ?? 26) - 4;
 function pantsD(o = {}) {
-  const y = o.y ?? 566, aw = o.aw ?? 26, hip = o.hip ?? 0, fl = o.fl || 0, cr = o.cr ?? 488;
+  const y = o.y ?? 566, aw = legW(o), hip = o.hip ?? 0, fl = o.fl || 0, cr = o.cr ?? 488;
   const xl = legC(-1, y), xr = legC(1, y), inL = Math.min(xl + aw, 196), inR = Math.max(xr - aw, 204);
   return `M134 436L266 436C${270 + hip} 450 ${273 + hip} 466 ${271 + hip} 482L${f1(xr + aw + fl)} ${y}Q${f1(xr + fl / 2)} ${y + 4} ${f1(inR)} ${y}L203 ${cr + 4}Q200 ${cr - 1} 197 ${cr + 4}L${f1(inL)} ${y}Q${f1(xl - fl / 2)} ${y + 4} ${f1(xl - aw - fl)} ${y}L${129 - hip} 482C${127 - hip} 466 ${130 - hip} 450 134 436Z`;
 }
 /* the outer edge x of a leg at height y (for stripes and pockets) */
-const outerX = (s, o, y) => { const Y = o.y ?? 566, aw = o.aw ?? 26, hip = o.hip ?? 0, fl = o.fl || 0, x0 = s < 0 ? 129 - hip : 271 + hip, x1 = s < 0 ? legC(-1, Y) - aw - fl : legC(1, Y) + aw + fl; return y <= 482 ? x0 : x0 + (x1 - x0) * (y - 482) / (Y - 482); };
-const cuffD = (s, o, h) => { const y = o.y ?? 566, aw = (o.aw ?? 26) + (o.fl || 0), x = legC(s, y), a = s < 0 ? x - aw : Math.max(x - aw, 204), b = s < 0 ? Math.min(x + aw, 196) : x + aw; return `M${f1(a - .5)} ${y - h}L${f1(b + .5)} ${y - h}L${f1(b)} ${y}Q${f1(x)} ${y + 4} ${f1(a)} ${y}Z`; };
+const outerX = (s, o, y) => { const Y = o.y ?? 566, aw = legW(o), hip = o.hip ?? 0, fl = o.fl || 0, x0 = s < 0 ? 129 - hip : 271 + hip, x1 = s < 0 ? legC(-1, Y) - aw - fl : legC(1, Y) + aw + fl; return y <= 482 ? x0 : x0 + (x1 - x0) * (y - 482) / (Y - 482); };
+const cuffD = (s, o, h) => { const y = o.y ?? 566, aw = legW(o) + (o.fl || 0), x = legC(s, y), a = s < 0 ? x - aw : Math.max(x - aw, 204), b = s < 0 ? Math.min(x + aw, 196) : x + aw; return `M${f1(a - .5)} ${y - h}L${f1(b + .5)} ${y - h}L${f1(b)} ${y}Q${f1(x)} ${y + 4} ${f1(a)} ${y}Z`; };
 function pants(c, o = {}) {
   const d = pantsD(o), out = oc(c), y = o.y ?? 566;
   let s = (o.under || '') + P(d, c.fill, out) + shadeOver(c, [d], { box: [120, 430, 160, 145], at: .5, k: .32, kb: .12 }) + clipTo(c, d, L('M120 448L280 448', ink(c.c1), 2, { op: .5 }) + (o.inner || ''));
