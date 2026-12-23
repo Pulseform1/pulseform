@@ -73,7 +73,9 @@ CSS = r"""
     .av-card .av-txt { padding-bottom: 22px; } .av-card p { display: none; }
     .av-card .av-btns { justify-content: center; } .av-card .av-go { width: 100%; justify-content: center; }
     .av-card .av-x { top: 10px; right: 10px; }
-    .av-card { padding-top: 232px; } .av-card .av-bg { height: 240px; bottom: auto; object-position: 76% 100%; -webkit-mask: linear-gradient(#000 80%, transparent); mask: linear-gradient(#000 80%, transparent); }
+    .av-card { padding-top: 270px; } /* the picture at its natural shape (813px wide at 280px tall), placed so the point between the two in suits (x 1370 of 1800, 619px in)
+       sits in the middle, but never so far left that its right edge leaves a gap */
+    .av-card .av-bg { height: 280px; width: auto; max-width: none; bottom: auto; right: auto; left: max(calc(50% - 619px), calc(100% - 813px)); object-fit: fill; -webkit-mask: linear-gradient(#000 80%, transparent); mask: linear-gradient(#000 80%, transparent); }
   }
   @media (prefers-reduced-motion: reduce) { .av-card::before, .av-card .av-go, .av-card .av-go::after, .av-card .av-crew img, .av-card .av-spark { animation: none; } .av-card .av-spark { opacity: .7; } }
   .av-ov { position: fixed; inset: 0; z-index: 2147483000; background: #0a0c12; }
