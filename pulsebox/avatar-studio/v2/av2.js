@@ -284,6 +284,18 @@
   const HAIRS = {};
   /* hats live in av2-hats.js (it fills this object) */
   const HATS = {};
+  /* accessories and face details live in av2-acc.js */
+  const ACC = {}, DETAILS = {}, BGS = {}, FRAMES = {};
+  const SLOTS = ['eyes', 'face', 'ear', 'neck', 'wrist', 'back', 'pet', 'float'];
+  /* the accessories an avatar wears; older test configs used face.glasses, watch and neck */
+  function accOf(cfg) {
+    const a = Object.assign({}, cfg.acc || {});
+    if (!cfg.acc) { const gl = { shades: 'shades-black', aviator: 'sun-aviator', round: 'glasses-round' }[cfg.face.glasses]; if (gl) a.eyes = { id: gl };
+      const w = { iced: 'watch-iced', gold: 'watch-gold', black: 'watch-black' }[cfg.watch && cfg.watch.id]; if (w) a.wrist = { id: w, side: cfg.watch.side };
+      const n = { chain: 'chain', silver: 'silver-chain' }[cfg.neck]; if (n) a.neck = { id: n }; }
+    const out = {}; for (const k of SLOTS) { const it = a[k] && a[k].id && ACC[a[k].id]; if (it) out[k] = { it, k: { c1: a[k].c1 || it.c1, c2: a[k].c2 || it.c2, side: a[k].side || 'R' } }; }
+    return out;
+  }
   function hairBack(cfg) { const H = HAIRS[cfg.hair.id]; return H && H.back ? H.back(cfg) : ''; }
   function hairFront(cfg) { const H = HAIRS[cfg.hair.id] || HAIRS['textured-crop']; return H && H.front ? H.front(cfg) : ''; }
   /* beards, in the hair colour (or their own) */
@@ -332,7 +344,8 @@
     const cfg = Object.assign({}, cfg0, { _uid: 'v' + (++UID).toString(36) }), uid = cfg._uid, g = geo(cfg), skin = cfg.skin, sd = shade(skin, -.16), sl = shade(skin, .14);
     const top = TOPS[cfg.top.id] || TOPS.tee, tc = { c1: cfg.top.c1 || top.c1, c2: cfg.top.c2 || top.c2 || '#f4f5f7', shirt: top.shirt };
     const bot = BOTTOMS[cfg.bottom.id] || BOTTOMS.jeans, bc = { c1: cfg.bottom.c1 || bot.c1, c2: cfg.bottom.c2 || bot.c2 || '#f4f5f7' };
-    const pose = POSES[cfg.pose] || POSES.relaxed;
+    const pose = POSES[cfg.pose] || POSES.relaxed, AC = accOf(cfg);
+    const backAcc = AC.back ? AC.back.it.draw(AC.back.k) : null, neckAcc = AC.neck ? AC.neck.it.draw(AC.neck.k) : null;
     const defs = `<defs><radialGradient id="${uid}f" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="${sl}"/><stop offset=".6" stop-color="${skin}"/><stop offset="1" stop-color="${sd}"/></radialGradient>` +
       `<linearGradient id="${uid}j" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${shade(tc.c1, .12)}"/><stop offset=".55" stop-color="${tc.c1}"/><stop offset="1" stop-color="${shade(tc.c1, -.22)}"/></linearGradient>` +
       `<linearGradient id="${uid}t" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${shade(bc.c1, .1)}"/><stop offset=".5" stop-color="${bc.c1}"/><stop offset="1" stop-color="${shade(bc.c1, -.22)}"/></linearGradient></defs>`;
@@ -343,6 +356,7 @@
     /* hair under a hat: hidden above the hat's line */
     const hcut = s0 => hat && hat.cut != null && s0 ? `<clipPath id="${uid}hcut"><rect x="-200" y="${hat.cut}" width="700" height="800"/></clipPath><g clip-path="url(#${uid}hcut)">${s0}</g>` : s0;
     out += `<g transform="${hrot}${HT}">${hat && hat.back ? hat.back(hk) : ''}${hcut(hairBack(cfg))}</g>`;
+    if (backAcc) out += backAcc.back;
     /* legs: skin first (shows under shorts and skirts), then the bottoms, then shoes */
     out += P(legsPath(g), bot.leggings ? bc.c2 : skin) + (bot.leggings ? '' : S(`M${g.L(g.hip / 2)} 440Q${g.L(g.hip / 2 - 4)} 446 ${g.L(g.hip / 2 - 8)} 442M${g.R(g.hip / 2)} 440Q${g.R(g.hip / 2 - 4)} 446 ${g.R(g.hip / 2 - 8)} 442`, sd, 1.4, { op: .5 }));
     if (bot.skirt) out += P(bot.skirtPath ? bot.skirtPath(g) : `M${g.L(g.hip - 2)} 314L${g.R(g.hip - 2)} 314L${g.R(g.hip + 18)} 408Q150 416 ${g.L(g.hip + 18)} 408Z`, `url(#${uid}t)`);
@@ -353,7 +367,8 @@
     out += P(torsoPath(g, top.hem), `url(#${uid}j)`);
     if (top.puffy) out += P(torsoPath(g, top.hem), 'none', { w: 3.2 });
     out += top.draw(tc, g, cfg);
-    if (cfg.neck && cfg.neck !== 'none') { const nc = cfg.neck === 'chain' ? '#e0b23e' : '#d8dee6'; out += S('M134 178Q150 214 166 178', shade(nc, -.4), 4.6) + S('M134 178Q150 214 166 178', nc, 3, { dash: '3 1.4' }); }
+    if (neckAcc) out += neckAcc.body;
+    if (backAcc) out += backAcc.front;
     /* neck and head */
     let h = P('M132 132L130 172Q150 180 170 172L168 132Z', skin) + P('M133 150Q150 162 167 150L167 140L133 140Z', sd, { s: 0, op: .7 });
     h += E(111, 104, 7, 12, skin) + E(189, 104, 7, 12, skin) + S('M110 98Q113 104 110 111M190 98Q187 104 190 111', sd, 1.4);
@@ -361,16 +376,21 @@
     if (!g.girl) h += beardSvg(cfg);
     if (cfg.face.freckles) for (const [x, y] of [[128, 116], [133, 119], [130, 122], [170, 116], [167, 119], [171, 122], [136, 115], [164, 115]]) h += C(x, y, .9, shade(skin, -.35), { s: 0, op: .7 });
     if (g.girl) h += E(128, 120, 7, 4, '#ff7d8a', { s: 0, op: .18 }) + E(172, 120, 7, 4, '#ff7d8a', { s: 0, op: .18 });
-    if (cfg.face.glasses !== 'shades' && cfg.face.glasses !== 'aviator') h += eyesSvg(cfg, skin, g.girl);
-    h += browsSvg(cfg, cfg.face.glasses === 'shades' ? 82 : 84);
+    if (cfg.face.detail && DETAILS[cfg.face.detail]) h += DETAILS[cfg.face.detail].draw(skin);
+    const seeEyes = !AC.eyes || AC.eyes.it.see;
+    if (seeEyes) h += eyesSvg(cfg, skin, g.girl);
+    h += browsSvg(cfg, seeEyes ? 84 : 82);
     h += S('M150 106L146 121Q150 125 155 121', sd, 2) + E(152, 117, 4, 2.4, sl, { s: 0, op: .5 });
     h += mouthSvg(cfg, skin);
+    if (AC.face) h += AC.face.it.draw(AC.face.k);
+    if (AC.ear) h += AC.ear.it.draw(AC.ear.k);
     h += hcut(hairFront(cfg));
-    h += glassesSvg(cfg);
+    if (AC.eyes) h += AC.eyes.it.draw(AC.eyes.k);
     if (hat) h += hat.front(hk);
     out += `<g transform="${hrot}${HT}">${h}</g>`;
     /* parts of a top that sit in front of the neck (turtlenecks, scarves, hood strings) */
     if (top.over) out += top.over(tc, g, cfg);
+    if (neckAcc && neckAcc.over) out += neckAcc.over;
     /* arms, hands, cuffs and the watch, on top */
     const sleeveCol = top.sleeveC === 'c2' ? tc.c2 : top.sleeveC || tc.c1;
     for (const s of [-1, 1]) {
@@ -384,16 +404,32 @@
       if (top.puffy && top.sleeve === 'long') { const A = armShape(g, s, el, wr, g.aw + 6); arm += S(`M${pt(at(A.Ea, A.Ei, 0))}L${pt(at(A.Ei, A.Ea, 0))}`, shade(sleeveCol, -.18), 1.6, { op: .8 }); }
       out += arm;
       /* the watch: on the chosen wrist, or the one the pose shows off */
-      const wside = pose.watch || cfg.watch.side || 'R';
-      const hasWatch = cfg.watch.id !== 'none' && ((wside === 'R') === (s > 0)) && ap.hand !== 'hidden';
-      if (hasWatch) out += watchSvg(cfg.watch.id, at(el, wr, .78), a);
+      if (AC.wrist && ap.hand !== 'hidden') { const wi = AC.wrist.it, wside = pose.watch || AC.wrist.k.side || 'R';
+        if (wi.both || (wside === 'R') === (s > 0)) out += wi.watch ? watchSvg(wi.watch, at(el, wr, .78), a) : wi.draw(AC.wrist.k)(at(el, wr, .78), a); }
       if (ap.hand === 'hidden') { const coat = top.hem > 345, py = coat ? 336 : Math.max(334, top.hem + 1), xa = s < 0 ? g.L(g.hip - 1) : g.R(g.hip - 26), xb = s < 0 ? g.L(g.hip - 26) : g.R(g.hip - 1), xm = 150 + s * (g.hip - 12);
         out += P(`M${f(xa)} ${py}Q${f(xm)} ${py + 4} ${f(xb)} ${py + 1}L${f(xb)} ${py + 30}L${f(xa)} ${py + 30}Z`, coat ? `url(#${uid}j)` : `url(#${uid}t)`, { s: 0 }) + S(`M${f(xa)} ${py}Q${f(xm)} ${py + 5} ${f(xb)} ${py + 1}`, INK, 2.2) + P(`M${f(150 + s * (g.hip - 28))} ${py - 7}c6 -2 11 2 11 8c-3 3 -8 2 -11 -1z`, skin, { w: 1.8 }); }
       else out += handSvg(ap.hand, ap.gp ? m(ap.gp) : wr, a, s, skin);
     }
-    const vb = o.view === 'head' ? '92 24 116 116' : o.view === 'torso' ? '40 150 220 220' : o.view === 'legs' ? '60 300 180 270' : o.view === 'feet' ? `66 ${g.ank - 46} 168 100` : o.view === 'face' ? '108 56 84 84' : o.view === 'bust' ? '30 -6 240 290' : o.view === 'hat' ? '66 -14 168 168' : `0 0 300 ${590}`;
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}"${o.w ? ` width="${o.w}" height="${o.h}"` : ''} role="img" aria-label="Avatar">${defs}${out}</svg>`;
+    if (AC.pet) out += AC.pet.it.draw(Object.assign({ foot: g.foot }, AC.pet.k));
+    if (AC.float) out += AC.float.it.draw(AC.float.k);
+    const vb = o.view === 'head' ? '92 24 116 116' : o.view === 'torso' ? '40 150 220 220' : o.view === 'legs' ? '60 300 180 270' : o.view === 'feet' ? `66 ${g.ank - 46} 168 100` : o.view === 'face' ? '108 56 84 84' : o.view === 'bust' ? '30 -6 240 290' : o.view === 'hat' ? '66 -14 168 168' : o.view === 'pfp' ? '64 0 172 172' : o.view === 'pet' ? `150 ${g.foot - 120} 150 140` : `0 0 300 ${590}`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}"${o.w ? ` width="${o.w}" height="${o.h}"` : ''} role="img" aria-label="Avatar">${defs}${o.bg ? cardBg(cfg, 300, 590) : ''}${out}</svg>`;
   }
-  const api = { av2Svg, defaultConfig, SKIN, HAIR_COLORS, EYE_COLORS, CLOTH, BUILDS, HEIGHTS, POSES, TOPS, BOTTOMS, SHOES, HAIRS, SHAPES, EYES, BROWS, MOUTHS, GLASSES, WATCHES, NECKS, BEARDS, HATS, shade, _k: { P, S, E, C, f, shade, lum, poly, lobes, star, INK, torsoPath, legsPath, armShape, PB_MARK, at, pt } };
+  /* the profile picture: a background, the head and shoulders, and a frame, in a circle or rounded square */
+  function pfpSvg(cfg, o = {}) {
+    const S0 = o.size || 256, shape = o.shape || 'circle', uid = 'p' + (++UID).toString(36);
+    const inner = av2Svg(cfg, { view: 'pfp' }).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+    const b = cfg.bg && cfg.bg.id && BGS[cfg.bg.id], fr = cfg.frame && cfg.frame.id && FRAMES[cfg.frame.id];
+    let bg = `<rect width="${S0}" height="${S0}" fill="#1d2231"/>`, frame = '';
+    try { if (b) bg = b.draw({ uid: uid + 'bg', c1: cfg.bg.c1 || b.def.c1, c2: cfg.bg.c2 || b.def.c2, item: b }, 0, 0, S0, S0); } catch (e) { console.error(e); }
+    try { if (fr) frame = fr.draw({ uid: uid + 'fr', c1: cfg.frame.c1 || fr.def.c1, c2: cfg.frame.c2 || fr.def.c2, anim: o.anim !== false, item: fr }, shape, S0); } catch (e) { console.error(e); }
+    const sd = api.sceneDefs ? api.sceneDefs() : '';
+    const clip = shape === 'circle' ? `<circle cx="${S0 / 2}" cy="${S0 / 2}" r="${S0 / 2}"/>` : `<rect width="${S0}" height="${S0}" rx="${S0 * .14}"/>`;
+    const [vx, vy, vw] = [64, 0, 172], k = S0 / vw;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S0} ${S0}"${o.w ? ` width="${o.w}" height="${o.w}"` : ''} role="img" aria-label="Profile picture"><defs>${sd}<clipPath id="${uid}c">${clip}</clipPath></defs><g clip-path="url(#${uid}c)">${bg}<g transform="scale(${f(k)}) translate(${-vx} ${-vy})">${inner}</g></g>${frame}</svg>`;
+  }
+  /* a background behind the full body (the big preview) */
+  function cardBg(cfg, w, h) { const b = cfg.bg && cfg.bg.id && BGS[cfg.bg.id]; if (!b) return ''; try { return b.draw({ uid: 'cb' + (++UID).toString(36), c1: cfg.bg.c1 || b.def.c1, c2: cfg.bg.c2 || b.def.c2, item: b }, 0, 0, w, h) + (api.sceneDefs ? `<defs>${api.sceneDefs()}</defs>` : ''); } catch (e) { return ''; } }
+  const api = { av2Svg, defaultConfig, SKIN, HAIR_COLORS, EYE_COLORS, CLOTH, BUILDS, HEIGHTS, POSES, TOPS, BOTTOMS, SHOES, HAIRS, SHAPES, EYES, BROWS, MOUTHS, GLASSES, WATCHES, NECKS, BEARDS, HATS, ACC, DETAILS, SLOTS, BGS, FRAMES, pfpSvg, cardBg, shade, _k: { P, S, E, C, f, shade, lum, poly, lobes, star, INK, torsoPath, legsPath, armShape, PB_MARK, at, pt } };
   if (typeof module !== 'undefined') module.exports = api; else window.AV2 = api;
 })();

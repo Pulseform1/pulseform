@@ -84,19 +84,24 @@
 <script src="av2-hair.js"></script>
 <script src="av2-hats.js"></script>
 <script src="av2-clothes.js"></script>
+<script src="av2-acc.js"></script>
+<script src="av2-scenes.js"></script>
 <script>
 (() => {
   const A = window.AV2, $ = id => document.getElementById(id);
   let cfg = A.defaultConfig(), tab = 'body', crowdSeed = 7;
   const clone = o => JSON.parse(JSON.stringify(o));
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const TABS = [['body', 'Body'], ['face', 'Face'], ['hair', 'Hair'], ['clothes', 'Clothes'], ['extras', 'Extras'], ['crowd', 'Crowd']];
+  const TABS = [['body', 'Body'], ['face', 'Face'], ['hair', 'Hair'], ['clothes', 'Clothes'], ['extras', 'Extras'], ['picture', 'Picture'], ['crowd', 'Crowd']];
+  let pshape = 'circle';
+  const SLOT_NAMES = { eyes: 'Glasses', face: 'Face stickers', ear: 'Earrings', neck: 'Neck', wrist: 'Wrist', back: 'On your back', pet: 'Pet', float: 'Floating around you' };
+  const SLOT_VIEW = { eyes: 'head', face: 'face', ear: 'head', neck: 'torso', wrist: 'torso', back: 'torso', pet: 'pet', float: 'bust' };
 
   const PRESETS = {
-    me: c => { Object.assign(c, { gender: 'boy', skin: A.SKIN[6], build: 'athletic', height: 'average', pose: 'tie' }); Object.assign(c.face, { shape: 'oval', brows: 'straight', mouth: 'smirk', glasses: 'shades', sparkle: true });
-      c.hair = { id: 'textured-crop', c1: '#86643f', c2: '#ead7a6' }; c.top = { id: 'suit-black' }; c.bottom = { id: 'suit-black-trousers' }; c.shoes = { id: 'suit-black-shoes' }; c.watch = { id: 'iced', side: 'L' }; },
-    friend: c => { Object.assign(c, { gender: 'boy', skin: A.SKIN[8], build: 'athletic', height: 'average', pose: 'watch' }); Object.assign(c.face, { shape: 'oval', brows: 'straight', mouth: 'pout', glasses: 'shades', browColor: '#24180f' });
-      c.hair = { id: 'waves', c1: '#4d2f20' }; c.top = { id: 'suit-black' }; c.bottom = { id: 'suit-black-trousers' }; c.shoes = { id: 'suit-black-shoes' }; c.watch = { id: 'iced', side: 'R' }; },
+    me: c => { Object.assign(c, { gender: 'boy', skin: A.SKIN[6], build: 'athletic', height: 'average', pose: 'tie' }); Object.assign(c.face, { shape: 'oval', brows: 'straight', mouth: 'smirk', sparkle: true });
+      c.hair = { id: 'textured-crop', c1: '#86643f', c2: '#ead7a6' }; c.top = { id: 'suit-black' }; c.bottom = { id: 'suit-black-trousers' }; c.shoes = { id: 'suit-black-shoes' }; c.acc = { eyes: { id: 'shades-black' }, wrist: { id: 'watch-iced', side: 'L' } }; },
+    friend: c => { Object.assign(c, { gender: 'boy', skin: A.SKIN[8], build: 'athletic', height: 'average', pose: 'watch' }); Object.assign(c.face, { shape: 'oval', brows: 'straight', mouth: 'pout', browColor: '#24180f' });
+      c.hair = { id: 'waves', c1: '#4d2f20' }; c.top = { id: 'suit-black' }; c.bottom = { id: 'suit-black-trousers' }; c.shoes = { id: 'suit-black-shoes' }; c.acc = { eyes: { id: 'shades-black' }, wrist: { id: 'watch-iced', side: 'R' } }; },
     fresh: () => {},
   };
 
@@ -139,13 +144,23 @@
       const SHO = A.SHOES[c.shoes.id];
       if (!SHO.locked) h += `<h3>Shoe colour</h3>` + sws('shoes.c1', A.CLOTH, c.shoes.c1 || SHO.c1) + `<h3>Shoe second colour</h3>` + sws('shoes.c2', A.CLOTH, c.shoes.c2 || SHO.c2);
     } else if (tab === 'extras') {
-      h += `<h3>Glasses</h3><div class="tiles">${Object.entries(A.GLASSES).map(([k, n]) => tile('face.glasses', k, n, variant(x => x.face.glasses = k, 'head'), k === c.face.glasses)).join('')}</div>`;
+      const AC = c.acc || {};
+      h += `<h3>Hat</h3><div class="tiles">${tile('hat.id', 'none', 'No hat', variant(x => x.hat = { id: 'none' }, 'hat'), !(c.hat && A.HATS[c.hat.id]))}${Object.entries(A.HATS).map(([k, t]) => tile('hat.id', k, t.name, variant(x => x.hat = { id: k }, 'hat'), c.hat && k === c.hat.id)).join('')}</div>`;
       const HT = c.hat && A.HATS[c.hat.id];
-      h += `<h3>Hat</h3><div class="tiles">${tile('hat.id', 'none', 'No hat', variant(x => x.hat = { id: 'none' }, 'hat'), !HT)}${Object.entries(A.HATS).map(([k, t]) => tile('hat.id', k, t.name, variant(x => x.hat = { id: k }, 'hat'), HT && k === c.hat.id)).join('')}</div>`;
       if (HT) h += `<h3>Hat colour</h3>` + sws('hat.c1', A.CLOTH.concat(['#f2c94c', '#c0c7d0']), c.hat.c1 || HT.c1) + `<h3>Hat second colour</h3>` + sws('hat.c2', A.CLOTH.concat(['#f2c94c', '#c6ff3d']), c.hat.c2 || HT.c2);
-      h += `<h3>Watch</h3>` + chips('watch.id', A.WATCHES, c.watch.id);
-      if (c.watch.id !== 'none') h += `<h3>Which wrist</h3>` + chips('watch.side', { L: 'Right wrist', R: 'Left wrist' }, c.watch.side) + `<p class="note">Your right wrist shows on the left of the picture.</p>`;
-      h += `<h3>Neck</h3>` + chips('neck', A.NECKS, c.neck);
+      for (const slot of A.SLOTS) {
+        const items = Object.entries(A.ACC).filter(([, it]) => it.slot === slot), cur = AC[slot] && AC[slot].id;
+        h += `<h3>${SLOT_NAMES[slot]}</h3><div class="tiles">${tile('acc.' + slot, '', 'None', variant(x => { x.acc = Object.assign({}, x.acc); delete x.acc[slot]; }, SLOT_VIEW[slot]), !cur)}${items.map(([k, it]) => tile('acc.' + slot, k, it.name, variant(x => { x.acc = Object.assign({}, x.acc, { [slot]: { id: k, side: 'R' } }); if (slot === 'pet') x.pose = 'relaxed'; }, SLOT_VIEW[slot]), k === cur, it.unlock ? '<span class="lock">UNLOCK</span>' : '')).join('')}</div>`;
+        if (cur) { const it = A.ACC[cur]; if (!it.watch) h += sws('accc.' + slot + '.c1', A.CLOTH.concat(['#f2c94c', '#c0c7d0']), AC[slot].c1 || it.c1); if (slot === 'wrist' && !it.both) h += chips('accs.wrist', { L: 'Right wrist', R: 'Left wrist' }, AC.wrist.side || 'R') + `<p class="note">Your right wrist shows on the left of the picture.</p>`; }
+      }
+      h += `<h3>Face detail</h3><div class="tiles">${Object.entries(A.DETAILS).map(([k, d]) => tile('face.detail', k, d.name, variant(x => { x.face.detail = k; x.acc = Object.assign({}, x.acc); delete x.acc.eyes; }, 'face'), k === (c.face.detail || 'none'))).join('')}</div>`;
+    } else if (tab === 'picture') {
+      h += `<h3>Your profile picture</h3><div class="row" style="align-items:center;gap:16px">${A.pfpSvg(c, { size: 256, shape: pshape, w: 160 })}${A.pfpSvg(c, { size: 256, shape: pshape, w: 64 })}${A.pfpSvg(c, { size: 256, shape: pshape, w: 32 })}</div>`;
+      h += `<h3>Shape</h3>` + chips('pshape', { circle: 'Circle', square: 'Rounded square' }, pshape);
+      const pv = fn => { const x = clone(c); fn(x); return A.pfpSvg(x, { size: 256, shape: pshape, anim: false }); };
+      h += `<h3>Background</h3><div class="tiles">${tile('bg.id', '', 'None', pv(x => x.bg = null), !(c.bg && c.bg.id))}${Object.entries(A.BGS).map(([k, b]) => tile('bg.id', k, b.name, pv(x => x.bg = { id: k }), c.bg && c.bg.id === k)).join('')}</div>`;
+      if (c.bg && c.bg.id) { const B = A.BGS[c.bg.id]; if (B.def.c1) h += `<h3>Background colours</h3>` + sws('bg.c1', A.CLOTH, c.bg.c1 || B.def.c1) + (B.def.c2 ? sws('bg.c2', A.CLOTH, c.bg.c2 || B.def.c2) : ''); }
+      h += `<h3>Frame</h3><div class="tiles">${tile('frame.id', '', 'None', pv(x => x.frame = null), !(c.frame && c.frame.id))}${Object.entries(A.FRAMES).map(([k, fr]) => tile('frame.id', k, fr.name, pv(x => x.frame = { id: k }), c.frame && c.frame.id === k)).join('')}</div>`;
     } else if (tab === 'crowd') {
       h += `<h3>A mixed crowd in the new style</h3><p class="note">Random avatars made from the same parts. Tap one to try it on.</p><div class="row" style="margin:10px 0"><button class="btn" type="button" data-shuffle>Shuffle the crowd</button></div><div class="crowd">`;
       for (let i = 0; i < 16; i++) { const x = randomCfg(crowdSeed * 100 + i); h += `<button type="button" data-try='${esc(JSON.stringify(x))}' aria-label="Try this avatar">${A.av2Svg(x)}</button>`; }
@@ -160,15 +175,17 @@
     c.pose = pick(['relaxed', 'pocket', 'hips', 'wave', 'relaxed', 'pockets']);
     const girlHair = ['long-straight', 'long-side-part', 'long-wavy', 'ponytail-high', 'bob', 'bob-bangs', 'afro-puffs', 'curly-medium', 'box-braids', 'space-buns', 'messy-bun', 'two-braids', 'pixie', 'lob-wavy', 'high-puff', 'locs-long'], boyHair = ['textured-crop', 'waves', 'curtains', 'buzz-cut', 'afro-medium', 'side-part', 'quiff', 'skin-fade', 'curly-top', 'high-top', 'messy', 'spiky-tips', 'cornrows', 'twists-short', 'slicked-back', 'mop-top'];
     c.hair = { id: pick(c.gender === 'girl' ? girlHair : boyHair), c1: pick(A.HAIR_COLORS.slice(0, 11)), c2: '#ead7a6' };
-    Object.assign(c.face, { shape: pick(keys(A.SHAPES)), eyes: pick(keys(A.EYES)), eyeColor: pick(A.EYE_COLORS), brows: pick(keys(A.BROWS)), mouth: pick(['smile', 'smile', 'smirk', 'grin', 'neutral']), glasses: r() < .2 ? pick(['shades', 'aviator', 'round']) : 'none', freckles: r() < .2 });
+    Object.assign(c.face, { shape: pick(keys(A.SHAPES)), eyes: pick(keys(A.EYES)), eyeColor: pick(A.EYE_COLORS), brows: pick(keys(A.BROWS)), mouth: pick(['smile', 'smile', 'smirk', 'grin', 'neutral']), freckles: r() < .2, detail: r() < .3 ? pick(Object.keys(A.DETAILS)) : 'none' });
+    const accOf = slot => Object.keys(A.ACC).filter(k => A.ACC[k].slot === slot && !A.ACC[k].unlock);
+    c.acc = {}; for (const [slot, pr] of [['eyes', .2], ['ear', .25], ['neck', .2], ['wrist', .2], ['back', .12], ['face', .08]]) if (r() < pr) c.acc[slot] = { id: pick(accOf(slot)), side: 'R' };
     const tops = keys(A.TOPS).filter(k => !A.TOPS[k].locked && !A.TOPS[k].exclusive); c.top = { id: pick(tops), c1: pick(A.CLOTH), c2: pick(A.CLOTH) };
     c.bottom = { id: pick(Object.keys(A.BOTTOMS).filter(k => !A.BOTTOMS[k].locked && !A.BOTTOMS[k].exclusive && (c.gender === 'girl' || !A.BOTTOMS[k].skirt))), c1: pick(['#2a6df4', '#1f2f6b', '#1c1f26', '#9aa1ad', '#2f7a4f', '#8a5a3c', '#e8dcc6', '#ff8fc4']) };
     c.shoes = { id: pick(Object.keys(A.SHOES).filter(k => !A.SHOES[k].locked && !A.SHOES[k].exclusive && k !== 'cozy-slippers')), c1: pick(A.CLOTH) };
-    c.watch = { id: r() < .25 ? pick(['iced', 'gold', 'black']) : 'none', side: 'R' }; c.hat = { id: r() < .3 ? pick(Object.keys(A.HATS).filter(k => !/helm|wizard|witch|ghost|pumpkin|santa|antler|crown|party|chef|grad|hard/.test(k))) : 'none' }; c.neck = r() < .15 ? 'chain' : 'none';
+    c.hat = { id: r() < .3 ? pick(Object.keys(A.HATS).filter(k => !/helm|wizard|witch|ghost|pumpkin|santa|antler|crown|party|chef|grad|hard/.test(k))) : 'none' };
     return c;
   }
   function stage() {
-    $('stage').innerHTML = A.av2Svg(cfg);
+    $('stage').innerHTML = A.av2Svg(cfg, { bg: true });
     $('poses').innerHTML = Object.entries(A.POSES).map(([k, p]) => `<button class="chip" type="button" data-k="pose" data-v="${k}" aria-pressed="${k === cfg.pose}">${esc(p.name)}</button>`).join('');
   }
   function tabs() { $('tabs').innerHTML = TABS.map(([k, n]) => `<button class="tab" type="button" role="tab" data-tab="${k}" aria-selected="${k === tab}">${n}</button>`).join(''); }
@@ -179,6 +196,13 @@
     else if (path === 'bottom.id') cfg.bottom = { id: v };
     else if (path === 'shoes.id') cfg.shoes = { id: v };
     else if (path === 'hat.id') cfg.hat = { id: v };
+    else if (a === 'acc') { cfg.acc = Object.assign({}, cfg.acc); if (v) { cfg.acc[b] = { id: v, side: (cfg.acc[b] && cfg.acc[b].side) || 'R' }; if (b === 'pet' && cfg.pose !== 'relaxed' && cfg.pose !== 'pocket') cfg.pose = 'relaxed'; } else delete cfg.acc[b]; }
+    else if (a === 'accc') { const [, sl, ck] = path.split('.'); cfg.acc[sl] = Object.assign({}, cfg.acc[sl], { [ck]: v }); }
+    else if (a === 'accs') { cfg.acc.wrist = Object.assign({}, cfg.acc.wrist, { side: v }); }
+    else if (path === 'pshape') pshape = v;
+    else if (path === 'bg.id') cfg.bg = v ? { id: v } : null;
+    else if (path === 'frame.id') cfg.frame = v ? { id: v } : null;
+    else if (a === 'bg' || a === 'frame') { cfg[a] = Object.assign({}, cfg[a], { [b]: v }); }
     else if (path.startsWith('hat.')) { cfg.hat = cfg.hat || { id: 'none' }; cfg.hat[b] = v; }
     else if (b) cfg[a][b] = v; else cfg[a] = v;
     if (path === 'gender' && v === 'girl') cfg.face.beard = 'none';
