@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Adds avatars to the Pulsebox home page (public/index.html). Usage: python3 hub-avatar.py public/index.html
 
-- A big "Make your avatar" banner (avatar lineup in pulsebox/avatar-studio/site/media/avatar-crew.webp, served at /media/avatar-crew.webp, plus a background crowd in media/avatar-crowd.webp) at the very top of the home page (under the header), for signed-in players who have no avatar yet.
+- A big "Make your avatar" banner (avatar lineup in pulsebox/avatar-studio/site/media/avatar-crew.webp, served at /media/avatar-crew.webp: one scene, the crowd and the two in suits) at the very top of the home page (under the header), for signed-in players who have no avatar yet.
   It opens the step-by-step creator (avatar-studio.html?site=1&wizard=1) full screen. Once the player saves,
   the card is gone for them (on every device: the avatar is kept under the 'avatar' key, which the page
   already copies to the player's account with the rest of their saves).
@@ -24,7 +24,7 @@ def put(anchor, new, before=True):
 CSS = r"""
 <style id="av-style">
   /* the banner: big title, glowing button, a lineup of avatars made with the creator, sparkles and a moving light on the edge */
-  .av-card { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.25fr); align-items: end; gap: 10px; margin: 0 0 22px; min-height: 300px;
+  .av-card { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: end; gap: 10px; margin: 0 0 22px; min-height: 380px;
     padding: 34px 34px 0 40px; border-radius: 26px; overflow: hidden; color: #fff;
     background: radial-gradient(60% 90% at 78% 100%, rgba(198,255,61,.32), transparent 70%), radial-gradient(50% 80% at 100% 0%, rgba(255,46,136,.38), transparent 70%),
       radial-gradient(70% 90% at 0% 100%, rgba(41,224,255,.28), transparent 70%), linear-gradient(135deg, #2a1259 0%, #161a3a 55%, #0b1a2e 100%);
@@ -36,8 +36,8 @@ CSS = r"""
   @property --av-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
   @keyframes av-ring { to { --av-a: 360deg; } }
   /* a big crowd far behind everything, even the words: dimmed, and fading out toward the top */
-  .av-card .av-bg { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: 0 100%; opacity: 1; pointer-events: none;
-    width: auto; max-width: none; right: auto; -webkit-mask: linear-gradient(90deg, #000 70%, transparent); mask: linear-gradient(90deg, #000 70%, transparent); }
+  /* one picture behind everything: the crowd across the whole banner, the two in suits standing in front on the right */
+  .av-card .av-bg { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: 100% 100%; pointer-events: none; }
   .av-card .av-txt::before { content: ''; position: absolute; inset: -30px -40px -10px -60px; z-index: -1; background: radial-gradient(closest-side, rgba(14,12,38,.82), rgba(14,12,38,.55) 60%, transparent); pointer-events: none; }
   .av-card p, .av-card .av-meta { text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 12px rgba(0,0,0,.7); }
   .av-card .av-txt { align-self: center; padding-bottom: 34px; position: relative; z-index: 2; }
@@ -73,7 +73,7 @@ CSS = r"""
     .av-card .av-txt { padding-bottom: 22px; } .av-card p { display: none; }
     .av-card .av-btns { justify-content: center; } .av-card .av-go { width: 100%; justify-content: center; }
     .av-card .av-x { top: 10px; right: 10px; }
-    .av-card .av-bg { display: none; }
+    .av-card { padding-top: 232px; } .av-card .av-bg { height: 240px; bottom: auto; object-position: 76% 100%; -webkit-mask: linear-gradient(#000 80%, transparent); mask: linear-gradient(#000 80%, transparent); }
   }
   @media (prefers-reduced-motion: reduce) { .av-card::before, .av-card .av-go, .av-card .av-go::after, .av-card .av-crew img, .av-card .av-spark { animation: none; } .av-card .av-spark { opacity: .7; } }
   .av-ov { position: fixed; inset: 0; z-index: 2147483000; background: #0a0c12; }
@@ -94,8 +94,7 @@ CARD = """<section class="av-card" id="avCard" hidden aria-labelledby="avCardTit
       <div class="av-txt"><span class="av-new">&#10022; NEW</span><h2 id="avCardTitle">Make your <em>avatar</em></h2>
         <p>Pick your face, hair, outfit and style, step by step. It becomes your picture everywhere on Pulsebox.</p>
         <div class="av-btns"><button class="av-go" type="button" data-av="start">Create my avatar <b aria-hidden="true">&rarr;</b></button><span class="av-meta">Free &middot; takes about a minute</span></div></div>
-      <img class="av-bg" src="/media/avatar-crowd.webp" alt="" aria-hidden="true" decoding="async" loading="lazy">
-      <div class="av-crew"><img src="/media/avatar-crew.webp" width="1000" height="427" alt="Avatars posing in front of a big crowd that stretches far back, the two in front in all-black suits with the Pulsebox logo, one fixing his tie with both hands and one checking his iced-out watch" decoding="async"></div>
+      <img class="av-bg" src="/media/avatar-crew.webp" width="1800" height="620" alt="A big crowd of avatars, with two in front in all-black suits with the Pulsebox logo, one fixing his tie with both hands and one checking his iced-out watch" decoding="async">
       <button class="av-x" type="button" data-av="later">Not now</button>
     </section>
     """
