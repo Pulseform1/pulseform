@@ -57,7 +57,7 @@ function avatarInner(cfg, uid, back) {
   const pets = slots.filter(k => k === 'pet').map(k => drawItem(ctx, 'acc', A[k]));
   const L_ = (k, list) => list.map(x => x[k] || '').join('');
   const bt = bodyT(cfg), H = s => s ? `<g transform="${headT(cfg).t}">${s}</g>` : '', tr = k => s => s ? `<g transform="${bt[k]}">${s}</g>` : '';
-  const B = tr('U'), LO = tr('L'), FT = tr('F'), PT = tr('P');
+  const B = s => tr('U')(fitBands(s, uid, ctx)), LO = tr('L'), FT = tr('F'), PT = tr('P');
   /* hair under a hat: hidden above the brim line (bald and buzz styles are never clipped) */
   let hb = hair.back || '', hf = hair.front || '';
   if (ctx.cut != null && ctx.hair && ctx.hair.hatClip !== false) {
@@ -110,9 +110,9 @@ function viewBox(cfg, o) {
 }
 function avatarSvg(cfg, o = {}) {
   volStart();
-  RPOSE = o.pose ? POSES[o.pose] || null : null;
+  RPOSE = o.pose ? POSES[o.pose] || null : null; RFIT = o.fit || 0;
   const uid = 'a' + (++RUID).toString(36) + '_', v = viewBox(cfg, o).map(f1), { defs, body } = o.bgOnly ? { defs: '', body: '' } : avatarInner(cfg, uid, o.back);
-  RPOSE = null;
+  RPOSE = null; RFIT = 0;
   let bg = '';
   if (o.bg && cfg.bg && cfg.bg.id) { const b = assetOf('bg', cfg.bg.id); if (b) { const c = { uid: uid + 'bg', c1: cfg.bg.c1 || b.def.c1, c2: cfg.bg.c2 || b.def.c2, def: s => s, item: b }; try { bg = b.draw(c, v[0], v[1], v[2], v[3]); } catch (e) { console.error(e); } } }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${v.join(' ')}"${o.cls ? ` class="${o.cls}"` : ''} role="img" aria-label="Avatar"><defs>${defs}${volDefs()}</defs>${bg}${o.fx ? lightFx(uid, body, v) : body}</svg>`;

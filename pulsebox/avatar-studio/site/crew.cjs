@@ -42,17 +42,17 @@ const OUT = process.argv[2] || require('path').resolve(__dirname, 'media/avatar-
       /* middle row */
       mk(c => { applyGender(c, 'boy'); c.skin = 's20'; applyPick(c, 'hair', 'high-top'); dress(c, ['varsity', '#c81e3a', '#f4f5f7'], ['slim-jeans', '#1a1d23'], ['hi-tops', '#c81e3a']); c.acc.neck = W('neck', 'chain', '#ffb020'); c.face.expr = 'confident'; }),
       mk(c => { applyGender(c, 'girl'); c.skin = 's04'; applyPick(c, 'hair', 'long-wavy'); c.hair.c1 = '#8d5a34'; dress(c, ['puffer', '#e8dcc6'], ['cargo-pants', '#363c45'], ['ankle-boots', '#5a3f2a']); c.acc.eyes = W('eyes', 'sun-aviator', '#ffb020', '#2459d6'); c.face.expr = 'happy'; }),
-      /* front and centre, side by side: the two of you in the all-black suit with the Pulsebox mark, arms crossed */
-      mk(c => { applyGender(c, 'boy'); window.__F.me(c); dress(c, ['suit-black', '#1a1d23', '#1a1d23'], ['suit-black-trousers', '#1a1d23'], ['suit-black-shoes', '#1a1d23', '#1a1d23']); }),
-      mk(c => { applyGender(c, 'boy'); window.__F.friend(c); dress(c, ['suit-black', '#1a1d23', '#1a1d23'], ['suit-black-trousers', '#1a1d23'], ['suit-black-shoes', '#1a1d23', '#1a1d23']); }),
+      /* front and centre, side by side: the two of you in the all-black suit with the Pulsebox mark, athletic, drawn with a V-shaped fit (broad shoulders, narrow waist) */
+      mk(c => { applyGender(c, 'boy'); window.__F.me(c); c.body.build = 'athletic'; dress(c, ['suit-black', '#1a1d23', '#1a1d23'], ['suit-black-trousers', '#1a1d23'], ['suit-black-shoes', '#1a1d23', '#1a1d23']); }),
+      mk(c => { applyGender(c, 'boy'); window.__F.friend(c); c.body.build = 'athletic'; dress(c, ['suit-black', '#1a1d23', '#1a1d23'], ['suit-black-trousers', '#1a1d23'], ['suit-black-shoes', '#1a1d23', '#1a1d23']); }),
     ];
     /* positions (centre x, feet y, scale, layer): back row high and small, the front one big */
-    const POS = [[130, 400, .66, 1], [870, 400, .66, 1], [265, 420, .7, 2], [735, 420, .7, 2], [424, 532, 1.08, 3], [576, 532, 1.08, 4]];
+    const POS = [[130, 400, .66, 1], [870, 400, .66, 1], [265, 420, .7, 2], [735, 420, .7, 2], [402, 532, 1.08, 3], [598, 532, 1.08, 4]];
     /* the four beside you are part of the crowd now: same haze as its front row, so only the two of you stand out */
     const HAZE = 'filter:brightness(.8) saturate(.8) blur(.25px)';
     const W0 = 230, H0 = 410;
-    /* each one poses: hand on hip, wave, hands on hips, a lean, and the front one with arms crossed */
-    const POSE = ['hip', 'wave', 'lean', 'hips', 'crossed', 'crossed'];
+    /* each one poses: hand on hip, wave, hands on hips, a lean; the two in front: one fixing his tie with both hands, one checking his iced-out watch */
+    const POSE = ['hip', 'wave', 'lean', 'hips', 'tie', 'watch'];
     /* ten more people behind, rows of 4, 3, 2 and 1 going far back: smaller, higher and hazier the further they are */
     const pol = { owned: allIds(), disabled: new Set() }, far = [];
     /* the V keeps going back: five more on each side, each one higher, smaller and hazier, toward a point behind the leads */
@@ -70,7 +70,7 @@ const OUT = process.argv[2] || require('path').resolve(__dirname, 'media/avatar-
     const back = far.map((f, i) => { const w = W0 * f.k, hh = H0 * f.k;
       return `<div style="position:absolute;left:${f.x - w / 2}px;top:${f.y - hh}px;width:${w}px;height:${hh}px;z-index:${f.z};filter:brightness(${.55 + f.fade * .45}) saturate(${.5 + f.fade * .5}) blur(${(1 - f.fade) * 1.4}px)">${avatarSvg(f.c, { view: 'full', tall: true, pose: f.pose }).replace('<svg', `<svg width="${w}" height="${hh}"`)}</div>`; }).join('');
     const h = crew.map((c, i) => { const [x, y, k, z] = POS[i], w = W0 * k, hh = H0 * k;
-      return `<div style="position:absolute;left:${x - w / 2}px;top:${y - hh}px;width:${w}px;height:${hh}px;z-index:${z};${i < 4 ? HAZE : ''}">${avatarSvg(c, { view: 'full', tall: true, pose: POSE[i] }).replace('<svg', `<svg width="${w}" height="${hh}"`)}</div>`; }).join('');
+      return `<div style="position:absolute;left:${x - w / 2}px;top:${y - hh}px;width:${w}px;height:${hh}px;z-index:${z};${i < 4 ? HAZE : ''}">${avatarSvg(c, { view: 'full', tall: true, pose: POSE[i], fit: i >= 4 ? 1.2 : 0 }).replace('<svg', `<svg width="${w}" height="${hh}"`)}</div>`; }).join('');
     document.body.innerHTML = `<div id="crew" style="position:relative;width:1000px;height:540px">${back}${h}</div>`;
     document.body.style.cssText = 'margin:0;background:transparent'; document.documentElement.style.background = 'transparent';
   });

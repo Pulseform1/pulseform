@@ -143,7 +143,7 @@ function legsSkinSvg(ctx) {
 }
 function upperSkinSvg(ctx) {
   const { skin, uid } = ctx, o = skinInk(skin);
-  return P(G.torso, skin, { o, w: 3 }) + both(s => { const d = armPath(s); return P(d, skin, { o, w: 3 }) + limbShade(d, skin, uid, 'ar' + (s < 0 ? 'l' : 'r'), s) + `<path d="${d}" fill="none" stroke="${o}" stroke-width="1.5" stroke-opacity=".5"/>` + L(`M${f1(s < 0 ? 100 : 290)} 384q4 2 9 -1`, shade(skin, -.3), 1.4, { op: .4 }); });
+  return P(G.torso, skin, { o, w: 3 }) + both(s => { const d = armPath(s); return P(d, skin, { o, w: 3 }) + limbShade(d, skin, uid, 'ar' + (s < 0 ? 'l' : 'r'), s) + `<path d="${d}" fill="none" stroke="${o}" stroke-width="1.5" stroke-opacity=".5"/>` + (RPOSE && (s < 0 ? RPOSE.L : RPOSE.R) ? '' : L(`M${f1(s < 0 ? 100 : 290)} 384q4 2 9 -1`, shade(skin, -.3), 1.4, { op: .4 })); });
 }
 /* relaxed open hands, palms toward the body: a slim palm, four fingers hanging with a soft curl, the thumb in front */
 function handsSvg(ctx) {
@@ -160,6 +160,26 @@ function handsSvg(ctx) {
     return f + P(palm, skin, { o, w: 2.4 }) + E(x + s * 3, y + 6, 4, 8, dk, { w: 0, op: .22 }) + thumb +
       L(`M${f1(x + n * 3)} ${f1(y - 2)}q${f1(n * 1.5)} 5 ${f1(n * 1)} 10`, '#ffffff', 1.3, { op: .2 });
   };
+  /* a closed fist (for poses): the back of the hand, four knuckles along the end and the thumb wrapped across the front */
+  const fist = s => {
+    const [x0, y0] = s < 0 ? G.handL : G.handR, x = x0, y = y0 - 8, n = -s;
+    const back = smooth([[x + s * 8, y - 6], [x + s * 10, y + 8], [x + s * 9, y + 19], [x + n * 9, y + 20], [x + n * 10, y + 8], [x + n * 8, y - 6]], true, .9);
+    const kn = [-6.6, -2.2, 2.2, 6.6].map(dx => E(x + dx, y + 19, 3.4, 3, skin, { o, w: 1.6 })).join('');
+    return P(back, skin, { o, w: 2.4 }) + kn + [-4.4, 0, 4.4].map(dx => L(`M${f1(x + dx)} ${f1(y + 12)}l0 6`, o, 1.2, { op: .4 })).join('') +
+      P(`M${f1(x + n * 9)} ${f1(y + 4)}Q${f1(x)} ${f1(y + 7)} ${f1(x + s * 3)} ${f1(y + 12)}Q${f1(x)} ${f1(y + 15)} ${f1(x + n * 9.5)} ${f1(y + 12)}Z`, skin, { o, w: 1.8 }) +
+      E(x + s * 3, y + 3, 4, 7, dk, { w: 0, op: .2 });
+  };
+  /* an iced-out watch on the wrist (poses only): a diamond band and bezel, sparkles and a pale blue face */
+  const watch = s => {
+    const [x0, y0] = s < 0 ? G.handL : G.handR, x = x0, y = y0 - 15, ice = '#eef4fb', rim = '#9aa8b8';
+    let d = P(`M${x - 13} ${y - 6}L${x + 13} ${y - 6}L${x + 13} ${y + 5}L${x - 13} ${y + 5}Z`, ice, { o: rim, w: 1.4 });
+    for (let i = -11; i <= 11; i += 3.7) d += C(x + i, y - 2.6, 1.3, '#ffffff', { o: '#b8d4ee', w: .6 }) + C(x + i + 1.8, y + 1.8, 1.3, '#ffffff', { o: '#b8d4ee', w: .6 });
+    d += C(x, y, 8.6, ice, { o: rim, w: 1.4 });
+    for (let a = 0; a < 12; a++) { const t = a * Math.PI / 6; d += C(x + Math.cos(t) * 7.2, y + Math.sin(t) * 7.2, 1.2, '#ffffff', { o: '#a9c8e6', w: .5 }); }
+    d += C(x, y, 5.6, '#cfe6ff', { o: '#7f95ad', w: 1 }) + L(`M${x} ${y}l0 -3.6M${x} ${y}l2.6 1.2`, '#34404e', 1, {}) + C(x - 2, y - 2, 1.4, '#ffffff', { w: 0, op: .9 });
+    const star = (sx, sy, r) => P(`M${sx} ${sy - r}L${sx + r * .25} ${sy - r * .25}L${sx + r} ${sy}L${sx + r * .25} ${sy + r * .25}L${sx} ${sy + r}L${sx - r * .25} ${sy + r * .25}L${sx - r} ${sy}L${sx - r * .25} ${sy - r * .25}Z`, '#ffffff', { w: 0 });
+    return d + star(x + 9, y - 8, 4.2) + star(x - 10, y + 6, 3);
+  };
   if (RPOSE && RPOSE.crossed) return '';
-  return both(s => { const [x0, y0] = s < 0 ? G.handL : G.handR, h = trf(hand(s), `translate(${x0} ${y0 - 14}) scale(1.32) translate(${-x0} ${-(y0 - 14)})`), t = handT(s); return t ? trf(h, t) : h; });
+  return both(s => { const wp = RPOSE && (s < 0 ? RPOSE.L : RPOSE.R); if (wp && wp.watch) { const [x0, y0] = s < 0 ? G.handL : G.handR, h = trf(hand(s) + watch(s), `translate(${x0} ${y0 - 14}) scale(1.32) translate(${-x0} ${-(y0 - 14)})`); return trf(h, handT(s)); } if (RPOSE && (s < 0 ? RPOSE.L : RPOSE.R) && (s < 0 ? RPOSE.L : RPOSE.R).fist) { const [x0, y0] = s < 0 ? G.handL : G.handR; return trf(trf(fist(s), `translate(${x0} ${y0 - 14}) scale(1.55) translate(${-x0} ${-(y0 - 14)})`), handT(s)); } const pp = RPOSE && (s < 0 ? RPOSE.L : RPOSE.R); if (pp && pp.hide) return ''; const [x0, y0] = s < 0 ? G.handL : G.handR, h = trf(hand(s), `translate(${x0} ${y0 - 14}) scale(1.32) translate(${-x0} ${-(y0 - 14)})`), t = handT(s); return t ? trf(h, t) : h; });
 }

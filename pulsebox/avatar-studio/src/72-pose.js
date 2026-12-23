@@ -7,6 +7,18 @@
    right arm (R). Leave a side out to keep it relaxed.
    ========================================================================== */
 let RPOSE = null;
+/* a fitter, stronger upper body for pictures (avatarSvg(cfg, { fit: 1 })): wider at the shoulders, narrower at the waist.
+   The upper body is drawn in thin horizontal bands, each stretched a little differently, so the outline tapers smoothly. */
+let RFIT = 0;
+function fitBands(s, uid, ctx) {
+  if (!RFIT || !s) return s;
+  const A = 1 + .12 * RFIT, W = 1 - .15 * RFIT, y0 = 316, y1 = 462, n = 60, st = (y1 - y0) / n;
+  const sx = y => { const t = Math.min(1, Math.max(0, (y - y0) / (y1 - y0))), e = t * t * (3 - 2 * t); return A + (W - A) * e; };
+  if (!ctx.fitDone) { ctx.fitDone = 1; let d = ''; for (let i = -1; i <= n; i++) { const a = i < 0 ? -400 : y0 + i * st, b = i === n ? 1200 : y0 + (i + 1) * st; d += `<clipPath id="${uid}ft${i + 1}"><rect x="-400" y="${f1(a - .4)}" width="1200" height="${f1(b - a + .8)}"/></clipPath>`; } ctx.def(d); }
+  let out = '';
+  for (let i = -1; i <= n; i++) { const yc = i < 0 ? y0 : i === n ? y1 : y0 + (i + .5) * st; out += `<g clip-path="url(#${uid}ft${i + 1})" opacity=".999"><g transform="translate(200 0) scale(${sx(yc).toFixed(4)} 1) translate(-200 0)">${s}</g></g>`; }
+  return out;
+}
 const POSES = {
   /* one hand on the hip (the viewer's left), the other relaxed */
   hip: { L: { c: [18, 388], w: [126, 440] }, tilt: -2, head: 4 },
@@ -18,6 +30,14 @@ const POSES = {
   lean: { L: { c: [90, 384], w: [112, 458] }, R: { c: [312, 392], w: [300, 466] }, tilt: 3.5, head: 6 },
   /* arms crossed over the chest: upper arms to the elbows, forearms drawn across on top */
   crossed: { L: { c: [104, 366], w: [118, 408] }, R: { c: [296, 366], w: [282, 408] }, crossed: true, head: 3 },
+  /* fixing the tie with both hands (an iced-out watch on the wearer's right wrist, the viewer's left) */
+  tie: { L: { c: [104, 474], w: [178, 348], watch: true }, R: { c: [296, 474], w: [222, 348] }, head: -3 },
+  /* one arm flexed up to show the bicep, the other hand in the pocket */
+  /* checking the watch: the forearm raised across the front, head turned toward it, the other hand in the pocket (watch on the wearer's left wrist, the viewer's right) */
+  watch: { R: { c: [392, 384], w: [266, 314], watch: true }, L: { c: [28, 404], w: [142, 456], hide: true }, tilt: -1, head: 17 },
+  flex: { R: { c: [392, 342], w: [352, 246], fist: true }, L: { c: [28, 404], w: [142, 456], hide: true }, tilt: -1.5, head: 6 },
+  /* both hands in the pockets, elbows out */
+  pockets: { L: { c: [40, 410], w: [150, 456], hide: true }, R: { c: [360, 410], w: [250, 456], hide: true }, head: 2 },
 };
 /* the arm of one side in the left-arm frame (the right arm is mirrored by the callers) */
 function armGeo(s) {
