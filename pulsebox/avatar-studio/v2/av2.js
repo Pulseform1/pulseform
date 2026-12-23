@@ -282,6 +282,8 @@
   }
   /* hairstyles live in av2-hair.js (it fills this object); hairBack/hairFront draw the chosen one */
   const HAIRS = {};
+  /* hats live in av2-hats.js (it fills this object) */
+  const HATS = {};
   function hairBack(cfg) { const H = HAIRS[cfg.hair.id]; return H && H.back ? H.back(cfg) : ''; }
   function hairFront(cfg) { const H = HAIRS[cfg.hair.id] || HAIRS['textured-crop']; return H && H.front ? H.front(cfg) : ''; }
   /* beards, in the hair colour (or their own) */
@@ -324,7 +326,7 @@
     return { gender: 'boy', skin: SKIN[6], build: 'athletic', height: 'average', pose: 'relaxed',
       face: { shape: 'oval', eyes: 'almond', eyeColor: EYE_COLORS[1], brows: 'straight', mouth: 'smile', glasses: 'none', sparkle: false, freckles: false, beard: 'none' },
       hair: { id: 'textured-crop', c1: '#86643f', c2: '#ead7a6' }, top: { id: 'tee', c1: TOPS.tee.c1 }, bottom: { id: 'jeans', c1: BOTTOMS.jeans.c1 }, shoes: { id: 'sneakers' },
-      watch: { id: 'none', side: 'R' }, neck: 'none' };
+      watch: { id: 'none', side: 'R' }, neck: 'none', hat: { id: 'none' } };
   }
   function av2Svg(cfg0, o = {}) {
     const cfg = Object.assign({}, cfg0, { _uid: 'v' + (++UID).toString(36) }), uid = cfg._uid, g = geo(cfg), skin = cfg.skin, sd = shade(skin, -.16), sl = shade(skin, .14);
@@ -337,7 +339,10 @@
     const HT = `translate(150 158) scale(1.12) translate(-150 -150)`, hrot = pose.head ? `rotate(${pose.head} 150 160) ` : '';
     let out = `<ellipse cx="150" cy="${g.foot}" rx="72" ry="9" fill="#05060a" opacity=".3"/>`;
     /* hair that hangs behind the body */
-    out += `<g transform="${hrot}${HT}">${hairBack(cfg)}</g>`;
+    const hat = cfg.hat && HATS[cfg.hat.id], hk = hat ? { c1: cfg.hat.c1 || hat.c1, c2: cfg.hat.c2 || hat.c2, uid } : null;
+    /* hair under a hat: hidden above the hat's line */
+    const hcut = s0 => hat && hat.cut != null && s0 ? `<clipPath id="${uid}hcut"><rect x="-200" y="${hat.cut}" width="700" height="800"/></clipPath><g clip-path="url(#${uid}hcut)">${s0}</g>` : s0;
+    out += `<g transform="${hrot}${HT}">${hat && hat.back ? hat.back(hk) : ''}${hcut(hairBack(cfg))}</g>`;
     /* legs: skin first (shows under shorts and skirts), then the bottoms, then shoes */
     out += P(legsPath(g), skin) + S(`M${g.L(g.hip / 2)} 440Q${g.L(g.hip / 2 - 4)} 446 ${g.L(g.hip / 2 - 8)} 442M${g.R(g.hip / 2)} 440Q${g.R(g.hip / 2 - 4)} 446 ${g.R(g.hip / 2 - 8)} 442`, sd, 1.4, { op: .5 });
     if (bot.skirt) out += P(`M${g.L(g.hip - 2)} 314L${g.R(g.hip - 2)} 314L${g.R(g.hip + 18)} 408Q150 416 ${g.L(g.hip + 18)} 408Z`, `url(#${uid}t)`);
@@ -360,8 +365,9 @@
     h += browsSvg(cfg, cfg.face.glasses === 'shades' ? 82 : 84);
     h += S('M150 106L146 121Q150 125 155 121', sd, 2) + E(152, 117, 4, 2.4, sl, { s: 0, op: .5 });
     h += mouthSvg(cfg, skin);
-    h += hairFront(cfg);
+    h += hcut(hairFront(cfg));
     h += glassesSvg(cfg);
+    if (hat) h += hat.front(hk);
     out += `<g transform="${hrot}${HT}">${h}</g>`;
     /* arms, hands, cuffs and the watch, on top */
     const sleeveCol = top.sleeveC === 'c2' ? tc.c2 : tc.c1;
@@ -384,6 +390,6 @@
     const vb = o.view === 'head' ? '92 24 116 116' : o.view === 'torso' ? '40 150 220 220' : o.view === 'legs' ? '60 300 180 270' : o.view === 'feet' ? `66 ${g.ank - 46} 168 100` : o.view === 'face' ? '108 56 84 84' : o.view === 'bust' ? '30 -6 240 290' : `0 0 300 ${590}`;
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}"${o.w ? ` width="${o.w}" height="${o.h}"` : ''} role="img" aria-label="Avatar">${defs}${out}</svg>`;
   }
-  const api = { av2Svg, defaultConfig, SKIN, HAIR_COLORS, EYE_COLORS, CLOTH, BUILDS, HEIGHTS, POSES, TOPS, BOTTOMS, SHOES, HAIRS, SHAPES, EYES, BROWS, MOUTHS, GLASSES, WATCHES, NECKS, BEARDS, shade, _k: { P, S, E, C, f, shade, lum, poly, lobes, star, INK } };
+  const api = { av2Svg, defaultConfig, SKIN, HAIR_COLORS, EYE_COLORS, CLOTH, BUILDS, HEIGHTS, POSES, TOPS, BOTTOMS, SHOES, HAIRS, SHAPES, EYES, BROWS, MOUTHS, GLASSES, WATCHES, NECKS, BEARDS, HATS, shade, _k: { P, S, E, C, f, shade, lum, poly, lobes, star, INK } };
   if (typeof module !== 'undefined') module.exports = api; else window.AV2 = api;
 })();

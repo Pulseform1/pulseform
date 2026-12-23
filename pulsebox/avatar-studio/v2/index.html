@@ -82,6 +82,7 @@
 </main>
 <script src="av2.js"></script>
 <script src="av2-hair.js"></script>
+<script src="av2-hats.js"></script>
 <script>
 (() => {
   const A = window.AV2, $ = id => document.getElementById(id);
@@ -136,6 +137,9 @@
       if (!A.SHOES[c.shoes.id].dress) h += `<h3>Shoe colour</h3>` + sws('shoes.c1', A.CLOTH, c.shoes.c1 || A.SHOES[c.shoes.id].c1);
     } else if (tab === 'extras') {
       h += `<h3>Glasses</h3><div class="tiles">${Object.entries(A.GLASSES).map(([k, n]) => tile('face.glasses', k, n, variant(x => x.face.glasses = k, 'head'), k === c.face.glasses)).join('')}</div>`;
+      const HT = c.hat && A.HATS[c.hat.id];
+      h += `<h3>Hat</h3><div class="tiles">${tile('hat.id', 'none', 'No hat', variant(x => x.hat = { id: 'none' }, 'bust'), !HT)}${Object.entries(A.HATS).map(([k, t]) => tile('hat.id', k, t.name, variant(x => x.hat = { id: k }, 'bust'), HT && k === c.hat.id)).join('')}</div>`;
+      if (HT) h += `<h3>Hat colour</h3>` + sws('hat.c1', A.CLOTH.concat(['#f2c94c', '#c0c7d0']), c.hat.c1 || HT.c1) + `<h3>Hat second colour</h3>` + sws('hat.c2', A.CLOTH.concat(['#f2c94c', '#c6ff3d']), c.hat.c2 || HT.c2);
       h += `<h3>Watch</h3>` + chips('watch.id', A.WATCHES, c.watch.id);
       if (c.watch.id !== 'none') h += `<h3>Which wrist</h3>` + chips('watch.side', { L: 'Right wrist', R: 'Left wrist' }, c.watch.side) + `<p class="note">Your right wrist shows on the left of the picture.</p>`;
       h += `<h3>Neck</h3>` + chips('neck', A.NECKS, c.neck);
@@ -157,7 +161,7 @@
     const tops = keys(A.TOPS).filter(k => !A.TOPS[k].locked); c.top = { id: pick(tops), c1: pick(A.CLOTH), c2: pick(A.CLOTH) };
     c.bottom = { id: pick(c.gender === 'girl' ? ['jeans', 'skirt', 'shorts', 'sweats'] : ['jeans', 'trousers', 'sweats', 'shorts']), c1: pick(['#2a6df4', '#1f2f6b', '#1c1f26', '#9aa1ad', '#2f7a4f', '#8a5a3c', '#e8dcc6', '#ff8fc4']) };
     c.shoes = { id: pick(['sneakers', 'hitops', 'boots', 'sneakers']), c1: pick(A.CLOTH) };
-    c.watch = { id: r() < .25 ? pick(['iced', 'gold', 'black']) : 'none', side: 'R' }; c.neck = r() < .15 ? 'chain' : 'none';
+    c.watch = { id: r() < .25 ? pick(['iced', 'gold', 'black']) : 'none', side: 'R' }; c.hat = { id: r() < .3 ? pick(Object.keys(A.HATS).filter(k => !/helm|wizard|witch|ghost|pumpkin|santa|antler|crown|party|chef|grad|hard/.test(k))) : 'none' }; c.neck = r() < .15 ? 'chain' : 'none';
     return c;
   }
   function stage() {
@@ -171,6 +175,8 @@
     else if (path === 'top.id') cfg.top = { id: v, c1: cfg.top.id === v ? cfg.top.c1 : undefined };
     else if (path === 'bottom.id') cfg.bottom = { id: v, c1: cfg.bottom.c1 };
     else if (path === 'shoes.id') cfg.shoes = { id: v };
+    else if (path === 'hat.id') cfg.hat = { id: v };
+    else if (path.startsWith('hat.')) { cfg.hat = cfg.hat || { id: 'none' }; cfg.hat[b] = v; }
     else if (b) cfg[a][b] = v; else cfg[a] = v;
     if (path === 'gender' && v === 'girl') cfg.face.beard = 'none';
   }
