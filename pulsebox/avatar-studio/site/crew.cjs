@@ -17,7 +17,7 @@ const OUT = process.argv[2] || require('path').resolve(__dirname, 'media/avatar-
       mk(c => { applyGender(c, 'boy'); c.skin = 's20'; applyPick(c, 'hair', 'high-top'); dress(c, ['varsity', '#c81e3a', '#f4f5f7'], ['slim-jeans', '#1a1d23'], ['hi-tops', '#c81e3a']); c.acc.neck = W('neck', 'chain', '#ffb020'); c.face.expr = 'confident'; }),
       mk(c => { applyGender(c, 'girl'); c.skin = 's04'; applyPick(c, 'hair', 'long-wavy'); c.hair.c1 = '#8d5a34'; dress(c, ['puffer', '#e8dcc6'], ['cargo-pants', '#363c45'], ['ankle-boots', '#5a3f2a']); c.acc.eyes = W('eyes', 'sun-aviator', '#ffb020', '#2459d6'); c.face.expr = 'happy'; }),
       /* front and centre: the all-black suit with the Pulsebox mark, black sunglasses */
-      mk(c => { applyGender(c, 'boy'); c.skin = 's10'; applyPick(c, 'hair', 'spiky'); c.hair.c1 = '#d9a865'; dress(c, ['suit-black', '#1a1d23', '#1a1d23'], ['suit-black-trousers', '#1a1d23'], ['suit-black-shoes', '#1a1d23', '#1a1d23']); c.acc.eyes = W('eyes', 'sun-round', '#1a1d23', '#1a1d23'); c.face.expr = 'confident'; }),
+      mk(c => { applyGender(c, 'boy'); c.skin = 's05'; applyPick(c, 'hair', 'spiky'); c.hair.c1 = '#d9a865'; dress(c, ['suit-black', '#1a1d23', '#1a1d23'], ['suit-black-trousers', '#1a1d23'], ['suit-black-shoes', '#1a1d23', '#1a1d23']); c.acc.eyes = W('eyes', 'sun-round', '#1a1d23', '#1a1d23'); c.face.expr = 'confident'; }),
     ];
     /* positions (centre x, feet y, scale, layer): back row high and small, the front one big */
     const POS = [[255, 440, .84, 1], [745, 440, .84, 1], [370, 480, .92, 2], [630, 480, .92, 2], [500, 530, 1, 3]];
