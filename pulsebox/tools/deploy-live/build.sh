@@ -28,6 +28,7 @@ SKV=b52aaca7b78c4989230da973280e8e43015dab42   # Skybreak: computer controls on 
 CGV=99716759   # Chaos Gambit: first release, chess with a live coach and a Chaos mode (page, media and hub entry)
 FBV=618e65ed   # Fusion or Bust: short eras, builds, timed crises, rival, gadgets, mini-games, unlocks, daily challenge (page, media and hub entry)
 ORV=35b24ad6   # Orbitrary: first release, daily rare answers, answer tally server (page, media, server and hub entry)
+AVV=d80405ecf4dd051767a38660caabb84522e60f2b   # Avatar studio: the creator page (built from this commit), the "Make your avatar" banner and its picture, avatars on the account button and profile
 CWH=52b59af   # Cloudwash: revamped look and spray, grime painted kind by kind, richer scenes, a STYLE shop of looks
 cd "$REPO"
 git worktree remove --force "$WT" 2>/dev/null || true; rm -rf "$WT"; git worktree prune; git worktree add -q --detach "$WT" aaed9ca
@@ -153,6 +154,11 @@ python3 "$DIR/hub-token.py" public/index.html   # Pulse Tokens: two spinning tok
 python3 "$DIR/hub-ads.py" hub public/index.html   # AdSense banners among the hub's game rows, child-directed (off until ads.conf has IDs)
 python3 "$DIR/hub-season.py" public/index.html   # seasonal themes (pulsebox/season): Christmas Dec 1 to Jan 5, by the visitor's local date
 sed -i "s/account you use on Pulseform\./account you use on Pulsebox./; s/Use your Pulseform account\./Use your Pulsebox account./" public/index.html && grep -q 'Use your Pulsebox account' public/index.html   # sign-in box says Pulsebox
+rm -rf /tmp/pbx-av-src && mkdir -p /tmp/pbx-av-src && git -C "$REPO" archive $AVV pulsebox/avatar-studio pulsebox/tools/build-avatar-studio.mjs | tar -x -C /tmp/pbx-av-src
+node /tmp/pbx-av-src/pulsebox/tools/build-avatar-studio.mjs --out "$WT/pulsebox/public/avatar-studio.html"   # the avatar creator (step by step, then the full studio) at /avatar-studio.html?site=1
+git -C "$REPO" show $AVV:pulsebox/public/media/avatar-crew.webp > public/media/avatar-crew.webp
+python3 /tmp/pbx-av-src/pulsebox/avatar-studio/site/hub-avatar.py public/index.html   # "Make your avatar" banner at the top of the home page, avatar on the account button and profile
+sed -i "s/'picks.html', 'dp-admin.html'\]/'picks.html', 'dp-admin.html', 'avatar-studio.html']/" build-worker.py && grep -q "'avatar-studio.html'" build-worker.py
 python3 "$DIR/beyond-arena.py" api.js   # Legend Maker Arena: ratings to 105, legends past 99 meet each other first
 python3 "$DIR/family-flag.py" api.js   # Duelpoint: family friendly mode for everyone, switched by the owner's code
 python3 "$DIR/dp-admin.py" api.js   # Duelpoint: gifts to a player's gift ID, redeem codes and live events, run from public/dp-admin.html
@@ -160,12 +166,13 @@ python3 "$DIR/rooms-sleep.py" api.js   # multiplayer rooms sleep between message
 python3 "$DIR/rooms-hub.py" api.js   # every Blastfield match shares one room, so many matches cost one room's time
 python3 build-worker.py --embedded | tail -1
 sed -i 's/?v=63ae631d/?v=ed0a37a9/g' worker.js
-REV=$REV DP=$DP PPG2=$PPG2 DDV=$DDV DDI=$DDI CBV=$CBV KOV=$KOV LHV=$LHV BFV=$BFV BHV=$BHV PCV=$PCV ORV=$ORV FBV=$FBV CGV=$CGV SDV=$SDV SKV=$SKV python3 - <<'EOF'
+AVV=$AVV REV=$REV DP=$DP PPG2=$PPG2 DDV=$DDV DDI=$DDI CBV=$CBV KOV=$KOV LHV=$LHV BFV=$BFV BHV=$BHV PCV=$PCV ORV=$ORV FBV=$FBV CGV=$CGV SDV=$SDV SKV=$SKV python3 - <<'EOF'
 import os, json
 p='worker.js'; s=open(p).read(); a="const get = () => fetch(CDN + path,"; assert s.count(a)==1
 pins={'/media/duelpoint-cover.jpg':'ed0a37a950df281bbc0bd44da610d13a7a2963ec','/media/duelpoint-trailer.mp4':'6b256f1914ad74332a06f0dbad37d14a32eea970'}
 for m in ['cover.jpg','shot1.jpg','shot2.jpg','trailer.mp4']:
     pins['/media/cluck-launch-2-'+m]=os.environ['REV']; pins['/media/ppg2-'+m]=os.environ['PPG2']; pins['/media/mythic-armies-'+m]=os.environ['DP']; pins['/media/dicedelve-'+m]=os.environ['DDV']; pins['/media/delivery-disaster-'+m]=os.environ['DDI']; pins['/media/critter-breeder-'+m]=os.environ['CBV']; pins['/media/keep-out-'+m]=os.environ['KOV']; pins['/media/lighthouse-keeper-rush-'+m]=os.environ['LHV']; pins['/media/blastfield-'+m]=os.environ['BFV']; pins['/media/burnhollow-'+m]=os.environ['BHV']; pins['/media/pulse-chests-'+m]=os.environ['PCV']; pins['/media/orbitrary-'+m]=os.environ['ORV']; pins['/media/fusion-or-bust-'+m]=os.environ['FBV']; pins['/media/chaos-gambit-'+m]=os.environ['CGV']
+pins['/media/avatar-crew.webp']=os.environ['AVV']   # the avatar banner's picture
 for m in ['cover.jpg','shot1.jpg','shot2.jpg']: pins['/media/sunset-dash-'+m]=os.environ['SDV']; pins['/media/skybreak-'+m]=os.environ['SKV']
 for m in ['hype','calm','tension','rush','chaostheme','dance-yours']: pins['/media/chaos-gambit-'+m+'.mp4']=os.environ['CGV']   # Chaos Gambit's hype loop (CC0), served from the game's own commit
 # media comes from jsDelivr pinned to a commit; jsDelivr refuses some files (repo over its 50 MB limit), so GitHub raw is the fallback
