@@ -82,11 +82,12 @@ html.pfs-christmas .rail-nav button:hover, html.pfs-christmas .btn:hover { borde
 html.pfs-christmas .search { border-color: rgba(190,215,255,.3); box-shadow: inset 0 1px 0 rgba(235,245,255,.1); }
 
 /* ---------- the Christmas banner at the top of the home page ---------- */
-.pfs-banner { position: relative; overflow: hidden; border-radius: 22px; padding: 30px clamp(18px, 3.4vw, 36px) 22px; isolation: isolate;
+.pfs-banner { position: relative; border-radius: 22px; padding: 30px clamp(18px, 3.4vw, 36px) 22px; isolation: isolate;
   border: 1px solid rgba(190,215,255,.25); background: linear-gradient(180deg, #0b1838 0%, #13224a 55%, #1d2d55 100%); box-shadow: 0 18px 40px -24px rgba(120,170,255,.5); }
-.pfs-banner .scene { position: absolute; inset: 0; z-index: -1; background: var(--pfs-scene) no-repeat right bottom / 100% auto; }
-.pfs-banner .stars { position: absolute; inset: 0; z-index: -1; background: var(--pfs-stars) repeat 0 0 / 300px 150px; opacity: .8; }
-.pfs-banner .fall { position: absolute; inset: -260px 0 0; z-index: -1; background: var(--pfs-snow2) repeat 0 0 / 260px 260px; opacity: .6; animation: pfsBan 14s linear infinite; }
+.pfs-banner .clip { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; }
+.pfs-banner .scene { position: absolute; inset: 0; background: var(--pfs-scene) no-repeat right bottom / 100% auto; }
+.pfs-banner .stars { position: absolute; inset: 0; background: var(--pfs-stars) repeat 0 0 / 300px 150px; opacity: .8; }
+.pfs-banner .fall { position: absolute; inset: -260px 0 0; background: var(--pfs-snow2) repeat 0 0 / 260px 260px; opacity: .6; animation: pfsBan 14s linear infinite; }
 @keyframes pfsBan { to { transform: translate3d(0, 260px, 0); } }
 .pfs-banner .txt { position: relative; min-width: 0; max-width: 60%; }
 .pfs-banner h2 { margin: 0; font-family: var(--display); font-weight: 700; text-transform: uppercase; font-size: clamp(26px, 3.6vw, 42px); line-height: 1; letter-spacing: .01em; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.35), 0 0 26px rgba(255,214,120,.35); }
@@ -110,6 +111,40 @@ html.pfs-christmas .search { border-color: rgba(190,215,255,.3); box-shadow: ins
   .pfs-cd .lab { flex-basis: 100%; padding: 0 0 2px 6px; }
   .pfs-cd { flex-wrap: wrap; }
 }
+
+/* ---------- the snow plow on top of a couple of banners ---------- */
+.pfs-plow { position: absolute; left: 14px; right: 14px; top: -34px; height: 42px; overflow: hidden; pointer-events: none; z-index: 5; }
+.pfs-plow .track { position: absolute; inset: 0; will-change: transform; animation: pfsTrack var(--pc, 22s) linear var(--pd, 0s) infinite; }
+.pfs-plow .ahead { position: absolute; inset: 0; overflow: hidden; }
+.pfs-plow .bed { position: absolute; left: 0; bottom: 0; width: 100%; height: 14px; background: var(--pfs-drift) repeat-x 0 0 / 180px 14px; }
+.pfs-plow .ahead .bed { will-change: transform; animation: pfsBack var(--pc, 22s) linear var(--pd, 0s) infinite; }
+.pfs-plow .bed.again { animation: pfsAgain var(--pc, 22s) linear var(--pd, 0s) infinite; }
+.pfs-plow .truck { position: absolute; right: 100%; margin-right: -5px; bottom: 3px; width: 74px; height: 37px; background: var(--pfs-plow) no-repeat center / contain; animation: pfsBump .32s ease-in-out infinite alternate; }
+.pfs-plow .beacon { position: absolute; left: 12px; top: -3px; width: 16px; height: 11px; background: var(--pfs-beacon) no-repeat center / contain; animation: pfsBeacon 1.4s ease-in-out infinite; }
+.pfs-plow .pile { position: absolute; left: -6px; bottom: 2px; width: 40px; height: 20px; background: var(--pfs-pile) no-repeat 0 100% / 100% 100%; transform-origin: 0 100%; animation: pfsPile var(--pc, 22s) linear var(--pd, 0s) infinite; }
+.pfs-plow .spray { position: absolute; left: 6px; bottom: 11px; width: 30px; height: 24px; background: var(--pfs-spray) no-repeat center / contain; animation: pfsSpray .5s ease-out infinite; }
+@keyframes pfsTrack { 0% { transform: translateX(0); opacity: 1; } 42% { transform: translateX(calc(100% + 100px)); opacity: 1; } 43%, 100% { transform: translateX(calc(100% + 100px)); opacity: 0; } }
+@keyframes pfsBack { 0% { transform: translateX(0); } 42%, 100% { transform: translateX(calc(-100% - 100px)); } }
+@keyframes pfsAgain { 0%, 50% { opacity: 0; } 92%, 100% { opacity: 1; } }
+@keyframes pfsPile { 0% { transform: scale(.3); } 30%, 100% { transform: scale(1); } }
+@keyframes pfsSpray { 0% { opacity: 0; transform: translate(0, 4px) scale(.6); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(10px, -8px) scale(1); } }
+@keyframes pfsBump { to { transform: translateY(-1px); } }
+@keyframes pfsBeacon { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+.pfs-plow.off *, .pfs-paused .pfs-plow * { animation-play-state: paused; }
+.pfs-banner > .pfs-plow { left: 18px; right: 18px; }
+.pfs-nodecor .pfs-plow .track, .pfs-lite .pfs-plow .spray { display: none; }
+.pfs-nodecor .pfs-plow .bed.again { animation: none; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .pfs-plow .track { display: none; } .pfs-plow .bed.again { animation: none !important; opacity: 1; } }
+
+/* ---------- clicking a game: its snow falls off, then settles back later ---------- */
+html.pfs-christmas .app.pfs-bare::before { opacity: 0; }
+html.pfs-christmas .app.pfs-regrow::before { animation: pfsRegrow 1.8s ease-out both; }
+@keyframes pfsRegrow { 0% { opacity: 0; clip-path: inset(70% 0 0 0); } 100% { opacity: 1; clip-path: inset(0 0 0 0); } }
+.pfs-knock { position: fixed; z-index: 30; pointer-events: none; }
+.pfs-knock .pc { position: absolute; top: 0; background-repeat: no-repeat; transform-origin: 50% 80%; animation: pfsKnock .95s cubic-bezier(.5, 0, .9, .55) both; }
+.pfs-knock i { position: absolute; border-radius: 50%; background: #fff; box-shadow: 0 0 4px rgba(255,255,255,.7); animation: pfsPuff .9s ease-out both; }
+@keyframes pfsKnock { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 14% { transform: translate(calc(var(--dx) * .15), -7px) rotate(calc(var(--r) * .15)); } 75% { opacity: 1; } 100% { transform: translate(var(--dx), 170px) rotate(var(--r)); opacity: 0; } }
+@keyframes pfsPuff { 0% { transform: translate(0, 0); opacity: 1; } 40% { transform: translate(calc(var(--dx) * .6), var(--dy)); opacity: 1; } 100% { transform: translate(var(--dx), 70px); opacity: 0; } }
 
 /* ---------- decorations, each with a place ---------- */
 .pfs-deco { position: absolute; pointer-events: none; z-index: 2; background: no-repeat center / contain; }
@@ -191,7 +226,7 @@ html.pfs-christmas footer::before { content: ''; position: absolute; left: 0; ri
 @media (max-width: 980px) { .finder > .pfs-wreath { display: none; } }
 
 /* ---------- a game is open, or the tab is in the background: everything stops ---------- */
-.pfs-play .pfs-bg, .pfs-play .pfs-lights, .pfs-play .pfs-banner, .pfs-play .pfs-foot { display: none !important; }
+.pfs-play .pfs-bg, .pfs-play .pfs-knock, .pfs-play .pfs-lights, .pfs-play .pfs-banner, .pfs-play .pfs-foot { display: none !important; }
 .pfs-play body { background-image: none; }
 .pfs-paused .pfs-bg .sn, .pfs-paused .pfs-lights i, .pfs-paused .pfs-banner .fall { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
