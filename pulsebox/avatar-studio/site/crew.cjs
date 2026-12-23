@@ -16,18 +16,18 @@ const OUT = process.argv[2] || require('path').resolve(__dirname, 'media/avatar-
     await p.evaluate(() => {
       const pol = { owned: allIds(), disabled: new Set() }; let seed = 9100, h = '';
       /* scattered at random, not in rows: more people the further back, each smaller the further away (from a step behind the front row) */
-      /* flat ground: the feet of people further away sit only a little higher, toward a low horizon */
-      const GROUND = t => 318 + 102 * Math.pow(.62, t - 1);
+      /* like the people beside the two in suits, only further back: loose rows that shrink slowly, each row's feet a little higher (same ground) */
       let rs = 77; const rnd = () => { rs = (rs * 1664525 + 1013904223) >>> 0; return rs / 4294967296; };
       const ppl = [];
-      for (let i = 0; i < 150; i++) {
-        const t = 1.4 + Math.pow(rnd(), .6) * 4.4, k = .6 * Math.pow(.68, t) * .675, x = -20 + rnd() * 800, y = 404 - (530 - GROUND(t)) * .675;   /* feet on the same flat ground */
-        seed += 41; ppl.push({ t, k, x, y, seed });
+      for (let row = 0; row < 9; row++) for (let x = rnd() * 40 - 20; x < 780; ) {
+        const t = 1.6 + row * .7 + rnd() * .45, k = .82 * Math.pow(.86, t) * .675, w = 230 * k;
+        seed += 41; ppl.push({ t, k, x: x + (rnd() - .5) * w * .5, y: 404 - (530 - (470 - t * 32)) * .675 + (rnd() - .5) * 3, seed });
+        x += w * (.55 + rnd() * .5);
       }
       ppl.sort((a, b) => b.t - a.t);
       for (const f of ppl) {
         const c = randomConfig(null, [], pol, f.seed); c.bg = { id: null }; c.acc.pet = null; c.acc.float = null; c.acc.back = null;
-        const w = 230 * f.k, hh = 410 * f.k, fade = 1 - f.t * .17;
+        const w = 230 * f.k, hh = 410 * f.k, fade = Math.max(.35, 1 - f.t * .08);
         h += `<div style="position:absolute;left:${f.x - w / 2}px;top:${f.y - hh}px;width:${w}px;height:${hh}px;filter:brightness(${.55 + fade * .45}) saturate(${.5 + fade * .5}) blur(${(1 - fade) * 1.4}px)">${avatarSvg(c, { view: 'full', tall: true, pose: ['hip', 'wave', 'lean', 'hips', null][(f.seed >> 2) % 5] }).replace('<svg', `<svg width="${w}" height="${hh}"`)}</div>`;
       }
       document.body.innerHTML = `<div id="crew" style="position:relative;width:760px;height:400px;overflow:hidden">${h}</div>`;
@@ -57,19 +57,18 @@ const OUT = process.argv[2] || require('path').resolve(__dirname, 'media/avatar-
     const W0 = 230, H0 = 410;
     /* each one poses: hand on hip, wave, hands on hips, a lean; the two in front: one fixing his tie with both hands, one checking his iced-out watch */
     const POSE = ['hip', 'wave', 'lean', 'hips', 'tie', 'watch'];
-    /* the crowd behind the front row, scattered at random: more people the further back, smaller and hazier with distance */
+    /* the crowd behind the front row: people like the ones beside the two in suits, in loose uneven rows that shrink slowly with distance */
     const pol = { owned: allIds(), disabled: new Set() }, far = [];
-    /* flat ground: the feet of people further away sit only a little higher, toward a low horizon */
-    const GROUND = t => 318 + 102 * Math.pow(.62, t - 1);
     let seed = 4100, rs = 31; const rnd = () => { rs = (rs * 1664525 + 1013904223) >>> 0; return rs / 4294967296; };
-    for (let i = 0; i < 48; i++) {
-      const t = 1 + Math.pow(rnd(), .7) * 4.8, x = 30 + rnd() * 940, y = GROUND(t);
+    for (let row = 0; row < 7; row++) for (let x = 10 + rnd() * 60; x < 990; ) {
+      const t = 1.2 + row * .75 + rnd() * .45, k = .82 * Math.pow(.86, t), w = W0 * k;
       const c = randomConfig(null, [], pol, seed += 37); c.bg = { id: null }; c.acc.pet = null; c.acc.float = null; c.acc.back = null;
-      far.push({ c, x, y, k: .6 * Math.pow(.68, t), fade: 1 - t * .16, z: -t, pose: ['hip', 'wave', 'lean', 'hips', null][(seed >> 2) % 5] });
+      far.push({ c, x: x + (rnd() - .5) * w * .5, y: 470 - t * 32 + (rnd() - .5) * 4, k, fade: Math.max(.35, 1 - t * .08), z: -t, pose: ['hip', 'wave', 'lean', 'hips', null][(seed >> 2) % 5] });
+      x += w * (.5 + rnd() * .55);
     }
     far.sort((a, b) => a.z - b.z);   /* the farthest first, so nearer people stand in front */
     const back = far.map((f, i) => { const w = W0 * f.k, hh = H0 * f.k;
-      return `<div style="position:absolute;left:${f.x - w / 2}px;top:${f.y - hh}px;width:${w}px;height:${hh}px;z-index:${f.z};filter:brightness(${.55 + f.fade * .45}) saturate(${.5 + f.fade * .5}) blur(${(1 - f.fade) * 1.4}px)">${avatarSvg(f.c, { view: 'full', tall: true, pose: f.pose }).replace('<svg', `<svg width="${w}" height="${hh}"`)}</div>`; }).join('');
+      return `<div style="position:absolute;left:${f.x - w / 2}px;top:${f.y - hh}px;width:${w}px;height:${hh}px;z-index:${f.z};filter:brightness(${.45 + f.fade * .4}) saturate(${.45 + f.fade * .4}) blur(${(1 - f.fade) * 1.2}px)">${avatarSvg(f.c, { view: 'full', tall: true, pose: f.pose }).replace('<svg', `<svg width="${w}" height="${hh}"`)}</div>`; }).join('');
     const h = crew.map((c, i) => { const [x, y, k, z] = POS[i], w = W0 * k, hh = H0 * k;
       if (i >= 4) return `<div style="position:absolute;left:${x - w / 2}px;top:${y - hh}px;width:${w}px;height:${hh}px;z-index:${z}">${window.leadSvg(i === 4 ? 'me' : 'friend').replace('<svg', `<svg width="${w}" height="${hh}" preserveAspectRatio="xMidYMax meet"`)}</div>`;
       return `<div style="position:absolute;left:${x - w / 2}px;top:${y - hh}px;width:${w}px;height:${hh}px;z-index:${z};${i < 4 ? HAZE : ''}">${avatarSvg(c, { view: 'full', tall: true, pose: POSE[i], fit: i >= 4 ? 1.2 : 0 }).replace('<svg', `<svg width="${w}" height="${hh}"`)}</div>`; }).join('');
