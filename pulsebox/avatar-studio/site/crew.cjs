@@ -6,6 +6,8 @@ const OUT = process.argv[2] || require('path').resolve(__dirname, 'media/avatar-
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 2 });
   await p.goto('file://' + require('path').resolve(__dirname, '../../private-builds/avatar-studio.html') + '?full=1'); await p.waitForFunction(() => window.AV_READY);
   /* the two leads look like the owner and their friend (custom hair and faces, see likeness.cjs) */
+  /* the two in front are drawn by hand (leads.cjs); everyone else is made with the creator */
+  await p.evaluate(`window.leadSvg = ${require('./leads.cjs').toString()}`);
   const LK = require('./likeness.cjs');
   await p.evaluate(`(${LK.toString()})(); window.__F = { me: ${LK.faces.me.toString().replace(/^me/, 'function')}, friend: ${LK.faces.friend.toString().replace(/^friend/, 'function')} };`);
   if (process.argv[3] === 'bg') {
@@ -70,6 +72,7 @@ const OUT = process.argv[2] || require('path').resolve(__dirname, 'media/avatar-
     const back = far.map((f, i) => { const w = W0 * f.k, hh = H0 * f.k;
       return `<div style="position:absolute;left:${f.x - w / 2}px;top:${f.y - hh}px;width:${w}px;height:${hh}px;z-index:${f.z};filter:brightness(${.55 + f.fade * .45}) saturate(${.5 + f.fade * .5}) blur(${(1 - f.fade) * 1.4}px)">${avatarSvg(f.c, { view: 'full', tall: true, pose: f.pose }).replace('<svg', `<svg width="${w}" height="${hh}"`)}</div>`; }).join('');
     const h = crew.map((c, i) => { const [x, y, k, z] = POS[i], w = W0 * k, hh = H0 * k;
+      if (i >= 4) return `<div style="position:absolute;left:${x - w / 2}px;top:${y - hh}px;width:${w}px;height:${hh}px;z-index:${z}">${window.leadSvg(i === 4 ? 'me' : 'friend').replace('<svg', `<svg width="${w}" height="${hh}" preserveAspectRatio="xMidYMax meet"`)}</div>`;
       return `<div style="position:absolute;left:${x - w / 2}px;top:${y - hh}px;width:${w}px;height:${hh}px;z-index:${z};${i < 4 ? HAZE : ''}">${avatarSvg(c, { view: 'full', tall: true, pose: POSE[i], fit: i >= 4 ? 1.2 : 0 }).replace('<svg', `<svg width="${w}" height="${hh}"`)}</div>`; }).join('');
     document.body.innerHTML = `<div id="crew" style="position:relative;width:1000px;height:540px">${back}${h}</div>`;
     document.body.style.cssText = 'margin:0;background:transparent'; document.documentElement.style.background = 'transparent';
