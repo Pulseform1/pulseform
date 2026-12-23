@@ -26,7 +26,7 @@ const W = 1800, H = 620;   /* about the banner's shape (2.9 : 1) */
     let h = ppl.map(f => { const w = W0 * f.k, hh = H0 * f.k, fade = Math.max(.35, 1 - f.t * .07);
       return `<div style="position:absolute;left:${f.x - w / 2}px;top:${f.y - hh}px;width:${w}px;height:${hh}px;filter:brightness(${.42 + fade * .4}) saturate(${.45 + fade * .4}) blur(${(1 - fade) * 1.1}px)">${avatarSvg(f.c, { view: 'full', tall: true, pose: f.pose }).replace('<svg', `<svg width="${w}" height="${hh}"`)}</div>`; }).join('');
     /* a few people close around the two of you: just beside and behind, a little smaller than you, bigger than the crowd */
-    const near = [[1072, 590, .9, 'hip'], [1672, 586, .9, 'wave'], [1150, 562, .84, 'hips'], [1370, 548, .8, null], [1590, 560, .84, 'lean']];
+    const near = [[1072, 590, .97, 'hip'], [1672, 586, .97, 'wave'], [1150, 562, .91, 'hips'], [1370, 548, .87, null], [1590, 560, .91, 'lean']];
     near.sort((a, b) => a[1] - b[1]).forEach(([x, feet, k, pose]) => {
       const c = randomConfig(null, [], pol, seed += 53); c.bg = { id: null }; c.acc.pet = null; c.acc.float = null; c.acc.back = null; c.hat = { id: null, c1: null, c2: null };
       const w = W0 * k, hh = H0 * k;
