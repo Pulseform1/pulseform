@@ -387,7 +387,7 @@
         out += P(`M${f(xa)} ${py}Q${f(xm)} ${py + 4} ${f(xb)} ${py + 1}L${f(xb)} ${py + 30}L${f(xa)} ${py + 30}Z`, bot.skirt ? `url(#${uid}t)` : `url(#${uid}t)`, { s: 0 }) + S(`M${f(xa)} ${py}Q${f(xm)} ${py + 5} ${f(xb)} ${py + 1}`, INK, 2.2) + P(`M${f(150 + s * (g.hip - 28))} ${py - 7}c6 -2 11 2 11 8c-3 3 -8 2 -11 -1z`, skin, { w: 1.8 }); }
       else out += handSvg(ap.hand, ap.gp ? m(ap.gp) : wr, a, s, skin);
     }
-    const vb = o.view === 'head' ? '92 24 116 116' : o.view === 'torso' ? '40 150 220 220' : o.view === 'legs' ? '60 300 180 270' : o.view === 'feet' ? `66 ${g.ank - 46} 168 100` : o.view === 'face' ? '108 56 84 84' : o.view === 'bust' ? '30 -6 240 290' : `0 0 300 ${590}`;
+    const vb = o.view === 'head' ? '92 24 116 116' : o.view === 'torso' ? '40 150 220 220' : o.view === 'legs' ? '60 300 180 270' : o.view === 'feet' ? `66 ${g.ank - 46} 168 100` : o.view === 'face' ? '108 56 84 84' : o.view === 'bust' ? '30 -6 240 290' : o.view === 'hat' ? '66 -14 168 168' : `0 0 300 ${590}`;
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}"${o.w ? ` width="${o.w}" height="${o.h}"` : ''} role="img" aria-label="Avatar">${defs}${out}</svg>`;
   }
   const api = { av2Svg, defaultConfig, SKIN, HAIR_COLORS, EYE_COLORS, CLOTH, BUILDS, HEIGHTS, POSES, TOPS, BOTTOMS, SHOES, HAIRS, SHAPES, EYES, BROWS, MOUTHS, GLASSES, WATCHES, NECKS, BEARDS, HATS, shade, _k: { P, S, E, C, f, shade, lum, poly, lobes, star, INK } };
