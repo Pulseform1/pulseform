@@ -221,6 +221,7 @@ SCRIPT = r"""
     busy = false;
   }
   addEventListener('pbx-sync-done', () => setTimeout(push, 500));
+  addEventListener('pbx-auth', () => setTimeout(push, 6000));   // in case the saves never finish arriving
   addEventListener('message', e => { if (e.origin === location.origin && e.data && (e.data.pbx === 'avatar-done' || e.data.pbx === 'avatar-saved')) setTimeout(push, 300); });
 })();
 </script>
