@@ -358,7 +358,7 @@
     const backAcc = AC.back ? AC.back.it.draw(AC.back.k) : null, neckAcc = AC.neck ? AC.neck.it.draw(AC.neck.k) : null;
     const defs = `<defs><radialGradient id="${uid}f" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="${sl}"/><stop offset=".6" stop-color="${skin}"/><stop offset="1" stop-color="${sd}"/></radialGradient>` +
       [['j', tc.c1], ['a', top.sleeveC === 'c2' ? tc.c2 : top.sleeveC || tc.c1]].map(([k, c]) => `<linearGradient id="${uid}${k}" gradientUnits="userSpaceOnUse" x1="${150 - g.sh}" y1="0" x2="${150 + g.sh}" y2="0"><stop offset="0" stop-color="${shade(c, .12)}"/><stop offset=".55" stop-color="${c}"/><stop offset="1" stop-color="${shade(c, -.22)}"/></linearGradient>`).join('') +   /* one shading across the body and both sleeves, so they meet without a seam */
-      `<linearGradient id="${uid}t" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${shade(bc.c1, .1)}"/><stop offset=".5" stop-color="${bc.c1}"/><stop offset="1" stop-color="${shade(bc.c1, -.22)}"/></linearGradient></defs>`;
+      `<linearGradient id="${uid}t" gradientUnits="userSpaceOnUse" x1="${150 - g.hip}" y1="0" x2="${150 + g.hip}" y2="0"><stop offset="0" stop-color="${shade(bc.c1, .1)}"/><stop offset=".5" stop-color="${bc.c1}"/><stop offset="1" stop-color="${shade(bc.c1, -.22)}"/></linearGradient></defs>`;
     const HT = `translate(150 158) scale(1.12) translate(-150 -150)`, hrot = pose.head ? `rotate(${pose.head} 150 160) ` : '';
     let out = `<ellipse cx="150" cy="${g.foot}" rx="72" ry="9" fill="#05060a" opacity=".3"/>`;
     /* hair that hangs behind the body */

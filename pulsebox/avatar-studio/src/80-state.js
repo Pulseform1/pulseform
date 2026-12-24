@@ -15,7 +15,7 @@ const AV_SITE = window.AV_SITE = !!new URLSearchParams(location.search).get('sit
 /* Pulsebox admins: they own every admin-only item (the all-black suit, the Agent suit and the Agent shades) and every
    exclusive item (the other suits). An admin is known by account id, or by Pulsebox username: a username is picked once,
    can't be changed and can't be taken by anyone else, and it comes from the site's own server (/api/players/me). */
-const ADMIN_NAMES = ['philiothegoat'];
+const ADMIN_NAMES = ['philiothegoat', 'huddacreator'];   /* PhilioTHeGOAT and hud da creator (letters and digits only, lower case) */
 const OWNER_UIDS = ['h9boirRnJFhTA8L5j6r1jmgYFsY2'];
 const siteUser = () => { try { return window.parent && window.parent !== window && window.parent.pbxUser ? window.parent.pbxUser() : null; } catch (e) { return null; } };
 const isOwnerUser = () => !AV_SITE || (() => { const u = siteUser(); return !!(u && (OWNER_UIDS.includes(u.uid) || adminSeen(u.uid))); })();

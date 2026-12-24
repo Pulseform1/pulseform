@@ -1,5 +1,6 @@
 // The home page banner picture, as ONE scene: a wide crowd of avatars made with the creator, in loose uneven rows that get
-// slowly smaller and hazier with distance, and the two hand-drawn leads in all-black suits (leads.cjs) standing in front on the
+// slowly smaller and hazier with distance, and the two site owners in all-black suits (LEADS below, drawn by the creator like
+// everyone else) standing in front on the
 // right (the words sit on the left). Transparent background; the banner's own colours show through.
 // Run after building the creator:  node pulsebox/avatar-studio/site/crew.cjs [out.png]
 const { chromium } = require('playwright');
@@ -8,7 +9,14 @@ const W = 1800, H = 620;   /* about the banner's shape (2.9 : 1) */
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1.5 });
   await p.goto('file://' + require('path').resolve(__dirname, '../../private-builds/avatar-studio.html') + '?full=1'); await p.waitForFunction(() => window.AV_READY);
-  await p.evaluate(`window.leadSvg = ${require('./leads.cjs').toString()}`);
+  /* the two in front: hud da creator (left) and PhilioTHeGOAT (right, the same as their own avatar) */
+  const suit = { top: { id: 'suit-black', c1: '#1a1d23', c2: '#1a1d23' }, bottom: { id: 'suit-black-trousers', c1: '#1a1d23' }, shoes: { id: 'suit-black-shoes', c1: '#1a1d23' }, hat: { id: 'none' }, watch: { id: 'none' }, neck: 'none', gender: 'boy', height: 'average' };
+  const face = o => Object.assign({ shape: 'oval', eyes: 'almond', eyeColor: '#6b4a2e', brows: 'straight', mouth: 'neutral', freckles: 0, eyeScale: 1, eyeDX: 18, eyeTilt: 0, mouthScale: 1, beard: 'none', detail: 'none' }, o);
+  const LEADS = {
+    hud: Object.assign({}, suit, { skin: '#e3a97c', build: 'athletic', pose: 'tie', face: face({ mouth: 'smirk', sparkle: true }), hair: { id: 'textured-crop', c1: '#86643f', c2: '#ead7a6' }, acc: { eyes: { id: 'shades-agent' }, wrist: { id: 'watch-iced', side: 'L' } } }),
+    philio: Object.assign({}, suit, { skin: '#dca06f', build: 'sturdy', pose: 'watch', face: face({ shape: 'angular', mouthScale: .86 }), hair: { id: 'messy', c1: '#3f2b20' }, acc: { eyes: { id: 'shades-agent' }, ear: { id: 'ear-cuff' }, neck: { id: 'lanyard', c1: '#c6ff3d', c2: '#9aa2ad' }, wrist: { id: 'watch-iced', side: 'R' } } }),
+  };
+  await p.evaluate(L => { window.leadSvg = who => AV2.av2Svg(L[who]).replace('viewBox="0 0 300 590"', 'viewBox="0 0 300 560"'); }, LEADS);
   await p.evaluate(([W, H]) => {
     const W0 = 230, H0 = 410;   /* an avatar's box at scale 1 */
     const pol = { owned: allIds(), disabled: new Set() };
@@ -33,7 +41,7 @@ const W = 1800, H = 620;   /* about the banner's shape (2.9 : 1) */
       h += `<div style="position:absolute;left:${x - w / 2}px;top:${feet - hh}px;width:${w}px;height:${hh}px;filter:brightness(.92) saturate(.92)">${avatarSvg(c, { view: 'full', tall: true, pose }).replace('<svg', `<svg width="${w}" height="${hh}"`)}</div>`;
     });
     /* the two of you, in front on the right: bright, sharp and the biggest */
-    for (const [x, who] of [[1262, 'me'], [1478, 'friend']]) { const k = 1.16, w = W0 * k, hh = H0 * k;
+    for (const [x, who] of [[1262, 'hud'], [1478, 'philio']]) { const k = 1.16, w = W0 * k, hh = H0 * k;
       h += `<div style="position:absolute;left:${x - w / 2}px;top:${H - 8 - hh}px;width:${w}px;height:${hh}px">${window.leadSvg(who).replace('<svg', `<svg width="${w}" height="${hh}" preserveAspectRatio="xMidYMax meet"`)}</div>`; }
     document.body.innerHTML = `<div id="crew" style="position:relative;width:${W}px;height:${H}px;overflow:hidden">${h}</div>`;
     document.body.style.cssText = 'margin:0;background:transparent'; document.documentElement.style.background = 'transparent';
