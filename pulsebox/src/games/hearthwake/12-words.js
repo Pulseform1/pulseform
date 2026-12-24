@@ -1,0 +1,73 @@
+  /* ---------- names of cities, and what the leaders say ---------- */
+  const CITYN = {
+    velmar: ['Velmar', 'Weirgate', 'Sallowbridge', 'Millrace', 'Threefords', 'Eelstead', 'Quietwater', 'Lockhaven', 'Rushes End', 'Ferrymeet', 'Otterley', 'Silt Row', 'Brightmouth', 'Low Mooring'],
+    korrund: ['Korrund', 'Underhall', 'Copperdeep', 'Slagmoor', 'Bellhammer', 'Nine Shafts', 'Coldanvil', 'Ledgehome', 'Grindle', 'Oredoor', 'Lampdeep', 'Tallow Stair', 'Hob Quarry', 'Farstone'],
+    wynmere: ['Wynmere', 'Mossgate', 'Eldermead', 'Fernhollow', 'Barkstead', 'Quietleaf', 'Acornhithe', 'Rowanrest', 'Dapple Green', 'Hartsong', 'Ivy Court', 'Loam', 'Thistledown', 'Owl Reach'],
+    cindara: ['Cindara', 'Mirrorfell', 'Glasswell', 'Kilnmouth', 'Sunpane', 'Embersand', 'Noonspire', 'Prismgate', 'Saltglass', 'Halo', 'Brightdune', 'Lenswright', 'Hourglass', 'Warm Stones'],
+    merrow: ['Merrow', 'Farhaven', 'Gullrest', 'Anchor Bay', 'Tidewatch', 'Saltmarket', 'Driftwood', 'Harpoon Hill', 'Lanternhead', 'Sound of Bells', 'Brine Cross', 'Kelpie Sands', 'Leeward', 'Moontide'],
+    tessk: ['Tessk', 'Longgrass', 'Hoofmark', 'Windhome', 'Sky Camp', 'Tallow Plain', 'Redbridle', 'Foalstead', 'Gallop', 'Bannerfield', 'Far Fire', 'Dust Crossing', 'Kestrel', 'Open Door'],
+  };
+  const VILN = ['Pockle', 'Nettlewick', 'Old Tam', 'Hush', 'Dillow', 'Barrowbee', 'Crumb', 'Fennick', 'Sorrel', 'Tuppence', 'Wicklow Pots', 'Marl', 'Bannock', 'Greeve', 'Little Yes', 'Umber'];
+  const SAYS = {
+    velmar: {
+      meet: ["Oh, good. Neighbours. I am Oressa Vane. I keep the weirs, the weirs keep the river, and the river keeps us all fed. I hope we will be useful to each other."],
+      hello: ['The water is steady today. What do you need?', 'Sit. The tea is made with river water, so it is the best tea.'],
+      warm: ['A friend on the bank is worth ten on a map. Come in.'], cold: ['You may speak. I am listening with half an ear.'],
+      yes: ['Agreed. I will have it written on something waterproof.', 'Done. See how easy that was?'], no: ['No. Water does not flow uphill, and neither do I.', 'Bring me something better and ask again.'],
+      war: ['I have opened the sluices. I did ask you to be reasonable.'], warOn: ['So be it. Rivers do not hurry, but they do arrive.'],
+      peace: ['Enough. Let the water clear.'], pact: ['Then we share one lamp from now on. Do not let your half go out.'], gift: ['How thoughtful. I will remember this when the banks are high.'],
+      praise: ['Your caravans keep good time. I like a realm that keeps good time.'], scold: ['Your word is a leaky boat. I would not put a duck in it.'], demand: ['You are stronger today. Take it, and enjoy today.'],
+      truce: ['The Night is coming for both of us. Put the swords away until Dawn?'], win: ['It turns out the river did know where it was going.'], lose: ['Well rowed. Truly.'], trade: ['I have more of this than I need, and you have less. Shall we fix that?'],
+    },
+    korrund: {
+      meet: ['Hadrun Deepdelver. Those are my mountains. That is my hammer. You seem all right so far.'],
+      hello: ['Speak up. I spent forty years next to a bellows.', 'Good stone in your walls. I looked.'],
+      warm: ['Ha! Pull up a rock. That one is the comfortable one.'], cold: ['Say it quickly. I have work.'],
+      yes: ['Aye. Struck.', 'A fair weight on both sides. Done.'], no: ['No. And I will be saying no tomorrow as well.', 'That is a lot of words for a bad deal.'],
+      war: ['I do not enjoy this. I am, however, extremely good at it.'], warOn: ['You came to the mountain. The mountain noticed.'],
+      peace: ['The forges are tired. Let us stop.'], pact: ['Then you are kin of the Under-hall. There is a lot of singing. You will get used to it.'], gift: ['Hm. That is well made. That is very well made. Thank you.'],
+      praise: ['You go out into the dark and you hit it. That is all I ever ask of anybody.'], scold: ['There are hollows breathing out Murk and you are planting flowers. Shame.'], demand: ['Fine. I am writing your name on a rock. A specific rock.'],
+      truce: ['Beasts first. You later. Truce till Dawn?'], win: ['We dug down and came out on top. I will be telling that joke for years.'], lose: ['Good work. Honest work. Well done.'], trade: ['I have something shiny and you have something I want. This is called trade, my niece tells me.'],
+    },
+    wynmere: {
+      meet: ['Mm. A new sound. I am called Thornwick. I have been here a while. Please mind the saplings.'],
+      hello: ['Hello again. Was that a day, or a year?', 'Listen. No, listen. There. That was a thrush.'],
+      warm: ['The trees lean toward you now. They do not do that for everyone.'], cold: ['The birds went quiet when you walked in.'],
+      yes: ['Yes. That will grow well.', 'I have thought about it since you sat down. Yes.'], no: ['No. Not every seed.', 'Ask me again in a hundred years. Or next week.'],
+      war: ['I am sorry. The forest is coming to your door.'], warOn: ['Oh dear. You will find there are a great many trees.'],
+      peace: ['Let us put this down, and let the grass cover it.'], pact: ['Our roots cross, then. When you are thirsty, I will know.'], gift: ['For me? I will plant something beside it.'],
+      praise: ['You left the old woods standing. I walked through them this morning. Thank you.'], scold: ['I counted the stumps. It took all afternoon.'], demand: ['Take it. Trees remember who carved on them.'],
+      truce: ['It is getting dark. Shall we not?'], win: ['We mostly waited, and paid attention. It works more often than you would think.'], lose: ['A good, tall story. I was glad to be in it.'], trade: ['The squirrels say you have more than you can eat. Would you share?'],
+    },
+    cindara: {
+      meet: ['Azha Cinder, First Lens. I have eleven questions and you have a very interesting hat. Shall we begin?'],
+      hello: ['Quickly, the kiln is at the good temperature.', 'You again! Excellent, hold this. Do not drop it.'],
+      warm: ['My favourite! Sit there, in the light. No, in the light.'], cold: ['I am measuring how long you stay. So far, too long.'],
+      yes: ['Yes, obviously, yes.', 'The numbers like it, so I like it.'], no: ['No. I checked twice, out of kindness.', 'That deal has a hole in it. I could see the sun through it.'],
+      war: ['I have worked it out on paper and you lose on page four.'], warOn: ['What a dull idea. Very well. Mirrors up!'],
+      peace: ['This is wasting daylight. Stop?'], pact: ['Two lenses, one beam. Do you know how far that reaches?'], gift: ['Oh! What does it do? Never mind, I will find out.'],
+      praise: ['Your scholars wrote to mine and now nobody is sleeping. Wonderful!'], scold: ['When did your people last learn something? I am asking for a chart.'], demand: ['Take it. I have already designed a better one.'],
+      truce: ['We cannot aim in the dark anyway. Truce until Dawn?'], win: ['Look up! No, properly! Look what we did!'], lose: ['Oh, that is clever. How did you do that? Show me.'], trade: ['I need this for something loud. Name your price, I have a list of prices.'],
+    },
+    merrow: {
+      meet: ['Ahoy the shore! Captain Juno Salt. This is my crew, that is my flag, and I believe that is my anchor you are standing on.'],
+      hello: ['Permission to come ashore? Too late.', 'Smell that? Weather. Tuesday, probably.'],
+      warm: ['There they are! Somebody find this one a proper chair and a bad song!'], cold: ['Keep it short, the tide will not wait and neither will I.'],
+      yes: ['Aye! Shake on it. Harder than that.', 'Into the log-book it goes!'], no: ['Not for all the pearls in my left boot.', 'I have been offered better by seagulls.'],
+      war: ['Raise the storm flag. Nothing personal, I liked your harbour.'], warOn: ['Ha! Picked a fight with the sea, have you?'],
+      peace: ['Both hulls leaking, eh? Let us call it.'], pact: ['Then there is one fleet between us and nobody else can count it. Welcome aboard.'], gift: ['For the captain? You shameless charmer. I will take it.'],
+      praise: ['You have been further out than some of my own lads. Tell me everything.'], scold: ['Have you seen anything? Anything at all? Out of a window, even?'], demand: ['Take it, and may it always be slightly damp.'],
+      truce: ['Bad water ahead for all of us. Truce till Dawn, and we fight like civilised folk after?'], win: ['Write this down! No, bigger!'], lose: ['Beaten by a better log-book. I will drink to it.'], trade: ['Hold is full of this and empty of that. You see where I am steering?'],
+    },
+    tessk: {
+      meet: ['Khessa Longgrass. I rode three days to see whose smoke this was. Do you ride? You will learn.'],
+      hello: ['You are sitting. Why are you always sitting?', 'The horses heard you an hour ago.'],
+      warm: ['Friend! Walk with me. Faster.'], cold: ['Talk. I am not getting down.'],
+      yes: ['Good. Done. Next.', 'Yes! See, talking can be quick.'], no: ['No.', 'The horse is laughing. The answer is no.'],
+      war: ['Your fences are in my wind. I am taking them down.'], warOn: ['At last! I was getting bored of you.'],
+      peace: ['You fought well. I am tired of burying arrows. Peace.'], pact: ['Then your fight is my fight. I warn you, I like fights.'], gift: ['This is good. I will not say thank you, I will just remember it for ever.'],
+      praise: ['I counted your spears and I was not bored. Well done.'], scold: ['I can see your chimneys from my tent. Move them.'], demand: ['Today you ride the tall horse. Take it.'],
+      truce: ['Dark is coming. We hunt it together, then I hunt you. Yes?'], win: ['The grass goes on and on, and it is all under one sky. Ours.'], lose: ['You were the faster rider. I will never say it twice.'], trade: ['I have this. You have that. Swap, quickly, before we have to have a meal about it.'],
+    },
+  };
+  const say = (r, k) => { const L = SAYS[FACS[S.realms[r].fac].id][k]; return L ? L[(S.turn + r) % L.length] : ''; };
