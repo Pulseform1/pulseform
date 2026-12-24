@@ -143,13 +143,13 @@
   // Each is marked in the save before anything is handed out, so it can only ever be paid once.
   function dhRegFind(g) {
     const d = dhS(); if (d.reg.seen[g.id]) return null;
-    d.reg.seen[g.id] = 1; dhGearAdd(g.gFind); const mats = dhCraftRegFind(g); return { k: 'seen', g: g.gFind, reg: g, cos: [], mats };
+    d.reg.seen[g.id] = 1; const gx = Math.round(g.gFind * dhCrewK('reg')); dhGearAdd(gx); const mats = dhCraftRegFind(g), crew = dhCrewRegFind(g); return { k: 'seen', g: gx, reg: g, cos: [], mats, crew };
   }
   function dhRegClear(g) {
     const d = dhS(); if (d.reg.done[g.id] || !dhRegCleared(g)) return null;
-    d.reg.done[g.id] = 1; dhGearAdd(g.gDone); const cos = [];
+    d.reg.done[g.id] = 1; const gx = Math.round(g.gDone * dhCrewK('reg')); dhGearAdd(gx); const cos = [];
     for (const id of g.cos) if (DH_CBY[id] && !d.cown[id]) { d.cown[id] = 1; cos.push(DH_CBY[id]); }
-    const x = dhCraftRegClear(g); return { k: 'done', g: g.gDone, reg: g, cos, mats: x.mats, bp: x.bp };
+    const x = dhCraftRegClear(g); return { k: 'done', g: gx, reg: g, cos, mats: x.mats, bp: x.bp };
   }
   // everything already earned (an older save, or progress made before this update): found, cleared, paid once
   function dhRegCatchUp() {
@@ -223,7 +223,8 @@
     const W = DH_WXT[DHX.w]; DHX.wet = W.wet ? .7 : DHX.wet * .5; DHX.snow = W.snow ? .6 : DHX.snow * .5; DHX.flash = 0;
     const f = dhRegFind(g);
     if (f) { dhAchCheck(); dhSave(); setTimeout(() => { if (DH.run !== r) return; dhuBanner(g.n, 'Region discovered · +' + fmt(f.g) + ' gears', 'env reg'); dhxSfx('find'); dhBuzz(30); }, 2700);
-      setTimeout(() => { if (DH.run === r) dhuRoamToast('Keepsake found: ' + DH_KEEP[g.id] + (f.mats ? ' · ' + dhMatTxt(f.mats, true) : ''), 'star'); }, 5400); }
+      setTimeout(() => { if (DH.run === r) dhuRoamToast('Keepsake found: ' + DH_KEEP[g.id] + (f.mats ? ' · ' + dhMatTxt(f.mats, true) : ''), 'star'); }, 5400);
+      if (f.crew) setTimeout(() => { if (DH.run === r) dhuRoamToast('Survivor spotted: ' + f.crew.n + ' (' + DH_PROF[f.crew.p].n + ') will meet you at the garage', 'star'); }, 9000); }
   }
   // a level is won: night drives, a region cleared (its reward goes on the results card)
   function dhRegLevelDone(L, out) {

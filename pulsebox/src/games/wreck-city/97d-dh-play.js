@@ -283,7 +283,7 @@
   function dhWaveClear() {
     const r = DH.run, d = dhS(); r.cleared++; d.st.waves++; if (r.wave.chal) d.st.chal++; dhHpKeep();
     if (r.wi >= r.lv.nW - 1) { r.ph = 'done'; r.phT = 1.6; r.res = dhLevelDone(r.L, r); dhSfx('level'); dhBuzz(40); if (r.res.mile) setTimeout(() => dhSfx('mile'), 900); }
-    else { r.ph = 'break'; dhSfx('clear'); dhAchCheck(); dhSave(); if (typeof dhuBreak === 'function') dhuBreak(r); }
+    else { r.ph = 'break'; { const hk = dhCrewK('heal'); if (hk > 0 && r.F.hp < r.F.max) r.F.hp = Math.min(r.F.max, r.F.hp + r.F.max * hk); } dhSfx('clear'); dhAchCheck(); dhSave(); if (typeof dhuBreak === 'function') dhuBreak(r); }
   }
   // player steering: a target x across the road (the UI's drag); the fortress stays in that lane until you move it again
   function dhSteer(x) { const r = DH.run; if (!r) return; r.F.tx = x; r.manT = 2.5; }

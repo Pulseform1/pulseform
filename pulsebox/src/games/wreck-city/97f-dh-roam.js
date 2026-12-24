@@ -135,11 +135,11 @@
     switch (k) {
       case 'gear': return (dhBonOn('gear') ? 1.5 : 1) * (rt && rt.gear || 1) * dhCraftK('gear') * dhConvK('gear');
       case 'hurt': return dhBonOn('armor') ? .7 : 1;
-      case 'fire': return (dhBonOn('fire') ? 1.25 : 1) * dhCraftK('fire') * dhConvK('fire');
+      case 'fire': return (dhBonOn('fire') ? 1.25 : 1) * dhCraftK('fire') * dhConvK('fire') * dhCrewK('fire');
       case 'speed': return dhBonOn('speed') ? 1.15 : 1;
       case 'fix': return dhBonOn('fix') ? .025 : 0;
       case 'zhp': case 'zdmg': return rt ? rt.diff : 1;
-      case 'sup': return (dhBonOn('supply') ? 1.5 : 1) * dhCraftK('sup') * dhConvK('sup');
+      case 'sup': return (dhBonOn('supply') ? 1.5 : 1) * dhCraftK('sup') * dhConvK('sup') * dhCrewK('sup');
     }
     return 1;
   }
@@ -190,7 +190,7 @@
     dhSupPlace(r, dhSupPick(r), at);
   }
   function dhSupPick(r) {
-    const ro = r.ro, R = ro.route && ro.route.on ? ro.route.def : null, rare = (R && R.rare || 1) * (ro.nextRare ? 4 : 1);
+    const ro = r.ro, R = ro.route && ro.route.on ? ro.route.def : null, rare = (R && R.rare || 1) * (ro.nextRare ? 4 : 1) * dhCrewK('rare');
     let tot = 0; const w = s => s.w * (R && R.sup && R.sup[s.id] || 1) * dhRegSupW(s.id) * (s.rar === 'common' ? 1 : s.rar === 'uncommon' ? Math.sqrt(rare) : rare);
     for (const s of DH_SUP_MAIN) tot += w(s); let x = Math.random() * tot;
     for (const s of DH_SUP_MAIN) { x -= w(s); if (x <= 0) { if (ro.nextRare && s.rar !== 'common') ro.nextRare = 0; return s; } }
@@ -199,6 +199,8 @@
   function dhSupPlace(r, s, at) {
     const side = Math.random() < .5 ? -1 : 1;
     r.ro.items.push({ k: 'sup', s, at, side, st: 'ahead', len: dhSupLen(s) });
+    // a navigator on duty calls out the good ones early (97j)
+    if (s.rar !== 'common' && dhCrewV().nav > 0 && !s.cos) { const m = Math.max(50, Math.round((at - r.dist) / DH_MILE_U * 1609 / 10) * 10); dhuRoamToast('Navigator: ' + DH_RAR[s.rar].n.toLowerCase() + ' ' + s.n + ' about ' + m + ' m ahead, ' + (side < 0 ? 'left' : 'right'), 'pin'); }
   }
   const DH_SLEN = { gas: 26, mart: 30, rest: 24, shop: 22, ware: 30, farm: 30, scrap: 28, cons: 28, rails: 34, hosp: 26, lab: 26, vault: 24, convoy: 36, box: 14, garage: 20, market: 24, cave: 26, carlot: 26, stash: 12, town: 34, legend: 28 };
   const dhSupLen = s => DH_SLEN[s.look || s.id] || 24;
@@ -244,6 +246,7 @@
     const cosK = s.cos ? 1 : R.cos * (rt && rt.cos || 1);
     if (Math.random() < cosK) { const c = dhCosFind(); if (c) out.push({ ic: 'star', t: 'Found: ' + c.n, c: '#ffd04a' }); else if (s.cos) { const g2 = Math.round(base * 4); dhGearAdd(g2); r.gears += g2; out.push({ ic: 'gear', t: '+' + fmt(g2) + ' gears (every look is yours already)' }); } }
     dhMatStation(r, s, out);   // parts (97h)
+    dhCrewStation(r, s, out);  // sometimes a survivor (97j)
     d.st.sups++; d.sup.seen[s.id] = (d.sup.seen[s.id] || 0) + 1; dhRegSupGot(r); dhAchCheck(); dhSave();
     dhRoamSfx(s.rar === 'legendary' || s.rar === 'epic' ? 'big' : 'got'); dhBuzz(30);
     dhuRoamResult(s, out);

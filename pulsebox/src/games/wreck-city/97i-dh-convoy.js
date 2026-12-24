@@ -79,7 +79,7 @@
       else if (k === 'craft') { if (p.t === 'shop') m *= 1 - (12 + 2 * u) / 100; } }
     return k === 'craft' ? Math.max(.6, m) : m;
   }
-  const dhRcpG = rc => rc.g ? Math.round(rc.g * dhConvK('craft')) : 0;   // a recipe's gear price, less on a workshop platform
+  const dhRcpG = rc => rc.g ? Math.round(rc.g * dhConvK('craft') * dhCrewK('craft')) : 0;   // a recipe's gear price, less on a workshop platform
   const dhConvKits = () => dhPlats().filter(p => p.t === 'shop').length;
   function dhConvStat(st) {
     const d = dhS(); if (!d || !d.plat) return;
@@ -267,7 +267,7 @@
   function dhStatOf5(k) {
     const P = dhS().plat || [];
     switch (k) { case 'plats': return P.length; case 'platKinds': return new Set(P.map(p => p.t)).size; case 'platUps': { let n = 0; for (const p of P) n += dhPlatUps(p); return n; } case 'platCmd': return P.some(p => p.t === 'cmd') ? 1 : 0; }
-    return 0;
+    return dhStatOf6(k);
   }
 
   const DH_CVCSS = `.dh-zoom{position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top));z-index:6;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}

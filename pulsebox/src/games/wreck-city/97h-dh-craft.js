@@ -136,8 +136,8 @@
     const d = dhS(); if (!d || !d.craft) return;
     st.hp = Math.round(st.hp * (1 + .04 * dhMod('frame'))); st.rep += .35 * dhMod('weld'); st.ram *= 1 + .1 * dhMod('ram');
   }
-  const dhKitCap = () => 1 + dhMod('locker');
-  const dhCanCap = () => 1 + Math.ceil(dhMod('locker') / 2);
+  const dhKitCap = () => 1 + dhMod('locker') + dhCrewK('kits');
+  const dhCanCap = () => 1 + Math.ceil(dhMod('locker') / 2) + dhCrewK('cans');
 
   /* ---------- finding parts ---------- */
   // the region a level is in, and whether a part can turn up there
@@ -168,7 +168,7 @@
   // a supply station: parts on top of what it gave already (out: the lines its result shows)
   function dhMatStation(r, s, out) {
     if (s.cos) return; const i = dhRi(s.rar), n0 = [2, 2, 3, 3, 5][i];
-    const n = Math.max(1, Math.round(n0 * dhCraftK('mats') * dhConvK('mats') * (dhBonOn('supply') ? 1.5 : 1)));
+    const n = Math.max(1, Math.round(n0 * dhCraftK('mats') * dhConvK('mats') * dhCrewK('mats') * (dhBonOn('supply') ? 1.5 : 1)));
     const got = dhMatRoll(r.L, n - 1, DH_RO[Math.min(4, i + 1)]); dhMatMerge(got, dhMatRoll(r.L, 1, s.rar, s.rar));
     // the very best stations past the coast can hold a legendary fragment
     if (i >= 2 && dhMatOk('legend', dhRegOf(r.L)) && Math.random() < [0, 0, .08, .2, .6][i]) got.legend = (got.legend || 0) + 1;

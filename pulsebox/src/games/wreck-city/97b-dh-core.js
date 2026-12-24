@@ -38,7 +38,8 @@
     o.st = {}; for (const k of DH_STATS) o.st[k] = dhN(d.st && d.st[k], 0, 1e15, 0);
     o.sup = dhSupFix(d.sup);   // supply stations found and routes finished
     o.reg = dhRegFix(d.reg);
-    o.plat = dhPlatFix(d.plat, d, o);   // the convoy's platforms (97i); old trailer sections become standard platforms
+    o.plat = dhPlatFix(d.plat, d, o);
+    o.crew = dhCrewFix(d.crew);   // the survivors (97j)   // the convoy's platforms (97i); old trailer sections become standard platforms
     o.craft = dhCraftFix(d.craft);   // parts, blueprints, modules, kits and canisters (97h)   // regions found and cleared, the time of day, the weathers seen (97g)
     o.title = typeof d.title === 'string' && DH_MILE.some(m => m.t === d.title) ? d.title : '';
     o.name = typeof d.name === 'string' ? d.name.replace(/[\u0000-\u001f<>&"`\\]/g, '').slice(0, 22) : '';
@@ -126,6 +127,7 @@
     DHK.stat = { hu, hp: Math.round(hp), red: Math.min(.6, red), gear: Math.min(2.5, gear), sh: Math.round(sh), sr, rep, spd: 11 * (1 + .05 * e.wheel), ram: 20 * (1 + .6 * e.front) * (1 + .25 * d.tier) * (1 + hu.ram), deck };
     dhCraftStat(DHK.stat);   // the workshop's modules (97h)
     dhConvStat(DHK.stat);    // the convoy's platforms (97i)
+    dhCrewStat(DHK.stat);    // the crew on duty (97j)
     DHK.statV = DH.ver; return DHK.stat;
   }
 
@@ -139,7 +141,7 @@
     if (sp) Object.assign(it, sp, { on: true });
     d.items.push(it); DH.ver++; dhAchCheck(); dhSave(); dhSfx('buy'); return it;
   }
-  function dhUpCost(it) { return it.lv >= DH_QMAX ? 0 : dhQUp(DH_QBY[it.id], it.lv); }
+  function dhUpCost(it) { return it.lv >= DH_QMAX ? 0 : Math.round(dhQUp(DH_QBY[it.id], it.lv) * dhCrewK('up')); }
   function dhUpgrade(u) {
     const d = dhS(), it = d.items.find(q => q.u === u); if (!it || it.lv >= DH_QMAX) return false;
     const c = dhUpCost(it); if (!dhGearSpend(c)) return false;
@@ -209,6 +211,7 @@
     if (h.ach) return d.ach[h.ach] ? '' : 'Achievement: ' + DH_ABY[h.ach].n;
     if (h.reg) return 'Clear the ' + DH_RBY[h.reg].n + ' region';
     if (h.craft) return 'Craft it in the workshop';
+    if (h.crew) return h.crew;
     if (h.g) return '';
     return '';
   }
@@ -253,7 +256,8 @@
     if (m && !d.mile[L]) { d.mile[L] = 1; out.mile = m; dhGearAdd(m.g); for (const id of m.cos) if (DH_CBY[id]) { d.cown[id] = 1; out.cos.push(DH_CBY[id]); } if (m.t) { out.title = m.t; d.title = m.t; } }
     d.st.bestRun = Math.max(d.st.bestRun, run ? run.kills : 0);
     dhRegLevelDone(L, out);
-    dhCraftLevelDone(L, out);   // parts, and a blueprint for a boss level (97h)   // a night drive, a region cleared (97g)
+    dhCraftLevelDone(L, out);
+    dhCrewLevelDone(L, out);   // crew experience, a survivor after a boss (97j)   // parts, and a blueprint for a boss level (97h)   // a night drive, a region cleared (97g)
     out.ach = dhAchCheck(); dhSave(); return out;
   }
   // a stat as the achievements read it
