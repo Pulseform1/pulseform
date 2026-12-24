@@ -227,7 +227,7 @@
       if (P.stuck[s]) drawStuck(g, sx(s), sy(s), P.stuck[s], T); }
     if (A && A.fin) { drawFinUnder(g, A); drawLaser(g, A); }
     if (G.trail.length > 1) trailDraw(g, G.trail, EQ().trail, A && A.p[0] === 'b' ? 'b' : 'w', T);
-    drawGhosts(g);
+    drawSpeed(g); drawGhosts(g);
     if (A && A.fin) drawFinOver(g, A);
     else if (A) {
       const [x, y, hk, k] = animPos(A), gx = x, gy = lp(sy(A.f), sy(A.t), inOut(k)), tilt = Math.sign(sx(A.t) - sx(A.f)) * Math.sin(k * Math.PI) * .2;
