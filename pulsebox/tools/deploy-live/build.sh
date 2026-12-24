@@ -174,6 +174,7 @@ python3 "$DIR/family-flag.py" api.js   # Duelpoint: family friendly mode for eve
 python3 "$DIR/dp-admin.py" api.js   # Duelpoint: gifts to a player's gift ID, redeem codes and live events, run from public/dp-admin.html
 python3 "$DIR/rooms-sleep.py" api.js   # multiplayer rooms sleep between messages, so idle rooms cost nothing
 python3 "$DIR/rooms-hub.py" api.js   # every Blastfield match shares one room, so many matches cost one room's time
+node "$DIR/../mp-menu.mjs" public/games   # the shared multiplayer menu (src/lib/mp.js): every game gets the current one, whatever version its own commit carries
 python3 build-worker.py --embedded | tail -1
 sed -i 's/?v=63ae631d/?v=ed0a37a9/g' worker.js
 AVV=$AVV REV=$REV DP=$DP PPG2=$PPG2 DDV=$DDV DDI=$DDI CBV=$CBV KOV=$KOV LHV=$LHV BFV=$BFV BHV=$BHV PCV=$PCV ORV=$ORV FBV=$FBV CGV=$CGV HWV=$HWV FEV=$FEV LLV=$LLV SDV=$SDV SKV=$SKV python3 - <<'EOF'
