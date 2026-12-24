@@ -356,7 +356,7 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
     body.onclick = e => {
       const b = e.target.closest('button'), card = e.target.closest('.dh-crc'); if (!b && card) return dhuCrewInfo(card.dataset.id); if (!b || b.disabled) return; e.stopPropagation(); dhSfx('ui'); const a = b.dataset.a, id = card && card.dataset.id;
       if (a === 'seat') { if (d.gears < nx.c) return dhuNoGears(nx.c); return dhuAsk('Bigger crew quarters?', `Room for ${nx.n} on duty (from ${DH_SEATS[C.q].n}). Costs ${dhuG(nx.c)}.`, 'Build it', () => { if (dhSeatBuy()) dhuToast('Crew quarters: ' + nx.n + ' seats', 'garage'); dhuRefreshG(); dhuCrew(); }); }
-      if (a === 'join') { const c = DH_CRBY[id]; dhCrewRecruit(id); dhSfx('buy'); dhuBanner(c.n.toUpperCase(), 'Joined the convoy · ' + DH_PROF[c.p].n, c.rar === 'legendary' || c.rar === 'epic' ? 'gold' : ''); return dhuCrew(); }
+      if (a === 'join') { const c = DH_CRBY[id]; dhCrewRecruit(id); dhSfx8('recruit'); dhBuzz(35); dhuBanner(c.n.toUpperCase(), 'Joined the convoy · ' + DH_PROF[c.p].n, c.rar === 'legendary' || c.rar === 'epic' ? 'gold' : ''); return dhuCrew(); }
       if (a === 'duty') { const o = C.own[id]; if (!dhCrewDuty(id, !o.on)) { dhSfx('no'); return dhuToast('Every seat is taken: build bigger crew quarters or take someone off duty', 'lock'); } return dhuCrew(); }
       if (a === 'where') { const pl = dhPlats(), o = C.own[id]; o.a = (o.a + 1) % (pl.length + 1); DH.ver++; dhSave(); return dhuCrew(); }
       if (a === 'promo') { const why = dhCrPromoWhy(id); const o = C.own[id], cost = dhCrPromoCost(DH_CRBY[id], o.lv); if (why) { dhSfx('no'); return dhuToast(why + ' (' + fmt(cost.g) + ' gears, ' + dhMatTxt(cost.m, true) + ')', 'lock'); }

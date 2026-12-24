@@ -86,7 +86,7 @@
     const d = dhS(); if (!d || !d.odo) return []; const mi = d.st.dist / DH_MILE_U, got = [];
     for (const q of DH_ODO) { if (d.odo.c[q.mi] || mi < q.mi) continue; d.odo.c[q.mi] = 1; const ex = []; dhPay8(q, 'Mileage reward: ' + fmt(q.mi) + ' miles', ex); got.push({ k: 'odo', q, ex }); }
     const P = dhCollect().pct; for (const q of DH_COLL) { if (d.odo.k[q.p] || P < q.p) continue; d.odo.k[q.p] = 1; dhPay8(q, 'Collection', []); got.push({ k: 'coll', q, ex: [] }); }
-    if (got.length) { DH.ver++; dhSave(); if (DHU.el) { if (got.length > 2) dhuToast(got.length + ' rewards collected: see Records', 'star'); else for (const o of got) dhuToast(o.k === 'odo' ? `${fmt(o.q.mi)} miles: ${dhOdoTxt(o.q)}` : `Collection ${o.q.p}%: ${dhOdoTxt(o.q)}`, 'star'); for (const o of got) for (const t of o.ex) dhuToast(t, 'star'); } try { dhSfx('up'); } catch (e) {} }
+    if (got.length) { DH.ver++; dhSave(); if (DHU.el) { if (got.length > 2) dhuToast(got.length + ' rewards collected: see Records', 'star'); else for (const o of got) dhuToast(o.k === 'odo' ? `${fmt(o.q.mi)} miles: ${dhOdoTxt(o.q)}` : `Collection ${o.q.p}%: ${dhOdoTxt(o.q)}`, 'star'); for (const o of got) for (const t of o.ex) dhuToast(t, 'star'); } try { if (got.some(o => o.k === 'odo')) dhSfx8('odo'); else dhSfx('up'); dhBuzz(40); } catch (e) {} }
     return got;
   }
   // checked about once a second while driving

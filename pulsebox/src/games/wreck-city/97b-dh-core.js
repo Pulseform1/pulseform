@@ -44,7 +44,7 @@
     o.odo = dhOdoFix(d.odo); o.tt = dhTitleFix(d.tt, o);   // mileage and collection rewards collected, titles earned (97l)
     o.title = dhTitleOk(d.title) && o.tt[d.title] ? d.title : '';
     o.name = typeof d.name === 'string' ? d.name.replace(/[\u0000-\u001f<>&"`\\]/g, '').slice(0, 22) : '';
-    o.set = { auto: false, sfx: !d.set || d.set.sfx !== false, shake: !d.set || d.set.shake !== false, wfx: !d.set || d.set.wfx !== false };
+    o.set = { auto: false, buzz: !d.set || d.set.buzz !== false, sfx: !d.set || d.set.sfx !== false, shake: !d.set || d.set.shake !== false, wfx: !d.set || d.set.wfx !== false };
     o.intro = !!d.intro;
     // the fortress's condition, as a share of its full condition: it carries over from wave to wave and level to level until it is destroyed
     o.hpK = dhN(d.hpK, 0, 1, 1); if (!(o.hpK > 0)) o.hpK = 1;
@@ -378,7 +378,7 @@
     } catch (e) {}
   }
   function dhBuzz(ms) {
-    if (S && S.set && S.set.haptics === false) return;
+    if (S && S.set && S.set.haptics === false) return; if (!dhBuzzOk()) return;
     try { const H = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Haptics; if (H) H.impact({ style: ms >= 45 ? 'HEAVY' : ms >= 20 ? 'MEDIUM' : 'LIGHT' }); else if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
   }
 
