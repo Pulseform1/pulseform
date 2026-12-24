@@ -28,4 +28,4 @@ Online play uses the shared rooms (`/api/room/CODE`, up to 8), so no server chan
   },
 ```
 
-Not live until the owner says "deploy".
+Live since 2026-12-24 (pin FEV).
