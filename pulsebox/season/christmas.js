@@ -104,6 +104,19 @@
         ice + '<path d="' + d + '" fill="#06122c" opacity=".4" transform="translate(0 1.8)"/><path d="' + d + '" fill="url(#c)"/>' + '<path d="' + d + '" fill="none" stroke="#b9cbe6" stroke-width=".5" opacity=".7"/>' + sp, true);
     }
     v.cap1 = cap(3); v.cap2 = cap(8); v.cap3 = cap(21);
+    /* --- a little snow plow truck (faces right) and the pile it pushes along --- */
+    v.plow = svg(64, 32,
+      '<rect x="3" y="19" width="40" height="5" rx="1.5" fill="#2a2f3a"/>' +
+      '<path d="M6 21V9a3 3 0 0 1 3-3h13a3 3 0 0 1 3 3v12Z" fill="#ff9f1c"/><path d="M9 9h12v7H9Z" fill="#9fd3ff"/><path d="M9 9h5l-3 7H9Z" fill="#d8f0ff" opacity=".7"/>' +
+      '<path d="M24 12h12a3 3 0 0 1 3 3v6H24Z" fill="#f08c00"/><rect x="24" y="14" width="15" height="2" fill="#ffd23f"/>' +
+      '<rect x="12" y="3" width="7" height="3" rx="1.2" fill="#ffd23f"/>' +
+      '<path d="M39 17h6v3h-6Z" fill="#59606e"/>' +
+      '<path d="M45 8c6 3 8 11 5 22h7c3-11 1-19-6-24Z" fill="#e8ecf2"/><path d="M45 8c6 3 8 11 5 22h2.5c2.5-10 .5-17.5-5-21Z" fill="#b9c2d0"/>' +
+      '<path d="M50 30h7" stroke="#ff9f1c" stroke-width="2"/>' +
+      '<circle cx="13" cy="26" r="5" fill="#16181f"/><circle cx="13" cy="26" r="2" fill="#8a93a6"/><circle cx="34" cy="26" r="5" fill="#16181f"/><circle cx="34" cy="26" r="2" fill="#8a93a6"/>');
+    v.beacon = svg(14, 10, '<defs><radialGradient id="b"><stop offset="0" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff9f1c" stop-opacity="0"/></radialGradient></defs><ellipse cx="7" cy="5" rx="7" ry="5" fill="url(#b)"/>');
+    v.pile = svg(40, 20, '<path d="M0 20C2 12 6 6 13 5c4-4 11-4 15 1 6 0 11 6 12 14Z" fill="#f4f8ff"/><path d="M0 20C3 15 8 13 14 14s10 2 26 6Z" fill="#d3e0f3"/><circle cx="16" cy="9" r="1" fill="#fff"/>', true);
+    v.spray = svg(30, 24, (function () { var r = R(91), g = ''; for (var i = 0; i < 9; i++) g += '<circle cx="' + (r() * 28 + 1).toFixed(1) + '" cy="' + (r() * 20 + 2).toFixed(1) + '" r="' + (0.8 + r() * 1.3).toFixed(1) + '" fill="#fff" opacity="' + (0.6 + r() * 0.4).toFixed(2) + '"/>'; return g; })());
     /* --- a few flakes that shake loose when the pointer is on a card --- */
     v.shake = svg(100, 60, (function () { var r = R(5), g = ''; for (var i = 0; i < 9; i++) g += '<circle cx="' + (6 + r() * 88).toFixed(1) + '" cy="' + (2 + r() * 30).toFixed(1) + '" r="' + (0.9 + r() * 1.2).toFixed(1) + '" fill="#fff" opacity="' + (0.6 + r() * 0.4).toFixed(2) + '"/>'; return g; })(), true);
     /* --- small pictures --- */
@@ -204,19 +217,76 @@
       var t = h.querySelector('h2'); if (t) put(t, 'holly', function () { return el('span', 'pfs-holly'); });
     });
     qa('.act').forEach(function (a) { put(a, 'ledge', function () { return el('span', 'pfs-ledge'); }); });
-    ['.tok-band', '.lb-band', '.friends-band', '.week-count', '.daily-card', '.xcard'].forEach(function (s) { qa(s).forEach(function (b) { put(b, 'ledge', function () { return el('span', 'pfs-ledge'); }); }); });
+    // a snow plow keeps the top of a couple of banners clear (the snow on them is part of the plow's lane)
+    var plowed = [q('.pfs-banner'), q('#dailyCard')].filter(Boolean);
+    plowed.forEach(function (b, i) { put(b, 'plow', function () { return plow(S, b, i); }); });
+    ['.tok-band', '.lb-band', '.friends-band', '.week-count', '.daily-card', '.xcard'].forEach(function (s) { qa(s).forEach(function (b) { if (plowed.indexOf(b) < 0) put(b, 'ledge', function () { return el('span', 'pfs-ledge'); }); }); });
     var f = q('#finder'); if (f) put(f, 'wreath', function () { return deco('wreath'); });
     var lb = q('#lbBand'); if (lb) put(lb, 'orn', function () { return deco('orn'); });
     var dl = q('#daily'); if (dl) { put(dl, 'frost', function () { return el('span', 'pfs-frost'); }); put(dl, 'bow', function () { return deco('bow'); }); }
     var fb = q('#friendsBand'); if (fb) put(fb, 'sprig', function () { return deco('sprig'); });
     var xl = q('#xLb'); if (xl) put(xl, 'orn', function () { return deco('orn'); });
     var xe = q('#xEl'); if (xe) put(xe, 'star', function () { return deco('star'); });
-    var dc = q('#dailyCard'); if (dc) { put(dc, 'frost', function () { return el('span', 'pfs-frost'); }); put(dc, 'bow', function () { return deco('bow'); }); }
+    var dc = q('#dailyCard'); if (dc) put(dc, 'frost', function () { return el('span', 'pfs-frost'); });   // (no bow: the plow drives along its top)
     var eb = q('#eliteBand'); if (eb) put(eb, 'star', function () { return deco('star'); });
     var tb = q('#tokBand'); if (tb) put(tb, 'cane', function () { return deco('cane'); });
     ['#detail', '#elite', '#leaderboard'].forEach(function (s) { var m = q(s); if (m) put(m, 'lights', function () { return lights('strip'); }, m.firstElementChild); });
     var ft = q('footer');
     if (ft && ft.parentNode) put(ft.parentNode, 'foot', function () { return S.footScene('Happy Holidays from the Pulsebox Team.'); }, ft);
+  }
+
+  /* A plow lane along the top edge of a banner. The truck, the snow still ahead of it and the pile it pushes all ride
+     one moving track; the snow is shifted back by exactly as much, so it stands still and is cut off at the blade.
+     After the truck leaves, snow settles back on the banner, and the next run starts. All transforms: cheap to draw. */
+  function plow(S, b, i) {
+    var w = Math.max(200, b.getBoundingClientRect().width - 28), cyc = Math.round(10 + w / 90);   // about 120px a second on a wide screen
+    var d = S.el('div', 'pfs-plow');
+    d.style.setProperty('--pc', cyc + 's'); d.style.setProperty('--pd', -(i ? cyc * 0.55 : cyc * 0.2).toFixed(1) + 's');
+    d.innerHTML = '<span class="bed again"></span><span class="track"><span class="ahead"><span class="bed"></span></span><span class="pile"></span><span class="spray"></span><span class="truck"><span class="beacon"></span></span></span>';
+    return d;
+  }
+
+  /* Clicking a game knocks the snow off its cover: the pile breaks in three and falls, a puff of flakes, and the snow
+     settles back a little later. Drawn over the page for a second, so the game opens just as fast as without it. */
+  function knock(a, S) {
+    if (a.classList.contains('pfs-bare') || !document.documentElement.classList.contains('pfs-christmas')) return;
+    var cs = getComputedStyle(a, '::before'), img = cs.backgroundImage, cw = a.getBoundingClientRect().width;
+    if (!img || img === 'none' || cs.display === 'none' || !cw) return;
+    a.classList.add('pfs-bare'); a.classList.remove('pfs-regrow');
+    clearTimeout(a._pfsT); a._pfsT = setTimeout(function () { a.classList.remove('pfs-bare'); a.classList.add('pfs-regrow'); setTimeout(function () { a.classList.remove('pfs-regrow'); }, 1800); }, 20000);
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // the hub opens the game's page in the same click: wait for it, then knock the snow off whatever cover is in view
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      var pl = document.getElementById('playing'), dt = document.getElementById('detail'), box = null;
+      if (pl && !pl.hidden) return;   // the game itself is opening: nothing over it
+      if (a.isConnected && a.offsetParent) box = a.getBoundingClientRect();
+      else if (dt && !dt.hidden) { var dc = dt.querySelector('.d-cover'); if (dc) box = dc.getBoundingClientRect(); }
+      if (!box || !box.width || box.bottom < 0 || box.top > innerHeight) return;
+      fall(S, img, box, box.width / cw);
+    }); });
+  }
+  function fall(S, img, r, sc) {
+    var w = r.width * 1.08, x = r.left - r.width * 0.04, hh = 32 * Math.min(1.4, Math.max(0.7, sc)), y = r.top - hh * 0.53;
+    var k = S.el('div', 'pfs-knock'), rnd = S.rng((Date.now() & 0xffff) + 1), h = '';
+    k.style.cssText = 'left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px;width:' + w.toFixed(1) + 'px;height:' + hh.toFixed(1) + 'px';
+    // break the pile into many clumps: uneven columns with jagged edges, some split again top and bottom
+    var cuts = [0], cx = 0;
+    while (cx < w - 14) { cx += Math.min(w - cx, w * (0.07 + rnd() * 0.08)); cuts.push(cx); }
+    if (w - cuts[cuts.length - 1] < 6) cuts.pop(); cuts[cuts.length - 1] = w;
+    var jag = function (n, side) { var pts = []; for (var q = 0; q <= n; q++) pts.push((side ? 100 - rnd() * 14 : rnd() * 14).toFixed(0) + '% ' + (q * 100 / n).toFixed(0) + '%'); return side ? pts : pts.reverse(); };
+    for (var j = 0; j < cuts.length - 1; j++) {
+      var x0 = cuts[j], cw2 = cuts[j + 1] - x0 + 2, mid = (x0 + cw2 / 2) / w - 0.5, rows = rnd() < 0.55 ? [[0, 1]] : [[0, 0.55], [0.5, 1]];
+      rows.forEach(function (rw, ri) {
+        var top = rw[0] * hh, ht = (rw[1] - rw[0]) * hh;
+        var clip = 'polygon(' + jag(3, 1).concat(jag(3, 0)).join(',') + ')';
+        h += '<span class="pc" style="left:' + x0.toFixed(1) + 'px;top:' + top.toFixed(1) + 'px;width:' + cw2.toFixed(1) + 'px;height:' + ht.toFixed(1) + 'px;background-image:' + img.replace(/"/g, "'") + ';background-size:' + w.toFixed(1) + 'px ' + hh.toFixed(1) + 'px;background-position:' + (-x0).toFixed(1) + 'px ' + (-top).toFixed(1) + 'px;clip-path:' + clip + ';' +
+          '--dx:' + (mid * 90 + (rnd() - 0.5) * 30).toFixed(0) + 'px;--dy:' + (150 + rnd() * 60 + ri * 20).toFixed(0) + 'px;--r:' + ((rnd() - 0.5) * 120).toFixed(0) + 'deg;animation-duration:' + (0.8 + rnd() * 0.35).toFixed(2) + 's;animation-delay:' + (Math.abs(mid) * 90 + rnd() * 70 + ri * 30).toFixed(0) + 'ms"></span>';
+      });
+    }
+    for (var f = 0; f < 22; f++) h += '<i style="left:' + (rnd() * w).toFixed(0) + 'px;top:' + (hh * 0.3 + rnd() * hh * 0.4).toFixed(0) + 'px;--dx:' + ((rnd() - 0.5) * 70).toFixed(0) + 'px;--dy:' + (-10 - rnd() * 26).toFixed(0) + 'px;animation-delay:' + (rnd() * 120).toFixed(0) + 'ms;width:' + (2 + rnd() * 3).toFixed(1) + 'px;height:' + (2 + rnd() * 3).toFixed(1) + 'px"></i>';
+    k.innerHTML = h;
+    document.body.appendChild(k);
+    setTimeout(function () { if (k.parentNode) k.parentNode.removeChild(k); }, 1500);
   }
 
   function greeting(now) {
@@ -228,7 +298,7 @@
   }
 
   T.christmas = {
-    vars: vars, decorate: decorate, greeting: greeting,
+    vars: vars, decorate: decorate, greeting: greeting, knock: knock,
     countTo: function (now) { return new Date(now.getFullYear() + (now.getMonth() === 11 && now.getDate() > 25 ? 1 : 0), 11, 25); },
     countLabel: 'Until Christmas',
     title: 'Christmas at <em>Pulsebox.</em>', sub: 'Stay warm. Keep playing.'

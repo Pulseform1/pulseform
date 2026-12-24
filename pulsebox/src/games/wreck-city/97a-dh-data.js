@@ -163,7 +163,7 @@
     { id: 'rail', wallK: 'fence', n: 'Old Railway Road', sky: '#b4a890', fog: '#9e927c', ground: '#6a5f48', road: '#4e4a42', wall: '#8a7f6a', veg: 'dead', wx: 'dust', light: .95, rail: 1, props: { shack: 2, car: 2, sign: 2, pylon: 3, crate: 1 } },
   ];
   const dhEnvAny = id => DH_ENV.find(e => e.id === id) || DH_ENV_RO.find(e => e.id === id);
-  const dhEnvOf = L => DH_ENV[Math.floor((Math.max(1, L) - 1) / 10) % DH_ENV.length];
+  const dhEnvOf = L => dhRegEnvOf(L);   // each level's place belongs to its region (97g)
 
   /* ---------- rewards for finishing a level, and the milestones ---------- */
   const DH_LRW = [0, 25, 40, 60, 85, 125];

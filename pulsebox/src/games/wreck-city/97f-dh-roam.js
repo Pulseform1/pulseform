@@ -122,7 +122,7 @@
     const d = dhS(); if (!d) return 0;
     if (k === 'sups') return d.st.sups; if (k === 'routes') return d.st.routes; if (k === 'evts') return d.st.evts;
     if (k === 'supKinds') return Object.keys(d.sup.seen).length; if (k === 'routeKinds') return Object.keys(d.sup.rt).length;
-    return 0;
+    return dhStatOf3(k);
   }
 
   /* ---------- the bonuses (they outlast a level: driving time only) ---------- */
@@ -133,13 +133,13 @@
   function dhRoamK(k) {
     const r = DH.run, rt = r && r.ro && r.ro.route && r.ro.route.on ? r.ro.route.def : null;
     switch (k) {
-      case 'gear': return (dhBonOn('gear') ? 1.5 : 1) * (rt && rt.gear || 1);
+      case 'gear': return (dhBonOn('gear') ? 1.5 : 1) * (rt && rt.gear || 1) * dhCraftK('gear') * dhConvK('gear');
       case 'hurt': return dhBonOn('armor') ? .7 : 1;
-      case 'fire': return dhBonOn('fire') ? 1.25 : 1;
+      case 'fire': return (dhBonOn('fire') ? 1.25 : 1) * dhCraftK('fire') * dhConvK('fire') * dhCrewK('fire');
       case 'speed': return dhBonOn('speed') ? 1.15 : 1;
       case 'fix': return dhBonOn('fix') ? .025 : 0;
       case 'zhp': case 'zdmg': return rt ? rt.diff : 1;
-      case 'sup': return dhBonOn('supply') ? 1.5 : 1;
+      case 'sup': return (dhBonOn('supply') ? 1.5 : 1) * dhCraftK('sup') * dhConvK('sup') * dhCrewK('sup');
     }
     return 1;
   }
@@ -155,6 +155,7 @@
     const r = DH.run; if (!r) return; if (!r.ro) dhRoamInit(r); const ro = r.ro, d = dhS(), F = DHW.fort; if (!F) return;
     // bonuses tick on driving time
     for (const k in DH.bon) { DH.bon[k] -= dt; if (DH.bon[k] <= 0) delete DH.bon[k]; }
+    dhCraftStep(r);   // a repair kit when the hull runs low (97h)
     if (dhBonOn('fix') && r.ph !== 'dead' && r.ph !== 'done') r.F.hp = Math.min(r.F.max, r.F.hp + r.F.max * dhRoamK('fix') * dt);
     ro.note = Math.max(0, ro.note - dt); ro.slip = Math.max(0, ro.slip - dt);
     for (const o of ['wxOv', 'fogOv', 'tint']) if (ro[o]) { ro[o].t -= dt; if (ro[o].t <= 0) ro[o] = null; }
@@ -189,8 +190,8 @@
     dhSupPlace(r, dhSupPick(r), at);
   }
   function dhSupPick(r) {
-    const ro = r.ro, R = ro.route && ro.route.on ? ro.route.def : null, rare = (R && R.rare || 1) * (ro.nextRare ? 4 : 1);
-    let tot = 0; const w = s => s.w * (R && R.sup && R.sup[s.id] || 1) * (s.rar === 'common' ? 1 : s.rar === 'uncommon' ? Math.sqrt(rare) : rare);
+    const ro = r.ro, R = ro.route && ro.route.on ? ro.route.def : null, rare = (R && R.rare || 1) * (ro.nextRare ? 4 : 1) * dhCrewK('rare');
+    let tot = 0; const w = s => s.w * (R && R.sup && R.sup[s.id] || 1) * dhRegSupW(s.id) * (s.rar === 'common' ? 1 : s.rar === 'uncommon' ? Math.sqrt(rare) : rare);
     for (const s of DH_SUP_MAIN) tot += w(s); let x = Math.random() * tot;
     for (const s of DH_SUP_MAIN) { x -= w(s); if (x <= 0) { if (ro.nextRare && s.rar !== 'common') ro.nextRare = 0; return s; } }
     return DH_SUP_MAIN[0];
@@ -198,6 +199,8 @@
   function dhSupPlace(r, s, at) {
     const side = Math.random() < .5 ? -1 : 1;
     r.ro.items.push({ k: 'sup', s, at, side, st: 'ahead', len: dhSupLen(s) });
+    // a navigator on duty calls out the good ones early (97j)
+    if (s.rar !== 'common' && dhCrewV().nav > 0 && !s.cos) { const m = Math.max(50, Math.round((at - r.dist) / DH_MILE_U * 1609 / 10) * 10); dhuRoamToast('Navigator: ' + DH_RAR[s.rar].n.toLowerCase() + ' ' + s.n + ' about ' + m + ' m ahead, ' + (side < 0 ? 'left' : 'right'), 'pin'); }
   }
   const DH_SLEN = { gas: 26, mart: 30, rest: 24, shop: 22, ware: 30, farm: 30, scrap: 28, cons: 28, rails: 34, hosp: 26, lab: 26, vault: 24, convoy: 36, box: 14, garage: 20, market: 24, cave: 26, carlot: 26, stash: 12, town: 34, legend: 28 };
   const dhSupLen = s => DH_SLEN[s.look || s.id] || 24;
@@ -242,7 +245,9 @@
     if (s.bon.length && Math.random() < R.bon) { const b = s.bon[Math.floor(Math.random() * s.bon.length)]; dhBonAdd(b); out.push({ ic: DH_BON[b].ic, t: DH_BON[b].n + ' · ' + DH_BON[b].t + 's', c: DH_BON[b].c }); }
     const cosK = s.cos ? 1 : R.cos * (rt && rt.cos || 1);
     if (Math.random() < cosK) { const c = dhCosFind(); if (c) out.push({ ic: 'star', t: 'Found: ' + c.n, c: '#ffd04a' }); else if (s.cos) { const g2 = Math.round(base * 4); dhGearAdd(g2); r.gears += g2; out.push({ ic: 'gear', t: '+' + fmt(g2) + ' gears (every look is yours already)' }); } }
-    d.st.sups++; d.sup.seen[s.id] = (d.sup.seen[s.id] || 0) + 1; dhAchCheck(); dhSave();
+    dhMatStation(r, s, out);   // parts (97h)
+    dhCrewStation(r, s, out);  // sometimes a survivor (97j)
+    d.st.sups++; d.sup.seen[s.id] = (d.sup.seen[s.id] || 0) + 1; dhRegSupGot(r); dhAchCheck(); dhSave();
     dhRoamSfx(s.rar === 'legendary' || s.rar === 'epic' ? 'big' : 'got'); dhBuzz(30);
     dhuRoamResult(s, out);
   }
@@ -288,14 +293,14 @@
     const g = Math.max(4, Math.round((6 + dhLevelReward(r.L) * .1) * rr(.8, 1.4) * dhRoamK('sup'))); dhGearAdd(g); r.gears += g; dhGearFly(it.x, 1, DHW.fort.minZ, g);
     const ids = Object.keys(DH_BON), b = ids[Math.floor(Math.random() * ids.length)]; if (Math.random() < .5) dhBonAdd(b);
     for (let i = 0; i < 10; i++) dhFx('spark', it.x, 1, DHW.fort.minZ, rr(-6, 6), rr(3, 8), rr(-6, 6), .6, .2, .05, '#ffd04a', 12);
-    dhuRoamToast('Supply crate +' + g + ' gears' + (dhBonOn(b) ? ' · ' + DH_BON[b].n : ''), 'gear'); dhRoamSfx('got');
+    const pm = dhMatCrate(r); dhuRoamToast('Supply crate +' + g + ' gears · ' + dhMatTxt(pm, true) + (dhBonOn(b) ? ' · ' + DH_BON[b].n : ''), 'gear'); dhRoamSfx('got');
   }
 
   /* ---------- forks in the road ---------- */
   // asked by the world when it lines up the next stretch: is the next boundary a fork?
   function dhForkWant(Z) {
     const r = DH.run; if (!r || !r.ro || r.ph === 'done' || r.ph === 'dead' || Z.zi < 1) return false;
-    const R = r.ro.route; if (R) return false;
+    const R = r.ro.route; if (R) return false; if (r.boss || (r.wave && r.wave.boss)) return false;   // no road split during a boss fight
     return Math.random() < .8;
   }
   function dhForkMake(Z, Db) {
@@ -484,7 +489,7 @@
     const r = DH.run, ro = r && r.ro; DHW.ovWx = ro && ro.wxOv ? ro.wxOv.k : null;
     const ease = o => o ? Math.min(1, Math.min(o.T - o.t, o.t) / 6) : 0;
     if (ro && ro.fogOv) DHW.fogK *= 1 - (1 - ro.fogOv.k) * ease(ro.fogOv);
-    if (ro && ro.tint) { const k = ro.tint.k * ease(ro.tint), c = col(ro.tint.c); DHW.sc.background.lerp(c, k); DHW.sc.fog.color.lerp(c, k * .8); DHW.hemi.color.lerp(c, k * .6); }
+    if (ro && ro.tint) { const k = ro.tint.k * ease(ro.tint), c = col(ro.tint.c); if (DHW.skyC) DHW.skyC.lerp(c, k); DHW.sc.fog.color.lerp(c, k * .8); DHW.hemi.color.lerp(c, k * .6); }
   }
 
   /* ---------- the screen: the offer card, the fork cards, the bonus icons, results and notes ---------- */

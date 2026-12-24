@@ -24,7 +24,8 @@
     for (const it of Array.isArray(d.items) ? d.items : []) {
       if (!dhO(it) || !DH_QBY[it.id]) continue;
       const u = Math.floor(dhN(it.u, 1, 1e9, 0)) || o.uid++; if (o.items.some(q => q.u === u)) continue;
-      o.items.push({ u, id: it.id, lv: Math.floor(dhN(it.lv, 1, DH_QMAX, 1)), on: !!it.on, s: Math.floor(dhN(it.s, 0, 9, 0)), x: Math.floor(dhN(it.x, -40, 40, 0)), z: Math.floor(dhN(it.z, -20, 80, 0)), r: Math.floor(dhN(it.r, 0, 3, 0)), spent: Math.floor(dhN(it.spent, 0, 1e12, 0)) });
+      o.items.push({ u, id: it.id, lv: Math.floor(dhN(it.lv, 1, DH_QMAX, 1)), on: !!it.on, s: Math.floor(dhN(it.s, 0, 10, 0)), x: Math.floor(dhN(it.x, -40, 40, 0)), z: Math.floor(dhN(it.z, -20, 80, 0)), r: Math.floor(dhN(it.r, 0, 3, 0)), spent: Math.floor(dhN(it.spent, 0, 1e12, 0)) });
+      if (dhO(it.mats)) { const m = {}; for (const k in it.mats) if (DH_MBY[k]) m[k] = Math.floor(dhN(it.mats[k], 0, 1e6, 0)); o.items[o.items.length - 1].mats = m; }   // a crafted piece remembers its parts (97h)
       o.uid = Math.max(o.uid, u + 1);
     }
     o.cos = {}; o.cown = {};
@@ -36,9 +37,13 @@
     o.envs = {}; if (dhO(d.envs)) for (const k in d.envs) if (dhEnvAny(k)) o.envs[k] = 1;
     o.st = {}; for (const k of DH_STATS) o.st[k] = dhN(d.st && d.st[k], 0, 1e15, 0);
     o.sup = dhSupFix(d.sup);   // supply stations found and routes finished
+    o.reg = dhRegFix(d.reg);
+    o.plat = dhPlatFix(d.plat, d, o);
+    o.crew = dhCrewFix(d.crew); o.bx = dhBossFix(d.bx);   // the survivors (97j)   // the convoy's platforms (97i); old trailer sections become standard platforms
+    o.craft = dhCraftFix(d.craft);   // parts, blueprints, modules, kits and canisters (97h)   // regions found and cleared, the time of day, the weathers seen (97g)
     o.title = typeof d.title === 'string' && DH_MILE.some(m => m.t === d.title) ? d.title : '';
     o.name = typeof d.name === 'string' ? d.name.replace(/[\u0000-\u001f<>&"`\\]/g, '').slice(0, 22) : '';
-    o.set = { auto: false, sfx: !d.set || d.set.sfx !== false, shake: !d.set || d.set.shake !== false };
+    o.set = { auto: false, sfx: !d.set || d.set.sfx !== false, shake: !d.set || d.set.shake !== false, wfx: !d.set || d.set.wfx !== false };
     o.intro = !!d.intro;
     // the fortress's condition, as a share of its full condition: it carries over from wave to wave and level to level until it is destroyed
     o.hpK = dhN(d.hpK, 0, 1, 1); if (!(o.hpK > 0)) o.hpK = 1;
@@ -73,10 +78,11 @@
     if (Sd) for (let z = 1; z < L - 1; z++) for (let k = 0; k < Sd; k++) { add(0, -W / 2 - 1 - k, z, 'side'); add(0, W / 2 + k, z, 'side'); }
     for (const [x, z] of DH_CAB) add(0, x, z, 'cab');
     const secs = []; let row = L + Rr + 1;
-    for (let s = 1; s <= e.sec; s++) { secs.push({ s, z0: row, W: Wt }); for (let z = 0; z < 6; z++) for (let x = -Wt / 2; x < Wt / 2; x++) add(s, x, z, 'trailer'); row += 7; }
-    const rows0 = -F, rows1 = e.sec ? row - 1 : L + Rr;   // the fortress runs from row rows0 to row rows1 (exclusive)
-    const half = Math.max(W / 2 + Sd, Wt / 2);
-    return { W, L, F, R: Rr, Sd, Wf, Wt, cells, secs, rows0, rows1, half, key: K, n: cells.size - 4 };
+    // the convoy's platforms (97i): each its own section, its own size, one row of hitch between them
+    const P = d.plat || []; let half = W / 2 + Sd, np = 0;
+    P.forEach((p, i) => { const s = i + 1; secs.push({ s, z0: row, W: p.w, L: p.l, t: p.t }); for (let z = 0; z < p.l; z++) for (let x = -p.w / 2; x < p.w / 2; x++) add(s, x, z, 'trailer'); np += p.t === 'std' ? 0 : p.w * p.l; row += p.l + 1; half = Math.max(half, p.w / 2); });
+    const rows0 = -F, rows1 = P.length ? row - 1 : L + Rr;   // the fortress runs from row rows0 to row rows1 (exclusive)
+    return { W, L, F, R: Rr, Sd, Wf, Wt, cells, secs, rows0, rows1, half, key: K, n: cells.size - 4, np };
   }
   function dhDeckNow() { const d = dhS(); if (DHK.deckV !== DH.ver || !DHK.deck) { DHK.deck = dhDeck(d); DHK.deckV = DH.ver; } return DHK.deck; }
   // row z of section s, in the fortress's own rows (the main body's numbering)
@@ -95,7 +101,7 @@
   // the first free spot for a piece (front to back, middle out), or null
   function dhFreeSpot(d, deck, it, r) {
     const tries = [];
-    for (let s = 0; s <= deck.secs.length; s++) for (let z = s ? 0 : deck.rows0; z < (s ? 6 : deck.L + deck.R); z++) for (let x = -deck.half - 1; x <= deck.half; x++) tries.push([s, x, z]);
+    for (let s = 0; s <= deck.secs.length; s++) for (let z = s ? 0 : deck.rows0; z < (s ? deck.secs[s - 1].L : deck.L + deck.R); z++) for (let x = -deck.half - 1; x <= deck.half; x++) tries.push([s, x, z]);
     tries.sort((a, b) => a[0] - b[0] || Math.abs(a[1] + .5) - Math.abs(b[1] + .5) || a[2] - b[2]);
     for (const [s, x, z] of tries) if (dhFits(d, deck, it, s, x, z, r)) return { s, x, z, r };
     return null;
@@ -104,7 +110,7 @@
   /* ---------- what the fortress adds up to ---------- */
   function dhStat() {
     const d = dhS(); if (DHK.statV === DH.ver && DHK.stat) return DHK.stat;
-    const e = d.exp, deck = dhDeckNow(); let hp = 120 * (1 + .15 * d.tier) + deck.n * 2.5, red = .03 * e.armor, gear = 0, sh = 0, sr = 0, rep = .45 * e.cabin;
+    const e = d.exp, deck = dhDeckNow(); let hp = 120 * (1 + .15 * d.tier) + deck.n * 2.5 - (deck.np || 0) * 1.5, red = .03 * e.armor, gear = 0, sh = 0, sr = 0, rep = .45 * e.cabin;
     hp *= 1 + .12 * e.armor + .1 * e.wheel;
     for (const it of d.items) { if (!it.on) continue; const q = DH_QBY[it.id], lv = it.lv;
       if (q.k === 'armor') { hp += dhQStat(q, 'hp', lv); red += dhQStat(q, 'red', lv); }
@@ -119,6 +125,9 @@
       else { hu.rDps += v('dps'); hu.mine += v('mine'); hu.mineDmg = Math.max(hu.mineDmg, v('dmg')); } }
     hu.sSlow = Math.min(.8, hu.sSlow);
     DHK.stat = { hu, hp: Math.round(hp), red: Math.min(.6, red), gear: Math.min(2.5, gear), sh: Math.round(sh), sr, rep, spd: 11 * (1 + .05 * e.wheel), ram: 20 * (1 + .6 * e.front) * (1 + .25 * d.tier) * (1 + hu.ram), deck };
+    dhCraftStat(DHK.stat);   // the workshop's modules (97h)
+    dhConvStat(DHK.stat);    // the convoy's platforms (97i)
+    dhCrewStat(DHK.stat);    // the crew on duty (97j)
     DHK.statV = DH.ver; return DHK.stat;
   }
 
@@ -132,7 +141,7 @@
     if (sp) Object.assign(it, sp, { on: true });
     d.items.push(it); DH.ver++; dhAchCheck(); dhSave(); dhSfx('buy'); return it;
   }
-  function dhUpCost(it) { return it.lv >= DH_QMAX ? 0 : dhQUp(DH_QBY[it.id], it.lv); }
+  function dhUpCost(it) { return it.lv >= DH_QMAX ? 0 : Math.round(dhQUp(DH_QBY[it.id], it.lv) * dhCrewK('up')); }
   function dhUpgrade(u) {
     const d = dhS(), it = d.items.find(q => q.u === u); if (!it || it.lv >= DH_QMAX) return false;
     const c = dhUpCost(it); if (!dhGearSpend(c)) return false;
@@ -142,7 +151,9 @@
   // removing a piece for good gives back half of everything spent on it
   function dhSell(u) {
     const d = dhS(), i = d.items.findIndex(q => q.u === u); if (i < 0) return 0;
-    const g = dhRefund(d.items[i]); d.items.splice(i, 1); if (g) { d.gears = Math.min(1e13, d.gears + g); } DH.ver++; dhSave(); dhSfx('sell'); return g;
+    const it = d.items[i], g = dhRefund(it); d.items.splice(i, 1); if (g) { d.gears = Math.min(1e13, d.gears + g); }
+    if (it.mats && d.craft) { const back = {}; for (const k in it.mats) back[k] = Math.floor(it.mats[k] * .5); dhMatAdd(back); }   // a crafted piece gives back half its parts too
+    DH.ver++; dhSave(); dhSfx('sell'); return g;
   }
   function dhPlace(u, s, x, z, r) {
     const d = dhS(), it = d.items.find(q => q.u === u); if (!it) return false;
@@ -198,6 +209,10 @@
     if (h.mile) return 'Milestone: level ' + h.mile;
     if (h.lvl) return d.best >= h.lvl ? '' : 'Complete level ' + h.lvl;
     if (h.ach) return d.ach[h.ach] ? '' : 'Achievement: ' + DH_ABY[h.ach].n;
+    if (h.reg) return 'Clear the ' + DH_RBY[h.reg].n + ' region';
+    if (h.craft) return 'Craft it in the workshop';
+    if (h.crew) return h.crew;
+    if (h.boss) return 'First win against ' + DH_BBY[h.boss].n.replace(/^THE /, 'the ').toLowerCase().replace(/(^|\s)\S/g, m => m.toUpperCase());
     if (h.g) return '';
     return '';
   }
@@ -241,6 +256,9 @@
     const m = DH_MILE.find(q => q.L === L);
     if (m && !d.mile[L]) { d.mile[L] = 1; out.mile = m; dhGearAdd(m.g); for (const id of m.cos) if (DH_CBY[id]) { d.cown[id] = 1; out.cos.push(DH_CBY[id]); } if (m.t) { out.title = m.t; d.title = m.t; } }
     d.st.bestRun = Math.max(d.st.bestRun, run ? run.kills : 0);
+    dhRegLevelDone(L, out);
+    dhCraftLevelDone(L, out);
+    dhCrewLevelDone(L, out);   // crew experience, a survivor after a boss (97j)   // parts, and a blueprint for a boss level (97h)   // a night drive, a region cleared (97g)
     out.ach = dhAchCheck(); dhSave(); return out;
   }
   // a stat as the achievements read it
@@ -258,9 +276,9 @@
   // awards every achievement now reached (its gears, its cosmetic if any); returns the new ones
   function dhAchCheck() {
     const d = dhS(), got = [];
-    for (const a of DH_ACH) { if (d.ach[a.id] || dhStatOf(a.stat) < a.need) continue; d.ach[a.id] = 1; dhGearAdd(a.g); got.push(a); }
+    for (const a of DH_ACH) { if (d.ach[a.id] || dhStatOf(a.stat) < a.need) continue; d.ach[a.id] = 1; dhGearAdd(a.g); if (a.m) dhMatAdd(a.m); got.push(a); }
     // cosmetics unlocked by an achievement or a level are free: claim them as soon as they can be
-    for (const c of DH_COS) if (!d.cown[c.id] && !c.how.g && !c.how.mile && (c.how.lvl || c.how.ach) && !dhCosWhy(c)) d.cown[c.id] = 1;
+    for (const c of DH_COS) if (!d.cown[c.id] && !c.how.g && !c.how.mile && (c.how.lvl || c.how.ach) && !c.how.reg && !dhCosWhy(c)) d.cown[c.id] = 1;
     if (got.length && typeof dhuAchToast === 'function') for (const a of got) dhuAchToast(a);
     return got;
   }

@@ -40,7 +40,7 @@
   S.banner = function () {
     var b = S.el('section', 'pfs-banner');
     b.removeAttribute('aria-hidden'); b.setAttribute('aria-label', 'Season\'s greetings');
-    b.innerHTML = '<div class="stars" aria-hidden="true"></div><div class="fall" aria-hidden="true"></div><div class="scene" aria-hidden="true"></div>' +
+    b.innerHTML = '<div class="clip" aria-hidden="true"><div class="stars"></div><div class="fall"></div><div class="scene"></div></div>' +
       '<div class="pfs-lights" aria-hidden="true"><i class="g1"></i><i class="g2"></i></div>' +
       '<div class="txt"><h2>' + theme.title + '</h2><p>' + theme.sub + '</p>' +
       '<div class="side"><div class="pfs-cd" role="timer" aria-live="off"></div><button type="button" class="pfs-fx">❄️ Festive effects</button></div></div>';
@@ -84,14 +84,20 @@
   new MutationObserver(function (list) {
     for (var i = 0; i < list.length; i++) {
       var t = list[i].target;
-      if (t.nodeType === 1 && !(t.closest && t.closest('.pfs-banner,.pfs-foot,.pfs-set,.pfs-bg,.pfs-cd'))) { soon(); return; }
+      if (t.nodeType === 1 && !(t.closest && t.closest('.pfs-banner,.pfs-foot,.pfs-set,.pfs-bg,.pfs-cd,.pfs-knock'))) { soon(); return; }
     }
   }).observe(document.body, { childList: true, subtree: true });
 
   /* ---------- light strings off the screen stop twinkling ---------- */
   io = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) { es.forEach(function (e) { e.target.classList.toggle('off', !e.isIntersecting); }); }) : null;
-  function watchLights() { if (io) S.qa('.pfs-lights:not([data-io])').forEach(function (l) { l.setAttribute('data-io', '1'); io.observe(l); }); }
+  function watchLights() { if (io) S.qa('.pfs-lights:not([data-io]), .pfs-plow:not([data-io])').forEach(function (l) { l.setAttribute('data-io', '1'); io.observe(l); }); }
   watchLights();
+
+  /* ---------- clicking a game: the theme may knock its decoration off (it never stops or slows the click) ---------- */
+  if (theme.knock) document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('.app');
+    if (a && !a.classList.contains('soon')) { try { theme.knock(a, S); } catch (err) {} }
+  }, true);
 
   /* ---------- a game is open: hide it all; the tab is in the background: stop all motion ---------- */
   var playing = document.getElementById('playing');

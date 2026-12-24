@@ -286,6 +286,7 @@
         for (let k = k0; k <= k1; k++) {
           let pk = st.p; if (!st.nv) { const u = k * ev / 150 + si * 7.31, i0 = Math.floor(u), f = u - i0, ff = f * f * (3 - 2 * f), nz = dhHash(i0, 400 + si) * (1 - ff) + dhHash(i0 + 1, 400 + si) * ff; pk = Math.min(1, st.p * (.15 + nz * 1.7)); }
           const h = dhHash(k, si + 1); if (h > pk) continue;
+          if (st.nv && st.k !== 'arch' && DHW.bcam > .4 && DH.run && DH.run.boss) continue;   // nothing overhead in the way of a boss's entrance (97k)
           if (st.wl && DHW.roamGaps && dhwRoamGap(st.side, k * ev + off)) continue;
           const z = -(k * ev + off) + dist, alt = st.m2 && dhHash(k, si + 77) < st.altP, M = alt ? st.m2 : st.m;
           if ((alt ? n2 : n) >= M.instanceMatrix.count) continue;
@@ -295,6 +296,7 @@
           const sc = st.small ? .6 + dhHash(k, si + 3) * .7 : st.far ? .8 + dhHash(k, si + 3) * .5 : 1;
           De.set(0, ry, 0); Dq.setFromEuler(De); Dm4.compose(Dv.set(x, 0, z), Dq, Ds.set(sc, sc, sc));
           const i = alt ? n2++ : n++; M.setMatrixAt(i, Dm4);
+          if (st.k === 'lamp' && !alt && DHW.lamps) DHW.lamps.push(x + Math.cos(ry) * 1.9, z - Math.sin(ry) * 1.9, k * 2 + (st.side > 0 ? 1 : 0));
           // the colour: the environment's tint, rust on old cars, snow or autumn on the green
           if (st.rust) Dc.set(set.carCols[Math.floor(dhHash(k, si + 21) * set.carCols.length)]);
           else if (st.tint) Dc.set(st.tint); else Dc.setRGB(1, 1, 1);
@@ -321,23 +323,23 @@
     if (!DHL.sky) for (const k of ['sky', 'fog', 'ground', 'road', 'hg', 'hc']) DHL[k] = new THREE.Color();
     for (const k of ['sky', 'fog', 'ground', 'road', 'hg', 'hc']) DHL[k].copy(A[k]).lerp(B ? B[k] : A[k], B ? f : 0);
     const L = B ? A.light + (B.light - A.light) * f : A.light, fk = B ? A.fogK + (B.fogK - A.fogK) * f : A.fogK;
-    DHW.sc.background = DHW.sc.background && DHW.sc.background.isColor ? DHW.sc.background.copy(DHL.sky) : DHL.sky.clone(); DHW.sc.fog.color.copy(DHL.fog);
+    (DHW.skyC || (DHW.skyC = new THREE.Color())).copy(DHL.sky); DHW.sc.fog.color.copy(DHL.fog);
     DHW.M.ground.color.copy(DHL.ground); DHW.M.road.color.copy(DHL.road); DHW.fogK = fk; DHW.lightK = L;
     DHW.hemi.intensity = .55 * L; DHW.sun.intensity = .62 * L; DHW.hemi.color.copy(DHL.hc); DHW.hemi.groundColor.copy(DHL.hg);
-    const cur = B && f >= .5 ? B : A, wq = DHW.ovWx || cur.wx; DHW.env = cur.env; if (DHW.wxK !== wq) { DHW.wxK = wq; dhwWxSet(wq); }
+    const cur = B && f >= .5 ? B : A, wq = DHW.ovWx || DHW.wxP || cur.wx; DHW.env = cur.env; if (DHW.wxK !== wq) { DHW.wxK = wq; dhwWxSet(wq); }
   }
-  // the next environment along the road (never the same twice in a row, a tunnel at most now and then)
+  // the next place along the road, from the level's region (never the same twice in a row when the region has more, never two tunnels running)
   function dhEnvNext(L, zi, prev) {
-    let i = Math.floor(dhHash(L * 131 + zi * 17, 29) * DH_ENV.length);
-    for (let n = 0; n < DH_ENV.length; n++) { const e = DH_ENV[(i + n) % DH_ENV.length]; if (e.id !== prev.id && !(e.tunnel && prev.tunnel)) return e; }
-    return DH_ENV[0];
+    const P = dhRegPool(L), pk = prev.key || prev.id; let i = Math.floor(dhHash(L * 131 + zi * 17, 29) * P.length);
+    for (let n = 0; n < P.length; n++) { const e = P[(i + n) % P.length]; if ((e.key || e.id) !== pk && !(e.tunnel && prev.tunnel)) return e; }
+    return P[0];
   }
   // a single environment (the garage, or the start of a level): the road ahead is all one place until the next stretch
   function dhwEnv(env, L) {
     if (!DHW.init) return; DHW.sea = (() => { try { return seaB(); } catch (e) { return 'summer'; } })();
     const Z0 = DHW.zone; if (Z0) { dhwSetDrop(Z0.A); dhwSetDrop(Z0.B); }
     DHW.zone = { A: dhwStripSet(env), LA: dhwLook(env), B: null, LB: null, Db: 1e12, zi: 0, L: L || 0 }; DHW.wxK = '';
-    dhwLookMix(DHW.zone.LA, null, 0); dhwSign(null); DHW.envK = env.id;
+    dhwLookMix(DHW.zone.LA, null, 0); dhwSign(null); DHW.envK = env.key || env.id;
   }
   // a level starts: its first environment now, the next one DH_ZL down the road
   function dhwZoneRun(env, L) { dhwEnv(env, L); dhwZoneNext(DH_ZL); }
@@ -357,9 +359,9 @@
     if (f >= .5 && !Z.told) { Z.told = 1; const d = dhS(); if (d && !d.envs[Z.B.env.id]) { d.envs[Z.B.env.id] = 1; dhAchCheck(); } if (DH.run && typeof dhuBanner === 'function') dhuBanner(Z.B.env.n, 'Now entering', 'env'); }
     // the tunnel's roof starts (or stops) at the line
     const zb = -Z.Db + dist, tA = Z.A.env.tunnel, tB = Z.B.env.tunnel; DHW.ceil.visible = !!(tA || tB); DHW.ceilZ = tB ? zb - 350 : zb + 350;
-    if (DHW.sign) { DHW.sign.position.z = zb; DHW.sign.visible = zb > DH_VIEW0 - 20 && zb < DH_VIEW1; }
+    if (DHW.sign) { DHW.sign.position.z = zb; DHW.sign.visible = zb > DH_VIEW0 - 20 && zb < DH_VIEW1 && !(DHW.bcam > .4 && DH.run && DH.run.boss); }
     if (dist > Z.Db + DH_VIEW1 + 30) {   // the old stretch is all behind the camera now
-      dhwSetDrop(Z.A); Z.A = Z.B; Z.LA = Z.LB; Z.B = null; Z.LB = null; Z.told = 0; DHW.envK = Z.A.env.id; dhwZoneNext(Math.max(Z.Db + DH_ZL, dhRouteEnd(Z.Db)));
+      dhwSetDrop(Z.A); Z.A = Z.B; Z.LA = Z.LB; Z.B = null; Z.LB = null; Z.told = 0; DHW.envK = Z.A.env.key || Z.A.env.id; dhwZoneNext(Math.max(Z.Db + DH_ZL, dhRouteEnd(Z.Db)));
     }
   }
   // the gantry over the road at the line, with the next place's name on a green highway sign
@@ -375,18 +377,23 @@
     DHW.signMat.map.needsUpdate = true;
   }
   const DH_WX = { dust: ['#c8b08a', .35, [-6, -1, 2], 0], snow: ['#ffffff', .4, [-1, -4, 3], 1], rain: ['#9ab8d8', .22, [-1, -40, 8], 0], leaf: ['#d8782a', .45, [-3, -2, 3], 1], ash: ['#b8b4ae', .3, [-1, -1.5, 2], 1],
-    pollen: ['#f8e87a', .25, [0, .3, 1], 1], drip: ['#8ab0d0', .2, [0, -14, 0], 0], fog: ['#e8ece4', 1.6, [-1, 0, 1], 0], wind: ['#c8c0b0', .25, [-12, 0, 4], 0] };
+    pollen: ['#f8e87a', .25, [0, .3, 1], 1], drip: ['#8ab0d0', .2, [0, -14, 0], 0], fog: ['#e8ece4', 1.6, [-1, 0, 1], 0], wind: ['#c8c0b0', .25, [-12, 0, 4], 0], storm: ['#a8c0dc', .24, [-5, -48, 10], 0] };
   function dhwWxSet(k) {
     const W = DH_WX[k] || DH_WX.dust, P = DHW.wx; P.material.color.set(W[0]); P.material.size = W[1]; P.material.opacity = k === 'fog' ? .3 : .85; DHW.wxV = W[2]; DHW.wxW = W[3]; DHW.isSnow = k === 'snow'; P.visible = !DHW.isSnow; if (DHW.snowM) DHW.snowM.visible = DHW.isSnow;
+    DHW.isRain = k === 'rain' || k === 'storm'; if (DHW.rainL) { DHW.rainL.material.color.set(W[0]); DHW.rainL.material.opacity = k === 'storm' ? .7 : .55; }
   }
   function dhwWxStep(dt) {
-    const P = DHW.wx, a = P.geometry.attributes.position, v = DHW.wxV, n = a.count, sp = DH.run ? DH.run.spd : 0, cz = DHW.camT.z;
+    const P = DHW.wx, a = P.geometry.attributes.position, v = DHW.wxV, n = Math.min(a.count, DHW.wxN || a.count), sp = DH.run ? DH.run.spd : 0, cz = DHW.camT.z;
+    P.geometry.setDrawRange(0, n); if (DHW.snowM) DHW.snowM.count = n;
+    // rain falls as streaks (full weather effects), as drops otherwise
+    const lines = DHW.isRain && DHW.wxLines && DHW.rainL; if (DHW.rainL) DHW.rainL.visible = !!lines; if (DHW.isRain) P.visible = !lines;
     for (let i = 0; i < n; i++) {
       let x = a.getX(i) + v[0] * dt + (DHW.wxW ? Math.sin(DHW.t * 1.3 + i) * dt * 1.2 : 0), y = a.getY(i) + v[1] * dt, z = a.getZ(i) + (v[2] + sp) * dt;
       if (y < 0 || y > 40 || z > cz + 40 || z < cz - 120 || x < -60 || x > 60) { x = (Math.random() - .5) * 110; y = 2 + Math.random() * 30; z = cz - 110 + Math.random() * 140; }
       a.setXYZ(i, x, y, z);
     }
     a.needsUpdate = true;
+    if (lines) { const L = DHW.rainL.geometry.attributes.position, k = .045; for (let i = 0; i < n; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i); L.setXYZ(i * 2, x, y, z); L.setXYZ(i * 2 + 1, x - v[0] * k, y - v[1] * k, z - (v[2] + sp) * k); } L.needsUpdate = true; DHW.rainL.geometry.setDrawRange(0, n * 2); }
     if (DHW.isSnow && DHW.snowM) { const M = DHW.snowM, t = DHW.t;
       for (let i = 0; i < n; i++) { const h = (i * .6180339) % 1; Dm4.makeRotationFromEuler(De.set(t * (.3 + h * .5) + i, t * (.25 + h * .4) + i * .3, i * .7)); Dm4.scale(Dv.setScalar(.12 + h * h * .2)); Dm4.setPosition(a.getX(i), a.getY(i), a.getZ(i)); M.setMatrixAt(i, Dm4); }
       M.instanceMatrix.needsUpdate = true; }
@@ -400,7 +407,8 @@
     const old = DHW.fort; if (old) { DHW.sc.remove(old.g); old.g.traverse(o => { if (o.geometry && !o.userData.keep) o.geometry.dispose(); }); }
     let seed = 7; const sr = () => (seed = seed * 16807 % 2147483647) / 2147483647;
     const wr = 1 + .2 * e.wheel, Yd = wr * 1.15 + .7, b = new GB(), top = new GB(), F = { g: new THREE.Group(), heads: [], wheels: [], ex: [], lights: [], yd: Yd, wr, bulbs: [], sparks: [] };
-    const plate = () => sr() < rustK * .7 ? dhMix(paint, '#7a3a1a', .35 + sr() * .45) : dhMix(paint, '#ffffff', (sr() - .5) * .12);
+    const P = dhPlats(), paintOf = s => s && P[s - 1] && P[s - 1].c && DH_CBY[P[s - 1].c] ? DH_CBY[P[s - 1].c].v : paint;   // a platform can have its own paint (97i)
+    const plate = (pt = paint) => sr() < rustK * .7 ? dhMix(pt, '#7a3a1a', .35 + sr() * .45) : dhMix(pt, '#ffffff', (sr() - .5) * .12);
     const dark = '#3a3d44', steel = '#6b7078', rail = '#4a4d54';
     // which cells are deck, per section; the cab's cells count as deck for the hull
     const has = (s, x, z) => deck.cells.has(deck.key(s, x, z));
@@ -408,8 +416,8 @@
     let minZ = 1e9, maxZ = -1e9; const segs = [];
     for (const [key, t] of deck.cells) {
       const [s, x, z] = key.split(':').map(Number), x0 = x * CS, z0 = zOf(s, z), x1 = x0 + CS, z1 = z0 + CS; minZ = Math.min(minZ, z0); maxZ = Math.max(maxZ, z1);
-      const low = t === 'side' || t === 'front' ? .15 : 0, y1 = Yd - low;
-      b.box(x0, y1 - .7, z0, x1, y1, z1, dhMix(paint, '#222', .35));
+      const low = t === 'side' || t === 'front' ? .15 : 0, y1 = Yd - low, pt = paintOf(s);
+      b.box(x0, y1 - .7, z0, x1, y1, z1, dhMix(pt, '#222', .35));
       if (t !== 'cab') top.quad([x0, y1 + .01, z0], [x0, y1 + .01, z1], [x1, y1 + .01, z1], [x1, y1 + .01, z0], col('#ffffff'), [[0, 0], [0, 1], [1, 1], [1, 0]]);
       // skirts and rails on every outside edge
       const edges = [[x - 1, z, x0, z0, x0, z1], [x + 1, z, x1, z0, x1, z1], [x, z - 1, x0, z0, x1, z0], [x, z + 1, x0, z1, x1, z1]];
@@ -417,7 +425,7 @@
         if (has(s, nx, nz)) continue;
         const front = nz < z && s === 0 && z === deck.rows0, drop = .45 + .1 * e.armor + (t === 'side' ? -.2 : 0), th = .22 + .02 * e.armor;
         const ox = nx < x ? -th : nx > x ? th : 0, oz = nz < z ? -th : nz > z ? th : 0;
-        let pc = plate(); if (mark === 'haz' || mark === 'hazgold') pc = ((x + z) & 1) ? '#1c1d21' : mark === 'hazgold' ? '#e8b830' : '#e8c020'; else if (mark === 'check') pc = ((x + z) & 1) ? '#1c1d21' : '#e8e4da'; else if (mark === 'chev' && (front || nz > z)) pc = ((x + z) & 1) ? '#c8302a' : '#e8e4da';
+        let pc = plate(pt); if (mark === 'haz' || mark === 'hazgold') pc = ((x + z) & 1) ? '#1c1d21' : mark === 'hazgold' ? '#e8b830' : '#e8c020'; else if (mark === 'check') pc = ((x + z) & 1) ? '#1c1d21' : '#e8e4da'; else if (mark === 'chev' && (front || nz > z)) pc = ((x + z) & 1) ? '#c8302a' : '#e8e4da';
         segs.push({ k: nx !== x ? 'side' : nz > z ? 'rear' : 'front', mx: (ax + bx2) / 2 + ox, mz: (az + bz) / 2 + oz, ux: ax === bx2 ? 0 : 1, uz: az === bz ? 0 : 1, nx: Math.sign(ox), nz: Math.sign(oz), y1, yb: y1 - .7 - drop, cab: t === 'cab' });
         b.box(Math.min(ax, bx2 + ox), y1 - .7 - drop, Math.min(az, bz + oz), Math.max(ax, bx2) + Math.max(0, ox), y1 + .05, Math.max(az, bz) + Math.max(0, oz), pc);
         if (e.armor) { const mx = (ax + bx2) / 2 + ox * 1.6, mz = (az + bz) / 2 + oz * 1.6; for (const k of [-.55, .55]) dB(b, mx + (ax === bx2 ? 0 : k), y1 - .35, mz + (az === bz ? 0 : k), .14, .14, .14, '#9a9fa6'); if (sr() < e.armor / 12) dB(b, mx, y1 - .5 - drop * .4, mz, ax === bx2 ? .14 : 1.4, .9, az === bz ? .14 : 1.4, plate()); }
@@ -427,7 +435,7 @@
     // the chassis under each section, axles and wheels
     const secs = [{ x0: -deck.W / 2 * CS, x1: deck.W / 2 * CS, z0: 0, z1: deck.L * CS, wz: [] }];
     for (let z = 1.5; z < deck.L - .5; z += 2.6) secs[0].wz.push(z * CS);
-    for (const sc of deck.secs) { const z0 = sc.z0 * CS; secs.push({ x0: -sc.W / 2 * CS, x1: sc.W / 2 * CS, z0, z1: z0 + 6 * CS, wz: [z0 + 1.5 * CS, z0 + 4.5 * CS] }); dB(b, 0, Yd - 1.1, z0 - CS / 2, .6, .4, CS + .6, dark); }
+    for (const sc of deck.secs) { const z0 = sc.z0 * CS, wz = []; for (let z = 1.5; z < sc.L - .5; z += sc.L > 8 ? 2.6 : 3) wz.push(z0 + z * CS); secs.push({ x0: -sc.W / 2 * CS, x1: sc.W / 2 * CS, z0, z1: z0 + sc.L * CS, wz }); }
     for (const sc of secs) {
       dB(b, 0, Yd - 1.05, (sc.z0 + sc.z1) / 2, (sc.x1 - sc.x0) * .55, .5, sc.z1 - sc.z0 - .4, dark);
       for (const wz of sc.wz) { dB(b, 0, wr, wz, sc.x1 - sc.x0 + .2, .35, .35, '#2a2c30'); for (const sx of [sc.x0 - .35, sc.x1 + .35]) F.wheels.push([sx, wr, wz, sx < 0 ? -1 : 1]); }
@@ -447,6 +455,7 @@
     else { dB(b, 0, cy0 + cH / 2, 2, 4, cH, 4, dhMix(paint, '#ffffff', .08)); dB(b, 0, cy0 + cH + .1, 2, 4.3, .2, 4.3, dark); dB(b, 0, cy0 + cH * .6, -.06, 3.4, cH * .32, .1, glass); dB(win, 0, cy0 + cH * .6, -.08, 3.2, cH * .26, .06, '#ffe8b0'); for (const s of [-1, 1]) dB(win, s * 2.02, cy0 + cH * .6, 1.6, .08, cH * .26, 1.4, wc); }
     for (let f = 1; f < lvC; f++) dB(b, 0, cy0 + cH * f / lvC, 2, 4.1, .12, 4.1, dark);
     { const zf = deck.rows0 * CS, w = (deck.F ? deck.Wf : deck.W) * CS + .4, dep = 1.3 + .45 * e.front; F.saws = []; dhwHullDeco(b, win, F.g, F.saws, segs, { zf, w, dep, hh: Yd - .1 }, d.hull); }
+    if (deck.secs.length) dhwPlatDeco(b, win, F, deck, Yd, paintOf); else F.pa = null;   // the convoy's platforms (97i)
     // headlights, the emblem, smokestacks
     const hc = cos('head');
     for (const s of [-1, 1]) for (let i = 0; i < 1 + (e.front >= 1 ? 1 : 0); i++) { const hx = s * (1.2 + i * .9), hy = Yd + .35; dC(b, hx, hy, -.15 - i * .05, .32, .3, dark, Math.PI / 2, 0, 10); dS(win, hx, hy, -.3, .25, hc, 1, 1, .4, 8); F.lights.push([hx, hy, -.3]); }
@@ -478,6 +487,7 @@
       else F.heads.push({ u: it.u, g: null, x, z, y: Yd + em.hy, q, it, yaw: ry, ry0: ry, tip: em.tip });
       if (em.glow) { dS(win, x, Yd + em.glow[1], z, em.glow[0], em.glow[2]); }
     }
+    dhConvHeads(F);
     const hull = new THREE.Mesh(b.build(), DHW.M.hull); F.g.add(hull); const ol = new THREE.Mesh(hull.geometry, DHW.M.ol); ol.userData.keep = 1; F.g.add(ol);
     const dm = DHW.M.deck.clone(); dm.vertexColors = false; dm.map = dhwDeckTex(cos('deck')); dm.color.set(dhMix(cos('deck') === 'brass' ? '#ffffff' : '#ffffff', paint, .15)); const dt2 = new THREE.Mesh(top.build(), dm); F.g.add(dt2);
     if (win.p.length) { F.win = new THREE.Mesh(win.build(), basic(0xffffff, { vertexColors: true })); F.g.add(F.win); }
@@ -492,10 +502,10 @@
     const lt = cos('lt'); if (lt && F.bulbs.length) { const g = new THREE.SphereGeometry(.12, 6, 4), m = new THREE.InstancedMesh(g, basic(0xffffff), F.bulbs.length); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(F.bulbs.length * 3), 3);
       F.bulbs.forEach((p, i) => m.setMatrixAt(i, Dm4.makeTranslation(p[0], p[1], p[2]))); m.frustumCulled = false; F.g.add(m); F.lt = m; F.ltC = lt; }
     // the headlight pools on the road, the shield bubble and the blob shadow
-    F.hl = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), DHW.M.glow.clone()); F.hl.material.color.set(hc).multiplyScalar(.5); F.hl.scale.set(deck.W * CS * 1.2, 1, 14); F.hl.position.set(0, .05, deck.rows0 * CS - 8); F.g.add(F.hl);
+    F.hl = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), DHW.M.glow.clone()); F.hl.material.color.set(hc).multiplyScalar(.5); F.hl.scale.set(deck.W * CS * 1.2, 1, 14); F.hl.position.set(0, .05, deck.rows0 * CS - 8); F.hlZ = F.hl.position.z; F.g.add(F.hl);
     F.sh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), basic(0x000000, { map: X.shadowTex, transparent: true, depthWrite: false, opacity: .55 })); F.sh.scale.set(deck.half * CS * 2 + 4, 1, maxZ - minZ + 5); F.sh.position.set(0, .04, (minZ + maxZ) / 2); F.g.add(F.sh);
     F.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), DHW.M.dome); F.dome.scale.set(deck.half * CS + 2, 5 + lvC * .4, (maxZ - minZ) / 2 + 2); F.dome.position.set(0, Yd, (minZ + maxZ) / 2); F.dome.visible = false; F.g.add(F.dome);
-    F.minZ = minZ; F.maxZ = maxZ; F.len = maxZ - minZ; F.half = deck.half * CS; F.cabH = cH; F.top = cy0 + cH;
+    F.minZ = minZ; F.maxZ = maxZ; F.len = maxZ - minZ; F.len0 = (deck.L + deck.R - deck.rows0) * CS; F.half = deck.half * CS; F.cabH = cH; F.top = cy0 + cH;
     DHW.sc.add(F.g); DHW.fort = F; DHW.fortV = DH.ver;
   }
   /* ---------- hull add-ons on the outside of the hull ----------
@@ -643,6 +653,7 @@
       case 'bulk': box(w * .85, 1.6, l * .85, '#5a6068', 0, 1.1, 0); for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) box(.12, .12, .12, '#c8ccd2', sx * w * .43, .5 + i * .4, -l * .3 + (i & 1) * l * .6); box(w * .9, .2, l * .9, '#3a3d44', 0, 1.95, 0); box(w * .3, .3, l * .3, rust, 0, 2.2, 0); hasHead = false; hy = 2.1; break;
       case 'rail': box(w * .8, .5, l * .8, dark, 0, .5, 0); cyl(.6, .6, '#5a5f66', 0, 1, .5); hy = 1.6; par = head; box(1.1, .7, 1.6, '#3a4458', 0, 0, .8);
         for (const sx of [-.3, .3]) box(.18, .3, 4.2, '#c8ccd2', sx, 0, -1.6); for (let i = 0; i < 6; i++) tor(.42, .07, '#5ad0ff', 0, 0, -.3 - i * .6); box(.15, .15, 4, '#2a2b30', 0, 0, -1.6); tip = [0, 0, -3.7]; glow = [.4, 1.6, '#5ad0ff']; break;
+      default: { const o = dhEqModelX(id, lv, { box, cyl, sph, tor, head, w, l, setPar: p => { par = p; } }); hy = o.hy; tip = o.tip || tip; spin = o.spin || null; glow = o.glow || null; if (o.noHead) hasHead = false; break; }   // the crafted pieces (97h)
     }
     // the detail that makes them read as real machines: a turret ring and bearing bolts, muzzle brakes, ammo feeds, hoses,
     // hazard stripes and grime on the base plate, rivets on big housings
@@ -844,11 +855,13 @@
       I = P;
       if (run) for (const z of run.zs) {
         const p = z.p; p.x = z.x * 20; p.y = z.z * 20; p.a = z.a; p.moving = !z.die; p.ph = z.ph; p.flash = z.fl; p.burn = 0; p.lunge = z.cling ? .3 : 0;
+        if (z.die && z.boss) { dhwBossDraw(z, dt); continue; }
         if (z.die) { // down: tipped back and sunk into a puff of dust (nothing graphic)
           const k2 = Math.min(1, z.die / .5); mB.makeRotationY(-z.a); mA.makeRotationZ(-k2 * 1.2); mB.multiply(mA); mB.setPosition(p.x, -k2 * 30 * z.sc, p.y); if (z.sc !== 1) mB.scale(vA.set(z.sc, z.sc, z.sc));
           const o = PO; o.flash = 0; o.lean = 0; o.headX = 0; o.headZ = 0; o.twist = 0; o.roll = 0; o.armTw = 0; arm2(o.arm, 0, 0, Math.PI / 2 + .3, 0, 0, Math.PI / 2 + .3); legPose(o, 0, 0, 2); bodyParts(BM.copy(mB), p.look, o); continue;
         }
-        p.big = z.sc; drawPerson3(p);
+        if (z.boss) { dhwBossDraw(z, dt); continue; }
+        p.big = z.sc; drawPerson3(p); if (z.gold) dhwGoldDraw(z, dt);
         if (z.gem) {   // a gem zombie: a pink glow under it, crystals growing out of its back, a big gem spinning over its head
           const sc = z.sc, gk = 4 * sc * (1 + Math.sin(DHW.t * 5 + z.ph) * .15), o = dhFx('glow', z.x, .08, z.z, 0, 0, 0, 1, gk, gk, '#ff4dd2'); if (o) o.once = 1;
           const ca = Math.cos(z.a), sa = Math.sin(z.a), bob = Math.sin(DHW.t * 3 + z.ph) * .15;
@@ -861,6 +874,7 @@
           if (z.red && Math.random() < dt * 12) dhFx('fire', z.x + rr(-.5, .5), rr(.5, 2.2) * z.sc, z.z + rr(-.5, .5), 0, rr(1.5, 3), 0, rr(.4, .7), .12, .02, '#ff4a2a', -1); }
       }
     } catch (e) { console.error('[DH] zombies', e); } finally { I = sv; RDT = sR; }
+    dhwBossTidy();
     for (const k of P._real) flush(P[k]);
   }
 
@@ -894,13 +908,14 @@
       if (H.tip) { H.g.updateMatrixWorld(true); Dv.set(H.tip[0], H.tip[1], H.tip[2]).applyMatrix4(H.g.matrixWorld); H.tw = H.tw || [0, 0, 0]; H.tw[0] = Dv.x; H.tw[1] = Dv.y; H.tw[2] = Dv.z; }
       if (H.spin && H.spin !== H.g) { H.sv = (H.sv || 0) + ((H.firing ? 1 : .05) - (H.sv || 0)) * Math.min(1, dt * 3); H.spin.rotation.z += H.sv * dt * 22; if (H.g && H.g.userData.spins) for (const sg of H.g.userData.spins) sg.rotation.z = -H.spin.rotation.z; }
     }
+    dhwPlatAnim(F, dt, run);   // the platforms' machinery (97i)
     // the flag waves
     if (F.flag) { const a = F.flag.geometry.attributes.position, A = F.flag0, w = run ? 1.6 : .7; for (let i = 0; i < a.count; i++) { const x = A[i * 3]; a.setZ(i, Math.sin(x * 2.6 - t * 7 * w) * .22 * x * w + Math.sin(x * 5 + t * 11) * .04 * x); } a.needsUpdate = true; F.flag.rotation.y = Math.PI / 2 + (run ? .35 : .1); }
     // lights: string-light chase or rainbow, flicker when the hull is hurt, beacons turn
     const cond = run ? run.F.hp / run.F.max : 1, flick = cond < .5 ? (Math.random() < (.5 - cond) * .6 ? .25 : 1) : 1;
     if (F.win) F.win.material.color.setScalar(flick);
     if (F.lt) { const n = F.bulbs.length, rb = F.ltC === 'rainbow'; for (let i = 0; i < n; i++) { if (rb) Dc.setHSL((i / 12 + t * .2) % 1, .9, .6); else Dc.set(F.ltC); Dc.multiplyScalar((.55 + .45 * Math.sin(t * 4 + i * .9)) * flick); F.lt.setColorAt(i, Dc); } F.lt.instanceColor.needsUpdate = true; }
-    F.hl.material.opacity = flick * (DHW.env && (DHW.env.light < .9 || DHW.env.tunnel) ? 1 : .55);
+    const nk = DHX.nightK || 0; F.hl.material.opacity = flick * Math.max(DHW.env && (DHW.env.light < .9 || DHW.env.tunnel) ? 1 : .55, Math.min(1, nk * 1.6)); F.hl.scale.z = 14 + 16 * nk; F.hl.position.z = F.hlZ - 8 * nk;
     // smoke from the stacks (its colour is a cosmetic), sparks and smoke when damaged
     if ((F.exT = (F.exT || 0) - dt) <= 0) { F.exT = run ? .07 : .16; const exc = dhCos('ex').v;
       for (const e of F.ex) { const c = exc === 'rainbow' ? '#' + Dc.setHSL((t * .3) % 1, .8, .6).getHexString() : exc; const o = dhFx(exc === '#ffb030' ? 'spark' : 'puff', fx + e[0], e[1], e[2], rr(-.3, .3), rr(2.5, 3.5), rr(-.3, .3) + (run ? 4 : 0), rr(.8, 1.2), exc === '#ffb030' ? .14 : .22, exc === '#ffb030' ? .05 : .75, c, exc === '#ffb030' ? 3 : -.5); } }
@@ -915,9 +930,14 @@
     if (DHW.aspect !== a) { DHW.aspect = a; cam.aspect = a; cam.fov = a < 1 ? 2 * Math.atan(Math.tan(27 * Math.PI / 180) / Math.pow(a, .62)) * 180 / Math.PI : 52; cam.updateProjectionMatrix(); }
     const run = DH.run, size = Math.max(F.len, F.half * 2.4, 16), mode = DH.ph, T = DHW.camT, P = DHW.camP;
     let tx, ty, tz, px, py, pz;
-    if (mode === 'build') { tx = 0; ty = F.yd; tz = (F.minZ + F.maxZ) / 2; const D = size * (a < 1 ? 1.25 : .95) + 6; px = 0; py = F.yd + D * .95; pz = tz + D * .3; }
-    else if (mode === 'garage' || mode === 'shop' || !run) { const ang = DHW.t * .09 + .7, D = size * (mode === 'garage' && a < 1 ? .92 : 1.05) + 10; tx = 0; ty = F.yd + 1; tz = (F.minZ + F.maxZ) / 2; px = Math.sin(ang) * D; py = F.yd + D * .45; pz = tz + Math.cos(ang) * D; }
-    else { const fx = run.F.x, D = size * 1.05 + 16, por = a < 1 ? 1 : .8, pan = dhRoamCam(); tx = fx * .8 + pan; ty = 0; tz = F.minZ - size * .12 - 9 * por; px = fx * .65 + run.F.vx * .3 + pan * .7; py = D * .92 * por + F.yd; pz = F.maxZ + D * .42 * por; }
+    // the garage and the builder can look at one section (97i) and zoom; the whole convoy otherwise
+    const fo = mode !== 'run' && !run ? dhCamFocus(F, dhDeckNow()) : null, zm = mode === 'garage' && !run ? DHW.zoom : 1, fz = fo ? fo.z : (F.minZ + F.maxZ) / 2, fs = fo ? fo.size : size;
+    if (mode === 'build') { tx = 0; ty = F.yd; tz = fz; const D = fs * (a < 1 ? 1.25 : .95) + 6; px = 0; py = F.yd + D * .95; pz = tz + D * .3; }
+    else if (mode === 'garage' || mode === 'shop' || !run) { const ang = DHW.t * .09 + .7, D = (fs * (mode === 'garage' && a < 1 ? .92 : 1.05) + 10) * zm; tx = 0; ty = F.yd + 1; tz = fz; px = Math.sin(ang) * D; py = F.yd + D * .45; pz = tz + Math.cos(ang) * D; }
+    else { // a long convoy: the camera pulls back, but less than the convoy grows, and keeps the front in view
+      const rs = Math.min(size, Math.max(F.len0 + 18, F.half * 2.4, 16)), fx = run.F.x, D = rs * 1.05 + 16, por = a < 1 ? 1 : .8, pan = dhRoamCam(); tx = fx * .8 + pan; ty = 0; tz = F.minZ - rs * .12 - 9 * por; px = fx * .65 + run.F.vx * .3 + pan * .7; py = D * .92 * por + F.yd; pz = Math.min(F.maxZ, F.minZ + rs) + D * .42 * por; }
+    // a boss's entrance (97k): the camera swings round low in front of it while it climbs out of the road and roars
+    if (run && DHW.bcam > .4 && run.boss && !run.boss.die) { const z = run.boss, h = DHW.boss ? DHW.boss.h : 9, sw = Math.sin(Math.min(1, (3.4 - DHW.bcam) / 3) * 1.4); const H2 = h * (z.bsc || 1); tx = z.x; ty = H2 * .3; tz = z.z; px = z.x + 12 - sw * 20; py = H2 * .45 + 2; pz = z.z + H2 * 2.3 + 8; }
     const k = DHW.camSnap ? 1 : 1 - Math.exp(-dt * (mode === 'build' ? 6 : 3)); DHW.camSnap = false;
     T.x += (tx - T.x) * k; T.y += (ty - T.y) * k; T.z += (tz - T.z) * k; P.x += (px - P.x) * k; P.y += (py - P.y) * k; P.z += (pz - P.z) * k;
     let sx = 0, sy = 0; if (DHW.shake > 0) { DHW.shake = Math.max(0, DHW.shake - dt * 3); if (dhS().set.shake) { sx = (Math.random() - .5) * DHW.shake; sy = (Math.random() - .5) * DHW.shake; } }
@@ -946,6 +966,8 @@
       map: canvasTex(32, 32, (c, w) => { const r = c.createRadialGradient(16, 16, 1, 16, 16, 15); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.55, 'rgba(255,255,255,.85)'); r.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = r; c.fillRect(0, 0, w, w); }) })); DHW.wx.frustumCulled = false; sc.add(DHW.wx);
     // snow is drawn as real tumbling flakes (lit, six-armed), the other weathers as soft dots
     DHW.snowM = new THREE.InstancedMesh(flakeGeo(), lam(0xffffff, { vertexColors: true, emissive: 0x7a8698 }), N); DHW.snowM.frustumCulled = false; DHW.snowM.visible = false; sc.add(DHW.snowM);
+    const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 6), 3));
+    DHW.rainL = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: 0xa8c0dc, transparent: true, opacity: .55, depthWrite: false })); DHW.rainL.frustumCulled = false; DHW.rainL.visible = false; sc.add(DHW.rainL);
     dhwPools();
   }
   function dhWorldEnter() {
@@ -954,10 +976,10 @@
     const d = dhS(); dhwEnv(dhEnvOf(Math.max(1, d.cur))); dhwFortBuild();
   }
   function dhWorldExit() {
-    DHW.on = false; for (const k in DHW.pools) DHW.pools[k].list.length = 0; DHW.zaps.length = 0;
+    DHW.on = false; for (const k in DHW.pools) DHW.pools[k].list.length = 0; DHW.zaps.length = 0; dhxAmbStop();
     if (DHW.zp) for (const k of DHW.zp._real) { DHW.zp[k].n = 0; flush(DHW.zp[k]); }
   }
-  function dhWorldSetEnv(env) { if (DHW.init && (DHW.envK !== env.id || (DHW.zone && DHW.zone.B))) dhwEnv(env); }
+  function dhWorldSetEnv(env) { if (DHW.init && (DHW.envK !== (env.key || env.id) || (DHW.zone && DHW.zone.B))) dhwEnv(env); }
   function dhWorldRunEnv(env, L) { if (DHW.init) dhwZoneRun(env, L); }
   // a frame: rebuild the fortress if it changed, move everything, draw (skipped behind a full-screen panel)
   function dhRender(dt) {
@@ -967,10 +989,7 @@
     if (DHW.fortV !== DH.ver) dhwFortBuild();
     const run = DH.run, dist = run ? run.dist : DHW.dist;
     DHW.M.road.map.offset.y = (dist / DH_RL) % 1;
-    dhwZoneStep(dist); dhwRoamLook(); dhwRoamDraw(); dhwStripStep(dist); dhwFortFrame(dt); dhwCam(dt); dhwWxStep(dt); dhwZDraw(dt); dhwFxStep(dt); dhwObsDraw();
-    // storms: lightning flashes now and then
-    if (DHW.env && DHW.env.storm) { if ((DHW.lt = (DHW.lt || 4) - dt) <= 0) { DHW.lt = rr(4, 10); DHW.flash = 1; setTimeout(() => dhSfx('boom', .5), 300); } }
-    if (DHW.flash > 0) { DHW.flash = Math.max(0, DHW.flash - dt * 3); DHW.hemi.intensity = .55 * (DHW.lightK || 1) + DHW.flash * 1.2; }
+    dhwZoneStep(dist); dhwRoamLook(); dhxStep(dt); dhwRoamDraw(); dhwStripStep(dist); dhwFortFrame(dt); dhwCam(dt); dhwWxStep(dt); dhwZDraw(dt); dhwFxStep(dt); dhwObsDraw();
     if (DH.cover) return;   // a full-screen panel hides the road: nothing to draw
     const r = X.renderer; r.render(DHW.sc, DHW.cam);
     // the city's resolution rule, lightly: slow frames lower it, fast frames raise it again
