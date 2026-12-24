@@ -1,61 +1,65 @@
   /* ---------- the bots ---------- */
-  // chess bots: Stockfish at a skill level and a thinking time (only moves our rules allow, so traps count)
-  // Novice to Medium think like people: a quick look at each move with human habits and human blind spots.
-  // Hard and Master use the engine (Hard picks loosely among its top lines).
-  //   see: chance to notice a piece left hanging; save: chance to notice its own attacked piece; mate1: to spot a mate in one;
-  //   guard: to check that a move doesn't allow a mate in one; noise: randomness (centipawns); wild: chance of a careless random move
+  // Every chess bot works the same way: the engine looks at its moves to a fixed depth (so a slow Chromebook plays exactly as
+  // well as a fast PC), then the bot weighs what it noticed against its habits. How much it notices changes from move to move.
+  //   see: how much weight the engine's view gets (THE strength dial, tuned by playing thousands of games against rated engines);
+  //   swing: how much that varies from move to move (a big swing means the odd real blunder); noise: plain randomness (centipawns);
+  //   depth, multi: how deep and how many moves the engine looks at (0 = all of them); book: chance to follow a known opening
   const LEVELS = [
-    { n: 'Novice', elo: 400, human: 1, see: .3, save: .25, mate1: .4, guard: 0, noise: 90, wild: .12, checks: 60 },
-    { n: 'Easy', elo: 800, human: 1, see: .6, save: .55, mate1: .7, guard: .25, noise: 55, wild: .05, checks: 40 },
-    { n: 'Medium', elo: 1200, human: 1, see: .85, save: .8, mate1: .95, guard: .7, noise: 30, wild: .015, checks: 25 },
-    { n: 'Hard', elo: 1800, multi: 4, time: 500, depth: 10, temp: 60, slip: .03, keep: .1 },
-    { n: 'Master', elo: 2500, multi: 1, time: 1000, depth: 0, temp: 0, slip: 0, keep: 0 },
+    { n: 'Novice', elo: 400, see: .15, swing: 1.2, noise: 60, depth: 2, multi: 0, book: .3 },
+    { n: 'Easy', elo: 800, see: .29, swing: 1.3, noise: 50, depth: 3, multi: 0, book: .6 },
+    { n: 'Medium', elo: 1200, see: .55, swing: 1.2, noise: 40, depth: 4, multi: 0, book: .85 },
+    { n: 'Hard', elo: 1800, see: .75, swing: 1.1, noise: 30, depth: 6, multi: 8, book: 1 },
+    { n: 'Master', elo: 2500, see: 7, swing: .5, noise: 20, depth: 8, multi: 4, book: 1 },
   ];
   const wait = ms => new Promise(r => setTimeout(r, ms));
   async function chessBot(P, lv) {
     const L = legal(P); if (!L.length) return null;
-    const S = LEVELS[cl(lv, 0, LEVELS.length - 1)];
+    const S = LEVELS[cl(lv, 0, LEVELS.length - 1)], t0 = Date.now(), think = K.bot ? 0 : 350 + R() * 900;
+    let m = bookBot(P, L, S);
+    if (!m) { const r = await analyse(P, { skill: 20, time: 2500, depth: S.depth, multi: Math.min(S.multi || 60, L.length), legalOnly: true }); m = pick(P, L, S, r); }
     // people take a moment to move
-    if (S.human) { await wait(K.bot ? 0 : 350 + R() * 900); return humanMove(P, L, S); }
-    if (R() < S.slip) { const ok = L.filter(m => !(m.p[1] === 'Q' && attacked(afterMove(P, m), m.t, other(P.side)))); return ok[Math.floor(R() * ok.length)] || L[0]; }
-    const r = await analyse(P, { skill: 20, time: S.time, depth: S.depth || undefined, multi: Math.min(S.multi, L.length), legalOnly: true });
-    const lines = (r.lines || []).filter(q => L.some(m => uciOf(m) === q.u)); if (!lines.length || !S.temp) return L.find(m => uciOf(m) === r.best) || L[0];
-    const sg = P.side === 'w' ? 1 : -1, top = sg * lines[0].cp;
-    if (top > 9000 && R() > S.keep) return L.find(m => uciOf(m) === lines[0].u);
-    const w = lines.map(q => Math.exp(-Math.min(3000, top - sg * q.cp) / S.temp)); let x = R() * w.reduce((a, b) => a + b, 0);
-    for (let i = 0; i < lines.length; i++) { x -= w[i]; if (x <= 0) return L.find(m => uciOf(m) === lines[i].u); }
-    return L.find(m => uciOf(m) === lines[0].u);
+    const left = think - (Date.now() - t0); if (left > 0) await wait(left);
+    return m;
+  }
+  // a known opening move, if the game so far is one (the positions are matched, so the order of moves doesn't matter)
+  let BOOKPOS = null;
+  function bookBot(P, L, S) {
+    if (P.hist.length > 12 || P.traps.length || R() > S.book) return null;
+    if (!BOOKPOS) { BOOKPOS = new Map(); for (const l of BOOK_LINES) { const Q = fromFen(START); for (const u of l.split(' ')) { const m = legal(Q).find(o => uciOf(o) === u); if (!m) break; const k = posKey(Q); if (!BOOKPOS.has(k)) BOOKPOS.set(k, []); BOOKPOS.get(k).push(u); applyMove(Q, m); } } }
+    const c = BOOKPOS.get(posKey(P)); if (!c) return null;
+    const u = c[Math.floor(R() * c.length)]; return L.find(m => uciOf(m) === u) || null;
+  }
+  const gauss = () => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(TAU * R());
+  function pick(P, L, S, r) {
+    const sg = P.side === 'w' ? 1 : -1, cp = {}; for (const q of r.lines || []) cp[q.u] = sg * q.cp;
+    let C = L.filter(m => cp[uciOf(m)] != null); if (!C.length) return L.find(m => uciOf(m) === r.best) || L[Math.floor(R() * L.length)];
+    const top = Math.max(...C.map(m => cp[uciOf(m)])), see = S.see * Math.exp(S.swing * gauss());
+    let best = null, bv = -1e9;
+    for (const m of C) {
+      const Q = afterMove(P, m); let loss = Math.min(1000, top - cp[uciOf(m)]);
+      // when winning, don't shuffle back to a position that was already on the board
+      if (top > 120) { const k = Q.hist[Q.hist.length - 1]; if (P.hist.includes(k)) loss += 250; }
+      const v = habit(P, m, Q) - see * loss + S.noise * gauss();
+      if (v > bv) { bv = v; best = m; }
+    }
+    return best;
   }
   // the cheapest enemy piece that can take on square s (0 if none)
   function cheapest(Q, s, by) { let v = 0; const R2 = { b: Q.b, side: by, cas: '', ep: -1, traps: Q.traps, stuck: {} }; for (const m of pseudo(R2)) if (m.t === s) { const a = VAL[m.p[1]] || 100; if (!v || a < v) v = a; } return v; }
   // what this piece stands to lose on square s, if the other side takes it
   function risk(Q, s, me) { const p = Q.b[s]; if (!p) return 0; const a = cheapest(Q, s, other(me)); if (!a) return 0; const v = VAL[p[1]] || 0; return attacked(Q, s, me) ? Math.max(0, v - a) : v; }
-  function humanMove(P, L, S) {
-    const me = P.side, ply = P.hist ? P.hist.length : 20;
-    if (R() < S.wild) return L[Math.floor(R() * L.length)];
-    // what of ours is hanging right now (if we notice)
-    const hang = {}; for (let s = 0; s < 64; s++) if (P.b[s] && P.b[s][0] === me && P.b[s][1] !== 'K') { const r2 = risk(P, s, me); if (r2 > 0 && R() < S.save) hang[s] = r2; }
-    const scored = L.map(m => {
-      const Q = afterMove(P, m), L2 = legal(Q); let v = 0;
-      if (!L2.length && inCheck(Q, Q.side)) v += R() < S.mate1 ? 10000 : 0;
-      if (m.x) v += VAL[m.x[1]] * 100; if (m.ep) v += 100; if (m.pr) v += (VAL[m.pr] - 1) * 100;
-      // does the moved piece now hang? (only if we look)
-      if (R() < S.see) v -= risk(Q, m.t, me) * 100;
-      // rescuing a piece that was hanging
-      if (hang[m.f]) v += hang[m.f] * 90;
-      // habits: checks are tempting, develop early, castle, take the centre, don't wander with the king
-      if (inCheck(Q, Q.side)) v += S.checks;
-      if (m.cs) v += 70;
-      if (ply < 24) { const r0 = rowOf(m.f), home = me === 'w' ? 7 : 0; if ('NB'.includes(m.p[1]) && r0 === home) v += 30; if (m.p[1] === 'P' && [27, 28, 35, 36].includes(m.t)) v += 25; if (m.p[1] === 'K' && !m.cs) v -= 45; if (m.p[1] === 'Q' && ply < 10) v -= 15; }
-      // endgames: push pawns towards promotion and bring the king forward
-      const few = P.b.filter(x => x && x[1] !== 'K' && x[1] !== 'P').length <= 4, adv = q => me === 'w' ? 7 - rowOf(q) : rowOf(q);
-      if (m.p[1] === 'P') v += 4 + (few ? (adv(m.t) - adv(m.f)) * (6 + adv(m.t) * 4) : 0);
-      if (few && m.p[1] === 'K') { const cd = q => Math.abs(colOf(q) - 3.5) + Math.abs(rowOf(q) - 3.5); v += (cd(m.f) - cd(m.t)) * 8; }
-      return { m, Q, L2, v: v + (R() - .5) * 2 * S.noise };
-    }).sort((a, b) => b.v - a.v);
-    // a quick safety look at the favourite few: does this let them mate me at once?
-    for (const o of scored.slice(0, 5)) { if (R() >= S.guard) return o.m; const bad = o.L2.some(m2 => { const Q2 = afterMove(o.Q, m2); return inCheck(Q2, Q2.side) && !legal(Q2).length; }); if (!bad) return o.m; }
-    return scored[0].m;
+  // what a move looks like at a glance, before any thinking: take things, give check, develop, castle, push in the endgame
+  function habit(P, m, Q) {
+    const me = P.side, ply = P.hist.length; let v = 0;
+    if (m.x) v += VAL[m.x[1]] * 30; if (m.ep) v += 30; if (m.pr) v += (VAL[m.pr] - 1) * 30;
+    v -= risk(Q, m.t, me) * 25;
+    if (inCheck(Q, Q.side)) v += 20;
+    if (m.cs) v += 50;
+    if (ply < 24) { const r0 = rowOf(m.f), home = me === 'w' ? 7 : 0; if ('NB'.includes(m.p[1]) && r0 === home) v += 25; if (m.p[1] === 'P' && [27, 28, 35, 36].includes(m.t)) v += 20; if (m.p[1] === 'K' && !m.cs) v -= 40; if (m.p[1] === 'Q' && ply < 10) v -= 15; }
+    const few = P.b.filter(x => x && x[1] !== 'K' && x[1] !== 'P').length <= 4, adv = q => me === 'w' ? 7 - rowOf(q) : rowOf(q);
+    if (m.p[1] === 'P') v += 4 + (few ? (adv(m.t) - adv(m.f)) * (5 + adv(m.t) * 3) : 0);
+    if (few && m.p[1] === 'K') { const cd = q => Math.abs(colOf(q) - 3.5) + Math.abs(rowOf(q) - 3.5); v += (cd(m.f) - cd(m.t)) * 6; }
+    return v;
   }
   function afterMove(P, m) { const Q = clone(P); applyMove(Q, m); return Q; }
   // the chaos bot keeps the game close and messy: it hits whoever is ahead, and loves crowded squares

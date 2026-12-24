@@ -25,13 +25,13 @@ BHV=ff3f3d53   # Burnhollow: Nightmare log (4x tougher wood) (before: de02280a f
 PCV=59afc610   # Pulse Chests: beach, minigames, goals, levels, 2 Pulse Tokens, 5 Update and 5 Wish Tickets (before: c1ceda2b; page, media, server and hub entry)
 SDV=757d088b9f131fd92ad65d14f0e9853ad17576c0   # Sunset Dash: pixel runner, 18 levels, saved progress, endless per world, shop (page, media and hub entry)
 SKV=b52aaca7b78c4989230da973280e8e43015dab42   # Skybreak: computer controls on touchscreen laptops and Chromebooks (before: 5a0204fb); 3D fighter jets, bot dogfights, Canyon Run; new players start at level 0 with 0 coins (page, media and hub entry)
-CGV=a227c5634dbb24ed56609018ab53f4c2aff925c7   # Chaos Gambit: no music gap around a fork dance, plus cinematic effects and opening card (page, media and hub entry)
+CGV=dd6dfc5326a0249c4255934a76504b2c645c2dbd   # Chaos Gambit: bots play at their labelled rating, pin chains only for pins to the king
 FEV=18093fbdf951c5cf0b31341a3ed0a2a967c72e3b   # Fake Exhibit: tells, stay still, lobby (before: aac14355); friends share the guard job (before: 6e2c65c0); first release, build a disguise and hide in a museum, bots or online up to 8 (page, media and hub entry)
 LLV=d2edf9de4d39d68e7a82a500e4a26b7bb98bd790   # Lost Luggage: first release, a detective game in ten nights at an airport lost and found (page, media and hub entry)
 HWV=a9af7ed3228b2eb9557f324b9c796e40e806b0c8   # Hearthwake: first release, a turn-based 4X with paper interface and storybook leaders (page, media and hub entry)
 FBV=618e65ed   # Fusion or Bust: short eras, builds, timed crises, rival, gadgets, mini-games, unlocks, daily challenge (page, media and hub entry)
 ORV=35b24ad6   # Orbitrary: first release, daily rare answers, answer tally server (page, media, server and hub entry)
-AVV=98ab19b9bb330bbc9ca434d386ab8d8d6aa74d65   # Avatar studio: the creator page (built from this commit), the avatar banner and its picture, avatars on the account button and profile
+AVV=5058d5361ebab2ef1eb210868898d0989c0b6b9b   # Avatar studio: the creator page (built from this commit), the avatar banner and its picture, avatars on the account button and profile
 CWH=52b59af   # Cloudwash: revamped look and spray, grime painted kind by kind, richer scenes, a STYLE shop of looks
 cd "$REPO"
 git worktree remove --force "$WT" 2>/dev/null || true; rm -rf "$WT"; git worktree prune; git worktree add -q --detach "$WT" aaed9ca
@@ -168,8 +168,8 @@ rm -rf /tmp/pbx-av-src && mkdir -p /tmp/pbx-av-src && git -C "$REPO" archive $AV
 node /tmp/pbx-av-src/pulsebox/tools/build-avatar-studio.mjs --out "$WT/pulsebox/public/avatar-studio.html"   # the avatar creator (step by step, then the full studio) at /avatar-studio.html?site=1
 git -C "$REPO" show $AVV:pulsebox/public/media/avatar-crew.webp > public/media/avatar-crew.webp
 python3 /tmp/pbx-av-src/pulsebox/avatar-studio/site/hub-avatar.py public/index.html   # "Make your avatar" banner at the top of the home page, avatar on the account button and profile
-python3 /tmp/pbx-av-src/pulsebox/avatar-studio/site/lb-avatars.py public/index.html players.js   # the leaderboard podium shows the top 3 players' avatars (their initial when they have none)
 sed -i "s/'picks.html', 'dp-admin.html'\]/'picks.html', 'dp-admin.html', 'avatar-studio.html']/" build-worker.py && grep -q "'avatar-studio.html'" build-worker.py
+cp "$DIR/../../players.js" players.js   # usernames and the leaderboard, with avatars (this branch's copy)
 python3 "$DIR/beyond-arena.py" api.js   # Legend Maker Arena: ratings to 105, legends past 99 meet each other first
 python3 "$DIR/family-flag.py" api.js   # Duelpoint: family friendly mode for everyone, switched by the owner's code
 python3 "$DIR/dp-admin.py" api.js   # Duelpoint: gifts to a player's gift ID, redeem codes and live events, run from public/dp-admin.html

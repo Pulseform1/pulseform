@@ -64,9 +64,9 @@
     return a;
   }
   function local(r) {
-    const P = r.P, L = legal(P).filter(m => !r.moves || r.moves.includes(uciOf(m))), sgn = P.side === 'w' ? 1 : -1, d = r.skill != null && r.skill < 6 ? 1 : 2; let best = null, bv = -1e9, second = -1e9;
-    for (const m of L) { const Q = { b: P.b.slice(), side: P.side, cas: P.cas, ep: P.ep, traps: P.traps, stuck: P.stuck }; playRaw(Q, m); Q.side = other(P.side); let v = -search(Q, d, -1e9, 1e9) + R() * (r.skill != null && r.skill < 10 ? 60 : 8); if (v > bv) { second = bv; bv = v; best = m; } else if (v > second) second = v; }
-    return { cp: Math.round(bv * sgn), best: best ? uciOf(best) : null, second: second > -1e8 ? Math.round(second * sgn) : null, local: true };
+    const P = r.P, L = legal(P).filter(m => !r.moves || r.moves.includes(uciOf(m))), sgn = P.side === 'w' ? 1 : -1, d = r.skill != null && r.skill < 6 ? 1 : 2; const lines = []; let best = null, bv = -1e9, second = -1e9;
+    for (const m of L) { const Q = { b: P.b.slice(), side: P.side, cas: P.cas, ep: P.ep, traps: P.traps, stuck: P.stuck }; playRaw(Q, m); Q.side = other(P.side); let v = -search(Q, d, -1e9, 1e9) + R() * (r.skill != null && r.skill < 10 ? 60 : 8); lines.push({ u: uciOf(m), cp: Math.round(v * sgn) }); if (v > bv) { second = bv; bv = v; best = m; } else if (v > second) second = v; }
+    return { cp: Math.round(bv * sgn), best: best ? uciOf(best) : null, second: second > -1e8 ? Math.round(second * sgn) : null, lines: lines.sort((x, y) => sgn * (y.cp - x.cp)), local: true };
   }
 
   /* ---------- grading a move (like a coach) ---------- */

@@ -9,22 +9,25 @@ function sitePost(msg) { try { window.parent.postMessage(msg, location.origin); 
 function siteDone() { sitePost({ pbx: 'avatar-done' }); sitePost({ pbx: 'save' }); }
 /* avatars saved before the sharper site picture get it redrawn from their saved look (?upgrade=1: the home page does this
    in a hidden frame; opening the studio does it too). Nothing else about the avatar changes. */
-/* ?render=1: the leaderboard asks for other players' pictures. Each look is checked first (unknown items fall back to
-   safe defaults, so only creator items can ever be drawn), then drawn like a profile picture. Nothing is saved. */
-function siteRender() {
-  const every = { owned: new Set(CATS.flatMap(k => AV.items[k].map(x => k + ':' + x.id))), disabled: new Set() };
-  addEventListener('message', async e => {
-    if (e.origin !== location.origin || !e.data || e.data.pbx !== 'avatar-render-req' || !Array.isArray(e.data.items)) return;
-    const out = [];
-    for (const it of e.data.items.slice(0, 12)) { try { const v = validateConfig(it.cfg, every).cfg; out.push({ k: String(it.k), icon: await svgToIcon(pfpSvg(v, { shape: 'circle', size: 512, anim: false }), 216) }); } catch (err) { out.push({ k: String(it.k), icon: '' }); } }
-    sitePost({ pbx: 'avatar-render', id: e.data.id, out });
-  });
-  sitePost({ pbx: 'avatar-render-ready' });
-}
 async function siteUpgrade(quiet) {
   const P = ST.player; if (!P.cfg || (P.pfp && P.pfp.iv === ICON_V && P.pfp.icon)) { if (!quiet) sitePost({ pbx: 'avatar-icon', ok: false }); return; }
   try { P.pfp = Object.assign({}, P.pfp, { icon: await svgToIcon(pfpSvg(P.cfg, { shape: 'circle', size: 512, anim: false }), 216), iv: ICON_V }); savePlayer(); sitePost({ pbx: 'avatar-icon', ok: true }); sitePost({ pbx: 'save' }); }
   catch (e) { console.warn('picture', e); if (!quiet) sitePost({ pbx: 'avatar-icon', ok: false }); }
+}
+/* ?render=1: a hidden frame that draws other players' avatars for the leaderboard. It gets their saved choices, checks them like
+   any other avatar (unknown things are dropped, admin items only for admins) and answers with small pictures */
+function startRender() {
+  const all = allIds(), adm = new Set([...all, ...EXCLUSIVE_IDS(), ...OWNER_IDS()]); let q = Promise.resolve();
+  addEventListener('message', e => {
+    if (e.origin !== location.origin || e.source !== window.parent || !e.data || e.data.pbx !== 'avatar-render') return;
+    for (const it of (e.data.list || []).slice(0, 120)) q = q.then(async () => {
+      try { const key = String(it.name || '').toLowerCase().replace(/[^a-z0-9]/g, ''), cfg = validateConfig(it.cfg, { owned: ADMIN_NAMES.includes(key) ? adm : all, disabled: new Set() }).cfg;
+        sitePost({ pbx: 'avatar-rendered', k: it.k, icon: await svgToIcon(pfpSvg(cfg, { shape: 'circle', size: 512, anim: false }), 176) });
+      } catch (x) { sitePost({ pbx: 'avatar-rendered', k: it.k, icon: '' }); }
+      await new Promise(r => setTimeout(r, 0));
+    });
+  });
+  sitePost({ pbx: 'avatar-render-ready' });
 }
 function startSite() {
   document.body.classList.add('site');
@@ -35,13 +38,13 @@ function startSite() {
   startStudioUi($('#page-studio'));
 }
 function startStudio() {
+  if (AV_SITE && new URLSearchParams(location.search).get('render')) return startRender();
   /* admins are known by username: ask before loading, so their admin-only items aren't swapped out of a saved avatar */
   if (!startStudio.asked && needAdminCheck()) { startStudio.asked = true; adminCheck().finally(startStudio); return; }
   loadState();
   /* ?wizard=1: the step-by-step creator (the site opens it for players who have no avatar yet) */
   const q0 = new URLSearchParams(location.search);
   if (q0.get('wizard') || (!ST.player.cfg && !q0.get('full'))) { ST.wiz = 0; ST.cat = WIZ[0].id; ST.cur = ST.player.cfg ? JSON.parse(JSON.stringify(ST.player.cfg)) : defaultConfig(); ST.dirty = false; }
-  if (AV_SITE && q0.get('render')) return siteRender();
   if (AV_SITE && q0.get('upgrade')) return siteUpgrade();
   if (AV_SITE) { siteUpgrade(true); return startSite(); }
   document.body.classList.toggle('no-motion', !ST.player.prefs.anim);

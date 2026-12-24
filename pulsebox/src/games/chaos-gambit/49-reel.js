@@ -1,11 +1,11 @@
-  /* ---------- pins: ghost chains hold down a piece that can't move without exposing a bigger one behind it ---------- */
-  // every pin on the board: a bishop, rook or queen (a) looks through one enemy piece (p) at a bigger one behind it (t)
+  /* ---------- pins: ghost chains hold down a piece that can't move without exposing its own king ---------- */
+  // every pin on the board: a bishop, rook or queen (a) looks through one enemy piece (p) at the king behind it (t)
   function findPins(P) {
     const out = [], D = { B: [[1, 1], [1, -1], [-1, 1], [-1, -1]], R: [[1, 0], [-1, 0], [0, 1], [0, -1]] }; D.Q = D.B.concat(D.R);
     for (let s = 0; s < 64; s++) { const a = P.b[s]; if (!a || !D[a[1]]) continue;
       for (const [dc, dr] of D[a[1]]) { let c = colOf(s) + dc, r = rowOf(s) + dr, hit = -1;
-        while (c >= 0 && c < 8 && r >= 0 && r < 8) { const q = r * 8 + c, o = P.b[q];
-          if (o) { if (o[0] === a[0]) break; if (hit < 0) { if (o[1] === 'K') break; hit = q; } else { if (o[1] === 'K' || VAL[o[1]] > VAL[P.b[hit][1]]) out.push({ a: s, p: hit, t: q, k: s + '-' + hit + '-' + q }); break; } }
+        while (c >= 0 && c < 8 && r >= 0 && r < 8) { const q = r * 8 + c, o = P.b[q]; if (snareAt(P, q)) break;
+          if (o) { if (o[0] === a[0]) break; if (hit < 0) { if (o[1] === 'K') break; hit = q; } else { if (o[1] === 'K') out.push({ a: s, p: hit, t: q, k: s + '-' + hit + '-' + q }); break; } }
           c += dc; r += dr; } } }
     return out;
   }
@@ -18,7 +18,7 @@
     for (const q of G.pins) if (q.snap == null && !keys.has(q.k)) snapPin(q);
     for (const q of now) if (!G.pins.some(o => o.k === q.k && o.snap == null)) {
       G.pins.push(Object.assign(q, { t0: 0 })); const x = sx(q.p) + SQ / 2, y = sy(q.p) + SQ / 2;
-      say(G.P.b[q.t][1] === 'K' ? 'PINNED!' : 'PINNED', x, y - 40, '#9ad0ff', 24);
+      say('PINNED!', x, y - 40, '#9ad0ff', 24);
       // chains rattling shut
       for (let i = 0; i < 4; i++) setTimeout(() => { K.sfx(1500 + i * 220, .05, 'square', .025); K.noise(.05, .03, 5200); }, i * 70);
       setTimeout(() => K.sfx(110, .2, 'triangle', .07, -20), 300);
