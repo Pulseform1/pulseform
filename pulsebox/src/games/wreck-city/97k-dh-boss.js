@@ -70,21 +70,21 @@
   // to top as a fraction of the torso, sleeves as a fraction of the upper arm, shorts as a fraction of the thigh)
   const DH_BDEF = { hip: 2.7, tor: 4.6, pel: 1.3, wai: 1.3, che: 1.8, sho: 1.7, sx: 1.1, sz: .9, gut: 0, pec: .2, hunch: .2, traps: .3, arm: 4.4, armR: .6, legR: .7, head: 1, neck: .5, cl: {}, face: {}, hand: 'fist', foot: 'bare', mott: 1 };
   const DH_BUILD = {
-    king: { hip: 2.6, tor: 4.4, pel: 1.5, wai: 1.8, che: 1.95, sho: 1.75, sx: 1.12, sz: .95, gut: .95, pec: .1, hunch: .15, traps: .3, arm: 4.1, armR: .6, legR: .78, head: 1.05, neck: .4, cl: { hem: .1, top: .97, sleeve: .5 }, face: { brow: .12, nose: .16, cheek: .06, hh: .95, hd: .95, ears: 'round', jaw: 1.05 }, foot: 'boot' },
-    scrap: { hip: 3.5, tor: 4.1, pel: 1.05, wai: .9, che: 1.4, sho: 1.3, sx: 1.15, sz: .78, gut: 0, pec: .18, hunch: .55, traps: .15, arm: 5, armR: .42, legR: .48, head: .95, neck: .75, loose: .8, stride: 1.2, cl: { hem: .12, top: .72 }, face: { brow: .18, nose: .1, cheek: .1, hw: .92, hh: 1.05, hd: 1.05, ears: 'point', jawC: '#7a7f88', teeth: 7, tooth: 1.3 }, hand: 'claw' },
-    dust: { hip: 2.6, tor: 4.8, pel: .95, wai: .95, che: 2, sho: 2, sx: 1.2, sz: .8, pec: .35, hunch: .2, traps: .45, arm: 4.7, armR: .62, head: 1, neck: .5, cl: { pants: false }, face: { brow: .2, ears: 0 } },
-    over: { hip: 2.5, tor: 5, pel: 1.55, wai: 1.55, che: 2.15, sho: 2.15, sx: 1.1, sz: .95, gut: .3, pec: .25, hunch: .35, traps: .6, arm: 4.6, armR: .78, legR: .85, head: 1.1, neck: .6, cl: { pants: false }, face: { brow: .22, nose: .2, hw: 1.05, hh: .95, hd: 1.1, snout: .25, ears: 0 }, hand: 'claw', foot: 'claw', mott: 1.6 },
-    frost: { hip: 4, tor: 5.2, pel: 1.45, wai: 1.35, che: 2.2, sho: 2.1, sx: 1.18, sz: .85, gut: .05, pec: .35, hunch: .15, traps: .5, arm: 5.4, armR: .72, legR: .8, head: .92, neck: .5, cl: { shorts: .45 }, face: { brow: .2, nose: .12, ears: 'point' } },
-    behe: { hip: 2.2, tor: 5, pel: 2, wai: 2.45, che: 2.35, sho: 2, sx: 1.12, sz: 1, gut: 1.3, pec: .1, hunch: .35, traps: .75, arm: 4.3, armR: .85, legR: 1, head: 1, neck: .4, stride: .7, cl: { hem: .3, top: .97, sleeve: .45 }, face: { brow: .15, nose: .12, hw: 1.1, hh: .9, jaw: 1.2, ears: 'round' }, foot: 'boot' },
-    hollow: { hip: 3, tor: 4.6, pel: .9, wai: .75, che: 1.15, sho: 1.2, sx: 1.15, sz: .72, pec: 0, hunch: .5, traps: .1, arm: 5.8, armR: .3, head: .95, neck: .9, loose: .55, cl: { hem: -1, top: 2, sleeve: 1 }, face: { brow: .05, nose: 0, hw: .85, hh: 1.15, hd: .95, ears: 0, eye: '#f0ecff' }, hand: 'thin', mott: .4 },
-    red: { hip: 2.9, tor: 5, pel: 1.4, wai: 1.35, che: 2.3, sho: 2.4, sx: 1.2, sz: .9, gut: .1, pec: .45, hunch: .45, traps: .85, arm: 5.4, armR: .92, legR: .84, head: .95, neck: .3, cl: {}, face: { brow: .26, nose: .1, hw: 1.05, hh: .9, jaw: 1.15, ears: 0, eye: '#ff2a1a' }, mott: 1.4 },
-    burrow: { hip: 2, tor: 4.2, pel: 1.7, wai: 1.85, che: 1.85, sho: 1.65, sx: 1.05, sz: 1, gut: .4, pec: .1, hunch: .35, traps: .3, arm: 3.7, armR: .62, legR: .64, head: 1.05, neck: .5, handK: 1.35, cl: { hem: .1, top: .92, sleeve: .5 }, face: { snout: .35, nose: .3, brow: .08, hd: 1.15, ears: 'round' }, hand: 'claw', foot: 'claw' },
-    tide: { hip: 2.9, tor: 4.6, pel: 1.35, wai: 1.35, che: 1.85, sho: 1.8, sx: 1.1, sz: .9, gut: .3, pec: .2, hunch: .6, traps: .55, arm: 4.8, armR: .66, legR: .7, head: 1.05, neck: .45, cl: { hem: .02, top: .98, sleeve: .6 }, face: { brow: .14, nose: .16, cheek: .08, ears: 'point' }, foot: 'boot' },
-    cinder: { hip: 3.3, tor: 4.6, pel: 1.12, wai: 1.02, che: 1.75, sho: 1.7, sx: 1.15, sz: .8, pec: .32, hunch: .1, traps: .35, arm: 4.8, armR: .55, legR: .58, head: 1, neck: .55, cl: { shorts: .5 }, face: { brow: .2, ears: 'point', eye: '#ffd040' }, hand: 'claw', foot: 'claw', mott: .6 },
-    wander: { tor: 4.4, pel: 1.25, wai: 1.35, che: 1.6, sho: 1.6, sx: 1.05, sz: .95, gut: .2, pec: 0, hunch: .35, traps: .2, arm: 7.6, armR: .52, head: 1.05, neck: .9, cl: { hem: -1, top: 2, sleeve: .3 }, face: { snout: .2, brow: .1, hd: 1.1, ears: 'point' }, foot: 'claw' },
-    bog: { hip: 2, tor: 4.5, pel: 2.1, wai: 2.5, che: 2.3, sho: 1.85, sx: 1.22, sz: 1.05, gut: 1, pec: 0, hunch: .2, traps: .3, arm: 3.9, armR: .72, legR: .9, head: 1.25, neck: .1, cl: { pants: false }, face: { hw: 1.35, hh: .75, hd: 1, brow: .05, nose: .02, jaw: 1.5, ears: 0, teeth: 0 }, hand: 'claw', foot: 'claw', mott: 1.5 },
-    jugg: { hip: 2.6, tor: 4.6, pel: 1.7, wai: 1.75, che: 2.25, sho: 2.3, sx: 1.2, sz: .95, gut: .35, pec: .2, hunch: .2, traps: .7, arm: 4.4, armR: .8, legR: .9, head: .95, neck: .25, cl: { hem: .1, top: .97, sleeve: .4 }, face: { brow: .18, jaw: 1.1, ears: 'round' }, foot: 'boot' },
-    mon: { hip: 3.4, tor: 5, pel: 1.4, wai: 1.3, che: 2.05, sho: 2, sx: 1.15, sz: .85, gut: .05, pec: .35, hunch: 0, traps: .45, arm: 5, armR: .66, legR: .74, head: 1, neck: .5, cl: { hem: .08, top: .98, sleeve: .55 }, face: { brow: .14, nose: .14, cheek: .08, ears: 'point' }, foot: 'boot' },
+    king: { hip: 2.6, tor: 4.4, pel: 1.5, wai: 1.8, che: 1.95, sho: 1.75, sx: 1.12, sz: .95, gut: .95, pec: .1, hunch: .15, traps: .3, arm: 4.1, armR: .6, legR: .78, head: 1.05, neck: .4, cl: { hem: .1, top: .97, sleeve: .5 }, face: { brow: .12, nose: .16, cheek: .06, hh: .95, hd: .95, ears: 'round', jaw: 1.05 }, foot: 'boot', chest: 'pot', gut: 1.25, wai: 2.05, pec: 0 },
+    scrap: { hip: 3.5, tor: 4.1, pel: 1.05, wai: .9, che: 1.4, sho: 1.3, sx: 1.15, sz: .78, gut: 0, pec: .18, hunch: .55, traps: .15, arm: 5, armR: .42, legR: .48, head: .95, neck: .75, loose: .8, stride: 1.2, cl: { hem: .12, top: .5 }, face: { brow: .18, nose: .1, cheek: .1, hw: .92, hh: 1.05, hd: 1.05, ears: 'point', jawC: '#7a7f88', teeth: 7, tooth: 1.3 }, hand: 'claw', chest: 'ribs', che: 1.25, wai: .78, pel: .98, sho: 1.25 },
+    dust: { hip: 2.6, tor: 4.8, pel: .95, wai: .95, che: 2, sho: 2, sx: 1.2, sz: .8, pec: .35, hunch: .2, traps: .45, arm: 4.7, armR: .62, head: 1, neck: .5, cl: { pants: false }, face: { brow: .2, ears: 0 }, chest: 'barrel' },
+    over: { hip: 2.5, tor: 5, pel: 1.55, wai: 1.55, che: 2.15, sho: 2.15, sx: 1.1, sz: .95, gut: .3, pec: .25, hunch: .35, traps: .6, arm: 4.6, armR: .78, legR: .85, head: 1.1, neck: .6, cl: { pants: false }, face: { brow: .22, nose: .2, hw: 1.05, hh: .95, hd: 1.1, snout: .25, ears: 0 }, hand: 'claw', foot: 'claw', mott: 1.6, chest: 'hump', hunch: .6 },
+    frost: { hip: 4, tor: 5.2, pel: 1.45, wai: 1.35, che: 2.2, sho: 2.1, sx: 1.18, sz: .85, gut: .05, pec: .35, hunch: .15, traps: .5, arm: 5.4, armR: .72, legR: .8, head: .92, neck: .5, cl: { shorts: .45 }, face: { brow: .2, nose: .12, ears: 'point' }, chest: 'slab' },
+    behe: { hip: 2.2, tor: 5, pel: 2, wai: 2.45, che: 2.35, sho: 2, sx: 1.12, sz: 1, gut: 1.3, pec: .1, hunch: .35, traps: .75, arm: 4.3, armR: .85, legR: 1, head: 1, neck: .4, stride: .7, cl: { hem: .3, top: .97, sleeve: .45 }, face: { brow: .15, nose: .12, hw: 1.1, hh: .9, jaw: 1.2, ears: 'round' }, foot: 'boot', chest: 'pot', gut: 1.65, wai: 2.75, pel: 2.2 },
+    hollow: { hip: 3, tor: 4.6, pel: .9, wai: .75, che: 1.15, sho: 1.2, sx: 1.15, sz: .72, pec: 0, hunch: .5, traps: .1, arm: 5.8, armR: .3, head: .95, neck: .9, loose: .55, cl: { hem: -1, top: 2, sleeve: 1 }, face: { brow: .05, nose: 0, hw: .85, hh: 1.15, hd: .95, ears: 0, eye: '#f0ecff' }, hand: 'thin', mott: .4, chest: 'ribs', che: 1.0, wai: .62, pel: .8, sho: 1.1, sx: 1.05 },
+    red: { hip: 2.9, tor: 5, pel: 1.4, wai: 1.35, che: 2.3, sho: 2.4, sx: 1.2, sz: .9, gut: .1, pec: .45, hunch: .45, traps: .85, arm: 5.4, armR: .92, legR: .84, head: .95, neck: .3, cl: {}, face: { brow: .26, nose: .1, hw: 1.05, hh: .9, jaw: 1.15, ears: 0, eye: '#ff2a1a' }, mott: 1.4, chest: 'pecs', pec: .6, che: 2.5, wai: 1.18, sho: 2.55 },
+    burrow: { hip: 2, tor: 4.2, pel: 1.7, wai: 1.85, che: 1.85, sho: 1.65, sx: 1.05, sz: 1, gut: .4, pec: .1, hunch: .35, traps: .3, arm: 3.7, armR: .62, legR: .64, head: 1.05, neck: .5, handK: 1.35, cl: { hem: .1, top: .92, sleeve: .5 }, face: { snout: .35, nose: .3, brow: .08, hd: 1.15, ears: 'round' }, hand: 'claw', foot: 'claw', chest: 'barrel', gut: .55 },
+    tide: { hip: 2.9, tor: 4.6, pel: 1.35, wai: 1.35, che: 1.85, sho: 1.8, sx: 1.1, sz: .9, gut: .3, pec: .2, hunch: .6, traps: .55, arm: 4.8, armR: .66, legR: .7, head: 1.05, neck: .45, cl: { hem: .02, top: .98, sleeve: .6 }, face: { brow: .14, nose: .16, cheek: .08, ears: 'point' }, foot: 'boot', chest: 'pot', gut: .75, wai: 1.7, pec: 0, hunch: .45 },
+    cinder: { hip: 3.3, tor: 4.6, pel: 1.12, wai: 1.02, che: 1.75, sho: 1.7, sx: 1.15, sz: .8, pec: .32, hunch: .1, traps: .35, arm: 4.8, armR: .55, legR: .58, head: 1, neck: .55, cl: { shorts: .5 }, face: { brow: .2, ears: 'point', eye: '#ffd040' }, hand: 'claw', foot: 'claw', mott: .6, chest: 'keel', che: 1.55, wai: .88, pel: 1.0 },
+    wander: { tor: 4.4, pel: 1.25, wai: 1.35, che: 1.6, sho: 1.6, sx: 1.05, sz: .95, gut: .2, pec: 0, hunch: .35, traps: .2, arm: 7.6, armR: .52, head: 1.05, neck: .9, cl: { hem: -1, top: 2, sleeve: .3 }, face: { snout: .2, brow: .1, hd: 1.1, ears: 'point' }, foot: 'claw', chest: 'ribs', che: 1.35, wai: 1.0, pel: 1.1, gut: 0 },
+    bog: { hip: 2, tor: 4.5, pel: 2.1, wai: 2.5, che: 2.3, sho: 1.85, sx: 1.22, sz: 1.05, gut: 1, pec: 0, hunch: .2, traps: .3, arm: 3.9, armR: .72, legR: .9, head: 1.25, neck: .1, cl: { pants: false }, face: { hw: 1.35, hh: .75, hd: 1, brow: .05, nose: .02, jaw: 1.5, ears: 0, teeth: 0 }, hand: 'claw', foot: 'claw', mott: 1.5, chest: 'pot' },
+    jugg: { hip: 2.6, tor: 4.6, pel: 1.7, wai: 1.75, che: 2.25, sho: 2.3, sx: 1.2, sz: .95, gut: .35, pec: .2, hunch: .2, traps: .7, arm: 4.4, armR: .8, legR: .9, head: .95, neck: .25, cl: { hem: .1, top: .97, sleeve: .4 }, face: { brow: .18, jaw: 1.1, ears: 'round' }, foot: 'boot', chest: 'slab' },
+    mon: { hip: 3.4, tor: 5, pel: 1.4, wai: 1.3, che: 2.05, sho: 2, sx: 1.15, sz: .85, gut: .05, pec: .35, hunch: 0, traps: .45, arm: 5, armR: .66, legR: .74, head: 1, neck: .5, cl: { hem: .08, top: .98, sleeve: .55 }, face: { brow: .14, nose: .14, cheek: .08, ears: 'point' }, foot: 'boot', chest: 'barrel', wai: 1.12, che: 2.2 },
   };
   const dhG = (x, m, s) => Math.exp(-(x - m) * (x - m) / (2 * s * s));
   const dhP = (x, e) => Math.pow(Math.max(0, x), e);
@@ -150,8 +150,20 @@
     const R = f => Math.max(0, dhbCR(K, f));
     const bz = (f, u, s) => Bd.gut * dhG(f, .2, .12) * dhP(u, 1.3) + Bd.pec * dhG(f, .7, .07) * dhP(u, 2) * (dhG(s, .42, .2) + dhG(s, -.42, .2)) - Bd.hunch * .9 * dhG(f, .78, .15) * dhP(-u, 1.5) + .1 * dhP(-u, 4) * dhG(s, 0, .12) * dhG(f, .5, .22);
     const by = (f, u, s) => -Bd.gut * .3 * dhG(f, .2, .12) * dhP(u, 2) + Bd.traps * Math.min(1, dhP((f - .84) / .16, 1)) * Math.max(0, 1 - s * s) * .9;
-    const def = v => { const f = v.y / T, r = R(f) || .001, u = cl(v.z / r, -1, 1), s = cl(v.x / r, -1, 1); v.z += bz(f, u, s); v.y += by(f, u, s); v.x *= Bd.sx; v.z *= Bd.sz; };
-    const surf = (phi, f) => { const r = R(f), u = Math.cos(phi), s = Math.sin(phi); return new THREE.Vector3(r * s * Bd.sx, f * T + by(f, u, s), (r * u + bz(f, u, s)) * Bd.sz); };
+    // each build's own chest: a gaunt ribcage, sculpted muscle, a pot belly, a barrel, a pigeon breast, a hump or a slab
+    const C = Bd.chest || 'lean', rib = f => Math.pow(Math.max(0, Math.sin((f - .5) * 58)), 2);
+    const ex = (f, u, s) => {
+      switch (C) {
+        case 'ribs': return -.3 * dhG(f, .36, .1) * dhP(u, 1.2) + .16 * rib(f) * dhG(f, .66, .1) * dhP(u, .5) - .07 * dhG(s, 0, .07) * dhG(f, .64, .14) * dhP(u, 2) + .06 * dhG(f, .9, .025) * dhP(u, 2) * (1 - dhG(s, 0, .14));
+        case 'pecs': return .12 * Math.pow(Math.max(0, Math.sin((f - .26) * 36)), 2) * dhG(f, .4, .1) * dhP(u, 3) * (dhG(s, .17, .09) + dhG(s, -.17, .09)) - .1 * dhG(s, 0, .05) * dhG(f, .55, .22) * dhP(u, 3) + .26 * dhG(f, .7, .065) * dhP(u, 2) * (dhG(s, .4, .18) + dhG(s, -.4, .18));
+        case 'pot': return .3 * dhG(f, .13, .1) * dhP(u, 1) + .2 * dhG(f, .58, .06) * dhP(u, 2) * (dhG(s, .46, .17) + dhG(s, -.46, .17)) - .08 * dhG(f, .7, .07) * dhP(u, 2);
+        case 'keel': return .65 * dhG(s, 0, .15) * dhG(f, .66, .1) * dhP(u, 3) - .22 * dhG(f, .4, .1) * dhP(u, 1) + .13 * rib(f) * dhG(f, .6, .08) * dhP(Math.abs(s), 1);
+        case 'hump': return -.85 * dhG(f, .8, .13) * dhP(-u, 1.1) * dhG(s, 0, .5) - .14 * dhG(f, .68, .12) * dhP(u, 2);
+        case 'barrel': return .2 * dhG(f, .64, .17) * (dhP(u, 1) + dhP(-u, 1) * .7);
+      } return 0; };
+    const sq = (f, u, s) => C === 'slab' ? 1 + .5 * Math.abs(u * s) * dhG(f, .6, .26) : C === 'barrel' ? 1 + .1 * dhG(f, .64, .17) : 1;
+    const def = v => { const f = v.y / T, r = R(f) || .001, u = cl(v.z / r, -1, 1), s = cl(v.x / r, -1, 1), q = sq(f, u, s); v.z += bz(f, u, s) + ex(f, u, s); v.y += by(f, u, s); v.x *= Bd.sx * q; v.z *= Bd.sz * q; };
+    const surf = (phi, f) => { const r = R(f), u = Math.cos(phi), s = Math.sin(phi), q = sq(f, u, s); return new THREE.Vector3(r * s * Bd.sx * q, f * T + by(f, u, s), (r * u + bz(f, u, s) + ex(f, u, s)) * Bd.sz * q); };
     const sn = (phi, f) => { const p = surf(phi, f), a = surf(phi + .02, f).sub(p), c = surf(phi, f + .01).sub(p), n = new THREE.Vector3().crossVectors(a, c).normalize(); if (n.x * p.x + n.z * p.z < 0) n.negate(); return { p, n }; };
     const geo = () => { const pts = [], NN = Math.round(44 * DHBQ.k); for (let i = 0; i <= NN; i++) { const f = -.17 + i / NN * 1.22; pts.push(new THREE.Vector2(Math.max(.001, R(f)), f * T)); } return new THREE.LatheGeometry(pts, Math.round(30 * DHBQ.k)); };
     return { R, def, surf, sn, geo, T };
@@ -298,7 +310,9 @@
     const ring = (b, y, r, tube, cf) => dhbOrg(b, new THREE.TorusGeometry(r, tube, 10, 28), new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(0, y, 0), cf);
     const P = (parent, x, y, z, fn, glow, dbl) => dhbPart(B, parent, x, y, z, fn, glow, dbl);
     // ---- shoulders and arms (the strider's are its legs), hands ----
-    const shF = .84, shX = Tz.R(shF) * Bd.sx * .86, shY = shF * T + Bd.traps * .25, shZ = -.08 - Bd.hunch * .25;
+    // the shoulders follow the chest: bony and sloped, big and round, soft and low, square, or rolled forward
+    const SHB = { ribs: [.88, -.3, .86, 0], pecs: [1.5, .08, 1.04, 0], pot: [1.05, -.22, 1.1, .06], slab: [1.32, .14, 1.06, 0], barrel: [1.26, .1, 1.02, 0], keel: [.9, -.12, .9, .05], hump: [1.12, -.32, .94, .32], lean: [1.2, 0, 1, 0] }[Bd.chest || 'lean'] || [1.2, 0, 1, 0];
+    const shF = .84, shX = Tz.R(shF) * Bd.sx * .86 * SHB[2], shY = shF * T + Bd.traps * .25 + SHB[1], shZ = -.08 - Bd.hunch * .25 + SHB[3];
     const ua = Bd.arm * (sl ? .5 : .47), fa = Bd.arm * (sl ? .44 : .41), ar = Bd.armR, h = ar * (Bd.handK || 1.05), ank = sl ? Bd.arm * .06 : Bd.hip * .08;
     const sleeve = clo.sleeve || 0, armCf = len => (v, n) => (-v.y / len < sleeve ? cloth : skin)(v, n);
     for (const sd of [-1, 1]) {
@@ -306,7 +320,7 @@
       const A = P(B.torso, sd * shX, shY, shZ, b => {
         if (sl) cap(b, [0, ar * .3, 0], [0, -ua, 0], ar * 1.35, ar * .72, armCf(ua), { fb: ar * .35, fa: .3, bb: ar * .2, ba: .45 });
         else if (stump) cap(b, [0, 0, 0], [0, -ua * .36, 0], ar * 1.2, ar * .95, armCf(ua * .36), { fb: ar * .2 });
-        else cap(b, [0, 0, 0], [0, -ua, 0], ar * 1.2, ar * .8, armCf(ua), { fb: ar * .38, fa: .42, bb: ar * .2, ba: .45, bul: ar * .08 });
+        else cap(b, [0, 0, 0], [0, -ua, 0], ar * SHB[0], ar * (SHB[0] < 1 ? .66 : .8), armCf(ua), { fb: ar * (Bd.chest === 'pecs' ? .55 : SHB[0] < 1 ? .18 : .38), fa: .42, bb: ar * .2, ba: .45, bul: ar * (Bd.chest === 'pecs' ? .16 : .08) });
       });
       const Fo = P(A, 0, -ua, 0, stump ? null : b => {
         if (sl) { cap(b, [0, 0, 0], [0, -fa, 0], ar * .78, ar * .46, skin, { bb: ar * .3, ba: .28 }); sph(b, [0, -ar * .1, ar * .55], ar * .34, skin, [1, .8, .6]); }

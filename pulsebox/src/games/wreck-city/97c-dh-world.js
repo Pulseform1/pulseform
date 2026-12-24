@@ -405,7 +405,7 @@
   // base), a textured deck top, instanced wheels, the turning heads of the equipment, the flag, lights and windows.
   function dhwFortBuild() {
     const d = dhS(), deck = dhDeckNow(), e = d.exp, CS = DH_CS, cos = c => dhCos(c).v, paint = cos('paint'), rustK = cos('rust'), mark = cos('mark');
-    const old = DHW.fort; if (old) { DHW.sc.remove(old.g); old.g.traverse(o => { if (o.geometry && !o.userData.keep) o.geometry.dispose(); }); }
+    const old = DHW.fort; if (old) { DHW.sc.remove(old.g); old.g.traverse(o => { if (o.geometry && !o.userData.keep) o.geometry.dispose(); }); for (const m of [old.hlM, old.hlPM, old.hlGM]) if (m) m.dispose(); }
     let seed = 7; const sr = () => (seed = seed * 16807 % 2147483647) / 2147483647;
     const wr = 1 + .2 * e.wheel, Yd = wr * 1.15 + .7, b = new GB(), top = new GB(), F = { g: new THREE.Group(), heads: [], wheels: [], ex: [], lights: [], yd: Yd, wr, bulbs: [], sparks: [] };
     const P = dhPlats(), paintOf = s => s && P[s - 1] && P[s - 1].c && DH_CBY[P[s - 1].c] ? DH_CBY[P[s - 1].c].v : paint;   // a platform can have its own paint (97i)
@@ -459,7 +459,7 @@
     if (deck.secs.length) dhwPlatDeco(b, win, F, deck, Yd, paintOf); else F.pa = null;   // the convoy's platforms (97i)
     // headlights, the emblem, smokestacks
     const hc = cos('head');
-    for (const s of [-1, 1]) for (let i = 0; i < 1 + (e.front >= 1 ? 1 : 0); i++) { const hx = s * (1.2 + i * .9), hy = Yd + .35; dC(b, hx, hy, -.15 - i * .05, .32, .3, dark, Math.PI / 2, 0, 10); dS(win, hx, hy, -.3, .25, hc, 1, 1, .4, 8); F.lights.push([hx, hy, -.3]); }
+    for (const s of [-1, 1]) for (let i = 0; i < 1 + (e.front >= 1 ? 1 : 0); i++) { const hx = s * (1.2 + i * .9), hy = Yd + .35; dC(b, hx, hy, -.15 - i * .05, .32, .3, dark, Math.PI / 2, 0, 10); dS(win, hx, hy, -.3, .25, hc, 1, 1, .4, 8); F.lights.push([hx, hy, -.3]); (F.hlP = F.hlP || []).push([hx, hy, -.36]); }
     const ems = cos('emb'); if (ems) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), basic(0xffffff, { map: dhwEmbTex(ems), transparent: true })); m.position.set(0, cy0 + cH - .75, -.12); m.rotation.y = Math.PI; F.g.add(m); }
     const nStacks = 2 + (e.deco >= 3 ? 2 : 0);
     for (let i = 0; i < nStacks; i++) { const sx = (i % 2 ? 1 : -1) * (1.5 - Math.floor(i / 2) * .6), sz = 3.7, sh = cH + 1.6 + Math.floor(i / 2) * .6; dC(b, sx, cy0 + sh / 2, sz, .22, sh, '#4a4040', 0, 0, 8); dC(b, sx, cy0 + sh, sz, .3, .3, '#2a2626', 0, 0, 8); F.ex.push([sx, cy0 + sh + .2, sz]); }
@@ -503,11 +503,27 @@
     const lt = cos('lt'); if (lt && F.bulbs.length) { const g = new THREE.SphereGeometry(.12, 6, 4), m = new THREE.InstancedMesh(g, basic(0xffffff), F.bulbs.length); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(F.bulbs.length * 3), 3);
       F.bulbs.forEach((p, i) => m.setMatrixAt(i, Dm4.makeTranslation(p[0], p[1], p[2]))); m.frustumCulled = false; F.g.add(m); F.lt = m; F.ltC = lt; }
     // the headlight pools on the road, the shield bubble and the blob shadow
-    F.hl = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), DHW.M.glow.clone()); F.hl.material.color.set(hc).multiplyScalar(.5); F.hl.scale.set(deck.W * CS * 1.2, 1, 14); F.hl.position.set(0, .05, deck.rows0 * CS - 8); F.hlZ = F.hl.position.z; F.g.add(F.hl);
+    // headlights: a beam from each lamp, fanning out along the road and fading with distance (strong at night, faint by
+    // day), a pool of light just ahead of the plow, and glare on the lamps themselves
+    { F.hl = new THREE.Group(); F.g.add(F.hl); const z0 = Math.min(-.4, minZ) - .3, bm = basic(0xffffff, { map: dhwBeamTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+      bm.color.set(hc).lerp(Dc.set('#ffffff'), .35); F.hlM = bm; const bg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, -.5); F.hlB = [];
+      const lp = F.hlP || [[-1.2, Yd, -.3], [1.2, Yd, -.3]], xs = [Math.min(...lp.map(p => p[0])), Math.max(...lp.map(p => p[0]))];
+      for (const x of xs) { const m = new THREE.Mesh(bg, bm); m.position.set(x, .16, z0); m.rotation.y = x < 0 ? .13 : -.13; m.renderOrder = 2; F.hl.add(m); F.hlB.push(m); }
+      const pm = DHW.M.glow.clone(); pm.color.set(hc).multiplyScalar(.6); F.hlPM = pm; const pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), pm); pool.scale.set(Math.max(6, xs[1] - xs[0] + 5), 1, 7); pool.position.set(0, .15, z0 - 3); F.hl.add(pool);
+      const gm = new THREE.SpriteMaterial({ map: X.glowTex, color: new THREE.Color(hc).lerp(Dc.set('#ffffff'), .5), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }); F.hlGM = gm;
+      for (const p of lp) { const sp = new THREE.Sprite(gm); sp.position.set(p[0], p[1], p[2] - .1); sp.scale.setScalar(1.5); F.hl.add(sp); } }
     F.sh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), basic(0x000000, { map: X.shadowTex, transparent: true, depthWrite: false, opacity: .55 })); F.sh.scale.set(deck.half * CS * 2 + 4, 1, maxZ - minZ + 5); F.sh.position.set(0, .04, (minZ + maxZ) / 2); F.g.add(F.sh);
     F.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), DHW.M.dome); F.dome.scale.set(deck.half * CS + 2, 5 + lvC * .4, (maxZ - minZ) / 2 + 2); F.dome.position.set(0, Yd, (minZ + maxZ) / 2); F.dome.visible = false; F.g.add(F.dome);
     F.minZ = minZ; F.maxZ = maxZ; F.len = maxZ - minZ; F.len0 = (deck.L + deck.R - deck.rows0) * CS; F.half = deck.half * CS; F.cabH = cH; F.top = cy0 + cH;
     DHW.sc.add(F.g); DHW.fort = F; DHW.fortV = DH.ver;
+  }
+  // a headlight beam on the road: narrow and bright at the lamp, wide and faint at the far end, soft at the edges
+  let DHW_BEAM = null;
+  function dhwBeamTex() {
+    if (DHW_BEAM) return DHW_BEAM; const W = 64, H = 128, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), im = x.createImageData(W, H);
+    for (let j = 0; j < H; j++) { const t = 1 - j / (H - 1), half = .3 + .7 * Math.pow(t, .65), fall = Math.pow(1 - t, 1.15) * (t < .03 ? .4 + t / .05 : 1);
+      for (let i = 0; i < W; i++) { const u = Math.abs(i / (W - 1) - .5) * 2 / half, e = u >= 1 ? 0 : Math.pow(1 - u * u, 1.5), a = Math.round(255 * fall * e), o = (j * W + i) * 4; im.data[o] = im.data[o + 1] = im.data[o + 2] = 255; im.data[o + 3] = a; } }
+    x.putImageData(im, 0, 0); return (DHW_BEAM = new THREE.CanvasTexture(c));
   }
   /* ---------- hull add-ons on the outside of the hull ----------
      segs: every outside edge of the hull (k: side, rear or front; m: its middle, u: along it, n: outward; y1 the deck top,
@@ -918,7 +934,8 @@
     const cond = run ? run.F.hp / run.F.max : 1, flick = cond < .5 ? (Math.random() < (.5 - cond) * .6 ? .25 : 1) : 1;
     if (F.win) F.win.material.color.setScalar(flick);
     if (F.lt) { const n = F.bulbs.length, rb = F.ltC === 'rainbow', au = F.ltC === 'aurora'; for (let i = 0; i < n; i++) { if (rb) Dc.setHSL((i / 12 + t * .2) % 1, .9, .6); else if (au) Dc.setHSL(.36 + .2 * Math.sin(i * .45 + t * .9), .85, .6); else Dc.set(F.ltC); Dc.multiplyScalar((.55 + .45 * Math.sin(t * 4 + i * .9)) * flick); F.lt.setColorAt(i, Dc); } F.lt.instanceColor.needsUpdate = true; }
-    const nk = DHX.nightK || 0; F.hl.material.opacity = flick * Math.max(DHW.env && (DHW.env.light < .9 || DHW.env.tunnel) ? 1 : .55, Math.min(1, nk * 1.6)); F.hl.scale.z = 14 + 16 * nk; F.hl.position.z = F.hlZ - 8 * nk;
+    { const nk = DHX.nightK || 0, dark = DHW.env && (DHW.env.light < .9 || DHW.env.tunnel) ? 1 : 0, k = Math.max(dark * .85, Math.min(1, nk * 1.5)), on = flick * (.1 + .9 * k);
+      if (F.hlM) { F.hlM.opacity = on * .9; F.hlPM.opacity = on * .55; F.hlGM.opacity = flick * (.15 + .85 * k); const L = 18 + 12 * k, W = 9 + 4 * k; for (const m of F.hlB) m.scale.set(W, 1, L); } }
     // smoke from the stacks (its colour is a cosmetic), sparks and smoke when damaged
     if ((F.exT = (F.exT || 0) - dt) <= 0) { F.exT = run ? .07 : .16; const exc = dhCos('ex').v;
       for (const e of F.ex) { const c = exc === 'rainbow' ? '#' + Dc.setHSL((t * .3) % 1, .8, .6).getHexString() : exc; const o = dhFx(exc === '#ffb030' ? 'spark' : 'puff', fx + e[0], e[1], e[2], rr(-.3, .3), rr(2.5, 3.5), rr(-.3, .3) + (run ? 4 : 0), rr(.8, 1.2), exc === '#ffb030' ? .14 : .22, exc === '#ffb030' ? .05 : .75, c, exc === '#ffb030' ? 3 : -.5); } }
