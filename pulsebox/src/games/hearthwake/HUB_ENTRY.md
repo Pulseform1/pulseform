@@ -30,4 +30,4 @@ Media: `public/media/hearthwake-cover.jpg`, `-shot1.jpg`, `-shot2.jpg`, `-traile
 ```
 
 To deploy: give Hearthwake a pin in `tools/deploy-live/build.sh`, add `games/hearthwake.html` and the four media files there,
-add the entry above, then follow `tools/deploy-live/README.md`. Not live until the owner says "deploy".
+add the entry above, then follow `tools/deploy-live/README.md`. Live since 2026-12-24 (pin HWV).
