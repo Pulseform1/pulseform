@@ -197,7 +197,7 @@
   function attack(u, t) {
     const f = canAttack(u, t); if (!f) return null; const U = UNITS[u.k], o = odds(u, t, f), luck = () => .88 + rnd() * .24, r = u.r, R = r === MURK ? null : S.realms[r];
     const e = { u: u.id, ur: r, uk: u.k, from: u.t, at: t, shot: o.shot, kind: f.k, v: f.u ? f.u.id : f.c.i, vr: f.u ? f.u.r : f.c.r, vk: f.u ? f.u.k : '', da: 0, dd: 0 };
-    u.camp = 0; u.ord = null; u.acted = 1; u.mp = U.cl === 'horse' ? Math.max(0, u.mp - 1) : 0; ev('fight', e);
+    u.camp = 0; u.ord = null; u.acted = 1; u.mp = U.cl === 'horse' ? Math.max(0, u.mp - 1) : 0; e.k = 'fight'; if (EV) EV.push(e);
     if (f.k === 'help') { e.take = 1; takeHelper(f.u, u); if (!o.shot && !foeAt(t, r)) advance(u, t, e); return e; }
     if (f.k === 'city') {
       const c = f.c; e.dd = Math.max(1, Math.round(o.out * luck())); c.hit = 1; if (!o.shot) { e.da = Math.round(o.back * luck()); u.hp -= e.da; }
@@ -229,7 +229,7 @@
     c.r = r; c.hp = 80; c.took = c.orig === r ? 3 : 14; c.q = []; c.prog = {}; c.food = 0; c.grow = 0; c.over = 0; c.auto = 0; c.last = null; c.hit = 1; if (S.lens && S.lens.c === c.i) { S.lens = null; Q.lens = 2; ev('lensLost', { r: was, by: r }); }
     const s = slotOf(u.k); if (s[u.t] === u.id) s[u.t] = 0; u.t = c.t; s[c.t] = u.id; R.res = Q.res = null; calcMods(r); calcMods(was); ev('taken', { c: c.i, r, was });
     for (const q of S.realms) { if (q.human) news(q.i, q.i === r ? `${c.n} is yours` : `The ${FACS[R.fac].n} took ${c.n}${q.i === was ? ' from you' : ''}`, { t: q.seen[c.t] ? c.t : -1, ic: 'flag', big: q.i === r || q.i === was ? 1 : 0 }); if (q.i !== r && q.i !== was && q.met[r]) opin(q.i, r, 'taker', c.orig === r ? 0 : c.cap ? -8 : -4, .12); } opin(was, r, 'taken', c.cap ? -30 : -14, .1);
-    Q.weary += 4; R.fame += c.cap ? 30 : 10; look(r); look(was); if (!S.cities.some(q => q.r === was)) fall(was, r);
+    Q.weary += 4; R.fame += Math.round((c.cap ? 90 : 20) * (1 + S.age * .6) * SPD().k); look(r); look(was); if (!S.cities.some(q => q.r === was)) fall(was, r);
   }
   // a realm with no cities left is gone
   function fall(r, by) { const R = S.realms[r]; R.alive = false; for (const u of unitsOf(r)) removeUnit(u); S.deals = S.deals.filter(d => d.a !== r && d.b !== r); R.routes = []; ev('fall', { r, by }); for (const q of S.realms) if (q.human && q.i !== r) news(q.i, `The ${FACS[R.fac].full} are no more`, { ic: 'flag', big: 1 }); }
@@ -262,7 +262,7 @@
       const b = wardTile(c, WARDI.bastion), from = []; if (c.wall) from.push(c.t); if (b >= 0 && !S.dark[b]) from.push(b); if (!from.length) continue; const p = cityPower(c).v;
       for (const t of from) {
         let best = null, bv = 0, bd = 0; for (const j of within(t, 2)) { const a = armyAt(j) || helpAt(j); if (!a || !foes(r, a.r) || !S.realms[r].vis[j] || UNITS[a.k].cl === 'civil') continue; const d = hit(p * .94 - power(a, { att: false, shot: true, from: t, at: j, foe: null }).v), v = d >= a.hp ? 300 : d + (100 - a.hp) * .4; if (v > bv) { bv = v; best = a; bd = d; } }
-        if (!best) continue; const d = Math.round(bd * (.88 + rnd() * .24)); best.hp -= d; const e = { from: t, at: best.t, u: best.id, d, r, vh: best.hp }; ev('volley', e); if (best.hp <= 0) { e.kill = 1; if (best.r === MURK) { S.realms[r].kills++; S.realms[r].ember += 3 + 3 * S.age; } dies(best, r); }
+        if (!best) continue; const d = Math.round(bd * (.88 + rnd() * .24)); best.hp -= d; const e = { from: t, at: best.t, u: best.id, d, r, vh: best.hp }; e.k = 'volley'; if (EV) EV.push(e); if (best.hp <= 0) { e.kill = 1; if (best.r === MURK) { S.realms[r].kills++; S.realms[r].ember += 3 + 3 * S.age; } dies(best, r); }
       }
     }
   }

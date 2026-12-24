@@ -80,7 +80,7 @@
     { id: 'digs', n: 'Diggings', y: [0, 0, 0, 2, 0], d: 'Something was here before the Murk.' },
     { id: 'green', n: 'Commons', y: [1, 0, 0, 0, 1], d: 'A shared green with a bandstand. One more Song beside a wonder.' },
     { id: 'look', n: 'Lookout', y: [0, 1, 1, 0, 0], d: 'Sees far, warns early. Soldiers here defend better.' },
-    { id: 'deep', n: 'Deep hall', y: [0, 2, 1, 0, 0], d: 'A whole street inside a mountain. Stonefolk only.' },
+    { id: 'deep', n: 'Deep hall', y: [0, 2, 0, 0, 0], d: 'A whole street inside a mountain. Stonefolk only.' },
   ];
   const IMPI = {}; IMPS.forEach((q, i) => { if (q) { IMPI[q.id] = i; q.i = i; } });
 
@@ -365,14 +365,14 @@
       m: { grove4: 1, grove0: 1, strWood: 4 }, unit: 'thorn', start: 'woods', ab: 'Living Wood', abd: 'Songgroves make 1 more Song and Food. Your units fight +4 in woods.',
       love: 'wild', hate: 'axe', t: { war: .25, trade: .5, grow: .45, lore: .5, song: .9 }, lv: 'realms that leave woods standing', ht: 'realms that cut them down', voice: 'slow' },
     { id: 'cindara', n: 'Glassmakers', of: 'Cindara', full: 'Glassmakers of Cindara', c: '#a35ce0', c2: '#ffe0a3', leader: 'Azha Cinder', title: 'First Lens of Cindara', style: 'clay',
-      m: { duneF: 1, duneE: 1, duneL: 1 }, unit: 'glance', start: 'dune', ab: 'Sand and Light', abd: 'Every worked dune makes 1 more Food, 1 more Ember and 1 more Lore.',
+      m: { duneF: 2, duneE: 1, duneL: 1, lensC: -25 }, unit: 'glance', start: 'dune', ab: 'Sand and Light', abd: 'Every worked dune makes 2 more Food, 1 more Ember and 1 more Lore. The Great Lens costs a quarter less.',
       love: 'wise', hate: 'dim', t: { war: .35, trade: .6, grow: .5, lore: .95, song: .5 }, lv: 'realms full of Lore', ht: 'realms that stop asking questions', voice: 'quick' },
     { id: 'merrow', n: 'Tidewalkers', of: 'Merrow', full: 'Tidewalkers of Merrow', c: '#3f78e6', c2: '#ffffff', leader: 'Captain Juno Salt', title: 'of the longest log-book', style: 'clay',
-      m: { coastF: 1, afloat: 1, harbC: -50 }, unit: 'storm', start: 'coast', ab: 'Born Afloat', abd: 'Your units cross water from the start. Boats make 1 more Food, and Harbours cost half.',
-      love: 'explorer', hate: 'shut', t: { war: .4, trade: .75, grow: .75, lore: .45, song: .45 }, lv: 'explorers', ht: 'realms that never leave home', voice: 'bright' },
+      m: { coastF: 1, coastC: 1, afloat: 1, harbC: -50, harbL: 4 }, unit: 'storm', start: 'coast', ab: 'Born Afloat', abd: 'Your units cross water from the start. Boats make 1 more Food and Craft. Harbours cost half and make 4 more Lore.',
+      love: 'explorer', hate: 'shut', t: { war: .4, trade: .75, grow: .75, lore: .65, song: .5 }, lv: 'explorers', ht: 'realms that never leave home', voice: 'bright' },
     { id: 'tessk', n: 'Windriders', of: 'Tessk', full: 'Windriders of Tessk', c: '#e3b51f', c2: '#7a2f1c', leader: 'Khessa Longgrass', title: 'who has never slept indoors', style: 'timber',
-      m: { mpHorse: 1, steppeF: 1 }, unit: 'horizon', start: 'steppe', ab: 'Endless Grass', abd: 'Every worked steppe makes 1 more Food. Riders move 1 further.',
-      love: 'strong', hate: 'crowd', t: { war: .85, trade: .4, grow: .7, lore: .3, song: .4 }, lv: 'realms with strong armies', ht: 'cities crowding her land', voice: 'bold' },
+      m: { mpHorse: 1, steppeF: 1, herdC: 1, herdS: 1 }, unit: 'horizon', start: 'steppe', ab: 'Endless Grass', abd: 'Every worked steppe makes 1 more Food. Herds make 1 more Craft and Song. Riders move 1 further.',
+      love: 'strong', hate: 'crowd', t: { war: .85, trade: .4, grow: .7, lore: .42, song: .45 }, lv: 'realms with strong armies', ht: 'cities crowding her land', voice: 'bold' },
   ];
   const MURK = 99;
 

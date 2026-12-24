@@ -39,7 +39,7 @@
   function wave() {
     const k = S.tin - SPD().day, m = [1, .75, .5, .3, 0, 0][k] || 0; if (!m) return;
     for (const R of S.realms) {
-      if (!R.alive) continue; const cs = citiesOf(R.i); if (!cs.length) continue; const lv = R.human ? LVL().night : 1, n = Math.round(([.5, 2.4, 5, 9][S.age] + cs.length * [.22, .36, .5, .7][S.age]) * m * lv + rnd() - .5); const edge = []; for (const c of cs) for (const t of within(c.t, 3)) if (S.own[t] === c.i && S.imp[t]) edge.push(t); if (!edge.length) continue;
+      if (!R.alive) continue; const cs = citiesOf(R.i); if (!cs.length) continue; const lv = R.human ? LVL().night : 1, n = Math.round(([.5, 2.4, 6.5, 13][S.age] + cs.length * [.22, .36, .6, 1][S.age]) * m * lv + rnd() - .5); const edge = []; for (const c of cs) for (const t of within(c.t, 3)) if (S.own[t] === c.i && S.imp[t]) edge.push(t); if (!edge.length) continue;
       for (let i = 0; i < n; i++) for (let q = 0; q < 14; q++) {
         const e = rpick(edge), t = rpick(within(e, 5)); if (S.own[t] >= 0 || hexDist(t, e) < 2 || S.ua[t] || S.uh[t] || isWater(S.map.terr[t]) || S.map.rel[t] === R_MOUNT || deepMurk(t) || S.vil[t] >= 0 || (R.vis[t] && q < 9) || litAt(t, MURK)) continue;
         const big = S.age === 3 && k === 1 && i === 0; spawn(MURK, big ? 'colos' : BEASTS[Math.max(0, Math.min(2, S.age) - (rnd() < .4 ? 1 : 0))], t, { home: -1, goal: -1 }); break;
@@ -141,7 +141,7 @@
   function answerTale(r, i) { const q = S.tale, T = q && TALES.find(z => z.id === q.id); if (!T) return false; const o = T.o[i]; if (o.c && S.realms[r].ember < tv(o.c)) return false; S.tale = null; if (o.c) S.realms[r].ember -= tv(o.c); o.f(r, S.cities[q.c], q.w); return true; }
 
   /* ---------- winning ---------- */
-  const FAME_WIN = () => Math.round(8000 * SPD().k), flamesNeed = () => Math.max(2, Math.floor(S.realms.length / 2));
+  const FAME_WIN = () => Math.round(9000 * SPD().k), flamesNeed = () => Math.max(2, Math.floor(S.realms.length / 2));
   const flamesOf = r => S.cities.filter(c => c.cap && c.r === r && c.orig !== r).length;
   const songLead = r => { const F = S.realms.filter(q => q.alive).map(q => ({ i: q.i, f: q.fame })).sort((a, b) => b.f - a.f); return F.length < 2 ? 9 : F[0].i === r ? F[0].f / Math.max(1, F[1].f) : S.realms[r].fame / Math.max(1, F[0].f); };
   function end(r, how) { if (S.over) return; S.over = { r, how, turn: S.turn }; ev('over', S.over); }

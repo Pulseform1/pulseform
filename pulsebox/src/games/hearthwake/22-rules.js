@@ -67,13 +67,13 @@
     if (q) {
       add(q.n, q.y); const R = S.realms[r], D = R.disc;
       if (id === 'farm' || id === 'terrace') { if (D.sow) one('Sowing', FO, 1); if (D.water && M.fresh[t]) one('Waterworks', FO, 1); if (D.crop) { let f = 0; for (let d = 0; d < 6; d++) { const j = NB[t * 6 + d]; if (j >= 0 && (S.imp[j] === IMPI.farm || S.imp[j] === IMPI.terrace) && realmAt(j) === r) f++; } if (f >= 2) one('Crop Turning', FO, 1); } if (D.glassh) one('Glasshouses', FO, 1); if (c && c.riverF && M.riv[t]) one('The Great Weir', FO, 1); }
-      else if (id === 'herds' || id === 'lodge') { if (D.herd) one('Herding', FO, 1); }
+      else if (id === 'herds' || id === 'lodge') { if (D.herd) one('Herding', FO, 1); if (id === 'herds') { one('Endless Grass', CR, md(r, 'herdC')); one('Endless Grass', SO, md(r, 'herdS')); } }
       else if (id === 'mine') { if (D.smelt) one('Smelting', CR, 1); if (D.steam) one('Steam', CR, 1); if (M.rel[t] === R_HILL) one('Deep Halls', CR, md(r, 'hillC')); }
       else if (id === 'quarry') { if (D.mason) one('Master Masons', CR, 2); }
       else if (id === 'lumber') { if (D.iron) one('Ironwork', CR, 1); }
       else if (id === 'grove') { if (D.paper) one('Paper', LO, 1); }
       else if (id === 'digs') { if (D.paper) one('Paper', LO, 1); if (M.ruin[t] === 2) one('Old ruin', LO, 1); }
-      else if (id === 'boats') { if (D.ship) one('Shipwrights', FO, 1); if (D.nav && T === T_OCEAN) one('Deep Charts', EM, 1); one('Born Afloat', FO, md(r, 'coastF')); }
+      else if (id === 'boats') { if (D.ship) one('Shipwrights', FO, 1); if (D.nav && T === T_OCEAN) one('Deep Charts', EM, 1); one('Born Afloat', FO, md(r, 'coastF')); one('Born Afloat', CR, md(r, 'coastC')); }
       else if (id === 'green') { if (D.fest) one('Festivals', SO, 1); let w = 0; for (let d = 0; d < 6; d++) { const j = NB[t * 6 + d]; if (j >= 0 && (S.won[j] || M.nat[j])) w++; } one('Beside a wonder', SO, w); }
       else if (id === 'mirror') { if (D.sunglass) one('Sunglass', EM, 3); }
       else if (id === 'way') { if (S.road[t]) one('On a road', EM, 1); }
@@ -130,7 +130,7 @@
     else if (W.id === 'market') { let a = 0; for (const j of nb) if (town(j)) a++; if (a) why.push([`${a} part${a > 1 ? 's' : ''} of the town beside it`, a]); const rd = S.road[t] || nb.some(j => S.road[j]); if (rd) why.push(['On a road', 1]); v = a + (rd ? 1 : 0); }
     else if (W.id === 'song') { let wild = 0, mo = 0, sh = 0, wo = 0; for (const j of nb) { if (M.nat[j] || S.won[j]) wo++; else if (M.rel[j] === R_MOUNT) mo++; else if (isWater(M.terr[j])) sh++; else if (M.cov[j] && !isTown(j) && (!S.imp[j] || S.imp[j] === IMPI.grove)) wild++; } if (wild) why.push([`${wild} wild wood${wild > 1 ? 's' : ''}`, wild]); if (mo) why.push(['Mountain view', mo]); if (sh) why.push(['Water view', sh]); if (M.riv[t]) why.push(['River', 1]); if (wo) why.push([wo > 1 ? `${wo} wonders` : 'A wonder', wo * 2]); v = wild + mo + sh + wo * 2 + (M.riv[t] ? 1 : 0); }
     else if (W.id === 'garden') { let a = riverSides(t); for (const j of nb) if (isWater(M.terr[j]) || M.cov[j] === C_OASIS) a++; v = Math.min(4, a); if (v) why.push([`${v} side${v > 1 ? 's' : ''} on water`, v]); }
-    else if (W.id === 'harbour') { let a = 0, b = 0; for (const j of nb) { if (M.res[j] && isWater(M.terr[j])) a++; if (town(j)) b++; } if (a) { why.push([`${a} sea resource${a > 1 ? 's' : ''}`, a]); y[FO] += a; } if (b) why.push([`${b} part${b > 1 ? 's' : ''} of the town beside it`, b]); v = a + b; }
+    else if (W.id === 'harbour') { const lb = md(c.r, 'harbL'); if (lb) { why.push(['The long log-book', lb]); y[LO] += lb; } let a = 0, b = 0; for (const j of nb) { if (M.res[j] && isWater(M.terr[j])) a++; if (town(j)) b++; } if (a) { why.push([`${a} sea resource${a > 1 ? 's' : ''}`, a]); y[FO] += a; } if (b) why.push([`${b} part${b > 1 ? 's' : ''} of the town beside it`, b]); v = a + b; }
     else if (W.id === 'beacon') { if (M.rel[t] === R_HILL) { v = 1; why.push(['On a hill', 1]); } }
     y[W.y] += v; return [y, why];
   }
@@ -275,7 +275,7 @@
     if (k === 'u') { v = a === 'settler' ? (48 + 13 * Math.max(0, S.realms[r].settlers - 1)) * pct(md(r, 'settle')) : UNITS[a].c * pct(md(r, 'unitC')) * (needRes(r, a) ? 1.5 : 1) * (wardTile(c, WARDI.bastion) >= 0 && UNITS[a].cl !== 'ship' ? .85 : 1); if (UNITS[a].cl === 'ship') { const h = wardTile(c, WARDI.harbour); if (h >= 0) v *= S.tier[h] > 1 ? .7 : .85; } }
     else if (k === 'w') v = wardCost(r) * pct(md(r, 'wardC')) * (WARDS[a].id === 'harbour' ? pct(md(r, 'harbC')) : 1);
     else if (k === 't') { const t = wardTile(c, +a), B = t >= 0 ? WARDS[a].b[S.tier[t]] : null; v = (B ? B.c : 999) * pct(md(r, 'bldC')); }
-    else if (k === 'b') v = BLDI[a].c * pct(md(r, 'bldC')); else if (k === 'x') v = WONS[WONI[a]].c * pct(md(r, 'wonC')); else if (k === 'l') v = LENS_C * pct(md(r, 'wonC'));
+    else if (k === 'b') v = BLDI[a].c * pct(md(r, 'bldC')); else if (k === 'x') v = WONS[WONI[a]].c * pct(md(r, 'wonC')); else if (k === 'l') v = LENS_C * pct(md(r, 'wonC') + md(r, 'lensC'));
     return Math.max(8, Math.round(v * sp));
   }
   // soldiers whose metal or horses you lack cost half as much again
@@ -406,6 +406,6 @@
 
   /* ---------- how bright a realm is: the score everyone can see ---------- */
   function legacy(r) {
-    const R = S.realms[r]; if (!R) return 0; let s = 0; for (const c of citiesOf(r)) { s += 5 + c.pop * 2 + wardsOf(c) * 3 + (c.pl || 0) * 2 + (c.cap ? 10 : 0); if (c.cap && c.orig !== r) s += 30; }
+    const R = S.realms[r]; if (!R) return 0; let s = 0; for (const c of citiesOf(r)) { s += 5 + c.pop * 2 + wardsOf(c) * 3 + (c.pl || 0) * 2 + (c.cap ? 10 : 0); if (c.orig !== r && c.orig !== undefined) s += c.cap ? 60 : 8; }
     s += (Object.keys(R.disc).length - 1) * 4 + R.nT * 4 + (R.wn || 0) * 15 + R.fame * .05 + Object.keys(R.natw).length * 2 + (R.nights || 0) * 6; return Math.round(s);
   }

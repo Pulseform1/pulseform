@@ -5,16 +5,16 @@
   const V2 = (x, y) => new T3.Vector2(x, y), V3 = (x, y, z) => new T3.Vector3(x, y, z), V4 = (x, y, z, w) => new T3.Vector4(x, y, z, w), hexC = s => { const c = parseInt(s.slice(1), 16); return [(c >> 16) / 255, (c >> 8 & 255) / 255, (c & 255) / 255]; };
   // colours are picked as they look on screen and squared for the light sums (a cheap, close stand-in for linear light)
   const lin = s => { const c = hexC(s); return V3(c[0] * c[0], c[1] * c[1], c[2] * c[2]); };
-  /* how much to draw. ppu: pixels of baked land for each unit; seg: ground squares for each unit, near / middle / far */
+  /* how much to draw. px: at most this many million dots on screen, dpr: at most this many for each page pixel; ppu: pixels of baked land for each unit; seg: ground squares for each unit, near / middle / far */
   const QUAL = [
-    { n: 'Low', dpr: .7, ppu: 13, seg: [6, 4, 2.6], shadow: 0, det: 0, tree: .5, murk: 1, aa: false },
-    { n: 'Smooth', dpr: .85, ppu: 17, seg: [8, 5, 3.4], shadow: 0, det: 1, tree: .75, murk: 1, aa: false },
-    { n: 'Balanced', dpr: 1, ppu: 22, seg: [10, 6, 4], shadow: 1024, det: 1, tree: 1, murk: 2, aa: true },
-    { n: 'Full', dpr: 1.75, ppu: 28, seg: [13, 8, 5], shadow: 2048, det: 2, tree: 1, murk: 3, aa: true },
+    { n: 'Low', dpr: 1, px: .56, ppu: 13, seg: [6, 4, 2.6], shadow: 0, det: 0, tree: .5, murk: 1, aa: false },
+    { n: 'Smooth', dpr: 1.4, px: .80, ppu: 17, seg: [8, 5, 3.4], shadow: 0, det: 1, tree: .75, murk: 1, aa: false },
+    { n: 'Balanced', dpr: 1.6, px: 1.75, ppu: 22, seg: [10, 6, 4], shadow: 1024, det: 1, tree: 1, murk: 2, aa: true },
+    { n: 'Full', dpr: 2, px: 3.4, ppu: 28, seg: [13, 8, 5], shadow: 2048, det: 2, tree: 1, murk: 3, aa: true },
   ];
   let U = null;
   function initGL() {
-    T3 = window.THREE; const cv = document.createElement('canvas'); cv.id = 'hwgl'; cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none'; const k = $('cv'); k.parentNode.insertBefore(cv, k); k.style.display = 'none';
+    T3 = window.THREE; const cv = document.createElement('canvas'); cv.id = 'hwgl'; cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;image-rendering:auto'; const k = $('cv'); k.parentNode.insertBefore(cv, k); k.style.display = 'none';
     const want = PREF.q >= 0 ? PREF.q : guessQ(), r = new T3.WebGLRenderer({ canvas: cv, antialias: QUAL[want].aa, powerPreference: 'high-performance', alpha: false, stencil: false }); if (!r.capabilities.isWebGL2) throw new Error('webgl2'); const gl = r.getContext(); gl.getExtension('EXT_color_buffer_float'); gl.getExtension('OES_texture_float_linear');
     r.autoClear = false; r.setClearColor(0x0b0e22, 1); r.outputEncoding = T3.LinearEncoding; r.toneMapping = T3.NoToneMapping; r.info.autoReset = false;
     X = { r, gl, cv, q: want, scene: new T3.Scene(), cam: new T3.PerspectiveCamera(30, 1, .5, 260), over: new T3.Scene(), w: 0, h: 0, pr: 1, dirtySh: true, tick: 0 };
@@ -25,7 +25,7 @@
   }
   // a first guess from the machine; the game then measures itself and steps down if it has to
   function guessQ() { const cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4, cros = /CrOS/.test(navigator.userAgent), touch = matchMedia('(pointer:coarse)').matches; if (cros) return cores >= 8 ? 2 : 1; if (touch) return cores >= 8 ? 2 : 1; return cores >= 8 && mem >= 8 ? 3 : 2; }
-  function sizeGL() { if (!X) return; const w = Math.max(80, innerWidth), h = Math.max(60, innerHeight), Q = QUAL[X.q]; X.pr = Math.min(Q.dpr, Math.max(.5, (window.devicePixelRatio || 1) * (X.q < 2 ? Q.dpr : 1))) * (X.scale || 1); X.r.setPixelRatio(X.pr); X.r.setSize(w, h, false); X.w = w; X.h = h; X.cam.aspect = w / h; X.cam.updateProjectionMatrix(); X.moved = true; if (typeof sizeLabels === 'function') sizeLabels(); }
+  function sizeGL() { if (!X) return; const w = Math.max(80, innerWidth), h = Math.max(60, innerHeight), Q = QUAL[X.q]; X.pr = Math.min(Q.dpr, window.devicePixelRatio || 1, Math.sqrt(Q.px * 1e6 / (w * h))) * (X.scale || 1); X.r.setPixelRatio(X.pr); X.r.setSize(w, h, false); X.w = w; X.h = h; X.cam.aspect = w / h; X.cam.updateProjectionMatrix(); X.moved = true; if (typeof sizeLabels === 'function') sizeLabels(); }
   const target = (w, h, o = {}) => { const t = new T3.WebGLRenderTarget(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)), Object.assign({ minFilter: T3.LinearFilter, magFilter: T3.LinearFilter, wrapS: T3.ClampToEdgeWrapping, wrapT: T3.ClampToEdgeWrapping, format: T3.RGBAFormat, type: T3.UnsignedByteType, depthBuffer: false, stencilBuffer: false, generateMipmaps: false }, o)); return t; };
   // fills a texture (or the part of it in rect: x, y, w, h in pixels) with one shader
   function pass(mat, rt, rect) { const r = X.r, old = r.getRenderTarget(); if (rect) { rt.scissorTest = true; rt.scissor.set(rect[0], rect[1], rect[2], rect[3]); } else rt.scissorTest = false; X.fsq.material = mat; r.setRenderTarget(rt); r.render(X.fs, X.fsc); r.setRenderTarget(old); rt.scissorTest = false; }
