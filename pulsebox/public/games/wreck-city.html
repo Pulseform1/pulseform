@@ -27901,16 +27901,22 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
     return g;
   }
   // the standard giant, then what makes each one itself
+  // the bosses are built smooth: round parts get many more segments (thin wires, teeth and crystals keep their sharp low counts)
+  const dSo = dS, dCo = dC, dKo = dK, dTo = dT;
   function dhwBossModel(bd) {
+    const dS = (b, x, y, z, r, c, sx, sy, sz, seg) => dSo(b, x, y, z, r, c, sx, sy, sz, !seg || seg >= 8 ? Math.max(20, seg || 0) : seg);
+    const dC = (b, x, y, z, r, h, c, rx, rz, seg, r2, ry) => dCo(b, x, y, z, r, h, c, rx, rz, !seg || seg >= 8 ? Math.max(22, seg || 0) : seg, r2, ry);
+    const dK = (b, x, y, z, r, h, c, seg, ry) => dKo(b, x, y, z, r, h, c, !seg || seg >= 8 ? Math.max(16, seg || 0) : seg, ry);
+    const dT = (b, x, y, z, R, t, c, rx, ry, seg, arc) => dTo(b, x, y, z, R, t, c, rx, ry, Math.max(24, seg || 0), arc);
     const B = { id: bd.id, g: new THREE.Group(), geos: [], fx: [], spin: [], extra: {} }, S = bd.skin, C = bd.shirt, Pn = bd.pants, k = '#1c1d21';
     B.mat = new THREE.MeshPhongMaterial({ color: 0xffffff, vertexColors: true, shininess: 18, specular: 0x222222, emissive: 0x000000 });
     B.gmat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true });
     if (bd.id === 'hollow') { B.mat.transparent = true; B.mat.opacity = .9; B.gmat.transparent = true; }
-    const bp = B.bp = DH_BPLAN[bd.id] || 'bi', W = bd.big ? 1.25 : 1, T = bd.tall ? 1.35 : 1, hip = B.hip = bp === 'strider' ? 6.4 : bp === 'quad' ? 2.4 : 2.6 * T, root = new THREE.Group(); B.g.add(root); B.root = root;
-    const legs = bp !== 'fly';
+    const bp = B.bp = DH_BPLAN[bd.id] || 'bi', W = bd.big ? 1.25 : 1, T = bd.tall ? 1.35 : 1, hip = B.hip = bp === 'strider' ? 3.9 : bp === 'quad' ? 2.4 : 2.6 * T, root = new THREE.Group(); B.g.add(root); B.root = root;
+    const legs = bp !== 'fly' && bp !== 'strider';   // the strider has nothing below the hips: it walks on the long legs where arms would be
     // legs
-    B.legL = dhbPart(B, root, -1.05 * W, hip, 0, legs ? b => { dC(b, 0, -hip * .32, 0, .62 * W, hip * .66, Pn, 0, 0, 10, .72 * W); dC(b, 0, -hip * .78, 0, .5 * W, hip * .42, S, 0, 0, 10, .58 * W); dB(b, 0, -hip + .2, .3, 1 * W, .42, 1.5 * W, dhMix(Pn, '#000', .3)); } : null);
-    B.legR = dhbPart(B, root, 1.05 * W, hip, 0, legs ? b => { dC(b, 0, -hip * .32, 0, .62 * W, hip * .66, Pn, 0, 0, 10, .72 * W); dC(b, 0, -hip * .78, 0, .5 * W, hip * .42, S, 0, 0, 10, .58 * W); dB(b, 0, -hip + .2, .3, 1 * W, .42, 1.5 * W, dhMix(Pn, '#000', .3)); } : null);
+    B.legL = dhbPart(B, root, -1.05 * W, hip, 0, legs ? b => { dS(b, 0, 0, 0, .76 * W, Pn); dC(b, 0, -hip * .32, 0, .62 * W, hip * .66, Pn, 0, 0, 10, .74 * W); dS(b, 0, -hip * .6, .04, .62 * W, Pn); dC(b, 0, -hip * .78, 0, .5 * W, hip * .42, S, 0, 0, 10, .6 * W); dS(b, 0, -hip + .3, .25, .62 * W, dhMix(Pn, '#000', .3), 1, .55, 1.45); } : null);
+    B.legR = dhbPart(B, root, 1.05 * W, hip, 0, legs ? b => { dS(b, 0, 0, 0, .76 * W, Pn); dC(b, 0, -hip * .32, 0, .62 * W, hip * .66, Pn, 0, 0, 10, .74 * W); dS(b, 0, -hip * .6, .04, .62 * W, Pn); dC(b, 0, -hip * .78, 0, .5 * W, hip * .42, S, 0, 0, 10, .6 * W); dS(b, 0, -hip + .3, .25, .62 * W, dhMix(Pn, '#000', .3), 1, .55, 1.45); } : null);
     // the body: a belly, a big chest, a belt
     B.body = dhbPart(B, root, 0, hip, 0, b => {
       dS(b, 0, 1.3, 0, 1.75 * W, C, 1.05, .85, .9, 14); dS(b, 0, 2.9, -.1, 2.05 * W, C, 1.18, .9, .95, 14); dC(b, 0, .55, 0, 1.75 * W, .5, dhMix(Pn, '#000', .2), 0, 0, 14);
@@ -27921,21 +27927,24 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
     // the head (a child of the body) with a jaw that opens
     B.head = dhbPart(B, B.body, 0, 4.8, .55, b => { dS(b, 0, .6, 0, 1.05, S, 1, .92, 1, 14); dS(b, 0, .95, .78, .3, dhMix(S, '#000', .15), 1.6, .5, .6, 8); dS(b, -.92, .55, 0, .26, S); dS(b, .92, .55, 0, .26, S); },
       b => { dS(b, -.38, .78, .9, .16, bd.c); dS(b, .38, .78, .9, .16, bd.c); });
-    B.jaw = dhbPart(B, B.head, 0, .2, .35, b => { dB(b, 0, -.15, .35, 1.4, .45, .9, dhMix(S, '#000', .1)); for (let i = 0; i < 4; i++) dK(b, -.45 + i * .3, .14, .72, .08, .25, '#efe8d0', 4); });
+    B.jaw = dhbPart(B, B.head, 0, .2, .35, b => { dS(b, 0, -.15, .35, .7, dhMix(S, '#000', .1), 1, .34, .66); for (let i = 0; i < 4; i++) dK(b, -.45 + i * .3, .14, .72, .08, .25, '#efe8d0', 4); });
     // the arms: long, hanging to the knees, with big fists
     // two-part arms: a heavy upper arm and, at the elbow, a forearm that thickens into a big fist with knuckles
-    const UA = 2.2 * T, FA = 2.1 * T, Sk = dhMix(S, '#000', .1);
-    const upper = b => { dS(b, 0, -.2, 0, .85 * W, C, 1, 1, 1, 12); dC(b, 0, -UA * .5, 0, .62 * W, UA, S, 0, 0, 10, .72 * W); dS(b, 0, -UA * .42, .22 * W, .55 * W, S, 1, 1.3, 1, 10); dS(b, 0, -UA, 0, .56 * W, Sk, 1, 1, 1, 10); };
-    const fore = b => { dC(b, 0, -FA * .45, 0, .66 * W, FA * .9, S, 0, 0, 10, .5 * W); dS(b, 0, -FA, .08, .95 * W, Sk, 1, .92, 1.08, 12); for (let i = 0; i < 4; i++) dS(b, -.48 * W + i * .32 * W, -FA - .55 * W, .55 * W, .24 * W, dhMix(S, '#fff', .08)); dC(b, 0, -FA * .62, 0, .7 * W, .18, dhMix(C, '#000', .25), 0, 0, 10); };
+    const UA = bp === 'strider' ? 3.7 : 2.2 * T, FA = bp === 'strider' ? 3.3 : 2.1 * T, Sk = dhMix(S, '#000', .1);
+    const upper = b => { dS(b, 0, -.2, 0, .9 * W, C); dC(b, 0, -UA * .5, 0, .64 * W, UA, S, 0, 0, 10, .76 * W); dS(b, 0, -UA * .42, .2 * W, .56 * W, S, 1, 1.3, 1); dS(b, 0, -UA, 0, .7 * W, S); };
+    const fore = b => { dS(b, 0, 0, 0, .66 * W, S); dC(b, 0, -FA * .45, 0, .7 * W, FA * .9, S, 0, 0, 10, .62 * W); dS(b, 0, -FA * .82, 0, .7 * W, S); dS(b, 0, -FA, .08, .95 * W, Sk, 1, .92, 1.08, 12); for (let i = 0; i < 4; i++) dS(b, -.48 * W + i * .32 * W, -FA - .55 * W, .55 * W, .24 * W, dhMix(S, '#fff', .08)); dC(b, 0, -FA * .62, 0, .7 * W, .18, dhMix(C, '#000', .25), 0, 0, 10); };
     // a lost arm leaves a stump: bolted metal on Scrapjaw, seaweed and barnacles on Tidebreaker
     const stump = b => { dS(b, 0, -.2, 0, .85 * W, C, 1, 1, 1, 12); dC(b, 0, -.7, 0, .6 * W, .9, S, 0, 0, 10, .66 * W); if (bd.id === 'scrap') { dC(b, 0, -1.2, 0, .68 * W, .25, '#6a6f78', 0, 0, 10); for (let i = 0; i < 4; i++) dS(b, Math.cos(i * 1.57) * .5, -1.2, Math.sin(i * 1.57) * .5, .1, '#c8ccd2'); dC(b, .15, -1.5, 0, .06, .5, '#c83a2a', .3, .2, 4); dC(b, -.15, -1.5, .1, .06, .45, '#2a6ac8', -.2, -.3, 4); } else { for (let i = 0; i < 5; i++) dC(b, Math.cos(i * 1.26) * .4, -1.5, Math.sin(i * 1.26) * .4, .06, 1, '#3a7a4a', rr(-.3, .3), rr(-.3, .3), 4); dS(b, .3, -1, .4, .18, '#c8c0a8'); } };
-    const noArm = bp === 'strider';
-    B.armL = dhbPart(B, B.body, -2.3 * W, 3.7, 0, noArm ? null : bp === 'arm1' ? stump : upper); B.armR = dhbPart(B, B.body, 2.3 * W, 3.7, 0, noArm ? null : upper);
-    B.foreL = dhbPart(B, B.armL, 0, -UA, 0, noArm || bp === 'arm1' ? null : fore); B.foreR = dhbPart(B, B.armR, 0, -UA, 0, noArm ? null : fore);
+    // the strider's shoulder legs: a thick haunch, a knee, a long shin and a three-toed clawed foot
+    const legUp = b => { dS(b, 0, -.1, 0, 1 * W, C); dC(b, 0, -UA * .5, 0, .58 * W, UA, Pn, 0, 0, 10, .82 * W); dS(b, 0, -UA * .3, .1, .7 * W, Pn, 1, 1.4, 1); dS(b, 0, -UA, 0, .6 * W, S); };
+    const legLo = b => { dS(b, 0, 0, 0, .58 * W, S); dC(b, 0, -FA * .5, 0, .4 * W, FA, S, 0, 0, 10, .56 * W); dS(b, 0, -FA, 0, .5 * W, Sk); dS(b, 0, -FA - .15, .35, .55 * W, Sk, 1, .5, 1.5); for (let i = -1; i <= 1; i++) { const g = new THREE.ConeGeometry(.16, .9, 6); b.geo(g, M4(i * .32, -FA - .25, 1.15, Math.PI / 2 + .25, 0, 0), '#e8dcc0'); g.dispose(); } };
+    const sl = bp === 'strider';
+    B.armL = dhbPart(B, B.body, -2.3 * W, 3.7, 0, sl ? legUp : bp === 'arm1' ? stump : upper); B.armR = dhbPart(B, B.body, 2.3 * W, 3.7, 0, sl ? legUp : upper);
+    B.foreL = dhbPart(B, B.armL, 0, -UA, 0, sl ? legLo : bp === 'arm1' ? null : fore); B.foreR = dhbPart(B, B.armR, 0, -UA, 0, sl ? legLo : fore);
     if (bp === 'arm1') { B.armR.scale.setScalar(1.3); B.fx.push(bd.id === 'scrap' ? ['zap', B.armL, 0, -1.6, 0] : ['dripA', B.armL, 0, -1.8, 0]); }
     const hand = A => { const g = new THREE.Group(); g.position.set(0, -FA, .1); A.add(g); return g; };
     B.handL = hand(B.foreL); B.handR = hand(B.foreR); B.head.scale.setScalar(1.15);
-    B.h = bp === 'quad' ? hip + 4.5 : bp === 'strider' ? hip + 3.5 : hip + 6.2; B.W = W;
+    B.h = bp === 'quad' ? hip + 4.5 : hip + 6.2; B.W = W;
     // ---- what makes each one itself ----
     const P = (parent, x, y, z, fn, glow) => dhbPart(B, parent, x, y, z, fn, glow);
     switch (bd.id) {
@@ -28027,10 +28036,10 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
         break;
     }
     // ---- the body plan ----
-    B.lean = bp === 'quad' ? (bd.id === 'bog' ? 1 : 1.2) : bp === 'strider' ? 1.4 : 0;
+    B.lean = bp === 'quad' ? (bd.id === 'bog' ? 1 : 1.2) : bp === 'strider' ? .3 : 0;
     if (bp === 'strider') {   // a long whip of a tail (it hangs off the back of the leaning body) with the lantern on its tip
-      B.tail = P(B.body, 0, .7, -.6, b => { for (let i = 0; i < 6; i++) { dC(b, 0, -.6 - i * 1.05, -i * .12, .75 - i * .1, 1.15, i & 1 ? S : dhMix(S, '#000', .12), -.1, 0, 8, .68 - i * .1); dK(b, 0, -.6 - i * 1.05, -.6 - i * .12 + (.75 - i * .1) * -.4, .16, .6, '#4a3a2a', 4); } });
-      B.tail.rotation.x = -.35; P(B.tail, 0, -6.9, -.7, b => { dC(b, 0, -.5, 0, .02, 1, '#2a2a2e'); dB(b, 0, -1.3, 0, .6, .8, .6, '#3a3d44'); }, b => dB(b, 0, -1.3, 0, .44, .6, .44, '#ffc860'));
+      B.tail = P(B.body, 0, .6, -1.2, b => { for (let i = 0; i < 6; i++) { dC(b, 0, -.6 - i * 1.05, -i * .12, .75 - i * .1, 1.15, i & 1 ? S : dhMix(S, '#000', .12), -.1, 0, 8, .68 - i * .1); dK(b, 0, -.6 - i * 1.05, -.6 - i * .12 + (.75 - i * .1) * -.4, .16, .6, '#4a3a2a', 4); } });
+      B.tail.rotation.x = .8; B.lantern = P(B.tail, 0, -6.6, -.7, b => { dC(b, 0, -.5, 0, .03, 1, '#2a2a2e', 0, 0, 4); dC(b, 0, -1.3, 0, .38, .8, '#3a3d44', 0, 0, 8, .3); dK(b, 0, -.75, 0, .42, .35, '#3a3d44', 8); }, b => dS(b, 0, -1.3, 0, .3, '#ffc860'));
     }
     if (bp === 'fly' && bd.id === 'dust') { B.tor = P(root, 0, 0, 0, b => { for (let i = 0; i < 6; i++) dT(b, 0, .4 + i * .5, 0, .5 + i * .3, .22, i & 1 ? '#c8a878' : '#a8885a', Math.PI / 2, 0, 12); dC(b, 0, 1.6, 0, 2, 3.2, '#b89868', 0, 0, 12, .3); }); B.spin.push([B.tor, 'y', 7]); B.float = 1; }
     if (bp === 'fly' && bd.id === 'hollow') B.float = 1;
@@ -28068,7 +28077,11 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
     // crawlers lean onto their fists and walk on all fours (diagonal pairs together), and rear up to roar or claw
     if (B.bp === 'quad') { const up = roar || cling || wind || z.slamT > 0, tl = up ? .25 : B.lean; B.cl = B.cl == null ? tl : B.cl + (tl - B.cl) * Math.min(1, dt * 5);
       if (!up) { aL = -B.cl + lg * .9; aR = -B.cl - lg * .9; zL = -.18; zR = .18; eL = eR = -.15; ezL = ezR = 0; } lean = B.cl; hx -= B.cl * .85; bob *= 1.6; }
-    else if (B.bp === 'strider') { lean = B.lean + (roar ? -.35 : 0); hx -= lean * .9; lg = still ? 0 : s * .85; bob *= 2.2; if (B.tail) { B.tail.rotation.z = Math.sin(z.wph * .5) * .35; B.tail.rotation.x = -.35 + (roar ? -.6 : Math.sin(t * 2) * .1); } }
+    else if (B.bp === 'strider') {   // it strides on its shoulder legs (knees bending back), its tail swinging behind with the lantern
+      lean = B.lean + (roar ? -.25 : cling ? .25 : 0); hx -= lean * .85; const st = still && !cling ? 0 : s * .75;
+      aL = -lean - st; aR = -lean + st; zL = -.08; zR = .08; eL = .25 + Math.max(0, s) * .55; eR = .25 + Math.max(0, -s) * .55; ezL = ezR = 0; bob *= 2.4;
+      if (cling) { const c = Math.sin(t * 8); aL = -lean - .9 - c * .5; aR = -lean - .9 + c * .5; eL = eR = .9; }
+      if (B.tail) { B.tail.rotation.z = Math.sin(z.wph * .5) * .3; B.tail.rotation.x = .8 + (roar ? -.7 : Math.sin(t * 2) * .08); if (B.lantern) B.lantern.rotation.set(-(B.tail.rotation.x + lean), 0, -B.tail.rotation.z); } }
     else if (B.bp === 'fly' || B.bp === 'wing') { lg = Math.sin(t * 2 + .5) * .2; bob = 0; if (B.wL) { const f = Math.sin(t * (z.dash > 0 ? 14 : 7)); B.wL.rotation.set(0, .25, -.55 - f * .55); B.wR.rotation.set(0, -.25, .55 + f * .55); } }
     B.legL.rotation.x = lg; B.legR.rotation.x = B.bp === 'fly' || B.bp === 'wing' ? Math.sin(t * 2) * .2 : -lg;
     B.armL.rotation.set(aL, 0, zL); B.armR.rotation.set(aR, 0, zR); B.foreL.rotation.set(eL, 0, ezL); B.foreR.rotation.set(eR, 0, ezR); B.jaw.rotation.x = jaw; B.head.rotation.x = hx + Math.sin(t * 1.3) * .05; B.body.rotation.x = lean; B.body.position.y = B.hip + bob;
@@ -28245,7 +28258,7 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
     if (typeof g3Ok !== 'function' || !g3Ok() || !DHW.M) return null; if (!G3.scene) g3Setup();
     let url = null; try { const B = dhwBossModel(DH_BBY[id]); B.sh.visible = false; B.armL.rotation.set(-.5, 0, -1.9); B.armR.rotation.set(-.5, 0, 1.9); B.foreL.rotation.z = -1.1; B.foreR.rotation.z = 1.1; B.legL.rotation.z = -.12; B.legR.rotation.z = .12; B.jaw.rotation.x = .5; B.head.rotation.x = -.15; B.g.rotation.y = -.3; B.g.position.y = B.float === 2 ? 2 : 0; B.body.position.y = B.hip;
       if (B.bp === 'quad') { B.body.rotation.x = B.lean * .75; B.head.rotation.x = -B.lean * .7; B.armL.rotation.set(-B.lean * .75 - .1, 0, -.25); B.armR.rotation.set(-B.lean * .75 + .1, 0, .25); B.foreL.rotation.set(-.15, 0, 0); B.foreR.rotation.set(-.15, 0, 0); B.g.rotation.y = -.7; }
-      if (B.bp === 'strider') { B.body.rotation.x = B.lean; B.head.rotation.x = -B.lean * .9 - .2; B.legL.rotation.x = .35; B.legR.rotation.x = -.35; B.g.rotation.y = -1; }
+      if (B.bp === 'strider') { B.body.rotation.x = B.lean; B.head.rotation.x = -B.lean - .3; B.armL.rotation.set(-B.lean - .4, 0, -.08); B.armR.rotation.set(-B.lean + .35, 0, .08); B.foreL.rotation.set(.5, 0, 0); B.foreR.rotation.set(.3, 0, 0); if (B.lantern) B.lantern.rotation.set(-(.8 + B.lean), 0, 0); B.g.rotation.y = -.75; }
       if (B.wL) { B.wL.rotation.set(0, .25, -.7); B.wR.rotation.set(0, -.25, .7); }
       if (B.extra.lamp) B.extra.lamp.visible = false; const c = g3Shoot(B.g, B.geos, sz || 160, sz || 160, .9); url = c ? c.toDataURL() : null; dhwBossFree(B); } catch (e) { url = null; }
     if (!sz) DHBPIC.set(id, url); return url;
