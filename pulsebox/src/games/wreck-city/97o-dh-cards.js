@@ -345,6 +345,7 @@
   function dhUcCss() {
     if (document.getElementById('ucCss')) return; const s = document.createElement('style'); s.id = 'ucCss'; s.textContent = `
 .uc-wrap{position:absolute;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2.4vh,22px);padding:calc(10px + env(safe-area-inset-top)) 8px calc(10px + env(safe-area-inset-bottom));pointer-events:auto;touch-action:manipulation}
+#dhUI:has(.uc-wrap) .dh-toasts,#dhUI:has(.uc-wrap) .dh-ban{visibility:hidden}
 .uc-dim{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,rgba(20,16,10,.55),rgba(3,4,7,.88));animation:ucDim .25s ease-out both}
 .uc-wrap.out .uc-dim{animation:ucDimO .45s .1s ease-in both}
 .uc-ban{position:relative;text-align:center;animation:ucBan .42s cubic-bezier(.2,1.6,.4,1) both}
