@@ -212,7 +212,8 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
 
   /* ---------- the garage ---------- */
   function dhuGarage() {
-    if (!DH.run) dhUcOff(); DH.ph = 'garage'; DH.cover = false; DHU.tab = null; const d = dhS(), T = DH_TIERS[d.tier], L = d.cur, env = dhEnvOf(L);
+    if (!DH.run) dhUcOff(); DH.ph = 'garage'; DH.cover = false; DHU.tab = null; const d0 = dhS(); if (d0 && typeof dhUcTierL === 'function') d0.tier = Math.max(d0.tier || 0, dhUcTierL((d0.best || 0) + 1));   // the tier is earned on the road now
+    const d = dhS(), T = DH_TIERS[d.tier], L = d.cur, env = dhEnvOf(L);
     try { dhWorldSetEnv(env); } catch (e) {}
     // regions reached before the world map existed (or since the last visit) are found and paid for once
     try { const up = dhRegCatchUp(); if (up.length) { let g = 0; for (const u of up) g += u.g; setTimeout(() => dhuToast(`World map: +${fmt(g)} gears for regions you have reached`, 'gear'), 700); } } catch (e) {}
@@ -226,9 +227,8 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
       <div class="dh-stats"><span><b>${fmt(d.best)}</b>BEST LEVEL</span><span><b>${(d.st.dist / DH_MILE_U).toFixed(d.st.dist / DH_MILE_U < 100 ? 1 : 0)}</b>MILES</span><span><b>${fmt(d.st.kills)}</b>ZOMBIES</span></div>
       <div class="dh-cond"><div class="dh-cbar ${cls}"><b style="width:${hk}%"></b><u></u><em></em><span>CONDITION ${hk}%</span></div><button class="u-btn dh-rep" id="dhRepG"></button></div>
       <button class="dh-drive" id="dhGo"><span class="dh-dp">${DHU_PLAY}</span><span class="dh-dt">DRIVE<small>${esc(env.n)}</small></span><span class="dh-dl"><small>LEVEL</small>${L}${note ? `<em>${note}</em>` : ''}</span></button>
-      <div class="dh-cc"><div class="dh-cch"><b>CONVOY COMMAND CENTER</b><button id="dhCC"><i></i>OVERVIEW</button></div><div class="dh-grid g5">
-        <button class="dh-tile" data-v="deck" data-c="b">${IC3('grid')}Cards</button><button class="dh-tile" data-v="shop" data-c="r">${IC3('cart')}Shop</button><button class="dh-tile" data-v="expand" data-c="g">${IC3('garage')}Expand${dhuExpReady() ? '<i>!</i>' : ''}</button><button class="dh-tile" data-v="craft" data-c="o">${IC3('forge')}Workshop${dhuCraftReady() ? '<i>!</i>' : ''}</button><button class="dh-tile" data-v="crew" data-c="c">${IC3('crew')}Crew${dhuCrewReady() ? '<i>!</i>' : ''}</button>
-        <button class="dh-tile" data-v="paint" data-c="p">${IC3('shirt')}Paint</button><button class="dh-tile" data-v="map" data-c="t">${IC3('map')}Map</button><button class="dh-tile" data-v="inv" data-c="k">${IC3('crate')}Inventory</button><button class="dh-tile" data-v="records" data-c="y">${IC3('trophy')}Records</button><button class="dh-tile" data-v="journal" data-c="j">${IC3('book')}Journal</button>
+      <div class="dh-cc"><div class="dh-cch"><b>CONVOY COMMAND CENTER</b><button id="dhCC"><i></i>OVERVIEW</button></div><div class="dh-grid g5" style="grid-template-columns:repeat(3,1fr)">
+        <button class="dh-tile" data-v="map" data-c="t">${IC3('map')}Map</button><button class="dh-tile" data-v="paint" data-c="p">${IC3('shirt')}Paint</button><button class="dh-tile" data-v="records" data-c="y">${IC3('trophy')}Records</button>
       </div></div></div>`;
     dhuClick(dhuE('dhX'), () => dhClose()); dhuClick(dhuE('dhGo'), () => dhuStart(L)); dhuRepBtn(dhuE('dhRepG'), () => dhuGarage());
     for (const b of DHU.el.querySelectorAll('.dh-tile')) dhuClick(b, () => dhuOpen(b.dataset.v));
@@ -313,11 +313,12 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   function IC3(n) { const u = typeof dhIco3 === 'function' ? dhIco3(n) : null; return u ? `<img class="ic3" src="${u}" alt="" draggable="false">` : IC(n === 'wrench' ? 'wrench' : n); }
   function dhuRepBtn(el, after) {
     if (!el) return; const draw = () => { const c = dhRepairCost(), r = DH.run, k = r ? r.F.hp / r.F.max : dhS().hpK; el.classList.toggle('full', !c);
-      el.innerHTML = `${IC3(c ? 'wrench' : 'check')}${c ? 'Repair ' + Math.round(k * 100) + '%' : 'Full condition'}${c ? `<span class="dh-g">${IC('gear')}<b>${fmt(c)}</b></span>` : ''}`; };
+      el.innerHTML = `${IC3(c ? 'wrench' : 'check')}${c ? 'Repair +' + Math.round(Math.min(1 - k, DH_REPC) * 100) + '%' : 'Full condition'}${c ? `<span class="dh-g">${IC('gear')}<b>${fmt(c)}</b></span>` : ''}`; };
     draw(); el.onclick = null;
     dhuClick(el, () => { const c = dhRepairCost(); if (!c) return; if (dhS().gears < c) return dhuNoGears(c);
       const was = DHU.brkI; if (was) clearInterval(DHU.brkI);
-      dhuAsk('Repair the fortress?', `Back to full condition for ${dhuG(c)}. Damage otherwise stays from wave to wave and level to level until the fortress is destroyed.`, 'Repair', () => { if (dhRepair()) { dhuToast('Fortress repaired', 'check'); dhuRefreshG(); } draw(); if (after) after(); });
+      const P = dhRepairPart(), to = Math.round(Math.min(P.max, P.hp + P.fix) / P.max * 100);
+      dhuAsk('Repair the fortress?', `Patch it up to ${to}% condition for ${dhuG(c)}. A repair fixes a third of the hull at most, and each one costs more until your next level. Damage stays from wave to wave and level to level.`, 'Repair', () => { if (dhRepair()) { dhuToast('Fortress patched up', 'check'); dhuRefreshG(); } draw(); if (after) after(); });
       if (was && DH.run && DH.run.ph === 'break') DHU.brkI = setInterval(() => { if (DH.pause || DHU.tab || document.querySelector('#dhUI .dh-dlg')) return; DHU.brkT--; const t = dhuE('dhCT'); if (t) t.textContent = DHU.brkT; if (DHU.brkT <= 0) dhuCont(); }, 1000);
     });
   }
@@ -360,8 +361,8 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     } else {
       w.innerHTML = `<h1>FORTRESS DOWN</h1><div class="card"><div class="ln"><span>Level</span><span>${r.L}</span></div><div class="ln"><span>Waves cleared</span><span>${r.cleared}/${r.lv.nW}</span></div>
         <div class="ln"><span>Zombies defeated</span><span>${fmt(r.kills)}</span></div><div class="ln"><span>Gears kept</span><span>${dhuG(r.gears)}</span></div>
-        <div class="dh-sub">Everything in your garage is kept. Raise your equipment's level in the Shop and it arrives stronger on your cards; a higher tier lets the truck grow bigger.</div></div>
-        <button class="dh-go" data-a="re" style="width:min(380px,100%)">RETRY ${DHU_PLAY}</button><div class="dh-row"><button class="u-btn" data-a="shop">Shop</button><button class="u-btn" data-a="gar">Garage</button></div>`;
+        <div class="dh-sub">Every level starts fresh: try different cards. Your gears are kept.</div></div>
+        <button class="dh-go" data-a="re" style="width:min(380px,100%)">RETRY ${DHU_PLAY}</button><div class="dh-row"><button class="u-btn" data-a="gar">Garage</button></div>`;
       dhSfx('fail');
     }
     DHU.el.appendChild(w);

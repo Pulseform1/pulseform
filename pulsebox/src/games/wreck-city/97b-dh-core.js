@@ -179,13 +179,17 @@
     const g = Math.floor(dhHullSpent(h, l) * .5); delete d.hull[id]; d.gears = Math.min(1e13, d.gears + g); DH.ver++; dhSave(); dhSfx('sell'); return g;
   }
   // paid repairs (gears): what it costs to bring the fortress back to full, and doing it
+  // repairs are hard work: one repair patches at most a third of the hull, costs about three times what it used to,
+  // and every further repair before the next level costs half as much again
+  const DH_REPC = .34;
+  function dhRepairPart() { const r = DH.run, d = dhS(), max = r ? r.F.max : dhStat().hp, hp = r ? r.F.hp : max * d.hpK, miss = Math.max(0, max - hp); return { max, hp, miss, fix: Math.min(miss, max * DH_REPC) }; }
   function dhRepairCost() {
-    const r = DH.run, d = dhS(), max = r ? r.F.max : dhStat().hp, hp = r ? r.F.hp : max * d.hpK, miss = Math.max(0, max - hp);
-    return miss < .5 ? 0 : Math.max(5, Math.ceil(miss * .6 * (1 + d.tier * .15)));
+    const d = dhS(), p = dhRepairPart();
+    return p.miss < .5 ? 0 : Math.max(15, Math.ceil(p.fix * 1.8 * (1 + d.tier * .25) * (1 + .5 * (d.repN || 0))));
   }
   function dhRepair() {
     const c = dhRepairCost(), d = dhS(), r = DH.run; if (!c || (r && (r.ph === 'dead' || r.ph === 'wave')) || !dhGearSpend(c)) return false;
-    if (r) r.F.hp = r.F.max; d.hpK = 1; dhSave(); dhSfx('up'); return true;
+    const p = dhRepairPart(), hp = Math.min(p.max, p.hp + p.fix); if (r) r.F.hp = hp; d.hpK = Math.min(1, hp / p.max); d.repN = (d.repN || 0) + 1; dhSave(); dhSfx('up'); return true;
   }
   function dhStore(u) { const d = dhS(), it = d.items.find(q => q.u === u); if (!it || !it.on) return false; it.on = false; DH.ver++; dhSave(); dhSfx('store'); return true; }
 

@@ -6,7 +6,7 @@
   const DH_MAXZ = 60;   // most zombies walking at once (the rest wait their turn)
   function dhRunStart(L) {
     const d = dhS(); L = Math.max(1, Math.min(d.best + 1, Math.floor(L || d.cur)));
-    dhUcOn(L);   // a fresh small truck, built up by upgrade cards (97o)
+    d.repN = 0; dhUcOn(L);   // repair prices reset; a fresh small truck, built up by upgrade cards (97o)
     const lv = dhLevel(L), st = dhStat();
     DH.bfx = { fire: 1, spd: 1 }; DH.run = { L, lv, wi: -1, wave: null, F: { x: 0, vx: 0, tx: 0, hp: Math.max(1, st.hp * d.hpK), max: st.hp, sh: st.sh, shMax: st.sh, shT: 0, shHit: 0, hitT: 0 }, st, spd: 0, dist: 0, zs: [], obs: [], shots: [], drones: [], kills: 0, gears: 0, gAcc: 0,
       t: 0, ph: 'intro', phT: 2.6, left: 0, spT: 0, obsT: 40, auto: false, manT: 0, mines: [], mineT: 1, reds: 0, boss: null, bossN: 0, escaped: 0, cleared: 0, dmgTaken: 0 };
@@ -16,7 +16,7 @@
   }
   function dhRunAbandon() { const r = DH.run; if (!r) return; dhHpKeep(); dhRunSaveStats(); DH.run = null; DH.ph = 'garage'; DH.pause = false; dhEngine(false); dhUcOff(); }
   // the fortress's condition goes into the save (a destroyed one comes back at full)
-  function dhHpKeep() { const r = DH.run, d = dhS(); if (!r || !d) return; d.hpK = r.ph === 'dead' || r.F.hp <= 0 ? 1 : Math.max(.01, Math.min(1, r.F.hp / r.F.max)); }
+  function dhHpKeep() { const r = DH.run, d = dhS(); if (!r || !d) return; d.hpK = r.ph === 'dead' || r.F.hp <= 0 ? .4 : Math.max(.01, Math.min(1, r.F.hp / r.F.max)); }
   function dhRunSaveStats() { dhAchCheck(); dhSave(); }
   // the next wave (from the break panel's Continue, or its countdown)
   function dhWaveGo() {
@@ -141,7 +141,7 @@
     if (F.hp <= 0) dhFortDown();
   }
   function dhFortDown() {
-    const r = DH.run; if (r.ph === 'dead') return; if (dhUcRevive(r)) return; r.F.hp = 0; r.ph = 'dead'; r.phT = 2.4; dhS().st.fails++; dhS().hpK = 1;
+    const r = DH.run; if (r.ph === 'dead') return; if (dhUcRevive(r)) return; r.F.hp = 0; r.ph = 'dead'; r.phT = 2.4; dhS().st.fails++; dhS().hpK = .4; /* towed home a wreck: the next try starts badly hurt unless repaired */
     const F = DHW.fort; for (let i = 0; i < 8; i++) setTimeout(() => { if (!DH.run) return; const x = r.F.x + rr(-F.half, F.half), z = rr(F.minZ, F.maxZ); dhFire(x, F.yd, z, 0, 4, 0, 1.6); dhPuff(x, F.yd, z, 4, '#3a3a3e', 1); dhSfx('boom', .6); }, i * 180);
     DHW.shake = 2; dhBuzz(80); dhSfx('crash'); dhSave();
   }

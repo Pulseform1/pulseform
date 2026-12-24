@@ -118,7 +118,7 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
     for (const id in d.crew.own) { const o = d.crew.own[id]; if (!o.on || n >= seats) continue; n++; const c = DH_CRBY[id], v = dhCrV(id); T[c.p] += v; if (c.x) T[c.x] += v * .5; }
     DHK.crewT = T; DHK.crewV = DH.ver; return T;
   }
-  function dhCrewK(k) {
+  function dhCrewK(k) { if (DH_NOMETA) return k === 'kits' || k === 'cans' || k === 'heal' || k === 'bp' ? 0 : 1;   // no crew: no bonus either way
     const T = dhCrewV(); if (!T.mech && T.mech !== 0) return k === 'kits' || k === 'cans' ? 0 : 1;
     switch (k) {
       case 'craft': return 1 - Math.min(.35, .02 * T.eng);
@@ -136,7 +136,7 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
     }
     return 1;
   }
-  function dhCrewStat(st) {
+  function dhCrewStat(st) { if (DH_NOMETA) return;
     const T = dhCrewV(); if (T.mech === undefined) return;
     st.rep += .25 * T.mech; st.spd *= 1 + Math.min(.2, .01 * T.drv); st.ram *= 1 + .03 * T.drv; st.sh = Math.round(st.sh * (1 + .02 * T.elec));
   }
@@ -165,7 +165,7 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
     return DH_CREW.filter(c => !C.seen[c.id] && (reg ? c.reg === reg : d.reg.seen[c.reg] || c.reg === 'interstate') && dhRi(c.rar) <= mr);
   }
   // finds one: it joins the journal and waits to be recruited in the garage. where: shown in the journal
-  function dhCrewFind(where, reg, maxR, minR) {
+  function dhCrewFind(where, reg, maxR, minR) { if (DH_NOMETA) return null;
     const C = dhCr(); if (!C) return null; let pool = dhCrewPool(reg, maxR); if (minR) { const hi = pool.filter(c => dhRi(c.rar) >= dhRi(minR)); if (hi.length) pool = hi; }
     if (!pool.length && reg) pool = dhCrewPool(null, maxR);
     if (!pool.length) return null;
@@ -174,12 +174,12 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
     C.seen[pick.id] = where; if (!C.wait.includes(pick.id)) C.wait.push(pick.id); dhAchCheck(); dhSave(); return pick;
   }
   // a station: a small chance, better at rarer stations
-  function dhCrewStation(r, s, out) {
+  function dhCrewStation(r, s, out) { if (DH_NOMETA) return;
     const ch = { common: .03, uncommon: .06, rare: .12, epic: .25, legendary: .5 }[s.rar] || .03; if (Math.random() > ch) return;
     const c = dhCrewFind(s.n, null, DH_RO[Math.min(4, dhRi(s.rar) + 1)]); if (c) out.push({ ic: 'star', t: 'Survivor: ' + c.n + ' (' + DH_PROF[c.p].n + ') will meet you at the garage', c: DH_RAR[c.rar].c });
   }
   function dhCrewRegFind(g) { const c = dhCrewFind(g.n, g.id); return c; }
-  function dhCrewLevelDone(L, out) {
+  function dhCrewLevelDone(L, out) { if (DH_NOMETA) return;
     const d = dhS(), C = d.crew; if (!C) return;
     // experience for everyone on duty
     const xp = (8 + L * .3) * (out.first ? 1 : .4) * dhCrewK('xp'); let up = 0;
@@ -191,7 +191,7 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
     if (L % 10 === 0 && out.first && !C.rw['boss' + L]) { C.rw['boss' + L] = 1; const c = dhCrewFind('Level ' + L + ' boss', null, null, 'rare'); if (c) out.crew = c; }
   }
   // an older save: the first survivor, and one for each region already reached (once)
-  function dhCrewCatchUp() {
+  function dhCrewCatchUp() { if (DH_NOMETA) return;
     const d = dhS(), C = d && d.crew; if (!C || C.start) return null; C.start = true;
     const first = DH_CRBY.cr_rosa_delgado; C.seen[first.id] = 'Exit 12, the Interstate'; C.own[first.id] = { lv: 1, xp: 0, on: true, a: 0, at: C.seen[first.id] };
     C.wait = C.wait.filter(k => k !== first.id); const got = [first]; for (const g of DH_REG) if (d.reg.seen[g.id]) { const c = dhCrewFind(g.n, g.id); if (c) got.push(c); }

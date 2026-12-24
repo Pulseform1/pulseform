@@ -124,7 +124,9 @@
   }
   const dhC = () => { const d = dhS(); return d && d.craft; };
   const dhMatN = id => (dhC().m[id] || 0);
-  const dhMod = id => (dhC().mods[id] || 0);
+  // the Workshop is closed: upgrades come only from the level's cards (97o). Saved parts, modules and blueprints are kept, unused.
+  const DH_NOMETA = true;
+  const dhMod = id => DH_NOMETA ? 0 : (dhC().mods[id] || 0);
 
   /* ---------- what the modules do (read by the rest of the game) ---------- */
   function dhCraftK(k) {
@@ -156,7 +158,7 @@
   }
   const dhMatMerge = (a, b) => { for (const k in b) a[k] = (a[k] || 0) + b[k]; return a; };
   // parts into the save (nothing is ever taken away here)
-  function dhMatAdd(map) {
+  function dhMatAdd(map) { if (DH_NOMETA) return;
     const C = dhC(); if (!C) return map;
     for (const k in map) { const n = Math.floor(map[k]); if (!DH_MBY[k] || !(n > 0)) continue; C.m[k] = Math.min(1e9, (C.m[k] || 0) + n); C.seen[k] = 1; C.st.mats += n; }
     return map;
@@ -166,7 +168,7 @@
   function dhBpGive() { const C = dhC(); const b = DH_BP.find(x => !C.bp[x.id]); if (!b) return null; C.bp[b.id] = 1; return b; }
 
   // a supply station: parts on top of what it gave already (out: the lines its result shows)
-  function dhMatStation(r, s, out) {
+  function dhMatStation(r, s, out) { if (DH_NOMETA) return;
     if (s.cos) return; const i = dhRi(s.rar), n0 = [2, 2, 3, 3, 5][i];
     const n = Math.max(1, Math.round(n0 * dhCraftK('mats') * dhConvK('mats') * dhCrewK('mats') * (dhBonOn('supply') ? 1.5 : 1)));
     const got = dhMatRoll(r.L, n - 1, DH_RO[Math.min(4, i + 1)]); dhMatMerge(got, dhMatRoll(r.L, 1, s.rar, s.rar));
@@ -176,9 +178,9 @@
     out.push({ ic: 'box', t: 'Parts: ' + dhMatTxt(got, true), c: '#9ad8ff' });
   }
   // a supply crate on the road: a part or two
-  function dhMatCrate(r) { const got = dhMatRoll(r.L, 1 + (Math.random() < .4 ? 1 : 0), 'uncommon'); dhMatAdd(got); r.mats = dhMatMerge(r.mats || {}, got); return got; }
+  function dhMatCrate(r) { if (DH_NOMETA) return {}; const got = dhMatRoll(r.L, 1 + (Math.random() < .4 ? 1 : 0), 'uncommon'); dhMatAdd(got); r.mats = dhMatMerge(r.mats || {}, got); return got; }
   // a level won: parts (more the first time), and a blueprint for a boss level
-  function dhCraftLevelDone(L, out) {
+  function dhCraftLevelDone(L, out) { if (DH_NOMETA) return;
     out.bps = out.reg && out.reg.bp ? [out.reg.bp] : []; const d = dhS(), C = d.craft, first = out.first, top = L < 10 ? 'uncommon' : L < 30 ? 'rare' : L < 60 ? 'epic' : 'legendary', got = {};
     if (first) dhMatMerge(got, dhMatRoll(L, 2 + Math.floor(L / 8), top)); else dhMatMerge(got, dhMatRoll(L, 1, L < 30 ? 'uncommon' : 'rare'));
     if (L % 10 === 0 && !C.got['boss' + L]) {   // a boss level, the first time: rarer parts and a blueprint
@@ -189,17 +191,17 @@
     const kk = dhConvKits(); if (kk && first) { C.kits.kit = Math.min(99, C.kits.kit + kk); out.kitsP = kk; }   // the workshop platform makes repair kits (97i)   // the region's parts (already in the save) shown with the rest
   }
   // regions: a keepsake and parts when you reach one; parts and a blueprint when you clear one
-  function dhCraftRegFind(g) {
+  function dhCraftRegFind(g) { if (DH_NOMETA) return;
     const C = dhC(); if (!C) return null; C.keep[g.id] = 1; const fav = (DH_MFAV[g.id] || ['scrap']).filter(id => dhMatOk(id, g)), got = {};
     for (let i = 0; i < 3; i++) { const id = fav[i % fav.length]; if (dhRi(DH_MBY[id].rar) <= Math.min(4, 1 + Math.floor(g.i / 3))) got[id] = (got[id] || 0) + 1; else got.scrap = (got.scrap || 0) + 2; }
     dhMatAdd(got); return got;
   }
-  function dhCraftRegClear(g) {
+  function dhCraftRegClear(g) { if (DH_NOMETA) return;
     const C = dhC(); if (!C) return {}; const got = dhMatRoll(g.L0 + 9, 6, DH_RO[Math.min(4, 1 + Math.floor(g.i / 3))]);
     if (dhMatOk('legend', g)) got.legend = (got.legend || 0) + 1; dhMatAdd(got); return { mats: got, bp: dhBpGive() };
   }
   // an older save opening the workshop for the first time: parts for the road already driven (once)
-  function dhCraftCatchUp() {
+  function dhCraftCatchUp() { if (DH_NOMETA) return;
     const d = dhS(), C = d && d.craft; if (!C || C.got.start) return null; C.got.start = 1;
     const b = d.best, got = { scrap: 8 + b, bolts: 5 + Math.floor(b * .6) };
     if (b >= 4) { got.panel = Math.floor(b / 4); got.elec = Math.floor(b / 5); got.bear = Math.floor(b / 6); }
@@ -245,7 +247,7 @@
 
   /* ---------- on the road: canisters at the start of a level, repair kits when the hull runs low ---------- */
   function dhCraftRunStart(r) {
-    const C = dhC(); if (!C) return; r.kitN = 0; const used = [];
+    const C = dhC(); r.kitN = 0; if (!C || DH_NOMETA) return; const used = [];
     for (const k in C.arm) { if (used.length >= dhCanCap()) break; if ((C.can[k] || 0) > 0) { C.can[k]--; C.st.cansUsed++; dhBonAdd(k); used.push(DH_BON[k].n); } }
     if (used.length) { dhAchCheck(); setTimeout(() => { if (DH.run === r) dhuRoamToast('Canisters loaded: ' + used.join(', '), 'bolt'); }, 2800); }
   }
