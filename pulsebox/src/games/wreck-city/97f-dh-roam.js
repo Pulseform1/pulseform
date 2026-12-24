@@ -133,13 +133,13 @@
   function dhRoamK(k) {
     const r = DH.run, rt = r && r.ro && r.ro.route && r.ro.route.on ? r.ro.route.def : null;
     switch (k) {
-      case 'gear': return (dhBonOn('gear') ? 1.5 : 1) * (rt && rt.gear || 1) * dhCraftK('gear');
+      case 'gear': return (dhBonOn('gear') ? 1.5 : 1) * (rt && rt.gear || 1) * dhCraftK('gear') * dhConvK('gear');
       case 'hurt': return dhBonOn('armor') ? .7 : 1;
-      case 'fire': return (dhBonOn('fire') ? 1.25 : 1) * dhCraftK('fire');
+      case 'fire': return (dhBonOn('fire') ? 1.25 : 1) * dhCraftK('fire') * dhConvK('fire');
       case 'speed': return dhBonOn('speed') ? 1.15 : 1;
       case 'fix': return dhBonOn('fix') ? .025 : 0;
       case 'zhp': case 'zdmg': return rt ? rt.diff : 1;
-      case 'sup': return (dhBonOn('supply') ? 1.5 : 1) * dhCraftK('sup');
+      case 'sup': return (dhBonOn('supply') ? 1.5 : 1) * dhCraftK('sup') * dhConvK('sup');
     }
     return 1;
   }

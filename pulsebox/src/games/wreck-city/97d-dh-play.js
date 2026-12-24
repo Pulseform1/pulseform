@@ -182,10 +182,10 @@
     const r = DH.run, F = DHW.fort, fx = r.F.x, fighting = r.ph === 'wave' || r.ph === 'intro'; let bi = 0;
     for (const H of F.heads) {
       const q = H.q, lv = H.it.lv, X0 = fx + H.x, Z0 = H.z, Y0 = H.y; H.firing = false; H.aim = undefined;
-      H.cd = (H.cd || Math.random()) - dt * dhRoamK('fire');
+      H.cd = (H.cd || Math.random()) - dt * dhRoamK('fire') * (H.pk || 1);
       if (q.k === 'repair') { if (r.F.hp < r.F.max && r.ph !== 'dead') { r.F.hp = Math.min(r.F.max, r.F.hp + dhQStat(q, 'hps', lv) * dt); H.firing = true; if (Math.random() < dt * 6) dhSparks(X0, Y0 + .3, Z0, 2, '#ffb030'); } continue; }
       if (!fighting || !['bolt', 'flame', 'pulse', 'rocket', 'drone', 'mortar', 'arc', 'beam', 'storm'].includes(q.k)) continue;
-      const rng = q.rng * (1 + .05 * (lv - 1));
+      const rng = q.rng * (1 + .05 * (lv - 1)) * (H.pr || 1);
       if (q.k === 'bolt') {
         const t = dhTargets(X0, Z0, rng); if (!t) continue; H.aim = Math.atan2(-(t.x - X0), -(t.z - Z0)); H.firing = true;
         if (H.cd > 0) continue; H.cd = 1 / dhQStat(q, 'rate', lv);

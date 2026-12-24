@@ -23077,7 +23077,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     for (const it of Array.isArray(d.items) ? d.items : []) {
       if (!dhO(it) || !DH_QBY[it.id]) continue;
       const u = Math.floor(dhN(it.u, 1, 1e9, 0)) || o.uid++; if (o.items.some(q => q.u === u)) continue;
-      o.items.push({ u, id: it.id, lv: Math.floor(dhN(it.lv, 1, DH_QMAX, 1)), on: !!it.on, s: Math.floor(dhN(it.s, 0, 9, 0)), x: Math.floor(dhN(it.x, -40, 40, 0)), z: Math.floor(dhN(it.z, -20, 80, 0)), r: Math.floor(dhN(it.r, 0, 3, 0)), spent: Math.floor(dhN(it.spent, 0, 1e12, 0)) });
+      o.items.push({ u, id: it.id, lv: Math.floor(dhN(it.lv, 1, DH_QMAX, 1)), on: !!it.on, s: Math.floor(dhN(it.s, 0, 10, 0)), x: Math.floor(dhN(it.x, -40, 40, 0)), z: Math.floor(dhN(it.z, -20, 80, 0)), r: Math.floor(dhN(it.r, 0, 3, 0)), spent: Math.floor(dhN(it.spent, 0, 1e12, 0)) });
       if (dhO(it.mats)) { const m = {}; for (const k in it.mats) if (DH_MBY[k]) m[k] = Math.floor(dhN(it.mats[k], 0, 1e6, 0)); o.items[o.items.length - 1].mats = m; }   // a crafted piece remembers its parts (97h)
       o.uid = Math.max(o.uid, u + 1);
     }
@@ -23091,6 +23091,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     o.st = {}; for (const k of DH_STATS) o.st[k] = dhN(d.st && d.st[k], 0, 1e15, 0);
     o.sup = dhSupFix(d.sup);   // supply stations found and routes finished
     o.reg = dhRegFix(d.reg);
+    o.plat = dhPlatFix(d.plat, d, o);   // the convoy's platforms (97i); old trailer sections become standard platforms
     o.craft = dhCraftFix(d.craft);   // parts, blueprints, modules, kits and canisters (97h)   // regions found and cleared, the time of day, the weathers seen (97g)
     o.title = typeof d.title === 'string' && DH_MILE.some(m => m.t === d.title) ? d.title : '';
     o.name = typeof d.name === 'string' ? d.name.replace(/[\u0000-\u001f<>&"`\\]/g, '').slice(0, 22) : '';
@@ -23129,10 +23130,11 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     if (Sd) for (let z = 1; z < L - 1; z++) for (let k = 0; k < Sd; k++) { add(0, -W / 2 - 1 - k, z, 'side'); add(0, W / 2 + k, z, 'side'); }
     for (const [x, z] of DH_CAB) add(0, x, z, 'cab');
     const secs = []; let row = L + Rr + 1;
-    for (let s = 1; s <= e.sec; s++) { secs.push({ s, z0: row, W: Wt }); for (let z = 0; z < 6; z++) for (let x = -Wt / 2; x < Wt / 2; x++) add(s, x, z, 'trailer'); row += 7; }
-    const rows0 = -F, rows1 = e.sec ? row - 1 : L + Rr;   // the fortress runs from row rows0 to row rows1 (exclusive)
-    const half = Math.max(W / 2 + Sd, Wt / 2);
-    return { W, L, F, R: Rr, Sd, Wf, Wt, cells, secs, rows0, rows1, half, key: K, n: cells.size - 4 };
+    // the convoy's platforms (97i): each its own section, its own size, one row of hitch between them
+    const P = d.plat || []; let half = W / 2 + Sd, np = 0;
+    P.forEach((p, i) => { const s = i + 1; secs.push({ s, z0: row, W: p.w, L: p.l, t: p.t }); for (let z = 0; z < p.l; z++) for (let x = -p.w / 2; x < p.w / 2; x++) add(s, x, z, 'trailer'); np += p.t === 'std' ? 0 : p.w * p.l; row += p.l + 1; half = Math.max(half, p.w / 2); });
+    const rows0 = -F, rows1 = P.length ? row - 1 : L + Rr;   // the fortress runs from row rows0 to row rows1 (exclusive)
+    return { W, L, F, R: Rr, Sd, Wf, Wt, cells, secs, rows0, rows1, half, key: K, n: cells.size - 4, np };
   }
   function dhDeckNow() { const d = dhS(); if (DHK.deckV !== DH.ver || !DHK.deck) { DHK.deck = dhDeck(d); DHK.deckV = DH.ver; } return DHK.deck; }
   // row z of section s, in the fortress's own rows (the main body's numbering)
@@ -23151,7 +23153,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   // the first free spot for a piece (front to back, middle out), or null
   function dhFreeSpot(d, deck, it, r) {
     const tries = [];
-    for (let s = 0; s <= deck.secs.length; s++) for (let z = s ? 0 : deck.rows0; z < (s ? 6 : deck.L + deck.R); z++) for (let x = -deck.half - 1; x <= deck.half; x++) tries.push([s, x, z]);
+    for (let s = 0; s <= deck.secs.length; s++) for (let z = s ? 0 : deck.rows0; z < (s ? deck.secs[s - 1].L : deck.L + deck.R); z++) for (let x = -deck.half - 1; x <= deck.half; x++) tries.push([s, x, z]);
     tries.sort((a, b) => a[0] - b[0] || Math.abs(a[1] + .5) - Math.abs(b[1] + .5) || a[2] - b[2]);
     for (const [s, x, z] of tries) if (dhFits(d, deck, it, s, x, z, r)) return { s, x, z, r };
     return null;
@@ -23160,7 +23162,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   /* ---------- what the fortress adds up to ---------- */
   function dhStat() {
     const d = dhS(); if (DHK.statV === DH.ver && DHK.stat) return DHK.stat;
-    const e = d.exp, deck = dhDeckNow(); let hp = 120 * (1 + .15 * d.tier) + deck.n * 2.5, red = .03 * e.armor, gear = 0, sh = 0, sr = 0, rep = .45 * e.cabin;
+    const e = d.exp, deck = dhDeckNow(); let hp = 120 * (1 + .15 * d.tier) + deck.n * 2.5 - (deck.np || 0) * 1.5, red = .03 * e.armor, gear = 0, sh = 0, sr = 0, rep = .45 * e.cabin;
     hp *= 1 + .12 * e.armor + .1 * e.wheel;
     for (const it of d.items) { if (!it.on) continue; const q = DH_QBY[it.id], lv = it.lv;
       if (q.k === 'armor') { hp += dhQStat(q, 'hp', lv); red += dhQStat(q, 'red', lv); }
@@ -23176,6 +23178,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     hu.sSlow = Math.min(.8, hu.sSlow);
     DHK.stat = { hu, hp: Math.round(hp), red: Math.min(.6, red), gear: Math.min(2.5, gear), sh: Math.round(sh), sr, rep, spd: 11 * (1 + .05 * e.wheel), ram: 20 * (1 + .6 * e.front) * (1 + .25 * d.tier) * (1 + hu.ram), deck };
     dhCraftStat(DHK.stat);   // the workshop's modules (97h)
+    dhConvStat(DHK.stat);    // the convoy's platforms (97i)
     DHK.statV = DH.ver; return DHK.stat;
   }
 
@@ -23862,7 +23865,8 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     const old = DHW.fort; if (old) { DHW.sc.remove(old.g); old.g.traverse(o => { if (o.geometry && !o.userData.keep) o.geometry.dispose(); }); }
     let seed = 7; const sr = () => (seed = seed * 16807 % 2147483647) / 2147483647;
     const wr = 1 + .2 * e.wheel, Yd = wr * 1.15 + .7, b = new GB(), top = new GB(), F = { g: new THREE.Group(), heads: [], wheels: [], ex: [], lights: [], yd: Yd, wr, bulbs: [], sparks: [] };
-    const plate = () => sr() < rustK * .7 ? dhMix(paint, '#7a3a1a', .35 + sr() * .45) : dhMix(paint, '#ffffff', (sr() - .5) * .12);
+    const P = dhPlats(), paintOf = s => s && P[s - 1] && P[s - 1].c && DH_CBY[P[s - 1].c] ? DH_CBY[P[s - 1].c].v : paint;   // a platform can have its own paint (97i)
+    const plate = (pt = paint) => sr() < rustK * .7 ? dhMix(pt, '#7a3a1a', .35 + sr() * .45) : dhMix(pt, '#ffffff', (sr() - .5) * .12);
     const dark = '#3a3d44', steel = '#6b7078', rail = '#4a4d54';
     // which cells are deck, per section; the cab's cells count as deck for the hull
     const has = (s, x, z) => deck.cells.has(deck.key(s, x, z));
@@ -23870,8 +23874,8 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     let minZ = 1e9, maxZ = -1e9; const segs = [];
     for (const [key, t] of deck.cells) {
       const [s, x, z] = key.split(':').map(Number), x0 = x * CS, z0 = zOf(s, z), x1 = x0 + CS, z1 = z0 + CS; minZ = Math.min(minZ, z0); maxZ = Math.max(maxZ, z1);
-      const low = t === 'side' || t === 'front' ? .15 : 0, y1 = Yd - low;
-      b.box(x0, y1 - .7, z0, x1, y1, z1, dhMix(paint, '#222', .35));
+      const low = t === 'side' || t === 'front' ? .15 : 0, y1 = Yd - low, pt = paintOf(s);
+      b.box(x0, y1 - .7, z0, x1, y1, z1, dhMix(pt, '#222', .35));
       if (t !== 'cab') top.quad([x0, y1 + .01, z0], [x0, y1 + .01, z1], [x1, y1 + .01, z1], [x1, y1 + .01, z0], col('#ffffff'), [[0, 0], [0, 1], [1, 1], [1, 0]]);
       // skirts and rails on every outside edge
       const edges = [[x - 1, z, x0, z0, x0, z1], [x + 1, z, x1, z0, x1, z1], [x, z - 1, x0, z0, x1, z0], [x, z + 1, x0, z1, x1, z1]];
@@ -23879,7 +23883,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
         if (has(s, nx, nz)) continue;
         const front = nz < z && s === 0 && z === deck.rows0, drop = .45 + .1 * e.armor + (t === 'side' ? -.2 : 0), th = .22 + .02 * e.armor;
         const ox = nx < x ? -th : nx > x ? th : 0, oz = nz < z ? -th : nz > z ? th : 0;
-        let pc = plate(); if (mark === 'haz' || mark === 'hazgold') pc = ((x + z) & 1) ? '#1c1d21' : mark === 'hazgold' ? '#e8b830' : '#e8c020'; else if (mark === 'check') pc = ((x + z) & 1) ? '#1c1d21' : '#e8e4da'; else if (mark === 'chev' && (front || nz > z)) pc = ((x + z) & 1) ? '#c8302a' : '#e8e4da';
+        let pc = plate(pt); if (mark === 'haz' || mark === 'hazgold') pc = ((x + z) & 1) ? '#1c1d21' : mark === 'hazgold' ? '#e8b830' : '#e8c020'; else if (mark === 'check') pc = ((x + z) & 1) ? '#1c1d21' : '#e8e4da'; else if (mark === 'chev' && (front || nz > z)) pc = ((x + z) & 1) ? '#c8302a' : '#e8e4da';
         segs.push({ k: nx !== x ? 'side' : nz > z ? 'rear' : 'front', mx: (ax + bx2) / 2 + ox, mz: (az + bz) / 2 + oz, ux: ax === bx2 ? 0 : 1, uz: az === bz ? 0 : 1, nx: Math.sign(ox), nz: Math.sign(oz), y1, yb: y1 - .7 - drop, cab: t === 'cab' });
         b.box(Math.min(ax, bx2 + ox), y1 - .7 - drop, Math.min(az, bz + oz), Math.max(ax, bx2) + Math.max(0, ox), y1 + .05, Math.max(az, bz) + Math.max(0, oz), pc);
         if (e.armor) { const mx = (ax + bx2) / 2 + ox * 1.6, mz = (az + bz) / 2 + oz * 1.6; for (const k of [-.55, .55]) dB(b, mx + (ax === bx2 ? 0 : k), y1 - .35, mz + (az === bz ? 0 : k), .14, .14, .14, '#9a9fa6'); if (sr() < e.armor / 12) dB(b, mx, y1 - .5 - drop * .4, mz, ax === bx2 ? .14 : 1.4, .9, az === bz ? .14 : 1.4, plate()); }
@@ -23889,7 +23893,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     // the chassis under each section, axles and wheels
     const secs = [{ x0: -deck.W / 2 * CS, x1: deck.W / 2 * CS, z0: 0, z1: deck.L * CS, wz: [] }];
     for (let z = 1.5; z < deck.L - .5; z += 2.6) secs[0].wz.push(z * CS);
-    for (const sc of deck.secs) { const z0 = sc.z0 * CS; secs.push({ x0: -sc.W / 2 * CS, x1: sc.W / 2 * CS, z0, z1: z0 + 6 * CS, wz: [z0 + 1.5 * CS, z0 + 4.5 * CS] }); dB(b, 0, Yd - 1.1, z0 - CS / 2, .6, .4, CS + .6, dark); }
+    for (const sc of deck.secs) { const z0 = sc.z0 * CS, wz = []; for (let z = 1.5; z < sc.L - .5; z += sc.L > 8 ? 2.6 : 3) wz.push(z0 + z * CS); secs.push({ x0: -sc.W / 2 * CS, x1: sc.W / 2 * CS, z0, z1: z0 + sc.L * CS, wz }); }
     for (const sc of secs) {
       dB(b, 0, Yd - 1.05, (sc.z0 + sc.z1) / 2, (sc.x1 - sc.x0) * .55, .5, sc.z1 - sc.z0 - .4, dark);
       for (const wz of sc.wz) { dB(b, 0, wr, wz, sc.x1 - sc.x0 + .2, .35, .35, '#2a2c30'); for (const sx of [sc.x0 - .35, sc.x1 + .35]) F.wheels.push([sx, wr, wz, sx < 0 ? -1 : 1]); }
@@ -23909,6 +23913,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     else { dB(b, 0, cy0 + cH / 2, 2, 4, cH, 4, dhMix(paint, '#ffffff', .08)); dB(b, 0, cy0 + cH + .1, 2, 4.3, .2, 4.3, dark); dB(b, 0, cy0 + cH * .6, -.06, 3.4, cH * .32, .1, glass); dB(win, 0, cy0 + cH * .6, -.08, 3.2, cH * .26, .06, '#ffe8b0'); for (const s of [-1, 1]) dB(win, s * 2.02, cy0 + cH * .6, 1.6, .08, cH * .26, 1.4, wc); }
     for (let f = 1; f < lvC; f++) dB(b, 0, cy0 + cH * f / lvC, 2, 4.1, .12, 4.1, dark);
     { const zf = deck.rows0 * CS, w = (deck.F ? deck.Wf : deck.W) * CS + .4, dep = 1.3 + .45 * e.front; F.saws = []; dhwHullDeco(b, win, F.g, F.saws, segs, { zf, w, dep, hh: Yd - .1 }, d.hull); }
+    if (deck.secs.length) dhwPlatDeco(b, win, F, deck, Yd, paintOf); else F.pa = null;   // the convoy's platforms (97i)
     // headlights, the emblem, smokestacks
     const hc = cos('head');
     for (const s of [-1, 1]) for (let i = 0; i < 1 + (e.front >= 1 ? 1 : 0); i++) { const hx = s * (1.2 + i * .9), hy = Yd + .35; dC(b, hx, hy, -.15 - i * .05, .32, .3, dark, Math.PI / 2, 0, 10); dS(win, hx, hy, -.3, .25, hc, 1, 1, .4, 8); F.lights.push([hx, hy, -.3]); }
@@ -23940,6 +23945,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
       else F.heads.push({ u: it.u, g: null, x, z, y: Yd + em.hy, q, it, yaw: ry, ry0: ry, tip: em.tip });
       if (em.glow) { dS(win, x, Yd + em.glow[1], z, em.glow[0], em.glow[2]); }
     }
+    dhConvHeads(F);
     const hull = new THREE.Mesh(b.build(), DHW.M.hull); F.g.add(hull); const ol = new THREE.Mesh(hull.geometry, DHW.M.ol); ol.userData.keep = 1; F.g.add(ol);
     const dm = DHW.M.deck.clone(); dm.vertexColors = false; dm.map = dhwDeckTex(cos('deck')); dm.color.set(dhMix(cos('deck') === 'brass' ? '#ffffff' : '#ffffff', paint, .15)); const dt2 = new THREE.Mesh(top.build(), dm); F.g.add(dt2);
     if (win.p.length) { F.win = new THREE.Mesh(win.build(), basic(0xffffff, { vertexColors: true })); F.g.add(F.win); }
@@ -23957,7 +23963,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     F.hl = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), DHW.M.glow.clone()); F.hl.material.color.set(hc).multiplyScalar(.5); F.hl.scale.set(deck.W * CS * 1.2, 1, 14); F.hl.position.set(0, .05, deck.rows0 * CS - 8); F.hlZ = F.hl.position.z; F.g.add(F.hl);
     F.sh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), basic(0x000000, { map: X.shadowTex, transparent: true, depthWrite: false, opacity: .55 })); F.sh.scale.set(deck.half * CS * 2 + 4, 1, maxZ - minZ + 5); F.sh.position.set(0, .04, (minZ + maxZ) / 2); F.g.add(F.sh);
     F.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), DHW.M.dome); F.dome.scale.set(deck.half * CS + 2, 5 + lvC * .4, (maxZ - minZ) / 2 + 2); F.dome.position.set(0, Yd, (minZ + maxZ) / 2); F.dome.visible = false; F.g.add(F.dome);
-    F.minZ = minZ; F.maxZ = maxZ; F.len = maxZ - minZ; F.half = deck.half * CS; F.cabH = cH; F.top = cy0 + cH;
+    F.minZ = minZ; F.maxZ = maxZ; F.len = maxZ - minZ; F.len0 = (deck.L + deck.R - deck.rows0) * CS; F.half = deck.half * CS; F.cabH = cH; F.top = cy0 + cH;
     DHW.sc.add(F.g); DHW.fort = F; DHW.fortV = DH.ver;
   }
   /* ---------- hull add-ons on the outside of the hull ----------
@@ -24357,6 +24363,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
       if (H.tip) { H.g.updateMatrixWorld(true); Dv.set(H.tip[0], H.tip[1], H.tip[2]).applyMatrix4(H.g.matrixWorld); H.tw = H.tw || [0, 0, 0]; H.tw[0] = Dv.x; H.tw[1] = Dv.y; H.tw[2] = Dv.z; }
       if (H.spin && H.spin !== H.g) { H.sv = (H.sv || 0) + ((H.firing ? 1 : .05) - (H.sv || 0)) * Math.min(1, dt * 3); H.spin.rotation.z += H.sv * dt * 22; if (H.g && H.g.userData.spins) for (const sg of H.g.userData.spins) sg.rotation.z = -H.spin.rotation.z; }
     }
+    dhwPlatAnim(F, dt, run);   // the platforms' machinery (97i)
     // the flag waves
     if (F.flag) { const a = F.flag.geometry.attributes.position, A = F.flag0, w = run ? 1.6 : .7; for (let i = 0; i < a.count; i++) { const x = A[i * 3]; a.setZ(i, Math.sin(x * 2.6 - t * 7 * w) * .22 * x * w + Math.sin(x * 5 + t * 11) * .04 * x); } a.needsUpdate = true; F.flag.rotation.y = Math.PI / 2 + (run ? .35 : .1); }
     // lights: string-light chase or rainbow, flicker when the hull is hurt, beacons turn
@@ -24378,9 +24385,12 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     if (DHW.aspect !== a) { DHW.aspect = a; cam.aspect = a; cam.fov = a < 1 ? 2 * Math.atan(Math.tan(27 * Math.PI / 180) / Math.pow(a, .62)) * 180 / Math.PI : 52; cam.updateProjectionMatrix(); }
     const run = DH.run, size = Math.max(F.len, F.half * 2.4, 16), mode = DH.ph, T = DHW.camT, P = DHW.camP;
     let tx, ty, tz, px, py, pz;
-    if (mode === 'build') { tx = 0; ty = F.yd; tz = (F.minZ + F.maxZ) / 2; const D = size * (a < 1 ? 1.25 : .95) + 6; px = 0; py = F.yd + D * .95; pz = tz + D * .3; }
-    else if (mode === 'garage' || mode === 'shop' || !run) { const ang = DHW.t * .09 + .7, D = size * (mode === 'garage' && a < 1 ? .92 : 1.05) + 10; tx = 0; ty = F.yd + 1; tz = (F.minZ + F.maxZ) / 2; px = Math.sin(ang) * D; py = F.yd + D * .45; pz = tz + Math.cos(ang) * D; }
-    else { const fx = run.F.x, D = size * 1.05 + 16, por = a < 1 ? 1 : .8, pan = dhRoamCam(); tx = fx * .8 + pan; ty = 0; tz = F.minZ - size * .12 - 9 * por; px = fx * .65 + run.F.vx * .3 + pan * .7; py = D * .92 * por + F.yd; pz = F.maxZ + D * .42 * por; }
+    // the garage and the builder can look at one section (97i) and zoom; the whole convoy otherwise
+    const fo = mode !== 'run' && !run ? dhCamFocus(F, dhDeckNow()) : null, zm = mode === 'garage' && !run ? DHW.zoom : 1, fz = fo ? fo.z : (F.minZ + F.maxZ) / 2, fs = fo ? fo.size : size;
+    if (mode === 'build') { tx = 0; ty = F.yd; tz = fz; const D = fs * (a < 1 ? 1.25 : .95) + 6; px = 0; py = F.yd + D * .95; pz = tz + D * .3; }
+    else if (mode === 'garage' || mode === 'shop' || !run) { const ang = DHW.t * .09 + .7, D = (fs * (mode === 'garage' && a < 1 ? .92 : 1.05) + 10) * zm; tx = 0; ty = F.yd + 1; tz = fz; px = Math.sin(ang) * D; py = F.yd + D * .45; pz = tz + Math.cos(ang) * D; }
+    else { // a long convoy: the camera pulls back, but less than the convoy grows, and keeps the front in view
+      const rs = Math.min(size, Math.max(F.len0 + 18, F.half * 2.4, 16)), fx = run.F.x, D = rs * 1.05 + 16, por = a < 1 ? 1 : .8, pan = dhRoamCam(); tx = fx * .8 + pan; ty = 0; tz = F.minZ - rs * .12 - 9 * por; px = fx * .65 + run.F.vx * .3 + pan * .7; py = D * .92 * por + F.yd; pz = Math.min(F.maxZ, F.minZ + rs) + D * .42 * por; }
     const k = DHW.camSnap ? 1 : 1 - Math.exp(-dt * (mode === 'build' ? 6 : 3)); DHW.camSnap = false;
     T.x += (tx - T.x) * k; T.y += (ty - T.y) * k; T.z += (tz - T.z) * k; P.x += (px - P.x) * k; P.y += (py - P.y) * k; P.z += (pz - P.z) * k;
     let sx = 0, sy = 0; if (DHW.shake > 0) { DHW.shake = Math.max(0, DHW.shake - dt * 3); if (dhS().set.shake) { sx = (Math.random() - .5) * DHW.shake; sy = (Math.random() - .5) * DHW.shake; } }
@@ -24626,10 +24636,10 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     const r = DH.run, F = DHW.fort, fx = r.F.x, fighting = r.ph === 'wave' || r.ph === 'intro'; let bi = 0;
     for (const H of F.heads) {
       const q = H.q, lv = H.it.lv, X0 = fx + H.x, Z0 = H.z, Y0 = H.y; H.firing = false; H.aim = undefined;
-      H.cd = (H.cd || Math.random()) - dt * dhRoamK('fire');
+      H.cd = (H.cd || Math.random()) - dt * dhRoamK('fire') * (H.pk || 1);
       if (q.k === 'repair') { if (r.F.hp < r.F.max && r.ph !== 'dead') { r.F.hp = Math.min(r.F.max, r.F.hp + dhQStat(q, 'hps', lv) * dt); H.firing = true; if (Math.random() < dt * 6) dhSparks(X0, Y0 + .3, Z0, 2, '#ffb030'); } continue; }
       if (!fighting || !['bolt', 'flame', 'pulse', 'rocket', 'drone', 'mortar', 'arc', 'beam', 'storm'].includes(q.k)) continue;
-      const rng = q.rng * (1 + .05 * (lv - 1));
+      const rng = q.rng * (1 + .05 * (lv - 1)) * (H.pr || 1);
       if (q.k === 'bolt') {
         const t = dhTargets(X0, Z0, rng); if (!t) continue; H.aim = Math.atan2(-(t.x - X0), -(t.z - Z0)); H.firing = true;
         if (H.cd > 0) continue; H.cd = 1 / dhQStat(q, 'rate', lv);
@@ -24992,9 +25002,10 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
       </div></div>`;
     dhuClick(dhuE('dhX'), () => dhClose()); dhuClick(dhuE('dhGo'), () => dhuStart(L)); dhuRepBtn(dhuE('dhRepG'), () => dhuGarage());
     for (const b of DHU.el.querySelectorAll('.dh-tile')) dhuClick(b, () => dhuOpen(b.dataset.v));
+    try { dhuZoomMount(); } catch (e) {}   // zoom and the section picker (97i)
     DHW.camSnap = false;
   }
-  const dhuExpReady = () => { const d = dhS(); return !dhTierWhy() && dhTierNext() && d.gears >= dhTierNext().cost; };
+  const dhuExpReady = () => { const d = dhS(); return (!dhTierWhy() && dhTierNext() && d.gears >= dhTierNext().cost) || (dhPlats().length < dhPlatMax() && d.gears >= dhPlatCost('std')); };
   function dhuIntro() {
     const w = document.createElement('div'); w.className = 'dh-intro'; w.innerHTML = `<div><h2>DEAD HIGHWAY</h2>
       <p>Your fortress never stops rolling. The dead pour onto the highway and try to climb aboard: the equipment on your deck fights them off.</p>
@@ -25106,6 +25117,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
       w.innerHTML = `<h1>LEVEL ${r.L} COMPLETE</h1><div class="card"><div class="ln"><span>Zombies defeated</span><span>${fmt(r.kills)}</span></div><div class="ln"><span>Gears collected</span><span>${dhuG(r.gears)}</span></div>
         <div class="ln"><span>${res.first ? 'Level reward' : 'Replay reward'}</span><span>${dhuG(res.g)}</span></div>${m ? `<div class="ln"><span>Milestone: level ${m.L}</span><span>${dhuG(m.g)}</span></div>` : ''}${res.reg ? `<div class="ln"><span>${esc(res.reg.reg.n)} complete!</span><span>${dhuG(res.reg.g)}</span></div>` : ''}
         ${res.mats && Object.keys(res.mats).length ? `<div class="ln parts"><span>Parts found</span><span>${Object.keys(res.mats).map(k => `<i title="${esc(DH_MBY[k].n)}">${dhMatIco(k, 18)}${res.mats[k]}</i>`).join('')}</span></div>` : ''}
+        ${res.kitsP ? `<div class="ln"><span>Workshop platform</span><span style="color:#9bff5a">+${res.kitsP} repair kit${res.kitsP > 1 ? 's' : ''}</span></div>` : ''}
         ${res.bps && res.bps.length ? `<div class="ln"><span>Blueprint found</span><span style="color:#8ac0ff">${res.bps.map(b => esc(b.n)).join(', ')}</span></div>` : ''}
         <div class="ln"><span>Distance</span><span>${(r.dist / DH_MILE_U).toFixed(2)} mi</span></div>
         ${res.cos.length || res.title ? `<div class="dh-sub">Unlocked</div><div class="dh-unl">${res.cos.map(c => `<span>${esc(c.n)}</span>`).join('')}${res.title ? `<span>Title: ${esc(res.title)}</span>` : ''}</div>` : ''}
@@ -25125,7 +25137,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
 
   /* ---------- the panels (shop, expand, paint, records, levels, build) ---------- */
   function dhuOpen(v) {
-    DHU.tab = v; if (v === 'build') return dhuBuild();
+    DHU.tab = v; { const zz = DHU.el.querySelector('.dh-zoom'); if (zz) zz.remove(); } if (v === 'build') return dhuBuild();
     const sh = document.createElement('div'); sh.className = 'dh-sheet full'; sh.id = 'dhSheet'; sh.style.zIndex = 20;   /* above the garage's labels */
     const title = { shop: 'EQUIPMENT', expand: 'EXPAND', paint: 'PAINT SHOP', records: 'RECORDS', levels: 'WORLD MAP', map: 'WORLD MAP', craft: 'WORKSHOP', inv: 'INVENTORY' }[v];
     sh.innerHTML = `<div class="dh-sh"><h2>${title}</h2><span class="dh-pill" id="dhGP2">${dhuG(dhS().gears)}</span><button class="dh-ib" id="dhSX" aria-label="Close">${IC('close')}</button></div><div class="dh-tabs" id="dhTabs"></div><div class="dh-body" id="dhBody"></div>`;
@@ -25199,8 +25211,10 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
       <span class="dh-sub">Footprint ${q.w}×${q.l} cells · turns all the way round to aim</span>`, 'Buy', () => dhuBuy(q));
   }
   // expansions and the tier
-  function dhuExpand() {
-    dhuE('dhTabs').innerHTML = ''; const d = dhS(), T = DH_TIERS[d.tier], nt = dhTierNext(), why = dhTierWhy(), body = dhuE('dhBody');
+  function dhuExpand(tab) {
+    tab = tab || DHU.xTab || 'fort'; DHU.xTab = tab; dhuTabs([['fort', 'Fortress'], ['conv', 'Convoy (' + dhPlats().length + '/' + dhPlatMax() + ')']], tab, dhuExpand);
+    if (tab === 'conv') return dhuConvoy(); dhuE('dhBody').onclick = null;
+    const d = dhS(), T = DH_TIERS[d.tier], nt = dhTierNext(), why = dhTierWhy(), body = dhuE('dhBody');
     body.innerHTML = `<div class="dh-list"><div class="dh-li" style="background:linear-gradient(90deg,#3a2a12,#262a34)"><div class="tx"><h3>Tier ${d.tier + 1}: ${esc(T.n)}</h3><p>${esc(T.d)}</p>
       ${nt ? `<p>Next: <b>${esc(nt.n)}</b>: ${esc(nt.d)} ${why ? '(' + esc(why) + ')' : ''}</p>` : '<p>The top tier. Long may it reign.</p>'}</div>${nt ? `<button class="u-btn ${why ? 'off' : 'pri'}" data-t="1" ${why ? 'disabled' : ''}>${why ? IC('lock') : dhuG(nt.cost)}</button>` : ''}</div>
       <div class="dh-sub">Growing the fortress never moves a piece you placed. The camera pulls back as it grows.</div>
@@ -25269,6 +25283,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   /* ---------- the builder: the deck as a grid, pieces dragged and dropped ---------- */
   function dhuBuild() {
     DH.ph = 'build'; DH.cover = false; const brk = DHU.el.querySelector('.dh-brk'); if (brk) brk.remove();
+    { const gg = DHU.el.querySelector('.dh-gar'); if (gg) gg.style.visibility = 'hidden'; }   // the garage's labels no longer show through the grid
     const el = document.createElement('div'); el.className = 'dh-bld';
     el.innerHTML = `<div class="dh-sh" style="margin:0 0 6px"><h2 style="font-size:20px">BUILD</h2><div class="dh-tabs" id="dhBT" style="padding:0;flex:1"></div><span class="dh-pill" id="dhGP2">${dhuG(dhS().gears)}</span><button class="dh-ib" id="dhBX" aria-label="Done">${IC('check')}</button></div>
       <canvas id="dhCv"></canvas><div class="dh-acts" id="dhActs"></div><div class="dh-tray" id="dhTray"></div>`;
@@ -25280,7 +25295,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     dhuBRefresh();
   }
   function dhuBRefresh() {
-    const E = DHU.E; if (!E) return; const deck = dhDeckNow(), secs = [['0', 'Main deck']].concat(deck.secs.map(s => ['' + s.s, 'Trailer ' + s.s]));
+    const E = DHU.E; if (!E) return; const deck = dhDeckNow(), secs = [['0', deck.secs.length > 2 ? 'Main' : 'Main deck']].concat(deck.secs.map(s => ['' + s.s, s.s + '. ' + DH_PBY[s.t].sn]));
     if (E.s > deck.secs.length) E.s = 0;
     const bt = dhuE('dhBT'); bt.innerHTML = secs.length > 1 ? secs.map(([k, n]) => `<button data-k="${k}" class="${+k === E.s ? 'on' : ''}">${n}</button>`).join('') : '';
     for (const b of bt.children) dhuClick(b, () => { E.s = +b.dataset.k; E.sel = null; if (E.held && !E.held.isNew) E.held = null; E.pan = 0; dhuBRefresh(); });
@@ -25605,13 +25620,13 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   function dhRoamK(k) {
     const r = DH.run, rt = r && r.ro && r.ro.route && r.ro.route.on ? r.ro.route.def : null;
     switch (k) {
-      case 'gear': return (dhBonOn('gear') ? 1.5 : 1) * (rt && rt.gear || 1) * dhCraftK('gear');
+      case 'gear': return (dhBonOn('gear') ? 1.5 : 1) * (rt && rt.gear || 1) * dhCraftK('gear') * dhConvK('gear');
       case 'hurt': return dhBonOn('armor') ? .7 : 1;
-      case 'fire': return (dhBonOn('fire') ? 1.25 : 1) * dhCraftK('fire');
+      case 'fire': return (dhBonOn('fire') ? 1.25 : 1) * dhCraftK('fire') * dhConvK('fire');
       case 'speed': return dhBonOn('speed') ? 1.15 : 1;
       case 'fix': return dhBonOn('fix') ? .025 : 0;
       case 'zhp': case 'zdmg': return rt ? rt.diff : 1;
-      case 'sup': return (dhBonOn('supply') ? 1.5 : 1) * dhCraftK('sup');
+      case 'sup': return (dhBonOn('supply') ? 1.5 : 1) * dhCraftK('sup') * dhConvK('sup');
     }
     return 1;
   }
@@ -26758,7 +26773,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   // a supply station: parts on top of what it gave already (out: the lines its result shows)
   function dhMatStation(r, s, out) {
     if (s.cos) return; const i = dhRi(s.rar), n0 = [2, 2, 3, 3, 5][i];
-    const n = Math.max(1, Math.round(n0 * dhCraftK('mats') * (dhBonOn('supply') ? 1.5 : 1)));
+    const n = Math.max(1, Math.round(n0 * dhCraftK('mats') * dhConvK('mats') * (dhBonOn('supply') ? 1.5 : 1)));
     const got = dhMatRoll(r.L, n - 1, DH_RO[Math.min(4, i + 1)]); dhMatMerge(got, dhMatRoll(r.L, 1, s.rar, s.rar));
     // the very best stations past the coast can hold a legendary fragment
     if (i >= 2 && dhMatOk('legend', dhRegOf(r.L)) && Math.random() < [0, 0, .08, .2, .6][i]) got.legend = (got.legend || 0) + 1;
@@ -26775,7 +26790,8 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
       C.got['boss' + L] = 1; dhMatMerge(got, dhMatRoll(L, 2, top, 'rare')); if (L >= 50) got.legend = (got.legend || 0) + 1;
       const b = dhBpGive(); if (b) out.bps.push(b);
     }
-    dhMatAdd(got); out.mats = dhMatMerge(got, out.reg && out.reg.mats || {});   // the region's parts (already in the save) shown with the rest
+    dhMatAdd(got); out.mats = dhMatMerge(got, out.reg && out.reg.mats || {});
+    const kk = dhConvKits(); if (kk && first) { C.kits.kit = Math.min(99, C.kits.kit + kk); out.kitsP = kk; }   // the workshop platform makes repair kits (97i)   // the region's parts (already in the save) shown with the rest
   }
   // regions: a keepsake and parts when you reach one; parts and a blueprint when you clear one
   function dhCraftRegFind(g) {
@@ -26807,7 +26823,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     if (rc.kind === 'mod') { const m = dhMod(rc.mod); if (m >= rc.mk) return 'Built'; if (m < rc.mk - 1) return 'Build Mark ' + ['I', 'II', 'III', 'IV'][rc.mk - 2] + ' first'; }
     if (rc.kind === 'cos' && d.cown[rc.cos]) return 'Owned';
     for (const k in rc.need) if (dhMatN(k) < rc.need[k] * n) return 'Missing parts';
-    if (d.gears < rc.g * n) return 'Not enough gears';
+    if (d.gears < dhRcpG(rc) * n) return 'Not enough gears';
     return '';
   }
   const dhRcpMissing = (rc, n) => { const o = {}; for (const k in rc.need) { const m = rc.need[k] * (n || 1) - dhMatN(k); if (m > 0) o[k] = m; } return o; };
@@ -26815,7 +26831,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   function dhCraft(id, n) {
     const rc = DH_RBYID[id], d = dhS(), C = d && d.craft; n = Math.max(1, Math.min(rc && (rc.kind === 'kit' || rc.kind === 'can') ? 10 : 1, Math.floor(n || 1)));
     if (!rc || dhRcpWhy(rc, n)) return null;
-    if (!dhGearSpend(rc.g * n)) return null;
+    if (!dhGearSpend(dhRcpG(rc) * n)) return null;
     for (const k in rc.need) C.m[k] -= rc.need[k] * n;
     let it = null;
     if (rc.kind === 'mod') C.mods[rc.mod] = rc.mk;
@@ -26823,7 +26839,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     else if (rc.kind === 'can') C.can[rc.bon] = (C.can[rc.bon] || 0) + n;
     else if (rc.kind === 'cos') d.cown[rc.cos] = 1;
     else if (rc.kind === 'eq') {   // onto the first free spot of the deck, or into storage
-      it = { u: d.uid++, id: rc.eq, lv: 1, on: false, s: 0, x: 0, z: 0, r: 0, spent: rc.g, mats: Object.assign({}, rc.need) }; const sp = dhFreeSpot(d, dhDeckNow(), it, 0);
+      it = { u: d.uid++, id: rc.eq, lv: 1, on: false, s: 0, x: 0, z: 0, r: 0, spent: dhRcpG(rc), mats: Object.assign({}, rc.need) }; const sp = dhFreeSpot(d, dhDeckNow(), it, 0);
       if (sp) Object.assign(it, sp, { on: true }); d.items.push(it); C.st.comp++;
     }
     C.made[id] = (C.made[id] || 0) + n; C.st.crafted += n; if (rc.rar === 'legendary') C.st.leg += n;
@@ -26870,7 +26886,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
       case 'modMax': return DH_MOD.filter(m => dhMod(m.id) >= 5).length; case 'modMarks': { let n = 0; for (const m of DH_MOD) n += dhMod(m.id); return n; }
       case 'keeps': return Object.keys(C.keep).length;
     }
-    return 0;
+    return dhStatOf5(k);
   }
 
   /* ---------- the exclusive components' models (asked by the equipment model builder) ---------- */
@@ -26948,7 +26964,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   const dhuMatStrip = () => `<div class="dh-mstrip">${DH_MAT.map(m => `<span title="${esc(m.n)}" style="--rc:${dhRarC(m.rar)}" class="${dhMatN(m.id) ? '' : 'none'}">${dhMatIco(m.id, 24)}<b>${fmt(dhMatN(m.id))}</b></span>`).join('')}</div>`;
   // what a recipe needs: every part with how many you have / how many it takes
   const dhuNeed = (rc, n) => `<div class="dh-need">${Object.keys(rc.need).map(k => { const h = dhMatN(k), w = rc.need[k] * (n || 1);
-    return `<span class="${h >= w ? 'ok' : 'no'}" title="${esc(DH_MBY[k].n)}">${dhMatIco(k, 20)}<em>${esc(DH_MBY[k].sn)}</em><b>${fmt(Math.min(h, 1e6))}/${fmt(w)}</b></span>`; }).join('')}${rc.g ? `<span class="${dhS().gears >= rc.g * (n || 1) ? 'ok' : 'no'} g">${dhuG(rc.g * (n || 1))}</span>` : ''}</div>`;
+    return `<span class="${h >= w ? 'ok' : 'no'}" title="${esc(DH_MBY[k].n)}">${dhMatIco(k, 20)}<em>${esc(DH_MBY[k].sn)}</em><b>${fmt(Math.min(h, 1e6))}/${fmt(w)}</b></span>`; }).join('')}${dhRcpG(rc) ? `<span class="${dhS().gears >= dhRcpG(rc) * (n || 1) ? 'ok' : 'no'} g">${dhuG(dhRcpG(rc) * (n || 1))}</span>` : ''}</div>`;
   function dhuRcpCard(rc, o) {
     o = o || {}; const why = dhRcpWhy(rc), C = dhC(), lockBp = rc.bp && !C.bp[rc.bp], stack = rc.kind === 'kit' || rc.kind === 'can';
     const own = rc.kind === 'kit' ? C.kits[rc.kit] : rc.kind === 'can' ? (C.can[rc.bon] || 0) : rc.kind === 'eq' ? dhOwnN(rc.eq) : 0;
@@ -27093,6 +27109,290 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   function dhCraftCss() { if (document.getElementById('dhCrCss')) return; const s = document.createElement('style'); s.id = 'dhCrCss'; s.textContent = DH_CRCSS; document.head.appendChild(s); }
   try { dhCraftCss(); } catch (e) {}
   try { if (GAME.test && GAME.test.dh) GAME.test.dh.craft = { C: () => dhC(), give: m => dhMatAdd(m), make: (id, n) => dhCraft(id, n), bp: () => dhBpGive(), why: (id, n) => dhRcpWhy(DH_RBYID[id], n), rcp: () => DH_RCP.map(r => r.id), stat: () => dhStat(), kitStep: () => dhCraftStep(DH.run) }; } catch (e) {}
+  /* ================= DEAD HIGHWAY: THE CONVOY (expansion phase 4) =================
+     Platforms hitched behind the fortress, one after another, up to ten. There are ten kinds: each has its own look
+     (side structures, towers, moving machinery) and does something for the whole convoy or for the equipment on it.
+     Every platform is a deck section of its own in the builder, and can be made wider and longer on its own.
+     They replace the old trailer sections: a save that had trailers gets the same number of standard platforms, the same
+     size, with every piece still where it was. The camera frames the whole convoy, and the garage can zoom in and out
+     and look at one platform at a time. */
+
+  // how many platforms the convoy can pull, by the highest level completed (the plan's 1 / 10 / 25 / 50 / 100 ... 1000,
+  // fitted to this game's levels: the world map ends near level 150 and Final Horizon goes on from there)
+  const DH_PLATN = [1, 10, 25, 40, 60, 80, 100, 125, 150, 200];
+  // the platform kinds. lv: the level that unlocks it; c: price; w/l: starting size and the most it can grow (cells, even widths)
+  const DH_PLAT = [
+    { id: 'std', n: 'Standard Platform', sn: 'Standard', lv: 1, c: 600, w: [4, 12], l: [6, 14], ac: '#8a929c', d: 'A plain flatbed: the most deck space for the money.', fx: () => 'Deck space: grows the biggest of any platform' },
+    { id: 'heavy', n: 'Heavy Industrial Platform', sn: 'Heavy', lv: 10, c: 2500, w: [6, 12], l: [6, 12], ac: '#e8b830', d: 'Girders, rivets and hydraulic outriggers.', fx: u => `+${60 + 10 * u} hull, 2% less damage` },
+    { id: 'equip', n: 'Equipment Platform', sn: 'Equipment', lv: 15, c: 3000, w: [4, 10], l: [6, 12], ac: '#c8642a', d: 'Ammo racks and a targeting mast.', fx: u => `Equipment on it fires ${12 + 3 * u}% faster` },
+    { id: 'repair', n: 'Repair Platform', sn: 'Repair', lv: 20, c: 3500, w: [4, 8], l: [6, 10], ac: '#5ab84a', d: 'A crane, welders and spare plating.', fx: u => `+${(1.2 + .3 * u).toFixed(1)} hull repaired a second` },
+    { id: 'storage', n: 'Resource Storage Platform', sn: 'Storage', lv: 25, c: 4000, w: [4, 10], l: [6, 12], ac: '#3a8ae8', d: 'Shipping containers stacked high.', fx: u => `+${8 + 2 * u}% station gears, +${12 + 3 * u}% parts found` },
+    { id: 'crew', n: 'Crew Quarters Platform', sn: 'Crew', lv: 35, c: 5000, w: [4, 8], l: [6, 10], ac: '#c89a5a', d: 'Bunk cabins, a washing line and a stove.', fx: u => `+${5 + u}% gears from zombies (the crew scavenges)` },
+    { id: 'shop', n: 'Workshop Platform', sn: 'Workshop', lv: 45, c: 6000, w: [4, 8], l: [6, 10], ac: '#ff8a2a', d: 'A forge, a power hammer and a chimney.', fx: u => `Crafting costs ${12 + 2 * u}% fewer gears, +1 repair kit a level` },
+    { id: 'obs', n: 'Observation Platform', sn: 'Observation', lv: 55, c: 8000, w: [4, 8], l: [4, 8], ac: '#5ad0ff', d: 'A lookout tower with a sweeping searchlight.', fx: u => `Equipment on it reaches ${20 + 4 * u}% further` },
+    { id: 'util', n: 'Reinforced Utility Platform', sn: 'Utility', lv: 70, c: 10000, w: [4, 10], l: [6, 12], ac: '#9a5ad8', d: 'Armoured walls, a generator and an antenna array.', fx: u => `+${40 + 10 * u} shield, +3 shield a second` },
+    { id: 'cmd', n: 'Legendary Command Platform', sn: 'Command', lv: 100, c: 40000, w: [6, 12], l: [8, 14], ac: '#ffb020', one: 1, d: 'LEGENDARY. A command tower, radar and banners. Only one.', fx: () => '+8% hull, +8% gears, every gun fires 5% faster' },
+  ];
+  const DH_PBY = {}; for (const p of DH_PLAT) DH_PBY[p.id] = p;
+  // the old trailer expansion is now the platforms
+  { const i = DH_EXP.findIndex(e => e.id === 'sec'); if (i >= 0) DH_EXP.splice(i, 1); delete DH_EBY.sec; }
+
+  /* ---------- the save ---------- */
+  // p: { t: kind, w, l: size in cells, uw, ul: upgrades bought, sp: gears spent, c: paint (a paint cosmetic id or '') }
+  function dhPlatFix(v, d, o) {
+    const out = [];
+    if (Array.isArray(v)) { for (const p of v.slice(0, 10)) { if (!dhO(p) || !DH_PBY[p.t]) continue; const T = DH_PBY[p.t], N = (x, a, b, z) => Math.floor(dhN(x, a, b, z));
+      const uw = N(p.uw, 0, 10, 0), ul = N(p.ul, 0, 10, 0), w = Math.min(T.w[1], Math.max(T.w[0], N(p.w, 2, 16, T.w[0]) & ~1)), l = Math.min(T.l[1], Math.max(T.l[0], N(p.l, 2, 16, T.l[0])));
+      if (T.one && out.some(q => q.t === p.t)) continue; out.push({ t: p.t, w, l, uw, ul, sp: N(p.sp, 0, 1e12, 0), c: typeof p.c === 'string' && DH_CBY[p.c] && DH_CBY[p.c].cat === 'paint' ? p.c : '' }); } return out; }
+    // an older save: its trailer sections become standard platforms of exactly the same size
+    const n = Math.floor(dhN(d.exp && d.exp.sec, 0, 10, 0)), W = 4 + 2 * (o.exp.wid || 0), Wt = Math.max(4, W - 2);
+    for (let i = 0; i < n; i++) out.push({ t: 'std', w: Math.min(12, Wt), l: 6, uw: Math.max(0, (Math.min(12, Wt) - 4) / 2), ul: 0, sp: Math.round(1200 * Math.pow(2.3, i)), c: '' });
+    return out;
+  }
+  const dhPlats = () => (dhS().plat || []);
+  const dhPlatMax = () => { const b = dhS().best; return DH_PLATN.filter(L => b >= L).length; };
+  const dhPlatNext = () => DH_PLATN.find(L => dhS().best < L) || 0;
+  const dhPlatCost = t => Math.round(DH_PBY[t].c * (1 + .5 * dhPlats().length));
+  const dhPlatUpCost = (p, ax) => { const T = DH_PBY[p.t], u = ax === 'w' ? p.uw : p.ul; return Math.round(T.c * .35 * Math.pow(1.6, u)); };
+  function dhPlatWhy(t) {
+    const T = DH_PBY[t], d = dhS();
+    if (d.best < T.lv) return 'Complete level ' + T.lv;
+    if (T.one && dhPlats().some(p => p.t === t)) return 'Only one';
+    if (dhPlats().length >= dhPlatMax()) return dhPlatMax() >= 10 ? 'The convoy is full' : 'Level ' + dhPlatNext() + ' for another platform';
+    return '';
+  }
+  function dhPlatBuy(t) {
+    const d = dhS(), T = DH_PBY[t]; if (!T || dhPlatWhy(t)) return null; const c = dhPlatCost(t); if (!dhGearSpend(c)) return null;
+    const p = { t, w: T.w[0], l: T.l[0], uw: 0, ul: 0, sp: c, c: '' }; d.plat.push(p); DH.ver++; dhAchCheck(); dhSave(); dhSfx('buy'); return p;
+  }
+  // a platform grows: +2 columns (wider) or +2 rows (longer). Pieces on it never move
+  function dhPlatGrow(i, ax) {
+    const d = dhS(), p = d.plat[i]; if (!p) return false; const T = DH_PBY[p.t], v = ax === 'w' ? p.w : p.l, mx = ax === 'w' ? T.w[1] : T.l[1]; if (v >= mx) return false;
+    const c = dhPlatUpCost(p, ax); if (!dhGearSpend(c)) return false;
+    if (ax === 'w') { p.w = Math.min(mx, p.w + 2); p.uw++; } else { p.l = Math.min(mx, p.l + 2); p.ul++; } p.sp += c; DH.ver++; dhAchCheck(); dhSave(); dhSfx('up'); return true;
+  }
+  // a platform scrapped: half its gears back; the pieces on it go into storage; the ones behind move up a section
+  function dhPlatScrap(i) {
+    const d = dhS(), p = d.plat[i]; if (!p) return 0; const g = Math.floor(p.sp * .5), s = i + 1;
+    for (const it of d.items) { if (it.s === s) { it.on = false; it.s = 0; } else if (it.s > s) it.s--; }
+    d.plat.splice(i, 1); d.gears = Math.min(1e13, d.gears + g); DH.ver++; dhSave(); dhSfx('sell'); return g;
+  }
+  const dhPlatUps = p => p.uw + p.ul;
+
+  /* ---------- what the platforms do ---------- */
+  function dhConvK(k) {
+    const d = dhS(); if (!d || !d.plat) return 1; let m = 1;
+    for (const p of d.plat) { const u = dhPlatUps(p);
+      if (k === 'gear') { if (p.t === 'crew') m *= 1 + (5 + u) / 100; if (p.t === 'cmd') m *= 1.08; }
+      else if (k === 'fire') { if (p.t === 'cmd') m *= 1.05; }
+      else if (k === 'sup') { if (p.t === 'storage') m *= 1 + (8 + 2 * u) / 100; }
+      else if (k === 'mats') { if (p.t === 'storage') m *= 1 + (12 + 3 * u) / 100; }
+      else if (k === 'craft') { if (p.t === 'shop') m *= 1 - (12 + 2 * u) / 100; } }
+    return k === 'craft' ? Math.max(.6, m) : m;
+  }
+  const dhRcpG = rc => rc.g ? Math.round(rc.g * dhConvK('craft')) : 0;   // a recipe's gear price, less on a workshop platform
+  const dhConvKits = () => dhPlats().filter(p => p.t === 'shop').length;
+  function dhConvStat(st) {
+    const d = dhS(); if (!d || !d.plat) return;
+    for (const p of d.plat) { const u = dhPlatUps(p);
+      if (p.t === 'heavy') { st.hp += 60 + 10 * u; st.red = Math.min(.6, st.red + .02); }
+      else if (p.t === 'repair') st.rep += 1.2 + .3 * u;
+      else if (p.t === 'util') { st.sh += 40 + 10 * u; st.sr += 3; }
+      else if (p.t === 'cmd') st.hp = Math.round(st.hp * 1.08); }
+  }
+  // the equipment on an equipment or observation platform (set on each turret head when the fortress is built)
+  function dhConvHeads(F) {
+    const P = dhPlats(); for (const H of F.heads) { const p = H.it.s ? P[H.it.s - 1] : null; H.pk = 1; H.pr = 1; if (!p) continue; const u = dhPlatUps(p);
+      if (p.t === 'equip') H.pk = 1 + (12 + 3 * u) / 100; if (p.t === 'obs') H.pr = 1 + (20 + 4 * u) / 100; }
+  }
+
+  /* ---------- how the platforms look (built with the fortress) ---------- */
+  // b: the hull's merged geometry; win: the lit parts; F: the fortress (moving parts go into F.pa); sc: the section
+  function dhwPlatDeco(b, win, F, deck, Yd, paintOf) {
+    F.pa = []; const CS = DH_CS, P = dhPlats(), dark = '#2e3238', steel = '#7a828c', rust = '#8a4a2a', ylw = '#e8b830';
+    // a moving part: its own small mesh in the fortress group
+    const part = (x, y, z, fn, k, o) => { const g = new GB(); fn(g); const m = new THREE.Mesh(g.build(), DHW.M.hull); m.position.set(x, y, z); F.g.add(m); F.pa.push(Object.assign({ m, k, ph: Math.random() * TAU, y0: y, z0: z, x0: x }, o || {})); return m; };
+    const lamp = (x, z, h, c) => { dC(b, x, Yd + h / 2, z, .07, h, dark, 0, 0, 6); dB(b, x, Yd + h, z, .5, .2, .3, dark); dS(win, x, Yd + h - .14, z, .14, c || '#fff2c8'); F.lights.push([x, Yd + h - .14, z]); };
+    deck.secs.forEach((sc, i) => {
+      const p = P[i], T = DH_PBY[p.t], z0 = sc.z0 * CS, z1 = z0 + sc.L * CS, zm = (z0 + z1) / 2, X = sc.W / 2 * CS, len = z1 - z0, pc = paintOf(sc.s), ac = T.ac;
+      // the hitch to the section in front: a drawbar, two hydraulic rams (they work as the convoy moves), chains and a lamp
+      { const za = z0 - CS, zb = z0; dB(b, 0, Yd - .9, (za + zb) / 2, .5, .35, CS + .4, dark); dB(b, 0, Yd - .6, zb - .15, 1.2, .5, .3, steel); dB(b, 0, Yd - .6, za + .15, 1.2, .5, .3, steel);
+        for (const sx of [-.9, .9]) { dC(b, sx, Yd - .45, za + .55, .12, 1, '#4a4e56', Math.PI / 2, 0, 8); part(sx, Yd - .45, zb - .55, g => dC(g, 0, 0, 0, .07, 1, '#c8ccd2', Math.PI / 2, 0, 8), 'ram'); }
+        for (const sx of [-.45, .45]) part(sx, Yd - .5, (za + zb) / 2, g => { for (let j = 0; j < 5; j++) dT(g, 0, -.15 - j * .06, -.6 + j * .3, .1, .025, '#9aa0a8', 0, j & 1 ? Math.PI / 2 : 0, 6); }, 'chain');
+        part(0, Yd - .2, (za + zb) / 2, g => dS(g, 0, 0, 0, .12, '#ffa020'), 'blink'); }
+      // rust streaks and patched plates on the skirts: weathered metal
+      for (let j = 0; j < Math.round(len / 3); j++) { const zz = z0 + 1 + j * 3 + (j * 7 % 3) * .4; for (const s of [-1, 1]) dB(b, s * (X + .24), Yd - .5 - (j % 3) * .1, zz, .04, .5 + (j % 2) * .3, .9 + (j % 3) * .3, j % 2 ? rust : dhMix(pc, '#000', .25)); }
+      // a lamp post at the back corners of every platform (industrial lighting)
+      lamp(X + .35, z1 - .4, 3.4); lamp(-X - .35, z1 - .4, 3.4);
+      switch (p.t) {
+        case 'std': for (let zz = z0 + 1; zz < z1 - .5; zz += 2.2) for (const s of [-1, 1]) { dB(b, s * (X + .3), Yd + .6, zz, .18, 1.2, .18, steel); }
+          for (const s of [-1, 1]) dC(b, s * (X + .5), Yd + .35, zm, .3, len * .6, '#5a6a4a', Math.PI / 2, 0, 8); break;
+        case 'heavy': for (const s of [-1, 1]) { dB(b, s * (X + .4), Yd + .9, zm, .5, 1.8, len - .4, '#5a5f68'); dB(b, s * (X + .4), Yd + 1.85, zm, .7, .12, len - .2, ylw); dB(b, s * (X + .4), Yd - .05, zm, .7, .12, len - .2, ylw);
+            for (let zz = z0 + .6; zz < z1; zz += 1.2) dC(b, s * (X + .68), Yd + .9, zz, .06, .08, '#c8ccd2', 0, Math.PI / 2, 6);
+            for (const zz of [z0 + 1.2, z1 - 1.2]) { dB(b, s * (X + 1.1), Yd - .3, zz, 1.2, .4, .5, dark); part(s * (X + 1.6), Yd - .9, zz, g => { dC(g, 0, 0, 0, .14, 1.2, '#c8ccd2', 0, 0, 8); dB(g, 0, -.65, 0, .7, .12, .7, dark); }, 'outrig'); } }
+          for (let j = 0; j < 6; j++) dB(b, -X + .3 + j * (2 * X - .6) / 5, Yd + .06, z1 + .05, .5, .12, .1, j & 1 ? '#1c1d21' : ylw); break;
+        case 'equip': for (const s of [-1, 1]) { for (let zz = z0 + .9; zz < z1 - .5; zz += 1.6) { dB(b, s * (X + .6), Yd + .35, zz, .8, .7, 1.2, '#4a5a3a'); dB(b, s * (X + .6), Yd + .72, zz, .84, .06, 1.24, '#3a4a2e'); dB(b, s * (X + .6), Yd + .4, zz + .61, .3, .14, .02, '#e8e4da'); } }
+          dB(b, -X - .6, Yd + 1.8, z0 + .6, .2, 3.6, .2, dark); part(-X - .6, Yd + 3.7, z0 + .6, g => { dB(g, 0, 0, 0, 1.4, .1, .1, steel); dS(g, .7, 0, 0, .18, '#ff4a3a'); dS(g, -.7, 0, 0, .18, '#ff4a3a'); dC(g, 0, .2, 0, .25, .3, '#3a3d44'); }, 'spin', { v: 1.4 }); break;
+        case 'repair': for (const s of [-1, 1]) for (let zz = z0 + 1; zz < z1 - .5; zz += 2.4) { dB(b, s * (X + .5), Yd + .5, zz, .7, 1, 1.6, '#6a7078'); dB(b, s * (X + .86), Yd + .55, zz, .02, .5, .5, '#e8e4da'); dB(b, s * (X + .87), Yd + .55, zz, .02, .16, .4, '#5ab84a'); dB(b, s * (X + .87), Yd + .55, zz, .02, .4, .16, '#5ab84a'); }
+          dC(b, X + .7, Yd + 1.8, z1 - 1.6, .3, 3.6, '#d8b020', 0, 0, 8);
+          part(X + .7, Yd + 3.7, z1 - 1.6, g => { dR(g, -1.6, .1, 0, 3.6, .35, .35, '#d8b020', 0, 0, .1); dC(g, -3.3, -.8, 0, .03, 1.6, '#2a2a2e', 0, 0, 4); dT(g, -3.3, -1.7, 0, .18, .05, '#9aa0a8', 0, 0, 8); }, 'swing', { a: .9, f: .35, base: Math.PI / 2 });
+          part(-X - .4, Yd + .4, zm, g => dS(g, 0, 0, 0, .1, '#ffb030'), 'weld'); break;
+        case 'storage': { const cc = ['#3a6aa8', '#a8402a', '#3a8a5a', '#c8962a', '#6a6f78']; let j = 0;
+          for (const s of [-1, 1]) for (let zz = z0 + .2; zz + 2.8 < z1; zz += 3) { for (let h = 0; h < 2; h++) { const c = cc[(j++ * 3 + h) % cc.length]; dB(b, s * (X + .75), Yd + .55 + h * 1.1, zz + 1.4, 1.3, 1, 2.8, c); for (let r2 = 0; r2 < 6; r2++) dB(b, s * (X + 1.41), Yd + .55 + h * 1.1, zz + .3 + r2 * .45, .02, .9, .08, dhMix(c, '#000', .3)); } }
+          for (const s of [-1, 1]) for (let k = 0; k < 3; k++) dC(b, s * (X - .1), Yd + .45, z1 + .3 + k * .1 - 1, .3, .9, k & 1 ? '#3a6a3a' : '#7a3a2a', 0, 0, 8);
+          part(0, Yd + 3.4, zm, g => { dB(g, 0, 0, 0, 2 * X + 2.6, .25, .3, ylw); dB(g, 0, -.4, 0, .6, .5, .6, dark); dC(g, 0, -1.1, 0, .03, 1, '#2a2a2e', 0, 0, 4); }, 'gantry', { a: len * .3 });
+          for (const s of [-1, 1]) for (const zz of [zm - len * .35, zm + len * .35]) dB(b, s * (X + 1.6), Yd + 1.7, zz, .2, 3.4, .2, ylw); break; }
+        case 'crew': for (const s of [-1, 1]) for (let zz = z0 + .3; zz + 2.6 < z1; zz += 3) { dB(b, s * (X + .9), Yd + .8, zz + 1.3, 1.6, 1.6, 2.6, '#8a6a4a'); dR(b, s * (X + .9), Yd + 1.75, zz + 1.3, 1.9, .14, 2.9, '#6a6f78', 0, 0, s * .15);
+            dB(win, s * (X + 1.71), Yd + 1, zz + .8, .02, .45, .5, '#ffd27a'); dB(win, s * (X + 1.71), Yd + 1, zz + 1.8, .02, .45, .5, '#ffd27a'); dC(b, s * (X + .6), Yd + 2.1, zz + 2.2, .1, .8, '#3a3a3e', 0, 0, 6); F.ex.push([s * (X + .6), Yd + 2.6, zz + 2.2]); }
+          for (const s of [-1, 1]) dC(b, s * (X + .2), Yd + 1.3, z1 - .3, .05, 2.6, dark, 0, 0, 5);
+          part(0, Yd + 2.4, z1 - .3, g => { dB(g, 0, 0, 0, 2 * X + .4, .02, .02, '#e8e4da'); const cl = ['#c84a3a', '#3a6aa8', '#e8e4da', '#5a8a3a', '#d8b020']; for (let k = 0; k < 6; k++) dB(g, -X + .5 + k * (2 * X - 1) / 5, -.35, 0, .45, .6, .03, cl[k % 5]); }, 'cloth'); break;
+        case 'shop': dB(b, X + .9, Yd + .7, z0 + 1.3, 1.5, 1.4, 1.8, '#5a4a3e'); dC(b, X + 1.1, Yd + 2.6, z0 + 1.6, .3, 3, '#3a3434', 0, 0, 8); F.ex.push([X + 1.1, Yd + 4.2, z0 + 1.6]); dB(win, X + 1.66, Yd + .6, z0 + 1.3, .02, .5, .8, '#ff7a2a');
+          dB(b, -X - .9, Yd + 1.2, zm, 1.2, 2.4, 1.4, '#4a4e56'); part(-X - .9, Yd + 2, zm, g => { dB(g, 0, 0, 0, .7, .5, .7, '#3a3d44'); dC(g, 0, .6, 0, .12, 1, '#c8ccd2'); }, 'hammer');
+          for (const zz of [z1 - 1.2, z1 - 2.6]) part(-X - .5, Yd + 1.2, zz, g => { for (let k = 0; k < 8; k++) dB(g, 0, Math.cos(k / 8 * TAU) * .5, Math.sin(k / 8 * TAU) * .5, .14, .2, .2, '#c8a030'); dC(g, 0, 0, 0, .42, .14, '#a8862a', 0, Math.PI / 2, 12); }, 'gear', { v: zz === z1 - 1.2 ? 1.5 : -1.9 }); break;
+        case 'obs': { const tx = X + .8, tz = z1 - 1.4, h = 7; for (const [ox, oz] of [[-.6, -.6], [.6, -.6], [-.6, .6], [.6, .6]]) dC(b, tx + ox, Yd + h / 2, tz + oz, .07, h, steel, 0, 0, 5);
+          for (let y = 1; y < h; y += 1.4) { dB(b, tx, Yd + y, tz - .6, 1.2, .06, .06, steel); dB(b, tx, Yd + y, tz + .6, 1.2, .06, .06, steel); dR(b, tx, Yd + y + .7, tz - .6, .06, 1.6, .06, steel, 0, 0, .7); }
+          dB(b, tx, Yd + h + .1, tz, 1.8, .2, 1.8, dark); dB(b, tx, Yd + h + .6, tz + .85, 1.8, .8, .06, steel);
+          const sl = part(tx, Yd + h + .7, tz, g => { dC(g, 0, 0, -.2, .3, .5, '#3a3d44', Math.PI / 2, 0, 10); dS(g, 0, 0, -.47, .25, '#fff8d0', 1, 1, .3); }, 'sweep', { v: .6 });
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(3, 14, 12, 1, true), DHW.M.glow.clone()); cone.material.color.set('#fff2c0'); cone.material.opacity = 0; cone.rotation.x = -Math.PI / 2; cone.position.set(0, 0, -7.4); sl.add(cone); F.beam = cone; break; }
+        case 'util': for (const s of [-1, 1]) for (let zz = z0 + .2; zz < z1 - .4; zz += 1.7) { dR(b, s * (X + .35), Yd + .9, zz + .8, .3, 1.8, 1.6, dhMix(pc, '#444', .3), 0, 0, s * .12); dB(b, s * (X + .52), Yd + 1.4, zz + .8, .04, .2, 1.2, '#9a5ad8'); }
+          dB(b, -X - .9, Yd + .6, zm, 1.3, 1.2, 1.8, '#3a3d44'); part(-X - .9, Yd + .7, zm + .91, g => { for (let k = 0; k < 4; k++) dB(g, 0, 0, 0, .9, .1, .04, '#9aa0a8', ); dR(g, 0, 0, 0, .1, .9, .04, '#9aa0a8'); }, 'spinz', { v: 9 });
+          for (let k = 0; k < 3; k++) { const ax = X + .5, az = z1 - .8 - k * .8, ah = 2.6 + k * .8; dC(b, ax, Yd + ah / 2, az, .04, ah, '#2a2a2e', 0, 0, 4); part(ax, Yd + ah + .05, az, g => dS(g, 0, 0, 0, .09, '#ff3a3a'), 'blink'); } break;
+        case 'cmd': { const tz = zm, th = 6; dB(b, X + 1.2, Yd + th / 2, tz, 2, th, 2.6, dhMix(pc, '#333', .2)); dB(b, X + 1.2, Yd + th + .15, tz, 2.4, .3, 3, ylw);
+          for (let y = 1.2; y < th; y += 1.3) dB(win, X + 2.21, Yd + y, tz, .02, .5, 1.8, '#ffe8a0');
+          for (const s of [-1, 1]) { dB(b, s * (X + .3), Yd + .3, zm, .2, .6, len - .4, ylw); for (const zz of [z0 + .8, z1 - .8]) { dC(b, s * (X + .4), Yd + 2.6, zz, .06, 5.2, dark, 0, 0, 6); dS(b, s * (X + .4), Yd + 5.25, zz, .12, ylw); F.cmdFlags = F.cmdFlags || []; F.cmdFlags.push([s * (X + .4), Yd + 4.6, zz, s]); } }
+          part(X + 1.2, Yd + th + .9, tz, g => { dC(g, 0, -.3, 0, .1, .6, dark); dS(g, 0, .2, 0, 1, '#c8ccd2', 1, .3, 1, 12); dC(g, 0, .55, 0, .04, .5, dark); }, 'spin', { v: .8 });
+          for (const s of [-1, 1]) part(X + 1.2 + s * .9, Yd + th + .5, tz + 1.2, g => dS(g, 0, 0, 0, .14, '#ffa020'), 'blink'); break; }
+      }
+    });
+    // banners on the command platform, in the fortress's flag colour
+    if (F.cmdFlags) { const fc = dhCos('flag').v || '#ffb020'; F.cflags = F.cmdFlags.map(([x, y, z, s]) => { const g = new THREE.PlaneGeometry(1.2, 1.6, 4, 2); g.translate(0, 0, 0); const m = new THREE.Mesh(g, DHW.M.flag.clone()); m.material.color.set(fc); m.position.set(x + s * .65, y, z); m.rotation.y = Math.PI / 2; F.g.add(m); return m; }); }
+  }
+  // the moving machinery, every frame
+  function dhwPlatAnim(F, dt, run) {
+    if (!F.pa) return; const t = DHW.t, sp = run ? Math.min(1, run.spd / 10) : .25;
+    for (const A of F.pa) { const m = A.m;
+      switch (A.k) {
+        case 'ram': m.position.z = A.z0 + Math.sin(t * 2.2 + A.ph) * .12 * (.3 + sp); break;
+        case 'chain': m.rotation.x = Math.sin(t * 3 + A.ph) * .25 * (.3 + sp); m.rotation.z = Math.sin(t * 2.3 + A.ph) * .12; break;
+        case 'blink': m.visible = Math.sin(t * 5 + A.ph) > 0; break;
+        case 'outrig': m.position.y = A.y0 + (run ? .35 : 0) * Math.min(1, (A.e = (A.e || 0) + dt) / 2); break;
+        case 'spin': m.rotation.y += dt * A.v; break;
+        case 'spinz': m.rotation.z += dt * A.v * (.3 + sp); break;
+        case 'gear': m.rotation.x += dt * A.v; break;
+        case 'swing': m.rotation.y = A.base + Math.sin(t * A.f + A.ph) * A.a; break;
+        case 'sweep': m.rotation.y = Math.sin(t * A.v + A.ph) * 1.2; break;
+        case 'weld': m.visible = Math.random() < .5; m.scale.setScalar(.6 + Math.random()); if (Math.random() < dt * 8) dhSparks((run ? run.F.x : 0) + m.position.x, m.position.y, m.position.z, 2, '#ffb030'); break;
+        case 'gantry': m.position.z = A.z0 + Math.sin(t * .4 + A.ph) * A.a; break;
+        case 'cloth': m.rotation.x = Math.sin(t * (run ? 6 : 2) + A.ph) * (run ? .5 : .15) + (run ? .4 : 0); break;
+        case 'hammer': { const c = (t * 1.3 + A.ph) % 1; m.position.y = A.y0 + (c < .8 ? c / .8 * .9 : (1 - c) / .2 * .9); if (c > .97 && !A.hit) { A.hit = 1; dhSparks((run ? run.F.x : 0) + m.position.x, A.y0 - .3, m.position.z, 4, '#ffb030'); } if (c < .5) A.hit = 0; break; }
+      } }
+    if (F.beam) F.beam.material.opacity = .1 * Math.min(1, (DHX.nightK || 0) * 1.6);
+    if (F.cflags) F.cflags.forEach((m, i) => { m.rotation.x = Math.sin(t * (run ? 7 : 2.5) + i) * .12; });
+  }
+
+  /* ---------- the camera: zoom and a look at one section at a time (the garage and the builder) ---------- */
+  DHW.zoom = 1; DHW.focus = -1;
+  // what the garage camera looks at: { z, size } of the whole convoy (focus -1), the fortress (0) or one platform
+  function dhCamFocus(F, deck) {
+    const f = DH.ph === 'build' && DHU.E ? DHU.E.s : DHW.focus; if (f < 0 || !deck) return null;
+    if (f === 0) { const z0 = deck.rows0 * DH_CS, z1 = (deck.L + deck.R) * DH_CS; return { z: (z0 + z1) / 2, size: Math.max(z1 - z0, (deck.W / 2 + deck.Sd) * DH_CS * 2.4, 14) }; }
+    const sc = deck.secs[f - 1]; if (!sc) return null; const z0 = sc.z0 * DH_CS, z1 = z0 + sc.L * DH_CS;
+    return { z: (z0 + z1) / 2, size: Math.max(z1 - z0, sc.W * DH_CS * 1.3, 12) };
+  }
+  const dhFocusName = f => f < 0 ? 'Whole convoy' : f === 0 ? 'The fortress' : (f + '. ' + DH_PBY[dhPlats()[f - 1].t].n);
+  function dhFocusSet(f) { const n = dhPlats().length; DHW.focus = f > n ? -1 : f < -1 ? n : f; dhuZoomUi(); }
+  function dhuZoomUi() {
+    const el = DHU.el && DHU.el.querySelector('.dh-zoom'); if (!el) return; const n = dhPlats().length, lab = el.querySelector('.fl');
+    if (lab) lab.textContent = dhFocusName(DHW.focus); el.classList.toggle('one', !n);
+  }
+  // the zoom buttons, the section picker and pinch or wheel zoom (garage only)
+  function dhuZoomMount() {
+    if (!DHU.el) return; const old = DHU.el.querySelector('.dh-zoom'); if (old) old.remove();
+    const n = dhPlats().length, z = document.createElement('div'); z.className = 'dh-zoom' + (n ? '' : ' one');
+    z.innerHTML = `<button data-z="in" aria-label="Zoom in">+</button><button data-z="out" aria-label="Zoom out">−</button><div class="fp"><button data-z="prev" aria-label="Previous section">‹</button><span class="fl">${esc(dhFocusName(DHW.focus))}</span><button data-z="next" aria-label="Next section">›</button></div>`;
+    DHU.el.appendChild(z);
+    z.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); dhSfx('ui'); const k = b.dataset.z;
+      if (k === 'in') DHW.zoom = Math.max(.35, DHW.zoom / 1.3); else if (k === 'out') DHW.zoom = Math.min(1.6, DHW.zoom * 1.3); else if (k === 'next') dhFocusSet(DHW.focus + 1); else dhFocusSet(DHW.focus - 1); });
+    if (!DHU.zoomOn) { DHU.zoomOn = 1; const P = new Map(); let d0 = 0, z0 = 1;
+      const ok = e => DH.ph === 'garage' && !DHU.tab && !e.target.closest('button,.dh-gar,.dh-sheet,.dh-dlg,input');
+      DHU.el.addEventListener('wheel', e => { if (!ok(e)) return; e.preventDefault(); DHW.zoom = Math.max(.35, Math.min(1.6, DHW.zoom * Math.exp(e.deltaY * .0015))); }, { passive: false });
+      DHU.el.addEventListener('pointerdown', e => { if (!ok(e) || e.pointerType === 'mouse') return; P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 2) { const [a, b2] = [...P.values()]; d0 = Math.hypot(a[0] - b2[0], a[1] - b2[1]); z0 = DHW.zoom; } });
+      DHU.el.addEventListener('pointermove', e => { if (!P.has(e.pointerId)) return; P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 2 && d0 > 20) { const [a, b2] = [...P.values()]; DHW.zoom = Math.max(.35, Math.min(1.6, z0 * d0 / Math.max(20, Math.hypot(a[0] - b2[0], a[1] - b2[1])))); } });
+      const up = e => { P.delete(e.pointerId); if (P.size < 2) d0 = 0; }; DHU.el.addEventListener('pointerup', up); DHU.el.addEventListener('pointercancel', up); }
+  }
+
+  /* ---------- the convoy in the expand panel ---------- */
+  function dhPlatIco(t, s) {
+    const T = DH_PBY[t], c = T.ac, k = '#0e1014'; let g = `<rect x="3" y="18" width="34" height="9" rx="2" fill="#4a4e56" stroke="${k}" stroke-width="2"/><circle cx="10" cy="30" r="4" fill="#1c1d21" stroke="${k}" stroke-width="1.5"/><circle cx="30" cy="30" r="4" fill="#1c1d21" stroke="${k}" stroke-width="1.5"/>`;
+    const top = { std: `<rect x="6" y="12" width="2" height="6" fill="${c}"/><rect x="16" y="12" width="2" height="6" fill="${c}"/><rect x="26" y="12" width="2" height="6" fill="${c}"/>`,
+      heavy: `<rect x="4" y="11" width="32" height="7" fill="#5a5f68" stroke="${k}" stroke-width="1.5"/><path d="M6 11 v7 M12 11 v7 M18 11 v7 M24 11 v7 M30 11 v7" stroke="${c}" stroke-width="2"/>`,
+      equip: `<rect x="6" y="12" width="7" height="6" fill="#4a5a3a" stroke="${k}"/><rect x="15" y="12" width="7" height="6" fill="#4a5a3a" stroke="${k}"/><rect x="28" y="4" width="2" height="14" fill="#3a3d44"/><circle cx="29" cy="4" r="2.5" fill="${c}"/>`,
+      repair: `<rect x="8" y="3" width="2.5" height="15" fill="${c}"/><path d="M9 4 L30 6" stroke="${c}" stroke-width="2.5"/><path d="M29 6 v6" stroke="${k}"/><path d="M20 10 h6 M23 7 v6" stroke="#fff" stroke-width="2"/>`,
+      storage: `<rect x="4" y="11" width="15" height="7" fill="#3a6aa8" stroke="${k}"/><rect x="20" y="11" width="15" height="7" fill="#a8402a" stroke="${k}"/><rect x="10" y="4" width="15" height="7" fill="#3a8a5a" stroke="${k}"/>`,
+      crew: `<path d="M5 18 v-7 l7 -4 l7 4 v7 z" fill="#8a6a4a" stroke="${k}"/><path d="M21 18 v-7 l7 -4 l7 4 v7 z" fill="#8a6a4a" stroke="${k}"/><rect x="10" y="12" width="3" height="3" fill="#ffd27a"/><rect x="26" y="12" width="3" height="3" fill="#ffd27a"/>`,
+      shop: `<rect x="5" y="10" width="10" height="8" fill="#5a4a3e" stroke="${k}"/><rect x="9" y="2" width="3" height="8" fill="#3a3434"/><circle cx="27" cy="13" r="5" fill="${c}" stroke="${k}"/><circle cx="27" cy="13" r="2" fill="#1c1d21"/>`,
+      obs: `<path d="M26 18 L28 3 L32 3 L34 18" fill="none" stroke="#7a828c" stroke-width="1.8"/><rect x="25" y="1" width="10" height="3" fill="#2e3238"/><path d="M26 2 L4 9 L4 14 Z" fill="#fff2c0" opacity=".5"/>`,
+      util: `<path d="M4 18 v-8 h14 v8" fill="#5a5f68" stroke="${k}"/><rect x="6" y="12" width="10" height="1.5" fill="${c}"/><path d="M26 18 v-14 M30 18 v-11 M34 18 v-8" stroke="#2a2a2e" stroke-width="1.5"/><circle cx="26" cy="4" r="1.5" fill="#ff3a3a"/>`,
+      cmd: `<rect x="22" y="4" width="10" height="14" fill="#5a4a7a" stroke="${k}"/><rect x="21" y="3" width="12" height="2" fill="${c}"/><ellipse cx="27" cy="1.5" rx="5" ry="1.5" fill="#c8ccd2"/><path d="M8 18 v-12" stroke="#2a2a2e" stroke-width="1.2"/><path d="M8 6 h7 v5 h-7" fill="${c}"/>` }[t];
+    return `<svg class="dh-pi" viewBox="0 0 40 36" width="${s || 44}" height="${(s || 44) * .9}" aria-hidden="true">${top}${g}</svg>`;
+  }
+  function dhuConvoy() {
+    const d = dhS(), P = dhPlats(), mx = dhPlatMax(), nx = dhPlatNext(), body = dhuE('dhBody');
+    let h = `<div class="dh-cv-hd"><div><h3>Convoy: ${P.length} / ${mx} platform${mx === 1 ? '' : 's'}</h3><p>${mx >= 10 ? 'The biggest convoy on the road.' : 'Complete level ' + nx + ' to pull ' + (mx + 1) + '.'} Each platform is its own deck in the builder.</p></div>
+      <div class="dh-cv-strip">${'<i class="cab"></i>' + P.map(p => `<i style="background:${DH_PBY[p.t].ac};width:${8 + p.l * 1.6}px"></i>`).join('') + Array.from({ length: mx - P.length }, () => '<i class="open"></i>').join('')}</div></div>`;
+    if (P.length) h += `<div class="dh-sub">Your platforms, front to back</div><div class="dh-cards cv">${P.map((p, i) => { const T = DH_PBY[p.t], cw = dhPlatUpCost(p, 'w'), cl = dhPlatUpCost(p, 'l'), wm = p.w >= T.w[1], lm = p.l >= T.l[1];
+      return `<div class="dh-card cvp" style="--rc:${T.ac}" data-i="${i}"><div class="row"><span class="pic">${dhPlatIco(p.t)}</span><div style="flex:1;min-width:0"><h3>${i + 1}. ${esc(T.n)}</h3><span class="dh-tag">${p.w}×${p.l} cells</span> <span class="dh-tag">${d.items.filter(it => it.on && it.s === i + 1).length} pieces</span></div></div>
+        <p class="fx">${esc(T.fx(dhPlatUps(p)))}</p>
+        <div class="row"><button class="u-btn ${wm ? 'off' : 'pri'}" data-a="w" ${wm ? 'disabled' : ''}>${wm ? 'Widest' : 'Wider ' + dhuG(cw)}</button><button class="u-btn ${lm ? 'off' : 'pri'}" data-a="l" ${lm ? 'disabled' : ''}>${lm ? 'Longest' : 'Longer ' + dhuG(cl)}</button></div>
+        <div class="row"><button class="u-btn" data-a="view">View</button><button class="u-btn" data-a="build">Build</button><button class="u-btn" data-a="paint">Paint</button><button class="u-btn red" data-a="scrap">Scrap</button></div></div>`; }).join('')}</div>`;
+    h += `<div class="dh-sub" style="margin-top:10px">Hitch a new platform${P.length < mx ? ' (' + dhuG(dhPlatCost('std')) + ' and up)' : ''}</div><div class="dh-cards cv">${DH_PLAT.map(T => { const why = dhPlatWhy(T.id);
+      return `<div class="dh-card cvt${why ? ' lock' : ''}" style="--rc:${T.ac}" data-t="${T.id}"><div class="row"><span class="pic">${dhPlatIco(T.id)}</span><div style="flex:1;min-width:0"><h3>${esc(T.n)}</h3><span class="dh-tag">${T.w[0]}×${T.l[0]} → ${T.w[1]}×${T.l[1]}</span></div></div>
+        <p>${esc(T.d)}</p><p class="fx">${esc(T.fx(0))}</p>${why ? `<div class="dh-lk">${IC('lock')}<span>${esc(why)}</span></div>` : `<div class="row"><button class="u-btn pri" data-a="buy">${dhuG(dhPlatCost(T.id))}</button></div>`}</div>`; }).join('')}</div>`;
+    body.innerHTML = h;
+    body.onclick = e => {
+      const b = e.target.closest('button'); if (!b || b.disabled || !b.closest('.dh-cards.cv')) return; e.stopPropagation(); dhSfx('ui'); const card = b.closest('.dh-card'), a = b.dataset.a;
+      if (card && card.dataset.t && a === 'buy') { const T = DH_PBY[card.dataset.t], c = dhPlatCost(T.id); if (d.gears < c) return dhuNoGears(c);
+        return dhuAsk('Hitch a ' + T.n + '?', `${esc(T.d)} ${esc(T.fx(0))}. It costs ${dhuG(c)} and goes on the back of the convoy.`, 'Hitch it', () => { if (dhPlatBuy(T.id)) { dhuBanner(T.n.toUpperCase(), 'Hitched to the convoy', 'gold'); DHW.camSnap = false; DHW.focus = dhPlats().length; } dhuRefreshG(); dhuConvoy(); }); }
+      const i = card ? +card.dataset.i : -1, p = P[i]; if (!p) return; const T = DH_PBY[p.t];
+      if (a === 'w' || a === 'l') { const c = dhPlatUpCost(p, a); if (d.gears < c) return dhuNoGears(c);
+        return dhuAsk((a === 'w' ? 'Widen' : 'Lengthen') + ' the ' + T.n + '?', `+2 ${a === 'w' ? 'columns' : 'rows'} of deck for ${dhuG(c)}. Nothing on it moves.`, a === 'w' ? 'Widen' : 'Lengthen', () => { dhPlatGrow(i, a); DHW.focus = i + 1; dhuRefreshG(); dhuConvoy(); }); }
+      if (a === 'view') { DHW.focus = i + 1; DHW.zoom = 1; dhuClose(); dhuZoomUi(); return; }
+      if (a === 'build') { dhuClose(); dhuOpen('build'); if (DHU.E) { DHU.E.s = i + 1; dhuBRefresh(); } return; }
+      if (a === 'paint') { DHU.ppI = i; const own = DH_COS.filter(c => c.cat === 'paint' && d.cown[c.id]);
+        return dhuAsk('Paint the ' + T.n, `<div class="dh-pp">${['', ...own.map(c => c.id)].map(id => `<button data-p="${id}" class="${p.c === id ? 'on' : ''}" style="background:${id ? DH_CBY[id].v : 'linear-gradient(135deg,#7d7a72 50%,#3a3d44 50%)'}" title="${id ? esc(DH_CBY[id].n) : 'Same as the fortress'}"></button>`).join('')}</div><span class="dh-sub">The first one matches the fortress. Unlock more paints in the paint shop.</span>`, 'Done', () => {}); }
+      if (a === 'scrap') return dhuAsk('Scrap the ' + T.n + '?', `You get back ${dhuG(Math.floor(p.sp * .5))} (half of what it cost). The pieces on it go into storage and the platforms behind it move up.`, 'Scrap it', () => { const g = dhPlatScrap(i); dhuToast('+' + fmt(g) + ' gears back', 'gear'); DHW.focus = -1; dhuRefreshG(); dhuConvoy(); }, true);
+    };
+    // the paint picker lives in the dialog: pick, and it is applied at once
+    if (!DHU.ppOn) { DHU.ppOn = 1; DHU.el.addEventListener('click', e => { const b = e.target.closest('.dh-pp button'); if (!b) return; e.stopPropagation(); const dlg = b.closest('.dh-dlg'), all = [...dlg.querySelectorAll('.dh-pp button')];
+      const i = DHU.ppI; const p = dhPlats()[i]; if (!p) return; p.c = b.dataset.p; DH.ver++; dhSave(); all.forEach(x => x.classList.toggle('on', x === b)); dhSfx('ui'); }, true); }
+  }
+
+  /* ---------- achievements ---------- */
+  {
+    const A = (stat, key, steps, names, gear, txt) => steps.forEach((n, i) => { const a = { id: key + '_' + (i + 1), stat, n: names[i], need: n, g: gear[i], d: txt(n) }; DH_ACH.push(a); DH_ABY[a.id] = a; });
+    A('plats', 'plat', [1, 3, 5, 8, 10], ['Hitched Up', 'Convoy Commander', 'Road Train', 'Rolling Town', 'Rolling City'], [100, 600, 2000, 6000, 15000], n => n === 1 ? 'Hitch a platform to the convoy' : `Pull ${n} platforms at once`);
+    A('platKinds', 'platk', [4, 10], ['Mixed Convoy', 'Ultimate Convoy'], [800, 10000], n => `Own ${n} different kinds of platform`);
+    A('platUps', 'platup', [5, 25], ['Stretched Out', 'Mobile Settlement'], [400, 4000], n => `Make platforms wider or longer ${n} times`);
+    A('platCmd', 'platcmd', [1], ['Highway Monarch'], [5000], () => 'Hitch the Legendary Command Platform');
+  }
+  function dhStatOf5(k) {
+    const P = dhS().plat || [];
+    switch (k) { case 'plats': return P.length; case 'platKinds': return new Set(P.map(p => p.t)).size; case 'platUps': { let n = 0; for (const p of P) n += dhPlatUps(p); return n; } case 'platCmd': return P.some(p => p.t === 'cmd') ? 1 : 0; }
+    return 0;
+  }
+
+  const DH_CVCSS = `.dh-zoom{position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top));z-index:6;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}
+.dh-zoom>button,.dh-zoom .fp button{pointer-events:auto;width:38px;height:38px;border-radius:12px;border:2px solid #0e1014;background:linear-gradient(#4a5266,#2a303d);color:#fff;font:400 24px/1 var(--u-fh);box-shadow:0 3px 0 #0e1014;cursor:pointer}
+.dh-zoom .fp{display:flex;align-items:center;gap:4px;pointer-events:auto;background:rgba(14,16,20,.7);border-radius:14px;padding:3px}.dh-zoom .fp button{width:30px;height:30px;font-size:20px;border-radius:10px}
+.dh-zoom .fl{font:800 11px/1.1 var(--u-fb);color:#fff;max-width:120px;text-align:center}.dh-zoom.one .fp{display:none}
+.dh-cv-hd{background:linear-gradient(90deg,#3a2a12,#262a34);border:2px solid #0e1014;border-radius:14px;padding:10px;margin-bottom:8px;display:flex;flex-direction:column;gap:8px}.dh-cv-hd h3{margin:0;font:400 18px/1.1 var(--u-fh);color:#ffc24a}.dh-cv-hd p{margin:3px 0 0;font:600 12px/1.3 var(--u-fb);color:#c8d0dc}
+.dh-cv-strip{display:flex;gap:3px;align-items:center;flex-wrap:wrap}.dh-cv-strip i{display:block;height:14px;width:20px;border-radius:3px;border:2px solid #0e1014}.dh-cv-strip i.cab{background:#7d848c;width:30px}.dh-cv-strip i.open{background:transparent;border-style:dashed;border-color:#5a6070}
+.dh-cards.cv{grid-template-columns:1fr!important}.dh-cards.cv .dh-card{border-left:5px solid var(--rc)}.dh-cards.cv .pic{width:50px;height:46px;display:flex;align-items:center;justify-content:center;background:#1a1d24;border-radius:10px;margin-right:8px;flex:0 0 50px}
+.dh-cards.cv .row{display:flex;gap:6px;align-items:center}.dh-cards.cv .row .u-btn{flex:1;font-size:12px;padding-left:4px;padding-right:4px}.dh-cards.cv p.fx{color:#9bff5a;font-weight:800}
+.dh-pp{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}.dh-pp button{width:40px;height:40px;border-radius:50%;border:3px solid #0e1014;cursor:pointer}.dh-pp button.on{outline:3px solid #ffd23f;outline-offset:1px}`;
+  function dhConvCss() { if (document.getElementById('dhCvCss')) return; const s = document.createElement('style'); s.id = 'dhCvCss'; s.textContent = DH_CVCSS; document.head.appendChild(s); }
+  try { dhConvCss(); } catch (e) {}
+  try { if (GAME.test && GAME.test.dh) GAME.test.dh.conv = { fix: raw => dhPlatFix(raw.plat, raw, { exp: { wid: (raw.exp && raw.exp.wid) || 0 } }), K: k => dhConvK(k), P: () => dhPlats(), buy: t => dhPlatBuy(t), grow: (i, a) => dhPlatGrow(i, a), scrap: i => dhPlatScrap(i), max: () => dhPlatMax(), focus: f => dhFocusSet(f), zoom: z => { DHW.zoom = z; } }; } catch (e) {}
   /* HQ: the game's IIFE (opened in 00-game.js) closes here, after the headquarters parts 91-96, so every part shares one scope */
 })();
 

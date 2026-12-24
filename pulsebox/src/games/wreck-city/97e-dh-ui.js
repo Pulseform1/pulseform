@@ -231,9 +231,10 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
       </div></div>`;
     dhuClick(dhuE('dhX'), () => dhClose()); dhuClick(dhuE('dhGo'), () => dhuStart(L)); dhuRepBtn(dhuE('dhRepG'), () => dhuGarage());
     for (const b of DHU.el.querySelectorAll('.dh-tile')) dhuClick(b, () => dhuOpen(b.dataset.v));
+    try { dhuZoomMount(); } catch (e) {}   // zoom and the section picker (97i)
     DHW.camSnap = false;
   }
-  const dhuExpReady = () => { const d = dhS(); return !dhTierWhy() && dhTierNext() && d.gears >= dhTierNext().cost; };
+  const dhuExpReady = () => { const d = dhS(); return (!dhTierWhy() && dhTierNext() && d.gears >= dhTierNext().cost) || (dhPlats().length < dhPlatMax() && d.gears >= dhPlatCost('std')); };
   function dhuIntro() {
     const w = document.createElement('div'); w.className = 'dh-intro'; w.innerHTML = `<div><h2>DEAD HIGHWAY</h2>
       <p>Your fortress never stops rolling. The dead pour onto the highway and try to climb aboard: the equipment on your deck fights them off.</p>
@@ -345,6 +346,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
       w.innerHTML = `<h1>LEVEL ${r.L} COMPLETE</h1><div class="card"><div class="ln"><span>Zombies defeated</span><span>${fmt(r.kills)}</span></div><div class="ln"><span>Gears collected</span><span>${dhuG(r.gears)}</span></div>
         <div class="ln"><span>${res.first ? 'Level reward' : 'Replay reward'}</span><span>${dhuG(res.g)}</span></div>${m ? `<div class="ln"><span>Milestone: level ${m.L}</span><span>${dhuG(m.g)}</span></div>` : ''}${res.reg ? `<div class="ln"><span>${esc(res.reg.reg.n)} complete!</span><span>${dhuG(res.reg.g)}</span></div>` : ''}
         ${res.mats && Object.keys(res.mats).length ? `<div class="ln parts"><span>Parts found</span><span>${Object.keys(res.mats).map(k => `<i title="${esc(DH_MBY[k].n)}">${dhMatIco(k, 18)}${res.mats[k]}</i>`).join('')}</span></div>` : ''}
+        ${res.kitsP ? `<div class="ln"><span>Workshop platform</span><span style="color:#9bff5a">+${res.kitsP} repair kit${res.kitsP > 1 ? 's' : ''}</span></div>` : ''}
         ${res.bps && res.bps.length ? `<div class="ln"><span>Blueprint found</span><span style="color:#8ac0ff">${res.bps.map(b => esc(b.n)).join(', ')}</span></div>` : ''}
         <div class="ln"><span>Distance</span><span>${(r.dist / DH_MILE_U).toFixed(2)} mi</span></div>
         ${res.cos.length || res.title ? `<div class="dh-sub">Unlocked</div><div class="dh-unl">${res.cos.map(c => `<span>${esc(c.n)}</span>`).join('')}${res.title ? `<span>Title: ${esc(res.title)}</span>` : ''}</div>` : ''}
@@ -364,7 +366,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
 
   /* ---------- the panels (shop, expand, paint, records, levels, build) ---------- */
   function dhuOpen(v) {
-    DHU.tab = v; if (v === 'build') return dhuBuild();
+    DHU.tab = v; { const zz = DHU.el.querySelector('.dh-zoom'); if (zz) zz.remove(); } if (v === 'build') return dhuBuild();
     const sh = document.createElement('div'); sh.className = 'dh-sheet full'; sh.id = 'dhSheet'; sh.style.zIndex = 20;   /* above the garage's labels */
     const title = { shop: 'EQUIPMENT', expand: 'EXPAND', paint: 'PAINT SHOP', records: 'RECORDS', levels: 'WORLD MAP', map: 'WORLD MAP', craft: 'WORKSHOP', inv: 'INVENTORY' }[v];
     sh.innerHTML = `<div class="dh-sh"><h2>${title}</h2><span class="dh-pill" id="dhGP2">${dhuG(dhS().gears)}</span><button class="dh-ib" id="dhSX" aria-label="Close">${IC('close')}</button></div><div class="dh-tabs" id="dhTabs"></div><div class="dh-body" id="dhBody"></div>`;
@@ -438,8 +440,10 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
       <span class="dh-sub">Footprint ${q.w}×${q.l} cells · turns all the way round to aim</span>`, 'Buy', () => dhuBuy(q));
   }
   // expansions and the tier
-  function dhuExpand() {
-    dhuE('dhTabs').innerHTML = ''; const d = dhS(), T = DH_TIERS[d.tier], nt = dhTierNext(), why = dhTierWhy(), body = dhuE('dhBody');
+  function dhuExpand(tab) {
+    tab = tab || DHU.xTab || 'fort'; DHU.xTab = tab; dhuTabs([['fort', 'Fortress'], ['conv', 'Convoy (' + dhPlats().length + '/' + dhPlatMax() + ')']], tab, dhuExpand);
+    if (tab === 'conv') return dhuConvoy(); dhuE('dhBody').onclick = null;
+    const d = dhS(), T = DH_TIERS[d.tier], nt = dhTierNext(), why = dhTierWhy(), body = dhuE('dhBody');
     body.innerHTML = `<div class="dh-list"><div class="dh-li" style="background:linear-gradient(90deg,#3a2a12,#262a34)"><div class="tx"><h3>Tier ${d.tier + 1}: ${esc(T.n)}</h3><p>${esc(T.d)}</p>
       ${nt ? `<p>Next: <b>${esc(nt.n)}</b>: ${esc(nt.d)} ${why ? '(' + esc(why) + ')' : ''}</p>` : '<p>The top tier. Long may it reign.</p>'}</div>${nt ? `<button class="u-btn ${why ? 'off' : 'pri'}" data-t="1" ${why ? 'disabled' : ''}>${why ? IC('lock') : dhuG(nt.cost)}</button>` : ''}</div>
       <div class="dh-sub">Growing the fortress never moves a piece you placed. The camera pulls back as it grows.</div>
@@ -508,6 +512,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   /* ---------- the builder: the deck as a grid, pieces dragged and dropped ---------- */
   function dhuBuild() {
     DH.ph = 'build'; DH.cover = false; const brk = DHU.el.querySelector('.dh-brk'); if (brk) brk.remove();
+    { const gg = DHU.el.querySelector('.dh-gar'); if (gg) gg.style.visibility = 'hidden'; }   // the garage's labels no longer show through the grid
     const el = document.createElement('div'); el.className = 'dh-bld';
     el.innerHTML = `<div class="dh-sh" style="margin:0 0 6px"><h2 style="font-size:20px">BUILD</h2><div class="dh-tabs" id="dhBT" style="padding:0;flex:1"></div><span class="dh-pill" id="dhGP2">${dhuG(dhS().gears)}</span><button class="dh-ib" id="dhBX" aria-label="Done">${IC('check')}</button></div>
       <canvas id="dhCv"></canvas><div class="dh-acts" id="dhActs"></div><div class="dh-tray" id="dhTray"></div>`;
@@ -519,7 +524,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     dhuBRefresh();
   }
   function dhuBRefresh() {
-    const E = DHU.E; if (!E) return; const deck = dhDeckNow(), secs = [['0', 'Main deck']].concat(deck.secs.map(s => ['' + s.s, 'Trailer ' + s.s]));
+    const E = DHU.E; if (!E) return; const deck = dhDeckNow(), secs = [['0', deck.secs.length > 2 ? 'Main' : 'Main deck']].concat(deck.secs.map(s => ['' + s.s, s.s + '. ' + DH_PBY[s.t].sn]));
     if (E.s > deck.secs.length) E.s = 0;
     const bt = dhuE('dhBT'); bt.innerHTML = secs.length > 1 ? secs.map(([k, n]) => `<button data-k="${k}" class="${+k === E.s ? 'on' : ''}">${n}</button>`).join('') : '';
     for (const b of bt.children) dhuClick(b, () => { E.s = +b.dataset.k; E.sel = null; if (E.held && !E.held.isNew) E.held = null; E.pan = 0; dhuBRefresh(); });

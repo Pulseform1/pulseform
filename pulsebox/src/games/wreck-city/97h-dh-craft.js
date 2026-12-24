@@ -168,7 +168,7 @@
   // a supply station: parts on top of what it gave already (out: the lines its result shows)
   function dhMatStation(r, s, out) {
     if (s.cos) return; const i = dhRi(s.rar), n0 = [2, 2, 3, 3, 5][i];
-    const n = Math.max(1, Math.round(n0 * dhCraftK('mats') * (dhBonOn('supply') ? 1.5 : 1)));
+    const n = Math.max(1, Math.round(n0 * dhCraftK('mats') * dhConvK('mats') * (dhBonOn('supply') ? 1.5 : 1)));
     const got = dhMatRoll(r.L, n - 1, DH_RO[Math.min(4, i + 1)]); dhMatMerge(got, dhMatRoll(r.L, 1, s.rar, s.rar));
     // the very best stations past the coast can hold a legendary fragment
     if (i >= 2 && dhMatOk('legend', dhRegOf(r.L)) && Math.random() < [0, 0, .08, .2, .6][i]) got.legend = (got.legend || 0) + 1;
@@ -185,7 +185,8 @@
       C.got['boss' + L] = 1; dhMatMerge(got, dhMatRoll(L, 2, top, 'rare')); if (L >= 50) got.legend = (got.legend || 0) + 1;
       const b = dhBpGive(); if (b) out.bps.push(b);
     }
-    dhMatAdd(got); out.mats = dhMatMerge(got, out.reg && out.reg.mats || {});   // the region's parts (already in the save) shown with the rest
+    dhMatAdd(got); out.mats = dhMatMerge(got, out.reg && out.reg.mats || {});
+    const kk = dhConvKits(); if (kk && first) { C.kits.kit = Math.min(99, C.kits.kit + kk); out.kitsP = kk; }   // the workshop platform makes repair kits (97i)   // the region's parts (already in the save) shown with the rest
   }
   // regions: a keepsake and parts when you reach one; parts and a blueprint when you clear one
   function dhCraftRegFind(g) {
@@ -217,7 +218,7 @@
     if (rc.kind === 'mod') { const m = dhMod(rc.mod); if (m >= rc.mk) return 'Built'; if (m < rc.mk - 1) return 'Build Mark ' + ['I', 'II', 'III', 'IV'][rc.mk - 2] + ' first'; }
     if (rc.kind === 'cos' && d.cown[rc.cos]) return 'Owned';
     for (const k in rc.need) if (dhMatN(k) < rc.need[k] * n) return 'Missing parts';
-    if (d.gears < rc.g * n) return 'Not enough gears';
+    if (d.gears < dhRcpG(rc) * n) return 'Not enough gears';
     return '';
   }
   const dhRcpMissing = (rc, n) => { const o = {}; for (const k in rc.need) { const m = rc.need[k] * (n || 1) - dhMatN(k); if (m > 0) o[k] = m; } return o; };
@@ -225,7 +226,7 @@
   function dhCraft(id, n) {
     const rc = DH_RBYID[id], d = dhS(), C = d && d.craft; n = Math.max(1, Math.min(rc && (rc.kind === 'kit' || rc.kind === 'can') ? 10 : 1, Math.floor(n || 1)));
     if (!rc || dhRcpWhy(rc, n)) return null;
-    if (!dhGearSpend(rc.g * n)) return null;
+    if (!dhGearSpend(dhRcpG(rc) * n)) return null;
     for (const k in rc.need) C.m[k] -= rc.need[k] * n;
     let it = null;
     if (rc.kind === 'mod') C.mods[rc.mod] = rc.mk;
@@ -233,7 +234,7 @@
     else if (rc.kind === 'can') C.can[rc.bon] = (C.can[rc.bon] || 0) + n;
     else if (rc.kind === 'cos') d.cown[rc.cos] = 1;
     else if (rc.kind === 'eq') {   // onto the first free spot of the deck, or into storage
-      it = { u: d.uid++, id: rc.eq, lv: 1, on: false, s: 0, x: 0, z: 0, r: 0, spent: rc.g, mats: Object.assign({}, rc.need) }; const sp = dhFreeSpot(d, dhDeckNow(), it, 0);
+      it = { u: d.uid++, id: rc.eq, lv: 1, on: false, s: 0, x: 0, z: 0, r: 0, spent: dhRcpG(rc), mats: Object.assign({}, rc.need) }; const sp = dhFreeSpot(d, dhDeckNow(), it, 0);
       if (sp) Object.assign(it, sp, { on: true }); d.items.push(it); C.st.comp++;
     }
     C.made[id] = (C.made[id] || 0) + n; C.st.crafted += n; if (rc.rar === 'legendary') C.st.leg += n;
@@ -280,7 +281,7 @@
       case 'modMax': return DH_MOD.filter(m => dhMod(m.id) >= 5).length; case 'modMarks': { let n = 0; for (const m of DH_MOD) n += dhMod(m.id); return n; }
       case 'keeps': return Object.keys(C.keep).length;
     }
-    return 0;
+    return dhStatOf5(k);
   }
 
   /* ---------- the exclusive components' models (asked by the equipment model builder) ---------- */
@@ -358,7 +359,7 @@
   const dhuMatStrip = () => `<div class="dh-mstrip">${DH_MAT.map(m => `<span title="${esc(m.n)}" style="--rc:${dhRarC(m.rar)}" class="${dhMatN(m.id) ? '' : 'none'}">${dhMatIco(m.id, 24)}<b>${fmt(dhMatN(m.id))}</b></span>`).join('')}</div>`;
   // what a recipe needs: every part with how many you have / how many it takes
   const dhuNeed = (rc, n) => `<div class="dh-need">${Object.keys(rc.need).map(k => { const h = dhMatN(k), w = rc.need[k] * (n || 1);
-    return `<span class="${h >= w ? 'ok' : 'no'}" title="${esc(DH_MBY[k].n)}">${dhMatIco(k, 20)}<em>${esc(DH_MBY[k].sn)}</em><b>${fmt(Math.min(h, 1e6))}/${fmt(w)}</b></span>`; }).join('')}${rc.g ? `<span class="${dhS().gears >= rc.g * (n || 1) ? 'ok' : 'no'} g">${dhuG(rc.g * (n || 1))}</span>` : ''}</div>`;
+    return `<span class="${h >= w ? 'ok' : 'no'}" title="${esc(DH_MBY[k].n)}">${dhMatIco(k, 20)}<em>${esc(DH_MBY[k].sn)}</em><b>${fmt(Math.min(h, 1e6))}/${fmt(w)}</b></span>`; }).join('')}${dhRcpG(rc) ? `<span class="${dhS().gears >= dhRcpG(rc) * (n || 1) ? 'ok' : 'no'} g">${dhuG(dhRcpG(rc) * (n || 1))}</span>` : ''}</div>`;
   function dhuRcpCard(rc, o) {
     o = o || {}; const why = dhRcpWhy(rc), C = dhC(), lockBp = rc.bp && !C.bp[rc.bp], stack = rc.kind === 'kit' || rc.kind === 'can';
     const own = rc.kind === 'kit' ? C.kits[rc.kit] : rc.kind === 'can' ? (C.can[rc.bon] || 0) : rc.kind === 'eq' ? dhOwnN(rc.eq) : 0;
