@@ -31,7 +31,7 @@ LLV=d2edf9de4d39d68e7a82a500e4a26b7bb98bd790   # Lost Luggage: first release, a 
 HWV=a9af7ed3228b2eb9557f324b9c796e40e806b0c8   # Hearthwake: first release, a turn-based 4X with paper interface and storybook leaders (page, media and hub entry)
 FBV=618e65ed   # Fusion or Bust: short eras, builds, timed crises, rival, gadgets, mini-games, unlocks, daily challenge (page, media and hub entry)
 ORV=35b24ad6   # Orbitrary: first release, daily rare answers, answer tally server (page, media, server and hub entry)
-AVV=e6e4fbb4ab683a861d17e24570f5c9f1b606a082   # Avatar studio: the creator page (built from this commit), the "Make your avatar" banner and its picture, avatars on the account button and profile
+AVV=6bcf4a75ed24adeb13ca24d64480bb1a59bf6ef2   # Avatar studio: the creator page (built from this commit), the avatar banner and its picture, avatars on the account button and profile
 CWH=52b59af   # Cloudwash: revamped look and spray, grime painted kind by kind, richer scenes, a STYLE shop of looks
 cd "$REPO"
 git worktree remove --force "$WT" 2>/dev/null || true; rm -rf "$WT"; git worktree prune; git worktree add -q --detach "$WT" aaed9ca
