@@ -140,6 +140,20 @@
   const DH_UCVBY = {}; for (const v of DH_UCV) DH_UCVBY[v.id] = v; const DH_UCPBY = {}; for (const p of DH_UCP) DH_UCPBY[p.id] = p;
   const dhUcNewOf = id => DH_QBY[id] ? { id, u: -1 } : null;
   function dhUcSpot(id) { const d = dhS(), deck = dhDeck(d), it = { id, u: -1 }; for (const r of [0, 1]) { const s = dhFreeSpot(d, deck, it, r); if (s) return s; } return null; }
+  // where a new piece is bolted on: spread over the deck (as far from the other pieces as it can get, a little toward the
+  // middle), so a growing truck fills out evenly instead of stacking everything down its centre line
+  function dhUcSpotSpread(id) {
+    const d = dhS(), deck = dhDeck(d), it = { id, u: -1 }, q = DH_QBY[id]; if (!q) return null; const ctr = [];
+    for (const o of d.items) { if (!o.on || !DH_QBY[o.id]) continue; const [w, l] = dhFoot(DH_QBY[o.id], o.r); ctr.push([o.x + w / 2, dhRow(deck, o.s, o.z) + l / 2]); }
+    let z0 = 1e9, z1 = -1e9; for (const key of deck.cells.keys()) { const [s2, , z] = key.split(':').map(Number), rz = dhRow(deck, s2, z); z0 = Math.min(z0, rz); z1 = Math.max(z1, rz + 1); }
+    const zm = (z0 + z1) / 2; let best = null, bs = -1e9;
+    for (const r of [0, 1]) { const [w, l] = dhFoot(q, r);
+      for (let s2 = 0; s2 <= deck.secs.length; s2++) for (let z = s2 ? 0 : deck.rows0; z < (s2 ? deck.secs[s2 - 1].L : deck.L + deck.R); z++) for (let x = -deck.half - 1; x <= deck.half; x++) {
+        if (!dhFits(d, deck, it, s2, x, z, r)) continue; const cx = x + w / 2, cz = dhRow(deck, s2, z) + l / 2;
+        let md = 2.6; for (const c of ctr) md = Math.min(md, Math.hypot(c[0] - cx, c[1] - cz));
+        const sc = md - .1 * Math.abs(cx) - .06 * Math.abs(cz - zm) - r * .01; if (sc > bs) { bs = sc; best = { s: s2, x, z, r }; } } }
+    return best || dhUcSpot(id);
+  }
   const dhUcHitchT = () => { const G = DHUC.g ? DHUC.g.plat : [], n = dhS().plat.length; return (G[n] && DH_PBY[G[n].t]) ? G[n] : null; };
   // every card that could be dealt right now
   function dhUcCands() {
@@ -197,7 +211,7 @@
   // put the picked card on the fortress
   function dhUcApply(c) {
     const r = DH.run, d = dhS(), rb = DHUC.rb; let fx = null;
-    if (c.t === 'new') { const sp = dhUcSpot(c.id); if (sp) { const it = Object.assign({ u: d.uid++, id: c.id, lv: c.lv, on: true, spent: 0 }, sp); d.items.push(it); fx = it; } }
+    if (c.t === 'new') { const sp = dhUcSpotSpread(c.id); if (sp) { const it = Object.assign({ u: d.uid++, id: c.id, lv: c.lv, on: true, spent: 0 }, sp); d.items.push(it); fx = it; } }
     else if (c.t === 'up') { for (const it of d.items) if (it.id === c.id && it.on && it.lv < DH_QMAX) it.lv++; fx = d.items.find(it => it.id === c.id && it.on); }
     else if (c.t === 'hull') d.hull[c.id] = c.lv;
     else if (c.t === 'hullup') d.hull[c.id] = Math.min(DH_HMAX, (d.hull[c.id] || 1) + 1);
@@ -284,7 +298,7 @@
   function dhUcTick() {
     const r = DH.run; if (!DHUC.on || DHUC.sim || !r || DHUC.ui || !(r.cq > 0) || DH.pause || DHU.tab || !DHU.el) return;
     if (!['wave', 'break', 'intro'].includes(r.ph) || DHU.el.querySelector('.dh-dlg, .dh-end')) return;
-    if (performance.now() - DHUC.t0 < 450) return; dhUcOpen();
+    if (performance.now() - DHUC.t0 < 450 || DHW.bcam > 0) return; dhUcOpen();   // never over a boss's entrance
   }
   function dhUcSfx(k, v) {
     try { const out = dhOut(); if (!out) return; const t = AU.ctx.currentTime + .005; v = v || 1;
