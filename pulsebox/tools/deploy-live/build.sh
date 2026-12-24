@@ -26,7 +26,8 @@ PCV=59afc610   # Pulse Chests: beach, minigames, goals, levels, 2 Pulse Tokens, 
 SDV=757d088b9f131fd92ad65d14f0e9853ad17576c0   # Sunset Dash: pixel runner, 18 levels, saved progress, endless per world, shop (page, media and hub entry)
 SKV=b52aaca7b78c4989230da973280e8e43015dab42   # Skybreak: computer controls on touchscreen laptops and Chromebooks (before: 5a0204fb); 3D fighter jets, bot dogfights, Canyon Run; new players start at level 0 with 0 coins (page, media and hub entry)
 CGV=fd714576   # Chaos Gambit: first release, chess with a live coach and a Chaos mode (page, media and hub entry)
-FEV=aac14355ab28632d0fcdf210820dedc12b01cfdc   # Fake Exhibit: friends share the guard job (before: 6e2c65c0); first release, build a disguise and hide in a museum, bots or online up to 8 (page, media and hub entry)
+FEV=18093fbdf951c5cf0b31341a3ed0a2a967c72e3b   # Fake Exhibit: tells, stay still, lobby (before: aac14355); friends share the guard job (before: 6e2c65c0); first release, build a disguise and hide in a museum, bots or online up to 8 (page, media and hub entry)
+LLV=d2edf9de4d39d68e7a82a500e4a26b7bb98bd790   # Lost Luggage: first release, a detective game in ten nights at an airport lost and found (page, media and hub entry)
 HWV=a9af7ed3228b2eb9557f324b9c796e40e806b0c8   # Hearthwake: first release, a turn-based 4X with paper interface and storybook leaders (page, media and hub entry)
 FBV=618e65ed   # Fusion or Bust: short eras, builds, timed crises, rival, gadgets, mini-games, unlocks, daily challenge (page, media and hub entry)
 ORV=35b24ad6   # Orbitrary: first release, daily rare answers, answer tally server (page, media, server and hub entry)
@@ -97,6 +98,7 @@ git checkout $FBV -- public/games/fusion-or-bust.html public/media/fusion-or-bus
 git checkout $SDV -- public/games/sunset-dash.html public/media/sunset-dash-cover.jpg public/media/sunset-dash-shot1.jpg public/media/sunset-dash-shot2.jpg
 git checkout $SKV -- public/games/skybreak.html public/media/skybreak-cover.jpg public/media/skybreak-shot1.jpg public/media/skybreak-shot2.jpg
 git checkout $FEV -- public/games/fake-exhibit.html public/media/fake-exhibit-cover.jpg public/media/fake-exhibit-shot1.jpg public/media/fake-exhibit-shot2.jpg public/media/fake-exhibit-trailer.mp4
+# LOST LUGGAGE OFF (taken off the site Dec 24; uncomment the lines marked LOST LUGGAGE OFF and re-add its date, pins and replaces to bring it back): git checkout $LLV -- public/games/lost-luggage.html public/media/lost-luggage-cover.jpg public/media/lost-luggage-shot1.jpg public/media/lost-luggage-shot2.jpg public/media/lost-luggage-trailer.mp4
 # (Hearthwake is off the site for now, Dec 24: uncomment the lines marked HEARTHWAKE OFF to bring it back) HEARTHWAKE OFF: git checkout $HWV -- public/games/hearthwake.html public/media/hearthwake-cover.jpg public/media/hearthwake-shot1.jpg public/media/hearthwake-shot2.jpg public/media/hearthwake-trailer.mp4
 git checkout $CGV -- public/games/chaos-gambit.html public/media/chaos-gambit-cover.jpg public/media/chaos-gambit-shot1.jpg public/media/chaos-gambit-shot2.jpg public/media/chaos-gambit-trailer.mp4 public/media/chaos-gambit-hype.mp4 public/media/chaos-gambit-calm.mp4 public/media/chaos-gambit-tension.mp4 public/media/chaos-gambit-rush.mp4 public/media/chaos-gambit-chaostheme.mp4 public/media/chaos-gambit-dance-yours.mp4
 python3 - <<'PYEOF'
@@ -143,6 +145,7 @@ k="  {\n    id: 'pulse-chests',"; assert s.count(k)==1; s=s.replace(k, open(DIR+
 k="  {\n    id: 'chaos-gambit',"; assert s.count(k)==1; s=s.replace(k, open(DIR+'/sk-entry.txt',encoding='utf8').read()+k)   # Skybreak, newest first
 # HEARTHWAKE OFF: k='  {\n    id: "skybreak",'; assert s.count(k)==1; s=s.replace(k, open(DIR+'/hw-entry.txt',encoding='utf8').read()+k)   # Hearthwake, newest first
 k='  {\n    id: "skybreak",'; assert s.count(k)==1; s=s.replace(k, open(DIR+'/fe-entry.txt',encoding='utf8').read()+k)   # Fake Exhibit, newest first
+# LOST LUGGAGE OFF: k="  {\n    id: 'fake-exhibit',"; assert s.count(k)==1; s=s.replace(k, open(DIR+'/ll-entry.txt',encoding='utf8').read()+k)   # Lost Luggage, newest first
 h=open(os.environ['REPO']+'/pulsebox/public/index.html',encoding='utf8').read()   # hub cloud-save guard from the branch
 i=h.index("  const mine = k => k && !k.startsWith('firebase:')"); j=h.index("  function localData()")
 i2=s.index("  const mine = k => k && !k.startsWith('firebase:')"); j2=s.index("  function localData()"); s=s[:i2]+h[i:j]+s[j2:]
@@ -173,7 +176,7 @@ python3 "$DIR/rooms-sleep.py" api.js   # multiplayer rooms sleep between message
 python3 "$DIR/rooms-hub.py" api.js   # every Blastfield match shares one room, so many matches cost one room's time
 python3 build-worker.py --embedded | tail -1
 sed -i 's/?v=63ae631d/?v=ed0a37a9/g' worker.js
-AVV=$AVV REV=$REV DP=$DP PPG2=$PPG2 DDV=$DDV DDI=$DDI CBV=$CBV KOV=$KOV LHV=$LHV BFV=$BFV BHV=$BHV PCV=$PCV ORV=$ORV FBV=$FBV CGV=$CGV HWV=$HWV FEV=$FEV SDV=$SDV SKV=$SKV python3 - <<'EOF'
+AVV=$AVV REV=$REV DP=$DP PPG2=$PPG2 DDV=$DDV DDI=$DDI CBV=$CBV KOV=$KOV LHV=$LHV BFV=$BFV BHV=$BHV PCV=$PCV ORV=$ORV FBV=$FBV CGV=$CGV HWV=$HWV FEV=$FEV LLV=$LLV SDV=$SDV SKV=$SKV python3 - <<'EOF'
 import os, json
 p='worker.js'; s=open(p).read(); a="const get = () => fetch(CDN + path,"; assert s.count(a)==1
 pins={'/media/duelpoint-cover.jpg':'ed0a37a950df281bbc0bd44da610d13a7a2963ec','/media/duelpoint-trailer.mp4':'6b256f1914ad74332a06f0dbad37d14a32eea970'}

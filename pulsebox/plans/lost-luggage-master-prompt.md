@@ -269,4 +269,13 @@ under 1.5 MB.
 
 ## Decisions
 
-*(Write choices made while building here, with one line on why.)*
+- **Patience is four wrong pairs a case, shared.** Simpler to see than three per person, and a guessing bot still solves only 1 case in 8.
+- **No clock of "slices".** The three places are simply jobs you can do in any order. The back rooms cost nothing but being caught, and
+  after the third time the guard sits down with his sandwich, so nobody can get stuck.
+- **Eighteen cases and a finale, two a night,** instead of three to five. Each one is written by hand; filler would have cost the story.
+  A night is nearer 8 to 12 minutes.
+- **Wrong answers are told by the morning letter,** and the case comes back the next night as "Put it right".
+- **The scanner is used in three cases and two rush shifts;** the sort in three shifts. Switch 7 is shown in the third.
+- **Alder can be named from Night 7,** with four proofs instead of three and one try.
+- **The desk is painted 30 times a second** and copied across, which made it about five times cheaper for slow computers.
+- **Hints** come from the same data the checks use, so they can never point at a pair that is not there.

@@ -22,6 +22,7 @@
     const TP = [0, 1, 2, 3].map(() => R.mix([0, 1, 2, 3, 4, 5, 6])), nT = [0, 0, 0, 0], put = (r, late) => { const p = spot(r, 1.75, .95); if (!p) return; const w = r.w >= 0 ? r.w : R.i(4), a = Math.atan2(r.x - p[0], r.z - p[1]) + R.r(-.35, .35); M.ex.push({ x: p[0], z: p[1], a: r3(a), w, d: sculpt(rng(seed * 31 + M.ex.length * 977 + (late ? 5e5 : 0)), w, TP[w][nT[w]++ % 7]), late }); };
     for (let i = 0; i < 6; i++) for (const r of ROOMS) if (r.w >= 0 && (i < 5 || R() < .5)) put(r); for (const r of ROOMS) if (r.w < 0 && r.i !== 4) { put(r); if (R() < .5) put(r); }
     if (stage) { for (let i = 0; i < 3; i++) { const e = M.ex.splice(R.i(M.ex.length), 1)[0], r = roomAt(e.x, e.z), p = spot(r, 1.75, .95); if (p) { e.x = p[0]; e.z = p[1]; e.moved = true; } M.ex.push(e); } for (let i = 0; i < 4; i++) { const n = M.ex.length; put(ROOMS[[1, 3, 5, 7][R.i(4)]], true); if (M.ex.length > n) M.late++; } }
+    M.gold = [];
     M.solid = [...M.ex.map(e => [e.x, e.z, EXR]), ...M.gold.map(e => [e.x, e.z, .26]), ...M.props.map(e => [e.x, e.z, e.r])]; navInit(M); return MAP = M;
   }
   // push a circle out of walls and things
