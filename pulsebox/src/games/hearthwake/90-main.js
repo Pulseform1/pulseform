@@ -26,7 +26,7 @@
   TEST.leadShot = (f, mood, talk, zoom) => { LEADS.on = f; LEADS.shown = -1; for (let i = 0; i < 2; i++) leadDraw(.016); LEADS.in = 1; const u = LEADS.u; X.r.clear(); LEADS.fix = { mood, talk, zoom }; leadDraw(.016); LEADS.fix = null; };
   GAME.draw = () => frame();
   // drawn once before anything else, so there is never an empty page
-  const splash = h => part('splash', 'title', `<div class="lft"><h1 class="logo">Hearthwake</h1>${h}</div>`);
+  const splash = h => part('splash', 'title dk', `<div class="lft"><h1 class="logo">Hearthwake</h1>${h}</div>`);
   async function boot() {
     const tm = TEST.times = {}, t0 = performance.now(), mark = k => { tm[k] = Math.round(performance.now() - t0); };
     try {

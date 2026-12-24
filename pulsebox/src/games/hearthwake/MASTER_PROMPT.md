@@ -168,11 +168,13 @@ a rival's land, a city, an army, the edge of the known world.
 
 ## The interface
 
-Lantern glass and brass on midnight blue. Drawn as real page elements so text is crisp at any size.
+Cream paper, dark ink and ember red, with the player's own people's colour on the headers. Drawn as real page elements so text
+is crisp at any size. The star map and the title stay dark, because they are the sky and the world.
 
 - One big button at the bottom right always says the next thing that needs you, and becomes End Turn when nothing does.
 - Pointing at anything explains it, with the sum shown line by line.
-- City view keeps the map: tiles glow with what they would give, the panel sits at the side.
+- City view keeps the map: tiles glow with what they would give. A slim card at the left says how the city is, and what it
+  can build is a tray of picture cards along the bottom. While a place is being chosen the tray leaves.
 - The star map is the research screen. Lit stars glow and join into constellations.
 - Nothing important is colour only. Text at least 13 px at 1366x768. Works by touch.
 - A guide (Pip, a small lantern sprite) teaches by pointing at the real thing at the moment it matters. It can be turned off.
@@ -216,6 +218,12 @@ motion and sound → guide → playtest, balance, speed → cover and hub entry.
 
 (Written as they are made.)
 
+- **Storybook faces.** The first leaders were halfway to real people: sockets, lips, nostrils and staring eyes, and they were
+  uncanny. Now: large eyes under resting lids, a button nose, a mouth that is one line until it speaks. Mood lives in the lids,
+  brows and mouth corners. Never add lips, nostrils, eye bags or wrinkles cut into the skin.
+- **Paper, not glass.** The first interface was navy glass with gold edges, which every strategy game has. Paper reads better in
+  daylight on a dim school screen, and leaves the player's colour as the strongest one. Colours are still written once, bright:
+  `toInk` in 60-look.js darkens them wherever they sit on paper.
 - **Ember is both money and light.** Two currencies would be bookkeeping; one that pulls both ways is a decision every Day.
 - **Growing is the border system.** Families claim the land they settle, so borders never creep at random.
 - **A unit with any movement left can always enter the next tile.** Easier to trust than fractions, and the reachable area is always drawn.
