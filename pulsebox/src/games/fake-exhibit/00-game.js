@@ -11,10 +11,11 @@ const GAME = {
   id: 'fake-exhibit', title: 'Fake Exhibit', tagline: 'Build a silly sculpture. Hide inside it. Fool the guards.',
   font: 'Bowlby One', accent: '#ffcf3f', accent2: '#ff6f59', bg: '#17131f', noSkins: true, noHud: true, noPause: true, maxDpr: .05, scoreLabel: 'Points',
   how: [
-    'Fakes: build an exhibit from odd shapes, then hide inside it. Match a wing\'s style to blend in.',
-    'Shuffle to the gold treasures when no guard is looking. Freeze when one is!',
-    'Stand still too long and you get the giggles, so keep moving when it is safe.',
-    'Guards: study the museum while the fakes build, take photos, then point out the fakes. Wrong guesses run out!',
+    'Fakes: every fake has a tell it can never take off: an eyeball, a toe, an ear, a nose or a finger.',
+    'Build your exhibit around it, paint it, and make it look like it belongs. It twitches now and then!',
+    'Pick a good spot in the dark, then stay still. Moving shows your feet.',
+    'Guards: catch a fake by pointing right at its tell. Pointing at anything else costs a guess.',
+    'With friends online, walk around the lobby. Stand in the gold circle in the middle to be a guard.',
   ],
   skins: [{ name: 'Default', price: 0 }],
 };

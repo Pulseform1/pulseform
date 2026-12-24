@@ -16,14 +16,14 @@ Online play uses the shared rooms (`/api/room/CODE`, up to 8), so no server chan
     video: 'media/fake-exhibit-trailer.mp4',
     shots: ['media/fake-exhibit-shot1.jpg', 'media/fake-exhibit-shot2.jpg'],
     aspect: 16 / 9,
-    pitch: 'Build a silly sculpture, hide inside it, and fool the museum guards.',
-    blurb: 'The museum closes in two minutes, and some of the exhibits are breathing. Fakes get a workshop, a heap of odd shapes and 75 seconds to build something that looks like it belongs. Then the lights go out, and you shuffle about inside it, pocketing gold treasures whenever no guard is looking. Stand still too long and you get the giggles. Guards study the museum first and take photos, then hunt with a torch, a whistle and only so many guesses. The museum is different every round, everyone votes for the best fake, and the guards change. Play online with friends, or on your own with bots and choose to be a fake, a guard or both.',
+    pitch: 'Hide your tell, stay still, and fool the museum guards.',
+    blurb: 'The museum closes in two minutes, and some of the exhibits are breathing. Every fake has a tell it can never take off: an eyeball, a toe, an ear, a nose or a finger, stuck to the rim of its stand. Build a silly sculpture around it, paint it, and make it look like it belongs. Then pick a spot in the dark and stay perfectly still, because now and then your tell blinks, wiggles or sniffs. Guards walk the halls with a torch and only so many guesses, and they catch a fake only by pointing right at its tell. With friends online you all meet in the lobby first: whoever stands in the gold circle in the middle hunts. Or play on your own with bots.',
     how: [
-      'Fakes: pick a shape, then tap where it should stick. Match a wing\'s style to blend in.',
-      'Move with WASD or the left thumb. Stand by a gold treasure to pocket it.',
-      'Freeze when a guard can see you. Hold Space when the whistle blows, or you will sneeze.',
-      'Guards: F takes a photo while the lights are on, and blows the whistle in the hunt.',
-      'Click (or press Fake!) to point out an exhibit. Wrong guesses run out.'
+      'Fakes: your tell is stuck to your stand. Paint it and build around it, but you can never cover it.',
+      'Pick a spot while the lights are out, then stay still. Moving shows your feet.',
+      'Your tell twitches now and then, and the guard\'s whistle makes every tell nearby twitch at once.',
+      'Guards: point right at a fake\'s tell and press Fake! (or E). Pointing anywhere else costs a guess.',
+      'Online: walk around the lobby. Stand in the gold circle in the middle to be a guard.'
     ]
   },
 ```
