@@ -120,7 +120,7 @@
     const tc = document.getElementById('tCoins'); if (tc && tc.parentElement) tc.parentElement.style.display = 'none';   // this game has no kit coins
   };
   GAME.update = dt => {
-    if (DH.on) { try { dhStep(dt); dhUiFrame(); } catch (e) { console.error('[DH]', e); } return; }   /* Dead Highway runs instead of the town */
+    if (DH.on) { try { if (DHP.on) { const t0 = performance.now(); dhStep(dt); DHP.step += performance.now() - t0; DHP.n++; } else dhStep(dt); dhUiFrame(); } catch (e) { console.error('[DH]', e); } return; }   /* Dead Highway runs instead of the town */
     if (HQ.on) { hqCoreStep(dt); if (typeof hqWorldStep === 'function') hqWorldStep(dt); return; }   /* HQ: the headquarters runs instead of the town */
     if (!GS || GS.ended) return;
     if (K.bot && menuCover()) return;   // the title demo waits while a full-screen menu covers it
@@ -158,7 +158,7 @@
       txt(g, gfx === 3 ? 'Could not load the 3D engine. Check your connection and reload.' : 'Building the city...', W2, H2, HF(gfx === 3 ? 26 : 34), '#ffffff', 'center', 6);
       return;
     }
-    if (DH.on) { try { dhRender(rdt); } catch (e) { console.error('[DH] render', e); } lastDraw = now; return; }   /* Dead Highway */
+    if (DH.on) { try { if (DHP.on) { const t0 = performance.now(); dhRender(rdt); DHP.rend += performance.now() - t0; } else dhRender(rdt); } catch (e) { console.error('[DH] render', e); } lastDraw = now; return; }   /* Dead Highway */
     if (HQ.on) { if (typeof hqWorldRender === 'function') hqWorldRender(rdt); lastDraw = now; return; }   /* HQ */
     // Behind a full-screen menu (shop, missions, garage, rewards, settings, the wheel) or the pause screen the town
     // is hidden or frozen: it is drawn once and then left alone, and the title demo waits. The title and game-over
