@@ -7,7 +7,7 @@
   // sections: key, name, 3D icon, how it opens
   const DH_CC = [
     ['home', 'Overview', 'gauge', () => dhuCcHome()],
-    ['build', 'Vehicle', 'garage', () => { dhuClose(); dhuOpen('build'); }],
+    ['build', 'Cards', 'grid', () => dhuOpen('deck')],
     ['shop', 'Equipment', 'cart', () => dhuOpen('shop')],
     ['expand', 'Platforms', 'deck', () => dhuOpen('expand')],
     ['crew', 'Crew', 'crew', () => dhuOpen('crew')],
@@ -26,6 +26,7 @@
     if (v === 'records') return tab === 'odo' ? 'odo' : tab === 'ach' ? 'ach' : 'stats';
     if (v === 'journal') return tab === 'boss' ? 'boss' : 'crew';
     if (v === 'levels') return 'map';
+    if (v === 'deck') return 'build';
     return DH_CCBY[v] ? v : 'home';
   }
   function dhuCc(k) { const c = DH_CCBY[k]; if (!c) return; dhSfx8('tab'); DHU.cc = k; c[3](); dhuCcSync(); }
@@ -57,7 +58,7 @@
     const d = dhS(), f1 = typeof dhMiF === 'function' ? dhMiF : v => v.toFixed(1);
     try {
       switch (k) {
-        case 'build': { const n = d.items.filter(q => q.on).length; return [DH_TIERS[d.tier].n, `Tier ${d.tier + 1} of ${DH_TIERS.length} · ${n} piece${n === 1 ? '' : 's'} mounted`, (d.tier + 1) / DH_TIERS.length]; }
+        case 'build': { const P = dhUcPool(), n = P.eq.length + P.hu.length; return [`${n} equipment cards`, `${DH_TIERS[d.tier].n} · tier ${d.tier + 1} of ${DH_TIERS.length}`, (d.tier + 1) / DH_TIERS.length]; }
         case 'shop': { const own = new Set(d.items.map(q => q.id)).size; return [`${own} of ${DH_EQ.length} kinds owned`, `${d.items.length} pieces · ${fmt(d.st.ups)} upgrades made`, own / DH_EQ.length]; }
         case 'expand': { const n = dhPlats().length, m = dhPlatMax(); return [`${n} of ${m} platforms`, n ? dhPlats().map(p => DH_PBY[p.t] ? DH_PBY[p.t].sn : p.t).slice(0, 2).join(', ') + (n > 2 ? '…' : '') : 'Nothing hitched yet', m ? n / m : 0]; }
         case 'crew': { const C = d.crew, own = C ? Object.keys(C.own).length : 0, on = typeof dhOnDuty === 'function' ? dhOnDuty().length : 0; return [`${own} recruited · ${on} on duty`, C && C.wait.length ? `${C.wait.length} waiting at the gate` : `${dhCrewSum().found} of ${DH_CREW.length} found`, own / DH_CREW.length]; }
