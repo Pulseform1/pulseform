@@ -242,3 +242,13 @@ Real keyboards on tablets work as normal. Touch scores are separate. Say honestl
 ## Decisions
 
 *(Write choices made while building here, with one line on why.)*
+
+- **Built so far (first round):** the effects engine, ten families, twelve named blends, 19 signature words, the harbour district with
+  its boss, stamps, 12 postmarks, Free Paint, Endless Storm, album, touch keyboard, the plain canvas version, workshop (`?fx=1`).
+  Still to do: seven districts, about 40 signature words, more creatures (shy, mirror, capital, shield, concertina), Letter of the Day,
+  Practice, more postmarks and words, cover and trailer, a speed check on a real Chromebook.
+- **A finished word reveals a hidden painting** where its colour lands, so every player ends with a real picture, not a smear.
+- **The limiter counts flashes per patch of the screen** (48 by 27). A patch that has used its turns is held still. Measured on 60 s at
+  combo 100: at most about 2% of the screen goes over three flashes in a second.
+- **Bosses ignore commas and full stops** and are in lower case, so the sentence is about rhythm and not punctuation.
+- **Stamps are hush, relight and encore**; AWAY was dropped because encore already clears space.
