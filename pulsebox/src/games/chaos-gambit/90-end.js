@@ -3,7 +3,7 @@
   GAME.update = dt => {
     // highlights play in slow motion
     if (screen === 'game' && G && G.reel) { stepReel(dt); if (!G.reel) return; dt *= .6; }
-    T += dt; stepFx(dt); stepHype(dt); stepSpeakers(dt); stepMusic(dt);
+    T += dt; stepFx(dt); cineStep(dt); stepHype(dt); stepSpeakers(dt); stepMusic(dt);
     if (screen !== 'game' || !G) return;
     if (G.hold > 0) G.hold -= dt;
     else if (G.anim && G.anim.fin) { const A = G.anim, t0 = A.tt; A.tt += dt * finSlow(A) * (A.spd || 1.5); A.k = A.tt / A.d; finEvents(A, t0, A.tt); const F = finPos(A); if (F.a > .5 && (F.h > 2 || A.fin === 'P' || A.tt > A.hitT)) { G.trail.push([F.x + SQ / 2, F.y + SQ / 2]); trailFx(EQ().trail, F.x + SQ / 2, F.y + SQ / 2); if (G.trail.length > 12) G.trail.shift(); }
@@ -22,15 +22,17 @@
   };
   // the board camera of the last frame drawn (null when the board sits still), and a screen point turned into a board point:
   // whatever the camera does, a click lands on the square you see under it
-  let CAM = null;
-  const onBoard = (x, y) => { if (!CAM) return [x, y]; if (x < BX - 6 || x > BX + SQ * 8 + 6 || y < BY - 6 || y > BY + SQ * 8 + 6) return [-9999, -9999]; return [CAM[0] + (x - CAM[3]) / CAM[2], CAM[1] + (y - CAM[4]) / CAM[2]]; };
+  let CAM = null, BMI = null, BMF = null;
+  const onBoard = (x, y) => { if (BMI) { if (x < BX - 6 || x > BX + SQ * 8 + 6 || y < BY - 6 || y > BY + SQ * 8 + 6) return [-9999, -9999]; const q = BMI.transformPoint(new DOMPoint(x, y)); return [q.x, q.y]; } if (!CAM) return [x, y]; if (x < BX - 6 || x > BX + SQ * 8 + 6 || y < BY - 6 || y > BY + SQ * 8 + 6) return [-9999, -9999]; return [CAM[0] + (x - CAM[3]) / CAM[2], CAM[1] + (y - CAM[4]) / CAM[2]]; };
   GAME.draw = g => {
-    btns = []; hover = null; CAM = null;
+    btns = []; hover = null; CAM = null; BMI = BMF = null;
     if (screen === 'locker') { drawLocker(g); drawFx(g); return; }
     if (screen === 'menu' || screen === 'lobby' || !G) { drawMenu(g); drawFx(g); return; }
-    bg(g); drawSpeakers(g); drawEvalBar(g); const top = flip ? 0 : 1; playerBar(g, top, 8); playerBar(g, 1 - top, BY + SQ * 8 + 8); const PU = G.punch, pa = PU && PU.t < .3 ? PU.a * Math.sin(PU.t / .3 * Math.PI) * (1 - PU.t / .3) * 2 : 0, MZ = mateZoom() || sacZoom() || danceZoom(); g.save(); if (MZ) { g.beginPath(); g.rect(BX - 6, BY - 6, SQ * 8 + 12, SQ * 8 + 12); g.clip(); g.translate(MZ[3] != null ? MZ[3] : MZ[0], MZ[4] != null ? MZ[4] : MZ[1]); g.scale(MZ[2], MZ[2]); g.translate(-MZ[0], -MZ[1]); CAM = [MZ[0], MZ[1], MZ[2], MZ[3] != null ? MZ[3] : MZ[0], MZ[4] != null ? MZ[4] : MZ[1]]; } const smx = mx, smy = my, nb = btns.length; [mx, my] = onBoard(mx, my); if (pa) { g.translate(PU.x, PU.y); g.scale(1 + pa, 1 + pa); g.translate(-PU.x, -PU.y); } drawBoard(g); drawPins(g); drawSlayer(g); drawPend(g); drawSacAura(g); drawLife(g); drawHypeBoard(g); drawForkFrame(g); drawWall(g); drawThreats(g); drawImpactFrame(g); drawMate(g); drawCheck(g); drawFx(g); g.restore(); mx = smx; my = smy;
+    bg(g); drawSpeakers(g); drawEvalBar(g); const top = flip ? 0 : 1; playerBar(g, top, 8); playerBar(g, 1 - top, BY + SQ * 8 + 8); const PU = G.punch, pa = PU && PU.t < .3 ? PU.a * Math.sin(PU.t / .3 * Math.PI) * (1 - PU.t / .3) * 2 : 0, MZ = mateZoom() || sacZoom() || danceZoom(), CM = cineMat(), base = g.getTransform(); g.save(); if (MZ) { g.beginPath(); g.rect(BX - 6, BY - 6, SQ * 8 + 12, SQ * 8 + 12); g.clip(); g.translate(MZ[3] != null ? MZ[3] : MZ[0], MZ[4] != null ? MZ[4] : MZ[1]); g.scale(MZ[2], MZ[2]); g.translate(-MZ[0], -MZ[1]); CAM = [MZ[0], MZ[1], MZ[2], MZ[3] != null ? MZ[3] : MZ[0], MZ[4] != null ? MZ[4] : MZ[1]]; }
+    if (CM) { if (!MZ) { g.beginPath(); g.rect(BX - 6, BY - 6, SQ * 8 + 12, SQ * 8 + 12); g.clip(); } g.translate(CM[0] + CM[5], CM[1] + CM[6]); g.rotate(CM[3]); g.scale(CM[2], CM[2] * CM[4]); g.translate(-CM[0], -CM[1]); }
+    if (CM || MZ) { BMF = base.inverse().multiply(g.getTransform()); BMI = BMF.inverse(); } const smx = mx, smy = my, nb = btns.length; [mx, my] = onBoard(mx, my); if (pa) { g.translate(PU.x, PU.y); g.scale(1 + pa, 1 + pa); g.translate(-PU.x, -PU.y); } drawBoard(g); drawPins(g); drawSlayer(g); drawPend(g); drawSacAura(g); drawLife(g); drawHypeBoard(g); drawForkFrame(g); drawWall(g); drawThreats(g); drawImpactFrame(g); drawMood(g); drawMate(g); drawCheck(g); drawFx(g); g.restore(); mx = smx; my = smy; drawLens(g, BMF || new DOMMatrix()); if (BMF) { g.save(); g.transform(BMF.a, BMF.b, BMF.c, BMF.d, BMF.e, BMF.f); drawOpenCard(g); g.restore(); } else drawOpenCard(g);
     // buttons drawn on the board (promotion, confirm) move with the camera too
-    if (CAM) for (let i = nb; i < btns.length; i++) { const b = btns[i]; b.x = CAM[3] + (b.x - CAM[0]) * CAM[2]; b.y = CAM[4] + (b.y - CAM[1]) * CAM[2]; b.w *= CAM[2]; b.h *= CAM[2]; }
+    if (BMF) for (let i = nb; i < btns.length; i++) { const b = btns[i], q = BMF.transformPoint(new DOMPoint(b.x, b.y)); b.x = q.x; b.y = q.y; b.w *= BMF.a; b.h *= BMF.d; }
     drawDanger(g); drawPanel(g); drawMateBlackout(g); drawSacScreen(g); drawMateText(g); drawRateModal(g); drawEnd(g); drawReel(g);
     // phones held upright: the game is made for sideways
     const v = K.view; if (v.y1 - v.y0 > (v.x1 - v.x0) * 1.15) { rr(g, 240, v.y1 - 110, 800, 70, 16); g.fillStyle = '#302d3b'; g.fill(); txt(g, 'Turn your phone sideways to play', 640, v.y1 - 75, HF(26), INK, 'center'); }

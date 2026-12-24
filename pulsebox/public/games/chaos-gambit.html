@@ -1014,13 +1014,13 @@ const GAME = {
       const B2 = [sx(A.bh) + SQ / 2, sy(A.bh) + SQ / 2];
       if (on(.001)) { for (let i = 0; i < 8; i++) { const a = R() * TAU; fx({ k: 'smoke', x: P2[0] + Math.cos(a) * 12, y: P2[1] + Math.sin(a) * 12 + 10, vx: Math.cos(a) * 30, vy: -20 - R() * 30, life: .5, s: 8 + R() * 5, c: 'rgba(30,18,40,.7)' }); } K.noise(.18, .04, 2500); }
       if (on(.34)) { for (let i = 0; i < 6; i++) { const a = R() * TAU; fx({ k: 'smoke', x: B2[0] + Math.cos(a) * 10, y: B2[1] + Math.sin(a) * 10 + 10, vx: Math.cos(a) * 20, vy: -15, life: .4, s: 7, c: 'rgba(30,18,40,.6)' }); } K.sfx(1800, .05, 'sine', .03, -900); }
-      if (on(.54)) K.noise(.07, .05, 5000);
+      if (on(.54)) { K.noise(.07, .05, 5000); fx({ k: 'streak', x: B2[0], y: B2[1], x2: sx(A.t) + SQ / 2, y2: sy(A.t) + SQ / 2, life: .24, c: '199,125,255' }); }
     }
     if (A.fin === 'R') { const M2 = A.gun ? gunMuzzle(A) : P2;
       if (A.gun) { if (on(.06)) sWhoosh(.12, .04); if (on(.22)) sClick(); if (on(.3)) { sClick(); sTone(0, 900, 600, .05, 'square', .02); } }
       else { for (const b of [0, .14, .28]) if (on(b + .001)) K.sfx(1500, .04, 'square', .04); }
       if (on(.44)) K.sfx(1900, .16, 'square', .04);
-      if (on(.5)) { sGun(); K.shake(5); fx({ k: 'flare', x: M2[0], y: M2[1], life: .18, c: '255,220,120', s: A.gun ? 1.6 : 1.2 }); for (let i = 0; i < 8; i++) { const a = R() * TAU; fx({ k: 'spark', x: M2[0], y: M2[1], vx: Math.cos(a) * 160, vy: Math.sin(a) * 160, g: 200, life: .25, s: 2.5, c: '#ffd23f' }); } } }
+      if (on(.5)) { sGun(); dshake(M2[0] - sx(A.vq) - SQ / 2, M2[1] - sy(A.vq) - SQ / 2, 5); fx({ k: 'streak', x: M2[0], y: M2[1], x2: sx(A.vq) + SQ / 2, y2: sy(A.vq) + SQ / 2, life: .26, c: '255,215,140' }); fx({ k: 'flare', x: M2[0], y: M2[1], life: .2, c: '255,220,120', s: A.gun ? 1.9 : 1.5 }); for (let i = 0; i < 8; i++) { const a = R() * TAU; fx({ k: 'spark', x: M2[0], y: M2[1], vx: Math.cos(a) * 160, vy: Math.sin(a) * 160, g: 200, life: .25, s: 2.5, c: '#ffd23f' }); } } }
     if (A.fin === 'N' && on(.001)) K.sfx(260, .35, 'triangle', .06, 500);
     if (A.fin === 'Q' && on(.001)) { K.sfx(380, .4, 'sine', .06, 700); rays(P2[0], P2[1], '#ffd23f'); }
     if (A.fin === 'P' && on(.14)) K.noise(.1, .06, 3500);
@@ -1028,18 +1028,19 @@ const GAME = {
   }
   // the moment the finisher connects
   function finHit(A) {
-    const [x, y] = [sx(A.cap.q) + SQ / 2, sy(A.cap.q) + SQ / 2], v = VAL[A.cap.p[1]];
-    if (A.fin === 'R') { fireball(x, y, .55 + v * .05); for (let i = 0; i < 16; i++) { const a = R() * TAU, s2 = 150 + R() * 260; fx({ k: 'spark', x, y, vx: Math.cos(a) * s2, vy: Math.sin(a) * s2, g: 300, life: .5, s: 3, c: '#ffb040' }); }
-      for (let i = 0; i < 6; i++) fx({ k: 'smoke', x: x + (R() - .5) * 30, y, vx: (R() - .5) * 30, vy: -40 - R() * 40, life: 1.2, s: 12, c: '#3a3436' }); K.noise(.45, .3, 300); K.sfx(55, .5, 'sawtooth', .14, -25); K.flash('#ffd9a0', .08); }
-    if (A.fin === 'B') { const ang = Math.atan2(sy(A.t) - sy(A.bh), sx(A.t) - sx(A.bh)) + Math.PI / 2; fx({ k: 'cut', x, y, a: ang, life: .3 }); fx({ k: 'halves', p: A.cap.p, x, y, a: ang, life: .7 }); K.sfx(2400, .06, 'sine', .04, -1800); K.noise(.05, .08, 6000); }
+    const [x, y] = [sx(A.cap.q) + SQ / 2, sy(A.cap.q) + SQ / 2], v = VAL[A.cap.p[1]], fromX = A.fin === 'B' ? sx(A.bh) : sx(A.f), fromY = A.fin === 'B' ? sy(A.bh) : sy(A.f);
+    dshake(x - fromX - SQ / 2 + SQ / 2, y - fromY, 'RBQ'.includes(A.fin) ? 9 + v : 4 + v * .5); if ('RBQ'.includes(A.fin)) { G.cab = .18; cine(x, y, v >= 5 ? 1 : .8, Math.sign(x - fromX - SQ / 2) || 1); fx({ k: 'core', x, y, life: .22, c: '255,255,255', s: 1.5 }); }
+    if (A.fin === 'R') { fireball(x, y, .6 + v * .05); const M3 = A.gun ? gunMuzzle(A) : [sx(A.f) + SQ / 2, sy(A.f) + SQ / 2], ang = Math.atan2(y - M3[1], x - M3[0]); for (let i = 0; i < 8; i++) { const a = ang + (R() - .5) * 1.1, s2 = 220 + R() * 260; fx({ k: 'spark', x, y, vx: Math.cos(a) * s2, vy: Math.sin(a) * s2, g: 300, life: .45, s: 3.5, c: '#ffd080' }); }
+      fx({ k: 'ring', x, y, life: .5, s: 9, c: 'rgba(255,240,210,.95)' }); for (let i = 0; i < 2; i++) fx({ k: 'smoke', x: x + (R() - .5) * 20, y, vx: (R() - .5) * 20, vy: -40 - R() * 30, life: 1, s: 12, c: '#3a3436' }); K.noise(.45, .3, 300); K.sfx(55, .5, 'sawtooth', .14, -25); K.flash('#ffd9a0', .08); }
+    if (A.fin === 'B') { const ang = Math.atan2(sy(A.t) - sy(A.bh), sx(A.t) - sx(A.bh)) + Math.PI / 2; fx({ k: 'cut', x, y, a: ang, life: .42 }); fx({ k: 'streak', x: x - Math.cos(ang) * SQ * 1.25, y: y - Math.sin(ang) * SQ * 1.25, x2: x + Math.cos(ang) * SQ * 1.25, y2: y + Math.sin(ang) * SQ * 1.25, life: .3, c: '225,180,255' }); fx({ k: 'ring', x, y, life: .45, s: 7, c: 'rgba(199,125,255,.9)' }); K.flash('#e8d0ff', .07); fx({ k: 'halves', p: A.cap.p, x, y, a: ang, life: .7 }); K.sfx(2400, .06, 'sine', .04, -1800); K.noise(.05, .08, 6000); }
     if (A.fin === 'N') { fx({ k: 'ring', x, y: y + 20, life: .5, s: 7, c: 'rgba(255,255,255,.85)' }); dust(x, y); dust(x, y, 'rgba(120,100,80,.5)'); K.sfx(50, .3, 'sine', .2, -20); }
-    if (A.fin === 'Q') { beam(x, y, '#ffd23f'); sparkle(x, y, '#ffe680', 26); fx({ k: 'ring', x, y, life: .5, s: 7, c: '#ffd23f' }); K.sfx(1100, .35, 'sawtooth', .05, -900); }
+    if (A.fin === 'Q') { beam(x, y, '#ffd23f'); fx({ k: 'streak', x: sx(A.f) + SQ / 2, y: sy(A.f) + SQ / 2 - 70, x2: x, y2: y, life: .28, c: '255,215,90' }); for (let i = 0; i < 18; i++) fx({ k: 'spark', x: x + (R() - .5) * SQ * .6, y: y + (R() - .2) * SQ * .4, vx: (R() - .5) * 60, vy: -40 - R() * 90, g: -120, life: .8 + R() * .5, s: 2.5, c: R() < .5 ? '#ffe9a0' : '#ffffff' }); fx({ k: 'ring', x, y, life: .55, s: 10, c: '#ffd23f' }); K.sfx(1100, .35, 'sawtooth', .05, -900); }
     if (A.fin === 'K') { fx({ k: 'ring', x, y: y + 16, life: .55, s: 8, c: '#ffd23f' }); K.sfx(65, .35, 'sine', .18, -20); }
     if (A.fin === 'P') { for (let i = 0; i < 8; i++) { const a = R() * TAU; fx({ k: 'spark', x, y, vx: Math.cos(a) * 200, vy: Math.sin(a) * 200, g: 300, life: .3, s: 3, c: '#fff' }); } }
     finHit2(A, x, y, v); A.hitDone = true; impact(A); A.cap = null;
   }
   // slow motion around the hit when something big is taken
-  const finSlow = A => A.big && Math.abs(A.tt - A.hitT) < .07 ? .5 : 1;
+  const finSlow = A => { const d = A.tt - A.hitT; if ('RBQ'.includes(A.fin) && d >= 0 && d < .035) return .12; return A.big && Math.abs(d) < .07 ? .5 : 1; };
   // drawing: the victim trembles until hit, the rook's crosshair and shot, the cloak shimmer, the queen's glow
   function drawFinUnder(g, A) {
     if (A.cap && !A.hitDone) { const k = cl(A.tt / A.hitT, 0, 1), j = k * k * 3; drawPiece(g, A.cap.p, sx(A.cap.q) + (R() - .5) * j, sy(A.cap.q) + (R() - .5) * j); }
@@ -1072,14 +1073,12 @@ const GAME = {
     const c = FINC[A.fin] || FINC.K, big = v >= 5;
     if (A.fin !== 'P' && A.fin !== 'K' && A.fin !== 'B') fx({ k: 'lines', x, y, life: .2, c, n: 8 + v, s: 1 });
     fx({ k: 'core', x, y, life: .18, c, s: .7 + v * .03 });
-    K.shake(3 + v * .5);
-    if (A.fin === 'R') { quake(x, y, 'rgba(255,170,70,.6)', 1, 6); setTimeout(() => { if (!G) return; for (let i = 0; i < 1; i++) fireball(x + (R() - .5) * SQ * .8, y + (R() - .5) * SQ * .8, .22 + R() * .12); K.noise(.3, .2, 400); }, 140);
+    if (A.fin === 'R') { quake(x, y, 'rgba(255,170,70,.6)', 2, 7);
       for (let i = 0; i < 3; i++) { const a = R() * TAU, s2 = 140 + R() * 200; fx({ k: 'chunk', x, y, vx: Math.cos(a) * s2, vy: Math.sin(a) * s2 - 200, g: 1100, life: .9, s: 5 + R() * 8, rot: R() * TAU, vr: (R() - .5) * 20, c: R() < .5 ? LIGHT : DARK }); }
       G.scorch.push({ sq: A.vq, a: 1, r: R() * TAU }); }
     if (A.fin === 'N') { quake(x, y + 20, 'rgba(255,255,255,.6)', 1, 6); G.cracks.push({ sq: A.vq, a: 1, r: R() * TAU });
       for (let i = 0; i < 3; i++) { const a = -Math.PI * (.05 + R() * .9), s2 = 120 + R() * 180; fx({ k: 'chunk', x: x + (R() - .5) * 40, y: y + 24, vx: Math.cos(a) * s2, vy: Math.sin(a) * s2, g: 1200, life: .8, s: 4 + R() * 7, rot: R() * TAU, vr: (R() - .5) * 20, c: R() < .5 ? LIGHT : DARK }); } }
-    if (A.fin === 'Q') { quake(x, y, 'rgba(255,215,80,.6)', 1, 6); for (let i = 0; i < 1; i++) setTimeout(() => { if (G) fx({ k: 'strike', x: x + (i - 1) * 18 * R(), y, life: .35, c, seed: R() * 99 }); }, i * 60);
-      K.flash('#fff6d0', .1); setTimeout(() => { if (G) sparkle(x, y, '#ffffff', 20); }, 120); }
+    if (A.fin === 'Q') { quake(x, y, 'rgba(255,215,80,.6)', 2, 7); fx({ k: 'strike', x, y, life: .35, c, seed: R() * 99 }); K.flash('#fff6d0', .1); }
     if (A.fin === 'K') { quake(x, y + 16, 'rgba(255,215,80,.6)', 1, 6); G.cracks.push({ sq: A.vq, a: 1, r: R() * TAU }); }
     if (A.fin === 'P') { quake(x, y, 'rgba(255,255,255,.5)', 1, 4); }
   }
@@ -1258,7 +1257,7 @@ const GAME = {
     if (q.k === 'zap') return drawZap(g, q, k, a);
     if (q.k === 'flare') return drawFlare(g, q, k, a);
     if (q.k === 'crown') { g.save(); g.globalAlpha = Math.min(1, a * 2); g.translate(q.x, q.y); g.rotate(q.rot + q.vr * q.t); drawPiece(g, q.p, -SQ / 2, -SQ / 2, q.s); g.restore(); return true; }
-    if (q.k === 'cut') { const L = SQ * .8 * Math.min(1, k * 6); g.save(); g.translate(q.x, q.y); g.rotate(q.a); g.globalAlpha = a; g.strokeStyle = '#ffffff'; g.lineWidth = 2.5 * a + .5; g.lineCap = 'round'; g.beginPath(); g.moveTo(-L, 0); g.lineTo(L, 0); g.stroke(); g.restore(); return true; }
+    if (q.k === 'cut') { const L = SQ * 1.35 * Math.min(1, k * 7); g.save(); g.translate(q.x, q.y); g.rotate(q.a); g.globalAlpha = a; g.strokeStyle = 'rgba(199,125,255,.6)'; g.lineWidth = 12 * a + 1; g.lineCap = 'round'; g.beginPath(); g.moveTo(-L, 0); g.lineTo(L, 0); g.stroke(); g.strokeStyle = '#ffffff'; g.lineWidth = 4 * a + .5; g.lineCap = 'round'; g.beginPath(); g.moveTo(-L, 0); g.lineTo(L, 0); g.stroke(); g.restore(); return true; }
     if (q.k === 'halves') { for (const sd of [-1, 1]) { const d = ease(k) * 16 * sd, fall = k * k * 30; g.save(); g.globalAlpha = 1 - k; g.translate(q.x, q.y); g.rotate(q.a); g.beginPath(); g.rect(-SQ, sd < 0 ? -SQ : 0, SQ * 2, SQ); g.clip(); g.translate(0, d); g.rotate(-q.a); g.translate(0, fall); g.rotate(sd * k * .4); drawPiece(g, q.p, -SQ / 2, -SQ / 2); g.restore(); } return true; }
     if (q.k === 'beam') { drawBeam(g, q, k, a); return true; }
     if (q.k === 'smoke') { const r = q.s * (1 + k) * 1.5, rot = (q.rot = (q.rot ?? R() * TAU) + .004); g.save(); g.globalAlpha = a * .7; g.translate(q.x, q.y); g.rotate(rot + k * .6); g.drawImage(puff(q.c), -r, -r, r * 2, r * 2); g.restore(); return true; }
@@ -1537,6 +1536,84 @@ const GAME = {
   function sShatter() { sNoise(0, .45, 'highpass', 4500, .6, .2); for (let i = 0; i < 9; i++) sTone(i * .025, 2200 + R() * 3000, 0, .12, 'triangle', .035); }
   function sThump(v = .35) { sTone(0, 62, 38, .28, 'sine', v); sNoise(0, .06, 'lowpass', 300, .7, .12); }
   function sRise(d = .6) { sTone(0, 180, 900, d, 'sawtooth', .025, d * .8); sNoise(0, d, 'bandpass', 400, 2, .04, 3000); }
+  /* ---------- the camera, the lens and the light: a board that leans in on big moments, shakes the way a hit came from,
+     goes soft around the action, takes on the mood of the game, names the opening, and leaves speed lines ---------- */
+  // a big moment at (x, y): the camera drifts in and tilts a little toward it, then settles. dir: which way to lean
+  function cine(x, y, a, dir) { if (!G) return; const C = G.cine; if (C && C.t < .5 && C.a > a) return; G.cine = { x, y, a: Math.min(1, a), dir: dir || (R() < .5 ? -1 : 1), t: 0 }; }
+  // a shake that goes the way the hit went, with a spring back
+  function dshake(dx, dy, a) { if (!G) return; const L = Math.hypot(dx, dy) || 1; G.dsh = { x: dx / L, y: dy / L, a, t: 0 }; }
+  // slow machines: when frames stay slow for a while, drop the costly parts (blur, colour split, tilt) for the rest of the visit
+  const PERF = { t: 0, dt: 1 / 60, low: false };
+  function perfStep(dt) { if (PERF.low || dt <= 0 || dt > .25) return; PERF.t += dt; PERF.dt = lp(PERF.dt, dt, .04); if (PERF.t > 3 && PERF.dt > .034) PERF.low = true; }
+  function cineStep(dt) { if (!G) return; perfStep(dt); if (G.cine) { G.cine.t += dt; if (G.cine.t > 2.4) G.cine = null; } if (G.dsh) { G.dsh.t += dt; if (G.dsh.t > .7) G.dsh = null; } if (G.cab) G.cab = Math.max(0, G.cab - dt); if (G.ocard) { G.ocard.t += dt; if (G.ocard.t > 3) G.ocard = null; } moodStep(dt); dofStep(dt); }
+  // [centre x, centre y, zoom, turn, squash, shift x, shift y], or nothing when the camera is at rest
+  function cineMat() {
+    if (!G || G.promo || G.pmv) return null; const C = G.cine, D = G.dsh; let z = 1, r = 0, sq = 1, cx = BX + SQ * 4, cy = BY + SQ * 4, ox = 0, oy = 0;
+    if (C) { const env = (C.t < .22 ? ease(C.t / .22) : Math.exp(-(C.t - .22) * 2.1)) * C.a; z = 1 + .075 * env; r = PERF.low ? 0 : C.dir * .026 * env; sq = 1 - .025 * env; cx = lp(cx, C.x, .55); cy = lp(cy, C.y, .55); }
+    if (D) { const k = D.a * Math.exp(-D.t * 7) * Math.cos(D.t * 38); ox = D.x * k; oy = D.y * k; }
+    if (!C && !D) return null; return [cx, cy, z, r, sq, ox, oy];
+  }
+  /* mood: cool and grey when it is tight, a red tint in check, warm gold from the side that is winning */
+  function moodStep(dt) {
+    const M = G.md = G.md || { red: 0, cool: 0, gold: 0, side: 'w' }, e = G.evNow, cp = e ? (e.mate != null ? (e.cp > 0 ? 2000 : -2000) : e.cp) : 0, chk = G.turn !== 'c' && !G.over && inCheck(G.P, G.P.side), k = 1 - Math.exp(-dt * 2.2);
+    M.red = lp(M.red, chk ? 1 : 0, chk ? 1 - Math.exp(-dt * 8) : k); M.cool = lp(M.cool, !chk && Math.abs(cp) < 120 && G.log.length > 16 ? 1 : 0, k * .5); const win = Math.abs(cp) >= 300; if (win) M.side = cp > 0 ? 'w' : 'b'; M.gold = lp(M.gold, win ? Math.min(1, (Math.abs(cp) - 200) / 500) : 0, k * .6);
+  }
+  function drawMood(g) {
+    const M = G.md; if (!M) return; const x = BX, y = BY, w = SQ * 8; g.save(); rr(g, x, y, w, w, 6); g.clip();
+    if (M.cool > .02) { g.globalCompositeOperation = 'saturation'; g.fillStyle = 'rgba(128,128,128,' + .22 * M.cool + ')'; g.fillRect(x, y, w, w); g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(60,100,170,' + .07 * M.cool + ')'; g.fillRect(x, y, w, w); }
+    if (M.gold > .02) { const bottom = (M.side === 'w') !== flip, gr = g.createLinearGradient(0, bottom ? y + w : y, 0, bottom ? y : y + w); gr.addColorStop(0, 'rgba(255,196,90,' + .16 * M.gold + ')'); gr.addColorStop(.55, 'rgba(255,196,90,0)'); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(x, y, w, w); g.globalCompositeOperation = 'source-over'; }
+    if (M.red > .02) { const gr = g.createRadialGradient(x + w / 2, y + w / 2, w * .2, x + w / 2, y + w / 2, w * .75); gr.addColorStop(0, 'rgba(255,40,40,0)'); gr.addColorStop(1, 'rgba(255,40,40,' + .13 * M.red + ')'); g.fillStyle = gr; g.fillRect(x, y, w, w); }
+    g.restore();
+  }
+  /* the lens: blur everything but the action, and split the colours for a blink on a hard hit. Both work on a small copy of
+     the board, so they cost little */
+  const LENS = { a: null, b: null, f: 0 };
+  const lensC = (k, w, h) => { let c = LENS[k]; if (!c) c = LENS[k] = document.createElement('canvas'); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return c; };
+  function dofFocus() {
+    const A = G.anim; if (A && A.fin) { const F = finPos(A); return { on: A.tt < A.hitT + .3, P: [[F.x + SQ / 2, F.y + SQ / 2 - F.h * .3], [sx(A.vq) + SQ / 2, sy(A.vq) + SQ / 2]] }; }
+    const M = G.mate; if (M && M.t < 2.2 && M.sq >= 0) return { on: true, P: [[sx(M.sq) + SQ / 2, sy(M.sq) + SQ / 2]].concat((M.from || []).slice(0, 2).map(q => [sx(q) + SQ / 2, sy(q) + SQ / 2])) };
+    const S2 = G.sac; if (S2 && S2.t < 3) return { on: true, P: [[sx(S2.sq) + SQ / 2, sy(S2.sq) + SQ / 2]] }; return { on: false, P: [] };
+  }
+  function dofStep(dt) { const F = dofFocus(); LENS.P = F.P.length ? F.P : LENS.P; LENS.f = lp(LENS.f, F.on ? 1 : 0, 1 - Math.exp(-dt * (F.on ? 9 : 5))); }
+  // called after the board is drawn, in screen space; bm maps board points to the screen (the camera)
+  function drawLens(g, bm) {
+    if (PERF.low) return; const want = LENS.f > .03 && LENS.P && !SV().nofx, cab = G.cab > 0; if (!want && !cab) return; const m = g.getTransform(), cv = g.canvas, x0 = Math.max(0, Math.round(m.a * (BX - 4) + m.e)), y0 = Math.max(0, Math.round(m.d * (BY - 4) + m.f)), w = Math.min(cv.width - x0, Math.round(m.a * (SQ * 8 + 8))), h = Math.min(cv.height - y0, Math.round(m.d * (SQ * 8 + 8))); if (w < 8 || h < 8) return;
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = true;
+    if (want) { const a = lensC('a', Math.ceil(w / 3), Math.ceil(h / 3)), b = lensC('b', Math.ceil(w / 7), Math.ceil(h / 7)), qa = a.getContext('2d'), qb = b.getContext('2d'); qa.globalCompositeOperation = 'copy'; qa.drawImage(cv, x0, y0, w, h, 0, 0, a.width, a.height); qb.globalCompositeOperation = 'copy'; qb.drawImage(a, 0, 0, b.width, b.height);
+      // a clear hole around each point of focus
+      qb.globalCompositeOperation = 'destination-out'; const sc = b.width / w; for (const p of LENS.P) { const q = bm.transformPoint(new DOMPoint(p[0], p[1])), px = (m.a * q.x + m.e - x0) * sc, py = (m.d * q.y + m.f - y0) * sc, r = m.a * SQ * 1.25 * sc * (bm.a || 1), gr = qb.createRadialGradient(px, py, r * .45, px, py, r); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); qb.fillStyle = gr; qb.fillRect(px - r, py - r, r * 2, r * 2); }
+      g.globalAlpha = Math.min(1, LENS.f) * .92; g.drawImage(b, 0, 0, b.width, b.height, x0, y0, w, h); g.globalAlpha = 1; }
+    if (cab) { const k = G.cab / .18, c = lensC('c', Math.ceil(w / 2), Math.ceil(h / 2)), qc = c.getContext('2d'), d = Math.max(2, Math.round(m.a * 5 * k)); qc.globalCompositeOperation = 'copy'; qc.drawImage(cv, x0, y0, w, h, 0, 0, c.width, c.height); qc.globalCompositeOperation = 'multiply'; g.globalCompositeOperation = 'lighter';
+      for (const [col, sx2] of [['#ff2020', d], ['#2040ff', -d]]) { qc.globalCompositeOperation = 'copy'; qc.drawImage(cv, x0, y0, w, h, 0, 0, c.width, c.height); qc.globalCompositeOperation = 'multiply'; qc.fillStyle = col; qc.fillRect(0, 0, c.width, c.height); g.globalAlpha = .28 * k; g.drawImage(c, 0, 0, c.width, c.height, x0 + sx2, y0, w, h); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+    g.restore();
+  }
+  /* the opening, named like a film title when the moves on the board match a well-known line */
+  const OPENINGS = [
+    ['e2e4 e7e5 g1f3 b8c6 f1b5', 'Ruy Lopez'], ['e2e4 e7e5 g1f3 b8c6 f1b5 a7a6', 'Ruy Lopez: Morphy Defence'], ['e2e4 e7e5 g1f3 b8c6 f1b5 g8f6', 'Ruy Lopez: Berlin Defence'],
+    ['e2e4 e7e5 g1f3 b8c6 f1c4', 'Italian Game'], ['e2e4 e7e5 g1f3 b8c6 f1c4 f8c5', 'Giuoco Piano'], ['e2e4 e7e5 g1f3 b8c6 f1c4 g8f6', 'Two Knights Defence'], ['e2e4 e7e5 g1f3 b8c6 d2d4', 'Scotch Game'], ['e2e4 e7e5 g1f3 g8f6', 'Petrov\'s Defence'], ['e2e4 e7e5 f2f4', 'King\'s Gambit'], ['e2e4 e7e5 g1f3 d7d6', 'Philidor Defence'], ['e2e4 e7e5 b1c3', 'Vienna Game'],
+    ['e2e4 c7c5', 'Sicilian Defence'], ['e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6', 'Sicilian: Najdorf'], ['e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 g7g6', 'Sicilian: Dragon'], ['e2e4 c7c5 b1c3', 'Closed Sicilian'], ['e2e4 c7c5 c2c3', 'Sicilian: Alapin'],
+    ['e2e4 e7e6', 'French Defence'], ['e2e4 c7c6', 'Caro-Kann Defence'], ['e2e4 d7d5', 'Scandinavian Defence'], ['e2e4 g8f6', 'Alekhine\'s Defence'], ['e2e4 d7d6', 'Pirc Defence'], ['e2e4 g7g6', 'Modern Defence'],
+    ['d2d4 d7d5 c2c4', 'Queen\'s Gambit'], ['d2d4 d7d5 c2c4 e7e6', 'Queen\'s Gambit Declined'], ['d2d4 d7d5 c2c4 d5c4', 'Queen\'s Gambit Accepted'], ['d2d4 d7d5 c2c4 c7c6', 'Slav Defence'], ['d2d4 d7d5 c1f4', 'London System'], ['d2d4 g8f6 c1f4', 'London System'], ['d2d4 d7d5 g1f3 g8f6 c1f4', 'London System'],
+    ['d2d4 g8f6', 'Indian Defence'], ['d2d4 g8f6 c2c4 g7g6', 'King\'s Indian Defence'], ['d2d4 g8f6 c2c4 e7e6 b1c3 f8b4', 'Nimzo-Indian Defence'], ['d2d4 g8f6 c2c4 e7e6 g1f3 b7b6', 'Queen\'s Indian Defence'], ['d2d4 g8f6 c2c4 g7g6 b1c3 d7d5', 'Grünfeld Defence'], ['d2d4 g8f6 c2c4 c7c5', 'Benoni Defence'], ['d2d4 f7f5', 'Dutch Defence'],
+    ['c2c4', 'English Opening'], ['g1f3', 'Réti Opening'], ['b2b3', 'Larsen\'s Opening'], ['f2f4', 'Bird\'s Opening'],
+  ].map(([m, n]) => [m.split(' '), n]);
+  function openingCheck() {
+    if (!G || !G.std || G.log.length > 14 || G.log.some(r => !r.m)) return; const L = G.log.map(r => uciOf(r.m)); let best = null; for (const [m, n] of OPENINGS) if (m.length <= L.length && m.length >= (best ? best[0].length : 1) && m.every((u, i) => u === L[i])) best = [m, n];
+    if (!best || best[0].length !== L.length || G.oname === best[1]) return; G.oname = best[1]; G.ocard = { n: best[1], t: 0 }; sTone(0, 523, 0, .5, 'sine', .03, .02);
+  }
+  function drawOpenCard(g) {
+    const O = G.ocard; if (!O) return; const t = O.t, a = t < .35 ? ease(t / .35) : t > 2.4 ? Math.max(0, 1 - (t - 2.4) / .6) : 1, x = BX + SQ * 4, y = BY + SQ * 1.15, w = SQ * 6.4; g.save(); g.globalAlpha = a;
+    const gr = g.createLinearGradient(x - w / 2, 0, x + w / 2, 0); gr.addColorStop(0, 'rgba(14,12,20,0)'); gr.addColorStop(.2, 'rgba(14,12,20,.78)'); gr.addColorStop(.8, 'rgba(14,12,20,.78)'); gr.addColorStop(1, 'rgba(14,12,20,0)'); g.fillStyle = gr; g.fillRect(x - w / 2, y - 44, w, 88);
+    const lw = w * .36 * ease(Math.min(1, t / .6)); g.strokeStyle = 'rgba(255,210,120,.85)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - lw, y - 30); g.lineTo(x + lw, y - 30); g.moveTo(x - lw, y + 34); g.lineTo(x + lw, y + 34); g.stroke();
+    txt(g, 'O P E N I N G', x, y - 16, HF(12), 'rgba(255,210,120,.95)', 'center'); g.save(); g.translate(x, y + 12); const s = 1 + .04 * (1 - ease(Math.min(1, t / .8))); g.scale(s, s); txt(g, O.n, 0, 0, HF(O.n.length > 22 ? 26 : 32), '#fbf6ea', 'center'); g.restore(); g.restore();
+  }
+  /* speed lines behind a long move */
+  function drawSpeed(g) {
+    const A = G.anim; if (!A || A.fin || A.k >= 1 || !'BRQ'.includes(A.p[1])) return; const fx0 = sx(A.f), fy0 = sy(A.f), tx = sx(A.t), ty = sy(A.t), L = Math.hypot(tx - fx0, ty - fy0); if (L < SQ * 2.5) return;
+    const [x, y] = animPos(A), ux = (tx - fx0) / L, uy = (ty - fy0) / L, px = -uy, py = ux, k = Math.min(1, A.k), fade = k < .8 ? 1 : (1 - k) / .2, cx = x + SQ / 2, cy = y + SQ / 2, col = A.p[0] === 'w' ? '255,250,235' : '200,190,255';
+    g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; for (let i = 0; i < 7; i++) { const o = (i - 3) * SQ * .13 + Math.sin(i * 7.3) * 4, len = SQ * (.9 + (i * 37 % 5) * .25) * Math.min(1, k * 4), st = SQ * .35 + (i % 3) * 6; g.strokeStyle = 'rgba(' + col + ',' + (.55 - Math.abs(i - 3) * .1) * fade + ')'; g.lineWidth = i === 3 ? 3 : 1.6; g.beginPath(); g.moveTo(cx - ux * st + px * o, cy - uy * st + py * o); g.lineTo(cx - ux * (st + len) + px * o, cy - uy * (st + len) + py * o); g.stroke(); }
+    const sm = g.createLinearGradient(cx, cy, cx - ux * SQ * 1.6, cy - uy * SQ * 1.6); sm.addColorStop(0, 'rgba(' + col + ',' + .3 * fade + ')'); sm.addColorStop(1, 'rgba(' + col + ',0)'); g.strokeStyle = sm; g.lineWidth = SQ * .5; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx - ux * SQ * 1.6, cy - uy * SQ * 1.6); g.stroke(); g.restore();
+  }
   /* ---------- the hype track: a rock loop that fades in for big moments and fades out when things calm down ---------- */
   // "JRPG Epic Rock Battle Theme #1" by hydrogene (CC0, opengameart.org), cut to a 16-bar loop
   const HYPE = { buf: null, loading: false, src: null, gain: null, quiet: 0 };
@@ -2089,7 +2166,8 @@ const GAME = {
     G.last = { f: m.f, t: m.t };
     earlyFork(m, side);
     const rec = { san, side, m, ply: G.log.length, before, grade: null };
-    G.log.push(rec);
+    G.log.push(rec); openingCheck();
+    { const cx0 = sx(m.t) + SQ / 2, cy0 = sy(m.t) + SQ / 2, dir = Math.sign(sx(m.t) - sx(m.f)) || 1, chk0 = inCheck(P, P.side) && legal(P).length; if (m.x && VAL[m.x[1]] >= 3) cine(cx0, cy0, VAL[m.x[1]] >= 5 ? 1 : .7, dir); else if (chk0) cine(cx0, cy0, .55, dir); else if (m.pr) cine(cx0, cy0, .8, dir); }
     if (m.x) { const v = VAL[m.x[1]]; if (v >= 9) moment(90, 'QUEENSLAYER', '#ff9a3a'); else if (v === 5) moment(45, 'ROOK DOWN', '#ff8a5a'); else if (v === 3) moment(22, 'PIECE DOWN', '#ffb08a'); }
     if (m.pr) moment(55, 'PROMOTION', '#ffd23f'); if (inCheck(P, P.side) && legal(P).length) moment(20, 'CHECK!', '#ff6a5a');
     // sounds and sparks
@@ -2464,7 +2542,7 @@ const GAME = {
       if (P.stuck[s]) drawStuck(g, sx(s), sy(s), P.stuck[s], T); }
     if (A && A.fin) { drawFinUnder(g, A); drawLaser(g, A); }
     if (G.trail.length > 1) trailDraw(g, G.trail, EQ().trail, A && A.p[0] === 'b' ? 'b' : 'w', T);
-    drawGhosts(g);
+    drawSpeed(g); drawGhosts(g);
     if (A && A.fin) drawFinOver(g, A);
     else if (A) {
       const [x, y, hk, k] = animPos(A), gx = x, gy = lp(sy(A.f), sy(A.t), inOut(k)), tilt = Math.sign(sx(A.t) - sx(A.f)) * Math.sin(k * Math.PI) * .2;
@@ -2630,7 +2708,7 @@ const GAME = {
   GAME.update = dt => {
     // highlights play in slow motion
     if (screen === 'game' && G && G.reel) { stepReel(dt); if (!G.reel) return; dt *= .6; }
-    T += dt; stepFx(dt); stepHype(dt); stepSpeakers(dt); stepMusic(dt);
+    T += dt; stepFx(dt); cineStep(dt); stepHype(dt); stepSpeakers(dt); stepMusic(dt);
     if (screen !== 'game' || !G) return;
     if (G.hold > 0) G.hold -= dt;
     else if (G.anim && G.anim.fin) { const A = G.anim, t0 = A.tt; A.tt += dt * finSlow(A) * (A.spd || 1.5); A.k = A.tt / A.d; finEvents(A, t0, A.tt); const F = finPos(A); if (F.a > .5 && (F.h > 2 || A.fin === 'P' || A.tt > A.hitT)) { G.trail.push([F.x + SQ / 2, F.y + SQ / 2]); trailFx(EQ().trail, F.x + SQ / 2, F.y + SQ / 2); if (G.trail.length > 12) G.trail.shift(); }
@@ -2649,15 +2727,17 @@ const GAME = {
   };
   // the board camera of the last frame drawn (null when the board sits still), and a screen point turned into a board point:
   // whatever the camera does, a click lands on the square you see under it
-  let CAM = null;
-  const onBoard = (x, y) => { if (!CAM) return [x, y]; if (x < BX - 6 || x > BX + SQ * 8 + 6 || y < BY - 6 || y > BY + SQ * 8 + 6) return [-9999, -9999]; return [CAM[0] + (x - CAM[3]) / CAM[2], CAM[1] + (y - CAM[4]) / CAM[2]]; };
+  let CAM = null, BMI = null, BMF = null;
+  const onBoard = (x, y) => { if (BMI) { if (x < BX - 6 || x > BX + SQ * 8 + 6 || y < BY - 6 || y > BY + SQ * 8 + 6) return [-9999, -9999]; const q = BMI.transformPoint(new DOMPoint(x, y)); return [q.x, q.y]; } if (!CAM) return [x, y]; if (x < BX - 6 || x > BX + SQ * 8 + 6 || y < BY - 6 || y > BY + SQ * 8 + 6) return [-9999, -9999]; return [CAM[0] + (x - CAM[3]) / CAM[2], CAM[1] + (y - CAM[4]) / CAM[2]]; };
   GAME.draw = g => {
-    btns = []; hover = null; CAM = null;
+    btns = []; hover = null; CAM = null; BMI = BMF = null;
     if (screen === 'locker') { drawLocker(g); drawFx(g); return; }
     if (screen === 'menu' || screen === 'lobby' || !G) { drawMenu(g); drawFx(g); return; }
-    bg(g); drawSpeakers(g); drawEvalBar(g); const top = flip ? 0 : 1; playerBar(g, top, 8); playerBar(g, 1 - top, BY + SQ * 8 + 8); const PU = G.punch, pa = PU && PU.t < .3 ? PU.a * Math.sin(PU.t / .3 * Math.PI) * (1 - PU.t / .3) * 2 : 0, MZ = mateZoom() || sacZoom() || danceZoom(); g.save(); if (MZ) { g.beginPath(); g.rect(BX - 6, BY - 6, SQ * 8 + 12, SQ * 8 + 12); g.clip(); g.translate(MZ[3] != null ? MZ[3] : MZ[0], MZ[4] != null ? MZ[4] : MZ[1]); g.scale(MZ[2], MZ[2]); g.translate(-MZ[0], -MZ[1]); CAM = [MZ[0], MZ[1], MZ[2], MZ[3] != null ? MZ[3] : MZ[0], MZ[4] != null ? MZ[4] : MZ[1]]; } const smx = mx, smy = my, nb = btns.length; [mx, my] = onBoard(mx, my); if (pa) { g.translate(PU.x, PU.y); g.scale(1 + pa, 1 + pa); g.translate(-PU.x, -PU.y); } drawBoard(g); drawPins(g); drawSlayer(g); drawPend(g); drawSacAura(g); drawLife(g); drawHypeBoard(g); drawForkFrame(g); drawWall(g); drawThreats(g); drawImpactFrame(g); drawMate(g); drawCheck(g); drawFx(g); g.restore(); mx = smx; my = smy;
+    bg(g); drawSpeakers(g); drawEvalBar(g); const top = flip ? 0 : 1; playerBar(g, top, 8); playerBar(g, 1 - top, BY + SQ * 8 + 8); const PU = G.punch, pa = PU && PU.t < .3 ? PU.a * Math.sin(PU.t / .3 * Math.PI) * (1 - PU.t / .3) * 2 : 0, MZ = mateZoom() || sacZoom() || danceZoom(), CM = cineMat(), base = g.getTransform(); g.save(); if (MZ) { g.beginPath(); g.rect(BX - 6, BY - 6, SQ * 8 + 12, SQ * 8 + 12); g.clip(); g.translate(MZ[3] != null ? MZ[3] : MZ[0], MZ[4] != null ? MZ[4] : MZ[1]); g.scale(MZ[2], MZ[2]); g.translate(-MZ[0], -MZ[1]); CAM = [MZ[0], MZ[1], MZ[2], MZ[3] != null ? MZ[3] : MZ[0], MZ[4] != null ? MZ[4] : MZ[1]]; }
+    if (CM) { if (!MZ) { g.beginPath(); g.rect(BX - 6, BY - 6, SQ * 8 + 12, SQ * 8 + 12); g.clip(); } g.translate(CM[0] + CM[5], CM[1] + CM[6]); g.rotate(CM[3]); g.scale(CM[2], CM[2] * CM[4]); g.translate(-CM[0], -CM[1]); }
+    if (CM || MZ) { BMF = base.inverse().multiply(g.getTransform()); BMI = BMF.inverse(); } const smx = mx, smy = my, nb = btns.length; [mx, my] = onBoard(mx, my); if (pa) { g.translate(PU.x, PU.y); g.scale(1 + pa, 1 + pa); g.translate(-PU.x, -PU.y); } drawBoard(g); drawPins(g); drawSlayer(g); drawPend(g); drawSacAura(g); drawLife(g); drawHypeBoard(g); drawForkFrame(g); drawWall(g); drawThreats(g); drawImpactFrame(g); drawMood(g); drawMate(g); drawCheck(g); drawFx(g); g.restore(); mx = smx; my = smy; drawLens(g, BMF || new DOMMatrix()); if (BMF) { g.save(); g.transform(BMF.a, BMF.b, BMF.c, BMF.d, BMF.e, BMF.f); drawOpenCard(g); g.restore(); } else drawOpenCard(g);
     // buttons drawn on the board (promotion, confirm) move with the camera too
-    if (CAM) for (let i = nb; i < btns.length; i++) { const b = btns[i]; b.x = CAM[3] + (b.x - CAM[0]) * CAM[2]; b.y = CAM[4] + (b.y - CAM[1]) * CAM[2]; b.w *= CAM[2]; b.h *= CAM[2]; }
+    if (BMF) for (let i = nb; i < btns.length; i++) { const b = btns[i], q = BMF.transformPoint(new DOMPoint(b.x, b.y)); b.x = q.x; b.y = q.y; b.w *= BMF.a; b.h *= BMF.d; }
     drawDanger(g); drawPanel(g); drawMateBlackout(g); drawSacScreen(g); drawMateText(g); drawRateModal(g); drawEnd(g); drawReel(g);
     // phones held upright: the game is made for sideways
     const v = K.view; if (v.y1 - v.y0 > (v.x1 - v.x0) * 1.15) { rr(g, 240, v.y1 - 110, 800, 70, 16); g.fillStyle = '#302d3b'; g.fill(); txt(g, 'Turn your phone sideways to play', 640, v.y1 - 75, HF(26), INK, 'center'); }

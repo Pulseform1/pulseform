@@ -43,7 +43,8 @@
     G.last = { f: m.f, t: m.t };
     earlyFork(m, side);
     const rec = { san, side, m, ply: G.log.length, before, grade: null };
-    G.log.push(rec);
+    G.log.push(rec); openingCheck();
+    { const cx0 = sx(m.t) + SQ / 2, cy0 = sy(m.t) + SQ / 2, dir = Math.sign(sx(m.t) - sx(m.f)) || 1, chk0 = inCheck(P, P.side) && legal(P).length; if (m.x && VAL[m.x[1]] >= 3) cine(cx0, cy0, VAL[m.x[1]] >= 5 ? 1 : .7, dir); else if (chk0) cine(cx0, cy0, .55, dir); else if (m.pr) cine(cx0, cy0, .8, dir); }
     if (m.x) { const v = VAL[m.x[1]]; if (v >= 9) moment(90, 'QUEENSLAYER', '#ff9a3a'); else if (v === 5) moment(45, 'ROOK DOWN', '#ff8a5a'); else if (v === 3) moment(22, 'PIECE DOWN', '#ffb08a'); }
     if (m.pr) moment(55, 'PROMOTION', '#ffd23f'); if (inCheck(P, P.side) && legal(P).length) moment(20, 'CHECK!', '#ff6a5a');
     // sounds and sparks
