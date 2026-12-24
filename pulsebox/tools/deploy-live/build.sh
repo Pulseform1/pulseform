@@ -30,7 +30,7 @@ FEV=18093fbdf951c5cf0b31341a3ed0a2a967c72e3b   # Fake Exhibit: tells, stay still
 LLV=d2edf9de4d39d68e7a82a500e4a26b7bb98bd790   # Lost Luggage: first release, a detective game in ten nights at an airport lost and found (page, media and hub entry)
 HWV=a9af7ed3228b2eb9557f324b9c796e40e806b0c8   # Hearthwake: first release, a turn-based 4X with paper interface and storybook leaders (page, media and hub entry)
 FBV=618e65ed   # Fusion or Bust: short eras, builds, timed crises, rival, gadgets, mini-games, unlocks, daily challenge (page, media and hub entry)
-ORV=35b24ad6   # Orbitrary: first release, daily rare answers, answer tally server (page, media, server and hub entry)
+ORV=71d3ddd431392e84c0d0e56d9211a667e60905c8   # Orbitrary: try again on a miss, about 30,000 accepted answers, smarter matching
 AVV=5058d5361ebab2ef1eb210868898d0989c0b6b9b   # Avatar studio: the creator page (built from this commit), the avatar banner and its picture, avatars on the account button and profile
 CWH=52b59af   # Cloudwash: revamped look and spray, grime painted kind by kind, richer scenes, a STYLE shop of looks
 cd "$REPO"
