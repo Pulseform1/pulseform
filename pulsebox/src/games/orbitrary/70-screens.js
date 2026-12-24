@@ -27,8 +27,12 @@
   // starting a launch: today's (picking up where you left off), or a free flight
   function startDaily() { const d = today(), day = SV.days[d]; run = { kind: 'daily', d, pids: dayPrompts(d), ans: day ? day.ans.slice() : [] }; if (run.ans.length >= PER_DAY) { shipA = shipTo = cam = totalA(run); setMode('results'); return; } shipA = shipTo = cam = totalA(run); nextQ(); }
   function startFree() { run = { kind: 'free', d: '', pids: freePrompts(), ans: [] }; shipA = shipTo = cam = 0; msg = ''; nextQ(); }
-  function nextQ() { const i = run.ans.length; if (i >= PER_DAY) return finish(); cur = { pid: run.pids[i], t: ASK_T, live: null, res: null }; setMode('ask'); showInput(true); }
-  async function submit(text) { if (mode !== 'ask') return; showInput(false); const pid = cur.pid, idx = match(pid, text); setMode('wait'); cur.wait = 0; cur.typed = String(text || '').trim().slice(0, 40);
+  function nextQ() { const i = run.ans.length; if (i >= PER_DAY) return finish(); cur = { pid: run.pids[i], t: ASK_T, live: null, res: null, miss: '', missT: 9, tries: 0 }; setMode('ask'); showInput(true); }
+  // an answer that isn't on the list doesn't end the prompt: it says so and you type another one while the clock runs (out: the
+  // time is up, so this is the last word). The first miss close to the end tops the clock up a little
+  async function submit(text, out) { if (mode !== 'ask') return; const pid = cur.pid, idx = match(pid, text), said = String(text || '').trim().slice(0, 40);
+    if (idx < 0 && !out) { if (!key(said)) { retryInput(); return; } cur.miss = said; cur.missT = 0; cur.tries++; if (cur.tries === 1 && cur.t < 8) cur.t = 8; K.sfx(200, .16, 'triangle', .08, -50); retryInput(1); return; }
+    showInput(false); setMode('wait'); cur.wait = 0; cur.typed = idx < 0 ? '' : said;
     let live = null; if (run.kind === 'daily') live = await sendAnswer(run.d, pid, idx >= 0 ? akey(pid, idx) : '');
     if (mode !== 'wait' || !cur || cur.pid !== pid) return;
     const N = idx >= 0 ? odds(pid, idx, live) : 1; cur.live = live; cur.res = { idx, N }; run.ans.push({ p: pid, t: cur.typed, i: idx, N });
@@ -55,7 +59,7 @@
     const best = SV.best || 0, tday = done ? totalA({ ans: day.ans }) : 0, stats = [['BEST LAUNCH', best ? oddsTxt(Math.pow(10, best)) : 'none yet', '#ffd76a'], ['DAY STREAK', String(SV.streak || 0) + (SV.streak === 1 ? ' day' : ' days'), '#ff7ad9'], ['TODAY', done ? zoneOf(tday)[1].split(':')[0] : part ? part + ' of 7 done' : 'not launched', '#5ff0ff']];
     stats.forEach(([k, v, c], i) => { const x = CX - 260 + i * 177, w = 166; panel(g, x, 426, w, 84, c, 18); txt(g, k, x + w / 2, 452, HF(10), rgba(c, .9)); g.font = BF(19); let s = v; while (g.measureText(s).width > w - 16 && s.length > 4) s = s.slice(0, -2); if (s !== v) s = s.trimEnd() + '…'; txt(g, s, x + w / 2, 482, BF(19), '#ffffff'); }); }
   function drawHow(g) { panel(g, CX - 340, 70, 680, 540, '#ffb43a'); txt(g, 'HOW IT WORKS', CX, 116, HF(28), '#fff');
-    const steps = GAME.how.concat(['Spelling slips are fine. Wrong answers and running out of time give no boost.']); let y = 168;
+    const steps = GAME.how.concat(['Spelling slips are fine. If an answer is not on our list, try another until time runs out.']); let y = 168;
     steps.forEach((s, i) => { g.font = BF(18, 700); const L = wrap(g, s, 520); glowDot(g, CX - 276, y + 2, 22, 'rgba(255,180,58,.35)', 1); g.fillStyle = '#ffb43a'; g.beginPath(); g.arc(CX - 276, y + 2, 14, 0, TAU); g.fill(); txt(g, String(i + 1), CX - 276, y + 3, HF(13), '#07091a'); L.forEach((l, k) => txt(g, l, CX - 248, y + k * 25, BF(18, 700), '#dce7f5', 'left')); y += L.length * 25 + 20; });
     const tr = TIERS.slice().reverse(); tr.forEach((t, i) => chip(g, t[1], CX - 250 + i * 100, 512, t[2], { size: 10 })); txt(g, 'Rarity: common up to mythic', CX, 486, BF(14, 800), '#9fb3c8');
     btn(g, 'BACK', CX - 90, 540, 180, 50, () => setMode('menu'), { size: 15 }); }
@@ -69,7 +73,10 @@
     chip(g, 'PROMPT ' + (run.ans.length + 1) + ' OF ' + PER_DAY, CX, y0 + 30, '#5ff0ff'); g.font = HF(36); const L = wrap(g, P.q, 580); L.forEach((l, i) => gtxt(g, l, CX, y0 + 100 + (i - (L.length - 1) / 2) * 44, HF(L.length > 2 ? 30 : 36), '#ffffff', '#d6f6ff', 'rgba(95,240,255,.35)'));
     const k = cl(cur.t / ASK_T, 0, 1), bx = CX - 300, by = y0 + 172, low = cur.t < 6; g.fillStyle = 'rgba(255,255,255,.08)'; rr(g, bx, by, 600, 8, 4); g.fill(); const tg = g.createLinearGradient(bx, 0, bx + 600, 0); tg.addColorStop(0, low ? '#ff7a5a' : '#5ff0ff'); tg.addColorStop(1, low ? '#ffb43a' : '#9b7bff'); g.fillStyle = tg; rr(g, bx, by, Math.max(8, 600 * k), 8, 4); g.fill();
     txt(g, Math.ceil(cur.t) + 's', bx + 600, by - 14, HF(12), low && Math.sin(T * 10) > 0 ? '#ff7a5a' : '#9fb3c8', 'right'); g.restore();
-    txt(g, 'Type an answer · press Enter to launch', CX, 398, BF(16, 800), 'rgba(220,231,245,.7)'); }
+    // small screens: the keyboard covers what is under the box, so the note goes inside the card
+    if (cur.miss && small()) { g.font = BF(22, 900); let m = cur.miss; const end = '" isn\'t on our list. Try again!'; while (g.measureText('"' + m + end).width > 530 && m.length > 3) m = m.slice(0, -1); txt(g, '"' + (m === cur.miss ? m : m.trimEnd() + '…') + end, CX - 300, 92 + 152, BF(22, 900), '#ffb79c', 'left'); }
+    else if (cur.miss) { const wob = cur.missT < .4 ? Math.sin(cur.missT * 50) * 8 * (1 - cur.missT / .4) : 0; g.font = BF(19, 900); let m = cur.miss; while (g.measureText('"' + m + '" isn\'t on our list').width > 460 && m.length > 4) m = m.slice(0, -1); const s = '"' + (m === cur.miss ? m : m.trimEnd() + '…') + '" isn\'t on our list', w = Math.max(g.measureText(s).width, 260) + 56; g.save(); g.translate(wob, 0); g.fillStyle = 'rgba(40,14,22,.9)'; rr(g, CX - w / 2, 384, w, 68, 20); g.fill(); g.strokeStyle = 'rgba(255,154,122,.8)'; g.lineWidth = 1.6; g.stroke(); txt(g, s, CX, 406, BF(19, 900), '#ffb79c'); txt(g, 'Try again! Type a different answer', CX, 432, BF(16, 800), '#ffffff'); g.restore(); }
+    else txt(g, 'Type an answer · press Enter to launch', CX, 398, BF(16, 800), 'rgba(220,231,245,.7)'); }
   function drawWait(g) { header(g); panel(g, CX - 220, 150, 440, 120, '#9b7bff'); g.strokeStyle = '#5ff0ff'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.arc(CX, 192, 16, T * 6, T * 6 + 4.2); g.stroke(); g.lineCap = 'butt'; txt(g, 'Counting everyone\'s answers', CX, 238, BF(20, 800), '#dce7f5'); }
   function drawReveal(g) { header(g); const P = PIDX[cur.pid].P, r = cur.res, ok = r.idx >= 0, tr = ok ? tier(r.N) : [0, 'NO BOOST', '#ff7a5a'], p = pop(), y0 = 80 + (1 - p) * 26;
     g.save(); g.globalAlpha = p; panel(g, CX - 360, y0, 720, 352, tr[2]); txt(g, P.q, CX, y0 + 30, BF(17, 800), '#9fb3c8');

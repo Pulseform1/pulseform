@@ -4,6 +4,7 @@
    1 in a pulse-billion. Built from the numbered parts in this folder, joined in name order:
      00-game.js      the GAME header and shared helpers
      20-prompts.js   every prompt and its accepted answers (with how common each is)
+     21-more.js      thousands more accepted answers (made by tools/orbit/build-more.mjs)
      30-logic.js     matching answers, the daily prompts, rarity, the server tally, the save
      50-space.js     the sky and space, planets, the ship, the altitude gauge
      70-screens.js   the menu, asking, the reveal, the results

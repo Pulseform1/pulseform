@@ -9,6 +9,9 @@
     inp.addEventListener('keyup', e => { if (e.key !== 'Escape') e.stopPropagation(); });
     document.body.appendChild(inp); return inp; }
   function showInput(on) { const i = makeInput(); if (on && !K.bot) { i.value = ''; i.style.display = 'block'; placeInput(); setTimeout(() => { try { i.focus(); } catch (e) {} }, 30); } else { i.style.display = 'none'; try { i.blur(); } catch (e) {} } }
+  // after a miss: keep the box open with the old answer picked out, so typing replaces it (or a slip can be fixed)
+  function retryInput(shake) { if (!inp || K.bot) return; try { inp.focus(); inp.select(); if (shake && inp.animate) inp.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-9px)' }, { transform: 'translateX(8px)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(0)' }], 260); } catch (e) {} }
+  const small = () => { const cv = document.querySelector('canvas'), V = K.view; return !!cv && cv.getBoundingClientRect().height / (V.y1 - V.y0) < .75; };
   function placeInput() { if (!inp || inp.style.display === 'none') return; const cv = document.querySelector('canvas'); if (!cv) return; const r = cv.getBoundingClientRect(), V = K.view, sx = r.width / (V.x1 - V.x0), sy = r.height / (V.y1 - V.y0), w = Math.min(520 * sx, r.width * .9), h = Math.max(46, 62 * sy);
     Object.assign(inp.style, { left: (r.left + (CX - V.x0) * sx - w / 2) + 'px', top: (r.top + (308 - V.y0) * sy) + 'px', width: w + 'px', height: h + 'px', fontSize: Math.max(18, Math.round(26 * sy)) + 'px' }); }
   /* ---------- the kit hooks ---------- */
@@ -17,7 +20,7 @@
     if (mode === 'bot') { shipA = (T * .28) % 9.6; thrust = .8; }
     else { if (launchT < 9) { launchT += dt; const k = ease(launchT / 1.8); shipA = lp(shipFrom, shipTo, k); thrust = launchT < 1.8 && shipTo > shipFrom ? 1 - k * .6 : Math.max(0, thrust - dt); } else thrust = Math.max(.12, thrust - dt * 2); }
     cam = lp(cam, shipA, Math.min(1, dt * 3)); shipFx(dt);
-    if (mode === 'ask') { cur.t -= dt; if (cur.t <= 0) submit(inp ? inp.value : ''); placeInput(); }
+    if (mode === 'ask') { cur.t -= dt; cur.missT += dt; if (cur.t <= 0) submit(inp ? inp.value : '', true); placeInput(); }
     if (mode === 'wait') { cur.wait += dt; } };
   GAME.draw = g => { btns = []; hoverB = null; drawSpace(g); drawFx(g); drawShip(g, SHX, yAt(shipA)); drawGauge(g, SV ? SV.best : 0);
     if (mode === 'menu') drawMenu(g); else if (mode === 'how') drawHow(g); else if (mode === 'ask') drawAsk(g); else if (mode === 'wait') drawWait(g); else if (mode === 'reveal') drawReveal(g); else if (mode === 'results') drawResults(g);
