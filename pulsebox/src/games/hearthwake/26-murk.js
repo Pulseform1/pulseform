@@ -147,7 +147,7 @@
   function end(r, how) { if (S.over) return; S.over = { r, how, turn: S.turn }; ev('over', S.over); }
   function finish() { let b = -1, bv = -1; for (const R of S.realms) if (R.alive) { const v = legacy(R.i); if (v > bv) { bv = v; b = R.i; } } end(b, 'dawn'); }
   function checkWin() {
-    if (S.over) return; const live = S.realms.filter(q => q.alive); if (live.length === 1) return end(live[0].i, 'flame'); if (S.o.human >= 0 && !S.realms[S.o.human].alive) { let b = live[0].i; for (const q of live) if (legacy(q.i) > legacy(b)) b = q.i; return end(b, 'fallen'); }
+    if (S.over) return; const live = S.realms.filter(q => q.alive); if (live.length === 1 && S.realms.length > 1) return end(live[0].i, 'flame'); if (S.o.human >= 0 && !S.realms[S.o.human].alive) { let b = live[0].i; for (const q of live) if (legacy(q.i) > legacy(b)) b = q.i; return end(b, 'fallen'); }
     if (S.lens) { if (S.cities[S.lens.c].r !== S.lens.r) S.lens = null; else if (--S.lens.left <= 0) return end(S.lens.r, 'lens'); else for (const q of S.realms) news(q.i, q.i === S.lens.r ? `The Great Lens turns. ${S.lens.left} turns to go` : `The ${FACS[S.realms[S.lens.r].fac].n} hold the Great Lens. ${S.lens.left} turns left to stop them`, { ic: 'star', big: 1, t: q.seen[S.cities[S.lens.c].t] ? S.cities[S.lens.c].t : -1 }); }
     for (const R of live) { if (flamesOf(R.i) >= flamesNeed()) return end(R.i, 'flame'); if (S.age >= 3 && R.fame >= FAME_WIN() && songLead(R.i) >= 1.5) return end(R.i, 'song'); }
   }

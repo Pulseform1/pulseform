@@ -14,7 +14,7 @@
   }
   const turnTo = (a, b, k) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return a + d * k; };
   function vuStep(dt) {
-    const T = U.uT.value, lod = CAM.d > (X.q > 2 ? 17 : 11) ? 1 : 0, grow = lp(1, 1.62, ss(12, 34, CAM.d)); armyBegin(); let moving = false;
+    FX.n = 0; FX.open = true; const T = U.uT.value, lod = CAM.d > (X.q > 2 ? 17 : 11) ? 1 : 0, grow = lp(1, 1.62, ss(12, 34, CAM.d)); armyBegin(); let moving = false;
     for (const [id, v] of VU) {
       const u = S.units[id]; if (v.gone && !v.dead) { VU.delete(id); continue; } if (v.path) { moving = true; let left = dt * v.sp; while (left > 0 && v.path) { const p = v.path[0], dx = p.x - v.x, dz = p.z - v.z, d = Math.hypot(dx, dz); if (d > .001) v.a = turnTo(v.a, Math.atan2(dx, dz), Math.min(1, dt * 12)); if (d <= left) { v.x = p.x; v.z = p.z; left -= d; if (p.t !== undefined) { v.t = p.t; v.sea = isWater(S.map.terr[p.t]); } if (p.f) p.f(); v.path.shift(); if (!v.path.length) { v.path = null; if (v.m === 1) { v.m = 0; } if (v.done) { const f = v.done; v.done = null; f(); } } } else { v.x += dx / d * left; v.z += dz / d * left; left = 0; } } if (v.path) { v.m = 1; } }
       else if (v.want) { const dx = v.want[0] - v.x, dz = v.want[1] - v.z, d = Math.hypot(dx, dz); if (d > .02 && v.m < 2) { const k = Math.min(1, dt * 5); v.x += dx * k; v.z += dz * k; moving = true; } }
@@ -70,6 +70,6 @@
   // both sides show what they lost
   function settle(e, v, d) { const T = U.uT.value; if (e.dd && e.kind !== 'help') { const p = e.kind === 'city' ? [hexX(e.at), hexY(e.at) + .5, hexZ(e.at)] : d ? [d.x, d.y + .26, d.z] : at3(e.at); if (canSee(e.at)) pop(p, '−' + Math.round(e.dd), mine(e.vr) ? '#ff9d7a' : '#ffffff'); if (d) { d.flash = 1; if (e.killD) fallV(d); else { d.hp = e.vr === MURK ? e.vh / UNITS[e.vk].hp * 100 : e.vh; if (d.m !== 2) { d.m = 4; d.t0 = T; } } } } if (e.kind === 'help' && d && !S.units[e.v]) fallV(d); if (e.da) { if (canSee(e.from)) pop([v.x, v.y + .26, v.z], '−' + Math.round(e.da), mine(e.ur) ? '#ff9d7a' : '#ffffff'); v.flash = .8; if (e.killA) fallV(v); else v.hp = e.ur === MURK ? e.uh / UNITS[e.uk].hp * 100 : e.uh; } }
   function fallV(v) { if (v.dead) return; v.dead = .001; v.path = null; v.m = 5; v.t0 = U.uT.value; const murk = v.r === MURK; if (canSee(v.t)) { burst(v.x, v.y + .08, v.z, 26, murk ? { c: ['#5a4fb0', '#2f2a5c', '#8a7cff'], v: .5, up: .7, g: -.2, life: 1.3, s: .11, t: FT_SMOKE, r: .12, a: .9 } : { c: ['#ffe9b0', '#fff8e0', '#ffd27a'], v: .45, up: 1.1, g: -.1, life: 1.2, s: .045, r: .14 }); snd(murk ? 'mist' : 'fall'); } }
-  const lookAt = t => { if (!PREF.nofollow && (Math.abs(hexX(t) - CAM.x) > CAM.d * .5 || Math.abs(hexZ(t) - CAM.z) > CAM.d * .32)) flyTo(t, Math.min(CAM.d, 16), .5); };
+  const lookAt = t => { if (PREF.follow && (Math.abs(hexX(t) - CAM.x) > CAM.d * .5 || Math.abs(hexZ(t) - CAM.z) > CAM.d * .32)) flyTo(t, Math.min(CAM.d, 16), .5); };
   // little numbers that float up. Drawn with the labels
   const POPS = []; const pop = (p, text, c = '#fff', big) => { if (!PLAY.quiet) POPS.push({ x: p[0], y: p[1], z: p[2], text, c, t: 0, big }); };

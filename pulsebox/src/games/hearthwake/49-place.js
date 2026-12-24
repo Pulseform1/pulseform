@@ -10,7 +10,7 @@
   function dropChunk(c) { for (const g of c.g) if (g) g.dispose(); if (c.m) { X.scene.remove(c.m); X.shs.remove(c.s); } c.g = [null, null]; c.m = c.s = null; }
   function touchProps(...ts) { for (const t of ts) { if (t < 0) continue; const c = PL.ch[chunkOf(t)]; if (c) c.stale = [true, true]; } PL.lampsOn = true; X.dirtySh = true; }
   // the whole land around a changed tile: ground, trees and buildings
-  function touchTile(t) { if (t < 0 || !X || !LD.gm) return; const L = within(t, 1); touchLand(t); for (const j of L) { treeTile(j); touchProps(j); } }
+  function touchTile(t) { if (t < 0 || !X || !LD.gm) return; if (!LD.all && !S.realms[VIEW()].seen[t]) { LD.late.add(t); return; } const L = within(t, 1); touchLand(t); for (const j of L) { treeTile(j); touchProps(j); } }
   const ctxFor = (r, t, dark) => { const F = FACS[S.realms[r].fac], si = ['timber', 'stone', 'clay'].indexOf(F.style); return { s: STYL[si], si, e: eraOf(r), c: F.c, c2: F.c2, R: rngFrom(t * 131 + 7), r, dark: !!dark }; };
   // all that stands on one tile
   function tileProps(t) {

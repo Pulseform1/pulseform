@@ -110,7 +110,7 @@
   function skyStep(dt) {
     const S1 = SKY, k = 1 - Math.exp(-dt * 1.6), a = S1.tt - S1.tod, b = S1.tn - S1.night; if (Math.abs(a) > .0005 || Math.abs(b) > .0005) { S1.tod += Math.abs(a) < .001 ? a : a * k; S1.night += Math.abs(b) < .001 ? b : b * k; S1.dirty = true; } if (!S1.dirty) return false; S1.dirty = false;
     const t = cl(S1.tod, 0, 1); let i = 0; while (i < HOURS.length - 2 && t > HOURS[i + 1][0]) i++; const A = HOURS[i], B = HOURS[i + 1], f = sm((t - A[0]) / (B[0] - A[0])), mixC = (p, q) => lin(p).lerp(lin(q), f), n = sm(S1.night), sun = mixC(A[1], B[1]).multiplyScalar(lp(A[2], B[2], f)), sky = mixC(A[3], B[3]).multiplyScalar(.98), gnd = mixC(A[4], B[4]).multiplyScalar(.8), hz = mixC(A[5], B[5]).multiplyScalar(.9);
-    sun.lerp(lin('#86a8ff').multiplyScalar(.95), n); sky.lerp(lin('#40539c').multiplyScalar(.95), n); gnd.lerp(lin('#2b2f58').multiplyScalar(.7), n); hz.lerp(lin('#20285a').multiplyScalar(.6), n); U.uSunC.value.copy(sun); U.uSkyC.value.copy(sky); U.uGndC.value.copy(gnd); U.uHaze.value.copy(hz); U.uNight.value = n; U.uExp.value = lp(lp(A[7], B[7], f) * .66, .95, n);
+    sun.lerp(lin('#7f9dff').multiplyScalar(.62), n); sky.lerp(lin('#3a4a94').multiplyScalar(.80), n); gnd.lerp(lin('#262a54').multiplyScalar(.6), n); hz.lerp(lin('#20285a').multiplyScalar(.6), n); U.uSunC.value.copy(sun); U.uSkyC.value.copy(sky); U.uGndC.value.copy(gnd); U.uHaze.value.copy(hz); U.uNight.value = n; U.uExp.value = lp(lp(A[7], B[7], f) * .66, .95, n);
     // the sun crosses from the right to the left; the moon stands high on the other side
     const az = lp(.25, 2.75, t), el = lp(lp(A[6], B[6], f), .95, n), a2 = lp(az, .7, n); U.uSunD.value.set(Math.cos(a2) * Math.cos(el), Math.sin(el), (-.12 - .3 * Math.sin(a2)) * Math.cos(el)).normalize(); U.uLamp.value = lp(.55 * ss(.8, 1, t) + .16, 1, n) * 3.2; return true;
   }
@@ -130,5 +130,5 @@
   /* ---------- one frame of the world ---------- */
   function drawWorld(dt) {
     if (!X || X.lost || !LD.gm) return; const r = X.r, C = X.cam; r.info.reset(); U.uT.value += dt; const saw = seeStep(dt), baked = bakeSome(), sky = skyStep(dt); if (sky || baked) { sunPass(); X.dirtySh = true; } camStep(dt); if (!X.vpm) X.vpm = new T3.Matrix4(); C.matrixWorldInverse.copy(C.matrixWorld).invert(); X.vpm.multiplyMatrices(C.projectionMatrix, C.matrixWorldInverse);
-    if (X.moved || saw || baked) { cullLand(); if (X.moved) X.dirtySh = true; } if (PL.mat) { placeStep(X.eager); X.eager = false; if (X.moved || TR.dirty) treesPack(); } for (const f of X.each) f(dt); if (X.dirtySh) shadowPass(); r.setRenderTarget(null); r.setViewport(0, 0, X.w, X.h); r.clear(true, true, false); r.render(X.scene, C); X.moved = false;
+    if (X.moved || saw || baked) { cullLand(); if (X.moved) X.dirtySh = true; } if (PL.mat) { placeStep(X.eager); X.eager = false; if (X.moved || TR.dirty) treesPack(); } for (const f of X.each) f(dt); if (X.skip) { X.moved0 = X.moved; X.moved = false; return; } if (X.dirtySh) shadowPass(); r.setRenderTarget(null); r.setViewport(0, 0, X.w, X.h); r.clear(true, true, false); r.render(X.scene, C); X.moved0 = X.moved; X.moved = false;
   }
