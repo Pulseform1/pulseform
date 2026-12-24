@@ -1,0 +1,13 @@
+// Lost Luggage: checks every written case and 5,000 made-up ones, and lets a guesser and a reader play them all.
+// node tools/lost-luggage-check.cjs
+const fs=require('fs'),d=require('path').join(__dirname,'../src/games/lost-luggage/');let s=['00-game','20-cases-1','21-cases-2','25-story','30-engine','35-endless'].map(f=>fs.readFileSync(d+f+'.js','utf8')).join('\n');
+s+=`
+let n=0,prob=0;for(const k in CASES){const b=check(CASES[k]);n++;const hard=b.filter(x=>x[0]!=='(');if(b.length)console.log(k,b.join(' | '));prob+=hard.length;}console.log(n,'cases,',prob,'problems');
+const c0=CASES;let mk=0,none=0,t0=Date.now();for(let i=0;i<5000;i++){const c=makeCase(i*31+7,(i%11)/10);if(!c)none++;else{mk++;}}console.log('made',mk,'failed',none,Date.now()-t0,'ms');
+// bots
+const R=rng(5);function setup(c){const r=newRun(c);for(const p in c.people)for(const l of c.people[p].say)if(Array.isArray(l))r.slips.push(l[1]);let ch=1;while(ch){ch=0;for(const id of r.things.slice())if(!looked(r,id)){c.things[id].f.forEach((_,i)=>look(r,id,i));ch=1;}}for(const k in c.things)if(!r.things.includes(k)){r.things.push(k);c.things[k].f.forEach((_,i)=>look(r,k,i));}for(const p in c.people)for(const t of r.things)ask(r,p,t);if(c.final)for(const k in CHAT)r.slips.push(k);return r;}
+let full=0,half=0,tot=0;const per={};const list=Object.values(CASES);for(let k=0;k<200;k++)for(const c of list){const r=setup(c);let g=0;while(r.pat>0&&g++<200){const all=r.things.concat(r.slips);tie(r,R.pick(all),R.pick(all));if(r.ties.length>=(c.need||1)&&R()<.5)break;}const pick=r.ties.length?R.shuf(r.ties).slice(0,c.need||1):[];const j=judge(r,R.pick(Object.keys(c.choices)),pick);tot++;if(j.stars===2){full++;per[c.id]=(per[c.id]||0)+1;}if(j.stars===1)half++;}
+console.log('random bot solves',(full/tot*100).toFixed(1)+'%, half',(half/tot*100).toFixed(1)+'%',JSON.stringify(per));
+let fb=0,ft=0;for(let i=0;i<600;i++){const c=makeCase(i*17+3,(i%11)/10);const r=setup(c);while(r.pat>0){const all=r.things.concat(r.slips);tie(r,R.pick(all),R.pick(all));if(r.ties.length&&R()<.5)break;}const j=judge(r,R.pick(Object.keys(c.choices)),r.ties.slice(0,1));ft++;if(j.stars==2)fb++;}console.log('random on made-up',(fb/ft*100).toFixed(1)+'%');
+let ok=0;for(const c of list){const r=setup(c);const out=new Set();c.ties.forEach((t,i)=>{if(t.out.length){const x=tie(r,t.a,t.b);if(!x.ok)console.log('cannot tie',c.id,t.a,t.b,JSON.stringify(x));else t.out.forEach(o=>out.add(o));}});const l=Object.keys(c.choices).filter(o=>!out.has(o));if(l.length===1&&l[0]===c.right&&judge(r,l[0],r.ties).stars===2)ok++;else console.log('reader fails',c.id,l);}console.log('reader solves',ok,'of',list.length);
+})();`;eval(s);
