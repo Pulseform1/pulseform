@@ -7,7 +7,7 @@
    ========================================================================== */
 (function () {
   const A = typeof module !== 'undefined' ? require('./av2.js') : window.AV2;
-  const { P, S, E, C, f, shade, lum, lobes, star, INK, PB_MARK } = A._k;
+  const { P, S, E, C, f, shade, lum, lobes, star, INK, PB_MARK, onWrist, strap, dial } = A._k;
   const ACC = A.ACC, DETAILS = A.DETAILS;
   const WHITE = '#f4f5f7';
   const add = (slot, id, name, c1, c2, draw, o) => { ACC[id] = Object.assign({ slot, name, c1, c2: c2 || WHITE, draw }, o || {}); };
@@ -51,9 +51,9 @@
   G('glasses-3d', '3D movie glasses', WHITE, null, k => P(`M112 ${gy - 1}L188 ${gy - 1}L186 ${gy + 20}L157 ${gy + 20}L152 ${gy + 13}L148 ${gy + 13}L143 ${gy + 20}L114 ${gy + 20}Z`, k.c1, { w: 2.2 }) + `<rect x="118" y="${gy + 4}" width="25" height="12" rx="2" fill="#ff3b47" stroke="${INK}" stroke-width="1.2"/><rect x="157" y="${gy + 4}" width="25" height="12" rx="2" fill="#29e0ff" stroke="${INK}" stroke-width="1.2"/>`);
   G('pixel-shades', 'Pixel shades', BLACK(), null, k => { const row = (x, y, w) => `<rect x="${x}" y="${gy + y}" width="${w}" height="6.4" fill="${k.c1}"/>`; return `<g shape-rendering="crispEdges">` + row(108, 0, 84) + row(114, 6, 30) + row(156, 6, 30) + row(120, 12, 24) + row(162, 12, 24) + row(126, 18, 12) + row(168, 18, 12) + [120, 162].map(x => `<rect x="${x}" y="${gy + 6}" width="6" height="6" fill="#fff"/><rect x="${x + 6}" y="${gy + 12}" width="6" height="6" fill="#fff"/>`).join('') + '</g>'; }, { unlock: true, arms: null });
   const gog = `M113 ${gy + 3}Q113 ${gy - 3} 120 ${gy - 3}Q150 ${gy - 7} 180 ${gy - 3}Q187 ${gy - 3} 187 ${gy + 3}L186 ${gy + 14}Q184 ${gy + 22} 174 ${gy + 22}Q161 ${gy + 22} 155 ${gy + 15}Q150 ${gy + 11} 145 ${gy + 15}Q139 ${gy + 22} 126 ${gy + 22}Q116 ${gy + 22} 114 ${gy + 14}Z`;
-  const strap = (col, w) => S(`M113 ${gy + 8}L107 ${gy + 7}M187 ${gy + 8}L193 ${gy + 7}`, INK, w + 3, { cap: 'butt' }) + S(`M113 ${gy + 8}L107 ${gy + 7}M187 ${gy + 8}L193 ${gy + 7}`, col, w, { cap: 'butt' });
-  G('sport-goggles', 'Sport goggles', '#ff7a2e', '#29e0ff', k => P(gog, k.c2, { s: 0 }) + shine('gl' + (++GID).toString(36) + 'sg', gog, 126, '#ffffff') + S(gog, INK, 5.6) + S(gog, k.c1, 3.6), { arms: k => strap(k.c1, 8) });
-  G('swim-goggles', 'Swim goggles', '#2a9df4', '#7fe0c9', k => bridge(k.c1, 3.4, 10) + both((X, s) => { const d = `M${X(5)} ${gy + 10}Q${X(7)} ${gy + 1} ${X(20)} ${gy + 1}Q${X(34)} ${gy + 2} ${X(35)} ${gy + 10}Q${X(33)} ${gy + 19} ${X(20)} ${gy + 20}Q${X(7)} ${gy + 19} ${X(5)} ${gy + 10}Z`; return P(d, k.c2, { s: 0, op: .92 }) + shine('gl' + (++GID).toString(36) + 'sw', d, 150 + s * 20 - 8, '#ffffff') + S(d, INK, 5) + S(d, k.c1, 3); }), { arms: k => strap(k.c1, 5) });
+  const gogStrap = (col, w) => S(`M113 ${gy + 8}L107 ${gy + 7}M187 ${gy + 8}L193 ${gy + 7}`, INK, w + 3, { cap: 'butt' }) + S(`M113 ${gy + 8}L107 ${gy + 7}M187 ${gy + 8}L193 ${gy + 7}`, col, w, { cap: 'butt' });
+  G('sport-goggles', 'Sport goggles', '#ff7a2e', '#29e0ff', k => P(gog, k.c2, { s: 0 }) + shine('gl' + (++GID).toString(36) + 'sg', gog, 126, '#ffffff') + S(gog, INK, 5.6) + S(gog, k.c1, 3.6), { arms: k => gogStrap(k.c1, 8) });
+  G('swim-goggles', 'Swim goggles', '#2a9df4', '#7fe0c9', k => bridge(k.c1, 3.4, 10) + both((X, s) => { const d = `M${X(5)} ${gy + 10}Q${X(7)} ${gy + 1} ${X(20)} ${gy + 1}Q${X(34)} ${gy + 2} ${X(35)} ${gy + 10}Q${X(33)} ${gy + 19} ${X(20)} ${gy + 20}Q${X(7)} ${gy + 19} ${X(5)} ${gy + 10}Z`; return P(d, k.c2, { s: 0, op: .92 }) + shine('gl' + (++GID).toString(36) + 'sw', d, 150 + s * 20 - 8, '#ffffff') + S(d, INK, 5) + S(d, k.c1, 3); }), { arms: k => gogStrap(k.c1, 5) });
   function BLACK() { return '#1a1d23'; }
 
   /* ---------- face stickers (head, on the cheek) ---------- */
@@ -108,17 +108,17 @@
   N('lanyard-school', 'School ID lanyard', '#ffb020', '#1b2f7a', k => lanyard(k, `<rect x="141" y="236" width="9" height="11" fill="${k.c2}"/><rect x="152" y="238" width="7" height="3" fill="#9aa2ad"/><rect x="152" y="243" width="6" height="3" fill="#9aa2ad"/><rect x="141" y="250" width="18" height="6" fill="${k.c1}"/>`));
   N('neck-phones', 'Neck headphones', '#ff2e88', '#363c45', null, k => S('M122 186Q150 206 178 186', INK, 7) + S('M122 186Q150 206 178 186', k.c2, 4) + E(122, 184, 9, 11, k.c1, { w: 2 }) + E(178, 184, 9, 11, k.c1, { w: 2 }));
 
-  /* ---------- wrist (drawn on the forearm at p, turned to angle a) ---------- */
-  const band = (col, w = 7, rim) => (p, a) => `<g transform="translate(${f(p[0])} ${f(p[1])}) rotate(${f(a + 90)})"><rect x="${-w / 2}" y="-15" width="${w}" height="30" rx="${w / 2}" fill="${col}" stroke="${rim || INK}" stroke-width="1.4"/></g>`;
+  /* ---------- wrist (round the wrist at p; a is the arm's direction, hw half the wrist's width) ----------
+     room: how far a long sleeve pulls back for it; at: how far above the hand its middle sits */
   const W = (id, name, c1, c2, draw, o) => add('wrist', id, name, c1, c2, draw, o);
   W('watch-iced', 'Iced-out watch', '#eef4fb', '#bfe0ff', () => null, { watch: 'iced' });
   W('watch-gold', 'Gold watch', '#d9a93a', '#f7efd2', () => null, { watch: 'gold' });
-  W('watch', 'Classic watch', '#5a3f2a', '#d9dde3', k => (p, a) => `<g transform="translate(${f(p[0])} ${f(p[1])}) rotate(${f(a + 90)})"><rect x="-6" y="-14" width="12" height="28" rx="3" fill="${k.c1}" stroke="${INK}" stroke-width="1.4"/><circle r="8.4" fill="${shade(k.c2, -.2)}" stroke="${INK}" stroke-width="1.6"/><circle r="6" fill="${k.c2}"/><path d="M0 0L0 -3.6M0 0L2.6 1.2" stroke="${INK}" stroke-width="1.1" stroke-linecap="round"/></g>`);
-  W('smart-watch', 'Smart watch', '#363c45', '#29e0ff', k => (p, a) => `<g transform="translate(${f(p[0])} ${f(p[1])}) rotate(${f(a + 90)})"><rect x="-6" y="-14" width="12" height="28" rx="3" fill="${k.c1}" stroke="${INK}" stroke-width="1.4"/><rect x="-9" y="-8" width="18" height="16" rx="4" fill="#111" stroke="${INK}" stroke-width="1.6"/><rect x="-6" y="-5" width="12" height="10" rx="2" fill="${k.c2}" opacity=".9"/></g>`);
+  W('watch', 'Classic watch', '#5a3f2a', '#d9dde3', k => (p, a, hw) => onWrist(p, a, strap(hw, 4, k.c1) + dial(hw, shade(k.c2, -.2), INK, k.c2, INK)));
+  W('smart-watch', 'Smart watch', '#363c45', '#29e0ff', k => (p, a, hw) => { const h = Math.min(8, hw * .72); return onWrist(p, a, strap(hw, 4.2, k.c1) + `<rect x="-6.4" y="${f(-h)}" width="16" height="${f(h * 2)}" rx="4" fill="#111" stroke="${INK}" stroke-width="1.6"/><rect x="-3.8" y="${f(-h + 2.6)}" width="10.8" height="${f(h * 2 - 5.2)}" rx="2" fill="${k.c2}" opacity=".9"/>`); });
   W('watch-black', 'Black sport watch', '#1c1f26', '#9be6ff', () => null, { watch: 'black' });
-  W('wristbands', 'Silicone wristbands', '#c6ff3d', '#ff2e88', k => (p, a) => band(k.c1, 5)(p, a) + band(k.c2, 5)([p[0] - Math.cos(a * Math.PI / 180) * 7, p[1] - Math.sin(a * Math.PI / 180) * 7], a));
-  W('sweatbands', 'Terry sweatbands', WHITE, '#ff3b47', k => (p, a) => band(k.c1, 11)(p, a) + `<g transform="translate(${f(p[0])} ${f(p[1])}) rotate(${f(a + 90)})"><rect x="-1.5" y="-15" width="3" height="30" fill="${k.c2}"/></g>`, { both: true });
-  W('friendship', 'Friendship bracelets', '#ff8fc4', '#7fe0c9', k => (p, a) => band(k.c1, 4)(p, a) + band(k.c2, 4)([p[0] - Math.cos(a * Math.PI / 180) * 5, p[1] - Math.sin(a * Math.PI / 180) * 5], a) + band('#ffe14d', 4)([p[0] - Math.cos(a * Math.PI / 180) * 10, p[1] - Math.sin(a * Math.PI / 180) * 10], a));
+  W('wristbands', 'Silicone wristbands', '#c6ff3d', '#ff2e88', k => (p, a, hw) => onWrist(p, a, strap(hw, 2.3, k.c2, -6) + strap(hw, 2.3, k.c1, 0)), { room: 19, at: 8 });
+  W('sweatbands', 'Terry sweatbands', WHITE, '#ff3b47', k => (p, a, hw) => onWrist(p, a, strap(hw + .6, 6, k.c1) + S(`M0 ${f(-hw)}Q3.2 0 0 ${f(hw)}`, k.c2, 3, { cap: 'butt' })), { both: true, room: 21, at: 12 });
+  W('friendship', 'Friendship bracelets', '#ff8fc4', '#7fe0c9', k => (p, a, hw) => onWrist(p, a, [['#ffe14d', -8], [k.c2, -3.6], [k.c1, .8]].map(([c, x]) => strap(hw, 1.8, c, x) + S(`M${f(x + .6)} ${f(-hw + 2)}Q${f(x + 3)} 0 ${f(x + .6)} ${f(hw - 2)}`, shade(c, -.35), 1.1, { dash: '1.6 2.2' })).join('')), { room: 19, at: 8 });
 
   /* ---------- back: worn behind the body, with straps in front (body) ---------- */
   const straps = (k, col) => { const c = col || shade(k.c1, -.25); return S('M118 184Q114 230 118 276M182 184Q186 230 182 276', INK, 8) + S('M118 184Q114 230 118 276M182 184Q186 230 182 276', c, 5); };

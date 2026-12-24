@@ -320,18 +320,25 @@
 
   /* ---------------- accessories ---------------- */
   const WATCHES = { none: 'None', iced: 'Iced out', gold: 'Gold', black: 'Black sport' };
-  function watchSvg(kind, p, a) {
+  /* wrist items are drawn with x running down the arm to the hand and y across it. hw is half the wrist's width there, so a
+     strap always goes from edge to edge, curving round the arm and tucking in at both sides */
+  const onWrist = (p, a, inner) => `<g transform="translate(${f(p[0])} ${f(p[1])}) rotate(${f(a)})">${inner}</g>`;
+  const strapPath = (hw, b, x = 0) => { const h = hw + 1.1, c = 3.2; return `M${f(x - b)} ${f(-h + .8)}Q${f(x - b + c)} 0 ${f(x - b)} ${f(h - .8)}Q${f(x)} ${f(h + 1.2)} ${f(x + b)} ${f(h - .8)}Q${f(x + b + c)} 0 ${f(x + b)} ${f(-h + .8)}Q${f(x)} ${f(-h - 1.2)} ${f(x - b)} ${f(-h + .8)}Z`; };
+  /* a strap with darker ends, where it turns away round the wrist */
+  const strap = (hw, b, col, x = 0, rim = INK) => { const h = hw + .4; return P(strapPath(hw, b, x), col, { s: rim, w: 1.5 }) + [-1, 1].map(q => S(`M${f(x - b + 1.6)} ${f(q * (h - 1.6))}L${f(x + b - .8)} ${f(q * (h - 1.6))}`, shade(col, -.4), 2.4, { op: .45, cap: 'butt' })).join(''); };
+  /* the links of a metal bracelet, following the strap's curve */
+  const links = (hw, b, col) => { let o = ''; for (let y = -hw + 2.4; y < hw - 1; y += 2.9) { const x = 1.6 * (1 - (y / hw) * (y / hw)); o += S(`M${f(x - b + .9)} ${f(y)}L${f(x + b - .9)} ${f(y)}`, col, .9); } return o; };
+  /* the case sits on top, no wider than the wrist */
+  const dial = (hw, rim, edge, face, hands) => { const r = Math.min(8.6, hw * .8); return `<rect x="${f(r - .6)}" y="-1.5" width="2.8" height="3" rx="1" transform="rotate(-90)" fill="${rim}" stroke="${edge}" stroke-width=".8"/>` + C(1.6, 0, r, rim, { s: edge, w: 1.5 }) + C(1.6, 0, r * .68, face, { s: edge, w: .8 }) + `<g transform="translate(1.6 0) rotate(-90)">${S(`M0 0L0 ${f(-r * .46)}M0 0L${f(r * .34)} ${f(r * .16)}`, hands, 1.1)}</g>` + S(`M${f(1.6 - r * .4)} ${f(r * .36)}Q${f(1.6 - r * .52)} 0 ${f(1.6 - r * .3)} ${f(-r * .4)}`, '#fff', 1, { op: .6 }); };
+  function watchSvg(kind, p, a, hw) {
     if (kind === 'iced') {
-      let d = `<rect x="-8" y="-15" width="16" height="30" rx="4" fill="#eef4fb" stroke="#6f7f92" stroke-width="1.4"/>`;
-      for (let y = -12; y <= 12; y += 4) d += `<circle cx="-3.6" cy="${y}" r="1.5" fill="#fff" stroke="#a9c8e6" stroke-width=".5"/><circle cx="3.6" cy="${y + 2}" r="1.5" fill="#fff" stroke="#a9c8e6" stroke-width=".5"/>`;
-      d += `<circle r="10.5" fill="#e6eef8" stroke="#6f7f92" stroke-width="1.6"/>`;
-      for (let i = 0; i < 14; i++) { const t = i * Math.PI / 7; d += `<circle cx="${f(Math.cos(t) * 8.6)}" cy="${f(Math.sin(t) * 8.6)}" r="1.4" fill="#fff" stroke="#9dbfe0" stroke-width=".5"/>`; }
-      d += `<circle r="6.4" fill="#bfe0ff" stroke="#5d7088" stroke-width="1"/><path d="M0 0L0 -4.4M0 0L3.2 1.6" stroke="#25303d" stroke-width="1.1" stroke-linecap="round"/><circle cx="-2.4" cy="-2.6" r="1.6" fill="#fff" opacity=".9"/>`;
-      return `<g transform="translate(${f(p[0])} ${f(p[1])}) rotate(${f(a + 90)})">${d}</g>` + star(p[0] + 11, p[1] - 12, 5.5) + star(p[0] - 12, p[1] + 9, 3.6);
+      const r = Math.min(8.8, hw * .82), R = (x, y, q) => `<circle cx="${f(x)}" cy="${f(y)}" r="${q}" fill="#fff" stroke="#8fb4d8" stroke-width=".5"/>`; let d = strap(hw, 5, '#dbe7f4', 0, '#56677c');
+      for (let y = -hw + 2; y <= hw - 1.6; y += 3) { const x = 1.6 * (1 - (y / hw) * (y / hw)); d += R(x - 2.3, y, 1.25) + R(x + 2.3, y, 1.25); }
+      d += C(1.6, 0, r, '#e6eef8', { s: '#56677c', w: 1.5 }); for (let i = 0; i < 14; i++) { const t = i * Math.PI / 7; d += R(1.6 + Math.cos(t) * r * .82, Math.sin(t) * r * .82, 1.2); }
+      d += C(1.6, 0, r * .6, '#bfe0ff', { s: '#5d7088', w: .9 }) + `<g transform="translate(1.6 0) rotate(-90)">${S(`M0 0L0 ${f(-r * .42)}M0 0L${f(r * .3)} ${f(r * .14)}`, '#25303d', 1.1)}</g>`;
+      return onWrist(p, a, d) + star(p[0] + 10, p[1] - 9, 5) + star(p[0] - 10, p[1] + 8, 3.2);
     }
-    const band = kind === 'gold' ? '#d9a93a' : '#1c1f26', face = kind === 'gold' ? '#f7efd2' : '#2a2e37', rim = kind === 'gold' ? '#8a6a1e' : INK;
-    const d = `<rect x="-7" y="-14" width="14" height="28" rx="3.5" fill="${band}" stroke="${rim}" stroke-width="1.4"/><circle r="9" fill="${band}" stroke="${rim}" stroke-width="1.6"/><circle r="6" fill="${face}" stroke="${rim}" stroke-width="1"/><path d="M0 0L0 -3.8M0 0L2.8 1.4" stroke="${kind === 'gold' ? '#3a2a10' : '#9be6ff'}" stroke-width="1.1" stroke-linecap="round"/>`;
-    return `<g transform="translate(${f(p[0])} ${f(p[1])}) rotate(${f(a + 90)})">${d}</g>`;
+    return onWrist(p, a, kind === 'gold' ? strap(hw, 4.4, '#d9a93a', 0, '#5f4510') + links(hw, 4.4, '#8a6a1e') + dial(hw, '#e7bd52', '#5f4510', '#f7efd2', '#3a2a10') : strap(hw, 4.6, '#1c1f26') + dial(hw, '#3a404c', INK, '#14171d', '#9be6ff'));
   }
   const NECKS = { none: 'None', chain: 'Gold chain', silver: 'Silver chain' };
 
@@ -402,16 +409,18 @@
     for (const s of [-1, 1]) {
       const kind = s < 0 ? pose.L : pose.R, ap = armPose(g, kind), m = q => s < 0 ? q : [300 - q[0], q[1]];
       const el = m(ap.el), wr = m(ap.wr), a = ang(el, wr);
-      let arm = armSvg(g, s, el, wr, skin);
+      /* a watch or bracelet: on the chosen wrist, or the one the pose shows off. Long sleeves pull back a little for it */
+      const wi = AC.wrist && ap.hand !== 'hidden' && (AC.wrist.it.both || ((pose.watch || AC.wrist.k.side || 'R') === 'R') === (s > 0)) ? AC.wrist.it : null;
+      const back = wi && top.sleeve !== 'short' && top.sleeve !== 'none' ? 1 - (wi.room || 24) / Math.hypot(wr[0] - el[0], wr[1] - el[1]) : 1, we = back < 1 ? at(el, wr, back) : wr;
+      const wEnd = at(el, wr, 1 - 3 / Math.hypot(wr[0] - el[0], wr[1] - el[1])), wa = armShape(g, s, el, wEnd, g.aw);
+      let arm = armSvg(g, s, el, wEnd, skin) + S(`M${pt(wa.Wo)}L${pt(wa.Wi)}`, INK, 2.4);
       if (top.sleeve === 'short') { const cid = `${uid}sl${s}`; arm += `<clipPath id="${cid}"><circle cx="${f(s < 0 ? g.SCx : 300 - g.SCx)}" cy="208" r="${f(g.aw * 1.45)}"/></clipPath><g clip-path="url(#${cid})">${armSvg(g, s, el, wr, sleeveCol, { w: g.aw + 4, fill: `url(#${uid}a)` })}</g>`; }
       else if (top.sleeve === 'none') { /* bare arms */ }
-      else arm = armSvg(g, s, el, wr, sleeveCol, { w: g.aw + (top.puffy ? 6 : 2), fill: `url(#${uid}a)` }) + (top.cuff === 'shirt' ? cuffSvg(g, s, el, wr, tc.shirt, { w: g.aw + 2 }) : top.rib ? cuffSvg(g, s, el, wr, top.ribC ? tc[top.ribC] : shade(sleeveCol, -.08), { w: g.aw + 2, rib: true, len: 10 }) : '') + (top.sleeveDraw ? top.sleeveDraw(tc, g, s, armShape(g, s, el, wr, g.aw + 2)) : '');
+      else arm = (back < 1 ? arm : '') + armSvg(g, s, el, we, sleeveCol, { w: g.aw + (top.puffy ? 6 : 2), fill: `url(#${uid}a)` }) + (top.cuff === 'shirt' ? cuffSvg(g, s, el, we, tc.shirt, { w: g.aw + 2 }) : top.rib ? cuffSvg(g, s, el, we, top.ribC ? tc[top.ribC] : shade(sleeveCol, -.08), { w: g.aw + 2, rib: true, len: 10 }) : '') + (top.sleeveDraw ? top.sleeveDraw(tc, g, s, armShape(g, s, el, we, g.aw + 2)) : '') + (back < 1 ? (A => S(`M${pt(A.Wo)}L${pt(A.Wi)}`, INK, 2.2))(armShape(g, s, el, we, g.aw + (top.puffy ? 6 : 2))) : '');
       if (top.layer) { const cid = `${uid}ly${s}`; arm += `<clipPath id="${cid}"><circle cx="${f(s < 0 ? g.SCx : 300 - g.SCx)}" cy="208" r="${f(g.aw * 1.45)}"/></clipPath><g clip-path="url(#${cid})">${armSvg(g, s, el, wr, tc.c1, { w: g.aw + 6, fill: `url(#${uid}j)` })}</g>`; }
       if (top.puffy && top.sleeve === 'long') { const A = armShape(g, s, el, wr, g.aw + 6); arm += S(`M${pt(at(A.Ea, A.Ei, 0))}L${pt(at(A.Ei, A.Ea, 0))}`, shade(sleeveCol, -.18), 1.6, { op: .8 }); }
       out += arm;
-      /* the watch: on the chosen wrist, or the one the pose shows off */
-      if (AC.wrist && ap.hand !== 'hidden') { const wi = AC.wrist.it, wside = pose.watch || AC.wrist.k.side || 'R';
-        if (wi.both || (wside === 'R') === (s > 0)) out += wi.watch ? watchSvg(wi.watch, at(el, wr, .78), a) : wi.draw(AC.wrist.k)(at(el, wr, .78), a); }
+      if (wi) { const L = Math.hypot(wr[0] - el[0], wr[1] - el[1]), t = 1 - (wi.at || 14.5) / L, hw = g.aw / 2 * (1 - .18 * t), wp = at(el, wr, t); out += wi.watch ? watchSvg(wi.watch, wp, a, hw) : wi.draw(AC.wrist.k)(wp, a, hw); }
       if (ap.hand === 'hidden') { const coat = top.hem > 345, py = coat ? 336 : Math.max(334, top.hem + 1), xa = s < 0 ? g.L(g.hip - 1) : g.R(g.hip - 26), xb = s < 0 ? g.L(g.hip - 26) : g.R(g.hip - 1), xm = 150 + s * (g.hip - 12);
         out += P(`M${f(xa)} ${py}Q${f(xm)} ${py + 4} ${f(xb)} ${py + 1}L${f(xb)} ${py + 30}L${f(xa)} ${py + 30}Z`, coat ? `url(#${uid}j)` : `url(#${uid}t)`, { s: 0 }) + S(`M${f(xa)} ${py}Q${f(xm)} ${py + 5} ${f(xb)} ${py + 1}`, INK, 2.2) + P(`M${f(150 + s * (g.hip - 28))} ${py - 7}c6 -2 11 2 11 8c-3 3 -8 2 -11 -1z`, skin, { w: 1.8 }); }
       else out += handSvg(ap.hand, ap.gp ? m(ap.gp) : wr, a, s, skin);
@@ -438,6 +447,6 @@
   }
   /* a background behind the full body (the big preview) */
   function cardBg(cfg, w, h) { const b = cfg.bg && cfg.bg.id && BGS[cfg.bg.id]; if (!b) return ''; try { return b.draw({ uid: 'cb' + (++UID).toString(36), c1: cfg.bg.c1 || b.def.c1, c2: cfg.bg.c2 || b.def.c2, item: b }, 0, 0, w, h) + (api.sceneDefs ? `<defs>${api.sceneDefs()}</defs>` : ''); } catch (e) { return ''; } }
-  const api = { av2Svg, defaultConfig, SKIN, HAIR_COLORS, EYE_COLORS, CLOTH, BUILDS, HEIGHTS, POSES, TOPS, BOTTOMS, SHOES, HAIRS, SHAPES, EYES, BROWS, MOUTHS, GLASSES, WATCHES, NECKS, BEARDS, HATS, ACC, DETAILS, SLOTS, BGS, FRAMES, pfpSvg, cardBg, shade, _k: { P, S, E, C, f, shade, lum, poly, lobes, star, INK, torsoPath, legsPath, armShape, PB_MARK, at, pt } };
+  const api = { av2Svg, defaultConfig, SKIN, HAIR_COLORS, EYE_COLORS, CLOTH, BUILDS, HEIGHTS, POSES, TOPS, BOTTOMS, SHOES, HAIRS, SHAPES, EYES, BROWS, MOUTHS, GLASSES, WATCHES, NECKS, BEARDS, HATS, ACC, DETAILS, SLOTS, BGS, FRAMES, pfpSvg, cardBg, shade, _k: { onWrist, strap, links, dial, P, S, E, C, f, shade, lum, poly, lobes, star, INK, torsoPath, legsPath, armShape, PB_MARK, at, pt } };
   if (typeof module !== 'undefined') module.exports = api; else window.AV2 = api;
 })();
