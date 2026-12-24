@@ -17,7 +17,7 @@ Online play uses the shared rooms (`/api/room/CODE`, up to 8), so no server chan
     shots: ['media/fake-exhibit-shot1.jpg', 'media/fake-exhibit-shot2.jpg'],
     aspect: 16 / 9,
     pitch: 'Build a silly sculpture, hide inside it, and fool the museum guards.',
-    blurb: 'The museum closes in two minutes, and some of the exhibits are breathing. Fakes get a workshop, a heap of odd shapes and 75 seconds to build something that looks like it belongs. Then the lights go out, and you shuffle about inside it, pocketing gold treasures whenever no guard is looking. Stand still too long and you get the giggles. Guards study the museum first and take photos, then hunt with a torch, a whistle and only so many guesses. The museum is different every round, everyone votes for the best fake, and the guards change. Play online with friends, or on your own with bots.',
+    blurb: 'The museum closes in two minutes, and some of the exhibits are breathing. Fakes get a workshop, a heap of odd shapes and 75 seconds to build something that looks like it belongs. Then the lights go out, and you shuffle about inside it, pocketing gold treasures whenever no guard is looking. Stand still too long and you get the giggles. Guards study the museum first and take photos, then hunt with a torch, a whistle and only so many guesses. The museum is different every round, everyone votes for the best fake, and the guards change. Play online with friends, or on your own with bots and choose to be a fake, a guard or both.',
     how: [
       'Fakes: pick a shape, then tap where it should stick. Match a wing\'s style to blend in.',
       'Move with WASD or the left thumb. Stand by a gold treasure to pocket it.',
