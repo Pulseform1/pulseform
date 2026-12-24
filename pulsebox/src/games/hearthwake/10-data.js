@@ -143,7 +143,7 @@
     { id: 'bloom', n: 'The Everbloom', age: 3, need: 'glassh', c: 880, on: 'flat', onT: 'Flat land beside Hearth Gardens', beside: ['garden'], y: [5, 0, 0, 0, 12], mods: { fame: 20 }, d: '+5 Food, +12 Song, and your fame grows 20% faster.' },
   ];
   const WONI = {}; WONS.forEach((w, i) => { WONI[w.id] = i; w.i = i; });
-  const LENS_C = 420, LENS_HOLD = 5;
+  const LENS_C = 525, LENS_HOLD = 5;
 
   /* ---------- units. cl: foot, bow, horse, siege, ship, scout, civil, beast ---------- */
   const UNITS = {

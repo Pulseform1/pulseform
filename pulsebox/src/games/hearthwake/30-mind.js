@@ -138,9 +138,9 @@
     }
     /* choosing a war: somebody weak enough, near enough and disliked enough, with days left before the Night */
     P.foe = -1; const live = W.filter(o => S.rel[r][o].truce < S.turn); if (live.length) { live.sort((a, b) => might(a) - might(b)); P.foe = live[0]; }
-    else if (!W.length && !S.night && S.turn > 14 && SPD().day - S.tin > 6 && R.ember > 15 && R.weary < 8) {
+    else if (!W.length && !S.night && S.turn > 14 && SPD().day - S.tin > (P.goal === 'flame' ? 4 : 6) && R.ember > 15 && R.weary < (P.goal === 'flame' ? 13 : 8)) {
       let b = -1, bv = 1; for (const q of met) { const z = S.rel[r][q.i]; if (z.pact || S.turn < z.calm) continue; const near = nearest(r, q.i); if (near.d > 15) continue; const ratio = mine / Math.max(1, might(q.i)), spite = z.spurned && S.turn - z.spurned < 12 ? .35 : 0; const v = (ratio - 1) * .8 + t.war * .75 - z.op * .028 - near.d * .035 + (P.goal === 'flame' ? .5 : 0) + (S.age >= 2 ? nearWin(q.i) * .9 : 0) + spite + (q.human ? [-.45, 0, .12, .25][S.o.level] : 0); if (v > bv) { bv = v; b = q.i; } }
-      if (b >= 0 && rnd() < .28) { declare(r, b); P.foe = b; }
+      if (b >= 0 && rnd() < (P.goal === 'flame' ? .5 : .28)) { declare(r, b); P.foe = b; }
     }
     P.target = -1; if (P.foe >= 0) { let bv = -1e9; for (const c of citiesOf(P.foe)) { if (!R.seen[c.t]) continue; let d = 99; for (const m of citiesOf(r)) d = Math.min(d, hexDist(m.t, c.t)); const v = -d * 1.6 - cityPower(c).v * .35 - (c.hp - 60) * .06 + (c.cap ? 9 + (P.goal === 'flame' ? 12 : 0) : 0) + (c.orig === r ? 9 : 0); if (v > bv) { bv = v; P.target = c.i; } } }
   }

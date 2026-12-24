@@ -15,7 +15,7 @@
   let U = null;
   function initGL() {
     T3 = window.THREE; const cv = document.createElement('canvas'); cv.id = 'hwgl'; cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;image-rendering:auto'; const k = $('cv'); k.parentNode.insertBefore(cv, k); k.style.display = 'none';
-    const want = PREF.q >= 0 ? PREF.q : guessQ(), r = new T3.WebGLRenderer({ canvas: cv, antialias: QUAL[want].aa, powerPreference: 'high-performance', alpha: false, stencil: false }); if (!r.capabilities.isWebGL2) throw new Error('webgl2'); const gl = r.getContext(); gl.getExtension('EXT_color_buffer_float'); gl.getExtension('OES_texture_float_linear');
+    const want = PREF.q >= 0 ? PREF.q : guessQ(), r = new T3.WebGLRenderer({ canvas: cv, antialias: QUAL[want].aa, powerPreference: 'high-performance', alpha: false, stencil: false }); if (!r.capabilities.isWebGL2) throw new Error('webgl2'); const gl = r.getContext(); gl.getExtension('EXT_color_buffer_float'); gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear');
     r.autoClear = false; r.setClearColor(0x0b0e22, 1); r.outputEncoding = T3.LinearEncoding; r.toneMapping = T3.NoToneMapping; r.info.autoReset = false;
     X = { r, gl, cv, q: want, scene: new T3.Scene(), cam: new T3.PerspectiveCamera(30, 1, .5, 260), over: new T3.Scene(), w: 0, h: 0, pr: 1, dirtySh: true, tick: 0 };
     X.scene.autoUpdate = false; X.each = []; X.fs = new T3.Scene(); X.fsc = new T3.OrthographicCamera(-1, 1, 1, -1, 0, 1); { const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); X.fsq = new T3.Mesh(g, null); X.fsq.frustumCulled = false; X.fs.add(X.fsq); }

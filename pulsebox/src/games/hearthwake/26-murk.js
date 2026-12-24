@@ -141,7 +141,7 @@
   function answerTale(r, i) { const q = S.tale, T = q && TALES.find(z => z.id === q.id); if (!T) return false; const o = T.o[i]; if (o.c && S.realms[r].ember < tv(o.c)) return false; S.tale = null; if (o.c) S.realms[r].ember -= tv(o.c); o.f(r, S.cities[q.c], q.w); return true; }
 
   /* ---------- winning ---------- */
-  const FAME_WIN = () => Math.round(9000 * SPD().k), flamesNeed = () => Math.max(2, Math.floor(S.realms.length / 2));
+  const FAME_WIN = () => Math.round(9600 * SPD().k), flamesNeed = () => Math.max(2, Math.floor(S.realms.length / 2));
   const flamesOf = r => S.cities.filter(c => c.cap && c.r === r && c.orig !== r).length;
   const songLead = r => { const F = S.realms.filter(q => q.alive).map(q => ({ i: q.i, f: q.fame })).sort((a, b) => b.f - a.f); return F.length < 2 ? 9 : F[0].i === r ? F[0].f / Math.max(1, F[1].f) : S.realms[r].fame / Math.max(1, F[0].f); };
   function end(r, how) { if (S.over) return; S.over = { r, how, turn: S.turn }; ev('over', S.over); }

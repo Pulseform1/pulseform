@@ -221,6 +221,16 @@ motion and sound → guide → playtest, balance, speed → cover and hub entry.
 - **A unit with any movement left can always enter the next tile.** Easier to trust than fractions, and the reachable area is always drawn.
 - **No worker units and no city improvement queue.** That is where late-game chores come from.
 - **Ages are shared by everyone.** The world changes for all realms at once, so it can be a real event.
+- **Leaders are sculpted, not assembled.** Faces built from separate balls showed their seams, so `67-clay.js` melts shapes into
+  one surface, with shade in the creases, paint that stays sharp, jaws that drop, brows that frown and eyes that follow you.
+- **Resources are drawn flat, not photographed.** A tiny picture of a 3D model is a smudge at map size.
+- **The big button does the next thing, never the wrong thing.** With the first wagon chosen it founds the city; it does not skip it.
+- **A selected city shows what every tile makes right now.** Clicking one of its fields changes what the family there does.
+- **Land is repainted only where someone can see it, and read back only when its shape changes.** This took a turn from seconds to
+  thirty milliseconds on a software graphics card.
+- **First game is on Story, small world, quick length.** Everything else is one click away.
+- **Balance, from hundreds of rival-only games:** songs, Lens and brightest realm each win about a third, conquest a few in a
+  hundred; no people wins more than about one and a half times its fair share.
 
 ## Sources studied
 

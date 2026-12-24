@@ -17,6 +17,8 @@
   }
   function setMode(m) { UI.mode = m; part('pick', '', null); if (m) sfx('click'); refresh(); }
   const modeC = () => UI.mode && S.cities[UI.mode.c];
+  // with nothing to choose, the map shows what every part of the city makes right now
+  function cityYields(c) { paintTiles(null); LB.marks = []; const Y = []; for (const t of within(c.t, 3)) { if (S.own[t] !== c.i || t === c.t || S.dark[t]) continue; if (S.won[t]) Y.push({ t, y: WONS[S.won[t] - 1].y, dz: .15 }); else if (S.ward[t] >= 1 && S.ward[t] <= 8) Y.push({ t, y: wardY(c, t), dz: .15 }); else if (S.imp[t]) Y.push({ t, y: tileY(t, c.r, S.imp[t], c), dz: .15 }); } LB.yields = Y; LB.dirty = true; }
   // paints the choices of the current mode on the map
   function showMode() {
     const m = UI.mode, c = modeC(); if (!c || c.r !== me()) { UI.mode = null; return; } const L = new Map(), Y = []; U.uGrid.value = 1; if (m.k === 'grow') { if (c.grow < 1 || !growTiles(c).length) { UI.mode = null; paintTiles(null); LB.yields = null; return; } const A = bestWork(c, true), by = new Map(); let top = null; for (const q of A) { const b = by.get(q.t); if (!b || q.v > b.v) by.set(q.t, q); if (!top || q.v > top.v) top = q; } const lo = Math.min(...[...by.values()].map(q => q.v)); for (const [t, q] of by) { const k = (q.v - lo) / Math.max(.1, top.v - lo); L.set(t, [q === top ? '#ffd98a' : S.own[t] === c.i ? '#a8e07a' : '#8fd8c8', .25 + k * .5]); Y.push({ t, y: tileY(t, c.r, q.i, c), star: q === top, dz: .1 }); } m.best = top; }
