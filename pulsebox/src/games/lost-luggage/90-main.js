@@ -10,7 +10,7 @@
   // who stands where: behind the counter, the one speaking in front
   function people(g, x, y, w, h, base) {
     const n = V.people.length; if (!n) return; const s = Math.min(h / 400, w / (n > 1 ? 330 : 300)); const order = V.people.map((_, i) => i).sort((a, b) => (a === V.front) - (b === V.front));
-    for (const i of order) { const p = V.people[i]; if (!p.face) continue; const fr = i === V.front, off = n > 1 ? (fr ? 0 : (i < V.front ? -1 : 1) * (n > 2 ? .85 : .78)) : 0, k = fr ? s : s * .8, e = ease(V.enter); g.save(); g.translate(x + w / 2 + off * 150 * s, base + (1 - e) * 60); g.globalAlpha = e; g.scale(k, k); g.translate(-150, -378); face(g, p.face, fr ? V.mood : 'calm', V.t + i * 2.3, fr && V.talk > 0); g.restore(); if (!fr && !V.dawn) { } }
+    for (const i of order) { const p = V.people[i]; if (!p.face) continue; const fr = i === V.front, off = n > 1 ? (fr ? 0 : (i < V.front ? -1 : 1) * (n > 2 ? .85 : .78)) : 0, k = fr ? s : s * .8, e = ease(V.enter); if (fr) { const hx = x + w / 2 + off * 150 * s, hy = base - 230 * k, q = g.createRadialGradient(hx, hy, 10, hx, hy, 260 * k); q.addColorStop(0, `rgba(255,200,130,${.3 * e})`); q.addColorStop(1, 'rgba(255,200,130,0)'); g.fillStyle = q; g.fillRect(hx - 270 * k, hy - 270 * k, 540 * k, 540 * k); } g.save(); g.translate(x + w / 2 + off * 150 * s, base + (1 - e) * 60); g.globalAlpha = e; g.scale(k, k); g.translate(-150, -378); face(g, p.face, fr ? V.mood : 'calm', V.t + i * 2.3, fr && V.talk > 0); g.restore(); if (!fr && !V.dawn) { } }
   }
   function scene(g, w, h) {
     const m = V.mode, t = V.t, up = h > w;

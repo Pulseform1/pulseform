@@ -29,6 +29,19 @@
     for (const x of [200, 620, 1040, 1540]) { L(`M${x} 0V120`, '#0c222c', 4); P(`M${x - 44} 150q0 -40 44 -40t44 40Z`, '#0c222c'); if (mode !== 'dark') E(x, 151, 40, 8, '#ffe2a6'); }
     // the lamps' light is painted in once: drawing it live costs a slow computer more than anything else here
     if (mode !== 'dark') { g.globalCompositeOperation = 'screen'; for (const lx of [200, 620, 1040, 1540]) { const q = g.createRadialGradient(lx, 150, 10, lx, 330, 330); q.addColorStop(0, 'rgba(255,190,96,.27)'); q.addColorStop(1, 'rgba(255,190,96,0)'); g.fillStyle = q; g.fillRect(lx - 340, 0, 680, 700); } g.globalCompositeOperation = 'source-over'; }
+    // floor tiles in perspective, and the window lying in the polished floor
+    for (let r0 = 1; r0 < 8; r0++) L(`M0 ${662 + r0 * r0 * 4 + r0 * 4}H1600`, 'rgba(8,24,32,.2)', 1.6);
+    g.save(); g.beginPath(); g.rect(0, 664, 1600, 236); g.clip(); g.globalAlpha = dawn ? .26 : .2; g.translate(0, 664 + 168); g.scale(1, -1); g.drawImage(c, 90, 300, 1000, 340, 90, 0, 1000, 168); g.restore();
+    const sh = g.createLinearGradient(0, 664, 0, 900); sh.addColorStop(0, 'rgba(20,58,70,0)'); sh.addColorStop(1, 'rgba(14,40,52,.6)'); g.fillStyle = sh; g.fillRect(0, 664, 1600, 236);
+    // light falling through the window across the floor
+    g.globalCompositeOperation = 'screen'; for (const x of [150, 350, 550, 750, 940]) { const q = g.createLinearGradient(0, 650, 0, 900); q.addColorStop(0, dawn ? 'rgba(255,200,150,.24)' : 'rgba(150,200,230,.12)'); q.addColorStop(1, 'rgba(150,200,230,0)'); g.fillStyle = q; g.beginPath(); g.moveTo(x, 652); g.lineTo(x + 130, 652); g.lineTo(x + 330, 900); g.lineTo(x + 150, 900); g.closePath(); g.fill(); } g.globalCompositeOperation = 'source-over';
+    // travellers on the far side of the hall, waiting
+    const walker0 = (x, s, c, bag, f) => { g.save(); g.translate(x, 658); g.scale(s * f, s); E(0, 0, 26, 5, 'rgba(4,10,20,.35)'); L('M-6 -40L-9 -2M6 -40L9 -2', mix(c, '#05080f', .35), 9); B(0, -66, 34, 56, 14, c); E(0, -106, 13, 14, mix(c, '#e6b48f', .4)); P('M-13 -110q2 -16 13 -16t13 14q-14 -6 -26 2Z', mix(c, '#05080f', .5)); L('M14 -70L30 -40', c, 8); if (bag) { B(42, -26, 30, 42, 5, bag); L('M42 -48V-60M34 -60h16', '#2a2a30', 3); E(34, -3, 3.6, 3.6, '#111'); E(50, -3, 3.6, 3.6, '#111'); } L('M-14 -88q-4 18 2 32', mix(c, '#ffe2a6', .3), 2.4); g.restore(); };
+    walker0(196, .92, '#33566a', '#a8506b', 1); walker0(292, .84, '#3d4a6a', null, -1); walker0(450, .9, '#5a4a62', '#d6a23f', -1); walker0(520, .78, '#2f5a5a', null, 1); walker0(1000, .92, '#4a3f58', '#4b86a8', -1);
+    // plants in big pots by the window
+    for (const x of [120, 1060]) { B(x, 640, 70, 58, 10, '#8a4a34'); B(x, 614, 80, 12, 4, '#a5683c'); for (let i = 0; i < 9; i++) { const a = -Math.PI / 2 + (i - 4) * .3, ex = Math.cos(a) * 80, ey = Math.sin(a) * 84; P(`M${x} 610Q${x + ex * .2 - 14} ${610 + ey * .6} ${x + ex} ${610 + ey}Q${x + ex * .6 + 14} ${610 + ey * .5} ${x} 610Z`, i % 2 ? '#3f7a52' : '#5a9a5c'); } }
+    // a hanging sign over the desk
+    L('M1260 0V40M1440 0V40', '#0c222c', 3); B(1350, 60, 232, 44, 8, '#0c222c'); B(1350, 60, 222, 36, 6, '#173a46'); X('DESK 9  ·  LOST & FOUND', 1350, 61, 17, '#ffcf7a'); g.globalCompositeOperation = 'screen'; const sg = g.createRadialGradient(1350, 60, 4, 1350, 60, 170); sg.addColorStop(0, 'rgba(255,190,96,.26)'); sg.addColorStop(1, 'rgba(255,190,96,0)'); g.fillStyle = sg; g.fillRect(1180, 0, 340, 230); g.globalCompositeOperation = 'source-over';
     const v = g.createRadialGradient(560, 420, 200, 700, 460, 1000); v.addColorStop(0, 'rgba(8,16,30,0)'); v.addColorStop(1, 'rgba(8,14,28,.62)'); g.fillStyle = v; g.fillRect(0, 0, 1600, 900); if (mode === 'dark') { g.fillStyle = 'rgba(5,10,24,.62)'; g.fillRect(0, 0, 1600, 900); }
     paint(g, 1600, 900, .42); G = was; return HALL[mode] = c;
   }
@@ -50,10 +63,11 @@
     if (o.rain) { G.strokeStyle = 'rgba(190,220,230,.32)'; G.lineWidth = 2; g.beginPath(); for (const [a, b, v] of RAIN) { const ry = (b + t * 620 * v) % 600 + 50; g.moveTo(a, ry); g.lineTo(a - 5, ry + 22); } g.stroke(); }
     g.restore();
     if (mode !== 'dark') { FLAPS.forEach((f, i) => { const ry = 138 + i * 41; B(1350, ry, 364, 32, 3, '#0c222c'); const fl = (t * .22 + i * .37) % 5 < .02; X(fl ? '######' : f[0], 1212, ry + 1, 17, '#f6e6c4'); X(fl ? '##########' : f[1], 1330, ry + 1, 17, '#f6e6c4'); X(f[2], 1470, ry + 1, 15, f[2] === 'DELAYED' ? C.coral : C.amber); }); }
+    g.globalCompositeOperation = 'screen'; for (let i = 0; i < 26; i++) { const lx = [200, 620, 1040, 1540][i % 4], y = 190 + ((t * (9 + i % 5 * 3) + i * 71) % 420), x = lx + Math.sin(t * .15 + i * 2.4) * 140; g.globalAlpha = .55 * Math.sin(Math.PI * (y - 190) / 420); E(x, y, 1.8, 1.8, '#ffe2a6'); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     G = was; g.restore();
   }
   // the counter in front, with the desk lamp. w is the width to cover, y its top edge
   function counter(g, x, y, w, h, t, o) {
-    const was = G; G = g; g.save(); g.beginPath(); g.rect(x, y - 8, w, h + 8); g.clip(); const q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, '#9a6040'); q.addColorStop(.16, '#7a4a33'); q.addColorStop(1, '#4a2a22'); g.fillStyle = q; g.fillRect(x, y, w, h); g.fillStyle = '#c98a5a'; g.fillRect(x, y - 6, w, 10); g.fillStyle = 'rgba(30,14,14,.35)'; g.fillRect(x, y + 4, w, 5);
+    const was = G; G = g; g.save(); g.beginPath(); g.rect(x, y - 8, w, h + 8); g.clip(); const q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, '#9a6040'); q.addColorStop(.16, '#7a4a33'); q.addColorStop(1, '#4a2a22'); g.fillStyle = q; g.fillRect(x, y, w, h); g.fillStyle = '#c98a5a'; g.fillRect(x, y - 6, w, 10); g.fillStyle = '#e8c36a'; g.fillRect(x, y + 4, w, 3); g.fillStyle = 'rgba(255,250,220,.5)'; g.fillRect(x, y + 4, w, 1); g.fillStyle = 'rgba(30,14,14,.35)'; g.fillRect(x, y + 4, w, 5);
     for (let i = 0; i < 7; i++) L(`M${x} ${y + 24 + i * h / 6}q${w * .25} ${i % 2 ? 9 : -7} ${w * .5} 0t${w * .5} 0`, 'rgba(40,18,14,.22)', 2.4); g.restore(); G = was;
   }
