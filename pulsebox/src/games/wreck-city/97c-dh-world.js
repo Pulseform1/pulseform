@@ -106,10 +106,11 @@
   function dhwDeckTex(kind) {
     if (DH_DECKTEX[kind]) return DH_DECKTEX[kind];
     return DH_DECKTEX[kind] = canvasTex(64, 64, (g, w, h) => {
-      const base = { plate: '#8d9096', wood: '#8a6a44', grate: '#4a4d52', brass: '#b8923e', conc: '#9a978f' }[kind] || '#8d9096';
+      const base = { plate: '#8d9096', wood: '#8a6a44', grate: '#4a4d52', brass: '#b8923e', conc: '#9a978f', map: '#c8b88a' }[kind] || '#8d9096';
       g.fillStyle = base; g.fillRect(0, 0, w, h);
       if (kind === 'plate' || kind === 'brass') { g.fillStyle = 'rgba(255,255,255,.22)'; for (let y = 4; y < h; y += 10) for (let x = (y / 10 & 1) * 6 + 2; x < w; x += 12) { g.save(); g.translate(x, y); g.rotate(.8); g.fillRect(-3, -1, 6, 2); g.restore(); } }
       else if (kind === 'wood') { g.fillStyle = 'rgba(0,0,0,.28)'; for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 2, h); g.fillStyle = 'rgba(255,240,200,.12)'; for (let i = 0; i < 20; i++) g.fillRect(Math.random() * w, Math.random() * h, 8, 1); }
+      else if (kind === 'map') { g.strokeStyle = 'rgba(90,70,40,.35)'; g.lineWidth = 1; for (let i = 0; i <= w; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); } g.strokeStyle = '#b83a2a'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 46); g.bezierCurveTo(18, 40, 22, 18, 40, 22); g.lineTo(64, 14); g.stroke(); g.strokeStyle = '#2a5a8a'; g.lineWidth = 2; g.beginPath(); g.moveTo(10, 0); g.bezierCurveTo(14, 20, 4, 36, 22, 64); g.stroke(); g.fillStyle = '#1c1d21'; g.beginPath(); g.arc(40, 22, 3, 0, TAU); g.fill(); }
       else if (kind === 'grate') { g.strokeStyle = 'rgba(200,205,210,.55)'; g.lineWidth = 2; for (let i = 0; i <= w; i += 8) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); } }
       else { g.fillStyle = 'rgba(0,0,0,.12)'; for (let i = 0; i < 300; i++) g.fillRect(Math.random() * w, Math.random() * h, 1, 1); }
       g.strokeStyle = 'rgba(20,20,24,.6)'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2);
@@ -580,6 +581,8 @@
       else if (k === 'sun') { g.fillStyle = '#ffb030'; for (let i = 0; i < 12; i++) { g.save(); g.rotate(i / 12 * TAU); P([[-4, -16], [0, -29], [4, -16]]); g.restore(); } g.beginPath(); g.arc(0, 0, 15, 0, TAU); g.stroke(); g.fill(); }
       else if (k === 'star') { g.fillStyle = '#e8e0cc'; const p = []; for (let i = 0; i < 10; i++) { const r = i & 1 ? 11 : 27, a = i / 10 * TAU - Math.PI / 2; p.push([Math.cos(a) * r, Math.sin(a) * r]); } P(p); }
       else if (k === 'bolt') { g.fillStyle = '#ffd23f'; P([[6, -28], [-16, 4], [-2, 4], [-8, 28], [16, -6], [2, -6]]); }
+      else if (k === 'odo') { g.fillStyle = '#e8e0cc'; g.beginPath(); g.arc(0, 6, 25, Math.PI, 0); g.closePath(); g.stroke(); g.fill(); g.strokeStyle = '#1c1d21'; g.lineWidth = 3; for (let i = 0; i <= 6; i++) { const a = Math.PI + i / 6 * Math.PI; g.beginPath(); g.moveTo(Math.cos(a) * 17, 6 + Math.sin(a) * 17); g.lineTo(Math.cos(a) * 23, 6 + Math.sin(a) * 23); g.stroke(); } g.strokeStyle = '#c83a2a'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, 6); g.lineTo(13, -12); g.stroke(); g.fillStyle = '#1c1d21'; g.beginPath(); g.arc(0, 6, 4, 0, TAU); g.fill(); g.fillRect(-12, 14, 24, 9); g.fillStyle = '#ffd27a'; g.fillRect(-9, 16, 18, 5); }
+      else if (k === 'compass') { g.fillStyle = '#d8c8a0'; g.beginPath(); g.arc(0, 0, 25, 0, TAU); g.stroke(); g.fill(); g.fillStyle = '#c83a2a'; P([[0, -22], [7, 0], [-7, 0]]); g.fillStyle = '#e8ecf0'; P([[0, 22], [7, 0], [-7, 0]]); g.fillStyle = '#1c1d21'; g.beginPath(); g.arc(0, 0, 3, 0, TAU); g.fill(); }
     });
   }
 
@@ -914,7 +917,7 @@
     // lights: string-light chase or rainbow, flicker when the hull is hurt, beacons turn
     const cond = run ? run.F.hp / run.F.max : 1, flick = cond < .5 ? (Math.random() < (.5 - cond) * .6 ? .25 : 1) : 1;
     if (F.win) F.win.material.color.setScalar(flick);
-    if (F.lt) { const n = F.bulbs.length, rb = F.ltC === 'rainbow'; for (let i = 0; i < n; i++) { if (rb) Dc.setHSL((i / 12 + t * .2) % 1, .9, .6); else Dc.set(F.ltC); Dc.multiplyScalar((.55 + .45 * Math.sin(t * 4 + i * .9)) * flick); F.lt.setColorAt(i, Dc); } F.lt.instanceColor.needsUpdate = true; }
+    if (F.lt) { const n = F.bulbs.length, rb = F.ltC === 'rainbow', au = F.ltC === 'aurora'; for (let i = 0; i < n; i++) { if (rb) Dc.setHSL((i / 12 + t * .2) % 1, .9, .6); else if (au) Dc.setHSL(.36 + .2 * Math.sin(i * .45 + t * .9), .85, .6); else Dc.set(F.ltC); Dc.multiplyScalar((.55 + .45 * Math.sin(t * 4 + i * .9)) * flick); F.lt.setColorAt(i, Dc); } F.lt.instanceColor.needsUpdate = true; }
     const nk = DHX.nightK || 0; F.hl.material.opacity = flick * Math.max(DHW.env && (DHW.env.light < .9 || DHW.env.tunnel) ? 1 : .55, Math.min(1, nk * 1.6)); F.hl.scale.z = 14 + 16 * nk; F.hl.position.z = F.hlZ - 8 * nk;
     // smoke from the stacks (its colour is a cosmetic), sparks and smoke when damaged
     if ((F.exT = (F.exT || 0) - dt) <= 0) { F.exT = run ? .07 : .16; const exc = dhCos('ex').v;

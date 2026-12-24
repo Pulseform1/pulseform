@@ -263,7 +263,7 @@
     dt = Math.min(dt, .05); r.t += dt; const F = r.F, d = dhS();
     // speed: up to cruising, down when the level is over or the fortress is down
     const pull = r.ro && r.ro.pull, cruise = r.st.spd * (r.ph === 'dead' ? 0 : r.ph === 'done' ? .35 : dhRoamSpd(r)) * DH.bfx.spd; r.spd += (cruise - r.spd) * Math.min(1, dt * (r.ph === 'dead' ? 1.2 : pull ? 2.5 : .7));
-    r.dist += r.spd * dt; d.st.dist = Math.min(1e15, d.st.dist + r.spd * dt); d.st.time += dt;
+    r.dist += r.spd * dt; d.st.dist = Math.min(1e15, d.st.dist + r.spd * dt); d.st.time += dt; dhOdoStep(dt);
     // steering
     const lim = Math.max(1, DH_RW - DHW.fort.half - 1.2);
     if (r.manT > 0) r.manT -= dt;

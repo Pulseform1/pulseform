@@ -396,13 +396,13 @@
   function dhxAmbStart() {
     try {
       if (DHAM.on) return true; const out = dhOut(); if (!out) return false; const c = AU.ctx, t = c.currentTime, mk = (buf, type, f, q) => { const s = c.createBufferSource(); s.buffer = buf; s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const gn = c.createGain(); gn.gain.value = 0; s.connect(fl); fl.connect(gn); gn.connect(out); s.start(t); return { s, f: fl, g: gn }; };
-      DHAM.wind = mk(AU.brown || AU.white, 'bandpass', 500, .7); DHAM.rain = mk(AU.white, 'highpass', 1500, .4); DHAM.low = mk(AU.brown || AU.white, 'lowpass', 160, .7);
+      DHAM.wind = mk(AU.brown || AU.white, 'bandpass', 500, .7); DHAM.rain = mk(AU.white, 'highpass', 1500, .4); DHAM.low = mk(AU.brown || AU.white, 'lowpass', 160, .7); DHAM.snow = mk(AU.white, 'highpass', 5200, .5);
       DHAM.on = true; DHAM.out = out; DHAM.evT = 2; return true;
     } catch (e) { DHAM.on = false; return false; }
   }
   function dhxAmbStop() {
     if (!DHAM.on) return; DHAM.on = false;
-    try { const t = AU.ctx.currentTime; for (const k of ['wind', 'rain', 'low']) { const n = DHAM[k]; n.g.gain.setTargetAtTime(0, t, .3); setTimeout(() => { try { n.s.stop(); } catch (e) {} }, 1500); } } catch (e) {}
+    try { const t = AU.ctx.currentTime; for (const k of ['wind', 'rain', 'low', 'snow']) { const n = DHAM[k]; n.g.gain.setTargetAtTime(0, t, .3); setTimeout(() => { try { n.s.stop(); } catch (e) {} }, 1500); } } catch (e) {}
   }
   // the levels of the three beds of sound, eased (no jumps between regions or weathers); now and then a sound of the place
   const DH_SND = { wind: [.035, 500], metal: [.03, 380], desert: [.05, 650], forest: [.025, 900], ice: [.05, 1400], city: [.03, 420], drip: [.012, 300], coast: [.045, 340], ash: [.03, 260], plains: [.035, 700], swamp: [.02, 500], horizon: [.04, 560] };
@@ -416,6 +416,7 @@
       DHAM.wind.g.gain.setTargetAtTime(windy * on, t, 1.2); DHAM.wind.f.frequency.setTargetAtTime(base[1] * (.85 + .3 * Math.sin(DHW.t * .23)), t, 1.5);
       DHAM.rain.g.gain.setTargetAtTime(rain * .07 * on, t, 1.5);
       DHAM.low.g.gain.setTargetAtTime(((g.snd === 'ash' || g.snd === 'coast' ? .05 : 0) + (tun ? .04 : 0)) * on, t, 1.5);
+      dhAmb8(dt, run, mix, tun, on);
       if (!run || DH.pause) return;
       // rain ticking on the hull's metal
       if (rain > .2 && R() < rain * dt * 9) { const out = DHAM.out; auRing(rr(2600, 4800), [[1, 1]], .04, .008 * rain, out, t + rr(0, .05)); }

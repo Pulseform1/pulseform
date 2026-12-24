@@ -23094,9 +23094,10 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     o.plat = dhPlatFix(d.plat, d, o);
     o.crew = dhCrewFix(d.crew); o.bx = dhBossFix(d.bx);   // the survivors (97j)   // the convoy's platforms (97i); old trailer sections become standard platforms
     o.craft = dhCraftFix(d.craft);   // parts, blueprints, modules, kits and canisters (97h)   // regions found and cleared, the time of day, the weathers seen (97g)
-    o.title = typeof d.title === 'string' && DH_MILE.some(m => m.t === d.title) ? d.title : '';
+    o.odo = dhOdoFix(d.odo); o.tt = dhTitleFix(d.tt, o);   // mileage and collection rewards collected, titles earned (97l)
+    o.title = dhTitleOk(d.title) && o.tt[d.title] ? d.title : '';
     o.name = typeof d.name === 'string' ? d.name.replace(/[\u0000-\u001f<>&"`\\]/g, '').slice(0, 22) : '';
-    o.set = { auto: false, sfx: !d.set || d.set.sfx !== false, shake: !d.set || d.set.shake !== false, wfx: !d.set || d.set.wfx !== false };
+    o.set = { auto: false, buzz: !d.set || d.set.buzz !== false, sfx: !d.set || d.set.sfx !== false, shake: !d.set || d.set.shake !== false, wfx: !d.set || d.set.wfx !== false };
     o.intro = !!d.intro;
     // the fortress's condition, as a share of its full condition: it carries over from wave to wave and level to level until it is destroyed
     o.hpK = dhN(d.hpK, 0, 1, 1); if (!(o.hpK > 0)) o.hpK = 1;
@@ -23266,6 +23267,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     if (h.craft) return 'Craft it in the workshop';
     if (h.crew) return h.crew;
     if (h.boss) return 'First win against ' + DH_BBY[h.boss].n.replace(/^THE /, 'the ').toLowerCase().replace(/(^|\s)\S/g, m => m.toUpperCase());
+    if (h.odo || h.coll) return dhCosWhy8(h);
     if (h.g) return '';
     return '';
   }
@@ -23307,7 +23309,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     d.lr[L] = 1; dhGearAdd(g);
     if (L > d.best) d.best = L; d.cur = Math.min(d.best + 1, L + 1);
     const m = DH_MILE.find(q => q.L === L);
-    if (m && !d.mile[L]) { d.mile[L] = 1; out.mile = m; dhGearAdd(m.g); for (const id of m.cos) if (DH_CBY[id]) { d.cown[id] = 1; out.cos.push(DH_CBY[id]); } if (m.t) { out.title = m.t; d.title = m.t; } }
+    if (m && !d.mile[L]) { d.mile[L] = 1; out.mile = m; dhGearAdd(m.g); for (const id of m.cos) if (DH_CBY[id]) { d.cown[id] = 1; out.cos.push(DH_CBY[id]); } if (m.t) { out.title = m.t; d.title = m.t; d.tt[m.t] = 1; } }
     d.st.bestRun = Math.max(d.st.bestRun, run ? run.kills : 0);
     dhRegLevelDone(L, out);
     dhCraftLevelDone(L, out);
@@ -23329,10 +23331,11 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   // awards every achievement now reached (its gears, its cosmetic if any); returns the new ones
   function dhAchCheck() {
     const d = dhS(), got = [];
-    for (const a of DH_ACH) { if (d.ach[a.id] || dhStatOf(a.stat) < a.need) continue; d.ach[a.id] = 1; dhGearAdd(a.g); if (a.m) dhMatAdd(a.m); got.push(a); }
+    for (const a of DH_ACH) { if (d.ach[a.id] || dhStatOf(a.stat) < a.need) continue; d.ach[a.id] = 1; dhGearAdd(a.g); if (a.m) dhMatAdd(a.m); if (a.t) { d.tt[a.t] = 1; if (!d.title) d.title = a.t; } got.push(a); }
     // cosmetics unlocked by an achievement or a level are free: claim them as soon as they can be
     for (const c of DH_COS) if (!d.cown[c.id] && !c.how.g && !c.how.mile && (c.how.lvl || c.how.ach) && !c.how.reg && !dhCosWhy(c)) d.cown[c.id] = 1;
     if (got.length && typeof dhuAchToast === 'function') for (const a of got) dhuAchToast(a);
+    dhOdoCheck();   // mileage and collection rewards (97l)
     return got;
   }
 
@@ -23428,7 +23431,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     } catch (e) {}
   }
   function dhBuzz(ms) {
-    if (S && S.set && S.set.haptics === false) return;
+    if (S && S.set && S.set.haptics === false) return; if (!dhBuzzOk()) return;
     try { const H = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Haptics; if (H) H.impact({ style: ms >= 45 ? 'HEAVY' : ms >= 20 ? 'MEDIUM' : 'LIGHT' }); else if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
   }
 
@@ -23570,10 +23573,11 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   function dhwDeckTex(kind) {
     if (DH_DECKTEX[kind]) return DH_DECKTEX[kind];
     return DH_DECKTEX[kind] = canvasTex(64, 64, (g, w, h) => {
-      const base = { plate: '#8d9096', wood: '#8a6a44', grate: '#4a4d52', brass: '#b8923e', conc: '#9a978f' }[kind] || '#8d9096';
+      const base = { plate: '#8d9096', wood: '#8a6a44', grate: '#4a4d52', brass: '#b8923e', conc: '#9a978f', map: '#c8b88a' }[kind] || '#8d9096';
       g.fillStyle = base; g.fillRect(0, 0, w, h);
       if (kind === 'plate' || kind === 'brass') { g.fillStyle = 'rgba(255,255,255,.22)'; for (let y = 4; y < h; y += 10) for (let x = (y / 10 & 1) * 6 + 2; x < w; x += 12) { g.save(); g.translate(x, y); g.rotate(.8); g.fillRect(-3, -1, 6, 2); g.restore(); } }
       else if (kind === 'wood') { g.fillStyle = 'rgba(0,0,0,.28)'; for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 2, h); g.fillStyle = 'rgba(255,240,200,.12)'; for (let i = 0; i < 20; i++) g.fillRect(Math.random() * w, Math.random() * h, 8, 1); }
+      else if (kind === 'map') { g.strokeStyle = 'rgba(90,70,40,.35)'; g.lineWidth = 1; for (let i = 0; i <= w; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); } g.strokeStyle = '#b83a2a'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 46); g.bezierCurveTo(18, 40, 22, 18, 40, 22); g.lineTo(64, 14); g.stroke(); g.strokeStyle = '#2a5a8a'; g.lineWidth = 2; g.beginPath(); g.moveTo(10, 0); g.bezierCurveTo(14, 20, 4, 36, 22, 64); g.stroke(); g.fillStyle = '#1c1d21'; g.beginPath(); g.arc(40, 22, 3, 0, TAU); g.fill(); }
       else if (kind === 'grate') { g.strokeStyle = 'rgba(200,205,210,.55)'; g.lineWidth = 2; for (let i = 0; i <= w; i += 8) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); } }
       else { g.fillStyle = 'rgba(0,0,0,.12)'; for (let i = 0; i < 300; i++) g.fillRect(Math.random() * w, Math.random() * h, 1, 1); }
       g.strokeStyle = 'rgba(20,20,24,.6)'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2);
@@ -24044,6 +24048,8 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
       else if (k === 'sun') { g.fillStyle = '#ffb030'; for (let i = 0; i < 12; i++) { g.save(); g.rotate(i / 12 * TAU); P([[-4, -16], [0, -29], [4, -16]]); g.restore(); } g.beginPath(); g.arc(0, 0, 15, 0, TAU); g.stroke(); g.fill(); }
       else if (k === 'star') { g.fillStyle = '#e8e0cc'; const p = []; for (let i = 0; i < 10; i++) { const r = i & 1 ? 11 : 27, a = i / 10 * TAU - Math.PI / 2; p.push([Math.cos(a) * r, Math.sin(a) * r]); } P(p); }
       else if (k === 'bolt') { g.fillStyle = '#ffd23f'; P([[6, -28], [-16, 4], [-2, 4], [-8, 28], [16, -6], [2, -6]]); }
+      else if (k === 'odo') { g.fillStyle = '#e8e0cc'; g.beginPath(); g.arc(0, 6, 25, Math.PI, 0); g.closePath(); g.stroke(); g.fill(); g.strokeStyle = '#1c1d21'; g.lineWidth = 3; for (let i = 0; i <= 6; i++) { const a = Math.PI + i / 6 * Math.PI; g.beginPath(); g.moveTo(Math.cos(a) * 17, 6 + Math.sin(a) * 17); g.lineTo(Math.cos(a) * 23, 6 + Math.sin(a) * 23); g.stroke(); } g.strokeStyle = '#c83a2a'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, 6); g.lineTo(13, -12); g.stroke(); g.fillStyle = '#1c1d21'; g.beginPath(); g.arc(0, 6, 4, 0, TAU); g.fill(); g.fillRect(-12, 14, 24, 9); g.fillStyle = '#ffd27a'; g.fillRect(-9, 16, 18, 5); }
+      else if (k === 'compass') { g.fillStyle = '#d8c8a0'; g.beginPath(); g.arc(0, 0, 25, 0, TAU); g.stroke(); g.fill(); g.fillStyle = '#c83a2a'; P([[0, -22], [7, 0], [-7, 0]]); g.fillStyle = '#e8ecf0'; P([[0, 22], [7, 0], [-7, 0]]); g.fillStyle = '#1c1d21'; g.beginPath(); g.arc(0, 0, 3, 0, TAU); g.fill(); }
     });
   }
 
@@ -24378,7 +24384,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     // lights: string-light chase or rainbow, flicker when the hull is hurt, beacons turn
     const cond = run ? run.F.hp / run.F.max : 1, flick = cond < .5 ? (Math.random() < (.5 - cond) * .6 ? .25 : 1) : 1;
     if (F.win) F.win.material.color.setScalar(flick);
-    if (F.lt) { const n = F.bulbs.length, rb = F.ltC === 'rainbow'; for (let i = 0; i < n; i++) { if (rb) Dc.setHSL((i / 12 + t * .2) % 1, .9, .6); else Dc.set(F.ltC); Dc.multiplyScalar((.55 + .45 * Math.sin(t * 4 + i * .9)) * flick); F.lt.setColorAt(i, Dc); } F.lt.instanceColor.needsUpdate = true; }
+    if (F.lt) { const n = F.bulbs.length, rb = F.ltC === 'rainbow', au = F.ltC === 'aurora'; for (let i = 0; i < n; i++) { if (rb) Dc.setHSL((i / 12 + t * .2) % 1, .9, .6); else if (au) Dc.setHSL(.36 + .2 * Math.sin(i * .45 + t * .9), .85, .6); else Dc.set(F.ltC); Dc.multiplyScalar((.55 + .45 * Math.sin(t * 4 + i * .9)) * flick); F.lt.setColorAt(i, Dc); } F.lt.instanceColor.needsUpdate = true; }
     const nk = DHX.nightK || 0; F.hl.material.opacity = flick * Math.max(DHW.env && (DHW.env.light < .9 || DHW.env.tunnel) ? 1 : .55, Math.min(1, nk * 1.6)); F.hl.scale.z = 14 + 16 * nk; F.hl.position.z = F.hlZ - 8 * nk;
     // smoke from the stacks (its colour is a cosmetic), sparks and smoke when damaged
     if ((F.exT = (F.exT || 0) - dt) <= 0) { F.exT = run ? .07 : .16; const exc = dhCos('ex').v;
@@ -24728,7 +24734,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     dt = Math.min(dt, .05); r.t += dt; const F = r.F, d = dhS();
     // speed: up to cruising, down when the level is over or the fortress is down
     const pull = r.ro && r.ro.pull, cruise = r.st.spd * (r.ph === 'dead' ? 0 : r.ph === 'done' ? .35 : dhRoamSpd(r)) * DH.bfx.spd; r.spd += (cruise - r.spd) * Math.min(1, dt * (r.ph === 'dead' ? 1.2 : pull ? 2.5 : .7));
-    r.dist += r.spd * dt; d.st.dist = Math.min(1e15, d.st.dist + r.spd * dt); d.st.time += dt;
+    r.dist += r.spd * dt; d.st.dist = Math.min(1e15, d.st.dist + r.spd * dt); d.st.time += dt; dhOdoStep(dt);
     // steering
     const lim = Math.max(1, DH_RW - DHW.fort.half - 1.2);
     if (r.manT > 0) r.manT -= dt;
@@ -25011,12 +25017,13 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
       <div class="dh-stats"><span><b>${fmt(d.best)}</b>BEST LEVEL</span><span><b>${(d.st.dist / DH_MILE_U).toFixed(d.st.dist / DH_MILE_U < 100 ? 1 : 0)}</b>MILES</span><span><b>${fmt(d.st.kills)}</b>ZOMBIES</span></div>
       <div class="dh-cond"><div class="dh-cbar ${cls}"><b style="width:${hk}%"></b><u></u><em></em><span>CONDITION ${hk}%</span></div><button class="u-btn dh-rep" id="dhRepG"></button></div>
       <button class="dh-drive" id="dhGo"><span class="dh-dp">${DHU_PLAY}</span><span class="dh-dt">DRIVE<small>${esc(env.n)}</small></span><span class="dh-dl"><small>LEVEL</small>${L}${note ? `<em>${note}</em>` : ''}</span></button>
-      <div class="dh-grid g5">
+      <div class="dh-cc"><div class="dh-cch"><b>CONVOY COMMAND CENTER</b><button id="dhCC"><i></i>OVERVIEW</button></div><div class="dh-grid g5">
         <button class="dh-tile" data-v="build" data-c="b">${IC3('grid')}Build</button><button class="dh-tile" data-v="shop" data-c="r">${IC3('cart')}Shop</button><button class="dh-tile" data-v="expand" data-c="g">${IC3('garage')}Expand${dhuExpReady() ? '<i>!</i>' : ''}</button><button class="dh-tile" data-v="craft" data-c="o">${IC3('forge')}Workshop${dhuCraftReady() ? '<i>!</i>' : ''}</button><button class="dh-tile" data-v="crew" data-c="c">${IC3('crew')}Crew${dhuCrewReady() ? '<i>!</i>' : ''}</button>
         <button class="dh-tile" data-v="paint" data-c="p">${IC3('shirt')}Paint</button><button class="dh-tile" data-v="map" data-c="t">${IC3('map')}Map</button><button class="dh-tile" data-v="inv" data-c="k">${IC3('crate')}Inventory</button><button class="dh-tile" data-v="records" data-c="y">${IC3('trophy')}Records</button><button class="dh-tile" data-v="journal" data-c="j">${IC3('book')}Journal</button>
-      </div></div>`;
+      </div></div></div>`;
     dhuClick(dhuE('dhX'), () => dhClose()); dhuClick(dhuE('dhGo'), () => dhuStart(L)); dhuRepBtn(dhuE('dhRepG'), () => dhuGarage());
     for (const b of DHU.el.querySelectorAll('.dh-tile')) dhuClick(b, () => dhuOpen(b.dataset.v));
+    dhuClick(dhuE('dhCC'), () => dhuCcHome());
     try { dhuZoomMount(); } catch (e) {}   // zoom and the section picker (97i)
     DHW.camSnap = false;
   }
@@ -25061,7 +25068,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     hp.querySelector('.dh-hpb span').textContent = r.F.sh > 0 ? 'FORTRESS · SHIELD ' + Math.ceil(r.F.sh) : 'FORTRESS ' + Math.ceil(k * 100) + '%';
     hp.classList.toggle('mid', k < .6 && k >= .3); hp.classList.toggle('low', k < .3); const vg = dhuE('dhVig'); if (vg) vg.classList.toggle('on', k < .3 && r.ph !== 'dead');
     if (r.F.hitT > .05 && !hp.classList.contains('hit')) { hp.classList.add('hit'); setTimeout(() => hp.classList.remove('hit'), 260); }
-    dhuE('dhDist').textContent = (r.dist / DH_MILE_U).toFixed(2) + ' mi';
+    dhuE('dhDist').innerHTML = dhuHudMi(r);
     const bb = dhuE('dhBoss'); if (r.boss && !r.boss.die) { bb.classList.add('on'); bb.querySelector('p').textContent = r.boss.boss.n; bb.querySelector('b').style.width = Math.max(0, r.boss.hp / r.boss.max * 100) + '%'; } else bb.classList.remove('on'); dhuBossBar();
   }
   function dhuBanner(a, b, cls) { if (!DHU.el) return; const e = document.createElement('div'); e.className = 'dh-ban ' + (cls || ''); e.innerHTML = `<b>${esc(a)}</b>${b ? '<span>' + esc(b) + '</span>' : ''}`; DHU.el.appendChild(e); setTimeout(() => e.remove(), 2300); }
@@ -25157,11 +25164,11 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   function dhuOpen(v) {
     DHU.tab = v; { const zz = DHU.el.querySelector('.dh-zoom'); if (zz) zz.remove(); } if (v === 'build') return dhuBuild();
     const sh = document.createElement('div'); sh.className = 'dh-sheet full'; sh.id = 'dhSheet'; sh.style.zIndex = 20;   /* above the garage's labels */
-    const title = { shop: 'EQUIPMENT', expand: 'EXPAND', paint: 'PAINT SHOP', records: 'RECORDS', levels: 'WORLD MAP', map: 'WORLD MAP', craft: 'WORKSHOP', inv: 'INVENTORY', crew: 'CREW', journal: 'JOURNAL' }[v];
-    sh.innerHTML = `<div class="dh-sh"><h2>${title}</h2><span class="dh-pill" id="dhGP2">${dhuG(dhS().gears)}</span><button class="dh-ib" id="dhSX" aria-label="Close">${IC('close')}</button></div><div class="dh-tabs" id="dhTabs"></div><div class="dh-body" id="dhBody"></div>`;
-    const old = dhuE('dhSheet'); if (old) old.remove(); DHU.el.appendChild(sh); DH.cover = true;
+    const title = { home: 'OVERVIEW', shop: 'EQUIPMENT', expand: 'EXPAND', paint: 'PAINT SHOP', records: 'RECORDS', levels: 'WORLD MAP', map: 'WORLD MAP', craft: 'WORKSHOP', inv: 'INVENTORY', crew: 'CREW', journal: 'JOURNAL' }[v];
+    sh.innerHTML = `<div class="dh-sh"><h2><small>CONVOY COMMAND CENTER</small>${title}</h2><span class="dh-pill" id="dhGP2">${dhuG(dhS().gears)}</span><button class="dh-ib" id="dhSX" aria-label="Close">${IC('close')}</button></div>${dhuCcRail(dhCcKey(v))}<div class="dh-tabs" id="dhTabs"></div><div class="dh-body" id="dhBody"></div>`;
+    const old = dhuE('dhSheet'); if (old) old.remove(); else dhSfx8('shutter'); DHU.el.appendChild(sh); DH.cover = true; dhuCcWire(sh);
     dhuClick(sh.querySelector('#dhSX'), dhuClose);
-    ({ shop: dhuShop, expand: dhuExpand, paint: dhuPaint, records: dhuRecords, levels: () => dhuMap(), map: () => dhuMap(), craft: () => dhuCraftOpen(), inv: () => dhuInv(), crew: () => { dhuE('dhTabs').innerHTML = ''; dhuCrew(); }, journal: () => dhuJournal() })[v]();
+    ({ shop: dhuShop, expand: dhuExpand, paint: dhuPaint, records: dhuRecords, levels: () => dhuMap(), map: () => dhuMap(), craft: () => dhuCraftOpen(), inv: () => dhuInv(), crew: () => { dhuE('dhTabs').innerHTML = ''; dhuCrew(); }, journal: () => dhuJournal(), home: () => dhuCcHomeBody() })[v]();
   }
   function dhuClose() {
     const s = dhuE('dhSheet'); if (s) s.remove(); const b = DHU.el.querySelector('.dh-bld'); if (b) b.remove(); DHU.tab = null; DHU.E = null; DH.cover = false;
@@ -25172,7 +25179,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   const dhuRefreshG = () => { for (const id of ['dhGP', 'dhGP2']) { const g = dhuE(id); if (g) g.innerHTML = dhuG(dhS().gears); } };
   function dhuTabs(list, cur, f) {
     const t = dhuE('dhTabs'); t.innerHTML = list.map(([k, n]) => `<button data-k="${k}" class="${k === cur ? 'on' : ''}">${esc(n)}</button>`).join('');
-    for (const b of t.children) dhuClick(b, () => { for (const c of t.children) c.classList.toggle('on', c === b); f(b.dataset.k); });
+    for (const b of t.children) dhuClick(b, () => { for (const c of t.children) c.classList.toggle('on', c === b); f(b.dataset.k); dhuCcSync(b.dataset.k); });
   }
   const dhuPic = (id, lv) => { const u = dhEqPic(id, lv); return u ? `<img src="${u}" alt="">` : IC('gear'); };
   const DHU_STAT = { dmg: 'Damage', dps: 'Damage/s', rate: 'Shots/s', rng: 'Range', hp: 'Hull', red: 'Damage cut', hps: 'Repair/s', pct: 'Gear bonus', sh: 'Shield', rg: 'Shield/s', rad: 'Blast', chain: 'Chain' };
@@ -25250,7 +25257,8 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     const d = dhS(), body = dhuE('dhBody');
     if (cat === 'name') {
       body.innerHTML = `<div class="dh-list"><div class="dh-li"><div class="tx"><h3>Fortress name</h3><input class="dh-input" id="dhNm" maxlength="22" value="${esc(d.name)}" placeholder="The Rolling Fortress"></div></div><button class="dh-go" id="dhNs">SAVE NAME</button>
-        <div class="dh-li"><div class="tx"><h3>Title</h3><p>${d.title ? esc(d.title) : 'Reach milestones to earn titles.'}</p></div></div></div>`;
+        </div>${dhuTitlesHtml()}`;
+      dhuTitlesWire(body, () => dhuPaint('name'));
       dhuClick(dhuE('dhNs'), () => { d.name = dhuE('dhNm').value.replace(/[\u0000-\u001f<>&"`\\]/g, '').trim().slice(0, 22); dhSave(); dhuToast('Name saved', 'check'); });
       return;
     }
@@ -25267,23 +25275,22 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   }
   // records: statistics, achievements and milestones
   function dhuRecords(tab) {
-    tab = tab || 'stats'; dhuTabs([['stats', 'Statistics'], ['ach', 'Achievements'], ['mile', 'Milestones'], ['set', 'Settings']], tab, dhuRecords);
+    tab = tab || 'stats'; DHU.rTab = tab; dhuTabs([['stats', 'Statistics'], ['ach', 'Achievements'], ['odo', 'Mileage'], ['coll', 'Collection'], ['mile', 'Levels'], ['set', 'Settings']], tab, dhuRecords);
     const d = dhS(), st = d.st, body = dhuE('dhBody');
     if (tab === 'stats') {
       const R = [['Highest level', d.best], ['Fortress tier', DH_TIERS[d.tier].n], ['Zombies defeated', fmt(st.kills)], ['Rammed with the plow', fmt(st.rams)], ['Gears collected', fmt(st.gearsAll)], ['Gears now', fmt(d.gears)], ['Miles driven', (st.dist / DH_MILE_U).toFixed(1)],
         ['Waves cleared', fmt(st.waves)], ['Challenge waves', fmt(st.chal)], ['Bosses defeated', fmt(st.bosses)], ['Red zombies (all modes)', fmt(redzS().tot)], ['Red gems today', redzS().n + '/' + REDZ_CAP], ['Levels started', fmt(st.runs)], ['Fortresses lost', fmt(st.fails)],
         ['Equipment upgrades', fmt(st.ups)], ['Equipment owned', d.items.length], ['Environments seen', Object.keys(d.envs).length + '/10'], ['Most kills in a level', fmt(st.bestRun)], ['Time on the road', Math.floor(st.time / 60) + ' min'], ['Achievements', Object.keys(d.ach).length + '/' + DH_ACH.length]];
       body.innerHTML = `<div class="dh-stat">${R.map(r => `<span>${esc(r[0])}</span><span>${esc(String(r[1]))}</span>`).join('')}</div>`;
-    } else if (tab === 'ach') {
-      const L = DH_ACH.slice().sort((a, b) => (d.ach[a.id] ? 1 : 0) - (d.ach[b.id] ? 1 : 0));
-      body.innerHTML = `<div class="dh-sub" style="margin-bottom:8px">${Object.keys(d.ach).length} of ${DH_ACH.length} unlocked</div><div class="dh-list">${L.map(a => { const v = dhStatOf(a.stat), done = d.ach[a.id];
-        return `<div class="dh-li${done ? ' done' : ''}"><div class="tx"><h3>${done ? IC('check') + ' ' : ''}${esc(a.n)}</h3><p>${esc(a.d)} · ${dhuG(a.g)}</p>${done ? '' : `<div class="dh-prog"><b style="width:${Math.min(100, v / a.need * 100).toFixed(1)}%"></b></div>`}</div></div>`; }).join('')}</div>`;
+    } else if (tab === 'ach') { dhuAch8(body);
+    } else if (tab === 'odo') { dhuOdo(body);
+    } else if (tab === 'coll') { dhuColl(body);
     } else if (tab === 'mile') {
       body.innerHTML = `<div class="dh-list">${DH_MILE.map(m => { const done = d.mile[m.L];
         return `<div class="dh-li${done ? ' done' : ''}"><div class="tx"><h3>${done ? IC('check') + ' ' : ''}Level ${m.L}</h3><p>${dhuG(m.g)} · ${m.cos.map(id => esc(DH_CBY[id].n)).join(', ')}${m.t ? ' · Title: ' + esc(m.t) : ''}</p></div></div>`; }).join('')}</div>`;
     } else {
       const tg = (k, l, s) => `<div class="dh-li"><div class="tx"><h3>${l}</h3><p>${s}</p></div><button class="u-btn ${d.set[k] ? 'ok' : ''}" data-k="${k}">${d.set[k] ? 'ON' : 'OFF'}</button></div>`;
-      body.innerHTML = `<div class="dh-list">${tg('sfx', 'Sound effects', 'The engine, the equipment and the road (the game\u2019s volume and mute still apply).')}${tg('shake', 'Screen shake', 'Hits and explosions shake the camera.')}${tg('wfx', 'Full weather effects', 'Rain streaks, puddles, cloud shadows and lightning bolts. Turn off on slower devices for lighter weather.')}</div>`;
+      body.innerHTML = `<div class="dh-list">${tg('sfx', 'Sound effects', 'The engine, the equipment and the road (the game\u2019s volume and mute still apply).')}${tg('shake', 'Screen shake', 'Hits and explosions shake the camera.')}${tg('buzz', 'Vibration', 'A light tap for rewards, hits and big moments (on phones that support it).')}${tg('wfx', 'Full weather effects', 'Rain streaks, puddles, cloud shadows and lightning bolts. Turn off on slower devices for lighter weather.')}</div>`;
       for (const b of body.querySelectorAll('button[data-k]')) dhuClick(b, () => { const k = b.dataset.k; d.set[k] = !d.set[k]; dhSave(); dhuRecords('set'); });
     }
   }
@@ -26458,13 +26465,13 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   function dhxAmbStart() {
     try {
       if (DHAM.on) return true; const out = dhOut(); if (!out) return false; const c = AU.ctx, t = c.currentTime, mk = (buf, type, f, q) => { const s = c.createBufferSource(); s.buffer = buf; s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const gn = c.createGain(); gn.gain.value = 0; s.connect(fl); fl.connect(gn); gn.connect(out); s.start(t); return { s, f: fl, g: gn }; };
-      DHAM.wind = mk(AU.brown || AU.white, 'bandpass', 500, .7); DHAM.rain = mk(AU.white, 'highpass', 1500, .4); DHAM.low = mk(AU.brown || AU.white, 'lowpass', 160, .7);
+      DHAM.wind = mk(AU.brown || AU.white, 'bandpass', 500, .7); DHAM.rain = mk(AU.white, 'highpass', 1500, .4); DHAM.low = mk(AU.brown || AU.white, 'lowpass', 160, .7); DHAM.snow = mk(AU.white, 'highpass', 5200, .5);
       DHAM.on = true; DHAM.out = out; DHAM.evT = 2; return true;
     } catch (e) { DHAM.on = false; return false; }
   }
   function dhxAmbStop() {
     if (!DHAM.on) return; DHAM.on = false;
-    try { const t = AU.ctx.currentTime; for (const k of ['wind', 'rain', 'low']) { const n = DHAM[k]; n.g.gain.setTargetAtTime(0, t, .3); setTimeout(() => { try { n.s.stop(); } catch (e) {} }, 1500); } } catch (e) {}
+    try { const t = AU.ctx.currentTime; for (const k of ['wind', 'rain', 'low', 'snow']) { const n = DHAM[k]; n.g.gain.setTargetAtTime(0, t, .3); setTimeout(() => { try { n.s.stop(); } catch (e) {} }, 1500); } } catch (e) {}
   }
   // the levels of the three beds of sound, eased (no jumps between regions or weathers); now and then a sound of the place
   const DH_SND = { wind: [.035, 500], metal: [.03, 380], desert: [.05, 650], forest: [.025, 900], ice: [.05, 1400], city: [.03, 420], drip: [.012, 300], coast: [.045, 340], ash: [.03, 260], plains: [.035, 700], swamp: [.02, 500], horizon: [.04, 560] };
@@ -26478,6 +26485,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
       DHAM.wind.g.gain.setTargetAtTime(windy * on, t, 1.2); DHAM.wind.f.frequency.setTargetAtTime(base[1] * (.85 + .3 * Math.sin(DHW.t * .23)), t, 1.5);
       DHAM.rain.g.gain.setTargetAtTime(rain * .07 * on, t, 1.5);
       DHAM.low.g.gain.setTargetAtTime(((g.snd === 'ash' || g.snd === 'coast' ? .05 : 0) + (tun ? .04 : 0)) * on, t, 1.5);
+      dhAmb8(dt, run, mix, tun, on);
       if (!run || DH.pause) return;
       // rain ticking on the hull's metal
       if (rain > .2 && R() < rain * dt * 9) { const out = DHAM.out; auRing(rr(2600, 4800), [[1, 1]], .04, .008 * rain, out, t + rr(0, .05)); }
@@ -27773,7 +27781,7 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
     body.onclick = e => {
       const b = e.target.closest('button'), card = e.target.closest('.dh-crc'); if (!b && card) return dhuCrewInfo(card.dataset.id); if (!b || b.disabled) return; e.stopPropagation(); dhSfx('ui'); const a = b.dataset.a, id = card && card.dataset.id;
       if (a === 'seat') { if (d.gears < nx.c) return dhuNoGears(nx.c); return dhuAsk('Bigger crew quarters?', `Room for ${nx.n} on duty (from ${DH_SEATS[C.q].n}). Costs ${dhuG(nx.c)}.`, 'Build it', () => { if (dhSeatBuy()) dhuToast('Crew quarters: ' + nx.n + ' seats', 'garage'); dhuRefreshG(); dhuCrew(); }); }
-      if (a === 'join') { const c = DH_CRBY[id]; dhCrewRecruit(id); dhSfx('buy'); dhuBanner(c.n.toUpperCase(), 'Joined the convoy · ' + DH_PROF[c.p].n, c.rar === 'legendary' || c.rar === 'epic' ? 'gold' : ''); return dhuCrew(); }
+      if (a === 'join') { const c = DH_CRBY[id]; dhCrewRecruit(id); dhSfx8('recruit'); dhBuzz(35); dhuBanner(c.n.toUpperCase(), 'Joined the convoy · ' + DH_PROF[c.p].n, c.rar === 'legendary' || c.rar === 'epic' ? 'gold' : ''); return dhuCrew(); }
       if (a === 'duty') { const o = C.own[id]; if (!dhCrewDuty(id, !o.on)) { dhSfx('no'); return dhuToast('Every seat is taken: build bigger crew quarters or take someone off duty', 'lock'); } return dhuCrew(); }
       if (a === 'where') { const pl = dhPlats(), o = C.own[id]; o.a = (o.a + 1) % (pl.length + 1); DH.ver++; dhSave(); return dhuCrew(); }
       if (a === 'promo') { const why = dhCrPromoWhy(id); const o = C.own[id], cost = dhCrPromoCost(DH_CRBY[id], o.lv); if (why) { dhSfx('no'); return dhuToast(why + ' (' + fmt(cost.g) + ' gears, ' + dhMatTxt(cost.m, true) + ')', 'lock'); }
@@ -27892,210 +27900,446 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
     } catch (e) {}
   }
 
-  /* ---------- the models ---------- */
-  // a part of a boss: a group at its pivot holding a lit mesh, an outline and (optional) a glowing mesh that ignores light
-  function dhbPart(B, parent, x, y, z, fn, glow) {
+  /* ---------- the models: sculpted, smooth bodies, each boss with a build of its own ----------
+     Every body part is a lathed shape (a smooth profile turned round its bone) with muscle swells, closed rounded ends that
+     overlap at the joints (so nothing opens up when a joint bends), smoothed normals, and colour painted per vertex: a soft
+     darkening underneath, mottled skin, darker eye sockets. Belts, straps, plates and cloaks are shaped from the torso's own
+     surface so they sit on it. The material adds a soft rim light so the shapes read in 3D. */
+  // builds: hip height, torso height and its radii from the pelvis up (pelvis, waist, chest, shoulders), how wide (sx) and deep
+  // (sz) it is, gut, pecs, hunch, trapezius; arm reach and girth, leg girth, head size, neck length; cl: clothing (shirt from hem
+  // to top as a fraction of the torso, sleeves as a fraction of the upper arm, shorts as a fraction of the thigh)
+  const DH_BDEF = { hip: 2.7, tor: 4.6, pel: 1.3, wai: 1.3, che: 1.8, sho: 1.7, sx: 1.1, sz: .9, gut: 0, pec: .2, hunch: .2, traps: .3, arm: 4.4, armR: .6, legR: .7, head: 1, neck: .5, cl: {}, face: {}, hand: 'fist', foot: 'bare', mott: 1 };
+  const DH_BUILD = {
+    king: { hip: 2.6, tor: 4.4, pel: 1.5, wai: 1.8, che: 1.95, sho: 1.75, sx: 1.12, sz: .95, gut: .95, pec: .1, hunch: .15, traps: .3, arm: 4.1, armR: .6, legR: .78, head: 1.05, neck: .4, cl: { hem: .1, top: .97, sleeve: .5 }, face: { brow: .12, nose: .16, cheek: .06, hh: .95, hd: .95, ears: 'round', jaw: 1.05 }, foot: 'boot' },
+    scrap: { hip: 3.5, tor: 4.1, pel: 1.05, wai: .9, che: 1.4, sho: 1.3, sx: 1.15, sz: .78, gut: 0, pec: .18, hunch: .55, traps: .15, arm: 5, armR: .42, legR: .48, head: .95, neck: .75, loose: .8, stride: 1.2, cl: { hem: .12, top: .72 }, face: { brow: .18, nose: .1, cheek: .1, hw: .92, hh: 1.05, hd: 1.05, ears: 'point', jawC: '#7a7f88', teeth: 7, tooth: 1.3 }, hand: 'claw' },
+    dust: { hip: 2.6, tor: 4.8, pel: .95, wai: .95, che: 2, sho: 2, sx: 1.2, sz: .8, pec: .35, hunch: .2, traps: .45, arm: 4.7, armR: .62, head: 1, neck: .5, cl: { pants: false }, face: { brow: .2, ears: 0 } },
+    over: { hip: 2.5, tor: 5, pel: 1.55, wai: 1.55, che: 2.15, sho: 2.15, sx: 1.1, sz: .95, gut: .3, pec: .25, hunch: .35, traps: .6, arm: 4.6, armR: .78, legR: .85, head: 1.1, neck: .6, cl: { pants: false }, face: { brow: .22, nose: .2, hw: 1.05, hh: .95, hd: 1.1, snout: .25, ears: 0 }, hand: 'claw', foot: 'claw', mott: 1.6 },
+    frost: { hip: 4, tor: 5.2, pel: 1.45, wai: 1.35, che: 2.2, sho: 2.1, sx: 1.18, sz: .85, gut: .05, pec: .35, hunch: .15, traps: .5, arm: 5.4, armR: .72, legR: .8, head: .92, neck: .5, cl: { shorts: .45 }, face: { brow: .2, nose: .12, ears: 'point' } },
+    behe: { hip: 2.2, tor: 5, pel: 2, wai: 2.45, che: 2.35, sho: 2, sx: 1.12, sz: 1, gut: 1.3, pec: .1, hunch: .35, traps: .75, arm: 4.3, armR: .85, legR: 1, head: 1, neck: .4, stride: .7, cl: { hem: .3, top: .97, sleeve: .45 }, face: { brow: .15, nose: .12, hw: 1.1, hh: .9, jaw: 1.2, ears: 'round' }, foot: 'boot' },
+    hollow: { hip: 3, tor: 4.6, pel: .9, wai: .75, che: 1.15, sho: 1.2, sx: 1.15, sz: .72, pec: 0, hunch: .5, traps: .1, arm: 5.8, armR: .3, head: .95, neck: .9, loose: .55, cl: { hem: -1, top: 2, sleeve: 1 }, face: { brow: .05, nose: 0, hw: .85, hh: 1.15, hd: .95, ears: 0, eye: '#f0ecff' }, hand: 'thin', mott: .4 },
+    red: { hip: 2.9, tor: 5, pel: 1.4, wai: 1.35, che: 2.3, sho: 2.4, sx: 1.2, sz: .9, gut: .1, pec: .45, hunch: .45, traps: .85, arm: 5.4, armR: .92, legR: .84, head: .95, neck: .3, cl: {}, face: { brow: .26, nose: .1, hw: 1.05, hh: .9, jaw: 1.15, ears: 0, eye: '#ff2a1a' }, mott: 1.4 },
+    burrow: { hip: 2, tor: 4.2, pel: 1.7, wai: 1.85, che: 1.85, sho: 1.65, sx: 1.05, sz: 1, gut: .4, pec: .1, hunch: .35, traps: .3, arm: 3.7, armR: .62, legR: .64, head: 1.05, neck: .5, handK: 1.35, cl: { hem: .1, top: .92, sleeve: .5 }, face: { snout: .35, nose: .3, brow: .08, hd: 1.15, ears: 'round' }, hand: 'claw', foot: 'claw' },
+    tide: { hip: 2.9, tor: 4.6, pel: 1.35, wai: 1.35, che: 1.85, sho: 1.8, sx: 1.1, sz: .9, gut: .3, pec: .2, hunch: .6, traps: .55, arm: 4.8, armR: .66, legR: .7, head: 1.05, neck: .45, cl: { hem: .02, top: .98, sleeve: .6 }, face: { brow: .14, nose: .16, cheek: .08, ears: 'point' }, foot: 'boot' },
+    cinder: { hip: 3.3, tor: 4.6, pel: 1.12, wai: 1.02, che: 1.75, sho: 1.7, sx: 1.15, sz: .8, pec: .32, hunch: .1, traps: .35, arm: 4.8, armR: .55, legR: .58, head: 1, neck: .55, cl: { shorts: .5 }, face: { brow: .2, ears: 'point', eye: '#ffd040' }, hand: 'claw', foot: 'claw', mott: .6 },
+    wander: { tor: 4.4, pel: 1.25, wai: 1.35, che: 1.6, sho: 1.6, sx: 1.05, sz: .95, gut: .2, pec: 0, hunch: .35, traps: .2, arm: 7.6, armR: .52, head: 1.05, neck: .9, cl: { hem: -1, top: 2, sleeve: .3 }, face: { snout: .2, brow: .1, hd: 1.1, ears: 'point' }, foot: 'claw' },
+    bog: { hip: 2, tor: 4.5, pel: 2.1, wai: 2.5, che: 2.3, sho: 1.85, sx: 1.22, sz: 1.05, gut: 1, pec: 0, hunch: .2, traps: .3, arm: 3.9, armR: .72, legR: .9, head: 1.25, neck: .1, cl: { pants: false }, face: { hw: 1.35, hh: .75, hd: 1, brow: .05, nose: .02, jaw: 1.5, ears: 0, teeth: 0 }, hand: 'claw', foot: 'claw', mott: 1.5 },
+    jugg: { hip: 2.6, tor: 4.6, pel: 1.7, wai: 1.75, che: 2.25, sho: 2.3, sx: 1.2, sz: .95, gut: .35, pec: .2, hunch: .2, traps: .7, arm: 4.4, armR: .8, legR: .9, head: .95, neck: .25, cl: { hem: .1, top: .97, sleeve: .4 }, face: { brow: .18, jaw: 1.1, ears: 'round' }, foot: 'boot' },
+    mon: { hip: 3.4, tor: 5, pel: 1.4, wai: 1.3, che: 2.05, sho: 2, sx: 1.15, sz: .85, gut: .05, pec: .35, hunch: 0, traps: .45, arm: 5, armR: .66, legR: .74, head: 1, neck: .5, cl: { hem: .08, top: .98, sleeve: .55 }, face: { brow: .14, nose: .14, cheek: .08, ears: 'point' }, foot: 'boot' },
+  };
+  const dhG = (x, m, s) => Math.exp(-(x - m) * (x - m) / (2 * s * s));
+  const dhP = (x, e) => Math.pow(Math.max(0, x), e);
+  const dhH3 = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
+  const dhN3 = (x, y, z) => { const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), xf = x - xi, yf = y - yi, zf = z - zi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf); let r = 0;
+    for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) for (let c = 0; c < 2; c++) r += dhH3(xi + a, yi + b, zi + c) * (a ? u : 1 - u) * (b ? v : 1 - v) * (c ? w : 1 - w); return r; };
+  let DHB_I = null, DHB_Q0 = null, DHB_DN = null; const dhbK = () => { if (!DHB_I) { DHB_I = new THREE.Matrix4(); DHB_Q0 = new THREE.Quaternion(); DHB_DN = new THREE.Vector3(0, -1, 0); } };
+  // a skin: the colour darkened underneath (soft shadow), mottled in patches, with a fine grain
+  function dhbSkin(hex, o) {
+    o = o || {}; const base = new THREE.Color(hex), dark = base.clone().multiplyScalar(.7), out = new THREE.Color(), mo = o.mott == null ? 1 : o.mott;
+    return (v, n) => { const ao = .7 + .3 * (n.y * .5 + .5), m = dhN3(v.x * 1.2 + 7, v.y * 1.2, v.z * 1.2), h = 1 + (dhH3(v.x * 9.1, v.y * 9.1, v.z * 9.1) - .5) * .06;
+      return out.copy(base).lerp(dark, Math.min(1, dhP(m - .42, 1) * 1.7 * mo)).multiplyScalar(ao * h); };
+  }
+  const dhbFlat = hex => { const c = new THREE.Color(hex); return () => c; };
+  // any geometry: reshaped (def changes each local vertex in place), normals smoothed across seams (or flat faces), pushed out
+  // along its normals (inf), coloured per vertex (cf), then moved by m into the builder
+  function dhbOrg(b, geo, m, cf, def, inf, flat) {
+    const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position, n = P.count, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), v = new THREE.Vector3();
+    for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i); if (def) def(v); pos[i * 3] = v.x; pos[i * 3 + 1] = v.y; pos[i * 3 + 2] = v.z; }
+    const acc = flat ? null : new Map(), key = i => Math.round(pos[i * 3] * 400) + ',' + Math.round(pos[i * 3 + 1] * 400) + ',' + Math.round(pos[i * 3 + 2] * 400);
+    for (let i = 0; i < n; i += 3) {
+      const ax = pos[i * 3], ay = pos[i * 3 + 1], az = pos[i * 3 + 2], ux = pos[i * 3 + 3] - ax, uy = pos[i * 3 + 4] - ay, uz = pos[i * 3 + 5] - az, wx = pos[i * 3 + 6] - ax, wy = pos[i * 3 + 7] - ay, wz = pos[i * 3 + 8] - az;
+      const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+      for (let j = 0; j < 3; j++) { if (flat) { nor[(i + j) * 3] = nx; nor[(i + j) * 3 + 1] = ny; nor[(i + j) * 3 + 2] = nz; continue; } const k = key(i + j); let a = acc.get(k); if (!a) acc.set(k, a = [0, 0, 0]); a[0] += nx; a[1] += ny; a[2] += nz; }
+    }
+    for (let i = 0; i < n; i++) { let x, y, z; if (flat) { x = nor[i * 3]; y = nor[i * 3 + 1]; z = nor[i * 3 + 2]; } else { const a = acc.get(key(i)); x = a[0]; y = a[1]; z = a[2]; } const l = Math.hypot(x, y, z) || 1; nor[i * 3] = x / l; nor[i * 3 + 1] = y / l; nor[i * 3 + 2] = z / l; }
+    if (inf) for (let i = 0; i < n * 3; i++) pos[i] += nor[i] * inf;
+    const nm = new THREE.Matrix3().getNormalMatrix(m), w = new THREE.Vector3(), q = new THREE.Vector3();
+    for (let i = 0; i < n; i++) {
+      w.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); q.set(nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]); const c = cf(w, q);
+      w.applyMatrix4(m); q.applyMatrix3(nm).normalize(); b.p.push(w.x, w.y, w.z); b.n.push(q.x, q.y, q.z); b.c.push(c.r, c.g, c.b); b.u.push(.01, .01);
+    }
+    if (g !== geo) g.dispose(); geo.dispose();
+  }
+  // a limb: a lathed capsule from its joint (top, radius r0) down -y to the next (radius r1), a muscle swell (bul at at),
+  // front and back swells (fb, bb) and an oval section (sx, sz); both ends are round caps, so joints stay closed when they bend
+  function dhbLimbGeo(len, r0, r1, o) {
+    const pts = [], N = o.n || 12, V2 = THREE.Vector2, cs = 5;
+    for (let i = 0; i <= cs; i++) { const a = -Math.PI / 2 + i / cs * Math.PI / 2; pts.push(new V2(Math.max(.001, Math.cos(a) * r1), -len + Math.sin(a) * r1)); }
+    for (let i = 1; i < N; i++) { const t = 1 - i / N; pts.push(new V2(r0 + (r1 - r0) * t + (o.bul || 0) * dhG(t, o.at == null ? .35 : o.at, o.bw || .22), -t * len)); }
+    for (let i = 0; i <= cs; i++) { const a = i / cs * Math.PI / 2; pts.push(new V2(Math.max(.001, Math.cos(a) * r0), Math.sin(a) * r0)); }
+    return new THREE.LatheGeometry(pts, o.seg || 16);
+  }
+  function dhbCap(b, A, Bp, r0, r1, cf, o) {
+    o = o || {}; const d = new THREE.Vector3(Bp[0] - A[0], Bp[1] - A[1], Bp[2] - A[2]), len = d.length() || .01; d.divideScalar(len);
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(A[0], A[1], A[2]), new THREE.Quaternion().setFromUnitVectors(DHB_DN, d), new THREE.Vector3(1, 1, 1));
+    const def = (o.fb || o.bb || o.sx || o.sz) ? v => { const t = -v.y / len, r = Math.hypot(v.x, v.z) || 1, u = v.z / r;
+      if (o.fb) v.z += o.fb * dhG(t, o.fa == null ? .4 : o.fa, .18) * dhP(u, 1.5); if (o.bb) v.z -= o.bb * dhG(t, o.ba == null ? .3 : o.ba, .18) * dhP(-u, 1.5); if (o.sx) v.x *= o.sx; if (o.sz) v.z *= o.sz; } : null;
+    dhbOrg(b, dhbLimbGeo(len, r0, r1, o), m, cf, def, o.inf);
+  }
+  function dhbSph(b, c, r, cf, s, def, seg) { seg = seg || 20; dhbOrg(b, new THREE.SphereGeometry(r, seg, Math.round(seg * .7)), new THREE.Matrix4().compose(new THREE.Vector3(c[0], c[1], c[2]), DHB_Q0, new THREE.Vector3(...(s || [1, 1, 1]))), cf, def); }
+  // a smooth curve through knots [[f, r], ...] (the torso's profile)
+  function dhbCR(K, f) {
+    let i = 0; while (i < K.length - 2 && f > K[i + 1][0]) i++;
+    const p0 = K[Math.max(0, i - 1)], p1 = K[i], p2 = K[i + 1], p3 = K[Math.min(K.length - 1, i + 2)], dx = p2[0] - p1[0] || 1, t = Math.min(1, Math.max(0, (f - p1[0]) / dx));
+    const m1 = (p2[1] - p0[1]) / ((p2[0] - p0[0]) || 1) * dx, m2 = (p3[1] - p1[1]) / ((p3[0] - p1[0]) || 1) * dx, t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * p1[1] + (t3 - 2 * t2 + t) * m1 + (-2 * t3 + 3 * t2) * p2[1] + (t3 - t2) * m2;
+  }
+  // the torso: its profile, the swells (gut, pecs, a hunched back, the spine's groove, trapezius), and its surface for fitting things
+  function dhbTorso(Bd) {
+    const T = Bd.tor, nr = Bd.neckR, K = [[-.17, 0], [-.14, Bd.pel * .55], [-.06, Bd.pel * .9], [.05, Bd.pel], [.22, (Bd.pel + Bd.wai) / 2], [.4, Bd.wai], [.6, Bd.che * .96], [.76, Bd.che], [.88, Bd.sho * .88], [.96, nr * 1.9], [1.01, nr * 1.25], [1.05, 0]];
+    const R = f => Math.max(0, dhbCR(K, f));
+    const bz = (f, u, s) => Bd.gut * dhG(f, .2, .12) * dhP(u, 1.3) + Bd.pec * dhG(f, .7, .07) * dhP(u, 2) * (dhG(s, .42, .2) + dhG(s, -.42, .2)) - Bd.hunch * .9 * dhG(f, .78, .15) * dhP(-u, 1.5) + .1 * dhP(-u, 4) * dhG(s, 0, .12) * dhG(f, .5, .22);
+    const by = (f, u, s) => -Bd.gut * .3 * dhG(f, .2, .12) * dhP(u, 2) + Bd.traps * Math.min(1, dhP((f - .84) / .16, 1)) * Math.max(0, 1 - s * s) * .9;
+    const def = v => { const f = v.y / T, r = R(f) || .001, u = cl(v.z / r, -1, 1), s = cl(v.x / r, -1, 1); v.z += bz(f, u, s); v.y += by(f, u, s); v.x *= Bd.sx; v.z *= Bd.sz; };
+    const surf = (phi, f) => { const r = R(f), u = Math.cos(phi), s = Math.sin(phi); return new THREE.Vector3(r * s * Bd.sx, f * T + by(f, u, s), (r * u + bz(f, u, s)) * Bd.sz); };
+    const sn = (phi, f) => { const p = surf(phi, f), a = surf(phi + .02, f).sub(p), c = surf(phi, f + .01).sub(p), n = new THREE.Vector3().crossVectors(a, c).normalize(); if (n.x * p.x + n.z * p.z < 0) n.negate(); return { p, n }; };
+    const geo = () => { const pts = []; for (let i = 0; i <= 44; i++) { const f = -.17 + i / 44 * 1.22; pts.push(new THREE.Vector2(Math.max(.001, R(f)), f * T)); } return new THREE.LatheGeometry(pts, 30); };
+    return { R, def, surf, sn, geo, T };
+  }
+  // the material: lit, coloured per vertex, with a soft rim light in the boss's own colour
+  function dhbRim(m, hex) {
+    const rc = new THREE.Color(hex).lerp(new THREE.Color('#ffffff'), .55).multiplyScalar(.5);
+    m.onBeforeCompile = sh => { sh.uniforms.uRim = { value: rc }; sh.fragmentShader = 'uniform vec3 uRim;\n' + sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n  reflectedLight.indirectDiffuse += diffuseColor.rgb * uRim * pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), 2.2) * 1.8;'); };
+    m.customProgramCacheKey = () => 'dhbRim';
+  }
+  // a part of a boss: a group at its joint with a lit mesh (and an outline), optionally a glowing mesh; dbl: cloth seen from both sides
+  function dhbPart(B, parent, x, y, z, fn, glow, dbl) {
     const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g);
-    if (fn) { const b = new GB(); fn(b); const geo = b.build(); const m = new THREE.Mesh(geo, B.mat); g.add(m); const ol = new THREE.Mesh(geo, DHW.M.ol); g.add(ol); B.geos.push(geo); }
-    if (glow) { const b = new GB(); glow(b); const geo = b.build(); g.add(new THREE.Mesh(geo, B.gmat)); B.geos.push(geo); }
+    if (fn) { const b = new GB(); fn(b); if (b.p.length) { const geo = b.build(); g.add(new THREE.Mesh(geo, dbl ? B.matD : B.mat)); if (!dbl) g.add(new THREE.Mesh(geo, B.ol)); B.geos.push(geo); } }
+    if (glow) { const b = new GB(); glow(b); if (b.p.length) { const geo = b.build(); g.add(new THREE.Mesh(geo, B.gmat)); B.geos.push(geo); } }
     return g;
   }
-  // the standard giant, then what makes each one itself
-  // the bosses are built smooth: round parts get many more segments (thin wires, teeth and crystals keep their sharp low counts)
-  const dSo = dS, dCo = dC, dKo = dK, dTo = dT;
-  function dhwBossModel(bd) {
-    const dS = (b, x, y, z, r, c, sx, sy, sz, seg) => dSo(b, x, y, z, r, c, sx, sy, sz, !seg || seg >= 8 ? Math.max(20, seg || 0) : seg);
-    const dC = (b, x, y, z, r, h, c, rx, rz, seg, r2, ry) => dCo(b, x, y, z, r, h, c, rx, rz, !seg || seg >= 8 ? Math.max(22, seg || 0) : seg, r2, ry);
-    const dK = (b, x, y, z, r, h, c, seg, ry) => dKo(b, x, y, z, r, h, c, !seg || seg >= 8 ? Math.max(16, seg || 0) : seg, ry);
-    const dT = (b, x, y, z, R, t, c, rx, ry, seg, arc) => dTo(b, x, y, z, R, t, c, rx, ry, Math.max(24, seg || 0), arc);
-    const B = { id: bd.id, g: new THREE.Group(), geos: [], fx: [], spin: [], extra: {} }, S = bd.skin, C = bd.shirt, Pn = bd.pants, k = '#1c1d21';
-    B.mat = new THREE.MeshPhongMaterial({ color: 0xffffff, vertexColors: true, shininess: 18, specular: 0x222222, emissive: 0x000000 });
-    B.gmat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true });
-    if (bd.id === 'hollow') { B.mat.transparent = true; B.mat.opacity = .9; B.gmat.transparent = true; }
-    const bp = B.bp = DH_BPLAN[bd.id] || 'bi', W = bd.big ? 1.25 : 1, T = bd.tall ? 1.35 : 1, hip = B.hip = bp === 'strider' ? 3.9 : bp === 'quad' ? 2.4 : 2.6 * T, root = new THREE.Group(); B.g.add(root); B.root = root;
-    const legs = bp !== 'fly' && bp !== 'strider';   // the strider has nothing below the hips: it walks on the long legs where arms would be
-    // legs
-    B.legL = dhbPart(B, root, -1.05 * W, hip, 0, legs ? b => { dS(b, 0, 0, 0, .76 * W, Pn); dC(b, 0, -hip * .32, 0, .62 * W, hip * .66, Pn, 0, 0, 10, .74 * W); dS(b, 0, -hip * .6, .04, .62 * W, Pn); dC(b, 0, -hip * .78, 0, .5 * W, hip * .42, S, 0, 0, 10, .6 * W); dS(b, 0, -hip + .3, .25, .62 * W, dhMix(Pn, '#000', .3), 1, .55, 1.45); } : null);
-    B.legR = dhbPart(B, root, 1.05 * W, hip, 0, legs ? b => { dS(b, 0, 0, 0, .76 * W, Pn); dC(b, 0, -hip * .32, 0, .62 * W, hip * .66, Pn, 0, 0, 10, .74 * W); dS(b, 0, -hip * .6, .04, .62 * W, Pn); dC(b, 0, -hip * .78, 0, .5 * W, hip * .42, S, 0, 0, 10, .6 * W); dS(b, 0, -hip + .3, .25, .62 * W, dhMix(Pn, '#000', .3), 1, .55, 1.45); } : null);
-    // the body: a belly, a big chest, a belt
-    B.body = dhbPart(B, root, 0, hip, 0, b => {
-      dS(b, 0, 1.3, 0, 1.75 * W, C, 1.05, .85, .9, 14); dS(b, 0, 2.9, -.1, 2.05 * W, C, 1.18, .9, .95, 14); dC(b, 0, .55, 0, 1.75 * W, .5, dhMix(Pn, '#000', .2), 0, 0, 14);
-      dB(b, 0, .55, 1.45 * W, .7, .6, .2, '#8a7a5a');
-      dS(b, -2.1 * W, 3.7, 0, .95 * W, dhMix(C, '#000', .1)); dS(b, 2.1 * W, 3.7, 0, .95 * W, dhMix(C, '#000', .1));   // shoulders
-      dC(b, 0, 4.4, .2, .7 * W, .8, S, 0, 0, 10);   // neck
+  function dhbJ(B, n, g, ax, k, d, rest) { const j = { g, ax, k, d, v: 0, t: rest || 0 }; g.rotation[ax] = rest || 0; B.J[n] = j; B.Js.push(j); return j; }
+  // the head: a sculpted skull (brow, sockets, cheekbones, nose or snout), glowing eyes, teeth, ears, and a jaw on a hinge
+  function dhbHead(B, parent, x, y, z) {
+    const Bd = B.Bd, bd = B.bd, F = Object.assign({ brow: .14, nose: .12, cheek: .05, hw: 1, hh: 1, hd: 1, snout: 0, ears: 'round', jaw: 1, teeth: 6, tooth: 1 }, Bd.face), hs = Bd.head;
+    const H = (a, b, c) => [a * F.hw * hs, .72 * hs + b * F.hh * hs, .12 * hs + c * F.hd * hs]; B.H = H; B.hs = hs; B.F = F;
+    const sk = dhbSkin(bd.skin, { mott: Bd.mott }), ivory = dhbSkin('#efe6cc', { mott: .2 }), sock = (a, b) => dhG(a, 0, .13) * dhG(b, 0, .11);
+    const def = v => { const nx = v.x, ny = v.y, nz = v.z;
+      if (ny < -.35) v.y = -.35 + (ny + .35) * .45; if (ny > 0) v.y *= .93;
+      v.z += F.brow * dhG(ny, .3, .09) * dhP(nz, 3) * (1 - .25 * Math.abs(nx));
+      v.z -= .15 * (sock(nx - .36, ny - .12) + sock(nx + .36, ny - .12)) * dhP(nz, 1);
+      v.z += F.nose * dhG(nx, 0, .1) * dhG(ny, -.06, .12) * dhP(nz, 4) + F.snout * dhP(.1 - ny, 1) * dhP(nz, 2);
+      v.x += Math.sign(nx) * F.cheek * dhG(ny, -.1, .12) * dhP(nz, 1); if (ny < -.05) v.x *= 1 - .12 * (-.05 - ny); };
+    const cf = (v, n) => sk(v, n).multiplyScalar(1 - .55 * Math.min(1, sock(v.x - .36, v.y - .12) + sock(v.x + .36, v.y - .12)) * dhP(v.z, .5));
+    const head = dhbPart(B, parent, x, y, z, b => {
+      dhbOrg(b, new THREE.SphereGeometry(1, 30, 22), new THREE.Matrix4().compose(new THREE.Vector3(0, .72 * hs, .12 * hs), DHB_Q0, new THREE.Vector3(F.hw * hs, F.hh * hs, F.hd * hs)), cf, def);
+      dhbSph(b, H(0, -.4, .45), .36 * hs, dhbFlat('#2a0c0c'));
+      for (let i = 0; i < F.teeth; i++) { const a = (-.5 + i / (F.teeth - 1)) * 1.3, p = H(Math.sin(a) * .6, -.36, Math.cos(a) * .72); dhbCap(b, p, [p[0], p[1] - .28 * hs * F.tooth, p[2] + .02], .075 * hs * F.tooth, .012, ivory, { seg: 8, n: 4 }); }
+      for (const s of [-1, 1]) {
+        if (F.ears === 'point') dhbCap(b, H(s * .9, .12, -.05), H(s * 1.42, .62, -.3), .2 * hs, .02, sk, { sz: .45, seg: 10 });
+        else if (F.ears === 'round') dhbSph(b, H(s * .95, .08, -.05), .24 * hs, sk, [.45, 1, .8]);
+        dhbSph(b, H(s * .36, .12, .86), .045 * hs, dhbFlat('#0c0a08'), [.55, 1.7, .5], null, 8);
+      }
+    }, b => { for (const s of [-1, 1]) dhbSph(b, H(s * .36, .12, .8), .13 * hs, dhbFlat(F.eye || bd.c), null, null, 12); });
+    // the lower jaw hangs from a hinge under the ears
+    const jc = F.jawC ? dhbSkin(F.jawC, { mott: .4 }) : sk, piv = H(0, -.3, -.2);
+    const jaw = dhbPart(B, head, piv[0], piv[1], piv[2], b => {
+      const c = [0, -.22 * F.hh * hs, .55 * F.hd * hs]; dhbSph(b, c, hs, jc, [.62 * F.hw * F.jaw, .26 * F.hh, .62 * F.hd], v => { if (v.y > .35) v.y = .35 + (v.y - .35) * .3; });
+      for (let i = 0; i < F.teeth; i++) { const a = (-.5 + i / (F.teeth - 1)) * 1.2, p = [Math.sin(a) * .5 * F.hw * F.jaw * hs, c[1] + .12 * hs, c[2] + (Math.cos(a) * .5 - .1) * F.hd * hs]; dhbCap(b, p, [p[0], p[1] + .22 * hs * F.tooth, p[2]], .065 * hs * F.tooth, .012, ivory, { seg: 8, n: 4 }); }
     });
-    // the head (a child of the body) with a jaw that opens
-    B.head = dhbPart(B, B.body, 0, 4.8, .55, b => { dS(b, 0, .6, 0, 1.05, S, 1, .92, 1, 14); dS(b, 0, .95, .78, .3, dhMix(S, '#000', .15), 1.6, .5, .6, 8); dS(b, -.92, .55, 0, .26, S); dS(b, .92, .55, 0, .26, S); },
-      b => { dS(b, -.38, .78, .9, .16, bd.c); dS(b, .38, .78, .9, .16, bd.c); });
-    B.jaw = dhbPart(B, B.head, 0, .2, .35, b => { dS(b, 0, -.15, .35, .7, dhMix(S, '#000', .1), 1, .34, .66); for (let i = 0; i < 4; i++) dK(b, -.45 + i * .3, .14, .72, .08, .25, '#efe8d0', 4); });
-    // the arms: long, hanging to the knees, with big fists
-    // two-part arms: a heavy upper arm and, at the elbow, a forearm that thickens into a big fist with knuckles
-    const UA = bp === 'strider' ? 3.7 : 2.2 * T, FA = bp === 'strider' ? 3.3 : 2.1 * T, Sk = dhMix(S, '#000', .1);
-    const upper = b => { dS(b, 0, -.2, 0, .9 * W, C); dC(b, 0, -UA * .5, 0, .64 * W, UA, S, 0, 0, 10, .76 * W); dS(b, 0, -UA * .42, .2 * W, .56 * W, S, 1, 1.3, 1); dS(b, 0, -UA, 0, .7 * W, S); };
-    const fore = b => { dS(b, 0, 0, 0, .66 * W, S); dC(b, 0, -FA * .45, 0, .7 * W, FA * .9, S, 0, 0, 10, .62 * W); dS(b, 0, -FA * .82, 0, .7 * W, S); dS(b, 0, -FA, .08, .95 * W, Sk, 1, .92, 1.08, 12); for (let i = 0; i < 4; i++) dS(b, -.48 * W + i * .32 * W, -FA - .55 * W, .55 * W, .24 * W, dhMix(S, '#fff', .08)); dC(b, 0, -FA * .62, 0, .7 * W, .18, dhMix(C, '#000', .25), 0, 0, 10); };
-    // a lost arm leaves a stump: bolted metal on Scrapjaw, seaweed and barnacles on Tidebreaker
-    const stump = b => { dS(b, 0, -.2, 0, .85 * W, C, 1, 1, 1, 12); dC(b, 0, -.7, 0, .6 * W, .9, S, 0, 0, 10, .66 * W); if (bd.id === 'scrap') { dC(b, 0, -1.2, 0, .68 * W, .25, '#6a6f78', 0, 0, 10); for (let i = 0; i < 4; i++) dS(b, Math.cos(i * 1.57) * .5, -1.2, Math.sin(i * 1.57) * .5, .1, '#c8ccd2'); dC(b, .15, -1.5, 0, .06, .5, '#c83a2a', .3, .2, 4); dC(b, -.15, -1.5, .1, .06, .45, '#2a6ac8', -.2, -.3, 4); } else { for (let i = 0; i < 5; i++) dC(b, Math.cos(i * 1.26) * .4, -1.5, Math.sin(i * 1.26) * .4, .06, 1, '#3a7a4a', rr(-.3, .3), rr(-.3, .3), 4); dS(b, .3, -1, .4, .18, '#c8c0a8'); } };
-    // the strider's shoulder legs: a thick haunch, a knee, a long shin and a three-toed clawed foot
-    const legUp = b => { dS(b, 0, -.1, 0, 1 * W, C); dC(b, 0, -UA * .5, 0, .58 * W, UA, Pn, 0, 0, 10, .82 * W); dS(b, 0, -UA * .3, .1, .7 * W, Pn, 1, 1.4, 1); dS(b, 0, -UA, 0, .6 * W, S); };
-    const legLo = b => { dS(b, 0, 0, 0, .58 * W, S); dC(b, 0, -FA * .5, 0, .4 * W, FA, S, 0, 0, 10, .56 * W); dS(b, 0, -FA, 0, .5 * W, Sk); dS(b, 0, -FA - .15, .35, .55 * W, Sk, 1, .5, 1.5); for (let i = -1; i <= 1; i++) { const g = new THREE.ConeGeometry(.16, .9, 6); b.geo(g, M4(i * .32, -FA - .25, 1.15, Math.PI / 2 + .25, 0, 0), '#e8dcc0'); g.dispose(); } };
-    const sl = bp === 'strider';
-    B.armL = dhbPart(B, B.body, -2.3 * W, 3.7, 0, sl ? legUp : bp === 'arm1' ? stump : upper); B.armR = dhbPart(B, B.body, 2.3 * W, 3.7, 0, sl ? legUp : upper);
-    B.foreL = dhbPart(B, B.armL, 0, -UA, 0, sl ? legLo : bp === 'arm1' ? null : fore); B.foreR = dhbPart(B, B.armR, 0, -UA, 0, sl ? legLo : fore);
-    if (bp === 'arm1') { B.armR.scale.setScalar(1.3); B.fx.push(bd.id === 'scrap' ? ['zap', B.armL, 0, -1.6, 0] : ['dripA', B.armL, 0, -1.8, 0]); }
-    const hand = A => { const g = new THREE.Group(); g.position.set(0, -FA, .1); A.add(g); return g; };
-    B.handL = hand(B.foreL); B.handR = hand(B.foreR); B.head.scale.setScalar(1.15);
-    B.h = bp === 'quad' ? hip + 4.5 : hip + 6.2; B.W = W;
+    B.head = head; B.jaw = jaw; return head;
+  }
+  // hands (from the wrist down -y): a fist, a clawed hand, long thin fingers; and feet (from the ankle)
+  function dhbHand(b, h, cf, style, clawC) {
+    dhbSph(b, [0, -h * .75, h * .05], h, cf, [1, .82, 1.12]);
+    const cc = dhbSkin(clawC || '#e8dcc0', { mott: .2 });
+    if (style === 'fist') { for (let i = 0; i < 4; i++) { const x = (-1.5 + i) * h * .43, K = [x, -h * 1.22, h * .42], M = [x, -h * 1.4, h * .9], T = [x * .95, -h * 1.85, h * .66]; dhbCap(b, K, M, h * .29, h * .27, cf, { seg: 10, n: 4 }); dhbCap(b, M, T, h * .27, h * .23, cf, { seg: 10, n: 4 }); }
+      dhbCap(b, [h * .78, -h * .65, h * .35], [h * .6, -h * 1.1, h * .9], h * .29, h * .23, cf, { seg: 10, n: 4 }); return; }
+    const thin = style === 'thin', L = thin ? 1.9 : 1, rr2 = thin ? .55 : 1;
+    for (let i = 0; i < 4; i++) { const x = (-1.5 + i) * h * .42, K = [x, -h * 1.3, h * .3], M = [x * 1.15, -h * (1.3 + .7 * L), h * .5], T = [x * 1.25, -h * (1.3 + 1.25 * L), h * .55], E = [x * 1.25, -h * (1.3 + 1.25 * L) - h * .55, h * 1];
+      dhbCap(b, K, M, h * .27 * rr2, h * .24 * rr2, cf, { seg: 10, n: 4 }); dhbCap(b, M, T, h * .24 * rr2, h * .2 * rr2, cf, { seg: 10, n: 4 }); dhbCap(b, T, E, h * .19 * rr2, h * .015, cc, { seg: 8, n: 4 }); }
+    dhbCap(b, [h * .8, -h * .7, h * .3], [h * 1.05, -h * 1.4, h * .7], h * .27 * rr2, h * .2 * rr2, cf, { seg: 10, n: 4 });
+  }
+  function dhbFoot(b, r, ank, cf, style, clawC) {
+    dhbSph(b, [0, -ank * .4, 0], r * .74, cf);
+    dhbSph(b, [0, -ank * .75, r * .7], r * .9, cf, [1, .55, 1.65], v => { if (v.y < -.6) v.y = -.6 - (v.y + .6) * .2; });
+    if (style === 'boot') { dhbSph(b, [0, -ank * .75 - r * .38, r * .7], r * .95, dhbSkin('#1c1814', { mott: .2 }), [1.03, .14, 1.7]); return; }
+    const cc = dhbSkin(clawC || '#e8dcc0', { mott: .2 });
+    for (let i = 0; i < 4; i++) { const x = (-1.5 + i) * r * .4, p = [x, -ank * .78 - r * .12, r * 2.05 - Math.abs(-1.5 + i) * r * .15]; dhbSph(b, p, r * .3, cf, [1, .8, 1.25], null, 12); if (style === 'claw') dhbCap(b, [p[0], p[1], p[2] + r * .2], [p[0], p[1] - r * .25, p[2] + r * .75], r * .17, r * .015, cc, { seg: 8, n: 4 }); }
+  }
+  // a cape or cloak sheet, hanging from its pivot and bent round the back
+  function dhbCapeGeo(b, w, L, rad, cf) {
+    const g = new THREE.PlaneGeometry(w, L, 12, 16); g.translate(0, -L / 2, 0);
+    dhbOrg(b, g, DHB_I, cf, v => { const a = v.x / (w / 2) * 1.2, r = rad + (-v.y) * .16; v.z = -(Math.cos(a) * r - rad) - .05 + .14 * Math.sin(v.x * 3 + v.y * .6) * (-v.y / L); v.x = Math.sin(a) * r * 1.05; });
+  }
+
+  function dhwBossModel(bd) {
+    dhbK();
+    const Bd = Object.assign({}, DH_BDEF, DH_BUILD[bd.id] || {}); Bd.cl = Object.assign({}, Bd.cl); Bd.neckR = Bd.neckR || Bd.head * .5;
+    const B = { id: bd.id, bd, Bd, g: new THREE.Group(), geos: [], fx: [], spin: [], extra: {}, J: {}, Js: [], tails: [] };
+    B.mat = new THREE.MeshPhongMaterial({ color: 0xffffff, vertexColors: true, shininess: 24, specular: 0x2a2a2a, emissive: 0x000000 }); dhbRim(B.mat, bd.c);
+    B.matD = new THREE.MeshPhongMaterial({ color: 0xffffff, vertexColors: true, shininess: 14, specular: 0x1a1a1a, emissive: 0x000000, side: THREE.DoubleSide }); dhbRim(B.matD, bd.c);
+    B.gmat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true }); B.ol = outlineMat(.035);
+    if (bd.id === 'hollow') for (const m of [B.mat, B.matD, B.gmat, B.ol]) { m.transparent = true; m.opacity = .92; }
+    const bp = B.bp = DH_BPLAN[bd.id] || 'bi', Tz = B.Tz = dhbTorso(Bd), T = Bd.tor, clo = Bd.cl, sl = bp === 'strider';
+    const C = (hex, mo) => dhbSkin(hex, { mott: mo == null ? .35 : mo }), FL = dhbFlat;
+    const skin = dhbSkin(bd.skin, { mott: Bd.mott }), cloth = C(bd.shirt, .45), pants = C(bd.pants, .4);
+    const hem = v => (clo.hem == null ? 9 : clo.hem) + .03 * Math.sin(Math.atan2(v.x, v.z) * 7) + .018 * Math.sin(Math.atan2(v.x, v.z) * 17 + 1);
+    const torCf = (v, n) => { const f = v.y / T; if (f < .1 && clo.pants !== false && bp !== 'fly' && !sl && clo.hem !== -1) return pants(v, n); if (f > hem(v) && f < (clo.top == null ? 1 : clo.top)) return cloth(v, n); return skin(v, n); };
+    const root = B.root = new THREE.Group(); B.g.add(root); B.pelvis = new THREE.Group(); root.add(B.pelvis);
+    B.torso = B.body = dhbPart(B, B.pelvis, 0, 0, 0, b => dhbOrg(b, Tz.geo(), DHB_I, torCf, Tz.def));
+    // fitting helpers on the torso's surface (phi: 0 front, +pi/2 its right; f: 0 the hips, 1 the neck)
+    const V = (x, y, z) => new THREE.Vector3(x, y, z), V2 = (x, y) => new THREE.Vector2(x, y);
+    const cap = dhbCap, sph = dhbSph;
+    const bandPts = (f0, f1) => { const p = [V2(Tz.R(f0) * .9, f0 * T)]; for (let i = 0; i <= 8; i++) { const f = f0 + (f1 - f0) * i / 8; p.push(V2(Tz.R(f), f * T)); } p.push(V2(Tz.R(f1) * .9, f1 * T)); return p; };
+    const band = (b, f0, f1, puff, cf) => dhbOrg(b, new THREE.LatheGeometry(bandPts(f0, f1), 30), DHB_I, cf, Tz.def, puff);
+    const shell = (b, f0, f1, a0, a1, puff, cf) => dhbOrg(b, new THREE.LatheGeometry(bandPts(f0, f1), 14, a0, a1 - a0), DHB_I, cf, Tz.def, puff);
+    const onS = (ph, f, lift) => { const s = Tz.sn(ph, f), up = V(0, 1, 0).addScaledVector(s.n, -s.n.y).normalize(), side = new THREE.Vector3().crossVectors(up, s.n).normalize(); return new THREE.Matrix4().makeBasis(side, up, s.n).setPosition(s.p.addScaledVector(s.n, lift || 0)); };
+    const plate = (b, ph, f, w, h, t, cf, rz) => { const m = onS(ph, f, t * .25); if (rz) m.multiply(new THREE.Matrix4().makeRotationZ(rz)); dhbOrg(b, roundedBox(w, h, t, Math.min(w, h, t) * .35, 2), m, cf); };
+    const stud = (b, ph, f, r, cf, sq) => { const m = onS(ph, f, r * .15); m.multiply(new THREE.Matrix4().makeScale(1, 1, sq || 1)); dhbOrg(b, new THREE.SphereGeometry(r, 14, 10), m, cf); };
+    const spike = (b, ph, f, r, h, cf, up) => { const s = Tz.sn(ph, f), d = s.n.clone().add(V(0, up == null ? .3 : up, 0)).normalize(), A = s.p.clone().addScaledVector(s.n, -r * .3); cap(b, A.toArray(), A.clone().addScaledVector(d, h).toArray(), r, r * .05, cf, { seg: 10, n: 6 }); };
+    const strap = (b, path, w, t, cf) => { const N = 18, pts = [];
+      for (let i = 0; i <= N; i++) { const u = i / N * (path.length - 1), k = Math.min(path.length - 2, Math.floor(u)), q = u - k; pts.push(Tz.sn(path[k][0] + (path[k + 1][0] - path[k][0]) * q, path[k][1] + (path[k + 1][1] - path[k][1]) * q)); }
+      for (let i = 0; i < N; i++) { const a = pts[i], c = pts[i + 1], nn = a.n.clone().add(c.n).normalize(), dir = c.p.clone().sub(a.p), L = dir.length(); dir.normalize(); const side = new THREE.Vector3().crossVectors(dir, nn).normalize(), n2 = new THREE.Vector3().crossVectors(side, dir);
+        dhbOrg(b, roundedBox(w, L * 1.15, t, t * .45, 1), new THREE.Matrix4().makeBasis(side, dir, n2).setPosition(a.p.clone().add(c.p).multiplyScalar(.5).addScaledVector(n2, t * .4)), cf); } };
+    const ring = (b, y, r, tube, cf) => dhbOrg(b, new THREE.TorusGeometry(r, tube, 10, 28), new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(0, y, 0), cf);
+    const P = (parent, x, y, z, fn, glow, dbl) => dhbPart(B, parent, x, y, z, fn, glow, dbl);
+    // ---- shoulders and arms (the strider's are its legs), hands ----
+    const shF = .84, shX = Tz.R(shF) * Bd.sx * .86, shY = shF * T + Bd.traps * .25, shZ = -.08 - Bd.hunch * .25;
+    const ua = Bd.arm * (sl ? .5 : .47), fa = Bd.arm * (sl ? .44 : .41), ar = Bd.armR, h = ar * (Bd.handK || 1.05), ank = sl ? Bd.arm * .06 : Bd.hip * .08;
+    const sleeve = clo.sleeve || 0, armCf = len => (v, n) => (-v.y / len < sleeve ? cloth : skin)(v, n);
+    for (const sd of [-1, 1]) {
+      const L = sd < 0 ? 'L' : 'R', stump = bp === 'arm1' && sd < 0;
+      const A = P(B.torso, sd * shX, shY, shZ, b => {
+        if (sl) cap(b, [0, ar * .3, 0], [0, -ua, 0], ar * 1.35, ar * .72, armCf(ua), { fb: ar * .35, fa: .3, bb: ar * .2, ba: .45 });
+        else if (stump) cap(b, [0, 0, 0], [0, -ua * .36, 0], ar * 1.2, ar * .95, armCf(ua * .36), { fb: ar * .2 });
+        else cap(b, [0, 0, 0], [0, -ua, 0], ar * 1.2, ar * .8, armCf(ua), { fb: ar * .38, fa: .42, bb: ar * .2, ba: .45, bul: ar * .08 });
+      });
+      const Fo = P(A, 0, -ua, 0, stump ? null : b => {
+        if (sl) { cap(b, [0, 0, 0], [0, -fa, 0], ar * .78, ar * .46, skin, { bb: ar * .3, ba: .28 }); sph(b, [0, -ar * .1, ar * .55], ar * .34, skin, [1, .8, .6]); }
+        else cap(b, [0, 0, 0], [0, -fa, 0], ar * .84, ar * .6, skin, { bul: ar * .22, at: .22, bw: .2, fb: ar * .1 });
+      });
+      const Hd = P(Fo, 0, -fa, 0, stump ? null : b => sl ? dhbFoot(b, ar * 1.05, ank, skin, Bd.foot) : dhbHand(b, h, skin, Bd.hand));
+      B['arm' + L] = A; B['fore' + L] = Fo; B['hand' + L] = Hd;
+    }
+    // ---- legs ----
+    const lr = Bd.legR, tl = Bd.hip * .47, shn = Bd.hip * .45, la = Bd.hip * .08, hx = Bd.pel * Bd.sx * .5;
+    const legCf = (v, n) => (clo.shorts ? (-v.y / tl < clo.shorts ? pants : skin) : clo.pants === false ? skin : pants)(v, n), shinCf = clo.shorts || clo.pants === false ? skin : pants;
+    for (const sd of [-1, 1]) {
+      const L = sd < 0 ? 'L' : 'R', has = bp !== 'fly' && !sl;
+      const Lg = P(B.pelvis, sd * hx, 0, 0, has ? b => cap(b, [0, lr * .2, 0], [0, -tl, 0], lr * 1.15, lr * .8, legCf, { fb: lr * .3, fa: .35, bb: lr * .15, ba: .5 }) : null);
+      const Sh = P(Lg, 0, -tl, 0, has ? b => { cap(b, [0, 0, 0], [0, -shn, 0], lr * .82, lr * .5, shinCf, { bb: lr * .32, ba: .28 }); sph(b, [0, -lr * .08, lr * .62], lr * .34, shinCf, [1, .85, .6]); } : null);
+      const Ft = P(Sh, 0, -shn, 0, has ? b => dhbFoot(b, lr, la, Bd.foot === 'boot' ? C('#3a2e24', .3) : skin, Bd.foot) : null);
+      B['leg' + L] = Lg; B['shin' + L] = Sh; B['foot' + L] = Ft;
+    }
+    // ---- neck and head ----
+    const nk = Bd.neck, nr = Bd.neckR;
+    B.neck = P(B.torso, 0, T * .96, Bd.hunch * .5, b => cap(b, [0, nk + .35, 0], [0, -.5, -Bd.hunch * .3], nr, nr * 1.3, skin, { fb: nr * .1 }));
+    dhbHead(B, B.neck, 0, nk + .05, .08);
+    const H = B.H, hs = B.hs;
+    // ---- how it stands ----
+    const reach = ua + fa + (sl ? ank * 1.2 : h * 1.9);
+    B.lean = bp === 'quad' ? Math.acos(cl((reach * .9 - Bd.hip) / shY, .15, .95)) : sl ? .28 : 0;
+    B.hipY = sl ? reach * .97 - shY * Math.cos(B.lean) : Bd.hip; B.pelvis.position.y = B.hipY;
+    B.h = B.hipY + (T + nk + 2 * hs) * Math.cos(B.lean * .8);
+    B.cad = 4.2 * Math.sqrt(2.7 / Math.max(1.8, sl ? reach * .55 : Bd.hip)); B.stride = Bd.stride || 1;
+    const rz9 = Tz.R(.9) * Bd.sz;
+
     // ---- what makes each one itself ----
-    const P = (parent, x, y, z, fn, glow) => dhbPart(B, parent, x, y, z, fn, glow);
     switch (bd.id) {
-      case 'king': // a crown of traffic cones, a road-striped sash, a cape, a street-lamp sceptre
-        P(B.head, 0, 1.45, 0, b => { dC(b, 0, 0, 0, .95, .35, '#e8b830', 0, 0, 12); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; dK(b, Math.cos(a) * .72, .55, Math.sin(a) * .72, .22, .8, '#ff7a1a', 8); dC(b, Math.cos(a) * .72, .5, Math.sin(a) * .72, .17, .12, '#ffffff', 0, 0, 8); } });
-        P(B.body, 0, 0, 0, b => { dR(b, 0, 2.4, 1.55, .9, 4.6, .15, '#1c1d21', 0, 0, .6); for (let i = 0; i < 4; i++) dR(b, -1 + i * .62, 1.3 + i * .78, 1.64, .25, .45, .05, '#ffd23f', 0, 0, .6); dR(b, 0, 2.2, -1.9, 4.4, 4.4, .2, '#5a1a7a', -.12, 0, 0); dB(b, 0, 4.2, -1.85, 4.6, .5, .5, '#e8e4da'); });
-        P(B.handR, 0, 0, 0, b => { dC(b, 0, 2, 0, .14, 6, '#4a4e56', 0, 0, 8); dB(b, 0, 5.1, .4, .4, .3, 1, '#4a4e56'); }, b => dB(b, 0, 4.9, .8, .5, .2, .4, '#fff2c0'));
-        break;
-      case 'scrap': // an iron jaw, rusty plates, a buzzsaw arm, exhaust pipes
-        P(B.jaw, 0, 0, 0, b => { dB(b, 0, -.3, .45, 1.9, .55, 1.2, '#7a7f88'); for (let i = 0; i < 6; i++) dK(b, -.75 + i * .3, .12, 1, .1, .4, '#c8ccd2', 4); dC(b, -.9, -.2, .5, .1, .15, '#3a3d44', Math.PI / 2, 0, 6); dC(b, .9, -.2, .5, .1, .15, '#3a3d44', Math.PI / 2, 0, 6); });
-        P(B.body, 0, 0, 0, b => { dR(b, -2.2, 4, 0, 1.8, .3, 1.8, '#8a4a2a', 0, 0, .3); dR(b, 2.2, 4, 0, 1.8, .3, 1.8, '#7a4a2a', 0, 0, -.3); dR(b, 0, 2.8, 1.7, 2.2, 1.6, .2, '#8a5a3a', .1, 0, 0); for (const [x, y] of [[-.8, 3.4], [.8, 3.4], [-.8, 2.2], [.8, 2.2]]) dS(b, x, y, 1.85, .12, '#c8ccd2'); for (const x of [-.7, .7]) { dC(b, x, 4.6, -1.6, .25, 2.4, '#4a4040', -.3, 0, 8); } });
-        B.extra.saw = P(B.handR, 0, -.2, .9, b => { dC(b, 0, 0, 0, 1.4, .12, '#c8ccd2', Math.PI / 2, 0, 18); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; dK(b, Math.cos(a) * 1.5, Math.sin(a) * 1.5, 0, .12, .3, '#e8ecf0', 4); } dC(b, 0, 0, 0, .3, .2, '#3a3d44', Math.PI / 2, 0, 8); });
-        B.spin.push([B.extra.saw, 'z', 14]); B.fx.push(['smoke', B.body, -.7, 6, -2], ['smoke', B.body, .7, 6, -2]);
-        break;
-      case 'dust': // a skull mask with horns, a poncho, cloth wraps; dust swirling round
-        P(B.head, 0, 0, 0, b => { dS(b, 0, .7, .3, 1.02, '#efe6cc', 1, .9, .9, 12); for (const s of [-1, 1]) { dC(b, s * 1.1, 1.2, .1, .14, 1.2, '#efe6cc', 0, s * 1.1, 6, .04); } dB(b, 0, .1, .9, .7, .3, .2, '#c8b890'); }, b => { dS(b, -.38, .78, 1.05, .15, '#ffb030'); dS(b, .38, .78, 1.05, .15, '#ffb030'); });
-        P(B.body, 0, 0, 0, b => { dK(b, 0, 3.2, 0, 3.4, 3.8, '#a8784a', 10); for (let i = 0; i < 10; i++) dB(b, Math.cos(i / 10 * TAU) * 3.1, 1.4, Math.sin(i / 10 * TAU) * 3.1, .5, .5, .1, '#8a5a3a'); dC(b, 0, 2.9, 0, 2, .25, '#c84a2a', 0, 0, 14); });
-        B.fx.push(['dust']);
-        break;
-      case 'over': // bark, moss, mushrooms on the shoulders, branches with leaves out of the back
-        P(B.body, 0, 0, 0, b => { for (const s of [-1, 1]) { dC(b, s * 2.1, 4.4, 0, .45, .35, '#e8dcc0', 0, 0, 10); dS(b, s * 2.1, 4.7, 0, .7, '#c83a2a', 1, .5, 1, 10); dS(b, s * 2.4, 4.5, .4, .3, '#e8e0c8', 1, .5, 1); }
-          for (const [x, y, rz] of [[-.8, 5, .5], [.9, 5.3, -.6], [0, 5.6, 0]]) { dC(b, x, y + 1, -1.2, .2, 2.6, '#5a3e2a', -.4, rz, 6); dS(b, x * 1.8, y + 2.4, -1.8, 1.1, '#3f7a34', 1, .8, 1, 8); dS(b, x * 1.8 + .5, y + 2.1, -1.4, .7, '#4f8a3a'); }
-          for (let i = 0; i < 9; i++) dS(b, rr(-1.6, 1.6), rr(1, 4), 1.55, .32, i & 1 ? '#4a7a3a' : '#5a8a42', 1, .6, .4, 6); });
-        P(B.armL, 0, 0, 0, b => { for (let i = 0; i < 3; i++) dC(b, .4, -.5 - i * .6, .5, .06, .8, '#3f6a32', .6, 0, 4); }); P(B.foreL, 0, 0, 0, b => { for (let i = 0; i < 3; i++) dC(b, -.3, -.4 - i * .5, .55, .06, .7, '#4f8a3a', .5, 0, 4); });
-        B.fx.push(['leaf']);
-        break;
-      case 'frost': // ice spikes on shoulders and back, an icicle beard, frosty breath
-        P(B.body, 0, 0, 0, b => { for (const [x, y, z, rx, rz, h] of [[-2.2, 4.4, 0, 0, .5, 1.8], [-2.5, 4, .4, .3, .9, 1.3], [2.2, 4.4, 0, 0, -.5, 1.8], [2.5, 4, .4, .3, -.9, 1.3], [0, 4.8, -1.6, -.7, 0, 2.2], [-.8, 4.2, -1.8, -.8, .3, 1.6], [.8, 4.2, -1.8, -.8, -.3, 1.6]]) { const g = new THREE.ConeGeometry(.35, h, 6); b.geo(g, M4(x, y + h / 2, z, rx, 0, rz), '#c8f0ff'); g.dispose(); } });
-        P(B.jaw, 0, 0, 0, b => { for (let i = 0; i < 5; i++) { const g = new THREE.ConeGeometry(.12, .7 + (i % 2) * .3, 5); b.geo(g, M4(-.5 + i * .25, -.7, .55, Math.PI, 0, 0), '#e0f8ff'); g.dispose(); } });
-        B.fx.push(['frost']);
-        break;
-      case 'behe': // welded plates, hazard stripes, a furnace chest, smokestacks, a wrecking ball
-        P(B.body, 0, 0, 0, b => { dB(b, 0, 3, 1.95, 2.6, 2.6, .3, '#4a4e56'); for (let i = 0; i < 4; i++) dB(b, 0, 2.4 + i * .4, 2.3, 2, .1, .12, '#2a2626'); for (let i = 0; i < 6; i++) dB(b, -1.3 + i * .52, 4.45, 1.98, .26, .3, .3, i & 1 ? '#1c1d21' : '#e8b830'); for (const s of [-1, 1]) { dC(b, s * 1.1, 6, -1.7, .38, 3.2, '#3a3434', 0, 0, 10); dC(b, s * 1.1, 7.6, -1.7, .48, .3, '#2a2626', 0, 0, 10); dR(b, s * 2.6, 4, 0, 1.6, .3, 2.2, '#5a5f68', 0, 0, s * -.4); } },
-          b => { dB(b, 0, 3, 2.24, 1.8, 1.6, .06, '#ff8a2a'); dB(b, 0, 2.7, 2.27, 1.4, .6, .04, '#ffd040'); });
-        B.extra.ball = P(B.handL, 0, -.6, 0, b => { for (let i = 0; i < 5; i++) dT(b, 0, -i * .45, 0, .2, .07, '#9aa0a8', 0, i & 1 ? Math.PI / 2 : 0, 8); dS(b, 0, -3, 0, 1.2, '#3a3d44', 1, 1, 1, 12); for (let i = 0; i < 6; i++) dK(b, Math.cos(i) * 1.1, -3 + Math.sin(i * 2) * .9, Math.sin(i) * 1.1, .15, .5, '#6a6f78', 4); });
-        B.fx.push(['smoke', B.body, -1.1, 7.8, -1.7], ['smoke', B.body, 1.1, 7.8, -1.7]);
-        break;
-      case 'hollow': // a tall ragged cloak, white eyes, wisps; it floats
-        P(B.root, 0, 0, 0, b => { dC(b, 0, 2.2, 0, 2.6, 4.6, '#1c1828', 0, 0, 14, 1.4); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; dK(b, Math.cos(a) * 2.4, .4, Math.sin(a) * 2.4, .4, 1.2, '#14101c', 4); } });
-        P(B.head, 0, 0, 0, b => { dK(b, 0, 1.4, -.1, 1.3, 2.4, '#14101c', 10); }, b => { dS(b, -.36, .75, .95, .2, '#f0ecff'); dS(b, .36, .75, .95, .2, '#f0ecff'); });
-        B.fx.push(['wisp']); B.float = 1;
-        break;
-      case 'red': // grey stone with glowing red cracks, horns
-        P(B.head, 0, 0, 0, b => { for (const s of [-1, 1]) { const g = new THREE.ConeGeometry(.25, 1.5, 6); b.geo(g, M4(s * .75, 1.5, -.1, -.3, 0, s * -.5), '#2a2422'); g.dispose(); } }, b => { dS(b, -.38, .78, .92, .2, '#ff2a1a'); dS(b, .38, .78, .92, .2, '#ff2a1a'); });
-        P(B.body, 0, 0, 0, null, b => { for (const [x, y, rz, l] of [[-.6, 3, .4, 1.6], [.7, 2.6, -.5, 1.4], [0, 1.5, .1, 1.2], [-1, 1.8, -.8, 1], [.9, 3.8, .7, 1.1]]) dR(b, x, y, 1.98, .12, l, .06, '#ff3a1a', 0, 0, rz); for (const s of [-1, 1]) dR(b, s * 2.2, 3.7, .9, .1, .9, .05, '#ff5a2a', 0, 0, s * .5); });
-        P(B.armL, 0, 0, 0, null, b => { dR(b, 0, -1.1, .7, .08, 1.2, .04, '#ff3a1a', 0, 0, .3); }); P(B.foreR, 0, 0, 0, null, b => { dR(b, 0, -.9, .62, .08, 1.1, .04, '#ff3a1a', 0, 0, -.3); });
-        B.fx.push(['ember']);
-        break;
-      case 'burrow': // a miner's helmet and lamp, huge digging claws
-        P(B.head, 0, 0, 0, b => { dS(b, 0, 1, 0, 1.12, '#e8b830', 1, .7, 1, 12); dC(b, 0, .85, 0, 1.3, .12, '#c89820', 0, 0, 14); dC(b, 0, 1.2, 1.05, .25, .3, '#3a3d44', Math.PI / 2, 0, 10); }, b => dC(b, 0, 1.2, 1.22, .19, .05, '#fff6c0', Math.PI / 2, 0, 10));
-        for (const H of [B.handL, B.handR]) P(H, 0, 0, 0, b => { for (let i = 0; i < 3; i++) { const g = new THREE.ConeGeometry(.22, 1.4, 5); b.geo(g, M4(-.45 + i * .45, -.9, .4, .5, 0, 0), '#c8ccd2'); g.dispose(); } });
-        B.extra.lamp = new THREE.Mesh(new THREE.ConeGeometry(2.2, 9, 12, 1, true), DHW.M.glow.clone()); B.extra.lamp.material.color.set('#fff2c0'); B.extra.lamp.material.opacity = .25; B.extra.lamp.rotation.x = Math.PI / 2 + .25; B.extra.lamp.position.set(0, 1.2 - 1.1, 5.6); B.head.add(B.extra.lamp);
-        break;
-      case 'tide': // barnacles, seaweed, a torn captain's hat, an anchor
-        P(B.head, 0, 0, 0, b => { dC(b, 0, 1.45, 0, 1.15, .5, '#1c2a3a', 0, 0, 12, .9); dC(b, 0, 1.2, 0, 1.5, .1, '#1c2a3a', 0, 0, 14); dS(b, 0, 1.5, .9, .18, '#d8b040'); });
-        P(B.body, 0, 0, 0, b => { for (let i = 0; i < 12; i++) dS(b, rr(-1.8, 1.8), rr(1, 4.2), rr(.8, 1.9), .2, '#c8c0a8', 1, .7, 1, 6); for (let i = 0; i < 6; i++) dC(b, -1.5 + i * .6, 1 + (i % 2) * .5, 1.6, .06, 1.6, '#3a7a4a', .2, 0, 4); });
-        P(B.handR, 0, 0, 0, b => { dC(b, 0, -1.2, .3, .16, 3, '#4a4e56', 0, 0, 8); dT(b, 0, -2.7, .3, .9, .14, '#4a4e56', 0, Math.PI / 2, 12, Math.PI); dB(b, 0, .2, .3, 1.2, .2, .2, '#4a4e56'); dT(b, 0, .5, .3, .3, .08, '#4a4e56', 0, Math.PI / 2, 10); });
-        B.fx.push(['drip']);
-        break;
-      case 'cinder': // charcoal skin with glowing lava cracks, a burning head
-        P(B.body, 0, 0, 0, null, b => { for (let i = 0; i < 9; i++) dR(b, rr(-1.5, 1.5), rr(1, 4), 1.9 + rr(-.2, .1), .1, rr(.6, 1.3), .05, i & 1 ? '#ff7a1a' : '#ffb02a', 0, 0, rr(-.8, .8)); dB(b, 0, 2.6, 1.98, 1, .8, .05, '#ff9a2a'); });
-        P(B.head, 0, 0, 0, null, b => { dS(b, -.38, .78, .92, .18, '#ffd040'); dS(b, .38, .78, .92, .18, '#ffd040'); dR(b, 0, .2, .95, .9, .1, .05, '#ff7a1a'); });
-        B.fx.push(['fire', B.head, 0, 1.6, 0], ['ember']);
-        break;
-      case 'wander': // very tall, a wide straw hat, a tattered poncho, a lantern on a pole
-        P(B.head, 0, 0, 0, b => { dC(b, 0, 1.3, 0, 2.1, .12, '#c8a860', 0, 0, 16); dK(b, 0, 1.8, 0, 1.1, 1.1, '#b8984a', 14); dC(b, 0, 1.45, 0, 1.05, .2, '#8a3a2a', 0, 0, 14); });
-        P(B.body, 0, 0, 0, b => { for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; dR(b, Math.cos(a) * 1.9, 2.6 + Math.sin(i * 2.3) * 1.2, Math.sin(a) * 1.7, .7, 2.4, .12, i & 1 ? '#8a7a5a' : '#6a5a3a', 0, -a, 0); } for (let i = 0; i < 5; i++) dK(b, 0, 1.6 + i * .8, -2, .35, 1.2, '#4a3a2a', 5); });
-        break;
-      case 'bog': // bloated, moss, lily pads, reeds growing on its back, a wide frog mouth
-        P(B.body, 0, 0, 0, b => { for (let i = 0; i < 6; i++) dC(b, rr(-1.6, 1.6), rr(1.4, 4), rr(1.5, 1.95), .5, .06, '#3a8a3a', Math.PI / 2 - .3, 0, 10); for (let i = 0; i < 8; i++) dC(b, -1.4 + i * .4, 5.4, -1.4, .05, 2 + (i % 3) * .6, '#7a8a3a', -.3, (i - 3.5) * .08, 4); for (let i = 0; i < 4; i++) dC(b, -1.2 + i * .8, 6.6 + (i % 2) * .5, -1.8, .14, .6, '#5a3a22', -.3, 0, 6); });
-        P(B.jaw, 0, 0, 0, b => dB(b, 0, -.25, .4, 2, .5, 1, dhMix(bd.skin, '#000', .2)));
-        B.fx.push(['bubble']);
-        break;
-      case 'jugg': // armour plates (they come off as it weakens), a car-door shield
+      case 'king': { const gold = C('#e8b830', .3), blk = C('#1c1d21', .2), yel = C('#ffd23f', .2), erm = C('#f2eee4', .25);
+        P(B.torso, 0, 0, 0, b => { band(b, .085, .15, .07, C('#5a3a22')); plate(b, 0, .118, .6, .45, .16, gold); band(b, .93, .99, .14, erm);
+          strap(b, [[-1.05, .9], [-.3, .62], [.45, .36], [1.15, .16]], .5, .09, blk); for (const [ph, f] of [[-.62, .76], [-.02, .55], [.52, .34]]) plate(b, ph, f, .1, .36, .06, yel, .95);
+          for (let i = 0; i < 4; i++) stud(b, 0, .3 + i * .12, .09, gold); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) stud(b, s * (.25 + i * .12), .96, .07, C('#1c1d21', .1)); });
+        for (const A of [B.armL, B.armR]) P(A, 0, 0, 0, b => ring(b, -ua * .5, ar * 1, .1, gold));
+        B.extra.cape = P(B.torso, 0, shY + .1, -rz9 * .78, b => { dhbCapeGeo(b, Tz.R(.88) * Bd.sx * 2.3, B.hipY + T * .72, rz9 * .8, (v, n) => (v.y < -(B.hipY + T * .72) + .35 ? gold : C('#5a1a7a', .4))(v, n)); }, null, true);
+        P(B.head, 0, 0, 0, b => { const c = H(0, .5, 0), r = .84 * B.F.hw * hs; dhbOrg(b, new THREE.LatheGeometry([V2(r * .95, -.16), V2(r * 1.04, -.12), V2(r * 1.04, .16), V2(r * .95, .2)], 28), new THREE.Matrix4().compose(V(...c), DHB_Q0, V(1, 1, B.F.hd / B.F.hw)), gold);
+          for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, p = [c[0] + Math.sin(a) * r * .92, c[1] + .1, c[2] + Math.cos(a) * r * .92 * B.F.hd / B.F.hw]; cap(b, p, [p[0] * 1.08, p[1] + .9, p[2] * 1.08], .27, .03, (v, n) => (-v.y > .33 && -v.y < .5 ? C('#ffffff', .1) : C('#ff6a12', .2))(v, n), { seg: 14, n: 6 }); }
+          for (let i = 0; i < 6; i++) { const a = (i + .5) / 6 * TAU; sph(b, [c[0] + Math.sin(a) * r * 1.04, c[1], c[2] + Math.cos(a) * r * 1.04 * B.F.hd / B.F.hw], .09, C(i & 1 ? '#3a8aff' : '#ff3a5a', .1), null, null, 10); } });
+        P(B.handR, 0, -h * .95, h * .5, b => { const m = C('#4a4e56', .3); cap(b, [0, 3.4, 0], [0, -1.6, 0], .13, .15, m, { seg: 10 }); cap(b, [0, 3.35, 0], [.9, 3.75, 0], .1, .09, m, { seg: 8 }); sph(b, [1, 3.6, 0], .34, C('#2a2c30', .2), [1, .55, 1]); }, b => sph(b, [1, 3.42, 0], .24, FL('#fff2c0'), [1, .45, 1]));
+        break; }
+      case 'scrap': { const rust = C('#8a4a2a', .9), iron = C('#6a6f78', .5), bolt = C('#c8ccd2', .2);
+        P(B.torso, 0, 0, 0, b => { band(b, .08, .14, .06, C('#3a2a1e')); plate(b, .55, .1, .5, .5, .3, C('#5a4030', .4)); shell(b, .42, .7, -.75, .55, .1, rust); for (const [ph, f] of [[-.6, .67], [.42, .67], [-.6, .45], [.42, .45]]) stud(b, ph, f, .08, bolt);
+          for (const s of [-1, 1]) { const st = Tz.sn(Math.PI + s * .35, .72); cap(b, st.p.toArray(), [st.p.x * 1.1, st.p.y + 2.6, st.p.z - 1.1], .22, .2, C('#3a3434', .4), { seg: 12 }); } });
+        B.fx.push(['smoke', B.torso, -Tz.sn(Math.PI - .35, .72).p.x * 1.1, .72 * T + 2.7, Tz.sn(Math.PI, .72).p.z - 1.1], ['smoke', B.torso, Tz.sn(Math.PI + .35, .72).p.x * 1.1, .72 * T + 2.7, Tz.sn(Math.PI, .72).p.z - 1.1]);
+        P(B.armR, 0, 0, 0, b => { dhbOrg(b, new THREE.SphereGeometry(ar * 1.75, 18, 12, 0, TAU, 0, 1.35), new THREE.Matrix4().compose(V(0, .1, 0), DHB_Q0, V(1, .8, 1)), rust); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; sph(b, [Math.cos(a) * ar * 1.2, .55, Math.sin(a) * ar * 1.2], .08, bolt, null, null, 8); } });
+        P(B.armL, 0, 0, 0, b => { cap(b, [0, -ua * .3, 0], [0, -ua * .42, 0], ar * 1.08, ar * 1.08, iron); for (let i = 0; i < 4; i++) { const a = i / 4 * TAU; sph(b, [Math.cos(a) * ar * .9, -ua * .4, Math.sin(a) * ar * .9], .08, bolt, null, null, 8); } cap(b, [.12, -ua * .45, 0], [.3, -ua * .45 - .7, .25], .06, .05, C('#c83a2a', .1), { seg: 6 }); cap(b, [-.12, -ua * .45, .1], [-.32, -ua * .45 - .6, -.2], .06, .05, C('#2a6ac8', .1), { seg: 6 }); });
+        B.fx.push(['zap', B.armL, 0, -ua * .5, 0]);
+        B.extra.saw = P(B.handR, 0, -h * 1.1, h * 1.3, b => { dhbOrg(b, new THREE.CylinderGeometry(1.5, 1.5, .1, 32), new THREE.Matrix4().makeRotationX(Math.PI / 2), C('#c8ccd2', .2)); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; cap(b, [Math.cos(a) * 1.45, Math.sin(a) * 1.45, 0], [Math.cos(a + .2) * 1.8, Math.sin(a + .2) * 1.8, 0], .11, .01, C('#e8ecf0', .1), { seg: 6, n: 3 }); } sph(b, [0, 0, 0], .32, iron, [1, 1, .6]); });
+        B.spin.push([B.extra.saw, 'z', 14]); break; }
+      case 'dust': { const bone = C('#efe6cc', .3), cloth2 = C('#a8784a', .6);
+        P(B.head, 0, 0, 0, b => { dhbOrg(b, new THREE.SphereGeometry(1, 26, 18, Math.PI * .1, Math.PI * .8, .15, 1.9), new THREE.Matrix4().compose(V(0, .72 * hs, .12 * hs), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, 0)), V(B.F.hw * hs * 1.08, B.F.hh * hs * 1.06, B.F.hd * hs * 1.08)), (v, n) => bone(v, n).multiplyScalar(1 - .7 * Math.min(1, dhG(v.x - .36, 0, .14) * dhG(v.y - .12, 0, .12) + dhG(v.x + .36, 0, .14) * dhG(v.y - .12, 0, .12))));
+          for (const s of [-1, 1]) { let p = H(s * .75, .55, 0); for (let i = 0; i < 4; i++) { const q = [p[0] + s * .45, p[1] + .35 - i * .05, p[2] - .2 + i * .18]; cap(b, p, q, .26 - i * .05, .21 - i * .05, bone, { seg: 12, n: 4 }); p = q; } } }, b => { for (const s of [-1, 1]) sph(b, H(s * .36, .12, 1.02), .12 * hs, FL('#ffb030'), null, null, 10); });
+        P(B.torso, 0, 0, 0, b => { const pts = []; for (let i = 0; i <= 14; i++) { const f = .98 - i / 14 * .62; pts.push(V2(Tz.R(Math.max(f, .6)) * 1.06 + dhP((.9 - f) / .55, 1.4) * 1.4, f * T)); } pts.push(V2(Tz.R(.36) * .9, .36 * T)); dhbOrg(b, new THREE.LatheGeometry(pts, 30), DHB_I, (v, n) => ((Math.floor(v.y * 1.4) & 1) ? cloth2 : C('#8a5a3a', .6))(v, n), v => { const f = v.y / T; v.x *= Bd.sx; v.z *= Bd.sz; if (f < .45) v.y += .25 * Math.sin(Math.atan2(v.x, v.z) * 9); });
+          band(b, .95, 1.02, .2, C('#c84a2a', .4)); }, null, true);
+        for (const F2 of [B.foreL, B.foreR]) P(F2, 0, 0, 0, b => { for (let i = 0; i < 3; i++) ring(b, -fa * (.25 + i * .22), ar * .78, .1, C('#d8c8a0', .4)); });
+        B.tor = P(B.pelvis, 0, 0, 0, b => { const H0 = B.hipY + 1, pts = []; for (let i = 0; i <= 16; i++) { const t = i / 16; pts.push(V2(.35 + (Bd.pel * 1.1 - .35) * dhP(t, 1.6), -H0 + t * (H0 - .3))); } dhbOrg(b, new THREE.LatheGeometry(pts, 26), DHB_I, (v, n) => ((Math.sin(Math.atan2(v.x, v.z) * 3 + v.y * 2.2) > 0) ? C('#c8a878', .5) : C('#a8885a', .5))(v, n)); });
+        B.spin.push([B.tor, 'y', 7]); B.float = 1; B.fx.push(['dust']); break; }
+      case 'over': { const moss = C('#4a7a32', .8), moss2 = C('#5f8f3a', .8), bark = C('#5a3e2a', 1.2);
+        P(B.torso, 0, 0, 0, b => { for (let i = 0; i < 22; i++) { const ph = (dhH3(i, 1, 2) - .5) * 5.8, f = .25 + dhH3(i, 3, 4) * .68; stud(b, ph, f, .22 + dhH3(i, 5, 6) * .25, i & 1 ? moss : moss2, .35); }
+          for (const s of [-1, 1]) { const st = Tz.sn(s * 1.45, .9); cap(b, st.p.toArray(), [st.p.x, st.p.y + .7, st.p.z], .16, .2, C('#e8dcc0', .2)); sph(b, [st.p.x, st.p.y + .85, st.p.z], .55, (v, n) => (dhH3(Math.round(v.x * 6), Math.round(v.z * 6), 1) > .8 ? C('#f8f0e0', .1) : C('#c83a2a', .3))(v, n), [1, .55, 1]); }
+          for (const [ph, f, dx, ln] of [[Math.PI - .5, .86, -1, 3.2], [Math.PI + .5, .88, 1, 3.4], [Math.PI, .8, 0, 2.6]]) { const st = Tz.sn(ph, f); let p = st.p.toArray(); const dir = [dx * .45, 1, -.55]; for (let k = 0; k < 3; k++) { const q = [p[0] + dir[0] * ln / 3 + dhH3(k, ph, 1) * .3 - .15, p[1] + dir[1] * ln / 3, p[2] + dir[2] * ln / 3]; cap(b, p, q, .22 - k * .05, .17 - k * .05, bark, { seg: 10, n: 4 }); if (k) { const r = [q[0] + (dx || (k & 1 ? 1 : -1)) * .8, q[1] + .5, q[2] - .2]; cap(b, q, r, .1, .06, bark, { seg: 8, n: 3 }); sph(b, r, .6, moss2, [1, .8, 1], null, 12); } p = q; } sph(b, p, .9, moss, [1, .75, 1], null, 14); } });
+        for (const A of [B.armL, B.armR]) P(A, 0, 0, 0, b => { for (let i = 0; i < 7; i++) { const a = i * 1.1, y = -ua * (.1 + i * .12); sph(b, [Math.cos(a) * ar * .95, y, Math.sin(a) * ar * .95], .14, moss2, [1, .6, 1], null, 8); } });
+        B.fx.push(['leaf']); break; }
+      case 'frost': { const ice = C('#c8f0ff', .2), ice2 = C('#e0f8ff', .2), fur = C('#e8ecf0', .4);
+        P(B.torso, 0, 0, 0, b => { band(b, .06, .15, .1, fur); for (const [ph, f, r, hh2] of [[-1.35, .88, .4, 2], [-1.6, .78, .3, 1.4], [1.35, .88, .4, 2], [1.6, .78, .3, 1.4], [Math.PI, .82, .4, 2.4], [Math.PI - .45, .72, .32, 1.7], [Math.PI + .45, .72, .32, 1.7], [Math.PI, .58, .3, 1.4]]) spike(b, ph, f, r, hh2, ice, .5);
+          for (let i = 0; i < 10; i++) stud(b, (dhH3(i, 7, 1) - .5) * 5, .2 + dhH3(i, 2, 9) * .6, .18, ice2, .3); });
+        for (const F2 of [B.foreL, B.foreR]) P(F2, 0, 0, 0, b => { for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; cap(b, [Math.cos(a) * ar * .6, -fa * .55, Math.sin(a) * ar * .6], [Math.cos(a) * ar * 1.4, -fa * .4, Math.sin(a) * ar * 1.4], .15, .01, ice, { seg: 6, n: 3 }); } });
+        P(B.jaw, 0, 0, 0, b => { for (let i = 0; i < 6; i++) { const x = (-.5 + i / 5) * .9 * hs, y = -.4 * hs, z = .62 * hs - Math.abs(x) * .3; cap(b, [x, y, z], [x * 1.05, y - (.5 + (i % 2) * .35) * hs, z + .05], .09 * hs, .01, ice2, { seg: 6, n: 3 }); } });
+        B.fx.push(['frost']); break; }
+      case 'behe': { const steel = C('#4a4e56', .4), haz = (v, n) => ((Math.floor((v.x + v.y) * 2.2) & 1) ? C('#1c1d21', .1) : C('#e8b830', .2))(v, n);
+        P(B.torso, 0, 0, 0, b => { band(b, .06, .13, .08, haz); shell(b, .14, .56, -.85, .85, .07, C('#3a4a5a', .5)); for (const s of [-1, 1]) strap(b, [[s * .45, .5], [s * .5, .8], [s * .6, .97], [Math.PI - s * .5, .85], [Math.PI - s * .45, .3]], .38, .08, C('#3a4a5a', .5)); for (const s of [-1, 1]) stud(b, s * .45, .52, .12, C('#c8ccd2', .2));
+          for (const s of [-1, 1]) { const st = Tz.sn(Math.PI + s * .4, .78); cap(b, st.p.toArray(), [st.p.x, st.p.y + 3.4, st.p.z - .4], .42, .38, C('#3a3434', .4), { seg: 16 }); }
+          plate(b, 0, .38, 1.6, 1.3, .3, steel); }, b => { const m = onS(0, .38, .32); dhbOrg(b, roundedBox(1.2, .9, .08, .03, 1), m, FL('#ff7a1a')); });
+        for (const s of [-1, 1]) { const st = Tz.sn(Math.PI + s * .4, .78); B.fx.push(['smoke', B.torso, st.p.x, st.p.y + 3.5, st.p.z - .4]); }
+        for (const A of [B.armL, B.armR]) P(A, 0, 0, 0, b => { dhbOrg(b, new THREE.SphereGeometry(ar * 1.6, 18, 12, 0, TAU, 0, 1.3), new THREE.Matrix4().compose(V(0, .15, 0), DHB_Q0, V(1, .75, 1)), steel); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; sph(b, [Math.cos(a) * ar * 1.25, .5, Math.sin(a) * ar * 1.25], .08, C('#c8ccd2', .2), null, null, 8); } });
+        B.extra.ball = P(B.handL, 0, -h * 1.2, 0, b => { for (let i = 0; i < 6; i++) dhbOrg(b, new THREE.TorusGeometry(.2, .07, 8, 16), new THREE.Matrix4().makeRotationY(i & 1 ? Math.PI / 2 : 0).setPosition(0, -i * .42, 0), C('#9aa0a8', .2)); sph(b, [0, -3.2, 0], 1.2, C('#3a3d44', .4), null, null, 24); for (let i = 0; i < 8; i++) { const a = i * 2.4, e = Math.acos(1 - 2 * (i + .5) / 8); const d = [Math.sin(e) * Math.cos(a), Math.cos(e), Math.sin(e) * Math.sin(a)]; cap(b, [d[0] * 1.1, -3.2 + d[1] * 1.1, d[2] * 1.1], [d[0] * 1.6, -3.2 + d[1] * 1.6, d[2] * 1.6], .18, .02, C('#6a6f78', .2), { seg: 8, n: 3 }); } });
+        break; }
+      case 'hollow': { const cloak = C('#2e2840', .5), dark = C('#211b2e', .4);
+        P(B.torso, 0, 0, 0, b => { const H0 = B.hipY + .4, pts = [V2(Tz.R(.96) * 1.1, .96 * T)]; for (let i = 1; i <= 18; i++) { const t = i / 18, y = .96 * T - t * (.96 * T + H0); pts.push(V2(Tz.R(Math.max(.05, y / T)) * 1.12 + dhP(t, 1.6) * 1.8, y)); } pts.push(V2(.4, -H0 + .1));
+          dhbOrg(b, new THREE.LatheGeometry(pts, 30), DHB_I, cloak, v => { v.x *= Bd.sx; v.z *= Bd.sz; if (v.y < -H0 * .3) { const a = Math.atan2(v.x, v.z); v.y += .45 * (Math.sin(a * 7) * .6 + Math.sin(a * 13 + 1) * .4) * dhP((-v.y - H0 * .3) / H0, 1); } }); });
+        P(B.head, 0, 0, 0, b => { dhbOrg(b, new THREE.SphereGeometry(1, 26, 18, Math.PI / 2 + .75, TAU - 1.5, 0, Math.PI * .82), new THREE.Matrix4().compose(V(0, .82 * hs, .02), DHB_Q0, V(1.28 * B.F.hw * hs, 1.32 * B.F.hh * hs, 1.3 * B.F.hd * hs)), dark); cap(b, [0, 1.9 * hs, -.3 * hs], [0, 2.9 * hs, -1 * hs], .45 * hs, .02, dark, { seg: 12 }); }, null, true);
+        B.float = 1; B.fx.push(['wisp']); break; }
+      case 'red': { const glowL = FL('#ff3a1a'), stone = C('#4a4440', .8);
+        P(B.torso, 0, 0, 0, b => { band(b, .05, .13, .06, C('#2a2420', .3)); for (let i = 0; i < 14; i++) stud(b, (dhH3(i, 4, 4) - .5) * 5.6, .2 + dhH3(i, 8, 1) * .72, .25 + dhH3(i, 1, 1) * .2, stone, .3); }, b => { strap(b, [[-.5, .82], [-.2, .62], [-.45, .44], [-.1, .28]], .1, .06, glowL); strap(b, [[.6, .78], [.3, .56], [.55, .36]], .1, .06, glowL); strap(b, [[Math.PI - .4, .8], [Math.PI, .55], [Math.PI + .4, .35]], .1, .06, glowL); });
+        P(B.head, 0, 0, 0, b => { for (const s of [-1, 1]) { let p = H(s * .7, .55, .2); for (let i = 0; i < 4; i++) { const q = [p[0] + s * .25, p[1] + .38, p[2] + .28 - i * .05]; cap(b, p, q, .24 - i * .05, .19 - i * .05, C('#2a2422', .2), { seg: 12, n: 4 }); p = q; } } });
+        for (const A of [B.armL, B.armR]) P(A, 0, 0, 0, null, b => { dhbCap(b, [0, -ua * .2, ar * 1], [ar * .2, -ua * .7, ar * .82], .06, .05, glowL, { seg: 6 }); });
+        B.fx.push(['ember']); break; }
+      case 'burrow': { const yel = C('#e8b830', .3), dirt = C('#6a5a44', .9);
+        P(B.torso, 0, 0, 0, b => { band(b, .08, .14, .06, C('#3a2a1e')); for (const s of [-1, 1]) strap(b, [[s * .45, .14], [s * .45, .7], [s * .5, .97], [Math.PI - s * .45, .7], [Math.PI - s * .45, .14]], .28, .07, C('#8a2a1e', .4)); for (let i = 0; i < 12; i++) stud(b, (dhH3(i, 2, 3) - .5) * 6, .15 + dhH3(i, 6, 1) * .7, .22, dirt, .25); });
+        P(B.head, 0, 0, 0, b => { dhbOrg(b, new THREE.SphereGeometry(1, 26, 14, 0, TAU, 0, 1.45), new THREE.Matrix4().compose(V(0, .9 * hs, .1 * hs), DHB_Q0, V(1.1 * B.F.hw * hs, .9 * hs, 1.1 * B.F.hd * hs)), yel); dhbOrg(b, new THREE.TorusGeometry(1.12 * hs, .08 * hs, 8, 30), new THREE.Matrix4().compose(V(0, .95 * hs, .12 * hs), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)), V(B.F.hw, B.F.hd, 1)), yel); cap(b, H(0, .75, .95), H(0, .75, 1.25), .24 * hs, .24 * hs, C('#3a3d44', .2)); }, b => sph(b, H(0, .75, 1.27), .2 * hs, FL('#fff6c0'), [1, 1, .35]));
+        { const lp = H(0, .75, 1.3); B.extra.lamp = new THREE.Mesh(new THREE.ConeGeometry(2.4, 10, 14, 1, true), DHW.M.glow.clone()); B.extra.lamp.material.color.set('#fff2c0'); B.extra.lamp.material.opacity = .25; B.extra.lamp.rotation.x = -Math.PI / 2 + .25; B.extra.lamp.position.set(lp[0], lp[1] - 1.2, lp[2] + 5); B.head.add(B.extra.lamp); }
+        break; }
+      case 'tide': { const gold = C('#d8b040', .2), weed = C('#3a7a4a', .6), barn = C('#c8c0a8', .6);
+        P(B.torso, 0, 0, 0, b => { band(b, .1, .16, .07, C('#2a1e14')); for (let i = 0; i < 5; i++) stud(b, .12, .25 + i * .13, .1, gold); strap(b, [[-.15, .95], [-.35, .7], [-.2, .5]], .3, .06, C('#1c3040', .4)); strap(b, [[.15, .95], [.35, .7], [.2, .5]], .3, .06, C('#1c3040', .4));
+          for (let i = 0; i < 16; i++) stud(b, (dhH3(i, 9, 2) - .5) * 6, .2 + dhH3(i, 3, 3) * .7, .14 + dhH3(i, 1, 7) * .12, barn, .8);
+          for (let i = 0; i < 7; i++) { const st = Tz.sn(-1.2 + i * .4, .14); cap(b, st.p.toArray(), [st.p.x * 1.05, st.p.y - 1.4 - (i % 3) * .4, st.p.z * 1.05], .08, .04, weed, { seg: 6, n: 4 }); } });
+        P(B.head, 0, 0, 0, b => { const c = H(0, .55, 0); dhbOrg(b, new THREE.CylinderGeometry(1.75 * hs, 1.75 * hs, .1, 30), new THREE.Matrix4().compose(V(...c), DHB_Q0, V(1, 1, .75)), C('#1c2a3a', .3)); dhbOrg(b, new THREE.LatheGeometry([V2(1.02 * hs, 0), V2(1 * hs, .5 * hs), V2(.85 * hs, .75 * hs), V2(.001, .8 * hs)], 26), new THREE.Matrix4().setPosition(c[0], c[1], c[2]), C('#1c2a3a', .3)); sph(b, [c[0], c[1] + .3 * hs, c[2] + 1.0 * hs], .18 * hs, gold, [1, 1, .4]); });
+        P(B.armL, 0, 0, 0, b => { for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; cap(b, [Math.cos(a) * ar * .8, -ua * .38, Math.sin(a) * ar * .8], [Math.cos(a) * ar * 1, -ua * .38 - 1.1, Math.sin(a) * ar * 1], .07, .03, weed, { seg: 6, n: 4 }); } sph(b, [ar * .5, -ua * .25, ar * .7], .18, barn); });
+        B.fx.push(['dripA', B.armL, 0, -ua * .45, 0]);
+        B.armR.scale.setScalar(1.3);
+        P(B.handR, 0, -h * .95, h * .4, b => { const m = C('#4a4e56', .3); cap(b, [0, 1.3, 0], [0, -3, 0], .17, .17, m, { seg: 10 }); dhbOrg(b, new THREE.TorusGeometry(1, .16, 10, 24, Math.PI), new THREE.Matrix4().compose(V(0, -2.7, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2, Math.PI)), V(1, 1, 1)), m); cap(b, [0, .9, -.7], [0, .9, .7], .14, .14, m); dhbOrg(b, new THREE.TorusGeometry(.32, .08, 8, 18), new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(0, 1.55, 0), m); for (const s of [-1, 1]) cap(b, [0, -2.7, s * 1], [0, -2.2, s * 1.35], .17, .02, m, { seg: 8 }); });
+        B.fx.push(['drip']); break; }
+      case 'cinder': { const lava = FL('#ff7a1a'), lava2 = FL('#ffb02a');
+        P(B.torso, 0, 0, 0, b => band(b, .05, .12, .05, C('#2a1e18', .3)), b => { strap(b, [[-.4, .85], [-.15, .66], [-.4, .5], [-.1, .3]], .1, .05, lava); strap(b, [[.5, .8], [.2, .6], [.45, .42], [.15, .25]], .1, .05, lava2); strap(b, [[0, .62], [0, .45]], .14, .05, lava2); });
+        for (const A of [B.armL, B.armR]) P(A, 0, 0, 0, null, b => dhbCap(b, [0, -ua * .15, ar * .95], [ar * .25, -ua * .8, ar * .75], .05, .04, lava, { seg: 6 }));
+        P(B.head, 0, 0, 0, b => { for (const s of [-1, 1]) cap(b, H(s * .55, .62, .1), H(s * .75, 1.1, -.2), .16 * hs, .02, C('#1c1612', .2), { seg: 10 }); }, b => dhbSph(b, H(0, -.4, .45), .3 * hs, FL('#ff6a1a')));
+        const wing = sd => b => { const R0 = [0, 0, 0], W = [sd * 2.8, 1.6, -.5], T1 = [sd * 5.6, 1.1, -.9], T2 = [sd * 5, -1.5, -.8], T3 = [sd * 3, -2.6, -.6], Lw = [sd * .4, -2.4, -.2], bn = C('#2a2420', .3), mem = new THREE.Color('#4a1a14');
+          for (const [a, c] of [[R0, W], [W, T1], [W, T2], [W, T3]]) cap(b, a, c, .18, .07, bn, { seg: 10, n: 5 }); cap(b, T1, [T1[0] + sd * .2, T1[1] + .7, T1[2]], .1, .01, C('#e8dcc0', .2), { seg: 6 });
+          const mix = (a, c, k) => [a[0] + (c[0] - a[0]) * k, a[1] + (c[1] - a[1]) * k, a[2] + (c[2] - a[2]) * k], S1 = mix(mix(T1, T2, .5), W, .25), S2 = mix(mix(T2, T3, .5), W, .25), S3 = mix(mix(T3, Lw, .5), W, .2);
+          const z0 = [0, 0], tri = (a, c, d) => { if (sd > 0) b.tri(a, c, d, mem, z0, z0, z0); else b.tri(a, d, c, mem, z0, z0, z0); }; tri(W, T1, S1); tri(W, S1, T2); tri(W, T2, S2); tri(W, S2, T3); tri(W, T3, S3); tri(W, S3, Lw); tri(W, Lw, R0); };
+        const vein = sd => b => { for (const [a, c] of [[[sd * 2.8, 1.6, -.45], [sd * 4.4, -.2, -.65]], [[sd * 2.6, 1.2, -.45], [sd * 2.6, -1.4, -.4]]]) dhbCap(b, a, c, .05, .03, FL('#ff7a1a'), { seg: 6 }); };
+        B.wL = P(B.torso, -.9, .8 * T, -rz9 * .7, wing(-1), vein(-1), true); B.wR = P(B.torso, .9, .8 * T, -rz9 * .7, wing(1), vein(1), true); B.float = 2;
+        B.fx.push(['fire', B.head, 0, 1.6 * hs, .1], ['ember']); break; }
+      case 'wander': { const straw = C('#c8a860', .5), fur1 = C('#8a7a5a', .7), fur2 = C('#6a5a3a', .7);
+        P(B.head, 0, 0, 0, b => { const c = H(0, .5, 0); dhbOrg(b, new THREE.LatheGeometry([V2(.001, -.02), V2(2.3 * hs, -.06), V2(2.4 * hs, .02), V2(1.05 * hs, .12), V2(.6 * hs, .8 * hs), V2(.001, 1.05 * hs)], 30), new THREE.Matrix4().setPosition(c[0], c[1], c[2]), straw); dhbOrg(b, new THREE.CylinderGeometry(1.06 * hs, 1.08 * hs, .22, 26), new THREE.Matrix4().setPosition(c[0], c[1] + .2, c[2]), C('#8a3a2a', .3)); });
+        P(B.torso, 0, 0, 0, b => { for (let i = 0; i < 26; i++) { const ph = i / 26 * TAU + dhH3(i, 1, 1) * .2, f0 = .8 + dhH3(i, 2, 2) * .12, st = Tz.sn(ph, f0), e = Tz.sn(ph, .05 - dhH3(i, 3, 3) * .2); cap(b, st.p.toArray(), [e.p.x * 1.18, e.p.y, e.p.z * 1.18], .3, .1, i & 1 ? fur1 : fur2, { seg: 8, n: 5, sz: .45 }); } for (let i = 0; i < 5; i++) spike(b, Math.PI, .4 + i * .12, .3, 1.1, C('#4a3a2a', .3), .6); });
+        let par = P(B.torso, 0, .08 * T, -Tz.R(.08) * Bd.sz * .85, null); const segL = 1.25;
+        for (let i = 0; i < 6; i++) { const r0 = .62 - i * .09, r1 = r0 - .09, g = P(par, 0, i ? -segL : 0, 0, b => { cap(b, [0, .05, 0], [0, -segL, 0], r0, r1, skin, { seg: 14, n: 6 }); cap(b, [0, -segL * .4, -r0 * .8], [0, -segL * .3, -r0 * 1.7], r0 * .3, .02, C('#4a3a2a', .3), { seg: 8 }); }); B.tails.push(g); par = g; }
+        B.lantern = P(par, 0, -segL - .1, 0, b => { cap(b, [0, 0, 0], [0, -.9, 0], .03, .03, C('#2a2a2e', .1), { seg: 6 }); cap(b, [0, -.9, 0], [0, -1.8, 0], .4, .34, C('#3a3d44', .3), { seg: 10 }); }, b => sph(b, [0, -1.35, 0], .3, FL('#ffc860')));
+        break; }
+      case 'bog': { const wart = C('#3a5a22', .6), pad = C('#3a8a3a', .5), reed = C('#7a8a3a', .4);
+        P(B.torso, 0, 0, 0, b => { for (let i = 0; i < 30; i++) stud(b, (dhH3(i, 5, 5) - .5) * 6.2, .1 + dhH3(i, 6, 6) * .8, .1 + dhH3(i, 7, 7) * .12, wart, .6);
+          for (let i = 0; i < 5; i++) { const m = onS(Math.PI + (i - 2) * .45, .55 + (i % 2) * .18, .05); dhbOrg(b, new THREE.CylinderGeometry(.6, .6, .06, 20, 1, false, .3, TAU - .6), m.multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)), pad); }
+          for (let i = 0; i < 8; i++) { const st = Tz.sn(Math.PI + (i - 3.5) * .16, .86); const top = [st.p.x * 1.1, st.p.y + 2.2 + (i % 3) * .6, st.p.z - .5]; cap(b, st.p.toArray(), top, .05, .04, reed, { seg: 6, n: 4 }); if (i % 2) cap(b, top, [top[0], top[1] + .6, top[2]], .13, .12, C('#5a3a22', .3), { seg: 8 }); } });
+        P(B.head, 0, 0, 0, b => sph(b, H(0, -.62, .4), .55 * hs, C('#c8d890', .3), [1.1, .7, .9]));
+        B.fx.push(['bubble']); break; }
+      case 'jugg': { const pl = C('#8a9099', .3), pl2 = C('#7a8088', .3), bolt = C('#c8ccd2', .2);
         B.extra.plates = [];
-        B.extra.plates.push(P(B.body, 0, 0, 0, b => { dB(b, 0, 3, 2, 3, 2.8, .4, '#8a9099'); dB(b, 0, 3, 2.22, 2.2, .4, .05, '#e8b830'); for (const [x, y] of [[-1.2, 4.1], [1.2, 4.1], [-1.2, 1.9], [1.2, 1.9]]) dS(b, x, y, 2.22, .14, '#c8ccd2'); }));
-        B.extra.plates.push(P(B.body, 0, 0, 0, b => { for (const s of [-1, 1]) dR(b, s * 2.4, 4.3, 0, 2, .4, 2.4, '#7a8088', 0, 0, s * -.35); }));
-        B.extra.plates.push(P(B.head, 0, 0, 0, b => { dS(b, 0, .85, 0, 1.15, '#6a6f78', 1, .85, 1.05, 12); dB(b, 0, .78, 1.02, 1.4, .18, .1, '#1c1d21'); }));
-        P(B.handL, 0, 0, 0, b => { dB(b, 0, .4, 1, 2.6, 2.2, .25, '#a83a2a'); dB(b, 0, .9, 1.14, 2, .9, .05, '#24303c'); dB(b, .8, .2, 1.14, .4, .12, .05, '#c8ccd2'); });
-        break;
-      case 'mon': // golden armour, a purple cape, a spiked crown with a gem, golden shards circling
-        P(B.head, 0, 0, 0, b => { dC(b, 0, 1.45, 0, 1, .4, '#e8b830', 0, 0, 14); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; dK(b, Math.cos(a) * .85, 1.95, Math.sin(a) * .85, .14, .7 + (i % 2) * .4, '#ffd04a', 5); } }, b => dS(b, 0, 1.55, 1, .2, '#ff4ad8'));
-        P(B.body, 0, 0, 0, b => { dS(b, 0, 2.9, .3, 2, '#d8a82a', 1.15, .85, .9, 14); for (const s of [-1, 1]) { dS(b, s * 2.2, 3.9, 0, 1.15, '#e8b830', 1, .7, 1, 12); for (let i = 0; i < 3; i++) dK(b, s * (2.2 + i * .3), 4.5, -.3 + i * .3, .14, .7, '#ffd04a', 5); } dB(b, 0, 2.9, 2.05, .9, .9, .1, '#5a2a8a'); }, b => dS(b, 0, 2.9, 2.15, .3, '#ff4ad8'));
-        B.extra.cape = P(B.body, 0, 4.5, -1.6, b => { dR(b, 0, -2.6, 0, 4.4, 5.4, .18, '#5a2a8a', .1, 0, 0); dB(b, 0, -.1, 0, 4.6, .4, .4, '#e8b830'); });
-        B.extra.ring = new THREE.Group(); B.extra.ring.position.y = hip + 4; root.add(B.extra.ring);
-        for (let i = 0; i < 6; i++) { const g = P(B.extra.ring, Math.cos(i / 6 * TAU) * 4.2, 0, Math.sin(i / 6 * TAU) * 4.2, null, b => { dK(b, 0, 0, 0, .3, .9, '#ffd04a', 4); dK(b, 0, -.8, 0, .3, .7, '#ffe8a0', 4); }); g.rotation.x = Math.PI; }
-        P(B.handR, 0, 0, 0, b => { dC(b, 0, 2, 0, .14, 7, '#e8b830', 0, 0, 8); dS(b, 0, 5.6, 0, .4, '#e8b830'); }, b => dS(b, 0, 6.1, 0, .35, '#ff4ad8'));
-        B.fx.push(['shard']);
-        break;
+        B.extra.plates.push(P(B.torso, 0, 0, 0, b => { shell(b, .3, .8, -.95, .95, .18, pl); band(b, .52, .56, .2, C('#e8b830', .2)); for (const [ph, f] of [[-.7, .74], [.7, .74], [-.7, .36], [.7, .36]]) stud(b, ph, f, .12, bolt); }));
+        B.extra.plates.push(P(B.torso, 0, 0, 0, b => { for (const s of [-1, 1]) { const m = new THREE.Matrix4().compose(V(s * shX, shY + .2, shZ), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -s * .35)), V(1, .7, 1)); dhbOrg(b, new THREE.SphereGeometry(ar * 1.9, 20, 12, 0, TAU, 0, 1.3), m, pl2); } }));
+        B.extra.plates.push(P(B.head, 0, 0, 0, b => { dhbOrg(b, new THREE.SphereGeometry(1, 26, 16, 0, TAU, 0, 1.7), new THREE.Matrix4().compose(V(0, .76 * hs, .1 * hs), DHB_Q0, V(1.1 * B.F.hw * hs, 1.05 * B.F.hh * hs, 1.12 * B.F.hd * hs)), (v, n) => (Math.abs(v.y - .15) < .07 && v.z > .4 ? C('#14161a', .1) : pl)(v, n)); }));
+        P(B.torso, 0, 0, 0, b => { band(b, .08, .15, .08, C('#3a3d44', .3)); for (let i = 0; i < 10; i++) { const st = Tz.sn(i / 10 * TAU, .115); dhbOrg(b, new THREE.TorusGeometry(.14, .05, 6, 12), onS(i / 10 * TAU, .115, .12), C('#9aa0a8', .2)); } });
+        P(B.handL, 0, -h * .9, h * 1.1, b => { dhbOrg(b, roundedBox(2.7, 2.3, .22, .1, 2), DHB_I, C('#a83a2a', .4)); dhbOrg(b, roundedBox(2, .9, .06, .04, 1), new THREE.Matrix4().setPosition(0, .55, .12), C('#24303c', .2)); dhbOrg(b, roundedBox(.45, .12, .1, .04, 1), new THREE.Matrix4().setPosition(.75, -.1, .14), bolt); });
+        break; }
+      case 'mon': { const gold = C('#e8b830', .3), gold2 = C('#ffd04a', .2), purp = C('#5a2a8a', .4);
+        P(B.torso, 0, 0, 0, b => { shell(b, .42, .88, -1, 1, .14, gold); band(b, .38, .44, .16, gold2); for (let i = 0; i < 3; i++) shell(b, .18 + i * .07, .23 + i * .07, -.7, .7, .1, gold); band(b, .08, .15, .08, purp); }, b => { const m = onS(0, .66, .3); dhbOrg(b, new THREE.SphereGeometry(.34, 16, 12), m, FL('#ff4ad8')); });
+        for (const A of [B.armL, B.armR]) P(A, 0, 0, 0, b => { dhbOrg(b, new THREE.SphereGeometry(ar * 1.75, 20, 12, 0, TAU, 0, 1.3), new THREE.Matrix4().compose(V(0, .15, 0), DHB_Q0, V(1, .7, 1)), gold); for (let i = 0; i < 3; i++) cap(b, [(i - 1) * .4, ar * .9, -.1], [(i - 1) * .55, ar * .9 + .9, -.2], .15, .02, gold2, { seg: 8 }); ring(b, -ua * .95, ar * .85, .12, gold); });
+        for (const F2 of [B.foreL, B.foreR]) P(F2, 0, 0, 0, b => { cap(b, [0, -fa * .35, 0], [0, -fa * .95, 0], ar * .82, ar * .7, gold); });
+        B.extra.cape = P(B.torso, 0, shY + .1, -rz9 * .78, b => dhbCapeGeo(b, Tz.R(.88) * Bd.sx * 2.4, B.hipY + T * .75, rz9 * .8, (v, n) => (v.y < -(B.hipY + T * .75) + .35 ? gold : purp)(v, n)), null, true);
+        P(B.head, 0, 0, 0, b => { const c = H(0, .5, 0), r = .84 * B.F.hw * hs; dhbOrg(b, new THREE.LatheGeometry([V2(r * .95, -.18), V2(r * 1.05, -.14), V2(r * 1.05, .2), V2(r * .95, .24)], 28), new THREE.Matrix4().compose(V(...c), DHB_Q0, V(1, 1, B.F.hd / B.F.hw)), gold); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, p = [Math.sin(a) * r * .95, c[1] + .15, c[2] + Math.cos(a) * r * .95]; cap(b, p, [p[0] * 1.1, p[1] + .7 + (i % 2) * .45, p[2] * 1.1], .15, .02, gold2, { seg: 8 }); } }, b => sph(b, [0, H(0, .5, 0)[1] + .05, H(0, 0, 1)[2] + .1], .17, FL('#ff4ad8')));
+        B.extra.ring = new THREE.Group(); root.add(B.extra.ring); B.extra.ring.position.y = 99;
+        for (let i = 0; i < 6; i++) P(B.extra.ring, Math.cos(i / 6 * TAU) * 4.4, 0, Math.sin(i / 6 * TAU) * 4.4, null, b => { dhbCap(b, [0, .7, 0], [0, 0, 0], .02, .32, FL('#ffd04a'), { seg: 6, n: 2 }); dhbCap(b, [0, 0, 0], [0, -.8, 0], .32, .02, FL('#ffe8a0'), { seg: 6, n: 2 }); });
+        P(B.handR, 0, -h * .95, h * .5, b => { cap(b, [0, 3, 0], [0, -2.4, 0], .14, .14, gold, { seg: 10 }); sph(b, [0, 3.2, 0], .42, gold); for (let i = 0; i < 4; i++) { const a = i / 4 * TAU; cap(b, [Math.cos(a) * .3, 3.4, Math.sin(a) * .3], [Math.cos(a) * .5, 4.1, Math.sin(a) * .5], .08, .02, gold2, { seg: 6 }); } }, b => sph(b, [0, 3.75, 0], .34, FL('#ff4ad8')));
+        B.fx.push(['shard']); break; }
     }
-    // ---- the body plan ----
-    B.lean = bp === 'quad' ? (bd.id === 'bog' ? 1 : 1.2) : bp === 'strider' ? .3 : 0;
-    if (bp === 'strider') {   // a long whip of a tail (it hangs off the back of the leaning body) with the lantern on its tip
-      B.tail = P(B.body, 0, .6, -1.2, b => { for (let i = 0; i < 6; i++) { dC(b, 0, -.6 - i * 1.05, -i * .12, .75 - i * .1, 1.15, i & 1 ? S : dhMix(S, '#000', .12), -.1, 0, 8, .68 - i * .1); dK(b, 0, -.6 - i * 1.05, -.6 - i * .12 + (.75 - i * .1) * -.4, .16, .6, '#4a3a2a', 4); } });
-      B.tail.rotation.x = .8; B.lantern = P(B.tail, 0, -6.6, -.7, b => { dC(b, 0, -.5, 0, .03, 1, '#2a2a2e', 0, 0, 4); dC(b, 0, -1.3, 0, .38, .8, '#3a3d44', 0, 0, 8, .3); dK(b, 0, -.75, 0, .42, .35, '#3a3d44', 8); }, b => dS(b, 0, -1.3, 0, .3, '#ffc860'));
-    }
-    if (bp === 'fly' && bd.id === 'dust') { B.tor = P(root, 0, 0, 0, b => { for (let i = 0; i < 6; i++) dT(b, 0, .4 + i * .5, 0, .5 + i * .3, .22, i & 1 ? '#c8a878' : '#a8885a', Math.PI / 2, 0, 12); dC(b, 0, 1.6, 0, 2, 3.2, '#b89868', 0, 0, 12, .3); }); B.spin.push([B.tor, 'y', 7]); B.float = 1; }
-    if (bp === 'fly' && bd.id === 'hollow') B.float = 1;
-    if (bp === 'wing') {   // bat wings of cooling lava: bony struts, a dark skin with glowing veins
-      const wing = sd => b => { dC(b, sd * 2.6, .6, 0, .2, 5.2, '#2a2420', 0, sd * -1.35, 8, .12); for (let i = 0; i < 3; i++) dC(b, sd * (2.2 + i * 1.3), -1, 0, .12, 3.4 - i * .4, '#2a2420', 0, sd * (.15 - i * .3), 6, .05);
-        dR(b, sd * 2.4, -.9, 0, 3.4, 3.2, .08, '#4a1a14', 0, 0, sd * .1); dR(b, sd * 4.6, -.6, 0, 1.8, 2.8, .08, '#3a1410', 0, 0, sd * -.25); dK(b, sd * 5.3, 1.3, 0, .14, .7, '#e8dcc0', 4); };
-      const vein = sd => b => { for (let i = 0; i < 4; i++) dR(b, sd * (1.6 + i * .9), -.8 + (i % 2) * .4, .06, .06, 2.2, .03, '#ff7a1a', 0, 0, sd * (.3 - i * .2)); };
-      B.wL = P(B.body, -1, 3.8, -1.5, wing(-1), vein(-1)); B.wR = P(B.body, 1, 3.8, -1.5, wing(1), vein(1)); B.float = 2;
-    }
-    // a shadow under it
-    const sh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), basic(0x000000, { map: X.shadowTex, transparent: true, depthWrite: false, opacity: .5 })); sh.scale.set(7 * W, 1, 6 * W); sh.position.y = .05; B.g.add(sh); B.sh = sh;
+    // ---- the joints, sprung (each follows its target with a little overshoot: legs firm, arms and tails loose) ----
+    const J = (n, g, ax, k, d, r) => dhbJ(B, n, g, ax, k, d, r), lo = Bd.loose || 1, aK = bp === 'quad' || sl ? 170 : 55 * lo, aD = bp === 'quad' || sl ? 20 : 7.5 * Math.sqrt(lo);
+    J('pelZ', B.pelvis, 'z', 150, 20); J('pelY', B.pelvis, 'y', 150, 20); J('torX', B.torso, 'x', 95, 15, B.lean); J('torY', B.torso, 'y', 95, 15); J('torZ', B.torso, 'z', 95, 15);
+    J('nekX', B.neck, 'x', 80, 12); J('hedX', B.head, 'x', 90, 12); J('hedY', B.head, 'y', 70, 11); J('jaw', B.jaw, 'x', 220, 22);
+    for (const L of ['L', 'R']) { J('a' + L + 'x', B['arm' + L], 'x', aK, aD); J('a' + L + 'z', B['arm' + L], 'z', aK, aD, L === 'L' ? -.15 : .15); J('f' + L + 'x', B['fore' + L], 'x', aK * 1.2, aD * 1.1); J('f' + L + 'z', B['fore' + L], 'z', aK * 1.2, aD * 1.1); J('h' + L + 'x', B['hand' + L], 'x', 90, 11);
+      J('l' + L + 'x', B['leg' + L], 'x', 240, 26); J('l' + L + 'z', B['leg' + L], 'z', 240, 26); J('k' + L, B['shin' + L], 'x', 260, 26); J('t' + L, B['foot' + L], 'x', 200, 22); }
+    B.tails.forEach((g, i) => { J('tl' + i + 'x', g, 'x', 38, 5, i ? .12 : .95); J('tl' + i + 'z', g, 'z', 38, 5); });
+    if (B.extra.cape) J('cape', B.extra.cape, 'x', 26, 3.6, .15);
+    if (B.wL) { J('wL', B.wL, 'z', 150, 12, -.6); J('wR', B.wR, 'z', 150, 12, .6); }
+    if (B.extra.ring) B.extra.ring.position.y = B.h + .5;
+    // a soft shadow under it
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), basic(0x000000, { map: X.shadowTex, transparent: true, depthWrite: false, opacity: .5 })); sh.scale.set(Bd.sho * 4, 1, Bd.sho * 3.4); sh.position.y = .05; B.g.add(sh); B.sh = sh;
     B.g.traverse(o => { o.frustumCulled = false; });
     return B;
   }
-  function dhwBossFree(B) { if (!B) return; if (B.g.parent) B.g.parent.remove(B.g); for (const g of B.geos) g.dispose(); B.mat.dispose(); B.gmat.dispose(); }
+  function dhwBossFree(B) { if (!B) return; if (B.g.parent) B.g.parent.remove(B.g); for (const g of B.geos) g.dispose(); for (const m of [B.mat, B.matD, B.gmat, B.ol]) m.dispose(); }
+
+  /* ---------- how they move: a gait for each body plan, poses for roaring, grabbing, throwing and slamming, all sprung ---------- */
+  function dhbPose(B, z, dt) {
+    const Bd = B.Bd, t = DHW.t || 0, J = B.J, o = {}, set = (n, v) => { o[n] = v; };
+    const roar = z.roarT > 0, cling = !!z.cling, wind = z.windT > 0, slam = z.slamT > 0, dash = z.dash > 0, still = (z.stunT > 0 && !roar) || z.under;
+    const A = z.die ? 0 : still ? 0 : cling ? .25 : 1, p = z.wph || 0, s = Math.sin(p), c = Math.cos(p), fat = Math.min(1, Bd.gut / 1.2), st = B.stride, cur = n => J[n] ? J[n].g.rotation[J[n].ax] : 0;
+    const breathe = Math.sin(t * 1.7) * .035;
+    let lean = B.lean + (dash ? .3 : 0), bob = 0;
+    // arms swinging loosely against the legs, a waddle for the heavy ones
+    const walkArms = () => { set('aLx', A * .5 * s * st); set('aRx', -A * .5 * s * st); set('aLz', -(.14 + fat * .3)); set('aRz', .14 + fat * .3); set('fLx', -(.3 + A * .4 * dhP(s, 1))); set('fRx', -(.3 + A * .4 * dhP(-s, 1))); set('fLz', 0); set('fRz', 0); set('hLx', -.15); set('hRx', -.15); };
+    const walkLegs = (k) => { k = k == null ? 1 : k; set('lLx', -A * .5 * s * st * k); set('lRx', A * .5 * s * st * k); set('kL', .1 + A * 1.05 * dhP(c, 1.5) * k); set('kR', .1 + A * 1.05 * dhP(-c, 1.5) * k); set('lLz', -.03 - fat * .08); set('lRz', .03 + fat * .08);
+      set('tL', -(cur('lLx') + cur('kL')) * .9); set('tR', -(cur('lRx') + cur('kR')) * .9); bob = -A * .14 * Math.cos(2 * p) * k * (1 + fat * .4); };
+    const arms = () => {
+      if (roar) { set('aLx', -.45); set('aLz', -1.6); set('fLx', -.1); set('fLz', -1.25); set('aRx', -.45); set('aRz', 1.6); set('fRx', -.1); set('fRz', 1.25); set('hLx', 0); set('hRx', 0); }
+      else if (cling) { const q = Math.sin(t * 7); set('aLx', -1.5 - .6 * q); set('aRx', -1.5 + .6 * q); set('fLx', -.4 - .6 * dhP(q, 1)); set('fRx', -.4 - .6 * dhP(-q, 1)); set('aLz', -.2); set('aRz', .2); set('fLz', 0); set('fRz', 0); }
+      else if (wind) { set('aRx', -2.9); set('aRz', .35); set('fRx', -1.5); set('fRz', 0); }
+      else if (slam) { const q = z.slamT > .25 ? 1 : z.slamT / .25; set('aLx', -3 * q - .2); set('aRx', -3 * q - .2); set('fLx', -.25 * q); set('fRx', -.25 * q); set('aLz', -.2); set('aRz', .2); set('fLz', 0); set('fRz', 0); }
+    };
+    const torsoMood = () => { if (roar) { set('torX', lean - .18); set('hedX', -.5); set('nekX', -.1); set('jaw', .75 + .06 * Math.sin(t * 28)); } else if (cling) { set('torX', lean + .3); set('jaw', .35 + .25 * Math.abs(Math.sin(t * 7))); set('hedX', -.2); } else if (wind) { set('torY', .45); set('torX', lean - .1); set('jaw', .3); } else if (slam) { const q = z.slamT > .25 ? 1 : z.slamT / .25; set('torX', lean - .3 * q + .5 * (1 - q)); set('jaw', .5); } };
+    if (B.bp === 'quad') {
+      const up = roar || cling || wind || slam, lq = up ? .25 : B.lean;
+      set('torX', lq + breathe * .3); walkLegs(up ? .3 : 1);
+      if (!up) { set('lLx', -A * .5 * s); set('lRx', A * .5 * s); set('aLx', -lq + A * .5 * s); set('aRx', -lq - A * .5 * s); set('aLz', -.12); set('aRz', .12); set('fLx', .05 + A * .7 * dhP(-c, 1.5)); set('fRx', .05 + A * .7 * dhP(c, 1.5)); set('fLz', 0); set('fRz', 0);
+        set('hLx', -(cur('torX') + cur('aLx') + cur('fLx')) * .9); set('hRx', -(cur('torX') + cur('aRx') + cur('fRx')) * .9); }
+      set('nekX', -lq * .5); set('hedX', -lq * .45 + .05 * Math.sin(2 * p)); set('hedY', .3 * Math.sin(t * .6)); set('jaw', .12 + .06 * Math.sin(t * 1.9));
+      set('pelZ', A * .06 * s); set('pelY', A * .1 * s); set('torY', -A * .12 * s); set('torZ', -A * .05 * s); arms(); if (up) { lean = lq; torsoMood(); } }
+    else if (B.bp === 'strider') {
+      const ls = B.lean + (roar ? -.25 : 0) + (dash ? .2 : 0), q = Math.sin(t * 8), sg = cling ? q : s;
+      set('torX', ls + breathe * .3); set('aLx', -ls - A * .6 * sg); set('aRx', -ls + A * .6 * sg); set('aLz', -.06); set('aRz', .06); set('fLx', .15 + A * 1 * dhP(cling ? -q : c, 1.5)); set('fRx', .15 + A * 1 * dhP(cling ? q : -c, 1.5)); set('fLz', 0); set('fRz', 0);
+      set('hLx', -(cur('torX') + cur('aLx') + cur('fLx')) * .92); set('hRx', -(cur('torX') + cur('aRx') + cur('fRx')) * .92); bob = -A * .3 * Math.cos(2 * p);
+      set('pelZ', A * .07 * s); set('torY', A * .1 * s); set('nekX', -ls * .5); set('hedX', -ls * .5 - (roar ? .4 : 0) + .06 * Math.sin(2 * p)); set('hedY', .35 * Math.sin(t * .5)); set('jaw', roar ? .75 + .06 * Math.sin(t * 28) : .12 + .06 * Math.sin(t * 1.9));
+      B.tails.forEach((g, i) => { set('tl' + i + 'x', (i ? .12 : .95) + (roar ? (i ? -.25 : -.5) : .05 * Math.sin(t * 2 - i * .8))); set('tl' + i + 'z', .28 * Math.sin(p * .5 - i * .6) * (A + .3)); }); }
+    else {
+      const fly = B.bp === 'fly' || B.bp === 'wing';
+      if (fly) { set('lLx', .3 + .15 * Math.sin(t * 2)); set('lRx', .15 + .15 * Math.sin(t * 2 + 1.3)); set('kL', .6 + .2 * Math.sin(t * 2 + .5)); set('kR', .5 + .2 * Math.sin(t * 2 + 1.8)); set('tL', .4); set('tR', .4);
+        set('aLx', (B.id === 'hollow' ? -.55 : .1) + .18 * Math.sin(t * 1.3)); set('aRx', (B.id === 'hollow' ? -.55 : .1) + .18 * Math.sin(t * 1.3 + 1)); set('aLz', -.35 - .1 * Math.sin(t * 1.1)); set('aRz', .35 + .1 * Math.sin(t * 1.1 + .7)); set('fLx', -.5 - .15 * Math.sin(t * 1.5)); set('fRx', -.5 - .15 * Math.sin(t * 1.5 + 1)); set('fLz', 0); set('fRz', 0); set('hLx', -.2); set('hRx', -.2);
+        set('torZ', .06 * Math.sin(t * 1.2)); set('torX', .08 + Bd.hunch * .3 + breathe); }
+      else { walkLegs(); walkArms(); set('pelZ', A * (.05 + fat * .09) * s); set('pelY', A * .12 * s); set('torY', -A * .16 * s); set('torZ', -A * (.04 + fat * .05) * s); set('torX', lean + .04 + breathe); }
+      set('nekX', -lean * .4 + .05); set('hedX', -lean * .5 + .05 * Math.sin(2 * p)); set('hedY', .3 * Math.sin(t * .6) * (1 - A * .5)); set('jaw', .1 + .06 * Math.sin(t * 1.9));
+      arms(); torsoMood();
+      if (B.wL) { const f = Math.sin(t * (dash ? 14 : 7)); set('wL', -.5 - .6 * f); set('wR', .5 + .6 * f); } }
+    if (B.extra.cape) set('cape', .12 + .3 * Math.abs(s) * A + (dash ? .6 : 0) + (roar ? .25 : 0));
+    // gone slack as it falls
+    if (z.die) { for (const L of ['L', 'R']) { const sd = L === 'L' ? -1 : 1; set('a' + L + 'x', .3); set('a' + L + 'z', sd * .7); set('f' + L + 'x', -.2); set('k' + L, .5); } set('jaw', .6); set('hedX', .3); }
+    for (const n in o) if (J[n]) J[n].t = o[n];
+    B.pelvis.position.y = B.hipY + bob + (B.bp === 'quad' ? 0 : 0);
+  }
+  function dhbDrive(B, dt) { const n = dt > .025 ? 2 : 1, h = dt / n; for (let i = 0; i < n; i++) for (const j of B.Js) { const c = j.g.rotation[j.ax]; j.v += (j.k * (j.t - c) - j.d * j.v) * h; j.g.rotation[j.ax] = c + j.v * h; } }
+  function dhbSnap(B) { for (const j of B.Js) { j.g.rotation[j.ax] = j.t; j.v = 0; } }
 
   /* ---------- drawing a boss every frame (from the zombie pass) ---------- */
   function dhwBossDraw(z, dt) {
-    const bd = z.boss; let B = DHW.boss; if (!B || B.id !== bd.id) { dhwBossFree(B); B = DHW.boss = dhwBossModel(bd); DHW.sc.add(B.g); }
-    B.g.visible = true; B.used = true; const t = DHW.t, run = DH.run; z.wph = (z.wph || 0) + dt * (z.stunT > 0 ? 0 : (z.dash > 0 ? 9 : 4.2));
-    const s = Math.sin(z.wph), sc = z.bsc || 1;
+    const bd = z.boss; let B = DHW.boss; if (!B || B.id !== bd.id) { dhwBossFree(B); B = DHW.boss = dhwBossModel(bd); DHW.sc.add(B.g); B.fresh = 1; }
+    B.g.visible = true; B.used = true; const t = DHW.t, sc = z.bsc || 1; z.wph = (z.wph || 0) + dt * (z.stunT > 0 || z.cling ? 0 : (z.dash > 0 ? 2.1 : 1) * B.cad);
     let y = 0, tilt = 0; const E = z.emerge != null ? Math.min(1, z.emerge) : 1;
-    if (z.die) { const k2 = Math.min(1, z.die / 1.6); tilt = k2 * 1.3; y = -k2 * 3; }
+    if (z.die) { const k2 = Math.min(1, z.die / 1.6); tilt = k2 * k2 * 1.35; y = -k2 * 2.5; }
     if (z.under) y = -B.h * sc * .9; else if (E < 1) y = -B.h * sc * (1 - E * E * (3 - 2 * E)) * .95;
     if (B.float) y += (B.float === 2 ? 3.2 : 1) + Math.sin(t * (B.float === 2 ? 3 : 2)) * (B.float === 2 ? .7 : .35);
     B.g.position.set(z.x, y, z.z); B.g.rotation.set(0, Math.PI / 2 - z.a, 0); B.root.rotation.x = -tilt; B.g.scale.setScalar(sc);
-    // poses: roaring (its entrance), clawing at the hull, winding up a throw, walking
-    const roar = z.roarT > 0, cling = !!z.cling, wind = z.windT > 0;
-    let aL = -s * .55, aR = s * .55, zL = -.14, zR = .14, jaw = .05, hx = 0, lean = .08, eL = -.35 - Math.max(0, s) * .3, eR = -.35 - Math.max(0, -s) * .3, ezL = 0, ezR = 0;
-    if (roar) { const k = Math.min(1, z.roarT * 2); aL = -.5 * k; aR = -.5 * k; zL = -1.9 * k + Math.sin(t * 9) * .12; zR = 1.9 * k - Math.sin(t * 9) * .12; eL = eR = 0; ezL = -1.1 * k; ezR = 1.1 * k; jaw = .55 + Math.sin(t * 30) * .08; hx = -.35 * k; lean = -.15 * k; }
-    else if (cling) { const c = Math.sin(t * 7); aL = -1.4 - c * .9; aR = -1.4 + c * .9; eL = -.5 - Math.max(0, c) * .6; eR = -.5 - Math.max(0, -c) * .6; jaw = .35 + Math.abs(c) * .2; lean = .3; }
-    else if (wind) { aR = -2.9; zR = .4; eR = -1.4; jaw = .3; }
-    else if (z.slamT > 0) { const q = z.slamT > .25 ? 1 : z.slamT / .25; aL = aR = -2.9 * q - .3; eL = eR = -.3 * q; jaw = .4; }
-    const still = z.stunT > 0 || cling; let lg = still ? 0 : s * .55, bob = Math.abs(Math.cos(z.wph)) * .18;
-    // crawlers lean onto their fists and walk on all fours (diagonal pairs together), and rear up to roar or claw
-    if (B.bp === 'quad') { const up = roar || cling || wind || z.slamT > 0, tl = up ? .25 : B.lean; B.cl = B.cl == null ? tl : B.cl + (tl - B.cl) * Math.min(1, dt * 5);
-      if (!up) { aL = -B.cl + lg * .9; aR = -B.cl - lg * .9; zL = -.18; zR = .18; eL = eR = -.15; ezL = ezR = 0; } lean = B.cl; hx -= B.cl * .85; bob *= 1.6; }
-    else if (B.bp === 'strider') {   // it strides on its shoulder legs (knees bending back), its tail swinging behind with the lantern
-      lean = B.lean + (roar ? -.25 : cling ? .25 : 0); hx -= lean * .85; const st = still && !cling ? 0 : s * .75;
-      aL = -lean - st; aR = -lean + st; zL = -.08; zR = .08; eL = .25 + Math.max(0, s) * .55; eR = .25 + Math.max(0, -s) * .55; ezL = ezR = 0; bob *= 2.4;
-      if (cling) { const c = Math.sin(t * 8); aL = -lean - .9 - c * .5; aR = -lean - .9 + c * .5; eL = eR = .9; }
-      if (B.tail) { B.tail.rotation.z = Math.sin(z.wph * .5) * .3; B.tail.rotation.x = .8 + (roar ? -.7 : Math.sin(t * 2) * .08); if (B.lantern) B.lantern.rotation.set(-(B.tail.rotation.x + lean), 0, -B.tail.rotation.z); } }
-    else if (B.bp === 'fly' || B.bp === 'wing') { lg = Math.sin(t * 2 + .5) * .2; bob = 0; if (B.wL) { const f = Math.sin(t * (z.dash > 0 ? 14 : 7)); B.wL.rotation.set(0, .25, -.55 - f * .55); B.wR.rotation.set(0, -.25, .55 + f * .55); } }
-    B.legL.rotation.x = lg; B.legR.rotation.x = B.bp === 'fly' || B.bp === 'wing' ? Math.sin(t * 2) * .2 : -lg;
-    B.armL.rotation.set(aL, 0, zL); B.armR.rotation.set(aR, 0, zR); B.foreL.rotation.set(eL, 0, ezL); B.foreR.rotation.set(eR, 0, ezR); B.jaw.rotation.x = jaw; B.head.rotation.x = hx + Math.sin(t * 1.3) * .05; B.body.rotation.x = lean; B.body.position.y = B.hip + bob;
+    dhbPose(B, z, dt); if (B.fresh) { dhbSnap(B); B.fresh = 0; } else dhbDrive(B, Math.min(dt, .05));
     for (const [g, ax, v] of B.spin) g.rotation[ax] += v * dt;
-    if (B.extra.ring) { B.extra.ring.rotation.y += dt * .8; B.extra.ring.position.y = B.h - 1 + Math.sin(t * 1.5) * .3; }
-    if (B.extra.cape) B.extra.cape.rotation.x = -.15 - Math.abs(Math.sin(z.wph)) * .15 - (z.dash > 0 ? .5 : 0);
+    if (B.extra.ring) { B.extra.ring.rotation.y += dt * .8; B.extra.ring.position.y = B.h + .5 + Math.sin(t * 1.5) * .3; }
     if (B.extra.ball) B.extra.ball.rotation.x = Math.sin(t * 2.4) * .5;
+    if (B.lantern && B.tails.length) { let a = B.torso.rotation.x; for (const g of B.tails) a += g.rotation.x; B.lantern.rotation.x = -a; }
     if (B.extra.plates) B.extra.plates.forEach((p, i) => { p.visible = i < (z.plates || 0); });
     if (B.extra.lamp) B.extra.lamp.material.opacity = .14 + .2 * Math.min(1, (DHX.nightK || 0) + (DHW.env && DHW.env.tunnel ? 1 : 0));
     // hit flash, vanishing
-    const fl = Math.min(1, (z.fl || 0) * 8); B.mat.emissive.setRGB(fl, fl * .9, fl * .7);
-    if (bd.id === 'hollow') { const o = z.hideT > 0 ? .08 : .9; B.mat.opacity += (o - B.mat.opacity) * Math.min(1, dt * 6); B.gmat.opacity = Math.min(1, B.mat.opacity + .3); B.sh.visible = z.hideT <= 0; }
+    const fl = Math.min(1, (z.fl || 0) * 8); B.mat.emissive.setRGB(fl, fl * .9, fl * .7); B.matD.emissive.setRGB(fl, fl * .9, fl * .7);
+    if (bd.id === 'hollow') { const o = z.hideT > 0 ? .06 : .92; B.mat.opacity += (o - B.mat.opacity) * Math.min(1, dt * 6); B.matD.opacity = B.ol.opacity = B.mat.opacity; B.gmat.opacity = Math.min(1, B.mat.opacity + .3); B.sh.visible = z.hideT <= 0; }
     // its glow on the road and its own effects
-    if (!z.under) { const gk = 7 * (bd.big ? 1.3 : 1) * (1 + Math.sin(t * 5) * .1), o = dhFx('glow', z.x, .08, z.z, 0, 0, 0, 1, gk, gk, bd.c); if (o) o.once = 1; }
+    if (!z.under) { const gk = B.Bd.sho * 3.6 * (1 + Math.sin(t * 5) * .1), o = dhFx('glow', z.x, .08, z.z, 0, 0, 0, 1, gk, gk, bd.c); if (o) o.once = 1; }
     if (!z.die && !z.under && (z.hideT || 0) <= 0) for (const f of B.fx) dhbFx(f, B, z, dt);
     if (z.under && Math.random() < dt * 14) dhPuff(z.x + rr(-1, 1), .2, z.z + rr(-1, 1), 1, '#8a7a5a', 1);
   }
@@ -28230,7 +28474,7 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
     A('bossKinds', 'bossk', [3, 8, 15], ['Giant Hunter', 'Boss Collector', 'Hall of Giants'], [1500, 6000, 20000], n => `Defeat ${n} different bosses`);
     A('monarch', 'mon', [1], ['Crown of the Wasteland'], [10000], () => 'Defeat the Wasteland Monarch');
   }
-  function dhStatOf7(k) { const X = dhBx(); if (!X) return 0; switch (k) { case 'golds': return X.golds; case 'bossKinds': return Object.keys(X.k).length; case 'monarch': return X.k.mon ? 1 : 0; } return 0; }
+  function dhStatOf7(k) { const X = dhBx(); if (!X) return 0; switch (k) { case 'golds': return X.golds; case 'bossKinds': return Object.keys(X.k).length; case 'monarch': return X.k.mon ? 1 : 0; } return dhStatOf8(k); }
 
   /* ---------- the entrance: black bars, a title card, the camera swings round ---------- */
   function dhuBossIntro(z) {
@@ -28256,10 +28500,11 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
   function dhBossPic(id, sz) {
     if (!sz && DHBPIC.has(id)) return DHBPIC.get(id);
     if (typeof g3Ok !== 'function' || !g3Ok() || !DHW.M) return null; if (!G3.scene) g3Setup();
-    let url = null; try { const B = dhwBossModel(DH_BBY[id]); B.sh.visible = false; B.armL.rotation.set(-.5, 0, -1.9); B.armR.rotation.set(-.5, 0, 1.9); B.foreL.rotation.z = -1.1; B.foreR.rotation.z = 1.1; B.legL.rotation.z = -.12; B.legR.rotation.z = .12; B.jaw.rotation.x = .5; B.head.rotation.x = -.15; B.g.rotation.y = -.3; B.g.position.y = B.float === 2 ? 2 : 0; B.body.position.y = B.hip;
-      if (B.bp === 'quad') { B.body.rotation.x = B.lean * .75; B.head.rotation.x = -B.lean * .7; B.armL.rotation.set(-B.lean * .75 - .1, 0, -.25); B.armR.rotation.set(-B.lean * .75 + .1, 0, .25); B.foreL.rotation.set(-.15, 0, 0); B.foreR.rotation.set(-.15, 0, 0); B.g.rotation.y = -.7; }
-      if (B.bp === 'strider') { B.body.rotation.x = B.lean; B.head.rotation.x = -B.lean - .3; B.armL.rotation.set(-B.lean - .4, 0, -.08); B.armR.rotation.set(-B.lean + .35, 0, .08); B.foreL.rotation.set(.5, 0, 0); B.foreR.rotation.set(.3, 0, 0); if (B.lantern) B.lantern.rotation.set(-(.8 + B.lean), 0, 0); B.g.rotation.y = -.75; }
-      if (B.wL) { B.wL.rotation.set(0, .25, -.7); B.wR.rotation.set(0, -.25, .7); }
+    let url = null; try { const B = dhwBossModel(DH_BBY[id]); B.sh.visible = false;
+      // a portrait pose: the walkers mid-roar, the crawlers and the strider mid-stride, then settled at once (no springs)
+      const flex = B.bp === 'bi' || B.bp === 'arm1'; dhbPose(B, { wph: .9, roarT: flex ? 1 : 0, stunT: 0 }, 0); if (flex) { B.J.jaw.t = .55; B.J.hedX.t = -.2; } dhbSnap(B);
+      if (B.lantern && B.tails.length) { let a = B.torso.rotation.x; for (const g of B.tails) a += g.rotation.x; B.lantern.rotation.x = -a; }
+      B.g.rotation.y = B.bp === 'quad' || B.bp === 'strider' ? -.75 : -.35; B.g.position.y = B.float === 2 ? 2 : 0;
       if (B.extra.lamp) B.extra.lamp.visible = false; const c = g3Shoot(B.g, B.geos, sz || 160, sz || 160, .9); url = c ? c.toDataURL() : null; dhwBossFree(B); } catch (e) { url = null; }
     if (!sz) DHBPIC.set(id, url); return url;
   }
@@ -28289,6 +28534,333 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
   function dhBossCss() { if (document.getElementById('dhBossCss')) return; const s = document.createElement('style'); s.id = 'dhBossCss'; s.textContent = DH_BCSS; document.head.appendChild(s); }
   try { dhBossCss(); } catch (e) {}
   try { if (GAME.test && GAME.test.dh) GAME.test.dh.boss = { X: () => dhBx(), list: () => DH_BOSS15, act: () => { const r = DH.run; if (r && r.boss) dhBossAct(r.boss); }, spawn: i => { const r = DH.run; if (!r) return 0; if (r.boss) { r.boss.die = 5; r.boss = null; } r.wave = Object.assign({}, r.wave, { boss: DH_BOSS15[i] }); dhBossSpawn2(); return 1; }, kill: () => { const r = DH.run; if (r && r.boss) dhKill(r.boss, 'test'); }, gold: () => { const r = DH.run; if (!r) return null; const F = DHW.fort; const z = dhZMake('gold', 0, F.minZ - 30); dhGoldLook(z); return 1; }, pic: (id, sz) => dhBossPic(id, sz), B: () => DHW.boss, goldKill: () => { const z = DH.run && DH.run.zs.find(q => q.gold && !q.die); if (z) dhKill(z, 'test'); return !!z; } }; } catch (e) {}
+  /* ================= DEAD HIGHWAY: MILEAGE, TITLES, THE COLLECTION, MORE ACHIEVEMENTS (expansion phase 7) =================
+     Lifetime mileage: the odometer (d.st.dist) only turns while a level is being driven (not paused, not in the garage),
+     and each of its 15 milestones pays a guaranteed reward once, the moment it is passed (an older save collects every
+     milestone it has already passed). The distances are set for real play: at cruising speed a mile is about 80 seconds
+     of driving. Titles: earned from level milestones, mileage, the collection and some achievements; the player wears
+     one. The collection: everything there is to find, in one place, with rewards at 25, 50, 75 and 100 percent. */
+  const DH_ODO = [
+    { mi: 1, n: 'First Mile', g: 300 },
+    { mi: 5, n: 'Shakedown Run', m: { scrap: 25, bolts: 20, panel: 6 } },
+    { mi: 10, n: 'Ten on the Clock', g: 1500 },
+    { mi: 25, n: 'Road Badge', cos: ['emb_odo'] },
+    { mi: 50, n: 'Deep Salvage', m: { circ: 6, batt: 6, alloy: 4 } },
+    { mi: 100, n: 'Century Run', cos: ['flag_odo'], g: 2500 },
+    { mi: 175, n: 'Road-Worn', cos: ['paint_odo'] },
+    { mi: 250, n: 'Hitchhiker', crew: 1 },
+    { mi: 400, n: 'Northern Lights', cos: ['lt_odo'] },
+    { mi: 600, n: 'Map Maker', cos: ['deck_odo'] },
+    { mi: 850, n: 'Wayfarer', t: 'Wasteland Wayfarer', g: 10000 },
+    { mi: 1200, n: 'Night Rider', cos: ['wheel_odo', 'head_odo'] },
+    { mi: 1750, n: 'Explorer', cos: ['emb_compass', 'flag_explorer'], m: { legend: 3 } },
+    { mi: 2500, n: 'Legend of the Road', t: 'Wasteland Legend', g: 25000 },
+    { mi: 3500, n: 'The Long Road Home', cos: ['paint_mythic', 'wheel_mythic', 'flag_mythic', 'ex_mythic'], t: 'Keeper of the Road', g: 50000 },
+  ];
+  // the collection's own rewards: at a share of everything found
+  const DH_COLL = [
+    { p: 25, cos: ['flag_coll'], g: 5000 },
+    { p: 50, cos: ['head_coll'], g: 15000 },
+    { p: 75, cos: ['paint_coll'], t: 'Grand Collector', g: 40000 },
+    { p: 100, cos: ['wheel_coll'], t: 'The Completionist', g: 100000 },
+  ];
+  {
+    const add = (cat, id, n, v, how) => { const c = { cat, id, n, v, how }; DH_COS.push(c); DH_CBY[id] = c; };
+    add('emb', 'emb_odo', 'Odometer', 'odo', { odo: 25 }); add('flag', 'flag_odo', 'Long Road Banner', '#c89a3a', { odo: 100 }); add('paint', 'paint_odo', 'Road-Worn Copper', '#9a5a34', { odo: 175 });
+    add('lt', 'lt_odo', 'Northern Lights', 'aurora', { odo: 400 }); add('deck', 'deck_odo', 'Road Atlas Plate', 'map', { odo: 600 });
+    add('wheel', 'wheel_odo', 'Obsidian Hubs', '#2c2832', { odo: 1200 }); add('head', 'head_odo', 'Comet Beams', '#8af0ff', { odo: 1200 });
+    add('emb', 'emb_compass', 'Explorer Compass', 'compass', { odo: 1750 }); add('flag', 'flag_explorer', 'Explorer Standard', '#2a6a8a', { odo: 1750 });
+    add('paint', 'paint_mythic', 'Mythic Brass', '#c8a860', { odo: 3500 }); add('wheel', 'wheel_mythic', 'Mythic Rims', '#f0d878', { odo: 3500 }); add('flag', 'flag_mythic', 'Homecoming Banner', '#f2ead2', { odo: 3500 }); add('ex', 'ex_mythic', 'Starlight Exhaust', 'rainbow', { odo: 3500 });
+    add('flag', 'flag_coll', "Collector's Pennant", '#7a5ac8', { coll: 25 }); add('head', 'head_coll', 'Curio Lamps', '#ffc8ee', { coll: 50 }); add('paint', 'paint_coll', 'Collector Plum', '#5a3a6a', { coll: 75 }); add('wheel', 'wheel_coll', 'Trophy Rims', '#f0c040', { coll: 100 });
+  }
+  // achievements that also give a title (their own name) or a look
+  const DH_ACH_T = { regs_4: 1, bossk_2: 1, crew_5: 1, platcmd_1: 1, craftleg_1: 1, gold_4: 1, mon_1: 1, gears_8: 1, kills_10: 1, route_3: 1, plat_5: 1, lvl_14: 1 };
+  {
+    const A = (stat, key, steps, names, gear, txt, extra) => steps.forEach((n, i) => { const a = Object.assign({ id: key + '_' + (i + 1), stat, n: names[i], need: n, g: gear[i], d: txt(n) }, extra && extra[i]); DH_ACH.push(a); DH_ABY[a.id] = a; });
+    A('odo', 'odo', [3, 8, 15], ['Odometer Watcher', 'Mile Muncher', 'The Long Road Home'], [500, 3000, 20000], n => n === 15 ? 'Collect every mileage reward' : `Collect ${n} mileage rewards`);
+    A('cosOwn', 'cosown', [20, 50, 90, 130], ['Dress Up', 'Fashion Convoy', 'Wardrobe on Wheels', 'Showroom'], [300, 1200, 4000, 10000], n => `Own ${n} looks for the fortress`, [null, null, null, { t: 'Style Icon' }]);
+    A('titles', 'titles', [3, 8, 15], ['Name Dropper', 'Well Known', 'Legend in Name'], [400, 2000, 8000], n => `Earn ${n} titles`);
+    A('coll', 'coll', [10, 25, 50, 75], ['Collector', 'Curator', 'Keeper of Records', 'Museum on Wheels'], [500, 2500, 10000, 30000], n => `Reach ${n}% in the collection`);
+    A('dist', 'distx', [25, 100, 250], ['Weekend Drive', 'Tank of Gas', 'Road Trip'], [120, 500, 1100], n => `Drive ${fmt(n)} miles`);
+    for (const id in DH_ACH_T) if (DH_ABY[id]) DH_ABY[id].t = DH_ABY[id].n;
+  }
+  // every title, and where it comes from
+  const DH_TITLES = [], DH_TBY = {};
+  {
+    const T = (t, how) => { if (!DH_TBY[t]) { const o = { t, how }; DH_TITLES.push(o); DH_TBY[t] = o; } };
+    for (const m of DH_MILE) if (m.t) T(m.t, 'Level ' + m.L + ' milestone');
+    for (const o of DH_ODO) if (o.t) T(o.t, fmt(o.mi) + ' lifetime miles');
+    for (const a of DH_ACH) if (a.t) T(a.t, 'Achievement: ' + a.n);
+    for (const c of DH_COLL) if (c.t) T(c.t, 'Collection ' + c.p + '%');
+  }
+  const dhTitleOk = t => typeof t === 'string' && !!DH_TBY[t];
+  // the save: mileage and collection rewards collected; the titles owned (an older save gets the ones it has already earned)
+  function dhOdoFix(v) { const o = { c: {}, k: {} }; if (dhO(v)) { if (dhO(v.c)) for (const k in v.c) if (DH_ODO.some(q => '' + q.mi === k)) o.c[k] = 1; if (dhO(v.k)) for (const k in v.k) if (DH_COLL.some(q => '' + q.p === k)) o.k[k] = 1; } return o; }
+  function dhTitleFix(v, o) {
+    const t = {}; if (dhO(v)) for (const k in v) if (DH_TBY[k]) t[k] = 1;
+    for (const m of DH_MILE) if (m.t && o.mile[m.L]) t[m.t] = 1;
+    for (const a of DH_ACH) if (a.t && o.ach[a.id]) t[a.t] = 1;
+    for (const q of DH_ODO) if (q.t && o.odo.c[q.mi]) t[q.t] = 1;
+    for (const q of DH_COLL) if (q.t && o.odo.k[q.p]) t[q.t] = 1;
+    return t;
+  }
+  const dhLifeMi = () => { const d = dhS(); return d ? d.st.dist / DH_MILE_U : 0; };
+  function dhOdoTxt(q) {
+    const p = []; if (q.g) p.push(fmt(q.g) + ' gears'); if (q.m) p.push(Object.keys(q.m).map(k => q.m[k] + ' ' + DH_MBY[k].sn).join(', '));
+    if (q.cos) p.push(q.cos.map(id => DH_CBY[id].n + ' (' + DH_CCATS.find(x => x[0] === DH_CBY[id].cat)[1].toLowerCase() + ')').join(', '));
+    if (q.crew) p.push('a rare survivor joins the journal'); if (q.t) p.push('Title: ' + q.t); return p.join(' · ');
+  }
+  // a reward paid: gears, parts, looks, a title (worn if none is), a survivor
+  function dhPay8(q, where, out) {
+    const d = dhS(); if (q.g) dhGearAdd(q.g); if (q.m) dhMatAdd(q.m);
+    if (q.cos) for (const id of q.cos) if (DH_CBY[id]) d.cown[id] = 1;
+    if (q.t) { d.tt[q.t] = 1; if (!d.title) d.title = q.t; }
+    if (q.crew) { const c = dhCrewFind(where, null, null, 'rare'); if (c) out.push('Survivor: ' + c.n + ' will meet you at the garage'); else { dhGearAdd(10000); out.push('Every survivor already found: 10,000 gears instead'); } }
+  }
+  // passes every mileage milestone reached and every collection milestone, once each
+  function dhOdoCheck() {
+    const d = dhS(); if (!d || !d.odo) return []; const mi = d.st.dist / DH_MILE_U, got = [];
+    for (const q of DH_ODO) { if (d.odo.c[q.mi] || mi < q.mi) continue; d.odo.c[q.mi] = 1; const ex = []; dhPay8(q, 'Mileage reward: ' + fmt(q.mi) + ' miles', ex); got.push({ k: 'odo', q, ex }); }
+    const P = dhCollect().pct; for (const q of DH_COLL) { if (d.odo.k[q.p] || P < q.p) continue; d.odo.k[q.p] = 1; dhPay8(q, 'Collection', []); got.push({ k: 'coll', q, ex: [] }); }
+    if (got.length) { DH.ver++; dhSave(); if (DHU.el) { if (got.length > 2) dhuToast(got.length + ' rewards collected: see Records', 'star'); else for (const o of got) dhuToast(o.k === 'odo' ? `${fmt(o.q.mi)} miles: ${dhOdoTxt(o.q)}` : `Collection ${o.q.p}%: ${dhOdoTxt(o.q)}`, 'star'); for (const o of got) for (const t of o.ex) dhuToast(t, 'star'); } try { if (got.some(o => o.k === 'odo')) dhSfx8('odo'); else dhSfx('up'); dhBuzz(40); } catch (e) {} }
+    return got;
+  }
+  // checked about once a second while driving
+  const DHO = { t: 0 };
+  function dhOdoStep(dt) { DHO.t -= dt; if (DHO.t > 0) return; DHO.t = 1; const d = dhS(); if (!d || !d.odo) return; const nx = DH_ODO.find(q => !d.odo.c[q.mi]); if (nx && d.st.dist / DH_MILE_U >= nx.mi) dhOdoCheck(); }
+  // the collection: each part's share counts the same
+  function dhCollect() {
+    const d = dhS(), parts = []; if (!d) return { parts, pct: 0 };
+    const P = (n, have, of, ic) => parts.push({ n, have: Math.min(have, of), of, ic });
+    if (typeof dhCrewSum === 'function' && d.crew) P('Survivors discovered', dhCrewSum().found, DH_CREW.length, 'user');
+    P('Bosses defeated', d.bx ? Object.keys(d.bx.k).length : 0, DH_BOSS15.length, 'skull');
+    P('Regions discovered', d.reg && d.reg.seen ? DH_REG.filter(g => d.reg.seen[g.id]).length : 0, DH_REG.length, 'flag');
+    P('Looks owned', DH_COS.filter(c => d.cown[c.id]).length, DH_COS.length, 'shirt');
+    P('Titles earned', DH_TITLES.filter(t => d.tt && d.tt[t.t]).length, DH_TITLES.length, 'star');
+    P('Mileage rewards', d.odo ? Object.keys(d.odo.c).length : 0, DH_ODO.length, 'crown');
+    P('Achievements', Object.keys(d.ach).length, DH_ACH.length, 'trophy');
+    const pct = Math.floor(parts.reduce((s, p) => s + p.have / p.of, 0) / parts.length * 100 + 1e-9); return { parts, pct };
+  }
+  function dhStatOf8(k) {
+    const d = dhS(); if (!d) return 0;
+    switch (k) { case 'odo': return d.odo ? Object.keys(d.odo.c).length : 0; case 'cosOwn': return DH_COS.filter(c => d.cown[c.id]).length; case 'titles': return d.tt ? Object.keys(d.tt).length : 0; case 'coll': return dhCollect().pct; }
+    return 0;
+  }
+  function dhCosWhy8(h) { return h.odo ? 'Mileage reward: ' + fmt(h.odo) + ' lifetime miles' : h.coll ? 'Collection ' + h.coll + '% complete' : ''; }
+
+  /* ---------- the screens ---------- */
+  // mileage: the lifetime odometer, this journey, every milestone (collected, next, still ahead)
+  function dhuOdo(body) {
+    const d = dhS(), mi = dhLifeMi(), run = DH.run, nx = DH_ODO.find(q => !d.odo.c[q.mi]), done = Object.keys(d.odo.c).length;
+    const prev = nx ? (DH_ODO[DH_ODO.indexOf(nx) - 1] || { mi: 0 }).mi : 0, k = nx ? Math.min(1, (mi - prev) / (nx.mi - prev)) : 1;
+    const f1 = dhMiF;
+    let h = `<div class="dh-odo"><div class="dh-odo-n"><small>LIFETIME MILEAGE</small><b>${f1(mi)}</b><span>miles</span></div><div class="dh-odo-r">${run ? `<p>This journey: <b>${(run.dist / DH_MILE_U).toFixed(2)} mi</b></p>` : ''}<p>${done} of ${DH_ODO.length} rewards collected</p>
+      ${nx ? `<p>Next at <b>${fmt(nx.mi)} mi</b>: ${esc(nx.n)}</p><div class="dh-prog"><b style="width:${(k * 100).toFixed(1)}%"></b></div><p class="sm">${f1(Math.max(0, nx.mi - mi))} miles to go</p>` : '<p><b style="color:#9bff5a">Every mileage reward collected</b></p>'}</div></div>
+      <p class="dh-sub" style="margin:6px 0 8px">Miles count only while you are driving a level: not while paused or in the garage.</p><div class="dh-list">`;
+    for (const q of DH_ODO) { const got = d.odo.c[q.mi], isN = q === nx;
+      h += `<div class="dh-li dh-ms${got ? ' done' : ''}${isN ? ' nx' : ''}"><div class="dh-msign"><b>${fmt(q.mi)}</b><small>MI</small></div><div class="tx"><h3>${got ? IC('check') + ' ' : ''}${esc(q.n)}</h3><p>${esc(dhOdoTxt(q))}</p>${isN ? `<div class="dh-prog"><b style="width:${(k * 100).toFixed(1)}%"></b></div>` : ''}</div><span class="dh-tag ${got ? 'own' : ''}">${got ? 'COLLECTED' : isN ? 'NEXT' : f1(q.mi - mi) + ' MI TO GO'}</span></div>`; }
+    body.innerHTML = h + '</div>';
+  }
+  // the collection: every part, the overall share, its rewards
+  function dhuColl(body) {
+    const d = dhS(), C = dhCollect();
+    let h = `<div class="dh-cv-hd"><div><h3>Collection: ${C.pct}%</h3><p>Everything there is to find on the highway</p></div><div class="dh-jbar"><b style="width:${C.pct}%"></b></div></div><div class="dh-list">`;
+    for (const p of C.parts) h += `<div class="dh-li"><span class="dh-cic">${IC(p.ic)}</span><div class="tx"><h3>${esc(p.n)} <span class="dh-tag ${p.have >= p.of ? 'own' : ''}">${p.have}/${p.of}</span></h3><div class="dh-prog"><b style="width:${(p.have / p.of * 100).toFixed(1)}%"></b></div></div></div>`;
+    h += `</div><h4 class="dh-h4">Collection rewards</h4><div class="dh-list">`;
+    for (const q of DH_COLL) { const got = d.odo.k[q.p]; h += `<div class="dh-li${got ? ' done' : ''}"><div class="dh-msign c"><b>${q.p}</b><small>%</small></div><div class="tx"><h3>${got ? IC('check') + ' ' : ''}${q.p}% complete</h3><p>${esc(dhOdoTxt(q))}</p></div><span class="dh-tag ${got ? 'own' : ''}">${got ? 'COLLECTED' : 'LOCKED'}</span></div>`; }
+    body.innerHTML = h + '</div>';
+  }
+  // achievements: sorted, filtered, with every reward they give
+  function dhuAch8(body, f) {
+    const d = dhS(); f = f || DHU.aF || 'todo'; DHU.aF = f; const n = Object.keys(d.ach).length;
+    const L = DH_ACH.filter(a => f === 'all' || (f === 'done') === !!d.ach[a.id]).map(a => ({ a, k: Math.min(1, dhStatOf(a.stat) / a.need) })).sort((x, y) => f === 'todo' ? y.k - x.k : 0);
+    const rw = a => [dhuG(a.g), a.m ? Object.keys(a.m).map(k => a.m[k] + ' ' + esc(DH_MBY[k].sn)).join(', ') : '', a.t ? 'Title: ' + esc(a.t) : ''].filter(Boolean).join(' · ');
+    body.innerHTML = `<div class="dh-afl"><span class="dh-sub">${n} of ${DH_ACH.length} unlocked</span><div class="dh-seg">${[['todo', 'To do'], ['done', 'Done'], ['all', 'All']].map(([k, l]) => `<button data-f="${k}" class="${k === f ? 'on' : ''}">${l}</button>`).join('')}</div></div><div class="dh-list">${L.map(({ a, k }) => { const done = d.ach[a.id];
+      return `<div class="dh-li${done ? ' done' : ''}"><div class="tx"><h3>${done ? IC('check') + ' ' : ''}${esc(a.n)}</h3><p>${esc(a.d)} · ${rw(a)}</p>${done ? '' : `<div class="dh-prog"><b style="width:${(k * 100).toFixed(1)}%"></b></div>`}</div></div>`; }).join('') || '<p class="dh-sub">Nothing here yet.</p>'}</div>`;
+    for (const b of body.querySelectorAll('.dh-seg button')) dhuClick(b, () => dhuAch8(body, b.dataset.f));
+  }
+  // titles: the ones earned (tap to wear), and where the rest come from
+  function dhuTitlesHtml() {
+    const d = dhS(), own = DH_TITLES.filter(t => d.tt[t.t]), not = DH_TITLES.filter(t => !d.tt[t.t]);
+    return `<h4 class="dh-h4">Titles · ${own.length} of ${DH_TITLES.length}</h4><div class="dh-tts">${own.map(t => `<button class="dh-tt${d.title === t.t ? ' on' : ''}" data-t="${esc(t.t)}">${esc(t.t)}</button>`).join('') || '<p class="dh-sub">No titles yet.</p>'}${own.length ? `<button class="dh-tt off${d.title ? '' : ' on'}" data-t="">No title</button>` : ''}</div>
+      <div class="dh-list">${not.map(t => `<div class="dh-li lk"><div class="tx"><h3>${IC('lock')} ${esc(t.t)}</h3><p>${esc(t.how)}</p></div></div>`).join('')}</div>`;
+  }
+  function dhuTitlesWire(body, again) { for (const b of body.querySelectorAll('.dh-tt')) dhuClick(b, () => { const d = dhS(), t = b.dataset.t; if (t && !d.tt[t]) return; d.title = t; dhSave(); dhSfx('ui'); again(); }); }
+  const dhMiF = v => v < 100 ? (Math.floor(v * 10) / 10).toFixed(1) : fmt(Math.floor(v));
+  const dhuHudMi = r => `${(r.dist / DH_MILE_U).toFixed(2)} mi<small>${dhMiF(dhLifeMi())} lifetime</small>`;
+  const DH_OCSS = `.dh-dist small{display:block;font-size:11px;opacity:.8;text-align:right;margin-top:3px}
+.dh-odo{display:flex;gap:12px;align-items:stretch;border:var(--u-bd);border-radius:16px;padding:12px;background:linear-gradient(180deg,#2e333e,#22262f)}
+.dh-odo-n{flex:none;width:108px;border-radius:12px;background:#111317;border:2px solid #4a505c;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 4px;box-shadow:inset 0 2px 8px #000}
+.dh-odo-n small{font:800 9px/1 var(--u-fb);letter-spacing:.08em;color:#9aa3b2}.dh-odo-n b{font:400 28px/1.1 var(--u-fh);color:#ffd27a;text-shadow:0 0 10px #ffb34766}.dh-odo-n span{font:700 11px/1 var(--u-fb);color:#cfd5df}
+.dh-odo-r{flex:1;min-width:0}.dh-odo-r p{margin:0 0 4px;font:700 12px/1.3 var(--u-fb);color:#dfe4ec}.dh-odo-r p.sm{font-size:11px;color:var(--u-sub);margin-top:4px}
+.dh-msign{flex:none;width:46px;height:46px;border-radius:8px;background:#1e6a3a;border:2px solid #e8f0e8;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;box-shadow:0 2px 0 #0008}
+.dh-msign b{font:400 15px/1 var(--u-fh)}.dh-msign small{font:800 8px/1 var(--u-fb);margin-top:2px}.dh-msign.c{background:#4a3a7a}
+.dh-ms:not(.done):not(.nx){opacity:.62}.dh-ms:not(.done):not(.nx) .dh-msign{background:#3a3f4a}.dh-ms.nx{border-color:#ffb347}
+.dh-cic{flex:none;width:34px;height:34px;border-radius:10px;background:#1b1e25;display:flex;align-items:center;justify-content:center}.dh-cic svg{width:20px;height:20px}
+.dh-h4{margin:14px 0 6px;font:400 16px/1 var(--u-fh);color:#ffd27a}
+.dh-afl{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.dh-seg{display:flex;gap:4px}.dh-seg button{border:2px solid var(--u-ink);border-radius:99px;padding:5px 10px;background:var(--u-bg3);color:#cfd5df;font:800 11px/1 var(--u-fb)}.dh-seg button.on{background:#7be06a;color:var(--u-ink)}
+.dh-tts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.dh-tt{border:2px solid var(--u-ink);border-radius:10px;padding:7px 10px;background:#2e333e;color:#eef0f4;font:400 13px/1 var(--u-fh)}.dh-tt.on{background:#ffb347;color:var(--u-ink)}.dh-tt.off{background:#20232a;color:#9aa3b2}
+.dh-li.lk{opacity:.6}`;
+  function dhOdoCss() { if (document.getElementById('dhOdoCss')) return; const s = document.createElement('style'); s.id = 'dhOdoCss'; s.textContent = DH_OCSS; document.head.appendChild(s); }
+  try { if (GAME.test && GAME.test.dh) GAME.test.dh.odo = { list: () => DH_ODO, check: () => dhOdoCheck().length, coll: () => dhCollect(), titles: () => DH_TITLES.length, ach: () => DH_ACH.length, addMi: m => { const d = dhS(); d.st.dist += m * DH_MILE_U; return d.st.dist / DH_MILE_U; } }; } catch (e) {}
+  try { dhOdoCss(); } catch (e) {}
+  /* ================= DEAD HIGHWAY: THE CONVOY COMMAND CENTER, SOUND AND POLISH (expansion phase 8) =================
+     One place for every system: a rail of sections across the top of every panel (vehicle, equipment, platforms, crew,
+     workshop, inventory, world map, mileage, bosses, achievements, customization, statistics) and an overview that reads
+     each one out live, with a status light where something is ready. The sounds this phase adds: a survivor joining, a
+     mileage milestone, snow on the wind, the couplings rattling between platforms, the command center's shutters; and an
+     optional vibration setting for the game's haptic taps. */
+  // sections: key, name, 3D icon, how it opens
+  const DH_CC = [
+    ['home', 'Overview', 'gauge', () => dhuCcHome()],
+    ['build', 'Vehicle', 'garage', () => { dhuClose(); dhuOpen('build'); }],
+    ['shop', 'Equipment', 'cart', () => dhuOpen('shop')],
+    ['expand', 'Platforms', 'deck', () => dhuOpen('expand')],
+    ['crew', 'Crew', 'crew', () => dhuOpen('crew')],
+    ['craft', 'Workshop', 'forge', () => dhuOpen('craft')],
+    ['inv', 'Inventory', 'crate', () => dhuOpen('inv')],
+    ['map', 'World Map', 'map', () => dhuOpen('map')],
+    ['odo', 'Mileage', 'odo', () => { dhuOpen('records'); dhuRecords('odo'); }],
+    ['boss', 'Bosses', 'skull', () => { dhuOpen('journal'); dhuJournal('boss'); }],
+    ['ach', 'Achievements', 'trophy', () => { dhuOpen('records'); dhuRecords('ach'); }],
+    ['paint', 'Customize', 'shirt', () => dhuOpen('paint')],
+    ['stats', 'Statistics', 'chart', () => { dhuOpen('records'); dhuRecords('stats'); }],
+  ];
+  const DH_CCBY = {}; for (const c of DH_CC) DH_CCBY[c[0]] = c;
+  // which section a panel (and its tab) belongs to
+  function dhCcKey(v, tab) {
+    if (v === 'records') return tab === 'odo' ? 'odo' : tab === 'ach' ? 'ach' : 'stats';
+    if (v === 'journal') return tab === 'boss' ? 'boss' : 'crew';
+    if (v === 'levels') return 'map';
+    return DH_CCBY[v] ? v : 'home';
+  }
+  function dhuCc(k) { const c = DH_CCBY[k]; if (!c) return; dhSfx8('tab'); DHU.cc = k; c[3](); dhuCcSync(); }
+  function dhuCcRail(k) {
+    return `<div class="dh-rail" id="dhRail">${DH_CC.map(([key, n, ic]) => `<button data-cc="${key}" class="${key === k ? 'on' : ''}">${dhuCcIco(ic)}<span>${n}</span>${dhCcReady(key) ? '<i></i>' : ''}</button>`).join('')}</div>`;
+  }
+  const dhuCcIco = ic => { const u = typeof dhIco3 === 'function' ? dhIco3(ic) : null; return u ? `<img src="${u}" alt="" draggable="false">` : `<em>${IC(ic === 'skull' ? 'skull' : ic === 'chart' ? 'trophy' : 'star')}</em>`; };
+  // the rail follows the panel and its tab
+  function dhuCcSync(tab) {
+    const r = dhuE('dhRail'); if (!r) return; const k = DHU.tab === 'home' ? 'home' : dhCcKey(DHU.tab, tab || (DHU.tab === 'records' ? DHU.rTab : DHU.tab === 'journal' ? DHU.jTab : ''));
+    const h = document.querySelector('#dhSheet .dh-sh h2'); if (h && DH_CCBY[k]) h.innerHTML = '<small>CONVOY COMMAND CENTER</small>' + esc(DH_CCBY[k][1].toUpperCase());
+    for (const b of r.children) { const on = b.dataset.cc === k; b.classList.toggle('on', on); if (on) { const L = b.offsetLeft - r.clientWidth / 2 + b.offsetWidth / 2; r.scrollTo ? r.scrollTo({ left: L, behavior: 'smooth' }) : (r.scrollLeft = L); } }
+  }
+  function dhuCcWire(sh) { const r = sh.querySelector('#dhRail'); if (!r) return; r.onclick = e => { const b = e.target.closest('button[data-cc]'); if (!b) return; e.stopPropagation(); dhuCc(b.dataset.cc); }; setTimeout(() => dhuCcSync(), 30); }
+  // something waiting in a section: the light on its button
+  function dhCcReady(k) {
+    try {
+      const d = dhS();
+      switch (k) {
+        case 'expand': return dhuExpReady(); case 'craft': return dhuCraftReady(); case 'crew': return dhuCrewReady();
+        case 'shop': return DH_EQ.some(e => !d.items.some(q => q.id === e.id) && d.gears >= e.c && d.best >= (e.lv || 0) && d.tier >= (e.tier || 0));
+        case 'odo': { const nx = DH_ODO.find(q => !d.odo.c[q.mi]); return !!nx && d.st.dist / DH_MILE_U >= nx.mi * .9; }
+      }
+    } catch (e) {}
+    return false;
+  }
+  // the overview: every system at a glance
+  function dhuCcRead(k) {
+    const d = dhS(), f1 = typeof dhMiF === 'function' ? dhMiF : v => v.toFixed(1);
+    try {
+      switch (k) {
+        case 'build': { const n = d.items.filter(q => q.on).length; return [DH_TIERS[d.tier].n, `Tier ${d.tier + 1} of ${DH_TIERS.length} · ${n} piece${n === 1 ? '' : 's'} mounted`, (d.tier + 1) / DH_TIERS.length]; }
+        case 'shop': { const own = new Set(d.items.map(q => q.id)).size; return [`${own} of ${DH_EQ.length} kinds owned`, `${d.items.length} pieces · ${fmt(d.st.ups)} upgrades made`, own / DH_EQ.length]; }
+        case 'expand': { const n = dhPlats().length, m = dhPlatMax(); return [`${n} of ${m} platforms`, n ? dhPlats().map(p => DH_PBY[p.t] ? DH_PBY[p.t].sn : p.t).slice(0, 2).join(', ') + (n > 2 ? '…' : '') : 'Nothing hitched yet', m ? n / m : 0]; }
+        case 'crew': { const C = d.crew, own = C ? Object.keys(C.own).length : 0, on = typeof dhOnDuty === 'function' ? dhOnDuty().length : 0; return [`${own} recruited · ${on} on duty`, C && C.wait.length ? `${C.wait.length} waiting at the gate` : `${dhCrewSum().found} of ${DH_CREW.length} found`, own / DH_CREW.length]; }
+        case 'craft': { const mk = DH_MOD.reduce((s, M) => s + dhMod(M.id), 0); return [`${mk} of ${DH_MOD.length * 5} module marks`, dhuCraftReady() ? 'Something is ready to build' : 'Find more parts to build', mk / (DH_MOD.length * 5)]; }
+        case 'inv': { let n = 0, k2 = 0; for (const m of DH_MAT) { const q = d.craft.m[m.id] || 0; n += q; if (q) k2++; } return [`${fmt(n)} parts`, `${k2} of ${DH_MAT.length} kinds · ${fmt(d.gears)} gears`, k2 / DH_MAT.length]; }
+        case 'map': { const s = DH_REG.filter(g => d.reg.seen[g.id]).length, c = DH_REG.filter(g => d.reg.done[g.id]).length; return [`${s} of ${DH_REG.length} regions found`, `${c} cleared · best level ${d.best}`, s / DH_REG.length]; }
+        case 'odo': { const mi = d.st.dist / DH_MILE_U, nx = DH_ODO.find(q => !d.odo.c[q.mi]); return [`${f1(mi)} lifetime miles`, nx ? `Next reward at ${fmt(nx.mi)} mi` : 'Every reward collected', nx ? mi / nx.mi : 1]; }
+        case 'boss': { const n = d.bx ? Object.keys(d.bx.k).length : 0; return [`${n} of ${DH_BOSS15.length} defeated`, `${d.bx ? d.bx.golds : 0} golden zombies`, n / DH_BOSS15.length]; }
+        case 'ach': { const n = Object.keys(d.ach).length; return [`${n} of ${DH_ACH.length} unlocked`, `Collection ${dhCollect().pct}%`, n / DH_ACH.length]; }
+        case 'paint': { const n = DH_COS.filter(c => d.cown[c.id]).length; return [`${n} of ${DH_COS.length} looks`, d.title ? 'Title: ' + d.title : 'No title worn', n / DH_COS.length]; }
+        case 'stats': return [`${fmt(d.st.kills)} zombies`, `${fmt(d.st.waves)} waves · ${Math.floor(d.st.time / 60)} min on the road`, -1];
+      }
+    } catch (e) {}
+    return ['', '', -1];
+  }
+  function dhuCcHome() {
+    DHU.cc = 'home'; dhuOpen('home');
+  }
+  function dhuCcHomeBody() {
+    const body = dhuE('dhBody'), d = dhS(); dhuE('dhTabs').innerHTML = '';
+    body.innerHTML = `<div class="dh-cc-hd"><div class="dh-cc-scr"><small>CONVOY</small><b>${esc(d.name || 'The Rolling Fortress')}</b><span>${esc(DH_TIERS[d.tier].n)}${d.title ? ' · ' + esc(d.title) : ''}</span></div><div class="dh-cc-dial"><b>${d.best}</b><small>BEST LEVEL</small></div></div>
+      <div class="dh-ccg">${DH_CC.slice(1).map(([k, n, ic], i) => { const [a, b, p] = dhuCcRead(k), rd = dhCcReady(k); return `<button class="dh-ccc${rd ? ' rd' : ''}" data-cc="${k}" style="animation-delay:${i * 28}ms"><span class="led"></span>${dhuCcIco(ic)}<div><h3>${n}</h3><p>${esc(a)}</p><small>${esc(b)}</small>${p >= 0 ? `<u><b style="width:${Math.max(2, Math.min(100, p * 100)).toFixed(1)}%"></b></u>` : ''}</div></button>`; }).join('')}</div>`;
+    body.onclick = e => { const b = e.target.closest('button[data-cc]'); if (!b) return; e.stopPropagation(); dhuCc(b.dataset.cc); };
+  }
+
+  /* ---------- the new 3D icons ---------- */
+  DHICO_M.gauge = b => { dC(b, 0, .1, 0, 1.15, .2, '#2e3238', 0, 0, 24); dC(b, 0, .24, 0, 1, .08, '#e8e0cc', 0, 0, 24); for (let i = 0; i <= 8; i++) { const a = Math.PI * (1.1 + i / 8 * .8); dB(b, Math.cos(a) * .78, .3, -Math.sin(a) * .78, .1, .05, .1, i > 6 ? '#c83a2a' : '#2a2a2e'); } dR(b, .25, .32, -.22, .08, .05, .75, '#c83a2a', 0, -.85, 0); dS(b, 0, .34, 0, .14, '#2a2a2e'); };
+  DHICO_ROT.gauge = [1.05, 0];
+  DHICO_M.odo = b => { dB(b, 0, .1, 0, 2, .25, 1.1, '#3a3e46'); dB(b, 0, .3, 0, 1.8, .2, .9, '#1c1d21'); for (let i = 0; i < 5; i++) { dB(b, -.68 + i * .34, .45, .1, .28, .14, .5, i === 4 ? '#ffd27a' : '#e8e0cc'); dB(b, -.68 + i * .34, .45, .1, .26, .02, .52, '#9a9a9a'); } };
+  DHICO_ROT.odo = [.5, -.25];
+  DHICO_M.skull = b => { dS(b, 0, 1, 0, .8, '#e8e0cc', 1, .95, 1, 18); dB(b, 0, .4, .12, .9, .45, .7, '#e8e0cc'); dS(b, -.3, 1.0, .62, .2, '#1c1d21', 1, 1.1, .6); dS(b, .3, 1.0, .62, .2, '#1c1d21', 1, 1.1, .6); for (let i = 0; i < 4; i++) dB(b, -.24 + i * .16, .3, .48, .1, .18, .06, '#c8c0a8'); dK(b, -.5, 1.65, 0, .14, .5, '#ff8a3a', 8); dK(b, .5, 1.65, 0, .14, .5, '#ff8a3a', 8); };
+  DHICO_ROT.skull = [.15, -.4];
+  DHICO_M.chart = b => { dB(b, 0, .05, 0, 2, .1, 1, '#2e3238'); [[.6, '#5ac84a'], [1.1, '#ffb347'], [.85, '#6a9af0'], [1.5, '#ff6a4a']].forEach(([h, c], i) => dB(b, -.7 + i * .47, .1 + h / 2, 0, .34, h, .5, c)); };
+  DHICO_ROT.chart = [.3, -.5];
+  DHICO_M.deck = b => { for (let k = 0; k < 2; k++) { const z = k * 1.25 - .6; dB(b, 0, .45, z, 1.5, .14, 1.05, k ? '#7a6a52' : '#8d9096'); for (const x of [-.6, .6]) for (const zz of [-.35, .35]) dC(b, x, .2, z + zz, .2, .16, '#1c1d21', 0, Math.PI / 2, 12); } dB(b, 0, .45, .02, .2, .08, .3, '#4a4e56'); dB(b, .4, .75, -.6, .5, .45, .5, '#c8962a'); dB(b, -.3, .65, .65, .6, .26, .4, '#5a7a4a'); };
+  DHICO_ROT.deck = [.45, -.7];
+
+  /* ---------- sounds ---------- */
+  function dhSfx8(k) {
+    try {
+      const out = dhOut(); if (!out) return; const t = AU.ctx.currentTime + .005;
+      if (k === 'recruit') { auNoise(.25, .05, 'lowpass', 1200, 300, out, t, .8, true); [0, 4, 7, 12].forEach((s, i) => auRing(523 * Math.pow(2, s / 12), [[1, 1], [2, .35], [3, .12]], .6, .07, out, t + .1 + i * .09)); auTone('triangle', 262, 262, .7, .05, out, t + .1, .03); }
+      else if (k === 'odo') { for (let i = 0; i < 6; i++) auNoise(.02, .05, 'highpass', 3000, 4000, out, t + i * .045, 2); [0, 7, 12, 19].forEach((s, i) => auRing(784 * Math.pow(2, s / 12), [[1, 1], [2.01, .4]], .55, .065, out, t + .3 + i * .1)); auTone('sawtooth', 196, 196, .7, .035, out, t + .3, .04); }
+      else if (k === 'tab') { auNoise(.09, .05, 'bandpass', 1800, 700, out, t, 2.5); auRing(rr(900, 1100), [[1, 1], [2.7, .3]], .08, .03, out, t + .02); }
+      else if (k === 'shutter') { auNoise(.35, .07, 'bandpass', 700, 2400, out, t, 1.4); for (let i = 0; i < 4; i++) auRing(rr(400, 700), [[1, 1], [2.76, .45]], .14, .03, out, t + .05 + i * .07); }
+      else if (k === 'clank') { auRing(rr(160, 260), [[1, 1], [2.76, .5], [5.4, .2]], .35, .022, out, t); auNoise(.06, .02, 'bandpass', 1400, 900, out, t, 1.5); }
+    } catch (e) {}
+  }
+  // snow hissing past, and the couplings between platforms clanking more the longer the convoy
+  function dhAmb8(dt, run, mix, tun, on) {
+    if (!DHAM.snow) return; const t = AU.ctx.currentTime, sn = tun ? 0 : mix('snow');
+    DHAM.snow.g.gain.setTargetAtTime(sn * .045 * on, t, 1.5);
+    if (!run || DH.pause) return; const n = typeof dhPlats === 'function' ? dhPlats().length : 0;
+    if (n && Math.random() < dt * (.35 + n * .18) * Math.min(1, (run.spd || 0) / 8)) dhSfx8('clank');
+  }
+  const dhBuzzOk = () => !(S && S.dh && S.dh.set && S.dh.set.buzz === false);
+
+  const DH_CCCSS = `
+.dh-rail{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -12px 8px;padding:6px 12px 8px;background:linear-gradient(180deg,#3a3f48,#2a2e36 60%,#20232a);border-top:2px solid #0e1014;border-bottom:2px solid #0e1014;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -3px 6px rgba(0,0,0,.35);flex:none;position:relative}
+.dh-rail::-webkit-scrollbar{display:none}
+.dh-rail button{flex:none;min-width:58px;white-space:nowrap;padding-left:6px!important;padding-right:6px!important;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px 5px;border-radius:10px;border:2px solid transparent;background:transparent;color:#aeb6c2;font:800 9.5px/1.05 var(--u-fb);letter-spacing:.02em;text-transform:uppercase;position:relative;transition:background .15s,transform .1s}
+.dh-rail button img{width:34px;height:34px;filter:saturate(.55) brightness(.85);transition:filter .15s,transform .15s}.dh-rail button em{font-size:22px;height:34px;display:flex;align-items:center}
+.dh-rail button.on{background:linear-gradient(180deg,#ffcf6a,#ff9a2a);border-color:#0e1014;color:#1c1d21;box-shadow:0 3px 0 #0e1014}.dh-rail button.on img{filter:none;transform:scale(1.08)}
+.dh-rail button:active{transform:scale(.94)}
+.dh-rail button i{position:absolute;top:3px;right:9px;width:9px;height:9px;border-radius:50%;background:#7bff5a;box-shadow:0 0 6px #7bff5a;border:1.5px solid #0e1014;animation:dhLed 1.4s ease-in-out infinite}
+@keyframes dhLed{50%{opacity:.35;box-shadow:0 0 1px #7bff5a}}
+.dh-sh h2 small{display:block;font:800 9px/1 var(--u-fb);letter-spacing:.18em;color:#ffb347;-webkit-text-stroke:0;margin-bottom:3px}
+.dh-sheet.full{background:linear-gradient(180deg,rgba(255,255,255,.025),transparent 120px),repeating-linear-gradient(90deg,rgba(255,255,255,.012) 0 2px,transparent 2px 5px),linear-gradient(#24282f,#15171c)!important}
+.dh-body>.dh-list>*,.dh-body>.dh-inv>*,.dh-body>.dh-rcs>*,.dh-body>.dh-sw>*{animation:dhIn .28s ease-out both}
+.dh-body>*>*:nth-child(2){animation-delay:.03s}.dh-body>*>*:nth-child(3){animation-delay:.06s}.dh-body>*>*:nth-child(4){animation-delay:.09s}.dh-body>*>*:nth-child(5){animation-delay:.12s}.dh-body>*>*:nth-child(6){animation-delay:.15s}.dh-body>*>*:nth-child(n+7){animation-delay:.18s}
+@keyframes dhIn{from{opacity:0;transform:translateY(8px)}}
+.dh-cc-hd{display:flex;gap:10px;margin-bottom:10px}
+.dh-cc-scr{flex:1;min-width:0;border-radius:12px;padding:9px 11px;background:#0f1a14;border:2px solid #0e1014;box-shadow:inset 0 0 18px rgba(80,255,120,.12),inset 0 2px 6px #000;color:#9bff9a;position:relative;overflow:hidden}
+.dh-cc-scr:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);pointer-events:none}
+.dh-cc-scr small{font:800 9px/1 var(--u-fb);letter-spacing:.18em;opacity:.7}.dh-cc-scr b{display:block;font:400 19px/1.15 var(--u-fh);color:#c8ffc0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 8px rgba(120,255,140,.45)}.dh-cc-scr span{font:700 11px/1.2 var(--u-fb)}
+.dh-cc-dial{flex:none;width:84px;border-radius:12px;background:radial-gradient(circle at 50% 35%,#3a3f48,#1c1e24);border:2px solid #0e1014;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 2px 0 rgba(255,255,255,.12)}
+.dh-cc-dial b{font:400 28px/1 var(--u-fh);color:#ffd27a}.dh-cc-dial small{font:800 8px/1 var(--u-fb);letter-spacing:.1em;color:#aeb6c2;margin-top:3px}
+.dh-ccg{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.dh-ccc{position:relative;display:flex;align-items:center;gap:8px;text-align:left;padding:9px 9px 9px 7px;border-radius:13px;border:2px solid #0e1014;color:#eef0f4;background:linear-gradient(180deg,#434a58,#2f3440 55%,#262a33);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 4px 0 #0e1014;animation:dhIn .3s ease-out both;transition:transform .08s}
+.dh-ccc:before,.dh-ccc:after{content:'';position:absolute;top:5px;width:5px;height:5px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#9aa3ad,#3a3e46);box-shadow:0 1px 0 rgba(0,0,0,.6)}.dh-ccc:before{left:5px}.dh-ccc:after{right:5px}
+.dh-ccc:active{transform:translateY(3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 0 #0e1014}
+.dh-ccc img{width:44px;height:44px;flex:none}.dh-ccc em{font-size:26px;width:44px;text-align:center}
+.dh-ccc div{min-width:0;flex:1}.dh-ccc h3{margin:0;font:400 15px/1.05 var(--u-fh)}.dh-ccc p{margin:2px 0 0;font:800 11px/1.2 var(--u-fb);color:#ffd27a}.dh-ccc small{display:block;font:700 10px/1.25 var(--u-fb);color:#aeb6c2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dh-ccc u{display:block;height:4px;border-radius:2px;background:#1c1e24;margin-top:5px;overflow:hidden}.dh-ccc u b{display:block;height:100%;background:linear-gradient(90deg,#ff9a2a,#ffd27a)}
+.dh-ccc .led{position:absolute;right:8px;bottom:8px;width:7px;height:7px;border-radius:50%;background:#3a3e46;border:1.5px solid #0e1014}.dh-ccc.rd .led{background:#7bff5a;box-shadow:0 0 6px #7bff5a;animation:dhLed 1.4s infinite}
+.dh-ccc.rd{border-color:#3c9e48}
+.dh-cc{border-radius:16px;padding:7px 8px 10px;background:linear-gradient(180deg,#3d434e,#2a2e36);border:2px solid #0e1014;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 4px 0 #0e1014;position:relative}
+.dh-cc:before,.dh-cc:after{content:'';position:absolute;top:8px;width:6px;height:6px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#aab2bc,#3a3e46)}.dh-cc:before{left:7px}.dh-cc:after{right:7px}
+.dh-cch{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 10px 7px 16px}
+.dh-cch b{font:800 10px/1 var(--u-fb);letter-spacing:.1em;white-space:nowrap;color:#ffb347;text-shadow:0 1px 0 #000}
+.dh-cch button{border:2px solid #0e1014;border-radius:99px;padding:5px 10px;background:linear-gradient(180deg,#ffcf6a,#ff9a2a);color:#1c1d21;font:800 10px/1 var(--u-fb);letter-spacing:.06em;box-shadow:0 2px 0 #0e1014;display:flex;align-items:center;gap:5px}
+.dh-cch button i{width:7px;height:7px;border-radius:50%;background:#1c7a2a;box-shadow:0 0 0 1.5px #0e1014;animation:dhLed 1.4s infinite}
+.dh-tile i{animation:dhBadge 1.6s ease-in-out infinite}@keyframes dhBadge{50%{transform:scale(1.18)}}
+.dh-tile:active{transform:translateY(3px) scale(.97)!important}`;
+  function dhCcCss() { if (document.getElementById('dhCcCss')) return; const s = document.createElement('style'); s.id = 'dhCcCss'; s.textContent = DH_CCCSS; document.head.appendChild(s); }
+  try { dhCcCss(); } catch (e) {}
+  try { if (GAME.test && GAME.test.dh) GAME.test.dh.cc = { open: k => dhuCc(k || 'home'), list: () => DH_CC.map(c => c[0]), read: k => dhuCcRead(k), ready: k => dhCcReady(k) }; } catch (e) {}
   /* HQ: the game's IIFE (opened in 00-game.js) closes here, after the headquarters parts 91-96, so every part shares one scope */
 })();
 

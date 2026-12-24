@@ -41,9 +41,10 @@
     o.plat = dhPlatFix(d.plat, d, o);
     o.crew = dhCrewFix(d.crew); o.bx = dhBossFix(d.bx);   // the survivors (97j)   // the convoy's platforms (97i); old trailer sections become standard platforms
     o.craft = dhCraftFix(d.craft);   // parts, blueprints, modules, kits and canisters (97h)   // regions found and cleared, the time of day, the weathers seen (97g)
-    o.title = typeof d.title === 'string' && DH_MILE.some(m => m.t === d.title) ? d.title : '';
+    o.odo = dhOdoFix(d.odo); o.tt = dhTitleFix(d.tt, o);   // mileage and collection rewards collected, titles earned (97l)
+    o.title = dhTitleOk(d.title) && o.tt[d.title] ? d.title : '';
     o.name = typeof d.name === 'string' ? d.name.replace(/[\u0000-\u001f<>&"`\\]/g, '').slice(0, 22) : '';
-    o.set = { auto: false, sfx: !d.set || d.set.sfx !== false, shake: !d.set || d.set.shake !== false, wfx: !d.set || d.set.wfx !== false };
+    o.set = { auto: false, buzz: !d.set || d.set.buzz !== false, sfx: !d.set || d.set.sfx !== false, shake: !d.set || d.set.shake !== false, wfx: !d.set || d.set.wfx !== false };
     o.intro = !!d.intro;
     // the fortress's condition, as a share of its full condition: it carries over from wave to wave and level to level until it is destroyed
     o.hpK = dhN(d.hpK, 0, 1, 1); if (!(o.hpK > 0)) o.hpK = 1;
@@ -213,6 +214,7 @@
     if (h.craft) return 'Craft it in the workshop';
     if (h.crew) return h.crew;
     if (h.boss) return 'First win against ' + DH_BBY[h.boss].n.replace(/^THE /, 'the ').toLowerCase().replace(/(^|\s)\S/g, m => m.toUpperCase());
+    if (h.odo || h.coll) return dhCosWhy8(h);
     if (h.g) return '';
     return '';
   }
@@ -254,7 +256,7 @@
     d.lr[L] = 1; dhGearAdd(g);
     if (L > d.best) d.best = L; d.cur = Math.min(d.best + 1, L + 1);
     const m = DH_MILE.find(q => q.L === L);
-    if (m && !d.mile[L]) { d.mile[L] = 1; out.mile = m; dhGearAdd(m.g); for (const id of m.cos) if (DH_CBY[id]) { d.cown[id] = 1; out.cos.push(DH_CBY[id]); } if (m.t) { out.title = m.t; d.title = m.t; } }
+    if (m && !d.mile[L]) { d.mile[L] = 1; out.mile = m; dhGearAdd(m.g); for (const id of m.cos) if (DH_CBY[id]) { d.cown[id] = 1; out.cos.push(DH_CBY[id]); } if (m.t) { out.title = m.t; d.title = m.t; d.tt[m.t] = 1; } }
     d.st.bestRun = Math.max(d.st.bestRun, run ? run.kills : 0);
     dhRegLevelDone(L, out);
     dhCraftLevelDone(L, out);
@@ -276,10 +278,11 @@
   // awards every achievement now reached (its gears, its cosmetic if any); returns the new ones
   function dhAchCheck() {
     const d = dhS(), got = [];
-    for (const a of DH_ACH) { if (d.ach[a.id] || dhStatOf(a.stat) < a.need) continue; d.ach[a.id] = 1; dhGearAdd(a.g); if (a.m) dhMatAdd(a.m); got.push(a); }
+    for (const a of DH_ACH) { if (d.ach[a.id] || dhStatOf(a.stat) < a.need) continue; d.ach[a.id] = 1; dhGearAdd(a.g); if (a.m) dhMatAdd(a.m); if (a.t) { d.tt[a.t] = 1; if (!d.title) d.title = a.t; } got.push(a); }
     // cosmetics unlocked by an achievement or a level are free: claim them as soon as they can be
     for (const c of DH_COS) if (!d.cown[c.id] && !c.how.g && !c.how.mile && (c.how.lvl || c.how.ach) && !c.how.reg && !dhCosWhy(c)) d.cown[c.id] = 1;
     if (got.length && typeof dhuAchToast === 'function') for (const a of got) dhuAchToast(a);
+    dhOdoCheck();   // mileage and collection rewards (97l)
     return got;
   }
 
@@ -375,7 +378,7 @@
     } catch (e) {}
   }
   function dhBuzz(ms) {
-    if (S && S.set && S.set.haptics === false) return;
+    if (S && S.set && S.set.haptics === false) return; if (!dhBuzzOk()) return;
     try { const H = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Haptics; if (H) H.impact({ style: ms >= 45 ? 'HEAVY' : ms >= 20 ? 'MEDIUM' : 'LIGHT' }); else if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
   }
 
