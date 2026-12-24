@@ -384,7 +384,9 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !playing) { if (!$('howOv').hidden) $('howOv').hidden = true; else if (!$('resOv').hidden) $('resOv').hidden = true; else $('back').click(); } });
   P.addEventListener && P.addEventListener('pbx-auth', () => setTimeout(load, 300));
   setInterval(() => { if (!playing && S && document.visibilityState === 'visible') { (S.live ? loadBoard() : null); } }, 15000);
-  load();
+  /* Pulsebox's sign-in can still be finishing when this page opens: wait a moment for it, and load again once it lands */
+  (async () => { for (let i = 0; i < 30 && !user(); i++) await new Promise(r => setTimeout(r, 100)); load();
+    let was = !!user(); setInterval(() => { const now = !!user(); if (now !== was) { was = now; load(); } }, 1000); })();
 })();
 </script>
 </body></html>
