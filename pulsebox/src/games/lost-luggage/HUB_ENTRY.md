@@ -29,4 +29,4 @@ Solo, no server needed. Never show the last case in pictures: it gives the endin
   },
 ```
 
-Not live yet.
+Live since 2026-12-24 (pin LLV).
