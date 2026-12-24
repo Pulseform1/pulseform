@@ -218,6 +218,9 @@ motion and sound → guide → playtest, balance, speed → cover and hub entry.
 
 (Written as they are made.)
 
+- **Storybook faces.** The first leaders were halfway to real people: sockets, lips, nostrils and staring eyes, and they were
+  uncanny. Now: large eyes under resting lids, a button nose, a mouth that is one line until it speaks. Mood lives in the lids,
+  brows and mouth corners. Never add lips, nostrils, eye bags or wrinkles cut into the skin.
 - **Paper, not glass.** The first interface was navy glass with gold edges, which every strategy game has. Paper reads better in
   daylight on a dim school screen, and leaves the player's colour as the strongest one. Colours are still written once, bright:
   `toInk` in 60-look.js darkens them wherever they sit on paper.
