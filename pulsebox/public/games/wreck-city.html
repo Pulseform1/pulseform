@@ -23234,13 +23234,17 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     const g = Math.floor(dhHullSpent(h, l) * .5); delete d.hull[id]; d.gears = Math.min(1e13, d.gears + g); DH.ver++; dhSave(); dhSfx('sell'); return g;
   }
   // paid repairs (gears): what it costs to bring the fortress back to full, and doing it
+  // repairs are hard work: one repair patches at most a third of the hull, costs about three times what it used to,
+  // and every further repair before the next level costs half as much again
+  const DH_REPC = .34;
+  function dhRepairPart() { const r = DH.run, d = dhS(), max = r ? r.F.max : dhStat().hp, hp = r ? r.F.hp : max * d.hpK, miss = Math.max(0, max - hp); return { max, hp, miss, fix: Math.min(miss, max * DH_REPC) }; }
   function dhRepairCost() {
-    const r = DH.run, d = dhS(), max = r ? r.F.max : dhStat().hp, hp = r ? r.F.hp : max * d.hpK, miss = Math.max(0, max - hp);
-    return miss < .5 ? 0 : Math.max(5, Math.ceil(miss * .6 * (1 + d.tier * .15)));
+    const d = dhS(), p = dhRepairPart();
+    return p.miss < .5 ? 0 : Math.max(15, Math.ceil(p.fix * 1.8 * (1 + d.tier * .25) * (1 + .5 * (d.repN || 0))));
   }
   function dhRepair() {
     const c = dhRepairCost(), d = dhS(), r = DH.run; if (!c || (r && (r.ph === 'dead' || r.ph === 'wave')) || !dhGearSpend(c)) return false;
-    if (r) r.F.hp = r.F.max; d.hpK = 1; dhSave(); dhSfx('up'); return true;
+    const p = dhRepairPart(), hp = Math.min(p.max, p.hp + p.fix); if (r) r.F.hp = hp; d.hpK = Math.min(1, hp / p.max); d.repN = (d.repN || 0) + 1; dhSave(); dhSfx('up'); return true;
   }
   function dhStore(u) { const d = dhS(), it = d.items.find(q => q.u === u); if (!it || !it.on) return false; it.on = false; DH.ver++; dhSave(); dhSfx('store'); return true; }
 
@@ -24525,7 +24529,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   const DH_MAXZ = 60;   // most zombies walking at once (the rest wait their turn)
   function dhRunStart(L) {
     const d = dhS(); L = Math.max(1, Math.min(d.best + 1, Math.floor(L || d.cur)));
-    dhUcOn(L);   // a fresh small truck, built up by upgrade cards (97o)
+    d.repN = 0; dhUcOn(L);   // repair prices reset; a fresh small truck, built up by upgrade cards (97o)
     const lv = dhLevel(L), st = dhStat();
     DH.bfx = { fire: 1, spd: 1 }; DH.run = { L, lv, wi: -1, wave: null, F: { x: 0, vx: 0, tx: 0, hp: Math.max(1, st.hp * d.hpK), max: st.hp, sh: st.sh, shMax: st.sh, shT: 0, shHit: 0, hitT: 0 }, st, spd: 0, dist: 0, zs: [], obs: [], shots: [], drones: [], kills: 0, gears: 0, gAcc: 0,
       t: 0, ph: 'intro', phT: 2.6, left: 0, spT: 0, obsT: 40, auto: false, manT: 0, mines: [], mineT: 1, reds: 0, boss: null, bossN: 0, escaped: 0, cleared: 0, dmgTaken: 0 };
@@ -24535,7 +24539,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   }
   function dhRunAbandon() { const r = DH.run; if (!r) return; dhHpKeep(); dhRunSaveStats(); DH.run = null; DH.ph = 'garage'; DH.pause = false; dhEngine(false); dhUcOff(); }
   // the fortress's condition goes into the save (a destroyed one comes back at full)
-  function dhHpKeep() { const r = DH.run, d = dhS(); if (!r || !d) return; d.hpK = r.ph === 'dead' || r.F.hp <= 0 ? 1 : Math.max(.01, Math.min(1, r.F.hp / r.F.max)); }
+  function dhHpKeep() { const r = DH.run, d = dhS(); if (!r || !d) return; d.hpK = r.ph === 'dead' || r.F.hp <= 0 ? .4 : Math.max(.01, Math.min(1, r.F.hp / r.F.max)); }
   function dhRunSaveStats() { dhAchCheck(); dhSave(); }
   // the next wave (from the break panel's Continue, or its countdown)
   function dhWaveGo() {
@@ -24660,7 +24664,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     if (F.hp <= 0) dhFortDown();
   }
   function dhFortDown() {
-    const r = DH.run; if (r.ph === 'dead') return; if (dhUcRevive(r)) return; r.F.hp = 0; r.ph = 'dead'; r.phT = 2.4; dhS().st.fails++; dhS().hpK = 1;
+    const r = DH.run; if (r.ph === 'dead') return; if (dhUcRevive(r)) return; r.F.hp = 0; r.ph = 'dead'; r.phT = 2.4; dhS().st.fails++; dhS().hpK = .4; /* towed home a wreck: the next try starts badly hurt unless repaired */
     const F = DHW.fort; for (let i = 0; i < 8; i++) setTimeout(() => { if (!DH.run) return; const x = r.F.x + rr(-F.half, F.half), z = rr(F.minZ, F.maxZ); dhFire(x, F.yd, z, 0, 4, 0, 1.6); dhPuff(x, F.yd, z, 4, '#3a3a3e', 1); dhSfx('boom', .6); }, i * 180);
     DHW.shake = 2; dhBuzz(80); dhSfx('crash'); dhSave();
   }
@@ -25155,11 +25159,12 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   function IC3(n) { const u = typeof dhIco3 === 'function' ? dhIco3(n) : null; return u ? `<img class="ic3" src="${u}" alt="" draggable="false">` : IC(n === 'wrench' ? 'wrench' : n); }
   function dhuRepBtn(el, after) {
     if (!el) return; const draw = () => { const c = dhRepairCost(), r = DH.run, k = r ? r.F.hp / r.F.max : dhS().hpK; el.classList.toggle('full', !c);
-      el.innerHTML = `${IC3(c ? 'wrench' : 'check')}${c ? 'Repair ' + Math.round(k * 100) + '%' : 'Full condition'}${c ? `<span class="dh-g">${IC('gear')}<b>${fmt(c)}</b></span>` : ''}`; };
+      el.innerHTML = `${IC3(c ? 'wrench' : 'check')}${c ? 'Repair +' + Math.round(Math.min(1 - k, DH_REPC) * 100) + '%' : 'Full condition'}${c ? `<span class="dh-g">${IC('gear')}<b>${fmt(c)}</b></span>` : ''}`; };
     draw(); el.onclick = null;
     dhuClick(el, () => { const c = dhRepairCost(); if (!c) return; if (dhS().gears < c) return dhuNoGears(c);
       const was = DHU.brkI; if (was) clearInterval(DHU.brkI);
-      dhuAsk('Repair the fortress?', `Back to full condition for ${dhuG(c)}. Damage otherwise stays from wave to wave and level to level until the fortress is destroyed.`, 'Repair', () => { if (dhRepair()) { dhuToast('Fortress repaired', 'check'); dhuRefreshG(); } draw(); if (after) after(); });
+      const P = dhRepairPart(), to = Math.round(Math.min(P.max, P.hp + P.fix) / P.max * 100);
+      dhuAsk('Repair the fortress?', `Patch it up to ${to}% condition for ${dhuG(c)}. A repair fixes a third of the hull at most, and each one costs more until your next level. Damage stays from wave to wave and level to level.`, 'Repair', () => { if (dhRepair()) { dhuToast('Fortress patched up', 'check'); dhuRefreshG(); } draw(); if (after) after(); });
       if (was && DH.run && DH.run.ph === 'break') DHU.brkI = setInterval(() => { if (DH.pause || DHU.tab || document.querySelector('#dhUI .dh-dlg')) return; DHU.brkT--; const t = dhuE('dhCT'); if (t) t.textContent = DHU.brkT; if (DHU.brkT <= 0) dhuCont(); }, 1000);
     });
   }
@@ -25810,7 +25815,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     const s = it.s, R = DH_RAR[s.rar], d = dhS(), rt = r.ro.route && r.ro.route.on ? r.ro.route.def : null, out = [];
     const base = (6 + dhLevelReward(r.L) * .15) * DH_GK, g = Math.max(3, Math.round(base * rr(R.g[0], R.g[1]) * dhRoamK('sup')));
     if (!s.cos) { dhGearAdd(g); r.gears += g; out.push({ ic: 'gear', t: '+' + fmt(g) + ' gears' }); dhGearFly(it.side * (DH_RW + 6), 3, dhRoamMid(), Math.min(g, 99)); }
-    if (s.rep > 0 && r.F.hp < r.F.max) { const was = r.F.hp; r.F.hp = Math.min(r.F.max, r.F.hp + r.F.max * s.rep); out.push({ ic: 'wrench', t: s.rep >= 1 ? 'Fully repaired' : 'Repaired ' + Math.round((r.F.hp - was) / r.F.max * 100) + '%' }); }
+    if (s.rep > 0 && r.F.hp < r.F.max) { const was = r.F.hp; r.F.hp = Math.min(r.F.max, r.F.hp + r.F.max * s.rep * .5); /* salvage stops patch half what they did */ out.push({ ic: 'wrench', t: s.rep >= 1 ? 'Fully repaired' : 'Repaired ' + Math.round((r.F.hp - was) / r.F.max * 100) + '%' }); }
     if (s.bon.length && Math.random() < R.bon) { const b = s.bon[Math.floor(Math.random() * s.bon.length)]; dhBonAdd(b); out.push({ ic: DH_BON[b].ic, t: DH_BON[b].n + ' · ' + DH_BON[b].t + 's', c: DH_BON[b].c }); }
     const cosK = s.cos ? 1 : R.cos * (rt && rt.cos || 1);
     if (Math.random() < cosK) { const c = dhCosFind(); if (c) out.push({ ic: 'star', t: 'Found: ' + c.n, c: '#ffd04a' }); else if (s.cos) { const g2 = Math.round(base * 4); dhGearAdd(g2); r.gears += g2; out.push({ ic: 'gear', t: '+' + fmt(g2) + ' gears (every look is yours already)' }); } }

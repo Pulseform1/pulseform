@@ -313,11 +313,12 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   function IC3(n) { const u = typeof dhIco3 === 'function' ? dhIco3(n) : null; return u ? `<img class="ic3" src="${u}" alt="" draggable="false">` : IC(n === 'wrench' ? 'wrench' : n); }
   function dhuRepBtn(el, after) {
     if (!el) return; const draw = () => { const c = dhRepairCost(), r = DH.run, k = r ? r.F.hp / r.F.max : dhS().hpK; el.classList.toggle('full', !c);
-      el.innerHTML = `${IC3(c ? 'wrench' : 'check')}${c ? 'Repair ' + Math.round(k * 100) + '%' : 'Full condition'}${c ? `<span class="dh-g">${IC('gear')}<b>${fmt(c)}</b></span>` : ''}`; };
+      el.innerHTML = `${IC3(c ? 'wrench' : 'check')}${c ? 'Repair +' + Math.round(Math.min(1 - k, DH_REPC) * 100) + '%' : 'Full condition'}${c ? `<span class="dh-g">${IC('gear')}<b>${fmt(c)}</b></span>` : ''}`; };
     draw(); el.onclick = null;
     dhuClick(el, () => { const c = dhRepairCost(); if (!c) return; if (dhS().gears < c) return dhuNoGears(c);
       const was = DHU.brkI; if (was) clearInterval(DHU.brkI);
-      dhuAsk('Repair the fortress?', `Back to full condition for ${dhuG(c)}. Damage otherwise stays from wave to wave and level to level until the fortress is destroyed.`, 'Repair', () => { if (dhRepair()) { dhuToast('Fortress repaired', 'check'); dhuRefreshG(); } draw(); if (after) after(); });
+      const P = dhRepairPart(), to = Math.round(Math.min(P.max, P.hp + P.fix) / P.max * 100);
+      dhuAsk('Repair the fortress?', `Patch it up to ${to}% condition for ${dhuG(c)}. A repair fixes a third of the hull at most, and each one costs more until your next level. Damage stays from wave to wave and level to level.`, 'Repair', () => { if (dhRepair()) { dhuToast('Fortress patched up', 'check'); dhuRefreshG(); } draw(); if (after) after(); });
       if (was && DH.run && DH.run.ph === 'break') DHU.brkI = setInterval(() => { if (DH.pause || DHU.tab || document.querySelector('#dhUI .dh-dlg')) return; DHU.brkT--; const t = dhuE('dhCT'); if (t) t.textContent = DHU.brkT; if (DHU.brkT <= 0) dhuCont(); }, 1000);
     });
   }

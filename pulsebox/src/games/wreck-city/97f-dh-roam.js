@@ -241,7 +241,7 @@
     const s = it.s, R = DH_RAR[s.rar], d = dhS(), rt = r.ro.route && r.ro.route.on ? r.ro.route.def : null, out = [];
     const base = (6 + dhLevelReward(r.L) * .15) * DH_GK, g = Math.max(3, Math.round(base * rr(R.g[0], R.g[1]) * dhRoamK('sup')));
     if (!s.cos) { dhGearAdd(g); r.gears += g; out.push({ ic: 'gear', t: '+' + fmt(g) + ' gears' }); dhGearFly(it.side * (DH_RW + 6), 3, dhRoamMid(), Math.min(g, 99)); }
-    if (s.rep > 0 && r.F.hp < r.F.max) { const was = r.F.hp; r.F.hp = Math.min(r.F.max, r.F.hp + r.F.max * s.rep); out.push({ ic: 'wrench', t: s.rep >= 1 ? 'Fully repaired' : 'Repaired ' + Math.round((r.F.hp - was) / r.F.max * 100) + '%' }); }
+    if (s.rep > 0 && r.F.hp < r.F.max) { const was = r.F.hp; r.F.hp = Math.min(r.F.max, r.F.hp + r.F.max * s.rep * .5); /* salvage stops patch half what they did */ out.push({ ic: 'wrench', t: s.rep >= 1 ? 'Fully repaired' : 'Repaired ' + Math.round((r.F.hp - was) / r.F.max * 100) + '%' }); }
     if (s.bon.length && Math.random() < R.bon) { const b = s.bon[Math.floor(Math.random() * s.bon.length)]; dhBonAdd(b); out.push({ ic: DH_BON[b].ic, t: DH_BON[b].n + ' · ' + DH_BON[b].t + 's', c: DH_BON[b].c }); }
     const cosK = s.cos ? 1 : R.cos * (rt && rt.cos || 1);
     if (Math.random() < cosK) { const c = dhCosFind(); if (c) out.push({ ic: 'star', t: 'Found: ' + c.n, c: '#ffd04a' }); else if (s.cos) { const g2 = Math.round(base * 4); dhGearAdd(g2); r.gears += g2; out.push({ ic: 'gear', t: '+' + fmt(g2) + ' gears (every look is yours already)' }); } }
