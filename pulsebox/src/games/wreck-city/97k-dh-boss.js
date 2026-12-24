@@ -104,7 +104,8 @@
   function dhbOrg(b, geo, m, cf, def, inf, flat) {
     const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position, n = P.count, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), v = new THREE.Vector3();
     for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i); if (def) def(v); pos[i * 3] = v.x; pos[i * 3 + 1] = v.y; pos[i * 3 + 2] = v.z; }
-    const acc = flat ? null : new Map(), key = i => Math.round(pos[i * 3] * 400) + ',' + Math.round(pos[i * 3 + 1] * 400) + ',' + Math.round(pos[i * 3 + 2] * 400);
+    // a vertex's welded position as one exact number (each axis to 1/400 within +-40 units), else as text
+    const acc = flat ? null : new Map(), key = i => { const x = Math.round(pos[i * 3] * 400) + 16384, y = Math.round(pos[i * 3 + 1] * 400) + 16384, z = Math.round(pos[i * 3 + 2] * 400) + 16384; return (x | y | z) >>> 15 ? x + ',' + y + ',' + z : (x * 32768 + y) * 32768 + z; };
     for (let i = 0; i < n; i += 3) {
       const ax = pos[i * 3], ay = pos[i * 3 + 1], az = pos[i * 3 + 2], ux = pos[i * 3 + 3] - ax, uy = pos[i * 3 + 4] - ay, uz = pos[i * 3 + 5] - az, wx = pos[i * 3 + 6] - ax, wy = pos[i * 3 + 7] - ay, wz = pos[i * 3 + 8] - az;
       const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
@@ -122,11 +123,11 @@
   // a limb: a lathed capsule from its joint (top, radius r0) down -y to the next (radius r1), a muscle swell (bul at at),
   // front and back swells (fb, bb) and an oval section (sx, sz); both ends are round caps, so joints stay closed when they bend
   function dhbLimbGeo(len, r0, r1, o) {
-    const pts = [], N = o.n || 12, V2 = THREE.Vector2, cs = 5;
+    const pts = [], N = Math.max(4, Math.round((o.n || 12) * DHBQ.k)), V2 = THREE.Vector2, cs = DHBQ.k < 1 ? 4 : 5;
     for (let i = 0; i <= cs; i++) { const a = -Math.PI / 2 + i / cs * Math.PI / 2; pts.push(new V2(Math.max(.001, Math.cos(a) * r1), -len + Math.sin(a) * r1)); }
     for (let i = 1; i < N; i++) { const t = 1 - i / N; pts.push(new V2(r0 + (r1 - r0) * t + (o.bul || 0) * dhG(t, o.at == null ? .35 : o.at, o.bw || .22), -t * len)); }
     for (let i = 0; i <= cs; i++) { const a = i / cs * Math.PI / 2; pts.push(new V2(Math.max(.001, Math.cos(a) * r0), Math.sin(a) * r0)); }
-    return new THREE.LatheGeometry(pts, o.seg || 16);
+    return new THREE.LatheGeometry(pts, Math.max(6, Math.round((o.seg || 16) * DHBQ.k)));
   }
   function dhbCap(b, A, Bp, r0, r1, cf, o) {
     o = o || {}; const d = new THREE.Vector3(Bp[0] - A[0], Bp[1] - A[1], Bp[2] - A[2]), len = d.length() || .01; d.divideScalar(len);
@@ -135,7 +136,7 @@
       if (o.fb) v.z += o.fb * dhG(t, o.fa == null ? .4 : o.fa, .18) * dhP(u, 1.5); if (o.bb) v.z -= o.bb * dhG(t, o.ba == null ? .3 : o.ba, .18) * dhP(-u, 1.5); if (o.sx) v.x *= o.sx; if (o.sz) v.z *= o.sz; } : null;
     dhbOrg(b, dhbLimbGeo(len, r0, r1, o), m, cf, def, o.inf);
   }
-  function dhbSph(b, c, r, cf, s, def, seg) { seg = seg || 20; dhbOrg(b, new THREE.SphereGeometry(r, seg, Math.round(seg * .7)), new THREE.Matrix4().compose(new THREE.Vector3(c[0], c[1], c[2]), DHB_Q0, new THREE.Vector3(...(s || [1, 1, 1]))), cf, def); }
+  function dhbSph(b, c, r, cf, s, def, seg) { seg = Math.max(6, Math.round((seg || 20) * DHBQ.k)); dhbOrg(b, new THREE.SphereGeometry(r, seg, Math.round(seg * .7)), new THREE.Matrix4().compose(new THREE.Vector3(c[0], c[1], c[2]), DHB_Q0, new THREE.Vector3(...(s || [1, 1, 1]))), cf, def); }
   // a smooth curve through knots [[f, r], ...] (the torso's profile)
   function dhbCR(K, f) {
     let i = 0; while (i < K.length - 2 && f > K[i + 1][0]) i++;
@@ -152,7 +153,7 @@
     const def = v => { const f = v.y / T, r = R(f) || .001, u = cl(v.z / r, -1, 1), s = cl(v.x / r, -1, 1); v.z += bz(f, u, s); v.y += by(f, u, s); v.x *= Bd.sx; v.z *= Bd.sz; };
     const surf = (phi, f) => { const r = R(f), u = Math.cos(phi), s = Math.sin(phi); return new THREE.Vector3(r * s * Bd.sx, f * T + by(f, u, s), (r * u + bz(f, u, s)) * Bd.sz); };
     const sn = (phi, f) => { const p = surf(phi, f), a = surf(phi + .02, f).sub(p), c = surf(phi, f + .01).sub(p), n = new THREE.Vector3().crossVectors(a, c).normalize(); if (n.x * p.x + n.z * p.z < 0) n.negate(); return { p, n }; };
-    const geo = () => { const pts = []; for (let i = 0; i <= 44; i++) { const f = -.17 + i / 44 * 1.22; pts.push(new THREE.Vector2(Math.max(.001, R(f)), f * T)); } return new THREE.LatheGeometry(pts, 30); };
+    const geo = () => { const pts = [], NN = Math.round(44 * DHBQ.k); for (let i = 0; i <= NN; i++) { const f = -.17 + i / NN * 1.22; pts.push(new THREE.Vector2(Math.max(.001, R(f)), f * T)); } return new THREE.LatheGeometry(pts, Math.round(30 * DHBQ.k)); };
     return { R, def, surf, sn, geo, T };
   }
   // the material: lit, coloured per vertex, with a soft rim light in the boss's own colour
@@ -182,7 +183,7 @@
       v.x += Math.sign(nx) * F.cheek * dhG(ny, -.1, .12) * dhP(nz, 1); if (ny < -.05) v.x *= 1 - .12 * (-.05 - ny); };
     const cf = (v, n) => sk(v, n).multiplyScalar(1 - .55 * Math.min(1, sock(v.x - .36, v.y - .12) + sock(v.x + .36, v.y - .12)) * dhP(v.z, .5));
     const head = dhbPart(B, parent, x, y, z, b => {
-      dhbOrg(b, new THREE.SphereGeometry(1, 30, 22), new THREE.Matrix4().compose(new THREE.Vector3(0, .72 * hs, .12 * hs), DHB_Q0, new THREE.Vector3(F.hw * hs, F.hh * hs, F.hd * hs)), cf, def);
+      dhbOrg(b, new THREE.SphereGeometry(1, Math.round(30 * DHBQ.k), Math.round(22 * DHBQ.k)), new THREE.Matrix4().compose(new THREE.Vector3(0, .72 * hs, .12 * hs), DHB_Q0, new THREE.Vector3(F.hw * hs, F.hh * hs, F.hd * hs)), cf, def);
       dhbSph(b, H(0, -.4, .45), .36 * hs, dhbFlat('#2a0c0c'));
       for (let i = 0; i < F.teeth; i++) { const a = (-.5 + i / (F.teeth - 1)) * 1.3, p = H(Math.sin(a) * .6, -.36, Math.cos(a) * .72); dhbCap(b, p, [p[0], p[1] - .28 * hs * F.tooth, p[2] + .02], .075 * hs * F.tooth, .012, ivory, { seg: 8, n: 4 }); }
       for (const s of [-1, 1]) {
@@ -223,8 +224,10 @@
     dhbOrg(b, g, DHB_I, cf, v => { const a = v.x / (w / 2) * 1.2, r = rad + (-v.y) * .16; v.z = -(Math.cos(a) * r - rad) - .05 + .14 * Math.sin(v.x * 3 + v.y * .6) * (-v.y / L); v.x = Math.sin(a) * r * 1.05; });
   }
 
+  // detail: lighter bodies on the low graphics setting and in battery saver
+  const DHBQ = { k: 1 };
   function dhwBossModel(bd) {
-    dhbK();
+    dhbK(); DHBQ.k = typeof X === 'object' && X && (X.saver || (X.q && X.q.dust === 0)) ? .66 : 1;
     const Bd = Object.assign({}, DH_BDEF, DH_BUILD[bd.id] || {}); Bd.cl = Object.assign({}, Bd.cl); Bd.neckR = Bd.neckR || Bd.head * .5;
     const B = { id: bd.id, bd, Bd, g: new THREE.Group(), geos: [], fx: [], spin: [], extra: {}, J: {}, Js: [], tails: [] };
     B.mat = new THREE.MeshPhongMaterial({ color: 0xffffff, vertexColors: true, shininess: 24, specular: 0x2a2a2a, emissive: 0x000000 }); dhbRim(B.mat, bd.c);

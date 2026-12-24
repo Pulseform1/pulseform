@@ -11,7 +11,7 @@
       t: 0, ph: 'intro', phT: 2.6, left: 0, spT: 0, obsT: 40, auto: false, manT: 0, mines: [], mineT: 1, reds: 0, boss: null, bossN: 0, escaped: 0, cleared: 0, dmgTaken: 0 };
     dhRoamInit(DH.run); dhRegRunStart(DH.run); dhCraftRunStart(DH.run);
     dhWorldRunEnv(lv.env, L); d.envs[lv.env.id] = 1; d.cur = L; d.st.runs++; DH.ph = 'run'; DH.pause = false; DHW.camSnap = false;
-    dhAchCheck(); dhSave(); dhEngine(true); return DH.run;
+    dhAchCheck(); dhSave(); dhEngine(true); dhBossPre(DH.run); return DH.run;
   }
   function dhRunAbandon() { const r = DH.run; if (!r) return; dhHpKeep(); dhRunSaveStats(); DH.run = null; DH.ph = 'garage'; DH.pause = false; dhEngine(false); }
   // the fortress's condition goes into the save (a destroyed one comes back at full)
