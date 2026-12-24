@@ -25054,7 +25054,8 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
 
   /* ---------- the garage ---------- */
   function dhuGarage() {
-    if (!DH.run) dhUcOff(); DH.ph = 'garage'; DH.cover = false; DHU.tab = null; const d = dhS(), T = DH_TIERS[d.tier], L = d.cur, env = dhEnvOf(L);
+    if (!DH.run) dhUcOff(); DH.ph = 'garage'; DH.cover = false; DHU.tab = null; const d0 = dhS(); if (d0 && typeof dhUcTierL === 'function') d0.tier = Math.max(d0.tier || 0, dhUcTierL((d0.best || 0) + 1));   // the tier is earned on the road now
+    const d = dhS(), T = DH_TIERS[d.tier], L = d.cur, env = dhEnvOf(L);
     try { dhWorldSetEnv(env); } catch (e) {}
     // regions reached before the world map existed (or since the last visit) are found and paid for once
     try { const up = dhRegCatchUp(); if (up.length) { let g = 0; for (const u of up) g += u.g; setTimeout(() => dhuToast(`World map: +${fmt(g)} gears for regions you have reached`, 'gear'), 700); } } catch (e) {}
@@ -25069,8 +25070,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
       <div class="dh-cond"><div class="dh-cbar ${cls}"><b style="width:${hk}%"></b><u></u><em></em><span>CONDITION ${hk}%</span></div><button class="u-btn dh-rep" id="dhRepG"></button></div>
       <button class="dh-drive" id="dhGo"><span class="dh-dp">${DHU_PLAY}</span><span class="dh-dt">DRIVE<small>${esc(env.n)}</small></span><span class="dh-dl"><small>LEVEL</small>${L}${note ? `<em>${note}</em>` : ''}</span></button>
       <div class="dh-cc"><div class="dh-cch"><b>CONVOY COMMAND CENTER</b><button id="dhCC"><i></i>OVERVIEW</button></div><div class="dh-grid g5">
-        <button class="dh-tile" data-v="deck" data-c="b">${IC3('grid')}Cards</button><button class="dh-tile" data-v="shop" data-c="r">${IC3('cart')}Shop</button><button class="dh-tile" data-v="expand" data-c="g">${IC3('garage')}Expand${dhuExpReady() ? '<i>!</i>' : ''}</button><button class="dh-tile" data-v="craft" data-c="o">${IC3('forge')}Workshop${dhuCraftReady() ? '<i>!</i>' : ''}</button><button class="dh-tile" data-v="crew" data-c="c">${IC3('crew')}Crew${dhuCrewReady() ? '<i>!</i>' : ''}</button>
-        <button class="dh-tile" data-v="paint" data-c="p">${IC3('shirt')}Paint</button><button class="dh-tile" data-v="map" data-c="t">${IC3('map')}Map</button><button class="dh-tile" data-v="inv" data-c="k">${IC3('crate')}Inventory</button><button class="dh-tile" data-v="records" data-c="y">${IC3('trophy')}Records</button><button class="dh-tile" data-v="journal" data-c="j">${IC3('book')}Journal</button>
+        <button class="dh-tile" data-v="map" data-c="t">${IC3('map')}Map</button><button class="dh-tile" data-v="crew" data-c="c">${IC3('crew')}Crew${dhuCrewReady() ? '<i>!</i>' : ''}</button><button class="dh-tile" data-v="craft" data-c="o">${IC3('forge')}Workshop${dhuCraftReady() ? '<i>!</i>' : ''}</button><button class="dh-tile" data-v="paint" data-c="p">${IC3('shirt')}Paint</button><button class="dh-tile" data-v="records" data-c="y">${IC3('trophy')}Records</button>
       </div></div></div>`;
     dhuClick(dhuE('dhX'), () => dhClose()); dhuClick(dhuE('dhGo'), () => dhuStart(L)); dhuRepBtn(dhuE('dhRepG'), () => dhuGarage());
     for (const b of DHU.el.querySelectorAll('.dh-tile')) dhuClick(b, () => dhuOpen(b.dataset.v));
@@ -25202,8 +25202,8 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     } else {
       w.innerHTML = `<h1>FORTRESS DOWN</h1><div class="card"><div class="ln"><span>Level</span><span>${r.L}</span></div><div class="ln"><span>Waves cleared</span><span>${r.cleared}/${r.lv.nW}</span></div>
         <div class="ln"><span>Zombies defeated</span><span>${fmt(r.kills)}</span></div><div class="ln"><span>Gears kept</span><span>${dhuG(r.gears)}</span></div>
-        <div class="dh-sub">Everything in your garage is kept. Raise your equipment's level in the Shop and it arrives stronger on your cards; a higher tier lets the truck grow bigger.</div></div>
-        <button class="dh-go" data-a="re" style="width:min(380px,100%)">RETRY ${DHU_PLAY}</button><div class="dh-row"><button class="u-btn" data-a="shop">Shop</button><button class="u-btn" data-a="gar">Garage</button></div>`;
+        <div class="dh-sub">Every level starts fresh: try different cards. Your gears are kept.</div></div>
+        <button class="dh-go" data-a="re" style="width:min(380px,100%)">RETRY ${DHU_PLAY}</button><div class="dh-row"><button class="u-btn" data-a="gar">Garage</button></div>`;
       dhSfx('fail');
     }
     DHU.el.appendChild(w);
@@ -28944,9 +28944,6 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
   // sections: key, name, 3D icon, how it opens
   const DH_CC = [
     ['home', 'Overview', 'gauge', () => dhuCcHome()],
-    ['build', 'Cards', 'grid', () => dhuOpen('deck')],
-    ['shop', 'Equipment', 'cart', () => dhuOpen('shop')],
-    ['expand', 'Platforms', 'deck', () => dhuOpen('expand')],
     ['crew', 'Crew', 'crew', () => dhuOpen('crew')],
     ['craft', 'Workshop', 'forge', () => dhuOpen('craft')],
     ['inv', 'Inventory', 'crate', () => dhuOpen('inv')],
@@ -29159,25 +29156,36 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
   const dhUcEqRar = q => q.cat === 'legendary' ? 4 : q.c <= 260 ? 0 : q.c <= 800 ? 1 : q.c <= 2000 ? 2 : q.c <= 5000 ? 3 : 4;
   const dhUcWeapon = q => ['bolt', 'flame', 'pulse', 'rocket', 'drone', 'mortar', 'arc', 'beam', 'storm'].includes(q.k);
   // what the cards can deal: the cheap salvage everyone starts with, and whatever the garage owns (no gear makers: cards never pay currency)
+  // equipment and hull add-ons join the deck as the road goes on (and anything an older save already owns stays in it);
+  // they arrive at a level that rises with the level being played. Nothing is bought: the cards are the only way to build.
+  const dhUcArr = L => Math.min(5, 1 + Math.floor((L || 1) / 10));
   function dhUcPool() {
-    const G = DHUC.g || dhS(), own = dhUcOwnLv(G.items), eq = [], hu = [];
-    for (const q of DH_EQ) if (q.cat !== 'gear' && (own[q.id] || (q.lv === 0 && q.c <= 260))) eq.push([q, own[q.id] || 1]);
-    for (const h of DH_HULL) if ((G.hull || {})[h.id] || (h.lv === 0 && h.c <= 350)) hu.push([h, (G.hull || {})[h.id] || 1]);
+    const G = DHUC.g || dhS(), own = dhUcOwnLv(G.items), L = DHUC.rb ? DHUC.rb.L : (DH.run ? DH.run.L : 1), a = dhUcArr(L), eq = [], hu = [];
+    for (const q of DH_EQ) if (q.cat !== 'gear' && q.cat !== 'craft' && (own[q.id] || (q.lv || 0) <= L - 1)) eq.push([q, Math.max(own[q.id] || 1, a)]);
+    for (const h of DH_HULL) { const o = (G.hull || {})[h.id]; if (o || (h.lv || 0) <= L - 1 && (h.c <= 350 || h.c < 120 * L)) hu.push([h, Math.max(o || 1, a)]); }
     return { eq, hu };
   }
+  const dhUcTierL = L => { let t = 0; DH_TIERS.forEach((T, i) => { if (T.lvl <= L - 1) t = i; }); return t; };
   function dhUcMake(d, L) {
-    const capT = Math.min(DH_TIERS.length - 1, d.tier + 2), exp = {};
+    // the truck a level starts with grows with the level itself (a steady road-hardened chassis), never less than an older save built
+    const bT = Math.max(d.tier || 0, dhUcTierL(L)), TB = DH_TIERS[bT], capT = Math.min(DH_TIERS.length - 1, bT + 2), exp = {}, std = k => Math.floor(DH_EBY[k].cap(TB) * .6);
     for (const e of DH_EXP) exp[e.id] = 0;
-    for (const k of ['armor', 'wheel', 'cabin', 'deco']) exp[k] = d.exp[k] || 0;   // the garage's engine, armour and cab are the truck's own
-    exp.wid = Math.floor((d.exp.wid || 0) / 2); exp.len = Math.floor((d.exp.len || 0) / 2);
-    const rb = { exp, items: [], hull: {}, plat: [], uid: 1, capT, slots: Math.min(DH_TIERS[capT].slots, 3 + Math.floor(L / 10)), L, m: { dmg: 0, rate: 0, rng: 0, hp: 0, red: 0, spd: 0, rep: 0, sh: 0, xp: 0, ram: 0, boom: 0, rev: 0, oc: 0 }, ct: {} };
+    for (const k of ['armor', 'wheel', 'cabin', 'deco']) exp[k] = Math.max(d.exp[k] || 0, std(k));
+    exp.wid = Math.floor(Math.max(d.exp.wid || 0, std('wid')) / 2); exp.len = Math.floor(Math.max(d.exp.len || 0, std('len')) / 2);
+    const nG = 1 + Math.floor((L - 1) / 6);
+    const rb = { exp, items: [], hull: {}, plat: [], uid: 1, capT, nG, slots: Math.min(DH_TIERS[capT].slots, Math.max(3 + Math.floor(L / 10), nG + 2)), L, m: { dmg: 0, rate: 0, rng: 0, hp: 0, red: 0, spd: 0, rep: 0, sh: 0, xp: 0, ram: 0, boom: 0, rev: 0, oc: 0 }, ct: {} };
     for (const k of ['wid', 'len']) exp[k] = Math.min(exp[k], dhUcCapOf(rb, k));
-    // the starting gun: the best small long-range one the garage owns, at the level it was raised to
-    const own = dhUcOwnLv(d.items); let best = 'plink', bv = 0;
-    for (const id in own) { const q = DH_QBY[id]; if (!q || !dhUcWeapon(q) || q.k === 'flame' || q.k === 'pulse' || q.w * q.l > 4) continue; const v = q.c * (1 + q.g * (own[id] - 1)); if (v > bv) { bv = v; best = id; } }
-    const it = { u: rb.uid++, id: best, lv: own[best] || 1, on: false, s: 0, x: 0, z: 0, r: 0, spent: 0 }, sp = dhFreeSpot(rb, dhDeck(rb), it, 0);
+    // the starting gun: the best small long-range one on the cards (the rest of the starting guns go on in dhUcLoadout)
+    const own = dhUcOwnLv(d.items), a = dhUcArr(L); let best = 'plink', bv = 0;
+    for (const q of DH_EQ) { if (!dhUcWeapon(q) || q.k === 'flame' || q.k === 'pulse' || q.w * q.l > 4 || q.cat === 'gear' || q.cat === 'craft' || !(own[q.id] || (q.lv || 0) <= L - 1)) continue; const lv = Math.max(own[q.id] || 1, a), v = q.c * (1 + q.g * (lv - 1)); if (v > bv) { bv = v; best = q.id; } }
+    const it = { u: rb.uid++, id: best, lv: Math.max(own[best] || 1, a), on: false, s: 0, x: 0, z: 0, r: 0, spent: 0 }, sp = dhFreeSpot(rb, dhDeck(rb), it, 0);
     if (sp) Object.assign(it, sp, { on: true }); rb.items.push(it);
     return rb;
+  }
+  // later levels start with more guns already bolted on (spread over the deck), so the cards stay a few, well-spaced picks
+  function dhUcLoadout(rb) {
+    const P = dhUcPool(), W = P.eq.filter(([q]) => dhUcWeapon(q) && q.w * q.l <= 4).sort((x, y) => y[0].c * (1 + y[0].g * (y[1] - 1)) - x[0].c * (1 + x[0].g * (x[1] - 1)));
+    for (let i = 1, j = 0; i < rb.nG && W.length && j < 30; j++) { const [q, lv] = W[j % Math.min(W.length, 4)]; const sp = dhUcSpotSpread(q.id); if (!sp) break; rb.items.push(Object.assign({ u: rb.uid++, id: q.id, lv, on: true, spent: 0 }, sp)); i++; }
   }
   const dhUcCapOf = (rb, id) => Math.max(0, Math.round(DH_EBY[id].cap(DH_TIERS[rb.capT])));
   const dhUcSlotMax = rb => DH_TIERS[rb.capT].slots;
@@ -29185,7 +29193,7 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
     if (DHUC.on) dhUcOff(); const d = dhS(); if (!d || DHUC.skip) return; const rb = dhUcMake(d, L);
     DHUC.g = {}; for (const k of DH_UCF) { DHUC.g[k] = d[k]; d[k] = rb[k]; }
     Object.defineProperty(d, 'toJSON', { value: dhUcJson, configurable: true, enumerable: false, writable: true });
-    DHUC.rb = rb; DHUC.on = true; DHUC.ocT = 0; DHUC.last = ''; DH.ver++; DHK.statV = -1;
+    DHUC.rb = rb; DHUC.on = true; DHUC.ocT = 0; DHUC.last = ''; try { dhUcLoadout(rb); } catch (e) { console.error('[DH] loadout', e); } DH.ver++; DHK.statV = -1; DHK.deckV = -1;
   }
   function dhUcOff() {
     dhUcClose(true); if (!DHUC.on) return; DHUC.on = false; const d = S && S.dh;
@@ -29205,8 +29213,8 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
   /* ---------- upgrade XP ---------- */
   function dhUcRun(r) {
     if (!DHUC.on) return; let T = 0; for (const w of r.lv.waves) T += w.n * 1.35;
-    r.xp = 0; r.ck = 0; r.xpT = T; r.xpC = 7 + Math.min(10, Math.floor(r.L / 4)); r.xpN = dhUcNeed(r);
-    r.cq = 1 + Math.min(DHUC_K.hsMax, Math.floor((r.L - 1) / DHUC_K.hs));   // a pick as the level opens, more of them on the later levels
+    r.xp = 0; r.ck = 0; r.xpT = T; r.xpC = 4 + Math.min(4, Math.floor(r.L / 10)); r.xpN = dhUcNeed(r);
+    r.cq = 1;   // one pick as the level opens; the rest are earned, and dealt between waves
   }
   function dhUcNeed(r) {
     const N = r.xpC, k = r.ck, T = r.xpT;
@@ -29305,7 +29313,7 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
     const room = !full && P.eq.some(([q]) => dhUcSpot(q.id)), pk = full || !room ? 3 : 1;
     for (const p of DH_UCP) {
       if (p.id === 'slot') { if (rb.slots < dhUcSlotMax(rb)) add('p:slot', 'plat', p.rar, full ? 4 : .8, { t: 'plat', id: 'slot' }); continue; }
-      if (p.id === 'hitch') { const G = DHUC.g ? DHUC.g.plat.length : 0; if (d.plat.length < Math.max(1, G) && d.plat.length < 10) add('p:hitch', 'plat', p.rar, pk, { t: 'plat', id: 'hitch' }); continue; }
+      if (p.id === 'hitch') { const G = DHUC.g ? DHUC.g.plat.length : 0; if (d.plat.length < Math.max(1, G, Math.floor(r.L / 25)) && d.plat.length < 10) add('p:hitch', 'plat', p.rar, pk, { t: 'plat', id: 'hitch' }); continue; }
       if (d.exp[p.id] < dhUcCapOf(rb, p.id)) add('p:' + p.id, 'plat', p.rar, pk, { t: 'plat', id: p.id });
     }
     return out;
@@ -29430,7 +29438,7 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
   /* ---------- the selection screen ---------- */
   function dhUcTick() {
     const r = DH.run; if (!DHUC.on || DHUC.sim || !r || DHUC.ui || !(r.cq > 0) || DH.pause || DHU.tab || !DHU.el) return;
-    if (!['wave', 'break', 'intro'].includes(r.ph) || DHU.el.querySelector('.dh-dlg, .dh-end')) return;
+    if (!['break', 'intro'].includes(r.ph) || DHU.el.querySelector('.dh-dlg, .dh-end')) return;   // between waves only: a fight is never interrupted
     if (performance.now() - DHUC.t0 < 450 || DHW.bcam > 0) return; dhUcOpen();   // never over a boss's entrance
   }
   function dhUcSfx(k, v) {
@@ -29573,8 +29581,8 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
       try { dhuStart(L); r = DH.run; DH.pause = false; dhUcClose(true); const smart = c => (c.t === 'new' && dhUcWeapon(DH_QBY[c.id]) ? 9 : c.t === 'up' && dhUcWeapon(DH_QBY[c.id]) ? 7 : c.id === 'slot' ? 8 : c.t === 'new' ? 4 : c.cat === 'plat' ? 5 : c.id === 'heal' || c.id === 'heal2' ? (r.F.hp < r.F.max * .5 ? 10 : 1) : c.t === 'veh' ? 5 : 3) + c.rar;
         let steps = 0; const maxS = (o.secs || 900) * 20;
         while (steps++ < maxS && r === DH.run && r.ph !== 'done' && r.ph !== 'dead') {
+          while (DHUC.on && r.cq > 0 && (r.ph === 'break' || r.ph === 'intro')) { const cs = dhUcRoll(); const c = o.rand ? cs[Math.floor(Math.random() * 3)] : cs.slice().sort((a, b) => smart(b) - smart(a))[0]; dhUcApply(c); r.cq--; }
           if (r.ph === 'break') dhWaveGo();
-          while (DHUC.on && r.cq > 0) { const cs = dhUcRoll(); const c = o.rand ? cs[Math.floor(Math.random() * 3)] : cs.slice().sort((a, b) => smart(b) - smart(a))[0]; dhUcApply(c); r.cq--; }
           if (DHW.fortV !== DH.ver) dhwFortBuild(); dhStep(.05); }
         const res = { L, ph: r.ph, t: Math.round(r.t), hp: +(r.F.hp / r.F.max).toFixed(2), max: Math.round(r.F.max), kills: r.kills, cleared: r.cleared + '/' + r.lv.nW, cards: r.ck || 0, items: dhS().items.filter(q => q.on).map(q => q.id + q.lv).join(' '), deck: dhStat().deck.n, dmg: Math.round(r.dmgTaken) };
         return res; } finally { DHUC.skip = false; DHUC.sim = false; try { dhRunAbandon(); dhuGarage(); } catch (e) {} } };
