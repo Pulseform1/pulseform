@@ -252,7 +252,7 @@
 
   /* ---------- level complete: the reward, milestones, records ---------- */
   function dhLevelDone(L, run) {
-    const d = dhS(), first = !d.lr[L], base = dhLevelReward(L), g = first ? base : Math.max(5, Math.round(base * .2)), out = { L, first, g, mile: null, cos: [], title: '' };
+    const d = dhS(), first = !d.lr[L], base = dhLevelReward(L), g = first ? base : Math.max(3, Math.round(base * .1)), out = { L, first, g, mile: null, cos: [], title: '' };
     d.lr[L] = 1; dhGearAdd(g);
     if (L > d.best) d.best = L; d.cur = Math.min(d.best + 1, L + 1);
     const m = DH_MILE.find(q => q.L === L);

@@ -98,7 +98,7 @@
   const DH_RBY = {};
   DH_REG.forEach((g, i) => {
     g.i = i; g.L0 = i * 10 + 1; g.L1 = i === DH_REG.length - 1 ? Infinity : g.L0 + 9; DH_RBY[g.id] = g;
-    g.gFind = 40 + 30 * i; g.gDone = Math.round(200 * (i + 1) * (1 + i * .15) / 10) * 10;
+    g.gFind = Math.round((40 + 30 * i) * DH_GK); g.gDone = Math.round(200 * (i + 1) * (1 + i * .15) * DH_GK / 10) * 10;
     // the places, built from the ones the road already knows: their colours and props replaced, their name the region's
     g.envs = g.look.map(([base, n, ov], j) => { const b = dhEnvAny(base); return Object.assign({}, b, ov, { props: ov.props || b.props, n, key: g.id + ':' + j, rg: g.id }); });
   });
@@ -468,39 +468,88 @@
     reed: '<ellipse cy="4" rx="9" ry="3" fill="#4a6a5a"/><path d="M-3 4V-6M0 4V-8M3 4V-5" stroke="#6a8a3a" stroke-width="1.6"/><ellipse cx="0" cy="-8" rx="1.2" ry="2.4" fill="#6a4a2a"/>',
     star: '<path d="M0-8L2.4-2.5L8-2L3.6 1.6L5 7L0 4L-5 7L-3.6 1.6L-8-2L-2.4-2.5Z" fill="#ffd24a" stroke="#8a5a1a" stroke-width=".8"/>',
   };
+  // the world map: one island of fifteen regions that share their borders (each region's land is the part of the island
+  // nearer its own spot than any other's), a coast and the sea around it, shading and contour lines on the land, little
+  // pictures of what is there, clouds over the regions not reached yet, and the highway through them all
+  const dhMapN = (x, y, k) => Math.sin(x * .047 + y * .031 + k) * 5 + Math.sin(x * .113 - y * .087 + k * 2.1) * 2.6 + Math.sin(-x * .21 + y * .19 + k * 3.7) * 1.2;
+  function dhMapCell(i, pts, W, H) {
+    // the borders run between the spots nudged a little, so they are not a neat grid
+    let poly = [[-40, -40], [W + 40, -40], [W + 40, H + 40], [-40, H + 40]]; const J = q => [q[0] + dhMapN(q[1] * 3, q[0] * 3, 2) * 4, q[1] + dhMapN(q[0] * 3, q[1] * 3, 5) * 3.4]; pts = pts.map(J); const [px, py] = pts[i];
+    for (let j = 0; j < pts.length; j++) {
+      if (j === i) continue; const [qx, qy] = pts[j], nx = qx - px, ny = qy - py, mx = (px + qx) / 2, my = (py + qy) / 2, f = p => (p[0] - mx) * nx + (p[1] - my) * ny, out = [];
+      for (let k = 0; k < poly.length; k++) { const a = poly[k], b = poly[(k + 1) % poly.length], fa = f(a), fb = f(b);
+        if (fa <= 0) out.push(a); if ((fa <= 0) !== (fb <= 0)) { const t = fa / (fa - fb); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } }
+      poly = out;
+    }
+    // ragged borders: each edge cut into short steps nudged by a smooth noise of the place, so both neighbours agree
+    const o = [];
+    for (let k = 0; k < poly.length; k++) { const a = poly[k], b = poly[(k + 1) % poly.length], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 7));
+      for (let s = 0; s < n; s++) { const x = a[0] + (b[0] - a[0]) * s / n, y = a[1] + (b[1] - a[1]) * s / n, edge = x < -30 || y < -30 || x > W + 30 || y > H + 30; o.push(edge ? [x, y] : [x + dhMapN(x, y, 1) * 2.2 + dhMapN(x * 3.1, y * 3.1, 8) * .6, y + dhMapN(y, x, 4) * 2.2 + dhMapN(y * 3.1, x * 3.1, 9) * .6]); } }
+    return o;
+  }
+  const dhMapD = p => 'M' + p.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L') + 'Z';
+  const dhMapIn = (p, x, y) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[i], b = p[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
   function dhMapSvg(sel) {
-    const d = dhS(), cur = dhRegOf(d.best + 1), pts = DH_MAPXY;
-    let s = 7; const sr = () => (s = s * 16807 % 2147483647) / 2147483647;
-    // the land of each region: a lumpy patch around its spot, its own colour, with little pictures of what is there
-    let land = '', art = '', fogs = '';
-    DH_REG.forEach((g, i) => {
-      const [cx, cy] = pts[i], open = dhRegOpen(g), n = 14, r0 = 98; let p = '';
-      for (let j = 0; j < n; j++) { const a = j / n * TAU, r = r0 * (.82 + sr() * .3); p += (j ? 'L' : 'M') + (cx + Math.cos(a) * r * 1.08).toFixed(1) + ' ' + (cy + Math.sin(a) * r * .74).toFixed(1); }
-      land += `<path d="${p}Z" fill="${g.c}" stroke="${dhMix(g.c, '#000000', .45)}" stroke-width="3" opacity="${open ? .95 : .9}"/>`;
-      for (let j = 0; j < 6; j++) { const a = sr() * TAU, r = 42 + sr() * 34, x = cx + Math.cos(a) * r * 1.1, y = cy + Math.sin(a) * r * .66, k = g.art[j % g.art.length]; art += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(1.05 + sr() * .45).toFixed(2)})" opacity="${open ? 1 : .55}">${DH_ART[k]}</g>`; }
-      if (!open) fogs += `<path d="${p}Z" fill="#1a1d24" opacity=".66"/>`;
-    });
-    // the highway through them all: bright as far as you have driven, faint beyond
+    const d = dhS(), cur = dhRegOf(d.best + 1), pts = DH_MAPXY, W = 600, H = 790;
+    let s = 11; const sr = () => (s = s * 16807 % 2147483647) / 2147483647;
+    // the coast: a rounded island with a wandering shore
+    const coast = []; for (let k = 0; k < 220; k++) { const a = k / 220 * TAU, c = Math.cos(a), si = Math.sin(a), e = 3.4, rx = W / 2 - 14, ry = H / 2 - 12;
+      const sx = Math.sign(c) * Math.pow(Math.abs(c), 2 / e) * rx, sy = Math.sign(si) * Math.pow(Math.abs(si), 2 / e) * ry, x = W / 2 + sx, y = H / 2 + sy, w = 6 + dhMapN(x * .9, y * .9, 7) * 2 + dhMapN(x * 2.2, y * 2.2, 3) * .35;
+      coast.push([W / 2 + sx - c * w, H / 2 + sy - si * w]); }
+    const cd = dhMapD(coast);
+    // the highway, sampled, so the pictures keep off it
     const all = [[40, 776]].concat(pts), path = q => { let o = 'M' + q[0][0] + ' ' + q[0][1]; for (let i = 1; i < q.length; i++) { const a = q[i - 1], b = q[i], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; o += ` Q${a[0]} ${a[1]} ${m[0]} ${m[1]}`; } const z = q[q.length - 1]; return o + ` L${z[0]} ${z[1]}`; };
+    const road = []; for (let i = 1; i < all.length; i++) for (let t = 0; t < 1; t += .1) road.push([all[i - 1][0] + (all[i][0] - all[i - 1][0]) * t, all[i - 1][1] + (all[i][1] - all[i - 1][1]) * t]);
+    const nearRoad = (x, y) => road.some(q => Math.abs(q[0] - x) < 20 && Math.abs(q[1] - y) < 20);
+    let defs = '', land = '', relief = '', art = '', clouds = '', marks = '';
+    DH_REG.forEach((g, i) => {
+      const [cx, cy] = pts[i], open = dhRegOpen(g), cell = dhMapCell(i, pts, W, H), p = dhMapD(cell), base = open ? g.c : dhMix(g.c, '#6a6e78', .55);
+      defs += `<radialGradient id="dhMr${i}" gradientUnits="userSpaceOnUse" cx="${cx - 30}" cy="${cy - 40}" r="190"><stop offset="0" stop-color="${dhMix(base, '#ffffff', .22)}"/><stop offset=".65" stop-color="${base}"/><stop offset="1" stop-color="${dhMix(base, '#000000', .3)}"/></radialGradient>`;
+      land += `<path d="${p}" fill="url(#dhMr${i})"/>`;
+      // contour lines: the region's outline drawn smaller around its middle, twice, like a relief map
+      for (const k of [.78, .56, .34]) relief += `<path d="${p}" fill="none" stroke="${dhMix(base, '#ffffff', .35)}" stroke-opacity="${open ? .28 : .14}" stroke-width="${1.6 / k}" transform="translate(${cx} ${cy}) scale(${k}) translate(${-cx} ${-cy})"/>`;
+      relief += `<path d="${p}" fill="none" stroke="#14161c" stroke-opacity=".55" stroke-width="2.4" stroke-linejoin="round"/><path d="${p}" fill="none" stroke="#ffffff" stroke-opacity=".16" stroke-width="1" stroke-dasharray="5 5"/>`;
+      // pictures of the place: inside its border, away from its badge and the road, back to front
+      const got = []; for (let t = 0; t < 80 && got.length < 9; t++) { const a = sr() * TAU, r = 40 + sr() * 85, x = cx + Math.cos(a) * r * 1.15, y = cy + Math.sin(a) * r * .8;
+        if (!dhMapIn(cell, x, y) || !dhMapIn(coast, x, y) || nearRoad(x, y) || Math.hypot(x - cx, (y - cy - 20) * 1.4) < 52 || got.some(q => Math.hypot(q[0] - x, q[1] - y) < 24)) continue; got.push([x, y]); }
+      got.sort((a, b) => a[1] - b[1]).forEach(([x, y], j) => { const k = g.art[j % g.art.length], sc = 1.15 + sr() * .5;
+        art += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${sc.toFixed(2)})" opacity="${open ? 1 : .6}"><ellipse cy="6.5" rx="8" ry="2.4" fill="#000" opacity=".22"/>${DH_ART[k]}</g>`; });
+      // clouds over the land you have not reached
+      if (!open) { let c = ''; for (let j = 0; j < 4; j++) { const a = j / 4 * TAU + sr(), r = 48 + sr() * 30, x = cx + Math.cos(a) * r * 1.25, y = cy + Math.sin(a) * r * .7, R = 15 + sr() * 10;
+          c += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><ellipse cy="${(R * .35).toFixed(1)}" rx="${(R * 1.5).toFixed(1)}" ry="${(R * .5).toFixed(1)}" fill="#8a93a4"/><circle r="${R.toFixed(1)}" fill="#dfe4ec"/><circle cx="${(R * .8).toFixed(1)}" cy="${(R * .2).toFixed(1)}" r="${(R * .7).toFixed(1)}" fill="#eef1f6"/><circle cx="${(-R * .85).toFixed(1)}" cy="${(R * .25).toFixed(1)}" r="${(R * .62).toFixed(1)}" fill="#d2d8e2"/></g>`; }
+        clouds += `<g class="cl" style="animation-delay:-${(i * 1.7).toFixed(1)}s" opacity=".72">${c}</g>`; }
+    });
     const upto = all.slice(0, cur.i + 2), full = path(all), done = path(upto);
     let nodes = '';
     DH_REG.forEach((g, i) => {
-      const [x, y] = pts[i], open = dhRegOpen(g), clr = d.reg.done[g.id], here = g === cur, on = g.id === sel;
+      const [x, y] = pts[i], open = dhRegOpen(g), clr = d.reg.done[g.id], here = g === cur, on = g.id === sel, B = typeof DH_BOSS15 !== 'undefined' ? DH_BOSS15[i] : null, bossUp = open && B && !(d.bx && d.bx.k && d.bx.k[B.id]) && g.L1 !== Infinity;
       nodes += `<g class="nd${on ? ' on' : ''}" data-r="${g.id}" transform="translate(${x} ${y})" role="button" aria-label="${esc(g.n)}">`
+        + `<ellipse cy="22" rx="22" ry="6" fill="#000" opacity=".35"/>`
         + (here ? `<circle class="pulse" r="30" fill="none" stroke="#ffc24a" stroke-width="4"/>` : '')
-        + (on ? `<circle r="35" fill="none" stroke="#fff" stroke-width="4"/>` : '')
-        + `<circle r="25" fill="${open ? dhMix(g.c, '#14161c', .25) : '#2a2d34'}" stroke="#0e1014" stroke-width="4"/>`
-        + (open ? `<text y="8" text-anchor="middle" class="num">${i + 1}</text>` : `<path d="M-7 -1h14v11h-14zM-4 -1v-4a4 4 0 0 1 8 0v4" fill="none" stroke="#8a909c" stroke-width="2.6" stroke-linejoin="round"/>`)
-        + (clr ? `<g transform="translate(18 -18)"><circle r="10" fill="#4ac85a" stroke="#0e1014" stroke-width="3"/><path d="M-4.5 0l3 3 6-6" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>` : '')
-        + `<text y="46" text-anchor="middle" class="lb${open ? '' : ' lk'}">${esc(g.n)}</text></g>`;
+        + (on ? `<circle r="34" fill="none" stroke="#fff" stroke-width="4"/>` : '')
+        + `<circle r="25" fill="${open ? dhMix(g.c, '#ffffff', .15) : '#4a4e58'}" stroke="#0e1014" stroke-width="4"/><circle r="18" fill="${open ? dhMix(g.c, '#14161c', .45) : '#2a2d34'}"/><path d="M-15 -8A17 17 0 0 1 8 -16" stroke="#fff" stroke-opacity=".35" stroke-width="3" fill="none" stroke-linecap="round"/>`
+        + (open ? `<text y="8" text-anchor="middle" class="num">${i + 1}</text>` : `<path d="M-6 -1h12v10h-12zM-3.5 -1v-3.5a3.5 3.5 0 0 1 7 0v3.5" fill="none" stroke="#9aa0ac" stroke-width="2.6" stroke-linejoin="round"/>`)
+        + (clr ? `<g transform="translate(19 -19)"><circle r="10" fill="#4ac85a" stroke="#0e1014" stroke-width="3"/><path d="M-4.5 0l3 3 6-6" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>` : '')
+        + (bossUp ? `<g transform="translate(-20 -19)"><circle r="10" fill="#c8302a" stroke="#0e1014" stroke-width="3"/><path d="M-5 0a5 5 0 0 1 10 0v2.4h-2v2h-6v-2h-2z" fill="#fff"/><circle cx="-2" cy=".3" r="1.4" fill="#c8302a"/><circle cx="2" cy=".3" r="1.4" fill="#c8302a"/></g>` : '')
+        + (here ? `<g class="vn" transform="translate(0 -44)"><path d="M-13 3h26v-9h-8l-3-5h-15z" fill="#ffc24a" stroke="#0e1014" stroke-width="2.6" stroke-linejoin="round"/><rect x="-12" y="-9" width="9" height="5" fill="#9ad4ff" stroke="#0e1014" stroke-width="1.6"/><circle cx="-7" cy="4" r="3.6" fill="#2a2d34" stroke="#0e1014" stroke-width="2"/><circle cx="8" cy="4" r="3.6" fill="#2a2d34" stroke="#0e1014" stroke-width="2"/><path d="M0 9l-5 6h10z" fill="#0e1014"/></g>` : '')
+        + `<text y="47" text-anchor="middle" class="lb${open ? '' : ' lk'}">${esc(g.n)}</text></g>`;
     });
-    return `<svg viewBox="0 0 600 790" class="dh-mapsvg" role="img" aria-label="World map">
-      <defs><pattern id="dhMg" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#ffffff" stroke-opacity=".05" stroke-width="1"/></pattern>
-      <radialGradient id="dhMv" cx="50%" cy="50%" r="70%"><stop offset="60%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".55"/></radialGradient></defs>
-      <rect width="600" height="790" fill="#1e2a30"/><rect width="600" height="790" fill="url(#dhMg)"/>${land}${art}${fogs}
-      <path d="${full}" fill="none" stroke="#0e1014" stroke-width="15" stroke-linecap="round" opacity=".7"/><path d="${full}" fill="none" stroke="#5a5e66" stroke-width="9" stroke-linecap="round" opacity=".55"/><path d="${full}" fill="none" stroke="#c8c0a0" stroke-width="2" stroke-dasharray="6 9" opacity=".35"/>
-      <path d="${done}" fill="none" stroke="#0e1014" stroke-width="15" stroke-linecap="round"/><path d="${done}" fill="none" stroke="#4a4d54" stroke-width="10" stroke-linecap="round"/><path d="${done}" fill="none" stroke="#ffc24a" stroke-width="2.6" stroke-dasharray="8 8"/>
-      ${nodes}<rect width="600" height="790" fill="url(#dhMv)" pointer-events="none"/></svg>`;
+    // a compass in the corner of the sea
+    const comp = `<g transform="translate(566 34) scale(.85)" opacity=".85"><circle r="22" fill="#14283a" stroke="#c8d4dc" stroke-width="2"/><path d="M0-19L5 0L0 19L-5 0Z" fill="#c8d4dc"/><path d="M0-19L5 0H-5Z" fill="#e8453a"/><path d="M-19 0L0-4L19 0L0 4Z" fill="#8a98a4"/><text y="-25" text-anchor="middle" class="cn">N</text></g>`;
+    return `<svg viewBox="0 0 ${W} ${H}" class="dh-mapsvg" role="img" aria-label="World map">
+      <defs>${defs}<linearGradient id="dhMsea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f4a63"/><stop offset="1" stop-color="#143247"/></linearGradient>
+      <pattern id="dhMw" width="46" height="26" patternUnits="userSpaceOnUse"><path d="M3 14q5-5 10 0t10 0M26 4q4-4 8 0t8 0" stroke="#7ab4d4" stroke-opacity=".28" stroke-width="1.6" fill="none" stroke-linecap="round"/></pattern>
+      <clipPath id="dhMc"><path d="${cd}"/></clipPath>
+      <filter id="dhMp" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .45  0 0 0 0 .4  0 0 0 .5 0"/></filter>
+      <radialGradient id="dhMv" cx="50%" cy="50%" r="72%"><stop offset="62%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".5"/></radialGradient></defs>
+      <rect width="${W}" height="${H}" fill="url(#dhMsea)"/><rect width="${W}" height="${H}" fill="url(#dhMw)" class="sea"/>
+      <path d="${cd}" fill="none" stroke="#6ab8d0" stroke-opacity=".35" stroke-width="26" stroke-linejoin="round"/><path d="${cd}" fill="none" stroke="#a8e0ec" stroke-opacity=".45" stroke-width="9" stroke-linejoin="round"/>
+      <path d="${cd}" fill="#3a3326" transform="translate(0 6)"/>
+      <g clip-path="url(#dhMc)">${land}${relief}<rect width="${W}" height="${H}" filter="url(#dhMp)" opacity=".35" style="mix-blend-mode:multiply"/>${art}${clouds}</g>
+      <path d="${cd}" fill="none" stroke="#e8dcb4" stroke-width="3" stroke-linejoin="round"/><path d="${cd}" fill="none" stroke="#0e1014" stroke-opacity=".6" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="${full}" fill="none" stroke="#0e1014" stroke-width="16" stroke-linecap="round" opacity=".55" transform="translate(0 3)"/><path d="${full}" fill="none" stroke="#0e1014" stroke-width="15" stroke-linecap="round" opacity=".75"/><path d="${full}" fill="none" stroke="#6a6e76" stroke-width="10" stroke-linecap="round" opacity=".7"/><path d="${full}" fill="none" stroke="#d8d0b0" stroke-width="2" stroke-dasharray="5 9" opacity=".4"/>
+      <path d="${done}" fill="none" stroke="#0e1014" stroke-width="16" stroke-linecap="round"/><path d="${done}" fill="none" stroke="#3e4148" stroke-width="11" stroke-linecap="round"/><path d="${done}" fill="none" stroke="#5a5e66" stroke-width="11" stroke-linecap="round" stroke-dasharray="1 0" opacity=".0"/><path d="${done}" fill="none" stroke="#ffc24a" stroke-width="2.8" stroke-dasharray="9 8" class="rd"/>
+      ${nodes}${comp}<rect width="${W}" height="${H}" fill="url(#dhMv)" pointer-events="none"/></svg>`;
   }
   // the map sheet: the map, and the card of the region picked on it (its levels to drive)
   function dhuMap(sel) {
@@ -549,10 +598,10 @@
 .dh-sky svg{flex:none;filter:drop-shadow(0 1px 0 rgba(0,0,0,.5))}.dh-sky span{display:flex;flex-direction:column;line-height:1.05}.dh-sky b{font:400 13px var(--u-fh);letter-spacing:.02em}.dh-sky small{font:800 9.5px var(--u-fb);color:#c8ccd6;letter-spacing:.04em}
 .dh-sky.new{animation:dhSkyIn 1.2s ease-out}@keyframes dhSkyIn{0%{transform:scale(1.25);background:rgba(255,194,74,.55)}100%{transform:none}}
 .dh-ban.reg b{color:#ffc24a}
-.dh-map{position:relative;border:3px solid var(--u-ink);border-radius:16px;overflow:hidden;box-shadow:0 4px 0 var(--u-ink);max-width:560px;margin:0 auto 10px;background:#1e2a30}
+.dh-map{position:relative;border:3px solid var(--u-ink);border-radius:16px;overflow:hidden;box-shadow:0 4px 0 var(--u-ink);max-width:560px;margin:0 auto 10px;background:#143247}
 .dh-mapsvg{display:block;width:100%;height:auto}.dh-mapsvg .nd{cursor:pointer}.dh-mapsvg .num{font:400 22px var(--u-fh);fill:#fff;paint-order:stroke;stroke:#0e1014;stroke-width:4px}
 .dh-mapsvg .lb{font:400 17px var(--u-fh);fill:#fff;paint-order:stroke;stroke:#0e1014;stroke-width:5px;stroke-linejoin:round}.dh-mapsvg .lb.lk{fill:#8a909c}
-.dh-mapsvg .pulse{transform-origin:0 0;animation:dhMapP 1.6s ease-out infinite}@keyframes dhMapP{0%{transform:scale(.85);opacity:1}100%{transform:scale(1.5);opacity:0}}
+.dh-mapsvg .pulse{transform-origin:0 0;animation:dhMapP 1.6s ease-out infinite}.dh-mapsvg .rd{animation:dhMapR 1.2s linear infinite}@keyframes dhMapR{to{stroke-dashoffset:-17}}.dh-mapsvg .vn{animation:dhMapV 1.4s ease-in-out infinite}@keyframes dhMapV{50%{transform:translate(0,-48px)}}.dh-mapsvg .cl{animation:dhMapC 9s ease-in-out infinite}@keyframes dhMapC{50%{transform:translate(6px,-2px)}}.dh-mapsvg .sea{animation:dhMapS 6s linear infinite}@keyframes dhMapS{to{transform:translate(-46px,0)}}.dh-mapsvg .cn{font:400 12px var(--u-fh);fill:#c8d4dc}@media (prefers-reduced-motion:reduce){.dh-mapsvg .rd,.dh-mapsvg .vn,.dh-mapsvg .cl,.dh-mapsvg .sea{animation:none}}@keyframes dhMapP{0%{transform:scale(.85);opacity:1}100%{transform:scale(1.5);opacity:0}}
 .dh-rgc{max-width:560px;margin:0 auto;background:linear-gradient(#2a2e38,#1c1f26);border:3px solid var(--u-ink);border-radius:16px;padding:12px;box-shadow:0 4px 0 var(--u-ink);color:#fff}
 .dh-rgc .hd{display:flex;gap:10px;align-items:center;margin-bottom:8px}.dh-rgc .no{flex:none;width:40px;height:40px;border-radius:12px;border:3px solid var(--u-ink);display:grid;place-items:center;font:400 22px var(--u-fh);color:#fff;-webkit-text-stroke:3px var(--u-ink);paint-order:stroke fill}
 .dh-rgc small{font:800 10.5px var(--u-fb);letter-spacing:.08em;color:#ffc24a}.dh-rgc h3{margin:0;font:400 22px/1.1 var(--u-fh)}.dh-rgc p{margin:0;color:#c8ccd6;font:700 13px/1.35 var(--u-fb)}

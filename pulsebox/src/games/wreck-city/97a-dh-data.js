@@ -166,9 +166,11 @@
   const dhEnvOf = L => dhRegEnvOf(L);   // each level's place belongs to its region (97g)
 
   /* ---------- rewards for finishing a level, and the milestones ---------- */
-  const DH_LRW = [0, 25, 40, 60, 85, 125];
-  // 25, 40, 60, 85, 125 for the first five; then 30 a level (300 at 10, 750 at 25, 1,500 at 50), climbing faster after 50 (3,500 at 100)
-  const dhLevelReward = L => L <= 5 ? DH_LRW[L] : Math.round(30 * L + (L > 50 ? (L - 50) * 10 : 0));
+  // how freely gears come in: every reward in the mode is scaled by this (lowered from 1 to make gears harder to earn)
+  const DH_GK = .6;
+  const DH_LRW = [0, 15, 25, 35, 50, 75];
+  // 15, 25, 35, 50, 75 for the first five; then 18 a level (180 at 10, 450 at 25, 900 at 50), climbing faster after 50 (2,100 at 100)
+  const dhLevelReward = L => L <= 5 ? DH_LRW[L] : Math.round(18 * L + (L > 50 ? (L - 50) * 6 : 0));
   // the milestones: what finishing that level gives once (gears, cosmetics by id, a title)
   const DH_MILE = [
     { L: 5, g: 150, cos: ['flag_rag'], t: 'Road Rat' }, { L: 10, g: 400, cos: ['paint_rust', 'emb_gear'], t: 'Scrap Captain' }, { L: 15, g: 500, cos: ['ex_white'] },
