@@ -1545,7 +1545,7 @@ const GAME = {
   // slow machines: when frames stay slow for a while, drop the costly parts (blur, colour split, tilt) for the rest of the visit
   const PERF = { t: 0, dt: 1 / 60, low: false };
   function perfStep(dt) { if (PERF.low || dt <= 0 || dt > .25) return; PERF.t += dt; PERF.dt = lp(PERF.dt, dt, .04); if (PERF.t > 3 && PERF.dt > .034) PERF.low = true; }
-  function cineStep(dt) { if (!G) return; perfStep(dt); if (G.cine) { G.cine.t += dt; if (G.cine.t > 2.4) G.cine = null; } if (G.dsh) { G.dsh.t += dt; if (G.dsh.t > .7) G.dsh = null; } if (G.cab) G.cab = Math.max(0, G.cab - dt); if (G.ocard) { G.ocard.t += dt; if (G.ocard.t > 3) G.ocard = null; } moodStep(dt); dofStep(dt); }
+  function cineStep(dt) { if (!G) return; perfStep(dt); if (G.cine) { G.cine.t += dt; if (G.cine.t > 2.4) G.cine = null; } if (G.dsh) { G.dsh.t += dt; if (G.dsh.t > .7) G.dsh = null; } if (G.cab) G.cab = Math.max(0, G.cab - dt); if (G.ocard) { G.ocard.t += dt; if (G.ocard.t > 3.5) G.ocard = null; } moodStep(dt); }
   // [centre x, centre y, zoom, turn, squash, shift x, shift y], or nothing when the camera is at rest
   function cineMat() {
     if (!G || G.promo || G.pmv) return null; const C = G.cine, D = G.dsh; let z = 1, r = 0, sq = 1, cx = BX + SQ * 4, cy = BY + SQ * 4, ox = 0, oy = 0;
@@ -1565,24 +1565,13 @@ const GAME = {
     if (M.red > .02) { const gr = g.createRadialGradient(x + w / 2, y + w / 2, w * .2, x + w / 2, y + w / 2, w * .75); gr.addColorStop(0, 'rgba(255,40,40,0)'); gr.addColorStop(1, 'rgba(255,40,40,' + .13 * M.red + ')'); g.fillStyle = gr; g.fillRect(x, y, w, w); }
     g.restore();
   }
-  /* the lens: blur everything but the action, and split the colours for a blink on a hard hit. Both work on a small copy of
-     the board, so they cost little */
-  const LENS = { a: null, b: null, f: 0 };
+  /* the lens: split the colours for a blink on a hard hit, using a small copy of the board */
+  const LENS = {};
   const lensC = (k, w, h) => { let c = LENS[k]; if (!c) c = LENS[k] = document.createElement('canvas'); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return c; };
-  function dofFocus() {
-    const A = G.anim; if (A && A.fin) { const F = finPos(A); return { on: A.tt < A.hitT + .3, P: [[F.x + SQ / 2, F.y + SQ / 2 - F.h * .3], [sx(A.vq) + SQ / 2, sy(A.vq) + SQ / 2]] }; }
-    const M = G.mate; if (M && M.t < 2.2 && M.sq >= 0) return { on: true, P: [[sx(M.sq) + SQ / 2, sy(M.sq) + SQ / 2]].concat((M.from || []).slice(0, 2).map(q => [sx(q) + SQ / 2, sy(q) + SQ / 2])) };
-    const S2 = G.sac; if (S2 && S2.t < 3) return { on: true, P: [[sx(S2.sq) + SQ / 2, sy(S2.sq) + SQ / 2]] }; return { on: false, P: [] };
-  }
-  function dofStep(dt) { const F = dofFocus(); LENS.P = F.P.length ? F.P : LENS.P; LENS.f = lp(LENS.f, F.on ? 1 : 0, 1 - Math.exp(-dt * (F.on ? 9 : 5))); }
   // called after the board is drawn, in screen space; bm maps board points to the screen (the camera)
   function drawLens(g, bm) {
-    if (PERF.low) return; const want = LENS.f > .03 && LENS.P && !SV().nofx, cab = G.cab > 0; if (!want && !cab) return; const m = g.getTransform(), cv = g.canvas, x0 = Math.max(0, Math.round(m.a * (BX - 4) + m.e)), y0 = Math.max(0, Math.round(m.d * (BY - 4) + m.f)), w = Math.min(cv.width - x0, Math.round(m.a * (SQ * 8 + 8))), h = Math.min(cv.height - y0, Math.round(m.d * (SQ * 8 + 8))); if (w < 8 || h < 8) return;
+    if (PERF.low || SV().nofx || !(G.cab > 0)) return; const cab = true, m = g.getTransform(), cv = g.canvas, x0 = Math.max(0, Math.round(m.a * (BX - 4) + m.e)), y0 = Math.max(0, Math.round(m.d * (BY - 4) + m.f)), w = Math.min(cv.width - x0, Math.round(m.a * (SQ * 8 + 8))), h = Math.min(cv.height - y0, Math.round(m.d * (SQ * 8 + 8))); if (w < 8 || h < 8) return;
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = true;
-    if (want) { const a = lensC('a', Math.ceil(w / 3), Math.ceil(h / 3)), b = lensC('b', Math.ceil(w / 7), Math.ceil(h / 7)), qa = a.getContext('2d'), qb = b.getContext('2d'); qa.globalCompositeOperation = 'copy'; qa.drawImage(cv, x0, y0, w, h, 0, 0, a.width, a.height); qb.globalCompositeOperation = 'copy'; qb.drawImage(a, 0, 0, b.width, b.height);
-      // a clear hole around each point of focus
-      qb.globalCompositeOperation = 'destination-out'; const sc = b.width / w; for (const p of LENS.P) { const q = bm.transformPoint(new DOMPoint(p[0], p[1])), px = (m.a * q.x + m.e - x0) * sc, py = (m.d * q.y + m.f - y0) * sc, r = m.a * SQ * 1.25 * sc * (bm.a || 1), gr = qb.createRadialGradient(px, py, r * .45, px, py, r); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); qb.fillStyle = gr; qb.fillRect(px - r, py - r, r * 2, r * 2); }
-      g.globalAlpha = Math.min(1, LENS.f) * .92; g.drawImage(b, 0, 0, b.width, b.height, x0, y0, w, h); g.globalAlpha = 1; }
     if (cab) { const k = G.cab / .18, c = lensC('c', Math.ceil(w / 2), Math.ceil(h / 2)), qc = c.getContext('2d'), d = Math.max(2, Math.round(m.a * 5 * k)); qc.globalCompositeOperation = 'copy'; qc.drawImage(cv, x0, y0, w, h, 0, 0, c.width, c.height); qc.globalCompositeOperation = 'multiply'; g.globalCompositeOperation = 'lighter';
       for (const [col, sx2] of [['#ff2020', d], ['#2040ff', -d]]) { qc.globalCompositeOperation = 'copy'; qc.drawImage(cv, x0, y0, w, h, 0, 0, c.width, c.height); qc.globalCompositeOperation = 'multiply'; qc.fillStyle = col; qc.fillRect(0, 0, c.width, c.height); g.globalAlpha = .28 * k; g.drawImage(c, 0, 0, c.width, c.height, x0 + sx2, y0, w, h); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
     g.restore();
@@ -1599,13 +1588,37 @@ const GAME = {
   ].map(([m, n]) => [m.split(' '), n]);
   function openingCheck() {
     if (!G || !G.std || G.log.length > 14 || G.log.some(r => !r.m)) return; const L = G.log.map(r => uciOf(r.m)); let best = null; for (const [m, n] of OPENINGS) if (m.length <= L.length && m.length >= (best ? best[0].length : 1) && m.every((u, i) => u === L[i])) best = [m, n];
-    if (!best || best[0].length !== L.length || G.oname === best[1]) return; G.oname = best[1]; G.ocard = { n: best[1], t: 0 }; sTone(0, 523, 0, .5, 'sine', .03, .02);
+    if (!best || best[0].length !== L.length || G.oname === best[1]) return; G.oname = best[1]; G.ocard = { n: best[1], t: 0, mv: G.log.map((r, i) => (i % 2 ? '' : (i / 2 + 1) + '.') + r.san).join(' ') }; sTone(0, 523, 0, .5, 'sine', .03, .02);
+  }
+  // a real card: comes in face down from the side, flips over, shows the name, then slides away
+  function cardWrap(g, s, font, maxW) { g.font = font; const out = []; let line = ''; for (const w of s.split(' ')) { const tr = line ? line + ' ' + w : w; if (line && g.measureText(tr).width > maxW) { out.push(line); line = w; } else line = tr; } if (line) out.push(line); return out; }
+  function cardBack(g, w, h) {
+    rr(g, -w / 2, -h / 2, w, h, 12); g.fillStyle = '#0c0b10'; g.fill(); g.strokeStyle = '#3a3226'; g.lineWidth = 2; g.stroke();
+    rr(g, -w / 2 + 9, -h / 2 + 9, w - 18, h - 18, 7); g.strokeStyle = 'rgba(222,180,100,.75)'; g.lineWidth = 1.5; g.stroke();
+    g.save(); rr(g, -w / 2 + 14, -h / 2 + 14, w - 28, h - 28, 5); g.clip(); g.strokeStyle = 'rgba(222,180,100,.13)'; g.lineWidth = 1; g.beginPath(); for (let k = -h; k < w + h; k += 16) { g.moveTo(-w / 2 + k, -h / 2); g.lineTo(-w / 2 + k - h, h / 2); g.moveTo(-w / 2 + k - h, -h / 2); g.lineTo(-w / 2 + k, h / 2); } g.stroke(); g.restore();
+    for (const [r, a] of [[w * .26, .9], [w * .17, .55]]) { g.beginPath(); g.moveTo(0, -r * 1.3); g.lineTo(r, 0); g.lineTo(0, r * 1.3); g.lineTo(-r, 0); g.closePath(); g.fillStyle = a > .8 ? '#0c0b10' : 'rgba(222,180,100,.18)'; g.fill(); g.strokeStyle = 'rgba(222,180,100,' + a + ')'; g.lineWidth = 2; g.stroke(); }
+  }
+  function cardFront(g, w, h, O) {
+    rr(g, -w / 2, -h / 2, w, h, 12); g.fillStyle = '#f6efdc'; g.fill(); g.strokeStyle = '#141218'; g.lineWidth = 2.5; g.stroke();
+    rr(g, -w / 2 + 9, -h / 2 + 9, w - 18, h - 18, 7); g.strokeStyle = 'rgba(176,128,48,.85)'; g.lineWidth = 1.5; g.stroke();
+    for (const [px, py] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const cx = px * (w / 2 - 22), cy = py * (h / 2 - 24); g.beginPath(); g.moveTo(cx, cy - 7); g.lineTo(cx + 5, cy); g.lineTo(cx, cy + 7); g.lineTo(cx - 5, cy); g.closePath(); g.fillStyle = '#141218'; g.fill(); }
+    txt(g, 'O P E N I N G', 0, -h / 2 + 46, HF(11), '#a8782c', 'center'); g.fillStyle = 'rgba(176,128,48,.8)'; g.fillRect(-w * .28, -h / 2 + 60, w * .56, 1.5);
+    let fs = 30, L; do { L = cardWrap(g, O.n, HF(fs), w - 44); fs -= 2; } while ((L.length > 3 || L.some(l => g.measureText(l).width > w - 40)) && fs > 14); fs += 2;
+    const lh = fs * 1.12, y0 = -8 - (L.length - 1) * lh / 2; L.forEach((l, i) => txt(g, l, 0, y0 + i * lh, HF(fs), '#141218', 'center'));
+    g.fillStyle = 'rgba(176,128,48,.8)'; g.fillRect(-w * .28, h / 2 - 74, w * .56, 1.5); cardWrap(g, O.mv, BF(11, 700), w - 40).slice(0, 2).forEach((l, i) => txt(g, l, 0, h / 2 - 56 + i * 15, BF(11, 700), '#5a4c38', 'center'));
   }
   function drawOpenCard(g) {
-    const O = G.ocard; if (!O) return; const t = O.t, a = t < .35 ? ease(t / .35) : t > 2.4 ? Math.max(0, 1 - (t - 2.4) / .6) : 1, x = BX + SQ * 4, y = BY + SQ * 1.15, w = SQ * 6.4; g.save(); g.globalAlpha = a;
-    const gr = g.createLinearGradient(x - w / 2, 0, x + w / 2, 0); gr.addColorStop(0, 'rgba(14,12,20,0)'); gr.addColorStop(.2, 'rgba(14,12,20,.78)'); gr.addColorStop(.8, 'rgba(14,12,20,.78)'); gr.addColorStop(1, 'rgba(14,12,20,0)'); g.fillStyle = gr; g.fillRect(x - w / 2, y - 44, w, 88);
-    const lw = w * .36 * ease(Math.min(1, t / .6)); g.strokeStyle = 'rgba(255,210,120,.85)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - lw, y - 30); g.lineTo(x + lw, y - 30); g.moveTo(x - lw, y + 34); g.lineTo(x + lw, y + 34); g.stroke();
-    txt(g, 'O P E N I N G', x, y - 16, HF(12), 'rgba(255,210,120,.95)', 'center'); g.save(); g.translate(x, y + 12); const s = 1 + .04 * (1 - ease(Math.min(1, t / .8))); g.scale(s, s); txt(g, O.n, 0, 0, HF(O.n.length > 22 ? 26 : 32), '#fbf6ea', 'center'); g.restore(); g.restore();
+    const O = G.ocard; if (!O) return; const t = O.t, w = SQ * 2.7, h = SQ * 3.7, cx = BX + SQ * 4, cy = BY + SQ * 4;
+    const tIn = .45, f0 = .55, f1 = .95, tOut = 2.9;
+    let x = cx, y = cy, rot = 0, sxk = 1, front = true, al = 1;
+    if (t < tIn) { const k = ease(t / tIn); x = lp(BX + SQ * 8 + w, cx, k); y = cy + (1 - k) * SQ * .6; rot = (1 - k) * .55; front = false; }
+    else if (t < f0) front = false;
+    else if (t < f1) { const u = (t - f0) / (f1 - f0); sxk = Math.abs(Math.cos(u * Math.PI)); front = u > .5; y = cy - Math.sin(u * Math.PI) * SQ * .25; if (front && !O.fl) { O.fl = true; sTone(0, 784, 0, .35, 'triangle', .04, .02); } }
+    else if (t > tOut) { const k = ease(Math.min(1, (t - tOut) / .55)); x = lp(cx, BX - w, k); rot = -k * .4; al = 1 - k; }
+    if (t >= f1 && t <= tOut) y = cy + Math.sin((t - f1) * 3) * 2;
+    const pop = t >= f1 && t < f1 + .25 ? 1 + .06 * Math.sin((t - f1) / .25 * Math.PI) : 1;
+    g.save(); g.globalAlpha = al; g.translate(x + 8, y + 12); g.rotate(rot); g.scale(sxk * pop, pop); rr(g, -w / 2, -h / 2, w, h, 12); g.fillStyle = 'rgba(0,0,0,.35)'; g.fill(); g.restore();
+    g.save(); g.globalAlpha = al; g.translate(x, y); g.rotate(rot); g.scale(Math.max(.02, sxk) * pop, pop); if (front) cardFront(g, w, h, O); else cardBack(g, w, h); g.restore();
   }
   /* speed lines behind a long move */
   function drawSpeed(g) {
