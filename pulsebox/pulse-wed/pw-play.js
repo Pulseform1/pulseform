@@ -38,7 +38,7 @@
     const g = cv.getContext('2d');
     let dpr = 1, side = 600, ox = 0, oy = 0;
     function fit() { const r = host.getBoundingClientRect(); dpr = Math.min(2, G.devicePixelRatio || 1); cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); side = Math.min(cv.width, cv.height); ox = (cv.width - side) / 2; oy = (cv.height - side) / 2; }
-    fit(); const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null; if (ro) ro.observe(host); else G.addEventListener('resize', fit);
+    fit(); const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { fit(); if (o.still) draw(0); }) : null; if (ro) ro.observe(host); else G.addEventListener('resize', fit);
 
     /* ---------- input: the state now, and the log of changes ---------- */
     const cur = { down: 0, x: 500, y: 500, k: 0 }, log = []; let tick = 0, started = false, finished = false;
@@ -97,7 +97,7 @@
       g.globalAlpha = 1;
       if (countLeft > 0) { g.fillStyle = 'rgba(5,7,13,.55)'; g.fillRect(0, 0, 1000, 1000); const k = 1 + (countT % 1000) / 1000 * .4;
         g.save(); g.translate(500, 500); g.scale(k, k); PW.D.title(g, String(countLeft), 0, 0, 260, '#c6ff3d'); g.restore(); PW.D.text(g, 'Get ready', 500, 720, 44, '#fff'); }
-      else if (!started) { PW.D.title(g, 'GO!', 500, 500, 220, '#c6ff3d'); }
+      else if (!started && !o.still) { PW.D.title(g, 'GO!', 500, 500, 220, '#c6ff3d'); }
       g.restore();
     }
     function finish() { if (finished) return; finished = true;

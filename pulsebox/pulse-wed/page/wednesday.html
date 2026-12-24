@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>Pulse Wednesday · Pulsebox</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Barlow:wght@500;600;700;800&display=swap">
+<style>
+  :root { --lime: #c6ff3d; --cyan: #29e0ff; --pink: #ff2e88; --amber: #ffb020; --violet: #8b5cff; --gold: #ffd23f; --silver: #d7dde8; --bronze: #e39a5b; --ink: #0a0c12; --bg: #07080f; --panel: #12162a; --edge: #262d4a; --muted: #9098b8; --text: #eef1fa; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 'Barlow', system-ui, -apple-system, Segoe UI, sans-serif; }
+  body { min-height: 100vh; overflow-x: hidden; }
+  button { font: inherit; cursor: pointer; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 18px 16px 80px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+  .x { width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--edge); background: rgba(255,255,255,.04); color: #fff; font-size: 20px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; } .tabs button { border: 1px solid var(--edge); background: transparent; color: var(--muted); border-radius: 999px; padding: 7px 14px; font-weight: 700; }
+  .tabs button[aria-pressed="true"] { background: var(--lime); color: var(--ink); border-color: var(--lime); }
+  /* ---- the hero ---- */
+  .hero { position: relative; isolation: isolate; overflow: hidden; border-radius: 28px; padding: 34px 30px 30px; margin: 10px 0 20px; text-align: center;
+    background: radial-gradient(70% 90% at 50% 0%, rgba(139,92,255,.55), transparent 70%), radial-gradient(60% 80% at 100% 100%, rgba(255,46,136,.35), transparent 70%), radial-gradient(60% 80% at 0% 100%, rgba(41,224,255,.3), transparent 70%), linear-gradient(160deg, #1d1146, #0c1028 60%, #071422);
+    box-shadow: 0 30px 80px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.07); }
+  .hero::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; padding: 2px; background: conic-gradient(from var(--a, 0deg), var(--gold), var(--pink), var(--violet), var(--cyan), var(--lime), var(--gold));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: spin 5s linear infinite; }
+  @property --a { syntax: '<angle>'; inherits: false; initial-value: 0deg; } @keyframes spin { to { --a: 360deg; } }
+  .rays { position: absolute; inset: -40%; z-index: -2; background: repeating-conic-gradient(from 0deg, rgba(255,255,255,.05) 0 6deg, transparent 6deg 18deg); animation: rot 40s linear infinite; }
+  @keyframes rot { to { transform: rotate(360deg); } }
+  .brand { margin: 0; font: 900 clamp(40px, 8.5vw, 92px)/.92 'Chakra Petch', 'Barlow', system-ui, sans-serif; letter-spacing: .01em; text-transform: uppercase;
+    background: linear-gradient(90deg, var(--gold), #fff 30%, var(--lime) 50%, var(--cyan) 70%, var(--pink)); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 6px 28px rgba(255,210,63,.35)); animation: shine 6s ease-in-out infinite; }
+  .brand small { display: block; font-size: .42em; letter-spacing: .3em; color: transparent; }
+  @keyframes shine { 0%, 100% { background-position: 0% 0; } 50% { background-position: 100% 0; } }
+  .live { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; background: #ff2e4e; color: #fff; font: 900 14px/1 system-ui; letter-spacing: .14em; box-shadow: 0 0 0 0 rgba(255,46,78,.6); animation: livep 1.6s infinite; }
+  .live i { width: 9px; height: 9px; border-radius: 50%; background: #fff; animation: blink 1s infinite; } @keyframes blink { 50% { opacity: .2; } }
+  @keyframes livep { 70% { box-shadow: 0 0 0 16px rgba(255,46,78,0); } 100% { box-shadow: 0 0 0 0 rgba(255,46,78,0); } }
+  .soon { display: inline-block; padding: 7px 14px; border-radius: 999px; background: rgba(255,255,255,.08); color: var(--gold); font: 800 13px/1 system-ui; letter-spacing: .14em; }
+  .count { display: flex; justify-content: center; gap: clamp(8px, 2vw, 16px); margin: 22px 0 6px; }
+  .count div { min-width: clamp(64px, 14vw, 104px); padding: 12px 8px 8px; border-radius: 18px; background: rgba(5,6,14,.55); border: 1px solid rgba(255,255,255,.1); box-shadow: 0 0 30px rgba(198,255,61,.15) inset; }
+  .count b { display: block; font: 800 clamp(30px, 6vw, 52px)/1 'Chakra Petch', ui-monospace, monospace; color: var(--lime); text-shadow: 0 0 22px rgba(198,255,61,.65); font-variant-numeric: tabular-nums; }
+  .count span { font: 700 11px/1 system-ui; letter-spacing: .2em; color: var(--muted); text-transform: uppercase; }
+  .count-cap { color: var(--muted); font-weight: 700; letter-spacing: .06em; }
+  .feat { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 22px; align-items: center; text-align: left; margin: 26px auto 0; max-width: 820px; padding: 16px; border-radius: 22px; background: rgba(5,6,14,.5); border: 1px solid rgba(255,255,255,.08); }
+  .feat .shot { aspect-ratio: 1; border-radius: 16px; overflow: hidden; background: #000; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+  .feat h2 { margin: 0 0 4px; font: 800 28px/1.1 'Chakra Petch', system-ui; } .feat .k { color: var(--cyan); font: 800 12px/1 system-ui; letter-spacing: .16em; text-transform: uppercase; }
+  .feat p { margin: 8px 0; color: #cfd5ea; }
+  .go { display: inline-flex; align-items: center; gap: 10px; margin-top: 10px; padding: 18px 30px; border-radius: 18px; border: 0; background: linear-gradient(180deg, #e3ff7a, var(--lime)); color: var(--ink); font: 900 21px/1 system-ui; letter-spacing: .02em;
+    box-shadow: 0 12px 34px rgba(198,255,61,.45), 0 0 0 5px rgba(198,255,61,.15); animation: gop 2.2s ease-in-out infinite; }
+  .go:disabled { filter: grayscale(.8) brightness(.7); animation: none; cursor: default; }
+  @keyframes gop { 50% { box-shadow: 0 14px 44px rgba(198,255,61,.7), 0 0 0 10px rgba(198,255,61,.06); } }
+  .ghost { padding: 12px 18px; border-radius: 14px; border: 1px solid var(--edge); background: rgba(255,255,255,.04); color: #fff; font-weight: 700; }
+  .note { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+  /* ---- panels ---- */
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 18px; }
+  .card { background: linear-gradient(180deg, #141936, #0f1326); border: 1px solid var(--edge); border-radius: 22px; padding: 18px; margin-bottom: 18px; }
+  .card h3 { margin: 0 0 12px; font: 800 18px/1.2 'Chakra Petch', system-ui; letter-spacing: .04em; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+  .card h3 small { margin-left: auto; color: var(--muted); font: 700 13px system-ui; text-transform: none; letter-spacing: 0; }
+  .rewards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .rw { text-align: center; padding: 14px 8px; border-radius: 16px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07); }
+  .rw .m { font-size: 30px; } .rw b { display: block; font: 900 26px/1 'Chakra Petch', system-ui; margin-top: 4px; } .rw span { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .rw.g b { color: var(--gold); } .rw.s b { color: var(--silver); } .rw.b b { color: var(--bronze); }
+  /* podium */
+  .podium { display: grid; grid-template-columns: 1fr 1.15fr 1fr; align-items: end; gap: 10px; margin: 8px 0 16px; }
+  .pod { text-align: center; } .pod .av { position: relative; width: clamp(64px, 12vw, 96px); aspect-ratio: 1; margin: 0 auto 8px; border-radius: 50%; display: grid; place-items: center; font: 900 34px/1 'Chakra Petch', system-ui; color: var(--ink); overflow: visible; }
+  .pod .av img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+  .pod.p1 .av { background: radial-gradient(circle at 35% 30%, #fff6c4, var(--gold) 55%, #b8860b); box-shadow: 0 0 0 4px rgba(255,210,63,.4), 0 0 40px rgba(255,210,63,.5); width: clamp(78px, 14vw, 116px); }
+  .pod.p2 .av { background: radial-gradient(circle at 35% 30%, #fff, var(--silver) 55%, #8d96a8); box-shadow: 0 0 0 4px rgba(215,221,232,.35); }
+  .pod.p3 .av { background: radial-gradient(circle at 35% 30%, #ffe1c4, var(--bronze) 55%, #8a4b1f); box-shadow: 0 0 0 4px rgba(227,154,91,.35); }
+  .pod .crown { position: absolute; top: -30px; left: 50%; translate: -50% 0; font-size: 30px; z-index: 2; animation: bob 2.4s ease-in-out infinite; } @keyframes bob { 50% { translate: -50% -5px; } }
+  .pod .nm { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pod .sc { color: var(--lime); font: 800 18px/1.2 'Chakra Petch', ui-monospace, monospace; }
+  .pod .cr { font-size: 12px; color: var(--muted); font-weight: 700; }
+  .pod .step { margin-top: 8px; border-radius: 14px 14px 4px 4px; display: grid; place-items: center; font: 900 30px/1 'Chakra Petch', system-ui; color: rgba(0,0,0,.45); }
+  .pod.p1 .step { height: 110px; background: linear-gradient(180deg, var(--gold), #b8860b); } .pod.p2 .step { height: 80px; background: linear-gradient(180deg, var(--silver), #7c8597); } .pod.p3 .step { height: 60px; background: linear-gradient(180deg, var(--bronze), #7a3f17); }
+  .pod.empty .av { background: rgba(255,255,255,.06) !important; box-shadow: none !important; color: var(--muted); }
+  ol.board { list-style: none; margin: 0; padding: 0; position: relative; }
+  ol.board li { display: grid; grid-template-columns: 44px 36px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 12px; margin-bottom: 4px; background: rgba(255,255,255,.03); transition: transform .5s cubic-bezier(.2,.8,.2,1), background .3s; }
+  ol.board li.me { background: rgba(198,255,61,.12); outline: 1px solid rgba(198,255,61,.5); }
+  ol.board li.up { animation: up 1.2s; } @keyframes up { 0% { background: rgba(61,255,139,.35); } 100% { background: rgba(255,255,255,.03); } }
+  ol.board .r { font: 800 16px/1 'Chakra Petch', ui-monospace, monospace; color: var(--muted); text-align: center; } ol.board .a { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--violet), var(--cyan)); display: grid; place-items: center; font-weight: 900; overflow: hidden; }
+  ol.board .a img { width: 100%; height: 100%; object-fit: cover; } ol.board .n { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } ol.board .s { font: 800 16px/1 'Chakra Petch', ui-monospace, monospace; color: var(--lime); }
+  .stats { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; } .stats span { padding: 6px 11px; border-radius: 999px; background: rgba(255,255,255,.06); font-size: 13px; font-weight: 700; color: #dfe4f5; }
+  .me-box { text-align: center; padding: 6px; } .me-box .big { font: 900 54px/1 'Chakra Petch', system-ui; color: var(--lime); text-shadow: 0 0 30px rgba(198,255,61,.45); }
+  .me-box .lbl { color: var(--muted); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; font-size: 12px; }
+  .hist { display: grid; gap: 10px; } .hist .h { display: grid; grid-template-columns: 50px minmax(0, 1fr); gap: 12px; align-items: center; padding: 12px; border-radius: 14px; background: rgba(255,255,255,.03); }
+  .hist .ic { font-size: 30px; text-align: center; } .hist b { display: block; } .hist .w { color: var(--muted); font-size: 14px; }
+  .rules { color: #cfd5ea; font-size: 15px; } .rules p { margin: 6px 0; } .rules b { color: #fff; }
+  .dim { color: var(--muted); }
+  /* ---- overlays: instructions, game, result ---- */
+  .ov { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(3,4,10,.86); backdrop-filter: blur(8px); padding: 14px; }
+  .ov[hidden] { display: none; }
+  .sheet { width: min(760px, 100%); max-height: 100%; overflow: auto; background: linear-gradient(180deg, #161b38, #0e1226); border: 1px solid var(--edge); border-radius: 26px; padding: 24px; box-shadow: 0 30px 90px rgba(0,0,0,.6); }
+  .sheet h2 { margin: 0 0 6px; font: 900 30px/1.1 'Chakra Petch', system-ui; }
+  .how { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 18px; margin: 14px 0; } .how .shot { aspect-ratio: 1; border-radius: 16px; overflow: hidden; background: #000; }
+  .how dl { margin: 0; display: grid; gap: 8px; } .how dt { font: 800 12px/1 system-ui; letter-spacing: .14em; text-transform: uppercase; color: var(--cyan); } .how dd { margin: 2px 0 0; color: #e3e7f6; }
+  .warn { margin: 16px 0; padding: 16px 18px; border-radius: 18px; background: linear-gradient(135deg, rgba(255,46,78,.22), rgba(255,176,32,.16)); border: 2px solid rgba(255,77,94,.65); text-align: center; }
+  .warn b { display: block; font: 900 clamp(22px, 4vw, 30px)/1.1 'Chakra Petch', system-ui; color: #fff; letter-spacing: .02em; } .warn p { margin: 8px 0 0; color: #ffe3e6; }
+  .agree { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0; font-weight: 700; } .agree input { width: 22px; height: 22px; margin-top: 2px; accent-color: var(--lime); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  #gameOv { background: #03040a; padding: 0; } #gameOv .gbox { width: min(100vw, 100vh); height: min(100vw, 100vh); max-width: 100vw; max-height: 100vh; }
+  @supports (height: 100dvh) { #gameOv .gbox { width: min(100vw, 100dvh); height: min(100vw, 100dvh); } }
+  .result { text-align: center; } .result .big { font: 900 64px/1 'Chakra Petch', system-ui; color: var(--lime); text-shadow: 0 0 40px rgba(198,255,61,.5); margin: 10px 0; }
+  .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 60; }
+  .toast { position: fixed; left: 50%; bottom: 20px; translate: -50% 0; z-index: 70; padding: 12px 18px; border-radius: 14px; background: #1b2140; border: 1px solid var(--edge); font-weight: 700; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+  /* admin and test panels */
+  .tools { border: 2px dashed rgba(255,176,32,.55); } .tools h3 { color: var(--amber); }
+  .tools button, .admin button { margin: 3px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--edge); background: #1b2140; color: #fff; font-weight: 700; font-size: 14px; }
+  .tools button.hot { background: var(--amber); color: var(--ink); border: 0; }
+  .admin table { width: 100%; border-collapse: collapse; font-size: 13px; } .admin td, .admin th { padding: 6px; border-bottom: 1px solid var(--edge); text-align: left; vertical-align: top; }
+  .admin input, .admin select { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--edge); background: #0c1022; color: #fff; }
+  pre.out { white-space: pre-wrap; background: #0a0d1c; border-radius: 10px; padding: 10px; font-size: 12px; max-height: 260px; overflow: auto; }
+  .testtag { position: fixed; top: 8px; left: 50%; translate: -50% 0; z-index: 80; background: var(--amber); color: var(--ink); font: 900 11px/1 system-ui; letter-spacing: .12em; padding: 5px 10px; border-radius: 999px; pointer-events: none; }
+  @media (max-width: 820px) { .grid2 { grid-template-columns: 1fr; } .feat { grid-template-columns: 1fr; text-align: center; } .feat .shot { width: 200px; margin: 0 auto; } .how { grid-template-columns: 1fr; } .how .shot { width: 180px; margin: 0 auto; } .hero { padding: 26px 16px 22px; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style></head>
+<body>
+<div class="wrap">
+  <div class="top"><button class="x" id="back" aria-label="Back to Pulsebox">←</button><nav class="tabs" aria-label="Sections"><button data-tab="event" aria-pressed="true">This week</button><button data-tab="history" aria-pressed="false">Past events</button><button data-tab="admin" aria-pressed="false" hidden id="adminTab">Admin</button></nav></div>
+  <div id="view-event">
+    <section class="hero" aria-labelledby="brand"><div class="rays" aria-hidden="true"></div>
+      <div id="badge"></div>
+      <h1 class="brand" id="brand">Pulse<br>Wednesday</h1>
+      <div class="count" id="count" aria-live="off"></div><div class="count-cap" id="countCap"></div>
+      <div class="feat" id="feat"></div>
+    </section>
+    <div class="grid2">
+      <div>
+        <section class="card" aria-labelledby="lbT"><h3 id="lbT">🏆 Live leaderboard <small id="lbMeta"></small></h3><div class="stats" id="lbStats"></div><div class="podium" id="podium"></div><ol class="board" id="board"></ol><p class="note" id="tie"></p></section>
+      </div>
+      <div>
+        <section class="card" aria-labelledby="meT"><h3 id="meT">🎯 Your placement</h3><div id="me"></div></section>
+        <section class="card" aria-labelledby="rwT"><h3 id="rwT">💎 This week's rewards</h3><div class="rewards" id="rewards"></div><p class="note">Only the top three when Wednesday ends win. Leading during the day doesn't count until the competition closes. Credits are added straight to your Pulse Score on the main leaderboard.</p></section>
+        <section class="card" aria-labelledby="ruT"><h3 id="ruT">📜 The rules</h3><div class="rules" id="rules"></div></section>
+      </div>
+    </div>
+    <section class="card tools" id="tools" hidden aria-labelledby="toolsT"></section>
+  </div>
+  <div id="view-history" hidden><section class="card"><h3>🏛️ Past events and records</h3><div class="hist" id="hist"></div></section></div>
+  <div id="view-admin" hidden><section class="card admin" id="admin"></section></div>
+</div>
+<div class="ov" id="howOv" hidden role="dialog" aria-modal="true" aria-labelledby="howT"><div class="sheet" id="howSheet"></div></div>
+<div class="ov" id="gameOv" hidden role="dialog" aria-modal="true" aria-label="Pulse Wednesday game"><div class="gbox" id="gbox"></div></div>
+<div class="ov" id="resOv" hidden role="dialog" aria-modal="true" aria-labelledby="resT"><div class="sheet result" id="resSheet"></div></div>
+<canvas class="confetti" id="confetti" hidden></canvas>
+<script>/*GAMES*/</script>
+<script>
+/* PULSE WEDNESDAY: the event page. It runs inside Pulsebox (a full-screen frame over the home page) and uses the page's
+   sign-in. All times come from the server: the countdowns are the server's clock, never this device's. */
+(() => {
+  const $ = id => document.getElementById(id), esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const P = (() => { try { return window.parent !== window && window.parent.location.origin === location.origin ? window.parent : null; } catch (e) { return null; } })();
+  if (!P) { location.replace('/#wednesday'); return; }
+  let S = null, B = null, H = null, skew = 0, lastRanks = new Map(), playing = false;
+  const now = () => Date.now() + skew;
+  const user = () => { try { return P.pbxUser ? P.pbxUser() : null; } catch (e) { return null; } };
+  async function api(path, body) {
+    const h = { 'content-type': 'application/json' }; try { const t = P.pbxToken ? await P.pbxToken() : null; if (t) h.authorization = 'Bearer ' + t; } catch (e) {}
+    const r = await fetch('/api/wed/' + path, { method: body ? 'POST' : 'GET', headers: h, body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => ({})); return Object.assign(j, { _status: r.status });
+  }
+  const toast = m => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), 3200); };
+  const fmt = (kind, v) => PW.fmt(kind, v), medal = r => r === 1 ? '🥇' : r === 2 ? '🥈' : r === 3 ? '🥉' : r;
+  const when = t => new Date(t).toLocaleString(undefined, { weekday: 'long', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+  /* ---------- loading ---------- */
+  async function load() {
+    const s = await api('state'); if (s._status !== 200) { $('feat').innerHTML = '<p>Pulse Wednesday is unavailable right now. Try again in a moment.</p>'; return; }
+    S = s; skew = s.now - Date.now(); renderTop(); await loadBoard(); renderTools(); $('adminTab').hidden = !S.admin;
+  }
+  async function loadBoard() { const ev = S.live ? S.live.id : S.last ? S.last.id : ''; if (!ev) { B = null; renderBoard(); return; } B = await api('board?ev=' + encodeURIComponent(ev)); renderBoard(); }
+
+  /* ---------- the hero: badge, countdown, featured game ---------- */
+  function renderTop() {
+    const L = S.live, N = S.next;
+    $('badge').innerHTML = L ? '<span class="live"><i></i>LIVE NOW</span>' : '<span class="soon">EVERY WEDNESDAY · ONE CHANCE · TOP 3 WIN</span>';
+    const F = L || N;
+    if (!F) { $('feat').innerHTML = ''; return; }
+    const m = S.mine, can = L && !m, h = F.how || {};
+    let btn = '';
+    if (L) {
+      if (!S.signedIn) btn = '<button class="go" data-a="signin">Sign in to compete</button>';
+      else if (m && m.status === 'started') btn = '<button class="go" disabled>Attempt used</button>';
+      else if (m) btn = '<button class="go" data-a="board">See where you placed</button>';
+      else btn = '<button class="go" data-a="how">Read the rules & play ▶</button>';
+    } else btn = '<button class="ghost" data-a="how">How this game works</button>';
+    $('feat').innerHTML = `<div class="shot" id="featShot" aria-hidden="true"></div><div><span class="k">${L ? 'Today\'s challenge' : 'Coming ' + esc(when(F.start))}</span><h2>${esc(F.icon)} ${esc(F.name)}</h2>
+      <div class="dim"><b>${esc(F.game)}</b> · ${F.kind === 'time' ? 'fastest time wins' : 'highest score wins'}</div><p>${esc(h.goal || F.tagline)}</p>${btn}
+      ${L && !S.signedIn ? '<p class="note">Sign in with your Pulsebox account to take part.</p>' : ''}${L && m && m.status === 'started' ? '<p class="note">You started your attempt but didn\'t finish it, so it\'s been used.</p>' : ''}</div>`;
+    try { PW.play($('featShot'), F.key, 'preview-' + F.id.slice(0, 4), { still: true }); } catch (e) {}
+    $('rewards').innerHTML = S.rewards.map((r, i) => `<div class="rw ${'gsb'[i]}"><div class="m">${['🥇', '🥈', '🥉'][i]}</div><b>+${r.toLocaleString()}</b><span>${['1st', '2nd', '3rd'][i]} place</span></div>`).join('');
+    $('rules').innerHTML = `<p><b>One attempt.</b> Everyone gets exactly one try each Wednesday. No restarts, refreshing or second devices: once you start, it counts.</p>
+      <p><b>Same challenge for everyone.</b> Every player gets the identical game, layout, time limit and scoring.</p>
+      <p><b>When.</b> Wednesday 12:00 AM to Thursday 12:00 AM, Central Time.</p><p><b>Ranking.</b> ${F.kind === 'time' ? 'Fastest finish time wins; a run that doesn\'t finish ranks below every finisher.' : 'Highest score wins.'} ${esc(F.tie)}</p>
+      <p><b>Fair play.</b> Every score is checked by the server by replaying your game. Impossible or edited scores are thrown out, and cheaters are disqualified.</p>`;
+    $('tie').textContent = F.tie;
+  }
+  const pad = n => String(n).padStart(2, '0');
+  function tickCount() {
+    if (!S) return; const L = S.live, target = L ? L.end : S.next ? S.next.start : 0; if (!target) return;
+    let ms = Math.max(0, target - now()); if (ms === 0 && !tickCount.reloading) { tickCount.reloading = true; setTimeout(() => { tickCount.reloading = false; load(); }, 1500); }
+    const d = Math.floor(ms / 86400000), hh = Math.floor(ms / 3600000) % 24, mm = Math.floor(ms / 60000) % 60, ss = Math.floor(ms / 1000) % 60;
+    const parts = (d ? [[d, 'days']] : []).concat([[pad(hh), 'hours'], [pad(mm), 'min'], [pad(ss), 'sec']]);
+    $('count').innerHTML = parts.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
+    $('countCap').textContent = L ? 'until the competition closes' : 'until the next Pulse Wednesday begins';
+  }
+  setInterval(tickCount, 250);
+
+  /* ---------- the board ---------- */
+  function renderBoard() {
+    if (!B || !B.event) { $('podium').innerHTML = ''; $('board').innerHTML = '<li><span></span><span></span><span class="n dim">No scores yet. Be the first!</span><span></span></li>'; $('lbStats').innerHTML = ''; $('me').innerHTML = meHtml(); return; }
+    const k = B.kind, top = B.top || [], fin = B.event.status === 'final', meName = S.name;
+    $('lbT').firstChild.textContent = fin ? '🏆 Final results ' : '🏆 Live leaderboard ';
+    $('lbMeta').textContent = fin ? B.event.name + ' · ' + B.event.id : B.event.name;
+    $('lbStats').innerHTML = `<span>👥 ${B.total} ${B.total === 1 ? 'player' : 'players'}</span>${B.playing ? `<span>🎮 ${B.playing} playing now</span>` : ''}${B.record ? `<span>⭐ Record: ${esc(B.record.name)} ${fmt(k, B.record.score)}</span>` : ''}<span>${fin ? '🔒 Closed' : '⏱️ Updates live'}</span>`;
+    const pay = B.rewards || S.rewards;
+    $('podium').innerHTML = [2, 1, 3].map(r => { const p = top[r - 1];
+      return p ? `<div class="pod p${r}"><div class="av" data-av="${r - 1}">${r === 1 ? '<span class="crown" aria-hidden="true">👑</span>' : ''}${esc(p.name[0].toUpperCase())}</div><div class="nm">${esc(p.name)}</div><div class="sc">${fmt(k, p.score)}</div><div class="cr">${fin ? '+' : ''}${pay[r - 1]} credits${fin ? '' : ' if it holds'}</div><div class="step">${r}</div></div>`
+        : `<div class="pod p${r} empty"><div class="av">?</div><div class="nm dim">Open spot</div><div class="sc">&nbsp;</div><div class="cr">${pay[r - 1]} credits</div><div class="step">${r}</div></div>`; }).join('');
+    /* rows: slide to their new place when ranks change (FLIP) */
+    const ol = $('board'), oldPos = new Map([...ol.children].map(li => [li.dataset.k, li.getBoundingClientRect().top]));
+    ol.innerHTML = top.slice(3).map(p => `<li data-k="${esc(p.name)}" class="${meName && p.name === meName ? 'me' : ''}${lastRanks.has(p.name) && lastRanks.get(p.name) > p.rank ? ' up' : ''}"><span class="r">${p.rank}</span><span class="a" data-av="${p.rank - 1}">${esc(p.name[0].toUpperCase())}</span><span class="n">${esc(p.name)}</span><span class="s">${fmt(k, p.score)}</span></li>`).join('')
+      || (top.length ? '' : '<li><span></span><span></span><span class="n dim">No scores yet. Be the first!</span><span></span></li>');
+    for (const li of ol.children) { const was = oldPos.get(li.dataset.k); if (was == null) continue; const dy = was - li.getBoundingClientRect().top; if (!dy) continue; li.style.transition = 'none'; li.style.transform = `translateY(${dy}px)`; requestAnimationFrame(() => { li.style.transition = ''; li.style.transform = ''; }); }
+    lastRanks = new Map(top.map(p => [p.name, p.rank]));
+    $('me').innerHTML = meHtml(); avatars(top.slice(0, 20));
+  }
+  function meHtml() {
+    const m = (B && B.me) || S.mine, L = S.live, k = (B && B.kind) || (L && L.kind) || 'score', fin = B && B.event && B.event.status === 'final';
+    if (!S.signedIn) return '<p class="dim">Sign in to see your placement.</p>';
+    if (!m) return L ? '<div class="me-box"><div class="lbl">Not played yet</div><p>You still have your one attempt for today.</p></div>' : '<p class="dim">You didn\'t play this one. See you next Wednesday!</p>';
+    if (m.status === 'started') return '<div class="me-box"><div class="lbl">Attempt used</div><p>Your attempt started but was never finished, so it counts as used.</p></div>';
+    if (m.status === 'dq') return '<div class="me-box"><div class="lbl">Disqualified</div><p>This score was removed after a fair-play review.</p></div>';
+    if (m.status === 'void' || m.status === 'dnf') return '<div class="me-box"><div class="lbl">No score</div><p>Your attempt didn\'t produce a valid score.</p></div>';
+    if (!m.finished) return '<div class="me-box"><div class="lbl">Did not finish</div><p>You ran out of time before finishing.</p></div>';
+    const pay = (B && B.rewards) || S.rewards, inTop = m.rank && m.rank <= 3;
+    return `<div class="me-box"><div class="lbl">${fin ? 'Final place' : 'Current place'}</div><div class="big">${m.rank ? '#' + m.rank : '—'}</div><div class="lbl">of ${B ? B.finishers : '?'}</div>
+      <p>Your score: <b>${fmt(k, m.score)}</b></p><p class="dim">${inTop ? (fin ? `You won <b>${pay[m.rank - 1]}</b> leaderboard credits! 🎉` : `You're in the top three. Hold on until midnight Central for ${pay[m.rank - 1]} credits!`) : fin ? 'Thanks for playing. Try again next Wednesday!' : 'Check back later to see if anyone passes you.'}</p></div>`;
+  }
+  /* avatars: drawn by the avatar creator in a hidden frame from each player's saved look */
+  const pics = new Map(); let frame = null, ready = false, queue = [], lastTop = [];
+  function avatars(list) {
+    lastTop = list; paintAv();
+    const need = list.filter(p => p.av && !pics.has(JSON.stringify(p.av))).map(p => ({ k: JSON.stringify(p.av), cfg: p.av })); if (!need.length) return;
+    if (!frame) { frame = document.createElement('iframe'); frame.hidden = true; frame.src = '/avatar-studio.html?site=1&render=1'; frame.setAttribute('aria-hidden', 'true'); document.body.appendChild(frame); }
+    queue.push(need.slice(0, 12)); if (ready) flush();
+  }
+  function flush() { for (const items of queue.splice(0)) frame.contentWindow.postMessage({ pbx: 'avatar-render-req', id: 1, items }, location.origin); }
+  addEventListener('message', e => { if (e.origin !== location.origin || !e.data) return;
+    if (e.data.pbx === 'avatar-render-ready') { ready = true; flush(); }
+    if (e.data.pbx === 'avatar-render' && Array.isArray(e.data.out)) { for (const o of e.data.out) if (o.icon && /^data:image\/(webp|jpeg|png);base64,/.test(o.icon)) pics.set(o.k, o.icon); paintAv(); } });
+  function paintAv() { document.querySelectorAll('[data-av]').forEach(el => { const p = lastTop[+el.dataset.av]; const src = p && p.av && pics.get(JSON.stringify(p.av)); if (!src || el.querySelector('img')) return; const i = new Image(); i.alt = ''; i.src = src; el.appendChild(i); }); }
+
+  /* ---------- instructions, the one-chance warning, and the attempt ---------- */
+  function openHow() {
+    const F = S.live || S.next, h = F.how || {}, live = !!S.live && !S.mine;
+    $('howSheet').innerHTML = `<h2 id="howT">${esc(F.icon)} ${esc(F.name)}</h2><div class="dim">${esc(F.game)} · ${F.kind === 'time' ? 'fastest time wins' : 'highest score wins'} · up to ${F.limit} seconds</div>
+      <div class="how"><div class="shot" id="howShot" aria-label="What the game looks like"></div><dl>
+        <div><dt>Objective</dt><dd>${esc(h.goal)}</dd></div><div><dt>Controls</dt><dd>${esc(h.controls)}</dd></div><div><dt>Scoring</dt><dd>${esc(h.scoring)}</dd></div>
+        <div><dt>How long</dt><dd>${esc(h.length)}</dd></div><div><dt>When it ends</dt><dd>${esc(h.ends)}</dd></div>
+        <div><dt>Ranking</dt><dd>${F.kind === 'time' ? 'Fastest time first. Not finishing ranks below every finisher.' : 'Highest score first.'} ${esc(F.tie)}</dd></div></dl></div>
+      ${live ? `<div class="warn" role="alert"><b>YOU ONLY GET ONE CHANCE!</b><p>Once you begin this week's challenge, you cannot restart or try again. Make sure you understand the rules before playing.</p></div>
+        <label class="agree"><input type="checkbox" id="agree"> I've read the rules and I understand I only get one attempt. Leaving or closing the game after it starts uses my attempt.</label>
+        <div class="row"><button class="go" id="begin" disabled>I'm ready · start my attempt</button><button class="ghost" data-a="closehow">Not yet</button></div>`
+        : `<div class="row"><button class="ghost" data-a="closehow">Close</button></div>`}
+      <p class="note">The picture shows what the game looks like. There's no practice round: your first play is your official attempt.</p>`;
+    $('howOv').hidden = false; try { PW.play($('howShot'), F.key, 'look-' + F.id, { still: true }); } catch (e) {}
+    const ag = $('agree'); if (ag) ag.onchange = () => { $('begin').disabled = !ag.checked; };
+    const bg = $('begin'); if (bg) bg.onclick = begin;
+  }
+  async function begin() {
+    $('begin').disabled = true;
+    const r = await api('start', {});
+    if (r._status !== 200) { $('howOv').hidden = true;
+      const msg = { signin: 'Sign in first.', name: 'Pick your Pulsebox username first (on the leaderboard page).', newplayer: 'Play any Pulsebox game first, then come back. (This keeps the competition fair and free of bots.)', used: 'You already used your attempt today.', closed: 'The competition isn\'t open right now.' }[r.error] || 'Couldn\'t start. Try again.';
+      toast(msg); if (r.error === 'name') setTimeout(() => { try { P.postMessage({ pbx: 'wed-close', go: '#leaderboard' }, location.origin); } catch (x) {} }, 1600); load(); return; }
+    $('howOv').hidden = true; $('gameOv').hidden = false; playing = true;
+    try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
+    const token = r.token;
+    PW.play($('gbox'), r.key, r.seed, { countdown: 3, onEnd: async res => {
+      const sub = await sendScore({ token, log: res.log, ticks: res.ticks, score: res.score, finished: res.finished });
+      playing = false; $('gameOv').hidden = true; $('gbox').innerHTML = ''; try { document.fullscreenElement && document.exitFullscreen(); } catch (e) {}
+      showResult(sub, r.kind); await load(); } });
+  }
+  async function sendScore(body) { for (let i = 0; i < 4; i++) { const s = await api('submit', body).catch(() => null); if (s && s._status !== 0 && s._status < 500) return s; await new Promise(r => setTimeout(r, 1500 * (i + 1))); } return { error: 'network' }; }
+  addEventListener('beforeunload', e => { if (playing) { e.preventDefault(); e.returnValue = ''; } });
+  function showResult(s, kind) {
+    if (s._status !== 200) { $('resSheet').innerHTML = `<h2 id="resT">Attempt not counted</h2><p>${esc(s.why || (s.error === 'network' ? 'We couldn\'t reach the server to send your score.' : 'Something went wrong with this attempt.'))}</p><div class="row" style="justify-content:center"><button class="go" data-a="closeres">OK</button></div>`; $('resOv').hidden = false; return; }
+    $('resSheet').innerHTML = `<h2 id="resT">${s.finished ? 'Attempt complete!' : 'Time\'s up!'}</h2><div class="big">${s.finished ? fmt(kind, s.score) : 'DNF'}</div>
+      ${s.finished ? `<p style="font-size:22px;font-weight:800">You're <span style="color:var(--gold)">#${s.rank}</span> of ${s.of}</p>` : '<p>You didn\'t finish in time, so this attempt ranks below every finisher.</p>'}
+      <p class="dim">${s.rank && s.rank <= 3 ? 'You\'re in the top three! Rewards are given when Wednesday ends, if you can hold on.' : 'Come back any time today to see if someone beats you.'}</p><div class="row" style="justify-content:center"><button class="go" data-a="closeres">See the leaderboard</button></div>`;
+    $('resOv').hidden = false; if (s.rank && s.rank <= 3) confetti();
+  }
+  function confetti() { const c = $('confetti'); c.hidden = false; c.width = innerWidth; c.height = innerHeight; const g = c.getContext('2d'), ps = Array.from({ length: 160 }, () => ({ x: Math.random() * c.width, y: -20 - Math.random() * c.height * .5, vx: (Math.random() - .5) * 3, vy: 2 + Math.random() * 4, r: 4 + Math.random() * 6, c: ['#ffd23f', '#c6ff3d', '#29e0ff', '#ff2e88', '#8b5cff'][Math.floor(Math.random() * 5)], a: Math.random() * 6 }));
+    let n = 0; (function f() { g.clearRect(0, 0, c.width, c.height); for (const p of ps) { p.x += p.vx; p.y += p.vy; p.a += .1; g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = p.c; g.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); g.restore(); } if (n++ < 220) requestAnimationFrame(f); else c.hidden = true; })(); }
+
+  /* ---------- history ---------- */
+  async function loadHistory() {
+    H = await api('history'); const ev = H.events || [];
+    $('hist').innerHTML = ev.length ? ev.map(e => { const r = e.results || {}, t = r.top || [];
+      return `<div class="h"><div class="ic">${esc(e.icon)}</div><div><b>${esc(e.name)} <span class="dim">· ${esc(e.game)} · ${esc(e.id)}</span></b>
+        <div class="w">${t.length ? t.map(w => `${medal(w.place)} ${esc(w.name)} ${fmt(r.kind, w.score)} (+${w.credits})`).join(' &nbsp; ') : 'No finishers'} · ${r.total || 0} played${r.record ? ` · ⭐ record ${esc(r.record.name)} ${fmt(r.kind, r.record.score)}` : ''}</div></div></div>`; }).join('')
+      : '<p class="dim">The first Pulse Wednesday hasn\'t finished yet. Winners will be listed here.</p>';
+  }
+
+  /* ---------- admin ---------- */
+  async function loadAdmin() {
+    const A = await api('admin'); if (A._status !== 200) { $('admin').innerHTML = '<p>Admins only.</p>'; return; }
+    const opts = A.catalog.map(c => `<option value="${c.key}">${esc(c.icon)} ${esc(c.game)} · ${esc(c.name)}</option>`).join('');
+    $('admin').innerHTML = `<h3>🛡️ Pulse Wednesday admin</h3>
+      <h4>Rewards (leaderboard credits; used for events that close from now on)</h4><div class="row">🥇 <input id="r1" type="number" min="0" value="${A.rewards[0]}" style="width:90px"> 🥈 <input id="r2" type="number" min="0" value="${A.rewards[1]}" style="width:90px"> 🥉 <input id="r3" type="number" min="0" value="${A.rewards[2]}" style="width:90px"><button data-adm="rewards">Save rewards</button></div>
+      <h4>Upcoming events</h4><table><tr><th>Wednesday</th><th>Game</th><th>Picked</th><th></th></tr>${A.upcoming.map(u => `<tr><td>${esc(u.id)}<br><span class="dim">${esc(u.status)}</span></td><td>${esc(u.icon)} ${esc(u.game)} · ${esc(u.name)}</td><td>${esc(u.picked)}</td><td>${u.status === 'scheduled' ? `<select data-ev="${u.id}">${opts}</select> <button data-adm="setgame" data-ev="${u.id}">Set</button> <button data-adm="reroll" data-ev="${u.id}">Re-pick</button>` : ''} <button data-adm="preview" data-key="${u.key}">Preview</button></td></tr>`).join('')}</table>
+      <h4>Suspicious and rejected scores (recent events)</h4>${A.flagged.length ? `<table><tr><th>Event</th><th>Player</th><th>Score</th><th>Flags</th><th></th></tr>${A.flagged.map(f => `<tr><td>${esc(f.ev)}</td><td>${esc(f.name)}</td><td>${f.score == null ? '—' : f.score} ${f.status !== 'done' ? '(' + esc(f.status) + ')' : ''}</td><td>${esc(f.flags)}</td><td><button data-adm="replay" data-ev="${f.ev}" data-uid="${esc(f.uid)}">Replay</button> ${f.status === 'dq' ? `<button data-adm="undq" data-ev="${f.ev}" data-uid="${esc(f.uid)}">Restore</button>` : `<button data-adm="dq" data-ev="${f.ev}" data-uid="${esc(f.uid)}">Disqualify</button>`}</td></tr>`).join('')}</table>` : '<p class="dim">Nothing flagged.</p>'}
+      <p class="dim">Flags: speed = played faster than real time (rejected) · impossible = beyond what the game allows (rejected) · mismatch = the page claimed a different score (the replay counted) · slow = much slower than real time · superhuman = reactions under 0.1 s · autoclick = over 14 taps a second · shared-ip = 4+ accounts from one network · near-max = close to the highest possible.</p>
+      <h4>Disqualify any player</h4><div class="row"><input id="dqName" placeholder="Event (YYYY-MM-DD)" value="${A.live ? A.live.id : ''}" style="width:150px"><input id="dqUid" placeholder="Account id" style="width:240px"><button data-adm="dqmanual">Disqualify</button></div>
+      <h4>Preview any game (not official, random layout)</h4><div class="row"><select id="pvKey">${opts}</select><button data-adm="preview">Play preview</button></div>
+      <h4>Rewards paid</h4><table><tr><th>Event</th><th>Place</th><th>Player</th><th>Credits</th><th>Status</th></tr>${A.grants.map(g => `<tr><td>${esc(g.ev)}</td><td>${g.place}</td><td>${esc(g.name)}</td><td>${g.amt}</td><td>${g.revoked ? 'taken back' : g.paid ? 'paid' : 'pending'}</td></tr>`).join('')}</table>
+      <pre class="out" id="admOut" hidden></pre>`;
+  }
+  async function adminAct(b) {
+    const d = b.dataset, out = $('admOut'); let r;
+    if (d.adm === 'preview') { const key = d.key || $('pvKey').value; $('gameOv').hidden = false; PW.play($('gbox'), key, 'preview-' + Math.random(), { countdown: 3, onEnd: res => { $('gameOv').hidden = true; toast('Preview score: ' + PW.fmt(PW.variant(key).v.kind, res.score) + ' (not official)'); } }); return; }
+    if (d.adm === 'rewards') r = await api('admin', { act: 'rewards', r1: +$('r1').value, r2: +$('r2').value, r3: +$('r3').value });
+    else if (d.adm === 'setgame') r = await api('admin', { act: 'setgame', ev: d.ev, key: document.querySelector(`select[data-ev="${d.ev}"]`).value });
+    else if (d.adm === 'dqmanual') { if (!confirm('Disqualify this player?')) return; r = await api('admin', { act: 'dq', ev: $('dqName').value.trim(), uid: $('dqUid').value.trim() }); }
+    else { if (d.adm === 'dq' && !confirm('Disqualify this player? If the event already closed, their reward is taken back.')) return; r = await api('admin', { act: d.adm, ev: d.ev, uid: d.uid }); }
+    out.hidden = false; out.textContent = JSON.stringify(r, null, 1); if (d.adm !== 'replay') { toast(r._status === 200 ? 'Done' : r.error || 'Failed'); loadAdmin(); load(); }
+  }
+
+  /* ---------- the test site's controls ---------- */
+  let devLast = '';
+  function renderTools() {
+    if (!S.test) return; const t = $('tools'); t.hidden = false;
+    if (!document.querySelector('.testtag')) { const d = document.createElement('div'); d.className = 'testtag'; d.textContent = 'TEST SITE · NOT LIVE'; document.body.appendChild(d); }
+    const u = user(); const ids = ['tester-1', 'tester-2', 'tester-3', 'test-admin'];
+    t.innerHTML = `<h3 id="toolsT">🧪 Test controls <small>only on this test site</small></h3>
+      <p class="dim">Server clock: <b>${esc(new Date(S.now).toLocaleString('en-US', { timeZone: 'America/Chicago' }))}</b> Central · You: <b>${esc(u ? u.uid : 'signed out')}</b>${S.name ? ' (' + esc(S.name) + ')' : ''}${S.eligible ? '' : ' · not eligible yet'}</p>
+      <div><b>Account:</b> ${ids.map(i => `<button data-dev="as" data-v="${i}">${i}</button>`).join('')}<button data-dev="setup">Give this account a username + Pulse Score</button></div>
+      <div><b>Time:</b> <button class="hot" data-dev="time" data-v="wed">Simulate Wednesday (start)</button><button data-dev="time" data-v="preend">90 s before the close</button><button data-dev="time" data-v="closed">End the event now</button><button data-dev="time" data-v="thursday">Thursday</button><button data-dev="plus" data-v="60">+1 hour</button><button data-dev="plus" data-v="10080">+1 week</button><button data-dev="time" data-v="real">Real time</button></div>
+      <div><b>Players:</b> <button data-dev="bots" data-v="5">Add 5 competing players</button><button data-dev="bots" data-v="25">Add 25</button><button data-dev="resetme">Give me my attempt back</button><button data-dev="grants">Show rewards paid + credits</button><button data-dev="wipe">Wipe all test data</button></div>
+      <div><b>Cheat tests</b> (each uses an attempt; "give me my attempt back" first): <button data-dev="cheat" data-v="edit">Edited score</button><button data-dev="cheat" data-v="speed">Sped-up clock</button><button data-dev="cheat" data-v="forge">Forged recording</button><button data-dev="cheat" data-v="double">Double submit + second device</button></div>
+      <div><b>Preview every game:</b> <select id="devPv">${PW.catalog().map(c => `<option value="${c.key}">${esc(c.icon)} ${esc(c.game)} · ${esc(c.name)}</option>`).join('')}</select><button data-dev="preview">Play (not official)</button></div>
+      <pre class="out" id="devOut"${devLast ? '' : ' hidden'}>${esc(devLast)}</pre>`;
+  }
+  async function devAct(b) {
+    const v = b.dataset.v, show = x => { devLast = typeof x === 'string' ? x : JSON.stringify(x, null, 1); const out = $('devOut'); out.hidden = false; out.textContent = devLast; };
+    switch (b.dataset.dev) {
+      case 'as': try { P.localStorage.setItem('pbx-dev-user', JSON.stringify({ uid: v, email: v + '@test.invalid', verified: true, created: Date.now() - 86400000 * 30 })); } catch (e) {} P.location.reload(); return;
+      case 'setup': { const u = user(); if (!u) return show('Pick a test account first.'); const t = await P.pbxToken(), h = { 'content-type': 'application/json', authorization: 'Bearer ' + t };
+        const n = await (await fetch('/api/players/name', { method: 'POST', headers: h, body: JSON.stringify({ name: 'Tester ' + u.uid.replace(/\D/g, '').padStart(1, 'A') + Math.floor(Math.random() * 90 + 10) }) })).json();
+        const s = await (await fetch('/api/players/stats', { method: 'POST', headers: h, body: JSON.stringify({ xp: 500, streak: 1, bestStreak: 1, lastDaily: '', dailies: 1, beaten: 2, tried: 3, badges: 1, top10: 0, firsts: 0, sessions: 4, lastPlay: '' }) })).json();
+        show({ name: n, stats: s }); break; }
+      case 'time': show(await api('dev', { act: 'time', to: v })); break;
+      case 'plus': show(await api('dev', { act: 'time', to: 'plus', mins: +v })); break;
+      case 'bots': show(await api('dev', { act: 'bots', n: +v })); break;
+      case 'resetme': show(await api('dev', { act: 'resetme' })); break;
+      case 'grants': show(await api('dev', { act: 'grants' })); break;
+      case 'wipe': if (!confirm('Wipe every test event, attempt and reward?')) return; show(await api('dev', { act: 'wipe' })); break;
+      case 'preview': { const key = $('devPv').value; $('gameOv').hidden = false; PW.play($('gbox'), key, 'devpv-' + Math.random(), { countdown: 3, onEnd: res => { $('gameOv').hidden = true; show('Preview: ' + PW.fmt(PW.variant(key).v.kind, res.score) + ' (not official) · replay ' + PW.replay(key, 'x', res.log).ticks + ' steps'); } }); return; }
+      case 'cheat': show(await cheat(v)); break;
+    }
+    await load(); if (!$('view-admin').hidden) loadAdmin();
+  }
+  /* each cheat test starts a real attempt, then sends what a cheater would */
+  async function cheat(kind) {
+    const st = await api('start', {}); if (st._status !== 200) return 'Could not start an attempt: ' + (st.error || st._status) + '. Use "Give me my attempt back" and make sure Wednesday is simulated.';
+    const V = PW.variant(st.key), game = V.g.make(V.vid, PW.rng(st.seed), PW.P), log = [], next = PW.inputStepper(log); let t = 0, d = 0;
+    const max = Math.ceil(V.v.limit * 60); for (; t < max && !game.done; t++) { if (t % 9 === 0) { d ^= 1; log.push([t, d, 200 + (t * 37) % 600, 200 + (t * 53) % 600, 0]); } game.step(next(t)); game.events.length = 0; }
+    const real = Math.round(game.score), out = { started: st.key };
+    if (kind === 'edit') { out.note = 'Waits the real game time, then claims a huge score with an honest recording.'; out.waitSeconds = Math.round(t / 60); toast('Waiting ' + Math.round(t / 60 + 3) + ' s like a real game…'); await new Promise(r => setTimeout(r, t / 60 * 1000 + 3200));
+      out.server = await api('submit', { token: st.token, log, ticks: t, score: V.v.kind === 'time' ? 1 : 999999999, finished: true }); out.realScore = real; out.expect = 'accepted with the REAL score, flagged "mismatch"'; }
+    else if (kind === 'speed') { out.note = 'Sends a full game a moment after starting, as a sped-up clock would.'; out.server = await api('submit', { token: st.token, log, ticks: t, score: real, finished: true }); out.expect = 'rejected: played faster than real time'; }
+    else if (kind === 'forge') { out.note = 'Sends a recording edited by hand (taps outside the game, out of order).'; out.server = await api('submit', { token: st.token, log: [[5, 1, 5000, 5, 0], [2, 0, 1, 1, 0]], ticks: 10, score: real }); out.expect = 'rejected: bad recording'; }
+    else if (kind === 'double') { out.note = 'Tries to start again (a second device), then sends the same attempt twice.'; out.secondStart = await api('start', {}); await new Promise(r => setTimeout(r, t / 60 * 1000 + 3200));
+      out.first = await api('submit', { token: st.token, log, ticks: t, score: real, finished: true }); out.second = await api('submit', { token: st.token, log, ticks: t, score: real, finished: true }); out.expect = 'second start refused (used), first submit accepted, second refused (sent)'; }
+    return out;
+  }
+
+  /* ---------- wiring ---------- */
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-a]'); if (a) { const k = a.dataset.a;
+      if (k === 'signin') { try { P.postMessage({ pbx: 'wed-signin' }, location.origin); } catch (x) {} }
+      else if (k === 'how') openHow(); else if (k === 'closehow') $('howOv').hidden = true; else if (k === 'closeres') $('resOv').hidden = true;
+      else if (k === 'board') document.getElementById('lbT').scrollIntoView({ behavior: 'smooth' }); }
+    const t = e.target.closest('[data-tab]'); if (t) { document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-pressed', String(x === t))); for (const v of ['event', 'history', 'admin']) $('view-' + v).hidden = v !== t.dataset.tab; if (t.dataset.tab === 'history') loadHistory(); if (t.dataset.tab === 'admin') loadAdmin(); }
+    const d = e.target.closest('[data-dev]'); if (d) devAct(d);
+    const m = e.target.closest('[data-adm]'); if (m) adminAct(m);
+  });
+  $('back').onclick = () => { if (playing) return; try { P.postMessage({ pbx: 'wed-close' }, location.origin); } catch (e) {} };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !playing) { if (!$('howOv').hidden) $('howOv').hidden = true; else if (!$('resOv').hidden) $('resOv').hidden = true; else $('back').click(); } });
+  P.addEventListener && P.addEventListener('pbx-auth', () => setTimeout(load, 300));
+  setInterval(() => { if (!playing && S && document.visibilityState === 'visible') { (S.live ? loadBoard() : null); } }, 15000);
+  load();
+})();
+</script>
+</body></html>

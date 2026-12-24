@@ -19,6 +19,9 @@ await writeFile(resolve(out, 'pw-engine.mjs'), engine);
 execFileSync(process.execPath, ['--check', resolve(out, 'pw-games.js')], { stdio: 'inherit' });
 const lab = (await read('lab.html')).replace('/*GAMES*/', () => page.replace(/<\/script/gi, '<\\/script'));
 await writeFile(resolve(out, 'pw-lab.html'), lab);
+const wed = (await read('page/wednesday.html')).replace('/*GAMES*/', () => page.replace(/<\/script/gi, '<\\/script'));
+await writeFile(resolve(out, 'wednesday.html'), wed);
+await writeFile(resolve(out, 'pulse-wed.js'), await read('pw-server.js'));
 // the catalogue must load and every variant must say how it works
 const PW = (await import(resolve(out, 'pw-engine.mjs') + '?' + Date.now())).default;
 const cat = PW.catalog(), bad = cat.filter(c => !c.how || !c.how.goal || !c.how.controls || !c.how.scoring || !c.how.length || !c.how.ends || !['score', 'time'].includes(c.kind) || !(c.limit > 0));
