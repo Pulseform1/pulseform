@@ -165,6 +165,7 @@ python3 "$DIR/hub-season.py" public/index.html   # seasonal themes (pulsebox/sea
 python3 "$DIR/hub-boxes.py" public/index.html   # no Daily Challenge and Elite Games boxes on the home page
 sed -i "s/account you use on Pulseform\./account you use on Pulsebox./; s/Use your Pulseform account\./Use your Pulsebox account./" public/index.html && grep -q 'Use your Pulsebox account' public/index.html   # sign-in box says Pulsebox
 rm -rf /tmp/pbx-av-src && mkdir -p /tmp/pbx-av-src && git -C "$REPO" archive $AVV pulsebox/avatar-studio pulsebox/tools/build-avatar-studio.mjs | tar -x -C /tmp/pbx-av-src
+python3 "$DIR/avatar-patch.py" /tmp/pbx-av-src/pulsebox   # owner account owns the Tuxedo; the avatar banner shows to everyone ("Edit my avatar" once you have one)
 node /tmp/pbx-av-src/pulsebox/tools/build-avatar-studio.mjs --out "$WT/pulsebox/public/avatar-studio.html"   # the avatar creator (step by step, then the full studio) at /avatar-studio.html?site=1
 git -C "$REPO" show $AVV:pulsebox/public/media/avatar-crew.webp > public/media/avatar-crew.webp
 python3 /tmp/pbx-av-src/pulsebox/avatar-studio/site/hub-avatar.py public/index.html   # "Make your avatar" banner at the top of the home page, avatar on the account button and profile
