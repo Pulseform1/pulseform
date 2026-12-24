@@ -13,7 +13,8 @@
   const DH_STATS = ['kills', 'gearsAll', 'dist', 'waves', 'chal', 'bosses', 'ups', 'runs', 'fails', 'time', 'reds', 'rams', 'bestRun', 'sups', 'routes', 'evts'];
 
   function dhFix(s) {
-    const d = dhO(s.dh) ? s.dh : {}, o = { v: DH_V };
+    // a run's build stands in for the garage's while a level runs (97o): fix the garage's
+    let d = dhO(s.dh) ? s.dh : {}; if (typeof d.toJSON === 'function') { d = d.toJSON(); if (typeof DHUC === 'object') { DHUC.on = false; DHUC.g = null; DHUC.rb = null; } } const o = { v: DH_V };
     o.gears = Math.floor(dhN(d.gears, 0, 1e13, 0));
     o.best = Math.floor(dhN(d.best, 0, 1e6, 0));
     o.cur = Math.floor(dhN(d.cur, 1, o.best + 1, o.best + 1));
@@ -129,6 +130,7 @@
     dhCraftStat(DHK.stat);   // the workshop's modules (97h)
     dhConvStat(DHK.stat);    // the convoy's platforms (97i)
     dhCrewStat(DHK.stat);    // the crew on duty (97j)
+    dhUcStat(DHK.stat);      // the run's upgrade cards (97o)
     DHK.statV = DH.ver; return DHK.stat;
   }
 

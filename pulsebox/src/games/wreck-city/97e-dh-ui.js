@@ -212,7 +212,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
 
   /* ---------- the garage ---------- */
   function dhuGarage() {
-    DH.ph = 'garage'; DH.cover = false; DHU.tab = null; const d = dhS(), T = DH_TIERS[d.tier], L = d.cur, env = dhEnvOf(L);
+    if (!DH.run) dhUcOff(); DH.ph = 'garage'; DH.cover = false; DHU.tab = null; const d = dhS(), T = DH_TIERS[d.tier], L = d.cur, env = dhEnvOf(L);
     try { dhWorldSetEnv(env); } catch (e) {}
     // regions reached before the world map existed (or since the last visit) are found and paid for once
     try { const up = dhRegCatchUp(); if (up.length) { let g = 0; for (const u of up) g += u.g; setTimeout(() => dhuToast(`World map: +${fmt(g)} gears for regions you have reached`, 'gear'), 700); } } catch (e) {}
@@ -227,7 +227,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
       <div class="dh-cond"><div class="dh-cbar ${cls}"><b style="width:${hk}%"></b><u></u><em></em><span>CONDITION ${hk}%</span></div><button class="u-btn dh-rep" id="dhRepG"></button></div>
       <button class="dh-drive" id="dhGo"><span class="dh-dp">${DHU_PLAY}</span><span class="dh-dt">DRIVE<small>${esc(env.n)}</small></span><span class="dh-dl"><small>LEVEL</small>${L}${note ? `<em>${note}</em>` : ''}</span></button>
       <div class="dh-cc"><div class="dh-cch"><b>CONVOY COMMAND CENTER</b><button id="dhCC"><i></i>OVERVIEW</button></div><div class="dh-grid g5">
-        <button class="dh-tile" data-v="build" data-c="b">${IC3('grid')}Build</button><button class="dh-tile" data-v="shop" data-c="r">${IC3('cart')}Shop</button><button class="dh-tile" data-v="expand" data-c="g">${IC3('garage')}Expand${dhuExpReady() ? '<i>!</i>' : ''}</button><button class="dh-tile" data-v="craft" data-c="o">${IC3('forge')}Workshop${dhuCraftReady() ? '<i>!</i>' : ''}</button><button class="dh-tile" data-v="crew" data-c="c">${IC3('crew')}Crew${dhuCrewReady() ? '<i>!</i>' : ''}</button>
+        <button class="dh-tile" data-v="deck" data-c="b">${IC3('grid')}Cards</button><button class="dh-tile" data-v="shop" data-c="r">${IC3('cart')}Shop</button><button class="dh-tile" data-v="expand" data-c="g">${IC3('garage')}Expand${dhuExpReady() ? '<i>!</i>' : ''}</button><button class="dh-tile" data-v="craft" data-c="o">${IC3('forge')}Workshop${dhuCraftReady() ? '<i>!</i>' : ''}</button><button class="dh-tile" data-v="crew" data-c="c">${IC3('crew')}Crew${dhuCrewReady() ? '<i>!</i>' : ''}</button>
         <button class="dh-tile" data-v="paint" data-c="p">${IC3('shirt')}Paint</button><button class="dh-tile" data-v="map" data-c="t">${IC3('map')}Map</button><button class="dh-tile" data-v="inv" data-c="k">${IC3('crate')}Inventory</button><button class="dh-tile" data-v="records" data-c="y">${IC3('trophy')}Records</button><button class="dh-tile" data-v="journal" data-c="j">${IC3('book')}Journal</button>
       </div></div></div>`;
     dhuClick(dhuE('dhX'), () => dhClose()); dhuClick(dhuE('dhGo'), () => dhuStart(L)); dhuRepBtn(dhuE('dhRepG'), () => dhuGarage());
@@ -253,7 +253,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     DHU.tab = null; DH.cover = false; const r = DH.run;
     DHU.el.innerHTML = `<div class="dh-steer" id="dhSteer"></div>
       <div class="dh-hud"><div class="dh-hr"><button class="dh-ib" id="dhP" aria-label="Pause">II</button><div class="dh-lv" id="dhLv"></div><div class="dh-lv dh-left" id="dhLeft"></div><span class="dh-pill" id="dhGP">${dhuG(dhS().gears)}</span></div>
-      <div class="dh-hp" id="dhHp"><div class="dh-hpi"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5l11 4v8.6c0 7-4.7 12.2-11 14.4C9.7 27.3 5 22.1 5 15.1V6.5z" fill="#2e3440" stroke="#0e1014" stroke-width="2"/><path d="M16 6l7.6 2.8v6.4c0 5-3.2 8.9-7.6 10.6-4.4-1.7-7.6-5.6-7.6-10.6V8.8z" fill="currentColor"/><path d="M11 15.5h10M16 10.5v10" stroke="#0e1014" stroke-width="2.6" stroke-linecap="round"/></svg></div><div class="dh-hpb"><i></i><b></b><s></s><u></u><em></em><span>FORTRESS</span></div><div class="dh-hpn"><b>0</b><small>/0</small></div></div><div class="dh-boss" id="dhBoss"><p></p><div class="dh-bar"><b></b></div></div></div>
+      <div class="dh-hp" id="dhHp"><div class="dh-hpi"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5l11 4v8.6c0 7-4.7 12.2-11 14.4C9.7 27.3 5 22.1 5 15.1V6.5z" fill="#2e3440" stroke="#0e1014" stroke-width="2"/><path d="M16 6l7.6 2.8v6.4c0 5-3.2 8.9-7.6 10.6-4.4-1.7-7.6-5.6-7.6-10.6V8.8z" fill="currentColor"/><path d="M11 15.5h10M16 10.5v10" stroke="#0e1014" stroke-width="2.6" stroke-linecap="round"/></svg></div><div class="dh-hpb"><i></i><b></b><s></s><u></u><em></em><span>FORTRESS</span></div><div class="dh-hpn"><b>0</b><small>/0</small></div></div><div class="dh-xp" id="dhXp" hidden><b></b><span>NEXT UPGRADE</span><em></em></div><div class="dh-boss" id="dhBoss"><p></p><div class="dh-bar"><b></b></div></div></div>
       <div class="dh-vig" id="dhVig"></div><div class="dh-dist" id="dhDist"></div><div class="dh-hint" id="dhHint">Drag to steer</div>`;
     dhuClick(dhuE('dhP'), () => dhuPause());
     const st = dhuE('dhSteer'); let sx = 0, s0 = 0, id = null;
@@ -277,7 +277,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     hp.querySelector('.dh-hpb span').textContent = r.F.sh > 0 ? 'FORTRESS · SHIELD ' + Math.ceil(r.F.sh) : 'FORTRESS ' + Math.ceil(k * 100) + '%';
     hp.classList.toggle('mid', k < .6 && k >= .3); hp.classList.toggle('low', k < .3); const vg = dhuE('dhVig'); if (vg) vg.classList.toggle('on', k < .3 && r.ph !== 'dead');
     if (r.F.hitT > .05 && !hp.classList.contains('hit')) { hp.classList.add('hit'); setTimeout(() => hp.classList.remove('hit'), 260); }
-    dhuE('dhDist').innerHTML = dhuHudMi(r);
+    dhuE('dhDist').innerHTML = dhuHudMi(r); dhUcHud();
     const bb = dhuE('dhBoss'); if (r.boss && !r.boss.die) { bb.classList.add('on'); bb.querySelector('p').textContent = r.boss.boss.n; bb.querySelector('b').style.width = Math.max(0, r.boss.hp / r.boss.max * 100) + '%'; } else bb.classList.remove('on'); dhuBossBar();
   }
   function dhuBanner(a, b, cls) { if (!DHU.el) return; const e = document.createElement('div'); e.className = 'dh-ban ' + (cls || ''); e.innerHTML = `<b>${esc(a)}</b>${b ? '<span>' + esc(b) + '</span>' : ''}`; DHU.el.appendChild(e); setTimeout(() => e.remove(), 2300); }
@@ -300,7 +300,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     if (!DHU.el) return; const old = DHU.el.querySelector('.dh-brk'); if (old) old.remove();
     const b = document.createElement('div'); b.className = 'dh-brk'; DHU.brkT = 12;
     b.innerHTML = `<h3>WAVE ${r.wi + 1} CLEARED</h3><div class="dh-sub" style="text-align:center">Next: wave ${r.wi + 2} of ${r.lv.nW} · damage stays until you repair it</div>
-      <div class="dh-grid dh-g4"><button class="dh-tile" data-v="build">${IC3('grid')}Build</button><button class="dh-tile" data-v="shop">${IC3('cart')}Shop</button><button class="dh-tile" data-v="expand">${IC3('garage')}Expand</button><button class="dh-tile dh-rep" id="dhRep"></button></div>
+      <div class="dh-grid" style="grid-template-columns:1fr"><button class="dh-tile dh-rep" id="dhRep"></button></div>
       <button class="dh-go" id="dhCont">CONTINUE ${DHU_PLAY} <span id="dhCT">12</span></button>`;
     DHU.el.appendChild(b);
     for (const t of b.querySelectorAll('.dh-tile[data-v]')) dhuClick(t, () => { clearInterval(DHU.brkI); dhuOpen(t.dataset.v); });
@@ -360,7 +360,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     } else {
       w.innerHTML = `<h1>FORTRESS DOWN</h1><div class="card"><div class="ln"><span>Level</span><span>${r.L}</span></div><div class="ln"><span>Waves cleared</span><span>${r.cleared}/${r.lv.nW}</span></div>
         <div class="ln"><span>Zombies defeated</span><span>${fmt(r.kills)}</span></div><div class="ln"><span>Gears kept</span><span>${dhuG(r.gears)}</span></div>
-        <div class="dh-sub">Nothing you bought is ever lost. More armor, a repair rig or a shield might get you through.</div></div>
+        <div class="dh-sub">Everything in your garage is kept. Raise your equipment's level in the Shop and it arrives stronger on your cards; a higher tier lets the truck grow bigger.</div></div>
         <button class="dh-go" data-a="re" style="width:min(380px,100%)">RETRY ${DHU_PLAY}</button><div class="dh-row"><button class="u-btn" data-a="shop">Shop</button><button class="u-btn" data-a="gar">Garage</button></div>`;
       dhSfx('fail');
     }
@@ -371,13 +371,13 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
 
   /* ---------- the panels (shop, expand, paint, records, levels, build) ---------- */
   function dhuOpen(v) {
-    DHU.tab = v; { const zz = DHU.el.querySelector('.dh-zoom'); if (zz) zz.remove(); } if (v === 'build') return dhuBuild();
+    DHU.tab = v; { const zz = DHU.el.querySelector('.dh-zoom'); if (zz) zz.remove(); } if (v === 'build') v = DHU.tab = 'deck';
     const sh = document.createElement('div'); sh.className = 'dh-sheet full'; sh.id = 'dhSheet'; sh.style.zIndex = 20;   /* above the garage's labels */
-    const title = { home: 'OVERVIEW', shop: 'EQUIPMENT', expand: 'EXPAND', paint: 'PAINT SHOP', records: 'RECORDS', levels: 'WORLD MAP', map: 'WORLD MAP', craft: 'WORKSHOP', inv: 'INVENTORY', crew: 'CREW', journal: 'JOURNAL' }[v];
+    const title = { deck: 'UPGRADE CARDS', home: 'OVERVIEW', shop: 'EQUIPMENT', expand: 'EXPAND', paint: 'PAINT SHOP', records: 'RECORDS', levels: 'WORLD MAP', map: 'WORLD MAP', craft: 'WORKSHOP', inv: 'INVENTORY', crew: 'CREW', journal: 'JOURNAL' }[v];
     sh.innerHTML = `<div class="dh-sh"><h2><small>CONVOY COMMAND CENTER</small>${title}</h2><span class="dh-pill" id="dhGP2">${dhuG(dhS().gears)}</span><button class="dh-ib" id="dhSX" aria-label="Close">${IC('close')}</button></div>${dhuCcRail(dhCcKey(v))}<div class="dh-tabs" id="dhTabs"></div><div class="dh-body" id="dhBody"></div>`;
     const old = dhuE('dhSheet'); if (old) old.remove(); else dhSfx8('shutter'); DHU.el.appendChild(sh); DH.cover = true; dhuCcWire(sh);
     dhuClick(sh.querySelector('#dhSX'), dhuClose);
-    ({ shop: dhuShop, expand: dhuExpand, paint: dhuPaint, records: dhuRecords, levels: () => dhuMap(), map: () => dhuMap(), craft: () => dhuCraftOpen(), inv: () => dhuInv(), crew: () => { dhuE('dhTabs').innerHTML = ''; dhuCrew(); }, journal: () => dhuJournal(), home: () => dhuCcHomeBody() })[v]();
+    ({ deck: () => dhuDeck(), shop: dhuShop, expand: dhuExpand, paint: dhuPaint, records: dhuRecords, levels: () => dhuMap(), map: () => dhuMap(), craft: () => dhuCraftOpen(), inv: () => dhuInv(), crew: () => { dhuE('dhTabs').innerHTML = ''; dhuCrew(); }, journal: () => dhuJournal(), home: () => dhuCcHomeBody() })[v]();
   }
   function dhuClose() {
     const s = dhuE('dhSheet'); if (s) s.remove(); const b = DHU.el.querySelector('.dh-bld'); if (b) b.remove(); DHU.tab = null; DHU.E = null; DH.cover = false;
@@ -401,11 +401,11 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     cat = cat || DHU.shopCat || 'turret'; DHU.shopCat = cat; dhuTabs(DH_QCATS, cat, dhuShop);
     if (cat === 'hull') return dhuHullShop();
     const d = dhS(), body = dhuE('dhBody'), list = DH_EQ.filter(q => q.cat === cat);
-    body.innerHTML = `<div class="dh-cards">${list.map(q => { const lk = dhEqLocked(q), own = dhOwnN(q.id);
+    body.innerHTML = `<div class="dh-cards">${list.map(q => { const lk = dhEqLocked(q), own = dhOwnN(q.id), best = own ? d.items.filter(x => x.id === q.id).sort((a, b) => b.lv - a.lv)[0] : null, free = q.cat !== 'gear' && q.lv === 0 && q.c <= 260;
       return `<div class="dh-card${lk ? ' lock' : ''}" data-id="${q.id}"><div class="pic">${dhuPic(q.id, 1)}</div><div class="row"><h3>${esc(q.n)}</h3>${q.cat === 'legendary' ? '<span class="dh-tag leg">LEGEND</span>' : ''}</div>
-        <p>${esc(q.d)}</p><div class="row"><span class="dh-tag">${q.w}×${q.l}</span>${own ? `<span class="dh-tag own">OWNED ×${own}</span>` : ''}</div>
-        ${lk ? `<div class="dh-lk">${IC('lock')}<span>${esc(lk)}</span></div><div class="row"><button class="u-btn" data-a="info">Details</button></div>` : `<div class="row"><button class="u-btn" data-a="info">Details</button><button class="u-btn pri" data-a="buy">${dhuG(q.c)}</button></div>`}</div>`; }).join('')}</div>`;
-    for (const c of body.querySelectorAll('.dh-card')) c.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; e.stopPropagation(); dhSfx('ui'); const q = DH_QBY[c.dataset.id]; if (b.dataset.a === 'buy') dhuBuy(q); else dhuInfo(q); });
+        <p>${esc(q.d)}</p><div class="row"><span class="dh-tag">${q.w}×${q.l}</span>${best ? `<span class="dh-tag own">CARD LV ${best.lv}</span>` : free ? '<span class="dh-tag">ON YOUR CARDS</span>' : ''}${q.cat === 'gear' ? '<span class="dh-tag">GARAGE ONLY</span>' : ''}</div>
+        ${lk ? `<div class="dh-lk">${IC('lock')}<span>${esc(lk)}</span></div><div class="row"><button class="u-btn" data-a="info">Details</button></div>` : `<div class="row"><button class="u-btn" data-a="info">Details</button>${best ? (best.lv < DH_QMAX ? `<button class="u-btn pri" data-a="up">Lv ${best.lv + 1} ${dhuG(dhUpCost(best))}</button>` : '<span class="dh-tag own">MAX</span>') : `<button class="u-btn pri" data-a="buy">${free ? 'Own it ' : 'Unlock '}${dhuG(q.c)}</button>`}</div>`}</div>`; }).join('')}</div>`;
+    for (const c of body.querySelectorAll('.dh-card')) c.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; e.stopPropagation(); dhSfx('ui'); const q = DH_QBY[c.dataset.id]; if (b.dataset.a === 'buy') dhuBuy(q); else if (b.dataset.a === 'up') dhuEqUp(q); else dhuInfo(q); });
   }
   // hull add-ons: bolted to the outside (no deck space). One of each, raised to level 5, removed for half back
   const DHU_HSTAT = { dps: 'Damage/s', slow: 'Slows', ram: 'Ram bonus', knock: 'Throw-off', mine: 'Mines/s', dmg: 'Mine blast' };
@@ -430,11 +430,17 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   DHU.hpic = (id, lv) => dhHullPic(id, lv);
   function dhuBuy(q) {
     if (dhS().gears < q.c) return dhuNoGears(q.c);
-    dhuAsk('Buy ' + q.n + '?', `It costs ${dhuG(q.c)}. It goes on the first free spot of your deck (or into storage if the deck is full); you can move it in the builder.`, 'Buy', () => {
-      const it = dhBuyEq(q.id); if (!it) return dhuNoGears(q.c); dhuRefreshG(); dhAchCheck();
-      dhuAsk(q.n + ' bought!', it.on ? 'It is bolted on. Want to move it somewhere else?' : 'Your deck is full: it is in storage. Make room in the builder, or expand the fortress.', it.on ? 'Move it' : 'Open builder', () => { dhuOpen('build'); if (DHU.E) dhuBHold(it); });
+    const gear = q.cat === 'gear';
+    dhuAsk((gear ? 'Buy ' : 'Unlock ') + q.n + '?', gear ? `It costs ${dhuG(q.c)}. Gear makers stay in the garage: they are never dealt as upgrade cards.` : `It costs ${dhuG(q.c)}. It joins your upgrade cards: on the road it can be dealt and goes on your truck by itself. Raise its level here and it arrives stronger.`, gear ? 'Buy' : 'Unlock', () => {
+      const it = dhBuyEq(q.id); if (!it) return dhuNoGears(q.c); dhuRefreshG(); dhAchCheck(); dhuToast(q.n + (gear ? ' bought' : ' added to your cards'), 'check');
       dhuShop();
     });
+  }
+  // raising a piece's level in the garage: it is dealt at that level on the road
+  function dhuEqUp(q) {
+    const d = dhS(), it = d.items.filter(x => x.id === q.id).sort((a, b) => b.lv - a.lv)[0]; if (!it || it.lv >= DH_QMAX) return; const c = dhUpCost(it);
+    if (d.gears < c) return dhuNoGears(c);
+    dhuAsk('Upgrade ' + q.n + '?', `Level ${it.lv} to ${it.lv + 1} for ${dhuG(c)}: ${dhuStats(q, it.lv + 1).slice(0, 3).map(x => x[0] + ' ' + x[1]).join(', ')}. Your upgrade cards deal it at the new level.`, 'Upgrade', () => { if (!dhUpgrade(it.u)) return dhuNoGears(c); dhuRefreshG(); dhuShop(); });
   }
   // a piece's details: what it does at every level, with its picture at level 1 and level 5
   function dhuInfo(q) {
@@ -442,7 +448,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     const hd = dhuStats(q, 1).map(s => `<th>${s[0]}</th>`).join('');
     dhuAsk(q.n, `<div style="display:flex;justify-content:center;gap:6px"><div style="width:46%">${dhuPic(q.id, 1)}<div class="dh-sub">Level 1</div></div><div style="width:46%">${dhuPic(q.id, 5)}<div class="dh-sub">Level 5</div></div></div>
       <span style="display:block;margin:6px 0">${esc(q.d)}</span><table style="width:100%;font:800 11px/1.5 Nunito,sans-serif;color:#dfe4ec;border-collapse:collapse"><tr><th></th>${hd}<th>Price</th></tr>${rows}</table>
-      <span class="dh-sub">Footprint ${q.w}×${q.l} cells · turns all the way round to aim</span>`, 'Buy', () => dhuBuy(q));
+      <span class="dh-sub">Footprint ${q.w}×${q.l} cells · turns all the way round to aim</span>`, dhOwnN(q.id) ? 'Upgrade' : q.cat === 'gear' ? 'Buy' : 'Unlock', () => dhOwnN(q.id) ? dhuEqUp(q) : dhuBuy(q));
   }
   // expansions and the tier
   function dhuExpand(tab) {
@@ -660,7 +666,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     for (const b of t.querySelectorAll('button')) dhuClick(b, () => { const it = d.items.find(q => q.u === +b.dataset.u); if (it) dhuBHold(it); });
   }
   // the HUD and the build grid follow the frame loop
-  function dhUiFrame() { if (!DH.on || !DHU.el) return; if (DH.run && !DHU.tab) { dhuHudTick(); if ((DHU.rf = (DHU.rf || 0) + 1) % 4 === 0) dhRoamUi(); } if (DHU.E && (DHU.bf = (DHU.bf || 0) + 1) % 30 === 0) { const G = dhuE('dhCv'); if (G && (G.clientWidth * Math.min(2, devicePixelRatio || 1) | 0) !== G.width) dhuBDraw(); } }
+  function dhUiFrame() { if (!DH.on || !DHU.el) return; if (DH.run && !DHU.tab) { dhuHudTick(); dhUcTick(); if ((DHU.rf = (DHU.rf || 0) + 1) % 4 === 0) dhRoamUi(); } if (DHU.E && (DHU.bf = (DHU.bf || 0) + 1) % 30 === 0) { const G = dhuE('dhCv'); if (G && (G.clientWidth * Math.min(2, devicePixelRatio || 1) | 0) !== G.width) dhuBDraw(); } }
   addEventListener('resize', () => { if (DHU.E) dhuBDraw(); });
   // the home card's picture: your own fortress on a stretch of road, rendered once (again when it changes)
   const DHC = { k: '', busy: false };

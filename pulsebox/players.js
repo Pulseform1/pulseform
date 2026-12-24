@@ -113,6 +113,9 @@ export function cleanAvatar(v) {
   const s = JSON.stringify(o); return s.length <= 3000 ? s : null;
 }
 
+// a saved avatar as it goes out on the board (checked again: the first version of this kept what was sent as it was)
+const avOf = t => { if (!t) return {}; try { const s = cleanAvatar(JSON.parse(t)); return s ? { av: JSON.parse(s) } : {}; } catch (e) { return {}; } };
+
 export async function players(request, env, url, caller) {
   const stub = env.PLAYERS.get(env.PLAYERS.idFromName('global')), sub = url.pathname.slice('/api/players/'.length);
   const who = await caller();
@@ -132,7 +135,7 @@ export class Players {
     this.state = state; this.sql = state.storage.sql; this.cache = null; this.cacheAt = 0;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS names (uid TEXT PRIMARY KEY, name TEXT NOT NULL, k TEXT NOT NULL UNIQUE, at INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS board (uid TEXT PRIMARY KEY, score INTEGER NOT NULL, level INTEGER NOT NULL, streak INTEGER NOT NULL, beaten INTEGER NOT NULL, st TEXT NOT NULL, at INTEGER NOT NULL);
-      CREATE TABLE IF NOT EXISTS avatars (uid TEXT PRIMARY KEY, av TEXT NOT NULL, at INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS avatars (uid TEXT PRIMARY KEY, cfg TEXT NOT NULL, at INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS board_score ON board (score DESC, at ASC);`);
   }
   one(q, ...a) { return this.sql.exec(q, ...a).toArray()[0] || null; }
@@ -141,11 +144,11 @@ export class Players {
     const p = new URL(request.url).pathname, b = await request.json(), now = Date.now();
     if (p === '/top') {
       if (!this.cache || now - this.cacheAt > 15000) {
-        const rows = this.sql.exec('SELECT n.name, b.level, b.score, b.streak, b.beaten, a.av FROM board b JOIN names n ON n.uid = b.uid LEFT JOIN avatars a ON a.uid = b.uid ORDER BY b.score DESC, b.at ASC LIMIT 100').toArray();
-        this.cache = { top: rows.map(({ av, ...r }, i) => ({ rank: i + 1, ...r, ...(av ? { av: JSON.parse(av) } : {}) })), total: this.one('SELECT COUNT(*) AS n FROM board').n }; this.cacheAt = now;
+        const rows = this.sql.exec('SELECT n.name, b.level, b.score, b.streak, b.beaten, a.cfg FROM board b JOIN names n ON n.uid = b.uid LEFT JOIN avatars a ON a.uid = b.uid ORDER BY b.score DESC, b.at ASC LIMIT 100').toArray();
+        this.cache = { top: rows.map(({ cfg, ...r }, i) => ({ rank: i + 1, ...r, ...avOf(cfg) })), total: this.one('SELECT COUNT(*) AS n FROM board').n }; this.cacheAt = now;
       }
       const out = { ...this.cache, weights: WEIGHTS };   // the page explains the score from the same numbers
-      if (b.uid) { const m = this.one('SELECT b.score, b.level, b.streak, b.beaten, b.at, b.st, n.name, a.av FROM board b JOIN names n ON n.uid = b.uid LEFT JOIN avatars a ON a.uid = b.uid WHERE b.uid = ?', b.uid); if (m) out.me = { name: m.name, score: m.score, level: m.level, streak: m.streak, beaten: m.beaten, rank: this.rankOf(m.score, m.at), st: JSON.parse(m.st), ...(m.av ? { av: JSON.parse(m.av) } : {}) }; }
+      if (b.uid) { const m = this.one('SELECT b.score, b.level, b.streak, b.beaten, b.at, b.st, n.name, a.cfg FROM board b JOIN names n ON n.uid = b.uid LEFT JOIN avatars a ON a.uid = b.uid WHERE b.uid = ?', b.uid); if (m) out.me = { name: m.name, score: m.score, level: m.level, streak: m.streak, beaten: m.beaten, rank: this.rankOf(m.score, m.at), st: JSON.parse(m.st), ...avOf(m.cfg) }; }
       return json(out);
     }
     if (p === '/me') { const r = this.one('SELECT name FROM names WHERE uid = ?', b.uid); return json({ name: r ? r.name : null }); }
@@ -156,10 +159,10 @@ export class Players {
       this.cache = null; return json({ name: b.name });
     }
     if (p === '/avatar') {
-      const prev = this.one('SELECT av, at FROM avatars WHERE uid = ?', b.uid);
-      if (prev && prev.av === b.av) return json({ ok: true });
+      const prev = this.one('SELECT cfg, at FROM avatars WHERE uid = ?', b.uid);
+      if (prev && prev.cfg === b.av) return json({ ok: true });
       if (prev && now - prev.at < 3000) return json({ error: 'slow down' }, 429);
-      this.sql.exec('INSERT INTO avatars (uid, av, at) VALUES (?, ?, ?) ON CONFLICT(uid) DO UPDATE SET av = excluded.av, at = excluded.at', b.uid, b.av, now);
+      this.sql.exec('INSERT INTO avatars (uid, cfg, at) VALUES (?, ?, ?) ON CONFLICT(uid) DO UPDATE SET cfg = excluded.cfg, at = excluded.at', b.uid, b.av, now);
       this.cache = null; return json({ ok: true });
     }
     if (p === '/stats') {

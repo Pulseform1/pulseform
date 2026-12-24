@@ -6,14 +6,15 @@
   const DH_MAXZ = 60;   // most zombies walking at once (the rest wait their turn)
   function dhRunStart(L) {
     const d = dhS(); L = Math.max(1, Math.min(d.best + 1, Math.floor(L || d.cur)));
+    dhUcOn(L);   // a fresh small truck, built up by upgrade cards (97o)
     const lv = dhLevel(L), st = dhStat();
     DH.bfx = { fire: 1, spd: 1 }; DH.run = { L, lv, wi: -1, wave: null, F: { x: 0, vx: 0, tx: 0, hp: Math.max(1, st.hp * d.hpK), max: st.hp, sh: st.sh, shMax: st.sh, shT: 0, shHit: 0, hitT: 0 }, st, spd: 0, dist: 0, zs: [], obs: [], shots: [], drones: [], kills: 0, gears: 0, gAcc: 0,
       t: 0, ph: 'intro', phT: 2.6, left: 0, spT: 0, obsT: 40, auto: false, manT: 0, mines: [], mineT: 1, reds: 0, boss: null, bossN: 0, escaped: 0, cleared: 0, dmgTaken: 0 };
-    dhRoamInit(DH.run); dhRegRunStart(DH.run); dhCraftRunStart(DH.run);
+    dhRoamInit(DH.run); dhRegRunStart(DH.run); dhCraftRunStart(DH.run); dhUcRun(DH.run);
     dhWorldRunEnv(lv.env, L); d.envs[lv.env.id] = 1; d.cur = L; d.st.runs++; DH.ph = 'run'; DH.pause = false; DHW.camSnap = false;
     dhAchCheck(); dhSave(); dhEngine(true); dhBossPre(DH.run); return DH.run;
   }
-  function dhRunAbandon() { const r = DH.run; if (!r) return; dhHpKeep(); dhRunSaveStats(); DH.run = null; DH.ph = 'garage'; DH.pause = false; dhEngine(false); }
+  function dhRunAbandon() { const r = DH.run; if (!r) return; dhHpKeep(); dhRunSaveStats(); DH.run = null; DH.ph = 'garage'; DH.pause = false; dhEngine(false); dhUcOff(); }
   // the fortress's condition goes into the save (a destroyed one comes back at full)
   function dhHpKeep() { const r = DH.run, d = dhS(); if (!r || !d) return; d.hpK = r.ph === 'dead' || r.F.hp <= 0 ? 1 : Math.max(.01, Math.min(1, r.F.hp / r.F.max)); }
   function dhRunSaveStats() { dhAchCheck(); dhSave(); }
@@ -102,12 +103,12 @@
     }
   }
   function dhHurt(z, dmg, how) {
-    if (z.die || !(dmg > 0)) return; if (z.boss) { dmg = dhBossDmg(z, dmg); if (!(dmg > 0)) return; if (dmg > z.max * .004 && (z.flT || 0) < DHW.t) { z.flinchI = Math.min(2.4, .8 + dmg / z.max * 60); z.flT = DHW.t + .3; } } dmg = Math.max(dmg * .25, dmg - z.arm);
+    if (z.die || !(dmg > 0)) return; if (z.boss) { dmg = dhBossDmg(z, dmg); if (!(dmg > 0)) return; if (dmg > z.max * .004 && (z.flT || 0) < DHW.t) { z.flinchI = Math.min(2.4, .8 + dmg / z.max * 60); z.flT = DHW.t + .3; } } dmg *= dhUcDmg(); dmg = Math.max(dmg * .25, dmg - z.arm);
     z.hp -= dmg; z.fl = .12; if (z.hp <= 0) dhKill(z, how);
   }
   function dhKill(z, how) {
     if (z.die) return; const r = DH.run, d = dhS(); z.die = .001; z.cling = null;
-    r.kills++; d.st.kills++;
+    r.kills++; d.st.kills++; dhUcKill(z);
     dhPuff(z.x, .3, z.z, z.boss ? 18 : 5, '#b8a88a', z.boss ? 1.4 : .5);
     let g = z.gear * r.lv.gearMul * (1 + r.st.gear) * dhRoamK('gear') * DH_GK;
     if (z.boss) { g = Math.round(60 * DH_GK * Math.pow(r.L, .8) * dhBossDown(z)); d.st.bosses++; DHW.shake = 1.6; dhSfx('boom'); dhBuzz(60); for (let i = 0; i < 4; i++) dhRing(z.x, z.z, 8 + i * 4, '#ffd040', .6 + i * .15); if (typeof dhuBoss === 'function') dhuBoss(null); r.boss = null; }
@@ -134,13 +135,13 @@
   function dhHullHit(dmg, src) {
     const r = DH.run, F = r.F; if (r.ph === 'dead' || r.ph === 'done') return;
     if (F.sh > 0) { const a = Math.min(F.sh, dmg); F.sh -= a; dmg -= a; F.shHit = 1; }
-    F.shT = 2.5; if (!(dmg > 0)) return;
+    F.shT = 2.5; dmg = dhUcHit(dmg); if (!(dmg > 0)) return;
     dmg *= (1 - r.st.red) * dhRoamK('hurt'); F.hp -= dmg; r.dmgTaken += dmg; F.hitT = Math.max(F.hitT, Math.min(.3, dmg * .05));
     if ((F.sndT = (F.sndT || 0) - 1) <= 0) { F.sndT = 8; dhSfx('hit', .6); }
     if (F.hp <= 0) dhFortDown();
   }
   function dhFortDown() {
-    const r = DH.run; if (r.ph === 'dead') return; r.F.hp = 0; r.ph = 'dead'; r.phT = 2.4; dhS().st.fails++; dhS().hpK = 1;
+    const r = DH.run; if (r.ph === 'dead') return; if (dhUcRevive(r)) return; r.F.hp = 0; r.ph = 'dead'; r.phT = 2.4; dhS().st.fails++; dhS().hpK = 1;
     const F = DHW.fort; for (let i = 0; i < 8; i++) setTimeout(() => { if (!DH.run) return; const x = r.F.x + rr(-F.half, F.half), z = rr(F.minZ, F.maxZ); dhFire(x, F.yd, z, 0, 4, 0, 1.6); dhPuff(x, F.yd, z, 4, '#3a3a3e', 1); dhSfx('boom', .6); }, i * 180);
     DHW.shake = 2; dhBuzz(80); dhSfx('crash'); dhSave();
   }
@@ -186,10 +187,10 @@
     const r = DH.run, F = DHW.fort, fx = r.F.x, fighting = r.ph === 'wave' || r.ph === 'intro'; let bi = 0;
     for (const H of F.heads) {
       const q = H.q, lv = H.it.lv, X0 = fx + H.x, Z0 = H.z, Y0 = H.y; H.firing = false; H.aim = undefined;
-      H.cd = (H.cd || Math.random()) - dt * dhRoamK('fire') * (H.pk || 1) * DH.bfx.fire;
+      H.cd = (H.cd || Math.random()) - dt * dhRoamK('fire') * (H.pk || 1) * DH.bfx.fire * dhUcRate();
       if (q.k === 'repair') { if (r.F.hp < r.F.max && r.ph !== 'dead') { r.F.hp = Math.min(r.F.max, r.F.hp + dhQStat(q, 'hps', lv) * dt); H.firing = true; if (Math.random() < dt * 6) dhSparks(X0, Y0 + .3, Z0, 2, '#ffb030'); } continue; }
       if (!fighting || !['bolt', 'flame', 'pulse', 'rocket', 'drone', 'mortar', 'arc', 'beam', 'storm'].includes(q.k)) continue;
-      const rng = q.rng * (1 + .05 * (lv - 1)) * (H.pr || 1);
+      const rng = q.rng * (1 + .05 * (lv - 1)) * (H.pr || 1) * dhUcRng();
       if (q.k === 'bolt') {
         const t = dhTargets(X0, Z0, rng); if (!t) continue; H.aim = Math.atan2(-(t.x - X0), -(t.z - Z0)); H.firing = true;
         if (H.cd > 0) continue; H.cd = 1 / dhQStat(q, 'rate', lv);
@@ -282,10 +283,10 @@
       if (r.left <= 0 && alive === 0 && r.bossSpawn == null && !r.boss) dhWaveClear();
     }
     else if (r.ph === 'done' || r.ph === 'dead') { r.phT -= dt; if (r.phT <= 0 && !r.shown) { r.shown = true; if (typeof dhuEnd === 'function') dhuEnd(r); } }
-    dhZStep(dt); dhBossStep(dt); dhObsStep(dt); dhEqStep(dt); dhMineStep(dt); dhRoamStep(dt); dhEngineTick(r);
+    dhZStep(dt); dhBossStep(dt); dhObsStep(dt); dhEqStep(dt); dhMineStep(dt); dhRoamStep(dt); dhEngineTick(r); dhUcSim(dt);
   }
   function dhWaveClear() {
-    const r = DH.run, d = dhS(); r.cleared++; d.st.waves++; if (r.wave.chal) d.st.chal++; dhHpKeep();
+    const r = DH.run, d = dhS(); r.cleared++; d.st.waves++; if (r.wi < r.lv.nW - 1) dhUcXp(r.xpT * .04); if (r.wave.chal) d.st.chal++; dhHpKeep();
     if (r.wi >= r.lv.nW - 1) { r.ph = 'done'; r.phT = 1.6; r.res = dhLevelDone(r.L, r); dhSfx('level'); dhBuzz(40); if (r.res.mile) setTimeout(() => dhSfx('mile'), 900); }
     else { r.ph = 'break'; { const hk = dhCrewK('heal'); if (hk > 0 && r.F.hp < r.F.max) r.F.hp = Math.min(r.F.max, r.F.hp + r.F.max * hk); } dhSfx('clear'); dhAchCheck(); dhSave(); if (typeof dhuBreak === 'function') dhuBreak(r); }
   }
