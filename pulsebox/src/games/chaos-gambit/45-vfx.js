@@ -354,6 +354,8 @@
   }
   function stepFork(dt) {
     const F = G.fork; if (!F) return;
+    // the dancer is gone (a Chaos bomb, a shove): so is the dance
+    if (F.music && !G.anim && G.P.b[F.sq] !== F.p) { G.fork = null; stopGood(); return; }
     // the dance follows the song itself, so the hops land exactly on the beats you hear
     const at = F.music ? danceTime() : null; if (at != null) F.t = at - F.first; else F.t += dt; if (F.t < 0) return; const n = Math.floor(F.t / F.bt), h = Math.floor(F.t / (F.bt / 2));
     if (F.champ) { const C = F.champ; if (!G.anim) C.t += dt;
@@ -377,7 +379,9 @@
     const z = (.05 + .04 * Math.exp(-ph * 6) * (n % 2 ? 1 : .7)) * fade;
     const x = sx(F.sq) + SQ / 2, y = sy(F.sq) + SQ / 2, cx = lp(x, BX + SQ * 4, .45), cy = lp(y, BY + SQ * 4, .45);
     // the champion gets the camera: it closes in and brings the piece towards the middle so its trophy is never cut off at the edge
-    const C = F.champ; if (C) { const k = ease(Math.min(1, C.t / .5)); return [lp(cx, x, k), lp(cy, y - SQ * .3, k), 1 + z + .16 * k, lp(cx, lp(x, BX + SQ * 4, .3), k), lp(cy, lp(y, BY + SQ * 4, .3), k)]; }
+    // if the reply is played on this device it eases back out after a moment, so the whole board is in view to move on
+    const C = F.champ; if (C) { const reply = (G.turn === 'w' || G.turn === 'b' || G.turn === 'c') && mine(seatOf()) && !G.reel, out = reply ? ease(Math.min(1, Math.max(0, (C.t - 2.2) / .6))) : 0; if (out >= 1) return null;
+      const k = ease(Math.min(1, C.t / .5)) * (1 - out); return [lp(cx, x, k), lp(cy, y - SQ * .3, k), 1 + z * (1 - out) + .16 * k, lp(cx, lp(x, BX + SQ * 4, .3), k), lp(cy, lp(y, BY + SQ * 4, .3), k)]; }
     return [cx, cy, 1 + z, cx, cy];
   }
   // how strongly a square glows on the current beat

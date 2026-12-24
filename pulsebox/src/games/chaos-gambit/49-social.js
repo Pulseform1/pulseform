@@ -6,16 +6,20 @@
     G.rateNeed = net; G.rateYes = 0; G.rateAsk = null; G.rateIn = null;
     if (!net && loc < 2) { G.rateOK = true; return; }
     G.rateOK = false; if (!SV().rate) return;
-    if (net) { G.rateAsk = { state: 'wait' }; setTimeout(() => { if (G && G.online) MP.send({ t: 'rateReq' }); }, 400); }
+    if (net) { G.rateAsk = { state: 'wait' }; const g0 = G;
+      // asked again until it is answered or play begins: the other side may still be loading
+      const ask = () => { if (G !== g0 || !g0.rateAsk || g0.rateAsk.state !== 'wait' || g0.log.length) return; MP.send({ t: 'rateReq' }); setTimeout(ask, 2000); }; setTimeout(ask, 400); }
     else G.rateAsk = { state: 'local' };
   }
   function rateMsg(m) {
-    if (m.t === 'rateReq') { if (!G.log.length) G.rateIn = { from: m.from }; else MP.send({ t: 'rateAns', ok: false, for: m.from }); return true; }
-    if (m.t === 'rateAns') { if (m.for !== MP.id || !G.rateAsk) return true; if (m.ok) { G.rateYes++; if (G.rateYes >= G.rateNeed) { G.rateOK = true; G.rateAsk = null; note('Your opponent agreed: move ratings are on.'); rateNow(); } } else { G.rateAsk = { state: 'no' }; note('Your opponent said no to move ratings.'); } return true; }
+    if (m.t === 'rateReq') { if (G.over) return true; const said = G.rateSaid && G.rateSaid[m.from]; if (said != null) MP.send({ t: 'rateAns', ok: said, for: m.from }); else if (!G.log.length) G.rateIn = { from: m.from }; else MP.send({ t: 'rateAns', ok: false, for: m.from }); return true; }
+    if (m.t === 'rateAns') { if (m.for !== MP.id || !G.rateAsk) return true; if (m.ok) { (G.rateBy || (G.rateBy = {}))[m.from] = 1; G.rateYes = Object.keys(G.rateBy).length; if (G.rateYes >= G.rateNeed && !G.rateOK) { G.rateOK = true; MP.send({ t: 'rateOn' }); G.rateAsk = null; note('Your opponent agreed: move ratings are on.'); rateNow(); } } else { G.rateAsk = { state: 'no' }; note('Your opponent said no to move ratings.'); } return true; }
+    // everyone agreed: whoever said yes gets them too, not only the one who asked
+    if (m.t === 'rateOn') { if (!G.rateOK) { G.rateOK = true; G.rateAsk = null; note(SV().rate ? 'Move ratings are on.' : 'Move ratings are allowed: turn them on with the Ratings button.'); if (RATE()) rateNow(); } return true; }
     return false;
   }
   function rateAgree(ok) {
-    if (G.rateIn) { MP.send({ t: 'rateAns', ok, for: G.rateIn.from }); G.rateIn = null; K.sfx(ok ? 660 : 220, .06, 'triangle', .05); return; }
+    if (G.rateIn) { (G.rateSaid || (G.rateSaid = {}))[G.rateIn.from] = ok; MP.send({ t: 'rateAns', ok, for: G.rateIn.from }); G.rateIn = null; K.sfx(ok ? 660 : 220, .06, 'triangle', .05); return; }
     if (G.rateAsk && G.rateAsk.state === 'local') { G.rateAsk = ok ? null : { state: 'no' }; if (ok) { G.rateOK = true; rateNow(); } }
   }
   const rateModal = () => G && !G.over && (G.rateIn || (G.rateAsk && G.rateAsk.state === 'local'));
