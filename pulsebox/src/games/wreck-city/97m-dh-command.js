@@ -7,9 +7,6 @@
   // sections: key, name, 3D icon, how it opens
   const DH_CC = [
     ['home', 'Overview', 'gauge', () => dhuCcHome()],
-    ['crew', 'Crew', 'crew', () => dhuOpen('crew')],
-    ['craft', 'Workshop', 'forge', () => dhuOpen('craft')],
-    ['inv', 'Inventory', 'crate', () => dhuOpen('inv')],
     ['map', 'World Map', 'map', () => dhuOpen('map')],
     ['odo', 'Mileage', 'odo', () => { dhuOpen('records'); dhuRecords('odo'); }],
     ['boss', 'Bosses', 'skull', () => { dhuOpen('journal'); dhuJournal('boss'); }],

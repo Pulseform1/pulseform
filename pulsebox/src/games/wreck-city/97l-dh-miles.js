@@ -79,7 +79,7 @@
     const d = dhS(); if (q.g) dhGearAdd(q.g); if (q.m) dhMatAdd(q.m);
     if (q.cos) for (const id of q.cos) if (DH_CBY[id]) d.cown[id] = 1;
     if (q.t) { d.tt[q.t] = 1; if (!d.title) d.title = q.t; }
-    if (q.crew) { const c = dhCrewFind(where, null, null, 'rare'); if (c) out.push('Survivor: ' + c.n + ' will meet you at the garage'); else { dhGearAdd(10000); out.push('Every survivor already found: 10,000 gears instead'); } }
+    if (q.crew && !DH_NOMETA) { const c = dhCrewFind(where, null, null, 'rare'); if (c) out.push('Survivor: ' + c.n + ' will meet you at the garage'); else { dhGearAdd(10000); out.push('Every survivor already found: 10,000 gears instead'); } }
   }
   // passes every mileage milestone reached and every collection milestone, once each
   function dhOdoCheck() {

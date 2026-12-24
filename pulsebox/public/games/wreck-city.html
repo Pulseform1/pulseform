@@ -25069,8 +25069,8 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
       <div class="dh-stats"><span><b>${fmt(d.best)}</b>BEST LEVEL</span><span><b>${(d.st.dist / DH_MILE_U).toFixed(d.st.dist / DH_MILE_U < 100 ? 1 : 0)}</b>MILES</span><span><b>${fmt(d.st.kills)}</b>ZOMBIES</span></div>
       <div class="dh-cond"><div class="dh-cbar ${cls}"><b style="width:${hk}%"></b><u></u><em></em><span>CONDITION ${hk}%</span></div><button class="u-btn dh-rep" id="dhRepG"></button></div>
       <button class="dh-drive" id="dhGo"><span class="dh-dp">${DHU_PLAY}</span><span class="dh-dt">DRIVE<small>${esc(env.n)}</small></span><span class="dh-dl"><small>LEVEL</small>${L}${note ? `<em>${note}</em>` : ''}</span></button>
-      <div class="dh-cc"><div class="dh-cch"><b>CONVOY COMMAND CENTER</b><button id="dhCC"><i></i>OVERVIEW</button></div><div class="dh-grid g5">
-        <button class="dh-tile" data-v="map" data-c="t">${IC3('map')}Map</button><button class="dh-tile" data-v="crew" data-c="c">${IC3('crew')}Crew${dhuCrewReady() ? '<i>!</i>' : ''}</button><button class="dh-tile" data-v="craft" data-c="o">${IC3('forge')}Workshop${dhuCraftReady() ? '<i>!</i>' : ''}</button><button class="dh-tile" data-v="paint" data-c="p">${IC3('shirt')}Paint</button><button class="dh-tile" data-v="records" data-c="y">${IC3('trophy')}Records</button>
+      <div class="dh-cc"><div class="dh-cch"><b>CONVOY COMMAND CENTER</b><button id="dhCC"><i></i>OVERVIEW</button></div><div class="dh-grid g5" style="grid-template-columns:repeat(3,1fr)">
+        <button class="dh-tile" data-v="map" data-c="t">${IC3('map')}Map</button><button class="dh-tile" data-v="paint" data-c="p">${IC3('shirt')}Paint</button><button class="dh-tile" data-v="records" data-c="y">${IC3('trophy')}Records</button>
       </div></div></div>`;
     dhuClick(dhuE('dhX'), () => dhClose()); dhuClick(dhuE('dhGo'), () => dhuStart(L)); dhuRepBtn(dhuE('dhRepG'), () => dhuGarage());
     for (const b of DHU.el.querySelectorAll('.dh-tile')) dhuClick(b, () => dhuOpen(b.dataset.v));
@@ -26869,7 +26869,9 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   }
   const dhC = () => { const d = dhS(); return d && d.craft; };
   const dhMatN = id => (dhC().m[id] || 0);
-  const dhMod = id => (dhC().mods[id] || 0);
+  // the Workshop is closed: upgrades come only from the level's cards (97o). Saved parts, modules and blueprints are kept, unused.
+  const DH_NOMETA = true;
+  const dhMod = id => DH_NOMETA ? 0 : (dhC().mods[id] || 0);
 
   /* ---------- what the modules do (read by the rest of the game) ---------- */
   function dhCraftK(k) {
@@ -26901,7 +26903,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   }
   const dhMatMerge = (a, b) => { for (const k in b) a[k] = (a[k] || 0) + b[k]; return a; };
   // parts into the save (nothing is ever taken away here)
-  function dhMatAdd(map) {
+  function dhMatAdd(map) { if (DH_NOMETA) return;
     const C = dhC(); if (!C) return map;
     for (const k in map) { const n = Math.floor(map[k]); if (!DH_MBY[k] || !(n > 0)) continue; C.m[k] = Math.min(1e9, (C.m[k] || 0) + n); C.seen[k] = 1; C.st.mats += n; }
     return map;
@@ -26911,7 +26913,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   function dhBpGive() { const C = dhC(); const b = DH_BP.find(x => !C.bp[x.id]); if (!b) return null; C.bp[b.id] = 1; return b; }
 
   // a supply station: parts on top of what it gave already (out: the lines its result shows)
-  function dhMatStation(r, s, out) {
+  function dhMatStation(r, s, out) { if (DH_NOMETA) return;
     if (s.cos) return; const i = dhRi(s.rar), n0 = [2, 2, 3, 3, 5][i];
     const n = Math.max(1, Math.round(n0 * dhCraftK('mats') * dhConvK('mats') * dhCrewK('mats') * (dhBonOn('supply') ? 1.5 : 1)));
     const got = dhMatRoll(r.L, n - 1, DH_RO[Math.min(4, i + 1)]); dhMatMerge(got, dhMatRoll(r.L, 1, s.rar, s.rar));
@@ -26921,9 +26923,9 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     out.push({ ic: 'box', t: 'Parts: ' + dhMatTxt(got, true), c: '#9ad8ff' });
   }
   // a supply crate on the road: a part or two
-  function dhMatCrate(r) { const got = dhMatRoll(r.L, 1 + (Math.random() < .4 ? 1 : 0), 'uncommon'); dhMatAdd(got); r.mats = dhMatMerge(r.mats || {}, got); return got; }
+  function dhMatCrate(r) { if (DH_NOMETA) return {}; const got = dhMatRoll(r.L, 1 + (Math.random() < .4 ? 1 : 0), 'uncommon'); dhMatAdd(got); r.mats = dhMatMerge(r.mats || {}, got); return got; }
   // a level won: parts (more the first time), and a blueprint for a boss level
-  function dhCraftLevelDone(L, out) {
+  function dhCraftLevelDone(L, out) { if (DH_NOMETA) return;
     out.bps = out.reg && out.reg.bp ? [out.reg.bp] : []; const d = dhS(), C = d.craft, first = out.first, top = L < 10 ? 'uncommon' : L < 30 ? 'rare' : L < 60 ? 'epic' : 'legendary', got = {};
     if (first) dhMatMerge(got, dhMatRoll(L, 2 + Math.floor(L / 8), top)); else dhMatMerge(got, dhMatRoll(L, 1, L < 30 ? 'uncommon' : 'rare'));
     if (L % 10 === 0 && !C.got['boss' + L]) {   // a boss level, the first time: rarer parts and a blueprint
@@ -26934,17 +26936,17 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     const kk = dhConvKits(); if (kk && first) { C.kits.kit = Math.min(99, C.kits.kit + kk); out.kitsP = kk; }   // the workshop platform makes repair kits (97i)   // the region's parts (already in the save) shown with the rest
   }
   // regions: a keepsake and parts when you reach one; parts and a blueprint when you clear one
-  function dhCraftRegFind(g) {
+  function dhCraftRegFind(g) { if (DH_NOMETA) return;
     const C = dhC(); if (!C) return null; C.keep[g.id] = 1; const fav = (DH_MFAV[g.id] || ['scrap']).filter(id => dhMatOk(id, g)), got = {};
     for (let i = 0; i < 3; i++) { const id = fav[i % fav.length]; if (dhRi(DH_MBY[id].rar) <= Math.min(4, 1 + Math.floor(g.i / 3))) got[id] = (got[id] || 0) + 1; else got.scrap = (got.scrap || 0) + 2; }
     dhMatAdd(got); return got;
   }
-  function dhCraftRegClear(g) {
+  function dhCraftRegClear(g) { if (DH_NOMETA) return;
     const C = dhC(); if (!C) return {}; const got = dhMatRoll(g.L0 + 9, 6, DH_RO[Math.min(4, 1 + Math.floor(g.i / 3))]);
     if (dhMatOk('legend', g)) got.legend = (got.legend || 0) + 1; dhMatAdd(got); return { mats: got, bp: dhBpGive() };
   }
   // an older save opening the workshop for the first time: parts for the road already driven (once)
-  function dhCraftCatchUp() {
+  function dhCraftCatchUp() { if (DH_NOMETA) return;
     const d = dhS(), C = d && d.craft; if (!C || C.got.start) return null; C.got.start = 1;
     const b = d.best, got = { scrap: 8 + b, bolts: 5 + Math.floor(b * .6) };
     if (b >= 4) { got.panel = Math.floor(b / 4); got.elec = Math.floor(b / 5); got.bear = Math.floor(b / 6); }
@@ -26990,7 +26992,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
 
   /* ---------- on the road: canisters at the start of a level, repair kits when the hull runs low ---------- */
   function dhCraftRunStart(r) {
-    const C = dhC(); if (!C) return; r.kitN = 0; const used = [];
+    const C = dhC(); r.kitN = 0; if (!C || DH_NOMETA) return; const used = [];
     for (const k in C.arm) { if (used.length >= dhCanCap()) break; if ((C.can[k] || 0) > 0) { C.can[k]--; C.st.cansUsed++; dhBonAdd(k); used.push(DH_BON[k].n); } }
     if (used.length) { dhAchCheck(); setTimeout(() => { if (DH.run === r) dhuRoamToast('Canisters loaded: ' + used.join(', '), 'bolt'); }, 2800); }
   }
@@ -27653,7 +27655,7 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
     for (const id in d.crew.own) { const o = d.crew.own[id]; if (!o.on || n >= seats) continue; n++; const c = DH_CRBY[id], v = dhCrV(id); T[c.p] += v; if (c.x) T[c.x] += v * .5; }
     DHK.crewT = T; DHK.crewV = DH.ver; return T;
   }
-  function dhCrewK(k) {
+  function dhCrewK(k) { if (DH_NOMETA) return k === 'kits' || k === 'cans' || k === 'heal' || k === 'bp' ? 0 : 1;   // no crew: no bonus either way
     const T = dhCrewV(); if (!T.mech && T.mech !== 0) return k === 'kits' || k === 'cans' ? 0 : 1;
     switch (k) {
       case 'craft': return 1 - Math.min(.35, .02 * T.eng);
@@ -27671,7 +27673,7 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
     }
     return 1;
   }
-  function dhCrewStat(st) {
+  function dhCrewStat(st) { if (DH_NOMETA) return;
     const T = dhCrewV(); if (T.mech === undefined) return;
     st.rep += .25 * T.mech; st.spd *= 1 + Math.min(.2, .01 * T.drv); st.ram *= 1 + .03 * T.drv; st.sh = Math.round(st.sh * (1 + .02 * T.elec));
   }
@@ -27700,7 +27702,7 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
     return DH_CREW.filter(c => !C.seen[c.id] && (reg ? c.reg === reg : d.reg.seen[c.reg] || c.reg === 'interstate') && dhRi(c.rar) <= mr);
   }
   // finds one: it joins the journal and waits to be recruited in the garage. where: shown in the journal
-  function dhCrewFind(where, reg, maxR, minR) {
+  function dhCrewFind(where, reg, maxR, minR) { if (DH_NOMETA) return null;
     const C = dhCr(); if (!C) return null; let pool = dhCrewPool(reg, maxR); if (minR) { const hi = pool.filter(c => dhRi(c.rar) >= dhRi(minR)); if (hi.length) pool = hi; }
     if (!pool.length && reg) pool = dhCrewPool(null, maxR);
     if (!pool.length) return null;
@@ -27709,12 +27711,12 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
     C.seen[pick.id] = where; if (!C.wait.includes(pick.id)) C.wait.push(pick.id); dhAchCheck(); dhSave(); return pick;
   }
   // a station: a small chance, better at rarer stations
-  function dhCrewStation(r, s, out) {
+  function dhCrewStation(r, s, out) { if (DH_NOMETA) return;
     const ch = { common: .03, uncommon: .06, rare: .12, epic: .25, legendary: .5 }[s.rar] || .03; if (Math.random() > ch) return;
     const c = dhCrewFind(s.n, null, DH_RO[Math.min(4, dhRi(s.rar) + 1)]); if (c) out.push({ ic: 'star', t: 'Survivor: ' + c.n + ' (' + DH_PROF[c.p].n + ') will meet you at the garage', c: DH_RAR[c.rar].c });
   }
   function dhCrewRegFind(g) { const c = dhCrewFind(g.n, g.id); return c; }
-  function dhCrewLevelDone(L, out) {
+  function dhCrewLevelDone(L, out) { if (DH_NOMETA) return;
     const d = dhS(), C = d.crew; if (!C) return;
     // experience for everyone on duty
     const xp = (8 + L * .3) * (out.first ? 1 : .4) * dhCrewK('xp'); let up = 0;
@@ -27726,7 +27728,7 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
     if (L % 10 === 0 && out.first && !C.rw['boss' + L]) { C.rw['boss' + L] = 1; const c = dhCrewFind('Level ' + L + ' boss', null, null, 'rare'); if (c) out.crew = c; }
   }
   // an older save: the first survivor, and one for each region already reached (once)
-  function dhCrewCatchUp() {
+  function dhCrewCatchUp() { if (DH_NOMETA) return;
     const d = dhS(), C = d && d.crew; if (!C || C.start) return null; C.start = true;
     const first = DH_CRBY.cr_rosa_delgado; C.seen[first.id] = 'Exit 12, the Interstate'; C.own[first.id] = { lv: 1, xp: 0, on: true, a: 0, at: C.seen[first.id] };
     C.wait = C.wait.filter(k => k !== first.id); const got = [first]; for (const g of DH_REG) if (d.reg.seen[g.id]) { const c = dhCrewFind(g.n, g.id); if (c) got.push(c); }
@@ -28846,7 +28848,7 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
     const d = dhS(); if (q.g) dhGearAdd(q.g); if (q.m) dhMatAdd(q.m);
     if (q.cos) for (const id of q.cos) if (DH_CBY[id]) d.cown[id] = 1;
     if (q.t) { d.tt[q.t] = 1; if (!d.title) d.title = q.t; }
-    if (q.crew) { const c = dhCrewFind(where, null, null, 'rare'); if (c) out.push('Survivor: ' + c.n + ' will meet you at the garage'); else { dhGearAdd(10000); out.push('Every survivor already found: 10,000 gears instead'); } }
+    if (q.crew && !DH_NOMETA) { const c = dhCrewFind(where, null, null, 'rare'); if (c) out.push('Survivor: ' + c.n + ' will meet you at the garage'); else { dhGearAdd(10000); out.push('Every survivor already found: 10,000 gears instead'); } }
   }
   // passes every mileage milestone reached and every collection milestone, once each
   function dhOdoCheck() {
@@ -28944,9 +28946,6 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
   // sections: key, name, 3D icon, how it opens
   const DH_CC = [
     ['home', 'Overview', 'gauge', () => dhuCcHome()],
-    ['crew', 'Crew', 'crew', () => dhuOpen('crew')],
-    ['craft', 'Workshop', 'forge', () => dhuOpen('craft')],
-    ['inv', 'Inventory', 'crate', () => dhuOpen('inv')],
     ['map', 'World Map', 'map', () => dhuOpen('map')],
     ['odo', 'Mileage', 'odo', () => { dhuOpen('records'); dhuRecords('odo'); }],
     ['boss', 'Bosses', 'skull', () => { dhuOpen('journal'); dhuJournal('boss'); }],
