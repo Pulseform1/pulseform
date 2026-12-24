@@ -69,6 +69,7 @@
       const z = r.zs[i];
       if (z.die) { z.die += dt; z.z += sp * dt * (z.boss ? .6 : 1); if (z.die > (z.boss ? 1.8 : .55)) r.zs.splice(i, 1); continue; }
       z.fl = Math.max(0, z.fl - dt);
+      if (z.boss) { z.cling = null; dhBossMove(z, dt); continue; }
       if (z.cling) {   // holding on: rides along, claws at the hull
         z.x = fx + z.cling[0]; z.z = z.cling[1]; z.ph += dt * 6;
         z.a = Math.atan2(cl(z.z, F.minZ, F.maxZ) - z.z || (z.z > (F.minZ + F.maxZ) / 2 ? -1 : 1) * .01, (z.x > fx ? -1 : 1));
@@ -101,15 +102,15 @@
     }
   }
   function dhHurt(z, dmg, how) {
-    if (z.die || !(dmg > 0)) return; if (z.boss) { dmg = dhBossDmg(z, dmg); if (!(dmg > 0)) return; } dmg = Math.max(dmg * .25, dmg - z.arm);
+    if (z.die || !(dmg > 0)) return; if (z.boss) { dmg = dhBossDmg(z, dmg); if (!(dmg > 0)) return; if (dmg > z.max * .004 && (z.flT || 0) < DHW.t) { z.flinchI = Math.min(2.4, .8 + dmg / z.max * 60); z.flT = DHW.t + .3; } } dmg = Math.max(dmg * .25, dmg - z.arm);
     z.hp -= dmg; z.fl = .12; if (z.hp <= 0) dhKill(z, how);
   }
   function dhKill(z, how) {
     if (z.die) return; const r = DH.run, d = dhS(); z.die = .001; z.cling = null;
     r.kills++; d.st.kills++;
     dhPuff(z.x, .3, z.z, z.boss ? 18 : 5, '#b8a88a', z.boss ? 1.4 : .5);
-    let g = z.gear * r.lv.gearMul * (1 + r.st.gear) * dhRoamK('gear');
-    if (z.boss) { g = Math.round(60 * Math.pow(r.L, .8) * dhBossDown(z)); d.st.bosses++; DHW.shake = 1.6; dhSfx('boom'); dhBuzz(60); for (let i = 0; i < 4; i++) dhRing(z.x, z.z, 8 + i * 4, '#ffd040', .6 + i * .15); if (typeof dhuBoss === 'function') dhuBoss(null); r.boss = null; }
+    let g = z.gear * r.lv.gearMul * (1 + r.st.gear) * dhRoamK('gear') * DH_GK;
+    if (z.boss) { g = Math.round(60 * DH_GK * Math.pow(r.L, .8) * dhBossDown(z)); d.st.bosses++; DHW.shake = 1.6; dhSfx('boom'); dhBuzz(60); for (let i = 0; i < 4; i++) dhRing(z.x, z.z, 8 + i * 4, '#ffd040', .6 + i * .15); if (typeof dhuBoss === 'function') dhuBoss(null); r.boss = null; }
     r.gAcc += g; const n = Math.floor(r.gAcc); r.gAcc -= n;
     if (n > 0) { dhGearAdd(n); r.gears += n; dhGearFly(z.x, 1.5 * z.sc, z.z, n); }
     if (z.gold && !z.goldPaid) { z.goldPaid = 1; dhGoldPay(z); }

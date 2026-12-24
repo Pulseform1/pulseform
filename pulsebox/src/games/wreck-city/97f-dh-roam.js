@@ -239,7 +239,7 @@
   // what a station gives (rolled when it is loaded, so nothing is shown that is not handed over)
   function dhSupGive(r, it) {
     const s = it.s, R = DH_RAR[s.rar], d = dhS(), rt = r.ro.route && r.ro.route.on ? r.ro.route.def : null, out = [];
-    const base = 6 + dhLevelReward(r.L) * .15, g = Math.max(3, Math.round(base * rr(R.g[0], R.g[1]) * dhRoamK('sup')));
+    const base = (6 + dhLevelReward(r.L) * .15) * DH_GK, g = Math.max(3, Math.round(base * rr(R.g[0], R.g[1]) * dhRoamK('sup')));
     if (!s.cos) { dhGearAdd(g); r.gears += g; out.push({ ic: 'gear', t: '+' + fmt(g) + ' gears' }); dhGearFly(it.side * (DH_RW + 6), 3, dhRoamMid(), Math.min(g, 99)); }
     if (s.rep > 0 && r.F.hp < r.F.max) { const was = r.F.hp; r.F.hp = Math.min(r.F.max, r.F.hp + r.F.max * s.rep); out.push({ ic: 'wrench', t: s.rep >= 1 ? 'Fully repaired' : 'Repaired ' + Math.round((r.F.hp - was) / r.F.max * 100) + '%' }); }
     if (s.bon.length && Math.random() < R.bon) { const b = s.bon[Math.floor(Math.random() * s.bon.length)]; dhBonAdd(b); out.push({ ic: DH_BON[b].ic, t: DH_BON[b].n + ' · ' + DH_BON[b].t + 's', c: DH_BON[b].c }); }
@@ -286,11 +286,11 @@
   }
   // you drove through a crossing or a checkpoint: loose scrap
   function dhPassReward(r, it) {
-    const g = Math.max(2, Math.round((4 + dhLevelReward(r.L) * .05) * rr(.8, 1.3) * dhRoamK('sup'))); dhGearAdd(g); r.gears += g; dhGearFly(r.F.x, 2, DHW.fort.minZ, g);
+    const g = Math.max(2, Math.round((4 + dhLevelReward(r.L) * .05) * DH_GK * rr(.8, 1.3) * dhRoamK('sup'))); dhGearAdd(g); r.gears += g; dhGearFly(r.F.x, 2, DHW.fort.minZ, g);
     dhuRoamToast((it.look === 'railx' ? 'Railway crossing' : 'Old checkpoint') + ': loose scrap +' + g + ' gears', 'gear');
   }
   function dhCrateGet(r, it) {
-    const g = Math.max(4, Math.round((6 + dhLevelReward(r.L) * .1) * rr(.8, 1.4) * dhRoamK('sup'))); dhGearAdd(g); r.gears += g; dhGearFly(it.x, 1, DHW.fort.minZ, g);
+    const g = Math.max(3, Math.round((6 + dhLevelReward(r.L) * .1) * DH_GK * rr(.8, 1.4) * dhRoamK('sup'))); dhGearAdd(g); r.gears += g; dhGearFly(it.x, 1, DHW.fort.minZ, g);
     const ids = Object.keys(DH_BON), b = ids[Math.floor(Math.random() * ids.length)]; if (Math.random() < .5) dhBonAdd(b);
     for (let i = 0; i < 10; i++) dhFx('spark', it.x, 1, DHW.fort.minZ, rr(-6, 6), rr(3, 8), rr(-6, 6), .6, .2, .05, '#ffd04a', 12);
     const pm = dhMatCrate(r); dhuRoamToast('Supply crate +' + g + ' gears · ' + dhMatTxt(pm, true) + (dhBonOn(b) ? ' · ' + DH_BON[b].n : ''), 'gear'); dhRoamSfx('got');
@@ -340,7 +340,7 @@
   function dhRouteEnd(Db) { const r = DH.run, R = r && r.ro && r.ro.route; return R && Math.abs(R.at - Db) < 1 ? R.end : 0; }
   function dhRouteDone(r) {
     const R = r.ro.route, d = dhS(); r.ro.route = null; if (!R.on) return;
-    const g = Math.round((10 + dhLevelReward(r.L) * .25) * R.def.len * (R.def.done || 1) * R.def.diff);
+    const g = Math.round((10 + dhLevelReward(r.L) * .25) * DH_GK * R.def.len * (R.def.done || 1) * R.def.diff);
     dhGearAdd(g); r.gears += g; d.st.routes++; d.sup.rt[R.def.id] = (d.sup.rt[R.def.id] || 0) + 1; dhAchCheck(); dhSave();
     dhuRoamBanner('ROUTE COMPLETE', R.def.n + ' · +' + fmt(g) + ' gears', 'gold'); dhRoamSfx('big');
   }

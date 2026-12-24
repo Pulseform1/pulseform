@@ -157,10 +157,47 @@
     return { R, def, surf, sn, geo, T };
   }
   // the material: lit, coloured per vertex, with a soft rim light in the boss's own colour
-  function dhbRim(m, hex) {
-    const rc = new THREE.Color(hex).lerp(new THREE.Color('#ffffff'), .55).multiplyScalar(.5);
-    m.onBeforeCompile = sh => { sh.uniforms.uRim = { value: rc }; sh.fragmentShader = 'uniform vec3 uRim;\n' + sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n  reflectedLight.indirectDiffuse += diffuseColor.rgb * uRim * pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), 2.2) * 1.8;'); };
-    m.customProgramCacheKey = () => 'dhbRim';
+  // the boss's skin: a rim of light round its outline, and a surface worked out on the GPU from the part's own space (so
+  // it stays put as the joints move): wrinkles and pores bumped into the light, blotchy colour, darker creases, wet and
+  // matte patches. Cloth (k = 1) gets a finer, flatter weave. No textures to download.
+  const DHB_NOISE = `
+  varying vec3 vObjP;
+  float dhH(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+  float dhV(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(dhH(i), dhH(i + vec3(1,0,0)), f.x), mix(dhH(i + vec3(0,1,0)), dhH(i + vec3(1,1,0)), f.x), f.y),
+               mix(mix(dhH(i + vec3(0,0,1)), dhH(i + vec3(1,0,1)), f.x), mix(dhH(i + vec3(0,1,1)), dhH(i + vec3(1,1,1)), f.x), f.y), f.z); }
+  float dhF(vec3 p) { return dhV(p) * .55 + dhV(p * 2.13 + 7.1) * .28 + dhV(p * 4.37 + 3.3) * .17; }
+  `;
+  function dhbRim(m, hex, cloth) {
+    const rc = new THREE.Color(hex).lerp(new THREE.Color('#ffffff'), .55).multiplyScalar(.5), k = cloth ? 1 : 0;
+    m.extensions = { derivatives: true };
+    m.onBeforeCompile = sh => {
+      sh.uniforms.uRim = { value: rc };
+      sh.vertexShader = 'varying vec3 vObjP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vObjP = position;');
+      sh.fragmentShader = 'uniform vec3 uRim;\n' + DHB_NOISE + sh.fragmentShader
+        .replace('#include <color_fragment>', `#include <color_fragment>
+  float dhBl = dhF(vObjP * ${cloth ? '3.0' : '2.2'});
+  float dhCr = dhF(vObjP * ${cloth ? '7.0' : '4.5'});
+  diffuseColor.rgb *= mix(.84, 1.1, dhBl) * mix(.88, 1.03, smoothstep(.25, .6, dhCr));
+  ${cloth ? 'diffuseColor.rgb *= 1.0 - .05 * smoothstep(.55, .7, dhV(vObjP * vec3(3.0, 14.0, 3.0)));' : 'diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.08, .9, .88), smoothstep(.62, .8, dhBl) * .5);'}`)
+        .replace('#include <specularmap_fragment>', `#include <specularmap_fragment>
+  specularStrength = ${cloth ? '.2' : 'mix(.35, 1.15, smoothstep(.45, .75, dhF(vObjP * 2.5 + 11.0)))'};`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  { float fw = length(fwidth(vObjP)); float fade = 1.0 - smoothstep(.008, .03, fw);
+    float h = (dhF(vObjP * ${cloth ? '4.0' : '3.2'}) * ${cloth ? '.05' : '.07'} + dhV(vObjP * vec3(${cloth ? '3.0, 11.0, 3.0' : '10.0, 10.0, 10.0'})) * ${cloth ? '.012' : '.01'} * fade);
+    vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float hx = dFdx(h), hy = dFdy(h);
+    vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);
+    normal = normalize(abs(det) * normal - sign(det) * (hx * r1 + hy * r2) * 1.3); }`)
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n  reflectedLight.indirectDiffuse += diffuseColor.rgb * uRim * pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), 2.2) * 1.8;');
+    };
+    m.customProgramCacheKey = () => 'dhbSkin' + k;
+  }
+  // a soft glow for the eyes, drawn once and shared
+  let DHB_GLOW = null;
+  function dhbGlowTex() {
+    if (DHB_GLOW) return DHB_GLOW; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    return (DHB_GLOW = new THREE.CanvasTexture(c));
   }
   // a part of a boss: a group at its joint with a lit mesh (and an outline), optionally a glowing mesh; dbl: cloth seen from both sides
   function dhbPart(B, parent, x, y, z, fn, glow, dbl) {
@@ -192,6 +229,9 @@
         dhbSph(b, H(s * .36, .12, .86), .045 * hs, dhbFlat('#0c0a08'), [.55, 1.7, .5], null, 8);
       }
     }, b => { for (const s of [-1, 1]) dhbSph(b, H(s * .36, .12, .8), .13 * hs, dhbFlat(F.eye || bd.c), null, null, 12); });
+    // glowing eyes that read from across the road
+    { const em = new THREE.SpriteMaterial({ map: dhbGlowTex(), color: new THREE.Color(F.eye || bd.c).lerp(new THREE.Color('#ffffff'), .15), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .85 }); B.eyeM = em;
+      for (const s of [-1, 1]) { const sp = new THREE.Sprite(em), p = H(s * .36, .12, .95); sp.position.set(p[0], p[1], p[2]); sp.scale.setScalar(.62 * hs); head.add(sp); } }
     // the lower jaw hangs from a hinge under the ears
     const jc = F.jawC ? dhbSkin(F.jawC, { mott: .4 }) : sk, piv = H(0, -.3, -.2);
     const jaw = dhbPart(B, head, piv[0], piv[1], piv[2], b => {
@@ -230,8 +270,8 @@
     dhbK(); DHBQ.k = typeof X === 'object' && X && (X.saver || (X.q && X.q.dust === 0)) ? .66 : 1;
     const Bd = Object.assign({}, DH_BDEF, DH_BUILD[bd.id] || {}); Bd.cl = Object.assign({}, Bd.cl); Bd.neckR = Bd.neckR || Bd.head * .5;
     const B = { id: bd.id, bd, Bd, g: new THREE.Group(), geos: [], fx: [], spin: [], extra: {}, J: {}, Js: [], tails: [] };
-    B.mat = new THREE.MeshPhongMaterial({ color: 0xffffff, vertexColors: true, shininess: 24, specular: 0x2a2a2a, emissive: 0x000000 }); dhbRim(B.mat, bd.c);
-    B.matD = new THREE.MeshPhongMaterial({ color: 0xffffff, vertexColors: true, shininess: 14, specular: 0x1a1a1a, emissive: 0x000000, side: THREE.DoubleSide }); dhbRim(B.matD, bd.c);
+    B.mat = new THREE.MeshPhongMaterial({ color: 0xffffff, vertexColors: true, shininess: 38, specular: 0x3a3a3a, emissive: 0x000000 }); dhbRim(B.mat, bd.c);
+    B.matD = new THREE.MeshPhongMaterial({ color: 0xffffff, vertexColors: true, shininess: 10, specular: 0x1a1a1a, emissive: 0x000000, side: THREE.DoubleSide }); dhbRim(B.matD, bd.c, true);
     B.gmat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true }); B.ol = outlineMat(.035);
     if (bd.id === 'hollow') for (const m of [B.mat, B.matD, B.gmat, B.ol]) { m.transparent = true; m.opacity = .92; }
     const bp = B.bp = DH_BPLAN[bd.id] || 'bi', Tz = B.Tz = dhbTorso(Bd), T = Bd.tor, clo = Bd.cl, sl = bp === 'strider';
@@ -431,13 +471,14 @@
     B.g.traverse(o => { o.frustumCulled = false; });
     return B;
   }
-  function dhwBossFree(B) { if (!B) return; if (B.g.parent) B.g.parent.remove(B.g); for (const g of B.geos) g.dispose(); for (const m of [B.mat, B.matD, B.gmat, B.ol]) m.dispose(); }
+  function dhwBossFree(B) { if (!B) return; if (B.g.parent) B.g.parent.remove(B.g); for (const g of B.geos) g.dispose(); for (const m of [B.mat, B.matD, B.gmat, B.ol, B.eyeM]) if (m) m.dispose(); }
 
   /* ---------- how they move: a gait for each body plan, poses for roaring, grabbing, throwing and slamming, all sprung ---------- */
   function dhbPose(B, z, dt) {
     const Bd = B.Bd, t = DHW.t || 0, J = B.J, o = {}, set = (n, v) => { o[n] = v; };
-    const roar = z.roarT > 0, cling = !!z.cling, wind = z.windT > 0, slam = z.slamT > 0, dash = z.dash > 0, still = (z.stunT > 0 && !roar) || z.under;
-    const A = z.die ? 0 : still ? 0 : cling ? .25 : 1, p = z.wph || 0, s = Math.sin(p), c = Math.cos(p), fat = Math.min(1, Bd.gut / 1.2), st = B.stride, cur = n => J[n] ? J[n].g.rotation[J[n].ax] : 0;
+    const atk = z.bst === 'strike' ? Math.max(.001, z.atkT) : 0, hop = z.hopT > 0 ? z.hopT : 0, wu = atk > (z.hp < z.max * .5 ? .38 : .45);
+    const roar = z.roarT > 0 && !atk, cling = !!z.cling, wind = z.windT > 0, slam = z.slamT > 0, dash = z.dash > 0, still = (z.stunT > 0 && !roar) || z.under;
+    const A = z.die ? 0 : still ? 0 : atk ? .12 : cling ? .25 : (z.mv == null ? 1 : cl(.3 + z.mv * .75, .3, 1.25)), p = z.wph || 0, s = Math.sin(p), c = Math.cos(p), fat = Math.min(1, Bd.gut / 1.2), st = B.stride, cur = n => J[n] ? J[n].g.rotation[J[n].ax] : 0;
     const breathe = Math.sin(t * 1.7) * .035;
     let lean = B.lean + (dash ? .3 : 0), bob = 0;
     // arms swinging loosely against the legs, a waddle for the heavy ones
@@ -445,14 +486,16 @@
     const walkLegs = (k) => { k = k == null ? 1 : k; set('lLx', -A * .5 * s * st * k); set('lRx', A * .5 * s * st * k); set('kL', .1 + A * 1.05 * dhP(c, 1.5) * k); set('kR', .1 + A * 1.05 * dhP(-c, 1.5) * k); set('lLz', -.03 - fat * .08); set('lRz', .03 + fat * .08);
       set('tL', -(cur('lLx') + cur('kL')) * .9); set('tR', -(cur('lRx') + cur('kR')) * .9); bob = -A * .14 * Math.cos(2 * p) * k * (1 + fat * .4); };
     const arms = () => {
-      if (roar) { set('aLx', -.45); set('aLz', -1.6); set('fLx', -.1); set('fLz', -1.25); set('aRx', -.45); set('aRz', 1.6); set('fRx', -.1); set('fRz', 1.25); set('hLx', 0); set('hRx', 0); }
+      if (atk) { if (wu) { set('aLx', -2.75); set('aRx', -2.75); set('fLx', -1.1); set('fRx', -1.1); set('aLz', -.35); set('aRz', .35); } else { set('aLx', -.35); set('aRx', -.35); set('fLx', -.08); set('fRx', -.08); set('aLz', -.12); set('aRz', .12); } set('fLz', 0); set('fRz', 0); set('hLx', wu ? -.4 : .5); set('hRx', wu ? -.4 : .5); }
+      else if (hop) { set('aLx', -.9); set('aRx', -.9); set('aLz', -1.15); set('aRz', 1.15); set('fLx', -.6); set('fRx', -.6); set('fLz', 0); set('fRz', 0); }
+      else if (roar) { set('aLx', -.45); set('aLz', -1.6); set('fLx', -.1); set('fLz', -1.25); set('aRx', -.45); set('aRz', 1.6); set('fRx', -.1); set('fRz', 1.25); set('hLx', 0); set('hRx', 0); }
       else if (cling) { const q = Math.sin(t * 7); set('aLx', -1.5 - .6 * q); set('aRx', -1.5 + .6 * q); set('fLx', -.4 - .6 * dhP(q, 1)); set('fRx', -.4 - .6 * dhP(-q, 1)); set('aLz', -.2); set('aRz', .2); set('fLz', 0); set('fRz', 0); }
       else if (wind) { set('aRx', -2.9); set('aRz', .35); set('fRx', -1.5); set('fRz', 0); }
       else if (slam) { const q = z.slamT > .25 ? 1 : z.slamT / .25; set('aLx', -3 * q - .2); set('aRx', -3 * q - .2); set('fLx', -.25 * q); set('fRx', -.25 * q); set('aLz', -.2); set('aRz', .2); set('fLz', 0); set('fRz', 0); }
     };
-    const torsoMood = () => { if (roar) { set('torX', lean - .18); set('hedX', -.5); set('nekX', -.1); set('jaw', .75 + .06 * Math.sin(t * 28)); } else if (cling) { set('torX', lean + .3); set('jaw', .35 + .25 * Math.abs(Math.sin(t * 7))); set('hedX', -.2); } else if (wind) { set('torY', .45); set('torX', lean - .1); set('jaw', .3); } else if (slam) { const q = z.slamT > .25 ? 1 : z.slamT / .25; set('torX', lean - .3 * q + .5 * (1 - q)); set('jaw', .5); } };
+    const torsoMood = () => { if (atk) { set('torX', lean + (wu ? -.32 : .55)); set('hedX', wu ? -.35 : .25); set('nekX', wu ? -.15 : .1); set('jaw', wu ? .35 : .8); } else if (hop) { set('torX', lean - .2); set('jaw', .45); set('kL', 1.3); set('kR', 1.3); set('lLx', -.9); set('lRx', -.9); set('tL', .5); set('tR', .5); } else if (roar) { set('torX', lean - .18); set('hedX', -.5); set('nekX', -.1); set('jaw', .75 + .06 * Math.sin(t * 28)); } else if (cling) { set('torX', lean + .3); set('jaw', .35 + .25 * Math.abs(Math.sin(t * 7))); set('hedX', -.2); } else if (wind) { set('torY', .45); set('torX', lean - .1); set('jaw', .3); } else if (slam) { const q = z.slamT > .25 ? 1 : z.slamT / .25; set('torX', lean - .3 * q + .5 * (1 - q)); set('jaw', .5); } };
     if (B.bp === 'quad') {
-      const up = roar || cling || wind || slam, lq = up ? .25 : B.lean;
+      const up = roar || cling || wind || slam || atk || hop, lq = atk ? (wu ? -.15 : .35) : up ? .25 : B.lean;
       set('torX', lq + breathe * .3); walkLegs(up ? .3 : 1);
       if (!up) { set('lLx', -A * .5 * s); set('lRx', A * .5 * s); set('aLx', -lq + A * .5 * s); set('aRx', -lq - A * .5 * s); set('aLz', -.12); set('aRz', .12); set('fLx', .05 + A * .7 * dhP(-c, 1.5)); set('fRx', .05 + A * .7 * dhP(c, 1.5)); set('fLz', 0); set('fRz', 0);
         set('hLx', -(cur('torX') + cur('aLx') + cur('fLx')) * .9); set('hRx', -(cur('torX') + cur('aRx') + cur('fRx')) * .9); }
@@ -473,25 +516,30 @@
       set('nekX', -lean * .4 + .05); set('hedX', -lean * .5 + .05 * Math.sin(2 * p)); set('hedY', .3 * Math.sin(t * .6) * (1 - A * .5)); set('jaw', .1 + .06 * Math.sin(t * 1.9));
       arms(); torsoMood();
       if (B.wL) { const f = Math.sin(t * (dash ? 14 : 7)); set('wL', -.5 - .6 * f); set('wR', .5 + .6 * f); } }
+    if (z.lat && !z.die) o.torZ = (o.torZ || 0) - cl(z.lat, -1.5, 1.5) * .14;
     if (B.extra.cape) set('cape', .12 + .3 * Math.abs(s) * A + (dash ? .6 : 0) + (roar ? .25 : 0));
     // gone slack as it falls
     if (z.die) { for (const L of ['L', 'R']) { const sd = L === 'L' ? -1 : 1; set('a' + L + 'x', .3); set('a' + L + 'z', sd * .7); set('f' + L + 'x', -.2); set('k' + L, .5); } set('jaw', .6); set('hedX', .3); }
     for (const n in o) if (J[n]) J[n].t = o[n];
     B.pelvis.position.y = B.hipY + bob + (B.bp === 'quad' ? 0 : 0);
   }
-  function dhbDrive(B, dt) { const n = dt > .025 ? 2 : 1, h = dt / n; for (let i = 0; i < n; i++) for (const j of B.Js) { const c = j.g.rotation[j.ax]; j.v += (j.k * (j.t - c) - j.d * j.v) * h; j.g.rotation[j.ax] = c + j.v * h; } }
+  function dhbDrive(B, dt) { const n = dt > .025 ? 2 : 1, h = dt / n; for (let i = 0; i < n; i++) for (const j of B.Js) { const c = j.g.rotation[j.ax]; j.v += (j.k * .85 * (j.t - c) - j.d * .72 * j.v) * h; j.g.rotation[j.ax] = c + j.v * h; } }
   function dhbSnap(B) { for (const j of B.Js) { j.g.rotation[j.ax] = j.t; j.v = 0; } }
 
   /* ---------- drawing a boss every frame (from the zombie pass) ---------- */
   function dhwBossDraw(z, dt) {
     const bd = z.boss; let B = DHW.boss; if (!B || B.id !== bd.id) { dhwBossFree(B); B = DHW.boss = dhwBossModel(bd); DHW.sc.add(B.g); B.fresh = 1; }
-    B.g.visible = true; B.used = true; const t = DHW.t, sc = z.bsc || 1; z.wph = (z.wph || 0) + dt * (z.stunT > 0 || z.cling ? 0 : (z.dash > 0 ? 2.1 : 1) * B.cad);
+    B.g.visible = true; B.used = true; const t = DHW.t, sc = z.bsc || 1; z.wph = (z.wph || 0) + dt * (z.stunT > 0 || z.cling || z.bst === 'strike' ? 0 : (z.dash > 0 ? 2.1 : 1) * B.cad * (z.mv == null ? 1 : cl(.25 + z.mv * .8, .25, 1.6)));
     let y = 0, tilt = 0; const E = z.emerge != null ? Math.min(1, z.emerge) : 1;
     if (z.die) { const k2 = Math.min(1, z.die / 1.6); tilt = k2 * k2 * 1.35; y = -k2 * 2.5; }
     if (z.under) y = -B.h * sc * .9; else if (E < 1) y = -B.h * sc * (1 - E * E * (3 - 2 * E)) * .95;
+    if (z.hopT > 0) { const k3 = 1 - z.hopT / .62; y += Math.sin(Math.min(1, k3) * Math.PI) * 2.6; tilt -= Math.sin(Math.min(1, k3) * Math.PI) * .25; }
+    if (z.bst === 'strike' && z.atkT < .45) tilt += Math.sin(Math.max(0, z.atkT) / .45 * Math.PI) * .18;
     if (B.float) y += (B.float === 2 ? 3.2 : 1) + Math.sin(t * (B.float === 2 ? 3 : 2)) * (B.float === 2 ? .7 : .35);
     B.g.position.set(z.x, y, z.z); B.g.rotation.set(0, Math.PI / 2 - z.a, 0); B.root.rotation.x = -tilt; B.g.scale.setScalar(sc);
     dhbPose(B, z, dt); if (B.fresh) { dhbSnap(B); B.fresh = 0; } else dhbDrive(B, Math.min(dt, .05));
+    // a hard hit snaps the body back and the head after it, then the springs settle it
+    if (z.flinchI) { const f = z.flinchI; z.flinchI = 0; if (B.J.torX) B.J.torX.v -= f * 2.2; if (B.J.hedX) B.J.hedX.v -= f * 3; if (B.J.torZ) B.J.torZ.v += (Math.random() - .5) * f * 3; if (B.J.jaw) B.J.jaw.v += f * 4; }
     for (const [g, ax, v] of B.spin) g.rotation[ax] += v * dt;
     if (B.extra.ring) { B.extra.ring.rotation.y += dt * .8; B.extra.ring.position.y = B.h + .5 + Math.sin(t * 1.5) * .3; }
     if (B.extra.ball) B.extra.ball.rotation.x = Math.sin(t * 2.4) * .5;
@@ -528,6 +576,62 @@
 
   /* ---------- the fight ---------- */
   DH.bfx = { fire: 1, spd: 1 };
+
+  /* ---------- how a boss fights: it never just hangs on. It stalks the convoy from a spot ahead or alongside (a new one
+     every few seconds), lunges in, lands one heavy blow, springs back off and comes round again; angrier below half health */
+  function dhBossSpot(z) {
+    const F = DHW.fort, k = Math.random(), sd = Math.random() < .5 ? -1 : 1;
+    if (k < .4) { z.spX = rr(-F.half, F.half); z.spZ = F.minZ - rr(10, 17); }
+    else if (k < .65) { z.spX = sd * (F.half + rr(4, 8)); z.spZ = F.minZ - rr(6, 11); }
+    else if (k < .92) { z.spX = sd * (F.half + rr(8, 13)); z.spZ = rr(F.minZ + 1, Math.max(F.minZ + 2, F.maxZ - 2)); }
+    else { z.spX = rr(-F.half * .6, F.half * .6); z.spZ = F.maxZ + rr(9, 13); }
+    z.spT = rr(1.6, 2.8);
+  }
+  function dhBossMove(z, dt) {
+    const r = DH.run, F = DHW.fort, fx = r.F.x, rage = z.hp < z.max * .5;
+    if (!z.bst) { z.bst = 'stalk'; z.stT = rr(2.4, 3.6); z.vx = z.vz = 0; dhBossSpot(z); }
+    z.x += z.pushX * dt; z.z += z.pushZ * dt; z.pushX *= Math.pow(.02, dt); z.pushZ *= Math.pow(.02, dt);
+    if (z.under > 0 || z.hideT > 0 || z.emerge < .6) { z.vx = z.vz = 0; z.mv = 0; return; }
+    let spd = z.spd; if (z.slowT > 0) { z.slowT -= dt; spd *= 1 - z.slowK; }
+    const stun = z.stunT > 0; if (stun) z.stunT -= dt;
+    const [hx, hz] = dhHullPt(z.x, z.z), ex0 = hx - z.x, ez0 = hz - z.z, dd = Math.hypot(ex0, ez0) || 1;
+    let tx = z.x, tz = z.z, mv = 0;
+    if (z.bst === 'stalk') {
+      if ((z.spT -= dt) <= 0) dhBossSpot(z);
+      tx = fx + z.spX; tz = z.spZ; const far = Math.hypot(tx - z.x, tz - z.z); mv = far > 18 ? 2.6 : far > 6 ? 1.7 : .9;
+      if ((z.stT -= dt) <= 0 && !stun && dd < 24) { z.bst = 'lunge'; z.lgT = 2.6; z.roarT = Math.max(z.roarT || 0, .35); }
+    } else if (z.bst === 'lunge') {
+      tx = hx; tz = hz; mv = (rage ? 3.4 : 2.9) * (z.dash > 0 ? 1.3 : 1);
+      if (dd < z.r + .7) { z.bst = 'strike'; z.atkT = rage ? .8 : .95; z.hitDone = false; dhBossSfx('whoosh'); }
+      else if ((z.lgT -= dt) <= 0) { z.bst = 'stalk'; z.stT = rr(1, 2); }
+    } else if (z.bst === 'strike') {
+      z.atkT -= dt; z.vx *= Math.pow(.001, dt); z.vz *= Math.pow(.001, dt);
+      if (!z.hitDone && z.atkT < (rage ? .38 : .45)) {
+        z.hitDone = true; const hu = r.st.hu, onSide = Math.abs(hx - fx) >= F.half - .6, onRear = hz >= F.maxZ - .6;
+        dhHullHit(z.dps * (rage ? 3 : 3.4), z); DHW.shake = Math.max(DHW.shake, 1); dhBuzz(45); dhSfx('crash', .8); dhBossSfx('slam');
+        dhSparks(hx, 1.6, hz, 14, '#ffd27a'); dhPuff(hx, .5, hz, 6, '#8a7a5a', 1.1); dhRing(hx, hz, 4, z.boss.c, .35);
+        if (onSide && hu.sDps > 0) dhHurt(z, hu.sDps * 1.5, 'wire'); if (onRear && hu.rDps > 0) dhHurt(z, hu.rDps * 1.5, 'wire');
+      }
+      if (z.atkT <= 0) { z.bst = 'recoil'; z.hopT = .62; const ax = -ex0 / dd, az = -ez0 / dd; z.vx = ax * 17 + rr(-3, 3); z.vz = az * 17 - 4; }
+    } else if (z.bst === 'recoil') {
+      z.vx *= Math.pow(.12, dt); z.vz *= Math.pow(.12, dt);
+      if ((z.hopT -= dt) <= 0) { z.hopT = 0; z.bst = 'stalk'; z.stT = rage ? rr(1.4, 2.4) : rr(2.4, 4); dhBossSpot(z); }
+    }
+    // steering: ease towards the wanted velocity (an animal's weight, not a robot's), slow to arrive at its spot
+    if (z.bst === 'stalk' || z.bst === 'lunge') {
+      const ex = tx - z.x, ez = tz - z.z, e = Math.hypot(ex, ez) || 1, want = stun ? 0 : Math.min(spd * mv, e * (z.bst === 'lunge' ? 9 : 1.4)), k = Math.min(1, dt * (z.bst === 'lunge' ? 4 : 2.2));
+      z.vx += (ex / e * want - z.vx) * k; z.vz += (ez / e * want - z.vz) * k;
+    }
+    z.x += z.vx * dt; z.z += z.vz * dt; z.x = cl(z.x, -DH_RW + 1, DH_RW - 1);
+    // never inside the hull: slide round it
+    { const [px, pz] = dhHullPt(z.x, z.z), qx = z.x - px, qz = z.z - pz, q = Math.hypot(qx, qz), m = z.r * .85;
+      if (q < m) { if (q > .01) { z.x = px + qx / q * m; z.z = pz + qz / q * m; } else z.z = F.minZ - m; } }
+    // facing: towards where it is going while it travels, at the convoy while it waits or strikes; turned smoothly
+    const sp2 = Math.hypot(z.vx, z.vz), faceTo = z.bst === 'stalk' && sp2 > spd * 1.2 ? Math.atan2(z.vz, z.vx) : Math.atan2(hz - z.z, hx - z.x);
+    let da = faceTo - z.a; da = Math.atan2(Math.sin(da), Math.cos(da)); z.a += da * Math.min(1, dt * (z.bst === 'lunge' ? 7 : 4));
+    z.mv = sp2 / Math.max(1, z.spd); z.lat = (Math.cos(z.a) * z.vz - Math.sin(z.a) * z.vx) / Math.max(1, z.spd);
+    z.ph += z.spd * dt * .9 / Math.sqrt(z.sc);
+  }
   function dhBossSpawn2() {
     const r = DH.run, F = DHW.fort, b = r.wave.boss, lap = Math.floor((r.L / 10 - 1) / DH_BOSS.length);
     const z = dhZMake('big', 0, F.minZ - 60), hp = 420 * r.lv.hpMul * (1 + r.L / 40) * (1 + lap * .5) * (b.big ? 1.15 : 1);
@@ -572,8 +676,8 @@
       case 'summon': { const n = 3 + Math.min(5, Math.floor(r.L / 30)), kind = b.minion || 'walk'; z.roarT = 1; dhBossSfx('roar', b); for (let i = 0; i < n; i++) { const a = i / n * TAU, x = cl(z.x + Math.cos(a) * 6, -DH_RW + 2, DH_RW - 2), zz = z.z + Math.sin(a) * 5; const m = dhZMake(kind, x, zz); dhPuff(x, .3, zz, 4, '#8a7a5a', 1); } dhRing(z.x, z.z, 9, b.c, .6); break; }
       case 'throw': z.windT = .7; setTimeout(() => { if (DH.run === r && !z.die && !z.under) dhBossThrow(z, b.proj || 'scrap'); }, 650); if (b.proj === 'ice' || b.id === 'mon') setTimeout(() => { if (DH.run === r && !z.die) dhBossThrow(z, b.proj); }, 1000); break;
       case 'slam': if (!near && !z.cling) { z.abT = 2; z.abI--; return; } z.slamT = .8; setTimeout(() => { if (DH.run !== r || z.die) return; dhBossSfx('slam'); DHW.shake = 1.4; dhBuzz(60); for (let i = 0; i < 3; i++) dhRing(z.x, z.z, 6 + i * 6, b.c, .5 + i * .15); dhPuff(z.x, .3, z.z, 14, '#8a7a5a', 1.6); const dd = Math.abs(z.z - (z.cling ? z.z : F.minZ)); if (dd < 16) dhHullHit(34 * r.lv.dmgMul, null); for (const q of r.zs) if (!q.boss && Math.hypot(q.x - z.x, q.z - z.z) < 8) { q.pushX += (q.x - z.x) * 2; } }, 700); break;
-      case 'charge': if (z.cling) { z.abT = 3; return; } z.dash = 1.6; z.roarT = .5; dhBossSfx('roar', b); break;
-      case 'hide': z.hideT = 2.6; dhBossSfx('vanish'); dhPuff(z.x, 2, z.z, 12, '#2a2238', 1.4); setTimeout(() => { if (DH.run !== r || z.die) return; z.cling = null; z.x = rr(-DH_RW + 4, DH_RW - 4); z.z = Math.min(z.z, F.minZ - 18); dhPuff(z.x, 2, z.z, 12, '#2a2238', 1.4); dhBossSfx('vanish'); }, 1300); break;
+      case 'charge': if (z.bst === 'strike' || z.bst === 'recoil') { z.abT = 1.5; z.abI--; return; } z.dash = 1.6; z.roarT = .5; z.bst = 'lunge'; z.lgT = 3; dhBossSfx('roar', b); break;
+      case 'hide': z.hideT = 2.6; dhBossSfx('vanish'); dhPuff(z.x, 2, z.z, 12, '#2a2238', 1.4); setTimeout(() => { if (DH.run !== r || z.die) return; z.cling = null; z.bst = 'stalk'; z.stT = rr(1.5, 2.5); z.vx = z.vz = 0; z.x = rr(-DH_RW + 4, DH_RW - 4); z.z = Math.min(z.z, F.minZ - 18); dhPuff(z.x, 2, z.z, 12, '#2a2238', 1.4); dhBossSfx('vanish'); }, 1300); break;
       case 'burrow': z.cling = null; z.under = 3; dhBossSfx('slam'); dhPuff(z.x, .3, z.z, 16, '#6a5a4a', 1.6); DHW.shake = .8; break;
       case 'freeze': z.roarT = 1; DH.bfx.fire = .5; DH.bfx.fireT = 4.5; dhBossSfx('ice'); for (let i = 0; i < 30; i++) dhFx('spark', z.x, 6, z.z, rr(-10, 10), rr(-2, 4), rr(4, 18), rr(.6, 1.2), .3, .1, '#e8faff'); if (typeof dhuRoamToast === 'function') dhuRoamToast('Frozen! Your equipment fires slower for a few seconds', 'bolt'); break;
       case 'slow': z.roarT = .8; DH.bfx.spd = .6; DH.bfx.spdT = 4; for (let i = 0; i < 10; i++) dhFx('spark', r.F.x + rr(-F.half, F.half), .5, rr(F.minZ, F.maxZ), 0, 2, 0, 1, .4, .2, b.id === 'bog' ? '#9aff5a' : '#5a9a3a'); if (typeof dhuRoamToast === 'function') dhuRoamToast((b.id === 'bog' ? 'Swamp mud' : 'Roots') + ' grab the wheels: slowed down', 'bolt'); break;
@@ -589,9 +693,9 @@
     if (!z || z.die) return;
     if (z.emerge < 1) { z.emerge += dt * .9; if (Math.random() < dt * 20) dhPuff(z.x + rr(-3, 3), .3, z.z + rr(-3, 3), 1, '#8a7a5a', 1.4); }
     z.roarT = Math.max(0, (z.roarT || 0) - dt); z.windT = Math.max(0, (z.windT || 0) - dt); z.slamT = Math.max(0, (z.slamT || 0) - dt); z.hideT = Math.max(0, (z.hideT || 0) - dt);
-    if (z.dash > 0) { z.dash -= dt; if (!z.cling) { z.z += 14 * dt; if (Math.random() < dt * 20) dhPuff(z.x + rr(-1.5, 1.5), .3, z.z + 2, 1, '#8a7a5a', 1); } }
+    if (z.dash > 0) { z.dash -= dt; if (!z.cling && !z.bst) { z.z += 14 * dt; if (Math.random() < dt * 20) dhPuff(z.x + rr(-1.5, 1.5), .3, z.z + 2, 1, '#8a7a5a', 1); } }
     if (z.under > 0) { z.under -= dt; z.stunT = .1; const F = DHW.fort; z.x += (r.F.x - z.x) * Math.min(1, dt * 1.5); z.z += (F.minZ - 6 - z.z) * Math.min(1, dt * 1.2);
-      if (z.under <= 0) { z.under = 0; z.emerge = .2; z.stunT = .6; z.roarT = .8; dhBossSfx('slam'); DHW.shake = 1.2; dhPuff(z.x, .3, z.z, 18, '#6a5a4a', 1.8); dhRing(z.x, z.z, 8, z.boss.c, .5); if (Math.abs(z.x - r.F.x) < F.half + 4) dhHullHit(24 * r.lv.dmgMul, null); } }
+      if (z.under <= 0) { z.under = 0; z.bst = 'recoil'; z.hopT = .5; z.vx = 0; z.vz = -10; z.emerge = .2; z.stunT = .6; z.roarT = .8; dhBossSfx('slam'); DHW.shake = 1.2; dhPuff(z.x, .3, z.z, 18, '#6a5a4a', 1.8); dhRing(z.x, z.z, 8, z.boss.c, .5); if (Math.abs(z.x - r.F.x) < F.half + 4) dhHullHit(24 * r.lv.dmgMul, null); } }
     if (z.stunT <= 0 && !z.under && (z.abT -= dt) <= 0) dhBossAct(z);
   }
   // a boss goes down: a big gear fountain, its look the first time, the collection

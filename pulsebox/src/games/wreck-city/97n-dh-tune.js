@@ -32,3 +32,7 @@
   }
   try { GAME.test.dh.perf.econ = L => dhEcon(L); } catch (e) {}
   try { GAME.test.dh.perf.run = f => f({ DH_ACH, DH_ODO, DH_COLL, DH_TIERS, dhLevelReward, dhLevel, DH_ZK, DH_MILE }); } catch (e) {}
+
+  // the one-off rewards (achievements, level milestones, mileage and collection) scaled by DH_GK, once at load: the
+  // screens read the same numbers, so what they promise is what is paid
+  for (const L of [DH_ACH, DH_MILE, DH_ODO, DH_COLL]) for (const q of L) if (q.g > 0) q.g = Math.max(10, Math.round(q.g * DH_GK / 10) * 10);

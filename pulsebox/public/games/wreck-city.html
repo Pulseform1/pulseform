@@ -22960,9 +22960,11 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   const dhEnvOf = L => dhRegEnvOf(L);   // each level's place belongs to its region (97g)
 
   /* ---------- rewards for finishing a level, and the milestones ---------- */
-  const DH_LRW = [0, 25, 40, 60, 85, 125];
-  // 25, 40, 60, 85, 125 for the first five; then 30 a level (300 at 10, 750 at 25, 1,500 at 50), climbing faster after 50 (3,500 at 100)
-  const dhLevelReward = L => L <= 5 ? DH_LRW[L] : Math.round(30 * L + (L > 50 ? (L - 50) * 10 : 0));
+  // how freely gears come in: every reward in the mode is scaled by this (lowered from 1 to make gears harder to earn)
+  const DH_GK = .6;
+  const DH_LRW = [0, 15, 25, 35, 50, 75];
+  // 15, 25, 35, 50, 75 for the first five; then 18 a level (180 at 10, 450 at 25, 900 at 50), climbing faster after 50 (2,100 at 100)
+  const dhLevelReward = L => L <= 5 ? DH_LRW[L] : Math.round(18 * L + (L > 50 ? (L - 50) * 6 : 0));
   // the milestones: what finishing that level gives once (gears, cosmetics by id, a title)
   const DH_MILE = [
     { L: 5, g: 150, cos: ['flag_rag'], t: 'Road Rat' }, { L: 10, g: 400, cos: ['paint_rust', 'emb_gear'], t: 'Scrap Captain' }, { L: 15, g: 500, cos: ['ex_white'] },
@@ -23305,7 +23307,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
 
   /* ---------- level complete: the reward, milestones, records ---------- */
   function dhLevelDone(L, run) {
-    const d = dhS(), first = !d.lr[L], base = dhLevelReward(L), g = first ? base : Math.max(5, Math.round(base * .2)), out = { L, first, g, mile: null, cos: [], title: '' };
+    const d = dhS(), first = !d.lr[L], base = dhLevelReward(L), g = first ? base : Math.max(3, Math.round(base * .1)), out = { L, first, g, mile: null, cos: [], title: '' };
     d.lr[L] = 1; dhGearAdd(g);
     if (L > d.best) d.best = L; d.cur = Math.min(d.best + 1, L + 1);
     const m = DH_MILE.find(q => q.L === L);
@@ -24540,6 +24542,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
       const z = r.zs[i];
       if (z.die) { z.die += dt; z.z += sp * dt * (z.boss ? .6 : 1); if (z.die > (z.boss ? 1.8 : .55)) r.zs.splice(i, 1); continue; }
       z.fl = Math.max(0, z.fl - dt);
+      if (z.boss) { z.cling = null; dhBossMove(z, dt); continue; }
       if (z.cling) {   // holding on: rides along, claws at the hull
         z.x = fx + z.cling[0]; z.z = z.cling[1]; z.ph += dt * 6;
         z.a = Math.atan2(cl(z.z, F.minZ, F.maxZ) - z.z || (z.z > (F.minZ + F.maxZ) / 2 ? -1 : 1) * .01, (z.x > fx ? -1 : 1));
@@ -24572,15 +24575,15 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     }
   }
   function dhHurt(z, dmg, how) {
-    if (z.die || !(dmg > 0)) return; if (z.boss) { dmg = dhBossDmg(z, dmg); if (!(dmg > 0)) return; } dmg = Math.max(dmg * .25, dmg - z.arm);
+    if (z.die || !(dmg > 0)) return; if (z.boss) { dmg = dhBossDmg(z, dmg); if (!(dmg > 0)) return; if (dmg > z.max * .004 && (z.flT || 0) < DHW.t) { z.flinchI = Math.min(2.4, .8 + dmg / z.max * 60); z.flT = DHW.t + .3; } } dmg = Math.max(dmg * .25, dmg - z.arm);
     z.hp -= dmg; z.fl = .12; if (z.hp <= 0) dhKill(z, how);
   }
   function dhKill(z, how) {
     if (z.die) return; const r = DH.run, d = dhS(); z.die = .001; z.cling = null;
     r.kills++; d.st.kills++;
     dhPuff(z.x, .3, z.z, z.boss ? 18 : 5, '#b8a88a', z.boss ? 1.4 : .5);
-    let g = z.gear * r.lv.gearMul * (1 + r.st.gear) * dhRoamK('gear');
-    if (z.boss) { g = Math.round(60 * Math.pow(r.L, .8) * dhBossDown(z)); d.st.bosses++; DHW.shake = 1.6; dhSfx('boom'); dhBuzz(60); for (let i = 0; i < 4; i++) dhRing(z.x, z.z, 8 + i * 4, '#ffd040', .6 + i * .15); if (typeof dhuBoss === 'function') dhuBoss(null); r.boss = null; }
+    let g = z.gear * r.lv.gearMul * (1 + r.st.gear) * dhRoamK('gear') * DH_GK;
+    if (z.boss) { g = Math.round(60 * DH_GK * Math.pow(r.L, .8) * dhBossDown(z)); d.st.bosses++; DHW.shake = 1.6; dhSfx('boom'); dhBuzz(60); for (let i = 0; i < 4; i++) dhRing(z.x, z.z, 8 + i * 4, '#ffd040', .6 + i * .15); if (typeof dhuBoss === 'function') dhuBoss(null); r.boss = null; }
     r.gAcc += g; const n = Math.floor(r.gAcc); r.gAcc -= n;
     if (n > 0) { dhGearAdd(n); r.gears += n; dhGearFly(z.x, 1.5 * z.sc, z.z, n); }
     if (z.gold && !z.goldPaid) { z.goldPaid = 1; dhGoldPay(z); }
@@ -25751,7 +25754,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   // what a station gives (rolled when it is loaded, so nothing is shown that is not handed over)
   function dhSupGive(r, it) {
     const s = it.s, R = DH_RAR[s.rar], d = dhS(), rt = r.ro.route && r.ro.route.on ? r.ro.route.def : null, out = [];
-    const base = 6 + dhLevelReward(r.L) * .15, g = Math.max(3, Math.round(base * rr(R.g[0], R.g[1]) * dhRoamK('sup')));
+    const base = (6 + dhLevelReward(r.L) * .15) * DH_GK, g = Math.max(3, Math.round(base * rr(R.g[0], R.g[1]) * dhRoamK('sup')));
     if (!s.cos) { dhGearAdd(g); r.gears += g; out.push({ ic: 'gear', t: '+' + fmt(g) + ' gears' }); dhGearFly(it.side * (DH_RW + 6), 3, dhRoamMid(), Math.min(g, 99)); }
     if (s.rep > 0 && r.F.hp < r.F.max) { const was = r.F.hp; r.F.hp = Math.min(r.F.max, r.F.hp + r.F.max * s.rep); out.push({ ic: 'wrench', t: s.rep >= 1 ? 'Fully repaired' : 'Repaired ' + Math.round((r.F.hp - was) / r.F.max * 100) + '%' }); }
     if (s.bon.length && Math.random() < R.bon) { const b = s.bon[Math.floor(Math.random() * s.bon.length)]; dhBonAdd(b); out.push({ ic: DH_BON[b].ic, t: DH_BON[b].n + ' · ' + DH_BON[b].t + 's', c: DH_BON[b].c }); }
@@ -25798,11 +25801,11 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   }
   // you drove through a crossing or a checkpoint: loose scrap
   function dhPassReward(r, it) {
-    const g = Math.max(2, Math.round((4 + dhLevelReward(r.L) * .05) * rr(.8, 1.3) * dhRoamK('sup'))); dhGearAdd(g); r.gears += g; dhGearFly(r.F.x, 2, DHW.fort.minZ, g);
+    const g = Math.max(2, Math.round((4 + dhLevelReward(r.L) * .05) * DH_GK * rr(.8, 1.3) * dhRoamK('sup'))); dhGearAdd(g); r.gears += g; dhGearFly(r.F.x, 2, DHW.fort.minZ, g);
     dhuRoamToast((it.look === 'railx' ? 'Railway crossing' : 'Old checkpoint') + ': loose scrap +' + g + ' gears', 'gear');
   }
   function dhCrateGet(r, it) {
-    const g = Math.max(4, Math.round((6 + dhLevelReward(r.L) * .1) * rr(.8, 1.4) * dhRoamK('sup'))); dhGearAdd(g); r.gears += g; dhGearFly(it.x, 1, DHW.fort.minZ, g);
+    const g = Math.max(3, Math.round((6 + dhLevelReward(r.L) * .1) * DH_GK * rr(.8, 1.4) * dhRoamK('sup'))); dhGearAdd(g); r.gears += g; dhGearFly(it.x, 1, DHW.fort.minZ, g);
     const ids = Object.keys(DH_BON), b = ids[Math.floor(Math.random() * ids.length)]; if (Math.random() < .5) dhBonAdd(b);
     for (let i = 0; i < 10; i++) dhFx('spark', it.x, 1, DHW.fort.minZ, rr(-6, 6), rr(3, 8), rr(-6, 6), .6, .2, .05, '#ffd04a', 12);
     const pm = dhMatCrate(r); dhuRoamToast('Supply crate +' + g + ' gears · ' + dhMatTxt(pm, true) + (dhBonOn(b) ? ' · ' + DH_BON[b].n : ''), 'gear'); dhRoamSfx('got');
@@ -25852,7 +25855,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   function dhRouteEnd(Db) { const r = DH.run, R = r && r.ro && r.ro.route; return R && Math.abs(R.at - Db) < 1 ? R.end : 0; }
   function dhRouteDone(r) {
     const R = r.ro.route, d = dhS(); r.ro.route = null; if (!R.on) return;
-    const g = Math.round((10 + dhLevelReward(r.L) * .25) * R.def.len * (R.def.done || 1) * R.def.diff);
+    const g = Math.round((10 + dhLevelReward(r.L) * .25) * DH_GK * R.def.len * (R.def.done || 1) * R.def.diff);
     dhGearAdd(g); r.gears += g; d.st.routes++; d.sup.rt[R.def.id] = (d.sup.rt[R.def.id] || 0) + 1; dhAchCheck(); dhSave();
     dhuRoamBanner('ROUTE COMPLETE', R.def.n + ' · +' + fmt(g) + ' gears', 'gold'); dhRoamSfx('big');
   }
@@ -26167,7 +26170,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   const DH_RBY = {};
   DH_REG.forEach((g, i) => {
     g.i = i; g.L0 = i * 10 + 1; g.L1 = i === DH_REG.length - 1 ? Infinity : g.L0 + 9; DH_RBY[g.id] = g;
-    g.gFind = 40 + 30 * i; g.gDone = Math.round(200 * (i + 1) * (1 + i * .15) / 10) * 10;
+    g.gFind = Math.round((40 + 30 * i) * DH_GK); g.gDone = Math.round(200 * (i + 1) * (1 + i * .15) * DH_GK / 10) * 10;
     // the places, built from the ones the road already knows: their colours and props replaced, their name the region's
     g.envs = g.look.map(([base, n, ov], j) => { const b = dhEnvAny(base); return Object.assign({}, b, ov, { props: ov.props || b.props, n, key: g.id + ':' + j, rg: g.id }); });
   });
@@ -26537,39 +26540,88 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     reed: '<ellipse cy="4" rx="9" ry="3" fill="#4a6a5a"/><path d="M-3 4V-6M0 4V-8M3 4V-5" stroke="#6a8a3a" stroke-width="1.6"/><ellipse cx="0" cy="-8" rx="1.2" ry="2.4" fill="#6a4a2a"/>',
     star: '<path d="M0-8L2.4-2.5L8-2L3.6 1.6L5 7L0 4L-5 7L-3.6 1.6L-8-2L-2.4-2.5Z" fill="#ffd24a" stroke="#8a5a1a" stroke-width=".8"/>',
   };
+  // the world map: one island of fifteen regions that share their borders (each region's land is the part of the island
+  // nearer its own spot than any other's), a coast and the sea around it, shading and contour lines on the land, little
+  // pictures of what is there, clouds over the regions not reached yet, and the highway through them all
+  const dhMapN = (x, y, k) => Math.sin(x * .047 + y * .031 + k) * 5 + Math.sin(x * .113 - y * .087 + k * 2.1) * 2.6 + Math.sin(-x * .21 + y * .19 + k * 3.7) * 1.2;
+  function dhMapCell(i, pts, W, H) {
+    // the borders run between the spots nudged a little, so they are not a neat grid
+    let poly = [[-40, -40], [W + 40, -40], [W + 40, H + 40], [-40, H + 40]]; const J = q => [q[0] + dhMapN(q[1] * 3, q[0] * 3, 2) * 4, q[1] + dhMapN(q[0] * 3, q[1] * 3, 5) * 3.4]; pts = pts.map(J); const [px, py] = pts[i];
+    for (let j = 0; j < pts.length; j++) {
+      if (j === i) continue; const [qx, qy] = pts[j], nx = qx - px, ny = qy - py, mx = (px + qx) / 2, my = (py + qy) / 2, f = p => (p[0] - mx) * nx + (p[1] - my) * ny, out = [];
+      for (let k = 0; k < poly.length; k++) { const a = poly[k], b = poly[(k + 1) % poly.length], fa = f(a), fb = f(b);
+        if (fa <= 0) out.push(a); if ((fa <= 0) !== (fb <= 0)) { const t = fa / (fa - fb); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } }
+      poly = out;
+    }
+    // ragged borders: each edge cut into short steps nudged by a smooth noise of the place, so both neighbours agree
+    const o = [];
+    for (let k = 0; k < poly.length; k++) { const a = poly[k], b = poly[(k + 1) % poly.length], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 7));
+      for (let s = 0; s < n; s++) { const x = a[0] + (b[0] - a[0]) * s / n, y = a[1] + (b[1] - a[1]) * s / n, edge = x < -30 || y < -30 || x > W + 30 || y > H + 30; o.push(edge ? [x, y] : [x + dhMapN(x, y, 1) * 2.2 + dhMapN(x * 3.1, y * 3.1, 8) * .6, y + dhMapN(y, x, 4) * 2.2 + dhMapN(y * 3.1, x * 3.1, 9) * .6]); } }
+    return o;
+  }
+  const dhMapD = p => 'M' + p.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L') + 'Z';
+  const dhMapIn = (p, x, y) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[i], b = p[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
   function dhMapSvg(sel) {
-    const d = dhS(), cur = dhRegOf(d.best + 1), pts = DH_MAPXY;
-    let s = 7; const sr = () => (s = s * 16807 % 2147483647) / 2147483647;
-    // the land of each region: a lumpy patch around its spot, its own colour, with little pictures of what is there
-    let land = '', art = '', fogs = '';
-    DH_REG.forEach((g, i) => {
-      const [cx, cy] = pts[i], open = dhRegOpen(g), n = 14, r0 = 98; let p = '';
-      for (let j = 0; j < n; j++) { const a = j / n * TAU, r = r0 * (.82 + sr() * .3); p += (j ? 'L' : 'M') + (cx + Math.cos(a) * r * 1.08).toFixed(1) + ' ' + (cy + Math.sin(a) * r * .74).toFixed(1); }
-      land += `<path d="${p}Z" fill="${g.c}" stroke="${dhMix(g.c, '#000000', .45)}" stroke-width="3" opacity="${open ? .95 : .9}"/>`;
-      for (let j = 0; j < 6; j++) { const a = sr() * TAU, r = 42 + sr() * 34, x = cx + Math.cos(a) * r * 1.1, y = cy + Math.sin(a) * r * .66, k = g.art[j % g.art.length]; art += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(1.05 + sr() * .45).toFixed(2)})" opacity="${open ? 1 : .55}">${DH_ART[k]}</g>`; }
-      if (!open) fogs += `<path d="${p}Z" fill="#1a1d24" opacity=".66"/>`;
-    });
-    // the highway through them all: bright as far as you have driven, faint beyond
+    const d = dhS(), cur = dhRegOf(d.best + 1), pts = DH_MAPXY, W = 600, H = 790;
+    let s = 11; const sr = () => (s = s * 16807 % 2147483647) / 2147483647;
+    // the coast: a rounded island with a wandering shore
+    const coast = []; for (let k = 0; k < 220; k++) { const a = k / 220 * TAU, c = Math.cos(a), si = Math.sin(a), e = 3.4, rx = W / 2 - 14, ry = H / 2 - 12;
+      const sx = Math.sign(c) * Math.pow(Math.abs(c), 2 / e) * rx, sy = Math.sign(si) * Math.pow(Math.abs(si), 2 / e) * ry, x = W / 2 + sx, y = H / 2 + sy, w = 6 + dhMapN(x * .9, y * .9, 7) * 2 + dhMapN(x * 2.2, y * 2.2, 3) * .35;
+      coast.push([W / 2 + sx - c * w, H / 2 + sy - si * w]); }
+    const cd = dhMapD(coast);
+    // the highway, sampled, so the pictures keep off it
     const all = [[40, 776]].concat(pts), path = q => { let o = 'M' + q[0][0] + ' ' + q[0][1]; for (let i = 1; i < q.length; i++) { const a = q[i - 1], b = q[i], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; o += ` Q${a[0]} ${a[1]} ${m[0]} ${m[1]}`; } const z = q[q.length - 1]; return o + ` L${z[0]} ${z[1]}`; };
+    const road = []; for (let i = 1; i < all.length; i++) for (let t = 0; t < 1; t += .1) road.push([all[i - 1][0] + (all[i][0] - all[i - 1][0]) * t, all[i - 1][1] + (all[i][1] - all[i - 1][1]) * t]);
+    const nearRoad = (x, y) => road.some(q => Math.abs(q[0] - x) < 20 && Math.abs(q[1] - y) < 20);
+    let defs = '', land = '', relief = '', art = '', clouds = '', marks = '';
+    DH_REG.forEach((g, i) => {
+      const [cx, cy] = pts[i], open = dhRegOpen(g), cell = dhMapCell(i, pts, W, H), p = dhMapD(cell), base = open ? g.c : dhMix(g.c, '#6a6e78', .55);
+      defs += `<radialGradient id="dhMr${i}" gradientUnits="userSpaceOnUse" cx="${cx - 30}" cy="${cy - 40}" r="190"><stop offset="0" stop-color="${dhMix(base, '#ffffff', .22)}"/><stop offset=".65" stop-color="${base}"/><stop offset="1" stop-color="${dhMix(base, '#000000', .3)}"/></radialGradient>`;
+      land += `<path d="${p}" fill="url(#dhMr${i})"/>`;
+      // contour lines: the region's outline drawn smaller around its middle, twice, like a relief map
+      for (const k of [.78, .56, .34]) relief += `<path d="${p}" fill="none" stroke="${dhMix(base, '#ffffff', .35)}" stroke-opacity="${open ? .28 : .14}" stroke-width="${1.6 / k}" transform="translate(${cx} ${cy}) scale(${k}) translate(${-cx} ${-cy})"/>`;
+      relief += `<path d="${p}" fill="none" stroke="#14161c" stroke-opacity=".55" stroke-width="2.4" stroke-linejoin="round"/><path d="${p}" fill="none" stroke="#ffffff" stroke-opacity=".16" stroke-width="1" stroke-dasharray="5 5"/>`;
+      // pictures of the place: inside its border, away from its badge and the road, back to front
+      const got = []; for (let t = 0; t < 80 && got.length < 9; t++) { const a = sr() * TAU, r = 40 + sr() * 85, x = cx + Math.cos(a) * r * 1.15, y = cy + Math.sin(a) * r * .8;
+        if (!dhMapIn(cell, x, y) || !dhMapIn(coast, x, y) || nearRoad(x, y) || Math.hypot(x - cx, (y - cy - 20) * 1.4) < 52 || got.some(q => Math.hypot(q[0] - x, q[1] - y) < 24)) continue; got.push([x, y]); }
+      got.sort((a, b) => a[1] - b[1]).forEach(([x, y], j) => { const k = g.art[j % g.art.length], sc = 1.15 + sr() * .5;
+        art += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${sc.toFixed(2)})" opacity="${open ? 1 : .6}"><ellipse cy="6.5" rx="8" ry="2.4" fill="#000" opacity=".22"/>${DH_ART[k]}</g>`; });
+      // clouds over the land you have not reached
+      if (!open) { let c = ''; for (let j = 0; j < 4; j++) { const a = j / 4 * TAU + sr(), r = 48 + sr() * 30, x = cx + Math.cos(a) * r * 1.25, y = cy + Math.sin(a) * r * .7, R = 15 + sr() * 10;
+          c += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><ellipse cy="${(R * .35).toFixed(1)}" rx="${(R * 1.5).toFixed(1)}" ry="${(R * .5).toFixed(1)}" fill="#8a93a4"/><circle r="${R.toFixed(1)}" fill="#dfe4ec"/><circle cx="${(R * .8).toFixed(1)}" cy="${(R * .2).toFixed(1)}" r="${(R * .7).toFixed(1)}" fill="#eef1f6"/><circle cx="${(-R * .85).toFixed(1)}" cy="${(R * .25).toFixed(1)}" r="${(R * .62).toFixed(1)}" fill="#d2d8e2"/></g>`; }
+        clouds += `<g class="cl" style="animation-delay:-${(i * 1.7).toFixed(1)}s" opacity=".72">${c}</g>`; }
+    });
     const upto = all.slice(0, cur.i + 2), full = path(all), done = path(upto);
     let nodes = '';
     DH_REG.forEach((g, i) => {
-      const [x, y] = pts[i], open = dhRegOpen(g), clr = d.reg.done[g.id], here = g === cur, on = g.id === sel;
+      const [x, y] = pts[i], open = dhRegOpen(g), clr = d.reg.done[g.id], here = g === cur, on = g.id === sel, B = typeof DH_BOSS15 !== 'undefined' ? DH_BOSS15[i] : null, bossUp = open && B && !(d.bx && d.bx.k && d.bx.k[B.id]) && g.L1 !== Infinity;
       nodes += `<g class="nd${on ? ' on' : ''}" data-r="${g.id}" transform="translate(${x} ${y})" role="button" aria-label="${esc(g.n)}">`
+        + `<ellipse cy="22" rx="22" ry="6" fill="#000" opacity=".35"/>`
         + (here ? `<circle class="pulse" r="30" fill="none" stroke="#ffc24a" stroke-width="4"/>` : '')
-        + (on ? `<circle r="35" fill="none" stroke="#fff" stroke-width="4"/>` : '')
-        + `<circle r="25" fill="${open ? dhMix(g.c, '#14161c', .25) : '#2a2d34'}" stroke="#0e1014" stroke-width="4"/>`
-        + (open ? `<text y="8" text-anchor="middle" class="num">${i + 1}</text>` : `<path d="M-7 -1h14v11h-14zM-4 -1v-4a4 4 0 0 1 8 0v4" fill="none" stroke="#8a909c" stroke-width="2.6" stroke-linejoin="round"/>`)
-        + (clr ? `<g transform="translate(18 -18)"><circle r="10" fill="#4ac85a" stroke="#0e1014" stroke-width="3"/><path d="M-4.5 0l3 3 6-6" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>` : '')
-        + `<text y="46" text-anchor="middle" class="lb${open ? '' : ' lk'}">${esc(g.n)}</text></g>`;
+        + (on ? `<circle r="34" fill="none" stroke="#fff" stroke-width="4"/>` : '')
+        + `<circle r="25" fill="${open ? dhMix(g.c, '#ffffff', .15) : '#4a4e58'}" stroke="#0e1014" stroke-width="4"/><circle r="18" fill="${open ? dhMix(g.c, '#14161c', .45) : '#2a2d34'}"/><path d="M-15 -8A17 17 0 0 1 8 -16" stroke="#fff" stroke-opacity=".35" stroke-width="3" fill="none" stroke-linecap="round"/>`
+        + (open ? `<text y="8" text-anchor="middle" class="num">${i + 1}</text>` : `<path d="M-6 -1h12v10h-12zM-3.5 -1v-3.5a3.5 3.5 0 0 1 7 0v3.5" fill="none" stroke="#9aa0ac" stroke-width="2.6" stroke-linejoin="round"/>`)
+        + (clr ? `<g transform="translate(19 -19)"><circle r="10" fill="#4ac85a" stroke="#0e1014" stroke-width="3"/><path d="M-4.5 0l3 3 6-6" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>` : '')
+        + (bossUp ? `<g transform="translate(-20 -19)"><circle r="10" fill="#c8302a" stroke="#0e1014" stroke-width="3"/><path d="M-5 0a5 5 0 0 1 10 0v2.4h-2v2h-6v-2h-2z" fill="#fff"/><circle cx="-2" cy=".3" r="1.4" fill="#c8302a"/><circle cx="2" cy=".3" r="1.4" fill="#c8302a"/></g>` : '')
+        + (here ? `<g class="vn" transform="translate(0 -44)"><path d="M-13 3h26v-9h-8l-3-5h-15z" fill="#ffc24a" stroke="#0e1014" stroke-width="2.6" stroke-linejoin="round"/><rect x="-12" y="-9" width="9" height="5" fill="#9ad4ff" stroke="#0e1014" stroke-width="1.6"/><circle cx="-7" cy="4" r="3.6" fill="#2a2d34" stroke="#0e1014" stroke-width="2"/><circle cx="8" cy="4" r="3.6" fill="#2a2d34" stroke="#0e1014" stroke-width="2"/><path d="M0 9l-5 6h10z" fill="#0e1014"/></g>` : '')
+        + `<text y="47" text-anchor="middle" class="lb${open ? '' : ' lk'}">${esc(g.n)}</text></g>`;
     });
-    return `<svg viewBox="0 0 600 790" class="dh-mapsvg" role="img" aria-label="World map">
-      <defs><pattern id="dhMg" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#ffffff" stroke-opacity=".05" stroke-width="1"/></pattern>
-      <radialGradient id="dhMv" cx="50%" cy="50%" r="70%"><stop offset="60%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".55"/></radialGradient></defs>
-      <rect width="600" height="790" fill="#1e2a30"/><rect width="600" height="790" fill="url(#dhMg)"/>${land}${art}${fogs}
-      <path d="${full}" fill="none" stroke="#0e1014" stroke-width="15" stroke-linecap="round" opacity=".7"/><path d="${full}" fill="none" stroke="#5a5e66" stroke-width="9" stroke-linecap="round" opacity=".55"/><path d="${full}" fill="none" stroke="#c8c0a0" stroke-width="2" stroke-dasharray="6 9" opacity=".35"/>
-      <path d="${done}" fill="none" stroke="#0e1014" stroke-width="15" stroke-linecap="round"/><path d="${done}" fill="none" stroke="#4a4d54" stroke-width="10" stroke-linecap="round"/><path d="${done}" fill="none" stroke="#ffc24a" stroke-width="2.6" stroke-dasharray="8 8"/>
-      ${nodes}<rect width="600" height="790" fill="url(#dhMv)" pointer-events="none"/></svg>`;
+    // a compass in the corner of the sea
+    const comp = `<g transform="translate(566 34) scale(.85)" opacity=".85"><circle r="22" fill="#14283a" stroke="#c8d4dc" stroke-width="2"/><path d="M0-19L5 0L0 19L-5 0Z" fill="#c8d4dc"/><path d="M0-19L5 0H-5Z" fill="#e8453a"/><path d="M-19 0L0-4L19 0L0 4Z" fill="#8a98a4"/><text y="-25" text-anchor="middle" class="cn">N</text></g>`;
+    return `<svg viewBox="0 0 ${W} ${H}" class="dh-mapsvg" role="img" aria-label="World map">
+      <defs>${defs}<linearGradient id="dhMsea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f4a63"/><stop offset="1" stop-color="#143247"/></linearGradient>
+      <pattern id="dhMw" width="46" height="26" patternUnits="userSpaceOnUse"><path d="M3 14q5-5 10 0t10 0M26 4q4-4 8 0t8 0" stroke="#7ab4d4" stroke-opacity=".28" stroke-width="1.6" fill="none" stroke-linecap="round"/></pattern>
+      <clipPath id="dhMc"><path d="${cd}"/></clipPath>
+      <filter id="dhMp" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .45  0 0 0 0 .4  0 0 0 .5 0"/></filter>
+      <radialGradient id="dhMv" cx="50%" cy="50%" r="72%"><stop offset="62%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".5"/></radialGradient></defs>
+      <rect width="${W}" height="${H}" fill="url(#dhMsea)"/><rect width="${W}" height="${H}" fill="url(#dhMw)" class="sea"/>
+      <path d="${cd}" fill="none" stroke="#6ab8d0" stroke-opacity=".35" stroke-width="26" stroke-linejoin="round"/><path d="${cd}" fill="none" stroke="#a8e0ec" stroke-opacity=".45" stroke-width="9" stroke-linejoin="round"/>
+      <path d="${cd}" fill="#3a3326" transform="translate(0 6)"/>
+      <g clip-path="url(#dhMc)">${land}${relief}<rect width="${W}" height="${H}" filter="url(#dhMp)" opacity=".35" style="mix-blend-mode:multiply"/>${art}${clouds}</g>
+      <path d="${cd}" fill="none" stroke="#e8dcb4" stroke-width="3" stroke-linejoin="round"/><path d="${cd}" fill="none" stroke="#0e1014" stroke-opacity=".6" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="${full}" fill="none" stroke="#0e1014" stroke-width="16" stroke-linecap="round" opacity=".55" transform="translate(0 3)"/><path d="${full}" fill="none" stroke="#0e1014" stroke-width="15" stroke-linecap="round" opacity=".75"/><path d="${full}" fill="none" stroke="#6a6e76" stroke-width="10" stroke-linecap="round" opacity=".7"/><path d="${full}" fill="none" stroke="#d8d0b0" stroke-width="2" stroke-dasharray="5 9" opacity=".4"/>
+      <path d="${done}" fill="none" stroke="#0e1014" stroke-width="16" stroke-linecap="round"/><path d="${done}" fill="none" stroke="#3e4148" stroke-width="11" stroke-linecap="round"/><path d="${done}" fill="none" stroke="#5a5e66" stroke-width="11" stroke-linecap="round" stroke-dasharray="1 0" opacity=".0"/><path d="${done}" fill="none" stroke="#ffc24a" stroke-width="2.8" stroke-dasharray="9 8" class="rd"/>
+      ${nodes}${comp}<rect width="${W}" height="${H}" fill="url(#dhMv)" pointer-events="none"/></svg>`;
   }
   // the map sheet: the map, and the card of the region picked on it (its levels to drive)
   function dhuMap(sel) {
@@ -26618,10 +26670,10 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
 .dh-sky svg{flex:none;filter:drop-shadow(0 1px 0 rgba(0,0,0,.5))}.dh-sky span{display:flex;flex-direction:column;line-height:1.05}.dh-sky b{font:400 13px var(--u-fh);letter-spacing:.02em}.dh-sky small{font:800 9.5px var(--u-fb);color:#c8ccd6;letter-spacing:.04em}
 .dh-sky.new{animation:dhSkyIn 1.2s ease-out}@keyframes dhSkyIn{0%{transform:scale(1.25);background:rgba(255,194,74,.55)}100%{transform:none}}
 .dh-ban.reg b{color:#ffc24a}
-.dh-map{position:relative;border:3px solid var(--u-ink);border-radius:16px;overflow:hidden;box-shadow:0 4px 0 var(--u-ink);max-width:560px;margin:0 auto 10px;background:#1e2a30}
+.dh-map{position:relative;border:3px solid var(--u-ink);border-radius:16px;overflow:hidden;box-shadow:0 4px 0 var(--u-ink);max-width:560px;margin:0 auto 10px;background:#143247}
 .dh-mapsvg{display:block;width:100%;height:auto}.dh-mapsvg .nd{cursor:pointer}.dh-mapsvg .num{font:400 22px var(--u-fh);fill:#fff;paint-order:stroke;stroke:#0e1014;stroke-width:4px}
 .dh-mapsvg .lb{font:400 17px var(--u-fh);fill:#fff;paint-order:stroke;stroke:#0e1014;stroke-width:5px;stroke-linejoin:round}.dh-mapsvg .lb.lk{fill:#8a909c}
-.dh-mapsvg .pulse{transform-origin:0 0;animation:dhMapP 1.6s ease-out infinite}@keyframes dhMapP{0%{transform:scale(.85);opacity:1}100%{transform:scale(1.5);opacity:0}}
+.dh-mapsvg .pulse{transform-origin:0 0;animation:dhMapP 1.6s ease-out infinite}.dh-mapsvg .rd{animation:dhMapR 1.2s linear infinite}@keyframes dhMapR{to{stroke-dashoffset:-17}}.dh-mapsvg .vn{animation:dhMapV 1.4s ease-in-out infinite}@keyframes dhMapV{50%{transform:translate(0,-48px)}}.dh-mapsvg .cl{animation:dhMapC 9s ease-in-out infinite}@keyframes dhMapC{50%{transform:translate(6px,-2px)}}.dh-mapsvg .sea{animation:dhMapS 6s linear infinite}@keyframes dhMapS{to{transform:translate(-46px,0)}}.dh-mapsvg .cn{font:400 12px var(--u-fh);fill:#c8d4dc}@media (prefers-reduced-motion:reduce){.dh-mapsvg .rd,.dh-mapsvg .vn,.dh-mapsvg .cl,.dh-mapsvg .sea{animation:none}}@keyframes dhMapP{0%{transform:scale(.85);opacity:1}100%{transform:scale(1.5);opacity:0}}
 .dh-rgc{max-width:560px;margin:0 auto;background:linear-gradient(#2a2e38,#1c1f26);border:3px solid var(--u-ink);border-radius:16px;padding:12px;box-shadow:0 4px 0 var(--u-ink);color:#fff}
 .dh-rgc .hd{display:flex;gap:10px;align-items:center;margin-bottom:8px}.dh-rgc .no{flex:none;width:40px;height:40px;border-radius:12px;border:3px solid var(--u-ink);display:grid;place-items:center;font:400 22px var(--u-fh);color:#fff;-webkit-text-stroke:3px var(--u-ink);paint-order:stroke fill}
 .dh-rgc small{font:800 10.5px var(--u-fb);letter-spacing:.08em;color:#ffc24a}.dh-rgc h3{margin:0;font:400 22px/1.1 var(--u-fh)}.dh-rgc p{margin:0;color:#c8ccd6;font:700 13px/1.35 var(--u-fb)}
@@ -27662,7 +27714,7 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
   // a whole profession found: gears and parts; the milestones: their looks. Paid once each
   function dhCrewRewards() {
     const d = dhS(), C = d.crew; if (!C) return []; const s = dhCrewSum(), out = [];
-    for (const p of DH_PROFS) if (s.byP[p][0] >= s.byP[p][1] && !C.rw['p_' + p]) { C.rw['p_' + p] = 1; const g = 3000; dhGearAdd(g); dhMatAdd({ alloy: 2, circ: 2 }); out.push('All ' + DH_PROF[p].pl + ': +' + fmt(g) + ' gears, 2 Alloy, 2 Circuits'); }
+    for (const p of DH_PROFS) if (s.byP[p][0] >= s.byP[p][1] && !C.rw['p_' + p]) { C.rw['p_' + p] = 1; const g = Math.round(3000 * DH_GK); dhGearAdd(g); dhMatAdd({ alloy: 2, circ: 2 }); out.push('All ' + DH_PROF[p].pl + ': +' + fmt(g) + ' gears, 2 Alloy, 2 Circuits'); }
     for (const c of DH_CRCOS) if (c.need(s) && !d.cown[c.id]) { d.cown[c.id] = 1; out.push('New look: ' + c.n); }
     return out;
   }
@@ -27806,7 +27858,7 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
     if (tab === 'boss') return dhuBossBook();
     let h = `<div class="dh-cv-hd"><div><h3>Survivor Journal: ${pc}%</h3><p>${s.found} of ${DH_CREW.length} survivors discovered · ${Object.keys(C.own).length} recruited</p></div><div class="dh-jbar"><b style="width:${pc}%"></b></div></div>`;
     if (tab === 'all') h += `<div class="dh-jg">${DH_CREW.map(c => { const k = !!C.seen[c.id], o = C.own[c.id]; return `<button class="dh-jc${k ? '' : ' un'}" style="--rc:${DH_RAR[c.rar].c}" data-id="${c.id}">${dhCrPic(c.id, 64, !k)}<b>${k ? esc(c.n.replace(/^(Captain|Doc|Professor|Dr\.|Old Man|Iron) /, '')) : '???'}</b><small>${k ? DH_PROF[c.p].n + (o ? ' · Lv ' + o.lv : '') : esc(DH_RBY[c.reg].n)}</small></button>`; }).join('')}</div>`;
-    if (tab === 'prof') h += `<div class="dh-list">${DH_PROFS.map(p => { const [a, b] = s.byP[p], done = a >= b; return `<div class="dh-li"><div class="tx"><h3 style="color:${DH_PROF[p].c}">${DH_PROF[p].pl} <span class="dh-tag ${done ? 'own' : ''}">${a}/${b}</span></h3><p>${esc(dhCrTxt(p, 1))} (per common survivor)</p><p>Reward for all of them: 3,000 gears, 2 Alloy, 2 Circuits${C.rw['p_' + p] ? ' · <b style="color:#9bff5a">COLLECTED</b>' : ''}</p></div></div>`; }).join('')}</div>`;
+    if (tab === 'prof') h += `<div class="dh-list">${DH_PROFS.map(p => { const [a, b] = s.byP[p], done = a >= b; return `<div class="dh-li"><div class="tx"><h3 style="color:${DH_PROF[p].c}">${DH_PROF[p].pl} <span class="dh-tag ${done ? 'own' : ''}">${a}/${b}</span></h3><p>${esc(dhCrTxt(p, 1))} (per common survivor)</p><p>Reward for all of them: ${fmt(Math.round(3000 * DH_GK))} gears, 2 Alloy, 2 Circuits${C.rw['p_' + p] ? ' · <b style="color:#9bff5a">COLLECTED</b>' : ''}</p></div></div>`; }).join('')}</div>`;
     if (tab === 'reg') h += `<div class="dh-list">${DH_REG.map(g => { const [a, b] = s.byR[g.id] || [0, 0]; return `<div class="dh-li"><div class="tx"><h3>${esc(g.n)} <span class="dh-tag ${a >= b ? 'own' : ''}">${a}/${b}</span></h3><p>${DH_CREW.filter(c => c.reg === g.id).map(c => C.seen[c.id] ? esc(c.n) : '???').join(' · ')}</p></div></div>`; }).join('')}</div><p class="dh-sub">A survivor from every region unlocks Homeward Lights.</p>`;
     if (tab === 'rw') h += `<div class="dh-list">${DH_CRCOS.map(c => { const own = dhS().cown[c.id]; return `<div class="dh-li"><div class="tx"><h3>${esc(c.n)} <span class="dh-tag ${own ? 'own' : ''}">${own ? 'UNLOCKED' : 'LOCKED'}</span></h3><p>${esc(c.how.crew.replace('Journal: ', ''))} · ${DH_CCATS.find(x => x[0] === c.cat)[1]}</p></div><span class="dh-swatch" style="background:${c.v}"></span></div>`; }).join('')}</div>`;
     body.innerHTML = h;
@@ -27997,10 +28049,47 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
     return { R, def, surf, sn, geo, T };
   }
   // the material: lit, coloured per vertex, with a soft rim light in the boss's own colour
-  function dhbRim(m, hex) {
-    const rc = new THREE.Color(hex).lerp(new THREE.Color('#ffffff'), .55).multiplyScalar(.5);
-    m.onBeforeCompile = sh => { sh.uniforms.uRim = { value: rc }; sh.fragmentShader = 'uniform vec3 uRim;\n' + sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n  reflectedLight.indirectDiffuse += diffuseColor.rgb * uRim * pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), 2.2) * 1.8;'); };
-    m.customProgramCacheKey = () => 'dhbRim';
+  // the boss's skin: a rim of light round its outline, and a surface worked out on the GPU from the part's own space (so
+  // it stays put as the joints move): wrinkles and pores bumped into the light, blotchy colour, darker creases, wet and
+  // matte patches. Cloth (k = 1) gets a finer, flatter weave. No textures to download.
+  const DHB_NOISE = `
+  varying vec3 vObjP;
+  float dhH(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+  float dhV(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(dhH(i), dhH(i + vec3(1,0,0)), f.x), mix(dhH(i + vec3(0,1,0)), dhH(i + vec3(1,1,0)), f.x), f.y),
+               mix(mix(dhH(i + vec3(0,0,1)), dhH(i + vec3(1,0,1)), f.x), mix(dhH(i + vec3(0,1,1)), dhH(i + vec3(1,1,1)), f.x), f.y), f.z); }
+  float dhF(vec3 p) { return dhV(p) * .55 + dhV(p * 2.13 + 7.1) * .28 + dhV(p * 4.37 + 3.3) * .17; }
+  `;
+  function dhbRim(m, hex, cloth) {
+    const rc = new THREE.Color(hex).lerp(new THREE.Color('#ffffff'), .55).multiplyScalar(.5), k = cloth ? 1 : 0;
+    m.extensions = { derivatives: true };
+    m.onBeforeCompile = sh => {
+      sh.uniforms.uRim = { value: rc };
+      sh.vertexShader = 'varying vec3 vObjP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vObjP = position;');
+      sh.fragmentShader = 'uniform vec3 uRim;\n' + DHB_NOISE + sh.fragmentShader
+        .replace('#include <color_fragment>', `#include <color_fragment>
+  float dhBl = dhF(vObjP * ${cloth ? '3.0' : '2.2'});
+  float dhCr = dhF(vObjP * ${cloth ? '7.0' : '4.5'});
+  diffuseColor.rgb *= mix(.84, 1.1, dhBl) * mix(.88, 1.03, smoothstep(.25, .6, dhCr));
+  ${cloth ? 'diffuseColor.rgb *= 1.0 - .05 * smoothstep(.55, .7, dhV(vObjP * vec3(3.0, 14.0, 3.0)));' : 'diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.08, .9, .88), smoothstep(.62, .8, dhBl) * .5);'}`)
+        .replace('#include <specularmap_fragment>', `#include <specularmap_fragment>
+  specularStrength = ${cloth ? '.2' : 'mix(.35, 1.15, smoothstep(.45, .75, dhF(vObjP * 2.5 + 11.0)))'};`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  { float fw = length(fwidth(vObjP)); float fade = 1.0 - smoothstep(.008, .03, fw);
+    float h = (dhF(vObjP * ${cloth ? '4.0' : '3.2'}) * ${cloth ? '.05' : '.07'} + dhV(vObjP * vec3(${cloth ? '3.0, 11.0, 3.0' : '10.0, 10.0, 10.0'})) * ${cloth ? '.012' : '.01'} * fade);
+    vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float hx = dFdx(h), hy = dFdy(h);
+    vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);
+    normal = normalize(abs(det) * normal - sign(det) * (hx * r1 + hy * r2) * 1.3); }`)
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n  reflectedLight.indirectDiffuse += diffuseColor.rgb * uRim * pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), 2.2) * 1.8;');
+    };
+    m.customProgramCacheKey = () => 'dhbSkin' + k;
+  }
+  // a soft glow for the eyes, drawn once and shared
+  let DHB_GLOW = null;
+  function dhbGlowTex() {
+    if (DHB_GLOW) return DHB_GLOW; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    return (DHB_GLOW = new THREE.CanvasTexture(c));
   }
   // a part of a boss: a group at its joint with a lit mesh (and an outline), optionally a glowing mesh; dbl: cloth seen from both sides
   function dhbPart(B, parent, x, y, z, fn, glow, dbl) {
@@ -28032,6 +28121,9 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
         dhbSph(b, H(s * .36, .12, .86), .045 * hs, dhbFlat('#0c0a08'), [.55, 1.7, .5], null, 8);
       }
     }, b => { for (const s of [-1, 1]) dhbSph(b, H(s * .36, .12, .8), .13 * hs, dhbFlat(F.eye || bd.c), null, null, 12); });
+    // glowing eyes that read from across the road
+    { const em = new THREE.SpriteMaterial({ map: dhbGlowTex(), color: new THREE.Color(F.eye || bd.c).lerp(new THREE.Color('#ffffff'), .15), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .85 }); B.eyeM = em;
+      for (const s of [-1, 1]) { const sp = new THREE.Sprite(em), p = H(s * .36, .12, .95); sp.position.set(p[0], p[1], p[2]); sp.scale.setScalar(.62 * hs); head.add(sp); } }
     // the lower jaw hangs from a hinge under the ears
     const jc = F.jawC ? dhbSkin(F.jawC, { mott: .4 }) : sk, piv = H(0, -.3, -.2);
     const jaw = dhbPart(B, head, piv[0], piv[1], piv[2], b => {
@@ -28070,8 +28162,8 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
     dhbK(); DHBQ.k = typeof X === 'object' && X && (X.saver || (X.q && X.q.dust === 0)) ? .66 : 1;
     const Bd = Object.assign({}, DH_BDEF, DH_BUILD[bd.id] || {}); Bd.cl = Object.assign({}, Bd.cl); Bd.neckR = Bd.neckR || Bd.head * .5;
     const B = { id: bd.id, bd, Bd, g: new THREE.Group(), geos: [], fx: [], spin: [], extra: {}, J: {}, Js: [], tails: [] };
-    B.mat = new THREE.MeshPhongMaterial({ color: 0xffffff, vertexColors: true, shininess: 24, specular: 0x2a2a2a, emissive: 0x000000 }); dhbRim(B.mat, bd.c);
-    B.matD = new THREE.MeshPhongMaterial({ color: 0xffffff, vertexColors: true, shininess: 14, specular: 0x1a1a1a, emissive: 0x000000, side: THREE.DoubleSide }); dhbRim(B.matD, bd.c);
+    B.mat = new THREE.MeshPhongMaterial({ color: 0xffffff, vertexColors: true, shininess: 38, specular: 0x3a3a3a, emissive: 0x000000 }); dhbRim(B.mat, bd.c);
+    B.matD = new THREE.MeshPhongMaterial({ color: 0xffffff, vertexColors: true, shininess: 10, specular: 0x1a1a1a, emissive: 0x000000, side: THREE.DoubleSide }); dhbRim(B.matD, bd.c, true);
     B.gmat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true }); B.ol = outlineMat(.035);
     if (bd.id === 'hollow') for (const m of [B.mat, B.matD, B.gmat, B.ol]) { m.transparent = true; m.opacity = .92; }
     const bp = B.bp = DH_BPLAN[bd.id] || 'bi', Tz = B.Tz = dhbTorso(Bd), T = Bd.tor, clo = Bd.cl, sl = bp === 'strider';
@@ -28271,13 +28363,14 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
     B.g.traverse(o => { o.frustumCulled = false; });
     return B;
   }
-  function dhwBossFree(B) { if (!B) return; if (B.g.parent) B.g.parent.remove(B.g); for (const g of B.geos) g.dispose(); for (const m of [B.mat, B.matD, B.gmat, B.ol]) m.dispose(); }
+  function dhwBossFree(B) { if (!B) return; if (B.g.parent) B.g.parent.remove(B.g); for (const g of B.geos) g.dispose(); for (const m of [B.mat, B.matD, B.gmat, B.ol, B.eyeM]) if (m) m.dispose(); }
 
   /* ---------- how they move: a gait for each body plan, poses for roaring, grabbing, throwing and slamming, all sprung ---------- */
   function dhbPose(B, z, dt) {
     const Bd = B.Bd, t = DHW.t || 0, J = B.J, o = {}, set = (n, v) => { o[n] = v; };
-    const roar = z.roarT > 0, cling = !!z.cling, wind = z.windT > 0, slam = z.slamT > 0, dash = z.dash > 0, still = (z.stunT > 0 && !roar) || z.under;
-    const A = z.die ? 0 : still ? 0 : cling ? .25 : 1, p = z.wph || 0, s = Math.sin(p), c = Math.cos(p), fat = Math.min(1, Bd.gut / 1.2), st = B.stride, cur = n => J[n] ? J[n].g.rotation[J[n].ax] : 0;
+    const atk = z.bst === 'strike' ? Math.max(.001, z.atkT) : 0, hop = z.hopT > 0 ? z.hopT : 0, wu = atk > (z.hp < z.max * .5 ? .38 : .45);
+    const roar = z.roarT > 0 && !atk, cling = !!z.cling, wind = z.windT > 0, slam = z.slamT > 0, dash = z.dash > 0, still = (z.stunT > 0 && !roar) || z.under;
+    const A = z.die ? 0 : still ? 0 : atk ? .12 : cling ? .25 : (z.mv == null ? 1 : cl(.3 + z.mv * .75, .3, 1.25)), p = z.wph || 0, s = Math.sin(p), c = Math.cos(p), fat = Math.min(1, Bd.gut / 1.2), st = B.stride, cur = n => J[n] ? J[n].g.rotation[J[n].ax] : 0;
     const breathe = Math.sin(t * 1.7) * .035;
     let lean = B.lean + (dash ? .3 : 0), bob = 0;
     // arms swinging loosely against the legs, a waddle for the heavy ones
@@ -28285,14 +28378,16 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
     const walkLegs = (k) => { k = k == null ? 1 : k; set('lLx', -A * .5 * s * st * k); set('lRx', A * .5 * s * st * k); set('kL', .1 + A * 1.05 * dhP(c, 1.5) * k); set('kR', .1 + A * 1.05 * dhP(-c, 1.5) * k); set('lLz', -.03 - fat * .08); set('lRz', .03 + fat * .08);
       set('tL', -(cur('lLx') + cur('kL')) * .9); set('tR', -(cur('lRx') + cur('kR')) * .9); bob = -A * .14 * Math.cos(2 * p) * k * (1 + fat * .4); };
     const arms = () => {
-      if (roar) { set('aLx', -.45); set('aLz', -1.6); set('fLx', -.1); set('fLz', -1.25); set('aRx', -.45); set('aRz', 1.6); set('fRx', -.1); set('fRz', 1.25); set('hLx', 0); set('hRx', 0); }
+      if (atk) { if (wu) { set('aLx', -2.75); set('aRx', -2.75); set('fLx', -1.1); set('fRx', -1.1); set('aLz', -.35); set('aRz', .35); } else { set('aLx', -.35); set('aRx', -.35); set('fLx', -.08); set('fRx', -.08); set('aLz', -.12); set('aRz', .12); } set('fLz', 0); set('fRz', 0); set('hLx', wu ? -.4 : .5); set('hRx', wu ? -.4 : .5); }
+      else if (hop) { set('aLx', -.9); set('aRx', -.9); set('aLz', -1.15); set('aRz', 1.15); set('fLx', -.6); set('fRx', -.6); set('fLz', 0); set('fRz', 0); }
+      else if (roar) { set('aLx', -.45); set('aLz', -1.6); set('fLx', -.1); set('fLz', -1.25); set('aRx', -.45); set('aRz', 1.6); set('fRx', -.1); set('fRz', 1.25); set('hLx', 0); set('hRx', 0); }
       else if (cling) { const q = Math.sin(t * 7); set('aLx', -1.5 - .6 * q); set('aRx', -1.5 + .6 * q); set('fLx', -.4 - .6 * dhP(q, 1)); set('fRx', -.4 - .6 * dhP(-q, 1)); set('aLz', -.2); set('aRz', .2); set('fLz', 0); set('fRz', 0); }
       else if (wind) { set('aRx', -2.9); set('aRz', .35); set('fRx', -1.5); set('fRz', 0); }
       else if (slam) { const q = z.slamT > .25 ? 1 : z.slamT / .25; set('aLx', -3 * q - .2); set('aRx', -3 * q - .2); set('fLx', -.25 * q); set('fRx', -.25 * q); set('aLz', -.2); set('aRz', .2); set('fLz', 0); set('fRz', 0); }
     };
-    const torsoMood = () => { if (roar) { set('torX', lean - .18); set('hedX', -.5); set('nekX', -.1); set('jaw', .75 + .06 * Math.sin(t * 28)); } else if (cling) { set('torX', lean + .3); set('jaw', .35 + .25 * Math.abs(Math.sin(t * 7))); set('hedX', -.2); } else if (wind) { set('torY', .45); set('torX', lean - .1); set('jaw', .3); } else if (slam) { const q = z.slamT > .25 ? 1 : z.slamT / .25; set('torX', lean - .3 * q + .5 * (1 - q)); set('jaw', .5); } };
+    const torsoMood = () => { if (atk) { set('torX', lean + (wu ? -.32 : .55)); set('hedX', wu ? -.35 : .25); set('nekX', wu ? -.15 : .1); set('jaw', wu ? .35 : .8); } else if (hop) { set('torX', lean - .2); set('jaw', .45); set('kL', 1.3); set('kR', 1.3); set('lLx', -.9); set('lRx', -.9); set('tL', .5); set('tR', .5); } else if (roar) { set('torX', lean - .18); set('hedX', -.5); set('nekX', -.1); set('jaw', .75 + .06 * Math.sin(t * 28)); } else if (cling) { set('torX', lean + .3); set('jaw', .35 + .25 * Math.abs(Math.sin(t * 7))); set('hedX', -.2); } else if (wind) { set('torY', .45); set('torX', lean - .1); set('jaw', .3); } else if (slam) { const q = z.slamT > .25 ? 1 : z.slamT / .25; set('torX', lean - .3 * q + .5 * (1 - q)); set('jaw', .5); } };
     if (B.bp === 'quad') {
-      const up = roar || cling || wind || slam, lq = up ? .25 : B.lean;
+      const up = roar || cling || wind || slam || atk || hop, lq = atk ? (wu ? -.15 : .35) : up ? .25 : B.lean;
       set('torX', lq + breathe * .3); walkLegs(up ? .3 : 1);
       if (!up) { set('lLx', -A * .5 * s); set('lRx', A * .5 * s); set('aLx', -lq + A * .5 * s); set('aRx', -lq - A * .5 * s); set('aLz', -.12); set('aRz', .12); set('fLx', .05 + A * .7 * dhP(-c, 1.5)); set('fRx', .05 + A * .7 * dhP(c, 1.5)); set('fLz', 0); set('fRz', 0);
         set('hLx', -(cur('torX') + cur('aLx') + cur('fLx')) * .9); set('hRx', -(cur('torX') + cur('aRx') + cur('fRx')) * .9); }
@@ -28313,25 +28408,30 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
       set('nekX', -lean * .4 + .05); set('hedX', -lean * .5 + .05 * Math.sin(2 * p)); set('hedY', .3 * Math.sin(t * .6) * (1 - A * .5)); set('jaw', .1 + .06 * Math.sin(t * 1.9));
       arms(); torsoMood();
       if (B.wL) { const f = Math.sin(t * (dash ? 14 : 7)); set('wL', -.5 - .6 * f); set('wR', .5 + .6 * f); } }
+    if (z.lat && !z.die) o.torZ = (o.torZ || 0) - cl(z.lat, -1.5, 1.5) * .14;
     if (B.extra.cape) set('cape', .12 + .3 * Math.abs(s) * A + (dash ? .6 : 0) + (roar ? .25 : 0));
     // gone slack as it falls
     if (z.die) { for (const L of ['L', 'R']) { const sd = L === 'L' ? -1 : 1; set('a' + L + 'x', .3); set('a' + L + 'z', sd * .7); set('f' + L + 'x', -.2); set('k' + L, .5); } set('jaw', .6); set('hedX', .3); }
     for (const n in o) if (J[n]) J[n].t = o[n];
     B.pelvis.position.y = B.hipY + bob + (B.bp === 'quad' ? 0 : 0);
   }
-  function dhbDrive(B, dt) { const n = dt > .025 ? 2 : 1, h = dt / n; for (let i = 0; i < n; i++) for (const j of B.Js) { const c = j.g.rotation[j.ax]; j.v += (j.k * (j.t - c) - j.d * j.v) * h; j.g.rotation[j.ax] = c + j.v * h; } }
+  function dhbDrive(B, dt) { const n = dt > .025 ? 2 : 1, h = dt / n; for (let i = 0; i < n; i++) for (const j of B.Js) { const c = j.g.rotation[j.ax]; j.v += (j.k * .85 * (j.t - c) - j.d * .72 * j.v) * h; j.g.rotation[j.ax] = c + j.v * h; } }
   function dhbSnap(B) { for (const j of B.Js) { j.g.rotation[j.ax] = j.t; j.v = 0; } }
 
   /* ---------- drawing a boss every frame (from the zombie pass) ---------- */
   function dhwBossDraw(z, dt) {
     const bd = z.boss; let B = DHW.boss; if (!B || B.id !== bd.id) { dhwBossFree(B); B = DHW.boss = dhwBossModel(bd); DHW.sc.add(B.g); B.fresh = 1; }
-    B.g.visible = true; B.used = true; const t = DHW.t, sc = z.bsc || 1; z.wph = (z.wph || 0) + dt * (z.stunT > 0 || z.cling ? 0 : (z.dash > 0 ? 2.1 : 1) * B.cad);
+    B.g.visible = true; B.used = true; const t = DHW.t, sc = z.bsc || 1; z.wph = (z.wph || 0) + dt * (z.stunT > 0 || z.cling || z.bst === 'strike' ? 0 : (z.dash > 0 ? 2.1 : 1) * B.cad * (z.mv == null ? 1 : cl(.25 + z.mv * .8, .25, 1.6)));
     let y = 0, tilt = 0; const E = z.emerge != null ? Math.min(1, z.emerge) : 1;
     if (z.die) { const k2 = Math.min(1, z.die / 1.6); tilt = k2 * k2 * 1.35; y = -k2 * 2.5; }
     if (z.under) y = -B.h * sc * .9; else if (E < 1) y = -B.h * sc * (1 - E * E * (3 - 2 * E)) * .95;
+    if (z.hopT > 0) { const k3 = 1 - z.hopT / .62; y += Math.sin(Math.min(1, k3) * Math.PI) * 2.6; tilt -= Math.sin(Math.min(1, k3) * Math.PI) * .25; }
+    if (z.bst === 'strike' && z.atkT < .45) tilt += Math.sin(Math.max(0, z.atkT) / .45 * Math.PI) * .18;
     if (B.float) y += (B.float === 2 ? 3.2 : 1) + Math.sin(t * (B.float === 2 ? 3 : 2)) * (B.float === 2 ? .7 : .35);
     B.g.position.set(z.x, y, z.z); B.g.rotation.set(0, Math.PI / 2 - z.a, 0); B.root.rotation.x = -tilt; B.g.scale.setScalar(sc);
     dhbPose(B, z, dt); if (B.fresh) { dhbSnap(B); B.fresh = 0; } else dhbDrive(B, Math.min(dt, .05));
+    // a hard hit snaps the body back and the head after it, then the springs settle it
+    if (z.flinchI) { const f = z.flinchI; z.flinchI = 0; if (B.J.torX) B.J.torX.v -= f * 2.2; if (B.J.hedX) B.J.hedX.v -= f * 3; if (B.J.torZ) B.J.torZ.v += (Math.random() - .5) * f * 3; if (B.J.jaw) B.J.jaw.v += f * 4; }
     for (const [g, ax, v] of B.spin) g.rotation[ax] += v * dt;
     if (B.extra.ring) { B.extra.ring.rotation.y += dt * .8; B.extra.ring.position.y = B.h + .5 + Math.sin(t * 1.5) * .3; }
     if (B.extra.ball) B.extra.ball.rotation.x = Math.sin(t * 2.4) * .5;
@@ -28368,6 +28468,62 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
 
   /* ---------- the fight ---------- */
   DH.bfx = { fire: 1, spd: 1 };
+
+  /* ---------- how a boss fights: it never just hangs on. It stalks the convoy from a spot ahead or alongside (a new one
+     every few seconds), lunges in, lands one heavy blow, springs back off and comes round again; angrier below half health */
+  function dhBossSpot(z) {
+    const F = DHW.fort, k = Math.random(), sd = Math.random() < .5 ? -1 : 1;
+    if (k < .4) { z.spX = rr(-F.half, F.half); z.spZ = F.minZ - rr(10, 17); }
+    else if (k < .65) { z.spX = sd * (F.half + rr(4, 8)); z.spZ = F.minZ - rr(6, 11); }
+    else if (k < .92) { z.spX = sd * (F.half + rr(8, 13)); z.spZ = rr(F.minZ + 1, Math.max(F.minZ + 2, F.maxZ - 2)); }
+    else { z.spX = rr(-F.half * .6, F.half * .6); z.spZ = F.maxZ + rr(9, 13); }
+    z.spT = rr(1.6, 2.8);
+  }
+  function dhBossMove(z, dt) {
+    const r = DH.run, F = DHW.fort, fx = r.F.x, rage = z.hp < z.max * .5;
+    if (!z.bst) { z.bst = 'stalk'; z.stT = rr(2.4, 3.6); z.vx = z.vz = 0; dhBossSpot(z); }
+    z.x += z.pushX * dt; z.z += z.pushZ * dt; z.pushX *= Math.pow(.02, dt); z.pushZ *= Math.pow(.02, dt);
+    if (z.under > 0 || z.hideT > 0 || z.emerge < .6) { z.vx = z.vz = 0; z.mv = 0; return; }
+    let spd = z.spd; if (z.slowT > 0) { z.slowT -= dt; spd *= 1 - z.slowK; }
+    const stun = z.stunT > 0; if (stun) z.stunT -= dt;
+    const [hx, hz] = dhHullPt(z.x, z.z), ex0 = hx - z.x, ez0 = hz - z.z, dd = Math.hypot(ex0, ez0) || 1;
+    let tx = z.x, tz = z.z, mv = 0;
+    if (z.bst === 'stalk') {
+      if ((z.spT -= dt) <= 0) dhBossSpot(z);
+      tx = fx + z.spX; tz = z.spZ; const far = Math.hypot(tx - z.x, tz - z.z); mv = far > 18 ? 2.6 : far > 6 ? 1.7 : .9;
+      if ((z.stT -= dt) <= 0 && !stun && dd < 24) { z.bst = 'lunge'; z.lgT = 2.6; z.roarT = Math.max(z.roarT || 0, .35); }
+    } else if (z.bst === 'lunge') {
+      tx = hx; tz = hz; mv = (rage ? 3.4 : 2.9) * (z.dash > 0 ? 1.3 : 1);
+      if (dd < z.r + .7) { z.bst = 'strike'; z.atkT = rage ? .8 : .95; z.hitDone = false; dhBossSfx('whoosh'); }
+      else if ((z.lgT -= dt) <= 0) { z.bst = 'stalk'; z.stT = rr(1, 2); }
+    } else if (z.bst === 'strike') {
+      z.atkT -= dt; z.vx *= Math.pow(.001, dt); z.vz *= Math.pow(.001, dt);
+      if (!z.hitDone && z.atkT < (rage ? .38 : .45)) {
+        z.hitDone = true; const hu = r.st.hu, onSide = Math.abs(hx - fx) >= F.half - .6, onRear = hz >= F.maxZ - .6;
+        dhHullHit(z.dps * (rage ? 3 : 3.4), z); DHW.shake = Math.max(DHW.shake, 1); dhBuzz(45); dhSfx('crash', .8); dhBossSfx('slam');
+        dhSparks(hx, 1.6, hz, 14, '#ffd27a'); dhPuff(hx, .5, hz, 6, '#8a7a5a', 1.1); dhRing(hx, hz, 4, z.boss.c, .35);
+        if (onSide && hu.sDps > 0) dhHurt(z, hu.sDps * 1.5, 'wire'); if (onRear && hu.rDps > 0) dhHurt(z, hu.rDps * 1.5, 'wire');
+      }
+      if (z.atkT <= 0) { z.bst = 'recoil'; z.hopT = .62; const ax = -ex0 / dd, az = -ez0 / dd; z.vx = ax * 17 + rr(-3, 3); z.vz = az * 17 - 4; }
+    } else if (z.bst === 'recoil') {
+      z.vx *= Math.pow(.12, dt); z.vz *= Math.pow(.12, dt);
+      if ((z.hopT -= dt) <= 0) { z.hopT = 0; z.bst = 'stalk'; z.stT = rage ? rr(1.4, 2.4) : rr(2.4, 4); dhBossSpot(z); }
+    }
+    // steering: ease towards the wanted velocity (an animal's weight, not a robot's), slow to arrive at its spot
+    if (z.bst === 'stalk' || z.bst === 'lunge') {
+      const ex = tx - z.x, ez = tz - z.z, e = Math.hypot(ex, ez) || 1, want = stun ? 0 : Math.min(spd * mv, e * (z.bst === 'lunge' ? 9 : 1.4)), k = Math.min(1, dt * (z.bst === 'lunge' ? 4 : 2.2));
+      z.vx += (ex / e * want - z.vx) * k; z.vz += (ez / e * want - z.vz) * k;
+    }
+    z.x += z.vx * dt; z.z += z.vz * dt; z.x = cl(z.x, -DH_RW + 1, DH_RW - 1);
+    // never inside the hull: slide round it
+    { const [px, pz] = dhHullPt(z.x, z.z), qx = z.x - px, qz = z.z - pz, q = Math.hypot(qx, qz), m = z.r * .85;
+      if (q < m) { if (q > .01) { z.x = px + qx / q * m; z.z = pz + qz / q * m; } else z.z = F.minZ - m; } }
+    // facing: towards where it is going while it travels, at the convoy while it waits or strikes; turned smoothly
+    const sp2 = Math.hypot(z.vx, z.vz), faceTo = z.bst === 'stalk' && sp2 > spd * 1.2 ? Math.atan2(z.vz, z.vx) : Math.atan2(hz - z.z, hx - z.x);
+    let da = faceTo - z.a; da = Math.atan2(Math.sin(da), Math.cos(da)); z.a += da * Math.min(1, dt * (z.bst === 'lunge' ? 7 : 4));
+    z.mv = sp2 / Math.max(1, z.spd); z.lat = (Math.cos(z.a) * z.vz - Math.sin(z.a) * z.vx) / Math.max(1, z.spd);
+    z.ph += z.spd * dt * .9 / Math.sqrt(z.sc);
+  }
   function dhBossSpawn2() {
     const r = DH.run, F = DHW.fort, b = r.wave.boss, lap = Math.floor((r.L / 10 - 1) / DH_BOSS.length);
     const z = dhZMake('big', 0, F.minZ - 60), hp = 420 * r.lv.hpMul * (1 + r.L / 40) * (1 + lap * .5) * (b.big ? 1.15 : 1);
@@ -28412,8 +28568,8 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
       case 'summon': { const n = 3 + Math.min(5, Math.floor(r.L / 30)), kind = b.minion || 'walk'; z.roarT = 1; dhBossSfx('roar', b); for (let i = 0; i < n; i++) { const a = i / n * TAU, x = cl(z.x + Math.cos(a) * 6, -DH_RW + 2, DH_RW - 2), zz = z.z + Math.sin(a) * 5; const m = dhZMake(kind, x, zz); dhPuff(x, .3, zz, 4, '#8a7a5a', 1); } dhRing(z.x, z.z, 9, b.c, .6); break; }
       case 'throw': z.windT = .7; setTimeout(() => { if (DH.run === r && !z.die && !z.under) dhBossThrow(z, b.proj || 'scrap'); }, 650); if (b.proj === 'ice' || b.id === 'mon') setTimeout(() => { if (DH.run === r && !z.die) dhBossThrow(z, b.proj); }, 1000); break;
       case 'slam': if (!near && !z.cling) { z.abT = 2; z.abI--; return; } z.slamT = .8; setTimeout(() => { if (DH.run !== r || z.die) return; dhBossSfx('slam'); DHW.shake = 1.4; dhBuzz(60); for (let i = 0; i < 3; i++) dhRing(z.x, z.z, 6 + i * 6, b.c, .5 + i * .15); dhPuff(z.x, .3, z.z, 14, '#8a7a5a', 1.6); const dd = Math.abs(z.z - (z.cling ? z.z : F.minZ)); if (dd < 16) dhHullHit(34 * r.lv.dmgMul, null); for (const q of r.zs) if (!q.boss && Math.hypot(q.x - z.x, q.z - z.z) < 8) { q.pushX += (q.x - z.x) * 2; } }, 700); break;
-      case 'charge': if (z.cling) { z.abT = 3; return; } z.dash = 1.6; z.roarT = .5; dhBossSfx('roar', b); break;
-      case 'hide': z.hideT = 2.6; dhBossSfx('vanish'); dhPuff(z.x, 2, z.z, 12, '#2a2238', 1.4); setTimeout(() => { if (DH.run !== r || z.die) return; z.cling = null; z.x = rr(-DH_RW + 4, DH_RW - 4); z.z = Math.min(z.z, F.minZ - 18); dhPuff(z.x, 2, z.z, 12, '#2a2238', 1.4); dhBossSfx('vanish'); }, 1300); break;
+      case 'charge': if (z.bst === 'strike' || z.bst === 'recoil') { z.abT = 1.5; z.abI--; return; } z.dash = 1.6; z.roarT = .5; z.bst = 'lunge'; z.lgT = 3; dhBossSfx('roar', b); break;
+      case 'hide': z.hideT = 2.6; dhBossSfx('vanish'); dhPuff(z.x, 2, z.z, 12, '#2a2238', 1.4); setTimeout(() => { if (DH.run !== r || z.die) return; z.cling = null; z.bst = 'stalk'; z.stT = rr(1.5, 2.5); z.vx = z.vz = 0; z.x = rr(-DH_RW + 4, DH_RW - 4); z.z = Math.min(z.z, F.minZ - 18); dhPuff(z.x, 2, z.z, 12, '#2a2238', 1.4); dhBossSfx('vanish'); }, 1300); break;
       case 'burrow': z.cling = null; z.under = 3; dhBossSfx('slam'); dhPuff(z.x, .3, z.z, 16, '#6a5a4a', 1.6); DHW.shake = .8; break;
       case 'freeze': z.roarT = 1; DH.bfx.fire = .5; DH.bfx.fireT = 4.5; dhBossSfx('ice'); for (let i = 0; i < 30; i++) dhFx('spark', z.x, 6, z.z, rr(-10, 10), rr(-2, 4), rr(4, 18), rr(.6, 1.2), .3, .1, '#e8faff'); if (typeof dhuRoamToast === 'function') dhuRoamToast('Frozen! Your equipment fires slower for a few seconds', 'bolt'); break;
       case 'slow': z.roarT = .8; DH.bfx.spd = .6; DH.bfx.spdT = 4; for (let i = 0; i < 10; i++) dhFx('spark', r.F.x + rr(-F.half, F.half), .5, rr(F.minZ, F.maxZ), 0, 2, 0, 1, .4, .2, b.id === 'bog' ? '#9aff5a' : '#5a9a3a'); if (typeof dhuRoamToast === 'function') dhuRoamToast((b.id === 'bog' ? 'Swamp mud' : 'Roots') + ' grab the wheels: slowed down', 'bolt'); break;
@@ -28429,9 +28585,9 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
     if (!z || z.die) return;
     if (z.emerge < 1) { z.emerge += dt * .9; if (Math.random() < dt * 20) dhPuff(z.x + rr(-3, 3), .3, z.z + rr(-3, 3), 1, '#8a7a5a', 1.4); }
     z.roarT = Math.max(0, (z.roarT || 0) - dt); z.windT = Math.max(0, (z.windT || 0) - dt); z.slamT = Math.max(0, (z.slamT || 0) - dt); z.hideT = Math.max(0, (z.hideT || 0) - dt);
-    if (z.dash > 0) { z.dash -= dt; if (!z.cling) { z.z += 14 * dt; if (Math.random() < dt * 20) dhPuff(z.x + rr(-1.5, 1.5), .3, z.z + 2, 1, '#8a7a5a', 1); } }
+    if (z.dash > 0) { z.dash -= dt; if (!z.cling && !z.bst) { z.z += 14 * dt; if (Math.random() < dt * 20) dhPuff(z.x + rr(-1.5, 1.5), .3, z.z + 2, 1, '#8a7a5a', 1); } }
     if (z.under > 0) { z.under -= dt; z.stunT = .1; const F = DHW.fort; z.x += (r.F.x - z.x) * Math.min(1, dt * 1.5); z.z += (F.minZ - 6 - z.z) * Math.min(1, dt * 1.2);
-      if (z.under <= 0) { z.under = 0; z.emerge = .2; z.stunT = .6; z.roarT = .8; dhBossSfx('slam'); DHW.shake = 1.2; dhPuff(z.x, .3, z.z, 18, '#6a5a4a', 1.8); dhRing(z.x, z.z, 8, z.boss.c, .5); if (Math.abs(z.x - r.F.x) < F.half + 4) dhHullHit(24 * r.lv.dmgMul, null); } }
+      if (z.under <= 0) { z.under = 0; z.bst = 'recoil'; z.hopT = .5; z.vx = 0; z.vz = -10; z.emerge = .2; z.stunT = .6; z.roarT = .8; dhBossSfx('slam'); DHW.shake = 1.2; dhPuff(z.x, .3, z.z, 18, '#6a5a4a', 1.8); dhRing(z.x, z.z, 8, z.boss.c, .5); if (Math.abs(z.x - r.F.x) < F.half + 4) dhHullHit(24 * r.lv.dmgMul, null); } }
     if (z.stunT <= 0 && !z.under && (z.abT -= dt) <= 0) dhBossAct(z);
   }
   // a boss goes down: a big gear fountain, its look the first time, the collection
@@ -28898,6 +29054,10 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
   }
   try { GAME.test.dh.perf.econ = L => dhEcon(L); } catch (e) {}
   try { GAME.test.dh.perf.run = f => f({ DH_ACH, DH_ODO, DH_COLL, DH_TIERS, dhLevelReward, dhLevel, DH_ZK, DH_MILE }); } catch (e) {}
+
+  // the one-off rewards (achievements, level milestones, mileage and collection) scaled by DH_GK, once at load: the
+  // screens read the same numbers, so what they promise is what is paid
+  for (const L of [DH_ACH, DH_MILE, DH_ODO, DH_COLL]) for (const q of L) if (q.g > 0) q.g = Math.max(10, Math.round(q.g * DH_GK / 10) * 10);
   /* HQ: the game's IIFE (opened in 00-game.js) closes here, after the headquarters parts 91-96, so every part shares one scope */
 })();
 
