@@ -20,22 +20,29 @@
     if (G.over && !G.anim && !G.mate) { G.over.t += dt; if (G.pend) { banner(...G.pend); G.pend = null; } }
     think(dt);
   };
+  // the board camera of the last frame drawn (null when the board sits still), and a screen point turned into a board point:
+  // whatever the camera does, a click lands on the square you see under it
+  let CAM = null;
+  const onBoard = (x, y) => { if (!CAM) return [x, y]; if (x < BX - 6 || x > BX + SQ * 8 + 6 || y < BY - 6 || y > BY + SQ * 8 + 6) return [-9999, -9999]; return [CAM[0] + (x - CAM[3]) / CAM[2], CAM[1] + (y - CAM[4]) / CAM[2]]; };
   GAME.draw = g => {
-    btns = []; hover = null;
+    btns = []; hover = null; CAM = null;
     if (screen === 'locker') { drawLocker(g); drawFx(g); return; }
     if (screen === 'menu' || screen === 'lobby' || !G) { drawMenu(g); drawFx(g); return; }
-    bg(g); drawSpeakers(g); drawEvalBar(g); const top = flip ? 0 : 1; playerBar(g, top, 8); playerBar(g, 1 - top, BY + SQ * 8 + 8); const PU = G.punch, pa = PU && PU.t < .3 ? PU.a * Math.sin(PU.t / .3 * Math.PI) * (1 - PU.t / .3) * 2 : 0, MZ = mateZoom() || sacZoom() || danceZoom(); g.save(); if (MZ) { g.beginPath(); g.rect(BX - 6, BY - 6, SQ * 8 + 12, SQ * 8 + 12); g.clip(); g.translate(MZ[3] != null ? MZ[3] : MZ[0], MZ[4] != null ? MZ[4] : MZ[1]); g.scale(MZ[2], MZ[2]); g.translate(-MZ[0], -MZ[1]); } if (pa) { g.translate(PU.x, PU.y); g.scale(1 + pa, 1 + pa); g.translate(-PU.x, -PU.y); } drawBoard(g); drawPins(g); drawSlayer(g); drawPend(g); drawSacAura(g); drawLife(g); drawHypeBoard(g); drawForkFrame(g); drawWall(g); drawThreats(g); drawImpactFrame(g); drawMate(g); drawCheck(g); drawFx(g); g.restore(); drawDanger(g); drawPanel(g); drawMateBlackout(g); drawSacScreen(g); drawMateText(g); drawRateModal(g); drawEnd(g); drawReel(g);
+    bg(g); drawSpeakers(g); drawEvalBar(g); const top = flip ? 0 : 1; playerBar(g, top, 8); playerBar(g, 1 - top, BY + SQ * 8 + 8); const PU = G.punch, pa = PU && PU.t < .3 ? PU.a * Math.sin(PU.t / .3 * Math.PI) * (1 - PU.t / .3) * 2 : 0, MZ = mateZoom() || sacZoom() || danceZoom(); g.save(); if (MZ) { g.beginPath(); g.rect(BX - 6, BY - 6, SQ * 8 + 12, SQ * 8 + 12); g.clip(); g.translate(MZ[3] != null ? MZ[3] : MZ[0], MZ[4] != null ? MZ[4] : MZ[1]); g.scale(MZ[2], MZ[2]); g.translate(-MZ[0], -MZ[1]); CAM = [MZ[0], MZ[1], MZ[2], MZ[3] != null ? MZ[3] : MZ[0], MZ[4] != null ? MZ[4] : MZ[1]]; } const smx = mx, smy = my, nb = btns.length; [mx, my] = onBoard(mx, my); if (pa) { g.translate(PU.x, PU.y); g.scale(1 + pa, 1 + pa); g.translate(-PU.x, -PU.y); } drawBoard(g); drawPins(g); drawSlayer(g); drawPend(g); drawSacAura(g); drawLife(g); drawHypeBoard(g); drawForkFrame(g); drawWall(g); drawThreats(g); drawImpactFrame(g); drawMate(g); drawCheck(g); drawFx(g); g.restore(); mx = smx; my = smy;
+    // buttons drawn on the board (promotion, confirm) move with the camera too
+    if (CAM) for (let i = nb; i < btns.length; i++) { const b = btns[i]; b.x = CAM[3] + (b.x - CAM[0]) * CAM[2]; b.y = CAM[4] + (b.y - CAM[1]) * CAM[2]; b.w *= CAM[2]; b.h *= CAM[2]; }
+    drawDanger(g); drawPanel(g); drawMateBlackout(g); drawSacScreen(g); drawMateText(g); drawRateModal(g); drawEnd(g); drawReel(g);
     // phones held upright: the game is made for sideways
     const v = K.view; if (v.y1 - v.y0 > (v.x1 - v.x0) * 1.15) { rr(g, 240, v.y1 - 110, 800, 70, 16); g.fillStyle = '#302d3b'; g.fill(); txt(g, 'Turn your phone sideways to play', 640, v.y1 - 75, HF(26), INK, 'center'); }
   };
   GAME.down = (x, y) => {
     mx = x; my = y;
     for (let i = btns.length - 1; i >= 0; i--) { const b = btns[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { b.fn(); return; } }
-    if (screen === 'game' && G) boardClick(sqAt(x, y));
+    if (screen === 'game' && G) boardClick(sqAt(...onBoard(x, y)));
   };
   GAME.move = (x, y) => { mx = x; my = y; };
   GAME.key = (code, down) => { if (!down || !G) return; if (code === 'KeyF') flip = !flip; if (code === 'KeyR') toggleRate(); };
-  GAME.esc = () => { if (screen === 'locker') { screen = 'menu'; return true; } if (G && (G.sel >= 0 || G.tool || G.promo)) { G.sel = -1; G.tool = null; G.promo = null; G.shoveFrom = -1; return true; } return false; };
+  GAME.esc = () => { if (screen === 'locker') { screen = 'menu'; return true; } if (G && (G.sel >= 0 || G.tool || G.promo || G.pmv)) { G.sel = -1; G.pmv = null; G.tool = null; G.promo = null; G.shoveFrom = -1; return true; } return false; };
   // the title screen plays a chaos game between bots, quickly
   GAME.bot = dt => {
     if (!G || G.over && G.over.t > 4) { newGame('chaos', [{ kind: 'bot', lv: 0, name: 'Bot' }, { kind: 'bot', lv: 0, name: 'Bot' }, { kind: 'bot', lv: 1, name: 'Chaos' }]); flip = false; }
@@ -73,7 +80,7 @@
   GAME.test = { playGood, goodState: () => ({ buf: !!goodBuf, src: !!goodSrc }),
     cover: () => coverArt().toDataURL('image/png'),
     get G() { return G; }, get screen() { return screen; }, get SF() { return SF; }, SV, newGame, doMove, doChaosAct, legal, uciOf, sanOf, fromFen, toFen, status, chaosTargets, chaosTick, applyMove, doChaos, chessBot, chaosBot, analyse, grade, clone, inCheck, perft,
-    setFlip: f => { flip = f; }, boardClick, sqOf, sqName, startReel, findPins, DANCES, playDance, danceTime, RATE, rateAgree, rateMsg, tryMove, rateModal, goodGain: () => goodGain && goodGain.gain.value,
+    setFlip: f => { flip = f; }, boardClick, sqOf, sqName, cam: () => CAM, startReel, findPins, DANCES, playDance, danceTime, RATE, rateAgree, rateMsg, tryMove, rateModal, goodGain: () => goodGain && goodGain.gain.value,
   };
   // counting positions n moves deep: the standard check that the move rules are right
   function perft(P, d) { if (!d) return 1; let n = 0; for (const m of legal(P)) { const Q = clone(P); applyMove(Q, m); n += perft(Q, d - 1); } return n; }
