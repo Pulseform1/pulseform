@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Pulse Wednesday game lab</title>
+<style>
+  body { margin: 0; background: #0a0c12; color: #e8ebf2; font: 15px/1.4 system-ui, sans-serif; }
+  header { padding: 12px 16px; border-bottom: 1px solid #222a40; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  header b { color: #c6ff3d; } select, button, input { font: inherit; padding: 7px 10px; border-radius: 9px; border: 1px solid #2a3150; background: #151a2b; color: #fff; }
+  button { background: #c6ff3d; color: #0a0c12; font-weight: 800; border: 0; cursor: pointer; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; padding: 16px; }
+  #stage { aspect-ratio: 1; width: min(100%, 78vh); border-radius: 18px; overflow: hidden; background: #000; margin: 0 auto; }
+  #info { background: #151a2b; border-radius: 14px; padding: 14px; font-size: 14px; } #info h3 { margin: 0 0 6px; } #out { white-space: pre-wrap; font-family: ui-monospace, monospace; font-size: 12px; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+</style></head><body>
+<header><b>Pulse Wednesday · game lab</b><select id="pick"></select><input id="seed" value="lab-1" size="10" aria-label="Seed"><button id="go">Play</button><label><input type="checkbox" id="snd" checked> sound</label></header>
+<main><div id="stage"></div><div id="info"></div></main>
+<script>/*GAMES*/</script>
+<script>
+const $ = id => document.getElementById(id), cat = PW.catalog();
+$('pick').innerHTML = cat.map(c => `<option value="${c.key}">${c.icon} ${c.game} · ${c.name}</option>`).join('');
+const q = new URLSearchParams(location.search); if (q.get('g')) $('pick').value = q.get('g'); if (q.get('seed')) $('seed').value = q.get('seed');
+function info(extra = '') { const c = cat.find(x => x.key === $('pick').value), h = c.how;
+  $('info').innerHTML = `<h3>${c.icon} ${c.name}</h3><p><b>${c.game}</b> · ${c.kind === 'time' ? 'fastest time wins' : 'highest score wins'}</p><p>${h.goal}</p><p><b>Controls:</b> ${h.controls}</p><p><b>Scoring:</b> ${h.scoring}</p><p><b>Length:</b> ${h.length}</p><p><b>Ends:</b> ${h.ends}</p><div id="out">${extra}</div>`; }
+let run = null;
+function start() { if (run) run.stop(); info(); window.lastRun = null;
+  const key = $('pick').value, seed = $('seed').value;
+  run = PW.play($('stage'), key, seed, { sound: $('snd').checked, countdown: +(q.get('cd') ?? 3), onEnd(r) {
+    const rp = PW.replay(key, seed, r.log); window.lastRun = { key, seed, ...r, replay: rp };
+    $('out').textContent = `played: ${PW.fmt(rp.kind, r.score)} (${r.score}) in ${r.ticks} steps\nreplay: ${PW.fmt(rp.kind, rp.score)} (${rp.score}) in ${rp.ticks} steps\n${rp.score === r.score ? 'MATCH' : 'MISMATCH'}\nstats ${JSON.stringify(rp.stats)}\ninputs ${r.log.length}`; } }); }
+$('go').onclick = start; $('pick').onchange = () => { info(); if (run) run.stop(); run = PW.play($('stage'), $('pick').value, $('seed').value, { still: true }); };
+info(); run = PW.play($('stage'), $('pick').value, $('seed').value, { still: true });
+window.PWLAB = { start };
+</script></body></html>
