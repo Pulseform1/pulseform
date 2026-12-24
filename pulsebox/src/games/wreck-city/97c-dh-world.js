@@ -103,19 +103,42 @@
     });
   }
   const DH_DECKTEX = {};
+  // the deck: one picture covers a 2×2-cell steel panel and repeats seamlessly across the deck (world-placed, so panels
+  // run across cells instead of every cell being its own framed tile): tread or planks or grating, welded seams with a
+  // bevel, rivets along them, scuffs and scratches where boots go, grime in the corners and a little rust round the rivets
   function dhwDeckTex(kind) {
     if (DH_DECKTEX[kind]) return DH_DECKTEX[kind];
-    return DH_DECKTEX[kind] = canvasTex(64, 64, (g, w, h) => {
-      const base = { plate: '#8d9096', wood: '#8a6a44', grate: '#4a4d52', brass: '#b8923e', conc: '#9a978f', map: '#c8b88a' }[kind] || '#8d9096';
+    return DH_DECKTEX[kind] = canvasTex(256, 256, (g, w, h) => {
+      let sd = 11; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+      const base = { plate: '#868b92', wood: '#86663f', grate: '#4c5056', brass: '#b28c3c', conc: '#97948c', map: '#c8b88a' }[kind] || '#868b92', metal = kind === 'plate' || kind === 'brass' || kind === 'grate';
       g.fillStyle = base; g.fillRect(0, 0, w, h);
-      if (kind === 'plate' || kind === 'brass') { g.fillStyle = 'rgba(255,255,255,.22)'; for (let y = 4; y < h; y += 10) for (let x = (y / 10 & 1) * 6 + 2; x < w; x += 12) { g.save(); g.translate(x, y); g.rotate(.8); g.fillRect(-3, -1, 6, 2); g.restore(); } }
-      else if (kind === 'wood') { g.fillStyle = 'rgba(0,0,0,.28)'; for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 2, h); g.fillStyle = 'rgba(255,240,200,.12)'; for (let i = 0; i < 20; i++) g.fillRect(Math.random() * w, Math.random() * h, 8, 1); }
-      else if (kind === 'map') { g.strokeStyle = 'rgba(90,70,40,.35)'; g.lineWidth = 1; for (let i = 0; i <= w; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); } g.strokeStyle = '#b83a2a'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 46); g.bezierCurveTo(18, 40, 22, 18, 40, 22); g.lineTo(64, 14); g.stroke(); g.strokeStyle = '#2a5a8a'; g.lineWidth = 2; g.beginPath(); g.moveTo(10, 0); g.bezierCurveTo(14, 20, 4, 36, 22, 64); g.stroke(); g.fillStyle = '#1c1d21'; g.beginPath(); g.arc(40, 22, 3, 0, TAU); g.fill(); }
-      else if (kind === 'grate') { g.strokeStyle = 'rgba(200,205,210,.55)'; g.lineWidth = 2; for (let i = 0; i <= w; i += 8) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); } }
-      else { g.fillStyle = 'rgba(0,0,0,.12)'; for (let i = 0; i < 300; i++) g.fillRect(Math.random() * w, Math.random() * h, 1, 1); }
-      g.strokeStyle = 'rgba(20,20,24,.6)'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2);
-      for (let i = 0; i < 4; i++) { g.fillStyle = 'rgba(120,60,25,.35)'; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 3 + Math.random() * 6, 0, TAU); g.fill(); }
-    });
+      // a soft mottle so the panel is never one flat colour
+      for (let i = 0; i < 70; i++) { const x = R() * w, y = R() * h, r = 10 + R() * 30, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, R() < .5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.06)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+      if (kind === 'plate' || kind === 'brass') {   // diamond tread: each raised bar lit on one side, shadowed on the other
+        for (let y = 8; y < h; y += 16) for (let x = ((y / 16) & 1) * 10 + 5; x < w; x += 20) for (const [a, k] of [[.78, 1], [-.78, 0]]) { if (((x / 20 | 0) + (y / 16 | 0) + k) & 1) continue;
+          g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(-5, 0, 10, 2.4); g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(-5, -1.6, 10, 2); g.restore(); } }
+      else if (kind === 'wood') { for (let x = 0; x < w; x += 32) { g.fillStyle = `rgba(${R() < .5 ? '255,235,200' : '40,25,10'},${.04 + R() * .08})`; g.fillRect(x, 0, 32, h); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x, 0, 2, h); g.fillStyle = 'rgba(255,230,190,.12)'; g.fillRect(x + 2, 0, 1, h); }
+        g.strokeStyle = 'rgba(50,30,12,.18)'; g.lineWidth = 1; for (let i = 0; i < 60; i++) { const x = R() * w, y = R() * h; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + R() * 4 - 2, y + 12, x + R() * 2 - 1, y + 26 + R() * 20); g.stroke(); }
+        for (let x = 16; x < w; x += 32) for (const y of [10, 118, 138, 246]) { g.fillStyle = '#3a3a3e'; g.beginPath(); g.arc(x, y, 2.2, 0, TAU); g.fill(); } }
+      else if (kind === 'grate') { for (let i = 0; i <= w; i += 16) { g.fillStyle = 'rgba(15,16,18,.65)'; g.fillRect(i + 3, 0, 10, h); } for (let i = 0; i <= h; i += 16) { g.fillStyle = 'rgba(170,176,184,.55)'; g.fillRect(0, i, w, 3); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, i + 3, w, 1.5); }
+        for (let i = 0; i <= w; i += 16) { g.fillStyle = 'rgba(190,196,204,.5)'; g.fillRect(i, 0, 3, h); } }
+      else if (kind === 'map') { g.strokeStyle = 'rgba(90,70,40,.35)'; g.lineWidth = 1.5; for (let i = 0; i <= w; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); }
+        g.strokeStyle = '#b83a2a'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, 180); g.bezierCurveTo(70, 120, 150, 230, 256, 150); g.stroke(); g.strokeStyle = '#3a6a9a'; g.lineWidth = 3; g.beginPath(); g.moveTo(60, 0); g.bezierCurveTo(90, 90, 40, 160, 120, 256); g.stroke(); }
+      else { for (let i = 0; i < 1400; i++) { g.fillStyle = `rgba(0,0,0,${R() * .15})`; g.fillRect(R() * w, R() * h, 1.5, 1.5); } g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(0, 127, w, 2); g.fillRect(127, 0, 2, h); }
+      // scuffs and scratches (bright where the paint is worn to bare metal)
+      for (let i = 0; i < 26; i++) { const x = R() * w, y = R() * h, a = R() * TAU, L = 6 + R() * 26; g.strokeStyle = metal ? `rgba(225,230,236,${.12 + R() * .18})` : `rgba(255,240,215,${.08 + R() * .1})`; g.lineWidth = R() < .7 ? 1 : 1.8; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); }
+      // grime toward the panel's edges, the darkest in the corners
+      const eg = (x0, y0, x1, y1) => { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, 'rgba(25,20,15,.3)'); gr.addColorStop(1, 'rgba(25,20,15,0)'); return gr; };
+      g.fillStyle = eg(0, 0, 0, 22); g.fillRect(0, 0, w, 22); g.fillStyle = eg(0, h, 0, h - 22); g.fillRect(0, h - 22, w, 22); g.fillStyle = eg(0, 0, 22, 0); g.fillRect(0, 0, 22, h); g.fillStyle = eg(w, 0, w - 22, 0); g.fillRect(w - 22, 0, 22, h);
+      // rust: soft orange-brown blooms, kept off the edges so the panel repeats cleanly
+      if (kind !== 'map') for (let i = 0; i < 5; i++) { const x = 20 + R() * (w - 40), y = 20 + R() * (h - 40), r = 6 + R() * 14, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(122,60,24,.38)'); gr.addColorStop(.6, 'rgba(140,80,35,.16)'); gr.addColorStop(1, 'rgba(140,80,35,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+      // the welded seam round the panel: a dark groove with a lit lip on one side (drawn at both edges so it repeats)
+      if (kind !== 'map') { g.fillStyle = 'rgba(18,18,22,.75)'; g.fillRect(0, 0, w, 2); g.fillRect(0, h - 2, w, 2); g.fillRect(0, 0, 2, h); g.fillRect(w - 2, 0, 2, h);
+        g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(2, 2, w - 4, 1.5); g.fillRect(2, 2, 1.5, h - 4); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(2, h - 3.5, w - 4, 1.5); g.fillRect(w - 3.5, 2, 1.5, h - 4); }
+      // rivets along the seams
+      if (metal || kind === 'conc') for (let i = 12; i < w; i += 30) for (const [x, y] of [[i, 8], [i, h - 8], [8, i], [w - 8, i]]) { const gr = g.createRadialGradient(x - .8, y - .8, .3, x, y, 3.2); gr.addColorStop(0, '#e6e9ee'); gr.addColorStop(.6, '#7d838b'); gr.addColorStop(1, '#2c2f35'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, 3, 0, TAU); g.fill();
+        if (R() < .3) { const rg = g.createRadialGradient(x, y + 2, 0, x, y + 3, 7); rg.addColorStop(0, 'rgba(130,64,26,.4)'); rg.addColorStop(1, 'rgba(130,64,26,0)'); g.fillStyle = rg; g.fillRect(x - 7, y - 4, 14, 14); } }
+    }, true);
   }
 
   /* ---------- the props (each one built once, drawn as instances) ---------- */
@@ -419,7 +442,7 @@
       const [s, x, z] = key.split(':').map(Number), x0 = x * CS, z0 = zOf(s, z), x1 = x0 + CS, z1 = z0 + CS; minZ = Math.min(minZ, z0); maxZ = Math.max(maxZ, z1);
       const low = t === 'side' || t === 'front' ? .15 : 0, y1 = Yd - low, pt = paintOf(s);
       b.box(x0, y1 - .7, z0, x1, y1, z1, dhMix(pt, '#222', .35));
-      if (t !== 'cab') top.quad([x0, y1 + .01, z0], [x0, y1 + .01, z1], [x1, y1 + .01, z1], [x1, y1 + .01, z0], col('#ffffff'), [[0, 0], [0, 1], [1, 1], [1, 0]]);
+      if (t !== 'cab') { const u0 = x / 2, u1 = (x + 1) / 2, v0 = z0 / CS / 2, v1 = z1 / CS / 2; top.quad([x0, y1 + .01, z0], [x0, y1 + .01, z1], [x1, y1 + .01, z1], [x1, y1 + .01, z0], col('#ffffff'), [[u0, v0], [u0, v1], [u1, v1], [u1, v0]]); }
       // skirts and rails on every outside edge
       const edges = [[x - 1, z, x0, z0, x0, z1], [x + 1, z, x1, z0, x1, z1], [x, z - 1, x0, z0, x1, z0], [x, z + 1, x0, z1, x1, z1]];
       for (const [nx, nz, ax, az, bx2, bz] of edges) {
@@ -490,7 +513,7 @@
     }
     dhConvHeads(F);
     const hull = new THREE.Mesh(b.build(), DHW.M.hull); F.g.add(hull); const ol = new THREE.Mesh(hull.geometry, DHW.M.ol); ol.userData.keep = 1; F.g.add(ol);
-    const dm = DHW.M.deck.clone(); dm.vertexColors = false; dm.map = dhwDeckTex(cos('deck')); dm.color.set(dhMix(cos('deck') === 'brass' ? '#ffffff' : '#ffffff', paint, .15)); const dt2 = new THREE.Mesh(top.build(), dm); F.g.add(dt2);
+    const dm = DHW.M.deck.clone(); dm.vertexColors = false; dm.map = dhwDeckTex(cos('deck')); dm.color.set(dhMix('#ffffff', paint, .15)).multiplyScalar(.9); const dt2 = new THREE.Mesh(top.build(), dm); F.g.add(dt2);
     if (win.p.length) { F.win = new THREE.Mesh(win.build(), basic(0xffffff, { vertexColors: true })); F.g.add(F.win); }
     // wheels: one instanced mesh, turned every frame
     if (!DHW.G.wheel || DHW.wheelK !== cos('wheel') + (dhS().cos.wheel === 'wheel_spike' ? 's' : '')) {
@@ -515,7 +538,7 @@
     F.sh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), basic(0x000000, { map: X.shadowTex, transparent: true, depthWrite: false, opacity: .55 })); F.sh.scale.set(deck.half * CS * 2 + 4, 1, maxZ - minZ + 5); F.sh.position.set(0, .04, (minZ + maxZ) / 2); F.g.add(F.sh);
     F.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), DHW.M.dome); F.dome.scale.set(deck.half * CS + 2, 5 + lvC * .4, (maxZ - minZ) / 2 + 2); F.dome.position.set(0, Yd, (minZ + maxZ) / 2); F.dome.visible = false; F.g.add(F.dome);
     F.minZ = minZ; F.maxZ = maxZ; F.len = maxZ - minZ; F.len0 = (deck.L + deck.R - deck.rows0) * CS; F.half = deck.half * CS; F.cabH = cH; F.top = cy0 + cH;
-    DHW.sc.add(F.g); DHW.fort = F; DHW.fortV = DH.ver;
+    DHW.sc.add(F.g); DHW.fort = F; DHW.fortV = DH.ver; dhpFortBuilt(F, deck, zOf);
   }
   // a headlight beam on the road: narrow and bright at the lamp, wide and faint at the far end, soft at the edges
   let DHW_BEAM = null;
@@ -805,6 +828,8 @@
     const gearG = (() => { const b = new GB(); dC(b, 0, 0, 0, .3, .12, '#d8b040', Math.PI / 2, 0, 10); for (let i = 0; i < 8; i++) dB(b, Math.cos(i / 8 * TAU) * .34, Math.sin(i / 8 * TAU) * .34, 0, .13, .13, .12, '#d8b040'); dC(b, 0, 0, 0, .1, .14, '#5a4a2a', Math.PI / 2, 0, 6); return b.build(); })();
     DHW.pools = {
       puff: mk(new THREE.IcosahedronGeometry(1, 1), toon(0xffffff), 240),
+      smoke: mk(new THREE.IcosahedronGeometry(1, 1), toon(0xffffff, { transparent: true, opacity: .5, depthWrite: false }), 160),   // exhaust: soft and see-through, swells then thins away
+      shad: mk(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), basic(0x000000, { map: X.shadowTex, transparent: true, opacity: .42, depthWrite: false }), 220),   // a soft contact shadow under each zombie
       fire: mk(new THREE.IcosahedronGeometry(1, 0), basic(0xffffff, { transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending }), 260),
       spark: mk(new THREE.BoxGeometry(1, 1, 1), basic(0xffffff), 200),
       gear: mk(gearG, toon(0xffffff, { vertexColors: true, emissive: 0x3a2a08 }), 90),
@@ -851,7 +876,7 @@
       for (const o of L) {
         if (n >= P.max) break; const k2 = o.t / o.T, s = o.s0 + (o.s1 - o.s0) * k2; o.r += dt * (o.sx || 3);
         if (k === 'bolt' || k === 'rock') { Dq.setFromUnitVectors(Dv.set(0, 0, 1), Ds.set(o.vx, o.vy, o.vz).normalize()); Dm4.compose(Dv.set(o.x, o.y, o.z), Dq, Ds.set(1, 1, 1)); }
-        else { if (o.e) De.set(o.e[0], o.e[1], o.e[2]); else De.set(o.r, o.r * .7, 0); Dq.setFromEuler(De); const ss = k === 'glow' ? s : Math.max(.001, s * (k === 'fire' || k === 'puff' ? (k2 < .2 ? k2 / .2 : 1) : 1)); Dm4.compose(Dv.set(o.x, o.y, o.z), Dq, Ds.set(ss, ss, ss)); }
+        else { if (o.e) De.set(o.e[0], o.e[1], o.e[2]); else De.set(o.r, o.r * .7, 0); Dq.setFromEuler(De); const ss = k === 'glow' || k === 'shad' ? s : Math.max(.001, s * (k === 'smoke' ? (k2 < .15 ? k2 / .15 : k2 > .55 ? (1 - k2) / .45 : 1) : k === 'fire' || k === 'puff' ? (k2 < .2 ? k2 / .2 : k2 > .7 ? .4 + .6 * (1 - k2) / .3 : 1) : 1)); Dm4.compose(Dv.set(o.x, o.y, o.z), Dq, Ds.set(ss, ss, ss)); }
         P.m.setMatrixAt(n, Dm4); P.m.setColorAt(n, k === 'fire' ? Dc.copy(o.c).multiplyScalar(1 - k2 * .7) : o.c); n++;
       }
       P.m.count = n; P.m.visible = n > 0; if (n) { P.m.instanceMatrix.needsUpdate = true; P.m.instanceColor.needsUpdate = true; }
@@ -879,6 +904,7 @@
           const k2 = Math.min(1, z.die / .5); mB.makeRotationY(-z.a); mA.makeRotationZ(-k2 * 1.2); mB.multiply(mA); mB.setPosition(p.x, -k2 * 30 * z.sc, p.y); if (z.sc !== 1) mB.scale(vA.set(z.sc, z.sc, z.sc));
           const o = PO; o.flash = 0; o.lean = 0; o.headX = 0; o.headZ = 0; o.twist = 0; o.roll = 0; o.armTw = 0; arm2(o.arm, 0, 0, Math.PI / 2 + .3, 0, 0, Math.PI / 2 + .3); legPose(o, 0, 0, 2); bodyParts(BM.copy(mB), p.look, o); continue;
         }
+        { const k = (z.boss ? 3.4 * (z.bsc || 1) : 1.5) * z.sc, o = dhFx('shad', z.x, .06, z.z, 0, 0, 0, 1, k, k); if (o) { o.once = 1; o.e = [0, 0, 0]; } }
         if (z.boss) { dhwBossDraw(z, dt); continue; }
         p.big = z.sc; drawPerson3(p); if (z.gold) dhwGoldDraw(z, dt);
         if (z.gem) {   // a gem zombie: a pink glow under it, crystals growing out of its back, a big gem spinning over its head
@@ -938,9 +964,10 @@
       if (F.hlM) { F.hlM.opacity = on * .9; F.hlPM.opacity = on * .55; F.hlGM.opacity = flick * (.15 + .85 * k); const L = 18 + 12 * k, W = 9 + 4 * k; for (const m of F.hlB) m.scale.set(W, 1, L); } }
     // smoke from the stacks (its colour is a cosmetic), sparks and smoke when damaged
     if ((F.exT = (F.exT || 0) - dt) <= 0) { F.exT = run ? .07 : .16; const exc = dhCos('ex').v;
-      for (const e of F.ex) { const c = exc === 'rainbow' ? '#' + Dc.setHSL((t * .3) % 1, .8, .6).getHexString() : exc; const o = dhFx(exc === '#ffb030' ? 'spark' : 'puff', fx + e[0], e[1], e[2], rr(-.3, .3), rr(2.5, 3.5), rr(-.3, .3) + (run ? 4 : 0), rr(.8, 1.2), exc === '#ffb030' ? .14 : .22, exc === '#ffb030' ? .05 : .75, c, exc === '#ffb030' ? 3 : -.5); } }
+      for (const e of F.ex) { const c = exc === 'rainbow' ? '#' + Dc.setHSL((t * .3) % 1, .8, .6).getHexString() : exc; const o = dhFx(exc === '#ffb030' ? 'spark' : 'smoke', fx + e[0], e[1], e[2], rr(-.3, .3), rr(2.5, 3.5), rr(-.3, .3) + (run ? 4 : 0), rr(.8, 1.2), exc === '#ffb030' ? .14 : .22, exc === '#ffb030' ? .05 : .75, c, exc === '#ffb030' ? 3 : -.5); } }
     if (run && cond < .5 && Math.random() < (.5 - cond) * dt * 14) { const p = [fx + rr(-F.half, F.half), F.yd + rr(0, 1), rr(F.minZ, F.maxZ)]; dhSparks(p[0], p[1], p[2], 5); if (cond < .3) dhPuff(p[0], p[1], p[2], 2, '#3a3a3e', .5); if (cond < .15) dhFire(p[0], p[1], p[2], 0, 3, 3, .6); }
     // the shield bubble: shows while charged, flashes on a hit
+    dhpFortFrame(F, dt);
     if (run && run.F.shMax > 0) { const k = run.F.sh / run.F.shMax; F.dome.visible = k > .02; F.dome.material.opacity = .05 + .05 * k + (run.F.shHit || 0) * .25; } else F.dome.visible = false;
   }
 

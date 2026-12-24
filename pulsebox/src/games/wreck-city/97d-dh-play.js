@@ -304,17 +304,18 @@
       const o1 = c.createOscillator(), o2 = c.createOscillator(), lp = c.createBiquadFilter(), eg = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
       o1.type = 'sawtooth'; o2.type = 'square'; o1.frequency.value = 42; o2.frequency.value = 21.3; lp.type = 'lowpass'; lp.frequency.value = 220; eg.gain.value = .09;
       lfo.frequency.value = 11; lg.gain.value = .04; lfo.connect(lg); lg.connect(eg.gain);
+      const o3 = c.createOscillator(), g3 = c.createGain(); o3.type = 'triangle'; o3.frequency.value = 63.5; g3.gain.value = .35; o3.connect(g3); g3.connect(lp);   // a third, slightly off-beat cylinder: a fuller, lumpier idle
       o1.connect(lp); o2.connect(lp); lp.connect(eg); eg.connect(g);
       const ws = c.createBufferSource(); ws.buffer = AU.brown || AU.white; ws.loop = true; const wf = c.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 500; wf.Q.value = .5; const wg = c.createGain(); wg.gain.value = .05; ws.connect(wf); wf.connect(wg); wg.connect(g);
       const rs = c.createBufferSource(); rs.buffer = AU.white; rs.loop = true; const rf = c.createBiquadFilter(); rf.type = 'bandpass'; rf.frequency.value = 2400; rf.Q.value = 3; const rg = c.createGain(); rg.gain.value = 0; rs.connect(rf); rf.connect(rg); rg.connect(g);
-      for (const n of [o1, o2, lfo, ws, rs]) n.start(t);
-      Object.assign(DHE, { on: true, g, o1, o2, lp, lfo, wg, wf, rg, n: [o1, o2, lfo, ws, rs] });
+      for (const n of [o1, o2, o3, lfo, ws, rs]) n.start(t);
+      Object.assign(DHE, { on: true, g, o1, o2, o3, lp, lfo, wg, wf, rg, n: [o1, o2, o3, lfo, ws, rs] });
     } catch (e) { DHE.on = false; }
   }
   function dhEngineTick(r) {
     if (!DHE.on) { if (DH.run && !DH.pause) dhEngine(true); return; }
     try { const t = AU.ctx.currentTime, k = r.spd / 12, hurt = r.F.hp / r.F.max;
-      DHE.o1.frequency.setTargetAtTime(38 + k * 22, t, .2); DHE.o2.frequency.setTargetAtTime(19 + k * 11, t, .2); DHE.lp.frequency.setTargetAtTime(160 + k * 180, t, .2); DHE.lfo.frequency.setTargetAtTime(6 + k * 8, t, .2);
+      DHE.o1.frequency.setTargetAtTime(38 + k * 22, t, .2); DHE.o2.frequency.setTargetAtTime(19 + k * 11, t, .2); if (DHE.o3) DHE.o3.frequency.setTargetAtTime(57 + k * 33, t, .2); DHE.lp.frequency.setTargetAtTime(160 + k * 180, t, .2); DHE.lfo.frequency.setTargetAtTime(6 + k * 8, t, .2);
       DHE.wg.gain.setTargetAtTime(.02 + k * .05, t, .3); DHE.wf.frequency.setTargetAtTime(300 + k * 500, t, .3);
       DHE.rg.gain.setTargetAtTime((.006 + (1 - hurt) * .025) * k * (Math.random() < .3 ? 2 : 1), t, .05);   // the rattle: louder as the hull takes damage
       DHE.g.gain.setTargetAtTime(DH.pause ? 0 : .5, t, .2);
