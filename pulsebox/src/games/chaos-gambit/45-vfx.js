@@ -351,6 +351,8 @@
     if (kn) { playDance(D); moment(75, 'FORK!', '#ff7ad9'); }
     say('FORK!', sx(sq) + SQ / 2, sy(sq) - 10, '#ff7ad9', 26);
   }
+  // the other music stays down under a dance song, and comes back in just before the dance ends so there is no gap
+  function forkDuck() { const F = G && G.fork; if (!F || !F.music) return false; return !!F.champ || F.t < 0 || (F.nb - F.t / F.bt) * F.bt > .9; }
   function stepFork(dt) {
     const F = G.fork; if (!F) return;
     // the dancer is gone (a Chaos bomb, a shove): so is the dance

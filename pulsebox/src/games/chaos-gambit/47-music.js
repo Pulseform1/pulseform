@@ -22,7 +22,7 @@
   }
   function playDance(d) { if (!K.ac || !K.master) return; if (d.id === 'own') return playGood(); startLoop(d.buf, 0, d.len, .6); }
   // fade the clip out when the dance is over
-  function stopGood() { const s = goodSrc, gn = goodGain; goodSrc = null; if (!s) return; try { const t0 = K.ac.currentTime; gn.gain.cancelScheduledValues(t0); gn.gain.setValueAtTime(gn.gain.value, t0); gn.gain.linearRampToValueAtTime(0, t0 + .35); s.stop(t0 + .4); } catch (e) {} }
+  function stopGood() { const s = goodSrc, gn = goodGain; goodSrc = null; if (!s) return; try { const t0 = K.ac.currentTime; gn.gain.cancelScheduledValues(t0); gn.gain.setValueAtTime(gn.gain.value, t0); gn.gain.linearRampToValueAtTime(0, t0 + .6); s.stop(t0 + .65); } catch (e) {} }
   // plays through the game's own sound output, so the mute button and pausing silence it too
   function playGood() {
     const ac = K.ac; if (!ac || !K.master) return;

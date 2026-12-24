@@ -1174,6 +1174,8 @@ const GAME = {
     if (kn) { playDance(D); moment(75, 'FORK!', '#ff7ad9'); }
     say('FORK!', sx(sq) + SQ / 2, sy(sq) - 10, '#ff7ad9', 26);
   }
+  // the other music stays down under a dance song, and comes back in just before the dance ends so there is no gap
+  function forkDuck() { const F = G && G.fork; if (!F || !F.music) return false; return !!F.champ || F.t < 0 || (F.nb - F.t / F.bt) * F.bt > .9; }
   function stepFork(dt) {
     const F = G.fork; if (!F) return;
     // the dancer is gone (a Chaos bomb, a shove): so is the dance
@@ -1496,7 +1498,7 @@ const GAME = {
   }
   function playDance(d) { if (!K.ac || !K.master) return; if (d.id === 'own') return playGood(); startLoop(d.buf, 0, d.len, .6); }
   // fade the clip out when the dance is over
-  function stopGood() { const s = goodSrc, gn = goodGain; goodSrc = null; if (!s) return; try { const t0 = K.ac.currentTime; gn.gain.cancelScheduledValues(t0); gn.gain.setValueAtTime(gn.gain.value, t0); gn.gain.linearRampToValueAtTime(0, t0 + .35); s.stop(t0 + .4); } catch (e) {} }
+  function stopGood() { const s = goodSrc, gn = goodGain; goodSrc = null; if (!s) return; try { const t0 = K.ac.currentTime; gn.gain.cancelScheduledValues(t0); gn.gain.setValueAtTime(gn.gain.value, t0); gn.gain.linearRampToValueAtTime(0, t0 + .6); s.stop(t0 + .65); } catch (e) {} }
   // plays through the game's own sound output, so the mute button and pausing silence it too
   function playGood() {
     const ac = K.ac; if (!ac || !K.master) return;
@@ -1640,11 +1642,11 @@ const GAME = {
     const ac = K.ac; if (!ac || !K.master) return;
     const st = G && screen === 'game' && !G.over ? stakes() : 0, h = G && screen === 'game' ? Math.max(G.hype || 0, st) : 0; if (G) { G.hype = Math.max(0, h - dt * .075); G.stakes = st; }
     // the owner's clip (a knight's fork) gets the stage to itself
-    const duck = G && G.fork && G.fork.music ? 0 : 1, target = h > 0 ? .3 * Math.min(1, h * 1.4) * duck : 0;
-    if (target > 0 && !HYPE.src && HYPE.buf) { const s = ac.createBufferSource(), gn = ac.createGain(); s.buffer = HYPE.buf; s.loop = true; gn.gain.value = 0; s.connect(gn); gn.connect(K.master); s.start(); HYPE.src = s; HYPE.gain = gn; HYPE.t0 = ac.currentTime; }
+    const duck = forkDuck() ? 0 : 1, raw = h > 0 ? .3 * Math.min(1, h * 1.4) : 0, target = raw * duck;
+    if (raw > 0 && !HYPE.src && HYPE.buf) { const s = ac.createBufferSource(), gn = ac.createGain(); s.buffer = HYPE.buf; s.loop = true; gn.gain.value = 0; s.connect(gn); gn.connect(K.master); s.start(); HYPE.src = s; HYPE.gain = gn; HYPE.t0 = ac.currentTime; }
     if (!HYPE.src) return;
-    HYPE.gain.gain.setTargetAtTime(target, ac.currentTime, target > HYPE.gain.gain.value ? .25 : .9);
-    HYPE.quiet = target > 0 ? 0 : HYPE.quiet + dt; if (HYPE.quiet > 4) { try { HYPE.src.stop(); } catch (e) {} HYPE.src = null; }
+    HYPE.gain.gain.setTargetAtTime(target, ac.currentTime, target > HYPE.gain.gain.value ? .25 : raw > 0 ? .15 : .9);
+    HYPE.quiet = raw > 0 ? 0 : HYPE.quiet + dt; if (HYPE.quiet > 4) { try { HYPE.src.stop(); } catch (e) {} HYPE.src = null; }
   }
 
   /* ---------- the clock ---------- */
@@ -1842,11 +1844,12 @@ const GAME = {
   let heatKey = '', heatVal = 0;
   function kingHeat(P) { const key = G.n + ':' + G.log.length; if (key === heatKey) return heatVal; heatKey = key; const k = kingSq(P, P.side); let n = 0; if (k >= 0) for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const c = colOf(k) + dc, r = rowOf(k) + dr; if (c >= 0 && c < 8 && r >= 0 && r < 8 && attacked(P, r * 8 + c, other(P.side))) n++; } return (heatVal = n); }
   function stepMusic(dt) {
-    const ac = K.ac; if (!ac || !K.master) return; const m = mood(), hype = hypeLevel(), duck = hype > .1 || (G && ((G.fork && G.fork.music) || G.sac)) ? 0 : 1;
-    for (const k in TRK) { const t = TRK[k], want = m && m[0] === k ? t.vol * m[1] * duck : 0; if (want > 0) trkLoad(t);
-      if (want > 0 && !t.src && t.buf) { const s = ac.createBufferSource(), gn = ac.createGain(); s.buffer = t.buf; s.loop = true; if (t.end) { s.loopStart = 0; s.loopEnd = t.end; } gn.gain.value = 0; s.connect(gn); gn.connect(K.master); s.start(); t.src = s; t.gain = gn; t.quiet = 0; }
-      if (!t.src) continue; t.gain.gain.setTargetAtTime(want, ac.currentTime, want > t.gain.gain.value ? .6 : 1.2);
-      t.quiet = want > 0 ? 0 : t.quiet + dt; if (t.quiet > 5) { try { t.src.stop(); } catch (e) {} t.src = null; } }
+    const ac = K.ac; if (!ac || !K.master) return; const m = mood(), hype = hypeLevel(), duck = G && (forkDuck() || G.sac) ? 0 : Math.min(1, Math.max(0, 1 - (hype - .1) / .25));
+    for (const k in TRK) { const t = TRK[k], raw = m && m[0] === k ? t.vol * m[1] : 0, want = raw * duck; if (raw > 0) trkLoad(t);
+      if (raw > 0 && !t.src && t.buf) { const s = ac.createBufferSource(), gn = ac.createGain(); s.buffer = t.buf; s.loop = true; if (t.end) { s.loopStart = 0; s.loopEnd = t.end; } gn.gain.value = 0; s.connect(gn); gn.connect(K.master); s.start(); t.src = s; t.gain = gn; t.quiet = 0; }
+      if (!t.src) continue; t.gain.gain.setTargetAtTime(want, ac.currentTime, want > t.gain.gain.value ? .45 : raw > 0 ? .15 : 1.2);
+      // ducked under the dance or the hype track: it keeps playing silently, so it comes straight back when they end
+      t.quiet = raw > 0 ? 0 : t.quiet + dt; if (t.quiet > 5) { try { t.src.stop(); } catch (e) {} t.src = null; } }
   }
 
   /* ---------- stings: a fanfare when you win, a sad trombone when you lose ---------- */
@@ -2175,7 +2178,7 @@ const GAME = {
         if (m.x && (VAL[m.x[1]] > VAL[F.p[1]] || risk(P, m.t, side) === 0)) { F.champ = { t: 0, trophy: m.x, v: VAL[m.x[1]], intro: false }; F.nb = 1e9; }
         else F.nb = Math.floor(Math.max(0, F.t) / F.bt) + Math.ceil((6 + G.anim.d) / F.bt); }
       else if (F && F.champ && side !== F.c) endChamp();
-      else if (F && F.music && pc && pc === F.p) F.ts = F.ts.filter(q => P.b[q] && P.b[q][0] !== F.c); else G.fork = null; } sWhoosh(G.anim.d, .04);
+      else if (F && F.music && pc && pc === F.p) F.ts = F.ts.filter(q => P.b[q] && P.b[q][0] !== F.c); else { if (F && F.music) stopGood(); G.fork = null; } } sWhoosh(G.anim.d, .04);
     G.last = { f: m.f, t: m.t };
     earlyFork(m, side);
     const rec = { san, side, m, ply: G.log.length, before, grade: null };
@@ -2243,7 +2246,7 @@ const GAME = {
     // a replayed checkmate: the animation, none of the scoring
     if (G.reel) { G.over = { win, why, t: 0 }; G.turn = 'x'; if (why === 'Checkmate') { const lose = other(win), P = G.P; G.mate = { sq: kingSq(P, lose), p: lose + 'K', from: checkers(P), t: 0, ev: 0 }; G.chk = null; hypeKick(1.1); } return true; }
     if (why === 'Checkmate') moment(120, 'CHECKMATE', '#ffd23f');
-    G.over = { win, why, t: 0 }; G.turn = 'x'; G.fork = null;
+    G.over = { win, why, t: 0 }; G.turn = 'x'; if (G.fork && G.fork.music) stopGood(); G.fork = null;
     if (why === 'Checkmate') { const lose = other(win), P = G.P; G.mate = { sq: kingSq(P, lose), p: lose + 'K', from: checkers(P), t: 0, ev: 0 }; G.chk = null; }
     G.pend = [why === 'Checkmate' ? 'CHECKMATE' : win === 'c' ? 'CHAOS WINS' : win === 'draw' ? 'DRAW' : 'GAME OVER', win === 'c' ? PUR : why === 'Checkmate' ? '#ffd23f' : INK];
     const s = SV(); s.played++;
@@ -2797,7 +2800,7 @@ const GAME = {
     title('CHAOS', 72, 84, '#c77dff'); title('GAMBIT', 150, 70, '#f5f4f1');
     return cv;
   }
-  GAME.test = { playGood, goodState: () => ({ buf: !!goodBuf, src: !!goodSrc }),
+  GAME.test = { mix: () => ({ trk: Object.fromEntries(Object.entries(TRK).map(([k, t]) => [k, t.src ? +t.gain.gain.value.toFixed(3) : null])), hype: HYPE.src ? +HYPE.gain.gain.value.toFixed(3) : null, duck: forkDuck() }), playGood, goodState: () => ({ buf: !!goodBuf, src: !!goodSrc }),
     cover: () => coverArt().toDataURL('image/png'),
     get G() { return G; }, get screen() { return screen; }, get SF() { return SF; }, SV, newGame, doMove, doChaosAct, legal, uciOf, sanOf, fromFen, toFen, status, chaosTargets, chaosTick, applyMove, doChaos, chessBot, chaosBot, analyse, grade, clone, inCheck, perft,
     setFlip: f => { flip = f; }, boardClick, sqOf, sqName, cam: () => CAM, startReel, findPins, DANCES, playDance, danceTime, RATE, rateAgree, rateMsg, tryMove, rateModal, goodGain: () => goodGain && goodGain.gain.value,

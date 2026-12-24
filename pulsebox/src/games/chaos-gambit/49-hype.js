@@ -11,11 +11,11 @@
     const ac = K.ac; if (!ac || !K.master) return;
     const st = G && screen === 'game' && !G.over ? stakes() : 0, h = G && screen === 'game' ? Math.max(G.hype || 0, st) : 0; if (G) { G.hype = Math.max(0, h - dt * .075); G.stakes = st; }
     // the owner's clip (a knight's fork) gets the stage to itself
-    const duck = G && G.fork && G.fork.music ? 0 : 1, target = h > 0 ? .3 * Math.min(1, h * 1.4) * duck : 0;
-    if (target > 0 && !HYPE.src && HYPE.buf) { const s = ac.createBufferSource(), gn = ac.createGain(); s.buffer = HYPE.buf; s.loop = true; gn.gain.value = 0; s.connect(gn); gn.connect(K.master); s.start(); HYPE.src = s; HYPE.gain = gn; HYPE.t0 = ac.currentTime; }
+    const duck = forkDuck() ? 0 : 1, raw = h > 0 ? .3 * Math.min(1, h * 1.4) : 0, target = raw * duck;
+    if (raw > 0 && !HYPE.src && HYPE.buf) { const s = ac.createBufferSource(), gn = ac.createGain(); s.buffer = HYPE.buf; s.loop = true; gn.gain.value = 0; s.connect(gn); gn.connect(K.master); s.start(); HYPE.src = s; HYPE.gain = gn; HYPE.t0 = ac.currentTime; }
     if (!HYPE.src) return;
-    HYPE.gain.gain.setTargetAtTime(target, ac.currentTime, target > HYPE.gain.gain.value ? .25 : .9);
-    HYPE.quiet = target > 0 ? 0 : HYPE.quiet + dt; if (HYPE.quiet > 4) { try { HYPE.src.stop(); } catch (e) {} HYPE.src = null; }
+    HYPE.gain.gain.setTargetAtTime(target, ac.currentTime, target > HYPE.gain.gain.value ? .25 : raw > 0 ? .15 : .9);
+    HYPE.quiet = raw > 0 ? 0 : HYPE.quiet + dt; if (HYPE.quiet > 4) { try { HYPE.src.stop(); } catch (e) {} HYPE.src = null; }
   }
 
   /* ---------- the clock ---------- */

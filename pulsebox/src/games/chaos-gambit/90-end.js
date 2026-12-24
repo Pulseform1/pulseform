@@ -79,7 +79,7 @@
     title('CHAOS', 72, 84, '#c77dff'); title('GAMBIT', 150, 70, '#f5f4f1');
     return cv;
   }
-  GAME.test = { playGood, goodState: () => ({ buf: !!goodBuf, src: !!goodSrc }),
+  GAME.test = { mix: () => ({ trk: Object.fromEntries(Object.entries(TRK).map(([k, t]) => [k, t.src ? +t.gain.gain.value.toFixed(3) : null])), hype: HYPE.src ? +HYPE.gain.gain.value.toFixed(3) : null, duck: forkDuck() }), playGood, goodState: () => ({ buf: !!goodBuf, src: !!goodSrc }),
     cover: () => coverArt().toDataURL('image/png'),
     get G() { return G; }, get screen() { return screen; }, get SF() { return SF; }, SV, newGame, doMove, doChaosAct, legal, uciOf, sanOf, fromFen, toFen, status, chaosTargets, chaosTick, applyMove, doChaos, chessBot, chaosBot, analyse, grade, clone, inCheck, perft,
     setFlip: f => { flip = f; }, boardClick, sqOf, sqName, cam: () => CAM, startReel, findPins, DANCES, playDance, danceTime, RATE, rateAgree, rateMsg, tryMove, rateModal, goodGain: () => goodGain && goodGain.gain.value,

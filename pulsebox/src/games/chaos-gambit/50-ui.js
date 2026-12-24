@@ -39,7 +39,7 @@
         if (m.x && (VAL[m.x[1]] > VAL[F.p[1]] || risk(P, m.t, side) === 0)) { F.champ = { t: 0, trophy: m.x, v: VAL[m.x[1]], intro: false }; F.nb = 1e9; }
         else F.nb = Math.floor(Math.max(0, F.t) / F.bt) + Math.ceil((6 + G.anim.d) / F.bt); }
       else if (F && F.champ && side !== F.c) endChamp();
-      else if (F && F.music && pc && pc === F.p) F.ts = F.ts.filter(q => P.b[q] && P.b[q][0] !== F.c); else G.fork = null; } sWhoosh(G.anim.d, .04);
+      else if (F && F.music && pc && pc === F.p) F.ts = F.ts.filter(q => P.b[q] && P.b[q][0] !== F.c); else { if (F && F.music) stopGood(); G.fork = null; } } sWhoosh(G.anim.d, .04);
     G.last = { f: m.f, t: m.t };
     earlyFork(m, side);
     const rec = { san, side, m, ply: G.log.length, before, grade: null };
@@ -107,7 +107,7 @@
     // a replayed checkmate: the animation, none of the scoring
     if (G.reel) { G.over = { win, why, t: 0 }; G.turn = 'x'; if (why === 'Checkmate') { const lose = other(win), P = G.P; G.mate = { sq: kingSq(P, lose), p: lose + 'K', from: checkers(P), t: 0, ev: 0 }; G.chk = null; hypeKick(1.1); } return true; }
     if (why === 'Checkmate') moment(120, 'CHECKMATE', '#ffd23f');
-    G.over = { win, why, t: 0 }; G.turn = 'x'; G.fork = null;
+    G.over = { win, why, t: 0 }; G.turn = 'x'; if (G.fork && G.fork.music) stopGood(); G.fork = null;
     if (why === 'Checkmate') { const lose = other(win), P = G.P; G.mate = { sq: kingSq(P, lose), p: lose + 'K', from: checkers(P), t: 0, ev: 0 }; G.chk = null; }
     G.pend = [why === 'Checkmate' ? 'CHECKMATE' : win === 'c' ? 'CHAOS WINS' : win === 'draw' ? 'DRAW' : 'GAME OVER', win === 'c' ? PUR : why === 'Checkmate' ? '#ffd23f' : INK];
     const s = SV(); s.played++;
