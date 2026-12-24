@@ -179,6 +179,10 @@ SCRIPT = r"""
   .lvt.lv-av { width: 38px; height: 38px; min-width: 38px; margin: -4px 0; padding: 0; border-radius: 50%; overflow: hidden; background: #1b1f2c; box-shadow: 0 0 0 2px var(--lime), 0 0 12px rgba(198,255,61,.3); animation: avPop .3s ease; }
   .lvt.lv-av::before { content: none; } .lvt.lv-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .lb-mini .lvt.lv-av { width: 30px; height: 30px; min-width: 30px; } .lbv-you .lvt.lv-av { width: 46px; height: 46px; min-width: 46px; }
+  .lvt.lv-av img { transform: scale(1.42); transform-origin: 50% 34%; }
+  /* one width for avatars and level badges, so the names line up */
+  .lbv-row { grid-template-columns: 52px 38px 1fr auto auto auto; } .lbv-row .lvt { justify-self: center; } .lb-mini .row .lvt { margin-inline: 2px; } .lb-mini .row .lvt.lv-av { margin-inline: 0; }
+  @media (max-width: 600px) { .lbv-row { grid-template-columns: 34px 38px 1fr auto; } }
   .pod .av .pod-av { grid-area: 1/1; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; animation: avPop .3s ease; }
   @keyframes avPop { from { transform: scale(.7); opacity: 0; } } @media (prefers-reduced-motion: reduce) { .lvt.lv-av, .pod .av .pod-av { animation: none; } }
 </style>
@@ -221,7 +225,7 @@ SCRIPT = r"""
     busy = false;
   }
   addEventListener('pbx-sync-done', () => setTimeout(push, 500));
-  addEventListener('pbx-auth', () => setTimeout(push, 6000));   // in case the saves never finish arriving
+  addEventListener('pbx-auth', () => setTimeout(push, 6000)); setTimeout(push, 7000);   // in case the saves never finish arriving, or they did before this was listening
   addEventListener('message', e => { if (e.origin === location.origin && e.data && (e.data.pbx === 'avatar-done' || e.data.pbx === 'avatar-saved')) setTimeout(push, 300); });
 })();
 </script>
