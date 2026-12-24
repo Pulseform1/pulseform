@@ -31,7 +31,7 @@ LLV=d2edf9de4d39d68e7a82a500e4a26b7bb98bd790   # Lost Luggage: first release, a 
 HWV=a9af7ed3228b2eb9557f324b9c796e40e806b0c8   # Hearthwake: first release, a turn-based 4X with paper interface and storybook leaders (page, media and hub entry)
 FBV=618e65ed   # Fusion or Bust: short eras, builds, timed crises, rival, gadgets, mini-games, unlocks, daily challenge (page, media and hub entry)
 ORV=35b24ad6   # Orbitrary: first release, daily rare answers, answer tally server (page, media, server and hub entry)
-AVV=e6e4fbb4ab683a861d17e24570f5c9f1b606a082   # Avatar studio: the creator page (built from this commit), the "Make your avatar" banner and its picture, avatars on the account button and profile
+AVV=8c950e5ed5421dfe09a35ba9bad3c69481493ef1   # Avatar studio: the creator page (built from this commit), the avatar banner and its picture, avatars on the account button and profile
 CWH=52b59af   # Cloudwash: revamped look and spray, grime painted kind by kind, richer scenes, a STYLE shop of looks
 cd "$REPO"
 git worktree remove --force "$WT" 2>/dev/null || true; rm -rf "$WT"; git worktree prune; git worktree add -q --detach "$WT" aaed9ca
@@ -174,6 +174,7 @@ python3 "$DIR/family-flag.py" api.js   # Duelpoint: family friendly mode for eve
 python3 "$DIR/dp-admin.py" api.js   # Duelpoint: gifts to a player's gift ID, redeem codes and live events, run from public/dp-admin.html
 python3 "$DIR/rooms-sleep.py" api.js   # multiplayer rooms sleep between messages, so idle rooms cost nothing
 python3 "$DIR/rooms-hub.py" api.js   # every Blastfield match shares one room, so many matches cost one room's time
+node "$DIR/../mp-menu.mjs" public/games   # the shared multiplayer menu (src/lib/mp.js): every game gets the current one, whatever version its own commit carries
 python3 build-worker.py --embedded | tail -1
 sed -i 's/?v=63ae631d/?v=ed0a37a9/g' worker.js
 AVV=$AVV REV=$REV DP=$DP PPG2=$PPG2 DDV=$DDV DDI=$DDI CBV=$CBV KOV=$KOV LHV=$LHV BFV=$BFV BHV=$BHV PCV=$PCV ORV=$ORV FBV=$FBV CGV=$CGV HWV=$HWV FEV=$FEV LLV=$LLV SDV=$SDV SKV=$SKV python3 - <<'EOF'
