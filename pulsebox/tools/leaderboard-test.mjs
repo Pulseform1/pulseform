@@ -27,6 +27,14 @@ ok((await req(A, 'stats', { ...base, streak: 5, lastDaily: today })).s === 429, 
 const cheat = await req(tok('cheat', 'c@gmail.com'), 'name', { name: 'Cheat' + run }); const cs = await req(tok('cheat', 'c@gmail.com'), 'stats', { xp: 1e12, streak: 1e9, lastDaily: today, beaten: 1e6, badges: 1e6, sessions: 1e9, lastPlay: today });
 ok(cs.j.score < 300000, 'absurd numbers are capped', cs.j.score);
 const t = await req(A, 'top'); ok(t.j.top.length >= 3 && t.j.top[0].score >= t.j.top[1].score && t.j.me && t.j.me.name === annName && t.j.weights.streak, 'the board: ordered, your rank, and the weights', { me: t.j.me && t.j.me.rank, first: t.j.top[0] });
+// avatars: only the choices are kept, never pictures, links or text
+const cfg = { v: 2, gender: 'boy', skin: 's07', body: { build: 'average' }, face: { shape: 'oval', eyes: 'almond', freckles: 1 }, hair: { id: 'messy', c1: '#3f2b20' }, top: { id: 'hoodie', c1: '#2459d6' }, acc: { eyes: null } };
+ok((await req(null, 'avatar', { cfg })).s === 401, 'an avatar needs an account');
+ok((await req(A, 'avatar', { cfg: { ...cfg, pic: 'data:image/png;base64,AAAA', url: 'https://x.example/a.png', say: 'hello there!', '<b>': 1 } })).s === 200, 'an avatar is saved');
+const ta = (await req(null, 'top')).j.top.find(p => p.name === annName); ok(ta && ta.av && ta.av.hair.id === 'messy' && !ta.av.pic && !ta.av.url && !ta.av.say && !ta.av['<b>'], '...its choices are on the board, and pictures, links and text are dropped', ta && ta.av);
+ok((await req(A, 'avatar', { cfg: { ...cfg, skin: 's09' } })).s === 429, 'avatars can only be changed every few seconds');
+ok((await req(Bb, 'avatar', { cfg: 'nope' })).s === 400 && (await req(Bb, 'avatar', { cfg: {} })).s === 400, 'things that are not avatars are refused');
+ok(!(await req(null, 'top')).j.top.find(p => p.name === 'Ben' + run).av, 'a player without an avatar has none on the board');
 ok(t.j.top.every(p => typeof p.level === 'number' && p.name), 'every row has a name and a level');
 ok(!JSON.stringify(t.j).includes('@'), 'no emails anywhere on the board');
 console.log(fails ? fails + ' FAILED' : 'all leaderboard checks passed');

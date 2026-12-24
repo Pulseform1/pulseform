@@ -95,6 +95,24 @@ export function pulseScore(s, prev, hours) {
   return { score: Math.round(raw * recency(away)), st, boost: recency(away) };
 }
 
+// An avatar on the leaderboard is only its choices ({ hair: { id, c1 }, ... }), never a picture: each browser draws it with the
+// avatar studio's own art, so nothing but a real Pulsebox avatar can ever show up. This keeps plain short ids, colours,
+// numbers and on/off values, and drops the rest.
+export function cleanAvatar(v) {
+  let n = 0;
+  const walk = (x, d) => {
+    if (++n > 160) return undefined;
+    if (x === null || typeof x === 'boolean') return x;
+    if (typeof x === 'number') return Number.isFinite(x) && Math.abs(x) < 1000 ? x : undefined;
+    if (typeof x === 'string') return /^[a-z0-9#-]{0,32}$/i.test(x) ? x : undefined;
+    if (typeof x !== 'object' || Array.isArray(x) || d > 3) return undefined;
+    const o = {}; for (const [k, y] of Object.entries(x)) { if (!/^[a-zA-Z][a-zA-Z0-9]{0,15}$/.test(k)) continue; const c = walk(y, d + 1); if (c !== undefined) o[k] = c; } return o;
+  };
+  const o = v && typeof v === 'object' && !Array.isArray(v) ? walk(v, 0) : null;
+  if (!o || !o.skin || !o.face || !o.hair || !o.top) return null;
+  const s = JSON.stringify(o); return s.length <= 3000 ? s : null;
+}
+
 export async function players(request, env, url, caller) {
   const stub = env.PLAYERS.get(env.PLAYERS.idFromName('global')), sub = url.pathname.slice('/api/players/'.length);
   const who = await caller();
@@ -104,6 +122,7 @@ export async function players(request, env, url, caller) {
   if (request.method !== 'POST') return json({ error: 'method' }, 405);
   let b; try { b = JSON.parse(await request.text()); } catch (e) { return json({ error: 'bad json' }, 400); }
   if (sub === 'name') { const name = cleanName(b.name); if (!name) return json({ error: nameProblem(b.name) || 'bad' }, 400); return stub.fetch('https://p/name', { method: 'POST', body: JSON.stringify({ uid: who.uid, name }) }); }
+  if (sub === 'avatar') { const av = cleanAvatar(b.cfg); if (!av) return json({ error: 'bad avatar' }, 400); return stub.fetch('https://p/avatar', { method: 'POST', body: JSON.stringify({ uid: who.uid, av }) }); }
   if (sub === 'stats') return stub.fetch('https://p/stats', { method: 'POST', body: JSON.stringify({ uid: who.uid, s: b || {} }) });
   return json({ error: 'not found' }, 404);
 }
@@ -113,6 +132,7 @@ export class Players {
     this.state = state; this.sql = state.storage.sql; this.cache = null; this.cacheAt = 0;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS names (uid TEXT PRIMARY KEY, name TEXT NOT NULL, k TEXT NOT NULL UNIQUE, at INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS board (uid TEXT PRIMARY KEY, score INTEGER NOT NULL, level INTEGER NOT NULL, streak INTEGER NOT NULL, beaten INTEGER NOT NULL, st TEXT NOT NULL, at INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS avatars (uid TEXT PRIMARY KEY, av TEXT NOT NULL, at INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS board_score ON board (score DESC, at ASC);`);
   }
   one(q, ...a) { return this.sql.exec(q, ...a).toArray()[0] || null; }
@@ -121,11 +141,11 @@ export class Players {
     const p = new URL(request.url).pathname, b = await request.json(), now = Date.now();
     if (p === '/top') {
       if (!this.cache || now - this.cacheAt > 15000) {
-        const rows = this.sql.exec('SELECT n.name, b.level, b.score, b.streak, b.beaten FROM board b JOIN names n ON n.uid = b.uid ORDER BY b.score DESC, b.at ASC LIMIT 100').toArray();
-        this.cache = { top: rows.map((r, i) => ({ rank: i + 1, ...r })), total: this.one('SELECT COUNT(*) AS n FROM board').n }; this.cacheAt = now;
+        const rows = this.sql.exec('SELECT n.name, b.level, b.score, b.streak, b.beaten, a.av FROM board b JOIN names n ON n.uid = b.uid LEFT JOIN avatars a ON a.uid = b.uid ORDER BY b.score DESC, b.at ASC LIMIT 100').toArray();
+        this.cache = { top: rows.map(({ av, ...r }, i) => ({ rank: i + 1, ...r, ...(av ? { av: JSON.parse(av) } : {}) })), total: this.one('SELECT COUNT(*) AS n FROM board').n }; this.cacheAt = now;
       }
       const out = { ...this.cache, weights: WEIGHTS };   // the page explains the score from the same numbers
-      if (b.uid) { const m = this.one('SELECT b.score, b.level, b.streak, b.beaten, b.at, b.st, n.name FROM board b JOIN names n ON n.uid = b.uid WHERE b.uid = ?', b.uid); if (m) out.me = { name: m.name, score: m.score, level: m.level, streak: m.streak, beaten: m.beaten, rank: this.rankOf(m.score, m.at), st: JSON.parse(m.st) }; }
+      if (b.uid) { const m = this.one('SELECT b.score, b.level, b.streak, b.beaten, b.at, b.st, n.name, a.av FROM board b JOIN names n ON n.uid = b.uid LEFT JOIN avatars a ON a.uid = b.uid WHERE b.uid = ?', b.uid); if (m) out.me = { name: m.name, score: m.score, level: m.level, streak: m.streak, beaten: m.beaten, rank: this.rankOf(m.score, m.at), st: JSON.parse(m.st), ...(m.av ? { av: JSON.parse(m.av) } : {}) }; }
       return json(out);
     }
     if (p === '/me') { const r = this.one('SELECT name FROM names WHERE uid = ?', b.uid); return json({ name: r ? r.name : null }); }
@@ -134,6 +154,13 @@ export class Players {
       try { this.sql.exec('INSERT INTO names (uid, name, k, at) VALUES (?, ?, ?, ?)', b.uid, b.name, nameKey(b.name), now); }
       catch (e) { return json({ error: 'taken' }, 409); }
       this.cache = null; return json({ name: b.name });
+    }
+    if (p === '/avatar') {
+      const prev = this.one('SELECT av, at FROM avatars WHERE uid = ?', b.uid);
+      if (prev && prev.av === b.av) return json({ ok: true });
+      if (prev && now - prev.at < 3000) return json({ error: 'slow down' }, 429);
+      this.sql.exec('INSERT INTO avatars (uid, av, at) VALUES (?, ?, ?) ON CONFLICT(uid) DO UPDATE SET av = excluded.av, at = excluded.at', b.uid, b.av, now);
+      this.cache = null; return json({ ok: true });
     }
     if (p === '/stats') {
       if (!this.one('SELECT 1 FROM names WHERE uid = ?', b.uid)) return json({ error: 'name first' }, 409);

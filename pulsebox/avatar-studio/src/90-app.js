@@ -14,6 +14,21 @@ async function siteUpgrade(quiet) {
   try { P.pfp = Object.assign({}, P.pfp, { icon: await svgToIcon(pfpSvg(P.cfg, { shape: 'circle', size: 512, anim: false }), 216), iv: ICON_V }); savePlayer(); sitePost({ pbx: 'avatar-icon', ok: true }); sitePost({ pbx: 'save' }); }
   catch (e) { console.warn('picture', e); if (!quiet) sitePost({ pbx: 'avatar-icon', ok: false }); }
 }
+/* ?render=1: a hidden frame that draws other players' avatars for the leaderboard. It gets their saved choices, checks them like
+   any other avatar (unknown things are dropped, admin items only for admins) and answers with small pictures */
+function startRender() {
+  const all = allIds(), adm = new Set([...all, ...EXCLUSIVE_IDS(), ...OWNER_IDS()]); let q = Promise.resolve();
+  addEventListener('message', e => {
+    if (e.origin !== location.origin || e.source !== window.parent || !e.data || e.data.pbx !== 'avatar-render') return;
+    for (const it of (e.data.list || []).slice(0, 120)) q = q.then(async () => {
+      try { const key = String(it.name || '').toLowerCase().replace(/[^a-z0-9]/g, ''), cfg = validateConfig(it.cfg, { owned: ADMIN_NAMES.includes(key) ? adm : all, disabled: new Set() }).cfg;
+        sitePost({ pbx: 'avatar-rendered', k: it.k, icon: await svgToIcon(pfpSvg(cfg, { shape: 'circle', size: 512, anim: false }), 176) });
+      } catch (x) { sitePost({ pbx: 'avatar-rendered', k: it.k, icon: '' }); }
+      await new Promise(r => setTimeout(r, 0));
+    });
+  });
+  sitePost({ pbx: 'avatar-render-ready' });
+}
 function startSite() {
   document.body.classList.add('site');
   $('#app').innerHTML = `<header class="hd site-hd"><span class="brand"><span class="mark"><svg viewBox="0 0 24 24"><path d="M7 7h10v4h-4v2h4v4H7v-4h2v-2H7z" fill="#0a0c12"/></svg></span><span class="word">${ST.wiz != null ? 'Create your <b>avatar</b>' : 'Edit your <b>avatar</b>'}</span></span>
@@ -23,6 +38,7 @@ function startSite() {
   startStudioUi($('#page-studio'));
 }
 function startStudio() {
+  if (AV_SITE && new URLSearchParams(location.search).get('render')) return startRender();
   /* admins are known by username: ask before loading, so their admin-only items aren't swapped out of a saved avatar */
   if (!startStudio.asked && needAdminCheck()) { startStudio.asked = true; adminCheck().finally(startStudio); return; }
   loadState();

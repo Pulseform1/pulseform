@@ -169,6 +169,7 @@ node /tmp/pbx-av-src/pulsebox/tools/build-avatar-studio.mjs --out "$WT/pulsebox/
 git -C "$REPO" show $AVV:pulsebox/public/media/avatar-crew.webp > public/media/avatar-crew.webp
 python3 /tmp/pbx-av-src/pulsebox/avatar-studio/site/hub-avatar.py public/index.html   # "Make your avatar" banner at the top of the home page, avatar on the account button and profile
 sed -i "s/'picks.html', 'dp-admin.html'\]/'picks.html', 'dp-admin.html', 'avatar-studio.html']/" build-worker.py && grep -q "'avatar-studio.html'" build-worker.py
+cp "$DIR/../../players.js" players.js   # usernames and the leaderboard, with avatars (this branch's copy)
 python3 "$DIR/beyond-arena.py" api.js   # Legend Maker Arena: ratings to 105, legends past 99 meet each other first
 python3 "$DIR/family-flag.py" api.js   # Duelpoint: family friendly mode for everyone, switched by the owner's code
 python3 "$DIR/dp-admin.py" api.js   # Duelpoint: gifts to a player's gift ID, redeem codes and live events, run from public/dp-admin.html

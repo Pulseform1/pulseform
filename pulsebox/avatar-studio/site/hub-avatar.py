@@ -174,6 +174,56 @@ SCRIPT = r"""
   setTimeout(() => { ready = true; refresh(); }, 5000);
 })();
 </script>
+<style>
+  /* the leaderboard: a player's avatar where their level badge would be */
+  .lvt.lv-av { width: 38px; height: 38px; min-width: 38px; margin: -4px 0; padding: 0; border-radius: 50%; overflow: hidden; background: #1b1f2c; box-shadow: 0 0 0 2px var(--lime), 0 0 12px rgba(198,255,61,.3); animation: avPop .3s ease; }
+  .lvt.lv-av::before { content: none; } .lvt.lv-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .lb-mini .lvt.lv-av { width: 30px; height: 30px; min-width: 30px; } .lbv-you .lvt.lv-av { width: 46px; height: 46px; min-width: 46px; }
+  .pod .av .pod-av { grid-area: 1/1; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; animation: avPop .3s ease; }
+  @keyframes avPop { from { transform: scale(.7); opacity: 0; } } @media (prefers-reduced-motion: reduce) { .lvt.lv-av, .pod .av .pod-av { animation: none; } }
+</style>
+<script>
+/* avatars on the leaderboard. The board sends each player's avatar choices (never a picture); a hidden copy of the avatar
+   studio draws them, once each. Until a picture is ready, or when a player has no avatar, the level badge shows. */
+(() => {
+  const V = 'v1:', pics = new Map(), want = new Map(); let frame = null, ready = false, asked = new Set();
+  const keyOf = p => { const t = (p.name || '') + JSON.stringify(p.av); let a = 5381, b = 52711; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = (a * 33) ^ c; b = (b * 31) ^ c; } return V + (a >>> 0).toString(36) + (b >>> 0).toString(36); };
+  const OK = d => typeof d === 'string' && /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(d);
+  const pic = k => { if (pics.has(k)) return pics.get(k); let d = ''; try { d = sessionStorage.getItem('av-lb-' + k) || ''; } catch (e) {} if (!OK(d)) return ''; pics.set(k, d); return d; };
+  const ask = (k, p) => { if (asked.has(k)) return; asked.add(k); want.set(k, { k, name: p.name, cfg: p.av }); clearTimeout(ask.t); ask.t = setTimeout(flush, 30); };
+  function flush() {
+    if (!want.size) return;
+    if (!frame) { frame = document.createElement('iframe'); frame.hidden = true; frame.tabIndex = -1; frame.setAttribute('aria-hidden', 'true'); frame.title = 'Leaderboard avatars'; frame.src = '/avatar-studio.html?site=1&render=1'; document.body.appendChild(frame); return; }
+    if (!ready) return; frame.contentWindow.postMessage({ pbx: 'avatar-render', list: [...want.values()] }, location.origin); want.clear();
+  }
+  addEventListener('message', e => {
+    if (e.origin !== location.origin || !frame || e.source !== frame.contentWindow || !e.data) return;
+    if (e.data.pbx === 'avatar-render-ready') { ready = true; flush(); }
+    else if (e.data.pbx === 'avatar-rendered' && OK(e.data.icon)) { const k = String(e.data.k); pics.set(k, e.data.icon); try { sessionStorage.setItem('av-lb-' + k, e.data.icon); } catch (x) {}
+      document.querySelectorAll('[data-avk="' + CSS.escape(k) + '"]').forEach(el => { if (el.classList.contains('lvt')) { el.classList.add('lv-av'); el.innerHTML = '<img src="' + e.data.icon + '" alt="">'; } else if (!el.querySelector('.pod-av')) letter(el, e.data.icon); }); }
+  });
+  const letter = (el, d) => { [...el.childNodes].forEach(n => { if (n.nodeType === 3) n.remove(); }); el.insertAdjacentHTML('beforeend', '<img class="pod-av" src="' + d + '" alt="">'); };
+  // the badge in a row: the avatar, or the level
+  window.pbxLbFace = p => { const lv = +p.level || 1; if (!p.av) return '<span class="lvt">' + lv + '</span>'; const k = keyOf(p), d = pic(k); if (!d) ask(k, p);
+    return '<span class="lvt' + (d ? ' lv-av' : '') + '" data-avk="' + k + '" title="Level ' + lv + '">' + (d ? '<img src="' + d + '" alt="">' : lv) + '</span>'; };
+  // the big circle on the podium: the avatar, or the first letter of the name
+  window.pbxLbPod = (p, l) => { if (!p.av) return ['', l]; const k = keyOf(p), d = pic(k); if (!d) ask(k, p); return [' data-avk="' + k + '"', d ? '<img class="pod-av" src="' + d + '" alt="">' : l]; };
+
+  // tell the board about this player's own avatar: after making or changing it, and once for avatars made before this
+  let busy = false;
+  async function push() {
+    let a = null; try { a = JSON.parse(localStorage.getItem('avatar') || 'null'); } catch (e) {}
+    const u = window.pbxUser && window.pbxUser(); if (busy || !u || !a || !a.cfg || !window.pbxToken) return;
+    const sig = keyOf({ name: u.uid, av: a.cfg }); try { if (localStorage.getItem('av-board') === sig) return; } catch (e) {}
+    busy = true;
+    try { const t = await window.pbxToken(); if (t) { const r = await fetch('/api/players/avatar', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + t }, body: JSON.stringify({ cfg: a.cfg }) });
+      if (r.ok) { localStorage.setItem('av-board', sig); if (window.pbxBoardShow && !document.getElementById('leaderboard').hidden) window.pbxBoardShow(); } else if (r.status === 429) setTimeout(push, 4000); } } catch (e) {}
+    busy = false;
+  }
+  addEventListener('pbx-sync-done', () => setTimeout(push, 500));
+  addEventListener('message', e => { if (e.origin === location.origin && e.data && (e.data.pbx === 'avatar-done' || e.data.pbx === 'avatar-saved')) setTimeout(push, 300); });
+})();
+</script>
 """
 
 put('<main id="home" class="home">', '\n    ' + CARD, before=False)   # first thing on the home page, under the header
@@ -181,6 +231,16 @@ s = s.rstrip() + '\n' + CSS + SCRIPT
 old = """b.innerHTML = `<span class="av">${esc(name[0].toUpperCase())}</span>"""
 assert s.count(old) == 1, 'account button'
 s = s.replace(old, """b.innerHTML = `${(window.pbxAvIcon && window.pbxAvIcon()) || '<span class="av">' + esc(name[0].toUpperCase()) + '</span>'}""")
+# the leaderboard: avatars in place of the level badge (rows, the small lists, your own card), and in the podium's circles
+for old, new in [
+    ('<span class="lvt">${p.level}</span><span class="n">', '${window.pbxLbFace(p)}<span class="n">'),
+    ('<span class="lvt">${me.level}</span>${esc(me.name)}', '${window.pbxLbFace(me)}${esc(me.name)}'),
+]:
+    assert s.count(old) == (3 if 'p.level' in old else 1), 'leaderboard: ' + old
+    s = s.replace(old, new)
+old = "return p ? `<div class=\"pod p${r}\"><div class=\"av\">"
+assert s.count(old) == 1 and s.count('${esc(p.name[0].toUpperCase())}</div><div class="nm">') == 1, 'podium'
+s = s.replace(old, "const [pk, pf] = p ? window.pbxLbPod(p, esc(p.name[0].toUpperCase())) : []; return p ? `<div class=\"pod p${r}\"><div class=\"av\"${pk}>").replace('${esc(p.name[0].toUpperCase())}</div><div class="nm">', '${pf}</div><div class="nm">')
 put('account you use on Pulsebox.</p>', "${window.pbxAvBlock ? window.pbxAvBlock() : ''}", before=False)
 open(p, 'w', encoding='utf8').write(s)
 print('avatars added to', p)
