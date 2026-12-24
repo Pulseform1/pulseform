@@ -95,14 +95,14 @@
   /* ---------- the ground as it is drawn: land, sea and rivers in one go, with borders, ranges and the grid painted on ---------- */
   const VS_GROUND = GL_HEX + `attribute vec2 off; uniform sampler2D tH, tVis; uniform float uCs; varying vec3 vP; void main() { vec2 p = off + position.xy * uCs; float h = max(texture2D(tH, wuv(p)).r, 0.) * smoothstep(.02, .5, texture2D(tVis, wuv(p)).r); vP = vec3(p.x, h, p.y); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`;
   const FS_GROUND = q => GL_HEX + GL_LIGHT + `
-    uniform sampler2D tH, tN, tA, tW, tDet, tOwn, tPaint; uniform float uGrid, uWash; uniform vec4 uHover; varying vec3 vP;
+    uniform sampler2D tH, tN, tA, tW, tDet, tOwn, tPaint; uniform float uGrid, uWash; uniform vec4 uHover, uSel; uniform vec3 uSelC; varying vec3 vP;
     float side(vec2 c, int d) { return .8660254 - dot(c, dirOf(d)); }
     void main() {
       vec2 p = vP.xz, uv = wuv(p); vec4 vis = texture2D(tVis, uv); if (vis.r < .015) { gl_FragColor = vec4(finish(uSkyC * vec3(.02, .022, .05), vP), 1.); return; }
       vec4 H = texture2D(tH, uv), nn = texture2D(tN, uv); float h = H.r; vec2 nx = nn.rg * 2. - 1.; vec3 N = vec3(nx.x, sqrt(max(.02, 1. - dot(nx, nx))), nx.y); vec3 alb = texture2D(tA, uv).rgb; vec3 V = normalize(uCam - vP); vec3 col; float near = 1. - uZoom;
       if (h > 0.) {
         ${q.det ? `vec4 w = texture2D(tW, uv); vec4 de = texture2D(tDet, p * .27); float ws = w.x + w.y + w.z + w.w; if (w.w > .05) de.a = texture2D(tDet, p * .93).a * .8 + .16; if (w.y > .08) { float yy = vP.y * .9; vec2 an = abs(N.xz) + .001; an /= an.x + an.y; de.g = mix(de.g, texture2D(tDet, vec2(p.y * .33, yy)).g * an.x + texture2D(tDet, vec2(p.x * .33, yy)).g * an.y, smoothstep(.95, .72, N.y)); de.g = mix(de.g, .5 + (de.g - .5) * 1.5, .7); } float l = dot(de, w) / max(ws, .05); float k = clamp(ws, 0., 1.) * (.35 + .65 * near + w.y * .3) * (1. - .55 * w.w * uZoom); alb *= mix(1., .62 + .76 * l, k * .82); alb = mix(alb, alb * vec3(1.05, 1.03, .92), (l - .5) * k * .6);` : ''}
-        ${q.det > 1 ? `if (near > .05) { float e = .018; float lx = dot(texture2D(tDet, (p + vec2(e, 0.)) * .27), w), ly = dot(texture2D(tDet, (p + vec2(0., e)) * .27), w), l0 = dot(de, w); N = normalize(N + vec3(l0 - lx, 0., l0 - ly) * .55 * near * (1. + w.y)); }` : ''}
+        ${q.det > 1 ? `if (near > .05) { float e = .018; float lx = dot(texture2D(tDet, (p + vec2(e, 0.)) * .27), w), ly = dot(texture2D(tDet, (p + vec2(0., e)) * .27), w), l0 = dot(de, w); N = normalize(N + vec3(l0 - lx, 0., l0 - ly) * .55 * near * (1. + w.y)); float n2 = smoothstep(.62, 1., near); if (n2 > 0.) { float fi = dot(texture2D(tDet, p.yx * .83 + .37), w) / max(ws, .05); alb *= mix(1., .72 + .56 * fi, n2 * .7 * k); } }` : ''}
         alb *= alb; alb *= mix(1., .62, smoothstep(.045, .0, h)); float sun = sunAt(vP, N); col = lit(alb, vP, N, nn.b, sun);
       } else {
         float d = -h, rv = smoothstep(.35, .8, H.g); vec2 a = texture2D(tNoise, p * .17 + uT * vec2(.011, .006)).rg - .5, b = texture2D(tNoise, p * .41 + uT * vec2(-.013, .010)).rg - .5; vec2 rp = (a + b) * mix(.30, .16, uZoom); vec3 n = normalize(vec3(rp.x, 1., rp.y));
@@ -117,6 +117,7 @@
       if (pt.a > .004) { ivec2 b1 = hexBy(hx, e1), b2 = hexBy(hx, e2); float d1 = hexTex(tPaint, b1).a > .004 ? 9. : s1, d2 = hexTex(tPaint, b2).a > .004 ? 9. : s2, m = min(d1, d2); vec3 pc = pt.rgb * pt.rgb; float edge = smoothstep(.075, .045, m), inn = smoothstep(.5, .0, s1); col = mix(col, pc * (up + .3), pt.a * (.26 + .22 * inn)); col = mix(col, pc * 1.5 + .06, edge * .95 * min(1., pt.a * 1.6)); }
       float gr = smoothstep(.024, .010, s1) * uGrid; col = mix(col, col * .55 + vec3(.05) * up, gr * .55 * seen);
       { vec2 hv = p - uHover.xy; float r = length(hv); if (uHover.z > 0. && r < 1.2) { ivec2 hh = hexAt(uHover.xy); if (hh == hx) { float ed = smoothstep(.07, .045, s1) * smoothstep(.0, .012, s1); col = mix(col, vec3(1.25, 1.1, .75) * (.45 + up * .5), ed * uHover.z); col += vec3(.05, .045, .03) * uHover.z * smoothstep(.5, .0, s1); } } }
+      if (uSel.w > 0.) { vec2 sv = p - uSel.xy; float r = length(sv), a = atan(sv.y, sv.x); if (r < .9) { float rg = smoothstep(.030, .010, abs(r - uSel.z)), ds = smoothstep(.25, .45, .5 + .5 * sin(a * 10. + uT * 1.6)); col = mix(col, uSelC * (.6 + up * .6), rg * (.3 + .7 * ds) * uSel.w); col += uSelC * .10 * uSel.w * smoothstep(uSel.z + .05, .0, r); } }
       col = recall(col, smoothstep(.25, .85, vis.g)); gl_FragColor = vec4(finish(col * smoothstep(.0, .45, vis.r), vP), 1.);
     }`;
 

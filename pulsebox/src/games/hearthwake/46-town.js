@@ -38,6 +38,7 @@
   }
   // houses along little streets, keeping clear of what is already there. keep: [x, z, radius]
   function streets(k, t, n, keep, o = {}) {
+    if (streetsOff) return 0;
     const R = k.R, a0 = (t * 37 % 6) * Math.PI / 6 + .15, spots = [], c = Math.cos(a0), s = Math.sin(a0), all = [[0, .40, .25], ...keep]; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const u = i * .235 + (R() - .5) * .035, v = j * .215 + (R() - .5) * .03 + (i & 1) * .05, x = u * c - v * s, z = u * s + v * c; if (Math.max(Math.abs(x), Math.abs(x) * .5 + Math.abs(z) * .866) > (o.rim || .72)) continue; if (all.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + .10)) continue; const y = rawY(hexX(t) + x, hexZ(t) + z); if (y < .045) continue; spots.push([Math.hypot(x, z) + R() * .3, x, z, (i + j) & 1]); }
     spots.sort((a, b) => a[0] - b[0]); const L = spots.slice(0, n), base = hexY(t), e = k.e; for (const [, x, z, q] of L) { const y = rawY(hexX(t) + x, hexZ(t) + z) - base, w = lp(.165, .235, R()), d = lp(.125, .155, R()), h = [.08, .118, .16, .215][e] * (.82 + R() * .45); B.at(x, y, z, a0 + (q ? Math.PI / 2 : 0) + (R() < .5 ? Math.PI : 0) + (R() - .5) * .12, 1, () => house(k, w, d, h)); }
     const free = spots.slice(n); for (const [, x, z] of free.slice(0, 5)) { const y = rawY(hexX(t) + x, hexZ(t) + z) - base; B.at(x, y, z, R() * 6, 1, () => { if (R() < .55) potTree(0, 0, .9 + R() * .5); else if (R() < .5) crates(R, 0, 0); else lampPost(k, 0, 0); }); } return L.length;
