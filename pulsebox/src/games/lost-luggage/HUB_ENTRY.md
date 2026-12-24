@@ -29,4 +29,4 @@ Solo, no server needed. Never show the last case in pictures: it gives the endin
   },
 ```
 
-Live since 2026-12-24 (pin LLV).
+Off the site for now (taken down 2026-12-24, last pin LLV d2edf9de). To bring it back, follow the LOST LUGGAGE OFF notes in tools/deploy-live/build.sh.
