@@ -5,6 +5,11 @@
 import { resolve } from 'node:path';
 const PW = (await import(resolve(import.meta.dirname, 'dist/pw-engine.mjs'))).default;
 const only = process.argv[2];
+// the simulation must never use maths whose last digit can differ between browsers and the server, or the clock:
+// these throw if a game's make() or step() calls them (drawing is never run here)
+for (const f of ['sin', 'cos', 'tan', 'atan', 'atan2', 'pow', 'exp', 'log', 'hypot', 'cbrt', 'random', 'asin', 'acos', 'sinh', 'cosh', 'tanh', 'expm1', 'log1p', 'log2', 'log10'])
+  Math[f] = () => { throw new Error('simulation used Math.' + f); };
+Date.now = () => { throw new Error('simulation used Date.now'); }; globalThis.performance = { now: () => { throw new Error('simulation used performance.now'); } };
 let fails = 0; const rows = [];
 function monkey(key, seed, style) {
   const V = PW.variant(key), game = V.g.make(V.vid, PW.rng(seed), PW.P), max = Math.ceil(V.v.limit * 60) + 2, r = PW.rng('m' + seed + style), log = [];

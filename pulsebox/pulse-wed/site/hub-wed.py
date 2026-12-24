@@ -65,8 +65,8 @@ ADD = r"""
   function paint() {
     const b = $('wedBand'); if (!b || !S) return; const L = S.live, F = L || S.next; if (!F) { b.hidden = true; return; }
     b.hidden = false; b.classList.toggle('live', !!L);
-    $('wedBadge').innerHTML = L ? '<span class="wb-live"><i></i>LIVE NOW</span>' : '<span class="wb-soon">EVERY WEDNESDAY · ONE CHANCE · TOP 3 WIN</span>';
-    $('wedGame').textContent = (L ? 'Today: ' : 'Next: ') + F.icon + ' ' + F.name + ' · ' + (L ? 'one attempt, top 3 win credits' : 'one attempt, top 3 win credits');
+    $('wedBadge').innerHTML = L ? '<span class="wb-live"><i></i>LIVE NOW</span>' : '<span class="wb-soon">EVERY WEDNESDAY · ONE CHANCE · TOP 3 WIN CREDITS</span>';
+    $('wedGame').textContent = (L ? 'Today: ' : 'Next up: ') + F.icon + ' ' + F.name + ' (' + F.game + ')';
     $('wedGo').textContent = L ? 'Play now' : 'Preview';
     count();
   }
