@@ -634,7 +634,7 @@
     A('bossKinds', 'bossk', [3, 8, 15], ['Giant Hunter', 'Boss Collector', 'Hall of Giants'], [1500, 6000, 20000], n => `Defeat ${n} different bosses`);
     A('monarch', 'mon', [1], ['Crown of the Wasteland'], [10000], () => 'Defeat the Wasteland Monarch');
   }
-  function dhStatOf7(k) { const X = dhBx(); if (!X) return 0; switch (k) { case 'golds': return X.golds; case 'bossKinds': return Object.keys(X.k).length; case 'monarch': return X.k.mon ? 1 : 0; } return 0; }
+  function dhStatOf7(k) { const X = dhBx(); if (!X) return 0; switch (k) { case 'golds': return X.golds; case 'bossKinds': return Object.keys(X.k).length; case 'monarch': return X.k.mon ? 1 : 0; } return dhStatOf8(k); }
 
   /* ---------- the entrance: black bars, a title card, the camera swings round ---------- */
   function dhuBossIntro(z) {
