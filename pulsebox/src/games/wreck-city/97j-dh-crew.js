@@ -256,7 +256,7 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
       case 'crewOwn': return own.length; case 'crewLeg': return own.filter(id => DH_CRBY[id].rar === 'legendary').length;
       case 'crewMax': return own.filter(id => C.own[id].lv >= DH_CRMAX).length; case 'crewProf': { const s = dhCrewSum(); return DH_PROFS.filter(p => s.byP[p][0] >= s.byP[p][1]).length; }
     }
-    return 0;
+    return dhStatOf7(k);
   }
 
   /* ---------- portraits: drawn from the survivor's own traits (SVG), cached ---------- */
@@ -377,7 +377,8 @@ Dr. Nkem Okonkwo|f|0|res|legendary|deadwater|med|The scientist who studied the d
   /* ---------- the journal ---------- */
   function dhuJournal(tab) {
     tab = tab || DHU.jTab || 'all'; DHU.jTab = tab; const C = dhCr(), s = dhCrewSum(), body = dhuE('dhBody'), pc = Math.round(s.found / DH_CREW.length * 100);
-    dhuTabs([['all', 'Survivors'], ['prof', 'Professions'], ['reg', 'Regions'], ['rw', 'Rewards']], tab, dhuJournal);
+    dhuTabs([['all', 'Survivors'], ['prof', 'Jobs'], ['reg', 'Regions'], ['rw', 'Rewards'], ['boss', 'Bosses']], tab, dhuJournal);
+    if (tab === 'boss') return dhuBossBook();
     let h = `<div class="dh-cv-hd"><div><h3>Survivor Journal: ${pc}%</h3><p>${s.found} of ${DH_CREW.length} survivors discovered · ${Object.keys(C.own).length} recruited</p></div><div class="dh-jbar"><b style="width:${pc}%"></b></div></div>`;
     if (tab === 'all') h += `<div class="dh-jg">${DH_CREW.map(c => { const k = !!C.seen[c.id], o = C.own[c.id]; return `<button class="dh-jc${k ? '' : ' un'}" style="--rc:${DH_RAR[c.rar].c}" data-id="${c.id}">${dhCrPic(c.id, 64, !k)}<b>${k ? esc(c.n.replace(/^(Captain|Doc|Professor|Dr\.|Old Man|Iron) /, '')) : '???'}</b><small>${k ? DH_PROF[c.p].n + (o ? ' · Lv ' + o.lv : '') : esc(DH_RBY[c.reg].n)}</small></button>`; }).join('')}</div>`;
     if (tab === 'prof') h += `<div class="dh-list">${DH_PROFS.map(p => { const [a, b] = s.byP[p], done = a >= b; return `<div class="dh-li"><div class="tx"><h3 style="color:${DH_PROF[p].c}">${DH_PROF[p].pl} <span class="dh-tag ${done ? 'own' : ''}">${a}/${b}</span></h3><p>${esc(dhCrTxt(p, 1))} (per common survivor)</p><p>Reward for all of them: 3,000 gears, 2 Alloy, 2 Circuits${C.rw['p_' + p] ? ' · <b style="color:#9bff5a">COLLECTED</b>' : ''}</p></div></div>`; }).join('')}</div>`;

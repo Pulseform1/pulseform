@@ -300,7 +300,7 @@
   // asked by the world when it lines up the next stretch: is the next boundary a fork?
   function dhForkWant(Z) {
     const r = DH.run; if (!r || !r.ro || r.ph === 'done' || r.ph === 'dead' || Z.zi < 1) return false;
-    const R = r.ro.route; if (R) return false;
+    const R = r.ro.route; if (R) return false; if (r.boss || (r.wave && r.wave.boss)) return false;   // no road split during a boss fight
     return Math.random() < .8;
   }
   function dhForkMake(Z, Db) {

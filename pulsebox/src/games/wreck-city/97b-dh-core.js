@@ -39,7 +39,7 @@
     o.sup = dhSupFix(d.sup);   // supply stations found and routes finished
     o.reg = dhRegFix(d.reg);
     o.plat = dhPlatFix(d.plat, d, o);
-    o.crew = dhCrewFix(d.crew);   // the survivors (97j)   // the convoy's platforms (97i); old trailer sections become standard platforms
+    o.crew = dhCrewFix(d.crew); o.bx = dhBossFix(d.bx);   // the survivors (97j)   // the convoy's platforms (97i); old trailer sections become standard platforms
     o.craft = dhCraftFix(d.craft);   // parts, blueprints, modules, kits and canisters (97h)   // regions found and cleared, the time of day, the weathers seen (97g)
     o.title = typeof d.title === 'string' && DH_MILE.some(m => m.t === d.title) ? d.title : '';
     o.name = typeof d.name === 'string' ? d.name.replace(/[\u0000-\u001f<>&"`\\]/g, '').slice(0, 22) : '';
@@ -212,6 +212,7 @@
     if (h.reg) return 'Clear the ' + DH_RBY[h.reg].n + ' region';
     if (h.craft) return 'Craft it in the workshop';
     if (h.crew) return h.crew;
+    if (h.boss) return 'First win against ' + DH_BBY[h.boss].n.replace(/^THE /, 'the ').toLowerCase().replace(/(^|\s)\S/g, m => m.toUpperCase());
     if (h.g) return '';
     return '';
   }

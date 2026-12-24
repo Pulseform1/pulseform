@@ -277,11 +277,11 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
     hp.classList.toggle('mid', k < .6 && k >= .3); hp.classList.toggle('low', k < .3); const vg = dhuE('dhVig'); if (vg) vg.classList.toggle('on', k < .3 && r.ph !== 'dead');
     if (r.F.hitT > .05 && !hp.classList.contains('hit')) { hp.classList.add('hit'); setTimeout(() => hp.classList.remove('hit'), 260); }
     dhuE('dhDist').textContent = (r.dist / DH_MILE_U).toFixed(2) + ' mi';
-    const bb = dhuE('dhBoss'); if (r.boss && !r.boss.die) { bb.classList.add('on'); bb.querySelector('p').textContent = r.boss.boss.n; bb.querySelector('b').style.width = Math.max(0, r.boss.hp / r.boss.max * 100) + '%'; } else bb.classList.remove('on');
+    const bb = dhuE('dhBoss'); if (r.boss && !r.boss.die) { bb.classList.add('on'); bb.querySelector('p').textContent = r.boss.boss.n; bb.querySelector('b').style.width = Math.max(0, r.boss.hp / r.boss.max * 100) + '%'; } else bb.classList.remove('on'); dhuBossBar();
   }
   function dhuBanner(a, b, cls) { if (!DHU.el) return; const e = document.createElement('div'); e.className = 'dh-ban ' + (cls || ''); e.innerHTML = `<b>${esc(a)}</b>${b ? '<span>' + esc(b) + '</span>' : ''}`; DHU.el.appendChild(e); setTimeout(() => e.remove(), 2300); }
   function dhuWaveBanner(r) { const w = r.wave; if (w.boss) dhuBanner('WAVE ' + (r.wi + 1), 'Milestone boss: ' + w.boss.n + (w.chal ? ' · ' + w.chal.n : ''), 'gold'); else if (w.chal) dhuBanner(w.chal.n, 'Challenge wave · ' + w.chal.d, 'red'); else dhuBanner('WAVE ' + (r.wi + 1), r.wi + 1 === r.lv.nW ? 'Last wave' : '', ''); dhuHudTick(true); }
-  function dhuBoss(z) { if (z) { dhuBanner(z.boss.n, 'Milestone boss', 'gold'); dhBuzz(50); } }
+  function dhuBoss(z) { }   // the boss's own entrance card (97k) takes this over
   function dhuGearPop(n) {
     const g = dhuE('dhGP'); if (!g) return; g.innerHTML = dhuG(dhS().gears); const s = g.querySelector('.dh-g'); if (s) { s.classList.remove('bump'); void s.offsetWidth; s.classList.add('bump'); }
     const r = g.getBoundingClientRect(), p = document.createElement('div'); p.className = 'dh-pop'; p.textContent = '+' + n; p.style.left = (r.left + r.width / 2) + 'px'; p.style.top = (r.bottom + 4) + 'px'; DHU.el.appendChild(p); setTimeout(() => p.remove(), 950);
@@ -347,6 +347,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
       w.innerHTML = `<h1>LEVEL ${r.L} COMPLETE</h1><div class="card"><div class="ln"><span>Zombies defeated</span><span>${fmt(r.kills)}</span></div><div class="ln"><span>Gears collected</span><span>${dhuG(r.gears)}</span></div>
         <div class="ln"><span>${res.first ? 'Level reward' : 'Replay reward'}</span><span>${dhuG(res.g)}</span></div>${m ? `<div class="ln"><span>Milestone: level ${m.L}</span><span>${dhuG(m.g)}</span></div>` : ''}${res.reg ? `<div class="ln"><span>${esc(res.reg.reg.n)} complete!</span><span>${dhuG(res.reg.g)}</span></div>` : ''}
         ${res.mats && Object.keys(res.mats).length ? `<div class="ln parts"><span>Parts found</span><span>${Object.keys(res.mats).map(k => `<i title="${esc(DH_MBY[k].n)}">${dhMatIco(k, 18)}${res.mats[k]}</i>`).join('')}</span></div>` : ''}
+        ${r.bossWin ? `<div class="ln"><span>${r.bossWin.first ? 'Boss defeated: first time!' : 'Boss defeated'}</span><span style="color:${r.bossWin.b.c}">${esc(r.bossWin.b.n)}</span></div>` : ''}${r.bossCos ? `<div class="ln"><span>Boss reward</span><span style="color:#9bff5a">${esc(r.bossCos.n)}</span></div>` : ''}${r.golds && dhBx() ? `<div class="ln"><span>Golden zombies</span><span style="color:#ffd040">${r.goldK || 0} downed</span></div>` : ''}
         ${res.crew ? `<div class="ln"><span>Survivor found</span><span style="color:${DH_RAR[res.crew.rar].c}">${esc(res.crew.n)} (${DH_PROF[res.crew.p].n})</span></div>` : ''}
         ${res.crewUp ? `<div class="ln"><span>Crew</span><span style="color:#5ac8ff">${res.crewUp} ready for promotion</span></div>` : ''}
         ${res.kitsP ? `<div class="ln"><span>Workshop platform</span><span style="color:#9bff5a">+${res.kitsP} repair kit${res.kitsP > 1 ? 's' : ''}</span></div>` : ''}

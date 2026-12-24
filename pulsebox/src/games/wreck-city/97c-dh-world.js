@@ -286,6 +286,7 @@
         for (let k = k0; k <= k1; k++) {
           let pk = st.p; if (!st.nv) { const u = k * ev / 150 + si * 7.31, i0 = Math.floor(u), f = u - i0, ff = f * f * (3 - 2 * f), nz = dhHash(i0, 400 + si) * (1 - ff) + dhHash(i0 + 1, 400 + si) * ff; pk = Math.min(1, st.p * (.15 + nz * 1.7)); }
           const h = dhHash(k, si + 1); if (h > pk) continue;
+          if (st.nv && st.k !== 'arch' && DHW.bcam > .4 && DH.run && DH.run.boss) continue;   // nothing overhead in the way of a boss's entrance (97k)
           if (st.wl && DHW.roamGaps && dhwRoamGap(st.side, k * ev + off)) continue;
           const z = -(k * ev + off) + dist, alt = st.m2 && dhHash(k, si + 77) < st.altP, M = alt ? st.m2 : st.m;
           if ((alt ? n2 : n) >= M.instanceMatrix.count) continue;
@@ -358,7 +359,7 @@
     if (f >= .5 && !Z.told) { Z.told = 1; const d = dhS(); if (d && !d.envs[Z.B.env.id]) { d.envs[Z.B.env.id] = 1; dhAchCheck(); } if (DH.run && typeof dhuBanner === 'function') dhuBanner(Z.B.env.n, 'Now entering', 'env'); }
     // the tunnel's roof starts (or stops) at the line
     const zb = -Z.Db + dist, tA = Z.A.env.tunnel, tB = Z.B.env.tunnel; DHW.ceil.visible = !!(tA || tB); DHW.ceilZ = tB ? zb - 350 : zb + 350;
-    if (DHW.sign) { DHW.sign.position.z = zb; DHW.sign.visible = zb > DH_VIEW0 - 20 && zb < DH_VIEW1; }
+    if (DHW.sign) { DHW.sign.position.z = zb; DHW.sign.visible = zb > DH_VIEW0 - 20 && zb < DH_VIEW1 && !(DHW.bcam > .4 && DH.run && DH.run.boss); }
     if (dist > Z.Db + DH_VIEW1 + 30) {   // the old stretch is all behind the camera now
       dhwSetDrop(Z.A); Z.A = Z.B; Z.LA = Z.LB; Z.B = null; Z.LB = null; Z.told = 0; DHW.envK = Z.A.env.key || Z.A.env.id; dhwZoneNext(Math.max(Z.Db + DH_ZL, dhRouteEnd(Z.Db)));
     }
@@ -854,11 +855,13 @@
       I = P;
       if (run) for (const z of run.zs) {
         const p = z.p; p.x = z.x * 20; p.y = z.z * 20; p.a = z.a; p.moving = !z.die; p.ph = z.ph; p.flash = z.fl; p.burn = 0; p.lunge = z.cling ? .3 : 0;
+        if (z.die && z.boss) { dhwBossDraw(z, dt); continue; }
         if (z.die) { // down: tipped back and sunk into a puff of dust (nothing graphic)
           const k2 = Math.min(1, z.die / .5); mB.makeRotationY(-z.a); mA.makeRotationZ(-k2 * 1.2); mB.multiply(mA); mB.setPosition(p.x, -k2 * 30 * z.sc, p.y); if (z.sc !== 1) mB.scale(vA.set(z.sc, z.sc, z.sc));
           const o = PO; o.flash = 0; o.lean = 0; o.headX = 0; o.headZ = 0; o.twist = 0; o.roll = 0; o.armTw = 0; arm2(o.arm, 0, 0, Math.PI / 2 + .3, 0, 0, Math.PI / 2 + .3); legPose(o, 0, 0, 2); bodyParts(BM.copy(mB), p.look, o); continue;
         }
-        p.big = z.sc; drawPerson3(p);
+        if (z.boss) { dhwBossDraw(z, dt); continue; }
+        p.big = z.sc; drawPerson3(p); if (z.gold) dhwGoldDraw(z, dt);
         if (z.gem) {   // a gem zombie: a pink glow under it, crystals growing out of its back, a big gem spinning over its head
           const sc = z.sc, gk = 4 * sc * (1 + Math.sin(DHW.t * 5 + z.ph) * .15), o = dhFx('glow', z.x, .08, z.z, 0, 0, 0, 1, gk, gk, '#ff4dd2'); if (o) o.once = 1;
           const ca = Math.cos(z.a), sa = Math.sin(z.a), bob = Math.sin(DHW.t * 3 + z.ph) * .15;
@@ -871,6 +874,7 @@
           if (z.red && Math.random() < dt * 12) dhFx('fire', z.x + rr(-.5, .5), rr(.5, 2.2) * z.sc, z.z + rr(-.5, .5), 0, rr(1.5, 3), 0, rr(.4, .7), .12, .02, '#ff4a2a', -1); }
       }
     } catch (e) { console.error('[DH] zombies', e); } finally { I = sv; RDT = sR; }
+    dhwBossTidy();
     for (const k of P._real) flush(P[k]);
   }
 
@@ -932,6 +936,8 @@
     else if (mode === 'garage' || mode === 'shop' || !run) { const ang = DHW.t * .09 + .7, D = (fs * (mode === 'garage' && a < 1 ? .92 : 1.05) + 10) * zm; tx = 0; ty = F.yd + 1; tz = fz; px = Math.sin(ang) * D; py = F.yd + D * .45; pz = tz + Math.cos(ang) * D; }
     else { // a long convoy: the camera pulls back, but less than the convoy grows, and keeps the front in view
       const rs = Math.min(size, Math.max(F.len0 + 18, F.half * 2.4, 16)), fx = run.F.x, D = rs * 1.05 + 16, por = a < 1 ? 1 : .8, pan = dhRoamCam(); tx = fx * .8 + pan; ty = 0; tz = F.minZ - rs * .12 - 9 * por; px = fx * .65 + run.F.vx * .3 + pan * .7; py = D * .92 * por + F.yd; pz = Math.min(F.maxZ, F.minZ + rs) + D * .42 * por; }
+    // a boss's entrance (97k): the camera swings round low in front of it while it climbs out of the road and roars
+    if (run && DHW.bcam > .4 && run.boss && !run.boss.die) { const z = run.boss, h = DHW.boss ? DHW.boss.h : 9, sw = Math.sin(Math.min(1, (3.4 - DHW.bcam) / 3) * 1.4); const H2 = h * (z.bsc || 1); tx = z.x; ty = H2 * .3; tz = z.z; px = z.x + 12 - sw * 20; py = H2 * .45 + 2; pz = z.z + H2 * 2.3 + 8; }
     const k = DHW.camSnap ? 1 : 1 - Math.exp(-dt * (mode === 'build' ? 6 : 3)); DHW.camSnap = false;
     T.x += (tx - T.x) * k; T.y += (ty - T.y) * k; T.z += (tz - T.z) * k; P.x += (px - P.x) * k; P.y += (py - P.y) * k; P.z += (pz - P.z) * k;
     let sx = 0, sy = 0; if (DHW.shake > 0) { DHW.shake = Math.max(0, DHW.shake - dt * 3); if (dhS().set.shake) { sx = (Math.random() - .5) * DHW.shake; sy = (Math.random() - .5) * DHW.shake; } }
