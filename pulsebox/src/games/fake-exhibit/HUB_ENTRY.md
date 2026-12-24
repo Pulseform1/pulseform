@@ -28,4 +28,4 @@ Online play uses the shared rooms (`/api/room/CODE`, up to 8), so no server chan
   },
 ```
 
-Live since 2026-12-24 (pin FEV).
+Live since 2026-12-24 (pin FEV). Tells, stay-still hunt and lobby live since 2026-12-24 (FEV 18093fbd).
