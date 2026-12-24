@@ -70,8 +70,8 @@
   }
   function armSvg(g, s, el, wr, col, o = {}) {
     const a = armShape(g, s, el, wr, o.w || g.aw);
-    let d = P(a.fill, col, { s: 0 });
-    d += S(`M${pt([a.O0[0] - a.nu[0] * 8, a.O0[1] - a.nu[1] * 8 + 6])}Q${pt([a.Co[0] - a.nu[0] * 10, a.Co[1] - a.nu[1] * 10])} ${pt([a.Ea[0] - a.nu[0] * 8, a.Ea[1] - a.nu[1] * 8])}`, shade(col, .22), 4, { op: .5 });
+    let d = o.fill ? P(a.fill, o.fill, { s: o.fill, w: 1.4 }) : P(a.fill, col, { s: 0 });
+    d += S(`M${pt([a.O0[0] - a.nu[0] * 8, a.O0[1] - a.nu[1] * 8 + 6])}Q${pt([a.Co[0] - a.nu[0] * 10, a.Co[1] - a.nu[1] * 10])} ${pt([a.Ea[0] - a.nu[0] * 8, a.Ea[1] - a.nu[1] * 8])}`, shade(col, .22), 4, { op: .34 });
     d += S(`M${pt([a.Ei[0] + a.nb[0] * 3, a.Ei[1] + a.nb[1] * 3])}l${f(a.nb[0] * 7 + (wr[0] - el[0]) * .06)} ${f(a.nb[1] * 7 + (wr[1] - el[1]) * .06)}`, shade(col, -.45), 1.6, { op: .6 });
     d += S(a.outer, INK, 2.6) + S(a.inner, INK, 2.6);
     return d;
@@ -350,7 +350,7 @@
     const pose = POSES[cfg.pose] || POSES.relaxed, AC = accOf(cfg);
     const backAcc = AC.back ? AC.back.it.draw(AC.back.k) : null, neckAcc = AC.neck ? AC.neck.it.draw(AC.neck.k) : null;
     const defs = `<defs><radialGradient id="${uid}f" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="${sl}"/><stop offset=".6" stop-color="${skin}"/><stop offset="1" stop-color="${sd}"/></radialGradient>` +
-      `<linearGradient id="${uid}j" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${shade(tc.c1, .12)}"/><stop offset=".55" stop-color="${tc.c1}"/><stop offset="1" stop-color="${shade(tc.c1, -.22)}"/></linearGradient>` +
+      [['j', tc.c1], ['a', top.sleeveC === 'c2' ? tc.c2 : top.sleeveC || tc.c1]].map(([k, c]) => `<linearGradient id="${uid}${k}" gradientUnits="userSpaceOnUse" x1="${150 - g.sh}" y1="0" x2="${150 + g.sh}" y2="0"><stop offset="0" stop-color="${shade(c, .12)}"/><stop offset=".55" stop-color="${c}"/><stop offset="1" stop-color="${shade(c, -.22)}"/></linearGradient>`).join('') +   /* one shading across the body and both sleeves, so they meet without a seam */
       `<linearGradient id="${uid}t" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${shade(bc.c1, .1)}"/><stop offset=".5" stop-color="${bc.c1}"/><stop offset="1" stop-color="${shade(bc.c1, -.22)}"/></linearGradient></defs>`;
     const HT = `translate(150 158) scale(1.12) translate(-150 -150)`, hrot = pose.head ? `rotate(${pose.head} 150 160) ` : '';
     let out = `<ellipse cx="150" cy="${g.foot}" rx="72" ry="9" fill="#05060a" opacity=".3"/>`;
@@ -403,10 +403,10 @@
       const kind = s < 0 ? pose.L : pose.R, ap = armPose(g, kind), m = q => s < 0 ? q : [300 - q[0], q[1]];
       const el = m(ap.el), wr = m(ap.wr), a = ang(el, wr);
       let arm = armSvg(g, s, el, wr, skin);
-      if (top.sleeve === 'short') { const cid = `${uid}sl${s}`; arm += `<clipPath id="${cid}"><circle cx="${f(s < 0 ? g.SCx : 300 - g.SCx)}" cy="208" r="${f(g.aw * 1.45)}"/></clipPath><g clip-path="url(#${cid})">${armSvg(g, s, el, wr, sleeveCol, { w: g.aw + 4 })}</g>`; }
+      if (top.sleeve === 'short') { const cid = `${uid}sl${s}`; arm += `<clipPath id="${cid}"><circle cx="${f(s < 0 ? g.SCx : 300 - g.SCx)}" cy="208" r="${f(g.aw * 1.45)}"/></clipPath><g clip-path="url(#${cid})">${armSvg(g, s, el, wr, sleeveCol, { w: g.aw + 4, fill: `url(#${uid}a)` })}</g>`; }
       else if (top.sleeve === 'none') { /* bare arms */ }
-      else arm = armSvg(g, s, el, wr, sleeveCol, { w: g.aw + (top.puffy ? 6 : 2) }) + (top.cuff === 'shirt' ? cuffSvg(g, s, el, wr, tc.shirt, { w: g.aw + 2 }) : top.rib ? cuffSvg(g, s, el, wr, top.ribC ? tc[top.ribC] : shade(sleeveCol, -.08), { w: g.aw + 2, rib: true, len: 10 }) : '') + (top.sleeveDraw ? top.sleeveDraw(tc, g, s, armShape(g, s, el, wr, g.aw + 2)) : '');
-      if (top.layer) { const cid = `${uid}ly${s}`; arm += `<clipPath id="${cid}"><circle cx="${f(s < 0 ? g.SCx : 300 - g.SCx)}" cy="208" r="${f(g.aw * 1.45)}"/></clipPath><g clip-path="url(#${cid})">${armSvg(g, s, el, wr, tc.c1, { w: g.aw + 6 })}</g>`; }
+      else arm = armSvg(g, s, el, wr, sleeveCol, { w: g.aw + (top.puffy ? 6 : 2), fill: `url(#${uid}a)` }) + (top.cuff === 'shirt' ? cuffSvg(g, s, el, wr, tc.shirt, { w: g.aw + 2 }) : top.rib ? cuffSvg(g, s, el, wr, top.ribC ? tc[top.ribC] : shade(sleeveCol, -.08), { w: g.aw + 2, rib: true, len: 10 }) : '') + (top.sleeveDraw ? top.sleeveDraw(tc, g, s, armShape(g, s, el, wr, g.aw + 2)) : '');
+      if (top.layer) { const cid = `${uid}ly${s}`; arm += `<clipPath id="${cid}"><circle cx="${f(s < 0 ? g.SCx : 300 - g.SCx)}" cy="208" r="${f(g.aw * 1.45)}"/></clipPath><g clip-path="url(#${cid})">${armSvg(g, s, el, wr, tc.c1, { w: g.aw + 6, fill: `url(#${uid}j)` })}</g>`; }
       if (top.puffy && top.sleeve === 'long') { const A = armShape(g, s, el, wr, g.aw + 6); arm += S(`M${pt(at(A.Ea, A.Ei, 0))}L${pt(at(A.Ei, A.Ea, 0))}`, shade(sleeveCol, -.18), 1.6, { op: .8 }); }
       out += arm;
       /* the watch: on the chosen wrist, or the one the pose shows off */

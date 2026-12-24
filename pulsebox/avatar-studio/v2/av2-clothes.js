@@ -180,10 +180,10 @@
     if (o.double) s += S(`M${150 - 10} ${by}L${150 - 11} 334`, INK, 2.2) + [[-13, 272], [13, 272], [-13, 292], [13, 292]].map(([x, y]) => C(150 + x + 1, y, 2.5, o.metal || edge, { w: 1.1 })).join('');
     else s += P(`M150 ${by + 22}Q149 318 140 339L160 339Q151 318 150 ${by + 22}Z`, trouser, { s: 0 }) + S(`M140 337Q149 318 150 ${by + 22}Q151 318 160 337`, INK, 2.2) + S(`M150 ${by}L150 ${by + 24}`, INK, 2.2) + C(151, by + 8, 2.6, o.metal || edge, { w: 1.1 });
     /* chest pocket (on the wearer's left), with a folded square */
-    const px = g.R(g.sh - 27), py = o.lap === 'shawl' ? 222 : 220; 
+    const px = g.R(g.sh - 27), py = o.pin ? 232 : o.lap === 'shawl' ? 222 : 220;
     if (o.square) s += P(`M${f(px - 7)} ${py + 1}L${f(px - 5)} ${py - 6}L${f(px - 1)} ${py - 2}L${f(px + 2)} ${py - 8}L${f(px + 6)} ${py}Z`, o.square === 'tie' ? t.c2 : o.square, { w: 1.4 });
     s += P(`M${f(px - 9)} ${py + 1}L${f(px + 8)} ${py - 1.5}L${f(px + 8)} ${py + 2.5}L${f(px - 9)} ${py + 5}Z`, shade(t.c1, dark ? .12 : -.1), { w: 1.3 });
-    if (o.pin) s += PB_MARK(175, 208, .46);
+    if (o.pin) s += cfg && cfg.pose === 'tie' ? PB_MARK(176, 256, .84) : PB_MARK(177, 209, .84);
     return s; };
   /* three little buttons on each jacket cuff */
   const cuffButtons = o => (t, g, s, a) => { const c = o.metal || (lum(t.c1) < .2 ? shade(t.c1, .34) : shade(t.c1, .3)), dx = a.wr[0] - a.el[0], dy = a.wr[1] - a.el[1], l = Math.hypot(dx, dy) || 1; return [15, 20.5, 26].map(d => C(a.Wo[0] - dx / l * d - a.nv[0] * 4, a.Wo[1] - dy / l * d - a.nv[1] * 4, 1.6, c, { w: .8 })).join(''); };
