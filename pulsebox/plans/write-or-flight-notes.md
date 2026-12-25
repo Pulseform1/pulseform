@@ -17,6 +17,8 @@ plain white page where ink scribble monsters come at you and you may write **any
 - **Balance (Dec 25):** measured with four pretend players (strong words, everyday words, six helpers over and over, only freezing). On Normal
   everyday words reach about page 6, strong words about page 13 to 15. Helpers cost by health and damage, things that hit the whole page cost more,
   similar words wear out together, monsters get used to being held still, and health grows faster on later pages (`up`, `up2` in `DIFF`).
+- **Big words** (42 ink or more) share one well (`G.big`): each one straight after another is weaker, small words refill it. No single word should
+  clear a whole page from page 9 on. Check with a damage table per word (page 3, 9, 13 and a boss) after adding strong ones.
 - **Time slows while you type** (most on Easy), so slow typists have a fair game.
 - **Monsters ask questions:** Crosshatch shrugs off blades, Scorcher hates water, Smudge fears light, Gobbler prefers cake.
 - A beaten scribble leaves a proper little drawing on the page; each wave the page turns.

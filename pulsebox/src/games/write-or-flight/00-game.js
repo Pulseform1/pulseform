@@ -23,7 +23,7 @@ const GAME = {
     'Add describing words: giant hammer, 5 fire arrows, tiny angry chicken.',
     'Put words together: knight riding a dragon, cake cannon, rain of frogs, army of cats.',
     'The same word wears out, and so do words that do the same thing. Mix it up.',
-    'Stronger things cost more ink. Beat a boss to get a heart back.',
+    'Big ideas cost more ink, and two in a row come out weaker. Beat a boss to get a heart back.',
   ],
   skins: [{ name: 'Classic', price: 0 }],
 };
