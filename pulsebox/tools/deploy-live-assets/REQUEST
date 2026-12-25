@@ -4,4 +4,4 @@
 # publish=no builds and checks everything without changing the site. The workflow is .github/workflows/pulsebox-live.yml.
 commit=9ed30fe314c28dae616975b30d0e043ff0aac904
 publish=yes
-message=Switch to static assets from GitHub (same site, no 10 MB worker limit)
+message=Static assets from GitHub, with every API route of the embedded worker
