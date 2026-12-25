@@ -9,6 +9,8 @@ plain white page where ink scribble monsters come at you and you may write **any
   Orbitrary's checked lists). A word nobody knows stands up as its own letters and fights. Rude words only smudge.
 - **Words can be put together** (`20-read.js`): X riding Y, X with Y, rain of X, army of X, X cannon, wall of X, X bomb, X and Y. Cost follows the
   strength of what is inside, and a cannon full of creatures only sometimes leaves one behind, for a few seconds.
+- **Internet nonsense words** (`14c-brainrot.js`): 67, sigma, rizz, ohio, aura and the Italian-sounding creatures, drawn as our own doodles, any
+  spelling (`PLAIN`). Crude ones (and ones about real people's crimes) are in the smudge list. Add new ones here as they turn up.
 - **Famous names** are read as plain things (`PLAIN`), so no brand is ever shown.
 - **Describing words** change size, strength, speed, colour, element, count: "5 giant fire arrows".
 - **Why not write the same word for ever:** each word wears out as it is repeated and new words are 25% stronger. Ink refills slowly.
