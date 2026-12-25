@@ -3,5 +3,5 @@
 # turns it into the normal static-assets build (no 10 MB worker limit) and, if publish=yes, publishes it.
 # publish=no builds and checks everything without changing the site. The workflow is .github/workflows/pulsebox-live.yml.
 commit=9ed30fe314c28dae616975b30d0e043ff0aac904
-publish=no
-message=Check-only build from GitHub (no change to the site)
+publish=yes
+message=Switch to static assets from GitHub (same site, no 10 MB worker limit)
