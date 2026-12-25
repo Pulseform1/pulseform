@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Let There Be Watts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;700;800;900&display=swap">
+<style>/*CSS*/</style></head><body>
+<div id="app" class="pre"><div id="stage"><canvas id="cv"></canvas>
+<div class="over" id="bank"><div class="num" id="watts">0<i>watts</i></div><div id="rate"></div></div><div class="over" id="goal"></div>
+<div class="over" id="tools"><button class="tool" id="tMute" aria-label="Sound on or off"></button><button class="tool" id="tSet" aria-label="Settings"></button></div>
+<button class="over" id="crank" aria-label="Turn the crank. Hold to keep turning"><span id="crankT">Hold me</span><canvas width="320" height="320"></canvas></button>
+<div class="over" id="place"><button class="arr" id="pL" aria-label="Previous place">‹</button><button class="mid" id="pM" aria-label="Light the next lamp"><h2 id="pN"></h2><div class="bar"><i id="pB"></i></div><div class="n" id="pC"></div></button><button class="arr" id="pR" aria-label="Next place">›</button></div>
+<div class="over" id="right"></div><div id="toasts" aria-live="polite"></div></div>
+<div id="side"><div id="tabs" role="tablist"></div><div id="body"></div></div></div>
+<div id="modal" hidden></div><div id="title"><div><h1>Let There<br>Be <em>Watts</em></h1><p id="tP">The sun went to bed and did not get up. You have a crank.</p><button class="big" id="tGo">Start cranking</button></div></div>
+<script>/*JS*/</script></body></html>

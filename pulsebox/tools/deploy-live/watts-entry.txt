@@ -1,0 +1,22 @@
+  {
+    id: 'let-there-be-watts',
+    title: 'Let There Be Watts',
+    category: 'Strategy',
+    kind: 'Idle · Light up the whole world, one lamp at a time',
+    tags: ['Idle', 'Relaxing', 'Upgrade', 'Story', 'Long game'],
+    badge: 'NEW',
+    file: 'games/let-there-be-watts.html',
+    cover: 'media/let-there-be-watts-cover.jpg',
+    video: 'media/let-there-be-watts-trailer.mp4',
+    shots: ['media/let-there-be-watts-shot1.jpg', 'media/let-there-be-watts-shot2.jpg'],
+    aspect: 16 / 9,
+    pitch: 'The sun went to bed and did not get up. Light the whole world until it does.',
+    blurb: 'It has been dark for a week, and you have found a crank. Turn it, buy a hamster wheel, light your first lamp, and watch the colour come back to the room. Then the house. Then the street, the town, the city, the country, the planet and every last star. Your machines keep working while you are away. Have a blackout to come back stronger, fill a jar with 24 kinds of firefly, get through six very strange nights, and find out what it takes to wake the sun. It is a long one: weeks, not minutes.',
+    how: [
+      'Hold the crank to make watts, then buy machines that make them for you.',
+      'Tap a glowing ring to light a lamp. Every lamp makes everything stronger.',
+      'Light a whole place to move on to a bigger one.',
+      'Catch fireflies as they drift past. Keep your favourites in the jar.',
+      'When things slow down, have a blackout and spend the sparks you keep.'
+    ]
+  },
