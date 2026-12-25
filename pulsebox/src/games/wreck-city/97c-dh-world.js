@@ -106,6 +106,10 @@
   // the deck: one picture covers a 2×2-cell steel panel and repeats seamlessly across the deck (world-placed, so panels
   // run across cells instead of every cell being its own framed tile): tread or planks or grating, welded seams with a
   // bevel, rivets along them, scuffs and scratches where boots go, grime in the corners and a little rust round the rivets
+  /* soft spots and edge shading drawn as a few flat, stepped layers instead of canvas gradients: Safari dithers faint
+     gradients with coloured noise, which showed up as rainbow speckles on the deck on iPhones */
+  function dhSoft(g, x, y, r, rgb, a) { for (let i = 0; i < 4; i++) { g.fillStyle = `rgba(${rgb},${(a * .32).toFixed(3)})`; g.beginPath(); g.arc(x, y, r * (1 - i * .22), 0, TAU); g.fill(); } }
+  function dhEdge(g, w, h, d, rgb, a) { for (let i = 0; i < 6; i++) { const k = d * (1 - i / 6); g.fillStyle = `rgba(${rgb},${(a / 6).toFixed(3)})`; g.fillRect(0, 0, w, k); g.fillRect(0, h - k, w, k); g.fillRect(0, 0, k, h); g.fillRect(w - k, 0, k, h); } }
   function dhwDeckTex(kind) {
     if (DH_DECKTEX[kind]) return DH_DECKTEX[kind];
     return DH_DECKTEX[kind] = canvasTex(256, 256, (g, w, h) => {
@@ -113,7 +117,7 @@
       const base = { plate: '#868b92', wood: '#86663f', grate: '#4c5056', brass: '#b28c3c', conc: '#97948c', map: '#c8b88a', snow: '#e8eef6', stone: '#76727a' }[kind] || '#868b92', metal = kind === 'plate' || kind === 'brass' || kind === 'grate';
       g.fillStyle = base; g.fillRect(0, 0, w, h);
       // a soft mottle so the panel is never one flat colour
-      for (let i = 0; i < 70; i++) { const x = R() * w, y = R() * h, r = 10 + R() * 30, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, R() < .5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.06)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+      for (let i = 0; i < 70; i++) { const x = R() * w, y = R() * h, r = 10 + R() * 30; dhSoft(g, x, y, r, R() < .5 ? '255,255,255' : '0,0,0', R() < .5 ? .05 : .06); }
       if (kind === 'plate' || kind === 'brass') {   // diamond tread: each raised bar lit on one side, shadowed on the other
         for (let y = 8; y < h; y += 16) for (let x = ((y / 16) & 1) * 10 + 5; x < w; x += 20) for (const [a, k] of [[.78, 1], [-.78, 0]]) { if (((x / 20 | 0) + (y / 16 | 0) + k) & 1) continue;
           g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(-5, 0, 10, 2.4); g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(-5, -1.6, 10, 2); g.restore(); } }
@@ -124,7 +128,7 @@
         for (let i = 0; i <= w; i += 16) { g.fillStyle = 'rgba(190,196,204,.5)'; g.fillRect(i, 0, 3, h); } }
       else if (kind === 'map') { g.strokeStyle = 'rgba(90,70,40,.35)'; g.lineWidth = 1.5; for (let i = 0; i <= w; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); }
         g.strokeStyle = '#b83a2a'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, 180); g.bezierCurveTo(70, 120, 150, 230, 256, 150); g.stroke(); g.strokeStyle = '#3a6a9a'; g.lineWidth = 3; g.beginPath(); g.moveTo(60, 0); g.bezierCurveTo(90, 90, 40, 160, 120, 256); g.stroke(); }
-      else if (kind === 'snow') { for (let i = 0; i < 40; i++) { const x = R() * w, y = R() * h, r = 8 + R() * 26, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(120,160,210,.22)'); gr.addColorStop(1, 'rgba(120,160,210,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+      else if (kind === 'snow') { for (let i = 0; i < 40; i++) dhSoft(g, R() * w, R() * h, 8 + R() * 26, '120,160,210', .2);
         for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(255,255,255,${.4 + R() * .6})`; g.fillRect(R() * w, R() * h, 1.5, 1.5); } g.strokeStyle = 'rgba(110,140,180,.25)'; g.lineWidth = 7; g.beginPath(); g.moveTo(60, 0); g.lineTo(70, h); g.moveTo(190, 0); g.lineTo(180, h); g.stroke(); }
       else if (kind === 'stone') { for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { const x = c * 64 + (r & 1) * 32, y = r * 64, sh = R() * .14 - .07; g.fillStyle = sh > 0 ? `rgba(255,255,255,${sh})` : `rgba(0,0,0,${-sh})`; g.fillRect(x + 3, y + 3, 58, 58); if (x + 64 > w) g.fillRect(x - w + 3, y + 3, 58, 58);
           g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x + 3, y + 3, 58, 2); g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(x + 3, y + 59, 58, 2); }
@@ -134,27 +138,35 @@
       // scuffs and scratches (bright where the paint is worn to bare metal)
       for (let i = 0; i < 26; i++) { const x = R() * w, y = R() * h, a = R() * TAU, L = 6 + R() * 26; g.strokeStyle = metal ? `rgba(225,230,236,${.12 + R() * .18})` : `rgba(255,240,215,${.08 + R() * .1})`; g.lineWidth = R() < .7 ? 1 : 1.8; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); }
       // grime toward the panel's edges, the darkest in the corners
-      const eg = (x0, y0, x1, y1) => { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, 'rgba(25,20,15,.3)'); gr.addColorStop(1, 'rgba(25,20,15,0)'); return gr; };
-      g.fillStyle = eg(0, 0, 0, 22); g.fillRect(0, 0, w, 22); g.fillStyle = eg(0, h, 0, h - 22); g.fillRect(0, h - 22, w, 22); g.fillStyle = eg(0, 0, 22, 0); g.fillRect(0, 0, 22, h); g.fillStyle = eg(w, 0, w - 22, 0); g.fillRect(w - 22, 0, 22, h);
+      dhEdge(g, w, h, 22, '25,20,15', .3);
       // rust: soft orange-brown blooms, kept off the edges so the panel repeats cleanly
-      if (kind !== 'map' && kind !== 'snow' && kind !== 'stone') for (let i = 0; i < 5; i++) { const x = 20 + R() * (w - 40), y = 20 + R() * (h - 40), r = 6 + R() * 14, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(122,60,24,.38)'); gr.addColorStop(.6, 'rgba(140,80,35,.16)'); gr.addColorStop(1, 'rgba(140,80,35,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+      if (kind !== 'map' && kind !== 'snow' && kind !== 'stone') for (let i = 0; i < 5; i++) { const x = 20 + R() * (w - 40), y = 20 + R() * (h - 40), r = 6 + R() * 14; dhSoft(g, x, y, r, '130,66,28', .34); }
       // the welded seam round the panel: a dark groove with a lit lip on one side (drawn at both edges so it repeats)
       if (kind !== 'map') { g.fillStyle = 'rgba(18,18,22,.75)'; g.fillRect(0, 0, w, 2); g.fillRect(0, h - 2, w, 2); g.fillRect(0, 0, 2, h); g.fillRect(w - 2, 0, 2, h);
         g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(2, 2, w - 4, 1.5); g.fillRect(2, 2, 1.5, h - 4); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(2, h - 3.5, w - 4, 1.5); g.fillRect(w - 3.5, 2, 1.5, h - 4); }
       // rivets along the seams
-      if (metal || kind === 'conc') for (let i = 12; i < w; i += 30) for (const [x, y] of [[i, 8], [i, h - 8], [8, i], [w - 8, i]]) { const gr = g.createRadialGradient(x - .8, y - .8, .3, x, y, 3.2); gr.addColorStop(0, '#e6e9ee'); gr.addColorStop(.6, '#7d838b'); gr.addColorStop(1, '#2c2f35'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, 3, 0, TAU); g.fill();
-        if (R() < .3) { const rg = g.createRadialGradient(x, y + 2, 0, x, y + 3, 7); rg.addColorStop(0, 'rgba(130,64,26,.4)'); rg.addColorStop(1, 'rgba(130,64,26,0)'); g.fillStyle = rg; g.fillRect(x - 7, y - 4, 14, 14); } }
+      if (metal || kind === 'conc') for (let i = 12; i < w; i += 30) for (const [x, y] of [[i, 8], [i, h - 8], [8, i], [w - 8, i]]) { g.fillStyle = '#2c2f35'; g.beginPath(); g.arc(x, y, 3.1, 0, TAU); g.fill(); g.fillStyle = '#7d838b'; g.beginPath(); g.arc(x - .3, y - .3, 2.3, 0, TAU); g.fill(); g.fillStyle = '#e6e9ee'; g.beginPath(); g.arc(x - .9, y - .9, .9, 0, TAU); g.fill();
+        if (R() < .3) dhSoft(g, x, y + 3, 7, '130,64,26', .36); }
     }, true);
   }
 
+  function dhLampBase(b) { dB(b, 0, .25, 0, .8, .5, .8, '#9a978e'); dB(b, 0, .53, 0, .66, .06, .66, '#aeaba2'); for (const [x, z] of [[-.22, -.22], [.22, -.22], [-.22, .22], [.22, .22]]) dC(b, x, .6, z, .05, .1, '#4e535a', 0, 0, 6); dB(b, .1, .2, .41, .5, .25, .02, '#7a776f'); }
   /* ---------- the props (each one built once, drawn as instances) ---------- */
   const DH_PROP = {
     wall(b) { dB(b, 0, 2.6, 0, .9, 5.2, 8, '#c9c6bd', '#d8d5cc'); dB(b, -.55, .45, 0, .3, .9, 8, '#b5b2a9'); for (const z of [-4, 0]) dB(b, 0, 2.6, z, 1, 5.4, .12, '#a5a29a'); dB(b, -.48, 3.8, 0, .06, .4, 7.6, '#8c8a83'); },
     wallB(b) { dB(b, 0, 1.4, -2.3, .9, 2.8, 3.4, '#c9c6bd', '#d8d5cc'); dB(b, 0, 2.6, 2.3, .9, 5.2, 3.4, '#c9c6bd', '#d8d5cc'); dB(b, 0, .4, 0, 1.4, .8, 2.4, '#a8a59c');
       for (let i = 0; i < 4; i++) dR(b, 0, 3 + i * .3, -.5 + i * .4, .08, 1.6, .08, '#7a4a2a', .5 - i * .25, 0, .3); dR(b, .6, .3, -1, 1.2, .6, .9, '#b5b2a9', .3, .6, .2); },
     barrier(b) { dB(b, 0, .25, 0, 1.3, .5, 3.6, '#b9b4a8'); dB(b, 0, .75, 0, .8, .5, 3.6, '#c5c0b3'); dB(b, 0, 1.1, 0, .5, .25, 3.6, '#cbc6b9'); for (const z of [-1.2, 0, 1.2]) dB(b, 0, .75, z, .82, .14, .5, '#c8642a'); },
-    lamp(b) { dC(b, 0, 4, 0, .14, 8, '#5f646c', 0, 0, 6, .2); dR(b, .9, 7.9, 0, 2, .14, .14, '#5f646c', 0, 0, -.15); dB(b, 1.9, 7.75, 0, .7, .25, .45, '#3a3d44'); dB(b, 0, .3, 0, .6, .6, .6, '#8a8a84'); },
-    lampB(b) { dC(b, 0, 2, 0, .14, 4, '#5f646c', 0, 0, 6, .2); dR(b, .7, 4.8, 0, .14, 2.4, .14, '#5f646c', 0, 0, -.9); dR(b, 1.6, 5.4, 0, .7, .25, .45, '#3a3d44', 0, 0, -.6); dB(b, 0, .3, 0, .6, .6, .6, '#8a8a84'); },
+    // a street lamp: a concrete footing with bolts, a tapered steel pole with collars and an access hatch, a curved arm
+    // and a cobra-head lamp with a lit glass lens (its light at x 1.9, y 7.75: the night glow and the pool sit there)
+    lamp(b) { dhLampBase(b); dC(b, 0, 3.9, 0, .2, 7.2, '#7a8088', 0, 0, 10, .12); for (const y of [.75, 3.2, 7.45]) dC(b, 0, y, 0, y > 7 ? .16 : .24, .16, '#4e535a', 0, 0, 10);
+      dB(b, .2, 1.6, 0, .04, .5, .22, '#4e535a'); dB(b, .23, 1.6, 0, .02, .36, .14, '#7a6a5a');
+      dT(b, .55, 7.45, 0, .55, .075, '#7a8088', 0, Math.PI, 10, Math.PI / 2); dR(b, .98, 8, 0, .9, .14, .14, '#7a8088');
+      dS(b, 1.95, 7.88, 0, .5, '#4a4f56', 1.5, .5, .8, 10); dB(b, 1.55, 7.9, 0, .4, .16, .3, '#3a3d44'); dS(b, 2, 7.72, 0, .38, '#fff2c8', 1.35, .28, .7, 10); dB(b, 2.55, 7.86, 0, .12, .1, .2, '#3a3d44'); dC(b, 1.95, 8.15, 0, .06, .1, '#c8302a', 0, 0, 6); },
+    // a broken one: bent over, the head hanging by its wires, the glass gone
+    lampB(b) { dhLampBase(b); dC(b, 0, 2.1, 0, .2, 3.8, '#6a7078', 0, 0, 10, .15); dC(b, 0, .75, 0, .24, .16, '#4e535a', 0, 0, 10); dB(b, .2, 1.6, 0, .04, .5, .22, '#4e535a');
+      dR(b, .55, 4.55, 0, .15, 1.6, .15, '#6a7078', 0, 0, -.62); dR(b, 1.35, 5.05, 0, .13, 1.1, .13, '#6a7078', 0, 0, -1.25); dS(b, 1.95, 4.95, 0, .45, '#4a4f56', 1.4, .5, .8, 10); dS(b, 2, 4.82, 0, .34, '#2a2c30', 1.2, .25, .65, 8);
+      dC(b, 1.9, 4.35, .08, .02, 1.1, '#1c1d21', .2, 0, 4); dC(b, 2.05, 4.45, -.06, .02, .9, '#1c1d21', -.15, 0, 4); dR(b, -.3, .08, .5, .5, .06, .3, '#e8e4da', 0, .5, 0); dR(b, .4, .05, -.5, .3, .05, .25, '#c8c4b8', 0, 1.2, 0); },
     gantry(b) { for (const x of [-DH_RW - .5, DH_RW + .5]) { dB(b, x, 5, 0, .5, 10, .5, '#6b7078'); } dB(b, 0, 9.6, 0, DH_RW * 2 + 2, .4, .4, '#6b7078'); dB(b, 0, 9.1, 0, DH_RW * 2 + 2, .2, .2, '#6b7078');
       dB(b, -9, 9.4, .3, 9, 3, .2, '#2f6b44'); dB(b, 7, 9.2, .3, 7, 2.6, .2, '#2f6b44'); for (const x of [-12, -9, -6]) dB(b, x, 9.6, .42, 1.6, .3, .05, '#e8efe8'); dB(b, 7, 9.3, .42, 4, .4, .05, '#e8efe8'); dR(b, 9.5, 8.2, .3, 2.5, 1.2, .2, '#2f6b44', 0, 0, .4); },
     car(b) { dB(b, 0, .75, 0, 1.9, .8, 4.2, '#d0d0d0'); dB(b, 0, 1.45, .3, 1.7, .65, 2.2, '#d0d0d0'); dB(b, 0, 1.45, -.85, 1.6, .55, .08, '#2a3038'); dB(b, 0, 1.45, 1.42, 1.6, .55, .08, '#2a3038');

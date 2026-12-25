@@ -368,15 +368,15 @@
     if (DHSK_TEX.conc) return DHSK_TEX.conc;
     return (DHSK_TEX.conc = canvasTex(256, 256, (g, w, h) => { let s = 9; const R = () => (s = s * 16807 % 2147483647) / 2147483647; g.fillStyle = '#6e6c68'; g.fillRect(0, 0, w, h);
       for (let i = 0; i < 2200; i++) { g.fillStyle = `rgba(${R() < .5 ? '255,255,255' : '0,0,0'},${R() * .07})`; g.fillRect(R() * w, R() * h, 2, 2); }
-      for (let i = 0; i < 7; i++) { const x = R() * w, y = R() * h, r = 14 + R() * 34, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(20,18,15,.35)'); gr.addColorStop(1, 'rgba(20,18,15,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+      for (let i = 0; i < 7; i++) dhSoft(g, R() * w, R() * h, 14 + R() * 34, '20,18,15', .3);
       g.strokeStyle = 'rgba(25,24,22,.5)'; g.lineWidth = 1; for (let i = 0; i < 5; i++) { let x = R() * w, y = R() * h; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (R() - .5) * 30; y += R() * 20; g.lineTo(x, y); } g.stroke(); }
       g.fillStyle = 'rgba(20,20,22,.6)'; g.fillRect(0, 0, w, 3); g.fillRect(0, 0, 3, h); }, true));
   }
   function dhSkWallTex() {
     if (DHSK_TEX.wall) return DHSK_TEX.wall;
     return (DHSK_TEX.wall = canvasTex(256, 256, (g, w, h) => { let s = 3; const R = () => (s = s * 16807 % 2147483647) / 2147483647; g.fillStyle = '#4a4e54'; g.fillRect(0, 0, w, h);
-      for (let x = 0; x < w; x += 16) { const gr = g.createLinearGradient(x, 0, x + 16, 0); gr.addColorStop(0, 'rgba(255,255,255,.1)'); gr.addColorStop(.5, 'rgba(0,0,0,.18)'); gr.addColorStop(1, 'rgba(255,255,255,.06)'); g.fillStyle = gr; g.fillRect(x, 0, 16, h); }
-      for (let i = 0; i < 14; i++) { const x = R() * w, y = R() * h * .6, gr = g.createLinearGradient(0, y, 0, y + 80 + R() * 80); gr.addColorStop(0, 'rgba(130,64,26,.4)'); gr.addColorStop(1, 'rgba(130,64,26,0)'); g.fillStyle = gr; g.fillRect(x, y, 3 + R() * 6, 160); }
+      for (let x = 0; x < w; x += 16) { g.fillStyle = 'rgba(255,255,255,.09)'; g.fillRect(x, 0, 4, h); g.fillStyle = 'rgba(0,0,0,.1)'; g.fillRect(x + 5, 0, 6, h); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x + 7, 0, 2, h); }
+      for (let i = 0; i < 14; i++) { const x = R() * w, y = R() * h * .6, L = 80 + R() * 80, ww = 3 + R() * 6; for (let k = 0; k < 5; k++) { g.fillStyle = 'rgba(130,64,26,.08)'; g.fillRect(x, y, ww, L * (1 - k / 5)); } }
       g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 126, w, 4); }, true));
   }
   // built once: walls, floor, beams, hanging lamps, shelves, toolboxes, tyres, a workbench and the turntable
@@ -646,7 +646,7 @@
     setTimeout(() => fx.addEventListener('pointerdown', end), 250); setTimeout(end, big ? 4200 : 2800);
   }
 
-  try { if (GAME.test && GAME.test.dh) GAME.test.dh.sk = { S: DHSK, list: DH_SKINS, unlock: dhSkUnlock, equip: dhSkEquip, open: () => dhSkOpen(), close: () => dhSkClose(), sel: id => dhSkSel(id), shot: id => dhSkShot(id) }; } catch (e) {}
+  try { if (GAME.test && GAME.test.dh) GAME.test.dh.sk = { S: DHSK, list: DH_SKINS, unlock: dhSkUnlock, equip: dhSkEquip, open: () => dhSkOpen(), close: () => dhSkClose(), sel: id => dhSkSel(id), shot: id => dhSkShot(id), prop: k => { if (!G3.scene) g3Setup(); const b = new GB(); DH_PROP[k](b); const g = new THREE.Group(); g.add(new THREE.Mesh(b.build(), DHW.M.hull)); g.rotation.set(.15, -.6, 0); const c = g3Shoot(g, [], 220, 400, .92); return c.toDataURL(); } }; } catch (e) {}
   // the garage button's 3D icon: a little fortress with a castle tower and a paint stripe
   DHICO_M.skins = b => { dB(b, 0, .55, 0, 2.6, .5, 1.6, '#e8b020'); dB(b, -.7, 1.25, 0, 1, .9, 1.4, '#e8b020'); dB(b, -1.21, 1.35, 0, .02, .4, 1.1, '#24303c'); dB(b, 0, .62, .81, 2.6, .12, .02, '#1c1d21');
     dC(b, .55, 1.4, 0, .32, 1.3, '#5a5660', 0, 0, 10); dK(b, .55, 2.35, 0, .4, .6, '#a01a24', 10); dS(b, .55, 2.7, 0, .06, '#d8a830');
