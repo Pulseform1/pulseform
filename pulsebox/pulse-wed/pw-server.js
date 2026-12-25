@@ -91,12 +91,19 @@ export class PulseWed {
     else { const oldest = Math.max(...pool.map(k => ago.get(k))); pool = pool.filter(k => ago.get(k) === oldest); }   // fewer games than weeks: the longest unplayed
     const r = new Uint32Array(1); crypto.getRandomValues(r); return pool[r[0] % pool.length];
   }
+  /* a new secret seed; for games with worlds (the race), a world not used in the last few weeks, kept in the seed ('~t3') */
+  seedFor(id, key) {
+    const V = PW.variant(key), th = V && V.g.themes; if (!th) return rand(16);
+    const recent = this.all('SELECT seed FROM events WHERE id < ? ORDER BY id DESC LIMIT ?', id, Math.min(th.length - 1, 5)).map(r => (/~t(\d+)$/.exec(r.seed) || [])[1]).filter(Boolean).map(Number);
+    let pool = th.map((t, i) => i).filter(i => !recent.includes(i)); if (!pool.length) pool = th.map((t, i) => i);
+    const r = new Uint32Array(1); crypto.getRandomValues(r); return rand(16) + '~t' + pool[r[0] % pool.length];
+  }
   /* the next event and the five after it always exist, so the coming games can be shown and checked ahead */
   ensure() {
     const now = this.now(); let id = wedFor(now);
     for (let i = 0; i < 6; i++, id = addDays(id, 7)) {
       if (this.one('SELECT 1 FROM events WHERE id = ?', id)) continue;
-      this.sql.exec('INSERT INTO events (id, game, seed, start, end, status, picked) VALUES (?, ?, ?, ?, ?, ?, ?)', id, this.pickGame(id), rand(16), startOf(id), endOf(id), 'scheduled', 'auto');
+      const game = this.pickGame(id); this.sql.exec('INSERT INTO events (id, game, seed, start, end, status, picked) VALUES (?, ?, ?, ?, ?, ?, ?)', id, game, this.seedFor(id, game), startOf(id), endOf(id), 'scheduled', 'auto');
     }
   }
   statusOf(e, now = this.now()) { return e.status === 'final' ? 'final' : now < e.start ? 'scheduled' : now < e.end ? 'live' : 'closing'; }
@@ -180,9 +187,10 @@ export class PulseWed {
     return json({ error: 'not found' }, 404);
   }
   pub(e) {   /* an event as players may see it: never the seed */
-    if (!e) return null; const V = PW.variant(e.game), now = this.now();
+    if (!e) return null; const V = PW.variant(e.game), now = this.now(), th = V && V.g.themeOf ? V.g.themeOf(e.seed) : null;
     return { id: e.id, key: e.game, engine: V ? V.engine : null, game: V ? V.g.name : e.game, name: V ? V.v.name : e.game, icon: V ? V.g.icon : '🎮', tagline: V ? V.g.tagline : '',
       kind: V ? V.v.kind : 'score', limit: V ? V.v.limit : 60, how: V ? V.v.how : null, start: e.start, end: e.end, status: this.statusOf(e, now),
+      theme: th ? { i: V.g.themes.indexOf(th), name: th.name, icon: th.icon, note: th.note } : null,
       tie: (V && V.v.kind === 'time' ? 'Equal times' : 'Equal scores') + ' are split by who sent their score first: the earlier attempt ranks higher.' };
   }
   mine(ev, who) {
@@ -249,7 +257,7 @@ export class PulseWed {
     if (rp.error) { status = 'void'; why = 'bad recording (' + rp.error + ')'; }
     else if (elapsed + 1500 < simMs + COUNTDOWN * .5) { status = 'void'; why = 'played faster than real time'; flags.push('speed'); }   // a sped-up clock
     else if (V.v.kind === 'score' && V.v.max != null && rp.score > V.v.max) { status = 'void'; why = 'impossible score'; flags.push('impossible'); }
-    else if (V.v.kind === 'time' && rp.finished && V.v.min != null && rp.score < V.v.min) { status = 'void'; why = 'impossible time'; flags.push('impossible'); }
+    else if (V.v.kind === 'time' && rp.finished && rp.score < Math.max(V.v.min || 0, rp.min || 0)) { status = 'void'; why = 'impossible time'; flags.push('impossible'); }
     if (status === 'done') {
       if (b.score !== rp.score) flags.push('mismatch');                                      // the page said something else: the replay counts
       if (elapsed > simMs + COUNTDOWN + 30000) flags.push('slow');                           // far slower than real time: a slowed clock or a long stall
@@ -284,9 +292,9 @@ export class PulseWed {
       }
       if (act === 'rewards') { const r = [b.r1, b.r2, b.r3].map(n => Math.floor(+n)); if (r.some(n => !(n >= 0 && n <= 100000))) return json({ error: 'amounts' }, 400); this.setCfg('rewards', r); return json({ ok: true, rewards: r }); }
       if (act === 'setgame') { const e = this.one('SELECT * FROM events WHERE id = ?', b.ev); if (!e || this.now() >= e.start) return json({ error: 'only events that have not started' }, 409);
-        if (!PW.variant(b.key)) return json({ error: 'game' }, 400); this.sql.exec("UPDATE events SET game = ?, seed = ?, picked = 'admin' WHERE id = ?", b.key, rand(16), b.ev); return json({ ok: true }); }
+        if (!PW.variant(b.key)) return json({ error: 'game' }, 400); this.sql.exec("UPDATE events SET game = ?, seed = ?, picked = 'admin' WHERE id = ?", b.key, this.seedFor(b.ev, b.key), b.ev); return json({ ok: true }); }
       if (act === 'reroll') { const e = this.one('SELECT * FROM events WHERE id = ?', b.ev); if (!e || this.now() >= e.start) return json({ error: 'only events that have not started' }, 409);
-        this.sql.exec("UPDATE events SET game = ?, seed = ?, picked = 'auto' WHERE id = ?", this.pickGame(b.ev), rand(16), b.ev); return json({ ok: true }); }
+        { const k = this.pickGame(b.ev); this.sql.exec("UPDATE events SET game = ?, seed = ?, picked = 'auto' WHERE id = ?", k, this.seedFor(b.ev, k), b.ev); } return json({ ok: true }); }
       if (act === 'replay') { const a = this.one('SELECT a.*, e.game, e.seed FROM attempts a JOIN events e ON e.id = a.ev WHERE a.ev = ? AND a.uid = ?', b.ev, b.uid); if (!a) return json({ error: 'no attempt' }, 404);
         const rp = PW.replay(a.game, a.seed, JSON.parse(a.log || '[]')); return json({ replay: rp, stored: a.score, claimed: a.claimed, inputs: JSON.parse(a.log || '[]').length, elapsed: (a.submitted || 0) - a.started }); }
       if (act === 'finalize') { await this.finalize(b.ev); await this.payOut(); return json({ ok: true }); }

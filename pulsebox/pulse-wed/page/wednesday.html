@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
 <title>Pulse Wednesday · Pulsebox</title>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script><script>window.THREE || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Barlow:wght@500;600;700;800&display=swap">
 <style>
   :root { --lime: #c6ff3d; --cyan: #29e0ff; --pink: #ff2e88; --amber: #ffb020; --violet: #8b5cff; --gold: #ffd23f; --silver: #d7dde8; --bronze: #e39a5b; --ink: #0a0c12; --bg: #07080f; --panel: #12162a; --edge: #262d4a; --muted: #9098b8; --text: #eef1fa; }
@@ -92,8 +93,8 @@
   .warn b { display: block; font: 900 clamp(22px, 4vw, 30px)/1.1 'Chakra Petch', system-ui; color: #fff; letter-spacing: .02em; } .warn p { margin: 8px 0 0; color: #ffe3e6; }
   .agree { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0; font-weight: 700; } .agree input { width: 22px; height: 22px; margin-top: 2px; accent-color: var(--lime); }
   .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  #gameOv { background: #03040a; padding: 0; } #gameOv .gbox { width: min(100vw, 100vh); height: min(100vw, 100vh); max-width: 100vw; max-height: 100vh; }
-  @supports (height: 100dvh) { #gameOv .gbox { width: min(100vw, 100dvh); height: min(100vw, 100dvh); } }
+  #gameOv { background: #03040a; padding: 0; } #gameOv .gbox { position: relative; width: 100vw; height: 100vh; }
+  @supports (height: 100dvh) { #gameOv .gbox { height: 100dvh; } }
   .result { text-align: center; } .result .big { font: 900 64px/1 'Chakra Petch', system-ui; color: var(--lime); text-shadow: 0 0 40px rgba(198,255,61,.5); margin: 10px 0; }
   .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 60; }
   .toast { position: fixed; left: 50%; bottom: 20px; translate: -50% 0; z-index: 70; padding: 12px 18px; border-radius: 14px; background: #1b2140; border: 1px solid var(--edge); font-weight: 700; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
@@ -155,6 +156,9 @@
   }
   const toast = m => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), 3200); };
   const fmt = (kind, v) => PW.fmt(kind, v), medal = r => r === 1 ? '🥇' : r === 2 ? '🥈' : r === 3 ? '🥉' : r;
+  const views = {}; function still(id, key, seed) { if (views[id]) { try { views[id].stop(); } catch (e) {} } const el = $(id); if (!el) return; try { views[id] = PW.play(el, key, seed, { still: true }); } catch (e) { el.innerHTML = '<p style="padding:12px" class="dim">3D preview unavailable on this device.</p>'; } }
+  const seedLook = F => 'preview-' + F.id + '~t' + (F.theme ? F.theme.i : 0);
+  const raceName = F => (F.theme ? F.theme.icon + ' ' + F.theme.name + ' · ' : '') + F.name;
   const when = t => new Date(t).toLocaleString(undefined, { weekday: 'long', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
   /* ---------- loading ---------- */
@@ -176,16 +180,17 @@
       if (!S.signedIn) btn = '<button class="go" data-a="signin">Sign in to compete</button>';
       else if (m && m.status === 'started') btn = '<button class="go" disabled>Attempt used</button>';
       else if (m) btn = '<button class="go" data-a="board">See where you placed</button>';
-      else btn = '<button class="go" data-a="how">Read the rules & play ▶</button>';
+      else btn = '<button class="go" data-a="how">Read the rules & race ▶</button>';
     } else btn = '<button class="ghost" data-a="how">How this game works</button>';
-    $('feat').innerHTML = `<div class="shot" id="featShot" aria-hidden="true"></div><div><span class="k">${L ? 'Today\'s challenge' : 'Coming ' + esc(when(F.start))}</span><h2>${esc(F.icon)} ${esc(F.name)}</h2>
-      <div class="dim"><b>${esc(F.game)}</b> · ${F.kind === 'time' ? 'fastest time wins' : 'highest score wins'}</div><p>${esc(h.goal || F.tagline)}</p>${btn}
+    $('feat').innerHTML = `<div class="shot" id="featShot" aria-hidden="true"></div><div><span class="k">${L ? 'Today\'s race' : 'Next race · ' + esc(when(F.start))}</span><h2>${esc(raceName(F))}</h2>
+      <div class="dim"><b>🏁 ${esc(F.game)}</b> · fastest time wins${F.theme ? ' · ' + esc(F.theme.note) : ''}</div><p>${esc(h.goal || F.tagline)}</p>${btn}<p class="note">A brand-new track every week. The picture is a sample: this week's track is revealed when your race starts.</p>
       ${L && !S.signedIn ? '<p class="note">Sign in with your Pulsebox account to take part.</p>' : ''}${L && m && m.status === 'started' ? '<p class="note">You started your attempt but didn\'t finish it, so it\'s been used.</p>' : ''}</div>`;
-    try { PW.play($('featShot'), F.key, 'preview-' + F.id.slice(0, 4), { still: true }); } catch (e) {}
+    still('featShot', F.key, seedLook(F));
     $('rewards').innerHTML = S.rewards.map((r, i) => `<div class="rw ${'gsb'[i]}"><div class="m">${['🥇', '🥈', '🥉'][i]}</div><b>+${r.toLocaleString()}</b><span>${['1st', '2nd', '3rd'][i]} place</span></div>`).join('');
     $('rules').innerHTML = `<p><b>One attempt.</b> Everyone gets exactly one try each Wednesday. No restarts, refreshing or second devices: once you start, it counts.</p>
       <p><b>Same challenge for everyone.</b> Every player gets the identical game, layout, time limit and scoring.</p>
       <p><b>When.</b> Wednesday 12:00 AM to Thursday 12:00 AM, Central Time.</p><p><b>Ranking.</b> ${F.kind === 'time' ? 'Fastest finish time wins; a run that doesn\'t finish ranks below every finisher.' : 'Highest score wins.'} ${esc(F.tie)}</p>
+      <p><b>🤫 Psst.</b> Every track hides one small secret shortcut. Find it and it'll save you a little time. Where is it? That's for you to find out.</p>
       <p><b>Fair play.</b> Every score is checked by the server by replaying your game. Impossible or edited scores are thrown out, and cheaters are disqualified.</p>`;
     $('tie').textContent = F.tie;
   }
@@ -205,7 +210,7 @@
     if (!B || !B.event) { $('podium').innerHTML = ''; $('board').innerHTML = '<li><span></span><span></span><span class="n dim">No scores yet. Be the first!</span><span></span></li>'; $('lbStats').innerHTML = ''; $('me').innerHTML = meHtml(); return; }
     const k = B.kind, top = B.top || [], fin = B.event.status === 'final', meName = S.name;
     $('lbT').firstChild.textContent = fin ? '🏆 Final results ' : '🏆 Live leaderboard ';
-    $('lbMeta').textContent = fin ? B.event.name + ' · ' + B.event.id : B.event.name;
+    $('lbMeta').textContent = fin ? raceName(B.event) + ' · ' + B.event.id : raceName(B.event);
     $('lbStats').innerHTML = `<span>👥 ${B.total} ${B.total === 1 ? 'player' : 'players'}</span>${B.playing ? `<span>🎮 ${B.playing} playing now</span>` : ''}${B.record ? `<span>⭐ Record: ${esc(B.record.name)} ${fmt(k, B.record.score)}</span>` : ''}<span>${fin ? '🔒 Closed' : '⏱️ Updates live'}</span>`;
     const pay = B.rewards || S.rewards;
     $('podium').innerHTML = [2, 1, 3].map(r => { const p = top[r - 1];
@@ -248,7 +253,7 @@
   /* ---------- instructions, the one-chance warning, and the attempt ---------- */
   function openHow() {
     const F = S.live || S.next, h = F.how || {}, live = !!S.live && !S.mine;
-    $('howSheet').innerHTML = `<h2 id="howT">${esc(F.icon)} ${esc(F.name)}</h2><div class="dim">${esc(F.game)} · ${F.kind === 'time' ? 'fastest time wins' : 'highest score wins'} · up to ${F.limit} seconds</div>
+    $('howSheet').innerHTML = `<h2 id="howT">🏁 ${esc(raceName(F))}</h2><div class="dim">${esc(F.game)} · fastest time wins · up to ${F.limit} seconds${F.theme ? '<br>' + esc(F.theme.icon + ' ' + F.theme.name + ': ' + F.theme.note) : ''}</div>
       <div class="how"><div class="shot" id="howShot" aria-label="What the game looks like"></div><dl>
         <div><dt>Objective</dt><dd>${esc(h.goal)}</dd></div><div><dt>Controls</dt><dd>${esc(h.controls)}</dd></div><div><dt>Scoring</dt><dd>${esc(h.scoring)}</dd></div>
         <div><dt>How long</dt><dd>${esc(h.length)}</dd></div><div><dt>When it ends</dt><dd>${esc(h.ends)}</dd></div>
@@ -257,8 +262,8 @@
         <label class="agree"><input type="checkbox" id="agree"> I've read the rules and I understand I only get one attempt. Leaving or closing the game after it starts uses my attempt.</label>
         <div class="row"><button class="go" id="begin" disabled>I'm ready · start my attempt</button><button class="ghost" data-a="closehow">Not yet</button></div>`
         : `<div class="row"><button class="ghost" data-a="closehow">Close</button></div>`}
-      <p class="note">The picture shows what the game looks like. There's no practice round: your first play is your official attempt.</p>`;
-    $('howOv').hidden = false; try { PW.play($('howShot'), F.key, 'look-' + F.id, { still: true }); } catch (e) {}
+      <p class="note">The picture shows what the race looks like, on a sample track. There's no practice lap: your first race is your official attempt.</p>`;
+    $('howOv').hidden = false; still('howShot', F.key, seedLook(F));
     const ag = $('agree'); if (ag) ag.onchange = () => { $('begin').disabled = !ag.checked; };
     const bg = $('begin'); if (bg) bg.onclick = begin;
   }
@@ -268,10 +273,10 @@
     if (r._status !== 200) { $('howOv').hidden = true;
       const msg = { signin: 'Sign in first.', name: 'Pick your Pulsebox username first (on the leaderboard page).', newplayer: 'Play any Pulsebox game first, then come back. (This keeps the competition fair and free of bots.)', used: 'You already used your attempt today.', closed: 'The competition isn\'t open right now.' }[r.error] || 'Couldn\'t start. Try again.';
       toast(msg); if (r.error === 'name') setTimeout(() => { try { P.postMessage({ pbx: 'wed-close', go: '#leaderboard' }, location.origin); } catch (x) {} }, 1600); load(); return; }
-    $('howOv').hidden = true; $('gameOv').hidden = false; playing = true;
+    $('howOv').hidden = true; $('gameOv').hidden = false; playing = true; for (const k in views) { try { views[k].stop(); } catch (e) {} delete views[k]; }
     try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
     const token = r.token;
-    PW.play($('gbox'), r.key, r.seed, { countdown: 3, onEnd: async res => {
+    const run = PW.play($('gbox'), r.key, r.seed, { countdown: 3, onEnd: async res => { try { run.stop(); } catch (e) {}
       const sub = await sendScore({ token, log: res.log, ticks: res.ticks, score: res.score, finished: res.finished });
       playing = false; $('gameOv').hidden = true; $('gbox').innerHTML = ''; try { document.fullscreenElement && document.exitFullscreen(); } catch (e) {}
       showResult(sub, r.kind); await load(); } });
@@ -292,7 +297,7 @@
   async function loadHistory() {
     H = await api('history'); const ev = H.events || [];
     $('hist').innerHTML = ev.length ? ev.map(e => { const r = e.results || {}, t = r.top || [];
-      return `<div class="h"><div class="ic">${esc(e.icon)}</div><div><b>${esc(e.name)} <span class="dim">· ${esc(e.game)} · ${esc(e.id)}</span></b>
+      return `<div class="h"><div class="ic">${esc(e.icon)}</div><div><b>${esc(raceName(e))} <span class="dim">· ${esc(e.id)}</span></b>
         <div class="w">${t.length ? t.map(w => `${medal(w.place)} ${esc(w.name)} ${fmt(r.kind, w.score)} (+${w.credits})`).join(' &nbsp; ') : 'No finishers'} · ${r.total || 0} played${r.record ? ` · ⭐ record ${esc(r.record.name)} ${fmt(r.kind, r.record.score)}` : ''}</div></div></div>`; }).join('')
       : '<p class="dim">The first Pulse Wednesday hasn\'t finished yet. Winners will be listed here.</p>';
   }
@@ -300,20 +305,20 @@
   /* ---------- admin ---------- */
   async function loadAdmin() {
     const A = await api('admin'); if (A._status !== 200) { $('admin').innerHTML = '<p>Admins only.</p>'; return; }
-    const opts = A.catalog.map(c => `<option value="${c.key}">${esc(c.icon)} ${esc(c.game)} · ${esc(c.name)}</option>`).join('');
+    const opts = A.catalog.map(c => `<option value="${c.key}">${esc(c.name)}</option>`).join('');
     $('admin').innerHTML = `<h3>🛡️ Pulse Wednesday admin</h3>
       <h4>Rewards (leaderboard credits; used for events that close from now on)</h4><div class="row">🥇 <input id="r1" type="number" min="0" value="${A.rewards[0]}" style="width:90px"> 🥈 <input id="r2" type="number" min="0" value="${A.rewards[1]}" style="width:90px"> 🥉 <input id="r3" type="number" min="0" value="${A.rewards[2]}" style="width:90px"><button data-adm="rewards">Save rewards</button></div>
-      <h4>Upcoming events</h4><table><tr><th>Wednesday</th><th>Game</th><th>Picked</th><th></th></tr>${A.upcoming.map(u => `<tr><td>${esc(u.id)}<br><span class="dim">${esc(u.status)}</span></td><td>${esc(u.icon)} ${esc(u.game)} · ${esc(u.name)}</td><td>${esc(u.picked)}</td><td>${u.status === 'scheduled' ? `<select data-ev="${u.id}">${opts}</select> <button data-adm="setgame" data-ev="${u.id}">Set</button> <button data-adm="reroll" data-ev="${u.id}">Re-pick</button>` : ''} <button data-adm="preview" data-key="${u.key}">Preview</button></td></tr>`).join('')}</table>
+      <h4>Upcoming events</h4><table><tr><th>Wednesday</th><th>Game</th><th>Picked</th><th></th></tr>${A.upcoming.map(u => `<tr><td>${esc(u.id)}<br><span class="dim">${esc(u.status)}</span></td><td>${u.theme ? esc(u.theme.icon + ' ' + u.theme.name) + ' · ' : ''}${esc(u.name)}</td><td>${esc(u.picked)}</td><td>${u.status === 'scheduled' ? `<select data-ev="${u.id}">${opts}</select> <button data-adm="setgame" data-ev="${u.id}">Set</button> <button data-adm="reroll" data-ev="${u.id}">Re-pick</button>` : ''} <button data-adm="preview" data-key="${u.key}" data-th="${u.theme ? u.theme.i : 0}">Preview (random track)</button></td></tr>`).join('')}</table>
       <h4>Suspicious and rejected scores (recent events)</h4>${A.flagged.length ? `<table><tr><th>Event</th><th>Player</th><th>Score</th><th>Flags</th><th></th></tr>${A.flagged.map(f => `<tr><td>${esc(f.ev)}</td><td>${esc(f.name)}</td><td>${f.score == null ? '—' : f.score} ${f.status !== 'done' ? '(' + esc(f.status) + ')' : ''}</td><td>${esc(f.flags)}</td><td><button data-adm="replay" data-ev="${f.ev}" data-uid="${esc(f.uid)}">Replay</button> ${f.status === 'dq' ? `<button data-adm="undq" data-ev="${f.ev}" data-uid="${esc(f.uid)}">Restore</button>` : `<button data-adm="dq" data-ev="${f.ev}" data-uid="${esc(f.uid)}">Disqualify</button>`}</td></tr>`).join('')}</table>` : '<p class="dim">Nothing flagged.</p>'}
       <p class="dim">Flags: speed = played faster than real time (rejected) · impossible = beyond what the game allows (rejected) · mismatch = the page claimed a different score (the replay counted) · slow = much slower than real time · superhuman = reactions under 0.1 s · autoclick = over 14 taps a second · shared-ip = 4+ accounts from one network · near-max = close to the highest possible.</p>
       <h4>Disqualify any player</h4><div class="row"><input id="dqName" placeholder="Event (YYYY-MM-DD)" value="${A.live ? A.live.id : ''}" style="width:150px"><input id="dqUid" placeholder="Account id" style="width:240px"><button data-adm="dqmanual">Disqualify</button></div>
-      <h4>Preview any game (not official, random layout)</h4><div class="row"><select id="pvKey">${opts}</select><button data-adm="preview">Play preview</button></div>
+      <h4>Preview any race format (not official, random track and world)</h4><div class="row"><select id="pvKey">${opts}</select><button data-adm="preview">Play preview</button></div>
       <h4>Rewards paid</h4><table><tr><th>Event</th><th>Place</th><th>Player</th><th>Credits</th><th>Status</th></tr>${A.grants.map(g => `<tr><td>${esc(g.ev)}</td><td>${g.place}</td><td>${esc(g.name)}</td><td>${g.amt}</td><td>${g.revoked ? 'taken back' : g.paid ? 'paid' : 'pending'}</td></tr>`).join('')}</table>
       <pre class="out" id="admOut" hidden></pre>`;
   }
   async function adminAct(b) {
     const d = b.dataset, out = $('admOut'); let r;
-    if (d.adm === 'preview') { const key = d.key || $('pvKey').value; $('gameOv').hidden = false; PW.play($('gbox'), key, 'preview-' + Math.random(), { countdown: 3, onEnd: res => { $('gameOv').hidden = true; toast('Preview score: ' + PW.fmt(PW.variant(key).v.kind, res.score) + ' (not official)'); } }); return; }
+    if (d.adm === 'preview') { const key = d.key || $('pvKey').value, seed = 'admpv-' + Math.random().toString(36).slice(2) + '~t' + (d.th != null ? d.th : Math.floor(Math.random() * 8)); $('gameOv').hidden = false; playing = true; const run = PW.play($('gbox'), key, seed, { countdown: 3, onEnd: res => { try { run.stop(); } catch (e) {} playing = false; $('gameOv').hidden = true; $('gbox').innerHTML = ''; toast('Preview time: ' + (res.finished ? PW.fmt('time', res.score) : 'DNF') + ' (not official)'); } }); return; }
     if (d.adm === 'rewards') r = await api('admin', { act: 'rewards', r1: +$('r1').value, r2: +$('r2').value, r3: +$('r3').value });
     else if (d.adm === 'setgame') r = await api('admin', { act: 'setgame', ev: d.ev, key: document.querySelector(`select[data-ev="${d.ev}"]`).value });
     else if (d.adm === 'dqmanual') { if (!confirm('Disqualify this player?')) return; r = await api('admin', { act: 'dq', ev: $('dqName').value.trim(), uid: $('dqUid').value.trim() }); }
@@ -333,7 +338,7 @@
       <div><b>Time:</b> <button class="hot" data-dev="time" data-v="wed">Simulate Wednesday (start)</button><button data-dev="time" data-v="preend">90 s before the close</button><button data-dev="time" data-v="closed">End the event now</button><button data-dev="time" data-v="thursday">Thursday</button><button data-dev="plus" data-v="60">+1 hour</button><button data-dev="plus" data-v="10080">+1 week</button><button data-dev="time" data-v="real">Real time</button></div>
       <div><b>Players:</b> <button data-dev="bots" data-v="5">Add 5 competing players</button><button data-dev="bots" data-v="25">Add 25</button><button data-dev="resetme">Give me my attempt back</button><button data-dev="grants">Show rewards paid + credits</button><button data-dev="wipe">Wipe all test data</button></div>
       <div><b>Cheat tests</b> (each uses an attempt; "give me my attempt back" first): <button data-dev="cheat" data-v="edit">Edited score</button><button data-dev="cheat" data-v="speed">Sped-up clock</button><button data-dev="cheat" data-v="forge">Forged recording</button><button data-dev="cheat" data-v="double">Double submit + second device</button></div>
-      <div><b>Preview every game:</b> <select id="devPv">${PW.catalog().map(c => `<option value="${c.key}">${esc(c.icon)} ${esc(c.game)} · ${esc(c.name)}</option>`).join('')}</select><button data-dev="preview">Play (not official)</button></div>
+      <div><b>Preview a race:</b> <select id="devPv">${PW.catalog().map(c => `<option value="${c.key}">${esc(c.name)}</option>`).join('')}</select> <select id="devTh">${PW.games.race.themes.map((t, i) => `<option value="${i}">${t.icon} ${esc(t.name)}</option>`).join('')}</select><button data-dev="preview">Race on a random track (not official)</button></div>
       <pre class="out" id="devOut"${devLast ? '' : ' hidden'}>${esc(devLast)}</pre>`;
   }
   async function devAct(b) {
@@ -350,7 +355,7 @@
       case 'resetme': show(await api('dev', { act: 'resetme' })); break;
       case 'grants': show(await api('dev', { act: 'grants' })); break;
       case 'wipe': if (!confirm('Wipe every test event, attempt and reward?')) return; show(await api('dev', { act: 'wipe' })); break;
-      case 'preview': { const key = $('devPv').value; $('gameOv').hidden = false; PW.play($('gbox'), key, 'devpv-' + Math.random(), { countdown: 3, onEnd: res => { $('gameOv').hidden = true; show('Preview: ' + PW.fmt(PW.variant(key).v.kind, res.score) + ' (not official) · replay ' + PW.replay(key, 'x', res.log).ticks + ' steps'); } }); return; }
+      case 'preview': { const key = $('devPv').value, seed = 'devpv-' + Math.random().toString(36).slice(2) + '~t' + $('devTh').value; $('gameOv').hidden = false; playing = true; const run = PW.play($('gbox'), key, seed, { countdown: 3, onEnd: res => { try { run.stop(); } catch (e) {} playing = false; $('gameOv').hidden = true; $('gbox').innerHTML = ''; const rp = PW.replay(key, seed, res.log); show('Preview race: ' + (res.finished ? PW.fmt('time', res.score) : 'did not finish') + ' (not official) · server replay gives ' + (rp.finished ? PW.fmt('time', rp.score) : 'DNF') + (rp.score === res.score ? ' ✓ identical' : ' ✗ DIFFERENT')); } }); return; }
       case 'cheat': show(await cheat(v)); break;
     }
     await load(); if (!$('view-admin').hidden) loadAdmin();

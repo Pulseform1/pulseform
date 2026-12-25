@@ -5,7 +5,7 @@ const { chromium } = require('playwright'); const path = require('path');
 (async () => {
   const PW = (await import(path.resolve(__dirname, 'dist/pw-engine.mjs'))).default;
   const want = process.argv.slice(2), cat = PW.catalog().filter(c => !want.length || want.includes(c.engine) || want.includes(c.key));
-  const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 900, height: 900 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] }); const p = await b.newPage({ viewport: { width: 900, height: 900 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
   let fails = 0;
   for (const c of cat) {
     await p.goto('file://' + path.resolve(__dirname, 'dist/pw-lab.html') + '?cd=0&g=' + c.key + '&seed=br-' + c.key); await p.evaluate(() => PWLAB.start());

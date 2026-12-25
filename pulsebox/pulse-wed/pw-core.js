@@ -14,7 +14,7 @@
        id, name, icon (one emoji), tagline,
        variants: { <vid>: { name, kind: 'score' | 'time', limit: seconds (hard stop), how: { goal, controls, scoring,
                    length, ends }, max: highest believable score (score games) or min: fastest believable ms (time games) } },
-       make(vid, rng, P) -> game
+       make(vid, rng, P, seed) -> game   (seed: the same string the rng came from, for games that read settings from it)
      }
      game = {
        step(inp)      one 1/60 s step. inp = { down, x, y, k, tap, rel, kp } (see below)
@@ -112,11 +112,11 @@
     const V = PW.variant(key); if (!V) return { error: 'game' };
     const maxTicks = Math.ceil(V.v.limit * PW.HZ) + 2;
     const bad = PW.checkLog(log, maxTicks); if (bad) return { error: bad };
-    const game = V.g.make(V.vid, PW.rng(seed), PW.P), next = PW.inputStepper(log);
+    const game = V.g.make(V.vid, PW.rng(seed), PW.P, String(seed)), next = PW.inputStepper(log);
     let t = 0;
     for (; t < maxTicks && !game.done; t++) { game.step(next(t)); game.events.length = 0; }
     const finished = !!game.done;   /* a time game that hits its limit did not finish: it ranks below everyone who did */
-    return { score: Math.round(game.score), ticks: t, stats: game.stats || {}, kind: V.v.kind, finished };
+    return { score: Math.round(game.score), ticks: t, stats: game.stats || {}, kind: V.v.kind, finished, min: game.minMs || null };
   };
 
   /* ---------- showing a score ---------- */
