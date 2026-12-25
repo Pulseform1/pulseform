@@ -326,7 +326,7 @@ export class PulseWed {
       const r = PW.rng(rand(8)); let made = 0;
       for (let i = 0; i < n; i++) {
         const uid = 'bot-' + rand(5), name = r.pick(names) + r.int(10, 999), t = this.now() - r.int(60000, 3600000);
-        const score = V.v.kind === 'time' ? Math.round((V.v.min || 5000) * r.range(1.4, 4)) : Math.round((V.v.max || 5000) * r.range(.05, .5));
+        const score = V.v.kind === 'time' ? Math.round((V.v.min || 5000) * r.range(2.3, 4.2)) : Math.round((V.v.max || 5000) * r.range(.05, .5));
         this.sql.exec("INSERT OR IGNORE INTO attempts (ev, uid, name, token, started, submitted, status, score, finished, ticks, sim) VALUES (?, ?, ?, ?, ?, ?, 'done', ?, 1, 0, 1)", e.id, uid, name + ' (test)', rand(8), t, t + 40000, score);
         made++;
       }
