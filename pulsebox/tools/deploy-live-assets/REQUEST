@@ -4,4 +4,4 @@
 # publish=no builds and checks everything without changing the site. The workflow is .github/workflows/pulsebox-live.yml.
 commit=9ed30fe314c28dae616975b30d0e043ff0aac904
 publish=no
-message=First GitHub build of the live site (check only)
+message=Check-only build from GitHub (no change to the site)
