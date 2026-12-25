@@ -3,9 +3,11 @@
      00-game.js     the GAME header and shared helpers
      10-pen.js      the hand-drawn look: every picture is drawn three times and flickers between them
      12-art.js      the pictures
+     12b-art2.js    more pictures
      13-more.js     thousands more words by kind (made by tools/wof/build-words.mjs)
      14-words.js    what each word is and does; describing words
-     20-read.js     reading what was written: numbers, describing words, plurals, slips of the pen
+     14b-words2.js  more words
+     20-read.js     reading what was written: numbers, describing words, plurals, slips of the pen, words put together
      40-sound.js    every sound
      50-world.js    monsters, things, and what happens when they meet
      60-draw.js     drawing the page and the screens
@@ -17,6 +19,7 @@ const GAME = {
     'Scribble monsters are coming. Write a word, press Enter, and it comes to life.',
     'Try arrows, a dragon, a wall, rain, banana, eraser, or anything else you can think of.',
     'Add describing words: giant hammer, 5 fire arrows, tiny angry chicken.',
+    'Put words together: knight riding a dragon, cake cannon, rain of frogs, army of cats.',
     'The same word wears out. New words are stronger.',
   ],
   skins: [{ name: 'Classic', price: 0 }],
