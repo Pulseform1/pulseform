@@ -11,7 +11,7 @@
     ['odo', 'Mileage', 'odo', () => { dhuOpen('records'); dhuRecords('odo'); }],
     ['boss', 'Bosses', 'skull', () => { dhuOpen('journal'); dhuJournal('boss'); }],
     ['ach', 'Achievements', 'trophy', () => { dhuOpen('records'); dhuRecords('ach'); }],
-    ['paint', 'Customize', 'shirt', () => dhuOpen('paint')],
+    ['paint', 'Skins', 'skins', () => dhuOpen('skins')],
     ['stats', 'Statistics', 'chart', () => { dhuOpen('records'); dhuRecords('stats'); }],
   ];
   const DH_CCBY = {}; for (const c of DH_CC) DH_CCBY[c[0]] = c;
@@ -62,7 +62,7 @@
         case 'odo': { const mi = d.st.dist / DH_MILE_U, nx = DH_ODO.find(q => !d.odo.c[q.mi]); return [`${f1(mi)} lifetime miles`, nx ? `Next reward at ${fmt(nx.mi)} mi` : 'Every reward collected', nx ? mi / nx.mi : 1]; }
         case 'boss': { const n = d.bx ? Object.keys(d.bx.k).length : 0; return [`${n} of ${DH_BOSS15.length} defeated`, `${d.bx ? d.bx.golds : 0} golden zombies`, n / DH_BOSS15.length]; }
         case 'ach': { const n = Object.keys(d.ach).length; return [`${n} of ${DH_ACH.length} unlocked`, `Collection ${dhCollect().pct}%`, n / DH_ACH.length]; }
-        case 'paint': { const n = DH_COS.filter(c => d.cown[c.id]).length; return [`${n} of ${DH_COS.length} looks`, d.title ? 'Title: ' + d.title : 'No title worn', n / DH_COS.length]; }
+        case 'paint': { const n = DH_SKINS.filter(s => dhSkOwn(s.id)).length, eq = DH_SKBY[d.skin] || DH_SKINS[0]; return [`${n} of ${DH_SKINS.length} skins`, 'Equipped: ' + eq.n, n / DH_SKINS.length]; }
         case 'stats': return [`${fmt(d.st.kills)} zombies`, `${fmt(d.st.waves)} waves · ${Math.floor(d.st.time / 60)} min on the road`, -1];
       }
     } catch (e) {}

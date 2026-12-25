@@ -228,7 +228,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
       <div class="dh-cond"><div class="dh-cbar ${cls}"><b style="width:${hk}%"></b><u></u><em></em><span>CONDITION ${hk}%</span></div><button class="u-btn dh-rep" id="dhRepG"></button></div>
       <button class="dh-drive" id="dhGo"><span class="dh-dp">${DHU_PLAY}</span><span class="dh-dt">DRIVE<small>${esc(env.n)}</small></span><span class="dh-dl"><small>LEVEL</small>${L}${note ? `<em>${note}</em>` : ''}</span></button>
       <div class="dh-cc"><div class="dh-cch"><b>CONVOY COMMAND CENTER</b><button id="dhCC"><i></i>OVERVIEW</button></div><div class="dh-grid g5" style="grid-template-columns:repeat(3,1fr)">
-        <button class="dh-tile" data-v="map" data-c="t">${IC3('map')}Map</button><button class="dh-tile" data-v="paint" data-c="p">${IC3('shirt')}Paint</button><button class="dh-tile" data-v="records" data-c="y">${IC3('trophy')}Records</button>
+        <button class="dh-tile" data-v="map" data-c="t">${IC3('map')}Map</button><button class="dh-tile" data-v="skins" data-c="p">${IC3('skins')}Skins${dhSkClaimable() ? '<i>!</i>' : ''}</button><button class="dh-tile" data-v="records" data-c="y">${IC3('trophy')}Records</button>
       </div></div></div>`;
     dhuClick(dhuE('dhX'), () => dhClose()); dhuClick(dhuE('dhGo'), () => dhuStart(L)); dhuRepBtn(dhuE('dhRepG'), () => dhuGarage());
     for (const b of DHU.el.querySelectorAll('.dh-tile')) dhuClick(b, () => dhuOpen(b.dataset.v));
@@ -372,6 +372,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
 
   /* ---------- the panels (shop, expand, paint, records, levels, build) ---------- */
   function dhuOpen(v) {
+    if (v === 'paint' || v === 'skins') return dhSkOpen();   // the paint shop is now the skin garage (97q)
     DHU.tab = v; { const zz = DHU.el.querySelector('.dh-zoom'); if (zz) zz.remove(); } if (v === 'build') v = DHU.tab = 'deck';
     const sh = document.createElement('div'); sh.className = 'dh-sheet full'; sh.id = 'dhSheet'; sh.style.zIndex = 20;   /* above the garage's labels */
     const title = { deck: 'UPGRADE CARDS', home: 'OVERVIEW', shop: 'EQUIPMENT', expand: 'EXPAND', paint: 'PAINT SHOP', records: 'RECORDS', levels: 'WORLD MAP', map: 'WORLD MAP', craft: 'WORKSHOP', inv: 'INVENTORY', crew: 'CREW', journal: 'JOURNAL' }[v];
@@ -471,13 +472,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   function dhuPaint(cat) {
     cat = cat || DHU.pCat || 'paint'; DHU.pCat = cat; dhuTabs(DH_CCATS.concat([['name', 'Name']]), cat, dhuPaint);
     const d = dhS(), body = dhuE('dhBody');
-    if (cat === 'name') {
-      body.innerHTML = `<div class="dh-list"><div class="dh-li"><div class="tx"><h3>Fortress name</h3><input class="dh-input" id="dhNm" maxlength="22" value="${esc(d.name)}" placeholder="The Rolling Fortress"></div></div><button class="dh-go" id="dhNs">SAVE NAME</button>
-        </div>${dhuTitlesHtml()}`;
-      dhuTitlesWire(body, () => dhuPaint('name'));
-      dhuClick(dhuE('dhNs'), () => { d.name = dhuE('dhNm').value.replace(/[\u0000-\u001f<>&"`\\]/g, '').trim().slice(0, 22); dhSave(); dhuToast('Name saved', 'check'); });
-      return;
-    }
+    if (cat === 'name') return dhuNameTab(body, () => dhuPaint('name'));
     const list = DH_COS.filter(c => c.cat === cat);
     const chip = c => { const v = c.v; if (cat === 'rust') return `background:linear-gradient(90deg,#7d7a72 ${100 - v * 100}%,#8a4a2a 0)`; if (typeof v === 'string' && v[0] === '#') return 'background:' + v; if (v === 'aurora') return 'background:linear-gradient(90deg,#5aff9a,#5ac8ff,#a85aff,#ff5ac8)'; if (v === 'rainbow') return 'background:linear-gradient(90deg,#f44,#fb4,#4f4,#4bf,#a4f)'; return 'background:#3a4050'; };
     body.innerHTML = `<div class="dh-sub" style="margin-bottom:8px">Looks only: no cosmetic changes how the fortress fights.</div><div class="dh-sw">${list.map(c => { const own = d.cown[c.id], on = d.cos[cat] === c.id, why = dhCosWhy(c);
@@ -489,9 +484,18 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
       if (c.how.g) { if (d.gears < c.how.g) return dhuNoGears(c.how.g); dhuAsk(c.n + '?', `Unlock it for ${dhuG(c.how.g)}.`, 'Unlock', () => { if (dhCosGet(c.id)) { dhCosWear(c.id); dhuRefreshG(); } dhuPaint(cat); }); }
       else { dhCosGet(c.id); dhCosWear(c.id); dhuPaint(cat); } });
   }
+  // the fortress's name and the title worn under it (in Records, since the paint shop became the skin garage)
+  function dhuNameTab(body, again) {
+    const d = dhS();
+    body.innerHTML = `<div class="dh-list"><div class="dh-li"><div class="tx"><h3>Fortress name</h3><input class="dh-input" id="dhNm" maxlength="22" value="${esc(d.name)}" placeholder="The Rolling Fortress"></div></div><button class="dh-go" id="dhNs">SAVE NAME</button>
+      </div>${dhuTitlesHtml()}`;
+    dhuTitlesWire(body, again);
+    dhuClick(dhuE('dhNs'), () => { d.name = dhuE('dhNm').value.replace(/[\u0000-\u001f<>&"`\\]/g, '').trim().slice(0, 22); dhSave(); dhuToast('Name saved', 'check'); });
+  }
   // records: statistics, achievements and milestones
   function dhuRecords(tab) {
-    tab = tab || 'stats'; DHU.rTab = tab; dhuTabs([['stats', 'Statistics'], ['ach', 'Achievements'], ['odo', 'Mileage'], ['coll', 'Collection'], ['mile', 'Levels'], ['set', 'Settings']], tab, dhuRecords);
+    tab = tab || 'stats'; DHU.rTab = tab; dhuTabs([['stats', 'Statistics'], ['ach', 'Achievements'], ['odo', 'Mileage'], ['coll', 'Collection'], ['mile', 'Levels'], ['name', 'Name & Title'], ['set', 'Settings']], tab, dhuRecords);
+    if (tab === 'name') return dhuNameTab(dhuE('dhBody'), () => dhuRecords('name'));
     const d = dhS(), st = d.st, body = dhuE('dhBody');
     if (tab === 'stats') {
       const R = [['Highest level', d.best], ['Fortress tier', DH_TIERS[d.tier].n], ['Zombies defeated', fmt(st.kills)], ['Rammed with the plow', fmt(st.rams)], ['Gears collected', fmt(st.gearsAll)], ['Gears now', fmt(d.gears)], ['Miles driven', (st.dist / DH_MILE_U).toFixed(1)],
