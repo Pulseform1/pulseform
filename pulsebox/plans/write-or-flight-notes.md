@@ -14,6 +14,9 @@ plain white page where ink scribble monsters come at you and you may write **any
 - **Famous names** are read as plain things (`PLAIN`), so no brand is ever shown.
 - **Describing words** change size, strength, speed, colour, element, count: "5 giant fire arrows".
 - **Why not write the same word for ever:** each word wears out as it is repeated and new words are 25% stronger. Ink refills slowly.
+- **Balance (Dec 25):** measured with four pretend players (strong words, everyday words, six helpers over and over, only freezing). On Normal
+  everyday words reach about page 6, strong words about page 13 to 15. Helpers cost by health and damage, things that hit the whole page cost more,
+  similar words wear out together, monsters get used to being held still, and health grows faster on later pages (`up`, `up2` in `DIFF`).
 - **Time slows while you type** (most on Easy), so slow typists have a fair game.
 - **Monsters ask questions:** Crosshatch shrugs off blades, Scorcher hates water, Smudge fears light, Gobbler prefers cake.
 - A beaten scribble leaves a proper little drawing on the page; each wave the page turns.
