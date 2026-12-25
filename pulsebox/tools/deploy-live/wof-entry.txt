@@ -1,0 +1,22 @@
+  {
+    id: 'write-or-flight',
+    title: 'Write or Flight',
+    category: 'Action',
+    kind: 'Action · Write any word and it comes to life',
+    tags: ['Words', 'Typing', 'Drawing', 'Creative', 'Funny'],
+    badge: 'NEW',
+    file: 'games/write-or-flight.html',
+    cover: 'media/write-or-flight-cover.jpg',
+    video: 'media/write-or-flight-trailer.mp4',
+    shots: ['media/write-or-flight-shot1.jpg', 'media/write-or-flight-shot2.jpg'],
+    aspect: 16 / 9,
+    pitch: 'Scribble monsters are coming. Whatever you write comes to life to stop them.',
+    blurb: 'You are a little bottle of ink on a plain white page, and the scribbles want to drink you. So write something. Arrows fly, a dragon fights for you, a wall blocks the way, rain washes ink off the page. About 30,000 words work, and you can put them together: a knight riding a dragon, a cake cannon, a rain of frogs, five giant fire arrows. The same word wears out if you repeat it, so keep having new ideas. Get through all 15 pages, or mess about in the Playground.',
+    how: [
+      'Type a word and press Enter. It comes to life on the page.',
+      'Add describing words: giant hammer, 5 fire arrows, tiny angry chicken.',
+      'Put words together: knight riding a dragon, cake cannon, rain of frogs, army of cats.',
+      'Words cost ink, and the same word wears out. New words are stronger.',
+      'Time slows down while you write, so there is no need to type fast.'
+    ]
+  },

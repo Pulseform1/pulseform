@@ -176,13 +176,21 @@ SCRIPT = r"""
 </script>
 <style>
   /* the leaderboard: a player's avatar where their level badge would be */
-  .lvt.lv-av { width: 38px; height: 38px; min-width: 38px; margin: -4px 0; padding: 0; border-radius: 50%; overflow: hidden; background: #1b1f2c; box-shadow: 0 0 0 2px var(--lime), 0 0 12px rgba(198,255,61,.3); animation: avPop .3s ease; }
+  .lvt.lv-av { width: 30px; height: 30px; min-width: 30px; margin: 0; padding: 0; border-radius: 50%; overflow: hidden; background: #1b1f2c; box-shadow: 0 0 0 1.5px var(--lime); animation: avPop .3s ease; }
   .lvt.lv-av::before { content: none; } .lvt.lv-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .lb-mini .lvt.lv-av { width: 30px; height: 30px; min-width: 30px; } .lbv-you .lvt.lv-av { width: 46px; height: 46px; min-width: 46px; }
+  /* always the size of the level badge it stands in for, so no row grows and no name shifts */
+  .lb-mini .lvt.lv-av, .xlb-list .lvt.lv-av { width: 24px; height: 24px; min-width: 24px; margin: -1px 0; } .lbv-you .lvt.lv-av { width: 34px; height: 34px; min-width: 34px; }
   .lvt.lv-av img { transform: scale(1.42); transform-origin: 50% 34%; }
   /* one width for avatars and level badges, so the names line up */
-  .lbv-row { grid-template-columns: 52px 38px 1fr auto auto auto; } .lbv-row .lvt { justify-self: center; } .lb-mini .row .lvt { margin-inline: 2px; } .lb-mini .row .lvt.lv-av { margin-inline: 0; }
-  @media (max-width: 600px) { .lbv-row { grid-template-columns: 34px 38px 1fr auto; } }
+  .lbv-row { grid-template-columns: 52px 34px 1fr auto auto auto; } .lbv-row .lvt { justify-self: center; } .lb-mini .row .lvt { margin-inline: 2px; } .lb-mini .row .lvt.lv-av { margin-inline: 2px; }
+  @media (max-width: 600px) { .lbv-row { grid-template-columns: 34px 34px 1fr auto; } }
+/* phones: the whole header on one line, with small buttons */
+  @media (max-width: 560px) {
+    header.top { gap: 8px; padding: 8px 10px 8px 12px; } header.top .logo { gap: 8px; margin-right: auto; min-width: 0; } header.top .logo .mark { width: 30px; height: 30px; } header.top .logo .word { font-size: clamp(16px, 5.4vw, 22px); }
+    header.top .bug-top { width: 36px; height: 36px; padding: 0; justify-content: center; font-size: 15px; } header.top .lvl-btn { padding: 2px; border-radius: 10px; } header.top .lvl-btn .lv { width: 30px; height: 30px; border-radius: 8px; font-size: 14px; } header.top .lvl-btn .pen { width: 14px; height: 14px; line-height: 14px; font-size: 8px; right: -4px; bottom: -4px; }
+    header.top .acct-btn { height: 36px; padding: 0 10px; font-size: 13px; } header.top .acct-btn.in { position: relative; width: 36px; padding: 0; justify-content: center; } header.top .acct-btn.in .av { width: 26px; height: 26px; } header.top .acct-btn.in .sync { position: absolute; right: 1px; bottom: 1px; box-shadow: 0 0 0 2px var(--bg); }
+  }
+  @media (max-width: 345px) { header.top { gap: 5px; padding: 8px; } header.top .logo { gap: 6px; } header.top .logo .word { font-size: 14px; } header.top .acct-btn { padding: 0 8px; } }
   .pod .av .pod-av { grid-area: 1/1; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; animation: avPop .3s ease; }
   @keyframes avPop { from { transform: scale(.7); opacity: 0; } } @media (prefers-reduced-motion: reduce) { .lvt.lv-av, .pod .av .pod-av { animation: none; } }
 </style>
