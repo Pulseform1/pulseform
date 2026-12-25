@@ -2,6 +2,6 @@
 # push. GitHub then builds that commit of the live branch (claude/sleepy-archimedes-1x0lmv) with its own deploy-live/build.sh,
 # turns it into the normal static-assets build (no 10 MB worker limit) and, if publish=yes, publishes it.
 # publish=no builds and checks everything without changing the site. The workflow is .github/workflows/pulsebox-live.yml.
-commit=9ed30fe314c28dae616975b30d0e043ff0aac904
+commit=32a51265d1153664b808e407d21a6e3cc23d193c
 publish=yes
-message=Static assets from GitHub, with every API route of the embedded worker
+message=Leaderboard: clearer ways to raise your Pulse Score, five new ones, which-games lists
