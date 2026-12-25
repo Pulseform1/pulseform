@@ -36,6 +36,7 @@ FBV=618e65ed   # Fusion or Bust: short eras, builds, timed crises, rival, gadget
 ORV=71d3ddd431392e84c0d0e56d9211a667e60905c8   # Orbitrary: try again on a miss, about 30,000 accepted answers, smarter matching
 AVV=59c907cff6b534393a9548f2460701a724663dc1   # Avatar studio: (before: 5058d536) avatars no bigger than level badges, one-line phone header; the creator page (built from this commit), the avatar banner and its picture, avatars on the account button and profile
 LBW=94983adeff44f0c166de40d67dbecef7c193cb60   # Leaderboard: every way to raise your Pulse Score explained, five new ones (days, busy weeks, favourite games, ratings, avatar), tap-to-show game lists
+RCP=0b868ec166ca9136253660a8d22469f347d62a45   # Daily safety caps for the room servers that stay awake (Delivery Disaster, Arrowwood, The Hollow, arcade games)
 CWH=52b59af   # Cloudwash: revamped look and spray, grime painted kind by kind, richer scenes, a STYLE shop of looks
 cd "$REPO"
 git worktree remove --force "$WT" 2>/dev/null || true; rm -rf "$WT"; git worktree prune; git worktree add -q --detach "$WT" aaed9ca
@@ -186,6 +187,7 @@ python3 "$DIR/family-flag.py" api.js   # Duelpoint: family friendly mode for eve
 python3 "$DIR/dp-admin.py" api.js   # Duelpoint: gifts to a player's gift ID, redeem codes and live events, run from public/dp-admin.html
 python3 "$DIR/rooms-sleep.py" api.js   # multiplayer rooms sleep between messages, so idle rooms cost nothing
 python3 "$DIR/rooms-hub.py" api.js   # every Blastfield match shares one room, so many matches cost one room's time
+git -C "$REPO" show $RCP:pulsebox/tools/room-caps/room-caps.py > /tmp/pbx-room-caps.py && python3 /tmp/pbx-room-caps.py .   # each of those games gets 2 hours of server time a day, so none can run up a bill
 node "$DIR/../mp-menu.mjs" public/games   # the shared multiplayer menu (src/lib/mp.js): every game gets the current one, whatever version its own commit carries
 python3 build-worker.py --embedded | tail -1
 sed -i 's/?v=63ae631d/?v=ed0a37a9/g' worker.js
