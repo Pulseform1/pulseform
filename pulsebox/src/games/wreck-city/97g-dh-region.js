@@ -261,6 +261,11 @@
     DHX.lg = new THREE.Points(pg, new THREE.PointsMaterial({ size: 7, map: X.glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true, fog: false })); DHX.lg.frustumCulled = false; sc.add(DHX.lg);
     DHX.lp = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), basic(0xffffff, { map: X.glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), N);
     DHX.lp.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3); DHX.lp.frustumCulled = false; DHX.lp.count = 0; DHX.lp.renderOrder = 3; sc.add(DHX.lp);
+    // a soft cone of light from each lamp head down to the road (drawn without canvas gradients, so no dither speckle)
+    { const c = document.createElement('canvas'); c.width = 4; c.height = 64; const x = c.getContext('2d'), im = x.createImageData(4, 64); for (let j = 0; j < 64; j++) { const v = Math.round(255 * Math.pow(1 - j / 63, 1.6)); for (let i = 0; i < 4; i++) { const o = (j * 4 + i) * 4; im.data[o] = im.data[o + 1] = im.data[o + 2] = v; im.data[o + 3] = 255; } } x.putImageData(im, 0, 0);
+      const cg = new THREE.CylinderGeometry(.3, 3.1, 7.5, 18, 1, true); cg.translate(0, 3.9, 0);
+      DHX.lc = new THREE.InstancedMesh(cg, basic(0xffffff, { map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide }), N);
+      DHX.lc.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3); DHX.lc.frustumCulled = false; DHX.lc.count = 0; DHX.lc.renderOrder = 3; sc.add(DHX.lc); }
     // lightning: a jagged bolt far down the road
     const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(24 * 3), 3));
     DHX.bl = new THREE.Line(bg, new THREE.LineBasicMaterial({ color: 0xeef4ff, transparent: true, opacity: 0, fog: false, depthWrite: false })); DHX.bl.frustumCulled = false; DHX.bl.visible = false; sc.add(DHX.bl);
@@ -359,15 +364,17 @@
   }
   function dhxLamps(k) {
     const L = DHW.lamps || [], P = DHX.lg.geometry.attributes.position, C = DHX.lg.geometry.attributes.color, n = Math.min(P.count, L.length / 3 | 0), t = DHW.t;
-    DHX.lg.visible = DHX.lp.visible = k > .02 && n > 0;
+    DHX.lg.visible = DHX.lp.visible = DHX.lc.visible = k > .02 && n > 0;
     if (!DHX.lg.visible) { DHW.lamps.length = 0; return; }
     for (let i = 0; i < n; i++) {
       const x = L[i * 3], z = L[i * 3 + 1], id = L[i * 3 + 2], hs = dhHash(id, 77);
       let b = k; if (hs < .16) b *= Math.sin(t * 23 + id) * Math.sin(t * 7.3 + id * 3) > .15 ? 1 : .12; else if (hs < .22) b *= .55 + .45 * Math.sin(t * 2 + id);
       P.setXYZ(i, x, 7.75, z); C.setXYZ(i, 1 * b, .82 * b, .5 * b);
       Dm4.makeScale(10, 1, 10); Dm4.setPosition(x, .11, z); DHX.lp.setMatrixAt(i, Dm4); Dc.setRGB(.55 * b, .42 * b, .22 * b); DHX.lp.setColorAt(i, Dc);
+      Dm4.makeTranslation(x, 0, z); DHX.lc.setMatrixAt(i, Dm4); Dc.setRGB(.2 * b, .16 * b, .09 * b); DHX.lc.setColorAt(i, Dc);
     }
     DHX.lg.geometry.setDrawRange(0, n); P.needsUpdate = C.needsUpdate = true; DHX.lp.count = n; DHX.lp.instanceMatrix.needsUpdate = true; DHX.lp.instanceColor.needsUpdate = true;
+    DHX.lc.count = n; DHX.lc.instanceMatrix.needsUpdate = true; DHX.lc.instanceColor.needsUpdate = true;
     DHW.lamps.length = 0;
   }
   // the deck lights after dark (their colour is a cosmetic); the paint shop shows them while their tab is open
