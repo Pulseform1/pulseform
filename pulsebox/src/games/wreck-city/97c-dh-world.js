@@ -110,7 +110,7 @@
     if (DH_DECKTEX[kind]) return DH_DECKTEX[kind];
     return DH_DECKTEX[kind] = canvasTex(256, 256, (g, w, h) => {
       let sd = 11; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647;
-      const base = { plate: '#868b92', wood: '#86663f', grate: '#4c5056', brass: '#b28c3c', conc: '#97948c', map: '#c8b88a' }[kind] || '#868b92', metal = kind === 'plate' || kind === 'brass' || kind === 'grate';
+      const base = { plate: '#868b92', wood: '#86663f', grate: '#4c5056', brass: '#b28c3c', conc: '#97948c', map: '#c8b88a', snow: '#e8eef6', stone: '#76727a' }[kind] || '#868b92', metal = kind === 'plate' || kind === 'brass' || kind === 'grate';
       g.fillStyle = base; g.fillRect(0, 0, w, h);
       // a soft mottle so the panel is never one flat colour
       for (let i = 0; i < 70; i++) { const x = R() * w, y = R() * h, r = 10 + R() * 30, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, R() < .5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.06)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
@@ -124,6 +124,12 @@
         for (let i = 0; i <= w; i += 16) { g.fillStyle = 'rgba(190,196,204,.5)'; g.fillRect(i, 0, 3, h); } }
       else if (kind === 'map') { g.strokeStyle = 'rgba(90,70,40,.35)'; g.lineWidth = 1.5; for (let i = 0; i <= w; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); }
         g.strokeStyle = '#b83a2a'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, 180); g.bezierCurveTo(70, 120, 150, 230, 256, 150); g.stroke(); g.strokeStyle = '#3a6a9a'; g.lineWidth = 3; g.beginPath(); g.moveTo(60, 0); g.bezierCurveTo(90, 90, 40, 160, 120, 256); g.stroke(); }
+      else if (kind === 'snow') { for (let i = 0; i < 40; i++) { const x = R() * w, y = R() * h, r = 8 + R() * 26, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(120,160,210,.22)'); gr.addColorStop(1, 'rgba(120,160,210,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+        for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(255,255,255,${.4 + R() * .6})`; g.fillRect(R() * w, R() * h, 1.5, 1.5); } g.strokeStyle = 'rgba(110,140,180,.25)'; g.lineWidth = 7; g.beginPath(); g.moveTo(60, 0); g.lineTo(70, h); g.moveTo(190, 0); g.lineTo(180, h); g.stroke(); }
+      else if (kind === 'stone') { for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { const x = c * 64 + (r & 1) * 32, y = r * 64, sh = R() * .14 - .07; g.fillStyle = sh > 0 ? `rgba(255,255,255,${sh})` : `rgba(0,0,0,${-sh})`; g.fillRect(x + 3, y + 3, 58, 58); if (x + 64 > w) g.fillRect(x - w + 3, y + 3, 58, 58);
+          g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x + 3, y + 3, 58, 2); g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(x + 3, y + 59, 58, 2); }
+        g.fillStyle = 'rgba(20,18,22,.7)'; for (let r = 0; r <= 4; r++) g.fillRect(0, r * 64 - 2, w, 4); for (let r = 0; r < 4; r++) for (let c = 0; c <= 4; c++) g.fillRect(c * 64 + (r & 1) * 32 - 2, r * 64, 4, 64);
+        g.strokeStyle = 'rgba(200,160,60,.35)'; g.lineWidth = 2; g.strokeRect(96, 96, 64, 64); }
       else { for (let i = 0; i < 1400; i++) { g.fillStyle = `rgba(0,0,0,${R() * .15})`; g.fillRect(R() * w, R() * h, 1.5, 1.5); } g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(0, 127, w, 2); g.fillRect(127, 0, 2, h); }
       // scuffs and scratches (bright where the paint is worn to bare metal)
       for (let i = 0; i < 26; i++) { const x = R() * w, y = R() * h, a = R() * TAU, L = 6 + R() * 26; g.strokeStyle = metal ? `rgba(225,230,236,${.12 + R() * .18})` : `rgba(255,240,215,${.08 + R() * .1})`; g.lineWidth = R() < .7 ? 1 : 1.8; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); }
@@ -131,7 +137,7 @@
       const eg = (x0, y0, x1, y1) => { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, 'rgba(25,20,15,.3)'); gr.addColorStop(1, 'rgba(25,20,15,0)'); return gr; };
       g.fillStyle = eg(0, 0, 0, 22); g.fillRect(0, 0, w, 22); g.fillStyle = eg(0, h, 0, h - 22); g.fillRect(0, h - 22, w, 22); g.fillStyle = eg(0, 0, 22, 0); g.fillRect(0, 0, 22, h); g.fillStyle = eg(w, 0, w - 22, 0); g.fillRect(w - 22, 0, 22, h);
       // rust: soft orange-brown blooms, kept off the edges so the panel repeats cleanly
-      if (kind !== 'map') for (let i = 0; i < 5; i++) { const x = 20 + R() * (w - 40), y = 20 + R() * (h - 40), r = 6 + R() * 14, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(122,60,24,.38)'); gr.addColorStop(.6, 'rgba(140,80,35,.16)'); gr.addColorStop(1, 'rgba(140,80,35,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+      if (kind !== 'map' && kind !== 'snow' && kind !== 'stone') for (let i = 0; i < 5; i++) { const x = 20 + R() * (w - 40), y = 20 + R() * (h - 40), r = 6 + R() * 14, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(122,60,24,.38)'); gr.addColorStop(.6, 'rgba(140,80,35,.16)'); gr.addColorStop(1, 'rgba(140,80,35,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
       // the welded seam round the panel: a dark groove with a lit lip on one side (drawn at both edges so it repeats)
       if (kind !== 'map') { g.fillStyle = 'rgba(18,18,22,.75)'; g.fillRect(0, 0, w, 2); g.fillRect(0, h - 2, w, 2); g.fillRect(0, 0, 2, h); g.fillRect(w - 2, 0, 2, h);
         g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(2, 2, w - 4, 1.5); g.fillRect(2, 2, 1.5, h - 4); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(2, h - 3.5, w - 4, 1.5); g.fillRect(w - 3.5, 2, 1.5, h - 4); }
@@ -427,11 +433,11 @@
   // Rebuilt whenever the save changes (DH.ver): one merged hull (deck slabs, skirts, rails, plow, cab, deco, every piece's
   // base), a textured deck top, instanced wheels, the turning heads of the equipment, the flag, lights and windows.
   function dhwFortBuild() {
-    const d = dhS(), deck = dhDeckNow(), e = d.exp, CS = DH_CS, cos = c => dhCos(c).v, paint = cos('paint'), rustK = cos('rust'), mark = cos('mark');
-    const old = DHW.fort; if (old) { DHW.sc.remove(old.g); old.g.traverse(o => { if (o.geometry && !o.userData.keep) o.geometry.dispose(); }); for (const m of [old.hlM, old.hlPM, old.hlGM]) if (m) m.dispose(); }
+    const d = dhS(), deck = dhDeckNow(), e = d.exp, CS = DH_CS, SK = dhSkNow(), cos = c => SK && c in SK.cos ? SK.cos[c] : dhCos(c).v, paint = cos('paint'), rustK = cos('rust'), mark = cos('mark');
+    const old = DHSK.shoot ? null : DHW.fort; if (old) { DHW.sc.remove(old.g); old.g.traverse(o => { if (o.geometry && !o.userData.keep) o.geometry.dispose(); }); for (const m of [old.hlM, old.hlPM, old.hlGM]) if (m) m.dispose(); }
     let seed = 7; const sr = () => (seed = seed * 16807 % 2147483647) / 2147483647;
     const wr = 1 + .2 * e.wheel, Yd = wr * 1.15 + .7, b = new GB(), top = new GB(), F = { g: new THREE.Group(), heads: [], wheels: [], ex: [], lights: [], yd: Yd, wr, bulbs: [], sparks: [] };
-    const P = dhPlats(), paintOf = s => s && P[s - 1] && P[s - 1].c && DH_CBY[P[s - 1].c] ? DH_CBY[P[s - 1].c].v : paint;   // a platform can have its own paint (97i)
+    const P = dhPlats(), paintOf = s => SK ? paint : s && P[s - 1] && P[s - 1].c && DH_CBY[P[s - 1].c] ? DH_CBY[P[s - 1].c].v : paint;   // a platform can have its own paint (97i)
     const plate = (pt = paint) => sr() < rustK * .7 ? dhMix(pt, '#7a3a1a', .35 + sr() * .45) : dhMix(pt, '#ffffff', (sr() - .5) * .12);
     const dark = '#3a3d44', steel = '#6b7078', rail = '#4a4d54';
     // which cells are deck, per section; the cab's cells count as deck for the hull
@@ -450,10 +456,11 @@
         const front = nz < z && s === 0 && z === deck.rows0, drop = .45 + .1 * e.armor + (t === 'side' ? -.2 : 0), th = .22 + .02 * e.armor;
         const ox = nx < x ? -th : nx > x ? th : 0, oz = nz < z ? -th : nz > z ? th : 0;
         let pc = plate(pt); if (mark === 'haz' || mark === 'hazgold') pc = ((x + z) & 1) ? '#1c1d21' : mark === 'hazgold' ? '#e8b830' : '#e8c020'; else if (mark === 'check') pc = ((x + z) & 1) ? '#1c1d21' : '#e8e4da'; else if (mark === 'chev' && (front || nz > z)) pc = ((x + z) & 1) ? '#c8302a' : '#e8e4da';
-        segs.push({ k: nx !== x ? 'side' : nz > z ? 'rear' : 'front', mx: (ax + bx2) / 2 + ox, mz: (az + bz) / 2 + oz, ux: ax === bx2 ? 0 : 1, uz: az === bz ? 0 : 1, nx: Math.sign(ox), nz: Math.sign(oz), y1, yb: y1 - .7 - drop, cab: t === 'cab' });
+        segs.push({ k: nx !== x ? 'side' : nz > z ? 'rear' : 'front', mx: (ax + bx2) / 2 + ox, mz: (az + bz) / 2 + oz, ux: ax === bx2 ? 0 : 1, uz: az === bz ? 0 : 1, nx: Math.sign(ox), nz: Math.sign(oz), y1, yb: y1 - .7 - drop, cab: t === 'cab', fr: front, th });
+        if (SK && SK.skirt) pc = SK.skirt(pc, x, z, sr, front);
         b.box(Math.min(ax, bx2 + ox), y1 - .7 - drop, Math.min(az, bz + oz), Math.max(ax, bx2) + Math.max(0, ox), y1 + .05, Math.max(az, bz) + Math.max(0, oz), pc);
         if (e.armor) { const mx = (ax + bx2) / 2 + ox * 1.6, mz = (az + bz) / 2 + oz * 1.6; for (const k of [-.55, .55]) dB(b, mx + (ax === bx2 ? 0 : k), y1 - .35, mz + (az === bz ? 0 : k), .14, .14, .14, '#9a9fa6'); if (sr() < e.armor / 12) dB(b, mx, y1 - .5 - drop * .4, mz, ax === bx2 ? .14 : 1.4, .9, az === bz ? .14 : 1.4, plate()); }
-        if (t !== 'cab' && !front) { const px = ax + ox * .4, pz = az + oz * .4; dB(b, px, y1 + .45, pz, .1, .9, .1, rail); dB(b, (ax + bx2) / 2 + ox * .4, y1 + .88, (az + bz) / 2 + oz * .4, ax === bx2 ? .08 : CS, .08, az === bz ? .08 : CS, rail); F.bulbs.push([(ax + bx2) / 2 + ox * .4, y1 + .95, (az + bz) / 2 + oz * .4]); }
+        if (t !== 'cab' && !front && !SK.edge) { const px = ax + ox * .4, pz = az + oz * .4; dB(b, px, y1 + .45, pz, .1, .9, .1, rail); dB(b, (ax + bx2) / 2 + ox * .4, y1 + .88, (az + bz) / 2 + oz * .4, ax === bx2 ? .08 : CS, .08, az === bz ? .08 : CS, rail); F.bulbs.push([(ax + bx2) / 2 + ox * .4, y1 + .95, (az + bz) / 2 + oz * .4]); }
       }
     }
     // the chassis under each section, axles and wheels
@@ -471,23 +478,26 @@
       if (e.front >= 2) for (let i = 0; i < 4 + e.front; i++) { const x = -w / 2 + .6 + i * (w - 1.2) / (3 + e.front); dK(b, x, .9, zf - dep * (1 - Math.abs(x) / w * .9) - .7, .22, 1.1, '#c8ccd2', 5); const g = new THREE.ConeGeometry(.2, 1.1, 5); b.geo(g, M4(x, .9, zf - dep * (1 - Math.abs(x) / w * .9) - .6, -Math.PI / 2, 0, 0), '#c8ccd2'); g.dispose(); } }
     // the cab
     const cabS = cos('cab'), lvC = Math.min(6, e.cabin + Math.floor(d.tier / 3)), cH = 2.3 + .75 * lvC, cx0 = -2, cx1 = 2, cz0 = 0, cz1 = 4, cy0 = Yd;
-    const win = new GB(), wc = '#ffd27a', glass = '#24303c';
+    const win = new GB(), wc = '#ffd27a', glass = '#24303c', tall = new GB();
+    const C = { Yd, cy0, cH, deck, CS, sr, RX: deck.W / 2 * CS, LZ: deck.L * CS, minZ, maxZ, F, paint, segs, frontFree: minZ >= -.01, hdz: 0 };   // what a skin builds with (97q)
+    if (SK.cab) SK.cab(b, win, tall, C); else
     if (cabS === 'bunker') { dB(b, 0, cy0 + cH * .4, 2.1, 4.2, cH * .8, 3.8, dhMix(paint, '#333', .25)); dR(b, 0, cy0 + cH * .55, .2, 4.2, cH * .7, 1.2, dhMix(paint, '#333', .3), -.5); dB(win, 0, cy0 + cH * .6, -.15, 3.2, .25, .1, wc); for (let i = 0; i < 6; i++) dS(b, -1.6 + i * .64, cy0 + cH * .8 + .2, 3.5, .38, '#b8a878', 1, .6, 1, 6); }
     else if (cabS === 'cathedral') { dB(b, 0, cy0 + cH / 2, 2, 4, cH, 4, '#8a8478'); dK(b, 0, cy0 + cH + 1.4, 2, 3, 2.8, '#5a4a3e', 4, Math.PI / 4); dC(b, 0, cy0 + cH + 3.6, 2, .08, 1.6, '#c8a030', 0, 0, 4); dB(b, 0, cy0 + cH + 4, 2, .7, .1, .1, '#c8a030'); dS(win, 0, cy0 + cH * .7, -.02, .75, wc, 1, 1, .1, 10); dB(win, 0, cy0 + cH * .35, -.02, 2.6, .9, .1, wc); }
     else if (cabS === 'throne') { dB(b, 0, cy0 + cH / 2, 2, 4.2, cH, 4.2, dhMix(paint, '#6a4a2a', .3)); for (let i = 0; i < 5; i++) dK(b, -1.8 + i * .9, cy0 + cH + .5, .2, .28, 1, '#e8b830', 5); dB(b, 0, cy0 + cH, 2, 4.4, .25, 4.4, '#e8b830'); dB(win, 0, cy0 + cH * .55, -.12, 3.4, cH * .45, .1, wc); }
     else if (cabS === 'shack') { dB(b, 0, cy0 + cH / 2, 2, 4, cH, 4, '#7a5a3e'); for (let y = .4; y < cH; y += .5) dB(b, 0, cy0 + y, -.02, 4.02, .06, .04, '#5a3e2a'); dR(b, 0, cy0 + cH + .3, 2, 4.8, .15, 4.8, '#9aa0a8', .2); dC(b, 1.4, cy0 + cH + 1, 3.2, .2, 1.8, '#3a3a3e'); dB(win, -.8, cy0 + cH * .6, -.04, 1.4, .9, .1, wc); }
     else { dB(b, 0, cy0 + cH / 2, 2, 4, cH, 4, dhMix(paint, '#ffffff', .08)); dB(b, 0, cy0 + cH + .1, 2, 4.3, .2, 4.3, dark); dB(b, 0, cy0 + cH * .6, -.06, 3.4, cH * .32, .1, glass); dB(win, 0, cy0 + cH * .6, -.08, 3.2, cH * .26, .06, '#ffe8b0'); for (const s of [-1, 1]) dB(win, s * 2.02, cy0 + cH * .6, 1.6, .08, cH * .26, 1.4, wc); }
-    for (let f = 1; f < lvC; f++) dB(b, 0, cy0 + cH * f / lvC, 2, 4.1, .12, 4.1, dark);
+    if (!SK.cab) for (let f = 1; f < lvC; f++) dB(b, 0, cy0 + cH * f / lvC, 2, 4.1, .12, 4.1, dark);
     { const zf = deck.rows0 * CS, w = (deck.F ? deck.Wf : deck.W) * CS + .4, dep = 1.3 + .45 * e.front; F.saws = []; dhwHullDeco(b, win, F.g, F.saws, segs, { zf, w, dep, hh: Yd - .1 }, d.hull); }
     if (deck.secs.length) dhwPlatDeco(b, win, F, deck, Yd, paintOf); else F.pa = null;   // the convoy's platforms (97i)
+    dhSkBuild(SK, b, win, tall, C);   // the skin's rails and edge dressing, on every outside edge (97q)
     // headlights, the emblem, smokestacks
     const hc = cos('head');
-    for (const s of [-1, 1]) for (let i = 0; i < 1 + (e.front >= 1 ? 1 : 0); i++) { const hx = s * (1.2 + i * .9), hy = Yd + .35; dC(b, hx, hy, -.15 - i * .05, .32, .3, dark, Math.PI / 2, 0, 10); dS(win, hx, hy, -.3, .25, hc, 1, 1, .4, 8); F.lights.push([hx, hy, -.3]); (F.hlP = F.hlP || []).push([hx, hy, -.36]); }
+    for (const s of [-1, 1]) for (let i = 0; i < 1 + (e.front >= 1 ? 1 : 0); i++) { const hx = s * (1.2 + i * .9), hy = Yd + .35, hz = C.hdz; dC(b, hx, hy, hz - .15 - i * .05, .32, .3, dark, Math.PI / 2, 0, 10); dS(win, hx, hy, hz - .3, .25, hc, 1, 1, .4, 8); F.lights.push([hx, hy, hz - .3]); (F.hlP = F.hlP || []).push([hx, hy, hz - .36]); }
     const ems = cos('emb'); if (ems) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), basic(0xffffff, { map: dhwEmbTex(ems), transparent: true })); m.position.set(0, cy0 + cH - .75, -.12); m.rotation.y = Math.PI; F.g.add(m); }
-    const nStacks = 2 + (e.deco >= 3 ? 2 : 0);
+    const nStacks = SK.stacks ? 0 : 2 + (e.deco >= 3 ? 2 : 0); if (SK.stacks) SK.stacks(b, C);
     for (let i = 0; i < nStacks; i++) { const sx = (i % 2 ? 1 : -1) * (1.5 - Math.floor(i / 2) * .6), sz = 3.7, sh = cH + 1.6 + Math.floor(i / 2) * .6; dC(b, sx, cy0 + sh / 2, sz, .22, sh, '#4a4040', 0, 0, 8); dC(b, sx, cy0 + sh, sz, .3, .3, '#2a2626', 0, 0, 8); F.ex.push([sx, cy0 + sh + .2, sz]); }
     // industrial dressing, one more thing per level
-    const D = e.deco, RX = deck.W / 2 * CS, LZ = deck.L * CS;
+    const D = SK.id === 'survivor' ? e.deco : 0, RX = deck.W / 2 * CS, LZ = deck.L * CS;
     if (D >= 1) { dC(b, -1.6, cy0 + cH + 1.5, 3.4, .05, 3, '#2a2a2e', 0, 0, 4); dS(win, -1.6, cy0 + cH + 3, 3.4, .1, '#ff4040'); }
     if (D >= 2) for (const s of [-1, 1]) dC(b, s * (RX + .45), Yd - 1, LZ / 2, .2, LZ * .8, '#6a5a4a', Math.PI / 2, 0, 8);
     if (D >= 4) { dC(b, 1.3, cy0 + cH + .5, 1, .45, .6, '#3a3d44', Math.PI / 2.5, 0, 10); dS(win, 1.3, cy0 + cH + .7, .7, .3, '#fff6d0', 1, 1, .4); }
@@ -513,15 +523,17 @@
     }
     dhConvHeads(F);
     const hull = new THREE.Mesh(b.build(), DHW.M.hull); F.g.add(hull); const ol = new THREE.Mesh(hull.geometry, DHW.M.ol); ol.userData.keep = 1; F.g.add(ol);
-    const dm = DHW.M.deck.clone(); dm.vertexColors = false; dm.map = dhwDeckTex(cos('deck')); dm.color.set(dhMix('#ffffff', paint, .15)).multiplyScalar(.9); const dt2 = new THREE.Mesh(top.build(), dm); F.g.add(dt2);
+    const dm = DHW.M.deck.clone(); dm.vertexColors = false; dm.map = dhwDeckTex(cos('deck')); dm.color.set(SK.deckTint || dhMix('#ffffff', paint, .15)).multiplyScalar(.9); const dt2 = new THREE.Mesh(top.build(), dm); F.g.add(dt2);
     if (win.p.length) { F.win = new THREE.Mesh(win.build(), basic(0xffffff, { vertexColors: true })); F.g.add(F.win); }
+    if (tall.p.length) { F.tall = new THREE.Mesh(tall.build(), dhSkTallMat()); F.g.add(F.tall); }   // a skin's tall tower: see-through on the road (97q)
+    F.skTop = C.tallTop || 0; dhSkFx(F, SK, C);
     // wheels: one instanced mesh, turned every frame
     if (!DHW.G.wheel || DHW.wheelK !== cos('wheel') + (dhS().cos.wheel === 'wheel_spike' ? 's' : '')) {
       const wb = new GB(); dC(wb, 0, 0, 0, 1, .9, '#1c1d21', 0, Math.PI / 2, 14); dC(wb, .02, 0, 0, .55, .95, cos('wheel'), 0, Math.PI / 2, 10); for (let i = 0; i < 8; i++) dB(wb, 0, Math.cos(i / 8 * TAU) * .93, Math.sin(i / 8 * TAU) * .93, .95, .18, .3, '#2a2b30');
       if (dhS().cos.wheel === 'wheel_spike') { const g = new THREE.ConeGeometry(.12, .5, 5); wb.geo(g, M4(.6, 0, 0, 0, 0, -Math.PI / 2), '#c8ccd2'); g.dispose(); }
       DHW.G.wheel = wb.build(); DHW.wheelK = cos('wheel') + (dhS().cos.wheel === 'wheel_spike' ? 's' : '');
     }
-    F.wm = new THREE.InstancedMesh(DHW.G.wheel, DHW.M.v, F.wheels.length); F.wm.userData.keep = 1; F.wm.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(F.wheels.length * 3).fill(1), 3); /* every M.v instanced mesh carries colours: r128 shares one program across them */ F.wm.frustumCulled = false; F.g.add(F.wm);
+    F.wm = new THREE.InstancedMesh(SK.tire ? dhSkWheel(SK) : DHW.G.wheel, DHW.M.v, F.wheels.length); F.wm.userData.keep = 1; F.wm.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(F.wheels.length * 3).fill(1), 3); /* every M.v instanced mesh carries colours: r128 shares one program across them */ F.wm.frustumCulled = false; F.g.add(F.wm);
     // the string lights along the rails
     const lt = cos('lt'); if (lt && F.bulbs.length) { const g = new THREE.SphereGeometry(.12, 6, 4), m = new THREE.InstancedMesh(g, basic(0xffffff), F.bulbs.length); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(F.bulbs.length * 3), 3);
       F.bulbs.forEach((p, i) => m.setMatrixAt(i, Dm4.makeTranslation(p[0], p[1], p[2]))); m.frustumCulled = false; F.g.add(m); F.lt = m; F.ltC = lt; }
@@ -538,6 +550,7 @@
     F.sh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), basic(0x000000, { map: X.shadowTex, transparent: true, depthWrite: false, opacity: .55 })); F.sh.scale.set(deck.half * CS * 2 + 4, 1, maxZ - minZ + 5); F.sh.position.set(0, .04, (minZ + maxZ) / 2); F.g.add(F.sh);
     F.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), DHW.M.dome); F.dome.scale.set(deck.half * CS + 2, 5 + lvC * .4, (maxZ - minZ) / 2 + 2); F.dome.position.set(0, Yd, (minZ + maxZ) / 2); F.dome.visible = false; F.g.add(F.dome);
     F.minZ = minZ; F.maxZ = maxZ; F.len = maxZ - minZ; F.len0 = (deck.L + deck.R - deck.rows0) * CS; F.half = deck.half * CS; F.cabH = cH; F.top = cy0 + cH;
+    if (DHSK.shoot) return F;   // a picture of a skin for its card (97q): not put on the road
     DHW.sc.add(F.g); DHW.fort = F; DHW.fortV = DH.ver; dhpFortBuilt(F, deck, zOf);
   }
   // a headlight beam on the road: narrow and bright at the lamp, wide and faint at the far end, soft at the edges
@@ -967,7 +980,7 @@
       for (const e of F.ex) { const c = exc === 'rainbow' ? '#' + Dc.setHSL((t * .3) % 1, .8, .6).getHexString() : exc; const o = dhFx(exc === '#ffb030' ? 'spark' : 'smoke', fx + e[0], e[1], e[2], rr(-.3, .3), rr(2.5, 3.5), rr(-.3, .3) + (run ? 4 : 0), rr(.8, 1.2), exc === '#ffb030' ? .14 : .22, exc === '#ffb030' ? .05 : .75, c, exc === '#ffb030' ? 3 : -.5); } }
     if (run && cond < .5 && Math.random() < (.5 - cond) * dt * 14) { const p = [fx + rr(-F.half, F.half), F.yd + rr(0, 1), rr(F.minZ, F.maxZ)]; dhSparks(p[0], p[1], p[2], 5); if (cond < .3) dhPuff(p[0], p[1], p[2], 2, '#3a3a3e', .5); if (cond < .15) dhFire(p[0], p[1], p[2], 0, 3, 3, .6); }
     // the shield bubble: shows while charged, flashes on a hit
-    dhpFortFrame(F, dt);
+    dhpFortFrame(F, dt); dhSkFrame(F, dt);
     if (run && run.F.shMax > 0) { const k = run.F.sh / run.F.shMax; F.dome.visible = k > .02; F.dome.material.opacity = .05 + .05 * k + (run.F.shHit || 0) * .25; } else F.dome.visible = false;
   }
 
@@ -1038,6 +1051,7 @@
     DHW.M.road.map.offset.y = (dist / DH_RL) % 1;
     dhwZoneStep(dist); dhwRoamLook(); dhxStep(dt); dhwRoamDraw(); dhwStripStep(dist); dhwFortFrame(dt); dhwCam(dt); dhwWxStep(dt); dhwZDraw(dt); dhwFxStep(dt); dhwObsDraw();
     if (DH.cover) return;   // a full-screen panel hides the road: nothing to draw
+    if (DHSK.open) dhSkView(dt);   // the skin garage (97q)
     const r = X.renderer; r.render(DHW.sc, DHW.cam);
     // the city's resolution rule, lightly: slow frames lower it, fast frames raise it again
     const ms = dt * 1000; DHW.ms = DHW.ms ? DHW.ms * .95 + ms * .05 : 16;

@@ -50,6 +50,10 @@
     // the fortress's condition, as a share of its full condition: it carries over from wave to wave and level to level until it is destroyed
     o.hpK = dhN(d.hpK, 0, 1, 1); if (!(o.hpK > 0)) o.hpK = 1;
     // hull add-ons: id -> level (missing = not owned)
+    // vehicle skins (97q): the ones owned and the one equipped; every save starts with The Survivor
+    o.skOwn = { survivor: 1 }; if (dhO(d.skOwn)) for (const k in d.skOwn) if (DH_SKBY[k]) o.skOwn[k] = 1;
+    o.skin = DH_SKBY[d.skin] && o.skOwn[d.skin] ? d.skin : 'survivor';
+    o.repN = Math.floor(dhN(d.repN, 0, 1000, 0));   // repairs since the last level started
     o.hull = {}; if (dhO(d.hull)) for (const k in d.hull) if (DH_HBY[k]) { const l = Math.floor(dhN(d.hull[k], 0, DH_HMAX, 0)); if (l > 0) o.hull[k] = l; }
     // a brand new fortress comes with two Scrap Plinkers bolted on, so the first level can be fought
     if (!d.v && !o.items.length) { o.items.push({ u: o.uid++, id: 'plink', lv: 1, on: true, s: 0, x: -2, z: 3, r: 0, spent: 0 }, { u: o.uid++, id: 'plink', lv: 1, on: true, s: 0, x: 1, z: 3, r: 0, spent: 0 }); }
