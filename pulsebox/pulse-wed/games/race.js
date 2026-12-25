@@ -301,7 +301,7 @@
     D.circle(c, X(c0.x), Y(c0.z), 10, '#c6ff3d', '#0a0c12', 3);
     /* speed */
     const kmh = Math.round(c0.v * .36); pill(24, H2 - 120, 230, 96); D.text(c, kmh, 140, H2 - 78, 52, c0.boost > 0 ? '#29e0ff' : '#fff', 'center', 900); D.text(c, 'km/h', 140, H2 - 40, 20, 'rgba(255,255,255,.6)', 'center', 800);
-    if (g.t < 240 && !g.done) { c.globalAlpha = Math.max(0, Math.min(1, (240 - g.t) / 60)); D.box(c, W2 / 2 - 330, H2 - 120, 660, 70, 24, 'rgba(8,10,20,.55)'); D.text(c, 'Hold left / right to steer · bottom middle to brake', W2 / 2, H2 - 85, 26, '#fff', 'center', 700); c.globalAlpha = 1; }
+    if (g.t < 240 && !g.done) { c.globalAlpha = Math.max(0, Math.min(1, (240 - g.t) / 60)); const hy = w < h ? H2 - 230 : H2 - 120; D.box(c, W2 / 2 - 330, hy, 660, 70, 24, 'rgba(8,10,20,.55)'); D.text(c, 'Hold left / right to steer · bottom middle to brake', W2 / 2, hy + 35, 26, '#fff', 'center', 700); c.globalAlpha = 1; }
     if (g.msg) { const a = Math.min(1, g.msg.t / 20); c.globalAlpha = a; D.title(c, g.msg.text, W2 / 2, H2 * .34, g.msg.text.length > 12 ? 64 : 96, g.msg.text === 'BOOST!' ? '#29e0ff' : g.msg.text.startsWith('MISSED') ? '#ff8a96' : '#ffd23f'); c.globalAlpha = 1; }
     if (g.done) { D.title(c, g.finishPlace === 1 ? 'YOU WON THE RACE!' : 'FINISH!  ' + ['1st', '2nd', '3rd', '4th', '5th', '6th'][g.finishPlace - 1] + ' place', W2 / 2, H2 * .48, 74, '#ffd23f'); }
     c.restore();
@@ -416,7 +416,7 @@
       g.rivals.forEach((r, i) => { if (r.x == null) { const p = trk.at(r.s, r.lane); r.x = p.x; r.z = p.z; r.h = p.h; } placeCar(rivals[i], r.x, r.z, r.h, r.v); });
       [player, ...rivals].forEach((m, i) => { blobs[i].position.set(m.position.x, .1, m.position.z); blobs[i].rotation.z = m.rotation.y; });
       player.userData.flame.visible = c.boost > 0;
-      const sp = Math.min(1, c.v / VMAX), back = (o.still ? 8 : 5.9 + sp * 1.3) * (portrait ? 1.2 : 1), up = (o.still ? 4 : 2.75 + sp * .4) * (portrait ? 1.3 : 1), hx = Math.cos(c.h), hz = Math.sin(c.h);
+      const sp = Math.min(1, c.v / VMAX), back = (o.still ? 8 : 5.9 + sp * 1.3) * (portrait ? 1.35 : 1), up = (o.still ? 4 : 2.75 + sp * .4) * (portrait ? 1.75 : 1), hx = Math.cos(c.h), hz = Math.sin(c.h);
       const want = new THREE.Vector3(c.x * U - hx * back, up, c.z * U - hz * back), wantLook = new THREE.Vector3(c.x * U + hx * 6.5, 1.25, c.z * U + hz * 6.5);
       if (first) { camPos.copy(want); look.copy(wantLook); first = false; } else { camPos.lerp(want, .32); look.lerp(wantLook, .4); }
       cam.position.copy(camPos); cam.lookAt(look); cam.fov = (portrait ? 72 : 60) + (c.boost > 0 ? 6 : 0) + sp * 5; cam.updateProjectionMatrix();
