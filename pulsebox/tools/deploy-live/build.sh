@@ -35,6 +35,7 @@ HWV=a9af7ed3228b2eb9557f324b9c796e40e806b0c8   # Hearthwake: first release, a tu
 FBV=618e65ed   # Fusion or Bust: short eras, builds, timed crises, rival, gadgets, mini-games, unlocks, daily challenge (page, media and hub entry)
 ORV=71d3ddd431392e84c0d0e56d9211a667e60905c8   # Orbitrary: try again on a miss, about 30,000 accepted answers, smarter matching
 AVV=59c907cff6b534393a9548f2460701a724663dc1   # Avatar studio: (before: 5058d536) avatars no bigger than level badges, one-line phone header; the creator page (built from this commit), the avatar banner and its picture, avatars on the account button and profile
+LBW=94983adeff44f0c166de40d67dbecef7c193cb60   # Leaderboard: every way to raise your Pulse Score explained, five new ones (days, busy weeks, favourite games, ratings, avatar), tap-to-show game lists
 CWH=52b59af   # Cloudwash: revamped look and spray, grime painted kind by kind, richer scenes, a STYLE shop of looks
 cd "$REPO"
 git worktree remove --force "$WT" 2>/dev/null || true; rm -rf "$WT"; git worktree prune; git worktree add -q --detach "$WT" aaed9ca
@@ -179,6 +180,7 @@ git -C "$REPO" show $AVV:pulsebox/public/media/avatar-crew.webp > public/media/a
 python3 /tmp/pbx-av-src/pulsebox/avatar-studio/site/hub-avatar.py public/index.html   # "Make your avatar" banner at the top of the home page, avatar on the account button and profile
 sed -i "s/'picks.html', 'dp-admin.html'\]/'picks.html', 'dp-admin.html', 'avatar-studio.html']/" build-worker.py && grep -q "'avatar-studio.html'" build-worker.py
 cp "$DIR/../../players.js" players.js   # usernames and the leaderboard, with avatars (this branch's copy)
+git -C "$REPO" show $LBW:pulsebox/tools/leaderboard-ways/lb-ways.py > /tmp/pbx-lb-ways.py && python3 /tmp/pbx-lb-ways.py public/index.html players.js   # the leaderboard's "How the Pulse Score works": clearer, five more ways, which games
 python3 "$DIR/beyond-arena.py" api.js   # Legend Maker Arena: ratings to 105, legends past 99 meet each other first
 python3 "$DIR/family-flag.py" api.js   # Duelpoint: family friendly mode for everyone, switched by the owner's code
 python3 "$DIR/dp-admin.py" api.js   # Duelpoint: gifts to a player's gift ID, redeem codes and live events, run from public/dp-admin.html
