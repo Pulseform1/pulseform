@@ -15,8 +15,18 @@ m = re.search(r"\(PIN\[path\] \|\| '([0-9a-f]{40})'\)", w); assert m, 'default m
 DEFAULT = m.group(1)
 ads = re.search(r"'google\.com, (pub-\d+), DIRECT, ([0-9a-f]+)\\n'", w)
 ids = json.loads(re.search(r'const GAME_IDS = (\[.*?\]);', w).group(1)); elite = json.loads(re.search(r'ELITE_IDS = (\[.*?\]);', w).group(1))
+# extra /api/ routes the live build adds to the embedded worker only (Pulse Tokens, Orbitrary, Delivery Disaster rooms, any
+# later ones): every "if (...) return <x>Api(...)" line before the main api() call, copied into the small worker below
+emb_fetch = w[w.index('export default {'):]; emb_fetch = emb_fetch[:emb_fetch.index('return api(request, env, ctx, GAME_IDS, ELITE);')]
+routes = [l.strip() for l in emb_fetch.split('\n') if re.match(r'\s*if \(.*\) return \w+\(request, env', l)]
 # the normal build (writes dist/ and the small worker.js; the embedded one is replaced)
 subprocess.run(['python3', 'build-worker.py'], check=True)
+src0 = open('worker.js', encoding='utf-8').read(); anchor = '    return api(request, env, ctx, GAME_IDS, ELITE);'
+assert src0.count(anchor) == 1, 'api() call not found in the small worker'
+missing = [r for r in routes if r not in src0]
+src0 = src0.replace(anchor, ''.join('    ' + r + '\n' for r in missing) + anchor); open('worker.js', 'w', encoding='utf-8').write(src0)
+for r in routes: assert r in src0, 'route not copied: ' + r
+print('api routes copied from the embedded worker:', len(missing), [re.search(r'return (\w+)\(', r).group(1) for r in missing])
 D = 'dist'
 # media from the commits the live site serves them from
 same = moved = kept = 0
