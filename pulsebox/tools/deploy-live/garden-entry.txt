@@ -1,0 +1,22 @@
+  {
+    id: 'nobodys-garden',
+    title: 'Nobody\'s Garden',
+    category: 'Strategy',
+    kind: 'Idle · Grow a garden over an empty city',
+    tags: ['Idle', 'Relaxing', 'Puzzle', 'Story', 'Long game'],
+    badge: 'NEW',
+    file: 'games/nobodys-garden.html',
+    cover: 'media/nobodys-garden-cover.jpg',
+    video: 'media/nobodys-garden-trailer.mp4',
+    shots: ['media/nobodys-garden-shot1.jpg', 'media/nobodys-garden-shot2.jpg'],
+    aspect: 16 / 9,
+    pitch: 'The city is empty. You are one dandelion in a crack by the bus stop. Take it back.',
+    blurb: 'Everybody left, and nobody is looking after the city. So you do. Spread over real buildings one square at a time, from the bus stop to the tallest tower, and watch the colour come back. Choose what grows where: sunflowers want the roof, lilies want the leaky pipes, and good neighbours help each other. Put two plants side by side and something new might come up. Make the right corner and a hedgehog moves in. Find what people left behind, get through the winters, and find out where they all went. It keeps growing while you are away, for weeks.',
+    how: [
+      'Move over dewdrops to collect sap. On a phone, swipe them.',
+      'Tap a green ring to grow into the next square.',
+      'Feed your plants, then press Sort this place, or plant every square yourself.',
+      'Leave different plants side by side to discover new kinds, and make places animals like.',
+      'When things slow down, let winter come and spend the seeds you keep.'
+    ]
+  },

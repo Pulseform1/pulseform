@@ -1,0 +1,3 @@
+// Builds Nobody's Garden: src/idle/garden/*.js + style.css + page.html -> public/games/nobodys-garden.html (one file)
+import fs from 'fs'; const D = new URL('../src/idle/garden/', import.meta.url), O = new URL('../public/games/nobodys-garden.html', import.meta.url); const js = fs.readdirSync(D).filter(f => f.endsWith('.js')).sort().map(f => fs.readFileSync(new URL(f, D), 'utf8').replace(/if \(typeof module[^\n]*/, '')).join('\n');
+const out = fs.readFileSync(new URL('page.html', D), 'utf8').replace('/*CSS*/', () => fs.readFileSync(new URL('style.css', D), 'utf8')).replace('/*JS*/', () => "(() => {\n'use strict';\n" + js + '\n})();'); fs.writeFileSync(O, out); console.log('nobodys-garden', out.length);
