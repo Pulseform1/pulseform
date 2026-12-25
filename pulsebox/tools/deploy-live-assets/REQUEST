@@ -1,0 +1,7 @@
+# Publish the live Pulsebox site (box.pulseform.org) from GitHub: edit these lines on the pulsebox-live-deploy branch and
+# push. GitHub then builds that commit of the live branch (claude/sleepy-archimedes-1x0lmv) with its own deploy-live/build.sh,
+# turns it into the normal static-assets build (no 10 MB worker limit) and, if publish=yes, publishes it.
+# publish=no builds and checks everything without changing the site. The workflow is .github/workflows/pulsebox-live.yml.
+commit=9ed30fe314c28dae616975b30d0e043ff0aac904
+publish=no
+message=First GitHub build of the live site (check only)

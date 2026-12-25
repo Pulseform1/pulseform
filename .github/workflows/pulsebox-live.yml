@@ -1,0 +1,65 @@
+name: Publish Pulsebox (box.pulseform.org)
+
+# Publishes the live Pulsebox site from GitHub in the normal static-assets mode: pages and media are files Cloudflare
+# serves directly (no 10 MB worker limit, page views don't run the worker) and the worker only handles /, /api/ and /elite/.
+# It starts ONLY when pulsebox/tools/deploy-live-assets/REQUEST changes on this branch (or, once this file is on the default
+# branch, from "Run workflow"). REQUEST names the commit of the live branch to build, publish=yes|no, and the message.
+# Needs the repository secret CLOUDFLARE_API_TOKEN (Cloudflare: Account > Workers Scripts > Edit, for this account).
+on:
+  push:
+    branches: [pulsebox-live-deploy]
+    paths: ['pulsebox/tools/deploy-live-assets/REQUEST']
+  workflow_dispatch:
+    inputs:
+      commit: { description: 'Commit of claude/sleepy-archimedes-1x0lmv to build', required: true }
+      publish: { description: 'Publish to box.pulseform.org (otherwise build and check only)', type: boolean, default: false }
+      message: { description: 'Deploy message', default: 'Published from GitHub' }
+
+concurrency: { group: pulsebox-live, cancel-in-progress: false }
+permissions: { contents: read }
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 5bc70055125c3d8b33c79d12be0f1505
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, filter: 'blob:none' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Read the request
+        id: req
+        env: { IN_COMMIT: '${{ inputs.commit }}', IN_PUBLISH: '${{ inputs.publish }}', IN_MESSAGE: '${{ inputs.message }}' }
+        run: |
+          F=pulsebox/tools/deploy-live-assets/REQUEST
+          if [ -n "$IN_COMMIT" ]; then C="$IN_COMMIT"; P="$IN_PUBLISH"; M="$IN_MESSAGE"
+          else C=$(sed -n 's/^commit=//p' "$F" | head -1); P=$(sed -n 's/^publish=//p' "$F" | head -1); M=$(sed -n 's/^message=//p' "$F" | head -1); fi
+          [ "$P" = yes ] && P=true; [ "$P" = true ] || P=false
+          echo "$C" | grep -Eq '^[0-9a-f]{7,40}$' || { echo "::error::REQUEST: commit= must be a commit id"; exit 1; }
+          git fetch -q origin claude/sleepy-archimedes-1x0lmv
+          git merge-base --is-ancestor "$C" origin/claude/sleepy-archimedes-1x0lmv || { echo "::error::$C is not on claude/sleepy-archimedes-1x0lmv"; exit 1; }
+          { echo "commit=$C"; echo "publish=$P"; echo "message=${M:0:200}"; } >> "$GITHUB_OUTPUT"
+          echo "### Build $C, publish: $P" >> "$GITHUB_STEP_SUMMARY"
+      - name: Check the Cloudflare key is set
+        if: env.CLOUDFLARE_API_TOKEN == ''
+        run: |
+          echo "::error::Add the repository secret CLOUDFLARE_API_TOKEN (Settings > Secrets and variables > Actions > New repository secret). Nothing was built or published."
+          exit 1
+      - name: Build (the live branch's own build, then static assets)
+        env: { C: '${{ steps.req.outputs.commit }}' }
+        run: |
+          git worktree add -q --detach "$RUNNER_TEMP/live" "$C"
+          LIVE="$RUNNER_TEMP/live" WT="$RUNNER_TEMP/wt" bash pulsebox/tools/deploy-live-assets/build-assets.sh
+      - name: Check with Cloudflare (dry run)
+        working-directory: ${{ runner.temp }}/wt/pulsebox
+        run: npx --yes wrangler@4 deploy --dry-run --outdir "$RUNNER_TEMP/out"
+      - name: Publish to box.pulseform.org
+        if: steps.req.outputs.publish == 'true'
+        working-directory: ${{ runner.temp }}/wt/pulsebox
+        env: { MSG: '${{ steps.req.outputs.message }}' }
+        run: |
+          npx --yes wrangler@4 deploy --message "$MSG"
+          echo "Published. Live: https://box.pulseform.org" >> "$GITHUB_STEP_SUMMARY"
