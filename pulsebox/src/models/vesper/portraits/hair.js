@@ -39,7 +39,14 @@ const frontHair2 = g => { const h = layer(), S = (P, w, o) => strand(h, P, w, o)
   return h; };
 
 // ---- the braid, from behind the neck, over the shoulder and down
-const braid2 = g => { const b = layer(), path = curve([[770, 742], [830, 752], [880, 810], [902, 900], [918, 1010], [932, 1120], [938, 1260]]), at = d => { let s = 0; for (let i = 1; i < path.length; i++) { const e = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]); if (s + e >= d) { const q = path[Math.min(path.length - 1, i + 6)], p = path[Math.max(0, i - 6)], l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [...path[i], (q[0] - p[0]) / l, (q[1] - p[1]) / l]; } s += e; } };
+const braid2 = g => { const b = layer(), path = curve([[838, 768], [866, 796], [892, 846], [902, 900], [918, 1010], [932, 1120], [938, 1260]]), at = d => { let s = 0; for (let i = 1; i < path.length; i++) { const e = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]); if (s + e >= d) { const q = path[Math.min(path.length - 1, i + 6)], p = path[Math.max(0, i - 6)], l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [...path[i], (q[0] - p[0]) / l, (q[1] - p[1]) / l]; } s += e; } };
   for (let i = 0; i < 18; i++) { const c = at(8 + i * 32); if (!c) break; const [x, y, tx, ty] = c, s = i % 2 ? 1 : -1, w = Math.min(38, 26 + i * 4), o = layer(), p = (u, v, k) => [x + ty * u * s * w + tx * v, y - tx * u * s * w + ty * v, k]; // u across, v along
     const P = [p(-.15, -30), p(.6, -30), p(1.08, -4), p(.95, 26), p(.3, 46), p(-.5, 54, 1), p(-.42, 18)]; fill(o, P, C.hair); fill(o, [p(-.7, 70, 1), p(-.3, 40), p(.4, 34), p(1.3, 20, 1), p(1.2, 60, 1)], C.hair2, 1); if (s > 0) fill(o, [p(-.4, -40, 1), p(.05, -34, 1), p(.0, 0), p(-.2, 50, 1), p(-.7, 60, 1)], C.hair2, 1); fill(o, [p(.45, -22, 1), p(.86, -4), p(.74, 12, 1), p(.62, -4)], C.hi, 1);
     line(o, [p(.3, -26), p(.55, 0), p(.0, 38)], 2.2, { c: '#6a5a9c' }); line(o, [p(.02, -24), p(.2, 2), p(-.2, 36)], 1.8, { c: '#6a5a9c' }); put(b, o, 1.9); } put(g, b, 1.8); };
+
+// the hair that feeds the braid: down behind the far cheek and round from the nape, drawn tight into a tie
+const gather = g => { const h = layer(), S = (P, w, o) => strand(h, P, w, { sh: .5, belly: .35, root: .9, inkW: 2, ...o });
+  S([[640, 660], [700, 712], [770, 740], [890, 838]], 66, { col: C.hair2, col2: C.hair3 }); S([[660, 610], [724, 690], [790, 738], [890, 838]], 62, { col: C.hair2, col2: C.hair3 });
+  S([[800, 350], [860, 470], [866, 620], [848, 710], [886, 850]], 74, { side: 1 }); S([[760, 380], [820, 500], [820, 620], [816, 710], [880, 846]], 76, {}); S([[700, 500], [744, 610], [776, 694], [820, 750], [884, 846]], 64, {});
+  g.save(); trace(g, [[667, 300], [667, 740], [676, 800], [760, 900], [1000, 900], [1000, 300]]); g.closePath(); g.clip(); put(g, h, 2.5); g.restore(); };
+const tie = g => { const t = layer(), P = [[806, 786], [832, 776], [868, 748]]; line(t, P, 21, { a: 1, b: 1, c: C.mint }); line(t, P.map(p => [p[0] + 2, p[1] + 6]), 8, { a: 1, b: 1, c: C.mint2 }); line(t, P.map(p => [p[0] - 1, p[1] - 5]), 3, { c: '#e6fff6' }); put(g, t, 2.2); };
