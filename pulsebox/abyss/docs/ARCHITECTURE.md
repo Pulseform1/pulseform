@@ -32,11 +32,13 @@ A new region is: an entry in `places.js`, a row in the ground and scatter tables
 3. The solid world is drawn, copied with its depth, and the sea is drawn over the copy (refraction, reflection, foam, shore waves).
 4. One pass adds air haze, or, below the surface, water colour, light shafts and particles in the water. Then glow, tone curve and edge smoothing.
 
+Light on solid things: the sun (or moon) with three shadow layers fitted to the view (`render/sunshadow.js`), the sky as a small captured dome (`render/sky.js`) whose lower half is the sea or, on land, the sunlit ground around you (`Game.bounce`), a room box that dims the sky light under a roof (`ROOMS` in `world/props.js`), and soft dark spots under the player's soles.
+
 The number of lights never changes and all shaders are built during loading, so nothing compiles in the middle of play.
 
 ### Keeping it fast
 - Terrain: a quadtree of tiles made in workers, finer near the camera, never more than a few uploads a frame.
-- Everything scattered is instanced, with three detail levels and billboards beyond them.
+- Everything scattered is instanced, with three detail levels and billboards beyond them. Leaves beyond 16 m dissolve instead of filling in, and lose their gloss.
 - `core/assets.js` loads meshopt geometry and KTX2 textures. What stands near the start is loaded before play; the reef and the other islands follow while you play, nearest first.
 - Presets Low, Medium, High, Ultra and Custom (`PRESETS` in `render/renderer.js`), and the internal resolution drops by itself when the frame rate does.
 
@@ -53,6 +55,8 @@ Where it is kept (`client/save/store.js`):
 1. The browser: the main copy plus two rolling backups. If the main copy is damaged the newest whole backup is used.
 2. The Pulsebox hub, which carries the main copy to the player's account like it does for every game.
 3. The ABYSS save service (`server/abyss-server.js`): one Durable Object per account. It cleans every save, compares it with the one it holds (`plausible`: could real play have produced this in the time that passed?), refuses what could not have happened, and keeps earlier versions the player can return to.
+
+The page sends a save at every step that matters (a sale, a quest step, sleep, leaving the page) and otherwise every two and a half minutes. A save the server puts off or that gets lost on the way is sent again. The server takes up to four in quick succession, then one every two and a half seconds.
 
 If two copies went separate ways, the title screen shows both and the player picks. The other one is kept.
 
@@ -83,6 +87,7 @@ Cost: rooms close when empty and each has a daily limit, like the other Pulsebox
 | a fish | `shared/data/fish.js`, a model `fish_<id>.glb` |
 | an item, rod or upgrade | `shared/data/items.js` |
 | a place, page or quest | `shared/data/story.js`, and where it stands in `client/world/layout.js` |
+| a small find on the beach or the sea bed | a shape function in `client/world/finds.js` (the bag uses the same model for its picture) and an entry in `shared/data/items.js` |
 | a building or prop | a model, one line in `client/world/layout.js` |
 | a boat | a hull model with the anchors listed in `ASSET-BRIEF.md`; `client/boat/boat.js` floats anything with a list of contact points |
 | a setting | `DEF` in `client/main.js` and a row in `client/ui/panels.js` |

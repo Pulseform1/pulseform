@@ -7,7 +7,7 @@ import { STRIDE } from './scatter.js';
 import { grassGeo, seagrassGeo, spongeGeo, fanGeo, starGeo } from './shapes.js';
 const C = (...h) => h.map(x => new THREE.Color(x));
 // far away the leaflets are finer than a pixel: let part of the pixels through instead of filling the frond in
-const LEAFY = '{ float fl = smoothstep(16., 58., distance(uCamPos, vWp)); if (fl > 0.) { float ig = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); diffuseColor.a = mix(diffuseColor.a, step(.12 + ig * .80, diffuseColor.a), fl); } }';
+const LEAFY = '{ float fl = smoothstep(16., 58., distance(uCamPos, vWp)); if (fl > 0.) { float ig = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); diffuseColor.a = mix(diffuseColor.a, step(.30 + ig * .36, diffuseColor.a), fl); } }';
 // lod: distance limits of each level. far: also drawn as a billboard beyond the last level. wind 'attr' = weights painted on the model
 const K = {
   palm_a: { lod: [17, 62, 250], far: true, wind: 'attr', shadow: 2, r: 9, tr: .5 }, palm_b: { lod: [17, 62, 250], far: true, wind: 'attr', shadow: 2, r: 8, tr: .5 }, palm_c: { lod: [17, 62, 250], far: true, wind: 'attr', shadow: 2, r: 10, tr: .5 }, palm_young: { lod: [12, 45, 160], far: true, wind: 'attr', shadow: 2, r: 3, tr: .5 }, banana: { file: 'banana_plant', lod: [13, 50, 180], far: true, wind: 'attr', shadow: 1, r: 3, tr: .7 },
