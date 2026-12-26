@@ -6,7 +6,7 @@ export function buildTile(W, x, z, size, n) {            // square tile with its
   const k = n + 1, V = k * k + 4 * k, P = new Float32Array(V * 3), N = new Int8Array(V * 4), G = new Uint8Array(V * 4), g = {}, cx = x + size / 2, cz = z + size / 2, drop = Math.max(.6, s * 1.6);
   const put = (v, i, j, d) => {
     const q = (j + 1) * m + i + 1, h = H[q], a = (H[q - 1] - H[q + 1]) / (2 * s), b = (H[q - m] - H[q + m]) / (2 * s), l = 1 / Math.hypot(a, 1, b), wx = x + i * s, wz = z + j * s; P[v * 3] = wx - cx; P[v * 3 + 1] = h - d; P[v * 3 + 2] = wz - cz; N[v * 4] = a * l * 127; N[v * 4 + 1] = l * 127; N[v * 4 + 2] = b * l * 127;
-    W.ground(wx, wz, h, Math.hypot(a, b), g); G[v * 4] = g.reef * 255; G[v * 4 + 1] = g.rock * 255; G[v * 4 + 2] = g.grass * 255; G[v * 4 + 3] = g.silt * 255; };
+    W.ground(wx, wz, h, Math.hypot(a, b), g); G[v * 4] = g.mx * 255; G[v * 4 + 1] = g.my * 255; G[v * 4 + 2] = g.grass * 255; G[v * 4 + 3] = g.silt * 255; };
   let v = 0; for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) put(v++, i, j, 0);
   for (let i = 0; i < k; i++) put(v++, i, 0, drop); for (let i = 0; i < k; i++) put(v++, i, n, drop); for (let j = 0; j < k; j++) put(v++, 0, j, drop); for (let j = 0; j < k; j++) put(v++, n, j, drop);
   return { P, N, G, lo, hi, cx, cz };

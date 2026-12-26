@@ -2,6 +2,7 @@
 // Runs in the workers, on the page, on the server and in the tests, and always gives the same answer.
 import { rand2, sat, smooth, lerp } from './rng.js'; import { makeNoise } from './noise.js'; import { PLACES, PLACE, WORLD_SEED, LIMIT } from './data/places.js';
 const smin = (a, b, k) => { const h = sat(.5 + .5 * (b - a) / k); return b + (a - b) * h - k * h * (1 - h); }, smax = (a, b, k) => -smin(-a, -b, k);
+export const MIX = [[.22, .62], [.372, .628]];
 export function makeWorld(seed = WORLD_SEED) {
   const A = makeNoise(seed), B = makeNoise(seed + 101), P = PLACE, inf = { w: {}, reef: 0, rock: 0, edge: 0, hole: 0 };
   // how much a place shapes the ground at a point: 1 inside, fading out over its rim
@@ -30,10 +31,14 @@ export function makeWorld(seed = WORLD_SEED) {
     if (o) { o.reef = reef; o.rock = rock; o.edge = e; o.hole = hole; o.y = y; } return y;
   };
   const inff = { w: {}, reef: 0, rock: 0 };
+  // The ground's picture needs its borders between the grid's corners, so for reef and rock it also gets values that run on past 0 and 1 (mx, my).
+  // The shader turns them back into weights with smoothstep over MIX
+  const back = (o, m) => m[0] + (m[1] - m[0]) * (.5 - Math.sin(Math.asin(1 - 2 * o) / 3));
   // 0..1 weights: reef (coral grows here), rock, grass (sea grass), silt (soft and dark). What is left is sand
   const ground = (x, z, y, slope, out = {}) => {
     height(x, z, inff); const w = inff.w, n = A.fbm(x * .034, z * .034, 2), n2 = B.n2(x * .13, z * .13), deep = smooth(-62, -40, y);
-    const rock = sat(Math.max(smooth(.80, 1.35, slope + n2 * .2), inff.rock * .9 * smooth(-.5, .3, n + .3))), reef = sat(smooth(.22, .62, inff.reef + n2 * .12) * deep * (1 - rock * .25) + (w.kelp || 0) * .12);
+    const steep = slope + n2 * .2, bare = inff.rock * .9 * smooth(-.5, .3, n + .3), corals = inff.reef + n2 * .12, rock = sat(Math.max(smooth(.80, 1.35, steep), bare)), grown = smooth(.22, .62, corals), reef = sat(grown * deep * (1 - rock * .25) + (w.kelp || 0) * .12), full = sat(grown * deep + (w.kelp || 0) * .12);
+    out.mx = sat(Math.abs(full - grown) < .002 ? corals : back(full, MIX[0])); out.my = sat(Math.max(steep / 2.15, back(bare, MIX[1]) - .3 * (1 - smooth(0, .15, bare))));
     out.rock = rock; out.reef = reef; out.grass = sat(((w.meadow || 0) * smooth(-.42, .05, n + .10) + smooth(-24, -18, y) * smooth(.22, .5, n) * .7 * (1 - (w.garden || 0))) * (1 - reef) * (1 - rock)); out.silt = sat((w.marigold || 0) * .85 + smooth(-105, -150, y) + (w.station || 0) * .5) * (1 - rock * .8); out.w = w; out.edge = inff.edge; out.hole = inff.hole; return out;
   };
   const normal = (x, z, e = .5, o = [0, 1, 0]) => { const a = height(x - e, z) - height(x + e, z), b = height(x, z - e) - height(x, z + e), l = 1 / Math.hypot(a, 2 * e, b); o[0] = a * l; o[1] = 2 * e * l; o[2] = b * l; return o; };
