@@ -22,6 +22,9 @@ Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bo
 `battle.html` + `battle.js`: Vesper against the Snuffer (`shadow.py`). Build with `PY=... ./build.sh`, then `PY=... ./build-battle.sh`; the page is `/tmp/vesper/vesper-battle.html`.
 
 - The queen waits with the looping `wait` move; an attack then joins its normal timeline at `JOIN[...]` in `summon.js`, and her pose blends across.
-- `ACT` holds the enemy's poses, `SK` the attacks and damage, `WEAK` what it fears, `PLAN` its turns, `SH`/`SP` the camera shots (wide and phone).
+- `foe.js` is the enemy in motion: `ACT` holds poses as goals and `SPR` the spring each joint chases them on. `node pose.cjs vesper-battle.html out.jpg claw:.95:-60` photographs any pose.
+- `arena.js` holds the rooms. `ROOMS.candleVault` is the first; a new one is a function that fills a `Kit` with solids and lights and returns `step(t)`. Then `new Arena('name', ...)`. The room is cut away in front of the camera and its upper half burns off when the queen is out.
+- Nothing is loosed until `aim()` is confirmed.
+- `SK` the attacks and damage, `WEAK` what it fears, `PLAN` its turns, `SH`/`SP` the camera shots (wide and phone).
 - Every wait goes through `sleep()` on one clock, so `play.cjs` can press keys, take stills and record frame by frame. `soak.cjs` has a bot play whole battles.
 - Lettering: Grenze and Grenze Gotisch, SIL Open Font License, embedded in the page.
