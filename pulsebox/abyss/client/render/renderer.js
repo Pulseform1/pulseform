@@ -1,7 +1,7 @@
 // Owns the frame. On light presets everything is lit, hazed and toned in one go and only smoothed afterwards; the heavier ones keep
 // more brightness steps and add a glow around bright things.
 import * as THREE from 'three';
-import { SEA, WATER, OUT, TONE, F, put } from './sea.js'; import { setQ } from './seamat.js'; import { bake } from './bake.js'; import { Shadow } from './shadow.js'; import { Light } from './light.js'; import { pass, draw, rt, triangle, HASH } from './gpu.js';
+import { SEA, WATER, OUT, TONE, F, put } from './sea.js'; import { setQ, depthMat } from './seamat.js'; import { bake } from './bake.js'; import { Shadow } from './shadow.js'; import { Light } from './light.js'; import { pass, draw, rt, triangle, HASH } from './gpu.js';
 export const PRESETS = {
   low: { name: 'Low', about: 'School Chromebooks and older laptops', scale: .75, dpr: 1, hdr: false, vfog: true, lamps: 2, taps: 1, nmap: false, gloss: false, shafts: true, shadow: 1024, reach: 24, every: 3, bloom: 0, veg: .72, near: .75, view: 105, tex: 512, snow: 420, crowd: .6 },
   medium: { name: 'Medium', about: 'Newer laptops and phones', scale: .9, dpr: 1, hdr: false, lamps: 3, taps: 1, nmap: true, gloss: true, shafts: true, shadow: 1024, reach: 26, every: 2, bloom: 0, veg: .9, near: 1.3, view: 130, tex: 1024, snow: 800, crowd: .8 },
@@ -46,6 +46,13 @@ export class Renderer {
   }
   // build every shader before it is first needed
   async compile(objs) { const r = this.r, l = [].concat(objs), t = r.getRenderTarget(); if (!l.length) return; r.setRenderTarget(this.A); let ps; try { ps = l.map(o => r.compileAsync(o, this.camera, this.scene)); } catch (e) { console.warn('compile', e); } finally { r.setRenderTarget(t); } if (ps) await Promise.race([Promise.all(ps).catch(() => {}), new Promise(k => setTimeout(k, 25000))]); }
+  // Draw every new thing once, alone, into a picture nobody sees. Its shape and its textures reach the graphics chip in a quiet moment
+  // instead of in the middle of a swim. pace: milliseconds to leave between two of them
+  async warm(objs, pace = 0) {
+    const r = this.r, L = [], t = this.tiny ||= rt(8, 8, { depthBuffer: true }), s = this.alone ||= new THREE.Scene(); s.matrixWorldAutoUpdate = false; for (const o of [].concat(objs)) o.traverse?.(m => { if (m.isMesh && m.geometry && !m.userData.warm) L.push(m); }); if (this.shadow.rt !== this.shadowReady) r.initRenderTarget(this.shadowReady = this.shadow.rt);   /* every material reads the shadow picture, so it has to exist */
+    const one = (m, mat) => { const was = [m.visible, m.count, m.frustumCulled, m.material, r.getRenderTarget()]; m.visible = true; m.frustumCulled = false; if (m.isInstancedMesh) m.count = 1; if (mat) m.material = mat; s.children = [m]; try { r.setRenderTarget(t); r.render(s, this.camera); } catch (e) { console.warn('warm', e); } r.setRenderTarget(was[4]); m.visible = was[0]; if (m.isInstancedMesh) m.count = was[1]; m.frustumCulled = was[2]; m.material = was[3]; s.children = []; };
+    for (const m of L) { if (m.userData.warm) continue; m.userData.warm = 1; one(m); const d = m.userData.shade || (m.userData.caster ? m : null); if (d) one(d, d.userData.dep ||= depthMat(d.material)); if (pace) await new Promise(k => setTimeout(k, pace)); }
+  }
   world(target = this.A) { const r = this.r; r.setRenderTarget(target); r.clear(true, true, false); r.render(this.scene, this.camera); }
   frame() {
     const r = this.r, cam = this.camera, q = this.q; r.info.reset(); cam.updateMatrixWorld(); this.shadow.update(this.casters, cam.position, this.light.sun, this.shadowK ?? 0); this.world();
