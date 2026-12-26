@@ -47,7 +47,7 @@ export class Renderer {
   setQuality(q) {
     this.q = q; const r = this.r; this.fft?.dispose(); this.fft = new OceanFFT(r, q.fft); if (!this.ocean) { this.ocean = new Ocean({ ...q, texN: q.fft }); this.water.add(this.ocean.group); } else this.ocean.build({ ...q, texN: q.fft });
     if (!this.clouds) this.clouds = new Clouds(r, U, q.clouds, q.cloudSteps); else { this.clouds.steps = q.cloudSteps; if (this.clouds.size !== q.clouds) { this.clouds.alloc(q.clouds); if (this.ready) this.clouds.full(); } }
-    this.caustics?.rt.dispose(); this.caustics = new Caustics(r, q.caustics, q.caustics > 300 ? 150 : 90); this.ripples ||= new Ripples(r); const s = this.sun.shadow; s.mapSize.set(q.shadow, q.shadow); s.camera.far = q.shadowFar; s.splits = q.shadowFar > 100 ? [7.5, 34] : [6, 22]; s.map?.dispose(); s.map = null; s.needsUpdate = true;
+    this.caustics?.rt.dispose(); this.caustics = new Caustics(r, q.caustics, q.caustics > 300 ? 150 : 90); this.ripples ||= new Ripples(r); const s = this.sun.shadow; s.mapSize.set(q.shadow, q.shadow); s.camera.far = q.shadowFar; s.layers = q.shadowFar < 60 ? 2 : 3; s.splits = q.shadowFar > 100 ? [7.5, 34] : q.shadowFar > 60 ? [6.5, 24] : [9, 9]; s.map?.dispose(); s.map = null; s.needsUpdate = true;
     this.post.quality(q); if (this.cssW) this.resize(this.cssW, this.cssH, true); this.paramKey = '';
   }
   resize(w, h, force) {
@@ -77,7 +77,7 @@ export class Renderer {
   maps() { for (let c = 0; c < 3; c++) { U['uDisp' + c].value = this.fft.disp(c); U['uSlope' + c].value = this.fft.slope(c); } }
   // world light in rough candela terms, used to set exposure the way an eye would
   expose(dt, under, depth) {
-    const k = U.uKeyColor.value, y = Math.max(.12, U.uKeyDir.value.y), a = U.uAmbient.value, E = U.uSunE.value; let L = (k.x * .2 + k.y * .7 + k.z * .1) * y * .30 + (a.x * .2 + a.y * .7 + a.z * .1) * E * 3.1416 * .55; if (under) L *= .5 * Math.exp(-depth * .035) + .06; L *= 1 - .62 * (this.roof || 0);   // eyes open up under a roof 
+    const k = U.uKeyColor.value, y = Math.max(.12, U.uKeyDir.value.y), a = U.uAmbient.value, E = U.uSunE.value; let L = (k.x * .2 + k.y * .7 + k.z * .1) * (y * .30 + .034 * (1 - y)) + (a.x * .2 + a.y * .7 + a.z * .1) * E * 3.1416 * .55; if (under) L *= .5 * Math.exp(-depth * .035) + .06; L *= 1 - .62 * (this.roof || 0);   // eyes open up under a roof 
     const want = 1.28 / Math.pow(L + .0025, .80) ; const cap = Math.min(want, 5.5 + 1.8 * U.uNight.value); this.exposure += (cap - this.exposure) * (dt > 1 ? 1 : 1 - Math.exp(-Math.max(0, dt) * (cap > this.exposure ? .9 : 2.2))); return this.exposure;
   }
   frame(dt, opt = {}) {
