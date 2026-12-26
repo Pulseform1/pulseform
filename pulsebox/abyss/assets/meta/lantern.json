@@ -2,7 +2,7 @@
  "id": "lantern",
  "kind": "model",
  "file": "models/lantern.glb",
- "bytes": 3658524,
+ "bytes": 3632960,
  "source": "original geometry (Python and Blender); surfaces made from Poly Haven scans: green_metal_rust wood_table_worn wood_cabinet_worn_long metal_plate wool_boucle rough_linen fabric_leather_02",
  "author": "original",
  "licence": "CC0",

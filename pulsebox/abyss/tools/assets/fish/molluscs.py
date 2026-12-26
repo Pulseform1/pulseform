@@ -234,7 +234,7 @@ def cuttlefish(path):
         """Sandy skin full of tiny colour cells. Returns colour, large and small noise."""
         n, m = fbm3(P * 26, 4, seed), fbm3(P * 110, 3, seed + 1)
         dc, rc = cells3(P * 620, seed + 2, .95)
-        c = pwc([(0, '#7a6344'), (.4, '#a18a62'), (.7, '#bda680'), (1, '#d4c29c')], np.clip(.52 + .9 * (n - .5) + .5 * (m - .5), 0, 1))
+        c = pwc([(0, '#5c452b'), (.4, '#806443'), (.7, '#9c8058'), (1, '#b89d74')], np.clip(.52 + .9 * (n - .5) + .5 * (m - .5), 0, 1))
         c = mix(c, '#4d3522', (1 - ss(.18, .36, dc)) * (.25 + .45 * rc)); return c, n, m
 
     b = Body(at, (0, 0, 512, 228), 1., end=.2205, nose=None, org=ORG,
@@ -260,14 +260,14 @@ def cuttlefish(path):
     w1 = fbm(x * 46, s * 30, 4, 7) - .5
     bar = np.sin(2 * np.pi * (s / .0118 - .95 * np.abs(x) / .03 + 1.35 * w1 * 2 + .25 * np.sin(np.abs(x) * 260 + 6 * w1)))
     zeb = ss(-.10, .50, bar) * ss(1.0, 1.25, sp) * ss(.003, .012, y) * ss(.012, .03, s) * ss(.212, .195, s)
-    c = mix(c, '#45301f', zeb * (.62 + .3 * m)); c = mix(c, '#e0d3b4', ss(.35, .9, -bar) * ss(1.0, 1.25, sp) * up * .32 * ss(.012, .03, s))
-    c = mix(c, '#5b432c', ss(1.05, .7, sp) * .55 * (.6 + .6 * m)); c = mix(c, '#efe6cc', bell(sp - 1.08, .09) * .6 * (y > 0))
+    c = mix(c, '#35210f', zeb * (.66 + .3 * m)); c = mix(c, '#d6c49c', ss(.35, .9, -bar) * ss(1.0, 1.25, sp) * up * .30 * ss(.012, .03, s))
+    c = mix(c, '#4a331e', ss(1.05, .7, sp) * (.35 + .75 * ss(.40, .62, fbm3(P * 70, 4, 23)))); c = mix(c, '#e3d5b0', bell(sp - 1.08, .06) * .42 * (y > 0))
     dc, rc = cells3(P / .0135, 11, .9)
-    dot = (1 - ss(.10, .19, dc)) * (rc < .45) * up
+    dot = (1 - ss(.07, .14, dc)) * (rc < .40) * up
     c = mix(c, '#f3ecd6', dot * .85)
-    c = mix(c, mix('#cfc8b0', '#bcd0c0', ss(.4, .65, n)), ss(.002, -.012, y) * .82)                 # pale, faintly green belly
+    c = mix(c, mix('#b9b096', '#a5bcaa', ss(.4, .65, n)), ss(.002, -.012, y) * .80)                 # pale, faintly green belly
     c = mix(c, '#4d3522', ss(.56, .70, fbm3(P * 60, 3, 19)) * ss(-.002, -.010, y) * ss(-.030, -.016, y) * .45)
-    c = mix(c, '#f1ead6', bell(s - .0042, .0016) * .5); c = mix(c, '#3a2718', bell(s - .0085, .0030) * .30 * up)
+    c = mix(c, '#e3d5b0', bell(s - .0040, .0012) * .4); c = mix(c, '#3a2718', bell(s - .0085, .0030) * .30 * up)
     b.carve(.0009 * dot + .0005 * (m - .5) + .00025 * (fbm3(P * 420, 2, 6) - .5) - .0002 * zeb)
     b.put(c, 1, .44 + .1 * (m - .5), 0, 1 - .4 * ss(.004, 0, s))
 
@@ -278,12 +278,12 @@ def cuttlefish(path):
               wid=[(.002, .0140), (.007, .0235), (.016, .0315), (.028, .0372), (.038, .0392), (.050, .0365), (.066, .0315), (.080, .0290)], mid=.5, kt=.86, kb=.9)
     P = hd.P0
     er = np.linalg.norm((P - EYE) / [1., .95, 1.1], axis=-1)
-    hd.lift(.0085 * bell(er, .0150) - .0022 * bell(er, .0085) + .0016 * (fbm3(P * 40, 3, 8) - .5)); hd.finish_shape(2)
+    hd.lift(.0085 * bell(er, .0150) - .0040 * bell(er, .0095) + .0016 * (fbm3(P * 40, 3, 8) - .5)); hd.finish_shape(2)
     c, n, m = hide(hd.P0, 9)
     c = mix(c, '#4d3522', ss(.50, .68, fbm3(P * 48, 3, 13)) * ss(-.006, .008, P[..., 1]) * .55)
     c = mix(c, '#e8ddc2', bell(er - .0165, .0022) * .35); c = mix(c, '#3b2819', bell(er - .0128, .0022) * .45)
     st = np.sin(np.arctan2(P[..., 0], P[..., 1] + .004) * 8 + 5 * (n - .5))
-    c = mix(c, '#efe6cc', ss(.75, 1., st) * ss(.030, .005, hd.s) * .5); c = mix(c, mix('#cfc8b0', '#bcd0c0', n), ss(-.004, -.016, P[..., 1]) * .7)
+    c = mix(c, '#efe6cc', ss(.75, 1., st) * ss(.030, .005, hd.s) * .5); c = mix(c, mix('#b9b096', '#a5bcaa', n), ss(-.004, -.016, P[..., 1]) * .7)
     hd.carve(.0005 * (m - .5)); hd.put(c, 1, .44, 0, 1 - .35 * ss(.055, .080, hd.s) - .3 * bell(er - .0125, .003))
 
     # skirt, arms, siphon ---------------------------------------------------------------------------------------------------------------------------
@@ -304,32 +304,33 @@ def cuttlefish(path):
     K_ = Patch(at, 'skirt', (0, 368, 512, 48), skirt, out=(0, 1, 0))
     u, v = K_.u, K_.v
     n, m = fbm(u * 30, v * 3, 4, 5), fbm(u * 140, v * 5, 3, 6)
-    c = mix(pwc([(0, '#8f7a56'), (.5, '#a39478'), (1, '#b4ab98')], np.clip(v + .3 * (n - .5), 0, 1)), '#5f4a32', ss(.52, .70, m) * .45)
-    c = mix(c, '#f0ead8', bell(v - .16, .045) * .75 + bell(v - .955, .035) * .6); c = mix(c, '#6d88a0', ss(.70, .92, v) * .30)
+    c = mix(pwc([(0, '#7d6643'), (.5, '#8d7b5c'), (1, '#9c917c')], np.clip(v + .3 * (n - .5), 0, 1)), '#5f4a32', ss(.52, .70, m) * .45)
+    c = mix(c, '#e8dfc6', bell(v - .16, .040) * .65 + bell(v - .955, .035) * .5); c = mix(c, '#6d88a0', ss(.70, .92, v) * .30)
     K_.carve(.0003 * np.sin(u * 420) * ss(.1, .4, v)); K_.put(c, 1, .42, 0, 1 - .3 * ss(.12, 0, v))
 
     A = Patch(at, 'arm', (204, 232, 220, 52), lambda u, v: np.stack([0 * u, v * .05, u * .10], -1), out=(1, 0, 0))
     u, v = A.u, A.v                                                        # v: 0 the outer side .. 1 the inner side with the suckers
     n, m = fbm(u * 9, v * 4, 4, 5), fbm(u * 40, v * 16, 3, 6)
-    c = pwc([(0, '#7f684a'), (.5, '#a48e68'), (1, '#c4ae88')], np.clip(.5 + .9 * (n - .5) + .5 * (m - .5), 0, 1))
+    c = pwc([(0, '#5f482d'), (.5, '#84694a'), (1, '#a88e66')], np.clip(.5 + .9 * (n - .5) + .5 * (m - .5), 0, 1))
     c = mix(c, '#4a3524', ss(.1, .7, np.sin(u * 30 + 5 * (n - .5) * 2)) * ss(.62, .40, v) * .5); c = mix(c, '#f2ead6', bell(v - .30, .045) * ss(.02, .15, u) * ss(1., .85, u) * .85)
     dc, *_ = cells(u * 54, v * 9, 4, .5)
     c = mix(c, mix('#d9c8a8', '#f4ecdc', 1 - ss(.18, .30, dc)), ss(.70, .80, v))
     A.carve(.0004 * (m - .5) + .0005 * (1 - ss(.15, .4, dc)) * ss(.70, .80, v)); A.own_relief(.10, .05); A.put(c, 1, .44)
-    I = Eye(at, 'eye', (204, 288, 76, 76), (284, 288, 140, 28), hd, EYE + [.0050, .0006, .0010], unit(np.array([1., .10, .28])), .0098, bulge=.50, lid=(1.55, .20), open_=.86, lift=.02)
+    p0, n0, _, _ = hd.near((EYE + [.012, .001, .002])[None])
+    I = Eye(at, 'eye', (204, 288, 76, 76), (284, 288, 140, 28), hd, p0[0], unit(n0[0] + [.6, .05, .20]), .0098, bulge=.48, lid=(1.62, .20), open_=.84, lift=.06)
     X, Y = I.X, I.Y
     rr, an = np.hypot(X, Y), np.arctan2(Y, X)
     f1 = fbm(np.cos(an) * 6 + rr * 2, np.sin(an) * 6 + 5, 4, 4)
     c = pwc([(0, '#8d7a4c'), (.5, '#c3ab70'), (1, '#7a6238')], np.clip(rr + .6 * (f1 - .5), 0, 1)) * (.75 + .5 * f1)[..., None]
     # the W: a sagging dark band with a peak in the middle
-    w_ = np.abs(Y - (-.30 + 1.05 * np.abs(np.abs(X) - .37))) - (.115 + .05 * bell(np.abs(X) - .37, .16))
-    W_ = np.maximum(w_, np.abs(X) - .70)
+    w_ = np.abs(Y - (-.14 + .21 * np.cos(2 * np.pi * X / .76) - .05 * bell(X, .2))) - (.095 + .055 * bell(np.abs(X) - .38, .16))
+    W_ = np.maximum(w_, np.abs(X) - .72)
     c = mix(c, '#f4edd4', bell(W_ - .050, .038) * .85); c = mix(c, '#050504', ss(.020, -.020, W_)); c = mix(c, '#2d2010', ss(.86, 1.02, rr) * .8)
     I.ball.put(c, 1, .07)
     c, n, m = hide(I.lid.P, 15)
     I.lid.put(mix(mix(c, '#e8ddc2', bell(I.lid.v - .5, .2) * .4), '#2f2014', ss(.34, .05, I.lid.v) * .85), 1, .42, 0, 1 - .3 * ss(.3, 0, I.lid.v))
     hd.dab('#0d0a07', 1 - ss(.0050, .0078, np.linalg.norm((P - EYE) * [.25, 1.3, 1.], axis=-1)), .15)
-    flat_rect(at, 'pap', (284, 320, 56, 24), lambda u, v: (mix(mix('#8a7350', '#c3ae86', fbm(u * 6, v * 6, 3, 3)), '#efe6cc', bell(np.hypot(u - .5, v - .5), .2) * .8), .5))
+    flat_rect(at, 'pap', (284, 320, 56, 24), lambda u, v: (mix(mix('#6b5334', '#9c8058', fbm(u * 6, v * 6, 3, 3)), '#c9b48a', bell(np.hypot(u - .5, v - .5), .2) * .7), .5))
     sp_ = Path([(0, -.0195, .058), (0, -.0265, .074), (0, -.0300, .089), (0, -.0312, .098)], up=(0, 1, 0))
     Sf = Patch(at, 'siphon', (344, 320, 80, 44), tube(sp_, [(0, .0080, .0105), (.5, .0062, .0078), (.93, .0046, .0056), (1, .0038, .0046)]), wrap=True)
     c, n, m = hide(Sf.P0, 21); Sf.put(mix(mix(c, '#d5cdb6', .6), '#1b1410', ss(.955, .985, Sf.u)), 1, .45)
@@ -339,24 +340,24 @@ def cuttlefish(path):
     wb = lambda P, u, v: (np.sin(np.pi * np.clip((ORG - P[:, 2]) / .22, 0, 1)) ** .7, 0, 0)
     L = [Mesh() for _ in range(3)]
     b.mesh(L[0], b.u_of_s(np.array([0, .0022, .0065, .018, .034, .054, .076, .098, .120, .142, .162, .180, .195, .208, .216, .2200])), [0, .13, .26, .39, .50, .62, .75, .88, 1], wb, both=True, seam=True, sig=(1, 1), pole=(0, 1))
-    b.mesh(L[1], b.u_of_s(np.array([0, .010, .050, .100, .150, .190, .2200])), [0, .24, .50, .75, 1], wb, both=True, seam=True, sig=(6, 6), pole=(0, 1))
-    b.mesh(L[2], b.u_of_s(np.array([0, .070, .160, .2200])), [0, .50, 1], wb, both=True, seam=True, sig=(9, 9), pole=(0, 1))
+    b.mesh(L[1], b.u_of_s(np.array([0, .008, .030, .060, .095, .130, .165, .195, .2200])), [0, .20, .36, .50, .68, .84, 1], wb, both=True, seam=True, sig=(6, 6), pole=(0, 1))
+    b.mesh(L[2], b.u_of_s(np.array([0, .050, .110, .170, .2200])), [0, .30, .55, 1], wb, both=True, seam=True, sig=(9, 9), pole=(0, 1))
     hd.mesh(L[0], hd.u_of_s(np.array([0, .004, .012, .022, .030, .038, .046, .056, .080])), [0, .16, .30, .42, .56, .70, .85, 1], nil, both=True, seam=True, sig=(1, 1), pole=(1, 0))
-    hd.mesh(L[1], hd.u_of_s(np.array([0, .014, .036, .080])), [0, .32, .62, 1], nil, both=True, seam=True, sig=(5, 5), pole=(1, 0))
+    hd.mesh(L[1], hd.u_of_s(np.array([0, .012, .028, .040, .080])), [0, .26, .48, .74, 1], nil, both=True, seam=True, sig=(5, 5), pole=(1, 0))
     hd.mesh(L[2], hd.u_of_s(np.array([0, .034, .080])), [0, .5, 1], nil, both=True, seam=True, sig=(8, 8), pole=(1, 0))
     wk = lambda P, u, v: (0, np.clip(v, 0, 1), 0)
-    K_.mesh(L[0], 26, [0, .45, 1], wk, both=True); K_.mesh(L[1], 11, [0, 1], wk, both=True, bake=False); K_.mesh(L[2], 5, [0, 1], wk, both=True, bake=False)
+    K_.mesh(L[0], 34, [0, .45, 1], wk, both=True); K_.mesh(L[1], 11, [0, 1], wk, both=True, bake=False); K_.mesh(L[2], 5, [0, 1], wk, both=True, bake=False)
     I.mesh(L[0], 14, (.5, 1.), (0, .3, .65, 1), nil); I.mesh(L[1], 7, (1.,), None, nil)
     Sf.mesh(L[0], [0, .5, .93, 1], 6, nil, fix=close_v)
     for i, (deg, ln, fat, dr) in enumerate(((20, .094, 1.0, 0.), (60, .092, .95, -.001), (108, .090, .95, -.003), (152, .096, 1.15, -.005))):
         a = np.radians(deg)
-        r0 = np.array([np.sin(a) * .0215, np.cos(a) * .0150 - .001, .066])
+        r0 = np.array([np.sin(a) * .0185, np.cos(a) * .0120 - .001, .056])
         q = np.linspace(0, 1, 60)[:, None]
-        tip = np.array([r0[0] * .42 + .0035, r0[1] * .42 - .0285, .066 + ln])
-        md = np.array([r0[0] * 1.12, r0[1] * 1.0 - .0045, .066 + ln * .52])
+        tip = np.array([r0[0] * .45 + .0035, r0[1] * .5 - .0285, .066 + ln])
+        md = np.array([r0[0] * 1.28, r0[1] * 1.25 - .0045, .066 + ln * .45])
         C_ = curve((r0, md, tip), 60)
-        for lod, k, sides in ((0, [0, .14, .30, .48, .66, .82, .93, 1], 6), (1, [0, .45, .85, 1], 3), (2, [0, .55, 1], 3)):
-            if lod == 2 and i in (1, 2):
+        for lod, k, sides in ((0, [0, .14, .30, .48, .66, .82, .93, 1], 6), (1, [0, .35, .65, .90, 1], 4), (2, [0, .55, 1], 3)):
+            if lod == 2 and i == 1:
                 continue
             k = np.array(k)
             j = np.round(k * 59).astype(int)
@@ -364,11 +365,173 @@ def cuttlefish(path):
             w = np.zeros((len(k), 4)); w[:, 2] = k ** 1.4; w[:, 3] = (i + .5) / 4 * .5
             for fl in (False, True):
                 w2 = w.copy(); w2[:, 3] += .45 * fl
-                stalk(L[lod], at, 'arm', C_[j], R, w2, sides, k, vs=(0, 2.), up=(np.sin(a), np.cos(a), 0), flip=fl)
+                stalk(L[lod], at, 'arm', C_[j], R, w2, sides, k, vs=(0, 2. if lod < 2 else .8), up=(-np.sin(a), -np.cos(a), 0), flip=fl)
     pp = [(q_, v_) for q_, v_ in ((.040, .20), (.066, .27), (.092, .18), (.118, .27), (.146, .19), (.168, .28), (.055, .37), (.130, .37))]
     B, N_ = b.point(b.u_of_s(np.array([p[0] for p in pp])), np.array([p[1] for p in pp]))
-    domes(L[0], at, 'pap', B, N_ + [0, .25, 0], [.0030] * len(pp), [.0028] * len(pp), seg=5, both=True, w=lambda P, u, v: (np.sin(np.pi * np.clip((ORG - P[:, 2]) / .22, 0, 1)) ** .7, 0, 0))
+    domes(L[0], at, 'pap', B, N_ + [0, .25, 0], [.0030] * len(pp), [.0019] * len(pp), seg=5, both=True, w=lambda P, u, v: (np.sin(np.pi * np.clip((ORG - P[:, 2]) / .22, 0, 1)) ** .7, 0, 0))
     move = ('float b = sin(t * 2.2) * .5 + .5 * sin(t * 2.2 - .7); p *= vec3(1. + sway.r * .045 * b, 1. + sway.r * .06 * b, 1.); float f = p.z * 72. - sign(p.x) * .3; p.y += sway.g * (.0095 * sin(t * 5.5 + f) * mix(.7, 1.3, k)); p.z += sway.g * .003 * cos(t * 5.5 + f); '
             'float g = sway.b, h = sway.a * 6.28; p.x += g * (.0045 * sin(t * .8 + h) + .0020 * sin(t * 1.9 + h * 2.)); p.y += g * (.0050 * sin(t * .63 + h * 1.4) + .016 * k - .004); p.y += .0025 * sin(t * .9);')
     info = dict(common='Common cuttlefish', latin='Sepia officinalis', length=.35, speed=.25, move=move)
     return finish('cuttlefish', [(f'cuttlefish_LOD{i}', m) for i, m in enumerate(L)], at, path, nsize=(512, 512), osize=(256, 256), info=info)
+
+
+# ------------------------------------------------------------------ giant squid (Architeuthis dux), 9 m from the tip of the mantle to the end of the long tentacles
+def giant_squid(path):
+    """Swims mantle first: +Z is the pointed end with the fins, the arms trail behind. The origin is the middle of the whole length.
+    COLOR_0: R = mantle (pump), G = way along an arm in shares of the longest tentacle (0 .. 1), B = phase of that arm, A = fin edge."""
+    at, Z0 = Atlas(1024, 512), 4.5
+
+    def hide(P, seed=3, k=1.):
+        """Wine-red skin, in places worn to silver, with fine wrinkles."""
+        n, m, g = fbm3(P * 3.4 * k, 4, seed), fbm3(P * 15 * k, 3, seed + 1), fbm3(P * 80 * k, 2, seed + 2)
+        c = pwc([(0, '#4a1812'), (.35, '#702a1e'), (.65, '#94442f'), (1, '#b56a50')], np.clip(.46 + 1.0 * (n - .5) + .5 * (m - .5), 0, 1))
+        sl = ss(.55, .72, fbm3(P * [6 * k, 6 * k, 2.6 * k], 4, seed + 5)) * (.4 + .6 * ss(.4, .6, m))
+        c = mix(c, pwc([(0, '#a88a7c'), (1, '#d8c3b4')], m), sl * .50)
+        dc, rc = cells3(P * 42 * k, seed + 7, .95)
+        c = mix(c, '#3a0f0b', (1 - ss(.12, .30, dc)) * .35 * rc)
+        return c * (1 + .18 * (g - .5))[..., None], n, m, g, sl
+    r_ = [(.012, .014), (.05, .030), (.12, .052), (.25, .086), (.42, .119), (.65, .152), (.90, .174), (1.15, .185), (1.40, .186), (1.60, .180), (1.72, .172), (1.76, .165)]
+    b = Body(at, (0, 0, 512, 208), 1., end=1.76, nose=(0, 0), org=Z0, top=[(a, .97 * q) for a, q in r_], bot=[(a, -.97 * q) for a, q in r_], wid=[(a, 1.04 * q) for a, q in r_], mid=.5, kt=1., kb=1., dens=[(0, .8), (1.76, 1.1)])
+    s, x, y = b.s, b.P0[..., 0], b.P0[..., 1]
+    f = ss(1.50, 1.76, s)
+    b.move(np.stack([0 * x, 0 * x, -.060 * f * bell(np.hypot(x, np.minimum(y - .10, 0) * 2), .060) * (y > 0) - .025 * f * bell(np.abs(x) - .11, .05) * (y < 0)], -1).astype(F))      # three points of the collar
+    q = np.clip(1 - (1.76 - s) / .030, 0, 1)
+    b.move(-b.N0 * (.022 * (1 - np.sqrt(np.maximum(1 - q * q, 0))))[..., None])
+    b.lift(.006 * (fbm3(b.P0 * 5, 3, 3) - .5) * ss(.1, .4, s) + .004 * bell(x, .03) * (y > 0) * ss(.3, .6, s)); b.finish_shape(3)
+    P = b.P0
+    c, n, m, g, sl = hide(P)
+    up = ss(-.12, .10, y)
+    c = c * (.86 + .22 * up)[..., None]
+    an = np.arctan2(x, y)
+    wr = 1 - np.abs(2 * fbm(P[..., 2] * 26, an * 7, 4, 9) - 1)            # wrinkles that run round it
+    lw = 1 - np.abs(2 * fbm(P[..., 2] * 5, an * 30, 3, 12) - 1)
+    b.carve(-.0012 * wr ** 7 - .0008 * lw ** 8 + .0024 * (m - .5) + .0008 * (g - .5))
+    c = mix(c, c * .62, wr ** 8 * .38 + lw ** 9 * .22); c = mix(c, '#d8c3b4', bell(1.76 - s, .010) * .5)
+    sc = strokes(P[..., 2], an * .18, 22, 8, (2.7, 4.5, -.5, .5), (.05, .28), (.0018, .0042), 0., .8)
+    c = mix(c, '#d9c6b8', sc * .5); b.carve(-.0012 * sc)
+    b.put(c, 1, .40 + .10 * (m - .5) - .06 * sl, 0, 1 - .15 * wr ** 7 - .4 * ss(1.735, 1.76, s))
+
+    # head ------------------------------------------------------------------------------------------------------------------------------------------------
+    ZH = Z0 - 1.62
+    hr = [(0, .100), (.05, .115), (.12, .133), (.20, .144), (.28, .141), (.36, .124), (.44, .108), (.50, .100)]
+    hd = Body(at, (516, 0, 240, 208), 1., end=.50, nose=None, org=ZH, name='head', top=[(a, .92 * q) for a, q in hr], bot=[(a, -.92 * q) for a, q in hr], wid=hr, mid=.5, kt=.95, kb=.95)
+    EYE = np.array([.138, .012, ZH - .235]); ER = .074
+    P = hd.P0
+    er = np.linalg.norm((P - EYE) / [1.4, 1, 1], axis=-1)
+    hd.lift(.030 * bell(er, .095) - .014 * bell(er, .055) + .006 * (fbm3(P * 12, 3, 5) - .5)); hd.finish_shape(2)
+    P = hd.P
+    c, n, m, g, sl = hide(P, 11, 1.3)
+    ra = np.arctan2(P[..., 1] - EYE[1], P[..., 2] - EYE[2])
+    fold = np.sin(2 * np.pi * (er / .0125 + 1.2 * (fbm(np.cos(ra) * 3 + er * 20, np.sin(ra) * 3, 3, 4) - .5) * 2)) * ss(.078, .088, er) * ss(.150, .105, er)
+    hd.carve(.0022 * fold + .0024 * (m - .5) + .0008 * (g - .5)); c = mix(c, c * .55, np.clip(-fold, 0, 1) * .55); c = mix(c, '#c9ab9a', bell(er - .083, .006) * .45)
+    c = mix(c, c * .7, ss(.10, .0, hd.s))
+    hd.put(c, 1, .42 + .1 * (m - .5), 0, 1 - .5 * ss(.14, .06, hd.s) - .25 * np.clip(-fold, 0, 1))
+
+    # fins: two rounded lobes at the pointed end ----------------------------------------------------------------------------------------------------------------
+    def lobe(u, v):
+        """u front .. back along the mantle, v root .. edge"""
+        u, v = np.asarray(u, float), np.asarray(v, float)
+        sa = .030 + .660 * u
+        w = .235 * np.sin(np.pi * np.clip(.04 + .90 * u, 0, 1)) ** .75 + .012
+        rt = b.wid(sa) - .010
+        sweep = .09 * v * (1 - 2 * u) * .6 - .10 * v * v
+        return np.stack([rt + w * v, b.top(sa) * .52 * (1 - v) + .020 * v + .030 * np.sin(u * 6.) * v * v, Z0 - sa + sweep], -1)
+    K_ = Patch(at, 'fin', (760, 0, 264, 148), lobe, out=(0, 1, 0))
+    c, n, m, g, sl = hide(K_.P, 21, 1.2)
+    st = np.sin(2 * np.pi * (K_.u * 34 + 1.4 * (fbm(K_.u * 8, K_.v * 3, 3, 4) - .5) * 2))
+    K_.carve(.0022 * st * ss(.05, .3, K_.v) + .0016 * (m - .5)); K_.put(mix(c, '#b98a78', ss(.6, 1., K_.v) * .35) * (1 + .05 * st)[..., None], 1, .42, 0, 1 - .35 * ss(.12, 0, K_.v))
+
+    # arms, tentacles, clubs -----------------------------------------------------------------------------------------------------------------------------------------
+    def limb(name, rect, lu, lv, cnt, size, inner, seed):
+        """v: 0 the outer side .. 1 the inner side with two rows of suckers"""
+        q = Patch(at, name, rect, lambda u, v: np.stack([0 * u, v * lv, u * lu], -1), out=(1, 0, 0))
+        u, v = q.u, q.v
+        c, n, m, g, sl = hide(np.stack([0 * u, v * lv, u * lu], -1), seed, 1.6)
+        t = u * cnt
+        dc = np.full(u.shape, 9., F)
+        for k, vv in ((0, inner + (1 - inner) * .30), (.5, inner + (1 - inner) * .80)):
+            i = np.floor(t + k); dc = np.minimum(dc, np.hypot((t + k - i - .5) / .46, (v - vv) / ((1 - inner) * .25)))
+        i_ = ss(inner - .04, inner + .02, v)
+        c = mix(c, mix('#c9a492', '#e4cfc0', n), i_ * .85)
+        disc_, rim, cup = 1 - ss(size * .92, size * 1.05, dc), bell(dc - size * .80, .13), 1 - ss(size * .30, size * .62, dc)
+        ok = ss(.01, .05, u) * ss(1., .97, u)
+        c = mix(c, '#ecdccf', disc_ * ok * .8); c = mix(c, '#7a4a3c', cup * ok * .8); c = mix(c, '#fbf4ea', rim * ok * .6)
+        w = 1 - np.abs(2 * fbm(u * lu * 20, v * 6, 3, seed + 3) - 1)
+        q.carve(.0020 * (m - .5) * (1 - i_) - .0016 * w ** 7 * (1 - i_) + ok * (.0100 * disc_ + .0050 * rim - .0120 * cup) * (lv / .36)); q.own_relief(lu, lv)
+        q.put(c, 1, .40 + .08 * (m - .5), 0, 1 - .45 * cup * ok - .15 * w ** 7)
+    limb('arm', (0, 212, 768, 64), 2.8, .32, 78, .95, .60, 31)
+    limb('tent', (0, 280, 1024, 24), 6.0, .13, 10, .2, 1.2, 37)
+    limb('club', (772, 212, 252, 64), .80, .26, 15, 1.0, .52, 41)
+    fu = Path([(0, -.120, ZH - .12), (0, -.150, ZH - .22), (0, -.156, ZH - .33), (0, -.150, ZH - .42)], up=(0, 1, 0))
+    Fu = Patch(at, 'funnel', (504, 356, 150, 80), tube(fu, [(0, .062, .080), (.45, .050, .064), (.92, .036, .046), (1, .030, .040)]), out='away', wrap=True)
+    c, n, m, g, sl = hide(Fu.P, 51, 1.4)
+    Fu.carve(.002 * (m - .5)); Fu.put(mix(mix(c, '#c9a492', .35), '#140807', ss(.965, .985, Fu.u)), 1, .42)
+
+    # the eye, as big as a dinner plate ---------------------------------------------------------------------------------------------------------------------------------------
+    p0, n0, _, _ = hd.near((EYE + [.06, 0, 0])[None])
+    I = Eye(at, 'eye', (0, 308, 200, 200), (204, 308, 296, 44), hd, p0[0], unit(n0[0] + [.8, .04, -.06]), ER, bulge=.40, lid=(1.34, .13), open_=.97, lift=-.06)
+    X, Y = I.X, I.Y
+    rr, an = np.hypot(X, Y), np.arctan2(Y, X)
+    f1 = .65 * fbm(np.cos(an) * 10 + rr * 3, np.sin(an) * 10 + 5, 4, 4) + .35 * fbm(an * 26, rr * 3, 3, 6)
+    PR = .60
+    c = pwc([(0, '#5a4a36'), (.35, '#a08a62'), (.65, '#d6c7a0'), (1, '#8a7452')], np.clip((rr - PR) / (1 - PR) * .9 + .55 * (f1 - .5), 0, 1)) * (.72 + .56 * f1)[..., None]
+    c = mix(c, '#c9d2cc', bell(rr - PR - .055, .022) * .55); c = mix(c, '#2a1d14', bell(rr - PR - .012, .020) * .8)
+    deep = pwc([(0, '#0d1a22'), (.7, '#060a0e'), (1, '#020303')], rr / PR)
+    c = mix(c, deep, 1 - ss(PR - .012, PR + .010, rr))
+    c = mix(c, '#3a5a68', bell(np.hypot(X + .16, Y - .20), .15) * .35 * (rr < PR)); c = mix(c, '#1d120d', ss(.90, 1.03, rr) * .85)
+    I.ball.put(c, 1, .04, 0, 1 - .4 * ss(.86, 1.02, rr))
+    a, v = I.lid.u * 2 * np.pi, I.lid.v
+    c, n, m, g, sl = hide(I.lid.P, 61, 3.)
+    fd = np.sin(2 * np.pi * (v * 3.2 + .35 * fbm(np.cos(a) * 4 + 3, np.sin(a) * 4 + v, 3, 8))) * ss(.06, .2, v) * ss(1., .75, v)
+    I.lid.carve(.0030 * fd + .002 * (m - .5))
+    I.lid.put(mix(mix(hd.skin(I.lid.P, 4), c, .6), '#1d0c09', ss(.26, .03, v) * .9) * (1 + .10 * fd)[..., None], 1, .34, 0, 1 - .4 * ss(.22, 0, v) - .15 * np.clip(-fd, 0, 1))
+    hd.dab('#070809', 1 - ss(ER * .62, ER * .78, er), .08); hd.dab('#b8a57c', bell(er - ER * .86, ER * .12) * .8)
+
+    # meshes -----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+    pump = lambda P, u, v: (ss(.0, .75, (Z0 - P[:, 2]) / 1.76) * ss(1.80, 1.45, Z0 - P[:, 2]) * .6 + ss(.3, 1.2, Z0 - P[:, 2]) * .4, 0, 0)
+    nil = lambda P, u, v: (0, 0, 0)
+    L = [Mesh() for _ in range(3)]
+    b.mesh(L[0], b.u_of_s(np.array([0, .012, .05, .12, .21, .31, .42, .54, .67, .81, .95, 1.09, 1.23, 1.37, 1.50, 1.61, 1.70, 1.745, 1.7595])), [0, .125, .25, .375, .5, .625, .75, .875, 1], pump, both=True, seam=True, sig=(2, 2), pole=(1, 0))
+    b.mesh(L[1], b.u_of_s(np.array([0, .06, .25, .50, .82, 1.15, 1.45, 1.70, 1.7595])), [0, .25, .5, .75, 1], pump, both=True, seam=True, sig=(8, 8), pole=(1, 0))
+    b.mesh(L[2], b.u_of_s(np.array([0, .30, .90, 1.75])), [0, .34, .67, 1], pump, both=True, seam=True, sig=(14, 14), pole=(1, 0))
+    hd.mesh(L[0], hd.u_of_s(np.array([0, .06, .11, .155, .195, .235, .275, .315, .36, .42, .50])), [0, .14, .27, .39, .50, .61, .73, .86, 1], nil, both=True, seam=True, sig=(1, 1))
+    hd.mesh(L[1], hd.u_of_s(np.array([0, .13, .235, .34, .50])), [0, .26, .5, .74, 1], nil, both=True, seam=True, sig=(5, 5)); hd.mesh(L[2], hd.u_of_s(np.array([0, .23, .50])), [0, .5, 1], nil, both=True, seam=True, sig=(9, 9))
+    wk = lambda P, u, v: (0, 0, 0, np.clip(v, 0, 1))
+    K_.mesh(L[0], 13, [0, .3, .65, 1], wk, both=True); K_.mesh(L[1], 6, [0, .5, 1], wk, both=True, bake=False); K_.mesh(L[2], 3, [0, 1], wk, both=True, bake=False)
+    I.mesh(L[0], 24, (.42, .78, 1.), (0, .08, .24, .45, .70, 1), nil); I.mesh(L[1], 10, (1.,), (0, .4, 1), nil)
+    Fu.mesh(L[0], [0, .4, .92, 1], 9, nil, fix=close_v); Fu.mesh(L[1], [0, 1], 5, nil, fix=close_v, bake=False)
+    LT = 7.10
+    ZA = ZH - .415
+    rg = np.random.default_rng(3)
+    for i in range(8):
+        a = np.radians((i + .5) * 45)
+        rad = np.array([np.sin(a), np.cos(a), 0]); tan = np.array([np.cos(a), -np.sin(a), 0])
+        ln = (2.45, 2.80, 2.70, 2.95, 2.90, 2.65, 2.85, 2.40)[i]
+        q = np.linspace(0, 1, 120)[:, None]
+        ph = rg.uniform(0, 6.28)
+        C = rad * .066 + np.array([0, 0, ZA]) + np.array([0, 0, -1.]) * ln * (q - .02) * .985 + rad * (.10 * np.sin(np.pi * q * .8) + .20 * q ** 1.5) + tan * (.17 * q ** 1.2 * np.sin(q * 6.2 + ph)) + rad * (.10 * q ** 1.4 * np.sin(q * 5.1 + ph * 2.3)) + np.array([0, -.10, 0]) * q ** 2
+        fat = 1.12 if i in (2, 5) else 1.
+        for lod, k, sides in ((0, np.concatenate([[0, .03, .075], np.linspace(.14, .93, 14), [.97, 1]]), 8), (1, np.array([0, .08, .20, .34, .49, .64, .79, .92, 1]), 5), (2, np.array([0, .30, .65, 1]), 3)):
+            j = np.round(k * 119).astype(int)
+            R = pw([(0, .052), (.05, .053), (.25, .044), (.5, .032), (.75, .018), (.92, .0085), (1, .0012)], k) * fat * (1, 1.05, 1.3)[lod]
+            w = np.zeros((len(k), 4)); w[:, 1] = np.clip(k * ln / LT, 0, 1); w[:, 2] = (i + .5) / 10
+            stalk(L[lod], at, 'arm', C[j], R, w, sides, k, vs=(0, 2. if lod < 2 else 1.1), up=-rad)                 # suckers face the middle
+    for i, sg in enumerate((1, -1)):
+        q = np.linspace(0, 1, 300)[:, None]
+        ph = (1.1, 3.6)[i]
+        C = np.array([sg * .052, -.030, ZA + .04]) + np.array([0, 0, -1.]) * LT * q * .985 + np.array([sg, 0, 0]) * (.10 * np.sin(np.pi * q) + .22 * q + .30 * q * np.sin(q * 8.5 + ph)) + np.array([0, 1., 0]) * (-.30 * q + .22 * q * np.sin(q * 7.1 + ph * 1.7))
+        kc = 1 - .80 / LT
+        for lod, n1_, n2_, sides in ((0, 20, 11, 6), (1, 9, 5, 4), (2, 4, 2, 3)):
+            k = np.linspace(0, kc, n1_)
+            w = np.zeros((n1_, 4)); w[:, 1] = k; w[:, 2] = .85 + .1 * i
+            stalk(L[lod], at, 'tent', C[np.round(k * 299).astype(int)], pw([(0, .026), (.1, .021), (1, .017)], k / kc) * (1, 1.15, 1.7)[lod], w, sides, k / kc, vs=(0, 2.), tip=False)
+            t = np.linspace(0, 1, n2_ + 1); k = kc + (1 - kc) * t
+            w = np.zeros((len(k), 4)); w[:, 1] = k; w[:, 2] = .85 + .1 * i
+            R = np.stack([pw([(0, .017), (.12, .024), (.35, .036), (.65, .030), (.88, .013), (1, .001)], t), pw([(0, .017), (.12, .032), (.35, .052), (.65, .042), (.88, .016), (1, .001)], t)], 1) * (1, 1.05, 1.3)[lod]
+            stalk(L[lod], at, 'club', C[np.round(k * 299).astype(int)], R, w, max(sides, 4) + 2 * (lod == 0), t, vs=(0, 2.), up=(-sg * .8, .6, 0))
+    move = ('float c = sin(t * 1.7), j = pow(.5 + .5 * c, 3.) * mix(.5, 1., k); p.xy *= 1. - sway.r * (.16 * j - .03); p.z += .10 * sin(t * 1.7 - .9) * mix(.3, 1., k) * (1. - sway.g); '
+            'float g = sway.g, h = sway.b * 37., f = t * .95 - g * 7.; p.xy *= 1. + g * (.9 - g) * (.55 - .85 * j); p.x += pow(g, 1.25) * (.42 * sin(f + h) + .20 * sin(t * 1.6 - g * 12. + h * 2.)); p.y += pow(g, 1.25) * (.36 * sin(f * .87 + h * 1.6 + 1.) + .14 * sin(t * 1.4 - g * 11. + h)); '
+            'float a = sway.a; p.y += a * a * .11 * sin(t * 2.1 + p.z * 5.); p.x -= sign(p.x) * a * a * .03 * (1. + sin(t * 2.1 + p.z * 5.));')
+    info = dict(common='Giant squid', latin='Architeuthis dux', length=9., speed=.9, move=move)
+    e0 = I.c + I.n * .02
+    return finish('giant_squid', [(f'giant_squid_LOD{i}', m) for i, m in enumerate(L)], at, path, nsize=(1024, 512), osize=(256, 128), anchors=[('eye_l', e0), ('eye_r', e0 * FLIP)], info=info)

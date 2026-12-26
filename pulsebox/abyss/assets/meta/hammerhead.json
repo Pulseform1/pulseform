@@ -1,0 +1,18 @@
+{
+ "id": "hammerhead",
+ "kind": "model",
+ "file": "models/hammerhead.glb",
+ "bytes": 348848,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "animal",
+  "shark"
+ ],
+ "common": "Scalloped hammerhead",
+ "latin": "Sphyrna lewini",
+ "length": 3,
+ "speed": 1,
+ "move": "float s = .5 - p.z / 3.00, f = t * 3.60 - s * 5.6, a = 3.00 * mix(.55, 1.25, k), A = a * (.016 - .078 * s + .150 * s * s), m = (5.6 * cos(f) * A - sin(f) * a * (.300 * s - .078)) / 3.00, q = inversesqrt(1. + m * m); p.z -= p.x * m * q; p.x = sin(f) * A + p.x * q; p.y += sin(t * 1.80 + 1.) * sway.g * 0.045;"
+}

@@ -1,0 +1,18 @@
+{
+ "id": "giant_squid",
+ "kind": "model",
+ "file": "models/giant_squid.glb",
+ "bytes": 553312,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "animal",
+  "mollusc"
+ ],
+ "common": "Giant squid",
+ "latin": "Architeuthis dux",
+ "length": 9,
+ "speed": 0.9,
+ "move": "float c = sin(t * 1.7), j = pow(.5 + .5 * c, 3.) * mix(.5, 1., k); p.xy *= 1. - sway.r * (.16 * j - .03); p.z += .10 * sin(t * 1.7 - .9) * mix(.3, 1., k) * (1. - sway.g); float g = sway.g, h = sway.b * 37., f = t * .95 - g * 7.; p.xy *= 1. + g * (.9 - g) * (.55 - .85 * j); p.x += pow(g, 1.25) * (.42 * sin(f + h) + .20 * sin(t * 1.6 - g * 12. + h * 2.)); p.y += pow(g, 1.25) * (.36 * sin(f * .87 + h * 1.6 + 1.) + .14 * sin(t * 1.4 - g * 11. + h)); float a = sway.a; p.y += a * a * .11 * sin(t * 2.1 + p.z * 5.); p.x -= sign(p.x) * a * a * .03 * (1. + sin(t * 2.1 + p.z * 5.));"
+}

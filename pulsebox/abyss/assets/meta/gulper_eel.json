@@ -1,0 +1,20 @@
+{
+ "id": "gulper_eel",
+ "kind": "model",
+ "file": "models/gulper_eel.glb",
+ "bytes": 245484,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "animal",
+  "fish",
+  "eel",
+  "glow"
+ ],
+ "common": "Gulper eel",
+ "latin": "Eurypharynx pelecanoides",
+ "length": 0.9,
+ "speed": 0.25,
+ "move": "float s = 0.50 - p.z / 0.900, e = mix(.04, 1., k); float b = sin(t * .37 + .6), c = .5 + .5 * sin(t * .9), g = sway.g * (.05 * c - .10 + .42 * smoothstep(.86, 1., b)); float z0 = p.z - 0.283, y0 = p.y + .004; p.yz += vec2(-z0 * sin(g) - y0 * (1. - cos(g)), y0 * sin(g) - z0 * (1. - cos(g))); float o = sway.b * (.10 * c + .55 * smoothstep(.88, 1., b)); p.y -= o * .045; p.x *= 1. + o * .60; p.x += sway.r * sin(t * 2.2 - s * 40.) * .003; float f = t * 3.40 * mix(.55, 1., k) - s * 8.60, A = 0.900 * e * (0.0060 + 0.0620 * s), m = (8.60 * cos(f) * A - sin(f) * 0.0558 * e) / 0.900, q = inversesqrt(1. + m * m); p.z += s * 0.0900 * k; p.z -= p.x * m * q; p.x = sin(f) * A + p.x * q; "
+}

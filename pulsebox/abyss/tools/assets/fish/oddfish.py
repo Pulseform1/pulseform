@@ -712,3 +712,172 @@ def anemonefish(path):
             'float g = sway.g * sin(t * 11. + sign(p.x) * 1.2); p.z += g * .0050; p.x += sign(p.x) * sway.g * .0022 * sin(t * 11. + sign(p.x) * 1.2 + 1.3); p.y += .0012 * sin(t * 2.1);')
     info = dict(common='Clown anemonefish', latin='Amphiprion ocellaris', length=.09, speed=.12, move=move)
     return finish('anemonefish', [(f'anemonefish_LOD{i}', m) for i, m in enumerate(L)], at, path, nsize=(512, 256), osize=(256, 128), info=info)
+
+
+# ------------------------------------------------------------------ black seadevil, an anglerfish of the deep (Melanocetus johnsonii), 16 cm
+def anglerfish(path):
+    """Lengths in body lengths without the tail (K metres). The light of its lure is in the emissive picture, its place in the empty `lure`.
+    COLOR_0: R = along the rod (1 at the lure), G = lower jaw (1 at the chin), B = free edge of the fins, A = pectoral fins."""
+    K, org, at = .115, .70, Atlas(512, 512)
+    CS, ES, EY, ER = .350, .235, .238, .0235
+    LURE = np.array([0, .10, .11])
+    b = Jawed(at, (0, 0, 512, 208), K, end=1.0, nose=(0, .035), org=org,
+              top=[(.004, .066), (.014, .100), (.035, .150), (.065, .205), (.105, .262), (.155, .312), (.215, .352), (.29, .386), (.37, .402), (.46, .392), (.56, .345), (.66, .276), (.76, .200), (.85, .140), (.93, .104), (1., .092)],
+              bot=[(.004, .000), (.014, -.036), (.035, -.088), (.065, -.146), (.105, -.206), (.155, -.262), (.215, -.312), (.29, -.358), (.38, -.386), (.47, -.378), (.57, -.330), (.67, -.246), (.77, -.166), (.86, -.112), (.93, -.088), (1., -.080)],
+              wid=[(.004, .055), (.014, .094), (.035, .142), (.065, .184), (.105, .222), (.155, .254), (.215, .282), (.29, .305), (.38, .312), (.47, .294), (.57, .244), (.67, .174), (.77, .110), (.86, .066), (.93, .044), (1., .032)],
+              mid=[(0, .5), (.2, .48), (1, .5)], kt=[(0, .85), (.3, .95), (1, 1.)], kb=[(0, .85), (.3, .95), (1, 1.)], dens=[(0, 1.6), (.40, 1.35), (.55, .9), (1, .75)])
+    s, x, y = b.s, b.P0[..., 0] / K, b.P0[..., 1] / K
+    line = [(0, .0350), (.03, .0290), (.08, .0170), (.16, -.0060), (.25, -.0340), (CS, -.0680), (.45, -.090), (.6, -.06), (1, 0)]
+
+    def turn(P, ang, hy, hs, s0, s1):
+        S = org - P[..., 2] / K
+        a = np.radians(ang) * ss(s1, s0, S)
+        dy, dz = P[..., 1] - hy * K, P[..., 2] - (org - hs) * K
+        return np.stack([0 * dy, dy * np.cos(a) - dz * np.sin(a) - dy, dy * np.sin(a) + dz * np.cos(a) - dz], -1)
+    b.open_mouth(line, CS, lambda P: turn(P, -13., -.04, .50, .16, .60), lambda P: turn(P, 27., -.105, CS + .03, CS - .16, CS + .17), lip=.0036, depth=.9)
+    d = b.gape_d / K
+    on = ss(CS + .012, CS - .012, s)
+    re = np.hypot(s - ES, y - EY) / ER
+    n0 = fbm3(b.P0 * 45, 4, 3)
+    D = .016 * bell(d - .024, .020) * on + .013 * bell(d + .020, .017) * on + .012 * (n0 - .5) * ss(.02, .10, s)
+    D += .016 * bell(np.hypot((s - ES) / 1.5, y - EY - .040), .030) - .003 * bell(re, 1.2) + .010 * bell(re - 1.9, .8)
+    D += -.018 * bell(np.hypot((s - .36) / 1.2, (y - .10)), .055) + .014 * bell(np.hypot((s - .45) / 1.3, y + .05), .07)      # hollow behind the jaw, cheek
+    D += -.016 * bell(np.hypot((s - .105) / 1.2, x / 1.2), .030) * (y > .2)                      # hollow at the foot of the rod
+    gs = np.hypot((s - .590) / .020, (y + .175) / .034)
+    D += -.020 * bell(gs, .8) + .008 * bell(gs - 1.5, .5)                                        # small gill opening behind the fin
+    b.lift(K * D); b.finish_shape(3)
+
+    # velvet black-brown skin, folds round the mouth, pale sense knobs in rows ------------------------------------------------------------------------
+    P = b.P0
+    def hide(P, seed=3):
+        n, m, g = fbm3(P * 42, 4, seed), fbm3(P * 170, 3, seed + 1), fbm3(P * 900, 2, seed + 2)
+        c = pwc([(0, '#1a1310'), (.4, '#2c211c'), (.7, '#40322a'), (1, '#5a483d')], np.clip(.46 + .9 * (n - .5) + .5 * (m - .5), 0, 1))
+        return c * (1 + .35 * (g - .5))[..., None], n, m, g
+    c, n, m, g = hide(P)
+    arc = (b.v - b.vm[None]) * 1.
+    fold = np.sin(2 * np.pi * (d / .021 + .9 * (fbm(s * 9, d * 14, 3, 5) - .5) * 2)) * ss(CS + .16, CS - .02, s) * ss(.035, .055, np.abs(d)) * ss(.17, .09, np.abs(d))
+    crease = 1 - np.abs(2 * fbm3(P * 95, 3, 12) - 1)
+    b.carve(K * (.0022 * fold + .0060 * (m - .5) + .0022 * (g - .5) - .0045 * crease ** 8))
+    c = mix(c, '#120c0a', np.clip(-fold, 0, 1) * .55 + crease ** 9 * .35); c = mix(c, '#6a564a', np.clip(fold, 0, 1) ** 2 * .22)
+    kn = np.zeros(s.shape, F)
+    r_ = np.random.default_rng(6)
+    rows = [[(ES + .085 * np.cos(a), EY + .075 * np.sin(a)) for a in np.linspace(.4, 5.9, 13)], [(q, pw(line, q) + .066 + .02 * np.sin(q * 30)) for q in np.linspace(.03, .33, 11)], [(q, pw(line, q) - .080) for q in np.linspace(.03, .40, 14)],
+            [(q, .115 - .16 * (q - .42)) for q in np.linspace(.42, .96, 15)]]
+    for row in rows:
+        for a, h in row:
+            kn = np.maximum(kn, (1 - ss(.0032, .0068, np.hypot(s - a, y - h + r_.normal(0, .002)))) * r_.uniform(.6, 1.))
+    b.carve(K * .0060 * kn); c = mix(c, '#a08d7a', kn * .75)
+    c = mix(c, '#70423a', bell(d, .0085) * on * .40); c = mix(c, '#0c0807', bell(re - 1.15, .4) * .6); c = mix(c, '#080505', (1 - ss(.6, 1.15, gs)) * .95)
+    b.put(c, 1, .52 + .10 * (m - .5), 0, 1 - .5 * np.clip(-fold, 0, 1) - .3 * crease ** 8 - .6 * (1 - ss(.6, 1.3, gs)) - .3 * bell(re - 1.2, .3))
+    maws = [b.maw(at, 'palate', (0, 212, 160, 68), 0, [(0, .015), (.05, .055), (.16, .085), (.30, .070), (.48, .010)], .52, .004), b.maw(at, 'floor', (0, 284, 160, 68), 1, [(0, -.015), (.05, -.050), (.16, -.080), (.30, -.070), (.48, -.010)], .52, .004)]
+    for i, q in enumerate(maws):
+        n, m = fbm3(q.P * 180, 3, 5), fbm3(q.P * 700, 2, 6)
+        c = pwc([(0, '#6e4a44'), (.25, '#4a2d2a'), (.6, '#231313'), (1, '#070404')], np.clip(q.u * 1.15 + .4 * (n - .5), 0, 1))
+        c = mix(c, '#231a16', ss(.16, .02, q.v) * .9)
+        q.carve(.0012 * (n - .5) + .0004 * (m - .5) + (.0014 * bell(q.v - 1., .25) * ss(.1, .3, q.u) if i else 0)); q.put(c, 1, .34, 0, np.clip(1 - .9 * q.u, .08, 1))
+
+    # fins: thick rays that stand free at their ends -------------------------------------------------------------------------------------------------------
+    def fan(name, rect, root, dirs, ln, n, notch, bow, out=(1, 0, 0), seed=3):
+        def fn(u, v):
+            u, v = np.asarray(u, float), np.asarray(v, float)
+            g_ = np.abs(np.mod(v * (n - 1) + .5, 1) - .5) * 2                 # 0 on a ray, 1 between two
+            r = ln(v) * (1 - notch * g_ * ss(.3, 1., u))
+            return K * (root(v) + dirs(v) * (r * u)[..., None] + bow * (u * u)[..., None] + np.array([.012, 0, 0]) * (np.sin(v * 9 + 1) * u)[..., None])
+        q = Patch(at, name, rect, fn, out=out)
+        r = np.abs(np.mod(q.v * (n - 1) + .5, 1) - .5) * 2
+        nn = fbm(q.u * 6, q.v * 9, 4, seed)
+        seg = np.mod(q.u * 13 + .3 * nn, 1)
+        c = mix(pwc([(0, '#1a1310'), (.6, '#2a201b'), (1, '#3a2d26')], nn), '#6d594c', ss(.42, .12, r) * (.55 + .25 * ss(.3, .9, q.u))); c = mix(c, '#a5917e', ss(.42, .12, r) * ss(.80, .98, q.u) * .6)
+        c = c * (1 - .15 * bell(seg - .5, .08) * ss(.42, .2, r))[..., None]
+        q.carve(K * (.0055 * ss(.5, .05, r) - .002 * bell(seg - .5, .08) * ss(.42, .2, r))); q.put(c, 1, .5, 0, 1 - .4 * ss(.12, 0, q.u) - .2 * ss(.4, 1., r))
+        q.cols = lambda k: np.linspace(0, 1, 2 * (n - 1) // k + 1)
+        return q
+    z_ = lambda q: org - q
+    dirv = lambda a, side=0.: np.stack([side + 0 * a, np.sin(a), -np.cos(a)], -1)
+    ca = fan('caudal', (164, 212, 148, 108), lambda v: np.stack([0 * v, .078 - .150 * v, z_(.975) + 0 * v], -1), lambda v: dirv(np.radians(34 - 68 * v)), lambda v: .395 - .060 * np.abs(2 * v - 1) ** 2, 9, .20, np.array([.02, 0, 0]))
+    do = fan('dorsal', (316, 212, 140, 72), lambda v: np.stack([0 * v, b.top(.60 + .31 * v) - .012, z_(.60 + .31 * v)], -1), lambda v: dirv(np.radians(68 - 30 * v)), lambda v: .185 * np.sin(np.pi * np.clip(.22 + .55 * v, 0, 1)) ** .6, 13, .22, np.array([.015, 0, -.02]), seed=5)
+    an_ = fan('anal', (460, 212, 52, 72), lambda v: np.stack([0 * v, b.bot(.775 + .125 * v) + .012, z_(.775 + .125 * v)], -1), lambda v: dirv(-np.radians(62 - 26 * v)), lambda v: .200 - .03 * v, 4, .18, np.array([.01, 0, -.02]), seed=6)
+    pc = np.array([.262, -.105, z_(.560)])
+    pe = fan('pect', (316, 288, 96, 72), lambda v: pc + np.stack([0 * v, .045 - .090 * v, -.006 * v], -1), lambda v: unit(np.stack([.95 + 0 * v, np.sin(np.radians(58 - 100 * v)), -np.cos(np.radians(58 - 100 * v)) * .95], -1)), lambda v: .150 + 0 * v, 12, .12, np.array([-.03, 0, -.04]), out=(1, 0, .5), seed=7)
+
+    # rod and lure ---------------------------------------------------------------------------------------------------------------------------------------------
+    u0 = b.u_of_s(np.array([.110]))
+    p0 = b.point(u0, np.array([0.]), 0, 0)[0][0] * [0, 1, 1]
+    rod = np.array([p0 - [0, .0040, .0010], p0 + [0, .0060, .0015], p0 + [0, .0200, .0070], p0 + (LURE - p0) * .62 + [0, .0090, -.0040], LURE - [0, .0053, .0037]])
+    R_ = Patch(at, 'rod', (0, 356, 200, 36), lambda u, v: np.stack([0 * u, v * .008, u * .08], -1), out=(1, 0, 0))
+    c, n, m, g = hide(np.stack([R_.u * .08, R_.v * .008, 0 * R_.u], -1), 23)
+    c = mix(c, '#6d594c', ss(.6, 1., R_.u) * .5); c = mix(c, '#1a1310', bell(np.mod(R_.u * 17, 1) - .5, .12) * .4)
+    gl = ss(.86, 1.0, R_.u)
+    R_.own_relief(.08, .008); R_.put(mix(c, '#5f8f8a', gl * .6), 1, .45, 0, 1, em=(gl ** 2 * .30)[..., None] * hexc('#4fe0c8'))
+    B_ = Patch(at, 'lure', (210, 332, 92, 60), lambda u, v: np.stack([0 * u, v * .02, u * .02], -1), out=(1, 0, 0))
+    u, v = B_.u, B_.v
+    n = fbm(u * 5, v * 7, 4, 9)
+    vein = 1 - np.abs(2 * fbm(u * 6 + 3, v * 9, 3, 11) - 1)
+    c = mix(pwc([(0, '#3f5f5a'), (.4, '#8fc7b8'), (.8, '#d6f3e4'), (1, '#8fb9ae')], u), '#4c6f69', vein ** 5 * .5)
+    k = ss(.10, .42, u) * (1 - .45 * ss(.78, .98, u)) * (.62 + .55 * n) * (1 - .45 * vein ** 6)
+    B_.own_relief(.02, .02); B_.put(c, 1, .25, 0, 1, em=np.clip(k, 0, 1)[..., None] * hexc('#6ff2dc'))
+    flat_rect(at, 'tooth', (416, 288, 56, 28), lambda u, v: (pwc([(0, '#6b5a4c'), (.12, '#a89c86'), (.5, '#cfc8b6'), (1, '#e6e4da')], u) * (1 - .12 * np.abs(2 * v - 1))[..., None], .16))
+
+    def teeth(m, up, n, seg, rings, part=1.):
+        """Glassy fangs of very different length that lean into the mouth."""
+        rng = np.random.default_rng(12 + up)
+        S = .006 + .285 * (np.arange(n) + rng.uniform(.15, .85, n)) / n
+        h = K * np.where(np.arange(n) % 3 == (1 if up else 0), rng.uniform(.115, .165, n), rng.uniform(.040, .085, n)) * (1 - 1.0 * (S / .36) ** 2) * (.82 if up else 1.) * part
+        h = np.maximum(h, K * .022)
+        a = b.lips(S, 0 if up else 1)
+        inn = np.stack([-np.ones(n), 0 * S, -.6 * ss(.10, .0, S)], 1)
+        a = a + unit(inn) * (.011 * K) + np.array([0, .003 if up else -.003, 0]) * K
+        th = np.radians(-13. if up else 27.)
+        dr = np.array([0, np.cos(th), np.sin(th)]) * (-1 if up else 1)
+        dr = unit(dr + inn * [.22, 0, .30] + rng.normal(0, .06, (n, 3)))
+        wt = (lambda P, U, V: (0, 0, 0)) if up else (lambda P, U, V: (0, jk(P), 0))
+        cones(m, at, 'tooth', a - dr * (h * .10)[:, None], a + dr * h[:, None], np.minimum(h * .075 + K * .0045, K * .0125), seg=seg, both=True, bend=np.stack([.13 * h, 0 * h, .15 * h], 1), w=wt, rings=rings)
+
+    # eye: small and dark, a pale blue lens
+    e_u, e_v = b.u_of_s(np.array([ES])), b.v_at(np.array([ES]), np.array([EY]))
+    p1, n1 = b.point(e_u, e_v, 0, 0)
+    I = Eye(at, 'eye', (416, 320, 64, 64), (316, 364, 96, 24), b, p1[0], unit(n1[0] + [.3, .1, .25]), K * ER, bulge=.60, lid=(1.75, .24), lift=.38)
+    rr = np.hypot(I.X, I.Y)
+    c = pwc([(0, '#0c2430'), (.50, '#2c5a68'), (.60, '#0a1216'), (.8, '#4a382c'), (1, '#1a1310')], np.clip(rr, 0, 1))
+    c = mix(c, '#7fa9b4', bell(np.hypot(I.X + .12, I.Y - .14), .20) * .55); I.ball.put(c, 1, .05)
+    c, n, m, g = hide(I.lid.P, 31); I.lid.put(mix(c, '#0c0807', ss(.35, .05, I.lid.v) * .8), 1, .45, 0, 1 - .3 * ss(.3, 0, I.lid.v))
+
+    # meshes -----------------------------------------------------------------------------------------------------------------------------------------------------
+    S_ = lambda P: org - P[:, 2] / K
+    jk = lambda P: ss(CS + .15, CS - .20, S_(P))
+    wb = lambda P, u, v: (0, np.where(v > b.vm_(u) + 1e-7, jk(P), 0), 0)
+    nil = lambda P, u, v: (0, 0, 0)
+    L = [Mesh() for _ in range(3)]
+    S0 = [0, .004, .014, .032, .058, .090, .125, .165, .205, .235, .268, .305, CS + .001, .395, .445, .50, .56, .62, .69, .76, .83, .90, .96, 1.]
+    b.mesh(L[0], b.u_of_s(np.array(S0)), ([0, .13, .28, .43, .58, .73, .87, 1], [0, .14, .32, .52, .74, 1]), wb, both=True, seam=True, sig=(2, 2), pole=(1, 0))
+    b.mesh(L[1], b.u_of_s(np.array([0, .02, .06, .13, .22, CS + .001, .46, .58, .72, .87, 1.])), ([0, .26, .52, .78, 1], [0, .33, .66, 1]), wb, both=True, seam=True, sig=(9, 9), pole=(1, 0))
+    b.mesh(L[2], b.u_of_s(np.array([0, .06, .20, CS + .001, .55, .80, 1.])), ([0, .5, 1], [0, .5, 1]), wb, both=True, seam=True, sig=(14, 14), pole=(1, 0))
+    for part, q in enumerate(maws):
+        w = (lambda P, u, v: (0, jk(P) * ss(.95, .6, u), 0)) if part else nil
+        mid = lambda P, N, u, v: (P * np.where(v[:, None] >= 1 - 1e-9, [0, 1, 1], 1), unit(N * np.where(v[:, None] >= 1 - 1e-9, [0, 1, 1], 1)))
+        us = (np.array([.004] + [k for k in S0 if .010 < k < .40] + [.52]) - .004) / .516
+        q.mesh(L[0], us, (0, .15, .45, .75, 1), w, both=True, pole=(0, 1), fix=mid); q.mesh(L[1], (0, .12, .4, .7, 1), (0, .4, 1), w, both=True, pole=(0, 1), fix=mid, bake=False); q.mesh(L[2], (0, .4, 1), (0, 1), w, both=True, pole=(0, 1), fix=mid, bake=False)
+    teeth(L[0], 1, 11, 5, 3); teeth(L[0], 0, 11, 5, 3); teeth(L[1], 1, 6, 3, 1, 1.05); teeth(L[1], 0, 6, 3, 1, 1.05); teeth(L[2], 0, 3, 3, 1, 1.2)
+    I.mesh(L[0], 12, (.5, 1.), (0, .35, 1), nil); I.mesh(L[1], 6, (1.,), None, nil)
+    tail = lambda P: ss(.55, 1.4, S_(P))
+    wf = lambda P, u, v: (0, 0, np.clip(u, 0, 1) * .55)
+    for q, w, two in ((ca, wf, False), (do, wf, False), (an_, wf, False), (pe, lambda P, u, v: (0, 0, 0, np.clip(u, 0, 1)), True)):
+        q.mesh(L[0], [0, .5, 1], q.cols(1), w, both=two); q.mesh(L[1], [0, 1], q.cols(2), w, both=two, bake=False)
+        q.mesh(L[2], [0, 1], [0, .5, 1] if q is ca else [0, 1], w, both=two, bake=False)
+    tip = LURE
+    for m, cnt, sides in ((L[0], 9, 6), (L[1], 5, 4), (L[2], 3, 3)):
+        q = curve(rod, cnt); u = np.linspace(0, 1, cnt)
+        w = np.zeros((cnt, 4)); w[:, 0] = u ** 1.2
+        stalk(m, at, 'rod', q, pw([(0, .0030), (.10, .0021), (.5, .00125), (.9, .0010), (1, .0013)], u) * (1, 1.2, 1.8)[sides == 4 and 1 or sides == 3 and 2 or 0], w, sides, u, vs=(0, 2.), tip=False)
+    ax = unit(np.array([0, .82, .57]))
+    for m, t, sides in ((L[0], np.array([0, .10, .28, .50, .70, .84, .93, 1.]), 10), (L[1], np.array([0, .25, .60, .88, 1.]), 6), (L[2], np.array([0, .5, 1.]), 4)):
+        rr_ = pw([(0, .0012), (.10, .0024), (.28, .0041), (.50, .0047), (.70, .0040), (.84, .0026), (.93, .0017), (1, .0002)], t) * (1, 1.1, 1.3)[(sides < 10) + (sides < 6)]
+        w = np.zeros((len(t), 4)); w[:, 0] = 1
+        stalk(m, at, 'lure', LURE - ax * .0060 + ax * (t * .0130)[:, None], rr_, w, sides, t, vs=(0, 2.), up=(0, -.57, .82))
+    cones(L[0], at, 'lure', [LURE + np.array([0, .0006, -.0026]), LURE + np.array([0, .0029, -.0022])], [LURE + np.array([0, .0014, -.0068]), LURE + np.array([0, .0046, -.0058])], [.0021, .0018], seg=6, rings=2, flat=.45, side=(1, 0, 0), w=lambda P, U, V: (1, 0, 0))
+    move = ('float r = sway.r * sway.r, j = smoothstep(.90, 1., sin(t * .7)); p.x += r * (.0050 * sin(t * 1.1) + .0030 * j * sin(t * 17.)); p.z += r * .0040 * sin(t * .8 + 1.); p.y += r * (.0030 * sin(t * 1.5) + .0030 * j * sin(t * 21.)); '
+            f'float a = sway.g * (.10 * sin(t * .9) - .05 + .10 * k), hy = {-.105 * K:.4f}, hz = {(org - CS - .03) * K:.4f}; p.yz += vec2(-(p.z - hz) * a, (p.y - hy) * a); '
+            f'float s = max(0., {(org - .5) * K:.4f} - p.z); p.x += s * s * sin(t * mix(1.6, 4., k) - s * 18.) * mix(1.1, 2.4, k); p.x += sway.b * .0040 * sin(t * 2.3 + p.y * 120. - p.z * 60.); '
+            'p.z += sway.a * .0050 * sin(t * 3.1 + p.y * 70.); p.x += sign(p.x) * sway.a * .0030 * cos(t * 3.1 + p.y * 70.); p.y += .0012 * sin(t * .7);')
+    info = dict(common='Black seadevil', latin='Melanocetus johnsonii', length=.16, speed=.08, move=move)
+    return finish('anglerfish', [(f'anglerfish_LOD{i}', m) for i, m in enumerate(L)], at, path, nsize=(512, 512), osize=(256, 256), anchors=[('lure', LURE), ('mouth', (b.lips(np.array([.004]), 0)[0] + b.lips(np.array([.004]), 1)[0]) / 2 * [0, 1, 1])], emissive=1.6, info=info)

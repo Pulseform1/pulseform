@@ -1,0 +1,18 @@
+{
+ "id": "lobster",
+ "kind": "model",
+ "file": "models/lobster.glb",
+ "bytes": 299752,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "animal",
+  "shore"
+ ],
+ "common": "Caribbean spiny lobster",
+ "latin": "Panulirus argus",
+ "length": 0.4,
+ "speed": 0.12,
+ "move": "float a = sway.r * sway.r, h = sway.b * 6.28, w = smoothstep(.5, 1.1, k); p.x += a * (.060 * sin(t * .55 + h) + .022 * sin(t * 1.3 + h * 2.)); p.y += a * .050 * sin(t * .43 + h * 1.7); p.z += a * .060 * sin(t * .5 + h * .6 + 1.); float f = t * 7. + h, g = sway.g; p.z += g * w * .026 * sin(f); p.y += g * w * .020 * max(0., cos(f)); p.y += (1. - g) * (1. - a) * (.0014 * sin(t * 1.1) + .003 * w * sin(t * 14.)); float c = sway.a * sway.a; p.xy += c * vec2(.012 * sin(t * 2.1 + h), .016 * sin(t * 3.4 + h * 3.)) + c * .012 * step(.93, sin(t * 1.7 + h)) * vec2(sin(t * 40.), 0.);"
+}

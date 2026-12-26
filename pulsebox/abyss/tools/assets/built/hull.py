@@ -51,8 +51,8 @@ class Outside:
                 fo = f[f >= D(PA) - 1e-6] if sd > 0 else f[f <= D(180 - PA) + 1e-6]; shell(s.g, lz[(lz >= -1.2 - 1e-6) & (lz <= 1.2 + 1e-6)], fo, Rz, 'hull', uvf, tag='skin')
         # collar round the pool opening
         x, z, y = POOL[0], POOL[1], -1.20
-        for sx in (1, -1): s.bx((sx * x, y, -z - .13), (sx * (x + .13), -.80, z + .13), 'trim', bev=.02)
-        for sz in (1, -1): s.bx((-x - .13, y, sz * z), (x + .13, -.90, sz * (z + .13)), 'trim', bev=.02)
+        for sx in (1, -1): s.bx((sx * (x + .014), y, -z - .13), (sx * (x + .13), -.80, z + .13), 'trim', bev=.02)          # a little behind the shaft wall, which belongs to the inside
+        for sz in (1, -1): s.bx((-x - .13, y, sz * (z + .014)), (x + .13, -.90, sz * (z + .13)), 'trim', bev=.02)
     def bow(s):
         o = np.array([0, CY, 7.6]); sg = s.n(44, 28); s.ring([(2.0, 0), (2.02, .045), (1.985, .075), (1.905, .075), (1.885, .05), (1.885, -.02)], sg, 'trim', o, (0, 0, 1), up=(0, 1, 0), rep=1)
         if s.L == 0:

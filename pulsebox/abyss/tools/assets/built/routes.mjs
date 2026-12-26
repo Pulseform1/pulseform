@@ -1,0 +1,8 @@
+// Runs a point along routes through a model and reports the least distance to its collision boxes: finds passages that are blocked or too narrow.
+//   node tools/assets/built/routes.mjs <file.glb | model id> '^COL_(?!floor)' '{"name of the route":[[x,y,z],[x,y,z],...]}'
+import path from 'node:path'; import { io } from '../lib.mjs';
+const [, , file, re, json] = process.argv, I = await io(), r = (await I.read(file.endsWith('.glb') ? file : path.join('assets/models', file + '.glb'))).getRoot();
+const rot = (q, v) => { const [x, y, z, w] = q, [a, b, c] = v, ix = w * a + y * c - z * b, iy = w * b + z * a - x * c, iz = w * c + x * b - y * a, iw = -x * a - y * b - z * c; return [ix * w - iw * x - iy * z + iz * y, iy * w - iw * y - iz * x + ix * z, iz * w - iw * z - ix * y + iy * x]; };
+const B = r.listScenes()[0].listChildren().filter(n => new RegExp(re).test(n.getName())).map(n => ({ n: n.getName(), t: n.getTranslation(), q: n.getRotation().map((v, i) => i < 3 ? -v : v), s: n.getScale().map(v => Math.abs(v) * n.getMesh().listPrimitives()[0].getAttribute('POSITION').getMaxNormalized([])[0]) }));
+const dist = p => { let best = [1e9, '']; for (const b of B) { const d = rot(b.q, p.map((x, i) => x - b.t[i])).map((x, i) => Math.abs(x) - b.s[i]), o = Math.hypot(...d.map(x => Math.max(x, 0))) + Math.min(Math.max(...d), 0); if (o < best[0]) best = [o, b.n]; } return best; };
+for (const [name, pts] of Object.entries(JSON.parse(json))) { let m = [1e9]; for (let i = 0; i + 1 < pts.length; i++) for (let k = 0; k <= 60; k++) { const p = pts[i].map((v, j) => v + (pts[i + 1][j] - v) * k / 60), d = dist(p); if (d[0] < m[0]) m = [...d, p.map(v => +v.toFixed(2))]; } console.log(name.padEnd(44), 'least clearance', m[0].toFixed(2), 'm at', m[2].join(' '), 'to', m[1]); }

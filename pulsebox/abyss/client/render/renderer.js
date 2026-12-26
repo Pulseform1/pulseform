@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { SEA, WATER, OUT, TONE, F, put } from './sea.js'; import { setQ } from './seamat.js'; import { bake } from './bake.js'; import { Shadow } from './shadow.js'; import { Light } from './light.js'; import { pass, draw, rt, triangle, HASH } from './gpu.js';
 export const PRESETS = {
-  low: { name: 'Low', about: 'School Chromebooks and older laptops', scale: .75, dpr: 1, hdr: false, vfog: true, lamps: 2, taps: 1, nmap: false, gloss: false, shafts: true, shadow: 1024, reach: 24, every: 3, bloom: 0, veg: .72, near: 1.05, view: 105, tex: 512, snow: 420, crowd: .6 },
+  low: { name: 'Low', about: 'School Chromebooks and older laptops', scale: .75, dpr: 1, hdr: false, vfog: true, lamps: 2, taps: 1, nmap: false, gloss: false, shafts: true, shadow: 1024, reach: 24, every: 3, bloom: 0, veg: .72, near: .75, view: 105, tex: 512, snow: 420, crowd: .6 },
   medium: { name: 'Medium', about: 'Newer laptops and phones', scale: .9, dpr: 1, hdr: false, lamps: 3, taps: 1, nmap: true, gloss: true, shafts: true, shadow: 1024, reach: 26, every: 2, bloom: 0, veg: .9, near: 1.3, view: 130, tex: 1024, snow: 800, crowd: .8 },
   high: { name: 'High', about: 'Computers with a graphics card', scale: 1, dpr: 1.25, hdr: true, lamps: 4, taps: 4, nmap: true, gloss: true, shafts: true, shadow: 2048, reach: 32, every: 1, bloom: 4, veg: 1.1, near: 1.55, view: 160, tex: 2048, snow: 1300, crowd: 1 },
   ultra: { name: 'Ultra', about: 'Strong graphics cards', scale: 1, dpr: 2, hdr: true, lamps: 4, taps: 4, nmap: true, gloss: true, shafts: true, shadow: 4096, reach: 40, every: 1, bloom: 5, veg: 1.5, near: 1.9, view: 190, tex: 2048, snow: 1800, crowd: 1.2 },

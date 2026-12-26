@@ -35,7 +35,7 @@ def rolled_sleeve(p, J, q, cut, width=.050, thick=.0085, seed=0, n=40, loose=.0)
     lp = [l for l in geom.loops(s.F) if np.abs(along(s.P[l], J, 'lowerarm' + q, 'hand' + q) - cut).max() < .004]; l = max(lp, key=len); nz = np.random.RandomState(seed); ph = nz.rand(8) * 6.28
     wob = lambda th, j: ((0, 0) if j < 2 else (.0035 * np.sin(2 * th + ph[0]) + .002 * np.sin(5 * th + ph[1]), .0016 * np.sin(3 * th + ph[2] + j) + .0011 * np.sin(7 * th + ph[3])))
     prof = [(-.004, -.001), (.0025, .0015), (.003, thick * .7), (-.002, thick), (-width * .30, thick * 1.12), (-width * .62, thick * 1.02), (-width * .92, thick * .92), (-width, thick * .55), (-width - .001, -.001)]
-    c = geom.band('cuff', s.P[l], s.W[l], ax, prof, noise=wob, n=n); return s, c, d
+    c = geom.band('cuff', s.P[l], s.W[l], ax, prof, noise=wob, n=n); m = s.W[:, bone('lowerarm' + q, 'hand' + q, 'upperarm' + q)].sum(1) > .3; s = s.clip(np.where(m, along(s.P, J, 'lowerarm' + q, 'hand' + q) - cut + max(width - .014, 0), -1), limb_mask(s, ['lowerarm' + q, 'hand' + q, 'upperarm' + q])); return s, c, d
 
 
 def hem(p, l, axis, h=.022, t=.0028, n=72):
@@ -60,7 +60,7 @@ def clone(im, spots):
     return out
 
 
-def fabric(p, dye, contrast=1., rough=.86, weave=.05, wear=None, stains=0., seed=0, crease=.0, keep=None, normal=1., bleach=.0, salt=0., ao=.6, spots=None):
+def fabric(p, dye, contrast=1., rough=.86, weave=.05, wear=None, stains=0., seed=0, crease=.0, keep=None, normal=1., bleach=.0, salt=0., ao=.6, spots=None, stripes=None):
     """shader for a garment that has MakeHuman diffuse / normal / ao textures: keeps the photographic folds and seams, changes the colour.
     keep(uv, rgb) -> mask of texels that keep their own colour (belt, buttons)"""
     m = p.asset.material(); D = tex(m['diffuse']); Nm = tex(m['normalmap']) if 'normalmap' in m else None; A = tex(m['aomap']) if 'aomap' in m else None; nz = Noise(seed + 5, 48); own = isinstance(dye, float); D, Nm = (clone(D, spots), clone(Nm, spots)) if spots else (D, Nm); dye = [np.ones(3) * dye] * 2 if own else [col(*c) for c in dye]
@@ -69,6 +69,7 @@ def fabric(p, dye, contrast=1., rough=.86, weave=.05, wear=None, stains=0., seed
         uv, P, N = ctx['uv'], ctx['P'], ctx['N']; s = srgb2lin(sample(D, uv)); l = np.log(s.mean(-1) + .004); l = l - np.median(l); l = np.clip(l * contrast, -1.6, 1.1)
         n1, n2, n3 = nz(P, 6, 3), nz(P, 38, 3), nz(P * [1, 1, 1], 620, 2); t = np.clip(.5 + (n1 - .5) * 1.6, 0, 1)[:, None]; c = dye[0] * (1 - t) + dye[-1] * t
         if own: g = s.mean(-1, keepdims=True); c = (g + (s - g) * .70) * c; l = l * 0
+        if stripes is not None: c = stripes(c, ctx)
         c = c * np.exp(l)[:, None] * np.exp((n3 - .5) * 2 * weave)[:, None] * np.exp((n2 - .5) * .16)[:, None]
         if bleach: b = smoothstep(.1, .95, N[:, 1] * .8 + .35) * bleach; c = c * (1 - b[:, None]) + (c * .5 + .42 * dye[-1] / dye[-1].max()) * b[:, None]                                          # sun-bleached shoulders and tops
         if stains: d = smoothstep(.56, .78, nz(P + 4.4, 11, 4)) * stains + smoothstep(.70, .74, nz(P + 9.1, 26, 2)) * stains * .5; c = c * np.exp(-d[:, None] * np.array([.30, .42, .60]))
@@ -120,6 +121,36 @@ def outside(p, inner, gap, mask, axis=(0, .012)):
     d = need
     for _ in range(4): d = np.maximum(need, geom.smooth_verts(np.repeat(d[:, None], 3, 1), p.F, 3, .6)[:, 0])
     return p.P + u * d[:, None]
+
+
+def hang(p, inner, top, slope=.05, rise=.32, folds=.0085, gap=.010, seed=0, axis=(0, .012)):
+    """let a fitted top hang from the chest: going down from height `top` the cloth comes in by no more than `slope`, spans hollows, clears the garments in
+    `inner` (coming in by no more than `rise` above the hips) and lies in soft upright folds where it is slack"""
+    from scipy.ndimage import gaussian_filter, map_coordinates, maximum_filter; from scipy.spatial import ConvexHull
+    arm = p.W[:, bone('upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r')].sum(1); m, dy = 144, .005; low = p.P[:, 1].min() - .01; ys = np.arange(low, top + .06, dy); th = np.arange(m) / m * 2 * np.pi; D = np.stack([np.sin(th), np.zeros(m), np.cos(th)], 1)
+
+    def radius(parts, reach=.5):
+        t = geom.bvh(parts); return np.array([[np.nan if h is None else reach - h for h in (t.ray_cast(np.array([axis[0], y, axis[1]]) + d * reach, -d, reach)[3] for d in D)] for y in ys])
+
+    def hull(q):
+        """radius of the convex outline of one row"""
+        x = np.stack([q * D[:, 0], q * D[:, 2]], 1); e = ConvexHull(x).equations; return (-e[:, 2] / np.maximum(D[:, [0, 2]] @ e[:, :2].T, 1e-9)).min(1) if (e[:, 2] < 0).all() else q
+    R = radius([p.keep((arm[p.F] < .35).all(1))]); C = np.nan_to_num(radius(inner)); C = gaussian_filter(maximum_filter(C, (7, 7), mode=('nearest', 'wrap')), (3, 3.5), mode=('nearest', 'wrap')) + gap
+    for j in range(len(ys)): ok = ~np.isnan(R[j]); R[j] = np.interp(np.arange(m), np.where(ok)[0], R[j, ok], period=m) if ok.sum() > m // 3 else np.nan
+    ok = ~np.isnan(R[:, 0]); R = np.stack([np.interp(ys, ys[ok], R[ok, i]) for i in range(m)], 1); R0 = gaussian_filter(R, (1, 1), mode=('nearest', 'wrap')); B = np.maximum(R0, C); H = B + (np.array([hull(q) for q in B]) - B) * (.8 * smoothstep(top + .03, top - .03, ys))[:, None]
+    for j in range(len(ys) - 2, -1, -1):
+        if ys[j] < top: H[j] = np.maximum(H[j], H[j + 1] - slope * dy)
+    for j in range(len(ys) - 1):
+        if ys[j + 1] < top - .05: H[j + 1] = np.maximum(H[j + 1], H[j] - rise * dy)
+    H = np.maximum(gaussian_filter(H, (5, 4), mode=('nearest', 'wrap')), C); slack = np.clip((H - B) / .022, 0, 1.); rs = np.random.RandomState(seed); w = gaussian_filter(rs.randn(len(ys), m), (20, 2.2), mode=('nearest', 'wrap')); w = np.clip(w / w.std(), -1.3, 1.8); H = H + folds * slack * (w + .4) * smoothstep(top + .01, top - .08, ys)[:, None]
+
+    def polar(P):
+        v = P - [axis[0], 0, axis[1]]; q = np.hypot(v[:, 0], v[:, 2]); a = (np.arctan2(v[:, 0], v[:, 2]) % (2 * np.pi)) / (2 * np.pi) * m; return v, q, lambda A: map_coordinates(np.pad(A, ((0, 0), (0, 1)), mode='wrap'), [(P[:, 1] - low) / dy, a], order=1, mode='nearest')
+    _, q, at = polar(p.P); off = np.clip(q - at(R0), -.0018, .0018); k = (1 - smoothstep(.10, .45, arm)) * smoothstep(top + .05, top - .01, p.P[:, 1]); P = p.P; lock = (k < .5) | ((np.abs(p.P[:, 0]) < .030) & (p.P[:, 2] > 0)); lock[np.concatenate(geom.loops(p.F))] = True
+    for i in range(5):                                                                                     # the cloth that lay under the chest is spread out again
+        if i: P = geom.smooth_verts(P, p.F, 8, .5, lock=lock)
+        v, q, at = polar(P); P = P.copy(); P[:, [0, 2]] += v[:, [0, 2]] / np.maximum(q, 1e-6)[:, None] * (k * (at(H) + off - q))[:, None]
+    return P
 
 
 def under(r, wrist):
@@ -175,20 +206,76 @@ def tuck(p, J, y0, y1, k=.80):
 
 def outfit_o(r):
     """striped work shirt with rolled sleeves and a pencil in the breast pocket, canvas trousers, laced leather boots"""
-    J = r['J']; b = garment(r, SYS + 'female_elegantsuit01', 'blouse'); T = b.asset; pc = pieces(b); up = max(pc, key=lambda m: b.P[b.F[m]].reshape(-1, 3)[:, 1].mean()); b = b.keep(up); b.asset = T; b.P = b.P + b.nrm() * .002; b.N = None; parts = []
+    J = r['J']; b = garment(r, SYS + 'female_elegantsuit01', 'blouse'); T = b.asset; pc = pieces(b); up = max(pc, key=lambda m: b.P[b.F[m]].reshape(-1, 3)[:, 1].mean()); b = geom.subdivide(b.keep(up)); skin_ = sim.body_part(r); b.P, neck = collar(b, J, skin_); b.N = None; lock = neck.copy(); lock[np.concatenate(geom.loops(b.F))] = True; b.P = geom.smooth_verts(b.P, b.F, 2, .5, lock=lock) + b.nrm() * .002 * ~neck[:, None]; b.asset = T; b.N = None; parts = []
     for q in ('_l', '_r'): b, c, _ = rolled_sleeve(b, J, q, .075, width=.046, thick=.0075, seed=13 if q == '_l' else 17); b.asset = T; c.shader = plain([(112, 60, 50), (98, 52, 45)], seed=41, fold=.0010, stains=.2); parts.append(c)
     pants = garment(r, SYS + 'male_casualsuit01', 'trousers', lambda uv, x: (uv[:, 0] > .36) & (uv[:, 0] < .712) & (x[:, 1] > .300)); A = pants.asset; pants = tuck(pants, J, .33, .42, .72); pants.asset = A; bt = boots(r, 'suits02/clothes/rehmanpolanski_viking_boots', 'boots'); bt.mpp = .85
-    rim = np.concatenate(geom.loops(b.F)); skin_ = sim.body_part(r); P = sim.settle_out(b, [skin_], .0060, 4); moved = np.linalg.norm(P - b.P, axis=1) > 1e-5; still = ~moved; still[rim] = True; b.P = sim.settle_out(Part('b', geom.smooth_verts(P, b.F, 4, .5, lock=still), b.F, b.UV, b.W), [skin_], .0050, 2); b.N = None                # clear of the skin under the chest
-    b.P = outside(b, [pants], .0155, b.P[:, 1] < 1.08); b.N = None
-    y_open = J['clavicle_l'][1] - .150                                                                     # below the open collar the shirt hides everything
-    look = dict(contrast=.24, seed=7, stains=.25, bleach=.10, rough=.9, normal=1.1, weave=.08); dye = [(118, 62, 51), (101, 53, 46)]; b.shader = fabric(b, dye, keep=lambda uv, s, ctx: (smoothstep(.20, .34, s.min(-1)) * (np.ptp(s, -1) < .10), np.tile(col(205, 196, 178), (len(s), 1)), np.full(len(s), .5)), **look)
-    pants.shader = fabric(pants, [(74, 66, 56), (62, 56, 48)], contrast=.9, seed=8, stains=.35, rough=.92, bleach=.06); bt.shader = leather(bt, .80, seed=9); parts = [b, pants, bt] + parts + [placket(r, dye)] + breast_pocket(b, np.array([.079, J['clavicle_l'][1] - .128]), dye, look); trunk = mh.weights()[:13380][:, bone('pelvis', 'spine_01', 'spine_02', 'spine_03')].sum(1) > .15; return parts, cover(parts, r, force=lambda v: (v[:, 1] < .86) | (trunk & (v[:, 1] < y_open)))
+    low = b.P[:, 1] < J['clavicle_l'][1] + .02; rim = np.concatenate(geom.loops(b.F)); P = sim.settle_out(b, [skin_], .0060, 4, only=low); moved = np.linalg.norm(P - b.P, axis=1) > 1e-5; still = ~moved; still[rim] = True; b.P = sim.settle_out(Part('b', geom.smooth_verts(P, b.F, 4, .5, lock=still), b.F, b.UV, b.W), [skin_], .0050, 2, only=low); b.N = None                # clear of the skin under the chest
+    b.P = hang(b, [pants], J['clavicle_l'][1] - .095, seed=5); b.N = None; b.P = sim.settle_out(b, [skin_], .0045, 2, only=(b.P[:, 1] < J['clavicle_l'][1] - .05) & (np.abs(b.P[:, 0]) < .070)); b.N = None
+    ch = geom.chart_ids(b.F, b.UV); f = [c for c in range(ch.max() + 1) if abs((m := b.P[b.F[ch == c]].mean((0, 1)))[0]) < .2 and m[1] < 1.35 and m[2] > 0]; lay = {c: np.isin(np.arange(len(b.P)), b.F[ch == c]) & (b.P[:, 1] < J['clavicle_l'][1] - .06) for c in f}; low = min(f, key=lambda c: b.P[b.F[ch == c]][..., 0].mean()); x = b.P[:, 0]        # the right front lies under the left one
+    for c, w in lay.items(): b.P[:, 2] += w * (-.0036 * smoothstep(-.016, -.004, x) if c == low else .0010 * smoothstep(.030, .012, x))
+    b.N = None; b = striped(b, J); rim = np.concatenate([geom.resample_loop(b.P[l], 600)[0] for l in geom.loops(b.F)]); rim = rim[rim[:, 1] < b.P[:, 1].min() + .03]; from scipy.spatial import cKDTree; b.attr = {'edge': cKDTree(rim).query(b.P)[0]}                     # stitched hem
+    y_open = J['clavicle_l'][1] - .150; trunk = mh.weights()[:13380][:, bone('pelvis', 'spine_01', 'spine_02', 'spine_03')].sum(1) > .15; hide = lambda v: (v[:, 1] < .86) | (trunk & (v[:, 1] < J['clavicle_l'][1] - .02) & (np.abs(v[:, 0]) > np.maximum(.035 + .35 * (v[:, 1] - y_open), 0) * (v[:, 1] > y_open)))         # only the skin behind the open collar can be seen
+    look = dict(contrast=0., seed=7, stains=.25, bleach=.10, rough=.9, normal=1.1, weave=.08, stripes=stripes((172, 98, 80), (198, 150, 126))); dye = [(118, 62, 51), (101, 53, 46)]; b.shader = fabric(b, dye, **look)
+    pants.shader = fabric(pants, [(74, 66, 56), (62, 56, 48)], contrast=.9, seed=8, stains=.35, rough=.92, bleach=.06); bt.shader = leather(bt, .80, seed=9); parts = [b, pants, bt] + parts + [placket(r, b, dye)] + breast_pocket(b, np.array([.079, J['clavicle_l'][1] - .128]), dye, look) + [buttons(b, .0075, J['clavicle_l'][1] - np.array([.104, .175, .221, .2805, .342]))]; return parts, cover(parts, r, force=hide)
 
 
-def placket(r, dye, x0=-.022, x1=.016, y0=.985, y1=1.250):
+def collar(p, J, skin, gap=.0030, longer=.55):
+    """move the collar away from the neck as a whole (stand, fold and fall keep their distance) and let the fall come down further at the back.
+    Returns (positions, mask of the collar's vertices)"""
+    from scipy.ndimage import gaussian_filter1d, maximum_filter1d; from scipy.spatial import cKDTree
+    ch = geom.chart_ids(p.F, p.UV); y = np.array([p.P[p.F[ch == c]][..., 1].mean() for c in range(ch.max() + 1)]); two = np.argsort(-y)[:2]; ax = unit(J['head'] - J['neck_01']); O = J['neck_01']; rad = lambda P: (P - O) - ((P - O) @ ax)[:, None] * ax; back = lambda c: np.linalg.norm(rad(p.P[u := np.unique(p.F[ch == c])]), axis=1)[p.P[u][:, 2] < 0].mean(); fall, stand = sorted(two, key=back)[::-1]
+    on = lambda c: np.isin(np.arange(len(p.P)), p.F[ch == c]); neck = on(fall) | on(stand); R = rad(p.P); e = unit(R); a = np.arctan2(e[:, 0], e[:, 2]); m = 72; b = ((a / (2 * np.pi) * m) % m).astype(int) % m; t = geom.bvh([skin]); need = np.zeros(m)
+    for i in np.where(on(stand))[0]:
+        c, n, _, d = t.find_nearest(p.P[i], .05)
+        if c is not None: need[b[i]] = max(need[b[i]], gap - (p.P[i] - np.array(c)) @ np.array(n))
+    need = gaussian_filter1d(maximum_filter1d(need, 5, mode='wrap'), 2., mode='wrap'); near = cKDTree(p.P[neck]).query(p.P)[0]; P = p.P + e * (np.interp((a / (2 * np.pi) * m - .5) % m, np.arange(m), need, period=m) * smoothstep(.045, .0, near))[:, None]
+    q = Part('c', P, p.F, p.UV, p.W); f = on(fall); N = q.nrm(); top = ((P - O) @ ax); hi = np.full(m, -9.); np.maximum.at(hi, b[f], top[f]); hi = maximum_filter1d(hi, 5, mode='wrap'); d = np.clip(hi[b] - top, 0, .03) * f * smoothstep(.05, -.01, P[:, 2]); down = np.cross(N, np.stack([e[:, 2], e[:, 0] * 0, -e[:, 0]], 1)); down = unit(down * np.where(down[:, 1:2] < 0, 1, -1)); return P + down * (np.clip(d - .003, 0, 1) * longer)[:, None], neck
+
+
+def striped(p, J):
+    """thread coordinates for a shirt: the warp runs up the front and the back and along the sleeves; column 3 of the UVs is the distance from the front edge or from the middle of the back"""
+    def along(c, x, n):
+        m = np.abs(x.mean(0))
+        if m[0] > .2: q = '_l' if x[:, 0].mean() > 0 else '_r'; k = smoothstep(-.05, .05, (x - J['lowerarm' + q]) @ unit(J['hand' + q] - J['upperarm' + q]))[:, None]; return unit(J['upperarm' + q] - J['lowerarm' + q]) * (1 - k) + unit(J['lowerarm' + q] - J['hand' + q]) * k
+        if m[1] > 1.40: r = unit(x * [1, 0, 1] - [0, 0, .012]); return np.cross(n, np.stack([r[:, 2], r[:, 0] * 0, -r[:, 0]], 1))                # around the neck, up the stand and down over the fold
+        return np.tile([0, 1., .6 if x[:, 2].mean() < 0 else -.6], (len(x), 1))
+    q, ch = geom.weave(p, along); x = q.P[q.F]
+    for c in range(ch.max() + 1):
+        f = np.where(ch == c)[0]; m = x[f].mean((0, 1)); st = q.UV[f, :, 2:]
+        if abs(m[0]) > .2 or m[1] > 1.40: continue
+        if m[2] < 0: st[..., 0] -= st[..., 0][np.abs(x[f][..., 0]) < .006].mean()
+        else: k = (np.abs(x[f][..., 0]) < .012) & (x[f][..., 1] < J['clavicle_l'][1] - .12); b, a = np.polyfit(st[..., 1][k], st[..., 0][k], 1); w = np.arctan(b); u = st[..., 0] - a; st = np.stack([np.cos(w) * u - np.sin(w) * st[..., 1], np.sin(w) * u + np.cos(w) * st[..., 1]], -1)             # parallel to the front edge
+        q.UV[f, :, 2:] = st
+    return q
+
+
+def stripes(band, core, pitch=.0152, width=.0019):
+    """woven stripes along the warp"""
+    band, core = col(*band), col(*core)
+
+    def f(c, ctx): d = (ctx['st'][:, 0] / pitch % 1 - .5) * pitch; k = np.exp(-(d / width) ** 2)[:, None]; e = np.exp(-(d / (width * .42)) ** 2)[:, None]; g = c.mean(-1, keepdims=True) / np.median(c.mean(-1)); c = c * (1 - k) + band * g * k; return c * (1 - .55 * e) + core * g * .55 * e
+    return f
+
+
+def buttons(top, x, ys, r=.0056, h=.0021, n=10):
+    """four-hole buttons down the front edge"""
+    t = geom.bvh([top]); V, F, UV, W = [], [], [], []; N = top.nrm()
+    for i, y in enumerate(ys):
+        c, _, f, _ = t.ray_cast((x, y, .6), (0, 0, -1.), .8); c = np.array(c); z = unit(N[top.F[f]].mean(0) * [.6, .3, 1]); u = unit(np.cross([0, 1., 0], z)); a = np.arange(n) / n * 2 * np.pi + i; e = np.cos(a)[:, None] * u + np.sin(a)[:, None] * np.cross(z, u); o = len(V) and sum(map(len, V)); V.append(np.concatenate([c + e * r, c + e * r + z * h * .7, c + e * r * .80 + z * h, c[None] + z * h * .8])); d = np.stack([np.cos(a), np.sin(a)], 1); w = np.concatenate([d * r * 1.35, d * r, d * r * .8, [[0, 0]]]) + [i * .02, 0]; W.append(np.tile(top.W[top.F[f][0]], (3 * n + 1, 1)))
+        for j in range(n):
+            k = (j + 1) % n
+            for q in ([j, k, n + k], [j, n + k, n + j], [n + j, n + k, 2 * n + k], [n + j, 2 * n + k, 2 * n + j], [2 * n + j, 2 * n + k, 3 * n]): F.append([o + v for v in q]); UV.append(w[q])
+    p = Part('button', np.concatenate(V), F, UV, np.concatenate(W)); p.lod = 0; p.mpp = 3.2; nz = Noise(83, 48)
+
+    def f(ctx):
+        q = ctx['uv'] - np.stack([np.round(ctx['uv'][:, 0] / .02) * .02, np.zeros(len(ctx['uv']))], 1); R = np.hypot(q[:, 0], q[:, 1]); hole = smoothstep(.00078, .00045, np.hypot(np.abs(q[:, 0]) - .00125, np.abs(q[:, 1]) - .00125)); m = nz(ctx['P'], 240, 3); c = col(206, 192, 164) * np.exp((m - .5) * .5)[:, None] * (1 - .92 * hole)[:, None] * (1 - .35 * smoothstep(.0040, .0032, R) * smoothstep(.0024, .0032, R))[:, None]; return dict(color=np.clip(c, .004, .9), rough=.42 + .4 * hole, hgt=.0006 * smoothstep(.0030, .0042, R) - .0008 * hole)
+    p.shader = f; return p
+
+
+def placket(r, top, dye, x0=-.022, x1=.016, y0=.985, y1=1.250):
     """a strip of cloth behind the button row, so that no skin shows between the buttons"""
-    body = sim.body_part(r); t = geom.bvh([body]); xs, ys = np.linspace(x0, x1, 5), np.linspace(y0, y1, 22); from scipy.ndimage import gaussian_filter; from scipy.spatial import cKDTree
-    z = gaussian_filter(np.array([[t.ray_cast((x, y, .6), (0, 0, -1.), 1.)[0][2] for x in xs] for y in ys]), (1.5, 1.), mode='nearest') + .0030; V = np.array([[x, y, z[j, i]] for j, y in enumerate(ys) for i, x in enumerate(xs)]); F, m = [], len(xs)
+    body = sim.body_part(r); t = geom.bvh([top]); xs, ys = np.linspace(x0, x1, 5), np.linspace(y0, y1, 34); from scipy.ndimage import gaussian_filter, minimum_filter; from scipy.spatial import cKDTree
+    z = np.array([[np.nan if h is None else h[2] for h in (t.ray_cast((x, y, .6), (0, 0, -1.), .75)[0] for x in xs)] for y in ys]); ok = ~np.isnan(z); z = np.stack([np.interp(ys, ys[ok[:, i]], z[ok[:, i], i]) for i in range(len(xs))], 1); z = gaussian_filter(minimum_filter(z, 3, mode='nearest'), (1.5, .6), mode='nearest') - .0062; V = np.array([[x, y, z[j, i]] for j, y in enumerate(ys) for i, x in enumerate(xs)]); F, m = [], len(xs)
     for j in range(len(ys) - 1):
         for i in range(m - 1): a = j * m + i; F += [[a, a + 1, a + m + 1], [a, a + m + 1, a + m]]
     F = np.array(F); p = Part('placket', V, F, V[F][:, :, :2], body.W[cKDTree(body.P).query(V)[1]]); p.shader = plain([[c * .74 for c in dye[0]], [c * .74 for c in dye[1]]], seed=43); p.mpp = .6; return p
@@ -197,10 +284,10 @@ def placket(r, dye, x0=-.022, x1=.016, y0=.985, y1=1.250):
 def breast_pocket(top, at, dye, look, half=(.041, .049), out=.0026):
     """a patch cut from the shirt itself, so its stripes run through, with a pencil in it. at: middle (x, y) on the wearer's left"""
     front = top.nrm()[:, 2] > .15; u, v = top.P[:, 0] - at[0], top.P[:, 1] - at[1]; low = np.maximum(-v - half[1] + .012 * np.clip(np.abs(u) / half[0], 0, 1) ** 2, 0); d = np.where(front, np.maximum(np.maximum(np.abs(u) - half[0], v - half[1]), low + (-v - half[1])), 1.); p = geom.subdivide(top.keep((d[top.F] < .02).all(1)), 2); f = lambda P: np.maximum(np.abs(P[:, 0] - at[0]) - half[0], np.maximum(P[:, 1] - at[1] - half[1], -(P[:, 1] - at[1]) - half[1] + .010 * np.clip(np.abs(P[:, 0] - at[0]) / half[0], 0, 1) ** 2)); p = p.clip(f(p.P)); p.asset = top.asset; p.name = 'pocket'; N = p.nrm(); pu, tilt = at[0] + .014, .10
-    way = lambda y: pu + (y - at[1]) * tilt; bulge = .0072 * np.exp(-((p.P[:, 0] - way(p.P[:, 1])) / .0085) ** 2) * smoothstep(at[1] + half[1] - .060, at[1] + half[1] - .010, p.P[:, 1]); edge = -f(p.P); p.P = p.P + N * (out * smoothstep(-.0005, .0030, edge) + bulge + .0006)[:, None]; p.N = None; p.attr = {'edge': np.maximum(edge, 0) * 4.2}; p.shader = fabric(p, dye, **look); p.mpp = 1.2
+    way = lambda y: pu + (y - at[1]) * tilt; bulge = .0072 * np.exp(-((p.P[:, 0] - way(p.P[:, 1])) / .0085) ** 2) * smoothstep(at[1] + half[1] - .060, at[1] + half[1] - .010, p.P[:, 1]); edge = -f(p.P); p.P = p.P + N * (out * smoothstep(-.0005, .0030, edge) + bulge + .0006)[:, None]; p.N = None; p.attr = {'edge': np.maximum(edge, 0) * 4.2}; p.shader = fabric(p, dye, **look); p.mpp = 1.2; p.lodw = 2.5; p.solid = False
     l = max(geom.loops(p.F), key=len); rim = geom.band('pocket_rim', p.P[l], p.W[l], unit(N.mean(0)), [(.0002, .0000), (-.0010, .0006), (-.0040, .0002)], n=64); rim.shader = plain(dye, seed=42); rim.mpp = .8
     # the pencil stands in the pocket, rubber end up
-    t = geom.bvh([top]); y1 = at[1] + half[1]; ys = np.array([y1 - .022, y1 + .010, y1 + .030, y1 + .0305, y1 + .0400, y1 + .0405, y1 + .0465, y1 + .0490, y1 + .0492]); rad = np.array([.0036, .0036, .0036, .0039, .0039, .0036, .0036, .0026, .0003]); a = np.array([np.array(t.ray_cast((way(y), y, .5), (0, 0, -1.), 1.)[0]) for y in (y1 - .030, y1)]); ax = unit(a[1] - a[0] + [0, 0, .003]); n0 = unit(np.cross(ax, [1., 0, 0])); n0 *= np.sign(n0[2]); s0 = np.cross(ax, n0); base = a[1] + n0 * .0056; th = np.arange(6) / 6 * 2 * np.pi + .3; V = np.concatenate([base + ax * (y - y1) + (np.cos(th)[:, None] * s0 + np.sin(th)[:, None] * n0) * q for y, q in zip(ys, rad)]); F, UV = [], []
+    t = geom.bvh([top]); y1 = at[1] + half[1]; ys = np.array([y1 - .009, y1 + .010, y1 + .030, y1 + .0305, y1 + .0400, y1 + .0405, y1 + .0465, y1 + .0490, y1 + .0492]); rad = np.array([.0036, .0036, .0036, .0039, .0039, .0036, .0036, .0026, .0003]); a = np.array([np.array(t.ray_cast((way(y), y, .5), (0, 0, -1.), 1.)[0]) for y in (y1 - .030, y1)]); ax = unit(a[1] - a[0] + [0, 0, .003]); n0 = unit(np.cross(ax, [1., 0, 0])); n0 *= np.sign(n0[2]); s0 = np.cross(ax, n0); base = a[1] + n0 * .0056; th = np.arange(6) / 6 * 2 * np.pi + .3; V = np.concatenate([base + ax * (y - y1) + (np.cos(th)[:, None] * s0 + np.sin(th)[:, None] * n0) * q for y, q in zip(ys, rad)]); F, UV = [], []
     for j in range(len(ys) - 1):
         for i in range(6): k = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]; ix = [x % 6 + y * 6 for x, y in k]; w = [(x * .0036, ys[y] - ys[0]) for x, y in k]; F += [[ix[0], ix[1], ix[2]], [ix[0], ix[2], ix[3]]]; UV += [[w[0], w[1], w[2]], [w[0], w[2], w[3]]]
     pen = Part('pencil', V, F, UV, np.tile(top.W[((top.P - base) ** 2).sum(1).argmin()], (len(V), 1)))

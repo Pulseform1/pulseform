@@ -196,7 +196,18 @@ def chart_ids(F, UV):
 
 
 def metric_charts(p, ppm):
-    """scale every source-UV island to `ppm` texels per metre"""
-    ch = chart_ids(p.F, p.UV); A = p.UV.copy(); x = p.P[p.F]; area = np.linalg.norm(np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0]), axis=1); u = p.UV; ua = np.abs((u[:, 1, 0] - u[:, 0, 0]) * (u[:, 2, 1] - u[:, 0, 1]) - (u[:, 2, 0] - u[:, 0, 0]) * (u[:, 1, 1] - u[:, 0, 1]))
+    """scale every source-UV island to `ppm` texels per metre; parts with thread coordinates (UV columns 3 and 4, see weave) are laid out along them"""
+    u = p.UV[..., -2:]; ch = chart_ids(p.F, u); A = u.copy(); x = p.P[p.F]; area = np.linalg.norm(np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0]), axis=1); ua = np.abs((u[:, 1, 0] - u[:, 0, 0]) * (u[:, 2, 1] - u[:, 0, 1]) - (u[:, 2, 0] - u[:, 0, 0]) * (u[:, 1, 1] - u[:, 0, 1]))
     for c in range(ch.max() + 1): s = ch == c; A[s] *= ppm * getattr(p, 'mpp', 1.) * np.sqrt(area[s].sum() / max(ua[s].sum(), 1e-12)); A[s] += c * 5000                     # apart, so islands never touch
     return A
+
+
+def weave(p, along):
+    """thread coordinates in metres (across, along) for every face corner, added to the UVs as columns 3 and 4: the nearest thing to the flat cut of the cloth.
+    along(island number, face centres, face normals) -> direction of the warp threads, any length. Returns (part, island per face)"""
+    import scipy.sparse as sp; from scipy.sparse.linalg import splu
+    ch = chart_ids(p.F, p.UV); out = np.zeros(p.UV.shape[:2] + (2,)); x = p.P[p.F]; n = np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0]); A = np.linalg.norm(n, axis=1) / 2; n = unit(n)
+    for c in range(ch.max() + 1):
+        s = np.where((ch == c) & (A > 1e-10))[0]; k = np.concatenate([p.F[s].reshape(-1, 1), np.round(p.UV[s].reshape(-1, 2) * 1e5).astype(int)], 1); u, I = np.unique(k, axis=0, return_inverse=True); I = I.reshape(-1, 3); m = len(s); X = x[s]; d = along(c, X.mean(1), n[s]); v = unit(d - n[s] * (d * n[s]).sum(1, keepdims=True)); h = np.cross(v, n[s])
+        g = np.stack([np.cross(n[s], X[:, (j + 2) % 3] - X[:, (j + 1) % 3]) / (2 * A[s])[:, None] for j in range(3)], 1); r = np.arange(m * 3).reshape(m, 3); G = sp.coo_matrix((g.transpose(0, 2, 1).ravel(), (np.repeat(r.ravel(), 3), np.repeat(I[:, None], 3, 1).ravel())), (m * 3, len(u))).tocsr(); M = sp.diags(np.repeat(A[s], 3)); L = (G.T @ M @ G + sp.eye(len(u)) * 1e-9).tocsc(); f = splu(L); sol = np.stack([f.solve(G.T @ M @ w.ravel()) for w in (h, v)], 1); out[s] = (sol - sol.mean(0))[I]
+    q = p.copy(); q.UV = np.concatenate([p.UV[..., :2], out], -1); q.__dict__.update({k: getattr(p, k) for k in ('asset', 'shader', 'mpp') if hasattr(p, k)}); return q, ch

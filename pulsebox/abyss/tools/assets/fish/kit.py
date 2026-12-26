@@ -196,6 +196,8 @@ class Patch:
         U, V = np.meshgrid(us, vs)
         if warp:
             U, V = warp(U.copy(), V.copy())
+        if part is not None and w:                                        # the two lips share one v: nudge it, so that weights know which one they are on
+            w = lambda P, u, v, f=w: f(P, u, v + (1e-6 if part else -1e-6))
         P, N = self.point(U, V, sig) if part is None else self.point(U, V, sig, part)
         if seam:
             k = (V <= 1e-9) | (V >= 1 - 1e-9)
@@ -442,6 +444,22 @@ class Jawed(Body):
             y = E[..., 1] + pw(height, s) * K * np.sin(np.pi / 2 * k) ** .75
             mid = (A[..., 1] + B[..., 1]) / 2
             return np.stack([E[..., 0] * (1 - k) * (1 - t) ** .7, mid + (y - mid) * (1 - t) ** .6, E[..., 2] - (s - q) * K], -1)
+        return Patch(at, name, rect, fn, out=(0, 1 if part else -1, 0))
+
+
+    def sleeve(self, at, name, rect, part, back, inset, close=.72):
+        """A lining for wide, loose mouths: the inner side of the skin itself, inset metres further in, drawn together to a point at s = back.
+        part 0 the upper side, 1 the lower; u: snout .. back, v: lip .. middle line."""
+        def fn(u, v):
+            u, k = np.asarray(u, float), np.clip(np.asarray(v, float), 0, 1)
+            s = 1e-3 + (back - 1e-3) * u
+            q = self.u_of_s(s)
+            vm = self.vm_(q)
+            P, N = self.point(q, vm + (1 - vm) * k if part else vm * (1 - k), 0, part)
+            P = P - N * (inset * np.minimum(1, k / .08) * np.minimum(1, u / .06))[..., None]
+            a, b = (self.point(q, 0 * q + w, 0, i)[0] for i, w in ((0, 0.), (1, 1.)))
+            c = (a + b) / 2 * [0, 1, 1]
+            return P + (c - P) * ss(close, 1., u)[..., None]
         return Patch(at, name, rect, fn, out=(0, 1 if part else -1, 0))
 
 

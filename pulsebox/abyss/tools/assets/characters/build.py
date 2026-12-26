@@ -42,7 +42,7 @@ class Group:
         for k, q in enumerate(pl): R[isl == k] = q
         s.auv, s.own = R, np.concatenate(own); n = 0; F = []
         for p in parts: F.append(p.F + n); n += len(p.P)
-        s.F = np.concatenate(F); s.P = np.concatenate([p.P for p in parts]); s.N = np.concatenate([p.nrm() for p in parts]); s.W = np.concatenate([p.W for p in parts]); s.UV = np.concatenate([p.UV for p in parts]); s.reg = np.concatenate([p.reg for p in parts])
+        s.F = np.concatenate(F); s.P = np.concatenate([p.P for p in parts]); s.N = np.concatenate([p.nrm() for p in parts]); s.W = np.concatenate([p.W for p in parts]); s.UV = np.concatenate([p.UV[..., :2] for p in parts]); s.ST = np.concatenate([p.UV[..., -2:] for p in parts]); s.reg = np.concatenate([p.reg for p in parts])
         s.side = np.concatenate([getattr(p, 'side', np.ones(len(p.F))) for p in parts]); s.vcol = np.concatenate([getattr(p, 'vcol', np.ones(len(p.P))) for p in parts]); s.mir = np.concatenate([getattr(p, 'mirror', np.isin(p.reg, [2, 3, 4, 5]) if p.name == 'skin' else np.zeros(len(p.F), bool)) for p in parts])
         x = s.P[s.F]; u = R * size; a3 = np.linalg.norm(np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0]), axis=1); a2 = np.abs((u[:, 1, 0] - u[:, 0, 0]) * (u[:, 2, 1] - u[:, 0, 1]) - (u[:, 2, 0] - u[:, 0, 0]) * (u[:, 1, 1] - u[:, 0, 1])); s.ppm = np.sqrt(a2 / np.maximum(a3, 1e-12))
         log(f'group {name}: {len(s.F)} tris, {len(ch)} charts, atlas scale {s.scale:.3f}, median {np.median(s.ppm):.0f} px/m')
@@ -73,7 +73,7 @@ def simplify(groups, r, cfg):
     for g in groups:
         g.vertices(); P, W, N = g.P[g.vi], g.W[g.vi], g.N[g.vi]; Q = (priority_warp(r, P, W, cfg.get('warp', (1., 1.15, .1))) if g.name in ('skin', 'body') else P) * np.array([getattr(p, 'lodw', 1.) for p in g.parts])[g.vown][:, None]
         att = np.concatenate([N, g.vuv], 1); fix = [int((g.lodof[g.Iown] == l).sum()) for l in (0, 1)]; t = [max(60, a - b) for a, b in zip(cfg['tris'][g.name], fix)]; free = g.I[g.lodof[g.Iown] == -1]
-        H['groups'].append(dict(name=g.name, nv=len(P), ni=free.size, na=5, w=[.45, .45, .45, 6., 6.] if g.name == 'body' else [.45, .45, .45, .6, .6] if g.name != 'hair' else [.2, .2, .2, .5, .5], pos=put(Q.astype('f4')), att=put(att.astype('f4')), idx=put(free.astype('u4')), lock=None, targets=t, flags=cfg.get('flags') or (['RegularizeLight'] if g.name != 'hair' else ['Prune'])))
+        H['groups'].append(dict(name=g.name, nv=len(P), ni=free.size, na=5, w=[.45, .45, .45, 6., 6.] if g.name == 'body' else [.45, .45, .45] + [cfg.get('straight', .6)] * 2 if g.name != 'hair' else [.2, .2, .2, .5, .5], pos=put(Q.astype('f4')), att=put(att.astype('f4')), idx=put(free.astype('u4')), lock=None, targets=t, flags=cfg.get('flags') or (['RegularizeLight'] if g.name != 'hair' else ['Prune'])))
     open(TMP + f'/lod_{cfg["seed"]}.json', 'w').write(json.dumps(H)); open(TMP + f'/lod_{cfg["seed"]}.bin', 'wb').write(B); o = subprocess.run(['node', HERE + '/lod.mjs', TMP + f'/lod_{cfg["seed"]}.json', TMP + f'/lod_{cfg["seed"]}.bin', TMP + f'/lod_{cfg["seed"]}.out'], capture_output=True, text=True)
     if o.returncode: raise RuntimeError(o.stderr)
     inf = json.loads(o.stdout); raw = np.fromfile(TMP + f'/lod_{cfg["seed"]}.out', 'u4'); k = 0
@@ -101,7 +101,7 @@ def bake(g, r, cfg, tree, draft, ctxf):
     for i, p in enumerate(g.parts):
         s = np.where(g.own[f] == i)[0]
         if not len(s): continue
-        c = dict(P=P[s], N=N[s], uv=uv[s], reg=g.reg[f[s]])
+        c = dict(P=P[s], N=N[s], uv=uv[s], st=np.einsum('nk,nkj->nj', b[s], g.ST[f[s]]), reg=g.reg[f[s]])
         for k, v in getattr(p, 'attr', {}).items(): c[k] = (v[g.F[f[s]] - vo[i]] * b[s]).sum(1)
         if p.name == 'skin': c.update(ctxf(c, g)); SC[s] = c['scalp']; col, ro, hg = skin.shade(r, cfg, c); o = dict(color=col, rough=ro, hgt=hg); o.update({k: c[k] for k in ('tsn',) if k in c})
         else: o = p.shader(c)
@@ -176,7 +176,7 @@ def build(k, draft=False):
     for p in parts:
         if p.name == 'hat': wear.under_hat(p, hp + [sk], r)
     gh = Group('hair', hp + [lash], cfg.get('hair_size', 1024), cfg.get('hair_ppm', 1500), margin=6); groups = [Group('body', [sk] + parts + [eye], 1024, cfg.get('cloth_ppm', 700), margin=4), gh] if diver else [Group('skin', [sk], 1024, margin=5), Group('cloth', parts, 1024, cfg.get('cloth_ppm', 760), margin=4), gh]
-    simplify(groups, r, cfg); tree = geom.bvh([sk] + parts + [p for p in hp if getattr(p, 'solid', True)] + [eye]); bare = geom.bvh([sk] + parts + [p for p in hp if getattr(p, 'solid', True) and not getattr(p, 'hl', None) and p.name not in ('beard', 'bun')] + [eye]); G = mh.vgroups()
+    simplify(groups, r, cfg); hard = [p for p in parts if getattr(p, 'solid', True)]; tree = geom.bvh([sk] + hard + [p for p in hp if getattr(p, 'solid', True)] + [eye]); bare = geom.bvh([sk] + hard + [p for p in hp if getattr(p, 'solid', True) and not getattr(p, 'hl', None) and p.name not in ('beard', 'bun')] + [eye]); G = mh.vgroups()
 
     def ctxf(c, g):
         P, N, reg = c['P'], c['N'], c['reg']; h = np.where(reg == skin.CH['head'])[0]; sc, br, bl, lid = (np.zeros(len(P)) for _ in range(4)); X = P[h] - r['v'][G['joint-l-eye']].mean(0) * [0, 1, 1]

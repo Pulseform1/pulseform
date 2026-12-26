@@ -173,10 +173,10 @@ def bow(rows, L):
     # boxes for swimmers
     x_ = lambda z, T=5.0: xh(z, T)
     for sd, nm in ((1, 'port'), (-1, 'star')):
-        hz = (3.9, 6.1) if sd > 0 else (10.5, 12.7); hy = (1.9, 4.0 - .2) if sd > 0 else (2.2, 3.7)
+        hz = (3.9, 6.1) if sd > 0 else (10.5, 12.7); hy = [float(sec(big[sd][1] + k * 1.06)[1]) for k in (-1, 1)]                       # the box leaves the hole open: its lower and upper edge as heights
         for i, (a, b) in enumerate(((1.2, 3.9), (3.9, 6.1), (6.1, 8.4), (8.4, 10.5), (10.5, 12.7), (12.7, 14.6), (14.6, 16.6))):
             xa, xb = x_(a), x_(b); m, ln = (xa + xb) / 2, math.hypot(b - a, xb - xa); dg = sd * math.degrees(math.atan2(xb - xa, b - a)); hi = DK + .8 if b < 8.5 else 6.4
-            for y0, y1 in (((-.2, hy[0]), (hy[1], hi)) if (a, b) == hz else ((-.2, hi),)): s.out(f'bow_{nm}{i}{"u" if y0 > 1 else ""}', (sd * m - .20, y0, (a + b) / 2 - ln / 2), (sd * m + .20, y1, (a + b) / 2 + ln / 2), (0, 1, 0), dg)
+            for y0, y1 in (((-.2, hy[0]), (hy[1], hi)) if (a, b) == hz else ((-.2, hi),)): s.out(f'bow_{nm}{i}{"u" if y0 > 0 else ""}', (sd * m - .20, y0, (a + b) / 2 - ln / 2), (sd * m + .20, y1, (a + b) / 2 + ln / 2), (0, 1, 0), dg)
         s.out(f'bow_deck_{nm}', (sd * 2.1, DK - .15, 1.3), (sd * 3.5, DK + .02, 6.4))
     s.out('bow_floor', (-3.0, -.3, .8), (3.0, .45, 7.6)); s.out('bow_floor2', (-1.9, -.3, 7.6), (1.9, .6, 12.5)); s.out('bow_bulkhead', (-3.3, .2, 7.5), (3.3, DK, 7.7)); s.out('bow_deck_mid', (-3.4, DK - .15, 6.4), (3.4, DK + .05, 9.2)); s.out('bow_fc_a', (-3.2, FC - .1, 8.8), (3.2, FC + .1, 11.8)); s.out('bow_fc_b', (-2.4, FC, 11.8), (2.4, FC + .25, 14.2)); s.out('bow_fc_c', (-1.2, FC + .1, 14.2), (1.2, FC + .4, 16.4)); s.out('bow_deck_f', (-3.0, DK, 9.2), (3.0, DK + .15, 12.2)); s.out('bow_front_a', (-3.3, DK, 8.75), (-.3, FC, 8.95)); s.out('bow_front_b', (1.05, DK, 8.75), (3.3, FC, 8.95)); s.out('bow_front_c', (-.3, DK + 1.62, 8.75), (1.05, FC, 8.95)); s.out('bow_winch', (-1.3, DK, 7.0), (1.3, DK + .8, 7.6)); s.out('bow_mast', (-.18, DK, 7.55), (.18, DK + 2.2, 7.9)); s.out('bow_windlass', (-1., FC, 12.9), (1., FC + .85, 13.5))
     s.pts.update(bell=((0, yd(9.4, FC) + .85, 9.35), (0, 0, -1)), hold=((0, 1.7, 4.6), (0, 0, 1)), name=(bowf(z0 + 2.1, GT + 1.35), unit(np.array([.93, .05, .35])))); return s
@@ -237,10 +237,10 @@ def stern(rows, L):
             z = np.linspace(1.6, 15, 30) + rg.uniform(-.2, .2, 30); s.rusticles(sternf(z, np.full(30, GT)) * [sd, 1, 1] + [sd * .02, -.05, 0], dn); s.rusticles(np.stack([np.full(14, sd * (hw_ + .33)), np.full(14, y1 - .02), rg.uniform(z0 - .2, z1 + .2, 14)], 1), dn); s.rusticles(np.stack([np.full(9, sd * 2.13), np.full(9, DK - .26), rg.uniform(1.4, 4.8, 9)], 1), dn, (.15, .7))
         s.rusticles(np.stack([rg.uniform(-2.6, 2.6, 12), np.full(12, y1 - .02), np.full(12, z0 - .33)], 1), dn); s.rusticles(np.stack([rg.uniform(-1.9, 1.9, 10), np.full(10, y1 + h2), np.full(10, 5.77)], 1), dn, (.1, .35)); s.rusticles(np.stack([np.linspace(-2, 2, 8), np.full(8, DK - .24), np.full(8, 4.93)], 1), dn, (.2, .8))
     for sd, nm in ((1, 'port'), (-1, 'star')):
-        hz = (7.5, 9.7) if sd > 0 else (2.5, 4.7); hy = (1.8, 3.4) if sd > 0 else (2.0, 3.6); x_ = lambda z: xh(z, 5.0)
+        hz = (7.5, 9.7) if sd > 0 else (2.5, 4.7); hy = [float(sec((4.4 if sd > 0 else 4.8) + k * 1.04)[1]) for k in (-1, 1)]; x_ = lambda z: xh(z, 5.0)
         for i, (a, b) in enumerate(((1.1, 2.5), (2.5, 4.7), (4.7, 7.5), (7.5, 9.7), (9.7, 11.6), (11.6, 13.4))):
             xa, xb = x_(a), x_(b); m, ln = (xa + xb) / 2, math.hypot(b - a, xb - xa); dg = sd * math.degrees(math.atan2(xb - xa, b - a))
-            for y0_, y1_ in (((-.2, hy[0]), (hy[1], DK + .8)) if (a, b) == hz else ((-.2, DK + .8),)): s.out(f'stern_{nm}{i}{"u" if y0_ > 1 else ""}', (sd * m - .20, y0_, (a + b) / 2 - ln / 2), (sd * m + .20, y1_, (a + b) / 2 + ln / 2), (0, 1, 0), dg)
+            for y0_, y1_ in (((-.2, hy[0]), (hy[1], DK + .8)) if (a, b) == hz else ((-.2, DK + .8),)): s.out(f'stern_{nm}{i}{"u" if y0_ > 0 else ""}', (sd * m - .20, y0_, (a + b) / 2 - ln / 2), (sd * m + .20, y1_, (a + b) / 2 + ln / 2), (0, 1, 0), dg)
         s.out(f'stern_deck_{nm}', (sd * 2.1, DK - .15, 1.3), (sd * 3.5, DK + .02, 4.9))
         for i, (a, b) in enumerate(((z0, z1),)): s.out(f'stern_house_{nm}', (sd * hw_ - .08, y0, a), (sd * hw_ + .08, y1, b if sd < 0 else 8.1)); sd > 0 and s.out('stern_house_port2', (hw_ - .08, y0, 9.6), (hw_ + .08, y1, z1))
     s.out('stern_floor', (-3., -.3, .6), (3., .45, 7.)); s.out('stern_floor2', (-1.9, -.3, 7.), (1.9, .45, 11.5)); s.out('stern_bulk_a', (-3.3, .2, 6.1), (-.55, DK, 6.3)); s.out('stern_bulk_b', (1.7, .2, 6.1), (3.3, DK, 6.3)); s.out('stern_bulk_c', (-.55, 2.8, 6.1), (1.7, DK, 6.3)); s.out('stern_deck_a', (-3.4, DK - .15, 4.9), (3.4, DK + .05, 9.0)); s.out('stern_deck_b', (-3.0, DK - .1, 11.2), (3.0, DK + .15, 15.6)); [s.out(f'stern_deck_{k}', (sd * 1.15, DK - .12, 9.), (sd * 3.3, DK + .08, 11.2)) for k, sd in (('c', 1), ('d', -1))]

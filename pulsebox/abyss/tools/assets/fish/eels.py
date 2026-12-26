@@ -152,7 +152,7 @@ def moray(path):
             _, _, L_ = b.section(S)
             n_ = np.maximum(L_[-1], 1e-4)
             vm, a = b.vm_(U[0]), np.clip((np.maximum(pw(HF, S), .0012) + .0040) / n_, 0, .30)
-            z_ = 1 - np.clip((np.maximum(pw(HA, S), .0012) + .0036) / n_, 0, .28)
+            z_ = np.maximum(1 - np.clip((np.maximum(pw(HA, S), .0012) + .0036) / n_, 0, .28), vm + (1 - vm) * .6)
             if part == 0:
                 return np.stack([a * f for f in fb] + [a + (vm - a) * f for f in up])
             return np.stack([vm + (z_ - vm) * f for f in lo] + [1 - (1 - z_) * f for f in fb[::-1][1:]] if sides == 2 else [vm + (z_ - vm) * f for f in lo] + [np.ones(len(S))])
@@ -180,3 +180,142 @@ def moray(path):
 
 def line_y(line, s):
     return float(pw(line, s))
+
+
+# ------------------------------------------------------------------ gulper or pelican eel (Eurypharynx pelecanoides), 90 cm
+def gulper_eel(path):
+    """COLOR_0: R = fin edge, G = lower jaw (1 at the chin), B = the loose pouch. The light organ at the end of the tail is in the emissive picture."""
+    K, at, org = .90, Atlas(512, 512), .5
+    CS, HS, ES, EY, ER = .118, .186, .0135, .0050, .0024                  # end of the slit, hinge of the jaws, eye
+    HF = [(.235, 0), (.26, .0050), (.32, .0085), (.45, .0085), (.60, .0065), (.80, .0040), (.93, .0022), (.965, .0010), (1, .0004)]
+    HA = [(.36, 0), (.39, .0045), (.46, .0070), (.60, .0058), (.80, .0036), (.93, .0020), (.965, .0010), (1, .0004)]
+
+    def sec(s, th, x, y):
+        up = th <= np.pi / 2
+        xf = np.where(up, .0016, .0014) * pw([(0, 1), (.4, 1), (.7, .55), (1, .25)], s)
+        return x, y + np.where(up, pw(HF, s), -pw(HA, s)) * np.exp(-(x / xf) ** 2)
+    b = Jawed(at, (0, 0, 512, 176), K, end=1., nose=(0, .0010), org=org, sec=sec,
+              top=[(.0012, .0044), (.004, .0066), (.010, .0088), (.020, .0100), (.040, .0108), (.070, .0125), (.105, .0155), (.145, .0200), (.185, .0245), (.225, .0258), (.27, .0235), (.33, .0185), (.41, .0135), (.52, .0092), (.66, .0060), (.80, .0040), (.92, .0026), (.968, .0024), (.982, .0032), (.993, .0026), (1, .0005)],
+              bot=[(.0012, -.0022), (.004, -.0044), (.010, -.0072), (.020, -.0110), (.040, -.0178), (.070, -.0262), (.105, -.0335), (.145, -.0378), (.185, -.0375), (.225, -.0335), (.27, -.0270), (.33, -.0200), (.41, -.0138), (.52, -.0090), (.66, -.0058), (.80, -.0038), (.92, -.0024), (.968, -.0022), (.982, -.0030), (.993, -.0024), (1, -.0005)],
+              wid=[(.0012, .0040), (.004, .0066), (.010, .0092), (.020, .0118), (.040, .0158), (.070, .0205), (.105, .0245), (.145, .0268), (.185, .0262), (.225, .0232), (.27, .0188), (.33, .0140), (.41, .0098), (.52, .0064), (.66, .0040), (.80, .0026), (.92, .0016), (.968, .0014), (.982, .0020), (.993, .0016), (1, .0003)],
+              mid=[(0, .60), (.08, .50), (.25, .50), (1, .5)], kt=.92, kb=[(0, .85), (.2, .88), (.4, 1.), (1, 1.)], dens=[(0, 2.6), (.03, 2.4), (.22, 1.7), (.30, .9), (.9, .42), (1, .9)])
+    s, x, y = b.s, b.P0[..., 0] / K, b.P0[..., 1] / K
+    line = [(0, .0006), (.006, -.0006), (.020, -.0024), (.05, -.0046), (.085, -.0066), (CS, -.0086), (.150, -.0100), (.20, -.0090), (.3, -.003), (1, 0)]
+
+    def turn(P, ang, hy, s0, s1):
+        S = org - P[..., 2] / K
+        a = np.radians(ang) * ss(s1, s0, S)
+        dy, dz = P[..., 1] - hy * K, P[..., 2] - (org - HS) * K
+        return np.stack([0 * dy, dy * np.cos(a) - dz * np.sin(a) - dy, dy * np.sin(a) + dz * np.cos(a) - dz], -1)
+
+    def lower(P):
+        """The lower jaw swings down; the pouch behind and below it fills like a sack."""
+        S = org - P[..., 2] / K
+        V = turn(P, 31., -.004, .075, .222)
+        q = bell(S - .115, .052)
+        dn = ss(-.006, -.030, P[..., 1] / K)
+        return V + np.stack([np.sign(P[..., 0]) * K * .0135 * q * ss(.0, .012, np.abs(P[..., 0]) / K) * (1 - .4 * dn), -K * .0105 * q * dn, 0 * S], -1)
+    b.open_mouth(line, CS, lambda P: turn(P, -11., .004, .02, .235), lower, lip=.0030, depth=.8)
+    d = b.gape_d / K
+    on = ss(CS + .006, CS - .006, s)
+    re = np.hypot(s - ES, y - EY) / ER
+    D = .0013 * bell(d - .0024, .0020) * on + .0011 * bell(d + .0024, .0020) * on + .0010 * bell(re - 1.5, .7) - .0007 * bell(re, .8)
+    gs = np.hypot((s - .238) / .0052, (y + .0165) / .0070)
+    D += -.0040 * bell(gs, .8) + .0014 * bell(gs - 1.5, .5)
+    b.lift(K * D); b.finish_shape(3)
+    # velvet black; the pouch thinner and browner with fine folds; a pale furrow along each side ---------------------------------------------------------------
+    P = b.P0
+    n1, n2, n3 = fbm3(P * 16, 4, 3), fbm3(P * 70, 3, 4), fbm3(P * 420, 2, 6)
+    _, _, L_ = b.section(b.s[0])
+    arc = b.v * L_[-1][None] * K
+    pouch = ss(.262, .190, s) * ss(.0010, .0080, d) * ss(.004, .02, s)
+    fl = np.sin(2 * np.pi * (d * K / .0052 + 1.5 * (fbm(P[..., 2] * 18, d * 90, 3, 5) - .5) * 2)) * pouch * ss(.004, .012, d)
+    cr = 1 - np.abs(2 * fbm3(P * [55, 55, 24], 3, 12) - 1)
+    c = pwc([(0, '#120d0c'), (.4, '#1f1816'), (.7, '#2e2522'), (1, '#40352f')], np.clip(.42 + .9 * (n1 - .5) + .5 * (n2 - .5), 0, 1))
+    c = mix(c, pwc([(0, '#33261f'), (1, '#5d483c')], n1 + .25 * (n2 - .5)), pouch * .72)
+    net = np.maximum(0, 1 - np.abs(2 * fbm3(P * [34, 34, 18], 4, 19) - 1) - .86) / .14
+    c = mix(c, '#6b3a34', net * pouch * .45); c = mix(c, '#15100e', np.clip(-fl, 0, 1) * .45); c = mix(c, '#7a6353', np.clip(fl, 0, 1) ** 2 * .20)
+    yl = pw([(.19, .0070), (.24, .0062), (.33, .0038), (.6, .0012), (1, 0)], s)
+    fur = bell(y - yl, .0011 * pw([(.2, 1), (.5, .7), (1, .3)], s)) * ss(.185, .22, s) * ss(.965, .93, s)
+    c = mix(c, '#b9aca0', fur * .62)
+    fin = np.clip((np.abs(y) - np.where(y > 0, b.top(s), -b.bot(s))) / .004, 0, 1)
+    c = mix(c, '#4a3d37', fin * .4)
+    tp = ss(.972, .981, s) * ss(1.002, .994, s)
+    c = mix(c, '#c86a6e', tp * .85); c = mix(c, '#8f7a6c', bell(d, .0011) * on * .40)
+    c = mix(c, '#080505', (1 - ss(.55, 1.15, gs)) * .95); c = mix(c, '#0a0706', bell(re - 1.1, .4) * .5)
+    b.carve(K * (.0008 * fl + .0008 * (n2 - .5) + .0004 * (n3 - .5) - .0007 * cr ** 8 * (1 - pouch) - .0009 * fur + .0006 * np.sin(2 * np.pi * s * 260) * fin))
+    glow = np.clip(tp * (.65 + .7 * fbm(s * 300, b.v * 9, 3, 8)), 0, 1)
+    b.put(c * (1 + .25 * (n3 - .5))[..., None], 1, .52 + .1 * (n2 - .5), 0, 1 - .4 * np.clip(-fl, 0, 1) - .6 * (1 - ss(.6, 1.3, gs)), em=glow[..., None] * hexc('#ff4f6a'))
+    maws = [b.sleeve(at, 'palate', (0, 180, 200, 60), 0, .250, .0022), b.sleeve(at, 'floor', (0, 244, 200, 60), 1, .250, .0022)]
+    for i, q in enumerate(maws):
+        n, m = fbm3(q.P * 70, 4, 5), fbm3(q.P * 320, 2, 6)
+        f = np.sin(2 * np.pi * (q.v * 9 + 1.2 * (fbm(q.u * 7, q.v * 5, 3, 4) - .5) * 2))
+        c = pwc([(0, '#5a4038'), (.35, '#432e29'), (.65, '#231817'), (.85, '#080505')], np.clip(q.u + .35 * (n - .5), 0, 1))
+        c = mix(c, '#1a1210', np.clip(-f, 0, 1) * .35 * i); c = mix(c, '#241b18', ss(.14, .02, q.v) * .8)
+        q.carve(.0011 * f * i + .0009 * (n - .5) + .0003 * (m - .5)); q.put(c, 1, .36, 0, np.clip(1.1 - 1.1 * q.u, .06, 1))
+
+    # eye: tiny, at the very tip of the head
+    u0, v0 = b.u_of_s(np.array([ES])), b.v_at(np.array([ES]), np.array([EY]))
+    p0, n0 = b.point(u0, v0, 0, 0)
+    I = Eye(at, 'eye', (204, 180, 60, 60), (204, 244, 88, 20), b, p0[0], unit(n0[0] + [.4, .1, .35]), K * ER, bulge=.6, lid=(1.6, .20), lift=.10)
+    rr = np.hypot(I.X, I.Y)
+    c = pwc([(0, '#0b1418'), (.45, '#18272c'), (.55, '#5a6a6a'), (.7, '#2a2422'), (1, '#120d0c')], np.clip(rr, 0, 1))
+    I.ball.put(mix(c, '#8fa6a8', bell(np.hypot(I.X + .12, I.Y - .15), .18) * .5), 1, .05); I.lid.put(mix(b.skin(I.lid.P, 4), '#0c0807', ss(.35, .05, I.lid.v) * .7), 1, .45)
+    flat_rect(at, 'tooth', (268, 180, 40, 20), lambda u, v: (pwc([(0, '#8f8272'), (.4, '#cfc6b4'), (1, '#e8e4d8')], u), .25))
+    pf = Patch(at, 'pect', (268, 204, 40, 32), lambda u, v: K * (np.array([.0215, -.0070, org - .232]) + np.stack([.010 * u, .0060 * (1 - 2 * v) * (.5 + .6 * u), -.017 * u], -1)), out=(1, 0, .3))
+    pf.put(mix(mix('#2a211e', '#5a4a42', pf.u), '#120d0c', bell(np.mod(pf.v * 6, 1) - .5, .2) * .5), 1, .5)
+
+    # meshes ------------------------------------------------------------------------------------------------------------------------------------------------------------
+    S_ = lambda P: org - P[:, 2] / K
+    jk = lambda P: ss(.222, .060, S_(P))
+    po = lambda P: bell(S_(P) - .125, .060) * ss(.0, -.03, P[:, 1] / K)
+
+    def wb(P, u, v):
+        S = b.s_of_u(u)
+        f = np.where(P[:, 1] > 0, (P[:, 1] / K - b.top(S)) / np.maximum(pw(HF, S), .001), (-P[:, 1] / K + b.bot(S)) / np.maximum(pw(HA, S), .001))
+        low = v > b.vm_(u) + 1e-7
+        return (np.where((S > .25) & (S < .96), np.clip(f, 0, 1), 0), np.where(low, jk(P), 0), np.where(low, po(P), 0))
+    L = [Mesh() for _ in range(3)]
+    S0 = [0, .0012, .0040, .0090, .0135, .0190, .028, .042, .060, .080, .100, CS + .0005, .136, .155, .174, .192, .208, .222, .238, .256, .276, .300, .330, .365, .405, .45, .50, .55, .60, .65, .70, .75, .80, .85, .90, .94, .966, .974, .983, .992, .9990]
+    S1 = [0, .006, .022, .060, CS + .0005, .155, .192, .228, .270, .330, .41, .50, .60, .70, .80, .90, .966, .983, .9990]
+    S2 = [0, .020, CS + .0005, .190, .27, .42, .62, .82, .975, .9990]
+
+    def rows(up, lo, two):
+        fb = [0, .5, 1] if two else [0, 1]
+
+        def at_(U, part):
+            S = b.s_of_u(U[0])
+            n_ = np.maximum(b.section(S)[2][-1], 1e-4)
+            vm, a = b.vm_(U[0]), np.clip((np.maximum(pw(HF, S), .0006) + .0020) / n_, 0, .30)
+            z = np.maximum(1 - np.clip((np.maximum(pw(HA, S), .0006) + .0018) / n_, 0, .28), vm + (1 - vm) * .6)
+            if part == 0:
+                return np.stack([a * f for f in fb] + [a + (vm - a) * f for f in up])
+            return np.stack([vm + (z - vm) * f for f in lo] + ([1 - (1 - z) * .5] if two else []) + [np.ones(len(S))])
+        return at_, (len(fb) + len(up), len(lo) + (2 if two else 1))
+    for m, S, (at_, n), sig in ((L[0], S0, rows([.34, .70, 1], [0, .14, .34, .58, .80, 1], True), (1, 1)), (L[1], S1, rows([.6, 1], [0, .30, .66, 1], False), (6, 6)), (L[2], S2, rows([1], [0, .5, 1], False), (12, 12))):
+        for part in (0, 1):
+            Patch.mesh(b, m, b.u_of_s(np.array(S)), np.linspace(0, 1, n[part]), wb, both=True, seam=True, sig=sig, warp=lambda U, V, part=part, at_=at_: (U, at_(U, part)), part=part, pole=(1, 1))
+    nil = lambda P, u, v: (0, 0, 0)
+    I.mesh(L[0], 10, (.55, 1.), (0, .4, 1), nil)
+    for part, q in enumerate(maws):
+        w = (lambda P, u, v: (0, jk(P), po(P))) if part else nil
+        mid = lambda P, N, u, v: (P * np.where(v[:, None] >= 1 - 1e-9, [0, 1, 1], 1), unit(N * np.where(v[:, None] >= 1 - 1e-9, [0, 1, 1], 1)))
+        for m, S, vs, bk in ((L[0], S0, (0, .34, .70, 1) if not part else (0, .14, .34, .58, .80, 1), True), (L[1], S1, (0, .6, 1) if not part else (0, .30, .66, 1), False), (L[2], S2, (0, 1) if not part else (0, .5, 1), False)):
+            us = (np.array([.001] + [k for k in S if .003 < k < .245] + [.250]) - .001) / .249
+            q.mesh(m, us, vs, w, both=True, pole=(1, 1), fix=mid, bake=bk)
+    for up in (0, 1):                                                     # a row of very small teeth
+        S = np.linspace(.004, .098, 13)
+        a = b.lips(S, 0 if up else 1)
+        th = np.radians(-11. if up else 31.)
+        dr = np.array([0, np.cos(th), np.sin(th)]) * (-1 if up else 1)
+        h = K * .0030 * (1 - .4 * np.linspace(0, 1, 13))
+        a = a + np.array([-1., 0, -.2]) * K * .0013
+        cones(L[0], at, 'tooth', a - dr * K * .0004, a + (dr + [-.25, 0, -.2]) * h[:, None], h * .26, seg=3, both=True, w=(nil if up else (lambda P, U, V: (0, jk(P), po(P)))))
+    pf.mesh(L[0], [0, 1], [0, .5, 1], nil, both=True)
+    hz = (org - HS) * K
+    move = eel_move(K, org, 3.4, 8.6, .006, .062,
+                    pre=(f'float b = sin(t * .37 + .6), c = .5 + .5 * sin(t * .9), g = sway.g * (.05 * c - .10 + .42 * smoothstep(.86, 1., b)); float z0 = p.z - {hz:.3f}, y0 = p.y + .004; p.yz += vec2(-z0 * sin(g) - y0 * (1. - cos(g)), y0 * sin(g) - z0 * (1. - cos(g))); '
+                         'float o = sway.b * (.10 * c + .55 * smoothstep(.88, 1., b)); p.y -= o * .045; p.x *= 1. + o * .60; p.x += sway.r * sin(t * 2.2 - s * 40.) * .003; '))
+    info = dict(common='Gulper eel', latin='Eurypharynx pelecanoides', length=.90, speed=.25, move=move)
+    lipm = (b.lips(np.array([.002]), 0)[0] + b.lips(np.array([.002]), 1)[0]) / 2 * [0, 1, 1]
+    return finish('gulper_eel', [(f'gulper_eel_LOD{i}', m) for i, m in enumerate(L)], at, path, nsize=(512, 512), osize=(256, 256), anchors=[('tail_light', np.array([0, 0, (org - .983) * K])), ('mouth', lipm)], emissive=1.4, info=info)

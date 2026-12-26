@@ -151,11 +151,13 @@ Written by `tools/assets/manifest.mjs` from the record that sits beside every as
 | --- | --- |
 | `anemone` | original (built by tools/assets/fish) |
 | `anemonefish` | original (built by tools/assets/fish) |
+| `anglerfish` | original (built by tools/assets/fish) |
 | `banana_plant` | original geometry (Python and Blender) and original textures |
 | `chimneys` | original geometry (Python and Blender); surfaces made from Poly Haven scans: coral_fort_wall_03 coral_ground_02 |
 | `coconut` | original geometry (Python and Blender) and original textures |
 | `coconut_green` | original geometry (Python and Blender) and original textures |
 | `crab` | original (built by tools/assets/fish) |
+| `cuttlefish` | original (built by tools/assets/fish) |
 | `dive_camera` | original (Python geometry and bake); handwriting on the tape: La Belle Aurore (OFL 1.1) |
 | `dive_lamp` | original (Python geometry and bake) |
 | `dolphin` | original (built by tools/assets/fish) |
@@ -182,7 +184,10 @@ Written by `tools/assets/manifest.mjs` from the record that sits beside every as
 | `fish_wahoo` | original (built by tools/assets/fish) |
 | `fish_yellowtail_snapper` | original (built by tools/assets/fish) |
 | `gear` | original (Python geometry and bake) |
+| `giant_squid` | original (built by tools/assets/fish) |
 | `gull` | original (built by tools/assets/fish) |
+| `gulper_eel` | original (built by tools/assets/fish) |
+| `hammerhead` | original (built by tools/assets/fish) |
 | `humpback` | original (built by tools/assets/fish) |
 | `hut_a` | original geometry (Python and Blender); surfaces made from Poly Haven scans: old_planks_02 rough_wood wood_planks_grey wood_peeling_paint_weathered rust_coarse_01 rusty_metal_02 hessian_230 reed_roof_04 |
 | `hut_b` | original geometry (Python and Blender); surfaces made from Poly Haven scans: old_planks_02 rough_wood wood_planks_grey wood_peeling_paint_weathered rust_coarse_01 rusty_metal_02 hessian_230 reed_roof_04 bamboo_wall_03 |

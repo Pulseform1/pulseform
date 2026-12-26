@@ -1,0 +1,19 @@
+{
+ "id": "anglerfish",
+ "kind": "model",
+ "file": "models/anglerfish.glb",
+ "bytes": 346744,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "animal",
+  "fish",
+  "glow"
+ ],
+ "common": "Black seadevil",
+ "latin": "Melanocetus johnsonii",
+ "length": 0.16,
+ "speed": 0.08,
+ "move": "float r = sway.r * sway.r, j = smoothstep(.90, 1., sin(t * .7)); p.x += r * (.0050 * sin(t * 1.1) + .0030 * j * sin(t * 17.)); p.z += r * .0040 * sin(t * .8 + 1.); p.y += r * (.0030 * sin(t * 1.5) + .0030 * j * sin(t * 21.)); float a = sway.g * (.10 * sin(t * .9) - .05 + .10 * k), hy = -0.0121, hz = 0.0368; p.yz += vec2(-(p.z - hz) * a, (p.y - hy) * a); float s = max(0., 0.0230 - p.z); p.x += s * s * sin(t * mix(1.6, 4., k) - s * 18.) * mix(1.1, 2.4, k); p.x += sway.b * .0040 * sin(t * 2.3 + p.y * 120. - p.z * 60.); p.z += sway.a * .0050 * sin(t * 3.1 + p.y * 70.); p.x += sign(p.x) * sway.a * .0030 * cos(t * 3.1 + p.y * 70.); p.y += .0012 * sin(t * .7);"
+}

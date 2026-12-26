@@ -2,7 +2,7 @@
  "id": "hydrophone",
  "kind": "model",
  "file": "models/hydrophone.glb",
- "bytes": 203740,
+ "bytes": 203812,
  "source": "original geometry (Python and Blender); surfaces made from Poly Haven scans: mossy_rock coral_mud_01",
  "author": "original",
  "licence": "CC0",
