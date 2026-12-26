@@ -2655,6 +2655,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     obj('col', {}); if (!s.col.items || typeof s.col.items !== 'object') s.col.items = {}; if (!s.col.secrets || typeof s.col.secrets !== 'object') s.col.secrets = {};
     obj('set', {}); s.set = Object.assign({ haptics: true, shake: true, quality: 'auto', saver: false, south: false, hints: true, notif: true, vMus: .55, vSfx: 1, vAmb: .8, zoom: .38, blood: 'low' }, s.set);
     if (!['low', 'medium', 'high', 'auto'].includes(s.set.quality)) s.set.quality = 'auto';
+    if (!['rising', 'neon', 'dust', 'last'].includes(s.set.song)) s.set.song = 'rising';   // the menu theme (79b-songs.js)
     if (!s.set.zoom2) { if (+s.set.zoom === .5) s.set.zoom = .38; s.set.zoom2 = 1; }   // the starting view moved a little closer: untouched saves follow once
     if (!s.set.blood2) { s.set.blood = 'low'; s.set.blood2 = 1; }   // the default changed to Low: saves from before move over once
     if (!['off', 'low'].includes(s.set.blood)) s.set.blood = 'low';   // Blood Effects: Low (the default) or Off
@@ -7768,7 +7769,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   }
   // one beat of a song. st: { bi } (beat count); o: { I intensity 0..1, boss, waves, noise buffer }
   function muBeat(c, th, st, t, out, o) {
-    if (th === 'menu') { const spb = 60 / muBpm(th, o); muTheme(c, st, t, out, o, spb, k => t + k * spb); return; }
+    if (th === 'menu') { const Sg = songNow(); if (Sg) { songBeat(c, Sg, st, t, out, o); return; } const spb = 60 / muBpm(th, o); muTheme(c, st, t, out, o, spb, k => t + k * spb); return; }
     const T0 = MTH[th], bpc = T0.bpc, b = st.bi % bpc, ci = Math.floor(st.bi / bpc) % T0.chords.length, cyc = Math.floor(st.bi / (bpc * T0.chords.length));
     const ch = T0.chords[ci], root = T0.roots[ci], spb = 60 / muBpm(th, o), buf = o.buf, at = k => t + k * spb;
     const mel = (M, up, vol, lp) => { for (const [bt, m, d] of M[ci]) if (Math.floor(bt) === b) muLead(c, out, mtof(m + up), at(bt - b), d * spb * .92, vol, lp); };
@@ -7794,7 +7795,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     if (sec === 2) mel(T0.mel2, 0, .042 + I * .008, 1700 + I * 900);
     if (o.boss && b % 2 === 0) muTrem(c, out, [root + 37, root + 38], t, spb * 2, .014, 9);
   }
-  const muBpm = (th, o) => th === 'menu' ? MTH.menu.bpm : (o.waves ? 118 : MTH.game.bpm) + (o.boss ? 10 : 0);
+  const muBpm = (th, o) => th === 'menu' ? (songNow() ? songNow().bpm : MTH.menu.bpm) : (o.waves ? 118 : MTH.game.bpm) + (o.boss ? 10 : 0);
   // called by auTick: crossfades, the ducking when paused, intensity, and scheduling half a second ahead
   function muStep(c) {
     const now = c.currentTime, st = K.state, inRun = !K.bot && (st === 'play' || st === 'paused') || DH.on && !!DH.run;   // a Dead Highway level is a match too
@@ -7805,6 +7806,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     const tI = !inRun || !g ? .2 : (MU.waves ? .45 : .22) + Math.min(.25, (g.stars || 0) * .05) + (MU.boss ? .35 : 0);
     MU.I += (cl(tI, 0, 1) - MU.I) * .08;
     const gl = 0;
+    const sk = songKey(); if (sk !== MU.sk) { if (MU.sk) { MU.s.menu.nb = 0; MU.s.menu.lt = -99; } MU.sk = sk; }   // a new theme picked in Settings: it starts from its intro
     if (want !== MU.want) { MU.want = want; MU.sw = now; if (want === 'menu' && !MU.s.menu.nb) MU.s.menu.lt = -99; }   // back from a run: the theme starts over, intro and all
     const lvl = want !== 'menu' ? 0 : inRun ? (st === 'paused' ? .75 : .55) : 1;   // under a match it sits back so the action is heard
     if (lvl !== MU.lvl) { MU.lvl = lvl; const m = MU.menu.gain; hold(m, now); m.setTargetAtTime(lvl, now, lvl ? .5 : 1.1); }
@@ -7899,7 +7901,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     try {
       auKitWrap();
       if (!GAME.test) return;
-      GAME.test.amb = { vol: auVol,
+      GAME.test.amb = { vol: auVol, song: k => { if (k !== undefined) S.set.song = k; return songKey(); },
         state: () => ({ ctx: K.ac ? K.ac.state : 'none', music: !!MU.out, song: MU.want === 'menu' && MU.s.menu.nb > 0, bar: MU.s.menu.bi >> 2, want: MU.want, I: +MU.I.toFixed(2), boss: MU.boss, amb: !!AMB.n, s: Object.assign({}, AMB.s), live: AU.live, uiLive: AX.uiLive,
           vol: { vMus: auV('vMus'), vSfx: auV('vSfx'), vAmb: auV('vAmb') },
           gains: { sfx: AU.sfxV && AU.sfxV.gain.value, amb: AU.ambV && AU.ambV.gain.value, ui: AU.uiG && AU.uiG.gain.value, mus: MU.out && MU.out.gain.value, menu: MU.menu && MU.menu.gain.value, game: MU.game && MU.game.gain.value,
@@ -7928,6 +7930,138 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
       };
     } catch (e) {}
   }, 0);
+  /* ================= theme music choices: three more original songs for the menus (Settings > Theme music) ================= */
+  // Each song is written from scratch for this game and played by the synth in 79-ambience.js (no samples, nothing licensed).
+  // They loop like 'Dead End Rising': a 4-bar intro on a fresh start (st.bi -16..-1), then four 8-bar sections forever.
+  //   neon  'Neon Wreckage'  A minor, 108 bpm: a night-drive synth song. Pumping octave bass, four on the floor, a bright
+  //                          arpeggio, a singing lead; the B section lifts, the C section drops out and builds back.
+  //   dust  'Dust Devil'     D minor, 90 bpm: a desert western. A twangy galloping guitar, war drums, a lonely whistle,
+  //                          a trumpet in the B section, low strings.
+  //   last  'Last Light'     C minor, 76 bpm: quiet and uneasy. A music box over a heartbeat and a dark drone, a choir and
+  //                          trembling strings when it swells, timpani at the peak.
+  // Lines are [beat in the bar, MIDI note, length in beats] per bar; ch is [root pitch class (C = 0), minor] per bar.
+  const SONG_LIST = [['rising', 'Dead End Rising', 'Heroic orchestra'], ['neon', 'Neon Wreckage', 'Night-drive synths'], ['dust', 'Dust Devil', 'Desert western'], ['last', 'Last Light', 'Quiet and uneasy']];
+  const SONGS = {
+    neon: { bpm: 108, order: 'AABC',
+      ch: { I: [[9, 1], [5, 0], [0, 0], [4, 0]], A: [[9, 1], [5, 0], [0, 0], [7, 0], [9, 1], [5, 0], [7, 0], [4, 0]],
+        B: [[5, 0], [7, 0], [9, 1], [9, 1], [5, 0], [7, 0], [4, 0], [4, 0]], C: [[9, 1], [9, 1], [5, 0], [5, 0], [0, 0], [0, 0], [7, 0], [4, 0]] },
+      m: { A: [[[0, 76, 1.5], [1.5, 74, .5], [2, 72, 1], [3, 71, .5], [3.5, 72, .5]], [[0, 69, 2], [2, 72, 1], [3, 77, 1]], [[0, 76, 1.5], [1.5, 72, .5], [2, 67, 1], [3, 72, 1]], [[0, 74, 3], [3, 71, 1]],
+          [[0, 76, 1.5], [1.5, 74, .5], [2, 72, 1], [3, 76, .5], [3.5, 79, .5]], [[0, 81, 2], [2, 77, 1], [3, 72, 1]], [[0, 79, 1.5], [1.5, 77, .5], [2, 74, 1], [3, 71, 1]], [[0, 68, 2], [2, 71, 1], [3, 76, 1]]],
+        B: [[[0, 81, 1], [1, 79, 1], [2, 77, 2]], [[0, 79, 1], [1, 77, 1], [2, 74, 2]], [[0, 76, 1], [1, 77, 1], [2, 79, 1], [3, 81, 1]], [[0, 84, 4]],
+          [[0, 81, 1], [1, 84, 1], [2, 81, 1], [3, 77, 1]], [[0, 79, 1], [1, 83, 1], [2, 86, 2]], [[0, 83, 2], [2, 80, 2]], [[0, 76, 2], [2, 80, 1], [3, 83, 1]]] } },
+    dust: { bpm: 90, order: 'ABAC',
+      ch: { I: [[2, 1], [0, 0], [10, 0], [9, 0]], A: [[2, 1], [0, 0], [10, 0], [9, 0], [2, 1], [0, 0], [10, 0], [9, 0]],
+        B: [[5, 0], [0, 0], [2, 1], [9, 0], [10, 0], [5, 0], [7, 1], [9, 0]], C: [[2, 1], [2, 1], [10, 0], [10, 0], [7, 1], [7, 1], [9, 0], [9, 0]] },
+      m: { A: [[[0, 74, 1.5], [1.5, 77, .5], [2, 76, 1], [3, 74, 1]], [[0, 72, 2.5], [2.5, 69, .5], [3, 67, 1]], [[0, 70, 1], [1, 74, 1], [2, 77, 1.5], [3.5, 76, .5]], [[0, 73, 3], [3, 69, 1]],
+          [[0, 74, 1.5], [1.5, 77, .5], [2, 81, 1], [3, 79, .5], [3.5, 77, .5]], [[0, 76, 1.5], [1.5, 72, .5], [2, 79, 2]], [[0, 77, 1], [1, 74, 1], [2, 70, 1], [3, 74, 1]], [[0, 73, 2], [2, 76, 1], [3, 69, 1]]],
+        B: [[[0, 77, 2], [2, 81, 1], [3, 79, 1]], [[0, 76, 2], [2, 72, 2]], [[0, 74, 1], [1, 77, 1], [2, 81, 1.5], [3.5, 79, .5]], [[0, 76, 4]],
+          [[0, 74, 1], [1, 77, 1], [2, 82, 2]], [[0, 81, 1], [1, 77, 1], [2, 72, 2]], [[0, 70, 1], [1, 74, 1], [2, 79, 1], [3, 77, 1]], [[0, 76, 2], [2, 73, 2]]],
+        C: [[[0, 62, 4]], [[0, 65, 4]], [[0, 70, 4]], [[0, 69, 4]], [[0, 67, 4]], [[0, 70, 4]], [[0, 69, 2], [2, 73, 2]], [[0, 76, 4]]] } },
+    last: { bpm: 76, order: 'AABC',
+      ch: { I: [[0, 1], [8, 0], [5, 1], [7, 0]], A: [[0, 1], [8, 0], [5, 1], [7, 0], [0, 1], [8, 0], [3, 0], [7, 0]],
+        B: [[8, 0], [3, 0], [10, 0], [0, 1], [8, 0], [3, 0], [5, 1], [7, 0]], C: [[0, 1], [0, 1], [8, 0], [8, 0], [5, 1], [5, 1], [7, 0], [7, 0]] },
+      m: { A: [[[0, 79, 1], [1, 75, 1], [2, 72, 1], [3, 75, 1]], [[0, 80, 1.5], [1.5, 79, .5], [2, 75, 2]], [[0, 77, 1], [1, 80, 1], [2, 84, 1], [3, 80, 1]], [[0, 79, 3], [3, 74, 1]],
+          [[0, 79, 1], [1, 75, 1], [2, 72, 1], [3, 79, 1]], [[0, 84, 1.5], [1.5, 82, .5], [2, 80, 2]], [[0, 79, 1], [1, 82, 1], [2, 75, 1], [3, 79, 1]], [[0, 74, 2], [2, 71, 2]]],
+        B: [[[0, 72, 2], [2, 75, 2]], [[0, 79, 3], [3, 75, 1]], [[0, 77, 2], [2, 74, 2]], [[0, 75, 4]], [[0, 72, 1], [1, 75, 1], [2, 80, 2]], [[0, 79, 2], [2, 82, 2]], [[0, 80, 2], [2, 77, 2]], [[0, 79, 2], [2, 74, 2]]] } },
+  };
+  // the chosen theme (Settings), or null for 'Dead End Rising'
+  const songNow = () => { const k = S && S.set && S.set.song; return SONGS[k] ? SONGS[k] : null; };
+  const songKey = () => { const k = S && S.set && S.set.song; return SONGS[k] ? k : 'rising'; };
+
+  /* ---------- three more instruments ---------- */
+  function muTwang(c, out, m, t, len, vol, lp) {   // a twangy electric guitar: a bright saw that bends into the note and dulls fast
+    const o = c.createOscillator(), o2 = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(), e = t + len, fr = mtof(m);
+    o.type = 'sawtooth'; o2.type = 'square'; o.frequency.setValueAtTime(fr * .985, t); o.frequency.exponentialRampToValueAtTime(fr, t + .04); o2.frequency.value = fr * 1.003;
+    f.type = 'lowpass'; f.Q.value = 3; f.frequency.setValueAtTime(lp, t); f.frequency.exponentialRampToValueAtTime(lp * .28, t + Math.min(.35, len));
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .004); g.gain.exponentialRampToValueAtTime(vol * .35, t + Math.min(.2, len)); g.gain.exponentialRampToValueAtTime(.0001, e + .15);
+    const g2 = c.createGain(); g2.gain.value = .35; o.connect(f); o2.connect(g2); g2.connect(f); f.connect(g); g.connect(out); o.start(t); o2.start(t); o.stop(e + .2); o2.stop(e + .2);
+  }
+  function muWhistle(c, out, m, t, dur, vol, from) {   // a lonely whistle: a sine with breath, sliding up from the last note, vibrato on long notes
+    const o = c.createOscillator(), g = c.createGain(), e = t + dur, fr = mtof(m);
+    o.type = 'sine'; o.frequency.setValueAtTime(from ? mtof(from) : fr * .97, t); o.frequency.exponentialRampToValueAtTime(fr, t + .07);
+    if (dur > .45) { const v = c.createOscillator(), vg = c.createGain(); v.frequency.value = 5.2; vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(fr * .014, t + dur * .7); v.connect(vg); vg.connect(o.frequency); v.start(t); v.stop(e + .1); }
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .05); g.gain.setValueAtTime(vol * .85, e - .06); g.gain.exponentialRampToValueAtTime(.0001, e + .1);
+    o.connect(g); g.connect(out); o.start(t); o.stop(e + .15);
+    if (AU.white) { const s = c.createBufferSource(), f = c.createBiquadFilter(), bg = c.createGain(); s.buffer = AU.white; s.loop = true; f.type = 'bandpass'; f.frequency.value = fr * 2; f.Q.value = 6;
+      bg.gain.setValueAtTime(.0001, t); bg.gain.exponentialRampToValueAtTime(vol * .25, t + .04); bg.gain.exponentialRampToValueAtTime(.0001, e + .08); s.connect(f); f.connect(bg); bg.connect(out); s.start(t, Math.random()); s.stop(e + .1); }
+  }
+  function muArp(c, out, m, t, vol, lp) {   // a short, bright synth blip for arpeggios
+    const o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(); o.type = 'square'; o.frequency.value = mtof(m);
+    f.type = 'lowpass'; f.Q.value = 5; f.frequency.setValueAtTime(lp, t); f.frequency.exponentialRampToValueAtTime(lp * .3, t + .14);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + .17);
+    o.connect(f); f.connect(g); g.connect(out); o.start(t); o.stop(t + .2);
+  }
+
+  /* ---------- one beat of a chosen song ---------- */
+  function songBeat(c, Sg, st, t, out, o) {
+    const spb = 60 / Sg.bpm, at = k => t + k * spb, buf = o.buf, b = ((st.bi % 4) + 4) % 4, intro = st.bi < 0;
+    const bar = intro ? 4 + Math.floor(st.bi / 4) : Math.floor(st.bi / 4) % (Sg.order.length * 8), si = bar >> 3;
+    const sec = intro ? 'I' : Sg.order[si], k = intro ? bar : bar & 7, again = !intro && Sg.order.indexOf(sec) < si;
+    const [pc, mi] = Sg.ch[sec][k], bass = thPc(pc, 33), tri = [0, mi ? 3 : 4, 7].map(i => thPc(pc, 57) + i);
+    const line = Sg.m[sec] && Sg.m[sec][k], notes = f => { if (line) for (let i = 0; i < line.length; i++) { const [bt, m, d] = line[i]; if (Math.floor(bt) === b) f(m, at(bt - b), d * spb, i ? line[i - 1][1] : 0); } };
+    const X = { c, out, t, spb, at, buf, b, sec, k, again, pc, mi, bass, tri, notes };
+    (Sg === SONGS.neon ? songNeon : Sg === SONGS.dust ? songDust : songLast)(X);
+  }
+  // 'Neon Wreckage'
+  function songNeon(X) {
+    const { c, out, t, spb, at, buf, b, sec, k, again, bass, tri, notes } = X, I = sec === 'I', C = sec === 'C', build = C && k >= 4;
+    if (b === 0) muPad(c, out, tri.map(m => m - 12).concat([tri[0]]), t, 4 * spb, I ? .01 : C && k < 4 ? .02 : .014, I ? 600 + k * 150 : sec === 'B' ? 1500 : C ? 700 + k * 120 : 1000);
+    // the bass: pumping 8ths with an octave on the off-beat (halved in the drop)
+    if (!I || k >= 2) { const lp = sec === 'B' ? 1100 : C ? 500 + k * 70 : 800; if (C && k < 4) { if (b % 2 === 0) muSynBass(c, out, mtof(bass + 12), t, spb * 1.8, .06, 420); }
+      else for (let q = 0; q < 2; q++) muSynBass(c, out, mtof(bass + 12 + (q ? 12 : 0)), at(q / 2), spb * .42, q ? .055 : .075, lp); }
+    // the arpeggio: 16ths up and down the chord
+    const arp = [0, 1, 2, 1], arpOn = !I || k >= 1; if (arpOn && !(sec === 'A' && again && b % 2)) for (let q = 0; q < 4; q++) muArp(c, out, tri[arp[(b + q) % 4]] + 12 + (q === 3 ? 12 : 0), at(q / 4), (I ? .008 + k * .003 : C && k < 4 ? .014 : .012) * (q ? .8 : 1), I ? 1400 + k * 400 : C ? 1200 + k * 250 : 2600);
+    // drums: four on the floor, a clap on 2 and 4, open hats on the off-beat; the drop keeps only the hats, then builds
+    if (I) { if (k === 3) { muKick(c, out, t, .14); if (b >= 2) for (let q = 0; q < 4; q++) muSnare(c, out, at(q / 4), .012 + b * .008 + q * .003, buf); } if (k === 3 && b === 0) muSwell(c, out, t, 4 * spb, .05, buf); }
+    else if (C && k < 4) { muHat(c, out, at(.5), .012, buf, false); if (k === 3 && b === 0) muSwell(c, out, t, 4 * spb, .03, buf); }
+    else if (build) { muKick(c, out, t, .14 + (k - 4) * .02); const n = k < 6 ? 1 : k < 7 ? 2 : 4; for (let q = 0; q < n; q++) muSnare(c, out, at(q / n), .02 + (k - 4) * .012 + b * .004, buf); if (k === 6 && b === 0) muSwell(c, out, t, 8 * spb, .07, buf); }
+    else { muKick(c, out, t, .2); if (b === 1 || b === 3) muSnare(c, out, t, .065, buf); muHat(c, out, at(.5), .022, buf, true); muHat(c, out, t, .01, buf, false);
+      if (sec === 'B') muHat(c, out, at(.75), .012, buf, false); if (k === 7 && b === 3) for (let q = 1; q < 4; q++) muSnare(c, out, at(q / 4), .03 + q * .012, buf); if (k === 7 && b === 0 && !(sec === 'A' && !again)) muSwell(c, out, t, 4 * spb, .05, buf); }
+    // the lead: rests the first time through A, sings the second, up high in B
+    if (sec === 'A' && again || sec === 'B') notes((m, tt, d) => muLead(c, out, mtof(m), tt, d * .92, sec === 'B' ? .036 : .034, sec === 'B' ? 2400 : 1900));
+    if (sec === 'B' && b === 0) muChoir(c, out, tri.map(m => m + 12), t, 4 * spb, .01);
+  }
+  // 'Dust Devil'
+  function songDust(X) {
+    const { c, out, t, spb, at, buf, b, sec, k, again, bass, tri, notes } = X, I = sec === 'I', C = sec === 'C';
+    // the guitar: a galloping figure (the root, then two chord tones), tremolo-picked in the last section
+    const g = (m, bt, len, v) => muTwang(c, out, m, at(bt), len * spb, v, 2600);
+    if (I) { if (b === 0) g(tri[0] - 12, 0, 3, .03 + k * .006); if (k >= 2 && b === 2) { g(tri[1] - 12, 0, .5, .024); g(tri[2] - 12, .5, .5, .024); } }
+    else if (C) { const v = .012 + (k >> 1) * .003; for (let q = 0; q < 4; q++) g(tri[(b + (q > 1 ? 1 : 0)) % 3], q / 4, .22, v * (q ? .8 : 1)); if (b === 0) g(tri[0] - 12, 0, 3.5, .03); }
+    else { g(b % 2 ? tri[0] : tri[0] - 12, 0, .45, .03); g(tri[1] - 12 + (b === 3 ? 12 : 0), .5, .2, .02); g(tri[2] - 12, .75, .2, .02); }
+    // the low strings hold the root; a choir under the trumpet
+    if (b === 0) { muPad(c, out, [bass + 12, bass + 19], t, 4 * spb, I ? .008 : .013, 700); if (sec === 'B') muChoir(c, out, tri, t, 4 * spb, .014); if (C && k >= 4) muChoir(c, out, tri, t, 4 * spb, .01 + (k - 4) * .004); }
+    if (!I && (b === 0 || b === 2)) muSynBass(c, out, mtof(bass + 12), t, spb * .9, .05, 380);
+    // drums: a war drum on 1 and the and of 2, a rim click on 2 and 4, a shaker; the last section builds with them
+    if (I) { if (k === 3) { muTaiko(c, out, t, .1 + b * .04, buf); if (b === 3) muTaiko(c, out, at(.5), .2, buf); } }
+    else if (C && k < 4) { if (b === 0) muTaiko(c, out, t, .12, buf); muTick(c, out, at(.5), .01, buf); }
+    else { muTaiko(c, out, t, b === 0 ? .22 : b === 2 ? .16 : .08, buf); if (b === 1) muTaiko(c, out, at(.5), .12, buf); if (b === 1 || b === 3) muSnare(c, out, t, sec === 'B' ? .04 : .028, buf);
+      for (let q = 0; q < 2; q++) muTick(c, out, at(q / 2 + .25), .008, buf);
+      if (k === 7 && b === 3) for (let q = 0; q < 4; q++) muTaiko(c, out, at(q / 4), .12 + q * .04, buf); if (k === 7 && b === 2) muSwell(c, out, t, 2 * spb, .04, buf); if (C && k === 4 && b === 0) muSwell(c, out, t, 16 * spb, .06, buf); }
+    // the melody: the whistle in A (lower and softer the second time round) and the long notes in C; a trumpet in B
+    if (sec === 'A' || C) notes((m, tt, d, prev) => muWhistle(c, out, m, tt, d * .95, C ? .03 : again ? .036 : .04, prev && Math.abs(prev - m) < 5 ? prev : 0));
+    if (sec === 'B') notes((m, tt, d) => muBrass(c, out, [m], tt, d * .93, .042, 3200));
+  }
+  // 'Last Light'
+  function songLast(X) {
+    const { c, out, t, spb, at, buf, b, sec, k, again, bass, tri, notes } = X, I = sec === 'I', C = sec === 'C', peak = C && k >= 4;
+    // the drone: low strings and a dark pad, opening up when it swells
+    if (b === 0) { muPad(c, out, [bass + 12, bass + 19, bass + 24], t, 4 * spb, I ? .008 + k * .002 : .012, sec === 'B' ? 900 : peak ? 700 + (k - 4) * 200 : 500); muBass(c, out, mtof(bass), t, 4 * spb, I ? .03 : .05); }
+    // the heartbeat
+    if (!I || k >= 2) { if (b === 0 || b === 2 && (sec === 'B' || peak)) { muKick(c, out, t, sec === 'B' || peak ? .16 : .12); muKick(c, out, at(.28), sec === 'B' || peak ? .1 : .07); } }
+    // a ticking clock in the second A and in B
+    if (sec === 'A' && again || sec === 'B') muTick(c, out, t, .01, buf);
+    // the music box (an octave down and softer when the choir sings); the trembling strings and choir in B and at the peak
+    const box = (m, tt, d, v) => { muBell(c, out, mtof(m), tt, Math.max(1.2, d * 1.6), v); };
+    if (I) { if (b === 0 || b === 2) box(tri[(k + b / 2) % 3] + 12, t, 2 * spb, .03 + k * .006); }
+    else if (sec === 'A') { notes((m, tt, d) => box(m, tt, d, again ? .05 : .055)); if (again && b % 2) box(tri[b === 1 ? 1 : 2] + 12, at(.5), .5 * spb, .02); }
+    else if (sec === 'B') { notes((m, tt, d) => { muLead(c, out, mtof(m), tt, d * .95, .022, 900); box(m + 12, tt, d, .03); }); if (b === 0) { muChoir(c, out, tri, t, 4 * spb, .02); muTrem(c, out, [tri[1] + 12, tri[2] + 12], t, 4 * spb, .008, 7); } }
+    else { const A = SONGS.last.m.A[k & 3]; for (const [bt, m, d] of A) if (Math.floor(bt) === b) box(m + (peak ? 0 : 12), at(bt - b), d * spb, peak ? .045 : .025);
+      if (peak && b === 0) { muChoir(c, out, tri.map(m => m + 12), t, 4 * spb, .016 + (k - 4) * .004); muTrem(c, out, [tri[0] + 24, tri[2] + 12], t, 4 * spb, .01 + (k - 4) * .003, 8 + k); muTimp(c, out, bass + 12, t, .14 + (k - 4) * .04); }
+      if (k === 7 && b >= 2) for (let q = 0; q < 4; q++) muTimp(c, out, bass + 12, at(q / 4), .06 + (b - 2) * .04 + q * .015);
+      if (k === 6 && b === 0) muSwell(c, out, t, 8 * spb, .05, buf); }
+    if (sec === 'A' && !again && k === 7 && b === 0) muSwell(c, out, t, 4 * spb, .03, buf);
+  }
 
   /* ================= drawing the world and the HUD ================= */
   let btns = [], hov = null;
@@ -11252,6 +11386,7 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
     const vol = (k, ic, n, d) => { const v = Math.round((isFinite(S.set[k]) ? S.set[k] : d) * 100); return `<div class="wm-tg"><span class="ic">${IC(ic)}</span><span>${n}</span><span class="wm-vol"><input type="range" min="0" max="100" step="1" value="${v}" data-vol="${k}" style="--p:${v}%" aria-label="${n} volume"><output>${v}%</output></span></div>`; };
     const tg = (k, ic, n, sub, on) => `<div class="wm-tg"><span class="ic">${IC(ic)}</span><span>${n}${sub ? `<span class="wm-t">${sub}</span>` : ''}</span><button class="sw${on === undefined ? (S.set[k] !== false ? ' on' : '') : on ? ' on' : ''}" data-a="${k === 'mute' ? 'mute' : 'set:' + k}" aria-label="${n}" role="switch" aria-checked="${on === undefined ? S.set[k] !== false : !!on}"></button></div>`;
     let h = `<div class="u-h">Sound</div><div class="wm-set">${tg('mute', 'sound', 'Sound', 'All game sound on or off', !(K.save && K.save.mute))}${vol('vMus', 'music', 'Music', .55)}${vol('vSfx', 'sound', 'Sound effects', 1)}${vol('vAmb', 'wind', 'Ambience', .8)}</div>`;
+    h += `<div class="u-h">Theme music <small>The song on the menus · tap one to hear it</small></div><div class="wm-seg" style="flex-wrap:wrap">${SONG_LIST.map(([q, n]) => `<button class="${(S.set.song || 'rising') === q ? 'on' : ''}" data-a="song:${q}">${n}</button>`).join('')}</div>`;
     const zv = Math.round(camZoomV() * 100);
     h += `<div class="u-h">Camera</div><div class="wm-set"><div class="wm-tg"><span class="ic">${IC('zoom')}</span><span>Camera zoom<span class="wm-t">Left: closer to you · Right: see more of the town</span></span><span class="wm-vol"><input type="range" min="0" max="100" step="1" value="${zv}" data-vol="zoom" style="--p:${zv}%" aria-label="Camera zoom"><output>${zoomTxt(zv / 100)}</output></span></div></div>`;
     h += `<div class="u-h">Gameplay</div><div class="wm-set">${tg('haptics', 'vibrate', 'Vibration', 'Buzz on hits and crashes (phones)')}${tg('shake', 'shake', 'Screen shake')}${tg('notif', 'cards', 'Pop-up cards', 'Challenges, achievements and finds (level-ups always show)')}${tg('hints', 'arrow', 'Mission arrow', 'Point the way to your objective')}</div>`;
@@ -11306,6 +11441,7 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
     else if (k === 'set') { S.set[id] = S.set[id] === false; SFX('ui'); }
     else if (k === 'mute') { const mb = $id('bMute'); if (mb) mb.click(); }
     else if (k === 'qual') { S.set.quality = id; applyQuality(); SFX('ui'); }
+    else if (k === 'song') { if (SONGS[id] || id === 'rising') { S.set.song = id; SFX('ui'); } }
     else if (k === 'blood') { S.set.blood = id === 'off' ? 'off' : 'low'; SFX('ui'); if (GS && S.set.blood === 'off') { GS.drops.length = 0; GS.pools.length = 0; } }
     else if (k === 'export') { const code = CLOUD.pack(), ta = $id('wmCode'); ta.value = code; ta.select(); try { navigator.clipboard.writeText(code).then(() => { msay('Save code copied'); renderMetaMsg(); }, () => {}); } catch (e2) {} msay('Save code ready: copy it from the box'); renderMetaMsg(); return; }
     else if (k === 'import') { const o = CLOUD.unpack($id('wmCode').value); if (!o) { no('That save code is not valid'); renderMetaMsg(); return; } if (!confirm('Load this save? It replaces the progress on this device (level ' + levelOf(o.xp || 0).L + ', ' + money(o.cash || 0) + ').')) return; CLOUD.load(o); cashShown = null; msay('Save loaded'); ok(); }
@@ -25386,8 +25522,9 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
         return `<div class="dh-li${done ? ' done' : ''}"><div class="tx"><h3>${done ? IC('check') + ' ' : ''}Level ${m.L}</h3><p>${dhuG(m.g)} · ${m.cos.map(id => esc(DH_CBY[id].n)).join(', ')}${m.t ? ' · Title: ' + esc(m.t) : ''}</p></div></div>`; }).join('')}</div>`;
     } else {
       const tg = (k, l, s) => `<div class="dh-li"><div class="tx"><h3>${l}</h3><p>${s}</p></div><button class="u-btn ${d.set[k] ? 'ok' : ''}" data-k="${k}">${d.set[k] ? 'ON' : 'OFF'}</button></div>`;
-      body.innerHTML = `<div class="dh-list">${tg('sfx', 'Sound effects', 'The engine, the equipment and the road (the game\u2019s volume and mute still apply).')}${tg('shake', 'Screen shake', 'Hits and explosions shake the camera.')}${tg('buzz', 'Vibration', 'A light tap for rewards, hits and big moments (on phones that support it).')}${tg('wfx', 'Full weather effects', 'Rain streaks, puddles, cloud shadows and lightning bolts. Turn off on slower devices for lighter weather.')}</div>`;
+      body.innerHTML = `<div class="dh-list">${tg('sfx', 'Sound effects', 'The engine, the equipment and the road (the game\u2019s volume and mute still apply).')}${tg('shake', 'Screen shake', 'Hits and explosions shake the camera.')}${tg('buzz', 'Vibration', 'A light tap for rewards, hits and big moments (on phones that support it).')}${tg('wfx', 'Full weather effects', 'Rain streaks, puddles, cloud shadows and lightning bolts. Turn off on slower devices for lighter weather.')}<div class="dh-li" style="flex-wrap:wrap"><div class="tx"><h3>Theme music</h3><p>The song in the garage and on the menus. Tap one to hear it (the game\u2019s music volume applies).</p></div><div style="display:flex;flex-wrap:wrap;gap:6px;width:100%">${SONG_LIST.map(([q, n, sub]) => `<button class="u-btn ${(S.set.song || 'rising') === q ? 'ok' : ''}" data-song="${q}" style="flex:1 1 45%;line-height:1.15">${n}<br><small style="opacity:.75;font-weight:600">${sub}</small></button>`).join('')}</div></div></div>`;
       for (const b of body.querySelectorAll('button[data-k]')) dhuClick(b, () => { const k = b.dataset.k; d.set[k] = !d.set[k]; dhSave(); dhuRecords('set'); });
+      for (const b of body.querySelectorAll('button[data-song]')) dhuClick(b, () => { S.set.song = b.dataset.song; dhSave(); dhuRecords('set'); });
     }
   }
   // every level you have reached, to play again
