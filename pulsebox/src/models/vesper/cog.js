@@ -1,6 +1,6 @@
 /* The other three cognitos: Matron Hush, Old Gatebreaker and the Upside Baroness (cog.py sculpts them). They live on the Lantern Queen's stage and share her light, but each has their own body and way of moving.
    A clip is a set of tracks: channel -> [[when, value, strike?], ...]. Whatever a clip leaves out comes from the resting pose, and one clip melts into the next. */
-import * as THREE from 'three';
+import * as THREE from 'three'; import { reach } from './gap.js';
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, sin = Math.sin, cos = Math.cos, D = Math.PI / 180, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, sm = k => { k = clamp(k); return k * k * (3 - 2 * k); }, lerp = (a, b, k) => a + (b - a) * k;
 const eul = (x, y, z = 0) => new Q4().setFromEuler(new THREE.Euler(x * D, y * D, z * D, 'YXZ'));
 function track(K, t) { let i = 0; if (t <= K[0][0]) return K[0][1]; while (i < K.length - 1 && t >= K[i + 1][0]) i++; if (i === K.length - 1) return K[i][1]; const [a, p] = K[i], [b, q, s] = K[i + 1], u = (t - a) / (b - a), k = s ? 1 - (1 - u) ** 2.6 : sm(u); return p.map((v, j) => lerp(v, q[j], k)); }
@@ -56,6 +56,7 @@ export const CLIPS = {
     lull: { len: 2.8, swing: [[0, [0, 0]], [.6, [0, 13]], [1.2, [0, -13]], [1.8, [0, 11]], [2.4, [0, -5]], [2.8, [0, 0]]], aL: [[0, [.42, .62, .16]], [.6, [.10, .72, .26]], [2.2, [.10, .74, .26]], [2.8, [.42, .62, .16]]], aR: [[0, [-.44, .46, .26]], [.6, [-.40, .46, .30]], [2.2, [-.40, .46, .30]], [2.8, [-.44, .46, .26]]], pp: [[0, [-.44, .46, .26]], [.6, [-.40, .46, .30]], [2.2, [-.40, .46, .30]], [2.8, [-.44, .46, .26]]], head: [[0, [-4, 0, 0]], [.6, [8, 14, 12]], [2.2, [8, 14, 12]], [2.8, [-4, 0, 0]]], open: [[0, [.55]], [.6, [.34]], [1.2, [.46]], [1.8, [.34]], [2.8, [.55]]], ears: [[0, [0]], [.6, [16]], [2.2, [16]], [2.8, [0]]], glow: [[0, [.3]], [.8, [1.1]], [2.2, [1.1]], [2.8, [.3]]] }
   }
 };
+for (const who of Object.values(CLIPS)) for (const c of Object.values(who)) for (const k of c.pos || []) k[1] = [k[1][0], k[1][1], reach(k[1][2])];
 /* her umbrella-wing, painted: ribs run up the page, the scalloped edge is at the top */
 function wingCloth() { const W = 1024, H = 512, k = document.createElement('canvas'); k.width = W; k.height = H; const g = k.getContext('2d'), N = 6; const l = g.createLinearGradient(0, H, 0, 0); l.addColorStop(0, '#ff6fb8'); l.addColorStop(.30, '#8c2a86'); l.addColorStop(.62, '#37286c'); l.addColorStop(1, '#1c1840'); g.fillStyle = l; g.fillRect(0, 0, W, H);
   for (let i = 0; i < N; i++) { const x = (i + .5) / N * W, w = W / N; for (let q = 0; q < 4; q++) { const y = H * (.70 - q * .17), h = 34 - q * 3; g.strokeStyle = q % 2 ? 'rgba(255,150,206,.55)' : 'rgba(170,228,255,.50)'; g.lineWidth = 5; g.beginPath(); g.moveTo(x - w * .48, y - h); g.quadraticCurveTo(x, y + h, x + w * .48, y - h); g.stroke(); } g.fillStyle = '#ffd9ee'; g.beginPath(); g.moveTo(x, H * .12); g.bezierCurveTo(x + 22, H * .20, x + 8, H * .27, x, H * .33); g.bezierCurveTo(x - 8, H * .27, x - 22, H * .20, x, H * .12); g.fill(); }

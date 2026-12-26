@@ -38,6 +38,7 @@ Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bo
 
 - A round: Vesper, Harrow, the Wicklings, Pip, Tawny, the Snuffer. Knocking something down for the first time earns another go.
 - `me` is whoever is acting and always stands at the middle of the floor; `FORM` stands the others round them for each camera, and `shot(name, true)` moves everybody on the cut. Nobody ever leaves the floor.
+- `gap.js`: how far apart the two sides stand. `build-battle.sh` sets it (`GAPZ`, 1.7 m more than the viewers) and `reach()` stretches every dash, lunge and spell to match, so change that one number and check the cameras in `SH`/`SP`.
 - The party stands on an arc in front of the enemies (`ARC`, one angle each). For someone's turn the others are placed from that person's spot and `arena.turn()` turns the room to match, so each turn has its own view. In side shots they gather on the near side, never beside the enemies. `handOver(m)` is the turn change: cut, grey picture, then the diagonal panel (`#blade`) sweeps the colour back in.
 - `ours()` chooses a friend, `aim()` an enemy. `nofoe` hides the other side while the camera looks at ours.
 - The page holds gzipped models and a lighter Vesper (`/tmp/vesper/lite`), so it is smaller than when he was alone.
