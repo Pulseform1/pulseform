@@ -49,7 +49,7 @@ export class Character {
   }
   // diving gear made for this body: tank and harness, fins, and a mask on the head. Hidden until worn
   equip(scene, set) {
-    if (this.kit) return; this.kit = { tank: [], fins: [], mask: [] }; for (const [k, name] of [['tank', set], ['fins', 'gear_fins']]) { const o = scene.getObjectByName(name); if (!o) continue; o.traverse(c => { if (!c.isSkinnedMesh) return; const m = c.clone(); m.material = this.skin(c.material); m.bind(new THREE.Skeleton(m.skeleton.bones.map(b => this.bones[b.name]), m.skeleton.boneInverses), m.bindMatrix); m.frustumCulled = false; m.visible = false; this.model.add(m); this.kit[k].push(m); }); }
+    if (this.kit) return; this.kit = { tank: [], fins: [], mask: [] }; for (const [k, name] of [['tank', set], ['fins', /_b$/.test(set) ? 'gear_fins_b' : 'gear_fins']]) { const o = scene.getObjectByName(name) || scene.getObjectByName(name.replace(/_b$/, '')); if (!o) continue; o.traverse(c => { if (!c.isSkinnedMesh) return; const m = c.clone(); m.material = this.skin(c.material); m.bind(new THREE.Skeleton(m.skeleton.bones.map(b => this.bones[b.name]), m.skeleton.boneInverses), m.bindMatrix); m.frustumCulled = false; m.visible = false; this.model.add(m); this.kit[k].push(m); }); }
     const h = scene.getObjectByName('gear_mask_head'); if (h && this.bones.head) { const o = h.clone(true); o.visible = false; o.traverse(c => { if (c.isMesh) c.material = this.skin(c.material); }); this.bones.head.add(o); this.kit.mask.push(o); }
   }
   dress(tank, mask, fins) { const k = this.kit; if (!k) return; for (const o of k.tank) o.visible = tank; for (const o of k.mask) o.visible = mask; for (const o of k.fins) o.visible = fins; }

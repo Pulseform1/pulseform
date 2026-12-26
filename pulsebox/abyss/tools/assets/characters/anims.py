@@ -16,22 +16,21 @@ UAL1, UAL2 = DL + '/ual/lib/Godot/AnimationLibrary_Godot_Standard.glb', DL + '/u
 FPS = 30
 # clip: (library, source name, loop)
 CLIPS = {
-    'idle': (1, 'Idle_Loop', 1), 'walk': (1, 'Walk_Loop', 1), 'jog': (1, 'Jog_Fwd_Loop', 1), 'sprint': (1, 'Sprint_Loop', 1),
+    'idle': (1, 'Idle_Loop', 1), 'walk': (1, 'Walk_Loop', 1), 'jog': (1, 'Jog_Fwd_Loop', 1),
     'swim': (1, 'Swim_Fwd_Loop', 1), 'tread': (1, 'Swim_Idle_Loop', 1),
     'jump_start': (1, 'Jump_Start', 0), 'jump_loop': (1, 'Jump_Loop', 1), 'jump_land': (1, 'Jump_Land', 0),
     'sit': (1, 'Sitting_Idle_Loop', 1), 'sit_talk': (1, 'Sitting_Talking_Loop', 1), 'drive': (1, 'Driving_Loop', 1),
     'interact': (1, 'Interact', 0), 'pickup': (2, 'Farm_Harvest', 0), 'kneel_fix': (1, 'Fixing_Kneeling', 0),
     'torch_idle': (1, 'Idle_Torch_Loop', 1), 'lantern_idle': (2, 'Idle_Lantern_Loop', 1), 'talk': (1, 'Idle_Talking_Loop', 1),
     'fold_arms': (2, 'Idle_FoldArms_Loop', 1), 'rail_idle': (2, 'Idle_Rail_Loop', 1), 'carry_walk': (2, 'Walk_Carry_Loop', 1),
-    'throw': (2, 'OverhandThrow', 0), 'eat': (2, 'Consume', 0), 'chest_open': (2, 'Chest_Open', 0), 'chop': (2, 'TreeChopping_Loop', 1),
     'crouch_idle': (1, 'Crouch_Idle_Loop', 1), 'crouch_walk': (1, 'Crouch_Fwd_Loop', 1), 'yes': (2, 'Yes', 0), 'no': (2, 'Idle_No_Loop', 1),
     'push': (1, 'Push_Loop', 1), 'hit': (1, 'Hit_Chest', 0),
 }
-GROUND = {'idle', 'walk', 'jog', 'sprint', 'jump_start', 'jump_land', 'sit', 'sit_talk', 'drive', 'interact', 'pickup', 'kneel_fix', 'torch_idle', 'lantern_idle', 'talk', 'fold_arms',
-          'rail_idle', 'carry_walk', 'throw', 'eat', 'chest_open', 'chop', 'crouch_idle', 'crouch_walk', 'yes', 'no', 'push', 'hit'}
+GROUND = {'idle', 'walk', 'jog', 'jump_start', 'jump_land', 'sit', 'sit_talk', 'drive', 'interact', 'pickup', 'kneel_fix', 'torch_idle', 'lantern_idle', 'talk', 'fold_arms',
+          'rail_idle', 'carry_walk', 'crouch_idle', 'crouch_walk', 'yes', 'no', 'push', 'hit'}
 
 # hands that only hang down are clenched in the source; loosen them (strength while hanging, or fixed strength per side)
-RELAX = {'jog': .35, 'sprint': .25, 'jump_start': .4, 'jump_loop': .4, 'jump_land': .5, 'drive': 0, 'chop': 0, 'carry_walk': 0, 'throw': .5, 'crouch_idle': 0, 'crouch_walk': 0, 'push': 0, 'kneel_fix': 0, 'swim': 0, 'tread': 0}
+RELAX = {'jog': .35, 'jump_start': .4, 'jump_loop': .4, 'jump_land': .5, 'drive': 0, 'carry_walk': 0, 'crouch_idle': 0, 'crouch_walk': 0, 'push': 0, 'kneel_fix': 0, 'swim': 0, 'tread': 0}
 RELAX_FIXED = {'rail_idle': (.85, .85), 'fold_arms': (.55, .65)}
 # constant shift (metres, forward) so that the body stands over the model origin; seated clips have the hips over the origin
 SHIFT = {'rail_idle': .40, 'push': .21, 'sit': .28, 'sit_talk': .28, 'drive': .28}
@@ -39,13 +38,13 @@ KNEE = .078                                                                     
 # hand targets moved by (out from the body, up, forward) metres, solved with arm IK
 HANDS = {'sit': (.012, .042, .02)}
 # degrees the gaze is lifted (the source looks at the floor while standing); one value for all clips that start from idle so they blend
-GAZE = {'walk': 10, 'jog': 13, 'sprint': 14, 'swim': 9, 'tread': 2, 'sit': 6, 'sit_talk': 10, 'drive': -7, 'rail_idle': 12, 'carry_walk': -28, 'push': 6, 'crouch_idle': 16, 'crouch_walk': 16, 'jump_start': 11, 'jump_loop': 12, 'jump_land': 11, 'chop': 4, 'hit': 3}
+GAZE = {'walk': 10, 'jog': 13, 'swim': 9, 'tread': 2, 'sit': 6, 'sit_talk': 10, 'drive': -7, 'rail_idle': 12, 'carry_walk': -28, 'push': 6, 'crouch_idle': 16, 'crouch_walk': 16, 'jump_start': 11, 'jump_loop': 12, 'jump_land': 11, 'hit': 3}
 # The library stands like a boxer: ankles 58 cm apart, right foot far back and turned out, body turned 13 degrees. Clips that stand this way get relaxed
 # feet under the hips: ankle places (x, z), toe and knee headings (degrees to the left), body turned back, pelvis raised until the knees are almost straight.
 STANCE = dict(ankle={'_l': (.124, -.014), '_r': (-.124, -.056)}, toe={'_l': 7, '_r': -10}, knee={'_l': 5, '_r': -7}, turn=8, rise=.034, lift=.035)
 # None: the whole clip. (a, b, c, d): between frames a and b the foot (or the body) steps from the relaxed into the source stance, between c and d back again
-RELAXED = dict.fromkeys(('idle', 'talk', 'torch_idle', 'lantern_idle', 'fold_arms', 'yes', 'no', 'eat', 'hit', 'interact', 'chest_open', 'pickup', 'jump_land'), {})
-RELAXED.update(rail_idle=dict(ankle={'_l': (.124, .045), '_r': (-.124, -.035)}, rise=.022), jump_start=dict(_l=(4, 12), _r=(4, 12), body=(4, 16)), throw=dict(_l=(2, 6, 34, 40), _r=(0, 3, 28, 34), body=(0, 7, 30, 40)), kneel_fix=dict(_l=(0, 8, 146, 156), _r=(3, 14, 136, 149), body=(0, 14, 138, 156)))
+RELAXED = dict.fromkeys(('idle', 'talk', 'torch_idle', 'lantern_idle', 'fold_arms', 'yes', 'no', 'hit', 'interact', 'pickup', 'jump_land'), {})
+RELAXED.update(rail_idle=dict(ankle={'_l': (.124, .045), '_r': (-.124, -.035)}, rise=.022), jump_start=dict(_l=(4, 12), _r=(4, 12), body=(4, 16)), kneel_fix=dict(_l=(0, 8, 146, 156), _r=(3, 14, 136, 149), body=(0, 14, 138, 156)))
 # finger curl of a loose hanging hand, degrees per joint on top of the rest pose
 LOOSE = {'index': (14, 20, 12), 'middle': (20, 26, 14), 'ring': (24, 30, 15), 'pinky': (27, 32, 16), 'thumb': (4, 8, 8)}
 
@@ -302,9 +301,13 @@ def build():
         for q in ('_l', '_r'): s.V_rest[q] = s.skin(r, p, s.sel[q])[..., 1].min()
     for k, (lib, name, loop) in CLIPS.items():
         W, pel, info = retarget(S[lib], tgt, k, name, k in GROUND)
-        if k in gait.RUNS: W, pel, info = gait.run(k, W, {'jog': .057, 'sprint': 0.}[k], tgt)
+        if k in gait.RUNS: W, pel, info = gait.run(k, W, .057, tgt)
         elif k in gait.WALKS: W, pel, info = gait.relock(k, W, pel, info, tgt, SHIFT.get(k, 0.))
         Q, pel = finish(W, pel, tgt, loop); out[k] = (Q, pel, info, loop)
+    # diving clips are made from scratch; they borrow the closed hand of `drive`, and `climb_out` ends in the first frame of `idle`
+    import dive
+    D = retarget(S[1], tgt, 'drive', CLIPS['drive'][1], True)[0]; fist = {n: D[PARENT[n]][0].T @ D[n][0] for n in NAMES if n.startswith(FINGERS)}; Q, pel = out['idle'][:2]; R, _ = fk({n: q[:1] for n, q in Q.items()}, pel[:1], tgt.J)
+    for k, (W, pel_, info) in dive.build(tgt, fist, ({n: r[0] for n, r in R.items()}, pel[0])).items(): Q, pel_ = finish(W, pel_, tgt, dive.LOOP[k]); out[k] = (Q, pel_, info, dive.LOOP[k])
     return out, S, tgt
 
 

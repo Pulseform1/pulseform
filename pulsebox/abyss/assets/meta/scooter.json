@@ -1,0 +1,31 @@
+{
+ "id": "scooter",
+ "kind": "model",
+ "file": "models/scooter.glb",
+ "bytes": 248368,
+ "source": "original (Python geometry and bake)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "prop",
+  "diving",
+  "held"
+ ],
+ "tris": {
+  "scooter_LOD0": 2211,
+  "scooter_LOD1": 380,
+  "prop": 288
+ },
+ "empties": {
+  "hold_l": [
+   0.15,
+   0,
+   0
+  ],
+  "hold_r": [
+   -0.15,
+   0,
+   0
+  ]
+ }
+}

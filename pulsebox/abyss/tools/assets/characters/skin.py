@@ -77,31 +77,38 @@ def topology():
     return dict(F=F, UV=UV, MUV=MUV, ch=ch, keep=keep, side=side, src=src)
 
 
-def head_warp(uv):
-    """give the face more room: shrink the scalp and the back of the head smoothly"""
+def head_warp(uv, up=.42, back=.50):
+    """give the face more room: shrink the scalp (up) and the back of the head (back) smoothly"""
     x, y = uv[..., 0] - .868, uv[..., 1] - .4836
     f = lambda t, a, k: np.where(t > a, a + (t - a) * k + (1 - k) * .03 * (1 - np.exp(-np.maximum(t - a, 0) / .03)), t)
-    return np.stack([-f(-x, .055, .42), np.sign(y) * f(np.abs(y), .125, .50)], -1)
+    return np.stack([-f(-x, .055, up), np.sign(y) * f(np.abs(y), .125, back)], -1)
 
 
 # texels per metre at a 1024 atlas
 DENS = {'mouth': 500, 'head': 2050, 'torso': 950, 'arm': 1350, 'hand': 2150, 'leg': 640, 'foot': 820}
 
 
-def part(r, hidden, dens=None):
+def part(r, hidden, dens=None, warp=(.42, .50)):
     """skin Part of person r without the faces flagged by hidden(vertices) -> bool per base vertex; two rings are kept under the cloth"""
     t = topology(); h = hidden(r['v'][:13380]); F = t['F']; hf = h[F].all(1) | ~t['keep']; D = {**DENS, **(dens or {})}
     p = geom.Part('skin', r['v'][:13380], F, t['UV'], mh.weights()[:13380], t['ch'], N=geom.normals(r['v'][:13380], F)); p.base = np.arange(13380)
     k = ~hf; q = p.keep(k); q.base = q.kept; q.muv = t['MUV'][k]; q.side = t['side'][k]
     A = q.muv.copy(); names = {v: n for n, v in CH.items()}
     for c in np.unique(q.reg):
-        s = q.reg == c; u = head_warp(A[s]) if c == CH['head'] else A[s]
+        s = q.reg == c; u = head_warp(A[s], *warp) if c == CH['head'] else A[s]
         e = lambda a: np.abs(np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0])); face = s.copy()
         x = q.P[q.F[s]]; area = np.linalg.norm(np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0]), axis=1); ua = np.abs((u[:, 1, 0] - u[:, 0, 0]) * (u[:, 2, 1] - u[:, 0, 1]) - (u[:, 2, 0] - u[:, 0, 0]) * (u[:, 1, 1] - u[:, 0, 1]))
         if c == CH['head']: w = (x.mean(1)[:, 2] > r['v'][mh.vgroups()['joint-l-eye']].mean(0)[2] - .02)                # density is set by the face
         else: w = np.ones(len(area), bool)
         A[s] = u * D[names[c]] * np.sqrt(area[w].sum() / ua[w].sum())
     q.charts = A; return q
+
+
+def head(r, dens=None):
+    """head and neck down to just below the collar line, for people who wear a suit"""
+    import suit
+    p = part(r, lambda v: np.zeros(len(v), bool), dens, (.20, .38)); A, h = suit.neck_plane(r); d = h - .010 - p.P @ A; k = np.isin(p.reg, [CH['head'], CH['mouth']]) | ((p.reg == CH['torso']) & (d[p.F] < .03).all(1) & (np.abs(p.P[p.F][:, :, 0]) < .12).all(1)); q = p.keep(k); q.charts, q.muv, q.side = p.charts[k], p.muv[k], p.side[k]
+    q = suit.clip_keep(q, h - .010 - q.P @ A, q.reg != CH['mouth']); q.muv = q.UV; return q
 
 
 def brow_layer(r, asset, P, N):
@@ -114,21 +121,6 @@ def brow_layer(r, asset, P, N):
         t = q.P[q.F[f]]; e0, e1, e2 = t[1] - t[0], t[2] - t[0], np.array(c) - t[0]; d00, d01, d11, d20, d21 = e0 @ e0, e0 @ e1, e1 @ e1, e2 @ e0, e2 @ e1; k = d00 * d11 - d01 * d01; b1, b2 = (d11 * d20 - d01 * d21) / k, (d00 * d21 - d01 * d20) / k
         s = sample(im, (q.UV[f][0] * (1 - b1 - b2) + q.UV[f][1] * b1 + q.UV[f][2] * b2)[None])[0]; al[i], lum[i] = s[3], s[:3].mean()
     return al, lum
-
-
-def hair_layer(parts, P, N, dist=.03):
-    """how much each skin point is covered by hair cards just above it"""
-    if not parts: return np.zeros(len(P))
-    q = geom.merge(parts); tr = geom.bvh([q]); im = parts[0].alpha; al = np.zeros(len(P))
-    for i in range(len(P)):
-        o = P[i] - N[i] * .002
-        for _ in range(4):
-            c, n, f, d = tr.ray_cast(o, N[i], dist)
-            if f is None: break
-            t = q.P[q.F[f]]; e0, e1, e2 = t[1] - t[0], t[2] - t[0], np.array(c) - t[0]; d00, d01, d11, d20, d21 = e0 @ e0, e0 @ e1, e1 @ e1, e2 @ e0, e2 @ e1; k = d00 * d11 - d01 * d01 + 1e-20; b1, b2 = (d11 * d20 - d01 * d21) / k, (d00 * d21 - d01 * d20) / k
-            a = sample(im, (q.UV[f][0] * (1 - b1 - b2) + q.UV[f][1] * b1 + q.UV[f][2] * b2)[None])[0, 0]; al[i] = 1 - (1 - al[i]) * (1 - a); o = np.array(c) + N[i] * 1e-4
-            if al[i] > .97: break
-    return al
 
 
 @functools.lru_cache(4)

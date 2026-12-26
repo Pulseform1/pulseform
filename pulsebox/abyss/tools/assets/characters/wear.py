@@ -29,14 +29,6 @@ def along(P, J, a, b):
     return (P - J[a]) @ unit(J[b] - J[a])
 
 
-def set_weights(p, mask, fn):
-    W = p.W.copy(); W[mask] = fn(W[mask]); p.W = W / np.maximum(W.sum(1, keepdims=True), 1e-9)
-
-
-def move_weight(W, src, dst):
-    i, j = [NAMES.index(n) for n in src], NAMES.index(dst); W = W.copy(); W[:, j] += W[:, i].sum(1); W[:, i] = 0; return W
-
-
 def rolled_sleeve(p, J, q, cut, width=.050, thick=.0085, seed=0, n=40, loose=.0):
     """cut a sleeve on side q at `cut` metres below the elbow and add a rolled cuff; returns (sleeve part, cuff part, cut distance function)"""
     ax = unit(J['hand' + q] - J['lowerarm' + q]); d = along(p.P, J, 'lowerarm' + q, 'hand' + q) - cut; f = limb_mask(p, ['lowerarm' + q, 'hand' + q, 'upperarm' + q]); s = p.clip(np.where(p.W[:, bone('lowerarm' + q, 'hand' + q, 'upperarm' + q)].sum(1) > .3, d, -1), f)
@@ -109,52 +101,6 @@ def plain(dye, rough=.86, weave=.05, seed=0, stains=0., fold=.0, metal=0., strip
 # ---------------------------------------------------------------- outfits: k -> (parts, hidden(body vertices) -> bool)
 
 
-def wristband(r, q, at, width, dye, thick=.0030, twist=2., seed=0, n=30):
-    """a cord around the wrist, `at` metres above the joint; rigid (one set of weights)"""
-    from scipy.spatial import ConvexHull
-    J, W = r['J'], mh.weights()[:13380]; v = r['v'][:13380]; ax = unit(J['hand' + q] - J['lowerarm' + q]); a = (v - J['hand' + q]) @ ax + at; m = (np.abs(a) < .011) & (W[:, bone('lowerarm' + q, 'hand' + q)].sum(1) > .9); u = unit(np.cross(ax, [0, 0, 1.])); w = np.cross(ax, u); P2 = np.stack([(v[m] - J['hand' + q]) @ u, (v[m] - J['hand' + q]) @ w], 1); h = ConvexHull(P2); c = P2[h.vertices]
-    tilt = np.random.RandomState(seed).uniform(-.10, .10); L = J['hand' + q] - ax * at + u * c[:, :1] + w * c[:, 1:] + ax * (tilt * c[:, :1]); L, _, _ = geom.resample_loop(L, n); wt = np.tile(W[m].mean(0), (n, 1)); mid = L.mean(0); L = L + unit(L - mid) * .0008
-    prof = [(-width, -.0008), (-width * .92, thick * .55), (-width * .45, thick * .97), (width * .45, thick * .97), (width * .92, thick * .55), (width, -.0008)]; b = geom.band('cord' + q, L, wt, ax, prof); k = len(prof); s = np.tile(np.arange(n) / n, k); b.attr = dict(run=np.abs(s * 2 - 1), across=np.repeat(np.linspace(-1, 1, k), n)); nz = Noise(seed + 77, 48); dye = [col(*x) for x in dye]
-
-    def f(ctx):
-        P, x, y = ctx['P'], ctx['run'] * n * twist * np.pi / 2, ctx['across']; g = np.maximum(np.sin(x + y * 2.6), np.sin(x - y * 2.6 + np.pi)); t = smoothstep(.0, .5, np.sin(x + y * 2.6) - np.sin(x - y * 2.6 + np.pi))[:, None]; c = (dye[0] * (1 - t) + dye[-1] * t) * np.exp((g - .5) * .55 + (nz(P, 300, 2) - .5) * .5)[:, None]; return dict(color=np.clip(c, .004, .9), rough=np.full(len(P), .78), hgt=g * .00045)
-    b.shader = f; b.mpp = 2.2; b.lodw = 1.3; return b
-
-
-def outfit_a(r):
-    """sun-bleached work shirt with rolled sleeves, open collar; canvas shorts cut above the knee, leather belt; barefoot"""
-    J = r['J']; suit = garment(r, SYS + 'male_casualsuit01', 'suit'); T = suit.asset; parts = []; info = {}
-    trouser = lambda uv: (uv[:, 0] > .36) & (uv[:, 0] < .712)                                              # the two trouser charts of the suit texture
-    tm = trouser(suit.UV.mean(1)); shirt, pants = suit.keep(~tm), suit.keep(tm); shirt.asset = pants.asset = T
-    shirt.name, pants.name = 'shirt', 'shorts'; CUT = .085
-    for q in ('_l', '_r'):
-        shirt, c, _ = rolled_sleeve(shirt, J, q, CUT, seed=3 if q == '_l' else 8); shirt.asset = T; c.shader = plain([(214, 205, 184), (198, 187, 163)], seed=11, stains=.4, fold=.0011); c.mpp = 1; c.name = 'cuff' + q; parts.append(c)
-    # shorts
-    KNEE = .045; hemd = lambda P, s: along(P, J, 'thigh' + s, 'calf' + s) - (people.THIGH - KNEE)
-    for q in ('_l', '_r'):
-        ax = unit(J['calf' + q] - J['thigh' + q]); m = pants.P[:, 0] * (1 if q == '_l' else -1) > 0; d = np.where(m, hemd(pants.P, q), -1.); pants = pants.clip(d, (pants.P[pants.F].mean(1)[:, 0] * (1 if q == '_l' else -1)) > 0); pants.asset = T
-        m = pants.P[:, 0] * (1 if q == '_l' else -1) > .004; a = along(pants.P, J, 'thigh' + q, 'calf' + q); f = smoothstep(.08, people.THIGH - KNEE, a) * m; c = J['thigh' + q] + ax * a[:, None]; rad = pants.P - c; pants.P = pants.P + rad * (f * .13)[:, None] + np.array([0, 0, -.004]) * f[:, None]; pants.N = None
-        k = m & (a > .02); w = pants.W.copy(); g = move_weight(w, ['calf' + q, 'foot' + q], 'thigh' + q); w[k] = g[k]; pants.W = w
-        l = max([l for l in geom.loops(pants.F) if (np.sign(pants.P[l][:, 0]) == (1 if q == '_l' else -1)).all() and pants.P[l][:, 1].mean() < .7], key=len); h = hem(pants, l, ax, h=.03, t=.0032); h.shader = plain([(118, 107, 84), (108, 97, 76)], seed=21); h.mpp = .6; h.name = 'hem' + q; parts.append(h)
-    e = np.minimum(np.abs(hemd(pants.P, '_l')), np.abs(hemd(pants.P, '_r'))); pants.attr = {'edge': e}
-
-    from scipy.ndimage import gaussian_filter
-    soft = np.stack([gaussian_filter(srgb2lin(tex(T.material()['diffuse'])[..., k]), 3) for k in range(3)], -1)
-
-    def belt(uv, s, ctx):                                                                                 # the belt is neutral black in the source, the denim blue: turn it into brown leather
-        q = sample(soft, uv); l = q.mean(-1); hue = (q[:, 2] - q[:, 0]) / (l + .004); y = ctx['P'][:, 1] - .024 * smoothstep(.03, -.05, ctx['P'][:, 2]); k = smoothstep(.34, .22, hue) * smoothstep(.930, .938, y) * smoothstep(1.018, 1.012, y) * smoothstep(.17, .11, l); return k, col(92, 58, 36) * (.62 + 7 * s.mean(-1))[:, None], np.full(len(k), .50)
-    shirt.shader = fabric(shirt, [(222, 213, 193), (205, 194, 170)], contrast=.75, stains=.55, seed=1, bleach=.35, rough=.88, normal=1.15, crease=.0003)
-    pants.shader = fabric(pants, [(126, 114, 90), (113, 102, 80)], contrast=.95, stains=.25, seed=2, salt=.10, bleach=.12, rough=.9, keep=belt, normal=1.)
-    dl = np.zeros(13380, bool); dl[[i for i in T.delete if i < 13380]] = True
-
-    def hidden(v):
-        ok = dl.copy()
-        for q in ('_l', '_r'):
-            a = along(v, J, 'lowerarm' + q, 'hand' + q); arm = mh.weights()[:13380][:, bone('lowerarm' + q, 'hand' + q)].sum(1) > .4; ok &= ~(arm & (a > CUT - .055)); leg = v[:, 0] * (1 if q == '_l' else -1) > 0; ok &= ~(leg & (hemd(v, q) > -.075) & (v[:, 1] < .8))
-        return ok
-    parts += [wristband(r, '_l', .040, .0036, [(84, 52, 33), (62, 38, 25)], seed=2), wristband(r, '_l', .029, .0030, [(96, 64, 42), (70, 45, 30)], seed=6)]; return [shirt, pants] + parts, hidden
-
-
 def pieces(p):
     """connected pieces of a part as face masks, largest first"""
     par = np.arange(len(p.P))
@@ -196,19 +142,6 @@ def visible_only(p, blockers, rays=60, reach=.6):
     q = p.keep(ok); q.shader = getattr(p, 'shader', None); return q
 
 
-def under_layer(p, top, inset=.030, gap=.030):
-    """drop faces of p that lie right under another garment, except within `inset` of that garment's edge"""
-    from scipy.spatial import cKDTree
-    t = geom.bvh([top]); rim = cKDTree(top.P[np.concatenate(geom.loops(top.F))]); N = p.nrm(); x = p.P[p.F]; k = np.ones(len(p.F), bool)
-    for i, f in enumerate(p.F): c = [t.ray_cast(p.P[j] - N[j] * .004, N[j], gap)[0] for j in f]; k[i] = any(q is None for q in c) or rim.query(x[i])[0].min() < inset
-    q = p.keep(k); q.asset, q.shader = getattr(p, 'asset', None), getattr(p, 'shader', None); return q
-
-
-def torso_only(p):
-    """the part without its arms (the rest pose holds the hands next to the hips)"""
-    w = p.W[:, [i for i, n in enumerate(NAMES) if n.startswith(('upperarm', 'lowerarm', 'hand') + people.FINGERS)]].sum(1); return p.keep(w[p.F].max(1) < .35)
-
-
 def cover(parts, r, margin=.032, rays=18, extra=None, force=None):
     """hidden(v): body vertices under the clothes. Rays start 12 mm below the skin, so skin that pokes through the cloth counts as covered."""
     b = sim.body_part(r, True); t = geom.bvh(parts); from scipy.spatial import cKDTree
@@ -219,15 +152,6 @@ def cover(parts, r, margin=.032, rays=18, extra=None, force=None):
         if f is not None and cov[i]: poke[i] = t.ray_cast(b.P[i] + n * .0004, n, .10)[0] is None
     vis = used[~cov[used]]; d = cKDTree(b.P[vis]).query(b.P)[0] if len(vis) else np.full(len(b.P), 1.); hid = cov & ((d > margin) | (poke & (d > .012)))
     return lambda v: (hid if extra is None else hid & extra(v)) | (force(v) if force else False)
-
-
-def rolled_leg(p, J, q, cut, width=.032, thick=.006, seed=0, n=44, flare=.0):
-    """cut a trouser leg `cut` metres below the hip joint, stiffen it to the thigh, add a rolled cuff"""
-    s = 1 if q == '_l' else -1; ax = unit(J['calf' + q] - J['thigh' + q]); on = lambda P: P[:, 0] * s > 0; d = np.where(on(p.P), along(p.P, J, 'thigh' + q, 'calf' + q) - cut, -1.); a = p.asset; p = p.clip(d, on(p.P[p.F].mean(1))); p.asset = a; m = on(p.P) & (p.P[:, 1] < J['thigh' + q][1] - .02)
-    if flare: k = along(p.P, J, 'thigh' + q, 'calf' + q); f = smoothstep(.04, cut, k) * m; c = J['thigh' + q] + ax * k[:, None]; p.P = p.P + (p.P - c) * (f * flare)[:, None]; p.N = None
-    w = move_weight(p.W, ['calf' + q, 'foot' + q], 'thigh' + q); W = p.W.copy(); W[m] = w[m]; p.W = W; l = max([l for l in geom.loops(p.F) if on(p.P[l]).all() and p.P[l][:, 1].mean() < J['thigh' + q][1] - .05], key=len); ph = np.random.RandomState(seed).rand(6) * 6.28
-    wob = lambda th, j: ((0, 0) if j < 2 else (.0022 * np.sin(2 * th + ph[0]) + .0015 * np.sin(5 * th + ph[1]), .0010 * np.sin(3 * th + ph[2] + j) + .0008 * np.sin(6 * th + ph[3])))
-    prof = [(-.012, -.0035), (-.001, -.003), (.0022, .0005), (.0018, thick * .8), (-.003, thick), (-width * .5, thick * 1.05), (-width * .95, thick * .95), (-width, thick * .5), (-width - .001, -.001)]; return p, geom.band('legcuff' + q, p.P[l], p.W[l], ax, prof, noise=wob, n=n)
 
 
 def boots(r, asset, name, lining=.11):
@@ -249,99 +173,43 @@ def tuck(p, J, y0, y1, k=.80):
     p.N = None; return p
 
 
-def outfit_b(r):
-    """washed tank top, denim shorts with rolled legs; barefoot"""
-    J = r['J']; suit = garment(r, SYS + 'female_casualsuit01', 'suit'); T = suit.asset; pc = pieces(suit); low = min(pc, key=lambda m: suit.P[suit.F[m]].reshape(-1, 3)[:, 1].mean()); sh = suit.keep(low); sh.name = 'shorts'; sh.asset = T; sh.P = sim.settle_out(sh, [sim.body_part(r)], .0045, 3); sh.N = None; parts = []
-    for q in ('_l', '_r'):
-        sh, c = rolled_leg(sh, J, q, .165, seed=5 if q == '_l' else 9, flare=.05); sh.asset = T; c.shader = plain([(150, 166, 184), (132, 150, 171)], seed=31, weave=.10, fold=.0007); parts.append(c)
-    sh.shader = fabric(sh, 1.12, contrast=1., seed=3, bleach=.10, stains=.2, rough=.88, normal=1.2, spots=[([(1006, 933), (1057, 941), (1057, 963), (1000, 956)], (50, 8.5))])                  # the leather label becomes blank: no brand names
-    top = garment(r, 'shirts01/clothes/toigo_camisole_top', 'tank'); A = top.asset; y = top.P[:, 1]; k = smoothstep(1.24, 1.03, y); top.P[:, 1] -= .092 * k; c = np.array([0, 0, .02]); d = (top.P - c) * [1, 0, 1]; top.P = top.P + d * (k * .05)[:, None]; top.N = None; top.P = sim.settle_out(top, [sim.body_part(r), sh], .005, 2)
-    pin = smoothstep(.985, 1., (top.P[:, 1] - top.P[:, 1].min()) / np.ptp(top.P[:, 1])); top.N = None; top.P = sim.drape(top, [sim.body_part(r), sh], pin, frames=46, grow=.022, bend=.5, stretch=22, mass=.22, thick=.0045); top.N = None; top.P = geom.smooth_verts(top.P, top.F, 1, .35); top.N = None; top.asset = A
-    top.shader = knit([(74, 112, 112), (62, 98, 100)], seed=6, stains=.3, bleach=.20)
-    hid = cover([top, sh] + parts, r); return [top, sh] + parts + [wristband(r, '_r', .033, .0052, [(122, 66, 46), (168, 148, 118)], twist=1.5, seed=4)], hid
-
-
-def knit(dye, seed=0, stains=0., bleach=0., rough=.9, rib=0., ribfreq=170., fold=.0, trim=None):
-    """jersey / knit shader without source texture; rib = depth of vertical ribs (metres)"""
-    nz = Noise(seed + 5, 48); dye = [col(*c) for c in dye]
-
-    def f(ctx):
-        P, N = ctx['P'], ctx['N']; n1, n2, n3 = nz(P, 6, 3), nz(P, 38, 3), nz(P, 640, 2); t = np.clip(.5 + (n1 - .5) * 1.6, 0, 1)[:, None]; c = (dye[0] * (1 - t) + dye[-1] * t) * np.exp((n3 - .5) * .16 + (n2 - .5) * .20)[:, None]; h = (n3 - .5) * .00020 + (nz(P * [1.6, .5, 1.6], 34, 3) - .5) * fold
-        if bleach: b = smoothstep(.1, .95, N[:, 1] * .8 + .35) * bleach; c = c * (1 - b[:, None]) + (c * .5 + .40 * dye[-1] / dye[-1].max()) * b[:, None]
-        if stains: d = smoothstep(.56, .78, nz(P + 4.4, 11, 4)) * stains; c = c * np.exp(-d[:, None] * np.array([.30, .42, .55]))
-        return dict(color=np.clip(c, .002, .92), rough=np.clip(np.full(len(P), rough) + (n2 - .5) * .1, .3, 1), hgt=h)
-    return f
-
-
-def ring(P_, y, n=72, pad=.004, tilt=0.):
-    """horizontal outline of layered clothes at height y: convex hull of the slice, resampled and pushed out"""
-    from scipy.spatial import ConvexHull
-    q = P_[np.abs(P_[:, 1] - (y + tilt * P_[:, 2])) < .012]; h = ConvexHull(q[:, [0, 2]]); c = q[h.vertices]; c[:, 1] = y + tilt * c[:, 2]; o, _, _ = geom.resample_loop(c, n); m = o.mean(0); return o + unit((o - m) * [1, 0, 1]) * pad
-
-
-def nearest_weights(P, layers):
-    """skin weights copied from the closest point of other parts"""
-    from scipy.spatial import cKDTree
-    V = np.concatenate([p.P for p in layers]); W = np.concatenate([p.W for p in layers]); d, i = cKDTree(V).query(P, k=6); w = 1 / np.maximum(d, 1e-4); o = np.einsum('nk,nkj->nj', w / w.sum(1, keepdims=True), W[i]); return o
-
-
 def outfit_o(r):
-    """work blouse with rolled sleeves, canvas trousers, laced leather boots, trader's apron"""
+    """striped work shirt with rolled sleeves and a pencil in the breast pocket, canvas trousers, laced leather boots"""
     J = r['J']; b = garment(r, SYS + 'female_elegantsuit01', 'blouse'); T = b.asset; pc = pieces(b); up = max(pc, key=lambda m: b.P[b.F[m]].reshape(-1, 3)[:, 1].mean()); b = b.keep(up); b.asset = T; b.P = b.P + b.nrm() * .002; b.N = None; parts = []
     for q in ('_l', '_r'): b, c, _ = rolled_sleeve(b, J, q, .075, width=.046, thick=.0075, seed=13 if q == '_l' else 17); b.asset = T; c.shader = plain([(112, 60, 50), (98, 52, 45)], seed=41, fold=.0010, stains=.2); parts.append(c)
     pants = garment(r, SYS + 'male_casualsuit01', 'trousers', lambda uv, x: (uv[:, 0] > .36) & (uv[:, 0] < .712) & (x[:, 1] > .300)); A = pants.asset; pants = tuck(pants, J, .33, .42, .72); pants.asset = A; bt = boots(r, 'suits02/clothes/rehmanpolanski_viking_boots', 'boots'); bt.mpp = .85
-    b.P = outside(b, [pants], .011, b.P[:, 1] < 1.08); b.N = None
-    # apron: a sheet around the front of the clothed body, then draped
-    core = [torso_only(b), pants, torso_only(sim.body_part(r))]; tr = geom.bvh(core); nu, nv = 44, 64; ys = np.linspace(1.235, .60, nv); V, UV = [], []
-    ax = lambda y: np.array([0, y, .012]); hip = None
-    for j, y in enumerate(ys):
-        w = np.interp(y, [.60, .98, 1.03, 1.235], [74, 82, 62, 36])
-        for i in range(nu):
-            a = np.radians((i / (nu - 1) * 2 - 1) * w); d = np.array([np.sin(a), 0, np.cos(a)]); yy = max(y, .93); h = tr.ray_cast(ax(yy) + d * .6, -d, .6); rad = .6 - h[3] if h[0] is not None else .1; V.append(np.array([0, y, .012]) + d * (rad + .010 + max(0, .93 - y) * .05)); UV.append((i / (nu - 1) * .62, (1.235 - y)))
-    V = np.array(V); V = V.reshape(nv, nu, 3)
-    from scipy.ndimage import gaussian_filter
-    V = np.stack([gaussian_filter(V[..., k], (1.5, 1.), mode='nearest') for k in range(3)], -1).reshape(-1, 3); UV = np.array(UV); UV[:, 1] = 1 - UV[:, 1]; F = []
-    for j in range(nv - 1):
-        for i in range(nu - 1): a = j * nu + i; F += [[a, a + nu, a + nu + 1], [a, a + nu + 1, a + 1]]
-    F = np.array(F); ap = Part('apron', V, F, UV[F], np.zeros((len(V), len(NAMES)))); ap.W = nearest_weights(V, [b, pants])
-    if ((ap.nrm() * (V - V.mean(0) * [1, 0, 1] * [1, 0, 0])).sum(1)).mean() < 0: ap.F = ap.F[:, ::-1]; ap.UV = ap.UV[:, ::-1]; ap.N = None
-    yy = V[:, 1]; pin = np.exp(-((yy - 1.015) / .012) ** 2) + (yy > 1.228) * (np.abs(V[:, 0]) > .05); ap.P = sim.drape(ap, core, np.clip(pin, 0, 1), frames=50, grow=.012, bend=1.2, stretch=30, mass=.35, thick=.0045, self_col=False); ap.N = None
-    # apron skirt hangs from the hips and follows the thighs a little
-    k = smoothstep(.965, .84, ap.P[:, 1]); ap.P[:, 2] += .010 * k; ap.N = None; W = nearest_weights(ap.P, [b, pants]); side = smoothstep(-.055, .055, ap.P[:, 0]); G = np.zeros_like(W); G[:, NAMES.index('thigh_l')] = side; G[:, NAMES.index('thigh_r')] = 1 - side; ap.W = W * (1 - k)[:, None] + G * k[:, None]
-    ap.shader = canvas([(158, 142, 112), (143, 127, 98)], seed=51, stains=.7); edge = np.minimum.reduce([UV[:, 0], .62 - UV[:, 0], 1 - UV[:, 1], UV[:, 1] - (1 - .635)]); ap.attr = {'edge': np.maximum(edge, 0)}
-    allp = np.concatenate([core[0].P, pants.P, ap.P]); loop = ring(allp, 1.012, pad=.0035); tie = geom.band('tie', loop, nearest_weights(loop, [b, pants]), np.array([0, 1., 0]), [(-.0115, -.001), (-.0115, .0014), (0, .0018), (.0115, .0014), (.0115, -.001)]); tie.shader = canvas([(150, 134, 105), (136, 121, 94)], seed=52); tie.mpp = .7
-    b = under_layer(b, ap)
-    # neck strap: from the bib corners over the shoulders and behind the neck
-    c = [ap.P[0], ap.P[nu - 1]]; c = sorted(c, key=lambda q: q[0]); nk = J['neck_01']; way = [c[1], [c[1][0] * .92, nk[1] - .035, .060], [.062, nk[1] + .012, .012], [.045, nk[1] + .030, -.040], [0, nk[1] + .036, -.062], [-.045, nk[1] + .030, -.040], [-.062, nk[1] + .012, .012], [c[0][0] * .92, nk[1] - .035, .060], c[0]]; strap = ribbon('strap', way, .0105, geom.bvh([b, sim.body_part(r, True)]), [b, sim.body_part(r, True)]); strap.shader = canvas([(150, 134, 105), (136, 121, 94)], seed=53); strap.mpp = .7
-    b.shader = fabric(b, [(118, 62, 51), (101, 53, 46)], contrast=.24, seed=7, stains=.25, bleach=.10, rough=.9, normal=1.1, weave=.08, keep=lambda uv, s, ctx: (smoothstep(.20, .34, s.min(-1)) * (np.ptp(s, -1) < .10), np.tile(col(205, 196, 178), (len(s), 1)), np.full(len(s), .5)))
-    pants.shader = fabric(pants, [(74, 66, 56), (62, 56, 48)], contrast=.9, seed=8, stains=.35, rough=.92, bleach=.06); bt.shader = leather(bt, .80, seed=9)
-    parts = [b, pants, bt, ap, tie, strap] + parts; return parts, cover(parts, r, force=lambda v: v[:, 1] < .86)
+    rim = np.concatenate(geom.loops(b.F)); skin_ = sim.body_part(r); P = sim.settle_out(b, [skin_], .0060, 4); moved = np.linalg.norm(P - b.P, axis=1) > 1e-5; still = ~moved; still[rim] = True; b.P = sim.settle_out(Part('b', geom.smooth_verts(P, b.F, 4, .5, lock=still), b.F, b.UV, b.W), [skin_], .0050, 2); b.N = None                # clear of the skin under the chest
+    b.P = outside(b, [pants], .0155, b.P[:, 1] < 1.08); b.N = None
+    y_open = J['clavicle_l'][1] - .150                                                                     # below the open collar the shirt hides everything
+    look = dict(contrast=.24, seed=7, stains=.25, bleach=.10, rough=.9, normal=1.1, weave=.08); dye = [(118, 62, 51), (101, 53, 46)]; b.shader = fabric(b, dye, keep=lambda uv, s, ctx: (smoothstep(.20, .34, s.min(-1)) * (np.ptp(s, -1) < .10), np.tile(col(205, 196, 178), (len(s), 1)), np.full(len(s), .5)), **look)
+    pants.shader = fabric(pants, [(74, 66, 56), (62, 56, 48)], contrast=.9, seed=8, stains=.35, rough=.92, bleach=.06); bt.shader = leather(bt, .80, seed=9); parts = [b, pants, bt] + parts + [placket(r, dye)] + breast_pocket(b, np.array([.079, J['clavicle_l'][1] - .128]), dye, look); trunk = mh.weights()[:13380][:, bone('pelvis', 'spine_01', 'spine_02', 'spine_03')].sum(1) > .5; return parts, cover(parts, r, force=lambda v: (v[:, 1] < .86) | (trunk & (v[:, 1] < y_open)))
 
 
-def ribbon(name, way, half, tree, layers, n=40, t=.0022):
-    """flat strap along way points, lying on the surface"""
-    from scipy.interpolate import splprep, splev
-    way = np.array([np.asarray(w, float) for w in way]); tck, _ = splprep(way.T, s=0, k=3); P = np.array(splev(np.linspace(0, 1, n), tck)).T; N = []
-    for i in range(n):
-        c, m, f, d = tree.find_nearest(P[i]); c, m = np.array(c), np.array(m); P[i] = c + m * .0025 if (P[i] - c) @ m < .010 or 2 < i < n - 3 else P[i]; N.append(m)
-    N = unit(np.array(N)); N[1:-1] = unit(N[:-2] + N[1:-1] * 2 + N[2:]); P[1:-1] = (P[:-2] + 2 * P[1:-1] + P[2:]) / 4; T = unit(np.gradient(P, axis=0)); S = unit(np.cross(N, T)); V = np.concatenate([P - S * half - N * .0012, P - S * half + N * t * .4, P + N * t, P + S * half + N * t * .4, P + S * half - N * .0012]); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); F, UV = [], []
-    for j in range(4):
-        for i in range(n - 1): q = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]; F += [[a + b * n for a, b in (q[0], q[1], q[2])], [a + b * n for a, b in (q[0], q[2], q[3])]]; u = [(L[a], b * half * .5) for a, b in q]; UV += [[u[0], u[1], u[2]], [u[0], u[2], u[3]]]
-    p = Part(name, V, F, UV, nearest_weights(V, layers)); f = np.arange(len(p.F)); c = (p.nrm()[2 * n:3 * n] * N).sum(1).mean()
-    if c < 0: p.F = p.F[:, ::-1]; p.UV = p.UV[:, ::-1]; p.N = None
-    return p
+def placket(r, dye, x0=-.022, x1=.016, y0=.985, y1=1.250):
+    """a strip of cloth behind the button row, so that no skin shows between the buttons"""
+    body = sim.body_part(r); t = geom.bvh([body]); xs, ys = np.linspace(x0, x1, 5), np.linspace(y0, y1, 22); from scipy.ndimage import gaussian_filter; from scipy.spatial import cKDTree
+    z = gaussian_filter(np.array([[t.ray_cast((x, y, .6), (0, 0, -1.), 1.)[0][2] for x in xs] for y in ys]), (1.5, 1.), mode='nearest') + .0030; V = np.array([[x, y, z[j, i]] for j, y in enumerate(ys) for i, x in enumerate(xs)]); F, m = [], len(xs)
+    for j in range(len(ys) - 1):
+        for i in range(m - 1): a = j * m + i; F += [[a, a + 1, a + m + 1], [a, a + m + 1, a + m]]
+    F = np.array(F); p = Part('placket', V, F, V[F][:, :, :2], body.W[cKDTree(body.P).query(V)[1]]); p.shader = plain([[c * .74 for c in dye[0]], [c * .74 for c in dye[1]]], seed=43); p.mpp = .6; return p
 
 
-def canvas(dye, seed=0, stains=.4, rough=.93):
-    """heavy cotton: coarse weave, folded hem with a stitch line, grease and wash marks"""
-    nz = Noise(seed + 5, 48); dye = [col(*c) for c in dye]
+def breast_pocket(top, at, dye, look, half=(.041, .049), out=.0026):
+    """a patch cut from the shirt itself, so its stripes run through, with a pencil in it. at: middle (x, y) on the wearer's left"""
+    front = top.nrm()[:, 2] > .15; u, v = top.P[:, 0] - at[0], top.P[:, 1] - at[1]; low = np.maximum(-v - half[1] + .012 * np.clip(np.abs(u) / half[0], 0, 1) ** 2, 0); d = np.where(front, np.maximum(np.maximum(np.abs(u) - half[0], v - half[1]), low + (-v - half[1])), 1.); p = geom.subdivide(top.keep((d[top.F] < .02).all(1)), 2); f = lambda P: np.maximum(np.abs(P[:, 0] - at[0]) - half[0], np.maximum(P[:, 1] - at[1] - half[1], -(P[:, 1] - at[1]) - half[1] + .010 * np.clip(np.abs(P[:, 0] - at[0]) / half[0], 0, 1) ** 2)); p = p.clip(f(p.P)); p.asset = top.asset; p.name = 'pocket'; N = p.nrm(); pu, tilt = at[0] + .014, .10
+    way = lambda y: pu + (y - at[1]) * tilt; bulge = .0072 * np.exp(-((p.P[:, 0] - way(p.P[:, 1])) / .0085) ** 2) * smoothstep(at[1] + half[1] - .060, at[1] + half[1] - .010, p.P[:, 1]); edge = -f(p.P); p.P = p.P + N * (out * smoothstep(-.0005, .0030, edge) + bulge + .0006)[:, None]; p.N = None; p.attr = {'edge': np.maximum(edge, 0) * 4.2}; p.shader = fabric(p, dye, **look); p.mpp = 1.2
+    l = max(geom.loops(p.F), key=len); rim = geom.band('pocket_rim', p.P[l], p.W[l], unit(N.mean(0)), [(.0002, .0000), (-.0010, .0006), (-.0040, .0002)], n=64); rim.shader = plain(dye, seed=42); rim.mpp = .8
+    # the pencil stands in the pocket, rubber end up
+    t = geom.bvh([top]); y1 = at[1] + half[1]; ys = np.array([y1 - .022, y1 + .010, y1 + .030, y1 + .0305, y1 + .0400, y1 + .0405, y1 + .0465, y1 + .0490, y1 + .0492]); rad = np.array([.0036, .0036, .0036, .0039, .0039, .0036, .0036, .0026, .0003]); a = np.array([np.array(t.ray_cast((way(y), y, .5), (0, 0, -1.), 1.)[0]) for y in (y1 - .030, y1)]); ax = unit(a[1] - a[0] + [0, 0, .003]); n0 = unit(np.cross(ax, [1., 0, 0])); n0 *= np.sign(n0[2]); s0 = np.cross(ax, n0); base = a[1] + n0 * .0056; th = np.arange(6) / 6 * 2 * np.pi + .3; V = np.concatenate([base + ax * (y - y1) + (np.cos(th)[:, None] * s0 + np.sin(th)[:, None] * n0) * q for y, q in zip(ys, rad)]); F, UV = [], []
+    for j in range(len(ys) - 1):
+        for i in range(6): k = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]; ix = [x % 6 + y * 6 for x, y in k]; w = [(x * .0036, ys[y] - ys[0]) for x, y in k]; F += [[ix[0], ix[1], ix[2]], [ix[0], ix[2], ix[3]]]; UV += [[w[0], w[1], w[2]], [w[0], w[2], w[3]]]
+    pen = Part('pencil', V, F, UV, np.tile(top.W[((top.P - base) ** 2).sum(1).argmin()], (len(V), 1)))
+    if ((pen.P - base - ((pen.P - base) @ ax)[:, None] * ax) * pen.nrm()).sum(1).mean() < 0: pen.F = pen.F[:, ::-1]; pen.UV = pen.UV[:, ::-1]; pen.N = None
+    nz = Noise(77, 48)
 
-    def f(ctx):
-        P = ctx['P']; n1, n2, n3 = nz(P, 6, 3), nz(P, 42, 3), nz(P * [1, 1, 1], 520, 2); t = np.clip(.5 + (n1 - .5) * 1.6, 0, 1)[:, None]; c = (dye[0] * (1 - t) + dye[-1] * t) * np.exp((n3 - .5) * .26 + (n2 - .5) * .22)[:, None]; h = (n3 - .5) * .00030
-        d = smoothstep(.54, .80, nz(P + 4.4, 13, 4)) * stains; c = c * np.exp(-d[:, None] * np.array([.42, .52, .66])); s = smoothstep(.66, .74, nz(P + 8.8, 24, 3)) * stains * .7; c = c * np.exp(-s[:, None] * np.array([.5, .55, .6]))
-        if 'edge' in ctx: e = ctx['edge']; k = np.exp(-(((e - .014) / .0011) ** 2)); c = c * (1 - .35 * k[:, None]); h = h - k * .0005 + smoothstep(.015, .013, e) * .0004; w = np.exp(-e / .0035) * .25; c = c * (1 - w[:, None]) + (c * 1.7 + .02) * w[:, None]
-        return dict(color=np.clip(c, .002, .9), rough=np.clip(np.full(len(P), rough) + (n2 - .5) * .08, .3, 1), hgt=h)
-    return f
+    def shade(ctx):
+        P = ctx['P']; h = (P - base) @ ax; m, k = nz(P, 160, 3), nz(P, 60, 2); c = col(196, 146, 52)[None] * np.exp((m - .5) * .4)[:, None]; bare = smoothstep(.62, .70, m * .6 + k * .4)[:, None]; c = c * (1 - bare) + col(176, 138, 98) * bare; fer = (h > .0302) & (h < .0402); c = np.where(fer[:, None], np.array([.46, .36, .17]) * (.7 + .3 * (np.sin(h / .0022 * np.pi) > 0))[:, None], c); rub = h >= .0402; c = np.where(rub[:, None], col(164, 92, 84) * np.exp((m - .5) * .5)[:, None], c); return dict(color=np.clip(c, .004, .9), rough=np.where(fer, .32, np.where(rub, .9, .45)), metal=np.where(fer, .9, 0.), hgt=np.where(fer, np.sin(h / .0022 * np.pi) * .0002, 0.))
+    pen.shader = shade; pen.lodw = 3.; pen.mpp = 1.6; return [p, rim, pen]
 
 
 def leather(p, tint=1., rough=.58, seed=0, dirt=.5, tone=None):
@@ -418,4 +286,4 @@ def wool(p, dye, seed=0, contrast=.55):
     return f
 
 
-OUTFIT = {'char_player_a': outfit_a, 'char_player_b': outfit_b, 'char_odessa': outfit_o, 'char_tobias': outfit_t}
+OUTFIT = {'char_odessa': outfit_o, 'char_tobias': outfit_t}

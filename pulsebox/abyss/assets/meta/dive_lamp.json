@@ -1,0 +1,30 @@
+{
+ "id": "dive_lamp",
+ "kind": "model",
+ "file": "models/dive_lamp.glb",
+ "bytes": 143756,
+ "source": "original (Python geometry and bake)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "prop",
+  "diving",
+  "held"
+ ],
+ "tris": {
+  "dive_lamp_LOD0": 1180,
+  "dive_lamp_LOD1": 150
+ },
+ "empties": {
+  "hold": [
+   0,
+   0,
+   0
+  ],
+  "beam": [
+   0.084,
+   0,
+   0.064
+  ]
+ }
+}

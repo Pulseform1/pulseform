@@ -31,26 +31,19 @@ def uv_islands(UV):
     return np.unique([find(i) for i in range(n)], return_inverse=True)[1]
 
 
-def metric_charts(p, ppm):
-    """scale every source-UV island to `ppm` texels per metre"""
-    ch = geom.chart_ids(p.F, p.UV); A = p.UV.copy(); x = p.P[p.F]; area = np.linalg.norm(np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0]), axis=1); u = p.UV; ua = np.abs((u[:, 1, 0] - u[:, 0, 0]) * (u[:, 2, 1] - u[:, 0, 1]) - (u[:, 2, 0] - u[:, 0, 0]) * (u[:, 1, 1] - u[:, 0, 1]))
-    for c in range(ch.max() + 1): s = ch == c; A[s] *= ppm * getattr(p, 'mpp', 1.) * np.sqrt(area[s].sum() / max(ua[s].sum(), 1e-12)); A[s] += c * 5000                     # apart, so islands never touch
-    return A
-
-
 class Group:
     """parts that share one material and atlas"""
     def __init__(s, name, parts, size, ppm=700., margin=4):
         s.name, s.parts, s.size = name, parts, size; al, own, sheets = [], [], {}
         for i, p in enumerate(parts):
-            A = getattr(p, 'charts', None); A = metric_charts(p, ppm) if A is None else A; al.append(A + sheets.setdefault(getattr(p, 'sheet', None) or f'#{i}', i) * 1e5); own.append(np.full(len(p.F), i))
+            A = getattr(p, 'charts', None); A = geom.metric_charts(p, ppm) if A is None else A; al.append(A + sheets.setdefault(getattr(p, 'sheet', None) or f'#{i}', i) * 1e5); own.append(np.full(len(p.F), i))
         A = np.concatenate(al); isl = uv_islands(A); ch = [A[isl == k] for k in range(isl.max() + 1)]; pl, s.scale = atlas.pack(ch, size, margin, 256 if size >= 1024 else 128)
         R = np.zeros_like(A)
         for k, q in enumerate(pl): R[isl == k] = q
         s.auv, s.own = R, np.concatenate(own); n = 0; F = []
         for p in parts: F.append(p.F + n); n += len(p.P)
         s.F = np.concatenate(F); s.P = np.concatenate([p.P for p in parts]); s.N = np.concatenate([p.nrm() for p in parts]); s.W = np.concatenate([p.W for p in parts]); s.UV = np.concatenate([p.UV for p in parts]); s.reg = np.concatenate([p.reg for p in parts])
-        s.side = np.concatenate([getattr(p, 'side', np.ones(len(p.F))) for p in parts]); s.vcol = np.concatenate([getattr(p, 'vcol', np.ones(len(p.P))) for p in parts]); s.mir = np.concatenate([(np.isin(p.reg, [2, 3, 4, 5]) if p.name == 'skin' else np.zeros(len(p.F), bool)) for p in parts])
+        s.side = np.concatenate([getattr(p, 'side', np.ones(len(p.F))) for p in parts]); s.vcol = np.concatenate([getattr(p, 'vcol', np.ones(len(p.P))) for p in parts]); s.mir = np.concatenate([getattr(p, 'mirror', np.isin(p.reg, [2, 3, 4, 5]) if p.name == 'skin' else np.zeros(len(p.F), bool)) for p in parts])
         x = s.P[s.F]; u = R * size; a3 = np.linalg.norm(np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0]), axis=1); a2 = np.abs((u[:, 1, 0] - u[:, 0, 0]) * (u[:, 2, 1] - u[:, 0, 1]) - (u[:, 2, 0] - u[:, 0, 0]) * (u[:, 1, 1] - u[:, 0, 1])); s.ppm = np.sqrt(a2 / np.maximum(a3, 1e-12))
         log(f'group {name}: {len(s.F)} tris, {len(ch)} charts, atlas scale {s.scale:.3f}, median {np.median(s.ppm):.0f} px/m')
 
@@ -63,12 +56,12 @@ class Group:
         s.lodof = np.array([{None: -1}.get(getattr(p, 'lod', None), getattr(p, 'lod', None)) for p in s.parts])          # -1: simplified for both LODs, 0 / 1: made for that LOD only
 
 
-def priority_warp(r, P, W):
-    """space warp for the simplifier: faces, hands and feet are enlarged so they keep more triangles"""
+def priority_warp(r, P, W, k):
+    """space warp for the simplifier: faces, hands and feet are enlarged (k = how much) so they keep more triangles"""
     J = r['J']; Q = P.copy(); w = lambda *n: W[:, np.isin(NAMES, n)].sum(1)
-    e = r['v'][mh.vgroups()['joint-l-eye']].mean(0); f = w('head') * smoothstep(e[2] - .075, e[2] - .02, P[:, 2]); Q += (P - np.array([0, e[1] - .02, e[2]])) * (f * 1.0)[:, None]
+    e = r['v'][mh.vgroups()['joint-l-eye']].mean(0); f = w('head') * smoothstep(e[2] - .075, e[2] - .02, P[:, 2]); Q += (P - np.array([0, e[1] - .02, e[2]])) * (f * k[0])[:, None]
     for s in ('_l', '_r'):
-        h = W[:, [i for i, n in enumerate(NAMES) if n.endswith(s) and n.startswith(('hand',) + people.FINGERS)]].sum(1); Q += (P - J['middle_01' + s]) * (h * 1.15)[:, None]; Q += (P - J['ball' + s]) * (w('foot' + s, 'ball' + s) * .1)[:, None]
+        h = W[:, [i for i, n in enumerate(NAMES) if n.endswith(s) and n.startswith(('hand',) + people.FINGERS)]].sum(1); Q += (P - J['middle_01' + s]) * (h * k[1])[:, None]; Q += (P - J['ball' + s]) * (w('foot' + s, 'ball' + s) * k[2])[:, None]
     return Q
 
 
@@ -78,15 +71,15 @@ def simplify(groups, r, cfg):
         while len(B) % 4: B.append(0)
         o = len(B); B.extend(a.tobytes()); return o
     for g in groups:
-        g.vertices(); P, W, N = g.P[g.vi], g.W[g.vi], g.N[g.vi]; Q = priority_warp(r, P, W) if g.name == 'skin' else P * np.array([getattr(p, 'lodw', 1.) for p in g.parts])[g.vown][:, None]
+        g.vertices(); P, W, N = g.P[g.vi], g.W[g.vi], g.N[g.vi]; Q = (priority_warp(r, P, W, cfg.get('warp', (1., 1.15, .1))) if g.name in ('skin', 'body') else P) * np.array([getattr(p, 'lodw', 1.) for p in g.parts])[g.vown][:, None]
         att = np.concatenate([N, g.vuv], 1); fix = [int((g.lodof[g.Iown] == l).sum()) for l in (0, 1)]; t = [max(60, a - b) for a, b in zip(cfg['tris'][g.name], fix)]; free = g.I[g.lodof[g.Iown] == -1]
-        H['groups'].append(dict(name=g.name, nv=len(P), ni=free.size, na=5, w=[.45, .45, .45, .6, .6] if g.name != 'hair' else [.2, .2, .2, .5, .5], pos=put(Q.astype('f4')), att=put(att.astype('f4')), idx=put(free.astype('u4')), lock=None, targets=t, flags=['RegularizeLight'] if g.name != 'hair' else ['Prune']))
+        H['groups'].append(dict(name=g.name, nv=len(P), ni=free.size, na=5, w=[.45, .45, .45, 6., 6.] if g.name == 'body' else [.45, .45, .45, .6, .6] if g.name != 'hair' else [.2, .2, .2, .5, .5], pos=put(Q.astype('f4')), att=put(att.astype('f4')), idx=put(free.astype('u4')), lock=None, targets=t, flags=cfg.get('flags') or (['RegularizeLight'] if g.name != 'hair' else ['Prune'])))
     open(TMP + f'/lod_{cfg["seed"]}.json', 'w').write(json.dumps(H)); open(TMP + f'/lod_{cfg["seed"]}.bin', 'wb').write(B); o = subprocess.run(['node', HERE + '/lod.mjs', TMP + f'/lod_{cfg["seed"]}.json', TMP + f'/lod_{cfg["seed"]}.bin', TMP + f'/lod_{cfg["seed"]}.out'], capture_output=True, text=True)
     if o.returncode: raise RuntimeError(o.stderr)
     inf = json.loads(o.stdout); raw = np.fromfile(TMP + f'/lod_{cfg["seed"]}.out', 'u4'); k = 0
     for g in groups:
         g.lods = []
-        for l in (0, 1): n = inf[0]['tris'] * 3; g.lods.append(np.concatenate([raw[k:k + n].reshape(-1, 3).astype(int), g.I[g.lodof[g.Iown] == l]])); k += n; log('  lod', g.name, inf[0]['tris'], 'err %.4f' % inf[0]['err']); inf.pop(0)
+        for l in (0, 1): n = inf[0]['tris'] * 3; g.lods.append(np.concatenate([raw[k:k + n].reshape(-1, 3).astype(int), g.I[g.lodof[g.Iown] == l]])); k += n; log('  lod', g.name, inf[0]['tris'], 'err %.4f' % inf[0]['err'], {p.name: int(c) for p, c in zip(g.parts, np.bincount(g.vown[g.lods[-1][:, 0]], minlength=len(g.parts)))}); inf.pop(0)
 
 
 def tangents(P, uv):
@@ -103,7 +96,7 @@ def to_tangent(n, N, f, tan):
 def bake(g, r, cfg, tree, draft, ctxf):
     """run the shaders of every part for each texel; returns sRGB(A) colour, tangent normal, ORM images"""
     S = g.size if draft else g.size * 2; vis = np.where(g.visible())[0]; idx, bar = atlas.raster(g.auv[vis], S); m = idx >= 0; f = vis[idx[m]]; b = bar[m]; b = b / b.sum(1, keepdims=True)
-    lerp = lambda A: np.einsum('nk,nkj->nj', b, A[g.F[f]]); P, N = lerp(g.P), unit(lerp(g.N)); uv = np.einsum('nk,nkj->nj', b, g.UV[f]); n = len(P); C, R, M, A, H, AO = np.zeros((n, 3)), np.full(n, .8), np.zeros(n), np.ones(n), np.zeros(n), np.ones(n); TS = np.tile([0, 0, 1.], (n, 1)); hasts, sharedt, SC = np.zeros(n, bool), np.zeros(n, bool), np.zeros(n)
+    lerp = lambda A: np.einsum('nk,nkj->nj', b, A[g.F[f]]); P, N = lerp(g.P), unit(lerp(g.N)); uv = np.einsum('nk,nkj->nj', b, g.UV[f]); n = len(P); C, R, M, A, H, AO = np.zeros((n, 3)), np.full(n, .8), np.zeros(n), np.ones(n), np.zeros(n), np.ones(n); TS = np.tile([0, 0, 1.], (n, 1)); hasts, sharedt, SC = np.zeros(n, bool), np.zeros(n, bool), np.zeros(n); NO, hasn = np.zeros((n, 3)), np.zeros(n, bool)
     log(f'  {g.name}: {n} texels'); vo = np.cumsum([0] + [len(p.P) for p in g.parts])
     for i, p in enumerate(g.parts):
         s = np.where(g.own[f] == i)[0]
@@ -114,17 +107,18 @@ def bake(g, r, cfg, tree, draft, ctxf):
         else: o = p.shader(c)
         C[s] = o['color']; R[s] = o['rough']; M[s] = o.get('metal', 0); A[s] = o.get('alpha', 1); H[s] = o.get('hgt', 0); AO[s] = o.get('ao', 1)
         if 'tsn' in o: TS[s] = o['tsn']; hasts[s] = True
+        if 'nrm' in o: NO[s] = o['nrm']; hasn[s] = True
         if getattr(p, 'shared', False): sharedt[s] = True
     # ambient occlusion by rays, at lower resolution, blurred
     if g.name != 'eyes':
         q = 256 if draft else 512; i2, b2 = atlas.raster(g.auv[vis], q); m2 = i2 >= 0; f2 = vis[i2[m2]]; bb = b2[m2]; l2 = lambda A: np.einsum('nk,nkj->nj', bb, A[g.F[f2]]); ao = geom.occlusion(tree, l2(g.P), unit(l2(g.N)), 24 if draft else 48, cfg.get('ao_dist', .30)); im = np.ones((q, q)); im[m2] = ao; im = atlas.dilate(im, m2); im = ndimage.gaussian_filter(im, .6); y, x = np.where(m)
         rao = ndimage.map_coordinates(im, [(y + .5) * q / S - .5, (x + .5) * q / S - .5], order=1, mode='nearest'); rao = np.clip(rao * 1.12 + .02, 0, 1); rao[sharedt] = 1; rao = np.where(SC > 0, np.maximum(rao, .5), rao) * (1 - .38 * SC); rao = np.maximum(rao, .45) if g.name == 'hair' else rao; AO = AO * np.maximum(rao, .16) * (.55 if g.name == 'hair' else 1.); k = cfg.get('ao_color', .30) if g.name != 'hair' else .55; C = C * (1 - k * (1 - rao))[:, None]
     # object-space normal: smooth full-resolution mesh, then the garment's own tangent map
-    no = N.copy()
+    no = np.where(hasn[:, None], NO, N)
     if hasts.any():
         s = np.where(hasts)[0]; x = g.P[g.F[f[s]]]; w = g.UV[f[s]]; e1, e2 = x[:, 1] - x[:, 0], x[:, 2] - x[:, 0]; d1, d2 = w[:, 1] - w[:, 0], w[:, 2] - w[:, 0]; a, c = np.cross(e2, N[s]), np.cross(N[s], e1); T, B = a * d1[:, :1] + c * d2[:, :1], a * d1[:, 1:] + c * d2[:, 1:]; no[s] = unit(unit(T) * TS[s, :1] + unit(B) * TS[s, 1:2] + N[s] * TS[s, 2:])
     # relative to the shading normals of LOD0
-    I = g.lods[0]; vis0 = np.ones(len(I), bool)
+    I = np.concatenate([g.lods[0], g.I[g.lodof[g.Iown] == 1]]) if g.name != 'hair' else g.lods[0]; vis0 = np.ones(len(I), bool)
     if g.mir.any(): sd = g.P[g.vi[I]].mean(1)[:, 0]; key = np.zeros(len(g.vi), bool); key[g.I[g.Imir].ravel()] = True; vis0 = ~(key[I].all(1) & (sd < 0))
     I0 = I[vis0]; i0, b0 = atlas.raster(g.vuv[I0], S); m0 = i0 >= 0; ix = ndimage.distance_transform_edt(~m0, return_distances=False, return_indices=True); i0, b0 = i0[tuple(ix)], b0[tuple(ix)]; f0, w0 = i0[m], b0[m]; w0 = w0 / w0.sum(1, keepdims=True); NL = unit(np.einsum('nk,nkj->nj', w0, g.N[g.vi][I0[f0]])); tan = tangents(g.P[g.vi][I0], g.vuv[I0]); t = to_tangent(no, NL, f0, tan); t[sharedt] = [0, 0, 1]
     # height detail
@@ -168,12 +162,20 @@ def lash_shorten(p, r, k):
     p.N = None
 
 
+def eyeball_part(r, cfg, px=128):
+    """both eyes as one more part of the shared atlas (same texels)"""
+    e = hair.eyes(r); c, o = (np.asarray(im, float) / 255 for im in hair.eye_texture(cfg['iris'], seed=cfg.get('seed', 1))); c = srgb2lin(c); e.charts = e.UV * px; e.mirror = np.ones(len(e.F), bool); e.side = np.sign(e.P[e.F].mean(1)[:, 0]); e.shared = True; e.shader = lambda ctx: dict(color=atlas.sample(c, ctx['uv']), rough=atlas.sample(o[..., 1:2], ctx['uv'])[:, 0], ao=atlas.sample(o[..., :1], ctx['uv'])[:, 0]); return e
+
+
 def build(k, draft=False):
-    cfg = CONFIG[k]; r = people.person(k); parts, hidden = wear.OUTFIT[k](r); log('outfit', [(p.name, len(p.F)) for p in parts])
-    hp = cfg['hairparts'](r); lash = hair.cards(r, 'makehuman_system_assets/eyelashes/' + cfg.get('lash', 'eyelashes01'), 'lashes'); lash = upper_only(lash); lash.shader = hair.strands(lash, cfg.get('lash_color', (28, 20, 16)), contrast=.2, gain=1.25); lash.mpp = 2.6; lash.twoside = True; lash_shorten(lash, r, cfg.get('lash_len', .6)); eye = hair.eyes(r); sk = skin.part(r, hidden, cfg.get('dens')); log('skin', len(sk.F))
+    cfg = CONFIG[k]; r = people.person(k); diver = cfg.get('diver')
+    if diver: import suit; parts, _ = suit.dress(r); sk = skin.head(r, cfg.get('dens'))
+    else: parts, hidden = wear.OUTFIT[k](r); sk = skin.part(r, hidden, cfg.get('dens'))
+    log('outfit', [(p.name, len(p.F)) for p in parts]); log('skin', len(sk.F))
+    hp = cfg['hairparts'](r); lash = hair.cards(r, 'makehuman_system_assets/eyelashes/' + cfg.get('lash', 'eyelashes01'), 'lashes'); lash = upper_only(lash); lash.shader = hair.strands(lash, cfg.get('lash_color', (28, 20, 16)), contrast=.2, gain=1.25); lash.mpp = 2.6; lash.twoside = True; lash_shorten(lash, r, cfg.get('lash_len', .6)); eye = eyeball_part(r, cfg) if diver else hair.eyes(r)
     for p in parts:
         if p.name == 'hat': wear.under_hat(p, hp + [sk], r)
-    gs = Group('skin', [sk], 1024, margin=5); gc = Group('cloth', parts, 1024, cfg.get('cloth_ppm', 760), margin=4); gh = Group('hair', hp + [lash], cfg.get('hair_size', 1024), cfg.get('hair_ppm', 1500), margin=6); groups = [gs, gc, gh]
+    gh = Group('hair', hp + [lash], cfg.get('hair_size', 1024), cfg.get('hair_ppm', 1500), margin=6); groups = [Group('body', [sk] + parts + [eye], 1024, cfg.get('cloth_ppm', 700), margin=4), gh] if diver else [Group('skin', [sk], 1024, margin=5), Group('cloth', parts, 1024, cfg.get('cloth_ppm', 760), margin=4), gh]
     simplify(groups, r, cfg); tree = geom.bvh([sk] + parts + [p for p in hp if getattr(p, 'solid', True)] + [eye]); bare = geom.bvh([sk] + parts + [p for p in hp if getattr(p, 'solid', True) and not getattr(p, 'hl', None) and p.name not in ('beard', 'bun')] + [eye]); G = mh.vgroups()
 
     def ctxf(c, g):
@@ -185,16 +187,17 @@ def build(k, draft=False):
         if cfg.get('hand_normal'): t = np.tile([0, 0, 1.], (len(P), 1)); s = np.isin(reg, [skin.CH['hand'], skin.CH['arm'], skin.CH['foot']]); n = atlas.sample(skin.tex(skin.HANDN), c['uv'][s]) * 2 - 1; J = r['J']; w = smoothstep(-.075, .020, (P[s] - J['hand_l']) @ unit(J['hand_l'] - J['lowerarm_l'])); w = np.where(reg[s] == skin.CH['foot'], .8, .5 + .5 * w); n[:, :2] *= (cfg['hand_normal'] * w)[:, None]; t[s] = unit(n); o['tsn'] = t
         return o
     imgs = {}
-    for g in groups: imgs[g.name] = bake(g, r, cfg, bare if g.name == 'skin' else tree, draft, ctxf); log('  baked', g.name)
+    for g in groups: imgs[g.name] = bake(g, r, cfg, bare if g.name in ('skin', 'body') else tree, draft, ctxf); log('  baked', g.name)
     out = glb.Glb(); ids, ibm = skeleton(out, r); anchors(out, r, ids); rig = out.skin('rig', [ids[n] for n in NAMES], ibm, ids['root']); mats = {}
     half = lambda im, k: im if draft else np.asarray(Image.fromarray(im).resize((im.shape[1] // k, im.shape[0] // k), Image.LANCZOS)); c, nm, orm = imgs['hair']; imgs['hair'] = (c, half(nm, 2), half(orm, 4)); imgs = {n: (c, nm, orm if n == 'hair' else half(orm, 2)) for n, (c, nm, orm) in imgs.items()}
     for n, (c, nm, orm) in imgs.items(): mats[n] = out.material(n, color=out.image(c, name=n + '_color'), normal=out.image(nm, name=n + '_normal'), orm=out.image(orm, name=n + '_orm'), **cfg.get('mat', {}).get(n, {}), **({'alpha': 'MASK', 'cutoff': cfg.get('cutoff', .42)} if n == 'hair' else {'double': True} if n == 'cloth' else {}))
-    ec, eo = hair.eye_texture(cfg['iris'], seed=cfg.get('seed', 1)); mats['eyes'] = out.material('eyes', color=out.image(ec, name='eyes_color'), orm=out.image(eo, name='eyes_orm')); tot = []
+    tot = []
+    if not diver: ec, eo = hair.eye_texture(cfg['iris'], seed=cfg.get('seed', 1)); mats['eyes'] = out.material('eyes', color=out.image(ec, name='eyes_color'), orm=out.image(eo, name='eyes_orm'))
     for l in (0, 1):
         pr = []
         for g in groups:
             I = g.lods[l]; tw = np.array([getattr(p, 'twoside', False) for p in g.parts])[g.vown[I[:, 0]]] if g.name == 'hair' else np.zeros(len(I), bool); I = np.concatenate([I, I[tw][:, ::-1]]); u, inv = np.unique(I, return_inverse=True); vi = g.vi[u]; j, w = top4(g.W[vi]); uv = g.vuv[u].copy(); uv[:, 1] = 1 - uv[:, 1]; pr.append(out.prim(g.P[vi], g.N[vi], inv.reshape(-1, 3), mats[g.name], uv, j, w, np.repeat(np.clip(g.vcol[vi], 0, 1)[:, None], 3, 1) if g.name == 'hair' and g.vcol.min() < 1 else None))
-        e = eye if l == 0 else hair.eyes(r, 8, (0, 20, 45, 92)); u, inv = np.unique(np.concatenate([e.F.reshape(-1, 1), np.round(e.UV.reshape(-1, 2) * 1e5).astype(int)], 1), axis=0, return_index=True, return_inverse=True)[1:]; vi = e.F.reshape(-1)[u]; uv = e.UV.reshape(-1, 2)[u].copy(); uv[:, 1] = 1 - uv[:, 1]; j, w = top4(e.W[vi]); pr.append(out.prim(e.P[vi], e.nrm()[vi], inv.reshape(-1, 3), mats['eyes'], uv, j, w))
+        if not diver: e = eye if l == 0 else hair.eyes(r, 8, (0, 20, 45, 92)); u, inv = np.unique(np.concatenate([e.F.reshape(-1, 1), np.round(e.UV.reshape(-1, 2) * 1e5).astype(int)], 1), axis=0, return_index=True, return_inverse=True)[1:]; vi = e.F.reshape(-1)[u]; uv = e.UV.reshape(-1, 2)[u].copy(); uv[:, 1] = 1 - uv[:, 1]; j, w = top4(e.W[vi]); pr.append(out.prim(e.P[vi], e.nrm()[vi], inv.reshape(-1, 3), mats['eyes'], uv, j, w))
         out.node(f'{k}_LOD{l}', None, mesh=out.mesh(f'{k}_LOD{l}', pr), skin=rig); tot.append(sum(out.j['accessors'][q['indices']]['count'] // 3 for q in pr))
     os.makedirs(OUT, exist_ok=True); out.save(f'{OUT}/{k}.glb'); log(k, 'triangles', tot, 'MB %.1f' % (os.path.getsize(f'{OUT}/{k}.glb') / 1e6))
     for n, (c, nm, orm) in imgs.items(): Image.fromarray(c).save(f'{mh.RAW}/renders/{k}_{n}_c.png'); Image.fromarray(nm).save(f'{mh.RAW}/renders/{k}_{n}_n.png'); Image.fromarray(orm).save(f'{mh.RAW}/renders/{k}_{n}_o.png')

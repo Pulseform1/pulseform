@@ -193,3 +193,10 @@ def chart_ids(F, UV):
             if key in e: par[find(i)] = find(e[key])
             else: e[key] = i
     r = np.array([find(i) for i in range(n)]); return np.unique(r, return_inverse=True)[1]
+
+
+def metric_charts(p, ppm):
+    """scale every source-UV island to `ppm` texels per metre"""
+    ch = chart_ids(p.F, p.UV); A = p.UV.copy(); x = p.P[p.F]; area = np.linalg.norm(np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0]), axis=1); u = p.UV; ua = np.abs((u[:, 1, 0] - u[:, 0, 0]) * (u[:, 2, 1] - u[:, 0, 1]) - (u[:, 2, 0] - u[:, 0, 0]) * (u[:, 1, 1] - u[:, 0, 1]))
+    for c in range(ch.max() + 1): s = ch == c; A[s] *= ppm * getattr(p, 'mpp', 1.) * np.sqrt(area[s].sum() / max(ua[s].sum(), 1e-12)); A[s] += c * 5000                     # apart, so islands never touch
+    return A

@@ -6,7 +6,8 @@ import mh, glb, anims, people
 from anims import q2m, mv
 from config import CONFIG
 
-HANDS = {'torch_idle': 'left', 'lantern_idle': 'right', 'chop': 'right', 'throw': 'right', 'eat': 'left', 'interact': 'left', 'yes': 'left', 'carry_walk': 'both', 'drive': 'both', 'push': 'both'}
+HANDS = {'torch_idle': 'left', 'lantern_idle': 'right', 'interact': 'left', 'yes': 'left', 'carry_walk': 'both', 'drive': 'both', 'push': 'both', 'dive_cam': 'both', 'dive_cam_kick': 'both', 'dive_scoot': 'both'}
+HELD = {'dive_cam': 'dive_camera', 'dive_cam_kick': 'dive_camera', 'dive_scoot': 'scooter'}                                      # prop that lies in the hands during a clip
 
 
 class Char:
@@ -52,18 +53,22 @@ if __name__ == '__main__':
     for k in CONFIG:
         try: c = Char(O + k + '.glb')
         except FileNotFoundError: continue
-        R, P = c.pose(); V = c.verts(R, P, mats=['skin']); A = c.verts(R, P); e = P[c.name['eyes']]; m = dict(standingHeight=rnd(V[:, 1].max()), topWithHairOrHat=rnd(A[:, 1].max()), eyeHeight=rnd(e[1]), eyeInHead=rnd(people.EYE), pelvisHeight=rnd(P[c.name['pelvis']][1]), soleY=rnd(A[:, 1].min(), 4), clipEyes={}, soleRange={})
-        for n in ('idle', 'walk', 'jog', 'sprint', 'crouch_idle', 'crouch_walk', 'sit', 'drive', 'tread', 'swim', 'talk', 'torch_idle'):
+        R, P = c.pose(); V = c.verts(R, P, mats=['skin', 'body']); A = c.verts(R, P); e = P[c.name['eyes']]; m = dict(standingHeight=rnd(V[:, 1].max()), topWithHairOrHat=rnd(A[:, 1].max()), eyeHeight=rnd(e[1]), eyeInHead=rnd(people.EYE), pelvisHeight=rnd(P[c.name['pelvis']][1]), soleY=rnd(A[:, 1].min(), 4), clipEyes={}, soleRange={})
+        for n in ('idle', 'walk', 'jog', 'crouch_idle', 'crouch_walk', 'sit', 'drive', 'tread', 'swim', 'talk', 'torch_idle', 'dive_kick', 'dive_hover', 'dive_cam', 'dive_cam_kick', 'dive_scoot'):
             T = len(clips[n][0]); E = np.array([frame(c, n, i)[1][c.name['eyes']] for i in range(0, T, 2)]); m['clipEyes'][n] = rnd(E.mean(0))
-        for n in ('idle', 'talk', 'fold_arms', 'torch_idle', 'yes', 'rail_idle', 'walk', 'jog', 'sprint', 'sit', 'pickup', 'throw', 'kneel_fix', 'jump_land'): T = len(clips[n][0]); m['soleRange'][n] = rnd([c.verts(*frame(c, n, i))[:, 1].min() for i in range(0, T, 3)], 3); m['soleRange'][n] = [min(m['soleRange'][n]), max(m['soleRange'][n])]
-        V = c.verts(*frame(c, 'sit', 5), mats=['cloth']); s = (np.abs(V[:, 0]) < .20) & (V[:, 2] > -.16) & (V[:, 2] < .05); m['seatHeight'] = rnd(np.quantile(V[s, 1], .01)); res[k] = m
+        for n in ('idle', 'talk', 'fold_arms', 'torch_idle', 'yes', 'rail_idle', 'walk', 'jog', 'sit', 'pickup', 'kneel_fix', 'jump_land'): T = len(clips[n][0]); m['soleRange'][n] = rnd([c.verts(*frame(c, n, i))[:, 1].min() for i in range(0, T, 3)], 3); m['soleRange'][n] = [min(m['soleRange'][n]), max(m['soleRange'][n])]
+        V = c.verts(*frame(c, 'sit', 5), mats=['cloth', 'body']); s = (np.abs(V[:, 0]) < .20) & (V[:, 2] > -.16) & (V[:, 2] < .05); m['seatHeight'] = rnd(np.quantile(V[s, 1], .01)); res[k] = m
         m['anchors'] = dict(eyes='in head: the point between the eyes', grip_l='in hand_l: centre of the fist, +Y along a held rod toward the thumb side, +Z forward from the knuckles', grip_r='in hand_r: same'); m['handAxes'] = '+Y to the knuckles, +Z to the thumb side'
+        if k.startswith('char_player'):                                                                     # where a prop is when it lies in the right hand, and how far the left hand is from its other grip
+            m['held'] = {}
+            for n, prop in HELD.items():
+                h = glb.Read(O + prop + '.glb').j['nodes']; at = {x['name']: (np.array(x['translation'], float), q2m(np.array(x['rotation'], float)[None])[0]) for x in h if x['name'].startswith('hold')}; R, P = frame(c, n, 0); g = {q: (P[c.name['grip_' + q]], R[c.name['grip_' + q]]) for q in 'lr'}; M = g['r'][1] @ at['hold_r'][1].T; o = g['r'][0] - M @ at['hold_r'][0]; m['held'][n] = dict(prop=prop, origin=rnd(o), leftHandOff=rnd(np.linalg.norm(o + M @ at['hold_l'][0] - g['l'][0])))
         print(k, json.dumps(m))
     # clips
     cl, S, tgt = anims.build(); A = {}
     for k, (Q, pel, info, loop) in cl.items():
         d = dict(seconds=round((len(pel) - 1) / anims.FPS, 3), loop=bool(loop))
-        if k in ('walk', 'jog', 'sprint', 'carry_walk', 'crouch_walk', 'push'):
+        if k in ('walk', 'jog', 'carry_walk', 'crouch_walk', 'push'):
             R, P = anims.fk(Q, pel, tgt.J); v = []
             for q in ('_l', '_r'): p = info['planted' + q]; v += list(-np.diff(P['ball' + q][:, 2])[p[:-1] & p[1:]] * anims.FPS)
             d['groundSpeed'] = round(float(np.median(v)), 2); print(k, 'ground speed %.3f, planted foot %.3f..%.3f m/s' % (np.median(v), min(v), max(v)))

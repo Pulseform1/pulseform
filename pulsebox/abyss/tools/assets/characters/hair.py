@@ -97,27 +97,6 @@ def hair_mask():
     m = m * (u > .642) * (1 - (u > .79) * (np.abs(v - .4836) < .128)) * (v > .15) * (v < .82) * (u < .945); return m.astype(np.float32)
 
 
-def roots(r, n, mask, spacing, seed=0, over=14):
-    """Poisson-disk points on the head. mask(X, uv) 0..1 = density; spacing(X) metres. X = position relative to the point between the eyes"""
-    from skin import topology, CH
-    t = topology(); s = (t['ch'] == CH['head']) & t['keep']; F, UV = t['F'][s], t['UV'][s]; v = r['v'][:13380]; e = r['v'][mh.vgroups()['joint-l-eye']].mean(0) * [0, 1, 1]; Nv = geom.normals(v, t['F']); x = v[F]; ar = np.linalg.norm(np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0]), axis=1); rng = np.random.RandomState(seed)
-    f = rng.choice(len(F), n * over, p=ar / ar.sum()); b = rng.dirichlet([1, 1, 1], n * over); P = np.einsum('nk,nkj->nj', b, x[f]); N = unit(np.einsum('nk,nkj->nj', b, Nv[F[f]])); uv = np.einsum('nk,nkj->nj', b, UV[f]); X = P - e; m = mask(X, uv); k = rng.rand(len(P)) < m; P, N, X, uv, m = P[k], N[k], X[k], uv[k], m[k]; d = spacing(X) * (1.6 - .6 * m)
-    keep = []; grid = {}; c = .012                                                                         # hashed dart throwing
-    for i in range(len(P)):
-        g = tuple((P[i] // c).astype(int)); ok = True
-        for a in range(-1, 2):
-            for b_ in range(-1, 2):
-                for q in range(-1, 2):
-                    for j in grid.get((g[0] + a, g[1] + b_, g[2] + q), ()):
-                        if np.sum((P[i] - P[j]) ** 2) < d[i] * d[i]: ok = False; break
-                    if not ok: break
-                if not ok: break
-            if not ok: break
-        if ok: keep.append(i); grid.setdefault(g, []).append(i)
-        if len(keep) >= n: break
-    return P[keep], N[keep], X[keep], m[keep]
-
-
 def grow(r, name, tree, P, N, flow, length, lift, width, img, nstrip, segs=2, droop=.5, gravity=.0, clear=.0015, tilt=22., jitter=10., shade=(.8, 1.2), seed=0, soft=.72, res=(64, 224), flat=.0):
     """one card per root. flow (n,3) wanted direction (made tangent), length/lift(deg)/width per root"""
     rng = np.random.RandomState(seed); V, NN, F, UV, C = [], [], [], [], []; n = len(P); L, A, Wd = (np.broadcast_to(np.asarray(a, float), n) for a in (length, lift, width)); K = nstrip
@@ -140,25 +119,6 @@ def hmask(uv): return sample(hair_mask()[..., None], uv, wrap=False)[:, 0]
 def body_tree(r):
     from skin import topology
     t = topology(); return geom.bvh([Part('b', r['v'][:13380], t['F'][t['keep']], t['UV'][t['keep']], mh.weights()[:13380])])
-
-
-def card_ao(parts, r, lo=.42, rays=20, dist=.05):
-    """darken cards that lie under others (vertex colours)"""
-    from skin import topology
-    t = topology(); tree = geom.bvh([Part('b', r['v'][:13380], t['F'][t['keep']], t['UV'][t['keep']], mh.weights()[:13380])] + parts)
-    for p in parts: a = geom.occlusion(tree, p.P + p.nrm() * .0012, p.nrm(), rays, dist); p.vcol = np.clip(p.vcol * (lo + (1 - lo) * np.clip(a * 1.25, 0, 1)), 0, 1)
-    return parts
-
-
-def short_hair(r, tone, n=(420, 170), seed=0, top=.050, side=.021, sweep=(.45, 0, .35), lift=1., density=1., mask=None, grey=0., crown=(-.012, .098, -.135), width=1., limit=None):
-    """short crop grown from the scalp: LOD0 and LOD1 card sets"""
-    img = strip_image(8, 64, 224, strands=34, clump=.40, ragged=.42, wave=.09, seed=seed + 1); tree = body_tree(r); crown = np.array(crown); out = []; M = mask or (lambda X, uv: hmask(uv))
-    for lod in (0, 1):
-        big = 1. if lod == 0 else 1.55; sp = lambda X: (.0098 - .0014 * smoothstep(.05, .09, X[:, 1])) * big / np.sqrt(density); P, N, X, m = roots(r, n[lod], M, sp, seed)
-        wt = smoothstep(.045, .100, X[:, 1]); wf = smoothstep(-.075, .0, X[:, 2]) * smoothstep(.035, .075, X[:, 1]); rad = unit(X - crown); down = np.array([0, -1., -.10]); flow = rad * (.30 + .70 * wt)[:, None] + down * (1 - wt)[:, None] * 1.1 + np.array(sweep) * wt[:, None] + np.array([.15, .10, -.05]) * wf[:, None]
-        L = side + (top - side) * wt + .006 * wf; L *= (.55 + .45 * smoothstep(.15, .8, m)); lf = (9 + 17 * wt + 14 * wf) * lift; W = (.0135 + .0035 * wt) * big * width
-        p = grow(r, f'hair{lod}', tree, P, N, flow, L, lf, W, img, 8, segs=2 if lod == 0 else 1, droop=.55, clear=.0016, tilt=20, jitter=12, shade=(.66, 1.12), seed=seed + 5 + lod); p.lod = lod; p.shader = lock_shader(p, tone); card_ao([p], r); out.append(p)
-    return out
 
 
 # ---------------------------------------------------------------- photographic shells pulled onto the scalp

@@ -1,6 +1,6 @@
 """Walking and running cycles whose planted feet move at one exact, known ground speed, so nothing slides in the game.
 
-run()     jog and sprint, built here from the joint angles of human running (thigh, knee and foot over one stride), a pelvis that
+run()     the jog, built here from the joint angles of human running (thigh, knee and foot over one stride), a pelvis that
           sinks at mid-stance and rises in flight, and a counter-rotating chest. Only the arm swing comes from the CC0 library clip,
           taken relative to its chest, made left-right symmetric and scaled.
 relock()  a library walk, re-timed, with its stride length matched to the wanted speed and the planted feet held to the ground.
@@ -20,9 +20,6 @@ RUNS = {
     'jog': dict(v=3.3, frames=22, duty=.33, hip=.878, bob=.031, lean=(5, 9), yaw=(6, 8), roll=3.0, out=4, step=.050, arms=.80, elbow=4, arm=(20, 24, 16),
                 thigh={0: 27, 8: 19, 17: 5, 25: -9, 33: -22, 39: -25, 46: -17, 54: 3, 63: 24, 72: 38, 80: 42, 88: 38, 95: 32}, knee={0: 18, 7: 34, 15: 44, 24: 36, 33: 21, 39: 30, 47: 62, 55: 90, 62: 103, 69: 100, 77: 80, 85: 50, 93: 24},
                 foot={0: -7, 5: 0, 10: 0, 18: 1, 24: 12, 29: 31, 33: 50, 39: 72, 47: 86, 56: 78, 66: 46, 76: 16, 86: -3, 94: -9}, toes={0: 10, 6: 0, 20: 0, 25: 9, 29: 24, 33: 32, 40: 14, 52: 4, 80: 6, 92: 11}),
-    'sprint': dict(v=5.6, frames=18, duty=.25, hip=.884, bob=.027, lean=(8, 17), yaw=(8, 12), roll=3.5, out=3, step=.040, arms=.95, elbow=0, arm=(17, 22, 13),
-                   thigh={0: 32, 7: 21, 13: 5, 19: -11, 25: -26, 31: -31, 38: -24, 47: 4, 57: 34, 66: 54, 74: 61, 83: 54, 92: 42}, knee={0: 22, 6: 36, 12: 44, 18: 35, 25: 17, 31: 26, 39: 62, 48: 98, 56: 113, 64: 106, 73: 82, 82: 52, 92: 27},
-                   foot={0: 0, 5: 0, 10: 4, 16: 18, 21: 40, 25: 60, 31: 80, 40: 98, 49: 100, 58: 80, 68: 42, 78: 10, 88: -5, 95: -4}, toes={0: 8, 6: 0, 12: 4, 17: 14, 21: 28, 25: 36, 33: 16, 46: 4, 80: 6, 92: 10}),
 }
 # library walks: ground speed, new length in frames, stance share, bob = share of the vertical pelvis movement that is kept, heel = degrees the
 # heel lifts more before push-off (a longer step without sinking hips)

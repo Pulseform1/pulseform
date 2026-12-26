@@ -1,0 +1,47 @@
+{
+ "id": "dive_camera",
+ "kind": "model",
+ "file": "models/dive_camera.glb",
+ "bytes": 1128476,
+ "source": "original (Python geometry and bake); handwriting on the tape: La Belle Aurore (OFL 1.1)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "prop",
+  "diving",
+  "held"
+ ],
+ "tris": {
+  "dive_camera_LOD0": 3180,
+  "dive_camera_LOD1": 410,
+  "screen": 2,
+  "dome": 234
+ },
+ "empties": {
+  "hold_l": [
+   0.101,
+   0,
+   -0.004
+  ],
+  "hold_r": [
+   -0.101,
+   0,
+   -0.004
+  ],
+  "flash_l": [
+   0.2174,
+   0.056,
+   0.1029
+  ],
+  "flash_r": [
+   -0.2174,
+   0.056,
+   0.1029
+  ],
+  "port": [
+   0,
+   0,
+   0.07
+  ]
+ }
+}

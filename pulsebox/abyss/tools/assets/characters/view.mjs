@@ -1,6 +1,6 @@
 // Character viewer: many cameras / poses of the same files in one picture, clips bound by bone name from a separate file (as the game does).
 //   node tools/assets/characters/view.mjs out.png '{"models":{"a":"path or id"},"anims":"path or id","cols":4,"views":[{"m":"a","look":[0,1,0],"dist":4,"az":20,"el":5,"clip":"walk","t":0.3,"fp":true,"hide":"_LOD1","x":0}]}'
-//   view: m = model key, or a list of {m,x,z,ry,clip,t,gear}; fp:true = first person (head bone scaled to 0, camera at eye height); lod: 0|1; wire:true; gear: attach gear.glb pieces by their bone name; props: test rods on the grip anchors (+Y rod, yellow = +Z)
+//   view: m = model key, or a list of {m,x,z,ry,clip,t,gear}; fp:true = first person (head bone scaled to 0, camera at eye height); lod: 0|1; wire:true; gear: 'a' | 'b' | 'a:mask,set,fins' = dress in gear.glb; hold: model key of a prop for the hands; sea: under water light; props: test rods on the grip anchors (+Y rod, yellow = +Z)
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module';
 import * as esbuild from 'esbuild';
 const require = createRequire(import.meta.url), HERE = path.dirname(new URL(import.meta.url).pathname), ROOT = path.resolve(HERE, '../../..');

@@ -66,17 +66,17 @@ def hair_below(p, y):
 
 CONFIG = {
     'char_player_a': dict(
-        skins=[('mm', .55), ('my', .45)], tone=(190, 139, 108), contrast=1.05, chroma=.75, seed=1, sun=(.12, .24, .30), flush=(.02, .18, .16), freckles=.35, spots=.15, grime=.18, crease=.0011,
-        lash='eyelashes02', brow='eyebrow012', brow_color=(44, 32, 25), hair=(46, 34, 26), scalp=.80, beard=dict(amount=.50, color=(70, 54, 45), grain=.55), iris=((98, 66, 38), (58, 38, 22)), hand_normal=.55,
-        hairparts=hair_a, hair_size=1024, hair_ppm=2400, part_tone={'hand': (.90, .87, .85), 'foot': (.93, .91, .90)}, tris=dict(skin=[10500, 2500], cloth=[6200, 1500], hair=[2200, 720])),
+        skins=[('mm', .55), ('my', .45)], tone=(190, 139, 108), contrast=1.05, chroma=.75, seed=1, sun=(.12, .24, .30), flush=(.02, .18, .16), freckles=.35, spots=.15, crease=.0011,
+        lash='eyelashes02', brow='eyebrow012', brow_color=(44, 32, 25), hair=(46, 34, 26), scalp=.80, beard=dict(amount=.50, color=(70, 54, 45), grain=.55), iris=((98, 66, 38), (58, 38, 22)),
+        hairparts=hair_a, hair_size=1024, hair_ppm=2400, diver=True, dens=dict(head=1750, torso=900), warp=(1.6, .55, .1), tris=dict(body=[12200, 3300], hair=[2200, 560])),
     'char_player_b': dict(
-        skins=[('fy', .45), ('fay', .30), ('fm', .25)], tone=(158, 107, 78), contrast=1.0, chroma=.75, seed=2, sun=(.10, .18, .22), flush=(.02, .14, .11), freckles=.55, grime=.14, crease=.0009,
-        lash='eyelashes02', brow='eyebrow011', brow_color=(38, 26, 20), hair=(40, 27, 20), scalp=.88, iris=((112, 78, 42), (60, 42, 24)), hand_normal=.22, lips=(158, 88, 78), lip_y=lip, lid=1.1,
-        hairparts=hair_b, hair_size=1024, hair_ppm=2000, dens=dict(torso=820, arm=1050, leg=620, hand=2000), part_tone={'hand': (.93, .91, .89), 'foot': (.95, .93, .92)}, cloth_ppm=820, tris=dict(skin=[11100, 2650], cloth=[4850, 1180], hair=[2200, 640])),
+        skins=[('fy', .45), ('fay', .30), ('fm', .25)], tone=(158, 107, 78), contrast=1.0, chroma=.75, seed=2, sun=(.10, .18, .22), flush=(.02, .14, .11), freckles=.55, crease=.0009,
+        lash='eyelashes02', brow='eyebrow011', brow_color=(38, 26, 20), hair=(40, 27, 20), scalp=.88, iris=((112, 78, 42), (60, 42, 24)), lips=(158, 88, 78), lip_y=lip, lid=1.1,
+        hairparts=hair_b, hair_size=1024, hair_ppm=2000, diver=True, dens=dict(head=1850, torso=900), warp=(1.7, .70, .1), tris=dict(body=[11550, 3120], hair=[2200, 560])),
     'char_odessa': dict(
         skins=[('fam', .34), ('fo', .42), ('fm', .24)], tone=(124, 83, 61), contrast=1.25, chroma=.70, seed=3, sun=(.08, .13, .16), flush=(.01, .12, .10), freckles=.20, spots=.4, crease=.0024,
         lash='eyelashes01', brow='eyebrow001', brow_color=(92, 82, 74), hair=(96, 90, 84), scalp=.70, iris=((74, 46, 26), (36, 24, 16)), hand_normal=.35, lips=(128, 76, 66), lip_y=lip,
-        hairparts=hair_o, hair_size=1024, hair_ppm=2000, part_tone={'hand': (.92, .90, .88)}, cloth_ppm=700, tris=dict(skin=[8300, 1900], cloth=[8000, 2100], hair=[2800, 760])),
+        hairparts=hair_o, hair_size=1024, hair_ppm=2000, part_tone={'hand': (.92, .90, .88)}, cloth_ppm=760, tris=dict(skin=[8300, 1900], cloth=[6600, 1700], hair=[2800, 760])),
     'char_tobias': dict(
         skins=[('mo', .65), ('moe', .35)], tone=(186, 132, 104), contrast=1.20, chroma=.80, seed=4, sun=(.10, .22, .25), flush=(.02, .24, .20), freckles=.15, spots=.40, crease=.0021,
         lash='eyelashes01', lash_color=(110, 96, 84), brow='eyebrow010', brow_color=(176, 170, 160), brow_gain=1.0, hair=(150, 145, 138), scalp=.55, beard=dict(amount=.60, color=(126, 118, 109), grain=.35), iris=((104, 122, 130), (54, 68, 78)), hand_normal=.75, ao_dist=.22,

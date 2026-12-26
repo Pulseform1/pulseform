@@ -2,7 +2,7 @@
  "id": "gear",
  "kind": "model",
  "file": "models/gear.glb",
- "bytes": 149896,
+ "bytes": 1070036,
  "source": "original (Python geometry and bake)",
  "author": "original",
  "licence": "CC0",
@@ -10,9 +10,20 @@
   "wearable",
   "diving"
  ],
- "bones": {
-  "gear_mask_head": "head",
-  "gear_fin_foot_l": "foot_l",
-  "gear_fin_foot_r": "foot_r"
- }
+ "triangles": {
+  "gear_mask_head": 1771,
+  "gear_set_a": 5707,
+  "gear_set_b": 5707,
+  "gear_fins": 1397,
+  "gear_fins_b": 1397
+ },
+ "rigid": {
+  "gear_mask_head": "head"
+ },
+ "skinned": [
+  "gear_set_a",
+  "gear_set_b",
+  "gear_fins",
+  "gear_fins_b"
+ ]
 }

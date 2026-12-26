@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Rebuilds the whole characters package: char_player_a, char_player_b, char_odessa, char_tobias, anims, gear  (about 7 minutes on 4 cores)
+# Rebuilds the whole characters package: the two divers, Odessa, Tobias, all clips, the diving gear, the camera housing, the lamp and the scooter
+# (about 20 minutes on 4 cores)
 #   tools/assets/characters/make.sh [--draft]     draft = half-resolution bake, for quick looks
 # Needs the CC0 downloads in $ABYSS_RAW/../dl (MPFB add-on zip, MakeHuman *_cc0.zip asset packs, Quaternius animation libraries).
 set -euo pipefail
@@ -12,6 +13,7 @@ for z in "$dl"/mh/*_cc0.zip; do n=$(basename "$z" _cc0.zip); [ -d "$w/src/$n" ] 
 cd "$here"
 "$py" -I anims.py
 printf '%s\n' char_player_a char_player_b char_odessa char_tobias | xargs -P 2 -I{} "$py" -I build.py {} "$@"
-"$py" -I gear.py
+"$py" -I gear.py "$@"
+"$py" -I props.py "$@"
 "$py" -I measure.py
 node pack.mjs

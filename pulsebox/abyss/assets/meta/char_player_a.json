@@ -2,8 +2,8 @@
  "id": "char_player_a",
  "kind": "model",
  "file": "models/char_player_a.glb",
- "bytes": 1537392,
- "source": "MakeHuman base mesh, targets, skins, hair and clothes (CC0 asset packs, static.makehumancommunity.org), re-cut, simulated, re-textured and baked for ABYSS",
+ "bytes": 1476576,
+ "source": "MakeHuman base mesh, targets, skins and hair (CC0 asset packs, static.makehumancommunity.org); wetsuit, gloves and boots original (Python geometry and bake)",
  "author": "MakeHuman community (CC0), ABYSS",
  "licence": "CC0",
  "tags": [
@@ -19,7 +19,7 @@
   0.08
  ],
  "pelvisHeight": 0.93,
- "soleY": 0,
+ "soleY": 0.0016,
  "clipEyes": {
   "idle": [
    -0.034,
@@ -35,11 +35,6 @@
    0.002,
    1.592,
    0.233
-  ],
-  "sprint": [
-   0.005,
-   1.578,
-   0.305
   ],
   "crouch_idle": [
    0.074,
@@ -80,71 +75,117 @@
    -0.03,
    1.618,
    0.191
+  ],
+  "dive_kick": [
+   0,
+   1.066,
+   0.701
+  ],
+  "dive_hover": [
+   0,
+   1.19,
+   0.689
+  ],
+  "dive_cam": [
+   0,
+   1.22,
+   0.678
+  ],
+  "dive_cam_kick": [
+   0,
+   1.167,
+   0.687
+  ],
+  "dive_scoot": [
+   0,
+   1.06,
+   0.702
   ]
  },
  "soleRange": {
   "idle": [
-   0,
-   0
+   0.002,
+   0.002
   ],
   "talk": [
-   0,
-   0
+   0.002,
+   0.002
   ],
   "fold_arms": [
-   0,
-   0
+   -0.005,
+   0.002
   ],
   "torch_idle": [
-   0,
-   0
+   0.002,
+   0.002
   ],
   "yes": [
-   0,
-   0.001
+   0.002,
+   0.003
   ],
   "rail_idle": [
-   0,
-   0
+   0.002,
+   0.002
   ],
   "walk": [
-   0,
-   0
+   -0.011,
+   0.002
   ],
   "jog": [
-   0,
-   0.033
-  ],
-  "sprint": [
-   0,
-   0.111
+   -0.005,
+   0.028
   ],
   "sit": [
-   0,
-   0
+   0.002,
+   0.002
   ],
   "pickup": [
-   0,
-   0
-  ],
-  "throw": [
-   0,
-   0.007
+   0.002,
+   0.002
   ],
   "kneel_fix": [
-   0,
-   0.018
+   -0.007,
+   0.012
   ],
   "jump_land": [
-   0,
-   0
+   0.001,
+   0.002
   ]
  },
- "seatHeight": 0.453,
+ "seatHeight": 0.454,
  "anchors": {
   "eyes": "in head: the point between the eyes",
   "grip_l": "in hand_l: centre of the fist, +Y along a held rod toward the thumb side, +Z forward from the knuckles",
   "grip_r": "in hand_r: same"
  },
- "handAxes": "+Y to the knuckles, +Z to the thumb side"
+ "handAxes": "+Y to the knuckles, +Z to the thumb side",
+ "held": {
+  "dive_cam": {
+   "prop": "dive_camera",
+   "origin": [
+    -0.001,
+    1.066,
+    1.013
+   ],
+   "leftHandOff": 0
+  },
+  "dive_cam_kick": {
+   "prop": "dive_camera",
+   "origin": [
+    -0.003,
+    1.013,
+    1.022
+   ],
+   "leftHandOff": 0
+  },
+  "dive_scoot": {
+   "prop": "scooter",
+   "origin": [
+    -0.002,
+    0.859,
+    0.907
+   ],
+   "leftHandOff": 0
+  }
+ }
 }

@@ -6,7 +6,7 @@ Written by `tools/assets/manifest.mjs` from the record that sits beside every as
 
 | Asset | Source |
 | --- | --- |
-| `audio` | 107 sounds and pieces of music from tools/assets/audio; the recordings in them are listed under Field recordings, and file by file in assets/meta/audio.json |
+| `audio` | 161 sounds and pieces of music from tools/assets/audio; the recordings in them are listed under Field recordings, and file by file in assets/meta/audio.json |
 
 ## Kimberly Geswein (OFL 1.1)
 
@@ -153,6 +153,7 @@ Written by `tools/assets/manifest.mjs` from the record that sits beside every as
 | `coconut` | original geometry (Python and Blender) and original textures |
 | `coconut_green` | original geometry (Python and Blender) and original textures |
 | `crab` | original (built by tools/assets/fish) |
+| `dolphin` | original (built by tools/assets/fish) |
 | `eagle_ray` | original (built by tools/assets/fish) |
 | `fish_blue_tang` | original (built by tools/assets/fish) |
 | `fish_bluestriped_grunt` | original (built by tools/assets/fish) |
@@ -176,16 +177,22 @@ Written by `tools/assets/manifest.mjs` from the record that sits beside every as
 | `fish_yellowtail_snapper` | original (built by tools/assets/fish) |
 | `gear` | original (Python geometry and bake) |
 | `gull` | original (built by tools/assets/fish) |
+| `humpback` | original (built by tools/assets/fish) |
 | `hut_a` | original geometry (Python and Blender); surfaces made from Poly Haven scans: old_planks_02 rough_wood wood_planks_grey wood_peeling_paint_weathered rust_coarse_01 rusty_metal_02 hessian_230 reed_roof_04 |
 | `hut_b` | original geometry (Python and Blender); surfaces made from Poly Haven scans: old_planks_02 rough_wood wood_planks_grey wood_peeling_paint_weathered rust_coarse_01 rusty_metal_02 hessian_230 reed_roof_04 bamboo_wall_03 |
 | `jelly` | original (built by tools/assets/fish) |
+| `lantern` | original geometry (Python and Blender); surfaces made from Poly Haven scans: green_metal_rust wood_table_worn wood_cabinet_worn_long metal_plate wool_boucle rough_linen fabric_leather_02 |
+| `leviathan` | original (built by tools/assets/fish) |
 | `lighthouse` | original geometry (Python and Blender); surfaces made from Poly Haven scans: old_planks_02 rough_wood wood_planks_grey wood_peeling_paint_weathered rust_coarse_01 rusty_metal_02 hessian_230 reed_roof_04 white_sandstone_blocks_02 white_rough_plaster |
+| `manta` | original (built by tools/assets/fish) |
 | `market` | original geometry (Python and Blender); surfaces made from Poly Haven scans: old_planks_02 rough_wood wood_planks_grey wood_peeling_paint_weathered rust_coarse_01 rusty_metal_02 hessian_230 reed_roof_04 |
+| `octopus` | original (built by tools/assets/fish) |
 | `outboard` | original geometry (Python and Blender) and original textures |
 | `palm_a` | original geometry (Python and Blender); surfaces made from Poly Haven scans: palm_tree_bark |
 | `palm_b` | original geometry (Python and Blender); surfaces made from Poly Haven scans: palm_tree_bark |
 | `palm_c` | original geometry (Python and Blender); surfaces made from Poly Haven scans: palm_tree_bark |
 | `palm_young` | original geometry (Python and Blender); surfaces made from Poly Haven scans: palm_tree_bark |
+| `reef_shark` | original (built by tools/assets/fish) |
 | `rods` | original geometry (Python and Blender); surfaces made from Poly Haven scans: weathered_brown_planks |
 | `rowboat` | original geometry (Python and Blender); surfaces made from Poly Haven scans: wood_peeling_paint_weathered weathered_brown_planks old_planks_02 green_rough_planks rough_wood rust_coarse_01 brown_leather |
 | `shack` | original geometry (Python and Blender); surfaces made from Poly Haven scans: old_planks_02 rough_wood wood_planks_grey wood_peeling_paint_weathered rust_coarse_01 rusty_metal_02 hessian_230 reed_roof_04 |
@@ -258,7 +265,27 @@ Cut, cleaned, layered and looped into the sounds of the game.
 | Sound Effects Pack: Footsteps/hard-footstep4.wav | OwlishMedia | CC0 1.0 | https://opengameart.org/content/sound-effects-pack |
 | Sound Effects Pack: Cloth, Rustle/320142__owlstorm__blanket-movement-4.wav | OwlishMedia | CC0 1.0 | https://opengameart.org/content/sound-effects-pack |
 | Sound Effects Pack: Cloth, Rustle/320144__owlstorm__blanket-movement-6.wav | OwlishMedia | CC0 1.0 | https://opengameart.org/content/sound-effects-pack |
-| VSCO 2: Community Edition (instrument samples for the music) | Versilian Studios | CC0 1.0 | https://github.com/sgossner/VSCO-2-CE |
+| Atlantic spotted dolphin | NOAA Fisheries, NEFSC Passive Acoustics Branch | Public domain (US Government work, NOAA) | https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals |
+| White-beaked dolphin | NOAA Fisheries, NEFSC Passive Acoustics Branch | Public domain (US Government work, NOAA) | https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals |
+| Bottlenose dolphin | NOAA Fisheries, NEFSC Passive Acoustics Branch | Public domain (US Government work, NOAA) | https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals |
+| Red grouper | NOAA Fisheries, NEFSC Passive Acoustics Branch | Public domain (US Government work, NOAA) | https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-fish-and-invertebrates |
+| Toadfish | NOAA Fisheries, NEFSC Passive Acoustics Branch | Public domain (US Government work, NOAA) | https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-fish-and-invertebrates |
+| Soundscape, Gray's Reef National Marine Sanctuary | NOAA Fisheries, NEFSC Passive Acoustics Branch | Public domain (US Government work, NOAA) | https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-environmental-and-anthropogenic |
+| Fumarole (large), Norris Geyser Basin, Yellowstone | NPS / Jennifer Jerrett | Public domain (US National Park Service) | https://www.nps.gov/yell/learn/photosmultimedia/sounds-fumaroles.htm |
+| The Dragon's Mouth spring, Yellowstone | NPS / David Restivo | Public domain (US National Park Service) | https://www.nps.gov/yell/learn/photosmultimedia/sounds-dragonsmouth.htm |
+| Kalk Bay Harbour, South Africa - Snapping Shrimps | Neville Smithers (radio aporee) | Public Domain Mark 1.0 | https://archive.org/details/aporee_38523_44034 |
+| Simpson Park Lake, Valley Park, Missouri, USA - Fishing Boat Electric Motor | Pierrot Desperes (radio aporee) | Public Domain Mark 1.0 | https://archive.org/details/aporee_53886_61605 |
+| Lisbon - Oscillating boat, geophone and piezo microphones on the hull | Carlos Santos (radio aporee) | Public Domain Mark 1.0 | https://archive.org/details/aporee_66475_76862 |
+| Moletai, Lithuania, hydrophone under a squeaking pontoon | alas23/sala (radio aporee) | Public Domain Mark 1.0 | https://archive.org/details/aporee_43419_49457 |
+| Cluj-Napoca - hotel room, ventilation | Frank Schulte (radio aporee) | Public Domain Mark 1.0 | https://archive.org/details/aporee_21178_24604 |
+| Camera Shutter Sound (Olympus E-1) | A Clock in the Kingdom | CC0 1.0 | https://archive.org/details/CameraShutterSound |
+| Pencil Sounds | NachtmahrTV, packaged by AntumDeluge | CC0 1.0 | https://opengameart.org/content/pencil-sounds |
+| 10 Clicks and Switches | PFNienow | CC0 1.0 | https://opengameart.org/content/10-clicks-and-switches |
+| Circuit breaker | Cleyton Kauffman | CC0 1.0 | https://opengameart.org/content/sfx-circuit-breaker |
+| 100 CC0 SFX #2 | rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-sfx-2 |
+| Mechanical sounds: mechanical1.wav | BMacZero (Brian MacIntosh) | CC0 1.0 | https://opengameart.org/content/mechanical-sounds |
+| VSCO 2: Community Edition (instrument samples, bubbles and metal) | Versilian Studios | CC0 1.0 | https://github.com/sgossner/VSCO-2-CE |
+| Versilian Community Sample Library (instrument samples) | Versilian Studios | CC0 1.0 | https://github.com/sgossner/VCSL |
 
 ## Temporary assets
 

@@ -2,8 +2,8 @@
  "id": "anims",
  "kind": "model",
  "file": "models/anims.glb",
- "bytes": 611812,
- "source": "Quaternius Universal Animation Library 1 and 2, Standard (CC0, quaternius.com), retargeted; jog and sprint are original (gait.py) with the library arm swing",
+ "bytes": 622748,
+ "source": "Quaternius Universal Animation Library 1 and 2, Standard (CC0, quaternius.com), retargeted; the jog (gait.py) and all diving clips (dive.py) are original",
  "author": "Quaternius (CC0), ABYSS",
  "licence": "CC0",
  "tags": [
@@ -23,11 +23,6 @@
    "seconds": 0.733,
    "loop": true,
    "groundSpeed": 3.3
-  },
-  "sprint": {
-   "seconds": 0.6,
-   "loop": true,
-   "groundSpeed": 5.6
   },
   "swim": {
    "seconds": 1.333,
@@ -103,25 +98,6 @@
    "groundSpeed": 1.45,
    "hand": "both"
   },
-  "throw": {
-   "seconds": 1.333,
-   "loop": false,
-   "hand": "right"
-  },
-  "eat": {
-   "seconds": 1.333,
-   "loop": false,
-   "hand": "left"
-  },
-  "chest_open": {
-   "seconds": 1.367,
-   "loop": false
-  },
-  "chop": {
-   "seconds": 0.967,
-   "loop": true,
-   "hand": "right"
-  },
   "crouch_idle": {
    "seconds": 2.933,
    "loop": true
@@ -148,6 +124,33 @@
   },
   "hit": {
    "seconds": 0.333,
+   "loop": false
+  },
+  "dive_kick": {
+   "seconds": 1.333,
+   "loop": true
+  },
+  "dive_hover": {
+   "seconds": 4,
+   "loop": true
+  },
+  "dive_cam": {
+   "seconds": 4,
+   "loop": true,
+   "hand": "both"
+  },
+  "dive_cam_kick": {
+   "seconds": 1.467,
+   "loop": true,
+   "hand": "both"
+  },
+  "dive_scoot": {
+   "seconds": 2,
+   "loop": true,
+   "hand": "both"
+  },
+  "climb_out": {
+   "seconds": 1.6,
    "loop": false
   }
  }
