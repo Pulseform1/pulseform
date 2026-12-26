@@ -32,7 +32,10 @@ Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bo
 - In a fight `SHOW` in `summon.js` ties a skill to one of their moves (`crew(element, clip, length, when it lands)`), and `ways.js` gives their person the gesture to go with it (`casts`).
 - The Lantern Queen's four wing sheets share one curve and each has its own layer (`uL`), so they cannot cross; `node wings.mjs` proves it (it repeats the sums in `summon.js`, so change both).
 - What they look like now: Hush is a tall lady with a barn owl's porcelain face, a clock for a halo and a pendulum in her skirts; Gatebreaker stands upright, a lamp caged in his ribs and the railings fanned behind him (his clips were made on all fours, so `gate()` lifts his reaches and halves how far he leans); the Baroness's skirt is an umbrella blown inside out.
-- Checks: `cogs.cjs crew.html out.jpg "hush:rest:.1:hero gate:howl:1.2"`, film frames `cogreel.cjs crew.html dir hush [stills]`.
+- Checks: `cogs.cjs crew.html out.jpg "hush:rest:.1:hero gate:howl:1.2"`, film frames `cogreel.cjs crew.html dir hush|gate|baro|queen [every nth frame] [moves]`, and as the player sees it `cogbattle.cjs battle.html dir gate 0 [nth] [seconds]`.
+- How they move (cog.js): `track()` flows through its keys and only stops where a movement turns round. `SPR` puts every channel on a spring (quickness, settling) that looks slightly ahead, so blows land on time and the follow-through is late. `heave()` leans the body when it starts and stops, `drag()` leaves loose parts behind, `IDLE` holds the small things they do while waiting (random order), `EDGE` is what leaves a streak. The Queen uses the same springs (`QSP` in summon.js).
+- The wolf's clips use his own channels: `pos` is hip height in metres, `look` is where the face points whatever the back does, hands are measured from the shoulder in the chest's space, `gr` puts them on the floor, feet stay planted and step by themselves, `air` lets go of the floor. `trem` is shaking.
+- If a hit time in a clip changes, change `crew()` in summon.js too: damage, numbers and sound follow it. `show.eye` and `show.punch` drive the small camera follow and the push-in on the last blow.
 
 ## Standing and moving like people
 
