@@ -1,0 +1,38 @@
+name: ABYSS test site
+
+# Publishes the ABYSS test site (a separate Worker called abyss-test on workers.dev). It never touches box.pulseform.org.
+# Starts only when pulsebox/abyss/tools/preview/REQUEST changes on the branch huddie. Uses the secret CLOUDFLARE_API_TOKEN.
+on:
+  push:
+    branches: [huddie]
+    paths: ['pulsebox/abyss/tools/preview/REQUEST']
+
+concurrency: { group: abyss-test, cancel-in-progress: true }
+permissions: { contents: read }
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 5bc70055125c3d8b33c79d12be0f1505
+    defaults: { run: { working-directory: pulsebox/abyss } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: pulsebox/abyss }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Check the Cloudflare key is set
+        if: env.CLOUDFLARE_API_TOKEN == ''
+        run: |
+          echo "::error::The repository secret CLOUDFLARE_API_TOKEN is missing. Nothing was published."
+          exit 1
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: node tools/preview/make-site.mjs
+      - name: Publish the test site
+        working-directory: pulsebox/abyss/tools/preview
+        run: |
+          M=$(sed -n 's/^message=//p' REQUEST | head -1)
+          npx --yes wrangler@4 deploy --message "${M:0:200}"
