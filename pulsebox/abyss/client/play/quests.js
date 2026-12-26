@@ -4,7 +4,7 @@ import { QUESTS, PAGES } from '../../shared/data/story.js'; import { PLACE } fro
 const v = new THREE.Vector3();
 export class Quests {
   constructor(G) { this.G = G; G.bus.on('*', (e, ...a) => this.event(e, a)); }
-  load() { this.at = undefined; this.rank = rankOf(earned(this.G.state)).i; this.catch(); }
+  load() { this.at = undefined; this.words = null; this.wait = 0; if (this.ev) { this.ev = null; this.G.sub.off = 0; this.G.life.quiet = 0; this.G.big?.stop(); } this.rank = rankOf(earned(this.G.state)).i; this.catch(); }
   get cur() { return QUESTS[this.G.state?.quest.i]; }
   get points() { return points(this.G.state); }
   seen() { const s = this.G.state, o = new Set(Object.keys(s.book)); for (const c of s.card) o.add(c.s); return [...o].filter(k => SUBJECT[k]?.k !== 'place').length; }
@@ -12,7 +12,7 @@ export class Quests {
   // things done before their step came up count when it does
   done(q) { const s = this.G.state, b = s.book; if (/^page\d$/.test(q.on)) return s.pages.includes(q.on); if (q.count === 'seen') { s.quest.n = this.seen(); return s.quest.n >= q.n; } if (q.on === 'note') return Object.values(b).some(x => x.m); if (q.on === 'built') return Object.values(s.gear).some(Boolean); if (q.on === 'snap:living') return this.seen() > 0; if (q.on === 'at:marigold') return this.at === 'marigold'; if (q.on === 'snap:leviathan') return !!b.leviathan || s.card.some(c => c.s === 'leviathan'); return false; }
   catch() { let g = 0; while (this.cur && !this.cur.free && this.done(this.cur) && g++ < 20) this.finish(true); }
-  finish(quiet) { const G = this.G, s = G.state, q = this.cur; if (q.free) return; s.quest = { i: Math.min(QUESTS.length - 1, s.quest.i + 1), n: 0 }; G.bus.emit('questdone', q, quiet); if (!quiet) this.catch(); this.gain(); G.bus.emit('quest', this.cur, true); G.save('quest'); }
+  finish(quiet) { const G = this.G, s = G.state, q = this.cur; if (q.free) return; s.quest = { i: Math.min(QUESTS.length - 1, s.quest.i + 1), n: 0 }; G.bus.emit('questdone', q, quiet); if (!quiet) { this.words = (q.say || []).map(x => [...x]); this.catch(); } this.gain(); G.bus.emit('quest', this.cur, true); G.save('quest'); }
   // a new rank, if the points now allow it
   gain() { const r = rankOf(earned(this.G.state)); if (r.i > this.rank) { this.rank = r.i; this.G.bus.emit('rank', r); } }
   // write one of the notes waiting on the desk into the book
@@ -20,11 +20,12 @@ export class Quests {
   build(id) { const G = this.G, s = G.state, g = GEAR_BY[id], c = g.cost[s.gear[id]]; if (c === undefined || c > this.points) { G.bus.emit('deny'); return false; } s.gear[id]++; G.bus.emit('built', id); G.save('built'); return true; }
   page(id) { const s = this.G.state; if (s.pages.includes(id)) return; s.pages.push(id); this.G.bus.emit('page', PAGES.find(p => p.id === id)); this.G.bus.emit(id); this.G.save('page'); }
   update(dt, tick) {
+    if (this.words?.length && (this.words[0][0] -= dt) <= 0) { const w = this.words.shift(); this.G.bus.emit('say', w[1], w[2]); }
     const G = this.G, s = G.state, p = G.player.pos; if (tick % 20 === 0) { const P = G.world.placeAt(p.x, p.z, p.y), at = P?.id || null; if (P && !s.found[at]) { s.found[at] = Math.round(G.t) || 1; G.bus.emit('found', P); this.gain(); G.save('found'); } if (at !== this.at) { this.at = at; G.bus.emit('place', at); if (at) G.bus.emit('at:' + at); } } s.stats.deepest = Math.max(s.stats.deepest, G.player.depth); this.call(dt);
   }
   // The night at the Long Drop. Lantern waits over the edge, the engines stop, the call is played, and something comes up to look.
   call(dt) {
-    const G = this.G, S = G.sub, q = this.cur, c = this.ev; if (!c) { if (q?.on !== 'call' && q?.on !== 'snap:leviathan') return; const D = PLACE.drop; if (Math.hypot(S.pos.x - D.x, S.pos.z - D.z) > D.r * 1.25 || G.R.light.night < .8 || !G.big?.ready) return; this.ev = { t: 0, step: 0 }; G.bus.emit('callstart'); return; }
+    const G = this.G, S = G.sub, q = this.cur, c = this.ev; if (!c) { if (q?.on !== 'call' && q?.on !== 'snap:leviathan') return; if (this.wait > 0) { this.wait -= dt; return; } const D = PLACE.drop; if (Math.hypot(S.pos.x - D.x, S.pos.z - D.z) > D.r * 1.25 || G.R.light.night < .8 || !G.big?.ready) return; this.ev = { t: 0, step: 0 }; G.bus.emit('callstart'); return; }
     c.t += dt; const L = G.big, at = (n, f) => { if (c.step === n) { c.step++; f(); } }; if (c.t > 4) at(0, () => { S.off = 200; G.bus.emit('say', 'Odessa', 'Engines off. Lights off. Nobody move.'); }); if (c.t > 11) at(1, () => { G.bus.emit('say', 'Tobias', 'Playing it back. Half speed.'); G.bus.emit('playcall'); }); if (c.t > 24) at(2, () => { G.life.quiet = 60; G.bus.emit('hush'); }); if (c.t > 33) at(3, () => { G.bus.emit('answer', 1); G.bus.emit('call'); }); if (c.t > 46) at(4, () => { L.start(S, G.player); G.bus.emit('say', 'Odessa', 'There. Below us. If you want your picture, go. Now.'); });
     if (c.step >= 5) { L.update(dt); if (L.done) { S.off = 0; this.ev = null; G.life.quiet = 0; if (this.cur?.on === 'snap:leviathan') { G.bus.emit('say', 'Tobias', 'Gone. We can call again.'); this.wait = 40; } else { s1(G); } } }
   }

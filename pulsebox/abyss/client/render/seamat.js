@@ -137,7 +137,16 @@ void main(){
   //BODY
   vec3 c;
   #ifdef LMAP
-    vec3 lm = texture(lmap, vL).rgb; c = alb * lm * lm * 3. * uM.w;
+    vec3 lm = texture(lmap, vL).rgb; lm *= lm * 3. * uM.w;
+    #ifdef NMAP
+      vec3 l0 = normalize(F[12].xyz - vW + vec3(0., .4, 0.)); lm *= clamp((dot(N, l0) + .35) / (dot(G, l0) + .35 + 1e-3), .4, 1.7);
+    #endif
+    c = alb * lm;
+    #ifdef GLOSS
+      c += lm * lampLight(vW, N, 1., see, gl) * gl * .10;
+    #endif
+  #elif defined VLIT
+    c = alb * vP.rgb * uM.w;
   #else
   if (uM.x > .5) c = alb * (mix(vec3(.085, .076, .066), vec3(.21, .18, .14), N.y * .5 + .5) * ao + lampLight(vW, N, 1., see, gl));
   else {
@@ -168,8 +177,8 @@ const DUMMY = new THREE.Vector4(1, 1, 0, 0);
 // inside (0/1), gloss, bump, thin (light shines through), test (alpha test), two (both sides), tint, lmap, near (always with its normal map), glow (colour), level
 export function sea(src = {}, o = {}) {
   const map = src.map || null, nm = o.bump === 0 ? null : src.normalMap || null, em = src.emissiveMap || null, D = {}, c = src.color || new THREE.Color(1, 1, 1);
-  if (map) D.MAP = 1; if (em) D.EMAP = 1; if (o.test) D.ATEST = o.test.toFixed(2); if (o.two) D.TWO = 1; if (o.tint) D.TINT = 1; if (o.thin) D.THIN = 1; if (o.lmap) D.LMAP = 1; if (o.paint) D.PAINT = 1; Object.assign(D, o.def || {});
-  const e = o.glow ? new THREE.Color(o.glow) : src.emissive || new THREE.Color(0, 0, 0), u = { ...SEA, uUv: { value: map ? new THREE.Vector4(map.repeat.x, map.repeat.y, map.offset.x, map.offset.y) : DUMMY }, uCol: { value: new THREE.Vector4(c.r, c.g, c.b, src.opacity ?? 1) }, uM: { value: new THREE.Vector4(o.inside ? 1 : 0, o.gloss ?? .25, o.bump ?? 1, o.thin ?? (o.lmap ? 1 : 0)) }, uGlow: { value: new THREE.Vector4(e.r, e.g, e.b, o.level ?? src.emissiveIntensity ?? 1) }, map: { value: map }, nmap: { value: nm }, emap: { value: em }, lmap: { value: o.lmap || null }, ...(o.uni || {}) };
+  if (map) D.MAP = 1; if (em) D.EMAP = 1; if (o.test) D.ATEST = o.test.toFixed(2); if (o.two) D.TWO = 1; if (o.tint) D.TINT = 1; if (o.thin) D.THIN = 1; if (o.lmap) D.LMAP = 1; if (o.paint || o.vlit) D.PAINT = 1; if (o.vlit) D.VLIT = 1; Object.assign(D, o.def || {});
+  const e = o.glow ? new THREE.Color(o.glow) : src.emissive || new THREE.Color(0, 0, 0), u = { ...SEA, uUv: { value: map ? new THREE.Vector4(map.repeat.x, map.repeat.y, map.offset.x, map.offset.y) : DUMMY }, uCol: { value: new THREE.Vector4(c.r, c.g, c.b, src.opacity ?? 1) }, uM: { value: new THREE.Vector4(o.inside ? 1 : 0, o.gloss ?? .25, o.bump ?? 1, o.thin ?? (o.lmap || o.vlit ? 1 : 0)) }, uGlow: { value: new THREE.Vector4(e.r, e.g, e.b, o.level ?? src.emissiveIntensity ?? 1) }, map: { value: map }, nmap: { value: nm }, emap: { value: em }, lmap: { value: o.lmap || null }, ...(o.uni || {}) };
   const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: u, defines: D, side: o.two ? THREE.DoubleSide : THREE.FrontSide, vertexShader: fill(VERT, o.vert, ['HEAD', 'BODY', 'WORLD', 'LAST']), fragmentShader: fill(FRAG, o.frag, ['HEAD', 'FIRST', 'BODY', 'END']), toneMapped: false, fog: false, lights: false, ...(o.mat || {}) });
   m.name = src.name || o.name || ''; m.userData.k = { n: !!nm, o }; qdef(m); ALL.add(new WeakRef(m)); return m;
 }
