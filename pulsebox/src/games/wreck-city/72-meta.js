@@ -26,7 +26,8 @@
     obj('col', {}); if (!s.col.items || typeof s.col.items !== 'object') s.col.items = {}; if (!s.col.secrets || typeof s.col.secrets !== 'object') s.col.secrets = {};
     obj('set', {}); s.set = Object.assign({ haptics: true, shake: true, quality: 'auto', saver: false, south: false, hints: true, notif: true, vMus: .55, vSfx: 1, vAmb: .8, zoom: .38, blood: 'low' }, s.set);
     if (!['low', 'medium', 'high', 'auto'].includes(s.set.quality)) s.set.quality = 'auto';
-    if (!['rising', 'neon', 'dust', 'last'].includes(s.set.song)) s.set.song = 'rising';   // the menu theme (79b-songs.js)
+    if (!s.set.song2) { s.set.song = 'dust'; s.set.song2 = 1; }   // Dust Devil became the theme: every save moves over once
+    if (!['rising', 'neon', 'dust', 'last'].includes(s.set.song)) s.set.song = 'dust';   // the menu theme (79b-songs.js)
     if (!s.set.zoom2) { if (+s.set.zoom === .5) s.set.zoom = .38; s.set.zoom2 = 1; }   // the starting view moved a little closer: untouched saves follow once
     if (!s.set.blood2) { s.set.blood = 'low'; s.set.blood2 = 1; }   // the default changed to Low: saves from before move over once
     if (!['off', 'low'].includes(s.set.blood)) s.set.blood = 'low';   // Blood Effects: Low (the default) or Off
