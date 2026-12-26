@@ -1,0 +1,18 @@
+{
+ "id": "reef_shark",
+ "kind": "model",
+ "file": "models/reef_shark.glb",
+ "bytes": 343552,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "animal",
+  "shark"
+ ],
+ "common": "Grey reef shark",
+ "latin": "Carcharhinus amblyrhynchos",
+ "length": 1.9,
+ "speed": 0.8,
+ "move": "float s = .5 - p.z / 1.90, f = t * 4.20 - s * 5.6, a = 1.90 * mix(.55, 1.25, k), A = a * (.016 - .078 * s + .150 * s * s), m = (5.6 * cos(f) * A - sin(f) * a * (.300 * s - .078)) / 1.90, q = inversesqrt(1. + m * m); p.z -= p.x * m * q; p.x = sin(f) * A + p.x * q; p.y += sin(t * 2.10 + 1.) * sway.g * 0.030;"
+}

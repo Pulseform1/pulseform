@@ -19,8 +19,8 @@ Written by `tools/assets/manifest.mjs` from the record that sits beside every as
 | Asset | Source |
 | --- | --- |
 | `char_odessa` | MakeHuman base mesh, targets, skins, hair and clothes (CC0 asset packs, static.makehumancommunity.org), re-cut, simulated, re-textured and baked for ABYSS |
-| `char_player_a` | MakeHuman base mesh, targets, skins, hair and clothes (CC0 asset packs, static.makehumancommunity.org), re-cut, simulated, re-textured and baked for ABYSS |
-| `char_player_b` | MakeHuman base mesh, targets, skins, hair and clothes (CC0 asset packs, static.makehumancommunity.org), re-cut, simulated, re-textured and baked for ABYSS |
+| `char_player_a` | MakeHuman base mesh, targets, skins and hair (CC0 asset packs, static.makehumancommunity.org); wetsuit, gloves and boots original (Python geometry and bake) |
+| `char_player_b` | MakeHuman base mesh, targets, skins and hair (CC0 asset packs, static.makehumancommunity.org); wetsuit, gloves and boots original (Python geometry and bake) |
 
 ## MakeHuman community, Poly Haven (CC0), ABYSS (CC0)
 
@@ -122,7 +122,7 @@ Written by `tools/assets/manifest.mjs` from the record that sits beside every as
 
 | Asset | Source |
 | --- | --- |
-| `anims` | Quaternius Universal Animation Library 1 and 2, Standard (CC0, quaternius.com), retargeted; jog and sprint are original (gait.py) with the library arm swing |
+| `anims` | Quaternius Universal Animation Library 1 and 2, Standard (CC0, quaternius.com), retargeted; the jog (gait.py) and all diving clips (dive.py) are original |
 
 ## Smithsonian Institution (CC0)
 
@@ -149,11 +149,17 @@ Written by `tools/assets/manifest.mjs` from the record that sits beside every as
 
 | Asset | How |
 | --- | --- |
+| `anemone` | original (built by tools/assets/fish) |
+| `anemonefish` | original (built by tools/assets/fish) |
 | `banana_plant` | original geometry (Python and Blender) and original textures |
+| `chimneys` | original geometry (Python and Blender); surfaces made from Poly Haven scans: coral_fort_wall_03 coral_ground_02 |
 | `coconut` | original geometry (Python and Blender) and original textures |
 | `coconut_green` | original geometry (Python and Blender) and original textures |
 | `crab` | original (built by tools/assets/fish) |
+| `dive_camera` | original (Python geometry and bake); handwriting on the tape: La Belle Aurore (OFL 1.1) |
+| `dive_lamp` | original (Python geometry and bake) |
 | `dolphin` | original (built by tools/assets/fish) |
+| `dry_tube` | original geometry (Python and Blender); surfaces made from Poly Haven scans: mossy_rock coral_mud_01 |
 | `eagle_ray` | original (built by tools/assets/fish) |
 | `fish_blue_tang` | original (built by tools/assets/fish) |
 | `fish_bluestriped_grunt` | original (built by tools/assets/fish) |
@@ -180,12 +186,16 @@ Written by `tools/assets/manifest.mjs` from the record that sits beside every as
 | `humpback` | original (built by tools/assets/fish) |
 | `hut_a` | original geometry (Python and Blender); surfaces made from Poly Haven scans: old_planks_02 rough_wood wood_planks_grey wood_peeling_paint_weathered rust_coarse_01 rusty_metal_02 hessian_230 reed_roof_04 |
 | `hut_b` | original geometry (Python and Blender); surfaces made from Poly Haven scans: old_planks_02 rough_wood wood_planks_grey wood_peeling_paint_weathered rust_coarse_01 rusty_metal_02 hessian_230 reed_roof_04 bamboo_wall_03 |
+| `hydrophone` | original geometry (Python and Blender); surfaces made from Poly Haven scans: mossy_rock coral_mud_01 |
 | `jelly` | original (built by tools/assets/fish) |
 | `lantern` | original geometry (Python and Blender); surfaces made from Poly Haven scans: green_metal_rust wood_table_worn wood_cabinet_worn_long metal_plate wool_boucle rough_linen fabric_leather_02 |
 | `leviathan` | original (built by tools/assets/fish) |
 | `lighthouse` | original geometry (Python and Blender); surfaces made from Poly Haven scans: old_planks_02 rough_wood wood_planks_grey wood_peeling_paint_weathered rust_coarse_01 rusty_metal_02 hessian_230 reed_roof_04 white_sandstone_blocks_02 white_rough_plaster |
+| `lionfish` | original (built by tools/assets/fish) |
+| `lobster` | original (built by tools/assets/fish) |
 | `manta` | original (built by tools/assets/fish) |
 | `market` | original geometry (Python and Blender); surfaces made from Poly Haven scans: old_planks_02 rough_wood wood_planks_grey wood_peeling_paint_weathered rust_coarse_01 rusty_metal_02 hessian_230 reed_roof_04 |
+| `moray` | original (built by tools/assets/fish) |
 | `octopus` | original (built by tools/assets/fish) |
 | `outboard` | original geometry (Python and Blender) and original textures |
 | `palm_a` | original geometry (Python and Blender); surfaces made from Poly Haven scans: palm_tree_bark |
@@ -195,9 +205,14 @@ Written by `tools/assets/manifest.mjs` from the record that sits beside every as
 | `reef_shark` | original (built by tools/assets/fish) |
 | `rods` | original geometry (Python and Blender); surfaces made from Poly Haven scans: weathered_brown_planks |
 | `rowboat` | original geometry (Python and Blender); surfaces made from Poly Haven scans: wood_peeling_paint_weathered weathered_brown_planks old_planks_02 green_rough_planks rough_wood rust_coarse_01 brown_leather |
+| `sardine` | original (built by tools/assets/fish) |
+| `scooter` | original (Python geometry and bake) |
+| `seahorse` | original (built by tools/assets/fish) |
 | `shack` | original geometry (Python and Blender); surfaces made from Poly Haven scans: old_planks_02 rough_wood wood_planks_grey wood_peeling_paint_weathered rust_coarse_01 rusty_metal_02 hessian_230 reed_roof_04 |
+| `station_four` | original geometry (Python and Blender); surfaces made from Poly Haven scans: green_metal_rust mossy_rock coral_mud_01 rough_wood |
 | `turtle` | original (built by tools/assets/fish) |
 | `village` | original geometry (Python and Blender); surfaces made from Poly Haven scans: old_planks_02 rough_wood wood_planks_grey wood_peeling_paint_weathered rust_coarse_01 rusty_metal_02 hessian_230 reed_roof_04 |
+| `wreck_marigold` | original geometry (Python and Blender); surfaces made from Poly Haven scans: old_planks_02 rough_wood rusty_metal_04 rusty_metal_05 mossy_rock coral_mud_01 |
 
 ## Field recordings
 

@@ -1,0 +1,18 @@
+{
+ "id": "anemone",
+ "kind": "model",
+ "file": "models/anemone.glb",
+ "bytes": 330712,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "animal",
+  "reef"
+ ],
+ "common": "Magnificent sea anemone",
+ "latin": "Heteractis magnifica",
+ "length": 0.45,
+ "speed": 0,
+ "move": "float w = sway.r, a = sway.g * 6.28, d = sin(t * .62 + p.x * 5. + p.z * 3.); p.x += w * (.080 * d + .030 * sin(t * 1.3 + a) + .016 * sin(t * 2.3 + a * 2.)) * mix(.7, 1.3, k); p.z += w * (.045 * d + .030 * cos(t * 1.1 + a * 1.7)) * mix(.7, 1.3, k); p.y -= w * .030 * abs(d);"
+}

@@ -446,7 +446,9 @@ def write_glb(path, nodes, tex, material='fish', cutoff=.4, double=True, emissiv
         if isinstance(mesh, Mesh):
             p, nr, uv, c, i = mesh.arrays()
             p, nr, uv, c, i = _weld(p, nr, uv, c, i)
-            g['meshes'].append(dict(name=name, primitives=[dict(attributes=dict(POSITION=accessor(p, 'VEC3', 5126, 34962, True), NORMAL=accessor(nr, 'VEC3', 5126, 34962), TEXCOORD_0=accessor(uv, 'VEC2', 5126, 34962), COLOR_0=accessor(c, 'VEC3', 5126, 34962)), indices=accessor(i, 'SCALAR', 5125, 34963), material=0)]))
+            if c.shape[1] == 4 and not c[:, 3].any():                     # a fourth movement weight only where it is used
+                c = np.ascontiguousarray(c[:, :3])
+            g['meshes'].append(dict(name=name, primitives=[dict(attributes=dict(POSITION=accessor(p, 'VEC3', 5126, 34962, True), NORMAL=accessor(nr, 'VEC3', 5126, 34962), TEXCOORD_0=accessor(uv, 'VEC2', 5126, 34962), COLOR_0=accessor(c, f'VEC{c.shape[1]}', 5126, 34962)), indices=accessor(i, 'SCALAR', 5125, 34963), material=0)]))
             n['mesh'] = len(g['meshes']) - 1
         elif mesh is not None:
             n['translation'] = [float(k) for k in mesh]

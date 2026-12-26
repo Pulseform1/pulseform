@@ -1,6 +1,6 @@
 // A person: skinned model, shared animation clips with cross-fades, arm reach (IK) and things held in the hand.
 import * as THREE from 'three';
-import { sea } from '../render/seamat.js';
+import { sea, FILL } from '../render/seamat.js';
 const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3(), e = new THREE.Vector3(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), qp = new THREE.Quaternion();
 let CLIPS = null;
 export async function loadClips(assets) { if (!CLIPS) { const g = await assets.model('anims'); CLIPS = Object.fromEntries(g.animations.map(c => [c.name, c])); } return CLIPS; }
@@ -11,7 +11,7 @@ export class Character {
     this.lod(0); this.mixer = new THREE.AnimationMixer(this.model); this.act = {}; for (const n in clips) { const k = this.mixer.clipAction(clips[n]); k.enabled = true; k.setEffectiveWeight(0); this.act[n] = k; } this.cur = null; this.once = null; this.hidden = false; this.look = { yaw: 0, pitch: 0 };
   }
   // one material per texture set, lit like everything else. fp: hides hair and eyes in front of the first person camera
-  skin(m) { const hair = /hair|eye|lash|brow/i.test(m.name), k = m.uuid; this.fp ||= { value: 0 }; this.ms ||= []; let e = this.ms.find(x => x.k === k); if (!e) { const s = sea(m, { name: m.name || 'skin', near: 1, gloss: /suit|gear|rubber/i.test(m.name) ? .5 : .22, ...(m.transparent || m.alphaTest > 0 ? { test: .42, two: 1 } : m.side === 2 ? { two: 1 } : {}), uni: { uFP: this.fp }, ...(hair ? { frag: { HEAD: 'uniform float uFP;', FIRST: 'if (uFP > 0.) discard;' } } : {}) }); this.ms.push(e = { k, s }); } return e.s; }
+  skin(m) { const hair = /hair|eye|lash|brow/i.test(m.name), k = m.uuid; this.fp ||= { value: 0 }; this.ms ||= []; let e = this.ms.find(x => x.k === k); if (!e) { const s = sea(m, { name: m.name || 'skin', near: 1, gloss: /suit|gear|rubber/i.test(m.name) ? .5 : .22, ...(this.o.fill ? { fill: FILL } : {}), ...(m.transparent || m.alphaTest > 0 ? { test: .42, two: 1 } : m.side === 2 ? { two: 1 } : {}), uni: { uFP: this.fp }, ...(hair ? { frag: { HEAD: 'uniform float uFP;', FIRST: 'if (uFP > 0.) discard;' } } : {}) }); this.ms.push(e = { k, s }); } return e.s; }
   // aboard the boat the lamps in the cabin light a person, outside the sea does
   inside(k) { if (this.inn === k) return; this.inn = k; for (const e of this.ms) e.s.uniforms.uM.value.x = k; }
   lod(i) { if (this.lodN === i || !this.lods[1].length) return; this.lodN = i; this.lods[0].forEach(m => m.visible = i === 0); this.lods[1].forEach(m => m.visible = i === 1); }

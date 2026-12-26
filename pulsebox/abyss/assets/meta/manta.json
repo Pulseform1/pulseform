@@ -1,0 +1,18 @@
+{
+ "id": "manta",
+ "kind": "model",
+ "file": "models/manta.glb",
+ "bytes": 358344,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "animal",
+  "ray"
+ ],
+ "common": "Reef manta ray",
+ "latin": "Mobula alfredi",
+ "length": 4.6,
+ "speed": 0.9,
+ "move": "float r = sway.r, a = t * 1.9, H = .55 + .55 * k, w = r * r * (1.6 - .6 * r); p.y += H * (sin(a - r * 1.35) * w - .09 * sin(a)); p.y += (p.z - .3) * cos(a - r * 1.2) * w * .16 * H; p.x *= 1. - .055 * w * H * H * (1. + .5 * sin(a - 1.)); p.y += sin(a - 1.6 - sway.g * 1.8) * sway.g * .16 * H; p.x += sin(t * .8 - sway.g * 2.2) * sway.g * .16 + sin(t * .9 + p.z) * sway.b * .02 * sign(p.x); p.y += sin(t * 1.1) * sway.b * .025;"
+}

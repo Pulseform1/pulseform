@@ -1,0 +1,18 @@
+{
+ "id": "sardine",
+ "kind": "model",
+ "file": "models/sardine.glb",
+ "bytes": 49024,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "animal",
+  "fish"
+ ],
+ "common": "European sardine",
+ "latin": "Sardina pilchardus",
+ "length": 0.18,
+ "speed": 0.8,
+ "move": "float s = .5 - p.z / .18, q = max(0., s - .16), f = t * 15. - s * 5.4; p.x += sin(f) * (q * q * .025 + .0010) * mix(.4, 1.1, k); p.y += p.x * sin(t * .9) * .25;"
+}

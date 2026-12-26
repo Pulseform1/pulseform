@@ -1,0 +1,18 @@
+{
+ "id": "humpback",
+ "kind": "model",
+ "file": "models/humpback.glb",
+ "bytes": 764412,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "animal",
+  "whale"
+ ],
+ "common": "Humpback whale",
+ "latin": "Megaptera novaeangliae",
+ "length": 13,
+ "speed": 1.7,
+ "move": "float s = 0.500 - p.z / 13.00, q = max(0., s - 0.26), f = t * 1.450 - s * 3.00, a = 1.105 * mix(.55, 1.2, k) * 1.826, A = a * q * q, m = (3.00 * cos(f) * A - sin(f) * a * 2. * q) / 13.00, r = inversesqrt(1. + m * m); p.z -= p.y * m * r; p.y = sin(f) * A + p.y * r; float g = sin(t * .72 - sway.g * 1.1); p.y += g * sway.g * .75 * mix(.6, 1.1, k); p.z -= (cos(t * .72) * .5 + .3) * sway.g * .5;"
+}

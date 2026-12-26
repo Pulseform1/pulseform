@@ -1,0 +1,18 @@
+{
+ "id": "dolphin",
+ "kind": "model",
+ "file": "models/dolphin.glb",
+ "bytes": 398792,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "animal",
+  "whale"
+ ],
+ "common": "Common bottlenose dolphin",
+ "latin": "Tursiops truncatus",
+ "length": 2.6,
+ "speed": 2.2,
+ "move": "float s = 0.500 - p.z / 2.60, q = max(0., s - 0.22), f = t * 5.600 - s * 3.40, a = 0.221 * mix(.55, 1.2, k) * 1.644, A = a * q * q, m = (3.40 * cos(f) * A - sin(f) * a * 2. * q) / 2.60, r = inversesqrt(1. + m * m); p.z -= p.y * m * r; p.y = sin(f) * A + p.y * r; p.y += (sin(f + 1.2) * .5 - .25) * sway.g * .06 * k; p.z -= sway.g * sway.g * .03 * k;"
+}

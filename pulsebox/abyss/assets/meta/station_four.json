@@ -1,0 +1,12 @@
+{
+ "id": "station_four",
+ "kind": "model",
+ "file": "models/station_four.glb",
+ "bytes": 1965624,
+ "source": "original geometry (Python and Blender); surfaces made from Poly Haven scans: green_metal_rust mossy_rock coral_mud_01 rough_wood",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "built"
+ ]
+}

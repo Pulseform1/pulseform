@@ -1,7 +1,7 @@
 # Modelling kit for the "built" package: patches of triangles with explicit normals and uvs, sweeps, planks with worn bevels,
 # poles, ropes, lathes, ambient occlusion by ray casting and a small GLB writer. Metres, +Y up, +Z forward.
 import bpy  # noqa: F401  (brings mathutils)
-import io, json, math, struct
+import io, itertools, json, math, struct
 import numpy as np
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
@@ -50,16 +50,22 @@ class Patch:
     def uv(s, a, b):  # a, b in 0..1
         return np.stack([lerp(s.u0, s.u1, np.asarray(a, float)), lerp(s.v0, s.v1, np.asarray(b, float))], -1)
 
+KEY = itertools.count(1)                      # numbers for light map charts
 class Geo:
     def __init__(s): s.p = []
-    def add(s, P, N, UV, I, mat='m', C=None, tag=''):
+    def add(s, P, N, UV, I, mat='m', C=None, tag='', lm=None, lk=None):
         P = np.asarray(P, float).reshape(-1, 3); n = len(P); I = np.asarray(I, int).reshape(-1, 3)
         N = np.broadcast_to(np.asarray(N, float), (n, 3)).copy() if N is not None else facet_normals(P, I)
         UV = np.broadcast_to(np.asarray(UV, float), (n, 2)).copy()
         C = np.ones((n, 3)) if C is None else np.broadcast_to(np.asarray(C, float), (n, 3)).copy()
-        s.p.append(dict(P=P, N=unit(N), UV=UV, C=C, I=I, mat=mat, tag=tag)); return s
+        s.p.append(dict(P=P, N=unit(N), UV=UV, C=C, I=I, mat=mat, tag=tag, lk=lk or next(KEY)))
+        if lm is not None: s.p[-1]['lm'] = np.broadcast_to(np.asarray(lm, float), (n, 2)).copy()       # flat coordinates for a light map, metres; patches with the same lk share one chart
+        return s
     def __iadd__(s, o): s.p += o.p; return s
-    def copy(s): g = Geo(); g.p = [{k: (v.copy() if isinstance(v, np.ndarray) else v) for k, v in q.items()} for q in s.p]; return g
+    def copy(s):
+        g = Geo(); g.p = [{k: (v.copy() if isinstance(v, np.ndarray) else v) for k, v in q.items()} for q in s.p]; m = {}
+        for q in g.p: q['lk'] = m.setdefault(q['lk'], next(KEY))
+        return g
     def move(s, t=(0, 0, 0), R=None, scale=1.):
         sc = np.broadcast_to(np.asarray(scale, float), (3,)); M = (np.eye(3) if R is None else R)
         for q in s.p:
@@ -76,7 +82,7 @@ class Geo:
     @property
     def tris(s): return sum(len(q['I']) for q in s.p)
     def bounds(s): P = np.vstack([q['P'] for q in s.p]); return P.min(0), P.max(0)
-    def grid(s, P, UV, mat='m', N=None, flip=False, wrap_j=False, wrap_i=False, C=None, tag=''):
+    def grid(s, P, UV, mat='m', N=None, flip=False, wrap_j=False, wrap_i=False, C=None, tag='', lm=None, lk=None):
         """quad grid P[i,j]; the front side is dP/dj x dP/di"""
         P = np.asarray(P, float); ni, nj = P.shape[:2]
         if N is None: N = grid_normals(P, wrap_i, wrap_j) * (-1 if flip else 1)
@@ -85,7 +91,7 @@ class Geo:
         if flip: I = I[:, ::-1]
         # drop collapsed triangles
         p = P.reshape(-1, 3); ar = np.linalg.norm(np.cross(p[I[:, 1]] - p[I[:, 0]], p[I[:, 2]] - p[I[:, 0]]), axis=1); I = I[ar > 1e-10]
-        return s.add(p, np.asarray(N, float).reshape(-1, 3), np.asarray(UV, float).reshape(-1, 2), I, mat, None if C is None else np.asarray(C, float).reshape(-1, 3), tag)
+        s.add(p, np.asarray(N, float).reshape(-1, 3), np.asarray(UV, float).reshape(-1, 2), I, mat, None if C is None else np.asarray(C, float).reshape(-1, 3), tag, None if lm is None else np.asarray(lm, float).reshape(-1, 2), lk); s.p[-1]['gs'] = (ni, nj); return s
 
 def orient(g, tags=None):
     """turn every triangle so that its front side agrees with the stored normals"""
@@ -172,11 +178,11 @@ def plank(g, a, b, w, t, up, row, mat='m', bev=.004, seg=1, u0=0., fit=True, fli
         fan(g, ring, T * sg, uv, mat, C, tag)
     return g
 
-def pole(g, pts, r, sides, row, mat='m', u0=0., caps='', end=None, mirror=True, rough=0., rng=None, squash=1., C=None, closed=False, tag='', up=None, vspan=(0, 1), dome=0., vrep=1):
+def pole(g, pts, r, sides, row, mat='m', u0=0., caps='', end=None, mirror=True, rough=0., rng=None, squash=1., C=None, closed=False, tag='', up=None, vspan=(0, 1), dome=0., vrep=1, roll=0.):
     """round pole / rope / wire along a path. The texture row is wrapped forwards and back so that there is no seam."""
     pts = np.asarray(pts, float); n = len(pts); r = np.broadcast_to(np.asarray(r, float), (n,)).copy(); S, U, T = frames(pts, up, closed)
     if closed: pts, S, U, T, r = np.vstack([pts, pts[:1]]), np.vstack([S, S[:1]]), np.vstack([U, U[:1]]), np.vstack([T, T[:1]]), np.r_[r, r[0]]; n += 1
-    a = np.linspace(0, 2 * np.pi, sides + 1); ca, sa = np.cos(a), np.sin(a)
+    a = np.linspace(0, 2 * np.pi, sides + 1) + math.radians(roll); ca, sa = np.cos(a), np.sin(a)
     rr = r[:, None] * np.ones(sides + 1)
     if rough and rng is not None: j = rng.normal(0, rough, (n, sides)); rr = rr * (1 + np.c_[j, j[:, :1]])
     P = pts[:, None] + S[:, None] * (rr * ca)[..., None] + U[:, None] * (rr * sa * squash)[..., None]
@@ -272,7 +278,9 @@ def bake_ao(g, bvh, rays=40, dist=1.2, power=1., lo=.0, inset=.03, falloff=1., b
     touching or lapped boards do not turn a whole board black"""
     H = _hemi(rays); out = []; rc = bvh.ray_cast; rng = np.random.default_rng(5); cache = {}
     for q in g.p:
-        P, N, I = q['P'], q['N'], q['I']; T = P[I]; f = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); ar = np.linalg.norm(f, axis=1); fn = f / np.maximum(ar, 1e-12)[:, None]; E = np.stack([np.linalg.norm(T[:, (i + 1) % 3] - T[:, i], axis=1) for i in range(3)], 1); hmin = ar / np.maximum(E.max(1), 1e-9)
+        P, N, I = q['P'], q['N'], q['I']
+        if not len(I): out.append(np.ones(len(P))); continue
+        T = P[I]; f = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); ar = np.linalg.norm(f, axis=1); fn = f / np.maximum(ar, 1e-12)[:, None]; E = np.stack([np.linalg.norm(T[:, (i + 1) % 3] - T[:, i], axis=1) for i in range(3)], 1); hmin = ar / np.maximum(E.max(1), 1e-9)
         if 'off' in q: N = q['offN']; O = P + q['off'] + N * bias
         else:
             # open edges (used by one triangle) push their two vertices inwards, along the face that lies there
@@ -307,8 +315,8 @@ def shrink(b, w, h):
     from PIL import Image
     o = io.BytesIO(); Image.open(io.BytesIO(b)).resize((w, h), Image.LANCZOS).save(o, 'PNG', compress_level=1); return o.getvalue()
 class Mat:
-    def __init__(s, name, color=None, normal=None, orm=None, mode='OPAQUE', cutoff=.5, double=False, rough=1., metal=1., factor=(1, 1, 1, 1), emissive=None, emissive_tex=None, nscale=1., ext=None):
-        s.__dict__.update(name=name, color=color, normal=normal, orm=orm, mode=mode, cutoff=cutoff, double=double, rough=rough, metal=metal, factor=factor, emissive=emissive, emissive_tex=emissive_tex, nscale=nscale, ext=ext)
+    def __init__(s, name, color=None, normal=None, orm=None, mode='OPAQUE', cutoff=.5, double=False, rough=1., metal=1., factor=(1, 1, 1, 1), emissive=None, emissive_tex=None, nscale=1., ext=None, light=None):
+        s.__dict__.update(name=name, color=color, normal=normal, orm=orm, mode=mode, cutoff=cutoff, double=double, rough=rough, metal=metal, factor=factor, emissive=emissive, emissive_tex=emissive_tex, nscale=nscale, ext=ext, light=light)
 class Node:
     def __init__(s, name, geo=None, t=None, q=None, scale=None, children=(), cube=False, colors=True): s.name, s.geo, s.t, s.q, s.scale, s.children, s.cube, s.colors = name, geo, t, q, scale, list(children), cube, colors
 def anchor(name, t, q=None): return Node(name, t=t, q=q)
@@ -321,8 +329,8 @@ def weld_prims(geo):
     out = []
     for m, qs in by.items():
         k = 0; A = []; I = []
-        for q in qs: A.append(np.hstack([q['P'], q['N'], q['UV'], q['C']])); I.append(q['I'] + k); k += len(q['P'])
-        A = np.vstack(A).astype(np.float32); I = np.vstack(I); key = np.round(np.hstack([A[:, :3] * 1e5, A[:, 3:6] * 200, A[:, 6:8] * 2e4, A[:, 8:] * 255])).astype(np.int64)
+        for q in qs: A.append(np.hstack([q['P'], q['N'], q['UV'], q['C'], *([q['UV1']] if 'UV1' in q else [])])); I.append(q['I'] + k); k += len(q['P'])
+        A = np.vstack(A).astype(np.float32); I = np.vstack(I); key = np.round(np.hstack([A[:, :3] * 1e5, A[:, 3:6] * 200, A[:, 6:8] * 2e4, A[:, 8:11] * 255, A[:, 11:] * 2e4])).astype(np.int64)
         _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); I = inv.reshape(-1)[I]; A = A[first]
         I = I[(I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 0] != I[:, 2])]; used = np.unique(I); re = np.full(len(A), -1); re[used] = np.arange(len(used)); out.append((m, A[used], re[I]))
     return out
@@ -350,6 +358,7 @@ def write_glb(file, nodes, mats, extras=None):
         if m.mode == 'MASK': d['alphaCutoff'] = m.cutoff
         if m.color is not None: p['baseColorTexture'] = tex(m.color)
         if m.orm is not None: p['metallicRoughnessTexture'] = tex(m.orm); d['occlusionTexture'] = tex(m.orm)
+        if m.light is not None: d['occlusionTexture'] = dict(**tex(m.light), texCoord=1)              # baked light, RGB, read by the game as 3 * rgb * rgb
         if m.normal is not None: d['normalTexture'] = dict(**tex(m.normal), scale=m.nscale)
         if m.emissive is not None: d['emissiveFactor'] = list(m.emissive)
         if m.emissive_tex is not None: d['emissiveTexture'] = tex(m.emissive_tex)
@@ -376,6 +385,7 @@ def write_glb(file, nodes, mats, extras=None):
             for m, A, I in weld_prims(n.geo):
                 at = dict(POSITION=acc(A[:, :3].astype(np.float32), 'VEC3', 5126, 34962, True), NORMAL=acc(unit(A[:, 3:6]).astype(np.float32), 'VEC3', 5126, 34962))
                 if mats.get(m) is not None: at['TEXCOORD_0'] = acc(A[:, 6:8].astype(np.float32), 'VEC2', 5126, 34962)
+                if A.shape[1] > 11: at['TEXCOORD_1'] = acc(A[:, 11:13].astype(np.float32), 'VEC2', 5126, 34962)
                 if n.colors: at['COLOR_0'] = acc(np.clip(A[:, 8:11], 0, 1).astype(np.float32), 'VEC3', 5126, 34962)
                 q = dict(attributes=at, indices=acc(I.astype(np.uint32 if len(A) > 65535 else np.uint16).ravel(), 'SCALAR', 5125 if len(A) > 65535 else 5123, 34963))
                 if mats.get(m) is not None: q['material'] = material(m)

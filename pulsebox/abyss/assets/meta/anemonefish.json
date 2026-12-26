@@ -1,0 +1,18 @@
+{
+ "id": "anemonefish",
+ "kind": "model",
+ "file": "models/anemonefish.glb",
+ "bytes": 170884,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "animal",
+  "fish"
+ ],
+ "common": "Clown anemonefish",
+ "latin": "Amphiprion ocellaris",
+ "length": 0.09,
+ "speed": 0.12,
+ "move": "float s = .5 - p.z / .09, q = max(0., s - .12), f = t * 9. - s * 4.6; p.x += sin(f) * (q * q * .0155 + .0008) * mix(.55, 1.15, k) + sway.b * .0012 * sin(t * 6. - p.z * 190. + p.y * 60.); float g = sway.g * sin(t * 11. + sign(p.x) * 1.2); p.z += g * .0050; p.x += sign(p.x) * sway.g * .0022 * sin(t * 11. + sign(p.x) * 1.2 + 1.3); p.y += .0012 * sin(t * 2.1);"
+}

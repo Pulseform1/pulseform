@@ -1,0 +1,19 @@
+{
+ "id": "moray",
+ "kind": "model",
+ "file": "models/moray.glb",
+ "bytes": 584312,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "animal",
+  "fish",
+  "eel"
+ ],
+ "common": "Green moray",
+ "latin": "Gymnothorax funebris",
+ "length": 1.6,
+ "speed": 0.7,
+ "move": "float s = 0.50 - p.z / 1.600, e = mix(.04, 1., k); float b = sin(t * 1.35) * .5 + .5; p.y -= sway.g * max(0., p.z - 0.682) * (.115 * b - .06 + .10 * k); p.x *= 1. + sway.b * (.10 - .20 * b); p.y -= sway.b * .006 * (1. - b); p.x += sway.r * sin(t * 2.6 - s * 34.) * .006; float f = t * 5.20 * mix(.55, 1., k) - s * 8.20, A = 1.600 * e * (0.0200 + 0.0480 * s), m = (8.20 * cos(f) * A - sin(f) * 0.0768 * e) / 1.600, q = inversesqrt(1. + m * m); p.z += s * 0.1600 * k; p.z -= p.x * m * q; p.x = sin(f) * A + p.x * q; float h = clamp((p.z - .08) / .72, 0., 1.), g = (1. - k) * h * h; p.x += g * (sin(t * .47) * .055 + sin(t * .29 + 2.) * .035); p.y += g * (sin(t * .37 + 1.) * .030 + .010); p.z -= g * h * (.5 + .5 * sin(t * .23)) * .030;"
+}

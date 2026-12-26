@@ -8,7 +8,9 @@ from kit import Row, Patch, sstep, lerp, png
 SIZE = dict(green_rough_planks=1.5, wood_peeling_paint_weathered=.8, raw_plank_wall=1.9, rough_wood=.5, weathered_brown_planks=1.8, old_planks_02=2., weathered_planks=2., wood_planks_grey=1.5, blue_painted_planks=1.,
             weathered_peeling_timber=1.1, worn_planks=1.4, medieval_wood=2., rusty_metal_02=1., rust_coarse_01=2.2, brown_leather=.4, hessian_230=.3, rough_linen=.3, reed_roof_04=2.5, reed_roof_03=2.5, thatch_roof_angled=.5, bamboo_wall=2.,
             bamboo_wall_03=1.9, rusty_corrugated_iron=2., worn_corrugated_iron=1.8, corrugated_iron=1.1, palm_tree_bark=1.3, palm_bark=1.9, white_rough_plaster=1., coast_sand_rocks_02=2., stone_block_wall=2.1, rusty_painted_metal=2.2, green_metal_rust=1., wood_trunk_wall=1.2,
-            old_stone_wall_02=2.1, worn_mossy_plasterwall=1.8, bamboo_wall_02=1.7, castle_brick_02_white=2.5, white_sandstone_blocks_02=2.)
+            old_stone_wall_02=2.1, worn_mossy_plasterwall=1.8, bamboo_wall_02=1.7, castle_brick_02_white=2.5, white_sandstone_blocks_02=2.,
+            wood_table_worn=.55, wood_cabinet_worn_long=1., metal_plate=.5, metal_plate_02=2., wool_boucle=.315, fabric_leather_02=.5, rusty_metal_04=2., rusty_metal_05=1.25, rusty_metal_03=1.35, rusty_metal_sheet=2., rusty_metal_grid=1.8,
+            mossy_rock=3., coral_mud_01=2., coral_ground_02=2., coral_fort_wall_01=1.36, coral_fort_wall_02=1., coral_fort_wall_03=1.1, coral_gravel=2.)
 _c = {}
 def _rs(a, w, h):
     if a.ndim == 2: return np.asarray(Image.fromarray(a.astype(np.float32), 'F').resize((w, h), Image.LANCZOS))

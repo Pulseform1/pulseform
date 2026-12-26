@@ -182,7 +182,7 @@ def outfit_o(r):
     b.P = outside(b, [pants], .0155, b.P[:, 1] < 1.08); b.N = None
     y_open = J['clavicle_l'][1] - .150                                                                     # below the open collar the shirt hides everything
     look = dict(contrast=.24, seed=7, stains=.25, bleach=.10, rough=.9, normal=1.1, weave=.08); dye = [(118, 62, 51), (101, 53, 46)]; b.shader = fabric(b, dye, keep=lambda uv, s, ctx: (smoothstep(.20, .34, s.min(-1)) * (np.ptp(s, -1) < .10), np.tile(col(205, 196, 178), (len(s), 1)), np.full(len(s), .5)), **look)
-    pants.shader = fabric(pants, [(74, 66, 56), (62, 56, 48)], contrast=.9, seed=8, stains=.35, rough=.92, bleach=.06); bt.shader = leather(bt, .80, seed=9); parts = [b, pants, bt] + parts + [placket(r, dye)] + breast_pocket(b, np.array([.079, J['clavicle_l'][1] - .128]), dye, look); trunk = mh.weights()[:13380][:, bone('pelvis', 'spine_01', 'spine_02', 'spine_03')].sum(1) > .5; return parts, cover(parts, r, force=lambda v: (v[:, 1] < .86) | (trunk & (v[:, 1] < y_open)))
+    pants.shader = fabric(pants, [(74, 66, 56), (62, 56, 48)], contrast=.9, seed=8, stains=.35, rough=.92, bleach=.06); bt.shader = leather(bt, .80, seed=9); parts = [b, pants, bt] + parts + [placket(r, dye)] + breast_pocket(b, np.array([.079, J['clavicle_l'][1] - .128]), dye, look); trunk = mh.weights()[:13380][:, bone('pelvis', 'spine_01', 'spine_02', 'spine_03')].sum(1) > .15; return parts, cover(parts, r, force=lambda v: (v[:, 1] < .86) | (trunk & (v[:, 1] < y_open)))
 
 
 def placket(r, dye, x0=-.022, x1=.016, y0=.985, y1=1.250):

@@ -1,0 +1,12 @@
+{
+ "id": "dry_tube",
+ "kind": "model",
+ "file": "models/dry_tube.glb",
+ "bytes": 162288,
+ "source": "original geometry (Python and Blender); surfaces made from Poly Haven scans: mossy_rock coral_mud_01",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "built"
+ ]
+}

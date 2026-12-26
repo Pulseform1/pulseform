@@ -2,15 +2,16 @@
 scooter, and climbing out of the floor pool.
 
 Root convention, the same as `swim` and `tread`: the root stays where the feet would stand; the pelvis hangs about 0.93 m above it, the body
-lies along +Z with the head in front. Turn the whole figure about (0, 0.95, 0) to aim it. `climb_out` ends standing on the root.
+lies along +Z with the head in front. Turn the whole figure about (0, 0.95, 0) to aim it. `climb_out` does not move its root: put it at (0, 0, -1.78)
+in the boat, facing the stern; the clip starts in the pool on the ladder and ends standing on the root.
 """
 import numpy as np
-from scipy.interpolate import PchipInterpolator, CubicSpline
+from scipy.interpolate import PchipInterpolator
 import people
 from people import NAMES, PARENT, FINGERS, SIDE, unit
 from gait import rot, mv, T_
 
-LEN = {'dive_kick': 40, 'dive_hover': 120, 'dive_cam': 120, 'dive_cam_kick': 44, 'dive_scoot': 60, 'climb_out': 48}          # frames at 30 per second
+LEN = {'dive_kick': 40, 'dive_hover': 120, 'dive_cam': 120, 'dive_cam_kick': 44, 'dive_scoot': 60, 'climb_out': 57}          # frames at 30 per second
 LOOP = {k: k != 'climb_out' for k in LEN}
 # where the hands meet the props: bars of the camera housing and of the scooter in the prop's own frame (see props.py; both point along +Z)
 CAM_HOLD, CAM_LEAN = np.array([.1010, .000, -.004]), (6., 8.)                                               # leaning in toward the top, and forward (degrees)
@@ -132,30 +133,39 @@ def build(tgt, fist, idle):
     out['climb_out'] = climb(tgt, fist, idle); return out
 
 
+# the boat's pool seen from the root of climb_out (metres up, forward): a rail on each side at x = 0.24, steps 0.29 apart, a rim to step over
+RAIL = np.array([(-2., -.680), (.10, -.680), (.62, -.650), (.76, -.590), (.84, -.530), (.875, -.450), (.88, -.400), (.85, -.340), (.78, -.300), (.0, -.300)]); RAIL_X = .240
+STEP_Y, ANKLE_Z, SOLE = -.148, -.775, people.ANKLE + .002                                                    # top of the highest step; the ball of the foot stands on it
+
+
+def on_rail(s):
+    """point (up, forward) and lean (degrees) of the rail, s = length along it from floor height"""
+    L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(RAIL, axis=0), axis=1))]; L = L - np.interp(0., RAIL[:3, 0], L[:3]); p = np.stack([np.interp(s, L, RAIL[:, i]) for i in (0, 1)], -1); d = np.stack([np.interp(s + .05, L, RAIL[:, i]) - np.interp(s - .05, L, RAIL[:, i]) for i in (0, 1)], -1); return p, np.degrees(np.arctan2(d[..., 1], d[..., 0]))
+
+
 def climb(tgt, fist, idle):
-    """1.6 s: hangs in the pool with the hands on the rim, steps up the ladder, over the rim and stands"""
-    n = LEN['climb_out']; F = Figure(n, tgt, fist); t = np.arange(n + 1) / 30.; key = lambda T, V: PchipInterpolator(np.array(T, float), np.array(V, float))(np.clip(t, T[0], T[-1])); W1, P1 = idle; J, C = tgt.J, tgt.C
-    # pelvis: low and behind the rim -> pulled up -> over the feet; the body leans over the hands on the way
-    pel = key([0, .30, .62, .95, 1.28, 1.6], [[0, -.400, -.520], [.014, -.270, -.515], [.020, .085, -.470], [-.018, .455, -.300], [.014, .865, -.060], P1]); pit = key([0, .30, .62, .95, 1.28, 1.6], [[6, 8, 10, 10, 0, -6], [18, 24, 28, 28, 10, -4], [27, 33, 38, 40, 20, 4], [33, 39, 43, 44, 25, 12], [10, 13, 15, 15, 9, 6], [0, 0, 0, 0, 0, 0]]); m = np.clip((t - 1.10) / (1.6 - 1.10), 0, 1); m = m * m * (3 - 2 * m)
-    F.pitch = pit[:, 0]; F.trunk(pel, [pit[:, i] for i in range(6)], [3 * np.sin(t * 5) * (1 - m) * k for k in (1, .5, 0, -.3, -.2, 0)]); from anims import leg_ik, m2q, q2m
-    def mixin(R, b, w): a, c = m2q(R), m2q(np.asarray(W1[b])[None])[0]; c = c * np.where((a * c).sum(-1, keepdims=True) < 0, -1, 1); return q2m(unit(a * (1 - w)[:, None] + c * w[:, None]))
+    """1.9 s: from the ladder in the pool, chest at the water line, over the rim to standing"""
+    from anims import fk_chain, leg_ik, m2q, q2m
+    n = LEN['climb_out']; F = Figure(n, tgt, fist); t = np.arange(n + 1) / 30.; W1, P1 = idle; J, C = tgt.J, tgt.C; one = {b: np.asarray(W1[b])[None] for b in NAMES}; ease = lambda a, b: (lambda u: u * u * (3 - 2 * u))(np.clip((t - a) / (b - a), 0, 1)); key = lambda T, V: PchipInterpolator(np.array(T, float), np.array(V, float))(np.clip(t, T[0], T[-1])); end = lambda *c: fk_chain(one, np.asarray(P1)[None], tgt, list(c))[c[-1]][0]; arm_chain = lambda q: ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'clavicle' + q, 'upperarm' + q, 'lowerarm' + q, 'hand' + q]
+
+    def mixin(R, b, w): a, c = m2q(R), m2q(one[b])[0]; c = c * np.where((a * c).sum(-1, keepdims=True) < 0, -1, 1); return q2m(unit(a * (1 - w)[:, None] + c * w[:, None]))
+    # pelvis: each push of a leg lifts it by one step and swings it over that foot
+    pel = key([0, .30, .64, .98, 1.30, 1.62, 1.9], [[0, -.620, -1.060], [-.012, -.455, -1.055], [-.022, -.135, -1.045], [.022, .165, -1.000], [-.020, .455, -.660], [.016, .870, -.200], P1]); pit = key([0, .30, .64, .98, 1.30, 1.62, 1.9], [[4, 5, 6, 4, -2, -8], [8, 11, 13, 11, 0, -10], [9, 12, 15, 13, 0, -8], [15, 19, 23, 21, 6, -2], [22, 26, 29, 28, 16, 8], [8, 11, 13, 13, 9, 6], [0, 0, 0, 0, 0, 0]]); m = ease(1.42, 1.9); F.pitch = pit[:, 0]; sway = 5 * np.sin(2 * np.pi * (t - .13) / .68) * (1 - ease(1.2, 1.5)); F.trunk(pel, [pit[:, i] for i in range(6)], [sway * k for k in (1, .4, -.2, -.6, -.3, 0)]); F.shrug(6 * (1 - m), 6 * (1 - m))
     for b in ('pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head', 'clavicle_l', 'clavicle_r'): F.W[b] = mixin(F.W[b], b, m); F.R[b] = F.W[b] @ C[b].T
-    # feet on the rungs at z = -0.36: left, right, then the left on the floor. (time, ankle x, y, z, foot pitch)
-    end = {q: P1 + 0 for q in ('_l', '_r')}; from anims import fk_chain
-    for q in end: end[q] = fk_chain({b: np.asarray(W1[b])[None] for b in NAMES}, np.asarray(P1)[None], tgt, ['pelvis', 'thigh' + q, 'calf' + q, 'foot' + q])['foot' + q][0]
-    step = {'_l': [(0, .130, -1.120, -.500, 40), (.14, .130, -.920, -.560, 46), (.30, .125, -.690, -.440, 6), (.60, .125, -.690, -.440, 16), (.70, .125, -.600, -.490, 48), (.84, .130, .030, -.390, 40), (.97, *end['_l'], 0), (1.6, *end['_l'], 0)],
-            '_r': [(0, -.130, -1.060, -.440, 12), (.34, -.130, -1.050, -.445, 30), (.47, -.130, -.640, -.580, 48), (.62, -.125, -.330, -.440, 6), (.93, -.125, -.330, -.440, 20), (1.05, -.125, -.180, -.480, 50), (1.20, -.130, .190, -.300, 34), (1.36, *end['_r'], 0), (1.6, *end['_r'], 0)]}
+    # feet: left, right, left, right on the steps, then both over the rim. (time, ankle x, y, z, foot pitch)
+    y = lambda k: STEP_Y - .29 * k + SOLE; Z = ANKLE_Z; e = {q: end('pelvis', 'thigh' + q, 'calf' + q, 'foot' + q) for q in ('_l', '_r')}; X = .105
+    step = {'_l': [(0, X, y(4), Z, 6), (.36, X, y(4), Z, 24), (.47, X, y(3) - .04, Z - .15, 44), (.60, X, y(2) + .05, Z - .04, 14), (.65, X, y(2), Z, 2), (1.00, X, y(2), Z, 24), (1.10, X, y(1) + .10, Z - .10, 46), (1.20, X + .02, .310, -.620, 40), (1.31, X + .02, SOLE, -.345, 0), (1.62, X + .02, SOLE, -.345, 16), (1.72, X + .02, SOLE + .070, -.230, 30), (1.84, *e['_l'], 0), (1.9, *e['_l'], 0)],
+            '_r': [(0, -X, y(4) - .16, Z - .12, 40), (.12, -X, y(4) + .06, Z - .13, 42), (.26, -X, y(3) + .05, Z - .04, 14), (.31, -X, y(3), Z, 2), (.68, -X, y(3), Z, 24), (.78, -X, y(2) + .02, Z - .14, 44), (.92, -X, y(1) + .05, Z - .04, 14), (.98, -X, y(1), Z, 2), (1.32, -X, y(1), Z, 26), (1.42, -X, y(0) + .16, Z + .02, 50), (1.50, -X, .345, -.500, 44), (1.63, *e['_r'], 0), (1.9, *e['_r'], 0)]}
     for q, ks in step.items():
-        ks = np.array(ks, float); a = key(ks[:, 0], ks[:, 1:4]); f = key(ks[:, 0], ks[:, 4]); hj = F.pel + mv(F.R['pelvis'], J['thigh' + q] - J['pelvis']); s = SIDE('foot' + q); X = np.tile(unit(np.array([1., 0, -.16 * s])), (n + 1, 1)); Fr = np.stack([X, X, X], -1); F.W['thigh' + q], F.W['calf' + q], e = leg_ik(hj, a, Fr, Fr, tgt.thigh, tgt.calf); F.info = {**getattr(F, 'info', {}), 'err' + q: np.abs(e - a).max()}; R = rot('x', f); T1 = np.asarray(W1['foot' + q]) @ C['foot' + q].T; wb = np.clip((t - .9) / .5, 0, 1); T1q = m2q(T1[None])[0]
-        rr = m2q(R); T1q = T1q * np.where((rr * T1q).sum(-1, keepdims=True) < 0, -1, 1); F.put('foot' + q, q2m(unit(rr * (1 - wb)[:, None] + T1q * wb[:, None]))); F.put('ball' + q, F.R['foot' + q] @ rot('x', -.35 * f * (wb > 0)))
-        for b in ('thigh', 'calf'): F.W[b + q] = mixin(F.W[b + q], b + q, np.clip((t - 1.5) / .1, 0, 1))
-    # hands: flat on the floor beyond the rim, pushing; then they swing back to the sides
+        ks = np.array(ks, float); a = key(ks[:, 0], ks[:, 1:4]); f = key(ks[:, 0], ks[:, 4]); hj = F.pel + mv(F.R['pelvis'], J['thigh' + q] - J['pelvis']); s = SIDE('foot' + q); ax = np.tile(unit(np.array([1., 0, -.20 * s])), (n + 1, 1)); Fr = np.stack([ax] * 3, -1); F.W['thigh' + q], F.W['calf' + q], got = leg_ik(hj, a, Fr, Fr, tgt.thigh, tgt.calf); F.info = {**getattr(F, 'info', {}), 'err' + q: np.abs(got - a).max()}; w = ease(1.45, 1.84); rr = m2q(rot('x', f)); T1 = m2q((one['foot' + q][0] @ C['foot' + q].T)[None])[0]; T1 = T1 * np.where((rr * T1).sum(-1, keepdims=True) < 0, -1, 1); F.put('foot' + q, q2m(unit(rr * (1 - w)[:, None] + T1 * w[:, None]))); toe = np.minimum(f, 26) * np.clip((SOLE + .05 - a[:, 1]) / .03, 0, 1) * (t > 1.31); F.put('ball' + q, F.R['foot' + q] @ rot('x', -toe))
+        for b in ('thigh', 'calf'): F.W[b + q] = mixin(F.W[b + q], b + q, ease(1.80, 1.9))
+    # hands: they climb the rails, hold on over the rim and let go
+    grip = {'_l': [(0, .06), (.36, .06), (.58, .47), (.94, .47), (1.13, 1.07), (1.60, 1.07)], '_r': [(0, .20), (.10, .20), (.32, .36), (.72, .36), (.92, .66), (1.05, .66), (1.25, 1.11), (1.62, 1.11)]}; off = {'_l': (1.58, 1.88), '_r': (1.60, 1.88)}
     for q, s in (('_l', 1), ('_r', -1)):
-        rest = fk_chain({b: np.asarray(W1[b])[None] for b in NAMES}, np.asarray(P1)[None], tgt, ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'clavicle' + q, 'upperarm' + q, 'lowerarm' + q, 'hand' + q])['hand' + q][0]; w = key([0, .92, 1.14, 1.36, 1.6], [[s * .265, .080, -.020], [s * .265, .084, -.010], [s * .310, .420, -.020], [s * .300, .760, .020], rest]); flat = frames(np.array([[-s * .10, -.10, 1.]]), np.array([[0., -s * 1., 0]]))[0]; k = np.clip((t - .86) / .5, 0, 1); k = k * k * (3 - 2 * k); H = mixin(np.tile(flat, (n + 1, 1, 1)), 'hand' + q, k); F.arm(q, w, np.array([s * .55, .15, -.85]), H)
-        for b in ('upperarm', 'lowerarm'): F.W[b + q] = mixin(F.W[b + q], b + q, np.clip((t - 1.42) / .18, 0, 1))
-        F.fingers(q, .15)
+        ks = np.array(grip[q]); (p, lean) = on_rail(key(ks[:, 0], ks[:, 1])); F.hold(q, np.stack([np.full(n + 1, s * RAIL_X), p[:, 0], p[:, 1]], 1), rot('x', np.minimum(lean, 78)) @ rot('y', np.full(n + 1, -s * 14.)), np.array([s * .70, -.62, -.25])); k = ease(*off[q]); H, held = F.W['hand' + q].copy(), F.at(*arm_chain(q)); F.arm(q, held * (1 - k)[:, None] + end(*arm_chain(q)) * k[:, None] + np.outer(np.sin(np.pi * k) * .05, [s, 0, 0]), np.array([s * .62, -.45, -.55]), mixin(H, 'hand' + q, k))
+        for b in ('upperarm', 'lowerarm'): F.W[b + q] = mixin(F.W[b + q], b + q, ease(1.78, 1.9))
+        F.fingers(q, .6, .92); L = {}
         for f in FINGERS:
-            for i in (1, 2, 3): b = f'{f}_0{i}{q}'; L = T_(F.W[PARENT[b]]) @ F.W[b]; L1 = np.asarray(W1[PARENT[b]]).T @ np.asarray(W1[b]); a, c = m2q(L), m2q(L1[None])[0]; c = c * np.where((a * c).sum(-1, keepdims=True) < 0, -1, 1); F.fing = getattr(F, 'fing', {}); F.fing[b] = q2m(unit(a * (1 - k)[:, None] + c * k[:, None]))
-        for f in FINGERS:
-            for i in (1, 2, 3): b = f'{f}_0{i}{q}'; F.W[b] = F.W[PARENT[b]] @ F.fing[b]
+            for i in (1, 2, 3): b = f'{f}_0{i}{q}'; a, c = m2q(T_(F.W[PARENT[b]]) @ F.W[b]), m2q(one[PARENT[b]][0].T[None] @ one[b])[0]; c = c * np.where((a * c).sum(-1, keepdims=True) < 0, -1, 1); w = np.clip(k * 2.2, 0, 1); L[b] = q2m(unit(a * (1 - w)[:, None] + c * w[:, None]))
+        for b in L: F.W[b] = F.W[PARENT[b]] @ L[b]
     return F.result()

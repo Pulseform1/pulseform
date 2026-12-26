@@ -1,0 +1,47 @@
+# Surfaces of STATION FOUR: painted steel skin (repeats both ways), a sheet of strips, a small atlas of papers and panels, glow colours.
+import hashlib, inspect, math, pickle
+import numpy as np
+import ph, tex, subtex, subthings as T, wrecktex
+from tex import Sheet, addn, fbm, lum
+from wrecktex import W, gw, growth, orm, swrap, tiled, row_of
+from subtex import enamel, metal
+from kit import Patch, lerp, png, shrink, sstep
+def skin():
+    """3.2 x 3.2 m of welded, white-painted plate: scratches, rust blooms with runs, a film of silt, a few settlers"""
+    rng = np.random.default_rng(51); S = tiled('green_metal_rust', 3, (30, 12)); L = lum(S['color']); d = L - gw(L, 14); f = lambda sx, sy, o=4: fbm(W, W, sx, sy, rng, o, True); big, mid, fine = f(160, 130), f(26, 22), f(2, 2, 2); c = np.array([.70, .70, .645]) * (1 + .05 * big + .03 * mid + .015 * fine + 1.2 * d)[..., None]; c = lerp(c, np.array([.60, .625, .56]) * (1 + .05 * mid)[..., None], (.7 * sstep(.1, .9, f(90, 120)))[..., None]); y, x = np.mgrid[0:W, 0:W]; hg = .08 * fine
+    wd = np.zeros((W, W)); rip = 1 + .3 * np.sin(np.arange(W) / 2.2)
+    for p in (0, 512): e = np.abs((y - p + W / 2) % W - W / 2); wd = np.maximum(wd, np.exp(-(e / 2.4) ** 2) * rip[None])
+    for k, p in ((0, 200), (1, 712)): e = np.abs((x - p + W / 2) % W - W / 2); wd = np.maximum(wd, np.exp(-(e / 2.4) ** 2) * rip[:, None] * ((y // 512) == k))
+    hg += 1.9 * wd; near = gw(wd, 7) * 2.4; bl = .55 * f(46, 46) + .32 * mid + .20 * fine + .42 * near; prim, rust = sstep(.62, .67, bl), sstep(.72, .80, bl); c = lerp(c, np.array([.45, .26, .17]) * (1 + .1 * fine)[..., None], prim[..., None]); c = lerp(c, np.array([.27, .165, .10]) * (1 + .35 * mid + .2 * fine)[..., None], rust[..., None]); src = rust * (np.random.default_rng(3).random((W, W)) < .05); dec = 1 - 1 / (25 + 190 * np.clip(fbm(1, W, 11, 1, rng, 1)[0] + .5, 0, 1.4)); st = np.clip(gw(subtex.run_down(np.tile(gw(src, (0, 1.)) * 2.6, (2, 1)), dec)[W:], (1.5, .8)), 0, 1); c = lerp(c, np.array([.46, .285, .16]), (st * .62)[..., None]); c = c * (1 - .16 * near * (1 - np.clip(wd, 0, 1)))[..., None]; hg += -1.3 * gw(prim * .5 + rust * .5, .7) + .5 * rust * fine
+    r = dict(color=np.clip(c, 0, 1), normal=addn(S['normal'] * [.5, .5, 1], swrap(gw(hg, .5), .9)), rough=np.clip(.50 + .3 * prim + .1 * big, .3, 1), ao=np.ones((W, W)), metal=rust * .2); return growth(r, rng, .26, True, lumps=.6)
+def plate_sign(t, w, h, bg, ink, px):
+    im, d = T.sheet(w, h, bg); d.rectangle(T.P(3, 3, w - 3, h - 3), outline=T.rgb(*ink), width=4); T.text(d, w / 2, h / 2, t, px, ink, bold=2); [T.screw(d, x, y, 2.4) for x in (9, w - 9) for y in (9, h - 9)]; a = T.arr(im); return dict(color=a, normal=subtex.up(h, w), rough=np.full((h, w), .55), ao=np.ones((h, w)), metal=np.zeros((h, w)))
+def parts():
+    """1024 x 1024 at 256 pixels per metre"""
+    rng = np.random.default_rng(52); s = Sheet(W, W, 256, 3); g = lambda r, a, l=1.: growth(r, rng, a, False, lumps=l); s.row('steel', g(metal(92, W, rng, (.42, .43, .42), .55, .7, .75, .08, tarnish=(.27, .165, .10)), .30)); s.row('orange', g(enamel(77, W, rng, (.72, .30, .10), wear=.70, edge=5, ew=.6), .24)); s.row('blue', g(enamel(77, W, rng, (.115, .20, .30), wear=.72, edge=5, ew=.6), .22)); s.row('yellow', g(enamel(52, W, rng, (.74, .55, .13), wear=.70, edge=4, ew=.6), .22)); s.row('black', g(metal(30, W, rng, (.075, .08, .085), .8, 0., .4, .2), .22, .4)); s.row('wood', g(row_of('rough_wood', 77, rng, (.40, .32, .22), 1.2, .8, seg=300), .30))
+    h = 128; y, x = np.mgrid[0:h, 0:W]; bar = np.maximum((x % 16) < 3.4, ((y + 2) % 32) < 4.4) * 1.; m = metal(h, W, rng, (.36, .37, .35), .6, .6, .7, .1, tarnish=(.24, .15, .10)); m['color'] = m['color'] * lerp(.10, 1., bar)[..., None]; m['ao'] = lerp(.35, 1., bar); m['normal'] = addn(m['normal'], tex.slope(gw(bar, .7) * 2.4, .8)); s.row('grate', g(m, .16, .3))
+    s.row('desk', g(enamel(77, W, rng, (.58, .56, .47), wear=.86, dirt=.6), .12, .3)); s.row('foam', g(metal(64, W, rng, (.66, .55, .33), .95, 0., .6, .22, tarnish=(.36, .28, .16)), .22, .4)); s.row('rack', enamel(52, W, rng, (.17, .18, .185), wear=.80, edge=4, ew=.6)); s.row('bronze', metal(36, W, rng, (.34, .36, .27), .55, .6, .6, .1, tarnish=(.20, .30, .25))); s.patches([('sign', g(plate_sign('STATION FOUR', 500, 108, (.115, .20, .30), (.84, .83, .76), 52), .20, .4)), ('four', g(plate_sign('4', 108, 108, (.70, .70, .645), (.115, .20, .30), 92), .20, .4)), ('air', g(plate_sign('AIR', 150, 60, (.70, .62, .16), (.08, .08, .08), 34), .15, .3))]); print('station parts used', s.y, 'of', s.h); return s
+def papers():
+    """512 x 512: what is left on desk and walls; the long strip shows the night the hydrophones heard it"""
+    rng = np.random.default_rng(77); it = {}; w, h = 500, 66; im, d = T.sheet(w, h, (.84, .82, .72)); [d.line(T.P(x, 0, x, h), fill=T.rgb(.62, .74, .72), width=1) for x in range(0, w, 10)]; [d.line(T.P(0, y, w, y), fill=T.rgb(.62, .74, .72), width=1) for y in range(3, h, 10)]; t = np.linspace(0, 1, 1500); A = .05 + .10 * np.exp(-((t - .18) / .03) ** 2) + .92 * np.exp(-((t - .66) / .060) ** 2) + .30 * np.exp(-((t - .82) / .05) ** 2); sig = A * (np.sin(t * 900) * .7 + .5 * np.random.default_rng(4).normal(0, 1, 1500)); d.line([(a * w * T.Q, (h / 2 - 30 * np.clip(v, -1.02, 1.02)) * T.Q) for a, v in zip(t, sig)], fill=T.rgb(.12, .12, .16), width=2); d.ellipse(T.P(276, 3, 384, 63), outline=T.rgb(.72, .10, .07), width=5); T.scribble(d, 392, 14, 470, 40, 11, (.72, .10, .07), 3); it['trace'] = (T.age(T.arr(im), .6), 2.4, .317)
+    w, h = 230, 130; im, d = T.panel(w, h, (.30, .32, .30)); d.rectangle(T.P(3, 3, w - 3, h - 3), outline=T.rgb(.14, .15, .14), width=3); d.rectangle(T.P(12, 14, 92, 72), fill=T.rgb(.02, .035, .035), outline=T.rgb(.1, .1, .1), width=4); [T.dial(d, 118 + 36 * i, 30, 13, (.80, .78, .68), (.1, .1, .1), 3.6, 5.8, (.02, .05, .0)[i], 6) for i in range(3)]; [T.toggle(d, 112 + 15 * i, 64, i % 3 > 0) for i in range(7)]; [d.ellipse(T.P(108 + 15 * i, 82, 116 + 15 * i, 90), fill=T.rgb(.12, .03, .03), outline=T.rgb(.5, .48, .4)) for i in range(7)]; [T.knob(d, 24 + 22 * i, 100, 8, .5 * i) for i in range(4)]; T.text(d, 160, 108, 'LIFE SUPPORT', 8, (.86, .84, .74), bold=1); [T.screw(d, x, y) for x in (8, w - 8) for y in (8, h - 8)]; it['panel'] = (T.arr(im), .80, .45)
+    w, h = 116, 190; im, d = T.panel(w, h, (.12, .125, .13)); y = 5
+    for k, hh in enumerate((26, 34, 18, 42, 26, 30)): d.rectangle(T.P(6, y, w - 6, y + hh - 3), fill=T.rgb(*[(.20, .21, .21), (.42, .41, .37), (.15, .155, .16)][k % 3]), outline=T.rgb(.05, .05, .05), width=2); [d.line(T.P(14, y + 5 + 4 * i, 60, y + 5 + 4 * i), fill=T.rgb(.04, .04, .04), width=2) for i in range(int((hh - 9) / 4))]; [d.ellipse(T.P(70 + 10 * i, y + hh / 2 - 4, 76 + 10 * i, y + hh / 2 + 2), fill=T.rgb(.05, .05, .05), outline=T.rgb(.4, .4, .38)) for i in range(3)]; y += hh
+    it['rack'] = (T.arr(im), .56, .92); it['log'] = (T.page('log'), .21, .297); it['typed'] = (T.page('typed'), .21, .297); it['sketch'] = (T.page('sketch'), .21, .297); it['graph'] = (T.page('graph'), .21, .297); it['photo0'] = (T.photo(0), .20, .15); it['photo1'] = (T.photo(1), .20, .15); it['keyboard'] = (T.keyboard(), .43, .17); im, d = T.sheet(84, 26, (.80, .78, .68)); d.rectangle(T.P(1.5, 1.5, 82.5, 24.5), outline=T.rgb(.2, .2, .2), width=2); T.text(d, 42, 13, 'VALE', 15, (.14, .15, .18), bold=1); it['vale'] = (T.age(T.arr(im), .5), .17, .053); im, d = T.sheet(84, 26, (.80, .78, .68)); d.rectangle(T.P(1.5, 1.5, 82.5, 24.5), outline=T.rgb(.2, .2, .2), width=2); T.text(d, 42, 13, 'SPARE', 13, (.14, .15, .18), bold=1); it['spare'] = (T.age(T.arr(im), .5), .17, .053)
+    N = 512; A = np.ones((N, N, 3)) * .3; rows = {}; x = y = hh = 0
+    for k, (a, w, h) in sorted(it.items(), key=lambda q: -q[1][0].shape[0]):
+        H, V = a.shape[:2]
+        if x + V + 4 > N: x, y, hh = 0, y + hh, 0
+        assert y + H + 4 <= N, (k, 'full'); A[y:y + H + 4, x:x + V + 4] = np.pad(a, ((2, 2), (2, 2), (0, 0)), 'edge'); rows[k] = Patch((x + 2.6) / N, (y + 2.6) / N, (x + V + 1.4) / N, (y + H + 1.4) / N, w, h); x += V + 4; hh = max(hh, H + 4)
+    y += hh; x = 0
+    for k in ('paper', 'cream', 'dark', 'black', 'red', 'mustard', 'blue', 'grey', 'silver', 'orange', 'teal', 'white', 'glass', 'brown'):
+        c = np.asarray(T.SW[k]) * .86; v = np.clip((np.arange(20) - 4.5) / 10., 0, 1)[:, None]; A[y:y + 20, x:x + 20] = np.clip(c * (1 + .03 * fbm(20, 20, 2, 2, rng) + .25 * np.exp(-((v - .42) / .13) ** 2) - .2 * sstep(.62, 1, v))[..., None], 0, 1); rows['c_' + k] = Patch((x + 6) / N, (y + 5) / N, (x + 14) / N, (y + 15) / N, .1, .1); x += 20
+    print('station papers used', y + 20, 'of', N); f = lambda a: a; gr = fbm(N, N, 26, 20, rng, 4); A = lerp(A, A * np.array([.62, .64, .54]), (.55 * sstep(-.1, .9, gr))[..., None]); return rows, png(np.clip(A, 0, 1))
+def cached(name):
+    src = ''.join(inspect.getsource(m) for m in (tex, subtex, wrecktex, T, inspect.getmodule(cached))); f = ph.RAW / f's_{name}_{hashlib.md5(src.encode()).hexdigest()[:10]}.pkl'
+    if f.exists(): return pickle.loads(f.read_bytes())
+    for o in ph.RAW.glob(f's_{name}_*.pkl'): o.unlink()
+    q = globals()[name](); r = (None, png(q['color']), png(q['normal'] * .5 + .5), shrink(png(orm(q)), W // 2, W // 2)) if isinstance(q, dict) else q if isinstance(q, tuple) else (q.rows, *q.images(2)); f.write_bytes(pickle.dumps(r)); (ph.RAW / f's_{name}.png').write_bytes(r[1]); return r
+if __name__ == '__main__':
+    import sys
+    for q in sys.argv[1:]: cached(q)

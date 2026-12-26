@@ -1,0 +1,18 @@
+{
+ "id": "octopus",
+ "kind": "model",
+ "file": "models/octopus.glb",
+ "bytes": 680476,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "animal",
+  "mollusc"
+ ],
+ "common": "Common octopus",
+ "latin": "Octopus vulgaris",
+ "length": 0.9,
+ "speed": 0.12,
+ "move": "float b = sin(t * 1.5) * .5 + .5 * sin(t * 1.5 - .6); p += (p - vec3(0., .135, -.09)) * vec3(1., 1., .5) * sway.r * b * mix(.045, .10, k); float g = sway.g, f = t * .75 + sway.b * 43. - g * 3.2; p += vec3(sin(f), .55 + .45 * sin(f * .83 + 2.), cos(f * .91)) * g * g * mix(.022, .050, k); p.y += max(0., sin(t * .33 + sway.b * 21.)) * g * (1. - g) * .05; p.x += sway.a * b * .004; p *= 1.;"
+}

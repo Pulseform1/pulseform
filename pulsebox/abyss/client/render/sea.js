@@ -38,6 +38,9 @@ vec3 tone(vec3 c){ c *= F[4].w; float l = dot(c, vec3(.25, .6, .15)); c = mix(c,
 export const OUT = `layout(location = 0) out vec4 o0; ${TONE}
 #ifdef HDR
 void put(vec3 c, float a){ o0 = vec4(c, a); }
+void putSee(vec3 c, float a){ o0 = vec4(c, a); }
 #else
 void put(vec3 c, float a){ c = tone(c) + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) * .0055; o0 = vec4(c, dot(c, vec3(.3, .59, .11))); }
-#endif`;
+void putSee(vec3 c, float a){ o0 = vec4(tone(c), a); }
+#endif
+// put: solid things (in the light presets the alpha carries the brightness for the edge smoothing). putSee: things one can see through`;

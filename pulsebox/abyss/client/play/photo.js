@@ -16,7 +16,7 @@ export class Photo {
   }
   setLamp(on) { this.lamp = on; this.G.bus.emit('lamp', on); }
   lights() { // the lamp on the rig, and the strobe for the moment of the picture
-    const G = this.G, P = G.player, st = G.stats(), c = P.camPos; if (P.aboard || P.dead) return; P.forward(f); const o = G.held?.lampPos || v.copy(c).addScaledVector(f, .3); if (this.lamp) G.lamps.add(o, st.reach, d.copy(c).addScaledVector(f, 11).sub(o).normalize(), st.beam, 3.6 * st.lamp, 3.3 * st.lamp, 2.75 * st.lamp, 0, 6); if (this.flash > 0) G.lamps.add(v.copy(c).addScaledVector(f, .2), st.strobe * 2.1, f, .5, 13, 12.6, 11.8, 0, 50);
+    const G = this.G, P = G.player, st = G.stats(), c = P.camPos; if (P.aboard || P.dead) return; P.forward(f); const o = G.held?.lampPos || v.copy(c).addScaledVector(f, .3); if (this.lamp) G.lamps.add(o, st.reach, d.copy(c).addScaledVector(f, 11).sub(o).normalize(), st.beam, 5.2 * st.lamp, 4.8 * st.lamp, 4 * st.lamp, 0, 6); if (this.flash > 0) G.lamps.add(v.copy(c).addScaledVector(f, .2), st.strobe * 2.1, f, .5, 13, 12.6, 11.8, 0, 50);
   }
   // everything in the frame, best first
   look(all) {

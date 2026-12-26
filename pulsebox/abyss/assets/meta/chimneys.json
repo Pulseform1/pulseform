@@ -1,0 +1,12 @@
+{
+ "id": "chimneys",
+ "kind": "model",
+ "file": "models/chimneys.glb",
+ "bytes": 949872,
+ "source": "original geometry (Python and Blender); surfaces made from Poly Haven scans: coral_fort_wall_03 coral_ground_02",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "built"
+ ]
+}

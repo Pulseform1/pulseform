@@ -1,0 +1,19 @@
+{
+ "id": "leviathan",
+ "kind": "model",
+ "file": "models/leviathan.glb",
+ "bytes": 1536048,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "animal",
+  "whale",
+  "glow"
+ ],
+ "common": "The Bloop",
+ "latin": "unknown to science",
+ "length": 60,
+ "speed": 2.4,
+ "move": "float s = 0.500 - p.z / 60.00, q = max(0., s - 0.27), f = t * 0.620 - s * 2.60, a = 3.600 * mix(.55, 1.2, k) * 1.877, A = a * q * q, m = (2.60 * cos(f) * A - sin(f) * a * 2. * q) / 60.00, r = inversesqrt(1. + m * m); p.z -= p.y * m * r; p.y = sin(f) * A + p.y * r; float g = sin(t * .31 - 1.) * .5 + sin(t * .62 - s * 2.6 + .6) * .5; p.y += g * sway.g * 1.5 * mix(.6, 1.1, k); p.z -= (g * .5 + .3) * sway.g * .9; p.y -= sway.b * (.30 + .30 * sin(t * .23) + 1.2 * max(0., k - .8)); float e = pow(max(0., sin(t * .23 + 2.)), 14.); p.y += (-0.237 - p.y) * sway.a * e; p.x += sign(p.x) * sway.a * e * .07;"
+}
