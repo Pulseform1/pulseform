@@ -47,11 +47,11 @@ export async function io() {
 
 // quiet KTX2 encoder. kind: 'color' (sRGB) | 'data' (linear) | 'normal'
 const decode = async b => { const { data, info } = await sharp(b).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { data: new Uint8Array(data), width: info.width, height: info.height }; };
-export async function ktx2(png, kind, { q = 215, uastc = false } = {}) {
+export async function ktx2(png, kind, { q = 215, uastc = false, rdo = 1.5 } = {}) {
   const w = process.stdout.write, l = console.log, e = console.error; process.stdout.write = () => true; console.log = console.error = () => {};
   try {
     return Buffer.from(await encodeToKTX2(new Uint8Array(png), {
-      isUASTC: uastc, qualityLevel: q, compressionLevel: 2, needSupercompression: uastc, enableRDO: uastc, rdoQualityLevel: 1.5, uastcLDRQualityLevel: 1,
+      isUASTC: uastc, qualityLevel: q, compressionLevel: 2, needSupercompression: uastc, enableRDO: uastc, rdoQualityLevel: rdo, uastcLDRQualityLevel: 1,
       generateMipmap: true, isNormalMap: kind === 'normal', isPerceptual: kind === 'color', isSetKTX2SRGBTransferFunc: kind === 'color', imageDecoder: decode }));
   } finally { process.stdout.write = w; console.log = l; console.error = e; }
 }
@@ -65,6 +65,7 @@ export async function compressTextures(doc, sizes, opt = {}) {
   const kinds = new Map();
   for (const m of doc.getRoot().listMaterials()) {
     const set = (t, k) => { if (t && !kinds.has(t)) kinds.set(t, k); };
+    if (opt.light && m.getOcclusionTexture() !== m.getMetallicRoughnessTexture()) set(m.getOcclusionTexture(), 'light');          // switch "ktx":{"light":{…}}: the occlusion slot holds baked RGB light, keeps its own size and quality
     set(m.getBaseColorTexture(), 'color'); set(m.getNormalTexture(), 'normal'); set(m.getMetallicRoughnessTexture(), 'data'); set(m.getOcclusionTexture(), 'data'); set(m.getEmissiveTexture(), 'color');
   }
   for (const t of doc.getRoot().listTextures()) {

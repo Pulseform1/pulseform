@@ -28,7 +28,7 @@ export const QUESTS = [
   { id: 'go', chapter: 'Five pages', title: 'Set a course for the Marigold', text: 'Use the chart table and let Odessa drive, or take the helm yourself.', on: 'at:marigold', where: 'chart', pts: 40 },
   { id: 'page2', chapter: 'Five pages', title: 'Search the wreck for the second page', text: 'Ines came here to think. She had a favourite spot in the bow.', on: 'page2', where: 'page2', pts: 80 },
   { id: 'page3', chapter: 'Five pages', title: 'Follow her into the kelp', text: 'The next hydrophone stands in the middle of the forest, where it is thickest.', on: 'page3', where: 'page3', pts: 80 },
-  { id: 'page4', chapter: 'Five pages', title: 'Go down to the ledge in the Well', text: 'Fifty-seven metres. You need a better suit than the one you came in.', on: 'page4', where: 'page4', pts: 120 },
+  { id: 'page4', chapter: 'Five pages', title: 'Go down to the ledge in the Well', text: 'Sixty metres. You need a better suit than the one you came in.', on: 'page4', where: 'page4', pts: 120 },
   { id: 'page5', chapter: 'Five pages', title: 'Swim to Station Four', text: 'Eighty-four metres, on the wall. Lantern needs a stronger hull to wait for you there.', on: 'page5', where: 'page5', pts: 160 },
   { id: 'edge', chapter: 'It answers', title: 'Take Lantern to the Long Drop and wait for the night', text: 'Odessa will switch off the engines. Tobias will play the call at half speed. Bring the camera.', on: 'call', where: 'drop', pts: 60 },
   { id: 'proof', chapter: 'It answers', title: 'Take the picture', hint: 'photo', text: 'Nobody will believe you otherwise.', on: 'snap:leviathan', pts: 300 },
