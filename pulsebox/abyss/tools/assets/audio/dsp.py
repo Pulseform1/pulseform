@@ -52,7 +52,7 @@ def curve(pts, n, log=False, smooth=0.):
     if smooth: k = max(1, secs(smooth)); e = uniform_filter1d(uniform_filter1d(e, k, mode='nearest'), k, mode='nearest')
     return db(e) if log else e
 
-def place(buf, x, t, g=1.):
+def place(buf, x, t=0, g=1.):
     """add x into buf at t seconds"""
     i = secs(t) if isinstance(t, float) else int(t); j = max(0, -i); i = max(0, i); n = min(buf.shape[-1] - i, x.shape[-1] - j)
     if n > 0: buf[..., i:i + n] += g * (x[..., j:j + n] if x.ndim == buf.ndim or x.ndim == 1 else mono(x)[j:j + n])
@@ -191,6 +191,12 @@ def seam(x):
     """the loop point as the game plays it: 3 s before, the equal-power overlap, 3 s after"""
     x = np.atleast_2d(x); k, p, q = secs(FOLD), secs(SKIP), secs(3); n = x.shape[1] - k - 2 * p; a = np.arange(k) / k * np.pi / 2
     return np.concatenate([x[:, p + n - q:p + n], x[:, p:p + k] * np.sin(a) + x[:, p + n:p + n + k] * np.cos(a), x[:, p + k:p + k + q]], 1)
+def grid(f):
+    """nearest pitch that stays in phase at the loop point, whether the game overlaps the ends or the file is simply repeated; for loops whose length is a multiple of LAP"""
+    return np.round(np.asarray(f, float) * LAP) / LAP
+def steady(x):
+    """for hums and rhythms that repeat every length - LAP: two halves in step add up louder than noise does where the game overlaps them, so take that back"""
+    x = np.atleast_2d(x).copy(); k, p, n = secs(FOLD), secs(SKIP), x.shape[1] - secs(LAP); a = np.arange(k) / k * np.pi / 2; g = 1 / (np.sin(a) + np.cos(a)); x[:, p:p + k] *= g; x[:, p + n:p + n + k] *= g; return x
 
 # ---------------------------------------------------------------- export
 def trim(x, floor=-56., tail=.03):

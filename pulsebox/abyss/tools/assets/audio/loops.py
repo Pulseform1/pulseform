@@ -17,6 +17,13 @@ def ring(x, T, ov=1.5):
     """make generated material circular: x must be T + ov long; its tail is folded into its head with an equal-power fade"""
     n, k = secs(T), secs(ov); a = np.arange(k) / k * np.pi / 2; y = x[..., :n].copy(); y[..., :k] = y[..., :k] * np.sin(a) + x[..., n:n + k] * np.cos(a); return y
 
+def around(x, f):
+    """run filters over circular material so that it stays circular: they start in the state they will end in"""
+    k = secs(1.); return f(np.concatenate([x[..., -k:], x], -1))[..., k:]
+def round_seg(k, t0, T, f, ch=2, **m):
+    """a stretch of a recording, filtered by f and closed into a ring of T seconds"""
+    x, p = seg(k, t0, T + 1.5, ch=ch, **m); return ring(f(x)[..., p:], T)
+
 # Single loud drops or leaf hits are held back in the layers: in a loop they would turn into a tick that everybody notices.
 # ---------------------------------------------------------------- sea
 def waves_shore():

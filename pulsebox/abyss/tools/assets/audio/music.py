@@ -1,4 +1,4 @@
-# The score of ABYSS: six short pieces composed for this game and rendered from CC0 instrument recordings (see instruments.py).
+# The score of ABYSS: short pieces composed for this game and rendered from CC0 instrument recordings (see instruments.py).
 # One motif runs through all of them: fifth, octave, seventh, third. Bright over the island (A D C# F#), minor at night, and in the deep its
 # last note slips a half-step the wrong way.
 # Notation: "A4:1.5 D5:1.5 r:1 D3+A3:4@.4" is a line of notes with lengths in beats, r is a rest, + stacks a chord, @ sets the strength.
@@ -25,12 +25,12 @@ class Piece:
                 for j, nt in enumerate(notes.split('+')):
                     s.log.append((t, end, I.midi(nt), stem)); s.lay(stem, t + s.rng.normal(0, loose) + j * .011 * (loose > 0), f(nt, max(.2, end - t), float(np.clip(u - .02 * j, .05, 1)), **k), gain)
             x += d
-    def finish(s, levels, ir, lu=-19., air=0., low=0., ride=None, note=''):
+    def finish(s, levels, ir, lu=-19., air=0., low=0., ride=None, note='', lib=('vsco2', 'synth'), kbps=None, out=4.):
         """levels: stem -> (loudness in LUFS, reverb amount); ride: (seconds, dB) moves of the conductor's hand"""
         dry, wet = np.zeros((2, s.n)), np.zeros((2, s.n))
         for k, x in s.b.items(): l, w = levels[k]; x = x * db(l - lufs(x)); dry += x; wet += w * x
-        w = conv(hp(wet, 90, 1), ir, 0.); y = dry + w * rms(dry) / max(rms(w), 1e-9) * min(1., .9 * rms(wet) / rms(dry)); y = eq(hp(y, 27, 2), ('low', 110, low), ('high', 2100, air * .8), ('high', 5200, air)); y = y * curve(ride, s.n, True, 1.5) if ride else y; y = fade(y, .01, min(4., s.n / SR * .1))
-        y = y * db(lu - lufs(y)); y = limit(y, -2., .006, .15); save(s.id, limit(y * db(lu - lufs(y)), -2., .006, .15), 'music', ['vsco2', 'synth'], note=note)
+        w = conv(hp(wet, 90, 1), ir, 0.); y = dry + w * rms(dry) / max(rms(w), 1e-9) * min(1., .9 * rms(wet) / rms(dry)); y = eq(hp(y, 27, 2), ('low', 110, low), ('high', 2100, air * .8), ('high', 5200, air)); y = y * curve(ride, s.n, True, 1.5) if ride else y; y = fade(y, .01, min(out, s.n / SR * .1))
+        y = y * db(lu - lufs(y)); y = limit(y, -2., .006, .15); save(s.id, limit(y * db(lu - lufs(y)), -2., .006, .15), 'music', list(lib), kbps=kbps, note=note)
 piano, harp, glock = I.piano, I.harp, I.glock
 def strings(name, attack=.45, release=.9, **k): return lambda n, d, v, **q: I.bowed(name, n, d, v, **{**dict(attack=min(attack, d * .5), release=release), **k, **q})
 def chords(p, stem, bar, text, dur, vel=.5, seed=0, **k):
@@ -122,7 +122,37 @@ def deep():
     for k in ('drone', 'floor'): p.b[k] = eq(p.b[k], *[('peak', 36.71 * h, -20., 9.) for h in (5, 10, 15, 20)])                                         # a bowed low D carries a faint F sharp in its overtones; without it the note loses all comfort
     p.finish(dict(drone=(-24., .6), floor=(-25., .4), sub=(-34., 0.), breath=(-27.5, .9), climb=(-30.5, 1.), piano=(-24., 1.), metal=(-33., 1.)), hall((9., 6., 1.8), .06, 306, .2, 3600), lu=-20., air=0., ride=[(0, -6), (14, -3), (30, -.5), (44, 2.5), (49, 3), (53, -3), (60, -5)], note='D phrygian, free time')
 
-ALL = [theme, day_1, day_2, night, under, deep]
+def lantern():
+    """At home under water. A slow waltz for a kitchen the size of a cupboard: felt piano, a squeeze-box breathing in the corner, strings when the kettle is on. D major, in tune with the boat's own hum. Loops."""
+    p = Piece('music_lantern', 72, 3, 30, 0., 107, {10: 1.03, 18: 1.05, 24: 1.08, 29: 1.05}); P = lambda t, b, v, **k: p.line('piano', piano, t, b, vel=v, ped=3, felt=1.25, **k); Q = lambda t, b, v, **k: p.line('box', I.squeeze, t, b, vel=v, loose=0., gain=k.pop('gain', 0.), **k)
+    P('r:2 A4:1 D5:2 C#5:1 F#4:2 A4:1 B4:2 D5:1 A4:3 A4:1 D5:1 E5:1 F#5:2 D5:1 E5:1.5 D5:.5 B4:1 C#5:2 A4:1 D5:2 C#5:1 F#4:1 A4:1 D5:1 B4:2 A4:.5 B4:.5 C#5:2 A4:1 G4:2 B4:1 A4:2 D5:1 E5:1 D5:1 B4:1 A4:3', 2, .46, shape=.05)       # the motif, gone domestic
+    P('D2:1 F#3:2 B1:1 D3:2 G2:1 B3:2 A2:1 G3:2 F#2:1 A3:2 G2:1 B3:2 E2:1 G3:2 A2:1 E3:1 C#4:1 D2:1 A2:1 F#3:1 B1:1 F#2:1 D3:1 G2:1 D3:1 F#3:1 F#2:1 C#3:1 A3:1 E2:1 B2:1 D3:1 F#2:1 D3:1 A3:1 G2:1 D3:1 B3:1 A2:1 E3:1 A3:1', 3, .31)
+    P('B1:1 F#2:1 D3:1 A1:1 F#2:1 C#3:1 G2:1 D3:1 F#3:1 G2:1 D3:1 Bb3:1 A2:1 D3:1 F#3:1 A2:1 E3:1 G3:1 D2:1 A2:1 F#3:1 D2:1 B2:1 G3:1 D2:1 A2:1 F#3:1 D2:1 B2:1 G3:1 D2+A2:3', 19, .3, shape=.03)
+    P('r:1 A4:.5@.3 D5:1.5@.32 r:3 r:1 F#4:.5@.3 B4:1.5@.32 r:3 r:1 A4:.5@.28 D5:1.5@.3 r:3 D5:2 A4:1 r:1 B4:1 D5:1 A4:3 r:1 G4:1 B4:1 F#4:3', 19, .4)
+    Q('D4+A4:3 D4+E4+A4:3', 1, .34, attack=1.2, release=1.2); Q('r:3 G4+B4:3 E4+A4:2.6', 8, .24, attack=.6, release=.9); Q('D4+F#4:3 C#4+F#4:3 D4+B4:3 D4+Bb4:3 D4+A4:3 C#4+G4:2.7', 19, .3, attack=.5, release=.7); Q('D4+F#4:3 D4+G4:3 D4+F#4:3 D4+E4+G4:3 D4+A4:3', 25, .33, attack=.6, release=1.4)       # it leans on every chord, never on the beat
+    p.line('low', strings('cello', .7, 1.2, dark=1.35), 'F#2:3 G2:3 E2:3 A2:3 D3:3 B2:3 G2:3 F#2:3 E2:3 F#2:3 G2:3 A2:3 B2:3 A2:3 G2:3 G2:3 A2:3 A2:3 D2:3 D2:3 D2:3 D2:3 D2:3', 7, vel=.36, loose=0., shape=.08)
+    p.line('mid', strings('viola', .8, 1.2, dark=1.35), 'A3:3 A3:3 B3:3 A3:3 B3:3 A3:3 B3:3 D4:2 C#4:1 D4:3 C#4:3 B3:3 Bb3:3 A3:3 G3:3 A3:3 B3:3 A3:3 B3:3 A3:3', 11, vel=.3, loose=0., shape=.08)
+    p.line('song', strings('violin', .55, 1.1, dark=1.45), 'F#5:3 E5:2 C#5:1 D5:3 D5:2 E5:1 F#5:2 A5:1 E5:3 D5:4', 19, vel=.36, loose=0., shape=.12)
+    chords(p, 'pad', 1, 'D3 A3 E4 | D3 A3 E4 | D3 F#3 A3 | D3 F#3 B3 | G3 B3 D4 | G3 A3 D4 | F#3 A3 D4 | G3 B3 D4 | G3 B3 D4 | E3 A3 C#4 | D3 F#3 A3 | D3 F#3 B3 | D3 B3 D4 | F#3 A3 C#4 | G3 B3 D4 | F#3 A3 D4 | G3 B3 E4 | E3 G3 A3 | F#3 B3 D4 | F#3 A3 C#4 | D3 B3 D4 | G3 Bb3 D4 | F#3 A3 D4 | G3 A3 C#4 | F#3 A3 D4 | G3 B3 D4 | F#3 A3 D4 | G3 B3 D4', 3, .42, 360, open_=.55, attack=1., release=1.8)
+    p.finish(dict(piano=(-20.5, .42), box=(-26., .5), low=(-29., .45), mid=(-32., .45), song=(-29., .6), pad=(-34., .3)), hall((1.9, 1.6, .8), .012, 308, .03, 7000), lu=-20., air=2.5, low=-1.5, ride=[(0, -.5), (25, 0), (47, 1.4), (58, .8), (75, -1.5)], note='D major waltz, 72 bpm, loops', lib=('vsco2', 'vcsl', 'synth'), kbps=96, out=2.6)
+
+def wonder():
+    """Something grand comes out of the blue for the first time. The motif opens upwards instead of falling, and the harmony steps where you do not expect it. Plays once."""
+    p = Piece('music_wonder', 60, 4, 6, 4.2, 108, {4: 1.06, 5: 1.06}); T = p.time; B = lambda st, nm, bar, beat, n, d, v, at=1.2, rel=1.8, **k: p.lay(st, T(bar, beat), I.bowed(nm, n, d, v, at, rel, **k))
+    for b, n, d in ((1, 'D2', 7.6), (3, 'Bb1', 3.6), (4, 'C2', 3.8), (5, 'D2', 7.)): B('bass', 'cello', b, 1, n, d, .46, 1. if b > 1 else 2.4, 1.6, dark=1.3); p.lay('sub', T(b), I.sub(I.midi(n) - 12, d * .9, .5, 1., 1.8))
+    p.line('horn', lambda n, d, v, **k: I.bowed('horn', n, d, v, min(.35, d * .4), .55, dark=1.15), 'r:1 A3:1 D4:1.5 C#4:.5 F#4:3 r:1 F4:2 G4:1 A4:1 G4:2 A4:1 B4:1 A4:4', 1, vel=.44, loose=0., shape=.16)                                          # fifth, octave, seventh, and then up
+    for b, beat, ns, d, v in ((2, 1, ('A3', 'D4'), 3.8, .28), (3, 1, ('Bb3', 'D4', 'F4'), 3.8, .36), (4, 1, ('C4', 'E4', 'G4'), 3.9, .42), (5, 1, ('D4', 'F#4', 'A4'), 5.6, .46)):
+        for n in ns: B('mid', 'viola', b, beat, n, d, v, 1.1, 1.8, dark=1.25)
+    for b, beat, n, d, v in ((2, 3, 'A4', 2., .2), (3, 1, 'D5', 3.8, .28), (3, 1, 'A4', 3.8, .26), (4, 1, 'E5', 3.9, .36), (4, 1, 'B4', 3.9, .3), (5, 1, 'F#5', 5.8, .46), (5, 1, 'A5', 5.8, .4), (5, 3, 'E5', 3.6, .3)): B('high', 'violin', b, beat, n, d, v, 1.2, 2.2, dark=1.3)
+    H = lambda t, bar, beat, v: p.line('harp', harp, t, bar, beat, vel=v, ped=4, shape=.08); e = lambda s_, d: ' '.join(f'{n}:{d}' for n in s_.split())
+    H(e('D3 A3 E4 A4 B4 E5', '.5'), 1, 2, .3); H(e('A3 D4 F#4 A4 D5 E5 F#5 A5', '.5'), 2, 1, .34); H(e('Bb2 F3 D4 F4 A4 C5 D5 F5', '.5'), 3, 1, .38); H(e('C3 G3 E4 G4 B4 D5 E5 G5 B5 D6 E6 G6 B6', '.3'), 4, 1, .42); H(e('D3 A3 D4 F#4 A4 D5 E5 F#5 A5 D6 E6 F#6 A6', '.25'), 5, 1, .46)
+    P = lambda t, b, v, **k: p.line('piano', piano, t, b, vel=v, ped=4, **k); P('D1+D2:4 r:4 Bb1:4 C2:4 D1+D2+A2:5', 1, .42); P('r:4 r:4 r:4 r:4 F#4+A4:1 D5:1 E5:1 A5:4', 1, .42)
+    for t, n, d, v in ((1.2, 'D5', 5., .3), (5.6, 'A5', 4.5, .3), (9., 'D5', 3.6, .26), (17.6, 'A5', 6.5, .4), (18.4, 'E5', 6., .32), (20.2, 'D6', 5., .3)): p.lay('glass', t, I.bowed('glass', n, d, v, 1.6, 2.6, dark=1.2))
+    for t, n, v in ((17.2, 'A5', .3), (17.75, 'E6', .26), (18.5, 'F#6', .24), (19.6, 'A6', .16)): p.lay('spark', t, I.vibes(n, 3., v))
+    chords(p, 'pad', 1, 'D3 A3 E4 | D3 F#3 A3 E4 | Bb2 F3 A3 D4 | C3 G3 B3 E4 | D3 A3 E4 F#4 | D3 A3 E4', 4, .5, 380, attack=1.6, release=2.6)
+    p.finish(dict(bass=(-25., .5), sub=(-36., 0.), horn=(-22.5, .8), mid=(-27., .6), high=(-25., .8), harp=(-26., .6), piano=(-25., .7), glass=(-33., 1.), spark=(-34., 1.), pad=(-28., .4)), hall((4.8, 4., 1.8), .035, 309, .07, 7500), lu=-19., air=4., low=-1., ride=[(0, -4), (6, -2), (12, 1.), (17.2, 4.), (20, 2.5), (24, -1.), (29, -3)], note='D major by way of B flat and C, 60 bpm', lib=('vsco2', 'vcsl', 'synth'), kbps=96, out=3.2)
+
+ALL = [theme, day_1, day_2, night, under, deep, lantern, wonder]
 if __name__ == '__main__':
     import sys
     for f in ALL:

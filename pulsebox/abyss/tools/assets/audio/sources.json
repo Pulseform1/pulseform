@@ -525,10 +525,171 @@
    143653
   ]
  },
+ "dolphin_spotted": {
+  "file": "dolphin_spotted.mp3",
+  "url": "https://www.fisheries.noaa.gov/s3/2023-04/Stfr-Multisound-NOAA-PAGroup-01-atlantic-spotted-dolphin-clip.mp3",
+  "page": "https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals",
+  "title": "Atlantic spotted dolphin",
+  "author": "NOAA Fisheries, NEFSC Passive Acoustics Branch",
+  "licence": "Public domain (US Government work, NOAA)"
+ },
+ "dolphin_beaked": {
+  "file": "dolphin_beaked.mp3",
+  "url": "https://www.fisheries.noaa.gov/s3/2023-04/Laal-multisound-NOAA-PAGroup-01-white-beaked-dolphin-clip.mp3",
+  "page": "https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals",
+  "title": "White-beaked dolphin",
+  "author": "NOAA Fisheries, NEFSC Passive Acoustics Branch",
+  "licence": "Public domain (US Government work, NOAA)"
+ },
+ "dolphin_bottlenose": {
+  "file": "dolphin_bottlenose.mp3",
+  "url": "https://www.fisheries.noaa.gov/s3/2023-04/Tutr-multisound-NOAA-PAGroup-03-bottlenose-dolphin-clip.mp3",
+  "page": "https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals",
+  "title": "Bottlenose dolphin",
+  "author": "NOAA Fisheries, NEFSC Passive Acoustics Branch",
+  "licence": "Public domain (US Government work, NOAA)"
+ },
+ "grouper": {
+  "file": "grouper.mp3",
+  "url": "https://www.fisheries.noaa.gov/s3/2023-04/Epmo-pulses-NOAA-PAGroup-01-red-grouper-clip.mp3",
+  "page": "https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-fish-and-invertebrates",
+  "title": "Red grouper",
+  "author": "NOAA Fisheries, NEFSC Passive Acoustics Branch",
+  "licence": "Public domain (US Government work, NOAA)"
+ },
+ "toadfish": {
+  "file": "toadfish.mp3",
+  "url": "https://www.fisheries.noaa.gov/s3/2023-04/Opsp-tonal-NOAA-PAGroup-01-amplified-LPfilter500-toadfish-clip.mp3",
+  "page": "https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-fish-and-invertebrates",
+  "title": "Toadfish",
+  "author": "NOAA Fisheries, NEFSC Passive Acoustics Branch",
+  "licence": "Public domain (US Government work, NOAA)"
+ },
+ "reef_grays": {
+  "file": "reef_grays.mp3",
+  "url": "https://www.fisheries.noaa.gov/s3/2023-04/Sdsc01-HourlySancSdCompiled-GRNMS-NOAA-PAGroup-26-amplified-soundscape-clip.mp3",
+  "page": "https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-environmental-and-anthropogenic",
+  "title": "Soundscape, Gray's Reef National Marine Sanctuary",
+  "author": "NOAA Fisheries, NEFSC Passive Acoustics Branch",
+  "licence": "Public domain (US Government work, NOAA)"
+ },
+ "fumarole": {
+  "file": "fumarole.mp3",
+  "url": "https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/yell-NorrisPorcelainBasinFumerole.mp3",
+  "page": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-fumaroles.htm",
+  "title": "Fumarole (large), Norris Geyser Basin, Yellowstone",
+  "author": "NPS / Jennifer Jerrett",
+  "licence": "Public domain (US National Park Service)"
+ },
+ "dragon_spring": {
+  "file": "dragon_spring.mp3",
+  "url": "https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/yell-DragonsMouth.mp3",
+  "page": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-dragonsmouth.htm",
+  "title": "The Dragon's Mouth spring, Yellowstone",
+  "author": "NPS / David Restivo",
+  "licence": "Public domain (US National Park Service)"
+ },
+ "shrimp_kalk": {
+  "file": "shrimp_kalk.mp3",
+  "url": "https://archive.org/download/aporee_38523_44034/SnappingShrimps.mp3",
+  "page": "https://archive.org/details/aporee_38523_44034",
+  "title": "Kalk Bay Harbour, South Africa - Snapping Shrimps",
+  "author": "Neville Smithers (radio aporee)",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "motor_electric": {
+  "file": "motor_electric.wav",
+  "url": "https://archive.org/download/aporee_53886_61605/FishingBoatElectricMotor.wav",
+  "page": "https://archive.org/details/aporee_53886_61605",
+  "title": "Simpson Park Lake, Valley Park, Missouri, USA - Fishing Boat Electric Motor",
+  "author": "Pierrot Desperes (radio aporee)",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "hull_deep": {
+  "file": "hull_deep.wav",
+  "url": "https://archive.org/download/aporee_66475_76862/METALICBOAT.wav",
+  "page": "https://archive.org/details/aporee_66475_76862",
+  "title": "Lisbon - Oscillating boat, geophone and piezo microphones on the hull",
+  "author": "Carlos Santos (radio aporee)",
+  "licence": "Public Domain Mark 1.0",
+  "bytes": 22000001
+ },
+ "pontoon": {
+  "file": "pontoon.wav",
+  "url": "https://archive.org/download/aporee_43419_49457/moletaiwaterskiofficeunder.wav",
+  "page": "https://archive.org/details/aporee_43419_49457",
+  "title": "Moletai, Lithuania, hydrophone under a squeaking pontoon",
+  "author": "alas23/sala (radio aporee)",
+  "licence": "Public Domain Mark 1.0",
+  "bytes": 22000001
+ },
+ "fan_hotel": {
+  "file": "fan_hotel.mp3",
+  "url": "https://archive.org/download/aporee_21178_24604/ClujHotelTranssylvaniaZimmerVentilation.mp3",
+  "page": "https://archive.org/details/aporee_21178_24604",
+  "title": "Cluj-Napoca - hotel room, ventilation",
+  "author": "Frank Schulte (radio aporee)",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "shutter_e1": {
+  "file": "shutter_e1.wav",
+  "url": "https://archive.org/download/CameraShutterSound/shutter.wav",
+  "page": "https://archive.org/details/CameraShutterSound",
+  "title": "Camera Shutter Sound (Olympus E-1)",
+  "author": "A Clock in the Kingdom",
+  "licence": "CC0 1.0"
+ },
+ "pencil": {
+  "file": "pencil.zip",
+  "url": "https://opengameart.org/sites/default/files/pencil.zip",
+  "page": "https://opengameart.org/content/pencil-sounds",
+  "title": "Pencil Sounds",
+  "author": "NachtmahrTV, packaged by AntumDeluge",
+  "licence": "CC0 1.0"
+ },
+ "clicks10": {
+  "file": "clicks10.zip",
+  "url": "https://opengameart.org/sites/default/files/10_clicks_and_switches.zip",
+  "page": "https://opengameart.org/content/10-clicks-and-switches",
+  "title": "10 Clicks and Switches",
+  "author": "PFNienow",
+  "licence": "CC0 1.0"
+ },
+ "breaker": {
+  "file": "breaker.zip",
+  "url": "https://opengameart.org/sites/default/files/Circuit%20Breaker.zip",
+  "page": "https://opengameart.org/content/sfx-circuit-breaker",
+  "title": "Circuit breaker",
+  "author": "Cleyton Kauffman",
+  "licence": "CC0 1.0"
+ },
+ "sfx2_pack": {
+  "file": "sfx2_pack.zip",
+  "url": "https://opengameart.org/sites/default/files/sfx_100_v2.zip",
+  "page": "https://opengameart.org/content/100-cc0-sfx-2",
+  "title": "100 CC0 SFX #2",
+  "author": "rubberduck",
+  "licence": "CC0 1.0"
+ },
+ "mechanical1": {
+  "file": "mechanical1.wav",
+  "url": "https://opengameart.org/sites/default/files/mechanical1.wav",
+  "page": "https://opengameart.org/content/mechanical-sounds",
+  "title": "Mechanical sounds: mechanical1.wav",
+  "author": "BMacZero (Brian MacIntosh)",
+  "licence": "CC0 1.0"
+ },
  "vsco2": {
   "git": "https://github.com/sgossner/VSCO-2-CE",
   "page": "https://github.com/sgossner/VSCO-2-CE",
-  "title": "VSCO 2: Community Edition (instrument samples for the music)",
+  "title": "VSCO 2: Community Edition (instrument samples, bubbles and metal)",
+  "author": "Versilian Studios",
+  "licence": "CC0 1.0"
+ },
+ "vcsl": {
+  "git": "https://github.com/sgossner/VCSL",
+  "page": "https://github.com/sgossner/VCSL",
+  "title": "Versilian Community Sample Library (instrument samples)",
   "author": "Versilian Studios",
   "licence": "CC0 1.0"
  }

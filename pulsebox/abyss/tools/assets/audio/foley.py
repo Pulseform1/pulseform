@@ -7,10 +7,10 @@ def pick(k, t0, dur, lo=60., hi=None, order=3, hush=None, floor=-18., pre=.3, **
     p = min(pre, t0); f = lambda x: lp(hp(x, lo, order), hi, 2) if hi else hp(x, lo, order); x = f(src(k, t0 - p, dur + p, **m))
     if hush: x = denoise(x, f(src(k, hush[0], hush[1], **m)), floor)
     return x[secs(p):]
-def put(ids, xs, group, sources, top=-3., note='', lu=None, lead=None):
+def put(ids, xs, group, sources, top=-3., note='', lu=None, lead=None, kbps=None):
     if lead is not None: xs = [prompt(x, lead) for x in xs]
     per = sources if isinstance(sources, tuple) else (sources,) * len(ids)                   # a tuple credits every variant on its own
-    for i, x, s in zip(ids, group_level(xs, top, lu), per): save(i, x, group, s, note=note)
+    for i, x, s in zip(ids, group_level(xs, top, lu), per): save(i, x, group, s, note=note, kbps=kbps)
 def names(stem, n): return [f'{stem}_{i + 1}' for i in range(n)]
 def ease(x, ms=2., cut=8.):
     """take the hardness off an attack: slower first milliseconds and a soft ceiling a few dB under the peak"""

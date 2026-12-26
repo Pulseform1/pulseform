@@ -1,10 +1,10 @@
 # Rebuild the whole sound package: python build.py            (downloads what is missing, renders everything, writes the licence file, checks the result)
 #                                  python build.py loops foley  (only these parts, then licence file and check)
-# Needs ffmpeg, git and Python with numpy and scipy (pillow for the pictures of qa.py --sheets). A full run takes about six minutes; downloads and masters go to $ABYSS_RAW/audio (default .raw/audio).
+# Needs ffmpeg, git and Python with numpy and scipy (pillow for the pictures of qa.py --sheets). A full run takes about ten minutes; downloads and masters go to $ABYSS_RAW/audio (default .raw/audio).
 import json, os, subprocess, sys
 from dsp import HERE, META, NOTES, OUT, REG
 
-PARTS = ['loops', 'foley', 'creatures', 'stingers', 'music']
+PARTS = ['loops', 'foley', 'boat', 'dive', 'creatures', 'stingers', 'music']
 OWN = dict(source='tools/assets/audio (original)', author='ABYSS project', licence='Original work')
 ALL = dict(id='audio', author='ABYSS sound package', licence='original work, CC0 and public domain', source='{} sounds and pieces of music from tools/assets/audio; the recordings in them are listed under Field recordings, and file by file in assets/meta/audio.json')
 

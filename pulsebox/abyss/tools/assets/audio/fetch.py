@@ -4,9 +4,10 @@ from dsp import SRC, RAW, HERE
 
 UA = {'User-Agent': 'Mozilla/5.0 (compatible; asset-pipeline)'}
 REG = json.load(open(os.path.join(HERE, 'sources.json')))
-VSCO_FILES = [      # what the music needs out of the big sample library (entry vsco2 in sources.json)
-    'LICENSE', 'Keys/Upright Nr1/*_pp_*.wav', 'Strings/Harp/*.wav', 'Strings/Cello Section/susvib/*_v1_*.wav', 'Strings/Viola Section/susvib/*_v1_*.wav', 'Strings/Violin Section/susVib/*_v1.wav', 'Strings/Solo Contrabass/SusNV/*_v3_*.wav',
-    'Woodwinds/Flute/susNV/*_v1_*.wav', 'Percussion/Glock/*.wav', 'VSCO 1 Percussion/varMetal/Gong/gong_scrape_*.wav', 'VSCO 1 Percussion/varMetal/Cymbals/susp/susp_FX_scrape_2.wav']
+LIBRARIES = {      # what is needed out of the big sample libraries (entries with "git" in sources.json)
+    'vsco2': ['LICENSE', 'Keys/Upright Nr1/*_pp_*.wav', 'Strings/Harp/*.wav', 'Strings/Cello Section/susvib/*_v1_*.wav', 'Strings/Viola Section/susvib/*_v1_*.wav', 'Strings/Violin Section/susVib/*_v1.wav', 'Strings/Solo Contrabass/SusNV/*_v3_*.wav', 'Brass/F Horn/sus/*_v[12]_*.wav',
+              'Woodwinds/Flute/susNV/*_v1_*.wav', 'Percussion/Glock/*.wav', 'VSCO 1 Percussion/varMetal/Gong/gong_scrape_*.wav', 'VSCO 1 Percussion/varMetal/Cymbals/susp/susp_FX_scrape_2.wav', 'Miscellania Raw/Misc 1/bubbles*.wav', 'Miscellania Raw/Misc 1/metal_hit*.wav'],
+    'vcsl': ['LICENSE', 'Aerophones/Free Aerophones/Harmonica-Hohner-Special20-C/Sustains/Soft/*.wav', 'Idiophones/Friction Idiophones/Wine Glasses/Sustains/Slow/*.wav', 'Idiophones/Struck Idiophones/Vibraphone/Soft Mallets/*_v1_*.wav']}
 
 def get(e):
     p = os.path.join(SRC, e['file'])
@@ -36,16 +37,16 @@ def unpack(k, p):
         subprocess.run([py, '-I', '-c', 'import sys, py7zr; py7zr.SevenZipFile(sys.argv[1]).extractall(sys.argv[2])', p, d + '.tmp'], check=True)
     os.replace(d + '.tmp', d)
 
-def samples():
-    d = os.path.join(SRC, 'vsco2')
+def library(k, e):
+    d = os.path.join(SRC, k)
     if not os.path.isdir(os.path.join(d, '.git')):
-        subprocess.run(['git', 'clone', '-q', '--depth', '1', '--filter=blob:none', '--no-checkout', REG['vsco2']['git'], d], check=True); subprocess.run(['git', '-C', d, 'config', 'gc.auto', '0'], check=True)
-    miss = [x for x in VSCO_FILES if not glob.glob(os.path.join(d, x))]
+        subprocess.run(['git', 'clone', '-q', '--depth', '1', '--filter=blob:none', '--no-checkout', e['git'], d], check=True); subprocess.run(['git', '-C', d, 'config', 'gc.auto', '0'], check=True)
+    miss = [x for x in LIBRARIES[k] if not glob.glob(os.path.join(d, x))]
     if miss: subprocess.run(['git', '-C', d, 'checkout', '-q', 'HEAD', '--', *miss], check=True)
 
 def main():
     for k, e in REG.items():
-        if 'git' in e: samples(); continue
+        if 'git' in e: library(k, e); continue
         p = get(e)
         if p.endswith(('.zip', '.7z')): unpack(k, p)
     print(f'{len(REG)} sources ready in {SRC}')

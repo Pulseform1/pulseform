@@ -27,7 +27,7 @@ def mix(dur, parts, wet=.32, bright=0.):
     for t, x, g in parts: place(y, x, float(t), db(g))
     y = space(y, WET, wet * .9, 1., 0.)[:, :secs(dur)]; return mono(eq(hp(y, 45, 2), ('high', 5000, bright)))
 def run(f, notes, t0, step, vel, dur=2.5, g=0., grow=.03): return [(t0 + i * step + .006 * (i % 3), f(n, dur, vel + grow * i), g) for i, n in enumerate(notes)]
-def out(id, y, top, tail, sources=('vsco2',), note=''): y = limit(y * db(top + 1.5 - peak(y)), top); save(id, fade(y, .002, tail), 'stinger', list(sources), note=note)
+def out(id, y, top, tail, sources=('vsco2',), note='', kbps=None): y = limit(y * db(top + 1.5 - peak(y)), top); save(id, fade(y, .002, tail), 'stinger', list(sources), note=note, kbps=kbps)
 
 def rewards():
     H, G, P, B = I.harp, I.glock, I.piano, I.bowed
@@ -42,7 +42,15 @@ def rewards():
     out('quest_done', mix(5.4, [(0., B('cello', 'E3', .95, .5, .2, .6), -6), (0., B('viola', 'G4', .95, .45, .25, .6), -9), (.0, P('E2', 1.1, .5), 0.), (1.05, B('cello', 'A2', .95, .5, .2, .6), -6), (1.05, B('viola', 'G4', .95, .45, .25, .6), -9), (1.05, P('A2', 1.1, .5), 0.), (2.1, B('cello', 'D3', 1.7, .5, .2, 1.9), -5), (2.1, B('viola', 'F#4', 1.7, .45, .25, 1.9), -8), (2.1, B('violin', 'E5', 1.7, .35, .4, 1.9), -12), (2.1, P('D2', 3., .5), 0.),
         (0., P('F#5', .8, .55), 1.), (.52, P('G5', .5, .5), 1.), (.79, P('F#5', .3, .45), 1.), (1.05, P('E5', .8, .55), 1.), (1.58, P('C#5', .5, .5), 1.), (2.1, P('D5', 3., .6), 2.), (2.13, P('A4', 3., .42), 0.)] + run(H, ['D4', 'A4', 'E5', 'F#5', 'A5'], 2.16, .085, .36, 2.8), .36), -4., 2.2, note='a quiet full close in D')
 
-ALL = [ui, rewards]
+def research():
+    """the camera and the notebook: a sparkle for a perfect picture, pencil and a warm chord for a finished note"""
+    V, H, G, P, B, Q = I.vibes, I.harp, I.glock, I.piano, I.bowed, I.squeeze
+    out('photo_star', mix(2.4, [(0., I.pad(['D4', 'A4', 'E5'], .7, .4, .12, 1.2, 7), -5.), (.0, V('A5', 1.6, .42), 0.), (.085, V('D6', 1.7, .46), 0.), (.18, V('F#6', 1.9, .5), 1.), (.0, H('A4', 1.4, .32), -4), (.09, H('D5', 1.5, .32), -4), (.185, H('F#5', 1.8, .36), -3), (.30, G('E7', 1.3, .12), -7)], .3, -2.), -8., 1.2, ('vcsl', 'vsco2', 'synth'), 'three stars: small and warm', 80)
+    k = lp(hp(src('pencil', .32, .93, member='flac/pencil_write.flac'), 240, 2), 6800, 2); k = limit(k, peak(k) - 5, .002, .04); k = fade(k / np.abs(k).max(), .02, .05); t0 = .92
+    y = mix(3.6, [(t0, P('D3', 1.7, .42), 0.), (t0 + .02, P('A3', 1.6, .36), -1.), (t0 + .045, P('F#4', 1.6, .4), 0.), (t0 + .075, P('C#5', 1.7, .44), 1.), (t0 + .02, B('cello', 'D3', 1.2, .42, .25, 1.1), -8), (t0 + .02, B('viola', 'A3', 1.2, .38, .3, 1.1), -11), (t0 + .03, Q('F#4', 1.1, .35, .2, .9, 1.), -12), (t0 + .03, Q('E4', 1.1, .32, .25, .9, 1.), -14), (t0 + .30, V('F#5', 1.5, .26), -7)], .3, -1.)
+    w = np.zeros(len(y)); place(w, k, .0); y = y * db(-6 - peak(y)) + w * db(-15); out('note_done', y, -5., 1.3, ('pencil', 'vsco2', 'vcsl', 'synth'), 'pencil, then the thought settles', 80)
+
+ALL = [ui, rewards, research]
 if __name__ == '__main__':
     import sys
     for f in ALL:
