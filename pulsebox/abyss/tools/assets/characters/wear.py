@@ -207,7 +207,7 @@ def tuck(p, J, y0, y1, k=.80):
 def outfit_o(r):
     """striped work shirt with rolled sleeves and a pencil in the breast pocket, canvas trousers, laced leather boots"""
     J = r['J']; b = garment(r, SYS + 'female_elegantsuit01', 'blouse'); T = b.asset; pc = pieces(b); up = max(pc, key=lambda m: b.P[b.F[m]].reshape(-1, 3)[:, 1].mean()); b = geom.subdivide(b.keep(up)); skin_ = sim.body_part(r); b.P, neck = collar(b, J, skin_); b.N = None; lock = neck.copy(); lock[np.concatenate(geom.loops(b.F))] = True; b.P = geom.smooth_verts(b.P, b.F, 2, .5, lock=lock) + b.nrm() * .002 * ~neck[:, None]; b.asset = T; b.N = None; parts = []
-    for q in ('_l', '_r'): b, c, _ = rolled_sleeve(b, J, q, .075, width=.046, thick=.0075, seed=13 if q == '_l' else 17); b.asset = T; c.shader = plain([(112, 60, 50), (98, 52, 45)], seed=41, fold=.0010, stains=.2); parts.append(c)
+    for q in ('_l', '_r'): b, c, _ = rolled_sleeve(b, J, q, .075, width=.046, thick=.0075, seed=13 if q == '_l' else 17); b.asset = T; c.shader = plain([(112, 60, 50), (98, 52, 45)], seed=41, fold=.0010, stains=.2); c.lodw = 1.7; parts.append(c)
     pants = garment(r, SYS + 'male_casualsuit01', 'trousers', lambda uv, x: (uv[:, 0] > .36) & (uv[:, 0] < .712) & (x[:, 1] > .300)); A = pants.asset; pants = tuck(pants, J, .33, .42, .72); pants.asset = A; bt = boots(r, 'suits02/clothes/rehmanpolanski_viking_boots', 'boots'); bt.mpp = .85; bt.lodw = .6
     low = b.P[:, 1] < J['clavicle_l'][1] + .02; rim = np.concatenate(geom.loops(b.F)); P = sim.settle_out(b, [skin_], .0060, 4, only=low); moved = np.linalg.norm(P - b.P, axis=1) > 1e-5; still = ~moved; still[rim] = True; b.P = sim.settle_out(Part('b', geom.smooth_verts(P, b.F, 4, .5, lock=still), b.F, b.UV, b.W), [skin_], .0050, 2, only=low); b.N = None                # clear of the skin under the chest
     b.P = hang(b, [pants], J['clavicle_l'][1] - .095, seed=5); b.N = None; b.P = sim.settle_out(b, [skin_], .0045, 2, only=(b.P[:, 1] < J['clavicle_l'][1] - .05) & (np.abs(b.P[:, 0]) < .070)); b.N = None
@@ -216,7 +216,7 @@ def outfit_o(r):
     b.N = None; b = striped(b, J); rim = np.concatenate([geom.resample_loop(b.P[l], 600)[0] for l in geom.loops(b.F)]); rim = rim[(rim[:, 1] < b.P[:, 1].min() + .03) & (np.abs(rim[:, 0]) > .016)]; from scipy.spatial import cKDTree; b.attr = {'edge': cKDTree(rim).query(b.P)[0]}                     # stitched hem
     y_open = J['clavicle_l'][1] - .150; trunk = mh.weights()[:13380][:, bone('pelvis', 'spine_01', 'spine_02', 'spine_03')].sum(1) > .15; over = mh.weights()[:13380][:, bone('pelvis', 'spine_01', 'spine_02', 'spine_03', 'clavicle_l', 'clavicle_r', 'upperarm_l', 'upperarm_r')].sum(1) > .5; hide = lambda v: (v[:, 1] < .86) | (over & (np.abs(v[:, 0]) > .085)) | (trunk & (v[:, 1] < J['clavicle_l'][1] - .02) & (np.abs(v[:, 0]) > np.maximum(.035 + .35 * (v[:, 1] - y_open), 0) * (v[:, 1] > y_open)))         # only the skin behind the open collar can be seen
     look = dict(contrast=0., seed=7, stains=.25, bleach=.10, rough=.9, normal=1.1, weave=.08, stripes=stripes((172, 98, 80), (198, 150, 126))); dye = [(118, 62, 51), (101, 53, 46)]; b.shader = fabric(b, dye, **look); b.lodw = 1.5
-    pants.shader = fabric(pants, [(74, 66, 56), (62, 56, 48)], contrast=.9, seed=8, stains=.35, rough=.92, bleach=.06); bt.shader = leather(bt, .80, seed=9); parts = [b, pants, bt] + parts + [placket(r, b, dye)] + breast_pocket(b, np.array([.079, J['clavicle_l'][1] - .128]), dye, look) + [buttons(b, .0075, J['clavicle_l'][1] - np.array([.104, .175, .221, .2805, .342]))]; return parts, cover(parts, r, force=hide)
+    pants.shader = fabric(pants, [(74, 66, 56), (62, 56, 48)], contrast=.9, seed=8, stains=.35, rough=.92, bleach=.06); bt.shader = leather(bt, .80, seed=9); parts = [b, pants, bt] + parts + [placket(r, b, dye)] + breast_pocket(b, np.array([.079, J['clavicle_l'][1] - .128]), dye, look) + [buttons(b, .0075, J['clavicle_l'][1] - np.array([.104, .1636, .235, .2922, .342]))]; return parts, cover(parts, r, force=hide)
 
 
 def collar(p, J, skin, gap=.0030, longer=.55):
@@ -265,20 +265,20 @@ def buttons(top, x, ys, r=.0056, h=.0021, n=10):
         for j in range(n):
             k = (j + 1) % n
             for q in ([j, k, n + k], [j, n + k, n + j], [n + j, n + k, 2 * n + k], [n + j, 2 * n + k, 2 * n + j], [2 * n + j, 2 * n + k, 3 * n]): F.append([o + v for v in q]); UV.append(w[q])
-    p = Part('button', np.concatenate(V), F, UV, np.concatenate(W)); p.lod = 0; p.mpp = 3.2; nz = Noise(83, 48)
+    p = Part('button', np.concatenate(V), F, UV, np.concatenate(W)); p.lod = 0; p.solid = False; p.mpp = 3.2; nz = Noise(83, 48)
 
     def f(ctx):
         q = ctx['uv'] - np.stack([np.round(ctx['uv'][:, 0] / .02) * .02, np.zeros(len(ctx['uv']))], 1); R = np.hypot(q[:, 0], q[:, 1]); hole = smoothstep(.00078, .00045, np.hypot(np.abs(q[:, 0]) - .00125, np.abs(q[:, 1]) - .00125)); m = nz(ctx['P'], 240, 3); c = col(206, 192, 164) * np.exp((m - .5) * .5)[:, None] * (1 - .92 * hole)[:, None] * (1 - .35 * smoothstep(.0040, .0032, R) * smoothstep(.0024, .0032, R))[:, None]; return dict(color=np.clip(c, .004, .9), rough=.42 + .4 * hole, hgt=.0006 * smoothstep(.0030, .0042, R) - .0008 * hole)
     p.shader = f; return p
 
 
-def placket(r, top, dye, x0=-.022, x1=.016, y0=.985, y1=1.250):
+def placket(r, top, dye, x0=-.022, x1=.004, y0=.985, y1=1.250):
     """a strip of cloth behind the button row, so that no skin shows between the buttons"""
     body = sim.body_part(r); t = geom.bvh([top]); xs, ys = np.linspace(x0, x1, 5), np.linspace(y0, y1, 34); from scipy.ndimage import gaussian_filter, minimum_filter; from scipy.spatial import cKDTree
-    z = np.array([[np.nan if h is None else h[2] for h in (t.ray_cast((x, y, .6), (0, 0, -1.), .75)[0] for x in xs)] for y in ys]); ok = ~np.isnan(z); z = np.stack([np.interp(ys, ys[ok[:, i]], z[ok[:, i], i]) for i in range(len(xs))], 1); z = gaussian_filter(minimum_filter(z, 3, mode='nearest'), (1.5, .6), mode='nearest') - .0062; V = np.array([[x, y, z[j, i]] for j, y in enumerate(ys) for i, x in enumerate(xs)]); F, m = [], len(xs)
+    z = np.array([[np.nan if h is None else h[2] for h in (t.ray_cast((x, y, .6), (0, 0, -1.), .75)[0] for x in xs)] for y in ys]); ok = ~np.isnan(z); z = np.stack([np.interp(ys, ys[ok[:, i]], z[ok[:, i], i]) for i in range(len(xs))], 1); z = gaussian_filter(minimum_filter(z, 3, mode='nearest'), (1.5, .6), mode='nearest') - .0080; V = np.array([[x, y, z[j, i]] for j, y in enumerate(ys) for i, x in enumerate(xs)]); F, m = [], len(xs)
     for j in range(len(ys) - 1):
         for i in range(m - 1): a = j * m + i; F += [[a, a + 1, a + m + 1], [a, a + m + 1, a + m]]
-    F = np.array(F); p = Part('placket', V, F, V[F][:, :, :2], body.W[cKDTree(body.P).query(V)[1]]); p.shader = plain([[c * .74 for c in dye[0]], [c * .74 for c in dye[1]]], seed=43); p.mpp = .6; return p
+    F = np.array(F); p = Part('placket', V, F, V[F][:, :, :2], body.W[cKDTree(body.P).query(V)[1]]); p.shader = plain([[c * .74 for c in dye[0]], [c * .74 for c in dye[1]]], seed=43); p.mpp = .6; p.near = True; return p
 
 
 def breast_pocket(top, at, dye, look, half=(.041, .049), out=.0026):
@@ -296,7 +296,7 @@ def breast_pocket(top, at, dye, look, half=(.041, .049), out=.0026):
 
     def shade(ctx):
         P = ctx['P']; h = (P - base) @ ax; m, k = nz(P, 160, 3), nz(P, 60, 2); c = col(196, 146, 52)[None] * np.exp((m - .5) * .4)[:, None]; bare = smoothstep(.62, .70, m * .6 + k * .4)[:, None]; c = c * (1 - bare) + col(176, 138, 98) * bare; fer = (h > .0302) & (h < .0402); c = np.where(fer[:, None], np.array([.46, .36, .17]) * (.7 + .3 * (np.sin(h / .0022 * np.pi) > 0))[:, None], c); rub = h >= .0402; c = np.where(rub[:, None], col(164, 92, 84) * np.exp((m - .5) * .5)[:, None], c); return dict(color=np.clip(c, .004, .9), rough=np.where(fer, .32, np.where(rub, .9, .45)), metal=np.where(fer, .9, 0.), hgt=np.where(fer, np.sin(h / .0022 * np.pi) * .0002, 0.))
-    pen.shader = shade; pen.lodw = 3.; pen.mpp = 1.6; p.near = rim.near = pen.near = True; return [p, rim, pen]
+    pen.shader = shade; pen.lodw = 3.; pen.mpp = 1.6; p.near = rim.near = pen.near = True; pen.solid = False; return [p, rim, pen]
 
 
 def leather(p, tint=1., rough=.58, seed=0, dirt=.5, tone=None):
