@@ -91,3 +91,7 @@ Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bo
 - `SK` the attacks and damage, `WEAK`/`WEAKW` what they fear, `PLAN` its turns, `SH`/`SP` the camera shots (wide and phone).
 - Every wait goes through `sleep()` on one clock, so `play.cjs` can press keys, take stills and record frame by frame. `soak.cjs` has a bot play whole battles.
 - Lettering: Grenze and Grenze Gotisch, SIL Open Font License, embedded in the page.
+
+## Portraits (a study, not used by any page)
+
+`portraits/` draws Vesper's 2D head-and-shoulders pictures in code: `kit.js` brush lines and layers, `draw.js` face, eyes and clothes, `hair.js` strands and braid, `faces.js` the five expressions (`calm`, `sly`, `shut`, `shock`, `mask`). `SS=2 BG= node portraits/go.cjs [names]` writes see-through PNGs beside it. A new expression is one entry in `FACES`.
