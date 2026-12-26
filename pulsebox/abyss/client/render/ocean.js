@@ -80,7 +80,7 @@ void main(){
     #endif
     vec3 H = normalize(V + L); float nh = max(dot(N, H), 0.), nl = max(dot(N, L), 0.); float spec = ggx(nh, al2 * al2 + 2e-6 + al2 * .02) ; float a4 = max(al2, .0012); spec = ggx(nh, a4); float vis = .25 / max(nl * nv, .05) * min(1., nl * 8.); vec3 sunS = uKeyColor * shade * spec * vis * nl * (.02 + .98 * pow(1. - max(dot(H, V), 0.), 5.));
     col = mix(refr, sky, F) + min(sunS, uKeyColor * 45.);
-    if (uTorch > 0.) { vec3 tl = uTorchPos - vW; float td = length(tl); tl /= td; float cone = smoothstep(.80, .95, dot(-tl, uTorchDir)); vec3 h2 = normalize(tl + V); col += vec3(1., .93, .8) * uTorch * cone / (1. + td * td * .06) * (.02 + ggx(max(dot(N, h2), 0.), .004) * .015); }
+    if (uTorch > 0.) { vec3 tl = uTorchPos - vW; float td = length(tl); tl /= td; float cx = dot(-tl, uTorchDir) - 1., cone = smoothstep(-.21, -.10, cx) * (.56 * exp(cx * 260.) + .30 * exp(cx * 42.) + .14); vec3 h2 = normalize(tl + V); col += vec3(1., .93, .8) * uTorch * cone / (1. + td * td * .06) * (.02 + ggx(max(dot(N, h2), 0.), .004) * .015); }
     // foam
     float fa = texture(uDisp0, vG / L0).a * vAtt.x, fb = texture(uDisp1, vG / L1).a * vAtt.y, fc = texture(uDisp2, vG / L2).a * vAtt.z; float cap = clamp(fa * .9 + fb * .75 + fc * .16 * smoothstep(5., 13., uWind.z), 0., 1.5) * smoothstep(5., 10.5, uWind.z);
     vec4 ft = texture(uFoamTex, vG * .19 + sl * .05), fl = texture(uFoamTex, vG * .047 - uTime * .004 + sl * .12); float lace = mix(ft.r, fl.r, .45), fine = texture(uFoamTex, vG * .71 + sl * .1).g;

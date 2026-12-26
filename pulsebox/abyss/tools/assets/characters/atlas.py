@@ -29,10 +29,8 @@ def dilate(img, mask, px=None):
 
 def sample(img, uv, wrap=True):
     """bilinear lookup; img (h,w,c) float, uv (...,2) v up"""
-    h, w = img.shape[:2]; x = uv[..., 0] * w - .5; y = (1 - uv[..., 1]) * h - .5; x0, y0 = np.floor(x).astype(int), np.floor(y).astype(int); fx, fy = (x - x0)[..., None], (y - y0)[..., None]
-    g = (lambda a, n: a % n) if wrap else (lambda a, n: np.clip(a, 0, n - 1))
-    X0, X1, Y0, Y1 = g(x0, w), g(x0 + 1, w), g(y0, h), g(y0 + 1, h)
-    return (img[Y0, X0] * (1 - fx) + img[Y0, X1] * fx) * (1 - fy) + (img[Y1, X0] * (1 - fx) + img[Y1, X1] * fx) * fy
+    h, w = img.shape[:2]; q = np.stack([(1 - uv[..., 1]) * h - .5, uv[..., 0] * w - .5]).astype(np.float32); m = 'grid-wrap' if wrap else 'nearest'
+    return np.stack([ndimage.map_coordinates(img[..., k], q, order=1, mode=m, prefilter=False) for k in range(img.shape[2])], -1)
 
 
 def pack(charts, size=1024, margin=4, grid=256, rot=(0, 1, 2, 3), order=None, verbose=False):
@@ -90,12 +88,8 @@ class Noise:
     """tileable 3D value noise, smooth interpolation"""
     def __init__(s, seed=0, n=32): s.n = n; s.g = np.random.RandomState(seed).rand(n, n, n).astype('f4')
     def __call__(s, p, freq=1., octaves=1, gain=.5):
-        o, a, t = 0, 1., 0.
-        for k in range(octaves):
-            q = np.asarray(p) * freq * 2 ** k + k * 7.3; i = np.floor(q).astype(int); f = q - i; f = f * f * (3 - 2 * f); i %= s.n; j = (i + 1) % s.n; g = s.g
-            x0, y0, z0, x1, y1, z1 = i[..., 0], i[..., 1], i[..., 2], j[..., 0], j[..., 1], j[..., 2]; fx, fy, fz = f[..., 0], f[..., 1], f[..., 2]
-            v = ((g[x0, y0, z0] * (1 - fx) + g[x1, y0, z0] * fx) * (1 - fy) + (g[x0, y1, z0] * (1 - fx) + g[x1, y1, z0] * fx) * fy) * (1 - fz) + ((g[x0, y0, z1] * (1 - fx) + g[x1, y0, z1] * fx) * (1 - fy) + (g[x0, y1, z1] * (1 - fx) + g[x1, y1, z1] * fx) * fy) * fz
-            o = o + v * a; t += a; a *= gain
+        o, a, t = 0, 1., 0.; p = np.asarray(p, np.float32)
+        for k in range(octaves): q = p * np.float32(freq * 2 ** k) + np.float32(k * 7.3); i = np.floor(q); f = q - i; o = o + ndimage.map_coordinates(s.g, np.moveaxis((i % s.n) + f * f * (3 - 2 * f), -1, 0), order=1, mode='grid-wrap', prefilter=False) * a; t += a; a *= gain
         return o / t
 
 

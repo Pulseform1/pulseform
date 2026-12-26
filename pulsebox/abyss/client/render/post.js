@@ -21,7 +21,7 @@ void main(){
     #ifdef RAYS
     { vec3 Lr = refract(-normalize(vec3(uKeyDir.x, max(uKeyDir.y, .22), uKeyDir.z)), vec3(0., 1., 0.), .75); float Lm = min(L, 46.); float st = Lm / float(RAYS), t = st * ign(gl_FragCoord.xy); vec3 acc = vec3(0.); vec3 tac = vec3(0.); float shaft = pow(max(dot(ray, -Lr), 0.), 3.) * 1.5 + .28;
       for (int i = 0; i < RAYS; i++) { vec3 p = uCamPos + ray * t; float dep = -p.y; if (dep > 0.) { vec2 g = p.xz - Lr.xz / Lr.y * dep; float a = textureLod(uCaustics, g / 12.7 * .52, 2.6).r * textureLod(uCaustics, vec2(g.y, -g.x) / 12.7 * .19 + uTime * .002, 2.4).r; acc += exp(-K * t - Kd * dep) * (a * 1.25 - .55) * st; 
-          if (uTorch > 0.) { vec3 tl = p - uTorchPos; float td = length(tl); float cone = smoothstep(.86, .97, dot(tl / td, uTorchDir)); tac += exp(-K * (t + td)) * cone / (1. + td * td * .09) * st; } } t += st; }
+          if (uTorch > 0.) { vec3 tl = p - uTorchPos; float td = length(tl); float cx = dot(tl / td, uTorchDir) - 1., cone = .62 * exp(cx * 170.) + .30 * exp(cx * 34.) + .04 * smoothstep(-.21, -.08, cx); tac += exp(-K * (t + td)) * cone / (1. + td * td * .09) * st; } } t += st; }
       vol += max(acc, -ins * .5) * S * shaft * 1.9 * uCausticK; vol += tac * vec3(1., .94, .82) * uTorch * .0052 * (1. + 3. * uNight); }
     #endif
     c = c * exp(-K * L) + vol; c = mix(c, c * .35, line);

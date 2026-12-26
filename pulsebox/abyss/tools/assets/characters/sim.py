@@ -1,7 +1,7 @@
 """Cloth simulation with Blender (cached): drapes a garment Part over a body so that it hangs and folds like real cloth."""
 import hashlib, os
 import numpy as np
-import mh, geom
+import mh, people, geom
 
 CACHE = mh.RAW + '/sim'
 Z = lambda p: np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1)
@@ -10,7 +10,7 @@ Y = lambda p: np.stack([p[:, 0], p[:, 2], -p[:, 1]], 1)
 
 def drape(p, colliders, pin, frames=50, grow=.03, mass=.18, stretch=15., bend=.08, quality=7, thick=.004, friction=12., push=.004, self_col=True, gravity=1., damp=1., key=''):
     """p: Part (all triangles). pin: 0..1 per vertex (1 = stays). grow: how much larger the cloth is than the body-tight pattern. Returns new positions."""
-    h = hashlib.md5(b''.join([np.round(p.P, 5).tobytes(), p.F.tobytes(), np.round(pin, 3).tobytes()] + [np.round(c.P, 5).tobytes() + c.F.tobytes() for c in colliders] + [repr((frames, grow, mass, stretch, bend, quality, thick, friction, push, self_col, gravity, damp, key)).encode()])).hexdigest()[:16]; os.makedirs(CACHE, exist_ok=True); f = f'{CACHE}/{p.name}_{h}.npy'
+    h = hashlib.md5(b''.join([np.round(p.P, 4).tobytes(), p.F.tobytes(), np.round(pin, 3).tobytes()] + [np.round(c.P[np.unique(c.F)], 4).tobytes() for c in colliders] + [repr((frames, grow, mass, stretch, bend, quality, thick, friction, push, self_col, gravity, damp, key)).encode()])).hexdigest()[:16]; os.makedirs(CACHE, exist_ok=True); f = f'{CACHE}/{p.name}_{h}.npy'
     if os.path.exists(f): return np.load(f)
     import bpy
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.gravity = (0, 0, -9.81 * gravity)
@@ -28,10 +28,10 @@ def drape(p, colliders, pin, frames=50, grow=.03, mass=.18, stretch=15., bend=.0
     e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()); q = np.empty(len(p.P) * 3, 'f4'); e.data.vertices.foreach_get('co', q); q = Y(q.reshape(-1, 3).astype(float)); np.save(f, q); return q
 
 
-def body_part(r, faces=None):
-    """whole body skin of a person as a collider"""
+def body_part(r, whole=False):
+    """body skin of a person as a collider; without the head unless whole (so faces can change without a new simulation)"""
     from skin import topology
-    t = topology(); F = t['F'][t['keep'] if faces is None else faces]; return geom.Part('body', r['v'][:13380], F, t['UV'][t['keep'] if faces is None else faces], mh.weights()[:13380])
+    t = topology(); W = mh.weights()[:13380]; k = t['keep'] if whole else t['keep'] & (W[:, people.NAMES.index('head')][t['F']].max(1) < .5); return geom.Part('body', r['v'][:13380], t['F'][k], t['UV'][k], W)
 
 
 def settle_out(p, inner, gap=.004, it=3, only=None):
@@ -43,4 +43,18 @@ def settle_out(p, inner, gap=.004, it=3, only=None):
             if f is None: continue
             c, n = np.array(c), np.array(n); h = (P[i] - c) @ n
             if h < gap: P[i] = P[i] + n * (gap - h)
+    return P
+
+
+def uncrumple(P, F, before, it=25):
+    """smooth places where the cloth folded over itself (faces turned against the direction they had before the simulation); hems are left alone"""
+    from scipy.spatial import cKDTree
+    rim = np.concatenate(geom.loops(F)); inner = cKDTree(P[rim]).query(P)[0] > .050
+    for _ in range(3):
+        n = geom.unit(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])); bad = (n * before[F].mean(1)).sum(1) < .25
+        if not bad.any(): break
+        m = np.zeros(len(P), bool); m[F[bad]] = True; m &= inner
+        for _ in range(3): m[F[m[F].any(1)]] = True
+        m &= inner
+        P = geom.smooth_verts(P, F, it, .6, lock=~m)
     return P

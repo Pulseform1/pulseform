@@ -1,6 +1,6 @@
 // Owns the frame: simulate water, draw the world, copy it, draw the sea over the copy, then haze / underwater / glow / tone mapping.
 import * as THREE from 'three';
-import { SunLight } from 'three/examples/jsm/lights/SunLight.js';
+import { SunLight } from 'three/examples/jsm/lights/SunLight.js'; import { SunShadow } from './sunshadow.js';
 import { U } from './uniforms.js';
 import { pass, draw, rt } from './gpu.js';
 import { Atmosphere, SKY_W, SKY_H } from './atmosphere.js';
@@ -24,6 +24,8 @@ export const PRESETS = {
 // lamps and the flashlight always exist, at zero strength when off: the number of lights never changes, so no shader has to be rebuilt at dusk.
 // A light that does not reach a pixel is skipped there
 { const C = THREE.ShaderChunk, k = 'lights_fragment_begin'; for (const f of ['getPointLightInfo( pointLight', 'getSpotLightInfo( spotLight']) { const i = C[k].indexOf(f), j = C[k].indexOf('RE_Direct( directLight', i); if (i > 0 && j > 0) C[k] = C[k].slice(0, j) + 'if ( directLight.visible ) ' + C[k].slice(j); else console.warn('light shortcut not applied'); } }
+// a flashlight beam: hot centre, soft corona, wide dim spill, and a fall-off that neither blinds up close nor dies after ten steps
+{ const C = THREE.ShaderChunk, k = 'lights_pars_begin', A = 'return smoothstep( coneCosine, penumbraCosine, angleCosine );', B = 'getDistanceAttenuation( lightDistance, spotLight.distance, spotLight.decay )'; if (C[k].includes(A) && C[k].includes(B)) C[k] = C[k].replace(A, 'float x_ = angleCosine - 1.0; return smoothstep( coneCosine, coneCosine + .11, angleCosine ) * ( .56 * exp( x_ * 260.0 ) + .30 * exp( x_ * 42.0 ) + .14 );').replace(B, 'pow2( saturate( 1.0 - pow4( lightDistance / spotLight.distance ) ) ) / ( 1.0 + lightDistance * lightDistance * .06 )'); else console.warn('beam not applied'); }
 // particles are drawn after the haze pass, into a picture without depth: they look the depth up themselves and fade where they touch things
 export const FX_GLSL = 'uniform sampler2D uDepth; uniform vec2 uRes; uniform mat4 uInvProj; uniform float uRev; float sceneDist(){ vec2 uv = gl_FragCoord.xy / uRes; float d = texture2D(uDepth, uv).r; if (uRev > .5 ? d <= 0. : d >= 1.) return 1e5; vec4 p = uInvProj * vec4(uv * 2. - 1., uRev > .5 ? d : d * 2. - 1., 1.); return -p.z / p.w; }';
 export class Renderer {
@@ -34,8 +36,8 @@ export class Renderer {
     this.camera = new THREE.PerspectiveCamera(62, 1, .08, 42000); this.camera._reversedDepth = this.rev; this.camera.updateProjectionMatrix();
     this.atm = new Atmosphere(); const tex = d => { const t = new THREE.DataTexture(d, SKY_W, SKY_H, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
     this.hRay = new Uint16Array(SKY_W * SKY_H * 4); this.hMie = new Uint16Array(SKY_W * SKY_H * 4); this.tRay = tex(this.hRay); this.tMie = tex(this.hMie); U.uSkyRay.value = this.tRay; U.uSkyMie.value = this.tMie;
-    this.sun = new SunLight(0xffffff, 1); this.sun.castShadow = true; this.sun.shadow.bias = -.0002; this.sun.shadow.normalBias = .035; this.sun.shadow.radius = 1.6; this.scene.add(this.sun);
-    this.torch = new THREE.SpotLight(0xfff0d8, 0, 46, .50, .95, 1.6); this.torch.castShadow = false; this.scene.add(this.torch, this.torch.target);
+    this.sun = new SunLight(0xffffff, 1); this.sun.shadow = new SunShadow(); this.sun.castShadow = true; this.sun.shadow.bias = 0; this.sun.shadow.normalBias = 1.7; this.sun.shadow.radius = 1.6; this.scene.add(this.sun);
+    this.torch = new THREE.SpotLight(0xfff0d8, 0, 60, .66, 1, 2); this.torch.castShadow = false; this.scene.add(this.torch, this.torch.target);
     this.sky = new Sky(); this.scene.add(this.sky.mesh); this.post = new Post(r); this.sea = new SeaCPU(); this.foam = foamTexture(r);
     this.copy = pass('uniform sampler2D uT, uD; void main(){ o0 = texture(uT, vUv); gl_FragDepth = texture(uD, vUv).r; }', { uT: { value: null }, uD: { value: null } }, { depthTest: true, depthWrite: true, depthFunc: THREE.AlwaysDepth });
     this.pm = new THREE.PMREMGenerator(r); this.envT = 1e9; this.exposure = 1; this.wx = { cover: .3, storm: 0, rain: 0, wind: 5, windAngle: 0, swell: .8, swellAngle: 0, haze: .7 }; this.cloudOff = [0, 0]; this.dyn = 1; this.flash = 0;
@@ -45,7 +47,7 @@ export class Renderer {
   setQuality(q) {
     this.q = q; const r = this.r; this.fft?.dispose(); this.fft = new OceanFFT(r, q.fft); if (!this.ocean) { this.ocean = new Ocean({ ...q, texN: q.fft }); this.water.add(this.ocean.group); } else this.ocean.build({ ...q, texN: q.fft });
     if (!this.clouds) this.clouds = new Clouds(r, U, q.clouds, q.cloudSteps); else { this.clouds.steps = q.cloudSteps; if (this.clouds.size !== q.clouds) { this.clouds.alloc(q.clouds); if (this.ready) this.clouds.full(); } }
-    this.caustics?.rt.dispose(); this.caustics = new Caustics(r, q.caustics, q.caustics > 300 ? 150 : 90); this.ripples ||= new Ripples(r); const s = this.sun.shadow; s.mapSize.set(q.shadow, q.shadow); s.camera.far = q.shadowFar; s.map?.dispose(); s.map = null; s.needsUpdate = true;
+    this.caustics?.rt.dispose(); this.caustics = new Caustics(r, q.caustics, q.caustics > 300 ? 150 : 90); this.ripples ||= new Ripples(r); const s = this.sun.shadow; s.mapSize.set(q.shadow, q.shadow); s.camera.far = q.shadowFar; s.splits = q.shadowFar > 100 ? [7.5, 34] : [6, 22]; s.map?.dispose(); s.map = null; s.needsUpdate = true;
     this.post.quality(q); if (this.cssW) this.resize(this.cssW, this.cssH, true); this.paramKey = '';
   }
   resize(w, h, force) {
@@ -82,7 +84,7 @@ export class Renderer {
     const r = this.r, cam = this.camera, q = this.q; r.info.reset(); cam.updateMatrixWorld(); U.uTime.value = this.t % 4096; U.uCamPos.value.copy(cam.position);
     const wh = opt.water ?? [this.sea.height(cam.position.x, cam.position.z), 0, 0, 1], under = cam.position.y < wh[0], depth = Math.max(0, wh[0] - cam.position.y); U.uCamUnder.value = under ? 1 : 0; this.under = under;
     if (!opt.freeze) { const w = this.wx.wind, br = lerp(.79, .874, smooth(5.5, 10, w)) - .034 * smooth(13, 18, w); this.fft.update(this.t, dt, [br + .012, br, br - .012]);   /* measured: about 1% of the sea breaks at 10 m/s, 5% at 13, 10 to 15% in a storm */ this.maps(); this.ripples.update(dt, opt.focus?.x ?? cam.position.x, opt.focus?.z ?? cam.position.z); if (under || cam.position.y < 26) this.caustics.update(this.wx.wind); this.clouds.update(1); this.envT += dt; if (this.envT > 5) this.envMap(); }
-    this.sky.update(cam, this.rev); this.torch.position.copy(U.uTorchPos.value); this.torch.target.position.copy(U.uTorchPos.value).add(U.uTorchDir.value); this.torch.intensity = U.uTorch.value * 9;
+    this.sky.update(cam, this.rev); this.torch.position.copy(U.uTorchPos.value); this.torch.target.position.copy(U.uTorchPos.value).add(U.uTorchDir.value); this.torch.intensity = U.uTorch.value * (under ? 1.5 : .5);
     // 1. the solid world
     r.setRenderTarget(this.A); r.setClearColor(0, 1); r.clear(true, true, false); r.render(this.scene, cam);
     // 2. a copy with depth, the hull mask, then the sea

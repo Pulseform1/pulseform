@@ -6,6 +6,8 @@ import { patch, depthFor } from '../render/materials.js';
 import { STRIDE } from './scatter.js';
 import { grassGeo, seagrassGeo, spongeGeo, fanGeo, starGeo } from './shapes.js';
 const C = (...h) => h.map(x => new THREE.Color(x));
+// far away the leaflets are finer than a pixel: let part of the pixels through instead of filling the frond in
+const LEAFY = '{ float fl = smoothstep(16., 58., distance(uCamPos, vWp)); if (fl > 0.) { float ig = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); diffuseColor.a = mix(diffuseColor.a, step(.12 + ig * .80, diffuseColor.a), fl); } }';
 // lod: distance limits of each level. far: also drawn as a billboard beyond the last level. wind 'attr' = weights painted on the model
 const K = {
   palm_a: { lod: [17, 62, 250], far: true, wind: 'attr', shadow: 2, r: 9, tr: .5 }, palm_b: { lod: [17, 62, 250], far: true, wind: 'attr', shadow: 2, r: 8, tr: .5 }, palm_c: { lod: [17, 62, 250], far: true, wind: 'attr', shadow: 2, r: 10, tr: .5 }, palm_young: { lod: [12, 45, 160], far: true, wind: 'attr', shadow: 2, r: 3, tr: .5 }, banana: { file: 'banana_plant', lod: [13, 50, 180], far: true, wind: 'attr', shadow: 1, r: 3, tr: .7 },
@@ -42,7 +44,7 @@ export class Flora {
     for (const [vn, L] of V) {
       const lods = [], n = Math.min(L.length, d.lod.length); for (let i = 0; i < d.lod.length; i++) { const o = L[Math.min(i, L.length - 1)]; const parts = []; o.updateMatrixWorld(true); o.traverse(c => { if (!c.isMesh) return; const g = floatGeo(c); const M = c.material; let e = mats.get(M);
           if (!e) { const leaf = !!d.tr && (M.alphaTest > 0 || M.transparent || /leaf|leaves|frond|fern|calathea|anth|shrub|pachira/i.test(M.name)); const m2 = M.clone(); if (leaf) { m2.alphaTest = .28; m2.transparent = false; m2.side = THREE.DoubleSide; m2.roughness = Math.max(.5, M.roughness); } m2.vertexColors = false; if (d.coral) { m2.metalness = 0; m2.roughness = .82; m2.roughnessMap = null; m2.metalnessMap = null; }
-            const w = d.wind ? { wind: true, windAttr: d.wind === 'attr', windHeight: d.wind === 'attr' ? 1 : d.wind, windScale: d.wind === 'attr' ? 11 : d.leafy ? 5 : 7, stiff: d.stiff || .4 } : {}; patch(m2, { ...w, translucent: leaf ? d.tr : 0, wet: !leaf, ...(d.coral ? { fragColor: CORAL(d.b || 1.25), specOcc: '.5' } : {}) }); e = { m: m2, dep: d.wind || leaf ? depthFor(m2, w) : null }; mats.set(M, e); }
+            const w = d.wind ? { wind: true, windAttr: d.wind === 'attr', windHeight: d.wind === 'attr' ? 1 : d.wind, windScale: d.wind === 'attr' ? 11 : d.leafy ? 5 : 7, stiff: d.stiff || .4 } : {}; patch(m2, { ...w, translucent: leaf ? d.tr : 0, wet: !leaf, ...(leaf ? { fragColor: LEAFY, fragRough: 'roughnessFactor = mix(roughnessFactor, 1., .85 * smoothstep(12., 55., distance(uCamPos, vWp)));' } : {}), ...(d.coral ? { fragColor: CORAL(d.b || 1.25), specOcc: '.5' } : {}) }); e = { m: m2, dep: d.wind || leaf ? depthFor(m2, w) : null }; mats.set(M, e); }
           if (d.wind === 'attr' && !g.attributes.sway) g.setAttribute('sway', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 4), 4));
           parts.push(this.mesh(g, e.m, d.lod.length > 2 && i === 2 ? 1400 : i ? 900 : 260, d, e.dep, i)); }); lods.push(parts); }
       variants.push(lods);

@@ -88,6 +88,17 @@ def loops(F):
     return out
 
 
+def fill_holes(p, most=8):
+    """close tiny openings (missing faces) in a garment mesh"""
+    F, UV = list(p.F), list(p.UV); lk = {}
+    for f, u in zip(p.F, p.UV):
+        for a, b in zip(f, u): lk[a] = b
+    for l in loops(p.F):
+        if len(l) <= most:
+            for i in range(1, len(l) - 1): F.append([l[0], l[i + 1], l[i]]); UV.append([lk[l[0]], lk[l[i + 1]], lk[l[i]]])
+    q = p.copy(); q.F, q.UV = np.array(F), np.array(UV); q.reg = np.zeros(len(F), int); q.N = None; return q
+
+
 def resample_loop(P, n):
     """n points evenly spaced on a closed polyline; returns (points, segment index, fraction)"""
     Q = np.concatenate([P, P[:1]]); s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]); t = np.arange(n) / n * s[-1]; i = np.clip(np.searchsorted(s, t, 'right') - 1, 0, len(P) - 1); f = (t - s[i]) / np.maximum(s[i + 1] - s[i], 1e-9)

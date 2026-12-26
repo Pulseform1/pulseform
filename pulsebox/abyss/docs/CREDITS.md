@@ -18,7 +18,15 @@ Written by `tools/assets/manifest.mjs` from the record that sits beside every as
 
 | Asset | Source |
 | --- | --- |
+| `char_odessa` | MakeHuman base mesh, targets, skins, hair and clothes (CC0 asset packs, static.makehumancommunity.org), re-cut, simulated, re-textured and baked for ABYSS |
 | `char_player_a` | MakeHuman base mesh, targets, skins, hair and clothes (CC0 asset packs, static.makehumancommunity.org), re-cut, simulated, re-textured and baked for ABYSS |
+| `char_player_b` | MakeHuman base mesh, targets, skins, hair and clothes (CC0 asset packs, static.makehumancommunity.org), re-cut, simulated, re-textured and baked for ABYSS |
+
+## MakeHuman community, Poly Haven (CC0), ABYSS (CC0)
+
+| Asset | Source |
+| --- | --- |
+| `char_tobias` | MakeHuman base mesh, targets, skins, hair and clothes (CC0 asset packs, static.makehumancommunity.org), re-cut, simulated, re-textured and baked for ABYSS; hat: https://polyhaven.com/a/fishermans_hat (CC0) |
 
 ## Owen Earl, indestructible type* (OFL 1.1)
 
@@ -114,7 +122,7 @@ Written by `tools/assets/manifest.mjs` from the record that sits beside every as
 
 | Asset | Source |
 | --- | --- |
-| `anims` | Quaternius Universal Animation Library 1 and 2, Standard (CC0, quaternius.com), retargeted |
+| `anims` | Quaternius Universal Animation Library 1 and 2, Standard (CC0, quaternius.com), retargeted; jog and sprint are original (gait.py) with the library arm swing |
 
 ## Smithsonian Institution (CC0)
 
@@ -254,4 +262,4 @@ Cut, cleaned, layered and looped into the sounds of the game.
 
 ## Temporary assets
 
-None. Small beach finds (sand dollar, sea glass, clam), sponges, sea fans, starfish, grass and sea grass are shapes built in code on purpose.
+None. Small finds (sand dollar, sea glass, thorny clam, old coin, pearl; `client/world/finds.js`), sponges, sea fans, starfish, grass and sea grass are shapes built in code on purpose.

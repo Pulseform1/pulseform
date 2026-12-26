@@ -1,0 +1,150 @@
+{
+ "id": "char_player_b",
+ "kind": "model",
+ "file": "models/char_player_b.glb",
+ "bytes": 1372992,
+ "source": "MakeHuman base mesh, targets, skins, hair and clothes (CC0 asset packs, static.makehumancommunity.org), re-cut, simulated, re-textured and baked for ABYSS",
+ "author": "MakeHuman community (CC0), ABYSS",
+ "licence": "CC0",
+ "tags": [
+  "character",
+  "player"
+ ],
+ "standingHeight": 1.704,
+ "topWithHairOrHat": 1.712,
+ "eyeHeight": 1.597,
+ "eyeInHead": [
+  0,
+  0.04,
+  0.08
+ ],
+ "pelvisHeight": 0.93,
+ "soleY": 0,
+ "clipEyes": {
+  "idle": [
+   -0.028,
+   1.571,
+   0.13
+  ],
+  "walk": [
+   0.003,
+   1.543,
+   0.202
+  ],
+  "jog": [
+   0.002,
+   1.533,
+   0.181
+  ],
+  "sprint": [
+   0.004,
+   1.526,
+   0.247
+  ],
+  "crouch_idle": [
+   0.067,
+   0.737,
+   0.337
+  ],
+  "crouch_walk": [
+   0.03,
+   0.778,
+   0.339
+  ],
+  "sit": [
+   0.016,
+   1.18,
+   0.227
+  ],
+  "drive": [
+   0.02,
+   1.214,
+   0.068
+  ],
+  "tread": [
+   -0.004,
+   1.538,
+   0.131
+  ],
+  "swim": [
+   0,
+   1.107,
+   0.612
+  ],
+  "talk": [
+   -0.029,
+   1.572,
+   0.123
+  ],
+  "torch_idle": [
+   -0.024,
+   1.57,
+   0.133
+  ]
+ },
+ "soleRange": {
+  "idle": [
+   0,
+   0
+  ],
+  "talk": [
+   0,
+   0
+  ],
+  "fold_arms": [
+   -0.001,
+   0
+  ],
+  "torch_idle": [
+   0,
+   0
+  ],
+  "yes": [
+   0,
+   0.001
+  ],
+  "rail_idle": [
+   -0.001,
+   -0.001
+  ],
+  "walk": [
+   0,
+   0.004
+  ],
+  "jog": [
+   -0.002,
+   0.033
+  ],
+  "sprint": [
+   -0.001,
+   0.11
+  ],
+  "sit": [
+   0,
+   0
+  ],
+  "pickup": [
+   -0.001,
+   0
+  ],
+  "throw": [
+   0,
+   0.008
+  ],
+  "kneel_fix": [
+   -0.001,
+   0.019
+  ],
+  "jump_land": [
+   0,
+   0.003
+  ]
+ },
+ "seatHeight": 0.455,
+ "anchors": {
+  "eyes": "in head: the point between the eyes",
+  "grip_l": "in hand_l: centre of the fist, +Y along a held rod toward the thumb side, +Z forward from the knuckles",
+  "grip_r": "in hand_r: same"
+ },
+ "handAxes": "+Y to the knuckles, +Z to the thumb side"
+}

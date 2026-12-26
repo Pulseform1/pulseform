@@ -1,0 +1,150 @@
+{
+ "id": "char_odessa",
+ "kind": "model",
+ "file": "models/char_odessa.glb",
+ "bytes": 1541036,
+ "source": "MakeHuman base mesh, targets, skins, hair and clothes (CC0 asset packs, static.makehumancommunity.org), re-cut, simulated, re-textured and baked for ABYSS",
+ "author": "MakeHuman community (CC0), ABYSS",
+ "licence": "CC0",
+ "tags": [
+  "character",
+  "npc"
+ ],
+ "standingHeight": 1.689,
+ "topWithHairOrHat": 1.696,
+ "eyeHeight": 1.583,
+ "eyeInHead": [
+  0,
+  0.04,
+  0.08
+ ],
+ "pelvisHeight": 0.93,
+ "soleY": 0.0002,
+ "clipEyes": {
+  "idle": [
+   -0.027,
+   1.554,
+   0.134
+  ],
+  "walk": [
+   0.003,
+   1.527,
+   0.205
+  ],
+  "jog": [
+   0.002,
+   1.519,
+   0.187
+  ],
+  "sprint": [
+   0.004,
+   1.51,
+   0.251
+  ],
+  "crouch_idle": [
+   0.068,
+   0.727,
+   0.323
+  ],
+  "crouch_walk": [
+   0.03,
+   0.768,
+   0.326
+  ],
+  "sit": [
+   0.017,
+   1.163,
+   0.229
+  ],
+  "drive": [
+   0.02,
+   1.199,
+   0.074
+  ],
+  "tread": [
+   -0.003,
+   1.523,
+   0.137
+  ],
+  "swim": [
+   0,
+   1.093,
+   0.601
+  ],
+  "talk": [
+   -0.028,
+   1.556,
+   0.127
+  ],
+  "torch_idle": [
+   -0.024,
+   1.553,
+   0.137
+  ]
+ },
+ "soleRange": {
+  "idle": [
+   0,
+   0
+  ],
+  "talk": [
+   0,
+   0
+  ],
+  "fold_arms": [
+   0,
+   0.002
+  ],
+  "torch_idle": [
+   0,
+   0
+  ],
+  "yes": [
+   0,
+   0.001
+  ],
+  "rail_idle": [
+   0.001,
+   0.001
+  ],
+  "walk": [
+   0.001,
+   0.013
+  ],
+  "jog": [
+   0,
+   0.044
+  ],
+  "sprint": [
+   -0.001,
+   0.112
+  ],
+  "sit": [
+   0,
+   0
+  ],
+  "pickup": [
+   -0.001,
+   0
+  ],
+  "throw": [
+   0.001,
+   0.008
+  ],
+  "kneel_fix": [
+   -0.028,
+   0.019
+  ],
+  "jump_land": [
+   0,
+   0.007
+  ]
+ },
+ "seatHeight": 0.452,
+ "anchors": {
+  "eyes": "in head: the point between the eyes",
+  "grip_l": "in hand_l: centre of the fist, +Y along a held rod toward the thumb side, +Z forward from the knuckles",
+  "grip_r": "in hand_r: same"
+ },
+ "handAxes": "+Y to the knuckles, +Z to the thumb side"
+}

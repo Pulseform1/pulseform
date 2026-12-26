@@ -7,7 +7,7 @@ import { floatGeo } from './flora.js';
 import { FX_GLSL } from '../render/renderer.js';
 import { sunDir } from '../../shared/clock.js'; import { smooth } from '../../shared/rng.js';
 const R = Math.PI / 180, m4 = new THREE.Matrix4(), v = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), one = new THREE.Vector3(1, 1, 1);
-const ROOMS = [['shack', [0, 2.75, -.10], [2.42, 2.25, 2.10], [.27, 0]], ['market', [0, 2.35, -.95], [3.55, 2.0, 1.80], [.40, 1]]];   // building, centre, half size, sky light inside, open front
+const ROOMS = [['shack', [0, 2.75, -.10], [2.42, 2.25, 2.10], [.27, 0, 1.18, .84]], ['market', [0, 2.35, -.95], [3.55, 2.0, 1.80], [1.0, 1, 1.42, .66]]];   // building, centre, half size, and: sky light inside, open front, tint red and blue (light off the sand)
 // things made here instead of loaded: a striped mattress with a pillow and a folded blanket
 const MADE = { mattress() {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#cfc8b8'; g.fillRect(0, 0, 128, 128); for (let i = 0; i < 128; i += 16) { g.fillStyle = 'rgba(66,84,112,.75)'; g.fillRect(i, 0, 3, 128); g.fillStyle = 'rgba(66,84,112,.45)'; g.fillRect(i + 6, 0, 1, 128); } for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '70,50,30' : '255,250,240'},${Math.random() * .08})`; g.fillRect(Math.random() * 128, Math.random() * 128, 1 + Math.random() * 5, 1 + Math.random() * 3); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 3);

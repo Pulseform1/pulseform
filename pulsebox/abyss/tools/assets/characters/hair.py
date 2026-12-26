@@ -76,7 +76,7 @@ def strip_image(n=8, w=64, h=224, strands=30, clump=.45, ragged=.4, wave=.10, cu
     down = lambda im: np.asarray(im, np.float32).reshape(h, q, n * w, q).mean((1, 3)) / 255; l, a = down(L), down(A); return np.stack([l, l, l, a], -1)
 
 
-def lock_shader(p, tone, contrast=1.5, rough=.5, gain=1.25, root=.45):
+def lock_shader(p, tone, contrast=1.5, rough=.76, gain=1.25, root=.45):
     """shared lock texture: neutral strands in the hair colour, darker at the root (per-card variation is in the vertex colours)"""
     im = p.img; tone = srgb2lin(np.array(tone, float) / 255); l = im[..., 0]; hp = l - ndimage.gaussian_filter(l, 2.5); K = im.shape[1]
 
@@ -183,7 +183,7 @@ def shell(r, asset, hl, name='shell', thick=1., near=.030, floor=.0022, sel=None
     q = p.keep(sd[p.F].max(1) > -.006) if trim else p; q.asset, q.img, q.alpha, q.hl = p.asset, p.img, p.alpha, hl if trim else None; return q
 
 
-def photo(p, tone, contrast=.95, rough=.62, seed=0, edge=.007, grey=0., tip=None, light=(1., 1.)):
+def photo(p, tone, contrast=.95, rough=.76, seed=0, edge=.007, grey=0., tip=None, light=(1., 1.)):
     """shader for shells: photographic strands in a new hair colour; the rim is cut along the strands at the hairline"""
     im = p.img; w = im[..., 3] > .5; L = np.log(srgb2lin(im[..., :3]).mean(-1) + .003); lo = ndimage.gaussian_filter(np.where(w, L, L[w].mean()), 26) / np.maximum(ndimage.gaussian_filter(np.ones_like(L), 26), 1e-3); H = np.where(w, L - lo, 0); sd_ = H[w].std(); H = np.clip(H / sd_, -2.6, 2.6); hp = H - ndimage.gaussian_filter(H, 2.2); nz = Noise(seed + 21, 48); tone = srgb2lin(np.array(tone, float) / 255); tip = tone if tip is None else srgb2lin(np.array(tip, float) / 255)
 
@@ -195,7 +195,7 @@ def photo(p, tone, contrast=.95, rough=.62, seed=0, edge=.007, grey=0., tip=None
     return f
 
 
-def fringe(r, hl, sh, tone, n=((120, 130), (40, 45)), flow=None, edge_len=.018, top_len=.036, seed=0, width=.0085, lift=(16, 24), top=.055, shade=(.78, 1.08), rough=.62, img=None, topmask=None, contrast=1.1):
+def fringe(r, hl, sh, tone, n=((120, 130), (40, 45)), flow=None, edge_len=.018, top_len=.036, seed=0, width=.0085, lift=(16, 24), top=.055, shade=(.78, 1.08), rough=.76, img=None, topmask=None, contrast=1.1, fill=None):
     """generated cards: short ones along the hairline, longer ones on the crown, to break up the shell"""
     img = strip_image(8, 64, 224, strands=40, clump=.35, ragged=.55, wave=.07, thick=(1.2, 2.4), point=.80, seed=seed + 1) if img is None else img; out = []; btree = body_tree(r); stree = geom.bvh([sh]); flow = flow or (lambda X: unit(X - [-.012, .098, -.135]) * .5 + [.3, 0, .3]); rng = np.random.RandomState(seed)
     for lod in (0, 1):
@@ -204,7 +204,12 @@ def fringe(r, hl, sh, tone, n=((120, 130), (40, 45)), flow=None, edge_len=.018, 
         ps.append(grow(r, 'edge', btree, hl.S[s], hl.N[s], flow(X), edge_len * (.8 + .5 * smoothstep(.02, .06, X[:, 1])), lift[0], width * big, img, 8, segs=2 if lod == 0 else 1, droop=.5, clear=.0022, tilt=14, jitter=14, shade=shade, seed=seed + lod, soft=.92))
         f = sh.F; x = sh.P[f]; ar = np.linalg.norm(np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0]), axis=1); i = rng.choice(len(f), 9000, p=ar / ar.sum()); b = rng.dirichlet([1, 1, 1], 9000); P = np.einsum('nk,nkj->nj', b, x[i]); N = unit(np.einsum('nk,nkj->nj', b, sh.nrm()[f[i]])); X = P - hl.eye; m = (hl(P)[0] > .010) & (topmask(X) if topmask else X[:, 1] > top); P, N, X = P[m], N[m], X[m]; keep = thin(P, .0125 * big, n[lod][1]); P, N, X = P[keep], N[keep], X[keep]
         if len(P): ps.append(grow(r, 'top', stree, P - N * .002, N, flow(X), top_len, lift[1], width * 1.35 * big, img, 8, segs=2 if lod == 0 else 1, droop=.55, clear=.0012, tilt=18, jitter=16, shade=shade, seed=seed + 9 + lod, soft=.90))
-        q = geom.merge(ps, f'cards{lod}'); q.img, q.alpha, q.shared, q.lod, q.solid, q.scalp = img, img[..., 3:4], True, lod, False, False; q.vcol = np.concatenate([a.vcol for a in ps]); q.charts = np.concatenate([a.charts for a in ps]); q.shader = lock_shader(q, tone, contrast=contrast, rough=rough, root=.25); out.append(q)
+        if fill:                                                                                           # scalp inside the hairline that the shell leaves bare
+            i = np.where((hl.m > .25) & (hl.edge.query(hl.S)[0] < .034))[0]; i = i[rng.permutation(len(i))]; i = i[(hl(hl.S[i])[0] > -.0005)][:16000]; bare = np.array([stree.ray_cast(hl.S[j] - hl.N[j] * .004, hl.N[j], .035)[0] is None for j in i]); i = i[bare]; i = i[thin(hl.S[i], .0060 * big, fill[lod])]
+            if len(i): ps.append(grow(r, 'fill', btree, hl.S[i], hl.N[i], flow(hl.X[i]), .036, 5., .0095 * big, img, 8, segs=2 if lod == 0 else 1, droop=.6, clear=.0024, tilt=8, jitter=7, shade=shade, seed=seed + 40 + lod, soft=.95))
+        for nm, sel in (('flat', [a for a in ps if a.name != 'top']), ('top', [a for a in ps if a.name == 'top'])):
+            if not sel: continue
+            q = geom.merge(sel, f'{nm}{lod}'); q.img, q.alpha, q.shared, q.lod, q.solid, q.scalp, q.twoside = img, img[..., 3:4], True, lod, False, False, nm == 'top'; q.vcol = np.concatenate([a.vcol for a in sel]); q.charts = np.concatenate([a.charts for a in sel]); q.shader = lock_shader(q, tone, contrast=contrast, rough=rough, root=.25); q.sheet = f'cards{seed}'; out.append(q)
     return out
 
 
@@ -217,3 +222,62 @@ def thin(P, d, n):
         k.append(i); dead[t.query_ball_point(P[i], d)] = True
         if len(k) >= n: break
     return np.array(k, int)
+
+
+# ---------------------------------------------------------------- beard and bun: own geometry with tiled photographic strands
+
+
+@lru_cache(None)
+def strand_tile():
+    """a patch of the CC0 short02 texture where the strands run straight down: normalised log-luminance"""
+    im = tex(mh.SYS + '/hair/short02/short02_diffuse.png', 'RGBA'); L = np.log(srgb2lin(im[..., :3]).mean(-1) + .003); L = L - ndimage.gaussian_filter(L, 26); n = im.shape[0]; q = L[int(.17 * n):int(.38 * n), int(.70 * n):int(.86 * n)]; return np.clip((q - q.mean()) / q.std(), -2.6, 2.6)
+
+
+def tiled(p, tone, tip=None, contrast=.42, rough=.78, seed=0, root=None, edge=1.):
+    """shader: strands along attr 't', across attr 's' (metres); attr 'rim' 0..1 fades to strand-shaped edges"""
+    q = strand_tile(); h, w = q.shape; hp = q - ndimage.gaussian_filter(q, 2.2); nz = Noise(seed + 31, 48); tone = srgb2lin(np.array(tone, float) / 255); tip = tone if tip is None else srgb2lin(np.array(tip, float) / 255); tri = lambda x: 1 - np.abs((x % 2) - 1)
+
+    def f(ctx):
+        uv = np.stack([.01 + .98 * tri(ctx['s'] / .080), .01 + .98 * tri(ctx['t'] / .105)], -1); H = sample(q[..., None], uv, wrap=False)[:, 0]; g = sample(hp[..., None], uv, wrap=False)[:, 0]; P = ctx['P']; k = nz(P, 32, 3)[:, None]; k = np.clip(.5 + (k - .5) * 1.7, 0, 1); c = (tone * (1 - k) + tip * k) * np.exp(H * contrast)[:, None]; a = np.ones(len(P))
+        if 'rim' in ctx: a = smoothstep(-.25, .75, (ctx['rim'] - .10) / .35 * edge + H * .30 + (nz(P, 260, 1) - .5) * .7 - .10)
+        if 'deep' in ctx: c = c * (1 - .55 * ctx['deep'])[:, None]
+        return dict(color=np.clip(c, .002, .92), alpha=a, rough=np.clip(rough - H * .04, .35, .95), hgt=g * .00025)
+    return f
+
+
+def beard(r, tone, tip, seed=0, length=1., n=((190, 46), (56, 16))):
+    """full beard and moustache: a strand-textured shell that grows out of the face plus pointed locks"""
+    from skin import topology, CH, beard_masks
+    t = topology(); s = t['ch'] == CH['head']; F, UV = t['F'][s], t['UV'][s]; v = r['v'][:13380]; e = r['v'][mh.vgroups()['joint-l-eye']].mean(0) * [0, 1, 1]; Nv = geom.normals(v, t['F']); B = beard_masks()[0]; num, den = np.zeros(len(v)), np.zeros(len(v)); b = sample(B[..., None], UV.reshape(-1, 2), wrap=False)[:, 0]; np.add.at(num, F.reshape(-1), b); np.add.at(den, F.reshape(-1), 1); m = num / np.maximum(den, 1); X = v - e; lipy = (r['v'][people.lip_ring()].mean(0) - e)[1]
+    # the painted mask leaves a wide gap around the mouth: close it up to the lips, moustache included
+    box = smoothstep(.039, .030, np.abs(X[:, 0])) * smoothstep(lipy - .046, lipy - .036, X[:, 1]) * smoothstep(lipy + .0225, lipy + .0165, X[:, 1]) * (X[:, 2] > -.004); m = np.maximum(m, box)
+    lips = np.exp(-(np.abs(X[:, 0] / .0205) ** 4 + np.abs((X[:, 1] - lipy + .0030) / .0056) ** 4)) * (X[:, 2] > 0); m = m * (1 - np.clip(lips * 1.5, 0, 1)); m *= smoothstep(-.026, -.036, X[:, 1])
+    k = m[F].max(1) > .06; p = Part('beard', v, F[k], UV[k], headw(len(v)), N=Nv); u = np.unique(p.F); m0 = m; p = p.keep(np.ones(len(p.F), bool)); m, X = m0[p.kept], X[p.kept]; N = p.N.copy(); q = smoothstep(.10, .85, m); chin = smoothstep(-.086, -.108, X[:, 1]) * smoothstep(.052, .006, np.abs(X[:, 0])); mus = smoothstep(lipy + .004, lipy + .010, X[:, 1]) * smoothstep(.036, .024, np.abs(X[:, 0])) * (X[:, 2] > 0); side = smoothstep(-.03, -.09, X[:, 1])
+    out = (.0032 + .0075 * side + .0110 * chin + .0030 * mus) * length; dn = (.004 * side + .024 * chin + .0030 * mus) * length; D = N * out[:, None] + np.array([0, -1., .10]) * dn[:, None]; D = geom.smooth_verts(D * q[:, None], p.F, 4, .5); base = p.P.copy(); p.P = p.P + D; p.N = None; p.N = unit(p.nrm() * .7 + N * .3); ang = np.arctan2(X[:, 0], X[:, 2] + .062)
+    p.attr = dict(s=ang * .085, t=-X[:, 1] + .3 * np.abs(X[:, 0]), rim=q, deep=np.clip(np.exp(-((X[:, 1] - lipy + .013) / .004) ** 2) * (np.abs(X[:, 0]) < .020) * .45, 0, 1)); uvm = np.stack([ang * .085, X[:, 1]], 1); p.UV = uvm[p.F]; p.shader = tiled(p, tone, tip, seed=seed); p.alpha = np.ones((4, 4, 1), np.float32); p.hl = None; p.solid, p.scalp = True, False
+    img = strip_image(8, 64, 224, strands=40, clump=.40, ragged=.55, wave=.13, curl=.5, thick=(1.2, 2.4), point=.72, seed=seed + 3); tree = geom.bvh([p]); rng = np.random.RandomState(seed); res = [p]; x = p.P[p.F]; ar = np.linalg.norm(np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0]), axis=1) * q[p.F].mean(1); f = rng.choice(len(p.F), 7000, p=ar / ar.sum()); w = rng.dirichlet([1, 1, 1], 7000); P = np.einsum('nk,nkj->nj', w, x[f]); PN = unit(np.einsum('nk,nkj->nj', w, p.nrm()[p.F[f]])); Q = P - e; mu = (Q[:, 1] > lipy + .0045) & (np.abs(Q[:, 0]) < .036) & (Q[:, 2] > 0); lipzone = (np.abs(Q[:, 0]) < .025) & (np.abs(Q[:, 1] - lipy + .0035) < .0085) & (Q[:, 2] > 0)
+    for lod in (0, 1):
+        big = 1. if lod == 0 else 1.7; ps = []
+        for part, sel in ((0, ~mu & ~lipzone), (1, mu)):
+            i = np.where(sel)[0]; i = i[thin(P[i], (.0078 if part == 0 else .0050) * big, n[lod][part])]; a, b_, c = P[i], PN[i], Q[i]; ch = smoothstep(-.09, -.125, c[:, 1]) * smoothstep(.05, .01, np.abs(c[:, 0]))
+            if part == 0: flow = np.stack([-c[:, 0] * 5 * ch + np.sign(c[:, 0]) * .12, np.full(len(i), -1.), .30 + .15 * ch], 1); L = (.017 + .012 * smoothstep(-.05, -.11, c[:, 1]) + .010 * ch) * length; lf, wd = 20 + 6 * ch, .0085
+            else: flow = np.stack([np.sign(c[:, 0]) * (.55 + 26 * np.abs(c[:, 0])), np.full(len(i), -1.), np.full(len(i), .10)], 1); mid = smoothstep(.026, .017, np.abs(c[:, 0])); L = ((.0095 + .16 * np.abs(c[:, 0])) * (1 - mid) + np.clip(c[:, 1] - lipy + .0005, .0045, .0105) * mid) * length; lf, wd = np.full(len(i), 10.), .0062
+            ps.append(grow(r, 'lock', tree, a - b_ * .0010, b_, flow, L, lf, wd * big, img, 8, segs=2 if lod == 0 else 1, droop=.35, gravity=.12, clear=.0010, tilt=20, jitter=13, shade=(.74, 1.), seed=seed + 20 + lod * 3 + part, soft=.88))
+        c = geom.merge(ps, f'beardcards{lod}'); c.img, c.alpha, c.shared, c.lod, c.solid, c.scalp = img, img[..., 3:4], True, lod, False, False; c.vcol = np.concatenate([a.vcol for a in ps]); c.charts = np.concatenate([a.charts for a in ps]); c.sheet, c.twoside = f'beard{seed}', False; c.shader = lock_shader(c, np.array(tip) * .55 + np.array(tone) * .45, contrast=.9, rough=.70, root=.22); res.append(c)
+    return res
+
+
+def bun(r, at, tone, tip, R=.0235, q=.0205, tilt=20., seed=0, seg=30, sec=14):
+    """twisted knot of hair at the back of the head; at = centre relative to the point between the eyes"""
+    e = r['v'][mh.vgroups()['joint-l-eye']].mean(0) * [0, 1, 1]; V, S, T_, F, UV = [], [], [], [], []; a = np.radians(tilt); ax = np.array([0, np.sin(a), -np.cos(a)]); u = np.array([1., 0, 0]); w = np.cross(ax, u); rng = np.random.RandomState(seed); ph = rng.rand(4) * 6.28
+    for i in range(seg + 1):
+        f = 2 * np.pi * i / seg; g = 1 + .07 * np.sin(2 * f + ph[0]) + .05 * np.sin(3 * f + ph[1])
+        for j in range(sec + 1):
+            h = 2 * np.pi * j / sec; rr = q * (1 + .08 * np.sin(2 * h + 2 * f + ph[2])); c = (u * np.cos(f) + w * np.sin(f)); V.append(np.array(at) + e + c * (R * g + rr * np.cos(h)) + ax * (rr * np.sin(h) * .92 + .003 * np.sin(f + ph[3]))); S.append(h * q); T_.append(f * R * 1.6 + h * .012); UV.append((f * R * 1.5, h * q))
+    for i in range(seg):
+        for j in range(sec):
+            k = lambda x, y: x * (sec + 1) + y; F += [[k(i, j), k(i + 1, j), k(i + 1, j + 1)], [k(i, j), k(i + 1, j + 1), k(i, j + 1)]]
+    V, F, UV = np.array(V), np.array(F), np.array(UV); p = Part('bun', V, F, UV[F], headw(len(V)))
+    pos = np.round(V, 6); _, ix, inv = np.unique(pos, axis=0, return_index=True, return_inverse=True); n = geom.normals(V[ix], inv.ravel()[F]); p.N = n[inv.ravel()]; c0 = np.array(at) + e
+    if ((p.N * (V - c0)).sum(1)).mean() < 0: p.F = p.F[:, ::-1]; p.UV = p.UV[:, ::-1]; p.N = -p.N
+    p.attr = dict(s=np.array(S), t=np.array(T_)); p.shader = tiled(p, tone, tip, seed=seed, contrast=.5); p.alpha = np.ones((4, 4, 1), np.float32); p.scalp = False; p.hl = None; return p

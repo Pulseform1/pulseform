@@ -39,6 +39,8 @@ export class Character {
   lean(side, dir, m) { const o = this.bones['clavicle_' + side]; if (!o) return; const r = o.userData.rest ||= o.position.clone(); if (!m) { if (o.userData.off) { o.position.copy(r); o.userData.off = false; } return; } o.parent.getWorldQuaternion(qp); o.parent.getWorldScale(b); o.position.copy(r).add(a.copy(dir).applyQuaternion(qp.invert()).multiplyScalar(m / (b.x || 1))); o.userData.off = true; o.updateWorldMatrix(false, true); }
   // stretch the legs out in front when the floor is higher than a chair would have it
   feet(axis, th, ca) { for (const o of ['l', 'r']) { this.spin(this.bones['thigh_' + o], axis, th); this.spin(this.bones['calf_' + o], axis, ca); this.spin(this.bones['foot_' + o], axis, -(th + ca) * .55); } }
+  // where the soles are, for the soft dark under them. y: the ground it stands on
+  soles(out, y, on) { ['l', 'r'].forEach((o, i) => { const F = this.bones['foot_' + o], T = this.bones['ball_' + o], A = out[i * 2], B = out[i * 2 + 1]; if (!F || !T || !on) { A.w = 0; return; } a.setFromMatrixPosition(F.matrixWorld); b.setFromMatrixPosition(T.matrixWorld); const lift = Math.min(a.y - .085, b.y - .02) - y; c.subVectors(b, a); A.set(a.x - c.x * .22, y, a.z - c.z * .22, Math.max(0, 1 - Math.max(0, lift) / .13)); B.set(b.x + c.x * .34, y, b.z + c.z * .34, 0); }); }
   spin(bone, axis, ang) { if (!bone) return; q.setFromAxisAngle(axis, ang); bone.parent.getWorldQuaternion(qp); q2.copy(qp).invert().multiply(q).multiply(qp); bone.quaternion.premultiply(q2); bone.updateWorldMatrix(false, true); }
   hold(obj, side = 'r') { const h = this.bones['hand_' + side]; if (h) h.add(obj); }
 }

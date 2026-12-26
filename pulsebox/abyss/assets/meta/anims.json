@@ -2,12 +2,153 @@
  "id": "anims",
  "kind": "model",
  "file": "models/anims.glb",
- "bytes": 616764,
- "source": "Quaternius Universal Animation Library 1 and 2, Standard (CC0, quaternius.com), retargeted",
+ "bytes": 611812,
+ "source": "Quaternius Universal Animation Library 1 and 2, Standard (CC0, quaternius.com), retargeted; jog and sprint are original (gait.py) with the library arm swing",
  "author": "Quaternius (CC0), ABYSS",
  "licence": "CC0",
  "tags": [
   "animation"
  ],
- "clips": {}
+ "clips": {
+  "idle": {
+   "seconds": 2.5,
+   "loop": true
+  },
+  "walk": {
+   "seconds": 1.067,
+   "loop": true,
+   "groundSpeed": 1.45
+  },
+  "jog": {
+   "seconds": 0.733,
+   "loop": true,
+   "groundSpeed": 3.3
+  },
+  "sprint": {
+   "seconds": 0.6,
+   "loop": true,
+   "groundSpeed": 5.6
+  },
+  "swim": {
+   "seconds": 1.333,
+   "loop": true
+  },
+  "tread": {
+   "seconds": 3.333,
+   "loop": true
+  },
+  "jump_start": {
+   "seconds": 1.333,
+   "loop": false
+  },
+  "jump_loop": {
+   "seconds": 2.5,
+   "loop": true
+  },
+  "jump_land": {
+   "seconds": 1.267,
+   "loop": false
+  },
+  "sit": {
+   "seconds": 1.667,
+   "loop": true
+  },
+  "sit_talk": {
+   "seconds": 2.933,
+   "loop": true
+  },
+  "drive": {
+   "seconds": 1.667,
+   "loop": true,
+   "hand": "both"
+  },
+  "interact": {
+   "seconds": 2,
+   "loop": false,
+   "hand": "left"
+  },
+  "pickup": {
+   "seconds": 2.5,
+   "loop": false
+  },
+  "kneel_fix": {
+   "seconds": 5.2,
+   "loop": false
+  },
+  "torch_idle": {
+   "seconds": 1.267,
+   "loop": true,
+   "hand": "left"
+  },
+  "lantern_idle": {
+   "seconds": 2.5,
+   "loop": true,
+   "hand": "right"
+  },
+  "talk": {
+   "seconds": 2.933,
+   "loop": true
+  },
+  "fold_arms": {
+   "seconds": 2.5,
+   "loop": true
+  },
+  "rail_idle": {
+   "seconds": 2.5,
+   "loop": true
+  },
+  "carry_walk": {
+   "seconds": 1.067,
+   "loop": true,
+   "groundSpeed": 1.45,
+   "hand": "both"
+  },
+  "throw": {
+   "seconds": 1.333,
+   "loop": false,
+   "hand": "right"
+  },
+  "eat": {
+   "seconds": 1.333,
+   "loop": false,
+   "hand": "left"
+  },
+  "chest_open": {
+   "seconds": 1.367,
+   "loop": false
+  },
+  "chop": {
+   "seconds": 0.967,
+   "loop": true,
+   "hand": "right"
+  },
+  "crouch_idle": {
+   "seconds": 2.933,
+   "loop": true
+  },
+  "crouch_walk": {
+   "seconds": 1.867,
+   "loop": true,
+   "groundSpeed": 0.75
+  },
+  "yes": {
+   "seconds": 2.5,
+   "loop": false,
+   "hand": "left"
+  },
+  "no": {
+   "seconds": 2.5,
+   "loop": true
+  },
+  "push": {
+   "seconds": 2.4,
+   "loop": true,
+   "groundSpeed": 0.36,
+   "hand": "both"
+  },
+  "hit": {
+   "seconds": 0.333,
+   "loop": false
+  }
+ }
 }

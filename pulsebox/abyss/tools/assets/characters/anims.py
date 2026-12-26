@@ -6,7 +6,9 @@ clearance of the source mesh is reproduced exactly on our foot. Forearm twist is
 """
 import json, os, sys
 import numpy as np
-import mh, glb, people
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))                                                # runs in isolated mode (python -I): the inputs are downloads
+import mh, glb, people, gait
+from scipy.ndimage import gaussian_filter1d, maximum_filter1d
 from people import NAMES, PARENT, NEXT, FINGERS, unit
 
 DL = os.path.normpath(mh.RAW + '/../../dl')
@@ -27,6 +29,25 @@ CLIPS = {
 }
 GROUND = {'idle', 'walk', 'jog', 'sprint', 'jump_start', 'jump_land', 'sit', 'sit_talk', 'drive', 'interact', 'pickup', 'kneel_fix', 'torch_idle', 'lantern_idle', 'talk', 'fold_arms',
           'rail_idle', 'carry_walk', 'throw', 'eat', 'chest_open', 'chop', 'crouch_idle', 'crouch_walk', 'yes', 'no', 'push', 'hit'}
+
+# hands that only hang down are clenched in the source; loosen them (strength while hanging, or fixed strength per side)
+RELAX = {'jog': .35, 'sprint': .25, 'jump_start': .4, 'jump_loop': .4, 'jump_land': .5, 'drive': 0, 'chop': 0, 'carry_walk': 0, 'throw': .5, 'crouch_idle': 0, 'crouch_walk': 0, 'push': 0, 'kneel_fix': 0, 'swim': 0, 'tread': 0}
+RELAX_FIXED = {'rail_idle': (.85, .85), 'fold_arms': (.55, .65)}
+# constant shift (metres, forward) so that the body stands over the model origin; seated clips have the hips over the origin
+SHIFT = {'rail_idle': .40, 'push': .21, 'sit': .28, 'sit_talk': .28, 'drive': .28}
+KNEE = .078                                                                                                # lowest height of a knee joint (flesh and trousers of the thickest leg)
+# hand targets moved by (out from the body, up, forward) metres, solved with arm IK
+HANDS = {'sit': (.012, .042, .02)}
+# degrees the gaze is lifted (the source looks at the floor while standing); one value for all clips that start from idle so they blend
+GAZE = {'walk': 10, 'jog': 13, 'sprint': 14, 'swim': 9, 'tread': 2, 'sit': 6, 'sit_talk': 10, 'drive': -7, 'rail_idle': 12, 'carry_walk': -28, 'push': 6, 'crouch_idle': 16, 'crouch_walk': 16, 'jump_start': 11, 'jump_loop': 12, 'jump_land': 11, 'chop': 4, 'hit': 3}
+# The library stands like a boxer: ankles 58 cm apart, right foot far back and turned out, body turned 13 degrees. Clips that stand this way get relaxed
+# feet under the hips: ankle places (x, z), toe and knee headings (degrees to the left), body turned back, pelvis raised until the knees are almost straight.
+STANCE = dict(ankle={'_l': (.124, -.014), '_r': (-.124, -.056)}, toe={'_l': 7, '_r': -10}, knee={'_l': 5, '_r': -7}, turn=8, rise=.034, lift=.035)
+# None: the whole clip. (a, b, c, d): between frames a and b the foot (or the body) steps from the relaxed into the source stance, between c and d back again
+RELAXED = dict.fromkeys(('idle', 'talk', 'torch_idle', 'lantern_idle', 'fold_arms', 'yes', 'no', 'eat', 'hit', 'interact', 'chest_open', 'pickup', 'jump_land'), {})
+RELAXED.update(rail_idle=dict(ankle={'_l': (.124, .045), '_r': (-.124, -.035)}, rise=.022), jump_start=dict(_l=(4, 12), _r=(4, 12), body=(4, 16)), throw=dict(_l=(2, 6, 34, 40), _r=(0, 3, 28, 34), body=(0, 7, 30, 40)), kneel_fix=dict(_l=(0, 8, 146, 156), _r=(3, 14, 136, 149), body=(0, 14, 138, 156)))
+# finger curl of a loose hanging hand, degrees per joint on top of the rest pose
+LOOSE = {'index': (14, 20, 12), 'middle': (20, 26, 14), 'ring': (24, 30, 15), 'pinky': (27, 32, 16), 'thumb': (4, 8, 8)}
 
 # ---------- small rotation library (matrices (...,3,3), quaternions xyzw)
 
@@ -131,11 +152,12 @@ class Target:
         W = mh.weights(); v = r['v'][:13380]; self.sole = {}
         for s in ('_l', '_r'):
             f, b = W[:13380, NAMES.index('foot' + s)], W[:13380, NAMES.index('ball' + s)]; m = (f + b > .9) & (v[:, 1] < .035); self.sole[s] = (v[m], (b / np.maximum(f + b, 1e-9))[m])
-        self.thigh, self.calf = people.THIGH, people.CALF
+        self.thigh, self.calf = people.THIGH, people.CALF; self.palm = {}
+        for s in ('_l', '_r'): ids = [i for i, n in enumerate(NAMES) if n.endswith(s) and n.startswith(('hand',) + FINGERS)]; m = W[:13380, ids].sum(1) > .95; self.palm[s] = (v[m], W[:13380][m][:, ids] / W[:13380][m][:, ids].sum(1, keepdims=True), [NAMES[i] for i in ids])
 
 
-def retarget(src, tgt, name, loop, ground, opt={}):
-    r, t = src.sample(name); R, P = src.world(r, t); root = src.idx.get('root', [i for i, a in enumerate(src.g.j['nodes']) if a['name'] == 'root'][0]); T = len(R); I = src.idx
+def retarget(src, tgt, name, source, ground, opt={}):
+    r, t = src.sample(source); R, P = src.world(r, t); root = src.idx.get('root', [i for i, a in enumerate(src.g.j['nodes']) if a['name'] == 'root'][0]); T = len(R); I = src.idx
     P = P - (P[:, root] - P[:1, root])[:, None] * [1, 0, 1]                                                  # in place
     W = {}
     # ----- orientations
@@ -147,34 +169,93 @@ def retarget(src, tgt, name, loop, ground, opt={}):
         elif n.startswith('hand'):
             q = n[-2:]; a = src.P0; y = a[I['middle_01' + q]] - a[i]; W[n] = D @ people.frame(y, np.cross(y, a[I['index_01' + q]] - a[I['pinky_01' + q]]))
         else: W[n] = R[:, i]                                                                               # +Y along the bone, +X flexion: the same convention in both rigs
+    # ----- gaze
+    ax = unit(W['head'][..., 0] * [1, 0, 1]); up = np.full(T, -np.radians(GAZE.get(name, 9)))
+    for n, k in (('neck_01', .4), ('head', 1.)): W[n] = axis_rot(ax, up * k) @ W[n]
     # ----- pelvis
     hs, hs0 = (P[:, I['thigh_l']] + P[:, I['thigh_r']]) / 2, (src.P0[I['thigh_l']] + src.P0[I['thigh_r']]) / 2
     ht0 = (tgt.J['thigh_l'] + tgt.J['thigh_r']) / 2; leg_s = np.linalg.norm(src.t0[I['calf_l']]) + np.linalg.norm(src.t0[I['foot_l']]); s = (tgt.thigh + tgt.calf) / leg_s
-    hip = ht0 + (hs - hs0) * s; pel = hip - mv(W['pelvis'], ht0 - tgt.J['pelvis'])
-    info = {}
-    if ground:                                                                                             # vertical: keep the bend of the legs, not the absolute height
-        pass
-    # ----- legs: sole clearance of the source, then IK
+    hip = ht0 + (hs - hs0) * s; pel = hip - mv(W['pelvis'], ht0 - tgt.J['pelvis']); info, Wt = {}, {q: (W['thigh' + q], W['calf' + q]) for q in ('_l', '_r')}
+    foot = {q: np.stack([(pel + mv(W['pelvis'], tgt.J['thigh' + q] - tgt.J['pelvis']))[:, 0] + (P[:, I['foot' + q], 0] - P[:, I['thigh' + q], 0]) * s, P[:, I['foot' + q], 2] * s + (ht0[2] - hs0[2] * s)], 1) for q in ('_l', '_r')}; lift = {'_l': 0, '_r': 0}            # ankles (x, z)
+    if name in RELAXED: rise, lift = relax(name, W, Wt, foot, pel[:, 1]); pel = hip - mv(W['pelvis'], ht0 - tgt.J['pelvis']) + np.outer(rise, [0, 1, 0])
+    # ----- legs: sole clearance of the source, then IK. A kneeling knee may not sink into the ground: the pelvis rises instead
+    height = {}
     for q in ('_l', '_r'):
-        sel = src.sel[q]; cl = src.skin(R, P, sel)[..., 1].min(1); cl0 = src.V_rest[q]; clear = np.maximum((cl - cl0) * s, 0) if ground else (cl - cl0) * s
-        v, wb = tgt.sole[q]; Cf, Cb = tgt.C['foot' + q], tgt.C['ball' + q]; Rf, Rb = W['foot' + q] @ Cf.T, W['ball' + q] @ Cb.T
-        W['foot' + q], W['ball' + q] = Rf @ Cf, Rb @ Cb
-        # our feet point out 1.3 degrees at rest; keep that heading
-        lf = v - tgt.J['foot' + q]; bo = tgt.J['ball' + q] - tgt.J['foot' + q]; lb = v - tgt.J['ball' + q]
-        y = np.einsum('tij,vj->tvi', Rf, lf)[..., 1] * (1 - wb) + (mv(Rf, bo)[:, None, 1] + np.einsum('tij,vj->tvi', Rb, lb)[..., 1]) * wb
-        ay = clear - y.min(1)
-        hj = pel + mv(W['pelvis'], tgt.J['thigh' + q] - tgt.J['pelvis'])
-        a = np.stack([hj[:, 0] + (P[:, I['foot' + q], 0] - P[:, I['thigh' + q], 0]) * s, ay, P[:, I['foot' + q], 2] * s + (ht0[2] - hs0[2] * s)], 1)
-        info['reach' + q] = np.linalg.norm(a - hj, axis=1).max() / (tgt.thigh + tgt.calf); info['ankle' + q], info['clear' + q] = a, clear
-        W['thigh' + q], W['calf' + q], end = leg_ik(hj, a, W['thigh' + q], W['calf' + q], tgt.thigh, tgt.calf); info['err' + q] = np.abs(end - a).max()
-        # the hip offset of each leg direction comes from the joints, our bones point along +Y exactly
+        cl = (src.skin(R, P, src.sel[q])[..., 1].min(1) - src.V_rest[q]) * s; info['clear' + q] = (np.maximum(cl, 0) if ground else cl) + lift[q]
+        v, wb = tgt.sole[q]; Rf, Rb = W['foot' + q] @ tgt.C['foot' + q].T, W['ball' + q] @ tgt.C['ball' + q].T; lf, lb, bo = v - tgt.J['foot' + q], v - tgt.J['ball' + q], tgt.J['ball' + q] - tgt.J['foot' + q]
+        y = np.einsum('tij,vj->tvi', Rf, lf)[..., 1] * (1 - wb) + (mv(Rf, bo)[:, None, 1] + np.einsum('tij,vj->tvi', Rb, lb)[..., 1]) * wb; height[q] = info['clear' + q] - y.min(1)
+    if name in RELAXED:                                                                                    # nearly straight legs may not be pulled off the ground when the body bobs up
+        for _ in range(3):
+            over = np.zeros(T)
+            for q in ('_l', '_r'): hj = pel + mv(W['pelvis'], tgt.J['thigh' + q] - tgt.J['pelvis']); over = np.maximum(over, hj[:, 1] - height[q] - np.sqrt(np.maximum((.9935 * (tgt.thigh + tgt.calf)) ** 2 - (hj[:, 0] - foot[q][:, 0]) ** 2 - (hj[:, 2] - foot[q][:, 1]) ** 2, 1e-4)))
+            pel = pel - np.outer(eased(np.maximum(over, 0)), [0, 1, 0])
+    for step in range(20):
+        knee = np.full(T, 9.)
+        for q in ('_l', '_r'):
+            hj = pel + mv(W['pelvis'], tgt.J['thigh' + q] - tgt.J['pelvis']); a = np.stack([foot[q][:, 0], height[q], foot[q][:, 1]], 1)
+            W['thigh' + q], W['calf' + q], end = leg_ik(hj, a, *Wt[q], tgt.thigh, tgt.calf); info['err' + q] = np.abs(end - a).max(); info['reach' + q] = np.linalg.norm(a - hj, axis=1).max() / (tgt.thigh + tgt.calf); info['ankle' + q] = a; knee = np.minimum(knee, (hj + W['thigh' + q][..., 1] * tgt.thigh)[:, 1])
+        if not ground or knee.min() > KNEE - .001: break
+        pel = pel + np.outer(eased(np.maximum(KNEE - knee, 0)), [0, 1, 0])
+    # ----- hands: loosen fists that just hang, move hand targets
+    for k_, q in enumerate(('_l', '_r')):
+        H = W['hand' + q]; curl = np.mean([np.degrees(np.arccos(np.clip((W[f'{f}_02{q}'][..., 1] * H[..., 1]).sum(-1), -1, 1))) for f in FINGERS[1:]], 0); hang = np.clip((-W['lowerarm' + q][..., 1][:, 1] - .62) / .22, 0, 1)
+        k = np.full(T, RELAX_FIXED[name][k_]) if name in RELAX_FIXED else RELAX.get(name, .88) * np.clip((curl - 95) / 45, 0, 1) * hang
+        if k.max() > .01:
+            for f in FINGERS:
+                p = H
+                pr = H
+                for i in (1, 2, 3):
+                    n = f'{f}_0{i}{q}'; par = PARENT[n]; loose = tgt.C[par].T @ tgt.C[n] @ axis_rot(np.array([[1., 0, 0]]), np.radians([LOOSE[f][i - 1]]))[0]; src_l = T_(p) @ W[n]; p = W[n].copy(); a, b = m2q(src_l), m2q(np.tile(loose, (T, 1, 1))); b = b * np.sign((a * b).sum(-1, keepdims=True)); c = a * (1 - k)[:, None] + b * k[:, None]; W[n] = pr @ q2m(c); pr = W[n]
+        if name in HANDS:
+            d = np.array(HANDS[name]) * [people.SIDE(q), 1, 1]; ch = W['clavicle' + q]; par = fk_chain(W, pel, tgt, ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'clavicle' + q, 'upperarm' + q, 'lowerarm' + q, 'hand' + q]); arm_ik(W, q, par['upperarm' + q], par['lowerarm' + q], par['hand' + q], par['hand' + q] + d)
+        if ground:
+            v, w, nb = tgt.palm[q]; par = fk_chain(W, pel, tgt, ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'clavicle' + q, 'upperarm' + q, 'lowerarm' + q, 'hand' + q] + [n for n in nb if n != 'hand' + q]); y = sum(w[:, i][None] * (par[n][:, None, 1] + np.einsum('tj,vj->tv', (W[n] @ T_(tgt.C[n][None]))[:, 1], v - tgt.J[n])) for i, n in enumerate(nb)).min(1); up = np.maximum(.004 - y, 0)
+            if up.max() > .002: arm_ik(W, q, par['upperarm' + q], par['lowerarm' + q], par['hand' + q], par['hand' + q] + np.outer(eased(up), [0, 1, 0])); info['lift' + q] = up.max()
     # ----- forearm takes part of the wrist twist
     for q in ('_l', '_r'):
         ax = W['lowerarm' + q][..., 1]; a, b = W['lowerarm' + q][..., 0], W['hand' + q][..., 0]
         per = lambda v: unit(v - ax * (v * ax).sum(-1, keepdims=True)); a, b = per(a), per(b)
         tw = np.unwrap(np.arctan2((np.cross(a, b) * ax).sum(-1), (a * b).sum(-1))); tw -= 2 * np.pi * np.round(tw.mean() / (2 * np.pi)); info['twist' + q] = np.degrees([tw.min(), tw.max()])
-        W['lowerarm' + q] = axis_rot(ax, tw * opt.get('twist', .5)) @ W['lowerarm' + q]
-    return W, pel, info
+        W['lowerarm' + q] = axis_rot(ax, tw * opt.get('twist', .58)) @ W['lowerarm' + q]
+    return W, pel + np.array([0, 0, SHIFT.get(name, 0.)]), info
+
+
+def eased(x):
+    """a correction that comes and goes softly but is never smaller than x"""
+    return np.maximum(x, gaussian_filter1d(maximum_filter1d(x, 7), 2.))
+
+
+def ramp(T, span=None):
+    """1 = relaxed stance, 0 = the stance of the library"""
+    e = lambda a, b: (lambda u: u * u * (3 - 2 * u))(np.clip((np.arange(T) - a) / (b - a), 0, 1))
+    return np.ones(T) if not span else np.maximum(1 - e(*span[:2]), e(*span[2:]) if len(span) > 2 else 0)
+
+
+def relax(name, W, Wt, foot, y):
+    """changes W (body and feet), Wt (knee planes) and foot (ankle places) in place; returns how far the pelvis rises and the feet lift while they step"""
+    o = {**STANCE, **RELAXED[name]}; T = len(y); ref = T - 1 if name == 'jump_land' else 0; w = {k: ramp(T, o.get(k)) for k in ('_l', '_r', 'body')}; up = np.tile([0., 1, 0], (T, 1)); turn = lambda deg: axis_rot(up, np.radians(deg)); lift = {}
+    for n in NAMES:
+        k = 0 if n in ('root', 'head') or n.startswith(('thigh', 'calf', 'foot', 'ball')) else .5 if n == 'neck_01' else 1
+        if k: W[n] = turn(o['turn'] * k * w['body']) @ W[n]
+    for q in ('_l', '_r'):
+        f = W['foot' + q][ref, :, 2]; d = turn((o['toe'][q] - np.degrees(np.arctan2(f[0], f[2]))) * w[q]); W['foot' + q], W['ball' + q] = d @ W['foot' + q], d @ W['ball' + q]
+        x = (Wt[q][0][ref, :, 0] + Wt[q][1][ref, :, 0]); d = turn((o['knee'][q] - np.degrees(np.arctan2(-x[2], x[0]))) * w[q]); Wt[q] = d @ Wt[q][0], d @ Wt[q][1]
+        foot[q] = foot[q] + (np.array(o['ankle'][q]) - [0, SHIFT.get(name, 0.)] - foot[q][ref]) * w[q][:, None]; lift[q] = o['lift'] * 4 * w[q] * (1 - w[q])
+    s = np.clip((y - .72) / .165, 0, 1); return o['rise'] * w['body'] * s * s * (3 - 2 * s), lift
+
+
+def fk_chain(W, pel, tgt, names):
+    P = {'pelvis': pel}
+    for n in names[1:]: p = PARENT[n]; P[n] = P[p] + mv(W[p] @ tgt.C[p].T, tgt.J[n] - tgt.J[p])
+    return P
+
+
+def arm_ik(W, q, s, e, h, t):
+    """move the wrist from h to t; the elbow keeps its plane, the hand keeps its orientation"""
+    L1, L2 = np.linalg.norm(e - s, axis=1), np.linalg.norm(h - e, axis=1); d = t - s; D = np.minimum(np.linalg.norm(d, axis=1), (L1 + L2) * .999); dn = unit(d); b = (e - s) - dn * ((e - s) * dn).sum(-1, keepdims=True); b = unit(b); c = np.clip((L1 ** 2 + D ** 2 - L2 ** 2) / (2 * L1 * D), -1, 1); k = s + dn * (L1 * c)[:, None] + b * (L1 * np.sqrt(1 - c * c))[:, None]
+
+    def swing(a, b): a, b = unit(a), unit(b); x = np.cross(a, b); n = np.linalg.norm(x, axis=1); return axis_rot(x / np.maximum(n, 1e-9)[:, None], np.arctan2(n, (a * b).sum(-1)))
+    W['upperarm' + q] = swing(e - s, k - s) @ W['upperarm' + q]; W['lowerarm' + q] = swing(h - e, (s + dn * D[:, None]) - k) @ W['lowerarm' + q]
 
 
 def leg_ik(h, a, Wt, Wc, L1, L2):
@@ -220,7 +301,10 @@ def build():
         r, p = s.world(s.r0[None], s.t0[None])
         for q in ('_l', '_r'): s.V_rest[q] = s.skin(r, p, s.sel[q])[..., 1].min()
     for k, (lib, name, loop) in CLIPS.items():
-        W, pel, info = retarget(S[lib], tgt, name, loop, k in GROUND); Q, pel = finish(W, pel, tgt, loop); out[k] = (Q, pel, info, loop)
+        W, pel, info = retarget(S[lib], tgt, k, name, k in GROUND)
+        if k in gait.RUNS: W, pel, info = gait.run(k, W, {'jog': .057, 'sprint': 0.}[k], tgt)
+        elif k in gait.WALKS: W, pel, info = gait.relock(k, W, pel, info, tgt, SHIFT.get(k, 0.))
+        Q, pel = finish(W, pel, tgt, loop); out[k] = (Q, pel, info, loop)
     return out, S, tgt
 
 

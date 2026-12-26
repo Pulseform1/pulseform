@@ -1,0 +1,150 @@
+{
+ "id": "char_tobias",
+ "kind": "model",
+ "file": "models/char_tobias.glb",
+ "bytes": 1591892,
+ "source": "MakeHuman base mesh, targets, skins, hair and clothes (CC0 asset packs, static.makehumancommunity.org), re-cut, simulated, re-textured and baked for ABYSS; hat: https://polyhaven.com/a/fishermans_hat (CC0)",
+ "author": "MakeHuman community, Poly Haven (CC0), ABYSS",
+ "licence": "CC0",
+ "tags": [
+  "character",
+  "npc"
+ ],
+ "standingHeight": 1.739,
+ "topWithHairOrHat": 1.76,
+ "eyeHeight": 1.628,
+ "eyeInHead": [
+  0,
+  0.04,
+  0.08
+ ],
+ "pelvisHeight": 0.93,
+ "soleY": 0,
+ "clipEyes": {
+  "idle": [
+   -0.031,
+   1.583,
+   0.167
+  ],
+  "walk": [
+   0.003,
+   1.556,
+   0.239
+  ],
+  "jog": [
+   0.002,
+   1.559,
+   0.217
+  ],
+  "sprint": [
+   0.004,
+   1.546,
+   0.284
+  ],
+  "crouch_idle": [
+   0.079,
+   0.7,
+   0.341
+  ],
+  "crouch_walk": [
+   0.038,
+   0.743,
+   0.345
+  ],
+  "sit": [
+   0.017,
+   1.187,
+   0.264
+  ],
+  "drive": [
+   0.02,
+   1.23,
+   0.101
+  ],
+  "tread": [
+   -0.002,
+   1.563,
+   0.165
+  ],
+  "swim": [
+   0,
+   1.081,
+   0.664
+  ],
+  "talk": [
+   -0.032,
+   1.586,
+   0.16
+  ],
+  "torch_idle": [
+   -0.028,
+   1.582,
+   0.17
+  ]
+ },
+ "soleRange": {
+  "idle": [
+   0,
+   0
+  ],
+  "talk": [
+   0,
+   0
+  ],
+  "fold_arms": [
+   0,
+   0
+  ],
+  "torch_idle": [
+   0,
+   0
+  ],
+  "yes": [
+   0,
+   0.001
+  ],
+  "rail_idle": [
+   0,
+   0
+  ],
+  "walk": [
+   -0.002,
+   0.005
+  ],
+  "jog": [
+   -0.003,
+   0.036
+  ],
+  "sprint": [
+   -0.003,
+   0.115
+  ],
+  "sit": [
+   0,
+   0
+  ],
+  "pickup": [
+   0,
+   0
+  ],
+  "throw": [
+   0,
+   0.007
+  ],
+  "kneel_fix": [
+   -0.013,
+   0.017
+  ],
+  "jump_land": [
+   0,
+   0.004
+  ]
+ },
+ "seatHeight": 0.461,
+ "anchors": {
+  "eyes": "in head: the point between the eyes",
+  "grip_l": "in hand_l: centre of the fist, +Y along a held rod toward the thumb side, +Z forward from the knuckles",
+  "grip_r": "in hand_r: same"
+ },
+ "handAxes": "+Y to the knuckles, +Z to the thumb side"
+}

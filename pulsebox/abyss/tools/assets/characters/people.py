@@ -8,27 +8,36 @@ import numpy as np
 import mh
 
 both = lambda n, w: [('/'.join((n.split('/')[0], s + n.split('/')[1])), w) for s in ('l-', 'r-')]
+unit_ = lambda n, w: [('expression/units/caucasian/' + n, w)]
 
 # canonical leg (metres): thigh, calf, ankle joint height over the sole, ball joint height
 THIGH, CALF, ANKLE = .413, .4315, .080
 HIP = .920                              # resulting hip joint height
 PELVIS = np.array([0, .930, 0.])         # pelvis pivot, the same for everybody (the shared animation moves it); hips sit 6 mm behind it
 HIPZ = -.006
+EYE = np.array([0, .040, .080])          # the point between the eyes in head-bone space, the same for everybody
 
 # height: standing height, barefoot, skull top. The upper body is scaled to reach it; the legs are the shared ones.
 PEOPLE = {
     'char_player_a': dict(
-        height=1.78, macro=dict(gender=1, age=.56, muscle=.70, weight=.44, height=.42, proportions=.70, race={'caucasian': .82, 'african': .08, 'asian': .10}),
-        detail=[]),
+        height=1.78, head=.955, macro=dict(gender=1, age=.56, muscle=.70, weight=.44, height=.42, proportions=.70, race={'caucasian': .82, 'african': .08, 'asian': .10}),
+        detail=both('cheek/cheek-bones-incr', .45) + both('cheek/cheek-volume-decr', .35) + both('eyes/eye-height2-decr', .12) + unit_('mouth-corner-puller', .10) + unit_('eye-left-slit', .05) + unit_('eye-right-slit', .05) + [
+            ('head/head-rectangular', .12), ('chin/chin-prominent-incr', .25), ('chin/chin-width-incr', .15), ('chin/chin-cleft-incr', .25), ('nose/nose-hump-incr', .30), ('nose/nose-scale-vert-decr', .25), ('nose/nose-width2-decr', .20), ('nose/nose-point-width-decr', .15), ('eyebrows/eyebrows-trans-down', .25),
+            ('mouth/mouth-scale-horiz-incr', .15), ('mouth/mouth-lowerlip-height-decr', .20), ('forehead/forehead-scale-vert-decr', .10), ('asym/asym-nose-1-l', .25), ('asym/asym-mouth-1-r', .20), ('asym/asym-brown-1-l', .25), ('neck/neck-scale-horiz-decr', .15)]),
     'char_player_b': dict(
-        height=1.71, macro=dict(gender=0, age=.55, muscle=.66, weight=.40, height=.62, proportions=.75, cup=.40, firm=.62, race={'caucasian': .55, 'african': .25, 'asian': .20}),
-        detail=[]),
+        height=1.71, foot=1.15, head=.97, macro=dict(gender=0, age=.55, muscle=.66, weight=.40, height=.62, proportions=.75, cup=.40, firm=.62, race={'caucasian': .55, 'african': .25, 'asian': .20}),
+        detail=both('cheek/cheek-bones-incr', .40) + both('cheek/cheek-volume-decr', .20) + both('eyes/eye-scale-incr', .15) + unit_('mouth-corner-puller', .14) + [
+            ('head/head-oval', .55), ('chin/chin-width-decr', .40), ('chin/chin-height-decr', .20), ('chin/chin-bones-decr', .30), ('mouth/mouth-upperlip-volume-incr', .20), ('mouth/mouth-lowerlip-volume-incr', .15), ('nose/nose-width1-decr', .25), ('nose/nose-width3-decr', .30), ('nose/nose-point-up', .20),
+            ('nose/nose-scale-horiz-decr', .15), ('eyebrows/eyebrows-angle-up', .25), ('asym/asym-mouth-1-l', .15), ('asym/asym-brown-1-r', .15), ('neck/neck-scale-horiz-decr', .20)]),
     'char_odessa': dict(
-        height=1.69, macro=dict(gender=0, age=.74, muscle=.52, weight=.60, height=.66, proportions=.65, cup=.55, firm=.30, race={'caucasian': .42, 'african': .50, 'asian': .08}),
-        detail=[]),
+        height=1.69, foot=1.07, macro=dict(gender=0, age=.74, muscle=.52, weight=.60, height=.66, proportions=.65, cup=.55, firm=.30, race={'caucasian': .42, 'african': .50, 'asian': .08}),
+        detail=both('cheek/cheek-bones-incr', .30) + both('cheek/cheek-volume-incr', .20) + both('eyes/eye-bag-incr', .55) + both('eyes/eye-scale-incr', .12) + both('eyes/eye-height3-decr', .30) + unit_('mouth-corner-puller', .16) + [
+            ('head/head-age-incr', .45), ('head/head-oval', .30), ('head/head-fat-incr', .15), ('chin/chin-width-decr', .30), ('chin/chin-bones-decr', .25), ('neck/neck-double-incr', .25), ('mouth/mouth-upperlip-volume-incr', .25), ('mouth/mouth-lowerlip-volume-incr', .25), ('mouth/mouth-laugh-lines-in', .45),
+            ('nose/nose-width3-incr', .20), ('nose/nose-point-width-incr', .20), ('asym/asym-brown-1-l', .20), ('asym/asym-cheek-1-r', .15)]),
     'char_tobias': dict(
         height=1.74, macro=dict(gender=1, age=.93, muscle=.48, weight=.60, height=.50, proportions=.5, race={'caucasian': 1.}),
-        detail=[]),
+        detail=both('cheek/cheek-bones-incr', .45) + both('cheek/cheek-volume-decr', .30) + both('eyes/eye-bag-incr', .45) + both('ears/ear-scale-incr', .35) + both('ears/ear-lobe-incr', .50) + unit_('mouth-corner-puller', .18) + unit_('eye-left-slit', .22) + unit_('eye-right-slit', .22) + unit_('eyebrows-left-inner-up', .20) + unit_('eyebrows-right-inner-up', .20) + [
+            ('nose/nose-volume-incr', .35), ('nose/nose-point-width-incr', .40), ('nose/nose-hump-incr', .35), ('nose/nose-point-down', .15), ('forehead/forehead-scale-vert-decr', .15), ('asym/asym-nose-2-r', .25), ('asym/asym-brown-2-l', .25), ('asym/asym-eye-3-l', .15), ('mouth/mouth-angles-up', .20)]),
 }
 REF = 'char_player_a'
 NAMES = [b[0] for b in mh.rig()]
@@ -113,15 +122,16 @@ def person(k):
         if n.startswith('thigh'): L = THIGH / np.linalg.norm(S[nx] - S[n])
         if n.startswith('calf'): L = CALF / np.linalg.norm(S[nx] - S[n])
         St = np.eye(3) if L == 1 else np.eye(3) + (L - 1) * np.outer(d, d)
+        if n == 'head': St = np.eye(3) * PEOPLE[k].get('head', 1.)
         if n.startswith(('foot', 'ball')):                                                                # ankle height: scale the foot vertically
-            St = np.diag([1, ANKLE / S['foot' + n[-2:]][1], 1.])
+            fs = PEOPLE[k].get('foot', 1.); St = np.diag([fs, ANKLE / S['foot' + n[-2:]][1], fs])
         A[n] = R @ St
         P[n] = S[n].copy() if n == 'pelvis' else P[p] + A[p] @ (S[n] - S[p])
     # pelvis height from the canonical legs, sole at y = 0
     off = ANKLE - (P['foot_l'][1] + P['foot_r'][1]) / 2; P = {n: q + (0 if n == 'root' else np.array([0, off, 0])) for n, q in P.items()}
     dz = np.array([0, 0, HIPZ - (P['thigh_l'][2] + P['thigh_r'][2]) / 2]); P = {n: q + (0 if n == 'root' else dz) for n, q in P.items()}
     aff = {n: (A[n], S[n], P[n]) for n in NAMES}; P = {**P, 'pelvis': PELVIS.copy()}                      # only the pivot moves, not the skin
-    r = dict(name=k, J=P, S=S, affine=aff, natural=v); r['v'] = close_lips(repose(r, v, W)); r['T'] = {n: (A[n] @ (T[n] - J[n]) + P[n]) for n in NAMES}
+    r = dict(name=k, J=P, S=S, affine=aff, natural=v); r['v'] = close_lips(repose(r, v, W)); r['J'] = {**P, 'head': r['v'][[i for q in 'lr' for i in mh.vgroups()[f'joint-{q}-eye']]].mean(0) - EYE}; r['T'] = {n: (A[n] @ (T[n] - J[n]) + P[n]) for n in NAMES}
     return r
 
 

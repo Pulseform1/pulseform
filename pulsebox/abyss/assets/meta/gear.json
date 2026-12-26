@@ -2,7 +2,7 @@
  "id": "gear",
  "kind": "model",
  "file": "models/gear.glb",
- "bytes": 149928,
+ "bytes": 149896,
  "source": "original (Python geometry and bake)",
  "author": "original",
  "licence": "CC0",

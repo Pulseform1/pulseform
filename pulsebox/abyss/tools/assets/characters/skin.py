@@ -39,7 +39,7 @@ def topology():
     b = mh.base(); sel = [i for i in range(len(b.f)) if b.g[i] == 'body']; F, T, src = geom.triangulate([b.f[i] for i in sel], [b.ft[i] for i in sel], b.v); UV = b.vt[T]; isl = geom.chart_ids(F, UV); W = mh.weights(); M = mirror_table()
     c = UV.mean(1); med = {k: np.median(c[isl == k], 0) for k in range(isl.max() + 1)}; n = np.bincount(isl); keep = np.ones(len(F), bool); ch = np.full(len(F), -1)
     dom = W.argmax(1); grp = {}
-    for i, b_ in enumerate(NAMES): grp[i] = 'arm' if b_.startswith(('upperarm', 'lowerarm')) else 'leg' if b_.startswith(('thigh', 'calf')) else 'torso'
+    for i, b_ in enumerate(NAMES): grp[i] = 'arm' if b_.startswith(('upperarm', 'lowerarm', 'hand')) else 'leg' if b_.startswith(('thigh', 'calf', 'foot', 'ball')) else 'torso'
     fd = np.array([np.bincount(dom[f]).argmax() for f in F]); side = np.sign(b.v[F].mean(1)[:, 0])
     for k, m in med.items():
         s = isl == k
@@ -145,6 +145,11 @@ def highpass(path, s1, s2):
     l = np.log(srgb2lin(tex(path)).mean(-1) + .02); return ndimage.gaussian_filter(l, s1) - ndimage.gaussian_filter(l, s2)
 
 
+@functools.lru_cache(8)
+def lowlog(path):
+    return np.stack([ndimage.gaussian_filter(np.log(srgb2lin(tex(path)[..., k]) + .004), 9) for k in range(3)], -1)
+
+
 def shade(r, cfg, ctx):
     """ctx: P, N (texel positions / normals), uv (source UV), reg, base (head-local coords helper). Returns linear colour, roughness, height gradient source"""
     P, N, uv, reg = ctx['P'], ctx['N'], ctx['uv'], ctx['reg']; G = mh.vgroups(); nz = Noise(cfg.get('seed', 1), 48)
@@ -153,8 +158,14 @@ def shade(r, cfg, ctx):
     src = 0; tw = sum(w for _, w in cfg['skins'])
     up = smoothstep(-.16, -.085, X[:, 1])[:, None] * (reg <= 1)[:, None]                                          # chest tone at the collar -> face tone at the jaw, continuous over the chart seam
     for k, w in cfg['skins']: im = np.log(srgb2lin(tex(SK[k])) + .004); m = np.median(im[1300:1420, 420:780].reshape(-1, 3), 0); f = np.median(sample(im, np.stack([np.full(400, .885), np.linspace(.38, .42, 400)], -1)), 0); src = src + (sample(im, uv) - (m * (1 - up) + f * up)) * w / tw
+    if 'sd' in ctx:                                                                                        # the photographs have shaved scalp hair in front of our hairline: even it out
+        w_ = cfg.get('temple', .85) * smoothstep(-.060, -.012, ctx['sd']) * (ctx['sd'] < .004) * (reg == CH['head']) * smoothstep(.030, .042, np.maximum(X[:, 1], np.abs(X[:, 0]) - .022)); lo = 0
+        for k, w in cfg['skins']: im = lowlog(SK[k]); f = np.median(sample(im, np.stack([np.full(400, .885), np.linspace(.38, .42, 400)], -1)), 0); lo = lo + (sample(im, uv) - f) * w / tw
+        src = src - np.minimum(lo, 0) * w_[:, None]
     tint = np.log(srgb2lin(np.array(cfg['tone']) / 255)); lum = src.mean(-1, keepdims=True); src = lum * cfg.get('contrast', 1.) + (src - lum) * cfg.get('chroma', .8); src = np.clip(src, -2.2, .75); c = np.exp(tint + src)
-    for k, g in cfg.get('part_tone', {}).items(): c = np.where((reg == CH[k])[:, None], c * np.array(g), c)
+    J = r['J']; ax = geom.unit(J['hand_l'] - J['lowerarm_l']); wh = smoothstep(-.075, .020, (P - J['hand_l']) @ ax) * np.isin(reg, [CH['arm'], CH['hand']]); wf = smoothstep(.20, .075, P[:, 1]) * np.isin(reg, [CH['leg'], CH['foot']])             # soft transitions at wrist and ankle
+    for k, w in (('hand', wh), ('foot', wf)):
+        if k in cfg.get('part_tone', {}): c = c * (1 + w[:, None] * (np.array(cfg['part_tone'][k]) - 1))
     head = reg == CH['head']; hand = reg == CH['hand']; foot = reg == CH['foot']; arm = reg == CH['arm']; leg = reg == CH['leg']
     big, mid, fine = nz(P, 9, 3), nz(P, 45, 3), nz(P, 420, 2)
     c *= np.exp((big - .5)[:, None] * [.10, .16, .20]) * np.exp((mid - .5)[:, None] * [.10, .15, .18]) * np.exp((fine - .5)[:, None] * [.10, .13, .15])                   # blotches, mottling, pores
@@ -169,7 +180,7 @@ def shade(r, cfg, ctx):
     sp = cfg.get('spots', 0)
     if sp: d = smoothstep(.74, .80, nz(P + 1.7, 95, 2)) * (head * (X[:, 1] > 0) + hand + arm); c *= np.exp(-d[:, None] * np.array([.30, .50, .62]) * sp)
     rough = np.full(len(P), .56); rough += (mid - .5) * .12 + (fine - .5) * .10
-    oily = np.exp(-((X[:, 0] / .020) ** 2 + ((X[:, 1] + .02) / .045) ** 2)) * (X[:, 2] > 0) + .7 * np.exp(-((X[:, 0] / .045) ** 2 + ((X[:, 1] - .042) / .020) ** 2)); rough -= .11 * oily * head; rough = np.where(hand, rough + .05, rough); rough = np.where(foot, rough + .10, rough)
+    oily = np.exp(-((X[:, 0] / .020) ** 2 + ((X[:, 1] + .02) / .045) ** 2)) * (X[:, 2] > 0) + .7 * np.exp(-((X[:, 0] / .045) ** 2 + ((X[:, 1] - .042) / .020) ** 2)); rough -= .11 * oily * head; rough = rough + .05 * wh + .10 * wf
     # height map for the normal: creases and pores from the photographs plus procedural pores
     hgt = 0
     for k, w in cfg['skins']: hgt = hgt + (sample(highpass(SK[k], .8, 7)[..., None], uv)[:, 0] * cfg.get('crease', .0011) + sample(highpass(SK[k], .0, 1.6)[..., None], uv)[:, 0] * .00035) * w / tw
