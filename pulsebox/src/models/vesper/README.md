@@ -38,6 +38,10 @@ Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bo
 
 `motion.js` adds a layer on top of every pose (`Body.live`): breath that starts in the belly, weight going from foot to foot with the hip rising over the straight leg, quick small looks, and hands that trail behind the shoulders. `LIFE` holds each person's rhythm. Nothing in it repeats and no two people share it. A pose has `lu` (the curve of the back) and `Rb`/`Lb` (shoulders forward) as well. Keep idle moves free of steady sine waves; put only events in them (a yawn, a knuckle crack). `node feet.cjs crew.html` checks that feet stay planted.
 
+## Music
+
+`music.js` plays one of two songs, picked by a coin toss for every battle; both are the owner's own recordings. `python music/bake.py a|b recording out.mp3` makes `music/a.mp3` (+13 dB) and `music/b.mp3` (+14 dB), cut to where the song starts and joined from the last chorus back to the first; put the numbers it prints in `LOOPS`. The song eases back while someone is choosing, goes under while the Snuffer charges, brightens when it is nearly beaten, and stops with the fight. The button top right or M silences it and is remembered. `node music.cjs page.html` checks it in a real browser.
+
 ## The battle
 
 `battle.html` + `battle.js`: the four of them against the Snuffer (`shadow.py`) and two Wicklings. `party.js` is the place to change health, skills, costs, items, masks and what the enemies fear. Physical moves cost `hp`, magic costs `c` (glow).
