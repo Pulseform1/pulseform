@@ -55,7 +55,7 @@ Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bo
 - `fiends.js` holds the 14 enemies: `DESIGN` (how each is built and moves), `MOLD` (health, weaknesses, moves, first floor it appears on). `DESIGN.shade` is the one dark shape they all wear in the halls.
 - `gait.js` is the walk, run and sprint, one style each, driven by distance so feet do not slide.
 - `keep.js` is on foot: keys, touch, camera, shades (wander, notice, chase), the strike and the valuables (`LOOT` in `fiends.js`). Shades hear running: they cut across to where you will be, lead their chase and spring when close.
-- `cutin.js` is the way into a fight, all flat drawing on a canvas: the blow, then everyone running in as silhouettes against the shadow. Remake its shapes with `node cutshot.cjs page dir cutshots.json 2` and `python cutart.py dir cut` after changing a model.
+- `cutin.js` is the way into a fight, all flat drawing on a canvas: the blow, then everyone running in as silhouettes against the shadow. The room behind them is a flattened picture of the real dome and they stop on the real spots (`survey()` in `battle.js`), so the drawing wipes straight into the fight. Remake its shapes with `node cutshot.cjs page dir cutshots.json 2` and `python cutart.py dir cut` after changing a model.
 - `SPITE` in `fiends.js` is what makes each enemy frightening (glares, fangs, claws, size), laid over its `DESIGN`.
 - Music: the halls have their own song (`music/c.mp3`), which is put down and picked up again round each fight. The two battle songs take turns.
 - `battle.js` has the rest under `DEEP`: `descent()` is the whole run, `muster()` changes who is on the other side, `room_()` puts the battle room away and back.
