@@ -51,7 +51,7 @@ Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bo
 
 `KEEP=true PY=... ./build-battle.sh view` makes `/tmp/vesper/vesper-keep.html`: five floors down, made afresh every time, with the battle as its fights and the Snuffer at the bottom.
 
-- `floors.js` decides where things are (3 m cells: rooms, halls that turn, walkways, the stairs in the furthest room). No drawing, so `node floors.test.mjs 3000` tests thousands. `halls.js` builds one out of about twenty pieces, with its light painted into a small map.
+- `floors.js` decides where things are (3 m cells: rooms, halls that turn, walkways, the stairs in the furthest room). No drawing, so `node floors.test.mjs 3000` tests thousands. `halls.js` builds one out of about forty pieces, with its light painted into a small map. `THEMES` is the look of each floor (stone, trim, fog, carpet, how the floor is laid, what stands on the walls and in the middle of big rooms); a new floor is a new entry. `props` in a floor are the solid things in the middle of rooms.
 - `fiends.js` holds the 14 enemies: `DESIGN` (how each is built and moves), `MOLD` (health, weaknesses, moves, first floor it appears on). `DESIGN.shade` is the one dark shape they all wear in the halls.
 - `gait.js` is the walk, run and sprint, one style each, driven by distance so feet do not slide.
 - `keep.js` is on foot: keys, touch, camera, shades (wander, notice, chase), the strike and the valuables (`LOOT` in `fiends.js`). Shades hear running: they cut across to where you will be, lead their chase and spring when close.
