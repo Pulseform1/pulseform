@@ -17,14 +17,57 @@ Original character. `vesper.py` sculpts the body, `rig.py` holds the skeleton an
 
 Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bolt`, `gale`, `eclipse`. The quick ones are made with `quick(el, length, break time, extras, poses)`; `el` picks the effects in `strike()` and the colours in `PAL`. To add an element: a `PAL` row, a `quick(...)` entry, its effect in `strikes()`/`strike()`, and Vesper's own `MOVES` entry with `g: 'Elemental'`.
 
+## The crew
+
+- `crew.py` sculpts Tawny (owl), Harrow (wolf) and Pip (bat) on Vesper's skeleton; `crew.js` holds who they are, their colours, build, how thick their clothes are for the cape (`bulk`), and their painted capes. `./build-crew.sh [names]` sculpts and packs, `./build-crew.sh page` makes `/tmp/vesper/crew.html` with all four.
+- `ways.js` holds how each of them moves. Any key in there replaces Vesper's move of the same name for that person; `w` is how quickly they settle into a pose. Tawny is slow and upright, Harrow heavy and square, Pip never still.
+- Checks: `cast.cjs` (front, back, faces), `poses.cjs` (all four mid-move), `ways.cjs crew.html out.jpg "harrow pip"` (six moments of each person's own moves), `crewreel.cjs crew.html dir` (frames for a clip).
+- Clothes tagged `trunk` ignore the arms and `skirt` bends as one bell of cloth (`rig.py`).
+- The outline is a shell drawn inside out; three.js flips its normals for that, which is why `ink()` subtracts them.
+
+## The other cognitos
+
+- `cog.py hush|gate|baro out.bin` sculpts Matron Hush (Tawny's owl), Old Gatebreaker (Harrow's wolf) and the Upside Baroness (Pip's bat): rigid pieces on joints, about 80,000 to 105,000 triangles, a second or two each apart from Hush (about 15 s). The Baroness is sculpted the right way up and turned over when shown.
+- `cog.js` holds their colours (`COGS`), resting poses (`REST`) and moves (`CLIPS`), and what never stops: Hush's clocks and pendulum, Gatebreaker's chains and loose gate, the Baroness swinging from her handle. `V.show.call('hush')` picks who answers the next `wait`; `V.show.crew.hush.play('mend')` plays a move; `call(null)` gives the stage back to the queen.
+- In a fight `SHOW` in `summon.js` ties a skill to one of their moves (`crew(element, clip, length, when it lands)`), and `ways.js` gives their person the gesture to go with it (`casts`).
+- The Lantern Queen's four wing sheets share one curve and each has its own layer (`uL`), so they cannot cross; `node wings.mjs` proves it (it repeats the sums in `summon.js`, so change both).
+- What they look like now: Hush is a tall lady with a barn owl's porcelain face, a clock for a halo and a pendulum in her skirts; Gatebreaker stands upright, a lamp caged in his ribs and the railings fanned behind him (his clips were made on all fours, so `gate()` lifts his reaches and halves how far he leans); the Baroness's skirt is an umbrella blown inside out.
+- Checks: `cogs.cjs crew.html out.jpg "hush:rest:.1:hero gate:howl:1.2"`, film frames `cogreel.cjs crew.html dir hush [stills]`.
+
+## Standing and moving like people
+
+`motion.js` adds a layer on top of every pose (`Body.live`): breath that starts in the belly, weight going from foot to foot with the hip rising over the straight leg, quick small looks, and hands that trail behind the shoulders. `LIFE` holds each person's rhythm. Nothing in it repeats and no two people share it. A pose has `lu` (the curve of the back) and `Rb`/`Lb` (shoulders forward) as well. Keep idle moves free of steady sine waves; put only events in them (a yawn, a knuckle crack). `node feet.cjs crew.html` checks that feet stay planted.
+
+## Music
+
+`music.js` plays one of two songs, picked by a coin toss for every battle; both are the owner's own recordings. `python music/bake.py a|b recording out.mp3` makes `music/a.mp3` (+13 dB) and `music/b.mp3` (+14 dB), cut to where the song starts and joined from the last chorus back to the first; put the numbers it prints in `LOOPS`. The song eases back while someone is choosing, goes under while the Snuffer charges, brightens when it is nearly beaten, and stops with the fight. The button top right or M silences it and is remembered. `node music.cjs page.html` checks it in a real browser.
+
+## Sound effects
+
+`python music/sfx.py music/sfx.mp3 music/sfx.json [pictures.png]` makes all 48 from nothing (noise, sines, struck metal; anything pitched is in A minor, like both songs) into one file. `sfx.js` plays pieces of it: `snd('pick', { v, r, x, d, duck })`. Every choice a person makes goes through `done()` in `battle.js`, so every button sounds; `HIT` picks the element's sound, `ouch` ours. `duck` makes the song step back. The button top right or M silences song and sounds together. `node sounds.cjs page.html` lists which sound each step asks for and checks that none is missing, unused or distorted.
+
 ## The battle
 
-`battle.html` + `battle.js`: Vesper against the Snuffer (`shadow.py`). Build with `PY=... ./build.sh`, then `PY=... ./build-battle.sh`; the page is `/tmp/vesper/vesper-battle.html`.
+`battle.html` + `battle.js`: the four of them against the Snuffer (`shadow.py`) and two Wicklings. `party.js` is the place to change health, skills, costs, items, masks and what the enemies fear. Physical moves cost `hp`, magic costs `c` (glow).
+
+- A round: Vesper, Harrow, the Wicklings, Pip, Tawny, the Snuffer. Knocking something down for the first time earns another go.
+- `me` is whoever is acting and always stands at the middle of the floor; `FORM` stands the others round them for each camera, and `shot(name, true)` moves everybody on the cut. Nobody ever leaves the floor.
+- `gap.js`: how far apart the two sides stand. `build-battle.sh` sets it (`GAPZ`, 1.7 m more than the viewers) and `reach()` stretches every dash, lunge and spell to match, so change that one number and check the cameras in `SH`/`SP`.
+- The party stands on an arc in front of the enemies (`ARC`, one angle each). For someone's turn the others are placed from that person's spot and `arena.turn()` turns the room to match, so each turn has its own view. In side shots they gather on the near side, never beside the enemies. `handOver(m)` is the turn change: cut, grey picture, then the diagonal panel (`#blade`) sweeps the colour back in.
+- `ours()` chooses a friend, `aim()` an enemy. `nofoe` hides the other side while the camera looks at ours.
+- The page holds gzipped models and a lighter Vesper (`/tmp/vesper/lite`), so it is smaller than when he was alone.
+
+ Build with `PY=... ./build.sh`, then `PY=... ./build-battle.sh`; the page is `/tmp/vesper/vesper-battle.html`.
 
 - The queen waits with the looping `wait` move; an attack then joins its normal timeline at `JOIN[...]` in `summon.js`, and her pose blends across.
+- `vial.js` is the enemy's health: a small, quiet glass tube of four lobes in a zigzag (the owner's drawing) at the right of its chest (`vialAt()` places it from `foe.mid`); its name and weaknesses are `#know`, top left. It empties right to left by area, fizzes off what was lost, and at nothing cracks and shatters; `vial.gone` tells the fight it may move on. It swells and flashes for a moment after every hit (`e.hot`), and the lost part burns white before it goes.
+- `boot()` draws everything once behind the loading screen (`once()`), so no shader, shape or picture is prepared mid-fight, and times a few frames to choose the lighter picture up front. `node lag.cjs page` must report 0/0/0 during the first summon; `node live.cjs page` checks the start on a real clock.
+- `E` is everyone on the other side (`hp`, `weak`, what is `known`, its `vial`); `tgt` is who is chosen and `all: 1` in `SK` marks attacks that reach everyone. `stage()` moves the chosen to the middle, where every attack lands, and the rest aside. `LAY` holds where everyone stands for each view and `cutTo(shot, layout)` changes both at once, so nobody is ever seen shuffling; choosing a target always uses `front`. Every attack then plays in the one `side` view, with no cuts inside it (the cuts in `SHOW[...].cam` are only for the model viewer). Abilities answer to keys and touch, never the mouse, and a wing is lit only after you back out of it (`node hands.cjs page mouse` and `touch` check this). Left/right or A/D switch target in the menu, the attack list and while aiming.
+- `aim.js` draws being chosen: spikes, the torn moon ring, the thread through everyone, ink round the feet. `V.tone()` is the flat copy slipped out behind a figure. `DK` darkens the room.
+- `wick.js` is the light little helper enemy, with the same handles as `Foe`.
 - `foe.js` is the enemy in motion: `ACT` holds poses as goals and `SPR` the spring each joint chases them on. `node pose.cjs vesper-battle.html out.jpg claw:.95:-60` photographs any pose.
 - `arena.js` holds the rooms. `ROOMS.candleVault` is the first; a new one is a function that fills a `Kit` with solids and lights and returns `step(t)`. Then `new Arena('name', ...)`. The room is cut away in front of the camera and its upper half burns off when the queen is out.
 - Nothing is loosed until `aim()` is confirmed.
-- `SK` the attacks and damage, `WEAK` what it fears, `PLAN` its turns, `SH`/`SP` the camera shots (wide and phone).
+- `SK` the attacks and damage, `WEAK`/`WEAKW` what they fear, `PLAN` its turns, `SH`/`SP` the camera shots (wide and phone).
 - Every wait goes through `sleep()` on one clock, so `play.cjs` can press keys, take stills and record frame by frame. `soak.cjs` has a bot play whole battles.
 - Lettering: Grenze and Grenze Gotisch, SIL Open Font License, embedded in the page.
