@@ -47,9 +47,20 @@ Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bo
 
 `music.js` plays one of two songs, picked by a coin toss for every battle; both are the owner's own recordings. `python music/bake.py a|b recording out.mp3` makes `music/a.mp3` (+13 dB) and `music/b.mp3` (+14 dB), cut to where the song starts and joined from the last chorus back to the first; put the numbers it prints in `LOOPS`. The song eases back while someone is choosing, goes under while the Snuffer charges, brightens when it is nearly beaten, and stops with the fight. The button top right or M silences it and is remembered. `node music.cjs page.html` checks it in a real browser.
 
+## The Keep
+
+`KEEP=true PY=... ./build-battle.sh view` makes `/tmp/vesper/vesper-keep.html`: five floors down, made afresh every time, with the battle as its fights and the Snuffer at the bottom.
+
+- `floors.js` decides where things are (3 m cells: rooms, halls that turn, walkways, the stairs in the furthest room). No drawing, so `node floors.test.mjs 3000` tests thousands. `halls.js` builds one out of about twenty pieces, with its light painted into a small map.
+- `fiends.js` holds the 14 enemies: `DESIGN` (how each is built and moves), `MOLD` (health, weaknesses, moves, first floor it appears on). `DESIGN.shade` is the one dark shape they all wear in the halls.
+- `gait.js` is the walk, run and sprint, one style each, driven by distance so feet do not slide.
+- `keep.js` is on foot: keys, touch, camera, shades (wander, notice, chase), the strike, and `clash()`, the green and violet cutscene. `battle.js` has the rest under `DEEP`: `descent()` is the whole run, `muster()` changes who is on the other side, `room_()` puts the battle room away and back.
+- Health and glow carry over between fights. The stairs give back a quarter. Striking a shade that has not seen you: they are opened up and miss their first go. Being caught: they go first.
+- `node keep.cjs page seed seconds careful|rash firstfloor` has a bot play it with the real keys. `node keepcost.cjs page` compares what frames cost.
+
 ## Sound effects
 
-`python music/sfx.py music/sfx.mp3 music/sfx.json [pictures.png]` makes all 48 from nothing (noise, sines, struck metal; anything pitched is in A minor, like both songs) into one file. `sfx.js` plays pieces of it: `snd('pick', { v, r, x, d, duck })`. Every choice a person makes goes through `done()` in `battle.js`, so every button sounds; `HIT` picks the element's sound, `ouch` ours. `duck` makes the song step back. The button top right or M silences song and sounds together. `node sounds.cjs page.html` lists which sound each step asks for and checks that none is missing, unused or distorted.
+`python music/sfx.py music/sfx.mp3 music/sfx.json [pictures.png]` makes all 51 from nothing (noise, sines, struck metal; anything pitched is in A minor, like both songs) into one file. `sfx.js` plays pieces of it: `snd('pick', { v, r, x, d, duck })`. Every choice a person makes goes through `done()` in `battle.js`, so every button sounds; `HIT` picks the element's sound, `ouch` ours. `duck` makes the song step back. The button top right or M silences song and sounds together. `node sounds.cjs page.html` lists which sound each step asks for and checks that none is missing, unused or distorted.
 
 ## The battle
 
