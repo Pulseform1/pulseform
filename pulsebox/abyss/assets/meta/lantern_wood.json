@@ -1,0 +1,16 @@
+{
+ "id": "lantern_wood",
+ "kind": "model",
+ "file": "models/lantern_wood.glb",
+ "bytes": 298608,
+ "lods": 3,
+ "variants": [
+  "lantern_wood"
+ ],
+ "source": "https://polyhaven.com/a/wooden_lantern_01",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

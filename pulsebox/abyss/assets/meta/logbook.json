@@ -1,0 +1,16 @@
+{
+ "id": "logbook",
+ "kind": "model",
+ "file": "models/logbook.glb",
+ "bytes": 204496,
+ "lods": 2,
+ "variants": [
+  "logbook"
+ ],
+ "source": "https://polyhaven.com/a/binder_notebook",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

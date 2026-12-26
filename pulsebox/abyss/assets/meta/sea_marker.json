@@ -1,0 +1,16 @@
+{
+ "id": "sea_marker",
+ "kind": "model",
+ "file": "models/sea_marker.glb",
+ "bytes": 715156,
+ "lods": 3,
+ "variants": [
+  "sea_marker"
+ ],
+ "source": "https://polyhaven.com/a/lateral_sea_marker",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

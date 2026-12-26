@@ -1,0 +1,16 @@
+{
+ "id": "cliff_b",
+ "kind": "model",
+ "file": "models/cliff_b.glb",
+ "bytes": 705292,
+ "lods": 3,
+ "variants": [
+  "cliff_b"
+ ],
+ "source": "https://polyhaven.com/a/coastal_cliff_02",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "cliff"
+ ]
+}

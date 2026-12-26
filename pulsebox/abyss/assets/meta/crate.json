@@ -1,0 +1,16 @@
+{
+ "id": "crate",
+ "kind": "model",
+ "file": "models/crate.glb",
+ "bytes": 250476,
+ "lods": 3,
+ "variants": [
+  "crate"
+ ],
+ "source": "https://polyhaven.com/a/wooden_crate_01",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

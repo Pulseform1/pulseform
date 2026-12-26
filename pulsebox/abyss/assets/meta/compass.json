@@ -1,0 +1,16 @@
+{
+ "id": "compass",
+ "kind": "model",
+ "file": "models/compass.glb",
+ "bytes": 313368,
+ "lods": 2,
+ "variants": [
+  "compass"
+ ],
+ "source": "https://polyhaven.com/a/seadogs_compass",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

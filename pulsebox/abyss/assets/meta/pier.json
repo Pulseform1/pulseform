@@ -1,0 +1,22 @@
+{
+ "id": "pier",
+ "kind": "model",
+ "file": "models/pier.glb",
+ "bytes": 2051788,
+ "lods": 3,
+ "variants": [
+  "modular_wooden_pier_poles",
+  "modular_wooden_pier_planks",
+  "modular_wooden_pier_section_01",
+  "modular_wooden_pier_section_02",
+  "modular_wooden_pier_section_03",
+  "modular_wooden_pier_section_05",
+  "modular_wooden_pier_section_04"
+ ],
+ "source": "https://polyhaven.com/a/modular_wooden_pier",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "build"
+ ]
+}

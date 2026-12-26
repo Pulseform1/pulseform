@@ -1,0 +1,16 @@
+{
+ "id": "bookshelf",
+ "kind": "model",
+ "file": "models/bookshelf.glb",
+ "bytes": 273812,
+ "lods": 2,
+ "variants": [
+  "bookshelf"
+ ],
+ "source": "https://polyhaven.com/a/wooden_bookshelf_worn",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

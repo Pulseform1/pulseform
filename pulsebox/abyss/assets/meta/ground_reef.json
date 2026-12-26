@@ -1,0 +1,12 @@
+{
+ "id": "ground_reef",
+ "kind": "texture",
+ "file": "ground/7_reef_*.ktx2",
+ "bytes": 842871,
+ "source": "https://polyhaven.com/a/coral_mud_01",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "ground"
+ ]
+}

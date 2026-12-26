@@ -1,0 +1,16 @@
+{
+ "id": "coral_fused",
+ "kind": "model",
+ "file": "models/coral_fused.glb",
+ "bytes": 468076,
+ "lods": 3,
+ "variants": [
+  "coral_fused"
+ ],
+ "source": "https://3d.si.edu/ (Acropora prolifera, National Museum of Natural History)",
+ "author": "Smithsonian Institution",
+ "licence": "CC0",
+ "tags": [
+  "coral"
+ ]
+}

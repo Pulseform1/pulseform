@@ -1,0 +1,12 @@
+{
+ "id": "rods",
+ "kind": "model",
+ "file": "models/rods.glb",
+ "bytes": 269860,
+ "source": "original geometry (Blender/Python); surfaces from Poly Haven scans (CC0)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "built"
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "id": "picnic_table",
+ "kind": "model",
+ "file": "models/picnic_table.glb",
+ "bytes": 414912,
+ "lods": 3,
+ "variants": [
+  "picnic_table"
+ ],
+ "source": "https://polyhaven.com/a/wooden_picnic_table",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

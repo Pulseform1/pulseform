@@ -1,0 +1,16 @@
+{
+ "id": "life_jacket",
+ "kind": "model",
+ "file": "models/life_jacket.glb",
+ "bytes": 265996,
+ "lods": 2,
+ "variants": [
+  "life_jacket"
+ ],
+ "source": "https://polyhaven.com/a/life_jacket",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

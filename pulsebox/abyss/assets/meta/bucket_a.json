@@ -1,0 +1,16 @@
+{
+ "id": "bucket_a",
+ "kind": "model",
+ "file": "models/bucket_a.glb",
+ "bytes": 253800,
+ "lods": 2,
+ "variants": [
+  "bucket_a"
+ ],
+ "source": "https://polyhaven.com/a/wooden_bucket_01",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

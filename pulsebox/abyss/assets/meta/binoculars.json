@@ -1,0 +1,16 @@
+{
+ "id": "binoculars",
+ "kind": "model",
+ "file": "models/binoculars.glb",
+ "bytes": 223848,
+ "lods": 2,
+ "variants": [
+  "binoculars"
+ ],
+ "source": "https://polyhaven.com/a/binoculars",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

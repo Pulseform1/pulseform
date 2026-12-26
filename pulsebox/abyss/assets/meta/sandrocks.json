@@ -1,0 +1,16 @@
+{
+ "id": "sandrocks",
+ "kind": "model",
+ "file": "models/sandrocks.glb",
+ "bytes": 668492,
+ "lods": 3,
+ "variants": [
+  "sandrocks"
+ ],
+ "source": "https://polyhaven.com/a/sand_rocks_small_01",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "rock"
+ ]
+}

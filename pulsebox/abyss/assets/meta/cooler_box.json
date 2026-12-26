@@ -1,0 +1,16 @@
+{
+ "id": "cooler_box",
+ "kind": "model",
+ "file": "models/cooler_box.glb",
+ "bytes": 242064,
+ "lods": 2,
+ "variants": [
+  "cooler_box"
+ ],
+ "source": "https://polyhaven.com/a/modified_thermos",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "id": "bed",
+ "kind": "model",
+ "file": "models/bed.glb",
+ "bytes": 329500,
+ "lods": 3,
+ "variants": [
+  "bed"
+ ],
+ "source": "https://polyhaven.com/a/old_bed_frame",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

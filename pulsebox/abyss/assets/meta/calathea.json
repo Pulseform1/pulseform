@@ -1,0 +1,20 @@
+{
+ "id": "calathea",
+ "kind": "model",
+ "file": "models/calathea.glb",
+ "bytes": 299428,
+ "lods": 2,
+ "variants": [
+  "calathea_orbifolia_01_a",
+  "calathea_orbifolia_01_b",
+  "calathea_orbifolia_01_c",
+  "calathea_orbifolia_01_d",
+  "calathea_orbifolia_01_e"
+ ],
+ "source": "https://polyhaven.com/a/calathea_orbifolia_01",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "plant"
+ ]
+}

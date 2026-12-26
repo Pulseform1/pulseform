@@ -1,0 +1,16 @@
+{
+ "id": "cannon",
+ "kind": "model",
+ "file": "models/cannon.glb",
+ "bytes": 810360,
+ "lods": 3,
+ "variants": [
+  "cannon"
+ ],
+ "source": "https://polyhaven.com/a/cannon_01",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

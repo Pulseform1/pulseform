@@ -1,0 +1,16 @@
+{
+ "id": "barrels",
+ "kind": "model",
+ "file": "models/barrels.glb",
+ "bytes": 1874244,
+ "lods": 3,
+ "variants": [
+  "barrels"
+ ],
+ "source": "https://polyhaven.com/a/wooden_barrels_01",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

@@ -1,0 +1,12 @@
+{
+ "id": "ground_dune",
+ "kind": "texture",
+ "file": "ground/1_dune_*.ktx2",
+ "bytes": 770250,
+ "source": "https://polyhaven.com/a/aerial_sand",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "ground"
+ ]
+}

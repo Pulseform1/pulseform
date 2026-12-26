@@ -1,0 +1,16 @@
+{
+ "id": "coral_lettuce",
+ "kind": "model",
+ "file": "models/coral_lettuce.glb",
+ "bytes": 444704,
+ "lods": 3,
+ "variants": [
+  "coral_lettuce"
+ ],
+ "source": "https://3d.si.edu/ (Leptoseris cucullata, National Museum of Natural History)",
+ "author": "Smithsonian Institution",
+ "licence": "CC0",
+ "tags": [
+  "coral"
+ ]
+}

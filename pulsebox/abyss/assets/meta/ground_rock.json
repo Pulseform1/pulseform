@@ -1,0 +1,12 @@
+{
+ "id": "ground_rock",
+ "kind": "texture",
+ "file": "ground/6_rock_*.ktx2",
+ "bytes": 766110,
+ "source": "https://polyhaven.com/a/rock_face_03",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "ground"
+ ]
+}

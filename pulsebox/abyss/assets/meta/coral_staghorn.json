@@ -1,0 +1,16 @@
+{
+ "id": "coral_staghorn",
+ "kind": "model",
+ "file": "models/coral_staghorn.glb",
+ "bytes": 535428,
+ "lods": 3,
+ "variants": [
+  "coral_staghorn"
+ ],
+ "source": "https://3d.si.edu/ (Madrepora formosa, National Museum of Natural History)",
+ "author": "Smithsonian Institution",
+ "licence": "CC0",
+ "tags": [
+  "coral"
+ ]
+}

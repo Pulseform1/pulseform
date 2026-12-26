@@ -1,0 +1,12 @@
+{
+ "id": "palm_a",
+ "kind": "model",
+ "file": "models/palm_a.glb",
+ "bytes": 730232,
+ "source": "original geometry (Blender/Python); surfaces from Poly Haven scans (CC0)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "built"
+ ]
+}

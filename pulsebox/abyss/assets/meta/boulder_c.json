@@ -1,0 +1,16 @@
+{
+ "id": "boulder_c",
+ "kind": "model",
+ "file": "models/boulder_c.glb",
+ "bytes": 632008,
+ "lods": 3,
+ "variants": [
+  "boulder_c"
+ ],
+ "source": "https://polyhaven.com/a/namaqualand_boulder_05",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "rock"
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "id": "shrub_b",
+ "kind": "model",
+ "file": "models/shrub_b.glb",
+ "bytes": 329376,
+ "lods": 2,
+ "variants": [
+  "shrub_02_a",
+  "shrub_02_b",
+  "shrub_02_c",
+  "shrub_02_d"
+ ],
+ "source": "https://polyhaven.com/a/shrub_02",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "plant"
+ ]
+}

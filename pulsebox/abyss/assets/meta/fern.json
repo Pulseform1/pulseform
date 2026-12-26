@@ -1,0 +1,19 @@
+{
+ "id": "fern",
+ "kind": "model",
+ "file": "models/fern.glb",
+ "bytes": 177384,
+ "lods": 2,
+ "variants": [
+  "fern_02_b",
+  "fern_02_c",
+  "fern_02_a",
+  "fern_02_d"
+ ],
+ "source": "https://polyhaven.com/a/fern_02",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "plant"
+ ]
+}

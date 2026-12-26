@@ -1,0 +1,16 @@
+{
+ "id": "firepit",
+ "kind": "model",
+ "file": "models/firepit.glb",
+ "bytes": 289516,
+ "lods": 3,
+ "variants": [
+  "firepit"
+ ],
+ "source": "https://polyhaven.com/a/stone_fire_pit",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

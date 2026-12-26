@@ -1,0 +1,16 @@
+{
+ "id": "coral_daisy",
+ "kind": "model",
+ "file": "models/coral_daisy.glb",
+ "bytes": 414912,
+ "lods": 3,
+ "variants": [
+  "coral_daisy"
+ ],
+ "source": "https://3d.si.edu/ (Goniopora columna, National Museum of Natural History)",
+ "author": "Smithsonian Institution",
+ "licence": "CC0",
+ "tags": [
+  "coral"
+ ]
+}

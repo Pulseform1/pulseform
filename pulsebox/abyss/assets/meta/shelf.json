@@ -1,0 +1,16 @@
+{
+ "id": "shelf",
+ "kind": "model",
+ "file": "models/shelf.glb",
+ "bytes": 189932,
+ "lods": 2,
+ "variants": [
+  "shelf"
+ ],
+ "source": "https://polyhaven.com/a/wooden_display_shelves_01",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

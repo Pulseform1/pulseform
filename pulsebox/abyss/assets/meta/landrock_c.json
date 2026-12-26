@@ -1,0 +1,16 @@
+{
+ "id": "landrock_c",
+ "kind": "model",
+ "file": "models/landrock_c.glb",
+ "bytes": 718100,
+ "lods": 3,
+ "variants": [
+  "landrock_c"
+ ],
+ "source": "https://polyhaven.com/a/coast_land_rocks_03",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "rock"
+ ]
+}

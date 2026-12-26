@@ -1,0 +1,16 @@
+{
+ "id": "oil_lamp",
+ "kind": "model",
+ "file": "models/oil_lamp.glb",
+ "bytes": 288576,
+ "lods": 2,
+ "variants": [
+  "oil_lamp"
+ ],
+ "source": "https://polyhaven.com/a/vintage_oil_lamp",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

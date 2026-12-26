@@ -1,0 +1,16 @@
+{
+ "id": "coral_brain",
+ "kind": "model",
+ "file": "models/coral_brain.glb",
+ "bytes": 498080,
+ "lods": 3,
+ "variants": [
+  "coral_brain"
+ ],
+ "source": "https://3d.si.edu/ (Pseudodiploria strigosa, National Museum of Natural History)",
+ "author": "Smithsonian Institution",
+ "licence": "CC0",
+ "tags": [
+  "coral"
+ ]
+}

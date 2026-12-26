@@ -1,0 +1,12 @@
+{
+ "id": "shack",
+ "kind": "model",
+ "file": "models/shack.glb",
+ "bytes": 1699800,
+ "source": "original geometry (Blender/Python); surfaces from Poly Haven scans (CC0)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "built"
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "id": "coral_rice",
+ "kind": "model",
+ "file": "models/coral_rice.glb",
+ "bytes": 436904,
+ "lods": 3,
+ "variants": [
+  "coral_rice"
+ ],
+ "source": "https://3d.si.edu/ (Manopora capitata, National Museum of Natural History)",
+ "author": "Smithsonian Institution",
+ "licence": "CC0",
+ "tags": [
+  "coral"
+ ]
+}

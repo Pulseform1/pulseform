@@ -1,0 +1,16 @@
+{
+ "id": "coral_cauliflower",
+ "kind": "model",
+ "file": "models/coral_cauliflower.glb",
+ "bytes": 501520,
+ "lods": 3,
+ "variants": [
+  "coral_cauliflower"
+ ],
+ "source": "https://3d.si.edu/ (Pocillopora meandrina, National Museum of Natural History)",
+ "author": "Smithsonian Institution",
+ "licence": "CC0",
+ "tags": [
+  "coral"
+ ]
+}

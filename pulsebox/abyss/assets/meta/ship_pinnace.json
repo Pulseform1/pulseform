@@ -1,0 +1,16 @@
+{
+ "id": "ship_pinnace",
+ "kind": "model",
+ "file": "models/ship_pinnace.glb",
+ "bytes": 3678696,
+ "lods": 3,
+ "variants": [
+  "ship_pinnace"
+ ],
+ "source": "https://polyhaven.com/a/ship_pinnace",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "wreck"
+ ]
+}

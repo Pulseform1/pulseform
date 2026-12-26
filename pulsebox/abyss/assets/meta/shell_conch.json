@@ -1,0 +1,16 @@
+{
+ "id": "shell_conch",
+ "kind": "model",
+ "file": "models/shell_conch.glb",
+ "bytes": 297416,
+ "lods": 3,
+ "variants": [
+  "shell_conch"
+ ],
+ "source": "https://polyhaven.com/a/lambis_shell",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

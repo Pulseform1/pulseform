@@ -1,0 +1,12 @@
+{
+ "id": "ground_shell",
+ "kind": "texture",
+ "file": "ground/2_shell_*.ktx2",
+ "bytes": 811059,
+ "source": "https://polyhaven.com/a/shell_floor_01",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "ground"
+ ]
+}

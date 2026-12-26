@@ -1,0 +1,12 @@
+{
+ "id": "ground_seabed",
+ "kind": "texture",
+ "file": "ground/3_seabed_*.ktx2",
+ "bytes": 713498,
+ "source": "https://polyhaven.com/a/aerial_beach_01",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "ground"
+ ]
+}

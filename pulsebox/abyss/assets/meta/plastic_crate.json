@@ -1,0 +1,16 @@
+{
+ "id": "plastic_crate",
+ "kind": "model",
+ "file": "models/plastic_crate.glb",
+ "bytes": 259772,
+ "lods": 3,
+ "variants": [
+  "plastic_crate"
+ ],
+ "source": "https://polyhaven.com/a/plastic_crate_01",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

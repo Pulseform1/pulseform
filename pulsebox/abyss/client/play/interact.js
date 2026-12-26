@@ -1,0 +1,21 @@
+// Finds the one thing you could do right now and offers it: a single key or button for everything in the world.
+import * as THREE from 'three'; import { ITEMS, addItem } from '../../shared/data/items.js'; import { isNight } from '../../shared/clock.js';
+const v = new THREE.Vector3();
+export class Interact {
+  constructor(G) { this.G = G; this.now = null; }
+  options() {
+    const G = this.G, P = G.player, p = P.pos, L = [], A = G.props.byId, eye = v.copy(G.R.camera.position), f = P.forward().clone(); const add = (id, text, x, y, z, r, run, bias = 0) => { const d = Math.hypot(x - p.x, y - (p.y + .9), z - p.z); if (d > r) return; const dx = x - eye.x, dy = y - eye.y, dz = z - eye.z, l = Math.hypot(dx, dy, dz) || 1, dot = (dx * f.x + dy * f.y + dz * f.z) / l; if (P.view === 'first' && dot < .25 && d > 1.1) return; L.push({ id, text, run, s: d * (1.5 - dot) - bias, x, y, z }); };
+    if (P.boat) { if (!G.held.rod || G.fishing.state === 'idle') L.push({ id: 'leave', text: 'Leave the boat', run: () => P.boat.leave(), s: 5 }); return L; }
+    const b = G.boat; if (b) { const d = Math.hypot(b.pos.x - p.x, b.pos.z - p.z); if (d < 3.1 && Math.abs(b.pos.y - p.y) < 2.4) add('board', 'Climb into the boat', b.pos.x, b.pos.y + .4, b.pos.z, 3.3, () => b.board(P), .3); }
+    const g = G.gather.near(v.copy(p).setY(p.y + (P.state === 'swim' ? .8 : .2)), P.state === 'swim' ? 2 : 1.7); if (g) add('take', 'Pick up ' + ITEMS[g.id].name.toLowerCase(), g.x, g.y, g.z, 2.6, () => this.take(g), .5);
+    const S = G.state; if (!S.hasRod && A.rack) add('rod', 'Take the fishing rod', A.rack.x, A.rack.y + 1, A.rack.z, 2.6, () => { S.hasRod = true; G.held.toggleRod(true); G.bus.emit('gotrod'); G.save('rod'); }, 1);
+    if (A.box && !S.logs.includes('log1')) add('box', 'Open the box', A.box.x, A.box.y + .3, A.box.z, 2.4, () => { S.coins += 30; S.stats.earned += 30; G.bus.emit('coins', 30); G.quests.log('log1'); }, 1);
+    for (const it of G.props.items) if (it.d.log && !S.logs.includes(it.d.log)) add('log', 'Read the page', it.x, it.y + .05, it.z, 2.4, () => G.quests.log(it.d.log), 1);
+    const N = G.npcs || {}; for (const id of ['odessa', 'tobias']) if (N[id]) add('talk', 'Talk to ' + (id === 'odessa' ? 'Odessa' : 'Tobias'), N[id].pos.x, N[id].pos.y + 1.4, N[id].pos.z, id === 'odessa' ? 3.6 : 2.8, () => G.bus.emit('talk', id), .4);
+    const sh = A.shack; if (sh?.anchors.bed) { const a = sh.anchors.bed.p; add('sleep', isNight(G.t) ? 'Sleep until morning' : 'Rest until evening', a.x, a.y + .4, a.z, 2.2, () => G.sleep()); } if (sh?.anchors.radio) { const a = sh.anchors.radio.p; add('radio', 'Listen to the radio', a.x, a.y, a.z, 1.9, () => G.bus.emit('radio')); }
+    if (A.fire) add('fire', G.fireOn ? 'Put out the fire' : 'Light the fire', A.fire.x, A.fire.y + .2, A.fire.z, 2, () => { G.fireOn = !G.fireOn; G.bus.emit('fire', G.fireOn); }, -.6); const lh = A.lighthouse; if (lh?.anchors.door || lh) { const a = lh?.anchors.door?.p || (lh && new THREE.Vector3(lh.x + 1.6, lh.y + 1.2, lh.z + 4)); if (a) add('door', 'Try the lighthouse door', a.x, a.y, a.z, 2.2, () => G.bus.emit('notice', 'Locked. It was locked from the inside.')); }
+    for (const id of ['home', 'halcyon']) { const e = G.props.anchors['pier_' + id]; if (e && Math.hypot(b.pos.x - e.x, b.pos.z - e.z) > 40) add('fetch', 'Ring the bell to bring the boat here', e.x, e.y + 1, e.z, 2.6, () => { G.moorBoat(id); G.bus.emit('notice', 'The boat is back at the pier.'); }, -.5); } return L;
+  }
+  take(g) { const G = this.G, left = addItem(G.state, g.id, 1); if (left) { G.bus.emit('notice', 'Your bag is full.'); G.bus.emit('deny'); return; } G.gather.take(g); if (g.id === 'clam' && Math.random() < .16 && !addItem(G.state, 'pearl', 1)) G.bus.emit('gain', 'pearl', 1); G.bus.emit('gain', g.id, 1); G.quests.xp(3); G.player.char?.shot('pickup', { speed: 2.4, fade: .1 }); }
+  update(tick) { const G = this.G; if (tick % 4 === 0) { const on = !G.ui?.open && !G.player.dead && !G.fishing.busy; const L = on ? this.options() : []; L.sort((a, b) => a.s - b.s); const n = L[0] || null; if (n?.id !== this.now?.id || n?.text !== this.now?.text) G.bus.emit('prompt', n); this.now = n; } if (this.now && G.input.hit('interact') && G.input.enabled) { const n = this.now; this.now = null; G.bus.emit('prompt', null); n.run(); } }
+}

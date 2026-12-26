@@ -1,0 +1,16 @@
+{
+ "id": "generator",
+ "kind": "model",
+ "file": "models/generator.glb",
+ "bytes": 868584,
+ "lods": 3,
+ "variants": [
+  "generator"
+ ],
+ "source": "https://polyhaven.com/a/portable_generator",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

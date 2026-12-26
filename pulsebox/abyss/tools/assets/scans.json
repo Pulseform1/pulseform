@@ -1,0 +1,1316 @@
+[
+{
+"id": "rocks_coast_a",
+"src": "ph:coast_rocks_01",
+"tex": {
+"color": 1024,
+"normal": 1024,
+"data": 512
+},
+"lods": [
+16000,
+4000,
+900
+],
+"tags": [
+"rock"
+]
+},
+{
+"id": "rocks_coast_b",
+"src": "ph:coast_rocks_02",
+"tex": {
+"color": 1024,
+"normal": 1024,
+"data": 512
+},
+"lods": [
+16000,
+4000,
+900
+],
+"tags": [
+"rock"
+]
+},
+{
+"id": "rocks_coast_c",
+"src": "ph:coast_rocks_03",
+"tex": {
+"color": 1024,
+"normal": 1024,
+"data": 512
+},
+"lods": [
+14000,
+3500,
+800
+],
+"tags": [
+"rock"
+]
+},
+{
+"id": "rocks_coast_e",
+"src": "ph:coast_rocks_05",
+"tex": {
+"color": 1024,
+"normal": 1024,
+"data": 512
+},
+"lods": [
+14000,
+3500,
+800
+],
+"tags": [
+"rock"
+]
+},
+{
+"id": "cliff_a",
+"src": "ph:coastal_cliff_01",
+"tex": {
+"color": 1024,
+"normal": 1024,
+"data": 512
+},
+"lods": [
+14000,
+3500,
+800
+],
+"tags": [
+"cliff"
+]
+},
+{
+"id": "cliff_b",
+"src": "ph:coastal_cliff_02",
+"tex": {
+"color": 1024,
+"normal": 1024,
+"data": 512
+},
+"lods": [
+16000,
+4000,
+900
+],
+"tags": [
+"cliff"
+]
+},
+{
+"id": "cliff_d",
+"src": "ph:coastal_cliff_04",
+"tex": {
+"color": 1024,
+"normal": 1024,
+"data": 512
+},
+"lods": [
+16000,
+4000,
+900
+],
+"tags": [
+"cliff"
+]
+},
+{
+"id": "landrock_b",
+"src": "ph:coast_land_rocks_02",
+"tex": {
+"color": 1024,
+"normal": 1024,
+"data": 512
+},
+"lods": [
+12000,
+3000,
+700
+],
+"tags": [
+"rock"
+]
+},
+{
+"id": "landrock_c",
+"src": "ph:coast_land_rocks_03",
+"tex": {
+"color": 1024,
+"normal": 1024,
+"data": 512
+},
+"lods": [
+12000,
+3000,
+700
+],
+"tags": [
+"rock"
+]
+},
+{
+"id": "landrock_d",
+"src": "ph:coast_land_rocks_04",
+"tex": {
+"color": 1024,
+"normal": 1024,
+"data": 512
+},
+"lods": [
+12000,
+3000,
+700
+],
+"tags": [
+"rock"
+]
+},
+{
+"id": "boulder_a",
+"src": "ph:boulder_01",
+"tex": {
+"color": 1024,
+"normal": 1024,
+"data": 512
+},
+"lods": [
+5000,
+1200,
+250
+],
+"tags": [
+"rock"
+]
+},
+{
+"id": "boulder_b",
+"src": "ph:namaqualand_boulder_02",
+"tex": {
+"color": 1024,
+"normal": 1024,
+"data": 512
+},
+"lods": [
+4000,
+1000,
+220
+],
+"tags": [
+"rock"
+]
+},
+{
+"id": "boulder_c",
+"src": "ph:namaqualand_boulder_05",
+"tex": {
+"color": 1024,
+"normal": 1024,
+"data": 512
+},
+"lods": [
+4000,
+1000,
+220
+],
+"tags": [
+"rock"
+]
+},
+{
+"id": "boulder_d",
+"src": "ph:rock_09",
+"tex": 512,
+"lods": [
+1500,
+400,
+80
+],
+"tags": [
+"rock"
+]
+},
+{
+"id": "boulder_e",
+"src": "ph:rock_07",
+"tex": 512,
+"lods": [
+1500,
+400,
+80
+],
+"tags": [
+"rock"
+]
+},
+{
+"id": "sandrocks",
+"src": "ph:sand_rocks_small_01",
+"tex": {
+"color": 1024,
+"normal": 1024,
+"data": 512
+},
+"lods": [
+9000,
+2400,
+600
+],
+"tags": [
+"rock"
+]
+},
+{
+"id": "driftwood_a",
+"src": "ph:dead_tree_trunk",
+"tex": {
+"color": 1024,
+"normal": 1024,
+"data": 512
+},
+"lods": [
+4000,
+1000,
+250
+],
+"tags": [
+"wood"
+]
+},
+{
+"id": "driftwood_b",
+"src": "ph:dead_tree_trunk_02",
+"tex": {
+"color": 1024,
+"normal": 1024,
+"data": 512
+},
+"lods": [
+4500,
+1100,
+250
+],
+"tags": [
+"wood"
+]
+},
+{
+"id": "driftwood_c",
+"src": "ph:dry_branches_medium_01",
+"tex": 512,
+"lods": [
+3000,
+800,
+160
+],
+"tags": [
+"wood"
+],
+"variants": true
+},
+{
+"id": "fern",
+"src": "ph:fern_02",
+"tex": 512,
+"lods": [
+800,
+240
+],
+"tags": [
+"plant"
+],
+"variants": true,
+"leaves": "fern",
+"leafTris": 8
+},
+{
+"id": "pachira",
+"src": "ph:pachira_aquatica_01",
+"tex": 1024,
+"lods": [
+9000,
+2400
+],
+"tags": [
+"plant"
+],
+"variants": true
+},
+{
+"id": "calathea",
+"src": "ph:calathea_orbifolia_01",
+"tex": 512,
+"lods": [
+1800,
+450
+],
+"tags": [
+"plant"
+],
+"variants": true
+},
+{
+"id": "anthurium",
+"src": "ph:anthurium_botany_01",
+"tex": 512,
+"lods": [
+2200,
+500
+],
+"tags": [
+"plant"
+],
+"variants": true
+},
+{
+"id": "shrub_b",
+"src": "ph:shrub_02",
+"tex": 512,
+"lods": [
+2600,
+700
+],
+"tags": [
+"plant"
+],
+"variants": true
+},
+{
+"id": "shrub_c",
+"src": "ph:shrub_03",
+"tex": 512,
+"lods": [
+900,
+260
+],
+"tags": [
+"plant"
+],
+"variants": true
+},
+{
+"id": "shrub_d",
+"src": "ph:shrub_04",
+"tex": 512,
+"lods": [
+2400,
+650
+],
+"tags": [
+"plant"
+],
+"variants": true
+},
+{
+"id": "crate",
+"src": "ph:wooden_crate_01",
+"tex": 512,
+"lods": [
+2600,
+600,
+120
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "crate_b",
+"src": "ph:wooden_crate_02",
+"tex": 512,
+"lods": [
+2400,
+550,
+120
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "barrels",
+"src": "ph:wooden_barrels_01",
+"tex": 1024,
+"lods": [
+7000,
+1800,
+400
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "bucket_a",
+"src": "ph:wooden_bucket_01",
+"tex": 512,
+"lods": [
+2200,
+500
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "bucket_b",
+"src": "ph:wooden_bucket_02",
+"tex": 512,
+"lods": [
+2400,
+500
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "lantern_wood",
+"src": "ph:wooden_lantern_01",
+"tex": 512,
+"lods": [
+4000,
+900,
+160
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "firepit",
+"src": "ph:stone_fire_pit",
+"tex": 512,
+"lods": [
+3800,
+900,
+160
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "hat_fisher",
+"src": "ph:fishermans_hat",
+"tex": 512,
+"lods": [
+3000,
+700
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "fish_knife",
+"src": "ph:fish_knife",
+"tex": 512,
+"lods": [
+1600,
+300
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "compass",
+"src": "ph:seadogs_compass",
+"tex": 512,
+"lods": [
+5000,
+900
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "radio",
+"src": "ph:vintage_radio_transceiver",
+"tex": 1024,
+"lods": [
+9000,
+2000,
+300
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "flashlight",
+"src": "ph:vintage_flashlight",
+"tex": 512,
+"lods": [
+3500,
+700
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "lifebuoy",
+"src": "ph:lifebuoy",
+"tex": 512,
+"lods": [
+3000,
+700,
+150
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "life_jacket",
+"src": "ph:life_jacket",
+"tex": 512,
+"lods": [
+3500,
+800
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "ocean_buoy",
+"src": "ph:ocean_buoy",
+"tex": 1024,
+"lods": [
+7000,
+1800,
+400
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "sea_marker",
+"src": "ph:lateral_sea_marker",
+"tex": 1024,
+"lods": [
+6000,
+1600,
+350
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "basket",
+"src": "ph:wicker_basket_01",
+"tex": 512,
+"lods": [
+5000,
+1100,
+200
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "bed",
+"src": "ph:old_bed_frame",
+"tex": 512,
+"lods": [
+7000,
+1500,
+250
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "table",
+"src": "ph:wooden_table_02",
+"tex": 512,
+"lods": [
+200,
+196
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "stool",
+"src": "ph:wooden_stool_01",
+"tex": 512,
+"lods": [
+3500,
+700,
+140
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "shelf",
+"src": "ph:wooden_display_shelves_01",
+"tex": 512,
+"lods": [
+3000,
+700
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "jerrycan",
+"src": "ph:metal_jerrycan",
+"tex": 512,
+"lods": [
+4500,
+900,
+160
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "chest",
+"src": "ph:treasure_chest",
+"tex": 1024,
+"lods": [
+9000,
+2200,
+400
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "binoculars",
+"src": "ph:binoculars",
+"tex": 512,
+"lods": [
+4500,
+900
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "logbook",
+"src": "ph:binder_notebook",
+"tex": 512,
+"lods": [
+3500,
+700
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "plastic_crate",
+"src": "ph:plastic_crate_01",
+"tex": 512,
+"lods": [
+4500,
+1000,
+160
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "picnic_table",
+"src": "ph:wooden_picnic_table",
+"tex": 512,
+"lods": [
+3500,
+800,
+150
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "bench",
+"src": "ph:painted_wooden_bench",
+"tex": 512,
+"lods": [
+620,
+300
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "bananas",
+"src": "ph:bananas",
+"tex": 512,
+"lods": [
+5000,
+1000
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "oil_lamp",
+"src": "ph:vintage_oil_lamp",
+"tex": 512,
+"lods": [
+4000,
+800
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "mil_crate",
+"src": "ph:old_military_crate",
+"tex": 512,
+"lods": [
+4500,
+900,
+160
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "cannon",
+"src": "ph:cannon_01",
+"tex": 1024,
+"lods": [
+7000,
+1700,
+350
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "shell_conch",
+"src": "ph:lambis_shell",
+"tex": 512,
+"lods": [
+3500,
+800,
+160
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "bookshelf",
+"src": "ph:wooden_bookshelf_worn",
+"tex": 512,
+"lods": [
+4000,
+900
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "handcart",
+"src": "ph:hand_truck",
+"tex": 512,
+"lods": [
+4500,
+1000
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "cooler_box",
+"src": "ph:modified_thermos",
+"tex": 512,
+"lods": [
+2500,
+500
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "chalkboard",
+"src": "ph:standing_chalkboard_01",
+"tex": 512,
+"lods": [
+2000,
+500
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "lamp_cage",
+"src": "ph:caged_hanging_light",
+"tex": 512,
+"lods": [
+4500,
+900
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "generator",
+"src": "ph:portable_generator",
+"tex": 1024,
+"lods": [
+8000,
+1800,
+300
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "ladder",
+"src": "ph:wooden_ladder",
+"tex": 512,
+"lods": [
+3000,
+700,
+120
+],
+"tags": [
+"prop"
+]
+},
+{
+"id": "pier",
+"src": "ph:modular_wooden_pier",
+"tex": 1024,
+"lods": [
+9000,
+2400,
+600
+],
+"tags": [
+"build"
+],
+"variants": true,
+"origin": "keep"
+},
+{
+"id": "ship_pinnace",
+"src": "ph:ship_pinnace",
+"tex": {
+"color": 1024,
+"normal": 1024,
+"data": 512
+},
+"lods": [
+26000,
+7000,
+1600
+],
+"tags": [
+"wreck"
+]
+},
+{
+"id": "coral_elkhorn",
+"src": "si:https://3d-api.si.edu/content/document/3d_package:6fd30c79-3345-4d06-b27c-99d5b320ce5f/usnm_3968-150k-1024-medium.glb",
+"fit": 1.5,
+"tex": {
+"color": 512,
+"normal": 1024,
+"data": 256
+},
+"lods": [
+7000,
+1750,
+388
+],
+"tags": [
+"coral"
+],
+"credit": "https://3d.si.edu/ (Acropora palmata, National Museum of Natural History)",
+"unmount": true
+},
+{
+"id": "coral_table",
+"src": "si:https://3d-api.si.edu/content/document/3d_package:48ab7d3b-c724-4f89-904b-b5b71f57157f/USNM_282-150k-2048-medium.glb",
+"fit": 1.2,
+"tex": {
+"color": 512,
+"normal": 1024,
+"data": 256
+},
+"lods": [
+6000,
+1500,
+333
+],
+"tags": [
+"coral"
+],
+"credit": "https://3d.si.edu/ (Madrepora florida, National Museum of Natural History)",
+"unmount": true
+},
+{
+"id": "coral_staghorn",
+"src": "si:https://3d-api.si.edu/content/document/3d_package:03d6b38a-bf7d-4334-90c9-1f7b4c3041a9/USNM_292-150k-2048-medium.glb",
+"fit": 0.9,
+"tex": {
+"color": 512,
+"normal": 1024,
+"data": 256
+},
+"lods": [
+7000,
+1750,
+388
+],
+"tags": [
+"coral"
+],
+"credit": "https://3d.si.edu/ (Madrepora formosa, National Museum of Natural History)",
+"unmount": true
+},
+{
+"id": "coral_fused",
+"src": "si:https://3d-api.si.edu/content/document/3d_package:0124ceca-2430-4b1c-b5e0-3f9ba32815fe/USNM_1149322-150k-1024-medium.glb",
+"fit": 0.7,
+"tex": {
+"color": 512,
+"normal": 1024,
+"data": 256
+},
+"lods": [
+6000,
+1500,
+333
+],
+"tags": [
+"coral"
+],
+"credit": "https://3d.si.edu/ (Acropora prolifera, National Museum of Natural History)",
+"unmount": true
+},
+{
+"id": "coral_cauliflower",
+"src": "si:https://3d-api.si.edu/content/document/3d_package:16d816f9-4b38-45f5-8add-151182f9a5c4/USNM_89696-150k-2048-medium.glb",
+"fit": 0.55,
+"tex": {
+"color": 512,
+"normal": 1024,
+"data": 256
+},
+"lods": [
+6000,
+1500,
+333
+],
+"tags": [
+"coral"
+],
+"credit": "https://3d.si.edu/ (Pocillopora meandrina, National Museum of Natural History)",
+"unmount": true
+},
+{
+"id": "coral_brain",
+"src": "si:https://3d-api.si.edu/content/document/3d_package:73f73a61-1b87-4dfd-a031-619778b826c0/USNM_1137708-150k-2048-medium.glb",
+"fit": 0.9,
+"tex": {
+"color": 512,
+"normal": 1024,
+"data": 256
+},
+"lods": [
+4500,
+1125,
+250
+],
+"tags": [
+"coral"
+],
+"credit": "https://3d.si.edu/ (Pseudodiploria strigosa, National Museum of Natural History)"
+},
+{
+"id": "coral_finger",
+"src": "si:https://3d-api.si.edu/content/document/3d_package:1bc97e79-1481-4040-9580-916de1034c0e/Porites_cylindrica-150k-2048-medium.glb",
+"fit": 0.75,
+"tex": {
+"color": 512,
+"normal": 1024,
+"data": 256
+},
+"lods": [
+5000,
+1250,
+277
+],
+"tags": [
+"coral"
+],
+"credit": "https://3d.si.edu/ (Porites cylindrica, National Museum of Natural History)",
+"unmount": true
+},
+{
+"id": "coral_rice",
+"src": "si:https://3d-api.si.edu/content/document/3d_package:958101a1-62c7-4e00-8d85-1703dabe0113/USNM_305-150k-2048-medium.glb",
+"fit": 0.8,
+"tex": {
+"color": 512,
+"normal": 1024,
+"data": 256
+},
+"lods": [
+6000,
+1500,
+333
+],
+"tags": [
+"coral"
+],
+"credit": "https://3d.si.edu/ (Manopora capitata, National Museum of Natural History)",
+"unmount": true
+},
+{
+"id": "coral_velvet",
+"src": "si:https://3d-api.si.edu/content/document/3d_package:3e322c6e-df54-4772-9015-6823624030a0/Manopora_digitata-150k-2048-medium.glb",
+"fit": 0.6,
+"tex": {
+"color": 512,
+"normal": 1024,
+"data": 256
+},
+"lods": [
+6000,
+1500,
+333
+],
+"tags": [
+"coral"
+],
+"credit": "https://3d.si.edu/ (Manopora digitata, National Museum of Natural History)",
+"unmount": true
+},
+{
+"id": "coral_mushroom",
+"src": "si:https://3d-api.si.edu/content/document/3d_package:d1343153-bcdf-497e-9667-fe4ea588b039/Fungia_crassa-150k-2048-medium.glb",
+"fit": 0.3,
+"tex": {
+"color": 512,
+"normal": 1024,
+"data": 256
+},
+"lods": [
+2500,
+625,
+138
+],
+"tags": [
+"coral"
+],
+"credit": "https://3d.si.edu/ (Fungia crassa, National Museum of Natural History)",
+"unmount": true
+},
+{
+"id": "coral_blue",
+"src": "si:https://3d-api.si.edu/content/document/3d_package:9e0cbb04-1ebc-47df-ae83-7d34486b1de0/USNM_45123-150k-2048-medium.glb",
+"fit": 0.7,
+"tex": {
+"color": 512,
+"normal": 1024,
+"data": 256
+},
+"lods": [
+5000,
+1250,
+277
+],
+"tags": [
+"coral"
+],
+"credit": "https://3d.si.edu/ (Heliopora coerulea, National Museum of Natural History)"
+},
+{
+"id": "coral_bird",
+"src": "si:https://3d-api.si.edu/content/document/3d_package:4313ff92-0816-476e-aa74-46f296f10074/p0-Part-100k-2048.glb",
+"fit": 0.45,
+"tex": {
+"color": 512,
+"normal": 1024,
+"data": 256
+},
+"lods": [
+7000,
+1750,
+388
+],
+"tags": [
+"coral"
+],
+"credit": "https://3d.si.edu/ (Seriatopora hystrix, National Museum of Natural History)",
+"unmount": true
+},
+{
+"id": "coral_lettuce",
+"src": "si:https://3d-api.si.edu/content/document/3d_package:a2de43d1-df04-4716-bef0-a1397fa1a71f/USNM_83788-150k-2048-medium.glb",
+"fit": 0.9,
+"tex": {
+"color": 512,
+"normal": 1024,
+"data": 256
+},
+"lods": [
+5000,
+1250,
+277
+],
+"tags": [
+"coral"
+],
+"credit": "https://3d.si.edu/ (Leptoseris cucullata, National Museum of Natural History)",
+"unmount": true
+},
+{
+"id": "coral_lobed",
+"src": "si:https://3d-api.si.edu/content/document/3d_package:1b636045-956c-44e3-a420-365b8394c74e/Lobophyllia_wellsi-150k-2048-medium.glb",
+"fit": 0.6,
+"tex": {
+"color": 512,
+"normal": 1024,
+"data": 256
+},
+"lods": [
+5000,
+1250,
+277
+],
+"tags": [
+"coral"
+],
+"credit": "https://3d.si.edu/ (Lobophyllia wellsi, National Museum of Natural History)",
+"unmount": true
+},
+{
+"id": "coral_star",
+"src": "si:https://3d-api.si.edu/content/document/3d_package:3def62b5-8f86-43e9-8fb3-10e1405f006d/Favia_danai-150k-2048-medium.glb",
+"fit": 0.6,
+"tex": {
+"color": 512,
+"normal": 1024,
+"data": 256
+},
+"lods": [
+4000,
+1000,
+222
+],
+"tags": [
+"coral"
+],
+"credit": "https://3d.si.edu/ (Favia danai, National Museum of Natural History)",
+"unmount": true,
+"dark": 40
+},
+{
+"id": "coral_daisy",
+"src": "si:https://3d-api.si.edu/content/document/3d_package:d85d7078-a2fd-4872-8a81-9d87ba2045cc/USNM_5781-150k-2048-medium.glb",
+"fit": 0.5,
+"tex": {
+"color": 512,
+"normal": 1024,
+"data": 256
+},
+"lods": [
+4500,
+1125,
+250
+],
+"tags": [
+"coral"
+],
+"credit": "https://3d.si.edu/ (Goniopora columna, National Museum of Natural History)",
+"unmount": true
+},
+{
+"id": "tree_a",
+"src": "ph:island_tree_01",
+"tex": {
+"color": 1024,
+"normal": 512,
+"data": 256
+},
+"lods": [
+9000,
+3600
+],
+"leaves": "leaves|leaf",
+"leafShare": 0.72,
+"maxGrow": 3.6,
+"tags": [
+"tree"
+]
+},
+{
+"id": "tree_b",
+"src": "ph:island_tree_02",
+"tex": {
+"color": 1024,
+"normal": 512,
+"data": 256
+},
+"lods": [
+9000,
+3600
+],
+"leaves": "leaves|leaf",
+"leafShare": 0.72,
+"maxGrow": 3.6,
+"tags": [
+"tree"
+]
+},
+{
+"id": "tree_d",
+"src": "ph:jacaranda_tree",
+"tex": {
+"color": 1024,
+"normal": 512,
+"data": 256
+},
+"lods": [
+9000,
+3600
+],
+"leaves": "leaves|leaf",
+"leafShare": 0.72,
+"maxGrow": 3.6,
+"tags": [
+"tree"
+]
+}
+]

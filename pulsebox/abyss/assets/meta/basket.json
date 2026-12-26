@@ -1,0 +1,16 @@
+{
+ "id": "basket",
+ "kind": "model",
+ "file": "models/basket.glb",
+ "bytes": 281856,
+ "lods": 3,
+ "variants": [
+  "basket"
+ ],
+ "source": "https://polyhaven.com/a/wicker_basket_01",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

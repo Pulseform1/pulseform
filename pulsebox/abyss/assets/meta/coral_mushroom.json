@@ -1,0 +1,16 @@
+{
+ "id": "coral_mushroom",
+ "kind": "model",
+ "file": "models/coral_mushroom.glb",
+ "bytes": 431040,
+ "lods": 3,
+ "variants": [
+  "coral_mushroom"
+ ],
+ "source": "https://3d.si.edu/ (Fungia crassa, National Museum of Natural History)",
+ "author": "Smithsonian Institution",
+ "licence": "CC0",
+ "tags": [
+  "coral"
+ ]
+}

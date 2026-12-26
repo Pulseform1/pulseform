@@ -1,0 +1,16 @@
+// Ground texture layers for the terrain (Poly Haven, CC0): each layer becomes colour, normal and a packed (AO, roughness, height) KTX2 file.
+//   node tools/assets/ground.mjs [layer ...]       SHEET=out.png draws candidates instead
+import { get, ktx2, record, sharp, RAW, OUT, fs, path } from './lib.mjs';
+export const LAYERS = JSON.parse(fs.readFileSync(new URL('./ground.json', import.meta.url)));
+const url = async (id, map, res) => { const f = path.join(RAW, 'tex', id + '.json'); await get('https://api.polyhaven.com/files/' + id, f); const j = JSON.parse(fs.readFileSync(f)); const m = j[map]; if (!m) return null; const u = m[res].jpg?.url || m[res].png.url; return get(u, path.join(RAW, 'tex', path.basename(u))); };
+if (process.env.SHEET) { const ids = process.argv.slice(2), S = 300, per = 6; const comp = await Promise.all(ids.map(async (id, i) => ({ input: await sharp(await url(id, 'Diffuse', '1k')).resize(S, S).composite([{ input: Buffer.from(`<svg width="${S}" height="22"><rect width="${S}" height="22" fill="#000a"/><text x="4" y="16" font-size="15" fill="#fff" font-family="sans-serif">${id}</text></svg>`), top: 0, left: 0 }]).toBuffer(), left: (i % per) * S, top: Math.floor(i / per) * S }))); await sharp({ create: { width: S * per, height: S * Math.ceil(ids.length / per), channels: 3, background: '#222' } }).composite(comp).png().toFile(process.env.SHEET); process.exit(); }
+const want = process.argv.slice(2);
+for (const [i, l] of LAYERS.entries()) {
+  if (want.length && !want.includes(l.name)) continue; const res = l.res || '1k', N = 1024, dir = path.join(OUT, 'ground'); fs.mkdirSync(dir, { recursive: true });
+  let col = sharp(await url(l.id, 'Diffuse', res)).resize(N, N).removeAlpha(); if (l.tint) { const st = await col.clone().stats(), g = l.tint.map((t, k) => t / st.channels[k].mean); col = sharp(await col.linear(g, [0, 0, 0]).toBuffer()); } if (l.sat || l.bright) col = col.modulate({ saturation: l.sat || 1, brightness: l.bright || 1 });
+  const ch = async (map, d) => { const f = await url(l.id, map, res); return f ? sharp(f).resize(N, N).greyscale().raw().toBuffer() : Buffer.alloc(N * N, d); };
+  const [ao, ro, he] = await Promise.all([ch('AO', 255), ch('Rough', 230), ch('Displacement', 128)]); let lo = 255, hi = 0; for (const v of he) { lo = Math.min(lo, v); hi = Math.max(hi, v); } const pk = Buffer.alloc(N * N * 3); for (let q = 0; q < N * N; q++) { pk[q * 3] = ao[q]; pk[q * 3 + 1] = ro[q]; pk[q * 3 + 2] = (he[q] - lo) / Math.max(1, hi - lo) * 255; }
+  const files = { c: await ktx2(await col.png().toBuffer(), 'color', { q: 230 }), n: await ktx2(await sharp(await url(l.id, 'nor_gl', res)).resize(N, N).removeAlpha().png().toBuffer(), 'normal', { q: 230 }), o: await ktx2(await sharp(pk, { raw: { width: N, height: N, channels: 3 } }).png().toBuffer(), 'data', { q: 180 }) };
+  for (const [k, b] of Object.entries(files)) fs.writeFileSync(path.join(dir, `${i}_${l.name}_${k}.ktx2`), b);
+  record('ground_' + l.name, { id: 'ground_' + l.name, kind: 'texture', file: `ground/${i}_${l.name}_*.ktx2`, bytes: Object.values(files).reduce((a, b) => a + b.length, 0), source: 'https://polyhaven.com/a/' + l.id, author: 'Poly Haven', licence: 'CC0', tags: ['ground'] }); console.log('ok', l.name, Object.values(files).map(b => b.length >> 10).join('+') + 'KB');
+}

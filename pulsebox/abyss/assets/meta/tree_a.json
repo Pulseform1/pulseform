@@ -1,0 +1,16 @@
+{
+ "id": "tree_a",
+ "kind": "model",
+ "file": "models/tree_a.glb",
+ "bytes": 1177236,
+ "lods": 2,
+ "variants": [
+  "tree_a"
+ ],
+ "source": "https://polyhaven.com/a/island_tree_01",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "tree"
+ ]
+}

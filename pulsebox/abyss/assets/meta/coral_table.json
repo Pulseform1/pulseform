@@ -1,0 +1,16 @@
+{
+ "id": "coral_table",
+ "kind": "model",
+ "file": "models/coral_table.glb",
+ "bytes": 489184,
+ "lods": 3,
+ "variants": [
+  "coral_table"
+ ],
+ "source": "https://3d.si.edu/ (Madrepora florida, National Museum of Natural History)",
+ "author": "Smithsonian Institution",
+ "licence": "CC0",
+ "tags": [
+  "coral"
+ ]
+}

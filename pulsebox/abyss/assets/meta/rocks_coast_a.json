@@ -1,0 +1,16 @@
+{
+ "id": "rocks_coast_a",
+ "kind": "model",
+ "file": "models/rocks_coast_a.glb",
+ "bytes": 685000,
+ "lods": 3,
+ "variants": [
+  "rocks_coast_a"
+ ],
+ "source": "https://polyhaven.com/a/coast_rocks_01",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "rock"
+ ]
+}

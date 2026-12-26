@@ -1,0 +1,12 @@
+{
+ "id": "ground_jungle",
+ "kind": "texture",
+ "file": "ground/4_jungle_*.ktx2",
+ "bytes": 860344,
+ "source": "https://polyhaven.com/a/forest_leaves_02",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "ground"
+ ]
+}

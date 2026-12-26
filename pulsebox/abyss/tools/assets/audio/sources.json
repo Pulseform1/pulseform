@@ -1,0 +1,510 @@
+{
+ "shore_klong": {
+  "file": "shore_klong.mp3",
+  "url": "https://archive.org/download/aporee_47950_54511/MerThailandeprochevagueORTFTH181019T02.mp3",
+  "page": "https://archive.org/details/aporee_47950_54511",
+  "title": "Klong Muang Beach - Close recording of the waves on the beach, in Thailand",
+  "author": "Felix BLUME (radio aporee)",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "shore_tubkaek": {
+  "file": "shore_tubkaek.mp3",
+  "url": "https://archive.org/download/aporee_47915_54453/MerThailandeprochevagueletteORTFTH181019T01.mp3",
+  "page": "https://archive.org/details/aporee_47915_54453",
+  "title": "Tubkaek Beach - Close recording of small waves on the beach, in Thailand",
+  "author": "Felix BLUME (radio aporee)",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "shore_far": {
+  "file": "shore_far.mp3",
+  "url": "https://archive.org/download/aporee_47896_54429/MerThailandeplagea20mORTFTH181019T03.mp3",
+  "page": "https://archive.org/details/aporee_47896_54429",
+  "title": "Klong Muang Beach - Wave on the beach in Thailand, at 20 meters form the water, during the night",
+  "author": "Felix BLUME (radio aporee)",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "sea_stern": {
+  "file": "sea_stern.wav",
+  "url": "https://archive.org/download/aporee_63689_73307/1036eBIFREEFLOWopenseanearSicily230511at1900.wav",
+  "page": "https://archive.org/details/aporee_63689_73307",
+  "title": "Open Sea, Free Flow, Włochy - 1036 waves at open sea",
+  "author": "Piotrek Zyla (radio aporee)",
+  "licence": "Public Domain Mark 1.0",
+  "bytes": 95000000
+ },
+ "sea_gulf": {
+  "file": "sea_gulf.mp3",
+  "url": "https://archive.org/download/aporee_47956_54521/VaguemerVeracruzCasitasa5mdanslamerORTFMX200203.mp3",
+  "page": "https://archive.org/details/aporee_47956_54521",
+  "title": "Casitas, Veracruz - Waves in the sea in the Gulf of Mexico",
+  "author": "Felix BLUME (radio aporee)",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "canoes": {
+  "file": "canoes.mp3",
+  "url": "https://archive.org/download/aporee_40403_46142/Midnightatthecanoewharf.mp3",
+  "page": "https://archive.org/details/aporee_40403_46142",
+  "title": "Midnight at the canoe pontoon",
+  "author": "abyssence (radio aporee)",
+  "licence": "Public Domain Mark 1.0",
+  "bytes": 12000000
+ },
+ "storm_north": {
+  "file": "storm_north.mp3",
+  "url": "https://archive.org/download/aporee_65330_75450/WavesSlaughdenSept24.mp3",
+  "page": "https://archive.org/details/aporee_65330_75450",
+  "title": "North Sea Storm, Slaughden, UK",
+  "author": "David Pitt (radio aporee)",
+  "licence": "Public Domain Mark 1.0",
+  "bytes": 20000000
+ },
+ "storm_rocks": {
+  "file": "storm_rocks.mp3",
+  "url": "https://archive.org/download/aporee_38754_44272/MarenlasrocasVeracruzL171118T04.mp3",
+  "page": "https://archive.org/details/aporee_38754_44272",
+  "title": "Muelle, Veracruz - Waves crashing on the rocks in Veracruz",
+  "author": "Felix BLUME (radio aporee)",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "palm_wind": {
+  "file": "palm_wind.wav",
+  "url": "https://archive.org/download/aporee_33703_38773/PalmLeavesintheWindSitraPort.wav",
+  "page": "https://archive.org/details/aporee_33703_38773",
+  "title": "Sitra, Bahrain - Palm Leaves in the Wind - Sitra Port, Bahrain",
+  "author": "Chris Weaver (radio aporee)",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "wind_trnovo": {
+  "file": "wind_trnovo.mp3",
+  "url": "https://archive.org/download/aporee_59135_67863/Trnovoforestwind.mp3",
+  "page": "https://archive.org/details/aporee_59135_67863",
+  "title": "Trnovo, Slovenia - Wind in Trnovo forest",
+  "author": "Bojan Marusic (radio aporee)",
+  "licence": "Public Domain Mark 1.0",
+  "bytes": 26000000
+ },
+ "cabin_howl": {
+  "file": "cabin_howl.mp3",
+  "url": "https://archive.org/download/aporee_53343_60951/WindUnderCabinDoor30718.mp3",
+  "page": "https://archive.org/details/aporee_53343_60951",
+  "title": "Windy Weather, North Atlantic Ocean - Wind",
+  "author": "david.j.pitt (radio aporee)",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "rain_banana": {
+  "file": "rain_banana.mp3",
+  "url": "https://archive.org/download/aporee_48133_54753/LegerepluiechampdebananesAB2016271296860567MX200201T04.mp3",
+  "page": "https://archive.org/details/aporee_48133_54753",
+  "title": "Telaya, Veracruz, Mexico - Light Rain",
+  "author": "Felix BLUME (radio aporee)",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "rain_krabi": {
+  "file": "rain_krabi.mp3",
+  "url": "https://archive.org/download/aporee_41798_47650/RainandthunderinThailandTH181001T01.mp3",
+  "page": "https://archive.org/details/aporee_41798_47650",
+  "title": "Ban Na Tin (Krabi Province) - Rain and thunder in Thailand",
+  "author": "Felix BLUME (radio aporee)",
+  "licence": "Public Domain Mark 1.0",
+  "bytes": 12000000
+ },
+ "forest_serinha": {
+  "file": "forest_serinha.mp3",
+  "url": "https://archive.org/download/aporee_41750_47601/SerinhaBR180310T03.mp3",
+  "page": "https://archive.org/details/aporee_41750_47601",
+  "title": "Serinha - Small wood in the Brazilian countryside, insects and birds",
+  "author": "Felix BLUME (radio aporee)",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "dawn_acima": {
+  "file": "dawn_acima.mp3",
+  "url": "https://archive.org/download/aporee_37000_42398/BresilaubepourAporee.mp3",
+  "page": "https://archive.org/details/aporee_37000_42398",
+  "title": "Rio Acima, Minas Gerais - Birds in the countryside at dawn, river in background in Brazil (Minas de Gerais)",
+  "author": "Felix BLUME (radio aporee)",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "night_chacahua": {
+  "file": "night_chacahua.mp3",
+  "url": "https://archive.org/download/aporee_45364_51515/NuitgrillonsmervaguesauloinbinauralSankenCos11Dx2ChacahuaMX130110.mp3",
+  "page": "https://archive.org/details/aporee_45364_51515",
+  "title": "Laguna Chacahua - Night in Chacahua, crickets and seawaves",
+  "author": "Felix BLUME (radio aporee)",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "frogs_martinique": {
+  "file": "frogs_martinique.wav",
+  "url": "https://archive.org/download/aporee_71029_82836/MartiniqueFrogs1.wav",
+  "page": "https://archive.org/details/aporee_71029_82836",
+  "title": "La Trinité, Martinique, France - Whistling Frogs, Waves hitting beach",
+  "author": "Regan Welsh (radio aporee)",
+  "licence": "Public Domain Mark 1.0",
+  "bytes": 30000000
+ },
+ "reef_sarasota": {
+  "file": "reef_sarasota.wav",
+  "url": "https://archive.org/download/aporee_52686_60197/SarasotaBaySnappingShrimpToadfish.wav",
+  "page": "https://archive.org/details/aporee_52686_60197",
+  "title": "Sarasota Bay, Longboat Key, Florida, USA - Sarasota Bay Snapping Shrimp & Toadfish",
+  "author": "Pierrot Desperes (radio aporee)",
+  "licence": "Public Domain Mark 1.0",
+  "bytes": 30000000
+ },
+ "campfire": {
+  "file": "campfire.mp3",
+  "url": "https://archive.org/download/aporee_40321_46050/marleylagoonfire.mp3",
+  "page": "https://archive.org/details/aporee_40321_46050",
+  "title": "Royal National Park, NSW, Australia - campfire by marley lagoon",
+  "author": "Jeremy Hegge (radio aporee)",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "row_vartio": {
+  "file": "row_vartio.mp3",
+  "url": "https://archive.org/download/aporee_16396_19003/MilosZahradkaandErnoRaitanenBoatTriptoVartiosaari.mp3",
+  "page": "https://archive.org/details/aporee_16396_19003",
+  "title": "Helsinki, Finland - Rowing to Vartiosaari",
+  "author": "erno.raitanen (radio aporee)",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "row_phewa": {
+  "file": "row_phewa.mp3",
+  "url": "https://archive.org/download/aporee_22939_26641/RowingonPhewalake.mp3",
+  "page": "https://archive.org/details/aporee_22939_26641",
+  "title": "Phewa Lake, Pokhara, Nepal - Rowing to Bahari Temple island",
+  "author": "RorySmith (radio aporee)",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "row_meare": {
+  "file": "row_meare.mp3",
+  "url": "https://archive.org/download/aporee_66988_77511/RowingMeareTHorpnessMarch2025.mp3",
+  "page": "https://archive.org/details/aporee_66988_77511",
+  "title": "Rowing on the Meare, Thorpeness, UK",
+  "author": "David Pitt (radio aporee)",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "rope_caletta": {
+  "file": "rope_caletta.mp3",
+  "url": "https://archive.org/download/aporee_63401_72939/rope.mp3",
+  "page": "https://archive.org/details/aporee_63401_72939",
+  "title": "Piazza del Porto, 8, 08020 La Caletta NU, Italy - boat rope",
+  "author": "maciej janasik (radio aporee)",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "rope_frioul": {
+  "file": "rope_frioul.wav",
+  "url": "https://archive.org/download/aporee_71930_84002/ShipsRopeandSeagullsatFrioul.wav",
+  "page": "https://archive.org/details/aporee_71930_84002",
+  "title": "Marseille, Provence-Alpes-Côte d'Azur, Frankreich - Ships Rope and Seagulls at Frioul",
+  "author": "Snufkin (radio aporee)",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "jetty_tromso": {
+  "file": "jetty_tromso.wav",
+  "url": "https://archive.org/download/aporee_64136_73985/CreakingQuay.wav",
+  "page": "https://archive.org/details/aporee_64136_73985",
+  "title": "Jetty in Harbour, Sjøgata 41, 9008 Tromsø / Romsa, North Norway / Sápmi - Creaking Jetty",
+  "author": "anguscarlyle (radio aporee)",
+  "licence": "Public Domain Mark 1.0",
+  "bytes": 26000000
+ },
+ "swim_noto": {
+  "file": "swim_noto.wav",
+  "url": "https://archive.org/download/aporee_53852_61570/SwimmingonNoto2021.wav",
+  "page": "https://archive.org/details/aporee_53852_61570",
+  "title": "Nötö - Evening swim on Nötö",
+  "author": "diarmuidprendergast (radio aporee)",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "bridge_steps": {
+  "file": "bridge_steps.mp3",
+  "url": "https://archive.org/download/aporee_37135_42540/PaspontdeboisviaducdeconchiCL170713T05441khz.mp3",
+  "page": "https://archive.org/details/aporee_37135_42540",
+  "title": "Viaducto de Conchi - Footsteps on a wooden bridge",
+  "author": "Felix BLUME (radio aporee)",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "grass_steps": {
+  "file": "grass_steps.wav",
+  "url": "https://archive.org/download/aporee_61759_71054/upload20231004192426.wav",
+  "page": "https://archive.org/details/aporee_61759_71054",
+  "title": "1305 W Mt Royal Ave, Baltimore, MD 21217美国 - Footsteps in the grass",
+  "author": "zjiang02 (radio aporee)",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "gulls_aldeburgh": {
+  "file": "gulls_aldeburgh.mp3",
+  "url": "https://archive.org/download/aporee_53971_61695/SEAGULLSKINGSTREET.mp3",
+  "page": "https://archive.org/details/aporee_53971_61695",
+  "title": "2am King St, Aldeburgh, Suffolk, UK - Gulls",
+  "author": "david.j.pitt (radio aporee)",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "gulls_hastings": {
+  "file": "gulls_hastings.mp3",
+  "url": "https://archive.org/download/aporee_72526_84684/202605281937Hastingsbeach.mp3",
+  "page": "https://archive.org/details/aporee_72526_84684",
+  "title": "St Leonards-On-Sea, Hastings, England, United Kingdom - Hastings Beach: Gull Flock and Evening Shoreline",
+  "author": "Tiago CarvE (radio aporee)",
+  "licence": "Public Domain Mark 1.0",
+  "bytes": 14000000
+ },
+ "motor_ajaccio": {
+  "file": "motor_ajaccio.wav",
+  "url": "https://archive.org/download/aporee_57817_66187/bateauportAjaccio.wav",
+  "page": "https://archive.org/details/aporee_57817_66187",
+  "title": "8 Quai Napoléon, 20000 Ajaccio, France - Motor Boat",
+  "author": "kaoss012 (radio aporee)",
+  "licence": "Public Domain Mark 1.0",
+  "bytes": 30000000
+ },
+ "fishing_poznan": {
+  "file": "fishing_poznan.mp3",
+  "url": "https://archive.org/download/aporee_61394_70611/castingrod.mp3",
+  "page": "https://archive.org/details/aporee_61394_70611",
+  "title": "Umultowo, Poznan, Polska - fishing",
+  "author": "maciej janasik (radio aporee)",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "thunder_a": {
+  "file": "thunder_a.mp3",
+  "url": "https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/romo-ThunderstormAmbientROMO6716SunriseSiteFinalwav.mp3",
+  "page": "https://www.nps.gov/romo/learn/photosmultimedia/sounds-ambient-soundscapes.htm",
+  "title": "Thunderstorm soundscape, Sunrise Site, Rocky Mountain National Park",
+  "author": "NPS / J. Job",
+  "licence": "Public domain (US National Park Service)",
+  "bytes": 24000000
+ },
+ "thunder_b": {
+  "file": "thunder_b.mp3",
+  "url": "https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/romo-ThunderstormAmbientROMO6716SunriseSite2Final.mp3",
+  "page": "https://www.nps.gov/romo/learn/photosmultimedia/sounds-ambient-soundscapes.htm",
+  "title": "Thunderstorm soundscape 2, Sunrise Site, Rocky Mountain National Park",
+  "author": "NPS / J. Job",
+  "licence": "Public domain (US National Park Service)",
+  "bytes": 24000000
+ },
+ "wind_yell": {
+  "file": "wind_yell.mp3",
+  "url": "https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/yell-040201LowerGeyserBasinWindInTreesBinaural01011.mp3",
+  "page": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-soundscapes.htm",
+  "title": "Strong wind in the trees, Lower Geyser Basin, Yellowstone",
+  "author": "NPS / Peter Comley",
+  "licence": "Public domain (US National Park Service)"
+ },
+ "lake_ice": {
+  "file": "lake_ice.mp3",
+  "url": "https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/yell-YellowstoneLakeSings.mp3",
+  "page": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-singinglake.htm",
+  "title": "Yellowstone Lake sings (lake ice)",
+  "author": "NPS / Jennifer Jerrett",
+  "licence": "Public domain (US National Park Service)"
+ },
+ "pool_thumps": {
+  "file": "pool_thumps.mp3",
+  "url": "https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/yell-YELLBlackSandPool20150323T11ms01.mp3",
+  "page": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-blacksandpool.htm",
+  "title": "Black Sand Pool thumps, Yellowstone",
+  "author": "NPS / Jennifer Jerrett",
+  "licence": "Public domain (US National Park Service)"
+ },
+ "fire_yell": {
+  "file": "fire_yell.mp3",
+  "url": "https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/yell-YELLMapleFire20160814T12ms.mp3",
+  "page": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-fire.htm",
+  "title": "Maple Fire, Yellowstone",
+  "author": "NPS / Jennifer Jerrett",
+  "licence": "Public domain (US National Park Service)"
+ },
+ "whale_song": {
+  "file": "whale_song.mp3",
+  "url": "https://www.fisheries.noaa.gov/s3/2023-04/Meno-song-NOAA-PAGroup-13-humpback-clip.mp3",
+  "page": "https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals",
+  "title": "Humpback whale song",
+  "author": "NOAA Fisheries, NEFSC Passive Acoustics Branch",
+  "licence": "Public domain (US Government work, NOAA)"
+ },
+ "whale_samoa": {
+  "file": "whale_samoa.wav",
+  "url": "https://www.pmel.noaa.gov/acoustics/multimedia/HB-ship-AMSNP.wav",
+  "page": "https://www.pmel.noaa.gov/acoustics/multimedia.html",
+  "title": "Humpback vocalizations with snapping shrimp, American Samoa",
+  "author": "NOAA PMEL Acoustics Program",
+  "licence": "Public domain (US Government work, NOAA)"
+ },
+ "reef_samoa": {
+  "file": "reef_samoa.wav",
+  "url": "https://www.pmel.noaa.gov/acoustics/multimedia/Damselfish%20Clip_American%20Samoa%20Hydrophone.wav",
+  "page": "https://www.pmel.noaa.gov/acoustics/multimedia.html",
+  "title": "Damselfish and reef, American Samoa hydrophone",
+  "author": "NOAA PMEL Acoustics Program",
+  "licence": "Public domain (US Government work, NOAA)"
+ },
+ "bamboo": {
+  "file": "bamboo.7z",
+  "url": "https://opengameart.org/sites/default/files/swoshes.7z",
+  "page": "https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes",
+  "title": "Swish: bamboo stick",
+  "author": "qubodup",
+  "licence": "CC0 1.0"
+ },
+ "leaves": {
+  "file": "leaves.7z",
+  "url": "https://opengameart.org/sites/default/files/qubodup-rustle.7z",
+  "page": "https://opengameart.org/content/20-rustles-dry-leaves",
+  "title": "20 rustles of dry leaves",
+  "author": "qubodup",
+  "licence": "CC0 1.0"
+ },
+ "sand_steps": {
+  "file": "sand_steps.mp3",
+  "url": "https://opengameart.org/sites/default/files/sand_footsteps_0.mp3",
+  "page": "https://opengameart.org/content/water-splash-and-sand-footsteps",
+  "title": "Water splash and sand footsteps",
+  "author": "Peludo",
+  "licence": "CC0 1.0"
+ },
+ "stone_steps": {
+  "file": "stone_steps.7z",
+  "url": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+  "page": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+  "title": "Fantozzi's footsteps",
+  "author": "Fantozzi, cut by qubodup",
+  "licence": "CC0 1.0"
+ },
+ "wet_pack": {
+  "file": "wet_pack.zip",
+  "url": "https://opengameart.org/sites/default/files/sfx_100_v2.zip",
+  "page": "https://opengameart.org/content/100-cc0-sfx-2",
+  "title": "100 CC0 SFX #2",
+  "author": "rubberduck",
+  "licence": "CC0 1.0"
+ },
+ "water_pack": {
+  "file": "water_pack.zip",
+  "url": "https://opengameart.org/sites/default/files/water-splash-slime-sfx.zip",
+  "page": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
+  "title": "40 CC0 water / splash / slime SFX",
+  "author": "rubberduck",
+  "licence": "CC0 1.0"
+ },
+ "wood_pack": {
+  "file": "wood_pack.zip",
+  "url": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip",
+  "page": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+  "title": "100 CC0 metal and wood SFX",
+  "author": "rubberduck",
+  "licence": "CC0 1.0"
+ },
+ "rpg_pack": {
+  "file": "rpg_pack.zip",
+  "url": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip",
+  "page": "https://opengameart.org/content/80-cc0-rpg-sfx",
+  "title": "80 CC0 RPG SFX",
+  "author": "rubberduck",
+  "licence": "CC0 1.0"
+ },
+ "coins": {
+  "file": "coins.zip",
+  "url": "https://opengameart.org/sites/default/files/coins_-_starninjas.zip",
+  "page": "https://opengameart.org/content/12-coin-sound-effects",
+  "title": "12 coin sound effects",
+  "author": "StarNinjas",
+  "licence": "CC0 1.0"
+ },
+ "coin_drop": {
+  "file": "coin_drop.flac",
+  "url": "https://opengameart.org/sites/default/files/coin_drop.flac",
+  "page": "https://opengameart.org/content/coin-drop",
+  "title": "Coin drop",
+  "author": "Vinrax",
+  "licence": "CC0 1.0"
+ },
+ "page_flips": {
+  "file": "page_flips.zip",
+  "url": "https://opengameart.org/sites/default/files/book_flips_-_starninjas.zip",
+  "page": "https://opengameart.org/content/10-book-page-flips",
+  "title": "10 book page flips",
+  "author": "StarNinjas",
+  "licence": "CC0 1.0"
+ },
+ "drops": {
+  "file": "drops.ogg",
+  "url": "https://opengameart.org/sites/default/files/water_drops_1.ogg",
+  "page": "https://opengameart.org/content/object-dropping-into-water-0",
+  "title": "Object dropping into water",
+  "author": "angeloyazar",
+  "licence": "CC0 1.0"
+ },
+ "crunch": {
+  "file": "crunch.zip",
+  "url": "https://opengameart.org/sites/default/files/crunch_-_tito.zip",
+  "page": "https://opengameart.org/content/7-eating-crunches",
+  "title": "7 eating crunches",
+  "author": "StarNinjas",
+  "licence": "CC0 1.0"
+ },
+ "apple": {
+  "file": "apple.ogg",
+  "url": "https://opengameart.org/sites/default/files/apple_bite_0.ogg",
+  "page": "https://opengameart.org/content/apple-bite",
+  "title": "Apple bite",
+  "author": "AntumDeluge",
+  "licence": "CC0 1.0"
+ },
+ "winding1": {
+  "file": "winding1.wav",
+  "url": "https://opengameart.org/sites/default/files/multiwind1.wav",
+  "page": "https://opengameart.org/content/clock-wind-sounds",
+  "title": "Clock wind sounds",
+  "author": "BMacZero (Brian MacIntosh)",
+  "licence": "CC0 1.0"
+ },
+ "winding2": {
+  "file": "winding2.wav",
+  "url": "https://opengameart.org/sites/default/files/multiwind2.wav",
+  "page": "https://opengameart.org/content/clock-wind-sounds",
+  "title": "Clock wind sounds",
+  "author": "BMacZero (Brian MacIntosh)",
+  "licence": "CC0 1.0"
+ },
+ "winds1": {
+  "file": "winds1.wav",
+  "url": "https://opengameart.org/sites/default/files/singlewind1.wav",
+  "page": "https://opengameart.org/content/clock-wind-sounds",
+  "title": "Clock wind sounds",
+  "author": "BMacZero (Brian MacIntosh)",
+  "licence": "CC0 1.0"
+ },
+ "winds2": {
+  "file": "winds2.wav",
+  "url": "https://opengameart.org/sites/default/files/singlewind2.wav",
+  "page": "https://opengameart.org/content/clock-wind-sounds",
+  "title": "Clock wind sounds",
+  "author": "BMacZero (Brian MacIntosh)",
+  "licence": "CC0 1.0"
+ },
+ "winds3": {
+  "file": "winds3.wav",
+  "url": "https://opengameart.org/sites/default/files/singlewind3.wav",
+  "page": "https://opengameart.org/content/clock-wind-sounds",
+  "title": "Clock wind sounds",
+  "author": "BMacZero (Brian MacIntosh)",
+  "licence": "CC0 1.0"
+ },
+ "doors": {
+  "file": "doors.7z",
+  "url": "https://opengameart.org/sites/default/files/qubodup-DoorSet.7z",
+  "page": "https://opengameart.org/content/door-open-door-close-set",
+  "title": "Door open, door close set",
+  "author": "qubodup",
+  "licence": "CC0 1.0"
+ },
+ "tree_creak": {
+  "file": "tree_creak.flac",
+  "url": "https://opengameart.org/sites/default/files/tree_creak.flac",
+  "page": "https://opengameart.org/content/tree-creaking",
+  "title": "Tree creaking",
+  "author": "Department64, cleaned by AntumDeluge",
+  "licence": "CC0 1.0"
+ }
+}

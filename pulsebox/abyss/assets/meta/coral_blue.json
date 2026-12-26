@@ -1,0 +1,16 @@
+{
+ "id": "coral_blue",
+ "kind": "model",
+ "file": "models/coral_blue.glb",
+ "bytes": 426156,
+ "lods": 3,
+ "variants": [
+  "coral_blue"
+ ],
+ "source": "https://3d.si.edu/ (Heliopora coerulea, National Museum of Natural History)",
+ "author": "Smithsonian Institution",
+ "licence": "CC0",
+ "tags": [
+  "coral"
+ ]
+}

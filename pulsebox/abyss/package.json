@@ -1,0 +1,23 @@
+{
+  "name": "abyss",
+  "private": true,
+  "type": "module",
+  "description": "ABYSS: Beyond the Surface, a Pulsebox flagship game",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --watch --serve",
+    "test": "node --test test/"
+  },
+  "devDependencies": {
+    "@fontsource-variable/jost": "^6.0.0",
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "draco3dgltf": "^1.5.9",
+    "esbuild": "^0.28.2",
+    "ktx2-encoder": "^0.6.0",
+    "meshoptimizer": "^1.3.0",
+    "sharp": "^0.35.6",
+    "three": "^0.188.0"
+  }
+}

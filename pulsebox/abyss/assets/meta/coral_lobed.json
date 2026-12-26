@@ -1,0 +1,16 @@
+{
+ "id": "coral_lobed",
+ "kind": "model",
+ "file": "models/coral_lobed.glb",
+ "bytes": 438676,
+ "lods": 3,
+ "variants": [
+  "coral_lobed"
+ ],
+ "source": "https://3d.si.edu/ (Lobophyllia wellsi, National Museum of Natural History)",
+ "author": "Smithsonian Institution",
+ "licence": "CC0",
+ "tags": [
+  "coral"
+ ]
+}

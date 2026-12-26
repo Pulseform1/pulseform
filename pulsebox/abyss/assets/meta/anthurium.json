@@ -1,0 +1,21 @@
+{
+ "id": "anthurium",
+ "kind": "model",
+ "file": "models/anthurium.glb",
+ "bytes": 355868,
+ "lods": 2,
+ "variants": [
+  "anthurium_botany_01_a",
+  "anthurium_botany_01_b",
+  "anthurium_botany_04_d",
+  "anthurium_botany_01_c",
+  "anthurium_botany_05_e",
+  "anthurium_botany_06_f"
+ ],
+ "source": "https://polyhaven.com/a/anthurium_botany_01",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "plant"
+ ]
+}

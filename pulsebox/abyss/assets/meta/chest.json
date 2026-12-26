@@ -1,0 +1,16 @@
+{
+ "id": "chest",
+ "kind": "model",
+ "file": "models/chest.glb",
+ "bytes": 846596,
+ "lods": 3,
+ "variants": [
+  "chest"
+ ],
+ "source": "https://polyhaven.com/a/treasure_chest",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

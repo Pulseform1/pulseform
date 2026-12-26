@@ -1,0 +1,16 @@
+{
+ "id": "jerrycan",
+ "kind": "model",
+ "file": "models/jerrycan.glb",
+ "bytes": 291408,
+ "lods": 3,
+ "variants": [
+  "jerrycan"
+ ],
+ "source": "https://polyhaven.com/a/metal_jerrycan",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

@@ -1,0 +1,18 @@
+{
+ "id": "driftwood_c",
+ "kind": "model",
+ "file": "models/driftwood_c.glb",
+ "bytes": 384104,
+ "lods": 3,
+ "variants": [
+  "dry_branches_medium_01_c",
+  "dry_branches_medium_01_b",
+  "dry_branches_medium_01_a"
+ ],
+ "source": "https://polyhaven.com/a/dry_branches_medium_01",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "wood"
+ ]
+}

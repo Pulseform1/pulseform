@@ -1,0 +1,16 @@
+{
+ "id": "bench",
+ "kind": "model",
+ "file": "models/bench.glb",
+ "bytes": 224076,
+ "lods": 2,
+ "variants": [
+  "bench"
+ ],
+ "source": "https://polyhaven.com/a/painted_wooden_bench",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

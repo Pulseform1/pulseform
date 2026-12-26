@@ -1,0 +1,16 @@
+{
+ "id": "radio",
+ "kind": "model",
+ "file": "models/radio.glb",
+ "bytes": 1456900,
+ "lods": 3,
+ "variants": [
+  "radio"
+ ],
+ "source": "https://polyhaven.com/a/vintage_radio_transceiver",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "id": "flashlight",
+ "kind": "model",
+ "file": "models/flashlight.glb",
+ "bytes": 214008,
+ "lods": 2,
+ "variants": [
+  "flashlight"
+ ],
+ "source": "https://polyhaven.com/a/vintage_flashlight",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

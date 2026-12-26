@@ -1,0 +1,12 @@
+{
+ "id": "coconut_green",
+ "kind": "model",
+ "file": "models/coconut_green.glb",
+ "bytes": 63276,
+ "source": "original geometry (Blender/Python); surfaces from Poly Haven scans (CC0)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "built"
+ ]
+}

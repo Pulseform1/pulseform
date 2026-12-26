@@ -1,0 +1,16 @@
+{
+ "id": "chalkboard",
+ "kind": "model",
+ "file": "models/chalkboard.glb",
+ "bytes": 291724,
+ "lods": 2,
+ "variants": [
+  "chalkboard"
+ ],
+ "source": "https://polyhaven.com/a/standing_chalkboard_01",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

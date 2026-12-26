@@ -1,0 +1,16 @@
+{
+ "id": "ladder",
+ "kind": "model",
+ "file": "models/ladder.glb",
+ "bytes": 267048,
+ "lods": 3,
+ "variants": [
+  "ladder"
+ ],
+ "source": "https://polyhaven.com/a/wooden_ladder",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

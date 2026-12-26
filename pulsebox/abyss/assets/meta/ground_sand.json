@@ -1,0 +1,12 @@
+{
+ "id": "ground_sand",
+ "kind": "texture",
+ "file": "ground/0_sand_*.ktx2",
+ "bytes": 695804,
+ "source": "https://polyhaven.com/a/dense_sand",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "ground"
+ ]
+}

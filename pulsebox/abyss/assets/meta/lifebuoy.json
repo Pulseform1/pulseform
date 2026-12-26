@@ -1,0 +1,16 @@
+{
+ "id": "lifebuoy",
+ "kind": "model",
+ "file": "models/lifebuoy.glb",
+ "bytes": 272860,
+ "lods": 3,
+ "variants": [
+  "lifebuoy"
+ ],
+ "source": "https://polyhaven.com/a/lifebuoy",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

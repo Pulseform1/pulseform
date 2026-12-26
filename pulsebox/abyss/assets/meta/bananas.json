@@ -1,0 +1,16 @@
+{
+ "id": "bananas",
+ "kind": "model",
+ "file": "models/bananas.glb",
+ "bytes": 236564,
+ "lods": 2,
+ "variants": [
+  "bananas"
+ ],
+ "source": "https://polyhaven.com/a/bananas",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

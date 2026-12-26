@@ -1,0 +1,23 @@
+{
+ "id": "pachira",
+ "kind": "model",
+ "file": "models/pachira.glb",
+ "bytes": 1616676,
+ "lods": 2,
+ "variants": [
+  "pachira_aquatica_01_bark_a",
+  "pachira_aquatica_01_bark_b",
+  "pachira_aquatica_01_bark_c",
+  "pachira_aquatica_01_bark_d",
+  "pachira_aquatica_01_leaves_a",
+  "pachira_aquatica_01_leaves_b",
+  "pachira_aquatica_01_leaves_c",
+  "pachira_aquatica_01_leaves_d"
+ ],
+ "source": "https://polyhaven.com/a/pachira_aquatica_01",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "plant"
+ ]
+}

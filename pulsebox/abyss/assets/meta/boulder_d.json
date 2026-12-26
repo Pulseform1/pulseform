@@ -1,0 +1,16 @@
+{
+ "id": "boulder_d",
+ "kind": "model",
+ "file": "models/boulder_d.glb",
+ "bytes": 227192,
+ "lods": 3,
+ "variants": [
+  "boulder_d"
+ ],
+ "source": "https://polyhaven.com/a/rock_09",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "rock"
+ ]
+}

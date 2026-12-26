@@ -1,0 +1,16 @@
+{
+ "id": "handcart",
+ "kind": "model",
+ "file": "models/handcart.glb",
+ "bytes": 309540,
+ "lods": 2,
+ "variants": [
+  "handcart"
+ ],
+ "source": "https://polyhaven.com/a/hand_truck",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "id": "ocean_buoy",
+ "kind": "model",
+ "file": "models/ocean_buoy.glb",
+ "bytes": 819268,
+ "lods": 3,
+ "variants": [
+  "ocean_buoy"
+ ],
+ "source": "https://polyhaven.com/a/ocean_buoy",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

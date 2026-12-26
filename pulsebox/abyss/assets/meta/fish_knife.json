@@ -1,0 +1,16 @@
+{
+ "id": "fish_knife",
+ "kind": "model",
+ "file": "models/fish_knife.glb",
+ "bytes": 249212,
+ "lods": 2,
+ "variants": [
+  "fish_knife"
+ ],
+ "source": "https://polyhaven.com/a/fish_knife",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

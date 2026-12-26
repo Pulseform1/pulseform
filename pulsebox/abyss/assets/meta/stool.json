@@ -1,0 +1,16 @@
+{
+ "id": "stool",
+ "kind": "model",
+ "file": "models/stool.glb",
+ "bytes": 279220,
+ "lods": 3,
+ "variants": [
+  "stool"
+ ],
+ "source": "https://polyhaven.com/a/wooden_stool_01",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "id": "hat_fisher",
+ "kind": "model",
+ "file": "models/hat_fisher.glb",
+ "bytes": 245892,
+ "lods": 2,
+ "variants": [
+  "hat_fisher"
+ ],
+ "source": "https://polyhaven.com/a/fishermans_hat",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

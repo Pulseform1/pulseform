@@ -1,0 +1,16 @@
+{
+ "id": "driftwood_a",
+ "kind": "model",
+ "file": "models/driftwood_a.glb",
+ "bytes": 608032,
+ "lods": 3,
+ "variants": [
+  "driftwood_a"
+ ],
+ "source": "https://polyhaven.com/a/dead_tree_trunk",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "wood"
+ ]
+}

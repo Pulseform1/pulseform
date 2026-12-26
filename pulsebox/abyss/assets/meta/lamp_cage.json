@@ -1,0 +1,16 @@
+{
+ "id": "lamp_cage",
+ "kind": "model",
+ "file": "models/lamp_cage.glb",
+ "bytes": 311748,
+ "lods": 2,
+ "variants": [
+  "lamp_cage"
+ ],
+ "source": "https://polyhaven.com/a/caged_hanging_light",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}

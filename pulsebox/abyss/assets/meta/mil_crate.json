@@ -1,0 +1,16 @@
+{
+ "id": "mil_crate",
+ "kind": "model",
+ "file": "models/mil_crate.glb",
+ "bytes": 289584,
+ "lods": 3,
+ "variants": [
+  "mil_crate"
+ ],
+ "source": "https://polyhaven.com/a/old_military_crate",
+ "author": "Poly Haven",
+ "licence": "CC0",
+ "tags": [
+  "prop"
+ ]
+}
