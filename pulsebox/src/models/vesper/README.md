@@ -17,6 +17,14 @@ Original character. `vesper.py` sculpts the body, `rig.py` holds the skeleton an
 
 Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bolt`, `gale`, `eclipse`. The quick ones are made with `quick(el, length, break time, extras, poses)`; `el` picks the effects in `strike()` and the colours in `PAL`. To add an element: a `PAL` row, a `quick(...)` entry, its effect in `strikes()`/`strike()`, and Vesper's own `MOVES` entry with `g: 'Elemental'`.
 
+## The crew
+
+- `crew.py` sculpts Tawny (owl), Harrow (wolf) and Pip (bat) on Vesper's skeleton; `crew.js` holds who they are, their colours, build, how thick their clothes are for the cape (`bulk`), and their painted capes. `./build-crew.sh [names]` sculpts and packs, `./build-crew.sh page` makes `/tmp/vesper/crew.html` with all four.
+- `ways.js` holds how each of them moves. Any key in there replaces Vesper's move of the same name for that person; `w` is how quickly they settle into a pose. Tawny is slow and upright, Harrow heavy and square, Pip never still.
+- Checks: `cast.cjs` (front, back, faces), `poses.cjs` (all four mid-move), `ways.cjs crew.html out.jpg "harrow pip"` (six moments of each person's own moves), `crewreel.cjs crew.html dir` (frames for a clip).
+- Clothes tagged `trunk` ignore the arms and `skirt` bends as one bell of cloth (`rig.py`).
+- The outline is a shell drawn inside out; three.js flips its normals for that, which is why `ink()` subtracts them.
+
 ## The battle
 
 `battle.html` + `battle.js`: Vesper against the Snuffer (`shadow.py`). Build with `PY=... ./build.sh`, then `PY=... ./build-battle.sh`; the page is `/tmp/vesper/vesper-battle.html`.
