@@ -478,7 +478,7 @@
   }
   // one beat of a song. st: { bi } (beat count); o: { I intensity 0..1, boss, waves, noise buffer }
   function muBeat(c, th, st, t, out, o) {
-    if (th === 'menu') { const spb = 60 / muBpm(th, o); muTheme(c, st, t, out, o, spb, k => t + k * spb); return; }
+    if (th === 'menu') { const Sg = songNow(); if (Sg) { songBeat(c, Sg, st, t, out, o); return; } const spb = 60 / muBpm(th, o); muTheme(c, st, t, out, o, spb, k => t + k * spb); return; }
     const T0 = MTH[th], bpc = T0.bpc, b = st.bi % bpc, ci = Math.floor(st.bi / bpc) % T0.chords.length, cyc = Math.floor(st.bi / (bpc * T0.chords.length));
     const ch = T0.chords[ci], root = T0.roots[ci], spb = 60 / muBpm(th, o), buf = o.buf, at = k => t + k * spb;
     const mel = (M, up, vol, lp) => { for (const [bt, m, d] of M[ci]) if (Math.floor(bt) === b) muLead(c, out, mtof(m + up), at(bt - b), d * spb * .92, vol, lp); };
@@ -504,7 +504,7 @@
     if (sec === 2) mel(T0.mel2, 0, .042 + I * .008, 1700 + I * 900);
     if (o.boss && b % 2 === 0) muTrem(c, out, [root + 37, root + 38], t, spb * 2, .014, 9);
   }
-  const muBpm = (th, o) => th === 'menu' ? MTH.menu.bpm : (o.waves ? 118 : MTH.game.bpm) + (o.boss ? 10 : 0);
+  const muBpm = (th, o) => th === 'menu' ? (songNow() ? songNow().bpm : MTH.menu.bpm) : (o.waves ? 118 : MTH.game.bpm) + (o.boss ? 10 : 0);
   // called by auTick: crossfades, the ducking when paused, intensity, and scheduling half a second ahead
   function muStep(c) {
     const now = c.currentTime, st = K.state, inRun = !K.bot && (st === 'play' || st === 'paused') || DH.on && !!DH.run;   // a Dead Highway level is a match too
@@ -515,6 +515,7 @@
     const tI = !inRun || !g ? .2 : (MU.waves ? .45 : .22) + Math.min(.25, (g.stars || 0) * .05) + (MU.boss ? .35 : 0);
     MU.I += (cl(tI, 0, 1) - MU.I) * .08;
     const gl = 0;
+    const sk = songKey(); if (sk !== MU.sk) { if (MU.sk) { MU.s.menu.nb = 0; MU.s.menu.lt = -99; } MU.sk = sk; }   // a new theme picked in Settings: it starts from its intro
     if (want !== MU.want) { MU.want = want; MU.sw = now; if (want === 'menu' && !MU.s.menu.nb) MU.s.menu.lt = -99; }   // back from a run: the theme starts over, intro and all
     const lvl = want !== 'menu' ? 0 : inRun ? (st === 'paused' ? .75 : .55) : 1;   // under a match it sits back so the action is heard
     if (lvl !== MU.lvl) { MU.lvl = lvl; const m = MU.menu.gain; hold(m, now); m.setTargetAtTime(lvl, now, lvl ? .5 : 1.1); }
@@ -609,7 +610,7 @@
     try {
       auKitWrap();
       if (!GAME.test) return;
-      GAME.test.amb = { vol: auVol,
+      GAME.test.amb = { vol: auVol, song: k => { if (k !== undefined) S.set.song = k; return songKey(); },
         state: () => ({ ctx: K.ac ? K.ac.state : 'none', music: !!MU.out, song: MU.want === 'menu' && MU.s.menu.nb > 0, bar: MU.s.menu.bi >> 2, want: MU.want, I: +MU.I.toFixed(2), boss: MU.boss, amb: !!AMB.n, s: Object.assign({}, AMB.s), live: AU.live, uiLive: AX.uiLive,
           vol: { vMus: auV('vMus'), vSfx: auV('vSfx'), vAmb: auV('vAmb') },
           gains: { sfx: AU.sfxV && AU.sfxV.gain.value, amb: AU.ambV && AU.ambV.gain.value, ui: AU.uiG && AU.uiG.gain.value, mus: MU.out && MU.out.gain.value, menu: MU.menu && MU.menu.gain.value, game: MU.game && MU.game.gain.value,
