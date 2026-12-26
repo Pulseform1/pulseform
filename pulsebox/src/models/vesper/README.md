@@ -25,6 +25,13 @@ Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bo
 - Clothes tagged `trunk` ignore the arms and `skirt` bends as one bell of cloth (`rig.py`).
 - The outline is a shell drawn inside out; three.js flips its normals for that, which is why `ink()` subtracts them.
 
+## The other cognitos
+
+- `cog.py hush|gate|baro out.bin` sculpts Matron Hush (Tawny's owl), Old Gatebreaker (Harrow's wolf) and the Upside Baroness (Pip's bat): rigid pieces on joints, about 80,000 to 105,000 triangles, a second or two each apart from Hush (about 15 s). The Baroness is sculpted the right way up and turned over when shown.
+- `cog.js` holds their colours (`COGS`), resting poses (`REST`) and moves (`CLIPS`), and what never stops: Hush's clocks and pendulum, Gatebreaker's chains and loose gate, the Baroness swinging from her handle. `V.show.call('hush')` picks who answers the next `wait`; `V.show.crew.hush.play('mend')` plays a move; `call(null)` gives the stage back to the queen.
+- They are not in the battle page yet: it has no `COGBIN`, so they are never made there.
+- Checks: `cogs.cjs crew.html out.jpg "hush:rest:.1:hero gate:howl:1.2"`, film frames `cogreel.cjs crew.html dir hush [stills]`.
+
 ## The battle
 
 `battle.html` + `battle.js`: Vesper against the Snuffer (`shadow.py`). Build with `PY=... ./build.sh`, then `PY=... ./build-battle.sh`; the page is `/tmp/vesper/vesper-battle.html`.
