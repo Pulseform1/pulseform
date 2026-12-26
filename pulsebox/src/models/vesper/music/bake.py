@@ -10,5 +10,9 @@ for l in range(len(b)-len(a)): c = b[l:l+len(a)]; q.append(((a0*(c-c.mean())).me
 best, l = max(q); L = (B-W-.5+l/fr)-(A-W); c = a+b[l:l+len(a)]; i = int(.35*len(c)); j = i+int(np.argmax(c[i:int(.65*len(c))])); hit = A-W+j/fr   # the strongest hit the two share
 print('passages agree', round(best, 3), ' loop', round(L, 3), 's  drum at', round(hit, 3))
 ia = int((hit-.014)*R); ib = ia+int(round(L*R)); d = int(FADE*R); u = np.linspace(0, 1, d)[:, None]; y = x[:ib].copy(); y[ib-d:ib] = y[ib-d:ib]*np.cos(u*np.pi/2)+x[ia-d:ia]*np.sin(u*np.pi/2); y = np.concatenate([y, x[ia:ia+R//2]]); s = int(T0*R); y = y[s:]; n = int(.03*R); y[:n] *= np.linspace(0, 1, n)[:, None]
+# the recording of the hall song jumps: from 5.0 to 6.5 s there is a burst of something else. the downbeat at 4 s is joined straight to its twin at 8 s, just before the pick-up, so the beat never stumbles
+gone = 0
+if sys.argv[1] == 'c':
+    at, far = 3.66, 4.0; gone = int(round(far*R)); i = int(at*R); f = int(.09*R); u = np.linspace(0, 1, f)[:, None]; mix = y[i:i+f]*np.cos(u*np.pi/2)+y[i+gone:i+gone+f]*np.sin(u*np.pi/2); y = np.concatenate([y[:i], mix, y[i+gone+f:]]); print('cut', round(gone/R, 4), 's out at', at)
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(R), '-ac', '2', '-i', '-', '-af', f'volume={G}dB,aresample=192000,alimiter=limit=0.89:attack=4:release=60:level=disabled,aresample={R}', '-c:a', 'libmp3lame', '-b:a', '128k', '-map_metadata', '-1', sys.argv[3]], input=y.astype(np.float32).tobytes(), check=True)
-print('LOOP', round((ia-s)/R, 5), round((ib-s)/R, 5))
+print('LOOP', round((ia-s-gone)/R, 5), round((ib-s-gone)/R, 5))
