@@ -63,10 +63,14 @@ export class Flora {
     for (const k in this.kinds) { const K0 = this.kinds[k]; K0.lods.forEach((m, i) => { const n = K0.n[i]; if (n || m.count) { m.count = n; m.visible = n > 0; if (n) { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, n * 16); m.instanceMatrix.needsUpdate = true; if (m.instanceColor) { m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, n * 3); m.instanceColor.needsUpdate = true; } } } }); }
   }
   casters(out) { for (const s of this.shades) { const m = s.userData.of; if (m.count) { s.count = m.count; out.push(s); } } }
+  // corals and plants the camera could be looking at. Big stands of kelp or grass count as one subject at the nearest plant
+  subjects(f, c) { for (const k in SHOWS) { const K0 = this.kinds[k]; if (!K0) continue; const [id, r, max, up] = SHOWS[k]; for (let l = 0; l < 2; l++) { const m = K0.lods[l], A = m.instanceMatrix.array, n = Math.min(m.count, 160); for (let i = 0; i < n; i++) { const o = i * 16, x = A[o + 12], y = A[o + 13], z = A[o + 14]; if (Math.abs(x - c.x) > max || Math.abs(z - c.z) > max || Math.abs(y - c.y) > max + 12) continue; const s = Math.hypot(A[o], A[o + 1], A[o + 2]); f(id, x, y + (up ? Math.max(1.5, Math.min(up * s * 1.8, c.y - y + 2)) : r * s * .55), z, up ? 5 * s : r * s, null, 0, '', null, null); } } } }
   async settle(cam) { for (let i = 0; i < 400; i++) { this.update(cam, true); if (!this.pend) break; await new Promise(k => setTimeout(k, 12)); } this.update(cam, true); }
   // solid things near a point: calls f(x, y, z, radius, height, kind)
   solids(x, z, r, f) { for (const l of ['big', 'reef']) { const L = LAYERS[l].size, e = l === 'big' ? 3 : 1, a = Math.floor((x - r - e) / L), b = Math.floor((x + r + e) / L), c = Math.floor((z - r - e) / L), d = Math.floor((z + r + e) / L); for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) { const q = this.cells.get(l + i + ',' + j); if (!q) continue; for (const it of q.items) { const t = it.kd.d.solid; if (!t) continue; for (let n = 0; n < it.n; n++) { const s = it.P[n * 4 + 3], X = it.P[n * 4], Z = it.P[n * 4 + 2], R = t[0] * s; if (Math.abs(X - x) < r + R && Math.abs(Z - z) < r + R) f(X, it.P[n * 4 + 1], Z, R, t[1] * s, it.k); } } } } }
 }
+// flora that is worth a picture: [subject, radius at scale 1, farthest it counts, tall]
+const SHOWS = { coral_brain: ['coral_brain', .42, 14], coral_staghorn: ['coral_staghorn', .45, 14], coral_table: ['coral_table', .55, 16], sea_fan: ['sea_fan', .5, 14], sponge_barrel: ['sponge_barrel', .62, 18], starfish: ['starfish', .12, 7], urchin: ['urchin', .13, 7], seagrass: ['seagrass', .5, 5], kelp_a: ['kelp', 10, 26, 9], kelp_b: ['kelp', 10, 26, 9] };
 // The packed models store positions as small integers plus a node scale: turn them into plain metres once.
 // Painted vertex data (COLOR_0) becomes 'paint': movement weights on animals, baked shading on buildings
 export function floatGeo(mesh) {

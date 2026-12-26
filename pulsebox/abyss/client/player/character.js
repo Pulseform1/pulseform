@@ -1,15 +1,19 @@
 // A person: skinned model, shared animation clips with cross-fades, arm reach (IK) and things held in the hand.
 import * as THREE from 'three';
-import { patch } from '../render/materials.js';
+import { sea } from '../render/seamat.js';
 const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3(), e = new THREE.Vector3(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), qp = new THREE.Quaternion();
 let CLIPS = null;
 export async function loadClips(assets) { if (!CLIPS) { const g = await assets.model('anims'); CLIPS = Object.fromEntries(g.animations.map(c => [c.name, c])); } return CLIPS; }
 export class Character {
   constructor(gltf, clips, o = {}) {
-    this.o = o; this.saved = new Map(); this.root = new THREE.Group(); this.model = o.clone ? o.clone(gltf.scene) : gltf.scene; this.root.add(this.model); this.bones = {}; this.lods = [[], []]; this.model.traverse(n => { if (n.isBone) this.bones[n.name] = n; if (n.isSkinnedMesh) { n.frustumCulled = false; n.castShadow = true; n.receiveShadow = true; const l = /_LOD1/.test(n.name) || /_LOD1/.test(n.parent?.name || '') ? 1 : 0; this.lods[l].push(n); for (const m of [].concat(n.material)) { if (m.transparent) { m.transparent = false; m.alphaTest = m.alphaTest || .4; } patch(m, { wet: false, fragRough: 'roughnessFactor = mix(roughnessFactor, .28, uSoak); diffuseColor.rgb *= mix(1., .72, uSoak);', fragHead: 'uniform float uSoak, uFP;', ...(/hair|eye|lash|brow/i.test(m.name) ? { fragColor: 'if (uFP > 0.) discard;' } : {}), uniforms: { uSoak: this.soak ||= { value: 0 }, uFP: this.fp ||= { value: 0 } } }); /* uFP: first person, no hair or eyes in front of the camera (they still cast a shadow) */ } } });
+    this.o = o; this.saved = new Map(); this.root = new THREE.Group(); this.model = o.clone ? o.clone(gltf.scene) : gltf.scene; this.root.add(this.model); this.bones = {}; this.lods = [[], []]; this.model.traverse(n => { if (n.isBone) this.bones[n.name] = n; if (n.isSkinnedMesh) { n.frustumCulled = false; const l = /_LOD1/.test(n.name) || /_LOD1/.test(n.parent?.name || '') ? 1 : 0; this.lods[l].push(n); n.material = this.skin(n.material); } });
     this.grips = { l: this.model.getObjectByName('grip_l'), r: this.model.getObjectByName('grip_r') }; this.fist = { l: {}, r: {} }; for (const t of clips.drive?.tracks || []) { const m = /^((?:thumb|index|middle|ring|pinky)_0\d_([lr]))\.quaternion$/.exec(t.name); if (m && this.bones[m[1]]) this.fist[m[2]][m[1]] = new THREE.Quaternion().fromArray(t.values).normalize(); }   // closed hands, from the clip that holds a wheel
     this.lod(0); this.mixer = new THREE.AnimationMixer(this.model); this.act = {}; for (const n in clips) { const k = this.mixer.clipAction(clips[n]); k.enabled = true; k.setEffectiveWeight(0); this.act[n] = k; } this.cur = null; this.once = null; this.hidden = false; this.look = { yaw: 0, pitch: 0 };
   }
+  // one material per texture set, lit like everything else. fp: hides hair and eyes in front of the first person camera
+  skin(m) { const hair = /hair|eye|lash|brow/i.test(m.name), k = m.uuid; this.fp ||= { value: 0 }; this.ms ||= []; let e = this.ms.find(x => x.k === k); if (!e) { const s = sea(m, { name: m.name || 'skin', near: 1, gloss: /suit|gear|rubber/i.test(m.name) ? .5 : .22, ...(m.transparent || m.alphaTest > 0 ? { test: .42, two: 1 } : m.side === 2 ? { two: 1 } : {}), uni: { uFP: this.fp }, ...(hair ? { frag: { HEAD: 'uniform float uFP;', FIRST: 'if (uFP > 0.) discard;' } } : {}) }); this.ms.push(e = { k, s }); } return e.s; }
+  // aboard the boat the lamps in the cabin light a person, outside the sea does
+  inside(k) { if (this.inn === k) return; this.inn = k; for (const e of this.ms) e.s.uniforms.uM.value.x = k; }
   lod(i) { if (this.lodN === i || !this.lods[1].length) return; this.lodN = i; this.lods[0].forEach(m => m.visible = i === 0); this.lods[1].forEach(m => m.visible = i === 1); }
   play(name, fade = .22, speed = 1) { const n = this.act[name]; if (!n) return; if (this.cur !== n) { n.reset(); n.setLoop(THREE.LoopRepeat, Infinity); n.setEffectiveWeight(1); n.play(); if (this.cur) { this.cur.crossFadeTo(n, fade, false); } this.cur = n; this.curName = name; } n.timeScale = speed; }
   // play a clip once over the current one, then return
@@ -43,22 +47,18 @@ export class Character {
     }
     const fist = this.fist[side]; for (const n in fist) { this.touch(B[n]); B[n].quaternion.slerp(fist[n], w * curl); } H.updateWorldMatrix(false, true);
   }
-  // diving gear: pieces named after the bone they sit on. Hidden until worn
-  equip(scene) {
-    if (this.kit) return []; this.kit = { mask: [], fins: [] }; const out = [];
-    for (const p of scene.children) { const m = /^gear_(mask|fin)_(head|foot_l|foot_r)$/.exec(p.name), b = m && this.bones[m[2]]; if (!b) continue; const o = p.clone(true); o.visible = false; o.traverse(c => { if (c.isMesh) { c.castShadow = !c.material.transparent; c.receiveShadow = true; patch(c.material, { wet: false }); } }); b.add(o); this.kit[m[1] === 'mask' ? 'mask' : 'fins'].push(o); out.push(o); } return out;
+  // diving gear made for this body: tank and harness, fins, and a mask on the head. Hidden until worn
+  equip(scene, set) {
+    if (this.kit) return; this.kit = { tank: [], fins: [], mask: [] }; for (const [k, name] of [['tank', set], ['fins', 'gear_fins']]) { const o = scene.getObjectByName(name); if (!o) continue; o.traverse(c => { if (!c.isSkinnedMesh) return; const m = c.clone(); m.material = this.skin(c.material); m.bind(new THREE.Skeleton(m.skeleton.bones.map(b => this.bones[b.name]), m.skeleton.boneInverses), m.bindMatrix); m.frustumCulled = false; m.visible = false; this.model.add(m); this.kit[k].push(m); }); }
+    const h = scene.getObjectByName('gear_mask_head'); if (h && this.bones.head) { const o = h.clone(true); o.visible = false; o.traverse(c => { if (c.isMesh) c.material = this.skin(c.material); }); this.bones.head.add(o); this.kit.mask.push(o); }
   }
-  worn(mask, fins) { const k = this.kit; if (!k) return; for (const o of k.mask) o.visible = mask; for (const o of k.fins) o.visible = fins; }
+  dress(tank, mask, fins) { const k = this.kit; if (!k) return; for (const o of k.tank) o.visible = tank; for (const o of k.mask) o.visible = mask; for (const o of k.fins) o.visible = fins; }
   // move a shoulder by a world offset
   shift(side, off) { const o = this.bones['clavicle_' + side]; if (!o) return; o.userData.rest ||= o.position.clone(); o.parent.getWorldQuaternion(qp); o.parent.getWorldScale(b); o.position.add(off.applyQuaternion(qp.invert()).multiplyScalar(1 / (b.x || 1))); o.userData.off = true; o.updateWorldMatrix(false, true); }
   // first person: put the head where the camera is, whatever the pose, with the body a little behind it. level: keep the feet on the ground
   wear(cam, back, level) { const h = this.bones.head; if (!h) return; this.root.updateMatrixWorld(true); a.setFromMatrixPosition(h.matrixWorld); a.subVectors(cam, a).add(back); if (level) a.y = 0; this.root.position.add(a); this.root.updateMatrixWorld(true); }
   // bring a shoulder forward so the arm can reach what the camera wants to see
   lean(side, dir, m) { const o = this.bones['clavicle_' + side]; if (!o) return; const r = o.userData.rest ||= o.position.clone(); if (!m) { if (o.userData.off) { o.position.copy(r); o.userData.off = false; } return; } o.parent.getWorldQuaternion(qp); o.parent.getWorldScale(b); o.position.copy(r).add(a.copy(dir).applyQuaternion(qp.invert()).multiplyScalar(m / (b.x || 1))); o.userData.off = true; o.updateWorldMatrix(false, true); }
-  // stretch the legs out in front when the floor is higher than a chair would have it
-  feet(axis, th, ca) { for (const o of ['l', 'r']) { this.spin(this.bones['thigh_' + o], axis, th); this.spin(this.bones['calf_' + o], axis, ca); this.spin(this.bones['foot_' + o], axis, -(th + ca) * .55); } }
-  // where the soles are, for the soft dark under them. y: the ground it stands on
-  soles(out, y, on) { ['l', 'r'].forEach((o, i) => { const F = this.bones['foot_' + o], T = this.bones['ball_' + o], A = out[i * 2], B = out[i * 2 + 1]; if (!F || !T || !on) { A.w = 0; return; } a.setFromMatrixPosition(F.matrixWorld); b.setFromMatrixPosition(T.matrixWorld); const lift = Math.min(a.y - .085, b.y - .02) - y; c.subVectors(b, a); A.set(a.x - c.x * .22, y, a.z - c.z * .22, Math.max(0, 1 - Math.max(0, lift) / .13)); B.set(b.x + c.x * .34, y, b.z + c.z * .34, 0); }); }
   spin(bone, axis, ang) { if (!bone) return; this.touch(bone); q.setFromAxisAngle(axis, ang); bone.parent.getWorldQuaternion(qp); q2.copy(qp).invert().multiply(q).multiply(qp); bone.quaternion.premultiply(q2); bone.updateWorldMatrix(false, true); }
   hold(obj, side = 'r') { const h = this.bones['hand_' + side]; if (h) h.add(obj); }
 }

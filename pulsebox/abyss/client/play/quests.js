@@ -1,21 +1,32 @@
-// Progress: chapter steps, experience and levels, discovered places, logbook pages, and the explored map.
-import { QUESTS, PLACES, LOGS } from '../../shared/data/story.js'; import { levelOf, xpFor, MAP_N, MAP_SPAN } from '../../shared/save.js'; import { BUOYS } from '../world/layout.js';
+// Progress: the chapters, places found, Ines's pages, research points, and the night the sea answers.
+import * as THREE from 'three';
+import { QUESTS, PAGES } from '../../shared/data/story.js'; import { PLACE } from '../../shared/data/places.js'; import { points, earned, rankOf } from '../../shared/save.js'; import { SUBJECT } from '../../shared/data/subjects.js'; import { GEAR_BY } from '../../shared/data/gear.js'; import { smooth } from '../../shared/rng.js';
+const v = new THREE.Vector3();
 export class Quests {
-  constructor(G) { this.G = G; this.map = new Uint8Array(MAP_N * MAP_N / 8); const b = G.bus; b.on('*', (e, ...a) => { if (e !== 'step' && e !== 'xp') this.event(e, a); }); b.on('landed', c => { this.event('caught'); }); this.start = null; }
-  load() { const s = this.G.state; this.start = null; this.at = undefined; this.map.fill(0); if (s.map) try { const d = atob(s.map); for (let i = 0; i < Math.min(d.length, this.map.length); i++) this.map[i] = d.charCodeAt(i); } catch (e) {} this.mapV = 1; this.lv = levelOf(s.xp); }
-  saveMap() { let r = ''; for (const v of this.map) r += String.fromCharCode(v); this.G.state.map = /[^\0]/.test(r) ? btoa(r) : ''; }
+  constructor(G) { this.G = G; G.bus.on('*', (e, ...a) => this.event(e, a)); }
+  load() { this.at = undefined; this.rank = rankOf(earned(this.G.state)).i; this.catch(); }
   get cur() { return QUESTS[this.G.state?.quest.i]; }
-  event(e, a) { const G = this.G, s = G.state, q = this.cur; if (!q || !s) return; if (q.on !== e) return; if (q.count === 'logs') { s.quest.n = s.logs.length; } else s.quest.n++; if (s.quest.n >= (q.n || 1)) this.finish(); else G.bus.emit('quest', q, false); }
-  finish() { const G = this.G, s = G.state, q = this.cur; if (q.free) return; s.quest = { i: Math.min(QUESTS.length - 1, s.quest.i + 1), n: 0 }; if (q.coins) { s.coins += q.coins; s.stats.earned += q.coins; } G.bus.emit('questdone', q); this.xp(q.xp || 0, true); const n = this.cur; if (n.count === 'logs') { s.quest.n = s.logs.length; if (s.quest.n >= n.n) return this.finish(); } if (n.on === 'gotrod' && s.hasRod || n.on === 'log1' && s.logs.includes('log1') || n.on === 'log5' && s.logs.includes('log5') || n.on === 'at:halcyon' && this.at === 'halcyon') return this.finish(); G.bus.emit('quest', n, true); G.save('quest'); }
-  xp(n, quiet) { if (!n) return; const s = this.G.state; s.xp += Math.round(n); const l = levelOf(s.xp); this.G.bus.emit('xp', n, quiet); if (l > this.lv) { this.lv = l; s.best = l; this.G.bus.emit('levelup', l); } }
-  progress() { const x = this.G.state.xp, l = levelOf(x), a = xpFor(l), b = xpFor(l + 1); return { l, k: (x - a) / (b - a), left: b - x }; }
-  log(id) { const s = this.G.state; if (s.logs.includes(id)) return; s.logs.push(id); const L = LOGS.find(l => l.id === id); this.xp(60); this.G.bus.emit('log', L); this.G.bus.emit(id); this.G.save('log'); }
+  get points() { return points(this.G.state); }
+  seen() { const s = this.G.state, o = new Set(Object.keys(s.book)); for (const c of s.card) o.add(c.s); return [...o].filter(k => SUBJECT[k]?.k !== 'place').length; }
+  event(e) { const s = this.G.state, q = this.cur; if (!q || !s || q.on !== e) return; s.quest.n = q.count === 'seen' ? this.seen() : s.quest.n + 1; if (s.quest.n >= (q.n || 1)) this.finish(); else this.G.bus.emit('quest', q, false); }
+  // things done before their step came up count when it does
+  done(q) { const s = this.G.state, b = s.book; if (/^page\d$/.test(q.on)) return s.pages.includes(q.on); if (q.count === 'seen') { s.quest.n = this.seen(); return s.quest.n >= q.n; } if (q.on === 'note') return Object.values(b).some(x => x.m); if (q.on === 'built') return Object.values(s.gear).some(Boolean); if (q.on === 'snap:living') return this.seen() > 0; if (q.on === 'at:marigold') return this.at === 'marigold'; if (q.on === 'snap:leviathan') return !!b.leviathan || s.card.some(c => c.s === 'leviathan'); return false; }
+  catch() { let g = 0; while (this.cur && !this.cur.free && this.done(this.cur) && g++ < 20) this.finish(true); }
+  finish(quiet) { const G = this.G, s = G.state, q = this.cur; if (q.free) return; s.quest = { i: Math.min(QUESTS.length - 1, s.quest.i + 1), n: 0 }; G.bus.emit('questdone', q, quiet); if (!quiet) this.catch(); this.gain(); G.bus.emit('quest', this.cur, true); G.save('quest'); }
+  // a new rank, if the points now allow it
+  gain() { const r = rankOf(earned(this.G.state)); if (r.i > this.rank) { this.rank = r.i; this.G.bus.emit('rank', r); } }
+  // write one of the notes waiting on the desk into the book
+  note(k) { const s = this.G.state, t = s.todo[k]; if (!t) return null; s.todo.splice(k, 1); const b = s.book[t[0]]; b.m |= 1 << t[1]; this.G.bus.emit('note', t[0], t[1]); this.gain(); this.G.save('note'); return t; }
+  build(id) { const G = this.G, s = G.state, g = GEAR_BY[id], c = g.cost[s.gear[id]]; if (c === undefined || c > this.points) { G.bus.emit('deny'); return false; } s.gear[id]++; G.bus.emit('built', id); G.save('built'); return true; }
+  page(id) { const s = this.G.state; if (s.pages.includes(id)) return; s.pages.push(id); this.G.bus.emit('page', PAGES.find(p => p.id === id)); this.G.bus.emit(id); this.G.save('page'); }
   update(dt, tick) {
-    const G = this.G, s = G.state, p = G.player.pos; if (tick % 20 === 0) { if (!this.start) this.start = p.clone(); let at = null; for (const P of PLACES) if (Math.hypot(p.x - P.x, p.z - P.z) < P.r) { at = P.id; if (!s.found[P.id]) { s.found[P.id] = Math.round(G.t) || 1; G.bus.emit('found', P); this.xp(P.xp); G.save('found'); } } if (at !== this.at) { this.at = at; if (at) G.bus.emit('at:' + at); G.bus.emit('place', at); } if (this.cur?.on === 'at:' + at) this.event('at:' + at, []); if (this.cur?.on === 'outside' && !G.player.indoors && Math.hypot(p.x - this.start.x, p.z - this.start.z) > 4) this.event('outside', []);
-      const c = MAP_SPAN / MAP_N, gx = Math.floor((p.x + MAP_SPAN / 2) / c), gz = Math.floor((p.z + MAP_SPAN / 2) / c), R = p.y > 18 ? 5 : 2; for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { if (i * i + j * j > R * R + 1) continue; const X = gx + i, Z = gz + j; if (X < 0 || Z < 0 || X >= MAP_N || Z >= MAP_N) continue; const k = Z * MAP_N + X, b = 1 << (k & 7); if (!(this.map[k >> 3] & b)) { this.map[k >> 3] |= b; this.mapV++; } } }
-    s.stats.deepest = Math.max(s.stats.deepest, G.player.depth || 0);
+    const G = this.G, s = G.state, p = G.player.pos; if (tick % 20 === 0) { const P = G.world.placeAt(p.x, p.z, p.y), at = P?.id || null; if (P && !s.found[at]) { s.found[at] = Math.round(G.t) || 1; G.bus.emit('found', P); this.gain(); G.save('found'); } if (at !== this.at) { this.at = at; G.bus.emit('place', at); if (at) G.bus.emit('at:' + at); } } s.stats.deepest = Math.max(s.stats.deepest, G.player.depth); this.call(dt);
   }
-  known(x, z) { const c = MAP_SPAN / MAP_N, X = Math.floor((x + MAP_SPAN / 2) / c), Z = Math.floor((z + MAP_SPAN / 2) / c); if (X < 0 || Z < 0 || X >= MAP_N || Z >= MAP_N) return false; const k = Z * MAP_N + X; return !!(this.map[k >> 3] & (1 << (k & 7))); }
-  // where the current step points
-  marker() { const G = this.G, w = this.cur?.where, P = G.props; if (!w) return null; const a = P.anchors; if (w === 'rod') { const r = P.byId.rack; return r && { x: r.x, y: r.y + 1.3, z: r.z }; } if (w === 'pierend') return a.pier_home && { x: a.pier_home.x, y: a.pier_home.y + 1.2, z: a.pier_home.z }; if (w === 'box') { const b = P.byId.box; return b && { x: b.x, y: b.y + .5, z: b.z }; } if (w === 'boat') return { x: G.boat.pos.x, y: G.boat.pos.y + 1, z: G.boat.pos.z }; if (w === 'halcyon') return a.pier_halcyon ? { x: a.pier_halcyon.x, y: 3, z: a.pier_halcyon.z } : { x: 340, y: 3, z: 355 }; if (w === 'odessa') { const o = G.npcs?.odessa?.pos; return o ? { x: o.x, y: o.y + 2.1, z: o.z } : { x: 386, y: 4, z: 358 }; } if (w === 'keeper') return { x: 166, y: 14, z: -935 }; return null; }
+  // The night at the Long Drop. Lantern waits over the edge, the engines stop, the call is played, and something comes up to look.
+  call(dt) {
+    const G = this.G, S = G.sub, q = this.cur, c = this.ev; if (!c) { if (q?.on !== 'call' && q?.on !== 'snap:leviathan') return; const D = PLACE.drop; if (Math.hypot(S.pos.x - D.x, S.pos.z - D.z) > D.r * 1.25 || G.R.light.night < .8 || !G.big?.ready) return; this.ev = { t: 0, step: 0 }; G.bus.emit('callstart'); return; }
+    c.t += dt; const L = G.big, at = (n, f) => { if (c.step === n) { c.step++; f(); } }; if (c.t > 4) at(0, () => { S.off = 200; G.bus.emit('say', 'Odessa', 'Engines off. Lights off. Nobody move.'); }); if (c.t > 11) at(1, () => { G.bus.emit('say', 'Tobias', 'Playing it back. Half speed.'); G.bus.emit('playcall'); }); if (c.t > 24) at(2, () => { G.life.quiet = 60; G.bus.emit('hush'); }); if (c.t > 33) at(3, () => { G.bus.emit('answer', 1); G.bus.emit('call'); }); if (c.t > 46) at(4, () => { L.start(S.pos, S.yaw); G.bus.emit('say', 'Odessa', 'There. Below us. If you want your picture, go. Now.'); });
+    if (c.step >= 5) { L.update(dt); if (L.done) { S.off = 0; this.ev = null; G.life.quiet = 0; if (this.cur?.on === 'snap:leviathan') { G.bus.emit('say', 'Tobias', 'Gone. We can call again.'); this.wait = 40; } else { s1(G); } } }
+  }
 }
+const s1 = G => { G.state.flags.seen = true; G.save('seen'); };

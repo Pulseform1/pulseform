@@ -30,6 +30,6 @@ export class Store {
   }
   reset(o) { this.latest = null; const old = ls.get(MAIN); if (old && unpack(old)) ls.set(OLD, old); this.replace = true; return fresh(o); }
   // earlier versions the player can go back to: the ones on the account, then the ones on this device
-  versions() { const seen = new Set(), l = [...BAK, OLD].map(k => ({ k, s: unpack(ls.get(k) || '') })).filter(o => o.s && o.s.secs > 30 && !seen.has(o.s.made + ':' + o.s.rev) && seen.add(o.s.made + ':' + o.s.rev)); return [...this.older.map(o => ({ id: o.id, at: o.at, level: o.level, day: o.day, coins: o.coins, on: 'account' })), ...l.map(o => ({ s: o.s, at: o.s.saved, on: 'device' }))].sort((a, b) => b.at - a.at); }
+  versions() { const seen = new Set(), l = [...BAK, OLD].map(k => ({ k, s: unpack(ls.get(k) || '') })).filter(o => o.s && o.s.secs > 30 && !seen.has(o.s.made + ':' + o.s.rev) && seen.add(o.s.made + ':' + o.s.rev)); return [...this.older.map(o => ({ id: o.id, at: o.at, notes: o.notes, day: o.day, rank: o.rank, on: 'account' })), ...l.map(o => ({ s: o.s, at: o.s.saved, on: 'device' }))].sort((a, b) => b.at - a.at); }
   async goBack(v) { this.latest = null; const cur = this.local(); let s = v.s; if (v.id) { const r = await this.call('restore', 'POST', { id: v.id }).catch(() => null); if (!r?.ok) return null; s = sanitize(r.j.save); this.older = r.j.older || []; } else if (s) { if (cur) s.rev = Math.max(s.rev, cur.rev) + 1; this.replace = true; } if (!s) return null; if (cur) ls.set(OLD, pack(cur)); ls.set(MAIN, pack(s)); return s; }
 }
