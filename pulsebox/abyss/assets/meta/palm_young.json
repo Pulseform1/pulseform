@@ -3,7 +3,7 @@
  "kind": "model",
  "file": "models/palm_young.glb",
  "bytes": 348088,
- "source": "original geometry (Blender/Python); surfaces from Poly Haven scans (CC0)",
+ "source": "original geometry (Python and Blender); surfaces made from Poly Haven scans: palm_tree_bark",
  "author": "original",
  "licence": "CC0",
  "tags": [

@@ -2,7 +2,7 @@
  "id": "chest",
  "kind": "model",
  "file": "models/chest.glb",
- "bytes": 846596,
+ "bytes": 520876,
  "lods": 3,
  "variants": [
   "chest"

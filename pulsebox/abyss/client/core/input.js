@@ -4,7 +4,7 @@ export const ACTION_NAMES = { forward: 'Forward', back: 'Back', left: 'Left', ri
 export const keyName = c => c.replace(/^Key|^Digit/, '').replace('ArrowUp', '↑').replace('ArrowDown', '↓').replace('ArrowLeft', '←').replace('ArrowRight', '→').replace('ControlLeft', 'Ctrl').replace('ShiftLeft', 'Shift').replace('ShiftRight', 'Right Shift').replace('Escape', 'Esc');
 export class Input {
   constructor(canvas, settings, bus) {
-    this.c = canvas; this.s = settings; this.bus = bus; this.held = new Set(); this.pressed = new Set(); this.released = new Set(); this.mx = 0; this.my = 0; this.lx = 0; this.ly = 0; this.wheel = 0; this.mode = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys'; this.enabled = false; this.touch = { x: 0, y: 0 }; this.locked = false; this.axes = [0, 0, 0, 0]; this.padPrev = {};
+    this.c = canvas; this.s = settings; this.bus = bus; this.held = new Set(); this.pressed = new Set(); this.released = new Set(); this.mx = 0; this.my = 0; this.lx = 0; this.ly = 0; this.wheel = 0; this.mode = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys'; this.enabled = false; this.touch = { x: 0, y: 0 }; this.locked = false; this.axes = [0, 0, 0, 0]; this.padPrev = {}; this.padHits = new Set(); this.padRaw = [];
     this.keyOf = {}; this.rebind(); const add = (t, e, f, o) => t.addEventListener(e, f, o);
     add(window, 'keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName)) return; const a = this.keyOf[e.code]; if (a) { if (a === 'menu' || this.enabled || a === 'inventory' || a === 'map' || a === 'journal') e.preventDefault(); this.setMode('keys'); if (!e.repeat) this.down(a); } });
     add(window, 'keyup', e => { const a = this.keyOf[e.code]; if (a) this.up(a); });
@@ -25,9 +25,10 @@ export class Input {
   is(a) { return this.enabled && this.held.has(a); } hit(a) { return this.pressed.has(a); } let_(a) { return this.released.has(a); }
   poll(dt) {   // controller
     const p = [...(navigator.getGamepads?.() || [])].find(g => g && g.connected && g.mapping === 'standard'); if (!p) { this.axes = [0, 0, 0, 0]; return; } const dz = v => Math.abs(v) < .16 ? 0 : (v - Math.sign(v) * .16) / .84; this.axes = p.axes.slice(0, 4).map(dz); if (this.axes.some(v => v) || p.buttons.some(b => b.pressed)) this.setMode('pad');
-    const map = { 0: 'jump', 1: 'dive', 2: 'interact', 3: 'rod', 4: 'light', 5: 'sprint', 7: 'use', 6: 'alt', 8: 'inventory', 9: 'menu', 10: 'sprint', 11: 'camera', 12: 'map', 13: 'journal' }; for (const i in map) { const on = !!p.buttons[i]?.pressed; if (on && !this.padPrev[i]) this.down(map[i]); if (!on && this.padPrev[i]) this.up(map[i]); this.padPrev[i] = on; }
+    const map = { 0: 'jump', 1: 'dive', 2: 'interact', 3: 'rod', 4: 'light', 5: 'sprint', 7: 'use', 6: 'alt', 8: 'inventory', 9: 'menu', 10: 'sprint', 11: 'camera', 12: 'map', 13: 'journal' }; p.buttons.forEach((b, i) => { if (b.pressed && !(this.padRaw[i] > .3)) this.padHits.add(i); }); this.padRaw = p.buttons.map(b => b.value || (b.pressed ? 1 : 0)); for (const i in map) { const on = !!p.buttons[i]?.pressed; if (on && !this.padPrev[i]) this.down(map[i]); if (!on && this.padPrev[i]) this.up(map[i]); this.padPrev[i] = on; }
   }
   move() { if (!this.enabled) return [0, 0]; let x = this.touch.x + this.axes[0], y = this.touch.y + this.axes[1]; if (this.held.has('left')) x--; if (this.held.has('right')) x++; if (this.held.has('forward')) y--; if (this.held.has('back')) y++; const l = Math.hypot(x, y); return l > 1 ? [x / l, y / l] : [x, y]; }
   look(dt) { const s = (this.s.sens ?? 1) * .0021, inv = this.s.invertY ? -1 : 1; const o = [(this.mx + this.lx) * s + this.axes[2] * dt * 2.7 * (this.s.sens ?? 1), ((this.my + this.ly) * s + this.axes[3] * dt * 1.9 * (this.s.sens ?? 1)) * inv]; this.mx = this.my = this.lx = this.ly = 0; return this.enabled ? o : [0, 0]; }
-  end() { this.pressed.clear(); this.released.clear(); this.wheel = 0; }
+  padHit(i) { return this.padHits.has(i); }
+  end() { this.pressed.clear(); this.released.clear(); this.padHits.clear(); this.wheel = 0; }
 }

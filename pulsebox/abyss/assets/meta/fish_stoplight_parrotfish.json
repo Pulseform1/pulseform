@@ -1,0 +1,14 @@
+{
+ "id": "fish_stoplight_parrotfish",
+ "kind": "model",
+ "file": "models/fish_stoplight_parrotfish.glb",
+ "bytes": 311244,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "fish"
+ ],
+ "common": "Stoplight parrotfish",
+ "latin": "Sparisoma viride"
+}

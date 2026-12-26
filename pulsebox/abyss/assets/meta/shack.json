@@ -2,8 +2,8 @@
  "id": "shack",
  "kind": "model",
  "file": "models/shack.glb",
- "bytes": 1699800,
- "source": "original geometry (Blender/Python); surfaces from Poly Haven scans (CC0)",
+ "bytes": 1698664,
+ "source": "original geometry (Python and Blender); surfaces made from Poly Haven scans: old_planks_02 rough_wood wood_planks_grey wood_peeling_paint_weathered rust_coarse_01 rusty_metal_02 hessian_230 reed_roof_04",
  "author": "original",
  "licence": "CC0",
  "tags": [

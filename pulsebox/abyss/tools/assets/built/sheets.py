@@ -19,14 +19,14 @@ def boat_sheet():
     for name, rgb, keep, ed in (('white_a', OFFWHITE, .42, 7), ('white_b', np.array(OFFWHITE) * .975, .18, 8), ('green_a', SEAGREEN, .5, 7)):
         r = peeled(128, W, P, rng, brown(128, grey), rgb, ed, .02, keep, sides=(1, 1)); s.row(name, rivets(r, np.arange(14) * W / 14 + 40, 115, 4.6, rgb=(.40, .33, .24), rust=.55, proud=2., metal=.4), .132)
     # thwart: thick green paint, rubbed to smooth wood where people sit (centre of the strip, u = .5)
-    h = 190; wd = brown(h, (.60, .50, .39)) if False else bare('old_planks_02', h, W, P, [(285, 520)], rng, True, mean=(.58, .48, .37), contrast=1.25, sat=1.1)
+    h = 190; wd = bare('old_planks_02', h, W, P, [(285, 520)], rng, True, mean=(.58, .48, .37), contrast=1.25, sat=1.1)
     G = strip(scan('green_rough_planks', P), W, h, [(238, 470), (22, 220)], rng, seg=700); G['color'] = tone(G['color'], SEAGREEN, .95, .62, .5); X = np.arange(W)[None]; Y = np.arange(h)[:, None]
     seat = np.exp(-((X - W / 2) / 215.) ** 2 - ((Y - h * .5) / 88.) ** 2); n = fbm(h, W, 60, 5, rng, 4); cov = wear_cover(h, W, rng, 9, .02) * (1 - sstep(.30, .52, seat + n * .22))
     r = mix(wd, G, cov); rim = np.clip(4 * gaussian_filter(cov, 1.5) * (1 - gaussian_filter(cov, 1.5)), 0, 1); r['color'] = r['color'] * (1 - .28 * rim)[..., None]; r['normal'] = addn(r['normal'], slope(gaussian_filter(cov, .7), .9)); r['rough'] = lerp(r['rough'], .48, (1 - cov) * sstep(.25, .7, seat) * .8); s.row('thwart', salt(r, rng, .22), .19)
     # bare wood: floor boards, gunwale and ribs, dark weathered oak
     fl = [dict(scan(t, P, r), color=tone(scan(t, P, r)['color'], (.50, .46, .40), c, q, .3)) for t, r, c, q in (('rough_wood', True, 1., .9), ('old_planks_02', True, 1.5, .5), ('weathered_brown_planks', False, 1.2, .3))]
     s.row('floor', salt(strip(fl, W, 100, [[(0, 1024)], [(285, 520), (5, 230)], [(218, 352), (360, 495)]], rng, seg=400, fade=110), rng, .3), .1)
-    s.row('honey', salt(bare('weathered_brown_planks', 66, W, P, [(222, 348), (364, 490)], rng, mean=(.55, .435, .31), contrast=1., sat=.7, flat=.5, nk=.75), rng, .06), .07)
+    s.row('honey', salt(bare('weathered_brown_planks', 66, W, P, [(222, 348), (364, 490)], rng, mean=(.55, .44, .315), contrast=1., sat=.35, flat=.5, nk=.75), rng, .06), .07)
     s.row('oak', bare('weathered_brown_planks', 76, W, P, [(218, 352), (360, 495)], rng, mean=(.42, .35, .28), contrast=1.0, sat=.7), .08)
     s.row('rope', rope_tex(28, W, rng), .028)
     # patches: 150 px band
@@ -34,7 +34,7 @@ def boat_sheet():
     lea = patch(scan('brown_leather', 1500), 260, H, 30, 60); lea['color'] = tone(lea['color'], (.30, .20, .13), 1.5, .8); eg = end_grain(H, 170, rng, (.47, .40, .32))
     cop = patch(scan('rust_coarse_01', 900), 120, H, 300, 100); cop['color'] = tone(cop['color'], (.46, .33, .22), .8, .8); cop['metal'] = np.full((H, 120), .85); cop['rough'] = np.full((H, 120), .42)
     def blade():   # neck in bare wood, sea-green blade, white tip band
-        X = np.arange(640)[None] + fbm(H, 640, 5, 5, rng, 2) * 1.2; rgb = np.where((X > 505)[..., None], np.array(OFFWHITE), np.array(SEAGREEN)); wd = bare('weathered_brown_planks', H, 640, P, [(218, 352), (360, 495)], rng, mean=(.56, .445, .32), contrast=1., sat=.7, flat=.5, nk=.75, seg=320); r = peeled(H, 640, P, rng, wd, rgb, 5, .03, .45, rough=.55)
+        X = np.arange(640)[None] + fbm(H, 640, 5, 5, rng, 2) * 1.2; rgb = np.where((X > 505)[..., None], np.array(OFFWHITE), np.array(SEAGREEN)); wd = bare('weathered_brown_planks', H, 640, P, [(218, 352), (360, 495)], rng, mean=(.56, .45, .325), contrast=1., sat=.35, flat=.5, nk=.75, seg=320); r = peeled(H, 640, P, rng, wd, rgb, 5, .03, .45, rough=.55)
         k = sstep(-14, 14, np.arange(640)[None] - 150 + fbm(H, 640, 40, 3, rng, 3) * 45); return mix(wd, r, k * np.ones((H, 1)))
     s.patches([('iron', iron), ('leather', lea), ('end', eg), ('copper', cop), ('blade_a', blade()), ('blade_b', blade())]); print('boat sheet used', s.y, 'of', s.h); return s
 def bamboo_row(h, w, ppm, rng, rgb=(.60, .49, .33)):
@@ -85,10 +85,10 @@ def thatch_sheet():
 
 def iron_sheet(paint=None):
     """1024 square, 2 m: galvanised roofing gone to rust, streaks along v"""
-    rng = np.random.default_rng(41); P, W = 512, 1024; R = scan('rusty_metal_02', P); c = strip({k: np.rot90(v, 1) if v.ndim == 2 else np.rot90(v, 1) for k, v in R.items()}, W, W, [(0, 1000)], rng, seg=340, fade=120); st = np.rot90(fbm(W, W, 190, 5, rng, 4), 1); bl = fbm(W, W, 90, 110, rng, 4); fine = fbm(W, W, 4, 4, rng, 3); L = lum(tone(c['color'], (.5, .5, .5), 1, 0)) - .5
+    rng = np.random.default_rng(41); P, W = 512, 1024; R = scan('rusty_metal_02', P); c = strip({k: np.rot90(v, 1) if v.ndim == 2 else np.rot90(v, 1) for k, v in R.items()}, W, W, [(0, 1000)], rng, seg=340, fade=120); st = np.rot90(fbm(W, W, 190, 5, rng, 4, True), 1); bl = fbm(W, W, 90, 110, rng, 4, True); fine = fbm(W, W, 4, 4, rng, 3, True); L = lum(tone(c['color'], (.5, .5, .5), 1, 0)) - .5
     m = sstep(-.45, .65, bl * .8 + st * .55 - L * 1.8 + .10 * fine); deep = sstep(.55, 1.35, bl + .5 * st + .25 * fine); zinc = np.array([.47, .475, .465]) * (1 + .07 * st + .10 * L + .03 * fine)[..., None]
     if paint is not None: k = sstep(.1, -.35, bl + .35 * st + .2 * fine); zinc = lerp(zinc, np.asarray(paint) * (1 + .08 * st + .04 * fine)[..., None], k[..., None] * .92)
-    rust = np.array([.405, .245, .145]) * (1 + .20 * st + .16 * fine + .35 * L)[..., None]; dk = np.array([.235, .135, .085]) * (1 + .18 * fine)[..., None]; col = lerp(lerp(zinc, rust, m[..., None]), dk, (deep * .8)[..., None]); col = lerp(col, np.array([.60, .56, .50]), (.18 * sstep(.4, 1.3, np.rot90(fbm(W, W, 260, 9, rng, 3), 1)))[..., None])
+    rust = np.array([.405, .245, .145]) * (1 + .20 * st + .16 * fine + .35 * L)[..., None]; dk = np.array([.235, .135, .085]) * (1 + .18 * fine)[..., None]; col = lerp(lerp(zinc, rust, m[..., None]), dk, (deep * .8)[..., None]); col = lerp(col, np.array([.60, .56, .50]), (.18 * sstep(.4, 1.3, np.rot90(fbm(W, W, 260, 9, rng, 3, True), 1)))[..., None])
     n = addn(flat(W, W, (0, 0, 0))['normal'], slope(gaussian_filter(m, 1) * 1.0 + fine * .28 * (.3 + m), .55)); orm = np.dstack([np.ones((W, W)), np.clip(lerp(.42, .88, m) + .05 * fine, 0, 1), np.clip(lerp(.75, .08, m) * (1 if paint is None else 1 - .8 * k), 0, 1)])
     class T: pass
     t = T(); t.rows = {'roof_iron': Row(0, 1, 2., 2.)}; h2 = lambda a: a.reshape(W // 2, 2, W // 2, 2, 3).mean((1, 3)); t.images = lambda: (png(np.clip(h2(col), 0, 1)), png(h2(n) * .5 + .5), png(h2(orm))); t.save = lambda p: [open(f'{p}_{k_}.png', 'wb').write(b) for k_, b in zip(('color', 'normal', 'orm'), t.images())]; return t
@@ -133,6 +133,39 @@ def cloth_sheet(a_=(.565, .27, .21), b_=(.80, .76, .665)):
     n = L['normal'] / np.linalg.norm(L['normal'], axis=-1, keepdims=True); orm = np.dstack([L['ao'], L['rough'], L['metal']])
     class T: pass
     t = T(); t.rows = rows; h2 = lambda q: q.reshape(W // 2, 2, W // 2, 2, 3).mean((1, 3)); t.images = lambda: (png(np.dstack([L['color'], al])), png(n * .5 + .5), png(h2(orm))); t.save = lambda p: [open(f'{p}_{k_}.png', 'wb').write(q) for k_, q in zip(('color', 'normal', 'orm'), t.images())]; return t
+
+def masonry_sheet():
+    """2048 x 1024, 4 x 2 m: courses of limestone blocks under flaking limewash, rust and rain streaks. Tiles both ways"""
+    rng = np.random.default_rng(71); P, W, H = 512, 2048, 1024; S = scan('white_sandstone_blocks_02', P); q = {k: np.concatenate([v, v], 1) for k, v in S.items()}; N = lambda sx, sy, o=4: fbm(H, W, sx, sy, rng, o, True)
+    stone = dict(q, color=tone(q['color'], (.56, .515, .44), 1.15, .9)); pl = scan('white_rough_plaster', 1024); f = lum(pl['color']); f = np.concatenate([f, f], 1); flake = sstep(.40, .62, f + .10 * N(120, 120)); big = N(230, 170); mort = lum(q['color']) - gaussian_filter(lum(q['color']), 9, mode='wrap')
+    cov = sstep(-.12, .12, big * .9 + .62 + (flake - 1) * 1.35 + mort * 1.6 + .10 * N(5, 5, 2)); cov = np.minimum(cov, 1); st = np.rot90(fbm(W, H, 260, 4, rng, 4, True), 1); st2 = np.rot90(fbm(W, H, 330, 9, rng, 3, True), 1); m2 = N(60, 60)
+    lime = np.array([.835, .825, .785]) * (1 + .035 * m2 + .02 * N(3, 3, 2) + .55 * mort)[..., None]; lime = lerp(lime, np.array([.70, .66, .56]), (.55 * sstep(.2, 1.2, st * .8 + m2 * .4))[..., None]); lime = lerp(lime, np.array([.55, .53, .47]), (.45 * sstep(.6, 1.4, st2 + .3 * m2))[..., None]); n0 = nscale(dict(q), .72)['normal']
+    soft = gaussian_filter(cov, 1.2, mode='wrap'); rim = np.clip(4 * soft * (1 - soft), 0, 1) ** 1.4; col = lerp(stone['color'], lime, cov[..., None]) * (1 - .30 * rim)[..., None]; gy = (np.roll(soft, -1, 0) - np.roll(soft, 1, 0)) / 2; gx = (np.roll(soft, -1, 1) - np.roll(soft, 1, 1)) / 2; n = addn(lerp(q['normal'], n0, cov[..., None]), np.dstack([-gx * 1.6, gy * 1.6, 0 * gx])); ao = np.clip(q['ao'] * (1 - .25 * rim), 0, 1); orm = np.dstack([ao, np.clip(lerp(.92, .80, cov), 0, 1), np.zeros((H, W))])
+    class T: pass
+    t = T(); t.rows = {'masonry': Row(0, 1, 2., 4.)}; h2 = lambda a: a.reshape(H // 2, 2, W // 2, 2, 3).mean((1, 3)); t.images = lambda: (png(np.clip(col, 0, 1)), png(n * .5 + .5), png(h2(orm))); t.save = lambda p: [open(f'{p}_{k_}.png', 'wb').write(x) for k_, x in zip(('color', 'normal', 'orm'), t.images())]; return t
+def stone_sheet():
+    """1024 square, 2 m: the same blocks bare, darker and sea-stained"""
+    rng = np.random.default_rng(72); P, W = 512, 1024; S = scan('white_sandstone_blocks_02', P); a, b = fbm(W, W, 110, 110, rng, 4, True), fbm(W, W, 9, 9, rng, 3, True)
+    c = tone(S['color'], (.50, .465, .40), 1.25, .75); c = lerp(c, c * np.array([.62, .62, .56]), (sstep(-.1, 1.1, a) * .7)[..., None]); c = lerp(c, np.array([.30, .32, .20]), (sstep(.75, 1.3, a * .7 + b * .7) * .35)[..., None]); orm = np.dstack([S['ao'], np.clip(S['rough'], .7, 1), 0 * S['ao']])
+    class T: pass
+    t = T(); t.rows = {'stone': Row(0, 1, 2., 2.)}; h2 = lambda q: q.reshape(W // 2, 2, W // 2, 2, 3).mean((1, 3)); t.images = lambda: (png(np.clip(c, 0, 1)), png(S['normal'] * .5 + .5), png(h2(orm))); t.save = lambda p: [open(f'{p}_{k_}.png', 'wb').write(x) for k_, x in zip(('color', 'normal', 'orm'), t.images())]; return t
+
+def weave_sheet():
+    """1024 square, 1.9 m: plaited palm mat between split canes"""
+    rng = np.random.default_rng(81); W = 1024; S = scan('bamboo_wall_03', W / 1.9); c = tone(S['color'], (.56, .47, .34), 1.15, .85); a, st = fbm(W, W, 120, 120, rng, 4, True), np.rot90(fbm(W, W, 200, 12, rng, 4, True), 1); c = lerp(c, c * np.array([.62, .60, .56]), (sstep(-.1, 1.1, a + .6 * st) * .6)[..., None]); c = lerp(c, np.array([.62, .59, .52]), (sstep(.4, 1.3, st - .4 * a) * .28)[..., None]); orm = np.dstack([S['ao'], np.clip(S['rough'], .7, 1), 0 * S['ao']])
+    class T: pass
+    t = T(); t.rows = {'weave': Row(0, 1, 1.9, 1.9)}; h2 = lambda q: q.reshape(W // 2, 2, W // 2, 2, 3).mean((1, 3)); t.images = lambda: (png(np.clip(c, 0, 1)), png(S['normal'] * .5 + .5), png(h2(orm))); t.save = lambda p: [open(f'{p}_{k_}.png', 'wb').write(x) for k_, x in zip(('color', 'normal', 'orm'), t.images())]; return t
+
+def motor_sheet():
+    """1024 x 512: chipped enamel, cast aluminium, steel, rubber, bronze for the outboard motor"""
+    rng = np.random.default_rng(91); W = 1024; s = Sheet(W, 512, 1024, 3); N0 = lambda h: flat(h, W, (0, 0, 0))['normal']
+    def enamel(nme, h, rgb, under=(.42, .42, .41), wear=.55, um=.8):
+        big, fine, sc = fbm(h, W, 90, 40, rng, 4), fbm(h, W, 5, 5, rng, 3), fbm(h, W, 30, 1.2, rng, 3); chip = sstep(wear, wear + .07, big * .62 + fine * .42 + .25 * sc); rust = sstep(.05, .7, fbm(h, W, 24, 18, rng, 4)) * chip; c = np.asarray(rgb) * (1 + .06 * big + .025 * fine)[..., None]; c = lerp(c, c * .72 + np.array([.16, .15, .13]), (.45 * sstep(.1, 1.2, fbm(h, W, 70, 60, rng)))[..., None]); un = lerp(np.asarray(under), np.array([.36, .21, .12]), rust[..., None]) * (1 + .1 * fine)[..., None]; c = lerp(c, un, chip[..., None]); soft = gaussian_filter(chip, .8, mode=('nearest', 'wrap')); rim = np.clip(4 * soft * (1 - soft), 0, 1); c = c * (1 - .3 * rim)[..., None]; st = sstep(.5, 1.3, fbm(h, W, 8, 34, rng, 3)); c = lerp(c, c * np.array([.62, .55, .46]), (.45 * st)[..., None])
+        s.row(nme, dict(color=np.clip(c, 0, 1), normal=addn(N0(h), slope(-soft * .9 + .10 * fine, .8)), rough=np.clip(lerp(.36 + .12 * big + .05 * fine, .62, chip), .15, 1), ao=np.ones((h, W)), metal=lerp(0., um, chip) * (1 - .8 * rust)), h / 1024)
+    def metal(nme, h, rgb, rough, m, grime_=.5, gr=.05):
+        big, fine = fbm(h, W, 60, 26, rng, 4), fbm(h, W, 2.2, 2.2, rng, 2); k = sstep(-.1, 1.1, big + .4 * fine) * grime_; c = np.asarray(rgb) * (1 + gr * fine + .06 * big)[..., None]; c = lerp(c, np.array([.17, .145, .12]), (k * .75)[..., None]); s.row(nme, dict(color=np.clip(c, 0, 1), normal=addn(N0(h), slope(fine * .5, .55)), rough=np.clip(rough + .3 * k + .04 * fine, 0, 1), ao=np.ones((h, W)), metal=m * (1 - .6 * k)), h / 1024)
+    enamel('green', 104, (.30, .46, .41), wear=.64); enamel('cream', 56, (.74, .70, .58), wear=.62); metal('cast', 84, (.56, .565, .56), .52, .85, .75, .08); metal('steel', 40, (.55, .55, .55), .34, 1., .5); metal('dark', 40, (.10, .10, .105), .55, .4, .3); metal('bronze', 40, (.56, .40, .21), .36, 1., .55); h = 30; X = np.arange(W)[None]; q = np.sqrt(np.clip(1 - ((X % 9) / 9. * 2 - 1) ** 2, 0, 1)) * np.ones((h, 1)); s.row('rubber', dict(color=np.array([.045, .045, .046]) * (1 + .3 * q + .12 * fbm(h, W, 6, 6, rng))[..., None], normal=addn(N0(h), slope(q * 2., .7)), rough=np.full((h, W), .86), ao=.6 + .4 * q, metal=np.zeros((h, W))), .03)
+    enamel('red', 26, (.52, .10, .07), wear=.7); print('motor sheet used', s.y, 'of', s.h); return s
 
 def cached(name, *a):
     """build a sheet once per version of the texture code; returns (rows, colour png, normal png, orm png)"""

@@ -2,7 +2,7 @@
  "id": "cannon",
  "kind": "model",
  "file": "models/cannon.glb",
- "bytes": 810360,
+ "bytes": 498464,
  "lods": 3,
  "variants": [
   "cannon"

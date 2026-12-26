@@ -1,0 +1,11 @@
+{
+ "id": "font_jost",
+ "kind": "font",
+ "file": "fonts/jost.woff2",
+ "source": "https://fonts.google.com/specimen/Jost (through @fontsource-variable/jost)",
+ "author": "Owen Earl, indestructible type*",
+ "licence": "OFL 1.1",
+ "tags": [
+  "ui"
+ ]
+}

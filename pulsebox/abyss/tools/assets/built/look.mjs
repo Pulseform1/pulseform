@@ -3,7 +3,7 @@
 //   mask:"palm" shows COLOR_0 as wind data (R sway, G phase, B occlusion) instead of multiplying it; ground:y; sun:[x,y,z]; copies:[[x,z,ry,s]...]; wire:true
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module';
 import * as esbuild from 'esbuild';
-const require = createRequire(import.meta.url), HERE = path.dirname(new URL(import.meta.url).pathname), ROOT = path.resolve(HERE, '../../..'), RAW = process.env.ABYSS_RAW + '/built';
+const require = createRequire(import.meta.url), HERE = path.dirname(new URL(import.meta.url).pathname), ROOT = path.resolve(HERE, '../../..'), RAW = path.join(process.env.ABYSS_RAW || path.join(ROOT, '.raw'), 'built');
 let pw; try { pw = require('playwright'); } catch (e) { pw = createRequire('/opt/')('playwright'); }
 const [, , out, json] = process.argv, o = JSON.parse(json);
 const hdr = path.join(RAW, 'sky.hdr'); if (!fs.existsSync(hdr)) fs.writeFileSync(hdr, Buffer.from(await (await fetch('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/kloofendal_48d_partly_cloudy_puresky_1k.hdr')).arrayBuffer()));

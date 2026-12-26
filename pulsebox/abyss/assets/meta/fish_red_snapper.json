@@ -1,0 +1,14 @@
+{
+ "id": "fish_red_snapper",
+ "kind": "model",
+ "file": "models/fish_red_snapper.glb",
+ "bytes": 318244,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "fish"
+ ],
+ "common": "Red snapper",
+ "latin": "Lutjanus campechanus"
+}

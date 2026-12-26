@@ -1,0 +1,14 @@
+{
+ "id": "fish_flying_fish",
+ "kind": "model",
+ "file": "models/fish_flying_fish.glb",
+ "bytes": 296772,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "fish"
+ ],
+ "common": "Atlantic flyingfish",
+ "latin": "Cheilopogon melanurus"
+}

@@ -1,0 +1,14 @@
+{
+ "id": "fish_bonefish",
+ "kind": "model",
+ "file": "models/fish_bonefish.glb",
+ "bytes": 308880,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "fish"
+ ],
+ "common": "Bonefish",
+ "latin": "Albula vulpes"
+}

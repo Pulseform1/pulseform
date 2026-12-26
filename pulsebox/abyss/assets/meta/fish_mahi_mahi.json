@@ -1,0 +1,14 @@
+{
+ "id": "fish_mahi_mahi",
+ "kind": "model",
+ "file": "models/fish_mahi_mahi.glb",
+ "bytes": 303084,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "fish"
+ ],
+ "common": "Mahi-mahi",
+ "latin": "Coryphaena hippurus"
+}

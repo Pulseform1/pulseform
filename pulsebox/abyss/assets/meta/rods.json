@@ -2,8 +2,8 @@
  "id": "rods",
  "kind": "model",
  "file": "models/rods.glb",
- "bytes": 269860,
- "source": "original geometry (Blender/Python); surfaces from Poly Haven scans (CC0)",
+ "bytes": 270932,
+ "source": "original geometry (Python and Blender); surfaces made from Poly Haven scans: weathered_brown_planks",
  "author": "original",
  "licence": "CC0",
  "tags": [

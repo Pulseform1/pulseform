@@ -38,7 +38,7 @@ def sack(s, c, r=.22, h=.42, ry=0., slump=.10, tied=True, col=(1, 1, 1)):
     if flipn: z['N'] *= -1
     orient(q)
     q.move(c, rotm(UP, ry)); s.g += q
-    if tied and s.hi: s.rope(np.asarray(c, float) + rotm(UP, ry) @ np.array([.235 * r + slump * .25 * r, h * .92, 0]) * 0 + (np.stack([np.cos(a) * .22 * r + slump * .26 * r, 0 * a + h * .92, np.sin(a) * .22 * r], 1)[:-1]) @ rotm(UP, ry).T, .006, 4, True)
+    if tied and s.hi: s.rope(np.asarray(c, float) + rotm(UP, ry) @ np.zeros(3) + (np.stack([np.cos(a) * .22 * r + slump * .26 * r, 0 * a + h * .92, np.sin(a) * .22 * r], 1)[:-1]) @ rotm(UP, ry).T, .006, 4, True)
 
 def jar(s, c, r=.05, h=.13, glass=(.55, .62, .56), k=6):
     turned(s, [(r * .98, 0), (r, h * .72), (r * .72, h * .86), (r * .78, h * .87)] if k < 8 else [(r * .94, 0), (r, h * .06), (r, h * .72), (r * .72, h * .86), (r * .78, h * .87)], 'white', c, k, None, np.asarray(glass)); turned(s, [(r * .80, h * .87), (r * .78, h * .985), (.001, h)], 'rust', c, k, [1], (.95, .85, .7))

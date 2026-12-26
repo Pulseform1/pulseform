@@ -4,7 +4,7 @@ from kit import *
 from tex import *
 import ph
 def maps(green):
-    rng = np.random.default_rng(6 if green else 2); w, h = 512, 512; f = fbm(h, w, 1.5, 70, rng, 3) if False else np.rot90(fbm(w, h, 60, 1.3, rng, 4), 1); f2 = np.rot90(fbm(w, h, 26, .8, rng, 2), 1); b = fbm(h, w, 70, 70, rng, 4); Y = np.linspace(0, 1, h)[:, None]
+    rng = np.random.default_rng(6 if green else 2); w, h = 512, 512; f = np.rot90(fbm(w, h, 60, 1.3, rng, 4), 1); f2 = np.rot90(fbm(w, h, 26, .8, rng, 2), 1); b = fbm(h, w, 70, 70, rng, 4); Y = np.linspace(0, 1, h)[:, None]
     # u wraps round the nut: make the noise periodic by blending the ends
     k = sstep(0, 64, np.arange(w))[None]; per = lambda a: a * k + np.roll(a, w // 2, 1) * (1 - k); f, f2, b = per(f), per(f2), per(b)
     if green: c = np.array([.47, .52, .20]) * (1 + .05 * f + .10 * b)[..., None]; c = lerp(c, np.array([.60, .55, .26]), sstep(.1, 1.1, b)[..., None] * .55); sc = sstep(.55, .75, f * .55 + b * .6 + f2 * .25); c = lerp(c, np.array([.44, .33, .20]), sc[..., None] * .8); hh = f * .12 + sc * -.6; ro = .42 + .35 * sc

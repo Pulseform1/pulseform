@@ -84,10 +84,10 @@ def build(L, R):
             for x in (.70, 1.62): s.pole([(x, FY, pz), (x, FY + .92, pz)], .024, 'pole', 6, 3)
     else:
         for x in (PX[0], PX[2], PX[3]): s.pole([(x, FY, pz), (x, yi(pz), pz)], .055, 'pole')
-    s.steps((-.95, FY, 3.725), (0, 0, 1), (1, 0, 0), 1.30, 3 if L < 2 else 3, .175, .28)
+    s.steps((-.95, FY, 3.725), (0, 0, 1), (1, 0, 0), 1.30, 3, .175, .28)
     # ---- openings
     s.frame(((DOOR[0] + DOOR[1]) / 2, FY, 2.086), (1, 0, 0), 1.0, 2.10, (0, 0, 1), sill=False, tint=WHITE); s.frame(((WIN[0] + WIN[1]) / 2, WIN[2], 2.086), (1, 0, 0), WIN[1] - WIN[0], WIN[3] - WIN[2], (0, 0, 1), tint=WHITE); s.frame((2.586, SIDE[2], (SIDE[0] + SIDE[1]) / 2), (0, 0, 1), SIDE[1] - SIDE[0], SIDE[3] - SIDE[2], (1, 0, 0), tint=WHITE)
-    for sg, x in ((-1, WIN[0] - .02), (1, WIN[1] + .02)): a = np.radians(168 if sg < 0 else 160); s.shutter((x, WIN[2], 2.125), (-np.cos(a) * -sg * -1 * -1 if False else sg * abs(np.cos(a)), 0, np.sin(a)), UP, .50, WIN[3] - WIN[2], SEA, back=sg > 0)
+    for sg, x in ((-1, WIN[0] - .02), (1, WIN[1] + .02)): a = np.radians(168 if sg < 0 else 160); s.shutter((x, WIN[2], 2.125), (sg * abs(np.cos(a)), 0, np.sin(a)), UP, .50, WIN[3] - WIN[2], SEA, back=sg > 0)
     a = np.radians(52); hz = (SIDE[0] + SIDE[1]) / 2; s.shutter((2.615, SIDE[3] + .03, SIDE[1] + .02), (0, 0, -1), (np.sin(a), -np.cos(a), 0), SIDE[1] - SIDE[0] + .04, .90, SEA, back=False)
     if L < 2: s.pole([(2.59, SIDE[2] + .02, hz + .1), (2.615 + .84 * np.sin(a), SIDE[3] + .02 - .84 * np.cos(a), hz + .1)], .013, 'bamboo', 6, 2)
     # ---- fittings: wall shelves, pegs, a coil of rope and net floats by the door

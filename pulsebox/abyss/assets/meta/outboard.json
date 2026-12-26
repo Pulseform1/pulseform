@@ -1,0 +1,12 @@
+{
+ "id": "outboard",
+ "kind": "model",
+ "file": "models/outboard.glb",
+ "bytes": 310868,
+ "source": "original geometry (Python and Blender) and original textures",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "built"
+ ]
+}

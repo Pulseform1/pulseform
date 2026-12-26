@@ -126,7 +126,7 @@ def build(L, R):
         k = (b - a) / (z1 - z0); sag = .0025 * (f ** 2 - 1); x_at = lambda z: lerp(xs[0], xs[1], (z - z0) / (z1 - z0))
         def st(pts, nr, vv, uo=0.):
             P = np.stack([np.stack([f * x_at(z), y - h + yy + sag, np.full(seg + 1, z)], 1) for z, yy in pts], 1); N = np.broadcast_to(np.array([[0, n[1], n[0]] for n in nr], float), P.shape); g.grid(P, np.stack(np.broadcast_arrays((u0 + uo + P[:, :1, 0] / ro.tile), np.array(vv)[None]), -1), 'boat', N=N, C=np.full(P.shape, c), tag='seat', flip=False)
-        if hi: st([(z0, h - r), (z0 + r, h), (z1 - r, h), (z1, h - r)][::1], [(-1, 0), (0, 1), (0, 1), (1, 0)], [a, a + r * k, b - r * k, b]); st([(z1, r - h), (z0, r - h)], [(0, -1)] * 2, [b, a], .3); st([(z0, r - h), (z0, h - r)], [(-1, 0)] * 2, [a + (t - 2 * r) * k, a]); st([(z1, h - r), (z1, r - h)], [(1, 0)] * 2, [b, b - (t - 2 * r) * k])
+        if hi: st([(z0, h - r), (z0 + r, h), (z1 - r, h), (z1, h - r)], [(-1, 0), (0, 1), (0, 1), (1, 0)], [a, a + r * k, b - r * k, b]); st([(z1, r - h), (z0, r - h)], [(0, -1)] * 2, [b, a], .3); st([(z0, r - h), (z0, h - r)], [(-1, 0)] * 2, [a + (t - 2 * r) * k, a]); st([(z1, h - r), (z1, r - h)], [(1, 0)] * 2, [b, b - (t - 2 * r) * k])
         else: st([(z0, -h), (z0, h), (z1, h), (z1, -h)], [(-1, .2), (-.3, 1), (.3, 1), (1, .2)], [a + .1 * (b - a), a, b, b - .1 * (b - a)])
         if hi:
             for sg in (-1, 1):
@@ -182,7 +182,7 @@ def nail(g, c, n, r, patch, k=5):
     N = unit(np.vstack([(ring - c) / r * .8 + n * .6, n])); uv = patch.uv(np.r_[.5 + .2 * np.cos(t), .5], np.r_[.5 + .2 * np.sin(t), .5]); I = [[k, i, (i + 1) % k] for i in range(k)]; g.add(P, N, uv, I, 'boat', np.r_[np.full(k, .62), 1.][:, None] * np.ones(3), 'nail')
 
 def transom(g, R, rng, hi):
-    v = np.linspace(0, 1, 13 if hi else 6); e = S(0., v) - SN(0., v) * T * .55; n = v3(0, .10, -.49); n = unit(np.array([0, e[0, 2] - e[-1, 2], 0]) * 0 + np.array([0, -(e[0, 2] - e[-1, 2]), -(e[-1, 1] - e[0, 1])])); top = lambda x: .470 - .75 * (x / .5) ** 2 * .038
+    v = np.linspace(0, 1, 13 if hi else 6); e = S(0., v) + SN(0., v) * T * .06; n = unit(np.array([0, -(e[0, 2] - e[-1, 2]), -(e[-1, 1] - e[0, 1])])); top = lambda x: .470 - .75 * (x / .5) ** 2 * .038
     ys = np.r_[e[0, 1] + .002, .10, .26, top(0.)] if hi else np.r_[e[0, 1] + .002, .2, top(0.)]; z_at = lambda y: np.interp(y, e[:, 1], e[:, 2]); th = .024; xe = lambda y: np.interp(y, e[:, 1], e[:, 0])
     for side, nn, off, rows in ((0, n, 0., ('green_a', 'white_a', 'green_a')), (1, -n, th, ('white_b', 'white_a', 'white_b'))):
         for b in range(len(ys) - 1):
@@ -197,6 +197,7 @@ def transom(g, R, rng, hi):
     if hi:   # pad for a motor clamp
         for sg, o in ((1, .0065), (-1, -th - .0065)): c = np.array([0, .385, z_at(0.) + .385 * (e[-1, 2] - e[0, 2]) / (e[-1, 1] - e[0, 1])]) + n * o; plank(g, c - [.13, 0, 0], c + [.13, 0, 0], .13, .018, n * sg, R['oak'], 'boat', .005, 1, .4, end=R['end'])
 
+_e = S(0., np.array([0., 1.])); MOTOR = (0, .474, float(np.interp(.0, _e[:, 1], _e[:, 2]) + .474 * (_e[1, 2] - _e[0, 2]) / (_e[1, 1] - _e[0, 1])) + .012)   # middle of the transom edge
 def knees(g, R, rng, hi, TH):
     E = R['end']; rim = R['oak']; b = .004 if hi else 0
     def upright(z, y0, arm, x_off=0.):
@@ -239,32 +240,31 @@ def hull2(R):
     def side(q, sd):
         for (a, b, rn, inn) in ((0, .30, 'green_a', 'white_a'), (.30, .54, 'green_a', 'white_b'), (.54, .72, 'white_a', 'white_a'), (.72, .88, 'white_b', 'white_b'), (.88, 1., 'green_a', 'white_a')):
             P = np.stack([S(us, b), S(us, a)], 1); P[:, 1, 0] = np.maximum(P[:, 1, 0], .02); ro = R[rn]; s = arclen(P[:, 0]) / ro.tile; N = np.stack([SN(us, b), SN(us, a)], 1); q.grid(P, np.stack(np.broadcast_arrays((s + b)[:, None], np.array([ro.v0, ro.v1])[None]), -1), 'boat', N=N, flip=True, C=np.full(P.shape, .92))
-        for a, b in ((.12, .56), (.56, 1.)):
+        for a, b in ((.0, .56), (.56, 1.)):
             P = np.stack([S(us, b) - SN(us, b) * T, S(us, a) - SN(us, a) * T], 1); ro = R['white_b']; q.grid(P, np.stack(np.broadcast_arrays((arclen(P[:, 0]) / ro.tile)[:, None], np.array([ro.v1, ro.v0])[None]), -1), 'boat', N=-np.stack([SN(us, b), SN(us, a)], 1), C=lerp(.42, .85, sstep(-.05, .33, P[..., 1]))[..., None] * np.ones(3))
         G = S(us, 1.); n = unit(SN(us, 1.) * [1, 0, 1]); ro = R['honey']; P = np.stack([G - n * .042 + UP * .004, G + n * .027 + UP * .004, G + n * .027 - UP * .034], 1); q.grid(P, np.stack(np.broadcast_arrays((arclen(G) / ro.tile)[:, None], np.array([ro.v0, ro.v1, ro.v0])[None]), -1), 'boat', N=np.stack([np.broadcast_to(UP, G.shape), unit(n + UP), n], 1), flip=True)
     mirror(side, g); ro = R['oak']; c = [(-2.05, -.18), (0, -.18), (1.25, -.176), (1.775, -.108), (2.055, .125), (2.165, .62)]; i = [(-2.03, -.05), (0, -.12), (1.25, -.11), (1.70, -.05), (1.97, .155), (2.11, .62)]
     for sg in (-1, 1): P = np.stack([np.array([(sg * .02, y, z) for z, y in i]), np.array([(sg * .016, y, z) for z, y in c])], 1); g.grid(P, np.stack(np.broadcast_arrays(np.linspace(0, 2, 6)[:, None], np.array([ro.v0, ro.v1])[None]), -1), 'boat', N=np.broadcast_to([sg * 1., 0, 0], P.shape), flip=sg > 0, C=np.full(P.shape, .7))
     transom(g, R, np.random.default_rng(1), False)
-    for z0, z1, y, rn, c in ((-.135, .10, .158, 'thwart', .95), (.985, 1.70, .20, 'floor', .85), (-1.985, -1.595, .176, 'thwart', .9), (-1.6, 1.0, -.08, 'floor', .55)):
-        x0, x1 = (inner_x(z0, y) - .004, inner_x(z1, y) - .004) if y > 0 else (.3, .27); ro = R[rn]; P = np.array([[(-x0, y, z0), (x0, y, z0)], [(-x1, y, z1), (x1, y, z1)]]); uv = np.array([[(.5 - x0 / 2, ro.v0), (.5 + x0 / 2, ro.v0)], [(.5 - x1 / 2, ro.v1), (.5 + x1 / 2, ro.v1)]]) if y > 0 else np.array([[(.0, ro.v0), (.0, ro.v1)], [(1.3, ro.v0), (1.3, ro.v1)]]); g.grid(P, uv, 'boat', N=np.broadcast_to(UP, P.shape), C=np.full(P.shape, c), flip=True)
+    for z0, z1, y, rn, c in ((-.135, .10, .158, 'thwart', .95), (.985, 1.70, .20, 'floor', .85), (-1.985, -1.595, .176, 'thwart', .9), (-1.5, .95, -.058, 'floor', .55)):
+        x0, x1 = (inner_x(z0, y) - .004, inner_x(z1, y) - .004) if y > 0 else (inner_x(z0, y) * .9, inner_x(z1, y) * .9); ro = R[rn]; P = np.array([[(-x0, y, z0), (x0, y, z0)], [(-x1, y, z1), (x1, y, z1)]]); uv = np.array([[(.5 - x0 / 2, ro.v0), (.5 + x0 / 2, ro.v0)], [(.5 - x1 / 2, ro.v1), (.5 + x1 / 2, ro.v1)]]) if y > 0 else np.array([[(.0, ro.v0), (.0, ro.v1)], [(1.3, ro.v0), (1.3, ro.v1)]]); g.grid(P, uv, 'boat', N=np.broadcast_to(UP, P.shape), C=np.full(P.shape, c), flip=True)
     return g
 
 def oar(R, sd, blade):
     """loom along x, pivot at the leather. The blade stands upright (squared); turn about x to feather"""
-    g = Geo(); ro = R['honey']; W = np.ones(3); x = np.array([-.62, -.60, -.545, -.49, -.475, -.44, -.30, -.10, .15, .45, .75, .98, 1.10]); r = np.array([.0135, .0165, .0175, .0165, .0185, .0215, .0225, .0225, .0222, .0208, .0190, .0172, .0150]); pole(g, np.stack([x, 0 * x, 0 * x], 1), r, 9, ro, 'boat', .13 if sd > 0 else .57, caps='a', end=R['end'], dome=.006, C=np.where((x < -.48)[:, None, None], .86, 1.) * np.ones((13, 10, 3)))
+    g = Geo(); ro = R['honey']; x = np.array([-.62, -.60, -.545, -.49, -.475, -.44, -.30, -.10, .15, .45, .75, .98, 1.10]); r = np.array([.0135, .0165, .0175, .0165, .0185, .0215, .0225, .0225, .0222, .0208, .0190, .0172, .0150]); pole(g, np.stack([x, 0 * x, 0 * x], 1), r, 9, ro, 'boat', .13 if sd > 0 else .57, caps='a', end=R['end'], dome=.006, C=np.where((x < -.48)[:, None, None], .86, 1.) * np.ones((13, 10, 3)))
     L = R['leather_row']; xl = np.linspace(-.13, .15, 6); pole(g, np.stack([xl, 0 * xl, 0 * xl], 1), np.array([.0242, .0258, .0258, .0258, .0258, .0242]), 9, L, 'boat', L.u0 + .01, vspan=(.05, .95)); xb = np.array([-.085, -.082, -.066, -.063]); pole(g, np.stack([xb, 0 * xb, 0 * xb], 1), [.026, .0345, .0345, .026], 10, L, 'boat', L.u0 + .04, vspan=(.2, .8), C=np.full((4, 11, 3), .85))
     for a in (-.128, .146): xx = np.array([a - .006, a, a + .006]); pole(g, np.stack([xx, 0 * xx, 0 * xx], 1), [.0235, .0268, .0235], 8, R['rope'], 'boat')
     n = 10; t = np.linspace(0, 1, n); xb = lerp(1.00, 1.68, t); hw = curve([0, .12, .3, .55, .8, .95, 1], [.0165, .024, .050, .0675, .0725, .0695, .062], t); tc = curve([0, .15, .5, .85, 1], [.0168, .0155, .0095, .0062, .0055], t); te = curve([0, .15, .4, 1], [.012, .007, .0040, .0034], t); fr = np.array([-1, -.55, -.18, 0, .18, .55, 1]); hh = np.array([0, .30, .82, 1, .82, .30, 0]); bow = .018 * t ** 2; B = R[blade]
     for s in (1, -1):
-        P = np.stack([np.stack([xb + (.010 * (1 - f * f) if False else 0) * t, f * hw, s * (te + (tc - te) * k) + bow], 1) for f, k in zip(fr, hh)], 1); P[-1, :, 0] += .012 * (1 - fr ** 2); g.grid(P, B.uv(np.broadcast_to(.02 + .96 * t[:, None], (n, 7)) if s > 0 else .02 + .96 * np.broadcast_to(t[:, None], (n, 7)), np.broadcast_to(.5 + .49 * fr[None] * np.clip(hw / .0725, .3, 1)[:, None], (n, 7))), 'boat', flip=s < 0)
-    P = []; 
+        P = np.stack([np.stack([xb, f * hw, s * (te + (tc - te) * k) + bow], 1) for f, k in zip(fr, hh)], 1); P[-1, :, 0] += .012 * (1 - fr ** 2); g.grid(P, B.uv(np.broadcast_to(.02 + .96 * t[:, None], (n, 7)) if s > 0 else .02 + .96 * np.broadcast_to(t[:, None], (n, 7)), np.broadcast_to(.5 + .49 * fr[None] * np.clip(hw / .0725, .3, 1)[:, None], (n, 7))), 'boat', flip=s < 0)
     for f in (1, -1): e = np.stack([np.stack([xb, f * hw, s * te + bow], 1) for s in (1, -1)], 1); g.grid(e, B.uv(np.broadcast_to(.02 + .96 * t[:, None], (n, 2)), np.full((n, 2), .985 if f > 0 else .015)), 'boat', N=np.broadcast_to([0, f * 1., 0], e.shape), flip=f < 0)
     e = np.stack([np.stack([np.full(7, xb[-1]) + .012 * (1 - fr ** 2), fr * hw[-1], s * (te[-1] + (tc[-1] - te[-1]) * hh) + bow[-1]], 1) for s in (1, -1)], 1); g.grid(e, R['copper'].uv(np.broadcast_to(np.linspace(.1, .9, 7)[:, None], (7, 2)), np.broadcast_to([[.3, .6]], (7, 2))), 'boat', N=np.broadcast_to([1., 0, 0], e.shape), flip=True)
     if sd < 0: g.move(scale=(-1, 1, 1))
     return g
 
 def water_mask():
-    g = Geo(); us = np.linspace(.0, .995, 30); P = S(us, .985) - SN(us, .985) * T * .5; P[0, 2] -= .0; A = np.stack([P * [-1, 1, 1], P * [0, 1, 1], P], 1); g.grid(A, np.zeros(A.shape[:2] + (2,)), 'mask', N=np.broadcast_to(UP, A.shape), flip=True); return g
+    g = Geo(); us = np.linspace(.0, .995, 30); P = S(us, .985) - SN(us, .985) * T * .5; A = np.stack([P * [-1, 1, 1], P * [0, 1, 1], P], 1); g.grid(A, np.zeros(A.shape[:2] + (2,)), 'mask', N=np.broadcast_to(UP, A.shape), flip=True); return g
 
 def main(out):
     R, col_, nor, orm = sheets.cached('boat_sheet'); m = {'boat': Mat('boat', col_, nor, orm), 'mask': None}
@@ -276,6 +276,6 @@ def main(out):
     for g, n in zip(G, ('LOD0', 'LOD1', 'LOD2')): print('hull', n, g.tris)
     print('oar', o[0].tris, 'mask', wm.tris, 'bounds', *[np.round(b, 3) for b in G[0].bounds()], 'lock', lx, ly)
     N = [Node('hull_LOD0', G[0]), Node('hull_LOD1', G[1]), Node('hull_LOD2', G[2]), Node('oar_r', t=(lx, ly, -.42), children=[Node('oar_r_mesh', o[0])]), Node('oar_l', t=(-lx, ly, -.42), children=[Node('oar_l_mesh', o[1])]), Node('water_mask', wm, colors=False),
-         anchor('seat_rower', (0, .158, -.02)), anchor('seat_stern', (0, .176, -1.78)), anchor('seat_bow', (0, .196, 1.09)), anchor('oarlock_l', (-lx, ly, -.42)), anchor('oarlock_r', (lx, ly, -.42)), anchor('bow_ring', (0, .354, 2.150)), anchor('lantern', (-.03, sheer(1.885)[1] + .005, 1.885)), anchor('bucket', (.17, -.085, -1.15)), anchor('motor', (0, .470, -2.135))]
+         anchor('seat_rower', (0, .158, -.02)), anchor('seat_stern', (0, .176, -1.78)), anchor('seat_bow', (0, .196, 1.09)), anchor('oarlock_l', (-lx, ly, -.42)), anchor('oarlock_r', (lx, ly, -.42)), anchor('bow_ring', (0, .354, 2.150)), anchor('lantern', (-.03, sheer(1.885)[1] + .005, 1.885)), anchor('bucket', (.17, -.085, -1.15)), anchor('motor', MOTOR)]
     write_glb(out, N, m); return G
 if __name__ == '__main__': main(str(ph.RAW / 'rowboat.glb'))

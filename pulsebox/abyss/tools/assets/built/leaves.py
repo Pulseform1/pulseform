@@ -2,6 +2,7 @@
 # the same leaflets as the modelled fronds, so the detail levels match in shape and colour.
 import numpy as np
 from tex import *
+from tex import _rs
 import ph
 from kit import png, Patch, Row, sstep, lerp, unit
 
@@ -11,9 +12,8 @@ def bark_maps():
     r = strip(S, 1024, H, [(0, H * 2)], rng, seg=205, fade=46, xs=(int(W * .755), int(W * .90))); r['color'] = tone(r['color'], (.465, .425, .365), 1.05, .85, .15)
     ring = np.zeros((H, 1024)); x = 0
     while x < 1010: ring += np.exp(-((np.arange(1024)[None] - x - 5 * np.sin(np.arange(H)[:, None] / H * 2 * np.pi + x)) / 3.2) ** 2) * rng.uniform(.5, 1); x += rng.uniform(34, 62)
-    r['color'] *= (1 - .30 * ring.clip(0, 1))[..., None]; r['normal'] = addn(r['normal'], slope(-ring * 4, .35)); m = sstep(.35, 1.1, np.roll(fbm(H, 1024, 60, 30, rng), 0, 0)) * .28; r['color'] = lerp(r['color'], r['color'] * np.array([.80, .92, .68]), m[..., None]); r['ao'] = r['ao'] * (1 - .4 * ring.clip(0, 1))
-    fit = lambda a: _rs(a, 1024, 512); from tex import _rs
-    r = {k: fit(np.asarray(v, np.float32)) for k, v in r.items()}; n = r['normal'] / np.linalg.norm(r['normal'], axis=-1, keepdims=True); orm = np.dstack([r['ao'], np.clip(r['rough'], .6, 1), 0 * r['ao']])
+    r['color'] *= (1 - .30 * ring.clip(0, 1))[..., None]; r['normal'] = addn(r['normal'], slope(-ring * 4, .35)); m = sstep(.35, 1.1, fbm(H, 1024, 60, 30, rng)) * .28; r['color'] = lerp(r['color'], r['color'] * np.array([.80, .92, .68]), m[..., None]); r['ao'] = r['ao'] * (1 - .4 * ring.clip(0, 1))
+    r = {k: _rs(np.asarray(v, np.float32), 1024, 512) for k, v in r.items()}; n = r['normal'] / np.linalg.norm(r['normal'], axis=-1, keepdims=True); orm = np.dstack([r['ao'], np.clip(r['rough'], .6, 1), 0 * r['ao']])
     return png(r['color']), png(n * .5 + .5), png(orm[::2, ::2])
 
 W, H = 1024, 1024
@@ -45,10 +45,9 @@ def raster_card(w, h, strips, stalk, rng, n, width, gaps=0., droop=0., ss=2):
         l0 = ((b[1] - c[1]) * (X - c[0]) + (c[0] - b[0]) * (Y - c[1])) / d; l1 = ((c[1] - a[1]) * (X - c[0]) + (a[0] - c[0]) * (Y - c[1])) / d; l2 = 1 - l0 - l1; m = (l0 >= -1e-6) & (l1 >= -1e-6) & (l2 >= -1e-6)
         if not m.any(): return
         uv = l0[..., None] * T[0] + l1[..., None] * T[1] + l2[..., None] * T[2]; hh, ww = st['rough'].shape; ui = np.clip((uv[..., 0] * ww).astype(int), 0, ww - 1); vi = np.clip((uv[..., 1] * hh).astype(int), 0, hh - 1); s_ = np.s_[y0:y1 + 1, x0:x1 + 1]
-        col[s_][m] = (st['color'][vi, ui] * sh)[m]; nn = st['normal'][vi, ui]; t = P[2 if len(P) > 2 else 1] - P[0]; q = unit(np.r_[P[-1] - (P[0] + P[1]) / 2, 0]); R = np.array([[q[0], q[1], 0], [q[1], -q[0], 0], [0, 0, 1]]) * [[1, 1, 1], [1, 1, 1], [1, 1, 1]]
+        col[s_][m] = (st['color'][vi, ui] * sh)[m]; nn = st['normal'][vi, ui]; q = unit(np.r_[P[-1] - (P[0] + P[1]) / 2, 0])
         w3 = nn[..., :1] * np.array([q[0], -q[1], 0]) + nn[..., 1:2] * np.array([q[1], q[0], 0]) + nn[..., 2:] * np.array([0, 0, 1.]) + np.asarray(tilt); nor[s_][m] = w3[m]; al[s_][m] = 1; rg[s_][m] = st['rough'][vi, ui][m]; ao[s_][m] = sh
-    ps = rng.permutation(np.repeat(np.arange(n), 2) * 2 + np.tile([0, 1], n)) if False else np.arange(2 * n)
-    for q in ps:
+    for q in range(2 * n):
         i, sd = divmod(int(q), 2); s = (i + .5 + rng.uniform(-.3, .3)) / n
         if rng.random() < gaps: continue
         l = leaf_len(s) * rng.uniform(.88, 1.08); a = np.radians(leaf_ang(s) + rng.normal(0, 4)); sg = 1 if sd else -1; b = np.array([(PET + BLADE * s) * CARD_L * .945, CARD_W / 2 + sg * .012]); d0 = np.array([np.cos(a), sg * np.sin(a)]); d1 = np.array([np.cos(a * .82), sg * np.sin(a * .82)]); lat = lambda d: np.array([-d[1], d[0]])
@@ -88,6 +87,28 @@ def frond_atlas():
     for i, (nme, c, f) in enumerate((('nut_brown', (.42, .32, .22), 1.), ('fibre', (.36, .29, .21), 1.4), ('nut_ripe', (.62, .50, .22), .4), ('nut_green', (.50, .53, .20), .25))): h = min(H - y - 4, 92); put(husk(250, h, c, rng, f), 256 * i, y); rows[nme] = Patch((256 * i + 4) / W, (y + 3) / H, (256 * i + 246) / W, (y + h - 3) / H, .25, .1)
     n = L['normal'] / np.linalg.norm(L['normal'], axis=-1, keepdims=True); orm = np.dstack([L['ao'], L['rough'], L['metal']]); print('frond atlas used', y + h)
     n = n.reshape(H // 2, 2, W // 2, 2, 3).mean((1, 3)); n /= np.linalg.norm(n, axis=-1, keepdims=True); return rows, png(np.dstack([L['color'], al])), png(n * .5 + .5), png(orm.reshape(H // 4, 4, W // 4, 4, 3).mean((1, 3)))
+
+def banana_atlas():
+    """1024 x 512: a green leaf (u from stalk to tip, v across), an old one, and strips for stem and dry leaf"""
+    rng = np.random.default_rng(12); W, H = 1024, 512; L = {k: v.astype(np.float32).copy() for k, v in flat(H, W, (.36, .46, .17), .5).items()}; al = np.ones((H, W), np.float32); rows = {}
+    def leaf(h, base, old):
+        Y, X = np.mgrid[0:h, 0:W].astype(float); y = (Y + .5) / h * 2 - 1; x = (X + .5) / W; half = np.interp(x[0], [0, .02, .07, .20, .45, .70, .86, .95, .985, 1.], [.02, .25, .60, .90, .985, .93, .74, .46, .24, .0]); rag = .012 * fbm(1, W, 7, 1, rng, 3)[0] + .01 * fbm(1, W, 40, 1, rng, 2)[0]
+        s = X - np.abs(y) ** 1.35 * h * .34; v = np.sin(s / 7.2 * 2 * np.pi) * .5 + np.sin(s / 2.9 * 2 * np.pi + 2 * fbm(h, W, 60, 60, rng)) * .25; big = fbm(h, W, 120, 60, rng, 4); band = np.interp(s % W, np.arange(W), fbm(1, W, 9, 1, rng, 3)[0]); rib = np.exp(-(y / .026) ** 2); rib2 = np.exp(-(y / .055) ** 2)
+        c = np.asarray(base) * (1 + .055 * v + .10 * band + .10 * big)[..., None]; c = lerp(c, np.array([.56, .60, .30]), (rib * .85)[..., None]); e = sstep(.75, 1.02, np.abs(y) / np.maximum(half, .05)) ; br = sstep(.55, 1.2, e * 1.1 + .45 * band + .35 * big - (.35 if not old else -.25)); c = lerp(c, np.array([.42, .31, .17]) * (1 + .2 * band)[..., None], (br * .9)[..., None]); c = lerp(c, np.array([.55, .53, .22]), (.30 * sstep(.2, 1.2, big + .4 * band))[..., None])
+        a = (np.abs(y) < half + rag).astype(float)
+        for _ in range(26 if not old else 34):   # tears run in from the edge along the side veins
+            sd = 1 if rng.random() < .5 else -1; s0 = rng.uniform(.10, .93) * W; dp = rng.uniform(.25, .85); w = rng.uniform(1.6, 5.5); t = np.abs(y); a = np.where((np.sign(y) == sd) & (np.abs(s - s0) < w * np.clip((t - dp) / (1 - dp), 0, 1) + .3 * (t > dp)) & (t > dp), 0, a)
+        n = addn(np.dstack([np.zeros((h, W)), -.30 * np.sign(y) * rib2 * (1 - rib), np.ones((h, W))]), slope(v * .55 + rib * 2.5, .40)); return dict(color=np.clip(c, 0, 1), normal=n, rough=np.clip(.40 + .35 * br + .05 * big, 0, 1), ao=1 - .15 * rib2, metal=np.zeros((h, W)), alpha=a)
+    y = 0
+    for nme, h, b, o in (('leaf', 200, (.355, .47, .165), False), ('old', 170, (.43, .46, .19), True)):
+        r = leaf(h, b, o); idx = distance_transform_edt(r['alpha'] < .5, return_distances=False, return_indices=True)
+        for k in L: L[k][y:y + h] = r[k][idx[0], idx[1]]; L[k][y + h:y + h + 2] = L[k][y + h - 1]
+        r['alpha'][:3] = 0; r['alpha'][-3:] = 0; r['alpha'][:, :3] = 0; r['alpha'][:, -3:] = 0; al[y:y + h] = r['alpha']; al[y + h:y + h + 2] = 0; rows[nme] = Patch(.001, (y + 1.) / H, .999, (y + h - 1.) / H, 2.2, .62); y += h + 2
+    h = 66; f, b, d = fbm(h, W, 150, 2.2, rng, 4), fbm(h, W, 60, 24, rng, 4), fbm(h, W, 240, 9, rng, 3); c = np.array([.44, .47, .22]) * (1 + .14 * f)[..., None]; c = lerp(c, np.array([.36, .26, .16]) * (1 + .22 * f)[..., None], sstep(.0, .55, b + d * .8)[..., None]); c = lerp(c, np.array([.16, .12, .09]), (.6 * sstep(.8, 1.4, f + .6 * b))[..., None]); r = dict(color=np.clip(c, 0, 1), normal=addn(np.dstack([np.zeros((h, W)), np.zeros((h, W)), np.ones((h, W))]), slope(f * .9, .5)), rough=np.full((h, W), .62), ao=np.clip(.9 + .1 * f, 0, 1), metal=np.zeros((h, W)))
+    for k in L: L[k][y:y + h] = r[k]
+    rows['stem'] = Row((y + 2) / H, (y + h - 2) / H, .30, 2.0); y += h + 2; h = H - y; f, b = fbm(h, W, 70, 1.6, rng, 4), fbm(h, W, 50, 18, rng, 3); c = np.array([.44, .335, .21]) * (1 + .20 * f + .14 * b)[..., None]
+    for k, q in dict(color=np.clip(c, 0, 1), normal=addn(np.dstack([np.zeros((h, W)), np.zeros((h, W)), np.ones((h, W))]), slope(f, .5)), rough=np.full((h, W), .85), ao=np.clip(.85 + .15 * f, 0, 1), metal=np.zeros((h, W))).items(): L[k][y:y + h] = q
+    rows['dry'] = Row((y + 2) / H, (H - 2) / H, .20, 1.6); n = L['normal'] / np.linalg.norm(L['normal'], axis=-1, keepdims=True); orm = np.dstack([L['ao'], L['rough'], L['metal']]); return rows, png(np.dstack([L['color'], al])), png(n * .5 + .5), png(orm[::2, ::2])
 
 def cached(name):
     import hashlib, pickle, inspect, tex, sys

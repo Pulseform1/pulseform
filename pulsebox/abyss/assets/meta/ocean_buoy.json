@@ -2,7 +2,7 @@
  "id": "ocean_buoy",
  "kind": "model",
  "file": "models/ocean_buoy.glb",
- "bytes": 819268,
+ "bytes": 516292,
  "lods": 3,
  "variants": [
   "ocean_buoy"

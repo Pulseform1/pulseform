@@ -66,7 +66,7 @@ export class Clouds {
     this.shMat = pass(`${HASH}${CLOUD_FIELD} uniform vec3 uSunDir; uniform vec2 uCenter; void main(){ vec2 km = ((vUv - .5) * 9000. + uCenter) * .001; vec3 L = normalize(vec3(uSunDir.x, max(uSunDir.y, .12), uSunDir.z)); vec2 o = L.xz / L.y; float a = 0.; for (float i = 0.; i < 4.; i++) { vec2 q = km + o * (1.35 + i * .35); a += coverAt(q) * smoothstep(.35, .85, texture(uN3, vec3((q + uCloud.zw) * .155, .2 + i * .06)).r * 1.25); } o0 = vec4(exp(-a * mix(.75, 1.1, uCloud.y))); }`, { uN3: U.uN3, uCloud: this.mat.uniforms.uCloud, uSunDir: U.uSunDir, uCenter: { value: new THREE.Vector2() } });
     U.uCloudShadow.value = this.sh.texture; this.shTick = 0;
   }
-  alloc(size) { for (const m of this.maps || []) m.dispose(); this.size = size; this.maps = [0, 1, 2].map(() => rt(size, size)); this.raw?.dispose(); this.raw = rt(size, size); this.U.uCloudA.value = this.maps[0].texture; this.U.uCloudB.value = this.maps[1].texture; this.i = 0; }
+  alloc(size) { for (const m of this.maps || []) m.dispose(); this.size = size; this.maps = [0, 1, 2].map(() => rt(size, size, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })); /* the water reflects the blurred levels */ this.raw?.dispose(); this.raw = rt(size, size); this.U.uCloudA.value = this.maps[0].texture; this.U.uCloudB.value = this.maps[1].texture; this.i = 0; }
   setWeather(w, wind) { const c = this.next ||= new THREE.Vector4(); c.set(w.cover, w.storm, wind[0], wind[1]); }
   begin() { this.mat.uniforms.uCloud.value.copy(this.next); this.mat.uniforms.uSeed.value = Math.random(); this.mat.uniforms.uSteps.value = this.steps; }
   full() { this.begin(); for (const m of [this.maps[0], this.maps[1]]) { this.mat.uniforms.uSeed.value = Math.random(); draw(this.r, this.mat, this.raw); this.smooth(m); } this.i = 0; this.U.uCloudMix.value = 1; this.shadow(true); }
@@ -87,4 +87,5 @@ function drawLayer(renderer, mat, target, z) { const ac = renderer.autoClear; re
 const layerScene = new THREE.Scene(), layerCam = passCam; { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); const m = new THREE.Mesh(g); m.frustumCulled = false; layerScene.add(m); }
 export const CLOUD_GLSL = /* glsl */`
 uniform sampler2D uCloudA, uCloudB; uniform float uCloudMix;
-vec4 cloudMap(vec3 d){ vec2 p = d.xz / (1. + max(d.y, 0.)) * .5 + .5; return mix(texture(uCloudA, p), texture(uCloudB, p), uCloudMix); }`;
+vec4 cloudMap(vec3 d){ vec2 p = d.xz / (1. + max(d.y, 0.)) * .5 + .5; return mix(textureLod(uCloudA, p, 0.), textureLod(uCloudB, p, 0.), uCloudMix); }
+vec4 cloudSoft(vec3 d, float spread){ vec2 p = d.xz / (1. + max(d.y, 0.)) * .5 + .5; float l = max(0., log2(spread * .42 * float(textureSize(uCloudA, 0).x))); return mix(textureLod(uCloudA, p, l), textureLod(uCloudB, p, l), uCloudMix); }`;

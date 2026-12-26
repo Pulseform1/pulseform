@@ -1,0 +1,13 @@
+{
+ "id": "jelly",
+ "kind": "model",
+ "file": "models/jelly.glb",
+ "bytes": 272200,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "animal",
+  "sea"
+ ]
+}

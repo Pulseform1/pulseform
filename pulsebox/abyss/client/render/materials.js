@@ -18,7 +18,7 @@ export function patch(mat, o = {}) {
   if (mat.userData.patched) return mat; Object.defineProperty(mat.userData, 'patched', { value: true, enumerable: false });   // hidden, so a clone starts unpatched
   const key = JSON.stringify({ ...o, uniforms: Object.keys(o.uniforms || {}) }, (k, v) => typeof v === 'function' ? v.toString().length : v);
   mat.onBeforeCompile = s => {
-    for (const k of ['uCloudShadow', 'uCaustics', 'uCloudCenter', 'uWaterK', 'uKeyDir', 'uTime', 'uCausticK', 'uNight', 'uWind', 'uRain', 'uWet', 'uSwash', 'uCamPos']) s.uniforms[k] = U[k];
+    for (const k of ['uCloudShadow', 'uCaustics', 'uCloudCenter', 'uWaterK', 'uKeyDir', 'uTime', 'uCausticK', 'uNight', 'uWind', 'uRain', 'uWet', 'uSwash', 'uCamPos', 'uRoom', 'uRoomK']) s.uniforms[k] = U[k];
     Object.assign(s.uniforms, o.uniforms || {});
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp; uniform float uTime; ${o.wind ? WIND + (o.windAttr === false ? '' : ' attribute vec4 sway; varying vec4 vSway;') : ''}\n${o.vertHead || ''}`)
       .replace('#include <project_vertex>', `
@@ -31,9 +31,16 @@ export function patch(mat, o = {}) {
         ${o.vertWorld || ''}
         vWp = abW.xyz; mvPosition = viewMatrix * abW; gl_Position = projectionMatrix * mvPosition;`)
       .replace('#include <worldpos_vertex>', `#if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP ) || defined ( USE_TRANSMISSION ) || NUM_SPOT_LIGHT_COORDS > 0\n vec4 worldPosition = abW;\n#endif`);
-    let f = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp; uniform float uRain, uWet, uSwash; uniform vec3 uCamPos; ${o.wind && o.windAttr !== false ? 'varying vec4 vSway;' : ''}\n${WATER_LIGHT}\n${o.noHash ? '' : HASH}\nvec3 abSun = vec3(1.), abAmb = vec3(1.); float abWet = 0.;\n${o.fragHead || ''}`)
+    let f = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp; uniform float uRain, uWet, uSwash; uniform vec3 uCamPos; uniform mat4 uRoom; uniform vec2 uRoomK; ${o.wind && o.windAttr !== false ? 'varying vec4 vSway;' : ''}\n${WATER_LIGHT}\n${o.noHash ? '' : HASH}\nvec3 abSun = vec3(1.), abAmb = vec3(1.); float abWet = 0.;\n${o.fragHead || ''}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-        { float dep = -vWp.y; abSun = vec3(cloudShade(vWp.xz)); if (dep > 0.) { vec3 k = waterDim(dep, uKeyDir.y); abSun *= k * caustic(vWp, dep); abAmb = exp(-uWaterK * vec3(.6, .9, .95) * dep); } ${o.wet === false ? '' : 'abWet = max(smoothstep(.32 + uSwash, .02, vWp.y), uRain * .75);'} }`);
+        { float dep = -vWp.y; abSun = vec3(cloudShade(vWp.xz)); if (dep > 0.) { vec3 k = waterDim(dep, uKeyDir.y); abSun *= k * caustic(vWp, dep); abAmb = exp(-uWaterK * vec3(.6, .9, .95) * dep); }
+          { vec3 rq = (uRoom * vec4(vWp, 1.)).xyz; float rm = max(abs(rq.x), max(abs(rq.y), abs(rq.z))); if (rm < 1.12) {   // inside a room little sky light arrives; the outer faces of its walls are left alone
+            #ifndef FLAT_SHADED
+              vec3 rn = normalize(mat3(uRoom) * (vec4(vNormal * (gl_FrontFacing ? 1. : -1.), 0.) * viewMatrix).xyz);
+            #else
+              vec3 rn = -rq;
+            #endif
+            float rk = max(smoothstep(1., .72, rm), smoothstep(1.12, 1.06, rm) * step(.2, dot(rn, -rq / rm))); rk *= mix(1., smoothstep(1., -.3, rq.z), uRoomK.y); abAmb *= mix(1., uRoomK.x, rk); } } ${o.wet === false ? '' : 'abWet = max(smoothstep(.32 + uSwash, .02, vWp.y), uRain * .75);'} }`);
     if (o.fragColor) f = f.replace('#include <alphatest_fragment>', `${o.fragColor}\n#include <alphatest_fragment>`);
     f = f.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${o.fragRough || ''}\n${o.wet === false ? '' : 'diffuseColor.rgb *= mix(1., .58, abWet); roughnessFactor = mix(roughnessFactor, min(roughnessFactor, vWp.y < 0. ? .75 : .32), abWet);'}`);
     if (o.fragNormal) f = f.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${o.fragNormal}`);

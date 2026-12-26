@@ -1,0 +1,14 @@
+{
+ "id": "fish_yellowtail_snapper",
+ "kind": "model",
+ "file": "models/fish_yellowtail_snapper.glb",
+ "bytes": 315812,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "fish"
+ ],
+ "common": "Yellowtail snapper",
+ "latin": "Ocyurus chrysurus"
+}

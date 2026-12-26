@@ -1,0 +1,14 @@
+{
+ "id": "fish_sergeant_major",
+ "kind": "model",
+ "file": "models/fish_sergeant_major.glb",
+ "bytes": 312036,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "fish"
+ ],
+ "common": "Sergeant major",
+ "latin": "Abudefduf saxatilis"
+}

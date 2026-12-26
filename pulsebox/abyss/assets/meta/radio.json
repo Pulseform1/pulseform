@@ -2,7 +2,7 @@
  "id": "radio",
  "kind": "model",
  "file": "models/radio.glb",
- "bytes": 1456900,
+ "bytes": 613904,
  "lods": 3,
  "variants": [
   "radio"

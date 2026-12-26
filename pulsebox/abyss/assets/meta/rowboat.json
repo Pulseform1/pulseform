@@ -2,8 +2,8 @@
  "id": "rowboat",
  "kind": "model",
  "file": "models/rowboat.glb",
- "bytes": 1146364,
- "source": "original geometry (Blender/Python); surfaces from Poly Haven scans (CC0)",
+ "bytes": 1180832,
+ "source": "original geometry (Python and Blender); surfaces made from Poly Haven scans: wood_peeling_paint_weathered weathered_brown_planks old_planks_02 green_rough_planks rough_wood rust_coarse_01 brown_leather",
  "author": "original",
  "licence": "CC0",
  "tags": [

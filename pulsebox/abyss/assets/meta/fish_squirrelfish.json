@@ -1,0 +1,14 @@
+{
+ "id": "fish_squirrelfish",
+ "kind": "model",
+ "file": "models/fish_squirrelfish.glb",
+ "bytes": 327636,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "fish"
+ ],
+ "common": "Squirrelfish",
+ "latin": "Holocentrus adscensionis"
+}

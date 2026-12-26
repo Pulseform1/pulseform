@@ -2,7 +2,7 @@
  "id": "generator",
  "kind": "model",
  "file": "models/generator.glb",
- "bytes": 868584,
+ "bytes": 549984,
  "lods": 3,
  "variants": [
   "generator"

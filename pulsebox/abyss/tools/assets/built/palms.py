@@ -32,9 +32,7 @@ def frond0(g, fr, A, n, rng, mat='frond'):
         sg = 1 if sd else -1; x = (PET + BLADE * s) * REACH; o, T, S, N = (a[0] for a in rachis(fr, x)); l = leaf_len(s) * q * rng.uniform(.88, 1.08) * (.8 if dry else 1); a = leaf_ang(s) + rng.normal(0, 4); d0, d1 = leaflet(fr, T, S, N, s, sg, l, a); j = rng.normal(0, .06, 3); d1 = unit(d1 + j)
         wd = (.068 if not dry else .048) * (46 / n) ** .55 * q ** .4 * rng.uniform(.85, 1.15) * (.72 + .28 * min(1, leaf_len(s) / .7)); side = lambda d, r_: unit(np.cross(N * np.cos(r_) + T * np.sin(r_), d)); r1 = rng.normal(0, .25); w0, w1 = side(d0, r1 * .4), side(d1, r1); m = o + d0 * l * .45; e = m + d1 * l * .55; b = o + S * sg * .012 * q
         Pv += [b + w0 * wd * .26, b - w0 * wd * .26, m + w1 * wd * .5, m - w1 * wd * .5, e]; n0, n1 = unit(np.cross(d0, w0)), unit(np.cross(d1, w1)); n0 = n0 * np.sign(n0 @ N or 1); n1 = n1 * np.sign(n1 @ (N + UP * .6) or 1); m0 = unit(n0 * .55 + N * .5 + UP * .2); m1 = unit(n1 * .65 + N * .3 + UP * .25 + S * sg * .15); Nv += [m0, m0, m1, m1, unit(m1 + d1 * .1)]
-        p = A[names[(tone_ + (rng.random() < .35) * rng.integers(4)) % len(names)]]; Uv += [*p.uv([0, 0, .45, .45, 1], [.24, .76, .02, .98, .5])]; Cv += [[sway(fr, x, t), fr['ph'], 1] for t in (0, 0, .45, .45, 1)]; f = [[0, 1, 2], [1, 3, 2], [2, 3, 4]]
-        if sg * 1 > 0: pass
-        I += [[k + a_ for a_ in t] for t in f]; k += 5
+        p = A[names[(tone_ + (rng.random() < .35) * rng.integers(4)) % len(names)]]; Uv += [*p.uv([0, 0, .45, .45, 1], [.24, .76, .02, .98, .5])]; Cv += [[sway(fr, x, t), fr['ph'], 1] for t in (0, 0, .45, .45, 1)]; I += [[k, k + 1, k + 2], [k + 1, k + 3, k + 2], [k + 2, k + 3, k + 4]]; k += 5
     g.add(np.array(Pv), np.array(Nv), np.array(Uv), np.array(I), mat, np.array(Cv), 'leaf')
 
 def card(g, fr, A, stations, cross, name, mat='frond', wide=1.):
@@ -83,14 +81,14 @@ def palm(cfg, A):
                 an = a + rng.normal(0, .5); c = c0 + v3(np.sin(an), 0, np.cos(an)) * rng.uniform(.02, .16) + UP * (-.17 * (k // 2) - rng.uniform(0, .08)); R_ = rng.uniform(.14, .17); pa = A[['nut_green', 'nut_green', 'nut_ripe', 'nut_brown'][int(min(3, ripe * 2.2 + rng.random() * 1.3))]]; ax = unit(UP + rng.normal(0, .35, 3)); C = np.array([r0, 0, rng.uniform(.6, .9)])
                 nut(G[0], c, R_ * .80, R_, pa, C, (5, 6), ax)
                 if k % 2 == 0: nut(G[1], c - UP * .05, R_ * 1.05, R_ * 1.15, pa, C, (4, 4), ax)
-        for L in (0,):
-            for b in range(4): a = np.radians(az0 + 15 + b * 90 + rng.normal(0, 15)); f = dict(el=35., az=np.degrees(a), L=.9, bend=95., side=0, roll=0, droop=0, lift=0, dry=True, ph=0, r0=r0, o=top - UP * .30 + v3(np.sin(a), 0, np.cos(a)) * r2 * 1.3); p, T, S, N = rachis(f, np.linspace(0, 1, 5)); st = A['stalk_dry']; pole(G[L], p, np.array([.016, .014, .012, .009, .005]), 3, st, 'frond', C=np.array([r0, 0, .75]), tag='stalk')
+        for b in range(4):   # dried flower stalks
+            a = np.radians(az0 + 15 + b * 90 + rng.normal(0, 15)); f = dict(el=35., az=np.degrees(a), L=.9, bend=95., side=0, roll=0, droop=0, lift=0, dry=True, ph=0, r0=r0, o=top - UP * .30 + v3(np.sin(a), 0, np.cos(a)) * r2 * 1.3); p, T, S, N = rachis(f, np.linspace(0, 1, 5)); st = A['stalk_dry']; pole(G[0], p, np.array([.016, .014, .012, .009, .005]), 3, st, 'frond', C=np.array([r0, 0, .75]), tag='stalk')
     nl = cfg.get('leaflets', 46)
     for i, f in enumerate(fr): frond0(G[0], f, A, nl if not f['dry'] else nl // 2, np.random.default_rng(cfg['seed'] * 100 + i))
     st1 = np.array([0, PET, .30, .44, .58, .72, .86, .995]) * [0, REACH, 1, 1, 1, 1, 1, 1] if cfg['fronds'] < 24 else np.array([0, PET * REACH, .33, .5, .67, .84, .995])
     for f in fr: card(G[1], f, A, st1, 2, 'dry' if f['dry'] else 'card')
     m = cfg.get('far', 11); live = [f for f in fr if not f['dry']]; pick = [live[int(round(k))] for k in np.linspace(1, len(live) - 1, m)] + [f for f in fr if f['dry']][:1]
-    for f in pick: card(G[2], dict(f, droop=f['droop'] * .9), A, np.array([.03, .30, .62, .995]), 1, 'far_dry' if f['dry'] else 'far', wide=1.12)
+    for f in pick: card(G[2], dict(f, droop=f['droop'] * .9), A, np.array([.03, .30, .62, .995]), 1, 'far_dry' if f['dry'] else 'far', wide=1.42)
     for g in G: orient(g, ('leaf', 'nut'))
     # sky openness from the full model, softened because leaves let light through
     bvh = occluder([G[0]]); H = np.array([[x * .95, z, y * .95] for x, y, z in _hemi(20)]); H[:, 1] += .15; H = unit(H)
@@ -109,9 +107,9 @@ def palm(cfg, A):
     return G
 
 PALMS = {
-    'palm_a': dict(seed=5, trunk=[(0, -.45, 0), (.28, 1.2, .05), (.95, 3.7, .12), (1.52, 6.2, .10), (1.74, 8.25, 0)], r=(.165, .105, .17), fronds=22, dry=4, L=4.6, leaflets=42, bunches=3, nuts=5, far=14),
-    'palm_b': dict(seed=9, trunk=[(0, -.45, -.25), (.03, .60, .66), (.09, 2.1, 2.15), (.15, 3.9, 3.45), (.13, 5.75, 4.05)], r=(.17, .11, .19), fronds=21, dry=3, L=4.2, leaflets=44, bunches=3, nuts=5, far=14, rings=22),
-    'palm_c': dict(seed=14, trunk=[(0, -.45, 0), (-.05, 2.0, .06), (-.28, 5.1, .25), (-.30, 8.1, .30), (-.05, 10.4, .20)], r=(.135, .088, .13), fronds=20, dry=5, L=4.1, leaflets=43, bunches=2, nuts=5, far=13, rings=28),
+    'palm_a': dict(seed=5, trunk=[(0, -.45, 0), (.28, 1.2, .05), (.95, 3.7, .12), (1.52, 6.2, .10), (1.74, 8.25, 0)], r=(.165, .105, .17), fronds=22, dry=4, L=4.6, leaflets=42, bunches=3, nuts=5, far=16),
+    'palm_b': dict(seed=9, trunk=[(0, -.45, -.25), (.03, .60, .66), (.09, 2.1, 2.15), (.15, 3.9, 3.45), (.13, 5.75, 4.05)], r=(.17, .11, .19), fronds=21, dry=3, L=4.2, leaflets=44, bunches=3, nuts=5, far=16, rings=22),
+    'palm_c': dict(seed=14, trunk=[(0, -.45, 0), (-.05, 2.0, .06), (-.28, 5.1, .25), (-.30, 8.1, .30), (-.05, 10.4, .20)], r=(.135, .088, .13), fronds=20, dry=5, L=4.1, leaflets=43, bunches=2, nuts=5, far=16, rings=28),
     'palm_young': dict(seed=21, fronds=11, L=3.1, leaflets=32, els=[86, 80, 68, 52, 34], bends=[26, 48, 66], oy=[.02, -.05], cr=.05, r0=.04, far=9),
 }
 def main(names):

@@ -1,0 +1,14 @@
+{
+ "id": "fish_pale_lantern",
+ "kind": "model",
+ "file": "models/fish_pale_lantern.glb",
+ "bytes": 302572,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "fish"
+ ],
+ "common": "Pale lantern",
+ "latin": "invented species"
+}

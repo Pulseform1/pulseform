@@ -1,0 +1,11 @@
+{
+ "id": "font_hand",
+ "kind": "font",
+ "file": "fonts/hand.woff2",
+ "source": "https://fonts.google.com/specimen/La+Belle+Aurore (La Belle Aurore, through @fontsource/la-belle-aurore)",
+ "author": "Kimberly Geswein",
+ "licence": "OFL 1.1",
+ "tags": [
+  "ui"
+ ]
+}

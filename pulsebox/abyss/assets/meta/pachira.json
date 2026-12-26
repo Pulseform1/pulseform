@@ -2,7 +2,7 @@
  "id": "pachira",
  "kind": "model",
  "file": "models/pachira.glb",
- "bytes": 1616676,
+ "bytes": 1165232,
  "lods": 2,
  "variants": [
   "pachira_aquatica_01_bark_a",

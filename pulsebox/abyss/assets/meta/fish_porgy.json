@@ -1,0 +1,14 @@
+{
+ "id": "fish_porgy",
+ "kind": "model",
+ "file": "models/fish_porgy.glb",
+ "bytes": 325356,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "fish"
+ ],
+ "common": "Jolthead porgy",
+ "latin": "Calamus bajonado"
+}

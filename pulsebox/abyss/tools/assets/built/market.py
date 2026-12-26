@@ -25,26 +25,13 @@ def build(L, R):
     else:
         n = 16 if L == 1 else 6
         for i in range(n): w = 7. / n; x = -3.5 + (i + .5) * w; plank(g, (x, FY - .016, -2.48), (x, FY - .016, 2.52), w, .032, UP, R['floor'], 'timber', 0, 1, r.random(), faces='tr' if i == n - 1 else ('tl' if i == 0 else 't'), caps='b', C=s.tint(.82, .95))
-    for i in range(7 if hi else 3): w = 3.0 / (1 if True else 1); break
-    for dz in (0, .155): s.board((-1.55, .165 + .0, 2.62 + dz), (1.55, .165, 2.62 + dz), .15, .04, UP, 'floor', 3, .006, s.tint(.84, 1.))
+    for dz in (0, .155): s.board((-1.55, .165, 2.62 + dz), (1.55, .165, 2.62 + dz), .15, .04, UP, 'floor', 3, .006, s.tint(.84, 1.))
     if L < 2:
         for x in (-1.35, 0, 1.35): s.beam((x, .08, 2.50), (x, .08, 2.76), .09, .13, UP, 'beam', 1, s.tint(.6, .8))
     # ---- shop walls (boards lying flat, lapped) and posts
-    def lapped(p0, p1, y0, y1, out, tint, top=None, vis='tb', sk_=0):
-        sk = (0, 0)
-        p0, p1, out = np.array([p0[0], 0, p0[1]], float), np.array([p1[0], 0, p1[1]], float), np.array([out[0], 0, out[1]], float); y = y0; e = .175 if L == 0 else (.35 if L == 1 else 1.2); n = int(np.ceil((y1 - y0) / e))
-        for i in range(n):
-            y = y0 + i * e; h = min(e, y1 - y); a, b = p0 + UP * (y + h / 2), p1 + UP * (y + h / 2); up = unit(out + UP * .085)
-            if h < .04: continue
-            if top is not None:   # cut back where the roof slopes down
-                f = top(y + h / 2); a = p0 + (p1 - p0) * max(0, f[0]) + UP * (y + h / 2); b = p0 + (p1 - p0) * min(1, f[1]) + UP * (y + h / 2); sk = (-1 / .20 * sk_ if f[0] > 0 else 0, -1 / .20 * sk_ if f[1] < 1 else 0)
-            if np.linalg.norm(b - a) < .06 or (b - a) @ (p1 - p0) < 0: continue
-            row = 'paint_a' if r.random() < .6 else 'paint_b'
-            if hi: u = r.random(); c = s.tint(.80, 1., tint); k = dict(u0=u, end=R['end'], C=c, tag='wall', skew=sk); plank(g, a + out * .008, b + out * .008, h + .018, .019, up, R[row], 'timber', .003, 3, faces='ts', caps='ab', **k); plank(g, a + out * .008, b + out * .008, h + .018, .019, up, R['plank_a'], 'timber', 0, 2, faces='b', caps='', **dict(k, C=s.tint(.8, 1.)))
-            else: plank(g, a, b, h, .02, out, R[row], 'timber', 0, 1, r.random(), faces='t', caps='', C=s.tint(.72, .86, tint), skew=sk); plank(g, a, b, h, .02, out, R['plank_a'], 'timber', 0, 1, r.random(), faces='b', caps='', C=s.tint(.8, 1.), skew=sk)
-    top = roof_y(-2.45) - .06; lapped((3.42, -2.45), (-3.42, -2.45), FY - .12, top, (0, -1), OCHRE)
-    zc = lambda y: np.clip((y + .06 - 3.40) / .20 + .62, -2.45, .42)
-    lapped((3.45, -2.45), (3.45, .42), FY - .12, roof_y(.42) - .06, (1, 0), OCHRE, top=lambda y: ((zc(y) + 2.45) / 2.87 * (y > top), 1.), sk_=1); lapped((-3.45, .42), (-3.45, -2.45), FY - .12, roof_y(.42) - .06, (-1, 0), OCHRE, top=lambda y: (0., 1 - (zc(y) + 2.45) / 2.87 * (y > top)), sk_=-1)
+    top = roof_y(-2.45) - .06; hi_y = roof_y(.42) - .06; zc = lambda y: np.clip((y + .06 - 3.40) / .20 + .62, -2.45, .42); f = lambda y: (zc(y) + 2.45) / 2.87 if y > top else 0.
+    s.lapped((3.42, -2.45), (-3.42, -2.45), FY - .12, top, (0, -1), OCHRE)
+    s.lapped((3.45, -2.45), (3.45, .42), FY - .12, hi_y, (1, 0), OCHRE, cut=lambda y: (f(y), 1., 5., 0)); s.lapped((-3.45, .42), (-3.45, -2.45), FY - .12, hi_y, (-1, 0), OCHRE, cut=lambda y: (0., 1 - f(y), 0, -5.))
     if L < 2:
         for x in (-3.38, 3.38):
             for z in (-2.38, .36): s.beam((x, FY, z), (x, roof_y(z) - .08, z), .11, .11, (0, 0, 1), 'beam', 2)
@@ -114,7 +101,7 @@ def build(L, R):
         for z in (-1.7, -1.45, -1.2, -.95, -.75): jar(s, (3.18 + r.uniform(-.05, .05), SY[3] + .016, z), .055, .16, (r.uniform(.45, .75), .5, .35))
     elif L == 1:
         for y in SY:
-            for x in np.arange(-2.8, 2.9, .62): w = r.uniform(.25, .45); h = r.uniform(.12, .26); plank(g, (x, y + h / 2, -2.18), (x + w, y + h / 2, -2.18), .24, h, UP, R['white'] if False else R['paint_b'], 'timber', 0, 1, r.random(), faces='ts', caps='ab', C=s.tint(.5, .9, ((.72, .30, .22), (.85, .72, .38), (.30, .45, .50), (.55, .60, .40))[r.integers(4)]))
+            for x in np.arange(-2.8, 2.9, .62): w = r.uniform(.25, .45); h = r.uniform(.12, .26); plank(g, (x, y + h / 2, -2.18), (x + w, y + h / 2, -2.18), .24, h, UP, R['paint_b'], 'timber', 0, 1, r.random(), faces='ts', caps='ab', C=s.tint(.5, .9, ((.72, .30, .22), (.85, .72, .38), (.30, .45, .50), (.55, .60, .40))[r.integers(4)]))
     # ---- on and round the counter
     if L < 2:
         crate(s, (-2.12, CT, CZ + .02), .52, .15, .40, 4, row='plank_b', slats=1 if L else 2); crate(s, (-2.75, FY, 1.75), .62, .34, .46, 12, row='plank_c'); crate(s, (-2.70, FY + .345, 1.72), .52, .26, .40, -8, row='plank_a')

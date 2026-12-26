@@ -1,0 +1,13 @@
+{
+ "id": "gull",
+ "kind": "model",
+ "file": "models/gull.glb",
+ "bytes": 293672,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "animal",
+  "bird"
+ ]
+}

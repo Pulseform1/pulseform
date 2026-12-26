@@ -1,0 +1,13 @@
+{
+ "id": "anims",
+ "kind": "model",
+ "file": "models/anims.glb",
+ "bytes": 616764,
+ "source": "Quaternius Universal Animation Library 1 and 2, Standard (CC0, quaternius.com), retargeted",
+ "author": "Quaternius (CC0), ABYSS",
+ "licence": "CC0",
+ "tags": [
+  "animation"
+ ],
+ "clips": {}
+}

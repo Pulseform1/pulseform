@@ -41,13 +41,13 @@ vec3 vpos(vec2 uv, float d){ vec4 p = uInvProj * vec4(uv * 2. - 1., uRev > .5 ? 
 vec3 wpos(vec2 uv, float d){ return (uInvView * vec4(vpos(uv, d), 1.)).xyz; }
 bool isSky(float d){ return uRev > .5 ? d <= 0. : d >= 1.; }
 float cloudShade(vec2 xz){ vec2 u = (xz - uCloudCenter) / 9000. + .5; return texture(uCloudShadow, clamp(u, .01, .99)).r; }
-vec3 skyWithClouds(vec3 d){ vec3 s = skySoft(d); vec4 c = cloudMap(d); return s * c.a + c.rgb; }
+vec3 skyWithClouds(vec3 d, float spread){ vec3 s = skySoft(d); vec4 c = cloudSoft(d, spread); return s * c.a + c.rgb; }
 float ggx(float nh, float a2){ float d = nh * nh * (a2 - 1.) + 1.; return a2 / (3.14159265 * d * d + 1e-7); }
 vec2 rainRings(vec2 p, float t){ vec2 s = vec2(0.); for (int i = 0; i < 3; i++) { vec2 q = p * (1.6 + float(i) * .9) + float(i) * 11.3, c = floor(q), f = fract(q) - .5; float h = hash12(c + float(i) * 31.), tt = t * (1.1 + h * .5) + h * 7.; vec2 o = (hash22(c + floor(tt)) - .5) * .5; float k = fract(tt); vec2 r = f - o; float l = length(r), w = l - k * .42; s += r / max(l, .01) * sin(w * 62.) * exp(-w * w * 700.) * (1. - k) * 1.1; } return s; }
 void main(){
   vec2 uv = gl_FragCoord.xy / uRes; vec3 toCam = uCamPos - vW; float dist = length(toCam); vec3 V = toCam / dist; bool below = !gl_FrontFacing;
-  float fw = max(length(dFdx(vG)), length(dFdy(vG)));
-  vec4 a = texture(uSlope0, vG / L0) * vAtt.x, b = texture(uSlope1, vG / L1) * vAtt.y, c = texture(uSlope2, vG / L2) * vAtt.z; vec4 d = a + b + c; vec2 sl = d.xy / max(1. + d.zw, .35);
+  float f1 = length(dFdx(vG)), f2 = length(dFdy(vG)), fw = max(f1, f2), bias = clamp(log2(fw / max(min(f1, f2), 1e-5) / 5.), 0., 3.);   // at a flat angle a pixel covers a long strip of water: more than the texture filter can see, so step down a level
+  vec4 a = texture(uSlope0, vG / L0, bias) * vAtt.x, b = texture(uSlope1, vG / L1, bias) * vAtt.y, c = texture(uSlope2, vG / L2, bias) * vAtt.z; vec4 d = a + b + c; vec2 sl = d.xy / max(1. + d.zw, .35);
   // detail that hides the smallest tile up close
   sl += (texture(uSlope2, vG.yx * vec2(1., -1.) / (L2 * .37) + uTime * .011).xy * vec2(1., -1.)).yx * .16 * vAtt.z * smoothstep(60., 5., dist);
   if (vShore.x > .0005) { float e = .8; vec2 gs = vec2(seaBed(vG + vec2(e, 0.)).g - seaBed(vG - vec2(e, 0.)).g, seaBed(vG + vec2(0., e)).g - seaBed(vG - vec2(0., e)).g) / (2. * e); sl += gs * vShore.y; }
@@ -70,11 +70,11 @@ void main(){
     // light shining through the backs of waves
     float back = pow(clamp(dot(-V, normalize(vec3(L.x, .12, L.z))) , 0., 1.), 3.); float crest = clamp(vCrest * .55 + .25, 0., 1.6) * vAtt.x; refr += vec3(.018, .16, .135) * uKeyColor * shade * (back * crest * (.35 + 1.1 * (1. - N.y)) * .55) * smoothstep(.0, .25, L.y + .1);
     float al = sqrt(al2); float nf = sqrt(nv * nv + al2 * 1.3 + .010); float F = .02 + .98 * pow(1. - min(nf, 1.), 5. * exp(-2.69 * al)) / (1. + 22.7 * pow(al, 1.5));   // facets turned away are hidden by the waves in front, so grazing reflection levels off
-    vec3 R = reflect(-V, N); float hid = smoothstep(.03, -.22, R.y); R.y = abs(R.y) + al * .35; R = normalize(R); vec3 sky = mix(skyWithClouds(R), vol + scat * Ed * .5, hid * .85);   // rays that dive meet other waves, not the sky
+    vec3 R = reflect(-V, N); float hid = smoothstep(.03, -.22, R.y); R.y = abs(R.y) + al * .35; R = normalize(R); float spr = al * .5 + lost * .16; vec3 sky = mix(skyWithClouds(R, spr), vol + scat * Ed * .5, hid * .85);   // rays that dive meet other waves, not the sky
     #ifdef SSR
     { vec3 vP = (viewMatrix * vec4(vW, 1.)).xyz, vR = normalize((viewMatrix * vec4(reflect(-V, normalize(mix(vec3(0., 1., 0.), N, .55))), 0.)).xyz); float st = max(.25, wz * .05), tt = st * (.4 + ign(gl_FragCoord.xy)); vec3 hit = vec3(-1.); 
       for (int i = 0; i < SSR; i++) { vec3 q = vP + vR * tt; if (q.z > -.1) break; vec4 cp = projectionMatrix * vec4(q, 1.); vec2 suv = cp.xy / cp.w * .5 + .5; if (suv.x < 0. || suv.x > 1. || suv.y < 0. || suv.y > 1.) break; float sd = texture(uDepth, suv).r; if (!isSky(sd)) { float dz = -q.z + vpos(suv, sd).z; if (dz > 0. && dz < st * 2.2 + .4) { hit = vec3(suv, 1.); break; } } tt += st; st *= 1.32; }
-      if (hit.z > 0.) { vec2 e = smoothstep(0., .08, min(hit.xy, 1. - hit.xy)); vec3 hw = wpos(hit.xy, texture(uDepth, hit.xy).r); float k = e.x * e.y * step(-.2, hw.y); sky = mix(sky, texture(uColor, hit.xy).rgb, k * .92); } }
+      if (hit.z > 0.) { vec2 e = smoothstep(0., .08, min(hit.xy, 1. - hit.xy)); vec3 hw = wpos(hit.xy, texture(uDepth, hit.xy).r); float k = e.x * e.y * step(-.2, hw.y) * smoothstep(170., 50., dist); sky = mix(sky, texture(uColor, hit.xy).rgb, k * .92); } }
     #endif
     vec3 H = normalize(V + L); float nh = max(dot(N, H), 0.), nl = max(dot(N, L), 0.); float spec = ggx(nh, al2 * al2 + 2e-6 + al2 * .02) ; float a4 = max(al2, .0012); spec = ggx(nh, a4); float vis = .25 / max(nl * nv, .05) * min(1., nl * 8.); vec3 sunS = uKeyColor * shade * spec * vis * nl * (.02 + .98 * pow(1. - max(dot(H, V), 0.), 5.));
     col = mix(refr, sky, F) + min(sunS, uKeyColor * 45.);
@@ -88,7 +88,7 @@ void main(){
   } else {
     N = -N; float nv = max(dot(N, V), .001); vec3 T = refract(-V, N, 1.333); float dn = max(0., -uCamPos.y); vec3 amb = scat * Ed * exp(-uWaterK * dn * .9) * 1.25; vec3 deep = amb * mix(.35, 1.15, clamp(V.y * -1. + .6, 0., 1.));
     vec3 tir = deep + texture(uColor, clamp(uv + N.xz * .08, .002, .998)).rgb * 0.;
-    if (dot(T, T) < .01) col = tir; else { float F = .02 + .98 * pow(1. - clamp(dot(T, -N), 0., 1.), 5.); vec3 s = skyWithClouds(normalize(vec3(T.x, abs(T.y), T.z))); s += uKeyColor * smoothstep(.9994 - .012 * al2 * 40., 1., dot(T, L)) * 30. * shade; vec2 uv2 = clamp(uv + (viewMatrix * vec4(N, 0.)).xy * .09, .002, .998); float d2 = texture(uDepth, uv2).r; if (!isSky(d2) && -vpos(uv2, d2).z > wz) s = texture(uColor, uv2).rgb; col = mix(s, tir, F); }
+    if (dot(T, T) < .01) col = tir; else { float F = .02 + .98 * pow(1. - clamp(dot(T, -N), 0., 1.), 5.); vec3 s = skyWithClouds(normalize(vec3(T.x, abs(T.y), T.z)), .012); s += uKeyColor * smoothstep(.9994 - .012 * al2 * 40., 1., dot(T, L)) * 30. * shade; vec2 uv2 = clamp(uv + (viewMatrix * vec4(N, 0.)).xy * .09, .002, .998); float d2 = texture(uDepth, uv2).r; if (!isSky(d2) && -vpos(uv2, d2).z > wz) s = texture(uColor, uv2).rgb; col = mix(s, tir, F); }
     float f = clamp(rfoam + vShore.z + texture(uDisp1, vG / L1).a * .6 * smoothstep(6., 11., uWind.z), 0., 1.); col = mix(col, amb * 2.4, f * .6 * texture(uFoamTex, vG * .19).r);
   }
   o0 = vec4(col, 1.); }`;

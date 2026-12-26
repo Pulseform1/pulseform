@@ -1,0 +1,12 @@
+{
+ "id": "banana_plant",
+ "kind": "model",
+ "file": "models/banana_plant.glb",
+ "bytes": 248724,
+ "source": "original geometry (Python and Blender) and original textures",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "built"
+ ]
+}

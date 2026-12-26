@@ -1,0 +1,18 @@
+// Menus with a controller: stick or d-pad moves between the controls, A picks, B goes back, LB and RB change tabs, the right stick scrolls or pans the map.
+const B = { a: 0, b: 1, lb: 4, rb: 5, lt: 6, rt: 7, menu: 9, up: 12, down: 13, left: 14, right: 15 };
+export class PadNav {
+  constructor(ui) { this.ui = ui; this.t = 0; this.rep = false; this.el = null; }
+  root() { const U = this.ui, on = e => e?.classList.contains('on'); return on(U.catch_) ? U.catch_ : on(U.talk) ? U.talk : on(U.sheet) ? U.sheet : U.G.menu && on(U.menu) ? U.menu : null; }
+  mark(el) { if (el === this.el) return; this.el?.classList.remove('pf'); this.el = el; if (el) { el.classList.add('pf'); el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } }
+  frame(dt) {
+    const G = this.ui.G, I = G.input, R = I.mode === 'pad' ? this.root() : null; if (!R) { this.mark(null); return; } if (this.R !== R) { this.R = R; this.el = null; }
+    const L = [...R.querySelectorAll('button,input,select')].filter(e => !e.disabled && e.getClientRects().length); if (!L.length) return; if (!L.includes(this.el)) this.mark(L.find(e => e.matches('.go')) || L.find(e => e.matches('.mbtn')) || L.find(e => !e.closest('.tabs')) || L[0]);
+    const tabs = L.filter(e => e.closest('.tabs') && !e.matches('.x')), hop = (I.padHit(B.rb) ? 1 : 0) - (I.padHit(B.lb) ? 1 : 0); if (hop && tabs.length > 1) { const i = tabs.findIndex(e => e.classList.contains('on')); tabs[(i + hop + tabs.length) % tabs.length].click(); this.el = null; return; }
+    if (I.padHit(B.a)) { const e = this.el; if (e?.type !== 'range') { e?.click(); this.el = null; } return; } if (I.padHit(B.b) || I.padHit(B.menu)) { this.back(R); return; }
+    let x = (I.padHit(B.right) ? 1 : 0) - (I.padHit(B.left) ? 1 : 0), y = (I.padHit(B.down) ? 1 : 0) - (I.padHit(B.up) ? 1 : 0); const [ax, ay, rx, ry] = I.axes; this.t -= dt; if (!x && !y && Math.max(Math.abs(ax), Math.abs(ay)) > .5) { if (this.t <= 0) { if (Math.abs(ax) > Math.abs(ay)) x = Math.sign(ax); else y = Math.sign(ay); this.t = this.rep ? .13 : .34; this.rep = true; } } else if (Math.max(Math.abs(ax), Math.abs(ay)) < .4) { this.t = 0; this.rep = false; }
+    if (x && this.el?.type === 'range') { x > 0 ? this.el.stepUp() : this.el.stepDown(); this.el.dispatchEvent(new Event('input', { bubbles: true })); x = 0; } if (x || y) this.move(L, x, y);
+    const P = this.ui.panels; if (P.mapMove) { const z = (I.padRaw?.[B.rt] || 0) - (I.padRaw?.[B.lt] || 0); if (rx || ry || z) P.mapMove(rx * dt * 700, ry * dt * 700, Math.exp(z * dt * 1.6)); } else if (ry) { const b = R.querySelector('.body'); if (b) b.scrollTop += ry * dt * 1100; }
+  }
+  back(R) { const U = this.ui; if (R === U.sheet) U.closeSheet(); else if (R === U.talk) U.endTalk?.(); else if (R === U.menu) [...R.querySelectorAll('.mbtn.dim')].pop()?.click(); this.el = null; }
+  move(L, x, y) { const a = this.el?.getBoundingClientRect(); if (!a) return; const cx = a.left + a.width / 2, cy = a.top + a.height / 2; let best = null, bs = 1e9; for (const e of L) { if (e === this.el) continue; const r = e.getBoundingClientRect(); const dx = x ? (x > 0 ? r.left - a.right : a.left - r.right) : 0, dy = y ? (y > 0 ? r.top - a.bottom : a.top - r.bottom) : 0, along = x ? dx : dy; if (along < -6) continue; const side = x ? Math.max(0, Math.abs(r.top + r.height / 2 - cy) - (r.height + a.height) / 4) : Math.max(0, Math.abs(r.left + r.width / 2 - cx) - (r.width + a.width) / 4), s = Math.max(0, along) + side * (x ? 2.2 : .35); if (s < bs) { bs = s; best = e; } } if (best) { this.mark(best); this.ui.G.bus.emit('ui', 'move'); } }
+}

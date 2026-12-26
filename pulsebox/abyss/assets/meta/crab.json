@@ -1,0 +1,13 @@
+{
+ "id": "crab",
+ "kind": "model",
+ "file": "models/crab.glb",
+ "bytes": 313936,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "animal",
+  "shore"
+ ]
+}

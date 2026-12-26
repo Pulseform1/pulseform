@@ -1,0 +1,18 @@
+{
+ "id": "gear",
+ "kind": "model",
+ "file": "models/gear.glb",
+ "bytes": 149928,
+ "source": "original (Python geometry and bake)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "wearable",
+  "diving"
+ ],
+ "bones": {
+  "gear_mask_head": "head",
+  "gear_fin_foot_l": "foot_l",
+  "gear_fin_foot_r": "foot_r"
+ }
+}

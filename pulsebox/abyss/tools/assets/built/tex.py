@@ -8,7 +8,7 @@ from kit import Row, Patch, sstep, lerp, png
 SIZE = dict(green_rough_planks=1.5, wood_peeling_paint_weathered=.8, raw_plank_wall=1.9, rough_wood=.5, weathered_brown_planks=1.8, old_planks_02=2., weathered_planks=2., wood_planks_grey=1.5, blue_painted_planks=1.,
             weathered_peeling_timber=1.1, worn_planks=1.4, medieval_wood=2., rusty_metal_02=1., rust_coarse_01=2.2, brown_leather=.4, hessian_230=.3, rough_linen=.3, reed_roof_04=2.5, reed_roof_03=2.5, thatch_roof_angled=.5, bamboo_wall=2.,
             bamboo_wall_03=1.9, rusty_corrugated_iron=2., worn_corrugated_iron=1.8, corrugated_iron=1.1, palm_tree_bark=1.3, palm_bark=1.9, white_rough_plaster=1., coast_sand_rocks_02=2., stone_block_wall=2.1, rusty_painted_metal=2.2, green_metal_rust=1., wood_trunk_wall=1.2,
-            old_stone_wall_02=2.1, worn_mossy_plasterwall=1.8, bamboo_wall_02=1.7, castle_brick_02_white=2.5)
+            old_stone_wall_02=2.1, worn_mossy_plasterwall=1.8, bamboo_wall_02=1.7, castle_brick_02_white=2.5, white_sandstone_blocks_02=2.)
 _c = {}
 def _rs(a, w, h):
     if a.ndim == 2: return np.asarray(Image.fromarray(a.astype(np.float32), 'F').resize((w, h), Image.LANCZOS))
@@ -27,11 +27,11 @@ def scan(tid, ppm, rot=False, res='2k'):
     n = n / np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-6)
     _c[k] = {a: b.astype(np.float32) for a, b in dict(color=np.clip(c, 0, 1), normal=n, ao=np.clip(m[..., 0], 0, 1), rough=np.clip(m[..., 1], 0, 1), metal=np.clip(m[..., 2], 0, 1)).items()}; return _c[k]
 
-def fbm(h, w, sx, sy, rng, oct=3):
+def fbm(h, w, sx, sy, rng, oct=3, wy=False):
     """smooth noise, tileable in x, about -1..1; sx, sy = feature size in pixels"""
     o = np.zeros((h, w)); amp = 1; tot = 0
     for k in range(oct):
-        n = gaussian_filter(rng.standard_normal((h, w)), (max(sy / 2 ** k, .3), max(sx / 2 ** k, .3)), mode=('nearest', 'wrap')); n /= n.std() + 1e-9; o += n * amp; tot += amp ** 2; amp *= .55
+        n = gaussian_filter(rng.standard_normal((h, w)), (max(sy / 2 ** k, .3), max(sx / 2 ** k, .3)), mode=('wrap' if wy else 'nearest', 'wrap')); n /= n.std() + 1e-9; o += n * amp; tot += amp ** 2; amp *= .55
     return o / np.sqrt(tot) * .5
 def strip(S, w, h, ys, rng, seg=620, fade=70, flipy=True, xs=None):
     if isinstance(S, list): return _strips(S, w, h, ys, rng, seg, fade, flipy, xs)

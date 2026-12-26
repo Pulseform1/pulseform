@@ -1,0 +1,14 @@
+{
+ "id": "fish_blue_tang",
+ "kind": "model",
+ "file": "models/fish_blue_tang.glb",
+ "bytes": 286392,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "fish"
+ ],
+ "common": "Blue tang",
+ "latin": "Acanthurus coeruleus"
+}

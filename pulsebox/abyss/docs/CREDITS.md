@@ -2,6 +2,24 @@
 
 Written by `tools/assets/manifest.mjs` from the record that sits beside every asset. Every file in the game is listed here with where it came from and its licence.
 
+## Kimberly Geswein (OFL 1.1)
+
+| Asset | Source |
+| --- | --- |
+| `font_hand` | https://fonts.google.com/specimen/La+Belle+Aurore (La Belle Aurore, through @fontsource/la-belle-aurore) |
+
+## MakeHuman community (CC0), ABYSS (CC0)
+
+| Asset | Source |
+| --- | --- |
+| `char_player_a` | MakeHuman base mesh, targets, skins, hair and clothes (CC0 asset packs, static.makehumancommunity.org), re-cut, simulated, re-textured and baked for ABYSS |
+
+## Owen Earl, indestructible type* (OFL 1.1)
+
+| Asset | Source |
+| --- | --- |
+| `font_jost` | https://fonts.google.com/specimen/Jost (through @fontsource-variable/jost) |
+
 ## Poly Haven (CC0)
 
 | Asset | Source |
@@ -86,6 +104,12 @@ Written by `tools/assets/manifest.mjs` from the record that sits beside every as
 | `tree_b` | https://polyhaven.com/a/island_tree_02 |
 | `tree_d` | https://polyhaven.com/a/jacaranda_tree |
 
+## Quaternius (CC0), ABYSS (CC0)
+
+| Asset | Source |
+| --- | --- |
+| `anims` | Quaternius Universal Animation Library 1 and 2, Standard (CC0, quaternius.com), retargeted |
+
 ## Smithsonian Institution (CC0)
 
 | Asset | Source |
@@ -111,24 +135,54 @@ Written by `tools/assets/manifest.mjs` from the record that sits beside every as
 
 | Asset | How |
 | --- | --- |
-| `coconut` | original geometry (Blender/Python); surfaces from Poly Haven scans (CC0) |
-| `coconut_green` | original geometry (Blender/Python); surfaces from Poly Haven scans (CC0) |
-| `fish_queen_angelfish` | original (parametric fish builder, tools/assets/fish) |
-| `fish_red_snapper` | original (parametric fish builder, tools/assets/fish) |
+| `banana_plant` | original geometry (Python and Blender) and original textures |
+| `coconut` | original geometry (Python and Blender) and original textures |
+| `coconut_green` | original geometry (Python and Blender) and original textures |
+| `crab` | original (built by tools/assets/fish) |
+| `eagle_ray` | original (built by tools/assets/fish) |
+| `fish_blue_tang` | original (built by tools/assets/fish) |
+| `fish_bluestriped_grunt` | original (built by tools/assets/fish) |
+| `fish_bonefish` | original (built by tools/assets/fish) |
+| `fish_flying_fish` | original (built by tools/assets/fish) |
+| `fish_great_barracuda` | original (built by tools/assets/fish) |
+| `fish_lookdown` | original (built by tools/assets/fish) |
+| `fish_mahi_mahi` | original (built by tools/assets/fish) |
+| `fish_nassau_grouper` | original (built by tools/assets/fish) |
+| `fish_pale_lantern` | original (built by tools/assets/fish) |
+| `fish_permit` | original (built by tools/assets/fish) |
+| `fish_porcupinefish` | original (built by tools/assets/fish) |
+| `fish_porgy` | original (built by tools/assets/fish) |
+| `fish_queen_angelfish` | original (built by tools/assets/fish) |
+| `fish_red_snapper` | original (built by tools/assets/fish) |
 | `fish_sergeant_major` | original (built by tools/assets/fish) |
-| `fish_tarpon` | original (parametric fish builder, tools/assets/fish) |
+| `fish_squirrelfish` | original (built by tools/assets/fish) |
+| `fish_stoplight_parrotfish` | original (built by tools/assets/fish) |
+| `fish_tarpon` | original (built by tools/assets/fish) |
+| `fish_wahoo` | original (built by tools/assets/fish) |
 | `fish_yellowtail_snapper` | original (built by tools/assets/fish) |
-| `hut_a` | original geometry (Blender/Python); surfaces from Poly Haven scans (CC0) |
-| `hut_b` | original geometry (Blender/Python); surfaces from Poly Haven scans (CC0) |
-| `lighthouse` | original geometry (Blender/Python); surfaces from Poly Haven scans (CC0) |
-| `market` | original geometry (Blender/Python); surfaces from Poly Haven scans (CC0) |
-| `palm_a` | original geometry (Blender/Python); surfaces from Poly Haven scans (CC0) |
-| `palm_b` | original geometry (Blender/Python); surfaces from Poly Haven scans (CC0) |
-| `palm_c` | original geometry (Blender/Python); surfaces from Poly Haven scans (CC0) |
-| `palm_young` | original geometry (Blender/Python); surfaces from Poly Haven scans (CC0) |
-| `rods` | original geometry (Blender/Python); surfaces from Poly Haven scans (CC0) |
-| `rowboat` | original geometry (Blender/Python); surfaces from Poly Haven scans (CC0) |
-| `shack` | original geometry (Blender/Python); surfaces from Poly Haven scans (CC0) |
+| `gear` | original (Python geometry and bake) |
+| `gull` | original (built by tools/assets/fish) |
+| `hut_a` | original geometry (Python and Blender); surfaces made from Poly Haven scans: old_planks_02 rough_wood wood_planks_grey wood_peeling_paint_weathered rust_coarse_01 rusty_metal_02 hessian_230 reed_roof_04 |
+| `hut_b` | original geometry (Python and Blender); surfaces made from Poly Haven scans: old_planks_02 rough_wood wood_planks_grey wood_peeling_paint_weathered rust_coarse_01 rusty_metal_02 hessian_230 reed_roof_04 bamboo_wall_03 |
+| `jelly` | original (built by tools/assets/fish) |
+| `lighthouse` | original geometry (Python and Blender); surfaces made from Poly Haven scans: old_planks_02 rough_wood wood_planks_grey wood_peeling_paint_weathered rust_coarse_01 rusty_metal_02 hessian_230 reed_roof_04 white_sandstone_blocks_02 white_rough_plaster |
+| `market` | original geometry (Python and Blender); surfaces made from Poly Haven scans: old_planks_02 rough_wood wood_planks_grey wood_peeling_paint_weathered rust_coarse_01 rusty_metal_02 hessian_230 reed_roof_04 |
+| `outboard` | original geometry (Python and Blender) and original textures |
+| `palm_a` | original geometry (Python and Blender); surfaces made from Poly Haven scans: palm_tree_bark |
+| `palm_b` | original geometry (Python and Blender); surfaces made from Poly Haven scans: palm_tree_bark |
+| `palm_c` | original geometry (Python and Blender); surfaces made from Poly Haven scans: palm_tree_bark |
+| `palm_young` | original geometry (Python and Blender); surfaces made from Poly Haven scans: palm_tree_bark |
+| `rods` | original geometry (Python and Blender); surfaces made from Poly Haven scans: weathered_brown_planks |
+| `rowboat` | original geometry (Python and Blender); surfaces made from Poly Haven scans: wood_peeling_paint_weathered weathered_brown_planks old_planks_02 green_rough_planks rough_wood rust_coarse_01 brown_leather |
+| `shack` | original geometry (Python and Blender); surfaces made from Poly Haven scans: old_planks_02 rough_wood wood_planks_grey wood_peeling_paint_weathered rust_coarse_01 rusty_metal_02 hessian_230 reed_roof_04 |
+| `turtle` | original (built by tools/assets/fish) |
+| `village` | original geometry (Python and Blender); surfaces made from Poly Haven scans: old_planks_02 rough_wood wood_planks_grey wood_peeling_paint_weathered rust_coarse_01 rusty_metal_02 hessian_230 reed_roof_04 |
+
+## undefined (undefined)
+
+| Asset | Source |
+| --- | --- |
+| `undefined` |  |
 
 ## Field recordings
 
@@ -157,17 +211,13 @@ Cut, cleaned, layered and looped into the sounds of the game.
 | Royal National Park, NSW, Australia - campfire by marley lagoon | Jeremy Hegge (radio aporee) | Public Domain Mark 1.0 | https://archive.org/details/aporee_40321_46050 |
 | Helsinki, Finland - Rowing to Vartiosaari | erno.raitanen (radio aporee) | Public Domain Mark 1.0 | https://archive.org/details/aporee_16396_19003 |
 | Phewa Lake, Pokhara, Nepal - Rowing to Bahari Temple island | RorySmith (radio aporee) | Public Domain Mark 1.0 | https://archive.org/details/aporee_22939_26641 |
-| Rowing on the Meare, Thorpeness, UK | David Pitt (radio aporee) | Public Domain Mark 1.0 | https://archive.org/details/aporee_66988_77511 |
 | Piazza del Porto, 8, 08020 La Caletta NU, Italy - boat rope | maciej janasik (radio aporee) | Public Domain Mark 1.0 | https://archive.org/details/aporee_63401_72939 |
 | Marseille, Provence-Alpes-Côte d'Azur, Frankreich - Ships Rope and Seagulls at Frioul | Snufkin (radio aporee) | Public Domain Mark 1.0 | https://archive.org/details/aporee_71930_84002 |
 | Jetty in Harbour, Sjøgata 41, 9008 Tromsø / Romsa, North Norway / Sápmi - Creaking Jetty | anguscarlyle (radio aporee) | Public Domain Mark 1.0 | https://archive.org/details/aporee_64136_73985 |
 | Nötö - Evening swim on Nötö | diarmuidprendergast (radio aporee) | Public Domain Mark 1.0 | https://archive.org/details/aporee_53852_61570 |
 | Viaducto de Conchi - Footsteps on a wooden bridge | Felix BLUME (radio aporee) | Public Domain Mark 1.0 | https://archive.org/details/aporee_37135_42540 |
-| 1305 W Mt Royal Ave, Baltimore, MD 21217美国 - Footsteps in the grass | zjiang02 (radio aporee) | Public Domain Mark 1.0 | https://archive.org/details/aporee_61759_71054 |
 | 2am King St, Aldeburgh, Suffolk, UK - Gulls | david.j.pitt (radio aporee) | Public Domain Mark 1.0 | https://archive.org/details/aporee_53971_61695 |
 | St Leonards-On-Sea, Hastings, England, United Kingdom - Hastings Beach: Gull Flock and Evening Shoreline | Tiago CarvE (radio aporee) | Public Domain Mark 1.0 | https://archive.org/details/aporee_72526_84684 |
-| 8 Quai Napoléon, 20000 Ajaccio, France - Motor Boat | kaoss012 (radio aporee) | Public Domain Mark 1.0 | https://archive.org/details/aporee_57817_66187 |
-| Umultowo, Poznan, Polska - fishing | maciej janasik (radio aporee) | Public Domain Mark 1.0 | https://archive.org/details/aporee_61394_70611 |
 | Thunderstorm soundscape, Sunrise Site, Rocky Mountain National Park | NPS / J. Job | Public domain (US National Park Service) | https://www.nps.gov/romo/learn/photosmultimedia/sounds-ambient-soundscapes.htm |
 | Thunderstorm soundscape 2, Sunrise Site, Rocky Mountain National Park | NPS / J. Job | Public domain (US National Park Service) | https://www.nps.gov/romo/learn/photosmultimedia/sounds-ambient-soundscapes.htm |
 | Strong wind in the trees, Lower Geyser Basin, Yellowstone | NPS / Peter Comley | Public domain (US National Park Service) | https://www.nps.gov/yell/learn/photosmultimedia/sounds-soundscapes.htm |
@@ -179,26 +229,19 @@ Cut, cleaned, layered and looped into the sounds of the game.
 | Humpback vocalizations with snapping shrimp, American Samoa | NOAA PMEL Acoustics Program | Public domain (US Government work, NOAA) | https://www.pmel.noaa.gov/acoustics/multimedia.html |
 | Damselfish and reef, American Samoa hydrophone | NOAA PMEL Acoustics Program | Public domain (US Government work, NOAA) | https://www.pmel.noaa.gov/acoustics/multimedia.html |
 | Swish: bamboo stick | qubodup | CC0 1.0 | https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes |
-| 20 rustles of dry leaves | qubodup | CC0 1.0 | https://opengameart.org/content/20-rustles-dry-leaves |
 | Water splash and sand footsteps | Peludo | CC0 1.0 | https://opengameart.org/content/water-splash-and-sand-footsteps |
 | Fantozzi's footsteps | Fantozzi, cut by qubodup | CC0 1.0 | https://opengameart.org/content/fantozzis-footsteps-grasssand-stone |
-| 100 CC0 SFX #2 | rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-sfx-2 |
 | 40 CC0 water / splash / slime SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/40-cc0-water-splash-slime-sfx |
 | 100 CC0 metal and wood SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
-| 80 CC0 RPG SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/80-cc0-rpg-sfx |
 | 12 coin sound effects | StarNinjas | CC0 1.0 | https://opengameart.org/content/12-coin-sound-effects |
-| Coin drop | Vinrax | CC0 1.0 | https://opengameart.org/content/coin-drop |
-| 10 book page flips | StarNinjas | CC0 1.0 | https://opengameart.org/content/10-book-page-flips |
 | Object dropping into water | angeloyazar | CC0 1.0 | https://opengameart.org/content/object-dropping-into-water-0 |
 | 7 eating crunches | StarNinjas | CC0 1.0 | https://opengameart.org/content/7-eating-crunches |
-| Apple bite | AntumDeluge | CC0 1.0 | https://opengameart.org/content/apple-bite |
 | Clock wind sounds | BMacZero (Brian MacIntosh) | CC0 1.0 | https://opengameart.org/content/clock-wind-sounds |
 | Clock wind sounds | BMacZero (Brian MacIntosh) | CC0 1.0 | https://opengameart.org/content/clock-wind-sounds |
 | Clock wind sounds | BMacZero (Brian MacIntosh) | CC0 1.0 | https://opengameart.org/content/clock-wind-sounds |
 | Clock wind sounds | BMacZero (Brian MacIntosh) | CC0 1.0 | https://opengameart.org/content/clock-wind-sounds |
 | Clock wind sounds | BMacZero (Brian MacIntosh) | CC0 1.0 | https://opengameart.org/content/clock-wind-sounds |
 | Door open, door close set | qubodup | CC0 1.0 | https://opengameart.org/content/door-open-door-close-set |
-| Tree creaking | Department64, cleaned by AntumDeluge | CC0 1.0 | https://opengameart.org/content/tree-creaking |
 | Sound Effects Pack: Human/gasp1.wav | OwlishMedia | CC0 1.0 | https://opengameart.org/content/sound-effects-pack |
 | Sound Effects Pack: Paper/pageturn1.wav | OwlishMedia | CC0 1.0 | https://opengameart.org/content/sound-effects-pack |
 | Sound Effects Pack: Footsteps/grass_footsteps.wav | OwlishMedia | CC0 1.0 | https://opengameart.org/content/sound-effects-pack |

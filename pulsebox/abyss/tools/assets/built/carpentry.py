@@ -27,7 +27,7 @@ class Yard:
         if s.hi:
             if len(p) == 2 and n > 2: t = np.linspace(0, 1, n)[:, None]; L = np.linalg.norm(p[1] - p[0]); p = p[0] + (p[1] - p[0]) * t + q.normal(0, bend, (n, 3)) * np.minimum(1, L / 2) * np.r_[0, np.ones(n - 2), 0][:, None]
         else: sides, caps = (5 if s.L == 1 else 3), ''; q.random()
-        rr = np.linspace(*r, len(p)) if np.iterable(r) else np.full(len(p), r); pole(g, p, rr, sides, s.R[row], 'timber', q.random() if u0 is None else u0, caps=caps, end=s.R['end'], C=s.tint(.8, 1.) if c is None else np.asarray(c, float), rough=rough * .5 if s.hi else 0, rng=q, tag='pole')
+        rr = np.interp(np.linspace(0, 1, len(p)), np.linspace(0, 1, len(r)), r) if np.iterable(r) else np.full(len(p), r); pole(g, p, rr, sides, s.R[row], 'timber', q.random() if u0 is None else u0, caps=caps, end=s.R['end'], C=s.tint(.8, 1.) if c is None else np.asarray(c, float), rough=rough * .5 if s.hi else 0, rng=q, tag='pole', vrep=max(1, int(round(2 * np.pi * float(np.max(rr)) / (2.3 * s.R[row].h)))) if s.hi else 1)
     def rope(s, pts, r=.007, sides=5, closed=False, g=None, c=None):
         if s.L < 2: pole(s.g if g is None else g, pts, r, sides if s.hi else 3, s.R['rope'], 'timber', s.rng.random(), closed=closed, mirror=False, C=c, tag='rope')
     def lash(s, c, axis, r, w=.05, turns=2, k=7):
@@ -63,6 +63,25 @@ class Yard:
                 else: s.board(A, B, w, t, out, row, 1, 0, c, faces='tb', caps='', g=g)
             x += w
 
+    def lapped(s, p0, p1, y0, y1, out, tint, cut=None, holes=(), inner=True, rows=('paint_a', 'paint_b'), e=(.175, .35, 1.2), shade=(.80, 1.)):
+        """boards lying flat, each lapped over the one below. cut(y) -> (f0, f1, d0, d1): share of the wall kept at height y and how fast both ends move with y; holes = (s0, s1, ya, yb)"""
+        r = s.rng; g = s.g; R = s.R; p0, p1, out = np.array([p0[0], 0, p0[1]], float), np.array([p1[0], 0, p1[1]], float), np.array([out[0], 0, out[1]], float); W = np.linalg.norm(p1 - p0); T = (p1 - p0) / W; e = e[s.L]; n = int(np.ceil((y1 - y0) / e - .02)); up = unit(out + UP * (.085 if s.hi else 0)); sy = np.sign(np.cross(up, T)[1])
+        ys = [y0 + i * e for i in range(n)] + [y1]
+        for i in range(n):
+            y, h = ys[i], ys[i + 1] - ys[i]
+            if h < .03: continue
+            m = y + h / 2; f0, f1, d0, d1 = cut(m) if cut else (0, 1, 0, 0); spans = [(max(0, f0) * W, min(1, f1) * W, d0 * sy if f0 > 0 else 0, d1 * sy if f1 < 1 else 0)]
+            for ho in holes:
+                if y + h > ho[2] + .05 and y < ho[3] - .05: spans = [q for a, b, k0, k1 in spans for q in ((a, min(b, ho[0]), k0, 0), (max(a, ho[1]), b, 0, k1)) if q[1] - q[0] > .05]
+            for a, b, k0, k1 in spans:
+                if b - a < .06: continue
+                A, B = p0 + T * a + UP * m, p0 + T * b + UP * m; row = rows[0] if r.random() < .6 else rows[1]; u = r.random(); k = dict(u0=u, end=R['end'], tag='wall', skew=(k0, k1)); sg = max(1, int(round((b - a) / 2.4)))
+                if s.hi:
+                    plank(g, A + out * .008, B + out * .008, h + .018, .019, up, R[row], 'timber', .003, sg, faces='ts', caps='ab' if k0 or k1 else '', C=s.tint(*shade, tint), **k)
+                    if inner: plank(g, A + out * .008, B + out * .008, h + .018, .019, up, R['plank_a'], 'timber', 0, sg, faces='b', caps='', C=s.tint(.8, 1.), **k)
+                else:
+                    plank(g, A, B, h, .02, out, R[row], 'timber', 0, 1, faces='t', caps='', C=s.tint(shade[0] * .9, shade[1] * .86, tint), **k)
+                    if inner: plank(g, A, B, h, .02, out, R['plank_a'], 'timber', 0, 1, faces='b', caps='', C=s.tint(.8, 1.), **k)
     def corrugated(s, o, across, down, w, l, c=(1, 1, 1), pitch=.076, amp=.0095, seg=2, sag=.01, row='roof_iron', mat='iron'):
         """one sheet of roofing: corner o, unit vectors across and down the slope"""
         r = s.rng; X, Y = unit(np.asarray(across, float)), unit(np.asarray(down, float)); Z = unit(np.cross(Y, X)); Z = Z if Z[1] > 0 else -Z; ro = s.R[row]; n = int(round(w / pitch)) * 4 if s.L == 0 else (3 if s.L == 1 else 1); x = np.linspace(0, w, n + 1); y = np.linspace(0, l, (seg if s.L == 0 else 1) + 1); h = np.cos(x / pitch * 2 * np.pi) * amp if s.L == 0 else 0 * x
@@ -70,7 +89,7 @@ class Yard:
         dh = -np.sin(x / pitch * 2 * np.pi) * amp * 2 * np.pi / pitch if s.L == 0 else 0 * x; N = unit(Z[None] - X[None] * dh[:, None]); N = np.broadcast_to(N[None], P.shape); uv = np.stack(np.broadcast_arrays((u0 + x / 2.)[None, :], (v0 + y / 2.)[:, None]), -1); g0 = len(s.g.p); s.g.grid(P, uv, mat, N=N, C=s.tint(.85, 1., c), tag='iron'); q = Geo(); q.p = s.g.p[g0:]; orient(q)
         if s.L == 0:
             for yy in (.10, l - .08):
-                for k in range(1, int(w / pitch), 3): s.nail(np.asarray(o, float) + X * k * pitch + Y * yy + Z * (amp + .001), Z, .009, 'rust')
+                for k in range(1, int(w / pitch), 4): s.nail(np.asarray(o, float) + X * k * pitch + Y * yy + Z * (amp + .001), Z, .009, 'rust')
 
     def thatch(s, eave, ridge, along, half, n=9, H=.56, lift=.065, seg=14, tint=(1, 1, 1), droop=.10, fringe=2, taper=0.):
         """courses of reed on one slope. eave, ridge = points on the centre line of the slope; along = unit vector of the eave; half = half length (at the eave)"""
@@ -86,12 +105,12 @@ class Yard:
             for a, b, v in prof: hx = lerp(hl, hu, a / H if H else 0); dn = (1 - a / H); q.append(low + X * (f * hx + j(.006))[:, None] + D * (a + j(.018) * dn)[:, None] + Z * (b + j(.010) * dn - ed * droop * (.35 + .65 * dn))[:, None])
             P = np.stack(q, 0); vv = np.array([lerp(ro.v0, ro.v1, v) for *_, v in prof]); N = np.broadcast_to(unit(Z + UP * .1), P.shape).copy(); N[-1] = unit(Z - D * .5); N = unit(N + X * (f * ed * .9)[None, :, None]); g0 = len(s.g.p); C = np.ones(P.shape) * s.tint(.86, 1., tint) * np.array([.72, .94, 1.] if fr == 0 and s.L < 2 else [.85, .97, .92] if s.L < 2 else [.75, 1.])[:, None, None]
             s.g.grid(P, np.stack(np.broadcast_arrays(u[None], vv[:, None]), -1), 'thatch', N=N, C=C, tag='thatch'); w = Geo(); w.p = s.g.p[g0:]; orient(w)
-    def lining(s, eave, ridge, along, half, n=8, seg=6):
+    def lining(s, eave, ridge, along, half, n=8, seg=6, taper=0.):
         """the underside of the thatch, in bands, facing down into the room"""
         if s.L == 2: n, seg = 1, 1
         elif s.L == 1: n, seg = 4, 2
         e, t_ = np.asarray(eave, float), np.asarray(ridge, float); X = unit(np.asarray(along, float)); D = t_ - e; f = np.linspace(-1, 1, seg + 1); Z = unit(np.cross(X, D)); Z = Z if Z[1] < 0 else -Z; q = Geo()
-        for i in range(n): ro = s.R[f'course{i % 2}']; P = np.stack([e + D * a + X * f[:, None] * half + Z * o for a, o in ((i / n, .0), ((i + 1) / n, .028 if s.hi else 0))], 0); q.grid(P, np.stack(np.broadcast_arrays((s.rng.random() + f * half / ro.tile)[None], lerp(ro.v0, ro.v1, np.array([.74, .12]))[:, None]), -1), 'thatch', N=np.broadcast_to(Z, P.shape), C=s.tint(.75, .9), tag='lining')
+        for i in range(n): ro = s.R[f'course{i % 2}']; P = np.stack([e + D * a + X * f[:, None] * (half - taper * a) + Z * o for a, o in ((i / n, .0), ((i + 1) / n, .028 if s.hi else 0))], 0); q.grid(P, np.stack(np.broadcast_arrays((s.rng.random() + f * half / ro.tile)[None], lerp(ro.v0, ro.v1, np.array([.74, .12]))[:, None]), -1), 'thatch', N=np.broadcast_to(Z, P.shape), C=s.tint(.75, .9), tag='lining')
         orient(q); s.g += q
     def ridge(s, a, b, r=.15, sticks=5, tint=(.92, .92, .92)):
         """rolled bundle over the ridge with crossed sticks"""

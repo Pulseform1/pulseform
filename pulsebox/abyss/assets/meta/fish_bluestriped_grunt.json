@@ -1,0 +1,14 @@
+{
+ "id": "fish_bluestriped_grunt",
+ "kind": "model",
+ "file": "models/fish_bluestriped_grunt.glb",
+ "bytes": 324452,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "fish"
+ ],
+ "common": "Bluestriped grunt",
+ "latin": "Haemulon sciurus"
+}

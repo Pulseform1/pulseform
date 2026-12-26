@@ -1,0 +1,13 @@
+{
+ "id": "eagle_ray",
+ "kind": "model",
+ "file": "models/eagle_ray.glb",
+ "bytes": 237680,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "animal",
+  "sea"
+ ]
+}

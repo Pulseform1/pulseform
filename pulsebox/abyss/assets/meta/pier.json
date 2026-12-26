@@ -2,7 +2,7 @@
  "id": "pier",
  "kind": "model",
  "file": "models/pier.glb",
- "bytes": 2051788,
+ "bytes": 1431524,
  "lods": 3,
  "variants": [
   "modular_wooden_pier_poles",

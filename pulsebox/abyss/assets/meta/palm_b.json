@@ -2,8 +2,8 @@
  "id": "palm_b",
  "kind": "model",
  "file": "models/palm_b.glb",
- "bytes": 727656,
- "source": "original geometry (Blender/Python); surfaces from Poly Haven scans (CC0)",
+ "bytes": 728076,
+ "source": "original geometry (Python and Blender); surfaces made from Poly Haven scans: palm_tree_bark",
  "author": "original",
  "licence": "CC0",
  "tags": [

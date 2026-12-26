@@ -1,0 +1,14 @@
+{
+ "id": "fish_tarpon",
+ "kind": "model",
+ "file": "models/fish_tarpon.glb",
+ "bytes": 322040,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "fish"
+ ],
+ "common": "Atlantic tarpon",
+ "latin": "Megalops atlanticus"
+}

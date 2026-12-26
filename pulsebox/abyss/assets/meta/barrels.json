@@ -2,7 +2,7 @@
  "id": "barrels",
  "kind": "model",
  "file": "models/barrels.glb",
- "bytes": 1874244,
+ "bytes": 1143188,
  "lods": 3,
  "variants": [
   "barrels"

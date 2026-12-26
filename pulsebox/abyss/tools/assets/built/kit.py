@@ -64,6 +64,7 @@ class Geo:
         sc = np.broadcast_to(np.asarray(scale, float), (3,)); M = (np.eye(3) if R is None else R)
         for q in s.p:
             q['P'] = (q['P'] * sc) @ M.T + np.asarray(t, float); q['N'] = unit((q['N'] / sc) @ M.T)
+            if 'off' in q: q['off'] = (q['off'] * sc) @ M.T; q['offN'] = unit((q['offN'] / sc) @ M.T)
             if np.prod(sc) < 0: q['I'] = q['I'][:, ::-1]
         return s
     def tint(s, c):
@@ -149,6 +150,9 @@ def plank(g, a, b, w, t, up, row, mat='m', bev=.004, seg=1, u0=0., fit=True, fli
         for e, sk in ((0, skew[0]), (-1, skew[1])):
             if sk: P[e] += T * ((P[e] - path[e]) @ SS[e])[:, None] * sk
         g.grid(P, np.stack(np.broadcast_arrays((u + du)[:, None], np.asarray(vs, float)[None]), -1), mat, N=N, C=C, tag=tag)
+        # occlusion is sampled well inside the face, so a lap or a neighbour only shades the board near it
+        n_ = len(pts); m0, m1 = (1, 2) if n_ == 4 else (0, 1); acr = P[:, m1] - P[:, m0]; wa = np.linalg.norm(acr, axis=1).max(); k_ = min(.42 if tag == 'wall' else .34, (.09 if tag == 'wall' else .035) / max(wa, 1e-6)); off = np.empty_like(P); off[:, :m0 + 1] = (P[:, m0] + acr * k_)[:, None] - P[:, :m0 + 1]; off[:, m1:] = (P[:, m1] - acr * k_)[:, None] - P[:, m1:]
+        le = min(.17 if tag == 'wall' else .03, L / seg * .3); off[0] += T * le; off[-1] -= T * le; fnm = nr[1] if n_ == 4 else nr[0]; g.p[-1]['off'] = off.reshape(-1, 3); g.p[-1]['offN'] = np.repeat((SS * fnm[0] + UU * fnm[1])[:, None], n_, 1).reshape(-1, 3)
         return P
     e = r * .6 * k; ct = cup
     if 't' in faces:
@@ -168,7 +172,7 @@ def plank(g, a, b, w, t, up, row, mat='m', bev=.004, seg=1, u0=0., fit=True, fli
         fan(g, ring, T * sg, uv, mat, C, tag)
     return g
 
-def pole(g, pts, r, sides, row, mat='m', u0=0., caps='', end=None, mirror=True, rough=0., rng=None, squash=1., C=None, closed=False, tag='', up=None, vspan=(0, 1), dome=0.):
+def pole(g, pts, r, sides, row, mat='m', u0=0., caps='', end=None, mirror=True, rough=0., rng=None, squash=1., C=None, closed=False, tag='', up=None, vspan=(0, 1), dome=0., vrep=1):
     """round pole / rope / wire along a path. The texture row is wrapped forwards and back so that there is no seam."""
     pts = np.asarray(pts, float); n = len(pts); r = np.broadcast_to(np.asarray(r, float), (n,)).copy(); S, U, T = frames(pts, up, closed)
     if closed: pts, S, U, T, r = np.vstack([pts, pts[:1]]), np.vstack([S, S[:1]]), np.vstack([U, U[:1]]), np.vstack([T, T[:1]]), np.r_[r, r[0]]; n += 1
@@ -178,7 +182,7 @@ def pole(g, pts, r, sides, row, mat='m', u0=0., caps='', end=None, mirror=True, 
     P = pts[:, None] + S[:, None] * (rr * ca)[..., None] + U[:, None] * (rr * sa * squash)[..., None]
     slope = np.gradient(r, arclen(pts) + np.arange(n) * 1e-9) if n > 1 else np.zeros(n)
     N = unit(S[:, None] * ca[None, :, None] + U[:, None] * (sa / squash)[None, :, None] - T[:, None] * slope[:, None, None])
-    f = np.linspace(0, 1, sides + 1); v = (1 - abs(2 * f - 1)) if mirror else f; v = vspan[0] + v * (vspan[1] - vspan[0]); V = lerp(row.v0, row.v1, v)
+    f = np.linspace(0, 1, sides + 1); v = (1 - abs(2 * ((f * vrep) % 1.) - 1)) if mirror else f; v = vspan[0] + v * (vspan[1] - vspan[0]); V = lerp(row.v0, row.v1, v)
     u = u0 + arclen(pts) / row.tile
     g.grid(P, np.stack(np.broadcast_arrays(u[:, None], V[None]), -1), mat, N=N, C=C, tag=tag)
     C0 = C
@@ -210,9 +214,10 @@ def lathe(g, prof, seg, uvf, mat='m', c=(0, 0, 0), a0=0., a1=2 * np.pi, C=None, 
     return g
 
 def prism(g, poly, t, O, X, Y, face, rim, mat='m', bev=.003, C=None, tag='', two=True, tris=None):
-    """flat shape cut from a board: polygon (x, y) counter-clockwise in the plane X,Y at O, thickness t along Z = X x Y, bevelled rim.
+    """flat shape cut from a board: polygon (x, y) in the plane X,Y at O, thickness t along Z = X x Y, bevelled rim.
     face(p2) -> uv for points of the flat sides; rim = Row for the edge"""
-    poly = np.asarray(poly, float); n = len(poly); X, Y = unit(X), unit(Y); Z = np.cross(X, Y); O = np.asarray(O, float)
+    poly = np.asarray(poly, float); n = len(poly); X, Y = unit(X), unit(Y); Z = np.cross(X, Y); O = np.asarray(O, float); q_ = np.roll(poly, -1, 0)
+    if (poly[:, 0] * q_[:, 1] - poly[:, 1] * q_[:, 0]).sum() < 0: poly = poly[::-1]          # accept either direction
     e = np.roll(poly, -1, 0) - poly; en = unit(np.stack([e[:, 1], -e[:, 0]], 1)); pn = unit(en + np.roll(en, 1, 0)); k = 1 / np.maximum((pn * en).sum(1), .5)
     ins = poly - pn * (bev * k)[:, None]; w3 = lambda q, z: O + np.outer(q[:, 0], X) + np.outer(q[:, 1], Y) + Z * z
     if tris is None: tris = earcut(ins)
@@ -262,15 +267,20 @@ def occluder(geos, ground=None, extra=None):
     if ground is not None:
         lo = np.min([v.min(0) for v in V], 0); hi = np.max([v.max(0) for v in V], 0); m = 6; V.append(np.array([[lo[0]-m, ground, lo[2]-m], [hi[0]+m, ground, lo[2]-m], [hi[0]+m, ground, hi[2]+m], [lo[0]-m, ground, hi[2]+m]])); F.append(np.array([[0, 2, 1], [0, 3, 2]]) + k); k += 4
     return BVHTree.FromPolygons(np.vstack(V).tolist(), np.vstack(F).tolist(), all_triangles=True, epsilon=0.)
-def bake_ao(g, bvh, rays=40, dist=1.2, power=1., lo=.0, pull=.12, falloff=1., bias=.0015, two_sided=()):
-    """returns per-patch arrays of openness 0..1 at every vertex; sample points are pulled into the faces so that touching boards do not turn black"""
+def bake_ao(g, bvh, rays=40, dist=1.2, power=1., lo=.0, inset=.03, falloff=1., bias=.0015, insets={'wall': .075}):
+    """openness 0..1 at every vertex, one array per patch. Sample points move in from the open edges of a patch (inset, metres), so that
+    touching or lapped boards do not turn a whole board black"""
     H = _hemi(rays); out = []; rc = bvh.ray_cast; rng = np.random.default_rng(5); cache = {}
     for q in g.p:
-        P, N, I = q['P'], q['N'], q['I']; acc = np.zeros(len(P)); cnt = np.zeros(len(P)); cen = P[I].mean(1); el = np.linalg.norm(P[I[:, 0]] - P[I[:, 1]], axis=1)
-        # average pulled position over the faces round a vertex
-        S = np.zeros_like(P); W = np.zeros(len(P))
-        for k in range(3): d = cen - P[I[:, k]]; L = np.linalg.norm(d, axis=1, keepdims=True); np.add.at(S, I[:, k], P[I[:, k]] + d * np.minimum(pull, .03 / np.maximum(L, 1e-6))); np.add.at(W, I[:, k], 1)
-        W[W == 0] = 1; S = np.where((W[:, None] > 0) & (np.abs(S).sum(1, keepdims=True) > 0), S / W[:, None], P); O = S + N * bias
+        P, N, I = q['P'], q['N'], q['I']; T = P[I]; f = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); ar = np.linalg.norm(f, axis=1); fn = f / np.maximum(ar, 1e-12)[:, None]; E = np.stack([np.linalg.norm(T[:, (i + 1) % 3] - T[:, i], axis=1) for i in range(3)], 1); hmin = ar / np.maximum(E.max(1), 1e-9)
+        if 'off' in q: N = q['offN']; O = P + q['off'] + N * bias
+        else:
+            # open edges (used by one triangle) push their two vertices inwards, along the face that lies there
+            e = np.sort(np.concatenate([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]), axis=1); _, inv, cnt = np.unique(e[:, 0] * len(P) + e[:, 1], return_inverse=True, return_counts=True); opn = cnt[inv.reshape(-1)] == 1; D_ = np.zeros_like(P); m = np.full(len(P), 1e9)
+            for i in range(3):
+                j = (i + 1) % 3; o_ = opn[i * len(I):(i + 1) * len(I)][:, None]; n = unit(np.cross(fn, T[:, j] - T[:, i])) * o_; np.add.at(D_, I[:, i], n); np.add.at(D_, I[:, j], n); np.minimum.at(m, I[:, i], hmin)
+            cen = T.mean(1); val = np.concatenate([(unit(cen - T[:, i]) * D_[I[:, i]]).sum(1) for i in range(3)]); vi = np.concatenate([I[:, 0], I[:, 1], I[:, 2]]); od = np.argsort(val, kind='stable'); best = np.zeros(len(P), int); best[vi[od]] = np.tile(np.arange(len(I)), 3)[od]
+            bn = fn[best]; D_ = D_ - (D_ * bn).sum(1, keepdims=True) * bn; L = np.linalg.norm(D_, axis=1); D_ = D_ / np.maximum(1, L / 1.42)[:, None]; m[m > 1e8] = 0; O = P + D_ * np.minimum(insets.get(q['tag'], inset), .38 * m)[:, None] + N * bias
         a = np.where(np.abs(N[:, 1:2]) < .9, [[0., 1., 0.]], [[1., 0., 0.]]); X = unit(np.cross(a, N)); Y = np.cross(N, X); res = np.empty(len(P))
         for i in range(len(P)):
             key = tuple(np.round(np.r_[O[i], N[i] * .1], 3))
@@ -292,6 +302,10 @@ def apply_ao(g, ao, strength=1., tintdark=(1., .96, .9)):
 def png(a, jpg=0):
     from PIL import Image
     a = np.clip(np.asarray(a) * 255 + .5, 0, 255).astype(np.uint8); b = io.BytesIO(); Image.fromarray(a).save(b, 'JPEG', quality=jpg, subsampling=0) if jpg else Image.fromarray(a).save(b, 'PNG', compress_level=1); return b.getvalue()
+def shrink(b, w, h):
+    """smaller copy of an encoded texture"""
+    from PIL import Image
+    o = io.BytesIO(); Image.open(io.BytesIO(b)).resize((w, h), Image.LANCZOS).save(o, 'PNG', compress_level=1); return o.getvalue()
 class Mat:
     def __init__(s, name, color=None, normal=None, orm=None, mode='OPAQUE', cutoff=.5, double=False, rough=1., metal=1., factor=(1, 1, 1, 1), emissive=None, emissive_tex=None, nscale=1., ext=None):
         s.__dict__.update(name=name, color=color, normal=normal, orm=orm, mode=mode, cutoff=cutoff, double=double, rough=rough, metal=metal, factor=factor, emissive=emissive, emissive_tex=emissive_tex, nscale=nscale, ext=ext)
@@ -308,7 +322,7 @@ def weld_prims(geo):
     for m, qs in by.items():
         k = 0; A = []; I = []
         for q in qs: A.append(np.hstack([q['P'], q['N'], q['UV'], q['C']])); I.append(q['I'] + k); k += len(q['P'])
-        A = np.vstack(A).astype(np.float32); I = np.vstack(I); key = np.round(A * [1e5]*3 + 0 if False else np.hstack([A[:, :3] * 1e5, A[:, 3:6] * 200, A[:, 6:8] * 2e4, A[:, 8:] * 255])).astype(np.int64)
+        A = np.vstack(A).astype(np.float32); I = np.vstack(I); key = np.round(np.hstack([A[:, :3] * 1e5, A[:, 3:6] * 200, A[:, 6:8] * 2e4, A[:, 8:] * 255])).astype(np.int64)
         _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); I = inv.reshape(-1)[I]; A = A[first]
         I = I[(I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 0] != I[:, 2])]; used = np.unique(I); re = np.full(len(A), -1); re[used] = np.arange(len(used)); out.append((m, A[used], re[I]))
     return out

@@ -329,7 +329,7 @@
 {
 "id": "pachira",
 "src": "ph:pachira_aquatica_01",
-"tex": 1024,
+"tex": {"color": 1024, "normal": 512, "data": 512},
 "lods": [
 9000,
 2400
@@ -433,7 +433,7 @@
 {
 "id": "barrels",
 "src": "ph:wooden_barrels_01",
-"tex": 1024,
+"tex": {"color": 1024, "normal": 512, "data": 512},
 "lods": [
 7000,
 1800,
@@ -532,7 +532,7 @@
 {
 "id": "radio",
 "src": "ph:vintage_radio_transceiver",
-"tex": 1024,
+"tex": 512,
 "lods": [
 9000,
 2000,
@@ -582,7 +582,7 @@
 {
 "id": "ocean_buoy",
 "src": "ph:ocean_buoy",
-"tex": 1024,
+"tex": {"color": 1024, "normal": 512, "data": 512},
 "lods": [
 7000,
 1800,
@@ -595,7 +595,7 @@
 {
 "id": "sea_marker",
 "src": "ph:lateral_sea_marker",
-"tex": 1024,
+"tex": {"color": 1024, "normal": 512, "data": 512},
 "lods": [
 6000,
 1600,
@@ -684,7 +684,7 @@
 {
 "id": "chest",
 "src": "ph:treasure_chest",
-"tex": 1024,
+"tex": {"color": 1024, "normal": 512, "data": 512},
 "lods": [
 9000,
 2200,
@@ -796,7 +796,7 @@
 {
 "id": "cannon",
 "src": "ph:cannon_01",
-"tex": 1024,
+"tex": {"color": 1024, "normal": 512, "data": 512},
 "lods": [
 7000,
 1700,
@@ -882,7 +882,7 @@
 {
 "id": "generator",
 "src": "ph:portable_generator",
-"tex": 1024,
+"tex": {"color": 1024, "normal": 512, "data": 512},
 "lods": [
 8000,
 1800,
@@ -908,7 +908,7 @@
 {
 "id": "pier",
 "src": "ph:modular_wooden_pier",
-"tex": 1024,
+"tex": {"color": 1024, "normal": 512, "data": 512},
 "lods": [
 9000,
 2400,

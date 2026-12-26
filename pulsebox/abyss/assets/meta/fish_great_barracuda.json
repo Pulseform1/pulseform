@@ -1,0 +1,14 @@
+{
+ "id": "fish_great_barracuda",
+ "kind": "model",
+ "file": "models/fish_great_barracuda.glb",
+ "bytes": 308788,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "fish"
+ ],
+ "common": "Great barracuda",
+ "latin": "Sphyraena barracuda"
+}

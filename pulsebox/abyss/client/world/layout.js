@@ -13,5 +13,11 @@ export const PROPS = [
   // logbook pages
   p('ocean_buoy', -84, 449, 0, { tz: 62, dy: -.35 }), p('mil_crate', -86.6, 446.2, 30, { solid: 1 }), p('logbook', -86.6, 446.2, 10, { dy: .5, log: 'log2' }), p('ship_pinnace', -300, -262, 214, { id: 'pinnace', y: -9.4, tz: 21, tx: -5, range: 2400 }), p('chest', -291, -250, 130, { y: 'bed', id: 'chest3' }), p('logbook', -291, -250, 130, { y: 'bed', dy: .62, log: 'log3' }), p('mil_crate', 0, 0, 40, { top: 'hollow', solid: 1 }), p('logbook', 0, 0, 40, { top: 'hollow', dy: .5, log: 'log4' }), p('picnic_table', 0, 0, 40, { top: 'hollow', ox: 2.6, oz: 1.2, solid: 1 }),
 ];
+// furniture and small things inside a building, in the building's own space (x, y, z from its origin; dir relative to it)
+export const INSIDE = { shack: [
+  { m: 'bed', at: [-1.92, .70, -.98], solid: 1 }, { m: 'mattress', at: [-1.92, 1.13, -.96] }, { m: 'bookshelf', at: [-2.10, .70, 1.02], dir: 90, solid: 1, s: .86 },
+  { m: 'table', at: [1.32, .70, 1.50], solid: .96 }, { m: 'radio', at: [1.58, 1.50, 1.58], dir: 192 }, { m: 'oil_lamp', at: [.92, 1.50, 1.66], s: .62, light: 1, glow: .34 }, { m: 'logbook', at: [1.08, 1.50, 1.36], dir: 172 }, { m: 'stool', at: [1.18, .70, .74], dir: 30 },
+  { m: 'chest', at: [1.35, .70, -1.60], solid: 1 }, { m: 'compass', at: [.98, 1.995, -1.92], dir: 24 }, { m: 'shell_conch', at: [1.34, 1.995, -1.90], dir: -40, s: 1.3 }, { m: 'hat_fisher', at: [1.72, 1.995, -1.90], dir: 20 }, { m: 'lantern_wood', at: [0, 2.40, 0], light: 1 }, { m: 'basket', at: [.22, .70, -1.72], dir: 15 }, { m: 'binoculars', at: [-1.98, 1.90, .78], dir: 70 },
+] };
 export const BUOYS = [ ['sea_marker', 62, 196], ['ocean_buoy', 236, 226], ['sea_marker', 318, 392], ['ocean_buoy', 214, -520], ['ocean_buoy', -250, -120], ['sea_marker', -340, 330], ['ocean_buoy', 640, -40], ['ocean_buoy', 392, -232] ];
 export const SPAWN = { x: -20.2, z: 88.6, yaw: Math.PI + .72 };

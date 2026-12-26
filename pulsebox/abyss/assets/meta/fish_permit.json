@@ -1,0 +1,14 @@
+{
+ "id": "fish_permit",
+ "kind": "model",
+ "file": "models/fish_permit.glb",
+ "bytes": 293116,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "fish"
+ ],
+ "common": "Permit",
+ "latin": "Trachinotus falcatus"
+}

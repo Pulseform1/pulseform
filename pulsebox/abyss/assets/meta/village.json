@@ -1,0 +1,12 @@
+{
+ "id": "village",
+ "kind": "model",
+ "file": "models/village.glb",
+ "bytes": 1149560,
+ "source": "original geometry (Python and Blender); surfaces made from Poly Haven scans: old_planks_02 rough_wood wood_planks_grey wood_peeling_paint_weathered rust_coarse_01 rusty_metal_02 hessian_230 reed_roof_04",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "built"
+ ]
+}

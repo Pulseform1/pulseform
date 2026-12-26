@@ -1,0 +1,13 @@
+{
+ "id": "turtle",
+ "kind": "model",
+ "file": "models/turtle.glb",
+ "bytes": 273456,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "animal",
+  "sea"
+ ]
+}

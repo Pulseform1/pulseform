@@ -3,7 +3,7 @@ import json, os, sys, time, requests
 from pathlib import Path
 import numpy as np
 from PIL import Image
-RAW = Path(os.environ.get('ABYSS_RAW', '/tmp/claude-0/s/533474443866/scratchpad/ab/raw')) / 'built'
+RAW = Path(os.environ.get('ABYSS_RAW') or Path(__file__).resolve().parents[3] / '.raw') / 'built'
 PH = RAW / 'ph'; PH.mkdir(parents=True, exist_ok=True)
 KEYS = {'color': 'Diffuse', 'normal': 'nor_gl', 'arm': 'arm', 'height': 'Displacement', 'rough': 'Rough', 'ao': 'AO'}
 

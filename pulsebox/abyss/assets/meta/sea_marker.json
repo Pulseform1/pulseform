@@ -2,7 +2,7 @@
  "id": "sea_marker",
  "kind": "model",
  "file": "models/sea_marker.glb",
- "bytes": 715156,
+ "bytes": 462960,
  "lods": 3,
  "variants": [
   "sea_marker"

@@ -1,0 +1,14 @@
+{
+ "id": "fish_lookdown",
+ "kind": "model",
+ "file": "models/fish_lookdown.glb",
+ "bytes": 293152,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "fish"
+ ],
+ "common": "Lookdown",
+ "latin": "Selene vomer"
+}

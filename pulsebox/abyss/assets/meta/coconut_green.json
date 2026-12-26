@@ -3,7 +3,7 @@
  "kind": "model",
  "file": "models/coconut_green.glb",
  "bytes": 63276,
- "source": "original geometry (Blender/Python); surfaces from Poly Haven scans (CC0)",
+ "source": "original geometry (Python and Blender) and original textures",
  "author": "original",
  "licence": "CC0",
  "tags": [
