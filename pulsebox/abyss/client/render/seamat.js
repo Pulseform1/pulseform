@@ -80,12 +80,12 @@ float shaded(vec3 p, vec3 n){ return 1.; }
 #endif
 // light bent by the waves above gathers into a moving net
 float net(vec3 p){ vec2 q = p.xz - uSun.xz * (p.y / max(uSun.y, .4)); float a = texture(tCaus, q * .083 + uTime * vec2(.0130, .0071)).r, b = texture(tCaus, vec2(q.y, -q.x) * .064 - uTime * vec2(.0083, .0117)).r; return min(a, b) * 3.1 - .70; }
-vec3 lampLight(vec3 p, vec3 n, float zone, vec3 v, float gl){ vec3 s = vec3(0.); for (int i = 0; i < LN; i++) { vec4 a = F[12 + i * 3]; if (a.w <= 0.) continue; vec4 c = F[14 + i * 3]; vec3 l = a.xyz - p; float d2 = dot(l, l), at = 1. - d2 * a.w * a.w; if (at > 0. && abs(c.w - zone) < .5) { vec4 b = F[13 + i * 3]; float d = sqrt(d2); l /= max(d, 1e-3); at *= 1.55 * at / (2.2 + d2 * .06);
+vec3 lampLight(vec3 p, vec3 n, float zone, vec3 v, float gl){ vec3 s = vec3(0.); for (int i = 0; i < LN; i++) { vec4 a = F[12 + i * 3]; if (a.w <= 0.) continue; vec4 c = F[14 + i * 3]; vec3 l = a.xyz - p; float d2 = dot(l, l), at = 1. - d2 * a.w * a.w; if (at > 0. && abs(c.w - zone) < .5) { vec4 b = F[13 + i * 3]; float d = sqrt(d2); l /= max(d, 1e-3); at *= at * min(1.6, .55 + d * .45) / (2.2 + d2 * .06);
     if (b.w > 0.) { float h = clamp((dot(-l, b.xyz) - 1. + b.w) / b.w, 0., 1.); h *= h; at *= h * (.22 + 1.5 * h * h * h); } float nl = dot(n, l) * .85 + .15; vec3 k = c.rgb / (1. + uK * d * 1.6) * at * max(nl, 0.);
     #ifdef GLOSS
       vec3 hv = normalize(l - v); k += k * pow(max(dot(n, hv), 0.), 34.) * gl * 6.;
     #endif
-    s += k; } } return s; }
+    s += k; } } return s / (1. + max(s.r, max(s.g, s.b)) * .16); }   /* soft at the bright end, so that a pale fish in the lamp keeps its scales */
 vec3 bump(vec3 N, vec3 p, vec2 u, vec3 m){ vec3 a = dFdx(p), b = dFdy(p); vec2 s = dFdx(u), t = dFdy(u); vec3 x = cross(b, N), y = cross(N, a), T = x * s.x + y * t.x, B = x * s.y + y * t.y; float k = max(dot(T, T), dot(B, B)); k = k > 0. ? inversesqrt(k) : 0.; return normalize(T * (m.x * k) + B * (m.y * k) + N * m.z); }`;
 
 const FRAG = /* glsl */`

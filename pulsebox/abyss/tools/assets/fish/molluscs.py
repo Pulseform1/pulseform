@@ -535,3 +535,153 @@ def giant_squid(path):
     info = dict(common='Giant squid', latin='Architeuthis dux', length=9., speed=.9, move=move)
     e0 = I.c + I.n * .02
     return finish('giant_squid', [(f'giant_squid_LOD{i}', m) for i, m in enumerate(L)], at, path, nsize=(1024, 512), osize=(256, 128), anchors=[('eye_l', e0), ('eye_r', e0 * FLIP)], info=info)
+
+
+# ------------------------------------------------------------------ chambered nautilus (Nautilus pompilius), 22 cm with its arms
+def nautilus(path):
+    """The shell is a logarithmic spiral round the X axis. COLOR_0: R = along an arm (1 at the tip), G = phase of the arm, B = hood and funnel (breathing)."""
+    at = Atlas(512, 512)
+    R0, GROW, A0, AX = .1080, np.log(3.2) / (2 * np.pi), np.radians(-62), np.array([0, .0215, -.0140])       # size at the lip, growth, where the lip stands, axis
+    TH = 2 * np.pi * .80
+
+    def shell(u, v):
+        """u: from the lip back along the spiral, v: from the keel over the flank to the middle of the coil"""
+        u, v = np.asarray(u, float), np.asarray(v, float)
+        th = u * TH
+        R = R0 * np.exp(-GROW * th)
+        W, c = .405 * R, .43 * R
+        be = np.clip(v / .62, 0, 1) * np.pi / 2
+        k = np.clip((v - .62) / .38, 0, 1)
+        rho = c + (R - c) * np.cos(be) ** .92 - (c - .020 * R) * k
+        x = W * np.sin(be) ** .95 * (1 - .20 * k ** 1.6)
+        # the lip runs forward on the flanks and has a shallow bay at the keel, where the funnel lies
+        a = A0 - th + np.exp(-th / .22) * (.12 * np.sin(np.pi * np.clip(v / .8, 0, 1)) - .05 * np.exp(-(v / .22) ** 2) + .16 * ss(.55, 1., v))
+        return np.stack([x, rho * np.sin(a), rho * np.cos(a)], -1) + AX
+    S = Patch(at, 'shell', (0, 0, 512, 216), shell, out=(1, 0, 0))
+    S.sg = float(np.sign((normals(S.P0) * (S.P0 - AX)).sum() + 1e-30)); S.N0 = (normals(S.P0) * S.sg).astype(F); S.N = S.N0
+    u, v = S.u, S.v
+    th = u * TH
+    n, m, g = fbm(th * 2.2, v * 5, 4, 3), fbm(th * 9, v * 16, 3, 4), fbm(th * 60, v * 70, 2, 6)
+    lines = th + .10 * np.sin(np.pi * v) - .12 * v                          # growth lines follow the lip
+    gl = .5 * np.sin(lines * 150 + 5 * n) + (fbm(lines * 38, v * 2.2, 3, 8) - .5) * 2.6
+    S.carve(.000035 * gl + .00008 * (m - .5) + .0012 * ss(.94, 1., v))
+    c = pwc([(0, '#dccfb8'), (.5, '#ece2ce'), (1, '#f7f1e5')], np.clip(.6 + .8 * (n - .5) + .3 * (m - .5) + .06 * gl, 0, 1))
+    # rust coloured flames on the older part only: narrow at the middle of the coil, broad on the flank, some over the keel
+    bend = .80 * np.sin(np.pi * np.clip(v * 1.1, 0, 1)) - 1.5 * v ** 1.6 + .34 * (fbm(th * 1.5 + 4, v * 2.6, 3, 9) - .5) * 2
+    ph = th * 4.4 + bend
+    i = np.floor(ph); fr = np.abs(ph - i - .5) * 2
+    h1, h2, h3 = hash2(i, 0 * i + 1, 5), hash2(i, 0 * i + 2, 7), hash2(i, 0 * i + 3, 9)
+    old = ss(1.00, 1.75, th + .55 * (h1 - .5) + .75 * ss(.25, .8, v))
+    end = ss(.02, .22, v + .22 * (h3 - .55) + .10 * (n - .5))               # most of them stop short of the keel
+    wd = (.30 + .34 * np.sin(np.pi * np.clip(v / .92, 0, 1) ** .62)) * (.72 + .5 * h2) * old * end + .16 * (m - .5) * old
+    flame = ss(.07, -.07, fr - wd) * ss(.985, .95, v) * ss(0, .25, old * end)
+    c = mix(c, pwc([(0, '#74321a'), (.5, '#9a4a26'), (1, '#b7693c')], np.clip(.5 + 1.1 * (m - .5) + .5 * (n - .5) - .10 * gl, 0, 1)), flame * .95)
+    film = ss(3.72, 4.0, th + .30 * (n - .5) + .25 * ss(.2, .8, v) - .1)    # the dark film behind the hood
+    c = mix(c, '#241c1a', film * .94)
+    c = mix(c, '#b9a890', ss(.93, .985, v) * .6 * (1 - film)); c = mix(c, '#8d7a62', bell(th - .015, .02) * .45); c = c * (1 + .06 * (g - .5))[..., None]
+    S.put(c, 1, .24 + .10 * (m - .5) + .2 * film, 0, 1 - .25 * ss(.95, 1., v))
+
+    # the animal -------------------------------------------------------------------------------------------------------------------------------------------------
+    rot = lambda y, z: AX + np.array([0, y, z])                            # offsets from the axis of the shell
+
+    def flesh(P, seed=3):
+        n, m, g = fbm3(P * 60, 4, seed), fbm3(P * 260, 3, seed + 1), fbm3(P * 1100, 2, seed + 2)
+        c = pwc([(0, '#8a6244'), (.4, '#ab8360'), (.75, '#cbab8a'), (1, '#e3cfb2')], np.clip(.5 + .9 * (n - .5) + .5 * (m - .5), 0, 1))
+        return c * (1 + .12 * (g - .5))[..., None], n, m, g
+    # centre line, half height and half width of the head: it fills the opening from the lip up to the hood
+    hs = [(0, -.020, .000, .036, .034), (.22, -.022, .020, .044, .0400), (.45, -.026, .040, .0425, .0395), (.66, -.034, .058, .0345, .0335), (.84, -.040, .073, .0225, .0225), (.95, -.0425, .0815, .0095, .0095), (1, -.043, .0835, .0005, .0005)]
+    hp = Path([rot(a, b) for _, a, b, _, _ in hs], up=(0, 1, 0))
+    hd = Patch(at, 'head', (0, 220, 200, 120), tube(hp, [(q, h, w) for q, _, _, h, w in hs]), out='away', wrap=True)
+    c, n, m, g = flesh(hd.P)
+    st = np.sin(2 * np.pi * (hd.v * 22 + .3 * (n - .5)))
+    fr = ss(.50, .80, hd.u)
+    hd.carve(.0011 * st * fr + .0006 * (m - .5))
+    c = mix(c, '#7a4a30', ss(.52, .66, fbm3(hd.P * [70, 70, 34], 4, 23)) * .62); c = mix(c, '#efe1c9', ss(.60, .72, fbm3(hd.P * 75, 4, 27)) * .5)
+    c = mix(c, '#4a2f22', np.clip(-st, 0, 1) * fr * .6); c = mix(c, '#3a2219', ss(.86, .97, hd.u) * .8)
+    hd.put(c, 1, .42, 0, 1 - .4 * np.clip(-st, 0, 1) * fr - .4 * ss(.8, 1., hd.u) - .5 * ss(.2, 0, hd.u))
+
+    MID = table([(0, .0490, .0205), (.10, .0520, .0245), (.24, .0465, .0380), (.42, .0345, .0530), (.60, .0190, .0660), (.78, .0010, .0770), (.92, -.0150, .0845), (1, -.0235, .0870)])
+    EDG = table([(0, .0350, .0080, .0060), (.10, .0395, .0035, .0105), (.24, .0430, .0010, .0230), (.42, .0425, -.0010, .0400), (.60, .0360, -.0050, .0560), (.78, .0260, -.0130, .0710), (.92, .0140, -.0210, .0820), (1, .0040, -.0250, .0865)])
+
+    def hood(u, v):
+        """The leathery shield over the opening. u: from the back edge on the coil to the tip in front, v: across"""
+        u, s = np.asarray(u, float), (2 * np.asarray(v, float) - 1)
+        m0, m1 = MID(u); w, e0, e1 = EDG(u)
+        q = np.maximum(np.cos(s * np.pi / 2), 0) ** .78
+        return AX + np.stack([w * np.sin(s * np.pi / 2), e0 + (m0 - e0) * q, e1 + (m1 - e1) * q], -1)
+    Hd = Patch(at, 'hood', (204, 220, 180, 120), hood, out=(0, 1, .4))
+    n, m = fbm3(Hd.P0 * 55, 4, 13), fbm3(Hd.P0 * 230, 3, 14)
+    dc, rc = cells3(Hd.P0 / .0046, 7, .9)
+    wart = ss(.55, .15, dc)
+    Hd.lift(.0014 * (n - .5)); Hd.carve(.00050 * wart + .0005 * (m - .5))
+    c = pwc([(0, '#5a2c1a'), (.45, '#874626'), (.8, '#a7663e'), (1, '#c08658')], np.clip(.46 + .9 * (n - .5) + .5 * (m - .5), 0, 1))
+    bl = ss(.525, .60, fbm3(Hd.P0 * [62, 62, 40], 4, 21) + .10 * ss(.6, 1., np.abs(2 * Hd.v - 1)))
+    c = mix(c, '#ecdcc2', bl * .85); c = mix(c, '#efe3cf', wart * (1 - bl) * .28); c = mix(c, c * .70, (1 - wart) * .30); c = mix(c, '#d8b894', bell(np.abs(2 * Hd.v - 1) - .97, .025) * .6)
+    Hd.put(c, 1, .48 + .1 * (m - .5), 0, 1 - .22 * (1 - wart) - .25 * ss(.06, 0, Hd.u))
+    # one arm: the first 40 % is its fleshy sheath, the rest the ringed arm that comes out of it
+    A = Patch(at, 'arm', (388, 220, 124, 44), lambda u, v: np.stack([0 * u, v * .008, u * .07], -1), out=(1, 0, 0))
+    u, v = A.u, A.v
+    n, m = fbm(u * 8, v * 3, 3, 5), fbm(u * 50, v * 8, 3, 6)
+    ring, sh = np.sin(u * 190), ss(.405, .385, u)
+    c = mix(pwc([(0, '#a98867'), (.5, '#c4a583'), (1, '#dcc3a2')], np.clip(.5 + .9 * (m - .5) + .5 * (n - .5) + .25 * (u - .6), 0, 1)) * (1 + .10 * ring)[..., None], pwc([(0, '#7c5136'), (.5, '#a9805c'), (1, '#d6b894')], np.clip(.42 + 1.1 * (n - .5) + .5 * (m - .5), 0, 1)), sh)
+    c = mix(c, '#663d28', ss(.1, .8, np.sin(u * 62 + 4 * n)) * sh * .62); c = mix(c, '#3a2418', bell(u - .397, .010) * .8)
+    A.carve(.00009 * ring * (1 - sh) + .0002 * (m - .5) * sh); A.own_relief(.07, .010); A.put(c, 1, .40, 0, pw([(0, .35), (.2, .8), (.38, 1), (.41, .7), (.46, 1), (1, 1)], u))
+    fp = Path([rot(-.060, .040), rot(-.070, .054), rot(-.0745, .070), rot(-.0725, .083)], up=(0, 1, 0))
+    Fu = Patch(at, 'funnel', (388, 268, 124, 60), tube(fp, [(0, .0170, .0230), (.45, .0125, .0160), (.93, .0080, .0100), (1, .0066, .0085)]), out='away', wrap=True)
+    c, n, m, g = flesh(Fu.P, 31); Fu.carve(.0004 * (m - .5)); Fu.put(mix(mix(c, '#dcc6a6', .45), '#1d1210', ss(.955, .985, Fu.u)), 1, .42)
+    hull = Hull([(hd, False)], 2); hd.near, hd.skin = hull.near, hull.skin
+
+    # the eye: no lens, only a slit in a dark disc, with a furrow down to its rim
+    p0, n0, _, _ = hd.near(rot(-.0235, .0440)[None] + [[.060, 0, 0]])
+    I = Eye(at, 'eye', (0, 344, 120, 120), (124, 344, 220, 40), hd, p0[0], unit(n0[0] + [1.1, .05, .12]), .0112, bulge=.30, lid=(1.32, .16), open_=1., lift=.12)
+    X, Y = I.X, I.Y
+    rr, an = np.hypot(X, Y), np.arctan2(Y, X)
+    f1 = fbm(np.cos(an) * 7 + rr * 3, np.sin(an) * 7 + 5, 4, 4)
+    c = pwc([(0, '#543422'), (.5, '#835739'), (1, '#ab815a')], np.clip(rr * .8 + .7 * (f1 - .5) + .1, 0, 1))
+    c = mix(c, '#d9c4a2', ss(.60, .75, np.sin(an * 24 + 6 * f1) * .5 + .5) * ss(.55, .85, rr) * .3)
+    sl = np.hypot(X / .30, (Y - .02) / .085); gr = bell(X - .06 * np.sin(Y * 4), .030) * ss(-.02, -.10, Y) * ss(1.02, .9, rr)
+    c = mix(c, '#3a2217', bell(sl - 1.5, .5) * .6 + gr * .85); c = mix(c, '#050302', 1 - ss(.92, 1.08, sl)); c = mix(c, '#2a1710', ss(.90, 1.02, rr) * .7)
+    I.ball.carve(-.0011 * (1 - ss(.8, 1.3, sl)) - .0007 * gr); I.ball.put(c, 1, .22, 0, 1 - .4 * (1 - ss(.9, 1.4, sl)))
+    c, n, m, g = flesh(I.lid.P, 41); I.lid.put(mix(mix(c, '#e3cfb2', bell(I.lid.v - .45, .2) * .4), '#3a2016', ss(.24, .03, I.lid.v) * .8), 1, .42, 0, 1 - .3 * ss(.3, 0, I.lid.v))
+    hd.dab('#20120c', 1 - ss(.0080, .0105, np.minimum(np.linalg.norm(hd.P - p0[0], axis=-1), np.linalg.norm(hd.P - p0[0] * FLIP, axis=-1))), .2)
+
+    # meshes ----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+    nil = lambda P, u, v: (0, 0, 0)
+    L = [Mesh() for _ in range(3)]
+    sm = lambda P, N, u, v: (P * np.where(v[:, None] <= 1e-9, [0, 1, 1], 1), unit(N * np.where(v[:, None] <= 1e-9, [0, 1, 1], 1)))
+    S.mesh(L[0], np.concatenate([[0, .012, .036], np.linspace(.072, 1, 25)]), [0, .11, .23, .35, .47, .60, .76, 1], nil, both=True, fix=sm)
+    S.mesh(L[1], np.concatenate([[0, .04], np.linspace(.115, 1, 11)]), [0, .20, .42, .66, 1], nil, both=True, fix=sm, bake=False); S.mesh(L[2], np.linspace(0, .9, 8), [0, .32, .66, 1], nil, both=True, fix=sm, bake=False)
+    wb = lambda P, u, v: (0, 0, np.sin(np.pi * np.clip(u, 0, 1)) ** .8)
+    hd.mesh(L[0], [.12, .34, .52, .68, .82, .93, 1], 12, nil, fix=close_v, pole=(0, 1)); hd.mesh(L[1], [.12, .45, .75, 1], 6, nil, fix=close_v, pole=(0, 1), bake=False); hd.mesh(L[2], [.1, .6, 1], 4, nil, fix=close_v, pole=(0, 1), bake=False)
+    Hd.mesh(L[0], [0, .10, .24, .40, .56, .72, .88, 1], [0, .10, .24, .38, .5, .62, .76, .90, 1], wb); Hd.mesh(L[1], [0, .15, .5, .8, 1], [0, .2, .5, .8, 1], wb, bake=False); Hd.mesh(L[2], [0, .5, 1], [0, .25, .75, 1], wb, bake=False)
+    I.mesh(L[0], 14, (.5, 1.), (0, .3, .65, 1), nil); I.mesh(L[1], 7, (1.,), None, nil)
+    Fu.mesh(L[0], [.1, .45, .93, 1], 8, lambda P, u, v: (0, 0, .5 * u), fix=close_v); Fu.mesh(L[1], [.1, 1], 4, lambda P, u, v: (0, 0, .5 * u), fix=close_v, bake=False)
+    rg = np.random.default_rng(6)
+    ax = unit(np.array([0, -.16, 1.]))
+    tn = []
+    for ring_, cnt, r1, z1, tilt in ((0, 13, .0270, .061, 50), (1, 12, .0200, .072, 34), (2, 8, .0110, .080, 18)):       # rings of arms round the mouth, the outer ones spread most
+        for j in range(cnt):
+            a = 2 * np.pi * (j + .5 * (ring_ % 2) + rg.uniform(-.18, .18)) / cnt
+            if ring_ == 0 and np.cos(a) > .60:                             # the hood lies there
+                a = np.sign(np.sin(a) + 1e-9) * rg.uniform(1.0, 1.5)
+            tn.append((ring_, a, r1 * rg.uniform(.92, 1.08), z1, np.radians(tilt) * rg.uniform(.75, 1.25)))
+    for k_, (ring_, a, r1, z1, tl) in enumerate(tn):
+        rad = np.array([np.sin(a) * 1.08, np.cos(a), 0])
+        d = unit(ax * np.cos(tl) + rad * np.sin(tl))
+        base = rot(-.0385, z1) + rad * r1 - d * .010
+        ln = rg.uniform(.056, .082) * (.92, 1., .95)[ring_]
+        q = np.linspace(0, 1, 40)[:, None]
+        side = unit(np.cross(d, rg.normal(0, 1, 3)))
+        cv = np.clip(q - .36, 0, 1) / .64                                    # the sheath is stiff, the arm in it is limp
+        C = base + d * ln * q + side * ln * (.10 * np.sin(np.pi * cv) * rg.uniform(-1, 1) + .34 * cv ** 2 * rg.uniform(-1, 1)) + np.array([0, -1., .1]) * ln * cv ** 2 * rg.uniform(.02, .30)
+        for lod, kk, sides in ((0, [0, .20, .39, .41, .64, .85, 1], 4), (1, [0, .39, .42, 1], 3), (2, [0, .5, 1], 3)):
+            if lod == 1 and k_ % 5 in (1, 3) or lod == 2 and k_ % 4:
+                continue
+            kk = np.array(kk)
+            w = np.zeros((len(kk), 4)); w[:, 0] = np.clip((kk - .15) / .85, 0, 1) ** 1.3; w[:, 1] = rg.uniform()
+            stalk(L[lod], at, 'arm', C[np.round(kk * 39).astype(int)], pw([(0, .0042), (.20, .0040), (.39, .0027), (.41, .00150), (.64, .00130), (.85, .00105), (1, .0004)], kk) * (1, 1.15, 1.7)[lod], w, sides, kk, vs=(0, 2.))
+    move = ('float a = .055 * sin(t * 1.45) * mix(.5, 1.3, k), j = pow(.5 + .5 * sin(t * 1.45 + 1.2), 3.); '
+            'float g = sway.r, h = sway.g * 6.28; p.x += g * (.0060 * sin(t * .9 + h) + .0030 * sin(t * 2.1 + h * 2.)); p.y += g * (.0060 * sin(t * .75 + h * 1.6) + .0030 * sin(t * 1.8 + h)); p.z += g * .0050 * sin(t * .6 + h * 2.3) - g * j * .008 * k; '
+            'p.y += sway.b * .0016 * sin(t * 1.45); p.yz += vec2(p.z, -p.y) * a; p.z -= .006 * j * k; p.y += .0030 * sin(t * .7);')
+    info = dict(common='Chambered nautilus', latin='Nautilus pompilius', length=.22, speed=.12, move=move)
+    return finish('nautilus', [(f'nautilus_LOD{i}', m) for i, m in enumerate(L)], at, path, nsize=(512, 512), osize=(256, 256), info=info)

@@ -20,7 +20,7 @@ export class Light {
   constructor() { this.w = JSON.parse(JSON.stringify(WATERS.garden)); this.sun = new THREE.Vector3(0, 1, 0); this.exp = 1; this.level = 1; this.day = 1; this.night = 0; this.off = 0; this.last = new THREE.Vector3(); this.key = [1, 1, 1]; }
   // weights: { garden: .7, kelp: .3 }; k: how fast to move there
   water(weights, k = 1) { const w = this.w; let s = 0; for (const n in weights) s += weights[n]; if (!s) return; for (const p of ['h', 'k', 'd']) for (let i = 0; i < 3; i++) { let v = 0; for (const n in weights) v += WATERS[n][p][i] * weights[n]; w[p][i] = mix(w[p][i], v / s, k); } }
-  // o: { dry, lamp: how much light the diver carries, snap }
+  // o: { dry, lamp: how much light the diver carries, lit: how bright the thing in front of the lamp is, snap }
   update(t, cam, dt, o = {}) {
     const s = sunDir(t), m = moonDir(t), W = this.w, y = Math.min(0, cam.y), day = smooth(-.10, .30, s[1]), low = 1 - smooth(.05, .5, s[1]), moon = moonLit(t) * smooth(-.05, .3, m[1]) * (1 - day), nt = 1 - day; this.day = day; this.night = nt;
     const d = day > .02 ? s : m, hx = d[0] * .74, hz = d[2] * .74, l = Math.min(.66, Math.hypot(hx, hz)) / (Math.hypot(hx, hz) || 1), sun = this.sun; sun.set(hx * l, 0, hz * l); sun.y = Math.sqrt(1 - sun.x * sun.x - sun.z * sun.z);
@@ -30,7 +30,7 @@ export class Light {
     put(0, cam.x, cam.y, cam.z, t % 3600); put(1, ...W.k, o.dry ? 1 : 0); put(2, ...W.d, (.35 + .65 * day) * smooth(75, 26, -y)); put(3, g(0), g(1), g(2), nt); put(4, sun.x, sun.y, sun.z); put(5, ...key); putW(27, cam.y);
     const a = lum * 1.0; put(6, a * .80, a * .98, a * 1.0, nt * smooth(-60, -8, y)); put(7, a * .46, a * .50, a * .44, .55 * (day * .8 + .2));
     // how far the eyes have opened: brighter surroundings close them quickly, dark ones open them slowly
-    const up = i => Math.exp(W.d[i] * y), L = (key[1] * up(1) * .75 + key[2] * up(2) * .25) / 2.8 + .0008; this.level = L; const inside = .20, want = clamp(.76 / Math.pow(o.dry ? mix(L, inside, .72) : L + (o.lamp || 0) * .0075, .52), .5, 22); this.exp += (want - this.exp) * (o.snap ? 1 : 1 - Math.exp(-dt * (want > this.exp ? .7 : 2.4))); putW(4, this.exp); put(27, up(0), up(1), up(2));
+    const up = i => Math.exp(W.d[i] * y), L = (key[1] * up(1) * .75 + key[2] * up(2) * .25) / 2.8 + .0008; this.level = L; const inside = .20, want = clamp(.76 / Math.pow(o.dry ? mix(L, inside, .72) : L + (o.lamp || 0) * .0075 + (o.lit || 0) * .03, .52), .5, 22); this.exp += (want - this.exp) * (o.snap ? 1 : 1 - Math.exp(-dt * (want > this.exp ? .7 : 2.4))); putW(4, this.exp); put(27, up(0), up(1), up(2));
     // shafts of light: a pattern across the direction of the light that slides past as you move
     const A = new THREE.Vector3(1, 0, 0).addScaledVector(sun, -sun.x).normalize(), B = new THREE.Vector3().crossVectors(sun, A); this.off = (cam.x * A.x + cam.y * A.y + cam.z * A.z) * .011 + (cam.x * B.x + cam.y * B.y + cam.z * B.z) * .017; put(25, A.x, A.y, A.z, this.off); put(26, B.x, B.y, B.z, .95 * (day + moon * .5) * smooth(70, 30, -y));
   }

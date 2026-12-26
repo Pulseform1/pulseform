@@ -222,7 +222,7 @@ def lobster(path):
           fan(leaf(at, 'uro_b', (204, 176, 100, 84), (.0190, .0470, -.1330), unit(back) + [1.05, -.10, .16], (1, -.22, 1.), .062, W2, bow=-.007, cup=-.003, out=(0, 1, 0)), 5)]
     pl = Patch(at, 'side', (308, 176, 56, 40), lambda u, v: np.stack([0 * u, -u * .02, -v * .02], -1), out=(1, 0, 0))
     c = mix(pwc([(0, '#93583a'), (.5, '#c09050'), (1, '#e0c78c')], pl.u + .2 * (fbm(pl.u * 6, pl.v * 6, 3, 5) - .5)), '#2e1812', bell(pl.v - .14, .07) * .6)
-    pl.put(c, 1, .42)
+    pl.own_relief(.02, .02); pl.put(c, 1, .42)
     sw = leaf(at, 'swim', (308, 220, 56, 40), (.0165, .0500, Z0 - SG * 1.5), (.30, -1., -.35), (-.35, 0, 1.), .030, [(0, .003), (.3, .0085), (.6, .0100), (.85, .0080), (1, .0025)], bow=.004, cup=.002, out=(1, 0, 0))
     e = np.minimum(np.minimum(sw.v, 1 - sw.v) * 1.3, 1 - sw.u)
     sw.put(mix(mix('#cda549', '#a8893f', sw.u + .3 * fbm(sw.u * 5, sw.v * 5, 3, 4) - .15), '#17120e', ss(.17, .11, e)), 1, .45)
@@ -280,8 +280,18 @@ def lobster(path):
     b.mesh(L[0], b.u_of_s(np.array([0, .0025, .008, .017, .029, .043, .056, .066, .076, .092, .110, .128, .1425, .1475, .154, .1595])), [0, .10, .21, .33, .45, .57, .70, .84, 1], nil, both=True, seam=True, sig=(1, 1), pole=(1, 0))
     b.mesh(L[1], b.u_of_s(np.array([0, .008, .028, .064, .100, .140, .157])), [0, .22, .46, .70, 1], nil, both=True, seam=True, sig=(5, 5), pole=(1, 0))
     b.mesh(L[2], b.u_of_s(np.array([0, .020, .090, .153])), [0, .35, .72, 1], nil, both=True, seam=True, sig=(9, 9), pole=(1, 0))
-    ab.mesh(L[0], ab.u_of_s(np.array(ST)), [0, .17, .34, .51, .68, 1], nil, both=True, seam=True)
-    ab.mesh(L[1], ab.u_of_s(np.array([q for i in range(7) for q in (ST[i * 4], ST[i * 4 + 3])])), [0, .30, .64, 1], nil, both=True, seam=True, bake=False)
+    def plates(P, N, u, v):
+        """At the step between two plates every edge is lit like the plate it belongs to."""
+        q = ab.s_of_u(u)
+        c = np.round(q / SG) * SG
+        k = (np.abs(q - c) < 8e-4) & (c > .01) & (c < SG * 6.5)
+        N = N.copy()
+        N[k] = ab.point(ab.u_of_s(c[k] + np.where(q[k] > c[k], .0032, -.0032)), v[k])[1]
+        N[k & ((v <= 1e-9) | (v >= 1 - 1e-9)), 0] = 0
+        return P, unit(N)
+    ab.calm(np.abs(sa - np.round(sa / SG) * SG) < 1.1e-3)
+    ab.mesh(L[0], ab.u_of_s(np.array(ST)), [0, .17, .34, .51, .68, 1], nil, both=True, seam=True, fix=plates)
+    ab.mesh(L[1], ab.u_of_s(np.array([q for i in range(7) for q in (ST[i * 4], ST[i * 4 + 3])])), [0, .30, .64, 1], nil, both=True, seam=True, fix=plates, bake=False)
     ab.mesh(L[2], ab.u_of_s(np.array([ST[0], ST[13], ST[-1]])), [0, .36, .70, 1], nil, both=True, seam=True, bake=False)
     for i in range(1, 6):                                                 # side points of the plates
         z0, z1 = Z0 - SG * i - .002, Z0 - SG * (i + 1)
@@ -372,3 +382,185 @@ def lobster(path):
             'float c = sway.a * sway.a; p.xy += c * vec2(.012 * sin(t * 2.1 + h), .016 * sin(t * 3.4 + h * 3.)) + c * .012 * step(.93, sin(t * 1.7 + h)) * vec2(sin(t * 40.), 0.);')
     info = dict(common='Caribbean spiny lobster', latin='Panulirus argus', length=.40, speed=.12, move=move)
     return finish('lobster', [(f'lobster_LOD{i}', m) for i, m in enumerate(L)], at, path, nsize=(512, 512), osize=(256, 256), info=info)
+
+
+# ------------------------------------------------------------------ giant isopod (Bathynomus giganteus), 35 cm
+def isopod(path):
+    """Stands on y = 0. COLOR_0: R = along the long feelers, G = along a leg (1 at the foot), B = phase of that leg or feeler."""
+    at, ORG = Atlas(512, 512), .175
+    # plates: head, seven of the trunk, five short ones, tail plate
+    cut = np.cumsum([0, .036] + [.0270] * 7 + [.0112] * 5 + [.0690])
+    T_ = [(0, .0300), (.006, .0385), (.016, .0475), (.036, .0590), (.08, .0705), (.14, .0770), (.20, .0745), (.25, .0650), (.285, .0545), (.32, .0410), (.342, .0290), (.35, .0225)]
+    B_ = [(0, .0215), (.02, .0170), (.06, .0145), (.2, .0140), (.3, .0160), (.35, .0190)]
+    W_ = [(0, .0150), (.004, .0270), (.010, .0370), (.020, .0465), (.036, .0555), (.06, .0660), (.10, .0770), (.15, .0815), (.20, .0800), (.24, .0735), (.27, .0665), (.29, .0630), (.315, .0600), (.333, .0520), (.344, .0370), (.35, .0200)]
+    rt, rw, ST = [], [], []
+    for i in range(len(cut) - 1):
+        a, c = cut[i], cut[i + 1]
+        n_ = 9 if i in (0, len(cut) - 2) else 4
+        for f in np.linspace(0, 1, n_):
+            s_ = a + (c - a) * f + (1e-5 if f == 0 else -2e-4 if f == 1 and i < len(cut) - 2 else 0)
+            o = 0 if i == 0 and f < .9 else (-.0030 * (1 - ss(0, .30, f)) if i else 0) + .0010 * ss(.6, 1., f) * (i < len(cut) - 2)
+            rt.append((s_, pw(T_, s_) + o)); rw.append((s_, pw(W_, s_) + o * .8)); ST.append(s_)
+    ST = np.array(ST)
+    b = Body(at, (0, 0, 512, 208), 1., end=cut[-1], nose=None, org=ORG, top=rt, wid=rw, bot=B_, mid=.16, kt=.94, kb=.30, dens=[(0, 1.25), (.05, 1.1), (.35, 1.)])
+    s, x, y = b.s, b.P0[..., 0], b.P0[..., 1]
+    P = b.P0
+    i_ = np.clip(np.searchsorted(cut, s, side='right') - 1, 0, len(cut) - 2)
+    a_, w_ = cut[i_], (cut[1:] - cut[:-1])[i_]
+    f = (s - a_) / w_
+    out_ = np.abs(x) / np.maximum(b.wid(s), 1e-4)                          # 0 middle of the back .. 1 side
+    top_ = y > pw(B_, s) + .004
+    n, m, g = fbm3(P * 26, 4, 3), fbm3(P * 110, 3, 4), fbm3(P * 640, 2, 6)
+    dc, rc = cells3(P / .0030, 7, .95)
+    pit = (1 - ss(.14, .34, dc)) * top_ * (.4 + .6 * ss(.35, .6, n))
+    trunk = (i_ >= 1) & (i_ <= 7)
+    cox = trunk * bell(out_ - .885, .010) * ss(.05, .2, f)                # line of the side plates
+    rim = np.maximum(ss(.90, .975, f) * (i_ < 13), 0)
+    kl = bell(x, .0035) * (i_ == 13) * ss(.05, .2, f)
+    tail = (i_ == 13)
+    b.lift(.0012 * kl + .0009 * (n - .5) * top_ - .0008 * (i_ == 0) * bell(s - .029, .004)); b.finish_shape(2)
+    b.carve(-.00050 * pit + .00055 * bell(f - .93, .03) * (i_ < 13) - .0016 * ss(.10, 0, f) * (i_ > 0) - .0011 * cox + .0006 * (m - .5) + .0002 * (g - .5))
+    c = pwc([(0, '#574c53'), (.4, '#75686d'), (.7, '#8f8182'), (1, '#a89997')], np.clip(.50 + .9 * (n - .5) + .45 * (m - .5) + .12 * ss(.5, 1., out_), 0, 1))
+    c = mix(c, '#a08a68', ss(.52, .74, fbm3(P * [16, 16, 40], 4, 12)) * .42)
+    c = mix(c, '#5c5058', pit * .55); c = mix(c, '#b69a6c', rim * .72); c = mix(c, '#4a3d3c', bell(f - .885, .022) * (i_ < 13) * .35)
+    c = mix(c, '#40343a', ss(.12, 0, f) * (i_ > 0) * .70); c = mix(c, '#5c4d4c', cox * .65)
+    c = mix(c, '#b39b74', ss(.93, .99, out_) * .45 * top_); c = mix(c, '#cbbfbb', kl * .35)
+    c = mix(c, '#a8958a', (~top_) * .75)
+    sc = strokes(P[..., 2], P[..., 0], 26, 5, (-.17, .17, 0, .08), (.004, .022), (.0004, .0009), 0., 1.2)
+    c = mix(c, '#d8cfc9', sc * .45 * top_)
+    b.put(c * (1 + .10 * (g - .5))[..., None], 1, .36 + .12 * (m - .5) + .1 * rim, 0, 1 - .45 * ss(.12, 0, f) * (i_ > 0) - .22 * pit - .3 * cox)
+
+    # eyes: long triangles of facets under the rim of the head ---------------------------------------------------------------------------------------------
+    def eye(u, v):
+        """u from the middle outwards, v top .. bottom"""
+        u, v = np.asarray(u, float), np.asarray(v, float)
+        sa = .0016 + .0215 * u ** 1.15
+        xw = b.wid(sa)
+        h0, h1 = .0315 + .0075 * u, .0285 - .0050 * u
+        yy = h0 + (h1 - h0) * v
+        bul = .0028 * np.sin(np.pi * np.clip(u * .9 + .07, 0, 1)) ** .6 * np.sin(np.pi * np.clip(v * .8 + .1, 0, 1)) ** .7
+        nx = np.clip(u * 1.1, 0, 1); nz = np.sqrt(1 - nx ** 2 * .9)
+        return np.stack([xw + nx * bul - .0006, yy, ORG - sa + nz * bul], -1)
+    E_ = Patch(at, 'eye', (0, 212, 200, 72), eye, out=(.6, 0, 1))
+    hx = E_.u * 62, E_.v * 17
+    dc, r1, *_ = cells(hx[0] + .5 * np.mod(np.floor(hx[1]), 2), hx[1], 5, .12)
+    ed = np.minimum(np.minimum(E_.u, 1 - E_.u) * 5, np.minimum(E_.v, 1 - E_.v) * 2.4)
+    sh = fbm(E_.u * 3, E_.v * 2, 3, 8)
+    c = mix(pwc([(0, '#17110d'), (.5, '#4a3a22'), (1, '#a08850')], np.clip(.25 + .55 * sh + .35 * (r1 - .5), 0, 1)), '#0a0706', ss(.30, .50, dc) * .8)
+    c = mix(c, '#5a4a46', ss(.10, .02, ed))
+    E_.carve(.00035 * ss(.5, .1, dc)); E_.put(c, 1, .12, 0, 1 - .3 * ss(.2, 0, ed))
+
+    # side plates, tail leaves --------------------------------------------------------------------------------------------------------------------------------------
+    def shell(q, seed, dark=0.):
+        n, m = fbm(q.u * 5, q.v * 5, 4, seed), fbm(q.u * 26, q.v * 26, 3, seed + 1)
+        e = np.minimum(np.minimum(q.v, 1 - q.v) * 1.4, 1 - q.u)
+        c = pwc([(0, '#695d62'), (.5, '#8c7e80'), (1, '#aa9d99')], np.clip(.5 + .9 * (n - .5) + .6 * (m - .5), 0, 1))
+        c = mix(c, '#b69a6c', ss(.12, .03, e) * .7); c = mix(c, '#5a4d50', ss(.14, 0, q.u) * .6)
+        q.carve(.0006 * (m - .5) + .0008 * bell(e - .10, .03)); q.put(c, 1, .40, 0, 1 - .45 * ss(.18, 0, q.u))
+        return q
+    pl = shell(Patch(at, 'side', (204, 212, 72, 56), lambda u, v: np.stack([0 * u, -u * .014, -v * .026], -1), out=(1, 0, 0)), 5)
+    pl.R = pl.R * .2; pl.own_relief(.014, .026)
+    W1 = [(0, .006), (.25, .0125), (.6, .0165), (.88, .0140), (1, .0070)]
+    ur = [shell(leaf(at, 'uro_a', (280, 212, 90, 56), (.0350, .0255, ORG - .300), (.42, -.10, -1.), (1, .1, .4), .052, W1, bow=-.004, cup=-.002, out=(0, 1, 0)), 6), shell(leaf(at, 'uro_b', (374, 212, 90, 56), (.0430, .0230, ORG - .296), (.95, -.14, -1.), (1, .1, .9), .044, W1, bow=-.004, cup=-.002, out=(0, 1, 0)), 7)]
+
+    def rod(name, rect, paint, lu, lv):
+        q = Patch(at, name, rect, lambda u, v: np.stack([0 * u, v * lv, u * lu], -1), out=(1, 0, 0))
+        c, h = paint(q.u, q.v)
+        q.carve(h); q.own_relief(lu, lv); q.put(c, 1, .42)
+
+    def p_leg(u, v):
+        n, m = fbm(u * 16, v * 3, 3, 3), fbm(u * 70, v * 12, 3, 4)
+        c = pwc([(0, '#8c7a72'), (.5, '#a8958a'), (1, '#c2b2a4')], np.clip(.5 + .8 * (n - .5) + .6 * (m - .5), 0, 1))
+        for j in (.16, .47, .60, .84):
+            c = mix(c, '#8a6450', bell(u - j, .016) * .45); c = mix(c, '#5a3e34', bell(u - j - .012, .006) * .6)
+        c = mix(c, '#b98a62', ss(.84, .9, u) * .6); c = mix(c, '#3a241c', ss(.955, .99, u) * .85)
+        return c, .00012 * (m - .5)
+    rod('leg', (0, 292, 256, 36), p_leg, .10, .03)
+
+    def p_feel(u, v):
+        n, g = fbm(u * 20, v * 3, 3, 9), fbm(u * 90, v * 6, 2, 4)
+        r = np.mod(u * 52, 1)
+        c = mix(pwc([(0, '#b3a097'), (.3, '#c09a72'), (1, '#8a5f45')], u + .2 * (n - .5)), '#5a3a2e', bell(r - .5, .12) * .45 * ss(.26, .32, u))
+        for j in (.085, .175, .275):
+            c = mix(c, '#7a5040', bell(u - j, .010) * .75)
+        return c, .0003 * bell(r, .2)
+    rod('feeler', (260, 292, 252, 24), p_feel, .17, .02)
+    flat_rect(at, 'spine', (468, 212, 44, 24), lambda u, v: (pwc([(0, '#a0949b'), (.5, '#b69a6c'), (1, '#6a4a34')], u), .4))
+    fc = Patch(at, 'face', (204, 332, 120, 72), lambda u, v: np.stack([(v - .5) * .040 * (1 - .45 * u), .0300 - .0215 * u, ORG - .0010 + .0050 * np.sin(np.pi * np.clip(u * .8 + .15, 0, 1)) * np.cos((v - .5) * 2.2) - .004 * u], -1), out=(0, 0, 1))
+    n, m = fbm(fc.u * 6, fc.v * 6, 4, 5), fbm(fc.u * 30, fc.v * 30, 3, 6)
+    c = pwc([(0, '#75676a'), (.5, '#97877f'), (1, '#b3a394')], np.clip(.5 + .9 * (n - .5) + .5 * (m - .5), 0, 1))
+    ln = np.maximum.reduce([bell(fc.v - .5, .018) * ss(.45, .6, fc.u), bell(fc.u - .34 - .5 * (fc.v - .5) ** 2, .022), bell(fc.u - .66 + .7 * (fc.v - .5) ** 2, .022)])
+    c = mix(c, '#4a3230', ln * .85); fc.carve(-.0010 * ln + .00015 * (m - .5) + .0012 * bell(np.hypot(fc.u - .17, (fc.v - .5) * 1.4), .12)); fc.put(c, 1, .42, 0, 1 - .5 * ln)
+
+    # meshes ----------------------------------------------------------------------------------------------------------------------------------------------------------------
+    nil = lambda P, u, v: (0, 0, 0)
+    L = [Mesh() for _ in range(3)]
+    def plates(P, N, u, v):
+        """At the step between two plates every edge is lit like the plate it belongs to."""
+        q = b.s_of_u(u)
+        c = cut[np.argmin(np.abs(q[:, None] - cut[None]), 1)]
+        k = (np.abs(q - c) < 8e-4) & (c > .01) & (c < .34)
+        N = N.copy()
+        N[k] = b.point(b.u_of_s(c[k] + np.where(q[k] > c[k], .0032, -.0032)), v[k])[1]
+        N[k & ((v <= 1e-9) | (v >= 1 - 1e-9)), 0] = 0
+        return P, unit(N)
+    b.calm(np.min(np.abs(s[..., None] - cut[1:-1]), -1) < 1.1e-3)
+    b.mesh(L[0], b.u_of_s(np.unique(np.concatenate([[0, .003, .008, .015, .024], ST[8:9]] + [ST[9 + 4 * k:13 + 4 * k][[0, 1, 3]] for k in range(7)] + [ST[37 + 4 * k:41 + 4 * k][[0, 3]] for k in range(5)] + [[cut[-2] + 2e-5, .296, .314, .330, .342, .3499]]))), [0, .13, .26, .39, .51, .61, .68, .80, 1], nil, both=True, seam=True, fix=plates)
+    b.mesh(L[1], b.u_of_s(np.unique(np.concatenate([[0, .010, .034]] + [[cut[k] + 1e-5, cut[k + 1] - 2e-4] for k in range(1, 8)] + [[cut[8] + 1e-5, .255, .281, .315, .3499]]))), [0, .24, .46, .64, 1], nil, both=True, seam=True, fix=plates, bake=False)
+    b.mesh(L[2], b.u_of_s(np.array([0, .036, .12, .21, .29, .3499])), [0, .36, .65, 1], nil, both=True, seam=True, bake=False)
+    E_.mesh(L[0], [0, .12, .28, .46, .64, .82, 1], [0, .33, .67, 1], nil, both=True); E_.mesh(L[1], [0, .5, 1], [0, 1], nil, both=True, bake=False)
+    fc.mesh(L[0], [0, .2, .45, .7, 1], [0, .25, .5, .75, 1], nil); fc.mesh(L[1], [0, 1], [0, .5, 1], nil, bake=False)
+    for k in range(1, 8):
+        z0, z1 = ORG - cut[k] - .001, ORG - cut[k + 1]
+        q, nn = b.point(b.u_of_s(np.array([cut[k] + .001, cut[k + 1] - 1e-3])), np.array([.555, .555]))
+        q = q - nn * .0008
+        dn = np.array([[.0040, -.0088, -.0010], [.0052, -.0098, -.0040 - .0011 * k]])
+        V_ = np.stack([q[0], q[1], q[0] + dn[0], q[1] + dn[1], (q[0] + q[1]) / 2 + [.0044, -.0042, -.001]])
+        I_ = np.array([(0, 1, 4), (1, 3, 4), (3, 2, 4), (2, 0, 4)])
+        for lod in (0, 1):
+            j = I_ if lod == 0 else np.array([(0, 1, 3), (0, 3, 2)])
+            pl.emit(L[lod], V_ if lod == 0 else V_[:4], np.tile(unit(np.array([1., .25, 0])), (5 - lod, 1)), np.array([0, 0, 1, 1, .5])[:5 - lod], np.array([.04, .96, .04, .96, .5])[:5 - lod], j, nil, True, False)
+    for q in ur:
+        q.mesh(L[0], [0, .3, .65, .9, 1], [0, .33, .67, 1], nil, both=True); q.mesh(L[1], [0, .6, 1], [0, 1], nil, both=True, bake=False)
+    sa = np.concatenate([np.linspace(.322, .3499, 200), np.linspace(.3499, .322, 200)])      # teeth on the edge of the tail plate, evenly along its outline
+    ox = b.wid(sa) * np.append(np.ones(200), -np.ones(200)); oz = ORG - sa
+    al = np.concatenate([[0], np.cumsum(np.hypot(np.diff(ox), np.diff(oz)))]); k = np.interp(np.linspace(0, al[-1], 13), al, np.arange(400.))
+    q = np.stack([np.interp(k, np.arange(400.), w) for w in (ox, oz)], 1)
+    d = np.stack([np.interp(k + 9, np.arange(400.), w) - np.interp(k - 9, np.arange(400.), w) for w in (ox, oz)], 1)
+    d = unit(np.stack([-d[:, 1], 0 * k + .12, d[:, 0]], 1) * [1, 1, 1]); d = unit(d * np.where((d * np.stack([q[:, 0], 0 * k, q[:, 1] - (ORG - .30)], 1)).sum(1, keepdims=True) < 0, [-1, 1, -1], 1) + [0, 0, -.55])
+    B0 = np.stack([q[:, 0], pw(B_, ORG - q[:, 1]) + .0042, q[:, 1]], 1)
+    cones(L[0], at, 'spine', B0 - d * .0030, B0 + d * .0085, np.full(13, .0028), seg=4); cones(L[1], at, 'spine', (B0 - d * .003)[::2], (B0 + d * .0095)[::2], np.full(7, .0034), seg=3)
+    rg = np.random.default_rng(4)
+    for sd in (1, -1):
+        fl = dict(flip=sd < 0)
+        for i in range(7):
+            z = ORG - cut[i + 1] - .015
+            if i < 3:                                                     # the front three are hooks that reach forward
+                fz, fx, kz = z + .034 + .004 * i, .072 + .010 * i, z + .010
+            else:
+                fz, fx, kz = z + .006 - .024 * (i - 3), .104 + .004 * (i - 3), z - .003 - .011 * (i - 3)
+            fz, fx = fz + rg.normal(0, .004), fx + rg.normal(0, .004)
+            h = np.array([.034, .0210, z]); kn = np.array([.55 * fx + .026, .0305 + .003 * (i > 2) + rg.normal(0, .0015), kz])
+            ft = np.array([fx, .0004, fz])
+            md = kn + (ft - kn) * .42 + [.004, .0045, 0]
+            pts = np.array([h, h + (kn - h) * .38 + [0, -.001, 0], h + (kn - h) * .80, kn, md + (kn - md) * .55, md, md + (ft - md) * .45 + [.001, .0012, 0], md + (ft - md) * .74 + [.0008, .0006, 0], ft])
+            rr = np.array([.0072, .0062, .0058, .0056, .0054, .0044, .0036, .0026, .0004])
+            us = np.array([0, .16, .40, .48, .57, .66, .80, .90, 1])
+            w = np.stack([0 * us, us ** 1.5, 0 * us + ((i * .28 + (0 if sd > 0 else .5)) % 1) * .999, 0 * us], 1)
+            stalk(L[0], at, 'leg', pts, rr, w, 5, us, vs=(0, 2.), **fl)
+            k = [0, 3, 5, 8]; stalk(L[1], at, 'leg', pts[k], rr[k] * 1.1, w[k], 3, us[k], vs=(0, 2.), **fl)
+            if i % 2 == 0:
+                k = [0, 3, 8]; stalk(L[2], at, 'leg', pts[k], rr[k] * 1.5, w[k], 3, us[k], vs=(0, 2.), **fl)
+        ph = .2 if sd > 0 else .7
+        A2 = np.array([(.0120, .0240, .1735), (.0230, .0205, .1830), (.0340, .0200, .1880), (.0480, .0215, .1870), (.0680, .0230, .1720), (.0860, .0220 + .002 * sd, .1420), (.0960, .0190, .1050), (.1020, .0150, .0680 + .006 * sd)])
+        A1 = np.array([(.0090, .0270, .1745), (.0170, .0265, .1860), (.0270, .0275, .1930), (.0400, .0290, .1950), (.0560, .0290, .1920)])
+        for lod, cnt, sides in ((0, 13, 5), (1, 6, 3), (2, 3, 3)):
+            u = np.linspace(0, 1, cnt); w = np.zeros((cnt, 4)); w[:, 0] = np.clip((u - .15) / .85, 0, 1); w[:, 2] = ph
+            stalk(L[lod], at, 'feeler', curve(A2, cnt), pw([(0, .0048), (.26, .0036), (.30, .0024), (1, .0005)], u) * (1, 1.2, 1.8)[lod], w, sides, u, vs=(0, 2.), **fl)
+            if lod < 2:
+                c_ = (7, 3)[lod]; u = np.linspace(0, 1, c_); w = np.zeros((c_, 4)); w[:, 0] = .45 * np.clip((u - .15) / .85, 0, 1); w[:, 2] = ph + .1
+                stalk(L[lod], at, 'feeler', curve(A1, c_), pw([(0, .0036), (.3, .0028), (.36, .0017), (1, .0004)], u), w, sides, u, vs=(0, 2.), **fl)
+    move = ('float a = sway.r * sway.r, h = sway.b * 6.28, w = smoothstep(.5, 1.1, k); p.x += a * (.010 * sin(t * .9 + h) + .005 * sin(t * 2.3 + h * 2.)); p.y += a * (.009 * sin(t * .7 + h * 1.7) + .004 * sin(t * 1.9)); p.z += a * .008 * sin(t * .8 + h); '
+            'float f = t * 6. + h, g = sway.g; p.z += g * w * .013 * sin(f); p.y += g * w * .010 * max(0., cos(f)); p.y += (1. - g) * (.0008 * sin(t * .8) + .0012 * w * sin(t * 12.)); p.x += g * (1. - w) * .0010 * sin(t * .6 + h * 3.);')
+    info = dict(common='Giant isopod', latin='Bathynomus giganteus', length=.35, speed=.06, move=move)
+    return finish('isopod', [(f'isopod_LOD{i}', m) for i, m in enumerate(L)], at, path, nsize=(512, 512), osize=(256, 256), info=info)

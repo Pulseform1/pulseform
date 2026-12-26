@@ -1,0 +1,18 @@
+{
+ "id": "nautilus",
+ "kind": "model",
+ "file": "models/nautilus.glb",
+ "bytes": 298164,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "animal",
+  "mollusc"
+ ],
+ "common": "Chambered nautilus",
+ "latin": "Nautilus pompilius",
+ "length": 0.22,
+ "speed": 0.12,
+ "move": "float a = .055 * sin(t * 1.45) * mix(.5, 1.3, k), j = pow(.5 + .5 * sin(t * 1.45 + 1.2), 3.); float g = sway.r, h = sway.g * 6.28; p.x += g * (.0060 * sin(t * .9 + h) + .0030 * sin(t * 2.1 + h * 2.)); p.y += g * (.0060 * sin(t * .75 + h * 1.6) + .0030 * sin(t * 1.8 + h)); p.z += g * .0050 * sin(t * .6 + h * 2.3) - g * j * .008 * k; p.y += sway.b * .0016 * sin(t * 1.45); p.yz += vec2(p.z, -p.y) * a; p.z -= .006 * j * k; p.y += .0030 * sin(t * .7);"
+}

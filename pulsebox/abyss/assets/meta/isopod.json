@@ -1,0 +1,18 @@
+{
+ "id": "isopod",
+ "kind": "model",
+ "file": "models/isopod.glb",
+ "bytes": 305672,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "animal",
+  "shore"
+ ],
+ "common": "Giant isopod",
+ "latin": "Bathynomus giganteus",
+ "length": 0.35,
+ "speed": 0.06,
+ "move": "float a = sway.r * sway.r, h = sway.b * 6.28, w = smoothstep(.5, 1.1, k); p.x += a * (.010 * sin(t * .9 + h) + .005 * sin(t * 2.3 + h * 2.)); p.y += a * (.009 * sin(t * .7 + h * 1.7) + .004 * sin(t * 1.9)); p.z += a * .008 * sin(t * .8 + h); float f = t * 6. + h, g = sway.g; p.z += g * w * .013 * sin(f); p.y += g * w * .010 * max(0., cos(f)); p.y += (1. - g) * (.0008 * sin(t * .8) + .0012 * w * sin(t * 12.)); p.x += g * (1. - w) * .0010 * sin(t * .6 + h * 3.);"
+}

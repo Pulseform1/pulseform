@@ -79,7 +79,9 @@ def simplify(groups, r, cfg):
     inf = json.loads(o.stdout); raw = np.fromfile(TMP + f'/lod_{cfg["seed"]}.out', 'u4'); k = 0
     for g in groups:
         g.lods = []
-        for l in (0, 1): n = inf[0]['tris'] * 3; g.lods.append(np.concatenate([raw[k:k + n].reshape(-1, 3).astype(int), g.I[g.lodof[g.Iown] == l]])); k += n; log('  lod', g.name, inf[0]['tris'], 'err %.4f' % inf[0]['err'], {p.name: int(c) for p, c in zip(g.parts, np.bincount(g.vown[g.lods[-1][:, 0]], minlength=len(g.parts)))}); inf.pop(0)
+        for l in (0, 1):
+            n = inf[0]['tris'] * 3; t = raw[k:k + n].reshape(-1, 3).astype(int); k += n; t = t[~np.array([l == 1 and getattr(p, 'near', False) for p in g.parts])[g.vown[t[:, 0]]]]                 # `near`: small things that only LOD0 shows
+            g.lods.append(np.concatenate([t, g.I[g.lodof[g.Iown] == l]])); log('  lod', g.name, inf[0]['tris'], 'err %.4f' % inf[0]['err'], {p.name: int(c) for p, c in zip(g.parts, np.bincount(g.vown[g.lods[-1][:, 0]], minlength=len(g.parts)))}); inf.pop(0)
 
 
 def tangents(P, uv):

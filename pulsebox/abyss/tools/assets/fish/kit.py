@@ -158,6 +158,10 @@ class Patch:
         if rough is not None:
             self.at.orm[q][..., 1] = self.at.orm[q][..., 1] * (1 - k) + rough * k
 
+    def calm(self, mask):
+        """No relief in the finished normal map where mask is True: for steps between plates, where a texel sees two directions at once."""
+        self.at.calm = getattr(self.at, 'calm', []) + [(self.name, mask)]
+
     def own_relief(self, lu, lv):
         """For a picture used on other shapes than this patch's own: its relief is stored as such, for a piece lu x lv metres big (numbers, or
         arrays over the patch), instead of being worked out from a mesh."""
@@ -913,6 +917,9 @@ def finish(name, lods, at, path, bake=None, blend=False, cutoff=None, anchors=()
     for r in getattr(at, 'flat', []):
         x, y, w, h = (q * at.s for q in at.rect[r])
         at.tn[y:y + h, x:x + w] = [0, 0, 1]
+    for r, still in getattr(at, 'calm', []):
+        x, y, w, h = (q * at.s for q in at.rect[r])
+        at.tn[y:y + h, x:x + w][still] = [0, 0, 1]
     for r, n in getattr(at, 'over', {}).items():
         x, y, w, h = (q * at.s for q in at.rect[r])
         at.tn[y:y + h, x:x + w] = n

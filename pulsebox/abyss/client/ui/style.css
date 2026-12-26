@@ -48,3 +48,5 @@
 @media (max-width:560px) and (orientation:portrait){.compass{left:calc(8px + var(--safe-l));transform:none;width:calc(100vw - 222px)}.sub{left:calc(20px + var(--safe-l));transform:none;top:calc(47px + var(--safe-t))}.goal{top:calc(176px + var(--safe-t));max-width:62vw}.gl{grid-template-columns:1fr}}
 
 .ab.aim .banner,.ab.busy .banner{opacity:0;transition-duration:.2s}.ab.shot .feed{bottom:calc(306px + var(--safe-b))}.feed{transition:bottom .35s}.ab[data-input=touch].shot .feed{bottom:calc(74px + var(--safe-b))}
+
+@media (orientation:portrait){.banner{top:36%;padding:0 18px}.ab .tabs .x{position:sticky;right:0;background:#071c26;border-radius:10px;flex:none}.ab .tabs .pts{order:-1;flex:none;font-size:14px;padding-right:4px}.ab .tabs .sp{display:none}}

@@ -17,6 +17,6 @@ export const GEAR = [
 export const GEAR_BY = Object.fromEntries(GEAR.map(g => [g.id, g]));
 const at = (l, i) => l[Math.max(0, Math.min(l.length - 1, i || 0))];
 export function stats(s) {
-  const g = s?.gear || {}; return { air: at([300, 480, 720, 1080], g.tank), suit: at([40, 90, 180, 320], g.suit), swim: at([1, 1.25, 1.5], g.fins), lamp: at([1, 2, 3.6], g.lamp), beam: at([.20, .27, .32], g.lamp), reach: at([20, 30, 46], g.lamp), zoom: at([1.6, 3, 6], g.lens), focus: at([1, 1, 1.8], g.lens), strobe: at([7, 14, 28], g.strobe), recycle: at([2.4, 1.5, .5], g.strobe), card: at([12, 24, 40], g.card), scooter: !!g.scooter, sonar: !!g.sonar, lights: at([1, 1.8, 3], g.lights), engine: at([1, 1.5, 2], g.engine), hull: at([60, 170, 400], g.hull), breath: 45 };
+  const g = s?.gear || {}; return { air: at([300, 480, 720, 1080], g.tank), suit: at([40, 90, 180, 320], g.suit), swim: at([1, 1.25, 1.5], g.fins), lamp: at([1, 1.8, 3], g.lamp), beam: at([.20, .27, .32], g.lamp), reach: at([20, 30, 46], g.lamp), zoom: at([1.6, 3, 6], g.lens), focus: at([1, 1, 1.8], g.lens), strobe: at([7, 14, 28], g.strobe), recycle: at([2.4, 1.5, .5], g.strobe), card: at([12, 24, 40], g.card), scooter: !!g.scooter, sonar: !!g.sonar, lights: at([1, 1.8, 3], g.lights), engine: at([1, 1.5, 2], g.engine), hull: at([60, 170, 400], g.hull), breath: 45 };
 }
 export const nextCost = (s, id) => GEAR_BY[id].cost[s.gear[id] || 0];
