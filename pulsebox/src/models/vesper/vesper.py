@@ -2,12 +2,17 @@
 import sys, time, numpy as np
 from sculpt import *
 OUT = {}; T0 = time.time()
-def put(name, *q):
-    OUT[name] = join(([OUT[name]] if name in OUT else [])+list(q)); print(f'{time.time()-T0:5.1f}s {name} {len(OUT[name][1])}')
+TAG, TAGS, FINE = 'auto', {}, float(__import__('os').environ.get('DETAIL', '.42'))
+_mesh = mesh
+def mesh(f, lo, hi, res, tris=None, normal=None): return _mesh(f, lo, hi, res, (int(tris*FINE) if tris > 2500 else max(120, int(tris*min(1, FINE*1.9)))) if tris else None, normal)
+def put(name, *q, tag=None):
+    TAGS.setdefault(name, []).extend((tag or TAG, len(k[0])) for k in q); OUT[name] = join(([OUT[name]] if name in OUT else [])+list(q)); print(f'{time.time()-T0:5.1f}s {name} {len(OUT[name][1])}')
 rng = np.random.default_rng(4)
 # ---------------------------------------------------------------- pose
-HR, HL, KR, KL, AR, AL = (-.080, .945, 0), (.072, .930, .005), (-.086, .535, .010), (.140, .530, .100), (-.072, .10, -.030), (.185, .10, .035)
-SR, SL, ER, EL, WR, WL = (-.18, 1.45, -.012), (.18, 1.455, -.012), (-.325, 1.235, .055), (.385, 1.27, -.075), (-.285, 1.455, .195), (.212, 1.075, .035)
+def mirror(c): return (-c[0], c[1], c[2])
+HL, KL, AL = (.078, .940, 0), (.092, .530, .012), (.098, .10, -.030)
+SL, EL, WL = (.180, 1.452, -.012), (.357, 1.232, -.026), (.520, 1.020, .007)
+HR, KR, AR, SR, ER, WR = map(mirror, (HL, KL, AL, SL, EL, WL))
 TORSO = [(.90, 0, -.002, .126, .098), (.97, 0, -.002, .134, .101), (1.05, 0, 0, .126, .095), (1.13, 0, 0, .115, .088), (1.24, 0, .003, .138, .104), (1.34, 0, .002, .158, .114), (1.42, 0, -.008, .155, .102), (1.47, 0, -.014, .10, .074), (1.51, 0, -.014, .056, .055)]
 def torso(p, o=0):
     d = loft(p, TORSO); d = smin(d, cone(p, (0, 1.485, -.018), SR, .05, .052), .04); d = smin(d, cone(p, (0, 1.485, -.018), SL, .05, .052), .04); return d-o
@@ -54,7 +59,7 @@ def boot(p, k, a, yaw):
     d = np.maximum(np.maximum(d, sole), -arch); return np.maximum(d, along(p, a, top)-1)
 def soles(p, k, a, yaw):
     q = (p-A(*a))@rot('y', yaw); return np.maximum(np.maximum(boot(p, k, a, yaw)-.0035, q[..., 1]+.086), -.0975-q[..., 1])
-for k, a, yaw in ((KR, AR, -13), (KL, AL, 34)):
+for k, a, yaw in ((KR, AR, -11), (KL, AL, 11)):
     a0 = np.array(a); lo, hi = a0-(.13, .1, .12), a0+(.14, .38, .26); put('boots', mesh(lambda p: boot(p, k, a, yaw), lo, hi, .0026, 9000)); put('mint', mesh(lambda p: soles(p, k, a, yaw), lo, a0+(.14, -.07, .26), .0022, 1500))
     top = a0+(np.array(k)-a0)*.83; ax = (np.array(k)-a0)/np.linalg.norm(np.array(k)-a0)
     def cuff(p): h = (p-A(*top))@A(*ax); r = length(p-A(*top)-h[..., None]*A(*ax)); z = p[..., 2]-top[2]; e = .062+.018*step(-.06, .012, h); dip = .016*np.cos(np.arctan2(p[..., 0]-top[0], z)); return np.maximum(np.abs(r-e)-.0045, np.maximum(h-.012-dip, -.062-dip*1.7-h))
@@ -75,7 +80,7 @@ for drop, w in ((.052, .0024), (.082, .0020)):
     A0, A1 = (-.052, .975), (-.128, .955); pts = []
     for i in range(9): t = i/8; x = A0[0]+(A1[0]-A0[0])*t; y = A0[1]+(A1[1]-A0[1])*t-drop*4*t*(1-t); pts.append((x, y, zat(x, y)+.007))
     c = spline(pts, 5, False)
-    for i in range(0, len(c)-2, 2): m, e = (c[i]+c[i+2])/2, (c[i+2]-c[i]); put('gold', strand([m-e*.62, m, m+e*.62], w*1.25, w, lambda q, i=i: np.array([0, 0, 1.]) if i % 4 else np.array([0, 1., .3]), 4, 6, lambda t: 1))
+    for i in range(0, len(c)-2, 2): m, e = (c[i]+c[i+2])/2, (c[i+2]-c[i]); put('gold', strand([m-e*.62, m, m+e*.62], w*1.25, w, lambda q, i=i: np.array([0, 0, 1.]) if i % 4 else np.array([0, 1., .3]), 4, 6, lambda t: 1), tag='hch')
 for y in (1.09, 1.145, 1.2, 1.255, 1.31):
     for s in (-1, 1):
         x = s*.022; z = np.linspace(.03, .2, 400, dtype=np.float32); q = np.stack([np.full(400, x, np.float32), np.full(400, y, np.float32), z], -1); zz = z[np.argmax(vest(q) > 0)]; put('gold', mesh(lambda p: ell(p, (x, y, zz), (.0068, .0068, .0045)), (x-.01, y-.01, zz-.01), (x+.01, y+.01, zz+.01), .0012, 260))
@@ -88,7 +93,7 @@ def coat(p):
     y = p[..., 1]; w = np.interp(y, [a for a, _ in OPEN], [b for _, b in OPEN]).astype(np.float32); d = smax(d, np.where(p[..., 2] > 0, w-np.abs(p[..., 0]), -1), .004)
     hem = 1.015+.055*step(.13, .02, np.abs(p[..., 0]))*(p[..., 2] > 0)-.03*step(0, -.1, p[..., 2]); d = np.maximum(d, np.where(np.abs(p[..., 0]) < .2, hem-y, -1)); neck = np.maximum(np.maximum(length(np.stack([p[..., 0], (p[..., 2]+.014)*1.05], -1))-.07, 1.44-y), -1); d = smax(d, -neck, .004)
     return np.maximum(d, -torso(p, .007)+np.where((np.abs(p[..., 0]) < .15), 0, -1))
-put('coat', mesh(coat, (-.41, .95, -.17), (.47, 1.53, .27), .0034, 30000))
+put('coat', mesh(coat, (-.58, .94, -.17), (.58, 1.53, .17), .0034, 42000))
 cs = lambda p: torso(p, .014)
 lap = spline([(.024, 1.165), (.05, 1.24), (.098, 1.335), (.118, 1.375), (.094, 1.388), (.112, 1.418), (.088, 1.47), (.066, 1.48), (.066, 1.42), (.057, 1.33), (.034, 1.24)], 8)
 put('satin', mesh(lambda p: np.where(p[..., 2] > 0, np.maximum(np.abs(cs(p)-.0035)-.0032, poly(np.abs(p[..., 0]), p[..., 1], lap)), 1), (-.14, 1.14, .0), (.14, 1.5, .15), .0022, 7000))
@@ -107,31 +112,29 @@ def hem(u):
 def cape(u, v):
     a = np.radians(u*96); L = hem(u)*v; s = np.sign(u); t = v**.8; fan = 1+1.75*t*(.7+.3*abs(u)); fold = np.cos(u*np.pi*6.5)*.050*t*min(1, hem(u)*v*2)+np.cos(u*np.pi*14+1)*.010*t
     x = np.sin(a)*(.196*fan+fold); z = -.028-np.cos(a)*(.088+.21*t+fold)-.018*(1-abs(u))-.05*t; y = 1.492-.04*abs(u)**3-L*(1-.05*t); tail = np.exp(-((abs(u)-.36)/.06)**2)*max(0, v-.62)/.38; return (x+s*tail**2*.075, max(y, .012), z-tail**1.5*.05)
-U, VV = np.linspace(-1, 1, 260), np.linspace(0, 1, 70); P = np.array([[cape(u, v) for v in VV] for u in U]); uv = np.array([[(u*.5+.5, hem(u)*v/1.25) for v in VV] for u in U], np.float32).reshape(-1, 2)
-o, i, r = grid(P[::-1], uv.reshape(260, 70, 2)[::-1].reshape(-1, 2), .004); put('capeout', o); put('capein', i); put('gold', r)
+CU, CV = 57, 18; CG = np.array([[cape(u, v) for v in np.linspace(0, 1, CV)] for u in np.linspace(-1, 1, CU)], np.float32); CT = np.array([[(u*.5+.5, hem(u)*v/1.25) for v in np.linspace(0, 1, CV)] for u in np.linspace(-1, 1, CU)], np.float32)
 for s in (-1, 1): put('gold', mesh(lambda p: smin(ell(p, (s*.13, 1.452, .075), (.017, .017, .008)), ell(p, (s*.13, 1.452, .082), (.009, .009, .007)), .002), (s*.13-.03, 1.42, .05), (s*.13+.03, 1.48, .11), .0016, 900))
 ch = [(-.13, 1.445, .087), (-.07, 1.398, .128), (0, 1.378, .152), (.07, 1.398, .128), (.13, 1.445, .087)]; put('gold', strand(ch, .0032, .0032, lambda c: np.array([0, 0, 1.]), 40, 6, lambda s: 1))
 # ---------------------------------------------------------------- hands
 def hand(p, w, fw, side, pose):
     """w wrist, fw fingers' direction, side: thumb direction. pose: list of 4 fingers (curl1, curl2, spread) + thumb"""
     f = A(*fw)/np.linalg.norm(fw); t = A(*side); t = t-f*(t@f); t /= np.linalg.norm(t); n = np.cross(t, f); W = A(*w); at = lambda a, b, c: W+f*a+t*b+n*c
-    d = chain(p, [at(-.02, 0, 0), at(.02, 0, 0)], [.03, .031], .01); pal = None
-    for b in (-.026, -.009, .009, .026): c = cone(p, at(.018, b*.8, 0), at(.078, b, 0), .0155, .0125); pal = c if pal is None else smin(pal, c, .012)
+    d = chain(p, [at(-.02, 0, 0), at(.02, 0, 0)], [.027, .0275], .01); pal = None
+    for b in (-.0265, -.0088, .0098, .0280): c = cone(p, at(.014, b*.72, 0), at(.080, b, 0), .0142, .0112); pal = c if pal is None else smin(pal, c, .012)
     d = smin(d, pal, .02)
-    for (b, L), (c1, c2, sp) in zip(((.027, .078), (.0095, .086), (-.0085, .08), (-.0255, .064)), pose[:4]):
-        q = at(.078, b, 0); a = 0; pts = [q]; dirv = lambda a: f*np.cos(a)+n*np.sin(a)+t*sp
+    for (b, L), (c1, c2, sp) in zip(((.0280, .084), (.0098, .092), (-.0088, .086), (-.0265, .069)), pose[:4]):
+        q = at(.080, b, 0); a = 0; pts = [q]; dirv = lambda a: f*np.cos(a)+n*np.sin(a)+t*sp
         for part, cc in ((.46, c1), (.3, c2), (.24, c2*.7)): a += np.radians(cc); v = dirv(a); q = q+v/np.linalg.norm(v)*L*part; pts.append(q)
-        d = smin(d, chain(p, [tuple(x) for x in pts], [.0112, .0102, .0092, .0074], .004), .006)
-    th = pose[4]; d = smin(d, chain(p, [tuple(at(.02, .022, 0))]+[tuple(at(*x)) for x in th], [.0155, .0135, .0118, .0088], .008), .012); return d
-R_POSE = [(6, 10, .06), (4, 8, -.02), (62, 78, 0), (70, 82, -.02), [(.05, .045, .012), (.085, .046, .024), (.108, .03, .03)]]
-RD, RS = (.10, .97, .06), (.75, 0, .55)
-rh = lambda p: hand(p, WR, RD, RS, R_POSE); w = np.array(WR); put('glove', mesh(rh, w-(.09, .05, .1), w+(.13, .21, .13), .0019, 11000))
-L_POSE = [(14, 20, .05), (16, 24, 0), (18, 28, 0), (20, 30, -.04), [(.046, .042, -.006), (.076, .049, -.006), (.10, .043, .0)]]
-lh = lambda p: hand(p, WL, (-.62, -.40, .67), (-.2, .9, .25), L_POSE); w = np.array(WL); put('glove', mesh(lh, w-(.2, .17, .1), w+(.09, .13, .19), .0019, 11000))
+        d = smin(d, chain(p, [tuple(x) for x in pts], [.0092, .0084, .0078, .0062], .003), .003)
+    th = pose[4]; d = smin(d, chain(p, [tuple(at(.02, .022, 0))]+[tuple(at(*x)) for x in th], [.0148, .0122, .0106, .0078], .008), .012); return d
+R_POSE = [(5, 7, .15), (4, 6, .035), (5, 7, -.075), (6, 8, -.18), [(.045, .044, .006), (.075, .058, .012), (.099, .062, .020)]]
+RD = tuple((np.array(WR)-np.array(ER))/np.linalg.norm(np.array(WR)-np.array(ER))); RS = (0, 0, 1)
+rh = lambda p: hand(p, WR, RD, RS, R_POSE); w = np.array(WR); G = mesh(rh, w-(.16, .21, .07), w+(.05, .04, .11), .0018, 20000)
+put('glove', G, tag='handR'); put('glove', (G[0]*np.float32([-1, 1, 1]), G[1][:, ::-1], G[2]*np.float32([-1, 1, 1])), tag='handL')
 # calling card between two fingers
-cdir = np.array(RD)/np.linalg.norm(RD); cx = np.array([.93, -.08, .36]); cx -= cdir*(cx@cdir); cx /= np.linalg.norm(cx); cn = np.cross(cx, cdir); c0 = np.array(WR)+cdir*.205+cn*.012+cx*.012
+cdir = np.array(RD)/np.linalg.norm(RD); cx = np.array([0, 0, 1.]); cx -= cdir*(cx@cdir); cx /= np.linalg.norm(cx); cn = np.cross(cx, cdir); c0 = np.array(WR)+cdir*.203+cn*.004+cx*.016
 card = np.array([[c0+cx*a+cdir*b+cn*(.10*a*a) for b in np.linspace(-.034, .034, 6)] for a in np.linspace(-.05, .05, 12)]); cuv = np.array([[(a, b) for b in np.linspace(0, 1, 6)] for a in np.linspace(0, 1, 12)], np.float32).reshape(-1, 2)
-o, i, r = grid(card, cuv, .0012); put('card', o, i); put('gold', r)
+o, i, r = grid(card, cuv, .0012); put('card', o, i, tag='card')
 # ================================================================ head, built facing front then turned
 JAW = [(-.103, 0, .064, .009, .012), (-.0975, 0, .061, .0195, .020), (-.084, 0, .051, .033, .032), (-.064, 0, .036, .0475, .047), (-.04, 0, .021, .0605, .062), (-.01, 0, .010, .0665, .071), (.025, 0, .004, .071, .078), (.05, 0, 0, .072, .079)]
 def face(p, nose=True):
@@ -142,7 +145,9 @@ def face(p, nose=True):
     ear = np.maximum(ell(q, (.077, -.012, -.012), (.0105, .031, .019)), -ell(q, (.0875, -.009, -.008), (.008, .021, .0115))); return smin(d, ear, .006)
 neck = lambda p: smin(cone(p, (0, -.215, -.036), (0, -.06, -.016), .052, .046), ell(p, (0, -.127, .02), (.011, .014, .012)), .02)
 smooth = lambda p: smin(loft(p, JAW, 2.15), ell(p, (0, .034, -.014), (.0775, .088, .097)), .05)
-H = []
+class HList(list):
+    def append(self, q): super().append((q[0], q[1], TAG))
+H = HList(); TAG = 'head'
 fv, ft, fn = mesh(lambda p: smin(face(p), neck(p), .014), (-.1, -.2, -.125), (.1, .135, .115), .0019, 26000)
 k = (step(.02, .06, fv[:, 2])*step(-.115, -.10, fv[:, 1]))[:, None]; fn = fn*(1-.62*k)+grad(smooth, fv)*.62*k; fn /= length(fn)[:, None]
 H.append(('skin', (fv, ft, fn)))
@@ -151,16 +156,16 @@ def decal(name, V, lo, hi, a, b, surf=face, tris=900, res=.0006, mir=False):
     f = lambda p: np.maximum(np.maximum(a-surf(p), surf(p)-b), poly(p[..., 0], p[..., 1], V)); H.append((name, mesh(f, (x0, y0, lo), (x1, y1, hi), res, tris, normal=lambda p: surf(p))))
 soft = lambda p: face(p, False)
 for s in (1, -1):
-    m = lambda L: [(s*x, y) for x, y in L]; X = .0325
+    TAG = 'eyeL' if s > 0 else 'eyeR'; m = lambda L: [(s*x, y) for x, y in L]; X = .0325
     eye = spline([(X-.0195, -.0055), (X-.013, .0035), (X-.002, .0085), (X+.010, .0082), (X+.0195, .0035), (X+.0165, -.003), (X+.007, -.0088), (X-.006, -.0098), (X-.0145, -.0085)], 8)
     decal('white', m(eye), .05, .09, -.002, .0019, soft)
     look = -.0022; ix = s*X+look; clip = m(eye)
     def disc(name, cx, cy, rx, ry, b, tr=500):
         f = lambda p: np.maximum(np.maximum(np.maximum(-.002-soft(p), soft(p)-b), (np.sqrt(((p[..., 0]-cx)/rx)**2+((p[..., 1]-cy)/ry)**2)-1)*min(rx, ry)), poly(p[..., 0], p[..., 1], clip)); H.append((name, mesh(f, (cx-rx-.003, cy-ry-.003, .05), (cx+rx+.003, cy+ry+.003, .092), .0005, tr, normal=soft)))
     disc('iris2', ix, .0, .0088, .0108, .0024); disc('iris', ix, -.0018, .0076, .0082, .0027); disc('pupil', ix, .0004, .0036, .0050, .0030, 300); disc('shine', ix-.0032, .0042, .0021, .0024, .0034, 200); disc('shine', ix+.003, -.0046, .0011, .0012, .0034, 120)
-    lash = spline([(X-.0215, -.0075), (X-.0145, .0042), (X-.002, .0101), (X+.011, .0100), (X+.0205, .0052), (X+.0275, .0068), (X+.0215, .0010), (X+.0185, .0028), (X+.0095, .0068), (X-.002, .0070), (X-.0125, .0022)], 7); decal('lash', m(lash), .035, .095, -.001, .0040, soft, 900)
-    decal('lash', m(spline([(X-.003, -.0102), (X+.007, -.0096), (X+.0165, -.0038), (X+.007, -.0106)], 7)), .045, .09, -.001, .0027, soft, 400)
-mouth = spline([(-.0165, -0.0655), (-.008, -0.0683), (.002, -0.0679), (.012, -0.0648), (.0205, -0.0595), (.0125, -0.0661), (.002, -0.0696), (-.008, -0.0698)], 8); decal('lips', mouth, .05, .1, -.002, .0019, face, 700, .0005)
+    TAG = 'lidL' if s > 0 else 'lidR'; lash = spline([(X-.0215, -.0075), (X-.0145, .0042), (X-.002, .0101), (X+.011, .0100), (X+.0205, .0052), (X+.0275, .0068), (X+.0215, .0010), (X+.0185, .0028), (X+.0095, .0068), (X-.002, .0070), (X-.0125, .0022)], 7); decal('lash', m(lash), .035, .095, -.001, .0040, soft, 900)
+    TAG = 'head'; decal('lash', m(spline([(X-.003, -.0102), (X+.007, -.0096), (X+.0165, -.0038), (X+.007, -.0106)], 7)), .045, .09, -.001, .0027, soft, 400)
+TAG = 'head'; mouth = spline([(-.0165, -0.0655), (-.008, -0.0683), (.002, -0.0679), (.012, -0.0648), (.0205, -0.0595), (.0125, -0.0661), (.002, -0.0696), (-.008, -0.0698)], 8); decal('lips', mouth, .05, .1, -.002, .0019, face, 700, .0005)
 decal('lips', spline([(-.006, -0.0785), (.001, -0.0795), (.008, -0.0783), (.001, -0.0802)], 6), .05, .1, -.002, .0014, face, 200, .0004)
 # ---- the moth mask
 E = lambda p: ell(p, (0, .004, -.022), (.101, .19, .1135))
@@ -182,11 +187,12 @@ H.append(('plum', mesh(lambda p: mk(p, .002, .0040, veins), (-.102, -.055, -.0),
 H.append(('gold', mesh(lambda p: smin(ell(p, (0, .0005, .0935), (.0042, .0078, .0045)), ell(p, (0, .012, .092), (.0055, .0035, .004)), .003), (-.01, -.012, .08), (.01, .02, .102), .0007, 700)))
 # feathered antennae, swept back over the hair
 for s in (-1, 1):
-    c = spline([(s*.007, .014, .091), (s*.026, .058, .108), (s*.058, .104, .094), (s*.092, .134, .048), (s*.122, .140, -.012)], 12, False); H.append(('gold', strand(c[::6], .0019, .0019, lambda q: np.array([0, 0, 1.]), 30, 6, lambda t: 1-.5*t)))
+    TAG = 'antR' if s < 0 else 'antL'; c = spline([(s*.007, .014, .091), (s*.026, .058, .108), (s*.058, .104, .094), (s*.092, .134, .048), (s*.122, .140, -.012)], 12, False); H.append(('gold', strand(c[::6], .0019, .0019, lambda q: np.array([0, 0, 1.]), 30, 6, lambda t: 1-.5*t)))
     for i in range(12, len(c)-1, 1):
         t = c[min(i+1, len(c)-1)]-c[i-1]; t /= np.linalg.norm(t); n = np.cross(t, [0, .3, 1]); n /= np.linalg.norm(n); L = .0165*np.sin(np.pi*min(1, (i-8)/(len(c)-6)))**.7
         for q in (-1, 1): e = c[i]+n*q*L+t*L*.75; H.append(('mint', strand([c[i], (c[i]+e)/2+t*.002, e], .0017, .0011, lambda z: np.array([0, 0, 1.]), 6, 5)))
 # ---- hair
+TAG = 'hair'
 C = np.array([.0, .034, -.014]); Rr = np.array([.0775, .088, .097]); outw = lambda q: (q-C)/np.linalg.norm(q-C)
 H.append(('hair', mesh(lambda p: np.maximum(ell(p, tuple(C), tuple(Rr+.007)), (.046-.76*(.082-p[..., 2]))-p[..., 1]), (-.1, -.11, -.13), (.1, .14, .1), .003, 5000)))
 def lock(az0, az1, el0, el1, off, tip, w, th, n=4, bend=(0, 0, 0)):
@@ -207,12 +213,11 @@ for a0, a1, e, tip, w in [(-30, -50, 26, (-.010, -.060, .006), .026), (-22, -32,
 for k, (a0, a1, e, tip, w) in enumerate(F): lock(a0, a1, 78, e, .020+.0026*(k % 3), tip, w, .012, 5, bend=(tip[0]*.45, .006, .009))
 for a0, a1, e, tip, w in [(-14, 16, 38, (.030, -.016, .020), .010), (-18, -20, 40, (-.022, -.012, .022), .009), (-14, 48, 36, (.040, -.022, .006), .011), (10, 120, 60, (.045, .012, -.02), .010), (-10, -120, 62, (-.042, .014, -.018), .010), (0, 175, 66, (.01, .02, -.05), .011)]: lock(a0, a1, 78, e, .029, tip, w, .006, 4, bend=(0, .008, 0))
 # earring
+TAG = 'ear'
 H.append(('gold', mesh(lambda p: ell(p, (.081, -.048, -.008), (.0042, .0042, .0042)), (.072, -.056, -.016), (.09, -.04, 0), .001, 200))); H.append(('mint', mesh(lambda p: smin(ell(p, (.082, -.066, -.008), (.005, .012, .005)), ell(p, (.082, -.058, -.008), (.0035, .006, .0035)), .004), (.07, -.082, -.02), (.094, -.046, .004), .001, 400)))
-Rm = rot('y', -9)@rot('z', 5)@rot('x', 4)
-for name, q in H: OUT.setdefault('_h', []).append((name, move(q, Rm, (0, 1.673, .004), (0, -.10, -.02))))
-hs = OUT.pop('_h'); by = {}
-for n, q in hs: by.setdefault(n, []).append(q)
-for n, L in by.items(): put(n, *L)
+TAG = 'auto'
+for name, q, t in H: put(name, move(q, o=(0, 1.673, .004)), tag=t)
+TAG = 'braid'
 # the long thin tail of hair over his left shoulder, tied with a ribbon
 tl = spline([(.040, 1.575, -.088), (.082, 1.565, -.035), (.112, 1.525, .050), (.106, 1.45, .118), (.104, 1.36, .137), (.098, 1.27, .140)], 14, False); fw = lambda c: np.array([.25, .15, 1.])
 for k in range(3):
@@ -222,13 +227,17 @@ for k in range(3):
 for dx, w in ((0, .010), (.008, .007), (-.008, .007)): put('hair', strand([(.098, 1.275, .14), (.097+dx, 1.235, .147), (.094+dx*2, 1.18, .146)], w, .007, fw, 14, 8, lambda s: (.6+1.1*s)*(1-s**3)+.01))
 put('mint', mesh(lambda p: ell(p, (.098, 1.272, .140), (.0145, .009, .0135)), (.07, 1.25, .11), (.13, 1.29, .17), .0014, 700)); 
 for s, e in ((1, (.130, 1.222, .148)), (-1, (.070, 1.226, .150))): put('mint', strand([(.098, 1.272, .150), ((.098+e[0])/2+s*.006, 1.256, .158), e], .008, .002, fw, 10, 6, lambda t: .5+.6*t))
+TAG = 'crav'
 # cravat and brooch
 for dx, y1, w, z in ((-.012, 1.335, .021, .006), (.014, 1.318, .023, .010), (0, 1.36, .02, .015)):
     put('cravat', strand([(dx*.2, 1.478, .072+z), (dx*.6, 1.445, .096+z), (dx, 1.40, .110+z), (dx*1.4, y1, .118+z)], w, .008, lambda c: np.array([0, .2, 1.]), 20, 10, lambda s: (.45+.62*s**.7)*(1 if s < .84 else max(.02, (1-s)/.16))))
+TAG = 'auto'
 put('cravat', mesh(lambda p: smin(ell(p, (0, 1.495, .0), (.064, .036, .070)), ell(p, (0, 1.478, .074), (.024, .018, .016)), .014)+.002*np.sin(p[..., 1]*420), (-.08, 1.45, -.08), (.08, 1.54, .10), .0024, 4000))
 put('gold', mesh(lambda p: np.maximum(ell(p, (0, 1.468, .104), (.0145, .017, .008)), -ell(p, (0, 1.468, .112), (.0105, .013, .006))), (-.02, 1.445, .092), (.02, 1.49, .12), .0011, 900)); put('gem', mesh(lambda p: ell(p, (0, 1.468, .107), (.0108, .0132, .0075)), (-.016, 1.45, .095), (.016, 1.487, .12), .0011, 600))
 # moth buckle
 bz = project(lambda p: torso(p, .010), 0, 1.0); W1 = spline([(0, .006), (.012, .016), (.034, .020), (.028, .004), (.022, -.004), (.020, -.020), (.008, -.012), (0, -.010)], 7); W1 = np.concatenate([W1[W1[:, 0] >= 0], (W1[W1[:, 0] >= 0]*[-1, 1])[::-1]])
 put('gold', mesh(lambda p: smin(np.maximum(np.abs(p[..., 2]-bz-.002+p[..., 0]**2*6)-.0028, poly(p[..., 0], p[..., 1]-1.0, W1)), ell(p, (0, 1.0, bz+.004), (.0045, .013, .005)), .003), (-.04, .97, bz-.015), (.04, 1.03, bz+.015), .0012, 2500))
-np.savez_compressed(sys.argv[1] if len(sys.argv) > 1 else '/tmp/bl/vesper.npz', **{f'{n}__{k}': v for n, q in OUT.items() for k, v in zip('vtnu', q)})
-print('triangles', sum(len(q[1]) for q in OUT.values()))
+from rig import weights, BONES
+W = {n: weights(OUT[n][0], [t for t, k in TAGS[n] for _ in range(k)], n, torso) for n in OUT}
+np.savez_compressed(sys.argv[1] if len(sys.argv) > 1 else '/tmp/bl/vesper.npz', capegrid=CG, capeuv=CT, **{f'{n}__g': np.array([t for t, k in TAGS[n] for _ in range(k)]) for n in OUT}, **{f'{n}__{k}': v for n, q in OUT.items() for k, v in zip('vtnuji', tuple(q)+W[n])})
+print('triangles', sum(len(q[1]) for q in OUT.values()), 'bones', len(BONES))
