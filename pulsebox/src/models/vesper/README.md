@@ -1,0 +1,30 @@
+# Vesper, the moth thief
+
+Original character. `vesper.py` sculpts the body, `rig.py` holds the skeleton and skinning, `motion.js` the moves, springs and cape cloth, `viewer.js` the drawing.
+
+- Build: `PY=<python with numpy, scipy, scikit-image, fast-simplification> ./build.sh` (`./build.sh view` skips the sculpting). Output goes to `/tmp/vesper`.
+- Pose sheet: `node shot.cjs vesper.html out.jpg run:1.0 leap:.8:far`. Showreel frames: `node reel.cjs`. Rigged file with baked moves: `node glb.cjs vesper.html vesper.glb`.
+- Moves are key poses in `MOVES` (`motion.js`). `Rg`/`Lg` let a hand hold the edge of the cape.
+
+## The summons
+
+- `queen.py` sculpts the Lantern Queen (rigid pieces on joints, about 87,000 triangles). `summon.js` holds her poses, the dark stage, the effects, the padlock and the film camera. Vesper's side of each summon is `MOVES.summon` and `MOVES.eclipse` in `motion.js`.
+- Everything in `summon.js` is worked out from the time since the move began, so changing a number in `SHOW` is enough to retime a beat.
+- Stills: `node film.cjs vesper.html out.jpg summon 2.6 3.5 5.3`. Frames for a video: `FR=dir PART=0 PARTS=1 node film.cjs vesper.html x eclipse`.
+- The `.glb` has the queen and both summons, but not the fire, light, moon or padlock: those are drawn by the viewer.
+
+### Attacks
+
+Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bolt`, `gale`, `eclipse`. The quick ones are made with `quick(el, length, break time, extras, poses)`; `el` picks the effects in `strike()` and the colours in `PAL`. To add an element: a `PAL` row, a `quick(...)` entry, its effect in `strikes()`/`strike()`, and Vesper's own `MOVES` entry with `g: 'Elemental'`.
+
+## The battle
+
+`battle.html` + `battle.js`: Vesper against the Snuffer (`shadow.py`). Build with `PY=... ./build.sh`, then `PY=... ./build-battle.sh`; the page is `/tmp/vesper/vesper-battle.html`.
+
+- The queen waits with the looping `wait` move; an attack then joins its normal timeline at `JOIN[...]` in `summon.js`, and her pose blends across.
+- `foe.js` is the enemy in motion: `ACT` holds poses as goals and `SPR` the spring each joint chases them on. `node pose.cjs vesper-battle.html out.jpg claw:.95:-60` photographs any pose.
+- `arena.js` holds the rooms. `ROOMS.candleVault` is the first; a new one is a function that fills a `Kit` with solids and lights and returns `step(t)`. Then `new Arena('name', ...)`. The room is cut away in front of the camera and its upper half burns off when the queen is out.
+- Nothing is loosed until `aim()` is confirmed.
+- `SK` the attacks and damage, `WEAK` what it fears, `PLAN` its turns, `SH`/`SP` the camera shots (wide and phone).
+- Every wait goes through `sleep()` on one clock, so `play.cjs` can press keys, take stills and record frame by frame. `soak.cjs` has a bot play whole battles.
+- Lettering: Grenze and Grenze Gotisch, SIL Open Font License, embedded in the page.
