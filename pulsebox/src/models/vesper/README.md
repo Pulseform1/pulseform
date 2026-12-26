@@ -29,12 +29,19 @@ Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bo
 
 - `cog.py hush|gate|baro out.bin` sculpts Matron Hush (Tawny's owl), Old Gatebreaker (Harrow's wolf) and the Upside Baroness (Pip's bat): rigid pieces on joints, about 80,000 to 105,000 triangles, a second or two each apart from Hush (about 15 s). The Baroness is sculpted the right way up and turned over when shown.
 - `cog.js` holds their colours (`COGS`), resting poses (`REST`) and moves (`CLIPS`), and what never stops: Hush's clocks and pendulum, Gatebreaker's chains and loose gate, the Baroness swinging from her handle. `V.show.call('hush')` picks who answers the next `wait`; `V.show.crew.hush.play('mend')` plays a move; `call(null)` gives the stage back to the queen.
-- They are not in the battle page yet: it has no `COGBIN`, so they are never made there.
+- In a fight `SHOW` in `summon.js` ties a skill to one of their moves (`crew(element, clip, length, when it lands)`), and `ways.js` gives their person the gesture to go with it (`casts`).
 - Checks: `cogs.cjs crew.html out.jpg "hush:rest:.1:hero gate:howl:1.2"`, film frames `cogreel.cjs crew.html dir hush [stills]`.
 
 ## The battle
 
-`battle.html` + `battle.js`: Vesper against the Snuffer (`shadow.py`). Build with `PY=... ./build.sh`, then `PY=... ./build-battle.sh`; the page is `/tmp/vesper/vesper-battle.html`.
+`battle.html` + `battle.js`: the four of them against the Snuffer (`shadow.py`) and two Wicklings. `party.js` is the place to change health, skills, costs, items, masks and what the enemies fear. Physical moves cost `hp`, magic costs `c` (glow).
+
+- A round: Vesper, Harrow, the Wicklings, Pip, Tawny, the Snuffer. Knocking something down for the first time earns another go.
+- `me` is whoever is acting and always stands at the middle of the floor; `FORM` stands the others round them for each camera, and `shot(name, true)` moves everybody on the cut. Nobody ever leaves the floor.
+- `ours()` chooses a friend, `aim()` an enemy. `nofoe` hides the other side while the camera looks at ours.
+- The page holds gzipped models and a lighter Vesper (`/tmp/vesper/lite`), so it is smaller than when he was alone.
+
+ Build with `PY=... ./build.sh`, then `PY=... ./build-battle.sh`; the page is `/tmp/vesper/vesper-battle.html`.
 
 - The queen waits with the looping `wait` move; an attack then joins its normal timeline at `JOIN[...]` in `summon.js`, and her pose blends across.
 - `vial.js` is the enemy's health: a small glass vial at the right of its chest (`vialAt()` places it from `foe.mid`); its name and weaknesses are `#know`, top left. It empties right to left by area, fizzes off what was lost, and at nothing cracks and shatters; `vial.gone` tells the fight it may move on. It swells and flashes for a moment after every hit (`e.hot`), and the lost part burns white before it goes.
