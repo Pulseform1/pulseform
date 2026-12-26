@@ -23,8 +23,14 @@ export function sanitize(s) {
 }
 // is this save something real play could have produced from the previous one? (server side)
 export function plausible(prev, next, elapsedMs) {
+  if (prev && prev.made !== next.made) prev = null;      // a new voyage is judged on its own
   if (next.coins > next.stats.earned + 5) return 'coins without earnings'; if (!prev) { if (next.xp > 400 + next.secs * 3.2 || next.stats.earned > 200 + next.secs * 4.5) return 'too much progress for the time played'; return null; }
   const dt = Math.max(0, next.secs - prev.secs), real = elapsedMs / 1000 + 90; if (next.rev < prev.rev) return 'older save'; if (dt > real * 1.25 + 60) return 'time ran too fast'; if (next.xp - prev.xp > 700 + dt * 3.6) return 'experience grew too fast'; if (next.stats.earned - prev.stats.earned > 1400 + dt * 6) return 'money grew too fast'; if (next.xp < prev.xp - 1 && next.made === prev.made) return 'progress went backwards'; return null;
+}
+// two copies of a save: which one holds everything the other does? 'a', 'b', or 'ask' when they went separate ways
+export function newer(a, b) {
+  if (!a || !b) return a ? 'a' : 'b'; const has = (x, y) => x.rev >= y.rev && x.secs >= y.secs - 5 && x.xp >= y.xp && x.stats.caught >= y.stats.caught, small = x => x.secs < 150 && x.xp < 60;
+  if (a.made === b.made) return has(a, b) ? 'a' : has(b, a) ? 'b' : 'ask'; return small(a) ? 'b' : small(b) ? 'a' : 'ask';
 }
 export function checksum(str) { let a = 0x811c9dc5, b = 5381; for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = (Math.imul(b, 33) + c) | 0; } return (a >>> 0).toString(36) + (b >>> 0).toString(36); }
 export const pack = s => { const j = JSON.stringify(s); return JSON.stringify({ plays: s.rev, best: s.best, owned: [], c: checksum(j), s: j }); };

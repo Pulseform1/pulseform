@@ -1,0 +1,30 @@
+// The save service, run against an in-memory stand-in for a Durable Object's storage.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { AbyssSave, abyssApi, GAP_MS } from '../server/abyss-server.js'; import { fresh, sanitize, newer, pack, unpack } from '../shared/save.js';
+const copy = v => v === undefined ? undefined : structuredClone(v);
+const store = () => { const m = new Map(); return { m, async get(k) { return copy(m.get(k)); }, async put(k, v) { m.set(k, copy(v)); }, async delete(k) { for (const x of [].concat(k)) m.delete(x); } }; };
+const rig = () => { const boxes = new Map(), env = { ABYSS_SAVE: { idFromName: n => n, get: n => ({ fetch: (u, o) => { if (!boxes.has(n)) boxes.set(n, new AbyssSave({ storage: store() })); return boxes.get(n).fetch(new Request(u, o)); } }) } };
+  const call = async (who, method, what, body) => { const u = new URL('https://x/api/abyss/' + what), r = await abyssApi(new Request(u, { method, body: body && JSON.stringify(body) }), env, u, who); return { status: r.status, ...(await r.json()) }; }; return { call, boxes, env }; };
+let clock = 1.8e12; const real = Date.now; const at = f => async () => { Date.now = () => clock; try { await f(); } finally { Date.now = real; } }, tick = s => { clock += s * 1000; };
+const played = (s, secs, more = {}) => { const n = structuredClone(s); n.secs += secs; n.rev += Math.ceil(secs / 30); Object.assign(n, more); return n; };
+
+test('needs a signed-in account, and only answers its own addresses', at(async () => { const { call } = rig(); assert.equal((await call(null, 'GET', 'save')).status, 401); assert.equal((await call('u', 'POST', 'save', {})).status, 405); assert.equal((await call('u', 'GET', 'nothing')).status, 404); assert.equal((await call('u', 'PUT', 'save', { save: 'x' })).status, 400); }));
+test('a new account has no save; a save comes back the same', at(async () => {
+  const { call } = rig(), s = played(fresh(), 300, { xp: 120 }); assert.equal((await call('u', 'GET', 'save')).save, null); assert.equal((await call('u', 'PUT', 'save', { save: s })).ok, true); assert.deepEqual((await call('u', 'GET', 'save')).save, sanitize(s)); assert.equal((await call('other', 'GET', 'save')).save, null);
+}));
+test('progress no one could have made is refused and changes nothing', at(async () => {
+  const { call } = rig(); let s = played(fresh(), 60); await call('u', 'PUT', 'save', { save: s }); tick(60); const rich = played(s, 60, { coins: 900000 }); rich.stats.earned = 900000; let r = await call('u', 'PUT', 'save', { save: rich }); assert.equal(r.status, 409); assert.match(r.code, /money/);
+  tick(5); r = await call('u', 'PUT', 'save', { save: played(s, 9000) }); assert.equal(r.code, 'time ran too fast'); tick(5); r = await call('u', 'PUT', 'save', { save: played(s, 60, { coins: 400 }) }); assert.equal(r.code, 'coins without earnings'); assert.equal((await call('u', 'GET', 'save')).save.secs, s.secs);
+}));
+test('saving too often is held back', at(async () => { const { call } = rig(), s = played(fresh(), 60); await call('u', 'PUT', 'save', { save: s }); clock += GAP_MS - 100; assert.equal((await call('u', 'PUT', 'save', { save: played(s, 1) })).status, 429); clock += 200; assert.equal((await call('u', 'PUT', 'save', { save: played(s, 2) })).ok, true); }));
+test('an older copy cannot overwrite a newer one unless the player says so, and then the newer one is kept', at(async () => {
+  const { call } = rig(); let s = played(fresh(), 600, { xp: 300 }); await call('u', 'PUT', 'save', { save: s }); tick(700); const far = played(s, 650, { xp: 900 }); assert.equal((await call('u', 'PUT', 'save', { save: far })).ok, true); tick(30);
+  const behind = played(s, 20, { xp: 310 }); behind.rev = far.rev + 1; let r = await call('u', 'PUT', 'save', { save: behind }); assert.equal(r.status, 409); assert.equal(r.save.xp, 900); tick(5); r = await call('u', 'PUT', 'save', { save: behind, replace: true }); assert.equal(r.ok, true); r = await call('u', 'GET', 'save'); assert.equal(r.save.xp, 310); assert.equal(r.older[0].level > 1, true);
+  tick(5); const back = await call('u', 'POST', 'restore', { id: r.older[0].id }); assert.equal(back.save.xp, 900); assert.ok(back.save.rev > behind.rev); tick(60); assert.equal((await call('u', 'PUT', 'save', { save: played(back.save, 50) })).ok, true);
+}));
+test('a new voyage only replaces the old one when asked, and the old one can be brought back', at(async () => {
+  const { call } = rig(), s = played(fresh(), 4000, { xp: 2500 }); await call('u', 'PUT', 'save', { save: s }); tick(100); const n = fresh(); n.made = clock; let r = await call('u', 'PUT', 'save', { save: n }); assert.equal(r.code, 'other voyage'); tick(5); assert.equal((await call('u', 'PUT', 'save', { save: n, replace: true })).ok, true); r = await call('u', 'GET', 'save'); assert.equal(r.save.xp, 0); r = await call('u', 'POST', 'restore', { id: r.older[0].id }); assert.equal(r.save.xp, 2500); assert.equal((await call('u', 'POST', 'restore', { id: '../../x' })).status, 404);
+}));
+test('history stays small over weeks of play', at(async () => {
+  const { call, boxes } = rig(); let s = fresh(); for (let d = 0; d < 20; d++) { for (let k = 0; k < 6; k++) { tick(1200); s = played(s, 1100, { xp: s.xp + 500 }); assert.equal((await call('u', 'PUT', 'save', { save: s })).ok, true); } tick(79200); } const r = await call('u', 'GET', 'save'); assert.ok(r.older.length <= 7 && r.older.length >= 5, 'kept ' + r.older.length); assert.equal([...boxes.get('u').db.m.keys()].filter(k => k.startsWith('v:')).length, r.older.length); assert.ok(r.older[0].at - r.older.at(-1).at > 2 * 864e5);
+}));
+test('choosing between two copies', () => { const a = fresh(), b = played(a, 500, { xp: 200 }), c = played(a, 900, { xp: 90 }); assert.equal(newer(a, b), 'b'); assert.equal(newer(b, a), 'a'); assert.equal(newer(b, c), 'ask'); const d = fresh(); d.made = 5; assert.equal(newer(d, b), 'b'); assert.equal(newer(played(d, 900, { xp: 400 }), b), 'ask'); assert.ok(unpack(pack(b))); });

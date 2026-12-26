@@ -1,0 +1,14 @@
+name = "abyss-e2e"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+[assets]
+directory = "../../tools/preview/site"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/hub"]
+html_handling = "none"
+[[durable_objects.bindings]]
+name = "ABYSS_SAVE"
+class_name = "AbyssSave"
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["AbyssSave"]

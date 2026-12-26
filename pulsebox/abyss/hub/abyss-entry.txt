@@ -1,0 +1,22 @@
+  {
+    id: 'abyss',
+    title: 'ABYSS: Beyond the Surface',
+    category: 'Action',
+    kind: 'Adventure · Open ocean, fishing, diving and exploring',
+    tags: ['3D', 'Open world', 'Ocean', 'Fishing', 'Exploration', 'Survival'],
+    badge: 'NEW',
+    file: 'games/abyss.html',
+    cover: 'media/abyss-cover.jpg',
+    shots: ['media/abyss-shot1.jpg', 'media/abyss-shot2.jpg', 'media/abyss-shot3.jpg'],
+    aspect: 16 / 9,
+    immersive: true,
+    pitch: 'An island, a leaking rowboat, and an ocean that goes all the way down.',
+    blurb: 'Your aunt left you a small island and did not come back. Fish off her pier, row to the trading post, dive the reef on one breath, and follow the pages of her logbook from island to island. The sea has real waves, real weather and a real night. Phase 1 is the Tropical Coast. Your save follows your Pulsebox account.',
+    how: [
+      'WASD walks, mouse looks, Space jumps and swims up, C dives. V switches between first and third person.',
+      'R takes out the rod. Hold the mouse button to pull back, let go to cast, strike when the float goes under, reel while the line is calm.',
+      'E does whatever is in front of you: board the boat, pick things up, talk, sleep.',
+      'I opens your bag, M the map, J the journal. F is the flashlight.',
+      'Phones and controllers work too. Everything can be changed in Settings.'
+    ]
+  },

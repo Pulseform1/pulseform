@@ -15,7 +15,8 @@ uniform vec4 uWind; /* dir xz, speed, gust */
 vec3 windBend(vec3 wp, float weight, float phase, float stiff){ float s = uWind.z; float t = uTime; float g = sin(dot(wp.xz, uWind.xy) * .06 - t * (.7 + s * .05)) * .5 + .5; float sway = sin(t * (1.1 + stiff) + phase * 6.28 + wp.x * .13) * .5 + sin(t * 2.7 + phase * 11. + wp.z * .21) * .22; float k = weight * weight * (.016 * s * (.35 + g * .9) + sway * (.018 + .0085 * s)) ; return vec3(uWind.x * k, -abs(k) * .35 * weight, uWind.y * k) ; }`;
 
 export function patch(mat, o = {}) {
-  if (mat.userData.patched) return mat; mat.userData.patched = true; const key = JSON.stringify(o, (k, v) => typeof v === 'function' ? v.toString().length : v);
+  if (mat.userData.patched) return mat; Object.defineProperty(mat.userData, 'patched', { value: true, enumerable: false });   // hidden, so a clone starts unpatched
+  const key = JSON.stringify({ ...o, uniforms: Object.keys(o.uniforms || {}) }, (k, v) => typeof v === 'function' ? v.toString().length : v);
   mat.onBeforeCompile = s => {
     for (const k of ['uCloudShadow', 'uCaustics', 'uCloudCenter', 'uWaterK', 'uKeyDir', 'uTime', 'uCausticK', 'uNight', 'uWind', 'uRain', 'uWet', 'uSwash', 'uCamPos']) s.uniforms[k] = U[k];
     Object.assign(s.uniforms, o.uniforms || {});
@@ -40,7 +41,7 @@ export function patch(mat, o = {}) {
     f = f.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replaceAll('getSunLightInfo( sunLight, directLight );', `getSunLightInfo( sunLight, directLight ); directLight.color *= abSun; ${o.translucent ? `float abBack = pow(saturate(dot(geometryViewDir, -normalize(directLight.direction + geometryNormal * .35))), 3.) * .9 + saturate(dot(-geometryNormal, directLight.direction)) * .55; reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * vec3(1.25, 1.15, .45) * abBack * ${(+o.translucent).toFixed(2)} * .3183;` : ''}`))
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= abAmb; reflectedLight.indirectSpecular *= abAmb * ${o.specOcc || '1.'}; ${o.fragLight || ''}`);
     if (o.fragEnd) f = f.replace('#include <opaque_fragment>', `${o.fragEnd}\n#include <opaque_fragment>`);
-    s.fragmentShader = f; mat.userData.shader = s;
+    s.fragmentShader = f; Object.defineProperty(mat.userData, 'shader', { value: s, enumerable: false, configurable: true });
   };
   mat.customProgramCacheKey = () => 'ab' + key; return mat;
 }

@@ -95,7 +95,7 @@ export function makeWorld(seed = WORLD_SEED) {
   const info = {};
   const ground = (x, z, y, slope, out = {}) => {
     height(x, z, info); const I = info.island, n = nA.fbm(x * .03, z * .03, 3), n2 = nB.n2(x * .11, z * .11);
-    const rock = Math.max(smooth(.98, 1.4, slope + n2 * .16), info.cliff * smooth(-7, -.5, y) * smooth(.28, .55, slope + n2 * .1)); let jungle = 0, reef = 0, grass = 0;
+    const rock = Math.max(smooth(1.38, 1.95, slope + n2 * .22), info.cliff * smooth(-7, -.5, y) * smooth(.28, .55, slope + n2 * .1)); let jungle = 0, reef = 0, grass = 0;
     if (y > 1.4 && I) { const k = I.jungle ?? .7; jungle = smooth(2.1, 3.6, y + n * 1.1) * smooth(-.55, .1, n * .8 + k - .35) * (1 - rock); for (const P of I.pads || []) { const d = Math.hypot(x - I.x - P.x, z - I.z - P.z); jungle *= smooth(P.r * (P.clear || .9), P.r * 1.7, d + n2 * 1.5); } }
     if (y < -.5) { const heads = smooth(-.1, .5, nA.fbm(x * .035 + 9, z * .035, 3) + info.reef * 1.3 - .12) * smooth(-34, -14, y); reef = Math.max(smooth(.25, .6, info.reef + n2 * .15), heads * .85, smooth(.34, .7, slope) * smooth(-40, -10, y)) * smooth(-.4, -1.1, y) * (1 - rock * .5); grass = smooth(.02, .4, nB.fbm(x * .021 - 4, z * .021, 3) - reef) * smooth(-1.2, -2, y) * smooth(-15, -9, y); }
     out.rock = rock; out.jungle = jungle; out.reef = reef; out.grass = grass; out.island = I; out.shore = info.shore; out.ring = info.reef; out.cliff = info.cliff; return out;

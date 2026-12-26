@@ -23,8 +23,13 @@ const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e3 = new THREE.Eule
 
 export class Flora {
   constructor(scene, workers, assets, world, renderer, q) { this.scene = scene; this.w = workers; this.a = assets; this.W = world; this.r = renderer; this.q = q; this.cells = new Map(); this.kinds = {}; this.group = new THREE.Group(); scene.add(this.group); this.fr = new THREE.Frustum(); this.last = new THREE.Vector3(1e9, 0, 0); this.lastQ = new THREE.Quaternion(); this.pend = 0; this.colliders = []; }
-  async load(names = Object.keys(K)) {
-    await Promise.all(names.map(async n => { const d = K[n]; try { this.kinds[n] = d.geo ? this.fromGeo(n, d) : this.fromModel(n, d, await this.a.model(d.file || n)); } catch (e) { if (DEV) console.warn('flora: no', n, e.message); } })); this.bake(); this.ready = true;
+  // the reef is loaded a little later, unless you start in the water
+  static ALL = Object.keys(K);
+  static get REEF() { return Object.keys(K).filter(k => K[k].coral || K[k].geo === spongeGeo || K[k].geo === fanGeo || K[k].geo === starGeo); }
+  async load(names = Object.keys(K)) { await this.fetch(names); this.bake(); this.ready = true; }
+  async later(names, compile) { for (let i = 0; i < names.length; i += 4) { const n = names.slice(i, i + 4).filter(k => !this.kinds[k]), k0 = new Set(this.group.children); await this.fetch(n); for (const k of n) if (this.kinds[k]) this.kinds[k].hold = true; await compile(this.group.children.filter(c => !k0.has(c))); for (const k of n) if (this.kinds[k]) this.kinds[k].hold = false; for (const c of this.cells.values()) if (c.raw) { const d = {}; let any = false; for (const k of n) if (c.raw[k] && this.kinds[k]) { d[k] = c.raw[k]; delete c.raw[k]; any = true; } if (any) c.items = [...(c.items || []), ...this.expand(d)]; } this.fresh = true; } }
+  async fetch(names) {
+    await Promise.all(names.map(async n => { const d = K[n]; try { this.kinds[n] = d.geo ? this.fromGeo(n, d) : this.fromModel(n, d, await this.a.model(d.file || n)); } catch (e) { if (DEV) console.warn('flora: no', n, e.message); } }));
   }
   mesh(geo, mat, cap, d, depth, li) { const m = new THREE.InstancedMesh(geo, mat, cap); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.castShadow = !!d.shadow && li < d.shadow; if (depth) m.customDepthMaterial = depth; if (d.c || d.grass) { m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage); } this.group.add(m); return m; }
   fromGeo(name, d) {
@@ -55,10 +60,10 @@ export class Flora {
     patch(m, { wet: false, vertHead: 'attribute vec2 tile; varying vec3 vRt; varying vec3 vFw; varying vec2 vQ; uniform vec3 uCamPos;', vertWorld: `{ vec3 c = abM[3].xyz; float sc = length(abM[1].xyz); vec2 f = normalize(uCamPos.xz - c.xz + 1e-4); vec3 rt = vec3(f.y, 0., -f.x); abW.xyz = c + (rt * transformed.x + vec3(0., 1., 0.) * transformed.y) * sc; vRt = rt; vFw = vec3(f.x, 0., f.y); vQ = position.xy; vMapUv = (vec2(position.x * .5 + .5, position.y * .5) + tile) / ${n.toFixed(1)}; }`, fragHead: 'varying vec3 vRt; varying vec3 vFw; varying vec2 vQ;', fragColor: 'diffuseColor.rgb = pow(max(diffuseColor.rgb, 0.), vec3(1.)) * mix(.45, 1.05, smoothstep(.1, 1.7, vQ.y));', fragNormal: 'normal = normalize((viewMatrix * vec4(normalize(vRt * vQ.x * .8 + vFw * .55 + vec3(0., .75, 0.)), 0.)).xyz);' });
     this.board = new THREE.InstancedMesh(g, m, cap); this.board.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.board.count = 0; this.board.frustumCulled = false; this.board.receiveShadow = false; this.group.add(this.board);
   }
-  request(k, layer, cx, cz, size) { const c = { layer, cx, cz, size, wait: true }; this.cells.set(k, c); this.pend++; this.w.run({ k: 'scatter', cx, cz, size, layer }).then(({ d }) => { this.pend--; c.wait = false; c.items = this.expand(d); this.fresh = true; }); }
+  request(k, layer, cx, cz, size) { const c = { layer, cx, cz, size, wait: true }; this.cells.set(k, c); this.pend++; this.w.run({ k: 'scatter', cx, cz, size, layer }).then(({ d }) => { this.pend--; c.wait = false; c.items = this.expand(d); c.raw = {}; for (const n in d) if (!this.kinds[n] || this.kinds[n].hold) c.raw[n] = d[n]; this.fresh = true; }); }
   // turn the flat numbers from the worker into matrices once
   expand(d) {
-    const out = []; for (const k in d) { const kd = this.kinds[k]; if (!kd) continue; const a = d[k], n = a.length / STRIDE, M = new Float32Array(n * 16), P = new Float32Array(n * 4), T = new Float32Array(n * 3), D = kd.d; let R = 0;
+    const out = []; for (const k in d) { const kd = this.kinds[k]; if (!kd || kd.hold) continue; const a = d[k], n = a.length / STRIDE, M = new Float32Array(n * 16), P = new Float32Array(n * 4), T = new Float32Array(n * 3), D = kd.d; let R = 0;
       for (let i = 0; i < n; i++) { const o = i * STRIDE, s = a[o + 3] * (D.s || 1); e3.set(a[o + 5], a[o + 4], a[o + 6], 'YXZ'); q4.setFromEuler(e3); m4.compose(v3.set(a[o], a[o + 1], a[o + 2]), q4, s3.set(s, s, s)); m4.toArray(M, i * 16); P[i * 4] = a[o]; P[i * 4 + 1] = a[o + 1]; P[i * 4 + 2] = a[o + 2]; P[i * 4 + 3] = a[o + 7]; R = Math.max(R, (D.r || 1) * s);
         if (D.c) { const c = D.c[Math.floor(a[o + 7] * D.c.length) % D.c.length], f = .8 + .4 * ((a[o + 7] * 37) % 1); T[i * 3] = c.r * f; T[i * 3 + 1] = c.g * f; T[i * 3 + 2] = c.b * f; } else if (D.grass) { const j = a[o + 7], f = .8 + .45 * ((a[o] * 7.7 + a[o + 2] * 3.1) % 1 + 1) % 1; T[i * 3] = lerp(.30, .085, j) * f; T[i * 3 + 1] = lerp(.31, .15, j) * f; T[i * 3 + 2] = lerp(.12, .035, j) * f; } }
       out.push({ k, kd, n, M, P, T, R }); } return out;

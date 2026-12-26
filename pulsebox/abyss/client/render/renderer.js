@@ -15,12 +15,15 @@ import { SeaCPU, seaParams } from '../../shared/spectrum.js';
 import { smooth, lerp, sat } from '../../shared/rng.js';
 
 export const PRESETS = {
-  low: { scale: .62, dpr: 1, fft: 128, grid: 64, base: .5, levels: 10, ssr: 0, clouds: 384, cloudSteps: 18, rays: 0, bloom: 0, shadow: 1024, shadowFar: 45, aa: true, env: 64, caustics: 256, grass: .25, veg: .6, tex: 512 },
-  medium: { scale: .8, dpr: 1, fft: 128, grid: 96, base: .35, levels: 10, ssr: 0, clouds: 640, cloudSteps: 26, rays: 7, bloom: 4, shadow: 1024, shadowFar: 80, aa: true, env: 64, caustics: 384, grass: .55, veg: .8, tex: 1024 },
-  high: { scale: 1, dpr: 1, fft: 256, grid: 128, base: .25, levels: 11, ssr: 14, clouds: 1024, cloudSteps: 34, rays: 12, bloom: 5, shadow: 2048, shadowFar: 130, aa: true, env: 128, caustics: 512, grass: 1, veg: 1, tex: 1024 },
-  ultra: { scale: 1, dpr: 2, fft: 256, grid: 192, base: .18, levels: 11, ssr: 24, clouds: 1536, cloudSteps: 46, rays: 20, bloom: 6, shadow: 4096, shadowFar: 200, aa: true, env: 128, caustics: 512, grass: 1.6, veg: 1.3, tex: 1024 },
+  low: { scale: .62, dpr: 1, fft: 128, grid: 64, base: .5, levels: 10, ssr: 0, clouds: 384, cloudSteps: 18, rays: 0, bloom: 0, shadow: 1024, shadowFar: 45, aa: true, env: 64, caustics: 256, grass: .25, veg: .6 },
+  medium: { scale: .8, dpr: 1, fft: 128, grid: 96, base: .35, levels: 10, ssr: 0, clouds: 640, cloudSteps: 26, rays: 7, bloom: 4, shadow: 1024, shadowFar: 80, aa: true, env: 64, caustics: 384, grass: .55, veg: .8 },
+  high: { scale: 1, dpr: 1, fft: 256, grid: 128, base: .25, levels: 11, ssr: 14, clouds: 1024, cloudSteps: 34, rays: 12, bloom: 5, shadow: 2048, shadowFar: 130, aa: true, env: 128, caustics: 512, grass: 1, veg: 1 },
+  ultra: { scale: 1, dpr: 2, fft: 256, grid: 192, base: .18, levels: 11, ssr: 24, clouds: 1536, cloudSteps: 46, rays: 20, bloom: 6, shadow: 4096, shadowFar: 200, aa: true, env: 128, caustics: 512, grass: 1.6, veg: 1.3 },
 };
 
+// lamps and the flashlight always exist, at zero strength when off: the number of lights never changes, so no shader has to be rebuilt at dusk.
+// A light that does not reach a pixel is skipped there
+{ const C = THREE.ShaderChunk, k = 'lights_fragment_begin'; for (const f of ['getPointLightInfo( pointLight', 'getSpotLightInfo( spotLight']) { const i = C[k].indexOf(f), j = C[k].indexOf('RE_Direct( directLight', i); if (i > 0 && j > 0) C[k] = C[k].slice(0, j) + 'if ( directLight.visible ) ' + C[k].slice(j); else console.warn('light shortcut not applied'); } }
 // particles are drawn after the haze pass, into a picture without depth: they look the depth up themselves and fade where they touch things
 export const FX_GLSL = 'uniform sampler2D uDepth; uniform vec2 uRes; uniform mat4 uInvProj; uniform float uRev; float sceneDist(){ vec2 uv = gl_FragCoord.xy / uRes; float d = texture2D(uDepth, uv).r; if (uRev > .5 ? d <= 0. : d >= 1.) return 1e5; vec4 p = uInvProj * vec4(uv * 2. - 1., uRev > .5 ? d : d * 2. - 1., 1.); return -p.z / p.w; }';
 export class Renderer {
@@ -50,6 +53,8 @@ export class Renderer {
     const pr = Math.min(this.q.dpr, window.devicePixelRatio || 1); this.r.setPixelRatio(pr); this.r.setSize(w, h, false); for (const t of [this.A, this.B]) t?.dispose();
     const mk = () => { const d = new THREE.DepthTexture(W, H, this.rev ? THREE.FloatType : THREE.UnsignedIntType); d.minFilter = d.magFilter = THREE.NearestFilter; return rt(W, H, { depthBuffer: true, depthTexture: d }); }; this.A = mk(); this.B = mk(); this.post.size(W, H);
   }
+  // build every shader an object needs before it is first seen
+  async compile(objs) { const r = this.r, list = [].concat(objs), t = r.getRenderTarget(); if (!list.length) return; r.setRenderTarget(this.A); let ps; try { ps = list.map(o => r.compileAsync(o, this.camera, this.scene)); } catch (e) { console.warn('compile', e); } finally { r.setRenderTarget(t); } if (ps) await Promise.race([Promise.all(ps).catch(() => {}), new Promise(k => setTimeout(k, 25000))]); }
   // light, sky, weather for world time t
   environment(t, wx, full) {
     this.t = t; this.wx = wx; const s = sunDir(t), m = moonDir(t), lit = moonLit(t); const mk = .0062 * (.15 + .85 * lit) * smooth(-.05, .12, m[1]) * smooth(.05, -.08, s[1]); this.atm.setLights(s, m, mk);
@@ -71,13 +76,13 @@ export class Renderer {
   // world light in rough candela terms, used to set exposure the way an eye would
   expose(dt, under, depth) {
     const k = U.uKeyColor.value, y = Math.max(.12, U.uKeyDir.value.y), a = U.uAmbient.value, E = U.uSunE.value; let L = (k.x * .2 + k.y * .7 + k.z * .1) * y * .30 + (a.x * .2 + a.y * .7 + a.z * .1) * E * 3.1416 * .55; if (under) L *= .5 * Math.exp(-depth * .035) + .06; 
-    const want = 1.28 / Math.pow(L + .0025, .80) ; const cap = Math.min(want, 5.5); this.exposure += (cap - this.exposure) * (dt > 1 ? 1 : 1 - Math.exp(-dt * (cap > this.exposure ? .9 : 2.2))); return this.exposure;
+    const want = 1.28 / Math.pow(L + .0025, .80) ; const cap = Math.min(want, 5.5); this.exposure += (cap - this.exposure) * (dt > 1 ? 1 : 1 - Math.exp(-Math.max(0, dt) * (cap > this.exposure ? .9 : 2.2))); return this.exposure;
   }
   frame(dt, opt = {}) {
     const r = this.r, cam = this.camera, q = this.q; r.info.reset(); cam.updateMatrixWorld(); U.uTime.value = this.t % 4096; U.uCamPos.value.copy(cam.position);
     const wh = opt.water ?? [this.sea.height(cam.position.x, cam.position.z), 0, 0, 1], under = cam.position.y < wh[0], depth = Math.max(0, wh[0] - cam.position.y); U.uCamUnder.value = under ? 1 : 0; this.under = under;
     if (!opt.freeze) { this.fft.update(this.t, dt); this.maps(); this.ripples.update(dt, opt.focus?.x ?? cam.position.x, opt.focus?.z ?? cam.position.z); if (under || cam.position.y < 26) this.caustics.update(this.wx.wind); this.clouds.update(1); this.envT += dt; if (this.envT > 5) this.envMap(); }
-    this.sky.update(cam, this.rev); this.torch.visible = U.uTorch.value > 0; this.torch.position.copy(U.uTorchPos.value); this.torch.target.position.copy(U.uTorchPos.value).add(U.uTorchDir.value); this.torch.intensity = U.uTorch.value * 9;
+    this.sky.update(cam, this.rev); this.torch.position.copy(U.uTorchPos.value); this.torch.target.position.copy(U.uTorchPos.value).add(U.uTorchDir.value); this.torch.intensity = U.uTorch.value * 9;
     // 1. the solid world
     r.setRenderTarget(this.A); r.setClearColor(0, 1); r.clear(true, true, false); r.render(this.scene, cam);
     // 2. a copy with depth, the hull mask, then the sea
