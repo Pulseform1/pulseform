@@ -15,7 +15,7 @@ What the game is and where everything stands: `DIVE.md`. How assets are made: `A
 
 ## The world is a function
 
-`shared/world.js` answers `height(x, z)`, `ground(x, z)` (reef, rock, grass, silt) and `waters(x, z, y)` from the world seed. Nothing about the sea bed is stored or sent.
+`shared/world.js` answers `height(x, z)`, `ground(x, z)` (reef, rock, grass, silt) and `waters(x, z, y)` from the world seed. Nothing about the sea bed is stored or sent. For the picture of the ground it also returns `mx` and `my`, reef and rock values that run on past 0 and 1: the shader draws the border between two grid points from them, so sand and rock meet in a clean line. Loose stones are seated with `world/rims.js` (their measured lower edges, made by `tools/assets/rims.mjs`), and a test checks that none hovers.
 
 - Axes: x east, z south, y up, metres. The surface is y = 0 and nobody ever gets there: the last metres push you back down.
 - The ten places live in `shared/data/places.js`, each with the spot where Lantern moors. Between them the function keeps going, up to an oval current that turns you back.
