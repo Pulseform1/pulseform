@@ -112,17 +112,6 @@ def pieces(p):
     r = np.array([find(x) for x in p.F[:, 0]]); u, n = np.unique(r, return_counts=True); return [r == k for k in u[np.argsort(-n)]]
 
 
-def outside(p, inner, gap, mask, axis=(0, .012)):
-    """push the vertices in mask straight out from the body's vertical axis until they clear the garments they are worn over"""
-    t = geom.bvh(inner); o = p.P * [0, 1, 0] + [axis[0], 0, axis[1]]; v = p.P - o; R = np.linalg.norm(v, axis=1); u = v / np.maximum(R, 1e-6)[:, None]; need = np.zeros(len(R))
-    for i in np.where(mask)[0]:
-        h = t.ray_cast(o[i] + u[i] * .6, -u[i], .6)
-        if h[0] is not None: need[i] = max(0, .6 - h[3] + gap - R[i])
-    d = need
-    for _ in range(4): d = np.maximum(need, geom.smooth_verts(np.repeat(d[:, None], 3, 1), p.F, 3, .6)[:, 0])
-    return p.P + u * d[:, None]
-
-
 def hang(p, inner, top, slope=.05, rise=.32, folds=.0085, gap=.010, seed=0, axis=(0, .012)):
     """let a fitted top hang from the chest: going down from height `top` the cloth comes in by no more than `slope`, spans hollows, clears the garments in
     `inner` (coming in by no more than `rise` above the hips) and lies in soft upright folds where it is slack"""
@@ -204,10 +193,13 @@ def tuck(p, J, y0, y1, k=.80):
     p.N = None; return p
 
 
+TONE = (115, 57, 49)                                                                                       # Odessa's shirt
+
+
 def outfit_o(r):
     """striped work shirt with rolled sleeves and a pencil in the breast pocket, canvas trousers, laced leather boots"""
     J = r['J']; b = garment(r, SYS + 'female_elegantsuit01', 'blouse'); T = b.asset; pc = pieces(b); up = max(pc, key=lambda m: b.P[b.F[m]].reshape(-1, 3)[:, 1].mean()); b = geom.subdivide(b.keep(up)); skin_ = sim.body_part(r); b.P, neck = collar(b, J, skin_); b.N = None; lock = neck.copy(); lock[np.concatenate(geom.loops(b.F))] = True; b.P = geom.smooth_verts(b.P, b.F, 2, .5, lock=lock) + b.nrm() * .002 * ~neck[:, None]; b.asset = T; b.N = None; parts = []
-    for q in ('_l', '_r'): b, c, _ = rolled_sleeve(b, J, q, .075, width=.046, thick=.0075, seed=13 if q == '_l' else 17); b.asset = T; c.shader = plain([(112, 60, 50), (98, 52, 45)], seed=41, fold=.0010, stains=.2); c.lodw = 1.7; parts.append(c)
+    for q in ('_l', '_r'): b, c, _ = rolled_sleeve(b, J, q, .075, width=.046, thick=.0075, seed=13 if q == '_l' else 17); b.asset = T; c.shader = plain([(112, 60, 50), (98, 52, 45)], seed=41, fold=.0010, stains=.2); c.lodw = 1.7; c.tone = TONE; parts.append(c)
     pants = garment(r, SYS + 'male_casualsuit01', 'trousers', lambda uv, x: (uv[:, 0] > .36) & (uv[:, 0] < .712) & (x[:, 1] > .300)); A = pants.asset; pants = tuck(pants, J, .33, .42, .72); pants.asset = A; bt = boots(r, 'suits02/clothes/rehmanpolanski_viking_boots', 'boots'); bt.mpp = .85; bt.lodw = .6
     low = b.P[:, 1] < J['clavicle_l'][1] + .02; rim = np.concatenate(geom.loops(b.F)); P = sim.settle_out(b, [skin_], .0060, 4, only=low); moved = np.linalg.norm(P - b.P, axis=1) > 1e-5; still = ~moved; still[rim] = True; b.P = sim.settle_out(Part('b', geom.smooth_verts(P, b.F, 4, .5, lock=still), b.F, b.UV, b.W), [skin_], .0050, 2, only=low); b.N = None                # clear of the skin under the chest
     b.P = hang(b, [pants], J['clavicle_l'][1] - .095, seed=5); b.N = None; b.P = sim.settle_out(b, [skin_], .0045, 2, only=(b.P[:, 1] < J['clavicle_l'][1] - .05) & (np.abs(b.P[:, 0]) < .070)); b.N = None
@@ -215,7 +207,7 @@ def outfit_o(r):
     for c, w in lay.items(): b.P[:, 2] += w * (-.0036 * smoothstep(-.016, -.004, x) if c == low else .0010 * smoothstep(.030, .012, x))
     b.N = None; b = striped(b, J); rim = np.concatenate([geom.resample_loop(b.P[l], 600)[0] for l in geom.loops(b.F)]); rim = rim[(rim[:, 1] < b.P[:, 1].min() + .03) & (np.abs(rim[:, 0]) > .016)]; from scipy.spatial import cKDTree; b.attr = {'edge': cKDTree(rim).query(b.P)[0]}                     # stitched hem
     y_open = J['clavicle_l'][1] - .150; trunk = mh.weights()[:13380][:, bone('pelvis', 'spine_01', 'spine_02', 'spine_03')].sum(1) > .15; over = mh.weights()[:13380][:, bone('pelvis', 'spine_01', 'spine_02', 'spine_03', 'clavicle_l', 'clavicle_r', 'upperarm_l', 'upperarm_r')].sum(1) > .5; hide = lambda v: (v[:, 1] < .86) | (over & (np.abs(v[:, 0]) > .085)) | (trunk & (v[:, 1] < J['clavicle_l'][1] - .02) & (np.abs(v[:, 0]) > np.maximum(.035 + .35 * (v[:, 1] - y_open), 0) * (v[:, 1] > y_open)))         # only the skin behind the open collar can be seen
-    look = dict(contrast=0., seed=7, stains=.25, bleach=.10, rough=.9, normal=1.1, weave=.08, stripes=stripes(.165, .125)); dye = [(118, 62, 51), (101, 53, 46)]; b.shader = fabric(b, dye, **look); b.lodw = 1.5
+    look = dict(contrast=0., seed=7, stains=.25, bleach=.10, rough=.9, normal=1.1, weave=.08, stripes=stripes(.165, .125)); dye = [(118, 62, 51), (101, 53, 46)]; b.shader = fabric(b, dye, **look); b.lodw = 1.5; b.tone = TONE
     pants.shader = fabric(pants, [(74, 66, 56), (62, 56, 48)], contrast=.9, seed=8, stains=.35, rough=.92, bleach=.06); bt.shader = leather(bt, .80, seed=9); parts = [b, pants, bt] + parts + [placket(r, b, dye)] + breast_pocket(b, np.array([.079, J['clavicle_l'][1] - .128]), dye, look) + [buttons(b, .0075, J['clavicle_l'][1] - np.array([.104, .1636, .235, .2922, .342]))]; return parts, cover(parts, r, force=hide)
 
 
@@ -282,7 +274,7 @@ def placket(r, top, dye, x0=-.022, x1=.004, y0=.985, y1=1.250):
 def breast_pocket(top, at, dye, look, half=(.041, .049), out=.0026):
     """a patch cut from the shirt itself, so its stripes run through, with a pencil in it. at: middle (x, y) on the wearer's left"""
     front = top.nrm()[:, 2] > .15; u, v = top.P[:, 0] - at[0], top.P[:, 1] - at[1]; low = np.maximum(-v - half[1] + .012 * np.clip(np.abs(u) / half[0], 0, 1) ** 2, 0); d = np.where(front, np.maximum(np.maximum(np.abs(u) - half[0], v - half[1]), low + (-v - half[1])), 1.); p = geom.subdivide(top.keep((d[top.F] < .02).all(1)), 2); f = lambda P: np.maximum(np.abs(P[:, 0] - at[0]) - half[0], np.maximum(P[:, 1] - at[1] - half[1], -(P[:, 1] - at[1]) - half[1] + .010 * np.clip(np.abs(P[:, 0] - at[0]) / half[0], 0, 1) ** 2)); p = p.clip(f(p.P)); p.asset = top.asset; p.name = 'pocket'; N = p.nrm(); pu, tilt = at[0] + .014, .10
-    way = lambda y: pu + (y - at[1]) * tilt; bulge = .0072 * np.exp(-((p.P[:, 0] - way(p.P[:, 1])) / .0085) ** 2) * smoothstep(at[1] + half[1] - .060, at[1] + half[1] - .010, p.P[:, 1]); edge = -f(p.P); p.P = p.P + N * (out * smoothstep(-.0005, .0030, edge) + bulge + .0006)[:, None]; p.N = None; p.attr = {'edge': np.maximum(edge, 0) * 4.2}; p.shader = fabric(p, dye, **look); p.mpp = 1.2; p.lodw = 2.5; p.solid = False
+    way = lambda y: pu + (y - at[1]) * tilt; bulge = .0072 * np.exp(-((p.P[:, 0] - way(p.P[:, 1])) / .0085) ** 2) * smoothstep(at[1] + half[1] - .060, at[1] + half[1] - .010, p.P[:, 1]); edge = -f(p.P); p.P = p.P + N * (out * smoothstep(-.0005, .0030, edge) + bulge + .0006)[:, None]; p.N = None; p.attr = {'edge': np.maximum(edge, 0) * 4.2}; p.shader = fabric(p, dye, **look); p.mpp = 1.2; p.lodw = 2.5; p.solid = False; p.tone = TONE
     l = max(geom.loops(p.F), key=len); rim = geom.band('pocket_rim', p.P[l], p.W[l], unit(N.mean(0)), [(.0002, .0000), (-.0010, .0006), (-.0040, .0002)], n=64); rim.shader = plain(dye, seed=42); rim.mpp = .8
     # the pencil stands in the pocket, rubber end up
     t = geom.bvh([top]); y1 = at[1] + half[1]; ys = np.array([y1 - .009, y1 + .010, y1 + .030, y1 + .0305, y1 + .0400, y1 + .0405, y1 + .0465, y1 + .0490, y1 + .0492]); rad = np.array([.0036, .0036, .0036, .0039, .0039, .0036, .0036, .0026, .0003]); a = np.array([np.array(t.ray_cast((way(y), y, .5), (0, 0, -1.), 1.)[0]) for y in (y1 - .030, y1)]); ax = unit(a[1] - a[0] + [0, 0, .003]); n0 = unit(np.cross(ax, [1., 0, 0])); n0 *= np.sign(n0[2]); s0 = np.cross(ax, n0); base = a[1] + n0 * .0056; th = np.arange(6) / 6 * 2 * np.pi + .3; V = np.concatenate([base + ax * (y - y1) + (np.cos(th)[:, None] * s0 + np.sin(th)[:, None] * n0) * q for y, q in zip(ys, rad)]); F, UV = [], []

@@ -129,6 +129,8 @@ def bake(g, r, cfg, tree, draft, ctxf):
     def image(v, blank=0.):
         im = np.full((S, S, v.shape[1]), blank, np.float32); im[m] = v; return atlas.dilate(im, m)
     down = lambda im: im if draft else im.reshape(g.size, 2, g.size, 2, -1).mean((1, 3))
+    for i, p in enumerate(g.parts):                                                                        # `tone`: one hue, on the 5 bit grid of ETC1S, light and dark added as grey: no coloured blocks after compression
+        if getattr(p, 'tone', None) is not None: s = g.own[f] == i; hue = np.array(p.tone) / 255; C[s] = srgb2lin(np.clip(hue + (lin2srgb(C[s]) - hue).mean(-1, keepdims=True), 0, 1))
     q8 = lambda x: (np.clip(x, 0, 1) * 255).round().astype('u1'); cimg = q8(lin2srgb(down(image(C))))
     if g.name == 'hair': a = np.zeros((S, S, 1), np.float32); a[m] = A[:, None]; cimg = np.concatenate([cimg, q8(down(a))], -1)
     ni = down(image(t)); ni = unit(ni); return cimg, q8(ni * .5 + .5), q8(down(image(np.stack([AO, R, M], 1))))

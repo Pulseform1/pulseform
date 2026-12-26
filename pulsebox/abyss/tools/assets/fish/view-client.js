@@ -32,7 +32,8 @@ window.view = async o => {
     for (const n of nodes) {
       tris += n.geometry.index.count / 3; const m = n.material.clone(), u = { t: { value: 0 }, k: { value: o.k ?? 1 } }; m.vertexColors = false; if (o.side !== undefined) m.side = o.side; if (o.plain) { m.map = null; m.color.set(0x9a9a9a); } if (o.nonormal) m.normalMap = null;
       if (o.wire) { m.map = m.normalMap = null; m.wireframe = true; m.color.set(0xffffff); }
-      if (o.show || (it.move && o.times)) { m.onBeforeCompile = s => { s.uniforms.uT = u.t; s.uniforms.uK = u.k;
+      if (o.show || (it.move && o.times)) { m.customProgramCacheKey = () => it.name + (o.show || '');          // every model keeps its own movement
+        m.onBeforeCompile = s => { s.uniforms.uT = u.t; s.uniforms.uK = u.k;
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 sway; varying vec4 vSw; uniform float uT, uK;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvSw = sway; { vec3 p = transformed; float t = uT, k = uK; ${o.times && it.move ? it.move : ''} transformed = p; }`);
         if (o.show) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vSw;').replace('#include <map_fragment>', `#include <map_fragment>\ndiffuseColor.rgb = vec3(vSw.${o.show});`); }; }
       const M = new THREE.Mesh(plain(n), m); M.frustumCulled = false; parts.push({ M, u });

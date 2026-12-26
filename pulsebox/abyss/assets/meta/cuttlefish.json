@@ -2,7 +2,7 @@
  "id": "cuttlefish",
  "kind": "model",
  "file": "models/cuttlefish.glb",
- "bytes": 285088,
+ "bytes": 285096,
  "source": "original (built by tools/assets/fish)",
  "author": "original",
  "licence": "CC0",

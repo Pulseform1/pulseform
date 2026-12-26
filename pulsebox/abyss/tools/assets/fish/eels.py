@@ -387,10 +387,30 @@ def eel_pictures(at):
     flat_rect(at, 'fin', (0, 428, 512, 14), fin)
 
 
-def lay_eel(m, at, line, parts, sides, ph, eye=0, fin=(), fat=1., tall=.40):
-    """Puts an eel on the Path `line` (from below the sand to the snout). parts: distances behind the snout of the rings, per picture."""
+class Cane:
+    """The line of an eel that looks out of the sand: `below` under it, straight up for h, then bent forward in a circle of radius rho through the angle th, then
+    straight again for `end`. The movement can bend it further or straighten it exactly."""
+
+    def __init__(self, h, rho, th, end, below=.055):
+        self.h, self.rho, self.th, self.below, self.above = h, rho, th, below, h + rho * th + end
+        self.length = below + self.above
+
+    def turn(self, d):
+        """how much of the bend lies below the point d behind the snout (0 .. 1)"""
+        return np.clip((self.above - d - self.h) / (self.rho * self.th), 0, 1)
+
+    def __call__(self, u):
+        s = np.asarray(u, float) * self.length - self.below
+        a = np.clip((s - self.h) / self.rho, 0, self.th)
+        e = s - self.h - self.rho * a
+        y = self.h + self.rho * np.sin(a) + e * np.cos(a); z = self.rho * (1 - np.cos(a)) + e * np.sin(a)
+        o = 0 * s
+        return np.stack([o, y, z], -1), np.stack([o, np.cos(a), np.sin(a)], -1), np.stack([o, np.sin(a), -np.cos(a)], -1), np.stack([o + 1, o, o], -1)
+
+
+def lay_eel(m, at, line, parts, sides, sway, eye=0, fin=(), fat=1.):
+    """Puts an eel on `line` (a Path or a Cane, from below the sand to the snout). parts: distances behind the snout of the rings, per picture; sway(P, d) -> weights (n, 4)."""
     LN = line.length
-    sway = lambda P, d: np.stack([np.clip(np.maximum(P[:, 1], 0) / tall, 0, 1) ** 1.5, np.full(len(P), ph), ss(.20, .05, d), 0 * d], 1)
     for (nm, a, b), ds in zip(EEL_PARTS, parts):
         ds = np.minimum(np.asarray(ds, float), LN)
         k = len(ds)
@@ -430,22 +450,23 @@ def lay_eel(m, at, line, parts, sides, ph, eye=0, fin=(), fat=1., tall=.40):
         m.add(X, np.concatenate([unit(s + up * .8)] * 2), at.uv('fin', np.tile((d - d[0]) / (d[-1] - d[0]), 2), np.repeat([0., 1.], k)), sway(X, np.tile(d, 2)), I, False)
 
 
-EEL_FAR = ([[0, .0055, .034], [.034, .10, .20], [.20, .52]], [[0, .034], [.034, .20], [.20, .52]])
-
-
 def garden_eel(path):
     """A single eel that looks out of the sand, for colonies: origin where it leaves the sand, about .40 m of it above. COLOR_0: R = how far a point is carried by the
     water, B = how much it straightens when the eel goes down (k = 1: out, k = 0: about to disappear)."""
     at = Atlas(512, 512)
     eel_pictures(at)
-    line = Path([(0, -.055, 0), (0, 0, 0), (0, .08, -.002), (0, .16, -.008), (0, .24, -.017), (0, .305, -.018), (0, .350, -.005), (0, .377, .018), (0, .390, .045), (0, .394, .068)], up=(0, 0, -1))
+    H, RHO, TH = .22, .13, 1.15
+    line = Cane(H, RHO, TH, .05)
+    sway = lambda P, d: np.stack([np.clip((line.above - d) / line.above, 0, 1) ** 1.5, 0 * d, line.turn(d), 0 * d], 1)
     L = [Mesh() for _ in range(3)]
     LN = line.length
-    lay_eel(L[0], at, line, [[0, .0012, .0032, .0065, .0125, .021, .034], [.034, .048, .062, .078, .096, .116, .144, .20], [.20, .28, .38, LN]], 8, 0, 8, [.040, .052, .066, .080, .096, .116, .144, .20, .28, .38, LN])
-    lay_eel(L[1], at, line, [[0, .0032, .034], [.034, .072, .12, .20], [.20, .32, LN]], 5, 0); lay_eel(L[2], at, line, [[0, .034], [.034, .105, .20], [.20, LN]], 3, 0, fat=1.15)
+    lay_eel(L[0], at, line, [[0, .0012, .0032, .0065, .0125, .021, .034], [.034, .050, .068, .088, .110, .135, .165, .20], [.20, .27, .36, LN]], 8, sway, 8, [.040, .050, .068, .088, .110, .135, .165, .20, .27, .36, LN])
+    lay_eel(L[1], at, line, [[0, .0032, .034], [.034, .075, .125, .20], [.20, .32, LN]], 5, sway); lay_eel(L[2], at, line, [[0, .034], [.034, .115, .20], [.20, LN]], 3, sway, fat=1.15)
     m0 = Mesh(); m0.add(*[np.concatenate(a) for a in (L[0].pos, L[0].nrm, L[0].uv, L[0].col)], np.concatenate(L[0].idx)[:1])
-    move = ('float r = sway.r, u = (1. - clamp(k, 0., 1.)) * sway.b * 1.25, c = cos(u), s = sin(u); vec2 q = p.yz - vec2(.325, -.014); p.yz = vec2(.325 + c * q.x + s * q.y, -.014 + c * q.y - s * q.x); '
-            'float j = pow(max(0., sin(t * .9 + 3. * sin(t * .37))), 24.); p.x += r * k * (.030 * sin(t * .8) + .012 * sin(t * 1.9 + 1.)); p.z += r * k * (.020 * sin(t * .63 + 2.) + .009 * sin(t * 1.7) + .022 * r * j); p.y -= r * r * k * .006 * j;')
+    move = (f'float m = clamp(k, .03, 1.) * (1. + .13 * sin(t * .7) + .06 * sin(t * 1.9 + 1.)), a = sway.b * {TH:.2f}, b = a * m, c = cos(b - a), s = sin(b - a); vec2 q = p.yz - vec2({H:.2f} + {RHO:.2f} * sin(a), {RHO:.2f} * (1. - cos(a))); '
+            f'p.yz = vec2({H:.2f} + {RHO:.2f} / m * sin(b), {RHO:.2f} / m * (1. - cos(b))) + vec2(c * q.x - s * q.y, s * q.x + c * q.y); '
+            'float r = sway.r * k, j = pow(max(0., sin(t * .9 + 3. * sin(t * .37))), 24.); p.x += r * (.030 * sin(t * .8) + .012 * sin(t * 1.9 + 1.)); '
+            'p.z += r * (.018 * sin(t * .63 + 2.) + .008 * sin(t * 1.7) + .020 * j) - .022 * k * sin(3.14 * min(sway.r * 1.6, 1.)); p.y -= r * .006 * j;')
     info = dict(common='Spotted garden eel', latin='Heteroconger hassi', length=.40, speed=0, move=move)
     return finish('garden_eel', [(f'garden_eel_LOD{i}', m) for i, m in enumerate(L)], at, path, bake=m0, nsize=(512, 512), osize=(256, 256), info=info)
 
@@ -463,16 +484,20 @@ def garden_eels(path):
             S.append(q)
     L = [Mesh() for _ in range(3)]
     for i, (x, z) in enumerate(S):
-        h, yaw, lean, bend, ph = rg.uniform(.24, .40), rg.normal(0, .22), rg.normal(0, .07, 2), rg.uniform(.7, 1.25), rg.uniform()
-        q = np.array([(0, -.05, 0), (0, 0, 0), (0, h * .30, -.004), (0, h * .60, -.013 * bend), (0, h * .80, -.012 * bend), (0, h * .905, .004 * bend), (0, h * .965, .026 * bend), (0, h * .99, .062)])
-        q[:, 0] += lean[0] * np.maximum(q[:, 1], 0); q[:, 2] += lean[1] * np.maximum(q[:, 1], 0)
+        tall, yaw, ph, f = rg.uniform(.25, .42), rg.normal(0, .25), rg.uniform(), rg.uniform(.90, 1.08)
+        th, rho = rg.uniform(.75, 1.35), rg.uniform(.075, .14)
+        cn = Cane(tall - .05 - rho * th, rho, th, .05, .05)
+        u = np.linspace(0, 1, 26)
+        q = cn(u)[0]
+        up = np.clip((u * cn.length - cn.below) / cn.above, 0, 1)
+        q[:, 2] -= rg.uniform(.05, .11) * tall * np.sin(np.pi * np.clip(up / .72, 0, 1)); q[:, 0] += tall * (rg.normal(0, .10) * up ** 1.6 + rg.normal(0, .035) * np.sin(np.pi * np.clip(up * 1.2, 0, 1)))
         c, s = np.cos(yaw), np.sin(yaw)
-        q = np.stack([x + q[:, 0] * c + q[:, 2] * s, q[:, 1], z + q[:, 2] * c - q[:, 0] * s], 1)
-        line = Path(q, up=(-s, 0, -c))
-        LN, f = line.length, rg.uniform(.90, 1.08)
-        end = max(LN, .2001)
-        lay_eel(L[0], at, line, [[0, .0030, .0110, .034], [.034, .070, .115, .20], [.20, end]], 6, ph, 5, fat=f); lay_eel(L[1], at, line, [[0, .0045, .034], [.034, .10, .20], [.20, end]], 3, ph, fat=f * 1.1)
-        c_, *_ = line(np.array([0, .55, 1.]))
+        line = Path(np.stack([x + q[:, 0] * c + q[:, 2] * s, q[:, 1], z + q[:, 2] * c - q[:, 0] * s], 1), up=(-s, 0, -c))
+        sway = lambda P, d, ph=ph: np.stack([np.clip(np.maximum(P[:, 1], 0) / .40, 0, 1) ** 1.5, np.full(len(P), ph), 0 * d, 0 * d], 1)
+        end = max(line.length, .2001)
+        low = [.20, end] if end < .30 else [.20, (.20 + end) / 2, end]
+        lay_eel(L[0], at, line, [[0, .0030, .0110, .034], [.034, .064, .096, .134, .20], low], 6, sway, 5, fat=f); lay_eel(L[1], at, line, [[0, .0045, .034], [.034, .10, .20], [.20, end]], 3, sway, fat=f * 1.1)
+        c_, *_ = line(np.array([0, .62, 1.]))
         w = np.zeros((3, 4)); w[:, 0] = np.clip(np.maximum(c_[:, 1], 0) / .40, 0, 1) ** 1.5; w[:, 1] = ph
         stalk(L[2], at, 'upper', c_, [.0085, .0085, .0062], w, 3, [1, .5, .05], vs=(0, 2.))
     m0 = Mesh(); m0.add(*[np.concatenate(a) for a in (L[0].pos, L[0].nrm, L[0].uv, L[0].col)], np.concatenate(L[0].idx)[:1])

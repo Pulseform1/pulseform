@@ -85,7 +85,7 @@ def anemone(path):
         n *= np.where((n * (p - [0, .098, 0])).sum(1, keepdims=True) < 0, -1, 1)
         lean = np.stack([noise3(p * 12 + 31 * k, 5 + k) - .5 for k in range(3)], 1) * 2.0      # neighbours lean the same way
         lean = lean - n * (lean * n).sum(1, keepdims=True)
-        d = unit(n + lean * .42 + rg.normal(0, .12, (N, 3)) + np.array([0, .10, 0]))
+        d = unit(n + lean * .26 + rg.normal(0, .12, (N, 3)) + np.array([0, .10, 0]))
         pick = rg.permutation(N)
         for j in range(N):
             w0 = pick[j] / N

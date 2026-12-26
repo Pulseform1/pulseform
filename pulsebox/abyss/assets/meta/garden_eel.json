@@ -2,7 +2,7 @@
  "id": "garden_eel",
  "kind": "model",
  "file": "models/garden_eel.glb",
- "bytes": 254192,
+ "bytes": 254508,
  "source": "original (built by tools/assets/fish)",
  "author": "original",
  "licence": "CC0",
@@ -15,5 +15,5 @@
  "latin": "Heteroconger hassi",
  "length": 0.4,
  "speed": 0,
- "move": "float r = sway.r, u = (1. - clamp(k, 0., 1.)) * sway.b * 1.25, c = cos(u), s = sin(u); vec2 q = p.yz - vec2(.325, -.014); p.yz = vec2(.325 + c * q.x + s * q.y, -.014 + c * q.y - s * q.x); float j = pow(max(0., sin(t * .9 + 3. * sin(t * .37))), 24.); p.x += r * k * (.030 * sin(t * .8) + .012 * sin(t * 1.9 + 1.)); p.z += r * k * (.020 * sin(t * .63 + 2.) + .009 * sin(t * 1.7) + .022 * r * j); p.y -= r * r * k * .006 * j;"
+ "move": "float m = clamp(k, .03, 1.) * (1. + .13 * sin(t * .7) + .06 * sin(t * 1.9 + 1.)), a = sway.b * 1.15, b = a * m, c = cos(b - a), s = sin(b - a); vec2 q = p.yz - vec2(0.22 + 0.13 * sin(a), 0.13 * (1. - cos(a))); p.yz = vec2(0.22 + 0.13 / m * sin(b), 0.13 / m * (1. - cos(b))) + vec2(c * q.x - s * q.y, s * q.x + c * q.y); float r = sway.r * k, j = pow(max(0., sin(t * .9 + 3. * sin(t * .37))), 24.); p.x += r * (.030 * sin(t * .8) + .012 * sin(t * 1.9 + 1.)); p.z += r * (.018 * sin(t * .63 + 2.) + .008 * sin(t * 1.7) + .020 * j) - .022 * k * sin(3.14 * min(sway.r * 1.6, 1.)); p.y -= r * .006 * j;"
 }

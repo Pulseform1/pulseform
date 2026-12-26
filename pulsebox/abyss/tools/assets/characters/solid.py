@@ -63,11 +63,6 @@ def torus(c, axis, R, r):
     c, n = F4(c), F4(unit(np.array(axis, float))); return lambda P: (lambda q, h: np.hypot(_l(q - h[:, None] * n) - F4(R), h) - F4(r))(P - c, (P - c) @ n)
 
 
-def pipe(way, r, n=40):
-    """round tube along a smooth curve through the points"""
-    W = curve(way, n); f = [capsule(W[i], W[i + 1], r) for i in range(n - 1)]; return lambda P: np.minimum.reduce([g(P) for g in f])
-
-
 def curve(way, n=40):
     from scipy.interpolate import splprep, splev
     way = np.array(way, float); k = min(3, len(way) - 1); tck, u = splprep(way.T, s=0, k=k); t = np.linspace(0, 1, 400); Q = np.array(splev(t, tck)).T; L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]); return np.stack([np.interp(np.linspace(0, L[-1], n), L, Q[:, i]) for i in range(3)], 1)

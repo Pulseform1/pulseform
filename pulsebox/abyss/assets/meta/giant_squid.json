@@ -2,7 +2,7 @@
  "id": "giant_squid",
  "kind": "model",
  "file": "models/giant_squid.glb",
- "bytes": 553312,
+ "bytes": 553360,
  "source": "original (built by tools/assets/fish)",
  "author": "original",
  "licence": "CC0",
