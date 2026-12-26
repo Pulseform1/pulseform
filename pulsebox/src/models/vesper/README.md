@@ -42,6 +42,10 @@ Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bo
 
 `music.js` plays one of two songs, picked by a coin toss for every battle; both are the owner's own recordings. `python music/bake.py a|b recording out.mp3` makes `music/a.mp3` (+13 dB) and `music/b.mp3` (+14 dB), cut to where the song starts and joined from the last chorus back to the first; put the numbers it prints in `LOOPS`. The song eases back while someone is choosing, goes under while the Snuffer charges, brightens when it is nearly beaten, and stops with the fight. The button top right or M silences it and is remembered. `node music.cjs page.html` checks it in a real browser.
 
+## Sound effects
+
+`python music/sfx.py music/sfx.mp3 music/sfx.json [pictures.png]` makes all 48 from nothing (noise, sines, struck metal; anything pitched is in A minor, like both songs) into one file. `sfx.js` plays pieces of it: `snd('pick', { v, r, x, d, duck })`. Every choice a person makes goes through `done()` in `battle.js`, so every button sounds; `HIT` picks the element's sound, `ouch` ours. `duck` makes the song step back. The button top right or M silences song and sounds together. `node sounds.cjs page.html` lists which sound each step asks for and checks that none is missing, unused or distorted.
+
 ## The battle
 
 `battle.html` + `battle.js`: the four of them against the Snuffer (`shadow.py`) and two Wicklings. `party.js` is the place to change health, skills, costs, items, masks and what the enemies fear. Physical moves cost `hp`, magic costs `c` (glow).
