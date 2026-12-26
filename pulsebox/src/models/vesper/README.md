@@ -16,3 +16,12 @@ Original character. `vesper.py` sculpts the body, `rig.py` holds the skeleton an
 ### Attacks
 
 Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bolt`, `gale`, `eclipse`. The quick ones are made with `quick(el, length, break time, extras, poses)`; `el` picks the effects in `strike()` and the colours in `PAL`. To add an element: a `PAL` row, a `quick(...)` entry, its effect in `strikes()`/`strike()`, and Vesper's own `MOVES` entry with `g: 'Elemental'`.
+
+## The battle
+
+`battle.html` + `battle.js`: Vesper against the Snuffer (`shadow.py`). Build with `PY=... ./build.sh`, then `PY=... ./build-battle.sh`; the page is `/tmp/vesper/vesper-battle.html`.
+
+- The queen waits with the looping `wait` move; an attack then joins its normal timeline at `JOIN[...]` in `summon.js`, and her pose blends across.
+- `ACT` holds the enemy's poses, `SK` the attacks and damage, `WEAK` what it fears, `PLAN` its turns, `SH`/`SP` the camera shots (wide and phone).
+- Every wait goes through `sleep()` on one clock, so `play.cjs` can press keys, take stills and record frame by frame. `soak.cjs` has a bot play whole battles.
+- Lettering: Grenze and Grenze Gotisch, SIL Open Font License, embedded in the page.
