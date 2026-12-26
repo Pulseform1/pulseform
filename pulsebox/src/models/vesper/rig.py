@@ -30,6 +30,13 @@ def weights(V, tags, name, torso):
         elif tg == 'ear': add(m, 'ear', 1)
         elif tg == 'hch': add(m, 'hch', 1)
         elif tg == 'card': add(m, 'card', 1)
+        elif tg in ('chest', 'hips', 'spine'): add(m, tg, 1)
+        elif tg == 'trunk':  # padded clothes that must not be pulled out of shape by an arm
+            s1 = step(1.06, 1.18, y); c1 = step(1.18, 1.32, y); add(m, 'hips', 1-s1); add(m, 'spine', s1*(1-c1)); add(m, 'chest', c1)
+        elif tg == 'skirt':  # one bell of cloth: the legs push it, they never split it
+            h1 = step(1.02, .42, y)*.92; l1 = step(-.21, .21, x); k1 = step(.72, .34, y)
+            for w, L in ((1-l1, 'R'), (l1, 'L')): add(m, 'thigh'+L, h1*w*(1-k1)); add(m, 'shin'+L, h1*w*k1)
+            add(m, 'hips', 1-h1)
         elif tg == 'crav': k = step(1.45, 1.36, y); add(m, 'crav', k); add(m, 'chest', 1-k)
         elif tg == 'hair':  # locks loosen the further they are from the skull
             q = (V-np.array([0, 1.707, -.010], np.float32))/np.array([.0775, .088, .097], np.float32); o = step(1.10, 1.75, np.linalg.norm(q, axis=1))*step(1.80, 1.68, y)*.95; a = np.degrees(np.arctan2(x, z+.01)) % 360/45; i = np.floor(a).astype(int); f = a-i
