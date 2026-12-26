@@ -61,7 +61,7 @@ export class Player {
     cam.position.copy(v); const fov = (G.settings.fov || 68) + this.effort * 4 * (this.boat ? 0 : 1) + (G.fishing?.zoom || 0); if (Math.abs(cam.fov - fov) > .05) { cam.fov = damp(cam.fov, fov, 6, dt); cam.updateProjectionMatrix(); } cam.updateMatrixWorld(); this.camPos.copy(v);
   }
   animate(dt) {
-    const c = this.char; if (!c) return; const G = this.G, third = this.tp > .35; c.root.visible = third || !!this.boat || this.state !== 'swim' || this.headUnder || G.held?.model != null; c.hidden = this.tp < .5; c.fp.value = this.tp < .5 ? 1 : 0; c.lod(this.camPos.distanceTo(this.pos) > 9 ? 1 : 0); c.soak.value = this.wet; const s = this.speed, r = c.root;
+    const c = this.char; if (!c) return; const G = this.G, third = this.tp > .35; c.root.visible = third || !!this.boat || this.state !== 'swim' || this.headUnder || G.held?.model != null; c.hidden = this.tp < .5; c.fp.value = this.tp < .5 ? 1 : 0; c.lod(this.camPos.distanceTo(this.pos) > 9 ? 1 : 0); c.soak.value = this.wet; { const sw = this.state === 'swim'; c.worn(sw && this.tp > .5, sw && !!G.state?.gear.fins); } const s = this.speed, r = c.root;
     this.swimK = damp(this.swimK, this.state === 'swim' ? 1 : 0, 6, dt);
     if (this.boat) { const t = this.boat.seat(); r.position.copy(t.pos).addScaledVector(t.up, -.47); r.quaternion.copy(this.boat.quat); c.play(this.boat.oars ? 'sit' : 'sit', .3); }
     else { e.set(0, this.body + Math.PI, 0, 'YXZ'); r.quaternion.setFromEuler(e); r.position.copy(this.pos); 

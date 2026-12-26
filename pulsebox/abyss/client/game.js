@@ -20,9 +20,9 @@ export class Game {
     step(.80, 'Reading the weather'); await wait();
   }
   body(k) { return (this.bodies ||= {})[k] ||= this.assets.model('char_player_' + k).catch(() => null); }
-  async setBody(k) { const g = await this.body(k) || await this.body(k === 'b' ? 'a' : 'b'); if (g) this.player.setBody(this['char_' + k] ||= new Character(g, this.clips)); }
+  async setBody(k) { const g = await this.body(k) || await this.body(k === 'b' ? 'a' : 'b'); if (g) { const c = this['char_' + k] ||= new Character(g, this.clips); if (this.gearModel) c.equip(this.gearModel.scene); this.player.setBody(c); } }
   // what is far from the start arrives while you play: the reef and its fish, then the other islands, nearest first
-  async background() { if (this.bg) return; this.bg = true; try { const comp = o => this.R.compile(o), ch0 = this.wild.group.children.length; await this.flora.later(Flora.REEF, comp); await Promise.all([this.wild.load(), this.roam.load()]); await comp([...this.wild.group.children.slice(ch0), ...this.roam.group.children]); await this.props.rest(); await this.body('b'); } catch (e) { console.warn('background loading', e); } this.settled = true; this.bus.emit('settled'); }
+  async background() { if (this.bg) return; this.bg = true; try { const comp = o => this.R.compile(o), ch0 = this.wild.group.children.length; await this.flora.later(Flora.REEF, comp); await Promise.all([this.wild.load(), this.roam.load()]); await comp([...this.wild.group.children.slice(ch0), ...this.roam.group.children]); await this.props.rest(); this.gearModel = await this.assets.model('gear').catch(() => null); if (this.gearModel) { const c = this.player.char; if (c) await comp(c.equip(this.gearModel.scene)); } await this.body('b'); } catch (e) { console.warn('background loading', e); } this.settled = true; this.bus.emit('settled'); }
   // begin with a save (or a fresh one)
   async start(state, progress) {
     this.state = state; this.t = state.t; this.quests.load(); await this.setBody(state.body); const P = this.player, at = state.p || SPAWN; await this.props.near(at.x, at.z); if (state.p?.y < 0) await this.flora.later(Flora.REEF, async () => {}); P.state = 'ground'; P.boat = null; this.boat.rider = null; P.dead = false; P.hp = state.p?.hp || 100; P.breath = P.breathMax = gearStats(state).breath; this.held.rod = this.held.light = false; this.sea();
