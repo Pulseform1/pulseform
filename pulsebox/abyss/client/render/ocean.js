@@ -65,8 +65,8 @@ void main(){
     float nv = dot(N, V); if (nv < .02) { N = normalize(N + V * (.02 - nv)); nv = .02; }
     // look into the water
     float away = 1. / max(wz, 1.); vec2 off = (viewMatrix * vec4(N.x, 0., N.z, 0.)).xy * vec2(1., 1.) * .34 * min(1., away * 3.2); 
-    float t0 = max(0., -vpos(uv, sceneD).z - wz); off *= smoothstep(0., 1.2, t0); vec2 uv2 = clamp(uv + off, .001, .999); float d2 = texture(uDepth, uv2).r; vec3 P = vpos(uv2, d2); if (-P.z < wz) { uv2 = uv; d2 = sceneD; P = vpos(uv, sceneD); }
-    vec3 Pw = (uInvView * vec4(P, 1.)).xyz; float path = isSky(d2) ? 1e4 : distance(Pw, vW); vec3 tr = exp(-uWaterK * path); vec3 under = texture(uColor, uv2).rgb;
+    float t0 = max(0., -vpos(uv, sceneD).z - wz); off *= smoothstep(0., 1.2, t0); vec2 uv2 = clamp(uv + off, .001, .999); float d2 = texture(uDepth, uv2).r; vec3 P = vpos(uv2, d2), Pw = (uInvView * vec4(P, 1.)).xyz; if (-P.z < wz || (Pw.y > vW.y + .06 && !isSky(d2))) { uv2 = uv; d2 = sceneD; P = vpos(uv, sceneD); Pw = (uInvView * vec4(P, 1.)).xyz; }   // (never bend the view onto something in front of the water or standing above it)
+    float path = isSky(d2) ? 1e4 : distance(Pw, vW); vec3 tr = exp(-uWaterK * path); vec3 under = texture(uColor, uv2).rgb;
     float down = isSky(d2) ? 60. : max(0., vW.y - Pw.y); vec3 vol = scat * Ed * (1. - exp(-(uWaterK * (path + down * .7) + .02 * path))) ;
     vec3 refr = under * tr + vol;
     // light shining through the backs of waves
