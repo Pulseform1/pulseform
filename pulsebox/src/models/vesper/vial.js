@@ -1,4 +1,4 @@
-/* The enemy's health: a small glass vial of four flowing lobes that hangs on the chest of whoever is targeted, with purple liquid boiling in it.
+/* The enemy's health: a small glass vial of four flowing lobes that hangs at the right of whoever is targeted, with purple liquid boiling in it.
    It empties from right to left. The edge is placed by area, so half the health really is half the liquid. At nothing, the glass cracks and shatters. */
 const W = 1000, H = 350, PX = 270, PY = 330, sin = Math.sin, cos = Math.cos, TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, lerp = (a, b, k) => a + (b - a) * k;
 export const FULLW = W + PX * 2, FULLH = H + PY * 2;

@@ -22,7 +22,7 @@ Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bo
 `battle.html` + `battle.js`: Vesper against the Snuffer (`shadow.py`). Build with `PY=... ./build.sh`, then `PY=... ./build-battle.sh`; the page is `/tmp/vesper/vesper-battle.html`.
 
 - The queen waits with the looping `wait` move; an attack then joins its normal timeline at `JOIN[...]` in `summon.js`, and her pose blends across.
-- `vial.js` is the enemy's health: a smooth glass vial on its chest (`vialAt()` places it on `foe.mid`). It empties right to left by area, fizzes off what was lost, and at nothing cracks and shatters; `vial.gone` tells the fight it may move on.
+- `vial.js` is the enemy's health: a small glass vial at the right of its chest (`vialAt()` places it from `foe.mid`); its name and weaknesses are `#know`, top left. It empties right to left by area, fizzes off what was lost, and at nothing cracks and shatters; `vial.gone` tells the fight it may move on.
 - `boot()` draws everything once behind the loading screen (`once()`), so no shader, shape or picture is prepared mid-fight, and times a few frames to choose the lighter picture up front. `node lag.cjs page` must report 0/0/0 during the first summon; `node live.cjs page` checks the start on a real clock.
 - `foe.js` is the enemy in motion: `ACT` holds poses as goals and `SPR` the spring each joint chases them on. `node pose.cjs vesper-battle.html out.jpg claw:.95:-60` photographs any pose.
 - `arena.js` holds the rooms. `ROOMS.candleVault` is the first; a new one is a function that fills a `Kit` with solids and lights and returns `step(t)`. Then `new Arena('name', ...)`. The room is cut away in front of the camera and its upper half burns off when the queen is out.
