@@ -564,3 +564,118 @@ def isopod(path):
             'float f = t * 6. + h, g = sway.g; p.z += g * w * .013 * sin(f); p.y += g * w * .010 * max(0., cos(f)); p.y += (1. - g) * (.0008 * sin(t * .8) + .0012 * w * sin(t * 12.)); p.x += g * (1. - w) * .0010 * sin(t * .6 + h * 3.);')
     info = dict(common='Giant isopod', latin='Bathynomus giganteus', length=.35, speed=.06, move=move)
     return finish('isopod', [(f'isopod_LOD{i}', m) for i, m in enumerate(L)], at, path, nsize=(512, 512), osize=(256, 256), info=info)
+
+
+# ------------------------------------------------------------------ vent tube worms (Riftia pachyptila), a cluster 1.2 m high
+def tubeworms(path):
+    """The cluster stands on y = 0, its tubes go on a little below. COLOR_0: R = how far a point is carried by the water (0 at the foot, about .3 at the
+    rim of a tube, .75 at the tip of a plume), G = a phase for every worm."""
+    at = Atlas(512, 512)
+    # pictures -------------------------------------------------------------------------------------------------------------------------------
+    for nm, rect, seed in (('tube', (0, 0, 512, 112), 3), ('tube_b', (0, 116, 512, 84), 21)):
+        q = Patch(at, nm, rect, lambda u, v: np.stack([0 * u, v * .06, u], -1), out=(1, 0, 0))
+        u, v = q.u, q.v
+        n, m, g = fbm(u * 9, v * 1.6, 4, seed), fbm(u * 46, v * 5, 3, seed + 1), fbm(u * 210, v * 16, 2, seed + 2)
+        ph = u * 21 + .9 * (n - .5) + .10 * np.sin(np.pi * v)                # growth: the tube is a stack of slightly flared pieces
+        pm = np.mod(ph, 1)
+        fl = pm ** 4 * ss(1., .90, pm)
+        c = pwc([(0, '#a89f8e'), (.4, '#cdc5b3'), (.8, '#e6e0d0'), (1, '#f2eee2')], np.clip(.44 + .9 * (n - .5) + .8 * (m - .5) + .28 * u, 0, 1))
+        old = ss(.70, .08, u + .34 * (n - .5) + .16 * (m - .5))               # rust and soot of the vent on the lower part
+        c = mix(c, pwc([(0, '#3a2c22'), (.5, '#7b5434'), (1, '#b08a5a')], np.clip(.5 + 1.3 * (m - .5) + .4 * (g - .5), 0, 1)), old * .82)
+        c = mix(c, '#54473a', ss(.60, .72, fbm(u * 26, v * 4, 3, seed + 5)) * ss(.95, .5, u) * .55)
+        c = mix(c, '#d9c68a', ss(.64, .74, fbm(u * 15 + 9, v * 3, 3, seed + 7)) * ss(.5, .25, np.abs(u - .35)) * .5)
+        c = c * (1 - .24 * (bell(pm - .02, .055) + bell(pm - 1.02, .055)) + .05 * (g - .5))[..., None]
+        lim = np.zeros(u.shape, F)                                          # limpets
+        rg = np.random.default_rng(seed)
+        for _ in range(11):
+            a, b, s = rg.uniform(.04, .97), rg.uniform(.06, .94), rg.uniform(.0035, .0062)
+            d = np.hypot((u - a), (v - b) * .06) / s
+            k = ss(1.05, .85, d)
+            rib = np.sin(np.arctan2((v - b) * .06, u - a) * 13)
+            c = mix(c, mix('#a08a6c', '#d3c2a2', np.clip(1.1 - d, 0, 1) + .25 * rib * np.clip(d, 0, 1) + .3 * (g - .5)), k * .85); c = mix(c, '#5a4c3e', bell(d - 1.08, .10) * .45)
+            lim = np.maximum(lim, np.clip(1 - d, 0, 1))
+        c = c * pw([(0, .35), (.08, .6), (.25, .92), (.45, 1), (1, 1)], u)[..., None]
+        q.carve(.0009 * fl + .0008 * (m - .5) + .0011 * lim); q.own_relief(.95, .06); q.put(c, 1, .55, 0, pw([(0, .3), (.2, .8), (.4, 1), (1, 1)], u))
+    LP = .215                                                               # one plume, along +Y; its pale middle shows in the furrows at v = 0 and v = .5
+    pr = table([(0, .0125), (.05, .0185), (.13, .0240), (.30, .0290), (.52, .0312), (.72, .0285), (.87, .0208), (.96, .0112), (1, .0006)])
+
+    def plume(u, v):
+        u, a = np.asarray(u, float), 2 * np.pi * np.asarray(v, float)
+        r = pr(u)[0]
+        f = 1 - (.46 * np.exp(-((np.mod(a + np.pi, 2 * np.pi) - np.pi) / .34) ** 2) + .24 * np.exp(-((a - np.pi) / .30) ** 2)) * ss(1.02, .9, u) * ss(0, .1, u)
+        return np.stack([np.sin(a) * r * f * 1.16, u * LP, np.cos(a) * r * f * .98], -1)
+    for nm, rect, seed, dk in (('plume', (0, 204, 268, 304), 5, 1.), ('plume_b', (272, 204, 240, 304), 13, .82)):
+        q = Patch(at, nm, rect, plume, out='away', wrap=True)
+        u, v = q.u, q.v
+        n, m = fbm(u * 7, np.sin(2 * np.pi * v) * 2 + 3, 4, seed), fbm(u * 30, v * 34, 3, seed + 1)
+        s = np.abs(np.mod(v * 2, 1) - .5) * 2                                 # 0 at the side, 1 at a furrow
+        front = np.abs(np.mod(v + .5, 1) - .5) < .25
+        core = np.where(front, ss(.80, .93, s + .05 * (m - .5)), ss(.88, .97, s + .05 * (m - .5)) * .8) * ss(.02, .10, u)
+        lay = u * 46 + 5.5 * s ** 1.4 + 1.1 * (n - .5) + .5 * (fbm(u * 4, v * 22, 2, seed + 3) - .5)   # leaflets rise from the middle to the sides
+        r1, i = np.abs(np.mod(lay, 1) - .5) * 2, np.floor(lay)
+        fine = fbm(lay * 4.2, s * 6 + 20 * front, 2, seed + 4)
+        h = hash2(i, 0 * i + front, seed)
+        c = pwc([(0, '#4a0709'), (.35, '#860f12'), (.65, '#b01c1a'), (1, '#d2473a')], np.clip(.86 - .68 * r1 ** 1.6 + .34 * (h - .5) + .55 * (fine - .5) + .25 * (n - .5), 0, 1))
+        c = mix(c, '#e07a66', ss(.35, .05, r1) * ss(.55, .75, fine) * .45)
+        c = mix(c, pwc([(0, '#c98a7c'), (.5, '#e6bfb0'), (1, '#f4e2d6')], np.clip(.55 + 1.1 * (m - .5), 0, 1)), np.maximum(core, ss(.965, .99, u) * .8))
+        c = mix(c, '#3a0c0b', bell(s - .84, .05) * front * .5); c = mix(c, '#5a1a12', ss(.09, .02, u) * .85)
+        c = c * (dk * pw([(0, .45), (.06, .6), (.16, .9), (.3, 1), (1, 1)], u))[..., None]
+        q.carve(.0016 * (1 - r1 ** 1.6) * (1 - core) + .0005 * (fine - .5) + .0012 * (n - .5))
+        P = q.P0; q.own_relief(LP, np.maximum(2 * np.pi * pr(u)[0] * 1.02, .02)); q.put(c, 1, .45, 0, np.clip(1 - .5 * r1 ** 2 * (1 - core), 0, 1) * pw([(0, .4), (.12, .9), (.3, 1), (1, 1)], u))
+
+    # the worms: old tall ones in the middle, short ones round them --------------------------------------------------------------------------------------------------
+    N = 20
+    rg = np.random.default_rng(11)
+    j = np.arange(N)
+    ang, rel = j * 2.399963 + rg.normal(0, .15, N), np.sqrt((j + .5) / N)
+    base = np.stack([np.cos(ang), np.sin(ang)], 1) * (rel * .165)[:, None]
+    H = np.clip(1.00 - .40 * rel ** 2.2 + rg.normal(0, .10, N), .34, 1.0); H[[13, 16, 18]] = [.30, .42, .24]; H[0] = .985
+    top = base * (1.5 + 1.2 * H[:, None]) + rg.normal(0, .050, (N, 2))
+    for _ in range(300):                                                   # plumes and tubes do not stand in each other
+        for k_ in range(N):
+            d = top[k_] - np.delete(top, k_, 0); dh = np.abs(H[k_] - np.delete(H, k_)); l = np.linalg.norm(d, axis=1) + 1e-6
+            top[k_] += (d / l[:, None] * np.maximum(.105 * ss(.34, .10, dh) + .060 * ss(.05, .3, dh) - l, 0)[:, None]).sum(0) * .3
+    L = [Mesh() for _ in range(3)]
+    tmp = []
+    for us, nv in (([0, .10, .30, .55, .80, .94, 1], [0, .06, .17, .28, .41, .5, .59, .72, .83, .94, 1]), ([0, .30, .75, 1], [0, .1, .3, .5, .7, .9, 1]), ([0, .45, 1], [0, .333, .667, 1])):
+        tmp.append([])
+        for nm in ('plume', 'plume_b'):
+            m = Mesh()
+            q = Patch.__new__(Patch); q.at, q.name, q.fn, q.wrap, q.sg = at, nm, plume, True, 1.
+            u, v = at.grid(nm); q.P0 = plume(u, v); n_ = normals(q.P0); q.sg = np.sign((n_ * (q.P0 - [0, LP / 2, 0])).sum()); q.N0 = q.N = (n_ * q.sg).astype(F); q.D = np.zeros(u.shape, F); q.V = None
+            q.mesh(m, us, nv, lambda P, u, v: (u, 0, 0), fix=close_v, pole=(0, 1)); tmp[-1].append(m.arrays())
+    for k_ in range(N):
+        b, t, h = base[k_], top[k_], H[k_]
+        s = np.linspace(0, 1, 60)
+        wob = rg.normal(0, .024, 2)
+        xz = b + (t - b) * (1 - (1 - s[:, None]) ** 1.7) + wob * np.sin(np.pi * s[:, None]) + wob[::-1] * .5 * np.sin(2 * np.pi * s[:, None])
+        C = np.stack([xz[:, 0], -.05 + (h + .05) * s, xz[:, 1]], 1)
+        fat = rg.uniform(.88, 1.12) * (.72 + .28 * ss(.2, .7, h))
+        ph, nm = rg.uniform(), 'tube' if rg.uniform() < .55 else 'tube_b'
+        r0 = lambda y: .30 * np.clip(y, 0, 1) ** 1.6
+        top_t = unit(C[-1] - C[-4])
+        lp = rg.uniform(.80, 1.08) * (.55 + .45 * ss(.2, .8, h))
+        if k_ == 0:
+            lp = 1.
+        roll, bend = rg.uniform(0, 2 * np.pi), rg.normal(0, .035, 3) * [1, 0, 1]
+        for lod in range(3):
+            if lod == 2 and k_ in (12, 13, 15, 16, 18, 19):
+                continue
+            st, sides = (([0, .28, .56, .82, .965, 1], 6), ([0, .55, 1], 4), ([0, 1], 3))[lod]
+            st = np.array(st, float)
+            Q = np.stack([np.interp(st, s, C[:, i]) for i in range(3)], 1)
+            R = pw([(0, .0150), (.28, .0180), (.56, .0198), (.82, .0212), (.965, .0215), (1, .0262)], st) * fat * (1, 1.08, 1.3)[lod]
+            w = np.zeros((len(st), 4)); w[:, 0] = r0(Q[:, 1]); w[:, 1] = ph
+            stalk(L[lod], at, nm, Q, R, w, sides, 1 - (1 - st) * np.clip((h + .05) / 1.03, 0, 1), 0., tip=False, up=(np.cos(roll * 3), 0, np.sin(roll * 3)), vs=(0, 2.))
+            P, Nn, uv, col, idx = tmp[lod][k_ % 3 == 0]
+            e1 = unit(np.cross(top_t, [np.cos(roll), 0, np.sin(roll)])); e2 = np.cross(e1, top_t)
+            y = P[:, 1:2] * lp
+            wd = fat * (.70 + .30 * lp) * (1, 1.05, 1.35)[lod]
+            X = C[-1] - top_t * .016 + e1 * P[:, :1] * wd + e2 * P[:, 2:] * wd + top_t * y + bend * (y / LP) ** 2
+            nn = unit(e1 * Nn[:, :1] + e2 * Nn[:, 2:] + top_t * Nn[:, 1:2])
+            cw = np.zeros((len(P), 4)); cw[:, 0] = r0(h) + .45 * col[:, 0] ** 1.3; cw[:, 1] = ph
+            L[lod].add(X, nn, uv, cw, idx.astype(int), lod == 0)
+    move = ('float w = sway.r, a = sway.g * 6.28, d = sin(t * .55 + p.x * 4. + p.z * 2.); p.x += w * (.055 * d + .022 * sin(t * 1.3 + a) + .010 * sin(t * 2.9 + a * 2. + p.y * 14.)) * mix(.7, 1.4, k); '
+            'p.z += w * (.030 * d + .022 * cos(t * 1.1 + a * 1.7) + .010 * sin(t * 3.3 + a + p.y * 11.)) * mix(.7, 1.4, k); p.y -= w * .012 * abs(d);')
+    info = dict(common='Giant tube worms', latin='Riftia pachyptila', length=1.2, speed=0, move=move)
+    return finish('tubeworms', [(f'tubeworms_LOD{i}', m) for i, m in enumerate(L)], at, path, nsize=(512, 512), osize=(256, 256), info=info)

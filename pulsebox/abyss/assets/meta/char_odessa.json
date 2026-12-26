@@ -2,7 +2,7 @@
  "id": "char_odessa",
  "kind": "model",
  "file": "models/char_odessa.glb",
- "bytes": 1541036,
+ "bytes": 1555508,
  "source": "MakeHuman base mesh, targets, skins, hair and clothes (CC0 asset packs, static.makehumancommunity.org), re-cut, simulated, re-textured and baked for ABYSS",
  "author": "MakeHuman community (CC0), ABYSS",
  "licence": "CC0",
@@ -19,7 +19,7 @@
   0.08
  ],
  "pelvisHeight": 0.93,
- "soleY": 0.0002,
+ "soleY": 0.0017,
  "clipEyes": {
   "idle": [
    -0.027,
@@ -35,11 +35,6 @@
    0.002,
    1.519,
    0.187
-  ],
-  "sprint": [
-   0.004,
-   1.51,
-   0.251
   ],
   "crouch_idle": [
    0.068,
@@ -80,67 +75,84 @@
    -0.024,
    1.553,
    0.137
+  ],
+  "dive_kick": [
+   0,
+   1.078,
+   0.608
+  ],
+  "dive_hover": [
+   0,
+   1.187,
+   0.595
+  ],
+  "dive_cam": [
+   0,
+   1.212,
+   0.584
+  ],
+  "dive_cam_kick": [
+   0,
+   1.166,
+   0.592
+  ],
+  "dive_scoot": [
+   0,
+   1.074,
+   0.608
   ]
  },
  "soleRange": {
   "idle": [
-   0,
-   0
+   0.002,
+   0.002
   ],
   "talk": [
-   0,
-   0
+   0.002,
+   0.002
   ],
   "fold_arms": [
-   0,
+   0.001,
    0.002
   ],
   "torch_idle": [
-   0,
-   0
+   0.002,
+   0.002
   ],
   "yes": [
-   0,
-   0.001
+   0.001,
+   0.003
   ],
   "rail_idle": [
    0.001,
    0.001
   ],
   "walk": [
-   0.001,
-   0.013
+   0.002,
+   0.016
   ],
   "jog": [
-   0,
+   0.001,
    0.044
   ],
-  "sprint": [
-   -0.001,
-   0.112
-  ],
   "sit": [
-   0,
-   0
+   0.002,
+   0.002
   ],
   "pickup": [
-   -0.001,
-   0
-  ],
-  "throw": [
-   0.001,
-   0.008
+   0,
+   0.002
   ],
   "kneel_fix": [
    -0.028,
-   0.019
+   0.02
   ],
   "jump_land": [
-   0,
-   0.007
+   0.002,
+   0.01
   ]
  },
- "seatHeight": 0.452,
+ "seatHeight": 0.455,
  "anchors": {
   "eyes": "in head: the point between the eyes",
   "grip_l": "in hand_l: centre of the fist, +Y along a held rod toward the thumb side, +Z forward from the knuckles",

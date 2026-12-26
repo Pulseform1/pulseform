@@ -2,7 +2,7 @@
 import numpy as np
 import glob, json, os
 import mh, people, geom, sim
-from atlas import sample, srgb2lin, smoothstep, Noise
+from atlas import sample, srgb2lin, lin2srgb, smoothstep, Noise
 from people import NAMES
 from geom import Part, unit
 from skin import tex
@@ -215,7 +215,7 @@ def outfit_o(r):
     for c, w in lay.items(): b.P[:, 2] += w * (-.0036 * smoothstep(-.016, -.004, x) if c == low else .0010 * smoothstep(.030, .012, x))
     b.N = None; b = striped(b, J); rim = np.concatenate([geom.resample_loop(b.P[l], 600)[0] for l in geom.loops(b.F)]); rim = rim[(rim[:, 1] < b.P[:, 1].min() + .03) & (np.abs(rim[:, 0]) > .016)]; from scipy.spatial import cKDTree; b.attr = {'edge': cKDTree(rim).query(b.P)[0]}                     # stitched hem
     y_open = J['clavicle_l'][1] - .150; trunk = mh.weights()[:13380][:, bone('pelvis', 'spine_01', 'spine_02', 'spine_03')].sum(1) > .15; over = mh.weights()[:13380][:, bone('pelvis', 'spine_01', 'spine_02', 'spine_03', 'clavicle_l', 'clavicle_r', 'upperarm_l', 'upperarm_r')].sum(1) > .5; hide = lambda v: (v[:, 1] < .86) | (over & (np.abs(v[:, 0]) > .085)) | (trunk & (v[:, 1] < J['clavicle_l'][1] - .02) & (np.abs(v[:, 0]) > np.maximum(.035 + .35 * (v[:, 1] - y_open), 0) * (v[:, 1] > y_open)))         # only the skin behind the open collar can be seen
-    look = dict(contrast=0., seed=7, stains=.25, bleach=.10, rough=.9, normal=1.1, weave=.08, stripes=stripes((172, 98, 80), (198, 150, 126))); dye = [(118, 62, 51), (101, 53, 46)]; b.shader = fabric(b, dye, **look); b.lodw = 1.5
+    look = dict(contrast=0., seed=7, stains=.25, bleach=.10, rough=.9, normal=1.1, weave=.08, stripes=stripes(.165, .125)); dye = [(118, 62, 51), (101, 53, 46)]; b.shader = fabric(b, dye, **look); b.lodw = 1.5
     pants.shader = fabric(pants, [(74, 66, 56), (62, 56, 48)], contrast=.9, seed=8, stains=.35, rough=.92, bleach=.06); bt.shader = leather(bt, .80, seed=9); parts = [b, pants, bt] + parts + [placket(r, b, dye)] + breast_pocket(b, np.array([.079, J['clavicle_l'][1] - .128]), dye, look) + [buttons(b, .0075, J['clavicle_l'][1] - np.array([.104, .1636, .235, .2922, .342]))]; return parts, cover(parts, r, force=hide)
 
 
@@ -250,10 +250,8 @@ def striped(p, J):
 
 
 def stripes(band, core, pitch=.0152, width=.0019):
-    """woven stripes along the warp"""
-    band, core = col(*band), col(*core)
-
-    def f(c, ctx): d = (ctx['st'][:, 0] / pitch % 1 - .5) * pitch; k = np.exp(-(d / width) ** 2)[:, None]; e = np.exp(-(d / (width * .42)) ** 2)[:, None]; g = c.mean(-1, keepdims=True) / np.median(c.mean(-1)); c = c * (1 - k) + band * g * k; return c * (1 - .55 * e) + core * g * .55 * e
+    """woven stripes along the warp, as a step in brightness (sRGB) on top of the ground colour: a compressed 4 x 4 block has room for one hue only"""
+    def f(c, ctx): d = (ctx['st'][:, 0] / pitch % 1 - .5) * pitch; k = np.exp(-(d / width) ** 2) * band + np.exp(-(d / (width * .42)) ** 2) * core; return srgb2lin(np.clip(lin2srgb(c) + k[:, None], 0, 1))
     return f
 
 
@@ -261,7 +259,7 @@ def buttons(top, x, ys, r=.0056, h=.0021, n=10):
     """four-hole buttons down the front edge"""
     t = geom.bvh([top]); V, F, UV, W = [], [], [], []; N = top.nrm()
     for i, y in enumerate(ys):
-        hits = [t.ray_cast((x + a, y + b, .6), (0, 0, -1.), .8) for a in (0, .003, .006) for b in (-.004, 0, .004)]; c, _, f, _ = max((q for q in hits if q[0] is not None), key=lambda q: q[0][2]); c = np.array([x, y, c[2] + .0004]); z = unit(N[top.F[f]].mean(0) * [.6, .3, 1]); u = unit(np.cross([0, 1., 0], z)); a = np.arange(n) / n * 2 * np.pi + i; e = np.cos(a)[:, None] * u + np.sin(a)[:, None] * np.cross(z, u); o = len(V) and sum(map(len, V)); V.append(np.concatenate([c + e * r, c + e * r + z * h * .7, c + e * r * .80 + z * h, c[None] + z * h * .8])); d = np.stack([np.cos(a), np.sin(a)], 1); w = np.concatenate([d * r * 1.35, d * r, d * r * .8, [[0, 0]]]) + [i * .02, 0]; W.append(np.tile(top.W[top.F[f][0]], (3 * n + 1, 1)))
+        hits = [t.ray_cast((x + a, y + b, .6), (0, 0, -1.), .8) for a in (0, .003, .006) for b in (-.004, 0, .004)]; c, _, f, _ = max((q for q in hits if q[0] is not None), key=lambda q: q[0][2]); k = 1 / (np.linalg.norm(top.P[top.F[f]] - np.array(c), axis=1) + 1e-5); w0 = (top.W[top.F[f]] * k[:, None]).sum(0) / k.sum(); c = np.array([x, y, c[2] + .0014]); z = unit(N[top.F[f]].mean(0) * [.6, .3, 1]); u = unit(np.cross([0, 1., 0], z)); a = np.arange(n) / n * 2 * np.pi + i; e = np.cos(a)[:, None] * u + np.sin(a)[:, None] * np.cross(z, u); o = len(V) and sum(map(len, V)); V.append(np.concatenate([c + e * r - z * .0024, c + e * r + z * h * .7, c + e * r * .80 + z * h, c[None] + z * h * .8])); d = np.stack([np.cos(a), np.sin(a)], 1); w = np.concatenate([d * r * 1.35, d * r, d * r * .8, [[0, 0]]]) + [i * .02, 0]; W.append(np.tile(w0, (3 * n + 1, 1)))
         for j in range(n):
             k = (j + 1) % n
             for q in ([j, k, n + k], [j, n + k, n + j], [n + j, n + k, 2 * n + k], [n + j, 2 * n + k, 2 * n + j], [2 * n + j, 2 * n + k, 3 * n]): F.append([o + v for v in q]); UV.append(w[q])

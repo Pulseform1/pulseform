@@ -1,0 +1,19 @@
+{
+ "id": "garden_eels",
+ "kind": "model",
+ "file": "models/garden_eels.glb",
+ "bytes": 275368,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "animal",
+  "fish",
+  "eel"
+ ],
+ "common": "Spotted garden eels",
+ "latin": "Heteroconger hassi",
+ "length": 0.4,
+ "speed": 0,
+ "move": "float r = sway.r, h = sway.g * 6.28, u = t + sway.g * 40., e = mix(.5, 1., k), j = pow(max(0., sin(u * .9 + 3. * sin(u * .37))), 24.), d = sin(t * .8 + p.z * 2.); p.x += r * e * (.026 * d + .014 * sin(u * 1.9 + h)); p.z += r * e * (.018 * sin(t * .63 + p.x * 2.) + .009 * sin(u * 1.7) + .022 * r * j); p.y -= r * r * e * .006 * j;"
+}

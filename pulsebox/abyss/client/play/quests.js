@@ -1,10 +1,10 @@
 // Progress: the chapters, places found, Ines's pages, research points, and the night the sea answers.
 import * as THREE from 'three';
-import { QUESTS, PAGES } from '../../shared/data/story.js'; import { PLACE } from '../../shared/data/places.js'; import { points, earned, rankOf } from '../../shared/save.js'; import { SUBJECT } from '../../shared/data/subjects.js'; import { GEAR_BY } from '../../shared/data/gear.js'; import { smooth } from '../../shared/rng.js';
-const v = new THREE.Vector3();
+import { QUESTS, PAGES } from '../../shared/data/story.js'; import { PLACE } from '../../shared/data/places.js'; import { points, earned, rankOf } from '../../shared/save.js'; import { SUBJECT } from '../../shared/data/subjects.js'; import { GEAR_BY } from '../../shared/data/gear.js'; import { dayAt } from '../../shared/clock.js';
+const nightOf = t => dayAt(t - 474), HOME = QUESTS.findIndex(q => q.id === 'home');   // counts nights: the number changes at noon
 export class Quests {
   constructor(G) { this.G = G; G.bus.on('*', (e, ...a) => this.event(e, a)); }
-  load() { this.at = undefined; this.words = null; this.wait = 0; if (this.ev) { this.ev = null; this.G.sub.off = 0; this.G.life.quiet = 0; this.G.big?.stop(); } this.rank = rankOf(earned(this.G.state)).i; this.catch(); }
+  load() { this.at = undefined; this.words = null; this.wait = 0; this.again = false; if (this.ev) { this.ev = null; this.G.sub.off = 0; this.G.life.quiet = 0; this.G.big?.stop(); } this.rank = rankOf(earned(this.G.state)).i; this.catch(); }
   get cur() { return QUESTS[this.G.state?.quest.i]; }
   get points() { return points(this.G.state); }
   seen() { const s = this.G.state, o = new Set(Object.keys(s.book)); for (const c of s.card) o.add(c.s); return [...o].filter(k => SUBJECT[k]?.k !== 'place').length; }
@@ -23,9 +23,11 @@ export class Quests {
     if (this.words?.length && (this.words[0][0] -= dt) <= 0) { const w = this.words.shift(); this.G.bus.emit('say', w[1], w[2]); }
     const G = this.G, s = G.state, p = G.player.pos; if (tick % 20 === 0) { const P = G.world.placeAt(p.x, p.z, p.y), at = P?.id || null; if (P && !s.found[at]) { s.found[at] = Math.round(G.t) || 1; G.bus.emit('found', P); this.gain(); G.save('found'); } if (at !== this.at) { this.at = at; G.bus.emit('place', at); if (at) G.bus.emit('at:' + at); } } s.stats.deepest = Math.max(s.stats.deepest, G.player.depth); this.call(dt);
   }
+  // once it has been seen, the call can be played again: one night, one answer
+  canCall() { const G = this.G, D = PLACE.drop, s = G.state; return s.quest.i >= HOME && !this.ev && !!G.big?.ready && G.R.light.night >= .8 && s.flags.called !== nightOf(G.t) && Math.hypot(G.sub.pos.x - D.x, G.sub.pos.z - D.z) < D.r * 1.25; }
   // The night at the Long Drop. Lantern waits over the edge, the engines stop, the call is played, and something comes up to look.
   call(dt) {
-    const G = this.G, S = G.sub, q = this.cur, c = this.ev; if (!c) { if (q?.on !== 'call' && q?.on !== 'snap:leviathan') return; if (this.wait > 0) { this.wait -= dt; return; } const D = PLACE.drop; if (Math.hypot(S.pos.x - D.x, S.pos.z - D.z) > D.r * 1.25 || G.R.light.night < .8 || !G.big?.ready) return; this.ev = { t: 0, step: 0 }; G.bus.emit('callstart'); return; }
+    const G = this.G, S = G.sub, q = this.cur, c = this.ev; if (!c) { if (q?.on !== 'call' && q?.on !== 'snap:leviathan' && !this.again) return; if (this.wait > 0) { this.wait -= dt; return; } const D = PLACE.drop; if (Math.hypot(S.pos.x - D.x, S.pos.z - D.z) > D.r * 1.25 || G.R.light.night < .8 || !G.big?.ready) return; if (this.again) G.state.flags.called = nightOf(G.t); this.again = false; this.ev = { t: 0, step: 0 }; G.bus.emit('callstart'); return; }
     c.t += dt; const L = G.big, at = (n, f) => { if (c.step === n) { c.step++; f(); } }; if (c.t > 4) at(0, () => { S.off = 200; G.bus.emit('say', 'Odessa', 'Engines off. Lights off. Nobody move.'); }); if (c.t > 11) at(1, () => { G.bus.emit('say', 'Tobias', 'Playing it back. Half speed.'); G.bus.emit('playcall'); }); if (c.t > 24) at(2, () => { G.life.quiet = 60; G.bus.emit('hush'); }); if (c.t > 33) at(3, () => { G.bus.emit('answer', 1); G.bus.emit('call'); }); if (c.t > 46) at(4, () => { L.start(S, G.player); G.bus.emit('say', 'Odessa', 'There. Below us. If you want your picture, go. Now.'); });
     if (c.step >= 5) { L.update(dt); if (L.done) { S.off = 0; this.ev = null; G.life.quiet = 0; if (this.cur?.on === 'snap:leviathan') { G.bus.emit('say', 'Tobias', 'Gone. We can call again.'); this.wait = 40; } else { s1(G); } } }
   }

@@ -183,6 +183,8 @@ Written by `tools/assets/manifest.mjs` from the record that sits beside every as
 | `fish_tarpon` | original (built by tools/assets/fish) |
 | `fish_wahoo` | original (built by tools/assets/fish) |
 | `fish_yellowtail_snapper` | original (built by tools/assets/fish) |
+| `garden_eel` | original (built by tools/assets/fish) |
+| `garden_eels` | original (built by tools/assets/fish) |
 | `gear` | original (Python geometry and bake) |
 | `giant_squid` | original (built by tools/assets/fish) |
 | `gull` | original (built by tools/assets/fish) |
@@ -192,6 +194,7 @@ Written by `tools/assets/manifest.mjs` from the record that sits beside every as
 | `hut_a` | original geometry (Python and Blender); surfaces made from Poly Haven scans: old_planks_02 rough_wood wood_planks_grey wood_peeling_paint_weathered rust_coarse_01 rusty_metal_02 hessian_230 reed_roof_04 |
 | `hut_b` | original geometry (Python and Blender); surfaces made from Poly Haven scans: old_planks_02 rough_wood wood_planks_grey wood_peeling_paint_weathered rust_coarse_01 rusty_metal_02 hessian_230 reed_roof_04 bamboo_wall_03 |
 | `hydrophone` | original geometry (Python and Blender); surfaces made from Poly Haven scans: mossy_rock coral_mud_01 |
+| `isopod` | original (built by tools/assets/fish) |
 | `jelly` | original (built by tools/assets/fish) |
 | `lantern` | original geometry (Python and Blender); surfaces made from Poly Haven scans: green_metal_rust wood_table_worn wood_cabinet_worn_long metal_plate wool_boucle rough_linen fabric_leather_02 |
 | `leviathan` | original (built by tools/assets/fish) |
@@ -201,6 +204,7 @@ Written by `tools/assets/manifest.mjs` from the record that sits beside every as
 | `manta` | original (built by tools/assets/fish) |
 | `market` | original geometry (Python and Blender); surfaces made from Poly Haven scans: old_planks_02 rough_wood wood_planks_grey wood_peeling_paint_weathered rust_coarse_01 rusty_metal_02 hessian_230 reed_roof_04 |
 | `moray` | original (built by tools/assets/fish) |
+| `nautilus` | original (built by tools/assets/fish) |
 | `octopus` | original (built by tools/assets/fish) |
 | `outboard` | original geometry (Python and Blender) and original textures |
 | `palm_a` | original geometry (Python and Blender); surfaces made from Poly Haven scans: palm_tree_bark |
@@ -215,6 +219,7 @@ Written by `tools/assets/manifest.mjs` from the record that sits beside every as
 | `seahorse` | original (built by tools/assets/fish) |
 | `shack` | original geometry (Python and Blender); surfaces made from Poly Haven scans: old_planks_02 rough_wood wood_planks_grey wood_peeling_paint_weathered rust_coarse_01 rusty_metal_02 hessian_230 reed_roof_04 |
 | `station_four` | original geometry (Python and Blender); surfaces made from Poly Haven scans: green_metal_rust mossy_rock coral_mud_01 rough_wood |
+| `tubeworms` | original (built by tools/assets/fish) |
 | `turtle` | original (built by tools/assets/fish) |
 | `village` | original geometry (Python and Blender); surfaces made from Poly Haven scans: old_planks_02 rough_wood wood_planks_grey wood_peeling_paint_weathered rust_coarse_01 rusty_metal_02 hessian_230 reed_roof_04 |
 | `wreck_marigold` | original geometry (Python and Blender); surfaces made from Poly Haven scans: old_planks_02 rough_wood rusty_metal_04 rusty_metal_05 mossy_rock coral_mud_01 |

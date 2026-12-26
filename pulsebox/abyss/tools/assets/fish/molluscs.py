@@ -627,7 +627,7 @@ def nautilus(path):
     n, m = fbm(u * 8, v * 3, 3, 5), fbm(u * 50, v * 8, 3, 6)
     ring, sh = np.sin(u * 190), ss(.405, .385, u)
     c = mix(pwc([(0, '#a98867'), (.5, '#c4a583'), (1, '#dcc3a2')], np.clip(.5 + .9 * (m - .5) + .5 * (n - .5) + .25 * (u - .6), 0, 1)) * (1 + .10 * ring)[..., None], pwc([(0, '#7c5136'), (.5, '#a9805c'), (1, '#d6b894')], np.clip(.42 + 1.1 * (n - .5) + .5 * (m - .5), 0, 1)), sh)
-    c = mix(c, '#663d28', ss(.1, .8, np.sin(u * 62 + 4 * n)) * sh * .62); c = mix(c, '#3a2418', bell(u - .397, .010) * .8)
+    c = mix(c, '#663d28', ss(.1, .8, np.sin(u * 62 + 4 * n)) * sh * .62); c = mix(c, '#3a2418', bell(u - .397, .010) * .8); c = c * pw([(0, .34), (.07, .42), (.17, .86), (.27, 1), (1, 1)], u)[..., None]
     A.carve(.00009 * ring * (1 - sh) + .0002 * (m - .5) * sh); A.own_relief(.07, .010); A.put(c, 1, .40, 0, pw([(0, .35), (.2, .8), (.38, 1), (.41, .7), (.46, 1), (1, 1)], u))
     fp = Path([rot(-.0640, .026), rot(-.0690, .046), rot(-.0740, .066), rot(-.0730, .083)], up=(0, 1, 0))
     Fu = Patch(at, 'funnel', (388, 268, 124, 60), tube(fp, [(0, .0235, .0370), (.25, .0205, .0300), (.55, .0130, .0165), (.93, .0080, .0100), (1, .0066, .0085)]), out='away', wrap=True)
@@ -668,13 +668,15 @@ def nautilus(path):
     tn = []
     for ring_, cnt, r1, z1, tilt in ((0, 13, .0270, .061, 50), (1, 12, .0200, .072, 34), (2, 8, .0110, .080, 18)):       # rings of arms round the mouth, the outer ones spread most
         for j in range(cnt):
-            free = (1.30, 1.05, 0.)[ring_]                                   # the hood lies above
+            free = (1.30, 1.05, .70)[ring_]                                   # the hood lies above
             a = free + (2 * np.pi - 2 * free) * (j + .5 + rg.uniform(-.2, .2)) / cnt
             tn.append((ring_, a, r1 * rg.uniform(.92, 1.08), z1, np.radians(tilt) * rg.uniform(.75, 1.25)))
     for k_, (ring_, a, r1, z1, tl) in enumerate(tn):
         rad = np.array([np.sin(a) * 1.08, np.cos(a), 0])
         d = unit(ax * np.cos(tl) + rad * np.sin(tl))
-        base = rot(-.0385, z1) + rad * r1 - d * .010
+        Q = rot(-.0385, z1) + rad * r1 + d * np.linspace(-.03, .03, 121)[:, None]
+        p, n_ = hd.near(Q)[:2]
+        base = Q[np.argmax(((Q - p) * n_).sum(-1) > 0)] - d * .0045        # where the arm comes out of the head
         ln = rg.uniform(.056, .082) * (.92, 1., .95)[ring_]
         q = np.linspace(0, 1, 40)[:, None]
         side = unit(np.cross(d, rg.normal(0, 1, 3)))

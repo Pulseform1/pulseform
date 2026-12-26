@@ -319,3 +319,164 @@ def gulper_eel(path):
     info = dict(common='Gulper eel', latin='Eurypharynx pelecanoides', length=.90, speed=.25, move=move)
     lipm = (b.lips(np.array([.002]), 0)[0] + b.lips(np.array([.002]), 1)[0]) / 2 * [0, 1, 1]
     return finish('gulper_eel', [(f'gulper_eel_LOD{i}', m) for i, m in enumerate(L)], at, path, nsize=(512, 512), osize=(256, 256), anchors=[('tail_light', np.array([0, 0, (org - .983) * K])), ('mouth', lipm)], emissive=1.4, info=info)
+
+
+# ------------------------------------------------------------------ spotted garden eel (Heteroconger hassi)
+EEL_R = table([(0, .0005, .0005, -.0009), (.0012, .0027, .0028, -.0008), (.0030, .0041, .0040, -.0006), (.0060, .0050, .0046, -.0003), (.0125, .0056, .0050, 0), (.020, .0058, .0053, 0), (.030, .0060, .0056, 0),
+               (.060, .0062, .0060, 0), (.12, .0066, .0065, 0), (.20, .0069, .0069, 0), (.55, .0071, .0071, 0)])       # behind the snout (m): half height, half width, shift upward
+EEL_PARTS = (('head', 0, .034), ('upper', .034, .20), ('lower', .20, .52))
+
+
+def eel_pictures(at):
+    """One eel lies on the atlas in three pieces (v = 0 on its back) and is laid on stems of any shape."""
+    for (nm, a, b), rect in zip(EEL_PARTS, ((0, 0, 248, 196), (0, 200, 512, 124), (0, 328, 512, 96))):
+        def straight(u, v, a=a, b=b):
+            d, w = a + np.asarray(u, float) * (b - a), 2 * np.pi * np.asarray(v, float)
+            h, r, o = EEL_R(d)
+            return np.stack([np.sin(w) * r, o + np.cos(w) * h, -d], -1)
+        q = Patch(at, nm, rect, straight, out='away', wrap=True)
+        P, d = q.P0, -q.P0[..., 2]
+        x, y = np.abs(P[..., 0]), P[..., 1]
+        back = ss(-.9, .9, y / EEL_R(d)[0])
+        n, g = fbm3(P * [160, 160, 90], 4, 3), fbm3(P * 900, 3, 5)
+        c = mix(pwc([(0, '#dcd6c2'), (.45, '#c9c0a2'), (1, '#a3966f')], np.clip(back + .5 * (n - .5), 0, 1)), '#ebe6d8', ss(.32, 0, back) * .7) * (1 + .12 * (g - .5))[..., None]
+        # rows of small dark dots, larger and closer on the back; none on the snout
+        q3 = np.stack([np.arctan2(P[..., 0], y) * .0064, EEL_R(d)[0] * 0, P[..., 2]], -1)
+        dot = np.zeros(d.shape, F)
+        for cs, seed, s0, s1 in (([.0021, .0021, .0031], 9, .25, .24), ([.0014, .0014, .0019], 17, .05, .20)):
+            nr = max(1, round(2 * np.pi * .0064 / cs[0]))                  # the rows close round the body
+            X = np.stack([np.cos(q3[..., 0] / .0064) * nr / 2 / np.pi, np.sin(q3[..., 0] / .0064) * nr / 2 / np.pi, q3[..., 2] / cs[2]], -1)
+            e, rr = cells3(X + 60, seed, .66)
+            size = (s0 + s1 * back + .12 * (rr - .5)) * ss(.0075, .019, d + .25 * np.maximum(y, 0))
+            dot = np.maximum(dot, ss(size + .09, size - .06, e) * ss(.04, .12, size))
+        big = np.zeros(d.shape, F)
+        for z0, y0, rz, ry in ((.0285, .0008, .0030, .0024), (.0830, .0010, .0060, .0033), (.186, -.0010, .0048, .0030)):      # the three large spots
+            k = np.hypot((d - z0) / rz, np.arctan2(y - y0, np.maximum(x, 1e-5)) * .0062 / ry) + .55 * (fbm3(P * 420, 3, 8) - .5)
+            dot = dot * ss(1.0, 1.7, k); c = mix(c, '#f3efe3', bell(k - 1.35, .30) * .55); big = np.maximum(big, ss(1.06, .92, k))
+        c = mix(c, mix('#4a4030', '#2a241c', np.clip(back + .4 * (rr - .5), 0, 1)), dot * .88); c = mix(c, '#0c0a09', big)
+        if nm == 'head':
+            c = mix(c, pwc([(0, '#d6c6a8'), (.6, '#bda586'), (1, '#9c8566')], np.clip(back + .7 * (n - .5) + .3 * (g - .5), 0, 1)), ss(.015, .005, d) * .80)
+            m = -.0004 - .28 * d + 9 * d * np.maximum(d - .006, 0)             # the mouth slants down to under the eye
+            mo = np.abs(y - m) * ss(.0112, .0096, d) + .004 * ss(.0096, .0112, d)
+            c = mix(c, '#5b4634', ss(.00042, .00010, mo) * .85); c = mix(c, '#efe3cc', bell(y - m - .0007, .00045) * ss(.011, .008, d) * .45); c = mix(c, '#e9dcc4', bell(y - m + .0008, .00055) * ss(.011, .008, d) * .5)
+            ey = np.hypot(d - .0122, y - .0013)
+            c = mix(c, '#6f6248', bell(ey - .0030, .0007) * .75 * (x > .002)); c = mix(c, '#7d6a50', bell(np.hypot(d - .0052, y - .0022), .0005) * (x > .001) * .7)
+            c = mix(c, '#b0a27e', bell(d - .0165 - .6 * np.abs(y), .0012) * ss(.002, -.004, y) * .4)
+            po = np.minimum(np.hypot(d - .0075, y + .0030), np.minimum(np.hypot(d - .0040, y - .0032), np.hypot(d - .0082, y - .0040)))
+            c = mix(c, '#4c3d2e', ss(.0004, .0002, po) * (x > .001) * .6)       # pores
+            q.carve((-.00030 * ss(.0006, 0, mo) + .00018 * bell(y - m - .0007, .0006) * ss(.011, .008, d)) * ss(.0008, .0026, d) + .00020 * bell(ey - .0031, .0006) - .00025 * bell(d - .0165 - .6 * np.abs(y), .0009) * ss(.002, -.004, y))
+        q.carve(.00006 * dot + .00012 * (n - .5) + .00005 * (g - .5))
+        q.own_relief(b - a, np.maximum(2 * np.pi * EEL_R(d)[1], .008)); q.put(c, 1, .34 + .10 * (g - .5))
+        if nm == 'head':                                                   # the far levels get painted eyes
+            k = x > .002
+            q.dab('#c9b23c', ss(.0027, .0023, ey) * k, .15); q.dab('#0a0908', ss(.0016, .0012, np.hypot((d - .0122) * .8, y - .0013)) * k, .15)
+
+    def eye(u, v):
+        X, Y = 2 * u - 1, 1 - 2 * v
+        r, a = np.hypot(X, Y), np.arctan2(Y, X)
+        f = fbm(np.cos(a) * 6 + 9, np.sin(a) * 6 + r * 2, 3, 3)
+        c = pwc([(0, '#5f5018'), (.5, '#b39a30'), (1, '#dcc65c')], np.clip(.52 + 1.0 * (f - .5) - .7 * np.maximum(r - .6, 0) + .10 * Y - .25 * np.abs(Y) * ss(.4, .7, r), 0, 1))
+        c = mix(c, '#3a3320', ss(.70, .82, r)); c = mix(c, '#8d8064', ss(.84, .96, r)); c = mix(c, '#eadb84', bell(np.hypot(X * .74, Y) - .40, .045) * .75)
+        return mix(c, '#040405', ss(.38, .33, np.hypot(X * .74, Y))), .08
+    flat_rect(at, 'eye', (252, 0, 60, 60), eye)
+
+    def fin(u, v):                                                          # u along the back, v from the skin to the edge
+        ray = np.sin(u * 700)
+        c = mix(pwc([(0, '#a3987a'), (1, '#c3bba4')], v), '#7d745c', ss(.2, .9, ray) * .4 * (1 - .4 * v)); c = mix(c, '#4c4638', ss(.78, .95, v) * .6)
+        return c, .5
+    flat_rect(at, 'fin', (0, 428, 512, 14), fin)
+
+
+def lay_eel(m, at, line, parts, sides, ph, eye=0, fin=(), fat=1., tall=.40):
+    """Puts an eel on the Path `line` (from below the sand to the snout). parts: distances behind the snout of the rings, per picture."""
+    LN = line.length
+    sway = lambda P, d: np.stack([np.clip(np.maximum(P[:, 1], 0) / tall, 0, 1) ** 1.5, np.full(len(P), ph), ss(.20, .05, d), 0 * d], 1)
+    for (nm, a, b), ds in zip(EEL_PARTS, parts):
+        ds = np.minimum(np.asarray(ds, float), LN)
+        k = len(ds)
+        if k < 2:
+            continue
+        D, V = np.meshgrid(ds, np.linspace(0, 1, sides + 1), indexing='ij')
+        c, t, up, s = line(1 - D / LN)
+        h, r, o = EEL_R(D)
+        w = 2 * np.pi * V
+        X = c + up * (o + np.cos(w) * h * fat)[..., None] + s * (np.sin(w) * r * fat)[..., None]
+        sl = (EEL_R(D + 5e-4)[1] - EEL_R(np.maximum(D - 5e-4, 0))[1]) / 1e-3 * (D > 1e-6)
+        N = unit(up * (np.cos(w) * r)[..., None] + s * (np.sin(w) * h)[..., None] + 1e-12)
+        N = unit(N + t * np.clip(sl, 0, 3)[..., None]); N[D < 1e-6] = t[D < 1e-6]
+        i = np.arange(k * (sides + 1)).reshape(k, sides + 1)
+        q0, q1, q2, q3 = i[:-1, :-1].ravel(), i[:-1, 1:].ravel(), i[1:, :-1].ravel(), i[1:, 1:].ravel()
+        I = np.concatenate([np.stack([q0, q1, q3], 1), np.stack([q0, q3, q2], 1)])
+        X, N, d = X.reshape(-1, 3), N.reshape(-1, 3), D.ravel()
+        f = (np.cross(X[I[:, 1]] - X[I[:, 0]], X[I[:, 2]] - X[I[:, 0]]) * N[I].sum(1)).sum(1) < 0
+        I[f] = I[f][:, ::-1]
+        if nm == 'head':                                                   # one point at the snout
+            vv = V.copy(); vv[0] = V[0] + .5 / sides
+            I = I[~((I < sides + 1).sum(1) == 2)]
+        m.add(X, N, at.uv(nm, (d - a) / (b - a), (vv if nm == 'head' else V).ravel()), sway(X, d), I, False)
+    if eye:
+        c, t, up, s = line(1 - .0122 / LN)
+        for sg in (1, -1):
+            domes(m, at, 'eye', (c + up * .0013 * fat + s * sg * .0043 * fat)[None], (s * sg + up * .10 + t * .14)[None], .0033 * fat, .0019 * fat, eye, w=lambda P, u, v: tuple(sway(P, 0 * u + .012).T))
+    if len(fin):
+        d = np.asarray(fin, float)
+        c, t, up, s = line(1 - d / LN)
+        h = EEL_R(d)[0] * fat
+        e = .0024 * np.sin(np.pi * np.clip((d - d[0]) / .06, 0, .5)) + .0004
+        w = .0007 * np.sin(d * 260)[:, None]
+        X = np.concatenate([c + up * (h * .90)[:, None], c + up * (h + e)[:, None] + s * w])
+        k = len(d); i = np.arange(k - 1)
+        I = np.concatenate([np.stack([i, i + 1, k + i + 1], 1), np.stack([i, k + i + 1, k + i], 1)])
+        m.add(X, np.concatenate([unit(s + up * .8)] * 2), at.uv('fin', np.tile((d - d[0]) / (d[-1] - d[0]), 2), np.repeat([0., 1.], k)), sway(X, np.tile(d, 2)), I, False)
+
+
+EEL_FAR = ([[0, .0055, .034], [.034, .10, .20], [.20, .52]], [[0, .034], [.034, .20], [.20, .52]])
+
+
+def garden_eel(path):
+    """A single eel that looks out of the sand, for colonies: origin where it leaves the sand, about .40 m of it above. COLOR_0: R = how far a point is carried by the
+    water, B = how much it straightens when the eel goes down (k = 1: out, k = 0: about to disappear)."""
+    at = Atlas(512, 512)
+    eel_pictures(at)
+    line = Path([(0, -.055, 0), (0, 0, 0), (0, .08, -.002), (0, .16, -.008), (0, .24, -.017), (0, .305, -.018), (0, .350, -.005), (0, .377, .018), (0, .390, .045), (0, .394, .068)], up=(0, 0, -1))
+    L = [Mesh() for _ in range(3)]
+    LN = line.length
+    lay_eel(L[0], at, line, [[0, .0012, .0032, .0065, .0125, .021, .034], [.034, .048, .062, .078, .096, .116, .144, .20], [.20, .28, .38, LN]], 8, 0, 8, [.040, .052, .066, .080, .096, .116, .144, .20, .28, .38, LN])
+    lay_eel(L[1], at, line, [[0, .0032, .034], [.034, .072, .12, .20], [.20, .32, LN]], 5, 0); lay_eel(L[2], at, line, [[0, .034], [.034, .105, .20], [.20, LN]], 3, 0, fat=1.15)
+    m0 = Mesh(); m0.add(*[np.concatenate(a) for a in (L[0].pos, L[0].nrm, L[0].uv, L[0].col)], np.concatenate(L[0].idx)[:1])
+    move = ('float r = sway.r, u = (1. - clamp(k, 0., 1.)) * sway.b * 1.25, c = cos(u), s = sin(u); vec2 q = p.yz - vec2(.325, -.014); p.yz = vec2(.325 + c * q.x + s * q.y, -.014 + c * q.y - s * q.x); '
+            'float j = pow(max(0., sin(t * .9 + 3. * sin(t * .37))), 24.); p.x += r * k * (.030 * sin(t * .8) + .012 * sin(t * 1.9 + 1.)); p.z += r * k * (.020 * sin(t * .63 + 2.) + .009 * sin(t * 1.7) + .022 * r * j); p.y -= r * r * k * .006 * j;')
+    info = dict(common='Spotted garden eel', latin='Heteroconger hassi', length=.40, speed=0, move=move)
+    return finish('garden_eel', [(f'garden_eel_LOD{i}', m) for i, m in enumerate(L)], at, path, bake=m0, nsize=(512, 512), osize=(256, 256), info=info)
+
+
+def garden_eels(path):
+    """A patch of 14, about 1.3 m across, all looking the same way (+Z, into the current). COLOR_0: R = how far a point is carried by the water, G = a phase for every eel."""
+    at = Atlas(512, 512)
+    eel_pictures(at)
+    rg = np.random.default_rng(4)
+    S = []
+    while len(S) < 14:
+        a, r = rg.uniform(0, 2 * np.pi), .62 * np.sqrt(rg.uniform())
+        q = np.array([np.sin(a) * r * 1.08, np.cos(a) * r * .92])
+        if all(np.hypot(*(q - o)) > .20 for o in S):
+            S.append(q)
+    L = [Mesh() for _ in range(3)]
+    for i, (x, z) in enumerate(S):
+        h, yaw, lean, bend, ph = rg.uniform(.24, .40), rg.normal(0, .22), rg.normal(0, .07, 2), rg.uniform(.7, 1.25), rg.uniform()
+        q = np.array([(0, -.05, 0), (0, 0, 0), (0, h * .30, -.004), (0, h * .60, -.013 * bend), (0, h * .80, -.012 * bend), (0, h * .905, .004 * bend), (0, h * .965, .026 * bend), (0, h * .99, .062)])
+        q[:, 0] += lean[0] * np.maximum(q[:, 1], 0); q[:, 2] += lean[1] * np.maximum(q[:, 1], 0)
+        c, s = np.cos(yaw), np.sin(yaw)
+        q = np.stack([x + q[:, 0] * c + q[:, 2] * s, q[:, 1], z + q[:, 2] * c - q[:, 0] * s], 1)
+        line = Path(q, up=(-s, 0, -c))
+        LN, f = line.length, rg.uniform(.90, 1.08)
+        end = max(LN, .2001)
+        lay_eel(L[0], at, line, [[0, .0030, .0110, .034], [.034, .070, .115, .20], [.20, end]], 6, ph, 5, fat=f); lay_eel(L[1], at, line, [[0, .0045, .034], [.034, .10, .20], [.20, end]], 3, ph, fat=f * 1.1)
+        c_, *_ = line(np.array([0, .55, 1.]))
+        w = np.zeros((3, 4)); w[:, 0] = np.clip(np.maximum(c_[:, 1], 0) / .40, 0, 1) ** 1.5; w[:, 1] = ph
+        stalk(L[2], at, 'upper', c_, [.0085, .0085, .0062], w, 3, [1, .5, .05], vs=(0, 2.))
+    m0 = Mesh(); m0.add(*[np.concatenate(a) for a in (L[0].pos, L[0].nrm, L[0].uv, L[0].col)], np.concatenate(L[0].idx)[:1])
+    move = ('float r = sway.r, h = sway.g * 6.28, u = t + sway.g * 40., e = mix(.5, 1., k), j = pow(max(0., sin(u * .9 + 3. * sin(u * .37))), 24.), d = sin(t * .8 + p.z * 2.); '
+            'p.x += r * e * (.026 * d + .014 * sin(u * 1.9 + h)); p.z += r * e * (.018 * sin(t * .63 + p.x * 2.) + .009 * sin(u * 1.7) + .022 * r * j); p.y -= r * r * e * .006 * j;')
+    info = dict(common='Spotted garden eels', latin='Heteroconger hassi', length=.40, speed=0, move=move)
+    return finish('garden_eels', [(f'garden_eels_LOD{i}', m) for i, m in enumerate(L)], at, path, bake=m0, nsize=(512, 512), osize=(256, 256), info=info)

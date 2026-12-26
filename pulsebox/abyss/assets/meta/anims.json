@@ -2,7 +2,7 @@
  "id": "anims",
  "kind": "model",
  "file": "models/anims.glb",
- "bytes": 622748,
+ "bytes": 621812,
  "source": "Quaternius Universal Animation Library 1 and 2, Standard (CC0, quaternius.com), retargeted; the jog (gait.py) and all diving clips (dive.py) are original",
  "author": "Quaternius (CC0), ABYSS",
  "licence": "CC0",
@@ -150,7 +150,7 @@
    "hand": "both"
   },
   "climb_out": {
-   "seconds": 1.6,
+   "seconds": 1.9,
    "loop": false
   }
  }

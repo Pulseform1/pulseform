@@ -797,6 +797,8 @@ def stalk(m, at, name, C, R, w, sides=3, us=None, v0=0., tip=True, up=(0, 1, 0),
     e1 = unit(a - T[0] * (a @ T[0]))
     t = np.arange(sides) * 2 * np.pi / sides
     P, N, U, V, W = [], [], [], [], []
+    q, a = np.arange(sides), sides // 2
+    va = .5 - .5 * np.where(q <= a, q / a, (sides - q) / (sides - a))     # the picture runs once across and back again, on no side does it stand still
     us = np.linspace(0, 1, k) if us is None else np.asarray(us, float)
     for i in range(k - (1 if tip else 0)):
         e1 = unit(e1 - T[i] * (e1 @ T[i])); e2 = np.cross(T[i], e1)
@@ -804,7 +806,7 @@ def stalk(m, at, name, C, R, w, sides=3, us=None, v0=0., tip=True, up=(0, 1, 0),
         d = unit(e1 * c_ * R[i, 1] + e2 * s_ * R[i, 0] + 1e-12)
         slope = (R[min(i + 1, k - 1)].mean() - R[max(i - 1, 0)].mean()) / max(np.linalg.norm(C[min(i + 1, k - 1)] - C[max(i - 1, 0)]), 1e-9)
         P.append(C[i] + e1 * c_ * R[i, 0] + e2 * s_ * R[i, 1]); N.append(unit(d - T[i] * (slope - soft))); U += [us[i]] * sides
-        V += list(vs[0] + (vs[1] - vs[0]) * np.mod(v0 + np.abs(np.arange(sides) / sides * 2 - 1) * .5, 1)); W += [w[i]] * sides
+        V += list(vs[0] + (vs[1] - vs[0]) * np.mod(v0 + va, 1)); W += [w[i]] * sides
     I, q = [], np.arange(sides)
     p = (q + 1) % sides
     n = len(P)

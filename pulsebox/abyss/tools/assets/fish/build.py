@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core import RAW
 
 # where each animal is made; the 20 fish are parameter sets in species.py
-MODULES = dict(animals=('gull', 'crab', 'turtle', 'eagle_ray', 'jelly'), sharks=('reef_shark', 'manta', 'hammerhead'), whales=('leviathan', 'dolphin', 'humpback'), molluscs=('octopus', 'cuttlefish', 'giant_squid', 'nautilus'), eels=('moray', 'gulper_eel'), oddfish=('seahorse', 'lionfish', 'sardine', 'anemonefish', 'anglerfish'), inverts=('anemone', 'lobster', 'isopod'))
+MODULES = dict(animals=('gull', 'crab', 'turtle', 'eagle_ray', 'jelly'), sharks=('reef_shark', 'manta', 'hammerhead'), whales=('leviathan', 'dolphin', 'humpback'), molluscs=('octopus', 'cuttlefish', 'giant_squid', 'nautilus'), eels=('moray', 'gulper_eel', 'garden_eel', 'garden_eels'), oddfish=('seahorse', 'lionfish', 'sardine', 'anemonefish', 'anglerfish'), inverts=('anemone', 'lobster', 'isopod', 'tubeworms'))
 ANIMALS = {i: m for m, ids in MODULES.items() for i in ids}
 
 

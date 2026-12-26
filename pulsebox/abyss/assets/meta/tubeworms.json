@@ -1,0 +1,18 @@
+{
+ "id": "tubeworms",
+ "kind": "model",
+ "file": "models/tubeworms.glb",
+ "bytes": 426116,
+ "source": "original (built by tools/assets/fish)",
+ "author": "original",
+ "licence": "CC0",
+ "tags": [
+  "animal",
+  "reef"
+ ],
+ "common": "Giant tube worms",
+ "latin": "Riftia pachyptila",
+ "length": 1.2,
+ "speed": 0,
+ "move": "float w = sway.r, a = sway.g * 6.28, d = sin(t * .55 + p.x * 4. + p.z * 2.); p.x += w * (.055 * d + .022 * sin(t * 1.3 + a) + .010 * sin(t * 2.9 + a * 2. + p.y * 14.)) * mix(.7, 1.4, k); p.z += w * (.030 * d + .022 * cos(t * 1.1 + a * 1.7) + .010 * sin(t * 3.3 + a + p.y * 11.)) * mix(.7, 1.4, k); p.y -= w * .012 * abs(d);"
+}
