@@ -6,9 +6,9 @@ def put(name, *q):
     OUT[name] = join(([OUT[name]] if name in OUT else [])+list(q)); print(f'{time.time()-T0:5.1f}s {name} {len(OUT[name][1])}')
 rng = np.random.default_rng(4)
 # ---------------------------------------------------------------- pose
-HR, HL, KR, KL, AR, AL = (-.082, .95, 0), (.085, .935, .005), (-.10, .53, .02), (.16, .53, .085), (-.115, .10, -.03), (.205, .10, .055)
+HR, HL, KR, KL, AR, AL = (-.080, .945, 0), (.072, .930, .005), (-.086, .535, .010), (.140, .530, .100), (-.072, .10, -.030), (.185, .10, .035)
 SR, SL, ER, EL, WR, WL = (-.18, 1.45, -.012), (.18, 1.455, -.012), (-.325, 1.235, .055), (.385, 1.27, -.075), (-.285, 1.455, .195), (.212, 1.075, .035)
-TORSO = [(.90, 0, -.002, .142, .108), (.97, 0, -.002, .146, .108), (1.05, 0, 0, .132, .098), (1.13, 0, 0, .118, .09), (1.24, 0, .003, .138, .104), (1.34, 0, .002, .158, .114), (1.42, 0, -.008, .155, .102), (1.47, 0, -.014, .10, .074), (1.51, 0, -.014, .056, .055)]
+TORSO = [(.90, 0, -.002, .126, .098), (.97, 0, -.002, .134, .101), (1.05, 0, 0, .126, .095), (1.13, 0, 0, .115, .088), (1.24, 0, .003, .138, .104), (1.34, 0, .002, .158, .114), (1.42, 0, -.008, .155, .102), (1.47, 0, -.014, .10, .074), (1.51, 0, -.014, .056, .055)]
 def torso(p, o=0):
     d = loft(p, TORSO); d = smin(d, cone(p, (0, 1.485, -.018), SR, .05, .052), .04); d = smin(d, cone(p, (0, 1.485, -.018), SL, .05, .052), .04); return d-o
 def folds(p, a, b, at, wid, amp, n, tw=1.0, ph=0):
@@ -17,19 +17,44 @@ def folds(p, a, b, at, wid, amp, n, tw=1.0, ph=0):
     return amp*np.exp(-((h-at)/wid)**2)*((.5+.5*np.sin(h*n+np.sin(th+ph)*tw*1.5))**1.6-.4)*(.65+.35*np.sin(th*2+ph))
 # ---------------------------------------------------------------- legs and boots
 def leg(p, h, k, a):
-    d = chain(p, [h, k], [.088, .058], .03); d = smin(d, chain(p, [k, a], [.055, .04], .02), .025); c = tuple(np.array(k)*.62+np.array(a)*.38+np.array([0, 0, -.018])); d = smin(d, ell(p, c, (.05, .11, .052)), .03)
+    d = chain(p, [h, k], [.080, .055], .03); d = smin(d, chain(p, [k, a], [.055, .04], .02), .025); c = tuple(np.array(k)*.62+np.array(a)*.38+np.array([0, 0, -.018])); d = smin(d, ell(p, c, (.05, .11, .052)), .03)
     return d+folds(p, h, k, .95, .16, .0055, 34, 1.2)+folds(p, h, k, .12, .2, .006, 20, 1.6, 1)
+def project(f, x, y, z0=.0, z1=.25):
+    z = np.linspace(z0, z1, 500, dtype=np.float32); q = np.stack([np.full(500, x, np.float32), np.full(500, y, np.float32), z], -1); d = f(q); i = np.where(d > 0)[0]; return float(z[i[0]])
+PEL = [(.885, -.004, -.002, .080, .070), (.915, -.004, -.002, .120, .092), (.955, -.004, -.002, .134, .100), (1.0, -.002, 0, .131, .097), (1.05, 0, 0, .124, .093)]
 def trousers(p):
-    d = smin(leg(p, HR, KR, AR), leg(p, HL, KL, AL), .03); return np.maximum(smin(d, loft(p, [(.80, 0, 0, .05, .045), (.86, 0, -.002, .125, .098)]+TORSO[:4]), .05)-.003, p[..., 1]-1.012)
-put('trousers', mesh(trousers, (-.24, .40, -.17), (.27, 1.08, .19), .0032, 16000))
+    d = smin(leg(p, HR, KR, AR), leg(p, HL, KL, AL), .014); d = smin(d, loft(p, PEL), .035)
+    for s in (-1, 1): d = smin(d, ell(p, (s*.060-.004, .915, -.046), (.070, .074, .060)), .025)
+    x, y = np.abs(p[..., 0]+.004), p[..., 1]; r = np.hypot(x-.012, y-.868); phi = np.arctan2(y-.868, x-.012)
+    d = d-.0030*((.5+.5*np.sin(phi*6+.6))**1.5-.35)*np.exp(-((r-.085)/.038)**2)*step(-.01, .04, p[..., 2])          # creases fanning out from the leg split
+    d = d+.0035*np.exp(-((x-.0)/.012)**2)*step(-.03, -.06, p[..., 2])*step(.86, .9, y)                                  # back seam
+    return np.maximum(d-.002, y-1.012)
+put('trousers', mesh(trousers, (-.25, .40, -.17), (.27, 1.03, .21), .003, 22000))
+def seam(pts, w, front=1, n=8):
+    """a stitched line lying on the trousers, given as x,y points seen from the front"""
+    c = spline(pts, n, False); lo, hi = c.min(0)-.006, c.max(0)+.006
+    def f(p):
+        o = np.full(p.shape[:-1], 1., np.float32)
+        for a, b in zip(c[:-1], c[1:]): e = b-a; t = np.clip(((p[..., 0]-a[0])*e[0]+(p[..., 1]-a[1])*e[1])/(e@e), 0, 1); o = np.minimum(o, np.hypot(p[..., 0]-a[0]-e[0]*t, p[..., 1]-a[1]-e[1]*t))
+        return np.maximum(np.abs(trousers(p)-.0002)-.0011, o-w)
+    return mesh(f, (lo[0], lo[1], .0), (hi[0], hi[1], .15), .0011, 1500)
+put('seam', seam([(-.004, .985), (-.004, .93), (-.004, .885)], .0009), seam([(.018, .985), (.018, .935), (.012, .912), (-.004, .902)], .0009))
+for s in (-1, 1): put('seam', seam([(s*.070-.004, .985), (s*.088-.004, .945), (s*.112-.004, .912)], .0013))
+# side stripe, edged in gold
+def side(p, h, k, a, s):
+    y = p[..., 1]; J = np.array([(a[1], a[0], a[2]), (k[1], k[0], k[2]), (h[1], h[0], h[2]), (1.02, h[0]*.9, 0)]); cx, cz = np.interp(y, J[:, 0], J[:, 1]).astype(np.float32), np.interp(y, J[:, 0], J[:, 2]).astype(np.float32); return p[..., 2]-cz, (p[..., 0]-cx)*s
+for h, k, a, s in ((HR, KR, AR, -1), (HL, KL, AL, 1)):
+    x0, x1 = sorted((h[0]+s*.0, max(abs(h[0]), abs(k[0]))*s+s*.095)); lo, hi = (x0, .44, -.06), (x1, .985, k[2]+.05)
+    def band(p, o, lo_, hi_): z, q = side(p, h, k, a, s); return np.maximum(np.maximum(np.maximum(np.abs(trousers(p)-o)-.0018, np.maximum(np.abs(z)-hi_, lo_-np.abs(z))), -q), p[..., 1]-.982)
+    put('stripe', mesh(lambda p: band(p, .0008, -1, .0115), lo, hi, .0022, 3500)); put('trim', mesh(lambda p: band(p, .0014, .0105, .0133), lo, hi, .0016, 5000))
 def boot(p, k, a, yaw):
     k, a = np.array(k), np.array(a); top = a+(k-a)*.83; d = chain(p, [tuple(a+(0, .0, 0)), tuple(top)], [.043, .061], .01); d = smin(d, ell(p, tuple(a+(k-a)*.6+(0, 0, -.016)), (.057, .12, .06)), .02)
-    q = (p-A(*a))@rot('y', yaw); foot = chain(q, [(0, -.035, -.022), (0, -.05, .10), (0, -.064, .195)], [.046, .042, .023], .02); heel = cone(q, (0, -.045, -.034), (0, -.075, -.036), .036, .03); d = smin(d, smin(foot, heel, .015), .03)
+    q = (p-A(*a))@rot('y', yaw); foot = chain(q, [(0, -.034, -.022), (0, -.040, .055), (0, -.058, .125), (0, -.070, .200)], [.045, .043, .037, .019], .02); heel = cone(q, (0, -.045, -.034), (0, -.075, -.036), .036, .03); d = smin(d, smin(foot, heel, .015), .03)
     d = d+folds(p, a, top, .06, .1, .004, 60, .8); sole = -.094-q[..., 1]; arch = length(np.stack([(q[..., 1]+.112)*1.0, (q[..., 2]-.035)], -1))-.032
     d = np.maximum(np.maximum(d, sole), -arch); return np.maximum(d, along(p, a, top)-1)
 def soles(p, k, a, yaw):
     q = (p-A(*a))@rot('y', yaw); return np.maximum(np.maximum(boot(p, k, a, yaw)-.0035, q[..., 1]+.086), -.0975-q[..., 1])
-for k, a, yaw in ((KR, AR, 14), (KL, AL, -26)):
+for k, a, yaw in ((KR, AR, -13), (KL, AL, 34)):
     a0 = np.array(a); lo, hi = a0-(.13, .1, .12), a0+(.14, .38, .26); put('boots', mesh(lambda p: boot(p, k, a, yaw), lo, hi, .0026, 9000)); put('mint', mesh(lambda p: soles(p, k, a, yaw), lo, a0+(.14, -.07, .26), .0022, 1500))
     top = a0+(np.array(k)-a0)*.83; ax = (np.array(k)-a0)/np.linalg.norm(np.array(k)-a0)
     def cuff(p): h = (p-A(*top))@A(*ax); r = length(p-A(*top)-h[..., None]*A(*ax)); z = p[..., 2]-top[2]; e = .062+.018*step(-.06, .012, h); dip = .016*np.cos(np.arctan2(p[..., 0]-top[0], z)); return np.maximum(np.abs(r-e)-.0045, np.maximum(h-.012-dip, -.062-dip*1.7-h))
@@ -38,9 +63,19 @@ for k, a, yaw in ((KR, AR, 14), (KL, AL, -26)):
 # ---------------------------------------------------------------- waistcoat, shirt, belt
 vest = lambda p: torso(p, .004)+.0022*np.abs(np.sin(p[..., 1]*52+np.abs(p[..., 0])*26))*step(1.22, 1.1, p[..., 1])*step(1.0, 1.08, p[..., 1])
 neckV = lambda p: np.where(p[..., 2] > 0, (p[..., 1]-1.345)-np.abs(p[..., 0])*1.7, -1)
-put('vest', mesh(lambda p: np.maximum(np.maximum(vest(p), neckV(p)*.5), np.maximum(p[..., 1]-1.47, (1.035-.05*np.clip(1-np.abs(np.abs(p[..., 0])-.045)/.05, 0, 1)*(p[..., 2] > 0))-p[..., 1])), (-.22, .97, -.14), (.22, 1.49, .14), .0032, 9000))
+put('vest', mesh(lambda p: np.maximum(np.maximum(vest(p), neckV(p)*.5), np.maximum(p[..., 1]-1.47, (1.018-.034*np.clip(1-np.abs(np.abs(p[..., 0])-.045)/.05, 0, 1)*(p[..., 2] > 0))-p[..., 1])), (-.22, .97, -.14), (.22, 1.49, .14), .0032, 9000))
 put('shirt', mesh(lambda p: np.maximum(torso(p, .0005), 1.28-p[..., 1]), (-.2, 1.27, -.12), (.2, 1.535, .13), .0035, 5000))
 put('belt', mesh(lambda p: np.maximum(np.abs(torso(p, .006))-.004, np.abs(p[..., 1]-1.0-p[..., 0]*.08)-.017), (-.17, .96, -.13), (.17, 1.04, .13), .0025, 4000))
+plane = lambda p: p[..., 1]-(.948+(p[..., 0]+.004)*.34-.012*step(0, .1, p[..., 2]))
+put('strap', mesh(lambda p: np.maximum(np.abs(trousers(p)-.0035)-.0032, np.abs(plane(p))-.0115), (-.19, .86, -.16), (.19, 1.03, .16), .0024, 5000)); put('trim', mesh(lambda p: np.maximum(np.abs(trousers(p)-.0062)-.0014, np.abs(np.abs(plane(p))-.0088)-.0012), (-.19, .86, -.16), (.19, 1.03, .16), .0016, 8000))
+def zat(x, y, f=trousers): return project(f, x, y, -.02, .22)
+for x in (-.10, -.066, .062, .096): y = .948+(x+.004)*.34-.012; z = zat(x, y); put('gold', mesh(lambda p: ell(p, (x, y, z+.0065), (.0058, .0058, .0038)), (x-.009, y-.009, z-.002), (x+.009, y+.009, z+.014), .0011, 240))
+bx, by = -.022, .930; b0 = zat(bx, by); put('gold', mesh(lambda p: np.maximum(np.abs(np.maximum(np.abs(p[..., 0]-bx)-.0135, np.abs(p[..., 1]-by-(p[..., 0]-bx)*.34)-.0145)+.002)-.0024, np.abs(p[..., 2]-b0-.008)-.003), (bx-.02, by-.025, b0-.002), (bx+.02, by+.025, b0+.016), .0011, 1500))
+for drop, w in ((.052, .0024), (.082, .0020)):
+    A0, A1 = (-.052, .975), (-.128, .955); pts = []
+    for i in range(9): t = i/8; x = A0[0]+(A1[0]-A0[0])*t; y = A0[1]+(A1[1]-A0[1])*t-drop*4*t*(1-t); pts.append((x, y, zat(x, y)+.007))
+    c = spline(pts, 5, False)
+    for i in range(0, len(c)-2, 2): m, e = (c[i]+c[i+2])/2, (c[i+2]-c[i]); put('gold', strand([m-e*.62, m, m+e*.62], w*1.25, w, lambda q, i=i: np.array([0, 0, 1.]) if i % 4 else np.array([0, 1., .3]), 4, 6, lambda t: 1))
 for y in (1.09, 1.145, 1.2, 1.255, 1.31):
     for s in (-1, 1):
         x = s*.022; z = np.linspace(.03, .2, 400, dtype=np.float32); q = np.stack([np.full(400, x, np.float32), np.full(400, y, np.float32), z], -1); zz = z[np.argmax(vest(q) > 0)]; put('gold', mesh(lambda p: ell(p, (x, y, zz), (.0068, .0068, .0045)), (x-.01, y-.01, zz-.01), (x+.01, y+.01, zz+.01), .0012, 260))
@@ -54,8 +89,6 @@ def coat(p):
     hem = 1.015+.055*step(.13, .02, np.abs(p[..., 0]))*(p[..., 2] > 0)-.03*step(0, -.1, p[..., 2]); d = np.maximum(d, np.where(np.abs(p[..., 0]) < .2, hem-y, -1)); neck = np.maximum(np.maximum(length(np.stack([p[..., 0], (p[..., 2]+.014)*1.05], -1))-.07, 1.44-y), -1); d = smax(d, -neck, .004)
     return np.maximum(d, -torso(p, .007)+np.where((np.abs(p[..., 0]) < .15), 0, -1))
 put('coat', mesh(coat, (-.41, .95, -.17), (.47, 1.53, .27), .0034, 30000))
-def project(f, x, y, z0=.0, z1=.25):
-    z = np.linspace(z0, z1, 500, dtype=np.float32); q = np.stack([np.full(500, x, np.float32), np.full(500, y, np.float32), z], -1); d = f(q); i = np.where(d > 0)[0]; return float(z[i[0]])
 cs = lambda p: torso(p, .014)
 lap = spline([(.024, 1.165), (.05, 1.24), (.098, 1.335), (.118, 1.375), (.094, 1.388), (.112, 1.418), (.088, 1.47), (.066, 1.48), (.066, 1.42), (.057, 1.33), (.034, 1.24)], 8)
 put('satin', mesh(lambda p: np.where(p[..., 2] > 0, np.maximum(np.abs(cs(p)-.0035)-.0032, poly(np.abs(p[..., 0]), p[..., 1], lap)), 1), (-.14, 1.14, .0), (.14, 1.5, .15), .0022, 7000))
