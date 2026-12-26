@@ -20,110 +20,123 @@ def surf(f, y, a, rmax=1.2):
 def project(f, x, y, z0=.0, z1=.25):
     z = np.linspace(z0, z1, 500, dtype=np.float32); q = np.stack([np.full(500, x, np.float32), np.full(500, y, np.float32), z], -1); d = f(q); i = np.where(d > 0)[0]; return float(z[i[0]])
 
-# ================================================================ MATRON HUSH
+# ================================================================ MATRON HUSH: a barn owl's face, a gown that is also a clock, wings worn like a cloak
 if WHO == 'hush':
-    egg = lambda p: loft(p, [(-.74, 0, .02, .15, .14), (-.60, 0, .02, .36, .33), (-.34, 0, .01, .485, .44), (-.02, 0, 0, .515, .47), (.28, 0, 0, .455, .42), (.54, 0, 0, .36, .33), (.76, 0, 0, .25, .23)], 2.0)
-    part('hips', None, (0, 0, 0)); put('hips', 0, mesh(lambda p: egg(p)+.012, (-.56, -.78, -.52), (.56, .8, .52), .022, 2600)); door = lambda x, y: np.maximum(np.abs(x)-.165, y-.12-np.sqrt(np.maximum(0, .165**2-x*x))*1.05) if False else np.where(y > .13, np.hypot(x, y-.13)-.175, np.maximum(np.abs(x)-.175, -.47-y))
-    for j in range(11):   # rows of feathers from the feet up, each row over the one below
-        y = -.60+j*.115; n = int(15+12*np.sin(np.pi*(j+1.6)/12.5))
+    trunk = lambda p: loft(p, [(-.04, 0, 0, .150, .125), (.07, 0, 0, .112, .096), (.19, 0, .004, .134, .114), (.33, 0, .012, .172, .138), (.44, 0, .002, .186, .120), (.53, 0, -.006, .128, .088), (.61, 0, -.010, .054, .054), (.82, 0, -.008, .046, .050)], 2.1)
+    part('hips', None, (0, 0, 0)); put('hips', 5, mesh(lambda p: smax(trunk(p), p[..., 1]-.50-.25*np.abs(p[..., 0]), .01), (-.24, -.06, -.18), (.24, .62, .20), .010, 2600)); put('hips', 0, mesh(lambda p: np.maximum(trunk(p)+.004, .46-p[..., 1]), (-.22, .44, -.16), (.22, .84, .16), .010, 900)); tz = lambda x, y: project(trunk, x, y, .0, .22)
+    for s in (-1, 1):   # seams, and a long laced front
+        put('hips', 1, strand([(s*.105, .455, tz(.105, .455)+.004), (s*.075, .30, tz(.075, .30)+.005), (s*.030, .12, tz(.03, .12)+.004)], .0075, .006, Zf, 14, 6, full), strand([(s*.028, .43, tz(.028, .43)+.004), (s*.024, .27, tz(.024, .27)+.005), (s*.010, .12, tz(.01, .12)+.004)], .0055, .005, Zf, 14, 6, full))
+    for k in range(6): y = .16+.050*k; put('hips', 1, *[strand([(-s*.024, y, tz(.02, y)+.006), (s*.024, y+.026, tz(.02, y+.026)+.006)], .0042, .004, Zf, 3, 5, full) for s in (-1, 1)])
+    for y, r, w in ((.075, 1.05, .017), (.040, 1.16, .008)): put('hips', 1, strand([V_(np.sin(b)*.114*r, y-.018*np.cos(b), np.cos(b)*.098*r) for b in np.linspace(0, 2*np.pi, 40)], w, .010, lambda c: unit(c*V_(1, 0, 1)), 44, 7, full))
+    put('hips', 2, ball((0, .057, .118), (.026, .034, .014), 160)); put('hips', 1, ringr((0, .057, .116), .036, .0065, k=24, rz=.044))
+    # the underskirt: long feathers falling to the floor, over a dark lining
+    under_ = lambda p: loft(p, [(-1.06, 0, 0, .40, .36), (-.78, 0, 0, .315, .285), (-.42, 0, 0, .215, .200), (-.10, 0, 0, .145, .130), (.06, 0, 0, .112, .096)], 2.0); put('hips', 6, mesh(lambda p: under_(p)+.012, (-.44, -1.08, -.40), (.44, .10, .40), .020, 1500))
+    CX, CT, CB = .100, -.36, -.86; win = lambda x, y: (np.hypot(x, y-CT)-CX) if y > CT else max(abs(x)-CX, CB-y)
+    for j, (y, L, n, m) in enumerate(((-.70, .50, 22, 0), (-.46, .44, 20, 4), (-.24, .38, 17, 0), (-.04, .34, 14, 4))):
         for i in range(n):
-            a = 2*np.pi*(i+.5*(j % 2))/n; c, nn = surf(egg, y+.075, a); L = .235*(1+.10*rng.uniform(-1, 1))
-            if c[2] > 0 and door(c[0], c[1]-.10) < .05: continue
-            t = unit(V_(0, -1, 0)-nn*(V_(0, -1, 0)@nn)); m = 4 if (c[2] > .05 and abs(c[0]) < .33 and j < 9) else 0; put('hips', m, leaf(c-nn*.004, t+nn*.16, nn, L, .078, -.05, .16, st=5))
-            if m == 0 and (i+j) % 3 == 0: put('hips', 1, leaf(c+t*L*.62+nn*.036, t+nn*.05, nn, .075, .020, 0, .3, st=3, sg=4))
-    # the clock case in her chest
-    fz = lambda x, y: float(surf(egg, y, np.arctan2(x, .44))[0][2])
-    fr = [(-.175, -.47), (-.175, -.17), (-.175, .13)]+[(np.sin(b)*.175, .13+np.cos(b)*.175) for b in np.linspace(-np.pi/2, np.pi/2, 13)[1:-1]]+[(.175, .13), (.175, -.17), (.175, -.47), (0, -.485), (-.175, -.47)]; F3 = [V_(x, y, fz(x, y)+.022) for x, y in fr]
-    put('hips', 1, strand(F3, .024, .026, Zf, 90, 8, full), strand([q*V_(1.24, 1.0, 1)+V_(0, .034 if q[1] > 0 else -.028, -.018) for q in F3], .014, .016, Zf, 80, 6, full))
-    put('hips', 6, mesh(lambda p: np.where(p[..., 2] > 0, np.maximum(np.abs(egg(p)-.002)-.008, door(p[..., 0], p[..., 1])), 1), (-.2, -.5, .2), (.2, .33, .52), .012, 1500))
-    put('hips', 1, ball((0, .345, fz(0, .345)+.03), (.034, .042, .026)), *[ball((s*.215, -.49, fz(s*.2, -.47)+.01), (.030, .040, .026)) for s in (-1, 1)])
-    for k in range(12): b = 2*np.pi*k/12; x, y = np.sin(b)*.112, .13+np.cos(b)*.112; put('hips', 1, strand([(x*.86, .13+(y-.13)*.86, fz(x, y)+.012), (x*1.1, .13+(y-.13)*1.1, fz(x, y)+.012)], .0075, .006, Zf, 3, 5, full))
-    part('pend', 'hips', (0, .13, .445)); pz = .452; put('pend', 1, strand([(0, .13, pz), (0, -.10, pz+.004), (0, -.26, pz+.004)], .0085, .0065, Zf, 6, 6, full), ringr((0, -.31, pz+.006), .074, .013)); put('pend', 2, ball((0, -.31, pz+.004), (.062, .062, .020), 300)); put('pend', 1, ball((0, .13, pz), .020))
-    # the shawl: three scalloped layers, knotted under the chin with a bell
-    for lay, (y0, dy, g, m) in enumerate(((.40, .20, .052, 5), (.50, .18, .072, 5), (.60, .16, .088, 5))):
-        G = [[None]*5 for _ in range(97)]
-        for u in range(97):
-            a = 2*np.pi*u/96+np.pi; sc = abs(np.sin(a*8+lay*.8)); lift = .10*np.exp(-((a-2*np.pi)/.55)**2) if True else 0
-            for v in range(5): t = v/4; y = y0+.10-t*(dy*(.72+.38*sc))+lift*(1-t)*.0; c, nn = surf(egg, min(.75, y), a); G[u][v] = c+nn*(g*(.55+.45*t)+.018*t*sc)
-        o, inn, rim = grid(G, thick=-.012); put('hips', m, o, inn); put('hips', 1 if lay != 1 else 4, rim)
-        for k in range(16):
-            a = (np.pi/2+k*np.pi-lay*.8)/8+np.pi; y = y0+.10-dy*1.13; c, nn = surf(egg, y, a); put('hips', 1, ball(c+nn*(g+.020), .0165, 60))
-    kz = fz(0, .56)+.085; put('hips', 3, *[leaf((s*.02, .545, kz+.004), (s*1, q, -.10), (s*.15, 0, 1), .235, .066, .10, .30, LEAF, 9, 8) for s in (-1, 1) for q in (.42, -.16)], *[strand([(s*.012, .53, kz), (s*.060, .43, kz+.028), (s*.105, .325, kz+.014)], .036, .012, Zf, 9, 6, lambda t: .55+.65*t) for s in (-1, 1)]); part('bell', 'hips', (0, .53, kz+.03)); put('bell', 1, mesh(lambda p: np.maximum(np.abs(np.hypot(p[..., 0], p[..., 2]-kz-.03)-(.020+.034*step(.52, .43, p[..., 1])+.010*step(.445, .425, p[..., 1])))-.008, np.maximum(p[..., 1]-.515, .425-p[..., 1])), (-.09, .40, kz-.06), (.09, .54, kz+.12), .007, 900), ball((0, .52, kz+.03), .022), ball((0, .425, kz+.03), .016))
-    # ---- head: a great flat face in the shape of a heart
-    part('head', 'hips', (0, .74, 0)); hc = V_(0, 1.02, -.02); skull = lambda p: smin(ell(p, tuple(hc), (.395, .315, .315)), ell(p, (0, .78, 0), (.27, .16, .25)), .08); put('head', 0, mesh(skull, (-.45, .60, -.4), (.45, 1.4, .4), .018, 3000))
-    for j, (el, n, L) in enumerate(((-34, 24, .19), (-12, 26, .19), (12, 25, .19), (36, 20, .18), (60, 13, .17))):
-        for i in range(n):
-            a = 2*np.pi*(i+.5*(j % 2))/n; e = np.radians(el); d = V_(np.sin(a)*np.cos(e), np.sin(e), np.cos(a)*np.cos(e)); c = hc+d*V_(.395, .315, .315)
-            if c[2] > .10 and abs(c[0]) < .36 and c[1] < 1.22: continue
-            nn = unit(d/V_(.395, .315, .315)); t = unit(V_(0, -1, -.25)-nn*(V_(0, -1, -.25)@nn)); put('head', 0 if (i+j) % 4 else 4, leaf(c-t*.03, t+nn*.18, nn, L, .062, -.05, .16, st=4))
-    HT = spline([(0, 1.185), (.10, 1.285), (.235, 1.275), (.325, 1.165), (.330, 1.00), (.265, .855), (.135, .745), (0, .685), (-.135, .745), (-.265, .855), (-.330, 1.00), (-.325, 1.165), (-.235, 1.275), (-.10, 1.285)], 7); heart = lambda p: poly(p[..., 0], p[..., 1], HT)
-    dish = lambda p: p[..., 2]-(.315-.62*(p[..., 0]**2+(p[..., 1]-1.0)**2)-.030*np.exp(-((np.abs(p[..., 0])-.150)**2+(p[..., 1]-1.045)**2)/.010)+.035*np.exp(-(p[..., 0]/.035)**2)*step(1.2, 1.02, p[..., 1])); put('head', 3, mesh(lambda p: smax(smax(dish(p), heart(p), .02), .13-p[..., 2]+0*p[..., 0], .01), (-.36, .66, .10), (.36, 1.31, .37), .0085, 7000)); dz = lambda x, y: float(.315-.62*(x*x+(y-1.0)**2)-.030*np.exp(-((abs(x)-.150)**2+(y-1.045)**2)/.010)+.035*np.exp(-(x/.035)**2)*(y < 1.1))
-    for i in range(len(HT)):   # the ruff of short feathers round the face
-        if i % 2: continue
-        q = HT[i]; d = unit(q-V_(0, 1.0)); z = dz(*q)-.02; put('head', 4 if i % 4 else 1, leaf((q[0]*.97, 1+(q[1]-1)*.97, z), (d[0], d[1], -.30), (d[0]*.25, d[1]*.25, 1), .115, .036, 0, .28, st=4))
-    for s in (-1, 1):   # brows of fine lines raying from the beak
-        for k in range(9): a = np.radians(14+k*17); r0, r1 = .150, .150+.050+.035*np.sin(k*1.1)**2; x0, y0, x1, y1 = s*(.150+np.cos(a)*r0), 1.045+np.sin(a)*r0*.98, s*(.150+np.cos(a)*r1), 1.045+np.sin(a)*r1; put('head', 1, strand([(x0, y0, dz(x0, y0)+.004), (x1, y1, dz(x1, y1)+.004)], .0065, .005, Zf, 3, 5, lambda t: 1-.7*t)) if poly1(np.float32([x1]), np.float32([y1]), HT)[0] < -.012 else None
-        ec = V_(s*.150, 1.045, dz(.150, 1.045)+.026); put('head', 1, ringr(ec, .130, .0185, k=44), ringr(ec+V_(0, 0, .006), .103, .0055, k=36)); put('head', 2, mesh(lambda p: np.maximum(np.hypot(p[..., 0]-ec[0], p[..., 1]-ec[1])-.122, np.abs(p[..., 2]-ec[2]+.004)-.010), ec-V_(.14, .14, .03), ec+V_(.14, .14, .03), .009, 500))
-        for k in range(12): b = 2*np.pi*k/12; d = V_(np.sin(b), np.cos(b), 0); put('head', 6, strand([ec+d*(.078 if k % 3 == 0 else .088)+V_(0, 0, .010), ec+d*.099+V_(0, 0, .010)], .0075 if k % 3 == 0 else .0042, .004, Zf, 3, 5, full))
-        for nm, L, w in (('hr', .056, .0120), ('mn', .088, .0085)):
-            N = nm+('L' if s > 0 else 'R'); part(N, 'head', tuple(ec)); z = V_(0, 0, .018 if nm == 'hr' else .024); put(N, 6, strand([ec-V_(0, .018, 0)+z, ec+V_(0, L*.5, 0)+z, ec+V_(0, L, 0)+z], w, .004, Zf, 6, 6, lambda t: (.6+.5*np.sin(np.pi*t))*(1-t**6)+.02)); put(N, 1, ball(ec+z, .013, 80))
-        put('head', 0, strand([ec+V_(-s*.145, -.020, .030), ec+V_(-s*.10, .070, .052), ec+V_(0, .118, .050), ec+V_(s*.110, .088, .030), ec+V_(s*.165, .030, .0)], .034, .020, Zf, 18, 7, lambda t: .35+.75*np.sin(np.pi*min(1, t*.95+.05))))   # heavy, kind eyelids
-    put('head', 1, mesh(lambda p: smax(smin(chain(p, [(0, 1.02, .345), (0, .945, .385), (0, .875, .378), (0, .835, .345)], [.022, .038, .028, .006], .02), ell(p, (0, .955, .355), (.030, .055, .040)), .02), -(np.abs(p[..., 1]-.905-.4*(p[..., 2]-.38))-.0022), .003), (-.07, .80, .28), (.07, 1.06, .45), .0065, 1300))
-    for s in (-1, 1):   # ear tufts
-        for k in range(5): put('head', 0 if k % 2 else 4, leaf((s*(.215+.030*k), 1.235-.018*k, .06-.05*k), (s*(.32+.13*k), 1.0-.16*k, -.12-.08*k), (s*.2, .2, 1), .34-.045*k, .042, .10, .28))
-    # ---- the nightcap, with a bell on its long tail
-    part('cap', 'head', (0, 1.27, -.05)); cap = lambda p: smin(ell(p, (0, 1.265, -.060), (.255, .150, .235)), chain(p, [(.0, 1.33, -.06), (-.06, 1.47, -.07), (-.17, 1.565, -.08)], [.17, .125, .092], .06), .05); put('cap', 5, mesh(lambda p: np.maximum(cap(p)+.0045*np.cos(np.arctan2(p[..., 0], p[..., 2]+.06)*18), 1.245-p[..., 1]+.10*(p[..., 2]+.06)), (-.32, 1.15, -.35), (.30, 1.70, .22), .014, 4200))
-    for i in range(30): a = 2*np.pi*i/30; put('cap', 4, ball((np.sin(a)*.250, 1.250+.10*np.cos(a)*.235+.012*rng.uniform(-1, 1), -.060+np.cos(a)*.232), (.040, .042, .040), 90))
-    part('cap2', 'cap', (-.17, 1.565, -.08)); put('cap2', 5, mesh(lambda p: chain(p, [(-.17, 1.565, -.08), (-.30, 1.565, -.085), (-.41, 1.47, -.085)], [.092, .070, .052], .04)+.003*np.sin(p[..., 0]*90), (-.50, 1.38, -.2), (-.05, 1.70, .05), .012, 1600)); part('cap3', 'cap2', (-.41, 1.47, -.085)); put('cap3', 5, mesh(lambda p: chain(p, [(-.41, 1.47, -.085), (-.455, 1.35, -.08), (-.462, 1.24, -.075)], [.052, .034, .018], .03), (-.53, 1.20, -.16), (-.33, 1.54, -.01), .010, 900)); put('cap3', 1, ringr((-.462, 1.215, -.075), .024, .007, k=16)); put('cap3', 2, ball((-.462, 1.150, -.075), .050, 400)); put('cap3', 1, ringr((-.462, 1.150, -.075), .052, .008, 'y', k=24))
-    # ---- wings, built straight out to the side: a shoulder, an arm and a hand
-    A1, A2, A3 = V_(.36, .50, -.06), V_(.90, .50, -.06), V_(1.42, .50, -.06)
+            a = 2*np.pi*(i+.5*(j % 2))/n; c, nn = surf(under_, y, a)
+            if np.cos(a) > .3 and win(c[0]*(1.3 if j < 3 else 1.6), min(c[1]-L*.55, -.4)) < .035: continue
+            t = unit(V_(0, -1, 0)-nn*(V_(0, -1, 0)@nn)); put('hips', m, leaf(c+nn*.004, t+nn*.10, nn, L, .062-.004*j, -.03, .14, st=7)); put('hips', 1, strand([c+t*.05+nn*.020, c+t*L*.55+nn*.030], .0042, .004, lambda q, nn=nn: nn, 3, 5, lambda t: 1-.6*t)); put('hips', 3 if m == 0 else 0, leaf(c+t*L*.76+nn*.030, t+nn*.10, nn, L*.22, .036, 0, .16, st=4))
+    # the clock case, set where the skirts part
+    fz = lambda x, y: float(surf(under_, y, np.arctan2(x, .36))[0][2])+.020
+    fr = [(-CX, CB), (-CX, (CB+CT)/2), (-CX, CT)]+[(np.sin(b)*CX, CT+np.cos(b)*CX) for b in np.linspace(-np.pi/2, np.pi/2, 13)[1:-1]]+[(CX, CT), (CX, (CB+CT)/2), (CX, CB), (0, CB-.035), (-CX, CB)]; F3 = [V_(x, y, fz(x, y)) for x, y in fr]; put('hips', 1, strand(F3, .017, .020, Zf, 90, 8, full), strand([V_(q[0]*1.22, CT+(q[1]-CT)*1.055+(.016 if q[1] > CT else 0), q[2]-.012) for q in F3], .0075, .010, Zf, 80, 6, full))
+    G = [[V_(x, y, fz(0, y)-.006) for x in np.linspace(-(CX if y <= CT else np.sqrt(max(0, CX**2-(y-CT)**2)))*1.0, (CX if y <= CT else np.sqrt(max(0, CX**2-(y-CT)**2))), 5)] for y in np.linspace(CB-.01, CT+CX*.995, 24)]; o, inn, rim = grid(G, thick=.004); put('hips', 6, o, inn)
+    for k in range(12): b = 2*np.pi*k/12; r1 = CX*.86; put('hips', 1, strand([(np.sin(b)*r1*(.80 if k % 3 else .68), CT+np.cos(b)*r1*(.80 if k % 3 else .68), fz(0, CT)+.004), (np.sin(b)*r1, CT+np.cos(b)*r1, fz(0, CT)+.004)], .0052, .004, Zf, 3, 5, full))
+    pz = fz(0, -.6)+.012; part('pend', 'hips', (0, CT, pz-.03)); put('pend', 1, strand([(0, CT, fz(0, CT)+.006), (0, -.55, fz(0, -.55)+.010), (0, -.70, fz(0, -.70)+.012)], .0062, .005, Zf, 8, 6, full), ringr((0, -.745, fz(0, -.745)+.014), .050, .010, k=28)); put('pend', 2, ball((0, -.745, fz(0, -.745)+.014), (.042, .042, .014), 240))
+    dc = V_(0, CT, fz(0, CT)+.010)
+    for nm, L, w in (('hrR', .044, .0095), ('mnR', .070, .0070)): part(nm, 'hips', tuple(dc)); put(nm, 1, strand([dc-V_(0, .014, 0), dc+V_(0, L*.5, .002), dc+V_(0, L, 0)], w, .004, Zf, 6, 6, lambda t: (.5+.6*np.sin(np.pi*t))*(1-t**6)+.02), ball(dc, .010, 60))
+    # the gown: cut away in front, long behind, every panel ending in a point
+    def gown(u, v, g=0): N = 12; a = np.radians(24+312*u); f = N*u-np.floor(N*u*.99999); pt = np.sin(np.pi*f); bk = .5-.5*np.cos(a); r = .118+.44*v**1.35+.030*v*np.cos(2*np.pi*f)*-1; y = .075-(1.02+.20*bk)*v-.13*v**7*pt; fl = max(0, 1-min(u, 1-u)*9)*v*(1-v*.3)*.10; return V_(np.sin(a)*(r+g+fl), y, np.cos(a)*(r+g+fl)*.93-.05*bk*v)
+    G = [[gown(u, v) for v in np.linspace(0, 1, 15)] for u in np.linspace(0, 1, 145)]; o, inn, rim = grid(G[::-1], thick=.012); put('hips', 5, o); put('hips', 1, rim); put('hips', 6, inn)
+    for k in range(1, 12): put('hips', 1, strand([gown(k/12, v, .007) for v in np.linspace(.04, .98, 10)], .0055, .005, lambda c: unit(c*V_(1, .2, 1)), 22, 5, full))
+    for k in range(12):   # a feather's eye near the hem of each panel
+        u = (k+.5)/12; c, c2 = gown(u, .80, .010), gown(u, .62, .010); d = unit(c-c2); nn = unit(c*V_(1, 0, 1)+V_(0, .3, 0)); put('hips', 4, leaf(c2, d, nn, .235, .042, 0, .10, st=6)); put('hips', 1, leaf(c2+d*.03+nn*.004, d, nn, .165, .024, 0, .14, st=5)); put('hips', 6, leaf(c2+d*.06+nn*.008, d, nn, .095, .013, 0, .2, st=4))
+    # the collar: three rows of feathers lying over her shoulders
+    for lay, (n, r0, y0, L, w, m) in enumerate(((22, .070, .545, .300, .046, 0), (20, .062, .570, .225, .042, 4), (18, .054, .592, .150, .036, 5))):
+        for i in range(n): a = 2*np.pi*(i+.5*(lay % 2))/n; d = unit(V_(np.sin(a), -.42-.55*np.cos(a)**2, np.cos(a)*.72)); nn = unit(V_(np.sin(a)*.5, 1, np.cos(a)*.7)); c = V_(np.sin(a)*r0, y0, np.cos(a)*r0*.95-.006); put('hips', m, leaf(c, d, nn, L*(1+.22*abs(np.sin(a))), w, .16, .16, st=6)); put('hips', 1, ball(c+d*L*(1+.22*abs(np.sin(a)))*.86+nn*.010, .0085, 40)) if lay == 1 else None
+    part('bell', 'hips', (0, .520, .125)); put('bell', 1, mesh(lambda p: np.maximum(np.abs(np.hypot(p[..., 0], p[..., 2]-.135)-(.012+.032*np.clip((.515-p[..., 1])/.075, 0, 1)**1.5))-.005, np.maximum(p[..., 1]-.515, .438-p[..., 1])), (-.06, .43, .07), (.06, .53, .20), .006, 700), ringr((0, .525, .132), .012, .004, k=14)); put('bell', 2, ball((0, .436, .135), .013, 50))
+    # her own two hands, gloved, and the little moon she keeps in them
+    for s in (-1, 1):
+        S0, E0, W0 = V_(s*.158, .462, .010), V_(s*.262, .205, .085), V_(s*.062, .118, .285); put('hips', 5, mesh(lambda p: smin(ell(p, S0, (.062, .066, .060)), cone(p, S0, S0+(E0-S0)*.55, .050, .044), .02), np.minimum(S0, E0)-.09, np.maximum(S0, E0)+.09, .010, 700)); q = S0+(E0-S0)*.55; put('hips', 6, mesh(lambda p: chain(p, [tuple(q), tuple(E0), tuple(W0)], [.036, .034, .020], .02), np.minimum(np.minimum(q, E0), W0)-.05, np.maximum(np.maximum(q, E0), W0)+.05, .008, 1000)); ax = unit(E0-S0); e1 = unit(np.cross(ax, V_(0, 0, 1))); e2 = np.cross(ax, e1); put('hips', 1, *[strand([q+ax*o+(e1*np.cos(b)+e2*np.sin(b))*.046 for b in np.linspace(0, 2*np.pi, 22)], .009, .006, lambda c, q=q: unit(c-q), 24, 6, full) for o in (0, .020)])
+        put('hips', 6, mesh(lambda p: ell(p, tuple(W0+V_(-s*.026, -.006, .010)), (.038, .017, .025)), W0-.08, W0+.08, .006, 260))
+        for k in range(4): b = W0+V_(-s*.050, -.004+.004*k, .024-.014*k); put('hips', 6, strand([b, b+V_(-s*.040, .010, .010), b+V_(-s*.072, .004, .004)], .0080, .0075, lambda c: V_(0, 1, 0), 8, 6, lambda t: 1-.45*t)); put('hips', 1, strand([b+V_(-s*.062, .006, .006), b+V_(-s*.095, -.012, .004)], .0070, .006, lambda c: V_(0, 1, 0), 5, 5, SPIKE))
+    part('cradle', 'hips', (0, .105, .300)); mc = V_(0, -.115, .315); moonf = lambda p: np.maximum(np.hypot(p[..., 0], p[..., 1]-mc[1])-.150, .132-np.hypot(p[..., 0], p[..., 1]-mc[1]-.058)); put('cradle', 1, *[strand([(s*.012, .100, .305), (s*.055, .035, .312), (s*.118, -.020, .315)], .0045, .0045, Zf, 10, 5, full) for s in (-1, 1)]); put('cradle', 1, mesh(lambda p: smax(moonf(p), np.abs(p[..., 2]-mc[2])-.030*step(.0, -.03, moonf(p))-.006, .006), (-.17, -.29, mc[2]-.05), (.17, -.01, mc[2]+.05), .0065, 1800)); put('cradle', 2, ball((0, -.125, mc[2]), (.058, .058, .058), 400)); put('cradle', 1, *[strand([mc+V_(0, -.150, 0), mc+V_(0, -.235, 0)], .012, .012, Zf, 5, 6, SPIKE)])
+    # ---- head: a porcelain heart, half asleep
+    part('head', 'hips', (0, .74, 0)); put('head', 0, mesh(lambda p: smin(ell(p, (0, .975, -.030), (.142, .178, .148)), ell(p, (0, .82, -.012), (.070, .07, .065)), .05), (-.18, .72, -.21), (.18, 1.18, .14), .012, 1500))
+    HB = [(0, 1.045), (.045, 1.095), (.112, 1.092), (.158, 1.035), (.156, .955), (.118, .870), (.058, .800), (0, .765), (-.058, .800), (-.118, .870), (-.156, .955), (-.158, 1.035), (-.112, 1.092), (-.045, 1.095)]; HT = spline(HB, 7); heart = lambda p: poly(p[..., 0], p[..., 1], HT)
+    dz_ = lambda x, y: .150-1.9*x*x-1.05*(y-.955)**2-.016*np.exp(-((np.abs(x)-.066)**2+(y-.980)**2)/.0016)+.022*np.exp(-(x/.018)**2)*step(1.05, .93, y)*step(.80, .86, y); dish = lambda p: p[..., 2]-dz_(p[..., 0], p[..., 1]); dz = lambda x, y: float(dz_(np.float64(x), np.float64(y))); put('head', 3, mesh(lambda p: smax(smax(dish(p), heart(p), .010), .02-p[..., 2], .01), (-.18, .75, .0), (.18, 1.11, .20), .0048, 7000)); put('head', 1, strand([V_(x, y, dz(x, y)-.002) for x, y in np.concatenate([HT, HT[:1]])], .0085, .0085, Zf, 110, 6, full))
+    eye = spline([(.024, .968), (.046, .988), (.080, .994), (.116, .984), (.090, .966), (.056, .957)], 7); put('head', 2, mesh(lambda p: np.where(p[..., 2] > 0, np.maximum(np.abs(dish(p)-.002)-.0032, poly(np.abs(p[..., 0]), p[..., 1], eye)), 1), (-.13, .94, .06), (.13, 1.01, .18), .0036, 900))
+    for s in (-1, 1):
+        put('head', 6, strand([(s*x, y, dz(x, y)+.006) for x, y in ((.016, .962), (.046, .991), (.082, .998), (.122, .986), (.148, .998))], .0075, .005, Zf, 16, 6, lambda t: .45+.75*np.sin(np.pi*min(1, t*1.05))*(1-t**5)+.02)); put('head', 6, ball((s*.066, .975, dz(.066, .975)+.005), (.0075, .012, .003), 50))
+        for x0, y0, x1, y1, w in ((.052, .950, .046, .872, .0072), (.074, .954, .078, .888, .0056), (.096, .962, .108, .914, .0044)): put('head', 1, leaf((s*x0, y0, dz(x0, y0)+.003), (s*(x1-x0), y1-y0, dz(x1, y1)-dz(x0, y0)), (0, 0, 1), float(np.hypot(x1-x0, y1-y0)), w, 0, .5, SPIKE, 5, 6))
+        put('head', 0, strand([(s*x, y, dz(x, y)+.004) for x, y in ((.012, 1.000), (.040, 1.034), (.085, 1.046), (.135, 1.030))], .0115, .008, Zf, 14, 6, lambda t: (.35+.9*np.sin(np.pi*min(1, t+.12)))*(1-t**4)+.02))
+    put('head', 1, mesh(lambda p: smin(chain(p, [(0, .950, .158), (0, .905, .186), (0, .868, .176), (0, .846, .158)], [.008, .0165, .011, .002], .01), ell(p, (0, .915, .168), (.013, .026, .018)), .01), (-.03, .83, .13), (.03, .97, .21), .0045, 700)); put('head', 2, leaf((0, 1.030, dz(0, 1.03)+.004), (0, 1, -.12), (0, 0, 1), .062, .013, 0, .5, LEAF, 6, 6))
+    for i in range(len(HT)):   # feathers swept back from the edge of the mask
+        q = HT[i]; d = unit(q-V_(0, .945)); up = q[1] > 1.0
+        for lay in range(2):
+            if (i+lay) % 3: continue
+            put('head', (0, 4)[lay] if up else (4, 0)[lay], leaf((q[0]*.96, .945+(q[1]-.945)*.96, dz(*q)-.022-.02*lay), (d[0]*.8, d[1]*.8+(.25 if up else -.55), -.75), (d[0]*.6, d[1]*.6, .8), (.17 if up else .24)+.05*lay, .034, .05, .2, st=5))
+    for s in (-1, 1):   # and two long horns of them
+        for k in range(5): put('head', (0, 4, 0, 5, 0)[k], leaf((s*(.085+.016*k), 1.085-.014*k, .055-.035*k), (s*(.34+.17*k), 1.0-.14*k, -.10-.10*k), (s*.25, .1, 1), .43-.055*k, .036-.002*k, .30, .26, st=9)); put('head', 1, strand([(s*(.085+.016*k), 1.10-.014*k, .066-.035*k), V_(s*(.085+.016*k), 1.10-.014*k, .066-.035*k)+unit((s*(.34+.17*k), 1.0-.14*k, -.10-.10*k))*(.26-.03*k)+V_(0, 0, .03)], .004, .004, Zf, 4, 5, lambda t: 1-.7*t)) if k in (0, 2) else None
+    for i in range(13): a = np.radians(100+160*i/12); c = V_(np.sin(a)*.115, .985-.03*(i % 2), -.03+np.cos(a)*.125); put('head', 0 if i % 2 else 4, leaf(c, (np.sin(a)*.30, -1, np.cos(a)*.36), (np.sin(a), 0, np.cos(a)), .46-.05*(i % 2), .044, -.05, .16, st=7))
+    # ---- the hour stands behind her like a halo, and its hands go round
+    hc = V_(0, .985, -.150); part('cap', 'head', tuple(hc)); ring_ = lambda r, w, th, pf=full: strand([hc+V_(np.sin(b)*r, -np.cos(b)*r, 0) for b in np.linspace(0, 2*np.pi, 90)], w, th, Zf, 120, 8, pf)
+    put('cap', 1, ring_(.500, .034, .014, lambda t: .34+.66*np.cos(np.pi*t)**2), ring_(.425, .0065, .006), ring_(.215, .010, .008))
+    for k in range(60): b = 2*np.pi*k/60; d = V_(np.sin(b), np.cos(b), 0); long = k % 5 == 0; card = k % 15 == 0; put('cap', 1, strand([hc+d*(.375 if long else .408), hc+d*.430], .0105 if long else .0045, .005, Zf, 3, 5, full)); put('cap', 1, strand([hc+d*.500, hc+d*(.560 if card else .54), hc+d*(.690 if card else .590)], .030 if card else .016, .012, Zf, 8, 7, SPIKE)) if long else None; put('cap', 2, ball(hc+d*.545+V_(0, 0, .012), (.012, .012, .006), 60)) if card and k else None
+    for nm, r0, r1, w in (('hrL', .225, .395, .044), ('mnL', .225, .492, .030)): z = V_(0, 0, .030 if nm == 'hrL' else .044); part(nm, 'cap', tuple(hc)); put(nm, 2, strand([hc+V_(0, r0, 0)+z, hc+V_(0, (r0+r1)/2, 0)+z, hc+V_(0, r1, 0)+z], w, .006, Zf, 10, 7, lambda t: (.35+.9*np.sin(np.pi*min(1, t*1.1)))*(1-t**5)+.02))
+    e = hc+V_(-.500, 0, 0); part('cap2', 'cap', tuple(e)); put('cap2', 1, strand([e, e+V_(-.045, .012, 0), e+V_(-.080, -.012, 0)], .011, .010, Zf, 8, 6, full)); e = e+V_(-.080, -.012, 0); part('cap3', 'cap2', tuple(e)); put('cap3', 1, strand([e, e+V_(0, -.15, 0)], .0045, .0045, Zf, 4, 5, full), ringr(e+V_(0, -.200, 0), .052, .0070, k=24), strand([e+V_(0, -.255, 0), e+V_(0, -.36, 0)], .014, .010, Zf, 5, 6, SPIKE)); put('cap3', 2, leaf(e+V_(0, -.165, 0), (0, -1, 0), (0, 0, 1), .072, .022, 0, .9, LEAF, 6, 7))
+    # ---- wings, built straight out to the side: worn as a cloak
+    A1, A2, A3 = V_(.150, .470, -.070), V_(.600, .470, -.080), V_(1.130, .470, -.080)
     for s, S in ((1, 'L'), (-1, 'R')):
         m = (lambda q: q) if s > 0 else mir; at = lambda v: (s*v[0], v[1], v[2]); part('w1'+S, 'hips', at(A1)); part('w2'+S, 'w1'+S, at(A2)); part('w3'+S, 'w2'+S, at(A3)); n0 = V_(0, .12, 1)
-        put('w1'+S, 0, m(mesh(lambda p: cone(p, A1-V_(.05, 0, 0), A2, .115, .078), A1-.18, A2+.13, .016, 900))); put('w2'+S, 0, m(mesh(lambda p: cone(p, A2, A3, .078, .052), A2-.12, A3+.10, .014, 800))); put('w3'+S, 0, m(mesh(lambda p: cone(p, A3, A3+V_(.17, -.02, 0), .052, .030), A3-.08, A3+V_(.24, .08, .08), .010, 500)))
-        for nm, a, b, k, L0, L1 in (('w1', A1, A2, 7, .86, .98), ('w2', A2, A3, 8, .98, 1.10)):
+        put('w1'+S, 0, m(mesh(lambda p: smin(cone(p, A1, A2, .058, .040), ell(p, tuple(A1+V_(.04, 0, 0)), (.085, .070, .065)), .04), A1-.12, A2+.10, .012, 800))); put('w2'+S, 0, m(mesh(lambda p: cone(p, A2, A3, .042, .026), A2-.08, A3+.08, .010, 700))); put('w3'+S, 0, m(mesh(lambda p: cone(p, A3, A3+V_(.15, -.02, 0), .028, .014), A3-.05, A3+V_(.22, .06, .06), .008, 400)))
+        for nm, c, r in (('w2', A2, .048), ('w3', A3, .036)): put(nm+S, 1, m(ringr(c, r, .012, 'x', k=22)), m(strand([c+V_(0, .03, 0), c+V_(-.02, .10, 0), c+V_(-.06, .17, 0)], .020, .014, Zf, 8, 6, SPIKE)))
+        for nm, a, b, k, L0, L1 in (('w1', A1, A2, 6, .62, .92), ('w2', A2, A3, 7, .95, 1.22)):
             for i in range(k):
-                t = (i+.4)/k; q = a+(b-a)*t; L = L0+(L1-L0)*t; d = V_(.10+.10*(nm == 'w2')*(1+t), -1, 0); z = .007*(i % 2)
-                put(nm+S, 0, m(leaf(q+V_(0, -.03, -.045-z), d, n0, L, .066, -.05, .13, st=8))); put(nm+S, 3 if i % 2 else 4, m(leaf(q+V_(0, -.03, -.018)+unit(d)*L*.70+V_(0, 0, -.006-z), d, n0, L*.27, .052, -.02, .12, st=4))); put(nm+S, 1, m(strand([q+V_(0, -.10, -.020-z), q+V_(0, -.10, -.030-z)+unit(d)*L*.5], .0055, .005, Zf, 4, 5, lambda t: 1-.6*t)))
-            for r, (L, w, mm, zz) in enumerate(((.46, .062, 4, .006), (.30, .056, 5, .040), (.17, .050, 0, .072))):
-                for i in range(k+1): t = (i+.5*(r % 2))/k; q = a+(b-a)*min(t, 1.02); put(nm+S, mm, m(leaf(q+V_(0, .03-.02*r, zz), V_(.12, -1, .02), n0, L, w, -.03, .16, st=5)))
+                t = (i+.4)/k; q = a+(b-a)*t; L = L0+(L1-L0)*t; d = V_(.06+.14*(nm == 'w2')*(1+t), -1, 0); u = unit(d); z = .008*(i % 2)
+                put(nm+S, 0, m(leaf(q+V_(0, -.01, -.030-z), d, n0, L, .056, -.05, .12, st=9))); put(nm+S, 4, m(leaf(q+V_(0, -.01, -.010-z)+u*L*.60, d, n0, L*.385, .040, -.02, .10, st=5))); put(nm+S, 1, m(leaf(q+V_(0, -.01, -.002-z)+u*L*.68, d, n0, L*.22, .020, -.01, .14, st=4))); put(nm+S, 6, m(leaf(q+V_(0, -.01, .004-z)+u*L*.73, d, n0, L*.11, .010, 0, .2, st=4))); put(nm+S, 1, m(strand([q+V_(0, -.06, -.010-z), q+V_(0, -.02, -.016-z)+u*L*.56], .0045, .004, Zf, 4, 5, lambda t: 1-.6*t)))
+            for r, (L, w, mm, zz) in enumerate(((.42, .050, 4, .004), (.27, .046, 0, .026), (.155, .042, 5, .046))):
+                for i in range(k+1): t = (i+.5*(r % 2))/k; q = a+(b-a)*min(t, 1.02); put(nm+S, mm, m(leaf(q+V_(0, .02-.012*r, zz), V_(.12, -1, .02), n0, L, w, -.03, .16, st=5)))
         for i in range(8):   # the fingers
-            t = i/7; an = np.radians(-80+80*t); d = V_(np.cos(an), np.sin(an), 0); q = A3+V_(.02+.16*t, -.02, -.045-.008*(i % 2)); L = 1.12-.36*t*t; put('w3'+S, 0, m(leaf(q, d, n0, L, .070, -.06, .13, st=8))); put('w3'+S, 3 if i % 2 else 4, m(leaf(q+d*L*.72+V_(0, 0, .018), d, n0, L*.25, .054, -.02, .12, st=4))); put('w3'+S, 1, m(strand([q+d*.12+V_(0, 0, .02), q+d*L*.62+V_(0, 0, .010)], .0055, .005, Zf, 4, 5, lambda t: 1-.6*t)))
-        for i in range(6): t = i/5; an = np.radians(-84+78*t); d = V_(np.cos(an), np.sin(an), 0); put('w3'+S, 5 if i % 2 else 4, m(leaf(A3+V_(.02+.13*t, 0, .006), d, n0, .40-.08*t, .058, -.03, .16, st=5)))
-        # ---- feet, and what she carries
-        L = 'leg'+S; part(L, 'hips', (s*.17, -.58, .04)); lc = V_(s*.17, -.58, .04); put(L, 4, mesh(lambda p: smin(ell(p, lc+V_(0, -.03, 0), (.115, .150, .115)), cone(p, lc, lc+V_(0, -.20, .01), .09, .045), .03), lc-V_(.15, .30, .15), lc+V_(.15, .16, .15), .013, 1000)); put(L, 1, strand([lc+V_(0, -.18, .01), lc+V_(0, -.30, .015)], .030, .030, Zf, 5, 8, full))
-        for d in ((-.45, .85), (0, 1), (.45, .85), (0, -.9)): f = lc+V_(0, -.30, .015); e = V_(d[0], 0, d[1]); put(L, 1, strand([f, f+e*.055+V_(0, .012, 0), f+e*.105+V_(0, -.028, 0), f+e*.098+V_(0, -.072, 0)], .024, .024, lambda c: V_(0, 1, .01), 12, 7, lambda t: 1.0-.15*t if t < .6 else (1-.95*((t-.6)/.4))*.9+.02))
-    for i in range(7): a = (i-3)/3; put('hips', 0 if i % 2 else 4, leaf((a*.10, -.50, -.30), (a*.45, -1, -.42), (0, -.25, -1), .74-.10*abs(a), .085, -.05, .13, st=7)); put('hips', 1, leaf(V_(a*.10, -.50, -.31)+unit((a*.45, -1, -.42))*.56, (a*.45, -1, -.42), (0, -.25, -1), .10, .03, 0, .3, st=3))
-    part('cradle', 'hips', (0, -.90, .055)); cz = .055; moonf = lambda p: np.maximum(np.hypot(p[..., 0], p[..., 1]+1.20)-.36, .325-np.hypot(p[..., 0], p[..., 1]+1.06)); put('cradle', 1, *[strand([(s*.17, -.90, cz), (s*.235, -1.0, cz), (s*.300, -1.055, cz)], .0085, .0085, Zf, 10, 6, full) for s in (-1, 1)]); put('cradle', 3, mesh(lambda p: smax(moonf(p), np.abs(p[..., 2]-cz)-.085*step(.0, -.06, moonf(p))-.010, .012), (-.40, -1.60, cz-.12), (.40, -.95, cz+.12), .012, 3500)); put('cradle', 2, mesh(lambda p: ell(p, (0, -1.305, cz), (.130, .112, .105)), (-.16, -1.45, cz-.14), (.16, -1.16, cz+.14), .016, 700)); put('cradle', 5, mesh(lambda p: np.maximum(ell(p, (0, -1.335, cz), (.175, .115, .125)), p[..., 1]+1.305+.018*np.sin(p[..., 0]*46)), (-.2, -1.48, cz-.15), (.2, -1.26, cz+.15), .013, 1300)); put('cradle', 1, *[ball((x, y, cz+.075), (.020, .020, .010), 60) for x, y in ((-.22, -1.40), (.22, -1.40), (0, -1.51))])
+            t = i/7; an = np.radians(-84+92*t); d = V_(np.cos(an), np.sin(an), 0); q = A3+V_(.02+.13*t, -.01, -.030-.008*(i % 2)); L = 1.30-.42*t*t; put('w3'+S, 0, m(leaf(q, d, n0, L, .056, -.07, .12, st=9))); put('w3'+S, 4, m(leaf(q+d*L*.60+V_(0, 0, .018), d, n0, L*.38, .040, -.02, .10, st=5))); put('w3'+S, 1, m(leaf(q+d*L*.68+V_(0, 0, .026), d, n0, L*.22, .020, -.01, .14, st=4))); put('w3'+S, 6, m(leaf(q+d*L*.73+V_(0, 0, .032), d, n0, L*.11, .010, 0, .2, st=4)))
+        for i in range(6): t = i/5; an = np.radians(-86+86*t); d = V_(np.cos(an), np.sin(an), 0); put('w3'+S, 5 if i % 2 else 0, m(leaf(A3+V_(.02+.10*t, 0, .010), d, n0, .40-.10*t, .046, -.03, .16, st=5)))
+        # ---- gold feet, just showing
+        L = 'leg'+S; lc = V_(s*.10, -.86, .06); part(L, 'hips', tuple(lc)); put(L, 1, strand([lc, lc+V_(0, -.25, .02)], .022, .022, Zf, 5, 8, full))
+        for d in ((-.45, .85), (0, 1), (.45, .85), (0, -.9)): f = lc+V_(0, -.24, .02); e = V_(d[0], 0, d[1]); put(L, 1, strand([f, f+e*.055+V_(0, .012, 0), f+e*.105+V_(0, -.028, 0), f+e*.098+V_(0, -.080, 0)], .018, .018, lambda c: V_(0, 1, .01), 12, 7, lambda t: 1.0-.15*t if t < .6 else (1-.95*((t-.6)/.4))*.9+.02))
 
-# ================================================================ OLD GATEBREAKER
+# ================================================================ OLD GATEBREAKER: upright now. a wolf in what is left of a gate, with a lamp shut up in his ribs
 if WHO == 'gate':
-    fur = lambda n, m, c, d, nn, L, w, b=.05: put(n, m, leaf(c, d, nn, L, w, b, .42, SPIKE, 4, 5))
-    part('hips', None, (0, 0, 0)); hip = lambda p: smin(ell(p, (0, 0, -.02), (.215, .205, .27)), ell(p, (0, .10, .22), (.20, .19, .24)), .08); put('hips', 0, mesh(hip, (-.30, -.27, -.34), (.30, .36, .50), .015, 2600))
-    part('chest', 'hips', (0, .16, .26)); C = V_(0, .44, .42)
-    barrel = lambda p: smin(smin(ell(p, (0, .38, .42), (.375, .345, .370)), ell(ab(p), (.265, .56, .40), (.215, .205, .225)), .10), smin(ell(p, (0, .60, .30), (.24, .20, .26)), ell(ab(p), (.13, .30, .70), (.155, .135, .10)), .06), .09); put('chest', 0, mesh(barrel, (-.55, -.05, -.02), (.55, .85, .88), .018, 4200))
-    ribs = lambda y, s: strand([(s*.03, y, surfz(0.03, y)), (s*.17, y+.025, surfz(.17, y+.025)-.002), (s*.30, y+.07, surfz(.30, y+.07)-.010)], .020, .014, Zf, 12, 6, lambda t: 1-.6*t)
-    surfz = lambda x, y: project(lambda p: barrel(p), x, y, .3, .95)
-    for y in (.17, .105, .04): put('chest', 1, *[ribs(y, s) for s in (-1, 1)])
-    # fur in big wedges: over the shoulders, down the back, under the chest
-    for j in range(8):
-        for i in range(15):
-            a = np.radians(-100+200*(i+.5*(j % 2))/14); e = np.radians(82-j*21); d = V_(np.sin(a)*np.cos(e*.55), np.cos(a), -np.sin(e)*.75); d = unit(d); r = np.linspace(.9, 0, 400, dtype=np.float32); q = np.float32(V_(0, .42, .36))+r[:, None]*np.float32(d); k = int(np.argmax(barrel(q[None])[0] < 0)); c = q[k].astype(float); nn = grad(barrel, np.float32(c)[None])[0].astype(float)
-            if c[2] > .62 or c[1] < .22: continue
-            back = V_(c[0]*.6, -.35-.3*(1-nn[1]), -1); back = unit(back-nn*(back@nn)*.75); fur('chest', 4 if (i*3+j) % 5 == 0 else 0, c-nn*.02, back+nn*.38, nn, .25+.08*rng.uniform(-1, 1), .070, .06)
-    def coat_(d, L, w, up, m): d = unit(d); rr = np.linspace(.9, 0, 400, dtype=np.float32); q = np.float32(V_(0, .42, .36))+rr[:, None]*np.float32(d); c = q[int(np.argmax(barrel(q[None])[0] < 0))].astype(float); nn = grad(barrel, np.float32(c)[None])[0].astype(float); t = V_(*up); t = unit(t-nn*(t@nn)); fur('chest', m, c-nn*.02, t+nn*.30, nn, L, w)
-    for j in range(5):
-        for i in range(8-j): x = (i-(7-j)/2)/4.2; coat_(V_(x*.95, .30-.24*j, 1), .235, .064, (x*.45, -1, 0), 4 if j == 0 or (i+j) % 4 == 0 else 0)
-    for j in range(5):
-        for i in range(9): x = (i+.5*(j % 2)-4)/3.6; coat_(V_(x, .55-.30*j, -1), .26, .070, (x*.3, -1, -.5), 4 if (i*2+j) % 7 == 0 else 0)
-    for j in range(5):
-        for i in range(9): a = np.radians(-88+176*(i+.5*(j % 2))/8); z = .22-.13*j; c = V_(np.sin(a)*.20, .02+np.cos(a)*.20+(.08 if j < 2 else 0), z); nn = unit(V_(np.sin(a), np.cos(a), 0)); fur('hips', 4 if (i+j*2) % 6 == 0 else 0, c-nn*.02, V_(nn[0]*.3, -.25, -1)+nn*.32, nn, .22, .062)
-    for i in range(22): a = np.radians(-80+160*i/21); lay = i % 3; c = V_(np.sin(a)*.30, .17-.05*lay-.10*np.cos(a), .52+np.cos(a)*.20); fur('chest', 4 if i % 4 == 0 else 0, c, V_(np.sin(a)*.25, -1, .10), V_(np.sin(a), 0, np.cos(a)), .24, .058)
+    fur = lambda n, m, c, d, nn, L, w, b=.05: put(n, m, leaf(c, d, nn, L, w, b, .42, SPIKE, 5, 6))
+    part('hips', None, (0, 0, 0)); hip = lambda p: smin(ell(p, (0, .02, 0), (.165, .125, .130)), ell(ab(p), (.085, -.05, -.03), (.095, .105, .115)), .05); put('hips', 0, mesh(hip, (-.22, -.20, -.19), (.22, .18, .18), .012, 1700))
+    for y, r, w in ((.075, 1.0, .030), (.075, 1.05, .008)): put('hips', 1, strand([V_(np.sin(b)*.163*r, y-.030*np.cos(b)**2, np.cos(b)*.132*r) for b in np.linspace(0, 2*np.pi, 44)], w, .012, lambda c: unit(c*V_(1, 0, 1)), 48, 7, full))
+    put('hips', 1, ringr((0, .045, .150), .046, .012, k=24)); put('hips', 2, ball((0, .045, .150), (.024, .024, .012), 90))
+    for x, L, w, z in ((0, .66, .105, .135), (-.085, .50, .070, .125), (.090, .55, .070, .122)): put('hips', 5, leaf((x, .055, z), (x*.5, -1, .13), (x*.6, 0, 1), L, w, -.10, .09, lambda t: (.72+.42*t)*(1-t**9)**.5+.01, 10, 8))   # a torn tabard
+    for x, L, w, z in ((0, .74, .115, -.120), (-.085, .60, .075, -.115), (.085, .54, .075, -.115)): put('hips', 5, leaf((x, .055, z), (x*.5, -1, -.20), (x*.6, 0, -1), L, w, -.10, .09, lambda t: (.72+.42*t)*(1-t**9)**.5+.01, 10, 8))
+    for q in ((.0, .40, .165), (0, .455, .172)): put('hips', 1, strand([(-.070, .055-q[1], q[2]+.04), (0, .035-q[1], q[2]+.052), (.070, .055-q[1], q[2]+.04)], .010, .005, Zf, 8, 6, full))
+    for s in (-1, 1):
+        for k in range(5): a = np.radians(52+22*k); fur('hips', 4 if k == 1 else 0, V_(s*np.sin(a)*.150, .045, np.cos(a)*.115), (s*np.sin(a)*.42, -1, np.cos(a)*.35), (s*np.sin(a), .2, np.cos(a)), .33-.02*k, .055)
+    # ---- the trunk: broad at the top, almost nothing at the waist
+    part('chest', 'hips', (0, .12, .01)); barrel = lambda p: smin(smin(loft(p, [(.06, 0, .0, .135, .110), (.16, 0, .004, .128, .108), (.28, 0, .012, .180, .148), (.42, 0, .020, .262, .195), (.56, 0, .018, .318, .208), (.67, 0, .008, .300, .185), (.76, 0, .0, .190, .140), (.86, 0, .02, .115, .115)], 2.25), ell(ab(p), (.130, .560, .150), (.145, .100, .085)), .05), ell(ab(p), (.300, .660, .0), (.120, .110, .120)), .06)
+    lamp = V_(0, .405, .165); hole = lambda p: ell(p, tuple(lamp+V_(0, 0, .055)), (.098, .125, .110)); put('chest', 0, mesh(lambda p: smax(barrel(p), -hole(p), .015), (-.46, .05, -.26), (.46, .88, .30), .012, 6000)); put('chest', 2, ball(tuple(lamp+V_(0, -.005, -.008)), (.056, .074, .044), 500)); put('chest', 1, strand([lamp+V_(0, .10, .0), lamp+V_(0, .07, -.005)], .010, .010, Zf, 4, 6, full), ringr(tuple(lamp+V_(0, .076, -.006)), .022, .007, 'y', k=16))
+    bz = lambda x, y: project(barrel, x, y, .0, .4); put('chest', 1, strand([V_(np.sin(b)*.108, lamp[1]+np.cos(b)*.136, bz(np.sin(b)*.108, lamp[1]+np.cos(b)*.136)+.006) for b in np.linspace(0, 2*np.pi, 40)], .017, .014, Zf, 60, 7, full))
+    for x in (-.066, -.023, .023, .066): h = .136*np.sqrt(1-(x/.108)**2); put('chest', 1, strand([(x, lamp[1]+h, bz(x, lamp[1]+h)+.006), (x*1.08, lamp[1]+h*.4, .262), (x*1.08, lamp[1]-h*.4, .256), (x, lamp[1]-h, bz(x, lamp[1]-h)+.006)], .0100, .0100, Zf, 18, 6, full))
+    for s in (-1, 1):   # what is left of the gate goes round his ribs
+        for y, dy in ((.300, .05), (.235, .035), (.175, .02)): put('chest', 1, strand([(s*x, y+dy*x/.2, bz(x, y+dy*x/.2)+.004) for x in (.030, .075, .115)], .0115, .008, Zf, 10, 6, lambda t: 1-.55*t))
+        put('chest', 1, strand([(s*.055, .715, bz(.055, .715)+.006), (s*.150, .690, bz(.15, .69)+.008), (s*.255, .690, bz(.255, .69)+.008)], .020, .010, lambda c: V_(0, .4, 1), 12, 7, lambda t: .5+.7*np.sin(np.pi*min(1, t+.1))))
+        for k in range(5): put('chest', 4 if k == 2 else 0, leaf(V_(s*(.215+.012*k), .52-.080*k, .075-.03*k), (s*.55, -1, -.25), (s*1, .1, .25), .20-.015*k, .046, .05, .4, SPIKE, 5, 6))
+    # the mane: long blades swept back off the neck and over the shoulders
+    for j, (n, r, y, L, w) in enumerate(((13, .150, .735, .44, .062), (12, .135, .790, .38, .058), (11, .118, .845, .32, .054))):
+        for i in range(n):
+            a = np.radians(-142+284*(i+.5*(j % 2))/(n-1+.5*(j % 2))); a = a+np.pi; d = unit(V_(np.sin(a)*1.0, .10+.10*j-.55*max(0, np.cos(a)), np.cos(a)*.95-.12)); nn = unit(V_(np.sin(a)*.45, 1, np.cos(a)*.45)); c = V_(np.sin(a)*r, y, .015+np.cos(a)*r*.9); put('chest', 4 if (i+j) % 3 == 0 else 0, strand([c, c+d*L*.45+V_(0, .035, 0), c+d*L*.80+V_(0, -.045, 0), c+d*L+V_(0, -.150, 0)], w, w*.36, lambda q, nn=nn: nn, 9, 7, lambda t: (.72+.5*np.sin(np.pi*min(1, t*1.25)))*(1-t**1.9)+.01))
+    for j in range(6):   # and down his back
+        for i in range(5): x = (i-2+.5*(j % 2))/2.4; y = .74-.095*j; w = .20-.022*j; fur('chest', 4 if (i+j) % 4 == 0 else 0, V_(x*w, y, -.165+.05*abs(x)+.012*j), (x*.35, -1, -.42), (x*.4, .2, -1), .23, .056, .06)
+    for i in range(7): x = (i-3)/3; put('chest', 4 if i in (2, 4) else 0, strand([V_(x*.105, .775-.03*abs(x), .115), V_(x*.135, .700, .205-.02*abs(x)), V_(x*.120, .585+.05*abs(x), .235-.03*abs(x))], .040, .016, Zf, 8, 7, lambda t: (.72+.4*np.sin(np.pi*min(1, t*1.2)))*(1-t**1.9)+.01))
     # ---- the collar he broke, with what is left of the leash and the lock
-    nk0, nk1 = V_(0, .56, .66), V_(0, .60, .86); nax = unit(nk1-nk0); part('neck', 'chest', tuple(nk0)); neck = lambda p: cone(p, tuple(nk0-nax*.06), tuple(nk1), .225, .165); put('neck', 0, mesh(neck, (-.28, .28, .42), (.28, .88, 1.06), .016, 1300)); ex, ey = V_(1, 0, 0), np.cross(nax, V_(1, 0, 0)); cc = nk0+nax*.085; put('neck', 1, *[strand([cc+nax*o+(ex*np.sin(b)+ey*np.cos(b))*r for b in np.linspace(.35, 2*np.pi-.35, 40)], w, w2, lambda c: unit(c-cc-nax*((c-cc)@nax)), 60, 8, full) for o, r, w, w2 in ((0, .235, .044, .016), (.040, .242, .010, .012), (-.040, .242, .010, .012))])
-    for k in range(9): b = .55+k*(2*np.pi-1.1)/8; d = ex*np.sin(b)+ey*np.cos(b); put('neck', 1, strand([cc+d*.24, cc+d*.30, cc+d*.345], .028, .028, lambda c: nax, 6, 7, SPIKE))
-    part('lock', 'neck', tuple(cc-V_(0, .245, -.02))); lc = cc-V_(0, .245, -.02); put('lock', 1, strand([lc+V_(-.040, -.055, 0), lc+V_(-.042, .0, 0), lc+V_(0, .035, 0), lc+V_(.050, .012, .012), lc+V_(.085, -.030, .02)], .011, .011, Zf, 20, 7, full), mesh(lambda p: smax(smax(np.abs(p[..., 0]-lc[0])-.068, np.abs(p[..., 1]-lc[1]+.110)-.058, .02), np.abs(p[..., 2]-lc[2])-.028, .012), lc-V_(.09, .19, .05), lc+V_(.09, -.03, .05), .008, 900)); put('lock', 2, ball(lc+V_(0, -.10, .026), (.015, .017, .010), 80), strand([lc+V_(0, -.105, .028), lc+V_(0, -.142, .028)], .010, .006, Zf, 4, 5, lambda t: .6+.6*t))
-    # ---- head, low and forward
-    part('head', 'neck', tuple(nk1)); H0 = V_(0, .64, .96)
+    nk0, nk1 = V_(0, .815, .045), V_(0, .955, .165); nax = unit(nk1-nk0); part('neck', 'chest', tuple(nk0)); neck = lambda p: cone(p, tuple(nk0-nax*.06), tuple(nk1), .125, .115); put('neck', 0, mesh(neck, (-.20, .62, -.14), (.20, 1.12, .32), .014, 900)); ex, ey = V_(1, 0, 0), np.cross(nax, V_(1, 0, 0)); cc = nk0+nax*.085; put('neck', 1, *[strand([cc+nax*o+(ex*np.sin(b)+ey*np.cos(b))*r for b in np.linspace(.35, 2*np.pi-.35, 40)], w, w2, lambda c: unit(c-cc-nax*((c-cc)@nax)), 60, 8, full) for o, r, w, w2 in ((0, .145, .034, .013), (.032, .150, .008, .010), (-.032, .150, .008, .010))])
+    for k in range(9): b = .55+k*(2*np.pi-1.1)/8; d = ex*np.sin(b)+ey*np.cos(b); put('neck', 1, strand([cc+d*.150, cc+d*.195, cc+d*.235], .020, .020, lambda c: nax, 6, 7, SPIKE))
+    part('lock', 'neck', tuple(cc-V_(0, .105, -.118))); lc = cc-V_(0, .105, -.118); put('lock', 1, strand([lc+V_(-.040, -.055, 0), lc+V_(-.042, .0, 0), lc+V_(0, .035, 0), lc+V_(.050, .012, .012), lc+V_(.085, -.030, .02)], .011, .011, Zf, 20, 7, full), mesh(lambda p: smax(smax(np.abs(p[..., 0]-lc[0])-.068, np.abs(p[..., 1]-lc[1]+.110)-.058, .02), np.abs(p[..., 2]-lc[2])-.028, .012), lc-V_(.09, .19, .05), lc+V_(.09, -.03, .05), .008, 900)); put('lock', 2, ball(lc+V_(0, -.10, .026), (.015, .017, .010), 80), strand([lc+V_(0, -.105, .028), lc+V_(0, -.142, .028)], .010, .006, Zf, 4, 5, lambda t: .6+.6*t))
+    # ---- head
+    ho = V_(0, .60, .86); part('head', 'neck', tuple(ho)); H0 = V_(0, .64, .96)
     skull = lambda p: smin(smin(ell(p, H0, (.172, .150, .190)), smin(chain(p, [(0, .645, 1.08), (0, .605, 1.22), (0, .580, 1.345)], [.108, .083, .060], .03), ell(ab(p), (.080, .61, 1.04), (.075, .070, .11)), .03), .035), ell(ab(p), (.062, .735, 1.095), (.062, .032, .080)), .022)
     sock = lambda p: ell(ab(p), (.092, .688, 1.148), (.046, .020, .050)); put('head', 0, mesh(lambda p: smax(smax(skull(p), -sock(p), .010), .548-p[..., 1]-.10*(1.2-p[..., 2])*0+(.02*step(1.25, 1.36, p[..., 2])), .012), (-.22, .46, .74), (.22, .84, 1.44), .0095, 6500)); put('head', 2, *[mesh(lambda p: np.maximum(ell(p, (s*.090, .688, 1.140), (.040, .016, .042)), .0), (s*.090-.05, .66, 1.08), (s*.090+.05, .72, 1.20), .007, 200) for s in (-1, 1)]); put('head', 6, mesh(lambda p: smin(ell(p, (0, .605, 1.392), (.040, .028, .030)), ell(p, (0, .585, 1.385), (.018, .030, .022)), .01), (-.06, .54, 1.34), (.06, .65, 1.44), .008, 300))
     for s in (-1, 1):
@@ -137,8 +150,12 @@ if WHO == 'gate':
     for s in (-1, 1):
         for x, z, L in ((.036, 1.325, .070), (.052, 1.255, .034), (.058, 1.200, .040), (.064, 1.140, .034)): put('jaw', 3, strand([(s*x, .528, z), (s*x*1.05, .528+L*.5, z+.004), (s*x, .528+L, z)], .014, .013, Zf, 6, 6, SPIKE))
         for k in range(3): fur('jaw', 0, V_(s*.055, .485, 1.05+.06*k), V_(s*.2, -1, -.55), V_(s, -.4, 0), .13-.02*k, .040)
+    for n_ in ('head', 'jaw'):   # carried up onto the new neck, a little smaller and longer in the face
+        K = V_(.80, .86, .88); P[n_]['at'] = tuple((V_(*P[n_]['at'])-ho)*K+nk1); P[n_]['q'] = [((q[0]-np.float32(ho))*np.float32(K)+np.float32(nk1), q[1], q[2], q[3]) for q in P[n_]['q']]
+    hd = lambda *v: (V_(*v)-ho)*K+nk1; put('head', 1, strand([hd(0, .800, .93), hd(0, .802, 1.03), hd(0, .755, 1.14), hd(0, .690, 1.24), hd(0, .650, 1.33)], .040, .012, lambda c: V_(0, 1, .5), 22, 8, lambda t: (.45+.75*np.sin(np.pi*min(1, t*.9+.12)))*(1-t**5)+.02))   # an iron noseguard
+    for s in (-1, 1): put('head', 1, strand([hd(s*.150, .800, .93), hd(s*.172, .85, .85), hd(s*.215, .93, .72)], .020, .014, lambda c: V_(0, 1, .3), 8, 6, SPIKE))
     # ---- the railings: a whole length of fence wrenched round his shoulders like a mane
-    part('gate', 'chest', (0, .56, .22)); G0 = V_(0, .40, .20)
+    part('gate', 'chest', (0, .62, -.14)); G0 = V_(0, .50, -.16)
     BAR = [(-104, .88), (-84, 1.02), (-64, 1.20), (-45, 1.10), (-27, 1.36), (-9, 1.28), (9, 1.50), (27, 1.22), (45, 1.34), (64, 1.05), (84, 1.14), (104, .82)]; tipz = lambda a: -.42-.10*np.cos(np.radians(a))
     def bar(a, r): d = V_(np.sin(np.radians(a)), np.cos(np.radians(a)), 0); w = .05*np.sin(a*.7); return G0+d*r*V_(1, .92, 0)+V_(0, 0, .05+tipz(a)*(r/1.2)**1.3)+V_(np.cos(np.radians(a)), -np.sin(np.radians(a)), 0)*w*np.sin(r*3)
     for i, (a, L) in enumerate(BAR):
@@ -150,14 +167,17 @@ if WHO == 'gate':
     for a, r, q in ((-55, .62, 1), (-18, .62, -1), (18, .62, 1), (55, .62, -1)):   # curls of ironwork between the bars
         c = bar(a, r)+V_(0, 0, .01); d = unit(bar(a, r+.05)-bar(a, r-.05)); o = unit(np.cross(d, V_(0, 0, 1))); put('gate', 1, strand([c+d*(.135-.030*b)*np.cos(b*q)+o*(.105-.020*b)*np.sin(b*q) for b in np.linspace(0, 4.4, 22)], .0125, .0125, Zf, 30, 6, full))
     part('hinge', 'gate', tuple(bar(104, .80))); hg = bar(104, .80); put('hinge', 1, *[strand([hg+V_(.02+.11*k, 0, 0), hg+V_(.02+.11*k, -.62, 0)], .016, .016, Zf, 4, 6, full) for k in range(3)], *[strand([hg+V_(0, -y, 0), hg+V_(.26, -y-.01, 0)], .012, .026, Zf, 4, 6, full) for y in (.06, .50)])   # a loose end, still swinging
-    # ---- limbs. arms he could pull a wall down with, and wolf legs
+    # ---- limbs: long arms ending in iron and claws, and a wolf's legs
+    sm_ = lambda f, lo, hi, r, t: mesh(f, lo, hi, r, t)
     def limb(n, par, at, L1, L2, r, s, hand):
-        o = V_(*at); T = lambda q: shift(q if s > 0 else mir(q), o); part('u'+n, par, at); part('f'+n, 'u'+n, tuple(o-V_(0, L1, 0))); part('h'+n, 'f'+n, tuple(o-V_(0, L1+L2, 0)))
-        put('u'+n, 0, T(mesh(lambda p: smin(cone(p, (0, .02, 0), (0, -L1, 0), r[0], r[1]), ell(p, (.02, -L1*.40, .01), (r[0]*1.10, L1*.42, r[0]*1.05)), .04), (-r[0]*1.5, -L1-r[1]*1.3, -r[0]*1.5), (r[0]*1.5, r[0]*1.4, r[0]*1.5), .014, 1500))); q = shift(mesh(lambda p: smin(cone(p, (0, 0, 0), (0, -L2, 0), r[1], r[3]), ell(p, (.012, -L2*.42, -.01), (r[2], L2*.42, r[2]*.95)), .04), (-r[2]*1.4, -L2-r[3]*1.4, -r[2]*1.4), (r[2]*1.4, r[1]*1.3, r[2]*1.4), .013, 1500), V_(0, -L1, 0)); put('f'+n, 0, T(q))
-        for j in range(4):
-            for i in range(9): a = 2*np.pi*(i+.5*(j % 2))/9; nn = V_(np.sin(a), 0, np.cos(a)); rr = r[0]*(1.0-.10*j); fur('u'+n, 4 if (i+j) % 7 == 0 else 0, V_(*(T((np.float32([nn*rr+V_(0, .03-j*L1*.22, 0)]), np.zeros((1, 3), int), np.zeros((1, 3))))[0][0])), V_(nn[0]*.32*s, -1, nn[2]*.32), V_(nn[0]*s, .2, nn[2]), .19, .062)
-        for j in range(3):
-            for i in range(8): a = 2*np.pi*(i+.5*(j % 2))/8; nn = V_(np.sin(a), 0, np.cos(a)); rr = r[2]*(.98-.08*j); fur('f'+n, 4 if (i+j) % 6 == 0 else 0, o+V_(nn[0]*rr*s, -L1-.03-j*L2*.20, nn[2]*rr), V_(nn[0]*.36*s, -1, nn[2]*.36), V_(nn[0]*s, .2, nn[2]), .18, .056)
+        o = V_(*at); T = lambda q: shift(q if s > 0 else mir(q), o); part('u'+n, par, at); part('f'+n, 'u'+n, tuple(o-V_(0, L1, 0))); part('h'+n, 'f'+n, tuple(o-V_(0, L1+L2, 0))); arm = n[0] == '1'
+        put('u'+n, 0, T(mesh(lambda p: smin(cone(p, (0, .02, 0), (0, -L1, 0), r[0]*.82, r[1]), ell(p, (.010, -L1*.42, .012 if arm else .025), (r[0], L1*.36, r[0]*1.02)), .04), (-r[0]*1.5, -L1-r[1]*1.3, -r[0]*1.5), (r[0]*1.5, r[0]*1.4, r[0]*1.5), .011, 1500))); put('f'+n, 0, T(shift(mesh(lambda p: smin(cone(p, (0, 0, 0), (0, -L2, 0), r[1]*.92, r[3]), ell(p, (.004, -L2*.28, -.018), (r[2], L2*.27, r[2]*1.02)), .04), (-r[2]*1.5, -L2-r[3]*1.4, -r[2]*1.6), (r[2]*1.5, r[1]*1.3, r[2]*1.5), .010, 1500), V_(0, -L1, 0))))
+        for k in range(4): a = (k-1.5)*.42; put('f'+n, 4 if k == 1 else 0, T(strand([V_(np.sin(a)*r[1]*.7, -L1+.055-.045*k, -r[1]*.55), V_(np.sin(a)*r[1]*1.6, -L1+.075-.06*k, -r[1]*1.9), V_(np.sin(a)*r[1]*2.0, -L1+.02-.08*k, -r[1]*(3.6-.4*k))], .036, .014, lambda c: V_(0, 1, -.3), 8, 7, lambda t: (.7+.4*np.sin(np.pi*min(1, t*1.2)))*(1-t**1.8)+.01)))
+        if arm:   # shoulder plate, with railheads
+            sh = lambda p, g: ell(p, (.022, .030, .004), (.172+g, .165+g, .178+g)); put('u'+n, 1, T(mesh(lambda p: smax(smax(sh(p, .014), -sh(p, -.006), .004), -p[..., 1]-.030-.45*np.maximum(0, p[..., 0]), .006), (-.20, -.20, -.21), (.23, .23, .21), .0095, 2000))); put('u'+n, 1, T(mesh(lambda p: smax(smax(sh(p, .030), -sh(p, .010), .004), .045-p[..., 1]-.45*np.maximum(0, p[..., 0]), .006), (-.20, -.12, -.22), (.24, .24, .22), .0095, 1500))); None
+            for q in (-.62, 0, .62): d = V_(np.cos(q)*.55, .85, np.sin(q)*.62); b = V_(.030, .030, 0)+unit(d)*.185; put('u'+n, 1, T(strand([b, b+unit(d)*.05, b+unit(d)*(.21 if q == 0 else .15)], .034, .018, lambda c: V_(0, 0, 1), 9, 7, lambda t: (.4+.95*np.sin(np.pi*min(1, t*1.3+.08))) if t < .4 else (1-(t-.4)/.6)*1.2+.01)))
+        ga, gb = (.42, .86) if arm else (.30, .82); put('f'+n, 1, T(shift(mesh(lambda p: np.maximum(np.abs(np.hypot(p[..., 0], p[..., 2]+.004)-(r[3]*1.16+(r[2]*1.0-r[3]*.95)*np.clip((p[..., 1]+L2*gb)/(L2*(gb-ga)), 0, 1)**1.4))-.007, np.maximum(p[..., 1]+L2*ga-.35*p[..., 2]-.02, -L2*gb-p[..., 1])), (-r[2]*1.7, -L2, -r[2]*1.7), (r[2]*1.7, .0, r[2]*1.8), .0095, 1600), V_(0, -L1, 0))))
+        put('f'+n, 1, T(shift(strand([(0, -L2*ga+.06, r[2]*1.06), (0, -L2*(ga+gb)/2, r[2]*1.02), (0, -L2*gb, r[3]*1.24)], .014, .014, Zf, 12, 6, lambda t: 1-.4*t), V_(0, -L1, 0)))); put('f'+n, 2, T(shift(leaf((0, -L2*(ga+.10), r[2]*1.16), (0, -1, -.12), (0, 0, 1), .10, .013, 0, .5, LEAF, 5, 6), V_(0, -L1, 0))))
         hand(n, o-V_(0, L1+L2, 0), s)
     def fist(n, c, s):
         T = lambda q: shift(q if s > 0 else mir(q), c); put('h'+n, 0, T(mesh(lambda p: smin(ell(p, (0, -.09, .01), (.105, .105, .075)), cone(p, (0, .01, 0), (0, -.06, 0), .066, .085), .03), (-.14, -.22, -.11), (.14, .10, .12), .012, 900)))
@@ -167,24 +187,33 @@ if WHO == 'gate':
         for k in range(5):   # what is left of the chain
             nm = f'c{k}{n}'; part(nm, prev, tuple(q0)); pts = [q0+V_(0, -.045, 0)+((V_(np.sin(b)*.030, np.cos(b)*.052, 0)) if k % 2 else V_(0, np.cos(b)*.052, np.sin(b)*.030)) for b in np.linspace(0, 2*np.pi if k < 4 else 4.3, 17)]; put(nm, 1, strand(pts, .0115, .0115, Zf if k % 2 else Xf, 24, 6, full)); prev = nm; q0 = q0+V_(0, -.082, 0)
     def paw(n, c, s):
-        T = lambda q: shift(q if s > 0 else mir(q), c); put('h'+n, 0, T(mesh(lambda p: smin(ell(p, (0, -.035, .075), (.085, .055, .115)), cone(p, (0, .02, 0), (0, -.03, .02), .055, .062), .03), (-.12, -.11, -.09), (.12, .10, .22), .011, 800)))
-        for x in (-.055, 0, .055): put('h'+n, 0, T(ball((x, -.045, .165), (.034, .034, .048), 90))); put('h'+n, 3, T(strand([(x, -.040, .195), (x*1.1, -.045, .245), (x*1.1, -.082, .275)], .021, .019, Yf, 6, 6, SPIKE)))
-    for s, S in ((1, 'L'), (-1, 'R')): limb('1'+S, 'chest', (s*.44, .56, .42), .50, .52, (.150, .100, .130, .078), s, fist); limb('2'+S, 'hips', (s*.165, -.04, -.06), .40, .44, (.135, .075, .078, .045), s, paw)
-    pr = 'hips'; tp = [V_(0, .06, -.26), V_(0, .06, -.50), V_(0, .06, -.74), V_(0, .06, -.98)]
+        T = lambda q: shift(q if s > 0 else mir(q), c); put('h'+n, 0, T(mesh(lambda p: smin(ell(p, (0, -.040, .070), (.070, .045, .125)), cone(p, (0, .02, 0), (0, -.03, .02), .046, .054), .03), (-.12, -.11, -.09), (.12, .10, .22), .010, 800)))
+        for x in (-.048, 0, .048): put('h'+n, 0, T(ball((x, -.048, .170), (.029, .028, .048), 90))); put('h'+n, 3, T(strand([(x, -.040, .195), (x*1.15, -.045, .255), (x*1.2, -.088, .295)], .019, .017, Yf, 7, 6, SPIKE)))
+        put('h'+n, 1, T(ringr((0, .015, 0), .058, .011, 'y', k=22)))
+    for s, S in ((1, 'L'), (-1, 'R')): limb('1'+S, 'chest', (s*.385, .655, .0), .50, .56, (.100, .068, .086, .050), s, fist); limb('2'+S, 'hips', (s*.110, -.045, -.01), .47, .50, (.118, .064, .070, .040), s, paw)
+    pr = 'hips'; tp = [V_(0, .02, -.12), V_(0, .0, -.34), V_(0, -.02, -.57), V_(0, -.02, -.80)]
     for k in range(3):
-        nm = f'tail{k}'; part(nm, pr, tuple(tp[k])); pr = nm; put(nm, 0, strand([tp[k]+V_(0, 0, .03), tp[k+1]], .055-.012*k, .055-.012*k, Yf, 5, 8, full))
+        nm = f'tail{k}'; part(nm, pr, tuple(tp[k])); pr = nm; put(nm, 0, strand([tp[k]+V_(0, 0, .03), tp[k+1]], .040-.009*k, .040-.009*k, Yf, 5, 8, full))
         for j in range(3):
-            for i in range(8): a = 2*np.pi*(i+.5*(j % 2))/8; nn = V_(np.sin(a), np.cos(a), 0); fur(nm, 4 if (k == 2 and i % 2) or (i+j) % 7 == 0 else 0, tp[k]+V_(0, 0, -.08*j)+nn*(.045-.010*k), nn*.38+V_(0, 0, -1), nn, .24+.05*np.sin(np.pi*(k+1)/4), .058)
+            for i in range(7): a = 2*np.pi*(i+.5*(j % 2))/7; nn = V_(np.sin(a), np.cos(a), 0); fur(nm, 4 if (k == 2 and i % 2) or (i+j) % 5 == 0 else 0, tp[k]+V_(0, 0, -.075*j)+nn*(.030-.006*k), nn*.30+V_(0, 0, -1), nn, .26+.08*np.sin(np.pi*(k+1)/4), .046)
 
 # ================================================================ THE UPSIDE BARONESS. sculpted the right way up; she is turned over when she is shown
 if WHO == 'baro':
     part('hips', None, (0, 0, 0)); belly = lambda p: loft(p, [(-.10, 0, 0, .125, .105), (0, 0, 0, .142, .112), (.09, 0, 0, .112, .092), (.17, 0, .002, .082, .072), (.26, 0, .002, .092, .078)], 2.1); put('hips', 5, mesh(belly, (-.17, -.13, -.14), (.17, .29, .14), .009, 1500)); N = 10
-    # the skirt is an umbrella: ribs, panels and a scalloped edge
-    def can(a, v, g=0): k = N*a/(2*np.pi); f = k-np.floor(k); sag = np.sin(np.pi*f); r = .115+.50*np.sin(v*1.30)**1.05-.045*sag*v; y = .035-.60*v**1.55+.085*sag*v**3; return V_(np.sin(a)*(r+g), y, np.cos(a)*(r+g)*.96)
-    G = [[can(a, v) for v in np.linspace(0, 1, 13)] for a in np.linspace(0, 2*np.pi, N*8+1)]; part('skirt', 'hips', (0, 0, 0)); o, inn, rim = grid(G[::-1], thick=.008); put('skirt', 0, o); put('skirt', 5, inn); put('skirt', 3, rim)
-    for i in range(N): a = 2*np.pi*i/N; put('skirt', 1, strand([can(a, v, .006) for v in np.linspace(.04, 1, 9)], .0085, .0085, lambda c: unit(c*V_(1, .4, 1)), 20, 6, full)); e = can(a, 1.0, .006); put('skirt', 1, strand([e, e+unit(can(a, 1, 0)-can(a, .9, 0))*.055], .012, .012, Zf, 4, 6, lambda t: 1-.4*t)); put('skirt', 2, ball(e+unit(can(a, 1, 0)-can(a, .9, 0))*.070, .019, 90))
-    for v0, m, w in ((.80, 3, .010), (.86, 5, .018)): put('skirt', m, *[strand([can(a, v0+.0*a, .007) for a in np.linspace(2*np.pi*i/N, 2*np.pi*(i+1)/N, 8)], w, .004, lambda c: unit(c*V_(1, .5, 1)), 12, 5, full) for i in range(N)])
-    for lay in range(2): put('skirt', 3, *[leaf((np.sin(a)*(.30-.06*lay), -.10-.05*lay, np.cos(a)*(.29-.06*lay)), (np.sin(a)*.42, -1, np.cos(a)*.42), (np.sin(a), .3, np.cos(a)), .42+.04*lay, .10, 0, .10, lambda t: .75+.35*t-.4*t**6, 5, 5) for a in 2*np.pi*(np.arange(14)+.5*lay)/14])   # petticoat
+    # the skirt is an umbrella the wind has got into: two tiers, turned out at the edge, every rib ending in a point
+    def can(a, v, g=0, S=(.105, .56, 1.75, .70, .15, 1.0)): r0, R, p, H, sg, z = S; k = N*a/(2*np.pi); f = k-np.floor(k); sag = np.sin(np.pi*f); r = r0+R*v**p*(1-.30*sag*v**2.2); y = .035-H*v**(1.0+.35*v)+.05*v**6+sg*sag*v**2.4; return V_(np.sin(a)*(r+g), y, np.cos(a)*(r+g)*.94)
+    T1, T2 = (.105, .60, 1.95, .62, .20, 1), (.100, .36, 1.55, .92, .19, 1); part('skirt', 'hips', (0, 0, 0))
+    for S_, m0, m1, m2 in ((T1, 0, 5, 3), (T2, 5, 0, 1)):
+        off = 0 if S_ is T1 else np.pi/N; cn = lambda a, v, g=0, S_=S_: can(a, v, g, S_); G = [[cn(a, v) for v in np.linspace(0, 1, 15)] for a in np.linspace(0, 2*np.pi, N*10+1)]; o, inn, rim = grid(G[::-1], thick=.008); put('skirt', m0, o); put('skirt', m1, inn); put('skirt', m2, rim)
+        for i in range(N):
+            a = 2*np.pi*i/N; put('skirt', 1, strand([cn(a, v, .006) for v in np.linspace(.04, 1, 10)], .0088, .0088, lambda c: unit(c*V_(1, .4, 1)), 24, 6, full)); d = unit(cn(a, 1)-cn(a, .93)); e = cn(a, 1.0, .006); put('skirt', 1, strand([e, e+d*.05, e+d*(.15 if S_ is T1 else .09)], .017, .015, Zf, 7, 6, SPIKE)); put('skirt', 2, ball(e+d*.012, .017, 80)) if S_ is T1 else None
+        if S_ is T1:
+            for v0, m, w in ((.70, 1, .005), (.80, 5, .019), (.88, 3, .009)): put('skirt', m, *[strand([cn(a, v0, .007) for a in np.linspace(2*np.pi*i/N, 2*np.pi*(i+1)/N, 9)], w, .004, lambda c: unit(c*V_(1, .5, 1)), 14, 5, full) for i in range(N)])
+            for i in range(N): a = 2*np.pi*(i+.5)/N; c, c2 = cn(a, .42, .008), cn(a, .62, .008); put('skirt', 5, leaf(c, unit(c2-c), unit(c*V_(1, .4, 1)), float(np.linalg.norm(c2-c)), .024, 0, .12, LEAF, 6, 6)); put('skirt', 1, ball(c, .011, 50))
+    for lay in range(2): put('skirt', 3, *[leaf((np.sin(a)*(.17-.03*lay), -.20-.10*lay, np.cos(a)*(.16-.03*lay)), (np.sin(a)*.34, -1, np.cos(a)*.34), (np.sin(a), .3, np.cos(a)), .40+.10*lay, .060, .04, .12, LEAF, 7, 6) for a in 2*np.pi*(np.arange(15)+.5*lay)/15])   # and feathery lace inside
+    # a bow behind, with streamers that fall the way everything but her does
+    for s_ in (-1, 1):
+        for L, w, x, m in ((1.18, .040, .16, 5), (.92, .032, .30, 3)): P0_ = V_(s_*.02, .05, -.150); put('hips', m, strand([P0_, P0_+V_(s_*x*.7, L*.16, -.13), P0_+V_(s_*x*.45, L*.42, -.20), P0_+V_(s_*x*1.15, L*.70, -.16), P0_+V_(s_*x*.95, L, -.24)], w, .006, lambda c: V_(0, .15, -1), 34, 6, lambda t: (.55+.6*np.sin(np.pi*min(1, t*1.2)))*(1-t**7)+.02)); put('hips', 1, ball(P0_+V_(s_*x*.95, L, -.24), .012, 50))
     put('hips', 1, ringr((0, .030, 0), .128, .013, 'y', k=36, rz=.108)); put('hips', 5, *[strand([(s*.01, .05, -.115), (s*.10, .12, -.175), (s*.17, .05, -.17), (s*.09, -.01, -.16), (s*.01, .045, -.115)], .040, .014, lambda c: V_(0, 0, -1), 20, 7, full) for s in (-1, 1)])
     # ---- chest, corset, ruff
     part('chest', 'hips', (0, .24, 0)); bust = lambda p: smin(loft(p, [(.20, 0, .002, .080, .070), (.30, 0, .004, .105, .088), (.42, 0, .002, .140, .098), (.52, 0, -.004, .148, .088), (.59, 0, -.010, .098, .068), (.66, 0, -.012, .040, .040), (.74, 0, -.012, .036, .036)], 2.1), ell(ab(p), (.055, .415, .052), (.060, .058, .052)), .035); put('chest', 5, mesh(lambda p: smax(bust(p)-.006, p[..., 1]-.475-.5*np.abs(np.abs(p[..., 0])-.055), .01), (-.2, .17, -.14), (.2, .56, .15), .0075, 2600)); put('chest', 3, mesh(lambda p: np.maximum(bust(p), .40-p[..., 1]), (-.18, .38, -.13), (.18, .77, .14), .0085, 1800))
@@ -209,6 +238,11 @@ if WHO == 'baro':
         b = V_(np.sin(a)*r, 1.005, -.03+np.cos(a)*r); w = V_(np.sin(a), 0, np.cos(a)); put(nm, 4, strand([b, b+w*.045+V_(0, L*.30, 0), b+w*.030+V_(0, L*.66, 0), b+w*.012+V_(0, L, 0)], .034, .026, lambda c, w=w: w, 12, 6, lambda t: (.75+.38*np.sin(np.pi*min(1, t*1.6)))*(1-t**1.7)+.006)); put(nm, 2, strand([b+w*.050+V_(0, L*.30, 0), b+w*.050+V_(0, L*.58, 0)], .008, .005, lambda c, w=w: w, 4, 5, lambda t: np.sin(np.pi*min(1, t+.05))+.03)) if k % 3 == 0 else None
     for k in range(9): a = np.radians(-66+132*k/8); q = V_(np.sin(a)*.104, .985+.045*np.cos(a), -.02+np.cos(a)*.090); put('head', 4, strand([q, q+V_(np.sin(a)*.012, -.020, .016), q+V_(np.sin(a)*.018, -.058-.018*(k % 2), .010)], .021, .012, lambda c: V_(np.sin(a), .2, np.cos(a)), 8, 6, lambda t: (.8+.3*np.sin(np.pi*t))*(1-t**2)+.01))
     put('head', 1, ringr((0, 1.012, -.022), .108, .008, 'y', k=36, rz=.106), *[strand([(np.sin(a)*.108, 1.012, -.022+np.cos(a)*.106), (np.sin(a)*.128, 1.012+h, -.022+np.cos(a)*.126)], .012, .006, lambda c, a=a: V_(np.sin(a), 0, np.cos(a)), 5, 6, SPIKE) for a, h in ((0, .115), (.42, .080), (-.42, .080), (.82, .055), (-.82, .055))]); put('head', 2, ball((0, 1.040, .092), (.011, .016, .008), 60))
+    hc_ = V_(0, .930, -.130); put('head', 1, strand([hc_+V_(np.sin(b)*.270, np.cos(b)*.270, 0) for b in np.linspace(.62, 2*np.pi-.62, 60)], .044, .012, Zf, 90, 8, lambda t: .06+np.sin(np.pi*t)**.8), strand([hc_+V_(np.sin(b)*.345, np.cos(b)*.345, -.01) for b in np.linspace(.9, 2*np.pi-.9, 50)], .0055, .005, Zf, 70, 6, full))
+    for k in range(9): b = np.pi+(k-4)*.42; d = V_(np.sin(b), np.cos(b), 0); put('head', 2 if k % 2 else 1, leaf(hc_+d*.318+V_(0, 0, -.006), d, (0, 0, 1), .13 if k % 2 == 0 else .075, .017, 0, .4, SPIKE, 5, 6))
+    for s in (-1, 1):   # a high collar like two small wings
+        G = [[V_(s*(.075+.27*v*np.sin(.25+1.25*u)), .60+.02*v+.30*v*np.cos(.25+1.25*u)*(1-.16*np.sin(np.pi*((u*3) % 1.0001))*v), -.055-.10*v-.03*np.sin(np.pi*v)) for v in np.linspace(0, 1, 7)] for u in np.linspace(0, 1, 31)]; o, inn, rim = grid(G if s < 0 else G[::-1], thick=.006); put('chest', 5, o); put('chest', 0, inn); put('chest', 1, rim)
+        for k in range(4): u = k/3; e = V_(s*(.075+.27*np.sin(.25+1.25*u)), .62+.30*np.cos(.25+1.25*u), -.155); b0 = V_(s*.075, .60, -.052); put('chest', 1, strand([b0, (b0+e)/2+V_(0, 0, .030), e, e+unit(e-b0)*.05], .0062, .006, Zf, 10, 5, lambda t: 1-.55*t))
     # ---- long arms in evening gloves
     for s, S in ((1, 'L'), (-1, 'R')):
         o = V_(s*.150, .545, -.004); T = lambda q: shift(q if s > 0 else mir(q), o); L1, L2 = .36, .38; n = '1'+S; part('u'+n, 'chest', tuple(o)); part('f'+n, 'u'+n, tuple(o-V_(0, L1, 0))); part('h'+n, 'f'+n, tuple(o-V_(0, L1+L2, 0)))

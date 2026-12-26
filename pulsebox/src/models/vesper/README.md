@@ -30,7 +30,12 @@ Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bo
 - `cog.py hush|gate|baro out.bin` sculpts Matron Hush (Tawny's owl), Old Gatebreaker (Harrow's wolf) and the Upside Baroness (Pip's bat): rigid pieces on joints, about 80,000 to 105,000 triangles, a second or two each apart from Hush (about 15 s). The Baroness is sculpted the right way up and turned over when shown.
 - `cog.js` holds their colours (`COGS`), resting poses (`REST`) and moves (`CLIPS`), and what never stops: Hush's clocks and pendulum, Gatebreaker's chains and loose gate, the Baroness swinging from her handle. `V.show.call('hush')` picks who answers the next `wait`; `V.show.crew.hush.play('mend')` plays a move; `call(null)` gives the stage back to the queen.
 - In a fight `SHOW` in `summon.js` ties a skill to one of their moves (`crew(element, clip, length, when it lands)`), and `ways.js` gives their person the gesture to go with it (`casts`).
+- What they look like now: Hush is a tall lady with a barn owl's porcelain face, a clock for a halo and a pendulum in her skirts; Gatebreaker stands upright, a lamp caged in his ribs and the railings fanned behind him (his clips were made on all fours, so `gate()` lifts his reaches and halves how far he leans); the Baroness's skirt is an umbrella blown inside out.
 - Checks: `cogs.cjs crew.html out.jpg "hush:rest:.1:hero gate:howl:1.2"`, film frames `cogreel.cjs crew.html dir hush [stills]`.
+
+## Standing and moving like people
+
+`motion.js` adds a layer on top of every pose (`Body.live`): breath that starts in the belly, weight going from foot to foot with the hip rising over the straight leg, quick small looks, and hands that trail behind the shoulders. `LIFE` holds each person's rhythm. Nothing in it repeats and no two people share it. A pose has `lu` (the curve of the back) and `Rb`/`Lb` (shoulders forward) as well. Keep idle moves free of steady sine waves; put only events in them (a yawn, a knuckle crack). `node feet.cjs crew.html` checks that feet stay planted.
 
 ## The battle
 
