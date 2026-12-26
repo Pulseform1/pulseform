@@ -19,6 +19,6 @@ export class Assets {
     const isC = a.isCompressedTexture; const r = isC ? new THREE.CompressedArrayTexture(mips, a.image.width, a.image.height, n, a.format, a.type) : new THREE.DataArrayTexture(mips[0].data, a.image.width, a.image.height, n); if (!isC) { r.format = a.format; r.type = a.type; r.generateMipmaps = true; }
     r.wrapS = r.wrapT = THREE.RepeatWrapping; r.minFilter = THREE.LinearMipmapLinearFilter; r.magFilter = THREE.LinearFilter; r.anisotropy = this.aniso; r.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; r.needsUpdate = true; t.forEach(x => x.dispose()); return r;
   }
-  async ground(names) { const f = k => names.map((n, i) => `ground/${i}_${n}_${k}.ktx2`); const [c, n, o] = await Promise.all([this.array(f('c'), true), this.array(f('n')), this.array(f('o'))]); return { c, n, o }; }
+  // layers: [number in the file name, name]
+  async ground(list) { const f = k => list.map(([i, n]) => `ground/${i}_${n}_${k}.ktx2`); const [c, n] = await Promise.all([this.array(f('c'), true), this.array(f('n'))]); return { c, n }; }
 }
-export const GROUND = ['sand', 'dune', 'shell', 'seabed', 'jungle', 'grass', 'rock', 'reef'];

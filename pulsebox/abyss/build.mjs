@@ -14,7 +14,7 @@ export async function build() {
   const w = await esbuild.build({ ...common, entryPoints: [path.join(HERE, 'client/world/terrain.worker.js')], write: false, format: 'iife' }); const wb = w.outputFiles[0].contents, wn = 'worker-' + crypto.createHash('sha1').update(wb).digest('hex').slice(0, 8) + '.js';
   for (const f of fs.readdirSync(DIR)) if (/^(worker|loader|main|chunk|dev)-.*\.js$/.test(f)) fs.unlinkSync(path.join(DIR, f)); fs.writeFileSync(path.join(DIR, wn), wb);
   const lw = await esbuild.build({ ...common, entryPoints: [path.join(HERE, 'client/ui/loading.worker.js')], write: false, format: 'iife' }), lb = lw.outputFiles[0].contents, ln = 'loader-' + crypto.createHash('sha1').update(lb).digest('hex').slice(0, 8) + '.js';
-  const entries = { main: path.join(HERE, 'client/main.js') }; if (dev && fs.existsSync(path.join(HERE, 'client/dev.js'))) entries.dev = path.join(HERE, 'client/dev.js');
+  const entries = process.env.ONLY_DEV ? {} : { main: path.join(HERE, 'client/main.js') }; if (dev && fs.existsSync(path.join(HERE, 'client/dev.js'))) entries.dev = path.join(HERE, 'client/dev.js');
   const r = await esbuild.build({ ...common, entryPoints: entries, outdir: DIR, splitting: true, entryNames: '[name]-[hash]', chunkNames: 'chunk-[hash]', metafile: true, define: { ...common.define, WORKER_FILE: JSON.stringify(wn), LOADER_FILE: JSON.stringify(ln) } });
   fs.writeFileSync(path.join(DIR, ln), lb);
   const out = Object.fromEntries(Object.entries(r.metafile.outputs).filter(([, v]) => v.entryPoint).map(([k, v]) => [path.basename(v.entryPoint, '.js'), path.basename(k)]));

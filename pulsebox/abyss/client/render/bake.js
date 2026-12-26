@@ -1,0 +1,16 @@
+// Two small tiling pictures made once at the start: the net of light that waves throw on the ground, and the slope of the waves themselves.
+import * as THREE from 'three';
+import { pass, draw, rt, passCam } from './gpu.js';
+import { SEA } from './sea.js';
+const WAVES = (() => { const L = [], r = (s => () => (s = Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9 >>> 0) / 4294967296)(77); for (let i = 0; i < 26; i++) { const k = 1.5 + 9 * Math.pow(i / 25, 1.25), a = r() * 6.2832, x = Math.round(Math.cos(a) * k), y = Math.round(Math.sin(a) * k), l = Math.hypot(x, y) || 1; L.push(`h(p, vec2(${x || 1}., ${y}.), ${(r() * 6.28).toFixed(3)}, ${(.62 / Math.pow(l, 1.18)).toFixed(4)})`); } return L.join(' + '); })();
+const SLOPE = `vec2 h(vec2 p, vec2 k, float f, float a){ return k * cos(dot(p, k) * 6.2831853 + f) * a; } vec2 slope(vec2 p){ return ${WAVES}; }`;
+export function bake(r, size = 512) {
+  const o = { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }, acc = rt(size, size, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }), out = rt(size, size, { ...o, type: THREE.UnsignedByteType }), wave = rt(256, 256, { ...o, type: THREE.UnsignedByteType }); out.texture.anisotropy = 4; wave.texture.anisotropy = 4;
+  const N = 220, p = [], ix = []; for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) p.push(i / N, j / N, 0); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i; ix.push(a, a + 1, a + N + 1, a + 1, a + N + 2, a + N + 1); }
+  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.instanceCount = 9;
+  const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, side: THREE.DoubleSide, vertexShader: `out vec2 vO; ${SLOPE} void main(){ vec2 q = position.xy; vO = q * ${size}.; vec2 c = vec2(float(gl_InstanceID % 3) - 1., float(gl_InstanceID / 3) - 1.); gl_Position = vec4((q - slope(q) * .0135 + c) * 2. - 1., 0., 1.); }`, fragmentShader: 'in vec2 vO; out vec4 o0; void main(){ vec2 a = dFdx(vO), b = dFdy(vO); o0 = vec4(min(abs(a.x * b.y - a.y * b.x), 7.), 0., 0., 1.); }' });
+  const s = new THREE.Scene(), me = new THREE.Mesh(g, m); me.frustumCulled = false; s.add(me); const cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(), ac = r.autoClear; r.setClearColor(0, 0); r.autoClear = false; r.setRenderTarget(acc); r.clear(); r.render(s, passCam);
+  const f = pass(`uniform sampler2D uT; void main(){ float t = 1. / ${size}., v = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) v += texture(uT, vUv + vec2(x, y) * t).r * (x == 0 ? 2. : 1.) * (y == 0 ? 2. : 1.); o0 = vec4(clamp(v / 16. * .25, 0., 1.)); }`, { uT: { value: acc.texture } }); draw(r, f, out);
+  const w = pass(`${SLOPE} void main(){ vec2 s = slope(vUv) * .16; o0 = vec4(s * .5 + .5, 0., 1.); }`); draw(r, w, wave);
+  r.setRenderTarget(null); r.setClearColor(cc, ca); r.autoClear = ac; for (const x of [m, f, w, g, acc]) x.dispose(); SEA.tCaus.value = out.texture; SEA.tWave.value = wave.texture; return { out, wave };
+}
