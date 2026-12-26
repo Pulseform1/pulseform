@@ -18,7 +18,7 @@ window.view = async o => {
   for (const it of o.items) {
     const g = await L.loadAsync(it.url); g.scene.updateMatrixWorld(true);
     const nodes = []; g.scene.traverse(n => { if (n.isMesh && (re.test(n.name) || re.test(n.parent?.name || ''))) nodes.push(n); });
-    let tris = 0, mats = new Set(); for (const n of nodes) { tris += n.geometry.index.count / 3; const m = n.material = n.material.clone(); mats.add(m); m.vertexColors = false; m.envMapIntensity = o.env ?? 1;
+    let tris = 0, mats = new Set(); for (const n of nodes) { tris += n.geometry.index.count / 3; const m = n.material = n.material.clone(); mats.add(m); m.vertexColors = false; 
       if (o.show) n.material = new THREE.ShaderMaterial({ side: 2, vertexShader: 'attribute vec3 color;varying vec3 c;void main(){c=color;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 c;void main(){gl_FragColor=vec4(vec3(c.' + o.show + '),1.);}' });
       if (o.wire) n.material = new THREE.MeshNormalMaterial({ wireframe: true });
       if (o.bend) { const p = n.geometry.attributes.position, c = n.geometry.attributes.color, q = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { q[i * 3] = p.getX(i) + o.bend * c.getX(i) * Math.sin(p.getZ(i) * 5 + 1.2); q[i * 3 + 1] = p.getY(i); q[i * 3 + 2] = p.getZ(i); } n.geometry = n.geometry.clone(); n.geometry.setAttribute('position', new THREE.BufferAttribute(q, 3)); } }
@@ -29,7 +29,7 @@ window.view = async o => {
   const cols = o.cols || views.length, rows = Math.ceil(jobs.length / cols), vw = W / cols | 0, vh = H / rows | 0; r.setScissorTest(true);
   const bg = new THREE.Color(o.bg ?? 0x5d8796);
   jobs.forEach((j, i) => {
-    const s = new THREE.Scene(); s.background = bg; s.environment = env; const sun = new THREE.DirectionalLight(0xfff0dc, o.sun ?? 2.6); sun.position.set(.5, .78, .38); s.add(sun, sun.target);
+    const s = new THREE.Scene(); s.background = bg; s.environment = env; s.environmentIntensity = o.env ?? 1; const sun = new THREE.DirectionalLight(0xfff0dc, o.sun ?? 2.6); sun.position.set(.5, .78, .38); s.add(sun, sun.target);
     for (const n of j.nodes) { const c = n.clone(); n.updateWorldMatrix(true, false); c.matrixAutoUpdate = false; c.matrix.copy(n.matrixWorld); c.frustumCulled = false; s.add(c); }
     const [az, el, zoom = 1, look, dx = 0] = j.v, c = j.b.getCenter(new THREE.Vector3()), sz = j.b.getSize(new THREE.Vector3()), a = az * Math.PI / 180, e = el * Math.PI / 180, fov = 24, asp = vw / vh;
     const right = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)), wd = Math.abs(right.x) * sz.x + Math.abs(right.z) * sz.z, hg = Math.abs(Math.cos(e)) * sz.y + Math.abs(Math.sin(e)) * Math.max(sz.x, sz.z) * .7;

@@ -233,6 +233,14 @@ class Mesh:
     def tris(self):
         return sum(len(i) for i in self.idx)
 
+    def join(self, o):
+        """Both meshes in one (for a bake that covers several poses)."""
+        m = Mesh()
+        for k in ('pos', 'nrm', 'uv', 'col'):
+            setattr(m, k, getattr(self, k) + getattr(o, k))
+        m.idx, m.solid, m.n = self.idx + [i + self.n for i in o.idx], self.solid + [i + self.n for i in o.solid], self.n + o.n
+        return m
+
 
 def grid_idx(nv, nu, flip=False):
     """Two triangles per cell of a (nv, nu) vertex grid; diagonals alternate for smoother shading."""
@@ -241,6 +249,14 @@ def grid_idx(nv, nu, flip=False):
     alt = ((np.add.outer(np.arange(nv - 1), np.arange(nu - 1)) % 2) == 1).ravel()
     t = np.where(alt[:, None], np.stack([a, c, b, b, c, d], 1), np.stack([a, c, d, a, d, b], 1)).reshape(-1, 3)
     return t[:, ::-1] if flip else t
+
+
+def hull_idx(P, N, nv, nu):
+    """Like grid_idx, but every cell is split along the diagonal that stands further out, so coarse bodies stay full."""
+    i = np.arange(nv * nu).reshape(nv, nu)
+    a, b, c, d = i[:-1, :-1].ravel(), i[:-1, 1:].ravel(), i[1:, :-1].ravel(), i[1:, 1:].ravel()
+    out = (((P[b] + P[c]) - (P[a] + P[d])) * (N[a] + N[b] + N[c] + N[d])).sum(1) > 0
+    return np.where(out[:, None], np.stack([a, c, b, b, c, d], 1), np.stack([a, c, d, a, d, b], 1)).reshape(-1, 3)
 
 
 # ---------------------------------------------------------------- atlas
@@ -254,7 +270,7 @@ class Atlas:
         self.nhi = np.zeros((H, W, 3), F)
         self.em = np.zeros((H, W, 3), F)
         self.known = np.zeros((H, W), bool)
-        self.rect = {}
+        self.rect, self.solid = {}, .35      # solid: alpha above which a texel's colour is trusted
 
     def shape(self, name):
         x, y, w, h = self.rect[name]
@@ -329,10 +345,11 @@ class Atlas:
         self.tn = _fill(out, use)
         return self.tn
 
-    def textures(self, nsize=(512, 512), osize=(256, 256)):
+    def textures(self, nsize=(512, 256), osize=(256, 128)):
         s = self.s
-        col = _fill(self.rgb, self.known & (self.alpha > .35))
-        c = np.dstack([col, self.alpha])
+        col = _fill(self.rgb, self.known & (self.alpha > self.solid))
+        d, i = ndimage.distance_transform_edt(~self.known, return_indices=True)       # carry alpha a little past the patch edges: no pinholes along seams
+        c = np.dstack([col, np.where(d <= 3 * s, self.alpha[i[0], i[1]], 0)])
         size = (self.w, self.h)
         r = np.stack([np.asarray(Image.fromarray(c[..., k]).resize(size, Image.LANCZOS if k < 3 else Image.BOX)) for k in range(4)], -1)
         n = np.stack([np.asarray(Image.fromarray(self.tn[..., k].astype(F)).resize(nsize, Image.BOX)) for k in range(3)], -1)
@@ -390,7 +407,7 @@ def shelves(items, width, height, fixed=0, gap=8):
 
 
 # ---------------------------------------------------------------- GLB
-def write_glb(path, nodes, tex, material='fish', cutoff=.4, double=True, emissive=1.):
+def write_glb(path, nodes, tex, material='fish', cutoff=.4, double=True, emissive=1., blend=False):
     """nodes: [(name, Mesh or None, extras)] each at identity; tex: PIL pictures color, normal, orm[, emissive]."""
     blob, views, acc = bytearray(), [], []
 
@@ -417,7 +434,9 @@ def write_glb(path, nodes, tex, material='fish', cutoff=.4, double=True, emissiv
         g['images'].append(dict(bufferView=view(b.getvalue()), mimeType='image/png', name=k))
         g['textures'].append(dict(source=len(g['images']) - 1, sampler=0)); ti[k] = len(g['textures']) - 1
     m = dict(name=material, pbrMetallicRoughness=dict(baseColorTexture=dict(index=ti['color']), metallicRoughnessTexture=dict(index=ti['orm']), metallicFactor=1, roughnessFactor=1), occlusionTexture=dict(index=ti['orm']), normalTexture=dict(index=ti['normal']), doubleSided=double)
-    if cutoff:
+    if blend:
+        m['alphaMode'] = 'BLEND'
+    elif cutoff:
         m['alphaMode'], m['alphaCutoff'] = 'MASK', cutoff
     if 'emissive' in ti:
         m['emissiveTexture'], m['emissiveFactor'] = dict(index=ti['emissive']), [emissive] * 3

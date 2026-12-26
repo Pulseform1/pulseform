@@ -370,7 +370,7 @@ class Fish:
         rm = 1 - ss(.97, 1.03, self.re)
         self.mul(bell(np.maximum(self.re - 1, 0), .09) * (1 - rm), sp['eye'].get('lid', .42))
         self.rgb = mix(self.rgb, rgb, rm)
-        self.rough = mix(self.rough * (1 + .22 * (o.r3 - .5) * o.m + .15 * g), rr, rm)
+        self.rough = mix(self.rough * (1 + .22 * (o.r3 - .5) * o.m + .15 * g), rr, 1 - ss(.80, .90, self.re))   # matt at the edge: it peeks out beside the dome
         self.metal = np.clip(mix(self.metal * (1 - .5 * o.edge * o.m), me, rm), 0, 1)
         h = self.D + self.R
         self.ao = np.clip(1 - 130 * np.maximum(blur(h, 7) - h, 0) - 60 * np.maximum(blur(self.D, 16) - self.D, 0), .3, 1) * (1 - .12 * ss(-.2, -1, self.up))
@@ -485,6 +485,8 @@ class Fish:
         if scaled:
             o = self.lattice(c.s, b)
             m = ss(.004, -.004, dist - o.du * o.size - scaled * (.8 + .4 * o.r2)) * f.get('scaled_k', 1.)
+            if 'bare' in f:                                               # a scaleless margin
+                m = m * ss(f['bare'] * .7, f['bare'], np.linalg.norm(P - P[-1:], axis=-1))
             base = mix(c.skin, rgb, f.get('scaled_mix', .0))
             if 'scale_col' in f:
                 base = f['scale_col'](c, o, base)
@@ -561,7 +563,9 @@ class Fish:
             mesh.add(P * FLIP, n * FLIP, uv, col, idx[:, ::-1], False)
 
     def mesh_body(self, mesh, ns, nv, head, sig, near=False):
-        s = self.stations(ns, head)
+        s = self.stations(ns, head) if np.isscalar(ns) else np.array(ns) * self.end
+        if near:
+            s = np.insert(s, 1, s[1] * .16)                               # a small ring round the tip of the snout
         V = np.stack([self.rows(q, nv, near) for q in s], 1).ravel()
         U = np.repeat(self.u_of_s(s)[None], nv + 1, 0).ravel()
         D = blur(self.D, sig)
@@ -571,8 +575,17 @@ class Fish:
         edge, first, last = (V <= 0) | (V >= 1), U <= 0, U >= 1
         P[edge | last, 0] = 0; n[edge, 0] = 0
         P[first] = P[first].mean(0) * [0, 1, 1]; n[first] = [0, 0, 1]
+        if near:
+            P[first, 2] = .5 - .7 * s[1]                                  # lips meet in a blunt front, not a beak
         col = np.stack([self.bend(self.s_of_u(U)), 0 * U, 0 * U], 1)
-        self.push(mesh, P, unit(n), self.at.uv('body', U, V), col, grid_idx(nv + 1, len(s)), both=True)
+        n, c = unit(n), len(s)
+        idx = hull_idx(P, n, nv + 1, c)
+        # the first column is one point: every wedge there gets its own copy of it, textured from the middle of the wedge
+        tip = idx % c == 0
+        idx, tip = idx[tip.sum(1) < 2], tip[tip.sum(1) < 2]
+        idx = np.where(tip, (np.where(tip, nv, idx // c).min(1) * c)[:, None], idx)
+        V[first] = np.append((V[first][1:] + V[first][:-1]) / 2, 1)
+        self.push(mesh, P, n, self.at.uv('body', U, V), col, idx, both=True)
 
     def columns(self, f, n):
         """n + 1 positions along a fin that keep its edge closest to the true curve."""
@@ -612,8 +625,17 @@ class Fish:
             idx += [np.stack([o + i, p + i, p + j], 1), np.stack([o + i, p + j, o + j], 1)]
         e = 1e-3
         n = unit(np.cross(self.eye_dome(x + e, y) - self.eye_dome(x - e, y), self.eye_dome(x, y + e) - self.eye_dome(x, y - e)))
+        n = n * np.sign(n[0, 0])
         col = np.stack([self.bend(np.full(len(x), self.ec[0])), 0 * x, 0 * x + 1], 1)
-        self.push(mesh, self.eye_dome(x, y), n * np.sign(n[0, 0]), self.at.uv('eye', (x / self.EYE + 1) / 2, (1 - y / self.EYE) / 2), col, np.concatenate(idx), both=True)
+        uv = lambda x, y: self.at.uv('eye', (x / self.EYE + 1) / 2, (1 - y / self.EYE) / 2)
+        P = self.eye_dome(x, y)
+        self.push(mesh, P, n, uv(x, y), col, np.concatenate(idx), both=True)
+        # a dark skirt from under the rim down into the skin, so nothing shows through the gap from the side
+        c, g = np.cos(t), np.sin(t)
+        Q = np.concatenate([self.eye_dome(c * .985, g * .985) - n[0] * .015 * self.er, self.eye_dome(c, g) - n[0] * .20 * self.er])
+        o = unit(unit(Q[:seg] - P[0]) + n[0] * .8)
+        k = np.repeat([.965, .98], seg)
+        self.push(mesh, Q, np.concatenate([o, o]), uv(np.tile(c, 2) * k, np.tile(g, 2) * k), col[:2 * seg], np.concatenate([np.stack([i, seg + i, seg + j], 1), np.stack([i, seg + j, j], 1)]), bake=False, both=True)
 
     def build(self):
         self.paint()
@@ -622,7 +644,7 @@ class Fish:
         L = [Mesh() for _ in range(3)]
         self.mesh_body(L[0], ns, nv, 1., (H / nv * .22, px * .16), near=True)
         self.mesh_body(L[1], 13, 4, .7, (H / 16, px * .8))
-        self.mesh_body(L[2], 5, 2, .25, (H / 9, px * 1.6))
+        self.mesh_body(L[2], self.sp['far'], 2, 0, (H / 9, px * 1.2))
         for f in self.fins.values():
             for m, k in zip(L, ('n0', 'n1', 'n2')):
                 if f[k]:
@@ -654,10 +676,11 @@ DEFAULTS = dict(
     tail_edge=0.,         # shape of the skin edge on the tail fin: > 0 hollow in the middle, < 0 bulging
     quills=False,         # reserve atlas space for the porcupinefish's spines
     grid=(30, 9),         # body mesh: stations x rows per side
+    far=(0, .045, .20, .46, .78, 1),   # stations of the farthest detail level, as fractions of the body
     gape=(.16, .05, .045), gill_dark=.85, gill_c=(.10, .05, .045), fold_k=.6, mottle=.05, grain=.03, nicks=3,
     head_k=1.)            # strength of bone lines, pores and blotches on the bare head
 
-COUNTS = dict(caudal=((14, 3), (6, 1), (4, 1)), dorsal=((16, 2), (6, 1), (3, 1)), dorsal2=((9, 2), (4, 1), (2, 1)), anal=((9, 2), (4, 1), (2, 1)), pectoral=((8, 2), (3, 1), (1, 1)), pelvic=((5, 2), (2, 1), None))
+COUNTS = dict(caudal=((14, 3), (6, 1), (4, 1)), dorsal=((16, 2), (6, 1), (3, 1)), dorsal2=((9, 2), (4, 1), (2, 1)), anal=((9, 2), (4, 1), (2, 1)), pectoral=((6, 3), (3, 1), (1, 1)), pelvic=((6, 2), (2, 1), None))
 
 
 def fin(k, base, tips, rays, col, **o):
@@ -665,6 +688,13 @@ def fin(k, base, tips, rays, col, **o):
     rays, a = 0 first ray .. 1 last (for paired fins measured from the middle of the base: x backward, y up);
     rays: (spines, soft rays); col: colour or function of the fin context."""
     n = COUNTS[k]
+    if k == 'pelvic':
+        if rays[0]:                                                       # the spine lies along the first soft ray
+            tips = [(0, .76 * tips[1][1], .80 * tips[1][2])] + list(tips[1:])
+        t = np.array(tips, float)                                         # opened like a fan: 'drop' degrees away from the belly, 'fan' times wider
+        an, ln = np.arctan2(-t[:, 2], t[:, 1]), np.hypot(t[:, 1], t[:, 2])
+        an = an[0] + (an - an[0]) * o.pop('fan', 1.9) + np.radians(o.pop('drop', 22.))
+        tips = list(zip(t[:, 0], ln * np.cos(an), -ln * np.sin(an)))
     d = dict(k=k, base=base, tips=tips, rays=rays, col=col, mount='median' if k in ('caudal', 'dorsal', 'dorsal2', 'anal') else 'keel' if k == 'pelvic' else 'flank', side=-1 if k == 'anal' else 1, n0=n[0], n1=n[1], n2=n[2])
     d.update(o)
     return d

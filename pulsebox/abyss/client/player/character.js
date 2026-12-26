@@ -25,5 +25,14 @@ export class Character {
     this.aim(U, a, b, elbow, w); F.updateWorldMatrix(true, true); b.setFromMatrixPosition(F.matrixWorld); c.setFromMatrixPosition(H.matrixWorld); this.aim(F, b, c, goal, w); if (handQ) { H.parent.updateWorldMatrix(true, false); H.parent.getWorldQuaternion(qp); q.copy(qp).invert().multiply(handQ); H.quaternion.slerp(q, w); } H.updateWorldMatrix(true, true);
   }
   aim(bone, from, to, want, w) { const v0 = to.clone().sub(from).normalize(), v1 = want.clone().sub(from).normalize(); q.setFromUnitVectors(v0, v1); bone.parent.getWorldQuaternion(qp); q2.copy(qp).invert().multiply(q).multiply(qp); const t = bone.quaternion.clone().premultiply(q2); bone.quaternion.slerp(t, w); bone.updateWorldMatrix(false, true); }
+  // close a hand round a bar at a point. axis: along the bar, from the index finger's side to the little finger's side (world)
+  grab(side, point, axis, pole, w = 1, curl = 1) {
+    const B = this.bones, H = B['hand_' + side], I = B['index_01_' + side], K = B['pinky_01_' + side], M = B['middle_01_' + side], sg = side === 'r' ? 1 : -1; if (!H || !I || !K || !M || w <= .02) return; const at = o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
+    this.reach(side, point, pole, w); const k = at(K).sub(at(I)).normalize(), ax = axis.clone().normalize(), hq = H.getWorldQuaternion(new THREE.Quaternion()), Q = new THREE.Quaternion().setFromUnitVectors(k, ax).multiply(hq);
+    const palm = at(M).sub(at(H)), len = palm.length(); palm.applyQuaternion(hq.clone().invert()).applyQuaternion(Q); const f = palm.clone().normalize(), n = new THREE.Vector3().crossVectors(f, ax).multiplyScalar(sg).normalize(); this.reach(side, point.clone().addScaledVector(palm, -.80).addScaledVector(n, -.022 - len * .10), pole, w, Q);
+    H.updateWorldMatrix(true, true); const k2 = at(K).sub(at(I)).normalize(), f2 = at(M).sub(at(H)).normalize(), u = k2.clone().multiplyScalar(-sg), v = f2.clone().multiplyScalar(-sg); for (const g of ['index', 'middle', 'ring', 'pinky']) { const d = g === 'index' ? .92 : g === 'pinky' ? 1.08 : 1; [[1, 1.02], [2, 1.24], [3, .74]].forEach(([i, a]) => this.spin(B[g + '_0' + i + '_' + side], u, a * d * curl * w)); }
+    this.spin(B['thumb_01_' + side], v, .34 * curl * w); this.spin(B['thumb_02_' + side], u, .30 * curl * w); this.spin(B['thumb_03_' + side], u, .42 * curl * w);
+  }
+  spin(bone, axis, ang) { if (!bone) return; q.setFromAxisAngle(axis, ang); bone.parent.getWorldQuaternion(qp); q2.copy(qp).invert().multiply(q).multiply(qp); bone.quaternion.premultiply(q2); bone.updateWorldMatrix(false, true); }
   hold(obj, side = 'r') { const h = this.bones['hand_' + side]; if (h) h.add(obj); }
 }
