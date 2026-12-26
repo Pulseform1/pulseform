@@ -21,7 +21,7 @@ vec4 shoreWave(vec2 p, float sd, float t){ float n = vnoise(p * .021 + 3.), n2 =
   float wash = .17 * sin(6.2832 * (t / T + n * 1.35) - 1.1) * smoothstep(9., 0., abs(sd)); return vec4(h, dh, front, wash); }`;
 
 const VERT = /* glsl */`
-precision highp sampler2D; uniform float uBase, uHalf, uTime; uniform vec2 uCam; uniform sampler2D uRipple; uniform vec4 uRippleWin; uniform float uTexN; ${SEA_GLSL}${HASH}${SHORE}
+precision highp sampler2D; uniform float uBase, uHalf, uTime; uniform vec2 uCam; uniform sampler2D uRipple; uniform vec4 uRippleWin, uHull, uHullD; uniform float uTexN; ${SEA_GLSL}${HASH}${SHORE}
 out vec3 vW; out vec2 vG; out vec4 vBed; out vec3 vAtt; out vec4 vShore; out float vCrest;
 void main(){
   float s = uBase * exp2(position.y); vec2 g = position.xz, center = floor(uCam / (2. * s)) * 2. * s, w = center + g * s;
@@ -30,6 +30,8 @@ void main(){
   vec3 D = a.x * textureLod(uDisp0, w / L0, max(0., log2(q * uTexN / L0))).xyz + a.y * textureLod(uDisp1, w / L1, max(0., log2(q * uTexN / L1))).xyz; if (position.y < 5.) D += a.z * textureLod(uDisp2, w / L2, max(0., log2(q * uTexN / L2))).xyz;
   vec4 sh = shoreWave(w, bed.g, uTime); D.y += sh.x + sh.w; vCrest = D.y;
   vec2 ru = (w - uRippleWin.xy) / uRippleWin.z + .5; if (min(ru.x, ru.y) > 0. && max(ru.x, ru.y) < 1. && position.y < 4.) { vec2 e = min(ru, 1. - ru); D.y += textureLod(uRipple, ru, 0.).r * smoothstep(0., .08, min(e.x, e.y)); }
+  // small waves pile up against a hull, they do not stand inside it
+  if (uHull.w > .5) { vec2 r = w + D.xz - uHull.xz; float al = dot(r, uHullD.xy), ac = r.x * uHullD.y - r.y * uHullD.x, k = smoothstep(1.7, 1., length(vec2(al / 2.5, ac / 1.08))); D.y = mix(D.y, min(D.y, uHull.y + .13 + al * uHullD.z + ac * uHullD.w), k); }
   vG = w; vBed = bed; vAtt = a; vShore = sh; vW = vec3(w.x + D.x, D.y, w.y + D.z); gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); }`;
 
 const FRAG = /* glsl */`
@@ -56,7 +58,7 @@ void main(){
   float lost = smoothstep(.015, 5., fw); lost = sqrt(lost); float mss = .003 + .00512 * uWind.z; float al2 = .0014 + mss * lost * 1.6; 
   vec3 N = normalize(vec3(-sl.x, 1., -sl.y)); vec3 L = uKeyDir; float shade = cloudShade(vW.xz);
   vec3 Ed = uKeyColor * max(L.y, 0.) * shade + uAmbient * uSunE * 3.1416; // light arriving on the water
-  float od = -vBed.r; vec3 scat = uScatter * mix(vec3(1.), vec3(1.9, 1.35, 1.05), smoothstep(16., 2., od)) * mix(1., .8, uStorm);
+  float od = -vBed.r; vec3 scat = mix(uScatter, vec3(.0105, .0290, .0290), clamp(max(uStorm * .8, uRain * .5), 0., .8)) * mix(vec3(1.), vec3(1.9, 1.35, 1.05), smoothstep(16., 2., od)) * mix(1., .8, uStorm);
   float sceneD = texture(uDepth, uv).r; float wz = -(viewMatrix * vec4(vW, 1.)).z;
   vec3 col;
   if (!below) {
@@ -102,7 +104,7 @@ export class Ocean {
       for (let z = -H; z < H; z++) for (let x = -H; x < H; x++) { if (l && x >= -hole && x < hole && z >= -hole && z < hole) continue; const a = v(x, z), b = v(x + 1, z), c = v(x, z + 1), d = v(x + 1, z + 1); if ((x + z) & 1) idx.push(a, c, b, b, c, d); else idx.push(a, c, d, a, d, b); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9);
     const u = this.uniforms = { uBase: { value: base }, uHalf: { value: H }, uCam: { value: new THREE.Vector2() }, uTexN: { value: texN }, uColor: { value: null }, uDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uInvProj: { value: new THREE.Matrix4() }, uInvView: { value: new THREE.Matrix4() }, uRev: { value: 0 }, uFarZ: { value: 1 } };
-    for (const k of ['uTime', 'uCamPos', 'uHeight', 'uHeightWin', 'uFarH', 'uFarWin', 'uDisp0', 'uDisp1', 'uDisp2', 'uSlope0', 'uSlope1', 'uSlope2', 'uRipple', 'uRippleWin', 'uSkyRay', 'uSkyMie', 'uSunDir', 'uMoonDir', 'uSunE', 'uSunT', 'uMoonT', 'uAmbient', 'uNight', 'uKeyDir', 'uKeyColor', 'uCloudA', 'uCloudB', 'uCloudMix', 'uCloudShadow', 'uCloudCenter', 'uWaterK', 'uScatter', 'uWind', 'uRain', 'uStorm', 'uFoamTex', 'uTorchPos', 'uTorchDir', 'uTorch']) u[k] = U[k];
+    for (const k of ['uTime', 'uCamPos', 'uHull', 'uHullD', 'uHeight', 'uHeightWin', 'uFarH', 'uFarWin', 'uDisp0', 'uDisp1', 'uDisp2', 'uSlope0', 'uSlope1', 'uSlope2', 'uRipple', 'uRippleWin', 'uSkyRay', 'uSkyMie', 'uSunDir', 'uMoonDir', 'uSunE', 'uSunT', 'uMoonT', 'uAmbient', 'uNight', 'uKeyDir', 'uKeyColor', 'uCloudA', 'uCloudB', 'uCloudMix', 'uCloudShadow', 'uCloudCenter', 'uWaterK', 'uScatter', 'uWind', 'uRain', 'uStorm', 'uFoamTex', 'uTorchPos', 'uTorchDir', 'uTorch']) u[k] = U[k];
     const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: u, side: THREE.DoubleSide, toneMapped: false, defines: ssr ? { SSR: ssr } : {} });
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.group.add(this.mesh); this.tris = idx.length / 3;
   }

@@ -11,8 +11,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '../../..'))
 RAW = os.path.join(os.environ.get('ABYSS_RAW') or os.path.join(ROOT, '.raw'), 'audio')   # downloads, masters, pictures
 SRC, MASTER, PICS = (os.path.join(RAW, d) for d in ('src', 'master', 'pics'))
-OUT, META = os.path.join(ROOT, 'assets/audio'), os.path.join(ROOT, 'assets/meta/audio.json')
-for d in (SRC, MASTER, PICS, OUT): os.makedirs(d, exist_ok=True)
+OUT, META, NOTES = os.path.join(ROOT, 'assets/audio'), os.path.join(ROOT, 'assets/meta/audio.json'), os.path.join(RAW, 'records')
+for d in (SRC, MASTER, PICS, NOTES, OUT): os.makedirs(d, exist_ok=True)
 
 # ---------------------------------------------------------------- basics
 db = lambda d: 10 ** (np.asarray(d) / 20)
@@ -24,11 +24,20 @@ mono = lambda x: x.mean(0) if x.ndim == 2 else x
 wide = lambda x: x if x.ndim == 2 else np.stack([x, x])
 
 def decode(path, t0=0., dur=None, ch=1):
-    c = ['ffmpeg', '-v', 'error'] + (['-ss', f'{t0:.4f}'] if t0 else []) + (['-t', f'{dur:.4f}'] if dur else [])
-    c += ['-i', path, '-map', '0:a:0', '-af', f'aresample={SR}:resampler=soxr:precision=28', '-ac', str(ch), '-f', 'f32le', '-']
+    """decode to float; seeking is done after decoding because compressed files cannot be entered exactly"""
+    cutting = (['-ss', f'{t0:.4f}'] if t0 else []) + (['-t', f'{dur:.4f}'] if dur else []); pre, post = (cutting, []) if path.endswith('.wav') else ([], cutting)
+    c = ['ffmpeg', '-v', 'error', *pre, '-i', path, *post, '-map', '0:a:0', '-af', f'aresample={SR}:resampler=soxr:precision=28', '-ac', str(ch), '-f', 'f32le', '-']
     b = subprocess.run(c, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout; x = np.frombuffer(b, np.float32).astype(np.float64)
     if not len(x): raise RuntimeError(f'no audio in {path} at {t0}')
     return x.reshape(-1, ch).T.copy() if ch > 1 else x.copy()
+
+REG = json.load(open(os.path.join(HERE, 'sources.json')))
+def src(k, t0=0., dur=None, ch=1, member=None):
+    """part of a registered recording; member picks a file inside an archive by the end of its name"""
+    if member is None: return decode(os.path.join(SRC, REG[k]['file']), t0, dur, ch)
+    hits = sorted(p for d, _, fs in os.walk(os.path.join(SRC, k)) for f in fs if (p := os.path.join(d, f)).endswith(member))
+    if not hits: raise FileNotFoundError(f'{k}: {member}')
+    return decode(hits[0], t0, dur, ch)
 
 def fade(x, a=.005, b=.02):
     """raised-cosine fade in over a seconds and out over b seconds"""
@@ -49,40 +58,23 @@ def place(buf, x, t, g=1.):
     if n > 0: buf[..., i:i + n] += g * (x[..., j:j + n] if x.ndim == buf.ndim or x.ndim == 1 else mono(x)[j:j + n])
     return buf
 
-def pan(x, p, haas=0.):
-    """constant-power pan of a mono signal, p from -1 to 1"""
-    a = (p + 1) * np.pi / 4; return np.stack([x * np.cos(a), x * np.sin(a)]) * np.sqrt(2) ** .5
-
 # ---------------------------------------------------------------- filters (causal, second-order sections)
 def _but(x, f, kind, order): return signal.sosfilt(signal.butter(order, f, kind, fs=SR, output='sos'), x)
 hp = lambda x, f, order=2: _but(x, f, 'hp', order)
 lp = lambda x, f, order=2: _but(x, min(f, SR * .49), 'lp', order)
 bp = lambda x, lo, hi, order=2: _but(x, (lo, min(hi, SR * .49)), 'bp', order)
-bs = lambda x, lo, hi, order=2: _but(x, (lo, hi), 'bs', order)
 
 def _rbj(kind, f, q, g):
     A = 10 ** (g / 40); w = 2 * np.pi * f / SR; c, s = np.cos(w), np.sin(w); a = s / (2 * q); r = 2 * np.sqrt(A) * a
     b0, b1, b2, a0, a1, a2 = {
         'peak': (1 + a * A, -2 * c, 1 - a * A, 1 + a / A, -2 * c, 1 - a / A),
         'low': (A * (A + 1 - (A - 1) * c + r), 2 * A * (A - 1 - (A + 1) * c), A * (A + 1 - (A - 1) * c - r), A + 1 + (A - 1) * c + r, -2 * (A - 1 + (A + 1) * c), A + 1 + (A - 1) * c - r),
-        'high': (A * (A + 1 + (A - 1) * c + r), -2 * A * (A - 1 + (A + 1) * c), A * (A + 1 + (A - 1) * c - r), A + 1 - (A - 1) * c + r, 2 * (A - 1 - (A + 1) * c), A + 1 - (A - 1) * c - r),
-        'res': (a, 0., -a, 1 + a, -2 * c, 1 - a)}[kind]
+        'high': (A * (A + 1 + (A - 1) * c + r), -2 * A * (A - 1 + (A + 1) * c), A * (A + 1 + (A - 1) * c - r), A + 1 - (A - 1) * c + r, 2 * (A - 1 - (A + 1) * c), A + 1 - (A - 1) * c - r)}[kind]
     return np.array([[b0, b1, b2, a0, a1, a2]]) / a0
 def eq(x, *bands):
     """eq(x, ('low', hz, dB), ('peak', hz, dB, q), ('high', hz, dB))"""
     for k, f, g, *q in bands: x = signal.sosfilt(_rbj(k, f, q[0] if q else .7, g), x)
     return x
-def reson(x, f, q): return signal.sosfilt(_rbj('res', f, q, 0), x)
-
-def swept_lp(x, fc, block=256, order=1):
-    """one-pole (cascaded) low-pass whose cutoff follows the array fc (Hz)"""
-    y = np.atleast_2d(x).copy()
-    for _ in range(order):
-        z = np.zeros((y.shape[0], 1))
-        for i in range(0, y.shape[1], block):
-            k = np.exp(-2 * np.pi * min(fc[min(i, len(fc) - 1)], SR * .45) / SR)
-            y[:, i:i + block], z = signal.lfilter([1 - k], [1, -k], y[:, i:i + block], axis=1, zi=z)
-    return y[0] if np.ndim(x) == 1 else y
 
 # ---------------------------------------------------------------- noise
 def white(n, rng, ch=None): return rng.standard_normal((ch, n) if ch else n)
@@ -125,9 +117,6 @@ def warp(x, pos, bw=1.):
 def speed(x, r):
     """play r times faster (higher and shorter), like a tape"""
     return warp(x, np.arange(int(x.shape[-1] / r)) * r, min(1., .97 / r) if r > 1 else 1.)
-def bend(x, ratio):
-    """play with a time-varying speed; ratio is an array with one value per output sample"""
-    pos = np.cumsum(ratio) - ratio[0]; pos = pos[pos < x.shape[-1] - 1]; return warp(x, pos, min(1., .97 / float(np.max(ratio))))
 
 # ---------------------------------------------------------------- space
 def hall(t60=(3.4, 2.8, 1.5), pre=.02, seed=1, build=.05, bright=9000., early=9, spread=.09, corr=.0):
@@ -197,21 +186,32 @@ def loop_start(x, T, ov=1.5, lo=0., hi=None, hop=.25, quiet=0.):
         if best is None or s < best[0]: best = (s, i * hop)
     return best[1]
 def cut(x, t0, T): i = secs(t0); return x[..., i:i + secs(T)]
-def seam(x, ov=1.5):
-    """what the game does at the loop point: overlap the end with the start (equal power). returns 6 s around the seam"""
-    x = np.atleast_2d(x); k = secs(ov); a = np.arange(k) / k * np.pi / 2; j = x[:, -k:] * np.cos(a) + x[:, :k] * np.sin(a); return np.concatenate([x[:, -k - secs(3):-k], j, x[:, k:k + secs(3)]], 1)
+FOLD, SKIP = 1.4, .06; LAP = FOLD + 2 * SKIP       # how the game joins a loop (loopBuf in client/audio/audio.js): it skips 60 ms at both ends and overlaps 1.4 s, so a loop repeats every length - 1.52 s
+def seam(x):
+    """the loop point as the game plays it: 3 s before, the equal-power overlap, 3 s after"""
+    x = np.atleast_2d(x); k, p, q = secs(FOLD), secs(SKIP), secs(3); n = x.shape[1] - k - 2 * p; a = np.arange(k) / k * np.pi / 2
+    return np.concatenate([x[:, p + n - q:p + n], x[:, p:p + k] * np.sin(a) + x[:, p + n:p + n + k] * np.cos(a), x[:, p + k:p + k + q]], 1)
 
 # ---------------------------------------------------------------- export
+def trim(x, floor=-56., tail=.03):
+    """drop dead air: start just before the sound begins, stop once it has fallen below the floor (relative to the peak)"""
+    e = np.sqrt(np.maximum(uniform_filter1d(mono(x) ** 2, 220), 0)); k = np.flatnonzero(e > np.abs(x).max() * db(floor)); a, b = max(0, k[0] - 60), min(x.shape[-1], k[-1] + secs(tail)); y = x[..., a:b].copy()
+    m = min(secs(tail), y.shape[-1]); y[..., -m:] *= .5 + .5 * np.cos(np.pi * np.arange(1, m + 1) / m); return y
 RATE = {'one': 96, 'loop': 112, 'low': 96, 'music': 128}
-RECORDS = []
 def save(id, x, group, sources, loop=False, kbps=None, note=''):
-    """write the float master and the MP3, and queue the licence record"""
-    x = np.asarray(x); x = x - x.mean(-1, keepdims=x.ndim == 2); st = x.ndim == 2; rate = kbps or RATE['loop' if loop else 'music' if group == 'music' else 'one']
+    """write the float master, the MP3 and a note of what it was made from (build.py turns the notes into assets/meta/audio.json)"""
+    x = np.asarray(x); x = x if loop else trim(x); x = x - x.mean(-1, keepdims=x.ndim == 2); st = x.ndim == 2; rate = kbps or RATE['loop' if loop else 'music' if group == 'music' else 'one']
     if not np.isfinite(x).all(): raise ValueError(id + ': not finite')
     wav, mp3 = os.path.join(MASTER, id + '.wav'), os.path.join(OUT, id + '.mp3'); wavfile.write(wav, SR, (x.T if st else x).astype(np.float32))
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', wav, '-map_metadata', '-1', '-c:a', 'libmp3lame', '-b:a', f'{rate}k', '-compression_level', '0', '-ac', '2' if st else '1', '-id3v2_version', '0', mp3], check=True)
-    RECORDS.append(dict(id=id, group=group, seconds=round(x.shape[-1] / SR, 2), loop=bool(loop), sources=sources if isinstance(sources, list) else [sources], note=note))
+    json.dump(dict(id=id, group=group, seconds=round(x.shape[-1] / SR, 2), loop=bool(loop), channels=2 if st else 1, kbps=rate, sources=sources if isinstance(sources, list) else [sources], note=note), open(os.path.join(NOTES, id + '.json'), 'w'))
     print(f'{id:16s} {x.shape[-1] / SR:6.2f}s  {"stereo" if st else "mono":6s} {rate}k  {lufs(x) if x.shape[-1] > SR else moment(x):6.1f} LUFS  peak {peak(x):5.1f}  {os.path.getsize(mp3) / 1024:6.0f} KB', flush=True)
-def group_level(xs, top=-3., spread=0.):
-    """bring variants to the same loudness, then lift the whole set until the highest peak sits at top dBFS"""
-    m = [moment(x) for x in xs]; ref = np.mean(m); ys = [x * db(ref - v) for x, v in zip(xs, m)]; g = top - max(peak(y) for y in ys); return [y * db(g) for y in ys]
+def group_level(xs, top=-3., lu=None):
+    """bring variants to the same loudness with peaks near top dBFS; the odd spike is held back by the limiter. lu: aim at this loudness instead of at the peak"""
+    for _ in range(3):
+        m = [moment(x) for x in xs]; ref = lu if lu is not None else np.mean(m); xs = [x * db(ref - v) for x, v in zip(xs, m)]
+        g = 0 if lu is not None else top - 1.2 - np.median([peak(x) for x in xs]); xs = [limit(x * db(g), top, .003, .05) for x in xs]
+    return xs
+def prompt(x, lead=.012, rise=.004):
+    """start lead seconds before the sound speaks up (20 dB under its loudest moment), so it answers a trigger at once"""
+    e = np.sqrt(np.maximum(uniform_filter1d(x ** 2, 441), 0)); i = max(0, int(np.argmax(e > e.max() * db(-20))) - secs(lead)); return fade(x[i:], rise, .001)

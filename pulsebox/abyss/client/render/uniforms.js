@@ -11,6 +11,7 @@ export const U = {
   uDisp0: { value: null }, uDisp1: { value: null }, uDisp2: { value: null }, uSlope0: { value: null }, uSlope1: { value: null }, uSlope2: { value: null },
   uRipple: { value: null }, uRippleWin: { value: new THREE.Vector4(0, 0, 48, 0) }, uRain: { value: 0 }, uStorm: { value: 0 }, uSwash: { value: 0 }, uFoamTex: { value: null },
   uTorchPos: { value: v() }, uTorchDir: { value: v(0, 0, -1) }, uTorch: { value: 0 }, uWet: { value: 0 },
+  uHull: { value: new THREE.Vector4(0, 0, 0, 0) }, uHullD: { value: new THREE.Vector4(0, 1, 0, 0) },               // the boat: x, waterline, z, on; bow direction, slope along and across
   uRoom: { value: new THREE.Matrix4().makeTranslation(9e5, 0, 0) }, uRoomK: { value: new THREE.Vector2(1, 0) },            // the nearest room: world to box coordinates; how much sky light gets in, and whether its front is open
 };
 export const pick = (...k) => Object.fromEntries(k.map(n => [n, U[n]]));

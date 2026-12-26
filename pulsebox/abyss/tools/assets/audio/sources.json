@@ -99,15 +99,6 @@
   "author": "Felix BLUME (radio aporee)",
   "licence": "Public Domain Mark 1.0"
  },
- "rain_krabi": {
-  "file": "rain_krabi.mp3",
-  "url": "https://archive.org/download/aporee_41798_47650/RainandthunderinThailandTH181001T01.mp3",
-  "page": "https://archive.org/details/aporee_41798_47650",
-  "title": "Ban Na Tin (Krabi Province) - Rain and thunder in Thailand",
-  "author": "Felix BLUME (radio aporee)",
-  "licence": "Public Domain Mark 1.0",
-  "bytes": 12000000
- },
  "forest_serinha": {
   "file": "forest_serinha.mp3",
   "url": "https://archive.org/download/aporee_41750_47601/SerinhaBR180310T03.mp3",
@@ -174,14 +165,6 @@
   "author": "RorySmith (radio aporee)",
   "licence": "Public Domain Mark 1.0"
  },
- "row_meare": {
-  "file": "row_meare.mp3",
-  "url": "https://archive.org/download/aporee_66988_77511/RowingMeareTHorpnessMarch2025.mp3",
-  "page": "https://archive.org/details/aporee_66988_77511",
-  "title": "Rowing on the Meare, Thorpeness, UK",
-  "author": "David Pitt (radio aporee)",
-  "licence": "Public Domain Mark 1.0"
- },
  "rope_caletta": {
   "file": "rope_caletta.mp3",
   "url": "https://archive.org/download/aporee_63401_72939/rope.mp3",
@@ -223,14 +206,6 @@
   "author": "Felix BLUME (radio aporee)",
   "licence": "Public Domain Mark 1.0"
  },
- "grass_steps": {
-  "file": "grass_steps.wav",
-  "url": "https://archive.org/download/aporee_61759_71054/upload20231004192426.wav",
-  "page": "https://archive.org/details/aporee_61759_71054",
-  "title": "1305 W Mt Royal Ave, Baltimore, MD 21217美国 - Footsteps in the grass",
-  "author": "zjiang02 (radio aporee)",
-  "licence": "Public Domain Mark 1.0"
- },
  "gulls_aldeburgh": {
   "file": "gulls_aldeburgh.mp3",
   "url": "https://archive.org/download/aporee_53971_61695/SEAGULLSKINGSTREET.mp3",
@@ -247,23 +222,6 @@
   "author": "Tiago CarvE (radio aporee)",
   "licence": "Public Domain Mark 1.0",
   "bytes": 14000000
- },
- "motor_ajaccio": {
-  "file": "motor_ajaccio.wav",
-  "url": "https://archive.org/download/aporee_57817_66187/bateauportAjaccio.wav",
-  "page": "https://archive.org/details/aporee_57817_66187",
-  "title": "8 Quai Napoléon, 20000 Ajaccio, France - Motor Boat",
-  "author": "kaoss012 (radio aporee)",
-  "licence": "Public Domain Mark 1.0",
-  "bytes": 30000000
- },
- "fishing_poznan": {
-  "file": "fishing_poznan.mp3",
-  "url": "https://archive.org/download/aporee_61394_70611/castingrod.mp3",
-  "page": "https://archive.org/details/aporee_61394_70611",
-  "title": "Umultowo, Poznan, Polska - fishing",
-  "author": "maciej janasik (radio aporee)",
-  "licence": "Public Domain Mark 1.0"
  },
  "thunder_a": {
   "file": "thunder_a.mp3",
@@ -315,6 +273,14 @@
   "author": "NPS / Jennifer Jerrett",
   "licence": "Public domain (US National Park Service)"
  },
+ "outboard": {
+  "file": "outboard.mp3",
+  "url": "https://www.nps.gov/nps-audiovideo/legacy/mp3/nri/avElement/nri-BoatNOCA.mp3",
+  "page": "https://www.nps.gov/subjects/sound/sounds-motorboat.htm",
+  "title": "Motor boat, North Cascades National Park",
+  "author": "NPS",
+  "licence": "Public domain (US National Park Service)"
+ },
  "whale_song": {
   "file": "whale_song.mp3",
   "url": "https://www.fisheries.noaa.gov/s3/2023-04/Meno-song-NOAA-PAGroup-13-humpback-clip.mp3",
@@ -347,14 +313,6 @@
   "author": "qubodup",
   "licence": "CC0 1.0"
  },
- "leaves": {
-  "file": "leaves.7z",
-  "url": "https://opengameart.org/sites/default/files/qubodup-rustle.7z",
-  "page": "https://opengameart.org/content/20-rustles-dry-leaves",
-  "title": "20 rustles of dry leaves",
-  "author": "qubodup",
-  "licence": "CC0 1.0"
- },
  "sand_steps": {
   "file": "sand_steps.mp3",
   "url": "https://opengameart.org/sites/default/files/sand_footsteps_0.mp3",
@@ -369,14 +327,6 @@
   "page": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
   "title": "Fantozzi's footsteps",
   "author": "Fantozzi, cut by qubodup",
-  "licence": "CC0 1.0"
- },
- "wet_pack": {
-  "file": "wet_pack.zip",
-  "url": "https://opengameart.org/sites/default/files/sfx_100_v2.zip",
-  "page": "https://opengameart.org/content/100-cc0-sfx-2",
-  "title": "100 CC0 SFX #2",
-  "author": "rubberduck",
   "licence": "CC0 1.0"
  },
  "water_pack": {
@@ -395,35 +345,11 @@
   "author": "rubberduck",
   "licence": "CC0 1.0"
  },
- "rpg_pack": {
-  "file": "rpg_pack.zip",
-  "url": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip",
-  "page": "https://opengameart.org/content/80-cc0-rpg-sfx",
-  "title": "80 CC0 RPG SFX",
-  "author": "rubberduck",
-  "licence": "CC0 1.0"
- },
  "coins": {
   "file": "coins.zip",
   "url": "https://opengameart.org/sites/default/files/coins_-_starninjas.zip",
   "page": "https://opengameart.org/content/12-coin-sound-effects",
   "title": "12 coin sound effects",
-  "author": "StarNinjas",
-  "licence": "CC0 1.0"
- },
- "coin_drop": {
-  "file": "coin_drop.flac",
-  "url": "https://opengameart.org/sites/default/files/coin_drop.flac",
-  "page": "https://opengameart.org/content/coin-drop",
-  "title": "Coin drop",
-  "author": "Vinrax",
-  "licence": "CC0 1.0"
- },
- "page_flips": {
-  "file": "page_flips.zip",
-  "url": "https://opengameart.org/sites/default/files/book_flips_-_starninjas.zip",
-  "page": "https://opengameart.org/content/10-book-page-flips",
-  "title": "10 book page flips",
   "author": "StarNinjas",
   "licence": "CC0 1.0"
  },
@@ -443,19 +369,11 @@
   "author": "StarNinjas",
   "licence": "CC0 1.0"
  },
- "apple": {
-  "file": "apple.ogg",
-  "url": "https://opengameart.org/sites/default/files/apple_bite_0.ogg",
-  "page": "https://opengameart.org/content/apple-bite",
-  "title": "Apple bite",
-  "author": "AntumDeluge",
-  "licence": "CC0 1.0"
- },
  "winding1": {
   "file": "winding1.wav",
   "url": "https://opengameart.org/sites/default/files/multiwind1.wav",
   "page": "https://opengameart.org/content/clock-wind-sounds",
-  "title": "Clock wind sounds",
+  "title": "Clock wind sounds: multiwind1.wav",
   "author": "BMacZero (Brian MacIntosh)",
   "licence": "CC0 1.0"
  },
@@ -463,7 +381,7 @@
   "file": "winding2.wav",
   "url": "https://opengameart.org/sites/default/files/multiwind2.wav",
   "page": "https://opengameart.org/content/clock-wind-sounds",
-  "title": "Clock wind sounds",
+  "title": "Clock wind sounds: multiwind2.wav",
   "author": "BMacZero (Brian MacIntosh)",
   "licence": "CC0 1.0"
  },
@@ -471,7 +389,7 @@
   "file": "winds1.wav",
   "url": "https://opengameart.org/sites/default/files/singlewind1.wav",
   "page": "https://opengameart.org/content/clock-wind-sounds",
-  "title": "Clock wind sounds",
+  "title": "Clock wind sounds: singlewind1.wav",
   "author": "BMacZero (Brian MacIntosh)",
   "licence": "CC0 1.0"
  },
@@ -479,7 +397,7 @@
   "file": "winds2.wav",
   "url": "https://opengameart.org/sites/default/files/singlewind2.wav",
   "page": "https://opengameart.org/content/clock-wind-sounds",
-  "title": "Clock wind sounds",
+  "title": "Clock wind sounds: singlewind2.wav",
   "author": "BMacZero (Brian MacIntosh)",
   "licence": "CC0 1.0"
  },
@@ -487,7 +405,7 @@
   "file": "winds3.wav",
   "url": "https://opengameart.org/sites/default/files/singlewind3.wav",
   "page": "https://opengameart.org/content/clock-wind-sounds",
-  "title": "Clock wind sounds",
+  "title": "Clock wind sounds: singlewind3.wav",
   "author": "BMacZero (Brian MacIntosh)",
   "licence": "CC0 1.0"
  },
@@ -499,12 +417,119 @@
   "author": "qubodup",
   "licence": "CC0 1.0"
  },
- "tree_creak": {
-  "file": "tree_creak.flac",
-  "url": "https://opengameart.org/sites/default/files/tree_creak.flac",
-  "page": "https://opengameart.org/content/tree-creaking",
-  "title": "Tree creaking",
-  "author": "Department64, cleaned by AntumDeluge",
+ "owl_gasp": {
+  "file": "owl_gasp.wav",
+  "url": "https://opengameart.org/sites/default/files/Owlish%20Media%20Sound%20Effects.zip",
+  "page": "https://opengameart.org/content/sound-effects-pack",
+  "title": "Sound Effects Pack: Human/gasp1.wav",
+  "author": "OwlishMedia",
+  "licence": "CC0 1.0",
+  "zip_range": [
+   44032845,
+   1850506
+  ]
+ },
+ "owl_page": {
+  "file": "owl_page.wav",
+  "url": "https://opengameart.org/sites/default/files/Owlish%20Media%20Sound%20Effects.zip",
+  "page": "https://opengameart.org/content/sound-effects-pack",
+  "title": "Sound Effects Pack: Paper/pageturn1.wav",
+  "author": "OwlishMedia",
+  "licence": "CC0 1.0",
+  "zip_range": [
+   66397784,
+   54203
+  ]
+ },
+ "owl_grass": {
+  "file": "owl_grass.wav",
+  "url": "https://opengameart.org/sites/default/files/Owlish%20Media%20Sound%20Effects.zip",
+  "page": "https://opengameart.org/content/sound-effects-pack",
+  "title": "Sound Effects Pack: Footsteps/grass_footsteps.wav",
+  "author": "OwlishMedia",
+  "licence": "CC0 1.0",
+  "zip_range": [
+   21681318,
+   363057
+  ]
+ },
+ "owl_hard1": {
+  "file": "owl_hard1.wav",
+  "url": "https://opengameart.org/sites/default/files/Owlish%20Media%20Sound%20Effects.zip",
+  "page": "https://opengameart.org/content/sound-effects-pack",
+  "title": "Sound Effects Pack: Footsteps/hard-footstep1.wav",
+  "author": "OwlishMedia",
+  "licence": "CC0 1.0",
+  "zip_range": [
+   22044375,
+   29798
+  ]
+ },
+ "owl_hard2": {
+  "file": "owl_hard2.wav",
+  "url": "https://opengameart.org/sites/default/files/Owlish%20Media%20Sound%20Effects.zip",
+  "page": "https://opengameart.org/content/sound-effects-pack",
+  "title": "Sound Effects Pack: Footsteps/hard-footstep2.wav",
+  "author": "OwlishMedia",
+  "licence": "CC0 1.0",
+  "zip_range": [
+   22074173,
+   25569
+  ]
+ },
+ "owl_hard3": {
+  "file": "owl_hard3.wav",
+  "url": "https://opengameart.org/sites/default/files/Owlish%20Media%20Sound%20Effects.zip",
+  "page": "https://opengameart.org/content/sound-effects-pack",
+  "title": "Sound Effects Pack: Footsteps/hard-footstep3.wav",
+  "author": "OwlishMedia",
+  "licence": "CC0 1.0",
+  "zip_range": [
+   22099742,
+   29265
+  ]
+ },
+ "owl_hard4": {
+  "file": "owl_hard4.wav",
+  "url": "https://opengameart.org/sites/default/files/Owlish%20Media%20Sound%20Effects.zip",
+  "page": "https://opengameart.org/content/sound-effects-pack",
+  "title": "Sound Effects Pack: Footsteps/hard-footstep4.wav",
+  "author": "OwlishMedia",
+  "licence": "CC0 1.0",
+  "zip_range": [
+   22129007,
+   34435
+  ]
+ },
+ "owl_cloth4": {
+  "file": "owl_cloth4.wav",
+  "url": "https://opengameart.org/sites/default/files/Owlish%20Media%20Sound%20Effects.zip",
+  "page": "https://opengameart.org/content/sound-effects-pack",
+  "title": "Sound Effects Pack: Cloth, Rustle/320142__owlstorm__blanket-movement-4.wav",
+  "author": "OwlishMedia",
+  "licence": "CC0 1.0",
+  "zip_range": [
+   20404727,
+   293265
+  ]
+ },
+ "owl_cloth6": {
+  "file": "owl_cloth6.wav",
+  "url": "https://opengameart.org/sites/default/files/Owlish%20Media%20Sound%20Effects.zip",
+  "page": "https://opengameart.org/content/sound-effects-pack",
+  "title": "Sound Effects Pack: Cloth, Rustle/320144__owlstorm__blanket-movement-6.wav",
+  "author": "OwlishMedia",
+  "licence": "CC0 1.0",
+  "zip_range": [
+   21379392,
+   143653
+  ]
+ },
+ "vsco2": {
+  "git": "https://github.com/sgossner/VSCO-2-CE",
+  "page": "https://github.com/sgossner/VSCO-2-CE",
+  "title": "VSCO 2: Community Edition (instrument samples for the music)",
+  "author": "Versilian Studios",
   "licence": "CC0 1.0"
  }
 }

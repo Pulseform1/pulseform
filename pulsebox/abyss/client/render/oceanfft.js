@@ -31,9 +31,9 @@ export class OceanFFT {
       void main(){ vec2 f = gl_FragCoord.xy - .5; ${axis ? 'float ix = f.y;' : 'float base = floor(f.x / N) * N; float ix = f.x - base;'} float e = floor(ix / uS) * (uS * .5) + mod(ix, uS * .5); ivec2 a = ${axis ? 'ivec2(f.x, e), b = ivec2(f.x, e + N * .5)' : 'ivec2(base + e, f.y), b = ivec2(base + e + N * .5, f.y)'};
         float w = 6.28318530718 * ix / uS; vec2 t = vec2(cos(w), sin(w)); vec4 x = texelFetch(uA, a, 0), y = texelFetch(uA, b, 0); o0 = x + vec4(mul(t, y.xy), mul(t, y.zw)); x = texelFetch(uB, a, 0); y = texelFetch(uB, b, 0); o1 = x + vec4(mul(t, y.xy), mul(t, y.zw)); }`, { uA: { value: null }, uB: { value: null }, uS: { value: 2 } }, { out: 2 });
     this.mH = fft(0); this.mV = fft(1);
-    this.mOut = pass(`uniform sampler2D uA, uB, uPrev; uniform float uC, uDt, uFoam; const int N = ${N};
-      void main(){ ivec2 q = ivec2(gl_FragCoord.xy), p = ivec2(q.x + int(uC) * N, q.y); vec4 a = texelFetch(uA, p, 0), b = texelFetch(uB, p, 0); float J = (1. + b.z) * (1. + b.w) - a.w * a.w; float prev = texelFetch(uPrev, q, 0).a; float f = clamp((uFoam - J) * 1.6, 0., 1.6); f = max(f, prev * exp(-uDt * (uC < .5 ? .32 : uC < 1.5 ? .55 : 1.2)) - uDt * .02);
-        o0 = vec4(a.x, a.z, a.y, f); o1 = b; }`, { uA: { value: null }, uB: { value: null }, uPrev: { value: null }, uC: { value: 0 }, uDt: { value: .016 }, uFoam: { value: .55 } }, { out: 2 });
+    this.mOut = pass(`uniform sampler2D uA, uB, uPrev; uniform float uC, uDt, uFoam, uGain; const int N = ${N};
+      void main(){ ivec2 q = ivec2(gl_FragCoord.xy), p = ivec2(q.x + int(uC) * N, q.y); vec4 a = texelFetch(uA, p, 0), b = texelFetch(uB, p, 0); float J = (1. + b.z) * (1. + b.w) - a.w * a.w; float prev = texelFetch(uPrev, q, 0).a; float f = clamp((uFoam - J) * uGain, 0., 1.4); f = max(f, prev * exp(-uDt * (uC < .5 ? .32 : uC < 1.5 ? .55 : 1.2)) - uDt * .02);
+        o0 = vec4(a.x, a.z, a.y, f); o1 = b; }`, { uA: { value: null }, uB: { value: null }, uPrev: { value: null }, uC: { value: 0 }, uDt: { value: .016 }, uFoam: { value: .55 }, uGain: { value: 5 } }, { out: 2 });
     const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), mk = () => { const t = rt(N, N, { count: 2, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }); t.textures[1].anisotropy = aniso; return t; };
     this.maps = CASCADES.map(() => [mk(), mk()]); this.flip = 0; this.key = '';
   }
@@ -41,11 +41,12 @@ export class OceanFFT {
     const key = JSON.stringify(sp); if (key === this.key) return; this.key = key; const u = this.mInit.uniforms, f = (p, a, b) => { a.set(p.alpha, p.peak, p.angle, p.scale); b.set(p.gamma, p.swell, p.spreadBlend, 0); };
     f(sp.wind, u.uW1.value, u.uW2.value); f(sp.swell, u.uS1.value, u.uS2.value); draw(this.r, this.mInit, this.h0);
   }
-  update(t, dt, foam = .55) {
+  // foam: for each size of wave, how far it has to fold over before it breaks (1 = flat water breaks, 0 = never)
+  update(t, dt, foam = [.70, .64, .58]) {
     this.mTime.uniforms.uT.value = (t % LOOP) / LOOP; draw(this.r, this.mTime, this.a); let s = this.a, d = this.b;
     for (const m of [this.mH, this.mV]) for (let k = 2; k <= this.N; k *= 2) { m.uniforms.uA.value = s.textures[0]; m.uniforms.uB.value = s.textures[1]; m.uniforms.uS.value = k; draw(this.r, m, d); [s, d] = [d, s]; }
-    const u = this.mOut.uniforms; u.uA.value = s.textures[0]; u.uB.value = s.textures[1]; u.uDt.value = dt; u.uFoam.value = foam; const w = 1 - this.flip;
-    for (let c = 0; c < C; c++) { u.uC.value = c; u.uPrev.value = this.maps[c][this.flip].textures[0]; draw(this.r, this.mOut, this.maps[c][w]); }
+    const u = this.mOut.uniforms; u.uA.value = s.textures[0]; u.uB.value = s.textures[1]; u.uDt.value = dt; const w = 1 - this.flip;
+    for (let c = 0; c < C; c++) { u.uC.value = c; u.uFoam.value = foam[c]; u.uPrev.value = this.maps[c][this.flip].textures[0]; draw(this.r, this.mOut, this.maps[c][w]); }
     this.flip = w;
   }
   disp(c) { return this.maps[c][this.flip].textures[0]; } slope(c) { return this.maps[c][this.flip].textures[1]; }

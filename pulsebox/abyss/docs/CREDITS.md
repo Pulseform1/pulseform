@@ -2,6 +2,12 @@
 
 Written by `tools/assets/manifest.mjs` from the record that sits beside every asset. Every file in the game is listed here with where it came from and its licence.
 
+## ABYSS sound package (original work, CC0 and public domain)
+
+| Asset | Source |
+| --- | --- |
+| `audio` | 107 sounds and pieces of music from tools/assets/audio; the recordings in them are listed under Field recordings, and file by file in assets/meta/audio.json |
+
 ## Kimberly Geswein (OFL 1.1)
 
 | Asset | Source |
@@ -178,12 +184,6 @@ Written by `tools/assets/manifest.mjs` from the record that sits beside every as
 | `turtle` | original (built by tools/assets/fish) |
 | `village` | original geometry (Python and Blender); surfaces made from Poly Haven scans: old_planks_02 rough_wood wood_planks_grey wood_peeling_paint_weathered rust_coarse_01 rusty_metal_02 hessian_230 reed_roof_04 |
 
-## undefined (undefined)
-
-| Asset | Source |
-| --- | --- |
-| `undefined` |  |
-
 ## Field recordings
 
 Cut, cleaned, layered and looped into the sounds of the game.
@@ -202,7 +202,6 @@ Cut, cleaned, layered and looped into the sounds of the game.
 | Trnovo, Slovenia - Wind in Trnovo forest | Bojan Marusic (radio aporee) | Public Domain Mark 1.0 | https://archive.org/details/aporee_59135_67863 |
 | Windy Weather, North Atlantic Ocean - Wind | david.j.pitt (radio aporee) | Public Domain Mark 1.0 | https://archive.org/details/aporee_53343_60951 |
 | Telaya, Veracruz, Mexico - Light Rain | Felix BLUME (radio aporee) | Public Domain Mark 1.0 | https://archive.org/details/aporee_48133_54753 |
-| Ban Na Tin (Krabi Province) - Rain and thunder in Thailand | Felix BLUME (radio aporee) | Public Domain Mark 1.0 | https://archive.org/details/aporee_41798_47650 |
 | Serinha - Small wood in the Brazilian countryside, insects and birds | Felix BLUME (radio aporee) | Public Domain Mark 1.0 | https://archive.org/details/aporee_41750_47601 |
 | Rio Acima, Minas Gerais - Birds in the countryside at dawn, river in background in Brazil (Minas de Gerais) | Felix BLUME (radio aporee) | Public Domain Mark 1.0 | https://archive.org/details/aporee_37000_42398 |
 | Laguna Chacahua - Night in Chacahua, crickets and seawaves | Felix BLUME (radio aporee) | Public Domain Mark 1.0 | https://archive.org/details/aporee_45364_51515 |
@@ -236,11 +235,11 @@ Cut, cleaned, layered and looped into the sounds of the game.
 | 12 coin sound effects | StarNinjas | CC0 1.0 | https://opengameart.org/content/12-coin-sound-effects |
 | Object dropping into water | angeloyazar | CC0 1.0 | https://opengameart.org/content/object-dropping-into-water-0 |
 | 7 eating crunches | StarNinjas | CC0 1.0 | https://opengameart.org/content/7-eating-crunches |
-| Clock wind sounds | BMacZero (Brian MacIntosh) | CC0 1.0 | https://opengameart.org/content/clock-wind-sounds |
-| Clock wind sounds | BMacZero (Brian MacIntosh) | CC0 1.0 | https://opengameart.org/content/clock-wind-sounds |
-| Clock wind sounds | BMacZero (Brian MacIntosh) | CC0 1.0 | https://opengameart.org/content/clock-wind-sounds |
-| Clock wind sounds | BMacZero (Brian MacIntosh) | CC0 1.0 | https://opengameart.org/content/clock-wind-sounds |
-| Clock wind sounds | BMacZero (Brian MacIntosh) | CC0 1.0 | https://opengameart.org/content/clock-wind-sounds |
+| Clock wind sounds: multiwind1.wav | BMacZero (Brian MacIntosh) | CC0 1.0 | https://opengameart.org/content/clock-wind-sounds |
+| Clock wind sounds: multiwind2.wav | BMacZero (Brian MacIntosh) | CC0 1.0 | https://opengameart.org/content/clock-wind-sounds |
+| Clock wind sounds: singlewind1.wav | BMacZero (Brian MacIntosh) | CC0 1.0 | https://opengameart.org/content/clock-wind-sounds |
+| Clock wind sounds: singlewind2.wav | BMacZero (Brian MacIntosh) | CC0 1.0 | https://opengameart.org/content/clock-wind-sounds |
+| Clock wind sounds: singlewind3.wav | BMacZero (Brian MacIntosh) | CC0 1.0 | https://opengameart.org/content/clock-wind-sounds |
 | Door open, door close set | qubodup | CC0 1.0 | https://opengameart.org/content/door-open-door-close-set |
 | Sound Effects Pack: Human/gasp1.wav | OwlishMedia | CC0 1.0 | https://opengameart.org/content/sound-effects-pack |
 | Sound Effects Pack: Paper/pageturn1.wav | OwlishMedia | CC0 1.0 | https://opengameart.org/content/sound-effects-pack |
@@ -251,6 +250,7 @@ Cut, cleaned, layered and looped into the sounds of the game.
 | Sound Effects Pack: Footsteps/hard-footstep4.wav | OwlishMedia | CC0 1.0 | https://opengameart.org/content/sound-effects-pack |
 | Sound Effects Pack: Cloth, Rustle/320142__owlstorm__blanket-movement-4.wav | OwlishMedia | CC0 1.0 | https://opengameart.org/content/sound-effects-pack |
 | Sound Effects Pack: Cloth, Rustle/320144__owlstorm__blanket-movement-6.wav | OwlishMedia | CC0 1.0 | https://opengameart.org/content/sound-effects-pack |
+| VSCO 2: Community Edition (instrument samples for the music) | Versilian Studios | CC0 1.0 | https://github.com/sgossner/VSCO-2-CE |
 
 ## Temporary assets
 

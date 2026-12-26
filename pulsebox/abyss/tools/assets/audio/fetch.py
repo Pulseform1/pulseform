@@ -1,18 +1,22 @@
 # Download every recording listed in sources.json (public domain or CC0 only) into $ABYSS_RAW/audio/src. Safe to run again.
-import json, os, subprocess, sys, time, urllib.request, venv, zipfile
+import glob, json, os, struct, subprocess, time, urllib.request, venv, zipfile, zlib
 from dsp import SRC, RAW, HERE
 
 UA = {'User-Agent': 'Mozilla/5.0 (compatible; asset-pipeline)'}
 REG = json.load(open(os.path.join(HERE, 'sources.json')))
-VSCO = 'https://github.com/sgossner/VSCO-2-CE'          # CC0 1.0 orchestral samples, used for the music
-VSCO_DIRS = ['LICENSE', 'Keys/Upright Nr1', 'Strings/Harp', 'Strings/Cello Section/susvib', 'Strings/Viola Section/susvib', 'Strings/Violin Section/susVib',
-             'Strings/Solo Contrabass/SusNV', 'Woodwinds/Flute/susNV', 'Percussion/Glock', 'VSCO 1 Percussion/varMetal/Gong', 'VSCO 1 Percussion/varMetal/Cymbals/susp']
+VSCO_FILES = [      # what the music needs out of the big sample library (entry vsco2 in sources.json)
+    'LICENSE', 'Keys/Upright Nr1/*_pp_*.wav', 'Strings/Harp/*.wav', 'Strings/Cello Section/susvib/*_v1_*.wav', 'Strings/Viola Section/susvib/*_v1_*.wav', 'Strings/Violin Section/susVib/*_v1.wav', 'Strings/Solo Contrabass/SusNV/*_v3_*.wav',
+    'Woodwinds/Flute/susNV/*_v1_*.wav', 'Percussion/Glock/*.wav', 'VSCO 1 Percussion/varMetal/Gong/gong_scrape_*.wav', 'VSCO 1 Percussion/varMetal/Cymbals/susp/susp_FX_scrape_2.wav']
 
 def get(e):
     p = os.path.join(SRC, e['file'])
     if os.path.exists(p) and os.path.getsize(p): return p
     for i in range(5):
         try:
+            if 'zip_range' in e:                          # one member of a big archive: fetch only its bytes
+                a, l = e['zip_range']
+                with urllib.request.urlopen(urllib.request.Request(e['url'], headers=dict(UA, Range=f'bytes={a}-{a + l - 1}')), timeout=120) as r: b = r.read()
+                n, x = struct.unpack('<HH', b[26:30]); open(p, 'wb').write(zlib.decompress(b[30 + n + x:], -15)); return p
             h = dict(UA, **({'Range': f"bytes=0-{e['bytes'] - 1}"} if 'bytes' in e else {}))   # long recordings: only the first part is needed
             with urllib.request.urlopen(urllib.request.Request(e['url'], headers=h), timeout=120) as r, open(p + '.part', 'wb') as f:
                 n = 0
@@ -35,13 +39,14 @@ def unpack(k, p):
 def samples():
     d = os.path.join(SRC, 'vsco2')
     if not os.path.isdir(os.path.join(d, '.git')):
-        subprocess.run(['git', 'clone', '-q', '--depth', '1', '--filter=blob:none', '--no-checkout', VSCO, d], check=True); subprocess.run(['git', '-C', d, 'config', 'gc.auto', '0'], check=True)
-    miss = [x for x in VSCO_DIRS if not os.path.exists(os.path.join(d, x))]
+        subprocess.run(['git', 'clone', '-q', '--depth', '1', '--filter=blob:none', '--no-checkout', REG['vsco2']['git'], d], check=True); subprocess.run(['git', '-C', d, 'config', 'gc.auto', '0'], check=True)
+    miss = [x for x in VSCO_FILES if not glob.glob(os.path.join(d, x))]
     if miss: subprocess.run(['git', '-C', d, 'checkout', '-q', 'HEAD', '--', *miss], check=True)
 
 def main():
     for k, e in REG.items():
+        if 'git' in e: samples(); continue
         p = get(e)
         if p.endswith(('.zip', '.7z')): unpack(k, p)
-    samples(); print(f'{len(REG)} sources ready in {SRC}')
+    print(f'{len(REG)} sources ready in {SRC}')
 if __name__ == '__main__': main()

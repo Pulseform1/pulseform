@@ -45,7 +45,7 @@ void main(){
     for (float i = 0.; i < n; i++) { vec3 q = d * t; float alt = length(q + vec3(0., R, 0.)) - R, h = (alt - h0) / (h1 - h0); float s = dens(q, h, true);
       if (s > .002) { float od = 0.; float ls = .09; vec3 lp = q; float ld = max(L.y, .08); vec3 LL = normalize(vec3(L.x, ld, L.z)); for (int k = 0; k < 5; k++) { lp += LL * ls; float lh = (length(lp + vec3(0., R, 0.)) - R - h0) / (h1 - h0); if (lh > 1.) break; od += dens(lp, lh, k < 2) * ls; ls *= 1.75; }
         float ext = 26.; float b1 = exp(-od * ext), b2 = exp(-od * ext * .28) * .5, b3 = exp(-od * ext * .08) * .16; float pow_ = 1. - exp(-s * 5. - od * 14.);
-        vec3 S = Lc * (b1 * ph + b2 * (.07 + ph * .3) + b3 * .08) * mix(1., pow_, .45) * 3.4; S += uAmbient * uSunE * mix(.5, 1.25, h) * mix(.95, .5, storm);
+        vec3 S = Lc * (b1 * ph + b2 * (.07 + ph * .3) + b3 * .08) * mix(1., pow_, .45) * 3.4; S += uAmbient * uSunE * mix(.5, 1.25, h) * mix(.95, .5, storm); if (storm > .01) { vec2 u = q.xz + uCloud.zw * 1.3; float m1 = texture(uN3, vec3(u * .042, .63)).r, m2 = texture(uN3, vec3(u * .16 + m1 * .5, .22)).r; S *= mix(1., .28 + 1.75 * smoothstep(.28, .78, m1 * .62 + m2 * .38), storm); }
         float a = exp(-s * ext * dt); vec3 I = S * (1. - a); sum += T * I; wsum += T * (1. - a); depth += T * (1. - a) * t; T *= a; if (T < .015) { T = 0.; break; } }
       t += dt; } }
   if (wsum > 0.) { float D = depth / wsum; float f = 1. - exp(-D * .022 * (1. + storm)); vec3 hz = skySoft(normalize(vec3(d.x, max(d.y, .02), d.z))); sum = mix(sum, hz * (1. - T), f); }
