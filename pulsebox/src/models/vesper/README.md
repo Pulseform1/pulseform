@@ -24,9 +24,12 @@ Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bo
 - The queen waits with the looping `wait` move; an attack then joins its normal timeline at `JOIN[...]` in `summon.js`, and her pose blends across.
 - `vial.js` is the enemy's health: a small glass vial at the right of its chest (`vialAt()` places it from `foe.mid`); its name and weaknesses are `#know`, top left. It empties right to left by area, fizzes off what was lost, and at nothing cracks and shatters; `vial.gone` tells the fight it may move on.
 - `boot()` draws everything once behind the loading screen (`once()`), so no shader, shape or picture is prepared mid-fight, and times a few frames to choose the lighter picture up front. `node lag.cjs page` must report 0/0/0 during the first summon; `node live.cjs page` checks the start on a real clock.
+- `E` is everyone on the other side (`hp`, `weak`, what is `known`, its `vial`); `tgt` is who is chosen and `all: 1` in `SK` marks attacks that reach everyone. `stage()` moves the chosen to the middle, where every attack lands, and the rest aside; `home()` puts them back.
+- `aim.js` draws being chosen: spikes, the torn moon ring, the thread through everyone, ink round the feet. `V.tone()` is the flat copy slipped out behind a figure. `DK` darkens the room.
+- `wick.js` is the light little helper enemy, with the same handles as `Foe`.
 - `foe.js` is the enemy in motion: `ACT` holds poses as goals and `SPR` the spring each joint chases them on. `node pose.cjs vesper-battle.html out.jpg claw:.95:-60` photographs any pose.
 - `arena.js` holds the rooms. `ROOMS.candleVault` is the first; a new one is a function that fills a `Kit` with solids and lights and returns `step(t)`. Then `new Arena('name', ...)`. The room is cut away in front of the camera and its upper half burns off when the queen is out.
 - Nothing is loosed until `aim()` is confirmed.
-- `SK` the attacks and damage, `WEAK` what it fears, `PLAN` its turns, `SH`/`SP` the camera shots (wide and phone).
+- `SK` the attacks and damage, `WEAK`/`WEAKW` what they fear, `PLAN` its turns, `SH`/`SP` the camera shots (wide and phone).
 - Every wait goes through `sleep()` on one clock, so `play.cjs` can press keys, take stills and record frame by frame. `soak.cjs` has a bot play whole battles.
 - Lettering: Grenze and Grenze Gotisch, SIL Open Font License, embedded in the page.
