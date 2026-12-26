@@ -1,5 +1,5 @@
 name = "abyss-e2e"
-main = "worker.js"
+main = "e2e-worker.js"
 compatibility_date = "2026-10-01"
 [assets]
 directory = "../../tools/preview/site"
