@@ -139,7 +139,7 @@ void main(){
   #ifdef LMAP
     vec3 lm = texture(lmap, vL).rgb; c = alb * lm * lm * 3. * uM.w;
   #else
-  if (uM.x > .5) c = alb * (mix(vec3(.040, .036, .032), vec3(.115, .098, .076), N.y * .5 + .5) * ao + lampLight(vW, N, 1., see, gl));
+  if (uM.x > .5) c = alb * (mix(vec3(.085, .076, .066), vec3(.21, .18, .14), N.y * .5 + .5) * ao + lampLight(vW, N, 1., see, gl));
   else {
     float dn = max(dot(N, uSun), 0.), k = dn;
     #ifdef THIN

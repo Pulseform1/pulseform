@@ -8,7 +8,7 @@ export const PLACES = [
   { id: 'marigold', name: 'The Marigold', x: -200, z: -420, r: 95, depth: [32, 38], hull: 0, moor: [-152, -27, -372, 220], text: 'A cargo steamer that broke in two on the way down. She was carrying oranges and a piano.' },
   { id: 'arches', name: 'The Arches', x: 440, z: 230, r: 150, depth: [22, 46], hull: 0, moor: [342, -25, 178, 70], text: 'Old reef, worn into gates. The current goes through them like breath.' },
   { id: 'well', name: 'The Well', x: 90, z: 470, r: 78, depth: [24, 112], hull: 0, moor: [84, -17, 384, 0], text: 'A round hole in the sea bed with nothing at the bottom but the dark, and one lamp.' },
-  { id: 'drop', name: 'The Long Drop', x: 742, z: 110, r: 120, depth: [46, 260], hull: 1, moor: [690, -40, 96, 90], text: 'The shelf ends here. Below your fins the blue goes on until it stops being a colour.' },
+  { id: 'drop', name: 'The Long Drop', x: 766, z: 96, r: 120, depth: [44, 260], hull: 1, moor: [771, -39.2, 93, 90], text: 'The shelf ends here. Below your fins the blue goes on until it stops being a colour.' },
   { id: 'station', name: 'Station Four', x: 712, z: -430, r: 62, depth: [80, 88], hull: 1, moor: [742, -74, -398, 215], text: 'Her sea bed station. One half is crushed. The other half still has a light on.' },
   { id: 'chimneys', name: 'The Chimneys', x: 930, z: -70, r: 85, depth: [140, 170], hull: 1, moor: [872, -138, -44, 110], text: 'Water hot enough to melt lead comes out of the ground, and there are gardens around it.' },
   { id: 'quiet', name: 'The Quiet', x: 1230, z: 190, r: 260, depth: [260, 290], hull: 2, moor: [1120, -262, 170, 90], text: 'The plain at the bottom. Snow falls here all year, and nothing that lives here has ever seen the sun.' },

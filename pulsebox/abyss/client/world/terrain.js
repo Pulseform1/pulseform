@@ -24,12 +24,12 @@ export const stoneMaterial = tex => sea({}, { name: 'stone', tint: 1, paint: 1, 
 export function groundMaterial(tex) {
   return sea({}, { name: 'ground', gloss: .12, uni: { gC: { value: tex.c }, gN: { value: tex.n } }, vert: { HEAD: 'attribute vec4 mat; varying vec4 vM;', LAST: 'vM = mat;' }, frag: {
     HEAD: ROCKS + ' varying vec4 vM;',
-    BODY: /* glsl */`{ vec2 p = vW.xz; vec3 px = dFdx(vW), py = dFdy(vW); float dist = length(vW - uCam), nr = 1. - smoothstep(9., 34., dist);
+    BODY: /* glsl */`{ vec2 p = vW.xz; vec3 px = dFdx(vW), py = dFdy(vW); float dist = length(vW - uCam), nr = 1. - smoothstep(7., 26., dist);
       vec3 a = texture(gC, vec3(p * .43, 0.)).rgb, b = texture(gC, vec3(p.yx * .057 + .3, 2.)).rgb; float lb = b.g * 1.7; alb = mix(a, a.ggg * vec3(1.02, 1., .93), .35) * (.52 + lb * .78);
       float sand = 1. - max(vM.x, vM.y); vec3 m = vec3(0., 0., 1.);
-      if (nr > .01) { m = texture(gN, vec3(p * .43, 0.)).xyz * 2. - 1.; m.xy *= .55 * nr; float f = dot(p, vec2(.83, .56)), w = f * 27. + sin(dot(p, vec2(-.9, 1.3))) * 1.6 + sin(dot(p, vec2(-3.1, 1.1)) + 2.) * .7 + b.r * 9., s = cos(w), k = nr * sand * (1. - vM.w * .7) * (1. - vM.z) * smoothstep(.20, .62, lb); m.xy += vec2(.83, .56) * s * .42 * k; alb *= 1. - .13 * k * (sin(w) * .5 + .5); }
+      if (nr > .01) { m = texture(gN, vec3(p * .43, 0.)).xyz * 2. - 1.; m.xy *= .55 * nr; float f = dot(p, vec2(.83, .56)), w = f * 27. + sin(dot(p, vec2(-.9, 1.3))) * 1.6 + sin(dot(p, vec2(-3.1, 1.1)) + 2.) * .7 + b.r * 9., s = cos(w), k = nr * sand * (1. - vM.w * .92) * (1. - vM.z) * smoothstep(.24, .74, lb + (a.r - .4) * .5); m.xy += vec2(.83, .56) * s * .33 * k; alb *= 1. - .13 * k * (sin(w) * .5 + .5); }
       alb = mix(alb, alb * vec3(.42, .50, .30), vM.z * .8); alb = mix(alb, vec3(.215, .195, .165) * (.55 + lb * .8), vM.w * .85);
-      if (vM.x > .02) { vec3 r = texture(gC, vec3(p * .27, 4.)).rgb, t = texture(gC, vec3(p.yx * .021, 1.)).rgb; float v = fract(t.r * 5.1), h = smoothstep(.12, .62, vM.x + (r.g - .3) * .9); vec3 c = r * mix(mix(vec3(1.35, .82, .72), vec3(.80, .98, .50), smoothstep(.2, .5, v)), vec3(1.25, .72, 1.05), smoothstep(.62, .85, v)); alb = mix(alb, c * 1.15, h); m = mix(m, vec3((r.g - .35) * 1.2, (r.r - .4) * 1.2, 1.), h * nr); }
+      if (vM.x > .02) { vec3 r = texture(gC, vec3(p * .19, 4.)).rgb, t = texture(gC, vec3(p.yx * .017 + .2, 1.)).rgb, f = texture(gC, vec3(p.yx * .62, 4.)).rgb; float l = dot(r, vec3(.33)) * .62 + dot(f, vec3(.33)) * .38, v = smoothstep(.30, .62, t.g), h = smoothstep(.12, .62, vM.x + (l - .3) * .9); vec3 c = mix(vec3(.105, .098, .070), vec3(.44, .40, .30), smoothstep(.10, .55, l)); c = mix(c, c * vec3(1.42, .80, .92), smoothstep(.45, .72, fract(l * 2.7 + t.r * 3.)) * .55); c = mix(c, c * vec3(.72, .92, .48), v * .7); alb = mix(alb, c, h); m = mix(m, vec3((l - .32) * 1.6, (f.r - .4) * 1.1, 1.), h * nr); }
       if (vM.y > .02) { vec3 q, r = rock(px, py, G, nr, q); float h = smoothstep(.18, .66, vM.y + (dot(r, vec3(.6)) - .22) * .8); alb = mix(alb, r, h); m = mix(m, q, h); }
       ${TURN} }` } });
 }

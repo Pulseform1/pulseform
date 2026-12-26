@@ -10,6 +10,8 @@ const rulers = (x, z, seed) => { const a = Math.floor(x / 52), b = Math.floor(z 
 export function scatterCell(W, cx, cz, size, layer) {
   const out = {}, r = rng(hash2(cx, cz, { big: 11, reef: 13, bed: 15 }[layer] * 977 + W.seed)), x0 = cx * size, z0 = cz * size, g = {};
   const put = (k, x, y, z, s, yaw, tx = 0, tz = 0, v = 0) => (out[k] ||= []).push(x, y, z, s, yaw, tx, tz, v);
+  // stand on the slope: the tilt is given along the world's axes and turned into the plant's own
+  const lean = (k, x, y, z, s, yaw, tx, tz, v) => { const c = Math.cos(yaw), n = Math.sin(yaw); put(k, x, y, z, s, yaw, tx * c - tz * n, tx * n + tz * c, v); };
   const at = (x, z) => { const y = W.height(x, z), e = .7, a = (W.height(x + e, z) - W.height(x - e, z)) / (2 * e), b = (W.height(x, z + e) - W.height(x, z - e)) / (2 * e); W.ground(x, z, y, Math.hypot(a, b), g); return { x, y, z, a, b, s: Math.hypot(a, b), g }; };
   const moor = (x, z, d) => { for (const p of PLACES) if (Math.hypot(x - p.moor[0], z - p.moor[2]) < d) return true; return false; };
   // rock groups stand on a flat piece of ground: lay that on the slope and sink it until no edge hangs free
@@ -26,20 +28,20 @@ export function scatterCell(W, cx, cz, size, layer) {
     }
   } else if (layer === 'reef') {  // 16 m: corals, sponges, fans, stars
     const ru = rulers(x0 + 8, z0 + 8, W.seed);
-    for (let i = 0; i < 104; i++) {
+    for (let i = 0; i < 128; i++) {
       const x = x0 + r() * size, z = z0 + r() * size, q = r(), q2 = r(), p = at(x, z), y = p.y, w = p.g.reef, W_ = p.g.w; if (moor(x, z, 7)) continue; const shade = smooth(-30, -52, y);
       if (w > .25 && y > -66 && q < w * (.86 + .5 * smooth(.6, 1.2, p.s))) {
-        if (q2 < .10 + .30 * shade + .34 * smooth(.6, 1.3, p.s)) { const b = r(); const k = b < .30 ? 'sea_fan' : b < .55 ? 'sea_whip' : b < .85 ? 'sponge_tube' : 'sponge_barrel', a = p.s > .5 ? Math.atan2(-p.a, -p.b) + (r() - .5) * .8 : r() * 6.28; put(k, x, y - .05, z, (.75 + r() * .8) * (k === 'sea_fan' ? 1.35 : 1), a, k === 'sea_fan' ? 0 : -p.b * .3, k === 'sea_fan' ? 0 : p.a * .3, r()); continue; }
-        if (shade > .5 && r() < .55) continue; const k = r() < .88 ? ru[Math.floor(Math.pow(r(), 1.5) * 4)] : CORALS[Math.floor(r() * CORALS.length)], s = (.65 + r() * r() * 1.8) * (SIZE[k] || 1.35); put(k, x, y - .1 * s, z, s, r() * 6.28, -p.b * .45 + (r() - .5) * .3, p.a * .45 + (r() - .5) * .3, r());
-      } else if (W_.kelp > .4 && q < .30) put(q2 < .35 ? 'sponge_tube' : q2 < .62 ? 'urchin' : q2 < .8 ? 'starfish' : 'sea_whip', x, y - .02, z, .7 + r() * .8, r() * 6.28, -p.b * .7, p.a * .7, r());
-      else if (p.g.rock > .4 && y < -40 && y > -230 && q < .30 * smooth(-240, -60, y) + .05) put(q2 < .4 ? 'sea_fan' : q2 < .75 ? 'sea_whip' : 'sponge_barrel', x, y - .1, z, .9 + r() * 1.3, Math.atan2(-p.a, -p.b) + (r() - .5), 0, 0, r());
+        if (q2 < .10 + .30 * shade + .34 * smooth(.6, 1.3, p.s)) { const b = r() * (p.s > .7 ? .62 : 1); const k = b < .32 ? 'sea_fan' : b < .55 ? 'sea_whip' : b < .85 ? 'sponge_tube' : 'sponge_barrel', a = p.s > .5 ? Math.atan2(-p.a, -p.b) + (r() - .5) * .8 : r() * 6.28; lean(k, x, y - .05, z, (.75 + r() * .8) * (k === 'sea_fan' ? 1.35 : 1), a, -Math.atan(p.b) * .5, Math.atan(p.a) * .5, r()); continue; }
+        if (shade > .5 && r() < .55) continue; const k = r() < .88 ? ru[Math.floor(Math.pow(r(), 1.5) * 4)] : CORALS[Math.floor(r() * CORALS.length)], s = (.65 + r() * r() * 1.8) * (SIZE[k] || 1.35); const sink = /brain|star|lobed|daisy|fused/.test(k) ? .20 : .10; lean(k, x, y - sink * s, z, s, r() * 6.28, -Math.atan(p.b) * .8 + (r() - .5) * .2, Math.atan(p.a) * .8 + (r() - .5) * .2, r());
+      } else if (W_.kelp > .4 && q < .30) lean(q2 < .35 ? 'sponge_tube' : q2 < .62 ? 'urchin' : q2 < .8 ? 'starfish' : 'sea_whip', x, y - .02, z, .7 + r() * .8, r() * 6.28, -Math.atan(p.b), Math.atan(p.a), r());
+      else if (p.g.rock > .4 && y < -40 && y > -230 && q < .30 * smooth(-240, -60, y) + .05) put(q2 < .45 ? 'sea_fan' : q2 < .85 || p.s > .7 ? 'sea_whip' : 'sponge_barrel', x, y - .1, z, .9 + r() * 1.3, Math.atan2(-p.a, -p.b) + (r() - .5), .5, 0, r());
       else if (y < -130 && p.g.silt > .5 && q < .05) put('sea_pen', x, y - .03, z, .8 + r() * .9, r() * 6.28, 0, 0, r());
-      else if (q > .982 && y > -60) put(q2 < .6 ? 'starfish' : 'urchin', x, y + .02, z, .8 + r() * .5, r() * 6.28, -p.b, p.a, r());
+      else if (q > .982 && y > -60) lean(q2 < .6 ? 'starfish' : 'urchin', x, y + .02, z, .8 + r() * .5, r() * 6.28, -Math.atan(p.b), Math.atan(p.a), r());
       else if (q > .955 && p.g.rock + w > .1) put('boulder_e', x, y - .02, z, .6 + r() * 1.4, r() * 6.28, (r() - .5) * .6, (r() - .5) * .6, r());
     }
   } else if (layer === 'bed') {   // 8 m: sea grass
     const p0 = at(x0 + 4, z0 + 4); if (p0.y < -30) return pack(out); const m = p0.g.w.meadow || 0, n = 70 + 120 * m;
-    for (let i = 0; i < n; i++) { const x = x0 + r() * size, z = z0 + r() * size, p = at(x, z); if (p.y < -28 || moor(x, z, 5)) continue; if (r() < p.g.grass * .95) put('seagrass', x, p.y - .03, z, (.65 + r() * .85) * (1 + .5 * m), r() * 6.28, -p.b * .5, p.a * .5, r()); }
+    for (let i = 0; i < n; i++) { const x = x0 + r() * size, z = z0 + r() * size, p = at(x, z); if (p.y < -28 || moor(x, z, 5)) continue; if (r() < p.g.grass * .95) lean('seagrass', x, p.y - .03, z, (.65 + r() * .85) * (1 + .5 * m), r() * 6.28, -p.b * .5, p.a * .5, r()); }
   }
   return pack(out);
 }
