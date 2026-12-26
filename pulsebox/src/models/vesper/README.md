@@ -12,3 +12,7 @@ Original character. `vesper.py` sculpts the body, `rig.py` holds the skeleton an
 - Everything in `summon.js` is worked out from the time since the move began, so changing a number in `SHOW` is enough to retime a beat.
 - Stills: `node film.cjs vesper.html out.jpg summon 2.6 3.5 5.3`. Frames for a video: `FR=dir PART=0 PARTS=1 node film.cjs vesper.html x eclipse`.
 - The `.glb` has the queen and both summons, but not the fire, light, moon or padlock: those are drawn by the viewer.
+
+### Attacks
+
+Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bolt`, `gale`, `eclipse`. The quick ones are made with `quick(el, length, break time, extras, poses)`; `el` picks the effects in `strike()` and the colours in `PAL`. To add an element: a `PAL` row, a `quick(...)` entry, its effect in `strikes()`/`strike()`, and Vesper's own `MOVES` entry with `g: 'Elemental'`.
