@@ -27,7 +27,7 @@ export function makeWorld(seed = WORLD_SEED) {
       { const p = P.chimneys, d = Math.hypot(x - p.x, z - p.z); if (w) w.chimneys = 1 - smooth(p.r * .8, p.r * 1.3, d); if (d < p.r) y += 2.4 * B.ridge(x * .06, z * .06, 2) * (1 - d / p.r); }
       if (w) { w.quiet = smooth(-215, -250, y); w.drop = smooth(-120, 0, e) * (1 - w.quiet) * (1 - (w.chimneys || 0)) * (1 - (w.station || 0)); }
     }
-    for (const p of PLACES) { const m = p.moor, d = Math.hypot(x - m[0], z - m[2]); if (d < 24) { const f = Math.min(y, m[1] - 4.6); y = lerp(f, y, smooth(9, 24, d)); if (d < 15) reef *= smooth(9, 15, d); } }     // room under the boat
+    for (const p of PLACES) { const m = p.moor, d = Math.hypot(x - m[0], z - m[2]); if (d < 24) { const f = smin(y, m[1] - 4.6, 2.4); y = lerp(f, y, smooth(9, 24, d)); if (d < 15) reef *= smooth(9, 15, d); } }     // room under the boat
     if (o) { o.reef = reef; o.rock = rock; o.edge = e; o.hole = hole; o.y = y; } return y;
   };
   const inff = { w: {}, reef: 0, rock: 0 };
