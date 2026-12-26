@@ -42,8 +42,17 @@ def sack(s, c, r=.22, h=.42, ry=0., slump=.10, tied=True, col=(1, 1, 1)):
 
 def jar(s, c, r=.05, h=.13, glass=(.55, .62, .56), k=6):
     turned(s, [(r * .98, 0), (r, h * .72), (r * .72, h * .86), (r * .78, h * .87)] if k < 8 else [(r * .94, 0), (r, h * .06), (r, h * .72), (r * .72, h * .86), (r * .78, h * .87)], 'white', c, k, None, np.asarray(glass)); turned(s, [(r * .80, h * .87), (r * .78, h * .985), (.001, h)], 'rust', c, k, [1], (.95, .85, .7))
-def tin(s, c, r=.045, h=.11, col=(.7, .4, .3), row='white', k=7): turned(s, [(r, 0), (r, h), (r * .95, h - .002), (.001, h - .004)], row, c, k, [1, 2], col)
-def bottle(s, c, r=.037, h=.27, col=(.20, .30, .18), k=6): turned(s, [(r, 0), (r, h * .56), (r * .42, h * .74), (r * .40, h), (.001, h)], 'white', c, k, [3], col)
+def tin(s, c, r=.045, h=.11, col=(.7, .4, .3), row='white', k=7):
+    """tin can: rolled rims, a painted body and a paper band round the middle"""
+    if not s.hi: return turned(s, [(r, 0), (r, h), (r * .95, h - .002), (.001, h - .004)], row, c, k, [1, 2], col)
+    n, b, u, col = 11, r * .985, .37, np.asarray(col, float); metal, paper = (.60, .585, .55), np.array([.86, .80, .66]) * (.9 + .1 * col); lo, hi = h * .26, h * .70
+    turned(s, [(r, 0), (r * 1.03, .003), (r * 1.03, .007), (b, .010)], row, c, n, None, metal); turned(s, [(b, .010), (b, lo)], row, c, n, None, col, u0=u); turned(s, [(b, lo), (r * 1.004, lo + .001), (r * 1.004, hi - .001), (b, hi)], row, c, n, None, paper, u0=u); turned(s, [(b, hi), (b, h - .010)], row, c, n, None, col, u0=u)
+    turned(s, [(b, h - .010), (r * 1.03, h - .007), (r * 1.03, h - .002), (r * .96, h - .001), (r * .93, h - .005), (.001, h - .005)], row, c, n, [3, 4], metal, u0=u); turned(s, [(r * 1.009, (lo + hi) / 2 - h * .055), (r * 1.009, (lo + hi) / 2 + h * .055)], row, c, n, None, col * .72, u0=u)
+def bottle(s, c, r=.037, h=.27, col=(.20, .30, .18), k=6):
+    """bottle with a paper label and a cork"""
+    if not s.hi: return turned(s, [(r, 0), (r, h * .56), (r * .42, h * .74), (r * .40, h), (.001, h)], 'white', c, k, [3], col)
+    n, u = 11, .61; turned(s, [(r * .90, 0), (r, h * .03), (r, h * .54), (r * .86, h * .62), (r * .46, h * .73), (r * .40, h * .80), (r * .40, h * .93), (r * .50, h * .935), (r * .50, h * .965), (r * .40, h * .97)], 'white', c, n, [6, 7, 8], col)
+    turned(s, [(r * 1.012, h * .15), (r * 1.012, h * .43)], 'white', c, n, None, (.84, .78, .64), u0=u); turned(s, [(r * 1.022, h * .24), (r * 1.022, h * .33)], 'white', c, n, None, (.46, .24, .17), u0=u); turned(s, [(r * .36, h * .96), (r * .38, h * 1.02), (.001, h * 1.022)], 'white', c, n, [1], (.52, .37, .23), u0=u)
 def coil(s, c, r=.16, n=5, turns=4, rr=.011, up=UP, ry=0.):
     if s.L == 2: return
     q = []; M = np.eye(3); u = unit(np.asarray(up, float)); X = unit(np.cross(u, [.2, .1, 1.])); Z = np.cross(X, u); N = int(11 * turns) if s.hi else 8

@@ -7,6 +7,7 @@ export async function loadClips(assets) { if (!CLIPS) { const g = await assets.m
 export class Character {
   constructor(gltf, clips, o = {}) {
     this.o = o; this.root = new THREE.Group(); this.model = o.clone ? o.clone(gltf.scene) : gltf.scene; this.root.add(this.model); this.bones = {}; this.lods = [[], []]; this.model.traverse(n => { if (n.isBone) this.bones[n.name] = n; if (n.isSkinnedMesh) { n.frustumCulled = false; n.castShadow = true; n.receiveShadow = true; const l = /_LOD1/.test(n.name) || /_LOD1/.test(n.parent?.name || '') ? 1 : 0; this.lods[l].push(n); for (const m of [].concat(n.material)) { if (m.transparent) { m.transparent = false; m.alphaTest = m.alphaTest || .4; } patch(m, { wet: false, fragRough: 'roughnessFactor = mix(roughnessFactor, .28, uSoak); diffuseColor.rgb *= mix(1., .72, uSoak);', fragHead: 'uniform float uSoak, uFP;', ...(/hair|eye|lash|brow/i.test(m.name) ? { fragColor: 'if (uFP > 0.) discard;' } : {}), uniforms: { uSoak: this.soak ||= { value: 0 }, uFP: this.fp ||= { value: 0 } } }); /* uFP: first person, no hair or eyes in front of the camera (they still cast a shadow) */ } } });
+    this.grips = { l: this.model.getObjectByName('grip_l'), r: this.model.getObjectByName('grip_r') }; this.fist = { l: {}, r: {} }; for (const t of clips.drive?.tracks || []) { const m = /^((?:thumb|index|middle|ring|pinky)_0\d_([lr]))\.quaternion$/.exec(t.name); if (m && this.bones[m[1]]) this.fist[m[2]][m[1]] = new THREE.Quaternion().fromArray(t.values).normalize(); }   // closed hands, from the clip that holds a wheel
     this.lod(0); this.mixer = new THREE.AnimationMixer(this.model); this.act = {}; for (const n in clips) { const k = this.mixer.clipAction(clips[n]); k.enabled = true; k.setEffectiveWeight(0); this.act[n] = k; } this.cur = null; this.once = null; this.hidden = false; this.look = { yaw: 0, pitch: 0 };
   }
   lod(i) { if (this.lodN === i || !this.lods[1].length) return; this.lodN = i; this.lods[0].forEach(m => m.visible = i === 0); this.lods[1].forEach(m => m.visible = i === 1); }
@@ -26,13 +27,21 @@ export class Character {
   }
   aim(bone, from, to, want, w) { const v0 = to.clone().sub(from).normalize(), v1 = want.clone().sub(from).normalize(); q.setFromUnitVectors(v0, v1); bone.parent.getWorldQuaternion(qp); q2.copy(qp).invert().multiply(q).multiply(qp); const t = bone.quaternion.clone().premultiply(q2); bone.quaternion.slerp(t, w); bone.updateWorldMatrix(false, true); }
   // close a hand round a bar at a point. axis: along the bar, from the index finger's side to the little finger's side (world)
-  grab(side, point, axis, pole, w = 1, curl = 1) {
-    const B = this.bones, H = B['hand_' + side], I = B['index_01_' + side], K = B['pinky_01_' + side], M = B['middle_01_' + side], sg = side === 'r' ? 1 : -1; if (!H || !I || !K || !M || w <= .02) return; const at = o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
-    this.reach(side, point, pole, w); const k = at(K).sub(at(I)).normalize(), ax = axis.clone().normalize(), hq = H.getWorldQuaternion(new THREE.Quaternion()), Q = new THREE.Quaternion().setFromUnitVectors(k, ax).multiply(hq);
-    const palm = at(M).sub(at(H)), len = palm.length(); palm.applyQuaternion(hq.clone().invert()).applyQuaternion(Q); const f = palm.clone().normalize(), n = new THREE.Vector3().crossVectors(f, ax).multiplyScalar(sg).normalize(); this.reach(side, point.clone().addScaledVector(palm, -.80).addScaledVector(n, -.022 - len * .10), pole, w, Q);
-    H.updateWorldMatrix(true, true); const k2 = at(K).sub(at(I)).normalize(), f2 = at(M).sub(at(H)).normalize(), u = k2.clone().multiplyScalar(-sg), v = f2.clone().multiplyScalar(-sg); for (const g of ['index', 'middle', 'ring', 'pinky']) { const d = g === 'index' ? .92 : g === 'pinky' ? 1.08 : 1; [[1, 1.02], [2, 1.24], [3, .74]].forEach(([i, a]) => this.spin(B[g + '_0' + i + '_' + side], u, a * d * curl * w)); }
-    this.spin(B['thumb_01_' + side], v, .34 * curl * w); this.spin(B['thumb_02_' + side], u, .30 * curl * w); this.spin(B['thumb_03_' + side], u, .42 * curl * w);
+  // The bar goes through the grip marker in the palm. The wrist follows the forearm as far as a wrist can; the rest of the angle lies across the palm.
+  grab(side, point, axis, pole, w = 1, curl = 1, stretch = .06) {
+    const B = this.bones, H = B['hand_' + side], F = B['lowerarm_' + side], S = B['upperarm_' + side], G = this.grips?.[side]; if (!H || !F || !S || !G || w <= .02) return; const V = () => new THREE.Vector3(), at = o => V().setFromMatrixPosition(o.matrixWorld), y = axis.clone().normalize().negate(), gi = G.quaternion.clone().invert(), gy = V().set(0, 1, 0).applyQuaternion(G.quaternion), sh = at(S), len = sh.distanceTo(at(F)) + at(F).distanceTo(at(H)), Q = new THREE.Quaternion(), Q0 = new THREE.Quaternion(), M = new THREE.Matrix4();
+    let f = point.clone().sub(sh).addScaledVector(pole, -.18).normalize(); const spot = V();
+    for (let i = 0; i < 3; i++) {
+      const z = f.clone().addScaledVector(y, -f.dot(y)).normalize(), x = V().crossVectors(y, z); Q.setFromRotationMatrix(M.makeBasis(x, y, z)).multiply(gi);   /* hand squarely on the bar */
+      { /* straight wrist, rolled so the marker's axis leans the way the bar does */ const up = y.clone().addScaledVector(f, -y.dot(f)); if (up.lengthSq() < .02) up.addScaledVector(V().set(0, 1, 0), .3); up.addScaledVector(f, -up.dot(f)).normalize(); const X = V().crossVectors(f, up), roll = new THREE.Quaternion().setFromAxisAngle(V().set(0, 1, 0), Math.atan2(gy.x, gy.z)); Q0.setFromRotationMatrix(M.makeBasis(X, f, up)).multiply(roll.invert()); if (Q0.dot(Q) < 0) Q0.set(-Q0.x, -Q0.y, -Q0.z, -Q0.w); }
+      const a = Q0.angleTo(Q), k = a > .62 ? .62 / a : 1; Q0.slerp(Q, k); spot.copy(G.position).applyQuaternion(Q0).negate().add(point);
+      if (i === 0) { const d = spot.distanceTo(sh) - len * .985; if (d > 0 && stretch) { this.shift(side, spot.clone().sub(sh).normalize().multiplyScalar(Math.min(d, stretch))); sh.copy(at(S)); } }
+      this.reach(side, spot, pole, w, Q0); f = at(H).sub(at(F)).normalize();
+    }
+    const fist = this.fist[side]; for (const n in fist) B[n].quaternion.slerp(fist[n], w * curl); H.updateWorldMatrix(false, true);
   }
+  // move a shoulder by a world offset
+  shift(side, off) { const o = this.bones['clavicle_' + side]; if (!o) return; o.userData.rest ||= o.position.clone(); o.parent.getWorldQuaternion(qp); o.parent.getWorldScale(b); o.position.add(off.applyQuaternion(qp.invert()).multiplyScalar(1 / (b.x || 1))); o.userData.off = true; o.updateWorldMatrix(false, true); }
   // first person: put the head where the camera is, whatever the pose, with the body a little behind it. level: keep the feet on the ground
   wear(cam, back, level) { const h = this.bones.head; if (!h) return; this.root.updateMatrixWorld(true); a.setFromMatrixPosition(h.matrixWorld); a.subVectors(cam, a).add(back); if (level) a.y = 0; this.root.position.add(a); this.root.updateMatrixWorld(true); }
   // bring a shoulder forward so the arm can reach what the camera wants to see
