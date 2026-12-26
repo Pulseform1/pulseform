@@ -1,8 +1,8 @@
 """Makes the battle music from the owner's recordings: louder by the asked amount with a limiter at the very top, cut to where the song really starts, and joined to itself where the chorus comes round again.
-   python bake.py a|b recording out.mp3      prints where the loop starts and ends, in seconds (music.js: LOOPS)"""
+   python bake.py a|b|c recording out.mp3      prints where the loop starts and ends, in seconds (music.js: LOOPS, and HALLS for c, the song of the halls)"""
 import sys, subprocess, numpy as np, scipy.signal as S
 # gain in dB, first sound, and two moments in the song that are alike: it leaves at the later one and comes back in at the earlier one
-G, T0, A, B = {'a': (13, 2.30, 51.8, 148.32), 'b': (14, .95, 66.0, 177.1)}[sys.argv[1]]; R = 48000; FADE = .20
+G, T0, A, B = {'a': (13, 2.30, 51.8, 148.32), 'b': (14, .95, 66.0, 177.1), 'c': (13, .40, 54.6, 154.6)}[sys.argv[1]]; R = 48000; FADE = .20
 x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', sys.argv[2], '-vn', '-f', 'f32le', '-ar', str(R), '-ac', '2', '-'], capture_output=True, check=True).stdout, np.float32).reshape(-1, 2).astype(float); m = x.mean(1)
 def onsets(c, w): a = int((c-w)*R); y = m[a:int((c+w)*R)]; Z = np.log1p(300*np.abs(S.stft(y, R, nperseg=2048, noverlap=2048-96)[2])); o = np.maximum(0, np.diff(Z, axis=1)).sum(0); return np.maximum(0, o-S.medfilt(o, 251))
 W = 3.4; fr = R/96; a = onsets(A, W); b = onsets(B, W+.5); a0 = (a-a.mean())/a.std(); q = []
