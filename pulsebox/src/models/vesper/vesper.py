@@ -167,24 +167,39 @@ for s in (1, -1):
     TAG = 'head'; decal('lash', m(spline([(X-.003, -.0102), (X+.007, -.0096), (X+.0165, -.0038), (X+.007, -.0106)], 7)), .045, .09, -.001, .0027, soft, 400)
 TAG = 'head'; mouth = spline([(-.0165, -0.0655), (-.008, -0.0683), (.002, -0.0679), (.012, -0.0648), (.0205, -0.0595), (.0125, -0.0661), (.002, -0.0696), (-.008, -0.0698)], 8); decal('lips', mouth, .05, .1, -.002, .0019, face, 700, .0005)
 decal('lips', spline([(-.006, -0.0785), (.001, -0.0795), (.008, -0.0783), (.001, -0.0802)], 6), .05, .1, -.002, .0014, face, 200, .0004)
-# ---- the moth mask
+# ---- the moth mask: dark, heavy-browed, narrow-eyed, all points
 E = lambda p: ell(p, (0, .004, -.022), (.101, .19, .1135))
-MK = spline([(0, .0115), (.010, .019), (.028, .029), (.052, .041), (.073, .057), (.094, .083), (.093, .056), (.087, .032), (.081, .014), (.0755, .003), (.0795, -.012), (.078, -.029), (.070, -.0475), (.062, -.036), (.047, -.0285), (.031, -.0245), (.0165, -.0205), (.0085, -.019), (0, -.0145)], 7); MK = np.concatenate([MK[:MK[:, 0].argmin() if 0 else -6], ]); HOLE = spline([(.0095, -.0065), (.018, .0055), (.031, .0125), (.045, .0118), (.0565, .0055), (.050, -.0065), (.038, -.0135), (.024, -.0140), (.0145, -.0118)], 8)
-full = np.concatenate([MK, (MK*[-1, 1])[::-1]])
+def sharp(*runs):
+    """an outline of gentle curves that meet in hard corners"""
+    return np.concatenate([spline(r, 8, False)[:-1] for r in runs])
+MK = sharp([(0, .003), (.014, .018), (.038, .031), (.062, .046), (.080, .064), (.0935, .090)], [(.0935, .090), (.0925, .060), (.086, .036), (.0815, .024)], [(.0815, .024), (.088, .018), (.0945, .016)], [(.0945, .016), (.086, .004), (.0785, -.010)], [(.0785, -.010), (.079, -.030), (.071, -.071)], [(.071, -.071), (.066, -.046), (.055, -.030)], [(.055, -.030), (.049, -.036), (.041, -.048)], [(.041, -.048), (.037, -.034), (.026, -.0235)], [(.026, -.0235), (.017, -.0215), (.0085, -.024)], [(.0085, -.024), (.004, -.020), (0, -.018)])
+HOLE = sharp([(.0105, -.0095), (.024, -.0005), (.040, .0066), (.0635, .0145)], [(.0635, .0145), (.056, .0020), (.044, -.0062), (.028, -.0112), (.0105, -.0095)])
+BROW = sharp([(0, .0035), (.014, .0175), (.038, .0300), (.062, .0445), (.086, .070)], [(.086, .070), (.079, .045), (.066, .0225)], [(.066, .0225), (.040, .0100), (.022, .0015), (.0085, -.0085)], [(.0085, -.0085), (.004, -.008), (0, -.006)])
+full, brow = (np.concatenate([q, (q*[-1, 1])[::-1]]) for q in (MK, BROW))
 def mk(p, a, b, extra=None): x = np.abs(p[..., 0]); d = np.maximum(poly(p[..., 0], p[..., 1], full), -poly(x, p[..., 1], HOLE)); d = d if extra is None else extra(d, x, p[..., 1]); return np.where(p[..., 2] > -.02, np.maximum(np.maximum(a-E(p), E(p)-b), d), 1)
-H.append(('mask', mesh(lambda p: mk(p, -.0008, .0032), (-.102, -.055, -.0), (.102, .092, .1), .0011, 14000, normal=lambda p: mk(p, -.0008, .0032))))
-H.append(('trim2', mesh(lambda p: mk(p, .0022, .0044, lambda d, x, y: np.abs(d+.0022)-.0013), (-.102, -.055, -.0), (.102, .092, .1), .0008, 14000)))
-spot = lambda r0, r1: (lambda d, x, y: np.maximum(r0-np.hypot((x-.0755)*.9, (y-.043)*.72), np.hypot((x-.0755)*.9, (y-.043)*.72)-r1))
-H.append(('plum', mesh(lambda p: mk(p, .002, .0042, spot(.0045, .0072)), (-.102, .02, -.0), (.102, .07, .08), .0008, 2500))); H.append(('gold', mesh(lambda p: mk(p, .002, .0046, spot(-1, .0032)), (-.102, .02, -.0), (.102, .07, .08), .0008, 900)))
-vein = [[(.030, .021), (.050, .030), (.066, .037)], [(.060, .009), (.068, .020), (.073, .032)], [(.050, -.018), (.062, -.022), (.071, -.034)], [(.012, .010), (.022, .017), (.034, .0235)]]
-def veins(d, x, y):
+BX = ((-.102, -.076, -.02), (.102, .096, .108))
+H.append(('mask', mesh(lambda p: mk(p, -.0008, .0032), *BX, .0011, 14000, normal=lambda p: mk(p, -.0008, .0032))))
+# the brow is a thick plate that hangs over the eyes and throws them into shadow
+def ridge(p): d = poly(p[..., 0], p[..., 1], brow); return np.where(p[..., 2] > -.02, np.maximum(np.maximum(.001-E(p), E(p)-.0034-.0062*step(0, -.0075, d)), d), 1)
+H.append(('mask', mesh(ridge, *BX, .0010, 12000)))
+H.append(('mask', mesh(lambda p: chain(p, [(0, .012, .0925), (0, -.012, .0965), (0, -.031, .1055), (0, -.041, .1085)], [.0072, .0066, .0050, .0008], .004), (-.012, -.046, .08), (.012, .024, .114), .0008, 2500)))
+H.append(('trim', mesh(lambda p: mk(p, .0022, .0044, lambda d, x, y: np.maximum(np.abs(poly(x, y, full)+.0018)-.0012, -.002+0*x)), *BX, .0008, 12000)))
+H.append(('trim2', mesh(lambda p: mk(p, .0022, .0046, lambda d, x, y: np.abs(poly(x, y, HOLE)-.0011)-.0010), (-.07, -.02, .03), (.07, .024, .105), .0007, 7000)))
+# darkness around the eyes, behind the mask
+H.append(('lash', mesh(lambda p: np.maximum(np.maximum(-.002-soft(p), soft(p)-.0009), poly(np.abs(p[..., 0]), p[..., 1], HOLE)-.004), (-.07, -.02, .02), (.07, .024, .1), .0008, 4000, normal=soft)))
+# a second pair of eyes up on the wings, and claw marks down the cheeks
+slit = lambda k, r: (lambda d, x, y: np.maximum(np.hypot(x-.0745-.012, (y-.040)+.012)-.0205*k, np.hypot(x-.0745+.012, (y-.040)-.012)-.0205*k)+r)
+ex = lambda p, a, b, o: np.where(p[..., 2] > -.02, np.maximum(np.maximum(a-E(p), E(p)-b), o(0, np.abs(p[..., 0]), p[..., 1])), 1)
+H.append(('trim2', mesh(lambda p: ex(p, .002, .0102, slit(1, 0)), (-.102, .015, -.02), (.102, .065, .08), .0007, 2500))); H.append(('lash', mesh(lambda p: ex(p, .002, .0107, slit(1, .0016)), (-.102, .015, -.02), (.102, .065, .08), .0007, 1500))); H.append(('gold', mesh(lambda p: ex(p, .002, .0112, lambda d, x, y: np.hypot(x-.0745, y-.040)-.0016), (-.102, .015, -.02), (.102, .065, .08), .0007, 500)))
+claw = [[(.066, .006), (.071, -.014), (.0715, -.040)], [(.057, -.004), (.062, -.018), (.064, -.034)], [(.036, -.017), (.040, -.026), (.041, -.036)]]
+def claws(d, x, y):
     o = np.full(x.shape, 1., np.float32)
-    for v in vein:
-        c = spline(v, 6, False)
-        for a, b in zip(c[:-1], c[1:]): e = b-a; t = np.clip(((x-a[0])*e[0]+(y-a[1])*e[1])/(e@e), 0, 1); o = np.minimum(o, np.hypot(x-a[0]-e[0]*t, y-a[1]-e[1]*t))
-    return np.maximum(o-.0009, d+.002)
-H.append(('plum', mesh(lambda p: mk(p, .002, .0040, veins), (-.102, -.055, -.0), (.102, .092, .1), .0007, 6000)))
-H.append(('gold', mesh(lambda p: smin(ell(p, (0, .0005, .0935), (.0042, .0078, .0045)), ell(p, (0, .012, .092), (.0055, .0035, .004)), .003), (-.01, -.012, .08), (.01, .02, .102), .0007, 700)))
+    for v in claw:
+        c = spline(v, 6, False); n = len(c)-1
+        for i, (a, b) in enumerate(zip(c[:-1], c[1:])): e = b-a; t = np.clip(((x-a[0])*e[0]+(y-a[1])*e[1])/(e@e), 0, 1); o = np.minimum(o, np.hypot(x-a[0]-e[0]*t, y-a[1]-e[1]*t)-.0017*(1-(i+t)/n)-.0002)
+    return np.maximum(o, d+.002)
+H.append(('trim2', mesh(lambda p: mk(p, .002, .0042, claws), *BX, .0007, 5000)))
+H.append(('gold', mesh(lambda p: smin(ell(p, (0, .0055, .1010), (.0034, .0100, .0035)), ell(p, (0, .013, .0985), (.0062, .0030, .004)), .003), (-.01, -.012, .088), (.01, .02, .108), .0007, 700)))
 # feathered antennae, swept back over the hair
 for s in (-1, 1):
     TAG = 'antR' if s < 0 else 'antL'; c = spline([(s*.007, .014, .091), (s*.026, .058, .108), (s*.058, .104, .094), (s*.092, .134, .048), (s*.122, .140, -.012)], 12, False); H.append(('gold', strand(c[::6], .0019, .0019, lambda q: np.array([0, 0, 1.]), 30, 6, lambda t: 1-.5*t)))
