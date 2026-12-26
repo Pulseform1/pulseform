@@ -8,7 +8,7 @@
   //   last  'Last Light'     C minor, 76 bpm: quiet and uneasy. A music box over a heartbeat and a dark drone, a choir and
   //                          trembling strings when it swells, timpani at the peak.
   // Lines are [beat in the bar, MIDI note, length in beats] per bar; ch is [root pitch class (C = 0), minor] per bar.
-  const SONG_LIST = [['rising', 'Dead End Rising', 'Heroic orchestra'], ['neon', 'Neon Wreckage', 'Night-drive synths'], ['dust', 'Dust Devil', 'Desert western'], ['last', 'Last Light', 'Quiet and uneasy']];
+  const SONG_LIST = [['dust', 'Dust Devil', 'Desert western (the theme)'], ['rising', 'Dead End Rising', 'Heroic orchestra'], ['neon', 'Neon Wreckage', 'Night-drive synths'], ['last', 'Last Light', 'Quiet and uneasy']];
   const SONGS = {
     neon: { bpm: 108, order: 'AABC',
       ch: { I: [[9, 1], [5, 0], [0, 0], [4, 0]], A: [[9, 1], [5, 0], [0, 0], [7, 0], [9, 1], [5, 0], [7, 0], [4, 0]],
@@ -32,9 +32,9 @@
           [[0, 79, 1], [1, 75, 1], [2, 72, 1], [3, 79, 1]], [[0, 84, 1.5], [1.5, 82, .5], [2, 80, 2]], [[0, 79, 1], [1, 82, 1], [2, 75, 1], [3, 79, 1]], [[0, 74, 2], [2, 71, 2]]],
         B: [[[0, 72, 2], [2, 75, 2]], [[0, 79, 3], [3, 75, 1]], [[0, 77, 2], [2, 74, 2]], [[0, 75, 4]], [[0, 72, 1], [1, 75, 1], [2, 80, 2]], [[0, 79, 2], [2, 82, 2]], [[0, 80, 2], [2, 77, 2]], [[0, 79, 2], [2, 74, 2]]] } },
   };
-  // the chosen theme (Settings), or null for 'Dead End Rising'
-  const songNow = () => { const k = S && S.set && S.set.song; return SONGS[k] ? SONGS[k] : null; };
-  const songKey = () => { const k = S && S.set && S.set.song; return SONGS[k] ? k : 'rising'; };
+  // the chosen theme (Settings; Dust Devil unless another is picked), or null for 'Dead End Rising'
+  const songNow = () => { const k = S && S.set ? S.set.song || 'dust' : 'dust'; return SONGS[k] ? SONGS[k] : null; };
+  const songKey = () => { const k = S && S.set ? S.set.song || 'dust' : 'dust'; return SONGS[k] ? k : 'rising'; };
 
   /* ---------- three more instruments ---------- */
   function muTwang(c, out, m, t, len, vol, lp) {   // a twangy electric guitar: a bright saw that bends into the note and dulls fast
