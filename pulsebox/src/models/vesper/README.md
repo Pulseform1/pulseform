@@ -172,3 +172,17 @@ Both are on Tallow Market: `Bitter & Sweet` (the chemist, last on the left) and 
 - Money: every fight pays by how many there were and how deep it is, chests of coins pay 150, treasures can be sold to Old Tack, and the Warden pays 1200. What was bought and earned is kept between tries. After a try there is Go in again, or Back to town (T). Going back to the title starts over.
 
 For any more shops: the shop stays visible behind its menu, every shop has its own paper, colours and things about, and the keeper speaks first and last. The look must stay our own.
+
+## Days
+
+A day is morning, midday and evening. On weekdays the morning is for school. Nearly everything worth doing takes one of the three. The tower is only open in the evening, and after an evening there is a night, and he wakes up in his room.
+
+- `days.js`: all of the rules and all of the words, and nothing that needs a screen. `LIFE` is what is kept: the day `d` (0 is Monday 5 October), the part `t`, the points `p`. `DEEDS` is everything there is to do, `SPOTS` is where, `ASK` is the lessons (the right answer is written first), `TONE` is the light in each place at each hour. Rain is worked out from the day, so it is always the same. The moon is full on the 24th and every 28 days after; fights pay double that night.
+- Five traits, five ranks each (`TRAITS`, `STEP`): Wits (+glow), Nerve (+damage), Craft (better medicine), Warmth (+HP), Spark (cheaper shops). Some deeds need a rank. `boons()` in `battle.js` hands out what they do.
+- `diary.js`: the candle clock in the corner, the wheel of wings, the card of things to do, the lesson, what came of it, the candle burning down, the week of candles at night, and the Diary page in the menu.
+- `dawn.js`: every place was painted for one hour. `dawn()` gets into its shaders once, before they are first drawn, and `hour()` turns the light: a tint, a new sky, lit windows, no sun. Also the rain and the flames that float over things to do. A flame is only there if it can be done now, in the colour of what it is good for.
+- `chime(where)` in `battle.js` is called whenever the time or the place changes: light, song (day, or night in the evening), clock.
+- It is saved in the browser at every part of the day (`keepIn`, `kept`, `forget`). The title then says Carry on, and asks whether to start over.
+- `node days.cjs` plays two days with keys (`TOUCH=1` for taps); `node shops.cjs` does the shops.
+
+The idea of days, traits and ranks is common to the genre. The names, the numbers, the wheel, the clock and the words are ours, and must stay so.

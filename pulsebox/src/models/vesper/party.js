@@ -87,7 +87,7 @@ export const GEAR = [
 export const does = g => [g.up && `${Math.round(g.up * 100)}% more damage`, g.down && `${Math.round(g.down * 100)}% less damage taken`, g.hp && `+${g.hp} most HP`, g.gl && `+${g.gl} most glow`, g.purse && `${Math.round(g.purse * 100)}% more coins from fights`].filter(Boolean).join(', ') || 'What they started with';
 export const worn = (m, k) => GEAR.find(g => g.id === (m.gear || {})[k]);
 /* put it on, and work out again how much they can hold. whatever more there is room for, they have */
-export const wear = (m, g) => { m.gear = { ...m.gear, [g.k]: g.id }; m.base ??= { hp: m.mhp, gl: m.mgl }; const L = Object.values(m.gear).map(i => GEAR.find(q => q.id === i)).filter(Boolean), sum = k => L.reduce((a, q) => a + (q[k] || 0), 0), h = m.base.hp + sum('hp'), l = m.base.gl + sum('gl'); if (m.hp > 0) m.hp = Math.max(1, Math.min(h, m.hp + h - m.mhp)); m.gl = Math.max(0, Math.min(l, m.gl + l - m.mgl)); m.mhp = h; m.mgl = l; m.up_ = sum('up'); m.down_ = sum('down'); };
+export const wear = (m, g) => { m.gear = { ...m.gear, [g.k]: g.id }; m.base ??= { hp: m.mhp, gl: m.mgl }; const plus = m.plus || {}, L = Object.values(m.gear).map(i => GEAR.find(q => q.id === i)).filter(Boolean), sum = k => L.reduce((a, q) => a + (q[k] || 0), 0), h = m.base.hp + sum('hp') + (plus.hp || 0), l = m.base.gl + sum('gl') + (plus.gl || 0); if (m.hp > 0) m.hp = Math.max(1, Math.min(h, m.hp + h - m.mhp)); m.gl = Math.max(0, Math.min(l, m.gl + l - m.mgl)); m.mhp = h; m.mgl = l; m.up_ = sum('up'); m.down_ = sum('down'); };
 /* as they were on the first morning */
 export const strip = m => { m.gear = {}; m.own = new Set(); const g = GEAR.find(q => q.to === m.id && !q.cost); m.own.add(g.id); wear(m, g); };
 /* treasures. what the mender gives for each */
