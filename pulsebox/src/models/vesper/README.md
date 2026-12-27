@@ -155,3 +155,22 @@ Nothing in the game imports them. To use one: import `./cog2.js` beside `./cog.j
 Sound: everything goes through `music.n.out`, whose level is `music.level()` (volume squared, or nothing when off). The speaker opens the slider; M is on and off, minus and equals are down and up. Both are remembered in the browser.
 
 Passing the light (`ours_`, `SWAP`, `toss` in `battle.js`): the big blow of a skill landing on a weakness, on something still on its feet, earns another go, finishing blows included. If anyone else is standing, a sixth wing, gold, fades into the menu (key T), and picking it chooses a teammate the way any ally is chosen. Nobody can be handed it twice in one chain, and each hand-over adds `LIT` to what they hit for (`m.lit`), until the chain ends. Going again yourself adds nothing. An enemy already down gives nothing, so a chain always ends.
+
+## Menus: what each part is
+
+`flat.js` holds the flat drawing that `title.js` and `hold.js` share: `cutout()` (a person with a paper edge, baked once), `ring()`, `moth()`, `wax()`, and `gate()`, the first page of all: a moon with bites out of it, Vesper in one flat colour on a roof, and outlined words that fill with wax from the top and drain again. Any key, click or tap opens it like an eye. It shows once per visit, not on coming back to the title. That first press is also what lets the browser start the music.
+
+Pages (Crew, Pockets, Controls, Settings, Leave) fill the screen, with a very large heading, one line under it saying what the chosen thing does, and bars that run off the left edge. `PAGE` in `hold.js` says who stands on each one. The Crew page shows whoever is picked and takes their colours. `sittings()` in `battle.js` takes all the pictures behind the loading curtain, in both sets of clothes. On the Settings page, up and down moves between lines and left and right changes one.
+
+## Stores, for when they are made
+
+Not built. The owner sent reference videos for these; the ideas below are what to keep. The look must be our own.
+
+- Going in: the street closes with a slanted cut, then the shop from a fixed camera with Vesper at the counter, seen from behind. The keeper says a line or two, in a large picture at the side, before any list opens.
+- The menu lies over the shop, it does not replace it. The shop stays bright and visible behind.
+- Every shop has its own paper and its own things: the shop's bag or sign tilted in a corner, a few of its goods falling into place round the list, its own colours and lettering. No two shops share a frame.
+- The list drops in at an angle and settles level: small picture, name, price at the right. About six lines are seen at once, and the rest scroll. A new thing has a tag on it. The chosen line is a dark bar across the full width.
+- Beside the list: what the chosen thing does, and how many you have already. Money is always in the top corner, with what is being spent under it.
+- A shop that sells gear asks what kind first, then who it is for, and shows what that person has on now. Selling is in the same menu, by kind, with "sell all the treasures" as one line.
+- Leaving: it dims, the keeper asks if that is everything, Vesper's face comes in at the other side with Keep shopping or Leave, and there is one line of goodbye.
+- Our shops for this are on Tallow Market (`town.js`).
