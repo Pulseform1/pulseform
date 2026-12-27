@@ -24,7 +24,7 @@ export class Light {
   update(t, cam, dt, o = {}) {
     const s = sunDir(t), m = moonDir(t), W = this.w, y = Math.min(0, cam.y), day = smooth(-.10, .30, s[1]), low = 1 - smooth(.05, .5, s[1]), moon = moonLit(t) * smooth(-.05, .3, m[1]) * (1 - day), nt = 1 - day; this.day = day; this.night = nt;
     const d = day > .02 ? s : m, hx = d[0] * .74, hz = d[2] * .74, l = Math.min(.66, Math.hypot(hx, hz)) / (Math.hypot(hx, hz) || 1), sun = this.sun; sun.set(hx * l, 0, hz * l); sun.y = Math.sqrt(1 - sun.x * sun.x - sun.z * sun.z);
-    const warm = low * day, K = 2.85 * day * mix(1, .55, low), key = this.key; key[0] = K * mix(1, 1.05, warm) + moon * .050 + nt * .006; key[1] = K * mix(.97, .74, warm) + moon * .070 + nt * .010; key[2] = K * mix(.90, .52, warm) + moon * .105 + nt * .018;
+    const warm = low * day, K = 2.85 * day * mix(1, .55, low), key = this.key; key[0] = K * mix(1, 1.05, warm) + moon * .020 + nt * .003; key[1] = K * mix(.97, .74, warm) + moon * .029 + nt * .005; key[2] = K * mix(.90, .52, warm) + moon * .046 + nt * .010;
     { const b = this.bloom || 0; if (b) { key[0] += b * .06; key[1] += b * .30; key[2] += b * .42; } }   /* plankton lighting up around something very large */
     const lum = (key[0] * .2 + key[1] * .65 + key[2] * .15) / 2.8, glow = i => (lum * mix(1, key[i] / (key[1] + 1e-5), .55)), g = i => W.h[i] * W.k[i] * Math.exp(W.d[i] * y) * glow(i);
     put(0, cam.x, cam.y, cam.z, t % 3600); put(1, ...W.k, o.dry ? 1 : 0); put(2, ...W.d, (.35 + .65 * day) * smooth(75, 26, -y)); put(3, g(0), g(1), g(2), nt); put(4, sun.x, sun.y, sun.z); put(5, ...key); putW(27, cam.y);
