@@ -105,3 +105,7 @@ The demo opens outside: `Street`, an ordinary evening street with a brick office
 - `uW` (0 to 1) is how wrong the tower has gone. It follows the distance to the door, and the bricks, the holes they leave, the bend, the sky and the hum all read it. Everything moves on the graphics card. The rest of the city is black cut-outs on purpose, a placeholder.
 - The crowd is two instanced figures (body, clothes, hair). They have no collision and thin out close to the camera.
 - `plain.py` sculpts the everyday clothes on the same skeleton (`/tmp/vesper/plain/*.bin`), `person().wear(true)` puts them on. Coats, capes, masks and Vesper's braid are for the Keep only; they change just inside the door.
+
+## Faces (viewer.js, FACES / SKINF / HAIRF)
+
+A face is drawn, not lit. The shading is worked out in the head as it was sculpted, so shadows are simple shapes on purpose: fringe, one side of the nose, under nose, lip and jaw, plus a few thin lines (eye crease, nostrils). The light only picks the side. `FACES` holds each person's numbers (head size, fringe height, eye height, kind of hair, shade colour). Hair lights are thin slashes in clumps. Outlines of hair and skin are a darker version of their own colour, and none cross the front of a face.
