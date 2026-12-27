@@ -102,7 +102,9 @@ The game starts at home. `suburb.js` is Hollyhock Row, a small crammed neighbour
 - `station.js`: the station, the train, the shops on the square, and the blue house.
 - Shadows: `bake()` in `suburb.js` draws everything that stands still once from where the sun is, and every shader asks that picture (`sees()`). Move something and it needs baking again.
 
- The station at the top opens the map (`board()` and `LINE` in `battle.js`). School and Town are on it but do not run yet: give a stop a name in `LINE` and a place in `keep.outside()`. Town is not Downtown; Downtown (`street.js`) is where the tower is. Nobody can go indoors at home yet.
+ The station at the top opens the map (`board()` and `LINE` in `battle.js`). School and Town are on it but do not run yet: give a stop a name in `LINE` and a place in `keep.outside()`. Town is not Downtown; Downtown (`street.js`) is where the tower is. His house is `room.js`: one room, looked into through the wall that is not there (`eye`, and `indoors()` in `keep.js`); `near()` there lists what he can look at and what he thinks of it (`say`).
+
+He walks by himself (`alone` on a place). The other three stand by the tower door Downtown (`wait` in `street.js`), look round when he comes, and go in with him.
 
 ## Portraits (a study, not used by any page)
 
