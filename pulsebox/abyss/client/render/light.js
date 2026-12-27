@@ -32,7 +32,7 @@ export class Light {
     // how far the eyes have opened: brighter surroundings close them quickly, dark ones open them slowly
     const up = i => Math.exp(W.d[i] * y), L = (key[1] * up(1) * .75 + key[2] * up(2) * .25) / 2.8 + .0008; this.level = L; const inside = .20, want = clamp(.76 / Math.pow(o.dry ? mix(L, inside, .72) : L + (o.lamp || 0) * .0075 + (o.lit || 0) * .03, .52), .5, 22); this.exp += (want - this.exp) * (o.snap ? 1 : 1 - Math.exp(-dt * (want > this.exp ? .7 : 2.4))); putW(4, this.exp); put(27, up(0), up(1), up(2));
     // shafts of light: a pattern across the direction of the light that slides past as you move
-    const A = new THREE.Vector3(1, 0, 0).addScaledVector(sun, -sun.x).normalize(), B = new THREE.Vector3().crossVectors(sun, A); this.off = (cam.x * A.x + cam.y * A.y + cam.z * A.z) * .011 + (cam.x * B.x + cam.y * B.y + cam.z * B.z) * .017; put(25, A.x, A.y, A.z, this.off); put(26, B.x, B.y, B.z, .95 * (day + moon * .5) * smooth(70, 30, -y));
+    const A = new THREE.Vector3(1, 0, 0).addScaledVector(sun, -sun.x).normalize(), B = new THREE.Vector3().crossVectors(sun, A); this.off = (cam.x * A.x + cam.y * A.y + cam.z * A.z) * .011 + (cam.x * B.x + cam.y * B.y + cam.z * B.z) * .017; put(25, A.x, A.y, A.z, this.off); put(26, B.x, B.y, B.z, .95 * (day + moon * .5) * smooth(70, 30, -y) * (this.plain ? 0 : 1));
   }
-  current(x, z, k, stir = 0) { const l = Math.hypot(x, z) || 1; put(24, x / l, z / l, k, stir); }
+  current(x, z, k) { const l = Math.hypot(x, z) || 1; put(24, x / l, z / l, k, this.plain ? .38 : 1); }
 }

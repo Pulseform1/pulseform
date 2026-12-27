@@ -1,6 +1,8 @@
 // The camera: what is in the frame, how good a picture of it would be, and which of Ines's notes it answers.
 import * as THREE from 'three';
 import { SUBJECT } from '../../shared/data/subjects.js'; import { ALBUM } from '../../shared/save.js'; import { clamp, sat, smooth, lerp, damp } from '../../shared/rng.js';
+// a picture as a small file. Safari cannot write webp and would answer with a png ten times the size
+export const develop = (cv, f) => cv.toBlob(b => { if (b && b.type === 'image/webp') f(b); else cv.toBlob(j => { if (j || b) f(j || b); }, 'image/jpeg', .84); }, 'image/webp', .82);
 const v = new THREE.Vector3(), d = new THREE.Vector3(), f = new THREE.Vector3(), PW = 660, PH = 440, SMALL = new Set(['fish', 'animal']);
 export const FRAME = { h: .82, ratio: 1.5 };          // share of the view height the frame covers, and its shape
 export class Photo {
@@ -37,7 +39,7 @@ export class Photo {
     this.fire = 2; this.last = r; this.why = r ? null : b ? 'blur' : 'none'; G.bus.emit('snap', r, this.why);
   }
   // called right after the frame is drawn: copy the middle of it
-  capture() { if (!this.fire || --this.fire) return; const G = this.G, r = this.last, c = G.canvas, W = c.width, H = c.height; let h = H * FRAME.h, w = h * FRAME.ratio; if (w > W * .95) { w = W * .95; h = w / FRAME.ratio; } const g = this.cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, (W - w) / 2, (H - h) / 2, w, h, 0, 0, PW, PH); G.bus.emit('picture', this.cv, r); if (r) this.cv.toBlob(b => { if (b) G.pics.put(r.i, b); }, 'image/webp', .82); }
+  capture() { if (!this.fire || --this.fire) return; const G = this.G, r = this.last, c = G.canvas, W = c.width, H = c.height; let h = H * FRAME.h, w = h * FRAME.ratio; if (w > W * .95) { w = W * .95; h = w / FRAME.ratio; } const g = this.cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, (W - w) / 2, (H - h) / 2, w, h, 0, 0, PW, PH); G.bus.emit('picture', this.cv, r); if (r) develop(this.cv, b => G.pics.put(r.i, b)); }
   // pictures come home: they go into the album, and the notes they answer wait on the desk
   deliver() { this.wait = .9; }
   deliverNow() {

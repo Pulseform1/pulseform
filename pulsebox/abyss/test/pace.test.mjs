@@ -1,0 +1,17 @@
+// Machines on paper: does the game settle on an even picture, and does it stay there?
+import test from 'node:test'; import assert from 'node:assert/strict'; import { Pace } from '../client/core/pace.js';
+// cpu, gpu: milliseconds for one picture on Low at full size. q: how much lighter each step down is
+const LEVELS = ['lowest', 'low', 'medium', 'high'], COST = { lowest: [.6, .55], low: [1, 1], medium: [1.15, 1.7], high: [1.3, 3.2] };
+function run({ cpu, gpu, hz = 60, start = 'low', cap = 0, one = 0, secs = 90, noise = .12 }) {
+  let level = LEVELS.indexOf(start), seed = 7, moves = 0; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, p = new Pace({ size() { moves++; }, lighter() { if (!level) return false; level--; p.fresh(); return true; }, slow() { p.gave = true; } }); p.screen(Array.from({ length: 15 }, () => 1000 / hz + (rnd() - .5) * .4)); p.want(cap, one); p.top = 1.2; const V = 1000 / hz, tail = []; let t = 0, last = 0, busy = 0;
+  while (t < secs * 1000) { t += V; if (busy > t) continue; if (!p.due(t - last)) continue; const ms = t - last; last = t; const [a, b] = COST[LEVELS[level]], k = 1 + (rnd() - .5) * 2 * noise, c = cpu * a * k, g = gpu * b * p.dyn * p.dyn * k; p.cpu += (c - p.cpu) * .05; p.tick(ms); busy = t + Math.max(c, g) - .01; if (t > secs * 500) tail.push(ms); }
+  const mean = tail.reduce((a, b) => a + b, 0) / tail.length, uneven = tail.filter(m => Math.abs(m - p.n * V) > V * .5).length / tail.length; return { level: LEVELS[level], n: p.n, dyn: +p.dyn.toFixed(2), fps: 1000 / mean, uneven, gave: !!p.gave, hz: p.hz };
+}
+test('a machine that is fast enough stays at 60 and gets sharper', () => { const r = run({ cpu: 5, gpu: 6 }); assert.equal(r.n, 1); assert.equal(r.level, 'low'); assert.ok(r.dyn >= 1.15, 'sharper: ' + r.dyn); assert.ok(r.uneven < .02); });
+test('a Chromebook with a slow graphics chip gives up sharpness, not smoothness', () => { const r = run({ cpu: 9, gpu: 21 }); assert.equal(r.n, 1); assert.ok(r.fps > 57, 'fps ' + r.fps); assert.ok(r.uneven < .05, 'uneven ' + r.uneven); });
+test('an old Chromebook gets the lightest picture', () => { const r = run({ cpu: 21, gpu: 30 }); assert.equal(r.level, 'lowest'); assert.ok(r.uneven < .06, 'uneven ' + r.uneven); assert.ok(r.fps > 29); });
+test('a very old machine runs at an even 30 instead of an uneven 40', () => { const r = run({ cpu: 40, gpu: 40 }); assert.equal(r.level, 'lowest'); assert.equal(r.n, 2); assert.ok(r.uneven < .05, 'uneven ' + r.uneven); assert.ok(Math.abs(r.fps - 30) < 1.2); });
+test('a MacBook with a 120 Hz screen runs at an even 120 or 60, never in between', () => { const a = run({ cpu: 1.6, gpu: 2.2, hz: 120, start: 'medium', one: 3 }), b = run({ cpu: 4, gpu: 5, hz: 120, start: 'medium', one: 9 }); assert.equal(a.n, 1); assert.ok(a.fps > 116); assert.equal(b.n, 2); assert.ok(Math.abs(b.fps - 60) < 2); assert.ok(b.uneven < .03); });
+test('the limit in the settings is kept on every screen', () => { assert.equal(run({ cpu: 2, gpu: 2, cap: 30 }).n, 2); assert.equal(run({ cpu: 2, gpu: 2, hz: 120, cap: 30 }).n, 4); assert.equal(run({ cpu: 2, gpu: 2, hz: 120, cap: 60 }).n, 2); assert.equal(run({ cpu: 2, gpu: 2, cap: 60 }).n, 1); });
+test('a screen that only does 30 is not mistaken for a slow machine', () => { const r = run({ cpu: 5, gpu: 6, hz: 30 }); assert.equal(r.level, 'low'); assert.equal(r.n, 1); assert.ok(!r.gave); });
+test('a machine that nothing helps is told so', () => { assert.ok(run({ cpu: 150, gpu: 150 }).gave); });

@@ -1,14 +1,15 @@
 // What the player and the boat bump into: ground, boxes that come with buildings, and round things such as trunks and boulders.
 import * as THREE from 'three';
-const v = new THREE.Vector3(), CELL = 12;
+const v = new THREE.Vector3(), N = new THREE.Vector3(), CELL = 12;
 export class Collider {
-  constructor(world) { this.W = world; this.grid = new Map(); this.flora = null; this.n = 0; }
-  cells(x0, z0, x1, z1, f) { for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) f(i + ',' + j); }
+  constructor(world) { this.W = world; this.grid = new Map(); this.flora = null; this.n = 0; this.mark = 0; this.hits = []; }
+  cells(x0, z0, x1, z1, f) { for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) f((i + 2048) * 4096 + j + 2048); }
   addBox(matrix, surface = 'wood') {   // matrix of a unit cube
     const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); matrix.decompose(p, q, s); const h = s.clone().multiplyScalar(.5), inv = new THREE.Matrix4().compose(p, q, new THREE.Vector3(1, 1, 1)).invert(), fwd = new THREE.Matrix4().compose(p, q, new THREE.Vector3(1, 1, 1)); h.x = Math.abs(h.x); h.y = Math.abs(h.y); h.z = Math.abs(h.z);
     const b = new THREE.Box3(); for (let i = 0; i < 8; i++) b.expandByPoint(v.set(i & 1 ? h.x : -h.x, i & 2 ? h.y : -h.y, i & 4 ? h.z : -h.z).applyMatrix4(fwd)); const o = { inv, fwd, h, b, surface, id: this.n++, on: true }; this.cells(b.min.x, b.min.z, b.max.x, b.max.z, k => { if (!this.grid.has(k)) this.grid.set(k, []); this.grid.get(k).push(o); }); return o;
   }
-  near(x, z, r) { const s = new Set(); this.cells(x - r, z - r, x + r, z + r, k => { for (const o of this.grid.get(k) || []) if (o.on) s.add(o); }); return s; }
+  // everything that may be within r. The list is used again by the next call: go through it at once, do not keep it
+  near(x, z, r) { const L = this.hits, m = ++this.mark; L.length = 0; for (let j = Math.floor((z - r) / CELL), J = Math.floor((z + r) / CELL); j <= J; j++) for (let i = Math.floor((x - r) / CELL), I = Math.floor((x + r) / CELL); i <= I; i++) { const c = this.grid.get((i + 2048) * 4096 + j + 2048); if (c) for (let k = 0; k < c.length; k++) { const o = c[k]; if (o.on && o.mark !== m) { o.mark = m; L.push(o); } } } return L; }
   // push a ball out of a box. returns the depth and leaves the direction in out
   ball(o, x, y, z, r, out) {
     if (x + r < o.b.min.x || x - r > o.b.max.x || y + r < o.b.min.y || y - r > o.b.max.y || z + r < o.b.min.z || z - r > o.b.max.z) return 0; v.set(x, y, z).applyMatrix4(o.inv); const h = o.h, cx = Math.max(-h.x, Math.min(h.x, v.x)), cy = Math.max(-h.y, Math.min(h.y, v.y)), cz = Math.max(-h.z, Math.min(h.z, v.z)); let dx = v.x - cx, dy = v.y - cy, dz = v.z - cz, d = Math.hypot(dx, dy, dz);
@@ -26,5 +27,9 @@ export class Collider {
   // push a hull made of balls; returns total push
   hull(points, r, out) { out.set(0, 0, 0); const n = new THREE.Vector3(); for (const p of points) { for (const o of this.near(p.x, p.z, r)) { const d = this.ball(o, p.x, p.y, p.z, r, n); if (d > 0) { const l = Math.hypot(n.x, n.z) || 1; out.x += n.x / l * d; out.z += n.z / l * d; } } if (this.flora) for (const [x, y, z, R, H] of this.flora.solids(p.x, p.z, r)) { if (y + H < -.2) continue; const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), m = R + r * .7; if (d < m && d > 1e-4) { out.x += dx / d * (m - d); out.z += dz / d * (m - d); } } } return out.lengthSq() > 0; }
   // first hit along a ray against ground and boxes, for the camera
-  ray(a, dir, max, r = .16) { const n = new THREE.Vector3(), st = .14; for (let t = .25; t < max; t += st) { const x = a.x + dir.x * t, y = a.y + dir.y * t, z = a.z + dir.z * t; if (y < this.W.height(x, z) + r) return t - st; for (const o of this.near(x, z, r)) if (this.ball(o, x, y, z, r, n) > 0) return t - st; } return max; }
+  // Small steps near things, long ones over open ground; the last long step is then taken again in halves
+  ray(a, dir, max, r = .16) {
+    const W = this.W, dx = dir.x, dy = dir.y, dz = dir.z, hit = t => { const x = a.x + dx * t, y = a.y + dy * t, z = a.z + dz * t; this.gap = y - W.height(x, z) - r; if (this.gap < 0) return true; const L = this.near(x, z, r); this.busy = L.length > 0; for (let k = 0; k < L.length; k++) if (this.ball(L[k], x, y, z, r, N) > 0) return true; return false; };
+    for (let t = .25, st = .14; t < max; t += st) { if (hit(t)) { if (st < .2) return t - .14; let lo = t - st, hi = t; for (let k = 0; k < 4; k++) { const m = (lo + hi) / 2; if (hit(m)) hi = m; else lo = m; } return lo; } st = this.busy ? .14 : Math.min(1, Math.max(.14, this.gap * .45)); } return max;
+  }
 }

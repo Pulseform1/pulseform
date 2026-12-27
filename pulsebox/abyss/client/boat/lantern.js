@@ -50,6 +50,7 @@ export class Lantern {
     const L = G.lamps, a = this.at; if (h < 2 && I > .02) { this.world(v.set(0, -1.3, 0), w); L.add(w, 11 + st.lights * 4, n.set(0, -1, 0), .75, 3.1 * I, 2.75 * I, 2.1 * I, 0, 1.2); this.world(a.search_l ? v.set(0, a.search_l.p.y, a.search_l.p.z) : v.set(0, -.7, 8.3), w); n.set(0, -.12, 1).applyQuaternion(this.quat).normalize(); L.add(w, 24 + st.lights * 9, n, .16, 7 * I, 6.5 * I, 5.4 * I, 0, this.pilot ? 3 : 1); }
     if (inside || d < 6) for (const k of ['lamp_helm', 'lamp_lab', 'lamp_wet', 'lamp_quarters']) { if (!a[k]) continue; const l = this.world(v.copy(a[k].p), w); if (l.distanceTo(cam) > 7) continue; L.add(l, 7.5, null, 0, 2.5 * C, 1.85 * C, 1.12 * C, 1, inside ? 9 : .5); }
     if (this.below) { this.world(this.below, w); L.add(w, 13, null, 0, 3.4, 4.2, 4, 0, 45); G.halos.add(w.x, w.y, w.z, 1.5, 1.5, 1.8, 1.7); }   /* somebody with a lamp, under the floor */
+    if (this.root.visible) this.root.updateMatrixWorld(true);
     // halos around the lamps outside, and the red light on the mast
     const H = G.halos, hal = (k, s, r, g, b) => { if (!a[k]) return; this.world(v.copy(a[k].p), w); H.add(w.x, w.y, w.z, s, r, g, b); }; if (!inside && d < 160) { const q2 = .5 * K * (.4 + dark); for (let i = 1; i < 5; i++) hal('flood_' + i, .55, q2, q2 * .88, q2 * .66); for (const k of ['search_l', 'search_r', 'tower_l', 'tower_r']) hal(k, .8, q2 * 1.6, q2 * 1.5, q2 * 1.25); const b = Math.pow(Math.max(0, Math.sin(this.t * 1.7)), 6) * K; hal('beacon', .9, 1.4 * b, .10 * b, .06 * b); }
   }

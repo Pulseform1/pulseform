@@ -2,7 +2,9 @@
 // more brightness steps and add a glow around bright things.
 import * as THREE from 'three';
 import { SEA, WATER, OUT, TONE, F, put } from './sea.js'; import { setQ, depthMat } from './seamat.js'; import { bake } from './bake.js'; import { Shadow } from './shadow.js'; import { Light } from './light.js'; import { pass, draw, rt, triangle, HASH } from './gpu.js';
+export const ORDER = ['lowest', 'low', 'medium', 'high', 'ultra'];
 export const PRESETS = {
+  lowest: { name: 'Lowest', about: 'Very old or very cheap laptops', scale: .62, dpr: 1, hdr: false, vfog: true, lamps: 2, taps: 1, nmap: false, gloss: false, shafts: true, plain: true, shadow: 1024, reach: 24, every: 3, bloom: 0, veg: .5, near: .62, view: 80, tex: 512, snow: 200, crowd: .4 },
   low: { name: 'Low', about: 'School Chromebooks and older laptops', scale: .75, dpr: 1, hdr: false, vfog: true, lamps: 2, taps: 1, nmap: false, gloss: false, shafts: true, shadow: 1024, reach: 24, every: 3, bloom: 0, veg: .72, near: .75, view: 105, tex: 512, snow: 420, crowd: .6 },
   medium: { name: 'Medium', about: 'Newer laptops and phones', scale: .9, dpr: 1, hdr: false, lamps: 3, taps: 1, nmap: true, gloss: true, shafts: true, shadow: 1024, reach: 26, every: 2, bloom: 0, veg: .9, near: 1.3, view: 130, tex: 1024, snow: 800, crowd: .8 },
   high: { name: 'High', about: 'Computers with a graphics card', scale: 1, dpr: 1.25, hdr: true, lamps: 4, taps: 4, nmap: true, gloss: true, shafts: true, shadow: 2048, reach: 32, every: 1, bloom: 4, veg: 1.1, near: 1.55, view: 160, tex: 2048, snow: 1300, crowd: 1 },
@@ -29,15 +31,17 @@ void main(){ vec2 u = vUv; vec4 m = texture(uT, u); float n = texture(uT, u + ve
   if (r > max(.035, hi * .13)) { float nw = texture(uT, u + vec2(-uPx.x, uPx.y)).a, ne = texture(uT, u + uPx).a, sw = texture(uT, u - uPx).a, se = texture(uT, u + vec2(uPx.x, -uPx.y)).a; vec2 d = vec2(-((nw + ne) - (sw + se)), ((nw + sw) - (ne + se))); float k = max((nw + ne + sw + se) * .03125, .0078); d = clamp(d / (min(abs(d.x), abs(d.y)) + k), -8., 8.) * uPx; vec4 a = .5 * (texture(uT, u + d * (1./3. - .5)) + texture(uT, u + d * (2./3. - .5))), b = a * .5 + .25 * (texture(uT, u - d * .5) + texture(uT, u + d * .5)); c = (b.a < lo || b.a > hi) ? a.rgb : b.rgb; }
   else c = clamp(c * (1. + (m.a * 4. - n - s - e - w) * uSharp / max(m.a, .06)), 0., 1.);
   vec2 v = u - .5; c *= 1. - dot(v, v) * uVig; c = mix(c, uTint.rgb, uTint.a); c += (hash12(gl_FragCoord.xy + fract(uTime) * 91.) - .5) * uGrain; o0 = vec4(c, 1.); }`;
+// the lowest setting leaves the edges as they are and only copies the picture
+const COPY = `uniform sampler2D uT; uniform float uTime, uVig, uGrain; uniform vec4 uTint; ${HASH} void main(){ vec3 c = texture(uT, vUv).rgb; vec2 v = vUv - .5; c *= 1. - dot(v, v) * uVig; c = mix(c, uTint.rgb, uTint.a); c += (hash12(gl_FragCoord.xy + fract(uTime) * 91.) - .5) * uGrain; o0 = vec4(c, 1.); }`;
 export class Renderer {
   constructor(canvas, preset, opt = {}) {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, depth: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.preserve }); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = false; r.info.autoReset = false; r.autoClear = false; r.setClearColor(0, 0);
-    this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(68, 1, .06, 420); this.light = new Light(); this.casters = []; this.dyn = 1; this.baked = bake(r); this.shadow = new Shadow(r);
+    this.scene = new THREE.Scene(); this.scene.matrixWorldAutoUpdate = false; /* whoever moves something updates it */ this.farK = 1; this.camera = new THREE.PerspectiveCamera(68, 1, .06, 420); this.light = new Light(); this.casters = []; this.dyn = 1; this.baked = bake(r); this.shadow = new Shadow(r);
     this.back = new THREE.Mesh(triangle, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...SEA }, vertexShader: 'out vec3 vR; void main(){ gl_Position = vec4(position.xy, 1., 1.); vR = transpose(mat3(viewMatrix)) * vec3(position.x / projectionMatrix[0][0], position.y / projectionMatrix[1][1], -1.); }', fragmentShader: BACK, depthWrite: false, depthFunc: THREE.LessEqualDepth, toneMapped: false })); this.back.material.name = 'open_water'; this.back.frustumCulled = false; this.back.renderOrder = 50; this.scene.add(this.back);
-    const px = () => ({ value: new THREE.Vector2() }); this.fu = { uT: { value: null }, uPx: px(), uTime: { value: 0 }, uSharp: { value: .22 }, uVig: { value: .55 }, uGrain: { value: .012 }, uTint: { value: new THREE.Vector4(0, 0, 0, 0) } }; this.fxaa = pass(FXAA, this.fu); this.setQuality(typeof preset === 'string' ? PRESETS[preset] : preset);
+    const px = () => ({ value: new THREE.Vector2() }); this.fu = { uT: { value: null }, uPx: px(), uTime: { value: 0 }, uSharp: { value: .22 }, uVig: { value: .55 }, uGrain: { value: .012 }, uTint: { value: new THREE.Vector4(0, 0, 0, 0) } }; this.fxaa = pass(FXAA, this.fu); this.copy = pass(COPY, this.fu); this.setQuality(typeof preset === 'string' ? PRESETS[preset] : preset);
   }
   setQuality(q) {
-    this.q = q; setQ({ lamps: q.lamps, taps: q.taps, nmap: q.nmap, gloss: q.gloss, shafts: q.shafts, hdr: q.hdr, vfog: !!q.vfog }); const D = this.back.material.defines = {}; if (q.hdr) D.HDR = 1; if (q.shafts) D.SHAFTS = 1; this.back.material.needsUpdate = true; this.shadow.quality(q.shadow, q.reach, q.every);
+    const o = this.q; this.q = q; const same = o && ['lamps', 'taps', 'nmap', 'gloss', 'shafts', 'hdr', 'vfog'].every(k => !!o[k] === !!q[k] && (typeof o[k] !== 'number' || o[k] === q[k])); if (!same) { setQ({ lamps: q.lamps, taps: q.taps, nmap: q.nmap, gloss: q.gloss, shafts: q.shafts, hdr: q.hdr, vfog: !!q.vfog }); const D = this.back.material.defines = {}; if (q.hdr) D.HDR = 1; if (q.shafts) D.SHAFTS = 1; this.back.material.needsUpdate = true; } this.shadow.quality(q.shadow, q.reach, q.every);
     if (q.hdr && !this.comb) { const px = () => ({ value: new THREE.Vector2() }); this.down = pass(DOWN, { uT: { value: null }, uPx: px(), uFirst: { value: 0 } }); this.up = pass(UP, { uT: { value: null }, uB: { value: null }, uPx: px() }); this.comb = pass(COMB, { uT: { value: null }, uBloom: { value: null }, uK: { value: .10 }, F: SEA.F }); } if (this.cssW) this.resize(this.cssW, this.cssH, true);
   }
   resize(w, h, force) {
@@ -58,6 +62,6 @@ export class Renderer {
     const r = this.r, cam = this.camera, q = this.q; r.info.reset(); cam.updateMatrixWorld(); this.shadow.update(this.casters, cam.position, this.light.sun, this.shadowK ?? 0); this.world();
     let src = this.A; if (q.hdr) { const n = this.bl.length; let s = this.A.texture, w = this.W, h = this.H; for (let i = 0; i < n; i++) { const u = this.down.uniforms; u.uT.value = s; u.uPx.value.set(1 / w, 1 / h); u.uFirst.value = i ? 0 : 1; draw(r, this.down, this.bl[i]); s = this.bl[i].texture; w = this.bl[i].width; h = this.bl[i].height; } for (let i = n - 2; i >= 0; i--) { const u = this.up.uniforms, f = i === n - 2 ? this.bl[n - 1] : this.bu[i + 1]; u.uT.value = f.texture; u.uB.value = this.bl[i].texture; u.uPx.value.set(.5 / f.width, .5 / f.height); draw(r, this.up, this.bu[i]); }
       const u = this.comb.uniforms; u.uT.value = this.A.texture; u.uBloom.value = this.bu[0].texture; draw(r, this.comb, this.ldr); src = this.ldr; }
-    this.fu.uT.value = src.texture; this.fu.uPx.value.set(1 / this.W, 1 / this.H); this.fu.uTime.value = F[3]; draw(r, this.fxaa, null);
+    this.fu.uT.value = src.texture; this.fu.uPx.value.set(1 / this.W, 1 / this.H); this.fu.uTime.value = F[3]; draw(r, q.plain ? this.copy : this.fxaa, null);
   }
 }

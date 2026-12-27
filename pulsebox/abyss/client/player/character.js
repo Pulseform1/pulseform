@@ -21,7 +21,7 @@ export class Character {
   // Anything that bends a bone by hand calls touch first. The mixer only rewrites bones whose clip value changed, so without this a still clip would let small bends pile up
   touch(b) { if (b && !this.saved.has(b)) this.saved.set(b, (b.userData.q0 ||= new THREE.Quaternion()).copy(b.quaternion)); }
   update(dt) {
-    for (const [b, k] of this.saved) b.quaternion.copy(k); this.saved.clear();
+    this.frameN = (this.frameN || 0) + 1; for (const [b, k] of this.saved) b.quaternion.copy(k); this.saved.clear();
     if (this.once && !this.onceHold && this.mixer.time > this.onceEnd) { this.once.fadeOut(.2); this.cur?.setEffectiveWeight(1); this.cur?.fadeIn(.2); this.once = null; } this.mixer.update(dt);
     const s = this.bones.spine_03, h = this.bones.head; if (this.look.on && h && s) { const y = Math.max(-1.1, Math.min(1.1, this.look.yaw)), p = Math.max(-.8, Math.min(.8, this.look.pitch)); this.turn(s, y * .3, p * .25); this.turn(h, y * .5, p * .5); } if (this.hidden && h) h.scale.setScalar(1e-4); else if (h) h.scale.setScalar(1);
   }
@@ -37,14 +37,15 @@ export class Character {
   // The bar goes through the grip marker in the palm. The wrist follows the forearm as far as a wrist can; the rest of the angle lies across the palm.
   grab(side, point, axis, pole, w = 1, curl = 1, stretch = .06) {
     const B = this.bones, H = B['hand_' + side], F = B['lowerarm_' + side], S = B['upperarm_' + side], G = this.grips?.[side]; if (!H || !F || !S || !G || w <= .02) return; const V = () => new THREE.Vector3(), at = o => V().setFromMatrixPosition(o.matrixWorld), y = axis.clone().normalize().negate(), gi = G.quaternion.clone().invert(), gy = V().set(0, 1, 0).applyQuaternion(G.quaternion), sh = at(S), len = sh.distanceTo(at(F)) + at(F).distanceTo(at(H)), Q = new THREE.Quaternion(), Q0 = new THREE.Quaternion(), M = new THREE.Matrix4();
-    let f = point.clone().sub(sh).addScaledVector(pole, -.18).normalize(); const spot = V();
-    for (let i = 0; i < 3; i++) {
+    const old = (this.fk ||= {})[side], RQ = this.root.getWorldQuaternion(new THREE.Quaternion()); let f = old && old.n === this.frameN - 1 ? old.v.clone().applyQuaternion(RQ) : point.clone().sub(sh).addScaledVector(pole, -.18).normalize(); const spot = V(), steps = old && old.n === this.frameN - 1 ? 1 : 3;
+    for (let i = 0; i < steps; i++) {
       const z = f.clone().addScaledVector(y, -f.dot(y)).normalize(), x = V().crossVectors(y, z); Q.setFromRotationMatrix(M.makeBasis(x, y, z)).multiply(gi);   /* hand squarely on the bar */
       { /* straight wrist, rolled so the marker's axis leans the way the bar does */ const up = y.clone().addScaledVector(f, -y.dot(f)); if (up.lengthSq() < .02) up.addScaledVector(V().set(0, 1, 0), .3); up.addScaledVector(f, -up.dot(f)).normalize(); const X = V().crossVectors(f, up), roll = new THREE.Quaternion().setFromAxisAngle(V().set(0, 1, 0), Math.atan2(gy.x, gy.z)); Q0.setFromRotationMatrix(M.makeBasis(X, f, up)).multiply(roll.invert()); if (Q0.dot(Q) < 0) Q0.set(-Q0.x, -Q0.y, -Q0.z, -Q0.w); }
       const a = Q0.angleTo(Q), k = a > .62 ? .62 / a : 1; Q0.slerp(Q, k); spot.copy(G.position).applyQuaternion(Q0).negate().add(point);
       if (i === 0) { const d = spot.distanceTo(sh) - len * .985; if (d > 0 && stretch) { this.shift(side, spot.clone().sub(sh).normalize().multiplyScalar(Math.min(d, stretch))); sh.copy(at(S)); } }
       this.reach(side, spot, pole, w, Q0); f = at(H).sub(at(F)).normalize();
     }
+    this.fk[side] = { v: f.clone().applyQuaternion(RQ.invert()), n: this.frameN };
     const fist = this.fist[side]; for (const n in fist) { this.touch(B[n]); B[n].quaternion.slerp(fist[n], w * curl); } H.updateWorldMatrix(false, true);
   }
   // diving gear made for this body: tank and harness, fins, and a mask on the head. Hidden until worn

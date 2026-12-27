@@ -9,7 +9,7 @@ export const putW = (i, w) => { F[i * 4 + 3] = w; };
 put(0, .001, -20, 0, 0);
 // 0 camera, time | 1 loss along the view, camera inside the boat | 2 loss from above, strength of the moving light | 3 glow of the water, night
 // 4 way to the light, exposure | 5 light at the surface, shadow strength | 6 soft light from above, sparkle at night | 7 soft light from below, glow towards the sun
-// 8-10 world to shadow map | 11 shadow texel, middle x, middle z, radius | 12-23 lamps: place + 1/range, way + kind, colour + zone | 24 current x, z, strength, stir
+// 8-10 world to shadow map | 11 shadow texel, middle x, middle z, radius | 12-23 lamps: place + 1/range, way + kind, colour + zone | 24 current x, z, strength, how far the fine grain of the ground reaches
 // 25 shaft pattern: two axes across the light | 26 second axis, shaft strength | 27 light level at the camera (three colours), camera height
 export const WATER = /* glsl */`
 uniform vec4 F[${NF}]; uniform sampler2D tCaus;
@@ -23,7 +23,7 @@ uniform vec4 F[${NF}]; uniform sampler2D tCaus;
 #define uSun F[4].xyz
 vec3 waterGlow(vec3 ray){ float m = max(dot(ray, uSun), 0.); m *= m; m *= m; vec3 g = uBG / (uK - uKd * ray.y * .96); return g * (1. + F[7].w * m); }
 #ifdef SHAFTS
-float shafts(vec3 ray){ vec2 q = vec2(dot(ray, F[25].xyz), dot(ray, F[26].xyz)); float l = length(q); q /= max(l, 1e-3); vec2 o = vec2(F[25].w, F[25].w * .37); float a = textureLod(tCaus, q * .13 + o + uTime * .0011, 4.2).r, b = textureLod(tCaus, vec2(-q.y, q.x) * .34 - o * 1.7 + uTime * .0019, 3.).r; float up = smoothstep(-.45, .80, dot(ray, uSun)); return clamp(a * b * 11. - .56, -.35, 1.15) * up * smoothstep(.0, .30, l) * F[26].w; }
+float shafts(vec3 ray){ if (F[26].w < .002) return 0.; vec2 q = vec2(dot(ray, F[25].xyz), dot(ray, F[26].xyz)); float l = length(q); q /= max(l, 1e-3); vec2 o = vec2(F[25].w, F[25].w * .37); float a = textureLod(tCaus, q * .13 + o + uTime * .0011, 4.2).r, b = textureLod(tCaus, vec2(-q.y, q.x) * .34 - o * 1.7 + uTime * .0019, 3.).r; float up = smoothstep(-.45, .80, dot(ray, uSun)); return clamp(a * b * 11. - .56, -.35, 1.15) * up * smoothstep(.0, .30, l) * F[26].w; }
 #endif
 // T: what the water between a point and the eye lets through. g: the water's own light on the way
 void waterParts(vec3 p, out vec3 T, out vec3 g){ vec3 d = p - uCam; float L = length(d); vec3 ray = d / max(L, 1e-4); T = exp(-uK * L); g = waterGlow(ray) * max(1. - T * exp(uKd * d.y), 0.);
