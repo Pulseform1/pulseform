@@ -96,7 +96,7 @@ Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bo
 
 ## The line: home, school, town, Downtown
 
-The game starts at home. `suburb.js` is Hollyhock Row, a small crammed neighbourhood late in the afternoon: `LANES` is where you can walk, `PLOTS` is one row per house, and each house is made from its plot. His own house is the blue one at the bottom of the lane with the moth window.
+The game starts in his room, beside the bed (`room.js`); the first time he goes out you see the neighbourhood from above. `suburb.js` is Hollyhock Row, a small crammed neighbourhood late in the afternoon: `LANES` is where you can walk, `PLOTS` is one row per house, and each house is made from its plot. His own house is the blue one at the bottom of the lane with the moth window.
 
 - `homes.js`: the tools (`kit()`), the wall and glass shaders, and houses in five manners (`MANNER`: timbered cottage, painted boards, brick, modern, old shop-house). Walls are told what they are made of (`KIND`); rooms behind windows are worked out in the shader.
 - `station.js`: the station, the train, the shops on the square, and the blue house.
