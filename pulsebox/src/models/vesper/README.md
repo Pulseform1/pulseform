@@ -96,7 +96,7 @@ Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bo
 
 ## The front page
 
-`title.js`: `Title` is a place with its own camera (`shot`) and its own way of moving people (`cast`), and a moth, torn silk and wax worked out in one shader; `front()` is the menu over it. `HOST` says who stands there for each line of the menu (`ITEMS`), how, and how near; colours are each one's own from `party.js`. `poster()` and `unposter()` in `battle.js` put it up behind the loading curtain and take it down. Begin starts the day in his room, The Keep goes straight to floor 1. It is skipped when `window.STILL` is set (the test clock) unless `window.TITLE` is too.
+`title.js`: `Title` is a place with its own camera (`shot`) and its own way of moving people (`cast`), and a moth, torn silk and wax worked out in one shader; `front()` is the menu over it. Only Vesper is on it: `STAND` says how he stands for each line of the menu. (`HOST` is for the pictures in `hold.js`.) `poster()` and `unposter()` in `battle.js` put it up behind the loading curtain and take it down. Begin starts the day in his room. The tower can only be reached by walking there. It is skipped when `window.STILL` is set (the test clock) unless `window.TITLE` is too.
 
 ## The menu in the game
 
