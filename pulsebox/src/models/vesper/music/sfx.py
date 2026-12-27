@@ -87,6 +87,10 @@ X['doom'] = room(at(boom(28, 2.4, .70), (0, hiss(1.8, [(0, 2600), (.2, 700), (1,
 X['title'] = room(at(swing(.30, 600, 3500, .85, .6), (.25, boom(36, 1.5, .42), 1.1), (.25, struck(1.8, 220, IRON, .5), .5), (.25, chord(['A2', 'E3', 'C4'], 2, .6), .7)), 1.9, .32), -13
 win = [('A4', 0), ('C5', .13), ('E5', .26), ('A5', .39), ('G5', .65), ('A5', .78), ('C6', .91), ('E6', 1.17)]; X['win'] = room(at(np.zeros(10), *[(w, at(ping(N[n], 1.5, .45), (0, np.tanh(1.6*tone(.5, N[n]/2, (1, .6, .4, .3)))*env(.5, .008, .16), .45)), .8) for n, w in win], (1.17, chord(['A3', 'E4', 'A4', 'C5', 'E5'], 2.4, .9), .9), (1.17, boom(50, .9, .24), .6), (1.17, hiss(1.8, [(0, 9000), (1, 6000)], .5)*env(1.8, .01, .5), .3)), 2.2, .34), -14
 X['lose'] = room(at(np.zeros(10), *[(.34*i, chord([n], 2.0, .6), .8) for i, n in enumerate(['E4', 'C4', 'A3'])], (1.02, boom(34, 1.6, .4), .9), (1.02, chord(['A2', 'E3'], 2.2, .8), .8)), 2.2, .36, 3200), -16
+# ---- on foot in the Keep: a boot on stone, a shape noticing you, and the blow that stops everything
+X['step'] = room(at(thump(.10, 190, 95, .022, 1.2)*.8, (0, flick(.05, 2600, .010), .5), (.012, flick(.05, 5200, .012), .22)), .5, .20), -34
+X['alert'] = room(at(ping(N['E5'], .5, .10), (.07, ping(N['B4']*1.06, .6, .14)), (0, swing(.22, 700, 3200, .5), .35)), .7, .25), -20
+X['clash'] = room(at(struck(1.6, 392, IRON, .42), (0, thump(.5, 210, 42, .13, 2.4), 1.3), (0, crack(.5, 160, .10), .6), (0, flick(.12, 6200, .03), 1.0), (.05, swing(.7, 5200, 700, .15, .7), .5)), 1.6, .34), -13
 # ---- even them out: the loudest 60 ms of each, as an ear would weigh it, is put where it was asked to be
 bk, ak = S.butter(1, 1700/(R/2), 'high'); bl, al = S.butter(2, 90/(R/2), 'high'); ear = lambda x: S.lfilter(bl, al, x+.55*S.lfilter(bk, ak, x, axis=0), axis=0)
 gap = int(.09*R); parts = [np.zeros((int(.5*R), 2))]; parts[0][int(.2*R)] = .9; pos = {}; at_ = len(parts[0]); w = int(.06*R)

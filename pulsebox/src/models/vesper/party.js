@@ -18,39 +18,39 @@ export const slits = (kind, c, k = 1) => [1, -1].map(s => `<g transform="scale($
 
 export const FOLK = [
   { id: 'vesper', n: 'Vesper', kind: 'moth', cog: null, who: 'Lantern Queen', call: 'Call the Lantern Queen', hp: 320, gl: 110, ac: '#6fe6bd', ac2: '#c9ffe9', un: '#8a45f0', deep: '#58d9ad', dark: '#2a1440',
-    atk: ['Attack', 'Throw a card'], trick: ['steal', 'Steal', 'Take back glow'], sk: [
-      { k: 'summon', n: 'Moon Scythe', el: 'slash', hp: 34, d: 'Two great crescents close into a full moon. Heavy.', h: [66, 66, 96] },
-      { k: 'rush', n: 'Crescent Rush', el: 'slash', hp: 20, d: 'She cuts past and back. The wounds open late.', h: [26, 26, 32, 62] },
-      { k: 'fire', n: 'Lantern Blaze', el: 'fire', c: 12, d: 'Three burning lights thrown from her lantern.', h: [24, 24, 24, 76] },
-      { k: 'dusk', all: 1, n: 'Dusk Wings', el: 'moon', c: 14, d: 'Three wingbeats of pure night, and a storm of moths.', h: [20, 20, 20, 66] },
-      { k: 'eclipse', all: 1, n: 'Eclipse', el: 'moon', c: 32, d: 'The moon goes out. Then all of its light returns at once.', h: [240] }] },
+    atk: ['Attack', 'Throw three cards'], trick: ['steal', 'Steal', 'Hit and steal glow'], sk: [
+      { k: 'summon', n: 'Moon Scythe', el: 'slash', hp: 34, d: 'Heavy slash damage to one enemy.', h: [66, 66, 96] },
+      { k: 'rush', n: 'Crescent Rush', el: 'slash', hp: 20, d: 'Medium slash damage to one enemy. Hits four times.', h: [26, 26, 32, 62] },
+      { k: 'fire', n: 'Lantern Blaze', el: 'fire', c: 12, d: 'Medium fire damage to one enemy.', h: [24, 24, 24, 76] },
+      { k: 'dusk', all: 1, n: 'Dusk Wings', el: 'moon', c: 14, d: 'Medium moon damage to all enemies.', h: [20, 20, 20, 66] },
+      { k: 'eclipse', all: 1, n: 'Eclipse', el: 'moon', c: 32, d: 'Heavy moon damage to all enemies.', h: [240] }] },
   { id: 'harrow', n: 'Harrow', kind: 'wolf', cog: 'gate', who: 'Old Gatebreaker', call: 'Call Old Gatebreaker', hp: 430, gl: 64, ac: '#ffe14a', ac2: '#fff6bd', un: '#2f5cf0', deep: '#f0bf24', dark: '#101c4d',
-    atk: ['Attack', 'One, two, uppercut'], blow: [[.62, 18], [.80, 18], [1.08, 28]], trick: ['taunt', 'Taunt', 'Make them hit you'], sk: [
-      { k: 'gate_break', n: 'Railbreaker', el: 'hit', hp: 30, d: 'Left, right, and then both fists through the floor.', h: [44, 44, 118] },
-      { k: 'gate_charge', all: 1, n: 'Pack Rush', el: 'hit', hp: 44, d: 'He goes through all of them. He does not go round.', h: [30, 30, 96] },
-      { k: 'gate_bolt', n: 'Storm Collar', el: 'bolt', c: 10, d: 'Pulls one bolt out of the sky and puts it where he likes.', h: [28, 36, 92] },
-      { k: 'gate_storm', all: 1, n: 'Thunder Run', el: 'bolt', c: 18, d: 'The whole storm follows his fist down.', h: [24, 30, 74] },
-      { k: 'gate_howl', to: 'all', n: 'Howl', el: 'up', c: 12, fx: 'atk', at: 3, d: 'Everyone hits harder for three turns.' }] },
+    atk: ['Attack', 'Three quick punches'], blow: [[.62, 18], [.80, 18], [1.08, 28]], trick: ['taunt', 'Taunt', 'Enemies target you'], sk: [
+      { k: 'gate_break', n: 'Railbreaker', el: 'hit', hp: 30, d: 'Heavy punch damage to one enemy.', h: [44, 44, 118] },
+      { k: 'gate_charge', all: 1, n: 'Pack Rush', el: 'hit', hp: 44, d: 'Medium punch damage to all enemies.', h: [30, 30, 96] },
+      { k: 'gate_bolt', n: 'Storm Collar', el: 'bolt', c: 10, d: 'Medium lightning damage to one enemy.', h: [28, 36, 92] },
+      { k: 'gate_storm', all: 1, n: 'Thunder Run', el: 'bolt', c: 18, d: 'Medium lightning damage to all enemies.', h: [24, 30, 74] },
+      { k: 'gate_howl', to: 'all', n: 'Howl', el: 'up', c: 12, fx: 'atk', at: 3, d: 'Your whole team deals 35% more damage for 3 turns.' }] },
   { id: 'pip', n: 'Pip', kind: 'bat', cog: 'baro', who: 'Upside Baroness', call: 'Call the Upside Baroness', hp: 250, gl: 130, ac: '#ff7dc0', ac2: '#ffdcef', un: '#3a9fe8', deep: '#ff5fae', dark: '#3d1038',
-    atk: ['Attack', 'Tumble in and swat'], blow: [[.68, 50]], trick: ['jinx', 'Jinx', 'Trip one of them up'], sk: [
-      { k: 'baro_chill', n: 'Cold Cave', el: 'ice', c: 10, d: 'She points. It gets very cold there.', h: [44, 104] },
-      { k: 'baro_garden', all: 1, n: 'Frost Garden', el: 'ice', c: 18, d: 'She spins, and ice grows wherever her shadow falls.', h: [34, 88] },
-      { k: 'baro_lull', n: 'Lullaby', el: 'moon', c: 14, fx: 'sleep', at: 1, d: 'One of them nods off and misses a turn. A blow wakes them.' },
-      { k: 'baro_echo', all: 1, n: 'Echo', el: 'gale', c: 12, fx: 'dn', at: 3, d: 'They hear it from every side. All of them take more damage.' },
-      { k: 'baro_cap', to: 'one', n: 'Nightcap', el: 'cure', c: 8, cure: 80, d: 'A small warm something. Gives one friend 80 HP.' }] },
+    atk: ['Attack', 'Flip in and hit'], blow: [[.68, 50]], trick: ['jinx', 'Jinx', 'Weaken an enemy'], sk: [
+      { k: 'baro_chill', n: 'Cold Cave', el: 'ice', c: 10, d: 'Medium ice damage to one enemy.', h: [44, 104] },
+      { k: 'baro_garden', all: 1, n: 'Frost Garden', el: 'ice', c: 18, d: 'Medium ice damage to all enemies.', h: [34, 88] },
+      { k: 'baro_lull', n: 'Lullaby', el: 'moon', c: 14, fx: 'sleep', at: 1, d: 'Puts one enemy to sleep for a turn. Hitting them wakes them up.' },
+      { k: 'baro_echo', all: 1, n: 'Echo', el: 'gale', c: 12, fx: 'dn', at: 3, d: 'All enemies take 30% more damage for a few turns.' },
+      { k: 'baro_cap', to: 'one', n: 'Nightcap', el: 'cure', c: 8, cure: 80, d: 'Heals one teammate for 80 HP.' }] },
   { id: 'tawny', n: 'Tawny', kind: 'owl', cog: 'hush', who: 'Matron Hush', call: 'Call Matron Hush', hp: 300, gl: 150, ac: '#ffa95c', ac2: '#ffe8c9', un: '#1c9a94', deep: '#f28a35', dark: '#4a2114',
-    atk: ['Attack', 'Dive, wings first'], blow: [[.80, 52]], trick: ['cocoa', 'Cocoa', 'Warm up a friend'], sk: [
-      { k: 'hush_mend', to: 'one', n: 'Mend', el: 'cure', c: 10, cure: 170, d: 'Turns the clock back on one friend. 170 HP.' },
-      { k: 'hush_roost', to: 'all', n: 'Roost', el: 'cure', c: 24, cure: 110, d: 'Room for everyone under here. 110 HP each.' },
-      { k: 'hush_wake', to: 'out', n: 'Wake Up, Love', el: 'cure', c: 22, wake: .6, d: 'Gets a fallen friend back on their feet.' },
-      { k: 'hush_shawl', to: 'all', n: 'Shawl', el: 'up', c: 14, fx: 'def', at: 3, d: 'Wraps everyone up. They take less for three turns.' },
-      { k: 'hush_gale', all: 1, n: 'Feather Gale', el: 'gale', c: 16, d: 'Two beats of those wings and the room is weather.', h: [28, 28, 74] },
-      { k: 'hush_dive', n: 'Talon Dive', el: 'slash', hp: 24, d: 'Quiet, quiet, quiet, and then talons.', h: [26, 26, 26, 72] }] }
+    atk: ['Attack', 'Dive in and hit'], blow: [[.80, 52]], trick: ['cocoa', 'Cocoa', 'Heal a teammate'], sk: [
+      { k: 'hush_mend', to: 'one', n: 'Mend', el: 'cure', c: 10, cure: 170, d: 'Heals one teammate for 170 HP.' },
+      { k: 'hush_roost', to: 'all', n: 'Roost', el: 'cure', c: 24, cure: 110, d: 'Heals the whole team for 110 HP each.' },
+      { k: 'hush_wake', to: 'out', n: 'Wake Up, Love', el: 'cure', c: 22, wake: .6, d: 'Revives one teammate with 60% HP.' },
+      { k: 'hush_shawl', to: 'all', n: 'Shawl', el: 'up', c: 14, fx: 'def', at: 3, d: 'Your whole team takes 35% less damage for 3 turns.' },
+      { k: 'hush_gale', all: 1, n: 'Feather Gale', el: 'gale', c: 16, d: 'Medium wind damage to all enemies.', h: [28, 28, 74] },
+      { k: 'hush_dive', n: 'Talon Dive', el: 'slash', hp: 24, d: 'Medium slash damage to one enemy.', h: [26, 26, 26, 72] }] }
 ];
 export const BAG = [
-  { id: 'nectar', n: 'Nectar', to: 'one', d: 'Sweet and warm. Gives one friend 150 HP.', el: 'cure', cure: 150 },
-  { id: 'drop', n: 'Moondrop', to: 'one', d: 'A bead of moonlight. Gives one friend 55 glow.', el: 'moon', glow: 55 },
-  { id: 'bell', n: 'Little Bell', to: 'out', d: 'One ring and a fallen friend sits up with half their health.', el: 'up', wake: .5 }
+  { id: 'nectar', n: 'Nectar', to: 'one', d: 'Heals one teammate for 150 HP.', el: 'cure', cure: 150 },
+  { id: 'drop', n: 'Moondrop', to: 'one', d: 'Gives one teammate 55 glow.', el: 'moon', glow: 55 },
+  { id: 'bell', n: 'Little Bell', to: 'out', d: 'Revives one teammate with half HP.', el: 'up', wake: .5 }
 ], POCKETS = { nectar: 3, drop: 2, bell: 2 };
 /* what each kind of enemy fears (over 1.5 knocks it down) and shrugs off */
 export const WEAK = { fire: 1.6, hit: 1.5, moon: 1.1, ice: .55, gale: .6 }, WEAKW = { gale: 1.6, ice: 1.5, slash: 1.2, fire: .5, bolt: .7 };

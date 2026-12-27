@@ -148,12 +148,21 @@ smooth = lambda p: smin(loft(p, JAW, 2.15), ell(p, (0, .034, -.014), (.0775, .08
 class HList(list):
     def append(self, q): super().append((q[0], q[1], TAG))
 H = HList(); TAG = 'head'
-fv, ft, fn = mesh(lambda p: smin(face(p), neck(p), .014), (-.1, -.2, -.125), (.1, .135, .115), .0019, 26000)
+fv, ft, fn = mesh(lambda p: smin(face(p), neck(p), .014), (-.1, -.2, -.125), (.1, .135, .115), .0019, max(26000, int(9000/FINE)))
 k = (step(.02, .06, fv[:, 2])*step(-.115, -.10, fv[:, 1]))[:, None]; fn = fn*(1-.62*k)+grad(smooth, fv)*.62*k; fn /= length(fn)[:, None]
 H.append(('skin', (fv, ft, fn)))
-def decal(name, V, lo, hi, a, b, surf=face, tris=900, res=.0006, mir=False):
-    x0, x1 = min(v[0] for v in V)-.003, max(v[0] for v in V)+.003; y0, y1 = min(v[1] for v in V)-.003, max(v[1] for v in V)+.003
-    f = lambda p: np.maximum(np.maximum(a-surf(p), surf(p)-b), poly(p[..., 0], p[..., 1], V)); H.append((name, mesh(f, (x0, y0, lo), (x1, y1, hi), res, tris, normal=lambda p: surf(p))))
+def flat(name, V, b, surf, also=None, gap=.0017):
+    """a mark on the face, cut out like paper: its edge is the drawn curve itself, and it lies on the skin. (carving these out of a volume and thinning them is what used to chew their edges)"""
+    from scipy.spatial import Delaunay
+    def dense(P): P = np.asarray(P, np.float64); Q = np.roll(P, -1, 0); return np.concatenate([a+(c-a)*np.linspace(0, 1, max(1, int(np.ceil(np.hypot(*(c-a))/.0009))), endpoint=False)[:, None] for a, c in zip(P, Q)])
+    P = dense(V); sd = lambda q: poly(q[:, 0].astype(np.float32), q[:, 1].astype(np.float32), np.asarray(V, np.float32)); ins = sd
+    if also is not None: P2 = dense(also); s2 = lambda q: poly(q[:, 0].astype(np.float32), q[:, 1].astype(np.float32), np.asarray(also, np.float32)); P = np.concatenate([P[s2(P) < 1e-5], P2[sd(P2) < 1e-5]]); ins = lambda q: np.maximum(sd(q), s2(q))
+    if len(P) < 3: return
+    gx, gy = np.meshgrid(np.arange(P[:, 0].min(), P[:, 0].max(), gap), np.arange(P[:, 1].min(), P[:, 1].max(), gap)); g = np.stack([gx.ravel(), gy.ravel()], 1); g = g[ins(g) < -gap*.45] if len(g) else g; P = np.concatenate([P, g]); P = P[np.unique(np.round(P, 5), axis=0, return_index=True)[1]]
+    T = Delaunay(P).simplices; T = T[ins(P[T].mean(1)) < 0]; a, c, d = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]; ar = (c[:, 0]-a[:, 0])*(d[:, 1]-a[:, 1])-(c[:, 1]-a[:, 1])*(d[:, 0]-a[:, 0]); T = np.where((ar > 0)[:, None], T, T[:, ::-1])[np.abs(ar) > 1e-10]
+    z = np.linspace(.120, .0, 320, dtype=np.float32); q = np.zeros((len(P), 320, 3), np.float32); q[..., :2] = P[:, None]; q[..., 2] = z; f = surf(q); k = np.clip(np.argmax(f < 0, 1), 1, 319); r = np.arange(len(P)); f0, f1 = f[r, k-1], f[r, k]; Z = z[k-1]+(z[k]-z[k-1])*f0/np.maximum(f0-f1, 1e-9); W_ = np.stack([P[:, 0], P[:, 1], Z], 1).astype(np.float32); n = grad(surf, W_); n = n/np.maximum(length(n)[:, None], 1e-6)
+    H.append((name, (W_+n*b, T.astype(np.int32), n.astype(np.float32))))
+def decal(name, V, lo, hi, a, b, surf=face, tris=900, res=.0006, mir=False): flat(name, V, b*.72, surf)
 soft = lambda p: face(p, False)
 for s in (1, -1):
     TAG = 'eyeL' if s > 0 else 'eyeR'; m = lambda L: [(s*x, y) for x, y in L]; X = .0325
@@ -161,7 +170,7 @@ for s in (1, -1):
     decal('white', m(eye), .05, .09, -.002, .0019, soft)
     look = -.0022; ix = s*X+look; clip = m(eye)
     def disc(name, cx, cy, rx, ry, b, tr=500):
-        f = lambda p: np.maximum(np.maximum(np.maximum(-.002-soft(p), soft(p)-b), (np.sqrt(((p[..., 0]-cx)/rx)**2+((p[..., 1]-cy)/ry)**2)-1)*min(rx, ry)), poly(p[..., 0], p[..., 1], clip)); H.append((name, mesh(f, (cx-rx-.003, cy-ry-.003, .05), (cx+rx+.003, cy+ry+.003, .092), .0005, tr, normal=soft)))
+        a = np.linspace(0, 2*np.pi, 44, endpoint=False); flat(name, np.stack([cx+np.cos(a)*rx, cy+np.sin(a)*ry], 1), b*.76, soft, clip)
     disc('iris2', ix, .0, .0088, .0108, .0024); disc('iris', ix, -.0018, .0076, .0082, .0027); disc('pupil', ix, .0004, .0036, .0050, .0030, 300); disc('shine', ix-.0032, .0042, .0021, .0024, .0034, 200); disc('shine', ix+.003, -.0046, .0011, .0012, .0034, 120)
     TAG = 'lidL' if s > 0 else 'lidR'; lash = spline([(X-.0215, -.0075), (X-.0145, .0042), (X-.002, .0101), (X+.011, .0100), (X+.0205, .0052), (X+.0275, .0068), (X+.0215, .0010), (X+.0185, .0028), (X+.0095, .0068), (X-.002, .0070), (X-.0125, .0022)], 7); decal('lash', m(lash), .035, .095, -.001, .0040, soft, 900)
     TAG = 'head'; decal('lash', m(spline([(X-.003, -.0102), (X+.007, -.0096), (X+.0165, -.0038), (X+.007, -.0106)], 7)), .045, .09, -.001, .0027, soft, 400)
