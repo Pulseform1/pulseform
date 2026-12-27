@@ -12,6 +12,8 @@ export const music = { on: false, quiet: keep, vol: loud, /* an ear hears half a
   walk(on) { this.play_(this.w, on); },
   town(on) { this.play_(this.o, on); },
   /* they have gone down into the Keep, and the street is behind them */
+  /* and they are back at the beginning */
+  back() { if (this.ctx && !this.o && this.songs[3]) this.o = this.stroll(3, TOWN, .66); },
   leave() { const o = this.o; if (!o) return; this.town(0); o.gone = true; o.buf = null; this.o = null; },
   next(k = this.which < 0 ? Math.random() < .5 ? 0 : 1 : 1 - this.which) { this.which = k; this.buf = null; const raw = Uint8Array.from(atob(this.songs[k]), q => q.charCodeAt(0)).buffer; return this.ready = new Promise((ok, no) => { const p = this.ctx.decodeAudioData(raw, ok, no); if (p && p.catch) p.catch(no); }).then(b => { if (this.which !== k) return; this.buf = b; if (this.on) this.begin(); }).catch(e => console.warn('no music', e)); },
   to(p, v, s) { const t = this.ctx.currentTime; p.cancelScheduledValues(t); p.setTargetAtTime(v, t, s); },
@@ -20,6 +22,8 @@ export const music = { on: false, quiet: keep, vol: loud, /* an ear hears half a
   /* won: it sings itself out. lost: the record is stopped with a hand */
   stop(won) { this.on = false; const s = this.src, c = this.ctx; if (!s) return; this.src = null; const t = c.currentTime, L = won === 2 ? 2.4 : won ? 5 : 1.5; this.n.song.gain.setTargetAtTime(0, t + (won === 2 ? .1 : won ? .6 : .5), won === 2 ? .5 : won ? 1.3 : .28); if (!won) { s.playbackRate.setValueAtTime(1, t); s.playbackRate.linearRampToValueAtTime(.35, t + L); } s.stop(t + L + (won ? 2 : .4)); this.next(); },
   /* the song makes room for something big */
+  /* the menu is up: the song goes into the next room */
+  hold(on) { if (!this.ctx) return; const g = this.n.duckG.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(on ? .42 : 1, t, .08); this.to(this.n.low.frequency, 20000, .1); },
   duck(v = .5, hold = .25) { const g = this.n.duckG.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(v, t, .015); g.setTargetAtTime(1, t + hold, .22); },
   feel(m) { if (!this.src || m === this.mood) return; this.mood = m; const n = this.n, [g, f, h, s] = { fight: [1, 20000, 0, .10], think: [.80, 6500, 0, .16], dread: [.85, 620, 0, .35], last: [1.08, 20000, 2.5, .25] }[m]; this.to(n.song.gain, g, s); this.to(n.low.frequency, f, s); this.to(n.high.gain, h, s); },
   hush(q = !this.quiet) { this.quiet = q; try { localStorage.setItem(KEY, q ? '1' : '0'); } catch (e) { /* no storage here */ } if (this.ctx) this.to(this.n.out.gain, this.level(), .03); return q; },

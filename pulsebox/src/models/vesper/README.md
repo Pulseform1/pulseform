@@ -98,6 +98,10 @@ Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bo
 
 `title.js`: `Title` is a place with its own camera (`shot`) and its own way of moving people (`cast`), and a moth, torn silk and wax worked out in one shader; `front()` is the menu over it. `HOST` says who stands there for each line of the menu (`ITEMS`), how, and how near; colours are each one's own from `party.js`. `poster()` and `unposter()` in `battle.js` put it up behind the loading curtain and take it down. Begin starts the day in his room, The Keep goes straight to floor 1. It is skipped when `window.STILL` is set (the test clock) unless `window.TITLE` is too.
 
+## The menu in the game
+
+`hold.js`: Esc, Tab, or the button on a phone. `halt()` in `battle.js` stops everything (`HOOK.hold`: nothing is stepped or drawn), hands over a picture of the world, and starts it again. `sitter()` takes Vesper's picture (the bow, cape out) once behind the loading curtain, in both sets of clothes. `hold()` paints a flat canvas (world in violet, the wing with rings on it, him) and puts words on top: `LIST`. Crew, Pockets (things can be used from here), Controls and Settings (shared with the front page: `PANELS`, `knobs()` in `title.js`), Title (`home_()` puts everything back), Carry on. The staging (freeze, flood, sweep, silhouette, big word) follows the genre; the picture, shapes, letters and colours are ours, and must stay so.
+
 ## The line: home, school, town, Downtown
 
 The game starts in his room, beside the bed (`room.js`); the first time he goes out you see the neighbourhood from above. `suburb.js` is Hollyhock Row, a small crammed neighbourhood late in the afternoon: `LANES` is where you can walk, `PLOTS` is one row per house, and each house is made from its plot. His own house is the blue one at the bottom of the lane with the moth window.
