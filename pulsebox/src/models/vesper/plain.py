@@ -57,7 +57,7 @@ if T_:   # soft things, in autumn colours
     wear('denim', '#2a7376', '#0f3440'); wear('kicks', '#8a5a3c', '#3f231d'); wear('soles', '#ead9bc', '#93827a'); wear('tee', '#fbf0da', '#b39a92'); wear('knit', '#e39a3f', '#8a4a24')
     jeans(.092, .086, .108, .085); shoes(.95, 1, .016, .10); tee(o=.012); top('knit', .024, [.072, .066, .072], .900, open_=.040, hole=.082, tris=7600); ring('tee', 1.512, .066, .0135)
 # ---------------------------------------------------------------- heads: the masks stay at home
-TAG = 'auto'; FINE = .15; thin = lambda s: s.replace('22, 8)', '11, 6)').replace('26, 8,', '13, 6,')
+TAG = 'auto'; FINE = .15; thin = lambda s: s.replace('22, 8)', '15, 7)').replace('26, 8,', '18, 7,')
 if V_: run(cut('# ================================================================ head', '# ---- the moth mask')); HS = 1
 else: s = cut('head = cut(', 'def holes(', CS); run(s[:s.index('kit = cut(')].replace("'# ---- the moth mask')", "'# ---- the moth mask')")); HS = dict(tawny=1.03, harrow=1.0, pip=1.10)[WHO]
 run(cut('def lines(', 'def on(', CS)); run(cut('def brows(', 'def shell(', CS)); hair = cut("TAG = 'hair'", '# back and sides')

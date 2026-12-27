@@ -61,7 +61,8 @@ def mesh(f, lo, hi, res, tris=None, normal=None):
         X = xs[0][i:i+48]; P = np.stack([np.broadcast_to(X[:, None, None], (len(X),)+Y.shape), np.broadcast_to(Y, (len(X),)+Y.shape), np.broadcast_to(Z, (len(X),)+Z.shape)], -1); V[i:i+48] = f(P)
     v, t, _, _ = marching_cubes(V, 0, spacing=(res,)*3); v = (v+lo).astype(np.float32); t = t[:, ::-1].astype(np.int32)
     if tris and len(t) > tris: v, t = fs.simplify(v, t, 1-tris/len(t))
-    v = v.astype(np.float32); nn = grad(normal or f, v); q = v-v.mean(0)
+    v = v.astype(np.float32); nn = grad(normal or f, v, 6e-4 if res < .0031 else res*3.4);   # cloth is cut coarsely and takes the light by its broad shape: small wrinkles would only break the edge of the shade into blotches
+    q = v-v.mean(0)
     if (q[t[:, 0]]*np.cross(q[t[:, 1]], q[t[:, 2]])).sum() < 0: t = t[:, ::-1]
     return v, t, nn.astype(np.float32)
 def vnormals(v, t):

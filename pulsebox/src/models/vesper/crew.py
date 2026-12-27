@@ -169,7 +169,8 @@ def lines(L, w0):
 def on(p, a, b, d): return np.where(p[..., 2] > -.02, np.maximum(np.maximum(a-E(p), E(p)-b), d), 1)
 def marks(name, L, w): f = lines(L, w); H.append((name, mesh(lambda p: on(p, .002, .0044, np.maximum(f(np.abs(p[..., 0]), p[..., 1]), poly(p[..., 0], p[..., 1], full)+.002)), *BX, .0009, 5000)))
 def brows(L, w, name='lash'):
-    f = lines([L], w); H.append((name, mesh(lambda p: np.where(p[..., 2] > 0, np.maximum(np.abs(soft(p)-.0012)-.0024, f(np.abs(p[..., 0]), p[..., 1])), 1), (-.075, .0, .03), (.075, .06, .11), .0010, 1600)))
+    c = spline(L, 9, False); t = np.linspace(0, 1, len(c)); d = np.gradient(c, axis=0); d /= np.hypot(d[:, 0], d[:, 1])[:, None]; n = np.stack([-d[:, 1], d[:, 0]], 1)*(w*np.minimum(1, .72+t*3)*(1-.86*t**1.7))[:, None]; V = np.concatenate([c+n, (c-n)[::-1]])
+    for s in (1, -1): flat(name, V*[s, 1], .0026, soft)
 def shell(name, pts, rs, inner=None, inw=.6, flat=.45):
     """a tall ear: a thin hollow leaf that opens forward"""
     for s in (-1, 1):
