@@ -162,7 +162,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
 .wc-mode.zed{background:radial-gradient(circle at 80% 26%,rgba(200,255,140,.32),transparent 38%),linear-gradient(172deg,#0f1424 0%,#18233a 38%,#1e3a24 72%,#2f6420 100%);animation:uIn .35s cubic-bezier(.2,.9,.3,1) .06s backwards,zGlow 3.2s ease-in-out infinite}
 @keyframes zGlow{50%{box-shadow:var(--u-sh3),0 0 28px 2px rgba(155,255,80,.35)}}
 .wc-mode.zed::before{background:linear-gradient(90deg,rgba(15,20,36,.55) 10%,rgba(15,20,36,0) 46%)}
-.wc-mode.zed .mc-art{max-width:72%}
+.wc-mode.zed .mc-art{max-width:100%}
 .wc-mode.zed .mc-t{position:relative;justify-self:start;color:#c6ff4a;font-family:'Lilita One','Arial Black',sans-serif;letter-spacing:.01em;text-shadow:0 0 14px rgba(170,255,70,.75),0 4px 0 #234d12}
 .wc-mode.zed .mc-t:after{content:'';position:absolute;left:30%;top:93%;width:7px;height:9px;background:#9be15d;border:3px solid #14161c;border-top:0;border-radius:0 0 6px 6px;transform-origin:top;animation:zSlime 2.6s ease-in infinite}
 @keyframes zSlime{0%{transform:scaleY(.3)}70%{transform:scaleY(1.6)}100%{transform:scaleY(.3)}}
@@ -191,7 +191,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
 @media (prefers-reduced-motion:reduce){.wc-mode.zed *,.wc-mode.zed,.wc-mode.zed .mc-t:after{animation:none!important}}
 .wc-mode.dh{background:radial-gradient(circle at 78% 30%,rgba(255,190,90,.38),transparent 42%),linear-gradient(172deg,#2a1d24 0%,#5a2e22 40%,#a3541e 78%,#d8862a 100%);animation:uIn .35s cubic-bezier(.2,.9,.3,1) .12s backwards}
 .wc-mode.dh::before{background:linear-gradient(90deg,rgba(42,22,20,.6) 12%,rgba(42,22,20,0) 50%)}
-.wc-mode.dh .mc-art{max-width:80%;display:flex;align-items:flex-end;justify-content:flex-end}
+.wc-mode.dh .mc-art{max-width:100%;display:flex;align-items:flex-end;justify-content:flex-end}
 .wc-mode.dh .mc-art img,.wc-mode.dh .mc-art svg{height:100%;width:auto;max-width:100%;object-fit:contain;object-position:right bottom}
 .wc-mode.dh .mc-t{color:#ffb347}
 .wc-mode.dh .mc-s{color:#ffe0b8}

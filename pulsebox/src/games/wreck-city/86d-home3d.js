@@ -14,10 +14,10 @@
 <g class="mc-lamp"><path d="M221 70l-32 72h64z" fill="#ffe9a0" opacity=".2"/></g>
 <g class="mc-smoke" fill="#8a8f99" opacity=".55"><circle cx="150" cy="104" r="6"/><circle cx="156" cy="94" r="8"/><circle cx="164" cy="82" r="10"/></g></svg>`,
     // Endless Waves: the moon's glow, the 3D graveyard, bats flapping across, eyes blinking, the hand clawing out of its dirt
-    zed: u => `<svg class="mc-art zart" viewBox="0 0 220 160" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
+    zed: u => `<svg class="mc-art zart" viewBox="-300 0 520 160" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
 <defs><radialGradient id="mcZMoon3" cx=".5" cy=".5" r=".5"><stop offset=".55" stop-color="#f4f7d0"/><stop offset=".7" stop-color="#d9ff9a" stop-opacity=".45"/><stop offset="1" stop-color="#b6ff6a" stop-opacity="0"/></radialGradient></defs>
 <circle class="zm" cx="166" cy="40" r="46" fill="url(#mcZMoon3)"/>
-<image href="${u[0]}" x="0" y="0" width="220" height="160"/>
+<image href="${u[0]}" x="-300" y="0" width="520" height="160"/>
 <g class="zbat b1"><image href="${u[3]}" x="-17" y="-9" width="34" height="17"/></g><g class="zbat b2"><image href="${u[3]}" x="-17" y="-9" width="34" height="17"/></g>
 <g class="zeye"><circle cx="150" cy="124" r="2.6" fill="#c6ff4a"/><circle cx="159" cy="124" r="2.6" fill="#c6ff4a"/></g>
 <g class="zeye e2"><circle cx="32" cy="148" r="2.2" fill="#ff4a3a"/><circle cx="40" cy="148" r="2.2" fill="#ff4a3a"/></g>
@@ -176,7 +176,19 @@
       h.sp(1.2, HC.moon, [8.3, -2, -2], 0, 0, 36);
       for (const [x, y, r] of [[-.4, .3, .25], [.4, -.4, .18], [.5, .45, .12], [-.2, -.55, .1]]) h.sp(r, '#cfd7a0^', [8.3 + x, -2 + y, -2 + Math.sqrt(Math.max(0, 1.44 - x * x - y * y)) - r * .55]);
       // the dark hill, then the graves standing in it
-      h.ex('M0 -8.4 L0 -6.4 Q2.5 -5.6 5.5 -6 Q8.5 -6.4 11 -5.6 L11 -8.4 Z', 1.6, '#16201a', [0, 0, -.4], 0, .25);
+      h.ex('M-15 -8.4 L-15 -6.1 Q-12 -5.6 -9 -6.1 Q-6 -6.6 -3 -6 Q-1.5 -5.7 0 -6.4 Q2.5 -5.6 5.5 -6 Q8.5 -6.4 11 -5.6 L11 -8.4 Z', 1.6, '#16201a', [0, 0, -.4], 0, .25);
+      // the graveyard runs on to the left, under the title: more graves, a crooked dead tree, a broken iron fence
+      for (const [x, y] of [[-13.6, -6.05], [-11.2, -6.15], [-8.1, -6.35], [-5.2, -6.25], [-2.2, -5.95]]) h.cy(.03, .1, .45, '#2f4a22', [x, y + .1, 1.5], [0, 0, -.2], 5);
+      const grave = (x, y, ry, s, col) => h.G([x, y, 1.25], [0, ry, 0], () => { h.ex('M-.62 -.75 L-.62 .1 Q-.62 .72 0 .72 Q.62 .72 .62 .1 L.62 -.75 Z', .38, col, [0, 0, 0], [0, 0, 0], .07); h.sp(.14, '#3e6a2c', [.42, -.68, .2], [1.4, .6, 1]); });
+      grave(-12.4, -5.55, .4, 1, '#4e566a'); grave(-9.3, -5.75, -.35, 1, '#5a6378'); grave(-6.6, -5.85, .25, 1, '#4e566a'); grave(-3.6, -5.5, -.5, 1, '#5a6378'); grave(-.8, -5.95, .3, 1, '#4e566a');
+      h.G([-7.8, -5.55, 1.1], [0, -.4, .14], () => { h.bx(.34, 1.4, .3, '#4e566a', [0, 0, 0], 0, .06); h.bx(1, .32, .3, '#4e566a', [0, .28, 0], 0, .06); });
+      h.G([-4.9, -6.05, 1.35], [0, .3, -.5], () => h.bx(1.1, .5, .3, '#454c5e', [0, 0, 0], 0, .05));   // a fallen stone
+      h.tu([-14.2, -6.1, .6, -14.1, -4.8, .6, -13.8, -3.7, .6, -13.95, -2.9, .6], .2, '#241c18', 0, 0, 24);
+      h.tu([-13.95, -4.2, .6, -13.2, -3.6, .6, -12.6, -3.5, .6, -12.2, -3.1, .6], .09, '#241c18', 0, 0, 20);
+      h.tu([-14.05, -3.4, .6, -14.7, -2.8, .6, -15, -2.2, .6], .08, '#241c18', 0, 0, 16);
+      h.tu([-13.8, -3.0, .6, -13.4, -2.4, .6, -13.5, -1.9, .6], .06, '#241c18', 0, 0, 14);
+      for (let k = 0; k < 9; k++) { const x = -11 + k * .55, up = k !== 4 && k !== 5; if (up) h.bx(.07, .9 - (k % 3) * .1, .07, '#1c1f26', [x, -5.75 + (k % 2) * .05, .2], [0, 0, (k % 3 - 1) * .06], .01); }
+      h.bx(1.9, .06, .06, '#1c1f26', [-10.2, -5.5, .2], [0, 0, .03], .01); h.bx(1.5, .06, .06, '#1c1f26', [-7.4, -5.48, .2], [0, 0, -.05], .01);
       for (const [x, y] of [[1.2, -6.2], [6.4, -6.15], [10, -5.85], [4.6, -6.2]]) h.cy(.03, .1, .45, '#2f4a22', [x, y + .1, 1.5], [0, 0, .2], 5);
       h.G([2, -5.35, 1.3], [0, .35, .05], () => {
         h.ex('M-.8 -1.25 L-.8 .45 Q-.8 1.25 0 1.25 Q.8 1.25 .8 .45 L.8 -1.25 Z', .45, '#5a6378', [0, 0, 0], 0, .08);
@@ -185,7 +197,7 @@
       });
       h.G([9.75, -5.65, 1.3], [0, -.45, -.06], () => { h.ex('M-.65 -.7 L-.65 .1 Q-.65 .75 0 .75 Q.65 .75 .65 .1 L.65 -.7 Z', .4, '#4e566a', [0, 0, 0], 0, .07); h.sp(.15, '#3e6a2c', [.45, -.62, .2], [1.4, .6, 1]); });
       h.G([3.5, -5.7, 1.2], [0, .5, -.12], () => { h.bx(.38, 1.6, .34, '#4e566a', [0, 0, 0], 0, .06); h.bx(1.15, .36, .34, '#4e566a', [0, .3, 0], 0, .06); });
-      return { r: [0, 0, 0], w: 660, h: 480, frame: [0, -8, 11, 0] };
+      return { r: [0, 0, 0], w: 1170, h: 360, frame: [-15, -8, 11, 0] };
     },
     // the zombie's hand reaching up: a torn purple sleeve, a rotting arm, clawed fingers spread, one bone poking out
     h_hand(h) {

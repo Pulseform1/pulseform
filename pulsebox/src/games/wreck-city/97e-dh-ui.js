@@ -675,10 +675,18 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   function dhUiFrame() { if (!DH.on || !DHU.el) return; if (DH.run && !DHU.tab) { dhuHudTick(); dhUcTick(); if ((DHU.rf = (DHU.rf || 0) + 1) % 4 === 0) dhRoamUi(); } if (DHU.E && (DHU.bf = (DHU.bf || 0) + 1) % 30 === 0) { const G = dhuE('dhCv'); if (G && (G.clientWidth * Math.min(2, devicePixelRatio || 1) | 0) !== G.width) dhuBDraw(); } }
   addEventListener('resize', () => { if (DHU.E) dhuBDraw(); });
   // the home card's picture: your own fortress on a stretch of road, rendered once (again when it changes)
-  const DHC = { k: '', busy: false };
+  // The picture is kept on the device, so the home screen shows it straight away next time instead of waiting for the
+  // 3D renderer to load (until a first one is made, a picture of the starting fortress built into the game is shown)
+  const DHC = { k: '', busy: false }, DHC_KEY = 'deb-dh-card';
+  const dhCardKey = () => { const d = dhS(); return d ? DH.ver + ':' + JSON.stringify(d.cos) + d.tier + ':' + (d.skin || '') : ''; };
+  function dhCardSaved() { try { const o = JSON.parse(localStorage.getItem(DHC_KEY) || 'null'); return o && typeof o.u === 'string' && o.u.startsWith('data:image/') ? o : null; } catch (e) { return null; } }
+  function dhCardPic() { const o = dhCardSaved(); return `<img src="${o ? o.u : DH_CARD0}" alt="">`; }
   function dhCardArt() {
-    const el = document.getElementById('wcDhArt'); if (!el || DH.on || DHC.busy || typeof g3Ok !== 'function' || !g3Ok()) return;
-    const d = dhS(), k = DH.ver + ':' + JSON.stringify(d.cos) + d.tier; if (DHC.k === k && el.querySelector('img')) return;
+    const el = document.getElementById('wcDhArt'); if (!el || DH.on || DHC.busy) return;
+    const k = dhCardKey(); if (!el.querySelector('img')) el.innerHTML = dhCardPic();
+    if (!DHC.k) { const o = dhCardSaved(); if (o && o.k === k) DHC.k = k; }
+    if (DHC.k === k || typeof g3Ok !== 'function' || !g3Ok()) return;
+    const d = dhS();
     DHC.busy = true;
     setTimeout(() => {
       try {
@@ -687,7 +695,7 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
         for (const o of [F.hl, F.sh, F.dome]) if (o) o.visible = false;
         // the highway: a long stretch of cracked road between two concrete walls, lamps, a sign gantry ahead, wrecks
         // on the shoulders and the dead walking at you; your fortress drives up the middle of it
-        const RW = F.half + 7, z0 = F.maxZ + 6, z1 = F.minZ - 52, LEN = z0 - z1, zc = (z0 + z1) / 2, geos = [];
+        const RW = F.half + 7, z0 = F.maxZ + 44, z1 = F.minZ - 66, LEN = z0 - z1, zc = (z0 + z1) / 2, geos = [];
         const tex = DHW.M.road.map.clone(); tex.needsUpdate = true; tex.repeat.set(1, LEN / DH_RL); tex.offset.set(0, .37);
         const roadG = new THREE.BoxGeometry(RW * 2, .4, LEN); geos.push(roadG); const road = new THREE.Mesh(roadG, lam(0xb8b8bc, { map: tex })); road.position.set(0, -.2, zc); grp.add(road);
         const shG = new THREE.BoxGeometry(RW * 2 + 7, .3, LEN); geos.push(shG); const sh = new THREE.Mesh(shG, toon(0x8a6a48)); sh.position.set(0, -.5, zc); grp.add(sh);
@@ -701,7 +709,9 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
         inst('wall', walls, '#d8d2c4'); inst('lamp', lamps);
         inst('carB', [[RW - 3, 0, F.minZ - 22, .6], [-RW + 3, 0, F.minZ - 40, 2.4]], null).setColorAt(1, col('#8a4a2a'));
         inst('barrier', [[-RW + 2.2, 0, F.minZ - 10, .3], [RW - 2.2, 0, F.minZ - 44, -.4]]);
-        inst('cones', [[RW - 1.6, 0, F.maxZ - 6, 0, 0, 0, .8]]);
+        inst('cones', [[RW - 1.6, 0, F.maxZ - 6, 0, 0, 0, .8], [-RW + 1.8, 0, F.maxZ + 18, 0, 0, 0, .8]]);
+        inst('carB', [[-RW + 3.2, 0, F.maxZ + 12, 2.9], [RW - 3, 0, F.maxZ + 26, .4]], null).setColorAt(0, col('#3a5a7a'));
+        inst('barrier', [[RW - 2.2, 0, F.maxZ + 6, .5]]);
         // the sign gantry, sized to this road
         { const b = new GB(); for (const x of [-RW - .4, RW + .4]) dB(b, x, 5.5, 0, .5, 11, .5, '#6b7078'); dB(b, 0, 10.6, 0, RW * 2 + 2, .4, .4, '#6b7078'); dB(b, 0, 10.1, 0, RW * 2 + 2, .2, .2, '#6b7078');
           dB(b, -RW * .4, 10.3, .3, RW * .7, 3.2, .2, '#2f6b44'); dB(b, RW * .42, 10.1, .3, RW * .55, 2.8, .2, '#2f6b44'); for (const x of [-RW * .55, -RW * .4, -RW * .25]) dB(b, x, 10.6, .42, RW * .1, .32, .05, '#e8efe8'); dB(b, RW * .42, 10.2, .42, RW * .35, .45, .05, '#e8efe8');
@@ -713,9 +723,9 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
           const zs = [[-3, -9, 1, '#8fbf6a', '#5a6a7a'], [3, -14, 1, '#a9d47a', '#8a3a2a'], [-6, -19, 1.1, '#7aa85a', '#5a4a2a'], [6, -24, 1, '#86b066', '#7f8894'], [0, -34, 1.5, '#e7a6ff', '#3a1450'], [-4, -42, 1, '#8fbf6a', '#4a5a3a'], [5, -47, 1, '#a9d47a', '#5a6a7a']];
           for (const q of zs) Z(q[0], F.minZ + q[1], q[2] * 1.3, q[3], q[4]); const g = b.build(); geos.push(g); const m = new THREE.Mesh(g, toon(0xffffff, { vertexColors: true })); grp.add(m); }
         F.wheels.forEach((w, i) => F.wm.setMatrixAt(i, Dm4.compose(Dv.set(w[0], w[1], w[2]), Dq.set(0, 0, 0, 1), Ds.set(w[3], F.wr, F.wr)))); F.wm.instanceMatrix.needsUpdate = true;
-        grp.rotation.set(.6, -1.12, 0);
-        const c = g3Shoot(grp, geos, 560, 240, .98); grp.remove(F.g); DHW.fortV = -1; tex.dispose();
-        if (c) { el.innerHTML = `<img src="${c.toDataURL()}" alt="">`; DHC.k = k; }
+        grp.rotation.set(.55, -1.32, 0);
+        const c = g3Shoot(grp, geos, 820, 240, .98); grp.remove(F.g); DHW.fortV = -1; tex.dispose();
+        if (c) { const u = c.toDataURL(); el.innerHTML = `<img src="${u}" alt="">`; DHC.k = k; try { localStorage.setItem(DHC_KEY, JSON.stringify({ k, u })); } catch (e) {} }
       } catch (e) { console.error('[DH] card', e); }
       DHC.busy = false;
     }, 400);

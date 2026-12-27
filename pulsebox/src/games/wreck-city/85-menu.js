@@ -214,7 +214,7 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
           <button class="mc-play" id="bPlay">PLAY ${IC('play')}</button></div>
         <div class="wc-mode zed" id="wcZed">${h3Html('zed', 'h_zed h_hand h_dirt h_bat', ART_ZED)}<span class="mc-t">ENDLESS<br>WAVES</span><span class="mc-s">Wave after wave · Bosses</span><span class="mc-r" id="wcBestZ"></span>
           <button class="mc-play" id="bZombie">PLAY ${IC('play')}</button></div>
-        <div class="wc-mode dh" id="wcDh"><span class="mc-art dh-art" id="wcDhArt">${ART_DH}</span><span class="mc-t">DEAD<br>HIGHWAY</span><span class="mc-s">Rolling fortress · Endless road</span><span class="mc-r" id="wcBestH"></span>
+        <div class="wc-mode dh" id="wcDh"><span class="mc-art dh-art" id="wcDhArt">${dhCardPic()}</span><span class="mc-t">DEAD<br>HIGHWAY</span><span class="mc-s">Rolling fortress · Endless road</span><span class="mc-r" id="wcBestH"></span>
           <button class="mc-play" id="bDh">PLAY ${IC('play')}</button></div>
       </div>
       <div id="hqHomeSlot" style="display:contents"><!-- HQ --></div>
