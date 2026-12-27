@@ -132,3 +132,5 @@ Anything held goes in a `fist()` (cog2.py) and is moved with `grip()` (cog2.js),
 Nothing in the game imports them. To use one: import `./cog2.js` beside `./cog.js` (it adds itself to `COGS`, `CLIPS`, `REST`, `SPR`, `IDLE`, `EDGE` and `Cog`), give the page its `.bin`, and write its `SHOW` entries in `summon.js`. Clips in `cog2.js` are written small: `'when:a,b,c when:a,b,c!'`, where `!` is a strike and a bare `when:` is the resting pose.
 
 Sound: everything goes through `music.n.out`, whose level is `music.level()` (volume squared, or nothing when off). The speaker opens the slider; M is on and off, minus and equals are down and up. Both are remembered in the browser.
+
+Passing the light (`ours_`, `passing` in `battle.js`): the big blow of a skill landing on a weakness, on something still on its feet, earns another go, finishing blows included. If anyone else is standing, the player says who takes it. Nobody can be handed it twice in one chain, and each hand-over adds `LIT` to what they hit for (`m.lit`), until the chain ends. Going again yourself adds nothing. An enemy already down gives nothing, so a chain always ends.
