@@ -4,7 +4,7 @@
    the sun's shadows are one depth picture, taken once from where the sun is (bake() in suburb.js), and everything asks it whether it can see the sun */
 import * as THREE from 'three'; import { NOISE, OUT } from './street.js';
 const V3 = THREE.Vector3, PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
-export const SUN = [-.50, .62, -.605], S3 = `vec3(${SUN.map(v => v.toFixed(3))})`, KIND = { plaster: 0, board: 1, brick: 2, plank: 3, rubble: 4, tile: 5, scale: 6, plain: 7, light: 8, copper: 9, stone: 10, check: 11 };
+export const SUN = [-.50, .62, -.605], S3 = `vec3(${SUN.map(v => v.toFixed(3))})`, KIND = { plaster: 0, board: 1, brick: 2, plank: 3, rubble: 4, tile: 5, scale: 6, plain: 7, light: 8, copper: 9, stone: 10, check: 11, panel: 12, metal: 13 };
 /* the light. sky from above, warm road from below, and the sun where it can get to */
 export const LIGHT = `uniform mat4 uL; uniform highp sampler2DShadow uSh; uniform float uLo; const vec3 SD=${S3}; const vec3 SC=vec3(1.72,1.19,.64);
   float sees(vec3 p,vec3 n){ vec4 q=uL*vec4(p+n*.055,1.); vec3 s=q.xyz; if(s.x<.002||s.y<.002||s.x>.998||s.y>.998) return 1.; s.z-=.00045; if(uLo>.5) return texture(uSh,s); float o=.00021; return (texture(uSh,s+vec3(-o,-o*.6,0.))+texture(uSh,s+vec3(o*.6,-o,0.))+texture(uSh,s+vec3(o,o*.6,0.))+texture(uSh,s+vec3(-o*.6,o,0.)))*.25; }
@@ -26,6 +26,7 @@ const WALL_F = LIGHT => `varying vec3 vC,vP,vN; varying vec2 vK; uniform float u
     else if(k<8.5){ c*=1.12; vec3 h=mix(c,HAZE,smoothstep(40.,200.,far)*.6); c=h; ${OUT} return; }
     else if(k<9.5){ float q=u/.42,f=fract(q)-.5; float s=1.-clamp(px/.42*2.,0.,1.); c*=.86+.22*n2(vec2(u*2.,y*.7)); c=mix(c,vec3(.12,.30,.27),smoothstep(.5,.8,n2(vec2(u*5.,y*.9)))*.35); g.x=s*sign(f)*smoothstep(.40,.46,abs(f))*1.3; gloss=.5; }
     else if(k<10.5){ vec2 q=vec2(u/.80+floor(y/.36)*.5,y/.36),f=fract(q)-.5,b=abs(f); vec2 i=floor(q); float s=1.-clamp(px/.36*1.6,0.,1.); c*=.90+.14*h1(i)+.06*(n2(vec2(u*14.,y*14.))-.5); c*=1.-.30*s*max(smoothstep(.465,.485,b.y),smoothstep(.484,.493,b.x)); g=s*vec2(sign(f.x)*smoothstep(.45,.49,b.x),sign(f.y)*smoothstep(.40,.48,b.y))*.6; }
+    else if(k>12.5){ c*=.95+.07*n2(vec2(u*3.,y*30.)); gloss=.42; } else if(k>11.5){ vec2 q=vec2(u,y)/.60,f=abs(fract(q)-.5); vec2 i=floor(q); float s=1.-clamp(px/.60*2.4,0.,1.); c*=.95+.07*h1(i); c*=1.-.34*s*smoothstep(.470,.488,max(f.x,f.y)); c*=1.-.10*s*step(.80,h1(floor(vec2(u,y)*26.)))*step(max(f.x,f.y),.46); }
     else { vec2 q=vec2(u+y,u-y)/.62; vec2 i=floor(q),f=abs(fract(q)-.5); c=mix(c,c*vec3(.36,.42,.50),mod(i.x+i.y,2.)); c*=.92+.12*h1(i); c*=1.-.35*smoothstep(.47,.49,max(f.x,f.y))*(1.-clamp(px*5.,0.,1.)); gloss=.25; }
     n=normalize(n-T*g.x-B*g.y); float d=max(dot(n,SD),0.)*step(.0,dot(N,SD)+.08); float v=d>.001?sees(vP,N):0.;
     if(abs(N.y)<.5) ao=mix(.62,1.,smoothstep(-.05,.75,vP.y)); if(vK.y>.1&&abs(N.y)<.5) ao*=mix(.66,1.,smoothstep(.0,.95,vK.y-vP.y)); if(N.y<-.5) ao*=.62;
