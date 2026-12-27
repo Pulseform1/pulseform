@@ -72,6 +72,6 @@ export class Room extends Place {
   push(X, Z, r) { const R = r * .42; X = clamp(X, -RX + R + .05, RX - R - .05); Z = clamp(Z, -RZ + R + .05, RZ - R); return Suburb.prototype.push.call(this, X, Z, r * .76); }
   near(x, z) { const by = (a, b, d) => Math.hypot(x - a, z - b) < d; return by(2.75, 1.55, .95) ? { k: 'out', t: 'Go outside', b: 'Leave' } : by(1.3, -1.7, 1.0) ? { k: 'see', t: 'Look at the desk', b: 'Look', say: 'Half a wing drawn. The lamp stays on for them' } : by(2.6, -1.0, .85) ? { k: 'see', t: 'Look at the shelf', b: 'Look', say: 'The four of you, last summer. Pip blinked' } : by(this.cat[0] + .9, this.cat[1], .85) ? { k: 'see', t: 'Pet the cat', b: 'Pet', say: 'Not your cat. It has never let that stop it' } : by(FIRE[0] + .7, FIRE[2], .75) ? { k: 'see', t: 'Look at the stove', b: 'Look', say: 'Still warm. Enough water for one more cup' } : null; }
   tint(x, z) { const w = Math.exp(-((x - .3) ** 2 + (z - .2) ** 2) * .55); this.glow = (this.glow ?? w) + (w - (this.glow ?? w)) * .1; const g = this.glow; return [[.92 + .30 * g, .78 + .22 * g, .66 + .10 * g], [.78, .68, .76]]; }
-  step() { if (!this.dark) Suburb.prototype.bake.call(this, SUN, 1024, [-RX, RX], [0, 3.6], [-RZ - .1, RZ], 0); }
+  step() { if (this.dark) return; Suburb.prototype.bake.call(this, SUN, 1024, [-RX, RX], [0, 3.6], [-RZ - .1, RZ], 0); for (const l of this.lots) if (l.leaf) l.leaf.g.instanceCount = l.leaf.n; }
   drop() { Suburb.prototype.drop.call(this); }
 }
