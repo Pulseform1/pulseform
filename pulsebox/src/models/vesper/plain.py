@@ -42,7 +42,7 @@ hands('skin')
 if V_:   # the navy hoodie, undone, over a plain white shirt
     wear('denim', '#3a3f55', '#171927'); wear('kicks', '#f2f0ee', '#a5a2b8'); wear('soles', '#ffffff', '#b9b6cc'); wear('tee', '#ffffff', '#b4b2cd'); wear('hoodie', '#414766', '#1d2036'); wear('lining', '#79cdb0', '#357c6d'); wear('metal', '#d5d9e6', '#7d8299')
     jeans(.076, .054, .050); shoes(); tee(); f = top('hoodie', .020, [.070, .061, .055], .955, open_=.046, hole=.074); cuffs('hoodie', .050); TAG = 'trunk'
-    put('hoodie', mesh(lambda p: smax(smin(ell(p, (0, 1.485, -.100), (.105, .062, .060)), ell(ab(p), (.074, 1.492, -.030), (.040, .046, .074)), .04), -ell(p, (0, 1.535, -.050), (.078, .062, .076)), .012), (-.13, 1.40, -.18), (.13, 1.56, .07), .0052, 1500)); put('lining', mesh(lambda p: np.maximum(np.abs(ell(p, (0, 1.535, -.050), (.079, .063, .077)))-.0025, p[..., 1]-1.530), (-.10, 1.45, -.15), (.10, 1.55, .04), .0050, 500))
+    put('hoodie', mesh(lambda p: smax(smin(ell(p, (0, 1.485, -.100), (.105, .062, .060)), ell(ab(p), (.074, 1.492, -.030), (.040, .046, .074)), .04), -ell(p, (0, 1.535, -.050), (.078, .062, .076)), .012), (-.13, 1.40, -.18), (.13, 1.56, .07), .0052, 1500))
     zz = lambda x, y: project(f, x, y, .02, .26)
     for s in (-1, 1): put('metal', strand([(s*(.049+.030*float(step(1.30, 1.48, np.array(y)))), y, zz(s*(.058+.030*float(step(1.30, 1.48, np.array(y)))), y)+.001) for y in np.linspace(.965, 1.40, 7)], .0035, .0035, Zf, 14, 4, even)); put('lining', strand([(s*.078, 1.452, zz(s*.085, 1.44)+.012), (s*.080, 1.38, zz(s*.085, 1.38)+.006), (s*.078, 1.29, zz(s*.085, 1.29)+.007)], .0048, .0048, Zf, 10, 5, even))
 if H_:   # a work jacket, a grey shirt, boots that have seen things
