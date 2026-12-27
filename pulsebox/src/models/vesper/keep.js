@@ -2,7 +2,7 @@
    battle.js owns the clock, the screen and the fight. it hands over what is needed here (K) and asks for three things: roam(), which ends when something has happened, clash(), the cutscene, and step()/look() every frame. floors.js decides where things are, halls.js builds them, gait.js does the running */
 import * as THREE from 'three'; import { CELL as S, NX, NY, makeFloor, rng, flow } from './floors.js'; import { Halls } from './halls.js'; import { gait, WALK, RUN, SPRINT } from './gait.js'; import { Street, Lobby } from './street.js'; import { LOOT, MOLD, DESIGN, Fiend, paint, figure, solids } from './fiends.js';
 const V3 = THREE.Vector3, sin = Math.sin, cos = Math.cos, PI = Math.PI, TAU = PI * 2, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, sm = k => { k = clamp(k); return k * k * (3 - 2 * k); }, lerp = (a, b, k) => a + (b - a) * k, turnTo = (a, b) => { let d = (b - a) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return d; }, $ = s => document.querySelector(s);
-const WARDEN = 5, REACH = 2.7, NAMES = ['The Jar Halls', 'The Long Shelves', 'The Drip Galleries', 'The Moonless Stacks', 'The Warden\u2019s Vault'];
+const WARDEN = 5, REACH = 2.7, NAMES = ['The Jar Halls', 'The Jar Halls', 'The Jar Halls', 'The Jar Halls', 'The Warden\u2019s Vault'];
 /* ---------------------------------------------------------------- */
 export class Keep {
   constructor(K) { Object.assign(this, K); this.on = false; this.film = false; this.floor = 0; this.keys = {}; this.stick = [0, 0]; this.cy = 0; this.cp = .20; this.cd = 4.4; this.hx = this.hz = this.v = 0; this.dir = 0; this.shades = []; this.chests = []; this.t = 0; this.freeze_ = 0; this.seed = K.seed ?? Math.floor(Math.random() * 1e6); this.won = 0; this.lights = 0; this.known = {};
