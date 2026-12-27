@@ -94,6 +94,10 @@ Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bo
 - Every wait goes through `sleep()` on one clock, so `play.cjs` can press keys, take stills and record frame by frame. `soak.cjs` has a bot play whole battles.
 - Lettering: Grenze and Grenze Gotisch, SIL Open Font License, embedded in the page.
 
+## The front page
+
+`title.js`: `Title` is a place with its own camera (`shot`) and its own way of moving people (`cast`), and a moth, torn silk and wax worked out in one shader; `front()` is the menu over it. `HOST` says who stands there for each line of the menu (`ITEMS`), how, and how near; colours are each one's own from `party.js`. `poster()` and `unposter()` in `battle.js` put it up behind the loading curtain and take it down. Begin starts the day in his room, The Keep goes straight to floor 1. It is skipped when `window.STILL` is set (the test clock) unless `window.TITLE` is too.
+
 ## The line: home, school, town, Downtown
 
 The game starts in his room, beside the bed (`room.js`); the first time he goes out you see the neighbourhood from above. `suburb.js` is Hollyhock Row, a small crammed neighbourhood late in the afternoon: `LANES` is where you can walk, `PLOTS` is one row per house, and each house is made from its plot. His own house is the blue one at the bottom of the lane with the moth window.
