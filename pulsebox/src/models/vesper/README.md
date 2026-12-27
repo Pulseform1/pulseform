@@ -96,7 +96,7 @@ Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bo
 
 ## Portraits (a study, not used by any page)
 
-`portraits/` draws Vesper's 2D head-and-shoulders pictures in code: `kit.js` brush lines and layers, `draw.js` face, eyes and clothes, `hair.js` strands and braid, `casual.js` everyday clothes, `faces.js` the five expressions (`calm`, `sly`, `shut`, `shock`, `mask`). `SS=2 BG= node portraits/go.cjs [names]` writes see-through PNGs beside it. A new expression is one entry in `FACES`.
+`portraits/` draws Vesper's 2D head-and-shoulders pictures in code: `kit.js` brush lines and layers, `draw.js` face, eyes and clothes, `hair.js` strands and braid, `casual.js` everyday clothes, `faces.js` the five expressions (`calm`, `sly`, `shut`, `shock`, `mask`). `SS=2 BG= node portraits/go.cjs [names]` writes see-through PNGs beside it. A new expression is one entry in `FACES`. `harrow.js` is the same for Harrow (`harrow-calm`, `-grin`, `-mad`, `-shock`, `-shy`, `-laugh`, `-sad`, `-mask`): his own face, eyes, brows, hair and two outfits. Flat colour with one light shadow (under the hair, nose, lip and jaw only); an expression is one entry in `FACES_H`. None of these are in the game yet.
 
 Vesper's coat, mask, dark eye shadow and braid belong to the Keep only. Everywhere else: navy zip hoodie, plain white shirt, no braid, no mole.
 
