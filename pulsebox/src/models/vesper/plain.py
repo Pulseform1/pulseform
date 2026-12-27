@@ -13,11 +13,11 @@ run(cut('rng = ', '# ===========================================================
 V_ = WHO == 'vesper'; FINE = 1; LOOKS = {}
 def wear(name, lit, shade): LOOKS[name] = (lit, shade)
 # ---------------------------------------------------------------- everyday things to wear, made once and cut to fit
-def jeans(r0, r1, r2, y0=.118):
+def jeans(r0, r1, r2, y0=.118, hip=1):
     def f(p):
         d = None
         for h, k, a, s, e, w, sg in SIDES: q = smin(chain(p, [h, k], [r0, r1], .03), chain(p, [k, (a[0], y0-.02, a[2])], [r1, r2], .02), .025); q = q+folds(p, k, a, .90, .14, .0085, 30, 1.1, sg)+folds(p, h, k, .95, .16, .0055, 30, 1.2)+folds(p, h, k, .10, .2, .006, 20, 1.6, 1); q = np.maximum(q, .0025-sg*p[..., 0]-.03*step(.76, .86, p[..., 1])); d = q if d is None else np.minimum(d, q)
-        d = smin(d, loft(p, [(y, 0, z, max(rx, r0*.6), rz) for y, _, z, rx, rz in [(a, 0, c, x*1.03*float(shape(max(a, .9), BW)), z*1.05*BD) for a, _, c, x, z in PEL]]), .035)
+        d = smin(d, loft(p, [(y, 0, z, max(rx*hip, r0*.6), rz) for y, _, z, rx, rz in [(a, 0, c, x*1.03*float(shape(max(a, .9), BW)), z*1.05*BD) for a, _, c, x, z in PEL]]), .035)
         return np.maximum(np.maximum(d, p[..., 1]-1.03), y0-p[..., 1])
     put('denim', mesh(f, (-.27, .09, -.20), (.27, 1.04, .22), .0055, 6200))
 def shoes(l=1, w=1, sole=.024, top=.115):
@@ -26,10 +26,10 @@ def shoes(l=1, w=1, sole=.024, top=.115):
         up = lambda q: np.maximum(np.maximum(smin(smin(ell(q, (0, .050, .012), (.045*w, .052, .066)), ell(q, (0, .036, .105*l), (.047*w, .036, .074*l)), .035), cone(q, (0, .06, -.006), (0, .135, -.004), .043*w, .044*w), .025), q[..., 1]-top), sole-.004-q[..., 1])
         so = lambda q: np.maximum(np.minimum(ell(q, (0, .02, .012), (.052*w, .07, .072)), ell(q, (0, .02, .100*l), (.054*w, .07, .084*l))), np.abs(q[..., 1]-sole*.5)-sole*.5)
         lo, hi = (a[0]-.11, -.005, a[2]-.10), (a[0]+.11, .15, a[2]+.23); put('kicks', mesh(lambda p: up(loc(p)), lo, hi, .0045, 1300)); put('soles', mesh(lambda p: so(loc(p)), lo, hi, .0045, 700))
-def top(name, o, rs, hem_, neck=1.505, open_=0, hole=.066, tris=7000, cuff=1.0, puff=0):
+def top(name, o, rs, hem_, neck=1.505, open_=0, hole=.066, tris=7000, cuff=1.0, puff=0, cutw=(.150, .140, .118)):
     """anything with a body and two sleeves. o: how far it stands off, rs: three radii down the arm, open_: half the gap down the front"""
     def f(p):
-        y = p[..., 1]; d = torso(p, o); d = smin(d, loft(p, [(hem_, 0, .002, .150*float(shape(.95, BW))+o, .116*BD+o), (hem_+.10, 0, .002, .140*float(shape(1.0, BW))+o, .108*BD+o), (1.16, 0, .002, .118*float(shape(1.13, BW))+o, .092*BD+o)], 2.1), .05)
+        y = p[..., 1]; d = torso(p, o); d = smin(d, loft(p, [(hem_, 0, .002, cutw[0]*float(shape(.95, BW))+o, .116*BD+o), (hem_+.10, 0, .002, cutw[1]*float(shape(1.0, BW))+o, .108*BD+o), (1.16, 0, .002, cutw[2]*float(shape(1.13, BW))+o, .092*BD+o)], 2.1), .05)
         for h, k, a, s, e, w, sg in SIDES: e_, w_ = np.array(e), np.array(w); s_ = (s[0]*.95, s[1]-.022, s[2]); q = smin(chain(p, [s_, e], rs[:2], .02), chain(p, [e, tuple(e_+(w_-e_)*cuff)], rs[1:], .02), .02); q = q+folds(p, s, e, .92, .2, .0085, 24, 1.5)+folds(p, e, w, .18, .25, .008, 24, 1.4, 2); q = np.maximum(q, along(p, e, w)*.29-.29*cuff-.004+0*y if cuff < 1 else -9); d = smin(d, q, .035)
         d = d+puff*np.cos(y*34)*step(1.2, 1.0, y); d = np.maximum(np.maximum(d, hem_-y), y-neck-np.maximum(np.abs(p[..., 0])-.09, 0)); d = smax(d, -np.maximum(length(np.stack([p[..., 0], (p[..., 2]+.012)], -1))-hole, 1.44-y), .006)
         if open_: d = smax(d, np.where(p[..., 2] > 0, open_+.030*step(1.30, 1.48, y)-np.abs(p[..., 0]), -1), .006); d = np.maximum(d, -torso(p, o-.012)+np.where(np.abs(p[..., 0]) < .15, 0, -1))
@@ -47,7 +47,7 @@ if V_:   # the navy hoodie, undone, over a plain white shirt
     for s in (-1, 1): put('metal', strand([(s*(.049+.030*float(step(1.30, 1.48, np.array(y)))), y, zz(s*(.058+.030*float(step(1.30, 1.48, np.array(y)))), y)+.001) for y in np.linspace(.965, 1.40, 7)], .0035, .0035, Zf, 14, 4, even)); put('lining', strand([(s*.078, 1.452, zz(s*.085, 1.44)+.012), (s*.080, 1.38, zz(s*.085, 1.38)+.006), (s*.078, 1.29, zz(s*.085, 1.29)+.007)], .0048, .0048, Zf, 10, 5, even))
 if H_:   # a work jacket, a grey shirt, boots that have seen things
     wear('denim', '#39404f', '#151a24'); wear('kicks', '#a8713f', '#52301f'); wear('soles', '#e9dcc2', '#93847c'); wear('tee', '#aeb4c0', '#5f6577'); wear('jacket', '#8d4a30', '#431d1c'); wear('lining', '#e8dcc6', '#93847c')
-    jeans(.092, .072, .064); shoes(1.12, 1.18, .032, .150); tee(o=.010); top('jacket', .026, [.090, .076, .064], .985, neck=1.52, open_=.060, hole=.088, tris=7600); cuffs('jacket', .060); TAG = 'trunk'
+    jeans(.088, .074, .068, hip=.90); shoes(1.12, 1.18, .032, .150); tee(o=.010); top('jacket', .030, [.092, .083, .070], .895, neck=1.53, open_=.066, hole=.100, tris=7600, cutw=(.128, .134, .146)); cuffs('jacket', .060); TAG = 'trunk'
     for s in (-1, 1): put('lining', strand([(s*.004, 1.532, -.106), (s*.084, 1.526, -.058), (s*.110, 1.494, .030), (s*.097, 1.430, .108), (s*.081, 1.35, .140)], .040, .016, lambda c: np.array([c[0]*3, .9, c[2]+.3]), 14, 6, lambda t: 1-.55*t))
 if P_:   # a jumper made for somebody twice the size
     wear('denim', '#2f2d3d', '#0e0d16'); wear('kicks', '#fbf8ff', '#a9a3c0'); wear('soles', '#ff8fc4', '#a8447c'); wear('knit', '#f26fac', '#97306e'); wear('stripe2', '#fff3f8', '#c39ab8')
@@ -64,7 +64,7 @@ run(cut('def lines(', 'def on(', CS)); run(cut('def brows(', 'def shell(', CS));
 crew = lambda a, b: '\n'.join(l[4:] for l in cut(a, b, CS).split('\n'))
 if V_:
     run(thin(cut('# ---- hair', '# earring'))); TAG = 'head'; brows([(.0125, .0185), (.026, .0245), (.040, .0265), (.054, .0195)], .0030)
-if H_: run(thin(crew("    run(hair[:hair.index(\"H.append(('hair'\")]); H.append(('hair', mesh(lambda p: np.maximum(ell(p, tuple(C), tuple(Rr+.0065))", "    TAG = 'head'; shell('mask'"))); TAG = 'head'; brows([(.0115, .0150), (.026, .0205), (.042, .0230), (.058, .0165)], .0042)
+if H_: run(thin(crew("    run(hair[:hair.index(\"H.append(('hair'\")]); H.append(('hair', mesh(lambda p: np.maximum(ell(p, tuple(C), tuple(Rr+.0065))", "    TAG = 'head'; shell('mask'"))); TAG = 'head'; brows([(.0130, .0134), (.028, .0174), (.045, .0186), (.063, .0130)], .0056)
 if T_: run(thin(crew("    run(hair[:hair.index(\"H.append(('hair'\")]); TAG = 'head'; q0", "    for i, (x, y, z, r_)"))); TAG = 'head'; brows([(.014, .0260), (.028, .0320), (.043, .0325), (.056, .0265)], .0026)
 if P_:
     run(thin(crew("    run(hair[:hair.index(\"H.append(('hair'\")]); H.append(('hair', mesh(lambda p: np.maximum(ell(p, tuple(C), tuple(Rr+.007))", "    TAG = 'head'"))); TAG = 'hair'
