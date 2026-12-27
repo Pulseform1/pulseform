@@ -104,6 +104,8 @@ Vesper's coat, mask, dark eye shadow and braid belong to the Keep only. Everywhe
 
 The demo opens outside: `Street`, an ordinary evening street with a brick office tower at the end, then `Lobby`, the same building upside down with a gate in the floor, then floor 1. It is shown once per page load; `arrive()` in `battle.js` runs it, and `window.FLOOR = n` (the bots set it) skips it. The lobby has a door back to the street, as often as you like; the jump is one way.
 
+On foot (`hands()` and `step()` in `keep.js`): the mouse looks about with nothing held, by pointer lock, or where a page inside a page forbids that, by a hidden pointer and the window's edges. Escape frees it, a click takes it back, a fight frees it by itself. Held keys survive every change of scene; only losing the window clears them. A change of direction over 109 degrees is a turn on the spot (`spin`).
+
 `city.js` is everything round the street: shop buildings along it and tall ones behind (3D), then flat cards. One mesh, one shader; a wall says its kind and the shader draws its windows to fit. Walls are one-sided. Nobody can enter a shop yet: `SHOPS` numbers them in the order they are built. Its `trees()` makes the leaves; lamps and pavement things are in `Street`.
 
 Walking about, the shadow lamp is fixed overhead (`HOOK.lamp`), not tied to the camera like the light on faces. Knees are hinges: `solve()` bends them in the plane the toes point along. Keep a running ankle at least .15 below the hip (`RF`, `SF`, `knee` in `gait.js`) or the thigh swings over the top.
