@@ -96,7 +96,13 @@ Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bo
 
 ## The line: home, school, town, Downtown
 
-The game starts at home. `suburb.js` is Hollyhock Row, a small crammed neighbourhood late in the afternoon: `LANES` is where you can walk, `PLOTS` is one row per house, and each house is made from its plot. His own house is the blue one at the bottom of the lane with the moth window. Shadows are worked out once, on a canvas, when it is built. The station at the top opens the map (`board()` and `LINE` in `battle.js`). School and Town are on it but do not run yet: give a stop a name in `LINE` and a place in `keep.outside()`. Town is not Downtown; Downtown (`street.js`) is where the tower is. Nobody can go indoors at home yet.
+The game starts at home. `suburb.js` is Hollyhock Row, a small crammed neighbourhood late in the afternoon: `LANES` is where you can walk, `PLOTS` is one row per house, and each house is made from its plot. His own house is the blue one at the bottom of the lane with the moth window.
+
+- `homes.js`: the tools (`kit()`), the wall and glass shaders, and houses in five manners (`MANNER`: timbered cottage, painted boards, brick, modern, old shop-house). Walls are told what they are made of (`KIND`); rooms behind windows are worked out in the shader.
+- `station.js`: the station, the train, the shops on the square, and the blue house.
+- Shadows: `bake()` in `suburb.js` draws everything that stands still once from where the sun is, and every shader asks that picture (`sees()`). Move something and it needs baking again.
+
+ The station at the top opens the map (`board()` and `LINE` in `battle.js`). School and Town are on it but do not run yet: give a stop a name in `LINE` and a place in `keep.outside()`. Town is not Downtown; Downtown (`street.js`) is where the tower is. Nobody can go indoors at home yet.
 
 ## Portraits (a study, not used by any page)
 
