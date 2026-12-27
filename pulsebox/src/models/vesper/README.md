@@ -162,15 +162,13 @@ Passing the light (`ours_`, `SWAP`, `toss` in `battle.js`): the big blow of a sk
 
 Pages (Crew, Pockets, Controls, Settings, Leave) fill the screen, with a very large heading, one line under it saying what the chosen thing does, and bars that run off the left edge. `PAGE` in `hold.js` says who stands on each one. The Crew page shows whoever is picked and takes their colours. `sittings()` in `battle.js` takes all the pictures behind the loading curtain, in both sets of clothes. On the Settings page, up and down moves between lines and left and right changes one.
 
-## Stores, for when they are made
+## The two shops
 
-Not built. The owner sent reference videos for these; the ideas below are what to keep. The look must be our own.
+Both are on Tallow Market: `Bitter & Sweet` (the chemist, last on the left) and `Mended Here` (weapons and repairs, first on the right). `near()` in `town.js` offers the door, `shopping()` in `battle.js` takes him in and out.
 
-- Going in: the street closes with a slanted cut, then the shop from a fixed camera with Vesper at the counter, seen from behind. The keeper says a line or two, in a large picture at the side, before any list opens.
-- The menu lies over the shop, it does not replace it. The shop stays bright and visible behind.
-- Every shop has its own paper and its own things: the shop's bag or sign tilted in a corner, a few of its goods falling into place round the list, its own colours and lettering. No two shops share a frame.
-- The list drops in at an angle and settles level: small picture, name, price at the right. About six lines are seen at once, and the rest scroll. A new thing has a tag on it. The chosen line is a dark bar across the full width.
-- Beside the list: what the chosen thing does, and how many you have already. Money is always in the top corner, with what is being spent under it.
-- A shop that sells gear asks what kind first, then who it is for, and shows what that person has on now. Selling is in the same menu, by kind, with "sell all the treasures" as one line.
-- Leaving: it dims, the keeper asks if that is everything, Vesper's face comes in at the other side with Keep shopping or Leave, and there is one line of goodbye.
-- Our shops for this are on Tallow Market (`town.js`).
+- `store.js`: the rooms. `Store` is a place with its own camera and people, like the title. Nobody walks about in it. `lean` moves the camera: 0 while they talk, 1 with the list up. The keepers, Mrs Comfrey and Old Tack, are `DESIGN` entries made the way the shades are; neither shows much of a face, on purpose. The ceiling is added after the shadows' parts are listed, so that the big lamp can shine through it.
+- `till.js`: the buying. `trade()` runs the whole visit: the first words, the list, the question at the door, goodbye. `TALK` is what they say, `ART` is a small picture of every single thing, `PAGE` is each list. One press finishes a line, another goes on.
+- `party.js`: `BAG` (what can be used), `PRICE`, `GEAR` (weapons, guards, charms), `HOARD` (what each treasure sells for), `PURSE` (900 on the first morning). `wear()` works out what somebody can hold; `up_` and `down_` are read by `HIT` and `ouch` in `battle.js`.
+- Money: every fight pays by how many there were and how deep it is, chests of coins pay 150, treasures can be sold to Old Tack, and the Warden pays 1200. What was bought and earned is kept between tries. After a try there is Go in again, or Back to town (T). Going back to the title starts over.
+
+For any more shops: the shop stays visible behind its menu, every shop has its own paper, colours and things about, and the keeper speaks first and last. The look must stay our own.
