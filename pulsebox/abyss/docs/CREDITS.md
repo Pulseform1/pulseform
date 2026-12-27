@@ -6,7 +6,7 @@ Written by `tools/assets/manifest.mjs` from the record that sits beside every as
 
 | Asset | Source |
 | --- | --- |
-| `audio` | 161 sounds and pieces of music from tools/assets/audio; the recordings in them are listed under Field recordings, and file by file in assets/meta/audio.json |
+| `audio` | 196 sounds and pieces of music from tools/assets/audio; the recordings in them are listed under Field recordings, and file by file in assets/meta/audio.json |
 
 ## Kimberly Geswein (OFL 1.1)
 

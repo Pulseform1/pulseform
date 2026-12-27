@@ -15,7 +15,7 @@ export function earned(s) { let t = 0; for (const k in s.book) { const S = SUBJE
 export const spent = s => GEAR.reduce((t, g) => { for (let i = 0; i < (s.gear[g.id] || 0); i++) t += g.cost[i]; return t; }, 0);
 export const points = s => earned(s) - spent(s);
 const MIGRATE = { 1: s => { const f = fresh({ body: s.body }); for (const k of Object.keys(s)) delete s[k]; Object.assign(s, f); s.flags.moved = true; },   // the island game was a different game: its players start again, aboard
-  2: s => { s.read = s.met?.odessa ? ['rules'] : []; delete s.met; s.v = 3; } };                    // the version with a crew: the same dive, but now you are alone
+  2: s => { s.read = s.met?.odessa ? ['rules'] : []; delete s.met; (s.flags ||= {}).alone = true; s.v = 3; } };                    // the version with a crew: the same dive, but now you are alone
 
 export function migrate(s) { if (!s || typeof s !== 'object') return null; let g = 0; while (s.v < VERSION && MIGRATE[s.v] && g++ < 50) MIGRATE[s.v](s); return s.v === VERSION ? s : null; }
 const num = (v, lo, hi, d) => typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d, int = (v, lo, hi, d) => Math.round(num(v, lo, hi, d));

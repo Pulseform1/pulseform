@@ -14,7 +14,7 @@ export class Dread {
     on('quest', (q, fresh) => { if (q?.id === 'three' && !fresh && G.state.quest.n >= 2 && !G.state.flags.lamp1) { G.state.flags.lamp1 = true; this.play('lamp', { d: 44, a: 0, b: .5, T: 7, far: true, wait: 4 }); } });
     on('aboard', () => { const s = G.state; if (this.hunted) this.home = true; if (s.pages.includes('page1') && !s.flags.wet1) { s.flags.wet1 = true; G.sub.decor.prints(this.trail(-4.7)); this.play('mine'); } else if (this.stage > 1 && Math.random() < .3 * this.k) G.sub.decor.prints(this.trail(Math.random() < .5 ? -4.7 : 4.6)); });
     on('flash', () => { this.flash(); }); on('snap:other', () => { this.snapped = true; }); on('notthere', () => { G.other.gone = 1; G.other.want = 1; this.snapped = true; this.play('water'); }); on('snap', () => { if (this.jobs.length && G.other.secret) this.hidden = 3; });
-    on('blackout', () => { this.jobs = []; this.hunted = null; this.calm_(); }); on('callstart', () => this.stop()); on('delivered', n => { const x = this.extra; this.extra = 0; if (x) this.play('count', { n: n - x }); });
+    on('blackout', why => { this.jobs = []; this.hunted = null; this.calm_(); if (why === 'other') { G.sub.decor.prints(this.trail(-4.7)); this.play('carried', { wait: 9 }); } }); on('callstart', () => this.stop()); on('delivered', n => { const x = this.extra; this.extra = 0; if (x) this.play('count', { n: n - x }); });
   }
   reset() { this.jobs = []; this.fear = 0; this.jolt = 0; this.dark = 0; this.hunted = null; this.home = false; this.wOut = 26; this.wIn = 30; this.wHunt = 120; this.wPic = 60; this.wFlash = 40; this.last = ''; this.extra = 0; this.after = null; this.knockable = 0; this.answered = false; this.beat = 0; const G = this.G; G.other?.hide(); if (G.sub) { G.sub.flick = 1; G.sub.decor.count = 1; } if (G.photo) G.photo.lampK = 1; if (G.life) G.life.quiet = 0; }
   stop() { this.jobs = []; this.hunted = null; this.knockable = 0; const G = this.G; G.other.hide(); G.sub.flick = 1; G.sub.decor.count = 1; G.sub.below = null; if (G.sub.pool) G.sub.pool.material.uniforms.uBelow.value.z = 0; G.photo.lampK = 1; G.sites.dim = 1; Object.assign(G.other, { fix: null, boat: false, glow: 0, tiltK: 0, turn: 0, look: null, aimAt: null, arms: 0 }); G.other.c?.inside(0); if (!G.quests.ev) G.life.quiet = 0; this.show_('', 0); }
@@ -107,6 +107,7 @@ export class Dread {
   }
   // ---- the pages
   *rules_() { this.tell('Three knocks, from under the floor', 4); this.fright(.3); yield* this.knocks('knock', .85); yield 1.4; yield* this.flicker_(); yield 1.4; this.think('Rule three. Do not knock back.'); }
+  *carried_() { this.think('Somebody carried me home.'); }
   *mine_() { yield 2.6; this.think('Wet footprints. Those are not mine.'); }
   *behind_() { const G = this.G, P = G.player; let n = 0; while (!P.aboard && n++ < 5) { const p = this.find(rnd(26, 33), 2.1, 3.1); if (p) break; yield 1; } this.tell('Behind you, a second lamp comes on', 5); yield* this.lamp_({ d: 30, a: 2, b: 3.1, T: 26 }); }
   *piano_() { const G = this.G, P = G.player; G.audio?.piano(); this.tell('Four notes, from somewhere inside the wreck', 6); this.fright(.15); let t = 0; yield 7; const s = G.sites.by.stern; while (t < 30 && !P.aboard && P.pos.distanceTo(s.c || s) < 24) { t += this.dt; yield 0; } if (P.aboard) return; if (this.calm) yield* this.lamp_({}); else yield* this.hunt_({}); }

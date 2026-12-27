@@ -9,7 +9,7 @@ What the game is and where everything stands: `DIVE.md`. How assets are made: `A
 | --- | --- | --- |
 | `shared/` | page, web workers, server | Pure functions and data. No three.js, no DOM, no `Math.random` in anything that decides what the world looks like. |
 | `client/` | page | Rendering, input, sound, UI, and play. |
-| `server/` | Cloudflare Worker | Saves today; crews later. It imports `shared/`, so both sides always agree on the rules. |
+| `server/` | Cloudflare Worker | Saves. It imports `shared/`, so both sides always agree on the rules. |
 
 `build.mjs` bundles `client/` with esbuild into small ES modules, copies the assets the game mentions and fingerprints the workers. The result is `abyss.html` plus the folder `abyss/`.
 
@@ -35,12 +35,14 @@ A school Chromebook has a very small graphics chip, so the whole renderer is bui
 ### Keeping it fast
 - Budget on Low: about 150 draw calls and 450 000 triangles.
 - Everything scattered is instanced with three detail levels. Shadows are thrown by the coarsest shape.
-- On a new device the title screen is timed for a few pictures and the setting is chosen from that (`check` in `client/main.js`). After that the inner resolution follows the frame rate (`Game.adapt`).
+- On a new device the title screen is timed for a few pictures and the setting is chosen from that (`check` in `client/main.js`). After that `core/pace.js` watches the pictures: they are drawn on every first, second or third beat of the screen (an even 60 or 30 looks smoother than an uneven 50), and when they come late the game gives up sharpness first, then detail (one setting lower, `Game.lighter`), then every second picture. It carefully tries to take them back. `test/pace.test.mjs` runs machines on paper through it.
+- Lowest is Low with a shorter view, fewer plants, no shadows and no edge smoothing. Both use the same shaders, so the switch between them costs nothing.
+- In the dark nothing is drawn beyond a little more than half of the usual distance (`Renderer.farK`): nobody could see it.
 - Low downloads lighter copies of the models (`assets` to `abyss/lite/`, `tools/assets/lite.mjs`).
 
 ## One frame
 
-1. Boat, camera, player, held things, crew, quests, animals, sites, particles, in that order (`Game.step`).
+1. Boat, camera, player, held things, quests, the director (`play/dread.js`), animals, sites, the other diver (`world/other.js`), particles, in that order (`Game.step`).
 2. `Game.env` turns depth, place and hour into light, and picks the lamps that matter.
 3. Shadow map (every third frame on Low), the sea bed and everything on it, background water, see-through things, edge smoothing.
 
@@ -49,6 +51,12 @@ Lantern has her own frame (`client/boat/lantern.js`): whoever is aboard walks in
 ## A picture
 
 `client/play/photo.js` lists everything in the viewfinder, best first: size in the frame, how central, which side you see, light, how clear the water is up to there. It gives one to three stars and checks which of the open notes the picture answers. The pictures themselves stay in the browser (IndexedDB, `client/save/pictures.js`); the save only remembers what is on them.
+
+## The director
+
+`client/play/dread.js` decides when something happens. It counts found pages, darkness and quiet minutes, and plays one scene at a time. A scene is a generator: `yield 2` waits two seconds, `yield 0` waits for the next picture. To add one, write `*name_()` and put `name` with a first page and a weight into `OUT` (in the water) or `IN` (aboard). `fear` (0 to 1) follows from darkness, distance and what just happened; it drives the vignette, the grain, the heartbeat, the breath and two sound beds. If a scene is interrupted, `stop` puts everything back.
+
+The other diver is a second body made from the player's own model and gear, so it needs no download.
 
 ## Saving
 
@@ -69,10 +77,6 @@ If two copies went separate ways, the title screen shows both and the player pic
 
 No keys, tokens or passwords are part of the game's files. The sign-in token comes from the Pulsebox page at run time and is only sent to the save service.
 
-## Networking (later)
-
-Nothing in this version pretends to be online. What is in place for it: the deterministic world, one clock, saves with revisions, rules shared with the server, and an event bus (`core/events.js`) where every action already passes as a named event. A crew room would be one Durable Object that owns the clock, the boat and the animals near players; players send intentions and positions, and the server checks speed and reach.
-
 ## Adding to the game
 
 | To add | Edit |
@@ -81,11 +85,13 @@ Nothing in this version pretends to be online. What is in place for it: the dete
 | a place | `shared/data/places.js`, its shape in `shared/world.js`, its water in `client/render/light.js` |
 | a wreck, a building | a model, a line in `client/world/sites-data.js` |
 | gear | `shared/data/gear.js` |
-| a chapter step or a page | `shared/data/story.js` |
+| a chapter step, a page or a note aboard | `shared/data/story.js` (a note also needs a spot in `SPOT`, `client/boat/decor.js`) |
+| something that scares | a scene in `client/play/dread.js` |
 | a setting | `DEF` in `client/main.js` and a row in `client/ui/panels.js` |
 
 ## Tests
 
 - `npm test`: saves (round trip, damage, hostile input, impossible progress), the save service, and the world (depths, slopes, that every place can be reached, that notes pay for all gear).
+- `test/play/story.mjs`: plays the whole story in a headless browser, from the first note to page six, with the keys a player would use. Run it after every change to play: `node build.mjs --dev --out <folder>`, then `node test/play/story.mjs <folder>` (about 35 seconds).
 - `tools/play.mjs`: plays the real game in a headless browser from a script of steps and takes pictures.
 - `test/e2e/run.mjs`: the finished build inside a stand-in Pulsebox page against the save service in Cloudflare's local runtime.

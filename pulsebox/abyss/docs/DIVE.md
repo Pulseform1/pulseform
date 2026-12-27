@@ -1,9 +1,9 @@
 # ABYSS: the dive
 
-This replaces the island version. The owner's words: no island, no above water, you are in the middle of the ocean the whole time, home is a boat (not a raft), and there is underwater stuff you take pictures of and research. It has to run well on a standard school Chromebook without losing its details.
+This replaces the island version. The owner's words: no island, no above water, you are in the middle of the ocean the whole time, home is a boat (not a raft), and there is underwater stuff you take pictures of and research. Later: you play alone, it is almost a horror game, and it runs smoothly on almost any Chromebook or MacBook.
 
 ## In one breath
-You live on *Lantern*, an old research boat that never comes up. You drop out through the pool in her floor, swim, photograph what lives down there, bring the pictures home, and work out what they mean. That pays for better gear, and better gear takes you deeper. Something very large is answering.
+You live on *Lantern*, an old research boat that never comes up. You drop out through the pool in her floor, swim, photograph what lives down there, bring the pictures home, and work out what they mean. That pays for better gear, and better gear takes you deeper. You are alone, and something down there is learning how to be you.
 
 There is no surface. High above is a bright, moving ceiling of light by day and a dark one by night. Swimming up into the last metres meets a current that turns you back.
 
@@ -16,6 +16,15 @@ There is no surface. High above is a bright, moving ceiling of light by day and 
 6. **Helm**: take *Lantern* to the next place yourself.
 
 Nothing is killed and nothing is sold. Danger is air, depth, dark, and being noticed.
+
+## Being afraid
+By day the sea is bright and safe. Half of the 24 minutes is night, and the first dive ends in it. Then:
+- **It copies.** A lamp far away that goes out when yours does. A diver who stands at the edge of your light, in your gear, without a face. One picture too many in the album, taken from behind you.
+- **It hunts**, from the second page on, at most once every few minutes. The fish leave, the sea goes silent, and its lamp comes looking. It goes by what shines and what moves: lamp off, hold still. If it sees you, swim to the light under the boat; it never comes closer than 10.5 metres to that. Being caught costs half of the pictures you carry and nothing else. Hiding earns 10 points.
+- **It comes aboard**: knocks on the hull (rule three: do not knock back), wet footprints, lamps that fail, a face at the glass, a monitor that counts two people.
+- No blood, no wounds, no bodies, no screaming. Loud sounds are kept short. **Calm** (asked on the start page, and in the settings) leaves out the hunts and everything that jumps.
+
+What scares is written in `client/play/dread.js` as short scenes; who it is and how it moves is in `client/world/other.js`. Every sound that matters is also described in words, because many people play at school without sound.
 
 ## Places (all depths below the surface, which is y = 0)
 | id | name | depth | what it is |
@@ -51,7 +60,7 @@ Inside, from bow to stern, all one open space with ring frames between (openings
 
 Outside: skids (lowest point y = -2.7), ballast tanks along the sides, tower z -1.5 to 1.2 up to y = 4.9 with a closed hatch and a mast light at about y = 6.1, four floodlights round the pool opening, two searchlights under the dome and two on the tower, sample basket and folded arm at the bow, two ducted propellers, rudder and planes, grab rails, zinc blocks, weld seams, streaks, chipped paint, a little growth low down. The name LANTERN on both sides.
 
-Nodes: `hull_LOD0..2` (16k / 4k / 900 triangles), `interior_LOD0` (26k) and `interior_LOD1` (4k, for looking in from outside), `glass` (dome and windows, own material `glass`), `prop_l`, `prop_r` (origin on the shaft, spin about Z), `yoke` (origin at its pivot), `screen` (the desk monitor's face, own material `screen`, UV 0..1), `lamps` (everything that glows, own material `glow`, so it can be dimmed). Boxes: `COL_*` what stops a person walking inside, `OUT_*` what stops a swimmer outside (hull, skids, tower). Empties: `desk`, `chart`, `board` (centre of the cork board, +Z out of it, scale x and y = half width and half height), `seat`, `eye_helm`, `locker`, `tanks`, `bench`, `bunk`, `radio`, `galley`, `ladder_top`, `ladder_bottom`, `odessa` (standing by the chart table), `tobias` (sitting at the workbench on a stool, y = seat height), `lamp_helm`, `lamp_lab`, `lamp_wet`, `lamp_quarters`, `flood_1..4`, `search_l`, `search_r`, `tower_l`, `tower_r`, `beacon`. An empty's +Z is the way a person there faces, or the way a light shines.
+Nodes: `hull_LOD0..2` (16k / 4k / 900 triangles), `interior_LOD0` (26k) and `interior_LOD1` (4k, for looking in from outside), `glass` (dome and windows, own material `glass`), `prop_l`, `prop_r` (origin on the shaft, spin about Z), `yoke` (origin at its pivot), `screen` (the desk monitor's face, own material `screen`, UV 0..1), `lamps` (everything that glows, own material `glow`, so it can be dimmed). Boxes: `COL_*` what stops a person walking inside, `OUT_*` what stops a swimmer outside (hull, skids, tower). Empties: `desk`, `chart`, `board` (centre of the cork board, +Z out of it, scale x and y = half width and half height), `seat`, `eye_helm`, `locker`, `tanks`, `bench`, `bunk`, `radio`, `galley`, `ladder_top`, `ladder_bottom`, `odessa` and `tobias` (from the version with a crew, unused), `lamp_helm`, `lamp_lab`, `lamp_wet`, `lamp_quarters`, `flood_1..4`, `search_l`, `search_r`, `tower_l`, `tower_r`, `beacon`. An empty's +Z is the way a person there faces, or the way a light shines.
 
 ## Story
-Ines Vale, your aunt, ran *Lantern* for nineteen years. Eleven years ago she swam out from Station Four and did not come back. Odessa kept the boat, Tobias kept the tanks. Last week her hydrophones, dead for eleven years, switched themselves on. Chapter one follows her five pages from the garden to the edge of the shelf and ends with a picture nobody will believe.
+Ines Vale, your aunt, ran *Lantern* for nineteen years with a skipper, Odessa Reed, and a mechanic, Tobias. Eleven years ago the boat went silent with all three aboard. Last week her lights came back on, and you came down alone. What is left of the crew is paper: nine notes in the cabin (some of them were not there yesterday, and some were written by somebody who is still learning how), and five pages of Ines's out in the sea. They tell of the one that answers: calls, knocks, lamps, handwriting, voices, and in the end people. Chapter one ends with a picture nobody will believe, and with a sixth page on the desk. The ink is still wet.
