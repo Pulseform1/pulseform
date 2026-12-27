@@ -4,14 +4,14 @@ import { P, vec, keyed, IX, KEYS, setP, sm, FIST, FLAT, DOWN, side, cyc, WALKF }
 const sin = Math.sin, cos = Math.cos, TAU = Math.PI * 2, lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 export const WALK = 1.7, RUN = 4.5, SPRINT = 7.4; const LW = 1.44, LR = 2.66, LS = 3.52;   // metres to one full cycle (two steps)
 /* where the ankle goes: [when, forward, height, toe down]. from the first line to the lift-off the foot goes back in a straight line exactly as fast as the floor does */
-const RF = [[0, .46, .125, -14], [.045, .34, .10, -2], [.18, -.02, .10, 4], [.29, -.31, .125, 22], [.36, -.50, .19, 46], [.47, -.66, .48, 92], [.60, -.40, .64, 80], [.73, .10, .56, 38], [.85, .50, .33, 2], [.94, .56, .17, -14]],
-  SF = [[0, .44, .135, -8], [.04, .30, .105, 2], [.14, -.05, .10, 9], [.22, -.33, .135, 30], [.285, -.56, .21, 56], [.39, -.80, .50, 96], [.52, -.56, .72, 92], [.65, .02, .66, 52], [.77, .50, .50, 18], [.89, .64, .27, -4]];
+const RF = [[0, .46, .125, -14], [.045, .34, .10, -2], [.18, -.02, .10, 4], [.29, -.31, .125, 22], [.36, -.50, .19, 46], [.47, -.66, .48, 92], [.60, -.40, .60, 80], [.73, .10, .50, 38], [.85, .50, .33, 2], [.94, .56, .17, -14]],
+  SF = [[0, .44, .135, -8], [.04, .30, .105, 2], [.14, -.05, .10, 9], [.22, -.33, .135, 30], [.285, -.56, .21, 56], [.39, -.80, .48, 96], [.52, -.56, .62, 90], [.65, .02, .53, 52], [.77, .48, .42, 18], [.89, .64, .27, -4]];
 /* lean: how far they tip in. bob: how much they rise. twist: shoulders against hips. arm: [forward, back, up] of the hands' swing. wide: elbows out. knee: how high. hands: open or fists. low: how far they crouch. step: how long a stride they take, against his. roll: how much each shoulder dips over its own foot */
 const STYLE = {
-  vesper: { lean: [19, 30], bob: [.052, .058], twist: 1.22, fwd: [.36, .39], back: [.29, .33], up: [.00, .10], wide: .045, knee: 1.10, hand: { fi: .16, fm: .26, fr: .36, ft: .25 }, head: 1, sway: 1 },
-  harrow: { lean: [23, 37], bob: [.044, .050], twist: 1.42, fwd: [.41, .46], back: [.33, .39], up: [.02, .15], wide: .075, knee: 1.06, hand: FIST, head: .93, sway: 1.7, low: [.045, .065], step: [1.06, 1.08], roll: 5 },
-  pip: { lean: [15, 27], bob: [.078, .062], twist: 1.12, fwd: [.30, .30], back: [.22, .30], up: [.02, .05], wide: .13, knee: 1.22, hand: FLAT, head: .98, sway: 1.5, low: [.0, .02], step: [.90, .94], roll: 0 },
-  tawny: { lean: [13, 23], bob: [.062, .070], twist: .95, fwd: [.30, .34], back: [.26, .30], up: [-.12, -.02], wide: .11, knee: 1.0, hand: { fi: .06, fm: .10, fr: .16, ft: .10 }, head: .98, sway: 1.1, low: [.0, .01], step: [1.07, 1.10], roll: -2 }
+  vesper: { lean: [19, 30], bob: [.052, .058], twist: 1.22, fwd: [.36, .39], back: [.29, .33], up: [.00, .10], wide: .045, knee: .95, hand: { fi: .16, fm: .26, fr: .36, ft: .25 }, head: 1, sway: 1 },
+  harrow: { lean: [23, 37], bob: [.044, .050], twist: 1.42, fwd: [.41, .46], back: [.33, .39], up: [.02, .15], wide: .075, knee: .90, hand: FIST, head: .93, sway: 1.7, low: [.045, .065], step: [1.06, 1.08], roll: 5 },
+  pip: { lean: [15, 27], bob: [.078, .062], twist: 1.12, fwd: [.30, .30], back: [.22, .30], up: [.02, .05], wide: .13, knee: .96, hand: FLAT, head: .98, sway: 1.5, low: [.0, .02], step: [.90, .94], roll: 0 },
+  tawny: { lean: [13, 23], bob: [.062, .070], twist: .95, fwd: [.30, .34], back: [.26, .30], up: [-.12, -.02], wide: .11, knee: .94, hand: { fi: .06, fm: .10, fr: .16, ft: .10 }, head: .98, sway: 1.1, low: [.0, .01], step: [1.07, 1.10], roll: -2 }
 };
 /* the walk. where the ankle goes, as above: down on the heel, flat while the body passes over it, off the toe, and through close to the floor with the knee leading. from the second line to the fourth it goes back exactly as fast as the floor does (LW a cycle) */
 const WF = [[0, .385, .128, -17], [.07, .302, .10, 0], [.22, .086, .10, 0], [.37, -.130, .10, 1], [.49, -.285, .130, 20], [.59, -.375, .205, 45], [.69, -.255, .262, 50], [.80, .035, .205, 22], [.90, .300, .148, -8]];

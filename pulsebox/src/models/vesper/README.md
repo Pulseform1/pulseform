@@ -102,7 +102,9 @@ Vesper's coat, mask, dark eye shadow and braid belong to the Keep only. Everywhe
 
 ## The way in (street.js, plain.py)
 
-The demo opens outside: `Street`, an ordinary evening street with a brick office tower at the end, then `Lobby`, the same building upside down with a gate in the floor, then floor 1. It is shown once per page load; `arrive()` in `battle.js` runs it, and `window.FLOOR = n` (the bots set it) skips it.
+The demo opens outside: `Street`, an ordinary evening street with a brick office tower at the end, then `Lobby`, the same building upside down with a gate in the floor, then floor 1. It is shown once per page load; `arrive()` in `battle.js` runs it, and `window.FLOOR = n` (the bots set it) skips it. The lobby has a door back to the street, as often as you like; the jump is one way.
+
+Walking about, the shadow lamp is fixed overhead (`HOOK.lamp`), not tied to the camera like the light on faces. Knees are hinges: `solve()` bends them in the plane the toes point along. Keep a running ankle at least .15 below the hip (`RF`, `SF`, `knee` in `gait.js`) or the thigh swings over the top.
 - `uW` (0 to 1) is how wrong the tower has gone. It follows the distance to the door, and the bricks, the holes they leave, the bend, the sky and the hum all read it. Everything moves on the graphics card. The rest of the city is black cut-outs on purpose, a placeholder.
 - The crowd is flat pictures that look solid: five faceless townspeople, eight sides, six steps of a walk and two ways of standing, on cards that turn to face the camera. Everything moves on the graphics card. They have no collision and thin out close to the camera.
   - `folk.py KIND out.bin` sculpts one (blazer, suit, coat, parka, cardigan) on a hero's skeleton; keep what it prints in `KIND.log` beside the bin, since the bake reads where the bag hangs from it. `folkbake.cjs vesper-keep.html dir sheet.raw` photographs all five, and `folkpack.py sheet.raw cut/folk.webp` packs the sheet. The build picks up everything in `cut/`.
@@ -115,8 +117,10 @@ A face is drawn, not lit. The shading is worked out in the head as it was sculpt
 
 Eyes, lashes, brows and lips are `flat()` pieces (vesper.py): the drawn curve cut out as a sheet and laid on the skin, never carved and thinned. Cloth takes its light from its broad shape (`mesh()` in sculpt.py, and `vNs` in viewer.js for head and chest); people do not catch cast shadows, they only throw them. Check faces with a close camera from three sides, not one.
 
-## Five more cognitos, not in the game (cog2.py, cog2.js, cog2.html)
+## Six more cognitos, not in the game (cog2.py, cog2.js, cog2.html)
 
-The Winter Usher (stag), Madam Ninepin (cat), Dame Ouroline (cobra), Judge Bogwick (toad) and Auntie Emberwick (a fox with a market on her back, the only one on four legs), each with an arrival, three moves, a resting pose that never stops and a few slow habits. `./build-cog2.sh [view]` sculpts them and makes `/tmp/vesper/cog2.html`, a page to look at them on; `node cog2shot.cjs page.html out.jpg "bog:lick:.9:side ..."` photographs them.
+The Winter Usher (stag), Madam Ninepin (cat), Dame Ouroline (cobra), Judge Bogwick (toad), Auntie Emberwick (a fox with a market on her back, the only one on four legs) and Captain Halfmoon (a duelist, half white and half midnight, whose two blades join into a full moon), each with an arrival, three moves, a resting pose that never stops and a few slow habits. `./build-cog2.sh [view]` sculpts them and makes `/tmp/vesper/cog2.html`, a page to look at them on; `node cog2shot.cjs page.html out.jpg "bog:lick:.9:side ..."` photographs them.
+
+Anything held goes in a `fist()` (cog2.py) and is moved with `grip()` (cog2.js), which turns the hand until the rod runs through the palm.
 
 Nothing in the game imports them. To use one: import `./cog2.js` beside `./cog.js` (it adds itself to `COGS`, `CLIPS`, `REST`, `SPR`, `IDLE`, `EDGE` and `Cog`), give the page its `.bin`, and write its `SHOW` entries in `summon.js`. Clips in `cog2.js` are written small: `'when:a,b,c when:a,b,c!'`, where `!` is a strike and a bare `when:` is the resting pose.
