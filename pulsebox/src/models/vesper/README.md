@@ -20,6 +20,7 @@ Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bo
 ## The crew
 
 - `crew.py` sculpts Tawny (owl), Harrow (wolf) and Pip (bat) on Vesper's skeleton; `crew.js` holds who they are, their colours, build, how thick their clothes are for the cape (`bulk`), and their painted capes. `./build-crew.sh [names]` sculpts and packs, `./build-crew.sh page` makes `/tmp/vesper/crew.html` with all four.
+- Who they are: Vesper and Harrow are he, Pip and Tawny are she.
 - `ways.js` holds how each of them moves. Any key in there replaces Vesper's move of the same name for that person; `w` is how quickly they settle into a pose. Tawny is slow and upright, Harrow heavy and square, Pip never still.
 - Checks: `cast.cjs` (front, back, faces), `poses.cjs` (all four mid-move), `ways.cjs crew.html out.jpg "harrow pip"` (six moments of each person's own moves), `crewreel.cjs crew.html dir` (frames for a clip).
 - Clothes tagged `trunk` ignore the arms and `skirt` bends as one bell of cloth (`rig.py`).

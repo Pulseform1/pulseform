@@ -130,7 +130,7 @@ if P_:
     for i in range(7): x = -.063+.021*i; y = 1.2545+.55*x*x*4; put('shirt', mesh(lambda p: np.where(p[..., 2] > 0, np.maximum(np.abs(hood_body(p)-.0022)-.0024, poly(p[..., 0], p[..., 1], [(x-.0095, y+.003), (x+.0095, y+.003), (x, y-.021)])), 1), (x-.014, y-.026, 0), (x+.014, y+.008, .2), .0018, 260))
     TAG = 'crav'
     for s in (-1, 1): put('shirt', strand([(s*.040, 1.470, z0(s*.04, 1.45)+.010), (s*.046, 1.40, z0(s*.046, 1.40, .006)), (s*.050, 1.325, z0(s*.05, 1.325, .006))], .0062, .0062, Zf, 16, 6, even), strand([(s*.050, 1.335, z0(s*.05, 1.33, .006)), (s*.051, 1.300, z0(s*.05, 1.30, .008))], .0105, .0105, Zf, 6, 6, even))
-    TAG = 'chest'   # the umbrella, strapped across their back
+    TAG = 'chest'   # the umbrella, strapped across her back
     U0, U1 = np.array([-.20, 1.02, -.215]), np.array([.17, 1.60, -.190]); ud = (U1-U0)/np.linalg.norm(U1-U0); put('mask', mesh(lambda p: (lambda t: np.maximum(cone(p, tuple(U0), tuple(U0+(U1-U0)*.72), .008, .040)+.0065*np.cos(np.arctan2(((p-A(*U0))@A(ud[1], -ud[0], 0)), p[..., 2]+.2)*8)*np.clip(t, 0, 1), t-.735))(along(p, tuple(U0), tuple(U1))), *box(U0, U1, .07), .0040, 4500))
     put('gold', strand([U0-ud*.045, U0], .006, .006, Zf, 6, 6, lambda t: .3+.7*t), strand([U0+(U1-U0)*.70, U1, U1+ud*.05+np.array([.030, .004, 0]), U1+ud*.02+np.array([.066, -.030, 0])], .0092, .0092, Zf, 26, 7, even)); put('trim2', mesh(lambda p: np.maximum(np.abs(cone(p, tuple(U0), tuple(U0+(U1-U0)*.72), .008, .040)-.004)-.006, np.abs(along(p, tuple(U0), tuple(U1))-.42)-.018), *box(U0, U1, .07), .0036, 900)); TAG = 'auto'
     hands('skin')
