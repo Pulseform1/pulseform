@@ -103,7 +103,9 @@ Vesper's coat, mask, dark eye shadow and braid belong to the Keep only. Everywhe
 
 The demo opens outside: `Street`, an ordinary evening street with a brick office tower at the end, then `Lobby`, the same building upside down with a gate in the floor, then floor 1. It is shown once per page load; `arrive()` in `battle.js` runs it, and `window.FLOOR = n` (the bots set it) skips it.
 - `uW` (0 to 1) is how wrong the tower has gone. It follows the distance to the door, and the bricks, the holes they leave, the bend, the sky and the hum all read it. Everything moves on the graphics card. The rest of the city is black cut-outs on purpose, a placeholder.
-- The crowd is two instanced figures (body, clothes, hair). They have no collision and thin out close to the camera.
+- The crowd is flat pictures that look solid: five faceless townspeople, eight sides, six steps of a walk and two ways of standing, on cards that turn to face the camera. Everything moves on the graphics card. They have no collision and thin out close to the camera.
+  - `folk.py KIND out.bin` sculpts one (blazer, suit, coat, parka, cardigan) on a hero's skeleton; keep what it prints in `KIND.log` beside the bin, since the bake reads where the bag hangs from it. `folkbake.cjs vesper-keep.html dir sheet.raw` photographs all five, and `folkpack.py sheet.raw cut/folk.webp` packs the sheet. The build picks up everything in `cut/`.
+  - The sheet holds what each spot is made of, not its colour (red jacket, green skin, blue skirt or trousers, red+blue hair, green+blue bag, grey the rest), so `crowd()` in `street.js` gives everyone their own colours.
 - `plain.py` sculpts the everyday clothes on the same skeleton (`/tmp/vesper/plain/*.bin`), `person().wear(true)` puts them on. Coats, capes, masks and Vesper's braid are for the Keep only; they change just inside the door.
 
 ## Faces (viewer.js, FACES / SKINF / HAIRF)
