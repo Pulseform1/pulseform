@@ -94,6 +94,10 @@ Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bo
 - Every wait goes through `sleep()` on one clock, so `play.cjs` can press keys, take stills and record frame by frame. `soak.cjs` has a bot play whole battles.
 - Lettering: Grenze and Grenze Gotisch, SIL Open Font License, embedded in the page.
 
+## The line: home, school, town, Downtown
+
+The game starts at home. `suburb.js` is Hollyhock Row, a small crammed neighbourhood late in the afternoon: `LANES` is where you can walk, `PLOTS` is one row per house, and each house is made from its plot. His own house is the blue one at the bottom of the lane with the moth window. Shadows are worked out once, on a canvas, when it is built. The station at the top opens the map (`board()` and `LINE` in `battle.js`). School and Town are on it but do not run yet: give a stop a name in `LINE` and a place in `keep.outside()`. Town is not Downtown; Downtown (`street.js`) is where the tower is. Nobody can go indoors at home yet.
+
 ## Portraits (a study, not used by any page)
 
 `portraits/` draws Vesper's 2D head-and-shoulders pictures in code: `kit.js` brush lines and layers, `draw.js` face, eyes and clothes, `hair.js` strands and braid, `casual.js` everyday clothes, `faces.js` the five expressions (`calm`, `sly`, `shut`, `shock`, `mask`). `SS=2 BG= node portraits/go.cjs [names]` writes see-through PNGs beside it. A new expression is one entry in `FACES`. `harrow.js` is the same for Harrow (`harrow-calm`, `-grin`, `-mad`, `-shock`, `-shy`, `-laugh`, `-sad`, `-mask`): his own face, eyes, brows, hair and two outfits. Flat colour with one light shadow (under the hair, nose, lip and jaw only); an expression is one entry in `FACES_H`. Each has a mouth at rest (`m`) and two talking shapes (`talk`), drawn as `harrow-calm`, `harrow-calm-1` (part open), `harrow-calm-2` (open): swap them about every 90 ms while his words appear, go back to rest at a pause. None of these are in the game yet.
