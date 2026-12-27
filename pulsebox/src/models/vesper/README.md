@@ -114,3 +114,9 @@ The demo opens outside: `Street`, an ordinary evening street with a brick office
 A face is drawn, not lit. The shading is worked out in the head as it was sculpted, so shadows are simple shapes on purpose: fringe, one side of the nose, under nose, lip and jaw, plus a few thin lines (eye crease, nostrils). The light only picks the side. `FACES` holds each person's numbers (head size, fringe height, eye height, kind of hair, shade colour). Hair lights are thin slashes in clumps. Outlines of hair and skin are a darker version of their own colour, and none cross the front of a face.
 
 Eyes, lashes, brows and lips are `flat()` pieces (vesper.py): the drawn curve cut out as a sheet and laid on the skin, never carved and thinned. Cloth takes its light from its broad shape (`mesh()` in sculpt.py, and `vNs` in viewer.js for head and chest); people do not catch cast shadows, they only throw them. Check faces with a close camera from three sides, not one.
+
+## Four more cognitos, not in the game (cog2.py, cog2.js, cog2.html)
+
+The Winter Usher (stag), Madam Ninepin (cat), Dame Ouroline (cobra) and Judge Bogwick (toad), each with an arrival, three moves, a resting pose that never stops and a few slow habits. `./build-cog2.sh [view]` sculpts them and makes `/tmp/vesper/cog2.html`, a page to look at them on; `node cog2shot.cjs page.html out.jpg "bog:lick:.9:side ..."` photographs them.
+
+Nothing in the game imports them. To use one: import `./cog2.js` beside `./cog.js` (it adds itself to `COGS`, `CLIPS`, `REST`, `SPR`, `IDLE`, `EDGE` and `Cog`), give the page its `.bin`, and write its `SHOW` entries in `summon.js`. Clips in `cog2.js` are written small: `'when:a,b,c when:a,b,c!'`, where `!` is a strike and a bare `when:` is the resting pose.

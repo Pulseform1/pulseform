@@ -20,7 +20,7 @@ export const COGS = {
     pal: [[.30, .06, .26], [.86, .20, .56], [.62, .86, 1], [1, 1, 1], [.44, .10, .48], [1, .52, .80], [1, .56, .80], [.94, .86, 1.04]], bits: [3, [[.16, .11, .26], [1, .50, .76], [.24, .16, .38]]] }
 };
 /* ---------------------------------------------------------------- resting poses. pos is in the world; angles are pitch, turn, tilt in degrees; hands and feet are points in the body's own space */
-const REST = {
+export const REST = {
   /* w: shoulder lift and reach forward; e: the same at the elbow; h: at the wrist */
   hush: { pos: [0, 2.62, -1.5], rot: [0, 0, 0], body: [0, 0, 0], head: [4, 0, 0], w: [-14, 34], e: [-6, 46], h: [-10, 40], legs: [0], glow: [.35] },
   /* the wolf. pos: where his hips are, in metres. hip and chest: lean, twist, tilt. look: where the face points, whatever the back is doing. hands: from the shoulder, in the chest's own space; gr puts them on the floor at gL and gR instead. feet: from the hips along the floor, and how high; air lets go of the floor */
@@ -94,13 +94,13 @@ function wingCloth() { const W = 1024, H = 512, k = document.createElement('canv
 
 /* ---------------------------------------------------------------- weight. every part of the body chases its curve on a spring: [how quick, how much it settles]. below 1 it swings past and comes back, and the slow parts arrive late.
    a spring is always behind, so each looks a little way ahead along its curve; that way a blow lands when it should and only the follow-through is late */
-const SPR = {
+export const SPR = {
   gate: { hip: [19, .62], chest: [15, .52], look: [14, .55], jaw: [24, .42], mane: [10, .30], aL: [24, .62], aR: [24, .62], hL: [15, .38], hR: [15, .38], tail: [7, .35] },
   hush: { rot: [10, .5], body: [13, .5], head: [13, .5], w: [18, .62], e: [12, .48], h: [9, .42], legs: [12, .4], glow: [12, 1] },
   baro: { swing: [9, .56], body: [12, .5], chest: [11, .45], head: [12, .5], ears: [14, .28], open: [17, .42], aL: [15, .52], aR: [15, .52], pp: [15, .52], pd: [13, .5] }
 }, LATE = { mane: .3, tail: 0, e: .55, h: .2, ears: .4, legs: .5 };
 /* ---------------------------------------------------------------- small things they do while they wait, laid on top of the resting pose. never in the same order, never at the same moment */
-const IDLE = {
+export const IDLE = {
   gate: [
     /* gets a scent */
     { len: 2.6, look: [[0, [0, 0, 0]], [.30, [-15, 16, 4]], [.44, [-9, 18, 4]], [.58, [-17, 20, 5]], [.72, [-10, 20, 5]], [.86, [-18, 22, 6]], [1.5, [-12, -26, -5]], [2.0, [-8, -24, -4]], [2.6, [0, 0, 0]]], chest: [[0, [0, 0, 0]], [.9, [-6, 6, 0]], [1.6, [-4, -8, 0]], [2.6, [0, 0, 0]]], jaw: [[0, [0]], [.3, [-5]], [1.6, [-4]], [1.9, [8]], [2.6, [0]]] },
@@ -130,7 +130,7 @@ const IDLE = {
   ]
 };
 /* what leaves a streak when it moves fast: joint, two points on it */
-const EDGE = { gate: [['h1L', [-.16, -.26, .06], [.16, -.26, .06]], ['h1R', [-.16, -.26, .06], [.16, -.26, .06]]], hush: [['w3L', [.10, -.02, 0], [.62, -.02, 0]], ['w3R', [-.10, -.02, 0], [-.62, -.02, 0]]], baro: [['par', [0, -.5, 0], [0, -.95, 0]]] }, TN = 18;
+export const EDGE = { gate: [['h1L', [-.16, -.26, .06], [.16, -.26, .06]], ['h1R', [-.16, -.26, .06], [.16, -.26, .06]]], hush: [['w3L', [.10, -.02, 0], [.62, -.02, 0]], ['w3R', [-.10, -.02, 0], [-.62, -.02, 0]]], baro: [['par', [0, -.5, 0], [0, -.95, 0]]] }, TN = 18;
 
 export class Cog {
   constructor(id, bin, show) { this.id = id; this.c = COGS[id]; this.q = {}; this.tris = 0; this.clip = null; this.t = 0; this.last = {}; this.from = null; this.bt = 9; this.time = 0; this.sw = {}; const root = this.root = new THREE.Group(), body = this.body = new THREE.Group(); root.add(body); body.scale.setScalar(this.c.scale); show.fs.add(root); root.visible = false; if (id === 'baro') body.rotation.z = Math.PI;
