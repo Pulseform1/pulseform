@@ -7,12 +7,14 @@ from dsp import *
 
 n = lambda s, k: [f'{s}_{i + 1}' for i in range(k)]
 SEA_LOOPS = 'boat_inside boat_engine pool reef kelp deep scooter vents'.split()                                   # the under-water game: 12 to 25 s
-LOOPS = 'waves_shore waves_open waves_storm wind_light wind_strong rain jungle_day night_insects underwater underwater_deep fire radio_static reel_loop motor_loop'.split() + SEA_LOOPS
-MUSIC = 'music_theme music_day_1 music_day_2 music_night music_under music_deep music_lantern music_wonder'.split()
+DREAD_LOOPS = 'dread hunt'.split()                                                                                    # alone on Lantern: 12 to 30 s
+LOOPS = 'waves_shore waves_open waves_storm wind_light wind_strong rain jungle_day night_insects underwater underwater_deep fire radio_static reel_loop motor_loop'.split() + SEA_LOOPS + DREAD_LOOPS
+MUSIC = 'music_theme music_day_1 music_day_2 music_night music_under music_deep music_lantern music_wonder'.split() + (DREAD_MUSIC := ['music_dread', 'music_dark'])
 SETS = [n('thunder', 4), n('gull', 5), n('step_sand', 5), n('step_wood', 5), n('step_grass', 5), n('step_rock', 4), n('step_water', 5), n('splash_in', 2), ['splash_out_1'], n('swim', 4), n('bubbles', 3), n('oar', 4), n('oarlock', 4), n('boat_creak', 4), n('cast', 2), ['bobber_plop'], n('fish_splash', 3),
         ['line_creak'], ['line_snap'], n('pickup', 2), n('coin', 2), ['eat_1'], ['gasp_1'], ['heartbeat'], ['door'], ['ui_click'], ['ui_open', 'ui_close'], ['ui_deny'], ['page_turn'], ['catch_small'], ['catch_rare'], ['level_up'], ['discovery'], ['quest_done'], n('whale', 2), n('metal_groan', 2), ['sonar_ping'], ['deep_call']]
 SEA = [n('breath_in', 3), n('breath_out', 3), n('breath_fast', 2), n('shutter', 2), ['strobe'], ['focus'], ['photo_star'], ['note_done'], ['upgrade'], ['tank_fill'], ['low_air'], n('pool_in', 2), n('pool_out', 2), n('step_metal', 5), n('hull_groan', 4), n('switch', 2), n('dolphin', 3), n('whale_song', 3), n('school', 2), n('leviathan', 3), ['leviathan_pass']]
-SETS += SEA; STEREO = ['leviathan_pass']
+DREAD = [n('knock', 3), n('knock_in', 2), n('step_wet', 4), n('flicker', 2), ['power_down'], ['power_up'], n('breath_other', 3), n('whisper', 3), ['tape_on', 'tape_off'], n('sting', 2), ['sting_soft'], ['riser'], n('rub', 2), ['scratch_glass'], ['lamp_die'], n('answer_breath', 2)]
+SETS += SEA + DREAD; STEREO = ['leviathan_pass']
 ONES = [i for s in SETS for i in s]; ALL = LOOPS + ONES + MUSIC
 
 def probe(p):
@@ -42,27 +44,30 @@ def main():
         note = ''
         if loop or mus:
             g = quiet_run(X); 
-            if g > (.25 if loop else 1.2): F(f'silent for {g:.1f} s')
+            if g > (.25 if loop else 5. if i == 'music_dread' else 1.2): F(f'silent for {g:.1f} s')
         if loop:
-            if not ((12 <= T <= 25) if i in SEA_LOOPS else (19.5 <= T <= 45)): F(f'length {T:.1f}')
+            if not ((12 <= T <= 25) if i in SEA_LOOPS else (12 <= T <= 30) if i in DREAD_LOOPS else (19.5 <= T <= 45)): F(f'length {T:.1f}')
             k = secs(1.5); E = lambda y: np.array([todb(rms(bp(y, *b))) for b in BANDS[:4]]); d = E(X[:, -k:]) - E(X[:, :k]); s = loud_curve(seam(X), .4, .1); near = loud_curve(X, .4, .1); note = f'ends {np.abs(d).mean():.1f} dB apart, seam {s[25:50].min():.0f}..{s[25:50].max():.0f} within {near.min():.0f}..{near.max():.0f}'
             if s[25:50].max() > near.max() + 1.5 or s[25:50].min() < near.min() - 2.5: F('seam stands out: ' + note)
             if abs(l + 23) > 1.8: F(f'loudness {l:.1f}')
-        if mus and abs(l + 19.5) > 1.6: F(f'loudness {l:.1f}')
+        if mus and abs(l + (22. if i == 'music_dread' else 19.5)) > 1.6: F(f'loudness {l:.1f}')
         if not (loop or mus):
             a = np.abs(X).max(0); on = np.argmax(a > a.max() * db(-40)) / SR; 
             if on > .16 and i not in STEREO: F(f'starts {on * 1000:.0f} ms late')
             if a[:3].max() > .06 or a[-3:].max() > .02: F('edge is not at rest')
-        info[i] = (T, l, pk); print(f'{i:17s}{T:7.2f}s {ch}ch {kb:4d}k {l:7.1f} LUFS {pk:6.1f} dBFS {os.path.getsize(p) / 1024:6.0f} KB  {note}')
+        info[i] = (T, l, pk, l if loop or mus else moment(X)); print(f'{i:17s}{T:7.2f}s {ch}ch {kb:4d}k {l:7.1f} LUFS {pk:6.1f} dBFS {os.path.getsize(p) / 1024:6.0f} KB  {note}')
     for s in SETS:
         v = [info[i][1] for i in s if i in info]
         if len(v) > 1 and max(v) - min(v) > 4.: bad.append(f'{s[0]}..: loudness spread {max(v) - min(v):.1f} dB')
     new = sum(os.path.getsize(os.path.join(OUT, i + '.mp3')) for i in SEA_LOOPS + [i for s in SEA for i in s] + ['music_lantern', 'music_wonder'] if i in info)
     if new > 3.5e6: bad.append(f'the under-water set is {new / 1e6:.2f} MB, more than 3.5')
+    late = sum(os.path.getsize(os.path.join(OUT, i + '.mp3')) for i in DREAD_LOOPS + DREAD_MUSIC + [i for s in DREAD for i in s] if i in info)
+    if late > 3.2e6: bad.append(f'the dread set is {late / 1e6:.2f} MB, more than 3.2')
+    hit = min((info[i][3] for i in ('sting_1', 'sting_2') if i in info), default=99); bad += [f'{i}: louder than the hits ({info[i][3]:.1f} LUFS)' for i in ONES if i in info and i[:6] != 'sting_' and info[i][3] > hit]
     x = np.atleast_2d(decode(os.path.join(OUT, 'music_lantern.mp3'), ch=2)); q = secs(.05)
     if max(peak(x[:, :q]), peak(x[:, -q:])) > -40: bad.append('music_lantern: does not meet itself quietly')
     extra = sorted(set(f[:-4] for f in os.listdir(OUT) if f.endswith('.mp3')) - set(ALL)); bad += [f'{e}: not in the brief' for e in extra]
-    print(f'\n{len(info)} of {len(ALL)} files, {total / 1e6:.2f} MB (under-water set {new / 1e6:.2f} MB)' + (f'\n{len(bad)} problems:\n  ' + '\n  '.join(bad) if bad else '\nall checks passed')); 
+    print(f'\n{len(info)} of {len(ALL)} files, {total / 1e6:.2f} MB (under-water set {new / 1e6:.2f} MB, dread set {late / 1e6:.2f} MB)' + (f'\n{len(bad)} problems:\n  ' + '\n  '.join(bad) if bad else '\nall checks passed')); 
     if '--sheets' in sys.argv: sheets()
     return 1 if bad else 0
 

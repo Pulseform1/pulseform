@@ -4,7 +4,7 @@
 import json, os, subprocess, sys
 from dsp import HERE, META, NOTES, OUT, REG
 
-PARTS = ['loops', 'foley', 'boat', 'dive', 'creatures', 'stingers', 'music']
+PARTS = ['loops', 'foley', 'boat', 'dive', 'creatures', 'stingers', 'music', 'dread']
 OWN = dict(source='tools/assets/audio (original)', author='ABYSS project', licence='Original work')
 ALL = dict(id='audio', author='ABYSS sound package', licence='original work, CC0 and public domain', source='{} sounds and pieces of music from tools/assets/audio; the recordings in them are listed under Field recordings, and file by file in assets/meta/audio.json')
 
