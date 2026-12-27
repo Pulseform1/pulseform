@@ -52,7 +52,7 @@ export const BAG = [
   { id: 'drop', n: 'Moondrop', to: 'one', d: 'Gives one teammate 55 glow.', el: 'moon', glow: 55 },
   { id: 'bell', n: 'Little Bell', to: 'out', d: 'Revives one teammate with half HP.', el: 'up', wake: .5 },
   { id: 'comb', n: 'Honeycomb', to: 'all', d: 'Heals the whole team for 120 HP each.', el: 'cure', cure: 120 },
-  { id: 'jelly', n: 'Royal Jelly', to: 'one', d: 'Heals one teammate all the way.', el: 'cure', cure: 999 },
+  { id: 'jelly', n: 'Royal Jelly', to: 'one', d: 'Fully heals one teammate.', el: 'cure', cure: 999 },
   { id: 'milk', n: 'Night Milk', to: 'all', d: 'Gives the whole team 35 glow each.', el: 'moon', glow: 35 },
   { id: 'tea', n: 'Ember Tea', to: 'all', d: 'Your whole team deals 35% more damage for 3 turns.', el: 'up', fx: 'atk', at: 3 },
   { id: 'syrup', n: 'Wool Syrup', to: 'all', d: 'Your whole team takes 35% less damage for 3 turns.', el: 'up', fx: 'def', at: 3 }
@@ -65,26 +65,26 @@ export const WEAK = { fire: 1.6, hit: 1.5, moon: 1.1, ice: .55, gale: .6 }, WEAK
 export const PURSE = 900, PRICE = { nectar: 80, drop: 110, bell: 200, comb: 260, jelly: 240, milk: 280, tea: 180, syrup: 180 }, NEW = { tea: 1, syrup: 1 };
 /* to: whose hands it fits, or anybody's. up: how much harder they hit. down: how much less it hurts. hp, gl: how much more they can hold. purse: more coins from every fight */
 export const GEAR = [
-  { id: 'v0', k: 'arm', to: 'vesper', n: 'Old Deck', d: 'The one he learned on. Three cards are missing.', cost: 0 },
-  { id: 'v1', k: 'arm', to: 'vesper', n: 'Silver-Edge Deck', d: 'Every card has been sharpened, very patiently.', up: .12, cost: 650 },
-  { id: 'v2', k: 'arm', to: 'vesper', n: 'Eclipse Deck', d: 'All the suits are moons. It shuffles itself when nobody looks.', up: .26, cost: 1600 },
-  { id: 'h0', k: 'arm', to: 'harrow', n: 'Taped Hands', d: 'Tape. Just tape.', cost: 0 },
-  { id: 'h1', k: 'arm', to: 'harrow', n: 'Riveted Gloves', d: 'Eleven rivets each. He counted, and then he counted again.', up: .12, cost: 650 },
-  { id: 'h2', k: 'arm', to: 'harrow', n: 'Gate Gloves', d: 'Made from a real gate. Please do not ask which one.', up: .26, cost: 1600 },
-  { id: 'p0', k: 'arm', to: 'pip', n: 'School Shoes', d: 'Technically allowed.', cost: 0 },
-  { id: 'p1', k: 'arm', to: 'pip', n: 'Spring Heels', d: 'There is a spring in them. An actual spring.', up: .12, cost: 650 },
-  { id: 'p2', k: 'arm', to: 'pip', n: 'Loud Boots', d: 'They come down very hard, and everybody hears.', up: .26, cost: 1600 },
-  { id: 't0', k: 'arm', to: 'tawny', n: 'Garden Gloves', d: 'Still a bit of soil in the left one.', cost: 0 },
-  { id: 't1', k: 'arm', to: 'tawny', n: 'Talon Rings', d: 'Four rings, joined together. Do not wave at people.', up: .12, cost: 650 },
-  { id: 't2', k: 'arm', to: 'tawny', n: 'Great Owl Talons', d: 'Light, quiet, and polished every Sunday.', up: .26, cost: 1600 },
-  { id: 'g1', k: 'coat', n: 'Quilted Vest', d: 'Worn under everything. You will be warm.', down: .10, cost: 480 },
-  { id: 'g2', k: 'coat', n: 'Moth-Wool Lining', d: 'Moths will not eat it. They seem to respect it.', down: .20, cost: 1300 },
-  { id: 'c1', k: 'charm', n: 'Warm Locket', d: 'There is a very small candle in it.', hp: 70, cost: 700 },
-  { id: 'c2', k: 'charm', n: 'Blue Glass Bead', d: 'Look into it for long enough and it looks back.', gl: 40, cost: 700 },
-  { id: 'c3', k: 'charm', n: 'Lucky Button', d: 'It fell off something important.', purse: .15, cost: 850 }
-], KINDS = [['arm', 'Weapons', 'To hit things with'], ['coat', 'Guards', 'To be hit in'], ['charm', 'Charms', 'To keep in a pocket']];
+  { id: 'v0', k: 'arm', to: 'vesper', n: 'Old Deck', d: 'The first deck he ever used.', cost: 0 },
+  { id: 'v1', k: 'arm', to: 'vesper', n: 'Silver-Edge Deck', d: 'Cards with sharp silver edges.', up: .12, cost: 650 },
+  { id: 'v2', k: 'arm', to: 'vesper', n: 'Eclipse Deck', d: 'A strong deck covered in moons.', up: .26, cost: 1600 },
+  { id: 'h0', k: 'arm', to: 'harrow', n: 'Taped Hands', d: 'Just tape around his hands.', cost: 0 },
+  { id: 'h1', k: 'arm', to: 'harrow', n: 'Riveted Gloves', d: 'Tough gloves with metal rivets.', up: .12, cost: 650 },
+  { id: 'h2', k: 'arm', to: 'harrow', n: 'Gate Gloves', d: 'Heavy gloves made from an old iron gate.', up: .26, cost: 1600 },
+  { id: 'p0', k: 'arm', to: 'pip', n: 'School Shoes', d: 'Her normal school shoes.', cost: 0 },
+  { id: 'p1', k: 'arm', to: 'pip', n: 'Spring Heels', d: 'Shoes with real springs in them.', up: .12, cost: 650 },
+  { id: 'p2', k: 'arm', to: 'pip', n: 'Loud Boots', d: 'Big heavy boots. Very loud.', up: .26, cost: 1600 },
+  { id: 't0', k: 'arm', to: 'tawny', n: 'Garden Gloves', d: 'Her old gardening gloves.', cost: 0 },
+  { id: 't1', k: 'arm', to: 'tawny', n: 'Talon Rings', d: 'Four sharp rings, joined together.', up: .12, cost: 650 },
+  { id: 't2', k: 'arm', to: 'tawny', n: 'Great Owl Talons', d: 'Light, strong claws.', up: .26, cost: 1600 },
+  { id: 'g1', k: 'coat', n: 'Quilted Vest', d: 'A padded vest to wear under your clothes.', down: .10, cost: 480 },
+  { id: 'g2', k: 'coat', n: 'Moth-Wool Lining', d: 'A soft lining that is very hard to cut.', down: .20, cost: 1300 },
+  { id: 'c1', k: 'charm', n: 'Warm Locket', d: 'A locket with a tiny candle inside.', hp: 70, cost: 700 },
+  { id: 'c2', k: 'charm', n: 'Blue Glass Bead', d: 'A glass bead that looks like an eye.', gl: 40, cost: 700 },
+  { id: 'c3', k: 'charm', n: 'Lucky Button', d: 'A button that brings good luck.', purse: .15, cost: 850 }
+], KINDS = [['arm', 'Weapons', 'Do more damage'], ['coat', 'Guards', 'Take less damage'], ['charm', 'Charms', 'Small bonuses']];
 /* what it does, in numbers */
-export const does = g => [g.up && `${Math.round(g.up * 100)}% more damage`, g.down && `${Math.round(g.down * 100)}% less damage taken`, g.hp && `+${g.hp} most HP`, g.gl && `+${g.gl} most glow`, g.purse && `${Math.round(g.purse * 100)}% more coins from fights`].filter(Boolean).join(', ') || 'What they started with';
+export const does = g => [g.up && `${Math.round(g.up * 100)}% more damage`, g.down && `${Math.round(g.down * 100)}% less damage taken`, g.hp && `+${g.hp} max HP`, g.gl && `+${g.gl} max glow`, g.purse && `${Math.round(g.purse * 100)}% more coins from fights`].filter(Boolean).join(', ') || 'Starting gear';
 export const worn = (m, k) => GEAR.find(g => g.id === (m.gear || {})[k]);
 /* put it on, and work out again how much they can hold. whatever more there is room for, they have */
 export const wear = (m, g) => { m.gear = { ...m.gear, [g.k]: g.id }; m.base ??= { hp: m.mhp, gl: m.mgl }; const plus = m.plus || {}, L = Object.values(m.gear).map(i => GEAR.find(q => q.id === i)).filter(Boolean), sum = k => L.reduce((a, q) => a + (q[k] || 0), 0), h = m.base.hp + sum('hp') + (plus.hp || 0), l = m.base.gl + sum('gl') + (plus.gl || 0); if (m.hp > 0) m.hp = Math.max(1, Math.min(h, m.hp + h - m.mhp)); m.gl = Math.max(0, Math.min(l, m.gl + l - m.mgl)); m.mhp = h; m.mgl = l; m.up_ = sum('up'); m.down_ = sum('down'); };

@@ -15,7 +15,7 @@ const WORDS = [['Penny & Crumb', '#8a3426', '#f7ead0'], ['Suds', '#235a70', '#f4
 
 export class Suburb extends Place {
   /* bare: only what a place like this can do, with nothing in it (town.js) */
-  constructor(uT, { low, R, bare } = {}) { super(uT); if (bare) return; Object.assign(this, { alone: true, name: 'Hollyhock Row', sub: 'Ten past five. Somebody is frying onions', far: 340, start: [0, -29.6, 0], back: [0, 49.6, PI], posts: [], walls: [], tall: [], lots: [], R, uLo: { value: low ? 1 : 0 }, sun: `vec3 sun(vec3 n){ return mix(vec3(.40,.31,.27),vec3(.45,.54,.82),n.y*.5+.5)+vec3(1.72,1.19,.64)*max(dot(n,${S3}),0.); }` }); const uSee = this.uSee = { value: new V3() }, U = this.U = { uT, uL: { value: new THREE.Matrix4() }, uSh: { value: null }, uLo: this.uLo }, r = dice(6151);
+  constructor(uT, { low, R, bare } = {}) { super(uT); if (bare) return; Object.assign(this, { alone: true, name: 'Hollyhock Row', sub: 'The lights are coming on', far: 340, start: [0, -29.6, 0], back: [0, 49.6, PI], posts: [], walls: [], tall: [], lots: [], R, uLo: { value: low ? 1 : 0 }, sun: `vec3 sun(vec3 n){ return mix(vec3(.40,.31,.27),vec3(.45,.54,.82),n.y*.5+.5)+vec3(1.72,1.19,.64)*max(dot(n,${S3}),0.); }` }); const uSee = this.uSee = { value: new V3() }, U = this.U = { uT, uL: { value: new THREE.Matrix4() }, uSh: { value: null }, uLo: this.uLo }, r = dice(6151);
     this.film = { from: [9, 15, -47], look: [0, 1.5, 6] }; const K = this.K = kit({ r, low, U, place: this }); K.low = low; const { box, quad, tube, hex, pick, W, put, leaf } = K, O = props(K.put, r, low);
 
     /* ------------------------------------------------------------ who lives here. the ones behind are only ever seen over the roofs of the others */

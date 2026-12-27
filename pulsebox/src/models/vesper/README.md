@@ -188,3 +188,5 @@ A day is morning, midday and evening. On weekdays the middle is school: it happe
 - `node days.cjs` plays most of a week with keys (`TOUCH=1` for taps, `LATE=1` for the second half, `LATE=1 MID=1` for only the end); `node shops.cjs` does the shops.
 
 The idea of days, traits and ranks is common to the genre. The names, the numbers, the wheel, the clock and the words are ours, and must stay so.
+
+How the words are written: plain and short, the way somebody would say them. Say what a thing is or does first. No riddles.
