@@ -130,3 +130,5 @@ The Winter Usher (stag), Madam Ninepin (cat), Dame Ouroline (cobra), Judge Bogwi
 Anything held goes in a `fist()` (cog2.py) and is moved with `grip()` (cog2.js), which turns the hand until the rod runs through the palm.
 
 Nothing in the game imports them. To use one: import `./cog2.js` beside `./cog.js` (it adds itself to `COGS`, `CLIPS`, `REST`, `SPR`, `IDLE`, `EDGE` and `Cog`), give the page its `.bin`, and write its `SHOW` entries in `summon.js`. Clips in `cog2.js` are written small: `'when:a,b,c when:a,b,c!'`, where `!` is a strike and a bare `when:` is the resting pose.
+
+Sound: everything goes through `music.n.out`, whose level is `music.level()` (volume squared, or nothing when off). The speaker opens the slider; M is on and off, minus and equals are down and up. Both are remembered in the browser.
