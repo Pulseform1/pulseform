@@ -76,6 +76,7 @@ Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bo
 - `gap.js`: how far apart the two sides stand. `build-battle.sh` sets it (`GAPZ`, 1.7 m more than the viewers) and `reach()` stretches every dash, lunge and spell to match, so change that one number and check the cameras in `SH`/`SP`.
 - The party stands on an arc in front of the enemies (`ARC`, one angle each). For someone's turn the others are placed from that person's spot and `arena.turn()` turns the room to match, so each turn has its own view. In side shots they gather on the near side, never beside the enemies. `handOver(m)` is the turn change: cut, grey picture, then the diagonal panel (`#blade`) sweeps the colour back in.
 - `ours()` chooses a friend, `aim()` an enemy. `nofoe` hides the other side while the camera looks at ours.
+- On a slow machine (`V.lower()`, called by the start-up timing test or when play drops under about 37 frames a second) everyone swaps to about a third of their triangles. `lod.mjs` makes those: shorter lists over the same points, so the same skeleton, paint and outlines work, for about 0.7 MB in the page. `person().lite()` reads them.
 - The page holds gzipped models and a lighter Vesper (`/tmp/vesper/lite`), so it is smaller than when he was alone.
 
  Build with `PY=... ./build.sh`, then `PY=... ./build-battle.sh`; the page is `/tmp/vesper/vesper-battle.html`.
