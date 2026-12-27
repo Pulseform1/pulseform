@@ -175,7 +175,7 @@ For any more shops: the shop stays visible behind its menu, every shop has its o
 
 ## Days
 
-A day is morning, midday and evening. On weekdays the morning is for school. Nearly everything worth doing takes one of the three. The tower is only open in the evening, and after an evening there is a night, and he wakes up in his room.
+A day is morning, midday and evening. On weekdays the middle is school: it happens by itself, he only has to be there, and it gives Wits +1. The morning, the evening and the whole weekend are his. Nearly everything worth doing takes one of the three. The tower is only open in the evening, and after an evening there is a night, and he wakes up in his room.
 
 - `days.js`: all of the rules and all of the words, and nothing that needs a screen. `LIFE` is what is kept: the day `d` (0 is Monday 5 October), the part `t`, the points `p`. `DEEDS` is everything there is to do, `SPOTS` is where, `ASK` is the lessons (the right answer is written first), `TONE` is the light in each place at each hour. Rain is worked out from the day, so it is always the same. The moon is full on the 24th and every 28 days after; fights pay double that night.
 - Five traits, five ranks each (`TRAITS`, `STEP`): Wits (+glow), Nerve (+damage), Craft (better medicine), Warmth (+HP), Spark (cheaper shops). Some deeds need a rank. `boons()` in `battle.js` hands out what they do.
@@ -183,6 +183,8 @@ A day is morning, midday and evening. On weekdays the morning is for school. Nea
 - `dawn.js`: every place was painted for one hour. `dawn()` gets into its shaders once, before they are first drawn, and `hour()` turns the light: a tint, a new sky, lit windows, no sun. Also the rain and the flames that float over things to do. A flame is only there if it can be done now, in the colour of what it is good for.
 - `chime(where)` in `battle.js` is called whenever the time or the place changes: light, song (day, or night in the evening), clock.
 - It is saved in the browser at every part of the day (`keepIn`, `kept`, `forget`). The title then says Carry on, and asks whether to start over.
-- `node days.cjs` plays two days with keys (`TOUCH=1` for taps); `node shops.cjs` does the shops.
+- `class.js`: the lesson. `settle()` sits everybody down (fifteen pupils in one mesh, whose heads turn in the shader, and one of five teachers, one for each weekday) and `lesson_()` plays it. About once a week (`picked()`) he is asked something on that day's subject.
+- Work: anything in `DEEDS` with `job: 1`. `wage()` says what it pays, which goes up after three shifts and again after seven (`LIFE.work` counts them). The board in town lists the jobs there; the paper round, the flyers and the hotel are found by walking about.
+- `node days.cjs` plays most of a week with keys (`TOUCH=1` for taps, `LATE=1` for the second half, `LATE=1 MID=1` for only the end); `node shops.cjs` does the shops.
 
 The idea of days, traits and ranks is common to the genre. The names, the numbers, the wheel, the clock and the words are ours, and must stay so.
