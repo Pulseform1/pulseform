@@ -32,7 +32,7 @@ export const FOLK = [
       { k: 'gate_storm', all: 1, n: 'Thunder Run', el: 'bolt', c: 18, d: 'Medium lightning damage to all enemies.', h: [24, 30, 74] },
       { k: 'gate_howl', to: 'all', n: 'Howl', el: 'up', c: 12, fx: 'atk', at: 3, d: 'Your whole team deals 35% more damage for 3 turns.' }] },
   { id: 'pip', n: 'Pip', kind: 'bat', cog: 'baro', who: 'Upside Baroness', call: 'Call the Upside Baroness', hp: 250, gl: 130, ac: '#ff7dc0', ac2: '#ffdcef', un: '#3a9fe8', deep: '#ff5fae', dark: '#3d1038',
-    atk: ['Attack', 'Flip in and hit'], blow: [[.68, 50]], trick: ['jinx', 'Jinx', 'Enemy takes more damage'], sk: [
+    atk: ['Attack', 'Flip in and hit'], blow: [[.68, 50]], trick: ['jinx', 'Jinx', 'Weaken an enemy'], sk: [
       { k: 'baro_chill', n: 'Cold Cave', el: 'ice', c: 10, d: 'Medium ice damage to one enemy.', h: [44, 104] },
       { k: 'baro_garden', all: 1, n: 'Frost Garden', el: 'ice', c: 18, d: 'Medium ice damage to all enemies.', h: [34, 88] },
       { k: 'baro_lull', n: 'Lullaby', el: 'moon', c: 14, fx: 'sleep', at: 1, d: 'Puts one enemy to sleep for a turn. Hitting them wakes them up.' },
