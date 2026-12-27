@@ -1,19 +1,22 @@
 // The save game: one plain object, a version number, migrations, and a validator that the server and the page both use.
 // Points are never stored: they follow from the notes, places and chapters in the save, minus the gear that was built.
-import { SUBJECTS, SUBJECT, notePoints } from './data/subjects.js'; import { GEAR } from './data/gear.js'; import { PLACES, PLACE, LIMIT } from './data/places.js'; import { PAGES, QUESTS } from './data/story.js';
-export const VERSION = 2, ALBUM = 80;                          // most pictures kept in the album
+import { SUBJECTS, SUBJECT, notePoints } from './data/subjects.js'; import { timeOfHour } from './clock.js'; import { GEAR } from './data/gear.js'; import { PLACES, PLACE, LIMIT } from './data/places.js'; import { PAGES, NOTES, QUESTS } from './data/story.js';
+export const VERSION = 3, ALBUM = 80, HID = 10, HIDS = 60;    // most pictures kept in the album; points for every time it did not find you, and how often that counts
 export const RANKS = [[0, 'Guest'], [150, 'Deckhand'], [500, 'Observer'], [1200, 'Diver'], [2500, 'Researcher'], [4500, 'Field scientist'], [7500, 'Expedition leader'], [12000, 'Ines\'s equal']];
 export const rankOf = n => { let r = 0; while (r < RANKS.length - 1 && n >= RANKS[r + 1][0]) r++; return { i: r, name: RANKS[r][1], from: RANKS[r][0], to: RANKS[r + 1]?.[0] ?? null }; };
+export const START = timeOfHour(16.3);                         // you come aboard in the late afternoon: the first dive has daylight, the second one does not
 export function fresh(o = {}) {
-  return { v: VERSION, rev: 0, plays: 0, best: 0, owned: [], made: Date.now(), saved: 0, secs: 0, t: 150, body: o.body === 'b' ? 'b' : 'a', p: null, sub: null, gear: Object.fromEntries(GEAR.map(g => [g.id, 0])), book: {}, found: {}, pages: [], quest: { i: 0, n: 0 }, met: {}, card: [], todo: [], album: [], shot: 1,
-    stats: { photos: 0, dives: 0, deepest: 0, swum: 0, sailed: 0, blackouts: 0, days: 0 }, flags: {} };
+  return { v: VERSION, rev: 0, plays: 0, best: 0, owned: [], made: Date.now(), saved: 0, secs: 0, t: START, body: o.body === 'b' ? 'b' : 'a', p: null, sub: null, gear: Object.fromEntries(GEAR.map(g => [g.id, 0])), book: {}, found: {}, pages: [], read: [], quest: { i: 0, n: 0 }, card: [], todo: [], album: [], shot: 1,
+    stats: { photos: 0, dives: 0, deepest: 0, swum: 0, sailed: 0, blackouts: 0, days: 0, hid: 0 }, flags: {} };
 }
 const bits = m => (m & 1) + (m >> 1 & 1) + (m >> 2 & 1);
 export const notesOf = s => { let n = 0; for (const k in s.book) n += bits(s.book[k].m); return n; };
-export function earned(s) { let t = 0; for (const k in s.book) { const S = SUBJECT[k]; if (S) for (let i = 0; i < 3; i++) if (s.book[k].m >> i & 1) t += notePoints(S, i); } for (let i = 0; i < s.quest.i; i++) t += QUESTS[i].pts || 0; for (const k in s.found) if (PLACE[k]) t += 15; return t; }
+export function earned(s) { let t = 0; for (const k in s.book) { const S = SUBJECT[k]; if (S) for (let i = 0; i < 3; i++) if (s.book[k].m >> i & 1) t += notePoints(S, i); } for (let i = 0; i < s.quest.i; i++) t += QUESTS[i].pts || 0; for (const k in s.found) if (PLACE[k]) t += 15; return t + Math.min(HIDS, s.stats?.hid || 0) * HID; }
 export const spent = s => GEAR.reduce((t, g) => { for (let i = 0; i < (s.gear[g.id] || 0); i++) t += g.cost[i]; return t; }, 0);
 export const points = s => earned(s) - spent(s);
-const MIGRATE = { 1: s => { const f = fresh({ body: s.body }); for (const k of Object.keys(s)) delete s[k]; Object.assign(s, f); s.flags.moved = true; } };   // the island game was a different game: its players start again, aboard
+const MIGRATE = { 1: s => { const f = fresh({ body: s.body }); for (const k of Object.keys(s)) delete s[k]; Object.assign(s, f); s.flags.moved = true; },   // the island game was a different game: its players start again, aboard
+  2: s => { s.read = s.met?.odessa ? ['rules'] : []; delete s.met; s.v = 3; } };                    // the version with a crew: the same dive, but now you are alone
+
 export function migrate(s) { if (!s || typeof s !== 'object') return null; let g = 0; while (s.v < VERSION && MIGRATE[s.v] && g++ < 50) MIGRATE[s.v](s); return s.v === VERSION ? s : null; }
 const num = (v, lo, hi, d) => typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d, int = (v, lo, hi, d) => Math.round(num(v, lo, hi, d));
 // returns a clean copy (unknown fields dropped, numbers inside their limits) or null when it is not a save at all
@@ -22,7 +25,7 @@ export function sanitize(s) {
   const fin = v => typeof v === 'number' && isFinite(v), pos = p => p && fin(p.x) && fin(p.z) && fin(p.y) && Math.abs(p.x - LIMIT.x) < 4000 && Math.abs(p.z - LIMIT.z) < 4000 ? { x: +p.x, y: num(p.y, -400, 20, -20), z: +p.z, yaw: num(p.yaw, -1e4, 1e4, 0) } : null; o.sub = pos(s.sub); const p = pos(s.p); o.p = p && { ...p, in: !!s.p.in, pitch: num(s.p.pitch, -2, 2, 0), air: num(s.p.air, 0, 1, 1) };
   for (const g of GEAR) o.gear[g.id] = int(s.gear?.[g.id], 0, g.cost.length, 0);
   for (const S of SUBJECTS) { const b = s.book?.[S.id]; if (b && typeof b === 'object') { const n = int(b.n, 0, 1e6, 0), m = int(b.m, 0, 7, 0); if (n) o.book[S.id] = { n, s: int(b.s, 0, 3, 0), t: num(b.t, 0, 1e9, 0), m }; } }
-  for (const q of PLACES) if (s.found?.[q.id]) o.found[q.id] = num(s.found[q.id], 0, 1e12, 1); o.pages = PAGES.map(l => l.id).filter(l => (s.pages || []).includes?.(l)); o.quest = { i: int(s.quest?.i, 0, QUESTS.length - 1, 0), n: int(s.quest?.n, 0, 1000, 0) }; o.met = { odessa: !!s.met?.odessa, tobias: !!s.met?.tobias };
+  for (const q of PLACES) if (s.found?.[q.id]) o.found[q.id] = num(s.found[q.id], 0, 1e12, 1); o.pages = PAGES.map(l => l.id).filter(l => (s.pages || []).includes?.(l)); o.quest = { i: int(s.quest?.i, 0, QUESTS.length - 1, 0), n: int(s.quest?.n, 0, 1000, 0) }; o.read = NOTES.map(n => n.id).filter(n => (s.read || []).includes?.(n));
   const pic = (a, card) => a && Number.isInteger(a.i) && a.i > 0 && SUBJECT[a.s] ? { i: a.i, s: a.s, st: int(a.st, 0, 3, 0), t: num(a.t, 0, 1e9, 0), at: PLACE[a.at] ? a.at : null, d: int(a.d, 0, 400, 0), ...(card ? { m: int(a.m, 0, 7, 0) } : { k: !!a.k }) } : null, arr = x => Array.isArray(x) ? x : [];
   o.album = arr(s.album).slice(-ALBUM).map(a => pic(a)).filter(Boolean); o.card = arr(s.card).slice(0, 40).map(a => pic(a, 1)).filter(Boolean); o.todo = arr(s.todo).slice(0, 200).filter(x => Array.isArray(x) && o.book[x[0]] && x[1] >= 0 && x[1] < 3 && !(o.book[x[0]].m >> x[1] & 1)).map(x => [x[0], x[1] | 0, int(x[2], 0, 1e9, 0)]);
   for (const k in f.stats) o.stats[k] = num(s.stats?.[k], 0, 1e12, f.stats[k]); for (const k in s.flags || {}) if (/^[a-z0-9_]{1,20}$/.test(k) && Object.keys(o.flags).length < 60) o.flags[k] = s.flags[k] === true ? true : num(s.flags[k], -1e12, 1e12, 0);

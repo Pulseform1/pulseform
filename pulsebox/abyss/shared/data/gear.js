@@ -1,4 +1,4 @@
-// What research points buy at Tobias's bench. Each line has steps; cost of step n, what it gives, and what Tobias says about it.
+// What research points buy at the workbench. Each line has steps; cost of step n, what it gives, and what Tobias wrote on the drawer.
 //   who: 'diver' or 'boat'. need: [other line, step] that has to come first
 export const GEAR = [
   { id: 'tank', name: 'Air tank', icon: 'tank', who: 'diver', cost: [90, 300, 800], give: ['8 minutes of air instead of 5', '12 minutes of air', '18 minutes of air'], text: 'Same air, more of it.' },

@@ -1,6 +1,6 @@
-// World time. One day lasts 24 real minutes: 16 of daylight and 8 of night. World time is seconds since the world began.
+// World time. One day lasts 24 real minutes, half of them dark. World time is seconds since the world began.
 import { sat } from './rng.js';
-export const DAY = 1440, DAWN = 5.5, DUSK = 19, DAY_PART = 960, NIGHT_PART = 480;
+export const DAY = 1440, DAWN = 5.5, DUSK = 19, DAY_PART = 740, NIGHT_PART = 700;
 export function hourAt(t) { const p = ((t % DAY) + DAY) % DAY; return p < DAY_PART ? DAWN + (DUSK - DAWN) * p / DAY_PART : (DUSK + (24 - DUSK + DAWN) * (p - DAY_PART) / NIGHT_PART) % 24; }
 export const dayAt = t => Math.floor((t + DAY * .1) / DAY);
 export function timeOfHour(h, day = 0) { h = ((h % 24) + 24) % 24; const p = h >= DAWN && h < DUSK ? (h - DAWN) / (DUSK - DAWN) * DAY_PART : DAY_PART + (((h - DUSK) + 24) % 24) / (24 - DUSK + DAWN) * NIGHT_PART; return day * DAY + p; }
