@@ -97,3 +97,10 @@ Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bo
 `portraits/` draws Vesper's 2D head-and-shoulders pictures in code: `kit.js` brush lines and layers, `draw.js` face, eyes and clothes, `hair.js` strands and braid, `casual.js` everyday clothes, `faces.js` the five expressions (`calm`, `sly`, `shut`, `shock`, `mask`). `SS=2 BG= node portraits/go.cjs [names]` writes see-through PNGs beside it. A new expression is one entry in `FACES`.
 
 Vesper's coat, mask, dark eye shadow and braid belong to the Keep only. Everywhere else: navy zip hoodie, plain white shirt, no braid, no mole.
+
+## The way in (street.js, plain.py)
+
+The demo opens outside: `Street`, an ordinary evening street with a brick office tower at the end, then `Lobby`, the same building upside down with a gate in the floor, then floor 1. It is shown once per page load; `arrive()` in `battle.js` runs it, and `window.FLOOR = n` (the bots set it) skips it.
+- `uW` (0 to 1) is how wrong the tower has gone. It follows the distance to the door, and the bricks, the holes they leave, the bend, the sky and the hum all read it. Everything moves on the graphics card. The rest of the city is black cut-outs on purpose, a placeholder.
+- The crowd is two instanced figures (body, clothes, hair). They have no collision and thin out close to the camera.
+- `plain.py` sculpts the everyday clothes on the same skeleton (`/tmp/vesper/plain/*.bin`), `person().wear(true)` puts them on. Coats, capes, masks and Vesper's braid are for the Keep only; they change just inside the door.
