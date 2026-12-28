@@ -3,7 +3,7 @@
 const sin = Math.sin, cos = Math.cos, PI = Math.PI, TAU = PI * 2, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, lerp = (a, b, k) => a + (b - a) * k, sm = k => { k = clamp(k); return k * k * (3 - 2 * k); }, out = k => 1 - (1 - clamp(k)) ** 4, back = k => { k = clamp(k) - 1; return 1 + 2.4 * k * k * k + 1.4 * k * k; }, inn = k => clamp(k) ** 3, seg = (t, a, b) => clamp((t - a) / (b - a)), rnd = n => { const x = sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
 export const CUTLEN = 2.50; const A1 = .56, INK = '#0b0418', N = 15, STEP = .475;
 /* the strips of runners: where the middle of the body and the floor are in a frame (cutart.py prints these), and how tall each of them is beside the others */
-const RUN = { vesper: [.4848, .986, 428], harrow: [.4795, .9937, 475], gus: [0.5077, 0.9903, 411], poppy: [0.4864, 0.9855, 415] };
+const RUN = { vesper: [.4792, .9884, 431], harrow: [.4902, .9938, 480], gus: [.5077, .9903, 412], poppy: [.4864, .9855, 415] };
 /* how many of a picture's points make a metre: runners, and the other side */
 const PM = 231.8, PE = 249, LATE = { harrow: 0, vesper: .07, poppy: .10, gus: .18 };
 export class CutIn {

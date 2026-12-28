@@ -22,7 +22,7 @@ export const FOLK = [
     atk: ['Attack', 'Three quick punches'], blow: [[.62, 18], [.80, 18], [1.08, 28]], trick: ['taunt', 'Taunt', 'Enemies target you'] },
   { id: 'gus', n: 'Gus', kind: 'goggles', cog: 'bog', who: 'Judge Bogwick', call: 'Call Judge Bogwick', hp: 175, gl: 110, ac: '#a4e84a', ac2: '#ecffc4', un: '#e8542e', deep: '#6fbf2a', dark: '#1c3a1a',
     atk: ['Attack', 'Run in and swing'], blow: [[.68, 54]], trick: ['jinx', 'Heckle', 'Insult an enemy to weaken it'] },
-  { id: 'poppy', n: 'Poppy', kind: 'domino', cog: 'mart', who: 'Miss Emberwick', call: 'Call Miss Emberwick', hp: 150, gl: 150, ac: '#ff8264', ac2: '#ffe0d2', un: '#8a2348', deep: '#f0583c', dark: '#3f1226',
+  { id: 'poppy', n: 'Rosette', kind: 'domino', cog: 'mart', who: 'Miss Emberwick', call: 'Call Miss Emberwick', hp: 150, gl: 150, ac: '#ff8264', ac2: '#ffe0d2', un: '#8a2348', deep: '#f0583c', dark: '#3f1226',
     atk: ['Attack', 'Leap in and kick'], blow: [[.80, 50]], trick: ['cocoa', 'Cocoa', 'Heal a teammate'] },
 ];
 export const BAG = [

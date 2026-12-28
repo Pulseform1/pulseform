@@ -1,5 +1,5 @@
 """The four of them on an ordinary evening: the same faces and the same skeleton, no masks, everyday clothes. light on purpose, because they only walk down a street in these.
-python plain.py vesper|harrow out.bin   (Poppy and Gus: pair.py)"""
+python plain.py vesper|harrow out.bin   (Rosette and Gus: people.py)"""
 import sys, os, json
 WHO, FILE = sys.argv[1], sys.argv[2]; os.environ['DETAIL'] = '.15'; here = os.path.dirname(os.path.abspath(__file__)); NS_ = globals()
 VS, CS = (open(os.path.join(here, f)).read().split('\n') for f in ('vesper.py', 'crew.py'))

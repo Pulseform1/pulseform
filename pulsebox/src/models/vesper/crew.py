@@ -1,4 +1,4 @@
-"""Harrow, and what Poppy and Gus (pair.py) share with him: their bodies and their faces. They share Vesper's skeleton, so every move fits, and his face as a starting point; body, face, hair, clothes and mask are their own.
+"""Harrow, and what Rosette and Gus (people.py) share with him: their bodies and their faces. They share Vesper's skeleton, so every move fits, and his face as a starting point; body, face, hair, clothes and mask are their own.
 No two may share an outline.   python crew.py harrow out.npz"""
 import sys, os
 WHO, FILE = sys.argv[1], sys.argv[2]; os.environ.setdefault('DETAIL', '.20'); sys.argv = ['vesper.py', FILE]
@@ -35,7 +35,7 @@ def ruff(name, n, rows, ln, w, y0, dy, r0, dr, lift, drop, feather, front=.60, t
 run(cut('# ---------------------------------------------------------------- hands', "put('glove', G"), ('20000', '15000'))
 def hands(name):
     for m, tag in ((1, 'handR'), (-1, 'handL')): put(name, G if m > 0 else (G[0]*np.float32([-1, 1, 1]), G[1][:, ::-1], G[2]*np.float32([-1, 1, 1])), tag=tag)
-# ================================================================ POPPY and GUS are in pair.py, which borrows the body above and the head below
+# ================================================================ POPPY and GUS are in people.py, which borrows the body above and the head below
 def slim(p, h, k, a): return smin(chain(p, [h, k], [.068, .046], .03), smin(chain(p, [k, a], [.045, .032], .02), ell(p, tuple(np.array(k)*.62+np.array(a)*.38+np.array([0, 0, -.014])), (.040, .10, .042)), .02), .02)
 # ================================================================ HARROW: a wall with arms
 if H_:

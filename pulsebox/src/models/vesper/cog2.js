@@ -1,4 +1,4 @@
-/* Six more cognitos, sculpted by cog2.py. Judge Bogwick is Gus's and Miss Emberwick is Poppy's; the other four are still waiting for somebody to belong to.
+/* Six more cognitos, sculpted by cog2.py. Judge Bogwick is Gus's and Miss Emberwick is Rosette's; the other four are still waiting for somebody to belong to.
    usher: a stag who shows people out.  nine: a cat with eight more where she came from.  ouro: a cobra who plays her own flute.  bog: a toad with a gavel.  mart: a fox who carries a market.  moon: a duelist, half day and half night.   each has call (the arrival) and three moves; resting never stops */
 import * as THREE from 'three'; import { Cog, COGS, CLIPS, REST, SPR, IDLE, EDGE } from './cog.js';
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, sin = Math.sin, cos = Math.cos, PI = Math.PI, TAU = PI * 2, D = PI / 180, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, sm = k => { k = clamp(k); return k * k * (3 - 2 * k); }, lerp = (a, b, k) => a + (b - a) * k, eul = (x, y, z = 0) => new Q4().setFromEuler(new THREE.Euler(x * D, y * D, z * D, 'YXZ'));
