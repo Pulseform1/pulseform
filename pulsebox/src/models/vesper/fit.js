@@ -38,6 +38,7 @@ export const FIT = {
     a_puff: [0, 0, {Rax: 0.016, Ray: 0.032, Rpx: -0.75, Rpy: -0.25, Rpz: -0.25, Rwf: -18, Lax: 0.032, Lay: 0.016, Laz: -0.032, Lpy: -0.5, Lwf: -18}],
     a_empty: [0, {Rax: 0.016, Lax: 0.016, Lay: -0.024, Laz: -0.032, Lpx: 0.375}],
     a_sit: [{Rax: 0.016, Ray: 0.016, Raz: 0.032, Rpx: -0.5, Lax: -0.024, Lay: 0.032, Lpx: -0.5, Lwf: 18}],
+    a_side: [{Rax: -0.032, Ray: 0.032, Rpx: 0.25, Rpy: 0.5, Rpz: 0.5, Rwt: -7, Lax: 0.008, Lpx: 0.25, Lpy: 0.5, Lpz: 0.5, Lwf: -13.5, Lwt: 14}],
     a_woke: [{Rax: 0.048, Ray: 0.024, Raz: 0.016, Rpx: -0.375, Rpy: -0.5, Rpz: -0.25, Rwf: -18, Rwt: -7, Lax: 0.056, Lay: 0.008, Lpx: -0.5, Lpy: -0.25, Lpz: 0.125, Lwf: -18}, {Rax: 0.07, Ray: 0.003, Raz: 0.005, Rpx: -0.3, Rpy: 0.1, Rpz: -0.2, Rwf: -14.4, Rwt: -5.6, Lax: 0.077, Lay: -0.002, Lpx: -0.4, Lpy: -0.2, Lpz: 0.1, Lwf: -14.4}],
     sit: [{Ray: 0.064, Raz: -0.032, Rpy: 0.5, Rpz: 0.5, Rwf: 9, Rwd: -16}]
   },
