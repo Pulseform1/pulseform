@@ -200,13 +200,14 @@ The idea of days, traits and ranks is common to the genre. The names, the number
 
 How the words are written: plain and short, the way somebody would say them. Say what a thing is or does first. No riddles.
 
-## Levels (level.js, won.js)
+## Levels (level.js, won.js, cogpage.js)
 
 `level.js` has the rules and no pictures: exp needed, health and glow by level, damage by floor, the moves each cognito learns (`LEARN`), who is weak to what (`NATURE`), and the buff cards (`KIND`). `node level.test.mjs` checks the rules and plays a few hundred evenings with a team that never makes a mistake, to see how fast they climb.
 
 - **The first visit.** Everybody starts at level 1 with about 70 HP, two weak moves and a cognito that is asleep (`m.lv.up`). The first time down there is an ambush (`ambush`), and each of them wakes theirs up on their first turn (`awaken`). Nobody can lose an enemy to a lucky hit before all four are awake (`FIRST`).
-- **After a fight** (`spoil_`): Night Roll if there is one, then the results (`won`: four shadows in front of the moon, filled in with colour by a level), then new moves (`learn`), then a card (`giveTo`). All of it is kept in the diary (`lv`). A diary from before levels starts at level 1.
+- **After a fight** (`spoil_`): Night Roll if there is one, then the results (`won`: four shadows in front of the moon, filled in with colour by a level), then a page for everybody who went up (`rise`), then a card (`giveTo`). All of it is kept in the diary (`lv`). A diary from before levels starts at level 1.
 - **Eight slots.** Moves and buff cards share them. When they are full, one has to go, or the new one is left.
 - **Night Roll**: the last hit of the fight has to land on an enemy that is already down, with something it is weak to. Three lanterns on a string, and a moth that lights up the one it lands on: more exp, more coins, or a buff card. Deeper floors deal better ones (`LUCK`).
-- **The Cognitos page** (hold.js) shows only what matters: level with exp as a ring, exp left, a string of seven eyes with words only on the ones that are not normal, the eight slots, and the next move. `COGSEAT` in battle.js is where the camera stands for each picture.
+- **What they are made of** (`GROW`, `stat`): Strength for slashes, punches and plain attacks, Magic for everything else, Guard for how much it hurts. Each cognito grows its own way. `force` and `guard` are how a fight uses them.
+- **The cognito page** (cogpage.js) is one page used twice: in the menu (Cognitos), and by itself when somebody goes up a level (`rise`), with the old and new level, what every stat gained, and new moves marked. If there was no room for a move, `learn` asks about it straight after. Escape skips the rest of them. `back` draws the slanted wing, the moon and the picture on a canvas; `face_` is the words. `COGSEAT` in battle.js is where the camera stands for each picture.
 - For tests: `B.after` opens every page by itself.

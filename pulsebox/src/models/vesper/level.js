@@ -3,7 +3,14 @@
    a cognito has eight places. a move takes one, and so does a buff card. when they are full something has to be let go before anything new goes in */
 export const SLOTS = 8, TOP = 40, ELS = ['slash', 'hit', 'fire', 'ice', 'bolt', 'gale', 'moon'], ELN = { slash: 'Slash', hit: 'Punch', fire: 'Fire', ice: 'Ice', bolt: 'Lightning', gale: 'Wind', moon: 'Moon', cure: 'Healing', up: 'Help' };
 /* how much of somebody there is at a level, and how hard they hit */
-export const size = l => .40 + .045 * (l - 1), power = l => .30 + .0165 * (l - 1), need = l => Math.round(10 + 14 * (l - 1) + 3.5 * (l - 1) ** 2);
+export const size = l => .40 + .045 * (l - 1), need = l => Math.round(10 + 14 * (l - 1) + 3.5 * (l - 1) ** 2);
+/* what they are made of. Strength: slashes, punches and plain attacks. Magic: everything else. Guard: how much less it hurts. [at level 1, more with every level]. the middle of the road is 6 and 1 */
+const GROW = { vesper: { str: [6, .95], mag: [6, 1.1], grd: [5, .95] }, harrow: { str: [8, 1.2], mag: [4, .8], grd: [8, 1.2] }, pip: { str: [4, .75], mag: [7, 1.2], grd: [4, .8] }, tawny: { str: [5, .85], mag: [6, 1.05], grd: [6, 1.05] } };
+/* name, what it is called, and what a full bar is */
+export const STATS = [['hp', 'HP', 480], ['gl', 'Glow', 330], ['str', 'Strength', 56], ['mag', 'Magic', 56], ['grd', 'Guard', 56]];
+/* was: { l, hp, gl } gives what it used to be */
+export const stat = (m, k, was) => k === 'hp' ? was ? was.hp : m.mhp : k === 'gl' ? was ? was.gl : m.mgl : Math.round(GROW[m.id][k][0] + GROW[m.id][k][1] * ((was ? was.l : m.lv.l) - 1));
+export const force = (m, el) => .20 + .0165 * stat(m, el === 'none' || el === 'slash' || el === 'hit' ? 'str' : 'mag'), guard = m => Math.max(.7, 1 - .005 * (stat(m, 'grd') - 5));
 /* the other side, by floor */
 export const HARD = [.22, .50, .80, 1.1, 1.38], HURT = [.33, .72, 1.10, 1.43, 1.65], WORTH = [1, 1.5, 2.0, 2.6, 3.3], BOSS = { hp: 2300, wick: 285, hurt: .72 };
 export const spoils = (hp, floor) => 12 * WORTH[floor - 1] * hp / 480;
