@@ -16,20 +16,20 @@ export const mask = (kind, fill, edge = 'var(--ac)') => { const H = HALVES[kind]
 export const slits = (kind, c, k = 1) => [1, -1].map(s => `<g transform="scale(${s} 1)">${EYES[kind](c, k)}</g>`).join('');
 
 export const FOLK = [
-  { id: 'vesper', n: 'Vesper', kind: 'moth', cog: null, who: 'Lantern Queen', call: 'Call the Lantern Queen', hp: 320, gl: 110, ac: '#6fe6bd', ac2: '#c9ffe9', un: '#8a45f0', deep: '#58d9ad', dark: '#2a1440',
+  { id: 'vesper', n: 'Vesper', kind: 'moth', cog: null, who: 'Lantern Queen', call: 'Call the Lantern Queen', hp: 175, gl: 110, ac: '#6fe6bd', ac2: '#c9ffe9', un: '#8a45f0', deep: '#58d9ad', dark: '#2a1440',
     atk: ['Attack', 'Throw three cards'], trick: ['steal', 'Steal', 'Hit and steal glow'] },
-  { id: 'harrow', n: 'Harrow', kind: 'wolf', cog: 'gate', who: 'Old Gatebreaker', call: 'Call Old Gatebreaker', hp: 430, gl: 64, ac: '#ffe14a', ac2: '#fff6bd', un: '#2f5cf0', deep: '#f0bf24', dark: '#101c4d',
+  { id: 'harrow', n: 'Harrow', kind: 'wolf', cog: 'gate', who: 'Old Gatebreaker', call: 'Call Old Gatebreaker', hp: 210, gl: 64, ac: '#ffe14a', ac2: '#fff6bd', un: '#2f5cf0', deep: '#f0bf24', dark: '#101c4d',
     atk: ['Attack', 'Three quick punches'], blow: [[.62, 18], [.80, 18], [1.08, 28]], trick: ['taunt', 'Taunt', 'Enemies target you'] },
-  { id: 'pip', n: 'Pip', kind: 'bat', cog: 'baro', who: 'Upside Baroness', call: 'Call the Upside Baroness', hp: 250, gl: 130, ac: '#ff7dc0', ac2: '#ffdcef', un: '#3a9fe8', deep: '#ff5fae', dark: '#3d1038',
+  { id: 'pip', n: 'Pip', kind: 'bat', cog: 'baro', who: 'Upside Baroness', call: 'Call the Upside Baroness', hp: 145, gl: 130, ac: '#ff7dc0', ac2: '#ffdcef', un: '#3a9fe8', deep: '#ff5fae', dark: '#3d1038',
     atk: ['Attack', 'Flip in and hit'], blow: [[.68, 50]], trick: ['jinx', 'Jinx', 'Weaken an enemy'] },
-  { id: 'tawny', n: 'Tawny', kind: 'owl', cog: 'hush', who: 'Matron Hush', call: 'Call Matron Hush', hp: 300, gl: 150, ac: '#ffa95c', ac2: '#ffe8c9', un: '#1c9a94', deep: '#f28a35', dark: '#4a2114',
+  { id: 'tawny', n: 'Tawny', kind: 'owl', cog: 'hush', who: 'Matron Hush', call: 'Call Matron Hush', hp: 165, gl: 150, ac: '#ffa95c', ac2: '#ffe8c9', un: '#1c9a94', deep: '#f28a35', dark: '#4a2114',
     atk: ['Attack', 'Dive in and hit'], blow: [[.80, 52]], trick: ['cocoa', 'Cocoa', 'Heal a teammate'] },
 ];
 export const BAG = [
-  { id: 'nectar', n: 'Nectar', to: 'one', d: 'Heals one teammate for 150 HP.', el: 'cure', cure: 150 },
+  { id: 'nectar', n: 'Nectar', to: 'one', d: 'Heals one teammate for 80 HP.', el: 'cure', cure: 80 },
   { id: 'drop', n: 'Moondrop', to: 'one', d: 'Gives one teammate 55 glow.', el: 'moon', glow: 55 },
   { id: 'bell', n: 'Little Bell', to: 'out', d: 'Revives one teammate with half HP.', el: 'up', wake: .5 },
-  { id: 'comb', n: 'Honeycomb', to: 'all', d: 'Heals the whole team for 120 HP each.', el: 'cure', cure: 120 },
+  { id: 'comb', n: 'Honeycomb', to: 'all', d: 'Heals the whole team for 65 HP each.', el: 'cure', cure: 65 },
   { id: 'jelly', n: 'Royal Jelly', to: 'one', d: 'Fully heals one teammate.', el: 'cure', cure: 999 },
   { id: 'milk', n: 'Night Milk', to: 'all', d: 'Gives the whole team 35 glow each.', el: 'moon', glow: 35 },
   { id: 'tea', n: 'Ember Tea', to: 'all', d: 'Your whole team deals 35% more damage for 3 turns.', el: 'up', fx: 'atk', at: 3 },
@@ -57,7 +57,7 @@ export const GEAR = [
   { id: 't2', k: 'arm', to: 'tawny', n: 'Great Owl Talons', d: 'Light, strong claws.', up: .26, cost: 1600 },
   { id: 'g1', k: 'coat', n: 'Quilted Vest', d: 'A padded vest to wear under your clothes.', down: .10, cost: 480 },
   { id: 'g2', k: 'coat', n: 'Moth-Wool Lining', d: 'A soft lining that is very hard to cut.', down: .20, cost: 1300 },
-  { id: 'c1', k: 'charm', n: 'Warm Locket', d: 'A locket with a tiny candle inside.', hp: 70, cost: 700 },
+  { id: 'c1', k: 'charm', n: 'Warm Locket', d: 'A locket with a tiny candle inside.', hp: 40, cost: 700 },
   { id: 'c2', k: 'charm', n: 'Blue Glass Bead', d: 'A glass bead that looks like an eye.', gl: 40, cost: 700 },
   { id: 'c3', k: 'charm', n: 'Lucky Button', d: 'A button that brings good luck.', purse: .15, cost: 850 }
 ], KINDS = [['arm', 'Weapons', 'Do more damage'], ['coat', 'Guards', 'Take less damage'], ['charm', 'Charms', 'Small bonuses']];

@@ -15,7 +15,7 @@ export const TRAITS = [
   { id: 'wits', n: 'Wits', c: '#7fd0ff', say: 'How smart you are', ranks: ['Daydreaming', 'Curious', 'Sharp', 'Clever', 'Brilliant'], does: r => `+${r * 5} max glow for the team` },
   { id: 'nerve', n: 'Nerve', c: '#ff7a5a', say: 'How brave you are', ranks: ['Jumpy', 'Steady', 'Bold', 'Daring', 'Fearless'], does: r => `${r * 3}% more damage for the team` },
   { id: 'craft', n: 'Craft', c: '#ffc84a', say: 'How good you are at making things', ranks: ['Clumsy', 'Handy', 'Neat', 'Skilled', 'Expert'], does: r => `Healing items work ${r * 8}% better` },
-  { id: 'warmth', n: 'Warmth', c: '#ff8fc0', say: 'How friendly you are', ranks: ['Shy', 'Friendly', 'Kind', 'Caring', 'Beloved'], does: r => `+${r * 12} max HP for the team` },
+  { id: 'warmth', n: 'Warmth', c: '#ff8fc0', say: 'How friendly you are', ranks: ['Shy', 'Friendly', 'Kind', 'Caring', 'Beloved'], does: r => `+${r * 7} max HP for the team` },
   { id: 'spark', n: 'Spark', c: '#b48aff', say: 'How well you stand out', ranks: ['Unnoticed', 'Noticed', 'Stylish', 'Dazzling', 'Unforgettable'], does: r => `${r * 4}% off in shops` }
 ];
 export const rank = p => STEP.reduce((a, s, i) => p >= s ? i : a, 0);
