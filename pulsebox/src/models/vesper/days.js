@@ -69,15 +69,15 @@ export const DEEDS = {
 };
 /* where they are done. at: which place. line: what you see when you walk up */
 export const SPOTS = [
-  { at: 'room', x: 1.3, z: -1.7, r: 1.0, y: 1.75, t: 'Your desk', b: 'Sit', line: 'Your half-finished wing project is here', do: ['study', 'wing'] },
-  { at: 'room', x: 2.6, z: -1.0, r: .85, y: 2.35, t: 'The shelf', b: 'Look', line: 'A photo of you and your friends from last summer', do: ['ghost', 'letters'] },
+  { at: 'room', x: 1.3, z: -1.7, r: 1.0, y: 1.75, t: 'Your desk', b: 'Sit', line: 'You brought your half-finished wing project with you', do: ['study', 'wing'] },
+  { at: 'room', x: 2.6, z: -1.0, r: .85, y: 2.35, t: 'The shelf', b: 'Look', line: 'A photo from your old town. Everyone in it said they\u2019d call', do: ['ghost', 'letters'] },
   { at: 'room', x: -1.5, z: -1.15, r: 1.0, y: 1.45, m: [-2.35, -1.5], t: 'Your bed', b: 'Look', line: 'A cat is asleep on it. It isn\u2019t yours', do: ['cat', 'rest'] },
   { at: 'room', x: -1.92, z: 1.3, r: .8, y: 1.75, t: 'The stove', b: 'Look', line: 'It\u2019s still warm', do: ['soup'] },
   { at: 'home', x: 2.6, z: -25, r: 2.0, t: 'The gardens', b: 'Look', line: 'Your neighbours are out, and the plants look dry', do: ['garden'] },
   { at: 'home', x: -2.6, z: 12, r: 2.0, t: 'The long wall', b: 'Look', line: 'Rosette says walking along it is easy', do: ['wall'] },
   { at: 'school', x: 13.6, z: 29.6, r: .1, desk: 1, t: 'Your desk', b: 'Sit', line: 'You carved a little moth into it on your first day', do: ['behind'] },
   { at: 'school', x: 18.8, z: 28.2, r: .8, y: 1.9, t: 'The fish', b: 'Look', line: 'He looks hungry', do: ['fish'] },
-  { at: 'school', x: 1.6, z: 9.45, r: .95, t: 'The notices', b: 'Read', line: 'Moth Club needs members. So far it\u2019s just you', do: ['club', 'lead'] },
+  { at: 'school', x: 1.6, z: 9.45, r: .95, t: 'The notices', b: 'Read', line: 'There\u2019s a Moth Club. It needs members, because it has none', do: ['club', 'lead'] },
   { at: 'school', x: 0, z: 25.0, r: 1.25, t: 'The trophies', b: 'Look', line: 'Lots of second places. The track team wants new runners', do: ['run'] },
   { at: 'home', x: 2.6, z: 40, r: 2.0, t: 'The paper shop', b: 'Look', line: 'A sign says they need someone to deliver papers', do: ['paper'] },
   { at: 'town', x: -3.9, z: 2.2, r: 1.4, y: 1.9, t: 'Help wanted', b: 'Read', line: 'These places are looking for help', board: 1, do: ['loaf', 'bench', 'stock', 'disc', 'shift', 'lamps', 'tables', 'tickets'] },
@@ -127,9 +127,10 @@ export const picked = () => { const w = date(LIFE.d).w; return w === 1 + (Math.f
 export const wage = k => { const n = (LIFE.work ??= {})[k] || 0; return { n, pay: Math.round(DEEDS[k].pay * (n >= 7 ? 1.6 : n >= 3 ? 1.3 : 1) / 5) * 5, more: n >= 7 ? 0 : n >= 3 ? 7 - n : 3 - n, name: n >= 7 ? 'Trusted' : n >= 3 ? 'Regular' : n ? 'New' : '' }; };
 export const question = of => { const M = ASK.filter(q => q[0] === of), A = M.length ? M : ASK, q = A[LIFE.asked % A.length]; LIFE.asked++; const o = q[2].map((s, i) => [s, !i]); for (let i = 2; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return { of: q[0], q: q[1], o }; };
 /* where the trains go now */
-export const shut = id => id === 'school' ? !schoolday() ? 'Closed on weekends' : '' : '';
+export const tale = { goal: () => null, shut: () => '', team: () => 4 };
+export const shut = id => tale.shut(id) || (id === 'school' && !schoolday() ? 'Closed on weekends' : '');
 /* a line for under the candle */
-export const hint = where => LIFE.t === 0 ? schoolday() ? 'Head out to school' : 'No school today' : LIFE.t === 1 ? schoolday() ? 'School is over' : 'Free afternoon' : 'Your friends are downtown';
+export const hint = where => tale.goal() || (LIFE.t === 0 ? schoolday() ? 'Head out to school' : 'No school today' : LIFE.t === 1 ? schoolday() ? 'School is over' : 'Free afternoon' : (tale.team() > 2 ? 'Your friends are downtown' : 'Harrow is downtown'));
 /* and the names of places, at different times */
 const SAID = { room: ['A new day', 'A quiet afternoon', 'The end of the day'], home: ['A quiet morning', 'A quiet afternoon', 'The lights are coming on'], school: ['Students are arriving', 'Classes are over', 'Only the clubs are still here'], town: ['The shops are opening', 'The market is busy', 'The evening market is open'], street: ['The city is waking up', 'A busy afternoon', 'Everyone is heading home'] };
 export const said = where => SAID[where] && (rain(LIFE.d) && !['room', 'school'].includes(where) ? 'It’s raining' : SAID[where][LIFE.t]);

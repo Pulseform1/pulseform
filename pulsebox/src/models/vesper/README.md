@@ -219,3 +219,14 @@ How the words are written: plain and short, the way somebody would say them. Say
 - **What they are made of** (`GROW`, `stat`): Strength for slashes, punches and plain attacks, Magic for everything else, Guard for how much it hurts. Each cognito grows its own way. `force` and `guard` are how a fight uses them.
 - **The cognito page** (cogpage.js) is one page used twice: in the menu (Cognitos), and by itself when somebody goes up a level (`rise`), with the old and new level, what every stat gained, and new moves marked. If there was no room for a move, `learn` asks about it straight after. Escape skips the rest of them. `back` draws the slanted wing, the moon and the picture on a canvas; `face_` is the words. `COGSEAT` in battle.js is where the camera stands for each picture.
 - For tests: `B.after` opens every page by itself.
+
+## The story (story.js, stage.js, talk.js, face.js, acts.js, fit.js, guide.js)
+Four days, from the first morning in a new town to the first night inside. `ST.step` (0 to 12, listed at the top of story.js) is how far it has got, `ST.team` how many are in the party, `ST.tips` which tips have been seen (`off: 1` for none; Settings has a switch). All three are saved. A save from before there was a story opens as if it were over, with everybody together.
+- **story.js** is the script: each scene is a list of things done and said. Vesper hardly speaks; `pick()` gives three things to say, and somebody answers that one. A line can begin with a mood, `'happy|Hey.'`. Everything can be skipped and leaves the world the same.
+- **stage.js** says who is there, where they walk, what they do and where the camera is.
+- **face.js**: `MOODS`, and a mouth that opens with the letters being written (`shape`). It bends the drawn lines of the face, so it works in either set of clothes. `snap()` takes the pictures beside the words from the models, once for each mood.
+- **acts.js** is the small acting; **fit.js** moves each arm a little for each person so nothing goes through anything. Do not edit fit.js by hand: change acts.js, then run `fitall.sh`.
+- **guide.js** gives one tip at a time, when it is wanted.
+- `window.NOTALE = 1` before the page loads leaves the story and the tips out (`STILL` and `FLOOR` do too); the older checks need it.
+
+Checks (they expect the built page in /tmp/vesper): `clip.cjs cast wear [moves]` measures how far hands and arms go into the rest of somebody, played for real; `desk.cjs cast:move:turn:shift` does the same with the desk and chair; `moods.cjs` draws every mood; `tale.cjs day [skip]` plays a day with real keys, takes pictures, and lists anybody standing in something or with a hand in somebody else.

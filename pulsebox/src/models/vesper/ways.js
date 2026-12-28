@@ -1,7 +1,7 @@
 /* How each of the crew carries themselves. Vesper's moves are in motion.js; here the others get their own version of the everyday ones.
    Rosette (poppy in the code): light on her feet, neat, stands with one hand resting in the other.  Harrow: wide, heavy, a boxer who does not back up.  Gus: hands in his pockets, leaning on nothing, and far too pleased with himself */
-import { MOVES, P, vec, keyed, IX, setP, sm, FIST, FLAT, DOWN, side, cyc, WALKF } from './motion.js';
-import { SHOW, JOIN } from './summon.js';
+import { FIT } from './fit.js'; import { MOVES, P, vec, keyed, IX, setP, sm, FIST, FLAT, DOWN, side, cyc, WALKF } from './motion.js';
+import { SHOW, JOIN } from './summon.js'; import { acts } from './acts.js';
 const sin = Math.sin, cos = Math.cos, TAU = Math.PI * 2, OFF = { g: 0 };
 const loop = (base, f, more = {}) => ({ loop: 1, view: 'full', ...more, f: (t, o) => { o.set(vec(base)); f(o, (k, v) => { o[IX[k]] += v; }, t); return o; } });
 /* now and then: 0 to 1 and back, every 'every' seconds, starting at 'at', lasting 'len' */
@@ -99,5 +99,6 @@ casts(harrow, [[cast(HF, PULL, THUG, HF), ['gate_break', 'gate_charge', 'gate_bo
 harrow.roar = once(2.0, [[0, HF], [.25, P({ hy: -.22, hp: 24, sp: 24, np: 14, hw: 0, sw: 0, nw: 0 }, HF)], [.55, HROAR], [1.45, HROAR], [2.0, HF]], { g: 'Battle' });
 casts(gus, [[cast(HANG, P({ hy: -.20, hp: 16, sp: 16, np: -16, hw: 0, sw: 0, nw: 0 }, PR), P({ hy: -.08, hz: .04, hp: 8, hw: 20, sp: 4, sw: 26, np: -8, nw: -36, nr: 10, Rax: -.08, Ray: .06, Raz: .50, Rpx: .8, Rpy: -.5, Rpz: 0, Rwf: 0, Rfi: 0, Rfm: .9, Rfr: .95, Lax: .26, Lay: .16, Laz: -.10, Llz: .16, Rlz: -.18, Rly: .13, Rlp: 20 }, P0), PR), ['bog_chill', 'bog_garden', 'bog_lick']], [cast(HANG, P({ np: 10, nr: 14, ax: -.08, ay: .03, az: .16, py: -.6 }, P0), P({ hy: -.05, sp: 10, np: -14, nr: -12, ax: -.02, ay: .16, az: .20, px: 1, py: -.8, wf: -10 }, P0), PR), ['bog_lull', 'bog_echo', 'bog_cap']]]);
 const WAYS = { poppy, harrow, gus };
+/* the small pieces of acting in the story, each on top of how that person stands */ const ACTS = { vesper: acts(P({}), 'vesper'), poppy: acts(TS, 'poppy'), harrow: acts(H0, 'harrow'), gus: acts(P0, 'gus') };
 /* everything one person can do: their own version where they have one, Vesper's where they do not */
-export function ways(id) { const own = WAYS[id]; if (!own) return { moves: { ...MOVES, dusk: { ...MOVES.gale, n: 'Dusk Wings' } }, w: 13 }; const moves = { ...MOVES }; for (const k in own) if (k !== 'w') moves[k] = { ...(MOVES[k] ? { n: MOVES[k].n, g: MOVES[k].g } : { n: k }), ...own[k] }; return { moves, w: own.w }; }
+export function ways(id) { const own = WAYS[id], f0 = MOVES.sit.f, add = Object.entries(((FIT[id] || {}).sit || [{}])[0]).map(([k, v]) => [IX[k], v]), sit = { ...MOVES.sit, f: (t, o) => { f0(t, o); if (id === 'harrow') /* his knees are higher than the desk allows */ o[IX.hy] -= .035; for (const [i, v] of add) o[i] += v; return o; } }; if (!own) return { moves: { ...MOVES, sit, ...ACTS.vesper, dusk: { ...MOVES.gale, n: 'Dusk Wings' } }, w: 13 }; const moves = { ...MOVES, sit, ...ACTS[id] }; for (const k in own) if (k !== 'w') moves[k] = { ...(MOVES[k] ? { n: MOVES[k].n, g: MOVES[k].g } : { n: k }), ...own[k] }; return { moves, w: own.w }; }
