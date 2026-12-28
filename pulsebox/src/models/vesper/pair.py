@@ -56,12 +56,13 @@ def wrap(f, who, gap, hem, top, cols, rows, inner=None, g=0, edge=.010, thick=.0
     panel(P, who if isinstance(who, str) else (lambda i, j: who(i, j, nc, nr)), inner, thick, tag=tag); return P
 def frame(path, n):
     c = spline(path, 12, False); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]); L /= L[-1]; at = lambda t: np.stack([np.interp(t, L, c[:, k]) for k in range(3)], -1); return at
-def sleeve(path, radii, ts, who, around=22, inner=None, thick=.005, bump=None, flat_=1.0, ref=(0, 0, 1), tag=None):
+def sleeve(path, radii, ts, who, around=22, inner=None, thick=.005, bump=None, flat_=1.0, ref=(0, 0, 1), tag=None, dry=False):
     """a tube along a path. radii: (t, r) pairs. bump(t, th): how far the cloth stands off there"""
     at = frame(path, 0); ts = np.asarray(ts, float); C_ = at(ts); Tn = at(np.minimum(ts+.02, 1.0))-at(np.maximum(ts-.02, 0)); Tn /= np.linalg.norm(Tn, axis=1)[:, None]; r = np.array(radii, float); n = N_(around); th = np.linspace(0, 2*pi, n+1); P = np.zeros((n+1, len(ts), 3))
     for j, t in enumerate(ts):
         u = np.array(ref, float); u = u-Tn[j]*(u@Tn[j]); u /= np.linalg.norm(u); v = np.cross(Tn[j], u); R = np.interp(t, r[:, 0], r[:, 1])+(bump(t, th) if bump else 0); P[:, j] = C_[j]+(np.cos(th)*R*flat_)[:, None]*u+(np.sin(th)*R)[:, None]*v
-    panel(P, who, inner, thick, closed=True, tag=tag); return P
+    if not dry: panel(P, who, inner, thick, closed=True, tag=tag)
+    return P
 def ribbon(pts, across, w, name, n=14, thick=.004, tag=None, crown=.15, back=None):
     """a flat band along a path; across: which way its width runs"""
     c = spline(pts, max(2, n//(len(pts)-1)), False); k = len(c); T = np.gradient(c, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; P = []
@@ -93,8 +94,8 @@ def trainers(up, sole, trim, lace, l=1.1, w=1.14, top=.150):
         put(sole, mesh(lambda p: SO(loc(p)), lo, hi, .0036, 6500)); put(trim, mesh(lambda p: (lambda q: np.maximum(SO(q, .0022), np.abs(q[..., 1]-.020)-.0032))(loc(p)), lo, hi, .0030, 5000)); put(sole, mesh(lambda p: (lambda q: np.maximum(np.maximum(U(q)-.0030, .148*l-q[..., 2]+.10*np.abs(q[..., 0])), .02-q[..., 1]))(loc(p)), lo, hi, .0036, 3500))
         for i in range(4 if DAY else 5):   # laces
             z = .118*l-.021*i; y = np.array([[u, .20, z] for u in (-.022, -.011, 0, .011, .022)]); d = find(lambda p: U(p), y, np.broadcast_to(np.array([0, -1., 0]), y.shape), .19, 220); pts = [back((u[0], .20-r+.003, u[2]+.004*np.cos(j*pi))) for j, (u, r) in enumerate(zip(y, d))]; put(lace, strand(pts, .0040, .0034, lambda c: np.array([0, 1., .3]), 8, 6, even))
-        ang = np.linspace(0, 2*pi, N_(20)+1); put(up, strand([back((np.sin(b)*.0490*w, top-.002+.10*(np.cos(b)*.049-.016), -.007+np.cos(b)*.0530)) for b in ang], .0100, .0085, Yf, N_(36), 6, even))
-        put(trim, strand([back((sg*(.047*w+.004), .055, -.045)), back((sg*(.050*w+.004), .074, .010)), back((sg*(.046*w), .062, .066))], .0085, .0040, lambda c: np.array([sg*1., .1, 0]), 12, 6, lambda t: 1.1-.8*t))
+        ang = np.linspace(0, 2*pi, N_(20)+1); mid = back((0, top, -.008)); put(up, strand([back((np.sin(b)*.0485*w, top-.004+.10*(np.cos(b)*.050-.016), -.008+np.cos(b)*.0520)) for b in ang], .0150, .0110, lambda c: (np.asarray(c)-mid)*[1, 0, 1], N_(36), 8, even))
+        pc = back((sg*(.0465*w), .098, -.010)); put(trim, mesh(lambda p: ell(p, tuple(pc), (.006, .017, .017)), pc-(.02, .024, .024), pc+(.02, .024, .024), .0028, 700)); put(up, strand([back((0, .125, .040)), back((0, .160, .052)), back((0, .182, .060))], .026, .007, lambda c: R@np.array([0, .3, 1.]), 10, 8, lambda t: 1-.35*t**4))
 def shirtcollar(name, stand=(1.492, 1.540), r=(.062, .056), open_=.30, drop=.040, tip=.022, tag='chest', g=0):
     """a real collar: a band round the neck, folded over, with points at the front"""
     T = np.linspace(open_, 2*pi-open_, N_(30)); P = []
@@ -102,43 +103,54 @@ def shirtcollar(name, stand=(1.492, 1.540), r=(.062, .056), open_=.30, drop=.040
         f = min(a, 2*pi-a); nr = float(ease(1.15, open_, f)); c = np.array([0, 0, -.016]); o = np.array([np.sin(a), 0, np.cos(a)*1.06]); y0, y1 = stand; dp = drop+tip*nr; dip = .016*float(ease(1.6, .2, f)); s = np.array([np.sin(a)*(-.010*nr), 0, 0])
         P.append([c+o*r[0]+[0, y0-dip, 0], c+o*r[1]+[0, y1-dip, 0], c+o*(r[1]+.0045)+[0, y1+.0035-dip, 0], c+o*(r[1]+.010)+[0, y1-.002-dip, 0], c+o*(r[1]+.019+g+.004*nr)+s+[0, y1-dip-dp*.5, 0], c+o*(r[1]+.028+g+.020*nr)+s*2+[0, y1-dip-dp, 0]])
     panel(np.array(P), name, name, .0032, tag=tag)
-def bow(name, c, w, h, tails=.10, tag=None, turn=0, gem=None, n=2, face_=(0, 0, 1.), add=put, tz=0):
+def bow(name, c, w, h, tails=.10, tag=None, turn=0, gem=None, n=2, face_=(0, 0, 1.), add=put, tz=0, M=None):
     """two soft loops, two tails and a knot"""
-    c = np.array(c, float); R = np.array(rot('z', turn), float); F_ = np.array(face_, float); o = lambda v: c+R@np.array(v, float); out = lambda q: F_
+    c = np.array(c, float); R = np.array(rot('z', turn), float) if M is None else np.array(M, float)@np.array(rot('z', turn), float); F_ = np.array(face_, float) if M is None else R[:, 2]; o = lambda v: c+R@np.array(v, float); out = lambda q: F_
     for s in (-1, 1):
         add(name, strand([o((s*.004, 0, 0)), o((s*w*.40, h*.10, .010)), o((s*w*.80, h*.16, .006)), o((s*w, h*.16, -.004))], h*.62, h*.36, out, 20, 12, lambda t: (.20+.80*t**.8)*(1-t**9)**.6+.02), tag=tag)
         if n > 1: add(name, strand([o((s*.003, 0, -.004)), o((s*w*.36, -h*.22, .002)), o((s*w*.72, -h*.42, -.004))], h*.42, h*.22, out, 12, 8, lambda t: (.3+.8*np.sin(pi*min(1, t*.75)))*(1-t**7)+.02), tag=tag)
-        if tails: add(name, strand([o((s*.004, -.004, 0)), o((s*w*.20, -tails*.45, .008+tz*.6)), o((s*w*(.30+.08*s), -tails, .002+tz))], h*.30, .0045, out, 12, 6, lambda t: .45+.75*t), tag=tag)
+        if tails:   # cut on the slant
+            TL = np.array([o((s*.004, -.004, .002)), o((s*w*.20, -tails*.45, .008+tz*.6)), o((s*w*(.30+.08*s), -tails, .002+tz))]); c_ = spline(TL, 8, False); P = []
+            for i_, q_ in enumerate(c_): t_ = i_/(len(c_)-1); wd = h*.27*(.45+.75*t_); P.append([q_+R@np.array([v_*wd, -s*v_*wd*.55*t_**6, 0])+F_*wd*.18*(1-v_*v_) for v_ in (-1, -.5, 0, .5, 1)])
+            if add is put: panel(np.array(P).transpose(1, 0, 2), name, name, .0035, out=F_, tag=tag)
+            else: hp_(np.array(P).transpose(1, 0, 2), name, inner=name, thick=.0035, out=F_)
     add(gem or name, strand([o((0, h*.24, .004)), o((0, 0, .013)), o((0, -h*.24, .004))], h*.24, h*.20, out, 8, 8, lambda t: .75+.35*np.sin(pi*t)), tag=tag)
 # ================================================================ heads (built where vesper.py builds his, then lifted into place)
 s = cut('head = cut(', 'def holes(', CS); run(s, *([("run(head, ", "head = head.replace('.052, .046), ell(p, (0, -.127, .02), (.011, .014, .012))', '.043, .038), ell(p, (0, -.127, .016), (.006, .012, .008))'); run(head, ")] if X_ else [("run(head, ", "head = head.replace('.052, .046)', '.049, .044)').replace('(X+.0205, .0052), (X+.0275, .0068), (X+.0215, .0010)', '(X+.0198, .0050), (X+.0216, .0036), (X+.0206, .0014)'); run(head, ")]))
 run(cut('def lines(', 'def on(', CS)); run(cut('def brows(', 'def shell(', CS)); hair = cut("TAG = 'hair'", '# back and sides'); run(hair[:hair.index("H.append(('hair'")]); run(cut('def lock(', '# back and sides'))
 dirn = lambda az, el: np.array([np.sin(np.radians(az))*np.cos(np.radians(el)), np.sin(np.radians(el)), np.cos(np.radians(az))*np.cos(np.radians(el))])
+def clear(P, gap=.0035):
+    """push points out until they are clear of the head itself"""
+    P = np.asarray(P, np.float64).copy(); s_ = P.shape; Q_ = P.reshape(-1, 3); d = Q_-C; d /= np.linalg.norm(d, axis=1)[:, None]
+    for _ in range(4): f = face(Q_.astype(np.float32)); Q_ = Q_+d*np.maximum(gap-f, 0)[:, None]
+    return Q_.reshape(s_)
 def scalp(D0, line, off, grooves, deep=.0022, cols=120, rows=15, name='hair', swell=.008):
     """hair combed from the hairline to one place (a tie, or the crown). line: [(how far round, how low it grows)]"""
     D0 = np.array(D0, float)/np.linalg.norm(D0); u = np.cross(D0, [0, 0, 1.]); u /= np.linalg.norm(u); v = np.cross(D0, u); n = N_(cols); P = []; L = np.array(line, float)
     for i in range(n+1):
         th = 2*pi*i/n; k = np.cos(th)*u+np.sin(th)*v; ps = np.linspace(0, pi, 361); D = np.cos(ps)[:, None]*D0+np.sin(ps)[:, None]*k; el = np.degrees(np.arcsin(np.clip(D[:, 1], -1, 1))); az = np.abs(np.degrees(np.arctan2(D[:, 0], D[:, 2]))); bad = el < np.interp(az, L[:, 0], L[:, 1]); bad[:8] = False; end = ps[np.argmax(bad)] if bad.any() else pi; row = []
         for j in range(rows):
-            t = j/(rows-1); p_ = end*t; d = np.cos(p_)*D0+np.sin(p_)*k; gv = deep*(2*abs(np.sin(th*grooves/2+1.2*np.sin(p_*2)))-1)*np.sin(pi*min(1, t*1.0+.04)); row.append(C+d*(Rr+off*(1-.85*t**5)+swell*np.sin(pi*t)**.8+gv))
+            t = j/(rows-1); p_ = end*t; d = np.cos(p_)*D0+np.sin(p_)*k; gv = deep*(2*abs(np.sin(th*grooves/2+1.2*np.sin(p_*2)))-1)*np.sin(pi*min(1, t*1.0+.04)); row.append(C+d*(Rr+off*(1-.60*t**7)+swell*np.sin(pi*t)**.8+gv))
         P.append(row)
-    panel(np.array(P), '_h', closed=True, thick=.001); q = OUT.pop('_h'); TAGS.pop('_h'); H.append((name, q[:3]))
+    panel(clear(P), '_h', closed=True, thick=.001); q = OUT.pop('_h'); TAGS.pop('_h'); H.append((name, q[:3]))
+def hp_(P, who, **k):
+    names = set(); u = {}; old = {k_: OUT.get(k_) for k_ in list(OUT)}; ot = {k_: list(v_) for k_, v_ in TAGS.items()}; OUT.clear(); TAGS.clear(); panel(P, who, **k); got = dict(OUT); OUT.clear(); TAGS.clear(); OUT.update(old); TAGS.update(ot); [H.append((k_, v_[:3])) for k_, v_ in got.items()]
+hp = hp_
 def curl(pts, w, th, out=None, steps=26, seg=8, prof=None, name='hair'): H.append((name, strand(pts, w, th, out or outw, N_(steps), 6 if DAY else seg, prof or (lambda t: (.50+.62*np.sin(pi*min(1, t*.86+.10)))*(1-t**4)**.9+.006))))
 def piece(pts, az, w, th, steps=30, prof=None, name='hair'):
     """a flat lock that keeps its width level and its face outwards however it curls"""
     r = np.radians(az); side = np.array([np.cos(r), 0, -np.sin(r)]); n = N_(steps); c = spline(pts, max(2, n//(len(pts)-1)), False); T = np.gradient(c, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; O_ = np.cross(T, side); O_ *= np.sign((O_[1]*(c[1]-C)).sum()) or 1; it = iter(O_); H.append((name, strand(pts, w, th, lambda q: next(it), n, 6 if DAY else 8, prof or (lambda t: (.62+.45*np.sin(pi*min(1, t*.80+.12)))*(1-t**3.2)**.85+.006))))
 def fall(az0, az1, e0, e1, off, drop, out_, w, th=.012, sweep=0, curl_=0, steps=30, **k):
     """from the parting over the skull to the hairline, then hanging: drop down, out_ away from the head, sweep sideways, curl_ how much the end turns out"""
-    P = [C+dirn(az0+(az1-az0)*t**1.2, e0+(e1-e0)*t)*(Rr+off*(.6+.4*np.sin(pi*t))) for t in (0, .35, .7, 1)]; r = np.radians(az1); n_ = np.array([np.sin(r), 0, np.cos(r)]); l = np.array([np.cos(r), 0, -np.sin(r)]); q = P[-1]
-    P += [q+n_*out_*.75+l*sweep*.35+[0, -drop*.45, 0], q+n_*out_+l*sweep*.75+[0, -drop*.80, 0], q+n_*(out_+curl_)+l*sweep+[0, -drop, 0]]; piece(P, az1, w, th, steps, **k)
+    P = [C+dirn(az0+(az1-az0)*t**1.2, e0+(e1-e0)*t)*(Rr+off*(.18+.82*float(ease(0, .55, t)))) for t in (0, .25, .5, .75, 1)]; r = np.radians(az1); n_ = np.array([np.sin(r), 0, np.cos(r)]); l = np.array([np.cos(r), 0, -np.sin(r)]); q = P[-1]
+    P += [q+n_*out_*.75+l*sweep*.35+[0, -drop*.45, 0], q+n_*out_+l*sweep*.75+[0, -drop*.80, 0], q+n_*(out_+curl_)+l*sweep+[0, -drop, 0]]; P[:5] = list(clear(P[:5], .006)); piece(P, az1, w, th, steps, **k)
 if X_:
-    TAG = 'hair'; D0 = dirn(152, 40); LN = [(0, 40), (30, 38), (50, 24), (68, 8), (84, 3), (98, -6), (112, -28), (135, -41), (180, -46)]; scalp(D0, LN, .008, 26, .0016, 132, 15, swell=.003); tie = C+D0*(Rr+.020)
-    for th in np.linspace(0, 2*pi, 12, endpoint=False):   # a few fuller locks over that, all going to the tie
-        u = np.cross(D0, [0, 0, 1.]); u /= np.linalg.norm(u); v = np.cross(D0, u); k = np.cos(th)*u+np.sin(th)*v; j = rng.uniform(-1, 1, 2); far = 1.05+.25*j[0]; curl([C+(np.cos(p_)*D0+np.sin(p_)*k)*(Rr+.0115+.007*np.sin(pi*p_/far)) for p_ in np.linspace(far, .03, 5)], .020, .009, steps=18, prof=lambda t: .10+.95*np.sin(pi*min(1, t*.80+.02))**.8)
+    TAG = 'hair'; D0 = dirn(152, 40); LN = [(0, 40), (30, 38), (50, 24), (68, -2), (82, -8), (96, -15), (108, -32), (132, -44), (180, -46)]; scalp(D0, LN, .009, 22, .0024, 176, 18, swell=.006); tie = C+D0*(Rr+.020)
     # the fringe: parted over her left eye and swept across, in big soft pieces
-    L_ = .0150   # each piece lies a little further out than the one before, so that they overlap cleanly
-    for a0, a1, e1, drop, out_, sw, w in ((34, 50, 30, .064, .012, .012, .024), (32, 36, 34, .058, .017, .016, .025), (6, -50, 28, .082, .012, -.012, .027), (12, -36, 32, .070, .018, -.016, .028), (18, -18, 35, .064, .022, -.018, .029), (24, 0, 36, .058, .023, -.020, .029), (29, 17, 36, .052, .021, -.018, .024)): L_ += .0022; fall(a0, a1, 72, e1, L_, drop, out_*.8, w, .011, sw, -.004)
-    for a0, a1, e1, drop, out_, sw, w in ((16, -27, 35, .078, .024, -.022, .015), (26, 8, 37, .066, .026, -.024, .014), (33, 43, 34, .070, .018, .018, .013)): L_ += .0024; fall(a0, a1, 66, e1, L_, drop, out_*.7, w, .009, sw, -.004)
+    L_ = .0125   # each piece lies a little further out than the one before, so that they overlap cleanly
+    for a0, a1, e1, drop, out_, sw, w in ((34, 50, 30, .064, .012, .012, .024), (32, 36, 34, .058, .017, .016, .025), (6, -50, 28, .082, .012, -.012, .027), (12, -36, 32, .070, .018, -.016, .028), (18, -18, 35, .064, .022, -.018, .029), (24, 0, 36, .058, .023, -.020, .029), (29, 17, 36, .052, .021, -.018, .024)): L_ += .0022; fall(a0, a1, 72, e1, L_, drop+.012, out_*.62, w, .011, sw, -.002)
+    L_ += .0010; fall(27, 12, 70, 36, L_, .064, .012, .026, .011, -.006, -.002); L_ += .0010; fall(30, 27, 70, 35, L_, .066, .011, .024, .011, .004, -.002)
+    for a0, a1, e1, drop, out_, sw, w in ((16, -27, 35, .078, .024, -.022, .015), (26, 8, 37, .066, .026, -.024, .014), (33, 43, 34, .070, .018, .018, .013)): L_ += .0024; fall(a0, a1, 66, e1, L_, drop+.006, out_*.55, w, .009, sw, -.002)
     for s in (-1, 1):   # long pieces either side of her face, curling in under the chin
         for a, ln, w, x in ((58, .150, .021, .010), (68, .195, .019, .004)): r = np.radians(a); b0 = C+dirn(s*a*.9, 30)*(Rr+.012); piece([C+dirn(s*a*.6, 62)*(Rr+.010), b0, np.array([s*.090, -.020, .036-.026*(a > 60)]), np.array([s*(.094+x*.4), -.020-ln*.5, .040-.022*(a > 60)]), np.array([s*(.084-x*.5), -.020-ln*.86, .050-.016*(a > 60)]), np.array([s*(.066-x*.5), -.020-ln, .062-.016*(a > 60)])], s*74, w, .011, 34)
     # the ponytail: high up on her left, full, and it flicks out at the end
@@ -146,8 +158,8 @@ if X_:
     for i in range(m):
         a = 2*pi*i/m; j = rng.uniform(-1, 1, 5); o = np.array([np.cos(a), .10*np.sin(a), np.sin(a)]); f = np.array([.012, .030, .040, .046, .046, .040, .030, .016]); q = [np.array(PT[k])+o*f[k]*(1+.10*j[0])+np.array([0, (-.030*j[1]-.004)*(k/7)**2, 0]) for k in range(8)]; q[-1] = q[-1]+np.array([.034*np.cos(a)+.014*j[2], .022*j[3], .030*np.sin(a)]); curl(q, .034+.006*j[4], .017, lambda c, o=o: o+np.array([0, .02, .02]), 36, 8, lambda t: (.34+.80*np.sin(pi*min(1, t*.80+.10)))*(1-t**4)+.008)
     curl([np.array(p_) for p_ in PT[:7]], .044, .040, lambda c: np.array([1., .1, .4]), 24, 8, lambda t: .25+.85*np.sin(pi*min(1, t*.9+.06)))
-    for a, ln in ((178, .050), (196, .038), (160, .030)): r = np.radians(a); b0 = C+dirn(a, -34)*(Rr+.004); curl([b0, b0+np.array([np.sin(r)*.008, -ln*.6, np.cos(r)*.004]), b0+np.array([np.sin(r)*.022, -ln, np.cos(r)*.012])], .007, .005, steps=10)   # wisps at the nape
-    TAG = 'head'; up = np.array(tie)+D0*.008; Hput = lambda name, q, tag=None: H.append((name, q)); bow('trim2', up+np.array([.004, .014, .012]), .088, .058, .115, turn=-18, face_=(.10, .10, 1.), add=Hput); bow('trim2', up+np.array([.004, .010, -.016]), .080, .054, .130, turn=16, face_=(.2, .1, -1.), add=Hput)
+    TAG = 'head'; up = np.array(tie)+D0*.008; Hput = lambda name, q, tag=None: H.append((name, q)); u_ = np.cross([0, 1., 0], D0); u_ /= np.linalg.norm(u_); BM = np.stack([u_, np.cross(D0, u_), D0], 1); bow('trim2', tie+D0*.004, .108, .074, .150, turn=0, add=Hput, M=BM); bow('trim2', tie+D0*.010, .072, .050, 0, turn=8, add=Hput, M=BM, n=1)
+    H.append(('trim2', strand([tie+D0*.012+(u_*np.cos(b)+np.cross(D0, u_)*np.sin(b))*.024 for b in np.linspace(0, 2*pi, 21)], .013, .008, lambda c: np.asarray(c)-tie-D0*.012, 40, 8, even)))   # the band
     for y, z in ((.052, 0), (.040, .001)): b0 = C+dirn(47, 34-z*0+(y-.046)*600)*(Rr+.030); H.append(('gold', strand([b0+np.array([-.013, .005, .004]), b0+np.array([0, 0, .003]), b0+np.array([.012, -.006, -.004])], .0034, .0030, outw, 6, 6, even)))   # two hair grips
     for s_ in (1, -1):
         for x, y, r in ((.036, -.026, .00125), (.044, -.030, .00105), (.050, -.0245, .0011), (.030, -.0315, .0010)): t = np.linspace(0, 2*pi, 9, endpoint=False); flat('lips', np.stack([s_*x+np.cos(t)*r, y+np.sin(t)*r*.85], 1), .0008, soft)
@@ -166,16 +178,19 @@ if G_:
         for _ in range(14): d = dirn(az, el); z = CC[2]+d[2]*CR[2]; a_ = abs((az+180) % 360-180); y = .046+.23*(z+.02)+.036*np.sqrt(max(0, 1-(a_/27)**2)); el = np.degrees(np.arcsin(np.clip((y-CC[1])/CR[1], -.9, .98)))
         return el
     TAG = 'hair'; scalp((0, 1, -.1), [(0, 40), (38, 36), (56, 16), (72, 0), (86, -2), (100, -4), (116, -22), (140, -33), (180, -36)], .010, 26, .0024, 96, 11, swell=.002)
-    def tuft(a, e, w, drop, out_, up_, th=.013, g=.012):   # thick soft pieces that swing out from under the cap
-        r = np.radians(a); n_ = np.array([np.sin(r), 0, np.cos(r)]); q = C+dirn(a, e)*(Rr+g); piece([C+dirn(a, e+34)*(Rr+g*.8), q, q+n_*out_*.30+[0, -drop*.55, 0], q+n_*out_*.72+[0, -drop*.95, 0], q+n_*out_*1.15+[0, -drop+up_, 0]], a, w, th, 32, lambda t: (.70+.36*np.sin(pi*min(1, t*.85+.08)))*(1-t**3.4)**.8+.006)
-    for a, e, w, drop, out_, up_ in ((180, -26, .040, .030, .024, .006), (-156, -24, .038, .032, .028, .008), (156, -24, .038, .032, .028, .008), (-130, -16, .037, .036, .036, .010), (130, -16, .037, .036, .036, .012), (-106, -4, .034, .036, .040, .014), (106, -6, .034, .038, .040, .016), (-118, 4, .028, .030, .050, .016), (119, 3, .028, .030, .050, .018)): tuft(a, e, w, drop, out_, up_, g=.012+.003*((abs(a)//12) % 4))
+    def layer(a0, a1, el, n, long_, out_, flip, ph, off, cols=104, rows=9):   # one clean sheet that hangs out from under the cap and ends in points
+        P = []
+        for az in np.linspace(a0, a1, N_(cols)+1):
+            u = (az-a0)/(a1-a0)*n+ph; q = 1-abs(2*(u % 1)-1); pt = q**.75; r = np.radians(az); n_ = np.array([np.sin(r), 0, np.cos(r)]); l_ = np.array([np.cos(r), 0, -np.sin(r)]); back = float(ease(70, 150, 180-abs(180-az))); L = (long_[0]+(long_[1]-long_[0])*back)*(.52+.48*pt); row = []
+            for t in np.linspace(0, 1, rows): v = t; row.append(C+dirn(az, el)*(Rr+off)+n_*(out_*v**1.4+flip*v**4*pt+.0035*(pt-.5)*min(1, v*3))+l_*(.007*v**2*np.sin(int(u)*2.3))+[0, -L*(v-.30*v**5*pt*(flip > .012)), 0])
+            P.append(row)
+        hp(clear(P, .004), 'hair', inner='hair', thick=.007, out=(np.array(P)-C)*[1, .15, 1])
+    layer(74, 286, 8, 11, (.052, .070), .020, .010, 0, .010); layer(78, 140, 14, 3, (.046, .050), .034, .018, 0, .015, 42); layer(220, 282, 14, 3, (.046, .050), .034, .018, 0, .015, 42)
     for s_, D_ in ((-1, ((64, .062, .016, .006), (80, .046, .019, .014), (54, .040, .012, .004))), (1, ((66, .056, .016, .008), (80, .052, .019, .012)))):
         for a, ln, w, o in D_: fall(s_*a, s_*a, 40, 14, .010, ln, o, w, .010, 0, .006, 24)
-    for k_, (a, drop, w, sw, o) in enumerate(((13, .016, .022, .012, .012), (-12, .018, .022, -.010, .014), (2, .022, .022, .008, .018))): fall(a*.8, a, 58, 48, .009+.0035*k_, drop, o, w, .010, sw, .006, 32)   # through the gap in the cap
+    for k_, (a, drop, w, sw, o) in enumerate(((13, .016, .022, .012, .012), (-12, .018, .022, -.010, .014), (2, .022, .022, .008, .018))): fall(a*.8, a, 54, 47, .007+.003*k_, drop, o, w, .010, sw, .006, 32)   # through the gap in the cap
     for a, drop, w, sw in ((-46, .034, .017, -.014), (-33, .030, .018, -.018), (36, .034, .018, .016), (49, .040, .017, .014)): fall(a, a, 52, 34, .010, drop, .014, w, .010, sw, .004, 20)
     TAG = 'head'; CAP = 'cap' if DAY else 'vest'; YEL = 'lining' if DAY else 'trim2'; n = 72 if DAY else 96; AZ = np.linspace(0, 360, n+1); dome = lambda az, el, g=0: CC+dirn(az, el)*(CR+g); seam = lambda az: -.0030*np.exp(-((((az+30) % 60)-30)/2.6)**2); P = np.array([[dome(az, 90-(90-edge_(az))*t, seam(az)*np.sin(pi*min(1, t*1.02))**.5+.003*np.sin(pi*t)) for t in [0, .1, .22, .34, .46, .58, .70, .82, .90, .95, 1]] for az in AZ])
-    def hp(P, who, **k):
-        names = set(); u = {}; old = {k_: OUT.get(k_) for k_ in list(OUT)}; ot = {k_: list(v_) for k_, v_ in TAGS.items()}; OUT.clear(); TAGS.clear(); panel(P, who, **k); got = dict(OUT); OUT.clear(); TAGS.clear(); OUT.update(old); TAGS.update(ot); [H.append((k_, v_[:3])) for k_, v_ in got.items()]
     hp(P, lambda i, j: YEL if j == 9 else CAP, inner=CAP, thick=.005, closed=True); H.append((YEL, mesh(lambda p: ell(p, tuple(CC+[0, CR[1]+.002, 0]), (.012, .006, .012)), CC+[-.016, CR[1]-.008, -.016], CC+[.016, CR[1]+.012, .016], .0018, 400)))
     ST = np.linspace(-29, 29, 13); hp(np.array([[CC+dirn(az, edge_(29)+d-6*np.cos(np.radians(az*3)))*(CR+.003) for d in (-3.5, 0, 3.5)] for az in ST]), YEL, inner=YEL, thick=.0035, out=(0, .2, 1))   # the strap across his forehead
     U = np.linspace(-1, 1, N_(26)+1); PK = []
@@ -202,11 +217,11 @@ if G_:
         B_ = np.linspace(np.radians(44), np.radians(316), 33); hp(np.array([[np.array([np.sin(b)*.1035, .006+dy+.012*(1-np.cos(b))*.5, -.016+np.cos(b)*.1240]) for dy in (-.009, 0, .009)] for b in B_]), 'strap', inner='strap', thick=.004)
 # ================================================================ their clothes
 TAG = 'auto'
-def trunk(p, o=0, sx=.148):
+def trunk(p, o=0, sx=.138):
     d = loft(p, TORSO)
     for m_ in (-1, 1): d = smin(d, cone(p, (0, 1.485, -.018), (m_*sx, 1.456, -.014), .050, .050), .04)
     return d-o
-arm = lambda sd, inn=.045: [np.array(sd[3])+(np.array([-sd[6]*inn, -.004, 0])), np.array(sd[3])*.72+np.array(sd[4])*.28, np.array(sd[4]), np.array(sd[4])*.45+np.array(sd[5])*.55, np.array(sd[5])+(np.array(sd[5])-np.array(sd[4]))*.04]
+arm = lambda sd, inn=.045: [np.array(sd[3])+(np.array([-sd[6]*inn, .008, 0])), np.array(sd[3])*.72+np.array(sd[4])*.28, np.array(sd[4]), np.array(sd[4])*.45+np.array(sd[5])*.55, np.array(sd[5])+(np.array(sd[5])-np.array(sd[4]))*.04]
 crease = lambda amp, at_=.52, wid=.10: lambda t, th: amp*np.exp(-((t-at_)/wid)**2)*np.sin(t*95+np.sin(th)*1.4)*(.6+.4*np.cos(th))
 def sit(f, x, y, g=0, z1=.27): return float(find(lambda p: f(p)-g, np.array([[x, y, 0.]]), np.array([[0, 0, 1.]]), z1, 300)[0])
 if X_:
@@ -224,32 +239,41 @@ if X_:
     def weave(i, j): c = i % 8; return n_['check'] if j == 0 else n_[hor.get(j, 'skirt')] if hor.get(j) == 'line' else n_['line'] if c == 2 else n_['check'] if (c == 3) or hor.get(j) == 'check' else n_['skirt']
     panel(P, weave, n_['check'], .004, closed=True, tag='skirt')
     if not DAY: AR_ = np.linspace(0, 2*pi, 109); panel(np.array([[(np.sin(a)*(np.interp(y, SK[:, 0], SK[:, 1])*.90+wv*np.cos(a*18)), y, -.004+np.cos(a)*(np.interp(y, SK[:, 0], SK[:, 2])*.90+wv*np.cos(a*18))) for y, wv in ((.740, 0), (.690, .004), (.648, .010), (.628, .013))] for a in AR_]), 'shirt', 'shirt', .003, closed=True, tag='skirt')   # a white frill under it
+    if not DAY:   # the coat-tails lie on the skirt and move exactly as it does, so it can never come through them
+        TA = np.linspace(66, 294, 77); rad = lambda y, c: float(.003+.009*ease(1.085, 1.0, y))+float(np.interp(y, [.20, .50, SK[0, 0]], [SK[0, c]*1.13, SK[0, c]*1.14, SK[0, c]*1.12]) if y < SK[0, 0] else np.interp(y, SK[:, 0], SK[:, c])*1.085)
+        def tail_end(a): d = abs(a-180); return float(np.interp(d, [0, 3, 14, 34, 62, 92, 114], [.93, .80, .40, .285, .47, .74, .93]))
+        P = []
+        for a in TA:
+            r = np.radians(a); e = tail_end(a); row = []
+            for t in np.concatenate([np.linspace(0, .90, 13), [.955, .978, 1]]): y = 1.088+(e-1.088)*t; f = 1+.020*np.cos(r*14)*float(ease(1.0, .6, y)); row.append((np.sin(r)*rad(y, 1)*f, y, -.004+np.cos(r)*rad(y, 2)*f))
+            P.append(row)
+        panel(np.array(P), lambda i, j: 'trim' if j == 13 else 'coat', 'satin', .006, tag='skirt')
     # shirt and jacket
-    AF = np.linspace(-1.25, 1.25, N_(26)); panel(np.array([[body(fs_, a, h) for h in np.linspace(1.0, 1.500, N_(16))] for a in AF]), n_['shirt'], thick=.002, out=(0, 0, 1)); shirtcollar(n_['shirt'], (1.488, 1.545), (.058, .050), .20, .034, .026)
-    gapj = (lambda h: .035+.68*float(ease(1.20, 1.50, h))+.30*float(ease(1.04, .92, h))) if DAY else (lambda h: .06+.72*float(ease(1.19, 1.49, h))+.62*float(ease(1.13, .98, h)))
-    hemj = (lambda a: .925) if DAY else (lambda a: 1.004-.046*float(ease(.3, 1.6, a))); topj = lambda a: 1.492+.018*float(ease(.7, 1.5, a)); wrap(fj, lambda i, j, c, r: n_['trim'] if i in (0, c-1) or j == 0 else n_['coat'], gapj, hemj, topj, 54, 24, n_['red'] if not DAY else n_['coat'], thick=.007)
+    AF = np.linspace(-1.25, 1.25, N_(26)); panel(np.array([[body(fs_, a, h) for h in np.linspace(1.0, 1.500, N_(16))] for a in AF]), n_['shirt'], thick=.002, out=(0, 0, 1)); shirtcollar(n_['shirt'], (1.488, 1.545), (.058, .050), .05, .034, .026)
+    gapj = (lambda h: .012+.68*float(ease(1.20, 1.50, h))+.30*float(ease(1.04, .92, h))) if DAY else (lambda h: .014+.74*float(ease(1.19, 1.49, h))+.62*float(ease(1.13, .98, h)))
+    hemj = (lambda a: .925) if DAY else (lambda a: 1.004-.046*float(ease(.3, 1.6, a))); topj = lambda a: 1.492+.018*float(ease(.7, 1.5, a)); wrap(fj, lambda i, j, c, r: n_['trim'] if i in (0, c-1) or j == 0 else n_['coat'], gapj, hemj, topj, 66, 26, n_['coat'], thick=.007)
     Rf = lambda h: float(np.linalg.norm(body(fj, 0., h)[[0, 2]])); hs = (1.200 if DAY else 1.185)+(1.466-(1.200 if DAY else 1.185))*np.array([0, .05, .12, .22, .34, .46, .56, .64, .70, .73, .755, .80, .88, 1])   # lapels: wide, with a notch, turned over
     for s in (-1, 1):
         P = []
-        for h in hs: u = (h-hs[0])/(hs[-1]-hs[0]); wd = (.050 if DAY else .058)*np.interp(u, [0, .12, .34, .60, .70, .73, .755, .80, .88, 1], [.02, .34, .72, .98, 1.04, 1.02, .70, .72, .76, .66]); a0 = gapj(h)-.012; P.append([body(fj, s*(a0+wd*v/max(Rf(h), .09)), h+.012*v*float(ease(.4, .7, u)), .0085+.0075*np.sin(pi*min(1, v*.9+.12))) for v in (0, .25, .5, .75, .90, 1)])
+        for h in hs: u = (h-hs[0])/(hs[-1]-hs[0]); wd = (.050 if DAY else .058)*np.interp(u, [0, .12, .34, .60, .70, .73, .755, .80, .88, 1], [.02, .34, .72, .98, 1.04, 1.02, .70, .72, .76, .66]); a0 = max(gapj(h)-.012, .002); P.append([body(fj, s*(a0+wd*v/max(Rf(h), .09)), h+.012*v*float(ease(.4, .7, u)), .0085+.0075*np.sin(pi*min(1, v*.9+.12))) for v in (0, .25, .5, .75, .90, 1)])
         panel(np.array(P), (lambda i, j: n_['trim'] if j == 4 else n_['red']) if not DAY else (lambda i, j: n_['trim'] if j == 4 else n_['coat']), n_['coat'], .004, out=(s*.3, 0, 1.))
-    P = []   # and the jacket's own collar round the back
-    for a in np.linspace(1.22, 2*pi-1.22, N_(22)): f = min(a, 2*pi-a); o = np.array([np.sin(a), 0, np.cos(a)*1.02]); q = np.array([0, 1.512+.020*float(ease(.8, 2.2, f)), -.016]); P.append([q+o*.066, q+o*.072+[0, .012, 0], q+o*.082+[0, .002, 0], q+o*.098+[0, -.020, 0], q+o*.104+[0, -.027, 0]])
-    panel(np.array(P), lambda i, j: n_['trim'] if j == 3 else n_['red'] if not DAY else n_['coat'], n_['coat'], .004, tag='chest')
+    P = []   # and the jacket's own collar: up round the neck, folded, and lying on the shoulders all the way into the lapels
+    for a in np.linspace(.98, 2*pi-.98, N_(44)): f = min(a, 2*pi-a); o = np.array([np.sin(a), 0, np.cos(a)*1.02]); q = np.array([0, 1.508+.020*float(ease(.8, 2.0, f)), -.016]); P.append([q+o*.064, q+o*.070+[0, .012, 0]]+[body(fj, a, h, g) for h, g in ((1.498, .015), (1.484, .012), (1.472, .010), (1.465, .009))])
+    panel(np.array(P), lambda i, j: n_['trim'] if j == 4 else n_['red'] if not DAY else n_['coat'], n_['coat'], .004, tag='chest')
     for sd in SIDES:
         s, sg = np.array(sd[3]), sd[6]; pth = arm(sd); ga = lambda t, th: (.0030*np.cos(th*9)*np.exp(-((t-.16)/.10)**2) if not DAY else 0)+crease(.0036)(t, th)
-        ts = np.concatenate([np.linspace(0, .86 if not DAY else .955, N_(24)), [.878, .97] if DAY else []]); ts = np.unique(ts); sleeve(pth, [(0, .050), (.10, .067 if DAY else .073), (.24, .057 if DAY else .060), (.52, .048), (.80, .044), (1, .047)], ts, (lambda i, j, m=len(ts): n_['trim'] if j == int(np.searchsorted(ts, .878))-0 and DAY and False else n_['coat']), 24, n_['coat'], .004, ga)
+        ts = np.concatenate([np.linspace(0, .86 if not DAY else .955, N_(24)), [.878, .97] if DAY else []]); ts = np.unique(ts); sleeve(pth, [(0, .056 if DAY else .060), (.09, .065 if DAY else .070), (.24, .057 if DAY else .060), (.52, .048), (.80, .044), (1, .047)], ts, (lambda i, j, m=len(ts): n_['trim'] if j == int(np.searchsorted(ts, .878))-0 and DAY and False else n_['coat']), 24, n_['coat'], .004, ga)
         if DAY: sleeve(pth, [(0, .0475), (1, .0490)], [.880, .892], n_['trim'], 24, None, .003); sleeve(pth, [(0, .0465), (1, .0465)], [.94, .985], n_['shirt'], 24, n_['shirt'], .003)
         else: sleeve(pth, [(.74, .058), (.78, .056), (.92, .050)], [.735, .752, .80, .86, .90], lambda i, j: 'trim' if j == 0 else 'satin', 26, 'satin', .005); sleeve(pth, [(.86, .043), (.94, .049), (1, .060)], [.86, .92, .965, .995], 'shirt', 40, 'shirt', .003, lambda t, th: .0050*float(ease(.88, 1, t))*np.cos(th*10))
     for y in ((1.165, 1.105, 1.045) if DAY else (1.165, 1.110)):
         for s in ((1,) if DAY else (-1, 1)): x = .022 if DAY else .036; ball(n_['gold'], (s*x, y, sit(fj, s*x, y)+.004), (.0105, .0105, .006))
     if DAY:   # a crest on the pocket
-        cr = [(.066, 1.352), (.086, 1.357), (.106, 1.352), (.106, 1.322), (.086, 1.296), (.066, 1.322)]; H0 = list(H); H.clear(); cutout('lining', cr, [], .004, fj, .003, .009); cutout('tie', grow(cr, -.0045), [], .0062, fj, .002, .009); q = list(H); H[:] = H0; [put(a_, b_) for a_, b_, _ in q]
+        cr = [(.074, 1.292), (.092, 1.297), (.110, 1.292), (.110, 1.264), (.092, 1.240), (.074, 1.264)]; H0 = list(H); H.clear(); cutout('lining', cr, [], .004, fj, .003, .009); cutout('tie', grow(cr, -.0045), [], .0062, fj, .002, .009); q = list(H); H[:] = H0; [put(a_, b_) for a_, b_, _ in q]
     bow(n_['red'], (0, 1.462, sit(fs_, 0, 1.455)+.014), .062 if DAY else .074, .034 if DAY else .042, (.10 if DAY else .105), gem=None if DAY else 'gem', tag='crav', n=1, tz=.030 if DAY else .034)
     if DAY: shoes_ = cut('def shoes(', 'def top(', PS); run(shoes_.replace('.0045, 1300', '.0036, 9000').replace('.0045, 700', '.0036, 5000')); shoes(.98, .98, .020, .074); hands('skin')
     else:
         for h, k, a, s, e, w, sg in SIDES:   # tall boots with a turned-down cuff
-            a0, k0 = np.array(a), np.array(k); yaw = sg*11; bt = lambda p: np.maximum(boot(p, k, a, yaw)+.0030, p[..., 1]-.400); put('boots', mesh(bt, a0-(.13, .11, .14), a0+(.15, .34, .26), .0036, 16000)); lg = [a0+(k0-a0)*t for t in (.55, .70, .85, 1.0)]; sleeve(lg, [(0, .058), (.20, .068), (.45, .075), (1, .070)], [.20, .23, .32, .42, .47], lambda i, j: 'trim' if j == 0 else 'satin', 26, 'satin', .005)
+            a0, k0 = np.array(a), np.array(k); yaw = sg*11; bt = lambda p: np.maximum(boot(p, k, a, yaw)+.0030, p[..., 1]-.400); put('boots', mesh(bt, a0-(.13, .11, .14), a0+(.15, .34, .26), .0036, 16000)); put('mask', mesh(lambda p: np.maximum(boot(p, k, a, yaw)-.0022, p[..., 1]-.022), a0-(.14, .11, .15), a0+(.16, -.06, .27), .0034, 5000)); lg = [a0+(k0-a0)*t for t in (.55, .70, .85, 1.0)]; sleeve(lg, [(0, .058), (.20, .068), (.45, .075), (1, .070)], [.20, .23, .32, .42, .47], lambda i, j: 'trim' if j == 0 else 'satin', 26, 'satin', .005)
             for y in (.150, .205, .260, .315): c = a0+(k0-a0)*((y-.10)/.43); b = np.array([c[0]+sg*.034, y, c[2]+.2]); z = float(find(bt, np.array([[b[0], y, c[2]]]), np.array([[0, 0, 1.]]), .2, 300)[0])+c[2]; ball('gold', (b[0], y, z), (.0075, .0075, .005))
         hands('glove')
 if G_:
@@ -258,23 +282,28 @@ if G_:
     SO_, HO = ('soles', 'hood') if DAY else ('shirt', 'belt'); fh = lambda p: chest(p, .010)
     # a grey hoodie under whatever else he has on
     AF = np.linspace(-1.15 if DAY else -1.45, 1.15 if DAY else 1.45, N_(28)); hoodie = np.array([[body(fh, a, h) for h in np.concatenate([[.915, .945], np.linspace(.95, 1.490, N_(17))])] for a in AF]); panel(hoodie, HO if not DAY else (lambda i, j: 'tee'), thick=.003, out=(0, 0, 1))
-    if not DAY: put(HO, mesh(lambda p: smax(smin(ell(p, (0, 1.468, -.140), (.118, .082, .058)), ell(ab(p), (.062, 1.515, -.040), (.044, .040, .084)), .040), -ell(p, (0, 1.580, -.042), (.070, .086, .082)), .014), (-.15, 1.36, -.23), (.15, 1.58, .08), .0046, 14000 if DAY else 16000), tag='chest')
+    if not DAY: put(HO, mesh(lambda p: smax(smin(ell(p, (0, 1.468, -.140), (.118, .082, .058)), ell(ab(p), (.062, 1.515, -.040), (.044, .040, .084)), .040), -smin(ell(p, (0, 1.580, -.042), (.070, .086, .082)), ell(p, (0, 1.560, -.122), (.066, .066, .040)), .03), .012), (-.15, 1.36, -.23), (.15, 1.58, .08), .0046, 14000 if DAY else 16000), tag='chest')
+    if not DAY: put('mask', strand([(0, 1.468+.082*np.sin(t), -.141-.0585*np.cos(t)) for t in np.radians(np.linspace(62, -45, 8))], .0030, .0030, lambda c: np.array([0, .3, -1.]), 20, 6, even), tag='chest')   # the seam down his hood
     if DAY: shirtcollar('cap', (1.490, 1.545), (.068, .063), .30, .034, .024)
     else: put(HO, strand([(np.sin(b)*.064, 1.512+.014*(-np.cos(b)), -.016+np.cos(b)*.069) for b in np.linspace(0, 2*pi, 25)], .0130, .0200, Yf, 40, 7, even), tag='chest')
+    if not DAY:
+        H0 = list(H); H.clear(); cutout(HO, [(-.105, .965), (.105, .965), (.105, 1.030), (.070, 1.105), (-.070, 1.105), (-.105, 1.030)], [], .007, fh, .006, .010); q = list(H); H[:] = H0; [put(a_, b_) for a_, b_, _ in q]   # the pocket of his hoodie
     for s in (() if DAY else (-1, 1)): zz = lambda y: sit(fh, s*.034, y)+.004; L_ = .10 if s > 0 else .13; put(SO_, strand([(s*.040, 1.478, zz(1.47)+.010), (s*.036, 1.430, zz(1.43)+.004), (s*.034, 1.462-L_, zz(1.462-L_)+.002)], .0042, .0042, Zf, 12, 6, even), tag='crav'); ball('metal' if DAY else 'gold', (s*.034, 1.455-L_, zz(1.455-L_)+.002), (.0052, .0100, .0052))
     fv = lambda p: smin(chest(p, .034 if not DAY else .026), ell(ab(p), (.140, 1.452, -.014), (.052, .050, .058)), .04); gapv = (lambda h: .34+.22*float(ease(1.25, 1.48, h))+.05*float(ease(1.05, .9, h))) if not DAY else (lambda h: .50+.22*float(ease(1.25, 1.48, h))+.12*float(ease(1.1, .9, h)))
     if not DAY:   # the team jacket: blouson body, striped rib at the hem, pale sleeves pushed up
-        bl = lambda a, h: .016*np.sin(np.pi*np.clip((h-.985)/.16, 0, 1))+.0030*np.sin(h*75+np.sin(a*2)*1.5)*np.clip((1.15-h)/.15, 0, 1); wrap(fv, 'coat', gapv, lambda a: .985, lambda a: 1.488+.012*float(ease(.7, 1.5, a)), 50, 24, 'plum', thick=.008, puff=bl)
+        bl = lambda a, h: .016*np.sin(np.pi*np.clip((h-.985)/.16, 0, 1))+.0030*np.sin(h*75+np.sin(a*2)*1.5)*np.clip((1.15-h)/.15, 0, 1); wrap(fv, 'coat', gapv, lambda a: .985, lambda a: 1.488+.012*float(ease(.7, 1.5, a)), 58, 24, 'plum', thick=.008, puff=bl)
         rb = lambda p: chest(p, .026); Tn = np.linspace(0, 1, N_(150)+1); gp = gapv(.95); panel(np.array([[body(rb, gp+t*(2*pi-2*gp), h, .0022*np.cos(t*2*pi*56)) for h in (.930, .942, .950, .962, .970, .988)] for t in Tn]), lambda i, j: 'trim2' if j in (1, 3) else 'coat', 'coat', .006)
         P = []   # the collar, stood up, growing out of the neck of the jacket
         gt = gapv(1.476); A_ = np.linspace(gt, 2*pi-gt, N_(40)); B_ = body(fv, A_, 1.476, .004)
-        for a, b_ in zip(A_, B_): f = min(a, 2*pi-a); o = np.array([np.sin(a), 0, np.cos(a)]); q = np.array([0, b_[1], -.016])+o*min(np.linalg.norm((b_-[0, 0, -.016])[[0, 2]]), .104); up_ = .046-.028*float(ease(1.6, 2.4, f)); P.append([q+o*.010*t+[0, up_*t-.004, 0] for t in (0, .3, .42, .58, .70, 1)])
+        for a, b_ in zip(A_, B_): f = min(a, 2*pi-a); o = np.array([np.sin(a), 0, np.cos(a)]); q = np.array([0, b_[1], -.016])+o*min(np.linalg.norm((b_-[0, 0, -.016])[[0, 2]]), .104); up_ = .034; P.append([q+o*.003*t+[0, up_*t-.004, 0] for t in (0, .3, .42, .58, .70, 1)])
         panel(np.array(P), lambda i, j: 'trim2' if j in (1, 3) else 'coat', 'coat', .007, tag='chest')
         for y in (1.40, 1.30, 1.20, 1.10, 1.02):
             for s in (-1, 1): a_ = gapv(y)+.085; q = body(fv, s*a_, y, .003+float(bl(a_, y))); ball('gold', q, (.0092, .0092, .0062))
-        G1 = [[(1, .98), (.98, .66), (.70, .66), (.70, .74), (.32, .74), (.28, .68), (.28, .32), (.32, .26), (.70, .26), (.70, .38), (.54, .38), (.54, .58), (1, .58), (1, .16), (.84, 0), (.16, 0), (0, .16), (0, .84), (.16, 1)]]; lettering('trim2', G1, fv, (.092, 1.262), .076, 0, .004)
+        G1 = [[(1, .98), (.98, .66), (.70, .66), (.70, .74), (.32, .74), (.28, .68), (.28, .32), (.32, .26), (.70, .26), (.70, .38), (.54, .38), (.54, .58), (1, .58), (1, .16), (.84, 0), (.16, 0), (0, .16), (0, .84), (.16, 1)]]; lettering('trim2', G1, fv, (.102, 1.265), .070, 0, .004)
         for sd in SIDES:   # sleeves
-            pth = arm(sd, .050); ts = np.linspace(0, .74, N_(24)); sleeve(pth, [(0, .060), (.10, .078), (.30, .078), (.52, .066), (.64, .073), (.74, .056)], ts, 'satin', 28, 'satin', .005, lambda t, th: crease(.0060)(t, th)+crease(.0050, .68, .06)(t, th)); sleeve(pth, [(0, .054), (1, .054)], [.735, .755, .765, .785, .795, .815], lambda i, j: 'trim2' if j in (1, 3) else 'coat', 40, 'coat', .006, lambda t, th: .0018*np.cos(th*20))
+            pth = arm(sd, .050); ts = np.linspace(0, .74, N_(24)); sleeve(pth, [(0, .060), (.10, .078), (.30, .078), (.52, .066), (.64, .073), (.74, .056)], ts, 'satin', 32, 'satin', .005, lambda t, th: crease(.0080)(t, th)+crease(.0045, .24, .10)(t, th)+crease(.0055, .68, .06)(t, th)); sleeve(pth, [(0, .054), (1, .054)], [.735, .755, .765, .785, .795, .815], lambda i, j: 'trim2' if j in (1, 3) else 'coat', 40, 'coat', .006, lambda t, th: .0018*np.cos(th*20))
+            tf = np.linspace(0, .40, 90); D_ = sleeve(pth, [(0, .060), (.10, .078), (.30, .078), (.52, .066), (.64, .073), (.74, .056)], tf, '', 32, bump=lambda t, th: crease(.0080)(t, th)+crease(.0045, .24, .10)(t, th)+crease(.0055, .68, .06)(t, th), dry=True)   # piping, exactly where the sleeve comes out of the jacket
+            in_ = fv(D_.astype(np.float32))-.0010 < 0; e0 = [D_[k, 89-np.argmax(in_[k][::-1])] for k in range(len(D_)-1)]; e0 = np.array([np.mean([e0[(k+d) % len(e0)] for d in (-1, 0, 1)], 0) for k in range(len(e0))]); m_ = e0.mean(0); put('trim2', strand(list(e0[::2])+[e0[0]], .0046, .0046, lambda c: np.asarray(c)-m_, 60, 6, even))
             e_, w_ = np.array(sd[4]), np.array(sd[5]); put('skin', mesh(lambda p: chain(p, [tuple(e_*.7+w_*.3), tuple(w_)], [.044, .032], .02), *box(sd[4], sd[5], .07), .0036, 6000)); sleeve([np.array(sd[3])*0+e_, e_*.5+w_*.5, w_+(w_-e_)*.10], [(0, .046), (.80, .043), (1, .046)], [.76, .80, .87, .91, .96], lambda i, j: 'strap' if j in (1, 2) else 'glove', 24, 'glove', .005)
         gl = lambda p: rh(p)-.0068; w = np.array(WR); G2 = mesh(gl, w-(.17, .22, .08), w+(.06, .05, .12), .0028, 24000)   # keeper's gloves, much too big
         for m_, tg in ((1, 'handR'), (-1, 'handL')): put('glove', G2 if m_ > 0 else (G2[0]*np.float32([-1, 1, 1]), G2[1][:, ::-1], G2[2]*np.float32([-1, 1, 1])), tag=tg)
@@ -284,23 +313,24 @@ if G_:
             P = np.array([[(sg*max(.0015, cx[j]+np.cos(t)*rx[j]*(1+.020*np.sin(t*5+y*18)*float(ease(.95, .6, y)))), y, .004*(1-(y-.57))+np.sin(t)*rz[j]*(1+.022*np.cos(t*4+y*22)*float(ease(.95, .6, y)))) for j, y in enumerate(rows)] for t in TH]); panel(P, lambda i, j: 'trim2' if j == 8 else 'shirt' if min(i, n-1-i) < max(1, N_(2)) and j < 8 else 'trousers', 'trousers', .006, closed=True)
             K, A0 = np.array(k), np.array(a); put('skin', mesh(lambda p: np.maximum(np.maximum(smin(chain(p, [h, k], [.070, .054], .03), chain(p, [k, a], [.054, .040], .02), .02), p[..., 1]-.70), .36-p[..., 1]), *box((h[0], .72, 0), (a[0], .34, 0), .10), .0045, 5000))
             leg = [A0+[0, .015, 0], A0*.72+K*.28, A0*.45+K*.55+[0, 0, -.006], A0*.10+K*.90]; ts = [0, .10, .20, .34, .48, .60, .66, .70, .76, .80, .86, .872, .93, .985, 1]; sleeve(leg, [(0, .044), (.12, .044), (.30, .050), (.58, .064), (.80, .060), (.86, .058), (.875, .064), (1, .063)], ts, lambda i, j: 'trim2' if j in (6, 8) else 'coat' if j in (7, 11, 12, 13) else 'shirt', 24, 'shirt', .005, lambda t, th: crease(.0035, .12, .10)(t, th))
-            kc = K+[0, -.002, .052]; put('mask', mesh(lambda p: smin(smax(ell(p, tuple(kc), (.056, .074, .034)), -9*np.ones_like(p[..., 0]), .01), smax(smax(np.abs(p[..., 0]-kc[0])-.030, np.abs(p[..., 1]-kc[1])-.040, .014), np.abs(p[..., 2]-kc[2]-.020)-.018, .010), .012)+.0022*np.exp(-((np.abs(p[..., 1]-kc[1])-.020)/.0035)**2), kc-(.08, .10, .06), kc+(.08, .10, .06), .0036, 9000))
+            kc = K+[0, -.002, .050]; put('strap', mesh(lambda p: ell(p, tuple(kc), (.057, .078, .032)), kc-(.08, .10, .06), kc+(.08, .10, .06), .0032, 14000)); cp_ = kc+[0, 0, .012]; put('mask', mesh(lambda p: ell(p, tuple(cp_), (.045, .060, .034)), cp_-(.06, .08, .05), cp_+(.06, .08, .05), .0026, 14000))
             for dy in (-.040, .040): sleeve([K+[0, dy-.02, 0], K+[0, dy, 0], K+[0, dy+.02, 0]], [(0, .0685), (1, .0685)], [.28, .72], 'strap', 22, 'strap', .004)
         trainers('boots', 'shirt', 'trim2', 'shirt', 1.12, 1.20, .150)
         # a whistle, and the lid of a dustbin on his back
-        TAG = 'crav'; zz = lambda x, y: sit(fh, x, y)+.004; put('strap', strand([(-.062, 1.49, .062), (-.044, 1.42, zz(-.044, 1.42)), (0, 1.345, zz(0, 1.345)+.002), (.044, 1.42, zz(.044, 1.42)), (.062, 1.49, .062)], .0040, .0040, Zf, 34, 6, even)); z0 = zz(0, 1.325)+.006; put('gold', mesh(lambda p: smin(np.maximum(np.hypot(p[..., 0], p[..., 1]-1.322)-.0170, np.abs(p[..., 2]-z0)-.0085)-.0015, smax(smax(np.abs(p[..., 0]-.020)-.020, np.abs(p[..., 1]-1.333)-.0062, .003), np.abs(p[..., 2]-z0)-.0080, .003), .003), (-.026, 1.295, z0-.02), (.048, 1.350, z0+.02), .0020, 5000)); TAG = 'auto'
+        TAG = 'crav'; zz = lambda x, y: sit(fh, x, y)+.004; put('strap', strand([(-.062, 1.49, .062), (-.044, 1.42, zz(-.044, 1.42)), (0, 1.345, zz(0, 1.345)+.002), (.044, 1.42, zz(.044, 1.42)), (.062, 1.49, .062)], .0040, .0040, Zf, 34, 6, even)); z0 = zz(0, 1.325)+.006; put('trim2', mesh(lambda p: smin(np.maximum(np.hypot(p[..., 0], p[..., 1]-1.322)-.0170, np.abs(p[..., 2]-z0)-.0085)-.0015, smax(smax(np.abs(p[..., 0]-.020)-.020, np.abs(p[..., 1]-1.333)-.0062, .003), np.abs(p[..., 2]-z0)-.0080, .003), .003), (-.026, 1.295, z0-.02), (.048, 1.350, z0+.02), .0020, 5000)); TAG = 'auto'
         lc = np.array([0, 1.225, -.222]); RR = [0, .030, .070, .098, .104, .112, .118, .150, .172, .178, .186, .205, .214, .220, .218]; dz = lambda r: -.034*(1-(r/.22)**2)-.0070*np.exp(-((r-.106)/.007)**2)-.0070*np.exp(-((r-.179)/.007)**2)+.010*float(ease(.206, .220, r)); TH = np.linspace(0, 2*pi, N_(44)+1); panel(np.array([[lc+[np.sin(t)*r, np.cos(t)*r, dz(r)] for r in RR] for t in TH]), lambda i, j: 'gold' if j in (3, 4, 5, 8, 9, 12, 13) else 'mask', 'mask', .006, closed=True, out=(0, 0, -1), tag='chest'); put('mask', strand([lc+[np.sin(t)*.220, np.cos(t)*.220, .006] for t in TH], .0075, .0075, Zf, 60, 7, even), tag='chest')
         put('strap', strand([lc+[-.052, 0, -.030], lc+[-.040, 0, -.068], lc+[.040, 0, -.068], lc+[.052, 0, -.030]], .0100, .0100, Yf, 22, 8, even), tag='chest'); [put('gold', mesh(lambda p: ell(p, tuple(lc+[s*.054, 0, -.036]), (.014, .014, .008)), lc+[s*.054-.018, -.018, -.05], lc+[s*.054+.018, .018, -.02], .0026, 300), tag='chest') for s in (-1, 1)]
     else:   # the school blazer worn all wrong: open, sleeves shoved up, tie at half mast
-        wrap(fv, 'jacket', gapv, lambda a: .900, lambda a: 1.490+.014*float(ease(.7, 1.5, a)), 50, 22, 'jacket', thick=.007, puff=lambda a, h: .0035*np.sin(h*60+np.sin(a*2)*1.5)*np.clip((1.15-h)/.2, 0, 1)); hs = 1.10+(1.482-1.10)*np.array([0, .05, .12, .22, .34, .46, .56, .64, .70, .73, .755, .80, .88, 1])
+        wrap(fv, lambda i, j, c, r: 'lining' if i in (0, c-1) or j == 0 else 'jacket', gapv, lambda a: .900, lambda a: 1.490+.014*float(ease(.7, 1.5, a)), 50, 22, 'jacket', thick=.007, puff=lambda a, h: .0035*np.sin(h*60+np.sin(a*2)*1.5)*np.clip((1.15-h)/.2, 0, 1)); hs = 1.10+(1.482-1.10)*np.array([0, .05, .12, .22, .34, .46, .56, .64, .70, .73, .755, .80, .88, 1])
         for s in (-1, 1):
             P = []
-            for h in hs: u = (h-hs[0])/(hs[-1]-hs[0]); wd = .054*np.interp(u, [0, .12, .34, .60, .70, .73, .755, .80, .88, 1], [.02, .34, .72, .98, 1.04, 1.02, .70, .72, .76, .66]); P.append([body(fv, s*(gapv(h)-.012+wd*v/.13), h+.012*v*float(ease(.4, .7, u)), .0085+.0075*np.sin(pi*min(1, v*.9+.12))) for v in (0, .25, .5, .8, 1)])
-            panel(np.array(P), 'jacket', 'jacket', .004, out=(s*.3, 0, 1.))
+            for h in hs: u = (h-hs[0])/(hs[-1]-hs[0]); wd = .054*np.interp(u, [0, .12, .34, .60, .70, .73, .755, .80, .88, 1], [.02, .34, .72, .98, 1.04, 1.02, .70, .72, .76, .66]); P.append([body(fv, s*(gapv(h)-.012+wd*v/.13), h+.012*v*float(ease(.4, .7, u)), .0085+.0075*np.sin(pi*min(1, v*.9+.12))) for v in (0, .3, .6, .90, 1)])
+            panel(np.array(P), lambda i, j: 'lining' if j == 3 else 'jacket', 'jacket', .004, out=(s*.3, 0, 1.))
         P = []
         for a in np.linspace(.90, 2*pi-.90, N_(24)): f = min(a, 2*pi-a); o = np.array([np.sin(a), 0, np.cos(a)*1.02]); q = np.array([0, 1.510+.020*float(ease(.8, 2.2, f)), -.016]); P.append([q+o*.076, q+o*.083+[0, .014, 0], q+o*.093+[0, .002, 0], q+o*.112+[0, -.024, 0], q+o*.118+[0, -.032, 0]])
         panel(np.array(P), 'jacket', 'jacket', .005, tag='chest')
-        TQ = [(-.012, 1.455), (.012, 1.455), (.015, 1.432), (.010, 1.424), (.020, 1.215), (0, 1.188), (-.020, 1.215), (-.010, 1.424), (-.015, 1.432)]; fh2 = lambda p: fh(p)-.002; put('lining', strand([(.004, 1.440, sit(fh, 0, 1.44)+.006), (.010, 1.36, sit(fh, 0, 1.36)+.007), (.016, 1.20, sit(fh, 0, 1.20)+.006)], .020, .0045, Zf, 12, 6, lambda t: (.55+.55*t)*(1 if t < .94 else .55)), tag='crav'); put('lining', strand([(-.002, 1.462, sit(fh, 0, 1.46)+.010), (.004, 1.432, sit(fh, 0, 1.43)+.012)], .017, .010, Zf, 6, 8, lambda t: 1-.3*t), tag='crav')
+        tz_ = lambda x, y: sit(fh, x, y)+.006; TP = [(.004, 1.432, .010), (.006, 1.36, .015), (.010, 1.28, .019), (.013, 1.21, .022), (.014, 1.185, .012), (.0145, 1.165, .001)]; panel(np.array([[(x+v*w_, y, tz_(x, y)+.004*(1-v*v)) for x, y, w_ in TP] for v in (-1, -.5, 0, .5, 1)]), lambda i, j: 'jacket' if j == 1 else 'lining', 'lining', .003, out=(0, 0, 1), tag='crav'); put('lining', strand([(.002, 1.462, tz_(0, 1.46)+.004), (.004, 1.426, tz_(0, 1.43)+.004)], .017, .012, Zf, 8, 10, lambda t: 1.05-.42*t), tag='crav')
+        cr = [(.082, 1.342), (.101, 1.347), (.120, 1.342), (.120, 1.313), (.101, 1.288), (.082, 1.313)]; H0 = list(H); H.clear(); cutout('lining', cr, [], .016, fv, .003, .009); cutout('tie', grow(cr, -.0045), [], .0182, fv, .002, .009); q = list(H); H[:] = H0; [put(a_, b_) for a_, b_, _ in q]; wear('tie', '#c23446', '#5e1129')
         put('lining', strand([(-.058, 1.500, .050), (-.034, 1.470, sit(fh, -.034, 1.46)+.004), (0, 1.450, sit(fh, 0, 1.45)+.006), (.034, 1.470, sit(fh, .034, 1.46)+.004), (.058, 1.500, .050)], .0075, .0035, Zf, 16, 6, even), tag='chest')
         for sd in SIDES:
             pth = arm(sd, .050); ts = np.linspace(0, .66, 15); sleeve(pth, [(0, .058), (.10, .074), (.30, .070), (.52, .062), (.66, .062)], ts, 'jacket', 24, 'jacket', .005, lambda t, th: crease(.0060)(t, th)+crease(.0045, .62, .05)(t, th)); sleeve(pth, [(.60, .068), (.70, .066)], [.625, .645, .675, .695], 'jacket', 24, 'jacket', .005); e_, w_ = np.array(sd[4]), np.array(sd[5]); put('skin', mesh(lambda p: chain(p, [tuple(e_), tuple(w_)], [.046, .032], .02), *box(sd[4], sd[5], .07), .0045, 4500)); sleeve([e_, e_*.5+w_*.5, w_], [(0, .038), (1, .038)], [.86, .90, .935, .97], lambda i, j: 'lining' if j == 1 else 'cap', 20, 'cap', .004)
@@ -314,5 +344,8 @@ if not DAY:
     run(cut('CG = np.array', 'c0 = np.array', CS)); run(cut('c0 = np.array', '# =====', CS))
     OUT.pop('mouth', None)
 TAG = 'auto'; HS = dict(poppy=1.17, gus=1.11)[WHO]
-for name, q, t in H: name = 'pupil' if name == 'mouth' and not DAY else name; v = np.array(q[0], np.float32).copy(); v[:, :2] *= HS; v[:, 2] = (v[:, 2]+.02)*HS-.02; put(name, move((v,)+tuple(q[1:]), o=(0, 1.673, .004)), tag=t)
+def sound(q):
+    """no triangle with a corner that came out as nothing, or that reaches across the room"""
+    v, t = np.asarray(q[0], np.float32), np.asarray(q[1]); e = np.max([np.linalg.norm(v[t[:, i]]-v[t[:, (i+1) % 3]], axis=1) for i in range(3)], 0); ok = np.isfinite(e) & (e < .2); bad = ~np.isfinite(v).all(1); v = v.copy(); v[bad] = v[~bad][0]; n = np.nan_to_num(np.asarray(q[2], np.float32)); u, i = np.unique(t[ok], return_inverse=True); return (v[u], i.reshape(-1, 3).astype(np.int32), n[u])
+for name, q, t in H: q = sound(q); name = 'pupil' if name == 'mouth' and not DAY else name; v = np.array(q[0], np.float32).copy(); v[:, :2] *= HS; v[:, 2] = (v[:, 2]+.02)*HS-.02; put(name, move((v,)+tuple(q[1:]), o=(0, 1.673, .004)), tag=t)
 run(cut('from rig import')) if not DAY else run(cut('# ---------------------------------------------------------------- one small file', None, PS))
