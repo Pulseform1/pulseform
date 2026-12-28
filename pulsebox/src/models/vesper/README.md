@@ -173,6 +173,13 @@ Both are on Tallow Market: `Bitter & Sweet` (the chemist, last on the left) and 
 
 For any more shops: the shop stays visible behind its menu, every shop has its own paper, colours and things about, and the keeper speaks first and last. The look must stay our own.
 
+## Loading, and how smoothly it runs
+
+- `page.mjs` puts the page together. What the front page needs comes first, then the program, then songs, sounds and drawings, which go on arriving while the title is up (`IN(k)` waits for one). Take care: `IN` gives each thing once.
+- `squeeze.mjs` packs a model to a bit over half the size and loses nothing; `UNSQ` in `page.mjs` undoes it.
+- Only his room is built at the start. Every other place is built behind the curtain the first time (`wipe()` in `battle.js` stays shut until it is done), and everything for fights at the door of the tower (`arm()`).
+- The cost of a frame is nearly all painting. `sharp()` in `viewer.js` puts a limit on how many dots are painted, however sharp the screen; `pace.js` goes over to the light picture when it is slow (`node pace.test.mjs`).
+
 ## Days
 
 A day is morning, afternoon and evening. On weekdays the morning is school: it comes by itself after a night (or through his front door, on the first day and after coming back to a save), he only has to be there, and it gives Wits +1. The afternoon, the evening and the whole weekend are his. Nearly everything worth doing takes one of the three. The tower is only open in the evening, and after an evening there is a night, and he wakes up in his room.
