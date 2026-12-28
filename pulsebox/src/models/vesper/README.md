@@ -237,6 +237,8 @@ From the first morning in a new town to the first full moon, October 5 to 25. `S
 - Scenes in the Keep are played in the middle of the nearest room (`indoors()` in story.js), wherever the fight ended.
 - Irises are drawn on the white of the eye in its shader (`eyeInk`, `irises` in viewer.js), so they stay round and the lid covers them; `face.js` only says where they look and how big they are.
 - The first time somebody's cognito answers, `gasp()` in battle.js plays what they say: `tale.fear` just before, `tale.woke` after, once each (`ST.flags`). `tale.land` is what is said on landing. Rosette has none yet: hers comes with her chapter.
+- Starting over: the last line of Settings, and Start over on the front page, both go through `twice()` in diary.js (a question, then a button held for 1.8 s). `look.again` in battle.js says what would be lost. `node again.cjs WxH[t]` checks it.
+- While answers are up, the line they answer stays; if something was said after a question, the question is put back above it (`ask` in talk.js). `node q.cjs WxH scene:place ...` checks that nothing covers it.
 - **guide.js** gives one tip at a time, when it is wanted.
 - `window.NOTALE = 1` before the page loads leaves the story and the tips out (`STILL` and `FLOOR` do too); the older checks need it.
 
