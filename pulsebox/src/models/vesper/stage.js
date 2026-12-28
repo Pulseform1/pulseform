@@ -20,7 +20,7 @@ export class Wisp {
 }
 export class Stage {
   constructor(K, { over, talk } = {}) { Object.assign(this, { K, P: K.out, A: [], t: 0, waits: [], over, talk, c0: null, sh: null, st: 0, rule: null }); this.was = K.CAST.map(c => c.grp.visible); K.CAST.forEach(c => { c.grp.visible = false; }); K.spots && K.spots.forEach(s => { s.visible = false; }); this.fires = K.fires && K.fires.visible; K.stage = this; }
-  get fast() { return this.talk && this.talk.fast; }
+  get fast() { return this.talk && this.talk.quick; }
   /* the four of them, and Rowan (4), who is only made when he is wanted */
   who(i) { const K = this.K; if (K.CAST[i]) return K.CAST[i]; if (!K.extra) { K.extra = window.V.rowan(); K.extra.loco = gait(K.extra); } return K.extra; }
   get all() { return this.K.extra ? [...this.K.CAST, this.K.extra] : this.K.CAST; }
@@ -49,7 +49,7 @@ export class Stage {
   two(i, j, a = 90, r = 2.6, { y = 1.50, l = 1.42, f = 44, s = 9 } = {}) { const p = this.A[i], q = this.A[j], mx = (p.x + q.x) / 2, mz = (p.z + q.z) / 2, b0 = Math.atan2(q.x - p.x, q.z - p.z); [a, r] = this.fit(a, r, (n, m) => [mx + sin(b0 + n * PI / 180) * m, mz + cos(b0 + n * PI / 180) * m]); const b = b0 + a * PI / 180, y0 = Math.max(p.y, q.y); const at = k => [mx + sin(b) * r * k, y + y0, mz + cos(b) * r * k]; this.shot(at(1), [mx, l + y0, mz], f, { p: at(.93), s }); }
   /* over somebody's shoulder, at somebody else */
   past(i, j, s = 1, { r = 1.15, w = .50, y = 1.62, f = 36 } = {}) { if (i === 1) { /* Harrow takes up a lot of the picture */ r += .30; w += .22; y += .10; } const p = this.A[i], q = this.A[j], b = Math.atan2(q.x - p.x, q.z - p.z), h = q.c.cfg.build[0]; this.shot([p.x - sin(b) * r + cos(b) * w * s, y + p.y, p.z - cos(b) * r - sin(b) * w * s], [q.x, 1.40 * h + q.y, q.z], f, { p: [p.x - sin(b) * (r - .10) + cos(b) * w * s, y + p.y, p.z - cos(b) * (r - .10) - sin(b) * w * s], s: 8 }); }
-  orb(a, b, s = 5, o) { this.K.fly(a, b, s, o); return this.wait(s); }
+  orb(a, b, s = 5, o) { if (this.fast) return Promise.resolve(); this.K.fly(a, b, s, o); return this.wait(s); }
   /* the badge, on the floor. with nothing said, it is gone */
   drop(x, z) { if (this.floor_) { this.floor_.removeFromParent(); this.floor_.geometry.dispose(); this.floor_.material.dispose(); this.floor_ = null; } if (x === undefined || this.fast) return; const m = this.floor_ = new THREE.Mesh(new THREE.BoxGeometry(.10, .008, .15), new THREE.MeshBasicMaterial({ color: '#ffcf6a' })); m.position.set(x, .012, z); m.rotation.y = .5; this.K.scene.add(m); }
   /* something small in somebody's right hand */

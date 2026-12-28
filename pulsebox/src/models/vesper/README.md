@@ -239,6 +239,7 @@ From the first morning in a new town to the first full moon, October 5 to 25. `S
 - The first time somebody's cognito answers, `gasp()` in battle.js plays what they say: `tale.fear` just before, `tale.woke` after, once each (`ST.flags`). `tale.land` is what is said on landing. Rosette has none yet: hers comes with her chapter.
 - Starting over: the last line of Settings, and Start over on the front page, both go through `twice()` in diary.js (a question, then a button held for 1.8 s). `look.again` in battle.js says what would be lost. `node again.cjs WxH[t]` checks it.
 - While answers are up, the line they answer stays; if something was said after a question, the question is put back above it (`ask` in talk.js). `node q.cjs WxH scene:place ...` checks that nothing covers it.
+- Leaving in the middle of a scene: `ST.scene` (which, how many lines are done, the answers) is saved after every line and `ST.at` is the place. `tale.back()` says where to pick up, `arrive()` and `below()` in battle.js do it, and the lines already read go by unseen (`past` in talk.js). `node leave.cjs 4` plays the first day and closes the game every fourth line; `node back.cjs scene:step:day:part:place:line` opens a save at any line.
 - **guide.js** gives one tip at a time, when it is wanted.
 - `window.NOTALE = 1` before the page loads leaves the story and the tips out (`STILL` and `FLOOR` do too); the older checks need it.
 
