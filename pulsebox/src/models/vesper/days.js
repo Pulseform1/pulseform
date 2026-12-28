@@ -1,7 +1,7 @@
 /* What day it is, what part of it, and what there is to do. no pictures in here (diary.js has those), and nothing that needs a screen.
-   a day is morning, midday and evening. on weekdays the middle of it belongs to school, and that looks after itself (class.js). nearly everything worth doing takes one of the three; when it is done the candle has burned down a third.
+   a day is morning, afternoon and evening. on weekdays the morning belongs to school, and that looks after itself (class.js). nearly everything worth doing takes one of the three; when it is done the candle has burned down a third.
    five traits, each with five ranks, are brought up by what you spend your time on. ranks open some things up and help in the fights */
-export const PARTS = ['Morning', 'Midday', 'Evening'];
+export const PARTS = ['Morning', 'Afternoon', 'Evening'];
 const START = [2026, 9, 5], DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 /* d counts from the first morning, a Monday in October */
 export const date = d => { const q = new Date(START[0], START[1], START[2] + d), w = q.getDay(); return { d, w, n: q.getDate(), m: q.getMonth(), y: q.getFullYear(), day: DOW[w], short: DOW[w].slice(0, 3), month: MON[q.getMonth()], free: w === 0 || w === 6 }; };
@@ -19,14 +19,15 @@ export const TRAITS = [
   { id: 'spark', n: 'Spark', c: '#b48aff', say: 'How well you stand out', ranks: ['Unnoticed', 'Noticed', 'Stylish', 'Dazzling', 'Unforgettable'], does: r => `${r * 4}% off in shops` }
 ];
 export const rank = p => STEP.reduce((a, s, i) => p >= s ? i : a, 0);
-/* how far out along its wing it is, 0 to 1. a rank is a fifth of it */
-export const reach = p => { const r = rank(p); return r > 3 ? 1 : (r + 1 + (p - STEP[r]) / (STEP[r + 1] - STEP[r])) / 5 * .98 - .14 * (1 - r / 4) * (p ? .6 : 1); };
+/* how far out along its wing it is, 0 to 1. the first points show the most, so that even one can be seen. a rank is one of the lines on it (RINGS) */
+const out_ = q => .18 + .82 * Math.sqrt(q / 4);
+export const RINGS = [1, 2, 3].map(out_), reach = p => { const r = rank(p); return r > 3 ? 1 : out_(r + (p - STEP[r]) / (STEP[r + 1] - STEP[r])); };
 export const trait = id => TRAITS.find(t => t.id === id);
 
 /* ---------------------------------------------------------------- what is on at the Lantern. one for each day of the week, Sunday first */
 const FILMS = [['The Lighthouse Mouse', { warmth: 3 }], ['Eleven Locked Doors', { wits: 3 }], ['The Thing in the Well', { nerve: 3 }], ['The Clockmaker\u2019s Hands', { craft: 3 }], ['The Lighthouse Mouse', { warmth: 3 }], ['Feathers and Thunder', { spark: 3 }], ['The Thing in the Well 2', { nerve: 3 }]];
 /* ---------------------------------------------------------------- things to do.
-   when: which parts of the day. weekdays have no midday, because of school. tr: what it brings up. wet: what more, if it is raining. on: what more, on some days of the week.
+   when: which parts of the day. weekdays have no morning, because of school. tr: what it brings up. wet: what more, if it is raining. on: what more, on some days of the week.
    job: a place to work. pay goes up after three shifts, and again after seven (wage). cost, pay: coins. need: a trait and the rank it has to be. quick: takes no time, once a day. go: what is said while he does it */
 export const DEEDS = {
   study: { n: 'Study', when: [0, 1, 2], tr: { wits: 2 }, wet: { wits: 1 }, go: ['You read the page four times. Then it makes sense.', 'Chapter three was easier than you thought.'] },
@@ -37,16 +38,15 @@ export const DEEDS = {
   soup: { n: 'Cook a big dinner', when: [0, 1, 2], cost: 60, tr: { craft: 1, warmth: 2 }, need: ['craft', 1], go: ['You make too much, so you take some next door.'] },
   garden: { n: 'Water the gardens', when: [0, 1], tr: { warmth: 3 }, dry: 1, go: ['A neighbour leaves you a biscuit to say thanks.', 'The flowers look better already.'] },
   wall: { n: 'Walk along the wall', when: [1, 2], tr: { nerve: 2 }, wet: { nerve: 1 }, go: ['You try not to look down. You make it to the end.'] },
-  bell: { n: 'Wait for class to start', when: [0], school: 1, rest: 1, tr: {}, go: [] },
-  behind: { n: 'Stay late and study', when: [2], tr: { wits: 3 }, wet: { wits: 1 }, go: ['It\u2019s quiet, and you get a lot done.'] },
-  club: { n: 'Go to Moth Club', when: [2], tr: { craft: 3 }, on: { 4: { warmth: 1 } }, go: ['You\u2019re the only member, but you have a good time.'] },
-  run: { n: 'Train with the track team', when: [0], tr: { nerve: 3 }, dry: 1, go: ['You come in last, but you\u2019re getting faster.', 'Harrow waits for you at the finish line.'] },
+  behind: { n: 'Stay late and study', when: [1, 2], tr: { wits: 3 }, wet: { wits: 1 }, go: ['It\u2019s quiet, and you get a lot done.'] },
+  club: { n: 'Go to Moth Club', when: [1, 2], tr: { craft: 3 }, on: { 4: { warmth: 1 } }, go: ['You\u2019re the only member, but you have a good time.'] },
+  run: { n: 'Train with the track team', when: [1], tr: { nerve: 3 }, dry: 1, go: ['You come in last, but you\u2019re getting faster.', 'Harrow waits for you at the finish line.'] },
   fish: { n: 'Feed the fish', quick: 1, tr: { warmth: 1 }, go: ['The fish swims up to say hello.'] },
-  lead: { n: 'Read the morning announcements', when: [0], tr: { spark: 3 }, need: ['nerve', 1], go: ['The whole school hears you, and you sound great.'] },
+  lead: { n: 'Read the school news on the speakers', when: [1], tr: { spark: 3 }, need: ['nerve', 1], go: ['The whole school hears you, and you sound great.'] },
   hot: { n: 'Eat the extra spicy noodles', when: [1, 2], cost: 90, tr: { nerve: 3 }, go: ['Your mouth is on fire, but you finish the bowl.', 'The cook is impressed.'] },
   stand: { n: 'Read at the bookstall', when: [1, 2], tr: { wits: 2 }, on: { 3: { wits: 1 } }, go: ['You read until the stall closes.'] },
-  paper: { n: 'Deliver newspapers', job: 1, when: [0], pay: 140, tr: { nerve: 1 }, go: ['Forty-one papers delivered. One dog barked at you.', 'You watch the sun come up on the way.'] },
-  loaf: { n: 'Work a shift at the bakery', job: 1, when: [0], pay: 190, tr: { craft: 1 }, go: ['You bake two hundred rolls and smell like toast.', 'They let you make the fancy bread today.'] },
+  paper: { n: 'Deliver newspapers', job: 1, when: [0, 1], pay: 140, tr: { nerve: 1 }, go: ['Forty-one papers delivered. One dog barked at you.', 'You watch the sun come up on the way.'] },
+  loaf: { n: 'Work a shift at the bakery', job: 1, when: [0, 1], pay: 190, tr: { craft: 1 }, go: ['You bake two hundred rolls and smell like toast.', 'They let you make the fancy bread today.'] },
   tables: { n: 'Wait tables at Late Noodles', job: 1, when: [1, 2], pay: 230, tr: { nerve: 1 }, go: ['You carry four bowls at once and don\u2019t spill any.', 'It\u2019s a busy shift, but the tips are good.'] },
   stock: { n: 'Fill bottles for Mrs Comfrey', job: 1, when: [0, 1, 2], pay: 210, tr: { craft: 1 }, go: ['You fill and label every bottle.', 'Mrs Comfrey checks your work. It\u2019s all correct.'] },
   bench: { n: 'Help Old Tack with repairs', job: 1, when: [0, 1, 2], pay: 330, tr: { craft: 2 }, need: ['craft', 1], go: ['You fix a boot. Old Tack nods. That means it\u2019s good.', 'You mend a glove, and it looks like new.'] },
@@ -55,7 +55,7 @@ export const DEEDS = {
   hotel: { n: 'Work the hotel front desk', job: 1, when: [2], pay: 420, tr: { warmth: 1 }, need: ['warmth', 2], go: ['A guest loses a key. You find it for them.', 'It\u2019s a quiet night. A guest stops to chat.'] },
   shift: { n: 'Work at the flower stall', job: 1, when: [0, 1, 2], pay: 170, tr: { warmth: 2 }, go: ['You help someone choose flowers for a friend.', 'You wrap forty bunches of flowers.'] },
   lamps: { n: 'Fix lanterns for the stall', job: 1, when: [0, 1, 2], pay: 220, tr: { craft: 2 }, need: ['craft', 2], go: ['You fix nine lanterns. They all light up.'] },
-  bake: { n: 'Bake with Harrow', when: [0], tr: { warmth: 2, craft: 1 }, go: ['Harrow gets flour everywhere. The bread is great.'] },
+  bake: { n: 'Bake with Harrow', when: [0, 1], tr: { warmth: 2, craft: 1 }, go: ['Harrow gets flour everywhere. The bread is great.'] },
   coat: { n: 'Try on coats', when: [0, 1, 2], tr: { spark: 2 }, on: { 6: { spark: 1 } }, go: ['You find one that looks really good on you.'] },
   disc: { n: 'Work at the record shop', job: 1, when: [1, 2], pay: 260, tr: { spark: 2 }, need: ['spark', 1], go: ['You play a song you love. Three people ask what it is.'] },
   coin: { n: 'Play arcade games', when: [0, 1, 2], cost: 40, tr: { craft: 1, nerve: 1 }, go: ['You get close, but Tawny still has the top score.'] },
@@ -75,7 +75,7 @@ export const SPOTS = [
   { at: 'room', x: -1.92, z: 1.3, r: .8, y: 1.75, t: 'The stove', b: 'Look', line: 'It\u2019s still warm', do: ['soup'] },
   { at: 'home', x: 2.6, z: -25, r: 2.0, t: 'The gardens', b: 'Look', line: 'Your neighbours are out, and the plants look dry', do: ['garden'] },
   { at: 'home', x: -2.6, z: 12, r: 2.0, t: 'The long wall', b: 'Look', line: 'Pip says walking along it is easy', do: ['wall'] },
-  { at: 'school', x: 13.6, z: 29.6, r: .1, desk: 1, t: 'Your desk', b: 'Sit', line: 'You carved a little moth into it on your first day', do: ['bell', 'behind'] },
+  { at: 'school', x: 13.6, z: 29.6, r: .1, desk: 1, t: 'Your desk', b: 'Sit', line: 'You carved a little moth into it on your first day', do: ['behind'] },
   { at: 'school', x: 18.8, z: 28.2, r: .8, y: 1.9, t: 'The fish', b: 'Look', line: 'He looks hungry', do: ['fish'] },
   { at: 'school', x: 1.6, z: 9.45, r: .95, t: 'The notices', b: 'Read', line: 'Moth Club needs members. So far it\u2019s just you', do: ['club', 'lead'] },
   { at: 'school', x: 0, z: 25.0, r: 1.25, t: 'The trophies', b: 'Look', line: 'Lots of second places. The track team wants new runners', do: ['run'] },
@@ -89,7 +89,7 @@ export const SPOTS = [
   { at: 'town', x: 9.6, z: 38.4, r: 1.5, t: 'The bookstall', b: 'Look', line: 'You can read here for free', do: ['stand'] },
   { at: 'town', x: 9.8, z: 43.6, r: 1.6, t: 'The flower stall', b: 'Look', line: 'Fresh flowers. They could use some help', do: ['shift'] },
   { at: 'town', x: -9.8, z: 43.6, r: 1.6, t: 'The lanterns', b: 'Look', line: 'Some of these lanterns are broken', do: ['lamps'] },
-  { at: 'town', x: 9.6, z: 49.4, r: 1.5, t: 'The bread', b: 'Look', line: 'Harrow likes to bake here in the morning', do: ['bake'] },
+  { at: 'town', x: 9.6, z: 49.4, r: 1.5, t: 'The bread', b: 'Look', line: 'Harrow likes to bake here during the day', do: ['bake'] },
   { at: 'town', x: -4.7, z: 23.1, r: 1.9, t: 'Second Coat', b: 'Look', line: 'A shop full of second-hand clothes', do: ['coat'] },
   { at: 'town', x: 4.7, z: 23.1, r: 1.9, t: 'B-Side', b: 'Look', line: 'A record shop. They\u2019re playing a good song', do: ['disc'] },
   { at: 'town', x: 16.0, z: 37.5, r: 1.9, t: 'Coin Slot', b: 'Look', line: 'An arcade. Tawny has the top score', do: ['coin'] },
@@ -107,20 +107,20 @@ export const ASK = [
 ];
 
 /* ---------------------------------------------------------------- the diary itself. L is kept, and is all there is to keep */
-export const LIFE = { d: 0, t: 0, p: {}, done: {}, asked: 0, work: {} };
-export const anew = () => Object.assign(LIFE, { d: 0, t: 0, p: Object.fromEntries(TRAITS.map(q => [q.id, 0])), done: {}, asked: 0, work: {} }); anew();
+export const LIFE = { d: 0, t: 0, p: {}, done: {}, asked: 0, work: {}, now: {} };
+export const anew = () => Object.assign(LIFE, { d: 0, t: 0, p: Object.fromEntries(TRAITS.map(q => [q.id, 0])), done: {}, asked: 0, work: {}, now: {} }); anew();
 export const at = id => rank(LIFE.p[id] || 0);
 export const schoolday = () => !date(LIFE.d).free;
 /* why it cannot be done just now, or nothing if it can */
-export const cannot = (k, coins) => { const q = DEEDS[k], t = LIFE.t; if (q.quick) return LIFE.done[k] === LIFE.d ? 'Done for today' : ''; if (q.school && !schoolday()) return 'No school today'; if (!q.when.includes(t)) return q.when.length === 1 ? `Only in the ${PARTS[q.when[0]].toLowerCase()}`.replace('in the midday', 'at midday') : q.when.includes(2) ? schoolday() ? 'This evening' : 'Later in the day' : 'Not in the evening'; if (q.dry && rain(LIFE.d)) return 'Not while it is raining'; if (q.need && at(q.need[0]) < q.need[1]) { const w = trait(q.need[0]); return `Needs ${w.n}: ${w.ranks[q.need[1]]}`; } if (q.cost && coins < q.cost) return 'Not enough coins'; return ''; };
+export const cannot = (k, coins) => { const q = DEEDS[k], t = LIFE.t; if (q.quick) return LIFE.done[k] === LIFE.d ? 'Done for today' : ''; if (t === 0 && schoolday() && !q.rest) return 'After school'; if (!q.when.includes(t)) { const w = q.when.find(x => x > t); return q.when.length === 1 ? `Only in the ${PARTS[q.when[0]].toLowerCase()}` : w ? w === 2 ? 'This evening' : 'This afternoon' : 'Only during the day'; } if (q.dry && rain(LIFE.d)) return 'Not while it is raining'; if (q.need && at(q.need[0]) < q.need[1]) { const w = trait(q.need[0]); return `Needs ${w.n}: ${w.ranks[q.need[1]]}`; } if (q.cost && coins < q.cost) return 'Not enough coins'; return ''; };
 /* what it would bring, today */
 export const brings = k => { const q = DEEDS[k], o = { ...(q.film ? FILMS[date(LIFE.d).w][1] : q.tr) }, add = L => { for (const i in L || {}) o[i] = (o[i] || 0) + L[i]; }; if (rain(LIFE.d)) add(q.wet); if (q.at) add(q.at[LIFE.t]); if (q.on) add(q.on[date(LIFE.d).w]); return o; };
 export const bonus = k => { const q = DEEDS[k]; return rain(LIFE.d) && q.wet ? 'Better in the rain' : q.on && q.on[date(LIFE.d).w] ? `Better on a ${date(LIFE.d).day}` : q.at && q.at[LIFE.t] ? `Better in the ${PARTS[LIFE.t].toLowerCase()}` : ''; };
 export const film = () => FILMS[date(LIFE.d).w][0];
-/* points go in. answers with every rank that was reached on the way */
-export const gain = o => { const up = []; for (const k in o) { const a = at(k); LIFE.p[k] = Math.min(STEP[4], (LIFE.p[k] || 0) + o[k]); if (at(k) > a) up.push(k); } return up; };
+/* points go in (now: only today's, for the diary page). answers with every rank that was reached on the way */
+export const gain = o => { const up = []; for (const k in o) { const a = at(k); LIFE.p[k] = Math.min(STEP[4], (LIFE.p[k] || 0) + o[k]); (LIFE.now ??= {})[k] = (LIFE.now[k] || 0) + o[k]; if (at(k) > a) up.push(k); } return up; };
 /* the candle burns down a third. true: it was the last of them, and it is tomorrow */
-export const burn = () => { if (++LIFE.t > 2) { LIFE.t = 0; LIFE.d++; return true; } return false; };
+export const burn = () => { if (++LIFE.t > 2) { LIFE.t = 0; LIFE.d++; LIFE.now = {}; return true; } return false; };
 /* once a week somebody is asked something, never on the same day two weeks running. the first Monday is safe */
 export const picked = () => { const w = date(LIFE.d).w; return w === 1 + (Math.floor(LIFE.d / 7) * 3 + 2) % 5; };
 /* what a shift pays now, how many there have been, and how many until it is more */
@@ -129,9 +129,9 @@ export const question = of => { const M = ASK.filter(q => q[0] === of), A = M.le
 /* where the trains go now */
 export const shut = id => id === 'school' ? !schoolday() ? 'Closed on weekends' : '' : '';
 /* a line for under the candle */
-export const hint = where => LIFE.t === 0 ? schoolday() ? 'Free time before school' : 'No school today' : LIFE.t === 1 ? schoolday() ? 'In class' : 'Free afternoon' : where === 'school' ? 'School is over' : 'Your friends are downtown';
+export const hint = where => LIFE.t === 0 ? schoolday() ? 'Head out to school' : 'No school today' : LIFE.t === 1 ? schoolday() ? 'School is over' : 'Free afternoon' : 'Your friends are downtown';
 /* and the names of places, at different times */
-const SAID = { room: ['A new day', 'A quiet afternoon', 'The end of the day'], home: ['People are leaving for work', 'A quiet afternoon', 'The lights are coming on'], school: ['Students are arriving', 'Everyone is in class', 'Only the clubs are still here'], town: ['The shops are opening', 'Everyone is out for lunch', 'The evening market is open'], street: ['Everyone is rushing to work', 'It\u2019s lunch break', 'Everyone is heading home'] };
+const SAID = { room: ['A new day', 'A quiet afternoon', 'The end of the day'], home: ['A quiet morning', 'A quiet afternoon', 'The lights are coming on'], school: ['Students are arriving', 'Classes are over', 'Only the clubs are still here'], town: ['The shops are opening', 'The market is busy', 'The evening market is open'], street: ['The city is waking up', 'A busy afternoon', 'Everyone is heading home'] };
 export const said = where => SAID[where] && (rain(LIFE.d) && !['room', 'school'].includes(where) ? 'It’s raining' : SAID[where][LIFE.t]);
 /* how the light is. added to what a place was painted with: red, green, blue, and how much of its colour goes. then the sky, bottom and top, and how much of it is that */
 export const TONE = {
