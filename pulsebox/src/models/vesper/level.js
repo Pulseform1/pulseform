@@ -11,8 +11,10 @@ export const STATS = [['hp', 'HP', 480], ['gl', 'Glow', 330], ['str', 'Strength'
 /* was: { l, hp, gl } gives what it used to be */
 export const stat = (m, k, was) => k === 'hp' ? was ? was.hp : m.mhp : k === 'gl' ? was ? was.gl : m.mgl : Math.round(GROW[m.id][k][0] + GROW[m.id][k][1] * ((was ? was.l : m.lv.l) - 1));
 export const force = (m, el) => .20 + .0165 * stat(m, el === 'none' || el === 'slash' || el === 'hit' ? 'str' : 'mag'), guard = m => Math.max(.7, 1 - .005 * (stat(m, 'grd') - 5));
+/* how tall the tower is, and how often there is a teleporter with something guarding it. everything that depends on how deep they are was worked out in five steps; rung() says which of the five a floor is (between two of them, usually), and slide() reads a table there */
+export const FLOORS = 16, GATE = 8, rung = n => 1 + (Math.max(1, Math.min(n, FLOORS)) - 1) * 4 / (FLOORS - 1), slide = (T, n) => { const r = rung(n) - 1, i = Math.floor(r); return T[i] + (T[Math.min(4, i + 1)] - T[i]) * (r - i); }, each = T => Array.from({ length: FLOORS }, (_, i) => slide(T, i + 1));
 /* the other side, by floor */
-export const HARD = [.22, .50, .80, 1.1, 1.38], HURT = [.33, .72, 1.10, 1.43, 1.65], WORTH = [1, 1.5, 2.0, 2.6, 3.3], BOSS = { hp: 2300, wick: 285, hurt: .72 };
+export const HARD = each([.22, .50, .80, 1.1, 1.38]), HURT = each([.33, .72, 1.10, 1.43, 1.65]), WORTH = each([.75, .85, .95, 1.1, 1.3]), PORTER = 2.4, BOSS = { hp: 2300, wick: 285, hurt: .72 };
 export const spoils = (hp, floor) => 12 * WORTH[floor - 1] * hp / 480;
 
 /* ---------------------------------------------------------------- the moves. each row: level, id, name, what it looks like (summon.js), kind, strength, and anything else
@@ -49,8 +51,8 @@ export const buff = id => { const [k, t] = id.split(':'), q = KIND[k]; return { 
 const MOVES_ = Object.fromEntries(Object.values(LEARN).flat().map(m => [m.id, m])); export const thing = id => isBuff(id) ? buff(id) : MOVES_[id];
 /* how good a card can be on each floor: the chance of a 1, a 2, a 3 */
 const LUCK = [[1, 0, 0], [.7, .3, 0], [.25, .7, .05], [0, .7, .3], [0, .3, .7]];
-export const deal = (floor, r = Math.random) => { const L = LUCK[floor - 1]; let x = r(), t = 1; while (t < 3 && (x -= L[t - 1]) >= 0) t++; const P = Object.keys(KIND).filter(k => KIND[k].t.includes(t)); return P[Math.floor(r() * P.length)] + ':' + t; };
-export const roll = (floor, r = Math.random) => ({ xp: [1, 1.2, 1.5, 1.8, 2.2][floor - 1], coins: [150, 250, 400, 600, 900][floor - 1], card: deal(floor, r) });
+export const deal = (floor, r = Math.random) => { const L = [0, 1, 2].map(k => slide(LUCK.map(q => q[k]), floor)); let x = r(), t = 1; while (t < 3 && (x -= L[t - 1]) >= 0) t++; const P = Object.keys(KIND).filter(k => KIND[k].t.includes(t)); return P[Math.floor(r() * P.length)] + ':' + t; };
+export const roll = (floor, r = Math.random) => ({ xp: Math.round(slide([1, 1.2, 1.5, 1.8, 2.2], floor) * 10) / 10, coins: Math.round(slide([120, 180, 260, 380, 520], floor) / 10) * 10, card: deal(floor, r) });
 
 /* ---------------------------------------------------------------- one of them. m: from party.js. m.lv: { l, x, deck, up } is kept */
 const sum = (m, f) => m.lv.deck.filter(isBuff).reduce((a, id) => { const [k, t] = id.split(':'), q = KIND[k][f]; return a + (q ? q(+t) : 0); }, 0);

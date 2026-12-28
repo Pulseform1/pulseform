@@ -30,10 +30,10 @@ export function guide({ get, ST, snd, write, quiet }) {
     /* ---- the halls */
     { id: 'sneak', when: s => s.halls && s.told, t: s => `Sneak up <b>behind</b> a dark shape and ${s.touch ? 'tap <b>Strike</b>' : 'press ' + k('Space')} to get the first hit`, s: 12 },
     { id: 'jars', when: s => s.halls && s.told && seen('sneak'), t: () => 'Glowing <b>jars</b> hold useful things. They show up on your map', s: 9 },
-    { id: 'down', when: s => s.halls && s.told && seen('jars'), t: () => 'Find the <b>stairs</b> to go down. They heal you a little. The boss is on floor 5', s: 10 }
+    { id: 'down', when: s => s.halls && s.told && seen('jars'), t: () => 'Find the <b>stairs</b> to go down. They heal you a little. Every eighth floor has a <b>teleporter</b>, and something guarding it', s: 10 }
   ];
   const hide = () => { e.classList.remove('in'); now = null; gap = .7; };
-  let last = null; const step = dt => { const s = get(); document.querySelector('#field')?.classList.toggle('taught', on()); if (!on()) { if (now) hide(); return; } s.went = last && last.place === s.place ? Math.min(1, Math.hypot(s.x - last.x, s.z - last.z)) : 0; last = s; const busy = !!document.querySelector('#talk,#hold,#turn,#card,#rose,#did,#primer,#chart,#lesson');
+  let last = null; const step = dt => { const s = get(); document.querySelector('#field')?.classList.toggle('taught', on()); if (!on()) { if (now) hide(); return; } s.went = last && last.place === s.place ? Math.min(1, Math.hypot(s.x - last.x, s.z - last.z)) : 0; last = s; const busy = !!document.querySelector('#talk,#phone,#hold,#turn,#card,#rose,#did,#primer,#chart,#lesson');
     if (now) { if (!busy) t += dt; const ok = now.done && now.done(s), late = now.s && t > now.s; if (ok || late || t > 45) { ST.tips[now.id] = 1; if (ok) { e.classList.add('ok'); snd('up', { v: .35, r: 1.3 }); const q = now; now = { id: 'ok', f: q.f, when: () => 1, s: .65 }; t = 0; if (q.id === 'ok') hide(); } else { if (now.id === 'ok') delete ST.tips.ok; hide(); } write(); } else if (now.id !== 'ok' && !now.when(s) && !now.s && t > .3) hide(); return; }
     gap -= dt; if (busy || gap > 0) return; const n = TIPS.find(q => !seen(q.id) && q.when(s)); if (!n) return; now = n; t = 0; at = { d: 0, cy: s.cy, acts: s.acts, maps: s.maps }; e.className = n.f ? 'fight' : ''; e.innerHTML = n.t(s); void e.offsetWidth; e.classList.add('in'); snd('move', { v: .5, r: .8 }); };
   setInterval(() => step(.2), 200); return { step };
