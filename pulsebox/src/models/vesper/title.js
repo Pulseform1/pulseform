@@ -3,7 +3,7 @@
 import * as THREE from 'three'; import { Place, NOISE, OUT } from './street.js'; import { gate, GATE } from './flat.js';
 const V3 = THREE.Vector3, sin = Math.sin, cos = Math.cos, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, ease = k => 1 - Math.pow(1 - clamp(k), 3);
 /* how each of the four stands to have a picture taken for the menu in the game (hold.js): how far round, how high, how near */
-export const HOST = [{ i: 0, mv: 'card', a: -.30, y: 1.33, d: 3.0 }, { i: 1, mv: 'fists', a: -.42, y: 1.45, d: 3.3 }, { i: 2, mv: 'wait', a: -.30, y: 1.10, d: 2.85 }, { i: 3, mv: 'stance', a: -.35, y: 1.36, d: 3.05 }];
+export const HOST = [{ i: 0, mv: 'card', a: -.30, y: 1.33, d: 3.0 }, { i: 1, mv: 'fists', a: -.42, y: 1.45, d: 3.3 }, { i: 2, mv: 'stand', a: -.32, y: 1.30, d: 3.2 }, { i: 3, mv: 'stance', a: -.35, y: 1.36, d: 3.05 }];
 /* and how Vesper stands here, for each line of the menu */
 const STAND = [{ mv: 'card', a: -.30 }, { mv: 'stance', a: -.42 }, { mv: 'wait', a: -.30 }];
 

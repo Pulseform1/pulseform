@@ -2,15 +2,15 @@
    in a move, h is the damage of each blow, the last being the big one. all: everyone on the other side. to: 'one' or 'all' of their own side. fx: something other than damage. at: how many turns it lasts */
 const HALVES = {
   moth: [[0, -3], [14, -18], [38, -31], [62, -46], [80, -64], [93, -90], [92, -60], [86, -36], [81, -24], [94, -16], [78, 10], [79, 30], [71, 71], [66, 46], [55, 30], [41, 48], [37, 34], [26, 23], [8, 24], [0, 42]],
-  owl: [[0, -36], [16, -54], [42, -60], [58, -88], [74, -62], [84, -26], [82, 6], [68, 34], [46, 56], [22, 68], [0, 76]],
+  domino: [[0, -12], [18, -24], [44, -34], [74, -54], [99, -62], [92, -24], [84, 8], [66, 28], [38, 34], [16, 24], [0, 28]],
   wolf: [[0, -26], [22, -40], [40, -52], [56, -94], [76, -56], [84, -24], [96, 4], [78, 10], [86, 36], [60, 30], [48, 50], [26, 36], [12, 44], [0, 34]],
-  bat: [[0, -16], [14, -32], [32, -40], [54, -64], [92, -92], [94, -50], [82, -20], [98, 6], [74, 8], [70, 34], [48, 18], [32, 38], [16, 22], [0, 30]]
+  goggles: [[0, -20], [12, -40], [34, -52], [60, -50], [80, -34], [88, -14], [100, -16], [100, 14], [88, 12], [78, 32], [56, 46], [30, 42], [11, 24], [0, 14]]
 };
 const EYES = {
   moth: (c, k) => `<path d="M10,9 L24,0 L40,-7 L64,-15 L56,-2 L44,6 L28,11Z" fill="${c}"/><circle cx="36" cy="${-k}" r="${5 * k}" fill="#120a1d"/>`,
-  owl: (c, k) => `<circle cx="36" cy="-10" r="25" fill="${c}"/><circle cx="36" cy="-10" r="25" fill="none" stroke="#120a1d" stroke-width="4"/><path d="M36,-10 V-27 M36,-10 L47,-3" stroke="#120a1d" stroke-width="6" stroke-linecap="round" opacity="${k > .5 ? 1 : 0}"/><path d="M0,4 L9,16 L0,36Z" fill="${c}"/>`,
+  domino: (c, k) => `<path d="M10,6 C18,-18 52,-28 76,-30 C70,-2 40,18 10,6Z" fill="${c}"/><ellipse cx="40" cy="-8" rx="${7 * k}" ry="${9 * k}" fill="#120a1d"/><path d="M60,-42 L88,-50 L80,-36Z" fill="${c}" opacity=".55"/>`,
   wolf: (c, k) => `<path d="M16,8 L34,-8 L68,-18 L58,0 L38,10Z" fill="${c}"/><circle cx="42" cy="-3" r="${5 * k}" fill="#120a1d"/><path d="M26,-28 L60,-40 L58,-32 L30,-22Z" fill="${c}" opacity=".55"/>`,
-  bat: (c, k) => `<path d="M12,2 C18,-20 58,-26 68,-14 C64,6 32,14 12,2Z" fill="${c}"/><circle cx="42" cy="-7" r="${8 * k}" fill="#120a1d"/><path d="M64,-62 L82,-78 L80,-48 L70,-36Z" fill="${c}" opacity=".55"/>`
+  goggles: (c, k) => `<circle cx="46" cy="-4" r="33" fill="none" stroke="${c}" stroke-width="8"/><path d="M24,-6 C32,-22 60,-22 68,-6 C60,8 32,8 24,-6Z" fill="${c}"/><circle cx="46" cy="-6" r="${8 * k}" fill="#120a1d"/>`
 };
 export const mask = (kind, fill, edge = 'var(--ac)') => { const H = HALVES[kind]; return `<path d="M${H.map(p => p.join()).join('L')}L${[...H].reverse().map(p => -p[0] + ',' + p[1]).join('L')}Z" fill="${fill}" stroke="${edge}" stroke-width="5" stroke-linejoin="round"/>`; };
 export const slits = (kind, c, k = 1) => [1, -1].map(s => `<g transform="scale(${s} 1)">${EYES[kind](c, k)}</g>`).join('');
@@ -20,10 +20,10 @@ export const FOLK = [
     atk: ['Attack', 'Throw three cards'], trick: ['steal', 'Steal', 'Hit and steal glow'] },
   { id: 'harrow', n: 'Harrow', kind: 'wolf', cog: 'gate', who: 'Old Gatebreaker', call: 'Call Old Gatebreaker', hp: 210, gl: 64, ac: '#ffe14a', ac2: '#fff6bd', un: '#2f5cf0', deep: '#f0bf24', dark: '#101c4d',
     atk: ['Attack', 'Three quick punches'], blow: [[.62, 18], [.80, 18], [1.08, 28]], trick: ['taunt', 'Taunt', 'Enemies target you'] },
-  { id: 'pip', n: 'Pip', kind: 'bat', cog: 'baro', who: 'Upside Baroness', call: 'Call the Upside Baroness', hp: 145, gl: 130, ac: '#ff7dc0', ac2: '#ffdcef', un: '#3a9fe8', deep: '#ff5fae', dark: '#3d1038',
-    atk: ['Attack', 'Flip in and hit'], blow: [[.68, 50]], trick: ['jinx', 'Jinx', 'Weaken an enemy'] },
-  { id: 'tawny', n: 'Tawny', kind: 'owl', cog: 'hush', who: 'Matron Hush', call: 'Call Matron Hush', hp: 165, gl: 150, ac: '#ffa95c', ac2: '#ffe8c9', un: '#1c9a94', deep: '#f28a35', dark: '#4a2114',
-    atk: ['Attack', 'Dive in and hit'], blow: [[.80, 52]], trick: ['cocoa', 'Cocoa', 'Heal a teammate'] },
+  { id: 'gus', n: 'Gus', kind: 'goggles', cog: 'bog', who: 'Judge Bogwick', call: 'Call Judge Bogwick', hp: 175, gl: 110, ac: '#a4e84a', ac2: '#ecffc4', un: '#e8542e', deep: '#6fbf2a', dark: '#1c3a1a',
+    atk: ['Attack', 'Run in and swing'], blow: [[.68, 54]], trick: ['jinx', 'Heckle', 'Insult an enemy to weaken it'] },
+  { id: 'poppy', n: 'Poppy', kind: 'domino', cog: 'mart', who: 'Miss Emberwick', call: 'Call Miss Emberwick', hp: 150, gl: 150, ac: '#ff8264', ac2: '#ffe0d2', un: '#8a2348', deep: '#f0583c', dark: '#3f1226',
+    atk: ['Attack', 'Leap in and kick'], blow: [[.80, 50]], trick: ['cocoa', 'Cocoa', 'Heal a teammate'] },
 ];
 export const BAG = [
   { id: 'nectar', n: 'Nectar', to: 'one', d: 'Heals one teammate for 80 HP.', el: 'cure', cure: 80 },
@@ -49,12 +49,12 @@ export const GEAR = [
   { id: 'h0', k: 'arm', to: 'harrow', n: 'Taped Hands', d: 'Just tape around his hands.', cost: 0 },
   { id: 'h1', k: 'arm', to: 'harrow', n: 'Riveted Gloves', d: 'Tough gloves with metal rivets.', up: .12, cost: 650 },
   { id: 'h2', k: 'arm', to: 'harrow', n: 'Gate Gloves', d: 'Heavy gloves made from an old iron gate.', up: .26, cost: 1600 },
-  { id: 'p0', k: 'arm', to: 'pip', n: 'School Shoes', d: 'Her normal school shoes.', cost: 0 },
-  { id: 'p1', k: 'arm', to: 'pip', n: 'Spring Heels', d: 'Shoes with real springs in them.', up: .12, cost: 650 },
-  { id: 'p2', k: 'arm', to: 'pip', n: 'Loud Boots', d: 'Big heavy boots. Very loud.', up: .26, cost: 1600 },
-  { id: 't0', k: 'arm', to: 'tawny', n: 'Garden Gloves', d: 'Her old gardening gloves.', cost: 0 },
-  { id: 't1', k: 'arm', to: 'tawny', n: 'Talon Rings', d: 'Four sharp rings, joined together.', up: .12, cost: 650 },
-  { id: 't2', k: 'arm', to: 'tawny', n: 'Great Owl Talons', d: 'Light, strong claws.', up: .26, cost: 1600 },
+  { id: 'p0', k: 'arm', to: 'gus', n: 'Bin Lid', d: 'He found it behind the gym.', cost: 0 },
+  { id: 'p1', k: 'arm', to: 'gus', n: 'Hockey Stick', d: 'Borrowed from the team. They don\u2019t know.', up: .12, cost: 650 },
+  { id: 'p2', k: 'arm', to: 'gus', n: 'Cast-Iron Pan', d: 'His grandmother\u2019s. Very heavy.', up: .26, cost: 1600 },
+  { id: 't0', k: 'arm', to: 'poppy', n: 'Dance Shoes', d: 'Her old practice shoes.', cost: 0 },
+  { id: 't1', k: 'arm', to: 'poppy', n: 'Steel Heels', d: 'Boots with steel in the heels.', up: .12, cost: 650 },
+  { id: 't2', k: 'arm', to: 'poppy', n: 'Red Curtain Boots', d: 'Made for a famous dancer. Light and strong.', up: .26, cost: 1600 },
   { id: 'g1', k: 'coat', n: 'Quilted Vest', d: 'A padded vest to wear under your clothes.', down: .10, cost: 480 },
   { id: 'g2', k: 'coat', n: 'Moth-Wool Lining', d: 'A soft lining that is very hard to cut.', down: .20, cost: 1300 },
   { id: 'c1', k: 'charm', n: 'Warm Locket', d: 'A locket with a tiny candle inside.', hp: 40, cost: 700 },

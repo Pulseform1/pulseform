@@ -1,7 +1,7 @@
 """The people in the street: ordinary, faceless, and only ever photographed (folkbake.cjs turns them into flat pictures).   python folk.py blazer|suit|coat|parka|cardigan out.bin
 They are cut on the same skeleton as everybody else so that they can walk."""
 import sys, os
-KIND, OUTF = sys.argv[1], sys.argv[2]; BODY = dict(blazer='tawny', suit='harrow', coat='vesper', parka='vesper', cardigan='tawny')[KIND]
+KIND, OUTF = sys.argv[1], sys.argv[2]; BODY = dict(blazer='poppy', suit='harrow', coat='vesper', parka='vesper', cardigan='poppy')[KIND]
 sys.argv = ['plain.py', BODY, OUTF]; here = os.path.dirname(os.path.abspath(__file__)); PL = open(os.path.join(here, 'plain.py')).read(); __file__ = os.path.join(here, 'plain.py')
 i = PL.index("# ---------------------------------------------------------------- everyday things to wear"); j = PL.index("hands('skin')\nif V_:"); exec(compile(PL[:j], 'plain.py', 'exec'), globals())
 hands('skin'); MAIN = ('#ff00ff', None)   # whatever is this colour gets its own colour for every person in the street

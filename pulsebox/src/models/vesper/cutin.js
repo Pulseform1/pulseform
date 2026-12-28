@@ -3,9 +3,9 @@
 const sin = Math.sin, cos = Math.cos, PI = Math.PI, TAU = PI * 2, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, lerp = (a, b, k) => a + (b - a) * k, sm = k => { k = clamp(k); return k * k * (3 - 2 * k); }, out = k => 1 - (1 - clamp(k)) ** 4, back = k => { k = clamp(k) - 1; return 1 + 2.4 * k * k * k + 1.4 * k * k; }, inn = k => clamp(k) ** 3, seg = (t, a, b) => clamp((t - a) / (b - a)), rnd = n => { const x = sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
 export const CUTLEN = 2.50; const A1 = .56, INK = '#0b0418', N = 15, STEP = .475;
 /* the strips of runners: where the middle of the body and the floor are in a frame (cutart.py prints these), and how tall each of them is beside the others */
-const RUN = { vesper: [.4848, .986, 428], harrow: [.4795, .9937, 475], pip: [.4837, .9921, 382], tawny: [.5039, .9651, 459] };
+const RUN = { vesper: [.4848, .986, 428], harrow: [.4795, .9937, 475], gus: [.5131, .9902, 407], poppy: [.5042, .9838, 432] };
 /* how many of a picture's points make a metre: runners, and the other side */
-const PM = 231.8, PE = 249, LATE = { harrow: 0, vesper: .07, tawny: .10, pip: .18 };
+const PM = 231.8, PE = 249, LATE = { harrow: 0, vesper: .07, poppy: .10, gus: .18 };
 export class CutIn {
   constructor(files) { this.im = {}; this.files = files; }
   load() { return Promise.all(Object.entries(this.files).filter(([n]) => n !== 'folk' /* everybody in the street: street.js */).map(async ([n, b]) => { const u = await b(), f = new Blob([u], { type: 'image/webp' }); try { this.im[n] = await createImageBitmap(f); } catch (e) { this.im[n] = await new Promise((r, x) => { const i = new Image(); i.onload = () => r(i); i.onerror = x; i.src = URL.createObjectURL(f); }); } if (!n.startsWith('e_')) this.im[n] = this.paint(this.im[n]); })); }
