@@ -19,14 +19,16 @@ Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bo
 
 ## The crew
 
-- `crew.py` sculpts Tawny (owl), Harrow (wolf) and Pip (bat) on Vesper's skeleton; `crew.js` holds who they are, their colours, build, how thick their clothes are for the cape (`bulk`), and their painted capes. `./build-crew.sh [names]` sculpts and packs, `./build-crew.sh page` makes `/tmp/vesper/crew.html` with all four.
-- Who they are: Vesper and Harrow are he, Pip and Tawny are she.
-- `ways.js` holds how each of them moves. Any key in there replaces Vesper's move of the same name for that person; `w` is how quickly they settle into a pose. Tawny is slow and upright, Harrow heavy and square, Pip never still.
-- Checks: `cast.cjs` (front, back, faces), `poses.cjs` (all four mid-move), `ways.cjs crew.html out.jpg "harrow pip"` (six moments of each person's own moves), `crewreel.cjs crew.html dir` (frames for a clip).
+- `crew.py` sculpts Harrow (wolf), Gus (the joker: football jacket, backwards cap, goggles, bin lid) and Poppy (the best friend: red ponytail, tailcoat, plaid skirt) on Vesper's skeleton; `plain.py` puts all four in school clothes; `crew.js` holds who they are, their colours, build, how thick their clothes are for the cape (`bulk`), and their painted capes. `./build-crew.sh [names]` sculpts and packs, `./build-crew.sh page` makes `/tmp/vesper/crew.html` with all four.
+- Who they are: all four are at Candlewick High. Vesper, Harrow and Gus are he, Poppy is she. Gus and Poppy took the places of Tawny (owl) and Pip (bat), who are gone from the game. Their outfits are not meant to match their cognitos.
+- `ways.js` holds how each of them moves. Any key in there replaces Vesper's move of the same name for that person; `w` is how quickly they settle into a pose. Harrow is heavy and square, Gus slouches with his hands in his pockets, Poppy stands and turns like a dancer.
+- Checks: `cast.cjs` (front, back, faces), `poses.cjs` (all four mid-move), `ways.cjs crew.html out.jpg "harrow poppy"` (six moments of each person's own moves), `crewreel.cjs crew.html dir` (frames for a clip).
 - Clothes tagged `trunk` ignore the arms and `skirt` bends as one bell of cloth (`rig.py`).
 - The outline is a shell drawn inside out; three.js flips its normals for that, which is why `ink()` subtracts them.
 
 ## The other cognitos
+
+In the game: Old Gatebreaker (Harrow, `cog.js`), Judge Bogwick the toad (Gus) and Miss Emberwick the fox (Poppy), both from `cog2.js`. Matron Hush and the Upside Baroness below belonged to Tawny and Pip and are no longer used.
 
 - `cog.py hush|gate|baro out.bin` sculpts Matron Hush (Tawny's owl), Old Gatebreaker (Harrow's wolf) and the Upside Baroness (Pip's bat): rigid pieces on joints, about 80,000 to 105,000 triangles, a second or two each apart from Hush (about 15 s). The Baroness is sculpted the right way up and turned over when shown.
 - `cog.js` holds their colours (`COGS`), resting poses (`REST`) and moves (`CLIPS`), and what never stops: Hush's clocks and pendulum, Gatebreaker's chains and loose gate, the Baroness swinging from her handle. `V.show.call('hush')` picks who answers the next `wait`; `V.show.crew.hush.play('mend')` plays a move; `call(null)` gives the stage back to the queen.
@@ -54,7 +56,7 @@ Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bo
 
 - `floors.js` decides where things are (3 m cells). One road: big chambers end to end (`road`), joined by ways three cells wide (kind 4), with a runner (`lane`) laid from the door to the stairs. Off it, narrow halls (kind 2, or 3 where they lose their walls) go to small rooms with a jar, and one comes back to the road further on. Stairs (`flights`) are outside the grid, three cells wide and four deep, through an arch in the first and last chamber: `Halls.stairs` builds them, `Keep.well` and `level` say where and how high he is on one, and the door at the end takes him up or down. `Keep.past` remembers each floor as it was left. No drawing, so `node floors.test.mjs 3000` tests thousands. `halls.js` builds one out of about forty pieces, with its light painted into a small map. `THEME` is the one look all five floors share (stone, marble, brass, fog, carpet, what stands on the walls and in the middle of big rooms). Materials are numbers painted in one shader (`m==0` stone with panelling, a rail and a band of moons, `7` polished marble, `8` stained glass, `15` lantern glass); lamps are `lantern()` and `moth()` and always burn the warm `fl`, so they read against the jars. The five separate looks there used to be are in git before this change.
 - `fiends.js` holds the 14 enemies: `DESIGN` (how each is built and moves), `MOLD` (health, weaknesses, moves, first floor it appears on). `DESIGN.shade` is the one dark shape they all wear in the halls: a moth that ate the lamps, wings folded until it has seen you.
-- `gait.js` is the walk, run and sprint, driven by distance so feet do not slide. `STYLE` gives each their own: Vesper pitches forward, Harrow charges low, Pip takes quick bouncy steps and sprints with her arms back like wings, Tawny bounds. `step` changes the length of the stride and the reach of the foot together, which is what keeps the feet planted. `STROLL` is the same for walking. When they stop, their arms hang and only drift back to their own way of standing after a couple of seconds; idles are meant to be slow, and `node calm.cjs page.html` measures how fast heads and hands move while nothing is happening.
+- `gait.js` is the walk, run and sprint, driven by distance so feet do not slide. `STYLE` gives each their own: Vesper pitches forward, Harrow charges low, Gus and Poppy have their own too. `step` changes the length of the stride and the reach of the foot together, which is what keeps the feet planted. `STROLL` is the same for walking. When they stop, their arms hang and only drift back to their own way of standing after a couple of seconds; idles are meant to be slow, and `node calm.cjs page.html` measures how fast heads and hands move while nothing is happening.
 - `keep.js` is on foot: keys, touch, camera, shades (wander, notice, chase), the strike and the valuables (`LOOT` in `fiends.js`). A shade has to look at you for a while before it is sure (`sus`, the question mark that fills); running past the back of one is safe, sprinting within 7.5 m makes it come and look at a walk. It gives up after 2 s out of sight, 15 m or 11 s, and then ignores you for a moment.
 - `cutin.js` is the way into a fight, all flat drawing on a canvas: the blow, then everyone running in as silhouettes against the shadow. The room behind them is a flattened picture of the real dome and they stop on the real spots (`survey()` in `battle.js`), so the drawing wipes straight into the fight. Remake its shapes with `node cutshot.cjs page dir cutshots.json 2` and `python cutart.py dir cut` after changing a model.
 - `SPITE` in `fiends.js` is what makes each enemy frightening (glares, fangs, claws, size), laid over its `DESIGN`.
@@ -71,7 +73,7 @@ Physical: `summon` (Moon Scythe), `fists`, `rush`. Elemental: `fire`, `ice`, `bo
 
 `battle.html` + `battle.js`: the four of them against the Snuffer (`shadow.py`) and two Wicklings. `party.js` is the place to change health, skills, costs, items, masks and what the enemies fear. Physical moves cost `hp`, magic costs `c` (glow).
 
-- A round: Vesper, Harrow, the Wicklings, Pip, Tawny, the Snuffer. Knocking something down for the first time earns another go.
+- A round: Vesper, Harrow, the Wicklings, Poppy, Gus, the Snuffer. Knocking something down for the first time earns another go.
 - `me` is whoever is acting and always stands at the middle of the floor; `FORM` stands the others round them for each camera, and `shot(name, true)` moves everybody on the cut. Nobody ever leaves the floor.
 - `gap.js`: how far apart the two sides stand. `build-battle.sh` sets it (`GAPZ`, 1.7 m more than the viewers) and `reach()` stretches every dash, lunge and spell to match, so change that one number and check the cameras in `SH`/`SP`.
 - The party stands on an arc in front of the enemies (`ARC`, one angle each). For someone's turn the others are placed from that person's spot and `arena.turn()` turns the room to match, so each turn has its own view. In side shots they gather on the near side, never beside the enemies. `handOver(m)` is the turn change: cut, grey picture, then the diagonal panel (`#blade`) sweeps the colour back in.
@@ -144,13 +146,13 @@ A face is drawn, not lit. The shading is worked out in the head as it was sculpt
 
 Eyes, lashes, brows and lips are `flat()` pieces (vesper.py): the drawn curve cut out as a sheet and laid on the skin, never carved and thinned. Cloth takes its light from its broad shape (`mesh()` in sculpt.py, and `vNs` in viewer.js for head and chest); people do not catch cast shadows, they only throw them. Check faces with a close camera from three sides, not one.
 
-## Six more cognitos, not in the game (cog2.py, cog2.js, cog2.html)
+## Six more cognitos, two of them in the game (cog2.py, cog2.js, cog2.html)
 
-The Winter Usher (stag), Madam Ninepin (cat), Dame Ouroline (cobra), Judge Bogwick (toad), Auntie Emberwick (a fox with a market on her back, the only one on four legs) and Captain Halfmoon (a duelist, half white and half midnight, whose two blades join into a full moon), each with an arrival, three moves, a resting pose that never stops and a few slow habits. `./build-cog2.sh [view]` sculpts them and makes `/tmp/vesper/cog2.html`, a page to look at them on; `node cog2shot.cjs page.html out.jpg "bog:lick:.9:side ..."` photographs them.
+The Winter Usher (stag), Madam Ninepin (cat), Dame Ouroline (cobra), Judge Bogwick (toad), Miss Emberwick (a fox with a market on her back, the only one on four legs) and Captain Halfmoon (a duelist, half white and half midnight, whose two blades join into a full moon), each with an arrival, three moves, a resting pose that never stops and a few slow habits. `./build-cog2.sh [view]` sculpts them and makes `/tmp/vesper/cog2.html`, a page to look at them on; `node cog2shot.cjs page.html out.jpg "bog:lick:.9:side ..."` photographs them.
 
 Anything held goes in a `fist()` (cog2.py) and is moved with `grip()` (cog2.js), which turns the hand until the rod runs through the palm.
 
-Nothing in the game imports them. To use one: import `./cog2.js` beside `./cog.js` (it adds itself to `COGS`, `CLIPS`, `REST`, `SPR`, `IDLE`, `EDGE` and `Cog`), give the page its `.bin`, and write its `SHOW` entries in `summon.js`. Clips in `cog2.js` are written small: `'when:a,b,c when:a,b,c!'`, where `!` is a strike and a bare `when:` is the resting pose.
+Bogwick and Emberwick are in the game; the other four are spare. To use one: `./cog2.js` is already imported by `summon.js` (it adds itself to `COGS`, `CLIPS`, `REST`, `SPR`, `IDLE`, `EDGE` and `Cog`), give the page its `.bin`, and write its `SHOW` entries in `summon.js`. Clips in `cog2.js` are written small: `'when:a,b,c when:a,b,c!'`, where `!` is a strike and a bare `when:` is the resting pose.
 
 Sound: everything goes through `music.n.out`, whose level is `music.level()` (volume squared, or nothing when off). The speaker opens the slider; M is on and off, minus and equals are down and up. Both are remembered in the browser.
 
@@ -163,6 +165,8 @@ Passing the light (`ours_`, `SWAP`, `toss` in `battle.js`): the big blow of a sk
 Pages (Crew, Pockets, Controls, Settings, Leave) fill the screen, with a very large heading, one line under it saying what the chosen thing does, and bars that run off the left edge. `PAGE` in `hold.js` says who stands on each one. The Crew page shows whoever is picked and takes their colours. `sittings()` in `battle.js` takes all the pictures behind the loading curtain, in both sets of clothes. On the Settings page, up and down moves between lines and left and right changes one.
 
 ## The two shops
+
+How they look: `till.js`. Going in shows the shop's name on a slanted sign, then one flat colour floods the screen (`.flood`: turquoise for the chemist, orange for the mender) with the keeper printed huge in ink and one colour (`print()`), a pattern over them (`NET`: honeycomb or stitching), a slanted list and the wallet along the bottom. Sizes are in em off the `.sh` layer.
 
 Both are on Tallow Market: `Bitter & Sweet` (the chemist, last on the left) and `Mended Here` (weapons and repairs, first on the right). `near()` in `town.js` offers the door, `shopping()` in `battle.js` takes him in and out.
 
