@@ -10,6 +10,14 @@ export class Loose {
   lose(o) { for (const h of [...o.L, o.core]) { h.removeFromParent(); h.material.dispose(); } }
   clear() { for (const o of this.L) this.lose(o); this.L = []; }
 }
+/* one light that does not go anywhere without him: it floats where it is told to, bobs, and drags a tail when it moves. go(null) and it fades */
+export class Wisp {
+  constructor(K) { this.K = K; this.k = 0; this.to = null; this.p = null; this.h = []; this.L = null; this.t = 0; }
+  go(p) { this.to = p; if (p && !this.p) { this.p = [...p]; this.h = []; } }
+  step(dt) { if (!this.to && this.k < .01) { if (this.L) this.clear(); return; } if (!this.L) { const K = this.K; this.L = []; for (let i = 0; i < 9; i++) { const z = i ? 2.3 - i * .17 : 5.6, h = K.halo(i ? '#ff9a3a' : '#ffcf7a', z, z, 0); K.scene.add(h); this.L.push(h); } this.core = K.halo('#fffaf0', 1.7, 1.7, 0); K.scene.add(this.core); } this.t += dt; const t = this.t; this.k += ((this.to ? 1 : 0) - this.k) * (1 - Math.exp(-dt * 3)); if (this.to) for (let i = 0; i < 3; i++) this.p[i] += clamp((this.to[i] - this.p[i]) * (1 - Math.exp(-dt * 1.9)), -dt * 13, dt * 13);
+    const p = [this.p[0] + sin(t * 1.7) * .22, this.p[1] + sin(t * 2.3) * .16, this.p[2] + cos(t * 1.3) * .22]; this.h.unshift(p); if (this.h.length > 60) this.h.pop(); this.core.position.set(...p); this.core.material.uniforms.uK.value = this.k * 2.4; this.L.forEach((h, i) => { h.position.set(...this.h[Math.min(this.h.length - 1, i * 5)]); h.material.uniforms.uK.value = this.k * (i ? .9 * (1 - i / 9) : 1.05) * (1 + .15 * sin(t * 3.1)); }); }
+  clear() { if (this.L) for (const h of [...this.L, this.core]) { h.removeFromParent(); h.material.dispose(); } this.L = null; this.p = this.to = null; this.k = 0; this.h = []; }
+}
 export class Stage {
   constructor(K, { over, talk } = {}) { Object.assign(this, { K, P: K.out, A: [], t: 0, waits: [], over, talk, c0: null, sh: null, st: 0, rule: null }); this.was = K.CAST.map(c => c.grp.visible); K.CAST.forEach(c => { c.grp.visible = false; }); K.spots && K.spots.forEach(s => { s.visible = false; }); this.fires = K.fires && K.fires.visible; K.stage = this; }
   get fast() { return this.talk && this.talk.fast; }

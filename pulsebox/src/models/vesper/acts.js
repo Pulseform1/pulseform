@@ -14,6 +14,7 @@ export function acts(B, id) {
   const chin = { np: 6, nr: 5, sp: 3, Rax: -.105, Ray: .085, Raz: .205, Rpx: .35, Rpy: -1, Rpz: 0, Rwf: 14, Rwt: 10, ...side('R', { fi: .25, fm: .75, fr: .85, ft: .2 }), Lax: -.185, Lay: -.215, Laz: .205, Lpx: 1, Lpy: -.5, Lpz: 0, Lwf: 10, Lwt: 0, ...SOFTL };
   const crouch = { hy: -.36, hz: -.10, hp: 40, sp: 26, np: -8, Rax: .04, Ray: -.46, Raz: .27, Rpx: .5, Rpy: 0, Rpz: -1, ...SOFTR, Lax: .04, Lay: -.26, Laz: .24, Lpx: .8, Lpy: -.2, Lpz: -.6, Rlz: -.20, Rly: .15, Rlp: 38, Llz: .16, lw: 10, k: .1 }, card_ = { Rax: -.045, Ray: -.115, Raz: .285, Rpx: .4, Rpy: -1, Rpz: 0, Rwf: 6, Rwt: -40, ...side('R', { fi: .35, fm: .5, fr: .7, ft: .5 }) };
   const seat = { hx: 0, hy: -.425, hz: 0, hp: 4, hw: 0, hr: 0, sp: 10, sw: 0, sr: 0, np: 6, nw: 0, nr: 0, lu: 0, ax: .02, ay: -.30, az: .30, px: .8, py: -.4, pz: -.6, wf: 10, wt: 0, fi: .25, fm: .3, fr: .35, ft: .2, Rlx: .10, Llx: .11, Rly: .10, Lly: .10, Rlz: .40, Llz: .34, lw: 8, lp: 0, k: .05 };
+  /* the side of a bed is higher than a chair */ const bed = { ...seat, hy: -.360, hz: -.02, sp: 9, ax: .025, ay: -.365, az: .335, wf: 22, Rlz: .385, Llz: .345 };
   const all = {
     /* arms up, a long stretch, and down again */
     a_yawn: once(3.4, [[0, B], [.55, P({ sp: 2, np: 8, ax: .10, ay: -.02, az: .24, px: .8, py: -.8, pz: 0, ...FIST })], [1.25, P({ hy: .0, sp: -13, sr: 5, np: -24, nr: 6, ...up })], [2.15, P({ hy: .0, sp: -15, sr: -5, np: -26, nr: -5, ...up })], [2.75, P({ sp: 3, np: 6, ax: .22, ay: -.22, az: .10 })], [3.4, B]]),
@@ -49,12 +50,12 @@ export function acts(B, id) {
     /* somebody whose light has gone */
     a_empty: hold([[0, B], [.8, P({ hx: 0, sp: 13, sr: 0, np: 20, nw: 0, nr: 6, c: -13, ax: .075, ay: -.515, az: .10, px: .4, py: 0, pz: -1, fi: .3, fm: .35, fr: .4, ft: .3 })]], null, { live: .1 }),
     /* on the edge of a bed, hands on his knees. and the same, stretching */
-    a_sit: hold([[0, P(seat)]], (a, t) => { a('np', sin(t * .6) * 2.5); a('nw', sin(t * .4) * 6); }),
+    a_sit: hold([[0, P(bed)]], (a, t) => { a('np', sin(t * .6) * 2.5); a('nw', sin(t * .4) * 6); }),
     /* at a desk, arms on it, talking to somebody */
     a_desk: hold([[0, P({ ...seat, hy: -.425, hp: 6, sp: 12, np: -2, Rax: .02, Ray: -.175, Raz: .33, Rpx: 1, Rpy: -.1, Rwt: -20, Lax: -.05, Lay: -.180, Laz: .32, Lpx: 1, Lpy: -.1, Lwt: -20 })]], (a, t) => { a('np', sin(t * .7) * 2); a('sr', sin(t * .5) * 1.5); }),
     /* sideways on the chair, turned to talk to whoever is behind: hands in the lap */
     a_side: hold([[0, P({ ...seat, hp: 3, sp: 5, np: 0, Rax: -.06, Ray: -.27, Raz: .25, Lax: -.03, Lay: -.26, Laz: .27, wf: 6, lw: 6 })]], (a, t) => { a('np', sin(t * .7) * 2); a('sr', sin(t * .5) * 1.5); }),
-    a_woke: hold([[0, P({ ...seat, sp: 24, np: 26, c: -6 })], [1.0, P({ ...seat, sp: 22, np: 24, c: -6 })], [1.4, P({ ...seat, sp: 8, np: 0, ax: .17, ay: -.12, az: .26, px: .9, py: -.4, pz: -.3 })], [1.9, P({ ...seat, sp: -4, np: -20, ...up })], [2.8, P({ ...seat, sp: -6, sr: 6, np: -22, nr: -5, ...up })], [3.3, P({ ...seat, sp: 4, np: 0, ax: .18, ay: -.10, az: .28, px: .9, py: -.4, pz: -.3 })], [3.8, P(seat)]], null)
+    a_woke: hold([[0, P({ ...bed, sp: 24, np: 26, c: -6 })], [1.0, P({ ...bed, sp: 22, np: 24, c: -6 })], [1.4, P({ ...bed, sp: 8, np: 0, ax: .17, ay: -.12, az: .26, px: .9, py: -.4, pz: -.3 })], [1.9, P({ ...bed, sp: -4, np: -20, ...up })], [2.8, P({ ...bed, sp: -6, sr: 6, np: -22, nr: -5, ...up })], [3.3, P({ ...bed, sp: 4, np: 0, ax: .18, ay: -.10, az: .28, px: .9, py: -.4, pz: -.3 })], [3.8, P(bed)]], null)
   };
   for (const [k, m] of Object.entries(all)) { const g = keyed(m.keys = fit(k, m.keys)), f = m.add; m.f = f ? (t, q) => { g(t, q); f((n, v) => { q[IX[n]] += v; }, t); return q; } : g; m.keys = m.keys.map(([t, o]) => [t, vec(o)]); }
   return all;
