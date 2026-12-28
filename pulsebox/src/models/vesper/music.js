@@ -27,7 +27,7 @@ export const music = { on: false, quiet: keep, vol: loud, /* an ear hears half a
   /* the song makes room for something big */
   /* the menu is up: the song goes into the next room */
   hold(on) { if (!this.ctx) return; const g = this.n.duckG.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(on ? .42 : 1, t, .08); this.to(this.n.low.frequency, 20000, .1); },
-  duck(v = .5, hold = .25) { const g = this.n.duckG.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(v, t, .015); g.setTargetAtTime(1, t + hold, .22); },
+  duck(v = .5, hold = .25) { if (!this.ctx) return; const g = this.n.duckG.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(v, t, .015); g.setTargetAtTime(1, t + hold, .22); },
   feel(m) { if (!this.src || m === this.mood) return; this.mood = m; const n = this.n, [g, f, h, s] = { fight: [1, 20000, 0, .10], think: [.80, 6500, 0, .16], dread: [.85, 620, 0, .35], last: [1.08, 20000, 2.5, .25] }[m]; this.to(n.song.gain, g, s); this.to(n.low.frequency, f, s); this.to(n.high.gain, h, s); },
   hush(q = !this.quiet) { this.quiet = q; try { localStorage.setItem(KEY, q ? '1' : '0'); } catch (e) { /* no storage here */ } if (this.ctx) this.to(this.n.out.gain, this.level(), .03); return q; },
   /* 0 to 1. all the way down is off, and moving it up from there is on again */

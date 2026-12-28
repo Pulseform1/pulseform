@@ -1,6 +1,5 @@
-/* The four of them, as the fight sees them. Physical moves cost health (hp), anything with magic in it costs glow (c).
-   h: the damage of each blow, the last being the big one.  all: everyone on the other side.  to: 'one' or 'all' of their own side.
-   fx: something other than damage. at: how many turns it lasts */
+/* The four of them, as the fight sees them: health and glow when they are fully grown, colours, and what they do with their own hands. what their cognitos can do is in level.js.
+   in a move, h is the damage of each blow, the last being the big one. all: everyone on the other side. to: 'one' or 'all' of their own side. fx: something other than damage. at: how many turns it lasts */
 const HALVES = {
   moth: [[0, -3], [14, -18], [38, -31], [62, -46], [80, -64], [93, -90], [92, -60], [86, -36], [81, -24], [94, -16], [78, 10], [79, 30], [71, 71], [66, 46], [55, 30], [41, 48], [37, 34], [26, 23], [8, 24], [0, 42]],
   owl: [[0, -36], [16, -54], [42, -60], [58, -88], [74, -62], [84, -26], [82, 6], [68, 34], [46, 56], [22, 68], [0, 76]],
@@ -18,34 +17,13 @@ export const slits = (kind, c, k = 1) => [1, -1].map(s => `<g transform="scale($
 
 export const FOLK = [
   { id: 'vesper', n: 'Vesper', kind: 'moth', cog: null, who: 'Lantern Queen', call: 'Call the Lantern Queen', hp: 320, gl: 110, ac: '#6fe6bd', ac2: '#c9ffe9', un: '#8a45f0', deep: '#58d9ad', dark: '#2a1440',
-    atk: ['Attack', 'Throw three cards'], trick: ['steal', 'Steal', 'Hit and steal glow'], sk: [
-      { k: 'summon', n: 'Moon Scythe', el: 'slash', hp: 34, d: 'Heavy slash damage to one enemy.', h: [66, 66, 96] },
-      { k: 'rush', n: 'Crescent Rush', el: 'slash', hp: 20, d: 'Medium slash damage to one enemy. Hits four times.', h: [26, 26, 32, 62] },
-      { k: 'fire', n: 'Lantern Blaze', el: 'fire', c: 12, d: 'Medium fire damage to one enemy.', h: [24, 24, 24, 76] },
-      { k: 'dusk', all: 1, n: 'Dusk Wings', el: 'moon', c: 14, d: 'Medium moon damage to all enemies.', h: [20, 20, 20, 66] },
-      { k: 'eclipse', all: 1, n: 'Eclipse', el: 'moon', c: 32, d: 'Heavy moon damage to all enemies.', h: [240] }] },
+    atk: ['Attack', 'Throw three cards'], trick: ['steal', 'Steal', 'Hit and steal glow'] },
   { id: 'harrow', n: 'Harrow', kind: 'wolf', cog: 'gate', who: 'Old Gatebreaker', call: 'Call Old Gatebreaker', hp: 430, gl: 64, ac: '#ffe14a', ac2: '#fff6bd', un: '#2f5cf0', deep: '#f0bf24', dark: '#101c4d',
-    atk: ['Attack', 'Three quick punches'], blow: [[.62, 18], [.80, 18], [1.08, 28]], trick: ['taunt', 'Taunt', 'Enemies target you'], sk: [
-      { k: 'gate_break', n: 'Railbreaker', el: 'hit', hp: 30, d: 'Heavy punch damage to one enemy.', h: [44, 44, 118] },
-      { k: 'gate_charge', all: 1, n: 'Pack Rush', el: 'hit', hp: 44, d: 'Medium punch damage to all enemies.', h: [30, 30, 96] },
-      { k: 'gate_bolt', n: 'Storm Collar', el: 'bolt', c: 10, d: 'Medium lightning damage to one enemy.', h: [28, 36, 92] },
-      { k: 'gate_storm', all: 1, n: 'Thunder Run', el: 'bolt', c: 18, d: 'Medium lightning damage to all enemies.', h: [24, 30, 74] },
-      { k: 'gate_howl', to: 'all', n: 'Howl', el: 'up', c: 12, fx: 'atk', at: 3, d: 'Your whole team deals 35% more damage for 3 turns.' }] },
+    atk: ['Attack', 'Three quick punches'], blow: [[.62, 18], [.80, 18], [1.08, 28]], trick: ['taunt', 'Taunt', 'Enemies target you'] },
   { id: 'pip', n: 'Pip', kind: 'bat', cog: 'baro', who: 'Upside Baroness', call: 'Call the Upside Baroness', hp: 250, gl: 130, ac: '#ff7dc0', ac2: '#ffdcef', un: '#3a9fe8', deep: '#ff5fae', dark: '#3d1038',
-    atk: ['Attack', 'Flip in and hit'], blow: [[.68, 50]], trick: ['jinx', 'Jinx', 'Weaken an enemy'], sk: [
-      { k: 'baro_chill', n: 'Cold Cave', el: 'ice', c: 10, d: 'Medium ice damage to one enemy.', h: [44, 104] },
-      { k: 'baro_garden', all: 1, n: 'Frost Garden', el: 'ice', c: 18, d: 'Medium ice damage to all enemies.', h: [34, 88] },
-      { k: 'baro_lull', n: 'Lullaby', el: 'moon', c: 14, fx: 'sleep', at: 1, d: 'Puts one enemy to sleep for a turn. Hitting them wakes them up.' },
-      { k: 'baro_echo', all: 1, n: 'Echo', el: 'gale', c: 12, fx: 'dn', at: 3, d: 'All enemies take 30% more damage for a few turns.' },
-      { k: 'baro_cap', to: 'one', n: 'Nightcap', el: 'cure', c: 8, cure: 80, d: 'Heals one teammate for 80 HP.' }] },
+    atk: ['Attack', 'Flip in and hit'], blow: [[.68, 50]], trick: ['jinx', 'Jinx', 'Weaken an enemy'] },
   { id: 'tawny', n: 'Tawny', kind: 'owl', cog: 'hush', who: 'Matron Hush', call: 'Call Matron Hush', hp: 300, gl: 150, ac: '#ffa95c', ac2: '#ffe8c9', un: '#1c9a94', deep: '#f28a35', dark: '#4a2114',
-    atk: ['Attack', 'Dive in and hit'], blow: [[.80, 52]], trick: ['cocoa', 'Cocoa', 'Heal a teammate'], sk: [
-      { k: 'hush_mend', to: 'one', n: 'Mend', el: 'cure', c: 10, cure: 170, d: 'Heals one teammate for 170 HP.' },
-      { k: 'hush_roost', to: 'all', n: 'Roost', el: 'cure', c: 24, cure: 110, d: 'Heals the whole team for 110 HP each.' },
-      { k: 'hush_wake', to: 'out', n: 'Wake Up, Love', el: 'cure', c: 22, wake: .6, d: 'Revives one teammate with 60% HP.' },
-      { k: 'hush_shawl', to: 'all', n: 'Shawl', el: 'up', c: 14, fx: 'def', at: 3, d: 'Your whole team takes 35% less damage for 3 turns.' },
-      { k: 'hush_gale', all: 1, n: 'Feather Gale', el: 'gale', c: 16, d: 'Medium wind damage to all enemies.', h: [28, 28, 74] },
-      { k: 'hush_dive', n: 'Talon Dive', el: 'slash', hp: 24, d: 'Medium slash damage to one enemy.', h: [26, 26, 26, 72] }] }
+    atk: ['Attack', 'Dive in and hit'], blow: [[.80, 52]], trick: ['cocoa', 'Cocoa', 'Heal a teammate'] },
 ];
 export const BAG = [
   { id: 'nectar', n: 'Nectar', to: 'one', d: 'Heals one teammate for 150 HP.', el: 'cure', cure: 150 },
