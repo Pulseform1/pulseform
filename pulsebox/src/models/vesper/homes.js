@@ -2,7 +2,7 @@
    nothing here is a picture. a wall is told what it is (KIND) and the shader lays the bricks, laps the boards and curves the tiles, and lets the sun catch their edges.
    behind every pane of glass is a room, worked out from where you are looking, so it moves as you walk past.
    the sun's shadows are one depth picture, taken once from where the sun is (bake() in suburb.js), and everything asks it whether it can see the sun */
-import * as THREE from 'three'; import { NOISE, OUT } from './street.js';
+import * as THREE from 'three'; import { NOISE, OUT } from './street.js'; import { layers } from './city.js';
 const V3 = THREE.Vector3, PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 export const SUN = [-.50, .62, -.605], S3 = `vec3(${SUN.map(v => v.toFixed(3))})`, KIND = { plaster: 0, board: 1, brick: 2, plank: 3, rubble: 4, tile: 5, scale: 6, plain: 7, light: 8, copper: 9, stone: 10, check: 11, panel: 12, metal: 13 };
 /* the light. sky from above, warm road from below, and the sun where it can get to */
@@ -61,7 +61,8 @@ export function kit({ r, low, U, place, light = LIGHT, more, tops = [], glass = 
   K.inn = (x, z, a, f) => { const o = K.F, p = W(x, 0, z); K.F = { x: p[0], z: p[2], a: o.a + a }; f(); K.F = o; };
   const norm = (a, b, d) => { const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [d[0] - a[0], d[1] - a[1], d[2] - a[2]], n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], l = Math.hypot(...n) || 1; return n.map(v => Math.round(v / l * 127)); };
   /* a flat piece. corners from the outside: bottom left, bottom right, top right, top left. eave: the height of whatever roof is over it */
-  const flat = (a, b, c, d, k, col, eave = 0) => { const n = norm(a, b, d), B = bin((a[0] + c[0]) / 2, (a[2] + c[2]) / 2, ''), i = B.P.length / 3, t = tone(col); for (const p of [a, b, c, d]) { B.P.push(p[0], p[1], p[2]); B.N.push(n[0], n[1], n[2], 0); B.C.push(t[0], t[1], t[2], Math.round(k / 16 * 255)); B.E.push(eave); } B.I.push(i, i + 1, i + 2, i, i + 2, i + 3); };
+  const over = layers();
+  const flat = (a, b, c, d, k, col, eave = 0) => { const n = norm(a, b, d); { const o = over(n, a, b, c, d, k + col); if (o) [a, b, c, d] = [a, b, c, d].map(p => p.map((v, i) => v + n[i] / 127 * o)); } const B = bin((a[0] + c[0]) / 2, (a[2] + c[2]) / 2, ''), i = B.P.length / 3, t = tone(col); for (const p of [a, b, c, d]) { B.P.push(p[0], p[1], p[2]); B.N.push(n[0], n[1], n[2], 0); B.C.push(t[0], t[1], t[2], Math.round(k / 16 * 255)); B.E.push(eave); } B.I.push(i, i + 1, i + 2, i, i + 2, i + 3); };
   const quad = K.quad = (a, b, c, d, k, col, e) => flat(W(...a), W(...b), W(...c), W(...d), k, col, e), both = K.both = (a, b, c, d, k, col) => { quad(a, b, c, d, k, col); quad(b, a, d, c, k, hex(col, .8)); };
   K.tri = (a, b, c, k, col, e) => quad(a, b, c, c, k, col, e);
   const pane = K.pane = (a, b, c, d, type, cl, uv) => { const w = Math.hypot(b[0] - a[0], b[2] - a[2]), h = d[1] - a[1], s = r(), A = W(...a), D = W(...d), n = norm(A, W(...b), D), B = bin(A[0], A[2], 'g'), i = B.P.length / 3, t = tone(cl || pick(['#f4efe4', '#d88a6a', '#8fa8c0', '#e8c878', '#9ab89a', '#f0c4c0', '#e8e0d0', '#e8e0d0'])), q = uv || [[0, 0], [w, 0], [w, h], [0, h]], S = uv ? uv.size : [w, h]; [A, W(...b), W(...c), D].forEach((p, j) => { B.P.push(...p); B.N.push(n[0], n[1], n[2], 0); B.C.push(t[0], t[1], t[2], 255); B.W.push(q[j][0], q[j][1], S[0], S[1]); B.G.push(uv && uv.seed || s, type); }); B.I.push(i, i + 1, i + 2, i, i + 2, i + 3); };
