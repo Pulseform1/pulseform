@@ -179,7 +179,7 @@ Passing the light (`ours_`, `SWAP`, `toss` in `battle.js`): the big blow of a sk
 
 `flat.js` holds the flat drawing that `title.js` and `hold.js` share: `cutout()` (a person with a paper edge, baked once), `ring()`, `moth()`, `wax()`, and `gate()`, the first page of all: a moon with bites out of it, Vesper in one flat colour on a roof, and outlined words that fill with wax from the top and drain again. Any key, click or tap opens it like an eye. It shows once per visit, not on coming back to the title. That first press is also what lets the browser start the music.
 
-Pages (Crew, Pockets, Controls, Settings, Leave) fill the screen, with a very large heading, one line under it saying what the chosen thing does, and bars that run off the left edge. `PAGE` in `hold.js` says who stands on each one. The Crew page shows whoever is picked and takes their colours. `sittings()` in `battle.js` takes all the pictures behind the loading curtain, in both sets of clothes. On the Settings page, up and down moves between lines and left and right changes one.
+Pages (Crew, Items, Controls, Settings, Leave) fill the screen, with a very large heading, one line under it saying what the chosen thing does, and bars that run off the left edge. `PAGE` in `hold.js` says who stands on each one. The Crew page shows whoever is picked and takes their colours. `sittings()` in `battle.js` takes all the pictures behind the loading curtain, in both sets of clothes. On the Settings page, up and down moves between lines and left and right changes one.
 
 ## The two shops
 
@@ -270,3 +270,6 @@ Nobody knows anything they have not seen, been told, or worked out. `PAGES` in s
 `guided.cjs first | learn | pages | way | come:gear | tele | last | end` plays each of these.
 
 Checks (they expect the built page in /tmp/vesper): `maps.cjs out WxH[t] place:step:part:day` the map, `prime.cjs` the first-time pages, `hall.cjs out scene n` scenes in the Keep from awkward spots, `eyes.cjs out who moods` faces close up from all round, `bed.cjs` the bed and the cat, `land.cjs out` the first way down and both first cognitos, `wisp.cjs`, `flick.cjs lamp1|walk|moon1` the lights going out; `clip.cjs cast wear [moves]` measures how far hands and arms go into the rest of somebody, played for real; `desk.cjs cast:move:turn:shift` does the same with the desk and chair; `moods.cjs` draws every mood; `jar.cjs level 1` plays the Nightjar; `bits.cjs out scene:place:x:z:dir` plays single scenes; `tale.cjs day [skip]` plays a day with real keys (5 to 8: the sixteen days, Gus, the full moon, the morning after; `LOSE=1` loses the first try), takes pictures, and lists anybody standing in something or with a hand in somebody else.
+
+## Having it played
+`node player.cjs serve 7001 [save.json]` opens the game for somebody who only gets the screen and the controls, and `node player.cjs 7001 "W:2 Space wait:1"` is one go at it: it does those things and answers with a picture. It is for playtests by somebody (or something) that has not read the code. What they found, and what was done about it, is checked by `node qol.cjs shop|look|fight`.
