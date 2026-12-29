@@ -9,8 +9,8 @@
   const H3K = {
     img: (u, cls) => `<img class="h3i${cls ? ' ' + cls : ''}" src="${u[0]}" alt="" draggable="false">`,
     // Zombie Town: the moon's glow behind, the 3D street, the lamp's flickering light and the wreck's smoke on top
-    city: u => `<svg class="mc-art" viewBox="0 0 260 160" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><circle cx="196" cy="44" r="34" fill="#ff9a6a" opacity=".28"/>
-<image href="${u[0]}" x="0" y="0" width="260" height="160"/>
+    city: u => `<svg class="mc-art" viewBox="-280 0 540 160" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><circle cx="196" cy="44" r="34" fill="#ff9a6a" opacity=".28"/>
+<image href="${u[0]}" x="-280" y="0" width="540" height="160"/>
 <g class="mc-lamp"><path d="M221 70l-32 72h64z" fill="#ffe9a0" opacity=".2"/></g>
 <g class="mc-smoke" fill="#8a8f99" opacity=".55"><circle cx="150" cy="104" r="6"/><circle cx="156" cy="94" r="8"/><circle cx="164" cy="82" r="10"/></g></svg>`,
     // Endless Waves: the moon's glow, the 3D graveyard, bats flapping across, eyes blinking, the hand clawing out of its dirt
@@ -153,7 +153,17 @@
       h3Block(h, 8.9, -4.8, 1.9, 6.4, 1.4, HC.brick, 4, 11);
       h3Block(h, 11.7, -5.75, 1.45, 4.5, 1.2, '#651722', 3, 5);
       // the pavement along the bottom
-      h.G([6.5, -7.75, 0], [.55, 0, 0], () => { h.bx(14, .3, 1.6, '#3a1016', [0, 0, 0], 0, .06); h.bx(14, .12, .2, '#5a2a30', [0, .2, .78], 0, .04); });
+      h.G([-.5, -7.75, 0], [.55, 0, 0], () => { h.bx(28, .3, 1.6, '#3a1016', [0, 0, 0], 0, .06); h.bx(28, .12, .2, '#5a2a30', [0, .2, .78], 0, .04); });
+      // the street runs on to the left, under the title: more overgrown blocks (one burnt out), rubble, a toppled sign
+      h3Block(h, -12.6, -5.9, 1.7, 4.2, 1.3, '#5e1520', 3, 2);
+      h3Block(h, -9.9, -5.1, 2, 5.8, 1.4, HC.brick, 4, 9);
+      h3Block(h, -7.1, -6.2, 1.5, 3.6, 1.2, '#4a1219', 3, 4);
+      h3Block(h, -4.5, -5.6, 1.9, 4.8, 1.35, '#6e1a24', 3, 6);
+      h3Block(h, -1.5, -6.1, 1.5, 3.8, 1.2, '#651722', 3, 8);
+      for (const [x, s] of [[-8.4, 1], [-5.8, .8], [-2.9, .9], [.6, .7]]) for (let k = 0; k < 4; k++) h.bx(.35 * s, .25 * s, .3 * s, k % 2 ? '#5a2a30' : '#7a3a3a', [x + (k - 1.5) * .3 * s, -7.45 + (k % 2) * .12, 1.1], [0, k * .7, k * .4], .03);
+      h.G([-6.1, -7.1, 1.3], [0, .3, 1.25], () => { h.cy(.06, .06, 2.2, '#3a3f4b', [0, 0, 0], 0, 8); h.bx(.9, .55, .05, '#2f6b44', [0, 1.1, .05], 0, .02); h.bx(.6, .08, .06, '#e8efe8', [0, 1.15, .09], 0, .01); });
+      h.G([-11.2, -7.15, 1.4], [.12, .5, .05], () => { h.bx(2.6, .7, 1.3, '#3a5a7a', [0, 0, 0], 0, .16); h.bx(1.4, .6, 1.2, '#35536f', [-.3, .6, 0], 0, .12); h.bx(.05, .45, 1, '#1d2a36', [.42, .62, 0], [0, 0, -.3], .02);
+        for (const [x, z] of [[.9, .66], [-.9, .66]]) { h.cy(.34, .34, .26, '#14161c', [x, -.38, z], [Math.PI / 2, 0, 0], 16); h.cy(.13, .13, .28, '#6c7484', [x, -.38, z], [Math.PI / 2, 0, 0], 10); } });
       // the wreck: a cream sedan on a burst tyre, hood up, doors dented
       h.G([5.9, -6.35, 1.4], [.18, -.42, -.12], () => {
         h.bx(3.5, .78, 1.55, '#d9cfbb', [0, 0, 0], 0, .2); h.bx(1.9, .72, 1.42, '#cfc6b4', [-.25, .68, 0], 0, .16);
@@ -168,7 +178,7 @@
       h.tu([11.8, -7.6, .9, 11.8, -4.2, .9, 11.78, -3.2, .9, 11.5, -2.9, .9, 11.1, -2.9, .9], .13, '#3a3f4b', 0, 0, 40);
       h.bx(.85, .32, .55, '#3a3f4b', [11.05, -3.0, .9], 0, .08); h.bx(.5, .12, .36, '*#ffe066', [11.05, -3.2, .9], 0, .04);
       h.cy(.22, .26, .2, '#2b2f38', [11.8, -7.55, .9], 0, 12);
-      return { r: [0, 0, 0], w: 780, h: 480, frame: [0, -8, 13, 0] };
+      return { r: [0, 0, 0], w: 1215, h: 360, frame: [-14, -8, 13, 0] };
     },
     /* ----- Endless Waves' card: a moonlit graveyard ----- */
     h_zed(h) {

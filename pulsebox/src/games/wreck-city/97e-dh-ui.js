@@ -695,10 +695,10 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
         for (const o of [F.hl, F.sh, F.dome]) if (o) o.visible = false;
         // the highway: a long stretch of cracked road between two concrete walls, lamps, a sign gantry ahead, wrecks
         // on the shoulders and the dead walking at you; your fortress drives up the middle of it
-        const RW = F.half + 7, z0 = F.maxZ + 44, z1 = F.minZ - 66, LEN = z0 - z1, zc = (z0 + z1) / 2, geos = [];
+        const FAR = -1, RW = F.half + 7, z0 = F.maxZ + 62, z1 = F.minZ - 66, LEN = z0 - z1, zc = (z0 + z1) / 2, geos = [];
         const tex = DHW.M.road.map.clone(); tex.needsUpdate = true; tex.repeat.set(1, LEN / DH_RL); tex.offset.set(0, .37);
         const roadG = new THREE.BoxGeometry(RW * 2, .4, LEN); geos.push(roadG); const road = new THREE.Mesh(roadG, lam(0xb8b8bc, { map: tex })); road.position.set(0, -.2, zc); grp.add(road);
-        const shG = new THREE.BoxGeometry(RW * 2 + 7, .3, LEN); geos.push(shG); const sh = new THREE.Mesh(shG, toon(0x8a6a48)); sh.position.set(0, -.5, zc); grp.add(sh);
+        const shG = new THREE.BoxGeometry(RW * 2 + 20, .3, LEN); geos.push(shG); const sh = new THREE.Mesh(shG, toon(0x6e6258)); sh.position.set(0, -.5, zc); grp.add(sh);
         const inst = (k, list, tint) => { const b = new GB(); DH_PROP[k](b); const g = b.build(); geos.push(g); const m = new THREE.InstancedMesh(g, DHW.M.v, list.length);
           m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 3).fill(1), 3);
           list.forEach((q, i) => { De.set(q[4] || 0, q[3] || 0, q[5] || 0); Dq.setFromEuler(De); m.setMatrixAt(i, Dm4.compose(Dv.set(q[0], q[1] || 0, q[2]), Dq, Ds.set(q[6] || 1, q[7] || q[6] || 1, q[6] || 1))); m.setColorAt(i, col(q[8] || tint || '#ffffff')); });
@@ -722,6 +722,27 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
             for (const sd of [-1, 1]) dB(b, x + sd * .5 * s, 1.85 * s, z + .45 * s, .24 * s, .24 * s, 1 * s, sk); };
           const zs = [[-3, -9, 1, '#8fbf6a', '#5a6a7a'], [3, -14, 1, '#a9d47a', '#8a3a2a'], [-6, -19, 1.1, '#7aa85a', '#5a4a2a'], [6, -24, 1, '#86b066', '#7f8894'], [0, -34, 1.5, '#e7a6ff', '#3a1450'], [-4, -42, 1, '#8fbf6a', '#4a5a3a'], [5, -47, 1, '#a9d47a', '#5a6a7a']];
           for (const q of zs) Z(q[0], F.minZ + q[1], q[2] * 1.3, q[3], q[4]); const g = b.build(); geos.push(g); const m = new THREE.Mesh(g, toon(0xffffff, { vertexColors: true })); grp.add(m); }
+        // a torn-down city outside the walls: burnt-out shells with broken tops and dark windows, bent rebar, rubble heaps,
+        // a leaning power pole and a dead tree. Tall ruins on the far side; on the near side only low rubble and stumps, so
+        // the road stays in view
+        { const b = new GB(), R = (i, n) => dhHash(i, n), cols = ['#7a6e66', '#6a5e58', '#8a7a6a', '#5e5450', '#7d6a5a', '#665a52'];
+          const shell = (x, z, w, d, h, seed) => { const c = cols[seed % cols.length], dk = '#2a2624';
+            dB(b, x, h * .5, z, w, h, d, c);
+            for (let k = 0; k < 4; k++) { const hh = h * (.2 + R(seed, k) * .5); dB(b, x - w / 2 + (k + .5) * w / 4, h + hh / 2 - .05, z, w / 4 + .02, hh, d, c); }   // the broken top
+            const fl = Math.max(1, Math.floor(h / 2.2)); for (let f = 0; f < fl; f++) for (let q = 0; q < 3; q++) { const wy = 1.3 + f * 2.2, wx = x - w / 2 + (q + .5) * w / 3; if (wy < h - .6) for (const sd of [-1, 1]) dB(b, wx, wy, z + sd * (d / 2 + .02), w / 3 * .6, 1.1, .06, R(seed + f, q) < .2 ? '#d8862a' : dk); for (let q = 0; q < 3; q++) if (wy < h - .6) dB(b, x - FAR * (w / 2 + .03), wy, z - d / 2 + (q + .5) * d / 3, .08, 1.1, d / 3 * .55, R(seed + f + 40, q) < .18 ? '#e8963a' : dk); }
+            dB(b, x, h * .35, z - FAR * 0, w * 1.01, .12, d * 1.01, '#3a302c'); dB(b, x + w * .25, h * .7, z, w * .3, h * .25, d * 1.02, '#3e3632');   // scorch and a blown-out hole
+            for (let k = 0; k < 3; k++) dB(b, x - w / 3 + k * w / 3, h + .9, z + d * .2, .06, 1.4 + R(seed, k + 9), .06, '#4a3a30');   // rebar
+            for (let k = 0; k < 6; k++) dB(b, x + (R(seed, k + 20) - .5) * w * 1.3, .3, z + (R(seed, k + 30) - .5) * d * 1.4, .6 + R(seed, k) * .8, .5 + R(seed, k + 1) * .5, .6 + R(seed, k + 2) * .7, k % 2 ? c : '#5a504a'); };
+          const heap = (x, z, s, seed) => { for (let k = 0; k < 7; k++) dB(b, x + (R(seed, k) - .5) * 3 * s, .25 + R(seed, k + 5) * .4 * s, z + (R(seed, k + 9) - .5) * 3 * s, (.5 + R(seed, k + 2)) * s, (.4 + R(seed, k + 3) * .6) * s, (.5 + R(seed, k + 4)) * s, cols[(seed + k) % cols.length]); };
+          let i = 0; for (let z = z0 - 4; z > z1 + 4; z -= 6.5 + R(i, 3) * 4, i++) {
+            const w = 3.5 + R(i, 1) * 3, h = 2.5 + R(i, 2) * 4.5, fx = FAR * (RW + 2.6 + w / 2 + R(i, 4) * 1.5);
+            if (R(i, 5) < .8) shell(fx, z, w, 4 + R(i, 6) * 3, h, i * 7 + 1); else heap(fx, z, 1.4, i);
+            heap(-FAR * (RW + 3.5 + R(i, 7) * 4), z + 3, .7, i + 50);
+            if (R(i, 11) < .6) { const nx = -FAR * (RW + 2.6 + R(i, 12) * 2), L = 2 + R(i, 13) * 3; for (let k = 0; k < 4; k++) dB(b, nx, .4 + R(i, k + 14) * .5, z - 1 - k * L / 4, .5, .8 + R(i, k + 18) * 1.2, L / 4 + .02, cols[(i + k) % cols.length]); }   // a broken low wall
+            if (i % 3 === 1) { const px = FAR * (RW + 2), lean = .18 * (R(i, 8) < .5 ? -1 : 1); dR(b, px, 4, z - 4, .22, 8, .22, '#4a3a30', 0, 0, lean); dR(b, px - Math.sin(lean) * 3.7, 7.4, z - 4, .12, .12, 2.4, '#4a3a30', lean, 0, 0); }
+            if (i % 4 === 2) { const tx = -FAR * (RW + 3.5); dC(b, tx, 1.4, z - 2, .2, 2.8, '#3a2c24', .1, 0, 6); dR(b, tx + .5, 2.6, z - 2, .1, 1.4, .1, '#3a2c24', 0, 0, -.8); dR(b, tx - .4, 2.4, z - 2, .1, 1.1, .1, '#3a2c24', 0, 0, .9); }
+          }
+          const g = b.build(); geos.push(g); grp.add(new THREE.Mesh(g, toon(0xffffff, { vertexColors: true }))); }
         F.wheels.forEach((w, i) => F.wm.setMatrixAt(i, Dm4.compose(Dv.set(w[0], w[1], w[2]), Dq.set(0, 0, 0, 1), Ds.set(w[3], F.wr, F.wr)))); F.wm.instanceMatrix.needsUpdate = true;
         grp.rotation.set(.55, -1.32, 0);
         const c = g3Shoot(grp, geos, 820, 240, .98); grp.remove(F.g); DHW.fortV = -1; tex.dispose();
