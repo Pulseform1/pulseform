@@ -162,6 +162,8 @@ Bogwick and Emberwick are in the game; the other four are spare. To use one: `./
 
 Sound: everything goes through `music.n.out`, whose level is `music.level()` (volume squared, or nothing when off). The speaker opens the slider; M is on and off, minus and equals are down and up. Both are remembered in the browser.
 
+Handing the turn over (`toss`): the light is thrown across as a small moth and whoever catches it gets wings of it. `node passer.cjs out.jpg [WxH] [n]`. Choosing who to heal shows a bar over each head with what it would give (`heals`, `healsAt`); heals are exact, so the number is what lands. `node healsee.cjs 2|4`.
+
 All-out attack (`canAll`, `askAll`, `allOut` in `battle.js`): when every enemy is down and two or more of ours are up, a gold button offers it (Enter, or Esc for not now). Each of them crosses the enemies, their lights make one big moth (`bigMoth`, the Queen's wing art in their colours), and it drops on everybody. They think of it in the first Night Porter fight (`together`, after the second round; `ST.flags.allout`). `node allout.cjs porter|after|card [WxH]` plays it. `tale.porter` is what Harrow says when they reach floor eight, with the camera on him (`keep.spyOn`).
 
 The Queen in a fight: `FLY` in `summon.js` has where she goes and what the camera does for each move (`SHOW[k].reel`, played by `C.reel`). Hits must stay at the times in `thud` and `boom`. `node queenshot.cjs vesper-battle.html out.jpg fire,ice` makes a sheet of stills. Reduced motion keeps the old side camera. She learns Mothlight (heals one) at level 2; older saves get it if there is room.

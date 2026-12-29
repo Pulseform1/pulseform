@@ -20,7 +20,9 @@ export function guide({ get, ST, snd, write, quiet }) {
     { id: 'traits', when: s => s.foot && s.place === 'school' && s.step >= 5 && s.t === 1, t: () => 'School raises your <b>Wits</b>. You have five traits, and each one helps your team in fights', s: 9 },
     { id: 'time', when: s => s.foot && s.day && s.place !== 'room' && s.t === 1 && !seen('deeds') && seen('train'), t: () => 'A <b>flame</b> means there is something to do there. A <b>coin</b> means a job or a shop. Go and look', done: s => s.acts > at.acts, s: 10 },
     { id: 'shops', when: s => s.foot && s.place === 'town' && s.step >= 5, t: () => 'The <b>chemist</b> sells healing items. <b>Mended Here</b> sells gear', s: 9 },
-    { id: 'jump', when: s => s.foot && s.place === 'lobby', t: s => 'Walk to the hole and jump in', done: s => s.place !== 'lobby' },
+    /* once a teleporter is on, that is the way back down, and not the hole */
+    { id: 'desk', when: s => s.foot && s.place === 'lobby' && s.gate, t: s => `Stand on the <b>teleporter</b> under the big desk and ${s.touch ? 'tap <b>Use</b>' : 'press ' + k('Space')}. It takes you back to <b>floor ${s.gate}</b>`, done: s => s.place !== 'lobby' },
+    { id: 'jump', when: s => s.foot && s.place === 'lobby' && !s.gate, t: s => 'Walk to the hole and jump in', done: s => s.place !== 'lobby' },
     /* ---- a fight */
     { id: 'turn', f: 1, when: s => s.mode === 'menu', t: s => s.touch ? 'It\u2019s your turn. Tap <b>Summon</b> to use your cognito\u2019s skills' : `It\u2019s your turn. Press the key on a wing. Try ${k('E')} <b>Summon</b>`, done: s => s.mode === 'list' || s.mode === 'aim' },
     { id: 'skill', f: 1, side: 1, when: s => s.mode === 'list' && s.pan === '#skills', t: s => s.touch ? 'Skills cost <b>glow</b>, the purple bar. Tap one to pick it, and again to use it' : `Skills cost <b>glow</b>, the purple bar. Pick with ${k('W')}${k('S')}, then ${k('Enter')}`, done: s => s.mode === 'aim' || s.mode === 'ally' },

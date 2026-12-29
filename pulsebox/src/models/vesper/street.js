@@ -153,6 +153,6 @@ export class Lobby extends Place {
     this.add(glows([...wicks, ...beads, [0, .9, 0, 3.6, '#0f5a48'], [0, RH - 1.6, -RZ + .5, 5.6, '#7a4a26']], uT)); }
   open(x, z) { return Math.abs(x) < RX - .5 && Math.abs(z) < RZ - .5 ? 1 : 0; }
   push(X, Z, r) { X = clamp(X, -RX + 1.1 + r, RX - 1.1 - r); Z = clamp(Z, -RZ + .5 + r, RZ - .5 - r); for (const [x, z, R] of [[0, 0, GR + .55], ...this.posts]) { const dx = X - x, dz = Z - z, d = Math.hypot(dx, dz), q = R + r * .7; if (d < q && d > 1e-4) { X = x + dx / d * q; Z = z + dz / d * q; } } return [X, Z]; }
-  near(x, z) { return this.lit && Math.hypot(x, z - 8.7) < 1.9 ? { k: 'desk', t: 'Use the teleporter', b: 'Use' } : Math.hypot(x, z) < 5 ? { k: 'gate', t: 'Jump in', b: 'Jump' } : z < -RZ + 3.4 && Math.abs(x) < 2.8 ? { k: 'street', t: 'Go back outside', b: 'Leave' } : null; }
+  near(x, z) { return this.lit && Math.hypot(x, z - 8.7) < 1.9 ? { k: 'desk', t: 'Use the teleporter', b: 'Use' } : Math.hypot(x, z) < 5 ? { k: 'gate', t: this.lit ? 'Jump in, back to floor 1' : 'Jump in', b: 'Jump' } : z < -RZ + 3.4 && Math.abs(x) < 2.8 ? { k: 'street', t: 'Go back outside', b: 'Leave' } : null; }
   step() {}
 }
