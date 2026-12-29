@@ -36,7 +36,7 @@ export function guide({ get, ST, snd, write, quiet }) {
     /* the first one he walks up to. near: how far off the closest one he can see is */
     { id: 'strike', when: s => s.told && s.place === 'halls' && (s.halls ? s.near < (now ? 19 : 14) : !!now), t: s => `That dark shape is a <b>monster</b>. Walk up to it and ${s.touch ? 'tap <b>Strike</b>' : 'press ' + k('Space')} to <b>attack</b>`, done: s => s.fight },
     { id: 'sneak', when: s => s.halls && s.told && seen('strike'), t: s => `Sneak up <b>behind</b> a dark shape and ${s.touch ? 'tap <b>Strike</b>' : 'press ' + k('Space')} to get the first hit`, s: 12 },
-    { id: 'jars', when: s => s.halls && s.told && seen('sneak'), t: () => 'Glowing <b>jars</b> hold useful things. They show up on your map', s: 9 },
+    { id: 'jars', when: s => s.halls && s.told && seen('sneak'), t: () => 'Things <b>glowing on stands</b> are useful, so take them. They show up on your map', s: 9 },
     { id: 'down', when: s => s.halls && s.told && seen('jars'), t: () => 'Find the <b>stairs</b> to go down. They heal you a little. Every eighth floor has a <b>teleporter</b>, and something guarding it', s: 10 }
   ];
   const hide = () => { e.classList.remove('in'); now = null; gap = .7; };
