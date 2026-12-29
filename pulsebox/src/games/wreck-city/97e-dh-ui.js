@@ -677,10 +677,10 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
   // the home card's picture: your own fortress on a stretch of road, rendered once (again when it changes)
   // The picture is kept on the device, so the home screen shows it straight away next time instead of waiting for the
   // 3D renderer to load (until a first one is made, a picture of the starting fortress built into the game is shown)
-  const DHC = { k: '', busy: false }, DHC_KEY = 'deb-dh-card';
-  const dhCardKey = () => { const d = dhS(); return d ? DH.ver + ':' + JSON.stringify(d.cos) + d.tier + ':' + (d.skin || '') : ''; };
+  const DHC = { k: '', busy: false }, DHC_KEY = 'deb-dh-card', DHC_V = 3;   // DHC_V: raise it whenever the scene changes, so saved pictures are made again
+  const dhCardKey = () => { const d = dhS(); return d ? DHC_V + ':' + DH.ver + ':' + JSON.stringify(d.cos) + d.tier + ':' + (d.skin || '') : ''; };
   function dhCardSaved() { try { const o = JSON.parse(localStorage.getItem(DHC_KEY) || 'null'); return o && typeof o.u === 'string' && o.u.startsWith('data:image/') ? o : null; } catch (e) { return null; } }
-  function dhCardPic() { const o = dhCardSaved(); return `<img src="${o ? o.u : DH_CARD0}" alt="">`; }
+  function dhCardPic() { const o = dhCardSaved(); return `<img src="${o && String(o.k).startsWith(DHC_V + ':') ? o.u : DH_CARD0}" alt="">`; }   // an out-of-date saved picture gives way to the built-in one at once
   function dhCardArt() {
     const el = document.getElementById('wcDhArt'); if (!el || DH.on || DHC.busy) return;
     const k = dhCardKey(); if (!el.querySelector('img')) el.innerHTML = dhCardPic();
