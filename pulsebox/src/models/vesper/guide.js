@@ -14,7 +14,7 @@ export function guide({ get, ST, snd, write, quiet }) {
     { id: 'look', when: s => s.foot && s.day && s.place !== 'room', t: s => s.touch ? 'Drag on the <b>right</b> side to look around' : `Move the ${k('mouse')} to look around`, done: s => Math.abs(s.cy - at.cy) > .7 },
     { id: 'run', when: s => s.foot && s.day && s.place !== 'room' && seen('look'), t: s => s.touch ? 'Tap <b>Sprint</b> to run faster' : `Hold ${k('Shift')} to sprint`, done: s => (at.d += s.v > 5.6 ? s.went : 0) > 5 },
     { id: 'train', when: s => s.foot && s.place === 'school' && s.t === 1, t: () => 'The <b>front doors</b> are at the end of the hall. Trains leave from there', done: s => s.place !== 'school', s: 30 },
-    { id: 'menu', when: s => s.foot && s.day && s.place !== 'room' && s.step >= 2 && seen('run'), t: s => s.touch ? 'The button in the corner opens your <b>menu</b>' : `Press ${k('Esc')} for your menu: friends, items, traits and settings`, done: s => s.held, s: 12 },
+    { id: 'menu', when: s => s.foot && s.day && s.place !== 'room' && s.step >= 2 && seen('run'), t: s => s.touch ? '<b>Menu</b>, in the corner, has your friends, items, traits and settings' : `Press ${k('Esc')} for your menu: friends, items, traits and settings`, done: s => s.held, s: 12 },
     { id: 'phone', when: s => s.foot && s.day && s.step >= 2 && s.place !== 'room' && seen('look'), t: s => `Not sure what to do? ${s.touch ? 'Tap your <b>phone</b>' : 'Press ' + k('P') + ' for your <b>phone</b>'}. It has your plan, and what you\u2019ve found out`, done: s => s.rang > at.rang, s: 11 },
     { id: 'moth', when: s => s.moth, t: () => 'Follow the little <b>moth</b>. It knows the way', s: 8 },
     { id: 'traits', when: s => s.foot && s.place === 'school' && s.step >= 5 && s.t === 1, t: () => 'School raises your <b>Wits</b>. You have five traits, and each one helps your team in fights', s: 9 },
@@ -36,7 +36,7 @@ export function guide({ get, ST, snd, write, quiet }) {
     /* the first one he walks up to. near: how far off the closest one he can see is */
     { id: 'strike', when: s => s.told && s.place === 'halls' && (s.halls ? s.near < (now ? 19 : 14) : !!now), t: s => `That dark shape is a <b>monster</b>. Walk up to it and ${s.touch ? 'tap <b>Strike</b>' : 'press ' + k('Space')} to <b>attack</b>`, done: s => s.fight },
     { id: 'sneak', when: s => s.halls && s.told && seen('strike'), t: s => `Sneak up <b>behind</b> a dark shape and ${s.touch ? 'tap <b>Strike</b>' : 'press ' + k('Space')} to get the first hit`, s: 12 },
-    { id: 'mend', when: s => s.halls && s.told && s.hp < .6, t: s => `Someone\u2019s hurt. ${s.touch ? 'Tap the button in the corner' : 'Press ' + k('Esc')}, then <b>Items</b>, to heal them`, done: s => s.held, s: 10 },
+    { id: 'mend', when: s => s.halls && s.told && s.hp < .6, t: s => `Someone\u2019s hurt. ${s.touch ? 'Tap <b>Menu</b>' : 'Press ' + k('Esc')}, then <b>Items</b>, to heal them`, done: s => s.held, s: 10 },
     { id: 'jars', when: s => s.halls && s.told && seen('sneak'), t: () => 'Things <b>glowing on stands</b> are useful, so take them. They show up on your map', s: 9 },
     { id: 'down', when: s => s.halls && s.told && seen('jars'), t: () => 'Find the <b>stairs</b> to go down. They heal you a little. Every eighth floor has a <b>teleporter</b>, and something guarding it', s: 10 }
   ];
