@@ -26,6 +26,7 @@ export function guide({ get, ST, snd, write, quiet }) {
     { id: 'skill', f: 1, side: 1, when: s => s.mode === 'list' && s.pan === '#skills', t: s => s.touch ? 'Skills cost <b>glow</b>, the purple bar. Tap one to pick it, and again to use it' : `Skills cost <b>glow</b>, the purple bar. Pick with ${k('W')}${k('S')}, then ${k('Enter')}`, done: s => s.mode === 'aim' || s.mode === 'ally' },
     { id: 'aim', f: 1, when: s => s.mode === 'aim', t: s => s.touch ? 'Tap an enemy to choose it, then tap <b>Strike</b>' : `${k('A')}${k('D')} choose who to hit. ${k('Enter')} to strike`, done: s => s.mode !== 'aim' },
     { id: 'weak', f: 1, when: s => s.weak, t: () => 'That was a <b>weak spot</b>! It falls over, and you get another turn', s: 6 },
+    { id: 'allout', f: 1, when: s => s.mode === 'menu' && s.allout, t: () => 'New: knock <b>every</b> enemy down by hitting weak spots, and you can all attack together', s: 10 },
     { id: 'eyes', f: 1, when: s => s.mode === 'menu' && seen('aim') && s.turn > 2, t: () => 'Every enemy is weak to something. The <b>eyes</b> under its name open when you find out what', s: 9 },
     { id: 'steal', f: 1, when: s => s.mode === 'menu' && s.gl < .45, t: s => `Low on glow? ${s.touch ? 'Tap the third wing' : k('Q')} to steal some back`, done: s => s.mode !== 'menu', s: 9 },
     { id: 'heal', f: 1, when: s => s.mode === 'menu' && s.hp < .5, t: s => `Someone\u2019s hurt. ${s.touch ? 'Tap <b>Items</b>' : k('R')} to use an item`, done: s => s.mode !== 'menu', s: 9 },
