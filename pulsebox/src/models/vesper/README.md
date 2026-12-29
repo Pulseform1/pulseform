@@ -111,6 +111,7 @@ In the game: Old Gatebreaker (Harrow, `cog.js`), Judge Bogwick the toad (Gus) an
 `hold.js`: Esc, Tab, or the button on a phone. `halt()` in `battle.js` stops everything (`HOOK.hold`: nothing is stepped or drawn), hands over a picture of the world, and starts it again. `sitter()` takes Vesper's picture (the bow, cape out) once behind the loading curtain, in both sets of clothes. `hold()` paints a flat canvas (world in violet, the wing with rings on it, him) and puts words on top: `LIST`. Crew, Pockets (things can be used from here), Controls and Settings (shared with the front page: `PANELS`, `knobs()` in `title.js`), Title (`home_()` puts everything back), Carry on. The staging (freeze, flood, sweep, silhouette, big word) follows the genre; the picture, shapes, letters and colours are ours, and must stay so.
 
 ## The line: home, school, town, Downtown
+Each place has its name under it (drawn in `paint`, last). The night song is checked by `night.cjs`: every stop by train, and out of the tower both ways.
 
 The game starts in his room, beside the bed (`room.js`); the first time he goes out you see the neighbourhood from above. `suburb.js` is Hollyhock Row, a small crammed neighbourhood late in the afternoon: `LANES` is where you can walk, `PLOTS` is one row per house, and each house is made from its plot. His own house is the blue one at the bottom of the lane with the moth window.
 
@@ -270,6 +271,8 @@ Nobody knows anything they have not seen, been told, or worked out. `PAGES` in s
 `guided.cjs first | learn | pages | way | come:gear | tele | last | end` plays each of these.
 
 Checks (they expect the built page in /tmp/vesper): `maps.cjs out WxH[t] place:step:part:day` the map, `prime.cjs` the first-time pages, `hall.cjs out scene n` scenes in the Keep from awkward spots, `eyes.cjs out who moods` faces close up from all round, `bed.cjs` the bed and the cat, `land.cjs out` the first way down and both first cognitos, `wisp.cjs`, `flick.cjs lamp1|walk|moon1` the lights going out; `clip.cjs cast wear [moves]` measures how far hands and arms go into the rest of somebody, played for real; `desk.cjs cast:move:turn:shift` does the same with the desk and chair; `moods.cjs` draws every mood; `jar.cjs level 1` plays the Nightjar; `bits.cjs out scene:place:x:z:dir` plays single scenes; `tale.cjs day [skip]` plays a day with real keys (5 to 8: the sixteen days, Gus, the full moon, the morning after; `LOSE=1` loses the first try), takes pictures, and lists anybody standing in something or with a hand in somebody else.
+
+**The first few days** `tale.early()` keeps everything that raises a trait or pays out of reach ("Maybe later") until Harrow has shown him round Town (`learn1`, `tut` 2). Sleep and the two shops always work, the map only marks the shops, and the tip about flames waits as well. `guided.cjs early`.
 
 ### The second month (story2.js)
 `ST.step` 20 to 30, from the Monday after the first full moon to the second one (`TOLD` is 30). story.js puts these scenes in with its own; `two()` there says which month it is, and `NEED2` how many nights have to be left.
