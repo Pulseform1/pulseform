@@ -162,7 +162,7 @@ Bogwick and Emberwick are in the game; the other four are spare. To use one: `./
 
 Sound: everything goes through `music.n.out`, whose level is `music.level()` (volume squared, or nothing when off). The speaker opens the slider; M is on and off, minus and equals are down and up. Both are remembered in the browser.
 
-Passing the light (`ours_`, `SWAP`, `toss` in `battle.js`): the big blow of a skill landing on a weakness, on something still on its feet, earns another go, finishing blows included. If anyone else is standing, a sixth wing, gold, fades into the menu (key T), and picking it chooses a teammate the way any ally is chosen. Nobody can be handed it twice in one chain, and each hand-over adds `LIT` to what they hit for (`m.lit`), until the chain ends. Going again yourself adds nothing. An enemy already down gives nothing, so a chain always ends.
+Passing the light (`ours_`, `SWAP`, `toss` in `battle.js`): the big blow of a skill landing on a weakness, on something still on its feet, earns another go, finishing blows included. If anyone else is standing, a sixth wing, gold, opens in the menu with the others (key T), and picking it chooses a teammate the way any ally is chosen. Nobody can be handed it twice in one chain, and each hand-over adds `LIT` to what they hit for (`m.lit`), until the chain ends. Going again yourself adds nothing. An enemy already down gives nothing, so a chain always ends.
 
 ## Menus: what each part is
 
