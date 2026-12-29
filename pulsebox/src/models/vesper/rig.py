@@ -64,4 +64,4 @@ def weights(V, tags, name, torso):
             add(m & low, 'hips', 1-hipk); t2 = trunk*(1-fl); add(m, 'hips', t2*(1-sp)); add(m, 'spine', t2*sp*(1-ch)); add(m, 'chest', t2*ch)
     j = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, j, 1); w = w/np.maximum(w.sum(1, keepdims=True), 1e-6); zero = W.sum(1) < 1e-4
     if zero.any(): print('  unweighted points in', name, int(zero.sum())); w[zero] = (1, 0, 0, 0); j[zero, 0] = ID['chest']
-    return j.astype(np.uint8), np.round(w*255).astype(np.uint8)
+    q = np.round(w*255).astype(int); q[:, 0] += 255-q.sum(1); return j.astype(np.uint8), q.astype(np.uint8)   # the shares must come to exactly 255, or the point slides

@@ -1,5 +1,5 @@
 """The four of them on an ordinary evening: the same faces and the same skeleton, no masks, everyday clothes. light on purpose, because they only walk down a street in these.
-python plain.py vesper|tawny|harrow|pip out.bin"""
+python plain.py vesper|harrow out.bin   (Rosette and Gus: people.py)"""
 import sys, os, json
 WHO, FILE = sys.argv[1], sys.argv[2]; os.environ['DETAIL'] = '.15'; here = os.path.dirname(os.path.abspath(__file__)); NS_ = globals()
 VS, CS = (open(os.path.join(here, f)).read().split('\n') for f in ('vesper.py', 'crew.py'))
@@ -9,7 +9,7 @@ def run(code, *swap):
     for x, y in swap: assert x in code, x; code = code.replace(x, y)
     exec(compile(code, 'cut', 'exec'), NS_)
 run(cut('import sys', '# ---------------------------------------------------------------- legs and boots'))
-run(cut('rng = ', '# ================================================================ TAWNY', CS), ('pip=35)', 'pip=35, vesper=4)'), ('(1.51, .84)])', '(1.51, .84)], vesper=[(.9, 1), (1.5, 1)])'), ('pip=.90)', 'pip=.90, vesper=1)'))
+run(cut('rng = ', '# ================================================================ POPPY', CS), ('gus=36)', 'gus=36, vesper=4)'), ('(1.51, 1.02)])', '(1.51, 1.02)], vesper=[(.9, 1), (1.5, 1)])'), ('gus=1.12)', 'gus=1.12, vesper=1)'))
 V_ = WHO == 'vesper'; FINE = 1; LOOKS = {}
 def wear(name, lit, shade): LOOKS[name] = (lit, shade)
 # ---------------------------------------------------------------- everyday things to wear, made once and cut to fit
@@ -49,34 +49,21 @@ if H_:   # a work jacket, a grey shirt, boots that have seen things
     wear('denim', '#39404f', '#151a24'); wear('kicks', '#a8713f', '#52301f'); wear('soles', '#e9dcc2', '#93847c'); wear('tee', '#aeb4c0', '#5f6577'); wear('jacket', '#8d4a30', '#431d1c'); wear('lining', '#e8dcc6', '#93847c')
     jeans(.088, .074, .068, hip=.90); shoes(1.12, 1.18, .032, .150); tee(o=.010); top('jacket', .030, [.092, .083, .070], .895, neck=1.53, open_=.066, hole=.100, tris=7600, cutw=(.128, .134, .146)); cuffs('jacket', .060); TAG = 'trunk'
     for s in (-1, 1): put('lining', strand([(s*.004, 1.532, -.106), (s*.084, 1.526, -.058), (s*.110, 1.494, .030), (s*.097, 1.430, .108), (s*.081, 1.35, .140)], .040, .016, lambda c: np.array([c[0]*3, .9, c[2]+.3]), 14, 6, lambda t: 1-.55*t))
-if P_:   # a jumper made for somebody twice the size
-    wear('denim', '#2f2d3d', '#0e0d16'); wear('kicks', '#fbf8ff', '#a9a3c0'); wear('soles', '#ff8fc4', '#a8447c'); wear('knit', '#f26fac', '#97306e'); wear('stripe2', '#fff3f8', '#c39ab8')
-    jeans(.066, .046, .042); shoes(1.10, 1.22, .040, .135); f = top('knit', .030, [.082, .080, .074], .885, neck=1.512, hole=.066, tris=7600); cuffs('knit', .064, .96); ring('knit', 1.506, .070, .0150)
-    for y0 in (1.05, 1.17, 1.29): put('stripe2', mesh(lambda p: np.maximum(np.abs(f(p)-.0012)-.0028, np.maximum(np.abs(p[..., 1]-y0)-.022, np.abs(p[..., 0])-.215+.25*np.abs(p[..., 1]-1.2))), (-.24, y0-.03, -.22), (.24, y0+.03, .22), .0056, 1000))
-if T_:   # soft things, in autumn colours
-    wear('denim', '#2a7376', '#0f3440'); wear('kicks', '#8a5a3c', '#3f231d'); wear('soles', '#ead9bc', '#93827a'); wear('tee', '#fbf0da', '#b39a92'); wear('knit', '#e39a3f', '#8a4a24')
-    jeans(.092, .086, .108, .085); shoes(.95, 1, .016, .10); tee(o=.012); top('knit', .024, [.072, .066, .072], .900, open_=.040, hole=.082, tris=7600); ring('tee', 1.512, .066, .0135)
 # ---------------------------------------------------------------- heads: the masks stay at home
 TAG = 'auto'; FINE = .15; thin = lambda s: s.replace('22, 8)', '15, 7)').replace('26, 8,', '18, 7,')
 if V_: run(cut('# ================================================================ head', '# ---- the moth mask')); HS = 1
-else: s = cut('head = cut(', 'def holes(', CS); run(s[:s.index('kit = cut(')].replace("'# ---- the moth mask')", "'# ---- the moth mask')")); HS = dict(tawny=1.03, harrow=1.0, pip=1.10)[WHO]
+else: s = cut('head = cut(', 'def holes(', CS); run(s[:s.index('kit = cut(')].replace("'# ---- the moth mask')", "'# ---- the moth mask')")); HS = dict(poppy=1.07, harrow=1.0, gus=1.05)[WHO]
 run(cut('def lines(', 'def on(', CS)); run(cut('def brows(', 'def shell(', CS)); hair = cut("TAG = 'hair'", '# back and sides')
 crew = lambda a, b: '\n'.join(l[4:] for l in cut(a, b, CS).split('\n'))
 if V_:
     run(thin(cut('# ---- hair', '# earring'))); TAG = 'head'; brows([(.0125, .0185), (.026, .0245), (.040, .0265), (.054, .0195)], .0030)
 if H_: run(thin(crew("    run(hair[:hair.index(\"H.append(('hair'\")]); H.append(('hair', mesh(lambda p: np.maximum(ell(p, tuple(C), tuple(Rr+.0065))", "    TAG = 'head'; shell('mask'"))); TAG = 'head'; brows([(.0130, .0134), (.028, .0174), (.045, .0186), (.063, .0130)], .0056)
-if T_: run(thin(crew("    run(hair[:hair.index(\"H.append(('hair'\")]); TAG = 'head'; q0", "    for i, (x, y, z, r_)"))); TAG = 'head'; brows([(.014, .0260), (.028, .0320), (.043, .0325), (.056, .0265)], .0026)
-if P_:
-    run(thin(crew("    run(hair[:hair.index(\"H.append(('hair'\")]); H.append(('hair', mesh(lambda p: np.maximum(ell(p, tuple(C), tuple(Rr+.007))", "    TAG = 'head'"))); TAG = 'hair'
-    for el, ln, off, cnt in ((-30, .060, .010, 9), (-4, .062, .018, 9), (24, .058, .026, 7)):   # what the hood always hid: short, soft and all over the place
-        for i in range(cnt): a = 78+204*(i+.5)/cnt; r = np.radians(a); j = rng.uniform(-1, 1, 3); lock(a+j[0]*8, a, 78, el+j[1]*6, off, (np.sin(r)*.030, -ln*(1+.2*j[2]), np.cos(r)*.030), .034, .012, 4, bend=(np.sin(r)*.010, .004, np.cos(r)*.010))
-    TAG = 'head'; brows([(.014, .0250), (.027, .0300), (.041, .0300), (.052, .0250)], .0024)
 TAG = 'auto'
 for name, q, t in H: v = np.array(q[0], np.float32).copy(); v[:, :2] *= HS; v[:, 2] = (v[:, 2]+.02)*HS-.02; put(name, move((v,)+tuple(q[1:]), o=(0, 1.673, .004)), tag=t)
 # ---------------------------------------------------------------- one small file: the same layout as pack.py, with each thing's two colours beside it
 from rig import weights
 BASE = dict(skin='f3d3c0', hair='cfc6ea', gold='d9a441', mint='7fe0bd', trim2='5fd0aa', white='ffffff', iris='4fd6a4', iris2='1b6b5c', pupil='10222a', shine='ffffff', lash='2a1c33', lips='a9605c'); head = []; blob = b''
 for n in sorted(OUT):
-    v, t, nn = OUT[n][:3]; nm = 'boots' if n in ('kicks', 'soles') else 'trousers' if n == 'denim' else n; j, w = weights(v, [t_ for t_, k in TAGS[n] for _ in range(k)], nm, torso); lo, hi = v.min(0), v.max(0); q = np.round((v-lo)/np.maximum(hi-lo, 1e-9)*65535).astype(np.uint16); m = np.round(np.clip(nn, -1, 1)*127).astype(np.int8)
+    v, t, nn = OUT[n][:3]; nm = 'boots' if n in ('kicks', 'soles') else 'trousers' if n in ('denim', 'tights') else n; j, w = weights(v, [t_ for t_, k in TAGS[n] for _ in range(k)], nm, torso); lo, hi = v.min(0), v.max(0); q = np.round((v-lo)/np.maximum(hi-lo, 1e-9)*65535).astype(np.uint16); m = np.round(np.clip(nn, -1, 1)*127).astype(np.int8)
     blob += b''.join([np.concatenate([q, np.zeros((len(q), 1), np.uint16)], 1).tobytes(), np.concatenate([m, np.zeros((len(m), 1), np.int8)], 1).tobytes(), t.astype(np.uint32).tobytes(), j.tobytes(), w.tobytes()]); l = LOOKS.get(n); head.append(dict(n=n, c=l[0][1:] if l else BASE[n], s=l[1] if l else None, lo=lo.tolist(), hi=hi.tolist(), nv=len(v), nt=len(t), uv=False))
 h = json.dumps(dict(parts=head)).encode(); h += b' '*(-len(h) % 4); open(FILE, 'wb').write(len(h).to_bytes(4, 'little')+h+blob); print(WHO, sum(p['nt'] for p in head), 'triangles', len(blob), 'bytes')
