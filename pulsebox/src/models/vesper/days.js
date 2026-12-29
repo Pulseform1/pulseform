@@ -7,8 +7,8 @@ const START = [2026, 9, 5], DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', '
 export const date = d => { const q = new Date(START[0], START[1], START[2] + d), w = q.getDay(); return { d, w, n: q.getDate(), m: q.getMonth(), y: q.getFullYear(), day: DOW[w], short: DOW[w].slice(0, 3), month: MON[q.getMonth()], free: w === 0 || w === 6 }; };
 /* twenty-eight days from one new moon to the next. 0 new, .5 full. the first full one is on the 24th */
 export const moon = d => ((d - 19 + 14) % 28 + 28) % 28 / 28, full = d => moon(d) === .5, toFull = d => ((19 - d) % 28 + 28) % 28;
-/* rain, decided long ago, never on the first two days */
-export const rain = d => { if (d < 2) return false; const s = Math.sin(d * 78.233 + 4.1) * 43758.5453; return s - Math.floor(s) < .27; };
+/* rain, decided long ago, never on the first two days or under a full moon */
+export const rain = d => { if (d < 2 || full(d)) return false; const s = Math.sin(d * 78.233 + 4.1) * 43758.5453; return s - Math.floor(s) < .27; };
 
 export const STEP = [0, 8, 22, 42, 70];
 export const TRAITS = [

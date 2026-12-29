@@ -12,9 +12,9 @@ export const STATS = [['hp', 'HP', 480], ['gl', 'Glow', 330], ['str', 'Strength'
 export const stat = (m, k, was) => k === 'hp' ? was ? was.hp : m.mhp : k === 'gl' ? was ? was.gl : m.mgl : Math.round(GROW[m.id][k][0] + GROW[m.id][k][1] * ((was ? was.l : m.lv.l) - 1));
 export const force = (m, el) => .20 + .0165 * stat(m, el === 'none' || el === 'slash' || el === 'hit' ? 'str' : 'mag'), guard = m => Math.max(.7, 1 - .005 * (stat(m, 'grd') - 5));
 /* how tall the tower is, and how often there is a teleporter with something guarding it. everything that depends on how deep they are was worked out in five steps; rung() says which of the five a floor is (between two of them, usually), and slide() reads a table there */
-export const FLOORS = 16, GATE = 8, rung = n => 1 + (Math.max(1, Math.min(n, FLOORS)) - 1) * 4 / (FLOORS - 1), slide = (T, n) => { const r = rung(n) - 1, i = Math.floor(r); return T[i] + (T[Math.min(4, i + 1)] - T[i]) * (r - i); }, each = T => Array.from({ length: FLOORS }, (_, i) => slide(T, i + 1));
+export const FLOORS = 16, LAST = 32 /* the second month: sixteen more, under the Warden's vault */, GATE = 8, rung = n => 1 + (Math.max(1, Math.min(n, FLOORS)) - 1) * 4 / (FLOORS - 1), slide = (T, n) => { const r = rung(n) - 1, i = Math.floor(r); return T[i] + (T[Math.min(4, i + 1)] - T[i]) * (r - i); }, each = (T, end) => Array.from({ length: LAST }, (_, i) => i < FLOORS ? slide(T, i + 1) : T[4] + (end - T[4]) * (i + 1 - FLOORS) / (LAST - FLOORS));
 /* the other side, by floor */
-export const HARD = each([.22, .50, .80, 1.1, 1.38]), HURT = each([.33, .72, 1.10, 1.43, 1.65]), WORTH = each([.75, .85, .95, 1.1, 1.3]), PORTER = 2.4, BOSS = { hp: 2300, wick: 285, hurt: .72 };
+export const HARD = each([.22, .50, .80, 1.1, 1.38], 2.5), HURT = each([.33, .72, 1.10, 1.43, 1.65], 2.5), WORTH = each([.75, .85, .95, 1.1, 1.3], 2.8).map((w, i) => i < FLOORS ? w : w * 1.5), PORTER = 2.4, BOSS = { hp: 2300, wick: 285, hurt: .72 };
 export const spoils = (hp, floor) => 12 * WORTH[floor - 1] * hp / 480;
 
 /* ---------------------------------------------------------------- the moves. each row: level, id, name, what it looks like (summon.js), kind, strength, and anything else
