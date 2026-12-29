@@ -209,7 +209,7 @@ body:has(#wcWheel:not([hidden])) #wcTapPill{display:none!important}
       <div class="wc-head"><div class="wc-title intro" id="wcTitle" title="Tap me"><img class="wc-logo" src="${LOGO_IMG}" alt="Dead End 3D Blvd" draggable="false"><div class="wc-lane"></div></div>
       <div class="wp-bar" id="wcStats" role="button" aria-label="Your profile and stats"></div></div>
       <div class="wc-modes">
-        <div class="wc-mode city" id="wcCity">${h3Html('city', 'h_city', ART_CITY)}<span class="mc-t">ZOMBIE TOWN</span><span class="mc-s">Free roam · Missions · Dead cops</span><span class="mc-r" id="wcBestC"></span>
+        <div class="wc-mode city" id="wcCity">${h3Html('city', 'h_city car:sedan|#8a5a3a car:taxi| car:compact|#6cc4ff', ART_CITY)}<span class="mc-t">ZOMBIE TOWN</span><span class="mc-s">Free roam · Missions · Dead cops</span><span class="mc-r" id="wcBestC"></span>
           <div class="mc-ch"><button class="mc-chip" data-c="dist" id="wcDist"></button><button class="mc-chip" data-c="modes">${IC('grid')}<span class="l1">More modes</span><span class="l2">Modes</span></button></div>
           <button class="mc-play" id="bPlay">PLAY ${IC('play')}</button></div>
         <div class="wc-mode zed" id="wcZed">${h3Html('zed', 'h_zed h_hand h_dirt h_bat', ART_ZED)}<span class="mc-t">ENDLESS<br>WAVES</span><span class="mc-s">Wave after wave · Bosses</span><span class="mc-r" id="wcBestZ"></span>
