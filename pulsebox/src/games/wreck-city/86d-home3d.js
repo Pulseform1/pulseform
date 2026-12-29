@@ -12,7 +12,8 @@
     city: u => `<svg class="mc-art" viewBox="-280 0 540 160" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle cx="120" cy="64" r="58" fill="#ffc56a" opacity=".22"/><circle cx="120" cy="64" r="26" fill="#ffd890" opacity=".35"/>
 <image href="${u[0]}" x="-280" y="0" width="540" height="160"/>
 <g class="mc-lamp"><path d="M221 70l-32 72h64z" fill="#ffe9a0" opacity=".2"/></g>
-<g class="mc-smoke" fill="#8a8f99" opacity=".55"><circle cx="150" cy="104" r="6"/><circle cx="156" cy="94" r="8"/><circle cx="164" cy="82" r="10"/></g></svg>`,
+<image href="${u[1]}" x="16" y="124" width="76" height="32"/><image href="${u[2]}" x="-236" y="126" width="72" height="30"/><image href="${u[3]}" x="-60" y="128" width="66" height="28"/>
+<g class="mc-smoke" fill="#8a8f99" opacity=".55"><circle cx="84" cy="124" r="5"/><circle cx="89" cy="114" r="7"/><circle cx="96" cy="102" r="9"/></g></svg>`,
     // Endless Waves: the moon's glow, the 3D graveyard, bats flapping across, eyes blinking, the hand clawing out of its dirt
     zed: u => `<svg class="mc-art zart" viewBox="-300 0 520 160" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
 <defs><radialGradient id="mcZMoon3" cx=".5" cy=".5" r=".5"><stop offset=".55" stop-color="#f4f7d0"/><stop offset=".7" stop-color="#d9ff9a" stop-opacity=".45"/><stop offset="1" stop-color="#b6ff6a" stop-opacity="0"/></radialGradient></defs>
@@ -152,8 +153,8 @@
       // with fire-lit windows (some with their tops blown off, vines climbing), then the street with its wrecks, a
       // burning barrel and the dead shambling along it. Fills the whole card, edge to edge.
       const P = ['#7a6e66', '#6a5e58', '#8a7a6a', '#5e5450', '#7d6a5a', '#665a52'], Hs = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
-      // the far skyline
-      for (let k = 0, x = -14.5; x < 13.5; k++) { const w = .9 + Hs(k, 1) * 1.3, ht = 2.6 + Hs(k, 2) * 3.4; h.bx(w, ht, .4, Hs(k, 3) < .5 ? '#3d2c27' : '#46322b', [x + w / 2, -7.2 + ht / 2, -3], 0, .03);
+      // the far skyline, low and broken
+      for (let k = 0, x = -14.5; x < 13.5; k++) { const w = .9 + Hs(k, 1) * 1.3, ht = 1.8 + Hs(k, 2) * 2.4; h.bx(w, ht, .4, Hs(k, 3) < .5 ? '#3d2c27' : '#46322b', [x + w / 2, -7.2 + ht / 2, -3], 0, .03);
         for (let r = 0; r < 4; r++) if (Hs(k, r + 9) < .25 && -7.2 + ht - .5 - r * .6 > -6.6) h.bx(.14, .18, .04, '*#ff9a3a', [x + w * (.3 + Hs(k, r) * .4), -7.2 + ht - .5 - r * .6, -2.78], 0, 0);
         if (Hs(k, 4) < .3) h.bx(.06, .9, .06, '#2e2220', [x + w * .6, -7.2 + ht + .45, -3], [0, 0, .2], 0);
         x += w + .05; }
@@ -177,20 +178,13 @@
             h.tu(pts, .055, '#3e7a32', 0, 0, 24); for (let q = 1; q < 6; q++) h.sp(.1, '#5a9a42', [pts[q * 3] + (q % 2 ? .11 : -.11), pts[q * 3 + 1], d / 2 + .12], [1.3, .7, .5]); }
           if (brk) for (let q = 0; q < 3; q++) h.bx(.05, .6 + Hs(k, q + 30) * .5, .05, '#4a3a30', [-w / 3 + q * w / 3, ht / 2 + .6, .1], [0, 0, (q - 1) * .25], 0);
         }); };
-      let x = -14.2; for (let k = 0; x < 13.5; k++) { const w = 1.5 + Hs(k, 5) * 1, ht = 3.2 + Hs(k, 6) * 2.9; blk(x + w / 2, w, ht, 1.25, k + 3); x += w + .25 + Hs(k, 14) * .3; }
+      // spread out, with empty lots between them (a broken fence, weeds, a heap of bricks)
+      let x = -13.6; for (let k = 0; x < 12.5; k++) { const w = 1.6 + Hs(k, 5) * 1.1, ht = 2.6 + Hs(k, 6) * 2.4; blk(x + w / 2, w, ht, 1.25, k + 3); x += w;
+        const gap = 1.1 + Hs(k, 14) * 1.8; if (gap > 1.8) { for (let q = 0; q < 5; q++) if (q !== 2) h.bx(.06, .7 - (q % 2) * .12, .06, '#3a3430', [x + .3 + q * (gap - .6) / 4, -7.05, .4], [0, 0, (q % 3 - 1) * .08], 0);
+          h.bx(gap - .5, .05, .05, '#3a3430', [x + gap / 2, -6.85, .4], [0, 0, .04], 0); for (let q = 0; q < 3; q++) h.cy(.02, .07, .35, '#4a6a32', [x + .4 + q * gap * .3, -7.2, .8], [0, 0, (q - 1) * .3], 5); }
+        x += gap; }
       // rubble along the foot of the blocks
-      for (let k = 0; k < 22; k++) h.bx(.25 + Hs(k, 40) * .3, .18 + Hs(k, 41) * .2, .25, P[k % P.length], [-13.8 + k * 1.25 + Hs(k, 42) * .5, -7.38, 1], [0, k * .7, k * .4], .03);
-      // a wreck on a burst tyre, hood sprung open, smoking (the smoke is drawn over the picture)
-      h.G([5.9, -6.95, 1.5], [.18, -.42, -.12], () => {
-        h.bx(3.5, .78, 1.55, '#8a5a3a', [0, 0, 0], 0, .2); h.bx(1.9, .72, 1.42, '#7d5236', [-.25, .68, 0], 0, .16);
-        h.bx(.06, .56, 1.2, '#1d2228', [.73, .7, 0], [0, 0, -.35], .02); for (const z of [-.72, .72]) { h.bx(.7, .48, .04, '#1d2228', [.18, .72, z], 0, .02); h.bx(.62, .48, .04, '#1d2228', [-.66, .72, z], 0, .02); }
-        h.bx(1.2, .07, 1.4, '#7d5236', [1.45, .62, 0], [0, 0, .7], .03); h.bx(.5, .3, .05, '#4a2a1a', [-1, .02, .79], 0, .03);
-        for (const [x2, z, on] of [[1.15, .78, 1], [-1.15, .78, 1], [1.15, -.78, 1], [-1.15, -.78, 0]]) if (on) { h.cy(.42, .42, .3, '#14161c', [x2, -.42, z], [Math.PI / 2, 0, 0], 18); h.cy(.16, .16, .32, '#6c7484', [x2, -.42, z], [Math.PI / 2, 0, 0], 12); }
-        h.bx(.4, .2, .3, '#14161c', [-1.2, -.6, -.6], [.2, .3, .5], .04); h.sp(.12, '*#ff5a3a', [-1.74, .05, .45]);
-      });
-      // a second wreck, on its side, further down the street
-      h.G([-11.3, -7.0, 1.4], [.1, .5, 1.45], () => { h.bx(2.5, .7, 1.25, '#4e5a62', [0, 0, 0], 0, .16); h.bx(1.4, .6, 1.15, '#46525a', [-.3, .58, 0], 0, .12);
-        for (const xx of [.85, -.85]) { h.cy(.33, .33, .26, '#14161c', [xx, -.38, .62], [Math.PI / 2, 0, 0], 16); h.cy(.13, .13, .28, '#6c7484', [xx, -.38, .62], [Math.PI / 2, 0, 0], 10); } });
+      for (let k = 0; k < 14; k++) h.bx(.25 + Hs(k, 40) * .3, .18 + Hs(k, 41) * .2, .25, P[k % P.length], [-13.8 + k * 1.9 + Hs(k, 42) * .6, -7.38, 1], [0, k * .7, k * .4], .03);
       // a burning barrel
       h.G([-3.4, -7.0, 1.6], [.15, 0, 0], () => { h.cy(.34, .34, .9, '#5a4a40', [0, 0, 0], 0, 14); for (const yy of [-.3, .3]) h.cy(.36, .36, .07, '#3a302c', [0, yy, 0], 0, 14);
         h.sp(.3, '*#ffb347', [0, .55, 0], [1, 1.3, 1], 0, 12); h.sp(.2, '*#ffe066', [.05, .75, .05], [1, 1.4, 1], 0, 10); h.sp(.12, '*#ff6a2a', [-.12, .9, 0], [1, 1.5, 1], 0, 8); });
@@ -200,7 +194,7 @@
         h.bx(.56 * s, .62 * s, .32 * s, sh, [0, 0, 0], [0, 0, .06], .05); h.bx(.42 * s, .4 * s, .4 * s, sk, [.03 * s, .52 * s, .04 * s], [.15, 0, -.1], .06);
         h.bx(.07 * s, .06 * s, .02 * s, '*#ff3a2a', [-.06 * s, .55 * s, .25 * s], 0, 0); h.bx(.07 * s, .06 * s, .02 * s, '*#ff3a2a', [.1 * s, .55 * s, .25 * s], 0, 0);
         for (const sd of [-1, 1]) h.bx(.16 * s, .16 * s, .62 * s, sk, [sd * .35 * s, .16 * s, .3 * s], [-.15, 0, 0], .03); });
-      zom(-6.4, 1.7, 1.05, '#8fbf6a', '#5a4a6a', .5); zom(-8.3, 1.4, .95, '#a9c47a', '#6a3a2a', .3); zom(1.2, 1.8, 1.1, '#7aa85a', '#4a5a6a', .6); zom(2.6, 1.3, .9, '#86b066', '#7a6a52', .2); zom(-.8, 1.5, 1, '#9ab86e', '#3a4a3a', .45);
+      zom(-6.4, 1.7, 1.05, '#8fbf6a', '#5a4a6a', .5); zom(4.9, 1.6, 1, '#86b066', '#7a6a52', -.3);
       // a toppled street sign and a fire hydrant
       h.G([-5.2, -7.3, 1.5], [0, .3, 1.3], () => { h.cy(.05, .05, 2, '#3a3f4b', [0, 0, 0], 0, 8); h.bx(.8, .5, .05, '#2f6b44', [0, 1, .05], 0, .02); h.bx(.55, .07, .06, '#e8efe8', [0, 1.05, .09], 0, .01); });
       h.G([8.6, -7.1, 1.4], [.15, 0, 0], () => { h.cy(.16, .18, .5, '#b0442a', [0, 0, 0], 0, 12); h.sp(.17, '#b0442a', [0, .27, 0], 0, 0, 10); h.cy(.07, .07, .5, '#9a3a24', [0, .05, 0], [0, 0, Math.PI / 2], 8); });
