@@ -197,7 +197,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
 .wc-mode.dh .mc-t{color:#ffb347}
 .wc-mode.dh .mc-s{color:#ffe0b8}
 .wc-mode.dh .mc-play{background:linear-gradient(#ffc56a,#ff962e 50%,#e0701a)!important}
-.wc-mode.dh .mc-art img{animation:dhCard 3.2s ease-in-out infinite}
+.wc-mode.dh .mc-art{width:100%}.wc-mode.dh .mc-art img{width:100%;max-width:none;object-fit:cover;object-position:center}
 @keyframes dhCard{50%{transform:translateY(-2px) rotate(-.4deg)}}
 @media (prefers-reduced-motion:reduce){.wc-mode.dh .mc-art img{animation:none}}
 .mc-play:active{box-shadow:0 1px 0 var(--u-ink)!important}

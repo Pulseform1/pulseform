@@ -695,10 +695,10 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
         for (const o of [F.hl, F.sh, F.dome]) if (o) o.visible = false;
         // the highway: a long stretch of cracked road between two concrete walls, lamps, a sign gantry ahead, wrecks
         // on the shoulders and the dead walking at you; your fortress drives up the middle of it
-        const FAR = -1, RW = F.half + 7, z0 = F.maxZ + 62, z1 = F.minZ - 66, LEN = z0 - z1, zc = (z0 + z1) / 2, geos = [];
+        const FAR = -1, RW = F.half + 7, zc0 = F.maxZ + 62, zc1 = F.minZ - 66, z0 = zc0 + 45, z1 = zc1 - 45, LEN = z0 - z1, zc = (z0 + z1) / 2, geos = [];
         const tex = DHW.M.road.map.clone(); tex.needsUpdate = true; tex.repeat.set(1, LEN / DH_RL); tex.offset.set(0, .37);
         const roadG = new THREE.BoxGeometry(RW * 2, .4, LEN); geos.push(roadG); const road = new THREE.Mesh(roadG, lam(0xb8b8bc, { map: tex })); road.position.set(0, -.2, zc); grp.add(road);
-        const shG = new THREE.BoxGeometry(RW * 2 + 20, .3, LEN); geos.push(shG); const sh = new THREE.Mesh(shG, toon(0x6e6258)); sh.position.set(0, -.5, zc); grp.add(sh);
+        const shG = new THREE.BoxGeometry(RW * 2 + 130, .3, LEN); geos.push(shG); const sh = new THREE.Mesh(shG, toon(0x6e6258)); sh.position.set(0, -.5, zc); grp.add(sh);
         const inst = (k, list, tint) => { const b = new GB(); DH_PROP[k](b); const g = b.build(); geos.push(g); const m = new THREE.InstancedMesh(g, DHW.M.v, list.length);
           m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 3).fill(1), 3);
           list.forEach((q, i) => { De.set(q[4] || 0, q[3] || 0, q[5] || 0); Dq.setFromEuler(De); m.setMatrixAt(i, Dm4.compose(Dv.set(q[0], q[1] || 0, q[2]), Dq, Ds.set(q[6] || 1, q[7] || q[6] || 1, q[6] || 1))); m.setColorAt(i, col(q[8] || tint || '#ffffff')); });
@@ -742,10 +742,22 @@ body:has(#dhUI:not([hidden])) #wcTapPill{display:none!important}
             if (i % 3 === 1) { const px = FAR * (RW + 2), lean = .18 * (R(i, 8) < .5 ? -1 : 1); dR(b, px, 4, z - 4, .22, 8, .22, '#4a3a30', 0, 0, lean); dR(b, px - Math.sin(lean) * 3.7, 7.4, z - 4, .12, .12, 2.4, '#4a3a30', lean, 0, 0); }
             if (i % 4 === 2) { const tx = -FAR * (RW + 3.5); dC(b, tx, 1.4, z - 2, .2, 2.8, '#3a2c24', .1, 0, 6); dR(b, tx + .5, 2.6, z - 2, .1, 1.4, .1, '#3a2c24', 0, 0, -.8); dR(b, tx - .4, 2.4, z - 2, .1, 1.1, .1, '#3a2c24', 0, 0, .9); }
           }
+          // and the city goes on, block after ruined block, to the edges of the picture: taller toward the back; on the
+          // near side each ruin is kept low enough for its distance that it never hides the road
+          for (const sd of [FAR, -FAR]) for (let j = 0; j < 5; j++) { let n = 0; for (let z = z0 - 2 - j * 3; z > z1 + 2; z -= 7 + R(j * 97 + n, 3 + (sd > 0 ? 1 : 0)) * 5, n++) {
+            const q = j * 1000 + n * 7 + (sd > 0 ? 500 : 0), off = 12 + j * 9 + R(q, 1) * 3, w = 4 + R(q, 2) * 4, d = 4 + R(q, 3) * 3;
+            const h = sd === FAR ? 3 + R(q, 4) * (5 + j * 1.6) : Math.min(2 + R(q, 4) * 6, (off - 4) * .45);
+            if (R(q, 5) < .82) shell(sd * (RW + off + w / 2), z, w, d, h, q); else heap(sd * (RW + off + 2), z, 1.5, q);
+            if (R(q, 6) < .5) heap(sd * (RW + off - 3), z - 4, .8, q + 3);
+            if (sd === FAR && R(q, 7) < .12) { const px = sd * (RW + off - 2); dR(b, px, 4.5, z - 3, .24, 9, .24, '#4a3a30', 0, 0, .15); } } }
           const g = b.build(); geos.push(g); grp.add(new THREE.Mesh(g, toon(0xffffff, { vertexColors: true }))); }
         F.wheels.forEach((w, i) => F.wm.setMatrixAt(i, Dm4.compose(Dv.set(w[0], w[1], w[2]), Dq.set(0, 0, 0, 1), Ds.set(w[3], F.wr, F.wr)))); F.wm.instanceMatrix.needsUpdate = true;
         grp.rotation.set(.55, -1.32, 0);
-        const c = g3Shoot(grp, geos, 820, 240, .98); grp.remove(F.g); DHW.fortV = -1; tex.dispose();
+        // framed on the road itself (as before), so the city fills the whole card around it and runs off its edges
+        const pg = new THREE.BoxGeometry(RW * 2 + 2, 1, zc0 - zc1), pm = new THREE.Mesh(pg); pm.position.set(0, 0, (zc0 + zc1) / 2); grp.add(pm); grp.updateMatrixWorld(true);
+        const bb = new THREE.Box3().setFromObject(pm); grp.remove(pm); pg.dispose();
+        const hw = (bb.max.x - bb.min.x) / 2 / .98, hh = hw * 240 / 820, cx = (bb.min.x + bb.max.x) / 2, cy = (bb.min.y + bb.max.y) / 2 + hh * .08;
+        const c = g3Shoot(grp, geos, 820, 240, [cx - hw, cy - hh, cx + hw, cy + hh]); grp.remove(F.g); DHW.fortV = -1; tex.dispose();
         if (c) { const u = c.toDataURL(); el.innerHTML = `<img src="${u}" alt="">`; DHC.k = k; try { localStorage.setItem(DHC_KEY, JSON.stringify({ k, u })); } catch (e) {} }
       } catch (e) { console.error('[DH] card', e); }
       DHC.busy = false;
