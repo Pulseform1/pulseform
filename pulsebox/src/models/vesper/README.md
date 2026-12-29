@@ -116,6 +116,7 @@ The game starts in his room, beside the bed (`room.js`); the first time he goes 
 
 - `homes.js`: the tools (`kit()`), the wall and glass shaders, and houses in five manners (`MANNER`: timbered cottage, painted boards, brick, modern, old shop-house). Walls are told what they are made of (`KIND`); rooms behind windows are worked out in the shader.
 - `K.row()` in `homes.js`: a terrace with no gaps in it. Every outdoor place is closed off with them, so there is nowhere to see past the last house. After moving anything near an edge, look all the way round from there.
+- `train.js`: the train menu. All four places are drawn as one long picture you pull along; the train waits where you are, and picking a place rides it there. `ride({ at, stops, aim, t, moon, odd, snd, low })` gives back `{ done, gone }`: `done` is the place picked, or null for staying. Still parts are painted once per stop (`ART`), moving parts every frame (`LIVE`). What each stop says is in `board` in battle.js. Check it with `node trainsee.cjs look|go|phone|side|shut [part of day]`.
 - `station.js`: the station, the train, the shops on the square, and the blue house.
 - Shadows: `bake()` in `suburb.js` draws everything that stands still once from where the sun is, and every shader asks that picture (`sees()`). Move something and it needs baking again.
 
