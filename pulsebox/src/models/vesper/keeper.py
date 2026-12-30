@@ -1,4 +1,4 @@
-"""The Keeper of the moth cage (cage.js): a man with black hair combed back and a short, neat mustache, sitting behind his desk. he is nobody's portrait. seen from the waist up, so there are no legs.
+"""Haren, the keeper of the moth cage (cage.js): a man with black hair combed back and a short, neat mustache, sitting behind his desk. he is nobody's portrait. seen from the waist up, so there are no legs.
 python keeper.py out.bin      the file: how long the header is, the header (json: parts, and where each one turns), then for every part its points, normals, colours and triangles"""
 import sys, json
 from sculpt import *

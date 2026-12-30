@@ -1,4 +1,4 @@
-/* The moth cage: a great birdcage hanging far above the clouds, the full moon behind it, and the Keeper at his desk at the far end. a place of its own, in no other one's lists yet. keeper.py sculpts him, cage.html is the page to look at it on (build-cage.sh).
+/* The moth cage: a great birdcage hanging far above the clouds, the full moon behind it, and Haren, its keeper, at his desk at the far end. a place of its own, in no other one's lists yet. keeper.py sculpts him, cage.html is the page to look at it on (build-cage.sh).
    const c = new Cage(bin); c.step(dt); R.render(c.scene, cam).   inside, +z is where you come in and -z is the moon. everything stands still in the world except the clouds, the moths and him. */
 import * as THREE from 'three';
 const PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, sm = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); }, col = h => new THREE.Color().setStyle(h, THREE.LinearSRGBColorSpace);
