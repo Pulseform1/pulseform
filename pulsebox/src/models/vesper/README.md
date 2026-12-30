@@ -291,6 +291,11 @@ Each plays once for each person and is remembered in `ST.flags` (`robe_<id>`, an
 - **first.js** is the acting: `a_see a_burn a_coil a_pose a_mine` for the clothes, `a_break a_call` for the cognito, different for each of the four. `HITS` is when the blows land.
 - Look at them with `node blaze.cjs robe|birth who W H times` and `node firsts.cjs who`.
 
+## The walk on the full moon (moonnight.js)
+`uMn` in street.js is how far gone it is: `WARP` bends the tower with it, `MoonNight` adds the moon, a few wisps and the lights going in, and `body.moonwalk` puts the map and the clock away. One dark shape against one light: the first go had five times as much in it and nobody could see the tower. `node moonwalk.cjs [W H] [1]` takes pictures along it.
+On that night the lobby only offers "Go down?" once every floor is done. A boss that was knocked down loses that turn, but not two running (`e.lost`).
+If no frame has been drawn for a while the game offers to restart from the save (`#dead`), and a film whose clock has stopped ends by itself.
+
 ## Coming along behind (keep.js, behind())
 In the halls everybody who has joined so far (`keep.team`) walks where Vesper has walked, a little to one side. `node trail.cjs team seconds` walks about and says whether anybody was in a wall or left behind.
 
