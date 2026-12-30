@@ -38,7 +38,7 @@ def coat(N, L0, L1, F, m=5, lin=4, rim=1, gapa=.42, point=.0, n0='p', over=.80, 
         a0 = gapa+(2*PI-2*gapa)*(i+.5)/N; h_ = (2*PI-2*gapa)/N*over; n = f'{n0}{i}'
         def pan(a, v, g=0): bk = .5-.5*np.cos(a); L = L0+(L1-L0)*bk; r = .112+.052*min(1, v*7)**.8+F*v**1.25; return V_(np.sin(a)*(r+g), .085-L*v, np.cos(a)*(r*.88+g)-.12*v*v*bk)
         part(n, 'hips', tuple(pan(a0, 0))); fold = lambda u, v: wave*v*np.cos(u*PI*1.0)+.004*(i % 2)+.012*u*v; lead = -1 if i == 0 else 1 if i == N-1 else 0
-        pt = lambda u, v, g=0: pan(a0+h_*u, v+point*max(0, v-.72)/.28*(1-abs(u))+(.10*max(0, v-.5)*2*(1+lead*u)*.5*(-1) if lead else 0), g+fold(u, v)); sh = [[pt(u, v) for v in np.linspace(0, 1, 14)] for u in np.linspace(-1, 1, 11)][::-1]; o, inn, rm = grid(sh, thick=.011); put(n, side(i) if side else m, o); put(n, lin, inn); put(n, rim, rm)
+        pt = lambda u, v, g=0: pan(a0+h_*u, v+point*max(0, v-.72)/.28*(1-abs(u))+(.10*max(0, v-.5)*2*(1+lead*u)*.5*(-1) if lead else 0), g+fold(u, v)); sh = [[pt(u, v) for v in np.linspace(0, 1, 25)] for u in np.linspace(-1, 1, 15)][::-1]; o, inn, rm = grid(sh, thick=.011); put(n, side(i) if side else m, o); put(n, lin, inn); put(n, rim, rm)
         put(n, rim, strand([pt(u, .985, .004) for u in np.linspace(-1, 1, 13)], .007, .005, out_, 18, 5, full))
         if not lead: put(n, 6 if (side(i) if side else m) != 6 else 0, strand([pt(0, v, .004) for v in np.linspace(.03, .97, 9)], .0042, .003, out_, 14, 4, full))
         else:
