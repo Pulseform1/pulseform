@@ -5,7 +5,7 @@ const sin = Math.sin, cos = Math.cos, side = (s, o) => Object.fromEntries(Object
 const SOFTR = side('R', { fi: .35, fm: .42, fr: .5, ft: .35 }), SOFTL = side('L', { fi: .35, fm: .42, fr: .5, ft: .35 }), FR = side('R', FIST), FL = side('L', FIST), OPENR = side('R', FLAT), OPENL = side('L', FLAT);
 /* arms folded, for anybody */ const FOLDED = { Rax: -.225, Ray: -.205, Raz: .205, Rpx: 1, Rpy: -.9, Rpz: .1, Rwf: 6, Rwt: 0, Lax: -.205, Lay: -.165, Laz: .250, Lpx: 1, Lpy: -.9, Lpz: .1, Lwf: 6, Lwt: 0, ...SOFTR, ...SOFTL, Rc: -2, Lc: -2, Rb: 10, Lb: 10 };
 /* everybody is a different size, so each of these is moved a little for each of them until no hand or arm goes into anything: metres, turns and degrees to add at each key. worked out by fit.cjs, not by hand */
-import { FIT } from './fit.js';
+import { FIT } from './fit.js'; import { firsts } from './first.js';
 export function acts(B, id) {
   const fit = (name, keys) => { const f = FIT[id] && FIT[id][name]; if (f) keys.forEach((k, i) => { if (f[i] && k[1] !== B) { const o = k[1] = { ...k[1] }; for (const n in f[i]) o[n] = (o[n] ?? REST[n]) + f[i][n]; } }); return keys; };
   const P = (o, b = B) => P_({ ...OFF, ...o }, b), hold = (keys, f, o = {}) => { return { g: 'Story', loop: 1, live: .7, view: 'full', ...o, keys, add: f }; }, once = (len, keys, o = {}) => ({ g: 'Story', live: .6, view: 'full', len, ...o, keys });
@@ -16,6 +16,7 @@ export function acts(B, id) {
   const seat = { hx: 0, hy: -.425, hz: 0, hp: 4, hw: 0, hr: 0, sp: 10, sw: 0, sr: 0, np: 6, nw: 0, nr: 0, lu: 0, ax: .02, ay: -.30, az: .30, px: .8, py: -.4, pz: -.6, wf: 10, wt: 0, fi: .25, fm: .3, fr: .35, ft: .2, Rlx: .10, Llx: .11, Rly: .10, Lly: .10, Rlz: .40, Llz: .34, lw: 8, lp: 0, k: .05 };
   /* the side of a bed is higher than a chair */ const bed = { ...seat, hy: -.360, hz: -.02, sp: 9, ax: .025, ay: -.365, az: .335, wf: 22, Rlz: .385, Llz: .345 };
   const all = {
+    /* the two films, in first.js: different for each of them */ ...firsts(id, B, { P, hold }),
     /* arms up, a long stretch, and down again */
     a_yawn: once(3.4, [[0, B], [.55, P({ sp: 2, np: 8, ax: .10, ay: -.02, az: .24, px: .8, py: -.8, pz: 0, ...FIST })], [1.25, P({ hy: .0, sp: -13, sr: 5, np: -24, nr: 6, ...up })], [2.15, P({ hy: .0, sp: -15, sr: -5, np: -26, nr: -5, ...up })], [2.75, P({ sp: 3, np: 6, ax: .22, ay: -.22, az: .10 })], [3.4, B]]),
     a_wave: once(1.9, [[0, B], [.34, wave(.13)], [.62, wave(.21)], [.90, wave(.13)], [1.18, wave(.20)], [1.40, wave(.16)], [1.9, B]]),

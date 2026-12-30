@@ -284,6 +284,20 @@ Checks (they expect the built page in /tmp/vesper): `maps.cjs out WxH[t] place:s
 - Checks: `guided.cjs m2street | m2down | m2night | m2end | m2steps`, `moon2.cjs LEVEL [look|win]`, `level.test.mjs 1 2` (most teams take about eight evenings for the sixteen floors). Run at most two at once, or they time out.
 - In any fight they were caught in, nobody can be knocked out before their first go (`MERCY`), and somebody who has just been revived is left alone until they have had one (`weak_`).
 
+## The two films (blaze.js, jar.js, first.js)
+Each plays once for each person and is remembered in `ST.flags` (`robe_<id>`, and `lv.up` for the cognito). Holding a key or a finger runs them three times as fast; nothing skips them. `window.SKIP_` and `STILL` leave them out, `window.FILMS = 1` puts them back.
+- **blaze.js, the clothes.** `Fire` is the column, ribbons, sparks, floor, the dark, and a shape behind each of them (moth wings, a wolf, a star, a flower). `Burn` puts both sets of clothes on at once and cuts them along a front that spreads from where it began, by patching every material for as long as the film lasts. `robe()` takes one person or two: Vesper and Harrow change together (battle.js, `robed`), Gus in the middle of the Warden fight (`robedHere`), Rosette on her first night in the lobby.
+- **jar.js, the first cognito.** Shut in a jar in the dark, eyes outside, out through the glass, light. `Glass` is all of it, `answer()` is the film.
+- **first.js** is the acting: `a_see a_burn a_coil a_pose a_mine` for the clothes, `a_break a_call` for the cognito, different for each of the four. `HITS` is when the blows land.
+- Look at them with `node blaze.cjs robe|birth who W H times` and `node firsts.cjs who`.
+
+## Coming along behind (keep.js, behind())
+In the halls everybody who has joined so far (`keep.team`) walks where Vesper has walked, a little to one side. `node trail.cjs team seconds` walks about and says whether anybody was in a wall or left behind.
+
+## Teachers (teacher.js), and things that fight to be seen
+`Teach` is what a teacher does all lesson: talk, write, point, walk, think, read. `node teachers.cjs close|film who`. Faces that lie in the same plane are pushed apart by `layers()` (city.js); `node zfight.cjs place` measures what is left. `node camcheck.cjs` finds scenes where the camera is inside somebody, `node swindow.cjs` looks out of the classroom and up the stairs.
+Words are American: mom, color, sneakers, flashlight, Mr. and Mrs. with a period.
+
 ## Having it played
 `node player.cjs serve 7001 [save.json]` opens the game for somebody who only gets the screen and the controls, and `node player.cjs 7001 "W:2 Space wait:1"` is one go at it: it does those things and answers with a picture. It is for playtests by somebody (or something) that has not read the code. What they found, and what was done about it, is checked by `node qol.cjs shop|look|fight|save|one`.
 `node stroll.cjs out part:place:x:z:cy` stands somewhere and looks, at full quality. What was learned from critics who walked about: every place has its own crowd (`folk` says which sorts), every shop front its own goods (the shelves in `GLASS_F`, homes.js), the camera has its own idea of where it may go at school (`cam()`), and nothing floating is drawn right in front of the camera (street.js). Rosette remembers what she was told on the 15th (`flags.asked`), and Gus remembers noodles (`flags.noodles`).
