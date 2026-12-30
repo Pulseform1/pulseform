@@ -160,6 +160,8 @@ The Winter Usher (stag), Madam Ninepin (cat), Dame Ouroline (cobra), Judge Bogwi
 
 Anything held goes in a `fist()` (cog2.py) and is moved with `grip()` (cog2.js), which turns the hand until the rod runs through the palm.
 
+Three tall ones came after them (`cog3.py`, `cog3.js`, on the same page): the Long Lamplighter (his head is the lamp, a crescent blade on a pole), Sexton Vane (a cracked bell for a head, six bells on a yoke, a key as long as he is) and Madame Selvedge (a tailor; her shears come apart into two swords). They share one body: `torso`, `coat`, `sleeve` and `stilt` in `cog3.py`, `tall` in `cog3.js`. Nothing in the game uses them yet. `ONLY=lamp,bell,stitch ./build-cog2.sh view` puts just those three on the page.
+
 Bogwick and Emberwick are in the game; the other four are spare. To use one: `./cog2.js` is already imported by `summon.js` (it adds itself to `COGS`, `CLIPS`, `REST`, `SPR`, `IDLE`, `EDGE` and `Cog`), give the page its `.bin`, and write its `SHOW` entries in `summon.js`. Clips in `cog2.js` are written small: `'when:a,b,c when:a,b,c!'`, where `!` is a strike and a bare `when:` is the resting pose.
 
 Sound: everything goes through `music.n.out`, whose level is `music.level()` (volume squared, or nothing when off). The speaker opens the slider; M is on and off, minus and equals are down and up. Both are remembered in the browser.
