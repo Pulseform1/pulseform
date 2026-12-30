@@ -83,8 +83,8 @@ if WHO == 'lamp':
     part('head', 'chest', (0, .675, .004)); hx = lambda k, r, y: V_(np.sin(2*PI*k/6+PI/6)*r, y, np.cos(2*PI*k/6+PI/6)*r); y0, y1, y2 = .735, .765, .985; r1, r2 = .072, .118
     put('head', 6, strand([(0, .64, 0), (0, .70, 0), (0, .74, 0)], .032, .032, Zf, 6, 9, full)); plate('head', 1, [hx(k, r, y) for k in range(6) for r, y in ((.040, y0-.022), (.082, y0+.010), (.080, y1))]); plate('head', 1, [hx(k, r, y) for k in range(6) for r, y in ((.128, y2), (.128, y2+.020))])
     for k in range(6): a, b = hx(k, r1, y1), hx(k, r2, y2); put('head', 1, strand([a, (a+b)/2, b], .0095, .0095, out_, 5, 6, full)); c, d = hx(k, r1+.002, y1+.055), hx(k+1, r1+.002, y1+.055); put('head', 1, strand([c*V_(1.12, 1, 1.12), d*V_(1.12, 1, 1.12)], .0050, .0050, out_, 3, 5, full)) if k != 5 else None
-    fl = lambda p: smin(chain(p, [(0, .80, 0), (0, .850, .004), (.006, .905, 0), (-.004, .968, 0)], [.030, .054, .034, .004], .02), chain(p, [(.030, .84, 0), (.044, .90, -.004), (.034, .940, 0)], [.026, .017, .002], .015), .015); put('head', 2, mesh(fl, (-.08, .75, -.08), (.09, .99, .08), .0055, 1100)); put('head', 1, ringr((0, .782, 0), .032, .008, 'y', k=18))
-    for s in (-1, 1): put('head', 6, strand([(s*.010, .846, project(fl, .010, .846, .0, .1)+.002), (s*.024, .860, project(fl, .024, .860, 0, .1)+.003), (s*.040, .880, project(fl, .038, .876, 0, .1)-.002)], .0090, .006, Zf, 10, 6, LEAF))
+    fl = lambda p: smin(chain(p, [(0, .80, 0), (0, .850, .004), (.006, .905, 0), (-.004, .968, 0)], [.030, .054, .034, .004], .02), chain(p, [(.030, .84, 0), (.044, .90, -.004), (.034, .940, 0)], [.026, .017, .002], .015), .015); part('flame', 'head', (0, .790, 0)); put('flame', 2, mesh(fl, (-.08, .75, -.08), (.09, .99, .08), .0055, 1100)); put('head', 1, ringr((0, .782, 0), .032, .008, 'y', k=18))
+    for s in (-1, 1): put('flame', 6, strand([(s*.010, .846, project(fl, .010, .846, .0, .1)+.002), (s*.024, .860, project(fl, .024, .860, 0, .1)+.003), (s*.040, .880, project(fl, .038, .876, 0, .1)-.002)], .0090, .006, Zf, 10, 6, LEAF))
     brim = lambda a, v, g=0: V_(np.sin(a)*(.10+.135*v), y2+.028-.050*v+.012*np.cos(2*a)*v+g+.085*v*v*(.5-.5*np.cos(a))**3, np.cos(a)*(.10+(.115+.30*(.5-.5*np.cos(a))**3)*v)); o, inn, rm = grid([[brim(a, v) for v in np.linspace(0, 1, 7)] for a in np.linspace(2*PI, 0, 49)], thick=.010); put('head', 5, o); put('head', 4, inn); put('head', 1, rm); put('head', 1, strand([brim(a, 1) for a in np.linspace(0, 2*PI, 50)], .0065, .006, out_, 60, 5, full))
     for lv, (ra, ya, rb, yb, m) in enumerate(((.112, y2+.020, .076, y2+.110, 5), (.084, y2+.110, .072, y2+.130, 1), (.066, y2+.130, .018, y2+.225, 5), (.026, y2+.222, .022, y2+.240, 1))): plate('head', m, [hx(k, r, y) for k in range(6) for r, y in ((ra, ya), (rb, yb))])
     put('head', 1, ringr((0, y2+.275, 0), .034, .0075, k=22), strand([(0, y2+.305, 0), (0, y2+.345, 0), (0, y2+.40, 0)], .012, .012, Zf, 6, 6, SPIKE)); [put('head', 1, strand([hx(k, .112, y2+.022), hx(k, .096, y2+.07), hx(k, .076, y2+.112)], .0055, .0055, out_, 5, 5, full)) for k in range(6)]
@@ -126,7 +126,7 @@ if WHO == 'bell':
         k = abs(x); c = Y_(x)+V_(0, -.030, 0); n = f'b{i}'; part(n, 'yoke', tuple(c)); L = (.16, .30, .20)[(0 if k < .3 else 1 if k < .5 else 2)]; r = (.088, .125, .105)[(0 if k < .3 else 1 if k < .5 else 2)]
         for j in range(int(L/.034)): put(n, 1, ringr(c+V_(0, -.017-.034*j, 0), .013, .0042, 'z' if j % 2 else 'x', k=12, rz=.021))
         bell(n, c+V_(0, -L-.02, 0), r, r*1.75, 4 if i % 2 else 1); put(n, 1, ball(c+V_(0, -L-.02-r*1.80, 0), r*.20, 60)); put(n, 2, strand([c+V_(np.sin(a)*(r*.70), -L-.02-r*.84, np.cos(a)*(r*.70)) for a in np.linspace(0, 2*PI, 20)], r*.045, r*.03, out_, 24, 4, full))
-    for s, S in ((1, 'L'), (-1, 'R')): sleeve(s, S, shut=s < 0, cap=1, x=.192, m=5, cuffm=3, ink=6); stilt(s, S, m0=6, m1=3, foot='hoof', spike=1)
+    for s, S in ((1, 'L'), (-1, 'R')): sleeve(s, S, shut=True, cap=1, x=.192, m=5, cuffm=3, ink=6); stilt(s, S, m0=6, m1=3, foot='hoof', spike=1)
     ribbon('sc', 5, (0, .10, -.11), .21, .060, 3, 6, end=1)
     # ---- the key
     n = 'key'; part(n, None, (0, 0, 0)); put(n, 1, strand([(0, -.26, 0), (0, .3, 0), (0, 1.42, 0)], .024, .024, Zf, 18, 9, full)); put(n, 3, strand([(0, -.13, 0), (0, .13, 0)], .0245, .0245, Zf, 6, 10, full)); put(n, 6, *[ringr((0, y, 0), .0275, .005, 'y', k=16) for y in (-.12, -.06, 0, .06, .12)]); put(n, 1, *[ringr((0, y, 0), .034, .012, 'y', k=20) for y in (-.17, .18, .22, .60, 1.40)])
@@ -156,9 +156,10 @@ if WHO == 'stitch':
     put('head', 4, strand([(x, hy-.066-.004*np.cos(x*90), hz(abs(x), hy-.066)+.002) for x in np.linspace(-.020, .020, 5)], .0032, .003, Zf, 9, 5, full), *[strand([(x, hy-.076, hz(abs(x), hy-.074)+.003), (x, hy-.058, hz(abs(x), hy-.058)+.003)], .0022, .003, Zf, 3, 5, full) for x in (-.014, 0, .014)])
     for i in range(16): a = np.radians(75+210*i/15); c = V_(np.sin(a)*.074, hy+.055, -.010+np.cos(a)*.084); put('head', 6 if i % 3 else 4, leaf(c, (np.sin(a)*.42, -1, np.cos(a)*.45), (np.sin(a), .1, np.cos(a)), .24+.03*(i % 2), .030, .10, .3, SKIRT, 7, 6))
     ax = unit((.28, 1, -.10)); e1 = unit(np.cross(ax, (0, 0, 1))); e2 = np.cross(e1, ax); hc = V_(.028, hy+.108, -.022); W_ = lambda a, r, y: hc+ax*y+(e1*np.sin(a)+e2*np.cos(a))*r
-    def disc(r0, y0, r1, y1, m, k=22): plate('head', m, [W_(2*PI*i/k, r, y) for i in range(k) for r, y in ((r0, y0), (r1, y1))])
-    disc(.148, -.004, .148, .010, 1); disc(.142, .010, .130, .022, 5); disc(.060, .020, .060, .175, 6); disc(.110, .172, .118, .184, 5); disc(.120, .184, .120, .194, 1); put('head', 1, ball(hc+ax*.200, (.022, .014, .022), 60)); put('head', 4, strand([W_(b, .070+.016*np.sin(PI*min(1, max(0, (b/88))))+.004*np.sin(b*3.1), .032+.134*(.5-.5*np.cos(b*.11*2))) for b in np.linspace(0, 88, 330)], .0085, .0075, lambda c: unit(c-hc-ax*((c-hc)@ax)), 330, 5, full))
-    nd = unit((1, .22, .25)); nc = hc+ax*.10; put('head', 1, strand([nc-nd*.20, nc, nc+nd*.30], .0085, .0085, Zf, 9, 7, lambda t: 1-.95*max(0, t-.6)/.4), ringr(nc-nd*.225, .020, .006, k=18, rz=.012))
+    part('hat', 'head', tuple(hc))
+    def disc(r0, y0, r1, y1, m, k=22): plate('hat', m, [W_(2*PI*i/k, r, y) for i in range(k) for r, y in ((r0, y0), (r1, y1))])
+    disc(.148, -.004, .148, .010, 1); disc(.142, .010, .130, .022, 5); disc(.060, .020, .060, .175, 6); disc(.110, .172, .118, .184, 5); disc(.120, .184, .120, .194, 1); put('hat', 1, ball(hc+ax*.200, (.022, .014, .022), 60)); put('hat', 4, strand([W_(b, .070+.016*np.sin(PI*min(1, max(0, (b/88))))+.004*np.sin(b*3.1), .032+.134*(.5-.5*np.cos(b*.11*2))) for b in np.linspace(0, 88, 330)], .0085, .0075, lambda c: unit(c-hc-ax*((c-hc)@ax)), 330, 5, full))
+    nd = unit((1, .22, .25)); nc = hc+ax*.10; put('hat', 1, strand([nc-nd*.20, nc, nc+nd*.30], .0085, .0085, Zf, 9, 7, lambda t: 1-.95*max(0, t-.6)/.4), ringr(nc-nd*.225, .020, .006, k=18, rz=.012))
     # ---- arms. one shoulder is a pincushion
     for s, S in ((1, 'L'), (-1, 'R')):
         T, E, H = sleeve(s, S, shut=True, cap=0, x=.160, m=6 if s > 0 else 5, cuffm=3, ink=6); stilt(s, S, m0=3, m1=6, foot='pin', L1=.68, L2=.64)
@@ -177,5 +178,6 @@ if WHO == 'stitch':
 
 # their heads are too big for them, which is what makes them look a long way up
 k = dict(lamp=1.34, bell=1.16, stitch=1.20)[WHO]; c = np.float32([0, .700, 0]); P['head']['q'] = [((v-c)*k+c, t, nn, m) for v, t, nn, m in P['head']['q']]
-if WHO == 'bell': P['tongue']['q'] = [((v-c)*k+c, t, nn, m) for v, t, nn, m in P['tongue']['q']]; P['tongue']['at'] = tuple((np.array(P['tongue']['at'])-c)*k+c)
+for o in ('tongue', 'flame', 'hat'):
+    if o in P: P[o]['q'] = [((v-c)*k+c, t, nn, m) for v, t, nn, m in P[o]['q']]; P[o]['at'] = tuple((np.array(P[o]['at'])-c)*k+c)
 exec(CP[CP.index('\nfor n in ORDER:'):])
