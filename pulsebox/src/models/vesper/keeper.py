@@ -1,9 +1,9 @@
-"""The Keeper of the moth cage (cage.js): an old man with a silver mustache, sitting behind his desk. he is nobody's portrait. seen from the waist up, so there are no legs.
+"""The Keeper of the moth cage (cage.js): a man with black hair combed back and a short, neat mustache, sitting behind his desk. he is nobody's portrait. seen from the waist up, so there are no legs.
 python keeper.py out.bin      the file: how long the header is, the header (json: parts, and where each one turns), then for every part its points, normals, colours and triangles"""
 import sys, json
 from sculpt import *
 P = {}; ORDER = []; PI = np.pi
-SKIN, DARKER, LIP, HAIR, HAIR2, BROW = '#a06a48', '#835236', '#84493c', '#b4b7c8', '#868aa3', '#5b5c74'
+SKIN, DARKER, LIP, HAIR, HAIR2, BROW = '#a06a48', '#835236', '#84493c', '#24222f', '#1b1924', '#16141d'
 COAT, COAT2, TRIM, SHAWL, SHAWL2, SILVER, WHITE, INK = '#232a55', '#1a1f42', '#c7a04e', '#7d2f45', '#d8b26a', '#cfd4e4', '#efe8da', '#171327'
 def col(h): return np.array([int(h[i:i+2], 16)/255 for i in (1, 3, 5)], np.float32)
 def part(n, at): P[n] = dict(at=[float(x) for x in at], q=[]); ORDER.append(n)
@@ -29,7 +29,7 @@ def shade(v):   # painted: a warmer nose and cheeks, darker round the eyes and w
     x, y, z = np.abs(v[:, 0]), v[:, 1], v[:, 2]; c = np.tile(col(SKIN), (len(v), 1)); g = lambda a, b, s: np.exp(-(((x-a)/s[0])**2+((y-b)/s[1])**2))*(z > .02)
     def mix(c, k, h): k = np.clip(k, 0, 1)[:, None]; return c*(1-k)+col(h)*k
     c = mix(c, .50*g(.046, -.026, (.020, .014)), '#b8694c'); c = mix(c, .40*g(0, -.030, (.013, .012)), '#b8694c'); c = mix(c, .34*g(.032, .004, (.022, .015)), '#75452f'); c = mix(c, .20*step(-.045, -.085, y)*(z > -.02), '#7d5644')
-    for y0, w in ((.066, .040), (.080, .034)): c = mix(c, .34*np.exp(-((y-y0-.10*x*x*8)/.0014)**2)*step(w, w*.6, x)*(z > .03), '#6e412c')
+    for y0, w in ((.066, .040), (.080, .034)): c = mix(c, .15*np.exp(-((y-y0-.10*x*x*8)/.0014)**2)*step(w, w*.6, x)*(z > .03), '#6e412c')
     c = mix(c, .26*np.exp(-((x-.030-.30*(-.034-y))/.0022)**2)*step(-.030, -.040, y)*step(-.074, -.060, y)*(z > .03), '#6e412c'); return c
 hd = mesh(lambda p: smin(face(p), ear(p), .006), (-.10, -.135, -.13), (.10, .145, .13), .0021, 15000); put('head', shade, hd)
 def surf(x, y, f=face): z = np.linspace(.14, -.02, 330, dtype=np.float32); d = f(np.stack([np.full_like(z, x), np.full_like(z, y), z], -1)); return float(z[np.argmax(d < 0)])
@@ -37,9 +37,9 @@ Zf = lambda c: np.array([c[0]*4, .1, 1.]); out = lambda c: np.asarray(c)-np.arra
 for s in (-1, 1):   # brows: heavy, going up at the ends
     for k, (dy, w) in enumerate(((0, .0050), (.0032, .0040), (-.0026, .0034))): put('head', BROW if k else HAIR2, strand([(s*x, y+dy, surf(s*x, y+dy, lambda p: face(p, False))+.0022) for x, y in ((.0115, .0255), (.024, .0335), (.040, .0375), (.054, .0345), (.0635, .0290))], w, .0042, Zf, 18, 6, lambda t: (.55+.65*np.sin(PI*min(1, .15+t*.7)))*(1-t**5)+.03))
     # the mustache: it grows out from under the nose, sweeps down over the lip, and turns up into a curl
-    for k, (dy, dz, w, c, e) in enumerate(((0, .0020, .0084, HAIR, 1.0), (.0055, .0000, .0066, HAIR, .93), (-.0058, .0010, .0064, HAIR2, .95), (.0018, .0066, .0050, '#e6e8f0', .97), (-.0030, .0060, .0040, '#b4b7c9', .99))):
-        pt = [(.0015, -.0470), (.013, -.0485), (.028, -.0560), (.045, -.0625), (.064, -.0610), (.081, -.0490), (.0895, -.0330), (.0855, -.0205), (.0770, -.0215), (.0765, -.0285)]; zz = [.093, .0925, .0855, .0750, .0650, .0600, .0590, .0600, .0615, .0620]; n = len(pt)
-        q = [(s*(x*e if i < 7 else x*e), y+dy*(1-i/(n-1))**1.1, z+dz*(1-i/(n-1))+.004) for i, ((x, y), z) in enumerate(zip(pt, zz))]; put('head', c, strand(q, w, .0078 if k < 3 else .003, lambda c_: np.array([c_[0]*2, .15, 1.]), 54, 8, lambda t: (.62+.55*np.sin(PI*min(1, .10+t*1.5)))*(1-.80*step(.30, .86, t))*(1-t**14)+.02))
+    for k, (dy, dz, w, c, e) in enumerate(((0, .0020, .0084, HAIR, 1.0), (.0055, .0000, .0066, HAIR, .93), (-.0058, .0010, .0064, HAIR2, .95), (.0018, .0066, .0050, '#35344a', .97), (-.0030, .0060, .0040, '#2b2a3b', .99))):
+        pt = [(.0015, -.0475), (.010, -.0485), (.020, -.0520), (.030, -.0565), (.0385, -.0580), (.0445, -.0545), (.0475, -.0495)]; zz = [.0925, .0915, .0880, .0825, .0770, .0735, .0720]; n = len(pt)
+        q = [(s*(x*e), y+dy*(1-i/(n-1))**1.1, z+dz*(1-i/(n-1))+.004) for i, ((x, y), z) in enumerate(zip(pt, zz))]; put('head', c, strand(q, w, .0078 if k < 3 else .003, lambda c_: np.array([c_[0]*2, .15, 1.]), 54, 8, lambda t: (.62+.50*np.sin(PI*min(1, .10+t*1.4)))*(1-.72*step(.45, .95, t))*(1-t**14)+.02))
 put('head', LIP, strand([(-.020, -.0700, surf(-.020, -.0700)), (0, -.0715, surf(0, -.0715)+.0016), (.020, -.0700, surf(.020, -.0700))], .0048, .0036, Zf, 14, 6, lambda t: np.sin(PI*t)**.6+.02)); put('head', INK, strand([(x, -.0655+.0006*np.cos(x*200), surf(x, -.0655)+.0004) for x in np.linspace(-.021, .021, 7)], .0011, .0010, Zf, 14, 4, lambda t: np.sin(PI*t)**.5+.02))
 # hair: silver, long on top and combed straight back, darker at the sides
 comb = lambda p: np.arctan2(p[..., 0], p[..., 1]+.02)*30+6*np.sin(p[..., 2]*22+1)
@@ -47,7 +47,7 @@ def hairf(p):
     q = ab(p); d = smin(ell(p, (0, .046, -.024), (.0865, .0990, .1050)), ell(p, (.006, .098, .022), (.056, .040, .062)), .040); d = smin(d, ell(p, (0, -.004, -.082), (.066, .070, .048)), .03); g = np.abs(np.sin(comb(p)*.5)); d = d+.0030*(1-g)**2-.0006
     line = np.interp(p[..., 2], [-.13, -.07, -.030, -.012, .012, .030, .046, .075, .11], [-.070, -.066, -.030, .016, .022, .036, .058, .078, .084])+.012*np.exp(-((q[..., 0]-.046)/.013)**2)*(p[..., 2] > .02)
     return smax(d, (line-p[..., 1])*.75, .007)
-def streak(v): k = .5+.5*np.sin(comb(v)*.5*2+1.3); e = np.clip((v[:, 1]-.02)/.07, 0, 1)*(.45+.55*k); return col(BROW)*(1-e)[:, None]+col('#c3c5d4')*e[:, None]
+def streak(v): k = .5+.5*np.sin(comb(v)*.5*2+1.3); e = np.clip((v[:, 1]-.02)/.07, 0, 1)*(.45+.55*k); return col(BROW)*(1-e)[:, None]+col('#34334a')*e[:, None]
 put('head', streak, mesh(hairf, (-.105, -.09, -.15), (.105, .155, .115), .0021, 12000))
 for s in (-1, 1): put('head', BROW, strand([(s*.0775, .030, .024), (s*.0795, .010, .022), (s*.0775, -.014, .021)], .0095, .0035, lambda c: np.array([c[0]*5, .1, 0]), 12, 6, lambda t: (1-t**4)*.9+.05))
 P['head']['q'] = [(v*A(1, 1, 1)+HC, t, n, c) for v, t, n, c in P['head']['q']]
