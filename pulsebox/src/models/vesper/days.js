@@ -69,6 +69,7 @@ export const DEEDS = {
 };
 /* where they are done. at: which place. line: what you see when you walk up */
 export const SPOTS = [
+  /* the little cage (rite.js). they are only there once Haren has given him one */ { at: 'room', cage: 1, x: -.72, z: -1.55, r: .52, y: 1.6, t: 'The little cage', b: 'Open', line: '', do: [] }, { at: 'lobby', cage: 1, x: -3.4, z: -8.1, r: 1.2, y: 1.7, t: 'The little cage', b: 'Open', line: '', do: [] },
   { at: 'room', x: 1.3, z: -1.7, r: 1.0, y: 1.75, t: 'Your desk', b: 'Sit', line: 'You brought your half-finished wing project with you', do: ['study', 'wing'] },
   { at: 'room', x: 2.6, z: -1.0, r: .85, y: 2.35, t: 'The shelf', b: 'Look', line: 'A photo from your old town. Everyone in it said they\u2019d call', do: ['ghost', 'letters'] },
   { at: 'room', x: -1.5, z: -1.15, r: 1.0, y: 1.45, m: [-2.35, -1.5], t: 'Your bed', b: 'Look', line: 'A cat is asleep on it. It isn\u2019t yours', do: ['cat', 'rest'] },

@@ -40,7 +40,7 @@ for s in (-1, 1):   # brows: heavy, going up at the ends
     for k, (dy, dz, w, c, e) in enumerate(((0, .0020, .0084, HAIR, 1.0), (.0055, .0000, .0066, HAIR, .93), (-.0058, .0010, .0064, HAIR2, .95), (.0018, .0066, .0050, '#35344a', .97), (-.0030, .0060, .0040, '#2b2a3b', .99))):
         pt = [(.0015, -.0475), (.010, -.0485), (.020, -.0520), (.030, -.0565), (.0385, -.0580), (.0445, -.0545), (.0475, -.0495)]; zz = [.0925, .0915, .0880, .0825, .0770, .0735, .0720]; n = len(pt)
         q = [(s*(x*e), y+dy*(1-i/(n-1))**1.1, z+dz*(1-i/(n-1))+.004) for i, ((x, y), z) in enumerate(zip(pt, zz))]; put('head', c, strand(q, w, .0078 if k < 3 else .003, lambda c_: np.array([c_[0]*2, .15, 1.]), 54, 8, lambda t: (.62+.50*np.sin(PI*min(1, .10+t*1.4)))*(1-.72*step(.45, .95, t))*(1-t**14)+.02))
-put('head', LIP, strand([(-.020, -.0700, surf(-.020, -.0700)), (0, -.0715, surf(0, -.0715)+.0016), (.020, -.0700, surf(.020, -.0700))], .0048, .0036, Zf, 14, 6, lambda t: np.sin(PI*t)**.6+.02)); put('head', INK, strand([(x, -.0655+.0006*np.cos(x*200), surf(x, -.0655)+.0004) for x in np.linspace(-.021, .021, 7)], .0011, .0010, Zf, 14, 4, lambda t: np.sin(PI*t)**.5+.02))
+part('lip', (0, 1.215, -.030)); put('lip', LIP, strand([(-.020, -.0700, surf(-.020, -.0700)), (0, -.0715, surf(0, -.0715)+.0016), (.020, -.0700, surf(.020, -.0700))], .0048, .0036, Zf, 14, 6, lambda t: np.sin(PI*t)**.6+.02)); put('head', INK, strand([(x, -.0655+.0006*np.cos(x*200), surf(x, -.0655)+.0004) for x in np.linspace(-.021, .021, 7)], .0011, .0010, Zf, 14, 4, lambda t: np.sin(PI*t)**.5+.02))
 # hair: silver, long on top and combed straight back, darker at the sides
 comb = lambda p: np.arctan2(p[..., 0], p[..., 1]+.02)*30+6*np.sin(p[..., 2]*22+1)
 def hairf(p):
@@ -50,7 +50,7 @@ def hairf(p):
 def streak(v): k = .5+.5*np.sin(comb(v)*.5*2+1.3); e = np.clip((v[:, 1]-.02)/.07, 0, 1)*(.45+.55*k); return col(BROW)*(1-e)[:, None]+col('#34334a')*e[:, None]
 put('head', streak, mesh(hairf, (-.105, -.09, -.15), (.105, .155, .115), .0021, 12000))
 for s in (-1, 1): put('head', BROW, strand([(s*.0775, .030, .024), (s*.0795, .010, .022), (s*.0775, -.014, .021)], .0095, .0035, lambda c: np.array([c[0]*5, .1, 0]), 12, 6, lambda t: (1-t**4)*.9+.05))
-P['head']['q'] = [(v*A(1, 1, 1)+HC, t, n, c) for v, t, n, c in P['head']['q']]
+for h_ in ('head', 'lip'): P[h_]['q'] = [(v+HC, t, n, c) for v, t, n, c in P[h_]['q']]
 # ---------------------------------------------------------------- what he wears: a midnight jacket buttoned to the neck, and a wine red shawl over one shoulder with moths' eyes along its edge
 part('body', (0, .70, 0)); S_ = [(.50, 0, -.03, .165, .120), (.66, 0, -.032, .160, .116), (.80, 0, -.026, .172, .122), (.95, 0, -.024, .194, .126), (1.05, 0, -.032, .196, .112), (1.115, 0, -.040, .140, .086), (1.150, 0, -.040, .078, .068)]
 SH, EL, WR = (.196, 1.055, -.036), (.292, .872, .130), (.160, .874, .372)
