@@ -1,8 +1,8 @@
 /* What Haren says. he reads ahead: he knows what has happened, and some of what is about to, and he is never surprised. short and plain, dry, kind underneath. he never says what the lights are before Vesper has found out, and the embers are nobody's.
-   S: say(line, where from), pick([three things], [[his answers] x 3]) */
+   S: say(line, where from), pick([three things], [[his answers] x 3], where from) */
 export const FIRST = early => async S => {
   await S.say('You’re two minutes early.', 'talkA');
-  await S.pick(['Where am I?', 'Who are you?', 'Is this a dream?'], [['Very high up. Don’t worry. Nobody’s ever fallen out.'], ['Haren. I keep the cage.'], ['Yes. It’s also real. Those two get along better than people think.']]);
+  await S.pick(['Where am I?', 'Who are you?', 'Is this a dream?'], [['Very high up. Don’t worry. Nobody’s ever fallen out.'], ['Haren. I keep the cage.'], ['Yes. It’s also real. Those two get along better than people think.']], 'across');
   await S.say('You’re Vesper. New school. The desk by the window. You moved away, and nobody asked where you went.');
   await S.pick(['How do you know that?', 'Are you watching me?', '…'], [['It’s in the book.', 'I only do the writing.'], ['No. I read ahead.'], ['Right. You don’t say much.', 'I’ve got that written down, too.']]);
   if (early) { await S.say('Tonight you followed a light. Everybody else on that street was looking at their phone.'); await S.say('You looked up. That’s why you’re here, and they aren’t.', 'low');
