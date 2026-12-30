@@ -49,7 +49,7 @@ export const GEAR = [
   { id: 'h0', k: 'arm', to: 'harrow', n: 'Taped Hands', d: 'Just tape around his hands.', cost: 0 },
   { id: 'h1', k: 'arm', to: 'harrow', n: 'Riveted Gloves', d: 'Tough gloves with metal rivets.', up: .12, cost: 650 },
   { id: 'h2', k: 'arm', to: 'harrow', n: 'Gate Gloves', d: 'Heavy gloves made from an old iron gate.', up: .26, cost: 1600 },
-  { id: 'p0', k: 'arm', to: 'gus', n: 'Bin Lid', d: 'He found it behind the gym.', cost: 0 },
+  { id: 'p0', k: 'arm', to: 'gus', n: 'Trash Can Lid', d: 'He found it behind the gym.', cost: 0 },
   { id: 'p1', k: 'arm', to: 'gus', n: 'Hockey Stick', d: 'Borrowed from the team. They don\u2019t know.', up: .12, cost: 650 },
   { id: 'p2', k: 'arm', to: 'gus', n: 'Cast-Iron Pan', d: 'His grandmother\u2019s. Very heavy.', up: .26, cost: 1600 },
   { id: 't0', k: 'arm', to: 'poppy', n: 'Dance Shoes', d: 'Her old practice shoes.', cost: 0 },

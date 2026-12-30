@@ -19,7 +19,7 @@ export function guide({ get, ST, snd, write, quiet }) {
     { id: 'moth', when: s => s.moth, t: () => 'Follow the little <b>moth</b>. It knows the way', s: 8 },
     { id: 'traits', when: s => s.foot && s.place === 'school' && s.step >= 5 && !s.early && s.t === 1, t: () => 'School raises your <b>Wits</b>. You have five traits, and each one helps your team in fights', s: 9 },
     { id: 'time', when: s => s.foot && s.day && s.place !== 'room' && s.t === 1 && !s.early && !seen('deeds') && seen('train'), t: () => 'A <b>flame</b> means there is something to do there. A <b>coin</b> means a job or a shop. Go and look', done: s => s.acts > at.acts, s: 10 },
-    { id: 'shops', when: s => s.foot && s.place === 'town' && s.step >= 5, t: () => 'The <b>chemist</b> sells healing items. <b>Mended Here</b> sells gear', s: 9 },
+    { id: 'shops', when: s => s.foot && s.place === 'town' && s.step >= 5, t: () => 'The <b>drugstore</b> sells healing items. <b>Mended Here</b> sells gear', s: 9 },
     /* once a teleporter is on, that is the way back down, and not the hole */
     { id: 'desk', when: s => s.foot && s.place === 'lobby' && s.gate, t: s => `Stand on the <b>teleporter</b> under the big desk and ${s.touch ? 'tap <b>Use</b>' : 'press ' + k('Space')}. It takes you back to <b>floor ${s.gate}</b>`, done: s => s.place !== 'lobby' },
     { id: 'jump', when: s => s.foot && s.place === 'lobby' && !s.gate, t: s => 'Walk to the hole and jump in', done: s => s.place !== 'lobby' },

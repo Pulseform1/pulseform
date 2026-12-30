@@ -1,5 +1,5 @@
 /* Two shops on Tallow Market, from the inside. you do not walk about in them: he is already at the counter, and you look over his shoulder at whoever is behind it.
-   Bitter & Sweet is the chemist: a wall of very small drawers, a wall of lit bottles, things hung up to dry. Mrs Comfrey is behind the counter on a box.
+   Bitter & Sweet is the chemist: a wall of very small drawers, a wall of lit bottles, things hung up to dry. Mrs. Comfrey is behind the counter on a box.
    Mended Here is the mender: tools on their own outlines, boots, gloves on wooden hands, coats on stands. Old Tack is behind his bench, and there is a lot of him.
    Store is a place with its own camera (shot) and its own people (cast), like the title. the buying is till.js. lean is where the camera wants to be: 0 while they talk, 1 with the list up */
 import * as THREE from 'three'; import { Place, glows, OUT, dice } from './street.js'; import { trees } from './city.js'; import { kit, LIGHT } from './homes.js'; import { Suburb } from './suburb.js'; import { DESIGN, figure, paint } from './fiends.js';

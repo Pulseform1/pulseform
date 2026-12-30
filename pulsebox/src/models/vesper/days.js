@@ -36,7 +36,7 @@ export const DEEDS = {
   letters: { n: 'Text your friends back', when: [0, 1, 2], tr: { warmth: 1, spark: 1 }, go: ['Gus sent eleven messages. Nine are jokes. You answer them all.'] },
   cat: { n: 'Feed the cat', quick: 1, tr: { warmth: 1 }, go: ['The cat eats, then sits on your homework.'] },
   soup: { n: 'Cook a big dinner', when: [0, 1, 2], cost: 60, tr: { craft: 1, warmth: 2 }, need: ['craft', 1], go: ['You make too much, so you take some next door.'] },
-  garden: { n: 'Water the gardens', when: [0, 1], tr: { warmth: 3 }, dry: 1, go: ['A neighbour leaves you a biscuit to say thanks.', 'The flowers look better already.'] },
+  garden: { n: 'Water the gardens', when: [0, 1], tr: { warmth: 3 }, dry: 1, go: ['A neighbor leaves you a cookie to say thanks.', 'The flowers look better already.'] },
   wall: { n: 'Walk along the wall', when: [1, 2], tr: { nerve: 2 }, wet: { nerve: 1 }, go: ['You try not to look down. You make it to the end.'] },
   behind: { n: 'Stay late and study', when: [1, 2], tr: { wits: 3 }, wet: { wits: 1 }, go: ['It\u2019s quiet, and you get a lot done.'] },
   club: { n: 'Go to Moth Club', when: [1, 2], tr: { craft: 3 }, on: { 4: { warmth: 1 } }, go: ['You\u2019re the only member, but you have a good time.'] },
@@ -48,9 +48,9 @@ export const DEEDS = {
   paper: { n: 'Deliver newspapers', job: 1, when: [0, 1], pay: 140, tr: { nerve: 1 }, go: ['Forty-one papers delivered. One dog barked at you.', 'You watch the sun come up on the way.'] },
   loaf: { n: 'Work a shift at the bakery', job: 1, when: [0, 1], pay: 190, tr: { craft: 1 }, go: ['You bake two hundred rolls and smell like toast.', 'They let you make the fancy bread today.'] },
   tables: { n: 'Wait tables at Late Noodles', job: 1, when: [1, 2], pay: 230, tr: { nerve: 1 }, go: ['You carry four bowls at once and don\u2019t spill any.', 'It\u2019s a busy shift, but the tips are good.'] },
-  stock: { n: 'Fill bottles for Mrs Comfrey', job: 1, when: [0, 1, 2], pay: 210, tr: { craft: 1 }, go: ['You fill and label every bottle.', 'Mrs Comfrey checks your work. It\u2019s all correct.'] },
+  stock: { n: 'Fill bottles for Mrs. Comfrey', job: 1, when: [0, 1, 2], pay: 210, tr: { craft: 1 }, go: ['You fill and label every bottle.', 'Mrs. Comfrey checks your work. It\u2019s all correct.'] },
   bench: { n: 'Help Old Tack with repairs', job: 1, when: [0, 1, 2], pay: 330, tr: { craft: 2 }, need: ['craft', 1], go: ['You fix a boot. Old Tack nods. That means it\u2019s good.', 'You mend a glove, and it looks like new.'] },
-  tickets: { n: 'Check tickets at the cinema', job: 1, when: [1, 2], pay: 240, tr: { spark: 1 }, go: ['You get to see the end of the film for free.', 'It\u2019s a full house tonight.'] },
+  tickets: { n: 'Check tickets at the movies', job: 1, when: [1, 2], pay: 240, tr: { spark: 1 }, go: ['You get to see the end of the movie for free.', 'It\u2019s a full house tonight.'] },
   flyers: { n: 'Hand out flyers', job: 1, when: [0, 1, 2], pay: 130, tr: { nerve: 1 }, go: ['Most people say no, but you hand them all out.', 'You smile more, and more people take one.'] },
   hotel: { n: 'Work the hotel front desk', job: 1, when: [2], pay: 420, tr: { warmth: 1 }, need: ['warmth', 2], go: ['A guest loses a key. You find it for them.', 'It\u2019s a quiet night. A guest stops to chat.'] },
   shift: { n: 'Work at the flower stall', job: 1, when: [0, 1, 2], pay: 170, tr: { warmth: 2 }, go: ['You help someone choose flowers for a friend.', 'You wrap forty bunches of flowers.'] },
@@ -59,7 +59,7 @@ export const DEEDS = {
   coat: { n: 'Try on coats', when: [0, 1, 2], tr: { spark: 2 }, on: { 6: { spark: 1 } }, go: ['You find one that looks really good on you.'] },
   disc: { n: 'Work at the record shop', job: 1, when: [1, 2], pay: 260, tr: { spark: 2 }, need: ['spark', 1], go: ['You play a song you love. Three people ask what it is.'] },
   coin: { n: 'Play arcade games', when: [0, 1, 2], cost: 40, tr: { craft: 1, nerve: 1 }, go: ['You get close, but Gus still has the top score.'] },
-  film: { n: 'Watch the film', when: [1, 2], cost: 120, film: 1, tr: {}, go: ['The lights go down and the film starts.'] },
+  film: { n: 'Watch the movie', when: [1, 2], cost: 120, film: 1, tr: {}, go: ['The lights go down and the movie starts.'] },
   sing: { n: 'Sing with the street singer', when: [2], pay: 60, tr: { spark: 3 }, need: ['nerve', 2], go: ['The crowd claps and asks for one more song.'] },
   sit: { n: 'Sit and relax', when: [0, 1, 2], tr: { warmth: 1, wits: 1 }, go: ['A little kid tells you all about snails.'] },
   busk: { n: 'Do card tricks for the crowd', when: [1, 2], pay: 120, tr: { spark: 2, craft: 1 }, go: ['You find the right card every time. People clap.'] },
@@ -73,16 +73,16 @@ export const SPOTS = [
   { at: 'room', x: 2.6, z: -1.0, r: .85, y: 2.35, t: 'The shelf', b: 'Look', line: 'A photo from your old town. Everyone in it said they\u2019d call', do: ['ghost', 'letters'] },
   { at: 'room', x: -1.5, z: -1.15, r: 1.0, y: 1.45, m: [-2.35, -1.5], t: 'Your bed', b: 'Look', line: 'A cat is asleep on it. It isn\u2019t yours', do: ['cat', 'rest'] },
   { at: 'room', x: -1.92, z: 1.3, r: .8, y: 1.75, t: 'The stove', b: 'Look', line: 'It\u2019s still warm', do: ['soup'] },
-  { at: 'home', x: 2.6, z: -25, r: 2.0, t: 'The gardens', b: 'Look', line: 'Your neighbours are out, and the plants look dry', do: ['garden'] },
+  { at: 'home', x: 2.6, z: -25, r: 2.0, t: 'The gardens', b: 'Look', line: 'Your neighbors are out, and the plants look dry', do: ['garden'] },
   { at: 'home', x: -2.6, z: 12, r: 2.0, t: 'The long wall', b: 'Look', line: 'Rosette says walking along it is easy', do: ['wall'] },
   { at: 'school', x: 13.6, z: 29.6, r: .1, desk: 1, t: 'Your desk', b: 'Sit', line: 'You carved a little moth into it on your first day', do: ['behind'] },
   { at: 'school', x: 18.8, z: 28.2, r: .8, y: 1.9, t: 'The fish', b: 'Look', line: 'He looks hungry', do: ['fish'] },
   { at: 'school', x: 1.6, z: 9.45, r: .95, t: 'The notices', b: 'Read', line: 'There\u2019s a Moth Club. It needs members, because it has none', do: ['club', 'lead'] },
   { at: 'school', x: 0, z: 25.0, r: 1.25, t: 'The trophies', b: 'Look', line: 'Lots of second places. The track team wants new runners', do: ['run'] },
-  { at: 'home', x: 2.6, z: 40, r: 2.0, t: 'The paper shop', b: 'Look', line: 'A sign says they need someone to deliver papers', do: ['paper'] },
+  { at: 'home', x: 2.6, z: 40, r: 2.0, t: 'The newsstand', b: 'Look', line: 'A sign says they need someone to deliver papers', do: ['paper'] },
   { at: 'town', x: -3.9, z: 2.2, r: 1.4, y: 1.9, t: 'Help wanted', b: 'Read', line: 'These places are looking for help', board: 1, do: ['loaf', 'bench', 'stock', 'disc', 'shift', 'lamps', 'tables', 'tickets'] },
   { at: 'town', x: -4.7, z: 5.6, r: 1.6, t: 'Loaf', b: 'Look', line: 'A bakery. It smells like fresh bread', do: ['loaf'] },
-  { at: 'town', x: -4.7, z: 29.2, r: 2.0, t: 'Bitter & Sweet', b: 'Look', line: 'A chemist that sells medicine', do: ['shopC', 'stock'] },
+  { at: 'town', x: -4.7, z: 29.2, r: 2.0, t: 'Bitter & Sweet', b: 'Look', line: 'A drugstore. It sells medicine', do: ['shopC', 'stock'] },
   { at: 'town', x: 4.7, z: 4.3, r: 2.0, t: 'Mended Here', b: 'Look', line: 'A repair shop that sells weapons and gear', do: ['shopM', 'bench'] },
   { at: 'street', x: 5.6, z: -8, r: 2.1, t: 'The hotel', b: 'Look', line: 'They need someone at the front desk at night', do: ['hotel'] },
   { at: 'town', x: -9.6, z: 49.4, r: 1.5, t: 'Late Noodles', b: 'Smell', line: 'A noodle bar. The food smells great', do: ['hot', 'tables'] },
@@ -100,10 +100,10 @@ export const SPOTS = [
 ];
 /* ---------------------------------------------------------------- lessons. the right one is always written first here, and shuffled later */
 export const ASK = [
-  ['Biology', 'How do most moths find each other in the dark?', ['By smell', 'By singing', 'By glowing']], ['Science', 'Why does the moon seem to change shape through the month?', ['We see different amounts of its sunlit side', 'The Earth\u2019s shadow covers it', 'Clouds hide some of it']], ['Maths', 'What is half of three quarters?', ['Three eighths', 'One quarter', 'Six quarters']], ['Science', 'What does a candle flame need from the air?', ['Oxygen', 'Nitrogen', 'Helium']],
+  ['Biology', 'How do most moths find each other in the dark?', ['By smell', 'By singing', 'By glowing']], ['Science', 'Why does the moon seem to change shape through the month?', ['We see different amounts of its sunlit side', 'The Earth\u2019s shadow covers it', 'Clouds hide some of it']], ['Math', 'What is half of three quarters?', ['Three eighths', 'One quarter', 'Six quarters']], ['Science', 'What does a candle flame need from the air?', ['Oxygen', 'Nitrogen', 'Helium']],
   ['Geography', 'What is the capital of Australia?', ['Canberra', 'Sydney', 'Melbourne']], ['Biology', 'Why can owls fly so quietly?', ['Soft edges on their feathers', 'Hollow feet', 'They never flap']], ['English', '\u201cThe city held its breath.\u201d What is that?', ['Personification', 'A simile', 'A rhyme']], ['Biology', 'Which of these is a mammal?', ['A bat', 'An owl', 'A moth']],
-  ['Maths', 'What do the corners of a triangle add up to?', ['180 degrees', '90 degrees', '360 degrees']], ['Science', 'Which planet is closest to the sun?', ['Mercury', 'Venus', 'Mars']], ['Biology', 'Why do wolves howl?', ['To keep in touch with the pack', 'Because the moon is full', 'To warm up']], ['Music', 'How many semitones are there in an octave?', ['Twelve', 'Eight', 'Ten']],
-  ['Geography', 'Which is the largest ocean?', ['The Pacific', 'The Atlantic', 'The Indian']], ['Geography', 'What is the thick, hot layer under the Earth\u2019s crust called?', ['The mantle', 'The delta', 'The canopy']], ['English', 'What do you call a word that sounds like what it means, like \u201cbuzz\u201d?', ['Onomatopoeia', 'A metaphor', 'A synonym']], ['Maths', 'What is 2 to the power of 6?', ['64', '12', '36']], ['English', 'Which word means the opposite of \u201cscarce\u201d?', ['Plentiful', 'Brave', 'Scary']], ['Art', 'What do blue and yellow paint make?', ['Green', 'Orange', 'Purple']], ['Biology', 'How many legs does an insect have?', ['Six', 'Eight', 'Ten']], ['Science', 'What burns in a candle?', ['Wax, once it has turned to vapour', 'Only the string', 'The air inside it']]
+  ['Math', 'What do the corners of a triangle add up to?', ['180 degrees', '90 degrees', '360 degrees']], ['Science', 'Which planet is closest to the sun?', ['Mercury', 'Venus', 'Mars']], ['Biology', 'Why do wolves howl?', ['To keep in touch with the pack', 'Because the moon is full', 'To warm up']], ['Music', 'How many semitones are there in an octave?', ['Twelve', 'Eight', 'Ten']],
+  ['Geography', 'Which is the largest ocean?', ['The Pacific', 'The Atlantic', 'The Indian']], ['Geography', 'What is the thick, hot layer under the Earth\u2019s crust called?', ['The mantle', 'The delta', 'The canopy']], ['English', 'What do you call a word that sounds like what it means, like \u201cbuzz\u201d?', ['Onomatopoeia', 'A metaphor', 'A synonym']], ['Math', 'What is 2 to the power of 6?', ['64', '12', '36']], ['English', 'Which word means the opposite of \u201cscarce\u201d?', ['Plentiful', 'Brave', 'Scary']], ['Art', 'What do blue and yellow paint make?', ['Green', 'Orange', 'Purple']], ['Biology', 'How many legs does an insect have?', ['Six', 'Eight', 'Ten']], ['Science', 'What burns in a candle?', ['Wax, once it has turned to vapor', 'Only the string', 'The air inside it']]
 ];
 
 /* ---------------------------------------------------------------- the diary itself. L is kept, and is all there is to keep */
