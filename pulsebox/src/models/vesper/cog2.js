@@ -109,7 +109,7 @@ idle('moon', [[4.6, { aR: '0:0,0,0 1.4:.16,.16,-.04 3.0:.16,.16,-.04 4.6:0,0,0',
 
 const P = Cog.prototype;
 /* a staff, a hat or a cat that has gone right round is simply where it started */
-const flat = P.unwind; P.unwind = function () { flat.call(this); for (const [n, i] of [['rot', 2], ['sr', 0], ['hat', 2]]) { const x = (this.raw || {})[n]; if (!x || x.length <= i) continue; const k = Math.round(x[i] / 360) * 360; if (!k) continue; const y = [...x]; y[i] -= k; this.raw[n] = y; const s = this.sp[n]; if (s) s.x[i] -= k; } };
+const flat = P.unwind; P.unwind = function () { flat.call(this); for (const [n, i] of [['rot', 0], ['rot', 2], ['sr', 0], ['hat', 2]]) { const x = (this.raw || {})[n]; if (!x || x.length <= i) continue; const k = Math.round(x[i] / 360) * 360; if (!k) continue; const y = [...x]; y[i] -= k; this.raw[n] = y; const s = this.sp[n]; if (s) s.x[i] -= k; } };
 /* put something long into a hand, pointing where it is told */
 P.hold = function (n, hand, at, d, back = 0, roll = 0, about = null) { const q = this.q[n], y = new V3(...d).normalize(), z = new V3(0, 0, 1).addScaledVector(y, -y.z); if (z.lengthSq() < 1e-3) z.set(0, 1, 0).addScaledVector(y, -y.y); z.normalize(); q.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(y.clone().cross(z), y, z)); if (roll) q.quaternion.premultiply(new Q4().setFromAxisAngle(about || new V3(0, 0, 1), roll * D)); q.position.copy(this.body.worldToLocal(this.q['h' + hand].localToWorld(new V3(...at)))).addScaledVector(y, back); q.updateMatrixWorld(true); };
 /* a shut hand and the rod in it (cog2.py, fist): the hand turns on the end of the arm until the rod runs across its palm the way d says, and the rod goes where the palm is. so it is always held, whatever the arm is doing.
