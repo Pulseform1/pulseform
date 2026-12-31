@@ -1,6 +1,6 @@
 /* Inside the blue house. one room, all of it: a bed, a desk under the window, a shelf, a stove, a rug.   you look in through the wall that is not there.
    the sun comes in at the back through the moth, and lies on the floor in the shape of one. like the street outside, its shadow is taken once (bake, borrowed from suburb.js) and everything asks it */
-import * as THREE from 'three'; import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'; import { Place, glows, NOISE, OUT, dice } from './street.js'; import { trees } from './city.js'; import { kit, LIGHT } from './homes.js'; import { Suburb } from './suburb.js';
+import * as THREE from 'three'; import { up } from './ahead.js'; import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'; import { Place, glows, NOISE, OUT, dice } from './street.js'; import { trees } from './city.js'; import { kit, LIGHT } from './homes.js'; import { Suburb } from './suburb.js';
 const V3 = THREE.Vector3, PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 /* half its width, half its length, how high the walls go, how high the ridge is */
 const RX = 3.3, RZ = 2.85, RW = 2.25, RT = 4.35, SUN = (() => { const v = [-.20, .56, -.80], l = Math.hypot(...v); return v.map(q => q / l); })();
@@ -55,7 +55,7 @@ export class Room extends Place {
     /* a string of paper stars from beam to beam */ K.at(1, () => { const A = [-RX + .3, RW - .02, -1.0], B = [RX - .4, RW - .02, -1.0], n = 15, at = t => [A[0] + (B[0] - A[0]) * t, A[1] - .34 * 4 * t * (1 - t) + .10, A[2]]; rod(Array.from({ length: 9 }, (_, i) => at(i / 8)), .004, '#3a3040', 20, 4); for (let i = 1; i < n; i++) { const p = at(i / n), c = ['#ffe6a8', '#c9b6f0', '#8fe0c8'][i % 3], s = .062; for (let q = 0; q < 5; q++) { const a = q / 5 * TAU, o = .628; tri([p[0], p[1] - .06, p[2] + .012], [p[0] + sin(a) * s, p[1] - .06 + cos(a) * s, p[2]], [p[0] + sin(a - o) * s * .45, p[1] - .06 + cos(a - o) * s * .45, p[2]], 8, c); tri([p[0], p[1] - .06, p[2] + .012], [p[0] + sin(a + o) * s * .45, p[1] - .06 + cos(a + o) * s * .45, p[2]], [p[0] + sin(a) * s, p[1] - .06 + cos(a) * s, p[2]], 8, c); } K.beads.push([p[0], p[1] - .06, p[2] + .02, .30, i % 3 ? '#4a3a50' : '#6a4a20']); } });
 
     /* ------------------------------------------------------------ into meshes */
-    trees(this, U, r, [], low, K.LEAF); for (const l of K.make()) { this.add(l.m).frustumCulled = false; this.lots.push(l); } for (const l of this.lots) if (l.leaf) { l.leaf.g.instanceCount = l.leaf.n; l.leaf.u.value = 1; }
+    up(trees(this, U, r, [], low, K.LEAF)); for (const l of K.make()) { this.add(l.m).frustumCulled = false; this.lots.push(l); } for (const l of this.lots) if (l.leaf) { l.leaf.g.instanceCount = l.leaf.n; l.leaf.u.value = 1; }
     this.cloth(U); this.day(uT); this.air_(uT); this.add(glows(K.beads, uT)); this.K = null; }
 
   /* the rug, and what is pinned over the desk. painted */

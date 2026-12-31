@@ -5,17 +5,18 @@ import WASM from './panels/panels.wasm';
 const WIDE = 17; let mod = null;
 try { WebAssembly.compile(WASM).then(m => mod = m, () => {}); } catch { /* not allowed here */ }
 
-const index = n => { const I = n * 4 > 65535 ? new Uint32Array(n * 6) : new Uint16Array(n * 6); for (let i = 0, a = 0, o = 0; i < n; i++, a += 4) { I[o++] = a; I[o++] = a + 1; I[o++] = a + 2; I[o++] = a; I[o++] = a + 2; I[o++] = a + 3; } return I; };
-
+/* everything the work needs is inside, because a worker is given the text of it */
+const WORK = () => {
+  const WIDE = 17; const index = n => { const I = n * 4 > 65535 ? new Uint32Array(n * 6) : new Uint16Array(n * 6); for (let i = 0, a = 0, o = 0; i < n; i++, a += 4) { I[o++] = a; I[o++] = a + 1; I[o++] = a + 2; I[o++] = a; I[o++] = a + 2; I[o++] = a + 3; } return I; };
 /* a new one every time, and let go of afterwards: its memory only ever grows */
-export function blood(Q, info, n, m = mod) {
+function blood(Q, info, n, m) {
   const X = new WebAssembly.Instance(m, {}).exports; X.__wasm_call_ctors?.(); const cap = 4096, p = [n * WIDE * 8, n * 12, n * 48, n * 16, n * 16, n * 16, cap * 20].map(s => { const at = X.blood_alloc(s, 16) >>> 0; if (!at) throw Error('no room'); return at; });
   new Float64Array(X.memory.buffer, p[0], n * WIDE).set(Q.subarray(0, n * WIDE)); new Uint32Array(X.memory.buffer, p[1], n * 3).set(info.subarray(0, n * 3));
   const k = X.panels_build(p[0], n * WIDE, p[1], n * 3, p[2], n * 12, p[3], n * 4, p[4], n * 4, p[5], n * 4, p[6], cap * 5) >>> 0, M = X.memory.buffer, b = new Int32Array(M, p[6], k * 5), out = [];
   for (let i = 0; i < k; i++) { const f = b[i * 5 + 3], c = b[i * 5 + 4]; out.push({ cx: b[i * 5], cz: b[i * 5 + 1], tier: b[i * 5 + 2], n: c, P: new Float32Array(M, p[2] + f * 48, c * 12).slice(), N: new Int8Array(M, p[3] + f * 16, c * 16).slice(), C: new Uint8Array(M, p[4] + f * 16, c * 16).slice(), E: new Float32Array(M, p[5] + f * 16, c * 4).slice(), I: index(c) }); } return out;
 }
 
-export function here(Q, info, n) {
+function here(Q, info, n) {
   let mask = 4095, KA = new Int32Array(4096), KB = new Int32Array(4096), H = new Int32Array(4096).fill(-1), used = 0, LP = new Int32Array(n * 3 + 8), LN = new Int32Array(n * 3 + 8), ln = 0; const L = new Float64Array(n * 5), LK = new Uint32Array(n), LU = new Uint8Array(n), raw = new Float32Array(n * 12), faces = new Uint32Array(n), of = new Uint32Array(n), p = new Float64Array(12), bins = []; let last = null, u0, u1, v0, v1, D, key, up;
   /* two whole numbers name a square of one plane: which way it faces with part of how deep it is, and the rest */
   const slot = (a, b) => { let h = Math.imul(a, 0x9e3779b1) ^ Math.imul(b, 0x85ebca6b); h = (h ^ h >>> 15) & mask; while (H[h] !== -1 && (KA[h] !== a || KB[h] !== b)) h = h + 1 & mask; return h; };
@@ -38,6 +39,12 @@ export function here(Q, info, n) {
   for (let i = 0; i < n; i++) { const b = bins[of[i]], w = b.w++, P = b.P; for (let k = 0, s = i * 12, d = w * 12; k < 12; k++) P[d + k] = raw[s + k]; const N = faces[i], C = info[i * 3 + 1], E = Q[i * WIDE + 16]; for (let k = w * 4; k < w * 4 + 4; k++) { b.n4[k] = N; b.c4[k] = C; b.E[k] = E; } }
   return bins.map(b => ({ cx: b.cx, cz: b.cz, tier: b.tier, n: b.n, P: b.P, N: new Int8Array(b.n4.buffer), C: new Uint8Array(b.c4.buffer), E: b.E, I: b.I }));
 }
+  return { blood, here };
+};
+export const { blood, here } = WORK();
+
+/* the same, on another thread, for a place that is not wanted yet. if there can be no worker, or it falls over, whoever asked does it themselves */
+let hand, jobs = new Map(), count = 0; const helper = () => { if (hand !== undefined) return hand; try { hand = new Worker(URL.createObjectURL(new Blob([`const W=(${WORK})();onmessage=({data:d})=>{let o;try{o=d.m?W.blood(d.Q,d.info,d.n,d.m):W.here(d.Q,d.info,d.n)}catch(e){o=W.here(d.Q,d.info,d.n)}postMessage({id:d.id,o},o.flatMap(b=>[b.P.buffer,b.N.buffer,b.C.buffer,b.E.buffer,b.I.buffer]))}`], { type: 'text/javascript' }))); const lost = () => { hand = null; for (const j of jobs.values()) j.bad = true; jobs.clear(); }; hand.onerror = hand.onmessageerror = lost; hand.onmessage = ({ data }) => { const j = jobs.get(data.id); jobs.delete(data.id); if (j) j.out = data.o; }; } catch { hand = null; } return hand; };
 
 /* the list. add(): four corners (bottom left, bottom right, top right, top left, as you face it) where the frame F stands, the kind, the colour, the height of the roof over it, how small it is. done(): blocks, and an empty list */
 export function list(tone) {
@@ -46,5 +53,6 @@ export function list(tone) {
     if (n === room) { room *= 2; const q = new Float64Array(room * WIDE), i = new Uint32Array(room * 3); q.set(Q); i.set(info); Q = q; info = i; } if (F !== f) { F = f; co = Math.cos(f.a); si = Math.sin(f.a); }
     const o = n * WIDE, j = n++ * 3; Q[o] = a[0]; Q[o + 1] = a[1]; Q[o + 2] = a[2]; Q[o + 3] = b[0]; Q[o + 4] = b[1]; Q[o + 5] = b[2]; Q[o + 6] = c[0]; Q[o + 7] = c[1]; Q[o + 8] = c[2]; Q[o + 9] = d[0]; Q[o + 10] = d[1]; Q[o + 11] = d[2]; Q[o + 12] = f.x; Q[o + 13] = f.z; Q[o + 14] = co; Q[o + 15] = si; Q[o + 16] = +e || 0;
     let t = tones.get(col); if (!t) { const q = tone(col); tones.set(col, t = { v: q[0] | q[1] << 8 | q[2] << 16, id: tones.size }); } info[j] = t.id * 32 + k; info[j + 1] = t.v | Math.round(k / 16 * 255) << 24; info[j + 2] = tier;
-  }, done() { if (!n) return []; const m = n; n = 0; if (mod && !globalThis.NOBLOOD) try { return blood(Q, info, m); } catch { mod = null; } return here(Q, info, m); } };
+  }, /* off to the worker with it. the list stays here, in case somebody cannot wait. null: there is no worker */ send() { const w = n > 600 && helper(); if (!w) return null; const j = {}, id = ++count, q = Q.slice(0, n * WIDE), i = info.slice(0, n * 3); jobs.set(id, j); try { w.postMessage({ id, Q: q, info: i, n, m: globalThis.NOBLOOD ? null : mod }, [q.buffer, i.buffer]); } catch { jobs.delete(id); return null; } return j; }, clear() { n = 0; },
+    done() { if (!n) return []; const m = n; n = 0; if (mod && !globalThis.NOBLOOD) try { return blood(Q, info, m, mod); } catch { mod = null; } return here(Q, info, m); } };
 }
