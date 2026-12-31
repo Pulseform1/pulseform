@@ -1,0 +1,7 @@
+Package {
+    name: "panels"
+    version: "0.1.0"
+    entry: "panels.root"
+    caps: []
+    ffi: Ffi { symbols: ["panels_*"] }
+}

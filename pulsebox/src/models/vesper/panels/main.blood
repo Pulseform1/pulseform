@@ -1,0 +1,206 @@
+namespace panels
+
+const STRIDE: u64 = 17
+const NONE: u32 = 0xffff_ffff
+
+/// Which panels lie in a square of a plane: `heads` finds the newest by the square's packed name, `next` leads to the one before.
+struct Squares {
+    heads: Map<u64, u32>
+    panel: Vec<u32>
+    next: Vec<u32>
+}
+
+fn put(mut t: Squares, key: u64, panel: u32) {
+    let at = t.heads.ensure(key, NONE)
+    let heads = t.heads.values_view_mut()
+    t.panel.push(panel)
+    t.next.push(heads[at])
+    heads[at] = (t.next.len() - 1).to_u32()
+}
+
+@derive(Copy)
+struct Patch { u0: f64, u1: f64, v0: f64, v1: f64, d: f64, key: u32, up: i32 }
+
+@inline
+fn above(t: Squares, laid: Vec<Patch>, key: u64, p: Patch, start: i32) -> i32 {
+    let up: i32 = start
+    let at: u32 = match t.heads.index_of_opt(key) {
+        .Some(i) => t.heads.values_view()[i]
+        .None => NONE
+    }
+    while at != NONE {
+        let q = laid[t.panel[at.to_u64()].to_u64()]
+        if q.up >= up && q.key != p.key && p.u0 < q.u1 && q.u0 < p.u1 && p.v0 < q.v1 && q.v0 < p.v1 && std.f64.abs(q.d - p.d) < 0.0045 { up = q.up + 1 }
+        at = t.next[at.to_u64()]
+    }
+    up
+}
+
+@inline
+fn round(x: f64) -> f64 { std.f64.floor(x + 0.5) }
+
+@inline
+fn low4(a: f64, b: f64, c: f64, d: f64) -> f64 { std.f64.min(std.f64.min(a, b), std.f64.min(c, d)) }
+
+@inline
+fn high4(a: f64, b: f64, c: f64, d: f64) -> f64 { std.f64.max(std.f64.max(a, b), std.f64.max(c, d)) }
+
+@inline
+fn field(x: i64, zero: i64) -> u64 { (x + zero).to_u64() }
+
+/// q: 17 numbers a panel (four corners, then the frame: x, z, cos, sin, and the eave).
+/// info: 3 a panel (colour key, packed colour, tier). Everything comes out sorted by bin; bins: cx, cz, tier, first, count.
+/// Gives back how many bins there are.
+@export("panels_build")
+pub fn build(q: [f64], info: [u32], mut pos: [f32], mut nor: [u32], mut col: [u32], mut eave: [f32], mut bins: [i32]) -> u32 {
+    let n: u64 = info.len / 3
+    let t = Squares { heads: Map.with_capacity<u64, u32>(n), panel: Vec.with_capacity<u32>(n * 2), next: Vec.with_capacity<u32>(n * 2) }
+    let laid: Vec<Patch> = Vec.with_capacity<Patch>(n)
+    let raw: Vec<f32> = Vec.with_capacity<f32>(n * 12)
+    let faces: Vec<u32> = Vec.with_capacity<u32>(n)
+    let of: Vec<u32> = Vec.with_capacity<u32>(n)
+    let nb: u64 = 0
+    let last: u64 = 0
+    for i: u64 in 0..n {
+        let o: u64 = i * STRIDE
+        let p: [f64; 12] = [0.0; 12]
+        let fx = q[o + 12]
+        let fz = q[o + 13]
+        let c = q[o + 14]
+        let s = q[o + 15]
+        for k: u64 in 0..4 {
+            let x = q[o + k * 3]
+            let z = q[o + k * 3 + 2]
+            p[k * 3] = fx + x * c + z * s
+            p[k * 3 + 1] = q[o + k * 3 + 1]
+            p[k * 3 + 2] = fz - x * s + z * c
+        }
+        let e0 = p[3] - p[0]
+        let e1 = p[4] - p[1]
+        let e2 = p[5] - p[2]
+        let f0 = p[9] - p[0]
+        let f1 = p[10] - p[1]
+        let f2 = p[11] - p[2]
+        let m0 = e1 * f2 - e2 * f1
+        let m1 = e2 * f0 - e0 * f2
+        let m2 = e0 * f1 - e1 * f0
+        let len = std.f64.sqrt(m0 * m0 + m1 * m1 + m2 * m2)
+        if len == 0.0 { len = 1.0 }
+        let n0 = round(m0 / len * 127.0)
+        let n1 = round(m1 / len * 127.0)
+        let n2 = round(m2 / len * 127.0)
+        let ax = std.f64.abs(n0)
+        let ay = std.f64.abs(n1)
+        let az = std.f64.abs(n2)
+        let u: u64 = 0
+        let v: u64 = 1
+        if ax >= ay && ax >= az { u = 1; v = 2 } else if ay >= az { v = 2 }
+        let d = (n0 * p[0] + n1 * p[1] + n2 * p[2]) / 127.0
+        let me = Patch {
+            u0: low4(p[u], p[u + 3], p[u + 6], p[u + 9]) + 0.03
+            u1: high4(p[u], p[u + 3], p[u + 6], p[u + 9]) - 0.03
+            v0: low4(p[v], p[v + 3], p[v + 6], p[v + 9]) + 0.03
+            v1: high4(p[v], p[v + 3], p[v + 6], p[v + 9]) - 0.03
+            d: d
+            key: info[i * 3]
+            up: 0
+        }
+        if me.u1 > me.u0 && me.v1 > me.v0 {
+            let at: i64 = round(d / 0.01).to_i64()
+            let c0: i64 = std.f64.floor(me.u0 / 3.0).to_i64()
+            let c1: i64 = std.f64.floor(me.u1 / 3.0).to_i64()
+            let r0: i64 = std.f64.floor(me.v0 / 3.0).to_i64()
+            let r1: i64 = std.f64.floor(me.v1 / 3.0).to_i64()
+            let wide = (c1 - c0 + 1) * (r1 - r0 + 1) > 20
+            let face: u64 = (field(n0.to_i64(), 128) << 56) | (field(n1.to_i64(), 128) << 48) | (field(n2.to_i64(), 128) << 40)
+            let up: i32 = 0
+            for j: i64 in 0..3 {
+                let plane: u64 = face | (field(at + j - 1, 524288) << 20)
+                if wide { up = above(t, laid, plane | 0xffc00, me, up) } else {
+                    up = above(t, laid, plane | 0xffc01, me, up)
+                    for e in c0..c1 + 1 {
+                        for f in r0..r1 + 1 { up = above(t, laid, plane | (field(e, 512) << 10) | field(f, 512), me, up) }
+                    }
+                }
+            }
+            if up > 5 { up = 5 }
+            me.up = up
+            let plane: u64 = face | (field(at, 524288) << 20)
+            let id: u32 = i.to_u32()
+            put(mut t, plane | 0xffc00, id)
+            if wide { put(mut t, plane | 0xffc01, id) } else {
+                for e in c0..c1 + 1 {
+                    for f in r0..r1 + 1 { put(mut t, plane | (field(e, 512) << 10) | field(f, 512), id) }
+                }
+            }
+            if up > 0 {
+                let out = up.to_f64() * 0.005
+                for k: u64 in 0..4 {
+                    p[k * 3] += n0 / 127.0 * out
+                    p[k * 3 + 1] += n1 / 127.0 * out
+                    p[k * 3 + 2] += n2 / 127.0 * out
+                }
+            }
+        }
+        laid.push(me)
+        for k: u64 in 0..12 { raw.push(p[k].to_f32()) }
+        faces.push(((n0.to_i64() + 256).to_u32() & 255) | (((n1.to_i64() + 256).to_u32() & 255) << 8) | (((n2.to_i64() + 256).to_u32() & 255) << 16))
+        let cx: i32 = std.f64.floor(((p[0] + p[6]) / 2.0 + 48.0) / 16.0).to_i32()
+        let cz: i32 = std.f64.floor(((p[2] + p[8]) / 2.0 + 64.0) / 16.0).to_i32()
+        let tier: i32 = info[i * 3 + 2].to_i32()
+        if nb == 0 || bins[last * 5] != cx || bins[last * 5 + 1] != cz || bins[last * 5 + 2] != tier {
+            last = 0
+            while last < nb && (bins[last * 5] != cx || bins[last * 5 + 1] != cz || bins[last * 5 + 2] != tier) { last += 1 }
+            if last == nb {
+                bins[nb * 5] = cx
+                bins[nb * 5 + 1] = cz
+                bins[nb * 5 + 2] = tier
+                bins[nb * 5 + 4] = 0
+                nb += 1
+            }
+        }
+        bins[last * 5 + 4] += 1
+        of.push(last.to_u32())
+    }
+    let next: Vec<u64> = Vec.with_capacity<u64>(nb)
+    let sum: i32 = 0
+    for b: u64 in 0..nb {
+        bins[b * 5 + 3] = sum
+        next.push(sum.to_u64())
+        sum += bins[b * 5 + 4]
+    }
+    for i: u64 in 0..n {
+        let b: u64 = of[i].to_u64()
+        let w: u64 = next[b]
+        next[b] = w + 1
+        for k: u64 in 0..12 { pos[w * 12 + k] = raw[i * 12 + k] }
+        let e = q[i * STRIDE + 16].to_f32()
+        for k: u64 in 0..4 {
+            nor[w * 4 + k] = faces[i]
+            col[w * 4 + k] = info[i * 3 + 1]
+            eave[w * 4 + k] = e
+        }
+    }
+    nb.to_u32()
+}
+
+@export("panels_root")
+pub fn root() -> u32 { 0x50414e45 }
+
+test "a sheet laid on a wall comes out by five millimetres" {
+    let wall: [f64; 17] = [0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 2.0, 2.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0]
+    let q = Vec.new<f64>()
+    for i: u64 in 0..34 { q.push(wall[i % 17]) }
+    let pos: Vec<f32> = Vec.filled(24, 0.0)
+    let eave: Vec<f32> = Vec.filled(8, 0.0)
+    let nor: Vec<u32> = Vec.filled(8, 0)
+    let col: Vec<u32> = Vec.filled(8, 0)
+    let bins: Vec<i32> = Vec.filled(20, 0)
+    let info: [u32; 6] = [1, 7, 0, 2, 9, 0]
+    assert build(q, info, mut pos, mut nor, mut col, mut eave, mut bins) == 1
+    assert bins[4] == 2
+    assert pos[2] == 0.0f32
+    assert pos[14] == 0.005f32
+    assert nor[0] == 0x7f0000
+    assert col[7] == 9
+}
