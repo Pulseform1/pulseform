@@ -6,7 +6,8 @@ const START = [2026, 9, 5], DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', '
 /* d counts from the first morning, a Monday in October */
 export const date = d => { const q = new Date(START[0], START[1], START[2] + d), w = q.getDay(); return { d, w, n: q.getDate(), m: q.getMonth(), y: q.getFullYear(), day: DOW[w], short: DOW[w].slice(0, 3), month: MON[q.getMonth()], free: w === 0 || w === 6 }; };
 /* twenty-eight days from one new moon to the next. 0 new, .5 full. the first full one is on the 24th */
-export const moon = d => ((d - 19 + 14) % 28 + 28) % 28 / 28, full = d => moon(d) === .5, toFull = d => ((19 - d) % 28 + 28) % 28;
+/* LIFE.slip: how many nights the moon is behind. it waits for the story (tide in story.js), because otherwise somebody who took their time would have four weeks of nothing */
+export const FULL = 19, slip = () => LIFE.slip || 0, moon = d => ((d - slip() - FULL + 14) % 28 + 28) % 28 / 28, full = d => moon(d) === .5, toFull = d => ((FULL + slip() - d) % 28 + 28) % 28, tide = { f: null };
 /* rain, decided long ago, never on the first two days or under a full moon */
 export const rain = d => { if (d < 2 || full(d)) return false; const s = Math.sin(d * 78.233 + 4.1) * 43758.5453; return s - Math.floor(s) < .27; };
 
@@ -109,7 +110,7 @@ export const ASK = [
 
 /* ---------------------------------------------------------------- the diary itself. L is kept, and is all there is to keep */
 export const LIFE = { d: 0, t: 0, p: {}, done: {}, asked: 0, work: {}, now: {} };
-export const anew = () => Object.assign(LIFE, { d: 0, t: 0, p: Object.fromEntries(TRAITS.map(q => [q.id, 0])), done: {}, asked: 0, work: {}, now: {} }); anew();
+export const anew = () => Object.assign(LIFE, { d: 0, t: 0, slip: 0, p: Object.fromEntries(TRAITS.map(q => [q.id, 0])), done: {}, asked: 0, work: {}, now: {} }); anew();
 export const at = id => rank(LIFE.p[id] || 0);
 export const schoolday = () => !date(LIFE.d).free;
 /* why it cannot be done just now, or nothing if it can */
@@ -121,7 +122,7 @@ export const film = () => FILMS[date(LIFE.d).w][0];
 /* points go in (now: only today's, for the diary page). answers with every rank that was reached on the way */
 export const gain = o => { const up = []; for (const k in o) { const a = at(k); LIFE.p[k] = Math.min(STEP[4], (LIFE.p[k] || 0) + o[k]); (LIFE.now ??= {})[k] = (LIFE.now[k] || 0) + o[k]; if (at(k) > a) up.push(k); } return up; };
 /* the candle burns down a third. true: it was the last of them, and it is tomorrow */
-export const burn = () => { if (++LIFE.t > 2) { LIFE.t = 0; LIFE.d++; LIFE.now = {}; return true; } return false; };
+export const burn = () => { if (++LIFE.t > 2) { LIFE.t = 0; LIFE.d++; LIFE.now = {}; if (tide.f) tide.f(); return true; } return false; };
 /* once a week somebody is asked something, never on the same day two weeks running. the first Monday is safe */
 export const picked = () => { const w = date(LIFE.d).w; return w === 1 + (Math.floor(LIFE.d / 7) * 3 + 2) % 5; };
 /* what a shift pays now, how many there have been, and how many until it is more */
