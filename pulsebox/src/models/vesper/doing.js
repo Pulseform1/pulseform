@@ -24,7 +24,7 @@ export const ACT = {
   stock: { p: 'bottle', mv: ['a_show', 'a_take'], a: 'Forty empty bottles, one big jug', m: ['fill', 'Up to the line', 'Pour', 'Right on the line. Mrs. Comfrey nods', 'It\u2019s all over the counter. And your shoes'] },
   bench: { p: 'boot', mv: ['a_show', 'a_tape'], a: 'The sole\u2019s come off. Old Tack hands you the hammer', m: ['beat', 'Hit the nails, not your thumb', 'Tap', 'Tap, tap, tap. Done. Old Tack grunts', 'That was your thumb'] },
   tickets: { p: 'ticket', mv: ['a_offer', 'a_nod'], a: 'There\u2019s a line out the door', m: ['pick', 'A kid\u2019s lost their ticket', ['Let them in', 'They wave at you all the way down the hall', 'warmth'], ['Help them look', 'It was in their hat', 'wits']] },
-  flyers: { p: 'ticket', mv: ['a_offer', 'a_wave'], a: 'Nobody has ever wanted a flyer', m: ['pick', 'They\u2019re all walking past', ['Smile', 'Somebody smiles back, and takes three', 'warmth'], ['Shout', 'Everybody looks. EVERYBODY', 'nerve']] },
+  flyers: { p: 'flyers', mv: ['a_offer', 'a_wave'], a: 'Nobody has ever wanted a flyer', m: ['pick', 'They\u2019re all walking past', ['Smile', 'Somebody smiles back, and takes three', 'warmth'], ['Shout', 'Everybody looks. EVERYBODY', 'nerve']] },
   hotel: { p: 'key', mv: ['a_offer', 'a_nod'], a: 'It\u2019s quiet. A little brass bell sits on the desk', m: ['pick', 'Room nine can\u2019t sleep', ['Make them some tea', 'They tell you about their dog for an hour', 'warmth'], ['Swap their room', 'You sort it out in one minute flat', 'wits']] },
   shift: { p: 'flower', mv: ['a_offer', 'a_take'], a: 'Somebody needs flowers, and they need them now', m: ['pick', '\u201cIt\u2019s to say sorry\u201d', ['The yellow ones', '\u201cOh, she\u2019ll LOVE those\u201d', 'warmth'], ['The biggest ones', 'They can\u2019t see over them. They seem happy', 'spark']] },
   lamps: { p: 'lantern', mv: ['a_show', 'a_tape'], a: 'Nine lanterns, none of them working', m: ['stop', 'Touch the wires together', 'Now', 'It lights up. So does your face', 'Fzzt. Your hair\u2019s standing up'] },
@@ -44,9 +44,9 @@ export const ACT = {
 const GRIP = { tight: [.95, .95, .95, .80], round: [.66, .70, .74, .55], wide: [.44, .48, .54, .30], card: [.50, .62, .74, .62], under: [.22, .24, .28, .10] };
 const HOLD = {
   mic: ['mouth', 'tight', .030, -.045], bottle: ['up', 'round', .052, -.030], jar: ['up', 'round', .048, -.012], flower: ['up', 'round', .040, -.085], corn: ['up', 'wide', .062, -.035], key: ['up', 'tight', .026, -.050], wire: ['two', 'under', .050, .112, -.12],
-  ticket: ['flat', 'card', .026, -.030], cards: ['flat', 'card', .026, -.045], phone: ['flat', 'wide', .026, -.030], roll: ['long', 'round', .042, 0],
+  ticket: ['flat', 'card', .026, -.030], flyers: ['flat', 'card', .030, -.030], cards: ['flat', 'card', .026, -.045], phone: ['flat', 'wide', .026, -.030], roll: ['long', 'round', .042, 0],
   can: ['hang', 'tight', .028, .135], lantern: ['hang', 'tight', .028, .135, PI / 2],
-  book: ['two', 'under', .120, .030, -.95], bowl: ['two', 'under', .088, .050, 0], loaf: ['two', 'under', .100, .058, 0], disc: ['two', 'wide', .138, .030, -.75], boot: ['two', 'under', .050, .078, 0]
+  book: ['two', 'under', .120, .030, -.95], bowl: ['two', 'under', .064, .054, 0], loaf: ['two', 'under', .078, .052, 0], disc: ['two', 'wide', .138, .030, -.75], boot: ['two', 'under', .050, .078, 0]
 };
 /* where the arms are for each of those. s: which side. o: how far it is held out, for showing it to somebody */
 const ARM = { up: (o, t) => ({ ax: -.030 + o * .03, ay: -.125 + o * .02 + sin(t * 1.4) * .004, az: .285 + o * .11, px: .45, py: -1, pz: 0, wf: 4, wd: 0, wt: -28 }), hang: (o, t) => ({ ax: .085, ay: -.405, az: .150 + sin(t * 1.1) * .006, px: .5, py: -.1, pz: -1, wf: 4, wd: 0, wt: 10 }), two: (o, t, w) => ({ ax: w - .122, ay: -.235 + o * .02 + sin(t * 1.3) * .004, az: .300 + o * .07, px: .7, py: -.8, pz: -.2, wf: -8, wd: 0, wt: -78 }) }; ARM.flat = ARM.long = ARM.up; ARM.mouth = (o, t) => ({ ...ARM.up(o, t), ax: -.055, ay: .015 + sin(t * 1.9) * .006, az: .235, wf: 10 });
