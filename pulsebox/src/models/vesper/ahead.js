@@ -5,7 +5,7 @@ import { Vector4, DepthTexture, DepthFormat, UnsignedIntType, LessEqualCompare, 
 /* all the steps of a place, for whoever cannot wait */
 export const up = g => { let r = g.next(true); while (!r.done) r = g.next(true); return r.value; };
 /* where he is likely to go, from where he is. the first of them is made ready to the last thing. of the others the graphics card only keeps the shaders, or it would have to hold all of them at the same time */
-const ALL = ['home', 'school', 'town', 'street', 'chemist', 'mender'], NEXT = { title: () => ['home'], room: () => LIFE.t ? ['home', 'town'] : ['home', 'school'], home: () => ['town', 'school'], town: () => ['chemist', 'mender'], school: () => ['home'], street: () => ['home'], chemist: () => ['town'], mender: () => ['town'], lobby: () => [] };
+const ALL = ['home', 'school', 'town', 'street', 'chemist', 'mender'], NEXT = { title: () => ['home'], /* in the evening it is mostly the tower, and that is downtown */ room: () => LIFE.t > 1 ? ['home', 'street'] : LIFE.t ? ['home', 'town'] : ['home', 'school'], home: () => LIFE.t > 1 ? ['street', 'town'] : ['town', 'school'], town: () => ['chemist', 'mender'], school: () => ['home'], street: () => ['home'], chemist: () => ['town'], mender: () => ['town'], lobby: () => [] };
 const MS = 4, DOTS = 40000;
 
 export class Ahead {
