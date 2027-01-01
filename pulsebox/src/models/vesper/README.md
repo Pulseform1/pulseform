@@ -354,3 +354,9 @@ On a phone: `node phonesee.cjs [w h]` stands him about, opens the menu and the c
 ### Holding things
 
 `grips.js` says where each thing he works with is (in front of his chest) and where each hand goes on it. The thing comes first and the hands are put on it (`Body.hold` in `motion.js`), so nothing floats. After moving anything there, run `node gripfit.cjs page.html write`: it closes every finger until it touches the shape and writes the angles into `FIT`; it also says how far the palm is off or in. Build again, then `CLOSE=.42 node heldsee.cjs page.html out deed,deed` shows the hands close up. Thin rods lie in the palm (`a: .066`), wide round things at the roots of the fingers (`.08`), and flat things are held by the edge.
+
+## Picking a move, and what a fight is worth
+
+- Weak spots are known from the start (`sees` in battle.js); what an enemy resists still has to be found out. The move list marks every move somebody is weak to (`fears`, `weakTo`), says who, and points at them. Nobody is chosen in the list. Who it is for comes after, and is always confirmed, with one enemy left as well (`aim`). `node weaksee.cjs page.html [WxH] [who,who,who]` and `node qol.cjs one`.
+- `dent` in level.js turns a weakness into damage: an ordinary blow does 1.5, a weak spot 1.15 times its number.
+- `peril` in level.js gives up to four times the exp for beating somebody stronger than they are: how deep it is (`PAR`), how big it is, and how many. `BOSS.two` makes up for it in the fight on floor 16 with only two of them. `node climb.test.mjs` and `node wonsee.cjs page.html [odds]`.
