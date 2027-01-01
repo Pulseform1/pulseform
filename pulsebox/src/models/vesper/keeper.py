@@ -3,7 +3,7 @@ python keeper.py out.bin      the file: how long the header is, the header (json
 import sys, json
 from sculpt import *
 P = {}; ORDER = []; PI = np.pi
-SKIN, DARKER, LIP, HAIR, HAIR2, BROW = '#a06a48', '#835236', '#84493c', '#24222f', '#1b1924', '#16141d'
+SKIN, DARKER, LIP, HAIR, HAIR2, BROW = '#845337', '#6a4129', '#6f3b32', '#24222f', '#1b1924', '#16141d'
 COAT, COAT2, TRIM, SHAWL, SHAWL2, SILVER, WHITE, INK = '#232a55', '#1a1f42', '#c7a04e', '#7d2f45', '#d8b26a', '#cfd4e4', '#efe8da', '#171327'
 def col(h): return np.array([int(h[i:i+2], 16)/255 for i in (1, 3, 5)], np.float32)
 def part(n, at): P[n] = dict(at=[float(x) for x in at], q=[]); ORDER.append(n)
@@ -21,26 +21,26 @@ def face(p, holes=True):
     d = smin(d, cone(q, (.030, -.085, .036), (.060, -.052, -.010), .016, .014), .025)
     d = smax(d, -ell(q, (.055, -.050, .062), (.018, .026, .016)), .020)
     if holes: d = smax(d, -ell(q, (.0315, .0045, .0885), (.0200, .0118, .0210)), .010)
-    n = smin(cone(p, (0, .027, .081), (0, -.004, .1030), .0074, .0084), cone(p, (0, -.004, .1030), (0, -.0365, .1270), .0084, .0092), .012); n = smin(n, cone(p, (0, -.0365, .0900), (0, -.0375, .1200), .0085, .0075), .010); n = smin(n, ell(q, (.0110, -.0385, .0950), (.0078, .0072, .0125)), .008); d = smin(d, n, .011)
-    d = smin(d, ell(p, (0, -.0655, .072), (.026, .016, .013)), .014)
-    return smax(d, -ell(q, (.0060, -.0465, .1000), (.0034, .0030, .0070)), .002)
+    n = smin(cone(p, (0, .027, .081), (0, -.006, .1090), .0074, .0084), cone(p, (0, -.006, .1090), (0, -.0455, .1490), .0084, .0090), .014); n = smin(n, cone(p, (0, -.0440, .0900), (0, -.0465, .1410), .0088, .0075), .010); n = smin(n, ell(q, (.0112, -.0460, .1000), (.0078, .0074, .0150)), .008); d = smin(d, n, .011)
+    d = smin(d, ell(p, (0, -.0720, .072), (.026, .016, .013)), .014)
+    return smax(d, -ell(q, (.0060, -.0545, .1060), (.0034, .0030, .0085)), .002)
 def ear(p): q = ab(p); e = smax(ell(q, (.0800, -.004, -.016), (.0095, .0310, .0190)), -ell(q, (.0880, .000, -.013), (.0072, .0200, .0110)), .004); return smin(e, ell(q, (.0785, -.030, -.010), (.0062, .0095, .0085)), .006)
 def shade(v):   # painted: a warmer nose and cheeks, darker round the eyes and where he shaves
     x, y, z = np.abs(v[:, 0]), v[:, 1], v[:, 2]; c = np.tile(col(SKIN), (len(v), 1)); g = lambda a, b, s: np.exp(-(((x-a)/s[0])**2+((y-b)/s[1])**2))*(z > .02)
     def mix(c, k, h): k = np.clip(k, 0, 1)[:, None]; return c*(1-k)+col(h)*k
-    c = mix(c, .50*g(.046, -.026, (.020, .014)), '#b8694c'); c = mix(c, .40*g(0, -.036, (.013, .013)), '#b8694c'); c = mix(c, .34*g(.032, .004, (.022, .015)), '#75452f'); c = mix(c, .20*step(-.045, -.085, y)*(z > -.02), '#7d5644')
-    for y0, w in ((.066, .040), (.080, .034)): c = mix(c, .15*np.exp(-((y-y0-.10*x*x*8)/.0014)**2)*step(w, w*.6, x)*(z > .03), '#6e412c')
-    c = mix(c, .26*np.exp(-((x-.030-.30*(-.034-y))/.0022)**2)*step(-.030, -.040, y)*step(-.074, -.060, y)*(z > .03), '#6e412c'); return c
-hd = mesh(lambda p: smin(face(p), ear(p), .006), (-.10, -.135, -.13), (.10, .145, .150), .0021, 15500); put('head', shade, hd)
-def surf(x, y, f=face): z = np.linspace(.16, -.02, 370, dtype=np.float32); d = f(np.stack([np.full_like(z, x), np.full_like(z, y), z], -1)); return float(z[np.argmax(d < 0)])
+    c = mix(c, .50*g(.046, -.026, (.020, .014)), '#99533b'); c = mix(c, .40*g(0, -.044, (.013, .013)), '#99533b'); c = mix(c, .34*g(.032, .004, (.022, .015)), '#5c3424'); c = mix(c, .20*step(-.045, -.085, y)*(z > -.02), '#64432f')
+    for y0, w in ((.066, .040), (.080, .034)): c = mix(c, .15*np.exp(-((y-y0-.10*x*x*8)/.0014)**2)*step(w, w*.6, x)*(z > .03), '#54301f')
+    c = mix(c, .26*np.exp(-((x-.030-.30*(-.034-y))/.0022)**2)*step(-.030, -.040, y)*step(-.074, -.060, y)*(z > .03), '#54301f'); return c
+hd = mesh(lambda p: smin(face(p), ear(p), .006), (-.10, -.135, -.13), (.10, .145, .172), .0021, 16000); put('head', shade, hd)
+def surf(x, y, f=face): z = np.linspace(.18, -.02, 410, dtype=np.float32); d = f(np.stack([np.full_like(z, x), np.full_like(z, y), z], -1)); return float(z[np.argmax(d < 0)])
 Zf = lambda c: np.array([c[0]*4, .1, 1.]); out = lambda c: np.asarray(c)-np.array([0, .02, -.01])
 for s in (-1, 1):   # brows: heavy, going up at the ends
     for k, (dy, w) in enumerate(((0, .0050), (.0032, .0040), (-.0026, .0034))): put('head', BROW if k else HAIR2, strand([(s*x, y+dy, surf(s*x, y+dy, lambda p: face(p, False))+.0022) for x, y in ((.0115, .0255), (.024, .0335), (.040, .0375), (.054, .0345), (.0635, .0290))], w, .0042, Zf, 18, 6, lambda t: (.55+.65*np.sin(PI*min(1, .15+t*.7)))*(1-t**5)+.03))
     # the mustache: it grows out from under the nose, sweeps down over the lip, and turns up into a curl
     for k, (dy, dz, w, c, e) in enumerate(((0, .0020, .0084, HAIR, 1.0), (.0055, .0000, .0066, HAIR, .93), (-.0058, .0010, .0064, HAIR2, .95), (.0018, .0066, .0050, '#35344a', .97), (-.0030, .0060, .0040, '#2b2a3b', .99))):
-        pt = [(.0015, -.0535), (.010, -.0540), (.020, -.0565), (.030, -.0600), (.0385, -.0610), (.0445, -.0575), (.0475, -.0525)]; zz = [.0925, .0915, .0880, .0825, .0770, .0735, .0720]; n = len(pt)
+        pt = [(.0015, -.0605), (.010, -.0610), (.020, -.0630), (.030, -.0660), (.0385, -.0665), (.0445, -.0630), (.0475, -.0580)]; zz = [.0925, .0915, .0880, .0825, .0770, .0735, .0720]; n = len(pt)
         q = [(s*(x*e), y+dy*(1-i/(n-1))**1.1, z+dz*(1-i/(n-1))+.004) for i, ((x, y), z) in enumerate(zip(pt, zz))]; put('head', c, strand(q, w, .0078 if k < 3 else .003, lambda c_: np.array([c_[0]*2, .15, 1.]), 54, 8, lambda t: (.62+.50*np.sin(PI*min(1, .10+t*1.4)))*(1-.72*step(.45, .95, t))*(1-t**14)+.02))
-part('lip', (0, 1.215, -.030)); put('lip', LIP, strand([(-.020, -.0735, surf(-.020, -.0735)), (0, -.0750, surf(0, -.0750)+.0016), (.020, -.0735, surf(.020, -.0735))], .0048, .0036, Zf, 14, 6, lambda t: np.sin(PI*t)**.6+.02)); put('head', INK, strand([(x, -.0690+.0006*np.cos(x*200), surf(x, -.0690)+.0004) for x in np.linspace(-.021, .021, 7)], .0011, .0010, Zf, 14, 4, lambda t: np.sin(PI*t)**.5+.02))
+part('lip', (0, 1.215, -.030)); put('lip', LIP, strand([(-.020, -.0795, surf(-.020, -.0795)), (0, -.0810, surf(0, -.0810)+.0016), (.020, -.0795, surf(.020, -.0795))], .0048, .0036, Zf, 14, 6, lambda t: np.sin(PI*t)**.6+.02)); put('head', INK, strand([(x, -.0750+.0006*np.cos(x*200), surf(x, -.0750)+.0004) for x in np.linspace(-.021, .021, 7)], .0011, .0010, Zf, 14, 4, lambda t: np.sin(PI*t)**.5+.02))
 # hair: silver, long on top and combed straight back, darker at the sides
 comb = lambda p: np.arctan2(p[..., 0], p[..., 1]+.02)*30+6*np.sin(p[..., 2]*22+1)
 def hairf(p):
