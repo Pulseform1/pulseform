@@ -3,13 +3,13 @@
 const HALVES = {
   moth: [[0, -3], [14, -18], [38, -31], [62, -46], [80, -64], [93, -90], [92, -60], [86, -36], [81, -24], [94, -16], [78, 10], [79, 30], [71, 71], [66, 46], [55, 30], [41, 48], [37, 34], [26, 23], [8, 24], [0, 42]],
   domino: [[0, -12], [18, -24], [44, -34], [74, -54], [99, -62], [92, -24], [84, 8], [66, 28], [38, 34], [16, 24], [0, 28]],
-  wolf: [[0, -26], [22, -40], [40, -52], [56, -94], [76, -56], [84, -24], [96, 4], [78, 10], [86, 36], [60, 30], [48, 50], [26, 36], [12, 44], [0, 34]],
+  /* iron, and bars */ gate: [[0, -30], [30, -34], [62, -42], [98, -58], [104, -20], [98, 22], [80, 42], [56, 44], [30, 32], [14, 30], [0, 44]],
   goggles: [[0, -20], [12, -40], [34, -52], [60, -50], [80, -34], [88, -14], [100, -16], [100, 14], [88, 12], [78, 32], [56, 46], [30, 42], [11, 24], [0, 14]]
 };
 const EYES = {
   moth: (c, k) => `<path d="M10,9 L24,0 L40,-7 L64,-15 L56,-2 L44,6 L28,11Z" fill="${c}"/><circle cx="36" cy="${-k}" r="${5 * k}" fill="#120a1d"/>`,
   domino: (c, k) => `<path d="M10,6 C18,-18 52,-28 76,-30 C70,-2 40,18 10,6Z" fill="${c}"/><ellipse cx="40" cy="-8" rx="${7 * k}" ry="${9 * k}" fill="#120a1d"/><path d="M60,-42 L88,-50 L80,-36Z" fill="${c}" opacity=".55"/>`,
-  wolf: (c, k) => `<path d="M16,8 L34,-8 L68,-18 L58,0 L38,10Z" fill="${c}"/><circle cx="42" cy="-3" r="${5 * k}" fill="#120a1d"/><path d="M26,-28 L60,-40 L58,-32 L30,-22Z" fill="${c}" opacity=".55"/>`,
+  gate: (c, k) => `<path d="M4,-4 L34,-16 L98,-44 L98,-30 L52,-10 L6,10Z" fill="${c}"/><path d="M16,14 L36,-1 L70,-11 L60,8 L38,18Z" fill="${c}"/><circle cx="44" cy="5" r="${6 * k}" fill="#120a1d"/><path d="M62,20h5v16h-5zM72,18h5v16h-5zM82,16h5v14h-5z" fill="${c}" opacity=".6"/>`,
   goggles: (c, k) => `<circle cx="46" cy="-4" r="33" fill="none" stroke="${c}" stroke-width="8"/><path d="M24,-6 C32,-22 60,-22 68,-6 C60,8 32,8 24,-6Z" fill="${c}"/><circle cx="46" cy="-6" r="${8 * k}" fill="#120a1d"/>`
 };
 export const mask = (kind, fill, edge = 'var(--ac)') => { const H = HALVES[kind]; return `<path d="M${H.map(p => p.join()).join('L')}L${[...H].reverse().map(p => -p[0] + ',' + p[1]).join('L')}Z" fill="${fill}" stroke="${edge}" stroke-width="5" stroke-linejoin="round"/>`; };
@@ -18,7 +18,7 @@ export const slits = (kind, c, k = 1) => [1, -1].map(s => `<g transform="scale($
 export const FOLK = [
   { id: 'vesper', n: 'Vesper', kind: 'moth', cog: null, who: 'Lantern Queen', call: 'Call the Lantern Queen', hp: 175, gl: 110, ac: '#6fe6bd', ac2: '#c9ffe9', un: '#8a45f0', deep: '#58d9ad', dark: '#2a1440',
     atk: ['Attack', 'Throw three cards'], trick: ['steal', 'Steal', 'Hit and steal glow'] },
-  { id: 'harrow', n: 'Harrow', kind: 'wolf', cog: 'gate', who: 'Old Gatebreaker', call: 'Call Old Gatebreaker', hp: 210, gl: 64, ac: '#ffe14a', ac2: '#fff6bd', un: '#2f5cf0', deep: '#f0bf24', dark: '#101c4d',
+  { id: 'harrow', n: 'Harrow', kind: 'gate', cog: 'gate', who: 'Old Gatebreaker', call: 'Call Old Gatebreaker', hp: 210, gl: 64, ac: '#ffe14a', ac2: '#fff6bd', un: '#2f5cf0', deep: '#f0bf24', dark: '#101c4d',
     atk: ['Attack', 'Three quick punches'], blow: [[.62, 18], [.80, 18], [1.08, 28]], trick: ['taunt', 'Taunt', 'Enemies target you'] },
   { id: 'gus', n: 'Gus', kind: 'goggles', cog: 'bog', who: 'Judge Bogwick', call: 'Call Judge Bogwick', hp: 175, gl: 110, ac: '#a4e84a', ac2: '#ecffc4', un: '#e8542e', deep: '#6fbf2a', dark: '#1c3a1a',
     atk: ['Attack', 'Run in and swing'], blow: [[.68, 54]], trick: ['jinx', 'Heckle', 'Insult an enemy to weaken it'] },

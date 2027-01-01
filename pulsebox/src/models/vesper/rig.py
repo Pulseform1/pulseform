@@ -33,6 +33,12 @@ def weights(V, tags, name, torso):
         elif tg in ('chest', 'hips', 'spine'): add(m, tg, 1)
         elif tg == 'trunk':  # padded clothes that must not be pulled out of shape by an arm
             s1 = step(1.06, 1.18, y); c1 = step(1.18, 1.32, y); add(m, 'hips', 1-s1); add(m, 'spine', s1*(1-c1)); add(m, 'chest', c1)
+        elif tg == 'plate':  # iron on a shoulder: it goes where the arm goes
+            sd_ = 'R' if x.mean() < 0 else 'L'; add(m, 'clav'+sd_, .08); add(m, 'arm'+sd_, .92)
+        elif tg == 'tails':  # a long coat, open in front: each side goes with its own leg, or the thigh comes through it
+            h1 = step(1.03, .70, y)*.95; l1 = step(-.15, .15, x); k1 = step(.66, .36, y)
+            for w, L in ((1-l1, 'R'), (l1, 'L')): add(m, 'thigh'+L, h1*w*(1-k1)); add(m, 'shin'+L, h1*w*k1)
+            add(m, 'hips', 1-h1)
         elif tg == 'skirt':  # one bell of cloth: the legs push it, they never split it
             h1 = step(1.02, .42, y)*.92; l1 = step(-.21, .21, x); k1 = step(.72, .34, y)
             for w, L in ((1-l1, 'R'), (l1, 'L')): add(m, 'thigh'+L, h1*w*(1-k1)); add(m, 'shin'+L, h1*w*k1)

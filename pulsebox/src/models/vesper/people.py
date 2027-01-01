@@ -261,18 +261,15 @@ if H_:
     TAG = 'head'; bt_ = C+dirn(180, -20)*(Rr+.006); H.append(('lining2' if DAY else 'trim2', strand([bt_+np.array([np.sin(b)*.0175, -.006+.004*np.cos(b), np.cos(b)*.0125]) for b in np.linspace(0, 2*pi, 15)], .0052, .0052, Yf, 28, 7, even)))
     fl = lambda p: face(p, False)
     if DAY: brows([(.0130, .0130), (.028, .0176), (.045, .0190), (.064, .0125)], .0060)
-    else:   # a wolf's brow and cheeks, cut sharp
+    else:   # a plain iron mask: a heavy brow, and bars
         run(cut('E = lambda p: ell', 'def sharp(')); run(cut('def sharp(', 'MK = sharp('))
-        W_ = sharp([(0, .034), (.018, .042), (.040, .050), (.058, .066)], [(.058, .066), (.072, .056), (.0900, .056)], [(.0900, .056), (.0860, .034), (.0940, .016)], [(.0940, .016), (.0850, .004), (.0890, -.022)], [(.0890, -.022), (.0770, -.020), (.0720, -.050)], [(.0720, -.050), (.0600, -.034), (.0460, -.040)], [(.0460, -.040), (.0300, -.028), (.0150, -.030), (0, -.026)]); full = cleaned(np.concatenate([W_, (W_*[-1, 1])[::-1]])); HO_ = cleaned(sharp([(.0120, -.0110), (.024, .0040), (.042, .0118), (.0640, .0165)], [(.0640, .0165), (.057, -.0010), (.043, -.0110), (.026, -.0135), (.0120, -.0110)])); eyes = twice(HO_)
+        W_ = sharp([(0, .0310), (.030, .0345), (.062, .0380), (.0890, .0430)], [(.0890, .0430), (.0945, .0150), (.0915, -.0180)], [(.0915, -.0180), (.0830, -.0350), (.0660, -.0400)], [(.0660, -.0400), (.0420, -.0330), (.0200, -.0230), (0, -.0210)]); full = cleaned(np.concatenate([W_, (W_*[-1, 1])[::-1]])); HO_ = cleaned(sharp([(.0120, -.0110), (.024, .0040), (.042, .0110), (.0640, .0145)], [(.0640, .0145), (.057, -.0010), (.043, -.0110), (.026, -.0135), (.0120, -.0110)])); eyes = twice(HO_)
         for e_ in eyes: cutout('lash', cleaned(grow(e_, .0045)), [], .0005, soft)
-        cutout('mask', full, eyes, .0036, E, .0055, .003); cutout('trim', full, [cleaned(grow(full, -.0021))], .0050, E, .0024)
-        for e_ in eyes: cutout('trim2', cleaned(grow(e_, .0021)), [e_], .0056, E, .0028)
+        cutout('mask', full, eyes, .0036, E, .0065, .003); cutout('strap', full, [cleaned(grow(full, -.0018))], .0050, E, .0024)
         for s_ in (1, -1):
-            B_ = sharp([(.006, .010), (.024, .0190), (.046, .0245), (.0720, .0320)], [(.0720, .0320), (.0560, .0170), (.036, .0110), (.018, .0010), (.006, .010)]); cutout('mask', cleaned(B_*[s_, 1]), [], .0098, E, .0085, .003)
-            for L, w in (([(.022, .034), (.040, .042), (.056, .055)], .0022), ([(.074, .018), (.080, .024), (.0855, .040)], .0019), ([(.060, -.010), (.072, -.016), (.0830, -.014)], .0020), ([(.054, -.020), (.063, -.027), (.0695, -.040)], .0017)): cutout('trim2', stroke(L, w)*[s_, 1], [], .0050, E, .0016)
-            fg = sharp([(.047, -.0385), (.053, -.0365), (.0585, -.0355)], [(.0585, -.0355), (.0550, -.0440), (.0530, -.0540)], [(.0530, -.0540), (.0490, -.0460), (.047, -.0385)]); cutout('cravat', cleaned(fg*[s_, 1]), [], .0044, E, .0040, .002)   # two teeth at the edge of it
-        H.append(('mask', mesh(lambda p: smin(chain(p, [(0, .030, .0905), (0, .008, .0965), (0, -.014, .1035), (0, -.027, .1080)], [.0095, .0105, .0098, .0072], .010), ell(p, (0, -.027, .1040), (.0130, .0066, .0100)), .006), (-.024, -.042, .070), (.024, .046, .120), .0010, 9000)))
-        run(cut('def shell(', 'hair = cut', CS)); shell('mask', [(.048, .092, .006), (.068, .128, .000), (.086, .166, -.010), (.095, .198, -.020)], [.033, .036, .022, .002], 'plum')
+            B_ = sharp([(.0020, .0130), (.026, .0225), (.056, .0290), (.0900, .0400)], [(.0900, .0400), (.0905, .0310), (.0885, .0240)], [(.0885, .0240), (.0560, .0165), (.030, .0105), (.0020, -.0050), (.0020, .0130)]); cutout('gold', cleaned(B_*[s_, 1]), [], .0124, E, .0090, .003)
+            for x_ in (.0500, .0600, .0700): cutout('lash', np.array([(x_-.0019, -.0165), (x_+.0019, -.0165), (x_+.0019, -.0325), (x_-.0019, -.0325)])*[s_, 1], [], .0052, E, .0014)
+        H.append(('mask', mesh(lambda p: chain(p, [(0, .014, .0900), (0, .002, .0955), (0, -.018, .1010), (0, -.030, .1040)], [.0090, .0082, .0076, .0062], .008), (-.024, -.042, .070), (.024, .046, .120), .0010, 7000)))
     cutout('lips', stroke([(.031, -.055), (.035, -.068), (.041, -.081)], .0013), [], .0008, fl)   # an old scar on his cheek
 # ================================================================ their clothes
 TAG = 'auto'
@@ -494,36 +491,41 @@ if H_:
         panel(np.array(P), 'lining', 'lining', .006, tag='chest')
         for sd in SIDES: pth = arm(sd, .046); sleeve(pth, [(0, .064), (.08, .090), (.22, .084), (.46, .070), (.66, .068), (.88, .060)], np.linspace(0, .90, N_(34)), 'jacket', 46, 'jacket', .006, lambda t, th: crease(.0068)(t, th)+crease(.0050, .80, .07)(t, th)); sleeve(pth, [(0, .0630), (1, .0600)], [.885, .895, .901, .955, .961, .970], lambda i, j: 'stitch' if j in (1, 3) else 'jacket', 28, 'lining', .006)
         trainers('kicks', 'soles', 'stitch', 'lining', 1.16, 1.24, .170); hands('skin')
-    else:   # a boxer in a quilted vest: a wolf on his back, taped hands, boots with the trousers tucked in
-        legs([(1.03, .090, .106), (.97, .104, .122), (.90, .110, .130), (.82, .107, .124), (.74, .101, .115), (.66, .094, .107), (.58, .083, .095), (.52, .080, .092), (.46, .080, .092), (.40, .084, .096), (.34, .088, .099), (.28, .087, .097), (.245, .076, .084), (.22, .062, .068)], lambda i, j, n: 'stripe' if i < 2 else 'trousers', 'trousers', amp=.0065, creaseat=(.50, .30))
-        for h, k, a, s, e, w, sg in SIDES:
-            c = np.array([sg*.186, .690, .004]); pk = lambda p, g=0: smax(smax(np.abs((p[..., 0]-c[0]))-.022-g, np.abs(p[..., 1]-c[1])-.076-g*.4, .012), np.abs(p[..., 2]-c[2])-.062-g, .014); put('trousers', mesh(pk, c-(.05, .11, .1), c+(.05, .11, .1), .0036, 8000)); put('stripe', mesh(lambda p: np.maximum(pk(p, .005), np.abs(p[..., 1]-c[1]-.058)-.022), c-(.05, .0, .1), c+(.05, .11, .1), .0036, 7000)); ball('trim2', c+np.array([sg*.030, .046, 0]), (.006, .009, .009))
-            K = np.array(k); kc = K+[0, 0, .056]; put('strap', mesh(lambda p: ell(p, tuple(kc), (.060, .080, .046)), kc-(.08, .10, .07), kc+(.08, .10, .07), .0032, 12000)); cp_ = kc+[0, 0, .014]; put('gold', mesh(lambda p: ell(p, tuple(cp_), (.044, .058, .044)), cp_-(.06, .08, .06), cp_+(.06, .08, .06), .0028, 12000))
-            for dy in (-.044, .044): sleeve([K+[0, dy-.02, 0], K+[0, dy, 0], K+[0, dy+.02, 0]], [(0, .0895), (1, .0895)], [.30, .70], 'strap', 26, 'strap', .004)
-        trainers('boots', 'strap', 'mint', 'mint', 1.14, 1.20, .215)
-        ringbelt(lambda p: big(p, .008), 1.000, .022, 'belt', .004); sewn('gold', [(-.034, 1.024), (.034, 1.024), (.034, .976), (-.034, .976)], lambda p: big(p, .008), .0115, .007, gap=.005, holes=[[(-.024, 1.014), (.024, 1.014), (.024, .986), (-.024, .986)]])
+    else:   # the one who keeps the gate. a long dark coat, one iron shoulder, a wide belt, taped hands. nothing on him that is not needed
+        legs([(1.03, .090, .106), (.97, .099, .116), (.90, .101, .120), (.82, .097, .113), (.74, .092, .105), (.66, .086, .098), (.58, .080, .091), (.52, .078, .089), (.46, .077, .087), (.40, .075, .084), (.34, .072, .080), (.28, .066, .073), (.245, .062, .068), (.22, .058, .063)], lambda i, j, n: 'trousers', 'trousers', amp=.0060, creaseat=(.52, .34))
+        trainers('boots', 'strap', 'strap', 'strap', 1.14, 1.20, .215)
+        for h, k, a, s, e, w, sg in SIDES:   # boots to the middle of the shin, with two straps
+            A0, K = np.array(a), np.array(k); up = lambda u: A0+(K-A0)*u; sleeve([up(.10), up(.30), up(.52), up(.66)], [(0, .078), (.5, .083), (1, .090)], np.linspace(0, 1, 9), 'boots', 30, 'strap', .006)
+            for u in (.30, .54): sleeve([up(u-.06), up(u), up(u+.06)], [(0, .0905), (1, .0935)], [.30, .70], 'strap', 28, 'strap', .004)
         ft_ = lambda p: big(p, .008); AF = np.linspace(-1.5, 1.5, N_(28)); panel(np.array([[body(ft_, a, h) for h in np.linspace(.985, 1.505, N_(18))] for a in AF]), 'shirt', thick=.002, out=(0, 0, 1))
-        panel(np.array([[(np.sin(b)*(.074-.008*v+.0052*np.sin(v*pi*3)**2), 1.488+.100*v-.012*np.cos(b)*(1-v), -.014+np.cos(b)*(.082-.012*v+.0052*np.sin(v*pi*3)**2)) for v in np.linspace(0, 1, 15)] for b in np.linspace(0, 2*pi, N_(38)+1)]), 'shirt', 'shirt', .005, closed=True, tag='chest')
-        fv_ = lambda p: big(p, .028); gpv_ = lambda h: .10+.50*float(ease(1.30, 1.49, h)); quilt = lambda a, h: .016*np.abs(np.sin((h-1.012)*pi/.074))**.55*np.clip((1.47-h)/.05, 0, 1)-.004
-        rows_ = np.concatenate([[.985, .992, 1.006], *[1.012+.074*(k+np.array([0, .06, .22, .5, .78, .94])) for k in range(6)], [1.456, 1.470, 1.486, 1.500]]); nC = N_(62); T = np.concatenate([[0, .010], np.linspace(.010, .990, nC)[1:-1], [.990, 1]]); A_ = np.array([[gpv_(h)+t*(2*pi-2*gpv_(h)) for h in rows_] for t in T]); H_v = np.broadcast_to(rows_, A_.shape); P = body(fv_, A_, H_v, np.array([[quilt(a, h)*(1 if .012 < t < .988 else .35) for a, h in zip(ra, rows_)] for t, ra in zip(T, A_)])); nT = len(T)-1
-        panel(P, lambda i, j: 'trim2' if i in (0, nT-1) else 'stripe' if j < 2 else 'coat', 'stripe', .010, tag='trunk')
-        for sd in SIDES:   # grey sleeves, an edge of yellow where they come out of the vest, bandages to the elbow
-            pth = arm(sd, .046); bm = lambda t, th: crease(.0050)(t, th)+crease(.0040, .20, .09)(t, th); sleeve(pth, thick_(), np.linspace(0, .66, N_(24)), 'shirt', 30, 'shirt', .005, bm); fq = lambda p: big(p, .040)
-            D_ = sleeve(pth, thick_(), np.linspace(0, .40, 90), '', 32, bump=bm, dry=True); in_ = fq(D_.astype(np.float32)) < 0; e0 = np.array([D_[k, 89-np.argmax(in_[k][::-1])] if in_[k].any() else D_[k, 20] for k in range(len(D_)-1)]); e0 = np.array([np.mean([e0[(k+d) % len(e0)] for d in (-1, 0, 1)], 0) for k in range(len(e0))]); m_ = e0.mean(0); put('stripe', strand(list(e0[::2])+[e0[0]], .0100, .0100, lambda c: np.asarray(c)-m_, 60, 7, even), tag='trunk')
+        panel(np.array([[(np.sin(b)*(.074-.008*v+.0046*np.sin(v*pi*3)**2), 1.488+.100*v-.012*np.cos(b)*(1-v), -.014+np.cos(b)*(.082-.012*v+.0046*np.sin(v*pi*3)**2)) for v in np.linspace(0, 1, 15)] for b in np.linspace(0, 2*pi, N_(38)+1)]), 'shirt', 'shirt', .005, closed=True, tag='chest')
+        # the coat: open down the front, turned back in blue, and a long way down behind him
+        fj_ = lambda p: big(p, .026); gpj = lambda h: .24+.34*float(ease(1.14, 1.47, h)); wrap(fj_, lambda i, j, c, r: 'trim' if i in (1, c-2) else 'coat', gpj, lambda a: 1.030, lambda a: 1.500+.012*float(ease(.7, 1.5, a)), 62, 24, 'satin', thick=.008, puff=lambda a, h: .0024*np.sin(h*48+np.sin(a*2)*1.5)*np.clip((1.22-h)/.18, 0, 1), edge=.012)
+        skirts([(.44, .262, .250), (.58, .240, .226), (.72, .234, .214), (.85, .218, .194), (.95, .203, .173), (1.03, .182, .149), (1.09, .170, .136)], 'coat', 'satin', 46, 314, lambda d: np.interp(d, [0, 2.5, 9, 60, 134], [.66, .60, .470, .455, .520]), 1.075, .003, .006, 'trim', 10, 'tails')
+        lapels(fj_, gpj, 1.130, 1.455, .050, ('satin', 'trim'), 'satin', R_=.16)
+        P = []   # a collar that stands up
+        for a in np.linspace(.66, 2*pi-.66, N_(60)): f = min(a, 2*pi-a); o = np.array([np.sin(a), 0, np.cos(a)*1.02]); t_ = float(ease(.66, 2.4, f)); q = np.array([0, 1.500+.016*t_, -.016]); P.append([body(fj_, a, 1.482, .002), q+o*.108, q+o*.103+[0, .028, 0], q+o*(.108+.004*t_)+[0, .056+.020*t_, 0], q+o*(.118+.006*t_)+[0, .078+.036*t_, 0]])
+        panel(np.array(P), lambda i, j: 'coat', 'satin', .007, tag='chest')
+        fb_ = lambda p: big(p, .036); ringbelt(fb_, 1.055, .036, 'belt', .004); 
+        for dy in (-.030, .030): ringbelt(fb_, 1.055+dy, .004, 'strap', .0075)
+        sewn('gold', [(-.056, 1.100), (.056, 1.100), (.056, 1.010), (-.056, 1.010)], fb_, .0125, .009, gap=.005, holes=[[(x-.0085, 1.086), (x+.0085, 1.086), (x+.0085, 1.024), (x-.0085, 1.024)] for x in (-.033, 0, .033)])   # a gate for a buckle
+        for sd in SIDES:   # the sleeves are pushed up to the elbow, and it is tape from there
+            pth = arm(sd, .046); cr = lambda t, th: crease(.0066)(t, th)+crease(.0046, .20, .09)(t, th); sleeve(pth, [(0, .064), (.08, .090), (.22, .083), (.46, .070), (.60, .070)], np.linspace(0, .58, N_(26)), 'coat', 42, 'satin', .006, cr); sleeve(pth, [(0, .0735), (1, .0735)], [.545, .556, .600, .611], lambda i, j: 'trim' if j in (0, 2) else 'coat', 30, 'satin', .006)
             tw = lambda t, th: .0030*(1-((t*26+th/(2*pi)) % 1))**1.5; sleeve(pth, [(.55, .0600), (.68, .0585), (.82, .0500), (1.0, .0435)], np.linspace(.585, 1.0, N_(66)), 'cravat', 30, 'cravat', .005, tw)
         hands('skin'); f = A(*RD); wrap_ = mesh(lambda p: np.maximum(rh(p)-.0046-.0018*np.sin(((p-A(*WR))@f)*420), np.abs(((p-A(*WR))@f)-.040)-.046), W3-(.16, .21, .07), W3+(.05, .04, .11), .0026, 14000)
         for m, tag in ((1, 'handR'), (-1, 'handL')): put('cravat', wrap_ if m > 0 else (wrap_[0]*np.float32([-1, 1, 1]), wrap_[1][:, ::-1], wrap_[2]*np.float32([-1, 1, 1])), tag=tag)
-        TAG = 'trunk'   # a big fur collar: three rows of points that lie on the vest
-        for q_, (n_, h0, h1, g0, w) in enumerate(((19, 1.478, 1.392, .012, .040), (17, 1.500, 1.432, .022, .037), (15, 1.520, 1.470, .030, .033))):
-            for i in range(n_):
-                a = .50+(2*pi-1.0)*(i+.5)/n_; j = rng.uniform(-1, 1, 2); up = .040*abs(np.sin(a))**2*(1-.25*q_); P = [body(fv_, a+j[1]*.05*t, h0+(h1+up-h0)*(t*(1+.10*j[0])), g) for t, g in ((0, g0-.012), (.30, g0+.012), (.66, g0+.012), (1, g0+.004))]; put('plum' if q_ != 1 else 'cravat', strand(P, w, .018, lambda c_: np.asarray(c_)-[0, 1.36, -.006], 18, 7, lambda t: (.74+.34*np.sin(pi*min(1, t*.9+.1)))*(1-t**2.6)**.8+.008))
-        TAG = 'auto'   # a wolf's head on his back
-        half = np.array([(0, .30), (.17, .40), (.30, .78), (.50, 1.0), (.60, .62), (.62, .34), (.86, .02), (.66, -.06), (.74, -.32), (.50, -.34), (.44, -.60), (.22, -.72), (.12, -.92), (0, -.96)], float); em = lambda V: np.asarray(V, float)*.082+[0, 1.232]; ey = np.array([(.14, -.04), (.30, .10), (.50, .17), (.42, .00), (.28, -.09)]); wolf = em(np.concatenate([half, (half*[-1, 1])[::-1][1:-1]])); fvb = lambda p: big(p, .038); t = np.linspace(0, 2*pi, 40, endpoint=False)
-        for nm, r_, g_, w_ in (('trim2', .108, .0060, .008), ('stripe', .099, .0085, .004)): sewn(nm, np.stack([np.sin(t)*r_, 1.240+np.cos(t)*r_], 1), fvb, g_, w_, True, 'trunk', .010)
-        sewn('trim2', wolf, fvb, .0115, .004, True, 'trunk', .008, [em(ey), em(ey*[-1, 1])[::-1], em([(-.13, -.60), (.13, -.60), (.05, -.74), (-.05, -.74)])])
-        TAG = 'crav'; zs = lambda x, y: sit(ft_, x, y)
-        for i in range(19): u = i/18*2-1; x, y = u*.086, 1.488-.092*(1-u*u); c = np.array([x, y, zs(x, y)+.012]); b_ = np.linspace(0, 2*np.pi, 13); d1 = np.array([1., 1.9*u, 0]); d1 /= np.linalg.norm(d1); d2 = np.array([0, .3, 1.]) if i % 2 else np.array([-d1[1], d1[0], .3]); put('gold', strand([c+d1*np.cos(b)*.0125+d2*np.sin(b)*.0076 for b in b_], .0034, .0034, lambda q: np.array([.3, .2, 1.]), 20, 5, even))
-        TAG = 'auto'
+        # one iron shoulder, in three plates that lie over each other, and the strap that holds it
+        sd = [q for q in SIDES if q[3][0] < 0][0]; S0, E0 = np.array(sd[3]), np.array(sd[4]); dn = (E0-S0)/np.linalg.norm(E0-S0); out_ = np.array([-1., .25, 0]); out_ -= dn*(out_@dn); out_ /= np.linalg.norm(out_)
+        for k_, (d_, r_, lo_, hi_) in enumerate(((.100, .100, .088, .112), (.056, .110, .044, .070), (.006, .122, -.20, .030))):
+            c_ = S0+dn*d_+out_*.004; cap_ = lambda p, g=0: smax(smax(np.abs(ell(p, tuple(c_), (r_, r_*.98, r_*1.06))-g)-.0042, (p-S0)@dn-hi_-.028, .004), -((p-S0)@out_)-.008, .004); lo3 = c_-.16; hi3 = c_+.16
+            put('gold', mesh(cap_ if k_ == 2 else (lambda p: smax(cap_(p), lo_-.016-(p-S0)@dn, .003)), lo3, hi3, .0036, 16000), tag='plate')
+            put('trim', mesh(lambda p: np.maximum(cap_(p, .0030), np.abs((p-S0)@dn-hi_-.022)-.0045), lo3, hi3, .0034, 7000), tag='plate')
+        fs2 = lambda p: big(p, .012); L_ = np.linspace(0, 1, 26); ribbon([body(fs2, -.62+1.30*t, 1.452-.375*t, .006) for t in L_], (.45, 1, 0), .021, 'strap', tag='trunk')
+        # a shut gate on his back
+        fvb = lambda p: big(p, .034); cy, hw, hb = 1.250, .078, .100; arc = lambda w, top: [(np.cos(t)*w, top+np.sin(t)*w) for t in np.linspace(0, pi, 19)]; G_ = np.array([(-hw, cy-hb), (hw, cy-hb)]+arc(hw, cy+.035)); hs_ = []
+        for k_ in range(4):
+            x0, x1 = -hw+.012+k_*.0355+.0015*k_, -hw+.012+k_*.0355+.0015*k_+.0255; R_ = hw-.012; ty = lambda x: cy+.035+np.sqrt(max(R_*R_-x*x, 0)); hs_ += [[(x0, cy-hb+.012), (x1, cy-hb+.012), (x1, cy-.020), (x0, cy-.020)], [(x0, cy-.008), (x1, cy-.008)]+[(x, ty(x)) for x in np.linspace(x1, x0, 6)]]
+        sewn('trim2', G_, fvb, .0070, .006, True, 'trunk', .008, hs_)
 # ================================================================ heads on, and out
 if not DAY:
     if V_: run(cut('def hem(u):', 'for s in (-1, 1): put('))
