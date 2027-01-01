@@ -1,0 +1,16 @@
+/* The light his card leaves behind it in the halls. It is laid along the way the card really goes in 'swipe' (gait.js), so it can never come loose from his hand.
+   PATH: when, and where the card is, from where he stands: to his left, up, in front. after changing 'swipe', print it again with PATH_=1 node swipesee.cjs and put it here */
+import * as THREE from 'three';
+export const PATH = [[.05, .25, 1.35, .3], [.15, 0, 1.2, .8], [.25, -.7, .9, .2]];
+const MID = [0, 1.14, 0], REACH = 1.62, N = 56, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), at = (t, k) => { const P = PATH, n = P.length; let i = 0; while (i < n - 2 && t > P[i + 1][0]) i++; const a = P[Math.max(0, i - 1)][k], b = P[i][k], c = P[i + 1][k], d = P[Math.min(n - 1, i + 2)][k], s = clamp((t - P[i][0]) / (P[i + 1][0] - P[i][0])); return .5 * (2 * b + (c - a) * s + (2 * a - 5 * b + 4 * c - d) * s * s + (3 * b - a - 3 * c + d) * s * s * s); };
+export function slash() {
+  const T0 = PATH[0][0], T1 = PATH[PATH.length - 1][0], M = 240, D = [], L = [0]; for (let i = 0; i <= M; i++) { const t = T0 + (T1 - T0) * i / M, v = [1, 2, 3].map(k => at(t, k) - MID[k - 1]), r = Math.hypot(...v); D.push([...v.map(q => q / r), r]); if (i) L.push(L[i - 1] + Math.acos(clamp(D[i][0] * D[i - 1][0] + D[i][1] * D[i - 1][1] + D[i][2] * D[i - 1][2]))); }
+  const all = L[M], pos = [], sv = [], ix = []; for (let j = 0, i = 0; j <= N; j++) { while (i < M && L[i] < all * j / N) i++; const d = D[i]; for (const v of [0, 1]) { const r = d[3] - .02 + v * (REACH - d[3]); pos.push(MID[0] + d[0] * r, MID[1] + d[1] * r, MID[2] + d[2] * r); sv.push(j / N, v); } if (j < N) { const q = j * 2; ix.push(q, q + 1, q + 2, q + 2, q + 1, q + 3); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('sv', new THREE.Float32BufferAttribute(sv, 2)); g.setIndex(ix);
+  const u = { uH: { value: 0 }, uT: { value: 0 } }, m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: u, vertexShader: 'attribute vec2 sv; varying vec2 vS; void main(){ vS=sv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec2 vS; uniform float uH,uT; void main(){
+    // b: nought at the card, one at the tail. it is a point at both ends, and fullest just behind the card
+    float n=max(uH-uT,.001),b=(uH-vS.x)/n; if(b<0.||b>1.) discard; float v=vS.y;
+    float hi=.10+.90*sqrt(1.-pow(1.-min(b/.46,1.),2.)), sc=abs(sin(vS.x*19.)), lo=.02+.98*pow(b,1.5)-.10*sc*sc*b*(1.-b)*2.4;
+    float d=min(hi-v,v-lo),w=fwidth(v)+.002,c=(v-lo)/max(hi-lo,.001); float a=smoothstep(0.,w*1.5,d); if(a<.02) discard;
+    vec3 k=mix(vec3(.05,.42,.44),vec3(.24,.90,.66),smoothstep(.20-w,.20+w,c)); k=mix(k,vec3(.95,1.,.97),smoothstep(.56-w,.56+w,c)*step(c,.93)); k=mix(vec3(.10,.05,.20),k,smoothstep(.022,.022+w,d)); gl_FragColor=vec4(k,a); }` }));
+  m.visible = false; m.frustumCulled = false; m.userData.len = .42; m.userData.at = t => { const q = clamp((t - T0) / (T1 - T0)) * M, i = Math.min(M - 1, Math.floor(q)), h = (L[i] + (L[i + 1] - L[i]) * (q - i)) / all, e = clamp((t - .19) / (.42 - .19)); u.uH.value = h; u.uT.value = h * e * e * (3 - 2 * e); m.visible = t > T0 && e < 1; }; return m; }
