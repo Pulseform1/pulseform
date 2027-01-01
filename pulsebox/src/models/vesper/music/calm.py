@@ -39,4 +39,4 @@ else:
     w = np.fft.rfft(rng.standard_normal((N, 2)), axis=0); f = np.fft.rfftfreq(N, 1/R); w *= (np.exp(-((f-420)/260)**2))[:, None]; w = np.fft.irfft(w, N, axis=0); x += w/np.abs(w).max()*.10*(.5+.5*np.sin(2*np.pi*t/16))[:, None]
     y = x+room(x, 2.0, 1500)*.35; G = .34
 y = y/np.sqrt((y**2).mean())*G*.42; y = np.tanh(y*1.1)/1.1; y = np.concatenate([y, y[:int(1.2*R)]]).astype(np.float32)
-subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(R), '-ac', '2', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '96k', out], input=y.tobytes(), check=True); print('LOOP', .6, round(.6+N/R, 5), 'peak', round(float(np.abs(y).max()), 3))
+subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(R), '-ac', '2', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '64k', out], input=y.tobytes(), check=True); print('LOOP', .6, round(.6+N/R, 5), 'peak', round(float(np.abs(y).max()), 3))

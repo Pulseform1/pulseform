@@ -99,7 +99,7 @@ for k, (x, db) in X.items():
     db += 5 if k in UI else 1
     p = np.sqrt(S.fftconvolve((ear(x)**2).mean(1), np.ones(w)/w)[w-1:].max()); x = x*10**(db/20)/p; tail = np.flatnonzero(np.abs(x).max(1) > 10**(-62/20))[-1]+1; x = x[:tail]; n = min(len(x), int(.03*R)); x[-n:] *= np.linspace(1, 0, n)[:, None]; pk = np.abs(x).max(); x = np.where(np.abs(x) > .7, np.sign(x)*(.7+.27*np.tanh((np.abs(x)-.7)/.27)), x); assert np.isfinite(x).all(), k
     pos[k] = [round(at_/R, 4), round(len(x)/R, 3)]; print(f'{k:11s} {len(x)/R:5.2f} s  peak {20*np.log10(pk):6.1f} dB'); parts += [x, np.zeros((gap, 2))]; at_ += len(x)+gap
-y = np.concatenate(parts); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(R), '-ac', '2', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '112k', sys.argv[1]], input=y.astype(np.float32).tobytes(), check=True); json.dump(dict(mark=.2, at=pos), open(sys.argv[2], 'w'), separators=(',', ':')); print(len(X), 'sounds', round(len(y)/R, 1), 's')
+y = np.concatenate(parts); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(R), '-ac', '2', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '80k', sys.argv[1]], input=y.astype(np.float32).tobytes(), check=True); json.dump(dict(mark=.2, at=pos), open(sys.argv[2], 'w'), separators=(',', ':')); print(len(X), 'sounds', round(len(y)/R, 1), 's')
 if len(sys.argv) > 3:
     from PIL import Image
     c = 9; W, H = 210, 130; rows = -(-len(X)//c); im = Image.new('L', (c*W, rows*H))
