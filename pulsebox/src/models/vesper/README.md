@@ -111,7 +111,7 @@ In the game: Old Gatebreaker (Harrow, `cog.js`), Judge Bogwick the toad (Gus) an
 
 ## The front page
 
-`title.js`: `Title` is a place with its own camera (`shot`) and its own way of moving people (`cast`), and a moth, torn silk and wax worked out in one shader; `front()` is the menu over it. Only Vesper is on it: `STAND` says how he stands for each line of the menu. (`HOST` is for the pictures in `hold.js`.) `poster()` and `unposter()` in `battle.js` put it up behind the loading curtain and take it down. Begin starts the day in his room. The tower can only be reached by walking there. It is skipped when `window.STILL` is set (the test clock) unless `window.TITLE` is too.
+`skyline.js`: `Title`, what is behind the front page: the city from the rooftops (one piece of geometry, drawn three times so that it can scroll for ever), the moon with bites out of it, moths, the name (`sign()`, painted once), and Vesper in flat paper colours (`cut()`, put back by `uncut()` when anybody goes somewhere else). `SHOT` has one entry for each line of the menu, and -1 for the page that waits for a key: camera, moon, pose, where the name goes, and `T` for tall screens. A change is a fling of .24 s behind torn strips, then he drops in. `title.js`: `front()` is the menu over it. `node frontsee.cjs page out [WxH] [touch]` photographs all of it, `node frontfilm.cjs page out.mp4` films it at true speed. References are for energy and timing only: no letters cut from newspapers, no red, no crossing, nobody else on it. (`HOST` is for the pictures in `hold.js`.) `poster()` and `unposter()` in `battle.js` put it up behind the loading curtain and take it down. Begin starts the day in his room. The tower can only be reached by walking there. It is skipped when `window.STILL` is set (the test clock) unless `window.TITLE` is too.
 
 ## The menu in the game
 
@@ -204,7 +204,7 @@ Checks: `node kin.test.mjs` (rules), `node rite.cjs out first|second|end|night|m
 
 ## Menus: what each part is
 
-`flat.js` holds the flat drawing that `title.js` and `hold.js` share: `cutout()` (a person with a paper edge, baked once), `ring()`, `moth()`, `wax()`, and `gate()`, the first page of all: a moon with bites out of it, Vesper in one flat colour on a roof, and outlined words that fill with wax from the top and drain again. Any key, click or tap opens it like an eye. It shows once per visit, not on coming back to the title. That first press is also what lets the browser start the music.
+`flat.js` holds the flat drawing that `title.js` and `hold.js` share: `cutout()` (a person with a paper edge, baked once), `ring()`, `moth()`, `wax()`, and `gate()`, the first page of all: outlined words over the city that fill with wax and drain again. Any key, click or tap flings the camera at him. It shows once per visit, not on coming back to the title. That first press is also what lets the browser start the music.
 
 Pages (Crew, Items, Controls, Settings, Leave) fill the screen, with a very large heading, one line under it saying what the chosen thing does, and bars that run off the left edge. `PAGE` in `hold.js` says who stands on each one. The Crew page shows whoever is picked and takes their colours. `sittings()` in `battle.js` takes all the pictures behind the loading curtain, in both sets of clothes. On the Settings page, up and down moves between lines and left and right changes one.
 
