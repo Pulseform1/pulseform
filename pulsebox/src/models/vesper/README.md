@@ -173,7 +173,7 @@ Bogwick and Emberwick are judges in the full moon walks; the other four, and the
 
 Sound: everything goes through `music.n.out`, whose level is `music.level()` (volume squared, or nothing when off). The speaker opens the slider; M is on and off, minus and equals are down and up. Both are remembered in the browser.
 
-Handing the turn over (`toss`): the light is thrown across as a small moth and whoever catches it gets wings of it. `node passer.cjs out.jpg [WxH] [n]`. Choosing who to heal shows a bar over each head with what it would give (`heals`, `healsAt`); heals are exact, so the number is what lands. `node healsee.cjs 2|4`.
+Handing the turn over (`toss`): the light is thrown across as a small moth and whoever catches it gets wings of it. `node passer.cjs out.jpg [WxH] [n]`. Choosing who to heal shows a bar over each head (`heals`, `healsAt`), and what it would give only on whoever is chosen, or on all of them when it is for all; heals are exact, so the number is what lands. `node healsee.cjs 2|4`.
 
 Feet in a fight (`body.steps`, `tread` and `lead_` in motion.js): a foot stays where it was put until the body is too far from it, then steps; fast moves along the floor get running legs; in a turn the head goes first. Off outside fights. Start a move part-way with `body.play(k, at)`, never by setting `body.t` after, or he jumps. `node treads.cjs battle.html out.jpg 0-3`, and `ME=1 node queenshot.cjs ...` for Vesper up close during a cognito's moves (it says how far his feet slid).
 
