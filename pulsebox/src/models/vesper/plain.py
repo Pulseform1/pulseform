@@ -62,7 +62,7 @@ TAG = 'auto'
 for name, q, t in H: v = np.array(q[0], np.float32).copy(); v[:, :2] *= HS; v[:, 2] = (v[:, 2]+.02)*HS-.02; put(name, move((v,)+tuple(q[1:]), o=(0, 1.673, .004)), tag=t)
 # ---------------------------------------------------------------- one small file: the same layout as pack.py, with each thing's two colours beside it
 from rig import weights
-BASE = dict(skin='f3d3c0', hair='cfc6ea', gold='d9a441', mint='7fe0bd', trim2='5fd0aa', white='ffffff', iris='4fd6a4', iris2='1b6b5c', pupil='10222a', shine='ffffff', lash='2a1c33', lips='a9605c'); head = []; blob = b''
+BASE = dict(brow='7c2326', skin='f3d3c0', hair='cfc6ea', gold='d9a441', mint='7fe0bd', trim2='5fd0aa', white='ffffff', iris='4fd6a4', iris2='1b6b5c', pupil='10222a', shine='ffffff', lash='2a1c33', lips='a9605c'); head = []; blob = b''
 for n in sorted(OUT):
     v, t, nn = OUT[n][:3]; nm = 'boots' if n in ('kicks', 'soles') else 'trousers' if n in ('denim', 'tights') else n; j, w = weights(v, [t_ for t_, k in TAGS[n] for _ in range(k)], nm, torso); lo, hi = v.min(0), v.max(0); q = np.round((v-lo)/np.maximum(hi-lo, 1e-9)*65535).astype(np.uint16); m = np.round(np.clip(nn, -1, 1)*127).astype(np.int8)
     blob += b''.join([np.concatenate([q, np.zeros((len(q), 1), np.uint16)], 1).tobytes(), np.concatenate([m, np.zeros((len(m), 1), np.int8)], 1).tobytes(), t.astype(np.uint32).tobytes(), j.tobytes(), w.tobytes()]); l = LOOKS.get(n); head.append(dict(n=n, c=l[0][1:] if l else BASE[n], s=l[1] if l else None, lo=lo.tolist(), hi=hi.tolist(), nv=len(v), nt=len(t), uv=False))

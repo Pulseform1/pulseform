@@ -119,7 +119,7 @@ def bow(name, c, w, h, tails=.10, tag=None, turn=0, gem=None, n=2, face_=(0, 0, 
 # ================================================================ heads (built where vesper.py builds his, then lifted into place)
 if V_: run(cut('# ================================================================ head', '# ---- the moth mask'), ('.052, .046)', '.046, .041)')); C_ = None
 else:
-    s = cut('head = cut(', 'def holes(', CS); run(s, *([("run(head, ", "head = head.replace('.052, .046), ell(p, (0, -.127, .02), (.011, .014, .012))', '.043, .038), ell(p, (0, -.127, .016), (.006, .012, .008))'); run(head, ")] if X_ else [] if H_ else [("run(head, ", "head = head.replace('.052, .046)', '.049, .044)').replace('(X+.0205, .0052), (X+.0275, .0068), (X+.0215, .0010)', '(X+.0198, .0050), (X+.0216, .0036), (X+.0206, .0014)'); run(head, ")]))
+    s = cut('head = cut(', 'def holes(', CS); run(s, *([("run(head, ", "head = head.replace('.052, .046), ell(p, (0, -.127, .02), (.011, .014, .012))', '.043, .038), ell(p, (0, -.127, .016), (.006, .012, .008))'); head = head.replace('(X+.0205, .0052), (X+.0275, .0068), (X+.0215, .0010)', '(X+.0200, .0056), (X+.0244, .0074), (X+.0208, .0018)'); run(head, ")] if X_ else [] if H_ else [("run(head, ", "head = head.replace('.052, .046)', '.049, .044)').replace('(X+.0205, .0052), (X+.0275, .0068), (X+.0215, .0010)', '(X+.0198, .0050), (X+.0216, .0036), (X+.0206, .0014)'); run(head, ")]))
 run(cut('def lines(', 'def on(', CS)); run(cut('def brows(', 'def shell(', CS)); hair = cut("TAG = 'hair'", '# back and sides'); run(hair[:hair.index("H.append(('hair'")]); run(cut('def lock(', '# back and sides'))
 dirn = lambda az, el: np.array([np.sin(np.radians(az))*np.cos(np.radians(el)), np.sin(np.radians(el)), np.cos(np.radians(az))*np.cos(np.radians(el))])
 def clear(P, gap=.0035):
@@ -166,7 +166,7 @@ if X_:
     for y, z in ((.052, 0), (.040, .001)): b0 = C+dirn(47, 34-z*0+(y-.046)*600)*(Rr+.030); H.append(('gold', strand([b0+np.array([-.013, .005, .004]), b0+np.array([0, 0, .003]), b0+np.array([.012, -.006, -.004])], .0034, .0030, outw, 6, 6, even)))   # two hair grips
     for s_ in (1, -1):
         for x, y, r in ((.036, -.026, .00125), (.044, -.030, .00105), (.050, -.0245, .0011), (.030, -.0315, .0010)): t = np.linspace(0, 2*pi, 9, endpoint=False); flat('lips', np.stack([s_*x+np.cos(t)*r, y+np.sin(t)*r*.85], 1), .0008, soft)
-    if DAY: brows([(.0135, .0235), (.027, .0295), (.042, .0300), (.055, .0240)], .0025)
+    if DAY: brows([(.0150, .0240), (.027, .0288), (.041, .0296), (.053, .0250)], .0017, 'brow')
     else:   # a black domino, cut like a cat's eye, edged in gold
         run(cut('E = lambda p: ell', 'def sharp(')); run(cut('def sharp(', 'MK = sharp('))
         half = sharp([(0, .013), (.016, .023), (.036, .030), (.058, .036), (.068, .042), (.0775, .048)], [(.0775, .048), (.0815, .030), (.0830, .008)], [(.0830, .008), (.0730, -.017), (.0520, -.0275), (.0290, -.0255)], [(.0290, -.0255), (.013, -.0165), (0, -.0145)]); V = np.concatenate([half, (half*[-1, 1])[::-1]]); V = V[np.r_[True, np.linalg.norm(np.diff(V, axis=0), axis=1) > 1e-5]]
