@@ -360,3 +360,7 @@ On a phone: `node phonesee.cjs [w h]` stands him about, opens the menu and the c
 - Weak spots are known from the start (`sees` in battle.js); what an enemy resists still has to be found out. The move list marks every move somebody is weak to (`fears`, `weakTo`), says who, and points at them. Nobody is chosen in the list. Who it is for comes after, and is always confirmed, with one enemy left as well (`aim`). `node weaksee.cjs page.html [WxH] [who,who,who]` and `node qol.cjs one`.
 - `dent` in level.js turns a weakness into damage: an ordinary blow does 1.5, a weak spot 1.15 times its number.
 - `peril` in level.js gives up to four times the exp for beating somebody stronger than they are: how deep it is (`PAR`), how big it is, and how many. `BOSS.two` makes up for it in the fight on floor 16 with only two of them. `node climb.test.mjs` and `node wonsee.cjs page.html [odds]`.
+
+## Jumping in
+
+`plunge.js` is the jump through the gate in the lobby floor. `plan` works it out beforehand from where each of them stands (a few steps, one foot down, a jump with real gravity, feet first through the hole), `at` says where they are at any moment, and `CLIPS` has how each of them does it. The two leaves of the gate are in the way on the left and the right, so from there they go round. `splash` in `Lobby` (street.js) opens a ring where somebody goes through. Look at it with `node jumpsee.cjs page.html out [WxH] [team] [side | front | near0 to near3]`, and from elsewhere with `AT=x,z`.
