@@ -584,7 +584,7 @@ if RO:   # what a night guard wears: a pale shirt with the sleeves rolled, a tie
     for q, ln in ((-.35, .052), (.05, .060), (.42, .048)): put('metal', strand([(kx+q*.02, .856, kz+.006), (kx+q*.055, .856-ln, kz+.008)], .0058, .0016, Zf, 5, 6, even), tag='hips'); ball('badge', (kx+q*.018, .853, kz+.007), (.0080, .0075, .0025), .0018, 200)
     put('belt_', mesh(lambda p: np.max(np.abs(p-np.array([-.172, .925, .010]))-np.array([.012, .038, .020]), -1)-.004, (-.20, .86, -.04), (-.14, .99, .06), .0050, 500), tag='hips')
 if not DAY:
-    if V_: run(cut('def hem(u):', 'for s in (-1, 1): put('))
+    if V_: coat = lambda p: smin(slimhips(p, .026), smin(*[chain(p, [tuple(sd[3]), tuple(sd[4])], [.071, .058], .01) for sd in SIDES], .01), .02); NS_['coat'] = coat; run(cut('# two wings.', 'for s in (-1, 1): put('))
     else:
         CU, CV = (45, 15); hem = (lambda u: np.interp(abs(u), [0, .10, .45, .8, 1], [.66, .80, .98, .70, .34])) if X_ else (lambda u: .2); wide, spread, back = (80, .3, .05)
         def cape(u, v): a = np.radians(u*wide); L = hem(u)*v; t = v**.85; fan = 1+spread*t*(.75+.25*abs(u)); fold_ = np.cos(u*np.pi*7)*.030*t; return (np.sin(a)*(.158*fan+fold_), max((1.492 if not X_ else 1.085)-.04*abs(u)**3-L*(1-.06*t), .012), -.030-(.026 if X_ else 0)-np.cos(a)*(.088+back*t+fold_)-.010*(1-abs(u))-.04*t)

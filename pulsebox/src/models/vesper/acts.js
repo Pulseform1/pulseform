@@ -65,6 +65,8 @@ export function acts(B, id) {
     a_puff: hold([[0, B], [.24, P({ hy: -.05, hp: 14, sp: 10, ...OUT, ...OUTL, Raz: .33, Laz: .33 })], [.55, P({ hy: -.13, hz: -.12, hp: 36, sp: 20, np: -22, c: 6, ax: .06, ay: -.36, az: .20, px: .9, py: .1, pz: -.6, ...FLAT, wf: 20, lx: .12, Rlz: .02, Llz: .08, lw: 16 })]], (a, t) => { const b = sin(t * 3.6); a('sp', b * 3); a('c', 0); a('np', -b * 1.6); a('Rc', b * 3); a('Lc', b * 3); }),
     /* somebody whose light has gone */
     a_empty: hold([[0, B], [.8, P({ hx: 0, sp: 13, sr: 0, np: 20, nw: 0, nr: 6, c: -13, ax: .075, ay: -.515, az: .10, px: .4, py: 0, pz: -1, fi: .3, fm: .35, fr: .4, ft: .3 })]], null, { live: .1 }),
+    /* on his back in bed (stage.js turns him over). his head is up on the pillow, his knees are a little bent */
+    a_lie: hold([[0, P({ hx: 0, hy: -.012, hp: 0, hw: 0, hr: 0, sp: 7, sw: 0, sr: 0, np: 13, nw: 0, nr: 0 })]], null, { live: .12 }),
     /* on the edge of a bed, hands on his knees. and the same, stretching */
     a_sit: hold([[0, P(bed)]], (a, t) => { a('np', sin(t * .6) * 2.5); a('nw', sin(t * .4) * 6); }),
     /* at a desk, arms on it, talking to somebody */

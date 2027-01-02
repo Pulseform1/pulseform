@@ -107,12 +107,19 @@ for s, e, w in ((SR, ER, WR), (SL, EL, WL)):
 def collar(u, v): a = np.radians(u*142); h = .118-.05*abs(u)**3+.012*np.cos(a*2); r = 1+.32*v**1.6; pt = .035*max(0, abs(u)-.82)/.18; return (np.sin(a)*(.074*r+pt*v), 1.462+.028*(1-abs(u))+h*v+pt*v*.3, -.016-np.cos(a)*(.068*r)+pt*v)
 o, i, r = grid([[collar(u, v) for v in np.linspace(0, 1, 14)] for u in np.linspace(-1, 1, 70)], thick=-.005); put('coat', o); put('satin', i, r)
 # ---------------------------------------------------------------- moth-wing cape
-def hem(u):
-    a = abs(u); L = np.interp(a, [0, .1, .24, .34, .52, .7, .88, 1], [.40, .56, .80, .86, .84, .74, .56, .42]); L += .33*np.exp(-((a-.36)/.052)**2)+.02*np.cos(a*42); return L
-def cape(u, v):
-    a = np.radians(u*96); L = hem(u)*v; s = np.sign(u); t = v**.8; fan = 1+1.75*t*(.7+.3*abs(u)); fold = np.cos(u*np.pi*6.5)*.050*t*min(1, hem(u)*v*2)+np.cos(u*np.pi*14+1)*.010*t
-    x = np.sin(a)*(.196*fan+fold); z = -.028-np.cos(a)*(.088+.21*t+fold)-.018*(1-abs(u))-.05*t; y = 1.492-.04*abs(u)**3-L*(1-.05*t); tail = np.exp(-((abs(u)-.36)/.06)**2)*max(0, v-.62)/.38; return (x+s*tail**2*.075, max(y, .012), z-tail**1.5*.05)
-CU, CV = 57, 18; CG = np.array([[cape(u, v) for v in np.linspace(0, 1, CV)] for u in np.linspace(-1, 1, CU)], np.float32); CT = np.array([[(u*.5+.5, hem(u)*v/1.25) for v in np.linspace(0, 1, CV)] for u in np.linspace(-1, 1, CU)], np.float32)
+# two wings. it comes out from under the collar, lies on the shoulders (yoke: walked down the outside of the coat) and only then falls. viewer.js (wing) paints it and has the same hem
+HEM = [(0, .80), (.12, .87), (.24, .96), (.36, 1.0), (.5, .97), (.68, .87), (.85, .72), (1, .54)]
+def hem(u): a = abs(u); return np.interp(a, [q[0] for q in HEM], [q[1] for q in HEM])+.19*np.exp(-((a-.36)/.075)**2)
+def yoke(u, n=34, st=.008, off=.011):
+    a = np.radians(u*104); p = np.array([np.sin(a)*.078, 1.500, -.016-np.cos(a)*.074]); f = lambda q: float(coat(np.asarray(q, np.float32)[None])[0]); o = np.array([np.sin(a), -.9, -np.cos(a)*.9-.30*abs(u)]); P = []
+    for k in range(n):
+        for _ in range(4): e = .002; g = np.array([f(p+d)-f(p-d) for d in np.eye(3)*e]); g /= np.linalg.norm(g)+1e-9; p = p-g*(f(p)-off)
+        P.append(p); t = o-g*o.dot(g); p = p+t/(np.linalg.norm(t)+1e-9)*st
+    return np.array(P)
+def cape(u, v, Y):
+    L = hem(u); s = L*v; a = np.radians(u*96); t = v**.9; fan = 1+1.55*t*(.7+.3*abs(u)); fold = np.cos(u*np.pi*5)*.046*t
+    q = np.array([np.sin(a)*(.204*fan+fold), 1.497-.05*abs(u)**3-s*.965, -.034-np.cos(a)*(.094+.20*t+fold)-.018*(1-abs(u))-.05*t]); q[1] = max(q[1], .012); k = s/.008; i = min(int(k), len(Y)-2); y = Y[i]+(Y[i+1]-Y[i])*min(k-i, 1); w = np.clip((s-.09)/.17, 0, 1); w = w*w*(3-2*w); return y*(1-w)+q*w
+CU, CV = 53, 18; US = np.linspace(-1, 1, CU); CG = np.array([[cape(u, v, Y) for v in np.linspace(0, 1, CV)] for u, Y in [(u, yoke(u)) for u in US]], np.float32); CT = np.array([[(u*.5+.5, hem(u)*v/1.25) for v in np.linspace(0, 1, CV)] for u in US], np.float32)
 for s in (-1, 1): put('gold', mesh(lambda p: smin(ell(p, (s*.13, 1.452, .075), (.017, .017, .008)), ell(p, (s*.13, 1.452, .082), (.009, .009, .007)), .002), (s*.13-.03, 1.42, .05), (s*.13+.03, 1.48, .11), .0016, 900))
 ch = [(-.13, 1.445, .087), (-.07, 1.398, .128), (0, 1.378, .152), (.07, 1.398, .128), (.13, 1.445, .087)]; put('gold', strand(ch, .0032, .0032, lambda c: np.array([0, 0, 1.]), 40, 6, lambda s: 1))
 # ---------------------------------------------------------------- hands

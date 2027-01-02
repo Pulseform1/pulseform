@@ -2,7 +2,7 @@
    bulk: how thick their clothes are, so the cape keeps off them.
    accent: the flat copy behind them and their marks.  build: height and breadth on Vesper's skeleton */
 export const CREW = [
-  { id: 'vesper', n: 'Vesper', beast: 'Moth', accent: '#6fe6bd', deep: '#1f7f63', build: [1, 1], cog: 'Lantern Queen' },
+  { id: 'vesper', n: 'Vesper', beast: 'Moth', accent: '#6fe6bd', deep: '#1f7f63', build: [1, 1], cog: 'Lantern Queen', bulk: { trunk: [.124, .124], arm: [.076, .068], fore: [.062, .060], thigh: [.148, .132], shin: [.092, .070] } },
   { id: 'poppy', n: 'Rosette', beast: 'Dancer', accent: '#ff6b52', deep: '#9c2a34', build: [.93, .91], cog: 'Miss Emberwick', bulk: { trunk: [.120, .118], arm: [.070, .062], fore: [.062, .060], thigh: [.110, .120], shin: [.075, .070] }, cape: null,
     look: { skin: ['#f6d6c6', '#c78f8e'], hair: ['#b92a26', '#54101f'], trousers: ['#6e2236', '#2e0f20'], stripe: ['#26212f', '#0c0a14'], boots: ['#3a1c22', '#150a10'], coat: ['#332d49', '#120e20'], satin: ['#b3283f', '#560f26'], shirt: ['#fbf6ee', '#b3a6b6'], trim: ['#e9b44c', '#8e5a28'], trim2: ['#f2c44e', '#946028'], gold: ['#e3bd63', '#84522f'], cravat: ['#fff3dc', '#b89c9a'], plum: ['#35203a', '#170c1e'], glove: ['#fbf6ee', '#b3a6b6'], mask: ['#231d30', '#0b0912'], strap: ['#3a1c22', '#150a10'], mint: ['#f2c44e', '#946028'], gem: ['#ff6b52', '#9c2a34'], iris: '#c8553a', iris2: '#5e1b20', pupil: '#1d0a10', lips: '#c8706c', lash: '#2a1016', brow: '#7c2326' } },
   { id: 'harrow', n: 'Harrow', beast: 'Gatekeeper', accent: '#ffe14a', deep: '#94700f', build: [1.075, 1.10], cog: 'Old Gatebreaker', cape: null,
