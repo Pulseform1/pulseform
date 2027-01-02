@@ -1,17 +1,27 @@
 """The four of them, in what they wear by day and what they wear in the tower: Vesper, Harrow, Gus and Rosette (called poppy in the code and in old saves). One skeleton (rig.py), so every move fits everybody.
 Their clothes are cut as panels (panel, wrap, sleeve) instead of being carved: an edge is then a real edge, and a stripe or a check is part of the cloth, not a strip laid on top.
-python people.py vesper|harrow|gus|poppy day|tower out.bin|out.npz"""
+python people.py vesper|harrow|gus|poppy day|tower out.bin|out.npz
+and Rowan, Harrow's older brother, who only ever wears what he went to work in: python people.py rowan day out.bin"""
 import sys, os, json
-WHO, KIND, FILE = sys.argv[1:4]; DAY = KIND == 'day'; os.environ['DETAIL'] = '.17' if DAY else '.24'; here = os.path.dirname(os.path.abspath(__file__)); NS_ = globals()
+WHO, KIND, FILE = sys.argv[1:4]; RO = WHO == 'rowan'; WHO = 'gus' if RO else WHO; DAY = KIND == 'day'; os.environ['DETAIL'] = '.17' if DAY else '.24'; here = os.path.dirname(os.path.abspath(__file__)); NS_ = globals()
 VS, CS, PS = (open(os.path.join(here, f)).read().split('\n') for f in ('vesper.py', 'crew.py', 'plain.py'))
+if RO:   # the same family, but not the same man: a longer, narrower face, a straighter nose, softer eyes, and nothing like the shoulders
+    def as_(a, b): global CS; c = '\n'.join(CS); assert c.count(a) == 1, a; CS = c.replace(a, b).split('\n')
+    as_('gus=(1.08, 1.12, -.02))[WHO]', 'gus=(1.04, .86, -.05))[WHO]')
+    as_('gus=[(-.0300, -.0560), (-.018, -.0630), (0, -.0655), (.018, -.0630), (.0310, -.0545), (.022, -.0720), (0, -.0790), (-.022, -.0725)]', 'gus=[(-.0235, -.0650), (-.012, -.0672), (0, -.0668), (.012, -.0672), (.0240, -.0645), (.013, -.0700), (0, -.0712), (-.013, -.0702)]')
+    as_('gus=[(-.100, 0, .060, .013, .015), (-.0940, 0, .056, .027, .026), (-.082, 0, .048, .041, .036), (-.064, 0, .034, .0540, .048), (-.04, 0, .020, .0650, .062), (-.01, 0, .010, .0690, .071)', 'gus=[(-.114, 0, .060, .016, .016), (-.1075, 0, .057, .030, .027), (-.093, 0, .049, .0440, .038), (-.070, 0, .034, .0565, .050), (-.04, 0, .020, .0655, .063), (-.01, 0, .010, .0690, .071)')
+    as_('"[.0050, .0062, .0078], .004), .013); d = smin(d, ell(q, (.0110, -.0400, .0850), (.0080, .0056, .0070)), .007)"', '"[.0052, .0058, .0062], .004), .013); d = smin(d, ell(q, (.0080, -.0405, .0855), (.0058, .0046, .0060)), .007)"')
+    as_('"(0, -.0610, .0825), (.019, .0062, .0072)"', '"(0, -.0625, .0812), (.016, .0045, .0055)"')
+    as_('gus=[(.90, 1.12), (1.05, 1.18), (1.24, 1.08), (1.42, 1.02), (1.51, 1.02)]', 'gus=[(.90, 1.00), (1.05, .99), (1.24, 1.06), (1.42, 1.08), (1.47, 1.14), (1.51, 1.08)]'); as_("harrow=1.17, gus=1.12)[WHO]", "harrow=1.17, gus=1.02)[WHO]")
 def cut(a, b=None, src=None):
     src = src or VS; i = next(k for k, l in enumerate(src) if l.startswith(a)); j = next(k for k, l in enumerate(src) if k > i and l.startswith(b)) if b else len(src); return '\n'.join(src[i:j])
 def run(code, *swap):
     for x, y in swap: assert x in code, x; code = code.replace(x, y)
     exec(compile(code, 'cut', 'exec'), NS_)
 sys.argv = ['vesper.py', FILE]
-run(cut('import sys', '# ---------------------------------------------------------------- legs and boots')); run(cut('rng = ', '# ================================================================ POPPY', CS), ('gus=36)', 'gus=36, vesper=4)'), ('(1.51, 1.02)])', '(1.51, 1.02)], vesper=[(.9, 1), (1.05, 1), (1.24, .97), (1.42, .95), (1.51, 1)])'), ('gus=1.12)', 'gus=1.12, vesper=1)'), ('harrow=[(.90, 1.10), (1.05, 1.16), (1.24, 1.24), (1.42, 1.22), (1.47, 1.45), (1.51, 1.42)]', 'harrow=[(.90, 1.06), (1.05, 1.07), (1.13, 1.10), (1.24, 1.20), (1.36, 1.25), (1.42, 1.22), (1.47, 1.45), (1.51, 1.42)]')); run(cut('def slim(', '# ================================================================ HARROW', CS))
+run(cut('import sys', '# ---------------------------------------------------------------- legs and boots')); run(cut('rng = ', '# ================================================================ POPPY', CS), ('gus=36)', 'gus=36, vesper=4)'), ('(1.51, 1.08)])' if RO else '(1.51, 1.02)])', ('(1.51, 1.08)]' if RO else '(1.51, 1.02)]')+', vesper=[(.9, 1), (1.05, 1), (1.24, .97), (1.42, .95), (1.51, 1)])'), (('gus=1.02)', 'gus=1.02, vesper=1)') if RO else ('gus=1.12)', 'gus=1.12, vesper=1)')), ('harrow=[(.90, 1.10), (1.05, 1.16), (1.24, 1.24), (1.42, 1.22), (1.47, 1.45), (1.51, 1.42)]', 'harrow=[(.90, 1.06), (1.05, 1.07), (1.13, 1.10), (1.24, 1.20), (1.36, 1.25), (1.42, 1.22), (1.47, 1.45), (1.51, 1.42)]')); run(cut('def slim(', '# ================================================================ HARROW', CS))
 V_ = WHO == 'vesper'
+if RO: G_ = False
 LOOKS = {}
 def wear(name, lit, shade): LOOKS[name] = (lit, shade)
 Q = .62 if DAY else 1   # how finely the panels are ruled
@@ -271,6 +281,27 @@ if H_:
             for x_ in (.0500, .0600, .0700): cutout('lash', np.array([(x_-.0019, -.0165), (x_+.0019, -.0165), (x_+.0019, -.0325), (x_-.0019, -.0325)])*[s_, 1], [], .0052, E, .0014)
         H.append(('mask', mesh(lambda p: chain(p, [(0, .014, .0900), (0, .002, .0955), (0, -.018, .1010), (0, -.030, .1040)], [.0090, .0082, .0076, .0062], .008), (-.024, -.042, .070), (.024, .046, .120), .0010, 7000)))
     cutout('lips', stroke([(.031, -.055), (.035, -.068), (.041, -.081)], .0013), [], .0008, fl)   # an old scar on his cheek
+if RO:
+    TAG = 'hair'; wear('hair', '#6b4229', '#2e1a16'); D0 = dirn(16, 74); scalp(D0, [(0, 46), (26, 43), (46, 32), (64, 8), (80, -2), (98, -8), (116, -28), (140, -42), (180, -46)], .010, 26, .0026, 120, 15, swell=.006)
+    # past his jaw, parted off the middle, and tucked behind his ears when he remembers. each piece lies a little further out than the one before
+    L_ = .0110; wave = lambda az, el0, pts, w, name='hair', th=.011: piece([C+dirn(az*.35+10, 70)*(Rr+.010), C+dirn(az*.8, el0)*(Rr+.016)]+[np.array(p) for p in pts], az, w, th, 34, name=name)
+    for az, dr, o in ((180, .158, .010), (162, .162, .012), (-162, .156, .012), (145, .158, .012), (-145, .164, .012), (128, .152, .012), (-128, .150, .012), (112, .140, .010), (-112, .144, .010)):
+        r = np.radians(az); n_ = np.array([np.sin(r), 0, np.cos(r)]); b_ = C+dirn(az, -6)*(Rr+.013); wave(az, 34, [b_, b_+n_*(o+.004)+[0, -dr*.34, 0], b_+n_*(o-.004)+[0, -dr*.62, 0], b_+n_*(o+.006)+[0, -dr*.84, 0], b_+n_*(o-.006)+[0, -dr, 0]], .0235)
+    for s in (-1, 1):   # down in front of the ears and back behind them
+        for a, x, dr, w in ((92, .0, .118, .020), (76, .003, .100, .017)):
+            b_ = C+dirn(s*a, 14)*(Rr+.012); k = (.020 if a > 80 else .008); wave(s*a, 46, [b_, b_+[s*(.006+x), -.040, -k*.5], b_+[s*(.002+x), -.040-dr*.42, -k], b_+[s*(.010+x), -.040-dr*.74, -k*.8], b_+[s*(-.002+x), -.040-dr, -k*.2]], w)
+    for a0, a1, e1, dr, out_, sw, w in ((20, 52, 30, .074, .014, .018, .020), (18, 40, 34, .060, .020, .022, .020), (14, -46, 31, .088, .013, -.014, .021), (12, -30, 34, .074, .020, -.022, .022), (12, -14, 37, .056, .025, -.030, .020)): L_ += .0022; fall(a0, a1, 72, e1, L_, dr, out_, w, .011, sw, .004)
+    fall(14, 6, 70, 38, L_+.003, .062, .030, .0085, .007, -.014, .008)   # the one that is always in his eyes
+    TAG = 'head'; brows([(.0140, .0150), (.028, .0192), (.043, .0190), (.059, .0120)], .0036); wear('lash', '#2a1a1c', '#120a0e')
+    # (the few days without a razor are in the paint: beard in FACES, viewer.js)
+    fl = lambda p: face(p, False)
+    # round glasses, a bit big for him, and the pencil he draws on everything with
+    wear('specs', '#3b3340', '#17131c'); wear('pencil', '#f0b53a', '#96641c'); wear('tipp', '#f3dcc0', '#a08470'); zf = lambda x, y: float(find(lambda p: fl(p), np.array([[x, y, 0.]]), np.array([[0, 0, 1.]]), .16, 300)[0])
+    for s in (-1, 1):
+        cx, cy, R0 = s*.0345, -.0035, .0228; z0 = zf(cx, cy+.004)+.0120; tilt = lambda x: -(abs(x)-.0345)*.24; ring_ = [(cx+np.cos(b)*R0, cy+np.sin(b)*R0*.94, z0+tilt(cx+np.cos(b)*R0)) for b in np.linspace(0, 2*pi, 25)]; H.append(('specs', strand(ring_, .0012, .0012, lambda c: np.array([0, 0, 1.]), 30, 5, even)))
+        H.append(('specs', strand([(s*(.0345+R0), cy+.006, z0-R0*.24), (s*.0690, .000, .040), (s*.0785, -.001, .0), (s*.0780, -.012, -.022)], .0012, .0024, lambda c: np.array([s*1., 0, 0]), 22, 6, even)))
+    H.append(('specs', strand([(-.0125, .004, zf(0, .004)+.0060), (0, .0075, zf(0, .0075)+.0050), (.0125, .004, zf(0, .004)+.0060)], .0012, .0012, lambda c: np.array([0, 0, 1.]), 10, 6, even)))
+    a_, b_ = np.array([.0985, .036, .058]), np.array([.1010, .004, -.060]); H.append(('pencil', strand([a_+(b_-a_)*.14, a_+(b_-a_)*.5, b_], .0040, .0040, lambda c: np.array([0, 1., 0]), 10, 6, even))); H.append(('tipp', strand([a_, a_+(b_-a_)*.07, a_+(b_-a_)*.15], .0040, .0040, lambda c: np.array([0, 1., 0]), 6, 6, lambda t: .15+.85*t)))
 # ================================================================ their clothes
 TAG = 'auto'
 def trunk(p, o=0, sx=.138):
@@ -527,6 +558,31 @@ if H_:
             x0, x1 = -hw+.012+k_*.0355+.0015*k_, -hw+.012+k_*.0355+.0015*k_+.0255; R_ = hw-.012; ty = lambda x: cy+.035+np.sqrt(max(R_*R_-x*x, 0)); hs_ += [[(x0, cy-hb+.012), (x1, cy-hb+.012), (x1, cy-.020), (x0, cy-.020)], [(x0, cy-.008), (x1, cy-.008)]+[(x, ty(x)) for x in np.linspace(x1, x0, 6)]]
         sewn('trim2', G_, fvb, .0070, .006, True, 'trunk', .008, hs_)
 # ================================================================ heads on, and out
+if RO:   # what a night guard wears: a pale shirt with the sleeves rolled, a tie he has pulled loose, a knitted vest with a badge on it, keys
+    for k_, a_, b_ in (('denim', '#4b4a58', '#1d1b28'), ('inseam', '#33323f', '#15131d'), ('kicks', '#4a3428', '#1f1411'), ('soles', '#2a2228', '#120d12'), ('tee', '#dfe6ee', '#8b94ac'), ('vest_', '#3f5f5a', '#1a2c30'), ('rib', '#2f4a47', '#132225'), ('tie', '#8d3f3a', '#421a20'), ('badge', '#e0b04a', '#8a5a24'), ('belt_', '#3a2822', '#170f0e'), ('metal', '#c9ced8', '#6f7488'), ('patch', '#e9dfc8', '#9c8f7c')): wear(k_, a_, b_)
+    hp2 = lambda p, o: smin(trunk(p, o, .150), loft(p, [(.90, 0, -.002, .146+o, .118+o), (.98, 0, -.002, .138+o, .110+o), (1.06, 0, 0, .128+o, .100+o), (1.13, 0, 0, .124+o, .096+o)], 2.1), .03)
+    legs([(1.03, .080, .096), (.97, .092, .108), (.90, .094, .112), (.82, .088, .103), (.74, .081, .093), (.66, .075, .086), (.58, .070, .080), (.52, .068, .078), (.46, .066, .076), (.38, .064, .074), (.30, .063, .073), (.22, .062, .072), (.15, .062, .073), (.115, .063, .075)], lambda i, j, n: 'denim', 'denim')
+    fs = lambda p: hp2(p, .008); panel(np.array([[body(fs, a, h, .0025*np.sin(h*60+a*3)*float(ease(1.2, 1.0, h))) for h in np.linspace(1.10, 1.492, N_(18))] for a in np.linspace(-1.1, 1.1, N_(24))]), 'tee', 'tee', .003, out=(0, 0, 1)); shirtcollar('tee', (1.488, 1.540), (.065, .060), .34, .028, .042, g=.012)
+    # the vest: a deep V in front, ribbed along every edge, no sleeves
+    fv = lambda p: hp2(p, .021); gv = lambda h: .0015+.50*float(ease(1.245, 1.490, h)); knit = lambda a, h: .0011*np.cos(a*64)+.0022*np.sin(h*64+np.sin(a*2)*1.5)*np.clip((1.16-h)/.18, 0, 1)
+    wrap(fv, lambda i, j, c, r: 'rib' if (i in (0, 1, c-1, c-2) and j > 7) else 'vest_', gv, lambda a: .955, lambda a: 1.486+.012*float(ease(.7, 1.5, a)), 74, 24, 'rib', thick=.006, puff=knit, edge=.016)
+    Tn = np.linspace(0, 2*pi, N_(120)+1); panel(np.array([[body(lambda p: hp2(p, .024), t, h, .0014*np.cos(t*46)) for h in (.898, .912, .936, .964)] for t in Tn]), 'rib', 'rib', .006, closed=True, tag='hips')
+    # the tie, knot down and a little to one side
+    zt = lambda x, y: sit(fs, x, y)+.006; P = []
+    for t in np.linspace(0, 1, 12): y = 1.446-.235*t; x = .006+.010*np.sin(t*2.2); w_ = float(np.interp(t, [0, .1, .75, .93, 1], [.011, .013, .024, .026, .003])); P.append([(x+q*w_, y, zt(x, y)+.0030*(1-q*q)+.003) for q in (-1, -.5, 0, .5, 1)])
+    panel(np.array(P), 'tie', 'tie', .004, out=(0, 0, 1)); put('tie', strand([(.004, 1.470, zt(0, 1.47)+.006), (.006, 1.452, zt(0, 1.452)+.009), (.007, 1.438, zt(0, 1.438)+.006)], .0165, .0110, Zf, 8, 8, lambda t: 1-.42*t), tag='chest')
+    for s in (-1, 1): put('tie', strand([(s*.060, 1.512, .030), (s*.040, 1.496, .066), (s*.006, 1.470, zt(0, 1.47)+.004)], .0085, .0040, lambda c: np.array([0, .4, 1.]), 10, 6, even), tag='chest')
+    # a badge, a patch on the shirt pocket side, and a pen that has leaked
+    sewn('badge', [(-.118+.022*np.sin(b)*(1+.20*np.cos(5*b)), 1.345+.022*np.cos(b)*(1+.20*np.cos(5*b))) for b in np.linspace(0, 2*pi, 61)[:-1]], fv, .0080, .005); sewn('patch', [(.084, 1.352), (.150, 1.352), (.150, 1.330), (.084, 1.330)], fv, .0060, .004)
+    for sd in SIDES:   # sleeves rolled to the elbow, and his own arms from there
+        pth = arm(sd, .040); cr = lambda t, th: crease(.0050)(t, th)+crease(.0040, .22, .09)(t, th); sleeve(pth, [(0, .054), (.10, .0655), (.28, .061), (.52, .057), (.60, .057)], np.linspace(0, .535, N_(26)), 'tee', 40, 'tee', .005, cr); sleeve(pth, [(0, .0610), (1, .0600)], [.505, .515, .555, .590, .600], 'tee', 28, 'tee', .006)
+        sleeve(pth, [(0, .060), (.06, .0690), (.16, .0730), (.20, .0700)], [.046, .056, .080, .106, .116], 'rib', 46, 'rib', .006, lambda t, th: .0012*np.cos(th*22))   # the arm-hole, ribbed
+        at_ = frame(pth, 0); put('skin', mesh(lambda p: chain(p, [tuple(at_(t)) for t in (.50, .64, .80, .92, 1.0)], [.0440, .0425, .0345, .0290, .0285], .012), np.minimum(at_(.5), at_(1.))-.06, np.maximum(at_(.5), at_(1.))+.06, .0046, 2600))
+    trainers('kicks', 'soles', 'soles', 'soles', 1.10, 1.06, .120); hands('skin')
+    # a ring of keys, and something to talk into
+    kx = .118; kz = sit(lambda p: hp2(p, .012), kx, .900); put('metal', strand([(kx+np.cos(b)*.017, .868+np.sin(b)*.017, kz+.004) for b in np.linspace(0, 2*pi, 21)], .0022, .0022, Zf, 24, 6, even), tag='hips')
+    for q, ln in ((-.35, .052), (.05, .060), (.42, .048)): put('metal', strand([(kx+q*.02, .856, kz+.006), (kx+q*.055, .856-ln, kz+.008)], .0058, .0016, Zf, 5, 6, even), tag='hips'); ball('badge', (kx+q*.018, .853, kz+.007), (.0080, .0075, .0025), .0018, 200)
+    put('belt_', mesh(lambda p: np.max(np.abs(p-np.array([-.172, .925, .010]))-np.array([.012, .038, .020]), -1)-.004, (-.20, .86, -.04), (-.14, .99, .06), .0050, 500), tag='hips')
 if not DAY:
     if V_: run(cut('def hem(u):', 'for s in (-1, 1): put('))
     else:
@@ -535,7 +591,7 @@ if not DAY:
         run(cut('CG = np.array', 'c0 = np.array', CS)); run(cut('c0 = np.array', '# =====', CS))
     if V_: run(cut('c0 = np.array', '# =====', CS))
     OUT.pop('mouth', None)
-TAG = 'auto'; HS = dict(poppy=1.17, gus=1.11, vesper=1.12, harrow=1.07)[WHO]
+TAG = 'auto'; HS = dict(poppy=1.17, gus=1.07 if RO else 1.11, vesper=1.12, harrow=1.07)[WHO]
 def sound(q):
     """no triangle with a corner that came out as nothing, or that reaches across the room"""
     v, t = np.asarray(q[0], np.float32), np.asarray(q[1]); e = np.max([np.linalg.norm(v[t[:, i]]-v[t[:, (i+1) % 3]], axis=1) for i in range(3)], 0); ok = np.isfinite(e) & (e < .2); bad = ~np.isfinite(v).all(1); v = v.copy(); v[bad] = v[~bad][0]; n = np.nan_to_num(np.asarray(q[2], np.float32)); u, i = np.unique(t[ok], return_inverse=True); return (v[u], i.reshape(-1, 3).astype(np.int32), n[u])
